@@ -1,0 +1,508 @@
+// parametricIDE: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
+// keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
+// FeatureManager tree, the code and the geometry all point at each other.
+import { loadKernel, run, solveAssembly, toSTL, fmt, mat } from "./cad.js";
+import { createEditor } from "./editor.js";
+import { Viewport } from "./view.js";
+import { ICONS } from "./icons.js";
+import { WALKTHROUGH, EXAMPLES } from "./models.js";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const icon = k => ICONS[k] || ICONS.part;
+const phone = () => innerWidth <= 900;
+
+// ===================================================================== the state of the session
+let doc = EXAMPLES[1], model = null, broken = null, rollback = Infinity;
+let solved = null, jointValues = {}, jointDefaults = {}, selected = null, animating = null;
+const closed = new Set(store.get("pide.closed", ["vars"]));
+const errors = [];
+addEventListener("error", e => errors.push(String(e.message)));
+
+const editor = createEditor({
+  onChange: (code, how) => { if (tour.typing) return; store.set("pide.code." + doc.id, doc.tour ? null : code === doc.code ? null : code); how.dragging ? rebuildSoon(0) : rebuildSoon(220); },
+  onCursor: line => markTreeLine(line),
+  onGhost: line => selectLine(line),
+  onDragStart: () => view.setOnion(true),
+  onDragEnd: () => setTimeout(() => view.setOnion(false), 500),
+});
+const view = new Viewport($("#vp"), { onPick: hit => hit ? selectRec(hit.rec, hit.body) : select(null), onDim: line => { editor.goLine(line); } });
+
+// ===================================================================== rebuilding
+let timer = 0, frame = 0;
+function rebuildSoon(ms) {
+  clearTimeout(timer); cancelAnimationFrame(frame);
+  if (ms === 0) frame = requestAnimationFrame(rebuild); else timer = setTimeout(rebuild, ms);
+}
+function rebuild() {
+  const t0 = performance.now();
+  let next;
+  try { next = run(editor.code, { rollback }); }
+  catch (e) { fail(e); return false; }
+  fail(null);
+  const first = !model; model = next;
+  // a joint the code now sets differently forgets where it was dragged to
+  const defaults = {};
+  if (model.assembly) for (const m of model.assembly.mates) for (const d of m.dofs) { const k = m.name + "." + d.key; defaults[k] = d.value; if (jointDefaults[k] !== undefined && jointDefaults[k] !== d.value && jointValues[m.name]) delete jointValues[m.name][d.key]; }
+  jointDefaults = defaults;
+  show();
+  if (first) view.fit(false);
+  $("#statusText").dataset.ms = Math.round(performance.now() - t0);
+  return true;
+}
+function fail(e) {
+  broken = e ? { line: e.line || 0, message: String(e.message || e) } : null;
+  editor.setError(broken ? broken.line : 0);
+  const bar = $("#errBar"); bar.classList.toggle("on", !!broken);
+  bar.innerHTML = broken ? `<b>Rebuild error${broken.line ? " · line " + broken.line : ""}:</b> ${esc(broken.message)} <span>· showing the last model that rebuilt</span>` : "";
+  status();
+}
+function status() {
+  const st = $("#status"); st.className = broken ? "bad" : rollback < Infinity ? "past" : "";
+  $("#statusText").textContent = broken ? "rebuild error" : rollback < Infinity ? "rolled back" : model ? "live" : "loading";
+}
+
+// what the viewport shows: an assembly's components where its mates put them, or the parts side by side
+function bodies() {
+  if (model.assembly) {
+    solved = solveAssembly(model.assembly, jointValues);
+    return model.assembly.comps.map(c => { const p = model.parts[model.partOf.get(c.part)]; return { key: "c:" + c.name, comp: c, partIndex: p.index, mesh: p.mesh, color: p.color || PALETTE[p.index % PALETTE.length], place: solved.place.get(c) }; });
+  }
+  solved = null; let x = 0;
+  return model.parts.map((p, i) => {
+    const b = p.bbox, dx = i === 0 || !b ? 0 : x - b.min[0];
+    if (b) x = (i === 0 ? b.max[0] : x + b.max[0] - b.min[0]) + 30;
+    return { key: "p:" + i, partIndex: i, mesh: p.mesh, color: p.color || PALETTE[i % PALETTE.length], place: mat.move([dx, 0, 0]) };
+  });
+}
+const PALETTE = ["#b7c2cf", "#d6a25a", "#9fb4c8", "#c98a7a"];
+let shown = [];
+function show() {
+  shown = bodies();
+  view.setBodies(shown);
+  ghosts(); tree(); reselect(); statusBar(); status();
+}
+function moveJoints() {
+  if (!model || !model.assembly) return;
+  solved = solveAssembly(model.assembly, jointValues);
+  for (const b of shown) { b.place = solved.place.get(b.comp); view.place(b.key, b.place); }
+  for (const m of model.assembly.mates) for (const d of m.dofs) {
+    const v = solved.values[m.name][d.key], el = document.querySelector(`[data-joint="${m.name}.${d.key}"]`);
+    if (el) { if (+el.value !== v && document.activeElement !== el) el.value = v; const out = el.parentElement.querySelector("output"); if (out) out.textContent = fmt(v, 1) + d.unit.trim(); }
+  }
+  ghosts();
+  if (selected && selected.startsWith("m:")) reselect();
+}
+
+// ===================================================================== values at the ends of lines
+function ghosts() {
+  if (!model) return;
+  const out = new Map();
+  for (const [line, texts] of model.lineNotes) out.set(line, { text: texts.join(" · ") });
+  for (const f of model.features) if (f.warn && f.line) out.set(f.line, { text: "⚠ " + f.name + ": " + f.warn, kind: "warn" });
+  for (const f of model.features) if (f.rolled && f.line) out.set(f.line, { text: f.name + " · rolled back", kind: "rolled" });
+  if (solved) for (const m of model.assembly.mates) if (m.dofs.length) out.set(m.line, { text: `${m.name} · ${m.dofs.map(d => fmt(solved.values[m.name][d.key], 1) + d.unit).join(", ")}`, kind: "live" });
+  for (const n of model.names) {
+    const v = model.values[n.name];
+    if (out.has(n.line)) continue;
+    if (typeof v === "number") out.set(n.line, { text: "= " + fmt(v, 3) });
+  }
+  for (const [, g] of out) if (g.text.length > 64) g.text = g.text.slice(0, 63) + "…";
+  editor.setGhosts(out);
+}
+
+// ===================================================================== the FeatureManager tree
+let items = new Map();
+function tree() {
+  items = new Map();
+  const add = (key, item) => { items.set(key, item); return key; };
+  const row = (key, ic, label, opts = {}) => {
+    const it = items.get(key) || {}, cls = ["row", opts.cls || "", selected === key ? "sel" : "", it.rec && it.rec.rolled ? "rolled" : "", it.rec && it.rec.warn ? "warned" : ""].join(" ");
+    const kids = opts.kids, open = kids && !closed.has(key);
+    return `<div class="node${open ? " open" : ""}" role="treeitem"${kids ? ` aria-expanded="${open}"` : ""}><div class="${cls}" data-key="${esc(key)}"${it.rec ? ` data-fid="${it.rec.id}"` : ""} title="${esc(opts.title || "")}">` +
+      `<span class="tw">${kids ? (open ? "▾" : "▸") : ""}</span><span class="ic ic-${ic}">${icon(ic)}</span><span class="lb">${label}</span>${it.rec && it.rec.warn ? `<span class="wi" title="${esc(it.rec.warn)}">${ICONS.warn}</span>` : ""}${opts.after || ""}</div>` +
+      (kids ? `<div class="kids">${kids}</div>` : "") + `</div>`;
+  };
+  const featureRows = p => p.features.filter(f => f.kind !== "Sketch" || !f.usedBy).map(f => {
+    const key = add("f:" + p.name + "/" + f.name, { rec: f, part: p, line: f.line }), sk = f.sketchRec;
+    let kids = "";
+    if (sk) kids = row(add("f:" + p.name + "/" + sk.name, { rec: sk, part: p, line: sk.line }), "sketch", (sk.status && sk.status !== "Fully Defined" ? "(-) " : "") + esc(sk.name));
+    return row(key, f.icon, esc(f.name), { kids, title: f.info });
+  }).join("") + Object.values(p.connectors).map(c => row(add("k:" + p.name + "/" + c.name, { conn: c, part: p, line: c.line }), "connector", esc(c.name), { cls: "conn" })).join("");
+  const sketchesOutside = model.features.filter(f => f.kind === "Sketch" && !f.part && !f.usedBy).map(f => row(add("f:/" + f.name, { rec: f, line: f.line }), "sketch", esc(f.name))).join("");
+  const nums = model.names.filter(n => typeof model.values[n.name] === "number");
+  const vars = nums.map(n => row(add("v:" + n.name, { line: n.line }), "vars", `<span class="var">${esc(n.name)}</span> = ${fmt(model.values[n.name], 3)}`, { cls: "var" })).join("");
+  const planes = ["Front", "Top", "Right"].map(n => row(add("pl:" + n, { plane: n }), "plane", n + " Plane")).join("") + row(add("origin", {}), "origin", "Origin");
+  let body = "", rootLabel, rootIcon;
+  if (model.assembly) {
+    const asm = model.assembly; rootLabel = asm.name; rootIcon = "assembly";
+    body = asm.comps.map(c => {
+      const p = model.parts[model.partOf.get(c.part)], how = solved && solved.how.get(c);
+      const key = add("c:" + c.name, { comp: c, part: p, line: c.line });
+      return row(key, "part", `${how === "fixed" ? "(f)" : how === "floating" ? "(-)" : ""} ${esc(c.name)}`, { kids: featureRows(p) || " " });
+    }).join("");
+    const mates = asm.mates.map(m => {
+      const key = add("m:" + m.name, { mate: m, line: m.line });
+      const who = m.kind === "Fixed" ? m.a.name : `${m.a.comp.name}, ${m.b.comp.name}`;
+      const sliders = m.dofs.map(d => jointSlider(m, d)).join("");
+      const anim = m.dofs.length ? `<button class="play${animating === m.name ? " on" : ""}" data-animate="${m.name}" title="Animate ${m.name} between its limits">${animating === m.name ? "■" : "▶"}</button>` : "";
+      return row(key, m.kind.toLowerCase(), `${esc(m.name)} <small>(${esc(who)})</small>`, { after: anim, cls: m.dofs.length ? "mate moving" : "mate" }) + (sliders ? `<div class="joints">${sliders}</div>` : "");
+    }).join("");
+    body += row(add("mates", { line: asm.line }), "mates", "Mates", { kids: mates || `<div class="empty">no mates yet</div>` });
+  } else {
+    rootLabel = model.parts.length === 1 ? model.parts[0].name : model.parts.length ? "Parts" : "Model"; rootIcon = "part";
+    body = model.parts.length === 1 ? featureRows(model.parts[0]) : model.parts.map(p => row(add("p:" + p.index, { part: p, line: p.line }), "part", esc(p.name), { kids: featureRows(p) || " " })).join("");
+  }
+  const html = row(add("root", { line: 1 }), rootIcon, `<b>${esc(rootLabel)}</b>`, { cls: "root", kids:
+    (vars ? row("vars", "vars", "Global Variables", { kids: vars }) : "") + planes + sketchesOutside + body });
+  $("#treeIn").innerHTML = html;
+  placeRollbar();
+}
+// a joint's value as a slider under its mate in the tree
+function jointSlider(m, d) {
+  const v = solved ? solved.values[m.name][d.key] : d.value, step = d.unit === "°" ? 1 : 0.5;
+  return `<label class="joint"><span>${d.key}</span>` +
+    `<input type="range" min="${d.min}" max="${d.max}" step="${step}" value="${v}" data-joint="${m.name}.${d.key}" aria-label="${m.name} ${d.key}">` +
+    `<output>${fmt(v, 1)}${d.unit.trim()}</output></label>`;
+}
+// the rollback bar: features below it are suppressed, as if the code stopped there
+function placeRollbar() {
+  const bar = document.createElement("div");
+  bar.className = "rollbar"; bar.tabIndex = 0;
+  bar.title = "Rollback bar: drag up to see the model as it was before the features below (arrow keys too)";
+  const rows = [...$("#treeIn").querySelectorAll(".row[data-fid]")];
+  const total = model.features.length, upto = Math.min(rollback, total);
+  const after = rows.filter(r => +r.dataset.fid < upto).pop();
+  if (after) after.parentElement.after(bar); else $("#treeIn").appendChild(bar);
+  bar.addEventListener("pointerdown", e => {
+    e.preventDefault(); bar.classList.add("drag"); addEventListener("pointermove", rollMove);
+    addEventListener("pointerup", () => { removeEventListener("pointermove", rollMove); bar.classList.remove("drag"); }, { once: true });
+  });
+  // arrow keys move it one feature at a time
+  bar.addEventListener("keydown", e => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    const ids = rows.map(r => +r.dataset.fid).sort((a, b) => a - b), at = ids.filter(x => x < Math.min(rollback, total)).length;
+    const next = e.key === "ArrowUp" ? Math.max(0, at - 1) : at + 1;
+    setRollback(next >= ids.length ? Infinity : ids[next]);
+    setTimeout(() => $(".rollbar") && $(".rollbar").focus());
+  });
+  bar.addEventListener("dblclick", () => setRollback(Infinity));
+}
+function rollMove(e) {
+  const rows = [...$("#treeIn").querySelectorAll(".row[data-fid]")];
+  let best = null; for (const r of rows) { const b = r.getBoundingClientRect(); if (e.clientY >= b.top - 2) best = [r, e.clientY > b.top + b.height / 2]; }
+  if (!best) return;
+  const id = +best[0].dataset.fid + (best[1] ? 1 : 0), last = Math.max(...rows.map(r => +r.dataset.fid));
+  setRollback(id > last ? Infinity : id);
+}
+function setRollback(n) { if (n === rollback) return; rollback = n; rebuild(); }
+$("#treeIn").addEventListener("click", e => {
+  const tw = e.target.closest(".tw"), r = e.target.closest(".row"), play = e.target.closest("[data-animate]");
+  if (play) { animate(play.dataset.animate); return; }
+  if (e.target.closest(".joints")) return;
+  if (!r) return;
+  if (tw && tw.textContent) { toggleOpen(r.dataset.key); return; }
+  select(r.dataset.key);
+});
+$("#treeIn").addEventListener("dblclick", e => { const r = e.target.closest(".row"); if (r && r.querySelector(".tw").textContent) toggleOpen(r.dataset.key); });
+function toggleOpen(key) { closed.has(key) ? closed.delete(key) : closed.add(key); store.set("pide.closed", [...closed]); tree(); }
+$("#treeIn").addEventListener("input", e => {
+  const j = e.target.dataset.joint; if (!j) return;
+  const [name, key] = j.split("."); (jointValues[name] = jointValues[name] || {})[key] = +e.target.value;
+  if (animating === name) animate(null);
+  moveJoints();
+});
+$("#treeCollapse").onclick = () => { for (const k of items.keys()) if (k !== "root") closed.add(k); store.set("pide.closed", [...closed]); tree(); };
+function markTreeLine(line) {
+  for (const el of document.querySelectorAll("#treeIn .hit")) el.classList.remove("hit");
+  for (const [k, it] of items) if (it.line === line) { const el = document.querySelector(`#treeIn .row[data-key="${CSS.escape(k)}"]`); if (el) el.classList.add("hit"); }
+}
+
+// ===================================================================== selection: one thing, in the tree, the code and the viewport
+function select(key, quiet) {
+  selected = key && items.has(key) ? key : null;
+  for (const el of document.querySelectorAll("#treeIn .row.sel")) el.classList.remove("sel");
+  const el = selected && document.querySelector(`#treeIn .row[data-key="${CSS.escape(selected)}"]`);
+  if (el) {
+    el.classList.add("sel");
+    // open every folder above it
+    for (let p = el.parentElement; p && p.id !== "treeIn"; p = p.parentElement) if (p.classList.contains("node") && !p.classList.contains("open")) { closed.delete(p.firstChild.dataset.key); p.classList.add("open"); }
+    if (!quiet) { const joints = el.parentElement.nextElementSibling; (joints && joints.classList.contains("joints") ? joints : el).scrollIntoView({ block: "nearest" }); }
+  }
+  highlight();
+  const it = selected && items.get(selected);
+  editor.select(it && it.line ? it.line : 0);
+  statusBar();
+}
+function reselect() { if (selected && !items.has(selected)) selected = null; select(selected, true); }
+function selectRec(rec, body) {
+  if (!rec) { if (body) select(body.comp ? "c:" + body.comp.name : model.parts.length > 1 ? "p:" + body.partIndex : "root"); return; }
+  const key = [...items].find(([, it]) => it.rec === rec);
+  select(key ? key[0] : null);
+}
+function selectLine(line) { const k = [...items].find(([, it]) => it.line === line && (it.rec || it.mate || it.comp || it.conn)) || [...items].find(([, it]) => it.line === line); if (k) select(k[0]); }
+function selectByName(name) { const k = [...items].find(([key, it]) => (it.rec && it.rec.name === name) || (it.mate && it.mate.name === name) || (it.part && !it.rec && !it.conn && it.part.name === name) || key === name); select(k ? k[0] : null); return !!k; }
+const bodiesOf = p => shown.filter(b => b.partIndex === p.index);
+function highlight() {
+  view.clearHighlight();
+  const it = selected && items.get(selected); if (!it) { showFreeSketches(); return; }
+  if (it.rec) {
+    const r = it.rec, owners = it.part ? bodiesOf(it.part) : [{ place: mat.ident() }];
+    for (const b of owners) {
+      if (r.toolMesh) view.showTool(r.toolMesh, b.place, r.op);
+      if (r.edges) view.showEdges(r.edges, b.place);
+      const sk = r.kind === "Sketch" ? r : r.sketchRec ? r.sketchRec : null;
+      if (sk && sk.wires) view.showSketch(sk, b.place, b === owners[0]);
+      if (r.kind === "Sketch" && b === owners[0]) view.showPlane(planeAt(sk.planeFrame, b.place), planeSize());
+    }
+  } else if (it.comp) view.tintBody("c:" + it.comp.name);
+  else if (it.part && it.conn) { for (const b of bodiesOf(it.part)) view.showAxis(mat.point(b.place, it.conn.at), mat.dir(b.place, it.conn.z)); }
+  else if (it.part) for (const b of bodiesOf(it.part)) view.tintBody(b.key);
+  else if (it.mate && solved) {
+    const m = it.mate;
+    if (m.kind === "Fixed") view.tintBody("c:" + m.a.name, 0x2f9b45);
+    else { for (const side of [m.a, m.b]) { const p = solved.place.get(side.comp); view.showAxis(mat.point(p, side.c.at), mat.dir(p, side.c.z)); view.tintBody("c:" + side.comp.name); } }
+  } else if (it.plane) { const p = { Front: { o: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1] }, Top: { o: [0, 0, 0], u: [1, 0, 0], v: [0, 0, -1], n: [0, 1, 0] }, Right: { o: [0, 0, 0], u: [0, 0, -1], v: [0, 1, 0], n: [1, 0, 0] } }[it.plane]; view.showPlane(p, planeSize()); }
+  showFreeSketches(it.rec);
+}
+// sketches no feature has used yet stay on show, as in any CAD tool
+function showFreeSketches(except) {
+  for (const f of model.features) if (f.kind === "Sketch" && !f.usedBy && !f.rolled && f !== except && f.wires) for (const b of f.part ? bodiesOf(f.part) : [{ place: mat.ident() }]) view.showSketch(f, b.place, false);
+}
+const planeAt = (pf, place) => ({ o: mat.point(place, pf.o), u: mat.dir(place, pf.u), v: mat.dir(place, pf.v), n: mat.dir(place, pf.n) });
+const planeSize = () => Math.max(30, view.radius() * 0.85);
+
+// ===================================================================== the status bar
+function statusBar() {
+  if (!model) return;
+  const it = selected && items.get(selected), total = model.parts.reduce((s, p) => s + p.volume, 0);
+  const vol = v => Math.round(v).toLocaleString("en-US") + " mm³";
+  const size = b => b ? b.max.map((v, i) => fmt(v - b.min[i], 1)).join(" × ") + " mm" : "";
+  $("#sbLeft").textContent = model.assembly ? "Editing Assembly: " + model.assembly.name : model.parts.length ? "Editing Part: " + (it && it.part ? it.part.name : model.parts[model.parts.length - 1].name) : "No parts yet";
+  let mid = `${model.parts.length} part${model.parts.length === 1 ? "" : "s"} · ${vol(total)}`;
+  if (it && it.rec) mid = `${it.rec.name}${it.rec.info ? " · " + it.rec.info : ""}${it.rec.status ? " · " + it.rec.status : ""}`;
+  else if (it && it.part) mid = `${it.part.name} · volume ${vol(it.part.volume)} · area ${Math.round(it.part.area).toLocaleString("en-US")} mm² · box ${size(it.part.bbox)}`;
+  else if (it && it.mate) mid = `${it.mate.name} · ${it.mate.kind} mate`;
+  $("#sbMid").textContent = mid;
+  const floating = solved && [...solved.how.values()].some(h => h === "floating"), clash = solved && solved.clash.length;
+  const sk = it && it.rec && (it.rec.status || (it.rec.sketchRec && it.rec.sketchRec.status));
+  $("#sbRight").innerHTML = `${clash ? `<b class="bad">Over Defined</b>` : floating ? "Under Defined" : sk ? esc(sk) : "Fully Defined"}<span>MMGS</span>`;
+}
+
+// ===================================================================== joints in motion
+let animT0 = 0;
+function animate(name) {
+  animating = animating === name ? null : name; animT0 = performance.now();
+  for (const b of document.querySelectorAll("[data-animate]")) { const on = b.dataset.animate === animating; b.classList.toggle("on", on); b.textContent = on ? "■" : "▶"; }
+}
+(function tick() {
+  requestAnimationFrame(tick);
+  if (!animating || !model || !model.assembly) return;
+  const m = model.assembly.mates.find(x => x.name === animating); if (!m) { animating = null; return; }
+  const d = m.dofs[0], lo = Math.max(d.min, -150), hi = Math.min(d.max, 150), k = 0.5 - 0.5 * Math.cos((performance.now() - animT0) / 3200 * Math.PI * 2);
+  (jointValues[m.name] = jointValues[m.name] || {})[d.key] = lo + (hi - lo) * k;
+  moveJoints();
+})();
+
+// ===================================================================== the command bar: buttons that write code
+const CMDS = {
+  features: [
+    ["extrude", "Extruded Boss", c => `const boss${c.n} = ${c.P}.extrude(sketch("Top").rect(40, 30), 10)`],
+    ["cut", "Extruded Cut", c => `const cut${c.n} = ${c.P}.cut(sketch(plane("Top", 10)).circle(6))`],
+    ["revolve", "Revolve", c => `const turn${c.n} = ${c.P}.revolve(sketch("Front").rect(8, 20, [24, 10]), 360)`],
+    ["fillet", "Fillet", c => `const fillet${c.n} = ${c.P}.fillet("|Y", 3)`],
+    ["chamfer", "Chamfer", c => `const chamfer${c.n} = ${c.P}.chamfer(">Y", 1)`],
+    ["hole", "Hole Wizard", c => `const hole${c.n} = ${c.P}.hole(plane("Top", 10), [0, 0], 6, { cbore: [11, 3] })`],
+    ["lpattern", "Linear Pattern", c => `const row${c.n} = ${c.P}.linearPattern(${c.F}, "x", 3, 20)`],
+    ["cpattern", "Circular Pattern", c => `const ring${c.n} = ${c.P}.circularPattern(${c.F}, "y", 6)`],
+    ["mirror", "Mirror", c => `const mirror${c.n} = ${c.P}.mirror("body", "Right")`],
+    ["connector", "Connector", c => `${c.P}.connector("axis${c.n}", [0, 0, 0], "y")`],
+  ],
+  sketch: [
+    ["sketch", "Sketch", c => `const sk${c.n} = sketch("Top")`],
+    ["rect", "Rectangle", c => `${c.S}.rect(40, 20)`],
+    ["circle", "Circle", c => `${c.S}.circle(10, [0, 0])`],
+    ["polygon", "Polygon", c => `${c.S}.polygon(6, 12)`],
+    ["slot", "Slot", c => `${c.S}.slot(40, 10)`],
+    ["line", "Line", c => `const p${c.n} = ${c.S}.point(0, 0), q${c.n} = ${c.S}.point(30, 0)\nconst line${c.n} = ${c.S}.line(p${c.n}, q${c.n})`],
+    ["arc", "Arc", c => `const arc${c.n} = ${c.S}.arc(${c.S}.point(0, 0), ${c.S}.point(10, 0), ${c.S}.point(0, 10))`],
+    ["dimension", "Smart Dimension", c => `${c.S}.distance(p${c.n - 1 || 1}, q${c.n - 1 || 1}, 30)`],
+    ["relation", "Relations", c => `${c.S}.horizontal(line${c.n - 1 || 1}).fix(p${c.n - 1 || 1})`],
+  ],
+  assembly: [
+    ["assembly", "New Assembly", () => `const asm = assembly("Assembly1")`],
+    ["part", "Insert Component", c => `const c${c.n} = asm.add(${c.P})`],
+    ["fixed", "Fixed", () => `asm.fixed(c1)`],
+    ["coincident", "Coincident", () => `asm.coincident(c1.at("axis"), c2.at("axis"))`],
+    ["concentric", "Concentric", () => `asm.concentric(c1.at("axis"), c2.at("axis"), { angle: 0, offset: 0 })`],
+    ["hinge", "Hinge", () => `asm.hinge(c1.at("axis"), c2.at("axis"), { angle: 0, min: -90, max: 90 })`],
+    ["slider", "Slider", () => `asm.slider(c1.at("axis"), c2.at("axis"), { at: 0, min: 0, max: 50 })`],
+  ],
+};
+function context() {
+  const upto = editor.code.split("\n").slice(0, editor.cursorLine()).join("\n");
+  const last = re => { let m, v = null; const r = new RegExp(re, "g"); while ((m = r.exec(upto))) v = m[1]; return v; };
+  const P = last(String.raw`const\s+(\w+)\s*=\s*part\(`) || "part1", S = last(String.raw`const\s+(\w+)\s*=\s*sketch\(`) || "sk1";
+  const F = last(String.raw`const\s+(\w+)\s*=\s*\w+\.(?:extrude|cut|hole|revolve)\(`) || "hole1";
+  return { P, S, F, n: (editor.code.match(/\n/g) || []).length % 9 + 1 };
+}
+function cmdTab(name) {
+  for (const b of document.querySelectorAll("#cmdTabs button")) b.classList.toggle("on", b.dataset.tab === name);
+  $("#cmdBtns").innerHTML = CMDS[name].map(([ic, label], i) => `<button data-i="${i}" title="${esc(label)}: writes the code for it below the cursor"><span class="ic ic-${ic}">${icon(ic)}</span><span>${esc(label)}</span></button>`).join("");
+  $("#cmdBtns").dataset.tab = name;
+}
+$("#cmdTabs").onclick = e => { const b = e.target.closest("button"); if (b) cmdTab(b.dataset.tab); };
+$("#cmdBtns").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const [, label, make] = CMDS[$("#cmdBtns").dataset.tab][+b.dataset.i];
+  const line = editor.insertAtCursor(make(context()));
+  toast(`${label}: added on line ${line}. Drag its numbers to size it.`);
+};
+cmdTab("features");
+
+// ===================================================================== the walkthrough
+const tour = { i: -1, typing: null };
+function openTour() {
+  if (doc.id !== "walkthrough") openDoc("walkthrough");
+  $("#tour").hidden = false; document.body.classList.add("touring");
+  $("#tourDots").innerHTML = WALKTHROUGH.map((s, i) => `<button data-i="${i}" title="${i + 1}. ${esc(s.title)}" aria-label="Step ${i + 1}: ${esc(s.title)}"></button>`).join("");
+  return goStep(0, { instant: true });
+}
+function closeTour() { $("#tour").hidden = true; document.body.classList.remove("touring"); tour.i = -1; editor.markFresh(0, 0); }
+// types the difference between the code on screen and the step's code, then rebuilds and points at what it made
+function goStep(i, o = {}) {
+  i = Math.max(0, Math.min(WALKTHROUGH.length - 1, i));
+  const step = WALKTHROUGH[i], from = editor.code, to = step.code, back = i < tour.i;
+  tour.i = i; if (tour.typing) tour.typing.cancel();
+  $("#tourStep").textContent = `Step ${i + 1} of ${WALKTHROUGH.length}`; $("#tourTitle").textContent = step.title; $("#tourText").innerHTML = step.text;
+  $("#tourBack").disabled = i === 0; $("#tourNext").textContent = i === WALKTHROUGH.length - 1 ? "Finish" : "Next";
+  [...$("#tourDots").children].forEach((d, k) => { d.className = k < i ? "done" : k === i ? "on" : ""; });
+  let p = 0; while (p < from.length && p < to.length && from[p] === to[p]) p++;
+  let s = 0; while (s < from.length - p && s < to.length - p && from[from.length - 1 - s] === to[to.length - 1 - s]) s++;
+  const head = to.slice(0, p), typed = to.slice(p, to.length - s), tail = to.slice(to.length - s);
+  const firstLine = head.split("\n").length, lastLine = (head + typed).split("\n").length;
+  const finish = () => {
+    tour.typing = null; editor.setCode(to); rebuild();
+    editor.markFresh(typed.trim() ? firstLine : 0, typed.trim() ? lastLine : 0);
+    if (step.select) selectByName(step.select); else select(null);
+    if (step.view) view.view(step.view); else view.fit();
+    if (step.animate && animating !== step.animate) animate(step.animate); else if (!step.animate && animating) animate(null);
+  };
+  if (o.instant || back || !typed) { finish(); return Promise.resolve(); }
+  return new Promise(resolve => {
+    let n = 0, live = true; const per = Math.max(2, Math.ceil(typed.length / 50));
+    tour.typing = { cancel() { live = false; resolve(); } };
+    editor.goLine(firstLine, false);
+    const typeMore = () => {
+      if (!live) return;
+      n = Math.min(typed.length, n + per); editor.setCode(head + typed.slice(0, n) + tail); editor.markFresh(firstLine, (head + typed.slice(0, n)).split("\n").length);
+      if (n < typed.length) requestAnimationFrame(typeMore); else { finish(); resolve(); }
+    };
+    requestAnimationFrame(typeMore);
+  });
+}
+$("#bTour").onclick = () => $("#tour").hidden ? openTour() : closeTour();
+$("#tourClose").onclick = closeTour;
+$("#tourBack").onclick = () => goStep(tour.i - 1);
+$("#tourNext").onclick = () => tour.i === WALKTHROUGH.length - 1 ? (closeTour(), toast("Built. Keep changing numbers, or pick another model.")) : goStep(tour.i + 1);
+$("#tourDots").onclick = e => { const b = e.target.closest("button"); if (b) goStep(+b.dataset.i); };
+
+// ===================================================================== documents
+function openDoc(id) {
+  doc = EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
+  $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? "hinged-bracket" : doc.id) + ".js";
+  if (!doc.tour && tour.i >= 0) closeTour();
+  rollback = Infinity; jointValues = {}; jointDefaults = {}; selected = null; animating = null; model = null;
+  const draft = doc.tour ? null : store.get("pide.code." + doc.id, null);
+  editor.setCode(doc.tour ? "" : draft !== null ? draft : doc.code, false);
+  if (!doc.tour) rebuild();
+  if (location.hash.slice(1) !== doc.id) history.replaceState(null, "", "#" + doc.id);
+}
+$("#doc").innerHTML = EXAMPLES.map(d => `<option value="${d.id}">${esc(d.title)}</option>`).join("");
+$("#doc").onchange = () => $("#doc").value === "walkthrough" ? openTour() : openDoc($("#doc").value);
+$("#bRebuild").onclick = () => { rebuild(); toast("Rebuilt"); };
+$("#bRevert").onclick = () => { store.set("pide.code." + doc.id, null); if (doc.tour) goStep(tour.i, { instant: true }); else { editor.setCode(doc.code); rebuild(); } toast("Back to the model as written"); };
+
+// ===================================================================== STL
+function stlBuffer() { return toSTL(shown.filter(b => b.mesh).map(b => ({ mesh: b.mesh, place: b.place }))); }
+$("#bStl").onclick = () => {
+  if (!model || !shown.some(b => b.mesh)) { toast("Nothing to export yet"); return; }
+  const url = URL.createObjectURL(new Blob([stlBuffer()], { type: "model/stl" })), a = document.createElement("a");
+  a.href = url; a.download = (doc.id === "walkthrough" ? "hinged-bracket" : doc.id) + ".stl"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast("STL downloaded, in millimetres");
+};
+
+// ===================================================================== the view toolbar, keys, help
+$("#vFit").onclick = () => view.fit();
+for (const b of document.querySelectorAll("#hud [data-view]")) b.onclick = () => view.view(b.dataset.view);
+$("#vStyle").onclick = () => { view.setStyle((view.style + 1) % 3); $("#vStyle").dataset.s = view.style; };
+$("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
+// the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
+function inset() { const t = $("#tree"); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0); }
+addEventListener("resize", inset); inset();
+const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
+addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === "Enter" || e.key === "b")) { e.preventDefault(); rebuild(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); store.set("pide.code." + doc.id, editor.code); toast("Saved in this browser"); return; }
+  if (e.key === "F8") { e.preventDefault(); if ($("#tour").hidden) openTour(); else e.shiftKey ? goStep(tour.i - 1) : goStep(tour.i + 1); return; }
+  if (e.key === "F1") { e.preventDefault(); help(); return; }
+  if (typing(e.target)) return;
+  const k = e.key.toLowerCase();
+  if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right");
+  else if (k === "s") $("#vStyle").click(); else if (k === "escape") { select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; } else if (k === "?") help();
+});
+function help() {
+  $("#sheetBody").innerHTML = `
+  <p class="lead">The model is the program on the left. Every edit rebuilds it; the camera, the selection and the joints stay where they are. Drag a number sideways to scrub a dimension (Shift or Alt for fine steps). Click a value at the end of a line, a row in the tree, or a face in the viewport, and the other two follow.</p>
+  <h4>Modeling words</h4>
+  <table class="api">
+  <tr><td><code>part(name, { color })</code></td><td>a new part; its features are its methods</td></tr>
+  <tr><td><code>sketch(plane)</code></td><td>a sketch on <code>"Front"</code>, <code>"Top"</code>, <code>"Right"</code> or <code>plane("Top", 10)</code>, offset along its normal</td></tr>
+  <tr><td><code>.rect(w, h, at) .circle(r, at) .polygon(n, r, at) .slot(len, width, at, deg) .poly(points)</code></td><td>sketch shapes; outlines inside outlines become holes</td></tr>
+  <tr><td><code>.point(x, y) .line(p, q) .arc(c, from, to)</code></td><td>constrained geometry, then <code>.distance .length .hdistance .vdistance .radius .horizontal .vertical .coincident .parallel .perpendicular .tangent .equal .fix</code></td></tr>
+  <tr><td><code>p.extrude(sk, depth, { mid, reverse })</code></td><td>boss</td></tr>
+  <tr><td><code>p.cut(sk, depth | "through", { mid, reverse })</code></td><td>cut-extrude</td></tr>
+  <tr><td><code>p.revolve(sk, deg, { axis: "v" | "u", cut })</code></td><td>revolve about the sketch's axis</td></tr>
+  <tr><td><code>p.fillet(edges, r)  p.chamfer(edges, d)</code></td><td>edges: <code>"|Y"</code> parallel to Y, <code>"&gt;Y"</code> topmost, <code>"&lt;X"</code>, <code>"all"</code>, joined with <code>and</code>; or points <code>[[x, y, z]]</code>; or a test <code>e =&gt; …</code></td></tr>
+  <tr><td><code>p.hole(plane, points, dia, { depth, cbore: [d, depth] })</code></td><td>hole wizard</td></tr>
+  <tr><td><code>p.linearPattern(f, dir, n, step, { dir2, count2, spacing2 })</code><br><code>p.circularPattern(f, axis, n, { angle, center })</code><br><code>p.mirror(f | "body", plane)</code></td><td>copies of features</td></tr>
+  <tr><td><code>p.connector(name, at, axis)</code></td><td>a point and an axis on a part, for mates</td></tr>
+  <tr><td><code>assembly(name)</code>, <code>.add(part)</code>, <code>comp.at(connector)</code></td><td>an assembly of components</td></tr>
+  <tr><td><code>.fixed(c) .coincident(a, b, { flip, offset }) .concentric(a, b, { angle, offset }) .hinge(a, b, { angle, min, max }) .slider(a, b, { at, min, max })</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
+  </table>
+  <h4>Keys</h4>
+  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right</span><span><kbd>S</kbd> display style</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
+  $("#sheet").hidden = false; $("#sheetClose").focus();
+}
+$("#bHelp").onclick = help;
+$("#sheetClose").onclick = () => ($("#sheet").hidden = true);
+$("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").hidden = true; };
+let toastT = 0;
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2400); }
+
+// ===================================================================== for the tests, and for poking at it from the console
+window.PIDE = {
+  get model() { return model; }, get code() { return editor.code; }, get broken() { return broken; }, get selected() { return selected; }, get errors() { return errors; },
+  get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild, select: selectByName,
+  setCode(c) { editor.setCode(c); return rebuild(); },
+  setNumber: (line, index, value) => editor.setNumber(line, index, value),
+  joint(name, key, value) { (jointValues[name] = jointValues[name] || {})[key] = value; moveJoints(); return solved && solved.values[name]; },
+  animate, get animating() { return animating; },
+  boxOf(key) { const b = view.boxOf(key); return b && { min: b.min.toArray(), max: b.max.toArray() }; },
+  box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
+  tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
+  stl: () => stlBuffer(), view, setRollback,
+};
+
+// ===================================================================== start
+$("#statusText").textContent = "loading the kernel";
+loadKernel().then(() => {
+  document.body.classList.add("ready");
+  const id = location.hash.slice(1);
+  if (id === "walkthrough") openTour(); else openDoc(id || "hinge");
+  window.PIDE.ready = true;
+}).catch(e => { fail(e); errors.push(String(e)); });
+addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });

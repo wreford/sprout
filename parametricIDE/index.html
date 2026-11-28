@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>parametricIDE · parametric CAD in code</title>
+<meta name="description" content="parametricIDE: a SolidWorks-style parametric CAD tool where the model is a program. Sketch, extrude, cut, revolve, fillet, pattern and mirror, then assemble parts with hinges and sliders. Every number is draggable and the model rebuilds as you type. Works offline.">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="pide.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
+</head><body>
+<header id="top">
+  <a class="logo" href="./" title="parametricIDE">
+    <img src="icon.svg" alt="" width="30" height="30">
+    <div><b>parametric<em>IDE</em></b><span>parametric CAD, written as code</span></div>
+  </a>
+  <select id="doc" aria-label="Model"></select>
+  <div class="tools">
+    <button id="bTour" class="tour" title="A guided build, step by step (F8 for the next step)"><i></i>Walkthrough</button>
+    <button id="bRebuild" title="Rebuild from scratch (Ctrl+B or Ctrl+Enter)">Rebuild</button>
+    <button id="bRevert" title="Back to the model as it was written">Revert</button>
+    <button id="bStl" title="Download the model as an STL file">Export STL</button>
+    <button id="bHelp" class="round" title="Keys and the modeling words (F1)" aria-label="Help">?</button>
+  </div>
+</header>
+<nav id="cmd" aria-label="Commands">
+  <div id="cmdTabs" role="tablist"><button data-tab="features" class="on">Features</button><button data-tab="sketch">Sketch</button><button data-tab="assembly">Assembly</button></div>
+  <div id="cmdBtns"></div>
+</nav>
+<main>
+  <section id="codePane" aria-label="Code">
+    <div id="edbar"><b id="fileName">model.js</b><span class="edhint">drag a number to scrub a dimension · click a value to find its feature</span>
+      <span id="status"><i></i><span id="statusText">loading</span></span></div>
+    <div id="tour" hidden>
+      <div class="tourhead"><span id="tourStep"></span><b id="tourTitle"></b><button id="tourClose" aria-label="Close the walkthrough">✕</button></div>
+      <p id="tourText"></p>
+      <div class="tourbar"><div id="tourDots"></div><button id="tourBack">Back</button><button id="tourNext" class="go">Next</button></div>
+    </div>
+    <div id="ed">
+      <div id="gut"><div id="gutIn"></div></div>
+      <div id="codeBox">
+        <pre id="hl"><div id="hlIn"></div></pre>
+        <textarea id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Model code"></textarea>
+        <div id="ov"><div id="ovIn"><div id="ovNums"></div><div id="ovVals"></div></div></div>
+      </div>
+    </div>
+    <div id="errBar" role="alert"></div>
+  </section>
+  <section id="viewPane" aria-label="Model">
+    <div id="vp" tabindex="0" aria-label="3D viewport: drag to orbit, right-drag to pan, wheel to zoom"></div>
+    <div id="dims"></div>
+    <div id="hud" role="toolbar" aria-label="View">
+      <button id="vFit" title="Zoom to fit (F)"><svg viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/><rect x="7" y="7" width="6" height="6"/></svg></button>
+      <span class="sep"></span>
+      <button data-view="iso" title="Isometric (0)"><svg viewBox="0 0 20 20"><path d="M10 2l7 4v8l-7 4-7-4V6z"/><path d="M3 6l7 4 7-4M10 10v8"/></svg></button>
+      <button data-view="front" title="Front (1)"><svg viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12"/><path d="M4 4l3-2h9l-0 0" opacity=".4"/></svg>F</button>
+      <button data-view="top" title="Top (2)"><svg viewBox="0 0 20 20"><path d="M4 8l6-4 6 4-6 4z"/></svg>T</button>
+      <button data-view="right" title="Right (3)"><svg viewBox="0 0 20 20"><path d="M7 3l7 3v11l-7-3z"/></svg>R</button>
+      <span class="sep"></span>
+      <button id="vStyle" title="Display style: shaded with edges, shaded, wireframe (S)"><svg viewBox="0 0 20 20"><path d="M10 2l7 4v8l-7 4-7-4V6z" class="fill"/><path d="M3 6l7 4 7-4M10 10v8"/></svg></button>
+      <button id="vTree" class="phone" title="Show or hide the FeatureManager tree"><svg viewBox="0 0 20 20"><path d="M4 4h5M7 9h6M7 14h6M5 4v10h2"/></svg></button>
+    </div>
+    <aside id="tree" aria-label="FeatureManager design tree">
+      <div class="treehead"><span>FeatureManager</span><button id="treeCollapse" title="Collapse all" aria-label="Collapse all">⊟</button></div>
+      <div id="treeIn" role="tree"></div>
+    </aside>
+    <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><span id="sbRight">MMGS</span></div>
+  </section>
+</main>
+<div id="tip"></div>
+<div id="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheethead"><h3 id="sheetTitle">parametricIDE</h3><button id="sheetClose" aria-label="Close">✕</button></div><div id="sheetBody"></div></div></div>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body></html>

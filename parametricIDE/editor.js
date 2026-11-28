@@ -1,0 +1,162 @@
+// The code editor, taken from Greenhouse (sprout3/ide.js): a textarea over its own highlighting, with a layer above it
+// for numbers you drag and each line's value ghosted at its end. Here the language is JavaScript and the values are
+// the features each line made.
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// ===================================================================== highlighting
+const KEYWORDS = new Set(["const", "let", "var", "function", "return", "if", "else", "for", "of", "in", "while", "new", "true", "false", "null", "undefined", "Math"]);
+const MODELING = new Set(["part", "sketch", "plane", "assembly", "deg", "rad"]);
+const TOKEN = /(\/\/.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|(=>|[-+*/%=<>!&|?:]+)/g;
+export function highlightLine(line) {
+  let out = "", at = 0, m;
+  TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(line))) {
+    out += esc(line.slice(at, m.index)); at = TOKEN.lastIndex;
+    const [t, comment, str, num, word, op] = m;
+    if (comment) out += `<i class="c">${esc(t)}</i>`;
+    else if (str) out += `<i class="s">${esc(t)}</i>`;
+    else if (num) out += `<i class="n">${t}</i>`;
+    else if (word) out += KEYWORDS.has(t) ? `<i class="k">${t}</i>` : MODELING.has(t) ? `<i class="a">${t}</i>` : line[m.index - 1] === "." ? `<i class="m">${t}</i>` : esc(t);
+    else if (op) out += `<i class="o">${esc(t)}</i>`;
+  }
+  return out + esc(line.slice(at));
+}
+// the numbers on a line that can be dragged: not inside strings or comments, not part of a name; a minus sign that
+// starts the number goes with it
+export function numbersIn(line) {
+  const out = []; let m;
+  TOKEN.lastIndex = 0;
+  while ((m = TOKEN.exec(line))) {
+    if (m[1]) break;
+    if (!m[3]) continue;
+    let col = m.index, text = m[3];
+    const before = line.slice(0, col).trimEnd();
+    if (line[col - 1] === "-" && /(^|[(\[,:=])$/.test(before.slice(0, -1).trimEnd())) { col--; text = "-" + text; }
+    out.push({ col, text });
+  }
+  return out;
+}
+
+// ===================================================================== the editor
+export function createEditor(opts) {
+  const $ = s => document.querySelector(s);
+  const ta = $("#ta"), hlIn = $("#hlIn"), gutIn = $("#gutIn"), ovIn = $("#ovIn"), ovNums = $("#ovNums"), ovVals = $("#ovVals"), tip = $("#tip");
+  let code = "", lines = [], CH = 7.8, LH = 20, PADT = 12, PADL = 12;
+  let ghosts = new Map(), errLine = 0, selLine = 0, fresh = [0, 0], drag = null;
+
+  function measure() {
+    const s = document.createElement("span"); s.style.cssText = "position:absolute;visibility:hidden;white-space:pre"; s.style.font = getComputedStyle(ta).font; s.textContent = "0".repeat(100);
+    $("#codeBox").appendChild(s); CH = s.getBoundingClientRect().width / 100 || 7.8; s.remove();
+    const cs = getComputedStyle(ta); LH = parseFloat(cs.lineHeight) || 20; PADT = parseFloat(cs.paddingTop) || 12; PADL = parseFloat(cs.paddingLeft) || 12;
+  }
+  function paint() {
+    lines = code.split("\n");
+    hlIn.innerHTML = lines.map(l => `<div>${l ? highlightLine(l) : " "}</div>`).join("");
+    gutIn.innerHTML = lines.map((_, i) => `<div>${i + 1}</div>`).join("");
+    marks(); numbers(); paintGhosts();
+  }
+  function marks() {
+    const g = gutIn.children, h = hlIn.children;
+    for (let i = 0; i < g.length; i++) {
+      const n = i + 1; g[i].className = n === errLine ? "err" : "";
+      h[i].classList.toggle("sel", n === selLine); h[i].classList.toggle("fresh", n >= fresh[0] && n <= fresh[1]);
+    }
+  }
+  function setCode(c, keepScroll = true) {
+    code = c;
+    if (ta.value !== c) { const s = ta.scrollTop; ta.value = c; ta.scrollTop = keepScroll ? s : 0; if (!keepScroll) ta.scrollLeft = 0; ta.dispatchEvent(new Event("scroll")); }
+    paint();
+  }
+
+  ta.addEventListener("input", () => { code = ta.value; fresh = [0, 0]; paint(); opts.onChange(code, { typed: true }); });
+  // the overlays only ever move with the textarea; anything else scrolling them (a scrollIntoView) is put back
+  for (const el of [$("#ov"), $("#hl")]) el.addEventListener("scroll", () => { el.scrollLeft = 0; el.scrollTop = 0; });
+  ta.addEventListener("scroll", () => { const t = `translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`; hlIn.style.transform = t; ovIn.style.transform = t; gutIn.style.transform = `translateY(${-ta.scrollTop}px)`; requestAnimationFrame(numbers); });
+  ta.addEventListener("keydown", e => {
+    if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); }
+    if (e.key === "Escape") ta.blur();
+  });
+  const cursorMoved = () => opts.onCursor && opts.onCursor(lineOfOffset(ta.selectionStart));
+  for (const ev of ["click", "keyup"]) ta.addEventListener(ev, cursorMoved);
+  const lineOfOffset = o => code.slice(0, o).split("\n").length;
+  const offsetOf = (line, col) => { let o = 0; for (let i = 0; i < line; i++) o += lines[i].length + 1; return o + col; };
+  function goLine(n, flash = true) {
+    const top = (n - 1) * LH;
+    if (top < ta.scrollTop + LH || top > ta.scrollTop + ta.clientHeight - 3 * LH) ta.scrollTop = Math.max(0, top - ta.clientHeight / 3);
+    const el = hlIn.children[n - 1]; if (el && flash) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+  }
+
+  // ---- numbers you drag: a click puts the caret there; a drag sideways changes the number, live; Alt or Shift for fine
+  function numbers() {
+    if (drag) return;
+    const first = Math.max(0, Math.floor((ta.scrollTop - PADT) / LH) - 2), last = Math.min(lines.length - 1, Math.ceil((ta.scrollTop + ta.clientHeight) / LH) + 2);
+    let html = "";
+    for (let i = first; i <= last; i++) for (const t of numbersIn(lines[i])) html += `<span class="num" data-l="${i}" data-c="${t.col}" data-n="${t.text.length}" style="left:${PADL + t.col * CH}px;top:${PADT + i * LH}px;width:${t.text.length * CH}px"></span>`;
+    ovNums.innerHTML = html;
+  }
+  ovIn.addEventListener("pointerdown", e => {
+    const n = e.target.closest(".num");
+    if (n) {
+      e.preventDefault();
+      const line = +n.dataset.l, col = +n.dataset.c, text = lines[line].substr(col, +n.dataset.n);
+      drag = { line, col, len: text.length, orig: parseFloat(text), dec: (text.split(".")[1] || "").length, x0: e.clientX, moved: false, el: n };
+      n.classList.add("drag"); n.setPointerCapture && n.setPointerCapture(e.pointerId);
+      addEventListener("pointermove", dragMove); addEventListener("pointerup", dragEnd, { once: true });
+      return;
+    }
+    const g = e.target.closest(".ghost"); if (g) { e.preventDefault(); opts.onGhost && opts.onGhost(+g.dataset.l + 1); }
+  });
+  function dragMove(e) {
+    if (!drag) return;
+    const dx = e.clientX - drag.x0; if (!drag.moved && Math.abs(dx) < 3) return;
+    if (!drag.moved) { drag.moved = true; opts.onDragStart && opts.onDragStart(); }
+    const fine = e.altKey || e.shiftKey, base = drag.dec > 0 ? Math.pow(10, -drag.dec) : Math.max(1, Math.pow(10, Math.floor(Math.log10(Math.abs(drag.orig) || 1)) - 1));
+    const step = fine ? base / 10 : base, places = step < 1 ? Math.max(drag.dec, Math.round(-Math.log10(step))) : 0;
+    const v = drag.orig + Math.round(dx / (fine ? 7 : 4)) * step, text = places ? v.toFixed(places) : String(Math.round(v));
+    replaceNumber(drag, text);
+    tip.style.display = "block"; tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; tip.textContent = text;
+    opts.onChange(code, { dragging: true });
+  }
+  function replaceNumber(d, text) {
+    const s = lines[d.line]; lines[d.line] = s.slice(0, d.col) + text + s.slice(d.col + d.len); d.len = text.length;
+    code = lines.join("\n"); const top = ta.scrollTop; ta.value = code; ta.scrollTop = top;
+    hlIn.children[d.line].innerHTML = highlightLine(lines[d.line]); if (d.el) d.el.style.width = text.length * CH + "px";
+  }
+  function dragEnd() {
+    removeEventListener("pointermove", dragMove); tip.style.display = "none";
+    const d = drag; drag = null; if (!d) return; d.el.classList.remove("drag");
+    if (!d.moved) { ta.focus(); const at = offsetOf(d.line, d.col + d.len); ta.setSelectionRange(at, at); cursorMoved(); }
+    else opts.onDragEnd && opts.onDragEnd();
+    paint();
+  }
+
+  // ---- each line's feature ghosted at its end
+  function paintGhosts() {
+    let html = "";
+    for (const [line, g] of ghosts) {
+      const l = lines[line - 1]; if (l === undefined) continue;
+      html += `<span class="ghost ${g.kind || ""}" data-l="${line - 1}" style="left:${PADL + (l.length + 2) * CH}px;top:${PADT + (line - 1) * LH}px">${esc(g.text)}</span>`;
+    }
+    ovVals.innerHTML = html;
+  }
+
+  measure();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); paint(); });
+  addEventListener("resize", () => { measure(); numbers(); });
+  return {
+    get code() { return code; }, setCode, goLine, measure,
+    setGhosts(m) { ghosts = m; paintGhosts(); },
+    setError(n) { errLine = n; marks(); },
+    select(n) { selLine = n; marks(); if (n) goLine(n); },
+    markFresh(a, b) { fresh = [a, b]; marks(); },
+    // drag a number from code, as a test or a walkthrough would: the first number on that line, set to `value`
+    setNumber(line, index, value) { const t = numbersIn(lines[line - 1])[index]; if (!t) return false; replaceNumber({ line: line - 1, col: t.col, len: t.text.length }, String(value)); paint(); opts.onChange(code, { dragging: true }); return true; },
+    insertAtCursor(text) {
+      const at = ta.selectionStart || code.length, lineEnd = code.indexOf("\n", at), pos = lineEnd < 0 ? code.length : lineEnd;
+      ta.focus(); ta.setSelectionRange(pos, pos); ta.setRangeText("\n" + text, pos, pos, "end"); ta.dispatchEvent(new Event("input"));
+      return lineOfOffset(pos + 1);
+    },
+    cursorLine: () => lineOfOffset(ta.selectionStart),
+    get dragging() { return !!drag; },
+  };
+}

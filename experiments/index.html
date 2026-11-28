@@ -27,7 +27,14 @@ a{color:inherit}
 nav.jump{position:sticky;top:0;z-index:5;display:flex;gap:8px;padding:12px 0;margin:22px 0 8px;background:linear-gradient(var(--bg) 70%,transparent)}
 nav.jump a{text-decoration:none;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
 nav.jump a:hover{border-color:var(--ink)}
+nav.jump{overflow-x:auto;scrollbar-width:none}nav.jump a{white-space:nowrap;flex:0 0 auto}
 h2{font-size:12px;letter-spacing:.2em;color:var(--mut);margin:44px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line);text-transform:uppercase}
+.pide{margin-top:22px;border:1px solid #2b4866;border-radius:22px;padding:22px;background:radial-gradient(120% 80% at 0% 0%,#17324e 0%,#101c2a 48%,#0d141d 100%)}
+.pide .sp-word{color:#6fb3ff}.pide .sp-word small{color:#b9d6f5}.pide .sp-lede{color:#d5e3f1}
+.pide .bt{background:#4c9bff;color:#04121f}.pide .bt.ghost{background:transparent;color:#d5e3f1;border:1px solid #3a5d82}
+.pide .sp-ide{border-color:#2f5274}
+.pide ul{margin:0 0 16px;padding-left:18px;color:#b9cbe0;font-size:13.5px;line-height:1.6}
+.new{display:inline-block;margin-bottom:12px;font-size:10px;font-weight:800;letter-spacing:.14em;padding:3px 7px;border-radius:6px;background:#4c9bff;color:#04121f}
 .sprout{margin-top:22px;border:1px solid #33452a;border-radius:22px;padding:22px;background:radial-gradient(120% 80% at 0% 0%,#24361b 0%,#18200f 45%,#141a0e 100%)}
 .sp-head{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;align-items:center}
 @media(max-width:760px){.sp-head{grid-template-columns:1fr}}
@@ -95,10 +102,22 @@ h2{font-size:12px;letter-spacing:.2em;color:var(--mut);margin:44px 0 14px;paddin
 <div id="wrap">
 <header class="top">
 <h1>TaskIAP <span>experiments</span></h1>
-<div class="tag">266 apps · built with the kids · zero in-app purchases</div>
-<div class="stats"><div class="stat"><b>266</b><i>apps</i></div><div class="stat"><b>16</b><i>games in Sprout</i></div><div class="stat"><b>20</b><i>best games</i></div></div>
+<div class="tag">267 apps · built with the kids · zero in-app purchases</div>
+<div class="stats"><div class="stat"><b>267</b><i>apps</i></div><div class="stat"><b>16</b><i>games in Sprout</i></div><div class="stat"><b>20</b><i>best games</i></div></div>
 </header>
-<nav class="jump"><a href="#sprout">Sprout</a><a href="#best">Best games</a><a href="#all">Everything</a></nav>
+<nav class="jump"><a href="#pide">parametricIDE</a><a href="#sprout">Sprout</a><a href="#best">Best games</a><a href="#all">Everything</a></nav>
+<section class="pide" id="pide">
+<div class="sp-head">
+<div>
+<span class="new">NEW · NOV 28, 2026</span>
+<div class="sp-word">parametricIDE<small>CAD AS CODE, SOLIDWORKS STYLE</small></div>
+<p class="sp-lede">Greenhouse, Sprout's live-coding IDE, turned into a parametric CAD tool. The model is a program: sketch on a plane, extrude, cut, revolve, fillet, chamfer, pattern and mirror, then put parts together with fixed, coincident, concentric, hinge and slider mates. Drag any number and the model rebuilds as you drag.</p>
+<ul><li>A FeatureManager tree, the code and the 3D view all point at each other</li><li>A walkthrough that builds a hinged bracket one step at a time, then swings it</li><li>Export STL. Works offline.</li></ul>
+<div class="btns"><a class="bt" href="/parametricIDE/#walkthrough">Take the walkthrough</a><a class="bt ghost" href="/parametricIDE/">Open the IDE</a></div>
+</div>
+<a class="sp-ide" href="/parametricIDE/"><img src="shots/parametricide.jpg" alt="parametricIDE: code on the left, the FeatureManager tree and a hinged bracket assembly on the right"></a>
+</div>
+</section>
 <section class="sprout" id="sprout">
 <div class="sp-head">
 <div>
@@ -154,6 +173,7 @@ h2{font-size:12px;letter-spacing:.2em;color:var(--mut);margin:44px 0 14px;paddin
 </div>
 <h2 id="all">Latest</h2>
 <div class="agrid">
+<a class="row" href="/parametricIDE/"><img class="th" src="shots/apps/parametricide.jpg" alt="" loading="lazy"><span class="nm">parametricIDE</span><span class="dt">Nov 28</span></a>
 <a class="row" href="/palm-city-8/"><img class="th" src="shots/apps/palm-city-8.jpg" alt="" loading="lazy"><span class="nm">Palm City 8</span><span class="dt">Nov 28</span></a>
 <a class="row" href="/pmp-field-drill/"><img class="th" src="shots/apps/pmp-field-drill.jpg" alt="" loading="lazy"><span class="nm">Nuclear Construction Management Bootcamp</span><span class="dt">Nov 26</span></a>
 <a class="row" href="/pmp-field-drill/pmp-field-drill.html" download="nuclear-construction-management-bootcamp.html"><img class="th" src="shots/apps/pmp-field-drill.jpg" alt="" loading="lazy"><span class="nm">Nuclear Construction Management Bootcamp · download</span><span class="dt">Nov 26</span></a>

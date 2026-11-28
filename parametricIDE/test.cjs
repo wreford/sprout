@@ -1,0 +1,189 @@
+// End-to-end test of parametricIDE in a real browser. Serve the repository root on port 8890, then:
+//   NODE_PATH=/opt/node22/lib/node_modules node parametricIDE/test.cjs [shots-directory]
+// Runs the whole walkthrough step by step (feature tree, geometry, the hinge moving the arm), drags a number in the
+// editor, exports an STL, opens every example, and fails on any page error.
+const { chromium } = require("playwright");
+const fs = require("fs"), path = require("path");
+const BASE = process.env.PIDE_URL || "http://localhost:8890/parametricIDE/";
+const SHOTS = process.argv[2] || null;
+
+let failures = 0;
+const ok = (cond, what) => { console.log(`${cond ? "  ok  " : "  FAIL"} ${what}`); if (!cond) failures++; };
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+
+(async () => {
+  const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  const pageErrors = [];
+  page.on("pageerror", e => pageErrors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") pageErrors.push(m.text()); });
+  page.on("requestfailed", r => pageErrors.push("request failed: " + r.url()));
+  const shot = async name => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + ".png") }); };
+  const state = () => page.evaluate(() => {
+    const m = PIDE.model;
+    return {
+      broken: PIDE.broken, tree: PIDE.tree(), step: PIDE.step,
+      parts: m.parts.map(p => ({ name: p.name, volume: p.volume, bbox: p.bbox, genus: p.genus })),
+      features: m.features.map(f => ({ name: f.name, warn: f.warn, status: f.status || null })),
+      comps: m.assembly ? m.assembly.comps.map(c => c.name) : [],
+    };
+  });
+
+  await page.goto(BASE + "#walkthrough");
+  await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 30000 });
+
+  // ------------------------------------------------------------------ the walkthrough, step by step, typed in
+  console.log("walkthrough");
+  const expect = [
+    s => ok(s.parts.length === 1 && s.parts[0].volume === 0, "1: a part, no geometry yet"),
+    s => ok(s.features[0] && s.features[0].name === "Sketch1" && s.features[0].status === "Fully Defined" && s.tree.includes("Sketch1"), "2: Sketch1 on Top, fully defined"),
+    s => ok(near(s.parts[0].volume, 96000, 1) && near(s.parts[0].bbox.max[1], 10, 1e-6) && near(s.parts[0].bbox.max[0] - s.parts[0].bbox.min[0], 120, 1e-6) && s.tree.includes("Boss-Extrude1"), "3: extruded plate is 120 × 10 × 80 = 96,000 mm³"),
+    s => ok(near(s.parts[0].volume, 96000 - 4 * (100 - Math.PI * 25) * 10, 12) && s.tree.includes("Fillet1"), "4: four R10 corner fillets take off (4 − π)·r²·T"),
+    s => ok(near(s.parts[0].volume, 95135 - Math.PI * 16 * 10, 15) && s.parts[0].genus === 1 && s.tree.includes("Hole1"), "5: one Ø8 through hole"),
+    s => ok(s.parts[0].genus === 4 && s.tree.includes("LPattern1"), "6: linear pattern makes four holes"),
+    s => ok(near(s.parts[0].bbox.max[1], 46, 1e-3) && s.tree.includes("Boss-Extrude2"), "7: lug rises to the pin height plus its radius (46)"),
+    s => ok(s.tree.includes("Mirror1") && s.parts[0].volume > 109000, "8: mirrored lug"),
+    s => ok(s.parts[0].genus === 6 && s.tree.includes("Cut-Extrude1") && s.tree.includes("pin"), "9: pin bore through both lugs, pin connector"),
+    s => ok(s.parts.length === 2 && near(s.parts[1].bbox.max[1], 80, 1e-3) && s.tree.includes("Chamfer1") && s.features.every(f => !f.warn), "10: the arm, 90 long, chamfered, no warnings"),
+    s => ok(s.comps.length === 2 && s.tree.some(t => /^\(f\) Base Plate<1>/.test(t)) && s.tree.some(t => /^\(-\) Arm<1>/.test(t)) && s.tree.some(t => /^Fixed1/.test(t)), "11: assembly with a fixed base and a floating arm"),
+    s => ok(s.tree.some(t => /^Hinge1/.test(t)) && !s.tree.some(t => /^\(-\)/.test(t)), "12: hinge mate places the arm"),
+    s => ok(s.tree.some(t => /^Hinge1/.test(t)), "13: hinge with limits"),
+  ];
+  const steps = await page.evaluate(() => PIDE.steps);
+  ok(steps === expect.length, `walkthrough has ${steps} steps`);
+  for (let i = 0; i < steps; i++) {
+    await page.evaluate(i => PIDE.goStep(i), i);
+    await page.waitForTimeout(600);
+    const s = await state();
+    ok(!s.broken && s.step === i, `step ${i + 1} rebuilt without an error`);
+    expect[i](s);
+    await shot(`step${String(i + 1).padStart(2, "0")}`);
+  }
+
+  // ------------------------------------------------------------------ the hinge moves the arm
+  console.log("hinge");
+  ok(await page.evaluate(() => PIDE.animating) === "Hinge1", "the last step animates Hinge1");
+  const b1 = await page.evaluate(() => PIDE.boxOf("c:Arm<1>"));
+  await page.waitForTimeout(700);
+  const b2 = await page.evaluate(() => PIDE.boxOf("c:Arm<1>"));
+  ok(Math.abs(b1.min[2] - b2.min[2]) + Math.abs(b1.max[2] - b2.max[2]) > 1, "animation moves the arm");
+  await page.evaluate(() => PIDE.animate(null));
+  await page.evaluate(() => PIDE.joint("Hinge1", "angle", -60));
+  const left = await page.evaluate(() => PIDE.boxOf("c:Arm<1>"));
+  await page.evaluate(() => PIDE.joint("Hinge1", "angle", 60));
+  const right = await page.evaluate(() => PIDE.boxOf("c:Arm<1>"));
+  const cz = b => (b.min[2] + b.max[2]) / 2;
+  ok(Math.abs(cz(left) - cz(right)) > 50 && Math.sign(cz(left)) !== Math.sign(cz(right)), `the arm swings to both sides (centre z ${cz(left).toFixed(1)} and ${cz(right).toFixed(1)})`);
+  const base = await page.evaluate(() => PIDE.boxOf("c:Base Plate<1>"));
+  ok(near(base.max[1], 46, 0.01), "the base stays fixed");
+  const clamped = await page.evaluate(() => PIDE.joint("Hinge1", "angle", 120));
+  ok(clamped.angle === 75, "the hinge stops at its limit (75°)");
+  // the pin axes stay together: the arm's pin hole centre sits on the base's pin
+  const pinOk = await page.evaluate(() => { const b = PIDE.boxOf("c:Arm<1>"); return b.min[0] > -11 && b.max[0] < 11; });
+  ok(pinOk, "the arm stays between the lugs");
+  // the joint slider in the tree drives it too
+  await page.evaluate(() => { const r = document.querySelector('[data-joint="Hinge1.angle"]'); r.value = -30; r.dispatchEvent(new Event("input", { bubbles: true })); });
+  const viaSlider = await page.evaluate(() => PIDE.boxOf("c:Arm<1>"));
+  ok(Math.abs(viaSlider.max[2] - right.max[2]) > 5, "dragging the tree's joint slider moves the arm");
+  await shot("hinge-moved");
+
+  // ------------------------------------------------------------------ dragging a number regenerates the model
+  console.log("drag");
+  await page.evaluate(() => PIDE.closeTour());
+  await page.evaluate(() => { const ta = document.querySelector("#ta"); ta.scrollTop = 0; ta.dispatchEvent(new Event("scroll")); });
+  await page.waitForTimeout(100);
+  const before = await state();
+  const handle = await page.evaluate(() => { const lines = PIDE.code.split("\n"), n = lines.findIndex(l => /^const T = 10/.test(l)); const el = document.querySelector(`.num[data-l="${n}"]`); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, line: n + 1 }; });
+  await page.mouse.move(handle.x, handle.y); await page.mouse.down();
+  for (let k = 1; k <= 10; k++) await page.mouse.move(handle.x + k * 4, handle.y);
+  await page.waitForTimeout(150);
+  await shot("dragging");
+  await page.mouse.up(); await page.waitForTimeout(300);
+  const after = await state(), code = await page.evaluate(() => PIDE.code);
+  const T = +/const T = (\d+)/.exec(code)[1];
+  ok(T > 10, `dragging T sideways made it ${T}`);
+  const grew = after.parts[0].volume - before.parts[0].volume, perMm = 95135 / 10;
+  ok(near(grew, (T - 10) * perMm, (T - 10) * perMm * 0.1), `the plate rebuilt ${T - 10} mm thicker (+${Math.round(grew)} mm³)`);
+  ok(!after.broken, "still rebuilds");
+
+  // ------------------------------------------------------------------ tree, code and viewport point at each other
+  console.log("selection");
+  await page.click('#treeIn .row[data-key="f:Base Plate/Fillet1"]');
+  const sel = await page.evaluate(() => ({ key: PIDE.selected, line: [...document.querySelectorAll("#hlIn div")].findIndex(d => d.classList.contains("sel")) + 1, code: PIDE.code.split("\n") }));
+  ok(sel.key === "f:Base Plate/Fillet1" && /fillet\("\|Y"/.test(sel.code[sel.line - 1]), "clicking Fillet1 in the tree highlights its line of code");
+  await page.click('#ovVals .ghost >> nth=0').catch(() => {});
+  const vp = await page.$("#vp canvas"), box = await vp.boundingBox();
+  await page.evaluate(() => PIDE.view.view("iso")); await page.waitForTimeout(600);
+  let picked = null;
+  for (const [fx, fy] of [[0.62, 0.62], [0.6, 0.55], [0.66, 0.6], [0.58, 0.66]]) {
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+    picked = await page.evaluate(() => PIDE.selected); if (picked) break;
+  }
+  ok(!!picked, `clicking the model selects what made it (${picked})`);
+
+  // ------------------------------------------------------------------ an error keeps the last good model
+  console.log("errors");
+  const good = await page.evaluate(() => PIDE.model.parts.length);
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace("base.fillet(\"|Y\", 10)", "base.fillet(\"|Y\", 10")));
+  const bad = await page.evaluate(() => ({ broken: PIDE.broken, parts: PIDE.model.parts.length, bar: document.querySelector("#errBar").textContent }));
+  ok(bad.broken && /Rebuild error/.test(bad.bar) && bad.parts === good, "a syntax error is reported and the last model stays");
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace("base.fillet(\"|Y\", 10\n", "base.fillet(\"|Y\", 10)\n")));
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('b.at("pin")', 'b.at("pivot")')));
+  const missing = await page.evaluate(() => PIDE.broken);
+  ok(missing && /no connector "pivot"/.test(missing.message) && missing.line > 0, `a missing connector names itself and its line (${missing && missing.line})`);
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('b.at("pivot")', 'b.at("pin")')));
+  ok(!(await page.evaluate(() => PIDE.broken)), "fixing it rebuilds");
+
+  // ------------------------------------------------------------------ rollback
+  await page.evaluate(() => PIDE.setRollback(3));
+  const rolled = await state();
+  ok(rolled.parts[0].genus === 0 && rolled.tree.includes("Hole1"), "rolling back above Hole1 suppresses it and what follows");
+  await page.evaluate(() => PIDE.setRollback(Infinity));
+
+  // ------------------------------------------------------------------ STL export
+  console.log("stl");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#bStl")]);
+  const file = await download.path(), buf = fs.readFileSync(file), n = buf.readUInt32LE(80);
+  ok(buf.length === 84 + n * 50 && n > 1000, `STL "${download.suggestedFilename()}" has ${n} triangles and the right size`);
+  let minY = Infinity, maxY = -Infinity; for (let t = 0; t < n; t++) for (let v = 0; v < 3; v++) { const y = buf.readFloatLE(84 + t * 50 + 12 + v * 12 + 4); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  ok(near(minY, 0, 1e-3) && maxY > 50, `STL spans the assembly (y ${minY.toFixed(1)} to ${maxY.toFixed(1)})`);
+
+  // ------------------------------------------------------------------ every example
+  console.log("examples");
+  for (const id of ["hinge", "bracket", "pulley", "piston", "blank"]) {
+    await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
+    await page.waitForTimeout(500);
+    const s = await state();
+    ok(!s.broken && s.parts.every(p => p.volume > 100) && s.features.every(f => !f.warn), `${id}: ${s.parts.length} part(s), ${s.features.length} features, no warnings`);
+    if (id === "bracket") ok(s.features[0].status === "Fully Defined", "bracket: the constrained sketch is fully defined");
+    if (id === "pulley") ok(s.parts[0].genus === 7, "pulley: bore plus six patterned holes");
+    if (id === "piston") {
+      const p0 = await page.evaluate(() => PIDE.boxOf("c:Piston<1>").min[2]);
+      await page.evaluate(() => PIDE.joint("Slider1", "at", 50));
+      const p1 = await page.evaluate(() => PIDE.boxOf("c:Piston<1>").min[2]);
+      ok(near(p1 - p0, 30, 1e-3), "piston: the slider moves the piston 30 along its axis");
+      const k = await page.evaluate(() => PIDE.boxOf("c:Knob<1>").min[2]);
+      ok(near(k, 6 + 50 + 106, 1e-3), "piston: the knob rides on the rod (concentric)");
+    }
+    await shot("example-" + id);
+  }
+
+  // ------------------------------------------------------------------ a phone
+  console.log("phone");
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  phone.on("pageerror", e => pageErrors.push(e.message));
+  await phone.goto(BASE + "#hinge");
+  await phone.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 30000 });
+  await phone.waitForTimeout(800);
+  const layout = await phone.evaluate(() => { const v = document.querySelector("#viewPane").getBoundingClientRect(), c = document.querySelector("#codePane").getBoundingClientRect(); return { stacked: v.bottom <= c.top + 1, wide: document.documentElement.scrollWidth <= innerWidth }; });
+  ok(layout.stacked && layout.wide, "phone: model above code, no sideways scroll");
+  if (SHOTS) await phone.screenshot({ path: path.join(SHOTS, "phone.png") });
+  await phone.evaluate(() => { document.querySelector("#vTree").click(); });
+  await phone.waitForTimeout(300);
+  if (SHOTS) await phone.screenshot({ path: path.join(SHOTS, "phone-tree.png") });
+
+  ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
+  await browser.close();
+  console.log(failures ? `\n${failures} failed` : "\nall passed");
+  process.exit(failures ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
