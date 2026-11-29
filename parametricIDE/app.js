@@ -84,7 +84,7 @@ const colorOf = p => pickedColors()[p.name] || p.color || PALETTE[p.index % PALE
 let shown = [];
 function show() {
   shown = bodies();
-  view.setBodies(shown); explode(); massReadout();
+  view.setBodies(shown); explode(); massReadout(); applyVis();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts();
 }
 function moveJoints() {
@@ -420,6 +420,7 @@ function openDoc(id) {
   $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? "hinged-bracket" : doc.id) + ".js";
   if (!doc.tour && tour.i >= 0) closeTour();
   rollback = Infinity; jointValues = {}; jointDefaults = {}; selected = null; animating = null; model = null;
+  hiddenKeys.clear();
   if (typeof measured !== "undefined") { measured = []; view.showMeasure([]); measureReadout(); }
   const draft = doc.tour ? null : store.get("pide.code." + doc.id, null);
   editor.setCode(doc.tour ? "" : draft !== null ? draft : doc.code, false);
@@ -664,8 +665,14 @@ function section() {
 $("#secAxis").onclick = e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("#secAxis").children) x.classList.toggle("on", x === b); section(); };
 $("#secAt").oninput = section; $("#secFlip").onchange = section;
 // hover labels: the part (or component) under the pointer, the feature that made that face, and the part's volume
+// visibility: components hidden with H (by the pointer, or the selection), shown again with Shift+H
+const hiddenKeys = new Set(); let hoverKey = null;
+function applyVis() { for (const b of view.bodies) b.obj.visible = !hiddenKeys.has(b.key); }
+function targetKey() { if (hoverKey) return hoverKey; const it = selected && selected.startsWith("c:") ? selected : null; return it; }
+function hideTarget() { const k = targetKey(); if (!k) { toast("Point at a part, then press H"); return; } hiddenKeys.add(k); applyVis(); $("#hoverTip").hidden = true; hoverKey = null; toast(`Hid ${k.slice(2)}. Shift+H shows everything.`); }
+function showAll() { if (!hiddenKeys.size) return; hiddenKeys.clear(); applyVis(); toast("Showing everything"); }
 function hoverTip(hit, e) {
-  const tip = $("#hoverTip");
+  const tip = $("#hoverTip"); hoverKey = hit ? hit.body.key : null;
   if (!hit || !model || phone()) { tip.hidden = true; return; }
   const p = model.parts[hit.body.partIndex], who = hit.body.comp ? hit.body.comp.name : p.name;
   const named = hit.rec && Object.entries(model.values || {}).find(([, v]) => v === hit.rec);
@@ -744,7 +751,7 @@ addEventListener("keydown", e => {
   if (typing(e.target)) return;
   const k = e.key.toLowerCase();
   if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
-  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
+  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
@@ -767,7 +774,7 @@ function help() {
   <tr><td><code>.fixed(c) .coincident(a, b, { flip, offset }) .concentric(a, b, { angle, offset }) .hinge(a, b, { angle, min, max }) .slider(a, b, { at, min, max })</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   </table>
   <h4>Keys</h4>
-  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   $("#sheet").hidden = false; $("#sheetClose").focus();
 }
