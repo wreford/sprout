@@ -540,11 +540,15 @@ function drawGantt() {
   const crit = sched.rows.filter(p => p.critical).length;
   $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}`;
   for (const b of document.querySelectorAll("#ganttReal button")) b.classList.toggle("on", (b.dataset.r === "1") === planAt.real);
+  $("#ganttPlay").textContent = planAt.timer ? "❚❚" : "▶";
+  // while the days run, keep the day in sight
+  if (planAt.timer) { const body = $("#ganttBody"), px = g.x(planAt.day), table = phone() ? 170 : 360; if (px - body.scrollLeft > body.clientWidth - 60 || px - body.scrollLeft < table) { body.scrollLeft = Math.max(0, px - table - 40); pinGantt(); } }
 }
 function pinGantt() { const p = $("#ganttBody .pinned"); if (p) p.setAttribute("transform", `translate(${$("#ganttBody").scrollLeft},0)`); }
 $("#ganttBody").addEventListener("scroll", pinGantt, { passive: true });
 function toggleGantt(open = $("#gantt").hidden) {
   if (open && !sched) return;
+  if (!open && $("#plan").hidden) { clearInterval(planAt.timer); planAt.timer = 0; }
   $("#gantt").hidden = !open; $("#viewPane").classList.toggle("gantting", open); $("#vGantt") && $("#vGantt").setAttribute("aria-pressed", open);
   planApply(); if (open) { drawGantt(); const g = gantt.last; if (g) { $("#ganttBody").scrollLeft = Math.max(0, g.x(sched.first) - (phone() ? 170 : 360) - 2 * gantt.dayWidth); pinGantt(); } }
   view.resize();
@@ -595,6 +599,7 @@ $("#ganttReal").onclick = e => { const b = e.target.closest("button"); if (!b) r
 $("#ganttXER").onclick = () => { save(new Blob([toXER(sched, fileBase().toUpperCase())], { type: "text/plain" }), `${fileBase()}.xer`); toast("Saved for Primavera P6: activities, dates, actuals and what waits for what"); };
 $("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched)], { type: "text/csv" }), `${fileBase()}-schedule.csv`); toast("Saved as a CSV with P6's column names"); };
 $("#ganttClose").onclick = () => toggleGantt(false);
+$("#ganttPlay").onclick = () => planPlay();
 async function planImport(file) {
   const text = await file.text(), acts = /^%T\t|\n%T\t/.test(text) || /\.xer$/i.test(file.name) ? readXER(text) : readCSV(text);
   if (!acts.length) { toast("No activities found in that file: it should be a P6 XER, or a CSV with Activity ID, Start and Finish"); return; }
