@@ -87,10 +87,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 #viewPane.ar{position:fixed;inset:0;z-index:60;height:auto;background:#000!important}
 #viewPane.ar #vp{inset:0;z-index:1}#viewPane.ar #tree,#viewPane.ar #statusBar,#viewPane.ar .vpanel,#viewPane.ar #hoverTip,#viewPane.ar #dims{display:none!important}
 #viewPane.ar #hud{display:none}
-#arBar{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;justify-content:center;gap:28px;pointer-events:none}
+#arBar{position:absolute;inset:0;padding-bottom:max(18px,env(safe-area-inset-bottom));z-index:3;display:flex;align-items:flex-end;justify-content:center;gap:28px;pointer-events:none}
 #arBar[hidden]{display:none}#arBar button{pointer-events:auto}
 #arPhoto{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:#ffffff33;display:flex;align-items:center;justify-content:center}#arPhoto i{width:52px;height:52px;border-radius:50%;background:#fff}
-#arClose{position:absolute;right:18px;width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px}
+#arClose{position:absolute;right:18px;bottom:max(18px,env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px}
 #arNote{position:absolute;left:12px;right:60px;top:max(14px,env(safe-area-inset-top));text-align:center;color:#fff;font:600 13px var(--sans);text-shadow:0 1px 4px #000}
 .brk{position:absolute;border-radius:3px;box-shadow:inset 0 0 0 1px #e6e6e6aa;background:#ffffff14;pointer-events:none}.brk.bad{box-shadow:inset 0 0 0 1px #ff6b8a;background:#ff6b8a22}
 #hl .col{border-radius:3px;box-shadow:0 0 0 1px #ffffff22}#hl .o{color:#89a0b8}
@@ -451,3 +451,4 @@ body:not(.playing) .playMark{display:none}
 #costBy[hidden]{display:none}
 #walkFly{position:absolute;right:270px;top:12px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkFly.on{background:#fff;color:#111}
 @media (max-width:600px){#walkFly{right:12px;top:108px}}
+#arRec{width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:#0006;display:flex;align-items:center;justify-content:center}#arRec i{width:20px;height:20px;border-radius:50%;background:#fff}#arRec.on i{border-radius:4px;animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.3}}

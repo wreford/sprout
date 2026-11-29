@@ -1303,7 +1303,30 @@ async function startAR() {
   setTimeout(() => { if (!moved) $("#arNote").textContent = "Drag to turn it · scroll to bring it closer"; }, 1500);
   setTimeout(() => { $("#arNote").textContent = ""; }, 6000);
 }
+// a video of the model in the room: each frame the camera's picture and the drawn model are put together on a canvas
+// of their own, and that canvas is recorded
+let arRec = null;
+function arRecord(on = !arRec) {
+  if (on && !arRec) {
+    const gl = view.renderer.domElement, video = $("#arVideo"), c = document.createElement("canvas"), g = c.getContext("2d");
+    const type = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    if (!type || !c.captureStream) { toast("This browser can't record here"); return false; }
+    c.width = gl.width; c.height = gl.height;
+    const draw = () => {
+      if (!arRec) return; g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
+      if (video.videoWidth) { const s = Math.max(c.width / video.videoWidth, c.height / video.videoHeight), w = video.videoWidth * s, h = video.videoHeight * s; g.drawImage(video, (c.width - w) / 2, (c.height - h) / 2, w, h); }
+      g.drawImage(gl, 0, 0); arRec.frame = requestAnimationFrame(draw);
+    };
+    const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }), chunks = [];
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, { type: type.split(";")[0] }); if (blob.size) { save(blob, `${fileBase()}-in-the-room.${type.includes("mp4") ? "mp4" : "webm"}`); toast(`Video saved (${Math.round(blob.size / 1024)} KB)`); } };
+    arRec = { rec, frame: 0 }; draw(); rec.start(500); $("#arRec").classList.add("on"); $("#arRec").setAttribute("aria-label", "Stop recording"); return true;
+  }
+  if (!on && arRec) { cancelAnimationFrame(arRec.frame); arRec.rec.stop(); arRec = null; $("#arRec").classList.remove("on"); $("#arRec").setAttribute("aria-label", "Record a video"); }
+  return false;
+}
 function stopAR() {
+  if (arRec) arRecord(false);
   if (arStream) for (const t of arStream.getTracks()) t.stop(); arStream = null;
   if (arOrient) removeEventListener("deviceorientation", arOrient); arOrient = null;
   const v = $("#arVideo"); v.srcObject = null; v.hidden = true;
@@ -1411,6 +1434,7 @@ addEventListener("keyup", e => { if (view.walk) view.walk.keys.delete(e.key.toLo
 addEventListener("blur", () => { if (view.walk) view.walk.keys.clear(); });
 setInterval(() => { if (view.walk) walkAim(); }, 150);
 $("#arClose").onclick = stopAR;
+$("#arRec").onclick = () => arRecord();
 // walking about in the camera view: the stick, W A S D; Q and E turn the model, R and F raise and lower it
 const arStick = $("#arStick");
 arStick.addEventListener("pointerdown", e => { e.stopPropagation(); arStick.setPointerCapture(e.pointerId); arStick.dataset.on = e.pointerId; arStickAt(e); });
@@ -1789,7 +1813,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
