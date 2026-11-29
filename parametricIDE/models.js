@@ -595,10 +595,120 @@ home : assembly "Modern House"
   planted : range 3 collect [i | [coincident [spots @ i, trunks @ i base], coincident [spots @ i, crowns @ i base]]]
 `;
 
+// ---------------------------------------------------------------- an efficient fourplex
+const FOURPLEX = `-- An efficient fourplex: four homes in one compact block that faces the sun.
+-- What saves the energy is written here as numbers you can change. The
+-- latitude sets how far the roof and the balcony reach out, so the high
+-- summer sun stays off the glass and the low winter sun comes in.
+-- X runs west to east, Y up, Z south towards the sun; sizes in mm.
+latitude : 45              -- degrees north; try 35 or 60
+home-width : 7200          -- each home, west to east
+home-depth : 9000          -- north to south
+storey : 3000              -- floor to floor
+wall-thickness : 400       -- 300 of insulation in a timber frame
+floor-thickness : 300
+roof-thickness : 450       -- the roof loses the most heat, so it gets the most insulation
+window-width : 3600        -- one tall south window in each home
+window-sill : 200
+window-head : 2400
+door-width : 1000
+door-height : 2200
+
+-- ---- the sun at noon, in degrees above the horizon
+summer-sun : 90 - latitude + 23.5
+winter-sun : 90 - latitude - 23.5
+roof-pitch : latitude / 3       -- a low roof facing south catches nearly all the sun and keeps the north wall short
+-- how far a shade must reach to cover glass whose foot is this far below it, at midsummer noon
+shade-reach : [drop pitch | drop / ((radians summer-sun tan) + (radians pitch tan))]
+
+-- ---- the block
+length : home-width * 2
+eave-height : storey * 2
+roof-rise : home-depth * (radians roof-pitch tan)
+ridge-height : eave-height + roof-rise
+-- the underside of the roof, at a place this far south
+roof-line : [south | eave-height + ((home-depth - south) * (radians roof-pitch tan))]
+eave-reach : shade-reach [eave-height - (storey + window-sill), roof-pitch]          -- the roof shades the upper windows
+balcony-depth : (shade-reach [storey - floor-thickness - window-sill, 0]) max 1400   -- the balcony shades the lower ones, and is wide enough to walk on
+
+-- a solid block between two corners
+block : [west east low high north south | extrude [rect [east - west, south - north, at : [west + east / 2, 0 - (north + south / 2)]], high - low, on : top + low]]
+-- four walls round a rectangle, open above and below
+hollow : [west east low high north south thickness |
+  outside : rect [east - west, south - north, at : [west + east / 2, 0 - (north + south / 2)]]
+  inside : rect [east - west - (2 * thickness), south - north - (2 * thickness), at : [west + east / 2, 0 - (north + south / 2)]]
+  extrude [outside - inside, high - low, on : top + low]
+]
+-- an opening through the south wall, and through the north wall
+south-opening : [west east low high | cut [rect [east - west, high - low, at : [west + east / 2, low + high / 2]], wall-thickness + 20, on : front + home-depth]]
+north-opening : [west east low high | cut [rect [east - west, high - low, at : [west + east / 2, low + high / 2]], wall-thickness + 20, on : front, reverse : true]]
+
+-- ---- where the openings go: big windows towards the ends, front doors meeting at the middle wall
+window-places : [900, length - 900 - window-width]
+door-places : [home-width - 600 - door-width, home-width + 600]
+small-window-places : [1200, 4600, length - 5500, length - 2100]
+
+-- ===== the walls: thick, with most of the glass on the sunny side
+walls : part "Walls"
+  colour : #efe9df
+  outside-walls : hollow [0, length, 0, ridge-height, 0, home-depth, wall-thickness]
+  middle-wall : block [home-width - 150, home-width + 150, 0, ridge-height, wall-thickness, home-depth - wall-thickness]
+  -- everything above the roof's slope comes off
+  slope : cut [poly [[0 - (home-depth + 500), roof-line (home-depth + 500)], [500, roof-line -500], [500, ridge-height + 2000], [0 - (home-depth + 500), ridge-height + 2000]], length + 200, on : side + (length + 100)]
+  ground-windows : window-places collect [west | south-opening [west, west + window-width, window-sill, window-head]]
+  upper-windows : window-places collect [west | south-opening [west, west + window-width, storey + window-sill, storey + window-head]]
+  ground-doors : door-places collect [west | south-opening [west, west + door-width, 0, door-height]]
+  upper-doors : door-places collect [west | south-opening [west, west + door-width, storey, storey + door-height]]
+  -- small windows on the cold side
+  ground-north-windows : small-window-places collect [west | north-opening [west, west + 900, 1100, 2100]]
+  upper-north-windows : small-window-places collect [west | north-opening [west, west + 900, storey + 1100, storey + 2100]]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== the floors
+floors : part "Floors"
+  colour : #cfc8bb
+  ground-floor : block [0, length, 0 - floor-thickness, 0, 0, home-depth]
+  -- one upper floor each side of the middle wall
+  upper-floors : [[wall-thickness, home-width - 150], [home-width + 150, length - wall-thickness]] collect [[west, east] | block [west, east, storey - floor-thickness, storey, wall-thickness, home-depth - wall-thickness]]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== the roof: one slope to the south, reaching out as far as the summer sun needs
+roof : part "Roof"
+  colour : #3a3f45
+  slab : extrude [poly [[0 - (home-depth + eave-reach), roof-line (home-depth + eave-reach)], [300, roof-line -300], [300, (roof-line -300) + roof-thickness], [0 - (home-depth + eave-reach), (roof-line (home-depth + eave-reach)) + roof-thickness]], length + 600, on : side + (length / 2), mid : true]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== the balcony: the way in to the upper homes, and the shade for the lower ones
+balcony : part "Balcony"
+  colour : #b07a4a
+  deck : block [0, length, storey - 200, storey, home-depth, home-depth + balcony-depth]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== glass in every window
+glazing : part "Glazing"
+  colour : #9cc8da
+  ground-panes : window-places collect [west | block [west, west + window-width, window-sill, window-head, home-depth - 220, home-depth - 180]]
+  upper-panes : window-places collect [west | block [west, west + window-width, storey + window-sill, storey + window-head, home-depth - 220, home-depth - 180]]
+  ground-north-panes : small-window-places collect [west | block [west, west + 900, 1100, 2100, 180, 220]]
+  upper-north-panes : small-window-places collect [west | block [west, west + 900, storey + 1100, storey + 2100, 180, 220]]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== put it together
+fourplex : assembly "Efficient Fourplex"
+  building : add walls
+  grounded : fixed building
+  slabs : add floors
+  top-cover : add roof
+  walkway : add balcony
+  glass : add glazing
+  placed : [slabs, top-cover, walkway, glass] collect [piece | coincident [building origin, piece origin]]
+`;
+
 export const EXAMPLES = [
   { id: "walkthrough", title: "Walkthrough: hinged bracket", tour: true },
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
   { id: "house", title: "A modern house", code: HOUSE },
+  { id: "fourplex", title: "An efficient fourplex", code: FOURPLEX },
   { id: "hinge", title: "Hinged bracket (finished)", code: bracketAt(13) },
   { id: "bracket", title: "Constrained L-bracket", code: BRACKET },
   { id: "pulley", title: "Flanged pulley", code: PULLEY },

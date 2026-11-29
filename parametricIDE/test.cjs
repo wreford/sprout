@@ -230,7 +230,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["tysbyke", "house", "hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["tysbyke", "house", "fourplex", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();

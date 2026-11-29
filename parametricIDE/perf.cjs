@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path"), { execSync } = require("child_process");
 const BASE = process.env.PIDE_URL || "http://localhost:8890/parametricIDE/";
 const HISTORY = path.join(__dirname, "perf", "history.json");
-const MODELS = ["tysbyke", "house", "hinge", "bracket", "pulley", "piston", "blank"];
+const MODELS = ["tysbyke", "house", "fourplex", "hinge", "bracket", "pulley", "piston", "blank"];
 const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
 
 (async () => {
