@@ -660,13 +660,13 @@ export function run(code, opts = {}) {
     },
   });
   try {
-    let values = {}, names = [], notes = [], light = null, checks = [], hints = [];
-    try { ({ values, names, notes, light, checks, hints } = buildSprout(code, api)); }
+    let values = {}, names = [], notes = [], light = null, checks = [], hints = [], estimate = { currency: null, lines: [] };
+    try { ({ values, names, notes, light, checks, hints, estimate } = buildSprout(code, api)); }
     finally { setLine(null); }
     // what was made, as plain data the page can keep after the Manifold objects are freed
     const parts = R.parts.map((p, i) => ({
       index: i, name: p.name, color: p.color, line: p.line, features: p.features, connectors: p.connectors,
-      kind: p.kind || null, tag: p.tag || null, spec: p.spec || null, saysLine: p.saysLine || 0,
+      kind: p.kind || null, tag: p.tag || null, spec: p.spec || null, saysLine: p.saysLine || 0, price: p.price || null,
       ...(p.frozen || { mesh: p.solid && !p.solid.isEmpty() ? meshOf(p.solid) : null, volume: p.volume, area: p.solid ? p.solid.surfaceArea() : 0,
         bbox: p.solid && !p.solid.isEmpty() ? boxOf(p.solid) : null, genus: p.solid ? p.solid.genus() : 0 }),
     }));
@@ -699,12 +699,12 @@ export function run(code, opts = {}) {
         for (const f of recs) { f.frozen = true; f.sketch = null; }
         const q = parts[i];
         partCache.set(p.cacheKey, { used: buildNo, recs, partFeatures: p.features, connectors: p.connectors, plain: { mesh: q.mesh, volume: q.volume, area: q.area, bbox: q.bbox, genus: q.genus },
-          notes: [...R.lineNotes].filter(([line]) => lines.has(line)).map(([line, texts]) => [line, texts.slice()]), warnings: R.warnings.slice(p.warnFrom, p.warnTo), sketches: recs.filter(f => f.kind === "Sketch").length, hints: p.hintsMade || [], says: { kind: p.kind, tag: p.tag, spec: p.spec, saysLine: p.saysLine } });
+          notes: [...R.lineNotes].filter(([line]) => lines.has(line)).map(([line, texts]) => [line, texts.slice()]), warnings: R.warnings.slice(p.warnFrom, p.warnTo), sketches: recs.filter(f => f.kind === "Sketch").length, hints: p.hintsMade || [], says: { kind: p.kind, tag: p.tag, spec: p.spec, saysLine: p.saysLine, price: p.price } });
       });
       for (const [k, e] of partCache) if (e.used !== buildNo) partCache.delete(k);
     }
     const asm = R.assembly;
-    const model = { reused, parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, light, checks, hints, partOf: new Map(R.parts.map((p, i) => [p, i])) };
+    const model = { reused, parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, light, checks, hints, estimate, partOf: new Map(R.parts.map((p, i) => [p, i])) };
     return model;
   } finally {
     for (const x of R.trash) { try { x.delete(); } catch (e) {} }

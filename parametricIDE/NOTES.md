@@ -101,6 +101,11 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
   bar. Drag a bar (or its right end) and the dates are written into the code; click the calendar to see the model on
   that day. It saves for Primavera P6 (an XER with activities, actuals and links) and as a CSV with P6's columns,
   which other planning tools read; the XER reads back in through Import P6.
+- Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,
+  per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face, as a sheet
+  (the volume over the thinnest side), so a wall is priced by its face. `allowance` and `markup` at the top level, in
+  the order written; `currency "£"`. A part with no price is named as not priced and left out, never counted as free.
+  Saves as a CSV or as Sprout.
 - Play shows what is interactive: glowing parts, a ringing mark with a name over each, the button says how many.
 
 ## 100 small ideas (built in small pushes; picked up again once the fifty were done)

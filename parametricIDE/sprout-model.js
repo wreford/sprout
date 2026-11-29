@@ -172,6 +172,20 @@ analysis-needed : "analysis needed"
 analysis-done : "analysis done"
 inconclusive : "analysis inconclusive"
 
+-- estimating: what a part costs, by how much of it there is. Give a part a price, and the quantity is measured off the
+-- model each time it is built: its volume; its area as a sheet (one face of a wall, a slab or a pane: the volume over
+-- its thinnest side); its length (the longest side); its mass; or one for each placed.
+-- A part with no price is listed as not priced, never as costing nothing. allowance adds a sum for what is not drawn
+-- (design fees, a crane); markup adds a percentage of all that comes above it (contingency, overheads).
+per-cubic-metre : [cost | [rate : cost, unit : "m³"]]
+per-square-metre : [cost | [rate : cost, unit : "m²"]]
+per-metre : [cost | [rate : cost, unit : "m"]]
+per-kilogram : [cost density : 7850 | [rate : cost, unit : "kg", density : density]]
+per-piece : [cost | [rate : cost, unit : "piece"]]
+allowance : [what amount | [allowance : what, amount : amount]]
+markup : [what percent | [markup : what, percent : percent]]
+currency : [symbol | [currency : symbol]]
+
 -- the model's own light: the sun, this high above the ground and this far around from the front (Z) towards X, in
 -- degrees. While the model is open the view is lit from there, and parts shade each other.
 light : [height : 60 around : 40 colour : false strength : false shadows : true | [light : "sun", height : height, around : around, colour : colour, strength : strength, shadows : shadows]]
@@ -433,7 +447,7 @@ export function buildSprout(src, api0) {
     const from = api.mark ? api.mark() : null, keyed = from && !entry.reference ? partKey(entry, color, from) : null, kept = keyed && api.kept(keyed.key);
     if (kept) {
       api.reuse(P, kept); for (const s of keyed.shapes) usedShapes.add(s); hints.push(...kept.hints);
-      for (const k of ["kind", "tag", "spec", "saysLine"]) if (kept.says && kept.says[k] !== undefined) P[k] = kept.says[k];
+      for (const k of ["kind", "tag", "spec", "saysLine", "price"]) if (kept.says && kept.says[k] !== undefined) P[k] = kept.says[k];
       continue;
     }
     const hintsFrom = hints.length;
@@ -448,6 +462,11 @@ export function buildSprout(src, api0) {
       // what the part is, beside its shape: a kind ("valve"), a tag ("V-102") and a specification (a record of ratings)
       if ((fname === "kind" || fname === "tag") && typeof v === "string") { P[fname] = v; P.saysLine = P.saysLine || fline; continue; }
       if (fname === "spec" && !field(v, "feature") && plain(v)) { P.spec = plain(v); P.saysLine = P.saysLine || fline; continue; }
+      if (fname === "price" || (field(v, "rate") !== undefined && field(v, "unit") !== undefined)) {
+        const rate = field(v, "rate"), unit = field(v, "unit"), density = field(v, "density");
+        if (typeof rate !== "number" || typeof unit !== "string") throw Object.assign(new Error("a price is a rate and what it is per: price : per-cubic-metre 180"), { line: fline });
+        P.price = { rate, unit, density: typeof density === "number" ? density : null, line: fline, name: fname }; continue;
+      }
       api.setLine(fline);
       // a field holds a feature, a list of them (made in a loop), or something else (a number, a helper, false)
       const list = field(v, "feature") ? [v] : isList(v) ? parts(v).filter(x => field(x, "feature")) : [];
@@ -601,7 +620,15 @@ export function buildSprout(src, api0) {
   // the model's own light, if it sets one: the first top-level value made by the word light
   const lit = [...fileFields].map(([, v]) => v).find(v => field(v, "light") === "sun"), paint = lit && colour(field(lit, "colour")), power = lit && field(lit, "strength");
   const light = lit ? { height: num(field(lit, "height"), "the light's height"), around: num(field(lit, "around"), "the light's around"), colour: paint || null, strength: typeof power === "number" && power > 0 ? power : null, shadows: field(lit, "shadows") !== false } : null;
-  return { values, names, notes, light, checks, hints };
+  // estimating: sums for what is not drawn, markups on all above them, and the money it is counted in, in the order written
+  const estimate = { currency: null, lines: [] };
+  for (const [k, v] of fileFields) {
+    const line = lineOfTop(k);
+    if (typeof field(v, "currency") === "string") estimate.currency = field(v, "currency");
+    else if (field(v, "allowance") !== undefined) estimate.lines.push({ kind: "allowance", name: k, what: String(field(v, "allowance")), amount: num(field(v, "amount"), "the allowance's amount"), line });
+    else if (field(v, "markup") !== undefined) estimate.lines.push({ kind: "markup", name: k, what: String(field(v, "markup")), percent: num(field(v, "percent"), "the markup's percent"), line });
+  }
+  return { values, names, notes, light, checks, hints, estimate };
 
   // ---- one feature
   function feature(P, kind, v, fname, built) { return makeFeature(P, kind, v, fname, built); }

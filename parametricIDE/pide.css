@@ -418,3 +418,13 @@ body:not(.playing) .playMark{display:none}
 .gantt .link{fill:none;stroke:#8a8a8a;stroke-width:1.1}.gantt .link.critical{stroke:#222;stroke-width:1.5}.gantt .link.late{stroke-dasharray:3 2}
 .gantt .today{stroke:#000;stroke-width:1.5;stroke-dasharray:4 3}.gantt .todaytext{font-size:10px;font-weight:700;fill:#000}
 @media (max-width:900px){#gantt{height:52%}#viewPane.gantting #vp{bottom:calc(26px + 52%)}}
+/* the estimate */
+#estimate .costbig{display:flex;align-items:baseline;justify-content:space-between;padding:4px 2px 10px}#estimate .costbig b{font:800 24px var(--sans);color:#111}#estimate code{color:#333;background:#0000000d;padding:0 3px;border-radius:3px}
+#costRows .crow{position:relative;display:flex;justify-content:space-between;gap:10px;padding:6px 6px 7px;border-radius:7px;cursor:pointer;overflow:hidden}
+#costRows .crow:hover{background:#7474741c}#costRows .crow span:first-child{display:flex;flex-direction:column;min-width:0}
+#costRows .crow b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#costRows small{color:#8c8c8c;font-size:11px}
+#costRows .amt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+#costRows .crow i{position:absolute;left:6px;bottom:2px;height:2px;background:#8c8c8c66;border-radius:1px}
+#costRows .csum{display:flex;justify-content:space-between;padding:7px 6px;border-top:1px solid var(--line2);font-weight:700}
+#costRows .csum.total{font-size:14px;border-top:2px solid var(--fg)}
+#costMissing{font-size:12px;line-height:1.5;margin:10px 2px 0}#costMissing code{font-size:11px}

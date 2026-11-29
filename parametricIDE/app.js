@@ -4,6 +4,7 @@
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
 import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
+import { estimateOf, componentCost, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
@@ -127,7 +128,7 @@ let shown = [];
 function show() {
   shown = bodies();
   view.setModelLight(model.light); view.setBodies(shown); explode(); massReadout(); applyVis();
-  ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts();
+  ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts(); estimatePanel();
   if (motions().length && (clock.playing || clock.time > 0)) setTime(clock.time); else timeline();
   schedule();
   $("#vPlay").hidden = !(model.assembly && (events().length || motions().length));
@@ -474,6 +475,32 @@ function planPlay() {
   planPanel();
 }
 // dates read from a P6 file are written into the code, on each matching package's own line
+// ---- the estimate: priced parts measured off the model, then allowances and markups. The panel lists every line,
+// says what is not priced, and saves the estimate as a CSV or as Sprout.
+let estimated = null;
+const hasPrices = () => model && (model.parts.some(p => p.price) || (model.estimate && model.estimate.lines.length));
+function estimatePanel() {
+  $("#vCost").hidden = !hasPrices(); if (!hasPrices()) { if (!$("#estimate").hidden) toggleEstimate(false); estimated = null; return; }
+  estimated = estimateOf(model); const e = estimated, c = e.currency;
+  if ($("#estimate").hidden) return;
+  $("#costTotal").textContent = money(e.total, c);
+  $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.unit === "piece" ? `${r.count} piece${r.count === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))} at ${esc(money(r.rate, c))}/${esc(r.unit)}</small></span><span class="amt">${esc(money(r.amount, c))}</span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
+    `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div>` +
+    e.lines.map(l => `<div class="crow line" data-line="${l.line}"><span><b>${esc(l.what)}</b><small>${l.kind === "markup" ? `${l.percent}% of ${esc(money(l.on, c))}` : "allowance"}</small></span><span class="amt">${esc(money(l.amount, c))}</span></div>`).join("") +
+    `<div class="csum total"><span>Total</span><span class="amt">${esc(money(e.total, c))}</span></div>`;
+  $("#costMissing").innerHTML = e.unpriced.length ? `<b>Not priced (${e.unpriced.length})</b> ${e.unpriced.map(u => esc(u.name) + (u.count > 1 ? ` × ${u.count}` : "")).join(", ")}<br><span class="muted">Give a part a price to count it, e.g. <code>price : per-square-metre 85</code>. Until then it is left out of the total, not counted as free.</span>` : `<span class="muted">Every placed part is priced.</span>`;
+}
+function toggleEstimate(open = $("#estimate").hidden) {
+  if (open && !hasPrices()) return;
+  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); if (!$("#plan").hidden) togglePlan(false); }
+  $("#estimate").hidden = !open; $("#vCost").setAttribute("aria-expanded", open); if (open) estimatePanel(); inset();
+}
+$("#vCost").onclick = () => toggleEstimate();
+$("#costClose").onclick = () => toggleEstimate(false);
+$("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
+$("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}-estimate.csv`); toast("Estimate saved as a CSV"); };
+$("#costSprout").onclick = () => { save(new Blob([estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}-estimate.sp`); toast("Estimate saved as Sprout"); };
+
 // a package line with a new start and finish: the first two dates on the line are its start and finish
 const withDates = (line, start, finish) => { let n = 0; return line.replace(/\d{4}-\d{2}-\d{2}/g, m => n++ === 0 ? dayISO(start) : n === 2 ? dayISO(finish) : m); };
 
@@ -1478,7 +1505,7 @@ $("#lookClose").onclick = () => toggleLook(false);
 view.setLook(store.get("pide.look", {}));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
-function inset() { const t = $("#tree"), l = [$("#look"), $("#shoot"), $("#inspect"), $("#plan")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
+function inset() { const t = $("#tree"), l = [$("#look"), $("#shoot"), $("#inspect"), $("#plan"), $("#estimate")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
 addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {
@@ -1493,6 +1520,7 @@ addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "g" && !e.shiftKey && !e.ctrlKey && !e.metaKey) { startWalk(); return; }
   if (k === "j" && !e.ctrlKey && !e.metaKey) { if (sched) toggleGantt(); return; }
+  if (k === "c" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (hasPrices()) toggleEstimate(); return; }
   if (k === "f" && e.shiftKey) { if (document.fullscreenElement) document.exitFullscreen(); else $("#viewPane").requestFullscreen().then(() => setTimeout(() => view.fit(), 120)).catch(() => toast("This browser can't go fullscreen here")); }
   else if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
   else if (k === "w") togglePlan(); else if (k === "p") playMode(); else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (view.ar) stopAR(); if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
@@ -1634,7 +1662,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, get gantt() { return gantt.last; }, toXER: () => toXER(sched), toCSV: () => toCSV(sched), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched), toCSV: () => toCSV(sched), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
