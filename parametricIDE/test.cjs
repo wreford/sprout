@@ -498,7 +498,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const a = await PIDE.importFile(new File([svg], "My Plate.svg")); await wait();
     const dxf = ["0","SECTION","2","ENTITIES","0","LWPOLYLINE","90","4","70","1","10","0","20","0","10","80","20","0","10","80","20","40","10","0","20","40","0","CIRCLE","10","40","20","20","40","9","0","LINE","10","100","20","0","11","140","21","0","0","LINE","10","140","20","0","11","140","21","30","0","ARC","10","120","20","30","40","20","50","0","51","180","0","LINE","10","100","20","30","11","100","21","0","0","LINE","10","200","20","0","11","210","21","0","0","ENDSEC","0","EOF"].join("\r\n");
     const b = await PIDE.importFile(new File([dxf], "gasket.dxf")); await wait();
-    const out = { a, b, plate: line("my-plate"), gasket: line("gasket").slice(0, 90) };
+    const out = { a, b, plate: line("my-plate"), gasket: line("gasket").slice(0, 130) };
     PIDE.setCode(PIDE.code + '\nplate : part "Plate"\n  body : extrude [my-plate, 4]\n  seal : extrude [gasket, 2, on : top + 4]\n'); await wait();
     const made = PIDE.model.parts[PIDE.model.parts.length - 1]; out.solid = { volume: Math.round(made.volume), genus: made.genus, broken: !!PIDE.broken };
     const c = await PIDE.importFile(new File([PIDE.stl()], "scan.stl")); await wait(); const ref = PIDE.model.parts.find(p => p.kind === "reference");
