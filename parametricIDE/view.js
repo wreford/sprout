@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three";
 import { clipEncoder } from "./video.js";
 
-const SEL = 0x2f7cf6, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x1f5fd6, EDGE = 0x1b1f26;
+const SECTION = 0xe0603a, SEL = 0x2f7cf6, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x1f5fd6, EDGE = 0x1b1f26;
 const CREASE = Math.cos(30 * Math.PI / 180);
 
 // a non-indexed geometry whose normals are smooth across shallow angles and sharp across creases
@@ -124,7 +124,8 @@ export class Viewport {
     this.look = { finish: "cad", light: "studio", backdrop: "studio", shadow: false, grid: true };
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.autoClear = false; el.appendChild(r.domElement);
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.localClippingEnabled = true;
+    this.section = null;   // { axis: "x" | "y" | "z", at: 0..1 across the model, flip }
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -500000, 500000);   // deep enough for a building site
     this.camera.position.set(300, 260, 300); this.camera.zoom = 1; this.half = 120;
@@ -366,9 +367,31 @@ export class Viewport {
       obj.add(edges, wire); this.world.add(obj);
       return { ...b, obj, shell, edges, wire, mat, base: color.clone() };
     });
-    this.setStyle(this.style); this._groundDirty = true;
+    this.setStyle(this.style); this._groundDirty = true; this._applySection();
   }
   place(key, m) { const b = this.bodies.find(x => x.key === key); if (b) { b.place = m; b.obj.matrix.copy(matrixOf(m)); b.obj.matrixWorldNeedsUpdate = true; this._groundDirty = true; } }
+  // ---- section view: a plane cuts the model; what it cuts shows as solid section colour. The plane sits at `at`
+  // (0..1) across the model's box along the axis and keeps the low side, or the high side with flip.
+  setSection(s) { this.section = s && s.axis ? { at: 0.5, flip: false, ...s } : null; this._applySection(); }
+  _sectionPlane() {
+    const s = this.section; if (!s) return null;
+    const bb = new THREE.Box3(); for (const b of this.bodies) { b.obj.updateMatrixWorld(true); bb.expandByObject(b.shell); }
+    if (bb.isEmpty()) return null;
+    const k = { x: 0, y: 1, z: 2 }[s.axis], lo = bb.min.getComponent(k), hi = bb.max.getComponent(k), at = lo + (hi - lo) * Math.min(0.999, Math.max(0.001, s.at));
+    const n = new THREE.Vector3(); n.setComponent(k, s.flip ? 1 : -1);
+    return new THREE.Plane(n, s.flip ? -at : at);
+  }
+  _applySection() {
+    const plane = this._sectionPlane(), planes = plane ? [plane] : [];
+    this.sectionPlane = plane;
+    for (const b of this.bodies) {
+      for (const m of [b.mat, b.edges.material, b.wire.material]) { m.clippingPlanes = planes; m.needsUpdate = true; }
+      b.mat.side = plane ? THREE.FrontSide : THREE.DoubleSide;
+      // the cut face: the body's inside, seen through the cut, drawn flat in section colour
+      if (plane && !b.cap) { b.cap = new THREE.Mesh(b.shell.geometry, new THREE.MeshBasicMaterial({ color: SECTION, side: THREE.BackSide })); b.obj.add(b.cap); }
+      if (b.cap) { b.cap.visible = !!plane && b.shell.visible; b.cap.material.clippingPlanes = planes; b.cap.material.needsUpdate = true; }
+    }
+  }
   // a new colour for every body of one part, without rebuilding anything
   recolor(partIndex, hex) {
     for (const b of this.bodies) if (b.partIndex === partIndex) { b.base.set(hex); b.mat.color.set(hex); }
@@ -376,7 +399,7 @@ export class Viewport {
   // finish, light, backdrop, shadow, grid: any of them, the rest stay as they are
   setLook(o = {}) {
     const was = this.look; this.look = { ...was, ...o }; const L = this.look, rig = LIGHTS[L.light] || LIGHTS.studio;
-    if (L.finish !== was.finish) for (const b of this.bodies) { const m = surface(b.base, L.finish); b.mat.dispose(); b.mat = m; b.shell.material = m; }
+    if (L.finish !== was.finish) { for (const b of this.bodies) { const m = surface(b.base, L.finish); b.mat.dispose(); b.mat = m; b.shell.material = m; } this._applySection(); }
     this.hemi.color.setHex(rig.hemi[0]); this.hemi.groundColor.setHex(rig.hemi[1]); this.hemi.intensity = rig.hemi[2];
     this.key.color.setHex(rig.key[0]); this.key.intensity = rig.key[1]; this.fill.color.setHex(rig.fill[0]); this.fill.intensity = rig.fill[1];
     this.scene.environment = L.finish === "cad" ? null : (this.envs[L.light] = this.envs[L.light] || envMap(this.renderer, rig.env));
@@ -399,6 +422,7 @@ export class Viewport {
   setStyle(i) {
     this.style = i;
     for (const b of this.bodies) { b.shell.visible = i !== 2; b.edges.visible = i === 0 || i === 2; b.wire.visible = i === 2; }
+    for (const b of this.bodies) if (b.cap) b.cap.visible = !!this.sectionPlane && b.shell.visible;
   }
   // the world box of everything shown
   // the world box of the bodies, or of the sketches while there are no bodies yet

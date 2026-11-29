@@ -494,7 +494,7 @@ for (const id of ["#lkH", "#lkS", "#lkL"]) $(id).oninput = () => {
   const chip = $(`#lkParts button[data-name="${CSS.escape(p.name)}"] i`); if (chip) chip.style.background = hex;
 };
 $("#lkReset").onclick = () => { store.set("pide.colors." + doc.id, null); show(); lookParts(); toast("Colours back to the model's own"); };
-function toggleLook(open = $("#look").hidden) { if (open) toggleShoot(false, false); $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
+function toggleLook(open = $("#look").hidden) { if (open) { toggleShoot(false, false); toggleInspect(false, false); } $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
 
 // ---- the studio: short clips with a camera move and joints in motion, and slow, smooth stills
 const SHOOT = {
@@ -521,7 +521,7 @@ function shootControls() {
 }
 for (const seg of document.querySelectorAll("#shoot .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b && !shooting) { shoot[seg.dataset.s] = b.dataset.id; store.set("pide.shoot", shoot); shootControls(); } };
 $("#shMotion").onclick = e => { const b = e.target.closest("button"); if (!b || shooting) return; const on = motionSet(); on.has(b.dataset.name) ? on.delete(b.dataset.name) : on.add(b.dataset.name); store.set("pide.shootMotion." + doc.id, [...on]); shootControls(); };
-function toggleShoot(open = $("#shoot").hidden, refit = true) { if (shooting) return; if (open) toggleLook(false); $("#shoot").hidden = !open; $("#vShoot").setAttribute("aria-expanded", open); if (open) shootControls(); inset(); if (refit) view.fit(); }
+function toggleShoot(open = $("#shoot").hidden, refit = true) { if (shooting) return; if (open) { toggleLook(false); toggleInspect(false, false); } $("#shoot").hidden = !open; $("#vShoot").setAttribute("aria-expanded", open); if (open) shootControls(); inset(); if (refit) view.fit(); }
 $("#vShoot").onclick = () => toggleShoot();
 $("#shootClose").onclick = () => toggleShoot(false);
 const progress = (k, text) => { const p = $("#shProg"); p.hidden = k === null; if (k !== null) { p.querySelector("i").style.setProperty("--p", Math.round(k * 100) + "%"); p.querySelector("span").textContent = text; } };
@@ -598,11 +598,27 @@ $("#shStill").onclick = async () => {
   finally { shooting = false; progress(null); shootControls(); }
 };
 $("#vLook").onclick = () => toggleLook();
+
+// ---- inspect: section view (and more tools below)
+function toggleInspect(open = $("#inspect").hidden, refit = true) {
+  if (open) { if (!$("#look").hidden) toggleLook(false); if (!$("#shoot").hidden) toggleShoot(false, false); }
+  $("#inspect").hidden = !open; $("#vInspect").setAttribute("aria-expanded", open); inset(); if (refit) view.fit();
+}
+$("#vInspect").onclick = () => toggleInspect();
+$("#inspectClose").onclick = () => toggleInspect(false);
+function section() {
+  const axis = $("#secAxis .on").dataset.a, at = +$("#secAt").value / 100;
+  $("#secMore").hidden = !axis;
+  view.setSection(axis ? { axis, at, flip: $("#secFlip").checked } : null);
+  const p = view.sectionPlane; $("#secAtv").textContent = p ? axis.toUpperCase() + " " + fmt(p.normal.getComponent({ x: 0, y: 1, z: 2 }[axis]) > 0 ? -p.constant : p.constant, 0) + " mm" : "";
+}
+$("#secAxis").onclick = e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("#secAxis").children) x.classList.toggle("on", x === b); section(); };
+$("#secAt").oninput = section; $("#secFlip").onchange = section;
 $("#lookClose").onclick = () => toggleLook(false);
 view.setLook(store.get("pide.look", {}));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
-function inset() { const t = $("#tree"), l = [$("#look"), $("#shoot")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
+function inset() { const t = $("#tree"), l = [$("#look"), $("#shoot"), $("#inspect")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
 addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {
@@ -613,7 +629,7 @@ addEventListener("keydown", e => {
   if (typing(e.target)) return;
   const k = e.key.toLowerCase();
   if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right");
-  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "k") toggleShoot(); else if (k === "d") openDrawing(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
+  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "d") openDrawing(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
@@ -636,7 +652,7 @@ function help() {
   <tr><td><code>.fixed(c) .coincident(a, b, { flip, offset }) .concentric(a, b, { angle, offset }) .hinge(a, b, { angle, min, max }) .slider(a, b, { at, min, max })</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   </table>
   <h4>Keys</h4>
-  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right</span><span><kbd>S</kbd> display style</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   $("#sheet").hidden = false; $("#sheetClose").focus();
 }
