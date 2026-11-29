@@ -134,6 +134,8 @@ export const MOVES = {
   crane: { label: "Crane", pose: (p, e) => ({ az: p.az + 25 * DEG * e, el: Math.max(0.02, p.el - 0.35) + 0.6 * e, h: p.h * 1.05 }) },
   hero: { label: "Hero", pose: (p, e) => ({ az: p.az - 55 * DEG + 75 * DEG * e, el: 0.06 + 0.12 * e, h: p.h * (0.85 + 0.12 * e) }) },
   boomerang: { label: "Boomerang", pose: (p, t) => ({ az: p.az + 50 * DEG * Math.sin(2 * Math.PI * t), el: p.el, h: p.h }), linear: true },   // out and back: it loops
+  spiral: { label: "Spiral", pose: (p, e) => ({ az: p.az + 300 * DEG * e, el: Math.max(0.03, p.el - 0.3) + 0.75 * e, h: p.h * (1.15 - 0.2 * e) }) },   // turning while rising
+  overhead: { label: "Overhead", pose: (p, t) => ({ az: p.az + 180 * DEG * t, el: 1.45, h: p.h }), linear: true },   // a slow spin from above
   locked: { label: "Locked", pose: p => p },
 };
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
