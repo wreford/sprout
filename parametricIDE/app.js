@@ -1,7 +1,7 @@
 // Xtrüd: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
-import { loadKernel, run, solveAssembly, toSTL, fmt, mat } from "./cad.js";
+import { loadKernel, run, solveAssembly, toSTL, fmt, mat, overlap } from "./cad.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
 import { ICONS } from "./icons.js";
@@ -744,6 +744,19 @@ function setMeasuring(on, angle = false) { measuring = on; angleMode = on && ang
 $("#measBtn").onclick = () => setMeasuring(!(measuring && !angleMode));
 $("#angBtn").onclick = () => setMeasuring(!(measuring && angleMode), true);
 $("#measOut").onclick = async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); toast("Copied " + b.dataset.copy); } catch (er) { prompt("Copy this:", b.dataset.copy); } };
+// interference check: every pair of components whose boxes meet, intersected for real; biggest overlaps first
+$("#clashBtn").onclick = async () => {
+  if (!model) return; const out = $("#clashOut"), bs = view.bodies.filter(b => b.mesh && b.obj.visible); out.textContent = "Checking…"; await new Promise(r => setTimeout(r, 20));
+  const boxes = bs.map(b => view.boxOf(b.key)), hits = [];
+  for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+    if (!boxes[i].intersectsBox(boxes[j])) continue;
+    const v = overlap({ mesh: bs[i].mesh, place: bs[i].place }, { mesh: bs[j].mesh, place: bs[j].place }); if (v > 1) hits.push([bs[i], bs[j], v]);
+  }
+  hits.sort((a, b) => b[2] - a[2]); select(null);
+  if (!hits.length) { out.innerHTML = `<b>No clashes</b> between ${bs.length} components.`; return; }
+  for (const [a, b] of hits.slice(0, 6)) { view.tintBody(a.key, 0xff3d7f); view.tintBody(b.key, 0xff3d7f); }
+  out.innerHTML = `<b>${hits.length} clash${hits.length > 1 ? "es" : ""}</b>, some may be on purpose (a battery in its tube):<br>` + hits.slice(0, 8).map(([a, b, v]) => `${esc(a.key.slice(2))} ↔ ${esc(b.key.slice(2))}: ${fmt(v / 1000, 1)} cm³`).join("<br>") + (hits.length > 8 ? `<br>and ${hits.length - 8} more` : "");
+};
 // mass and centre of gravity, for one material throughout (densities in g/cm³)
 const MATERIALS = { steel: ["Steel", 7.85], aluminium: ["Aluminium", 2.7], titanium: ["Titanium", 4.43], carbon: ["Carbon fibre", 1.6], oak: ["Oak", 0.75], abs: ["ABS plastic", 1.04], concrete: ["Concrete", 2.4], custom: ["Your own", store.get("pide.density", 1)] };
 let material = store.get("pide.material", "aluminium");
