@@ -306,8 +306,9 @@ export class Viewport {
   }
   // a still, averaged over many renders: each one nudges the camera by a fraction of a pixel (smooth edges) and moves
   // the sun around a little (soft shadows). Resolves with a PNG Blob.
-  async still({ w = 3840, h = 2160, samples = 64, backdrop, transparent = false, vignette = true, onProgress = () => {} } = {}) {
-    this._enterCapture(w, h, { backdrop, transparent });
+  async still({ w = 3840, h = 2160, samples = 64, backdrop, transparent = false, vignette = true, shadow = true, onProgress = () => {} } = {}) {
+    this._enterCapture(w, h, { backdrop, transparent, shadow });
+    if (!shadow) this.ground.visible = false;
     this.driver = () => {};   // hold the main loop's camera still; this loop renders
     const out = document.createElement("canvas"); out.width = w; out.height = h; const ctx = out.getContext("2d");
     const sh = this.sun.shadow; sh.mapSize.set(4096, 4096); if (sh.map) { sh.map.dispose(); sh.map = null; }

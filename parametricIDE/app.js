@@ -559,11 +559,11 @@ const SHOOT = {
   frame: { wide: "16:9", square: "1:1", tall: "9:16", uhd: "4K" },
   format: { mp4: "MP4", webm: "WebM" },
   fps: { 30: "30 fps", 60: "60 fps" },
-  size: { hd: "HD", "4k": "4K", square: "Square", portrait: "Portrait" },
+  size: { hd: "HD", "4k": "4K", square: "Square", portrait: "Portrait", sheet: "4 views" },
   samples: { 16: "Draft", 64: "Fine", 256: "Slow" },
 };
 const FRAMES = { wide: [1920, 1080], square: [1080, 1080], tall: [1080, 1920], uhd: [3840, 2160] };
-const SIZES = { hd: [1920, 1080], "4k": [3840, 2160], square: [2160, 2160], portrait: [1728, 2160] };
+const SIZES = { hd: [1920, 1080], "4k": [3840, 2160], square: [2160, 2160], portrait: [1728, 2160], sheet: [3840, 2160] };
 const shoot = { move: "turntable", seconds: "5", frame: "wide", format: "mp4", fps: "30", size: "4k", samples: "64", ...store.get("pide.shoot", {}) };
 let shooting = false;
 const movers = () => model && model.assembly ? model.assembly.mates.filter(m => m.dofs.length) : [];
@@ -666,13 +666,28 @@ function bomCSV() {
 $("#drawCsv").onclick = () => { if (!model) return; save(new Blob([bomCSV()], { type: "text/csv" }), `${drawFields().dwgNo}-parts.csv`); toast("Parts list saved as CSV"); };
 $("#drawImg").onclick = e => { const im = e.currentTarget, r = im.getBoundingClientRect(); im.style.setProperty("--zx", ((e.clientX - r.left) / r.width * 100) + "%"); im.style.setProperty("--zy", ((e.clientY - r.top) / r.height * 100) + "%"); im.classList.toggle("zoom"); };
 
+// a contact sheet: four views in a 2 × 2 grid, each labelled, from one press
+async function contactSheet(w, h, n) {
+  const cam = view.getCamera(), c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
+  const views = [["Isometric", [1, 0.82, 1]], ["Front", [0, 0, 1]], ["Top", [0, 1, 0.0001]], ["Right", [1, 0, 0]]];
+  try {
+    for (let i = 0; i < 4; i++) {
+      view._frame(view.camera.position.clone().set(...views[i][1]).normalize(), false);
+      const blob = await view.still({ w: w / 2, h: h / 2, samples: n, backdrop: view.look.backdrop, shadow: i !== 2, onProgress: k => progress((i + k) / 4, `${views[i][0]} view: ${Math.round(k * n)} of ${n} passes`) });
+      const img = await createImageBitmap(blob), x = (i % 2) * w / 2, y = Math.floor(i / 2) * h / 2; g.drawImage(img, x, y);
+      g.font = `700 ${Math.round(h / 40)}px Helvetica, Arial, sans-serif`; g.fillStyle = view.look.backdrop === "dark" || view.look.backdrop === "night" || view.look.backdrop === "blueprint" ? "#ffffffcc" : "#1d2530cc"; g.fillText(views[i][0].toUpperCase(), x + h / 40, y + h / 40 * 2);
+    }
+    g.fillStyle = "#00000022"; g.fillRect(w / 2 - 1, 0, 2, h); g.fillRect(0, h / 2 - 1, w, 2);
+  } finally { view.setCamera(cam); }
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
 $("#shPreview").onclick = () => runClip(false);
 $("#shRecord").onclick = () => runClip(true);
 $("#shStill").onclick = async () => {
   if (shooting || !model) return; shooting = true; shootControls();
   const [w, h] = SIZES[shoot.size], n = +shoot.samples, t0 = performance.now();
   try {
-    const blob = await view.still({ w, h, samples: n, backdrop: view.look.backdrop, transparent: $("#shClear").checked, onProgress: k => progress(k, `Rendering ${Math.round(k * n)} of ${n} passes`) });
+    const blob = shoot.size === "sheet" ? await contactSheet(w, h, n) : await view.still({ w, h, samples: n, backdrop: view.look.backdrop, transparent: $("#shClear").checked, onProgress: k => progress(k, `Rendering ${Math.round(k * n)} of ${n} passes`) });
     save(blob, `${fileBase()}-${w}x${h}.png`); toast(`Image saved, ${w} × ${h}, in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   } catch (e) { toast("Couldn't render: " + e.message); }
   finally { shooting = false; progress(null); shootControls(); }
@@ -910,4 +925,4 @@ $("#bShare").onclick = async () => {
   catch (e) { prompt("Copy this link:", url); }
 };
 window.PIDE.shareLink = shareLink;
-window.PIDE.bomCSV = bomCSV; window.PIDE.viewImage = viewImage;
+window.PIDE.bomCSV = bomCSV; window.PIDE.viewImage = viewImage; window.PIDE.contactSheet = contactSheet;
