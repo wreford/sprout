@@ -325,6 +325,20 @@ export class Viewport {
     return new Promise(done => out.toBlob(done, "image/png"));
   }
 
+  // ---- build replay: show only the faces made by features up to `upTo` (a feature id), or everything with null.
+  // Faces remember the feature that made them, so this needs no rebuild, though material a later cut removes never
+  // appears.
+  setReveal(upTo) {
+    if (!this.hidden) this.hidden = new THREE.MeshBasicMaterial({ visible: false });
+    for (const b of this.bodies) {
+      const g = b.shell.geometry; g.clearGroups();
+      if (upTo === null || upTo === undefined) { b.shell.material = b.mat; b.shell.visible = this.style !== 2; b.edges.visible = this.cap ? this.look.finish === "blueprint" : this.style === 0 || this.style === 2; if (b.cap) b.cap.visible = !!this.sectionPlane && b.shell.visible; continue; }
+      let any = false;
+      for (const r of b.mesh.runs) { const on = !r.rec || r.rec.id <= upTo; any = any || on; g.addGroup(r.from * 3, (r.to - r.from) * 3, on ? 0 : 1); }
+      b.shell.material = [b.mat, this.hidden]; b.edges.visible = false; if (b.cap) b.cap.visible = false;
+      b.shell.visible = any || this.style === 2;
+    }
+  }
   // ---- measuring: dots at the picked points, a line between them, and the distance at its middle
   showMeasure(points) {
     if (!this.measureG) { this.measureG = new THREE.Group(); this.measureG.renderOrder = 9; this.scene.add(this.measureG); }
