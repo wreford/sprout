@@ -605,6 +605,10 @@ roof-pitch : latitude / 3       -- a low roof facing south catches nearly all th
 -- how far a shade must reach to cover glass whose foot is this far below it, at midsummer noon
 shade-reach : [drop pitch | drop / ((radians summer-sun tan) + (radians pitch tan))]
 
+-- the model lights itself with the midsummer noon sun, from the south: look under the roof and the balcony and the
+-- glass is in shade. Put winter-sun here instead and the sun reaches right across it.
+sun : light [height : summer-sun, around : 0]
+
 -- ---- the block
 length : home-width * 2
 eave-height : storey * 2

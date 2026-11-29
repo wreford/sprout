@@ -263,6 +263,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       ok(t.cut && t.moved > 100 && t.few < t.all && t.all === 12 && t.link && t.rows === 13 && t.total > 50, `tysbyke: section, explode (front wheel moves ${Math.round(t.moved)} mm), build replay, share link and a ${t.rows}-row CSV (${t.total} kg)`);
     }
+    if (id === "fourplex") {
+      const f = await page.evaluate(() => {
+        const m = PIDE.model, v = m.values, d0 = PIDE.boxOf("c:Ground West Door<1>"); PIDE.joint("Hinge1", "angle", 90); const d1 = PIDE.boxOf("c:Ground West Door<1>"); PIDE.joint("Hinge1", "angle", 0);
+        return { comps: PIDE.view.bodies.filter(b => b.mesh).length, light: m.light, sunAt: PIDE.view.sunAt, self: PIDE.view.selfShadow, summer: v["summer-sun"], reach: v["eave-reach"], factor: v["form-factor"], peak: v["solar-peak"], swung: (d1.max[2] - d1.min[2]) - (d0.max[2] - d0.min[2]) };
+      });
+      ok(f.comps === 24 && f.summer === 68.5 && near(f.reach, 997.6, 1) && near(f.factor, 2.755, 0.01) && near(f.peak, 20.8, 1e-9) && f.swung > 500, `fourplex: 24 pieces, the midsummer sun at ${f.summer}°, the roof reaching ${Math.round(f.reach)} mm to shade the glass, form factor ${f.factor.toFixed(2)}, ${f.peak} kW of panels, and a front door that swings`);
+      ok(f.light && f.light.height === 68.5 && f.sunAt.join() === "0,68.5" && f.self, "fourplex: the model lights itself with its own midsummer sun (the word light), and its parts shade each other");
+    }
     if (id === "house") {
       const h = await page.evaluate(() => { const b0 = PIDE.boxOf("c:Sliding Door<1>"), d0 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 3900); PIDE.joint("Hinge1", "angle", 90); const b1 = PIDE.boxOf("c:Sliding Door<1>"), d1 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 0); PIDE.joint("Hinge1", "angle", 0); return { slid: b1.min[0] - b0.min[0], doorDeep: d1.max[2] - d1.min[2], comps: PIDE.model.assembly.comps.length }; });
       ok(h.comps === 17 && Math.abs(h.slid - 3900) < 1e-3 && h.doorDeep > 1000, `house: 17 components, the glass wall slides ${Math.round(h.slid)} mm and the door swings open`);
@@ -323,6 +331,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       ok(ar.hidden && ar.see && Math.abs(ar.x0) < 0.01 && ar.x1 > 0.2 && ar.back, `camera view: no grid, clear background, turning the phone 20° moves the model across (${ar.x0.toFixed(2)} to ${ar.x1.toFixed(2)}), then back`);
     }
+    if (id === "hinge") ok(!(await page.evaluate(() => PIDE.model.light || PIDE.view.sunAt || PIDE.view.selfShadow)), "a model without a light of its own is lit by the panel again");
     if (id === "piston") {
       const p0 = await page.evaluate(() => PIDE.boxOf("c:Piston<1>").min[2]);
       await page.evaluate(() => PIDE.joint("Slider1", "at", 50));

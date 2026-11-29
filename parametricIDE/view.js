@@ -495,7 +495,7 @@ export class Viewport {
       const obj = new THREE.Group(); obj.matrixAutoUpdate = false; obj.matrix.copy(matrixOf(b.place));
       const geo = creasedGeometry(b.mesh), color = new THREE.Color(b.color || "#b7c2cf");
       const mat = surface(color, this.look.finish);
-      const shell = new THREE.Mesh(geo, mat); shell.userData.body = b; shell.castShadow = true; shell.receiveShadow = !!this.look.selfShadow; obj.add(shell);
+      const shell = new THREE.Mesh(geo, mat); shell.userData.body = b; shell.castShadow = true; shell.receiveShadow = !!this.selfShadow; obj.add(shell);
       const edges = new THREE.LineSegments(lineGeometry(b.mesh.lines), new THREE.LineBasicMaterial({ color: EDGE }));
       const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geo), new THREE.LineBasicMaterial({ color: 0x46505c, transparent: true, opacity: 0.35 }));
       obj.add(edges, wire); this.world.add(obj);
@@ -566,24 +566,29 @@ export class Viewport {
     // the sun. As drawn by default the key light rides with the camera and the sun only casts the ground's shadow. Give
     // the sun a direction (look.sun: degrees round from Z, degrees up) or ask for shadows on the model (look.selfShadow)
     // and the sun becomes the key light itself, standing still in the world, so light and shadow agree.
-    this.sunLit = L.sun || L.selfShadow ? rig.key[1] : 0;
-    if (this.sunLit) { this.key.intensity = 0; this.sun.color.setHex(rig.key[0]); } else this.sun.color.setHex(0xffffff);
-    for (const b of this.bodies) if (b.shell.receiveShadow !== !!L.selfShadow) { b.shell.receiveShadow = !!L.selfShadow; b.mat.needsUpdate = true; }
+    // A model may set its own sun in code (the word light): while it is open that wins over the panel's.
+    const own = this.modelLight;
+    this.sunAt = own ? [own.around, own.height] : L.sun || null; this.selfShadow = own ? own.shadows || !!L.selfShadow : !!L.selfShadow;
+    this.sunLit = this.sunAt || this.selfShadow ? (own && own.strength) || rig.key[1] : 0;
+    if (this.sunLit) { this.key.intensity = 0; this.sun.color.set((own && own.colour) || rig.key[0]); } else this.sun.color.setHex(0xffffff);
+    for (const b of this.bodies) if (b.shell.receiveShadow !== this.selfShadow) { b.shell.receiveShadow = this.selfShadow; b.mat.needsUpdate = true; }
     this.ground.visible = L.shadow; this.sun.intensity = 0; this._groundDirty = true;
     this.ground.material.opacity = L.shadowStrength ?? 0.28;
   }
+  // a model's own light, from its code (null for none): { height, around, colour, strength, shadows }
+  setModelLight(l) { const was = JSON.stringify(this.modelLight || null); this.modelLight = l || null; if (JSON.stringify(this.modelLight) !== was) this.setLook({}); }
   // the ground sits just under the model, and the sun's shadow box covers it
   _placeGround() {
     this._groundDirty = false; if (!this.look.shadow && !this.sunLit) return;
     const bb = this.box(); if (bb.isEmpty()) return;
-    const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3()), r = Math.max(size.x, size.z, size.y) * 1.6 + 20, at = this.look.sun;
+    const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3()), r = Math.max(size.x, size.z, size.y) * 1.6 + 20, at = this.sunAt;
     this.ground.position.set(c.x, bb.min.y - 0.5, c.z); this.ground.scale.set(r * 2, r * 2, 1);
     if (at) { const a = at[0] * Math.PI / 180, h = Math.max(5, Math.min(90, at[1])) * Math.PI / 180, d = r * 1.8; this.sun.position.set(c.x + Math.sin(a) * Math.cos(h) * d, c.y + Math.sin(h) * d, c.z + Math.cos(a) * Math.cos(h) * d); }
     else this.sun.position.set(c.x + r * 0.35, bb.max.y + r, c.z + r * 0.45);
     this.sun.target.position.copy(c); this.sun.target.updateMatrixWorld();
     const sc = this.sun.shadow.camera; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 1; sc.far = r * 4 + size.y; sc.updateProjectionMatrix();
     // a surface that takes shadows must not shadow itself: push the lookup out along the surface by about two texels
-    this.sun.shadow.normalBias = this.look.selfShadow ? r * 2 / 2048 * 2.5 : 0;
+    this.sun.shadow.normalBias = this.selfShadow ? r * 2 / 2048 * 2.5 : 0;
     this.sun.intensity = this.sunLit || 0.0001;   // by default it casts the shadow and adds no light of its own
   }
   setStyle(i) {

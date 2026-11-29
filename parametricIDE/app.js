@@ -102,7 +102,7 @@ const colorOf = p => pickedColors()[p.name] || p.color || PALETTE[p.index % PALE
 let shown = [];
 function show() {
   shown = bodies();
-  view.setBodies(shown); explode(); massReadout(); applyVis();
+  view.setModelLight(model.light); view.setBodies(shown); explode(); massReadout(); applyVis();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts();
 }
 function moveJoints() {
@@ -529,7 +529,10 @@ function lookControls() {
     seg.innerHTML = Object.entries(PRESETS[k]).map(([id, p]) => `<button data-id="${id}" class="${view.look[k] === id ? "on" : ""}">${k === "backdrop" ? `<i style="background:${SWATCH[id]}"></i>` : ""}${esc(p.label)}</button>`).join("");
   }
   $("#lkShadow").checked = view.look.shadow; $("#lkGrid").checked = view.look.grid; $("#lkEdges").checked = view.style !== 1;
-  const sun = view.look.sun || [40, 60]; $("#lkSelf").checked = !!view.look.selfShadow; $("#lkSunA").value = sun[0]; $("#lkSunH").value = sun[1]; $("#lkSunAv").textContent = view.look.sun ? sun[0] + "°" : "camera"; $("#lkSunHv").textContent = view.look.sun ? sun[1] + "°" : "";
+  // the sun's sliders show the model's own light when its code sets one (and then only the code moves it)
+  const own = view.modelLight, sun = own ? [own.around, own.height] : view.look.sun || [40, 60], set = own || view.look.sun;
+  $("#lkSelf").checked = !!view.selfShadow; $("#lkSunA").value = (sun[0] % 360 + 360) % 360; $("#lkSunH").value = sun[1]; $("#lkSunAv").textContent = own ? "in code" : set ? sun[0] + "°" : "camera"; $("#lkSunHv").textContent = set ? Math.round(sun[1]) + "°" : "";
+  for (const id of ["#lkSelf", "#lkSunA", "#lkSunH"]) $(id).disabled = !!own;
   const k = Math.round((view.look.shadowStrength ?? 0.28) * 100); $("#lkShadowK").value = k; $("#lkShadowKv").textContent = k + "%"; $("#lkShadowRow").hidden = !view.look.shadow;
 }
 function setLook(o) {
@@ -970,6 +973,7 @@ function help() {
   <tr><td><code>pin : connector [[x, y, z], x]</code></td><td>a point and an axis on a part, for mates</td></tr>
   <tr><td><code>name : assembly "Name"</code> then <code>b : add base</code></td><td>an assembly of components; <code>b pin</code> is component b's connector pin</td></tr>
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
+  <tr><td><code>sun : light [height : 35, around : 150]</code></td><td>the model's own light, at the top level: the sun this high and this far around from the front (Z) towards X, in degrees; also <code>colour</code>, <code>strength</code> and <code>shadows : false</code>. While the model is open it is lit from there</td></tr>
   <tr><td><code>radians 90  degrees pi</code></td><td>angles: Sprout's <code>sin</code> and <code>cos</code> take radians</td></tr>
   <tr><td><code>direction 30</code>, <code>along [from, direction, 100]</code>, <code>middle [a, b]</code>, <code>span [a, b]</code>, <code>angle [a, b]</code></td><td>sketch points are <code>[x, y]</code>: a step one long at an angle, the point this far along it, halfway between two points, how far apart they are, and the angle from one to the other</td></tr>
   <tr><td><code>rounded [shape, 6]</code>, <code>round-rect [80, 40, 6]</code></td><td>a shape with its outside corners rounded; a rectangle made that way</td></tr>

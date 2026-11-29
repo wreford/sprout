@@ -87,6 +87,10 @@ concentric : [a b angle : 0 offset : 0 flip : false | [mate : "concentric", a : 
 hinge : [a b angle : 0 min : -180 max : 180 flip : false | [mate : "hinge", a : a, b : b, angle : angle, min : min, max : max, flip : flip]]
 slider : [a b at : 0 min : -100 max : 100 flip : false | [mate : "slider", a : a, b : b, at : at, min : min, max : max, flip : flip]]
 
+-- the model's own light: the sun, this high above the ground and this far around from the front (Z) towards X, in
+-- degrees. While the model is open the view is lit from there, and parts shade each other.
+light : [height : 60 around : 40 colour : false strength : false shadows : true | [light : "sun", height : height, around : around, colour : colour, strength : strength, shadows : shadows]]
+
 -- angles
 radians : [degrees | degrees * pi / 180]
 degrees : [radians | radians * 180 / pi]
@@ -330,7 +334,10 @@ export function buildSprout(src, api0) {
   for (const [k, v] of fileFields) values[k] = typeof v === "number" || typeof v === "string" ? v : made.get(v) || v;
   // what Sprout noted along the way (a word it doesn't know, a field a value lacks): each with its line, for the editor
   const notes = logged.map(t => { const m = /\(line (\d+)\)/.exec(t); return { line: m ? +m[1] : 0, text: t.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "") }; }).filter(n => !/^lint: /.test(n.text) || /is both a field/.test(n.text));
-  return { values, names, notes };
+  // the model's own light, if it sets one: the first top-level value made by the word light
+  const lit = [...fileFields].map(([, v]) => v).find(v => field(v, "light") === "sun"), paint = lit && colour(field(lit, "colour")), power = lit && field(lit, "strength");
+  const light = lit ? { height: num(field(lit, "height"), "the light's height"), around: num(field(lit, "around"), "the light's around"), colour: paint || null, strength: typeof power === "number" && power > 0 ? power : null, shadows: field(lit, "shadows") !== false } : null;
+  return { values, names, notes, light };
 
   // ---- one feature
   function feature(P, kind, v, fname, built) { return makeFeature(P, kind, v, fname, built); }
