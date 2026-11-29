@@ -16,6 +16,11 @@ export function highlightLine(line) {
     const [t, comment, str, num, word, op] = m;
     if (comment) out += `<i class="c">${esc(t)}</i>`;
     else if (str) out += `<i class="s">${esc(t)}</i>`;
+    else if (num && t[0] === "#") {
+      // a colour literal wears its colour: the same characters, so the text area below still lines up
+      const h = t.length === 4 ? t.slice(1).split("").map(c => c + c).join("") : t.slice(1, 7), r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+      out += `<i class="n col" style="background:#${h};color:${0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#111" : "#fff"}">${t}</i>`;
+    }
     else if (num) out += `<i class="n">${t}</i>`;
     else if (word) out += KEYWORDS.has(t) ? `<i class="k">${t}</i>` : MODELING.has(t) ? `<i class="a">${t}</i>` : /^\s*$/.test(line.slice(0, m.index)) && /^\s*:/.test(line.slice(TOKEN.lastIndex)) ? `<i class="m">${t}</i>` : esc(t);
     else if (op) out += `<i class="o">${esc(t)}</i>`;
