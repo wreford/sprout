@@ -59,7 +59,7 @@ export function createEditor(opts) {
     lines = code.split("\n");
     hlIn.innerHTML = lines.map(l => `<div>${l ? highlightLine(l) : " "}</div>`).join("");
     gutIn.innerHTML = lines.map((_, i) => `<div>${i + 1}</div>`).join("");
-    marks(); numbers(); paintGhosts();
+    marks(); numbers(); paintGhosts(); brackets();
   }
   function marks() {
     const g = gutIn.children, h = hlIn.children;
@@ -82,8 +82,33 @@ export function createEditor(opts) {
     if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); }
     if (e.key === "Escape") ta.blur();
   });
-  const cursorMoved = () => opts.onCursor && opts.onCursor(lineOfOffset(ta.selectionStart));
+  const cursorMoved = () => { brackets(); opts.onCursor && opts.onCursor(lineOfOffset(ta.selectionStart)); };
   for (const ev of ["click", "keyup"]) ta.addEventListener(ev, cursorMoved);
+  // ---- the bracket at the cursor and its partner, outlined; strings and comments don't count
+  function brackets() {
+    let box = $("#brk"); if (!box) { box = document.createElement("div"); box.id = "brk"; ovIn.appendChild(box); }
+    box.innerHTML = "";
+    const at = ta.selectionStart; if (ta.selectionEnd !== at) return;
+    const OPEN = "([", CLOSE = ")]", skip = new Uint8Array(code.length);
+    for (let i = 0, inStr = false; i < code.length; i++) {   // mark what is inside "text" or after --
+      const c = code[i];
+      if (inStr) { skip[i] = 1; if (c === "\\") { skip[++i] = 1; } else if (c === '"') inStr = false; continue; }
+      if (c === '"') { skip[i] = 1; inStr = true; continue; }
+      if (c === "-" && code[i + 1] === "-") { while (i < code.length && code[i] !== "\n") skip[i++] = 1; }
+    }
+    let i = [at - 1, at].find(k => k >= 0 && k < code.length && !skip[k] && (OPEN + CLOSE).includes(code[k]));
+    if (i === undefined) return;
+    const c = code[i], open = OPEN.includes(c), want = open ? CLOSE[OPEN.indexOf(c)] : OPEN[CLOSE.indexOf(c)], step = open ? 1 : -1;
+    let depth = 0, j = i;
+    for (; j >= 0 && j < code.length; j += step) {
+      if (skip[j]) continue;
+      if (code[j] === c) depth++; else if (code[j] === want && --depth === 0) break;
+    }
+    const put = (k, ok) => { const before = code.slice(0, k), line = before.split("\n").length - 1, col = k - before.lastIndexOf("\n") - 1;
+      box.insertAdjacentHTML("beforeend", `<span class="brk${ok ? "" : " bad"}" style="left:${PADL + col * CH}px;top:${PADT + line * LH}px;width:${CH}px;height:${LH}px"></span>`); };
+    const found = j >= 0 && j < code.length;
+    put(i, found); if (found) put(j, true);
+  }
   const lineOfOffset = o => code.slice(0, o).split("\n").length;
   const offsetOf = (line, col) => { let o = 0; for (let i = 0; i < line; i++) o += lines[i].length + 1; return o + col; };
   function goLine(n, flash = true) {
