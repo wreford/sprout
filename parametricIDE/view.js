@@ -164,6 +164,7 @@ export class Viewport {
     r.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY, e.button]; });
     r.domElement.addEventListener("pointerup", e => { if (down && down[2] === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4) this._pick(e); down = null; });
     r.domElement.addEventListener("pointermove", e => { if (!down) this._hover(e); else if (this.opts.onHover) this.opts.onHover(null, e); });
+    r.domElement.addEventListener("dblclick", e => { const h = this._hit(e); if (h) this.zoomTo(h.body.key); else this.fit(); });
     r.domElement.addEventListener("pointerleave", e => { if (this.opts.onHover) this.opts.onHover(null, e); });
     new ResizeObserver(() => this.resize()).observe(el);
     this.resize();
@@ -489,6 +490,12 @@ export class Viewport {
   }
   radius() { const bb = this.box(); return bb.isEmpty() ? 60 : bb.getBoundingSphere(new THREE.Sphere()).radius; }
   boxOf(key) { const b = this.bodies.find(x => x.key === key); if (!b) return null; b.obj.updateMatrixWorld(true); return new THREE.Box3().setFromObject(b.shell); }
+  // fly to one body, keeping the view direction, so it fills most of the view
+  zoomTo(key) {
+    const bb = this.boxOf(key); if (!bb) return;
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize(), r = bb.getBoundingSphere(new THREE.Sphere()).radius;
+    this._go(bb.getCenter(new THREE.Vector3()), dir, Math.max(5, r * 1.15), true);
+  }
   fit(animate = true) { this._frame(this.camera.position.clone().sub(this.controls.target).normalize(), animate); }
   view(name) {
     const dirs = { front: [0, 0, 1], top: [0, 1, 0.0001], right: [1, 0, 0], iso: [1, 0.82, 1], back: [0, 0, -1], bottom: [0, -1, 0.0001], left: [-1, 0, 0] };
