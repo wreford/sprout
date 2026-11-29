@@ -110,7 +110,26 @@ Export: 81 OBJ with colours · 82 embed snippet · 83 quick PNG of the view · 8
 
 Workflow: 91 parameter sliders · 92 dice: shake the parameters · 93 filter the feature tree · 94 suppress a feature · 95 undo a Revert · 96 confetti when the walkthrough is done · 97 idle turntable · 98 Home resets the view · 99 installable app · 100 an About box listing all of this
 
-## 50 improvements: Sprout written well for Xtrůd (each pushed on its own)
+## 50 improvements: Sprout written well for Xtrůd (all fifty built, 29 November)
+
+All fifty are built, tested and pushed, in small steps; `layers.html` lists each with its status. Besides them the same
+day brought the camera view, the guiding-model page, the fourplex, and the words `nudge` and `release`. What the list
+did not reach, by the guiding model's own count: simple physics (layer 5), numerical simulation (layer 6), a
+Specification mode of its own, the recorded-on and revision clocks, and loading by place. Improvement 10's separate
+review was never run.
+
+How the work was checked: every push ran the full test suite (`test.cjs`) and the performance check on a clean copy
+of the commit. Things worth knowing when changing this code:
+
+- **Parts are kept between builds** (improvement 11): `cad.js` keeps each part's mesh and rows under a key the bridge
+  makes from what the part's cell works out to and where its lines are. Anything new that a part's result depends on
+  must reach that key, or a stale part will be shown. The Rebuild button builds from scratch.
+- **A one-input word given a record takes the record's fields by name.** Internal records use field names that no
+  input shares (`kept`, not `counter`), and words meant to take a record bare have one input (`increase visits`).
+- **Vocabulary words can make parts** (`bolt`): the vocabulary is loaded once with a `part` that hands over to the
+  build in hand.
+- **Rules in a profile carry their own line and name**, so the solver can say which one cannot be met.
+
 
 Code and highlighting: 1 colour syntax highlighting back in the editor (the one place colour stays) · 2 colour
 literals show a swatch · 3 matching brackets light up at the cursor · 4 modelling words, Sprout words, field names,
