@@ -727,7 +727,7 @@ function measureReadout() {
   if (!measuring && !measured.length) { o.textContent = ""; return; }
   if (measured.length < 2) { o.textContent = measured.length ? "Now click the second point." : "Click a point on the model. Corners snap."; return; }
   const [a, b] = measured, d = [0, 1, 2].map(i => b[i] - a[i]), n = v => fmt(v, 1);
-  o.innerHTML = `<b>${n(Math.hypot(...d))} mm</b> · ΔX ${n(d[0])} · ΔY ${n(d[1])} · ΔZ ${n(d[2])}<br>Click again to start a new measurement.`;
+  o.innerHTML = `<b>${n(Math.hypot(...d))} mm</b> · ΔX ${n(d[0])} · ΔY ${n(d[1])} · ΔZ ${n(d[2])} <button class="txt" data-copy="${n(Math.hypot(...d))} mm (ΔX ${n(d[0])}, ΔY ${n(d[1])}, ΔZ ${n(d[2])})">Copy</button><br>Click again to start a new measurement.`;
 }
 function measurePick(hit) {
   if (!hit) return;
@@ -736,6 +736,7 @@ function measurePick(hit) {
 }
 function setMeasuring(on) { measuring = on; $("#measBtn").classList.toggle("on", on); $("#measBtn").textContent = on ? "Stop measuring" : "Measure a distance"; if (!on) { measured = []; view.showMeasure([]); } measureReadout(); }
 $("#measBtn").onclick = () => setMeasuring(!measuring);
+$("#measOut").onclick = async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); toast("Copied " + b.dataset.copy); } catch (er) { prompt("Copy this:", b.dataset.copy); } };
 // mass and centre of gravity, for one material throughout (densities in g/cm³)
 const MATERIALS = { steel: ["Steel", 7.85], aluminium: ["Aluminium", 2.7], titanium: ["Titanium", 4.43], carbon: ["Carbon fibre", 1.6], oak: ["Oak", 0.75], abs: ["ABS plastic", 1.04], concrete: ["Concrete", 2.4], custom: ["Your own", store.get("pide.density", 1)] };
 let material = store.get("pide.material", "aluminium");
