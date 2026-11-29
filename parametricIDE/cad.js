@@ -602,7 +602,7 @@ export function run(code, opts = {}) {
 export function toSTL(items) {
   let n = 0; for (const it of items) n += it.mesh.tri.length / 3;
   const buf = new ArrayBuffer(84 + n * 50), dv = new DataView(buf);
-  const head = "parametricIDE STL"; for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
+  const head = "Xtrud STL"; for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i));
   dv.setUint32(80, n, true);
   let o = 84;
   for (const { mesh, place } of items) {

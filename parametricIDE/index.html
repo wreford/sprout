@@ -1,19 +1,21 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>parametricIDE · parametric CAD in code</title>
-<meta name="description" content="parametricIDE: a SolidWorks-style parametric CAD tool where the model is a program. Sketch, extrude, cut, revolve, fillet, pattern and mirror, then assemble parts with hinges and sliders. Every number is draggable and the model rebuilds as you type. Works offline.">
+<title>Xtrüd – Parametric CAD</title>
+<meta name="description" content="Xtrüd: a SolidWorks-style parametric CAD tool where the model is a program. Sketch, extrude, cut, revolve, fillet, pattern and mirror, then assemble parts with hinges and sliders. Every number is draggable and the model rebuilds as you type. Works offline.">
 <meta name="theme-color" content="#0b0f14">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/parametricide-180.png">
+<meta name="apple-mobile-web-app-title" content="Xtrüd">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="pide.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
 </head><body>
 <header id="top">
-  <a class="logo" href="./" title="parametricIDE">
+  <a class="logo" href="./" title="Xtrüd">
     <img src="icon.svg" alt="" width="30" height="30">
-    <div><b>parametric<em>IDE</em></b><span>parametric CAD, written as code</span></div>
+    <div><b>Xtr<em>üd</em></b><span>parametric CAD, written as code</span></div>
   </a>
   <select id="doc" aria-label="Model"></select>
   <div class="tools">
@@ -69,7 +71,7 @@
   </section>
 </main>
 <div id="tip"></div>
-<div id="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheethead"><h3 id="sheetTitle">parametricIDE</h3><button id="sheetClose" aria-label="Close">✕</button></div><div id="sheetBody"></div></div></div>
+<div id="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheethead"><h3 id="sheetTitle">Xtrüd</h3><button id="sheetClose" aria-label="Close">✕</button></div><div id="sheetBody"></div></div></div>
 <div id="toast" role="status"></div>
 <script type="module" src="app.js"></script>
 </body></html>

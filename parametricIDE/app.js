@@ -1,4 +1,4 @@
-// parametricIDE: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
+// Xtrüd: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, fmt, mat } from "./cad.js";
