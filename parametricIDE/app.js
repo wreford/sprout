@@ -919,6 +919,25 @@ function numbersSprout() {
   const rows = Object.entries(numbersOut()).map(([k, v]) => [`${k} : ${lit(v)}`, at.get(k)]), w = Math.max(0, ...rows.map(r => r[0].length)) + 2;
   return [`-- ${model.assembly ? model.assembly.name : doc.title}: its numbers as Xtrůd worked them out`, `-- each line says where in ${fileBase()}.sp it comes from`, "", ...rows.map(([t, line]) => line ? t.padEnd(w) + `-- line ${line}` : t)].join("\n") + "\n";
 }
+// everything Xtrůd worked out, written as Sprout data: the numbers, each part (what it is, its size, volume, area and
+// mass), where each component stands, the joints, the checks, the schedule and the estimate. Sprout is the model's own
+// language, so this file can be read by Sprout, pasted under a model, or kept beside it as its record.
+function modelSprout() {
+  const s = JSON.stringify, n = v => String(Math.round(v * 1000) / 1000), pt = p => `[${p.map(n).join(", ")}]`, out = [], kg = (v) => v * MATERIALS[material][1] / 1e6;
+  const list = (name, rows) => { out.push("", `${name} : [`); rows.forEach((r, i) => out.push(`  ${r}${i < rows.length - 1 ? "," : ""}`)); out.push("]"); };
+  out.push(`-- ${model.assembly ? model.assembly.name : doc.title}: everything Xtrůd worked out from ${fileBase()}.sp, as Sprout data`, `-- millimetres; masses in kilograms, in ${MATERIALS[material][0].toLowerCase()} (${MATERIALS[material][1]} g/cm³) unless a part is priced by its own density`);
+  out.push("", ...numbersSprout().split("\n").filter(l => l && !l.startsWith("--")).map(l => l.replace(/\s+-- line \d+$/, "")));
+  list("parts", model.parts.map(p => `[part : ${s(p.name)}${p.kind ? `, kind : ${s(p.kind)}` : ""}${p.tag ? `, tag : ${s(p.tag)}` : ""}, volume : ${n(p.volume)}, area : ${n(p.area)}, mass : ${n(kg(p.volume))}${p.bbox ? `, low : ${pt(p.bbox.min)}, high : ${pt(p.bbox.max)}` : ""}${p.price ? `, rate : ${n(p.price.rate)}, per : ${s(p.price.unit)}` : ""}]`));
+  if (model.assembly) {
+    list("placed", shown.filter(b => b.comp).map(b => `[component : ${s(b.comp.name)}, part : ${s(model.parts[b.partIndex].name)}, at : ${pt(mat.point(b.place, [0, 0, 0]))}]`));
+    const joints = model.assembly.mates.filter(m => m.dofs.length);
+    if (joints.length) list("joints", joints.map(m => `[joint : ${s(m.code || m.name)}, kind : ${s(m.kind)}, ${m.dofs.map(d => `${d.key} : ${n(solved ? solved.values[m.name][d.key] : d.value)}, lowest : ${n(d.min)}, highest : ${n(d.max)}`).join(", ")}]`));
+  }
+  if (model.checks.length) list("checks", model.checks.map(c => `[check : ${s(c.name)}, what : ${s(c.what)}, stands : ${s(c.status)}]`));
+  if (sched) list("schedule", sched.rows.map(p => `[package : ${s(p.name)}, area : ${s(p.area)}, start : ${dayISO(p.start)}, finish : ${dayISO(p.finish)}, working-days : ${p.days}, float : ${p.slack}${p.critical ? ", critical : true" : ""}]`));
+  if (hasPrices()) { const e = estimateOf(model); out.push("", ...estimateSprout(e, "").split("\n").filter(l => l && !l.startsWith("--"))); }
+  return out.join("\n") + "\n";
+}
 // the model in words: what it is made of, how big, how heavy, what moves and what was checked
 function summary() {
   const n = v => Math.round(v).toLocaleString("en-US"), size = b => b.max.map((v, i) => fmt(v - b.min[i], 1)).join(" × ") + " mm", lines = [];
@@ -961,6 +980,7 @@ const exportDo = {
   obj: async () => { save(await objZip(), `${fileBase()}-obj.zip`); toast("OBJ downloaded with its colours (a zip of the .obj and its .mtl)"); },
   png: async () => { save(await viewImage(), `${fileBase()}-view.png`); toast("A picture of the view was downloaded"); },
   numbers: () => { const n = Object.keys(numbersOut()).length; save(new Blob([numbersSprout()], { type: "text/plain" }), `${fileBase()}-numbers.sp`); toast(`${n} named values saved as Sprout, ready to paste into a model`); },
+  sprout: () => { save(new Blob([modelSprout()], { type: "text/plain" }), `${fileBase()}-worked-out.sp`); toast("Everything worked out, saved as Sprout"); },
   summary: async () => { const text = summary(); try { await navigator.clipboard.writeText(text); toast("A summary of the model is on the clipboard"); } catch (e) { prompt("Copy this:", text); } },
 };
 // the Export menu opens under its button, or under More on a phone, where the button is put away
@@ -1768,7 +1788,7 @@ window.PIDE = {
   boxOf(key) { const b = view.boxOf(key); return b && { min: b.min.toArray(), max: b.max.toArray() }; },
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
-  stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
+  stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
   importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),

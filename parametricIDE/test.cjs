@@ -457,6 +457,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       const add = list => list.reduce((s, x) => s + x, 0);
       ok(grouped.packages.length === 8 && grouped.areas.length === 5 && Math.abs(add(grouped.packages) - grouped.drawn) < 5 && Math.abs(add(grouped.areas) - grouped.drawn) < 5, `the estimate by package (8) and by work area (5), each adding up to the drawn work`);
+      // everything worked out, as Sprout, reads back in Sprout: the parts, where each component stands, the schedule, the total
+      const record = await page.evaluate(() => {
+        const S = window.Sprout3, cell = S.load(PIDE.modelSprout(), {}), f = S.fieldsOf(cell), count = k => f.get(k) ? S.partsOf(f.get(k)).length : -1;
+        return { parts: count("parts"), placed: count("placed"), schedule: count("schedule"), checks: count("checks"), total: f.get("total"), want: { parts: PIDE.model.parts.length, placed: PIDE.model.assembly.comps.length, schedule: PIDE.schedule.rows.length, checks: PIDE.model.checks.length, total: PIDE.estimate.total } };
+      });
+      ok(record.parts === record.want.parts && record.placed === record.want.placed && record.schedule === record.want.schedule && record.checks === record.want.checks && Math.abs(record.total - record.want.total) < 0.01,
+        `everything worked out, saved as Sprout, reads back in Sprout: ${record.parts} parts, ${record.placed} placed, ${record.schedule} packages, ${record.checks} checks, total ${Math.round(record.total).toLocaleString("en-US")}`);
     }
     if (id === "rack") {
       // the pipe-rack module: valve V-102 says what it is, its flanges are compared, the checks stand where they stand,
