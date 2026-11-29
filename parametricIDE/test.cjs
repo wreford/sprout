@@ -106,6 +106,67 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(near(grew, (T - 10) * perMm, (T - 10) * perMm * 0.1), `the plate rebuilt ${T - 10} mm thicker (+${Math.round(grew)} mm³)`);
   ok(!after.broken, "still rebuilds");
 
+  // ------------------------------------------------------------------ click a number for a slider
+  console.log("slider");
+  // with something selected whose line is off screen (Hinge1, at the bottom), so a rebuild must not scroll the code
+  await page.evaluate(() => { PIDE.select("Hinge1"); const ta = document.querySelector("#ta"); ta.scrollTop = 0; ta.dispatchEvent(new Event("scroll")); });
+  await page.waitForTimeout(100);
+  const numBox = (re, text) => page.evaluate(([re, text]) => { const ls = PIDE.code.split("\n"), n = ls.findIndex(l => new RegExp(re).test(l)), c = text ? ls[n].indexOf(text) : null; const r = document.querySelector(`.num[data-l="${n}"]` + (text ? `[data-c="${c}"]` : "")).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, line: n + 1 }; }, [re, text]);
+  const slider = () => page.evaluate(() => {
+    const el = document.querySelector("#numSlider"), r = el.getBoundingClientRect(), k = el.querySelector("b").getBoundingClientRect(), t = el.querySelector("i").getBoundingClientRect(), ta = document.querySelector("#ta"), bb = PIDE.model.parts[0].bbox;
+    return { open: !el.hidden, top: r.top, left: r.left, right: r.right, kx: k.x + k.width / 2, ky: k.y + k.height / 2, tw: t.width, range: PIDE.slider(), focus: document.activeElement === ta, caretLine: ta.value.slice(0, ta.selectionStart).split("\n").length,
+      selected: ta.value.slice(ta.selectionStart, ta.selectionEnd), width: PIDE.code.split("\n").find(l => /^width :/.test(l)).split("--")[0].trim(), plateZ: bb.max[2] - bb.min[2], built: PIDE.built, rebuilds: PIDE.rebuilds, synced: ta.value === PIDE.code };
+  });
+  const w80 = await numBox("^width : 80");
+  await page.mouse.click(w80.x + w80.w - 1, w80.y + w80.h / 2);
+  let sl = await slider();
+  ok(sl.open && sl.top >= w80.y + w80.h && sl.top < w80.y + w80.h + 10 && sl.left < w80.x + w80.w && sl.right > w80.x, "clicking width's 80 opens a slider just under it");
+  ok(sl.range.lo === 0 && sl.range.hi === 160 && sl.range.step === 1 && sl.focus && sl.caretLine === w80.line, "it runs from 0 to 160 in steps of 1, and the caret is in the number");
+  const top0 = sl.top;
+  await page.mouse.move(sl.kx, sl.ky); await page.mouse.down();
+  for (let k = 1; k <= 20; k++) await page.mouse.move(sl.kx + k * sl.tw / 30, sl.ky);   // to the end and past it
+  await page.mouse.up(); await page.waitForTimeout(400);
+  sl = await slider();
+  ok(sl.width === "width : 160" && near(sl.plateZ, 160, 1e-3) && sl.built && sl.synced, "the knob to the end makes the plate 160 wide, rebuilt from the last value");
+  ok(sl.top === top0 && await page.evaluate(() => PIDE.selected === "m:Hinge1"), "the slider stays under the number while the model rebuilds, and the selection stays");
+  ok(sl.open && sl.range.hi === 320, "let go at the end and the range moves on (0 to 320)");
+  // twenty moves at once cost one rebuild, and letting go at most one more
+  const burst = await page.evaluate(async () => {
+    const s = document.querySelector("#numSlider"), t = s.querySelector("i").getBoundingClientRect(), r0 = PIDE.rebuilds, at = f => ({ bubbles: true, pointerId: 7, clientX: t.x + t.width * f, clientY: t.y });
+    s.dispatchEvent(new PointerEvent("pointerdown", at(0.5)));
+    for (let k = 1; k <= 20; k++) s.dispatchEvent(new PointerEvent("pointermove", at(0.5 - k / 80)));
+    s.dispatchEvent(new PointerEvent("pointerup", at(0.25)));
+    await new Promise(r => setTimeout(r, 400));
+    return { rebuilds: PIDE.rebuilds - r0, built: PIDE.built };
+  });
+  sl = await slider();
+  ok(sl.width === "width : 80" && burst.rebuilds <= 2 && burst.built, `twenty quick moves of the knob rebuild ${burst.rebuilds} time(s), from the last value`);
+  await page.keyboard.press("Escape");
+  sl = await slider();
+  ok(!sl.open && sl.focus, "Escape puts it away, and the code keeps the focus");
+  await page.keyboard.press("Control+z"); await page.waitForTimeout(400);
+  sl = await slider();
+  ok(sl.width === "width : 160" && near(sl.plateZ, 160, 1e-3), "Ctrl+Z undoes one slide at a time, and the plate follows (back to 160)");
+  await page.keyboard.press("Control+z"); await page.waitForTimeout(400);
+  ok((await slider()).width === "width : 80", "and again, back to 80");
+  await page.mouse.click(w80.x + w80.w - 1, w80.y + w80.h / 2); await page.keyboard.type("5");
+  sl = await slider();
+  ok(!sl.open && sl.width === "width : 805", "typing puts it away, and the key goes in at the caret");
+  await page.keyboard.press("Control+z"); await page.waitForTimeout(400);
+  await page.mouse.dblclick(w80.x + 2, w80.y + w80.h / 2);
+  sl = await slider();
+  ok(!sl.open && sl.selected === "80" && sl.width === "width : 80", "a double click selects the number");
+  await page.mouse.click(w80.x + 2, w80.y + w80.h / 2); await page.click("#edbar");
+  ok(!(await slider()).open, "a click elsewhere puts it away");
+  await page.evaluate(() => { const ta = document.querySelector("#ta"); ta.scrollTop = ta.scrollHeight; ta.dispatchEvent(new Event("scroll")); });
+  await page.waitForTimeout(100);
+  const m75 = await numBox("min : -75", "-75");
+  await page.mouse.click(m75.x + 2, m75.y + m75.h / 2);
+  sl = await slider();
+  ok(sl.open && sl.range.lo === -150 && sl.range.hi === 0, "a negative number's slider runs from twice it to 0 (-150 to 0)");
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => { const ta = document.querySelector("#ta"); ta.scrollTop = 0; ta.dispatchEvent(new Event("scroll")); });
+
   // ------------------------------------------------------------------ tree, code and viewport point at each other
   console.log("selection");
   await page.click('#treeIn .row[data-key="f:Base Plate/Fillet1"]');
@@ -246,6 +307,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const layout = await phone.evaluate(() => { const v = document.querySelector("#viewPane").getBoundingClientRect(), c = document.querySelector("#codePane").getBoundingClientRect(); return { stacked: v.bottom <= c.top + 1, wide: document.documentElement.scrollWidth <= innerWidth }; });
   ok(layout.stacked && layout.wide, "phone: model above code, no sideways scroll");
   if (SHOTS) await phone.screenshot({ path: path.join(SHOTS, "phone.png") });
+  // a tap on a number opens its slider without the keyboard; a finger drags the knob
+  const tn = await phone.evaluate(() => { const n = PIDE.code.split("\n").findIndex(l => /^thick : 10/.test(l)), el = document.querySelector(`.num[data-l="${n}"]`); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await phone.touchscreen.tap(tn.x, tn.y); await phone.waitForTimeout(200);
+  const ts = await phone.evaluate(() => { const s = document.querySelector("#numSlider"), r = s.getBoundingClientRect(), k = s.querySelector("b").getBoundingClientRect(), t = s.querySelector("i").getBoundingClientRect(); return { open: !s.hidden, typing: document.activeElement.id === "ta", inside: r.left >= 0 && r.right <= innerWidth, wide: document.documentElement.scrollWidth <= innerWidth, tall: r.height >= 40, kx: k.x + k.width / 2, ky: k.y + k.height / 2, tw: t.width }; });
+  ok(ts.open && !ts.typing && ts.inside && ts.wide && ts.tall, "phone: a tap on a number opens a finger-sized slider, on screen, without the keyboard");
+  const touch = await phone.context().newCDPSession(phone);
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: ts.kx, y: ts.ky }] });
+  for (let k = 1; k <= 10; k++) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: ts.kx - k * ts.tw * 0.03, y: ts.ky }] });
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await phone.waitForTimeout(500);
+  const tp = await phone.evaluate(() => ({ line: PIDE.code.split("\n").find(l => /^thick :/.test(l)), y: PIDE.model.parts[0].bbox.max[1], built: PIDE.built, synced: document.querySelector("#ta").value === PIDE.code }));
+  ok(/^thick : 4\b/.test(tp.line) && tp.built && tp.synced, `phone: dragging the knob with a finger makes the plate thinner (${tp.line.split("--")[0].trim()})`);
   await phone.evaluate(() => { document.querySelector("#vTree").click(); });
   await phone.waitForTimeout(300);
   if (SHOTS) await phone.screenshot({ path: path.join(SHOTS, "phone-tree.png") });

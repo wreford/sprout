@@ -104,6 +104,13 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 .num{position:absolute;pointer-events:auto;cursor:ew-resize;height:var(--LH);border-bottom:1px dashed #cdcdcd55;touch-action:none}
 .num:hover{background:#cdcdcd1a;border-bottom-color:#cdcdcd}
 .num.drag{background:#cdcdcd2e;border-bottom:1px solid #cdcdcd}
+#numSlider{position:absolute;z-index:4;display:flex;align-items:center;gap:8px;height:28px;padding:0 10px;border-radius:8px;background:#1c1c1c;border:1px solid #3a3a3a;box-shadow:0 6px 18px #0008;pointer-events:auto;touch-action:none;cursor:ew-resize;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font:11px var(--mono);color:#8a8a8a}
+#numSlider[hidden]{display:none}
+#numSlider i{position:relative;width:150px;height:4px;border-radius:2px;background:#3a3a3a}
+#numSlider b{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#e6e6e6;box-shadow:0 0 0 2px #1c1c1c,0 1px 4px #000a}
+#numSlider.drag b{background:#ffffff;box-shadow:0 0 0 2px #1c1c1c,0 0 0 5px #ffffff33}
+/* for a finger: a number is easier to hit, and its slider is as tall as a thumb */
+@media (pointer:coarse){.num::after{content:"";position:absolute;inset:-3px -6px}#numSlider{height:44px;padding:0 14px}#numSlider i{width:190px}#numSlider b{width:24px;height:24px;margin:-12px 0 0 -12px}}
 #errBar{display:none;padding:9px 14px;border-top:1px solid #8d8d8d44;background:linear-gradient(90deg,#151515,#0f0f0f);color:#d0d0d0;font-size:12.5px}
 #errBar.on{display:block}#errBar b{color:var(--rose)}#errBar span{color:#b98b97}
 

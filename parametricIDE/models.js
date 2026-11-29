@@ -5,7 +5,7 @@
 // Each step is the whole program so far. The page types in what changed, explains it, and rebuilds the model.
 function bracketAt(stage) {
   const at = n => stage >= n, L = [];
-  L.push("-- A hinged bracket, built entirely from code.", "-- Every number drives the model: drag one sideways to change it.");
+  L.push("-- A hinged bracket, built entirely from code.", "-- Every number drives the model: click one for a slider, or drag it sideways.");
   L.push("length : 120      -- plate length, along X", "width : 80        -- plate width, along Z", "thick : 10        -- plate thickness");
   if (at(5)) L.push("inset : 14        -- hole distance from the edges");
   if (at(7)) L.push("pin-y : 34        -- height of the pin", "gap : 22          -- space between the two lugs");
@@ -38,7 +38,7 @@ export const WALKTHROUGH = [
   { title: "Sketch a rectangle", code: bracketAt(2), select: "Sketch1", view: "top",
     text: "A shape is a value: <b>rect [length, width]</b> is a rectangle, centred on the origin. Until a feature uses it, it shows as a sketch on the <b>top</b> plane. Its two dimensions are drawn in the viewport, and it is <b>fully defined</b> because nothing is left to guess." },
   { title: "Extrude it", code: bracketAt(3), select: "Boss-Extrude1", view: "iso",
-    text: "<b>plate : extrude [outline, thick]</b> pulls the outline up into a solid, <b>thick</b> high. Each field of the part is one feature, built in order, and its name is what the tree shows. Try dragging <b>thick</b> or <b>length</b> at the top: the plate regenerates as you drag." },
+    text: "<b>plate : extrude [outline, thick]</b> pulls the outline up into a solid, <b>thick</b> high. Each field of the part is one feature, built in order, and its name is what the tree shows. Click <b>thick</b> or <b>length</b> at the top for a slider, or drag it sideways: the plate regenerates as you go." },
   { title: "Fillet the corners", code: bracketAt(4), select: "Fillet1",
     text: "Fillets round edges. Edges are picked with a selector: <b>\"|Y\"</b> means every edge parallel to Y, here the four upright corners. Others: <b>\">Y\"</b> for the topmost edges, <b>\"&lt;X\"</b>, <b>\"all\"</b>, joined with <b>and</b>." },
   { title: "Drill a hole", code: bracketAt(5), select: "Hole1", view: "top",
@@ -56,7 +56,7 @@ export const WALKTHROUGH = [
   { title: "Start the assembly", code: bracketAt(11), select: "Fixed1",
     text: "An <b>assembly</b> is a cell of components and mates. <b>add</b> brings each part in as a component, and <b>fixed b</b> grounds the base plate so it can't move. The arm floats for now: the tree marks it <b>(-)</b>, under defined." },
   { title: "Join them with a hinge", code: bracketAt(12), select: "Hinge1",
-    text: "<b>hinge [b pin, a pin, angle : 30]</b> is a revolute joint: it lines the arm's pin axis up with the base's and leaves one freedom, the angle. Drag the angle's slider in the tree's Mates folder, or drag the <b>30</b> in the code." },
+    text: "<b>hinge [b pin, a pin, angle : 30]</b> is a revolute joint: it lines the arm's pin axis up with the base's and leaves one freedom, the angle. Drag the angle's slider in the tree's Mates folder, or click the <b>30</b> in the code for a slider." },
   { title: "Animate the hinge", code: bracketAt(13), select: "Hinge1", animate: "Hinge1",
     text: "<b>min</b> and <b>max</b> stop the joint before the arm hits the plate. <b>Animate</b> sweeps the hinge between them, like a motion study; the arm moves, the parts don't rebuild. That's the whole bracket: change any number above and the parts, holes, joint and motion all follow." },
 ];

@@ -16,7 +16,7 @@ const icon = k => ICONS[k] || ICONS.part;
 const phone = () => innerWidth <= 900;
 
 // ===================================================================== the state of the session
-let doc = EXAMPLES[1], model = null, broken = null, rollback = Infinity;
+let doc = EXAMPLES[1], model = null, broken = null, rollback = Infinity, onionT = 0;
 let solved = null, jointValues = {}, jointDefaults = {}, selected = null, animating = null;
 const closed = new Set(store.get("pide.closed", ["vars"]));
 const errors = [];
@@ -26,25 +26,33 @@ const editor = createEditor({
   onHoverLine: n => hoverCode(n),
   signature: w => SIGNATURES[w] !== undefined ? `${w} [${SIGNATURES[w]}]` : null,
   words: () => [...VOCABULARY_WORDS, "else", "with", "collect", "keep", "fold", "each", "times", "range", "match", "cond", "and", "or", "print", "sqrt", "sin", "cos", "atan2", "round", "abs", "max", "min", "pow", "sign", "length", "first", "last", "true", "false", "colour"],
-  onChange: (code, how) => { if (tour.typing) return; store.set("pide.code." + doc.id, doc.tour ? null : code === doc.code ? null : code); how.dragging ? rebuildSoon(0) : rebuildSoon(220); },
+  onChange: (code, how) => { if (tour.typing) return; store.set("pide.code." + doc.id, doc.tour ? null : code === doc.code ? null : code); how.dragging ? rebuildLive() : rebuildSoon(220); },
   onCursor: line => markTreeLine(line),
   onGhost: line => selectLine(line),
-  onDragStart: () => view.setOnion(true),
-  onDragEnd: () => setTimeout(() => view.setOnion(false), 500),
+  onDragStart: () => { clearTimeout(onionT); view.setOnion(true); },
+  onDragEnd: () => { if (!tour.typing && editor.code !== builtCode) rebuildSoon(0); onionT = setTimeout(() => view.setOnion(false), 500); },
 });
 const view = new Viewport($("#vp"), { onHover: (hit, e) => hoverTip(hit, e), crosshair: () => measuring, onPick: hit => measuring ? measurePick(hit) : hit ? selectRec(hit.rec, hit.body) : select(null), onDim: line => { editor.goLine(line); } });
 
 // ===================================================================== rebuilding
-let timer = 0, frame = 0;
+let timer = 0, frame = 0, builtCode = null, rest = 0, rebuilds = 0;
 function rebuildSoon(ms) {
   clearTimeout(timer); cancelAnimationFrame(frame);
   if (ms === 0) frame = requestAnimationFrame(rebuild); else timer = setTimeout(rebuild, ms);
 }
+// while a number is dragged: one rebuild at a time, each after a rest half as long as the last one took (at most
+// 250 ms), so a slow model rebuilds less often and the slider still moves; the rebuild reads the code as it is then
+function rebuildLive() {
+  if (timer || frame) return;
+  const wait = rest - performance.now();
+  if (wait > 8) timer = setTimeout(rebuild, wait); else frame = requestAnimationFrame(rebuild);
+}
 function rebuild() {
-  const t0 = performance.now();
+  clearTimeout(timer); cancelAnimationFrame(frame); timer = frame = 0; builtCode = editor.code; rebuilds++;
+  const t0 = performance.now(), rested = () => { rest = performance.now() + Math.min(250, (performance.now() - t0) / 2); };
   let next;
   try { next = run(editor.code, { rollback }); }
-  catch (e) { fail(e); return false; }
+  catch (e) { fail(e); rested(); return false; }
   const first = !model; model = next;
   fail(null);
   // a joint the code now sets differently forgets where it was dragged to
@@ -53,7 +61,7 @@ function rebuild() {
   jointDefaults = defaults;
   show();
   if (first) { const cam = !doc.tour && store.get("pide.camera." + doc.id, null); if (cam) view.setCamera(cam); else view.fit(false); }
-  $("#statusText").dataset.ms = Math.round(performance.now() - t0); lastRebuildMs = performance.now() - t0; perfReadout();
+  $("#statusText").dataset.ms = Math.round(performance.now() - t0); lastRebuildMs = performance.now() - t0; perfReadout(); rested();
   return true;
 }
 function fail(e) {
@@ -260,7 +268,7 @@ function select(key, quiet) {
   }
   highlight();
   const it = selected && items.get(selected);
-  editor.select(it && it.line ? it.line : 0);
+  editor.select(it && it.line ? it.line : 0, !quiet);
   statusBar();
 }
 // hovering a line of code: what that line made is outlined in the view (a feature's own geometry on every copy of its
@@ -935,7 +943,7 @@ addEventListener("keydown", e => {
 });
 function help() {
   $("#sheetBody").innerHTML = `
-  <p class="lead">The model is the program on the left. Every edit rebuilds it; the camera, the selection and the joints stay where they are. Drag a number sideways to scrub a dimension (Shift or Alt for fine steps). Click a value at the end of a line, a row in the tree, or a face in the viewport, and the other two follow.</p>
+  <p class="lead">The model is the program on the left. Every edit rebuilds it; the camera, the selection and the joints stay where they are. Click a number for a slider just under it, or drag it sideways (Shift or Alt for fine steps). Click a value at the end of a line, a row in the tree, or a face in the viewport, and the other two follow.</p>
   <p class="lead"><a href="layers.html" style="color:inherit;text-underline-offset:3px">Where Xtrůd is going: one model, many layers</a>, with the ideas being built and where each stands.</p>
   <h4>Modelling words, in Sprout</h4>
   <table class="api">
@@ -973,6 +981,7 @@ function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add
 // ===================================================================== for the tests, and for poking at it from the console
 window.PIDE = {
   get model() { return model; }, get code() { return editor.code; }, get broken() { return broken; }, get selected() { return selected; }, get errors() { return errors; },
+  get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild, select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
   setNumber: (line, index, value) => editor.setNumber(line, index, value),

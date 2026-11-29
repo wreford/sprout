@@ -1,6 +1,6 @@
 // The code editor, taken from Greenhouse (sprout3/ide.js): a textarea over its own highlighting, with a layer above it
-// for numbers you drag and each line's value ghosted at its end. The language is Sprout and the values are the
-// features each line made.
+// for numbers you drag or click for a slider, and each line's value ghosted at its end. The language is Sprout and
+// the values are the features each line made.
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // ===================================================================== highlighting
@@ -36,6 +36,8 @@ export function highlightLine(line) {
   }
   return out + esc(line.slice(at));
 }
+// after these (or at a line's start) a minus is the number's own sign
+const SIGNED = /(^|[(\[,:=])$/;
 // the numbers on a line that can be dragged: not inside strings or comments, not part of a name; a minus sign that
 // starts the number goes with it
 export function numbersIn(line) {
@@ -46,7 +48,7 @@ export function numbersIn(line) {
     if (!m[3] || m[3][0] === "#") continue;
     let col = m.index, text = m[3];
     const before = line.slice(0, col).trimEnd();
-    if (line[col - 1] === "-" && /(^|[(\[,:=])$/.test(before.slice(0, -1).trimEnd())) { col--; text = "-" + text; }
+    if (line[col - 1] === "-" && SIGNED.test(before.slice(0, -1).trimEnd())) { col--; text = "-" + text; }
     out.push({ col, text });
   }
   return out;
@@ -57,7 +59,7 @@ export function createEditor(opts) {
   const $ = s => document.querySelector(s);
   const ta = $("#ta"), hlIn = $("#hlIn"), gutIn = $("#gutIn"), ovIn = $("#ovIn"), ovNums = $("#ovNums"), ovVals = $("#ovVals"), tip = $("#tip");
   let code = "", lines = [], CH = 7.8, LH = 20, PADT = 12, PADL = 12;
-  let ghosts = new Map(), errLine = 0, errText = "", selLine = 0, fresh = [0, 0], drag = null;
+  let ghosts = new Map(), errLine = 0, errText = "", selLine = 0, fresh = [0, 0], drag = null, quiet = false;
 
   function measure() {
     const s = document.createElement("span"); s.style.cssText = "position:absolute;visibility:hidden;white-space:pre"; s.style.font = getComputedStyle(ta).font; s.textContent = "0".repeat(100);
@@ -78,12 +80,12 @@ export function createEditor(opts) {
     }
   }
   function setCode(c, keepScroll = true) {
-    code = c;
+    settle(); code = c;
     if (ta.value !== c) { const s = ta.scrollTop; ta.value = c; ta.scrollTop = keepScroll ? s : 0; if (!keepScroll) ta.scrollLeft = 0; ta.dispatchEvent(new Event("scroll")); }
     paint();
   }
 
-  ta.addEventListener("input", () => { setTimeout(signature);
+  ta.addEventListener("input", () => { if (quiet) return; settle(); setTimeout(signature);
     code = ta.value; fresh = [0, 0]; paint(); opts.onChange(code, { typed: true }); });
   // the overlays only ever move with the textarea; anything else scrolling them (a scrollIntoView) is put back
   for (const el of [$("#ov"), $("#hl")]) el.addEventListener("scroll", () => { el.scrollLeft = 0; el.scrollTop = 0; });
@@ -175,7 +177,8 @@ export function createEditor(opts) {
     const el = hlIn.children[n - 1]; if (el && flash) { el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
   }
 
-  // ---- numbers you drag: a click puts the caret there; a drag sideways changes the number, live; Alt or Shift for fine
+  // ---- numbers you drag or click: a drag sideways changes the number, live (Alt or Shift for fine); a click puts the
+  // caret there and opens the number's slider
   function numbers() {
     if (drag) return;
     const first = Math.max(0, Math.floor((ta.scrollTop - PADT) / LH) - 2), last = Math.min(lines.length - 1, Math.ceil((ta.scrollTop + ta.clientHeight) / LH) + 2);
@@ -186,38 +189,136 @@ export function createEditor(opts) {
   ovIn.addEventListener("pointerdown", e => {
     const n = e.target.closest(".num");
     if (n) {
+      if (e.button) return;   // the left button, a finger or a pen; a right click's menu would swallow the pointerup
       e.preventDefault();
+      const again = !!sl && sl.line === +n.dataset.l && sl.col === +n.dataset.c;
+      settle(); if (!n.isConnected) return;
       const line = +n.dataset.l, col = +n.dataset.c, text = lines[line].substr(col, +n.dataset.n);
-      drag = { line, col, len: text.length, orig: parseFloat(text), dec: (text.split(".")[1] || "").length, x0: e.clientX, moved: false, el: n };
-      n.classList.add("drag"); n.setPointerCapture && n.setPointerCapture(e.pointerId);
-      addEventListener("pointermove", dragMove); addEventListener("pointerup", dragEnd, { once: true });
+      drag = { line, col, len: text.length, len0: text.length, orig: parseFloat(text), dec: (text.split(".")[1] || "").length, x0: e.clientX, y0: e.clientY, top0: ta.scrollTop, moved: false, el: n, touch: e.pointerType === "touch", again };
+      n.classList.add("drag"); try { n.setPointerCapture(e.pointerId); } catch (err) {}
+      addEventListener("pointermove", dragMove); addEventListener("pointerup", dragEnd); addEventListener("pointercancel", dragEnd);
       return;
     }
     const g = e.target.closest(".ghost"); if (g) { e.preventDefault(); opts.onGhost && opts.onGhost(+g.dataset.l + 1); }
   });
+  // a double click selects the number, as anywhere else
+  ovIn.addEventListener("dblclick", e => {
+    const n = e.target.closest(".num"); if (!n) return;
+    closeSlider(); const at = offsetOf(+n.dataset.l, +n.dataset.c); ta.focus({ preventScroll: true }); ta.setSelectionRange(at, at + +n.dataset.n); cursorMoved();
+  });
+  // a number as text with `dec` decimals, and never a minus zero
+  const fmtV = (v, dec) => { const t = dec ? v.toFixed(dec) : String(Math.round(v)); return +t ? t : t.replace("-", ""); };
   function dragMove(e) {
     if (!drag) return;
-    const dx = e.clientX - drag.x0; if (!drag.moved && Math.abs(dx) < 3) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (!drag.moved && !drag.pan) {
+      // a finger going up or down from a number scrolls the code, as it does from anywhere else in it
+      if (drag.touch && Math.abs(dy) > 5 && Math.abs(dy) > Math.abs(dx)) drag.pan = true;
+      else if (Math.abs(dx) < 3 || (drag.touch && Math.abs(dy) > Math.abs(dx))) return;
+    }
+    if (drag.pan) { ta.scrollTop = drag.top0 - dy; return; }
     if (!drag.moved) { drag.moved = true; opts.onDragStart && opts.onDragStart(); }
     const fine = e.altKey || e.shiftKey, base = drag.dec > 0 ? Math.pow(10, -drag.dec) : Math.max(1, Math.pow(10, Math.floor(Math.log10(Math.abs(drag.orig) || 1)) - 1));
     const step = fine ? base / 10 : base, places = step < 1 ? Math.max(drag.dec, Math.round(-Math.log10(step))) : 0;
-    const v = drag.orig + Math.round(dx / (fine ? 7 : 4)) * step, text = places ? v.toFixed(places) : String(Math.round(v));
-    replaceNumber(drag, text);
+    const text = fmtV(drag.orig + Math.round(dx / (fine ? 7 : 4)) * step, places);
+    setText(drag, text);
     tip.style.display = "block"; tip.style.left = e.clientX + "px"; tip.style.top = e.clientY + "px"; tip.textContent = text;
     opts.onChange(code, { dragging: true });
   }
-  function replaceNumber(d, text) {
+  // a number's new text, in the code and its highlighting; the textarea is left as it was until the drag ends
+  function setText(d, text) {
     const s = lines[d.line]; lines[d.line] = s.slice(0, d.col) + text + s.slice(d.col + d.len); d.len = text.length;
-    code = lines.join("\n"); const top = ta.scrollTop; ta.value = code; ta.scrollTop = top;
-    hlIn.children[d.line].innerHTML = highlightLine(lines[d.line]); if (d.el) d.el.style.width = text.length * CH + "px";
+    code = lines.join("\n"); hlIn.children[d.line].innerHTML = highlightLine(lines[d.line]); if (d.el) d.el.style.width = text.length * CH + "px";
   }
-  function dragEnd() {
-    removeEventListener("pointermove", dragMove); tip.style.display = "none";
+  // ... and then takes the whole drag as one edit of its own when it has the focus, so Ctrl+Z brings the old number back
+  // and the caret stays by the number. Without the focus it is only set, and its caret is left alone (setting a
+  // selection gives a text box the focus in Safari, and on a phone that brings up the keyboard)
+  function commit(d) {
+    if (ta.value === code) return;
+    const top = ta.scrollTop, left = ta.scrollLeft, at = offsetOf(d.line, d.col), focused = document.activeElement === ta;
+    if (focused) { quiet = true; ta.setSelectionRange(at, at + d.len0); document.execCommand("insertText", false, lines[d.line].substr(d.col, d.len)); quiet = false; }
+    if (ta.value !== code) ta.value = code;
+    if (focused) ta.setSelectionRange(at + d.len, at + d.len);
+    d.len0 = d.len; ta.scrollTop = top; ta.scrollLeft = left;
+  }
+  function dragEnd(e) {
+    removeEventListener("pointermove", dragMove); removeEventListener("pointerup", dragEnd); removeEventListener("pointercancel", dragEnd); tip.style.display = "none";
     const d = drag; drag = null; if (!d) return; d.el.classList.remove("drag");
-    if (!d.moved) { ta.focus(); const at = offsetOf(d.line, d.col + d.len); ta.setSelectionRange(at, at); cursorMoved(); }
-    else opts.onDragEnd && opts.onDragEnd();
+    // a click: the caret where it landed in the number, and the number's slider. A tap on a phone leaves the keyboard
+    // down unless the code already has it or the number's slider was already open; Shift and a click selects up to there
+    if (!d.moved && !d.pan && e.type === "pointerup") {
+      const k = Math.max(0, Math.min(d.len, Math.round((e.clientX - d.el.getBoundingClientRect().left) / CH))), at = offsetOf(d.line, d.col + k);
+      if (e.shiftKey && !d.touch) { ta.focus({ preventScroll: true }); const a = ta.selectionDirection === "backward" ? ta.selectionEnd : ta.selectionStart; ta.setSelectionRange(Math.min(a, at), Math.max(a, at), at < a ? "backward" : "forward"); cursorMoved(); return; }
+      if (!d.touch || d.again || document.activeElement === ta) { ta.focus({ preventScroll: true }); ta.setSelectionRange(at, at); cursorMoved(); }
+      openSlider(d.line, d.col, d.len); return;   // nothing changed, so the numbers stay as they are (a double click needs them)
+    }
+    if (d.moved) { commit(d); opts.onDragEnd && opts.onDragEnd(); }
     paint();
   }
+
+  // ---- click a number for a slider just under it: 0 to twice the number (a negative one: twice it to 0; a 0 that can
+  // take a sign: either side), in steps of its last decimal place. The code and the model follow the knob; let go at
+  // an end and the range moves on. A key, or a press anywhere else, puts it away
+  const slider = document.createElement("div"); slider.id = "numSlider"; slider.hidden = true; slider.setAttribute("aria-hidden", "true");
+  slider.innerHTML = `<span></span><i><b></b></i><span></span>`; ovIn.appendChild(slider);
+  const [sLo, sTrack, sHi] = slider.children, sKnob = sTrack.firstChild;
+  let sl = null;
+  function rangeOf(text, signable) {
+    const v = parseFloat(text), dec = (text.split(".")[1] || "").length, step = Math.pow(10, -dec);
+    return { v, dec, step, lo: v > 0 ? 0 : v < 0 ? Math.min(2 * v, v - 10 * step) : signable ? -10 * step : 0, hi: v > 0 ? Math.max(2 * v, v + 10 * step) : v < 0 ? 0 : 10 * step };
+  }
+  function openSlider(line, col, len) {
+    sl = { line, col, len, len0: len, on: false, grab: 0, ...rangeOf(lines[line].substr(col, len), SIGNED.test(lines[line].slice(0, col).trimEnd())) };
+    sLo.textContent = fmtV(sl.lo, sl.dec); sHi.textContent = fmtV(sl.hi, sl.dec);
+    slider.hidden = false; knob(sl.v); place();
+  }
+  // under the number, centred and kept inside the code; above it when there is no room below on the screen (or above
+  // a phone's keyboard)
+  function place() {
+    const w = slider.offsetWidth, h = slider.offsetHeight, x = PADL + (sl.col + sl.len / 2) * CH - w / 2, vv = window.visualViewport;
+    slider.style.left = Math.max(ta.scrollLeft + 4, Math.min(x, ta.scrollLeft + ta.clientWidth - w - 4)) + "px";
+    slider.style.top = (PADT + (sl.line + 1) * LH + 3) + "px";
+    const r = slider.getBoundingClientRect(), box = ta.getBoundingClientRect();
+    if (r.bottom > Math.min(vv ? vv.offsetTop + vv.height : innerHeight, box.bottom) - 4 && r.top - h - LH - 6 >= Math.max(0, box.top)) slider.style.top = (PADT + sl.line * LH - h - 3) + "px";
+    // a range too wide for the track to tell its steps apart moves by a round number of them instead (1, 2 or 5, then
+    // tens of those), counted from the number as it was: 1080 on 0 to 2160 goes 1090, 1100, not 1094, 1109
+    const per = Math.max(1, (sl.hi - sl.lo) / sl.step / (sTrack.offsetWidth || 150)), p = Math.pow(10, Math.floor(Math.log10(per)));
+    sl.snap = sl.step * p * (per / p >= 5 ? 5 : per / p >= 2 ? 2 : 1);
+  }
+  function knob(v) { sKnob.style.left = (100 * (v - sl.lo) / (sl.hi - sl.lo)) + "%"; }
+  function closeSlider() { if (!sl) return; slid(); sl = null; slider.hidden = true; }
+  slider.addEventListener("pointerdown", e => {
+    e.preventDefault();   // the code keeps the focus
+    if (!sl || sl.on || e.button) return;
+    try { slider.setPointerCapture(e.pointerId); } catch (err) {}
+    // the knob taken hold of anywhere on it stays where it is; a press on the track brings it there
+    const k = sKnob.getBoundingClientRect(), off = e.clientX - k.left - k.width / 2;
+    sl.grab = Math.abs(off) <= k.width ? off : 0; sl.len0 = sl.len; sl.on = true;
+    slider.classList.add("drag"); opts.onDragStart && opts.onDragStart(); slide(e);
+  });
+  slider.addEventListener("pointermove", slide);
+  function slide(e) {
+    if (!sl || !sl.on) return;
+    const r = sTrack.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - sl.grab - r.left) / r.width)), raw = sl.lo + f * (sl.hi - sl.lo);
+    const text = fmtV(f <= 0 ? sl.lo : f >= 1 ? sl.hi : Math.max(sl.lo, Math.min(sl.hi, sl.v + Math.round((raw - sl.v) / sl.snap) * sl.snap)), sl.dec);
+    knob(+text);
+    if (text === lines[sl.line].substr(sl.col, sl.len)) return;
+    setText(sl, text); numbers(); opts.onChange(code, { dragging: true });
+  }
+  function slid() {
+    if (!sl || !sl.on) return;
+    sl.on = false; slider.classList.remove("drag");
+    commit(sl); paint(); opts.onDragEnd && opts.onDragEnd();
+    const v = parseFloat(lines[sl.line].substr(sl.col, sl.len));
+    if ((v === sl.hi || v === sl.lo) && v !== 0) openSlider(sl.line, sl.col, sl.len);
+  }
+  for (const ev of ["pointerup", "pointercancel"]) slider.addEventListener(ev, slid);
+  // whatever else is about to change the code first ends a drag or a slide still in hand, so the textarea has it
+  function settle() { if (drag) dragEnd({ type: "settle" }); closeSlider(); }
+  // a press anywhere else puts the slider away (a number's own press does that itself), and so does any key but Shift,
+  // Ctrl, Alt and ⌘; Escape then goes no further, so it doesn't also leave the code or clear the selection
+  addEventListener("pointerdown", e => { const t = e.target; if (sl && !(t instanceof Element && (slider.contains(t) || t.closest(".num")))) closeSlider(); }, true);
+  addEventListener("keydown", e => { if (/^(Shift|Control|Alt|Meta)$/.test(e.key)) return; const open = !!sl; settle(); if (open && e.key === "Escape") e.stopPropagation(); }, true);
 
   // ---- each line's feature ghosted at its end
   function paintGhosts() {
@@ -234,15 +335,16 @@ export function createEditor(opts) {
 
   measure();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); paint(); });
-  addEventListener("resize", () => { measure(); numbers(); });
+  const sized = () => { measure(); numbers(); if (sl) place(); };
+  addEventListener("resize", sized); if (window.visualViewport) visualViewport.addEventListener("resize", sized);   // a phone's keyboard coming up
   return {
     get code() { return code; }, setCode, goLine, measure,
     setGhosts(m) { ghosts = m; paintGhosts(); },
     setError(n, text = "") { errLine = n; errText = text; marks(); paintGhosts(); },
-    select(n) { selLine = n; marks(); if (n) goLine(n); },
+    select(n, go = true) { selLine = n; marks(); if (n && go) goLine(n); },
     markFresh(a, b) { fresh = [a, b]; marks(); },
     // drag a number from code, as a test or a walkthrough would: the first number on that line, set to `value`
-    setNumber(line, index, value) { const t = numbersIn(lines[line - 1])[index]; if (!t) return false; replaceNumber({ line: line - 1, col: t.col, len: t.text.length }, String(value)); paint(); opts.onChange(code, { dragging: true }); return true; },
+    setNumber(line, index, value) { const t = numbersIn(lines[line - 1])[index]; if (!t) return false; const d = { line: line - 1, col: t.col, len: t.text.length, len0: t.text.length }; setText(d, String(value)); commit(d); paint(); opts.onChange(code, { dragging: true }); return true; },
     insertAtCursor(text) {
       const at = ta.selectionStart || code.length, lineEnd = code.indexOf("\n", at), pos = lineEnd < 0 ? code.length : lineEnd;
       ta.focus(); ta.setSelectionRange(pos, pos); ta.setRangeText("\n" + text, pos, pos, "end"); ta.dispatchEvent(new Event("input"));
@@ -250,5 +352,6 @@ export function createEditor(opts) {
     },
     cursorLine: () => lineOfOffset(ta.selectionStart),
     get dragging() { return !!drag; },
+    get slider() { return sl && { line: sl.line + 1, lo: sl.lo, hi: sl.hi, step: sl.step, snap: sl.snap }; },
   };
 }
