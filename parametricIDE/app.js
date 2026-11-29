@@ -83,6 +83,9 @@ function status() {
 }
 
 // what the viewport shows: an assembly's components where its mates put them, or the parts side by side
+// what a part says it is: "V-102 · valve", and its specification as "rating 300 · size 4"
+const whatIs = p => [p.tag, p.kind].filter(Boolean).join(" · ");
+const specOf = s => s ? Object.entries(s).map(([k, v]) => `${k} ${typeof v === "number" ? fmt(v, 2) : v}`).join(" · ") : "";
 function bodies() {
   if (model.assembly) {
     solved = solveAssembly(model.assembly, jointValues);
@@ -179,7 +182,7 @@ function tree() {
     body = asm.comps.map(c => {
       const p = model.parts[model.partOf.get(c.part)], how = solved && solved.how.get(c);
       const key = add("c:" + c.name, { comp: c, part: p, line: c.line });
-      return row(key, "part", `${how === "fixed" ? "(f)" : how === "floating" ? "(-)" : ""} ${c.code ? `${esc(c.code)} <small>${esc(c.name)}</small>` : esc(c.name)}`, { kids: featureRows(p) || " " });
+      return row(key, "part", `${how === "fixed" ? "(f)" : how === "floating" ? "(-)" : ""} ${c.code ? `${esc(c.code)} <small>${esc(c.name)}</small>` : esc(c.name)}${whatIs(p) ? ` <small class="is">${esc(whatIs(p))}</small>` : ""}`, { kids: featureRows(p) || " " });
     }).join("");
     const mates = asm.mates.map(m => {
       const key = add("m:" + m.name, { mate: m, line: m.line });
@@ -191,7 +194,7 @@ function tree() {
     body += row(add("mates", { line: asm.line }), "mates", "Mates", { kids: mates || `<div class="empty">no mates yet</div>` });
   } else {
     rootLabel = model.parts.length === 1 ? model.parts[0].name : model.parts.length ? "Parts" : "Model"; rootIcon = "part";
-    body = model.parts.length === 1 ? featureRows(model.parts[0]) : model.parts.map(p => row(add("p:" + p.index, { part: p, line: p.line }), "part", esc(p.name), { kids: featureRows(p) || " " })).join("");
+    body = model.parts.length === 1 ? featureRows(model.parts[0]) : model.parts.map(p => row(add("p:" + p.index, { part: p, line: p.line }), "part", esc(p.name) + (whatIs(p) ? ` <small class="is">${esc(whatIs(p))}</small>` : ""), { kids: featureRows(p) || " " })).join("");
   }
   const html = row(add("root", { line: 1 }), rootIcon, `<b>${esc(rootLabel)}</b>`, { cls: "root", kids:
     (vars ? row("vars", "vars", "Global Variables", { kids: vars }) : "") + planes + sketchesOutside + body });
@@ -342,7 +345,7 @@ function statusBar() {
   $("#sbLeft").textContent = model.assembly ? "Editing Assembly: " + model.assembly.name : model.parts.length ? "Editing Part: " + (it && it.part ? it.part.name : model.parts[model.parts.length - 1].name) : "No parts yet";
   let mid = `${model.parts.length} part${model.parts.length === 1 ? "" : "s"} · ${vol(total)}`;
   if (it && it.rec) mid = `${it.rec.name}${it.rec.info ? " · " + it.rec.info : ""}${it.rec.status ? " · " + it.rec.status : ""}`;
-  else if (it && it.part) mid = `${it.part.name} · volume ${vol(it.part.volume)} · area ${Math.round(it.part.area).toLocaleString("en-US")} mm² · box ${size(it.part.bbox)}`;
+  else if (it && it.part) mid = `${it.part.name}${whatIs(it.part) ? " (" + whatIs(it.part) + ")" : ""}${it.part.spec ? " · " + specOf(it.part.spec) : ""} · volume ${vol(it.part.volume)} · area ${Math.round(it.part.area).toLocaleString("en-US")} mm² · box ${size(it.part.bbox)}`;
   else if (it && it.mate) mid = `${it.mate.name} · ${it.mate.kind} mate`;
   $("#sbMid").textContent = mid;
   const floating = solved && [...solved.how.values()].some(h => h === "floating"), clash = solved && solved.clash.length;
@@ -724,11 +727,13 @@ $("#drawPdf").onclick = async () => { if (!sheetCanvas) return; save(await drawi
 function bomCSV() {
   const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }
   const [matName, density] = MATERIALS[material], q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
-  const rows = [["Item", "Part", "Qty", "Volume each (cm³)", `Mass each in ${matName.toLowerCase()} (kg)`, `Total mass (kg)`, "Colour", "Size X (mm)", "Size Y (mm)", "Size Z (mm)"]];
+  // what the parts say they are goes at the end: a tag, a kind, and a column for every specification any part gives
+  const said = model.parts.some(p => p.mesh && (p.tag || p.kind || p.spec)), keys = [...new Set(model.parts.filter(p => p.mesh && p.spec).flatMap(p => Object.keys(p.spec)))];
+  const rows = [["Item", "Part", "Qty", "Volume each (cm³)", `Mass each in ${matName.toLowerCase()} (kg)`, `Total mass (kg)`, "Colour", "Size X (mm)", "Size Y (mm)", "Size Z (mm)", ...(said ? ["Tag", "Kind", ...keys] : [])]];
   let total = 0;
   model.parts.filter(p => p.mesh).forEach((p, i) => {
     const n = model.assembly ? uses.get(p.index) || 0 : 1, kg = p.volume * density / 1e6, b = p.bbox; total += kg * n;
-    rows.push([i + 1, p.name, n, (p.volume / 1000).toFixed(2), kg.toFixed(3), (kg * n).toFixed(3), colorOf(p), ...[0, 1, 2].map(k => b ? (b.max[k] - b.min[k]).toFixed(1) : "")]);
+    rows.push([i + 1, p.name, n, (p.volume / 1000).toFixed(2), kg.toFixed(3), (kg * n).toFixed(3), colorOf(p), ...[0, 1, 2].map(k => b ? (b.max[k] - b.min[k]).toFixed(1) : ""), ...(said ? [p.tag || "", p.kind || "", ...keys.map(k => p.spec && p.spec[k] !== undefined ? p.spec[k] : "")] : [])]);
   });
   rows.push(["", "Total", "", "", "", total.toFixed(3), "", "", "", ""]);
   return "﻿" + rows.map(r => r.map(q).join(",")).join("\r\n") + "\r\n";   // a BOM so Excel reads the ³ and ü
@@ -847,7 +852,7 @@ function hoverTip(hit, e) {
   if (!hit || !model || phone()) { tip.hidden = true; return; }
   const p = model.parts[hit.body.partIndex], who = hit.body.comp ? hit.body.comp.name : p.name;
   const named = hit.rec && hit.rec.code ? [hit.rec.code] : null;
-  tip.innerHTML = `<b>${esc(who)}</b>${hit.rec ? `<span>${esc(hit.rec.name)}${named ? " · " + esc(named[0]) : ""}</span>` : ""}<i>${fmt(p.volume / 1000, 1)} cm³${measuring ? " · click to measure" + (hit.snapped ? " (corner)" : "") : ""}</i>`;
+  tip.innerHTML = `<b>${esc(who)}</b>${whatIs(p) ? `<span>${esc(whatIs(p))}</span>` : ""}${p.spec ? `<span>${esc(specOf(p.spec))}</span>` : ""}${hit.rec ? `<span>${esc(hit.rec.name)}${named ? " · " + esc(named[0]) : ""}</span>` : ""}<i>${fmt(p.volume / 1000, 1)} cm³${measuring ? " · click to measure" + (hit.snapped ? " (corner)" : "") : ""}</i>`;
   const r = $("#viewPane").getBoundingClientRect(); tip.hidden = false;
   tip.style.transform = `translate(${Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6)}px,${e.clientY - r.top + 16}px)`;
 }
@@ -973,6 +978,7 @@ function help() {
   <tr><td><code>pin : connector [[x, y, z], x]</code></td><td>a point and an axis on a part, for mates</td></tr>
   <tr><td><code>name : assembly "Name"</code> then <code>b : add base</code></td><td>an assembly of components; <code>b pin</code> is component b's connector pin</td></tr>
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
+  <tr><td><code>kind : "valve"</code>, <code>tag : "V-102"</code>, <code>spec : [rating : 300, size : 4]</code></td><td>in a part: what it is beside its shape. The tree, the hover tip, the status bar and the parts list (CSV) show them; a <code>connector</code> can carry a <code>spec</code> too</td></tr>
   <tr><td><code>sun : light [height : 35, around : 150]</code></td><td>the model's own light, at the top level: the sun this high and this far around from the front (Z) towards X, in degrees; also <code>colour</code>, <code>strength</code> and <code>shadows : false</code>. While the model is open it is lit from there</td></tr>
   <tr><td><code>radians 90  degrees pi</code></td><td>angles: Sprout's <code>sin</code> and <code>cos</code> take radians</td></tr>
   <tr><td><code>direction 30</code>, <code>along [from, direction, 100]</code>, <code>middle [a, b]</code>, <code>span [a, b]</code>, <code>angle [a, b]</code></td><td>sketch points are <code>[x, y]</code>: a step one long at an angle, the point this far along it, halfway between two points, how far apart they are, and the angle from one to the other</td></tr>

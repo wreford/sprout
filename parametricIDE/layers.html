@@ -100,7 +100,7 @@ h2,h3,.layer{scroll-margin-top:76px}
   <h3>What is it?</h3>
   <p class="q">A valve, a pump, a pipe spool, a column, a cable tray, a foundation. A named thing with a class, which stays the same thing when its shape changes.</p>
   <dl>
-    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Every part and component has a name in the code (<code>b : add base</code>), and that name, not the shape, is what the tree, the selection and the mates point at. There are no classes yet: a part cannot say "I am a valve".</dd>
+    <dt>In Xtrůd now</dt><dd><span class="st built">built</span> Every part and component has a name in the code (<code>frame : add frame</code>), and that name, not the shape, is what the tree, the selection and the mates point at. A part can say what it is: <code>kind : "valve"</code> and <code>tag : "V-102"</code>, shown in the tree, on hover and in the parts list. The <a href="./#fourplex">fourplex</a>'s walls, windows, solar array, heat pumps and tank do.</dd>
     <dt>Ideas</dt><dd><a class="ref" href="#n40">40</a> a part says what it is · ACE: <a href="/ace/#atom">the atom</a>, one record for every kind of thing</dd>
   </dl></div>
 
@@ -108,7 +108,7 @@ h2,h3,.layer{scroll-margin-top:76px}
   <h3>What must it meet?</h3>
   <p class="q">Pressure and temperature rating, material, nominal size, design conditions, tolerances. Numbers and classes you can check by reading them.</p>
   <dl>
-    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Models have named dimensions, and parts have a density, so mass comes for free. Ratings, sizes and materials as a specification do not exist yet.</dd>
+    <dt>In Xtrůd now</dt><dd><span class="st built">built</span> A part carries a specification beside its shape: <code>spec : [rating : 300, size : 4]</code>, any names and values you like, and a connector can carry one too. The numbers can be worked out by the model: the fourplex's solar array gives its own panel count and peak power. Nothing checks one specification against another yet; that is the next layer.</dd>
     <dt>Ideas</dt><dd><a class="ref" href="#n40">40</a> kind, tag and spec on a part</dd>
   </dl></div>
 
@@ -265,7 +265,7 @@ h2,h3,.layer{scroll-margin-top:76px}
 <script>
 // The ideas and where each stands. BUILT lists the improvements that are pushed, tested and live: add a number here when
 // its improvement ships, and nothing else on the page needs touching.
-const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, 18, 19, 20, 31, 33, 34];
+const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, 18, 19, 20, 31, 33, 34, 40];
 const SMALL_BUILT = 42;   // the first 42 of the hundred small ideas
 const FIFTY = [
   ["Code and highlighting", [[1, "Colour syntax highlighting in the editor"], [2, "Colour literals show a swatch"], [3, "Matching brackets light up at the cursor"], [4, "Modelling words, Sprout words, field names, numbers and strings each their own colour"]]],

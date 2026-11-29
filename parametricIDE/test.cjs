@@ -269,6 +269,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         return { comps: PIDE.view.bodies.filter(b => b.mesh).length, light: m.light, sunAt: PIDE.view.sunAt, self: PIDE.view.selfShadow, summer: v["summer-sun"], reach: v["eave-reach"], factor: v["form-factor"], peak: v["solar-peak"], swung: (d1.max[2] - d1.min[2]) - (d0.max[2] - d0.min[2]) };
       });
       ok(f.comps === 24 && f.summer === 68.5 && near(f.reach, 997.6, 1) && near(f.factor, 2.755, 0.01) && near(f.peak, 20.8, 1e-9) && f.swung > 500, `fourplex: 24 pieces, the midsummer sun at ${f.summer}°, the roof reaching ${Math.round(f.reach)} mm to shade the glass, form factor ${f.factor.toFixed(2)}, ${f.peak} kW of panels, and a front door that swings`);
+      // what a part is, beside its shape: a kind and a specification, shown in the tree and the parts list
+      const said = await page.evaluate(() => { const p = PIDE.model.parts.find(q => q.name === "Solar Panels"), head = PIDE.bomCSV().split("\r\n")[0]; return { kind: p.kind, spec: p.spec, tree: PIDE.tree().some(t => /^solar Solar Panels<1> solar array/.test(t)), csv: /,Tag,Kind,/.test(head) && /peak-kilowatts/.test(head), kinds: PIDE.model.parts.filter(q => q.kind).length }; });
+      ok(said.kind === "solar array" && said.spec.panels === 52 && near(said.spec["peak-kilowatts"], 20.8, 1e-9) && said.tree && said.csv && said.kinds === 5, `fourplex: parts say what they are (${said.kinds} of them; the solar array: ${said.spec.panels} panels, ${said.spec["peak-kilowatts"]} kW), in the tree and the parts list`);
       ok(f.light && f.light.height === 68.5 && f.sunAt.join() === "0,68.5" && f.self, "fourplex: the model lights itself with its own midsummer sun (the word light), and its parts shade each other");
     }
     if (id === "house") {

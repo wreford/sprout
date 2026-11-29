@@ -495,7 +495,7 @@ class Part {
   // a named frame on the part for mates to use: a point and the axis through it
   connector(name, at, axis = "z", o = {}) {
     const z = axisOf(axis); let x = o.x ? unit(o.x) : Math.abs(z[1]) < 0.9 ? unit(cross([0, 1, 0], z)) : unit(cross(z, [0, 0, 1]));
-    const y = cross(z, x); this.connectors[name] = { name, at, z, frame: mat.basis(x, y, z, at), line: lineHere() };
+    const y = cross(z, x); this.connectors[name] = { name, at, z, frame: mat.basis(x, y, z, at), line: lineHere(), spec: o.spec || null };
     note(lineHere(), `connector "${name}"`); return this;
   }
   get volume() { return this.solid ? this.solid.volume() : 0; }
@@ -596,6 +596,7 @@ export function run(code, opts = {}) {
     // what was made, as plain data the page can keep after the Manifold objects are freed
     const parts = R.parts.map((p, i) => ({
       index: i, name: p.name, color: p.color, line: p.line, features: p.features, connectors: p.connectors,
+      kind: p.kind || null, tag: p.tag || null, spec: p.spec || null, saysLine: p.saysLine || 0,
       mesh: p.solid && !p.solid.isEmpty() ? meshOf(p.solid) : null, volume: p.volume, area: p.solid ? p.solid.surfaceArea() : 0,
       bbox: p.solid && !p.solid.isEmpty() ? boxOf(p.solid) : null, genus: p.solid ? p.solid.genus() : 0,
     }));

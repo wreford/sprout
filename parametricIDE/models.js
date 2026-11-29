@@ -643,6 +643,8 @@ small-window-places : [1200, 4600, length - 5500, length - 2100]
 -- ===== the walls: thick, with most of the glass on the sunny side
 shell : part "Walls"
   colour : #efe9df
+  kind : "wall"
+  spec : [thickness : wall-thickness, insulation : wall-thickness - 100]
   outside-walls : walls [[0, 0, 0], [length, ridge-height, home-depth], wall-thickness]
   middle-wall : block [[home-width - 150, 0, wall-thickness], [home-width + 150, ridge-height, home-depth - wall-thickness]]
   -- everything above the roof's slope comes off
@@ -701,6 +703,8 @@ balcony : part "Balcony"
 -- ===== glass in every window
 glazing : part "Glazing"
   colour : #9cc8da
+  kind : "window"
+  spec : [panes : 3]
   ground-panes : window-places collect [west | block [[west, window-sill, home-depth - 220], [west + window-width, window-head, home-depth - 180]]]
   upper-panes : window-places collect [west | block [[west, storey + window-sill, home-depth - 220], [west + window-width, storey + window-head, home-depth - 180]]]
   ground-north-panes : small-window-places collect [west | block [[west, 1100, 180], [west + 900, 2100, 220]]]
@@ -738,6 +742,8 @@ panel : [number |
 ]
 solar-panels : part "Solar Panels"
   colour : #1c2b4a
+  kind : "solar array"
+  spec : [panels : panel-rows * panel-columns, peak-kilowatts : solar-peak]
   panels : range (panel-rows * panel-columns) collect [number | panel number]
   origin : connector [[0, 0, 0], y]
 
@@ -783,11 +789,15 @@ crown : part "Crown"
 -- ===== a small heat pump for each home, on the cold side, and a tank that keeps the roof's rain for the garden
 heat-pumps : part "Heat Pumps"
   colour : #d9dcdf
+  kind : "heat pump"
+  spec : [units : 4, kilowatts-each : 4]
   units : small-window-places collect [west | block [[west, -150, -450], [west + 900, 650, -80]]]
   origin : connector [[0, 0, 0], y]
 
 rain-tank : part "Rain Tank"
   colour : #7d8a86
+  kind : "tank"
+  spec : [litres : 700 * 700 * pi * 2300 / 1000000 round]
   tank : extrude [circle [700, at : [-950, -900]], 2300, on : top - 150]
   origin : connector [[0, 0, 0], y]
 

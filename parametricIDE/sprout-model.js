@@ -78,7 +78,7 @@ pattern : [features direction count spacing second-direction : false second-coun
 circular : [features axis count angle : 360 centre : [0, 0, 0] | [feature : "circular", features : features, axis : axis, count : count, angle : angle, centre : centre]]
 mirror : [features across : side | [feature : "mirror", features : features, across : across]]
 mirror-body : [across : side | [feature : "mirror", features : "body", across : across]]
-connector : [at axis : z | [feature : "connector", at : at, axis : axis]]
+connector : [at axis : z spec : false | [feature : "connector", at : at, axis : axis, spec : spec]]
 
 -- mates: how components of an assembly hold together
 fixed : [what | [mate : "fixed", a : what]]
@@ -171,6 +171,13 @@ function colour(v) {
   return null;
 }
 function direction(v) { return typeof v === "string" ? v : point(v, 3, "a direction"); }
+// a Sprout record as a plain object of numbers, text and true or false (a specification); null for anything else
+function plain(v) {
+  if (!v || typeof v !== "object" || typeof v.field !== "function") return null;
+  const o = {}; let any = false;
+  for (const [k, x] of window.Sprout3.fieldsOf(v)) { o[k] = typeof x === "number" || typeof x === "string" || typeof x === "boolean" ? x : colour(x) || describe(x); any = true; }
+  return any ? o : null;
+}
 
 // ---- where each field is defined: running cells don't carry lines, but the parse tree does. Each cell literal is
 // indexed by its field names; a running cell is matched to its literal by the same names, in order (a cell made by a
@@ -273,6 +280,9 @@ export function buildSprout(src, api0) {
     for (const [fname, v] of Sprout.fieldsOf(entry.cell)) {
       if (fname === "colour" || fname === "color") continue;
       const fline = entry.lines.get(fname) || partLine;
+      // what the part is, beside its shape: a kind ("valve"), a tag ("V-102") and a specification (a record of ratings)
+      if ((fname === "kind" || fname === "tag") && typeof v === "string") { P[fname] = v; P.saysLine = P.saysLine || fline; continue; }
+      if (fname === "spec" && !field(v, "feature") && plain(v)) { P.spec = plain(v); P.saysLine = P.saysLine || fline; continue; }
       api.setLine(fline);
       // a field holds a feature, a list of them (made in a loop), or something else (a number, a helper, false)
       const list = field(v, "feature") ? [v] : isList(v) ? parts(v).filter(x => field(x, "feature")) : [];
@@ -384,7 +394,7 @@ export function buildSprout(src, api0) {
       }
       case "circular": return P.circularPattern(sources(opt("features")), direction(opt("axis")), num(opt("count"), "count"), { angle: num(opt("angle"), "angle"), center: point(opt("centre"), 3, "centre") });
       case "mirror": return P.mirror(opt("features") === "body" ? "body" : sources(opt("features")), planeOf(opt("across")));
-      case "connector": P.connector(fname, point(opt("at"), 3, "a connector's place"), direction(opt("axis"))); return null;
+      case "connector": P.connector(fname, point(opt("at"), 3, "a connector's place"), direction(opt("axis")), { spec: plain(opt("spec")) }); return null;
       default: throw new Error(`there's no feature called ${kind}`);
     }
   }

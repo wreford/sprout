@@ -298,3 +298,5 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
   #hud svg{width:17px;height:17px}
   #hud .sep{margin:0 1px}
 }
+/* what a part says it is: its tag and kind, beside its name in the tree */
+.row .lb small.is{margin-left:6px;padding:0 5px;border:1px solid #00000030;border-radius:5px;font-size:10.5px;color:#3c3c3c;white-space:nowrap}
