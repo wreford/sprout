@@ -506,6 +506,14 @@ export class Viewport {
   }
   radius() { const bb = this.box(); return bb.isEmpty() ? 60 : bb.getBoundingSphere(new THREE.Sphere()).radius; }
   boxOf(key) { const b = this.bodies.find(x => x.key === key); if (!b) return null; b.obj.updateMatrixWorld(true); return new THREE.Box3().setFromObject(b.shell); }
+  // hover glow: the body under the pointer shows its edges in selection blue
+  setHover(key) {
+    if (this.hoverKey === key) return;
+    const was = this.bodies.find(b => b.key === this.hoverKey);
+    if (was) { was.edges.material.color.setHex(this.look.finish === "blueprint" ? PRINT.edge : EDGE); was.edges.visible = this.style === 0 || this.style === 2; }
+    this.hoverKey = key; const b = this.bodies.find(x => x.key === key);
+    if (b && !this.cap) { b.edges.material.color.setHex(SEL); b.edges.visible = true; }
+  }
   getCamera() { const d = this.camera.position.clone().sub(this.controls.target).normalize(); return { t: this.controls.target.toArray(), d: d.toArray(), h: this.half / this.camera.zoom }; }
   setCamera(c) { this._apply({ t: new THREE.Vector3(...c.t), d: new THREE.Vector3(...c.d), h: c.h }); }
   // fly to one body, keeping the view direction, so it fills most of the view

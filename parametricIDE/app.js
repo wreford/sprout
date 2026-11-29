@@ -706,7 +706,7 @@ function targetKey() { if (hoverKey) return hoverKey; const it = selected && sel
 function hideTarget() { const k = targetKey(); if (!k) { toast("Point at a part, then press H"); return; } hiddenKeys.add(k); applyVis(); $("#hoverTip").hidden = true; hoverKey = null; toast(`Hid ${k.slice(2)}. Shift+H shows everything.`); }
 function showAll() { if (!hiddenKeys.size && !isolated) return; hiddenKeys.clear(); isolated = null; applyVis(); toast("Showing everything"); }
 function hoverTip(hit, e) {
-  const tip = $("#hoverTip"); hoverKey = hit ? hit.body.key : null;
+  const tip = $("#hoverTip"); hoverKey = hit ? hit.body.key : null; view.setHover(hoverKey);
   if (!hit || !model || phone()) { tip.hidden = true; return; }
   const p = model.parts[hit.body.partIndex], who = hit.body.comp ? hit.body.comp.name : p.name;
   const named = hit.rec && Object.entries(model.values || {}).find(([, v]) => v === hit.rec);
