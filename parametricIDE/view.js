@@ -480,6 +480,7 @@ export class Viewport {
     this.el.parentElement.classList.toggle("darkBg", L.backdrop === "dark" || L.backdrop === "night" || L.backdrop === "blueprint");
     this.grid.visible = L.grid; this.origin.visible = L.grid;
     this.ground.visible = L.shadow; this.sun.intensity = 0; this._groundDirty = true;
+    this.ground.material.opacity = L.shadowStrength ?? 0.28;
   }
   // the ground sits just under the model, and the sun's shadow box covers it
   _placeGround() {

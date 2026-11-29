@@ -471,6 +471,7 @@ function lookControls() {
     seg.innerHTML = Object.entries(PRESETS[k]).map(([id, p]) => `<button data-id="${id}" class="${view.look[k] === id ? "on" : ""}">${k === "backdrop" ? `<i style="background:${SWATCH[id]}"></i>` : ""}${esc(p.label)}</button>`).join("");
   }
   $("#lkShadow").checked = view.look.shadow; $("#lkGrid").checked = view.look.grid;
+  const k = Math.round((view.look.shadowStrength ?? 0.28) * 100); $("#lkShadowK").value = k; $("#lkShadowKv").textContent = k + "%"; $("#lkShadowRow").hidden = !view.look.shadow;
 }
 function setLook(o) {
   setTimeout(applyVis);   // new finishes make new materials: keep x-rayed parts see-through
@@ -483,6 +484,7 @@ function setLook(o) {
 }
 for (const seg of document.querySelectorAll("#look .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b) setLook({ [seg.dataset.k]: b.dataset.id }); };
 $("#lkShadow").onchange = () => setLook({ shadow: $("#lkShadow").checked });
+$("#lkShadowK").oninput = () => { view.setLook({ shadowStrength: +$("#lkShadowK").value / 100 }); $("#lkShadowKv").textContent = $("#lkShadowK").value + "%"; store.set("pide.look", view.look); };
 $("#lkGrid").onchange = () => setLook({ grid: $("#lkGrid").checked });
 // one chip per part; the sliders change the picked one
 function lookParts() {
