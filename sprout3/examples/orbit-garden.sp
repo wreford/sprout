@@ -1,10 +1,19 @@
--- ORBIT GARDEN: a seed of light rides a ring that turns. Tap (or press 1) to let go: the seed flies straight out from
+-- ORBIT GARDEN: a seed of light rides a ring that turns. Tap (or press 1) to let go: the seed flies out from
 -- its ring and lands on whatever ring it meets. Climb as high as you can and gather light on the way. On some rings a
 -- stone rolls round the other way: go before it reaches you. The sky turns from dawn to day, dusk and night as you
 -- climb. Written in Sprout for SPROUT·NOW, the modern style (decision 145): smooth shapes, soft light, one thumb.
 
 -- ================================================================ the garden
-speed-out : 540
+speed-out : 600
+
+-- gravity: a steady pull down the sky, and a gentler pull toward each nearby ring's centre, so a seed that is let
+-- go arcs back down instead of sailing off, and bends into a ring it nearly misses
+fall : 0x560
+ring-pull : [rg p |
+  centre : pair [rg x, rg y]
+  apart : vec distance [p, centre] max 30
+  (apart > (rg r * 2.2)) [0x0] else [(centre - p) * (36000 / (apart * apart * apart))]
+]
 tops : [#f2665a, #2f86d8, #4a4cc0, #251a5c, #070b26, #f2665a]
 bottoms : [#ffb07a, #8fd0ff, #ea8cb4, #5a3a92, #1a2252, #ffb07a]
 
@@ -107,11 +116,14 @@ land : [g hit p2 now motes-now gathered |
   g with [flying : false, on : n, turn0 : turn, on-at : now, pos : p2, motes : motes-now, light : lit, score : climbed, trail : [], fx : "land", fx-at : now, pulse-at : now]
 ]
 
--- in flight: straight on, gathering light, until a ring catches the seed, a stone stops it or it leaves the sky
+-- in flight: falling and pulled by nearby rings, gathering light, until a ring catches the seed, a stone stops it
+-- or it leaves the sky
 fly : [g now dt |
-  p2 : g pos + (g vel * dt)
   base : g from-ring
   nearby : g rings numbered keep [[n, rg] | (n >= (base - 2)) and (n <= (base + 4))]
+  pull : nearby fold [fall, [total [n, rg] | total + (ring-pull [rg, g pos])]]
+  vel2 : g vel + (pull * dt)
+  p2 : g pos + (vel2 * dt)
   landing : nearby keep [[n, rg] | ((n != base) or (now - (g fly-at) > 0.3)) and (orbit near [p2, pair [rg x, rg y], rg r, 9])]
   stones : nearby keep [[n, rg] | rg stone] collect [[n, rg] | orbit point [pair [rg x, rg y], rg r, stone-turn-at [rg, now]]]
   struck : stones any [s | vec distance [s, p2] < 15]
@@ -128,7 +140,7 @@ fly : [g now dt |
   cond [
     struck or gone, lose [g, now]
     landing length > 0, land [g, landing @ 1, p2, now, motes-now, gathered]
-    any, g with [pos : p2, motes : motes-now, light : lit, trail : kept-path, fx : sparkle, fx-at : sparkle-at]
+    any, g with [pos : p2, vel : vel2, motes : motes-now, light : lit, trail : kept-path, fx : sparkle, fx-at : sparkle-at]
   ]
 ]
 

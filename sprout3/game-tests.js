@@ -11,6 +11,36 @@ const f = (g, k) => g.state.field(k);
 // putCell: the code with one top-level cell (name : [ ... ] ending in a "]" line) replaced by new text
 const putCell = (code, name, text) => { const b = code.search(new RegExp("^" + name + " : \\[", "m")), e = code.indexOf("\n]\n", b); return code.slice(0, b) + text.trim() + code.slice(e + 2); };
 
+// ---------------- Orbit Garden
+{
+  const noSave = { W: 390, H: 780, host: { saved: S.valueCellOf([], new Map()) } }, g = game("orbit-garden", noSave);
+  const tap = () => { g.down(195, 400); g.tick(1 / 60); g.up(); g.tick(1 / 60); };
+  tap();
+  ok("orbit garden: a tap starts a run", f(g, "mode") === "play", f(g, "mode"));
+  // gravity: once let go, the seed's downward speed grows
+  tap();
+  const vy0 = f(g, "vel").y;
+  for (let t = 0; t < 12; t++) g.tick(1 / 60);
+  ok("orbit garden: the seed falls under gravity", f(g, "flying") === false || f(g, "vel").y > vy0 + 50, [vy0, f(g, "flying") ? f(g, "vel").y : "landed"]);
+  // a player who picks good moments still climbs: replay the run so far from scratch with each candidate release
+  // (same random seed every time, since the game's clock isn't part of its state), and keep the first that climbs
+  const tapOn = gg => { gg.down(195, 400); gg.tick(1 / 60); gg.up(); gg.tick(1 / 60); };
+  const replay = waits => {
+    const before = Math.random; let seed = 777; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const gg = game("orbit-garden", noSave); tapOn(gg);
+    for (const w of waits) { for (let t = 0; t < w; t++) gg.tick(1 / 60); tapOn(gg); for (let t = 0; t < 300 && f(gg, "flying") && f(gg, "mode") === "play"; t++) gg.tick(1 / 60); }
+    Math.random = before; return gg;
+  };
+  const waits = []; let fresh = replay(waits);
+  for (let hop = 0; hop < 4 && f(fresh, "mode") === "play"; hop++) {
+    const from = f(fresh, "on"); let found = -1;
+    for (let w = 0; w < 480 && found < 0; w += 3) { const t = replay(waits.concat(w)); if (f(t, "mode") === "play" && !f(t, "flying") && f(t, "on") > from) found = w; }
+    if (found < 0) break;
+    waits.push(found); fresh = replay(waits);
+  }
+  ok("orbit garden: well-timed hops climb four rings", f(fresh, "score") >= 4, f(fresh, "score"));
+}
+
 // ---------------- Bounce
 {
   const fx = [], g = game("bounce", { onEffect: e => fx.push(e[0]) });
