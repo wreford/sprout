@@ -545,6 +545,12 @@ ok("hot-swap takes a changed start value", g.state.field("height") === 99);
   ];
   for (const [src, want] of W) { const got = val(src); ok("106 " + src + " gives " + want, got === want); if (got !== want) console.log("   got", got); }
   ok("106 a program's libraries are found, and comments don't count", JSON.stringify(S.libraries.mentions("x : chroma named \"red\"\n-- mathjs\ny : date-fns week d")) === '["chroma","date-fns"]');
+  // 159: a word sent to a value that lacks that field falls back to a field bound earlier in the same record
+  {
+    const prog = S.load("wrap : [what | [held : what]]\nc :\n  b : 5\n  w : wrap b\nv : [x : 1, y : 2]\nu : [x : v x, y : v y]");
+    ok("159 an earlier field in the same record is a name in scope after a word: wrap b gives b", S.format(prog.field("c")) === "[b : 5, w : [held : 5]]");
+    ok("159 a field naming only itself after a value is still that value's field", S.format(prog.field("u")) === "[x : 1, y : 2]");
+  }
   logs.length = 0; val("[format : 1] format");
   ok("106 a field named like a global reads without a lint", !logs.some(m => /both a field/.test(m)));
   logs.length = 0; S.load("format : 2\nresult : [format : 1] format").field("result");

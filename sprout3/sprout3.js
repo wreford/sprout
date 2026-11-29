@@ -387,7 +387,7 @@ class CodeGen {
         // ... and a word read straight from a global named in place (a library module: piles draw, vec size) can't mean the
         // program's own name of the same spelling, so it doesn't lint either (decision 119)
         const fromGlobal = i === 1 && terms[0].type === "word" && !this.lookup(terms[0].value) && this.globals.has(terms[0].value);
-        const flags = (quiet ? 1 : 0) | ((!found && lexical !== "null") || fromGlobal ? 2 : 0);
+        const flags = (quiet ? 1 : 0) | ((!found && lexical !== "null") || fromGlobal || (found && found.quietClash) ? 2 : 0);
         code = "sendWordCached(" + code + "," + JSON.stringify(word) + "," + lexical + "," + (term.line || 0) + "," + this.inlineCache() + (flags ? "," + flags : "") + ")";
       } else if (term.type === "cell" && !term.names.length && i === 1 && this.certainlyNotBool(terms[0])) {
         code = (tail && isLast ? "tailSend(" : "send(") + code + "," + this.genCell(term) + ")";
@@ -497,9 +497,22 @@ class CodeGen {
   genCell(cell, ownerOfLeft) {
     // a cell that names itself is always lazy, so it can hold itself (a grammar rule like digits : [digit, maybe digits])
     if (!cell.selfReferencing && isFieldsOnly(cell) && cell.items.every(input => isSimpleValue(input.value))) {
-      // the fields can't use each other here, but they are still the likeliest names a typo meant
+      // the fields can't use each other as values here, but they are still the likeliest names a typo meant
       this.hintNames = (this.hintNames || []).concat([cell.items.map(input => input.name)]);
-      const vals = cell.items.map(input => this.genChain(input.value));
+      // a word sent to a value that lacks that field falls back to the name in scope (sendWord), so `fixed b` after
+      // `b : ...` in the same cell gives b: each earlier field is held in a temporary for the later ones (decision 155).
+      // Only a record that sends an earlier field's name gets them, so every other record compiles as before.
+      const sentEarlier = cell.items.some((input, k) => mentionsAsMessage(input.value, new Set(cell.items.slice(0, k).map(x => x.name))));
+      let vals;
+      if (sentEarlier) {
+        const frame = { names: new Map(), captured: new Map(), shape: { names: [] }, owner: false }, temps = cell.items.map(() => this.newTemp());
+        this.frames.push(frame);
+        vals = cell.items.map((input, k) => { const code = temps[k] + "=" + this.genChain(input.value); frame.names.set(input.name, { type: "js", js: temps[k], quietClash: true }); return code; });
+        this.frames.pop();
+        this.hintNames.pop();
+        return "(" + vals.join(",") + ",makeRecord(" + this.shapeConstant(cell.items.map(input => input.name)) + ",[" + temps.join(",") + "]))";
+      }
+      vals = cell.items.map(input => this.genChain(input.value));
       this.hintNames.pop();
       return "makeRecord(" + this.shapeConstant(cell.items.map(input => input.name)) + ",[" + vals.join(",") + "])";
     }
@@ -569,6 +582,13 @@ function mentions(node, names) {
 }
 const OPERATOR_FUNCTION = { "+": "ADD", "-": "SUB", "*": "MUL", "/": "DIV", "%": "MOD", "<": "LT", ">": "GT", "<=": "LE", ">=": "GE", "=": "EQ", "!=": "NE", "..": "concat", "with": "withCell", "@": "partAt" };
 // a cell literal of fields only, none using a sibling field, _, left or right
+// does a chain send one of these names as a message (a word after a value, not right after an operator)?
+function mentionsAsMessage(node, names) {
+  if (!names.size || !node || typeof node !== "object") return false;
+  if (node.type === "chain") return node.terms.some((t, i) => t.type === "word" ? i > 0 && names.has(t.value) && !(node.terms[i - 1].type === "word" && (FUSED_OPERATORS.has(node.terms[i - 1].value) || LAZY_OPERATORS.has(node.terms[i - 1].value))) : mentionsAsMessage(t, names));
+  for (const key in node) { const v = node[key]; if (Array.isArray(v) ? v.some(x => mentionsAsMessage(x, names)) : v && typeof v === "object" && mentionsAsMessage(v, names)) return true; }
+  return false;
+}
 function isFieldsOnly(cell) {
   if (cell.names.length || !cell.items.length || !cell.items.every(x => x.type === "bind" && !x.pattern)) return false;
   const names = new Set(cell.items.map(x => x.name)); let ok = names.size === cell.items.length;
