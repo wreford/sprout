@@ -36,7 +36,7 @@
 </nav>
 <main>
   <section id="codePane" aria-label="Code">
-    <div id="edbar"><b id="fileName">model.sp</b><span class="edhint">click a number for a slider, or drag it · click a value to find its feature</span>
+    <div id="edbar"><b id="fileName">model.sp</b><button id="bCode" title="The code: copy it, save it, open a file, text size" aria-label="Code menu" aria-expanded="false">⋯</button><span class="edhint">click a number for a slider, or drag it · click a value to find its feature</span>
       <span id="status"><i></i><span id="statusText">loading</span></span></div>
     <div id="tour" hidden>
       <div class="tourhead"><span id="tourStep"></span><b id="tourTitle"></b><button id="tourClose" aria-label="Close the walkthrough">✕</button></div>
@@ -154,6 +154,8 @@
     <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><span id="sbPerf" title="How long the last rebuild took, and how many frames a second the view is drawing"></span><span id="sbRight">MMGS</span></div>
   </section>
 </main>
+<div id="codeMenu" hidden role="menu"><button data-do="copy">Copy the code</button><button data-do="save">Save as a .sp file</button><button data-do="open">Open a .sp file</button><button data-do="bigger">Bigger text</button><button data-do="smaller">Smaller text</button></div>
+<input type="file" id="codeFile" accept=".sp,.txt,text/plain" hidden>
 <input type="file" id="importFile" accept=".svg,.dxf,.stl,.obj" hidden>
 <div id="tip"></div>
 <div id="drawDlg" hidden><div class="sheetbox drawbox" role="dialog" aria-modal="true" aria-labelledby="drawTitle">

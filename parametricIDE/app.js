@@ -1276,10 +1276,29 @@ async function importFile(file) {
     toast("Import takes an SVG or DXF drawing, or an STL or OBJ mesh");
   } catch (e) { toast(`Couldn't bring ${name} in: ${e.message}`); return { error: e.message }; }
 }
+// ---- the code's own menu: copy it, save it as a file, open a file, and the size of its text
+function textSize(px) {
+  px = Math.max(10, Math.min(22, Math.round(px))); store.set("pide.textSize", px);
+  document.documentElement.style.setProperty("--FS", px + "px"); document.documentElement.style.setProperty("--LH", Math.round(px * 1.54) + "px");
+  editor.measure(); editor.setCode(editor.code); return px;
+}
+async function openCode(file) { const text = await file.text(); editor.setCode(text.replace(/\r\n/g, "\n"), false); rebuild(true); store.set("pide.code." + doc.id, editor.code); toast(`Opened ${file.name} in place of this model's code (Revert brings the original back)`); }
+const codeDo = {
+  copy: async () => { try { await navigator.clipboard.writeText(editor.code); toast("The code is on the clipboard"); } catch (e) { prompt("Copy this:", editor.code); } },
+  save: () => { save(new Blob([editor.code], { type: "text/plain" }), fileBase() + ".sp"); toast(`Saved ${fileBase()}.sp`); },
+  open: () => $("#codeFile").click(),
+  bigger: () => toast(`Text size ${textSize(store.get("pide.textSize", 13) + 1)}`),
+  smaller: () => toast(`Text size ${textSize(store.get("pide.textSize", 13) - 1)}`),
+};
+$("#bCode").onclick = e => { e.stopPropagation(); const m = $("#codeMenu"), open = m.hidden, r = $("#bCode").getBoundingClientRect(); m.hidden = !open; $("#bCode").setAttribute("aria-expanded", open); if (open) { m.style.left = Math.max(8, Math.min(r.left, innerWidth - 200)) + "px"; m.style.top = (r.bottom + 6) + "px"; } };
+$("#codeMenu").onclick = e => { const b = e.target.closest("[data-do]"); if (!b) return; if (!/bigger|smaller/.test(b.dataset.do)) { $("#codeMenu").hidden = true; $("#bCode").setAttribute("aria-expanded", false); } codeDo[b.dataset.do](); };
+document.addEventListener("click", e => { if (!$("#codeMenu").hidden && !e.target.closest("#codeMenu")) { $("#codeMenu").hidden = true; $("#bCode").setAttribute("aria-expanded", false); } });
+$("#codeFile").onchange = () => { const f = $("#codeFile").files[0]; $("#codeFile").value = ""; if (f) openCode(f); };
+if (store.get("pide.textSize", 13) !== 13) setTimeout(() => textSize(store.get("pide.textSize", 13)));
 $("#bImport").onclick = () => $("#importFile").click();
 $("#importFile").onchange = () => { const f = $("#importFile").files[0]; $("#importFile").value = ""; if (f) importFile(f); };
 addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
-addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && /\.(svg|dxf|stl|obj)$/i.test(f.name)) { e.preventDefault(); importFile(f); } });
+addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; if (/\.(svg|dxf|stl|obj)$/i.test(f.name)) { e.preventDefault(); importFile(f); } else if (/\.(sp|txt)$/i.test(f.name)) { e.preventDefault(); openCode(f); } });
 $("#vPlan").onclick = () => togglePlan();
 $("#planClose").onclick = () => togglePlan(false);
 $("#planDay").oninput = () => { planAt.day = +$("#planDay").value; planApply(); planPanel(); };
@@ -1316,7 +1335,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), view, setRollback,
-  importFile, playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

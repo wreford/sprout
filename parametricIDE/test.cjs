@@ -214,6 +214,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await page.keyboard.type("spare : rect [1, 2"); const typed = await page.evaluate(() => PIDE.code.split("\n").pop()); await page.keyboard.type("]"); const closed = await page.evaluate(() => [PIDE.code.split("\n").pop(), document.querySelector("#ta").selectionStart === PIDE.code.length]);
     await page.keyboard.type(" + (circle 3"); const pair = await page.evaluate(() => PIDE.code.split("\n").pop());
     await page.evaluate(code => PIDE.setCode(code), before); await page.evaluate(() => { localStorage.removeItem("pide.code.hinge"); document.activeElement.blur(); });
+    // the code's own menu: text size keeps the number handles on their numbers, and a .sp file opens in place of the code
+    const menu = await page.evaluate(async () => {
+      document.querySelector("#bCode").click(); const items = [...document.querySelectorAll("#codeMenu button")].map(b => b.dataset.do).join(), shown = !document.querySelector("#codeMenu").hidden; document.body.click();
+      const size = PIDE.textSize(16), cs = getComputedStyle(document.querySelector("#ta")), off = document.querySelector(".num").getBoundingClientRect().left - document.querySelectorAll("#hlIn i.n")[0].getBoundingClientRect().left; PIDE.textSize(13);
+      const code = PIDE.code; await PIDE.openCode(new File(["size : 30\r\nthing : part \"Thing\"\r\n  body : extrude [rect [size, size], 5]\r\n"], "thing.sp")); await new Promise(r => setTimeout(r, 200));
+      const out = { items, shown, hidden: document.querySelector("#codeMenu").hidden, size, font: cs.fontSize, off, opened: PIDE.model.parts[0].name + " " + Math.round(PIDE.model.parts[0].volume) };
+      PIDE.setCode(code); localStorage.removeItem("pide.code.hinge"); localStorage.removeItem("pide.textSize"); return out;
+    });
+    ok(menu.items === "copy,save,open,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
     ok(commented === "-- " + was && back === was && copy[0] === was && copy[1] === was && moved[0] === below && moved[1] === was, "editing keys: Ctrl+/ comments a line and uncomments it, Ctrl+D copies it down, Alt+Down moves it");
     ok(typed === "spare : rect [1, 2]" && closed[0] === "spare : rect [1, 2]" && closed[1] && pair === "spare : rect [1, 2] + (circle 3)", "editing keys: a bracket brings its partner, and typing the partner steps over it");
   }
