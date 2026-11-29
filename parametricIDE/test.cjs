@@ -508,6 +508,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       ok(walked.scale === 1 && walked.aimed && walked.opened > 100 && walked.went > 1000 && walked.gap > 250 && walked.gap < 1000 && walked.rose > 100 && walked.back < 50 && !walked.walking && !walked.playing,
         `walking in the house: a full-size person aims at the front door and opens it with a click, walks ${walked.went} mm up to it shut and stops ${walked.gap} mm short, jumps ${walked.rose} mm and lands; leaving stops Play`);
+      // a right click opens a menu for what is under it; a middle click turns the view about the point clicked
+      const vpBox = await page.evaluate(() => { const c = document.querySelector("#vp canvas").getBoundingClientRect(); PIDE.view.view("iso"); return [c.left, c.top, c.width, c.height]; }); await page.waitForTimeout(500);
+      const at = [vpBox[0] + vpBox[2] * 0.62, vpBox[1] + vpBox[3] * 0.55];
+      await page.mouse.move(...at); await page.mouse.down({ button: "right" }); await page.mouse.up({ button: "right" }); await page.waitForTimeout(150);
+      const menu = await page.evaluate(() => [...document.querySelectorAll("#ctxMenu button")].map(x => x.firstChild.textContent));
+      await page.click('#ctxMenu button:has-text("Cut a section")'); await page.waitForTimeout(200);
+      const cut = await page.evaluate(() => { const s = PIDE.view.section; PIDE.sectionThrough(null); return { s, gone: !PIDE.view.section, shut: document.querySelector("#ctxMenu").hidden }; });
+      const t0 = await page.evaluate(() => PIDE.view.controls.target.toArray());
+      await page.mouse.down({ button: "middle" }); await page.mouse.up({ button: "middle" }); await page.waitForTimeout(600);
+      const t1 = await page.evaluate(() => PIDE.view.controls.target.toArray());
+      ok(menu.includes("Hide it") && menu.includes("Walk from here") && menu.includes("Download it as an STL") && cut.s && cut.s.at > 0 && cut.s.at < 1 && cut.gone && cut.shut && Math.hypot(t1[0] - t0[0], t1[1] - t0[1], t1[2] - t0[2]) > 100,
+        `right click: a menu of ${menu.length} things to do with the part (${menu.slice(0, 3).join(", ")}…), a section through the point clicked; a middle click turns the view about that point`);
     }
     if (id === "tysbyke") {
       // parts on tilted axes (the fork on the steering axis, the saddle on the seat tube) land where they were modeled

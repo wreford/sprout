@@ -93,6 +93,9 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
 - Walk (the person button, or G): a person in the model, with gravity, jumping and walls (walk.js). The person is
   sized to the model: full size in anything taller than 2.2 m, smaller in a gearbox. A model with things to click goes
   into Play too, so you walk up to a door and click it open. A touch screen gets a stick and a Jump button.
+- A right click (a long press on a phone) opens a menu for the part under it: zoom, hide, only this, see through, select
+  in the code, colour, measure, a section through that point, walk from there, copy the name, its own STL. On empty
+  space it offers the views, walking, Play and export. A middle click turns the view about the point clicked.
 - Play shows what is interactive: glowing parts, a ringing mark with a name over each, the button says how many.
 
 ## 100 small ideas (built in small pushes; picked up again once the fifty were done)

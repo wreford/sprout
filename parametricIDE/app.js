@@ -35,7 +35,7 @@ const editor = createEditor({
   onDragStart: () => { clearTimeout(onionT); view.setOnion(true); },
   onDragEnd: () => { if (!tour.typing && editor.code !== builtCode) rebuildSoon(0); onionT = setTimeout(() => view.setOnion(false), 500); },
 });
-const view = new Viewport($("#vp"), { onHover: (hit, e) => hoverTip(hit, e), crosshair: () => measuring, onPick: hit => playing ? playClick(hit) : measuring ? measurePick(hit) : hit ? selectRec(hit.rec, hit.body) : select(null), onDim: (line, text) => dimClicked(line, text) });
+const view = new Viewport($("#vp"), { onHover: (hit, e) => hoverTip(hit, e), crosshair: () => measuring, onPick: hit => playing ? playClick(hit) : measuring ? measurePick(hit) : hit ? selectRec(hit.rec, hit.body) : select(null), onDim: (line, text) => dimClicked(line, text), onMenu: (hit, e) => openMenu(hit, e) });
 
 // ===================================================================== rebuilding
 let timer = 0, frame = 0, builtCode = null, rest = 0, rebuilds = 0;
@@ -1257,6 +1257,61 @@ function isolate() { if (isolated) { isolated = null; applyVis(); toast("Showing
 function targetKey() { if (hoverKey) return hoverKey; const it = selected && selected.startsWith("c:") ? selected : null; return it; }
 function hideTarget() { const k = targetKey(); if (!k) { toast("Point at a part, then press H"); return; } hiddenKeys.add(k); applyVis(); $("#hoverTip").hidden = true; hoverKey = null; toast(`Hid ${k.slice(2)}. Shift+H shows everything.`); }
 function showAll() { if (!hiddenKeys.size && !isolated) return; hiddenKeys.clear(); isolated = null; applyVis(); toast("Showing everything"); }
+// ---- the right-click menu (a long press on a touch screen): what can be done with the part under the pointer, or
+// with the view when there is nothing there. Each entry is [label, what it does, a key that does the same, or ""].
+function menuFor(hit) {
+  const items = [];
+  if (hit) {
+    const b = hit.body, key = b.key, p = model.parts[b.partIndex], who = b.comp ? b.comp.name : p.name, n = hit.normal ? hit.normal.toArray() : [0, 1, 0];
+    const clicks = playing ? events().filter(e => e.on === "click" && b.comp && e.component === b.comp.name) : [];
+    items.push({ head: who, note: [whatIs(p), hit.rec ? hit.rec.name : ""].filter(Boolean).join(" · ") });
+    for (const e of clicks) items.push([eventText(e), () => act(e.actions), ""]);
+    items.push(["Zoom to it", () => view.zoomTo(key), "double-click"], ["Turn about this point", () => view.pivotAt(hit.point), "middle-click"]);
+    items.push(["Hide it", () => { hoverKey = key; hideTarget(); }, "H"], [isolated === key ? "Show the rest" : "Show only this", () => { hoverKey = key; isolate(); }, "U"], [xrayKeys.has(key) ? "Make it solid" : "See through it", () => { hoverKey = key; xray(); }, "X"]);
+    if (hiddenKeys.size || isolated) items.push(["Show everything", showAll, "Shift+H"]);
+    items.push({ line: true });
+    if (hit.rec) items.push([`Select ${hit.rec.name} in the code`, () => selectRec(hit.rec, b), ""]);
+    items.push([`Select ${b.comp ? "the component" : "the part"} in the code`, () => selectRec(null, b), ""], ["Colour…", () => { toggleLook(true); lookPart = p.name; lookParts(); }, "L"]);
+    items.push(["Measure from here", () => { toggleInspect(true, false); setMeasuring(true); measurePick(hit); }, ""]);
+    const axis = "xyz"[[0, 1, 2].reduce((m, i) => Math.abs(n[i]) > Math.abs(n[m]) ? i : m, 0)];
+    items.push([`Cut a section through here (${axis.toUpperCase()})`, () => sectionThrough(axis, hit.point), ""]);
+    items.push(["Walk from here", () => walkFrom(hit), "G"]);
+    items.push({ line: true }, ["Copy its name", async () => { try { await navigator.clipboard.writeText(who); toast(`Copied “${who}”`); } catch (e) { prompt("Copy this:", who); } }, ""]);
+    items.push(["Download it as an STL", () => { save(new Blob([toSTL([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }])], { type: "model/stl" }), fileWord(p.name) + ".stl"); toast(`${p.name} downloaded as an STL`); }, ""]);
+  } else {
+    items.push({ head: model.assembly ? model.assembly.name : doc.title, note: "the view" });
+    items.push(["Fit everything", () => view.fit(), "F"], ["Front", () => view.view("front"), "1"], ["Top", () => view.view("top"), "2"], ["Right", () => view.view("right"), "3"], ["Iso", () => view.view("iso"), "0"]);
+    if (hiddenKeys.size || isolated) items.push(["Show everything", showAll, "Shift+H"]);
+    if (view.section) items.push(["Take the section away", () => sectionThrough(null), ""]);
+    items.push({ line: true }, ["Walk in it", startWalk, "G"]);
+    if (!$("#vPlay").hidden) items.push([playing ? "Stop playing" : "Play", () => playMode(), "P"]);
+    items.push(["Copy the view as a picture", copyView, "Ctrl+Shift+C"], ["Export…", () => { $("#bExport").click(); }, ""]);
+  }
+  return items;
+}
+function openMenu(hit, e) {
+  if (!model) return; const m = $("#ctxMenu"), list = menuFor(hit), acts = [];
+  m.innerHTML = list.map(it => it.head ? `<div class="head"><b>${esc(it.head)}</b>${it.note ? `<span>${esc(it.note)}</span>` : ""}</div>` : it.line ? "<hr>" : `<button data-i="${acts.push(it[1]) - 1}">${esc(it[0])}${it[2] ? `<kbd>${esc(it[2])}</kbd>` : ""}</button>`).join("");
+  m.hidden = false; m.onclick = ev => { const b = ev.target.closest("[data-i]"); if (!b) return; m.hidden = true; acts[+b.dataset.i](); };
+  const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(6, Math.min(e.clientX, innerWidth - w - 6)) + "px"; m.style.top = Math.max(6, Math.min(e.clientY, innerHeight - h - 6)) + "px";
+  $("#hoverTip").hidden = true; const first = m.querySelector("button"); if (first) first.focus({ preventScroll: true });
+}
+addEventListener("pointerdown", e => { if (!$("#ctxMenu").hidden && !e.target.closest("#ctxMenu")) $("#ctxMenu").hidden = true; }, true);
+addEventListener("keydown", e => { if (!$("#ctxMenu").hidden && e.key === "Escape") { $("#ctxMenu").hidden = true; e.stopImmediatePropagation(); } }, true);
+// a section through a point, across one axis, with the Inspect panel open to move it
+function sectionThrough(axis, point) {
+  if (!axis) { for (const x of $("#secAxis").children) x.classList.toggle("on", x.dataset.a === ""); section(); return; }
+  const bb = view.box(), k = { x: 0, y: 1, z: 2 }[axis], lo = bb.min.getComponent(k), hi = bb.max.getComponent(k), at = hi > lo ? ((point.toArray ? point.toArray() : point)[k] - lo) / (hi - lo) : 0.5;
+  toggleInspect(true, false); for (const x of $("#secAxis").children) x.classList.toggle("on", x.dataset.a === axis);
+  $("#secAt").value = Math.round(Math.max(0.1, Math.min(99.9, at * 100)) * 10) / 10; section();
+}
+// start walking where the click landed: on a floor, standing on it; on a wall, in front of it facing it
+function walkFrom(hit) {
+  startWalk(); const w = view.walk; if (!w || !hit) return; const n = hit.normal ? hit.normal.clone() : null, p = hit.point.clone();
+  if (n && n.y > 0.6) { w.feet.copy(p); }
+  else { const flat = n ? n.clone().setY(0) : null; if (flat && flat.lengthSq() > 1e-6) { flat.normalize(); w.feet.copy(p).addScaledVector(flat, w.radius * 4); w.yaw = Math.atan2(flat.x, flat.z); } else w.feet.copy(p); w.feet.y = Math.max(w.floor, Math.min(p.y, w.feet.y)); }
+  w.vy = 0; w.pitch = -0.05;
+}
 function hoverTip(hit, e) {
   const tip = $("#hoverTip"); hoverKey = hit ? hit.body.key : null; view.setHover(hoverKey);
   if (!hit || !model || phone()) { tip.hidden = true; return; }
@@ -1520,7 +1575,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, openMenu, menuFor, walkFrom, sectionThrough, hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

@@ -178,6 +178,17 @@ export class Viewport {
     this.ray = new THREE.Raycaster();
     let down = null;
     r.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY, e.button]; });
+    // a right click that does not drag opens a menu for what is under it; a middle click that does not drag turns the
+    // view about the point clicked; a long press on a touch screen opens the menu too
+    r.domElement.addEventListener("contextmenu", e => e.preventDefault());
+    let press = 0;
+    r.domElement.addEventListener("pointerdown", e => { clearTimeout(press); if (e.pointerType === "touch" && !this.walk) press = setTimeout(() => { if (down && this.opts.onMenu) { const at = { clientX: down[0], clientY: down[1] }; down = null; this.opts.onMenu(this._hit(at), at); } }, 550); });
+    r.domElement.addEventListener("pointermove", e => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8) clearTimeout(press); });
+    r.domElement.addEventListener("pointerup", e => {
+      clearTimeout(press); if (this.walk || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) >= 4) return;
+      if (down[2] === 2 && this.opts.onMenu) { down = null; this.opts.onMenu(this._hit(e), e); }
+      else if (down[2] === 1) { const h = this._hit(e); if (h) this.pivotAt(h.point); }
+    });
     r.domElement.addEventListener("pointerup", e => { if (this.walk) { down = null; return; } if (down && down[2] === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4) this._pick(e); down = null; });
     r.domElement.addEventListener("pointermove", e => { if (this.walk) return; if (!down) this._hover(e); else if (this.opts.onHover) this.opts.onHover(null, e); });
     r.domElement.addEventListener("dblclick", e => { if (this.walk) return; const h = this._hit(e); if (h) this.zoomTo(h.body.key); else this.fit(); });
@@ -697,6 +708,8 @@ export class Viewport {
     const room = Math.max(0.2, (this.w - (this.inset || 0) - (this.insetRight || 0)) / this.h);
     this._go(mid, dir, Math.max(8, Math.max((hi[1] - lo[1]) / 2, (hi[0] - lo[0]) / 2 / room) * margin), animate);
   }
+  // turn about a point: the view keeps its direction and size and slides so the point is in the middle
+  pivotAt(point) { this._go(new THREE.Vector3(...(point.toArray ? point.toArray() : point)), this.camera.position.clone().sub(this.controls.target).normalize(), this.half / this.camera.zoom, true); }
   _go(center, dir, half, animate) {
     const from = { t: this.controls.target.clone(), d: this.camera.position.clone().sub(this.controls.target).normalize(), h: this.half / this.camera.zoom };
     const to = { t: center.clone(), d: dir.clone(), h: half };
@@ -816,7 +829,8 @@ export class Viewport {
     }
     if (snap) hit.point = snap;
     const body = hit.object.userData.body, run = body.mesh.runs.find(x => hit.faceIndex >= x.from && hit.faceIndex < x.to);
-    return { body, rec: run && run.rec, point: hit.point, snapped: !!snap };
+    const normal = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : null;
+    return { body, rec: run && run.rec, point: hit.point, snapped: !!snap, normal };
   }
   // what is under a point on the screen, as the walker sees it
   walkPick(x, y) {
