@@ -83,7 +83,8 @@ export function createEditor(opts) {
     paint();
   }
 
-  ta.addEventListener("input", () => { code = ta.value; fresh = [0, 0]; paint(); opts.onChange(code, { typed: true }); });
+  ta.addEventListener("input", () => { setTimeout(signature);
+    code = ta.value; fresh = [0, 0]; paint(); opts.onChange(code, { typed: true }); });
   // the overlays only ever move with the textarea; anything else scrolling them (a scrollIntoView) is put back
   for (const el of [$("#ov"), $("#hl")]) el.addEventListener("scroll", () => { el.scrollLeft = 0; el.scrollTop = 0; });
   ta.addEventListener("scroll", () => { const t = `translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`; hlIn.style.transform = t; ovIn.style.transform = t; gutIn.style.transform = `translateY(${-ta.scrollTop}px)`; requestAnimationFrame(numbers); });
@@ -112,7 +113,27 @@ export function createEditor(opts) {
     el.style.left = (PADL + Math.max(0, col - 2) * CH) + "px"; el.style.top = (PADT + (line + 1) * LH + 2) + "px";
   }
   ta.addEventListener("keydown", e => { if (e.key !== "Tab") hint(""); });
-  const cursorMoved = () => { brackets(); opts.onCursor && opts.onCursor(lineOfOffset(ta.selectionStart)); };
+  // ---- inside a word's brackets, its inputs show above the line: the word just before the innermost open [
+  function signature() {
+    let el = $("#edSig"); if (!el) { el = document.createElement("div"); el.id = "edSig"; ovIn.appendChild(el); }
+    el.hidden = true;
+    const at = ta.selectionStart, start = code.lastIndexOf("\n", at - 1) + 1, before = code.slice(start, at);
+    // out from the cursor, bracket by bracket, to the first open [ with a word that has a signature just before it
+    let depth = 0, m = null, text = null;
+    for (let i = before.length - 1; i >= 0 && !text; i--) {
+      const c = before[i];
+      if (c === "]" || c === ")") depth++;
+      else if (c === "[" || c === "(") {
+        if (depth > 0) { depth--; continue; }
+        if (c === "[") { m = /([a-z][\w-]*)\s*$/.exec(before.slice(0, i)); text = m && opts.signature && opts.signature(m[1]); }
+      }
+    }
+    if (!text) return;
+    const line = lineOfOffset(at) - 1;
+    el.textContent = text; el.hidden = false;
+    el.style.left = (PADL + m.index * CH) + "px"; el.style.top = (PADT + (line - 1) * LH - 2) + "px";
+  }
+  const cursorMoved = () => { brackets(); signature(); opts.onCursor && opts.onCursor(lineOfOffset(ta.selectionStart)); };
   for (const ev of ["click", "keyup"]) ta.addEventListener(ev, cursorMoved);
   // ---- the bracket at the cursor and its partner, outlined; strings and comments don't count
   function brackets() {

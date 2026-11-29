@@ -92,6 +92,10 @@ degrees : [radians | radians * 180 / pi]
 // (plane, sketch-shape) are left out
 export const VOCABULARY_WORDS = [...VOCABULARY.matchAll(/^([a-z][\w-]*)\s*:/gm)].map(m => m[1]).filter(w => w !== "plane" && w !== "sketch-shape").concat(["part", "assembly", "add"]);
 
+// each word's inputs, with their defaults, as the vocabulary writes them: extrude → "shape, depth, on : top, ..."
+export const SIGNATURES = Object.fromEntries([...VOCABULARY.matchAll(/^([a-z][\w-]*)\s*:\s*\[([^|\]]*(?:\[[^\]]*\][^|\]]*)*)\|/gm)]
+  .map(m => [m[1], (m[2].trim().match(/[a-z][\w-]*(?:\s*:\s*(?:\[[^\]]*\]|"[^"]*"|[^\s\]]+))?/g) || []).join(", ")]));
+
 // ---- reading Sprout values from JavaScript
 const UNSET_CHECK = v => v === undefined || (window.Sprout3 && v === window.Sprout3.UNSET);
 function field(v, name) {

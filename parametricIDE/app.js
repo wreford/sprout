@@ -7,7 +7,7 @@ import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./v
 import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES } from "./models.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
-import { VOCABULARY_WORDS } from "./sprout-model.js";
+import { VOCABULARY_WORDS, SIGNATURES } from "./sprout-model.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -23,6 +23,7 @@ const errors = [];
 addEventListener("error", e => errors.push(String(e.message)));
 
 const editor = createEditor({
+  signature: w => SIGNATURES[w] !== undefined ? `${w} [${SIGNATURES[w]}]` : null,
   words: () => [...VOCABULARY_WORDS, "else", "with", "collect", "keep", "fold", "each", "times", "range", "match", "cond", "and", "or", "print", "sqrt", "sin", "cos", "atan2", "round", "abs", "max", "min", "pow", "sign", "length", "first", "last", "true", "false", "colour"],
   onChange: (code, how) => { if (tour.typing) return; store.set("pide.code." + doc.id, doc.tour ? null : code === doc.code ? null : code); how.dragging ? rebuildSoon(0) : rebuildSoon(220); },
   onCursor: line => markTreeLine(line),

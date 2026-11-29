@@ -80,6 +80,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 #hl i{font-style:normal}
 /* the code is the one place colour stays in the grayscale interface: each kind of word its own colour */
 #hl .c{color:#6a7686;font-style:italic}#hl .s{color:#a8d68f}#hl .n{color:#f4a261}#hl .k{color:#c792ea}#hl .a{color:#62c8f4;font-weight:600}#hl .m{color:#f2c14e}#hl .sh{color:#7fdbca}#hl .pl{color:#9ccfd8}#hl .mt{color:#f78fb3;font-weight:600}#hl .bo{color:#ff8b70}#hl .si{color:#e6e6e6}#hl .b0{color:#d6d6d6}#hl .b1{color:#c792ea}#hl .b2{color:#62c8f4}#hlIn div.errline{background:#ff6b8a14;box-shadow:inset 2px 0 0 #ff6b8a}.ghost.errnote{color:#ffb3c2;background:#3a1720;border-color:#ff6b8a66}
+#edSig{position:absolute;z-index:3;padding:2px 8px;border-radius:6px;background:#26262a;border:1px solid #3a3a3f;color:#9fd8f0;font:12px var(--mono);white-space:pre;pointer-events:none;transform:translateY(-100%);box-shadow:0 4px 14px #0007}#edSig[hidden]{display:none}
 #edHint{position:absolute;z-index:3;padding:3px 8px;border-radius:6px;background:#1c1c1c;border:1px solid #3a3a3a;color:#cfcfcf;font:12px var(--mono);white-space:pre;pointer-events:none;box-shadow:0 6px 18px #0008}#edHint[hidden]{display:none}
 .brk{position:absolute;border-radius:3px;box-shadow:inset 0 0 0 1px #e6e6e6aa;background:#ffffff14;pointer-events:none}.brk.bad{box-shadow:inset 0 0 0 1px #ff6b8a;background:#ff6b8a22}
 #hl .col{border-radius:3px;box-shadow:0 0 0 1px #ffffff22}#hl .o{color:#89a0b8}
