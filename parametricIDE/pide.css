@@ -140,6 +140,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 #lkParts button,.vpanel .chips button{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;border:1px solid #c7d1dc;background:#fff;font:600 11.5px var(--sans);color:#243040;cursor:pointer}
 #lkParts button.on,.vpanel .chips button.on{border-color:#2f7cf6;box-shadow:0 0 0 2px #2f7cf633}
 #lkParts button i{width:12px;height:12px;border-radius:50%;border:1px solid #0003}
+#lkSwatches{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:2px 0 6px}#lkSwatches button{aspect-ratio:1;border-radius:50%;border:1px solid #0003;cursor:pointer;padding:0}#lkSwatches button:hover{transform:scale(1.15)}
 #lkSliders label{display:grid;grid-template-columns:70px 1fr 34px;align-items:center;gap:8px;margin:6px 0}
 #lkSliders span{font-size:11.5px;color:#4a5767;font-weight:600}#lkSliders output{font:600 11px var(--mono, monospace);color:#4a5767;text-align:right}
 #lkSliders input{-webkit-appearance:none;appearance:none;height:12px;border-radius:6px;border:1px solid #0002;margin:0;cursor:pointer}

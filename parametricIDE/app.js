@@ -517,6 +517,12 @@ function sliderLooks() {
   $("#lkHv").textContent = h + "°"; $("#lkSv").textContent = s + "%"; $("#lkLv").textContent = l + "%";
 }
 $("#lkParts").onclick = e => { const b = e.target.closest("button"); if (b) { lookPart = b.dataset.name; lookParts(); } };
+const SWATCHES = ["#f4f2ee", "#b9c0c8", "#5c636c", "#16181c", "#e23b2e", "#ff7a1a", "#ffc21a", "#2fae5d", "#1f8fb0", "#2f5fd6", "#7a4fd6", "#8a5a3b"];
+$("#lkSwatches").innerHTML = SWATCHES.map(c => `<button data-c="${c}" style="background:${c}" title="${c}" aria-label="Colour ${c}"></button>`).join("");
+$("#lkSwatches").onclick = e => {
+  const b = e.target.closest("button"), p = b && model && model.parts.find(x => x.name === lookPart); if (!p) return;
+  const all = pickedColors(); all[p.name] = b.dataset.c; store.set("pide.colors." + doc.id, all); view.recolor(p.index, b.dataset.c); lookParts();
+};
 for (const id of ["#lkH", "#lkS", "#lkL"]) $(id).oninput = () => {
   const p = model && model.parts.find(x => x.name === lookPart); if (!p) return;
   const hex = hslToHex(+$("#lkH").value, +$("#lkS").value, +$("#lkL").value), all = pickedColors();
