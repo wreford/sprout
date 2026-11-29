@@ -217,9 +217,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // the code's own menu: text size keeps the number handles on their numbers, and a .sp file opens in place of the code
     const menu = await page.evaluate(async () => {
       document.querySelector("#bCode").click(); const items = [...document.querySelectorAll("#codeMenu button")].map(b => b.dataset.do).join(), shown = !document.querySelector("#codeMenu").hidden; document.body.click();
-      const size = PIDE.textSize(16), cs = getComputedStyle(document.querySelector("#ta")), off = document.querySelector(".num").getBoundingClientRect().left - document.querySelectorAll("#hlIn i.n")[0].getBoundingClientRect().left; PIDE.textSize(13);
+      const ta = document.querySelector("#ta"); ta.scrollTop = 0; ta.dispatchEvent(new Event("scroll")); await new Promise(r => setTimeout(r, 100));   // the first handle and the first number drawn are then the same one
+      const size = PIDE.textSize(16), font = getComputedStyle(document.querySelector("#ta")).fontSize, off = document.querySelector(".num").getBoundingClientRect().left - document.querySelectorAll("#hlIn i.n")[0].getBoundingClientRect().left; PIDE.textSize(13);
       const code = PIDE.code; await PIDE.openCode(new File(["size : 30\r\nthing : part \"Thing\"\r\n  body : extrude [rect [size, size], 5]\r\n"], "thing.sp")); await new Promise(r => setTimeout(r, 200));
-      const out = { items, shown, hidden: document.querySelector("#codeMenu").hidden, size, font: cs.fontSize, off, opened: PIDE.model.parts[0].name + " " + Math.round(PIDE.model.parts[0].volume) };
+      const out = { items, shown, hidden: document.querySelector("#codeMenu").hidden, size, font, off, opened: PIDE.model.parts[0].name + " " + Math.round(PIDE.model.parts[0].volume) };
       PIDE.setCode(code); localStorage.removeItem("pide.code.hinge"); localStorage.removeItem("pide.textSize"); return out;
     });
     ok(menu.items === "copy,save,open,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
