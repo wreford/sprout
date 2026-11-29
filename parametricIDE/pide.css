@@ -91,7 +91,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 #arBar[hidden]{display:none}#arBar button{pointer-events:auto}
 #arPhoto{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:#ffffff33;display:flex;align-items:center;justify-content:center}#arPhoto i{width:52px;height:52px;border-radius:50%;background:#fff}
 #arClose{position:absolute;right:18px;width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px}
-#arNote{position:absolute;left:0;right:0;bottom:84px;text-align:center;color:#fff;font:600 13px var(--sans);text-shadow:0 1px 4px #000}
+#arNote{position:absolute;left:12px;right:60px;top:max(14px,env(safe-area-inset-top));text-align:center;color:#fff;font:600 13px var(--sans);text-shadow:0 1px 4px #000}
 .brk{position:absolute;border-radius:3px;box-shadow:inset 0 0 0 1px #e6e6e6aa;background:#ffffff14;pointer-events:none}.brk.bad{box-shadow:inset 0 0 0 1px #ff6b8a;background:#ff6b8a22}
 #hl .col{border-radius:3px;box-shadow:0 0 0 1px #ffffff22}#hl .o{color:#89a0b8}
 .ghost{position:absolute;pointer-events:auto;cursor:pointer;font:500 11.5px/18px var(--mono);height:18px;margin-top:1px;padding:0 7px;border-radius:6px;white-space:nowrap;max-width:60ch;overflow:hidden;text-overflow:ellipsis;
@@ -430,3 +430,8 @@ body:not(.playing) .playMark{display:none}
 #costMissing{font-size:12px;line-height:1.5;margin:10px 2px 0}#costMissing code{font-size:11px}
 .gantt .axis{stroke:#bbb}.gantt .axis.faint{stroke-dasharray:2 3}.gantt .spent{fill:none;stroke:#111;stroke-width:1.8}.gantt .spentfill{fill:#0000000d}
 .gantt .spentdot{fill:#111}.gantt .spenttext{font-size:11px;font-weight:700;fill:#111}
+/* the camera view's controls: a stick to walk about, and buttons to turn, raise and reset the model */
+#arStick{position:absolute;left:18px;bottom:96px;width:110px;height:110px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff88;pointer-events:auto;touch-action:none}
+#arStick i{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:#ffffffdd;box-shadow:0 2px 8px #0006}
+#arTools{position:absolute;right:14px;bottom:96px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#arTools button{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff88;background:#000a;color:#fff;font:700 18px var(--sans)}

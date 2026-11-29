@@ -698,6 +698,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(["cell", "steps", "words"].every(k => !guide[k].broken && !guide[k].notes && !guide[k].hints && guide[k].parts.every(p => !p.warn)) && guide.cell.parts[0].volume === guide.steps.parts[0].volume && guide.cell.parts[0].genus === 5 && guide.words.parts.map(p => p.genus).join() === "3,6", `the guide's samples build: the cell style and the steps style make the same plate (${guide.cell.parts[0].volume} mm³, 5 holes), and one word makes a short plate and a long one`);
 
+  // the camera view's controls (without a camera here): walking forward brings you nearer, the buttons turn and raise
+  // the model, and Home puts everything back
+  const through = await page.evaluate(async () => {
+    const v = PIDE.view; v.startAR(); const a = v.ar; v._arFrame(); const p0 = a.cam.position.clone();
+    a.keys.add("w"); for (let i = 0; i < 20; i++) { v._arFrame(); a.last -= 50; } a.keys.clear(); const p1 = a.cam.position.clone();
+    v.arMove({ turn: Math.PI / 12 }); v.arMove({ lift: 0.1 }); v._arFrame(); const turned = a.turn, lifted = a.lift, p2 = a.cam.position.clone();
+    v.arMove({ reset: true }); v._arFrame(); const back = a.cam.position.distanceTo(p0); v.stopAR(); v.resize(); v.fit(false);
+    return { nearer: p0.distanceTo(a.centre) - p1.distanceTo(a.centre), turned, lifted, swung: p2.distanceTo(p1), back };
+  });
+  ok(through.nearer > 0 && Math.abs(through.turned - Math.PI / 12) < 1e-9 && through.lifted > 0 && through.swung > 1 && through.back < 1e-6, `the camera view: walking forward brings you ${Math.round(through.nearer)} mm nearer, the model turns 15° and rises, and Home puts it all back`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {

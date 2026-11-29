@@ -249,7 +249,7 @@ export class Viewport {
     const box = this.box(), c = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()), r = this.radius();
     const dir = this.camera.position.clone().sub(this.controls.target).normalize();
     const cam = new THREE.PerspectiveCamera(60, this.w / this.h, Math.max(0.1, r / 100), r * 200);
-    this.ar = { cam, centre: c, dir, distance: r * 2.6, start: null, device: null, keep: { grid: this.grid.visible, origin: this.origin.visible, shadow: this.look.shadow } };
+    this.ar = { cam, centre: c, dir, distance: r * 2.6, start: null, device: null, walk: new THREE.Vector3(), turn: 0, lift: 0, stick: { x: 0, y: 0 }, last: 0, keys: new Set(), keep: { grid: this.grid.visible, origin: this.origin.visible, shadow: this.look.shadow } };
     cam.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.add(cam);
     this.setLook({ shadow: true }); this.grid.visible = false; this.origin.visible = false;   // after setLook, which shows the grid
     this.renderer.setClearColor(0x000000, 0);
@@ -283,6 +283,11 @@ export class Viewport {
     q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -THREE.MathUtils.degToRad(screen || 0)));
     this.ar.device = q; if (!this.ar.start) this.ar.start = q.clone();
   }
+  arMove({ turn = 0, lift = 0, reset = false } = {}) {
+    const a = this.ar; if (!a) return;
+    if (reset) { a.walk.set(0, 0, 0); a.turn = 0; a.lift = 0; a.distance = this.radius() * 2.6; if (a.device) a.start = a.device.clone(); return; }
+    a.turn += turn; a.lift += lift * this.radius();
+  }
   arZoom(factor) { if (this.ar) this.ar.distance = Math.max(this.radius() * 0.6, Math.min(this.radius() * 20, this.ar.distance * factor)); }
   _arFrame() {
     const a = this.ar, cam = a.cam;
@@ -292,6 +297,22 @@ export class Viewport {
     cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(a.centre);
     // then the phone's turn since the start, applied to that look: the model stays where it was in the room
     if (a.device && a.start) cam.quaternion.multiply(a.start.clone().invert().multiply(a.device));
+    // you move about: the stick (or W A S D) walks you over the floor, the way the camera faces
+    const now = performance.now(), dt = a.last ? Math.min(0.05, Math.max(0, (now - a.last) / 1000)) : 0; a.last = now;
+    let fx = a.stick.x, fz = a.stick.y; const k = a.keys;
+    if (k.has("w") || k.has("arrowup")) fz -= 1; if (k.has("s") || k.has("arrowdown")) fz += 1; if (k.has("a") || k.has("arrowleft")) fx -= 1; if (k.has("d") || k.has("arrowright")) fx += 1;
+    if (k.has("q")) a.turn += dt * 1.2; if (k.has("e")) a.turn -= dt * 1.2; if (k.has("r")) a.lift += dt * this.radius() * 0.6; if (k.has("f")) a.lift -= dt * this.radius() * 0.6;
+    if (fx || fz) {
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).setY(0), side = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion).setY(0);
+      if (fwd.lengthSq() > 1e-9) fwd.normalize(); if (side.lengthSq() > 1e-9) side.normalize();
+      const speed = this.radius() * 0.9 * dt; a.walk.addScaledVector(fwd, -fz * speed).addScaledVector(side, fx * speed);
+    }
+    cam.position.add(a.walk);
+    // the model turned and raised where it stands: the same as the camera going the other way round it
+    if (a.turn || a.lift) {
+      const m = new THREE.Matrix4().makeTranslation(a.centre.x, a.centre.y + a.lift, a.centre.z).multiply(new THREE.Matrix4().makeRotationY(a.turn)).multiply(new THREE.Matrix4().makeTranslation(-a.centre.x, -a.centre.y, -a.centre.z));
+      cam.updateMatrix(); cam.matrix.premultiply(m.invert()); cam.matrix.decompose(cam.position, cam.quaternion, cam.scale);
+    }
     if (this._groundDirty) this._placeGround();
   }
   // a photo: the camera's picture (from the page) under the drawn model, at the canvas's size

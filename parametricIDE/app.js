@@ -1222,7 +1222,7 @@ async function startAR() {
   let moved = false;
   arOrient = e => { if (e.alpha === null) return; moved = true; view.setDeviceOrientation(e.alpha, e.beta, e.gamma, (screen.orientation && screen.orientation.angle) || window.orientation || 0); };
   addEventListener("deviceorientation", arOrient);
-  $("#arNote").textContent = "Turn your phone to look around · pinch to bring it closer";
+  $("#arNote").textContent = "Turn your phone to look around · the stick walks you about · pinch or twist to size and turn it";
   setTimeout(() => { if (!moved) $("#arNote").textContent = "Drag to turn it · scroll to bring it closer"; }, 1500);
   setTimeout(() => { $("#arNote").textContent = ""; }, 6000);
 }
@@ -1304,6 +1304,21 @@ addEventListener("keyup", e => { if (view.walk) view.walk.keys.delete(e.key.toLo
 addEventListener("blur", () => { if (view.walk) view.walk.keys.clear(); });
 setInterval(() => { if (view.walk) walkAim(); }, 150);
 $("#arClose").onclick = stopAR;
+// walking about in the camera view: the stick, W A S D; Q and E turn the model, R and F raise and lower it
+const arStick = $("#arStick");
+arStick.addEventListener("pointerdown", e => { e.stopPropagation(); arStick.setPointerCapture(e.pointerId); arStick.dataset.on = e.pointerId; arStickAt(e); });
+arStick.addEventListener("pointermove", e => { if (arStick.dataset.on == e.pointerId) arStickAt(e); });
+const arStickEnd = () => { delete arStick.dataset.on; if (view.ar) view.ar.stick = { x: 0, y: 0 }; arStick.firstElementChild.style.transform = ""; };
+arStick.addEventListener("pointerup", arStickEnd); arStick.addEventListener("pointercancel", arStickEnd);
+function arStickAt(e) { const r = arStick.getBoundingClientRect(), half = r.width / 2; let x = (e.clientX - r.left - half) / half, y = (e.clientY - r.top - half) / half; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (view.ar) view.ar.stick = { x, y }; arStick.firstElementChild.style.transform = `translate(${x * half * 0.6}px,${y * half * 0.6}px)`; }
+$("#arTools").onclick = e => { const b = e.target.closest("[data-ar]"); if (!b) return; const w = b.dataset.ar; view.arMove(w === "reset" ? { reset: true } : w === "left" ? { turn: Math.PI / 12 } : w === "right" ? { turn: -Math.PI / 12 } : { lift: w === "up" ? 0.1 : -0.1 }); };
+const AR_KEYS = new Set(["w", "a", "s", "d", "q", "e", "r", "f", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
+addEventListener("keydown", e => { if (!view.ar || typing(e.target) || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase(); if (k === "escape") { stopAR(); return; } if (AR_KEYS.has(k)) { view.ar.keys.add(k); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener("keyup", e => { if (view.ar) view.ar.keys.delete(e.key.toLowerCase()); }, true);
+// two fingers turning turn the model
+let twist = null;
+$("#vp").addEventListener("touchmove", e => { if (!view.ar || e.touches.length !== 2) { twist = null; return; } const a = Math.atan2(e.touches[1].clientY - e.touches[0].clientY, e.touches[1].clientX - e.touches[0].clientX); if (twist !== null) view.arMove({ turn: -(a - twist) }); twist = a; }, { passive: true });
+$("#vp").addEventListener("touchend", () => { twist = null; });
 $("#arPhoto").onclick = async () => { const b = await view.arPhoto($("#arVideo")); save(b, `${fileBase()}-in-the-room.jpg`); toast("Photo saved"); };
 // pinch and the wheel bring the model nearer or further
 let pinch = 0;
@@ -1666,7 +1681,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched), toCSV: () => toCSV(sched), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched), toCSV: () => toCSV(sched), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

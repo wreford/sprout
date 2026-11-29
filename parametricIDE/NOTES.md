@@ -107,6 +107,8 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
   (the volume over the thinnest side), so a wall is priced by its face. `allowance` and `markup` at the top level, in
   the order written; `currency "£"`. A part with no price is named as not priced and left out, never counted as free.
   Saves as a CSV or as Sprout.
+- The camera view has controls: a stick (or W A S D) walks you about the model, two fingers or Q and E turn it, the
+  arrow buttons or R and F raise and lower it, Home puts it back where it started.
 - Play shows what is interactive: glowing parts, a ringing mark with a name over each, the button says how many.
 
 ## 100 small ideas (built in small pushes; picked up again once the fifty were done)
