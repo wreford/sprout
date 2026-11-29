@@ -213,7 +213,7 @@ export async function buildDrawing(view, model, info) {
     cell(x0 + 112, r4, 30, h4, "PROJECTION", ""); (first ? firstAngle : thirdAngle)(ctx, x0 + 118, r4 + 7.4);
     cell(x0 + 142, r4, 28, h4, "SHEET", "1 OF 1", { size: 3.4, align: "center" });
   }
-  text(ctx, "Drawn in Xtrüd · parametric CAD, written as code", 3, L.inner.h - 2.5, { size: 2.2, color: "#777" });
+  text(ctx, "Drawn in Xtrůd · parametric CAD, written as code", 3, L.inner.h - 2.5, { size: 2.2, color: "#777" });
   ctx.restore();
   return { canvas, scale: S };
 }

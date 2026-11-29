@@ -1,21 +1,21 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xtrüd – Parametric CAD</title>
-<meta name="description" content="Xtrüd: a SolidWorks-style parametric CAD tool where the model is a program. Sketch, extrude, cut, revolve, fillet, pattern and mirror, then assemble parts with hinges and sliders. Every number is draggable and the model rebuilds as you type. Works offline.">
+<title>Xtrůd – Parametric CAD</title>
+<meta name="description" content="Xtrůd (eXpression To Reality, Unambiguously Defined): a SolidWorks-style parametric CAD tool where the model is a program. Sketch, extrude, cut, revolve, fillet, pattern and mirror, then assemble parts with hinges and sliders. Every number is draggable and the model rebuilds as you type. Works offline.">
 <meta name="theme-color" content="#0b0f14">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/parametricide-180.png">
-<meta name="apple-mobile-web-app-title" content="Xtrüd">
+<meta name="apple-mobile-web-app-title" content="Xtrůd">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="pide.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
 </head><body>
 <header id="top">
-  <a class="logo" href="./" title="Xtrüd">
+  <a class="logo" href="./" title="Xtrůd">
     <img src="icon.svg" alt="" width="30" height="30">
-    <div><b>Xtr<em>üd</em></b><span>Parametric CAD</span></div>
+    <div><b>Xtr<em>ůd</em></b><span>eXpression To Reality, Unambiguously Defined</span></div>
   </a>
   <select id="doc" aria-label="Model"></select>
   <div class="tools">
@@ -26,7 +26,9 @@
     <button id="bDraw" title="A drawing sheet: plan, front, right and 3D views with dimensions and a title block (D)">Drawing</button>
     <button id="bStl" title="Download the model as an STL file">Export STL</button>
     <button id="bHelp" class="round" title="Keys and the modeling words (F1)" aria-label="Help">?</button>
+    <button id="bMore" class="round" title="More: revert, share, drawing, STL, help" aria-label="More" aria-expanded="false">⋯</button>
   </div>
+  <div id="moreMenu" hidden role="menu"><button data-for="bRevert">Revert</button><button data-for="bShare">Share</button><button data-for="bDraw">Drawing</button><button data-for="bStl">Export STL</button><button data-for="bHelp">Help and keys</button></div>
 </header>
 <nav id="cmd" aria-label="Commands">
   <div id="cmdTabs" role="tablist"><button data-tab="features" class="on">Features</button><button data-tab="sketch">Sketch</button><button data-tab="assembly">Assembly</button></div>
@@ -133,7 +135,7 @@
       <div class="treehead"><span>FeatureManager</span><button id="treeCollapse" title="Collapse all" aria-label="Collapse all">⊟</button></div>
       <div id="treeIn" role="tree"></div>
     </aside>
-    <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><span id="sbRight">MMGS</span></div>
+    <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><span id="sbPerf" title="How long the last rebuild took, and how many frames a second the view is drawing"></span><span id="sbRight">MMGS</span></div>
   </section>
 </main>
 <div id="tip"></div>
@@ -155,7 +157,7 @@
     </form>
   </div>
 </div></div>
-<div id="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheethead"><h3 id="sheetTitle">Xtrüd</h3><button id="sheetClose" aria-label="Close">✕</button></div><div id="sheetBody"></div></div></div>
+<div id="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheethead"><h3 id="sheetTitle">Xtrůd</h3><button id="sheetClose" aria-label="Close">✕</button></div><div id="sheetBody"></div></div></div>
 <div id="toast" role="status"></div>
 <script src="../sprout3/sprout3.js"></script>
 <script src="../sprout3/words.js"></script>

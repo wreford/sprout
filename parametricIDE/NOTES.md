@@ -1,4 +1,18 @@
-# Xtrüd notes
+# Xtrůd notes
+
+**Xtrůd: eXpression To Reality, Unambiguously Defined.**
+
+## Performance: check before each push
+
+`perf.cjs` times page load, each model's rebuild, a frame of the bike, a drawing sheet, a still and a short clip, and
+JavaScript memory, then adds the run to `perf/history.json` and compares it with the median of the last five runs
+(more than 25% and 30 ms slower is called out). Serve the repository root, then run it before pushing any change to
+Xtrůd, and commit the history with the change:
+
+    NODE_PATH=/opt/node22/lib/node_modules node parametricIDE/perf.cjs
+
+The numbers come from headless Chromium drawing in software, so they compare runs with each other; the status bar in
+the app shows the real thing on your own device (the last rebuild's time and the frames a second).
 
 ## Models are Sprout (done, 29 November)
 

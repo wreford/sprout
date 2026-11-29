@@ -1,4 +1,4 @@
-/* Xtrüd: Greenhouse's dark editor beside a light, SolidWorks-style graphics area. Blue is selection, mint is
+/* Xtrůd: Greenhouse's dark editor beside a light, SolidWorks-style graphics area. Blue is selection, mint is
    live, amber is rolled back, rose is an error. */
 :root{--bg:#0b0f14;--bg2:#0e141b;--panel:#121a23;--panel2:#17212c;--line:#1f2a36;--line2:#2a3949;--fg:#dbe6f0;--fg2:#9fb0c2;--fg3:#66788c;
   --blue:#4c9bff;--sel:#2f7cf6;--mint:#5cf2b0;--amber:#ffb347;--rose:#ff6b8a;--gold:#e9b949;--pink:#d4569a;
@@ -247,4 +247,28 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 #hoverTip[hidden]{display:none}#hoverTip b{font-weight:700}#hoverTip span{color:#9fc3ff;font-size:11px}#hoverTip i{font-style:normal;color:#aab4c0;font-size:11px}
 #measOut .txt{border:0;background:none;color:#2f6fd6;font:600 11.5px var(--sans);cursor:pointer;padding:0 4px}
 #angBtn.on,#measBtn.on{background:#ff3d7f;border-color:#ff3d7f;color:#fff}
+#sbPerf{margin-left:auto;margin-right:14px;font-variant-numeric:tabular-nums;color:var(--fg3,#7a8796)}
 #vp canvas.capturing{object-fit:contain;background:#0b0e13}
+
+/* ---------------------------------------------------------------- phones and desktops */
+#bMore{display:none}
+#moreMenu{position:fixed;right:10px;top:96px;z-index:30;display:flex;flex-direction:column;min-width:170px;padding:6px;border-radius:12px;background:#151c25;border:1px solid var(--line2);box-shadow:0 12px 30px #000a}
+#moreMenu[hidden]{display:none}
+#moreMenu button{text-align:left;padding:11px 12px;border:0;border-radius:8px;background:none;color:var(--fg);font:600 14px var(--sans)}
+#moreMenu button:hover,#moreMenu button:focus{background:#2f7cf62e}
+#hud{max-width:calc(100% - 12px);overflow-x:auto;scrollbar-width:none}
+@media (min-width:901px){#hud{left:calc(50% + 136px)}}
+@media (max-width:600px){
+  .logo span{display:none}
+  #bRevert,#bShare,#bDraw,#bStl,#bHelp{display:none}
+  #bMore{display:inline-flex;align-items:center;justify-content:center}
+  .tools{overflow:visible}
+  #statusBar #sbMid,#statusBar #sbRight{display:none}
+  #statusBar #sbLeft{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  #sbPerf{flex:0 0 auto}
+}
+@media (max-width:420px){
+  #hud button{min-width:26px;padding:0 3px;font-size:0}
+  #hud svg{width:17px;height:17px}
+  #hud .sep{margin:0 1px}
+}

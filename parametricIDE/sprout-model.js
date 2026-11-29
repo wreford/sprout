@@ -10,7 +10,7 @@ const S = () => {
 };
 
 // ---- the vocabulary, in Sprout
-export const VOCABULARY = `-- Xtrüd's modelling words. Shapes, planes, features and mates are records; the engine builds them.
+export const VOCABULARY = `-- Xtrůd's modelling words. Shapes, planes, features and mates are records; the engine builds them.
 
 -- planes: top, front and side (SolidWorks' Right; in Sprout, right is a method's input), moved along their normal
 -- with + and -

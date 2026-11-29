@@ -1,4 +1,4 @@
-// Xtrüd: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
+// Xtrůd: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, fmt, mat, overlap } from "./cad.js";
@@ -49,7 +49,7 @@ function rebuild() {
   jointDefaults = defaults;
   show();
   if (first) { const cam = !doc.tour && store.get("pide.camera." + doc.id, null); if (cam) view.setCamera(cam); else view.fit(false); }
-  $("#statusText").dataset.ms = Math.round(performance.now() - t0);
+  $("#statusText").dataset.ms = Math.round(performance.now() - t0); lastRebuildMs = performance.now() - t0; perfReadout();
   return true;
 }
 function fail(e) {
@@ -280,6 +280,14 @@ const planeAt = (pf, place) => ({ o: mat.point(place, pf.o), u: mat.dir(place, p
 const planeSize = () => Math.max(30, view.radius() * 0.85);
 
 // ===================================================================== the status bar
+// performance, where you can see it: the last rebuild's time and the view's frames a second, refreshed each second
+let lastRebuildMs = 0;
+function perfReadout() {
+  const r = lastRebuildMs, el = $("#sbPerf"); if (!el) return;
+  el.textContent = `rebuild ${r >= 1000 ? (r / 1000).toFixed(1) + " s" : Math.round(r) + " ms"} · ${Math.round(view.fps || 0)} fps`;
+  el.style.color = r > 3000 || (view.fps && view.fps < 20) ? "#d6372f" : "";
+}
+setInterval(perfReadout, 1000);
 function statusBar() {
   if (!model) return;
   const it = selected && items.get(selected), total = model.parts.reduce((s, p) => s + p.volume, 0);
@@ -695,7 +703,7 @@ $("#shStill").onclick = async () => {
   if (shooting || !model) return; shooting = true; shootControls();
   const [w, h] = SIZES[shoot.size], n = +shoot.samples, t0 = performance.now();
   try {
-    const blob = shoot.size === "sheet" ? await contactSheet(w, h, n) : await view.still({ w, h, samples: n, backdrop: view.look.backdrop, transparent: $("#shClear").checked, caption: $("#shCaption").checked ? `${doc.title.replace(/^Walkthrough: /, "")}\nDrawn in Xtrüd · ${new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}` : "", onProgress: k => progress(k, `Rendering ${Math.round(k * n)} of ${n} passes`) });
+    const blob = shoot.size === "sheet" ? await contactSheet(w, h, n) : await view.still({ w, h, samples: n, backdrop: view.look.backdrop, transparent: $("#shClear").checked, caption: $("#shCaption").checked ? `${doc.title.replace(/^Walkthrough: /, "")}\nDrawn in Xtrůd · ${new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}` : "", onProgress: k => progress(k, `Rendering ${Math.round(k * n)} of ${n} passes`) });
     save(blob, `${fileBase()}-${w}x${h}.png`); toast(`Image saved, ${w} × ${h}, in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   } catch (e) { toast("Couldn't render: " + e.message); }
   finally { shooting = false; progress(null); shootControls(); }
@@ -881,6 +889,10 @@ function help() {
   $("#sheet").hidden = false; $("#sheetClose").focus();
 }
 $("#bHelp").onclick = help;
+// phones: the less-used buttons live in a menu
+$("#bMore").onclick = e => { e.stopPropagation(); const m = $("#moreMenu"), open = m.hidden; m.hidden = !open; $("#bMore").setAttribute("aria-expanded", open); if (open) m.style.top = ($("#bMore").getBoundingClientRect().bottom + 6) + "px"; };
+$("#moreMenu").onclick = e => { const b = e.target.closest("[data-for]"); if (!b) return; $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); $("#" + b.dataset.for).click(); };
+document.addEventListener("click", e => { if (!$("#moreMenu").hidden && !e.target.closest("#moreMenu")) { $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); } });
 $("#sheetClose").onclick = () => ($("#sheet").hidden = true);
 $("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").hidden = true; };
 let toastT = 0;

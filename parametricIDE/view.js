@@ -179,7 +179,9 @@ export class Viewport {
     r.domElement.addEventListener("pointerleave", e => { if (this.opts.onHover) this.opts.onHover(null, e); });
     new ResizeObserver(() => this.resize()).observe(el);
     this.resize();
-    const loop = () => { requestAnimationFrame(loop); if (this.driver) this.driver(performance.now()); else { this._tween(); this.controls.update(); } this.render(); };
+    // frames a second, smoothed: the time between drawn frames
+    this.fps = 0; let lastFrame = 0;
+    const loop = () => { requestAnimationFrame(loop); const now = performance.now(); if (lastFrame) { const f = 1000 / Math.max(1, now - lastFrame); this.fps = this.fps ? this.fps * 0.9 + f * 0.1 : f; } lastFrame = now; if (this.driver) this.driver(performance.now()); else { this._tween(); this.controls.update(); } this.render(); };
     loop();
   }
   _originMark() {
