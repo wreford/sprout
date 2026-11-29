@@ -744,7 +744,7 @@ addEventListener("keydown", e => {
   if (typing(e.target)) return;
   const k = e.key.toLowerCase();
   if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
-  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "d") openDrawing(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
+  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
@@ -767,7 +767,7 @@ function help() {
   <tr><td><code>.fixed(c) .coincident(a, b, { flip, offset }) .concentric(a, b, { angle, offset }) .hinge(a, b, { angle, min, max }) .slider(a, b, { at, min, max })</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   </table>
   <h4>Keys</h4>
-  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   $("#sheet").hidden = false; $("#sheetClose").focus();
 }
