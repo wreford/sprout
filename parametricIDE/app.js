@@ -782,7 +782,32 @@ $("#statusText").textContent = "loading the kernel";
 loadKernel().then(() => {
   document.body.classList.add("ready");
   const id = location.hash.slice(1);
-  if (id === "walkthrough") openTour(); else openDoc(id || "tysbyke");
+  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else openDoc(id || "tysbyke");
   window.PIDE.ready = true;
 }).catch(e => { fail(e); errors.push(String(e)); });
-addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
+addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
+
+// ---- share links: the model's code, deflated and base64url'd into the link, so no server holds anything.
+// Unedited models share as a plain #model link.
+const b64url = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64url = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function squeeze(text) { return b64url(new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer())); }
+async function unsqueeze(s) { return new Response(new Blob([unb64url(s)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text(); }
+async function shareLink() {
+  const base = location.href.split("#")[0], id = doc.tour ? "hinge" : doc.id, code = editor.code;
+  return code === (EXAMPLES.find(d => d.id === id) || {}).code ? `${base}#${id}` : `${base}#${id}/c=${await squeeze(code)}`;
+}
+async function openShared(hash) {
+  const [id, packed] = hash.split("/c=");
+  try {
+    const code = await unsqueeze(packed);
+    store.set("pide.code." + id, code);   // the shared code becomes this browser's draft of the model
+    openDoc(id); toast("Opened a shared version. Revert goes back to the original.");
+  } catch (e) { openDoc(id); toast("That link's model couldn't be read, so here is the original"); }
+}
+$("#bShare").onclick = async () => {
+  const url = await shareLink(), edited = url.includes("/c=");
+  try { await navigator.clipboard.writeText(url); toast(edited ? `Link copied, with your edits inside (${Math.round(url.length / 1024 * 10) / 10} KB)` : "Link copied"); }
+  catch (e) { prompt("Copy this link:", url); }
+};
+window.PIDE.shareLink = shareLink;
