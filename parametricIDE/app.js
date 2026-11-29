@@ -84,7 +84,7 @@ const colorOf = p => pickedColors()[p.name] || p.color || PALETTE[p.index % PALE
 let shown = [];
 function show() {
   shown = bodies();
-  view.setBodies(shown); explode();
+  view.setBodies(shown); explode(); massReadout();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts();
 }
 function moveJoints() {
@@ -604,7 +604,7 @@ $("#vLook").onclick = () => toggleLook();
 // ---- inspect: section view (and more tools below)
 function toggleInspect(open = $("#inspect").hidden, refit = true) {
   if (open) { if (!$("#look").hidden) toggleLook(false); if (!$("#shoot").hidden) toggleShoot(false, false); }
-  $("#inspect").hidden = !open; $("#vInspect").setAttribute("aria-expanded", open); if (!open && measuring) setMeasuring(false); inset(); if (refit) view.fit();
+  $("#inspect").hidden = !open; $("#vInspect").setAttribute("aria-expanded", open); if (!open && measuring) setMeasuring(false); if (open) massReadout(); else view.showCoG(null); inset(); if (refit) view.fit();
 }
 $("#vInspect").onclick = () => toggleInspect();
 $("#inspectClose").onclick = () => toggleInspect(false);
@@ -632,6 +632,35 @@ function measurePick(hit) {
 }
 function setMeasuring(on) { measuring = on; $("#measBtn").classList.toggle("on", on); $("#measBtn").textContent = on ? "Stop measuring" : "Measure a distance"; if (!on) { measured = []; view.showMeasure([]); } measureReadout(); }
 $("#measBtn").onclick = () => setMeasuring(!measuring);
+// mass and centre of gravity, for one material throughout (densities in g/cm³)
+const MATERIALS = { steel: ["Steel", 7.85], aluminium: ["Aluminium", 2.7], titanium: ["Titanium", 4.43], carbon: ["Carbon fibre", 1.6], oak: ["Oak", 0.75], abs: ["ABS plastic", 1.04], concrete: ["Concrete", 2.4] };
+let material = store.get("pide.material", "aluminium");
+// a closed mesh's centroid: the volume-weighted centres of the tetrahedra from the origin to each triangle
+function centroidOf(mesh) {
+  if (mesh.centroid) return mesh.centroid;
+  const { pos, tri } = mesh; let V = 0, cx = 0, cy = 0, cz = 0;
+  for (let t = 0; t < tri.length; t += 3) {
+    const a = tri[t] * 3, b = tri[t + 1] * 3, c = tri[t + 2] * 3;
+    const v = (pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c])) / 6;
+    V += v; cx += v * (pos[a] + pos[b] + pos[c]) / 4; cy += v * (pos[a + 1] + pos[b + 1] + pos[c + 1]) / 4; cz += v * (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 4;
+  }
+  return (mesh.centroid = V ? [cx / V, cy / V, cz / V] : [0, 0, 0]);
+}
+function massProps() {
+  let V = 0; const c = [0, 0, 0];
+  for (const b of view.bodies) { if (!b.mesh) continue; const v = model.parts[b.partIndex].volume, p = mat.point(b.place, centroidOf(b.mesh)); V += v; for (let i = 0; i < 3; i++) c[i] += v * p[i]; }
+  return V ? { volume: V, cog: c.map(x => x / V) } : null;
+}
+function massReadout() {
+  if ($("#inspect").hidden || !model) return;
+  $("#massMat").innerHTML = Object.entries(MATERIALS).map(([k, [name]]) => `<button data-m="${k}" class="${k === material ? "on" : ""}">${name}</button>`).join("");
+  const m = massProps(); if (!m) { $("#massOut").textContent = "No solid yet."; view.showCoG(null); return; }
+  const kg = m.volume * MATERIALS[material][1] / 1e6, n = v => fmt(v, 0);
+  $("#massOut").innerHTML = `<b>${kg >= 1000 ? fmt(kg / 1000, 2) + " t" : kg >= 1 ? fmt(kg, 2) + " kg" : fmt(kg * 1000, 1) + " g"}</b> in ${MATERIALS[material][0].toLowerCase()} · ${fmt(m.volume / 1000, 1)} cm³<br>Centre of gravity at X ${n(m.cog[0])} · Y ${n(m.cog[1])} · Z ${n(m.cog[2])} mm`;
+  view.showCoG($("#cogShow").checked ? m.cog : null);
+}
+$("#massMat").onclick = e => { const b = e.target.closest("button"); if (b) { material = b.dataset.m; store.set("pide.material", material); massReadout(); } };
+$("#cogShow").onchange = massReadout;
 // exploded view: each component moves out along the line from the assembly's centre through its own centre
 let spread = 0;
 function explode() {
@@ -640,7 +669,7 @@ function explode() {
   const cs = shown.map(centre).filter(Boolean); if (!cs.length) return;
   const mid = [0, 1, 2].map(i => (Math.min(...cs.map(c => c[i])) + Math.max(...cs.map(c => c[i]))) / 2);
   for (const b of shown) { const c = centre(b); if (!c) continue; view.place(b.key, spread ? mat.mul(mat.move(c.map((v, i) => (v - mid[i]) * spread * 1.4)), b.place) : b.place); }
-  view.setSection(view.section);
+  view.setSection(view.section); massReadout();
 }
 $("#expAt").oninput = () => { spread = +$("#expAt").value / 100; $("#expAtv").textContent = Math.round(spread * 100) + "%"; explode(); };
 $("#lookClose").onclick = () => toggleLook(false);

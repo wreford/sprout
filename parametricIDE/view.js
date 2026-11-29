@@ -195,6 +195,7 @@ export class Viewport {
     this.triCam.position.copy(this.camera.position).sub(this.controls.target).normalize().multiplyScalar(4); this.triCam.up.copy(this.camera.up); this.triCam.lookAt(0, 0, 0);
     r.render(this.triScene, this.triCam);
     this._placeDims();
+    if (this.cogEl && this.cogG) { const p = this.cogG.position.clone().project(this.camera); this.cogEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-180%)`; }
     if (this.measureEl) { const p = this.measureAt.clone().project(this.camera); this.measureEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-140%)`; }
   }
 
@@ -325,6 +326,19 @@ export class Viewport {
       const el = document.createElement("div"); el.className = "measure"; el.textContent = fmt3(P[0].distanceTo(P[1])) + " mm";
       this.el.parentElement.appendChild(el); this.measureEl = el; this.measureAt = P[0].clone().add(P[1]).multiplyScalar(0.5);
     }
+  }
+  // the centre of gravity: a quartered ball and a label, kept on top of everything
+  showCoG(point) {
+    if (this.cogG) { this.scene.remove(this.cogG); this.cogG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.cogG = null; }
+    if (this.cogEl) { this.cogEl.remove(); this.cogEl = null; }
+    if (!point) return;
+    const r = this.half * 0.03 / this.camera.zoom, g = this.cogG = new THREE.Group(); g.position.set(...point); g.renderOrder = 10;
+    for (let i = 0; i < 8; i++) {   // the classic symbol: alternate black and white eighths of a ball
+      const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8, (i % 4) * Math.PI / 2, Math.PI / 2, i < 4 ? 0 : Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: (i + (i < 4 ? 0 : 1)) % 2 ? 0xffffff : 0x111111, depthTest: false }));
+      s.renderOrder = 10; g.add(s);
+    }
+    this.scene.add(g);
+    const el = document.createElement("div"); el.className = "measure cog"; el.textContent = "CoG"; this.el.parentElement.appendChild(el); this.cogEl = el;
   }
   // ---- drawings: one view of the model, square to `dir` (pointing from the model to the camera), rendered at an exact
   // size. style "lines": white faces, black sharp edges and outlines, hidden lines hidden; "shaded": the model's colours
