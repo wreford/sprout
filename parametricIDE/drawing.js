@@ -2,7 +2,8 @@
 // a shaded isometric view, overall dimensions, a parts list, the model's design parameters, notes and a title block
 // with a signature. buildDrawing(view, model, info) → canvas; drawingPDF(canvas) → a PDF Blob of it.
 
-const SHEET = { w: 420, h: 297, frame: 10 };          // A3 landscape, the frame 10 mm in
+const SHEETS = { A4: [297, 210], A3: [420, 297], A2: [594, 420] };   // landscape, in mm
+const SHEET = { w: 420, h: 297, frame: 10, name: "A3" };            // the one being drawn; the frame 10 mm in
 const K = 8;                                           // pixels per millimetre: 3360 × 2376, about 200 dpi
 const TB = { w: 170, h: 46 };                          // the title block, bottom right
 const FONT = "Helvetica, Arial, sans-serif", SCRIPT = "'Segoe Script','Snell Roundhand','Brush Script MT','Apple Chancery',cursive";
@@ -75,13 +76,14 @@ function thirdAngle(ctx, x, y) {
 }
 
 export async function buildDrawing(view, model, info) {
+  const size = SHEETS[info.sheet] ? info.sheet : "A3"; [SHEET.w, SHEET.h] = SHEETS[size]; SHEET.name = size;
   const bb = view.box(); if (bb.isEmpty()) throw new Error("there is nothing to draw yet");
   const X = bb.max.x - bb.min.x, Y = bb.max.y - bb.min.y, Z = bb.max.z - bb.min.z, C = [(bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2];
   // the parts list: one row per part, with how many times the assembly uses it
   const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }
   const rows = model.parts.filter(p => p.mesh).map((p, i) => ({ n: i + 1, name: p.name, qty: model.assembly ? uses.get(p.index) || 0 : 1, vol: p.volume / 1000, color: info.colorOf(p) }));
   const ROW = 4.6, bomH = 6 + rows.length * ROW + 2;
-  const L = layout(X, Y, Z, bomH); if (!L) throw new Error("the model doesn't fit an A3 sheet at any standard scale");
+  const L = layout(X, Y, Z, bomH); if (!L) throw new Error(`the model doesn't fit an ${SHEET.name} sheet at any standard scale`);
 
   const canvas = document.createElement("canvas"); canvas.width = SHEET.w * K; canvas.height = SHEET.h * K;
   const ctx = canvas.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.scale(K, K); ctx.strokeStyle = "#000"; ctx.fillStyle = "#000";
@@ -198,7 +200,7 @@ export async function buildDrawing(view, model, info) {
     cell(x0, r4, 46, h4, "DWG NO.", info.dwgNo, { size: 3.4, weight: 700 });
     cell(x0 + 46, r4, 14, h4, "REV", info.rev || "A", { size: 3.6, weight: 700, align: "center" });
     cell(x0 + 60, r4, 20, h4, "SCALE", S, { size: 3.4, align: "center" });
-    cell(x0 + 80, r4, 16, h4, "SIZE", "A3", { size: 3.4, align: "center" });
+    cell(x0 + 80, r4, 16, h4, "SIZE", SHEET.name, { size: 3.4, align: "center" });
     cell(x0 + 96, r4, 16, h4, "UNITS", "mm", { size: 3.4, align: "center" });
     cell(x0 + 112, r4, 30, h4, "PROJECTION", ""); thirdAngle(ctx, x0 + 118, r4 + 7.4);
     cell(x0 + 142, r4, 28, h4, "SHEET", "1 OF 1", { size: 3.4, align: "center" });
@@ -211,7 +213,7 @@ export async function buildDrawing(view, model, info) {
 // ---- a one-page PDF holding the sheet as a JPEG, A3 landscape
 export async function drawingPDF(canvas) {
   const jpeg = new Uint8Array(await (await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.93))).arrayBuffer());
-  const W = 1190.55, H = 841.89, enc = new TextEncoder(), parts = [], offsets = [];
+  const W = +(canvas.width / K * 72 / 25.4).toFixed(2), H = +(canvas.height / K * 72 / 25.4).toFixed(2), enc = new TextEncoder(), parts = [], offsets = [];
   let length = 0; const push = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); length += b.length; };
   const obj = (n, body, stream) => { offsets[n] = length; push(`${n} 0 obj\n${body}\n`); if (stream) { push("stream\n"); push(stream); push("\nendstream\n"); } push("endobj\n"); };
   push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");

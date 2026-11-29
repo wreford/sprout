@@ -624,13 +624,13 @@ let sheetCanvas = null, drawing = false;
 const DRAW_SHARED = ["drawnBy", "company", "checkedBy", "approvedBy"];
 function drawFields() {
   const shared = store.get("pide.drawing", {}), own = store.get("pide.drawing." + doc.id, {});
-  return { company: "TaskIAP", dwgNo: `XTR-${fileBase().toUpperCase()}-001`, rev: "A", ...shared, ...own };
+  return { company: "TaskIAP", dwgNo: `XTR-${fileBase().toUpperCase()}-001`, rev: "A", sheet: "A3", ...shared, ...own };
 }
 function fillDrawForm() { const f = drawFields(); for (const el of $("#drawForm").elements) if (el.name) el.value = f[el.name] || ""; }
 function readDrawForm() {
   const v = Object.fromEntries([...$("#drawForm").elements].filter(e => e.name).map(e => [e.name, e.value.trim()]));
   store.set("pide.drawing", Object.fromEntries(DRAW_SHARED.map(k => [k, v[k]])));
-  store.set("pide.drawing." + doc.id, { dwgNo: v.dwgNo, rev: v.rev });
+  store.set("pide.drawing." + doc.id, { dwgNo: v.dwgNo, rev: v.rev, sheet: v.sheet });
   return v;
 }
 async function makeDrawing() {
@@ -653,7 +653,7 @@ $("#drawRedo").onclick = makeDrawing;
 $("#drawForm").onchange = makeDrawing;
 $("#drawForm").onsubmit = e => { e.preventDefault(); makeDrawing(); };
 $("#drawPng").onclick = () => sheetCanvas && sheetCanvas.toBlob(b => { save(b, `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.png`); toast("Drawing saved as PNG"); }, "image/png");
-$("#drawPdf").onclick = async () => { if (!sheetCanvas) return; save(await drawingPDF(sheetCanvas), `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.pdf`); toast("Drawing saved as PDF, A3"); };
+$("#drawPdf").onclick = async () => { if (!sheetCanvas) return; save(await drawingPDF(sheetCanvas), `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.pdf`); toast(`Drawing saved as PDF, ${drawFields().sheet || "A3"}`); };
 // the parts list as CSV: one row per part, with quantity, volume, mass in the material picked in Inspect, and size
 function bomCSV() {
   const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }

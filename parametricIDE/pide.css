@@ -191,7 +191,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 #drawBusy{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#ffffffd9;color:#1d2530;font:700 14px var(--sans)}#drawBusy[hidden]{display:none}
 .drawform{display:flex;flex-direction:column;gap:9px}.drawform .lead{margin:0 0 4px;font-size:12.5px}
 .drawform label{display:flex;flex-direction:column;gap:4px;font:600 11.5px var(--sans);color:var(--fg3)}.drawform label small{font-weight:400;opacity:.8}
-.drawform input{padding:8px 10px;border-radius:8px;border:1px solid var(--line2);background:#0b0f14;color:var(--fg);font:500 13px var(--sans)}
+.drawform select,.drawform input{padding:8px 10px;border-radius:8px;border:1px solid var(--line2);background:#0b0f14;color:var(--fg);font:500 13px var(--sans)}
 .drawbtns{display:flex;gap:6px;margin-top:6px}.drawbtns button{flex:1;padding:9px 8px;border-radius:9px;border:1px solid var(--line2);background:#161c24;color:var(--fg);font:700 12.5px var(--sans);cursor:pointer}
 .drawbtns button.main{background:var(--blue);border-color:var(--blue);color:#fff;flex:1.6}.drawbtns button:disabled{opacity:.5}
 @media (max-width:760px){.drawgrid{grid-template-columns:1fr}}
