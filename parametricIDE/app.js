@@ -737,7 +737,7 @@ function measurePick(hit) {
 function setMeasuring(on) { measuring = on; $("#measBtn").classList.toggle("on", on); $("#measBtn").textContent = on ? "Stop measuring" : "Measure a distance"; if (!on) { measured = []; view.showMeasure([]); } measureReadout(); }
 $("#measBtn").onclick = () => setMeasuring(!measuring);
 // mass and centre of gravity, for one material throughout (densities in g/cm³)
-const MATERIALS = { steel: ["Steel", 7.85], aluminium: ["Aluminium", 2.7], titanium: ["Titanium", 4.43], carbon: ["Carbon fibre", 1.6], oak: ["Oak", 0.75], abs: ["ABS plastic", 1.04], concrete: ["Concrete", 2.4] };
+const MATERIALS = { steel: ["Steel", 7.85], aluminium: ["Aluminium", 2.7], titanium: ["Titanium", 4.43], carbon: ["Carbon fibre", 1.6], oak: ["Oak", 0.75], abs: ["ABS plastic", 1.04], concrete: ["Concrete", 2.4], custom: ["Your own", store.get("pide.density", 1)] };
 let material = store.get("pide.material", "aluminium");
 // a closed mesh's centroid: the volume-weighted centres of the tetrahedra from the origin to each triangle
 function centroidOf(mesh) {
@@ -758,6 +758,7 @@ function massProps() {
 function massReadout() {
   if ($("#inspect").hidden || !model) return;
   $("#massMat").innerHTML = Object.entries(MATERIALS).map(([k, [name]]) => `<button data-m="${k}" class="${k === material ? "on" : ""}">${name}</button>`).join("");
+  $("#densRow").hidden = material !== "custom"; $("#dens").value = MATERIALS.custom[1];
   const m = massProps(); if (!m) { $("#massOut").textContent = "No solid yet."; view.showCoG(null); return; }
   const kg = m.volume * MATERIALS[material][1] / 1e6, n = v => fmt(v, 0);
   $("#massOut").innerHTML = `<b>${kg >= 1000 ? fmt(kg / 1000, 2) + " t" : kg >= 1 ? fmt(kg, 2) + " kg" : fmt(kg * 1000, 1) + " g"}</b> in ${MATERIALS[material][0].toLowerCase()} · ${fmt(m.volume / 1000, 1)} cm³<br>Size ${(() => { const b = view.box(); return [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].map(v => fmt(v, 0)).join(" × "); })()} mm (X × Y × Z)<br>Surface ${(() => { const A = view.bodies.reduce((t, b) => t + (model.parts[b.partIndex].area || 0), 0); return A >= 1e6 ? fmt(A / 1e6, 2) + " m²" : fmt(A / 100, 0) + " cm²"; })()}<br>${(() => {
@@ -769,6 +770,7 @@ function massReadout() {
 }
 $("#massMat").onclick = e => { const b = e.target.closest("button"); if (b) { material = b.dataset.m; store.set("pide.material", material); massReadout(); } };
 $("#cogShow").onchange = massReadout;
+$("#dens").onchange = () => { const v = +$("#dens").value; if (v > 0) { MATERIALS.custom[1] = v; store.set("pide.density", v); } massReadout(); };
 // exploded view: each component moves out along the line from the assembly's centre through its own centre
 let spread = 0;
 function explode() {
