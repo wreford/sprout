@@ -760,7 +760,11 @@ function massReadout() {
   $("#massMat").innerHTML = Object.entries(MATERIALS).map(([k, [name]]) => `<button data-m="${k}" class="${k === material ? "on" : ""}">${name}</button>`).join("");
   const m = massProps(); if (!m) { $("#massOut").textContent = "No solid yet."; view.showCoG(null); return; }
   const kg = m.volume * MATERIALS[material][1] / 1e6, n = v => fmt(v, 0);
-  $("#massOut").innerHTML = `<b>${kg >= 1000 ? fmt(kg / 1000, 2) + " t" : kg >= 1 ? fmt(kg, 2) + " kg" : fmt(kg * 1000, 1) + " g"}</b> in ${MATERIALS[material][0].toLowerCase()} · ${fmt(m.volume / 1000, 1)} cm³<br>Size ${(() => { const b = view.box(); return [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].map(v => fmt(v, 0)).join(" × "); })()} mm (X × Y × Z)<br>Surface ${(() => { const A = view.bodies.reduce((t, b) => t + (model.parts[b.partIndex].area || 0), 0); return A >= 1e6 ? fmt(A / 1e6, 2) + " m²" : fmt(A / 100, 0) + " cm²"; })()}, enough to know how much paint<br>Centre of gravity at X ${n(m.cog[0])} · Y ${n(m.cog[1])} · Z ${n(m.cog[2])} mm`;
+  $("#massOut").innerHTML = `<b>${kg >= 1000 ? fmt(kg / 1000, 2) + " t" : kg >= 1 ? fmt(kg, 2) + " kg" : fmt(kg * 1000, 1) + " g"}</b> in ${MATERIALS[material][0].toLowerCase()} · ${fmt(m.volume / 1000, 1)} cm³<br>Size ${(() => { const b = view.box(); return [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].map(v => fmt(v, 0)).join(" × "); })()} mm (X × Y × Z)<br>Surface ${(() => { const A = view.bodies.reduce((t, b) => t + (model.parts[b.partIndex].area || 0), 0); return A >= 1e6 ? fmt(A / 1e6, 2) + " m²" : fmt(A / 100, 0) + " cm²"; })()}<br>${(() => {
+    const by = new Map(); for (const b of view.bodies) by.set(b.partIndex, (by.get(b.partIndex) || 0) + model.parts[b.partIndex].volume);
+    const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([i, v]) => `${esc(model.parts[i].name)} ${fmt(v * MATERIALS[material][1] / 1e6, 1)}`);
+    return by.size > 1 ? `Heaviest: ${top.join(" · ")} kg<br>` : "";
+  })()}Centre of gravity at X ${n(m.cog[0])} · Y ${n(m.cog[1])} · Z ${n(m.cog[2])} mm`;
   view.showCoG($("#cogShow").checked ? m.cog : null);
 }
 $("#massMat").onclick = e => { const b = e.target.closest("button"); if (b) { material = b.dataset.m; store.set("pide.material", material); massReadout(); } };
