@@ -33,6 +33,7 @@ function creasedGeometry(mesh) {
 }
 const lineGeometry = flat => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(flat instanceof Float32Array ? flat : new Float32Array(flat), 3)); return g; };
 const matrixOf = m => new THREE.Matrix4().fromArray(m);
+const fmt3 = v => (+v.toFixed(1)).toLocaleString("en-US");
 // the edges where a face turned toward `d` meets one turned away: a body's outline seen along d (local coordinates)
 function silhouette(mesh, d) {
   if (!mesh.adj) {
@@ -194,6 +195,7 @@ export class Viewport {
     this.triCam.position.copy(this.camera.position).sub(this.controls.target).normalize().multiplyScalar(4); this.triCam.up.copy(this.camera.up); this.triCam.lookAt(0, 0, 0);
     r.render(this.triScene, this.triCam);
     this._placeDims();
+    if (this.measureEl) { const p = this.measureAt.clone().project(this.camera); this.measureEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-140%)`; }
   }
 
   // ---- product shots: clips and slow stills, rendered at a set size with only the model, its shadow and a backdrop
@@ -311,6 +313,19 @@ export class Viewport {
     return new Promise(done => out.toBlob(done, "image/png"));
   }
 
+  // ---- measuring: dots at the picked points, a line between them, and the distance at its middle
+  showMeasure(points) {
+    if (!this.measureG) { this.measureG = new THREE.Group(); this.measureG.renderOrder = 9; this.scene.add(this.measureG); }
+    const g = this.measureG; while (g.children.length) { const o = g.children.pop(); o.geometry.dispose(); o.material.dispose(); }
+    if (this.measureEl) { this.measureEl.remove(); this.measureEl = null; }
+    const r = this.half * 0.014 / this.camera.zoom, P = points.map(p => new THREE.Vector3(...p));
+    for (const p of P) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff3d7f, depthTest: false })); s.position.copy(p); s.renderOrder = 9; g.add(s); }
+    if (P.length === 2) {
+      const l = new THREE.Line(lineGeometry([...P[0].toArray(), ...P[1].toArray()]), new THREE.LineBasicMaterial({ color: 0xff3d7f, depthTest: false })); l.renderOrder = 9; g.add(l);
+      const el = document.createElement("div"); el.className = "measure"; el.textContent = fmt3(P[0].distanceTo(P[1])) + " mm";
+      this.el.parentElement.appendChild(el); this.measureEl = el; this.measureAt = P[0].clone().add(P[1]).multiplyScalar(0.5);
+    }
+  }
   // ---- drawings: one view of the model, square to `dir` (pointing from the model to the camera), rendered at an exact
   // size. style "lines": white faces, black sharp edges and outlines, hidden lines hidden; "shaded": the model's colours
   // with black edges. The frustum is the box [cx ± halfW] × [cy ± halfH] in the view's own right/up axes.
@@ -540,10 +555,20 @@ export class Viewport {
   _hit(e) {
     const r = this.renderer.domElement.getBoundingClientRect(), p = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     this.ray.setFromCamera(p, this.camera);
-    const hit = this.ray.intersectObjects(this.bodies.filter(b => b.shell.visible || this.style === 2).map(b => b.shell), false)[0];
+    const sp = this.sectionPlane;   // what a section has cut away can't be clicked
+    const hit = this.ray.intersectObjects(this.bodies.filter(b => b.shell.visible || this.style === 2).map(b => b.shell), false).find(h => !sp || sp.distanceToPoint(h.point) >= -1e-6);
     if (!hit) return null;
+    // a corner near the cursor wins: snap to the nearest corner of the face hit, when it is within 10 pixels
+    const pos = hit.object.geometry.attributes.position, m = hit.object.matrixWorld, f = hit.faceIndex * 3;
+    let snap = null, best = 10;
+    for (let k = 0; k < 3; k++) {
+      const v = new THREE.Vector3().fromBufferAttribute(pos, f + k).applyMatrix4(m), s = v.clone().project(this.camera);
+      const d = Math.hypot((s.x - p.x) / 2 * r.width, (s.y - p.y) / 2 * r.height);
+      if (d < best) { best = d; snap = v; }
+    }
+    if (snap) hit.point = snap;
     const body = hit.object.userData.body, run = body.mesh.runs.find(x => hit.faceIndex >= x.from && hit.faceIndex < x.to);
-    return { body, rec: run && run.rec, point: hit.point };
+    return { body, rec: run && run.rec, point: hit.point, snapped: !!snap };
   }
   _pick(e) { const h = this._hit(e); this.opts.onPick && this.opts.onPick(h); }
   _hover(e) { const h = this._hit(e); this.renderer.domElement.style.cursor = h ? "pointer" : ""; }

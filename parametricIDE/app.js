@@ -28,7 +28,7 @@ const editor = createEditor({
   onDragStart: () => view.setOnion(true),
   onDragEnd: () => setTimeout(() => view.setOnion(false), 500),
 });
-const view = new Viewport($("#vp"), { onPick: hit => hit ? selectRec(hit.rec, hit.body) : select(null), onDim: line => { editor.goLine(line); } });
+const view = new Viewport($("#vp"), { onPick: hit => measuring ? measurePick(hit) : hit ? selectRec(hit.rec, hit.body) : select(null), onDim: line => { editor.goLine(line); } });
 
 // ===================================================================== rebuilding
 let timer = 0, frame = 0;
@@ -420,6 +420,7 @@ function openDoc(id) {
   $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? "hinged-bracket" : doc.id) + ".js";
   if (!doc.tour && tour.i >= 0) closeTour();
   rollback = Infinity; jointValues = {}; jointDefaults = {}; selected = null; animating = null; model = null;
+  if (typeof measured !== "undefined") { measured = []; view.showMeasure([]); measureReadout(); }
   const draft = doc.tour ? null : store.get("pide.code." + doc.id, null);
   editor.setCode(doc.tour ? "" : draft !== null ? draft : doc.code, false);
   if (!doc.tour) rebuild();
@@ -603,7 +604,7 @@ $("#vLook").onclick = () => toggleLook();
 // ---- inspect: section view (and more tools below)
 function toggleInspect(open = $("#inspect").hidden, refit = true) {
   if (open) { if (!$("#look").hidden) toggleLook(false); if (!$("#shoot").hidden) toggleShoot(false, false); }
-  $("#inspect").hidden = !open; $("#vInspect").setAttribute("aria-expanded", open); inset(); if (refit) view.fit();
+  $("#inspect").hidden = !open; $("#vInspect").setAttribute("aria-expanded", open); if (!open && measuring) setMeasuring(false); inset(); if (refit) view.fit();
 }
 $("#vInspect").onclick = () => toggleInspect();
 $("#inspectClose").onclick = () => toggleInspect(false);
@@ -615,6 +616,22 @@ function section() {
 }
 $("#secAxis").onclick = e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("#secAxis").children) x.classList.toggle("on", x === b); section(); };
 $("#secAt").oninput = section; $("#secFlip").onchange = section;
+// measure: click two points on the model, corners snap
+let measuring = false, measured = [];
+function measureReadout() {
+  const o = $("#measOut");
+  if (!measuring && !measured.length) { o.textContent = ""; return; }
+  if (measured.length < 2) { o.textContent = measured.length ? "Now click the second point." : "Click a point on the model. Corners snap."; return; }
+  const [a, b] = measured, d = [0, 1, 2].map(i => b[i] - a[i]), n = v => fmt(v, 1);
+  o.innerHTML = `<b>${n(Math.hypot(...d))} mm</b> · ΔX ${n(d[0])} · ΔY ${n(d[1])} · ΔZ ${n(d[2])}<br>Click again to start a new measurement.`;
+}
+function measurePick(hit) {
+  if (!hit) return;
+  if (measured.length >= 2) measured = [];
+  measured.push(hit.point.toArray()); view.showMeasure(measured); measureReadout();
+}
+function setMeasuring(on) { measuring = on; $("#measBtn").classList.toggle("on", on); $("#measBtn").textContent = on ? "Stop measuring" : "Measure a distance"; if (!on) { measured = []; view.showMeasure([]); } measureReadout(); }
+$("#measBtn").onclick = () => setMeasuring(!measuring);
 // exploded view: each component moves out along the line from the assembly's centre through its own centre
 let spread = 0;
 function explode() {
@@ -641,7 +658,7 @@ addEventListener("keydown", e => {
   if (typing(e.target)) return;
   const k = e.key.toLowerCase();
   if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right");
-  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "d") openDrawing(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
+  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "d") openDrawing(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
