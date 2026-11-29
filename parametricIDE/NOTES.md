@@ -65,8 +65,9 @@ The modelling words themselves are written in Sprout, in `VOCABULARY` at the top
 **Names are descriptive but obvious** (the owner's rule, for vocabulary words, their inputs and every name in a
 model): `direction` is much better than `dir`, but `direction-of-object` is bad because nobody would guess it. Whole
 plain words a newcomer would type first (`direction`, `position`, `glazing`, `front-door`); no abbreviations (`dir`,
-`pos`, `gl`, `l1`); no long compounds that have to be looked up. Older examples still carry short names (the house's
-`gl`, `sd`, `l1`, the piston's `c`, `p`, `k`) and a few inputs do too (`mid`, `count-2`); improvement 31 sweeps them.
+`pos`, `gl`, `l1`); no long compounds that have to be looked up. The examples and the vocabulary were swept on 29 November (improvement 31): the bike's `dir`, `len` and `ang` became
+the vocabulary's `direction`, `span` and `angle`; components carry their part's name (`frame : add frame`); `mid` became
+`centred` and `count-2` became `second-count`. The old spellings of those inputs still build, so saved models keep working.
 
 ## Numbers in the code: a slider or a drag (improvement 10)
 
@@ -134,7 +135,7 @@ Events, like a game engine: 26 a Play mode · 27 `on-click` moves joints when a 
 
 Cleaner ways to write models: 31 the tube, box, along, middle and angle helpers move into the vocabulary, and every name in the vocabulary and the
 examples becomes a whole, obvious word · 32 a
-fasteners library (bolt, nut, washer) · 33 `grid-of` and `ring-of` placements · 34 rounded shapes (`round-rect`,
+fasteners library (bolt, nut, washer) · 33 `grid` and `ring` placements · 34 rounded shapes (`round-rect`,
 `rounded`) · 35 a guide comparing the cell style and the step style · 36 model lints (an unused shape, a feature that
 copies nothing)
 

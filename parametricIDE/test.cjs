@@ -45,7 +45,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     s => ok(s.tree.some(t => t.includes("Mirror1")) && s.parts[0].volume > 109000, "8: mirrored lug"),
     s => ok(s.parts[0].genus === 6 && s.tree.some(t => t.includes("Cut-Extrude1")) && s.tree.some(t => t.includes("pin")), "9: pin bore through both lugs, pin connector"),
     s => ok(s.parts.length === 2 && near(s.parts[1].bbox.max[1], 80, 1e-3) && s.tree.some(t => t.includes("Chamfer1")) && s.features.every(f => !f.warn), "10: the arm, 90 long, chamfered, no warnings"),
-    s => ok(s.comps.length === 2 && s.tree.some(t => /^\(f\) b Base Plate<1>/.test(t)) && s.tree.some(t => /^\(-\) a Arm<1>/.test(t)) && s.tree.some(t => /^grounded Fixed1/.test(t)), "11: assembly with a fixed base and a floating arm"),
+    s => ok(s.comps.length === 2 && s.tree.some(t => /^\(f\) base Base Plate<1>/.test(t)) && s.tree.some(t => /^\(-\) arm Arm<1>/.test(t)) && s.tree.some(t => /^grounded Fixed1/.test(t)), "11: assembly with a fixed base and a floating arm"),
     s => ok(s.tree.some(t => /^swing Hinge1/.test(t)) && !s.tree.some(t => /^\(-\)/.test(t)), "12: hinge mate places the arm"),
     s => ok(s.tree.some(t => /^swing Hinge1/.test(t)), "13: hinge with limits"),
   ];
@@ -119,11 +119,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   // a number's handle lies on the number as drawn, however far along its line, and a digit inside a name has none
   const lined = await page.evaluate(() => {
-    const ls = PIDE.code.split("\n"), p = ls.findIndex(l => /direction-2 :/.test(l)), hs = [...document.querySelectorAll(`.num[data-l="${p}"]`)], ts = document.querySelectorAll(`#hlIn div:nth-child(${p + 1}) i.n`), last = hs[hs.length - 1];
-    return { off: last.getBoundingClientRect().left - ts[ts.length - 1].getBoundingClientRect().left, col: +last.dataset.c, named: hs.some(h => +h.dataset.c === ls[p].indexOf("direction-2") + 10), handles: hs.length, digits: ts.length };
+    const ls = PIDE.code.split("\n"), p = ls.findIndex(l => /second-direction :/.test(l)), hs = [...document.querySelectorAll(`.num[data-l="${p}"]`)], ts = document.querySelectorAll(`#hlIn div:nth-child(${p + 1}) i.n`), last = hs[hs.length - 1];
+    return { off: last.getBoundingClientRect().left - ts[ts.length - 1].getBoundingClientRect().left, col: +last.dataset.c, handles: hs.length, digits: ts.length };
   });
   ok(Math.abs(lined.off) < 1 && lined.handles === lined.digits, `a number's handle lies on the number (${lined.off.toFixed(2)} px off at column ${lined.col})`);
-  ok(!lined.named && lined.handles >= 4, "the 2 in direction-2 is part of the name, with no handle");
   const w80 = await numBox("^width : 80");
   await page.mouse.click(w80.x + w80.w - 1, w80.y + w80.h / 2);
   let sl = await slider();
@@ -210,10 +209,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const stale = await page.evaluate(() => { const v = document.querySelector("#viewPane"); return { on: v.classList.contains("stale"), badge: getComputedStyle(v, "::after").content, gray: getComputedStyle(v.querySelector("canvas")).filter }; });
   ok(stale.on && /last good model/.test(stale.badge) && /grayscale/.test(stale.gray), "while it is broken the view is grayed and says it is showing the last good model");
   await page.evaluate(() => PIDE.setCode(PIDE.code.replace('corners : fillet ["|Y", 10\n', 'corners : fillet ["|Y", 10]\n')));
-  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('hinge [b pin', 'hinge [b pivot')));
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('hinge [base pin', 'hinge [base pivot')));
   const missing = await page.evaluate(() => PIDE.broken);
   ok(missing && /pivot/.test(missing.message) && missing.line > 0, `a missing connector names itself and its line (${missing && missing.line})`);
-  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('hinge [b pivot', 'hinge [b pin')));
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('hinge [base pivot', 'hinge [base pin')));
   ok(!(await page.evaluate(() => PIDE.broken)) && !(await page.evaluate(() => document.querySelector("#viewPane").classList.contains("stale"))), "fixing it rebuilds, and the view is in colour again");
   // a feature that goes wrong is left out, named in the tree and on its line, and the rest of the model is built
   await page.evaluate(() => PIDE.setCode(PIDE.code.replace('corners : fillet ["|Y", 10]', 'corners : fillet ["|Y", "wide"]')));
@@ -330,11 +329,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   console.log("words");
   const words = await page.evaluate(async () => {
     PIDE.openDoc("blank"); await new Promise(r => setTimeout(r, 300));
-    PIDE.setCode('tip : along [[0, 0], direction 30, 100]\nfar : span [[0, 0], [30, 40]]\nturn : angle [[0, 0], [10, 10]]\nhalf : middle [[0, 0], [10, 20]]\nangle : 30\nthing : part "Thing"\n  base : block [[0, 0, 0], [100, 20, 50]]\n  ring : walls [[0, 20, 0], [100, 60, 50], 5]\n  arm : bar [[0, 0], [80, 60], 20, 10, on : front + 25]\n');
-    const m = PIDE.model, v = m.values, out = { far: v.far, turn: v.turn, tip: Sprout3.format(v.tip), half: Sprout3.format(v.half), volume: Math.round(m.parts[0].volume), notes: m.notes.length, broken: !!PIDE.broken };
+    PIDE.setCode('tip : along [[0, 0], direction 30, 100]\nfar : span [[0, 0], [30, 40]]\nturn : angle [[0, 0], [10, 10]]\nhalf : middle [[0, 0], [10, 20]]\nangle : 30\nthing : part "Thing"\n  base : block [[0, 0, 0], [100, 20, 50]]\n  ring : walls [[0, 20, 0], [100, 60, 50], 5]\n  arm : bar [[0, 0], [80, 60], 20, 10, on : front + 25]\nboss-2 : 14\nold : part "Old"\n  body : extrude [rect [10, 10], 4, mid : true]\n  hole-1 : hole [[0, 0], 2]\n  holes : pattern [hole-1, x, 2, 3, direction-2 : z, count-2 : 2, spacing-2 : 3]\nnew : part "New"\n  body : extrude [rect [10, 10], 4, centred : true]\n  hole-1 : hole [[0, 0], 2]\n  holes : pattern [hole-1, x, 2, 3, second-direction : z, second-count : 2, second-spacing : 3]\n');
+    await new Promise(r => setTimeout(r, 250));
+    const boss = PIDE.code.split("\n").findIndex(l => /^boss-2 :/.test(l)), handles = [...document.querySelectorAll(`.num[data-l="${boss}"]`)].map(h => +h.dataset.c);
+    const m = PIDE.model, v = m.values, out = { far: v.far, turn: v.turn, tip: Sprout3.format(v.tip), half: Sprout3.format(v.half), volume: Math.round(m.parts[0].volume), notes: m.notes.length, broken: !!PIDE.broken, handles, old: m.parts.slice(1).map(p => ({ volume: Math.round(p.volume), low: p.bbox.min[1], warn: p.features.filter(f => f.warn).length })) };
     localStorage.removeItem("pide.code.blank"); return out;
   });
   ok(!words.broken && !words.notes && words.far === 50 && words.half === "[5, 10]" && /^\[86\.60/.test(words.tip) && words.volume === 173510, `the helper words: along and direction (${words.tip}), span (${words.far}), middle, and block, walls and bar (${words.volume} mm³), even when the model names a number angle`);
+  ok(words.handles.join() === "9", "the 2 in boss-2 is part of the name, with no handle; the 14 after it has one");
+  ok(words.old.length === 2 && words.old.every(p => p.volume === 375 && near(p.low, -2, 1e-6) && !p.warn), "the old spellings build the same part as the new: mid for centred, direction-2, count-2 and spacing-2 for the second- inputs");
 
   // ------------------------------------------------------------------ a phone
   console.log("phone");

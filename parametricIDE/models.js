@@ -8,27 +8,27 @@ function bracketAt(stage) {
   L.push("-- A hinged bracket, built entirely from code.", "-- Every number drives the model: click one for a slider, or drag it sideways.");
   L.push("length : 120      -- plate length, along X", "width : 80        -- plate width, along Z", "thick : 10        -- plate thickness");
   if (at(5)) L.push("inset : 14        -- hole distance from the edges");
-  if (at(7)) L.push("pin-y : 34        -- height of the pin", "gap : 22          -- space between the two lugs");
-  if (at(9)) L.push("pin-d : 8");
+  if (at(7)) L.push("pin-height : 34        -- height of the pin", "gap : 22          -- space between the two lugs");
+  if (at(9)) L.push("pin-diameter : 8");
   if (at(10)) L.push("arm-length : 70   -- pin to tip");
   if (at(2)) L.push("", "-- the plate's outline: a shape, waiting for a feature to use it", "outline : rect [length, width]");
   L.push("", "base : part \"Base Plate\"", "  colour : #b7c2cf");
   if (at(3)) L.push("  plate : extrude [outline, thick]");
   if (at(4)) L.push("  corners : fillet [\"|Y\", 10]");
   if (at(5)) L.push("  mount : hole [[inset - (length / 2), width / 2 - inset], 8, on : top + thick]");
-  if (at(6)) L.push("  mounts : pattern [mount, x, 2, length - (2 * inset), direction-2 : z, count-2 : 2, spacing-2 : width - (2 * inset)]");
-  if (at(7)) L.push("  lug : extrude [rect [24, pin-y - thick + 1, at : [0, pin-y + thick - 1 / 2]] + (circle [12, at : [0, pin-y]]), 10, on : side + (gap / 2)]");
+  if (at(6)) L.push("  mounts : pattern [mount, x, 2, length - (2 * inset), second-direction : z, second-count : 2, second-spacing : width - (2 * inset)]");
+  if (at(7)) L.push("  lug : extrude [rect [24, pin-height - thick + 1, at : [0, pin-height + thick - 1 / 2]] + (circle [12, at : [0, pin-height]]), 10, on : side + (gap / 2)]");
   if (at(8)) L.push("  lugs : mirror [lug, across : side]");
-  if (at(9)) L.push("  bore : cut [circle [pin-d / 2, at : [0, pin-y]], on : side]", "  pin : connector [[0, pin-y, 0], x]");
+  if (at(9)) L.push("  bore : cut [circle [pin-diameter / 2, at : [0, pin-height]], on : side]", "  pin : connector [[0, pin-height, 0], x]");
   if (at(10)) L.push("", "arm : part \"Arm\"", "  colour : #d6a25a",
-    "  body : extrude [slot [arm-length, 20, at : [0, arm-length / 2], turn : 90], gap - 2, on : side, mid : true]",
-    "  bore : cut [circle (pin-d / 2), on : side]",
+    "  body : extrude [slot [arm-length, 20, at : [0, arm-length / 2], turn : 90], gap - 2, on : side, centred : true]",
+    "  bore : cut [circle (pin-diameter / 2), on : side]",
     "  lighten : cut [slot [arm-length - 34, 7, at : [0, arm-length / 2 + 6], turn : 90], on : side]",
     "  edges : chamfer [\"|Y\", 1.5]",
     "  pin : connector [[0, 0, 0], x]");
-  if (at(11)) L.push("", "bracket : assembly \"Hinge Assembly\"", "  b : add base", "  a : add arm", "  grounded : fixed b");
-  if (at(13)) L.push("  swing : hinge [b pin, a pin, angle : 30, min : -75, max : 75]");
-  else if (at(12)) L.push("  swing : hinge [b pin, a pin, angle : 30]");
+  if (at(11)) L.push("", "bracket : assembly \"Hinge Assembly\"", "  base : add base", "  arm : add arm", "  grounded : fixed base");
+  if (at(13)) L.push("  swing : hinge [base pin, arm pin, angle : 30, min : -75, max : 75]");
+  else if (at(12)) L.push("  swing : hinge [base pin, arm pin, angle : 30]");
   return L.join("\n") + "\n";
 }
 
@@ -44,19 +44,19 @@ export const WALKTHROUGH = [
   { title: "Drill a hole", code: bracketAt(5), select: "Hole1", view: "top",
     text: "<b>hole</b> drills square to a plane: <b>on : top + thick</b> is the top plane moved up by <b>thick</b>, the plate's top face. The point is in the plane's own coordinates, so the hole stays <b>inset</b> from the corner whatever size the plate is." },
   { title: "Pattern the hole", code: bracketAt(6), select: "LPattern1", view: "iso",
-    text: "<b>pattern</b> copies a feature along a direction, and with <b>direction-2</b> into a grid. It names the feature to copy, <b>mount</b>, by its field. The spacings come from <b>length</b>, <b>width</b> and <b>inset</b>, so the four holes always sit in the corners." },
+    text: "<b>pattern</b> copies a feature along a direction, and with <b>second-direction</b> into a grid. It names the feature to copy, <b>mount</b>, by its field. The spacings come from <b>length</b>, <b>width</b> and <b>inset</b>, so the four holes always sit in the corners." },
   { title: "Add a lug", code: bracketAt(7), select: "Boss-Extrude2",
     text: "The hinge needs something to hold its pin. Shapes add up with <b>+</b>: a rectangle plus a circle is one outline, a lug with a round top. It sits on the <b>side</b> plane (SolidWorks' Right) moved over by half the gap. Sprout reads strictly left to right, so the circle goes in brackets." },
   { title: "Mirror it", code: bracketAt(8), select: "Mirror1",
     text: "<b>mirror [lug, across : side]</b> makes the second lug as a mirror image. It stays linked: change the gap or the lug and both sides follow." },
   { title: "Bore the pin hole", code: bracketAt(9), select: "Cut-Extrude1", view: "right",
-    text: "<b>cut</b> takes a shape's region away, through all unless given a depth. The <b>connector</b> marks the pin's axis on the part, a point and a direction, so the assembly can join to it later as <b>b pin</b>." },
+    text: "<b>cut</b> takes a shape's region away, through all unless given a depth. The <b>connector</b> marks the pin's axis on the part, a point and a direction, so the assembly can join to it later as <b>base pin</b>." },
   { title: "Model the arm", code: bracketAt(10), select: "Arm", view: "iso",
-    text: "A second part, the arm, made the same way: a <b>slot</b> extruded both ways from its plane (<b>mid : true</b>), a bore for the pin, a lightening window, and chamfers on its long edges. It has its own <b>pin</b> connector. Until there is an assembly, parts are laid out side by side." },
+    text: "A second part, the arm, made the same way: a <b>slot</b> extruded both ways from its plane (<b>centred : true</b>), a bore for the pin, a lightening window, and chamfers on its long edges. It has its own <b>pin</b> connector. Until there is an assembly, parts are laid out side by side." },
   { title: "Start the assembly", code: bracketAt(11), select: "Fixed1",
-    text: "An <b>assembly</b> is a cell of components and mates. <b>add</b> brings each part in as a component, and <b>fixed b</b> grounds the base plate so it can't move. The arm floats for now: the tree marks it <b>(-)</b>, under defined." },
+    text: "An <b>assembly</b> is a cell of components and mates. <b>add</b> brings each part in as a component, here under the part's own name, and <b>fixed base</b> grounds the base plate so it can't move. The arm floats for now: the tree marks it <b>(-)</b>, under defined." },
   { title: "Join them with a hinge", code: bracketAt(12), select: "Hinge1",
-    text: "<b>hinge [b pin, a pin, angle : 30]</b> is a revolute joint: it lines the arm's pin axis up with the base's and leaves one freedom, the angle. Drag the angle's slider in the tree's Mates folder, or click the <b>30</b> in the code for a slider." },
+    text: "<b>hinge [base pin, arm pin, angle : 30]</b> is a revolute joint: it lines the arm's pin axis up with the base's and leaves one freedom, the angle. Drag the angle's slider in the tree's Mates folder, or click the <b>30</b> in the code for a slider." },
   { title: "Animate the hinge", code: bracketAt(13), select: "Hinge1", animate: "Hinge1",
     text: "<b>min</b> and <b>max</b> stop the joint before the arm hits the plate. <b>Animate</b> sweeps the hinge between them, like a motion study; the arm moves, the parts don't rebuild. That's the whole bracket: change any number above and the parts, holes, joint and motion all follow." },
 ];
@@ -71,7 +71,7 @@ bend : 14      -- outside bend radius
 width : 40     -- extrusion width
 
 outline : profile
-  o : point [0, 0, fixed : true]          -- outside corner, at the origin
+  corner : point [0, 0, fixed : true]          -- outside corner, at the origin
   toe : point [foot, 0]                   -- the foot's toe, outside
   toe-in : point [foot, thick]            -- the foot's toe, inside
   bend-start : point [thick + 8, thick]   -- where the inside bend starts
@@ -79,12 +79,12 @@ outline : profile
   bend-end : point [thick, thick + 8]     -- where the inside bend ends
   leg-in : point [thick, leg]             -- the leg's top, inside
   leg-top : point [0, leg]                -- the leg's top, outside
-  bottom : line [o, toe]
+  bottom : line [corner, toe]
   toe-edge : line [toe, toe-in]
   foot-top : line [toe-in, bend-start]
   inside : line [bend-end, leg-in]
   cap : line [leg-in, leg-top]
-  back : line [leg-top, o]
+  back : line [leg-top, corner]
   curve : arc [centre, bend-end, bend-start]
   level : [horizontal bottom, vertical toe-edge, horizontal foot-top, vertical inside, horizontal cap, vertical back]
   sizes : [length [bottom, foot], length [back, leg], length [toe-edge, thick], length [cap, thick], radius [curve, bend - thick]]
@@ -92,7 +92,7 @@ outline : profile
 
 bracket : part "L-Bracket"
   colour : #9fb4c8
-  body : extrude [outline, width, on : front, mid : true]
+  body : extrude [outline, width, on : front, centred : true]
   holes : hole [[[foot - 18, -10], [foot - 18, 10]], 6.5, on : top + thick]
   slot-cut : cut [slot [18, 7, at : [0, leg - 22]], on : side]
   round : fillet ["|Z and >X", 3]
@@ -107,18 +107,18 @@ wide : 24         -- overall width
 groove : 8        -- belt groove depth
 bore : 12
 
-r : diameter / 2
-g : r - groove
+outer-radius : diameter / 2
+groove-radius : outer-radius - groove
 -- half the cross-section, on the front plane, to turn about the Y axis
-half-section : poly [[bore / 2, 0], [r, 0], [r, 4], [g, 9], [g, wide - 9], [r, wide - 4], [r, wide], [bore / 2, wide]]
-web : circle (g - 4) - (circle (hub / 2 + 3))
+half-section : poly [[bore / 2, 0], [outer-radius, 0], [outer-radius, 4], [groove-radius, 9], [groove-radius, wide - 9], [outer-radius, wide - 4], [outer-radius, wide], [bore / 2, wide]]
+web : circle (groove-radius - 4) - (circle (hub / 2 + 3))
 
 pulley : part "Pulley"
   colour : #a9b8c9
   body : revolve [half-section]
   front-web : cut [web, 7, on : top + wide]
   back-web : cut [web, 7, reverse : true]
-  lightening : hole [[g + (hub / 2) / 2 - 1, 0], 9, on : top + wide]
+  lightening : hole [[groove-radius + (hub / 2) / 2 - 1, 0], 9, on : top + wide]
   ring : circular [lightening, y, 6]
   key : cut [rect [4, 8, at : [0, bore / 2]]]
 `;
@@ -126,17 +126,17 @@ pulley : part "Pulley"
 const PISTON = `-- A piston in a cylinder, with all four kinds of joint: fixed,
 -- coincident (fastened), slider and concentric.
 bore : 30          -- cylinder bore
-wall : 5
+wall-thickness : 5
 stroke : 60
 barrel-length : stroke + 40
-ear-x : bore / 2 + wall + 8
+ear-reach : bore / 2 + wall-thickness + 8
 
 cylinder : part "Cylinder"
   colour : #b3bfcc
-  tube : extrude [circle (bore / 2 + wall), barrel-length, on : front]
+  tube : extrude [circle (bore / 2 + wall-thickness), barrel-length, on : front]
   hollow : cut [circle (bore / 2), barrel-length - 6, on : front + barrel-length]
-  ears : extrude [rect [bore + (2 * wall) + 28, 12], 6, on : front]
-  ear-holes : hole [[[ear-x, 0], [0 - ear-x, 0]], 5, on : front + 6]
+  ears : extrude [rect [bore + (2 * wall-thickness) + 28, 12], 6, on : front]
+  ear-holes : hole [[[ear-reach, 0], [0 - ear-reach, 0]], 5, on : front + 6]
   axis : connector [[0, 0, 6], z]
   mouth : connector [[0, 0, barrel-length], z]
 
@@ -149,7 +149,7 @@ piston : part "Piston"
 
 gland : part "Gland"
   colour : #8ea5bd
-  plate : extrude [circle (bore / 2 + wall) - (circle 5.5), 6, on : front]
+  plate : extrude [circle (bore / 2 + wall-thickness) - (circle 5.5), 6, on : front]
   edge : chamfer [">Z", 1]
   seat : connector [[0, 0, 0], z]
 
@@ -160,20 +160,20 @@ knob : part "Knob"
   socket : connector [[0, 0, 0], z]
 
 pump : assembly "Piston Assembly"
-  c : add cylinder
-  p : add piston
-  gl : add gland
-  k : add knob
-  grounded : fixed c
-  travel : slider [c axis, p face, at : 20, min : 0, max : stroke]
-  capped : coincident [c mouth, gl seat]
-  on-the-rod : concentric [p face, k socket, offset : stroke + 46]
+  cylinder : add cylinder
+  piston : add piston
+  gland : add gland
+  knob : add knob
+  grounded : fixed cylinder
+  travel : slider [cylinder axis, piston face, at : 20, min : 0, max : stroke]
+  capped : coincident [cylinder mouth, gland seat]
+  on-the-rod : concentric [piston face, knob socket, offset : stroke + 46]
 `;
 
 const BLANK = `-- A new part. Shapes, then extrude, cut, revolve, fillet …
 size : 40
 
-block : part "Block"
+piece : part "Block"
   body : extrude [rect [size, size], size / 2]
   edges : fillet [">Y", 4]
 `;
@@ -226,10 +226,10 @@ frame : part "Frame"
   head-tube : tube [along [head-low, steering-axis, -12], along [head-top, steering-axis, 8], 56, 56]
   top-tube : tube [cluster, along [head-top, steering-axis, -22], 40, 46]
   seat-tube : tube [bottom-bracket, seat-top, 38, 40]
-  yoke : extrude [circle [19, at : cluster], 2 * stay-offset + 14, on : front, mid : true]
+  yoke : extrude [circle [19, at : cluster], 2 * stay-offset + 14, on : front, centred : true]
   chain-stay : tube [along [bottom-bracket, direction (angle [bottom-bracket, rear-axle]), 70], rear-axle, 24, 14, stay-offset]
   seat-stay : tube [cluster, rear-axle, 18, 14, stay-offset]
-  dropout : extrude [circle [26, at : rear-axle], 16, on : front + stay-offset, mid : true]
+  dropout : extrude [circle [26, at : rear-axle], 16, on : front + stay-offset, centred : true]
   stays : mirror [[chain-stay, seat-stay, dropout], across : front]
   axle-hole : cut [circle [6, at : rear-axle], on : front]
   head-bore : cut [circle 17, on : steer-plane]
@@ -242,14 +242,14 @@ frame : part "Frame"
 -- ===== the motor: a mid-drive at the bottom bracket
 motor : part "Motor"
   colour : #2c3038
-  housing : extrude [circle 78 + (slot [150, 96, at : along [bottom-bracket, down-tube-axis, 60], turn : angle [bottom-bracket, head-low]]), 132, on : front, mid : true]
+  housing : extrude [circle 78 + (slot [150, 96, at : along [bottom-bracket, down-tube-axis, 60], turn : angle [bottom-bracket, head-low]]), 132, on : front, centred : true]
   vents : cut [slot [70, 8, at : [-10, 30]] + (slot [70, 8, at : [-10, 0]]) + (slot [70, 8, at : [-10, -30]]), 4, on : front + 66]
   bb-joint : connector [[0, 0, 0], z]
 
 -- ===== the battery slides out of the bottom of the down tube
 battery : part "Battery"
   colour : #3a414c
-  pack : extrude [slot [430, 54, at : along [middle [bottom-bracket, head-low], under, 22], turn : angle [bottom-bracket, head-low]], 68, on : front, mid : true]
+  pack : extrude [slot [430, 54, at : along [middle [bottom-bracket, head-low], under, 22], turn : angle [bottom-bracket, head-low]], 68, on : front, centred : true]
   strip : extrude [slot [120, 8, at : along [along [middle [bottom-bracket, head-low], under, 22], down-tube-axis, 120], turn : angle [bottom-bracket, head-low]], 1.5, on : front + 34]
   dock : connector [in-space (middle [bottom-bracket, head-low]), in-space under]
 
@@ -263,11 +263,11 @@ leg-top : along [front-axle, steering-axis, fork-length - crown-drop]
 fork : part "Fork"
   colour : #1f232a
   steerer : extrude [circle 16, crown-drop + 175, on : steer-plane - crown-drop]   -- round, to turn in the bore
-  crown : extrude [slot [span [crown-at, leg-top], 40, at : middle [crown-at, leg-top], turn : angle [crown-at, leg-top]], 2 * leg-offset + 40, on : front, mid : true]
+  crown : extrude [slot [span [crown-at, leg-top], 40, at : middle [crown-at, leg-top], turn : angle [crown-at, leg-top]], 2 * leg-offset + 40, on : front, centred : true]
   stanchion : tube [leg-top, along [front-axle, steering-axis, 300], 34, 34, leg-offset]
   lower : tube [along [front-axle, steering-axis, wheel-radius + 60], front-axle, 44, 44, leg-offset]   -- up past the tire
   legs : mirror [[stanchion, lower], across : front]
-  arch : extrude [slot [30, 30, at : along [front-axle, steering-axis, wheel-radius + 55], turn : angle [bottom-bracket, steering-axis]], 2 * leg-offset, on : front, mid : true]   -- bridges over the tire
+  arch : extrude [slot [30, 30, at : along [front-axle, steering-axis, wheel-radius + 55], turn : angle [bottom-bracket, steering-axis]], 2 * leg-offset, on : front, centred : true]   -- bridges over the tire
   steer : connector [in-space head-low, in-space steering-axis]
   crown-top : connector [in-space (along [head-top, steering-axis, 40]), in-space steering-axis]
   axle : connector [in-space front-axle, z]
@@ -278,11 +278,11 @@ bar-at : along [along [clamp, ahead, 55], steering-axis, 30]
 cockpit : part "Cockpit"
   colour : #15181d
   stem : tube [along [clamp, steering-axis, -20], bar-at, 38, 40]
-  bar : extrude [circle [16, at : bar-at], 760, on : front, mid : true]
+  bar : extrude [circle [16, at : bar-at], 760, on : front, centred : true]
   grip : extrude [circle [19, at : bar-at], 130, on : front + 250]
   lever : tube [along [bar-at, [1, 0], 8], along [along [bar-at, [1, 0], 80], [0, -1], 30], 12, 10, 240]
   pair : mirror [[grip, lever], across : front]
-  display : extrude [rect [70, 12, at : along [bar-at, steering-axis, 28]], 46, on : front, mid : true]
+  display : extrude [rect [70, 12, at : along [bar-at, steering-axis, 28]], 46, on : front, centred : true]
   light : extrude [circle [22, at : [0, bar-at @ 2 - 52]], 50, on : side + (bar-at @ 1 + 20)]
   light-arm : tube [bar-at, [bar-at @ 1 + 30, bar-at @ 2 - 52], 12, 12]
   clamp-joint : connector [in-space clamp, in-space steering-axis]
@@ -319,7 +319,7 @@ saddle : part "Saddle"
   rail : tube [[saddle-middle - 80, saddle-base + 4], [saddle-middle + 70, saddle-base + 4], 7, 7, 24]
   rails : mirror [rail, across : front]
   post : tube [along [seat-top, seat-axis, -120], post-top, 31, 31]
-  post-clamp : extrude [rect [44, 14, at : [post-top @ 1, post-top @ 2 + 4]], 58, on : front, mid : true]
+  post-clamp : extrude [rect [44, 14, at : [post-top @ 1, post-top @ 2 + 4]], 58, on : front, centred : true]
   post-joint : connector [in-space seat-top, in-space seat-axis]
 
 -- ===== the cranks and chainring turn about the bottom bracket
@@ -332,9 +332,9 @@ cranks : part "Cranks"
     turn : corner - 1 * pi / teeth
     reach : corner - 1 % 2 = 1 [ring-radius - 7] else [ring-radius + 2]
     [reach * (turn cos), reach * (turn sin)]
-  ]) - (circle 76), 4, on : front + chainline, mid : true]
-  spider : extrude [slot [170, 16, turn : 45] + (slot [170, 16, turn : 135]), 4, on : front + chainline, mid : true]
-  spindle : extrude [circle 12, 180, on : front, mid : true]
+  ]) - (circle 76), 4, on : front + chainline, centred : true]
+  spider : extrude [slot [170, 16, turn : 45] + (slot [170, 16, turn : 135]), 4, on : front + chainline, centred : true]
+  spindle : extrude [circle 12, 180, on : front, centred : true]
   right-arm : tube [bottom-bracket, [170, 0], 30, 14, 82]
   left-arm : tube [bottom-bracket, [-170, 0], 30, 14, -82]
   right-pedal : extrude [rect [100, 20, at : [170, 0]], 90, on : front + 95]
@@ -357,14 +357,14 @@ wheel : [name rear |
     colour : #9aa3ae
     rim : revolve [rect [rim-outside - rim-inside, 30, at : [rim-inside + rim-outside / 2, 0]], on : top]
     hub : revolve [rect [26, hub-width, at : [17, 0]], on : top]
-    spoke : extrude [slot [rim-inside - 6, 34, at : [0, rim-inside + 16 / 2], turn : 90], 22, on : front, mid : true]
+    spoke : extrude [slot [rim-inside - 6, 34, at : [0, rim-inside + 16 / 2], turn : 90], 22, on : front, centred : true]
     cutout : cut [slot [rim-inside - 150, 12, at : [0, rim-inside + 40 / 2], turn : 90], on : front]
     spokes : circular [[spoke, cutout], z, 5]
     rotor : extrude [circle 90 - (circle 62), 2, on : front + disc-offset, reverse : true]
     carrier : extrude [polygon [5, 66], 3, on : front + disc-offset, reverse : true]
     vent : hole [[76, 0], 7, on : front + disc-offset]
     vents : circular [vent, z, 12]
-    cassette : rear [range 7 collect [sprocket | extrude [polygon [sprocket - 1 * 3 + 20, cog-radius + 18 - (sprocket - 1 * 3)], 2.2, on : front + (sprocket - 1 * 3 + chainline - 14), mid : true]]] else [false]
+    cassette : rear [range 7 collect [sprocket | extrude [polygon [sprocket - 1 * 3 + 20, cog-radius + 18 - (sprocket - 1 * 3)], 2.2, on : front + (sprocket - 1 * 3 + chainline - 14), centred : true]]] else [false]
     axle-hole : cut [circle 6, on : front]
     axle : connector [[0, 0, 0], z]
 ]
@@ -379,9 +379,9 @@ tires : part "Tire"
   colour : #17191d
   carcass : revolve [circle [tire-radius, at : [wheel-radius - tire-radius, 0]], on : top]
   tread : revolve-cut [circle [tire-radius - 4, at : [wheel-radius - tire-radius, 0]], on : top]
-  centre-knob : extrude [slot [10, 9, at : [0, wheel-radius + 0.5]], 20, on : front, mid : true]
-  right-knob : extrude [slot [10, 19, at : knob-at [wheel-radius - 14, half-step], turn : 0 - half-step], 12, on : front + 24, mid : true]
-  left-knob : extrude [slot [10, 19, at : knob-at [wheel-radius - 14, 0 - half-step], turn : half-step], 12, on : front - 24, mid : true]
+  centre-knob : extrude [slot [10, 9, at : [0, wheel-radius + 0.5]], 20, on : front, centred : true]
+  right-knob : extrude [slot [10, 19, at : knob-at [wheel-radius - 14, half-step], turn : 0 - half-step], 12, on : front + 24, centred : true]
+  left-knob : extrude [slot [10, 19, at : knob-at [wheel-radius - 14, 0 - half-step], turn : half-step], 12, on : front - 24, centred : true]
   tread-pattern : circular [[centre-knob, right-knob, left-knob], z, knob-count]
   axle : connector [[0, 0, 0], z]
 
@@ -536,7 +536,7 @@ door : part "Front Door"
 -- ===== loungers by the pool
 lounger : part "Lounger"
   colour : #e9e3d8
-  bed : extrude [poly [[1000, 250], [-400, 250], [-980, 760], [-930, 820], [-380, 330], [1000, 330]], 700, on : side, mid : true]
+  bed : extrude [poly [[1000, 250], [-400, 250], [-980, 760], [-930, 820], [-380, 330], [1000, 330]], 700, on : side, centred : true]
   feet : [[-300, -900], [300, -900], [-300, 300], [300, 300]] collect [[across, back] | block [[across - 30, 0, back - 30], [across + 30, 250, back + 30]]]
   base : connector [[0, 0, 0], y]
 
@@ -673,7 +673,7 @@ floors : part "Floors"
 -- ===== the roof: one slope to the south, reaching out as far as the summer sun needs
 roof : part "Roof"
   colour : #3a3f45
-  slab : extrude [poly [[0 - (home-depth + eave-reach), roof-line (home-depth + eave-reach)], [300, roof-line -300], [300, (roof-line -300) + roof-thickness], [0 - (home-depth + eave-reach), (roof-line (home-depth + eave-reach)) + roof-thickness]], length + 600, on : side + (length / 2), mid : true]
+  slab : extrude [poly [[0 - (home-depth + eave-reach), roof-line (home-depth + eave-reach)], [300, roof-line -300], [300, (roof-line -300) + roof-thickness], [0 - (home-depth + eave-reach), (roof-line (home-depth + eave-reach)) + roof-thickness]], length + 600, on : side + (length / 2), centred : true]
   origin : connector [[0, 0, 0], y]
 
 -- ===== the balcony: the way in to the upper homes, and the shade for the lower ones
@@ -730,7 +730,7 @@ panel : [number |
   column : number - (row - 1 * panel-columns)
   foot : 400 + ((row - 1) * (panel-length + 40))
   middle : 200 + (panel-width / 2) + ((column - 1) * (panel-width + 40))
-  extrude [poly [on-roof [foot, 60], on-roof [foot + panel-length, 60], on-roof [foot + panel-length, 100], on-roof [foot, 100]], panel-width, on : side + middle, mid : true]
+  extrude [poly [on-roof [foot, 60], on-roof [foot + panel-length, 60], on-roof [foot + panel-length, 100], on-roof [foot, 100]], panel-width, on : side + middle, centred : true]
 ]
 solar-panels : part "Solar Panels"
   colour : #1c2b4a

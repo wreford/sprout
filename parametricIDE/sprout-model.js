@@ -42,7 +42,7 @@ poly : [points | sketch-shape with [pieces : [[kind : "poly", points : points, c
 -- a constrained sketch: points, lines and arcs in an indented cell, with rules that a solver satisfies (SolidWorks'
 -- dimensions and relations). It is a shape like any other.
 profile : [drawn | sketch-shape with [pieces : [[kind : "profile", drawn : drawn, cut : false]]]]
-point : [px py fixed : false | [geometry : "point", px : px, py : py, fixed : fixed]]
+point : [x y fixed : false | [geometry : "point", px : x, py : y, fixed : fixed]]
 line : [from to | [geometry : "line", from : from, to : to]]
 arc : [centre from to | [geometry : "arc", centre : centre, from : from, to : to]]
 -- the rules: a line, or two points, kept level or upright; sizes; and relations between lines and arcs
@@ -61,16 +61,17 @@ same : [a b | [rule : "coincident", a : a, b : b]]
 -- a section for a loft: a shape on a plane
 section : [shape on | [shape : shape, on : on]]
 
--- features: each makes, cuts or copies some of a part
-extrude : [shape depth on : top mid : false reverse : false | [feature : "extrude", shape : shape, depth : depth, on : on, mid : mid, reverse : reverse]]
-cut : [shape depth : "through" on : top mid : false reverse : false | [feature : "cut", shape : shape, depth : depth, on : on, mid : mid, reverse : reverse]]
+-- features: each makes, cuts or copies some of a part. (The last inputs of extrude, cut and pattern, mid, direction-2,
+-- count-2 and spacing-2, are the old spellings of centred and the second- inputs, kept so saved models still build.)
+extrude : [shape depth on : top centred : false reverse : false mid : false | [feature : "extrude", shape : shape, depth : depth, on : on, centred : centred, mid : mid, reverse : reverse]]
+cut : [shape depth : "through" on : top centred : false reverse : false mid : false | [feature : "cut", shape : shape, depth : depth, on : on, centred : centred, mid : mid, reverse : reverse]]
 revolve : [shape angle : 360 on : front axis : "v" | [feature : "revolve", shape : shape, angle : angle, on : on, axis : axis, cut : false]]
 revolve-cut : [shape angle : 360 on : front axis : "v" | [feature : "revolve", shape : shape, angle : angle, on : on, axis : axis, cut : true]]
 loft : [sections | [feature : "loft", sections : sections]]
 fillet : [edges radius | [feature : "fillet", edges : edges, size : radius]]
 chamfer : [edges size | [feature : "chamfer", edges : edges, size : size]]
 hole : [at diameter on : top depth : "through" counterbore : false | [feature : "hole", at : at, diameter : diameter, on : on, depth : depth, counterbore : counterbore]]
-pattern : [features direction count spacing direction-2 : false count-2 : 1 spacing-2 : 0 | [feature : "pattern", features : features, direction : direction, count : count, spacing : spacing, direction-2 : direction-2, count-2 : count-2, spacing-2 : spacing-2]]
+pattern : [features direction count spacing second-direction : false second-count : 1 second-spacing : 0 direction-2 : false count-2 : 1 spacing-2 : 0 | [feature : "pattern", features : features, direction : direction, count : count, spacing : spacing, second-direction : second-direction, second-count : second-count, second-spacing : second-spacing, direction-2 : direction-2, count-2 : count-2, spacing-2 : spacing-2]]
 circular : [features axis count angle : 360 centre : [0, 0, 0] | [feature : "circular", features : features, axis : axis, count : count, angle : angle, centre : centre]]
 mirror : [features across : side | [feature : "mirror", features : features, across : across]]
 mirror-body : [across : side | [feature : "mirror", features : "body", across : across]]
@@ -112,7 +113,7 @@ walls : [from to thickness |
   extrude [outside - inside, to @ 2 - (from @ 2), on : top + (from @ 2)]
 ]
 -- a flat bar with round ends from one sketch point to another, this wide and this thick, centred on its plane
-bar : [from to width thickness on : front | extrude [slot [span [from, to], width, at : middle [from, to], turn : angle [from, to]], thickness, on : on, mid : true]]
+bar : [from to width thickness on : front | extrude [slot [span [from, to], width, at : middle [from, to], turn : angle [from, to]], thickness, on : on, centred : true]]
 `;
 
 // every word the vocabulary defines (and the three host words), for completion in the editor; the internal records
@@ -121,7 +122,7 @@ export const VOCABULARY_WORDS = [...VOCABULARY.matchAll(/^([a-z][\w-]*)\s*:/gm)]
 
 // each word's inputs, with their defaults, as the vocabulary writes them: extrude → "shape, depth, on : top, ..."
 export const SIGNATURES = Object.fromEntries([...VOCABULARY.matchAll(/^([a-z][\w-]*)\s*:\s*\[([^|\]]*(?:\[[^\]]*\][^|\]]*)*)\|/gm)]
-  .map(m => [m[1], (m[2].trim().match(/[a-z][\w-]*(?:\s*:\s*(?:\[[^\]]*\]|"[^"]*"|[^\s\]]+))?/g) || []).join(", ")]));
+  .map(m => [m[1], (m[2].trim().match(/[a-z][\w-]*(?:\s*:\s*(?:\[[^\]]*\]|"[^"]*"|[^\s\]]+))?/g) || []).filter(i => !/^(mid|direction-2|count-2|spacing-2)\b/.test(i)).join(", ")]));
 
 // ---- reading Sprout values from JavaScript
 const UNSET_CHECK = v => v === undefined || (window.Sprout3 && v === window.Sprout3.UNSET);
@@ -336,8 +337,8 @@ export function buildSprout(src, api0) {
     const opt = k => field(v, k);
     const sources = list => (isList(list) ? parts(list) : [list]).flatMap(x => { const r = built.get(x); if (!r) throw new Error(`a feature to copy should be one made above in this part`); return r; });
     switch (kind) {
-      case "extrude": return P.extrude(sketchOf(opt("shape"), opt("on")), num(opt("depth"), "depth"), { mid: opt("mid") === true, reverse: opt("reverse") === true });
-      case "cut": return P.cut(sketchOf(opt("shape"), opt("on")), opt("depth") === "through" ? "through" : num(opt("depth"), "depth"), { mid: opt("mid") === true, reverse: opt("reverse") === true });
+      case "extrude": return P.extrude(sketchOf(opt("shape"), opt("on")), num(opt("depth"), "depth"), { mid: opt("centred") === true || opt("mid") === true, reverse: opt("reverse") === true });
+      case "cut": return P.cut(sketchOf(opt("shape"), opt("on")), opt("depth") === "through" ? "through" : num(opt("depth"), "depth"), { mid: opt("centred") === true || opt("mid") === true, reverse: opt("reverse") === true });
       case "revolve": return P.revolve(sketchOf(opt("shape"), opt("on")), num(opt("angle"), "angle"), { axis: opt("axis"), cut: opt("cut") === true });
       case "loft": return P.loft(parts(opt("sections")).map(s => sketchOf(field(s, "shape"), field(s, "on"))));
       case "fillet": case "chamfer": {
@@ -350,8 +351,8 @@ export function buildSprout(src, api0) {
         return P.hole(planeOf(opt("on")), list, num(opt("diameter"), "diameter"), { depth: opt("depth") === "through" ? undefined : num(opt("depth"), "depth"), cbore: cb ? point(cb, 2, "counterbore") : undefined });
       }
       case "pattern": {
-        const d2 = opt("direction-2");
-        return P.linearPattern(sources(opt("features")), direction(opt("direction")), num(opt("count"), "count"), num(opt("spacing"), "spacing"), d2 ? { dir2: direction(d2), count2: num(opt("count-2"), "count-2"), spacing2: num(opt("spacing-2"), "spacing-2") } : {});
+        const second = opt("second-direction"), d2 = second || opt("direction-2"), w = second ? "second-" : "", z = second ? "" : "-2";
+        return P.linearPattern(sources(opt("features")), direction(opt("direction")), num(opt("count"), "count"), num(opt("spacing"), "spacing"), d2 ? { dir2: direction(d2), count2: num(opt(`${w}count${z}`), `${w}count${z}`), spacing2: num(opt(`${w}spacing${z}`), `${w}spacing${z}`) } : {});
       }
       case "circular": return P.circularPattern(sources(opt("features")), direction(opt("axis")), num(opt("count"), "count"), { angle: num(opt("angle"), "angle"), center: point(opt("centre"), 3, "centre") });
       case "mirror": return P.mirror(opt("features") === "body" ? "body" : sources(opt("features")), planeOf(opt("across")));
