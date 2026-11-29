@@ -607,10 +607,12 @@ function jointsAt(k, keep) {
 async function runClip(record) {
   if (shooting || !model) return; shooting = true; if (animating) animate(null); shootControls();
   const keep = JSON.parse(JSON.stringify(jointValues)), [w, h] = FRAMES[shoot.frame];
+  const t0 = performance.now();
   try {
     const blob = await view.clip({ w, h, seconds: +shoot.seconds, move: shoot.move, record, format: shoot.format, fps: +shoot.fps, backdrop: view.look.backdrop,
       onFrame: k => { if (k < 0) { if (keep.__spread !== undefined) { spread = keep.__spread; delete keep.__spread; } jointValues = keep; moveJoints(); view.setReveal(null); } else jointsAt(k, keep); },
-      onProgress: k => progress(k, (record ? "Recording " : "Preview ") + Math.round(k * +shoot.seconds * 10) / 10 + " s") });
+      onProgress: k => { const spent = (performance.now() - t0) / 1000, left = k > 0.04 ? spent * (1 - k) / k : null;
+        progress(k, (record ? "Recording " : "Preview ") + Math.round(k * +shoot.seconds * 10) / 10 + " s of " + shoot.seconds + (left !== null && left > 3 ? ` · about ${left > 90 ? Math.round(left / 60) + " min" : Math.round(left) + " s"} left` : "")); } });
     if (blob) { save(blob, `${fileBase()}-${shoot.move}.${blob.type.includes("mp4") ? "mp4" : "webm"}`); toast("Clip saved"); }
   } catch (e) { toast("Couldn't record: " + e.message); }
   finally { shooting = false; progress(null); shootControls(); }
