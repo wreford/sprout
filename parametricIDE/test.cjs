@@ -236,7 +236,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["tysbyke", "house", "fourplex", "hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["tysbyke", "house", "fourplex", "rack", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();
@@ -337,6 +337,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       ok(read.a.read === 3 && read.a.matched === 2 && read.a.unmatched === 1 && read.windows && read.roofing && read.b.matched === 1 && read.shell && read.done === "done" && !read.broken, `P6 import: an XER moves the windows and records roofing's start in the code (${read.a.matched} of ${read.a.read} activities matched), a CSV records the shell finished, and the clashes follow (${read.clashes})`);
       ok(f.light && f.light.height === 68.5 && f.sunAt.join() === "0,68.5" && f.self, "fourplex: the model lights itself with its own midsummer sun (the word light), and its parts shade each other");
+    }
+    if (id === "rack") {
+      // the pipe-rack module: valve V-102 says what it is, its flanges are compared, the checks stand where they stand,
+      // the schedule finds two crews in one place, and a click on the handwheel opens the valve
+      const rack = await page.evaluate(async () => {
+        const m = PIDE.model, s = PIDE.schedule, w = PIDE.workClashes, by = Object.fromEntries(m.checks.map(c => [c.name, c.status]));
+        const out = { valve: PIDE.tree().find(t => /Gate Valve<1>/.test(t)), spec: m.parts.find(p => p.tag === "V-102").spec, flanges: m.checks.filter(c => c.joint && c.status === "checked, passed").length, by, count: PIDE.tree().find(t => /^Checks /.test(t)),
+          critical: s.rows.filter(p => p.critical).map(p => p.name).join(" > "), clashes: w.found.map(x => `${x.a} x ${x.b} ${x.days}`).join("; "), unplaced: w.unplaced, held: PIDE.standing("valve-in", s.last, true), clash: PIDE.view.bodies.length };
+        PIDE.playMode(true); const top = PIDE.boxOf("c:Stem<1>").max[1]; PIDE.playClick("Handwheel<1>"); await new Promise(r => setTimeout(r, 3200)); out.rise = PIDE.boxOf("c:Stem<1>").max[1] - top; out.worked = PIDE.counters["times-worked"]; PIDE.playMode(false);
+        return out;
+      });
+      ok(/V-102 · valve/.test(rack.valve) && rack.spec.rating === 300 && rack.flanges === 6 && rack.by.rated === "checked, passed" && rack.by.growth === "analysis needed" && rack.by.reach === "not checked" && rack.count === "Checks 1 analysis needed · 1 not checked · 8 passed", `rack: V-102 says what it is and is rated ${rack.spec.rating} psi; six flange comparisons pass; ${rack.count}`);
+      ok(rack.critical === "footings-poured > steel-up > steam-spools > valve-in > pressure-test" && rack.clashes === "utility-in x tray-in 3" && rack.unplaced === 1 && rack.held === "held" && near(rack.rise, 160, 1) && rack.worked === 1, `rack: critical path ${rack.critical}; the utility and tray crews share a workspace for 3 days; the valve's install is held until it is delivered; a click on the handwheel raises the stem ${Math.round(rack.rise)} mm`);
     }
     if (id === "house") {
       const h = await page.evaluate(() => { const b0 = PIDE.boxOf("c:Sliding Door<1>"), d0 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 3900); PIDE.joint("Hinge1", "angle", 90); const b1 = PIDE.boxOf("c:Sliding Door<1>"), d1 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 0); PIDE.joint("Hinge1", "angle", 0); return { slid: b1.min[0] - b0.min[0], doorDeep: d1.max[2] - d1.min[2], comps: PIDE.model.assembly.comps.length }; });

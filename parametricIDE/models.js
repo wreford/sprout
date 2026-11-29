@@ -891,11 +891,176 @@ fourplex : assembly "Efficient Fourplex"
   planting : package ["CWA-5 garden", 2027-05-10, 2027-05-21, installs : [lawn] .. trunks .. crowns, after : [shutters-on]]
 `;
 
+const RACK = `-- A pipe-rack module: a steel rack carrying a steam line with a gate valve, V-102,
+-- a utility line and a cable tray. It is more than shapes: each thing says what
+-- it is and what it is rated for, the flanges that are bolted together are
+-- compared, the checks say where they stand, and the schedule shows who is
+-- building what on each day. X runs along the rack, Y up, Z across; sizes in mm.
+bay : 6000                 -- column spacing along the rack
+bays : 2
+rack-width : 4000
+lower-level : 4000         -- top of steel, where the steam line runs
+upper-level : 6000         -- top of steel, where the utility line and the tray run
+design-pressure : 250      -- psi, the steam line
+valve-rating : 300         -- psi, what V-102 is rated for
+flange-class : 300
+
+length : bay * bays
+frame-places : range (bays + 1) collect [number | number - 1 * bay]
+steam-across : 1200        -- where the steam line lies across the rack
+steam-height : lower-level + 184
+valve-place : bay * 1.5    -- V-102 stands in the middle of the second bay
+utility-across : 1000
+tray-across : 1900
+
+-- a pipe along the rack, seen end on: its outside size, from one place to another
+pipe-run : [start end height across outside | extrude [circle [outside / 2, at : [0 - across, height]] - (circle [outside / 2 - 7, at : [0 - across, height]]), end - start, on : side + (start + end / 2), centred : true]]
+-- a flange at one place along a pipe
+flange-at : [where height across | extrude [circle [160, at : [0 - across, height]] - (circle [77, at : [0 - across, height]]), 38, on : side + where, centred : true]]
+-- what a 6 inch class 300 raised-face flange offers the one it is bolted to
+steam-flange : [size : 6, class : flange-class, facing : "raised"]
+
+-- ===== the footings
+pads : part "Footings"
+  colour : #c9c4ba
+  kind : "foundation"
+  near-blocks : frame-places collect [along | block [[along - 500, -600, -500], [along + 500, 0, 500]]]
+  far-blocks : frame-places collect [along | block [[along - 500, -600, rack-width - 500], [along + 500, 0, rack-width + 500]]]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== the steel: three frames, tied along both sides at each level
+frame : part "Steel Frame"
+  colour : #5f6b76
+  kind : "structure"
+  spec : [grade : "S355", bays : bays]
+  near-columns : frame-places collect [along | block [[along - 125, 0, -125], [along + 125, upper-level, 125]]]
+  far-columns : frame-places collect [along | block [[along - 125, 0, rack-width - 125], [along + 125, upper-level, rack-width + 125]]]
+  lower-beams : frame-places collect [along | block [[along - 100, lower-level - 300, 0], [along + 100, lower-level, rack-width]]]
+  upper-beams : frame-places collect [along | block [[along - 100, upper-level - 300, 0], [along + 100, upper-level, rack-width]]]
+  near-ties : [lower-level, upper-level] collect [level | block [[0, level - 550, -100], [length, level - 320, 100]]]
+  far-ties : [lower-level, upper-level] collect [level | block [[0, level - 550, rack-width - 100], [length, level - 320, rack-width + 100]]]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== the steam line, in two spools with V-102 between their flanges
+upstream : part "Steam Spool A"
+  colour : #d9a441
+  kind : "pipe"
+  tag : "L-101-A"
+  spec : [size : 6, rating : 300, service : "steam"]
+  run : pipe-run [-600, valve-place - 220, steam-height, steam-across, 168]
+  flange : flange-at [valve-place - 220, steam-height, steam-across]
+  shoes : [0, bay] collect [along | block [[along - 150, lower-level, steam-across - 60], [along + 150, lower-level + 100, steam-across + 60]]]
+  to-valve : connector [[valve-place - 201, steam-height, steam-across], x, spec : steam-flange]
+  origin : connector [[0, 0, 0], y]
+
+downstream : part "Steam Spool B"
+  colour : #d9a441
+  kind : "pipe"
+  tag : "L-101-B"
+  spec : [size : 6, rating : 300, service : "steam"]
+  run : pipe-run [valve-place + 220, length + 600, steam-height, steam-across, 168]
+  flange : flange-at [valve-place + 220, steam-height, steam-across]
+  shoes : [length] collect [along | block [[along - 150, lower-level, steam-across - 60], [along + 150, lower-level + 100, steam-across + 60]]]
+  from-valve : connector [[valve-place + 201, steam-height, steam-across], x, spec : steam-flange]
+
+-- ===== V-102: a gate valve. It knows what it is and what it is rated for, and its
+-- flanges say what they need of the pipe they are bolted to.
+valve : part "Gate Valve"
+  colour : #7d8791
+  kind : "valve"
+  tag : "V-102"
+  spec : [rating : valve-rating, size : 6, body : "cast steel"]
+  inlet-flange : flange-at [valve-place - 182, steam-height, steam-across]
+  outlet-flange : flange-at [valve-place + 182, steam-height, steam-across]
+  body : extrude [circle [105, at : [0 - steam-across, steam-height]], 330, on : side + valve-place, centred : true]
+  bonnet : extrude [circle [95, at : [valve-place, 0 - steam-across]], 330, on : top + steam-height]
+  bonnet-flange : extrude [circle [140, at : [valve-place, 0 - steam-across]], 30, on : top + (steam-height + 180)]
+  yoke : extrude [rect [60, 40, at : [valve-place - 80, 0 - steam-across]] + (rect [60, 40, at : [valve-place + 80, 0 - steam-across]]), 330, on : top + (steam-height + 330)]
+  stem-bore : cut [circle [18, at : [valve-place, 0 - steam-across]], 450, on : top + (steam-height + 680)]   -- the stem slides in this
+  inlet : connector [[valve-place - 201, steam-height, steam-across], x, spec : steam-flange]
+  outlet : connector [[valve-place + 201, steam-height, steam-across], x, spec : steam-flange]
+  stem-guide : connector [[valve-place, steam-height + 660, steam-across], y]
+
+stem : part "Stem"
+  colour : #c9ced6
+  rod : extrude [circle 16, 420, reverse : true]
+  top-end : connector [[0, 0, 0], y]
+
+wheel : part "Handwheel"
+  colour : #b8402f
+  rim : extrude [circle 180 - (circle 152), 24]
+  spokes : extrude [rect [320, 26] + (rect [26, 320]), 14, on : top + 5]
+  hub : extrude [circle 34, 40]
+  centre : connector [[0, 0, 0], y]
+
+-- ===== the utility line and the cable tray, side by side on the upper level
+utility : part "Utility Line"
+  colour : #4f8fb0
+  kind : "pipe"
+  tag : "L-205"
+  spec : [size : 4, rating : 150, service : "cooling water"]
+  run : pipe-run [-600, length + 600, upper-level + 157, utility-across, 114]
+  shoes : frame-places collect [along | block [[along - 120, upper-level, utility-across - 50], [along + 120, upper-level + 100, utility-across + 50]]]
+  origin : connector [[0, 0, 0], y]
+
+cables : part "Cable Tray"
+  colour : #a9b0b7
+  kind : "cable tray"
+  spec : [width : 600]
+  floor : block [[-300, upper-level, tray-across - 300], [length + 300, upper-level + 12, tray-across + 300]]
+  sides : [tray-across - 300, tray-across + 288] collect [across | block [[-300, upper-level, across], [length + 300, upper-level + 100, across + 12]]]
+  origin : connector [[0, 0, 0], y]
+
+-- the module lights itself: a mid-morning sun from the south-east
+sun : light [height : 48, around : 40]
+
+-- ===== checks: each says where it stands. One that has not been run has not passed.
+rated : check ["V-102 is rated for the line's design pressure", valve-rating >= design-pressure]
+supported : check ["no more than 6 m between pipe supports", bay <= 6000]
+growth : check ["pipe stress at V-102 when the line heats up", analysis-needed]
+reach : check ["the handwheel can be reached from a platform"]
+
+-- ===== put it together
+module : assembly "Pipe-Rack Module"
+  footings : add pads
+  held : fixed footings
+  steel : add frame
+  spool-a : add upstream
+  utility-line : add utility
+  tray : add cables
+  placed : [steel, spool-a, utility-line, tray] collect [piece | coincident [footings origin, piece origin]]
+  v-102 : add valve
+  spool-b : add downstream
+  -- the two bolted joints: each side's flange says its size, class and facing, and the mate compares them
+  inlet-joint : coincident [spool-a to-valve, v-102 inlet]
+  outlet-joint : coincident [v-102 outlet, spool-b from-valve]
+  valve-stem : add stem
+  handwheel : add wheel
+  stem-rise : slider [v-102 stem-guide, valve-stem top-end, at : 0, min : 0, max : 160]
+  wheel-turn : hinge [valve-stem top-end, handwheel centre, angle : 0, min : 0, max : 1440]
+  -- play: click the handwheel and the valve opens, four turns and the stem rising; click again to close it
+  times-worked : counter 0
+  work-valve : on-click [handwheel, [toggle [wheel-turn, 0, 1440, over : 3], toggle [stem-rise, 0, 160, over : 3], increase times-worked]]
+  -- how it comes apart: the lines lift off the steel
+  apart : [explode [spool-a, [0, 1800, 0]], explode [spool-b, [0, 1800, 0]], explode [v-102, [0, 2600, 0]], explode [valve-stem, [0, 2600, 0]], explode [handwheel, [0, 2600, 0]], explode [utility-line, [0, 1500, 0]], explode [tray, [0, 1500, 2500]]]
+  -- ===== the schedule: one work area, six crews. Open Schedule in the view's toolbar and drag the day.
+  steel-delivered : gate ["steel on site", 2027-06-04, passed : true]
+  valve-delivered : gate ["V-102 delivered and inspected", 2027-07-02]
+  footings-poured : package ["CWA-10 rack", 2027-06-01, 2027-06-11, installs : [footings], started : 2027-06-01, finished : 2027-06-10]
+  steel-up : package ["CWA-10 rack", 2027-06-14, 2027-06-25, installs : [steel], after : [footings-poured, steel-delivered], started : 2027-06-14]
+  steam-spools : package ["CWA-10 rack", 2027-06-28, 2027-07-07, installs : [spool-a, spool-b], after : [steel-up]]
+  valve-in : package ["CWA-10 rack", 2027-07-08, 2027-07-09, installs : [v-102, valve-stem, handwheel], after : [steam-spools, valve-delivered], room : 800]
+  utility-in : package ["CWA-10 rack", 2027-07-01, 2027-07-07, installs : [utility-line], after : [steel-up]]
+  tray-in : package ["CWA-10 rack", 2027-07-05, 2027-07-09, installs : [tray], after : [steel-up]]
+  pressure-test : package ["CWA-10 rack", 2027-07-12, 2027-07-13, after : [valve-in, utility-in]]
+`;
+
 export const EXAMPLES = [
   { id: "walkthrough", title: "Walkthrough: hinged bracket", tour: true },
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
   { id: "house", title: "A modern house", code: HOUSE },
   { id: "fourplex", title: "An efficient fourplex", code: FOURPLEX },
+  { id: "rack", title: "A pipe-rack module with valve V-102", code: RACK },
   { id: "hinge", title: "Hinged bracket (finished)", code: bracketAt(13) },
   { id: "bracket", title: "Constrained L-bracket", code: BRACKET },
   { id: "pulley", title: "Flanged pulley", code: PULLEY },

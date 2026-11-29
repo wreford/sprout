@@ -411,7 +411,8 @@ export function buildSprout(src, api0) {
     A.motions = [];   // joints driven from time: { mate, key, at(seconds), length, code, line }
     A.packages = []; A.gates = [];   // the schedule: work packages and gates, with days counted from 1 January 1970
     const workOf = new Map(), day = (x, what) => { if (x && typeof x.days === "number") return x.days; throw new Error(`${what} should be a date, like 2027-03-01, not ${describe(x)}`); };
-    const listOf = x => x === undefined || x === false ? [] : isList(x) ? parts(x) : [x];
+    const empty = x => x && typeof x === "object" && typeof x.field === "function" && !parts(x).length && !Sprout.fieldsOf(x).size;
+    const listOf = x => x === undefined || x === false || empty(x) ? [] : isList(x) ? parts(x) : [x];
     A.explodes = [];   // the exploded view, when the code says how: { component, by: [x, y, z], code, line }
     A.events = []; A.counters = [];   // what it does while played: { on, component | key | test, actions, code, line }; numbers it keeps
     const counterOf = new Map();
