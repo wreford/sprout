@@ -6,23 +6,32 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 // ===================================================================== highlighting
 // Sprout: `--` comments, "text" (with [bits] worked in), numbers, #colours, kebab-case names
 const KEYWORDS = new Set(["else", "with", "collect", "keep", "fold", "each", "times", "range", "match", "cond", "and", "or", "not", "print", "pi", "true", "false", "any", "first", "last", "length", "windows", "collect-flat", "sin", "cos", "sqrt", "abs", "round", "max", "min"]);
-const MODELING = new Set(["part", "assembly", "add", "extrude", "cut", "revolve", "revolve-cut", "loft", "section", "fillet", "chamfer", "hole", "pattern", "circular", "mirror", "mirror-body", "connector", "rect", "circle", "slot", "polygon", "poly", "top", "front", "side", "plane-through", "fixed", "coincident", "concentric", "hinge", "slider", "radians", "degrees", "x", "y", "z"]);
-const TOKEN = /(--.*$)|("(?:[^"\\]|\\.)*"?)|(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*(?:-[A-Za-z_][\w]*)*)|(\.\.|[-+*/%=<>!&|?:@]+)/g;
+// the modelling words, by kind: what makes features, the shapes, the planes and directions, and the mates
+const FEATURES = new Set(["part", "assembly", "add", "extrude", "cut", "revolve", "revolve-cut", "loft", "section", "fillet", "chamfer", "hole", "pattern", "circular", "mirror", "mirror-body", "connector", "profile"]);
+const SHAPES = new Set(["rect", "circle", "slot", "polygon", "poly", "point", "line", "arc", "horizontal", "vertical", "length", "distance", "across", "upward", "radius", "equal", "parallel", "perpendicular", "tangent", "same"]);
+const PLACES = new Set(["top", "front", "side", "plane-through", "x", "y", "z", "radians", "degrees"]);
+const MATES = new Set(["fixed", "coincident", "concentric", "hinge", "slider"]);
+const MODELING = new Set([...FEATURES, ...SHAPES, ...PLACES, ...MATES]);
+const kindOf = t => FEATURES.has(t) ? "a" : SHAPES.has(t) ? "sh" : PLACES.has(t) ? "pl" : "mt";
+const TOKEN = /(--.*$)|("(?:[^"\\]|\\.)*"?)|(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*(?:-[A-Za-z_][\w]*)*)|(\.\.|[-+*/%=<>!&|?:@]+)|([\[\]()])/g;
+// a string's [bits] are Sprout worked into the text
+const stringHtml = t => esc(t).replace(/\[[^\]]*\]/g, m => `</i><i class="si">${m}</i><i class="s">`);
 export function highlightLine(line) {
-  let out = "", at = 0, m;
+  let out = "", at = 0, m, depth = 0;
   TOKEN.lastIndex = 0;
   while ((m = TOKEN.exec(line))) {
     out += esc(line.slice(at, m.index)); at = TOKEN.lastIndex;
-    const [t, comment, str, num, word, op] = m;
+    const [t, comment, str, num, word, op, bracket] = m;
     if (comment) out += `<i class="c">${esc(t)}</i>`;
-    else if (str) out += `<i class="s">${esc(t)}</i>`;
+    else if (str) out += `<i class="s">${stringHtml(t)}</i>`;
     else if (num && t[0] === "#") {
       // a colour literal wears its colour: the same characters, so the text area below still lines up
       const h = t.length === 4 ? t.slice(1).split("").map(c => c + c).join("") : t.slice(1, 7), r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
       out += `<i class="n col" style="background:#${h};color:${0.299 * r + 0.587 * g + 0.114 * b > 150 ? "#111" : "#fff"}">${t}</i>`;
     }
     else if (num) out += `<i class="n">${t}</i>`;
-    else if (word) out += KEYWORDS.has(t) ? `<i class="k">${t}</i>` : MODELING.has(t) ? `<i class="a">${t}</i>` : /^\s*$/.test(line.slice(0, m.index)) && /^\s*:/.test(line.slice(TOKEN.lastIndex)) ? `<i class="m">${t}</i>` : esc(t);
+    else if (bracket) { const opening = t === "[" || t === "("; if (!opening) depth--; out += `<i class="b${((depth % 3) + 3) % 3}">${t}</i>`; if (opening) depth++; }
+    else if (word) out += t === "true" || t === "false" ? `<i class="bo">${t}</i>` : KEYWORDS.has(t) ? `<i class="k">${t}</i>` : MODELING.has(t) ? `<i class="${kindOf(t)}">${t}</i>` : /^\s*$/.test(line.slice(0, m.index)) && /^\s*:/.test(line.slice(TOKEN.lastIndex)) ? `<i class="m">${t}</i>` : esc(t);
     else if (op) out += `<i class="o">${esc(t)}</i>`;
   }
   return out + esc(line.slice(at));
