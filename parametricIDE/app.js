@@ -1325,6 +1325,9 @@ function walkRecord(on = !walkRec) {
 $("#walkRec").onclick = () => walkRecord();
 $("#vp").addEventListener("pointerdown", e => {
   if (!view.walk || e.pointerType === "touch") return;
+  // a middle click switches the view; a right click opens the menu for what the cross (or the pointer) is on
+  if (e.button === 1) { e.preventDefault(); walkView(); return; }
+  if (e.button === 2) { const hit = document.pointerLockElement ? view.walk.ahead(1e9) : view.walkPick(e.clientX, e.clientY); if (document.pointerLockElement) document.exitPointerLock(); if (hit) openMenu({ ...hit, normal: null }, { clientX: document.pointerLockElement ? innerWidth / 2 : e.clientX, clientY: document.pointerLockElement ? innerHeight / 2 : e.clientY }); return; }
   if (document.pointerLockElement !== $("#vp").querySelector("canvas")) { const c = $("#vp").querySelector("canvas"); if (c.requestPointerLock) try { const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {} }
   else walkUse();
 });
@@ -1430,7 +1433,7 @@ function menuFor(hit) {
     const clicks = playing ? events().filter(e => e.on === "click" && b.comp && e.component === b.comp.name) : [];
     items.push({ head: who, note: [whatIs(p), hit.rec ? hit.rec.name : ""].filter(Boolean).join(" · ") });
     for (const e of clicks) items.push([eventText(e), () => act(e.actions), ""]);
-    items.push(["Zoom to it", () => view.zoomTo(key), "double-click"], ["Turn about this point", () => view.pivotAt(hit.point), "middle-click"]);
+    if (!view.walk) items.push(["Zoom to it", () => view.zoomTo(key), "double-click"], ["Turn about this point", () => view.pivotAt(hit.point), "middle-click"]);
     items.push(["Hide it", () => { hoverKey = key; hideTarget(); }, "H"], [isolated === key ? "Show the rest" : "Show only this", () => { hoverKey = key; isolate(); }, "U"], [xrayKeys.has(key) ? "Make it solid" : "See through it", () => { hoverKey = key; xray(); }, "X"]);
     if (hiddenKeys.size || isolated) items.push(["Show everything", showAll, "Shift+H"]);
     items.push({ line: true });
@@ -1439,7 +1442,7 @@ function menuFor(hit) {
     items.push(["Measure from here", () => { toggleInspect(true, false); setMeasuring(true); measurePick(hit); }, ""]);
     const axis = "xyz"[[0, 1, 2].reduce((m, i) => Math.abs(n[i]) > Math.abs(n[m]) ? i : m, 0)];
     items.push([`Cut a section through here (${axis.toUpperCase()})`, () => sectionThrough(axis, hit.point), ""]);
-    items.push(["Walk from here", () => walkFrom(hit), "G"]);
+    if (!view.walk) items.push(["Walk from here", () => walkFrom(hit), "G"]);
     items.push({ line: true }, ["Copy its name", async () => { try { await navigator.clipboard.writeText(who); toast(`Copied “${who}”`); } catch (e) { prompt("Copy this:", who); } }, ""]);
     items.push(["Download it as an STL", () => { save(new Blob([toSTL([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }])], { type: "model/stl" }), fileWord(p.name) + ".stl"); toast(`${p.name} downloaded as an STL`); }, ""]);
   } else {
