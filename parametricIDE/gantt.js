@@ -57,7 +57,8 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
       const bx = x(r.start), bw = Math.max(dayWidth * 0.6, x(r.finish + 1) - bx);
       out.push(`<rect x="${bx}" y="${top + 5}" width="${bw}" height="${ROW - 12}" rx="3" class="bar" data-bar="${esc(r.name)}"/>`);
       out.push(`<rect x="${bx + bw - 6}" y="${top + 5}" width="6" height="${ROW - 12}" class="grip" data-grip="${esc(r.name)}"/>`);
-      if (stand) out.push(`<text x="${bx + bw + 6}" y="${mid + 4}" class="stand">${esc(stand)}</text>`);
+      const spend = costs && costs.get(r.name);
+      if (stand || spend) out.push(`<text x="${bx + bw + 6}" y="${mid + 4}" class="stand">${[spend ? esc(money(spend)) : "", esc(stand)].filter(Boolean).join(" · ")}</text>`);
       // as recorded: a thin bar from when it started to when it finished (or to the day shown, if it is still going)
       if (real && r.started !== null) { const end = r.finished !== null ? r.finished : Math.max(r.started, day ?? r.started); out.push(`<rect x="${x(r.started)}" y="${top + ROW - 6}" width="${Math.max(3, x(end + 1) - x(r.started))}" height="4" class="actual${r.finished !== null ? "" : " going"}"/>`); }
     } else {
