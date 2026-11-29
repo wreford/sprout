@@ -71,6 +71,7 @@ export const FINISHES = {
   gloss: { label: "Gloss", roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 },
   metal: { label: "Metal", roughness: 0.3, metalness: 1 },
   chrome: { label: "Chrome", roughness: 0.05, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.02 },
+  clay: { label: "Clay" },
   blueprint: { label: "Blueprint" },
 };
 const PRINT = { face: 0x2b5fa6, edge: 0xffffff, picked: 0x6fa3ec };
@@ -99,6 +100,7 @@ function envMap(renderer, [sky, horizon, ground, panels]) {
 function surface(color, finish) {
   const f = FINISHES[finish] || FINISHES.cad, common = { color, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide };
   if (finish === "cad" || !FINISHES[finish]) return new THREE.MeshPhongMaterial({ ...common, specular: 0x2a2f36, shininess: 48 });
+  if (finish === "clay") { const m = new THREE.MeshStandardMaterial({ ...common, color: 0xd9cfc1, roughness: 0.86, metalness: 0 }); m.userData.fixed = 0xd9cfc1; return m; }
   if (finish === "blueprint") { const m = new THREE.MeshBasicMaterial({ ...common, color: PRINT.face }); m.userData.fixed = PRINT.face; return m; }
   const { label, ...p } = f; return new THREE.MeshPhysicalMaterial({ ...common, ...p });
 }
