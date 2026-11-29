@@ -338,3 +338,4 @@ body.playing #vp{cursor:pointer}
 #planNotes .clash b{font-weight:700}#planNotes p{margin:4px 0;color:#444}
 #viewPane.planning #timeline{display:none}
 #planNotes button{height:26px;padding:0 10px;border-radius:8px;border:1px solid #c9c9c9;background:#fff;font:600 12px var(--sans);color:#333;cursor:pointer}#planNotes button.on{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
+#timeline button[hidden]{display:none}

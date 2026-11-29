@@ -473,11 +473,14 @@ function tone(pitch, length = 0.15, shape = "sine", loud = 0.2) {
 const SOUNDS = { click: () => tone(1800, 0.03, "square", 0.08), beep: () => tone(880, 0.12), bell: () => { tone(1320, 0.9, "sine", 0.18); tone(1980, 0.6, "sine", 0.07); }, thud: () => tone(70, 0.18, "sine", 0.4) };
 function act(actions) {
   for (const a of actions) {
-    if (a.do === "move" || a.do === "toggle") {
+    if (a.do === "move" || a.do === "toggle" || a.do === "nudge") {
       const k = a.mate + "." + a.key, now = solved.values[a.mate][a.key], going = tweens.has(k) ? tweens.get(k).to : now;
-      const to = a.do === "move" ? a.to : Math.abs(going - a.other) < Math.abs(going - a.one) ? a.one : a.other;   // toggle heads for whichever end it is not at
+      const d = model.assembly.mates.find(m => m.name === a.mate).dofs.find(x => x.key === a.key);
+      const to = a.do === "move" ? a.to : a.do === "nudge" ? Math.max(d.min, Math.min(d.max, going + a.by))   // nudge goes on from where the joint is heading, and stops at its limits
+        : Math.abs(going - a.other) < Math.abs(going - a.one) ? a.one : a.other;   // toggle heads for whichever end it is not at
       tweens.set(k, { mate: a.mate, key: a.key, from: now, to, t0: performance.now(), over: a.over * 1000 }); taken.add(k);
-    } else if (a.do === "tone") tone(a.pitch, a.length);
+    } else if (a.do === "release") { const k = a.mate + "." + a.key; tweens.delete(k); taken.delete(k); }   // the model's own motion has the joint again
+    else if (a.do === "tone") tone(a.pitch, a.length);
     else if (a.do === "sound") (SOUNDS[a.name] || SOUNDS.click)();
     else if (a.do === "increase") counters[a.counter] = (counters[a.counter] || 0) + a.by;
     else if (a.do === "put") counters[a.counter] = a.value;
@@ -526,7 +529,8 @@ function playNote() {
 // their values for that time and the assembly is solved again; the parts are not rebuilt.
 const clock = { time: 0, playing: false, from: 0, loop: true };
 const motions = () => (model && model.assembly && model.assembly.motions) || [];
-const clockLength = () => Math.max(0, ...motions().map(m => m.length)) || 10;   // the longest keyframes; ten seconds for motions without an end
+const clockLength = () => Math.max(0, ...motions().map(m => m.length)) || 10;   // the longest keyframes; ten seconds on the bar for motions without an end
+const endless = () => !motions().some(m => m.length);   // only words of time, no keyframes: the clock runs on and never goes round
 // the joints as the model's motions have them at a time (the bar and the Studio both ask)
 function pose(time) {
   let wrong = null;
@@ -558,15 +562,15 @@ function timeline() {
   if (bar.hidden === has) { bar.hidden = !has; $("#viewPane").classList.toggle("moving", has); }
   if (!has) { clock.playing = false; return; }
   $("#tlPlay").textContent = clock.playing ? "❚❚" : "▶"; $("#tlPlay").setAttribute("aria-label", clock.playing ? "Pause" : "Play");
-  const t = $("#tlTime"); t.max = L; if (document.activeElement !== t || clock.playing) t.value = clock.time;
-  $("#tlNow").textContent = `${clock.time.toFixed(1)} / ${fmt(L, 1)} s`; $("#tlLoop").setAttribute("aria-pressed", clock.loop);
+  const t = $("#tlTime"); t.max = L; if (document.activeElement !== t || clock.playing) t.value = endless() ? clock.time % L : clock.time;
+  $("#tlNow").textContent = endless() ? `${clock.time.toFixed(1)} s` : `${clock.time.toFixed(1)} / ${fmt(L, 1)} s`; $("#tlLoop").setAttribute("aria-pressed", clock.loop); $("#tlLoop").hidden = endless();
 }
 (function tick() {
   requestAnimationFrame(tick);
   if (playing) playStep();
   if (clock.playing && motions().length) {
     const L = clockLength(); let t = (performance.now() - clock.from) / 1000;
-    if (t >= L) { if (clock.loop) { clock.from += L * 1000 * Math.floor(t / L); t = t % L; } else { t = L; clock.playing = false; } }
+    if (t >= L && !endless()) { if (clock.loop) { clock.from += L * 1000 * Math.floor(t / L); t = t % L; } else { t = L; clock.playing = false; } }
     setTime(t);
   }
   if (!animating || !model || !model.assembly) return;
@@ -1203,7 +1207,7 @@ function help() {
   <tr><td><code>wave : animate [swing, [time | 60 * (time sin)]]</code><br><code>nod : animate [swing, keyframes [[0, 0], [1, 60], [2, 0]]]</code></td><td>in an assembly: a joint driven from time. The motion is a word of the time in seconds, or <code>keyframes</code>, a list of <code>[time, value]</code> it passes through (eased, and round again, unless <code>animate</code> is given <code>smooth : false</code> or <code>repeat : false</code>). Play, pause and drag the time on the bar under the view; the parts are not rebuilt, only moved</td></tr>
   <tr><td><code>frame : package ["CWA-2", 2027-03-15, 2027-04-02, installs : [walls], after : [groundworks]]</code><br><code>permit : gate ["permit granted", 2027-02-26, passed : true]</code></td><td>the schedule, in an assembly: a work package is one crew's work, with its area, its planned start and finish (dates are written like that), what it installs and what it waits for; <code>started</code> and <code>finished</code> take the days it really did. A <code>gate</code> must be passed first. Schedule in the view's toolbar (W) shows the model as it stands on any day, as planned or as recorded; the critical path; starts that are out of order; and crews planned into the same place on the same days (each has <code>room : 500</code> round what it installs). Import P6 reads dates from an XER or CSV file into the code</td></tr>
   <tr><td><code>lifted : explode [roof, [0, 3000, 0]]</code></td><td>in an assembly: how it comes apart for the exploded view (Inspect, and the Studio's Explode): the component moves that far when fully apart. With none, the view spreads everything from the middle by itself</td></tr>
-  <tr><td><code>open : on-click [front-door, toggle [swing, 0, 90]]</code><br><code>steer : on-key ["ArrowLeft", move [steering, -30, over : 0.2]]</code><br><code>chime : when [[now | now swing > 80], sound "bell"]</code></td><td>events, in an assembly, for the Play button (P): what happens when a component is clicked, a key is pressed, or a test of how things stand <code>now</code> becomes true (<code>now</code> has each joint under its name, each counter, and <code>time</code>). Actions: <code>move</code> and <code>toggle</code> a joint over some seconds, <code>tone [440, 0.2]</code>, <code>sound "click"</code> (or bell, beep, thud), and for a number kept with <code>opened : counter 0</code>, <code>increase opened</code>, <code>decrease opened</code> and <code>put [opened, 0]</code>. Several at once go in a list. Stop puts everything back as written</td></tr>
+  <tr><td><code>open : on-click [front-door, toggle [swing, 0, 90]]</code><br><code>steer : on-key ["ArrowLeft", move [steering, -30, over : 0.2]]</code><br><code>chime : when [[now | now swing > 80], sound "bell"]</code></td><td>events, in an assembly, for the Play button (P): what happens when a component is clicked, a key is pressed, or a test of how things stand <code>now</code> becomes true (<code>now</code> has each joint under its name, each counter, and <code>time</code>). Actions: <code>move</code>, <code>nudge [turn, 15]</code> (on by that much from where it is) and <code>toggle</code> a joint over some seconds, <code>release</code> it back to its <code>animate</code>, <code>tone [440, 0.2]</code>, <code>sound "click"</code> (or bell, beep, thud), and for a number kept with <code>opened : counter 0</code>, <code>increase opened</code>, <code>decrease opened</code> and <code>put [opened, 0]</code>. Several at once go in a list. Stop puts everything back as written</td></tr>
   <tr><td><code>fits : check ["steps no higher than 190", step-rise &lt;= 190]</code></td><td>a check, at the top level or in an assembly. It always says where it stands: <i>checked, passed</i> or <i>checked, failed</i> when given true or false; <i>not checked</i> when given nothing; or <code>not-applicable</code>, <code>analysis-needed</code>, <code>analysis-done</code>, <code>inconclusive</code>. When two connectors that carry a <code>spec</code> are mated, each thing they both name is compared for you. Not checked is never counted as passed</td></tr>
   <tr><td><code>sun : light [height : 35, around : 150]</code></td><td>the model's own light, at the top level: the sun this high and this far around from the front (Z) towards X, in degrees; also <code>colour</code>, <code>strength</code> and <code>shadows : false</code>. While the model is open it is lit from there</td></tr>
   <tr><td><code>radians 90  degrees pi</code></td><td>angles: Sprout's <code>sin</code> and <code>cos</code> take radians</td></tr>

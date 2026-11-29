@@ -1055,12 +1055,195 @@ module : assembly "Pipe-Rack Module"
   pressure-test : package ["CWA-10 rack", 2027-07-12, 2027-07-13, after : [valve-in, utility-in]]
 `;
 
+const ARM = `-- A robot arm: a turntable, a shoulder, an elbow, a wrist and a two-finger grip.
+-- It runs a pick-and-place round on its own (press play under the view), and in
+-- Play it is yours: the arrow keys turn and lift it, A and Z bend the elbow,
+-- Q and W nod the wrist, and Space opens and shuts the grip.
+-- X runs forward, Y up, Z across; sizes in mm.
+upper-length : 600         -- shoulder to elbow
+fore-length : 480          -- elbow to wrist
+reach : upper-length + fore-length + 260      -- as far as the fingertips go
+
+-- ===== the pedestal it stands on
+pedestal : part "Pedestal"
+  colour : #3d444d
+  foot : extrude [round-rect [420, 420, 36], 30]
+  column : extrude [circle 115, 220, on : top + 30]
+  bolt-holes : hole [grid [2, 2, 320, 320], 18, on : top + 30]
+  turntable : connector [[0, 250, 0], y]
+
+-- ===== the shoulder turns on the pedestal and carries the arm between two cheeks
+shoulder : part "Shoulder"
+  colour : #e8743b
+  kind : "joint"
+  spec : [payload-kilograms : 5]
+  disc : extrude [circle 135, 70]
+  near-cheek : extrude [rect [150, 250, at : [0, 190]] + (circle [75, at : [0, 300]]), 36, on : front + 82]
+  far-cheek : extrude [rect [150, 250, at : [0, 190]] + (circle [75, at : [0, 300]]), 36, on : front - 82, reverse : true]
+  bore : cut [circle [22, at : [0, 300]], on : front]
+  seat : connector [[0, 0, 0], y]
+  pin : connector [[0, 300, 0], z]
+
+-- ===== the upper arm, shoulder to elbow
+upper-arm : part "Upper Arm"
+  colour : #f2f0ea
+  beam : bar [[0, 0], [0, upper-length], 130, 120]
+  window : cut [slot [upper-length - 260, 46, at : [0, upper-length / 2], turn : 90], on : front]
+  fork : cut [rect [150, 170, at : [0, upper-length]], 66, on : front, centred : true]     -- the forearm sits in this
+  lower-pin : connector [[0, 0, 0], z]
+  elbow-pin : connector [[0, upper-length, 0], z]
+
+-- ===== the forearm, elbow to wrist
+forearm : part "Forearm"
+  colour : #f2f0ea
+  beam : bar [[0, 0], [fore-length, 0], 100, 60]
+  window : cut [slot [fore-length - 220, 34, at : [fore-length / 2, 0]], on : front]
+  elbow : connector [[0, 0, 0], z]
+  wrist-pin : connector [[fore-length, 0, 0], z]
+
+-- ===== the hand: a wrist, a palm, and a rail both fingers slide along
+hand : part "Hand"
+  colour : #3d444d
+  wrist-block : bar [[0, 0], [68, 0], 84, 96]
+  wrist-slot : cut [rect [130, 100, at : [0, 0]], 62, on : front, centred : true]      -- it straddles the forearm
+  palm : block [[110, -55, -80], [140, 55, 80]]
+  wrist : connector [[0, 0, 0], z]
+  rail : connector [[140, 0, 0], z]
+
+finger : part "Finger"
+  colour : #e8743b
+  blade : block [[0, -42, -7], [120, 42, 7]]
+  pads : block [[70, -30, -12], [116, 30, 12]]
+  root : connector [[0, 0, 0], z]
+
+-- ===== checks
+carries : check ["the arm reaches at least a metre", reach >= 1000]
+stiffness : check ["the arm droops less than 1 mm at full reach with 5 kg", analysis-needed]
+
+-- ===== put it together
+robot : assembly "Robot Arm"
+  pedestal : add pedestal
+  bolted-down : fixed pedestal
+  shoulder : add shoulder
+  upper-arm : add upper-arm
+  forearm : add forearm
+  hand : add hand
+  near-finger : add finger
+  far-finger : add finger
+  turn : hinge [pedestal turntable, shoulder seat, angle : 25, min : -170, max : 170]
+  lift : hinge [shoulder pin, upper-arm lower-pin, angle : -25, min : -75, max : 75]
+  bend : hinge [upper-arm elbow-pin, forearm elbow, angle : 35, min : -20, max : 120]
+  nod : hinge [forearm wrist-pin, hand wrist, angle : -10, min : -90, max : 90]
+  near-grip : slider [hand rail, near-finger root, at : 50, min : 14, max : 64]
+  far-grip : slider [hand rail, far-finger root, at : -50, min : -64, max : -14]
+  -- a pick-and-place round, eight seconds long: swing over, reach down, close, lift, swing back, set down, open
+  swing-round : animate [turn, keyframes [[0, 60], [1.5, 60], [4, -60], [5.5, -60], [8, 60]]]
+  reach-down : animate [lift, keyframes [[0, -20], [1, 25], [2, 25], [3, -20], [4, -20], [5, 25], [6, 25], [7, -20], [8, -20]]]
+  fold : animate [bend, keyframes [[0, 40], [1, 70], [2, 70], [3, 40], [4, 40], [5, 70], [6, 70], [7, 40], [8, 40]]]
+  level : animate [nod, keyframes [[0, -20], [1, 20], [2, 20], [3, -20], [4, -20], [5, 20], [6, 20], [7, -20], [8, -20]]]
+  near-close : animate [near-grip, keyframes [[0, 50], [1.4, 50], [2, 16], [5.4, 16], [6, 50], [8, 50]]]
+  far-close : animate [far-grip, keyframes [[0, -50], [1.4, -50], [2, -16], [5.4, -16], [6, -50], [8, -50]]]
+  -- play: the keys drive it. Each press nudges a joint on from where it is, as far as its limits.
+  picks : counter 0
+  turn-left : on-key ["ArrowLeft", nudge [turn, 15]]
+  turn-right : on-key ["ArrowRight", nudge [turn, -15]]
+  lift-up : on-key ["ArrowUp", nudge [lift, -10]]
+  lift-down : on-key ["ArrowDown", nudge [lift, 10]]
+  bend-in : on-key ["a", nudge [bend, 12]]
+  bend-out : on-key ["z", nudge [bend, -12]]
+  nod-up : on-key ["q", nudge [nod, -12]]
+  nod-down : on-key ["w", nudge [nod, 12]]
+  squeeze : on-key ["Space", [toggle [near-grip, 50, 16, over : 0.3], toggle [far-grip, -50, -16, over : 0.3], sound "click", increase picks]]
+  home : on-click [pedestal, [move [turn, 0, over : 1], move [lift, 0, over : 1], move [bend, 0, over : 1], move [nod, 0, over : 1], sound "beep"]]
+`;
+
+const TURBINE = `-- A wind turbine that turns in the wind. Set the wind and the model works out how
+-- fast the rotor turns and what it gives; press play under the view to watch it.
+-- In Play the arrow keys turn it to face the wind, Space puts the brake on and
+-- R lets it go again. X runs across, Y up, Z towards the wind; sizes in mm.
+wind-speed : 8              -- metres a second; try 4 or 12
+blade-length : 19000
+hub-height : 42000
+tip-speed-ratio : 6.5       -- how much faster the blade tips go than the wind
+efficiency : 0.42           -- the share of the wind's power the rotor takes (0.59 is the most there can be)
+
+-- ---- what the wind makes of it
+rotor-radius : blade-length + 1200 / 1000                    -- metres
+swept-area : rotor-radius * rotor-radius * pi                -- square metres
+tip-speed : wind-speed * tip-speed-ratio                     -- metres a second
+turns-a-minute : tip-speed * 60 / (2 * pi * rotor-radius)
+power-kilowatts : 0.5 * 1.225 * swept-area * (wind-speed pow 3) * efficiency / 1000
+ground-clearance : hub-height / 1000 - rotor-radius          -- metres under the lowest tip
+
+-- ===== the tower: a steel tube that tapers, on a flange
+tower : part "Tower"
+  colour : #e9ecef
+  shaft : loft [section [circle 1500, top], section [circle 1000, top + (hub-height - 1200)]]
+  flange : extrude [circle 2000, 400]
+  pad : extrude [circle 4500, 600, reverse : true]
+  top-ring : connector [[0, hub-height - 1200, 0], y]
+
+-- ===== the nacelle: the housing at the top, which turns to face the wind
+nacelle : part "Nacelle"
+  colour : #dfe3e8
+  housing : extrude [round-rect [2600, 2400, 600, at : [0, 1200]], 6200, on : front - 3600]
+  vents : cut [rect [900, 500, at : [0, 1500]], 60, on : front - 3600, reverse : true]
+  yaw-seat : connector [[0, 0, 0], y]
+  shaft : connector [[0, 1200, 3100], z]
+
+-- ===== the rotor: a hub and three blades, each lofted through four sections that
+-- thin and untwist towards the tip
+-- one section of a blade: an oval this wide and this thick, turned by its twist in degrees
+blade-section : [chord thickness twist | poly (range 24 collect [step |
+  around : step - 1 * 15
+  along : chord / 2 * (radians around cos)
+  across : thickness / 2 * (radians around sin)
+  [along * (radians twist cos) - (across * (radians twist sin)), along * (radians twist sin) + (across * (radians twist cos)) - 800]   -- 800 forward of the hub's back, clear of the nacelle
+])]
+rotor : part "Rotor"
+  colour : #f4f5f7
+  kind : "rotor"
+  spec : [diameter-metres : rotor-radius * 2, turns-a-minute : turns-a-minute round, kilowatts : power-kilowatts round]
+  hub : revolve [poly [[0, 500], [1150, 500], [1150, -800], [750, -1700], [0, -2100]], on : top]
+  blade : loft [section [blade-section [1300, 1300, 0], top + 900], section [blade-section [2700, 640, 16], top + 4200], section [blade-section [1700, 360, 7], top + (blade-length * 0.6)], section [blade-section [620, 130, 2], top + (blade-length + 1200)]]
+  blades : circular [blade, z, 3]
+  axle : connector [[0, 0, 0], z]
+
+-- ===== checks
+clear-of-ground : check ["the blade tips pass at least 20 m above the ground", ground-clearance >= 20]
+quiet-tips : check ["the blade tips stay under 80 m a second", tip-speed < 80]
+blade-fatigue : check ["the blade roots last twenty years of turning", analysis-needed]
+footing : check ["the foundation holds in a fifty-year gust"]
+
+-- the model's own light: a low afternoon sun
+sun : light [height : 32, around : 135]
+
+-- ===== put it together
+turbine : assembly "Wind Turbine"
+  tower : add tower
+  planted : fixed tower
+  nacelle : add nacelle
+  rotor : add rotor
+  yaw : hinge [tower top-ring, nacelle yaw-seat, angle : 0, min : -180, max : 180]
+  spin : hinge [nacelle shaft, rotor axle, angle : 0, min : -180, max : 180]
+  -- the rotor turns as fast as the wind makes it: turns a minute, six degrees a second for each
+  turning : animate [spin, [time | time * turns-a-minute * 6]]
+  -- play: turn it to the wind with the arrow keys; Space puts the brake on and R lets it go
+  stops : counter 0
+  face-left : on-key ["ArrowLeft", nudge [yaw, 10, over : 0.6]]
+  face-right : on-key ["ArrowRight", nudge [yaw, -10, over : 0.6]]
+  brake : on-key ["Space", [move [spin, 0, over : 2.5], sound "thud", increase stops]]
+  let-go : on-key ["r", [release spin, sound "click"]]
+`;
+
 export const EXAMPLES = [
   { id: "walkthrough", title: "Walkthrough: hinged bracket", tour: true },
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
   { id: "house", title: "A modern house", code: HOUSE },
   { id: "fourplex", title: "An efficient fourplex", code: FOURPLEX },
   { id: "rack", title: "A pipe-rack module with valve V-102", code: RACK },
+  { id: "arm", title: "A robot arm, to watch and to drive", code: ARM },
+  { id: "turbine", title: "A wind turbine in the wind", code: TURBINE },
   { id: "hinge", title: "Hinged bracket (finished)", code: bracketAt(13) },
   { id: "bracket", title: "Constrained L-bracket", code: BRACKET },
   { id: "pulley", title: "Flanged pulley", code: PULLEY },

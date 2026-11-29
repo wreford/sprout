@@ -139,11 +139,14 @@ gate : [what by passed : false | [gate : what, by : by, passed : passed]]
 on-click : [component action | [event : "click", component : component, action : action]]
 on-key : [key action | [event : "key", key : key, action : action]]
 when : [test action | [event : "when", test : test, action : action]]
--- actions: move a joint to a value over some seconds; toggle it between two values; play a tone (its pitch in hertz)
+-- actions: move a joint to a value over some seconds; nudge it on by an amount from wherever it is, as far as its
+-- limits; toggle it between two values; release it back to the motion animate gives it; play a tone (its pitch in hertz)
 -- or a ready-made sound ("click", "bell", "beep", "thud"); increase or decrease a number the model keeps by one, or
 -- put a value in it
 move : [joint to over : 0.5 | [action : "move", joint : joint, to : to, over : over]]
 toggle : [joint one other over : 0.5 | [action : "toggle", joint : joint, one : one, other : other, over : over]]
+nudge : [joint by over : 0.2 | [action : "nudge", joint : joint, by : by, over : over]]
+release : [joint | [action : "release", joint : joint]]
 tone : [pitch length : 0.15 | [action : "tone", pitch : pitch, length : length]]
 sound : [name | [action : "sound", name : name]]
 increase : [counter | [action : "increase", counter : counter, by : 1]]
@@ -422,12 +425,14 @@ export function buildSprout(src, api0) {
       const kind = field(a, "action"), joint = () => { const m = mateOf.get(field(a, "joint")); if (!m || !m.dofs.length) throw new Error(`${kind} takes a joint made above that can move: a hinge, a slider or a concentric mate`); return { mate: m.name, key: m.dofs[0].key }; };
       const kept = () => { const n = counterOf.get(field(a, "counter")); if (!n) throw new Error(`${kind} takes a counter made above, like opened : counter 0`); return n; };
       if (kind === "move") return [{ do: "move", ...joint(), to: num(field(a, "to"), "where to move to"), over: Math.max(0, num(field(a, "over"), "over")) }];
+      if (kind === "nudge") return [{ do: "nudge", ...joint(), by: num(field(a, "by"), "how far to nudge"), over: Math.max(0, num(field(a, "over"), "over")) }];
+      if (kind === "release") return [{ do: "release", ...joint() }];
       if (kind === "toggle") return [{ do: "toggle", ...joint(), one: num(field(a, "one"), "toggle's first value"), other: num(field(a, "other"), "toggle's second value"), over: Math.max(0, num(field(a, "over"), "over")) }];
       if (kind === "tone") return [{ do: "tone", pitch: num(field(a, "pitch"), "the pitch"), length: num(field(a, "length"), "the length") }];
       if (kind === "sound") return [{ do: "sound", name: String(field(a, "name")) }];
       if (kind === "increase") return [{ do: "increase", counter: kept(), by: num(field(a, "by"), "by") }];
       if (kind === "put") return [{ do: "put", counter: kept(), value: num(field(a, "value"), "the value") }];
-      throw new Error(`an action should be move, toggle, tone, sound, increase or put, not ${describe(a)}`);
+      throw new Error(`an action should be move, nudge, toggle, release, tone, sound, increase, decrease or put, not ${describe(a)}`);
     };
     const connector = ref => {
       const id = field(ref, "component-id"), name = field(ref, "connector"), c = comps.get(id);

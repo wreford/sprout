@@ -236,7 +236,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["tysbyke", "house", "fourplex", "rack", "hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["tysbyke", "house", "fourplex", "rack", "arm", "turbine", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();
@@ -273,7 +273,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         PIDE.rewind(); return { motions: was.motions, length: was.length, crank, wheel, playing, moved, scrubbed, shown, text, home: turn("c:Cranks<1>"), rebuilt: PIDE.rebuilds - builds };
       });
       ok(ride.motions.join() === "pedalling,rear-rolling,front-rolling" && near(ride.crank, -90, 1e-6) && near(ride.wheel, -198 + 360, 1e-6) && ride.playing && ride.moved > 0.3 && !ride.rebuilt, `tysbyke rides: at a quarter of a second the cranks are a quarter turn on and the wheels ${Math.round(ride.wheel)}° round, play runs the clock (${ride.moved.toFixed(2)} s) and nothing is rebuilt`);
-      ok(ride.shown && ride.scrubbed === 1 && /^1\.0 \/ 10 s$/.test(ride.text) && near(ride.home, 0, 1e-6), "the bar under the view scrubs the time, and back-to-start puts the joints where the code has them");
+      ok(ride.shown && ride.scrubbed === 1 && /^1\.0 s$/.test(ride.text) && near(ride.home, 0, 1e-6), "the bar under the view scrubs the time, and back-to-start puts the joints where the code has them");
     }
     if (id === "tysbyke") {
       // the Studio plays the model's own motion through a clip, second for second
@@ -350,6 +350,27 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       ok(/V-102 · valve/.test(rack.valve) && rack.spec.rating === 300 && rack.flanges === 6 && rack.by.rated === "checked, passed" && rack.by.growth === "analysis needed" && rack.by.reach === "not checked" && rack.count === "Checks 1 analysis needed · 1 not checked · 8 passed", `rack: V-102 says what it is and is rated ${rack.spec.rating} psi; six flange comparisons pass; ${rack.count}`);
       ok(rack.critical === "footings-poured > steel-up > steam-spools > valve-in > pressure-test" && rack.clashes === "utility-in x tray-in 3" && rack.unplaced === 1 && rack.held === "held" && near(rack.rise, 160, 1) && rack.worked === 1, `rack: critical path ${rack.critical}; the utility and tray crews share a workspace for 3 days; the valve's install is held until it is delivered; a click on the handwheel raises the stem ${Math.round(rack.rise)} mm`);
+    }
+    if (id === "arm") {
+      // the robot arm: its own round never clashes, and in Play each key nudges a joint on from where it is
+      const arm = await page.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)), key = k => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })), angle = n => +document.querySelector(`[data-joint="${n}.angle"]`).value;
+        const clear = []; for (const t of [0, 2, 5.5]) { PIDE.setTime(t); document.querySelector("#clashBtn").click(); await wait(700); clear.push(/^No clashes between 7/.test(document.querySelector("#clashOut").innerText)); }
+        PIDE.rewind(); PIDE.playMode(true); const from = angle("Hinge1"); key("ArrowLeft"); key("ArrowLeft"); await wait(450); const to = angle("Hinge1");
+        for (let i = 0; i < 14; i++) key("ArrowLeft"); await wait(450); const stop = angle("Hinge1"); key(" "); await wait(400);
+        const out = { clear, length: PIDE.clock.length, from, to, stop, picks: PIDE.counters.picks, keys: document.querySelectorAll("#playNote button[data-key]").length }; PIDE.playMode(false); return out;
+      });
+      ok(arm.clear.every(Boolean) && arm.length === 8 && near(arm.to - arm.from, 30, 0.5) && arm.stop === 170 && arm.picks === 1 && arm.keys === 9, `arm: its eight-second round stays clear of itself; two presses of the left arrow turn it ${Math.round(arm.to - arm.from)}°, sixteen stop at its limit (${arm.stop}°), and Space works the grip`);
+    }
+    if (id === "turbine") {
+      // the wind turbine: the wind sets the speed and the power, Space brakes the rotor and R lets it go
+      const mill = await page.evaluate(async () => {
+        const v = PIDE.model.values, wait = ms => new Promise(r => setTimeout(r, ms)), key = k => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+        const turn = () => { const e = PIDE.view.bodies.find(b => b.key === "c:Rotor<1>").obj.matrix.elements; return Math.atan2(e[1], e[0]) * 180 / Math.PI; };
+        PIDE.setTime(1); const one = turn(); PIDE.rewind(); PIDE.playMode(true); await wait(300); key(" "); await wait(2700); const braked = turn(); await wait(200); const still = turn(); key("r"); await wait(300); const free = turn();
+        const out = { rpm: v["turns-a-minute"], kw: v["power-kilowatts"], clear: v["ground-clearance"], one, braked, still, free, stops: PIDE.counters.stops, checks: PIDE.model.checks.map(c => c.status).join(" · ") }; PIDE.playMode(false); return out;
+      });
+      ok(near(mill.rpm, 24.58, 0.01) && near(mill.kw, 168.8, 0.1) && near(mill.clear, 21.8, 1e-6) && near(mill.one, mill.rpm * 6, 0.01) && near(mill.braked, 0, 0.01) && near(mill.still, 0, 0.01) && Math.abs(mill.free) > 5 && mill.stops === 1 && mill.checks === "checked, passed · checked, passed · analysis needed · not checked", `turbine: 8 m/s of wind turns it ${mill.rpm.toFixed(1)} times a minute for ${Math.round(mill.kw)} kW; Space brakes the rotor to a stop and R lets it turn again`);
     }
     if (id === "house") {
       const h = await page.evaluate(() => { const b0 = PIDE.boxOf("c:Sliding Door<1>"), d0 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 3900); PIDE.joint("Hinge1", "angle", 90); const b1 = PIDE.boxOf("c:Sliding Door<1>"), d1 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 0); PIDE.joint("Hinge1", "angle", 0); return { slid: b1.min[0] - b0.min[0], doorDeep: d1.max[2] - d1.min[2], comps: PIDE.model.assembly.comps.length }; });
