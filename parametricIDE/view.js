@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three";
 import { clipEncoder } from "./video.js";
 
-const SECTION = 0x5c5c5c, SEL = 0x8c8c8c, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x5a5a5a, EDGE = 0x1b1f26;
+const SECTION = 0x5c5c5c, SEL = 0x262626, TINT = 0xb0b0b0, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x5a5a5a, EDGE = 0x1b1f26;
 const CREASE = Math.cos(30 * Math.PI / 180);
 
 // a non-indexed geometry whose normals are smooth across shallow angles and sharp across creases
@@ -213,6 +213,7 @@ export class Viewport {
   render() {
     if (this._groundDirty) this._placeGround();
     const r = this.renderer; r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); r.clear();
+    if (this.ar) { this._arFrame(); r.render(this.scene, this.ar.cam); return; }   // through the camera: the model alone, in perspective
     r.render(this.scene, this.camera);
     if (this.cap) { if (this.onRendered) this.onRendered(); return; }   // product shots: the model alone
     // the triad, bottom left, turned with the camera
@@ -222,6 +223,55 @@ export class Viewport {
     this._placeDims();
     if (this.cogEl && this.cogG) { const p = this.cogG.position.clone().project(this.camera); this.cogEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-180%)`; }
     if (this.measureEl) { const p = this.measureAt.clone().project(this.camera); this.measureEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-140%)`; }
+  }
+
+  // ---- through the camera: the page puts the camera's picture behind the canvas; here the model is drawn over it in
+  // perspective, standing still in the room while the phone turns (its orientation sensor, three degrees of freedom).
+  // Without a sensor (a laptop's webcam) the view orbits as usual.
+  startAR() {
+    const box = this.box(), c = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()), r = this.radius();
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
+    const cam = new THREE.PerspectiveCamera(60, this.w / this.h, Math.max(0.1, r / 100), r * 200);
+    this.ar = { cam, centre: c, dir, distance: r * 2.6, start: null, device: null, keep: { grid: this.grid.visible, origin: this.origin.visible, shadow: this.look.shadow } };
+    cam.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.add(cam);
+    this.setLook({ shadow: true }); this.grid.visible = false; this.origin.visible = false;   // after setLook, which shows the grid
+    this.renderer.setClearColor(0x000000, 0);
+  }
+  stopAR() {
+    if (!this.ar) return; const k = this.ar.keep;
+    this.camera.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.remove(this.ar.cam);
+    this.grid.visible = k.grid; this.origin.visible = k.origin; this.setLook({ shadow: k.shadow });
+    this.ar = null;
+  }
+  // the phone's orientation, in degrees as DeviceOrientationEvent gives it, and the screen's turn
+  setDeviceOrientation(alpha, beta, gamma, screen = 0) {
+    if (!this.ar) return;
+    const e = new THREE.Euler(THREE.MathUtils.degToRad(beta || 0), THREE.MathUtils.degToRad(alpha || 0), -THREE.MathUtils.degToRad(gamma || 0), "YXZ");
+    const q = new THREE.Quaternion().setFromEuler(e).multiply(new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)));   // the camera looks out of the back of the phone
+    q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -THREE.MathUtils.degToRad(screen || 0)));
+    this.ar.device = q; if (!this.ar.start) this.ar.start = q.clone();
+  }
+  arZoom(factor) { if (this.ar) this.ar.distance = Math.max(this.radius() * 0.6, Math.min(this.radius() * 20, this.ar.distance * factor)); }
+  _arFrame() {
+    const a = this.ar, cam = a.cam;
+    cam.aspect = this.w / this.h; cam.updateProjectionMatrix();
+    // where the camera starts: back from the model along the view's own direction, looking at it
+    const eye = a.centre.clone().addScaledVector(a.sensor === false || !a.device ? this.camera.position.clone().sub(this.controls.target).normalize() : a.dir, a.distance);
+    cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(a.centre);
+    // then the phone's turn since the start, applied to that look: the model stays where it was in the room
+    if (a.device && a.start) cam.quaternion.multiply(a.start.clone().invert().multiply(a.device));
+    if (this._groundDirty) this._placeGround();
+  }
+  // a photo: the camera's picture (from the page) under the drawn model, at the canvas's size
+  arPhoto(video) {
+    const src = this.renderer.domElement, c = document.createElement("canvas"); c.width = src.width; c.height = src.height;
+    const g = c.getContext("2d");
+    if (video && video.videoWidth) {   // cover the frame, as the video element does
+      const s = Math.max(c.width / video.videoWidth, c.height / video.videoHeight), w = video.videoWidth * s, h = video.videoHeight * s;
+      g.drawImage(video, (c.width - w) / 2, (c.height - h) / 2, w, h);
+    }
+    this.render(); g.drawImage(src, 0, 0);
+    return new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
   }
 
   // ---- product shots: clips and slow stills, rendered at a set size with only the model, its shadow and a backdrop
@@ -591,11 +641,11 @@ export class Viewport {
     for (const b of this.bodies) { if (b.mat.userData.fixed !== undefined) b.mat.color.setHex(b.mat.userData.fixed); else b.mat.color.copy(b.base); if (b.mat.emissive) b.mat.emissive.setHex(0); }
     this.setDims([]);
   }
-  tintBody(key, hex = SEL) { const b = this.bodies.find(x => x.key === key); if (!b) return; if (b.mat.emissive) { b.mat.emissive.setHex(hex); b.mat.emissive.multiplyScalar(0.28); } else b.mat.color.setHex(PRINT.picked); }
+  tintBody(key, hex = TINT) { const b = this.bodies.find(x => x.key === key); if (!b) return; if (b.mat.emissive) { b.mat.emissive.setHex(hex); b.mat.emissive.multiplyScalar(0.28); } else b.mat.color.setHex(PRINT.picked); }
   showTool(mesh, place, op) {
     const g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.copy(matrixOf(place));
     const geo = creasedGeometry(mesh);
-    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: op === "sub" ? 0x9a9a9a : SEL, transparent: true, opacity: op === "sub" ? 0.32 : 0.24, depthTest: op !== "sub", depthWrite: false, side: THREE.DoubleSide })));
+    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: op === "sub" ? 0x9a9a9a : SEL, transparent: true, opacity: op === "sub" ? 0.32 : 0.3, depthTest: op !== "sub", depthWrite: false, side: THREE.DoubleSide })));
     g.add(new THREE.LineSegments(lineGeometry(mesh.lines), new THREE.LineBasicMaterial({ color: op === "sub" ? 0x555555 : SEL, transparent: true, opacity: 0.95, depthTest: false })));
     g.renderOrder = 4; g.children.forEach(c => (c.renderOrder = 4)); this.overlay.add(g);
   }

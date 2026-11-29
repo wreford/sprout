@@ -23,6 +23,7 @@ const errors = [];
 addEventListener("error", e => errors.push(String(e.message)));
 
 const editor = createEditor({
+  onHoverLine: n => hoverCode(n),
   signature: w => SIGNATURES[w] !== undefined ? `${w} [${SIGNATURES[w]}]` : null,
   words: () => [...VOCABULARY_WORDS, "else", "with", "collect", "keep", "fold", "each", "times", "range", "match", "cond", "and", "or", "print", "sqrt", "sin", "cos", "atan2", "round", "abs", "max", "min", "pow", "sign", "length", "first", "last", "true", "false", "colour"],
   onChange: (code, how) => { if (tour.typing) return; store.set("pide.code." + doc.id, doc.tour ? null : code === doc.code ? null : code); how.dragging ? rebuildSoon(0) : rebuildSoon(220); },
@@ -261,6 +262,18 @@ function select(key, quiet) {
   const it = selected && items.get(selected);
   editor.select(it && it.line ? it.line : 0);
   statusBar();
+}
+// hovering a line of code: what that line made is outlined in the view (a feature's own geometry on every copy of its
+// part, or a whole component), and the selection comes back when the pointer moves on
+let codeHover = 0;
+function hoverCode(n) {
+  if (n === codeHover || !model) return; codeHover = n;
+  view.clearHighlight(); reselect();
+  if (!n) return;
+  const f = model.features.find(x => x.line === n && x.toolMesh && x.kind !== "Sketch");
+  if (f && f.part) { const p = model.parts[model.partOf.get(f.part)]; if (p) for (const b of bodiesOf(p)) view.showTool(f.toolMesh, b.place, f.op); return; }
+  const c = model.assembly && model.assembly.comps.find(x => x.line === n); if (c) { view.tintBody("c:" + c.name); return; }
+  const p = model.parts.find(x => x.line === n); if (p) for (const b of bodiesOf(p)) view.tintBody(b.key);
 }
 function reselect() { if (selected && !items.has(selected)) selected = null; select(selected, true); }
 function selectRec(rec, body) {
@@ -737,6 +750,43 @@ function toggleInspect(open = $("#inspect").hidden, refit = true) {
   $("#inspect").hidden = !open; $("#vInspect").setAttribute("aria-expanded", open); if (!open && measuring) setMeasuring(false); if (open) massReadout(); else view.showCoG(null); inset(); if (refit) view.fit();
 }
 $("#vInspect").onclick = () => toggleInspect();
+
+// ---- through the camera: the back camera's picture fills the view and the model stands in it; turning the phone
+// looks round the room with the model staying put (its orientation sensor). A laptop's webcam works too, with the
+// usual orbiting. Pinch or the wheel brings the model nearer; the shutter saves a photo.
+let arStream = null, arOrient = null;
+async function startAR() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("This browser can't open a camera here (it needs https)"); return; }
+  try {
+    // iPhones ask before giving the orientation sensor, and only from a tap
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") { try { await DeviceOrientationEvent.requestPermission(); } catch (e) {} }
+    arStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  } catch (e) { toast("No camera: " + (e.name === "NotAllowedError" ? "permission was refused" : e.message)); return; }
+  const v = $("#arVideo"); v.srcObject = arStream; v.hidden = false; try { await v.play(); } catch (e) {}
+  $("#viewPane").classList.add("ar"); $("#arBar").hidden = false; $("#vAR").setAttribute("aria-pressed", "true");
+  view.startAR(); view.resize();
+  let moved = false;
+  arOrient = e => { if (e.alpha === null) return; moved = true; view.setDeviceOrientation(e.alpha, e.beta, e.gamma, (screen.orientation && screen.orientation.angle) || window.orientation || 0); };
+  addEventListener("deviceorientation", arOrient);
+  $("#arNote").textContent = "Turn your phone to look around · pinch to bring it closer";
+  setTimeout(() => { if (!moved) $("#arNote").textContent = "Drag to turn it · scroll to bring it closer"; }, 1500);
+  setTimeout(() => { $("#arNote").textContent = ""; }, 6000);
+}
+function stopAR() {
+  if (arStream) for (const t of arStream.getTracks()) t.stop(); arStream = null;
+  if (arOrient) removeEventListener("deviceorientation", arOrient); arOrient = null;
+  const v = $("#arVideo"); v.srcObject = null; v.hidden = true;
+  $("#viewPane").classList.remove("ar"); $("#arBar").hidden = true; $("#vAR").setAttribute("aria-pressed", "false");
+  view.stopAR(); view.resize(); view.fit(false);
+}
+$("#vAR").onclick = () => view.ar ? stopAR() : startAR();
+$("#arClose").onclick = stopAR;
+$("#arPhoto").onclick = async () => { const b = await view.arPhoto($("#arVideo")); save(b, `${fileBase()}-in-the-room.jpg`); toast("Photo saved"); };
+// pinch and the wheel bring the model nearer or further
+let pinch = 0;
+$("#vp").addEventListener("touchmove", e => { if (!view.ar || e.touches.length !== 2) return; const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) view.arZoom(pinch / d); pinch = d; }, { passive: true });
+$("#vp").addEventListener("touchend", () => { pinch = 0; });
+$("#vp").addEventListener("wheel", e => { if (view.ar) view.arZoom(e.deltaY > 0 ? 1.08 : 1 / 1.08); }, { passive: true });
 $("#inspectClose").onclick = () => toggleInspect(false);
 function section() {
   const axis = $("#secAxis .on").dataset.a, at = +$("#secAt").value / 100;
@@ -881,7 +931,7 @@ addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "f" && e.shiftKey) { if (document.fullscreenElement) document.exitFullscreen(); else $("#viewPane").requestFullscreen().then(() => setTimeout(() => view.fit(), 120)).catch(() => toast("This browser can't go fullscreen here")); }
   else if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
-  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
+  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (view.ar) stopAR(); if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `

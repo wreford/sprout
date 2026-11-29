@@ -216,6 +216,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const mp4 = await page.evaluate(async () => { const b = await PIDE.view.clip({ w: 320, h: 180, seconds: 0.5, fps: 10, format: "mp4" }); const d = new Uint8Array(await b.arrayBuffer()), dv = new DataView(d.buffer), boxes = []; for (let i = 0; i < d.length;) { const n = dv.getUint32(i); boxes.push(String.fromCharCode(...d.subarray(i + 4, i + 8))); if (!n) break; i += n; } return { type: b.type, boxes: boxes.join(" ") }; });
       ok(mp4.type === "video/mp4" && mp4.boxes === "ftyp moov mdat", `studio: an MP4 clip, boxes ${mp4.boxes}, index first so phones play it at once`);
       ok(shots.png === "image/png" && shots.pngSize > 2000 && /video/.test(shots.webm) && shots.webmSize > 1000 && shots.frames === 6 && shots.restored, `studio: a still (${shots.pngSize} bytes) and a ${shots.frames}-frame clip (${shots.webm}, ${shots.webmSize} bytes), then the view is back`);
+      // the camera view, without a camera: the model sits still in the room while the phone turns left, so it moves right
+      const ar = await page.evaluate(() => {
+        const v = PIDE.view, x = () => { v.render(); return v.ar.centre.clone().project(v.ar.cam).x; };
+        v.startAR(); const hidden = !v.grid.visible, see = v.renderer.getClearAlpha() === 0;
+        v.setDeviceOrientation(0, 90, 0); const x0 = x(); v.setDeviceOrientation(20, 90, 0); const x1 = x();
+        v.stopAR(); return { hidden, see, x0, x1, back: !v.ar && v.grid.visible };
+      });
+      ok(ar.hidden && ar.see && Math.abs(ar.x0) < 0.01 && ar.x1 > 0.2 && ar.back, `camera view: no grid, clear background, turning the phone 20° moves the model across (${ar.x0.toFixed(2)} to ${ar.x1.toFixed(2)}), then back`);
     }
     if (id === "piston") {
       const p0 = await page.evaluate(() => PIDE.boxOf("c:Piston<1>").min[2]);

@@ -133,6 +133,13 @@ export function createEditor(opts) {
     el.textContent = text; el.hidden = false;
     el.style.left = (PADL + m.index * CH) + "px"; el.style.top = (PADT + (line - 1) * LH - 2) + "px";
   }
+  // the line under the pointer, for the page to light what that line made
+  let hoverLine = 0;
+  ta.addEventListener("mousemove", e => {
+    const r = ta.getBoundingClientRect(), n = Math.floor((e.clientY - r.top + ta.scrollTop - PADT) / LH) + 1;
+    if (n !== hoverLine) { hoverLine = n; opts.onHoverLine && opts.onHoverLine(n >= 1 && n <= lines.length ? n : 0); }
+  });
+  ta.addEventListener("mouseleave", () => { hoverLine = 0; opts.onHoverLine && opts.onHoverLine(0); });
   const cursorMoved = () => { brackets(); signature(); opts.onCursor && opts.onCursor(lineOfOffset(ta.selectionStart)); };
   for (const ev of ["click", "keyup"]) ta.addEventListener(ev, cursorMoved);
   // ---- the bracket at the cursor and its partner, outlined; strings and comments don't count

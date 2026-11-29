@@ -54,6 +54,8 @@
   </section>
   <section id="viewPane" aria-label="Model">
     <div id="vp" tabindex="0" aria-label="3D viewport: drag to orbit, right-drag to pan, wheel to zoom"></div>
+    <video id="arVideo" playsinline muted autoplay hidden></video>
+    <div id="arBar" hidden><span id="arNote"></span><button id="arPhoto" aria-label="Take a photo"><i></i></button><button id="arClose" aria-label="Leave the camera view">✕</button></div>
     <div id="dims"></div>
     <div id="hud" role="toolbar" aria-label="View">
       <button id="vFit" title="Zoom to fit (F)"><svg viewBox="0 0 20 20"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/><rect x="7" y="7" width="6" height="6"/></svg></button>
@@ -67,6 +69,7 @@
       <span class="sep"></span>
       <button id="vInspect" title="Inspect: section, explode, measure, mass (I)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 6l7-3 7 3v8l-7 3-7-3z"/><path d="M2 11h16" class="cut"/></svg></button>
       <button id="vLook" title="Rendering and colours (L)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 0 0 14c1.3 0 1.6-1 1-2-.7-1.1 0-2.4 1.4-2.4H14a3 3 0 0 0 3-3C17 6 14 3 10 3z"/><circle cx="6.5" cy="9" r="1.1" class="dot"/><circle cx="9" cy="6" r="1.1" class="dot"/><circle cx="12.8" cy="6.6" r="1.1" class="dot"/></svg></button>
+      <button id="vAR" title="See it through your camera: the model in your room" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M6 2.5h8a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 16V4A1.5 1.5 0 0 1 6 2.5z"/><path d="M10 7.2l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/></svg></button>
       <button id="vShoot" title="Studio: product clips and slow stills (K)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 6.5h3l1.5-2h5l1.5 2h3v9H3z"/><circle cx="10" cy="11" r="3"/></svg></button>
       <button id="vTree" class="phone" title="Show or hide the FeatureManager tree"><svg viewBox="0 0 20 20"><path d="M4 4h5M7 9h6M7 14h6M5 4v10h2"/></svg></button>
     </div>
