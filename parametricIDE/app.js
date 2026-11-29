@@ -556,13 +556,13 @@ function toggleLook(open = $("#look").hidden) { if (open) { toggleShoot(false, f
 const SHOOT = {
   move: Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [k, m.label])),
   seconds: { 3: "3 s", 5: "5 s", 8: "8 s", 12: "12 s" },
-  frame: { wide: "16:9", square: "1:1", tall: "9:16" },
+  frame: { wide: "16:9", square: "1:1", tall: "9:16", uhd: "4K" },
   format: { mp4: "MP4", webm: "WebM" },
   fps: { 30: "30 fps", 60: "60 fps" },
   size: { hd: "HD", "4k": "4K", square: "Square", portrait: "Portrait" },
   samples: { 16: "Draft", 64: "Fine", 256: "Slow" },
 };
-const FRAMES = { wide: [1920, 1080], square: [1080, 1080], tall: [1080, 1920] };
+const FRAMES = { wide: [1920, 1080], square: [1080, 1080], tall: [1080, 1920], uhd: [3840, 2160] };
 const SIZES = { hd: [1920, 1080], "4k": [3840, 2160], square: [2160, 2160], portrait: [1728, 2160] };
 const shoot = { move: "turntable", seconds: "5", frame: "wide", format: "mp4", fps: "30", size: "4k", samples: "64", ...store.get("pide.shoot", {}) };
 let shooting = false;

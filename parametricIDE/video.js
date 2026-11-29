@@ -75,7 +75,7 @@ export async function clipEncoder(width, height, fps, format = "mp4") {
   if (!window.VideoEncoder || !window.VideoFrame) return null;
   const bitrate = Math.round(width * height * fps * 0.25);
   const options = format === "mp4"
-    ? [["avc1.64002a", "mp4"], ["avc1.640028", "mp4"], ["avc1.4d0028", "mp4"], ["avc1.42e028", "mp4"]]   // level 4.2 first, for 1080p at 60
+    ? [...(width * height > 2.3e6 ? [["avc1.640033", "mp4"]] : []), ["avc1.64002a", "mp4"], ["avc1.640028", "mp4"], ["avc1.4d0028", "mp4"], ["avc1.42e028", "mp4"]]   // level 4.2 first, for 1080p at 60
     : [["vp09.00.10.08", "V_VP9"], ["vp8", "V_VP8"]];
   let pick = null;
   for (const [codec, name] of options) {
