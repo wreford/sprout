@@ -572,10 +572,11 @@ const spins = m => m.kind === "Hinge" && m.dofs[0].max - m.dofs[0].min >= 359;
 function motionSet() { const saved = store.get("pide.shootMotion." + doc.id, null); return new Set(saved || movers().filter(spins).map(m => m.name)); }
 const BUILD = "build";   // the motion that replays the model feature by feature
 const EXPLODE = "explode";   // the motion that spreads an assembly out and back
+const SWEEP = "section";   // the motion that slides a section cut through the model
 function shootControls() {
   for (const seg of document.querySelectorAll("#shoot .seg")) { const k = seg.dataset.s; seg.innerHTML = Object.entries(SHOOT[k]).map(([id, label]) => `<button data-id="${id}" class="${String(shoot[k]) === id ? "on" : ""}">${esc(label)}</button>`).join(""); }
   const on = motionSet(), ms = movers();
-  $("#shMotion").innerHTML = `<button data-name="${BUILD}" class="${on.has(BUILD) ? "on" : ""}" title="Replay the model feature by feature">▸ Build</button>` + (model && model.assembly ? `<button data-name="${EXPLODE}" class="${on.has(EXPLODE) ? "on" : ""}" title="Spread the parts out and back">◇ Explode</button>` : "") + ms.map(m => `<button data-name="${m.name}" class="${on.has(m.name) ? "on" : ""}" title="${m.name}">${esc(mateLabel(m))}</button>`).join("");
+  $("#shMotion").innerHTML = `<button data-name="${BUILD}" class="${on.has(BUILD) ? "on" : ""}" title="Replay the model feature by feature">▸ Build</button>` + `<button data-name="${SWEEP}" class="${on.has(SWEEP) ? "on" : ""}" title="Slide a section cut through the model (along the axis picked in Inspect, or X)">◫ Section</button>` + (model && model.assembly ? `<button data-name="${EXPLODE}" class="${on.has(EXPLODE) ? "on" : ""}" title="Spread the parts out and back">◇ Explode</button>` : "") + ms.map(m => `<button data-name="${m.name}" class="${on.has(m.name) ? "on" : ""}" title="${m.name}">${esc(mateLabel(m))}</button>`).join("");
   for (const b of ["#shPreview", "#shRecord", "#shStill"]) $(b).disabled = shooting;
 }
 for (const seg of document.querySelectorAll("#shoot .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b && !shooting) { shoot[seg.dataset.s] = b.dataset.id; store.set("pide.shoot", shoot); shootControls(); } };
@@ -588,6 +589,7 @@ const fileBase = () => (doc.id === "walkthrough" ? "hinged-bracket" : doc.id);
 function save(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
 // each moving joint over the clip: full-turn hinges spin once, the rest swing out to a limit and back
 function jointsAt(k, keep) {
+  if (motionSet().has(SWEEP)) { if (keep.__section === undefined) keep.__section = view.section; const axis = (view.section && view.section.axis) || "x"; view.setSection({ axis, at: 0.02 + 0.96 * (1 - Math.cos(Math.PI * k)) / 2, flip: !!(keep.__section && keep.__section.flip) }); }
   if (motionSet().has(EXPLODE) && model && model.assembly) { if (keep.__spread === undefined) keep.__spread = spread; spread = 0.8 * Math.sin(Math.PI * k) ** 2; }
   if (motionSet().has(BUILD) && model) {
     // the build takes the first 80% of the clip, then the finished model holds
@@ -610,7 +612,7 @@ async function runClip(record) {
   const t0 = performance.now();
   try {
     const blob = await view.clip({ w, h, seconds: +shoot.seconds, move: shoot.move, record, format: shoot.format, fps: +shoot.fps, backdrop: view.look.backdrop,
-      onFrame: k => { if (k < 0) { if (keep.__spread !== undefined) { spread = keep.__spread; delete keep.__spread; } jointValues = keep; moveJoints(); view.setReveal(null); } else jointsAt(k, keep); },
+      onFrame: k => { if (k < 0) { if (keep.__section !== undefined) { view.setSection(keep.__section); delete keep.__section; } if (keep.__spread !== undefined) { spread = keep.__spread; delete keep.__spread; } jointValues = keep; moveJoints(); view.setReveal(null); } else jointsAt(k, keep); },
       onProgress: k => { const spent = (performance.now() - t0) / 1000, left = k > 0.04 ? spent * (1 - k) / k : null;
         progress(k, (record ? "Recording " : "Preview ") + Math.round(k * +shoot.seconds * 10) / 10 + " s of " + shoot.seconds + (left !== null && left > 3 ? ` · about ${left > 90 ? Math.round(left / 60) + " min" : Math.round(left) + " s"} left` : "")); } });
     if (blob) { save(blob, `${fileBase()}-${shoot.move}.${blob.type.includes("mp4") ? "mp4" : "webm"}`); toast("Clip saved"); }
