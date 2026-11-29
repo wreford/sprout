@@ -88,9 +88,30 @@ export function createEditor(opts) {
   for (const el of [$("#ov"), $("#hl")]) el.addEventListener("scroll", () => { el.scrollLeft = 0; el.scrollTop = 0; });
   ta.addEventListener("scroll", () => { const t = `translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`; hlIn.style.transform = t; ovIn.style.transform = t; gutIn.style.transform = `translateY(${-ta.scrollTop}px)`; requestAnimationFrame(numbers); });
   ta.addEventListener("keydown", e => {
-    if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); }
+    if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); if (!complete()) { ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); } }
     if (e.key === "Escape") ta.blur();
   });
+  // ---- Tab completes the word before the cursor: the modelling words, Sprout's words and the names in the code.
+  // One match finishes it; several finish what they share and are listed under the line
+  function complete() {
+    const at = ta.selectionStart; if (ta.selectionEnd !== at) return false;
+    const m = /[A-Za-z][\w-]*$/.exec(code.slice(0, at)); if (!m) return false;
+    const stem = m[0], names = new Set([...(opts.words ? opts.words() : []), ...(code.match(/^\s*[a-z][\w-]*(?=\s*:)/gim) || []).map(s => s.trim())]);
+    const found = [...names].filter(w => w.startsWith(stem) && w !== stem).sort((a, b) => a.length - b.length || a.localeCompare(b));
+    if (!found.length) return false;
+    let common = found[0]; for (const w of found) while (!w.startsWith(common)) common = common.slice(0, -1);
+    if (common.length > stem.length) { ta.setRangeText(common.slice(stem.length), at, at, "end"); ta.dispatchEvent(new Event("input")); }
+    if (found.length > 1) hint(found.slice(0, 12).join("   ") + (found.length > 12 ? "   …" : ""));
+    return true;
+  }
+  // a line of help just under the cursor's line, gone on the next key
+  function hint(text) {
+    const line = lineOfOffset(ta.selectionStart) - 1, col = ta.selectionStart - code.lastIndexOf("\n", ta.selectionStart - 1) - 1;
+    let el = $("#edHint"); if (!el) { el = document.createElement("div"); el.id = "edHint"; ovIn.appendChild(el); }
+    el.textContent = text; el.hidden = !text;
+    el.style.left = (PADL + Math.max(0, col - 2) * CH) + "px"; el.style.top = (PADT + (line + 1) * LH + 2) + "px";
+  }
+  ta.addEventListener("keydown", e => { if (e.key !== "Tab") hint(""); });
   const cursorMoved = () => { brackets(); opts.onCursor && opts.onCursor(lineOfOffset(ta.selectionStart)); };
   for (const ev of ["click", "keyup"]) ta.addEventListener(ev, cursorMoved);
   // ---- the bracket at the cursor and its partner, outlined; strings and comments don't count

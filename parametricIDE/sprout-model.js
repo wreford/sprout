@@ -88,6 +88,10 @@ radians : [degrees | degrees * pi / 180]
 degrees : [radians | radians * 180 / pi]
 `;
 
+// every word the vocabulary defines (and the three host words), for completion in the editor; the internal records
+// (plane, sketch-shape) are left out
+export const VOCABULARY_WORDS = [...VOCABULARY.matchAll(/^([a-z][\w-]*)\s*:/gm)].map(m => m[1]).filter(w => w !== "plane" && w !== "sketch-shape").concat(["part", "assembly", "add"]);
+
 // ---- reading Sprout values from JavaScript
 const UNSET_CHECK = v => v === undefined || (window.Sprout3 && v === window.Sprout3.UNSET);
 function field(v, name) {
