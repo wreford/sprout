@@ -681,7 +681,7 @@ async function copyView() {
 }
 // visibility: components hidden with H (by the pointer, or the selection), shown again with Shift+H
 const hiddenKeys = new Set(); let hoverKey = null, isolated = null;
-function applyVis() { if (isolated && !view.bodies.some(b => b.key === isolated)) isolated = null; for (const b of view.bodies) { b.obj.visible = !hiddenKeys.has(b.key) && (!isolated || b.key === isolated); const x = xrayKeys.has(b.key); if (b.mat.transparent !== x) { b.mat.transparent = x; b.mat.opacity = x ? 0.22 : 1; b.mat.depthWrite = !x; b.mat.needsUpdate = true; } } }
+function applyVis() { if (isolated && !view.bodies.some(b => b.key === isolated)) isolated = null; for (const b of view.bodies) { b.obj.visible = !hiddenKeys.has(b.key) && (!isolated || b.key === isolated); const x = xrayKeys.has(b.key) || view.look.finish === "xray"; if (b.mat.transparent !== x) { b.mat.transparent = x; b.mat.opacity = x ? 0.22 : 1; b.mat.depthWrite = !x; b.mat.needsUpdate = true; } } }
 const xrayKeys = new Set();
 function xray() { const k = targetKey(); if (!k) { toast("Point at a part, then press X"); return; } xrayKeys.has(k) ? xrayKeys.delete(k) : xrayKeys.add(k); applyVis(); toast(xrayKeys.has(k) ? `${k.slice(2)} is see-through. X again makes it solid.` : `${k.slice(2)} is solid again`); }
 function isolate() { if (isolated) { isolated = null; applyVis(); toast("Showing the rest again"); return; } const k = targetKey(); if (!k) { toast("Point at a part, then press U"); return; } isolated = k; applyVis(); view.zoomTo(k); toast(`Only ${k.slice(2)}. U again shows the rest.`); }
