@@ -94,6 +94,33 @@ slider : [a b at : 0 min : -100 max : 100 flip : false | [mate : "slider", a : a
 animate : [joint motion smooth : true repeat : true | [animate : joint, motion : motion, smooth : smooth, repeat : repeat]]
 keyframes : [frames | [keyframes : frames]]
 
+-- ready-made fasteners, metric. Each is a part: name one (m8 : bolt [8, 30]), add it to an assembly as often as it is
+-- needed, and mate its connector to a hole's. A bolt is its thread size and its length under the head; its connector,
+-- under-head, sits where the head meets the work and points up out of the hole. A nut and a washer are their size;
+-- their connector, seat, is the face that sits on the work.
+bolt : [size length | part "Bolt M[size] × [length]"
+  colour : #8d949c
+  kind : "bolt"
+  spec : [size : size, length : length]
+  head : extrude [polygon [6, size * 0.87], size * 0.65]
+  shank : extrude [circle (size / 2), length, reverse : true]
+  under-head : connector [[0, 0, 0], y]
+]
+nut : [size | part "Nut M[size]"
+  colour : #8d949c
+  kind : "nut"
+  spec : [size : size]
+  body : extrude [polygon [6, size * 0.87] - (circle (size / 2)), size * 0.8]
+  seat : connector [[0, 0, 0], y]
+]
+washer : [size | part "Washer M[size]"
+  colour : #a4abb3
+  kind : "washer"
+  spec : [size : size]
+  ring : extrude [circle size - (circle (size / 2 + 0.25)), size * 0.16]
+  seat : connector [[0, 0, 0], y]
+]
+
 -- how the assembly comes apart for an exploded view: a component, and how far it moves when fully apart, [x, y, z].
 -- Without any of these the view spreads the components out from the middle by itself.
 explode : [component by | [explode : component, by : by]]
@@ -284,22 +311,24 @@ export function topNames(src) {
 // ---- building: runs the program with the vocabulary and three host words (part, assembly, add)
 let vocabulary = null;
 let LINE_NOW = 0;
+let partNow = null;   // the build in hand's way of making a part, for vocabulary words that make one (bolt, nut, washer)
 export function buildSprout(src, api0) {
   const api = { ...api0, setLine: n => { if (n !== null) LINE_NOW = n; api0.setLine(n); } };
   const Sprout = S(), names = topNames(src), linesOf = lineIndex(src);
-  if (!vocabulary) vocabulary = Sprout.load(VOCABULARY, {});
+  if (!vocabulary) vocabulary = Sprout.load(VOCABULARY, { host: { part: new Sprout.Native("part", nameValue => partNow(nameValue)) } });
   const words = Object.fromEntries(Sprout.fieldsOf(vocabulary));
   let partLine = 0;
   const lineOfTop = name => (names.find(n => n.name === name) || {}).line || 0;
   const pendingParts = [], made = new Map(), usedShapes = new Set();   // Sprout part value -> engine Part; shapes features used
 
   // a part: a word waiting for its cell of features (`base : part "Base Plate"`, then the indented features)
-  const part = new Sprout.Native("part", nameValue => new Sprout.Native("part", cell => {
+  partNow = nameValue => new Sprout.Native("part", cell => {
     const name = String(nameValue), where = linesOf(cell);
     const value = Sprout.valueCellOf([], new Map([["part", name]]));
     pendingParts.push({ name, cell, value, line: where.owner, lines: where.lines });
     return value;
-  }));
+  });
+  const part = new Sprout.Native("part", partNow);
   // an assembly: a cell of components (add) and mates
   let pendingAssembly = null;
   const assembly = new Sprout.Native("assembly", nameValue => new Sprout.Native("assembly", cell => {
@@ -331,6 +360,9 @@ export function buildSprout(src, api0) {
     fileFields = Sprout.fieldsOf(file);   // works every top-level field out, in order
   }
   catch (e) { if (e.line === undefined) e.line = 0; throw e; }
+
+  // a part made by a word of the vocabulary (a bolt) belongs to the line that named it
+  for (const e of pendingParts) if (!e.line) { const hit = [...fileFields].find(([, v]) => v === e.value); if (hit) e.line = lineOfTop(hit[0]); }
 
   // ---- the parts, each feature in the order written
   for (const entry of pendingParts) {

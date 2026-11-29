@@ -320,11 +320,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const out = { days: s.days, critical: s.rows.filter(p => p.critical).map(p => p.name).join(" > "), slack: s.rows.find(p => p.name === "windows").slack, order: s.problems.length, clashes: w.found.map(x => `${x.a} x ${x.b} ${x.days}`).join("; "), compared: w.compared };
         PIDE.togglePlan(true); PIDE.planDay(s.first, false); out.start = vis(); PIDE.planDay(s.first + 30, false); out.planned = [vis(), ghost()]; PIDE.planDay(s.first + 40, true); out.recorded = [vis(), ghost(), PIDE.standing("roofing", s.first + 40, true)];
         PIDE.planDay(s.last, false); out.end = vis(); out.panel = document.querySelectorAll("#planRows .pk").length + " rows, " + document.querySelectorAll("#planRows .pk.critical").length + " critical, " + document.querySelectorAll("#planNotes .clash").length + " clashes";
+        PIDE.planCritical(true); out.onPath = [vis(), ghost()]; PIDE.planCritical(false);
         PIDE.planShow("x0"); out.boxes = PIDE.view.boxes ? PIDE.view.boxes.children.length : 0; PIDE.togglePlan(false); out.closed = [vis(), !PIDE.view.boxes];
         return out;
       });
       ok(built.critical === "groundworks > shell-up > roofing > balcony-and-stair > shutters-on > planting" && built.slack === 5 && built.order === 0 && built.start === 0 && built.planned.join() === "2,1" && built.recorded.join() === "2,1,held" && built.end === 24 && built.closed.join() === "24,true", `fourplex schedule: on day one nothing stands, a month in the floors are down and the shell is going up (${built.planned[0]} pieces, ${built.planned[1]} see-through), roofing is held while the shell is unfinished, and the critical path is ${built.critical}`);
-      ok(built.clashes === "windows x balcony-and-stair 5; roofing x windows 5" && built.compared === 4 && built.panel === "8 rows, 6 critical, 2 clashes" && built.boxes >= 6, `fourplex schedule: of ${built.compared} pairs planned for the same days, two share a workspace (${built.clashes}), and picking one draws both workspaces and what they share`);
+      ok(built.clashes === "windows x balcony-and-stair 5; roofing x windows 5" && built.compared === 4 && built.panel === "8 rows, 6 critical, 2 clashes" && built.boxes >= 6 && built.onPath.join() === "24,8", `fourplex schedule: of ${built.compared} pairs planned for the same days, two share a workspace (${built.clashes}), and picking one draws both workspaces and what they share`);
       const read = await page.evaluate(async () => {
         const code = PIDE.code, line = n => PIDE.code.split("\n").find(l => l.trim().startsWith(n + " : package")).trim();
         const xer = ["ERMHDR\t19.12", "%T\tTASK", "%F\ttask_id\ttask_code\ttask_name\ttarget_start_date\ttarget_end_date\tact_start_date\tact_end_date", "%R\t1\tWINDOWS\tWindows and doors\t2027-04-26 08:00\t2027-05-07 17:00\t\t", "%R\t2\tROOFING\tRoof\t2027-04-05 08:00\t2027-04-16 17:00\t2027-04-06 08:00\t", "%R\t3\tX-99\tSomething else\t2027-01-01 08:00\t2027-01-02 17:00\t\t", "%E"].join("\r\n");
@@ -429,6 +430,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("pide.code.blank"); return out;
   });
   ok(places.places === "[[-40, -12.5], [0, -12.5], [40, -12.5], [-40, 12.5], [0, 12.5], [40, 12.5]]" && places.first === "[[0, 30]" && places.genus === 11 && !places.warn && !places.notes && places.volume < 120 * 80 * 6 - 300, `grid and ring place holes (${places.genus} openings through a plate with rounded corners, ${places.volume} mm³)`);
+
+  // ready-made fasteners: a bolt, a nut and a washer are parts that say what they are
+  const bolted = await page.evaluate(async () => {
+    PIDE.setCode('plate : part "Plate"\n  body : extrude [round-rect [80, 50, 6], 8]\n  holes : hole [grid [2, 1, 50, 0], 8.5, on : top + 8]\n  first-hole : connector [[-25, 8, 0], y]\n  first-back : connector [[-25, 0, 0], [0, -1, 0]]\nm8 : bolt [8, 20]\nm8-nut : nut 8\nm8-washer : washer 8\njoint : assembly "Bolted Plate"\n  plate : add plate\n  held : fixed plate\n  first-washer : add m8-washer\n  first-bolt : add m8\n  first-nut : add m8-nut\n  washer-down : coincident [plate first-hole, first-washer seat]\n  bolt-in : coincident [plate first-hole, first-bolt under-head, offset : 1.28]\n  nut-on : coincident [plate first-back, first-nut seat]\n');
+    await new Promise(r => setTimeout(r, 300)); const m = PIDE.model, bolt = PIDE.boxOf("c:Bolt M8 × 20<1>"), nut = PIDE.boxOf("c:Nut M8<1>");
+    const out = { kinds: m.parts.map(p => p.kind).filter(Boolean).join(), spec: m.parts[1].spec, head: bolt.max[1], tip: bolt.min[1], nut: [nut.min[1], nut.max[1]], line: m.parts[1].line, notes: m.notes.length, broken: !!PIDE.broken };
+    localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(!bolted.broken && !bolted.notes && bolted.kinds === "bolt,nut,washer" && bolted.spec.size === 8 && bolted.spec.length === 20 && near(bolted.head, 8 + 1.28 + 5.2, 1e-6) && near(bolted.tip, 8 + 1.28 - 20, 1e-6) && near(bolted.nut[1], 0, 1e-6) && bolted.line === 6, "fasteners: bolt [8, 20], nut 8 and washer 8 are parts that say what they are; the bolt sits on its washer and reaches through, and the nut sits under the plate");
 
   // checks: each says where it stands, connectors that are mated are compared, and not checked is never counted as passed
   const checked = await page.evaluate(async () => {

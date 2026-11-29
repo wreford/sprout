@@ -376,7 +376,7 @@ function animate(name) {
 // ---- the schedule on the model: work packages (the word package) and gates, a day to drag, and the model as it stands
 // on that day: what is done is solid, what is being built is see-through, what has not started is not there yet.
 let sched = null, planWork = null;
-const planAt = { day: null, real: false, timer: 0, shown: "" };
+const planAt = { day: null, real: false, timer: 0, shown: "", critical: false };
 const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!", held: "‖", "done out of order": "!", passed: "◆", open: "◇" };
 function schedule() {
   sched = model && model.assembly ? plan(model.assembly) : null;
@@ -389,7 +389,13 @@ function schedule() {
 }
 function planApply() {
   planHidden.clear(); planGhost.clear();
-  if (sched && !$("#plan").hidden) for (const p of sched.rows) { const st = standing(sched, p.name, planAt.day, planAt.real); for (const c of p.installs) { if (st === "not started" || st === "held") planHidden.add("c:" + c); else if (st !== "done") planGhost.add("c:" + c); } }
+  if (sched && !$("#plan").hidden) for (const p of sched.rows) {
+    const st = standing(sched, p.name, planAt.day, planAt.real);
+    for (const c of p.installs) {
+      if (planAt.critical) { if (!p.critical) planGhost.add("c:" + c); }   // the critical path alone stands solid, whatever the day
+      else if (st === "not started" || st === "held") planHidden.add("c:" + c); else if (st !== "done") planGhost.add("c:" + c);
+    }
+  }
   applyVis();
 }
 function planPanel() {
@@ -405,7 +411,7 @@ function planPanel() {
     `<span class="cal"><i style="left:${at(p.start)};width:${at(p.finish + 1 - p.start + sched.first)}"></i><u style="left:${pin}"></u></span></div>`).join("") +
     sched.gates.map(g => `<div class="gate" title="A gate: what comes after it waits for it">${MARK[standing(sched, g.name, planAt.day, planAt.real)]} <b>${esc(g.name)}</b> ${esc(g.what)} · due ${dayText(g.by, false)}${planAt.real ? g.passed ? " · passed" : " · not passed" : ""}</div>`).join("");
   const w = planWork, crit = sched.rows.filter(p => p.critical).map(p => p.name);
-  $("#planNotes").innerHTML = `<h5>Critical path</h5><p>${crit.map(esc).join(" → ") || "none"} <span class="muted">(underlined above; no slack)</span></p>` +
+  $("#planNotes").innerHTML = `<h5>Critical path</h5><p>${crit.map(esc).join(" → ") || "none"} <span class="muted">(underlined above; no slack)</span></p><p><button id="planCritical" class="${planAt.critical ? "on" : ""}" aria-pressed="${planAt.critical}">${planAt.critical ? "Back to the day" : "Show it on the model"}</button></p>` +
     (sched.problems.length ? `<h5>Out of order</h5>` + sched.problems.map(x => `<p>! ${esc(x.text)}</p>`).join("") : "") +
     `<h5>Crews in the same place</h5>` + (w.found.length ? w.found.map((x, i) => `<div class="clash${planAt.shown === "x" + i ? " on" : ""}" data-clash="${i}"><b>${esc(x.a)} ✕ ${esc(x.b)}</b> · ${x.days} day${x.days === 1 ? "" : "s"} from ${dayText(x.from, false)} · ${Math.round(x.share * 100)}% of the smaller workspace${x.sameArea ? "" : " · different areas"}</div>`).join("") : "") +
     `<p class="muted">${w.compared} pair${w.compared === 1 ? "" : "s"} planned for the same days compared: ${w.found.length ? w.found.length + " share a workspace" : "none share a workspace"}.${w.unplaced ? ` ${w.unplaced} package${w.unplaced === 1 ? " installs" : "s install"} nothing, so ${w.unplaced === 1 ? "it was" : "they were"} not checked.` : ""}</p>`;
@@ -420,7 +426,7 @@ function planShow(what) {
 function togglePlan(open = $("#plan").hidden) {
   if (open && !sched) return;
   if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); if (playing) playMode(false); }
-  else { clearInterval(planAt.timer); planAt.timer = 0; planAt.shown = ""; view.showBoxes(null); }
+  else { clearInterval(planAt.timer); planAt.timer = 0; planAt.shown = ""; planAt.critical = false; view.showBoxes(null); }
   $("#plan").hidden = !open; $("#vPlan").setAttribute("aria-expanded", open); $("#viewPane").classList.toggle("planning", open); planApply(); if (open) planPanel(); inset();
 }
 function planPlay() {
@@ -1191,6 +1197,7 @@ function help() {
   <tr><td><code>pin : connector [[x, y, z], x]</code></td><td>a point and an axis on a part, for mates</td></tr>
   <tr><td><code>name : assembly "Name"</code> then <code>b : add base</code></td><td>an assembly of components; <code>b pin</code> is component b's connector pin</td></tr>
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
+  <tr><td><code>m8 : bolt [8, 30]</code>, <code>nut 8</code>, <code>washer 8</code></td><td>ready-made metric fasteners, each a part to <code>add</code> and mate: a bolt's connector is <code>under-head</code>, a nut's and a washer's is <code>seat</code>. They say what they are (kind and size), so they show in the parts list</td></tr>
   <tr><td><code>kind : "valve"</code>, <code>tag : "V-102"</code>, <code>spec : [rating : 300, size : 4]</code></td><td>in a part: what it is beside its shape. The tree, the hover tip, the status bar and the parts list (CSV) show them; a <code>connector</code> can carry a <code>spec</code> too</td></tr>
   <tr><td><code>wave : animate [swing, [time | 60 * (time sin)]]</code><br><code>nod : animate [swing, keyframes [[0, 0], [1, 60], [2, 0]]]</code></td><td>in an assembly: a joint driven from time. The motion is a word of the time in seconds, or <code>keyframes</code>, a list of <code>[time, value]</code> it passes through (eased, and round again, unless <code>animate</code> is given <code>smooth : false</code> or <code>repeat : false</code>). Play, pause and drag the time on the bar under the view; the parts are not rebuilt, only moved</td></tr>
   <tr><td><code>frame : package ["CWA-2", 2027-03-15, 2027-04-02, installs : [walls], after : [groundworks]]</code><br><code>permit : gate ["permit granted", 2027-02-26, passed : true]</code></td><td>the schedule, in an assembly: a work package is one crew's work, with its area, its planned start and finish (dates are written like that), what it installs and what it waits for; <code>started</code> and <code>finished</code> take the days it really did. A <code>gate</code> must be passed first. Schedule in the view's toolbar (W) shows the model as it stands on any day, as planned or as recorded; the critical path; starts that are out of order; and crews planned into the same place on the same days (each has <code>room : 500</code> round what it installs). Import P6 reads dates from an XER or CSV file into the code</td></tr>
@@ -1217,7 +1224,7 @@ $("#planDay").oninput = () => { planAt.day = +$("#planDay").value; planApply(); 
 $("#planPlay").onclick = planPlay;
 $("#planReal").onclick = e => { const b = e.target.closest("button"); if (!b) return; planAt.real = b.dataset.r === "1"; planApply(); planPanel(); };
 $("#planRows").onclick = e => { const r = e.target.closest(".pk"); if (r) planShow(r.dataset.name); };
-$("#planNotes").onclick = e => { const r = e.target.closest(".clash"); if (r) planShow("x" + r.dataset.clash); };
+$("#planNotes").onclick = e => { if (e.target.closest("#planCritical")) { planAt.critical = !planAt.critical; planApply(); planPanel(); return; } const r = e.target.closest(".clash"); if (r) planShow("x" + r.dataset.clash); };
 $("#planImport").onclick = () => $("#planFile").click();
 $("#planFile").onchange = () => { const f = $("#planFile").files[0]; $("#planFile").value = ""; if (f) planImport(f); };
 $("#vPlay").onclick = () => playMode();
@@ -1248,7 +1255,7 @@ window.PIDE = {
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), view, setRollback,
   playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
-  get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
+  get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
   setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
