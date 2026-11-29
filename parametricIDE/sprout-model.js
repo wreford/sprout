@@ -219,7 +219,7 @@ bar : [from to width thickness on : front | extrude [slot [span [from, to], widt
 
 // every word the vocabulary defines (and the three host words), for completion in the editor; the internal records
 // (plane, sketch-shape) are left out
-export const VOCABULARY_WORDS = [...VOCABULARY.matchAll(/^([a-z][\w-]*)\s*:/gm)].map(m => m[1]).filter(w => w !== "plane" && w !== "sketch-shape").concat(["part", "assembly", "add"]);
+export const VOCABULARY_WORDS = [...VOCABULARY.matchAll(/^([a-z][\w-]*)\s*:/gm)].map(m => m[1]).filter(w => w !== "plane" && w !== "sketch-shape").concat(["part", "assembly", "add", "reference"]);
 
 // each word's inputs, with their defaults, as the vocabulary writes them: extrude → "shape, depth, on : top, ..."
 export const SIGNATURES = Object.fromEntries([...VOCABULARY.matchAll(/^([a-z][\w-]*)\s*:\s*\[([^|\]]*(?:\[[^\]]*\][^|\]]*)*)\|/gm)]
@@ -323,6 +323,7 @@ export function buildSprout(src, api0) {
   let partLine = 0;
   const lineOfTop = name => (names.find(n => n.name === name) || {}).line || 0;
   const pendingParts = [], made = new Map(), usedShapes = new Set();   // Sprout part value -> engine Part; shapes features used
+  const hints = [], hint = (line, text) => { if (line) hints.push({ line, text }); };   // things that are probably not meant, each on its line
 
   // a part: a word waiting for its cell of features (`base : part "Base Plate"`, then the indented features)
   partNow = nameValue => new Sprout.Native("part", cell => {
@@ -332,6 +333,12 @@ export function buildSprout(src, api0) {
     return value;
   });
   const part = new Sprout.Native("part", partNow);
+  // a reference part: a mesh brought in from a file, by the file's name
+  const reference = new Sprout.Native("reference", nameValue => {
+    const name = String(nameValue), value = Sprout.valueCellOf([], new Map([["part", name]]));
+    pendingParts.push({ name: name.replace(/\.[a-z0-9]+$/i, ""), cell: Sprout.valueCellOf([], new Map()), value, line: 0, lines: new Map(), reference: name });
+    return value;
+  });
   // an assembly: a cell of components (add) and mates
   let pendingAssembly = null;
   const assembly = new Sprout.Native("assembly", nameValue => new Sprout.Native("assembly", cell => {
@@ -359,7 +366,7 @@ export function buildSprout(src, api0) {
   Sprout.setLog(t => { logged.push(String(t)); if (logged.length > 50) logged.shift(); });
   let file, fileFields;
   try {
-    file = Sprout.load(src, { host: { ...words, part, assembly, add } });
+    file = Sprout.load(src, { host: { ...words, part, assembly, add, reference } });
     fileFields = Sprout.fieldsOf(file);   // works every top-level field out, in order
   }
   catch (e) { if (e.line === undefined) e.line = 0; throw e; }
@@ -373,6 +380,11 @@ export function buildSprout(src, api0) {
     const color = colour(field(entry.cell, "colour")) || colour(field(entry.cell, "color"));
     const P = api.Part(entry.name, { color }), built = new Map();
     made.set(entry.value, P);
+    if (entry.reference) {
+      const mesh = api.reference ? api.reference(entry.reference) : null;
+      if (!mesh) throw Object.assign(new Error(`there is no file called ${entry.reference} here: bring it in again with Import`), { line: entry.line });
+      P.kind = "reference"; P.color = P.color || "#9aa3ad"; P.imported(mesh, entry.reference).code = entry.reference; continue;
+    }
     for (const [fname, v] of Sprout.fieldsOf(entry.cell)) {
       if (fname === "colour" || fname === "color") continue;
       const fline = entry.lines.get(fname) || partLine;
@@ -395,6 +407,8 @@ export function buildSprout(src, api0) {
     }
   }
 
+  // a part the assembly never adds is built but not shown
+  const addedParts = new Set();
   // ---- checks: written ones (the word check), and what the two connectors of a mate say of each other
   const checks = [];
   const addCheck = (name, v, line) => { const p = field(v, "passed"), what = field(v, "check"); checks.push({ name, what: typeof what === "string" ? what : describe(what), status: p === true ? "checked, passed" : p === false ? "checked, failed" : CHECK_STATUSES.includes(p) ? p : "not checked", line }); };
@@ -449,7 +463,7 @@ export function buildSprout(src, api0) {
         try {
           if (field(v, "component-id") !== undefined && field(v, "connector") === undefined) {
             const P = made.get(field(v, "of")); if (!P) throw new Error("that component's part wasn't made");
-            const c = A.add(P); c.code = code; comps.set(field(v, "component-id"), c);
+            const c = A.add(P); c.code = code; comps.set(field(v, "component-id"), c); addedParts.add(P);
           } else if (field(v, "mate")) {
             const m = field(v, "mate"), o = {};
             if (m === "fixed") { const c = comps.get(field(field(v, "a"), "component-id")); if (!c) throw new Error("fix a component added above"); A.fixed(c).code = code; return; }
@@ -503,6 +517,7 @@ export function buildSprout(src, api0) {
   // a shape written at the top level that no feature has used yet shows as a sketch on its own, on the top plane
   for (const [k, v] of fileFields) {
     if (!field(v, "pieces") || usedShapes.has(v)) continue;
+    if (usedShapes.size) hint(lineOfTop(k), "no feature uses this shape, so it is only drawn");
     api.setLine(lineOfTop(k));
     try { const sk = makeFeature(null, "free-sketch", v, k, new Map()); if (sk && sk.rec) sk.rec.code = k; }
     catch (e) { e.line = e.line || lineOfTop(k); e.message = `${k}: ${e.message}`; throw e; }
@@ -513,6 +528,7 @@ export function buildSprout(src, api0) {
   for (const [k, v] of fileFields) values[k] = typeof v === "number" || typeof v === "string" ? v : made.get(v) || v;
   // what Sprout noted along the way (a word it doesn't know, a field a value lacks): each with its line, for the editor
   const notes = logged.map(t => { const m = /\(line (\d+)\)/.exec(t); return { line: m ? +m[1] : 0, text: t.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "") }; }).filter(n => !/^lint: /.test(n.text) || /is both a field/.test(n.text));
+  if (pendingAssembly) for (const e of pendingParts) if (!addedParts.has(made.get(e.value))) hint(e.line, "the assembly does not add this part, so it is not shown");
   // checks written at the top level, singly or in a list
   for (const [k, v] of fileFields) {
     if (field(v, "check") !== undefined) addCheck(k, v, lineOfTop(k));
@@ -521,7 +537,7 @@ export function buildSprout(src, api0) {
   // the model's own light, if it sets one: the first top-level value made by the word light
   const lit = [...fileFields].map(([, v]) => v).find(v => field(v, "light") === "sun"), paint = lit && colour(field(lit, "colour")), power = lit && field(lit, "strength");
   const light = lit ? { height: num(field(lit, "height"), "the light's height"), around: num(field(lit, "around"), "the light's around"), colour: paint || null, strength: typeof power === "number" && power > 0 ? power : null, shadows: field(lit, "shadows") !== false } : null;
-  return { values, names, notes, light, checks };
+  return { values, names, notes, light, checks, hints };
 
   // ---- one feature
   function feature(P, kind, v, fname, built) { return makeFeature(P, kind, v, fname, built); }
@@ -564,6 +580,7 @@ export function buildSprout(src, api0) {
       }
       case "pattern": {
         const second = opt("second-direction"), d2 = second || opt("direction-2"), w = second ? "second-" : "", z = second ? "" : "-2";
+        if (opt("count") <= 1 && (!d2 || opt(`${w}count${z}`) <= 1)) hint(LINE_NOW, "a pattern of 1 copies nothing");
         return P.linearPattern(sources(opt("features")), direction(opt("direction")), num(opt("count"), "count"), num(opt("spacing"), "spacing"), d2 ? { dir2: direction(d2), count2: num(opt(`${w}count${z}`), `${w}count${z}`), spacing2: num(opt(`${w}spacing${z}`), `${w}spacing${z}`) } : {});
       }
       case "circular": return P.circularPattern(sources(opt("features")), direction(opt("axis")), num(opt("count"), "count"), { angle: num(opt("angle"), "angle"), center: point(opt("centre"), 3, "centre") });

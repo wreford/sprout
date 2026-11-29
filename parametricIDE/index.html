@@ -23,11 +23,12 @@
     <button id="bRevert" title="Back to the model as it was written">Revert</button>
     <button id="bShare" title="Copy a link to this model, with your edits inside it">Share</button>
     <button id="bDraw" title="A drawing sheet: plan, front, right and 3D views with dimensions and a title block (D)">Drawing</button>
+    <button id="bImport" title="Bring in an SVG or DXF drawing as a shape, or an STL or OBJ mesh as a reference part (or drop a file on the page)">Import</button>
     <button id="bStl" title="Download the model as an STL file">Export STL</button>
     <button id="bHelp" class="round" title="Keys and the modeling words (F1)" aria-label="Help">?</button>
     <button id="bMore" class="round" title="More: revert, share, drawing, STL, help" aria-label="More" aria-expanded="false">⋯</button>
   </div>
-  <div id="moreMenu" hidden role="menu"><button data-for="bRevert">Revert</button><button data-for="bShare">Share</button><button data-for="bDraw">Drawing</button><button data-for="bStl">Export STL</button><button data-for="bHelp">Help and keys</button><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
+  <div id="moreMenu" hidden role="menu"><button data-for="bRevert">Revert</button><button data-for="bShare">Share</button><button data-for="bDraw">Drawing</button><button data-for="bImport">Import a file</button><button data-for="bStl">Export STL</button><button data-for="bHelp">Help and keys</button><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
 </header>
 <nav id="cmd" aria-label="Commands">
   <div id="cmdTabs" role="tablist"><button data-tab="features" class="on">Features</button><button data-tab="sketch">Sketch</button><button data-tab="assembly">Assembly</button></div>
@@ -153,6 +154,7 @@
     <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><span id="sbPerf" title="How long the last rebuild took, and how many frames a second the view is drawing"></span><span id="sbRight">MMGS</span></div>
   </section>
 </main>
+<input type="file" id="importFile" accept=".svg,.dxf,.stl,.obj" hidden>
 <div id="tip"></div>
 <div id="drawDlg" hidden><div class="sheetbox drawbox" role="dialog" aria-modal="true" aria-labelledby="drawTitle">
   <div class="sheethead"><h3 id="drawTitle">Drawing</h3><button id="drawClose" aria-label="Close">✕</button></div>

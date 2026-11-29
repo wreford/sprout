@@ -1,7 +1,8 @@
 // Xtrůd: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
-import { loadKernel, run, solveAssembly, toSTL, fmt, mat, overlap } from "./cad.js";
+import { loadKernel, run, solveAssembly, toSTL, fmt, mat, overlap, references } from "./cad.js";
+import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
 import { ICONS } from "./icons.js";
@@ -159,6 +160,8 @@ function ghosts() {
     if (typeof v === "number") out.set(n.line, { text: "= " + fmt(v, 3) });
     else { const shown = valueText(v); if (shown) out.set(n.line, { text: "= " + shown }); }
   }
+  // hints: things that are probably not meant (a part nobody adds, a pattern of one), said quietly at the line's end
+  for (const h of model.hints) { const was = out.get(h.line); out.set(h.line, { text: "? " + h.text, kind: was && was.kind === "warn" ? "warn" : "hint" }); }
   for (const [, g] of out) if (g.text.length > 64) g.text = g.text.slice(0, 63) + "…";
   editor.setGhosts(out);
 }
@@ -1202,6 +1205,7 @@ function help() {
   <tr><td><code>pin : connector [[x, y, z], x]</code></td><td>a point and an axis on a part, for mates</td></tr>
   <tr><td><code>name : assembly "Name"</code> then <code>b : add base</code></td><td>an assembly of components; <code>b pin</code> is component b's connector pin</td></tr>
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
+  <tr><td><code>scan : reference "bracket.stl"</code></td><td>a mesh brought in with Import (an STL or OBJ), as a part: a closed mesh is a solid like any other, to add, measure and check for clashes. Import also takes SVG and DXF drawings, which it writes into the code as a shape of <code>poly</code> and <code>circle</code> outlines</td></tr>
   <tr><td><code>m8 : bolt [8, 30]</code>, <code>nut 8</code>, <code>washer 8</code></td><td>ready-made metric fasteners, each a part to <code>add</code> and mate: a bolt's connector is <code>under-head</code>, a nut's and a washer's is <code>seat</code>. They say what they are (kind and size), so they show in the parts list</td></tr>
   <tr><td><code>kind : "valve"</code>, <code>tag : "V-102"</code>, <code>spec : [rating : 300, size : 4]</code></td><td>in a part: what it is beside its shape. The tree, the hover tip, the status bar and the parts list (CSV) show them; a <code>connector</code> can carry a <code>spec</code> too</td></tr>
   <tr><td><code>wave : animate [swing, [time | 60 * (time sin)]]</code><br><code>nod : animate [swing, keyframes [[0, 0], [1, 60], [2, 0]]]</code></td><td>in an assembly: a joint driven from time. The motion is a word of the time in seconds, or <code>keyframes</code>, a list of <code>[time, value]</code> it passes through (eased, and round again, unless <code>animate</code> is given <code>smooth : false</code> or <code>repeat : false</code>). Play, pause and drag the time on the bar under the view; the parts are not rebuilt, only moved</td></tr>
@@ -1223,6 +1227,42 @@ function help() {
 }
 $("#bHelp").onclick = help;
 // phones: the less-used buttons live in a menu
+// ---- Import: an SVG or DXF drawing becomes a shape written into the code; an STL or OBJ mesh becomes a reference part
+// kept in this browser under the file's name (the code only names it).
+const b64 = a => { let s = ""; const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
+const unb64 = (s, Kind) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Kind(u.buffer); };
+for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("pide.ref.")) { try { const r = JSON.parse(localStorage.getItem(k)); references.set(k.slice(9), { positions: unb64(r.p, Float32Array), triangles: unb64(r.t, Uint32Array) }); } catch (e) {} } }
+// new top-level lines go in above the first part or assembly, so what follows can use them
+function writeAbove(code) {
+  const lines = editor.code.split("\n"), at = lines.findIndex(l => /^[a-z][\w-]* : (part|assembly|reference)\b/.test(l));
+  if (at < 0) lines.push(...(lines[lines.length - 1] === "" ? [] : [""]), ...code.replace(/\n$/, "").split("\n"), ""); else lines.splice(at, 0, ...code.replace(/\n$/, "").split("\n"), "");
+  editor.setCode(lines.join("\n")); rebuild(); editor.goLine((at < 0 ? lines.length - 2 : at + 1), false);
+}
+async function importFile(file) {
+  const name = file.name, kind = (name.match(/\.([a-z0-9]+)$/i) || [])[1] || "";
+  try {
+    if (/^(svg|dxf)$/i.test(kind)) {
+      const text = await file.text(), outlines = /^svg$/i.test(kind) ? svgOutlines(text) : dxfOutlines(text), made = outlinesToSprout(name, outlines, name);
+      const taken = new Set(model ? model.names.map(n => n.name) : []); let word = made.word, n = 2; while (taken.has(word)) word = made.word + "-" + n++;
+      writeAbove(made.code.split(made.word + " :").join(word + " :").split(`[${made.word},`).join(`[${word},`));
+      toast(`${made.outlines} outline${made.outlines === 1 ? "" : "s"} from ${name} ${made.outlines === 1 ? "is" : "are"} now the shape ${word}${outlines.open ? ` (${outlines.open} open run${outlines.open === 1 ? " was" : "s were"} left out)` : ""}`);
+      return { word, outlines: made.outlines, open: outlines.open || 0 };
+    }
+    if (/^(stl|obj)$/i.test(kind)) {
+      const mesh = readMesh(await file.arrayBuffer(), name); references.set(name, mesh);
+      let kept = true; try { const packed = JSON.stringify({ p: b64(mesh.positions), t: b64(mesh.triangles) }); if (packed.length > 2500000) throw new Error("big"); localStorage.setItem("pide.ref." + name, packed); } catch (e) { kept = false; }
+      const word = name.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^(\d)/, "mesh-$1") || "mesh";
+      if (!new RegExp(`reference "${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(editor.code)) writeAbove(`-- ${name}: a mesh brought in as a reference part (${mesh.triangles.length / 3} triangles)\n${word} : reference "${name}"\n`); else rebuild();
+      toast(`${name} is in as the reference part ${word}: ${mesh.triangles.length / 3} triangles` + (kept ? "" : ". It is too big to keep in this browser, so it will need bringing in again next time"));
+      return { word, triangles: mesh.triangles.length / 3, kept };
+    }
+    toast("Import takes an SVG or DXF drawing, or an STL or OBJ mesh");
+  } catch (e) { toast(`Couldn't bring ${name} in: ${e.message}`); return { error: e.message }; }
+}
+$("#bImport").onclick = () => $("#importFile").click();
+$("#importFile").onchange = () => { const f = $("#importFile").files[0]; $("#importFile").value = ""; if (f) importFile(f); };
+addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
+addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && /\.(svg|dxf|stl|obj)$/i.test(f.name)) { e.preventDefault(); importFile(f); } });
 $("#vPlan").onclick = () => togglePlan();
 $("#planClose").onclick = () => togglePlan(false);
 $("#planDay").oninput = () => { planAt.day = +$("#planDay").value; planApply(); planPanel(); };
@@ -1259,7 +1299,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), view, setRollback,
-  playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

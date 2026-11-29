@@ -75,6 +75,9 @@ let LINE_OFFSET = 2;
 // the source line of whatever is being made: Sprout models set it as they go (setLine); JavaScript ones read the stack
 let LINE = null;
 export const setLine = n => { LINE = n; };
+// meshes brought in from files (STL, OBJ), by file name: { positions, triangles }. The page fills this; the word
+// reference reads it.
+export const references = new Map();
 const lineHere = () => { if (LINE !== null) return LINE; const m = /model\.js:(\d+)/.exec(new Error().stack || ""); return m ? +m[1] - LINE_OFFSET : 0; };
 const keep = x => { if (x && typeof x.delete === "function") R.trash.push(x); return x; };
 function note(line, text) { if (!line) return; const l = R.lineNotes.get(line) || []; l.push(text); R.lineNotes.set(line, l); }
@@ -356,6 +359,19 @@ class Part {
     this.name = name; this.color = opts.color || null; this.features = []; this.counts = {}; this.connectors = {};
     this.solid = null; this.line = lineHere(); R.parts.push(this); note(this.line, `part "${name}"`);
   }
+  // a mesh brought in from a file (an STL or OBJ) as the part's body. A closed mesh becomes a solid like any other;
+  // one with gaps or folds cannot, and the part says so.
+  imported(mesh, from) {
+    const rec = feature(this, "Imported", "part", {}); rec.info = from;
+    if (rec.rolled) return rec;
+    try {
+      const m = new MF.Mesh({ numProp: 3, vertProperties: Float32Array.from(mesh.positions), triVerts: Uint32Array.from(mesh.triangles) }); m.merge();
+      const solid = keep(new MF.Manifold(m));
+      if (solid.isEmpty() || !(solid.volume() > 0)) throw new Error("empty");
+      this.solid = this.solid ? keep(this.solid.add(solid)) : solid; rec.info = `${from} · ${mesh.triangles.length / 3} triangles`;
+    } catch (e) { warn(rec, "this mesh has gaps or folds, so it cannot be made a solid"); }
+    return rec;
+  }
   // a feature whose code went wrong: it is left out and says why in the tree, and the rest of the model is still built
   failed(text) { const rec = feature(this, "Failed", "line"); rec.failed = true; warn(rec, text); return rec; }
   // how far the body reaches from a plane, along a direction: enough for a cut or hole to go "through all"
@@ -588,10 +604,10 @@ export function run(code, opts = {}) {
   calibrate();
   R = { features: [], parts: [], assembly: null, trash: [], owner: new Map(), lineNotes: new Map(), warnings: [], counts: {}, rollback: opts.rollback ?? Infinity };
   // the model is a Sprout program (sprout-model.js); the words it uses make these
-  const api = { Part: (name, o) => new Part(name, o), Sketch: pl => new Sketch(pl), plane, Assembly: name => new Assembly(name), setLine };
+  const api = { Part: (name, o) => new Part(name, o), Sketch: pl => new Sketch(pl), plane, Assembly: name => new Assembly(name), setLine, reference: name => references.get(name) || null };
   try {
-    let values = {}, names = [], notes = [], light = null, checks = [];
-    try { ({ values, names, notes, light, checks } = buildSprout(code, api)); }
+    let values = {}, names = [], notes = [], light = null, checks = [], hints = [];
+    try { ({ values, names, notes, light, checks, hints } = buildSprout(code, api)); }
     finally { setLine(null); }
     // what was made, as plain data the page can keep after the Manifold objects are freed
     const parts = R.parts.map((p, i) => ({
@@ -614,7 +630,7 @@ export function run(code, opts = {}) {
       }
     }
     const asm = R.assembly;
-    const model = { parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, light, checks, partOf: new Map(R.parts.map((p, i) => [p, i])) };
+    const model = { parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, light, checks, hints, partOf: new Map(R.parts.map((p, i) => [p, i])) };
     return model;
   } finally {
     for (const x of R.trash) { try { x.delete(); } catch (e) {} }

@@ -483,6 +483,34 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(!bolted.broken && !bolted.notes && bolted.kinds === "bolt,nut,washer" && bolted.spec.size === 8 && bolted.spec.length === 20 && near(bolted.head, 8 + 1.28 + 5.2, 1e-6) && near(bolted.tip, 8 + 1.28 - 20, 1e-6) && near(bolted.nut[1], 0, 1e-6) && bolted.line === 6, "fasteners: bolt [8, 20], nut 8 and washer 8 are parts that say what they are; the bolt sits on its washer and reaches through, and the nut sits under the plate");
 
+  // hints: things that are probably not meant, said at the end of their line
+  const hinted = await page.evaluate(async () => {
+    PIDE.setCode('spare : circle 9\nused : rect [40, 20]\nplate : part "Plate"\n  body : extrude [used, 5]\n  one : hole [[0, 0], 4, on : top + 5]\n  again : pattern [one, x, 1, 10]\nloose : part "Loose"\n  body : extrude [rect [10, 10], 5]\nboth : assembly "Both"\n  plate : add plate\n  held : fixed plate\n');
+    await new Promise(r => setTimeout(r, 300)); const out = { hints: PIDE.model.hints.map(h => h.line + ": " + h.text), shown: [...document.querySelectorAll(".ghost")].filter(g => g.textContent.startsWith("? ")).length, notes: PIDE.model.notes.length, broken: !!PIDE.broken };
+    localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(!hinted.broken && hinted.hints.length === 3 && /^1: no feature uses this shape/.test(hinted.hints.find(h => h.startsWith("1:")) || "") && hinted.hints.some(h => /^6: a pattern of 1 copies nothing/.test(h)) && hinted.hints.some(h => /^7: the assembly does not add this part/.test(h)) && hinted.shown === 3, `hints: an unused shape, a pattern of one and a part the assembly never adds are each said on their line (${hinted.hints.length})`);
+
+  // Import: drawings come in as shapes written into the code, meshes as reference parts
+  const brought = await page.evaluate(async () => {
+    PIDE.openDoc("blank"); await new Promise(r => setTimeout(r, 300)); const wait = () => new Promise(r => setTimeout(r, 300)), line = w => (PIDE.code.split("\n").find(l => l.startsWith(w + " :")) || "");
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><path d="M10 10 H90 V50 H10 Z M30 20 h20 v20 h-20 z"/><circle cx="70" cy="30" r="8"/></svg>';
+    const a = await PIDE.importFile(new File([svg], "My Plate.svg")); await wait();
+    const dxf = ["0","SECTION","2","ENTITIES","0","LWPOLYLINE","90","4","70","1","10","0","20","0","10","80","20","0","10","80","20","40","10","0","20","40","0","CIRCLE","10","40","20","20","40","9","0","LINE","10","100","20","0","11","140","21","0","0","LINE","10","140","20","0","11","140","21","30","0","ARC","10","120","20","30","40","20","50","0","51","180","0","LINE","10","100","20","30","11","100","21","0","0","LINE","10","200","20","0","11","210","21","0","0","ENDSEC","0","EOF"].join("\r\n");
+    const b = await PIDE.importFile(new File([dxf], "gasket.dxf")); await wait();
+    const out = { a, b, plate: line("my-plate"), gasket: line("gasket").slice(0, 90) };
+    PIDE.setCode(PIDE.code + '\nplate : part "Plate"\n  body : extrude [my-plate, 4]\n  seal : extrude [gasket, 2, on : top + 4]\n'); await wait();
+    const made = PIDE.model.parts[PIDE.model.parts.length - 1]; out.solid = { volume: Math.round(made.volume), genus: made.genus, broken: !!PIDE.broken };
+    const c = await PIDE.importFile(new File([PIDE.stl()], "scan.stl")); await wait(); const ref = PIDE.model.parts.find(p => p.kind === "reference");
+    out.c = c; out.ref = ref && { name: ref.name, solid: ref.volume > 1000, warn: ref.features.some(f => f.warn) };
+    const obj = "v 0 0 0\nv 10 0 0\nv 10 10 0\nv 0 10 0\nv 0 0 10\nv 10 0 10\nv 10 10 10\nv 0 10 10\nf 1 3 2\nf 1 4 3\nf 5 6 7\nf 5 7 8\nf 1 2 6\nf 1 6 5\nf 2 3 7\nf 2 7 6\nf 3 4 8\nf 3 8 7\nf 4 1 5\nf 4 5 8\n";
+    await PIDE.importFile(new File([obj], "cube.obj")); await wait(); const cube = PIDE.model.parts.find(p => p.name === "cube"); out.cube = cube && Math.round(cube.volume); out.broken = !!PIDE.broken;
+    for (const k of ["pide.ref.scan.stl", "pide.ref.cube.obj", "pide.code.blank"]) localStorage.removeItem(k); return out;
+  });
+  ok(brought.a.outlines === 3 && brought.plate === "my-plate : poly [[-40, 20], [40, 20], [40, -20], [-40, -20]] + (poly [[-20, 10], [0, 10], [0, -10], [-20, -10]]) + (circle [8, at : [20, 0]])", `SVG import: a plate with a square hole and a round one comes in as code with its exact corners (${brought.plate.length} characters)`);
+  ok(brought.b.outlines === 3 && brought.b.open === 1 && /^gasket : poly \[\[-70, -25\], \[10, -25\], \[10, 15\], \[-70, 15\]\] \+ \(circle \[9, at : \[-30, -5\]\]\) \+ \(poly/.test(brought.gasket) && !brought.solid.broken && brought.solid.genus === 1 && near(brought.solid.volume, 19940, 20), `DXF import: a polyline, a circle and lines with an arc joined end to end come in as one shape; the run that does not close is left out and counted; both shapes extrude (${brought.solid.volume} mm³)`);
+  ok(brought.c.triangles > 100 && brought.ref && brought.ref.name === "scan" && brought.ref.solid && !brought.ref.warn && brought.cube === 1000 && !brought.broken, `mesh import: an STL of ${brought.c.triangles} triangles and an OBJ cube come in as reference parts that are solids`);
+
   // checks: each says where it stands, connectors that are mated are compared, and not checked is never counted as passed
   const checked = await page.evaluate(async () => {
     PIDE.setCode('rating : 300\nline-rating : 150\npipe : part "Pipe"\n  kind : "pipe"\n  body : extrude [circle 50 - (circle 44), 400]\n  end : connector [[0, 400, 0], y, spec : [size : 4, rating : line-rating, facing : "raised"]]\nvalve : part "Gate Valve"\n  kind : "valve"\n  tag : "V-102"\n  spec : [rating : rating]\n  body : extrude [circle 70, 120]\n  inlet : connector [[0, 0, 0], y, spec : [size : 4, rating : rating]]\nrated : check ["the valve is rated for the line", rating >= line-rating]\nstress : check ["stress at the nozzle"]\nflow : check ["pressure drop through the valve", analysis-needed]\nearth : check ["earthing", not-applicable]\nline : assembly "Line"\n  pipe : add pipe\n  valve : add valve\n  held : fixed pipe\n  joint : coincident [pipe end, valve inlet]\n');
