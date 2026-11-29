@@ -772,6 +772,45 @@ shutter : part "Shutter"
   planks : pattern [plank, x, shutter-width / 440 floor, 440]
   rail : connector [[0, 0, 0], x]
 
+-- ===== the garden: a leafy tree to the south-west takes the low afternoon sun that no roof can stop, and lets it through in winter
+garden : part "Garden"
+  colour : #9db682
+  lawn : extrude [(rect [length + 14000, home-depth + 13000, at : [length / 2 + 1500, 0 - (home-depth / 2 + 1500)]]) - (rect [length, home-depth, at : [length / 2, 0 - (home-depth / 2)]]), 250, on : top - 400]
+  west-tree : connector [[-2600, -150, home-depth + 5200], y]
+  east-tree : connector [[length + 6400, -150, home-depth - 2800], y]
+  north-tree : connector [[length + 2600, -150, -3200], y]
+  origin : connector [[0, 0, 0], y]
+
+terrace : part "Terrace"
+  colour : #d8d2c6
+  paving : block [-600, length + stair-run + 600, -150, 0, home-depth, balcony-edge + 1200]
+  origin : connector [[0, 0, 0], y]
+
+trunk : part "Trunk"
+  colour : #6b5440
+  stem : extrude [circle 150, 2500]
+  base : connector [[0, 0, 0], y]
+-- half the crown's outline, from the trunk round to the top, to turn about the trunk
+crown-outline : range 19 collect [step |
+  angle : step - 1 * 10 - 90
+  [1700 * (radians angle cos), 2000 * (radians angle sin) + 4500]
+]
+crown : part "Crown"
+  colour : #6f9a55
+  leaves : revolve [poly ([[0, 2500]] .. crown-outline .. [[0, 6500]])]
+  base : connector [[0, 0, 0], y]
+
+-- ===== a small heat pump for each home, on the cold side, and a tank that keeps the roof's rain for the garden
+heat-pumps : part "Heat Pumps"
+  colour : #d9dcdf
+  units : small-window-places collect [west | block [west, west + 900, -150, 650, -450, -80]]
+  origin : connector [[0, 0, 0], y]
+
+rain-tank : part "Rain Tank"
+  colour : #7d8a86
+  tank : extrude [circle [700, at : [-950, -900]], 2300, on : top - 150]
+  origin : connector [[0, 0, 0], y]
+
 -- ===== put it together
 fourplex : assembly "Efficient Fourplex"
   building : add walls
@@ -781,7 +820,11 @@ fourplex : assembly "Efficient Fourplex"
   walkway : add balcony
   glass : add glazing
   solar : add solar-panels
-  placed : [slabs, top-cover, walkway, glass, solar] collect [piece | coincident [building origin, piece origin]]
+  lawn : add garden
+  paving : add terrace
+  pumps : add heat-pumps
+  tank : add rain-tank
+  placed : [slabs, top-cover, walkway, glass, solar, lawn, paving, pumps, tank] collect [piece | coincident [building origin, piece origin]]
   -- the doors swing inwards on their hinges; drag a door, or change its angle
   ground-west : add ground-west-door
   ground-east : add ground-east-door
@@ -801,6 +844,11 @@ fourplex : assembly "Efficient Fourplex"
   ground-east-slide : slider [building ground-east-rail, ground-east-shutter rail, at : shutter-width, min : 0, max : shutter-width]
   upper-west-slide : slider [building upper-west-rail, upper-west-shutter rail, at : 900, min : 0, max : shutter-width]
   upper-east-slide : slider [building upper-east-rail, upper-east-shutter rail, at : 0, min : 0, max : shutter-width]
+  -- three trees, each a trunk and a crown
+  trunks : [add trunk, add trunk, add trunk]
+  crowns : [add crown, add crown, add crown]
+  tree-places : [lawn west-tree, lawn east-tree, lawn north-tree]
+  planted : range 3 collect [number | [coincident [tree-places @ number, trunks @ number base], coincident [tree-places @ number, crowns @ number base]]]
 `;
 
 export const EXAMPLES = [
