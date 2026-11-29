@@ -294,6 +294,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(look.finish === "gloss" && look.types.join() === "MeshPhysicalMaterial" && (await frameHex()) !== c0, "tysbyke: gloss finish on every body, and the hue slider recolours the frame");
       await page.click("#lkReset"); await page.click('#look .seg[data-k="finish"] button[data-id="cad"]'); await page.click("#lookClose");
       ok((await frameHex()) === c0, "tysbyke: reset puts the frame's own colour back");
+      // lighting: an overcast sky lights from everywhere, a warehouse from rows of strip lights
+      const rigs = await page.evaluate(() => { const v = PIDE.view, was = v.look.light, out = {}; for (const id of ["overcast", "warehouse"]) { v.setLook({ light: id }); out[id] = [v.hemi.intensity, v.key.intensity, !!v.scene.environment || v.look.finish === "cad"]; } v.setLook({ light: was }); return out; });
+      ok(rigs.overcast[0] > rigs.overcast[1] * 3 && rigs.warehouse[1] > rigs.warehouse[0] * 2, "lighting: overcast (the sky far stronger than the sun) and warehouse (strip lights in a dim room)");
       // the studio: a small still and a short clip, made through the same calls the Studio panel uses
       const shots = await page.evaluate(async () => {
         const png = await PIDE.view.still({ w: 320, h: 180, samples: 4 });
