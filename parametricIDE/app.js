@@ -691,6 +691,12 @@ function section() {
 }
 $("#secAxis").onclick = e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("#secAxis").children) x.classList.toggle("on", x === b); section(); };
 $("#secAt").oninput = section; $("#secFlip").onchange = section;
+// sweep: the cut slides through the whole model and back to where it was, in four seconds
+$("#secSweep").onclick = () => {
+  const s = $("#secAt"), from = +s.value, t0 = performance.now();
+  const step = now => { const k = Math.min(1, (now - t0) / 4000); s.value = k < 1 ? Math.round(100 * (1 - Math.cos(k * Math.PI * 2)) / 2 * 0.98 + 1) : from; section(); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+};
 // hover labels: the part (or component) under the pointer, the feature that made that face, and the part's volume
 // the view as it looks now, background included (the 3D canvas itself is transparent)
 function viewImage() {
