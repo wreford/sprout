@@ -11,7 +11,7 @@ const MODELS = ["tysbyke", "house", "hinge", "bracket", "pulley", "piston", "bla
 const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : NaN; };
 
 (async () => {
-  const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-precise-memory-info"] });
+  const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-precise-memory-info", "--js-flags=--expose-gc"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = []; page.on("pageerror", e => errors.push(e.message));
   const m = {};
@@ -47,7 +47,8 @@ const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length 
   });
   m["still 640×360, 8 passes"] = await page.evaluate(async () => { const t = performance.now(); await PIDE.view.still({ w: 640, h: 360, samples: 8 }); return performance.now() - t; });
   m["clip 1 s 320×180 mp4"] = await page.evaluate(async () => { const t = performance.now(); await PIDE.view.clip({ w: 320, h: 180, seconds: 1, fps: 30, format: "mp4" }); return performance.now() - t; });
-  m["js heap MB"] = await page.evaluate(() => performance.memory ? performance.memory.usedJSHeapSize / 1048576 : NaN);
+  // memory after a collection, so the number is what is held and not what happens to be waiting to be freed
+  m["js heap MB"] = await page.evaluate(async () => { if (window.gc) { gc(); await new Promise(r => setTimeout(r, 200)); gc(); } return performance.memory ? performance.memory.usedJSHeapSize / 1048576 : NaN; });
   await browser.close();
 
   // ---- the record and the comparison
