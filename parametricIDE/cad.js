@@ -519,6 +519,29 @@ class Part {
     const r = this._copyFeature("Mirror", "mirror", src, [m], o); if (!r.warn) { r.info = `${r.source} across ${p.label}`; R.lineNotes.set(r.line, [`${r.name} ${r.info}`]); }
     return r;
   }
+  // the body so far, as a whole: moved, turned about an axis, copied along, or kept only where a shape's solid covers it
+  _body(kind, icon, info, make) {
+    const rec = feature(this, kind, icon); if (rec.rolled) return rec;
+    if (!this.solid) { warn(rec, "there is no body yet"); return rec; }
+    this.solid = keep(make(this.solid)); rec.info = info; note(rec.line, `${rec.name} ${info}`); return rec;
+  }
+  moveBody(by) { return this._body("Move", "lpattern", `by ${by.map(v => fmt(v)).join(", ")}`, s => s.translate(by)); }
+  turnBody(axis, deg, about = [0, 0, 0]) { return this._body("Turn", "cpattern", `${fmt(deg)}°`, s => s.transform(mat.turn(axisOf(axis), deg, about))); }
+  copyBody(by, count = 1) {
+    const n = Math.max(1, Math.min(200, Math.round(count)));
+    return this._body("Copy", "lpattern", `${n} cop${n === 1 ? "y" : "ies"}, each ${by.map(v => fmt(v)).join(", ")} on`, s => { let all = s; for (let k = 1; k <= n; k++) all = keep(all.add(keep(s.translate(by.map(v => v * k))))); return all; });
+  }
+  intersect(sk, depth = "through", o = {}) {
+    const rec = feature(this, "Intersect", "cut", o); this._uses(rec, sk);
+    if (rec.rolled) return rec;
+    if (!this.solid) { warn(rec, "there is no body yet"); return rec; }
+    const through = depth === "through" || depth === Infinity, pl = sk.plane, below = through ? this._reach(pl, mulv(pl.n, -1)) : 0, d = through ? below + this._reach(pl, pl.n) : depth;
+    let s = keep(sk.region().extrude(d)); s = keep(s.translate([0, 0, through ? -below : o.mid ? -d / 2 : o.reverse ? -d : 0]));
+    const before = this.solid.volume(); this.solid = keep(this.solid.intersect(keep(s.transform(frameOf(pl)))));
+    rec.info = `kept ${fmtVol(this.solid.volume())} of ${fmtVol(before)}`; note(rec.line, `${rec.name} ${rec.info}`);
+    if (this.solid.isEmpty()) warn(rec, "nothing of the body lies inside that shape");
+    return rec;
+  }
   // a named frame on the part for mates to use: a point and the axis through it
   connector(name, at, axis = "z", o = {}) {
     const z = axisOf(axis); let x = o.x ? unit(o.x) : Math.abs(z[1]) < 0.9 ? unit(cross([0, 1, 0], z)) : unit(cross(z, [0, 0, 1]));

@@ -1310,9 +1310,10 @@ gearbox : assembly "Gearbox"
   wheel : add wheel
   input-spin : hinge [housing input-bearing, pinion axis, angle : 0, min : -180, max : 180]
   output-spin : hinge [housing output-bearing, wheel axis, angle : 0, min : -180, max : 180]
-  -- the pinion turns at the input speed; the wheel turns the other way, slower by the ratio
+  -- the wheel is geared to the pinion: it turns the other way, slower by the ratio, however the pinion is turned
+  meshed : geared [input-spin, output-spin, 0 - (1 / ratio)]
+  -- and the pinion turns at the input speed (press play under the view, or drag its angle in the tree)
   drive : animate [input-spin, [time | time * input-speed]]
-  driven : animate [output-spin, [time | 0 - (time * output-speed)]]
   -- four bolts through the base
   bolts : [add m8, add m8, add m8, add m8]
   holes : [housing near-west-hole, housing near-east-hole, housing far-west-hole, housing far-east-hole]

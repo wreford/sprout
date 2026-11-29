@@ -78,14 +78,22 @@ pattern : [features direction count spacing second-direction : false second-coun
 circular : [features axis count angle : 360 centre : [0, 0, 0] | [feature : "circular", features : features, axis : axis, count : count, angle : angle, centre : centre]]
 mirror : [features across : side | [feature : "mirror", features : features, across : across]]
 mirror-body : [across : side | [feature : "mirror", features : "body", across : across]]
+-- the body so far, as a whole: moved by [x, y, z]; turned about an axis by an angle; copied along, so many times; or
+-- kept only where a shape pushed through it covers it
+move-body : [by | [feature : "move-body", by : by]]
+turn-body : [axis angle about : [0, 0, 0] | [feature : "turn-body", axis : axis, angle : angle, about : about]]
+copy-body : [by count : 1 | [feature : "copy-body", by : by, count : count]]
+intersect : [shape depth : "through" on : top centred : false reverse : false | [feature : "intersect", shape : shape, depth : depth, on : on, centred : centred, reverse : reverse]]
 connector : [at axis : z spec : false | [feature : "connector", at : at, axis : axis, spec : spec]]
 
--- mates: how components of an assembly hold together
+-- mates: how components of an assembly hold together. geared ties one joint to another: the second follows the
+-- first times a ratio (two meshing gears turn opposite ways, so their ratio is negative).
 fixed : [what | [mate : "fixed", a : what]]
 coincident : [a b offset : 0 flip : false | [mate : "coincident", a : a, b : b, offset : offset, flip : flip]]
 concentric : [a b angle : 0 offset : 0 flip : false | [mate : "concentric", a : a, b : b, angle : angle, offset : offset, flip : flip]]
 hinge : [a b angle : 0 min : -180 max : 180 flip : false | [mate : "hinge", a : a, b : b, angle : angle, min : min, max : max, flip : flip]]
 slider : [a b at : 0 min : -100 max : 100 flip : false | [mate : "slider", a : a, b : b, at : at, min : min, max : max, flip : flip]]
+geared : [driver follower ratio | [geared : driver, follower : follower, ratio : ratio]]
 
 -- motion: a joint driven from time. animate takes a joint and how it moves: a word of the time in seconds, such as
 -- [time | 30 * (time sin)], or keyframes, a list of [time, value] the joint passes through, round and round.
@@ -186,6 +194,21 @@ span : [a b |
 ]
 -- the angle of the line from one point to another, in degrees round from x
 angle : [a b | degrees (b @ 2 - (a @ 2) atan2 (b @ 1 - (a @ 1)))]
+
+-- two more shapes, worked out point by point
+-- a star: this many points, out to one radius and in to another
+star : [points outer inner at : [0, 0] turn : 0 | poly (range (points * 2) collect [corner |
+  reach : corner % 2 = 1 [outer] else [inner]
+  around : corner - 1 * 180 / points + 90 + turn
+  [at @ 1 + (reach * (radians around cos)), at @ 2 + (reach * (radians around sin))]
+])]
+-- an ellipse, this wide and this high
+ellipse : [width height at : [0, 0] turn : 0 | poly (range 48 collect [step |
+  around : step - 1 * 7.5
+  along : width / 2 * (radians around cos)
+  across : height / 2 * (radians around sin)
+  [at @ 1 + (along * (radians turn cos)) - (across * (radians turn sin)), at @ 2 + (along * (radians turn sin)) + (across * (radians turn cos))]
+])]
 
 -- places for holes and copies: lists of sketch points
 -- a grid of points, this many across and up and this far apart, centred on a point
@@ -466,6 +489,7 @@ export function buildSprout(src, api0) {
     const workOf = new Map(), day = (x, what) => { if (x && typeof x.days === "number") return x.days; throw new Error(`${what} should be a date, like 2027-03-01, not ${describe(x)}`); };
     const empty = x => x && typeof x === "object" && typeof x.field === "function" && !parts(x).length && !Sprout.fieldsOf(x).size;
     const listOf = x => x === undefined || x === false || empty(x) ? [] : isList(x) ? parts(x) : [x];
+    A.gearings = [];   // one joint following another: { driver, follower, ratio, code, line }, joints by their mate names
     A.explodes = [];   // the exploded view, when the code says how: { component, by: [x, y, z], code, line }
     A.events = []; A.counters = [];   // what it does while played: { on, component | key | test, actions, code, line }; numbers it keeps
     const counterOf = new Map();
@@ -524,6 +548,10 @@ export function buildSprout(src, api0) {
             else throw new Error("animate needs a motion: a word of the time, [time | time * 90], or keyframes [[0, 0], [1, 90]]");
             const first = at(0); if (typeof first !== "number" || !isFinite(first)) throw new Error(`the motion should give a number for each time, not ${describe(first)}`);
             A.motions.push({ mate, key: mate.dofs[0].key, at, length, code, line: fline });
+          } else if (field(v, "geared") !== undefined) {
+            const driver = mateOf.get(field(v, "geared")), follower = mateOf.get(field(v, "follower"));
+            if (!driver || !follower || !driver.dofs.length || !follower.dofs.length) throw new Error("geared takes two joints made above that can move");
+            A.gearings.push({ driver: driver.name, follower: follower.name, ratio: num(field(v, "ratio"), "the ratio"), code, line: fline });
           } else if (field(v, "package") !== undefined) {
             const real = k => { const x = field(v, k); return x && typeof x.days === "number" ? x.days : null; };
             const p = { name: code, area: String(field(v, "package")), start: day(field(v, "start"), "the start"), finish: day(field(v, "finish"), "the finish"), started: real("started"), finished: real("finished"), room: num(field(v, "room"), "room"), line: fline,
@@ -621,6 +649,10 @@ export function buildSprout(src, api0) {
       }
       case "circular": return P.circularPattern(sources(opt("features")), direction(opt("axis")), num(opt("count"), "count"), { angle: num(opt("angle"), "angle"), center: point(opt("centre"), 3, "centre") });
       case "mirror": return P.mirror(opt("features") === "body" ? "body" : sources(opt("features")), planeOf(opt("across")));
+      case "move-body": return P.moveBody(point(opt("by"), 3, "how far to move"));
+      case "turn-body": return P.turnBody(direction(opt("axis")), num(opt("angle"), "angle"), point(opt("about"), 3, "the point to turn about"));
+      case "copy-body": return P.copyBody(point(opt("by"), 3, "how far each copy is"), num(opt("count"), "count"));
+      case "intersect": return P.intersect(sketchOf(opt("shape"), opt("on")), opt("depth") === "through" ? "through" : num(opt("depth"), "depth"), { mid: opt("centred") === true, reverse: opt("reverse") === true });
       case "connector": P.connector(fname, point(opt("at"), 3, "a connector's place"), direction(opt("axis")), { spec: plain(opt("spec")) }); return null;
       default: throw new Error(`there's no feature called ${kind}`);
     }

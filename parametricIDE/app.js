@@ -93,9 +93,21 @@ const checkCount = () => model && model.checks.length ? CHECK_STATUSES.map(st =>
 // what a part says it is: "V-102 · valve", and its specification as "rating 300 · size 4"
 const whatIs = p => [p.tag, p.kind].filter(Boolean).join(" · ");
 const specOf = s => s ? Object.entries(s).map(([k, v]) => `${k} ${typeof v === "number" ? fmt(v, 2) : v}`).join(" · ") : "";
+const turned = {};   // how far the model's motion has really turned each joint, before it is brought back between its limits
+// joints geared to others take their driver's value times the ratio, counted from where each was written
+function geared() {
+  const asm = model.assembly; if (!asm || !asm.gearings || !asm.gearings.length) return jointValues;
+  const first = n => asm.mates.find(m => m.name === n).dofs[0], now = n => { const d = first(n), v = jointValues[n] && jointValues[n][d.key]; return v === undefined ? d.value : v; };
+  for (const g of asm.gearings) {
+    // a driver free to turn all the way round is followed by how far it has really turned, not by where that lands between -180 and 180
+    const d = first(g.follower), from = first(g.driver), shown = now(g.driver), far = turned[g.driver], real = far !== undefined && Math.abs((((far - shown) % 360) + 540) % 360 - 180) < 1e-6 ? far : shown;
+    let v = d.value + (real - from.value) * g.ratio; if (d.unit === "°" && d.max - d.min >= 360) v = ((v - d.min) % 360 + 360) % 360 + d.min; (jointValues[g.follower] = jointValues[g.follower] || {})[d.key] = v;
+  }
+  return jointValues;
+}
 function bodies() {
   if (model.assembly) {
-    solved = solveAssembly(model.assembly, jointValues);
+    solved = solveAssembly(model.assembly, geared());
     return model.assembly.comps.map(c => { const p = model.parts[model.partOf.get(c.part)]; return { key: "c:" + c.name, comp: c, partIndex: p.index, mesh: p.mesh, color: colorOf(p), place: solved.place.get(c) }; });
   }
   solved = null; let x = 0;
@@ -120,7 +132,7 @@ function show() {
 }
 function moveJoints() {
   if (!model || !model.assembly) return;
-  solved = solveAssembly(model.assembly, jointValues);
+  solved = solveAssembly(model.assembly, geared());
   for (const b of shown) { b.place = solved.place.get(b.comp); view.place(b.key, b.place); }
   explode();
   for (const m of model.assembly.mates) for (const d of m.dofs) {
@@ -559,6 +571,7 @@ function pose(time) {
     try {
       let v = m.at(time); const d = m.mate.dofs.find(x => x.key === m.key);
       if (typeof v !== "number" || !isFinite(v)) throw new Error("the motion did not give a number");
+      turned[m.mate.name] = v;
       if (d.unit === "°" && d.max - d.min >= 360) v = ((v - d.min) % 360 + 360) % 360 + d.min;   // a joint free to turn all the way round keeps turning
       (jointValues[m.mate.name] = jointValues[m.mate.name] || {})[m.key] = v;
     } catch (e) { wrong = wrong || { m, e }; }
@@ -1249,6 +1262,9 @@ function help() {
   <tr><td><code>sun : light [height : 35, around : 150]</code></td><td>the model's own light, at the top level: the sun this high and this far around from the front (Z) towards X, in degrees; also <code>colour</code>, <code>strength</code> and <code>shadows : false</code>. While the model is open it is lit from there</td></tr>
   <tr><td><code>radians 90  degrees pi</code></td><td>angles: Sprout's <code>sin</code> and <code>cos</code> take radians</td></tr>
   <tr><td><code>direction 30</code>, <code>along [from, direction, 100]</code>, <code>middle [a, b]</code>, <code>span [a, b]</code>, <code>angle [a, b]</code></td><td>sketch points are <code>[x, y]</code>: a step one long at an angle, the point this far along it, halfway between two points, how far apart they are, and the angle from one to the other</td></tr>
+  <tr><td><code>star [5, 30, 13]</code>, <code>ellipse [60, 30]</code></td><td>more shapes: a star (points, outer and inner radius) and an ellipse (width, height); both take <code>at</code> and <code>turn</code></td></tr>
+  <tr><td><code>move-body [0, 0, 20]</code>, <code>turn-body [y, 45]</code>, <code>copy-body [[40, 0, 0], 3]</code>, <code>intersect [shape, on : front]</code></td><td>the body so far, as a whole: moved, turned about an axis (<code>about : [x, y, z]</code>), copied along so many times, or kept only where a shape pushed through it covers it</td></tr>
+  <tr><td><code>meshed : geared [input-spin, output-spin, -1 / 3]</code></td><td>in an assembly: the second joint follows the first times a ratio, whenever the first moves (drag it, animate it, or play it)</td></tr>
   <tr><td><code>rounded [shape, 6]</code>, <code>round-rect [80, 40, 6]</code></td><td>a shape with its outside corners rounded; a rectangle made that way</td></tr>
   <tr><td><code>grid [2, 3, 40, 25]</code>, <code>ring [6, 30]</code></td><td>places for holes and copies: a grid of points (columns, rows, spacing across and up), and points evenly round a circle; both take <code>at : [x, y]</code>, and <code>hole</code> drills them all at once</td></tr>
   <tr><td><code>block [[0, 0, 0], [80, 20, 50]]</code>, <code>walls [from, to, 10]</code>, <code>bar [[0, 0], [80, 60], 20, 10]</code></td><td>ready-made solids: a block between two corners, four walls round it (open above and below), and a flat bar with round ends between two sketch points</td></tr>

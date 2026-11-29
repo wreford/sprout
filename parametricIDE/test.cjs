@@ -442,9 +442,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const box = await page.evaluate(async () => {
         const turn = k => { const e = PIDE.view.bodies.find(b => b.key === k).obj.matrix.elements; return Math.atan2(e[1], e[0]) * 180 / Math.PI; }, clear = [];
         for (const t of [0, 0.1, 0.33, 1.234]) { PIDE.setTime(t); document.querySelector("#clashBtn").click(); await new Promise(r => setTimeout(r, 700)); clear.push(/^No clashes between 7/.test(document.querySelector("#clashOut").innerText)); }
-        PIDE.setTime(0.75); const out = { clear, pinion: turn("c:Pinion<1>"), wheel: turn("c:Wheel<1>"), ratio: PIDE.model.values.ratio, apart: PIDE.model.values["shaft-distance"], bolts: PIDE.model.parts.filter(p => p.kind === "bolt").length, comps: PIDE.view.bodies.filter(b => b.mesh).length }; PIDE.rewind(); return out;
+        PIDE.joint("Hinge1", "angle", 60); const dragged = turn("c:Wheel<1>"); PIDE.setTime(1.6); const past = turn("c:Wheel<1>");   // geared: the wheel follows a drag, and does not jump as the pinion passes half a turn
+        PIDE.setTime(0.75); const out = { clear, dragged, past, pinion: turn("c:Pinion<1>"), wheel: turn("c:Wheel<1>"), ratio: PIDE.model.values.ratio, apart: PIDE.model.values["shaft-distance"], bolts: PIDE.model.parts.filter(p => p.kind === "bolt").length, comps: PIDE.view.bodies.filter(b => b.mesh).length }; PIDE.rewind(); return out;
       });
-      ok(box.clear.every(Boolean) && near(box.pinion, 90, 1e-6) && near(box.wheel, -30, 1e-6) && box.ratio === 3 && box.apart === 120 && box.comps === 7, `gearbox: 15 teeth drive 45, shafts ${box.apart} mm apart; a quarter turn of the pinion is ${Math.round(-box.wheel)}° of the wheel the other way, and the teeth stay clear all the way round`);
+      ok(box.clear.every(Boolean) && near(box.pinion, 90, 1e-6) && near(box.wheel, -30, 1e-6) && box.ratio === 3 && box.apart === 120 && box.comps === 7 && near(box.dragged, -20, 1e-6) && near(box.past, -64, 1e-6), `gearbox: 15 teeth drive 45, shafts ${box.apart} mm apart; a quarter turn of the pinion is ${Math.round(-box.wheel)}° of the wheel the other way, and the teeth stay clear all the way round`);
     }
     if (id === "house") {
       const h = await page.evaluate(() => { const b0 = PIDE.boxOf("c:Sliding Door<1>"), d0 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 3900); PIDE.joint("Hinge1", "angle", 90); const b1 = PIDE.boxOf("c:Sliding Door<1>"), d1 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 0); PIDE.joint("Hinge1", "angle", 0); return { slid: b1.min[0] - b0.min[0], doorDeep: d1.max[2] - d1.min[2], comps: PIDE.model.assembly.comps.length }; });
@@ -538,6 +539,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("pide.code.blank"); return out;
   });
   ok(places.places === "[[-40, -12.5], [0, -12.5], [40, -12.5], [-40, 12.5], [0, 12.5], [40, 12.5]]" && places.first === "[[0, 30]" && places.genus === 11 && !places.warn && !places.notes && places.volume < 120 * 80 * 6 - 300, `grid and ring place holes (${places.genus} openings through a plate with rounded corners, ${places.volume} mm³)`);
+
+  // more shapes, and the body as a whole: moved, turned, copied along, kept inside a shape
+  const whole = await page.evaluate(async () => {
+    PIDE.setCode('badge : part "Badge"\n  face : extrude [star [5, 30, 13], 4]\n  eye : cut [ellipse [16, 8, at : [0, 2], turn : 30]]\n  lifted : move-body [0, 10, 0]\n  tipped : turn-body [z, 90, about : [0, 10, 0]]\n  row : copy-body [[0, 0, 70], 2]\n  trimmed : intersect [rect [200, 30, at : [0, 25]], on : front]\n');
+    await new Promise(r => setTimeout(r, 300)); const m = PIDE.model, p = m.parts[0], f = n => p.features.find(x => x.code === n);
+    const out = { volume: Math.round(p.volume), box: [p.bbox.min.map(Math.round), p.bbox.max.map(Math.round)].join(" / "), star: f("face").info, eye: f("eye").info, kinds: p.features.filter(x => x.kind !== "Sketch").map(x => x.name).join(), notes: m.notes.length, warn: p.features.filter(x => x.warn).length, broken: !!PIDE.broken };
+    localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(!whole.broken && !whole.notes && !whole.warn && whole.kinds === "Boss-Extrude1,Cut-Extrude1,Move1,Turn1,Copy1,Intersect1" && whole.star === "+4,585 mm³" && whole.eye === "−401 mm³" && whole.box === "-4,10,-30 / 0,39,164" && whole.volume > 5000 && whole.volume < 12550, `a star with an elliptical eye, lifted, tipped on edge, copied twice along and trimmed to a band: ${whole.kinds}, box ${whole.box}`);
 
   // ready-made fasteners: a bolt, a nut and a washer are parts that say what they are
   const bolted = await page.evaluate(async () => {
