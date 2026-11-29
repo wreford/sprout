@@ -495,6 +495,25 @@ for (const id of ["#lkH", "#lkS", "#lkL"]) $(id).oninput = () => {
   view.recolor(p.index, hex); sliderLooks();
   const chip = $(`#lkParts button[data-name="${CSS.escape(p.name)}"] i`); if (chip) chip.style.background = hex;
 };
+// remix: the boldest part (most colourful for its size) gets a new hue; neutral parts keep their lightness and take
+// a faint tint of it; other colourful parts stay as they are. Each colourway gets a name for the toast.
+const HUES = [[0, "Cherry"], [18, "Coral"], [32, "Tangerine"], [48, "Saffron"], [80, "Lime"], [140, "Jade"], [172, "Teal"], [196, "Lagoon"], [214, "Cobalt"], [248, "Indigo"], [276, "Violet"], [312, "Orchid"], [340, "Rose"]];
+let lastRemix = -1;
+$("#lkRemix").onclick = () => {
+  if (!model) return;
+  const parts = model.parts.filter(p => p.mesh), own = p => longHex(p.color || PALETTE[p.index % PALETTE.length]);
+  const bold = parts.map(p => { const [, s, l] = hexToHsl(own(p)); return { p, score: s * Math.min(l, 100 - l) * Math.sqrt(p.volume) }; }).sort((a, b) => b.score - a.score)[0];
+  let k; do { k = Math.floor(Math.random() * HUES.length); } while (k === lastRemix && HUES.length > 1); lastRemix = k;
+  const [hue, name] = HUES[k], all = {};
+  for (const p of parts) {
+    const [h, s, l] = hexToHsl(own(p));
+    if (p === bold.p) all[p.name] = hslToHex(hue, Math.min(88, Math.max(70, s)), Math.min(62, Math.max(45, l)));
+    else if (s < 25) all[p.name] = hslToHex(hue, Math.min(10, s + 6), l);
+  }
+  store.set("pide.colors." + doc.id, all);
+  for (const p of parts) view.recolor(p.index, colorOf(p));
+  lookParts(); toast(`${name}: ${bold.p.name} in ${name.toLowerCase()}, neutrals tinted to match`);
+};
 $("#lkReset").onclick = () => { store.set("pide.colors." + doc.id, null); show(); lookParts(); toast("Colours back to the model's own"); };
 function toggleLook(open = $("#look").hidden) { if (open) { toggleShoot(false, false); toggleInspect(false, false); } $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
 
