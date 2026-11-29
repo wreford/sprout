@@ -12,14 +12,17 @@ const mm = v => Math.round(v).toLocaleString("en-US");
 
 // ---- layout: the largest standard scale at which the three views, their dimensions and the iso view all fit
 function layout(X, Y, Z, bomH) {
-  const inner = { w: SHEET.w - 2 * SHEET.frame, h: SHEET.h - 2 * SHEET.frame }, g = 24;
+  const inner = { w: SHEET.w - 2 * SHEET.frame, h: SHEET.h - 2 * SHEET.frame }, g = 20;
   const tbTop = inner.h - TB.h, bomTop = tbTop - bomH, colX = inner.w - TB.w;
   for (const s of SCALES) {
     const xw = X * s, yh = Y * s, zw = Z * s;
     const plan = { x: 26, y: 8, w: xw, h: zw }, front = { x: 26, y: plan.y + zw + g, w: xw, h: yh };
     const right = { x: front.x + xw + g, y: front.y, w: zw, h: yh };
     if (right.x + zw + 16 > inner.w || front.y + yh + 20 > inner.h - 2) continue;
-    if (right.x + zw + 16 > colX && right.y + yh + 14 > bomTop) continue;
+    // only the right view's height dimension reaches into the parts-list column; its label stays left of it,
+    // unless the view itself is wide enough to push the label across too
+    const labelInCol = right.x + zw / 2 + 16 > colX;
+    if (right.x + zw + 16 > colX && right.y + yh + (labelInCol ? 14 : 3) > bomTop) continue;
     if (front.y + yh + 20 > tbTop && front.x + xw > colX) continue;
     // the iso view goes where there is most room: right of the right view, or right of the plan view
     const cells = [
@@ -27,7 +30,7 @@ function layout(X, Y, Z, bomH) {
       { x: plan.x + xw + g, y: 4, w: inner.w - 4 - (plan.x + xw + g), h: right.y - g - 4 },
     ].filter(c => c.w >= 60 && c.h >= 50).sort((a, b) => b.w * b.h - a.w * a.h);
     if (!cells.length) continue;
-    const notes = { x: 4, y: front.y + yh + 22, w: colX - 10, h: inner.h - 4 - (front.y + yh + 22) };
+    const notes = { x: 4, y: front.y + yh + 22, w: colX - 10, h: inner.h - 9 - (front.y + yh + 22) };   // clear of the footer line
     return { s, plan, front, right, iso: cells[0], notes, tb: { x: colX, y: tbTop, w: TB.w, h: TB.h }, bom: { x: colX, y: bomTop, w: TB.w, h: bomH }, inner };
   }
   return null;

@@ -2,7 +2,7 @@
 // orthographic camera, standard views, picking a face back to its feature, and highlights for whatever is selected.
 import * as THREE from "three";
 import { OrbitControls } from "three";
-import { clipEncoder } from "./webm.js";
+import { clipEncoder } from "./video.js";
 
 const SEL = 0x2f7cf6, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x1f5fd6, EDGE = 0x1b1f26;
 const CREASE = Math.cos(30 * Math.PI / 180);
@@ -126,7 +126,7 @@ export class Viewport {
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.autoClear = false; el.appendChild(r.domElement);
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
-    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10000, 10000);
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -500000, 500000);   // deep enough for a building site
     this.camera.position.set(300, 260, 300); this.camera.zoom = 1; this.half = 120;
     const c = this.controls = new OrbitControls(this.camera, r.domElement);
     c.enableDamping = true; c.dampingFactor = 0.16; c.zoomToCursor = true; c.screenSpacePanning = true;
@@ -233,14 +233,14 @@ export class Viewport {
   }
   // plays a camera move for `seconds`, calling onFrame(t) each frame (for joints), and records it when asked.
   // Resolves with a video Blob when recording, or null.
-  async clip({ w = 1920, h = 1080, seconds = 5, fps = 30, move = "turntable", record = true, backdrop, onFrame = () => {}, onProgress = () => {} } = {}) {
-    const M = MOVES[move] || MOVES.turntable, enc = record ? await clipEncoder(w, h, fps) : null;
+  async clip({ w = 1920, h = 1080, seconds = 5, fps = 30, move = "turntable", record = true, format = "mp4", backdrop, onFrame = () => {}, onProgress = () => {} } = {}) {
+    const M = MOVES[move] || MOVES.turntable, enc = record ? await clipEncoder(w, h, fps, format) : null;
     this._enterCapture(w, h, { backdrop, fill: 1.3 });
     const start = this._startPose();
     if (move === "turntable") start.h = Math.max(start.h, this.radius() * 1.04 / Math.min(1, w / h));   // room for every side as it turns
     let rec = null, track = null, chunks = [], type = "";
     if (record && !enc) {   // no WebCodecs here: the browser's recorder, timed by the clock
-      type = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+      type = (format === "mp4" ? ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"] : ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"]).find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
       const stream = this.renderer.domElement.captureStream(0);   // frames are handed over one at a time, below
       track = stream.getVideoTracks()[0];
       rec = new MediaRecorder(stream, { mimeType: type || undefined, videoBitsPerSecond: Math.round(w * h * fps * 0.2) });

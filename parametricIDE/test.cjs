@@ -150,7 +150,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["tysbyke", "hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["tysbyke", "house", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();
@@ -165,6 +165,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       return { w: canvas.width, h: canvas.height, scale, pdf: pdf.size, head };
     });
     ok(sheet.w === 3360 && sheet.h === 2376 && /^\d+(\.\d+)?:\d+(\.\d+)?$/.test(sheet.scale) && sheet.head.startsWith("%PDF-1.4") && sheet.pdf > 50000, `${id}: drawing sheet at ${sheet.scale}, PDF ${Math.round(sheet.pdf / 1024)} KB`);
+    if (id === "house") {
+      const h = await page.evaluate(() => { const b0 = PIDE.boxOf("c:Sliding Door<1>"), d0 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 3900); PIDE.joint("Hinge1", "angle", 90); const b1 = PIDE.boxOf("c:Sliding Door<1>"), d1 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 0); PIDE.joint("Hinge1", "angle", 0); return { slid: b1.min[0] - b0.min[0], doorDeep: d1.max[2] - d1.min[2], comps: PIDE.model.assembly.comps.length }; });
+      ok(h.comps === 17 && Math.abs(h.slid - 3900) < 1e-3 && h.doorDeep > 1000, `house: 17 components, the glass wall slides ${Math.round(h.slid)} mm and the door swings open`);
+    }
     if (id === "tysbyke") {
       // parts on tilted axes (the fork on the steering axis, the saddle on the seat tube) land where they were modeled
       const same = (a, b) => a && b && [0, 1, 2].every(i => near(a.min[i], b.min[i], 0.01) && near(a.max[i], b.max[i], 0.01));
@@ -197,6 +201,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         let frames = 0; const webm = await PIDE.view.clip({ w: 320, h: 180, seconds: 0.5, fps: 10, move: "turntable", onFrame: k => { if (k >= 0) frames++; } });
         return { png: png && png.type, pngSize: png && png.size, webm: webm && webm.type, webmSize: webm && webm.size, frames, restored: !PIDE.view.cap && PIDE.view.grid.visible };
       });
+      const mp4 = await page.evaluate(async () => { const b = await PIDE.view.clip({ w: 320, h: 180, seconds: 0.5, fps: 10, format: "mp4" }); const d = new Uint8Array(await b.arrayBuffer()), dv = new DataView(d.buffer), boxes = []; for (let i = 0; i < d.length;) { const n = dv.getUint32(i); boxes.push(String.fromCharCode(...d.subarray(i + 4, i + 8))); if (!n) break; i += n; } return { type: b.type, boxes: boxes.join(" ") }; });
+      ok(mp4.type === "video/mp4" && mp4.boxes === "ftyp moov mdat", `studio: an MP4 clip, boxes ${mp4.boxes}, index first so phones play it at once`);
       ok(shots.png === "image/png" && shots.pngSize > 2000 && /video/.test(shots.webm) && shots.webmSize > 1000 && shots.frames === 6 && shots.restored, `studio: a still (${shots.pngSize} bytes) and a ${shots.frames}-frame clip (${shots.webm}, ${shots.webmSize} bytes), then the view is back`);
     }
     if (id === "piston") {

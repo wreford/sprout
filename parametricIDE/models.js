@@ -425,6 +425,145 @@ bike.coincident(RW.at("axle"), RT.at("axle"))
 bike.coincident(FW.at("axle"), FT.at("axle"))
 `;
 
+const HOUSE = `// A modern house: a white ground floor with a charcoal upper box that
+// cantilevers over the pool, flat roofs, timber slats, a sliding glass
+// wall and a pivoting front door: 12 parts, 17 pieces in the assembly.
+// X runs along the house, Y up, Z out to the garden; sizes in mm.
+const length = 14000     // ground floor, along X
+const depth = 8000       // ground floor, front to back
+const storey = 3200      // floor to floor
+const wall = 300
+const slab = 250
+const upperFrom = 4000   // where the upper box starts, along X
+const cantilever = 2600  // how far the upper box reaches past the ground floor
+const upperDepth = 7600
+const eave = 600         // roof overhang
+const poolLength = 10000
+const poolWidth = 2700
+const poolDepth = 1200
+const plinth = 1500      // the site stands on a plinth this deep, deep enough for the pool
+
+// a box from corner to corner, built as a rectangle on the Top plane pulled up
+const box = (p, x0, x1, y0, y1, z0, z1) =>
+  p.extrude(sketch(plane("Top", y0)).rect(x1 - x0, z1 - z0, [(x0 + x1) / 2, -(z0 + z1) / 2]), y1 - y0)
+// a hollow box: walls round a rectangle, open top and bottom
+const shell = (p, x0, x1, y0, y1, z0, z1, t) =>
+  p.extrude(sketch(plane("Top", y0)).rect(x1 - x0, z1 - z0, [(x0 + x1) / 2, -(z0 + z1) / 2])
+    .rect(x1 - x0 - 2 * t, z1 - z0 - 2 * t, [(x0 + x1) / 2, -(z0 + z1) / 2]), y1 - y0)
+// openings through one wall: the front (largest Z), back (Z = z0), or the end (largest X)
+const front = (p, z, x0, x1, y0, y1) => p.cut(sketch(plane("Front", z)).rect(x1 - x0, y1 - y0, [(x0 + x1) / 2, (y0 + y1) / 2]), wall + 20)
+const back = (p, z, x0, x1, y0, y1) => p.cut(sketch(plane("Front", z)).rect(x1 - x0, y1 - y0, [(x0 + x1) / 2, (y0 + y1) / 2]), wall + 20, { reverse: true })
+const end = (p, x, z0, z1, y0, y1) => p.cut(sketch(plane("Right", x)).rect(z1 - z0, y1 - y0, [-(z0 + z1) / 2, (y0 + y1) / 2]), wall + 20)
+const anchor = p => p.connector("origin", [0, 0, 0], "y")
+
+// ---- where it all stands
+const upperTo = length + cantilever, upperZ0 = -300, upperZ1 = upperZ0 + upperDepth
+const top = storey + slab, roofAt = top + storey
+const poolX0 = 8000, poolZ0 = depth + 800
+
+// ===== the site: a concrete plinth with the pool cut into it
+const site = part("Site", { color: "#d3cec5" })
+box(site, -4000, 21000, -plinth, 0, -5000, 12000)
+const pool = site.cut(sketch("Top").rect(poolLength, poolWidth, [poolX0 + poolLength / 2, -(poolZ0 + poolWidth / 2)]), poolDepth)
+anchor(site)
+site.connector("lounger1", [2600, 0, 10300], "y")
+site.connector("lounger2", [4000, 0, 10300], "y")
+site.connector("tree1", [-2400, 0, 2500], "y")
+site.connector("tree2", [19600, 0, -1800], "y")
+site.connector("tree3", [-2200, 0, 9800], "y")
+
+const water = part("Water", { color: "#49b2dc" })
+box(water, poolX0, poolX0 + poolLength, -poolDepth, -140, poolZ0, poolZ0 + poolWidth)
+anchor(water)
+
+// ===== the ground floor: white walls, a sliding glass wall, a door, windows
+const ground = part("Ground Floor", { color: "#f3f1ec" })
+shell(ground, 0, length, 0, storey, 0, depth, wall)
+const slider = front(ground, depth, 1000, 9000, 0, 2700)
+const doorway = front(ground, depth, 10800, 12000, 0, 2400)
+const slit = front(ground, depth, 12700, 13400, 500, 2700)
+const sideWindow = end(ground, length, 1500, 6500, 900, 2700)
+const clerestory = back(ground, 0, 2000, 12000, 1900, 2700)
+anchor(ground)
+ground.connector("track", [1000, 0, depth - 40], "x")
+ground.connector("door", [10820, 0, depth - 120], "y")
+
+// ===== the slabs: the ground floor's roof (a terrace up top) and the main roof
+const slabs = part("Slabs", { color: "#fbfaf7" })
+box(slabs, -eave, length + eave, storey, top, -eave, depth + eave)
+box(slabs, upperFrom - eave, upperTo + eave, roofAt, roofAt + slab, upperZ0 - eave, upperZ1 + eave)
+anchor(slabs)
+
+// ===== the upper box, cantilevering past the ground floor
+const upper = part("Upper Floor", { color: "#2f3338" })
+shell(upper, upperFrom, upperTo, top, roofAt, upperZ0, upperZ1, 250)
+const ribbon = front(upper, upperZ1, 9500, upperTo - 500, top + 650, roofAt - 450)
+const corner = end(upper, upperTo, upperZ0 + 300, upperZ1 - 300, top + 150, roofAt - 150)
+const study = back(upper, upperZ0, upperFrom + 1000, upperFrom + 6000, top + 850, roofAt - 550)
+anchor(upper)
+
+// ===== timber slats screening the left of the upper front
+const cladding = part("Timber Slats", { color: "#b07a4a" })
+const slat = cladding.extrude(sketch(plane("Front", upperZ1)).rect(60, storey - 200, [upperFrom + 330, top + storey / 2]), 70)
+const slats = cladding.linearPattern(slat, "x", 36, 140)
+anchor(cladding)
+
+// ===== glass in every opening but the sliding panel and the door
+const glazing = part("Glazing", { color: "#9cc8da" })
+box(glazing, 5000, 9000, 0, 2700, depth - 110, depth - 90)     // the fixed half of the sliding wall
+box(glazing, 12700, 13400, 500, 2700, depth - 160, depth - 140)
+box(glazing, length - 160, length - 140, 900, 2700, 1500, 6500)
+box(glazing, 2000, 12000, 1900, 2700, 140, 160)
+box(glazing, 9500, upperTo - 500, top + 650, roofAt - 450, upperZ1 - 135, upperZ1 - 115)
+box(glazing, upperTo - 135, upperTo - 115, top + 150, roofAt - 150, upperZ0 + 300, upperZ1 - 300)
+box(glazing, upperFrom + 1000, upperFrom + 6000, top + 850, roofAt - 550, upperZ0 + 115, upperZ0 + 135)
+// a glass balustrade round the roof terrace, left of the upper box
+box(glazing, -eave + 40, upperFrom - 20, top, top + 1000, depth + eave - 60, depth + eave - 40)
+box(glazing, -eave + 40, -eave + 60, top, top + 1000, -eave + 40, depth + eave - 40)
+anchor(glazing)
+
+// ===== the sliding panel runs on the front track, over the fixed half
+const sliding = part("Sliding Door", { color: "#a9d2e2" })
+box(sliding, 1000, 5000, 0, 2700, depth - 60, depth - 40)
+box(sliding, 1000, 1060, 0, 2700, depth - 70, depth - 30)     // a slim handle edge
+sliding.connector("track", [1000, 0, depth - 40], "x")
+
+// ===== the front door pivots inward on its hinge side
+const door = part("Front Door", { color: "#7d4f33" })
+box(door, 10820, 11980, 0, 2390, depth - 150, depth - 90)
+box(door, 11800, 11830, 900, 1700, depth - 90, depth - 40)      // a long pull handle
+door.connector("hinge", [10820, 0, depth - 120], "y")
+
+// ===== loungers by the pool
+const lounger = part("Lounger", { color: "#e9e3d8" })
+lounger.extrude(sketch(plane("Right", 0)).poly([[1000, 250], [-400, 250], [-980, 760], [-930, 820], [-380, 330], [1000, 330]]), 700, { mid: true })
+for (const [x, z] of [[-300, -900], [300, -900], [-300, 300], [300, 300]]) box(lounger, x - 30, x + 30, 0, 250, z - 30, z + 30)
+lounger.connector("base", [0, 0, 0], "y")
+
+// ===== trees: a trunk, and a rounded crown turned about the trunk's axis
+const trunk = part("Trunk", { color: "#6b5440" })
+trunk.extrude(sketch("Top").circle(120), 2700)
+trunk.connector("base", [0, 0, 0], "y")
+const leaves = part("Crown", { color: "#6f9a55" })
+const outline = []
+for (let a = -90; a <= 90; a += 10) outline.push([1500 * Math.cos(rad(a)), 4300 + 1900 * Math.sin(rad(a))])
+leaves.revolve(sketch("Front").poly([[0, 2400], ...outline, [0, 6200]]))
+leaves.connector("base", [0, 0, 0], "y")
+
+// ===== put it together
+const home = assembly("Modern House")
+const S = home.add(site)
+home.fixed(S)
+for (const p of [water, ground, slabs, upper, cladding, glazing]) home.coincident(S.at("origin"), home.add(p).at("origin"))
+const G = home.comps.find(c => c.part === ground)
+const slide = home.slider(G.at("track"), home.add(sliding).at("track"), { at: 0, min: 0, max: 3900 })
+const swing = home.hinge(G.at("door"), home.add(door).at("hinge"), { angle: 0, min: 0, max: 100 })
+const L1 = home.add(lounger), L2 = home.add(lounger)
+home.coincident(S.at("lounger1"), L1.at("base"))
+home.coincident(S.at("lounger2"), L2.at("base"))
+for (const k of ["tree1", "tree2", "tree3"]) for (const p of [trunk, leaves]) home.coincident(S.at(k), home.add(p).at("base"))
+`;
+
 const BLANK = `// A new part. Sketch, then extrude, cut, revolve, fillet …
 const size = 40
 
@@ -436,6 +575,7 @@ const edges = block.fillet(">Y", 4)
 export const EXAMPLES = [
   { id: "walkthrough", title: "Walkthrough: hinged bracket", tour: true },
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
+  { id: "house", title: "A modern house", code: HOUSE },
   { id: "hinge", title: "Hinged bracket (finished)", code: S.limits },
   { id: "bracket", title: "Constrained L-bracket", code: BRACKET },
   { id: "pulley", title: "Flanged pulley", code: PULLEY },
