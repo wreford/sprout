@@ -318,5 +318,47 @@
    "clip 1 s 320×180 mp4": 8478.5,
    "js heap MB": 40.8
   }
+ },
+ {
+  "date": "2026-11-29T18:30:03.884Z",
+  "commit": "5ec77dcb",
+  "env": "headless Chromium, software GL",
+  "metrics": {
+   "load to bike ready": 2723,
+   "rebuild tysbyke": 1392.1,
+   "rebuild house": 59.9,
+   "rebuild fourplex": 23.4,
+   "rebuild hinge": 36,
+   "rebuild bracket": 19.3,
+   "rebuild pulley": 51,
+   "rebuild piston": 97.4,
+   "rebuild blank": 5,
+   "frame (bike)": 332.1,
+   "drawing sheet (bike)": 2011.1,
+   "still 640×360, 8 passes": 4679.8,
+   "clip 1 s 320×180 mp4": 5230.2,
+   "js heap MB": 41.5
+  }
+ },
+ {
+  "date": "2026-11-29T18:30:56.000Z",
+  "commit": "b151d1b4",
+  "env": "headless Chromium, software GL",
+  "metrics": {
+   "load to bike ready": 3536,
+   "rebuild tysbyke": 1315.2,
+   "rebuild house": 57.6,
+   "rebuild fourplex": 32.6,
+   "rebuild hinge": 35.4,
+   "rebuild bracket": 14.1,
+   "rebuild pulley": 57.8,
+   "rebuild piston": 84.9,
+   "rebuild blank": 5,
+   "frame (bike)": 218.7,
+   "drawing sheet (bike)": 1958.8,
+   "still 640×360, 8 passes": 4516.8,
+   "clip 1 s 320×180 mp4": 5411.3,
+   "js heap MB": 41.7
+  }
  }
 ]

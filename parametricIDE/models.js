@@ -667,6 +667,11 @@ walls : part "Walls"
   ground-east-hinge : connector [[door-places @ 2, 0, home-depth - wall-thickness], y]
   upper-west-hinge : connector [[door-places @ 1, storey, home-depth - wall-thickness], y]
   upper-east-hinge : connector [[door-places @ 2, storey, home-depth - wall-thickness], y]
+  -- the rail each shutter runs along, just outside its window
+  ground-west-rail : connector [[window-places @ 1, window-sill - 50, home-depth + 40], x]
+  ground-east-rail : connector [[window-places @ 2, window-sill - 50, home-depth + 40], x]
+  upper-west-rail : connector [[window-places @ 1, storey + window-sill - 50, home-depth + 40], x]
+  upper-east-rail : connector [[window-places @ 2, storey + window-sill - 50, home-depth + 40], x]
   origin : connector [[0, 0, 0], y]
 
 -- ===== the floors
@@ -710,6 +715,40 @@ ground-east-door : front-door ["Ground East Door", #e0a43a]
 upper-west-door : front-door ["Upper West Door", #3d7a8c]
 upper-east-door : front-door ["Upper East Door", #5d8a4a]
 
+-- ===== the solar roof: as many panels as the slope will take, and what they give at their peak
+panel-length : 1700            -- up the slope
+panel-width : 1000             -- along the roof
+panel-power : 0.4              -- kilowatts each, at peak
+slope-length : home-depth / (radians roof-pitch cos)
+panel-rows : slope-length - 800 / (panel-length + 40) floor
+panel-columns : length - 400 / (panel-width + 40) floor
+solar-peak : panel-rows * panel-columns * panel-power      -- kilowatts
+-- a point on the roof: this far up the slope from the south wall, this far above the surface
+on-roof : [along above | [(along * (radians roof-pitch cos)) - (above * (radians roof-pitch sin)) - home-depth, eave-height + roof-thickness + (along * (radians roof-pitch sin)) + (above * (radians roof-pitch cos))]]
+-- one panel, counted along the rows: its outline seen from the side, pulled along the roof
+panel : [number |
+  row : number - 1 / panel-columns floor + 1
+  column : number - (row - 1 * panel-columns)
+  foot : 400 + ((row - 1) * (panel-length + 40))
+  middle : 200 + (panel-width / 2) + ((column - 1) * (panel-width + 40))
+  extrude [poly [on-roof [foot, 60], on-roof [foot + panel-length, 60], on-roof [foot + panel-length, 100], on-roof [foot, 100]], panel-width, on : side + middle, mid : true]
+]
+solar-panels : part "Solar Panels"
+  colour : #1c2b4a
+  panels : range (panel-rows * panel-columns) collect [number | panel number]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== timber shutters: slide one across on a hot afternoon and the glass is in shade
+shutter-width : window-width / 2
+shutter-height : window-head - window-sill + 100
+shutter : part "Shutter"
+  colour : #b07a4a
+  top-rail : block [0, shutter-width, shutter-height - 80, shutter-height, 0, 50]
+  bottom-rail : block [0, shutter-width, 0, 80, 0, 50]
+  plank : block [20, 420, 80, shutter-height - 80, 10, 40]
+  planks : pattern [plank, x, shutter-width / 440 floor, 440]
+  rail : connector [[0, 0, 0], x]
+
 -- ===== put it together
 fourplex : assembly "Efficient Fourplex"
   building : add walls
@@ -718,7 +757,8 @@ fourplex : assembly "Efficient Fourplex"
   top-cover : add roof
   walkway : add balcony
   glass : add glazing
-  placed : [slabs, top-cover, walkway, glass] collect [piece | coincident [building origin, piece origin]]
+  solar : add solar-panels
+  placed : [slabs, top-cover, walkway, glass, solar] collect [piece | coincident [building origin, piece origin]]
   -- the doors swing inwards on their hinges; drag a door, or change its angle
   ground-west : add ground-west-door
   ground-east : add ground-east-door
@@ -728,6 +768,16 @@ fourplex : assembly "Efficient Fourplex"
   ground-east-swing : hinge [building ground-east-hinge, ground-east hinge-side, angle : 0, min : 0, max : 100]
   upper-west-swing : hinge [building upper-west-hinge, upper-west hinge-side, angle : 0, min : 0, max : 100]
   upper-east-swing : hinge [building upper-east-hinge, upper-east hinge-side, angle : 60, min : 0, max : 100]
+
+  -- a shutter for each big window; each slides across half of it
+  ground-west-shutter : add shutter
+  ground-east-shutter : add shutter
+  upper-west-shutter : add shutter
+  upper-east-shutter : add shutter
+  ground-west-slide : slider [building ground-west-rail, ground-west-shutter rail, at : 0, min : 0, max : shutter-width]
+  ground-east-slide : slider [building ground-east-rail, ground-east-shutter rail, at : shutter-width, min : 0, max : shutter-width]
+  upper-west-slide : slider [building upper-west-rail, upper-west-shutter rail, at : 900, min : 0, max : shutter-width]
+  upper-east-slide : slider [building upper-east-rail, upper-east-shutter rail, at : 0, min : 0, max : shutter-width]
 `;
 
 export const EXAMPLES = [
