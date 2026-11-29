@@ -81,6 +81,7 @@ const PRINT = { face: 0x2b5fa6, edge: 0xffffff, picked: 0x6fa3ec };
 export const LIGHTS = {
   studio: { label: "Studio", hemi: [0xffffff, 0x8090a0, 1.6], key: [0xffffff, 1.9], fill: [0xdfe8ff, 0.7], env: ["#e9eef5", "#c7d0db", "#59626e", [[0.1, 0.18, 0.16, 0.16], [0.55, 0.12, 0.22, 0.12], [0.8, 0.3, 0.08, 0.2]]], envStrength: 1 },
   daylight: { label: "Daylight", hemi: [0xcfe6ff, 0x8a7a5c, 1.4], key: [0xfff1d6, 2.6], fill: [0xa9c8ff, 0.5], env: ["#7fb2ec", "#e8f1fb", "#7b6a4f", [[0.3, 0.12, 0.05, 0.08]]], envStrength: 1.1 },
+  sunset: { label: "Sunset", hemi: [0xffc29a, 0x4a3b5a, 1.1], key: [0xffa060, 2.8], fill: [0x8090ff, 0.6], env: ["#ffb27a", "#ff8c66", "#3d2f4a", [[0.15, 0.42, 0.12, 0.06]]], envStrength: 1.2 },
   dramatic: { label: "Dramatic", hemi: [0x9aa6ff, 0x101010, 0.6], key: [0xffffff, 3.2], fill: [0xff9a5c, 0.9], env: ["#0d0f14", "#1c2028", "#050608", [[0.45, 0.05, 0.1, 0.5], [0.05, 0.4, 0.04, 0.2]]], envStrength: 1.3 },
 };
 export const BACKDROPS = {
