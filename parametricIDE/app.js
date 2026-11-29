@@ -1,7 +1,8 @@
 // Xtrůd: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
-import { loadKernel, run, solveAssembly, toSTL, fmt, mat, overlap, references } from "./cad.js";
+import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
+import { zip } from "./zip.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
@@ -767,8 +768,24 @@ function wholeBox() {
   if (!bs.length) return null;
   return { min: [0, 1, 2].map(i => Math.min(...bs.map(b => b.min[i]))), max: [0, 1, 2].map(i => Math.max(...bs.map(b => b.max[i]))) };
 }
+// any colour the page understands, as three numbers from 0 to 1
+const colourParts = (() => { let g; return c => { g = g || document.createElement("canvas").getContext("2d"); g.fillStyle = "#808080"; g.fillStyle = c; const m = /^#(..)(..)(..)$/.exec(g.fillStyle); return m ? m.slice(1).map(h => parseInt(h, 16) / 255) : [0.5, 0.5, 0.5]; }; })();
+const fileWord = s => String(s).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "part";
+// the model as an OBJ with its colours: the two files a viewer needs, zipped together
+async function objZip() {
+  const base = fileBase(), { obj, mtl } = toOBJ(shown.filter(b => b.mesh).map(b => ({ name: b.comp ? b.comp.name : model.parts[b.partIndex].name, mesh: b.mesh, place: b.place, colour: colourParts(b.color) })), base);
+  return zip([{ name: base + ".obj", data: obj }, { name: base + ".mtl", data: mtl }]);
+}
+// every part as an STL of its own, as it was modelled (not where the assembly puts it), zipped together
+async function partsZip() {
+  const names = new Map(), files = [];
+  for (const p of model.parts) { if (!p.mesh) continue; let name = fileWord(p.name); const k = (names.get(name) || 0) + 1; names.set(name, k); if (k > 1) name += "-" + k; files.push({ name: name + ".stl", data: toSTL([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }]) }); }
+  return { blob: await zip(files), count: files.length };
+}
 const exportDo = {
   stl: () => { save(new Blob([stlBuffer()], { type: "model/stl" }), fileBase() + ".stl"); toast("STL downloaded, in millimetres"); },
+  parts: async () => { const { blob, count } = await partsZip(); save(blob, `${fileBase()}-parts.zip`); toast(`${count} part${count === 1 ? "" : "s"}, each an STL of its own, in one zip`); },
+  obj: async () => { save(await objZip(), `${fileBase()}-obj.zip`); toast("OBJ downloaded with its colours (a zip of the .obj and its .mtl)"); },
   png: async () => { save(await viewImage(), `${fileBase()}-view.png`); toast("A picture of the view was downloaded"); },
   numbers: () => { save(new Blob([JSON.stringify(numbersOut(), null, 2) + "\n"], { type: "application/json" }), `${fileBase()}-numbers.json`); toast(`${Object.keys(numbersOut()).length} named values saved as JSON`); },
   summary: async () => { const text = summary(); try { await navigator.clipboard.writeText(text); toast("A summary of the model is on the clipboard"); } catch (e) { prompt("Copy this:", text); } },
@@ -1397,7 +1414,7 @@ window.PIDE = {
   boxOf(key) { const b = view.boxOf(key); return b && { min: b.min.toArray(), max: b.max.toArray() }; },
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
-  stl: () => stlBuffer(), numbersOut, summary, exportDo, view, setRollback,
+  stl: () => stlBuffer(), numbersOut, summary, exportDo, objZip, partsZip, view, setRollback,
   importFile, textSize, openCode, codeDo, playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),

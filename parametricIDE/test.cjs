@@ -271,6 +271,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `Export: a PNG of the view (${Math.round(png.length / 1024)} KB) and the ${Object.keys(named).length} named values as JSON, and the menu closes after`);
   ok(told.parts.every(p => told.summary.includes("- " + p)) && /^Overall [\d.]+ × [\d.]+ × [\d.]+ mm$/m.test(told.summary) && /^About [\d.,]+ (g|kg|t) in \w+/m.test(told.summary) && /^Joints$/m.test(told.summary) && / · about [\d.,]+ (g|kg|t) in \w+/.test(told.bar),
     `the summary in words names every part, the overall size, the mass and the joints, and the status bar says the mass (${(/about [^·]+/.exec(told.bar) || [""])[0].trim()})`);
+  // every part as its own STL, and the whole as an OBJ with colours: each a zip, read back here entry by entry
+  const zlib = require("zlib"), unzip = z => { const out = {}, end = z.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06])); let p = z.readUInt32LE(end + 16);
+    for (let i = 0; i < z.readUInt16LE(end + 10); i++) { const packed = z.readUInt16LE(p + 10) === 8, crc = z.readUInt32LE(p + 16), size = z.readUInt32LE(p + 20), nameLen = z.readUInt16LE(p + 28), at = z.readUInt32LE(p + 42), name = z.slice(p + 46, p + 46 + nameLen).toString();
+      const from = at + 30 + z.readUInt16LE(at + 26) + z.readUInt16LE(at + 28), body = z.slice(from, from + size), data = packed ? zlib.inflateRawSync(body) : body;
+      out[name] = { data, sound: data.length === z.readUInt32LE(p + 24) && (!zlib.crc32 || zlib.crc32(data) === crc) && z.readUInt32LE(at) === 0x04034b50 }; p += 46 + nameLen + z.readUInt16LE(p + 30) + z.readUInt16LE(p + 32); }
+    return out; };
+  await page.click("#bExport");
+  const [partsFile] = await Promise.all([page.waitForEvent("download"), page.click('#exportMenu [data-do="parts"]')]);
+  await page.click("#bExport");
+  const [objFile] = await Promise.all([page.waitForEvent("download"), page.click('#exportMenu [data-do="obj"]')]);
+  const each = unzip(fs.readFileSync(await partsFile.path())), zipped = unzip(fs.readFileSync(await objFile.path())), stls = Object.entries(each);
+  const tris = stls.reduce((sum, [, e]) => sum + e.data.readUInt32LE(80), 0);
+  ok(stls.length === told.parts.length && stls.every(([name, e]) => /^[a-z0-9-]+\.stl$/.test(name) && e.sound && e.data.length === 84 + e.data.readUInt32LE(80) * 50) && tris === n, `STL of each part: a zip of ${stls.map(([name]) => name).join(", ")}, ${tris} triangles between them, as in the whole`);
+  const objName = Object.keys(zipped).find(k => /\.obj$/.test(k)), mtlName = Object.keys(zipped).find(k => /\.mtl$/.test(k)), obj = zipped[objName].data.toString().split("\n"), mtl = zipped[mtlName].data.toString();
+  const faces = obj.filter(l => l.startsWith("f ")), points = obj.filter(l => l.startsWith("v ")).length, used = [...new Set(obj.filter(l => l.startsWith("usemtl ")).map(l => l.slice(7)))];
+  ok(zipped[objName].sound && zipped[mtlName].sound && faces.length === n && points > 100 && Math.max(...faces.map(l => Math.max(...l.split(" ").slice(1).map(Number)))) === points && obj.includes("mtllib " + mtlName) && obj.filter(l => l.startsWith("o ")).length === told.parts.length && used.length >= 2 && used.every(u => mtl.includes("newmtl " + u + "\nKd ")),
+    `OBJ with colours: ${objName} (${points} points, ${faces.length} faces, one object per component) and ${mtlName} with the ${used.length} colours it uses`);
   let minY = Infinity, maxY = -Infinity; for (let t = 0; t < n; t++) for (let v = 0; v < 3; v++) { const y = buf.readFloatLE(84 + t * 50 + 12 + v * 12 + 4); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
   ok(near(minY, 0, 1e-3) && maxY > 50, `STL spans the assembly (y ${minY.toFixed(1)} to ${maxY.toFixed(1)})`);
 

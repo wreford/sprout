@@ -720,6 +720,22 @@ export function overlap(a, b, detail = false) {
   try { const i = solid(a).intersect(solid(b)); made.push(i); return detail ? { volume: i.volume(), ...(i.isEmpty() ? {} : boxOf(i)) } : i.volume(); }
   finally { for (const m of made) try { m.delete(); } catch (e) {} }
 }
+// the same bodies as a Wavefront OBJ with its materials file: one object per body, coloured as on screen.
+// items: [{ name, mesh, place, colour: [r, g, b] each 0 to 1 }]; gives { obj, mtl } as text, in millimetres, y up.
+export function toOBJ(items, base = "model") {
+  const n = v => { const s = v.toFixed(4); return s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s; }, word = s => String(s).replace(/[^\w.<>-]+/g, "_");
+  const out = [`# Xtrud, millimetres, y up`, `mtllib ${base}.mtl`], colours = new Map(); let first = 1;
+  for (const { name, mesh, place, colour } of items) {
+    const key = colour.map(c => Math.round(c * 255).toString(16).padStart(2, "0")).join("");
+    if (!colours.has(key)) colours.set(key, colour);
+    out.push(`o ${word(name)}`, `usemtl colour-${key}`);
+    for (let i = 0; i < mesh.pos.length; i += 3) { const p = mat.point(place, [mesh.pos[i], mesh.pos[i + 1], mesh.pos[i + 2]]); out.push(`v ${n(p[0])} ${n(p[1])} ${n(p[2])}`); }
+    for (let t = 0; t < mesh.tri.length; t += 3) out.push(`f ${mesh.tri[t] + first} ${mesh.tri[t + 1] + first} ${mesh.tri[t + 2] + first}`);
+    first += mesh.pos.length / 3;
+  }
+  const mtl = [...colours].map(([key, c]) => `newmtl colour-${key}\nKd ${c.map(n).join(" ")}\nKa 0 0 0\nKs 0.2 0.2 0.2\nNs 40\nd 1\nillum 2\n`).join("\n");
+  return { obj: out.join("\n") + "\n", mtl };
+}
 export function toSTL(items) {
   let n = 0; for (const it of items) n += it.mesh.tri.length / 3;
   const buf = new ArrayBuffer(84 + n * 50), dv = new DataView(buf);
