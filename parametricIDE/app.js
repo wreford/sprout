@@ -619,6 +619,20 @@ $("#drawForm").onchange = makeDrawing;
 $("#drawForm").onsubmit = e => { e.preventDefault(); makeDrawing(); };
 $("#drawPng").onclick = () => sheetCanvas && sheetCanvas.toBlob(b => { save(b, `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.png`); toast("Drawing saved as PNG"); }, "image/png");
 $("#drawPdf").onclick = async () => { if (!sheetCanvas) return; save(await drawingPDF(sheetCanvas), `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.pdf`); toast("Drawing saved as PDF, A3"); };
+// the parts list as CSV: one row per part, with quantity, volume, mass in the material picked in Inspect, and size
+function bomCSV() {
+  const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }
+  const [matName, density] = MATERIALS[material], q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  const rows = [["Item", "Part", "Qty", "Volume each (cm³)", `Mass each in ${matName.toLowerCase()} (kg)`, `Total mass (kg)`, "Colour", "Size X (mm)", "Size Y (mm)", "Size Z (mm)"]];
+  let total = 0;
+  model.parts.filter(p => p.mesh).forEach((p, i) => {
+    const n = model.assembly ? uses.get(p.index) || 0 : 1, kg = p.volume * density / 1e6, b = p.bbox; total += kg * n;
+    rows.push([i + 1, p.name, n, (p.volume / 1000).toFixed(2), kg.toFixed(3), (kg * n).toFixed(3), colorOf(p), ...[0, 1, 2].map(k => b ? (b.max[k] - b.min[k]).toFixed(1) : "")]);
+  });
+  rows.push(["", "Total", "", "", "", total.toFixed(3), "", "", "", ""]);
+  return "﻿" + rows.map(r => r.map(q).join(",")).join("\r\n") + "\r\n";   // a BOM so Excel reads the ³ and ü
+}
+$("#drawCsv").onclick = () => { if (!model) return; save(new Blob([bomCSV()], { type: "text/csv" }), `${drawFields().dwgNo}-parts.csv`); toast("Parts list saved as CSV"); };
 $("#drawImg").onclick = e => { const im = e.currentTarget, r = im.getBoundingClientRect(); im.style.setProperty("--zx", ((e.clientX - r.left) / r.width * 100) + "%"); im.style.setProperty("--zy", ((e.clientY - r.top) / r.height * 100) + "%"); im.classList.toggle("zoom"); };
 
 $("#shPreview").onclick = () => runClip(false);
@@ -811,3 +825,4 @@ $("#bShare").onclick = async () => {
   catch (e) { prompt("Copy this link:", url); }
 };
 window.PIDE.shareLink = shareLink;
+window.PIDE.bomCSV = bomCSV;

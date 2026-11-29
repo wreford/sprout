@@ -165,6 +165,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       return { w: canvas.width, h: canvas.height, scale, pdf: pdf.size, head };
     });
     ok(sheet.w === 3360 && sheet.h === 2376 && /^\d+(\.\d+)?:\d+(\.\d+)?$/.test(sheet.scale) && sheet.head.startsWith("%PDF-1.4") && sheet.pdf > 50000, `${id}: drawing sheet at ${sheet.scale}, PDF ${Math.round(sheet.pdf / 1024)} KB`);
+    if (id === "tysbyke") {
+      // the inspect tools, replay, share and CSV, through the same calls their buttons use
+      const t = await page.evaluate(async () => {
+        const v = PIDE.view, w0 = PIDE.boxOf("c:Front Wheel<1>");
+        v.setSection({ axis: "z", at: 0.5 }); const cut = !!v.sectionPlane && v.bodies.every(b => b.mat.clippingPlanes.length === 1); v.setSection(null);
+        const s = document.querySelector("#expAt"); s.value = 60; s.dispatchEvent(new Event("input")); const w1 = PIDE.boxOf("c:Front Wheel<1>"); s.value = 0; s.dispatchEvent(new Event("input"));
+        v.setReveal(0); const few = v.bodies.filter(b => b.shell.visible).length; v.setReveal(null); const all = v.bodies.filter(b => b.shell.visible).length;
+        const link = await PIDE.shareLink(), csv = PIDE.bomCSV().trim().split(/\r\n/);
+        return { cut, moved: w1.min[0] - w0.min[0], few, all, link: link.endsWith("#tysbyke"), rows: csv.length, total: +csv[csv.length - 1].split(",")[5] };
+      });
+      ok(t.cut && t.moved > 100 && t.few < t.all && t.all === 12 && t.link && t.rows === 13 && t.total > 50, `tysbyke: section, explode (front wheel moves ${Math.round(t.moved)} mm), build replay, share link and a ${t.rows}-row CSV (${t.total} kg)`);
+    }
     if (id === "house") {
       const h = await page.evaluate(() => { const b0 = PIDE.boxOf("c:Sliding Door<1>"), d0 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 3900); PIDE.joint("Hinge1", "angle", 90); const b1 = PIDE.boxOf("c:Sliding Door<1>"), d1 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 0); PIDE.joint("Hinge1", "angle", 0); return { slid: b1.min[0] - b0.min[0], doorDeep: d1.max[2] - d1.min[2], comps: PIDE.model.assembly.comps.length }; });
       ok(h.comps === 17 && Math.abs(h.slid - 3900) < 1e-3 && h.doorDeep > 1000, `house: 17 components, the glass wall slides ${Math.round(h.slid)} mm and the door swings open`);
