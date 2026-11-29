@@ -157,6 +157,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(!s.broken && s.parts.every(p => p.volume > 100) && s.features.every(f => !f.warn), `${id}: ${s.parts.length} part(s), ${s.features.length} features, no warnings`);
     if (id === "bracket") ok(s.features[0].status === "Fully Defined", "bracket: the constrained sketch is fully defined");
     if (id === "pulley") ok(s.parts[0].genus === 7, "pulley: bore plus six patterned holes");
+    // every model draws: an A3 sheet at a standard scale, and a one-page PDF of it
+    const sheet = await page.evaluate(async () => {
+      const { buildDrawing, drawingPDF } = await import("./drawing.js");
+      const { canvas, scale } = await buildDrawing(PIDE.view, PIDE.model, { title: "Test", file: "test.js", date: "2026-01-01", dwgNo: "T-1", rev: "A", drawnBy: "Tester", colorOf: () => "#888" });
+      const pdf = await drawingPDF(canvas), head = new TextDecoder().decode((await pdf.slice(0, 8).arrayBuffer()));
+      return { w: canvas.width, h: canvas.height, scale, pdf: pdf.size, head };
+    });
+    ok(sheet.w === 3360 && sheet.h === 2376 && /^\d+(\.\d+)?:\d+(\.\d+)?$/.test(sheet.scale) && sheet.head.startsWith("%PDF-1.4") && sheet.pdf > 50000, `${id}: drawing sheet at ${sheet.scale}, PDF ${Math.round(sheet.pdf / 1024)} KB`);
     if (id === "tysbyke") {
       // parts on tilted axes (the fork on the steering axis, the saddle on the seat tube) land where they were modeled
       const same = (a, b) => a && b && [0, 1, 2].every(i => near(a.min[i], b.min[i], 0.01) && near(a.max[i], b.max[i], 0.01));

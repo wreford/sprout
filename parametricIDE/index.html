@@ -22,6 +22,7 @@
     <button id="bTour" class="tour" title="A guided build, step by step (F8 for the next step)"><i></i>Walkthrough</button>
     <button id="bRebuild" title="Rebuild from scratch (Ctrl+B or Ctrl+Enter)">Rebuild</button>
     <button id="bRevert" title="Back to the model as it was written">Revert</button>
+    <button id="bDraw" title="A drawing sheet: plan, front, right and 3D views with dimensions and a title block (D)">Drawing</button>
     <button id="bStl" title="Download the model as an STL file">Export STL</button>
     <button id="bHelp" class="round" title="Keys and the modeling words (F1)" aria-label="Help">?</button>
   </div>
@@ -104,6 +105,22 @@
   </section>
 </main>
 <div id="tip"></div>
+<div id="drawDlg" hidden><div class="sheetbox drawbox" role="dialog" aria-modal="true" aria-labelledby="drawTitle">
+  <div class="sheethead"><h3 id="drawTitle">Drawing</h3><button id="drawClose" aria-label="Close">✕</button></div>
+  <div class="drawgrid">
+    <div class="drawprev"><img id="drawImg" alt="The drawing sheet"><div id="drawBusy">Drawing…</div></div>
+    <form id="drawForm" class="drawform" autocomplete="off">
+      <p class="lead">An A3 sheet in third-angle projection: plan, front and right views at a standard scale with overall dimensions, a 3D view, the parts list, the design parameters and a signed title block.</p>
+      <label>Drawn by <small>also signs the sheet</small><input name="drawnBy" placeholder="Your name"></label>
+      <label>Company<input name="company"></label>
+      <label>Drawing no.<input name="dwgNo"></label>
+      <label>Revision<input name="rev" maxlength="3"></label>
+      <label>Checked by<input name="checkedBy"></label>
+      <label>Approved by<input name="approvedBy"></label>
+      <div class="drawbtns"><button type="button" id="drawPdf" class="main">Download PDF</button><button type="button" id="drawPng">PNG</button><button type="button" id="drawRedo" title="Redraw with the details above">Update</button></div>
+    </form>
+  </div>
+</div></div>
 <div id="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"><div class="sheethead"><h3 id="sheetTitle">Xtrüd</h3><button id="sheetClose" aria-label="Close">✕</button></div><div id="sheetBody"></div></div></div>
 <div id="toast" role="status"></div>
 <script type="module" src="app.js"></script>

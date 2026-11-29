@@ -6,6 +6,7 @@ import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES } from "./view.js";
 import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES } from "./models.js";
+import { buildDrawing, drawingPDF } from "./drawing.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -547,6 +548,43 @@ async function runClip(record) {
   } catch (e) { toast("Couldn't record: " + e.message); }
   finally { shooting = false; progress(null); shootControls(); }
 }
+// ---- drawings
+let sheetCanvas = null, drawing = false;
+const DRAW_SHARED = ["drawnBy", "company", "checkedBy", "approvedBy"];
+function drawFields() {
+  const shared = store.get("pide.drawing", {}), own = store.get("pide.drawing." + doc.id, {});
+  return { company: "TaskIAP", dwgNo: `XTR-${fileBase().toUpperCase()}-001`, rev: "A", ...shared, ...own };
+}
+function fillDrawForm() { const f = drawFields(); for (const el of $("#drawForm").elements) if (el.name) el.value = f[el.name] || ""; }
+function readDrawForm() {
+  const v = Object.fromEntries([...$("#drawForm").elements].filter(e => e.name).map(e => [e.name, e.value.trim()]));
+  store.set("pide.drawing", Object.fromEntries(DRAW_SHARED.map(k => [k, v[k]])));
+  store.set("pide.drawing." + doc.id, { dwgNo: v.dwgNo, rev: v.rev });
+  return v;
+}
+async function makeDrawing() {
+  if (drawing || !model) return; drawing = true; $("#drawBusy").hidden = false; for (const b of ["#drawPdf", "#drawPng", "#drawRedo"]) $(b).disabled = true;
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const v = readDrawForm(), d = new Date();
+    const info = { ...v, title: doc.title.replace(/^Walkthrough: /, ""), file: $("#fileName").textContent, date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
+      colorOf, finish: view.look.finish === "cad" ? "AS MODELLED" : FINISHES[view.look.finish].label.toUpperCase() + " FINISH" };
+    const { canvas } = await buildDrawing(view, model, info);
+    sheetCanvas = canvas; $("#drawImg").src = canvas.toDataURL("image/jpeg", 0.9);
+  } catch (e) { toast("Couldn't draw: " + e.message); }
+  finally { drawing = false; $("#drawBusy").hidden = true; for (const b of ["#drawPdf", "#drawPng", "#drawRedo"]) $(b).disabled = false; }
+}
+function openDrawing() { if (!model || !shown.some(b => b.mesh)) { toast("Nothing to draw yet"); return; } fillDrawForm(); $("#drawDlg").hidden = false; makeDrawing(); }
+$("#bDraw").onclick = openDrawing;
+$("#drawClose").onclick = () => { $("#drawDlg").hidden = true; };
+$("#drawDlg").onclick = e => { if (e.target.id === "drawDlg") $("#drawDlg").hidden = true; };
+$("#drawRedo").onclick = makeDrawing;
+$("#drawForm").onchange = makeDrawing;
+$("#drawForm").onsubmit = e => { e.preventDefault(); makeDrawing(); };
+$("#drawPng").onclick = () => sheetCanvas && sheetCanvas.toBlob(b => { save(b, `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.png`); toast("Drawing saved as PNG"); }, "image/png");
+$("#drawPdf").onclick = async () => { if (!sheetCanvas) return; save(await drawingPDF(sheetCanvas), `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.pdf`); toast("Drawing saved as PDF, A3"); };
+$("#drawImg").onclick = e => { const im = e.currentTarget, r = im.getBoundingClientRect(); im.style.setProperty("--zx", ((e.clientX - r.left) / r.width * 100) + "%"); im.style.setProperty("--zy", ((e.clientY - r.top) / r.height * 100) + "%"); im.classList.toggle("zoom"); };
+
 $("#shPreview").onclick = () => runClip(false);
 $("#shRecord").onclick = () => runClip(true);
 $("#shStill").onclick = async () => {
@@ -574,7 +612,7 @@ addEventListener("keydown", e => {
   if (typing(e.target)) return;
   const k = e.key.toLowerCase();
   if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right");
-  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "k") toggleShoot(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; } else if (k === "?") help();
+  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "k") toggleShoot(); else if (k === "d") openDrawing(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
@@ -597,7 +635,7 @@ function help() {
   <tr><td><code>.fixed(c) .coincident(a, b, { flip, offset }) .concentric(a, b, { angle, offset }) .hinge(a, b, { angle, min, max }) .slider(a, b, { at, min, max })</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   </table>
   <h4>Keys</h4>
-  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right</span><span><kbd>S</kbd> display style</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right</span><span><kbd>S</kbd> display style</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   $("#sheet").hidden = false; $("#sheetClose").focus();
 }

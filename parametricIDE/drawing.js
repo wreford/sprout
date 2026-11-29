@@ -1,0 +1,224 @@
+// Engineering drawings: an A3 sheet in third-angle projection with plan, front and right views at one standard scale,
+// a shaded isometric view, overall dimensions, a parts list, the model's design parameters, notes and a title block
+// with a signature. buildDrawing(view, model, info) → canvas; drawingPDF(canvas) → a PDF Blob of it.
+
+const SHEET = { w: 420, h: 297, frame: 10 };          // A3 landscape, the frame 10 mm in
+const K = 8;                                           // pixels per millimetre: 3360 × 2376, about 200 dpi
+const TB = { w: 170, h: 46 };                          // the title block, bottom right
+const FONT = "Helvetica, Arial, sans-serif", SCRIPT = "'Segoe Script','Snell Roundhand','Brush Script MT','Apple Chancery',cursive";
+const SCALES = [5, 2, 1, 1 / 2, 1 / 2.5, 1 / 4, 1 / 5, 1 / 10, 1 / 15, 1 / 20, 1 / 25, 1 / 50, 1 / 75, 1 / 100, 1 / 200, 1 / 500, 1 / 1000];
+const scaleText = s => s >= 1 ? `${s}:1` : `1:${+(1 / s).toFixed(1)}`;
+const mm = v => Math.round(v).toLocaleString("en-US");
+
+// ---- layout: the largest standard scale at which the three views, their dimensions and the iso view all fit
+function layout(X, Y, Z, bomH) {
+  const inner = { w: SHEET.w - 2 * SHEET.frame, h: SHEET.h - 2 * SHEET.frame }, g = 24;
+  const tbTop = inner.h - TB.h, bomTop = tbTop - bomH, colX = inner.w - TB.w;
+  for (const s of SCALES) {
+    const xw = X * s, yh = Y * s, zw = Z * s;
+    const plan = { x: 26, y: 8, w: xw, h: zw }, front = { x: 26, y: plan.y + zw + g, w: xw, h: yh };
+    const right = { x: front.x + xw + g, y: front.y, w: zw, h: yh };
+    if (right.x + zw + 16 > inner.w || front.y + yh + 20 > inner.h - 2) continue;
+    if (right.x + zw + 16 > colX && right.y + yh + 14 > bomTop) continue;
+    if (front.y + yh + 20 > tbTop && front.x + xw > colX) continue;
+    // the iso view goes where there is most room: right of the right view, or right of the plan view
+    const cells = [
+      { x: right.x + zw + 22, y: 4, w: inner.w - 4 - (right.x + zw + 22), h: bomTop - 8 },
+      { x: plan.x + xw + g, y: 4, w: inner.w - 4 - (plan.x + xw + g), h: right.y - g - 4 },
+    ].filter(c => c.w >= 60 && c.h >= 50).sort((a, b) => b.w * b.h - a.w * a.h);
+    if (!cells.length) continue;
+    const notes = { x: 4, y: front.y + yh + 22, w: colX - 10, h: inner.h - 4 - (front.y + yh + 22) };
+    return { s, plan, front, right, iso: cells[0], notes, tb: { x: colX, y: tbTop, w: TB.w, h: TB.h }, bom: { x: colX, y: bomTop, w: TB.w, h: bomH }, inner };
+  }
+  return null;
+}
+
+// ---- drawing helpers, all in millimetres on a context scaled by K
+function text(ctx, str, x, y, { size = 3.5, weight = 400, align = "left", base = "alphabetic", color = "#000", font = FONT, italic = false } = {}) {
+  ctx.font = `${italic ? "italic " : ""}${weight} ${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function line(ctx, x1, y1, x2, y2, w = 0.25) { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+function arrow(ctx, x, y, dx, dy) {
+  const L = 2.6, W = 0.65, px = -dy, py = dx; ctx.beginPath(); ctx.moveTo(x, y);
+  ctx.lineTo(x - dx * L + px * W, y - dy * L + py * W); ctx.lineTo(x - dx * L - px * W, y - dy * L - py * W); ctx.closePath(); ctx.fill();
+}
+// a horizontal dimension between xa and xb, measured from features at yRef, its line at yDim
+function dimH(ctx, xa, xb, yRef, yDim, label) {
+  const s = Math.sign(yDim - yRef) || 1;
+  line(ctx, xa, yRef + s * 1.5, xa, yDim + s * 2, 0.18); line(ctx, xb, yRef + s * 1.5, xb, yDim + s * 2, 0.18);
+  line(ctx, xa, yDim, xb, yDim, 0.18); arrow(ctx, xa, yDim, -1, 0); arrow(ctx, xb, yDim, 1, 0);
+  text(ctx, label, (xa + xb) / 2, yDim - 1.1, { align: "center", size: 3.2 });
+}
+function dimV(ctx, ya, yb, xRef, xDim, label) {
+  const s = Math.sign(xDim - xRef) || 1;
+  line(ctx, xRef + s * 1.5, ya, xDim + s * 2, ya, 0.18); line(ctx, xRef + s * 1.5, yb, xDim + s * 2, yb, 0.18);
+  line(ctx, xDim, ya, xDim, yb, 0.18); arrow(ctx, xDim, ya, 0, -1); arrow(ctx, xDim, yb, 0, 1);
+  ctx.save(); ctx.translate(xDim - 1.1, (ya + yb) / 2); ctx.rotate(-Math.PI / 2); text(ctx, label, 0, 0, { align: "center", size: 3.2 }); ctx.restore();
+}
+// line art comes out of WebGL one pixel thin: spread it to about 0.3 mm so it reads like a pen line
+function thicken(src) {
+  const c = document.createElement("canvas"); c.width = src.width; c.height = src.height; const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = "darken";
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]]) g.drawImage(src, dx, dy);
+  return c;
+}
+function label(ctx, name, scale, x, y) { text(ctx, name, x, y, { size: 3.4, weight: 700, align: "center" }); if (scale) text(ctx, scale, x, y + 4, { size: 2.6, align: "center", color: "#333" }); }
+
+// the third-angle symbol: a cone's end view (two circles) on the left of its side view
+function thirdAngle(ctx, x, y) {
+  ctx.lineWidth = 0.25; ctx.beginPath(); ctx.arc(x + 3.5, y, 3.2, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 3.5, y, 1.6, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + 9, y - 1.6); ctx.lineTo(x + 15, y - 3.2); ctx.lineTo(x + 15, y + 3.2); ctx.lineTo(x + 9, y + 1.6); ctx.closePath(); ctx.stroke();
+  line(ctx, x - 0.5, y, x + 16, y, 0.13);
+}
+
+export async function buildDrawing(view, model, info) {
+  const bb = view.box(); if (bb.isEmpty()) throw new Error("there is nothing to draw yet");
+  const X = bb.max.x - bb.min.x, Y = bb.max.y - bb.min.y, Z = bb.max.z - bb.min.z, C = [(bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2];
+  // the parts list: one row per part, with how many times the assembly uses it
+  const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }
+  const rows = model.parts.filter(p => p.mesh).map((p, i) => ({ n: i + 1, name: p.name, qty: model.assembly ? uses.get(p.index) || 0 : 1, vol: p.volume / 1000, color: info.colorOf(p) }));
+  const ROW = 4.6, bomH = 6 + rows.length * ROW + 2;
+  const L = layout(X, Y, Z, bomH); if (!L) throw new Error("the model doesn't fit an A3 sheet at any standard scale");
+
+  const canvas = document.createElement("canvas"); canvas.width = SHEET.w * K; canvas.height = SHEET.h * K;
+  const ctx = canvas.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.scale(K, K); ctx.strokeStyle = "#000"; ctx.fillStyle = "#000";
+
+  // ---- the frame, with zone letters and numbers in the margin
+  const F = SHEET.frame; ctx.lineWidth = 0.7; ctx.strokeRect(F, F, SHEET.w - 2 * F, SHEET.h - 2 * F); ctx.lineWidth = 0.18; ctx.strokeRect(5, 5, SHEET.w - 10, SHEET.h - 10);
+  for (let i = 0; i < 8; i++) { const x = F + (SHEET.w - 2 * F) * (i + 0.5) / 8; text(ctx, String(i + 1), x, 8.6, { size: 2.8, align: "center" }); text(ctx, String(i + 1), x, SHEET.h - 6.4, { size: 2.8, align: "center" }); if (i) { const xx = F + (SHEET.w - 2 * F) * i / 8; line(ctx, xx, 5, xx, F, 0.18); line(ctx, xx, SHEET.h - F, xx, SHEET.h - 5, 0.18); } }
+  for (let i = 0; i < 6; i++) { const y = F + (SHEET.h - 2 * F) * (i + 0.5) / 6, ch = "ABCDEF"[i]; text(ctx, ch, 7.5, y + 1, { size: 2.8, align: "center" }); text(ctx, ch, SHEET.w - 7.5, y + 1, { size: 2.8, align: "center" }); if (i) { const yy = F + (SHEET.h - 2 * F) * i / 6; line(ctx, 5, yy, F, yy, 0.18); line(ctx, SHEET.w - F, yy, SHEET.w - 5, yy, 0.18); } }
+  ctx.save(); ctx.translate(F, F);   // from here on, coordinates are inside the frame
+
+  // ---- the three views at scale, as line drawings
+  const S = scaleText(L.s);
+  const views = [
+    { r: L.plan, dir: [0, 1, 0], up: [0, 0, -1], hw: X / 2, hh: Z / 2 },
+    { r: L.front, dir: [0, 0, 1], up: [0, 1, 0], hw: X / 2, hh: Y / 2 },
+    { r: L.right, dir: [1, 0, 0], up: [0, 1, 0], hw: Z / 2, hh: Y / 2 },
+  ];
+  for (const v of views) {
+    const img = view.renderView({ dir: v.dir, up: v.up, center: C, halfW: v.hw, halfH: v.hh, wpx: Math.max(2, Math.round(v.r.w * K)), hpx: Math.max(2, Math.round(v.r.h * K)), style: "lines" });
+    ctx.drawImage(thicken(img), v.r.x, v.r.y, v.r.w, v.r.h);
+    await new Promise(requestAnimationFrame);
+  }
+  const { plan, front, right } = L;
+  // centre lines through each view, thin and dashed
+  ctx.save(); ctx.setLineDash([6, 1.5, 1, 1.5]); ctx.strokeStyle = "#555";
+  for (const r of [plan, front, right]) { line(ctx, r.x + r.w / 2, r.y - 3, r.x + r.w / 2, r.y + r.h + 3, 0.13); line(ctx, r.x - 3, r.y + r.h / 2, r.x + r.w + 3, r.y + r.h / 2, 0.13); }
+  ctx.restore();
+  // overall dimensions, in millimetres at full size
+  dimH(ctx, front.x, front.x + front.w, front.y + front.h, front.y + front.h + 9, mm(X));
+  dimV(ctx, front.y, front.y + front.h, front.x, front.x - 9, mm(Y));
+  dimV(ctx, plan.y, plan.y + plan.h, plan.x, plan.x - 9, mm(Z));
+  dimH(ctx, right.x, right.x + right.w, right.y, right.y - 8, mm(Z));
+  dimV(ctx, right.y, right.y + right.h, right.x + right.w, right.x + right.w + 9, mm(Y));
+  label(ctx, "PLAN (AERIAL) VIEW", "SCALE " + S, plan.x + plan.w / 2, plan.y + plan.h + 6);
+  label(ctx, "FRONT VIEW", "SCALE " + S, front.x + front.w / 2, front.y + front.h + 15.5);
+  label(ctx, "RIGHT VIEW", "SCALE " + S, right.x + right.w / 2, right.y + right.h + 7);
+
+  // ---- the isometric view, shaded, fitted to its cell
+  {
+    const d = [1, 0.8, 1], n = Math.hypot(...d), dir = d.map(v => v / n), upW = [0, 1, 0];
+    const rgt = [upW[1] * dir[2] - upW[2] * dir[1], upW[2] * dir[0] - upW[0] * dir[2], upW[0] * dir[1] - upW[1] * dir[0]], rl = Math.hypot(...rgt), R = rgt.map(v => v / rl);
+    const U = [dir[1] * R[2] - dir[2] * R[1], dir[2] * R[0] - dir[0] * R[2], dir[0] * R[1] - dir[1] * R[0]];
+    let lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+    for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+      const p = [x - C[0], y - C[1], z - C[2]], u = p[0] * R[0] + p[1] * R[1] + p[2] * R[2], v = p[0] * U[0] + p[1] * U[1] + p[2] * U[2];
+      lo = [Math.min(lo[0], u), Math.min(lo[1], v)]; hi = [Math.max(hi[0], u), Math.max(hi[1], v)];
+    }
+    const cell = L.iso, room = { w: cell.w, h: cell.h - 10 }, fit = Math.min(room.w / (hi[0] - lo[0]), room.h / (hi[1] - lo[1])) * 0.94;
+    const w = (hi[0] - lo[0]) * fit, h = (hi[1] - lo[1]) * fit, x = cell.x + (cell.w - w) / 2, y = cell.y + (room.h - h) / 2;
+    const ctr = [C[0] + R[0] * (lo[0] + hi[0]) / 2 + U[0] * (lo[1] + hi[1]) / 2, C[1] + R[1] * (lo[0] + hi[0]) / 2 + U[1] * (lo[1] + hi[1]) / 2, C[2] + R[2] * (lo[0] + hi[0]) / 2 + U[2] * (lo[1] + hi[1]) / 2];
+    const img = view.renderView({ dir, up: upW, center: ctr, halfW: (hi[0] - lo[0]) / 2, halfH: (hi[1] - lo[1]) / 2, wpx: Math.round(w * K), hpx: Math.round(h * K), style: "shaded" });
+    ctx.drawImage(img, x, y, w, h);
+    label(ctx, "ISOMETRIC VIEW", "NOT TO SCALE", cell.x + cell.w / 2, y + h + 6);
+  }
+
+  // ---- notes and design parameters, bottom left
+  if (L.notes.h > 18) {
+    const nx = L.notes.x + 2; let ny = L.notes.y + 3;
+    text(ctx, "NOTES", nx, ny, { size: 3, weight: 700 }); ny += 4.5;
+    const notes = ["ALL DIMENSIONS IN MILLIMETRES.", "THIRD-ANGLE PROJECTION. DO NOT SCALE THE DRAWING.", `GENERATED FROM ${info.file.toUpperCase()}: EVERY DIMENSION FOLLOWS THE DESIGN PARAMETERS.`];
+    notes.forEach((t, i) => { text(ctx, `${i + 1}.  ${t}`, nx, ny, { size: 2.6 }); ny += 3.8; });
+    // the inputs: plain numbers declared before the first part, the block a model starts with
+    const firstPart = Math.min(...model.parts.map(p => p.line || Infinity));
+    const params = (model.names || []).filter(n => n.line < firstPart).map(n => [n.name, model.values ? model.values[n.name] : undefined]).filter(([, v]) => typeof v === "number" && isFinite(v)).slice(0, 24);
+    if (params.length && L.notes.y + L.notes.h - ny > 12) {
+      ny += 2.5; text(ctx, "DESIGN PARAMETERS", nx, ny, { size: 3, weight: 700 }); ny += 2;
+      const perCol = Math.max(1, Math.floor((L.notes.y + L.notes.h - ny - 1) / 4.2)), colW = 48;
+      params.forEach(([k, v], i) => {
+        const col = Math.floor(i / perCol), row = i % perCol, x = nx + col * colW, y = ny + 4 + row * 4.2;
+        if (x + colW > L.notes.x + L.notes.w) return;
+        text(ctx, k, x, y, { size: 2.6, color: "#333" }); text(ctx, (Number.isInteger(v) ? v : +v.toFixed(2)) + (/angle/i.test(k) ? "°" : ""), x + colW - 6, y, { size: 2.6, align: "right", weight: 700 });
+      });
+    }
+  }
+
+  // ---- the parts list, just above the title block
+  {
+    const b = L.bom, cols = [14, 82, 14, 36, 24]; let y = b.y;
+    ctx.lineWidth = 0.35; ctx.strokeRect(b.x, b.y, b.w, b.h - 2);
+    const head = ["ITEM", "PART", "QTY", "VOLUME cm³", "COLOUR"];
+    ctx.fillStyle = "#eef1f4"; ctx.fillRect(b.x, y, b.w, 6); ctx.fillStyle = "#000";
+    let x = b.x; head.forEach((h, i) => { text(ctx, h, x + 1.5, y + 4.2, { size: 2.4, weight: 700 }); x += cols[i]; });
+    y += 6; line(ctx, b.x, y, b.x + b.w, y, 0.25);
+    for (const r of rows) {
+      x = b.x; const cells = [String(r.n), r.name, String(r.qty), r.vol.toLocaleString("en-US", { maximumFractionDigits: 1 })];
+      cells.forEach((c, i) => { text(ctx, c, i === 1 ? x + 1.5 : x + cols[i] - 1.5, y + 3.3, { size: 2.5, align: i === 1 ? "left" : "right" }); x += cols[i]; });
+      ctx.fillStyle = r.color; ctx.fillRect(x + 4, y + 0.9, cols[4] - 8, 2.8); ctx.strokeRect(x + 4, y + 0.9, cols[4] - 8, 2.8); ctx.fillStyle = "#000";
+      y += ROW; line(ctx, b.x, y, b.x + b.w, y, 0.13);
+    }
+    x = b.x; for (let i = 0; i < cols.length - 1; i++) { x += cols[i]; line(ctx, x, b.y, x, b.y + b.h - 2, 0.18); }
+  }
+
+  // ---- the title block
+  {
+    const t = L.tb, x0 = t.x, y0 = t.y; ctx.lineWidth = 0.7; ctx.strokeRect(x0, y0, t.w, t.h);
+    const cell = (x, y, w, h, lab, val, o = {}) => {
+      ctx.lineWidth = 0.25; ctx.strokeRect(x, y, w, h); text(ctx, lab, x + 1.2, y + 2.6, { size: 1.9, color: "#555", weight: 700 });
+      if (val) text(ctx, val, o.align === "center" ? x + w / 2 : x + 1.6, y + h - (o.drop || 1.8), { size: o.size || 3.2, weight: o.weight || 400, align: o.align || "left", font: o.font || FONT, italic: o.italic });
+    };
+    // row 1: who and what
+    cell(x0, y0, 58, 14, "COMPANY", info.company || "—", { size: 4.6, weight: 700, drop: 3 });
+    cell(x0 + 58, y0, 112, 14, "TITLE", (info.title || "").toUpperCase(), { size: info.title && info.title.length > 30 ? 3.6 : 4.4, weight: 700, drop: 3 });
+    // row 2: drawn by, with a signature, and the date
+    cell(x0, y0 + 14, 42, 11, "DRAWN", info.drawnBy || "—");
+    cell(x0 + 42, y0 + 14, 70, 11, "SIGNATURE", info.drawnBy || "", { font: SCRIPT, size: 5.4, italic: true, drop: 2.2 });
+    if (info.drawnBy) line(ctx, x0 + 44, y0 + 14 + 9.3, x0 + 42 + 68, y0 + 14 + 9.3, 0.13);
+    cell(x0 + 112, y0 + 14, 58, 11, "DATE", info.date);
+    // row 3: checked and approved
+    cell(x0, y0 + 25, 56, 9, "CHECKED", info.checkedBy || "", { size: 3 });
+    cell(x0 + 56, y0 + 25, 56, 9, "APPROVED", info.approvedBy || "", { size: 3 });
+    cell(x0 + 112, y0 + 25, 58, 9, "MATERIAL / FINISH", info.finish || "AS MODELLED", { size: 2.8 });
+    // row 4: the drawing's identity
+    const r4 = y0 + 34, h4 = 12;
+    cell(x0, r4, 46, h4, "DWG NO.", info.dwgNo, { size: 3.4, weight: 700 });
+    cell(x0 + 46, r4, 14, h4, "REV", info.rev || "A", { size: 3.6, weight: 700, align: "center" });
+    cell(x0 + 60, r4, 20, h4, "SCALE", S, { size: 3.4, align: "center" });
+    cell(x0 + 80, r4, 16, h4, "SIZE", "A3", { size: 3.4, align: "center" });
+    cell(x0 + 96, r4, 16, h4, "UNITS", "mm", { size: 3.4, align: "center" });
+    cell(x0 + 112, r4, 30, h4, "PROJECTION", ""); thirdAngle(ctx, x0 + 118, r4 + 7.4);
+    cell(x0 + 142, r4, 28, h4, "SHEET", "1 OF 1", { size: 3.4, align: "center" });
+  }
+  text(ctx, "Drawn in Xtrüd · parametric CAD, written as code", 3, L.inner.h - 2.5, { size: 2.2, color: "#777" });
+  ctx.restore();
+  return { canvas, scale: S };
+}
+
+// ---- a one-page PDF holding the sheet as a JPEG, A3 landscape
+export async function drawingPDF(canvas) {
+  const jpeg = new Uint8Array(await (await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.93))).arrayBuffer());
+  const W = 1190.55, H = 841.89, enc = new TextEncoder(), parts = [], offsets = [];
+  let length = 0; const push = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); length += b.length; };
+  const obj = (n, body, stream) => { offsets[n] = length; push(`${n} 0 obj\n${body}\n`); if (stream) { push("stream\n"); push(stream); push("\nendstream\n"); } push("endobj\n"); };
+  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  const content = enc.encode(`q ${W} 0 0 ${H} 0 0 cm /Sheet Do Q`);
+  obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Sheet 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>`, jpeg);
+  obj(5, `<< /Length ${content.length} >>`, content);
+  const xref = length;
+  push(`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(o => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}

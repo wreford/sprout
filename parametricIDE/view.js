@@ -33,6 +33,29 @@ function creasedGeometry(mesh) {
 }
 const lineGeometry = flat => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(flat instanceof Float32Array ? flat : new Float32Array(flat), 3)); return g; };
 const matrixOf = m => new THREE.Matrix4().fromArray(m);
+// the edges where a face turned toward `d` meets one turned away: a body's outline seen along d (local coordinates)
+function silhouette(mesh, d) {
+  if (!mesh.adj) {
+    const { pos, tri } = mesh, nt = tri.length / 3, nv = pos.length / 3, fn = new Float32Array(nt * 3), seen = new Map(), pairs = [];
+    for (let t = 0; t < nt; t++) {
+      const a = tri[t * 3] * 3, b = tri[t * 3 + 1] * 3, c = tri[t * 3 + 2] * 3;
+      const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+      fn[t * 3] = uy * vz - uz * vy; fn[t * 3 + 1] = uz * vx - ux * vz; fn[t * 3 + 2] = ux * vy - uy * vx;
+      for (let k = 0; k < 3; k++) {
+        const p = tri[t * 3 + k], q = tri[t * 3 + (k + 1) % 3], key = p < q ? p * nv + q : q * nv + p, other = seen.get(key);
+        if (other === undefined) seen.set(key, t); else { pairs.push(Math.min(p, q), Math.max(p, q), other, t); seen.delete(key); }
+      }
+    }
+    mesh.adj = { fn, pairs: Int32Array.from(pairs) };
+  }
+  const { fn, pairs } = mesh.adj, pos = mesh.pos, out = [];
+  for (let i = 0; i < pairs.length; i += 4) {
+    const s = pairs[i + 2] * 3, t = pairs[i + 3] * 3;
+    const a = fn[s] * d[0] + fn[s + 1] * d[1] + fn[s + 2] * d[2], b = fn[t] * d[0] + fn[t + 1] * d[1] + fn[t + 2] * d[2];
+    if ((a > 0) !== (b > 0)) { const p = pairs[i] * 3, q = pairs[i + 1] * 3; out.push(pos[p], pos[p + 1], pos[p + 2], pos[q], pos[q + 1], pos[q + 2]); }
+  }
+  return new Float32Array(out);
+}
 function labelSprite(text, color) {
   const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
   g.font = "700 40px -apple-system,system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color; g.fillText(text, 32, 34);
@@ -285,6 +308,48 @@ export class Viewport {
       v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.22)"); ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
     }
     return new Promise(done => out.toBlob(done, "image/png"));
+  }
+
+  // ---- drawings: one view of the model, square to `dir` (pointing from the model to the camera), rendered at an exact
+  // size. style "lines": white faces, black sharp edges and outlines, hidden lines hidden; "shaded": the model's colours
+  // with black edges. The frustum is the box [cx ± halfW] × [cy ± halfH] in the view's own right/up axes.
+  renderView({ dir, up, center, halfW, halfH, wpx, hpx, style = "lines" }) {
+    const d = new THREE.Vector3(...dir).normalize(), u = new THREE.Vector3(...up).normalize(), c = new THREE.Vector3(...center), cam = this.camera, R = this.renderer;
+    const keep = { ratio: R.getPixelRatio(), size: R.getSize(new THREE.Vector2()), bg: this.scene.background, cap: this.cap, driver: this.driver,
+      pos: cam.position.clone(), up: cam.up.clone(), q: cam.quaternion.clone(), f: [cam.left, cam.right, cam.top, cam.bottom, cam.zoom],
+      shown: [this.grid, this.origin, this.overlay, this.sketches, this.onion, this.ground].map(o => o.visible),
+      bodies: this.bodies.map(b => ({ mat: b.shell.material, edges: b.edges.visible, color: b.edges.material.color.getHex(), wire: b.wire.visible })) };
+    this.cap = keep.cap || {}; this.driver = () => {};
+    const extra = [], white = new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide });
+    try {
+      for (const o of [this.grid, this.origin, this.overlay, this.sketches, this.onion, this.ground]) o.visible = false;
+      for (const b of this.bodies) {
+        b.edges.visible = true; b.edges.material.color.setHex(0x000000); b.wire.visible = false;
+        if (b.mat.emissive) b.mat.emissive.setHex(0);
+        if (style === "lines") {
+          b.shell.material = white;
+          // outlines: edges between a face turned toward the viewer and one turned away
+          const m = b.place, local = [m[0] * d.x + m[1] * d.y + m[2] * d.z, m[4] * d.x + m[5] * d.y + m[6] * d.z, m[8] * d.x + m[9] * d.y + m[10] * d.z];
+          const l = new THREE.LineSegments(lineGeometry(silhouette(b.mesh, local)), new THREE.LineBasicMaterial({ color: 0x000000 }));
+          b.obj.add(l); extra.push([b.obj, l]);
+        }
+      }
+      this.scene.background = new THREE.Color(0xffffff);
+      cam.up.copy(u); cam.position.copy(c).addScaledVector(d, 5000); cam.lookAt(c);
+      cam.left = -halfW; cam.right = halfW; cam.top = halfH; cam.bottom = -halfH; cam.zoom = 1; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      R.setPixelRatio(1); R.setSize(wpx, hpx, false); R.setViewport(0, 0, wpx, hpx); R.setScissorTest(false); R.clear(); R.render(this.scene, cam);
+      const out = document.createElement("canvas"); out.width = wpx; out.height = hpx; out.getContext("2d").drawImage(R.domElement, 0, 0);
+      return out;
+    } finally {
+      for (const [o, l] of extra) { o.remove(l); l.geometry.dispose(); l.material.dispose(); }
+      white.dispose();
+      this.bodies.forEach((b, i) => { const k = keep.bodies[i]; b.shell.material = k.mat; b.edges.visible = k.edges; b.edges.material.color.setHex(k.color); b.wire.visible = k.wire; });
+      [this.grid, this.origin, this.overlay, this.sketches, this.onion, this.ground].forEach((o, i) => o.visible = keep.shown[i]);
+      this.scene.background = keep.bg;
+      cam.position.copy(keep.pos); cam.up.copy(keep.up); cam.quaternion.copy(keep.q); [cam.left, cam.right, cam.top, cam.bottom, cam.zoom] = keep.f; cam.updateProjectionMatrix();
+      R.setPixelRatio(keep.ratio); this.cap = keep.cap; this.driver = keep.driver;
+      if (!this.cap) this.resize(); else R.setSize(keep.size.x, keep.size.y, false);
+    }
   }
 
   // ---- the model
