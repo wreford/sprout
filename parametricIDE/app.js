@@ -464,7 +464,7 @@ const hslToHex = (h, s, l) => {
 const longHex = c => /^#[0-9a-f]{3}$/i.test(c) ? "#" + [...c.slice(1)].map(x => x + x).join("") : c.toLowerCase();
 let lookPart = null;
 const PRESETS = { finish: FINISHES, light: LIGHTS, backdrop: BACKDROPS };
-const SWATCH = { blueprint: "#173e75", studio: "linear-gradient(#f4f7fb,#b5c3d3)", white: "#fff", dark: "#141920", sunset: "linear-gradient(#ffe0b8,#7b5a86)" };
+const SWATCH = { night: "#1a1f45", blueprint: "#173e75", studio: "linear-gradient(#f4f7fb,#b5c3d3)", white: "#fff", dark: "#141920", sunset: "linear-gradient(#ffe0b8,#7b5a86)" };
 function lookControls() {
   for (const seg of document.querySelectorAll("#look .seg")) {
     const k = seg.dataset.k;

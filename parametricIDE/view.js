@@ -88,6 +88,7 @@ export const BACKDROPS = {
   white: { label: "White", css: "#ffffff" },
   dark: { label: "Dark", css: "radial-gradient(120% 90% at 50% 30%,#2c3442 0%,#141920 60%,#0b0e13 100%)" },
   sunset: { label: "Sunset", css: "linear-gradient(180deg,#ffe0b8 0%,#f6a77e 45%,#7b5a86 100%)" },
+  night: { label: "Night", css: "radial-gradient(90% 70% at 50% 100%,#3b3a6a 0%,#1a1f45 45%,#070a1c 100%)" },
   blueprint: { label: "Blueprint", css: "linear-gradient(#ffffff14 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff14 1px,transparent 1px) 0 0/24px 24px,linear-gradient(#ffffff22 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,#ffffff22 1px,transparent 1px) 0 0/120px 120px,#173e75" },
 };
 function envMap(renderer, [sky, horizon, ground, panels]) {
@@ -114,6 +115,7 @@ export function paintBackdrop(ctx, w, h, name) {
   else if (name === "dark") { const r = ctx.createRadialGradient(w / 2, h * 0.3, 0, w / 2, h * 0.3, Math.max(w, h) * 0.75); r.addColorStop(0, "#2c3442"); r.addColorStop(0.6, "#141920"); r.addColorStop(1, "#0b0e13"); ctx.fillStyle = r; }
   else if (name === "sunset") ctx.fillStyle = g([0, "#ffe0b8"], [0.45, "#f6a77e"], [1, "#7b5a86"]);
   else if (name === "blueprint") ctx.fillStyle = "#173e75";
+  else if (name === "night") { const r = ctx.createRadialGradient(w / 2, h, 0, w / 2, h, Math.max(w, h) * 0.95); r.addColorStop(0, "#3b3a6a"); r.addColorStop(0.45, "#1a1f45"); r.addColorStop(1, "#070a1c"); ctx.fillStyle = r; }
   else ctx.fillStyle = g([0, "#f4f7fb"], [0.55, "#dde5ee"], [1, "#b5c3d3"]);
   ctx.fillRect(0, 0, w, h);
   if (name === "blueprint") {   // a fine grid and a coarse one, as on drafting film
@@ -474,7 +476,7 @@ export class Viewport {
     this.scene.environment = L.finish === "cad" || L.finish === "blueprint" ? null : (this.envs[L.light] = this.envs[L.light] || envMap(this.renderer, rig.env));
     this.scene.environmentIntensity = rig.envStrength;
     this.el.parentElement.style.background = (BACKDROPS[L.backdrop] || BACKDROPS.studio).css;
-    this.el.parentElement.classList.toggle("darkBg", L.backdrop === "dark");
+    this.el.parentElement.classList.toggle("darkBg", L.backdrop === "dark" || L.backdrop === "night" || L.backdrop === "blueprint");
     this.grid.visible = L.grid; this.origin.visible = L.grid;
     this.ground.visible = L.shadow; this.sun.intensity = 0; this._groundDirty = true;
   }
