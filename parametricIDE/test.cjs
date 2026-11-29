@@ -546,6 +546,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         PIDE.walkView(false); out.hidden = !w.figure.visible; PIDE.stopWalk(); return out;
       });
       ok(behind.shown && behind.back > 1500 && behind.turned && behind.hidden, `walking seen from behind: a figure ${Math.round(behind.back)} mm in front of the camera turns to the way it walks, and V hides it again`);
+      await page.evaluate(() => { PIDE.startWalk(); PIDE.view.walk.keys.add("w"); }); await page.click("#walkRec"); await page.waitForTimeout(1500);
+      const [film] = await Promise.all([page.waitForEvent("download"), page.click("#walkRec")]); const filmSize = fs.statSync(await film.path()).size; await page.evaluate(() => PIDE.stopWalk());
+      ok(/-walk-through\.(mp4|webm)$/.test(film.suggestedFilename()) && filmSize > 20000, `a walk-through is recorded as you go: ${film.suggestedFilename()}, ${Math.round(filmSize / 1024)} KB`);
       ok(walked.scale === 1 && walked.aimed && walked.opened > 100 && walked.went > 1000 && walked.gap > 250 && walked.gap < 1000 && walked.rose > 100 && walked.back < 50 && !walked.walking && !walked.playing,
         `walking in the house: a full-size person aims at the front door and opens it with a click, walks ${walked.went} mm up to it shut and stops ${walked.gap} mm short, jumps ${walked.rose} mm and lands; leaving stops Play`);
       // a right click opens a menu for what is under it; a middle click turns the view about the point clicked

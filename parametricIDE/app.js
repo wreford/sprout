@@ -1249,7 +1249,7 @@ function startWalk() {
   walkNote(touchy ? `Left stick walks · drag to look · Jump${events().length ? " · tap a glowing part" : ""}.${size}` : `Click to look with the mouse · W A S D walk · Shift runs · Space jumps · V from behind or through the eyes${events().length ? " · click what glows" : ""} · Esc stops.${size}`, 7000);
 }
 function stopWalk() {
-  if (!view.walk) return; if (document.pointerLockElement) document.exitPointerLock();
+  if (!view.walk) return; if (document.pointerLockElement) document.exitPointerLock(); if (walkRec) walkRecord(false);
   view.stopWalk(); view.resize(); view.fit(false);
   $("#viewPane").classList.remove("walking"); $("#walkBar").hidden = true; $("#vWalk").setAttribute("aria-pressed", "false");
   if (walkPlay && playing) playMode(false); walkPlay = false;
@@ -1266,6 +1266,21 @@ $("#walkClose").onclick = stopWalk;
 // first person or from behind, remembered between walks
 function walkView(third = !view.walk.third) { view.walk.setThird(third); store.set("pide.walk.third", third); $("#walkView").textContent = third ? "Eyes" : "Behind"; $("#walkView").title = third ? "See through the person's eyes (V)" : "See the person from behind (V)"; }
 $("#walkView").onclick = () => { if (view.walk) walkView(); };
+// record a walk-through as you go: the view as drawn, at its own frame rate, saved as a video when you stop
+let walkRec = null;
+function walkRecord(on = !walkRec) {
+  if (on && !walkRec) {
+    const canvas = view.renderer.domElement, type = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    if (!type || !canvas.captureStream) { toast("This browser can't record the view"); return false; }
+    const rec = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }), chunks = [];
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, { type: type.split(";")[0] }), ext = type.includes("mp4") ? "mp4" : "webm"; if (blob.size) { save(blob, `${fileBase()}-walk-through.${ext}`); toast(`Walk-through saved (${Math.round(blob.size / 1024)} KB)`); } };
+    rec.start(500); walkRec = { rec, t0: performance.now() }; $("#walkRec").classList.add("on"); $("#walkRec").textContent = "● Stop"; return true;
+  }
+  if (!on && walkRec) { walkRec.rec.stop(); walkRec = null; $("#walkRec").classList.remove("on"); $("#walkRec").textContent = "● Record"; }
+  return false;
+}
+$("#walkRec").onclick = () => walkRecord();
 $("#vp").addEventListener("pointerdown", e => {
   if (!view.walk || e.pointerType === "touch") return;
   if (document.pointerLockElement !== $("#vp").querySelector("canvas")) { const c = $("#vp").querySelector("canvas"); if (c.requestPointerLock) try { const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {} }
@@ -1685,7 +1700,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched), toCSV: () => toCSV(sched), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched), toCSV: () => toCSV(sched), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
