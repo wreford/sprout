@@ -30,7 +30,7 @@ export class Walker {
     this.third = false; this.facing = this.yaw + Math.PI; this.phase = 0; this.figure = figure(s); this.figure.visible = false;   // it faces into the model, away from the camera
   }
   setThird(on) { this.third = !!on; this.figure.visible = this.third; }
-  solids() { return this.view.bodies.filter(b => b.shell && b.shell.visible !== false).map(b => b.shell); }
+  solids() { return this.view.bodies.filter(b => b.shell && b.shell.visible !== false && b.obj.visible !== false && !(this.view.look.finish !== "xray" && b.mat && b.mat.transparent && b.mat.opacity < 0.5)).map(b => b.shell); }   // what is hidden, or ghosted as not yet built, does not stop you
   look(dx, dy) { this.yaw -= dx * 0.0032; this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dy * 0.0032)); }
   // the nearest thing along a ray, or Infinity
   _cast(from, dir, far, solids) { this.ray.set(from, dir); this.ray.far = far; const h = this.ray.intersectObjects(solids, false)[0]; return h ? h : null; }
