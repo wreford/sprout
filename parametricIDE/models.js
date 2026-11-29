@@ -631,6 +631,18 @@ roof-line : [south | eave-height + ((home-depth - south) * (radians roof-pitch t
 eave-reach : shade-reach [eave-height - (storey + window-sill), roof-pitch]          -- the roof shades the upper windows
 balcony-depth : (shade-reach [storey - floor-thickness - window-sill, 0]) max 1400   -- the balcony shades the lower ones, and is wide enough to walk on
 
+-- ---- how it scores (areas in square metres)
+floor-area : home-width - wall-thickness - 150 * (home-depth - (2 * wall-thickness)) / 1000000     -- inside each home
+slope-length : home-depth / (radians roof-pitch cos)
+envelope : 2 * (length + home-depth) * (eave-height + (roof-rise / 2)) + (length * slope-length) + (length * home-depth) / 1000000
+form-factor : envelope / (floor-area * 4)          -- outside surface for each square metre of home; under 3 is what a passive house asks
+south-glass : 4 * window-width * (window-head - window-sill) / 1000000
+north-glass : 8 * 900 * 1000 / 1000000
+sunny-share : south-glass / (south-glass + north-glass)      -- how much of the glass faces the sun
+-- at midwinter noon the roof's shadow only just touches the top of the upper windows
+winter-shade : storey + window-head - (eave-height - (eave-reach * ((radians winter-sun tan) + (radians roof-pitch tan)))) max 0
+winter-sun-share : 1 - (winter-shade / (window-head - window-sill))
+
 -- a solid block between two corners
 block : [west east low high north south | extrude [rect [east - west, south - north, at : [west + east / 2, 0 - (north + south / 2)]], high - low, on : top + low]]
 -- four walls round a rectangle, open above and below
@@ -689,9 +701,21 @@ roof : part "Roof"
   origin : connector [[0, 0, 0], y]
 
 -- ===== the balcony: the way in to the upper homes, and the shade for the lower ones
+balcony-edge : home-depth + balcony-depth
+step-count : storey / 180 round                 -- comfortable steps, about 180 high
+step-rise : storey / step-count
+step-run : 270
+stair-run : step-count - 1 * step-run
 balcony : part "Balcony"
   colour : #b07a4a
-  deck : block [0, length, storey - 200, storey, home-depth, home-depth + balcony-depth]
+  deck : block [0, length, storey - 200, storey, home-depth, balcony-edge]
+  -- three posts carry it, and run on up to hold the rail
+  posts : [0, home-width - 60, length - 120] collect [west | block [west, west + 120, 0, storey + 1000, balcony-edge - 120, balcony-edge]]
+  top-rail : block [0, length, storey + 950, storey + 1000, balcony-edge - 100, balcony-edge - 20]
+  middle-rail : block [0, length, storey + 480, storey + 520, balcony-edge - 80, balcony-edge - 40]
+  -- one outside stair at the east end serves both upper homes, so no floor inside is spent on stairs
+  treads : range (step-count - 1) collect [step | block [length + (step - 1 * step-run), length + (step * step-run), storey - (step * step-rise) - 50, storey - (step * step-rise), home-depth + 150, balcony-edge]]
+  stringers : [home-depth + 150, balcony-edge - 60] collect [north | extrude [poly [[length, storey - step-rise - 50], [length + stair-run, 0], [length + stair-run - 320, 0], [length, storey - step-rise - 300]], 60, on : front + north]]
   origin : connector [[0, 0, 0], y]
 
 -- ===== glass in every window
@@ -719,7 +743,6 @@ upper-east-door : front-door ["Upper East Door", #5d8a4a]
 panel-length : 1700            -- up the slope
 panel-width : 1000             -- along the roof
 panel-power : 0.4              -- kilowatts each, at peak
-slope-length : home-depth / (radians roof-pitch cos)
 panel-rows : slope-length - 800 / (panel-length + 40) floor
 panel-columns : length - 400 / (panel-width + 40) floor
 solar-peak : panel-rows * panel-columns * panel-power      -- kilowatts
