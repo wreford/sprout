@@ -449,3 +449,5 @@ body:not(.playing) .playMark{display:none}
 #costMissing .priceit input,#costMissing .priceit select,#costMissing .priceit button{height:28px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#222;font:500 12px var(--sans);padding:0 6px}
 #costMissing .priceit button{background:#1e1e1e;color:#fff;border-color:#1e1e1e;font-weight:600}
 #costBy[hidden]{display:none}
+#walkFly{position:absolute;right:270px;top:12px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkFly.on{background:#fff;color:#111}
+@media (max-width:600px){#walkFly{right:12px;top:108px}}

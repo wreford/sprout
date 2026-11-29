@@ -1303,7 +1303,7 @@ function startWalk() {
   $("#viewPane").classList.add("walking"); $("#walkBar").hidden = false; $("#vWalk").setAttribute("aria-pressed", "true");
   walkPlay = !playing && events().length > 0; if (walkPlay) playMode(true); walkView(store.get("pide.walk.third", true));
   const size = w.scale >= 1 ? "" : ` You are ${w.scale < 0.1 ? "tiny" : "small"}: ${fmt(1700 * w.scale, 0)} mm tall.`;
-  walkNote(touchy ? `Left stick walks · drag to look · Jump${events().length ? " · tap a glowing part" : ""}.${size}` : `Click to look with the mouse · W A S D walk · Shift runs · Space jumps · V from behind or through the eyes${events().length ? " · click what glows" : ""} · Esc stops.${size}`, 7000);
+  walkNote(touchy ? `Left stick walks · drag to look · Jump${events().length ? " · tap a glowing part" : ""}.${size}` : `Click to look with the mouse · W A S D walk · Shift runs · Space jumps · F flies · V from behind or through the eyes${events().length ? " · click what glows" : ""} · Esc stops.${size}`, 7000);
 }
 function stopWalk() {
   if (!view.walk) return; if (document.pointerLockElement) document.exitPointerLock(); if (walkRec) walkRecord(false);
@@ -1323,6 +1323,11 @@ $("#walkClose").onclick = stopWalk;
 // first person or from behind, remembered between walks
 function walkView(third = !view.walk.third) { view.walk.setThird(third); store.set("pide.walk.third", third); $("#walkView").textContent = third ? "Eyes" : "Behind"; $("#walkView").title = third ? "See through the person's eyes (V)" : "See the person from behind (V)"; }
 $("#walkView").onclick = () => { if (view.walk) walkView(); };
+// flying: no gravity, Space rises and C sinks; F again comes down to walk
+function walkFly(on = !view.walk.flying) { const w = view.walk; w.flying = on; w.vy = 0; $("#walkFly").classList.toggle("on", on); $("#walkJump").textContent = on ? "Up" : "Jump"; walkNote(on ? "Flying: Space rises, C sinks, F lands" : "Walking again", 2500); }
+$("#walkFly").onclick = () => { if (view.walk) walkFly(); };
+$("#walkJump").addEventListener("pointerup", () => { if (view.walk) view.walk.rising = false; });
+$("#walkJump").addEventListener("pointerdown", () => { if (view.walk && view.walk.flying) view.walk.rising = true; });
 // record a walk-through as you go: the view as drawn, at its own frame rate, saved as a video when you stop
 let walkRec = null;
 function walkRecord(on = !walkRec) {
@@ -1375,6 +1380,9 @@ addEventListener("keydown", e => {
   if (k === "escape") { if (!document.pointerLockElement) stopWalk(); return; }
   if (k === "e" || k === "enter") { walkUse(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k === "v") { walkView(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === "f") { walkFly(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === "c" && view.walk.flying) { view.walk.keys.add("c"); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === " " && view.walk.flying) { view.walk.keys.add(" "); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (playing && !WALK_KEYS.has(k) && playKey(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k === " ") view.walk.wantJump = true; else if (WALK_KEYS.has(k)) view.walk.keys.add(k);
   if (WALK_KEYS.has(k) || k === "g") { e.preventDefault(); e.stopImmediatePropagation(); if (k === "g") stopWalk(); }
@@ -1761,7 +1769,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

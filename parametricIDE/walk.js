@@ -57,11 +57,15 @@ export class Walker {
       if (!blocked) this.feet[axis] += d;
     }
     // gravity, and what is underfoot: the highest surface within a step up, or the endless ground
-    if (this.wantJump && this.onGround) { this.vy = this.jump; this.onGround = false; } this.wantJump = false;
-    this.vy -= this.gravity * dt; let y = this.feet.y + this.vy * dt;
+    if (this.wantJump && this.onGround && !this.flying) { this.vy = this.jump; this.onGround = false; } this.wantJump = false;
+    // flying: no gravity; Space (or the Jump button held) rises, C sinks
+    if (this.flying) this.vy = (k.has(" ") || this.rising ? 1 : 0) * this.speed * run - (k.has("c") ? 1 : 0) * this.speed * run;
+    else this.vy -= this.gravity * dt;
+    let y = this.feet.y + this.vy * dt;
     const head = this.feet.clone().setY(this.feet.y + this.stepUp), under = this._cast(head, down, this.stepUp + Math.max(0, -this.vy * dt) + 2 * s, solids);
     const ground = Math.max(this.floor, under ? under.point.y : -Infinity);
     if (y <= ground) { y = ground; this.vy = 0; this.onGround = true; } else this.onGround = y - ground < 2 * s && this.vy <= 0;
+    if (this.flying) y = Math.max(y, ground);
     // a ceiling stops a jump
     if (this.vy > 0) { const top = this._cast(this.feet.clone().setY(this.feet.y + this.eye * 0.9), new THREE.Vector3(0, 1, 0), this.eye * 0.2 + this.vy * dt, solids); if (top) this.vy = 0; }
     this.feet.y = y;
@@ -72,7 +76,7 @@ export class Walker {
     if (len) { const want = Math.atan2(move.x, move.z); let d = want - this.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); this.facing += d * Math.min(1, dt * 12); }
     f.rotation.y = this.facing; this.phase += dt * (len ? 9 * run : 0);
     const swing = len ? Math.sin(this.phase) * 0.7 : 0, air = !this.onGround;
-    f.userData.legs[0].rotation.x = air ? -0.5 : swing; f.userData.legs[1].rotation.x = air ? 0.3 : -swing;
+    f.userData.legs[0].rotation.x = this.flying && air ? 0.2 : air ? -0.5 : swing; f.userData.legs[1].rotation.x = air ? 0.3 : -swing;
     f.userData.arms[0].rotation.x = air ? -2.6 : -swing; f.userData.arms[1].rotation.x = air ? -2.6 : swing;
     if (!this.third) { cam.position.set(this.feet.x, this.feet.y + this.eye, this.feet.z); cam.rotation.set(this.pitch, this.yaw, 0); return; }
     // the camera behind and above, drawn in short of any wall between it and the figure

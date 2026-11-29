@@ -564,6 +564,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const out = { shown: w.figure.visible, back: w.cam.position.distanceTo(w.feet), turned: Math.abs(w.facing - w.yaw) > 0.5, legs: Math.abs(w.figure.userData.legs[0].rotation.x) > 0.01 || Math.abs(w.figure.userData.legs[1].rotation.x) > 0.01 };
         PIDE.walkView(false); out.hidden = !w.figure.visible; PIDE.stopWalk(); return out;
       });
+      const flew = await page.evaluate(() => { PIDE.startWalk(); const w = PIDE.view.walk; PIDE.walkFly(true); const y0 = w.feet.y; w.keys.add(" "); for (let i = 0; i < 40; i++) w.step(w.last + 50); w.keys.delete(" "); const up = w.feet.y - y0; for (let i = 0; i < 20; i++) w.step(w.last + 50); const held = w.feet.y - y0; PIDE.walkFly(false); for (let i = 0; i < 80; i++) w.step(w.last + 50); const landed = w.feet.y - y0; PIDE.stopWalk(); return { up, held, landed }; });
+      ok(flew.up > 1000 && Math.abs(flew.held - flew.up) < 1 && Math.abs(flew.landed) < 1, `flying (F): Space rises ${Math.round(flew.up)} mm, letting go hovers, and F again comes down to the ground`);
       ok(behind.shown && behind.back > 1500 && behind.turned && behind.hidden, `walking seen from behind: a figure ${Math.round(behind.back)} mm in front of the camera turns to the way it walks, and V hides it again`);
       await page.evaluate(() => { PIDE.startWalk(); PIDE.view.walk.keys.add("w"); }); await page.click("#walkRec"); await page.waitForTimeout(1500);
       const [film] = await Promise.all([page.waitForEvent("download"), page.click("#walkRec")]); const filmSize = fs.statSync(await film.path()).size; await page.evaluate(() => PIDE.stopWalk());
