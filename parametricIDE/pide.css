@@ -439,3 +439,6 @@ body:not(.playing) .playMark{display:none}
 #walkRec{position:absolute;right:160px;top:12px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkRec.on{background:#fff;color:#111}
 @media (max-width:600px){#walkRec{right:12px;top:60px}#walkView{right:60px}}
 @media (max-width:900px){#viewPane.walking{position:fixed;inset:0;height:auto;min-height:0;z-index:60}#viewPane.walking #statusBar{display:none}#viewPane.walking #vp{bottom:0}}
+#playNote ul.howto{flex-basis:100%;margin:4px 0 2px;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;text-align:left;font-weight:500}
+#playNote ul.howto li{line-height:1.35}#playNote ul.howto kbd{display:inline-block;min-width:22px;padding:0 5px;margin-right:4px;border:1px solid #666;border-radius:5px;background:#2a2a2a;color:#fff;font:600 11px var(--sans);text-align:center}
+#playNote ul.howto i{color:#bbb}

@@ -516,12 +516,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // in Play, what can be clicked shows itself: a ringing mark with its name over each, the button says how many, and the tip says what a click does
       const shows = await page.evaluate(async () => {
         localStorage.removeItem("pide.played.house"); PIDE.rebuild(); await new Promise(r => setTimeout(r, 300)); const b = document.querySelector("#vPlay"), before = { invite: b.classList.contains("invite"), tries: b.dataset.tries };
-        PIDE.playMode(true); await new Promise(r => setTimeout(r, 400)); const marks = [...document.querySelectorAll(".playMark")].filter(m => !m.hidden).map(m => m.innerText.trim()).sort();
+        PIDE.playMode(true); await new Promise(r => setTimeout(r, 400)); const marks = [...document.querySelectorAll(".playMark")].filter(m => !m.hidden).map(m => m.innerText.trim()).sort(); const how = [...document.querySelectorAll("#playNote .howto li")].map(li => li.textContent);
         const glows = PIDE.view.bodies.filter(x => x.mat.emissive && x.mat.emissive.r > 0.01).length, said = PIDE.model.assembly.events.map(e => e.actions.map(PIDE.actionText).join(", then "));
         const open = PIDE.boxOf("c:Front Door<1>"); document.querySelector('.playMark[data-key="c:Front Door<1>"]').click(); await new Promise(r => setTimeout(r, 1100)); const moved = PIDE.boxOf("c:Front Door<1>");
-        PIDE.playMode(false); return { before, after: b.classList.contains("invite"), marks, gone: !document.querySelectorAll(".playMark").length, glows, said, swung: Math.abs(moved.max[2] - open.max[2]) + Math.abs(moved.min[0] - open.min[0]) };
+        PIDE.playMode(false); return { how, before, after: b.classList.contains("invite"), marks, gone: !document.querySelectorAll(".playMark").length, glows, said, swung: Math.abs(moved.max[2] - open.max[2]) + Math.abs(moved.min[0] - open.min[0]) };
       });
-      ok(shows.before.invite && shows.before.tries === "2" && !shows.after && shows.marks.join() === "Front Door,Sliding Door" && shows.glows === 2 && shows.gone && shows.said[0] === "swing 0 ↔ 95, then makes a click" && shows.swung > 100,
+      ok(shows.how.length === 2 && shows.how[0].startsWith("Front Door (click) swing 0 ↔ 95") && shows.before.invite && shows.before.tries === "2" && !shows.after && shows.marks.join() === "Front Door,Sliding Door" && shows.glows === 2 && shows.gone && shows.said[0] === "swing 0 ↔ 95, then makes a click" && shows.swung > 100,
         `Play shows what is interactive: the button rings with ${shows.before.tries} things to try, marks name ${shows.marks.join(" and ")}, they glow, clicking a mark works the door, and the tip reads "${shows.said[0]}"`);
       // walk: in at the front, aim at the door and click it open, walk at it shut and the door stops you; jump and land
       const walked = await page.evaluate(async () => {
