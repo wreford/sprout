@@ -57,7 +57,7 @@ export function createEditor(opts) {
   const $ = s => document.querySelector(s);
   const ta = $("#ta"), hlIn = $("#hlIn"), gutIn = $("#gutIn"), ovIn = $("#ovIn"), ovNums = $("#ovNums"), ovVals = $("#ovVals"), tip = $("#tip");
   let code = "", lines = [], CH = 7.8, LH = 20, PADT = 12, PADL = 12;
-  let ghosts = new Map(), errLine = 0, selLine = 0, fresh = [0, 0], drag = null;
+  let ghosts = new Map(), errLine = 0, errText = "", selLine = 0, fresh = [0, 0], drag = null;
 
   function measure() {
     const s = document.createElement("span"); s.style.cssText = "position:absolute;visibility:hidden;white-space:pre"; s.style.font = getComputedStyle(ta).font; s.textContent = "0".repeat(100);
@@ -74,7 +74,7 @@ export function createEditor(opts) {
     const g = gutIn.children, h = hlIn.children;
     for (let i = 0; i < g.length; i++) {
       const n = i + 1; g[i].className = n === errLine ? "err" : "";
-      h[i].classList.toggle("sel", n === selLine); h[i].classList.toggle("fresh", n >= fresh[0] && n <= fresh[1]);
+      h[i].classList.toggle("sel", n === selLine); h[i].classList.toggle("errline", n === errLine); h[i].classList.toggle("fresh", n >= fresh[0] && n <= fresh[1]);
     }
   }
   function setCode(c, keepScroll = true) {
@@ -177,6 +177,9 @@ export function createEditor(opts) {
       const l = lines[line - 1]; if (l === undefined) continue;
       html += `<span class="ghost ${g.kind || ""}" data-l="${line - 1}" style="left:${PADL + (l.length + 2) * CH}px;top:${PADT + (line - 1) * LH}px">${esc(g.text)}</span>`;
     }
+    // the error, at the end of its line, where you are looking
+    const el = errLine && lines[errLine - 1];
+    if (el !== undefined && el !== false && errText) html += `<span class="ghost errnote" style="left:${PADL + (el.length + 2) * CH}px;top:${PADT + (errLine - 1) * LH}px" title="${esc(errText)}">✕ ${esc(errText.length > 90 ? errText.slice(0, 88) + "…" : errText)}</span>`;
     ovVals.innerHTML = html;
   }
 
@@ -186,7 +189,7 @@ export function createEditor(opts) {
   return {
     get code() { return code; }, setCode, goLine, measure,
     setGhosts(m) { ghosts = m; paintGhosts(); },
-    setError(n) { errLine = n; marks(); },
+    setError(n, text = "") { errLine = n; errText = text; marks(); paintGhosts(); },
     select(n) { selLine = n; marks(); if (n) goLine(n); },
     markFresh(a, b) { fresh = [a, b]; marks(); },
     // drag a number from code, as a test or a walkthrough would: the first number on that line, set to `value`

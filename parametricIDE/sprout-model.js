@@ -269,7 +269,9 @@ export function buildSprout(src, api0) {
   // the top-level values, for the ends of lines and the design parameters
   const values = {};
   for (const [k, v] of fileFields) values[k] = typeof v === "number" || typeof v === "string" ? v : made.get(v) || v;
-  return { values, names };
+  // what Sprout noted along the way (a word it doesn't know, a field a value lacks): each with its line, for the editor
+  const notes = logged.map(t => { const m = /\(line (\d+)\)/.exec(t); return { line: m ? +m[1] : 0, text: t.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "") }; }).filter(n => !/^lint: /.test(n.text) || /is both a field/.test(n.text));
+  return { values, names, notes };
 
   // ---- one feature
   function feature(P, kind, v, fname, built) { return makeFeature(P, kind, v, fname, built); }

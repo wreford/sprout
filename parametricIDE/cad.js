@@ -577,8 +577,8 @@ export function run(code, opts = {}) {
   // the model is a Sprout program (sprout-model.js); the words it uses make these
   const api = { Part: (name, o) => new Part(name, o), Sketch: pl => new Sketch(pl), plane, Assembly: name => new Assembly(name), setLine };
   try {
-    let values = {}, names = [];
-    try { ({ values, names } = buildSprout(code, api)); }
+    let values = {}, names = [], notes = [];
+    try { ({ values, names, notes } = buildSprout(code, api)); }
     finally { setLine(null); }
     // what was made, as plain data the page can keep after the Manifold objects are freed
     const parts = R.parts.map((p, i) => ({
@@ -600,7 +600,7 @@ export function run(code, opts = {}) {
       }
     }
     const asm = R.assembly;
-    const model = { parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, partOf: new Map(R.parts.map((p, i) => [p, i])) };
+    const model = { parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, partOf: new Map(R.parts.map((p, i) => [p, i])) };
     return model;
   } finally {
     for (const x of R.trash) { try { x.delete(); } catch (e) {} }

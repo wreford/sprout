@@ -41,8 +41,8 @@ function rebuild() {
   let next;
   try { next = run(editor.code, { rollback }); }
   catch (e) { fail(e); return false; }
-  fail(null);
   const first = !model; model = next;
+  fail(null);
   // a joint the code now sets differently forgets where it was dragged to
   const defaults = {};
   if (model.assembly) for (const m of model.assembly.mates) for (const d of m.dofs) { const k = m.name + "." + d.key; defaults[k] = d.value; if (jointDefaults[k] !== undefined && jointDefaults[k] !== d.value && jointValues[m.name]) delete jointValues[m.name][d.key]; }
@@ -54,7 +54,9 @@ function rebuild() {
 }
 function fail(e) {
   broken = e ? { line: e.line || 0, message: String(e.message || e) } : null;
-  editor.setError(broken ? broken.line : 0);
+  // an error stops the model; failing that, the first thing Sprout noted (a misspelt word gives false and goes on)
+  const note = !broken && model && model.notes && model.notes.find(n => n.line);
+  editor.setError(broken ? broken.line : note ? note.line : 0, broken ? String(broken.message || broken).replace(/^sprout: /, "") : note ? note.text : "");
   const bar = $("#errBar"); bar.classList.toggle("on", !!broken);
   bar.innerHTML = broken ? `<b>Rebuild error${broken.line ? " · line " + broken.line : ""}:</b> ${esc(broken.message)} <span>· showing the last model that rebuilt</span>` : "";
   status();
