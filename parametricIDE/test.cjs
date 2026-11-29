@@ -169,11 +169,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // no clashes between the moving parts and what they turn past, straight ahead and at full lock both ways
       const clashes = await page.evaluate(async () => {
         const { overlap } = await import("./cad.js"), B = k => { const b = PIDE.view.bodies.find(x => x.key === "c:" + k); return { mesh: b.mesh, place: b.place }; };
-        const pairs = [["Frame<1>", "Fork<1>"], ["Frame<1>", "Tyre<2>"], ["Fork<1>", "Tyre<2>"], ["Fork<1>", "Front Wheel<1>"], ["Frame<1>", "Rear Wheel<1>"], ["Frame<1>", "Tyre<1>"], ["Battery<1>", "Tyre<2>"]], out = [];
+        const pairs = [["Frame<1>", "Fork<1>"], ["Frame<1>", "Tire<2>"], ["Fork<1>", "Tire<2>"], ["Fork<1>", "Front Wheel<1>"], ["Frame<1>", "Rear Wheel<1>"], ["Frame<1>", "Tire<1>"], ["Battery<1>", "Tire<2>"]], out = [];
         for (const lock of [0, 40, -40]) { PIDE.joint("Hinge1", "angle", lock); for (const [a, b] of pairs) { const v = overlap(B(a), B(b)); if (v > 1) out.push(`${a}/${b} at ${lock}°: ${Math.round(v)} mm³`); } }
         PIDE.joint("Hinge1", "angle", 0); return out;
       });
-      ok(!clashes.length, "tysbyke: no clashes, frame to fork, fork and frame to the wheels and tyres" + (clashes.length ? ": " + clashes.join("; ") : ""));
+      ok(!clashes.length, "tysbyke: no clashes, frame to fork, fork and frame to the wheels and tires" + (clashes.length ? ": " + clashes.join("; ") : ""));
       // the rendering panel: a finish swaps every material, the hue slider recolours the picked part (the frame)
       const frameHex = () => page.evaluate(() => PIDE.view.bodies.find(b => b.key === "c:Frame<1>").mat.color.getHexString());
       const c0 = await frameHex();
@@ -183,6 +183,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(look.finish === "gloss" && look.types.join() === "MeshPhysicalMaterial" && (await frameHex()) !== c0, "tysbyke: gloss finish on every body, and the hue slider recolours the frame");
       await page.click("#lkReset"); await page.click('#look .seg[data-k="finish"] button[data-id="cad"]'); await page.click("#lookClose");
       ok((await frameHex()) === c0, "tysbyke: reset puts the frame's own colour back");
+      // the studio: a small still and a short clip, made through the same calls the Studio panel uses
+      const shots = await page.evaluate(async () => {
+        const png = await PIDE.view.still({ w: 320, h: 180, samples: 4 });
+        let frames = 0; const webm = await PIDE.view.clip({ w: 320, h: 180, seconds: 0.5, fps: 10, move: "turntable", onFrame: k => { if (k >= 0) frames++; } });
+        return { png: png && png.type, pngSize: png && png.size, webm: webm && webm.type, webmSize: webm && webm.size, frames, restored: !PIDE.view.cap && PIDE.view.grid.visible };
+      });
+      ok(shots.png === "image/png" && shots.pngSize > 2000 && /video/.test(shots.webm) && shots.webmSize > 1000 && shots.frames === 6 && shots.restored, `studio: a still (${shots.pngSize} bytes) and a ${shots.frames}-frame clip (${shots.webm}, ${shots.webmSize} bytes), then the view is back`);
     }
     if (id === "piston") {
       const p0 = await page.evaluate(() => PIDE.boxOf("c:Piston<1>").min[2]);

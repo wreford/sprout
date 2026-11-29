@@ -63,9 +63,10 @@
       <button id="vStyle" title="Display style: shaded with edges, shaded, wireframe (S)"><svg viewBox="0 0 20 20"><path d="M10 2l7 4v8l-7 4-7-4V6z" class="fill"/><path d="M3 6l7 4 7-4M10 10v8"/></svg></button>
       <span class="sep"></span>
       <button id="vLook" title="Rendering and colours (L)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 0 0 14c1.3 0 1.6-1 1-2-.7-1.1 0-2.4 1.4-2.4H14a3 3 0 0 0 3-3C17 6 14 3 10 3z"/><circle cx="6.5" cy="9" r="1.1" class="dot"/><circle cx="9" cy="6" r="1.1" class="dot"/><circle cx="12.8" cy="6.6" r="1.1" class="dot"/></svg></button>
+      <button id="vShoot" title="Studio: product clips and slow stills (K)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 6.5h3l1.5-2h5l1.5 2h3v9H3z"/><circle cx="10" cy="11" r="3"/></svg></button>
       <button id="vTree" class="phone" title="Show or hide the FeatureManager tree"><svg viewBox="0 0 20 20"><path d="M4 4h5M7 9h6M7 14h6M5 4v10h2"/></svg></button>
     </div>
-    <div id="look" hidden role="dialog" aria-label="Rendering and colours">
+    <div id="look" class="vpanel" hidden role="dialog" aria-label="Rendering and colours">
       <div class="lkhead"><span>Rendering</span><button id="lookClose" aria-label="Close">✕</button></div>
       <div class="lk"><b>Finish</b><div class="seg" data-k="finish"></div></div>
       <div class="lk"><b>Light</b><div class="seg" data-k="light"></div></div>
@@ -78,6 +79,22 @@
         <label><span>Saturation</span><input type="range" id="lkS" min="0" max="100" step="1"><output id="lkSv"></output></label>
         <label><span>Lightness</span><input type="range" id="lkL" min="0" max="100" step="1"><output id="lkLv"></output></label>
       </div>
+    </div>
+    <div id="shoot" class="vpanel" hidden role="dialog" aria-label="Studio: product clips and stills">
+      <div class="lkhead"><span>Studio</span><button id="shootClose" aria-label="Close">✕</button></div>
+      <p class="note">Shots use the finish, light and background set in Rendering, with a ground shadow.</p>
+      <div class="lkhead sub"><span>Clip</span></div>
+      <div class="lk"><b>Camera move</b><div class="seg" data-s="move"></div></div>
+      <div class="lk"><b>Motion</b><div id="shMotion" class="chips"></div></div>
+      <div class="lk"><b>Length</b><div class="seg" data-s="seconds"></div></div>
+      <div class="lk"><b>Frame</b><div class="seg" data-s="frame"></div></div>
+      <div class="row2"><button id="shPreview" class="btn2">▶ Preview</button><button id="shRecord" class="btn2 main">● Record clip</button></div>
+      <div class="lkhead sub"><span>Still image</span></div>
+      <div class="lk"><b>Size</b><div class="seg" data-s="size"></div></div>
+      <div class="lk"><b>Quality</b><div class="seg" data-s="samples"></div></div>
+      <div class="lk tg"><label><input type="checkbox" id="shClear"> Transparent background</label></div>
+      <button id="shStill" class="btn2 main wide">Render image</button>
+      <div id="shProg" hidden><i></i><span></span></div>
     </div>
     <aside id="tree" aria-label="FeatureManager design tree">
       <div class="treehead"><span>FeatureManager</span><button id="treeCollapse" title="Collapse all" aria-label="Collapse all">⊟</button></div>

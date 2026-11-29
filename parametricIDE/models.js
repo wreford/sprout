@@ -208,12 +208,12 @@ asm.coincident(C.at("mouth"), G.at("seat"))
 asm.concentric(P.at("face"), K.at("bore"), { offset: stroke + 46 })
 `;
 
-const TYSBYKE = `// Tysbyke: an electric trail bike, an assembly of 11 parts (12 with both tyres).
+const TYSBYKE = `// Tysbyke: an electric trail bike, an assembly of 11 parts (12 with both tires).
 // The bike stands in the Front plane: X runs forward, Y up, Z across.
 // The bottom bracket is the origin; every point below is worked out
 // from the numbers in this first block, so drag one and the bike follows.
-const wheelR = 350       // wheel radius, tyre included (27.5 × 2.6)
-const tyre = 33          // tyre section radius
+const wheelR = 350       // wheel radius, tire included (27.5 × 2.6)
+const tire = 33          // tire section radius
 const chainstay = 455    // bottom bracket to rear axle
 const drop = 60          // the axles sit this far above the bottom bracket
 const reach = 470        // bottom bracket to the head tube, forward
@@ -224,8 +224,8 @@ const offset = 44        // fork offset
 const seatTube = 470
 const chainline = 50     // how far right of centre the chain runs
 const hubWidth = 96      // the hubs sit between the dropouts
-const stayZ = 66         // the rear stays, and the fork legs, sit this far either side
-const legZ = 70
+const stayZ = 66         // the rear stays sit this far either side of centre
+const legZ = 70          // and the fork legs this far
 
 // ---- points and directions, all from the numbers above
 const dir = a => [Math.cos(rad(a)), Math.sin(rad(a))]
@@ -295,9 +295,9 @@ const legTop = at(frontAxle, head, forkLength - crownDrop)
 const steerer = fork.extrude(sketch(plane(steerPlane, -crownDrop)).circle(16), crownDrop + 175)  // round, to turn in the bore
 const crown = fork.extrude(sketch("Front").slot(len(crownAt, legTop), 40, mid(crownAt, legTop), ang(crownAt, legTop)), 2 * legZ + 40, { mid: true })
 const stanchion = tube(fork, legTop, at(frontAxle, head, 300), 34, 34, legZ)
-const lower = tube(fork, at(frontAxle, head, wheelR + 60), frontAxle, 44, 44, legZ)   // up past the tyre
+const lower = tube(fork, at(frontAxle, head, wheelR + 60), frontAxle, 44, 44, legZ)   // up past the tire
 const legs = fork.mirror([stanchion, lower], "Front")
-const arch = fork.extrude(sketch("Front").slot(30, 30, at(frontAxle, head, wheelR + 55), ang(BB, head)), 2 * legZ, { mid: true })  // bridges over the tyre
+const arch = fork.extrude(sketch("Front").slot(30, 30, at(frontAxle, head, wheelR + 55), ang(BB, head)), 2 * legZ, { mid: true })  // bridges over the tire
 fork.connector("steer", P3(headLow), [...head, 0])
 fork.connector("top", P3(at(headTop, head, 40)), [...head, 0])
 fork.connector("axle", P3(frontAxle), "z")
@@ -372,7 +372,7 @@ chain.connector("bb", [0, 0, 0], "z")
 // ===== the wheels: one function makes both, the rear one with a cassette
 function wheel(name, rear) {
   const w = part(name, { color: "#9aa3ae" })
-  const rimIn = wheelR - 2 * tyre - 22, rimOut = wheelR - 2 * tyre + 6
+  const rimIn = wheelR - 2 * tire - 22, rimOut = wheelR - 2 * tire + 6
   w.revolve(sketch("Top").rect(rimOut - rimIn, 30, [(rimIn + rimOut) / 2, 0]))   // rim
   w.revolve(sketch("Top").rect(26, hubWidth, [17, 0]))                           // hub
   const spoke = w.extrude(sketch("Front").slot(rimIn - 6, 34, [0, (rimIn + 16) / 2], 90), 22, { mid: true })
@@ -392,17 +392,17 @@ function wheel(name, rear) {
 const rearWheel = wheel("Rear Wheel", true)
 const frontWheel = wheel("Front Wheel", false)
 
-const tyres = part("Tyre", { color: "#17191d" })
-const carcass = tyres.revolve(sketch("Top").circle(tyre, [wheelR - tyre, 0]))
-const tread = tyres.revolve(sketch("Top").circle(tyre - 4, [wheelR - tyre, 0]), 360, { cut: true })
+const tires = part("Tire", { color: "#17191d" })
+const carcass = tires.revolve(sketch("Top").circle(tire, [wheelR - tire, 0]))
+const tread = tires.revolve(sketch("Top").circle(tire - 4, [wheelR - tire, 0]), 360, { cut: true })
 // knobs for grip: a centre row, and two shoulder rows staggered half a step
 const knobs = 36, half = 180 / knobs
 const knobAt = (r, a) => [r * Math.sin(rad(a)), r * Math.cos(rad(a))]
-const centreKnob = tyres.extrude(sketch("Front").slot(10, 9, [0, wheelR + 0.5]), 20, { mid: true })
-const rightKnob = tyres.extrude(sketch(plane("Front", 24)).slot(10, 19, knobAt(wheelR - 14, half), -half), 12, { mid: true })
-const leftKnob = tyres.extrude(sketch(plane("Front", -24)).slot(10, 19, knobAt(wheelR - 14, -half), half), 12, { mid: true })
-const treadPattern = tyres.circularPattern([centreKnob, rightKnob, leftKnob], "z", knobs)
-tyres.connector("axle", [0, 0, 0], "z")
+const centreKnob = tires.extrude(sketch("Front").slot(10, 9, [0, wheelR + 0.5]), 20, { mid: true })
+const rightKnob = tires.extrude(sketch(plane("Front", 24)).slot(10, 19, knobAt(wheelR - 14, half), -half), 12, { mid: true })
+const leftKnob = tires.extrude(sketch(plane("Front", -24)).slot(10, 19, knobAt(wheelR - 14, -half), half), 12, { mid: true })
+const treadPattern = tires.circularPattern([centreKnob, rightKnob, leftKnob], "z", knobs)
+tires.connector("axle", [0, 0, 0], "z")
 
 // ===== put it together
 const bike = assembly("Tysbyke")
@@ -410,7 +410,7 @@ const F = bike.add(frame), M = bike.add(motor), B = bike.add(battery)
 const K = bike.add(fork), C = bike.add(cockpit), S = bike.add(saddle)
 const R = bike.add(cranks), N = bike.add(chain)
 const RW = bike.add(rearWheel), FW = bike.add(frontWheel)
-const RT = bike.add(tyres), FT = bike.add(tyres)
+const RT = bike.add(tires), FT = bike.add(tires)
 bike.fixed(F)
 bike.coincident(F.at("bb"), M.at("bb"))
 bike.coincident(F.at("bb"), N.at("bb"))

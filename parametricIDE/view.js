@@ -2,6 +2,7 @@
 // orthographic camera, standard views, picking a face back to its feature, and highlights for whatever is selected.
 import * as THREE from "three";
 import { OrbitControls } from "three";
+import { clipEncoder } from "./webm.js";
 
 const SEL = 0x2f7cf6, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x1f5fd6, EDGE = 0x1b1f26;
 const CREASE = Math.cos(30 * Math.PI / 180);
@@ -73,6 +74,27 @@ function surface(color, finish) {
   const { label, ...p } = f; return new THREE.MeshPhysicalMaterial({ ...common, ...p });
 }
 
+// a backdrop painted onto a canvas, for clips and stills (the on-screen one is CSS)
+export function paintBackdrop(ctx, w, h, name) {
+  const g = (...stops) => { const gr = ctx.createLinearGradient(0, 0, 0, h); stops.forEach(([at, c]) => gr.addColorStop(at, c)); return gr; };
+  if (name === "white") ctx.fillStyle = "#ffffff";
+  else if (name === "dark") { const r = ctx.createRadialGradient(w / 2, h * 0.3, 0, w / 2, h * 0.3, Math.max(w, h) * 0.75); r.addColorStop(0, "#2c3442"); r.addColorStop(0.6, "#141920"); r.addColorStop(1, "#0b0e13"); ctx.fillStyle = r; }
+  else if (name === "sunset") ctx.fillStyle = g([0, "#ffe0b8"], [0.45, "#f6a77e"], [1, "#7b5a86"]);
+  else ctx.fillStyle = g([0, "#f4f7fb"], [0.55, "#dde5ee"], [1, "#b5c3d3"]);
+  ctx.fillRect(0, 0, w, h);
+}
+// camera moves for clips: each turns a start pose (azimuth, elevation, size) into the pose at time e (0..1, eased)
+const DEG = Math.PI / 180;
+export const MOVES = {
+  turntable: { label: "Turntable", pose: (p, t) => ({ az: p.az + 360 * DEG * t, el: p.el, h: p.h }), linear: true },
+  orbit: { label: "Orbit", pose: (p, e) => ({ az: p.az - 35 * DEG + 70 * DEG * e, el: p.el, h: p.h }) },
+  push: { label: "Push in", pose: (p, e) => ({ az: p.az + 18 * DEG * e, el: p.el, h: p.h * (1.25 - 0.5 * e) }) },
+  crane: { label: "Crane", pose: (p, e) => ({ az: p.az + 25 * DEG * e, el: Math.max(0.02, p.el - 0.35) + 0.6 * e, h: p.h * 1.05 }) },
+  hero: { label: "Hero", pose: (p, e) => ({ az: p.az - 55 * DEG + 75 * DEG * e, el: 0.06 + 0.12 * e, h: p.h * (0.85 + 0.12 * e) }) },
+  locked: { label: "Locked", pose: p => p },
+};
+const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+
 export class Viewport {
   constructor(el, opts) {
     this.el = el; this.opts = opts; this.style = 0; this.bodies = []; this.dimEls = []; this.envs = {};
@@ -109,7 +131,7 @@ export class Viewport {
     r.domElement.addEventListener("pointermove", e => { if (!down) this._hover(e); });
     new ResizeObserver(() => this.resize()).observe(el);
     this.resize();
-    const loop = () => { requestAnimationFrame(loop); this._tween(); this.controls.update(); this.render(); };
+    const loop = () => { requestAnimationFrame(loop); if (this.driver) this.driver(performance.now()); else { this._tween(); this.controls.update(); } this.render(); };
     loop();
   }
   _originMark() {
@@ -127,6 +149,7 @@ export class Viewport {
     }
   }
   resize() {
+    if (this.cap) return;   // a clip or still owns the canvas size until it ends
     const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.w = w; this.h = h;
     this.renderer.setSize(w, h, false); this.renderer.domElement.style.width = w + "px"; this.renderer.domElement.style.height = h + "px";
     this._frustum();
@@ -141,11 +164,127 @@ export class Viewport {
     if (this._groundDirty) this._placeGround();
     const r = this.renderer; r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); r.clear();
     r.render(this.scene, this.camera);
+    if (this.cap) { if (this.onRendered) this.onRendered(); return; }   // product shots: the model alone
     // the triad, bottom left, turned with the camera
     const s = Math.min(96, Math.max(64, this.w * 0.09)); r.clearDepth(); r.setViewport((this.inset || 0) + 6, 30, s, s);
     this.triCam.position.copy(this.camera.position).sub(this.controls.target).normalize().multiplyScalar(4); this.triCam.up.copy(this.camera.up); this.triCam.lookAt(0, 0, 0);
     r.render(this.triScene, this.triCam);
     this._placeDims();
+  }
+
+  // ---- product shots: clips and slow stills, rendered at a set size with only the model, its shadow and a backdrop
+  _enterCapture(w, h, { backdrop = this.look.backdrop, transparent = false, shadow = true, edges = false, fill = 1.12 } = {}) {
+    const keep = { w: this.w, h: this.h, inset: this.inset, insetRight: this.insetRight, ratio: this.renderer.getPixelRatio(), look: { ...this.look }, half: this.half, zoom: this.camera.zoom,
+      target: this.controls.target.clone(), pos: this.camera.position.clone(), shown: [this.grid, this.origin, this.overlay, this.sketches, this.onion].map(o => o.visible), dims: this.dimEls.map(d => d.el.style.display), edges: this.bodies.map(b => b.edges.visible) };
+    this.cap = keep; this.tw = null; this.controls.enabled = false;
+    for (const o of [this.grid, this.origin, this.overlay, this.sketches, this.onion]) o.visible = false;
+    for (const d of this.dimEls) d.el.style.display = "none";
+    for (const b of this.bodies) { if (b.mat.emissive) b.mat.emissive.setHex(0); if (!edges) b.edges.visible = false; }
+    if (shadow && !this.look.shadow) { this.look.shadow = true; this.ground.visible = true; }
+    this._groundDirty = true;
+    this.renderer.setPixelRatio(1); this.renderer.setSize(w, h, false); this.renderer.domElement.classList.add("capturing");
+    this.w = w; this.h = h; this.inset = 0; this.insetRight = 0;
+    if (!transparent) { const c = document.createElement("canvas"); c.width = w; c.height = h; paintBackdrop(c.getContext("2d"), w, h, backdrop); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.scene.background = t; }
+    // frame the model to fill the shot, looking the way the view looks now
+    this._frustum(); this._frame(this.camera.position.clone().sub(this.controls.target).normalize(), false, fill);
+  }
+  _leaveCapture() {
+    const k = this.cap; if (!k) return; this.cap = null; this.driver = null;
+    if (this.scene.background) { this.scene.background.dispose(); this.scene.background = null; }
+    [this.grid, this.origin, this.overlay, this.sketches, this.onion].forEach((o, i) => o.visible = k.shown[i]);
+    this.dimEls.forEach((d, i) => d.el.style.display = k.dims[i] || "");
+    this.bodies.forEach((b, i) => { if (k.edges[i] !== undefined) b.edges.visible = k.edges[i]; });
+    this.look = k.look; this.ground.visible = k.look.shadow;
+    this.renderer.setPixelRatio(k.ratio); this.renderer.domElement.classList.remove("capturing");
+    this.inset = k.inset; this.insetRight = k.insetRight; this.controls.enabled = true;
+    this.half = k.half; this.camera.zoom = k.zoom; this.controls.target.copy(k.target); this.camera.position.copy(k.pos); this.camera.lookAt(k.target);
+    this.resize(); this._groundDirty = true;
+  }
+  _startPose() {
+    const d = this.camera.position.clone().sub(this.controls.target).normalize();
+    return { t: this.controls.target.clone(), az: Math.atan2(d.x, d.z), el: Math.asin(Math.max(-1, Math.min(1, d.y))), h: this.half / this.camera.zoom };
+  }
+  _pose(p, { az, el, h }) {
+    const d = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    this._apply({ t: p.t, d, h });
+  }
+  // plays a camera move for `seconds`, calling onFrame(t) each frame (for joints), and records it when asked.
+  // Resolves with a video Blob when recording, or null.
+  async clip({ w = 1920, h = 1080, seconds = 5, fps = 30, move = "turntable", record = true, backdrop, onFrame = () => {}, onProgress = () => {} } = {}) {
+    const M = MOVES[move] || MOVES.turntable, enc = record ? await clipEncoder(w, h, fps) : null;
+    this._enterCapture(w, h, { backdrop, fill: 1.3 });
+    const start = this._startPose();
+    if (move === "turntable") start.h = Math.max(start.h, this.radius() * 1.04 / Math.min(1, w / h));   // room for every side as it turns
+    let rec = null, track = null, chunks = [], type = "";
+    if (record && !enc) {   // no WebCodecs here: the browser's recorder, timed by the clock
+      type = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
+      const stream = this.renderer.domElement.captureStream(0);   // frames are handed over one at a time, below
+      track = stream.getVideoTracks()[0];
+      rec = new MediaRecorder(stream, { mimeType: type || undefined, videoBitsPerSecond: Math.round(w * h * fps * 0.2) });
+      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    }
+    // Time runs by frames, not the clock: every frame is drawn, handed to the recorder, and held for at least a
+    // frame's length, so a slow machine makes a smooth clip slowly instead of a choppy one quickly.
+    return new Promise(done => {
+      const frames = Math.max(2, Math.round(seconds * fps)), gap = 1000 / fps;
+      let i = 0, last = -Infinity, ready = true;
+      let failed = null;
+      const finish = () => {
+        this.onRendered = null; this._leaveCapture(); onFrame(-1);
+        if (enc) return enc.finish().then(done, e => done(Promise.reject(failed || e)));
+        if (!rec) return done(null);
+        rec.onstop = () => done(new Blob(chunks, { type: (type || "video/webm").split(";")[0] })); rec.stop();
+      };
+      this.onRendered = () => {
+        if (ready) return; ready = true;
+        if (enc) { try { enc.add(this.renderer.domElement, i - 1); } catch (e) { failed = e; i = frames + 1; } }
+        else if (track && track.requestFrame) track.requestFrame();
+        if (i > frames) { this.driver = () => {}; setTimeout(finish, enc ? 0 : 200); }
+      };
+      if (rec) rec.start(500);
+      this.driver = now => {
+        if (!ready || now - last < gap - 1 || i > frames) return;
+        const k = i / frames; last = now; i++; ready = false;
+        this._pose(start, M.pose(start, M.linear ? k : ease(k)));
+        onFrame(k); onProgress(k);
+        if (this._groundDirty) this._placeGround();
+      };
+      this.stopClip = () => { if (this.cap) { this.driver = () => {}; finish(); } };
+    });
+  }
+  // a still, averaged over many renders: each one nudges the camera by a fraction of a pixel (smooth edges) and moves
+  // the sun around a little (soft shadows). Resolves with a PNG Blob.
+  async still({ w = 3840, h = 2160, samples = 64, backdrop, transparent = false, vignette = true, onProgress = () => {} } = {}) {
+    this._enterCapture(w, h, { backdrop, transparent });
+    this.driver = () => {};   // hold the main loop's camera still; this loop renders
+    const out = document.createElement("canvas"); out.width = w; out.height = h; const ctx = out.getContext("2d");
+    const sh = this.sun.shadow; sh.mapSize.set(4096, 4096); if (sh.map) { sh.map.dispose(); sh.map = null; }
+    this._placeGround();
+    const c = this.camera, base = { l: c.left, r: c.right, t: c.top, b: c.bottom }, sunAt = this.sun.position.clone(), keyAt = this.key.position.clone();
+    const spread = sunAt.distanceTo(this.sun.target.position) * 0.12, px = (base.r - base.l) / w, py = (base.t - base.b) / h;
+    try {
+      for (let i = 0; i < samples; i++) {
+        const jx = (Math.random() - 0.5) * px, jy = (Math.random() - 0.5) * py;
+        c.left = base.l + jx; c.right = base.r + jx; c.top = base.t + jy; c.bottom = base.b + jy; c.updateProjectionMatrix();
+        const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * spread;
+        this.sun.position.set(sunAt.x + Math.cos(a) * r, sunAt.y, sunAt.z + Math.sin(a) * r);
+        this.key.position.set(keyAt.x + (Math.random() - 0.5) * 0.25, keyAt.y + (Math.random() - 0.5) * 0.25, keyAt.z);
+        const R = this.renderer; R.setViewport(0, 0, w, h); R.clear(); R.render(this.scene, c);
+        ctx.globalAlpha = 1 / (i + 1); ctx.drawImage(R.domElement, 0, 0);
+        onProgress((i + 1) / samples);
+        if (i % 2 === 1) await new Promise(requestAnimationFrame);
+      }
+    } finally {
+      c.left = base.l; c.right = base.r; c.top = base.t; c.bottom = base.b; c.updateProjectionMatrix();
+      this.sun.position.copy(sunAt); this.key.position.copy(keyAt);
+      sh.mapSize.set(2048, 2048); if (sh.map) { sh.map.dispose(); sh.map = null; }
+      this._leaveCapture();
+    }
+    if (vignette && !transparent) {
+      ctx.globalAlpha = 1; const v = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.hypot(w, h) * 0.6);
+      v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.22)"); ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
+    }
+    return new Promise(done => out.toBlob(done, "image/png"));
   }
 
   // ---- the model
@@ -211,7 +350,7 @@ export class Viewport {
     this._frame(new THREE.Vector3(...dirs[name]).normalize(), true);
   }
   // looks along `dir` at the model's box, measured as the camera will see it, so it fills the free part of the view
-  _frame(dir, animate) {
+  _frame(dir, animate, margin = 1.18) {
     const bb = this.box(); if (bb.isEmpty()) bb.set(new THREE.Vector3(-50, 0, -50), new THREE.Vector3(50, 40, 50));
     const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), up = new THREE.Vector3().crossVectors(dir, right);
     const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
@@ -221,7 +360,7 @@ export class Viewport {
     }
     const c = bb.getCenter(new THREE.Vector3()), mid = right.clone().multiplyScalar((lo[0] + hi[0]) / 2 - c.dot(right)).add(up.clone().multiplyScalar((lo[1] + hi[1]) / 2 - c.dot(up))).add(c);
     const room = Math.max(0.2, (this.w - (this.inset || 0) - (this.insetRight || 0)) / this.h);
-    this._go(mid, dir, Math.max(8, Math.max((hi[1] - lo[1]) / 2, (hi[0] - lo[0]) / 2 / room) * 1.18), animate);
+    this._go(mid, dir, Math.max(8, Math.max((hi[1] - lo[1]) / 2, (hi[0] - lo[0]) / 2 / room) * margin), animate);
   }
   _go(center, dir, half, animate) {
     const from = { t: this.controls.target.clone(), d: this.camera.position.clone().sub(this.controls.target).normalize(), h: this.half / this.camera.zoom };

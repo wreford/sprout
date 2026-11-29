@@ -124,21 +124,21 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 #hud .sep{width:1px;height:18px;background:#c4cfdb;margin:0 3px}
 #hud .phone{display:none}
 #hud svg .dot{fill:#2b3542;stroke:none}#vLook[aria-expanded="true"]{background:#2f7cf62e}
-#look{position:absolute;top:52px;right:10px;width:290px;max-height:calc(100% - 92px);overflow:auto;padding:4px 12px 12px;border-radius:12px;background:#f7f9fcf0;border:1px solid #c7d1dc;box-shadow:0 10px 30px #22344a33;backdrop-filter:blur(8px);color:#1d2530;z-index:4;font-size:12.5px}
-#look[hidden]{display:none}
-#look .lkhead{display:flex;align-items:center;justify-content:space-between;margin:6px 0 4px;font:700 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#4a5767}
-#look .lkhead.sub{margin-top:12px;padding-top:10px;border-top:1px solid #d3dbe4}
-#look .lkhead button{border:0;background:none;font:600 13px var(--sans);color:#4a5767;cursor:pointer;padding:4px 6px;border-radius:6px}
-#look .lkhead button:hover{background:#2f7cf61f}#look .lkhead .txt{font-size:11.5px;letter-spacing:0;text-transform:none;color:#2f6fd6}
-#look .lk{margin:8px 0}#look .lk>b{display:block;font-size:11.5px;color:#4a5767;margin-bottom:4px;font-weight:600}
-#look .seg{display:flex;flex-wrap:wrap;gap:4px}
-#look .seg button{flex:1 0 auto;padding:6px 8px;border-radius:7px;border:1px solid #c7d1dc;background:#fff;color:#243040;font:600 11.5px var(--sans);cursor:pointer}
-#look .seg button.on{background:#2f7cf6;border-color:#2f7cf6;color:#fff}
-#look .seg button i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid #0002}
-#look .tg{display:flex;flex-direction:column;gap:5px}#look .tg label{display:flex;align-items:center;gap:7px;cursor:pointer}
-#lkParts{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
-#lkParts button{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;border:1px solid #c7d1dc;background:#fff;font:600 11.5px var(--sans);color:#243040;cursor:pointer}
-#lkParts button.on{border-color:#2f7cf6;box-shadow:0 0 0 2px #2f7cf633}
+.vpanel{position:absolute;top:52px;right:10px;width:290px;max-height:calc(100% - 92px);overflow:auto;padding:4px 12px 12px;border-radius:12px;background:#f7f9fcf0;border:1px solid #c7d1dc;box-shadow:0 10px 30px #22344a33;backdrop-filter:blur(8px);color:#1d2530;z-index:4;font-size:12.5px}
+.vpanel[hidden]{display:none}
+.vpanel .lkhead{display:flex;align-items:center;justify-content:space-between;margin:6px 0 4px;font:700 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#4a5767}
+.vpanel .lkhead.sub{margin-top:12px;padding-top:10px;border-top:1px solid #d3dbe4}
+.vpanel .lkhead button{border:0;background:none;font:600 13px var(--sans);color:#4a5767;cursor:pointer;padding:4px 6px;border-radius:6px}
+.vpanel .lkhead button:hover{background:#2f7cf61f}.vpanel .lkhead .txt{font-size:11.5px;letter-spacing:0;text-transform:none;color:#2f6fd6}
+.vpanel .lk{margin:8px 0}.vpanel .lk>b{display:block;font-size:11.5px;color:#4a5767;margin-bottom:4px;font-weight:600}
+.vpanel .seg{display:flex;flex-wrap:wrap;gap:4px}
+.vpanel .seg button{flex:1 0 auto;padding:6px 8px;border-radius:7px;border:1px solid #c7d1dc;background:#fff;color:#243040;font:600 11.5px var(--sans);cursor:pointer}
+.vpanel .seg button.on{background:#2f7cf6;border-color:#2f7cf6;color:#fff}
+.vpanel .seg button i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid #0002}
+.vpanel .tg{display:flex;flex-direction:column;gap:5px}.vpanel .tg label{display:flex;align-items:center;gap:7px;cursor:pointer}
+#lkParts,.vpanel .chips{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+#lkParts button,.vpanel .chips button{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;border:1px solid #c7d1dc;background:#fff;font:600 11.5px var(--sans);color:#243040;cursor:pointer}
+#lkParts button.on,.vpanel .chips button.on{border-color:#2f7cf6;box-shadow:0 0 0 2px #2f7cf633}
 #lkParts button i{width:12px;height:12px;border-radius:50%;border:1px solid #0003}
 #lkSliders label{display:grid;grid-template-columns:70px 1fr 34px;align-items:center;gap:8px;margin:6px 0}
 #lkSliders span{font-size:11.5px;color:#4a5767;font-weight:600}#lkSliders output{font:600 11px var(--mono, monospace);color:#4a5767;text-align:right}
@@ -214,3 +214,12 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
   #hud{top:8px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.vpanel .note{font-size:11px;color:#6a7787;margin:2px 0 6px;line-height:1.4}
+.vpanel .row2{display:flex;gap:6px;margin-top:10px}
+.vpanel .btn2{flex:1;padding:9px 10px;border-radius:9px;border:1px solid #c7d1dc;background:#fff;color:#1d2530;font:700 12.5px var(--sans);cursor:pointer}
+.vpanel .btn2.main{background:#1d2530;border-color:#1d2530;color:#fff}.vpanel .btn2.wide{width:100%;margin-top:8px}
+.vpanel .btn2:disabled{opacity:.45;cursor:default}
+#shProg{margin-top:8px;font-size:11.5px;color:#4a5767}#shProg i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,#2f7cf6 var(--p,0%),#d3dbe4 var(--p,0%));margin-bottom:4px}
+#hud svg .lens{fill:#2b3542;stroke:none}#vShoot[aria-expanded="true"]{background:#2f7cf62e}
+#vp canvas.capturing{object-fit:contain;background:#0b0e13}

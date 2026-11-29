@@ -3,7 +3,7 @@
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, fmt, mat } from "./cad.js";
 import { createEditor } from "./editor.js";
-import { Viewport, FINISHES, LIGHTS, BACKDROPS } from "./view.js";
+import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES } from "./view.js";
 import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES } from "./models.js";
 
@@ -493,13 +493,77 @@ for (const id of ["#lkH", "#lkS", "#lkL"]) $(id).oninput = () => {
   const chip = $(`#lkParts button[data-name="${CSS.escape(p.name)}"] i`); if (chip) chip.style.background = hex;
 };
 $("#lkReset").onclick = () => { store.set("pide.colors." + doc.id, null); show(); lookParts(); toast("Colours back to the model's own"); };
-function toggleLook(open = $("#look").hidden) { $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
+function toggleLook(open = $("#look").hidden) { if (open) toggleShoot(false, false); $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
+
+// ---- the studio: short clips with a camera move and joints in motion, and slow, smooth stills
+const SHOOT = {
+  move: Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [k, m.label])),
+  seconds: { 3: "3 s", 5: "5 s", 8: "8 s", 12: "12 s" },
+  frame: { wide: "16:9", square: "1:1", tall: "9:16" },
+  size: { hd: "HD", "4k": "4K", square: "Square", portrait: "Portrait" },
+  samples: { 16: "Draft", 64: "Fine", 256: "Slow" },
+};
+const FRAMES = { wide: [1920, 1080], square: [1080, 1080], tall: [1080, 1920] };
+const SIZES = { hd: [1920, 1080], "4k": [3840, 2160], square: [2160, 2160], portrait: [1728, 2160] };
+const shoot = { move: "turntable", seconds: "5", frame: "wide", size: "4k", samples: "64", ...store.get("pide.shoot", {}) };
+let shooting = false;
+const movers = () => model && model.assembly ? model.assembly.mates.filter(m => m.dofs.length) : [];
+const mateLabel = m => { const e = model && Object.entries(model.values || {}).find(([, v]) => v === m); return e ? e[0] : m.name; };
+const spins = m => m.kind === "Hinge" && m.dofs[0].max - m.dofs[0].min >= 359;
+function motionSet() { const saved = store.get("pide.shootMotion." + doc.id, null); return new Set(saved || movers().filter(spins).map(m => m.name)); }
+function shootControls() {
+  for (const seg of document.querySelectorAll("#shoot .seg")) { const k = seg.dataset.s; seg.innerHTML = Object.entries(SHOOT[k]).map(([id, label]) => `<button data-id="${id}" class="${String(shoot[k]) === id ? "on" : ""}">${esc(label)}</button>`).join(""); }
+  const on = motionSet(), ms = movers();
+  $("#shMotion").innerHTML = ms.map(m => `<button data-name="${m.name}" class="${on.has(m.name) ? "on" : ""}" title="${m.name}">${esc(mateLabel(m))}</button>`).join("") || `<span class="note">An assembly's joints can move during a clip.</span>`;
+  for (const b of ["#shPreview", "#shRecord", "#shStill"]) $(b).disabled = shooting;
+}
+for (const seg of document.querySelectorAll("#shoot .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b && !shooting) { shoot[seg.dataset.s] = b.dataset.id; store.set("pide.shoot", shoot); shootControls(); } };
+$("#shMotion").onclick = e => { const b = e.target.closest("button"); if (!b || shooting) return; const on = motionSet(); on.has(b.dataset.name) ? on.delete(b.dataset.name) : on.add(b.dataset.name); store.set("pide.shootMotion." + doc.id, [...on]); shootControls(); };
+function toggleShoot(open = $("#shoot").hidden, refit = true) { if (shooting) return; if (open) toggleLook(false); $("#shoot").hidden = !open; $("#vShoot").setAttribute("aria-expanded", open); if (open) shootControls(); inset(); if (refit) view.fit(); }
+$("#vShoot").onclick = () => toggleShoot();
+$("#shootClose").onclick = () => toggleShoot(false);
+const progress = (k, text) => { const p = $("#shProg"); p.hidden = k === null; if (k !== null) { p.querySelector("i").style.setProperty("--p", Math.round(k * 100) + "%"); p.querySelector("span").textContent = text; } };
+const fileBase = () => (doc.id === "walkthrough" ? "hinged-bracket" : doc.id);
+function save(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
+// each moving joint over the clip: full-turn hinges spin once, the rest swing out to a limit and back
+function jointsAt(k, keep) {
+  for (const m of movers()) if (motionSet().has(m.name)) {
+    const d = m.dofs[0], v0 = keep[m.name] && keep[m.name][d.key] !== undefined ? keep[m.name][d.key] : d.value; let v;
+    if (spins(m)) v = ((v0 - 360 * k + 180) % 360 + 360) % 360 - 180;
+    else { const room = Math.min(d.max - v0, v0 - d.min), wave = (1 - Math.cos(2 * Math.PI * k)) / 2;
+      v = room > 1 ? v0 + room * Math.sin(2 * Math.PI * k) : v0 + ((d.max - v0 > v0 - d.min ? d.max : d.min) - v0) * wave; }
+    (jointValues[m.name] = jointValues[m.name] || {})[d.key] = v;
+  }
+  moveJoints();
+}
+async function runClip(record) {
+  if (shooting || !model) return; shooting = true; if (animating) animate(null); shootControls();
+  const keep = JSON.parse(JSON.stringify(jointValues)), [w, h] = FRAMES[shoot.frame];
+  try {
+    const blob = await view.clip({ w, h, seconds: +shoot.seconds, move: shoot.move, record, backdrop: view.look.backdrop,
+      onFrame: k => { if (k < 0) { jointValues = keep; moveJoints(); } else jointsAt(k, keep); },
+      onProgress: k => progress(k, (record ? "Recording " : "Preview ") + Math.round(k * +shoot.seconds * 10) / 10 + " s") });
+    if (blob) { save(blob, `${fileBase()}-${shoot.move}.${blob.type.includes("mp4") ? "mp4" : "webm"}`); toast("Clip saved"); }
+  } catch (e) { toast("Couldn't record: " + e.message); }
+  finally { shooting = false; progress(null); shootControls(); }
+}
+$("#shPreview").onclick = () => runClip(false);
+$("#shRecord").onclick = () => runClip(true);
+$("#shStill").onclick = async () => {
+  if (shooting || !model) return; shooting = true; shootControls();
+  const [w, h] = SIZES[shoot.size], n = +shoot.samples, t0 = performance.now();
+  try {
+    const blob = await view.still({ w, h, samples: n, backdrop: view.look.backdrop, transparent: $("#shClear").checked, onProgress: k => progress(k, `Rendering ${Math.round(k * n)} of ${n} passes`) });
+    save(blob, `${fileBase()}-${w}x${h}.png`); toast(`Image saved, ${w} × ${h}, in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  } catch (e) { toast("Couldn't render: " + e.message); }
+  finally { shooting = false; progress(null); shootControls(); }
+};
 $("#vLook").onclick = () => toggleLook();
 $("#lookClose").onclick = () => toggleLook(false);
 view.setLook(store.get("pide.look", {}));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
-function inset() { const t = $("#tree"), l = $("#look"); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, !l.hidden && !phone() ? l.offsetWidth + 10 : 0); }
+function inset() { const t = $("#tree"), l = [$("#look"), $("#shoot")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
 addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {
@@ -510,7 +574,7 @@ addEventListener("keydown", e => {
   if (typing(e.target)) return;
   const k = e.key.toLowerCase();
   if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right");
-  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "escape") { select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; } else if (k === "?") help();
+  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "k") toggleShoot(); else if (k === "escape") { if (shooting && view.stopClip) view.stopClip(); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
@@ -533,7 +597,7 @@ function help() {
   <tr><td><code>.fixed(c) .coincident(a, b, { flip, offset }) .concentric(a, b, { angle, offset }) .hinge(a, b, { angle, min, max }) .slider(a, b, { at, min, max })</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   </table>
   <h4>Keys</h4>
-  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right</span><span><kbd>S</kbd> display style</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right</span><span><kbd>S</kbd> display style</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   $("#sheet").hidden = false; $("#sheetClose").focus();
 }
