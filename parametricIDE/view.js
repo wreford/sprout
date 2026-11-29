@@ -70,7 +70,9 @@ export const FINISHES = {
   satin: { label: "Satin", roughness: 0.5, metalness: 0.05, clearcoat: 0.2 },
   gloss: { label: "Gloss", roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 },
   metal: { label: "Metal", roughness: 0.3, metalness: 1 },
+  blueprint: { label: "Blueprint" },
 };
+const PRINT = { face: 0x2b5fa6, edge: 0xffffff, picked: 0x6fa3ec };
 // hemi: sky, ground, strength; key and fill: colour and strength; env: the reflection map's sky, horizon, ground and
 // the bright panels in it ([x, y, w, h] in 0..1 of the map)
 export const LIGHTS = {
@@ -83,6 +85,7 @@ export const BACKDROPS = {
   white: { label: "White", css: "#ffffff" },
   dark: { label: "Dark", css: "radial-gradient(120% 90% at 50% 30%,#2c3442 0%,#141920 60%,#0b0e13 100%)" },
   sunset: { label: "Sunset", css: "linear-gradient(180deg,#ffe0b8 0%,#f6a77e 45%,#7b5a86 100%)" },
+  blueprint: { label: "Blueprint", css: "linear-gradient(#ffffff14 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff14 1px,transparent 1px) 0 0/24px 24px,linear-gradient(#ffffff22 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,#ffffff22 1px,transparent 1px) 0 0/120px 120px,#173e75" },
 };
 function envMap(renderer, [sky, horizon, ground, panels]) {
   const c = document.createElement("canvas"); c.width = 512; c.height = 256; const g = c.getContext("2d");
@@ -95,6 +98,7 @@ function envMap(renderer, [sky, horizon, ground, panels]) {
 function surface(color, finish) {
   const f = FINISHES[finish] || FINISHES.cad, common = { color, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide };
   if (finish === "cad" || !FINISHES[finish]) return new THREE.MeshPhongMaterial({ ...common, specular: 0x2a2f36, shininess: 48 });
+  if (finish === "blueprint") { const m = new THREE.MeshBasicMaterial({ ...common, color: PRINT.face }); m.userData.fixed = PRINT.face; return m; }
   const { label, ...p } = f; return new THREE.MeshPhysicalMaterial({ ...common, ...p });
 }
 
@@ -104,8 +108,14 @@ export function paintBackdrop(ctx, w, h, name) {
   if (name === "white") ctx.fillStyle = "#ffffff";
   else if (name === "dark") { const r = ctx.createRadialGradient(w / 2, h * 0.3, 0, w / 2, h * 0.3, Math.max(w, h) * 0.75); r.addColorStop(0, "#2c3442"); r.addColorStop(0.6, "#141920"); r.addColorStop(1, "#0b0e13"); ctx.fillStyle = r; }
   else if (name === "sunset") ctx.fillStyle = g([0, "#ffe0b8"], [0.45, "#f6a77e"], [1, "#7b5a86"]);
+  else if (name === "blueprint") ctx.fillStyle = "#173e75";
   else ctx.fillStyle = g([0, "#f4f7fb"], [0.55, "#dde5ee"], [1, "#b5c3d3"]);
   ctx.fillRect(0, 0, w, h);
+  if (name === "blueprint") {   // a fine grid and a coarse one, as on drafting film
+    const step = Math.max(w, h) / 64;
+    for (let i = 0, x = 0; x < w + step; i++, x += step) { ctx.fillStyle = i % 5 ? "#ffffff14" : "#ffffff26"; ctx.fillRect(Math.round(x), 0, 1, h); }
+    for (let i = 0, y = 0; y < h + step; i++, y += step) { ctx.fillStyle = i % 5 ? "#ffffff14" : "#ffffff26"; ctx.fillRect(0, Math.round(y), w, 1); }
+  }
 }
 // camera moves for clips: each turns a start pose (azimuth, elevation, size) into the pose at time e (0..1, eased)
 const DEG = Math.PI / 180;
@@ -201,7 +211,7 @@ export class Viewport {
   }
 
   // ---- product shots: clips and slow stills, rendered at a set size with only the model, its shadow and a backdrop
-  _enterCapture(w, h, { backdrop = this.look.backdrop, transparent = false, shadow = true, edges = false, fill = 1.12 } = {}) {
+  _enterCapture(w, h, { backdrop = this.look.backdrop, transparent = false, shadow = true, edges = this.look.finish === "blueprint", fill = 1.12 } = {}) {
     const keep = { w: this.w, h: this.h, inset: this.inset, insetRight: this.insetRight, ratio: this.renderer.getPixelRatio(), look: { ...this.look }, half: this.half, zoom: this.camera.zoom,
       target: this.controls.target.clone(), pos: this.camera.position.clone(), shown: [this.grid, this.origin, this.overlay, this.sketches, this.onion].map(o => o.visible), dims: this.dimEls.map(d => d.el.style.display), edges: this.bodies.map(b => b.edges.visible) };
     this.cap = keep; this.tw = null; this.controls.enabled = false;
@@ -398,6 +408,7 @@ export class Viewport {
       return { ...b, obj, shell, edges, wire, mat, base: color.clone() };
     });
     this.setStyle(this.style); this._groundDirty = true; this._applySection();
+    if (this.look.finish === "blueprint") for (const b of this.bodies) b.edges.material.color.setHex(PRINT.edge);
   }
   place(key, m) { const b = this.bodies.find(x => x.key === key); if (b) { b.place = m; b.obj.matrix.copy(matrixOf(m)); b.obj.matrixWorldNeedsUpdate = true; this._groundDirty = true; } }
   // ---- section view: a plane cuts the model; what it cuts shows as solid section colour. The plane sits at `at`
@@ -424,15 +435,16 @@ export class Viewport {
   }
   // a new colour for every body of one part, without rebuilding anything
   recolor(partIndex, hex) {
-    for (const b of this.bodies) if (b.partIndex === partIndex) { b.base.set(hex); b.mat.color.set(hex); }
+    for (const b of this.bodies) if (b.partIndex === partIndex) { b.base.set(hex); if (b.mat.userData.fixed === undefined) b.mat.color.set(hex); }
   }
   // finish, light, backdrop, shadow, grid: any of them, the rest stay as they are
   setLook(o = {}) {
     const was = this.look; this.look = { ...was, ...o }; const L = this.look, rig = LIGHTS[L.light] || LIGHTS.studio;
     if (L.finish !== was.finish) { for (const b of this.bodies) { const m = surface(b.base, L.finish); b.mat.dispose(); b.mat = m; b.shell.material = m; } this._applySection(); }
+    for (const b of this.bodies) b.edges.material.color.setHex(L.finish === "blueprint" ? PRINT.edge : EDGE);
     this.hemi.color.setHex(rig.hemi[0]); this.hemi.groundColor.setHex(rig.hemi[1]); this.hemi.intensity = rig.hemi[2];
     this.key.color.setHex(rig.key[0]); this.key.intensity = rig.key[1]; this.fill.color.setHex(rig.fill[0]); this.fill.intensity = rig.fill[1];
-    this.scene.environment = L.finish === "cad" ? null : (this.envs[L.light] = this.envs[L.light] || envMap(this.renderer, rig.env));
+    this.scene.environment = L.finish === "cad" || L.finish === "blueprint" ? null : (this.envs[L.light] = this.envs[L.light] || envMap(this.renderer, rig.env));
     this.scene.environmentIntensity = rig.envStrength;
     this.el.parentElement.style.background = (BACKDROPS[L.backdrop] || BACKDROPS.studio).css;
     this.el.parentElement.classList.toggle("darkBg", L.backdrop === "dark");
@@ -499,10 +511,10 @@ export class Viewport {
   // ---- highlights: a feature's tool, a part, a sketch with its dimensions, a mate's axes, a plane
   clearHighlight() {
     for (const g of [this.overlay, this.sketches]) while (g.children.length) { const o = g.children.pop(); o.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) x.material.dispose(); }); }
-    for (const b of this.bodies) b.mat.color.copy(b.base), b.mat.emissive.setHex(0);
+    for (const b of this.bodies) { if (b.mat.userData.fixed !== undefined) b.mat.color.setHex(b.mat.userData.fixed); else b.mat.color.copy(b.base); if (b.mat.emissive) b.mat.emissive.setHex(0); }
     this.setDims([]);
   }
-  tintBody(key, hex = SEL) { const b = this.bodies.find(x => x.key === key); if (b) { b.mat.emissive.setHex(hex); b.mat.emissive.multiplyScalar(0.28); } }
+  tintBody(key, hex = SEL) { const b = this.bodies.find(x => x.key === key); if (!b) return; if (b.mat.emissive) { b.mat.emissive.setHex(hex); b.mat.emissive.multiplyScalar(0.28); } else b.mat.color.setHex(PRINT.picked); }
   showTool(mesh, place, op) {
     const g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.copy(matrixOf(place));
     const geo = creasedGeometry(mesh);

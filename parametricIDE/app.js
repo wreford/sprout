@@ -460,7 +460,7 @@ const hslToHex = (h, s, l) => {
 const longHex = c => /^#[0-9a-f]{3}$/i.test(c) ? "#" + [...c.slice(1)].map(x => x + x).join("") : c.toLowerCase();
 let lookPart = null;
 const PRESETS = { finish: FINISHES, light: LIGHTS, backdrop: BACKDROPS };
-const SWATCH = { studio: "linear-gradient(#f4f7fb,#b5c3d3)", white: "#fff", dark: "#141920", sunset: "linear-gradient(#ffe0b8,#7b5a86)" };
+const SWATCH = { blueprint: "#173e75", studio: "linear-gradient(#f4f7fb,#b5c3d3)", white: "#fff", dark: "#141920", sunset: "linear-gradient(#ffe0b8,#7b5a86)" };
 function lookControls() {
   for (const seg of document.querySelectorAll("#look .seg")) {
     const k = seg.dataset.k;
@@ -468,7 +468,14 @@ function lookControls() {
   }
   $("#lkShadow").checked = view.look.shadow; $("#lkGrid").checked = view.look.grid;
 }
-function setLook(o) { view.setLook(o); store.set("pide.look", view.look); lookControls(); }
+function setLook(o) {
+  // the blueprint finish and background go together: picking one brings the other, leaving one leaves both
+  if (o.finish === "blueprint") o.backdrop = "blueprint";
+  else if (o.finish && view.look.finish === "blueprint" && view.look.backdrop === "blueprint") o.backdrop = "studio";
+  if (o.backdrop === "blueprint" && !o.finish) o.finish = "blueprint";
+  else if (o.backdrop && view.look.backdrop === "blueprint" && view.look.finish === "blueprint" && !o.finish) o.finish = "cad";
+  view.setLook(o); store.set("pide.look", view.look); lookControls();
+}
 for (const seg of document.querySelectorAll("#look .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b) setLook({ [seg.dataset.k]: b.dataset.id }); };
 $("#lkShadow").onchange = () => setLook({ shadow: $("#lkShadow").checked });
 $("#lkGrid").onchange = () => setLook({ grid: $("#lkGrid").checked });
