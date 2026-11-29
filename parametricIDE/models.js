@@ -305,13 +305,33 @@ const light = cockpit.extrude(sketch(plane("Right", barAt[0] + 20)).circle(22, [
 const lightArm = tube(cockpit, barAt, [barAt[0] + 30, barAt[1] - 52], 12, 12)
 cockpit.connector("clamp", P3(clamp), [...head, 0])
 
-// ===== the saddle on a dropper post
+// ===== the saddle on a dropper post: a pear shape seen from above that dips
+// in the middle, lofted through rounded cross-sections, on two rails
 const saddle = part("Saddle", { color: "#111317" })
 const postTop = at(seatTop, seatDir, 160)
+const sx = postTop[0] - 10, sy = postTop[1] + 6   // the saddle's centre, at the bottom of its shell
+const span = (a, b, step = 5) => Array.from({ length: Math.round((b - a) / step) + 1 }, (_, i) => a + i * step)
+const halfWidth = s =>
+  s < -95 ? 76 * Math.sqrt(Math.max(0, 1 - ((s + 95) / 40) ** 2))     // the round tail
+  : s > 150 ? 18 * Math.sqrt(Math.max(0, 1 - ((s - 150) / 18) ** 2))  // the round nose
+  : 18 + 58 * (Math.cos((s + 95) / 245 * Math.PI) + 1) / 2            // a smooth waist between them
+const top = s => sy + 24 + (s < 10 ? 0.0008 : 0.0003) * (s - 10) ** 2  // dips in the middle
+const belowTop = s => top(s) - (24 - 10 * (s + 135) / 303)          // the underside: thinner toward the nose
+// one cross-section every 14 mm, tail to nose: a rounded lens as wide as the outline
+// and as deep as the top and underside, then a loft skins them into one smooth shell
+const sections = span(-132, 166, 14).map(s => {
+  const w = Math.max(5, halfWidth(s)), hi = top(s), lo = belowTop(s), c = lo + 0.35 * (hi - lo)
+  const ring = span(0, 345, 15).map(a => {
+    const k = Math.sin(rad(a)), lift = Math.sign(k) * Math.abs(k) ** 0.7
+    return [w * Math.cos(rad(a)), c + lift * (k > 0 ? hi - c : c - lo)]
+  })
+  return sketch(plane("Right", sx + s)).poly(ring)
+})
+const shell = saddle.loft(sections)
+const rail = tube(saddle, [sx - 80, sy + 4], [sx + 70, sy + 4], 7, 7, 24)
+const rails = saddle.mirror(rail, "Front")
 const post = tube(saddle, at(seatTop, seatDir, -120), postTop, 31, 31)
-const shell = [[-125, 14], [-118, 44], [-60, 52], [40, 44], [150, 32], [160, 20], [60, 12], [-60, 18]]
-const tail = saddle.extrude(sketch("Front").poly(shell.slice(0, 4).concat([[40, 12], [-60, 18]]).map(p => at(at(postTop, [1, 0], p[0] - 10), [0, 1], p[1] - 10))), 150, { mid: true })
-const nose = saddle.extrude(sketch("Front").poly(shell.map(p => at(at(postTop, [1, 0], p[0] - 10), [0, 1], p[1] - 10))), 62, { mid: true })
+const postClamp = saddle.extrude(sketch("Front").rect(44, 14, [postTop[0], postTop[1] + 4]), 58, { mid: true })
 saddle.connector("post", P3(seatTop), [...seatDir, 0])
 
 // ===== the cranks and chainring turn about the bottom bracket

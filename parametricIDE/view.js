@@ -38,11 +38,48 @@ function labelSprite(text, color) {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false })); s.scale.set(0.62, 0.62, 1); return s;
 }
 
+// ---- rendering looks: a surface finish, a lighting rig with a matching reflection map, a background
+export const FINISHES = {
+  cad: { label: "CAD" },
+  matte: { label: "Matte", roughness: 0.9, metalness: 0 },
+  satin: { label: "Satin", roughness: 0.5, metalness: 0.05, clearcoat: 0.2 },
+  gloss: { label: "Gloss", roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 },
+  metal: { label: "Metal", roughness: 0.3, metalness: 1 },
+};
+// hemi: sky, ground, strength; key and fill: colour and strength; env: the reflection map's sky, horizon, ground and
+// the bright panels in it ([x, y, w, h] in 0..1 of the map)
+export const LIGHTS = {
+  studio: { label: "Studio", hemi: [0xffffff, 0x8090a0, 1.6], key: [0xffffff, 1.9], fill: [0xdfe8ff, 0.7], env: ["#e9eef5", "#c7d0db", "#59626e", [[0.1, 0.18, 0.16, 0.16], [0.55, 0.12, 0.22, 0.12], [0.8, 0.3, 0.08, 0.2]]], envStrength: 1 },
+  daylight: { label: "Daylight", hemi: [0xcfe6ff, 0x8a7a5c, 1.4], key: [0xfff1d6, 2.6], fill: [0xa9c8ff, 0.5], env: ["#7fb2ec", "#e8f1fb", "#7b6a4f", [[0.3, 0.12, 0.05, 0.08]]], envStrength: 1.1 },
+  dramatic: { label: "Dramatic", hemi: [0x9aa6ff, 0x101010, 0.6], key: [0xffffff, 3.2], fill: [0xff9a5c, 0.9], env: ["#0d0f14", "#1c2028", "#050608", [[0.45, 0.05, 0.1, 0.5], [0.05, 0.4, 0.04, 0.2]]], envStrength: 1.3 },
+};
+export const BACKDROPS = {
+  studio: { label: "Studio", css: "" },
+  white: { label: "White", css: "#ffffff" },
+  dark: { label: "Dark", css: "radial-gradient(120% 90% at 50% 30%,#2c3442 0%,#141920 60%,#0b0e13 100%)" },
+  sunset: { label: "Sunset", css: "linear-gradient(180deg,#ffe0b8 0%,#f6a77e 45%,#7b5a86 100%)" },
+};
+function envMap(renderer, [sky, horizon, ground, panels]) {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 256; const g = c.getContext("2d");
+  const grad = g.createLinearGradient(0, 0, 0, 256); grad.addColorStop(0, sky); grad.addColorStop(0.5, horizon); grad.addColorStop(0.56, ground); grad.addColorStop(1, ground);
+  g.fillStyle = grad; g.fillRect(0, 0, 512, 256); g.fillStyle = "#ffffff";
+  for (const [x, y, w, h] of panels) { g.filter = "blur(3px)"; g.fillRect(x * 512, y * 256, w * 512, h * 256); }
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  const pm = new THREE.PMREMGenerator(renderer), out = pm.fromEquirectangular(t).texture; t.dispose(); pm.dispose(); return out;
+}
+function surface(color, finish) {
+  const f = FINISHES[finish] || FINISHES.cad, common = { color, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide };
+  if (finish === "cad" || !FINISHES[finish]) return new THREE.MeshPhongMaterial({ ...common, specular: 0x2a2f36, shininess: 48 });
+  const { label, ...p } = f; return new THREE.MeshPhysicalMaterial({ ...common, ...p });
+}
+
 export class Viewport {
   constructor(el, opts) {
-    this.el = el; this.opts = opts; this.style = 0; this.bodies = []; this.dimEls = [];
+    this.el = el; this.opts = opts; this.style = 0; this.bodies = []; this.dimEls = []; this.envs = {};
+    this.look = { finish: "cad", light: "studio", backdrop: "studio", shadow: false, grid: true };
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.autoClear = false; el.appendChild(r.domElement);
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene = new THREE.Scene();
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10000, 10000);
     this.camera.position.set(300, 260, 300); this.camera.zoom = 1; this.half = 120;
@@ -50,11 +87,16 @@ export class Viewport {
     c.enableDamping = true; c.dampingFactor = 0.16; c.zoomToCursor = true; c.screenSpacePanning = true;
     c.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
     // light that rides with the camera, so every view is lit the same way
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8090a0, 1.6));
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x8090a0, 1.6); this.scene.add(this.hemi);
     this.key = new THREE.DirectionalLight(0xffffff, 1.9); this.fill = new THREE.DirectionalLight(0xdfe8ff, 0.7);
     this.camera.add(this.key, this.fill); this.key.position.set(0.6, 1, 0.9); this.fill.position.set(-1, -0.4, 0.4);
     this.key.target.position.set(0, 0, -1); this.fill.target.position.set(0, 0, -1); this.camera.add(this.key.target, this.fill.target);
     this.scene.add(this.camera);
+    // a sun fixed in the world, only for the ground shadow, and the ground that catches it
+    this.sun = new THREE.DirectionalLight(0xffffff, 0); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.radius = 6;
+    this.scene.add(this.sun, this.sun.target);
+    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.28 })); this.ground.rotation.x = -Math.PI / 2; this.ground.receiveShadow = true; this.ground.visible = false;
+    this.scene.add(this.ground);
     this.world = new THREE.Group(); this.overlay = new THREE.Group(); this.sketches = new THREE.Group(); this.onion = new THREE.Group();
     this.scene.add(this.world, this.sketches, this.overlay, this.onion);
     this.grid = new THREE.GridHelper(400, 40, 0x8a9bb0, 0xb9c5d3); this.grid.material.transparent = true; this.grid.material.opacity = 0.55; this.grid.material.depthWrite = false; this.scene.add(this.grid);
@@ -89,13 +131,14 @@ export class Viewport {
     this.renderer.setSize(w, h, false); this.renderer.domElement.style.width = w + "px"; this.renderer.domElement.style.height = h + "px";
     this._frustum();
   }
-  // inset: pixels on the left covered by the tree; the picture's centre moves right to make room
+  // inset: pixels on the left covered by the tree (insetRight: on the right, by the rendering panel); the picture's centre moves right to make room
   _frustum() {
-    const a = this.w / this.h, c = this.camera, shift = (this.inset || 0) / 2 * (2 * this.half / this.h);
+    const a = this.w / this.h, c = this.camera, shift = ((this.inset || 0) - (this.insetRight || 0)) / 2 * (2 * this.half / this.h);
     c.left = -this.half * a - shift; c.right = this.half * a - shift; c.top = this.half; c.bottom = -this.half; c.updateProjectionMatrix();
   }
-  setInset(px) { this.inset = px; this._frustum(); }
+  setInset(px, right = this.insetRight || 0) { this.inset = px; this.insetRight = right; this._frustum(); }
   render() {
+    if (this._groundDirty) this._placeGround();
     const r = this.renderer; r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); r.clear();
     r.render(this.scene, this.camera);
     // the triad, bottom left, turned with the camera
@@ -112,16 +155,43 @@ export class Viewport {
     this.bodies = bodies.filter(b => b.mesh).map(b => {
       const obj = new THREE.Group(); obj.matrixAutoUpdate = false; obj.matrix.copy(matrixOf(b.place));
       const geo = creasedGeometry(b.mesh), color = new THREE.Color(b.color || "#b7c2cf");
-      const mat = new THREE.MeshPhongMaterial({ color, specular: 0x2a2f36, shininess: 48, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide });
-      const shell = new THREE.Mesh(geo, mat); shell.userData.body = b; obj.add(shell);
+      const mat = surface(color, this.look.finish);
+      const shell = new THREE.Mesh(geo, mat); shell.userData.body = b; shell.castShadow = true; obj.add(shell);
       const edges = new THREE.LineSegments(lineGeometry(b.mesh.lines), new THREE.LineBasicMaterial({ color: EDGE }));
       const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geo), new THREE.LineBasicMaterial({ color: 0x46505c, transparent: true, opacity: 0.35 }));
       obj.add(edges, wire); this.world.add(obj);
       return { ...b, obj, shell, edges, wire, mat, base: color.clone() };
     });
-    this.setStyle(this.style);
+    this.setStyle(this.style); this._groundDirty = true;
   }
-  place(key, m) { const b = this.bodies.find(x => x.key === key); if (b) { b.place = m; b.obj.matrix.copy(matrixOf(m)); b.obj.matrixWorldNeedsUpdate = true; } }
+  place(key, m) { const b = this.bodies.find(x => x.key === key); if (b) { b.place = m; b.obj.matrix.copy(matrixOf(m)); b.obj.matrixWorldNeedsUpdate = true; this._groundDirty = true; } }
+  // a new colour for every body of one part, without rebuilding anything
+  recolor(partIndex, hex) {
+    for (const b of this.bodies) if (b.partIndex === partIndex) { b.base.set(hex); b.mat.color.set(hex); }
+  }
+  // finish, light, backdrop, shadow, grid: any of them, the rest stay as they are
+  setLook(o = {}) {
+    const was = this.look; this.look = { ...was, ...o }; const L = this.look, rig = LIGHTS[L.light] || LIGHTS.studio;
+    if (L.finish !== was.finish) for (const b of this.bodies) { const m = surface(b.base, L.finish); b.mat.dispose(); b.mat = m; b.shell.material = m; }
+    this.hemi.color.setHex(rig.hemi[0]); this.hemi.groundColor.setHex(rig.hemi[1]); this.hemi.intensity = rig.hemi[2];
+    this.key.color.setHex(rig.key[0]); this.key.intensity = rig.key[1]; this.fill.color.setHex(rig.fill[0]); this.fill.intensity = rig.fill[1];
+    this.scene.environment = L.finish === "cad" ? null : (this.envs[L.light] = this.envs[L.light] || envMap(this.renderer, rig.env));
+    this.scene.environmentIntensity = rig.envStrength;
+    this.el.parentElement.style.background = (BACKDROPS[L.backdrop] || BACKDROPS.studio).css;
+    this.el.parentElement.classList.toggle("darkBg", L.backdrop === "dark");
+    this.grid.visible = L.grid; this.origin.visible = L.grid;
+    this.ground.visible = L.shadow; this.sun.intensity = 0; this._groundDirty = true;
+  }
+  // the ground sits just under the model, and the sun's shadow box covers it
+  _placeGround() {
+    this._groundDirty = false; if (!this.look.shadow) return;
+    const bb = this.box(); if (bb.isEmpty()) return;
+    const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3()), r = Math.max(size.x, size.z, size.y) * 1.6 + 20;
+    this.ground.position.set(c.x, bb.min.y - 0.5, c.z); this.ground.scale.set(r * 2, r * 2, 1);
+    this.sun.position.set(c.x + r * 0.35, bb.max.y + r, c.z + r * 0.45); this.sun.target.position.copy(c); this.sun.target.updateMatrixWorld();
+    const sc = this.sun.shadow.camera; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 1; sc.far = r * 4 + size.y; sc.updateProjectionMatrix();
+    this.sun.intensity = 0.0001;   // casts the shadow, adds no light of its own
+  }
   setStyle(i) {
     this.style = i;
     for (const b of this.bodies) { b.shell.visible = i !== 2; b.edges.visible = i === 0 || i === 2; b.wire.visible = i === 2; }
@@ -150,7 +220,7 @@ export class Viewport {
       lo[0] = Math.min(lo[0], u); hi[0] = Math.max(hi[0], u); lo[1] = Math.min(lo[1], v); hi[1] = Math.max(hi[1], v);
     }
     const c = bb.getCenter(new THREE.Vector3()), mid = right.clone().multiplyScalar((lo[0] + hi[0]) / 2 - c.dot(right)).add(up.clone().multiplyScalar((lo[1] + hi[1]) / 2 - c.dot(up))).add(c);
-    const room = Math.max(0.2, (this.w - (this.inset || 0)) / this.h);
+    const room = Math.max(0.2, (this.w - (this.inset || 0) - (this.insetRight || 0)) / this.h);
     this._go(mid, dir, Math.max(8, Math.max((hi[1] - lo[1]) / 2, (hi[0] - lo[0]) / 2 / room) * 1.18), animate);
   }
   _go(center, dir, half, animate) {

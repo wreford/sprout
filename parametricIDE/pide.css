@@ -123,6 +123,29 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 #hud svg .fill{fill:#b7c4d3}#vStyle[data-s="1"] svg path:last-child{opacity:.25}#vStyle[data-s="2"] svg .fill{fill:none}
 #hud .sep{width:1px;height:18px;background:#c4cfdb;margin:0 3px}
 #hud .phone{display:none}
+#hud svg .dot{fill:#2b3542;stroke:none}#vLook[aria-expanded="true"]{background:#2f7cf62e}
+#look{position:absolute;top:52px;right:10px;width:290px;max-height:calc(100% - 92px);overflow:auto;padding:4px 12px 12px;border-radius:12px;background:#f7f9fcf0;border:1px solid #c7d1dc;box-shadow:0 10px 30px #22344a33;backdrop-filter:blur(8px);color:#1d2530;z-index:4;font-size:12.5px}
+#look[hidden]{display:none}
+#look .lkhead{display:flex;align-items:center;justify-content:space-between;margin:6px 0 4px;font:700 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#4a5767}
+#look .lkhead.sub{margin-top:12px;padding-top:10px;border-top:1px solid #d3dbe4}
+#look .lkhead button{border:0;background:none;font:600 13px var(--sans);color:#4a5767;cursor:pointer;padding:4px 6px;border-radius:6px}
+#look .lkhead button:hover{background:#2f7cf61f}#look .lkhead .txt{font-size:11.5px;letter-spacing:0;text-transform:none;color:#2f6fd6}
+#look .lk{margin:8px 0}#look .lk>b{display:block;font-size:11.5px;color:#4a5767;margin-bottom:4px;font-weight:600}
+#look .seg{display:flex;flex-wrap:wrap;gap:4px}
+#look .seg button{flex:1 0 auto;padding:6px 8px;border-radius:7px;border:1px solid #c7d1dc;background:#fff;color:#243040;font:600 11.5px var(--sans);cursor:pointer}
+#look .seg button.on{background:#2f7cf6;border-color:#2f7cf6;color:#fff}
+#look .seg button i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid #0002}
+#look .tg{display:flex;flex-direction:column;gap:5px}#look .tg label{display:flex;align-items:center;gap:7px;cursor:pointer}
+#lkParts{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+#lkParts button{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:999px;border:1px solid #c7d1dc;background:#fff;font:600 11.5px var(--sans);color:#243040;cursor:pointer}
+#lkParts button.on{border-color:#2f7cf6;box-shadow:0 0 0 2px #2f7cf633}
+#lkParts button i{width:12px;height:12px;border-radius:50%;border:1px solid #0003}
+#lkSliders label{display:grid;grid-template-columns:70px 1fr 34px;align-items:center;gap:8px;margin:6px 0}
+#lkSliders span{font-size:11.5px;color:#4a5767;font-weight:600}#lkSliders output{font:600 11px var(--mono, monospace);color:#4a5767;text-align:right}
+#lkSliders input{-webkit-appearance:none;appearance:none;height:12px;border-radius:6px;border:1px solid #0002;margin:0;cursor:pointer}
+#lkSliders input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #243040;box-shadow:0 1px 3px #0004}
+#lkSliders input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #243040}
+#lkH{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
 
 /* the FeatureManager tree, floating over the graphics area */
 #tree{position:absolute;left:10px;top:10px;bottom:36px;width:262px;display:flex;flex-direction:column;border-radius:10px;background:#f7f9fcd9;border:1px solid #c7d1dc;box-shadow:0 6px 22px #22344a22;backdrop-filter:blur(8px);color:#1d2530;z-index:2}
@@ -176,7 +199,7 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 /* ---------------------------------------------------------------- a phone: the model on top, the code beneath */
 @media (max-width:900px){
   body{height:auto;min-height:100dvh}
-  #top{gap:8px;padding:8px 10px}.logo span{display:none}#doc{flex:1;min-width:0;max-width:none}
+  #top{gap:8px;padding:8px 10px}.logo span{font-size:9.5px;margin-top:2px;white-space:nowrap}#doc{flex:1;min-width:0;max-width:none}
   .tools{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.tools button{flex:0 0 auto}
   #cmd{min-height:52px;padding:0 6px}#cmdTabs{padding:4px 6px 4px 0}#cmdBtns button{width:64px;height:48px}
   main{display:flex;flex-direction:column}

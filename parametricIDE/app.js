@@ -3,7 +3,7 @@
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, fmt, mat } from "./cad.js";
 import { createEditor } from "./editor.js";
-import { Viewport } from "./view.js";
+import { Viewport, FINISHES, LIGHTS, BACKDROPS } from "./view.js";
 import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES } from "./models.js";
 
@@ -67,21 +67,24 @@ function status() {
 function bodies() {
   if (model.assembly) {
     solved = solveAssembly(model.assembly, jointValues);
-    return model.assembly.comps.map(c => { const p = model.parts[model.partOf.get(c.part)]; return { key: "c:" + c.name, comp: c, partIndex: p.index, mesh: p.mesh, color: p.color || PALETTE[p.index % PALETTE.length], place: solved.place.get(c) }; });
+    return model.assembly.comps.map(c => { const p = model.parts[model.partOf.get(c.part)]; return { key: "c:" + c.name, comp: c, partIndex: p.index, mesh: p.mesh, color: colorOf(p), place: solved.place.get(c) }; });
   }
   solved = null; let x = 0;
   return model.parts.map((p, i) => {
     const b = p.bbox, dx = i === 0 || !b ? 0 : x - b.min[0];
     if (b) x = (i === 0 ? b.max[0] : x + b.max[0] - b.min[0]) + 30;
-    return { key: "p:" + i, partIndex: i, mesh: p.mesh, color: p.color || PALETTE[i % PALETTE.length], place: mat.move([dx, 0, 0]) };
+    return { key: "p:" + i, partIndex: i, mesh: p.mesh, color: colorOf(p), place: mat.move([dx, 0, 0]) };
   });
 }
 const PALETTE = ["#b7c2cf", "#d6a25a", "#9fb4c8", "#c98a7a"];
+// a part's colour: the one picked with the sliders for this model, else the one in its code, else the palette's
+const pickedColors = () => store.get("pide.colors." + doc.id, {});
+const colorOf = p => pickedColors()[p.name] || p.color || PALETTE[p.index % PALETTE.length];
 let shown = [];
 function show() {
   shown = bodies();
   view.setBodies(shown);
-  ghosts(); tree(); reselect(); statusBar(); status();
+  ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts();
 }
 function moveJoints() {
   if (!model || !model.assembly) return;
@@ -438,9 +441,65 @@ $("#bStl").onclick = () => {
 $("#vFit").onclick = () => view.fit();
 for (const b of document.querySelectorAll("#hud [data-view]")) b.onclick = () => view.view(b.dataset.view);
 $("#vStyle").onclick = () => { view.setStyle((view.style + 1) % 3); $("#vStyle").dataset.s = view.style; };
+// ---- rendering and colours
+const hexToHsl = hex => {
+  const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, Math.round(l * 100)];
+  const s = d / (1 - Math.abs(2 * l - 1)), h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [Math.round(h * 60), Math.round(s * 100), Math.round(l * 100)];
+};
+const hslToHex = (h, s, l) => {
+  s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  const f = n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))).toString(16).padStart(2, "0");
+  return "#" + f(0) + f(8) + f(4);
+};
+const longHex = c => /^#[0-9a-f]{3}$/i.test(c) ? "#" + [...c.slice(1)].map(x => x + x).join("") : c.toLowerCase();
+let lookPart = null;
+const PRESETS = { finish: FINISHES, light: LIGHTS, backdrop: BACKDROPS };
+const SWATCH = { studio: "linear-gradient(#f4f7fb,#b5c3d3)", white: "#fff", dark: "#141920", sunset: "linear-gradient(#ffe0b8,#7b5a86)" };
+function lookControls() {
+  for (const seg of document.querySelectorAll("#look .seg")) {
+    const k = seg.dataset.k;
+    seg.innerHTML = Object.entries(PRESETS[k]).map(([id, p]) => `<button data-id="${id}" class="${view.look[k] === id ? "on" : ""}">${k === "backdrop" ? `<i style="background:${SWATCH[id]}"></i>` : ""}${esc(p.label)}</button>`).join("");
+  }
+  $("#lkShadow").checked = view.look.shadow; $("#lkGrid").checked = view.look.grid;
+}
+function setLook(o) { view.setLook(o); store.set("pide.look", view.look); lookControls(); }
+for (const seg of document.querySelectorAll("#look .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b) setLook({ [seg.dataset.k]: b.dataset.id }); };
+$("#lkShadow").onchange = () => setLook({ shadow: $("#lkShadow").checked });
+$("#lkGrid").onchange = () => setLook({ grid: $("#lkGrid").checked });
+// one chip per part; the sliders change the picked one
+function lookParts() {
+  const parts = model ? model.parts.filter(p => p.mesh) : [];
+  if (!parts.some(p => p.name === lookPart)) lookPart = parts[0] ? parts[0].name : null;
+  $("#lkParts").innerHTML = parts.map(p => `<button data-name="${esc(p.name)}" class="${p.name === lookPart ? "on" : ""}"><i style="background:${colorOf(p)}"></i>${esc(p.name)}</button>`).join("") || `<span class="muted">No parts yet</span>`;
+  const p = parts.find(x => x.name === lookPart);
+  $("#lkSliders").style.opacity = p ? 1 : 0.4;
+  if (p) { const [h, s, l] = hexToHsl(longHex(colorOf(p))); $("#lkH").value = h; $("#lkS").value = s; $("#lkL").value = l; sliderLooks(); }
+}
+function sliderLooks() {
+  const h = +$("#lkH").value, s = +$("#lkS").value, l = +$("#lkL").value;
+  $("#lkS").style.background = `linear-gradient(90deg,${hslToHex(h, 0, l)},${hslToHex(h, 100, l)})`;
+  $("#lkL").style.background = `linear-gradient(90deg,#000,${hslToHex(h, s, 50)},#fff)`;
+  $("#lkHv").textContent = h + "°"; $("#lkSv").textContent = s + "%"; $("#lkLv").textContent = l + "%";
+}
+$("#lkParts").onclick = e => { const b = e.target.closest("button"); if (b) { lookPart = b.dataset.name; lookParts(); } };
+for (const id of ["#lkH", "#lkS", "#lkL"]) $(id).oninput = () => {
+  const p = model && model.parts.find(x => x.name === lookPart); if (!p) return;
+  const hex = hslToHex(+$("#lkH").value, +$("#lkS").value, +$("#lkL").value), all = pickedColors();
+  all[p.name] = hex; store.set("pide.colors." + doc.id, all);
+  view.recolor(p.index, hex); sliderLooks();
+  const chip = $(`#lkParts button[data-name="${CSS.escape(p.name)}"] i`); if (chip) chip.style.background = hex;
+};
+$("#lkReset").onclick = () => { store.set("pide.colors." + doc.id, null); show(); lookParts(); toast("Colours back to the model's own"); };
+function toggleLook(open = $("#look").hidden) { $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
+$("#vLook").onclick = () => toggleLook();
+$("#lookClose").onclick = () => toggleLook(false);
+view.setLook(store.get("pide.look", {}));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
-function inset() { const t = $("#tree"); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0); }
+function inset() { const t = $("#tree"), l = $("#look"); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, !l.hidden && !phone() ? l.offsetWidth + 10 : 0); }
 addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {
@@ -451,7 +510,7 @@ addEventListener("keydown", e => {
   if (typing(e.target)) return;
   const k = e.key.toLowerCase();
   if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right");
-  else if (k === "s") $("#vStyle").click(); else if (k === "escape") { select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; } else if (k === "?") help();
+  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "escape") { select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
@@ -465,6 +524,7 @@ function help() {
   <tr><td><code>p.extrude(sk, depth, { mid, reverse })</code></td><td>boss</td></tr>
   <tr><td><code>p.cut(sk, depth | "through", { mid, reverse })</code></td><td>cut-extrude</td></tr>
   <tr><td><code>p.revolve(sk, deg, { axis: "v" | "u", cut })</code></td><td>revolve about the sketch's axis</td></tr>
+  <tr><td><code>p.loft([sk1, sk2, …], { cut })</code></td><td>a smooth skin through cross-sections, in order (each should be convex)</td></tr>
   <tr><td><code>p.fillet(edges, r)  p.chamfer(edges, d)</code></td><td>edges: <code>"|Y"</code> parallel to Y, <code>"&gt;Y"</code> topmost, <code>"&lt;X"</code>, <code>"all"</code>, joined with <code>and</code>; or points <code>[[x, y, z]]</code>; or a test <code>e =&gt; …</code></td></tr>
   <tr><td><code>p.hole(plane, points, dia, { depth, cbore: [d, depth] })</code></td><td>hole wizard</td></tr>
   <tr><td><code>p.linearPattern(f, dir, n, step, { dir2, count2, spacing2 })</code><br><code>p.circularPattern(f, axis, n, { angle, center })</code><br><code>p.mirror(f | "body", plane)</code></td><td>copies of features</td></tr>
@@ -473,7 +533,7 @@ function help() {
   <tr><td><code>.fixed(c) .coincident(a, b, { flip, offset }) .concentric(a, b, { angle, offset }) .hinge(a, b, { angle, min, max }) .slider(a, b, { at, min, max })</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   </table>
   <h4>Keys</h4>
-  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right</span><span><kbd>S</kbd> display style</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right</span><span><kbd>S</kbd> display style</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   $("#sheet").hidden = false; $("#sheetClose").focus();
 }

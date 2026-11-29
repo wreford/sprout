@@ -166,6 +166,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await page.evaluate(() => PIDE.joint("Hinge1", "angle", 30));
       const w1 = await page.evaluate(() => PIDE.boxOf("c:Front Wheel<1>"));
       ok(w1.max[2] - w1.min[2] > (w0.max[2] - w0.min[2]) + 100, "tysbyke: steering turns the front wheel");
+      // the rendering panel: a finish swaps every material, the hue slider recolours the picked part (the frame)
+      const frameHex = () => page.evaluate(() => PIDE.view.bodies.find(b => b.key === "c:Frame<1>").mat.color.getHexString());
+      const c0 = await frameHex();
+      await page.click("#vLook"); await page.click('#look .seg[data-k="finish"] button[data-id="gloss"]');
+      await page.evaluate(() => { const h = document.querySelector("#lkH"); h.value = 120; h.dispatchEvent(new Event("input")); });
+      const look = await page.evaluate(() => ({ finish: PIDE.view.look.finish, types: [...new Set(PIDE.view.bodies.map(b => b.mat.type))] }));
+      ok(look.finish === "gloss" && look.types.join() === "MeshPhysicalMaterial" && (await frameHex()) !== c0, "tysbyke: gloss finish on every body, and the hue slider recolours the frame");
+      await page.click("#lkReset"); await page.click('#look .seg[data-k="finish"] button[data-id="cad"]'); await page.click("#lookClose");
+      ok((await frameHex()) === c0, "tysbyke: reset puts the frame's own colour back");
     }
     if (id === "piston") {
       const p0 = await page.evaluate(() => PIDE.boxOf("c:Piston<1>").min[2]);

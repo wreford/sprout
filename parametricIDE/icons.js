@@ -9,6 +9,7 @@ export const ICONS = {
   extrude: I("M4 13l6-3 6 3-6 3z", "M4 13V7l6-3 6 3v6M10 4v6"),
   cut: I("M3 8l7-4 7 4v6l-7 4-7-4z", "M7 9l3-2 3 2v3l-3 2-3-2z"),
   revolve: I("M7 4h3v12H7z", "M13 5a6 6 0 1 1-8 0M13 5l1 3M13 5l3 0"),
+  loft: I("M4 16c2-1.4 10-1.4 12 0l-2-11c-1.6-.8-6.4-.8-8 0z", "M5 11c2.5-1 7.5-1 10 0"),
   cutrev: I("M7 4h3v12H7z", "M13 5a6 6 0 1 1-8 0"),
   fillet: I("M3 17V8a5 5 0 0 1 5-5h9v14z", "M3 8a5 5 0 0 1 5-5"),
   chamfer: I("M3 17V8l5-5h9v14z", "M3 8l5-5"),

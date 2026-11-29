@@ -393,6 +393,20 @@ class Part {
     const m = aboutU ? mat.basis(mulv(pl.v, -1), mulv(pl.n, -1), pl.u, pl.o) : mat.basis(pl.u, mulv(pl.n, -1), pl.v, pl.o);
     return this._apply(rec, keep(s.transform(m)), o.cut ? "sub" : "add");
   }
+  // a smooth skin through cross-sections, one sketch each, in order: each neighbouring pair is joined by the convex
+  // hull around both, so every section should be convex. Good for saddles, grips, hulls and handles.
+  loft(sections, o = {}) {
+    const rec = feature(this, "Loft", "loft", o);
+    if (!Array.isArray(sections) || sections.length < 2) throw new Error("loft needs a list of two or more sketches");
+    sections.forEach((sk, i) => { if (!(sk instanceof Sketch)) throw new Error("loft: every section must be a sketch"); if (i === 0) rec.sketchRec = sk.rec; sk.rec.usedBy = rec; });
+    if (rec.rolled) return rec;
+    const rings = sections.map(sk => [...sk.contours, ...sk.loops()].flat().map(p => onPlane(sk.plane, p)));
+    const pieces = [];
+    for (let i = 0; i + 1 < rings.length; i++) pieces.push(keep(MF.Manifold.hull([...rings[i], ...rings[i + 1]])));
+    const r = this._apply(rec, keep(MF.Manifold.union(pieces)), o.cut ? "sub" : "add");
+    rec.info = `${sections.length} sections ${rec.info}`;
+    return r;
+  }
   _edgeFeature(kind, icon, sel, size, round, o) {
     const rec = feature(this, kind, icon, o);
     if (rec.rolled) return rec;

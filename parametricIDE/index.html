@@ -15,7 +15,7 @@
 <header id="top">
   <a class="logo" href="./" title="Xtrüd">
     <img src="icon.svg" alt="" width="30" height="30">
-    <div><b>Xtr<em>üd</em></b><span>parametric CAD, written as code</span></div>
+    <div><b>Xtr<em>üd</em></b><span>Parametric CAD</span></div>
   </a>
   <select id="doc" aria-label="Model"></select>
   <div class="tools">
@@ -61,7 +61,23 @@
       <button data-view="right" title="Right (3)"><svg viewBox="0 0 20 20"><path d="M7 3l7 3v11l-7-3z"/></svg>R</button>
       <span class="sep"></span>
       <button id="vStyle" title="Display style: shaded with edges, shaded, wireframe (S)"><svg viewBox="0 0 20 20"><path d="M10 2l7 4v8l-7 4-7-4V6z" class="fill"/><path d="M3 6l7 4 7-4M10 10v8"/></svg></button>
+      <span class="sep"></span>
+      <button id="vLook" title="Rendering and colours (L)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 0 0 14c1.3 0 1.6-1 1-2-.7-1.1 0-2.4 1.4-2.4H14a3 3 0 0 0 3-3C17 6 14 3 10 3z"/><circle cx="6.5" cy="9" r="1.1" class="dot"/><circle cx="9" cy="6" r="1.1" class="dot"/><circle cx="12.8" cy="6.6" r="1.1" class="dot"/></svg></button>
       <button id="vTree" class="phone" title="Show or hide the FeatureManager tree"><svg viewBox="0 0 20 20"><path d="M4 4h5M7 9h6M7 14h6M5 4v10h2"/></svg></button>
+    </div>
+    <div id="look" hidden role="dialog" aria-label="Rendering and colours">
+      <div class="lkhead"><span>Rendering</span><button id="lookClose" aria-label="Close">✕</button></div>
+      <div class="lk"><b>Finish</b><div class="seg" data-k="finish"></div></div>
+      <div class="lk"><b>Light</b><div class="seg" data-k="light"></div></div>
+      <div class="lk"><b>Background</b><div class="seg" data-k="backdrop"></div></div>
+      <div class="lk tg"><label><input type="checkbox" id="lkShadow"> Ground shadow</label><label><input type="checkbox" id="lkGrid"> Grid and origin</label></div>
+      <div class="lkhead sub"><span>Colours</span><button id="lkReset" class="txt">Reset</button></div>
+      <div id="lkParts"></div>
+      <div id="lkSliders">
+        <label><span>Hue</span><input type="range" id="lkH" min="0" max="360" step="1"><output id="lkHv"></output></label>
+        <label><span>Saturation</span><input type="range" id="lkS" min="0" max="100" step="1"><output id="lkSv"></output></label>
+        <label><span>Lightness</span><input type="range" id="lkL" min="0" max="100" step="1"><output id="lkLv"></output></label>
+      </div>
     </div>
     <aside id="tree" aria-label="FeatureManager design tree">
       <div class="treehead"><span>FeatureManager</span><button id="treeCollapse" title="Collapse all" aria-label="Collapse all">⊟</button></div>
