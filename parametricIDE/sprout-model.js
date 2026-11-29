@@ -86,6 +86,33 @@ slider : [a b at : 0 min : -100 max : 100 flip : false | [mate : "slider", a : a
 -- angles
 radians : [degrees | degrees * pi / 180]
 degrees : [radians | radians * 180 / pi]
+
+-- points on a sketch are [x, y]. A direction is a step one long, at an angle in degrees round from x.
+direction : [angle | [radians angle cos, radians angle sin]]
+-- from a point, this far in a direction
+along : [from direction distance | [from @ 1 + (direction @ 1 * distance), from @ 2 + (direction @ 2 * distance)]]
+-- halfway between two points
+middle : [a b | [a @ 1 + (b @ 1) / 2, a @ 2 + (b @ 2) / 2]]
+-- how far it is from one point to another
+span : [a b |
+  wide : b @ 1 - (a @ 1)
+  high : b @ 2 - (a @ 2)
+  wide * wide + (high * high) sqrt
+]
+-- the angle of the line from one point to another, in degrees round from x
+angle : [a b | degrees (b @ 2 - (a @ 2) atan2 (b @ 1 - (a @ 1)))]
+
+-- ready-made solids. Corners are [x, y, z].
+-- a solid block between two opposite corners
+block : [from to | extrude [rect [to @ 1 - (from @ 1), to @ 3 - (from @ 3), at : [from @ 1 + (to @ 1) / 2, 0 - (from @ 3 + (to @ 3) / 2)]], to @ 2 - (from @ 2), on : top + (from @ 2)]]
+-- four walls round the box between two corners, open above and below
+walls : [from to thickness |
+  outside : rect [to @ 1 - (from @ 1), to @ 3 - (from @ 3), at : [from @ 1 + (to @ 1) / 2, 0 - (from @ 3 + (to @ 3) / 2)]]
+  inside : rect [to @ 1 - (from @ 1) - (2 * thickness), to @ 3 - (from @ 3) - (2 * thickness), at : [from @ 1 + (to @ 1) / 2, 0 - (from @ 3 + (to @ 3) / 2)]]
+  extrude [outside - inside, to @ 2 - (from @ 2), on : top + (from @ 2)]
+]
+-- a flat bar with round ends from one sketch point to another, this wide and this thick, centred on its plane
+bar : [from to width thickness on : front | extrude [slot [span [from, to], width, at : middle [from, to], turn : angle [from, to]], thickness, on : on, mid : true]]
 `;
 
 // every word the vocabulary defines (and the three host words), for completion in the editor; the internal records

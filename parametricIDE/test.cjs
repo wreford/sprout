@@ -326,6 +326,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await shot("example-" + id);
   }
 
+  // ------------------------------------------------------------------ the vocabulary's helper words
+  console.log("words");
+  const words = await page.evaluate(async () => {
+    PIDE.openDoc("blank"); await new Promise(r => setTimeout(r, 300));
+    PIDE.setCode('tip : along [[0, 0], direction 30, 100]\nfar : span [[0, 0], [30, 40]]\nturn : angle [[0, 0], [10, 10]]\nhalf : middle [[0, 0], [10, 20]]\nangle : 30\nthing : part "Thing"\n  base : block [[0, 0, 0], [100, 20, 50]]\n  ring : walls [[0, 20, 0], [100, 60, 50], 5]\n  arm : bar [[0, 0], [80, 60], 20, 10, on : front + 25]\n');
+    const m = PIDE.model, v = m.values, out = { far: v.far, turn: v.turn, tip: Sprout3.format(v.tip), half: Sprout3.format(v.half), volume: Math.round(m.parts[0].volume), notes: m.notes.length, broken: !!PIDE.broken };
+    localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(!words.broken && !words.notes && words.far === 50 && words.half === "[5, 10]" && /^\[86\.60/.test(words.tip) && words.volume === 173510, `the helper words: along and direction (${words.tip}), span (${words.far}), middle, and block, walls and bar (${words.volume} mm³), even when the model names a number angle`);
+
   // ------------------------------------------------------------------ a phone
   console.log("phone");
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
