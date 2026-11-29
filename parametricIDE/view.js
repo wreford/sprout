@@ -422,7 +422,7 @@ export class Viewport {
       obj.add(edges, wire); this.world.add(obj);
       return { ...b, obj, shell, edges, wire, mat, base: color.clone() };
     });
-    this.setStyle(this.style); this._groundDirty = true; this._applySection();
+    this.setStyle(this.style); this._groundDirty = true; this._applySection(); this._sizeGrid();
     if (this.look.finish === "blueprint") for (const b of this.bodies) b.edges.material.color.setHex(PRINT.edge);
   }
   place(key, m) { const b = this.bodies.find(x => x.key === key); if (b) { b.place = m; b.obj.matrix.copy(matrixOf(m)); b.obj.matrixWorldNeedsUpdate = true; this._groundDirty = true; } }
@@ -447,6 +447,13 @@ export class Viewport {
       if (plane && !b.cap) { b.cap = new THREE.Mesh(b.shell.geometry, new THREE.MeshBasicMaterial({ color: SECTION, side: THREE.BackSide })); b.obj.add(b.cap); }
       if (b.cap) { b.cap.visible = !!plane && b.shell.visible; b.cap.material.clippingPlanes = planes; b.cap.material.needsUpdate = true; }
     }
+  }
+  // the grid on the Top plane: a round size a little over twice the model's reach, in 40 squares
+  _sizeGrid() {
+    const r = this.radius(), raw = r * 2.4, step = Math.pow(10, Math.floor(Math.log10(raw))), size = [1, 2, 5, 10].map(k => k * step).find(v => v >= raw) || raw;
+    if (this.gridSize === size) return;
+    const was = this.grid, g = new THREE.GridHelper(size, 40, 0x8a9bb0, 0xb9c5d3); g.material.transparent = true; g.material.opacity = 0.55; g.material.depthWrite = false; g.visible = was.visible;
+    this.scene.remove(was); was.geometry.dispose(); was.material.dispose(); this.scene.add(g); this.grid = g; this.gridSize = size;
   }
   // a new colour for every body of one part, without rebuilding anything
   recolor(partIndex, hex) {
