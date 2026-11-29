@@ -1,0 +1,95 @@
+// The Gantt chart: the schedule's packages as bars on a calendar, in build order, with what each waits for drawn as an
+// arrow, the critical path dark, gates as diamonds, weekends shaded, and what really happened (started, finished)
+// as a thin bar under the plan. Drawn as SVG text; the page puts it on screen and handles the dragging.
+// Also: the schedule written out for Primavera P6 (an XER file) and as a CSV with P6's column names, which other
+// planning tools read too. Days are counted from 1 January 1970, as schedule.js counts them.
+import { dayText, dayISO } from "./schedule.js";
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const weekday = d => (d + 4) % 7;   // 0 Sunday … 6 Saturday
+export const ROW = 26, HEAD = 40;
+
+// the rows in build order: by planned start, then finish; gates where they fall
+export function buildOrder(pl) {
+  const rows = pl.rows.map(p => ({ kind: "package", ...p })), gates = pl.gates.map(g => ({ kind: "gate", ...g, start: g.by, finish: g.by }));
+  return [...rows, ...gates].sort((a, b) => a.start - b.start || (a.kind === "gate" ? -1 : 1) || a.finish - b.finish || a.name.localeCompare(b.name));
+}
+
+// the chart: `pl` from schedule.plan, `day` the day shown in the model, `dayWidth` pixels a day, `table` pixels for the
+// columns on the left. Gives { svg, width, height, x(day), rows } so the page can find what is under the pointer.
+export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "" } = {}) {
+  const rows = buildOrder(pl), from = pl.first - 2, to = pl.last + 3, x = d => table + (d - from) * dayWidth;
+  const width = Math.ceil(x(to + 1)) + 1, height = HEAD + rows.length * ROW + 8, out = [], y = i => HEAD + i * ROW;
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="gantt">`);
+  out.push(`<defs><marker id="ga" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#555"/></marker>` +
+    `<pattern id="gh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="5" fill="#0002"/></pattern></defs>`);
+  // the calendar: weekends shaded, a line each Monday, months and Monday dates along the top
+  for (let d = from; d <= to; d++) {
+    const wd = weekday(d);
+    if (wd === 0 || wd === 6) out.push(`<rect x="${x(d)}" y="${HEAD - 14}" width="${dayWidth}" height="${height - HEAD + 14}" class="weekend"/>`);
+    if (wd === 1) out.push(`<line x1="${x(d)}" x2="${x(d)}" y1="${HEAD - 14}" y2="${height}" class="week"/><text x="${x(d) + 3}" y="${HEAD - 4}" class="date">${dayText(d, false).replace(/ \w+$/, "")}</text>`);
+    if (new Date(d * 86400000).getUTCDate() === 1 || d === from) out.push(`<text x="${x(d) + 3}" y="14" class="month">${new Date(d * 86400000).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}</text>`);
+  }
+  out.push(`<line x1="0" x2="${width}" y1="${HEAD}" y2="${HEAD}" class="rule"/>`);
+  // the table on the left: drawn last, in a layer the page keeps pinned while the calendar scrolls
+  const pinned = [`<g class="pinned"><rect x="0" y="0" width="${table}" height="${height}" class="table"/><line x1="${table}" x2="${table}" y1="0" y2="${height}" class="rule"/>`];
+  const wide = table >= 300, cols = wide ? [[8, "Activity"], [table - 186, "Days"], [table - 150, "Start"], [table - 96, "Finish"], [table - 42, "Float"]] : [[8, "Activity"]];
+  pinned.push(`<clipPath id="gn"><rect x="0" y="0" width="${wide ? table - 192 : table - 6}" height="${height}"/></clipPath>`);
+  for (const [cx, t] of cols) pinned.push(`<text x="${cx}" y="${HEAD - 6}" class="colhead">${t}</text>`);
+  rows.forEach((r, i) => {
+    const top = y(i), mid = top + ROW / 2, stand = standing ? standing(r.name) : "";
+    out.push(`<g class="row${r.critical ? " critical" : ""}${r.kind === "gate" ? " gate" : ""}${shown === r.name ? " on" : ""}" data-name="${esc(r.name)}">`);
+    out.push(`<rect x="0" y="${top}" width="${width}" height="${ROW}" class="band"/>`);
+    pinned.push(`<g class="row${r.critical ? " critical" : ""}${shown === r.name ? " on" : ""}" data-name="${esc(r.name)}"><rect x="0" y="${top}" width="${table}" height="${ROW}" class="band"/><text x="8" y="${mid + 4}" class="name" clip-path="url(#gn)">${esc(r.name)}<tspan class="area"> ${esc(r.kind === "gate" ? r.what : r.area)}</tspan></text>` +
+      (!wide ? "" : r.kind === "package" ? `<text x="${table - 186}" y="${mid + 4}" class="num">${r.days}</text><text x="${table - 150}" y="${mid + 4}" class="num">${dayText(r.start, false)}</text><text x="${table - 96}" y="${mid + 4}" class="num">${dayText(r.finish, false)}</text><text x="${table - 42}" y="${mid + 4}" class="num${r.slack <= 0 ? " zero" : ""}">${r.slack}</text>` : `<text x="${table - 150}" y="${mid + 4}" class="num">${dayText(r.by, false)}</text>`) + `</g>`);
+    if (r.kind === "package") {
+      const bx = x(r.start), bw = Math.max(dayWidth * 0.6, x(r.finish + 1) - bx);
+      out.push(`<rect x="${bx}" y="${top + 5}" width="${bw}" height="${ROW - 12}" rx="3" class="bar" data-bar="${esc(r.name)}"/>`);
+      out.push(`<rect x="${bx + bw - 6}" y="${top + 5}" width="6" height="${ROW - 12}" class="grip" data-grip="${esc(r.name)}"/>`);
+      if (stand) out.push(`<text x="${bx + bw + 6}" y="${mid + 4}" class="stand">${esc(stand)}</text>`);
+      // as recorded: a thin bar from when it started to when it finished (or to the day shown, if it is still going)
+      if (real && r.started !== null) { const end = r.finished !== null ? r.finished : Math.max(r.started, day ?? r.started); out.push(`<rect x="${x(r.started)}" y="${top + ROW - 6}" width="${Math.max(3, x(end + 1) - x(r.started))}" height="4" class="actual${r.finished !== null ? "" : " going"}"/>`); }
+    } else {
+      const gx = x(r.by) + dayWidth / 2; out.push(`<path d="M${gx} ${top + 5}l8 8-8 8-8-8z" class="diamond${r.passed ? " passed" : ""}"/>`);
+    }
+    out.push(`</g>`);
+  });
+  // what waits for what: finish to start, from the end of one bar to the start of the next
+  const at = new Map(rows.map((r, i) => [r.name, i]));
+  for (const r of rows) if (r.kind === "package") for (const a of r.after) {
+    const i = at.get(a), j = at.get(r.name); if (i === undefined) continue; const p = rows[i];
+    const x1 = p.kind === "gate" ? x(p.by) + dayWidth / 2 + 8 : x(p.finish + 1), y1 = y(i) + ROW / 2, x2 = x(r.start), y2 = y(j) + ROW / 2, bend = Math.max(x1 + 6, Math.min(x2 - 6, x1 + 10));
+    out.push(`<path d="M${x1} ${y1}H${bend}V${y2}H${x2 - 1}" class="link${r.critical && (p.critical || p.kind === "gate") ? " critical" : ""}${x2 < x1 ? " late" : ""}" marker-end="url(#ga)"/>`);
+  }
+  if (day !== null) out.push(`<line x1="${x(day) + dayWidth / 2}" x2="${x(day) + dayWidth / 2}" y1="${HEAD - 14}" y2="${height}" class="today"/><text x="${x(day) + dayWidth / 2 + 3}" y="${HEAD - 18}" class="todaytext">${dayText(day, false)}</text>`);
+  out.push(...pinned, `</g></svg>`);
+  return { svg: out.join(""), width, height, from, x, rows, dayAt: px => Math.floor((px - table) / dayWidth) + from };
+}
+
+// ---- out to other planning tools
+const xerDate = d => d === null || d === undefined ? "" : dayISO(d) + " 08:00";
+// a P6 XER: the project, its activities with planned and actual dates, and finish-to-start relationships
+export function toXER(pl, project = "XTRUD") {
+  const rows = buildOrder(pl), id = new Map(rows.map((r, i) => [r.name, 1000 + i])), L = [];
+  L.push(["ERMHDR", "19.12", dayISO(pl.first), "Project", "admin", "Xtrud", "dbxDatabaseNoName", "Project Management", "USD"].join("\t"));
+  L.push("%T\tPROJECT", "%F\tproj_id\tproj_short_name\tplan_start_date\tscd_end_date", `%R\t1\t${project}\t${xerDate(pl.first)}\t${xerDate(pl.last)}`);
+  L.push("%T\tTASK", "%F\ttask_id\tproj_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\ttarget_start_date\ttarget_end_date\tact_start_date\tact_end_date\ttotal_float_hr_cnt");
+  for (const r of rows) {
+    const gate = r.kind === "gate", status = gate ? (r.passed ? "TK_Complete" : "TK_NotStart") : r.finished !== null ? "TK_Complete" : r.started !== null ? "TK_Active" : "TK_NotStart";
+    L.push(["%R", id.get(r.name), 1, r.name, gate ? r.what : r.area, gate ? "TT_FinMile" : "TT_Task", status, gate ? 0 : r.days * 8, xerDate(r.start), xerDate(r.finish), gate ? "" : xerDate(r.started), gate ? (r.passed ? xerDate(r.by) : "") : xerDate(r.finished), gate ? "" : r.slack * 8].join("\t"));
+  }
+  L.push("%T\tTASKPRED", "%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_type\tlag_hr_cnt");
+  let n = 1; for (const r of rows) if (r.kind === "package") for (const a of r.after) if (id.has(a)) L.push(["%R", n++, id.get(r.name), id.get(a), 1, "PR_FS", 0].join("\t"));
+  L.push("%E");
+  return L.join("\r\n") + "\r\n";
+}
+// the same as a CSV with P6's column names (and what each comes after), which spreadsheets and other tools read
+export function toCSV(pl) {
+  const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+  const L = [["Activity ID", "Activity Name", "Type", "Original Duration", "Start", "Finish", "Actual Start", "Actual Finish", "Total Float", "Predecessors"].join(",")];
+  for (const r of buildOrder(pl)) {
+    const gate = r.kind === "gate";
+    L.push([r.name, gate ? r.what : r.area, gate ? "Milestone" : "Task", gate ? 0 : r.days, dayISO(r.start), dayISO(r.finish), gate || r.started === null ? "" : dayISO(r.started), gate ? (r.passed ? dayISO(r.by) : "") : r.finished === null ? "" : dayISO(r.finished), gate ? "" : r.slack, gate ? "" : r.after.join(" ")].map(q).join(","));
+  }
+  return L.join("\n") + "\n";
+}

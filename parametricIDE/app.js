@@ -3,6 +3,7 @@
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
+import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
@@ -417,15 +418,15 @@ const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!
 function schedule() {
   sched = model && model.assembly ? plan(model.assembly) : null;
   $("#vPlan").hidden = !sched;
-  if (!sched) { if (!$("#plan").hidden) togglePlan(false); return; }
+  if (!sched) { if (!$("#plan").hidden) togglePlan(false); if (!$("#gantt").hidden) toggleGantt(false); return; }
   planAt.day = planAt.day === null ? sched.last : Math.max(sched.first, Math.min(sched.last, planAt.day));
   // where two crews are planned into one place: worked out from where the components stand now
   planWork = workClashes(sched, name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; });
-  if (!$("#plan").hidden) { planApply(); planPanel(); }
+  if (!$("#plan").hidden) { planApply(); planPanel(); } else if (!$("#gantt").hidden) { planApply(); drawGantt(); }
 }
 function planApply() {
   planHidden.clear(); planGhost.clear();
-  if (sched && !$("#plan").hidden) for (const p of sched.rows) {
+  if (sched && (!$("#plan").hidden || !$("#gantt").hidden)) for (const p of sched.rows) {
     const st = standing(sched, p.name, planAt.day, planAt.real);
     for (const c of p.installs) {
       if (planAt.critical) { if (!p.critical) planGhost.add("c:" + c); }   // the critical path alone stands solid, whatever the day
@@ -435,7 +436,7 @@ function planApply() {
   applyVis();
 }
 function planPanel() {
-  if (!sched) return;
+  if (!sched) return; if (!$("#gantt").hidden) drawGantt(); if ($("#plan").hidden) return;
   const d = $("#planDay"); d.min = sched.first; d.max = sched.last; d.value = planAt.day;
   $("#planDayv").textContent = dayText(planAt.day); $("#planPlay").textContent = planAt.timer ? "❚❚" : "▶";
   for (const b of document.querySelectorAll("#planReal button")) b.classList.toggle("on", (b.dataset.r === "1") === planAt.real);
@@ -473,13 +474,69 @@ function planPlay() {
   planPanel();
 }
 // dates read from a P6 file are written into the code, on each matching package's own line
+// a package line with a new start and finish: the first two dates on the line are its start and finish
+const withDates = (line, start, finish) => { let n = 0; return line.replace(/\d{4}-\d{2}-\d{2}/g, m => n++ === 0 ? dayISO(start) : n === 2 ? dayISO(finish) : m); };
+
+// ---- the Gantt chart: the packages in build order on a calendar, under the model. Drag a bar to move a package,
+// drag its right end to make it longer or shorter: the dates are written into the code. Click the calendar to see
+// the model on that day. Exports for Primavera P6 (XER) and as a CSV with P6's columns.
+const gantt = { dayWidth: 18, drag: null, last: null };
+function drawGantt() {
+  if (!sched || $("#gantt").hidden) return;
+  const g = ganttChart(sched, { day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
+  gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
+  body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
+  const crit = sched.rows.filter(p => p.critical).length;
+  $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}`;
+  for (const b of document.querySelectorAll("#ganttReal button")) b.classList.toggle("on", (b.dataset.r === "1") === planAt.real);
+}
+function pinGantt() { const p = $("#ganttBody .pinned"); if (p) p.setAttribute("transform", `translate(${$("#ganttBody").scrollLeft},0)`); }
+$("#ganttBody").addEventListener("scroll", pinGantt, { passive: true });
+function toggleGantt(open = $("#gantt").hidden) {
+  if (open && !sched) return;
+  $("#gantt").hidden = !open; $("#viewPane").classList.toggle("gantting", open); $("#vGantt") && $("#vGantt").setAttribute("aria-pressed", open);
+  planApply(); if (open) { drawGantt(); const g = gantt.last; if (g) { $("#ganttBody").scrollLeft = Math.max(0, g.x(sched.first) - (phone() ? 170 : 360) - 2 * gantt.dayWidth); pinGantt(); } }
+  view.resize();
+}
+function ganttDay(day) { planAt.day = Math.max(sched.first, Math.min(sched.last, day)); planApply(); planPanel(); }
+function moveDates(name, start, finish) {
+  const p = sched.by.get(name); if (!p || finish < start) return false;
+  const lines = editor.code.split("\n"), k = p.line - 1; if (!lines[k]) return false;
+  const next = withDates(lines[k], start, finish); if (next === lines[k]) return false;
+  lines[k] = next; editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); return true;
+}
+$("#ganttBody").addEventListener("pointerdown", e => {
+  const g = gantt.last; if (!g) return; const r = $("#ganttBody").getBoundingClientRect(), px = e.clientX - r.left + $("#ganttBody").scrollLeft;
+  const grip = e.target.closest("[data-grip]"), bar = e.target.closest("[data-bar]");
+  if (grip || bar) { const name = (grip || bar).dataset.grip || (grip || bar).dataset.bar, p = sched.by.get(name); gantt.drag = { name, end: !!grip, x0: e.clientX, start: p.start, finish: p.finish, el: $("#ganttBody").querySelector(`[data-bar="${CSS.escape(name)}"]`), w0: 0, moved: 0 }; gantt.drag.w0 = +gantt.drag.el.getAttribute("width"); gantt.drag.bx = +gantt.drag.el.getAttribute("x"); $("#ganttBody").setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  const row = e.target.closest("[data-name]");
+  if (e.clientX - r.left > (phone() ? 170 : 360)) ganttDay(g.dayAt(px));
+  if (row) planShow(row.dataset.name);
+});
+$("#ganttBody").addEventListener("pointermove", e => {
+  const d = gantt.drag; if (!d) return; const days = Math.round((e.clientX - d.x0) / gantt.dayWidth); d.moved = days;
+  if (d.end) d.el.setAttribute("width", Math.max(gantt.dayWidth * 0.6, d.w0 + days * gantt.dayWidth)); else d.el.setAttribute("x", d.bx + days * gantt.dayWidth);
+  $("#ganttSum").textContent = `${d.name}: ${dayText(d.end ? d.start : d.start + days, false)} to ${dayText(d.finish + days, false)}`;
+});
+$("#ganttBody").addEventListener("pointerup", () => {
+  const d = gantt.drag; gantt.drag = null; if (!d) return;
+  if (!d.moved) { planShow(d.name); return; }
+  const start = d.end ? d.start : d.start + d.moved, finish = Math.max(start, d.finish + d.moved);
+  if (moveDates(d.name, start, finish)) toast(`${d.name} now ${dayText(start, false)} to ${dayText(finish, false)}: written into the code`); else drawGantt();
+});
+$("#ganttZoomIn").onclick = () => { gantt.dayWidth = Math.min(48, gantt.dayWidth * 1.4); drawGantt(); };
+$("#ganttZoomOut").onclick = () => { gantt.dayWidth = Math.max(4, gantt.dayWidth / 1.4); drawGantt(); };
+$("#ganttReal").onclick = e => { const b = e.target.closest("button"); if (!b) return; planAt.real = b.dataset.r === "1"; planApply(); planPanel(); };
+$("#ganttXER").onclick = () => { save(new Blob([toXER(sched, fileBase().toUpperCase())], { type: "text/plain" }), `${fileBase()}.xer`); toast("Saved for Primavera P6: activities, dates, actuals and what waits for what"); };
+$("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched)], { type: "text/csv" }), `${fileBase()}-schedule.csv`); toast("Saved as a CSV with P6's column names"); };
+$("#ganttClose").onclick = () => toggleGantt(false);
 async function planImport(file) {
   const text = await file.text(), acts = /^%T\t|\n%T\t/.test(text) || /\.xer$/i.test(file.name) ? readXER(text) : readCSV(text);
   if (!acts.length) { toast("No activities found in that file: it should be a P6 XER, or a CSV with Activity ID, Start and Finish"); return; }
   const { changes, unmatched } = matchUp(sched, acts), lines = editor.code.split("\n"); let moved = 0;
   for (const c of changes) {
-    if (!c.moved) continue; let k = c.line - 1, n = 0;
-    lines[k] = lines[k].replace(/\d{4}-\d{2}-\d{2}/g, m => n++ === 0 ? dayISO(c.start) : n === 2 ? dayISO(c.finish) : m);   // the first two dates on the line are its start and finish
+    if (!c.moved) continue; const k = c.line - 1;
+    lines[k] = withDates(lines[k], c.start, c.finish);
     for (const [key, v] of [["started", c.started], ["finished", c.finished]]) {
       const has = new RegExp(`(${key} : )(\\d{4}-\\d{2}-\\d{2}|false)`);
       if (has.test(lines[k])) lines[k] = lines[k].replace(has, (m, a) => a + (v === null ? "false" : dayISO(v)));
@@ -1435,6 +1492,7 @@ addEventListener("keydown", e => {
   if (playing) { if (e.key === "Escape") { playMode(false); return; } if (!e.ctrlKey && !e.metaKey && !e.altKey && playKey(e.key)) { e.preventDefault(); return; } }
   const k = e.key.toLowerCase();
   if (k === "g" && !e.shiftKey && !e.ctrlKey && !e.metaKey) { startWalk(); return; }
+  if (k === "j" && !e.ctrlKey && !e.metaKey) { if (sched) toggleGantt(); return; }
   if (k === "f" && e.shiftKey) { if (document.fullscreenElement) document.exitFullscreen(); else $("#viewPane").requestFullscreen().then(() => setTimeout(() => view.fit(), 120)).catch(() => toast("This browser can't go fullscreen here")); }
   else if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
   else if (k === "w") togglePlan(); else if (k === "p") playMode(); else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (view.ar) stopAR(); if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
@@ -1547,6 +1605,7 @@ $("#planReal").onclick = e => { const b = e.target.closest("button"); if (!b) re
 $("#planRows").onclick = e => { const r = e.target.closest(".pk"); if (r) planShow(r.dataset.name); };
 $("#planNotes").onclick = e => { if (e.target.closest("#planCritical")) { planAt.critical = !planAt.critical; planApply(); planPanel(); return; } const r = e.target.closest(".clash"); if (r) planShow("x" + r.dataset.clash); };
 $("#planImport").onclick = () => $("#planFile").click();
+$("#planGantt").onclick = () => toggleGantt();
 $("#planFile").onchange = () => { const f = $("#planFile").files[0]; $("#planFile").value = ""; if (f) planImport(f); };
 $("#vPlay").onclick = () => playMode();
 $("#playNote").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "playStop") playMode(false); else playKey(b.dataset.key); };
@@ -1575,7 +1634,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, openMenu, menuFor, walkFrom, sectionThrough, hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, get gantt() { return gantt.last; }, toXER: () => toXER(sched), toCSV: () => toCSV(sched), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

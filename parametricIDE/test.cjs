@@ -374,6 +374,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(drive.keys === "ArrowLeft ArrowRight ArrowUp Space" && Math.abs(drive.straight) < 1 && drive.left < -20 && drive.bell === "1320,1980" && drive.dropped > 80 && drive.rolling && !drive.after[0] && Math.abs(drive.after[1]) < 1, `tysbyke plays: the left arrow steers left, Space rings the bell, a click drops the saddle ${Math.round(drive.dropped)} mm while the wheels roll, and Esc puts it back`);
     }
     if (id === "fourplex") {
+      // the Gantt chart: packages in build order with their links; drag a bar and the dates in the code move; the
+      // schedule goes out for P6 and comes back in the same
+      const original = await page.evaluate(() => PIDE.code); await page.keyboard.press("j"); await page.waitForTimeout(400);
+      const before = await page.evaluate(() => ({ rows: PIDE.gantt.rows.map(r => r.name), links: document.querySelectorAll("#ganttBody .link").length, critical: document.querySelectorAll("#ganttBody g.row.critical .bar").length, line: PIDE.code.split("\n").find(l => /^  roofing : package/.test(l)) }));
+      await page.evaluate(() => { const b = document.querySelector("#ganttBody"), el = b.querySelector('[data-bar="roofing"]'); b.scrollLeft += el.getBoundingClientRect().left - b.getBoundingClientRect().left - b.clientWidth / 2; });
+      const bar = await page.locator('#ganttBody [data-bar="roofing"]').boundingBox();
+      await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2); await page.mouse.down(); await page.mouse.move(bar.x + bar.width / 2 + 3 * 18 + 4, bar.y + bar.height / 2, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(700);
+      const after = await page.evaluate(() => ({ line: PIDE.code.split("\n").find(l => /^  roofing : package/.test(l)), xer: PIDE.toXER(), csv: PIDE.toCSV(), open: !document.querySelector("#gantt").hidden }));
+      const back = await page.evaluate(async xer => { const s = await import("./schedule.js"); return s.readXER(xer).map(a => a.id + " " + a.start + " " + a.finish); }, after.xer);
+      const tasks = after.xer.split("\r\n").filter(l => l.startsWith("%R") && /\tTT_/.test(l)).length, preds = (after.xer.split("%T\tTASKPRED")[1] || "").split("\r\n").filter(l => l.startsWith("%R")).length;
+      ok(before.rows.length === 10 && before.rows[0] === "permit" && before.links >= 9 && before.critical >= 5 && /2027-04-05, 2027-04-16/.test(before.line) && /2027-04-08, 2027-04-19/.test(after.line) && after.open,
+        `Gantt: ${before.rows.length} rows in build order with ${before.links} links and ${before.critical} critical bars; dragging roofing three days right writes ${(/\d{4}-\d\d-\d\d, \d{4}-\d\d-\d\d/.exec(after.line) || [""])[0]} into the code`);
+      ok(tasks === 10 && preds === before.links && back.length === 10 && back.some(t => t.startsWith("roofing ")) && after.csv.startsWith("Activity ID,Activity Name,Type,Original Duration,Start,Finish") && after.csv.split("\n").length === 12,
+        `the schedule goes out for P6 (${tasks} activities, ${preds} finish-to-start links) and reads back in as it went; the CSV has P6's columns`);
+      await page.evaluate(async code => { PIDE.toggleGantt(false); PIDE.setCode(code); await new Promise(r => setTimeout(r, 400)); localStorage.removeItem("pide.code.fourplex"); }, original);
       const f = await page.evaluate(() => {
         const m = PIDE.model, v = m.values, d0 = PIDE.boxOf("c:Ground West Door<1>"); PIDE.joint("Hinge1", "angle", 90); const d1 = PIDE.boxOf("c:Ground West Door<1>"); PIDE.joint("Hinge1", "angle", 0);
         return { comps: PIDE.view.bodies.filter(b => b.mesh).length, light: m.light, sunAt: PIDE.view.sunAt, self: PIDE.view.selfShadow, summer: v["summer-sun"], reach: v["eave-reach"], factor: v["form-factor"], peak: v["solar-peak"], swung: (d1.max[2] - d1.min[2]) - (d0.max[2] - d0.min[2]) };

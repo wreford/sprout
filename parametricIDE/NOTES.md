@@ -96,6 +96,11 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
 - A right click (a long press on a phone) opens a menu for the part under it: zoom, hide, only this, see through, select
   in the code, colour, measure, a section through that point, walk from there, copy the name, its own STL. On empty
   space it offers the views, walking, Play and export. A middle click turns the view about the point clicked.
+- The Gantt chart (Gantt in the Schedule panel, or J): the packages in build order on a calendar under the model,
+  finish-to-start links drawn, the critical path dark, gates as diamonds, weekends shaded, what was recorded as a thin
+  bar. Drag a bar (or its right end) and the dates are written into the code; click the calendar to see the model on
+  that day. It saves for Primavera P6 (an XER with activities, actuals and links) and as a CSV with P6's columns,
+  which other planning tools read; the XER reads back in through Import P6.
 - Play shows what is interactive: glowing parts, a ringing mark with a name over each, the button says how many.
 
 ## 100 small ideas (built in small pushes; picked up again once the fifty were done)

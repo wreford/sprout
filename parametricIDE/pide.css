@@ -393,3 +393,28 @@ body:not(.playing) .playMark{display:none}
 #ctxMenu button:hover,#ctxMenu button:focus{background:#7474742e;outline:none}
 #ctxMenu kbd{color:#8a8a8a;font:500 11px var(--mono,monospace)}
 @media (pointer:coarse){#ctxMenu button{padding:11px 10px}}
+/* the Gantt chart, under the model */
+#gantt{position:absolute;left:0;right:0;bottom:26px;height:min(44%,420px);z-index:7;display:flex;flex-direction:column;background:#fbfbfb;border-top:1px solid #bdbdbd;box-shadow:0 -8px 24px #0000001f}
+#gantt[hidden]{display:none}
+#viewPane.gantting #vp{bottom:calc(26px + min(44%,420px))}
+#viewPane.gantting #timeline{display:none}
+#gantt .ghead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid #ddd;font:600 12.5px var(--sans);color:#222}
+#gantt .ghead .muted{color:#777;font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gantt .gtools{display:flex;gap:4px;align-items:center}
+#gantt .gtools>button,#gantt .seg button{height:26px;min-width:28px;padding:0 8px;border:1px solid #cfcfcf;border-radius:7px;background:#fff;color:#222;font:600 12px var(--sans)}
+#gantt .seg{display:flex;gap:0}#gantt .seg button{border-radius:0}#gantt .seg button:first-child{border-radius:7px 0 0 7px}#gantt .seg button:last-child{border-radius:0 7px 7px 0;border-left:0}
+#gantt .seg button.on{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
+#ganttBody{flex:1;overflow:auto;touch-action:pan-x pan-y;user-select:none}
+.gantt{display:block;font-family:var(--sans)}
+.gantt .weekend{fill:#0000000b}.gantt .week{stroke:#0000001a}.gantt .rule{stroke:#ccc}
+.gantt .date{font-size:10px;fill:#888}.gantt .month{font-size:11px;font-weight:700;fill:#444}
+.gantt .table{fill:#fbfbfb}.gantt .colhead{font-size:10px;font-weight:700;fill:#888;text-transform:uppercase;letter-spacing:.04em}
+.gantt .band{fill:transparent}.gantt .row:nth-child(even) .band{fill:#00000005}.gantt .row:hover .band,.gantt .row.on .band{fill:#0000000f}
+.gantt .name{font-size:12px;font-weight:600;fill:#222}.gantt .area{font-weight:500;fill:#888}.gantt .num{font-size:11px;fill:#555}.gantt .num.zero{fill:#000;font-weight:700}
+.gantt .bar{fill:#9a9a9a;cursor:grab}.gantt .critical .bar{fill:#1e1e1e}.gantt .grip{fill:#0000;cursor:ew-resize}
+.gantt .row:hover .grip{fill:#ffffff88}.gantt .stand{font-size:10.5px;fill:#666}
+.gantt .actual{fill:#555}.gantt .actual.going{fill:url(#gh);stroke:#555;stroke-width:.6}
+.gantt .diamond{fill:#fff;stroke:#222;stroke-width:1.5}.gantt .diamond.passed{fill:#222}
+.gantt .link{fill:none;stroke:#8a8a8a;stroke-width:1.1}.gantt .link.critical{stroke:#222;stroke-width:1.5}.gantt .link.late{stroke-dasharray:3 2}
+.gantt .today{stroke:#000;stroke-width:1.5;stroke-dasharray:4 3}.gantt .todaytext{font-size:10px;font-weight:700;fill:#000}
+@media (max-width:900px){#gantt{height:52%}#viewPane.gantting #vp{bottom:calc(26px + 52%)}}
