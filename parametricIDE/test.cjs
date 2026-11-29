@@ -338,6 +338,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(!words.broken && !words.notes && words.far === 50 && words.half === "[5, 10]" && /^\[86\.60/.test(words.tip) && words.volume === 173510, `the helper words: along and direction (${words.tip}), span (${words.far}), middle, and block, walls and bar (${words.volume} mm³), even when the model names a number angle`);
   ok(words.handles.join() === "9", "the 2 in boss-2 is part of the name, with no handle; the 14 after it has one");
   ok(words.old.length === 2 && words.old.every(p => p.volume === 375 && near(p.low, -2, 1e-6) && !p.warn), "the old spellings build the same part as the new: mid for centred, direction-2, count-2 and spacing-2 for the second- inputs");
+  const places = await page.evaluate(async () => {
+    PIDE.setCode('places : grid [3, 2, 40, 25]\naround : ring [6, 30, start : 90]\nplate : part "Plate"\n  body : extrude [round-rect [120, 80, 10], 6]\n  holes : hole [grid [2, 2, 90, 50], 6, on : top + 6]\n  bolts : hole [ring [6, 20], 4, on : top + 6]\n  window : cut [rounded [rect [30, 14], 5]]\n');
+    await new Promise(r => setTimeout(r, 250)); const m = PIDE.model, p = m.parts[0];
+    const out = { places: Sprout3.format(m.values.places), first: Sprout3.format(m.values.around).slice(0, 8), genus: p.genus, volume: Math.round(p.volume), warn: p.features.filter(f => f.warn).length, notes: m.notes.length };
+    localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(places.places === "[[-40, -12.5], [0, -12.5], [40, -12.5], [-40, 12.5], [0, 12.5], [40, 12.5]]" && places.first === "[[0, 30]" && places.genus === 11 && !places.warn && !places.notes && places.volume < 120 * 80 * 6 - 300, `grid and ring place holes (${places.genus} openings through a plate with rounded corners, ${places.volume} mm³)`);
 
   // ------------------------------------------------------------------ a phone
   console.log("phone");

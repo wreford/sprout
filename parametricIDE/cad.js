@@ -114,6 +114,17 @@ class Sketch {
   }
   _shape(pts, dims, label) { const line = lineHere(); (this.cutting ? this.cuts : this.contours).push(pts); for (const d of dims) this.dims.push({ ...d, line }); note(line, label); return this; }
 
+  // round the outside corners of the outline just drawn: shrink it by the radius, then grow it back with round joins
+  round(r) {
+    const list = this.cutting ? this.cuts : this.contours, last = list[list.length - 1];
+    if (!last || !(r > 0)) return this;
+    const n = Math.max(4, Math.round(segs(r) / 4)) * 4, cs = keep(keep(keep(new MF.CrossSection([ccw(last)], "Positive")).offset(-r, "Round", 2, n)).offset(r, "Round", 2, n));
+    const polys = cs.toPolygons();
+    if (polys.length !== 1) { warn(this.rec, `a corner of ${fmt(r)} is too big for this shape`); return this; }
+    list[list.length - 1] = polys[0].map(p => [p[0], p[1]]); note(lineHere(), `corners rounded R${fmt(r)}`);
+    return this;
+  }
+
   // ---- shape helpers: each one is fully defined by its own numbers
   rect(w, h, at = [0, 0]) {
     const [x, y] = at, a = [x - w / 2, y - h / 2], b = [x + w / 2, y + h / 2];

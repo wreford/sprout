@@ -967,6 +967,8 @@ function help() {
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   <tr><td><code>radians 90  degrees pi</code></td><td>angles: Sprout's <code>sin</code> and <code>cos</code> take radians</td></tr>
   <tr><td><code>direction 30</code>, <code>along [from, direction, 100]</code>, <code>middle [a, b]</code>, <code>span [a, b]</code>, <code>angle [a, b]</code></td><td>sketch points are <code>[x, y]</code>: a step one long at an angle, the point this far along it, halfway between two points, how far apart they are, and the angle from one to the other</td></tr>
+  <tr><td><code>rounded [shape, 6]</code>, <code>round-rect [80, 40, 6]</code></td><td>a shape with its outside corners rounded; a rectangle made that way</td></tr>
+  <tr><td><code>grid [2, 3, 40, 25]</code>, <code>ring [6, 30]</code></td><td>places for holes and copies: a grid of points (columns, rows, spacing across and up), and points evenly round a circle; both take <code>at : [x, y]</code>, and <code>hole</code> drills them all at once</td></tr>
   <tr><td><code>block [[0, 0, 0], [80, 20, 50]]</code>, <code>walls [from, to, 10]</code>, <code>bar [[0, 0], [80, 60], 20, 10]</code></td><td>ready-made solids: a block between two corners, four walls round it (open above and below), and a flat bar with round ends between two sketch points</td></tr>
   </table>
   <h4>Keys</h4>

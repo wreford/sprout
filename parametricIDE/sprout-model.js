@@ -39,6 +39,9 @@ circle : [radius at : [0, 0] | sketch-shape with [pieces : [[kind : "circle", ra
 slot : [length width at : [0, 0] turn : 0 | sketch-shape with [pieces : [[kind : "slot", length : length, width : width, at : at, turn : turn, cut : false]]]]
 polygon : [sides radius at : [0, 0] turn : 0 | sketch-shape with [pieces : [[kind : "polygon", sides : sides, radius : radius, at : at, turn : turn, cut : false]]]]
 poly : [points | sketch-shape with [pieces : [[kind : "poly", points : points, cut : false]]]]
+-- any shape with its outside corners rounded to a radius, and a rectangle made that way
+rounded : [shape corner | shape with [pieces : shape pieces collect [piece | piece with [corner : corner]]]]
+round-rect : [width height corner at : [0, 0] | rounded [rect [width, height, at : at], corner]]
 -- a constrained sketch: points, lines and arcs in an indented cell, with rules that a solver satisfies (SolidWorks'
 -- dimensions and relations). It is a shape like any other.
 profile : [drawn | sketch-shape with [pieces : [[kind : "profile", drawn : drawn, cut : false]]]]
@@ -102,6 +105,23 @@ span : [a b |
 ]
 -- the angle of the line from one point to another, in degrees round from x
 angle : [a b | degrees (b @ 2 - (a @ 2) atan2 (b @ 1 - (a @ 1)))]
+
+-- places for holes and copies: lists of sketch points
+-- a grid of points, this many across and up and this far apart, centred on a point
+grid : [columns rows across up at : [0, 0] |
+  range (columns * rows) collect [number |
+    column : number - 1 % columns
+    row : number - 1 / columns floor
+    [at @ 1 + (column - (columns - 1 / 2) * across), at @ 2 + (row - (rows - 1 / 2) * up)]
+  ]
+]
+-- points spaced evenly round a circle, the first at an angle round from x
+ring : [count radius at : [0, 0] start : 0 |
+  range count collect [number |
+    turn : number - 1 * 360 / count + start
+    [at @ 1 + (radius * (radians turn cos)), at @ 2 + (radius * (radians turn sin))]
+  ]
+]
 
 -- ready-made solids. Corners are [x, y, z].
 -- a solid block between two opposite corners
@@ -328,6 +348,7 @@ export function buildSprout(src, api0) {
         else if (k === "polygon") sk.polygon(num(field(piece, "sides"), "sides"), num(field(piece, "radius"), "radius"), at, num(field(piece, "turn"), "turn"));
         else if (k === "poly") sk.poly(parts(field(piece, "points")).map(p => point(p, 2, "a point")));
         else if (k === "profile") drawProfile(sk, field(piece, "drawn"));
+        if (field(piece, "corner") !== undefined && k !== "profile") sk.round(num(field(piece, "corner"), "the corner radius"));
       }
       sk.cutting = false;
       return sk;
