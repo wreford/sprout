@@ -84,13 +84,14 @@ const colorOf = p => pickedColors()[p.name] || p.color || PALETTE[p.index % PALE
 let shown = [];
 function show() {
   shown = bodies();
-  view.setBodies(shown);
+  view.setBodies(shown); explode();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts();
 }
 function moveJoints() {
   if (!model || !model.assembly) return;
   solved = solveAssembly(model.assembly, jointValues);
   for (const b of shown) { b.place = solved.place.get(b.comp); view.place(b.key, b.place); }
+  explode();
   for (const m of model.assembly.mates) for (const d of m.dofs) {
     const v = solved.values[m.name][d.key], el = document.querySelector(`[data-joint="${m.name}.${d.key}"]`);
     if (el) { if (+el.value !== v && document.activeElement !== el) el.value = v; const out = el.parentElement.querySelector("output"); if (out) out.textContent = fmt(v, 1) + d.unit.trim(); }
@@ -614,6 +615,17 @@ function section() {
 }
 $("#secAxis").onclick = e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("#secAxis").children) x.classList.toggle("on", x === b); section(); };
 $("#secAt").oninput = section; $("#secFlip").onchange = section;
+// exploded view: each component moves out along the line from the assembly's centre through its own centre
+let spread = 0;
+function explode() {
+  if (!model || !model.assembly) return;
+  const centre = b => { const bb = model.parts[b.partIndex].bbox; return bb ? mat.point(b.place, bb.min.map((v, i) => (v + bb.max[i]) / 2)) : null; };
+  const cs = shown.map(centre).filter(Boolean); if (!cs.length) return;
+  const mid = [0, 1, 2].map(i => (Math.min(...cs.map(c => c[i])) + Math.max(...cs.map(c => c[i]))) / 2);
+  for (const b of shown) { const c = centre(b); if (!c) continue; view.place(b.key, spread ? mat.mul(mat.move(c.map((v, i) => (v - mid[i]) * spread * 1.4)), b.place) : b.place); }
+  view.setSection(view.section);
+}
+$("#expAt").oninput = () => { spread = +$("#expAt").value / 100; $("#expAtv").textContent = Math.round(spread * 100) + "%"; explode(); };
 $("#lookClose").onclick = () => toggleLook(false);
 view.setLook(store.get("pide.look", {}));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
