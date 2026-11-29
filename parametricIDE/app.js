@@ -621,7 +621,7 @@ async function runClip(record) {
 }
 // ---- drawings
 let sheetCanvas = null, drawing = false;
-const DRAW_SHARED = ["drawnBy", "company", "checkedBy", "approvedBy"];
+const DRAW_SHARED = ["drawnBy", "company", "checkedBy", "approvedBy", "projection"];
 function drawFields() {
   const shared = store.get("pide.drawing", {}), own = store.get("pide.drawing." + doc.id, {});
   return { company: "TaskIAP", dwgNo: `XTR-${fileBase().toUpperCase()}-001`, rev: "A", sheet: "A3", ...shared, ...own };

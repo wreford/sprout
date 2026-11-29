@@ -12,27 +12,29 @@ const scaleText = s => s >= 1 ? `${s}:1` : `1:${+(1 / s).toFixed(1)}`;
 const mm = v => Math.round(v).toLocaleString("en-US");
 
 // ---- layout: the largest standard scale at which the three views, their dimensions and the iso view all fit
-function layout(X, Y, Z, bomH) {
+function layout(X, Y, Z, bomH, first = false) {
   const inner = { w: SHEET.w - 2 * SHEET.frame, h: SHEET.h - 2 * SHEET.frame }, g = 20;
   const tbTop = inner.h - TB.h, bomTop = tbTop - bomH, colX = inner.w - TB.w;
   for (const s of SCALES) {
     const xw = X * s, yh = Y * s, zw = Z * s;
-    const plan = { x: 26, y: 8, w: xw, h: zw }, front = { x: 26, y: plan.y + zw + g, w: xw, h: yh };
-    const right = { x: front.x + xw + g, y: front.y, w: zw, h: yh };
-    if (right.x + zw + 16 > inner.w || front.y + yh + 20 > inner.h - 2) continue;
+    // third angle: plan above the front view; first angle: front view on top, plan below it
+    const front = first ? { x: 26, y: 16, w: xw, h: yh } : null, plan = first ? { x: 26, y: 16 + yh + g, w: xw, h: zw } : { x: 26, y: 8, w: xw, h: zw };
+    const fr = front || { x: 26, y: plan.y + zw + g, w: xw, h: yh }, right = { x: fr.x + xw + g, y: fr.y, w: zw, h: yh };
+    const low = first ? plan : fr;   // the lowest view, with its dimension and label under it
+    if (right.x + zw + 16 > inner.w || low.y + low.h + 20 > inner.h - 2) continue;
     // only the right view's height dimension reaches into the parts-list column; its label stays left of it,
     // unless the view itself is wide enough to push the label across too
     const labelInCol = right.x + zw / 2 + 16 > colX;
     if (right.x + zw + 16 > colX && right.y + yh + (labelInCol ? 14 : 3) > bomTop) continue;
-    if (front.y + yh + 20 > tbTop && front.x + xw > colX) continue;
+    if (low.y + low.h + 20 > tbTop && low.x + xw > colX) continue;
     // the iso view goes where there is most room: right of the right view, or right of the plan view
     const cells = [
       { x: right.x + zw + 22, y: 4, w: inner.w - 4 - (right.x + zw + 22), h: bomTop - 8 },
-      { x: plan.x + xw + g, y: 4, w: inner.w - 4 - (plan.x + xw + g), h: right.y - g - 4 },
+      first ? { x: plan.x + xw + g, y: right.y + yh + 16, w: inner.w - 4 - (plan.x + xw + g), h: bomTop - (right.y + yh + 16) - 4 } : { x: plan.x + xw + g, y: 4, w: inner.w - 4 - (plan.x + xw + g), h: right.y - g - 4 },
     ].filter(c => c.w >= 60 && c.h >= 50).sort((a, b) => b.w * b.h - a.w * a.h);
     if (!cells.length) continue;
-    const notes = { x: 4, y: front.y + yh + 22, w: colX - 10, h: inner.h - 9 - (front.y + yh + 22) };   // clear of the footer line
-    return { s, plan, front, right, iso: cells[0], notes, tb: { x: colX, y: tbTop, w: TB.w, h: TB.h }, bom: { x: colX, y: bomTop, w: TB.w, h: bomH }, inner };
+    const notes = { x: 4, y: low.y + low.h + 22, w: colX - 10, h: inner.h - 9 - (low.y + low.h + 22) };   // clear of the footer line
+    return { s, plan, front: fr, right, iso: cells[0], notes, tb: { x: colX, y: tbTop, w: TB.w, h: TB.h }, bom: { x: colX, y: bomTop, w: TB.w, h: bomH }, inner };
   }
   return null;
 }
@@ -68,6 +70,12 @@ function thicken(src) {
 }
 function label(ctx, name, scale, x, y) { text(ctx, name, x, y, { size: 3.4, weight: 700, align: "center" }); if (scale) text(ctx, scale, x, y + 4, { size: 2.6, align: "center", color: "#333" }); }
 
+// the first-angle symbol: the cone's side view on the left, its end view (two circles) on the right
+function firstAngle(ctx, x, y) {
+  ctx.lineWidth = 0.25; ctx.beginPath(); ctx.moveTo(x + 7, y - 1.6); ctx.lineTo(x + 1, y - 3.2); ctx.lineTo(x + 1, y + 3.2); ctx.lineTo(x + 7, y + 1.6); ctx.closePath(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + 12.5, y, 3.2, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 12.5, y, 1.6, 0, Math.PI * 2); ctx.stroke();
+  line(ctx, x - 0.5, y, x + 16, y, 0.13);
+}
 // the third-angle symbol: a cone's end view (two circles) on the left of its side view
 function thirdAngle(ctx, x, y) {
   ctx.lineWidth = 0.25; ctx.beginPath(); ctx.arc(x + 3.5, y, 3.2, 0, Math.PI * 2); ctx.stroke(); ctx.beginPath(); ctx.arc(x + 3.5, y, 1.6, 0, Math.PI * 2); ctx.stroke();
@@ -83,7 +91,7 @@ export async function buildDrawing(view, model, info) {
   const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }
   const rows = model.parts.filter(p => p.mesh).map((p, i) => ({ n: i + 1, name: p.name, qty: model.assembly ? uses.get(p.index) || 0 : 1, vol: p.volume / 1000, color: info.colorOf(p) }));
   const ROW = 4.6, bomH = 6 + rows.length * ROW + 2;
-  const L = layout(X, Y, Z, bomH); if (!L) throw new Error(`the model doesn't fit an ${SHEET.name} sheet at any standard scale`);
+  const first = info.projection === "first", L = layout(X, Y, Z, bomH, first); if (!L) throw new Error(`the model doesn't fit an ${SHEET.name} sheet at any standard scale`);
 
   const canvas = document.createElement("canvas"); canvas.width = SHEET.w * K; canvas.height = SHEET.h * K;
   const ctx = canvas.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.scale(K, K); ctx.strokeStyle = "#000"; ctx.fillStyle = "#000";
@@ -99,7 +107,7 @@ export async function buildDrawing(view, model, info) {
   const views = [
     { r: L.plan, dir: [0, 1, 0], up: [0, 0, -1], hw: X / 2, hh: Z / 2 },
     { r: L.front, dir: [0, 0, 1], up: [0, 1, 0], hw: X / 2, hh: Y / 2 },
-    { r: L.right, dir: [1, 0, 0], up: [0, 1, 0], hw: Z / 2, hh: Y / 2 },
+    { r: L.right, dir: first ? [-1, 0, 0] : [1, 0, 0], up: [0, 1, 0], hw: Z / 2, hh: Y / 2 },   // first angle: the view from the left, drawn on the right
   ];
   for (const v of views) {
     const img = view.renderView({ dir: v.dir, up: v.up, center: C, halfW: v.hw, halfH: v.hh, wpx: Math.max(2, Math.round(v.r.w * K)), hpx: Math.max(2, Math.round(v.r.h * K)), style: "lines" });
@@ -112,14 +120,14 @@ export async function buildDrawing(view, model, info) {
   for (const r of [plan, front, right]) { line(ctx, r.x + r.w / 2, r.y - 3, r.x + r.w / 2, r.y + r.h + 3, 0.13); line(ctx, r.x - 3, r.y + r.h / 2, r.x + r.w + 3, r.y + r.h / 2, 0.13); }
   ctx.restore();
   // overall dimensions, in millimetres at full size
-  dimH(ctx, front.x, front.x + front.w, front.y + front.h, front.y + front.h + 9, mm(X));
+  if (first) dimH(ctx, front.x, front.x + front.w, front.y, front.y - 8, mm(X)); else dimH(ctx, front.x, front.x + front.w, front.y + front.h, front.y + front.h + 9, mm(X));
   dimV(ctx, front.y, front.y + front.h, front.x, front.x - 9, mm(Y));
   dimV(ctx, plan.y, plan.y + plan.h, plan.x, plan.x - 9, mm(Z));
   dimH(ctx, right.x, right.x + right.w, right.y, right.y - 8, mm(Z));
   dimV(ctx, right.y, right.y + right.h, right.x + right.w, right.x + right.w + 9, mm(Y));
   label(ctx, "PLAN (AERIAL) VIEW", "SCALE " + S, plan.x + plan.w / 2, plan.y + plan.h + 6);
-  label(ctx, "FRONT VIEW", "SCALE " + S, front.x + front.w / 2, front.y + front.h + 15.5);
-  label(ctx, "RIGHT VIEW", "SCALE " + S, right.x + right.w / 2, right.y + right.h + 7);
+  label(ctx, "FRONT VIEW", "SCALE " + S, front.x + front.w / 2, front.y + front.h + (first ? 6 : 15.5));
+  label(ctx, first ? "LEFT VIEW" : "RIGHT VIEW", "SCALE " + S, right.x + right.w / 2, right.y + right.h + 7);
 
   // ---- the isometric view, shaded, fitted to its cell
   {
@@ -143,7 +151,7 @@ export async function buildDrawing(view, model, info) {
   if (L.notes.h > 18) {
     const nx = L.notes.x + 2; let ny = L.notes.y + 3;
     text(ctx, "NOTES", nx, ny, { size: 3, weight: 700 }); ny += 4.5;
-    const notes = ["ALL DIMENSIONS IN MILLIMETRES.", "THIRD-ANGLE PROJECTION. DO NOT SCALE THE DRAWING.", `GENERATED FROM ${info.file.toUpperCase()}: EVERY DIMENSION FOLLOWS THE DESIGN PARAMETERS.`];
+    const notes = ["ALL DIMENSIONS IN MILLIMETRES.", `${first ? "FIRST" : "THIRD"}-ANGLE PROJECTION. DO NOT SCALE THE DRAWING.`, `GENERATED FROM ${info.file.toUpperCase()}: EVERY DIMENSION FOLLOWS THE DESIGN PARAMETERS.`];
     notes.forEach((t, i) => { text(ctx, `${i + 1}.  ${t}`, nx, ny, { size: 2.6 }); ny += 3.8; });
     // the inputs: plain numbers declared before the first part, the block a model starts with
     const firstPart = Math.min(...model.parts.map(p => p.line || Infinity));
@@ -202,7 +210,7 @@ export async function buildDrawing(view, model, info) {
     cell(x0 + 60, r4, 20, h4, "SCALE", S, { size: 3.4, align: "center" });
     cell(x0 + 80, r4, 16, h4, "SIZE", SHEET.name, { size: 3.4, align: "center" });
     cell(x0 + 96, r4, 16, h4, "UNITS", "mm", { size: 3.4, align: "center" });
-    cell(x0 + 112, r4, 30, h4, "PROJECTION", ""); thirdAngle(ctx, x0 + 118, r4 + 7.4);
+    cell(x0 + 112, r4, 30, h4, "PROJECTION", ""); (first ? firstAngle : thirdAngle)(ctx, x0 + 118, r4 + 7.4);
     cell(x0 + 142, r4, 28, h4, "SHEET", "1 OF 1", { size: 3.4, align: "center" });
   }
   text(ctx, "Drawn in Xtrüd · parametric CAD, written as code", 3, L.inner.h - 2.5, { size: 2.2, color: "#777" });
