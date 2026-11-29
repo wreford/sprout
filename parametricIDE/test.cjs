@@ -250,6 +250,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await phone.waitForTimeout(300);
   if (SHOTS) await phone.screenshot({ path: path.join(SHOTS, "phone-tree.png") });
 
+  // the page that says where Xtrůd is going: all fifty ideas are listed, every idea it points at exists, and it fits a phone
+  await phone.goto(BASE + "layers.html"); await phone.waitForSelector("ol.ideas li");
+  const layers = await phone.evaluate(() => ({ ideas: document.querySelectorAll("ol.ideas li").length, built: document.querySelectorAll("ol.ideas .st.built").length, lost: [...document.querySelectorAll("a.ref")].filter(a => !document.querySelector(a.hash)).length, fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth }));
+  ok(layers.ideas === 50 && layers.built >= 9 && !layers.lost && layers.fits, `layers page: ${layers.ideas} ideas, ${layers.built} built, every link lands, fits a phone`);
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");

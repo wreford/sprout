@@ -1,5 +1,34 @@
 # Xtrůd notes
 
+## The guiding model: one object, many layers (the concept paper of November 2026)
+
+`layers.html` puts the owner's concept paper into plain words and links each part to the ideas below, with each
+idea's real status (add a number to `BUILT` in that page when its improvement ships). It steers what we build:
+
+- **One object, six layers of question**: what is it (identity, class) · what must it meet (specification) · does it
+  fit what it joins (compatibility, relationships) · what does it do in use (behaviour) · what acts on it (simple
+  physics) · what do the full equations say (numerical simulation). The layers sit side by side on one object; a
+  layer is never a separate copy of the model.
+- **The cheapest answer that is enough.** A rating check is two numbers compared. Nothing simple waits on something
+  heavy, and a new word goes in at the lowest layer that can answer.
+- **Three parts**: ACE says what things are and how they relate; Sprout runs the model (evaluation, events, state,
+  history, recovery from errors); Xtrůd is the geometry and the place you work.
+- **Rules for our work**:
+  1. What a thing is does not depend on how it is drawn: refer to objects by their name in the code, never by a face
+     or an index that a feature can remove.
+  2. Geometry is only part of the model: meaning, links, requirements and history get the same care in the language.
+  3. Every check says where it stands, in these words and no fewer: not checked · checked, passed · checked, failed ·
+     not applicable · analysis needed · analysis done · analysis inconclusive. **Not checked is never shown as
+     passed**; an empty result names what was checked.
+  4. Motion, checks and later physics read the parts and joints as written; they never need a second model.
+  5. Relationships (connections, fits, dependencies, supports, sequence) can be listed, inspected and asked about.
+  6. Time keeps four clocks apart: planned, actual, when it was recorded, and the design revision.
+  7. Compute in proportion to the question: rebuild what changed, check on demand, measure before every push.
+  8. Not everything is a detailed solid: a placeholder box, a rough envelope and a full part share one world.
+- **Order of building** (the paper's phases against the list below): things with meaning (40) · compatibility
+  (13 to 16, 41) · behaviour (21 to 30, 48, 50) · simple physics (not planned yet) · detailed simulation (not
+  started) · construction and life (42 to 46, 49).
+
 ## Performance: check before each push
 
 `perf.cjs` times page load, each model's rebuild, a frame of the bike, a drawing sheet, a still and a short clip, and
@@ -84,13 +113,18 @@ fasteners library (bolt, nut, washer) · 33 `grid-of` and `ring-of` placements �
 `rounded`) · 35 a guide comparing the cell style and the step style · 36 model lints (an unused shape, a feature that
 copies nothing)
 
-Importing: 37 STL as a reference part · 38 SVG outlines as shapes · 39 DXF outlines as shapes · 40 OBJ as a reference
-part · 41 a photo as a tracing plane
+Importing: 37 STL or OBJ as a reference part · 38 SVG outlines as shapes · 39 DXF outlines as shapes
 
-Schedule-based CWA/AWP clashes, with ACE: 42 a `schedule` of work packages (CWA and IWP) with dates and the
-components each installs · 43 a 4D date slider: what is built by that day · 44 workspace clashes: two packages working
-in the same place at the same time · 45 import a P6 schedule (XER or CSV) · 46 ACE gates and the critical path
-coloured on the model
+Things that know what they are (from the guiding model; these took the places of a separate OBJ import and a photo
+tracing plane): 40 a part says what it is: kind, tag and specification · 41 checks with an honest status: a
+connection compares specifications, and every check reads not checked, passed, failed, not applicable or analysis
+needed
 
-Examples: 47 a gearbox with meshing gears · 48 a robot arm, animated and clickable · 49 a pipe-rack module built to a
-schedule, with its clashes · 50 a wind turbine that turns in the wind, with a play mode
+Schedule-based CWA/AWP clashes, with ACE: 42 a `schedule` of work packages (CWA and IWP) with dates, life-cycle
+states and the components each installs · 43 a 4D date slider: what is built by that day, planned against actual ·
+44 workspace clashes: two packages working in the same place at the same time · 45 import a P6 schedule (XER or
+CSV) · 46 ACE gates and the critical path coloured on the model
+
+Examples: 47 a gearbox with meshing gears · 48 a robot arm, animated and clickable · 49 a pipe-rack module with
+valve V-102 (kind, rating, a flange check), built to a schedule, with its checks and clashes · 50 a wind turbine that
+turns in the wind, with a play mode

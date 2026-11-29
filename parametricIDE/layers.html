@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Xtrůd – one model, many layers</title>
+<meta name="description" content="The model behind Xtrůd: one engineering object answers questions at six depths, from what it is to a full simulation, each answered by the cheapest method that is good enough. With the ideas that build each layer.">
+<meta name="theme-color" content="#0f0f0f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f0f0f;--panel:#191919;--line:#292929;--line2:#3a3a3a;--fg:#e4e4e4;--fg2:#aeaeae;--fg3:#767676;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--fg);text-decoration-color:var(--fg3);text-underline-offset:3px}a:hover{text-decoration-color:var(--fg)}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0f0f0fee;backdrop-filter:blur(8px);z-index:5}
+header.top svg{height:26px;display:block}
+header.top a.open{font-weight:600;font-size:14px;padding:7px 12px;border:1px solid var(--line2);border-radius:9px;text-decoration:none;white-space:nowrap}
+main{max-width:780px;margin:0 auto;padding:8px 16px 80px}
+h1{font-size:clamp(30px,6vw,46px);line-height:1.08;letter-spacing:-.02em;margin:44px 0 14px}
+h2{font-size:clamp(22px,4vw,28px);line-height:1.2;letter-spacing:-.01em;margin:64px 0 12px;padding-top:8px}
+h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 14px}.lede{font-size:19px;color:var(--fg2)}
+small,.dim{color:var(--fg2)}
+ul{margin:0 0 14px;padding-left:20px}li{margin:3px 0}
+nav.jump{display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 0}
+nav.jump a{font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--fg2)}
+nav.jump a:hover{color:var(--fg);border-color:var(--line2)}
+.layer{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:16px 16px 12px;margin:12px 0}
+.layer .q{font-size:15px;color:var(--fg2);margin:0 0 10px}
+.layer .n{font:700 12px/1 var(--mono);color:var(--fg3);letter-spacing:.08em;display:block;margin-bottom:8px}
+.layer dl{margin:10px 0 0;display:grid;grid-template-columns:92px 1fr;gap:6px 12px;font-size:14.5px}
+.layer dt{color:var(--fg3)}.layer dd{margin:0}
+.st{display:inline-block;font:600 11px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase;padding:4px 7px;border-radius:6px;border:1px solid var(--line2);color:var(--fg2);vertical-align:1px;white-space:nowrap}
+.st.built{background:var(--fg);color:#111;border-color:var(--fg)}
+.st.partly{border-color:var(--fg);color:var(--fg)}
+.st.planned{border-style:dashed}
+.st.none{color:var(--fg3);border-color:var(--line)}
+a.ref{display:inline-block;font:600 12.5px/1 var(--mono);padding:4px 7px;margin:1px 2px 1px 0;border:1px dashed var(--line2);border-radius:6px;text-decoration:none;color:var(--fg2);white-space:nowrap}
+a.ref.done{border:1px solid var(--fg);color:var(--fg)}
+a.ref:hover{background:#ffffff14}
+.scroll{overflow-x:auto;margin:0 -16px 14px;padding:0 16px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:440px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--fg3);font-weight:600;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.rules{counter-reset:r;list-style:none;padding:0}
+.rules li{counter-increment:r;border-top:1px solid var(--line);padding:12px 0 10px 42px;position:relative;margin:0}
+.rules li::before{content:counter(r);position:absolute;left:0;top:12px;font:700 13px/1.6 var(--mono);color:var(--fg3)}
+.rules b{display:block}.rules span{color:var(--fg2);font-size:15px}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+ol.ideas{list-style:none;padding:0;margin:0 0 8px}
+ol.ideas li{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line);font-size:15px;scroll-margin-top:70px}
+ol.ideas li>b{font:700 12.5px/1.6 var(--mono);color:var(--fg3)}
+ol.ideas li:target{background:#ffffff12;box-shadow:0 0 0 8px #ffffff12;border-radius:2px}
+ol.ideas h4{grid-column:1/-1}
+.group{font:600 12px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--fg3);margin:26px 0 6px}
+details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}
+.small{font-size:14.5px;color:var(--fg2);columns:2;column-gap:28px;margin-top:10px}.small p{break-inside:avoid;margin:0 0 6px}
+.small b{font:700 12px var(--mono);color:var(--fg3);margin-right:6px}.small .done{color:var(--fg)}
+footer{margin-top:70px;border-top:1px solid var(--line);padding-top:18px;color:var(--fg2);font-size:15px}
+.last{font-size:clamp(20px,4vw,26px);line-height:1.3;color:var(--fg);margin:0 0 16px;letter-spacing:-.01em}
+h2,h3,.layer{scroll-margin-top:76px}
+@media (max-width:600px){body{font-size:15.5px}table{min-width:0;font-size:14px}th,td{padding:8px 6px}th:first-child,td:first-child{padding-left:0}.layer dl{grid-template-columns:1fr;gap:2px}.layer dt{margin-top:8px}.small{columns:1}h2{margin-top:52px}}
+</style>
+</head><body>
+<header class="top">
+  <a href="./" title="Open Xtrůd" aria-label="Xtrůd"><svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -62 434 170" fill="none" stroke="currentColor" stroke-width="20" role="img" aria-label="xtrůd"><clipPath id="xh"><rect x="-20" y="0" width="120" height="100"/></clipPath><path clip-path="url(#xh)" d="M-6 -10L82 110M76 -10L-12 110"/><path d="M109 -28V68Q109 90 136 90M92 10H134"/><path d="M160 0V100M160 52Q160 12 202 10"/><path d="M226 0V54A36 36 0 0 0 298 54V0M298 52V100"/><circle cx="262" cy="-36" r="11" stroke-width="7"/><circle cx="362" cy="50" r="40"/><path d="M402 -48V100"/></svg></a>
+  <a class="open" href="./">Open Xtrůd</a>
+</header>
+<main>
+
+<h1>One model, many layers</h1>
+<p class="lede">Where Xtrůd is going: one engineering object that can answer questions of very different depth, from "what are you?" to a full simulation, without being copied into a different program for each.</p>
+<p class="dim">This page puts the Xtrůd concept paper of November 2026 into plain words and ties each part of it to the ideas that build it. Every idea carries its real status. Nothing is marked built until it is pushed and tested.</p>
+<nav class="jump" aria-label="On this page">
+  <a href="#short">The short version</a><a href="#layers">Six layers</a><a href="#valve">One valve</a><a href="#cheap">The cheapest answer</a><a href="#parts">ACE, Sprout, Xtrůd</a><a href="#modes">Modes</a><a href="#time">Time</a><a href="#rules">Ten rules</a><a href="#order">Order of building</a><a href="#ideas">The ideas</a>
+</nav>
+
+<h2 id="short">The short version</h2>
+<p>CAD draws the shape of a thing. BIM adds what the thing is. Simulation adds how it behaves. Each of those usually lives in its own program, with its own copy of the thing, and the copies have to be kept in step by hand.</p>
+<p>Xtrůd keeps one object. A valve knows it is a valve, knows its pressure rating, knows what it is bolted to, can open and close, and can take part in a flow calculation if someone asks for one. Those are layers of understanding stacked on the same object, not separate models of it.</p>
+<p>The rule that holds it together: <b>answer each question with the cheapest method that is good enough.</b> Checking a rating is a comparison of two numbers. It should never wait for a simulation.</p>
+<p>Three pieces do the work. <a href="/ace/">ACE</a> says what things are and how they relate. <a href="/sprout3/">Sprout</a> runs the model: it evaluates, reacts to events, keeps state and history. Xtrůd is the geometry and the place you work in.</p>
+
+<h3 style="margin-top:28px">The problem it answers</h3>
+<p>Take one valve on one line. In CAD it is a solid. In BIM it is a classified component. In the piping tool it is a pressure class. In the flow model it is a resistance. Four copies of one thing, and so:</p>
+<ul>
+  <li>what the thing means lives apart from its shape;</li>
+  <li>the links between things break at the edge of each program;</li>
+  <li>a change has to be copied across, and one copy is always behind;</li>
+  <li>a simple check takes a long route;</li>
+  <li>the simulation drifts away from the design it was made from;</li>
+  <li>the history of the thing is scattered.</li>
+</ul>
+<p>Xtrůd treats these as different readings of one shared model.</p>
+
+<h2 id="layers">Six layers of one object</h2>
+<p>The layers are not steps to finish in order. They sit side by side on the same object, and each answers a different kind of question.</p>
+
+<div class="layer" id="l1"><span class="n">LAYER 1 · IDENTITY</span>
+  <h3>What is it?</h3>
+  <p class="q">A valve, a pump, a pipe spool, a column, a cable tray, a foundation. A named thing with a class, which stays the same thing when its shape changes.</p>
+  <dl>
+    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Every part and component has a name in the code (<code>b : add base</code>), and that name, not the shape, is what the tree, the selection and the mates point at. There are no classes yet: a part cannot say "I am a valve".</dd>
+    <dt>Ideas</dt><dd><a class="ref" href="#n40">40</a> a part says what it is · ACE: <a href="/ace/#atom">the atom</a>, one record for every kind of thing</dd>
+  </dl></div>
+
+<div class="layer" id="l2"><span class="n">LAYER 2 · SPECIFICATION</span>
+  <h3>What must it meet?</h3>
+  <p class="q">Pressure and temperature rating, material, nominal size, design conditions, tolerances. Numbers and classes you can check by reading them.</p>
+  <dl>
+    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Models have named dimensions, and parts have a density, so mass comes for free. Ratings, sizes and materials as a specification do not exist yet.</dd>
+    <dt>Ideas</dt><dd><a class="ref" href="#n40">40</a> kind, tag and spec on a part</dd>
+  </dl></div>
+
+<div class="layer" id="l3"><span class="n">LAYER 3 · COMPATIBILITY AND RELATIONSHIPS</span>
+  <h3>Does it fit what it is connected to?</h3>
+  <p class="q">Is the valve's class right for the line? Do the flanges match? Is the material right for the service? Is every interface present? Rules and comparisons answer all of these. No physics is needed.</p>
+  <dl>
+    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Mates join named connectors, and a missing connector says so by name. The interference check finds parts that overlap. The sketch solver says whether a profile is fully defined. Nothing yet compares one part's specification with its neighbour's.</dd>
+    <dt>Ideas</dt><dd><a class="ref" href="#n13">13</a><a class="ref" href="#n14">14</a><a class="ref" href="#n15">15</a><a class="ref" href="#n16">16</a> the constraint solver made visible · <a class="ref" href="#n41">41</a> checks with an honest status · <a class="ref" href="#n44">44</a> workspace clashes · ACE: <a href="/ace/#site">positions are expressions, rules are constraints</a></dd>
+  </dl></div>
+
+<div class="layer" id="l4"><span class="n">LAYER 4 · BEHAVIOUR</span>
+  <h3>What does it do in use?</h3>
+  <p class="q">A valve opens and closes. A pump makes flow. A motor turns. A crane sweeps an envelope. A door needs its swing kept clear. This is meaning about operation, and it needs no heavy mathematics.</p>
+  <dl>
+    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Hinges and sliders move within limits: the house's door swings and its glass wall slides, the bike's steering turns the front wheel. Assemblies explode and replay their build. Motion written in the model, and things that react to a click or a key, are not built yet.</dd>
+    <dt>Ideas</dt><dd><a class="ref" href="#n21">21</a><a class="ref" href="#n22">22</a><a class="ref" href="#n23">23</a><a class="ref" href="#n24">24</a><a class="ref" href="#n25">25</a> animation in code · <a class="ref" href="#n26">26</a><a class="ref" href="#n27">27</a><a class="ref" href="#n28">28</a><a class="ref" href="#n29">29</a><a class="ref" href="#n30">30</a> events and a Play mode · <a class="ref" href="#n48">48</a><a class="ref" href="#n50">50</a> examples that behave</dd>
+  </dl></div>
+
+<div class="layer" id="l5"><span class="n">LAYER 5 · PHYSICAL MODELLING</span>
+  <h3>What acts on it?</h3>
+  <p class="q">Pressure, force, heat, vibration, deflection, thermal growth, resistance to flow. Formulas sized to the question, not a solver for everything.</p>
+  <dl>
+    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Volume, mass, surface area and the heaviest parts, from the geometry and a density. That is all.</dd>
+    <dt>Ideas</dt><dd><span class="st none">not planned yet</span> Nothing in the present lists reaches this layer. First candidates: centre of mass, and a pressure-drop estimate along connected pipes.</dd>
+  </dl></div>
+
+<div class="layer" id="l6"><span class="n">LAYER 6 · NUMERICAL SIMULATION</span>
+  <h3>What do the full equations say?</h3>
+  <p class="q">Fluid dynamics, finite elements, transients, coupled physics. Expensive, and called on when a question earns it. Never a condition for the layers above.</p>
+  <dl>
+    <dt>In Xtrůd now</dt><dd><span class="st none">not started</span> By design the last thing to build. When it comes it must read the same model, not a copy made for it.</dd>
+  </dl></div>
+
+<h2 id="valve">One valve, every layer</h2>
+<p>A valve in a process line takes part in all six layers at once:</p>
+<div class="scroll"><table>
+  <tr><th>Reading</th><th>What it says</th></tr>
+  <tr><td>Identity</td><td>Valve V-102</td></tr>
+  <tr><td>Class</td><td>Gate valve</td></tr>
+  <tr><td>Specification</td><td>Rated for 300 psi</td></tr>
+  <tr><td>Compatibility</td><td>Right for the line's piping class, where the rules that apply are met</td></tr>
+  <tr><td>Connection</td><td>Joins two pipe segments</td></tr>
+  <tr><td>Behaviour</td><td>Open, closed, or somewhere between</td></tr>
+  <tr><td>Movement</td><td>The stem and the gate travel</td></tr>
+  <tr><td>Hydraulics</td><td>A flow coefficient and a pressure drop</td></tr>
+  <tr><td>Physics</td><td>What pressure and temperature do to it</td></tr>
+  <tr><td>Numerical</td><td>The detailed flow and stress</td></tr>
+</table></div>
+<p>Four questions about it, and what each one costs:</p>
+<ul>
+  <li><b>Is it rated correctly?</b> Compare its rating with the design conditions. Two numbers.</li>
+  <li><b>Will it join these pipes?</b> Compare sizes, facings and materials against the rules.</li>
+  <li><b>What happens when it closes?</b> Run its behaviour, and perhaps a transient hydraulic calculation.</li>
+  <li><b>What does the turbulence inside it look like?</b> Now fluid dynamics is worth its cost.</li>
+</ul>
+<p>The pipe-rack example (<a class="ref" href="#n49">49</a>) will carry this valve.</p>
+
+<h2 id="cheap">The cheapest answer that is enough</h2>
+<div class="scroll"><table>
+  <tr><th>The question</th><th>What answers it</th></tr>
+  <tr><td>What is this?</td><td>Its class</td></tr>
+  <tr><td>What is it rated for?</td><td>Its specification</td></tr>
+  <tr><td>Does it fit?</td><td>A rule check</td></tr>
+  <tr><td>Is it connected correctly?</td><td>A look at its relationships</td></tr>
+  <tr><td>What state is it in?</td><td>Its behaviour</td></tr>
+  <tr><td>What pressure drop should I expect?</td><td>A hydraulic formula</td></tr>
+  <tr><td>What is the velocity field?</td><td>Fluid dynamics</td></tr>
+  <tr><td>Where does the stress peak?</td><td>Finite elements</td></tr>
+</table></div>
+<p>Every check and analysis must also say where it stands. There are seven answers, and they are never to be merged:</p>
+<div class="words"><span class="st">not checked</span><span class="st">checked, passed</span><span class="st">checked, failed</span><span class="st">not applicable</span><span class="st">analysis needed</span><span class="st">analysis done</span><span class="st">analysis inconclusive</span></div>
+<p><b>A check that has not run has not passed.</b> On plant that can hurt people, a missing analysis read as a clean one is the worst mistake a tool can make.</p>
+<p class="dim">In Xtrůd now: a sketch reports whether it is fully defined, and the interference check lists what it found. Ideas <a class="ref" href="#n14">14</a><a class="ref" href="#n15">15</a> put the solver's standing in view, and <a class="ref" href="#n41">41</a> gives every check these words.</p>
+
+<h3 style="margin-top:28px">One object, many views of it</h3>
+<p>A pump has geometry, dimensions, material, a specification, an electrical supply, a hydraulic curve, a mounting, a way of running, an order, a construction status, an inspection record and a maintenance history. These are sides of one pump, not twelve copies of it.</p>
+<p>It may also have several shapes: the detailed solid, a light mesh for looking at, a collision shape, the space it needs to be installed, the space it needs to be maintained, its drawing view. Each use takes the shape that suits it. Which pump it is does not depend on any of them.</p>
+<p class="dim">In Xtrůd now: one part gives the solid, the picture, the drawing views, the STL file and the camera view. Ideas <a class="ref" href="#n37">37</a> (meshes brought in as reference parts) and <a class="ref" href="#n44">44</a> (the space a job needs) add more shapes of the same thing.</p>
+
+<h2 id="parts">ACE, Sprout and Xtrůd</h2>
+<div class="layer"><span class="n">ACE · WHAT THINGS ARE AND HOW THEY RELATE</span>
+  <p>Engineering information is mostly relationships. A pump belongs to a system, connects to pipe, needs power, sits on a foundation, depends on other plant, is bought and installed. A pipe connects equipment, has a specification, needs supports, is fabricated and erected. These links are facts worth asking questions of, not pointers between database rows.</p>
+  <p>One caution. What a thing <i>is</i> must not hang on a face that the next cut can delete. A valve keeps its identity when its solid is rebuilt. Where a piece of geometry came from, and a stable way to refer to it, are a separate matter from identity.</p>
+  <p class="dim">ACE's ideas, each with a live demo: <a href="/ace/#atom">the atom</a> · <a href="/ace/#derive-it">done is derived, never stored</a> · <a href="/ace/#board">tap the work and the graph does the rest</a> · <a href="/ace/#crews">sequence and capacity in one link</a> · <a href="/ace/#schedule">the plan is a distribution, not a date</a> · <a href="/ace/#risk">what each risk costs</a> · <a href="/ace/#log">every step written down</a> · <a href="/ace/#site">positions are expressions, rules are constraints</a> · <a href="/ace/#morning">the morning question</a></p>
+  <p class="dim">Ideas here: <a class="ref" href="#n40">40</a><a class="ref" href="#n41">41</a><a class="ref" href="#n42">42</a><a class="ref" href="#n43">43</a><a class="ref" href="#n44">44</a><a class="ref" href="#n45">45</a><a class="ref" href="#n46">46</a></p></div>
+<div class="layer"><span class="n">SPROUT · RUNNING THE MODEL</span>
+  <p>The model needs no second programming language bolted on. Sprout already has cells that compose, values that depend on one another, work that is put off until it is needed, events, values that do not change under you, saved state, and errors you can recover from.</p>
+  <p>So a change can ripple exactly as far as it should. A piping specification changes; the parts on that line are checked again; the checks that are now out of date say so; the pictures that depend on them redraw; analyses further down are marked as needing a rerun; and the change is written down with what it caused. Nothing else is touched.</p>
+  <p class="dim">Ideas here: <a class="ref" href="#n5">5</a><a class="ref" href="#n12">12</a> errors you can recover from · <a class="ref" href="#n11">11</a> only what changed is rebuilt · <a class="ref" href="#n21">21</a><a class="ref" href="#n22">22</a> motion from time · <a class="ref" href="#n26">26</a><a class="ref" href="#n27">27</a><a class="ref" href="#n28">28</a><a class="ref" href="#n29">29</a> events and state · <a class="ref" href="#n31">31</a><a class="ref" href="#n32">32</a><a class="ref" href="#n33">33</a><a class="ref" href="#n34">34</a><a class="ref" href="#n35">35</a><a class="ref" href="#n36">36</a> Sprout that reads well for models · <a href="/sprout3/">Sprout itself</a></p></div>
+<div class="layer"><span class="n">XTRŮD · GEOMETRY AND THE PLACE YOU WORK</span>
+  <p>Sketches and their constraints, solids, assemblies, properties, checks, behaviour, the schedule, and the views of all of it. The geometry kernel does the geometry, ACE supplies meaning, Sprout does the computing, and Xtrůd is where they meet your hands.</p>
+  <p>Not everything has to be a detailed solid. A placeholder box, a symbol on a schematic, a rough envelope of a machine and a fully modelled part can stand in the same world.</p>
+  <p class="dim">Ideas here: <a class="ref" href="#n1">1</a>–<a class="ref" href="#n10">10</a> the code editor · <a class="ref" href="#n17">17</a><a class="ref" href="#n18">18</a><a class="ref" href="#n19">19</a><a class="ref" href="#n20">20</a> lighting · <a class="ref" href="#n37">37</a><a class="ref" href="#n38">38</a><a class="ref" href="#n39">39</a> bringing other files in · <a class="ref" href="#n47">47</a><a class="ref" href="#n48">48</a><a class="ref" href="#n49">49</a><a class="ref" href="#n50">50</a> examples</p></div>
+
+<h2 id="modes">Modes: the same model, looked at differently</h2>
+<p>Simulation is a way of looking at the model, not a different program. You move between readings of one system, and entering a mode never means building the model again.</p>
+<div class="scroll"><table>
+  <tr><th>Mode</th><th>What you do there</th><th>In Xtrůd</th></tr>
+  <tr><td>Geometry</td><td>Look at and change shapes, dimensions, connections</td><td><span class="st built">built</span></td></tr>
+  <tr><td>Specification</td><td>Review requirements, find a wrong rating or material</td><td><span class="st planned">planned</span> <a class="ref" href="#n40">40</a><a class="ref" href="#n41">41</a></td></tr>
+  <tr><td>Behaviour</td><td>Work the valves, start the pumps, move the machine</td><td><span class="st planned">planned</span> <a class="ref" href="#n26">26</a></td></tr>
+  <tr><td>Physics</td><td>See forces, pressure, flow, heat</td><td><span class="st none">not started</span></td></tr>
+  <tr><td>Simulation</td><td>Run a detailed analysis, compare cases</td><td><span class="st none">not started</span></td></tr>
+</table></div>
+<p>Fidelity climbs in steps too: how it looks, then how it moves, then simple physics, then engineering calculations, then detailed numerical work. A whole facility can be walked through at the first two, with the last kept for the one subsystem that needs it.</p>
+
+<h2 id="time">Time: the model through its life</h2>
+<p>A pipe spool is designed, approved, released for fabrication, fabricated, inspected, delivered, installed, tested, commissioned and maintained. It is not a shape with an install date pinned on. It is a thing passing through events, each tied to other things.</p>
+<p>Four clocks are kept apart: <b>when it was planned</b>, <b>when it really happened</b>, <b>when that was recorded</b>, and <b>which revision of the design</b> it was. Sequence, buying, fabrication, erection, inspection and commissioning then become sides of the one model, which is a much fuller meaning of "4D".</p>
+<p class="dim">Ideas here: <a class="ref" href="#n42">42</a> a schedule of work packages · <a class="ref" href="#n43">43</a> a date slider · <a class="ref" href="#n44">44</a> two crews in one place at one time · <a class="ref" href="#n45">45</a> a P6 schedule brought in · <a class="ref" href="#n46">46</a> gates and the critical path on the model · <a class="ref" href="#n49">49</a> a pipe-rack module built to a schedule · ACE: <a href="/ace/#schedule">the plan is a distribution</a>, <a href="/ace/#derive-it">done is derived</a>, <a href="/ace/#log">every step written down</a></p>
+
+<h3 style="margin-top:28px">Size and speed</h3>
+<p>A facility holds millions of objects and you look at one building. So: load by place, in levels of detail; work out only what the question in hand depends on; simulate only the part that matters; run in a browser for reach and on a desktop for muscle, with the model the same in both.</p>
+<p class="dim">In Xtrůd now: timings are measured before every push and a slowdown is called out. Idea <a class="ref" href="#n11">11</a> rebuilds only the parts whose inputs changed.</p>
+
+<h2 id="rules">Ten rules</h2>
+<p>The paper's principles, each with what it means for the work on Xtrůd.</p>
+<ol class="rules">
+  <li><b>What a thing is does not depend on how it is drawn.</b><span>A part keeps its name and its meaning through any rebuild. Nothing refers to an object by a face or an index that a feature can remove.</span></li>
+  <li><b>Geometry is only part of the model.</b><span>Meaning, relationships, requirements and history get the same care in the language as shapes do.</span></li>
+  <li><b>Understanding comes in layers.</b><span>A simple question never needs a deep method. New words go in at the lowest layer that can answer.</span></li>
+  <li><b>Spend computing in proportion to the question.</b><span>Rebuild what changed, check on demand, measure every push.</span></li>
+  <li><b>Simulation reads the model; it does not copy it.</b><span>Motion, checks and later physics work from the parts and joints as written.</span></li>
+  <li><b>Objects compose.</b><span>A capability written once (a fastener, a flange, a hinge that opens on a click) is reused across models and trades.</span></li>
+  <li><b>Relationships are things in their own right.</b><span>Connections, fits, dependencies, supports and sequence can be listed, inspected and asked about.</span></li>
+  <li><b>History keeps its meaning.</b><span>Planned, actual, recorded and revised are four different facts and are stored as four.</span></li>
+  <li><b>Every check says where it stands.</b><span>Not checked is never shown as passed. An empty result names what was checked.</span></li>
+  <li><b>The model can run.</b><span>Objects and their links take part in calculation, behaviour and simulation. The file is a program.</span></li>
+</ol>
+
+<h2 id="order">The order of building</h2>
+<div class="scroll"><table>
+  <tr><th>Phase</th><th>What it proves</th><th>Ideas</th></tr>
+  <tr><td>1 · Things with meaning</td><td>Lasting identity, classes, properties, links: components, connections, basic specifications</td><td><a class="ref" href="#n40">40</a></td></tr>
+  <tr><td>2 · Compatibility</td><td>Reusable checks: valve ratings, piping classes, flange fit, equipment interfaces</td><td><a class="ref" href="#n13">13</a><a class="ref" href="#n14">14</a><a class="ref" href="#n15">15</a><a class="ref" href="#n16">16</a><a class="ref" href="#n41">41</a></td></tr>
+  <tr><td>3 · Behaviour</td><td>States, movement, simple system behaviour: pumps, valves, motors</td><td><a class="ref" href="#n21">21</a>–<a class="ref" href="#n30">30</a><a class="ref" href="#n48">48</a><a class="ref" href="#n50">50</a></td></tr>
+  <tr><td>4 · Simple physics</td><td>Light hydraulic, thermal and mechanical models: pressure, flow, force, energy</td><td><span class="st none">not planned yet</span></td></tr>
+  <tr><td>5 · Detailed simulation</td><td>Numerical solvers, used on chosen subsystems</td><td><span class="st none">not started</span></td></tr>
+  <tr><td>6 · Construction and life</td><td>Fabrication, buying, erection, inspection, commissioning, operation; the project seen through time</td><td><a class="ref" href="#n42">42</a><a class="ref" href="#n43">43</a><a class="ref" href="#n44">44</a><a class="ref" href="#n45">45</a><a class="ref" href="#n46">46</a><a class="ref" href="#n49">49</a></td></tr>
+</table></div>
+
+<h2 id="ideas">The ideas</h2>
+<p>The fifty improvements under way, each pushed on its own. A solid mark means it is built, tested and live in <a href="./">Xtrůd</a>.</p>
+<div id="fifty"></div>
+<details><summary>One hundred small ideas (the first 42 are built)</summary><div class="small" id="hundred"></div></details>
+
+<footer>
+  <p class="last">Model things. Understand them. Connect them. Make them behave. Simulate them when it is needed.</p>
+  <p>CAD, engineering knowledge, simulation and construction are then four ways of working with one lasting model, not four programs held together by exports.</p>
+  <p><a href="./">Open Xtrůd</a> · <a href="./#walkthrough">Take the walkthrough</a> · <a href="/ace/">ACE</a> · <a href="/sprout3/">Sprout</a></p>
+</footer>
+</main>
+<script>
+// The ideas and where each stands. BUILT lists the improvements that are pushed, tested and live: add a number here when
+// its improvement ships, and nothing else on the page needs touching.
+const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const SMALL_BUILT = 42;   // the first 42 of the hundred small ideas
+const FIFTY = [
+  ["Code and highlighting", [[1, "Colour syntax highlighting in the editor"], [2, "Colour literals show a swatch"], [3, "Matching brackets light up at the cursor"], [4, "Modelling words, Sprout words, field names, numbers and strings each their own colour"]]],
+  ["Live coding", [[5, "An error marks its line, with the message"], [6, "Tab completes words"], [7, "Signature help inside a word's brackets"], [8, "Points and lists show their values at line ends"], [9, "Hovering a line of code lights what it made"], [10, "Click a number for a slider"], [11, "Parts rebuild only when their code or what they use changed"], [12, "The last good model stays visible, the broken line marked"]]],
+  ["The constraint solver, visible", [[13, "Profiles draw their points, lines and arcs with relation glyphs"], [14, "Free and fixed points shown, with the degrees of freedom left"], [15, "An over-defined rule named and marked"], [16, "Sketch dimensions in the view jump to their rule"]]],
+  ["Lighting", [[17, "Key light direction sliders"], [18, "Overcast and warehouse lighting"], [19, "The model shadows itself"], [20, "A model sets its own lights in code"]]],
+  ["Animation in code", [[21, "animate: an assembly drives its joints from time"], [22, "keyframes"], [23, "An exploded view written in code"], [24, "A timeline scrubber"], [25, "The Studio records a code animation"]]],
+  ["Events and behaviour", [[26, "A Play mode"], [27, "on-click moves joints when a component is clicked"], [28, "on-key"], [29, "when: one motion triggers another, and state a model can hold"], [30, "Sound on events"]]],
+  ["Cleaner ways to write models", [[31, "The tube, box, along, middle and angle helpers join the vocabulary"], [32, "A fasteners library: bolt, nut, washer"], [33, "grid-of and ring-of placements"], [34, "Rounded shapes"], [35, "A guide: the cell style and the step style compared"], [36, "Model lints: an unused shape, a feature that copies nothing"]]],
+  ["Bringing other files in", [[37, "STL or OBJ as a reference part"], [38, "SVG outlines as shapes"], [39, "DXF outlines as shapes"]]],
+  ["Things that know what they are", [[40, "A part says what it is: kind, tag and specification"], [41, "Checks with an honest status: a connection compares specifications"]]],
+  ["The schedule on the model, with ACE", [[42, "A schedule of work packages (CWA and IWP): dates, life-cycle states and the components each installs"], [43, "A date slider: what is built by that day, planned against actual"], [44, "Workspace clashes: two packages working in one place at one time"], [45, "Import a P6 schedule (XER or CSV)"], [46, "ACE gates and the critical path coloured on the model"]]],
+  ["Examples", [[47, "A gearbox with meshing gears"], [48, "A robot arm, animated and clickable"], [49, "A pipe-rack module with valve V-102, built to a schedule, with its checks and clashes"], [50, "A wind turbine that turns in the wind, with a play mode"]]],
+];
+const HUNDRED = "View: 1 back/left/bottom views on 4/5/6 · 2 double-click a part to zoom to it · 3 auto-spin · 4 hide a component, show all · 5 isolate · 6 x-ray a component · 7 grid scales to the model · 8 copy the view to the clipboard · 9 fullscreen viewport · 10 remember the camera per model|Look: 11 chrome finish · 12 clay finish · 13 x-ray finish · 14 night background · 15 sunset light · 16 shadow strength · 17 edge lines on/off · 18 Surprise me · 19 hover glow · 20 swatches under the colour sliders|Inspect: 21 the section plane as a sheet · 22 overall size · 23 surface area · 24 heaviest parts · 25 your own density · 26 copy a measurement · 27 measure an angle · 28 interference check · 29 sweep the section · 30 explode as a studio motion|Studio: 31 60 fps · 32 4K clips · 33 boomerang move · 34 spiral move · 35 top-down spin · 36 contact sheet of four views · 37 caption on stills · 38 1080 × 1350 stills · 39 time left while recording · 40 section sweep as a motion|Drawing: 41 A4/A3/A2 sheets · 42 first-angle projection · 43 revision table · 44 your own notes · 45 inch dimensions · 46 CONFIDENTIAL stamp · 47 print · 48 exploded iso · 49 material in the title block · 50 mass in the title block|Editor: 51 comment with Ctrl+/ · 52 text size · 53 copy the code · 54 download the file · 55 open a file, or drop one · 56 word wrap · 57 auto-close brackets and quotes · 58 duplicate a line · 59 move a line · 60 go to line|Modelling words: 61 rounded rectangle · 62 star · 63 ring · 64 move a part · 65 rotate a part · 66 intersect · 67 copy · 68 gear coupling between hinges · 69 ellipse · 70 a plane at a point and normal|Examples: 71 mug · 72 gear pair · 73 desk lamp · 74 wind turbine · 75 robot arm · 76 chair · 77 rocket · 78 drone · 79 toy brick · 80 phone stand|Export: 81 OBJ with colours · 82 embed snippet · 83 quick PNG of the view · 84 parameters as JSON · 85 the look rides in share links · 86 copy a text summary · 87 STL per part · 88 rebuild time in the status bar · 89 mass in the status bar · 90 mm / inch toggle|Workflow: 91 parameter sliders · 92 dice: shake the parameters · 93 filter the feature tree · 94 suppress a feature · 95 undo a Revert · 96 confetti when the walkthrough is done · 97 idle turntable · 98 Home resets the view · 99 installable app · 100 an About box";
+const built = new Set(BUILT), title = {};
+document.getElementById("fifty").innerHTML = FIFTY.map(([group, items]) => `<p class="group">${group}</p><ol class="ideas">` + items.map(([n, t]) => { title[n] = t; return `<li id="n${n}"><b>${n}</b><span>${t}</span><span class="st ${built.has(n) ? "built" : "planned"}">${built.has(n) ? "built" : "planned"}</span></li>`; }).join("") + "</ol>").join("");
+for (const a of document.querySelectorAll("a.ref")) { const n = +a.hash.slice(2); if (built.has(n)) a.classList.add("done"); a.title = `${n}. ${title[n] || ""} (${built.has(n) ? "built" : "planned"})`; }
+document.getElementById("hundred").innerHTML = HUNDRED.split("|").map(g => { const [head, rest] = g.split(": "); return `<p><b>${head.toUpperCase()}</b>` + rest.split(" · ").map(s => { const n = parseInt(s); return `<span class="${n <= SMALL_BUILT ? "done" : ""}">${s}</span>`; }).join(" · ") + "</p>"; }).join("");
+if (location.hash) { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
+</script>
+</body></html>
