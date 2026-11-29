@@ -482,6 +482,20 @@ function setLook(o) {
   else if (o.backdrop && view.look.backdrop === "blueprint" && view.look.finish === "blueprint" && !o.finish) o.finish = "cad";
   view.setLook(o); store.set("pide.look", view.look); lookControls();
 }
+// looks that go together, for Surprise me
+const LOOKS = [
+  ["Showroom", { finish: "gloss", light: "studio", backdrop: "studio", shadow: true }],
+  ["Gallery", { finish: "satin", light: "daylight", backdrop: "white", shadow: true }],
+  ["Machined", { finish: "metal", light: "dramatic", backdrop: "dark", shadow: false }],
+  ["Mirror", { finish: "chrome", light: "studio", backdrop: "white", shadow: true }],
+  ["Maquette", { finish: "clay", light: "studio", backdrop: "white", shadow: true }],
+  ["Golden hour", { finish: "satin", light: "sunset", backdrop: "sunset", shadow: true }],
+  ["After dark", { finish: "gloss", light: "dramatic", backdrop: "night", shadow: true }],
+  ["Drafting room", { finish: "blueprint", light: "studio", backdrop: "blueprint", shadow: false }],
+  ["Ghost", { finish: "xray", light: "studio", backdrop: "dark", shadow: false }],
+];
+let lastLook = -1;
+$("#lkSurprise").onclick = () => { let i; do { i = Math.floor(Math.random() * LOOKS.length); } while (i === lastLook); lastLook = i; setLook({ ...LOOKS[i][1] }); toast(LOOKS[i][0]); };
 for (const seg of document.querySelectorAll("#look .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b) setLook({ [seg.dataset.k]: b.dataset.id }); };
 $("#lkShadow").onchange = () => setLook({ shadow: $("#lkShadow").checked });
 $("#lkShadowK").oninput = () => { view.setLook({ shadowStrength: +$("#lkShadowK").value / 100 }); $("#lkShadowKv").textContent = $("#lkShadowK").value + "%"; store.set("pide.look", view.look); };
