@@ -217,8 +217,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(!(await page.evaluate(() => PIDE.broken)) && !(await page.evaluate(() => document.querySelector("#viewPane").classList.contains("stale"))), "fixing it rebuilds, and the view is in colour again");
   // a feature that goes wrong is left out, named in the tree and on its line, and the rest of the model is built
   await page.evaluate(() => PIDE.setCode(PIDE.code.replace('corners : fillet ["|Y", 10]', 'corners : fillet ["|Y", "wide"]')));
-  const left = await page.evaluate(() => ({ broken: !!PIDE.broken, parts: PIDE.model.parts.length, failed: PIDE.model.features.filter(f => f.failed).map(f => f.code + " line " + f.line + ": " + f.warn), bar: document.querySelector("#errBar").textContent, stale: document.querySelector("#viewPane").classList.contains("stale"), tree: PIDE.tree().filter(t => /Failed/.test(t)) }));
-  ok(!left.broken && left.parts === good && left.failed.length === 1 && /radius should be a number/.test(left.failed[0]) && /Left out/.test(left.bar) && !left.stale && left.tree.length === 1, `a feature that goes wrong is left out and named (${left.failed[0]}), and the rest is built`);
+  const leftOut = await page.evaluate(() => ({ broken: !!PIDE.broken, parts: PIDE.model.parts.length, failed: PIDE.model.features.filter(f => f.failed).map(f => f.code + " line " + f.line + ": " + f.warn), bar: document.querySelector("#errBar").textContent, stale: document.querySelector("#viewPane").classList.contains("stale"), tree: PIDE.tree().filter(t => /Failed/.test(t)) }));
+  ok(!leftOut.broken && leftOut.parts === good && leftOut.failed.length === 1 && /radius should be a number/.test(leftOut.failed[0]) && /Left out/.test(leftOut.bar) && !leftOut.stale && leftOut.tree.length === 1, `a feature that goes wrong is left out and named (${leftOut.failed[0]}), and the rest is built`);
   await page.evaluate(() => PIDE.setCode(PIDE.code.replace('corners : fillet ["|Y", "wide"]', 'corners : fillet ["|Y", 10]')));
 
   // ------------------------------------------------------------------ rollback
