@@ -303,3 +303,13 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 /* checks in the tree: a mark for where each stands; a failed one is heavy, since the page has no red to spend */
 .row.check .mark{display:inline-block;width:14px;text-align:center;font-weight:700}
 .row.check.failed .lb{font-weight:700}.row.check.failed .mark{background:#1c1c1c;color:#fff;border-radius:3px}
+/* the bar that plays the model's own motion (the word animate): under the view, above the status bar */
+#timeline{position:absolute;left:50%;bottom:36px;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:8px;width:min(520px,calc(100% - 24px));padding:6px 10px;border-radius:999px;background:#191919ee;border:1px solid #4c4c4c;color:#fff;box-shadow:0 6px 18px #00000044}
+#timeline[hidden]{display:none}
+#timeline button{flex:none;min-width:30px;height:28px;padding:0 8px;border-radius:999px;border:1px solid #5a5a5a;background:#2a2a2a;color:#fff;font:600 12px var(--sans)}
+#timeline button:hover{background:#3a3a3a}#timeline #tlLoop[aria-pressed="false"]{color:#8a8a8a;text-decoration:line-through}
+#timeline input{flex:1;min-width:60px;accent-color:#fff}
+#timeline output{flex:none;font:600 11px var(--mono, monospace);color:#d0d0d0;min-width:86px;text-align:right}
+@media (min-width:901px){#timeline{left:calc(50% + 136px);width:min(520px,calc(100% - 300px))}}
+#viewPane.moving.stale::after{bottom:84px}#viewPane.ar #timeline{display:none}
+@media (max-width:600px){#timeline{bottom:32px;gap:6px;padding:5px 8px}#timeline output{min-width:70px}}

@@ -137,6 +137,7 @@
       <div class="treehead"><span>FeatureManager</span><button id="treeCollapse" title="Collapse all" aria-label="Collapse all">⊟</button></div>
       <div id="treeIn" role="tree"></div>
     </aside>
+    <div id="timeline" hidden role="group" aria-label="The model's motion"><button id="tlPlay" aria-label="Play">▶</button><button id="tlBack" aria-label="Back to the start" title="Back to the start, and the joints back to what the code says">⏮</button><input type="range" id="tlTime" min="0" max="10" step="0.01" value="0" aria-label="Time"><output id="tlNow">0.0 s</output><button id="tlLoop" aria-pressed="true" title="Go round again at the end">loop</button></div>
     <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><span id="sbPerf" title="How long the last rebuild took, and how many frames a second the view is drawing"></span><span id="sbRight">MMGS</span></div>
   </section>
 </main>

@@ -124,7 +124,7 @@ h2,h3,.layer{scroll-margin-top:76px}
   <h3>What does it do in use?</h3>
   <p class="q">A valve opens and closes. A pump makes flow. A motor turns. A crane sweeps an envelope. A door needs its swing kept clear. This is meaning about operation, and it needs no heavy mathematics.</p>
   <dl>
-    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Hinges and sliders move within limits: the house's door swings and its glass wall slides, the bike's steering turns the front wheel. Assemblies explode and replay their build. Motion written in the model, and things that react to a click or a key, are not built yet.</dd>
+    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Hinges and sliders move within limits, and a model can say how its joints move through time: <code>animate</code> drives a joint from a word of the time or from <code>keyframes</code>, and a bar under the view plays it. The <a href="./#tysbyke">bike</a> pedals and rolls; the <a href="./#fourplex">fourplex</a> opens a door and slides its shutters through a day. Only poses change; nothing is rebuilt. Things that react to a click or a key are not built yet.</dd>
     <dt>Ideas</dt><dd><a class="ref" href="#n21">21</a><a class="ref" href="#n22">22</a><a class="ref" href="#n23">23</a><a class="ref" href="#n24">24</a><a class="ref" href="#n25">25</a> animation in code · <a class="ref" href="#n26">26</a><a class="ref" href="#n27">27</a><a class="ref" href="#n28">28</a><a class="ref" href="#n29">29</a><a class="ref" href="#n30">30</a> events and a Play mode · <a class="ref" href="#n48">48</a><a class="ref" href="#n50">50</a> examples that behave</dd>
   </dl></div>
 
@@ -265,7 +265,7 @@ h2,h3,.layer{scroll-margin-top:76px}
 <script>
 // The ideas and where each stands. BUILT lists the improvements that are pushed, tested and live: add a number here when
 // its improvement ships, and nothing else on the page needs touching.
-const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, 18, 19, 20, 31, 33, 34, 40, 41];
+const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, 18, 19, 20, 21, 22, 24, 31, 33, 34, 40, 41];
 const SMALL_BUILT = 42;   // the first 42 of the hundred small ideas
 const FIFTY = [
   ["Code and highlighting", [[1, "Colour syntax highlighting in the editor"], [2, "Colour literals show a swatch"], [3, "Matching brackets light up at the cursor"], [4, "Modelling words, Sprout words, field names, numbers and strings each their own colour"]]],

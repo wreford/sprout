@@ -110,6 +110,7 @@ function show() {
   shown = bodies();
   view.setModelLight(model.light); view.setBodies(shown); explode(); massReadout(); applyVis();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts();
+  if (motions().length && (clock.playing || clock.time > 0)) setTime(clock.time); else timeline();
 }
 function moveJoints() {
   if (!model || !model.assembly) return;
@@ -369,8 +370,46 @@ function animate(name) {
   animating = animating === name ? null : name; animT0 = performance.now();
   for (const b of document.querySelectorAll("[data-animate]")) { const on = b.dataset.animate === animating; b.classList.toggle("on", on); b.textContent = on ? "■" : "▶"; }
 }
+// ---- motion written in the model (the word animate): every driven joint follows one clock. Each frame the joints take
+// their values for that time and the assembly is solved again; the parts are not rebuilt.
+const clock = { time: 0, playing: false, from: 0, loop: true };
+const motions = () => (model && model.assembly && model.assembly.motions) || [];
+const clockLength = () => Math.max(0, ...motions().map(m => m.length)) || 10;   // the longest keyframes; ten seconds for motions without an end
+function setTime(time) {
+  clock.time = time; let wrong = null;
+  for (const m of motions()) {
+    try {
+      let v = m.at(time); const d = m.mate.dofs.find(x => x.key === m.key);
+      if (typeof v !== "number" || !isFinite(v)) throw new Error("the motion did not give a number");
+      if (d.unit === "°" && d.max - d.min >= 360) v = ((v - d.min) % 360 + 360) % 360 + d.min;   // a joint free to turn all the way round keeps turning
+      (jointValues[m.mate.name] = jointValues[m.mate.name] || {})[m.key] = v;
+    } catch (e) { wrong = wrong || { m, e }; }
+  }
+  if (wrong) { clock.playing = false; editor.setError(wrong.m.line, `${wrong.m.code}: ${String(wrong.e.message || wrong.e).replace(/^sprout: /, "")}`); }
+  moveJoints(); timeline();
+}
+function play(on = !clock.playing) {
+  clock.playing = !!on && motions().length > 0; clock.from = performance.now() - clock.time * 1000;
+  if (clock.playing && animating) animate(animating);
+  timeline();
+}
+// back to the start, and the joints back to what the code says
+function rewind() { clock.playing = false; clock.time = 0; for (const m of motions()) if (jointValues[m.mate.name]) delete jointValues[m.mate.name][m.key]; moveJoints(); timeline(); }
+function timeline() {
+  const bar = $("#timeline"), has = motions().length > 0, L = clockLength();
+  if (bar.hidden === has) { bar.hidden = !has; $("#viewPane").classList.toggle("moving", has); }
+  if (!has) { clock.playing = false; return; }
+  $("#tlPlay").textContent = clock.playing ? "❚❚" : "▶"; $("#tlPlay").setAttribute("aria-label", clock.playing ? "Pause" : "Play");
+  const t = $("#tlTime"); t.max = L; if (document.activeElement !== t || clock.playing) t.value = clock.time;
+  $("#tlNow").textContent = `${clock.time.toFixed(1)} / ${fmt(L, 1)} s`; $("#tlLoop").setAttribute("aria-pressed", clock.loop);
+}
 (function tick() {
   requestAnimationFrame(tick);
+  if (clock.playing && motions().length) {
+    const L = clockLength(); let t = (performance.now() - clock.from) / 1000;
+    if (t >= L) { if (clock.loop) { clock.from += L * 1000 * Math.floor(t / L); t = t % L; } else { t = L; clock.playing = false; } }
+    setTime(t);
+  }
   if (!animating || !model || !model.assembly) return;
   const m = model.assembly.mates.find(x => x.name === animating); if (!m) { animating = null; return; }
   const d = m.dofs[0], lo = Math.max(d.min, -150), hi = Math.min(d.max, 150), k = 0.5 - 0.5 * Math.cos((performance.now() - animT0) / 3200 * Math.PI * 2);
@@ -989,6 +1028,7 @@ function help() {
   <tr><td><code>name : assembly "Name"</code> then <code>b : add base</code></td><td>an assembly of components; <code>b pin</code> is component b's connector pin</td></tr>
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   <tr><td><code>kind : "valve"</code>, <code>tag : "V-102"</code>, <code>spec : [rating : 300, size : 4]</code></td><td>in a part: what it is beside its shape. The tree, the hover tip, the status bar and the parts list (CSV) show them; a <code>connector</code> can carry a <code>spec</code> too</td></tr>
+  <tr><td><code>wave : animate [swing, [time | 60 * (time sin)]]</code><br><code>nod : animate [swing, keyframes [[0, 0], [1, 60], [2, 0]]]</code></td><td>in an assembly: a joint driven from time. The motion is a word of the time in seconds, or <code>keyframes</code>, a list of <code>[time, value]</code> it passes through (eased, and round again, unless <code>animate</code> is given <code>smooth : false</code> or <code>repeat : false</code>). Play, pause and drag the time on the bar under the view; the parts are not rebuilt, only moved</td></tr>
   <tr><td><code>fits : check ["steps no higher than 190", step-rise &lt;= 190]</code></td><td>a check, at the top level or in an assembly. It always says where it stands: <i>checked, passed</i> or <i>checked, failed</i> when given true or false; <i>not checked</i> when given nothing; or <code>not-applicable</code>, <code>analysis-needed</code>, <code>analysis-done</code>, <code>inconclusive</code>. When two connectors that carry a <code>spec</code> are mated, each thing they both name is compared for you. Not checked is never counted as passed</td></tr>
   <tr><td><code>sun : light [height : 35, around : 150]</code></td><td>the model's own light, at the top level: the sun this high and this far around from the front (Z) towards X, in degrees; also <code>colour</code>, <code>strength</code> and <code>shadows : false</code>. While the model is open it is lit from there</td></tr>
   <tr><td><code>radians 90  degrees pi</code></td><td>angles: Sprout's <code>sin</code> and <code>cos</code> take radians</td></tr>
@@ -1004,6 +1044,10 @@ function help() {
 }
 $("#bHelp").onclick = help;
 // phones: the less-used buttons live in a menu
+$("#tlPlay").onclick = () => play();
+$("#tlBack").onclick = rewind;
+$("#tlLoop").onclick = () => { clock.loop = !clock.loop; timeline(); };
+$("#tlTime").oninput = () => { clock.playing = false; setTime(+$("#tlTime").value); };
 $("#bMore").onclick = e => { e.stopPropagation(); const m = $("#moreMenu"), open = m.hidden; m.hidden = !open; $("#bMore").setAttribute("aria-expanded", open); if (open) m.style.top = ($("#bMore").getBoundingClientRect().bottom + 6) + "px"; };
 $("#moreMenu").onclick = e => { const b = e.target.closest("[data-for]"); if (!b) return; $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); $("#" + b.dataset.for).click(); };
 document.addEventListener("click", e => { if (!$("#moreMenu").hidden && !e.target.closest("#moreMenu")) { $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); } });
@@ -1025,6 +1069,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), view, setRollback,
+  setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
 };
 
 // ===================================================================== start

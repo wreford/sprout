@@ -87,6 +87,13 @@ concentric : [a b angle : 0 offset : 0 flip : false | [mate : "concentric", a : 
 hinge : [a b angle : 0 min : -180 max : 180 flip : false | [mate : "hinge", a : a, b : b, angle : angle, min : min, max : max, flip : flip]]
 slider : [a b at : 0 min : -100 max : 100 flip : false | [mate : "slider", a : a, b : b, at : at, min : min, max : max, flip : flip]]
 
+-- motion: a joint driven from time. animate takes a joint and how it moves: a word of the time in seconds, such as
+-- [time | 30 * (time sin)], or keyframes, a list of [time, value] the joint passes through, round and round.
+-- Keyframes ease from one to the next and go round again at the end, unless animate is told smooth : false or
+-- repeat : false.
+animate : [joint motion smooth : true repeat : true | [animate : joint, motion : motion, smooth : smooth, repeat : repeat]]
+keyframes : [frames | [keyframes : frames]]
+
 -- checks: each says where it stands, and one that has not been run has not passed. Give it what it checks and whether
 -- that holds (true or false), or leave the second out (not checked), or say not-applicable, analysis-needed,
 -- analysis-done or inconclusive.
@@ -183,6 +190,17 @@ function colour(v) {
   return null;
 }
 function direction(v) { return typeof v === "string" ? v : point(v, 3, "a direction"); }
+// keyframes as a motion: the value at a time, eased between the frames either side of it, going round again at the end
+function keyframed(frames, smooth, repeat) {
+  const end = frames[frames.length - 1][0], start = frames[0][0];
+  return time => {
+    let t = repeat && end > start ? start + ((time - start) % (end - start) + (end - start)) % (end - start) : Math.max(start, Math.min(end, time)), i = 1;
+    while (i < frames.length - 1 && frames[i][0] < t) i++;
+    const [t0, v0] = frames[i - 1], [t1, v1] = frames[i]; let u = t1 > t0 ? Math.max(0, Math.min(1, (t - t0) / (t1 - t0))) : 1;
+    if (smooth) u = u * u * (3 - 2 * u);
+    return v0 + (v1 - v0) * u;
+  };
+}
 // a Sprout record as a plain object of numbers, text and true or false (a specification); null for anything else
 function plain(v) {
   if (!v || typeof v !== "object" || typeof v.field !== "function") return null;
@@ -326,7 +344,8 @@ export function buildSprout(src, api0) {
 
   // ---- the assembly
   if (pendingAssembly) {
-    const A = api.Assembly(pendingAssembly.name), comps = new Map(), where = linesOf(pendingAssembly.cell), aLine = where.owner;
+    const A = api.Assembly(pendingAssembly.name), comps = new Map(), where = linesOf(pendingAssembly.cell), aLine = where.owner, mateOf = new Map();
+    A.motions = [];   // joints driven from time: { mate, key, at(seconds), length, code, line }
     const connector = ref => {
       const id = field(ref, "component-id"), name = field(ref, "connector"), c = comps.get(id);
       if (!c) { const miss = [...logged].reverse().find(t => /doesn't know/.test(t)); throw Object.assign(new Error(miss ? `${miss.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "")}: no connector by that name` : `that connector isn't on a component of this assembly`), { line: miss && /\(line (\d+)\)/.test(miss) ? +/\(line (\d+)\)/.exec(miss)[1] : undefined }); }
@@ -354,7 +373,19 @@ export function buildSprout(src, api0) {
             for (const k of ["offset", "angle", "at", "min", "max"]) if (field(v, k) !== undefined) o[k] = field(v, k);
             o.flip = field(v, "flip") === true;
             const mate = ({ coincident: () => A.coincident(a, b, o), concentric: () => A.concentric(a, b, o), hinge: () => A.hinge(a, b, o), slider: () => A.slider(a, b, o) })[m]();
-            mate.code = code;
+            mate.code = code; mateOf.set(v, mate);
+          } else if (field(v, "animate") !== undefined) {
+            const mate = mateOf.get(field(v, "animate")), how = field(v, "motion");
+            if (!mate || !mate.dofs.length) throw new Error("animate takes a joint made above that can move: a hinge, a slider or a concentric mate");
+            let at, length = 0;
+            if (field(how, "keyframes") !== undefined) {
+              const frames = parts(field(how, "keyframes")).map(k => point(k, 2, "a keyframe")).sort((p, q) => p[0] - q[0]);
+              if (frames.length < 2) throw new Error("keyframes needs at least two, each [time, value]");
+              at = keyframed(frames, field(v, "smooth") !== false, field(v, "repeat") !== false); length = frames[frames.length - 1][0];
+            } else if (how && typeof how === "object" && typeof how.run === "function" && field(how, "mate") === undefined) at = time => how.run(time);
+            else throw new Error("animate needs a motion: a word of the time, [time | time * 90], or keyframes [[0, 0], [1, 90]]");
+            const first = at(0); if (typeof first !== "number" || !isFinite(first)) throw new Error(`the motion should give a number for each time, not ${describe(first)}`);
+            A.motions.push({ mate, key: mate.dofs[0].key, at, length, code, line: fline });
           } else if (field(v, "check") !== undefined) addCheck(code, v, fline);
         } catch (e) { e.line = e.line || fline; e.message = `${code}: ${e.message}`; throw e; }
       });

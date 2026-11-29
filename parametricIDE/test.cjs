@@ -263,6 +263,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       ok(t.cut && t.moved > 100 && t.few < t.all && t.all === 12 && t.link && t.rows === 13 && t.total > 50, `tysbyke: section, explode (front wheel moves ${Math.round(t.moved)} mm), build replay, share link and a ${t.rows}-row CSV (${t.total} kg)`);
     }
+    if (id === "tysbyke") {
+      // motion written in the model: the cranks and wheels follow one clock, and nothing is rebuilt
+      const ride = await page.evaluate(async () => {
+        const turn = k => { const e = PIDE.view.bodies.find(b => b.key === k).obj.matrix.elements; return Math.atan2(e[1], e[0]) * 180 / Math.PI; }, builds = PIDE.rebuilds, was = PIDE.clock;
+        PIDE.setTime(0.25); const crank = turn("c:Cranks<1>"), wheel = turn("c:Rear Wheel<1>");
+        PIDE.play(); await new Promise(r => setTimeout(r, 500)); const playing = PIDE.clock.playing, moved = PIDE.clock.time; PIDE.play(false);
+        document.querySelector("#tlTime").value = 1; document.querySelector("#tlTime").dispatchEvent(new Event("input")); const scrubbed = PIDE.clock.time, shown = !document.querySelector("#timeline").hidden, text = document.querySelector("#tlNow").textContent;
+        PIDE.rewind(); return { motions: was.motions, length: was.length, crank, wheel, playing, moved, scrubbed, shown, text, home: turn("c:Cranks<1>"), rebuilt: PIDE.rebuilds - builds };
+      });
+      ok(ride.motions.join() === "pedalling,rear-rolling,front-rolling" && near(ride.crank, -90, 1e-6) && near(ride.wheel, -198 + 360, 1e-6) && ride.playing && ride.moved > 0.3 && !ride.rebuilt, `tysbyke rides: at a quarter of a second the cranks are a quarter turn on and the wheels ${Math.round(ride.wheel)}° round, play runs the clock (${ride.moved.toFixed(2)} s) and nothing is rebuilt`);
+      ok(ride.shown && ride.scrubbed === 1 && /^1\.0 \/ 10 s$/.test(ride.text) && near(ride.home, 0, 1e-6), "the bar under the view scrubs the time, and back-to-start puts the joints where the code has them");
+    }
     if (id === "fourplex") {
       const f = await page.evaluate(() => {
         const m = PIDE.model, v = m.values, d0 = PIDE.boxOf("c:Ground West Door<1>"); PIDE.joint("Hinge1", "angle", 90); const d1 = PIDE.boxOf("c:Ground West Door<1>"); PIDE.joint("Hinge1", "angle", 0);
@@ -272,6 +284,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // what a part is, beside its shape: a kind and a specification, shown in the tree and the parts list
       const said = await page.evaluate(() => { const p = PIDE.model.parts.find(q => q.name === "Solar Panels"), head = PIDE.bomCSV().split("\r\n")[0]; return { kind: p.kind, spec: p.spec, tree: PIDE.tree().some(t => /^solar Solar Panels<1> solar array/.test(t)), csv: /,Tag,Kind,/.test(head) && /peak-kilowatts/.test(head), kinds: PIDE.model.parts.filter(q => q.kind).length, checks: ["checked, passed", "analysis needed", "not checked"].map(st => PIDE.model.checks.filter(c => c.status === st).length + " " + st.replace("checked, ", "")).join(" · ") }; });
       ok(said.kind === "solar array" && said.spec.panels === 52 && near(said.spec["peak-kilowatts"], 20.8, 1e-9) && said.tree && said.csv && said.kinds === 5 && said.checks === "4 passed · 1 analysis needed · 1 not checked", `fourplex: parts say what they are (${said.kinds} of them; the solar array: ${said.spec.panels} panels, ${said.spec["peak-kilowatts"]} kW), in the tree and the parts list`);
+      const day = await page.evaluate(() => { const deep = () => { const b = PIDE.boxOf("c:Upper East Door<1>"); return b.max[2] - b.min[2]; }, at = () => PIDE.boxOf("c:Shutter<1>").min[0]; PIDE.setTime(0); const a = [deep(), at()]; PIDE.setTime(3); const b = [deep(), at()]; PIDE.setTime(5); const c = [deep(), at()]; const len = PIDE.clock.length; PIDE.rewind(); return { a, b, c, len }; });
+      ok(day.len === 10 && day.b[0] > day.a[0] + 500 && near(day.c[1] - day.a[1], 1800, 1) && day.b[1] > day.a[1] && day.b[1] < day.c[1], "fourplex: keyframes open a door and slide a shutter across through a ten-second day");
       ok(f.light && f.light.height === 68.5 && f.sunAt.join() === "0,68.5" && f.self, "fourplex: the model lights itself with its own midsummer sun (the word light), and its parts shade each other");
     }
     if (id === "house") {

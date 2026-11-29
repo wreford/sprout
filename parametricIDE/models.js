@@ -411,6 +411,11 @@ bike : assembly "Tysbyke"
   front-spin : hinge [fork axle, front-wheel axle, angle : 0, min : -180, max : 180]
   rear-tire-mount : coincident [rear-wheel axle, rear-tire axle]
   front-tire-mount : coincident [front-wheel axle, front-tire axle]
+  -- ride: press play under the view. The cranks turn once a second, and the wheels turn faster through the gearing.
+  gearing : 2.2
+  pedalling : animate [pedals, [time | time * -360]]
+  rear-rolling : animate [rear-spin, [time | time * -360 * gearing]]
+  front-rolling : animate [front-spin, [time | time * -360 * gearing]]
 `;
 
 const HOUSE = `-- A modern house: a white ground floor with a charcoal upper box that
@@ -847,6 +852,10 @@ fourplex : assembly "Efficient Fourplex"
   crowns : [add crown, add crown, add crown]
   tree-places : [lawn west-tree, lawn east-tree, lawn north-tree]
   planted : range 3 collect [number | [coincident [tree-places @ number, trunks @ number base], coincident [tree-places @ number, crowns @ number base]]]
+  -- a day in ten seconds: press play under the view. Someone comes home, and the shutters follow the sun across.
+  coming-home : animate [upper-east-swing, keyframes [[0, 0], [2, 85], [4, 85], [6, 0], [10, 0]]]
+  morning-shade : animate [ground-west-slide, keyframes [[0, 0], [5, shutter-width], [10, 0]]]
+  evening-shade : animate [upper-west-slide, keyframes [[0, shutter-width], [5, 0], [10, shutter-width]]]
 `;
 
 export const EXAMPLES = [
