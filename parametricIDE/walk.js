@@ -27,7 +27,7 @@ export class Walker {
     this.vy = 0; this.onGround = true; this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.last = 0; this.wantJump = false;
     this.ray = new THREE.Raycaster();
     // seen from behind: a blocky figure that walks, runs and jumps, and a camera that follows it (V switches)
-    this.third = false; this.facing = this.yaw; this.phase = 0; this.figure = figure(s); this.figure.visible = false;
+    this.third = false; this.facing = this.yaw + Math.PI; this.phase = 0; this.figure = figure(s); this.figure.visible = false;   // it faces into the model, away from the camera
   }
   setThird(on) { this.third = !!on; this.figure.visible = this.third; }
   solids() { return this.view.bodies.filter(b => b.shell && b.shell.visible !== false).map(b => b.shell); }

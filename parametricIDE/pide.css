@@ -438,3 +438,4 @@ body:not(.playing) .playMark{display:none}
 #walkView{position:absolute;right:60px;top:12px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}
 #walkRec{position:absolute;right:160px;top:12px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkRec.on{background:#fff;color:#111}
 @media (max-width:600px){#walkRec{right:12px;top:60px}#walkView{right:60px}}
+@media (max-width:900px){#viewPane.walking{position:fixed;inset:0;height:auto;min-height:0;z-index:60}#viewPane.walking #statusBar{display:none}#viewPane.walking #vp{bottom:0}}
