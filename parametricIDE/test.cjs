@@ -516,9 +516,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const aimed = !!PIDE.walkAim(), before = PIDE.boxOf("c:Front Door<1>"); PIDE.walkUse(); await wait(1200); const after = PIDE.boxOf("c:Front Door<1>");
         const opened = Math.abs(after.min[0] - before.min[0]) + Math.abs(after.max[2] - before.max[2]);
         // walk at the wall beside the door: the walls stop you short of it
-        PIDE.walkUse(); await wait(1200); const plane = (door.min[thin] + door.max[thin]) / 2, gap0 = Math.abs([w.feet.x, 0, w.feet.z][thin] - plane);
-        face(); w.pitch = 0; const at = w.feet.clone(); w.keys.add("w"); await wait(4000); w.keys.clear(); const went = w.feet.distanceTo(at), gap = Math.abs([w.feet.x, 0, w.feet.z][thin] - plane);
-        w.wantJump = true; await wait(120); const rose = w.feet.y - at.y; await wait(1500); const back = Math.abs(w.feet.y - at.y);
+        PIDE.playClick("Front Door<1>"); await wait(1200); const plane = (door.min[thin] + door.max[thin]) / 2, gap0 = Math.abs([w.feet.x, 0, w.feet.z][thin] - plane);
+        face(); w.pitch = 0; const at = w.feet.clone(); w.keys.add("w"); for (let i = 0; i < 120; i++) { w.step(w.last + 50); if (i % 10 === 0) await wait(0); } w.keys.clear(); const went = w.feet.distanceTo(at), gap = Math.abs([w.feet.x, 0, w.feet.z][thin] - plane);
+        const stand = w.feet.y; w.wantJump = true; for (let i = 0; i < 3; i++) w.step(w.last + 50); const rose = w.feet.y - stand; for (let i = 0; i < 40; i++) w.step(w.last + 50); const back = Math.abs(w.feet.y - stand);
         PIDE.stopWalk(); return { scale: w.scale, aimed, opened: Math.round(opened), went: Math.round(went), gap0: Math.round(gap0), gap: Math.round(gap), rose: Math.round(rose), back: Math.round(back), playing: PIDE.playing, walking: !!PIDE.view.walk };
       });
       ok(walked.scale === 1 && walked.aimed && walked.opened > 100 && walked.went > 1000 && walked.gap > 250 && walked.gap < 1000 && walked.rose > 100 && walked.back < 50 && !walked.walking && !walked.playing,
@@ -531,7 +531,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await page.click('#ctxMenu button:has-text("Cut a section")'); await page.waitForTimeout(200);
       const cut = await page.evaluate(() => { const s = PIDE.view.section; PIDE.sectionThrough(null); return { s, gone: !PIDE.view.section, shut: document.querySelector("#ctxMenu").hidden }; });
       const t0 = await page.evaluate(() => PIDE.view.controls.target.toArray());
-      await page.mouse.down({ button: "middle" }); await page.mouse.up({ button: "middle" }); await page.waitForTimeout(600);
+      await page.mouse.move(...at); await page.mouse.down({ button: "middle" }); await page.mouse.up({ button: "middle" }); await page.waitForTimeout(600);
       const t1 = await page.evaluate(() => PIDE.view.controls.target.toArray());
       ok(menu.includes("Hide it") && menu.includes("Walk from here") && menu.includes("Download it as an STL") && cut.s && cut.s.at > 0 && cut.s.at < 1 && cut.gone && cut.shut && Math.hypot(t1[0] - t0[0], t1[1] - t0[1], t1[2] - t0[2]) > 100,
         `right click: a menu of ${menu.length} things to do with the part (${menu.slice(0, 3).join(", ")}…), a section through the point clicked; a middle click turns the view about that point`);

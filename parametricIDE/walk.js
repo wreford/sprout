@@ -32,7 +32,7 @@ export class Walker {
   // the nearest thing along a ray, or Infinity
   _cast(from, dir, far, solids) { this.ray.set(from, dir); this.ray.far = far; const h = this.ray.intersectObjects(solids, false)[0]; return h ? h : null; }
   step(now) {
-    const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 0; this.last = now;
+    const dt = this.last ? Math.max(0, Math.min(0.05, (now - this.last) / 1000)) : 0; this.last = now;
     const solids = this.solids(), s = this.scale;
     // which way the keys (or the stick) say, turned to where the person faces
     let fx = 0, fz = 0; const k = this.keys;
