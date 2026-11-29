@@ -265,10 +265,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const [picture] = await Promise.all([page.waitForEvent("download"), page.click('#exportMenu [data-do="png"]')]);
   await page.click("#bExport");
   const [numbers] = await Promise.all([page.waitForEvent("download"), page.click('#exportMenu [data-do="numbers"]')]);
-  const png = fs.readFileSync(await picture.path()), named = JSON.parse(fs.readFileSync(await numbers.path(), "utf8"));
+  const png = fs.readFileSync(await picture.path()), numbersText = fs.readFileSync(await numbers.path(), "utf8"), named = Object.fromEntries(numbersText.split("\n").filter(l => l && !l.startsWith("--")).map(l => /^([\w-]+) : (\S+)/.exec(l)).filter(Boolean).map(m => [m[1], /^-?[\d.e-]+$/.test(m[2]) ? +m[2] : m[2]]));
   const told = await page.evaluate(() => (PIDE.select(null), { summary: PIDE.summary(), bar: document.querySelector("#sbMid").textContent, shut: document.querySelector("#exportMenu").hidden, values: PIDE.model.values, parts: PIDE.model.parts.map(p => p.name) }));
-  ok(png.length > 5000 && png.slice(1, 4).toString() === "PNG" && /-view\.png$/.test(picture.suggestedFilename()) && /-numbers\.json$/.test(numbers.suggestedFilename()) && Object.keys(named).length > 3 && Object.entries(named).every(([k, v]) => typeof v !== "number" || Math.abs(v - told.values[k]) < 1e-5) && told.shut,
-    `Export: a PNG of the view (${Math.round(png.length / 1024)} KB) and the ${Object.keys(named).length} named values as JSON, and the menu closes after`);
+  ok(png.length > 5000 && png.slice(1, 4).toString() === "PNG" && /-view\.png$/.test(picture.suggestedFilename()) && /-numbers\.sp$/.test(numbers.suggestedFilename()) && numbersText.startsWith("-- ") && Object.keys(named).length > 3 && Object.entries(named).every(([k, v]) => typeof v !== "number" || Math.abs(v - told.values[k]) < 1e-5) && told.shut,
+    `Export: a PNG of the view (${Math.round(png.length / 1024)} KB) and the ${Object.keys(named).length} named values as Sprout (name : value, with the line each came from), and the menu closes after`);
   ok(told.parts.every(p => told.summary.includes("- " + p)) && /^Overall [\d.]+ × [\d.]+ × [\d.]+ mm$/m.test(told.summary) && /^About [\d.,]+ (g|kg|t) in \w+/m.test(told.summary) && /^Joints$/m.test(told.summary) && / · about [\d.,]+ (g|kg|t) in \w+/.test(told.bar),
     `the summary in words names every part, the overall size, the mass and the joints, and the status bar says the mass (${(/about [^·]+/.exec(told.bar) || [""])[0].trim()})`);
   // every part as its own STL, and the whole as an OBJ with colours: each a zip, read back here entry by entry

@@ -746,6 +746,13 @@ function numbersOut() {
   const out = {}; for (const n of model.names) { const v = model.values[n.name]; if (typeof v === "number" || typeof v === "string" || typeof v === "boolean") out[n.name] = typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v; }
   return out;
 }
+// the same numbers written as Sprout, the model's own language: one `name : value` a line, each with the line it
+// was worked out on, so the file can be opened, pasted above a model, or read by another program
+function numbersSprout() {
+  const lit = v => typeof v === "string" ? JSON.stringify(v) : typeof v === "boolean" ? String(v) : String(v), at = new Map(model.names.map(n => [n.name, n.line]));
+  const rows = Object.entries(numbersOut()).map(([k, v]) => [`${k} : ${lit(v)}`, at.get(k)]), w = Math.max(0, ...rows.map(r => r[0].length)) + 2;
+  return [`-- ${model.assembly ? model.assembly.name : doc.title}: its numbers as Xtrůd worked them out`, `-- each line says where in ${fileBase()}.sp it comes from`, "", ...rows.map(([t, line]) => line ? t.padEnd(w) + `-- line ${line}` : t)].join("\n") + "\n";
+}
 // the model in words: what it is made of, how big, how heavy, what moves and what was checked
 function summary() {
   const n = v => Math.round(v).toLocaleString("en-US"), size = b => b.max.map((v, i) => fmt(v - b.min[i], 1)).join(" × ") + " mm", lines = [];
@@ -787,7 +794,7 @@ const exportDo = {
   parts: async () => { const { blob, count } = await partsZip(); save(blob, `${fileBase()}-parts.zip`); toast(`${count} part${count === 1 ? "" : "s"}, each an STL of its own, in one zip`); },
   obj: async () => { save(await objZip(), `${fileBase()}-obj.zip`); toast("OBJ downloaded with its colours (a zip of the .obj and its .mtl)"); },
   png: async () => { save(await viewImage(), `${fileBase()}-view.png`); toast("A picture of the view was downloaded"); },
-  numbers: () => { save(new Blob([JSON.stringify(numbersOut(), null, 2) + "\n"], { type: "application/json" }), `${fileBase()}-numbers.json`); toast(`${Object.keys(numbersOut()).length} named values saved as JSON`); },
+  numbers: () => { const n = Object.keys(numbersOut()).length; save(new Blob([numbersSprout()], { type: "text/plain" }), `${fileBase()}-numbers.sp`); toast(`${n} named values saved as Sprout, ready to paste into a model`); },
   summary: async () => { const text = summary(); try { await navigator.clipboard.writeText(text); toast("A summary of the model is on the clipboard"); } catch (e) { prompt("Copy this:", text); } },
 };
 // the Export menu opens under its button, or under More on a phone, where the button is put away
@@ -1414,7 +1421,7 @@ window.PIDE = {
   boxOf(key) { const b = view.boxOf(key); return b && { min: b.min.toArray(), max: b.max.toArray() }; },
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
-  stl: () => stlBuffer(), numbersOut, summary, exportDo, objZip, partsZip, view, setRollback,
+  stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
   importFile, textSize, openCode, codeDo, playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
