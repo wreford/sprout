@@ -18,25 +18,30 @@ export function plan(asm) {
   if (!packages.length) return null;
   const by = new Map([...packages, ...gates].map(x => [x.name, x])), isGate = x => x.what !== undefined;
   const first = Math.min(...packages.map(p => p.start), ...gates.map(g => g.by)), last = Math.max(...packages.map(p => p.finish));
-  const followers = new Map(packages.map(p => [p.name, []]));
-  for (const p of packages) for (const a of p.after) if (followers.has(a)) followers.get(a).push(p);
+  const followers = new Map(packages.map(p => [p.name, []])), linksOf = p => p.links || p.after.map(name => ({ name, type: "FS", lag: 0 }));
+  for (const p of packages) for (const l of linksOf(p)) if (followers.has(l.name)) followers.get(l.name).push({ q: p, type: l.type, lag: l.lag });
   const length = p => Math.max(1, workdays(p.finish) - workdays(p.start - 1));
   // latest finish, as a count of working days, from the end backwards: the working day before the latest start of
   // whatever follows soonest
   const latest = new Map(), lateFinish = p => {
     if (latest.has(p.name)) return latest.get(p.name);
     latest.set(p.name, workdays(last));   // guards a loop; the bridge only lets a package come after ones made above it
-    const f = Math.min(workdays(last), ...followers.get(p.name).map(q => lateFinish(q) - length(q)));
+    // by the kind of link: finish to start, it must end before the follower's latest start (less any wait); start to
+    // start, it must start by then, so it may end its own length later; finish to finish, it ends by the follower's end
+    const f = Math.min(workdays(last), ...followers.get(p.name).map(({ q, type, lag }) => type === "SS" ? lateFinish(q) - length(q) - lag + length(p) : type === "FF" ? lateFinish(q) - lag : lateFinish(q) - length(q) - lag));
     latest.set(p.name, f); return f;
   };
   const rows = packages.map(p => ({ ...p, days: length(p), slack: lateFinish(p) - workdays(p.finish) }));
   for (const r of rows) r.critical = r.slack <= 0;
   // out of order: starting before something it comes after is planned to finish, or before a gate is due
   const problems = [];
-  for (const p of packages) for (const a of p.after) {
+  const waits = lag => lag ? `, and ${lag} working day${lag === 1 ? "" : "s"} more` : "";
+  for (const p of packages) for (const { name: a, type, lag } of linksOf(p)) {
     const x = by.get(a); if (!x) continue;
     if (isGate(x)) { if (p.start < x.by) problems.push({ kind: "gate", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to start ${dayText(p.start, false)}, before ${x.name} is due (${dayText(x.by, false)})` }); }
-    else if (p.start <= x.finish) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to start ${dayText(p.start, false)}, before ${x.name} finishes (${dayText(x.finish, false)})` });
+    else if (type === "SS") { if (p.start < x.start || workdays(p.start - 1) - workdays(x.start - 1) < lag) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to start ${dayText(p.start, false)}, before ${x.name} starts (${dayText(x.start, false)})${waits(lag)}` }); }
+    else if (type === "FF") { if (p.finish < x.finish || workdays(p.finish) - workdays(x.finish) < lag) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to finish ${dayText(p.finish, false)}, before ${x.name} finishes (${dayText(x.finish, false)})${waits(lag)}` }); }
+    else if (p.start <= x.finish || workdays(p.start - 1) - workdays(x.finish) < lag) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to start ${dayText(p.start, false)}, before ${x.name} finishes (${dayText(x.finish, false)})${waits(lag)}` });
   }
   return { first, last, days: last - first + 1, rows, gates, by, problems };
 }
@@ -48,7 +53,10 @@ export function standing(pl, name, day, real) {
   const p = pl.by.get(name); if (!p) return "not started";
   if (p.what !== undefined) return real ? (p.passed ? "passed" : day > p.by ? "late" : "open") : day >= p.by ? "passed" : "open";
   if (!real) return day < p.start ? "not started" : day > p.finish ? "done" : "in progress";
-  const before = p.after.map(a => standing(pl, a, day, true)), ready = before.every(s => s === "done" || s === "passed");
+  // ready: what it waits for has finished (or passed); for start to start, only started; finish to finish does not hold the start
+  const links = p.links || p.after.map(name => ({ name, type: "FS" })), before = links.map(l => standing(pl, l.name, day, true));
+  const began = name => { const q = pl.by.get(name); return q && (q.what !== undefined ? q.passed : q.started !== null && q.started <= day); };
+  const ready = links.every((l, i) => l.type === "FF" || (l.type === "SS" ? began(l.name) : before[i] === "done" || before[i] === "passed"));
   if (p.finished !== null && p.finished <= day) return ready ? "done" : "done out of order";
   if (p.started !== null && p.started <= day) return day > p.finish ? "late" : "in progress";
   if (!ready && day >= p.start && before.some(s => s === "open" || s === "late")) return "held";

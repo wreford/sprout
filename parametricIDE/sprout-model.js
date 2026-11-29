@@ -138,6 +138,13 @@ explode : [component by | [explode : component, by : by]]
 -- before it (packages and gates). started and finished are the days it really did, filled in as they happen. room
 -- is how far round what it installs the crew needs to work, in mm.
 package : [area start finish installs : [] after : [] started : false finished : false room : 500 | [package : area, start : start, finish : finish, installs : installs, after : after, started : started, finished : finished, room : room]]
+-- what a package waits for. In after : [groundworks] it starts once groundworks has finished. starts-with lets two run
+-- together (it starts once the other has started); finishes-with ties their ends (it finishes once the other has);
+-- days-after waits that many working days more after the other finishes (concrete curing, paint drying). starts-with
+-- and finishes-with take a wait too: starts-with [walls, 2].
+starts-with : [work | [link : "start to start", work : work]]
+finishes-with : [work | [link : "finish to finish", work : work]]
+days-after : [work days | [link : "finish to start", work : work, lag : days]]
 -- a gate: something that must be true before work can go on (drawings issued, steel on site), and the day it is due
 gate : [what by passed : false | [gate : what, by : by, passed : passed]]
 
@@ -575,7 +582,15 @@ export function buildSprout(src, api0) {
             const real = k => { const x = field(v, k); return x && typeof x.days === "number" ? x.days : null; };
             const p = { name: code, area: String(field(v, "package")), start: day(field(v, "start"), "the start"), finish: day(field(v, "finish"), "the finish"), started: real("started"), finished: real("finished"), room: num(field(v, "room"), "room"), line: fline,
               installs: listOf(field(v, "installs")).map(c => { const comp = comps.get(field(c, "component-id")); if (!comp) throw new Error("installs takes components added above"); return comp.name; }),
-              after: listOf(field(v, "after")).map(a => { const n = workOf.get(a); if (!n) throw new Error("after takes packages and gates made above"); return n; }) };
+              links: listOf(field(v, "after")).map(a => {
+                // a package or gate itself (finish to start), or one of the link words, which may carry a wait in working days
+                const kind = field(a, "link"), TYPES = { "finish to start": "FS", "start to start": "SS", "finish to finish": "FF" };
+                let work = kind ? field(a, "work") : a, lag = kind ? field(a, "lag") : 0;
+                if (kind && isList(work)) { const both = parts(work); work = both[0]; lag = both[1]; }
+                const n = workOf.get(work); if (!n) throw new Error("after takes packages and gates made above, or starts-with, finishes-with and days-after of them");
+                return { name: n, type: kind ? TYPES[kind] : "FS", lag: lag === undefined || lag === null ? 0 : num(lag, "the wait in working days") };
+              }) };
+            p.after = p.links.map(l => l.name);
             if (p.finish < p.start) throw new Error("a package finishes on or after the day it starts");
             if (p.finished !== null && p.started === null) throw new Error("a package that has finished has started: give it started too");
             workOf.set(v, code); A.packages.push(p);

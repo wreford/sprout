@@ -104,6 +104,9 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
   that day. It saves for Primavera P6 (an XER with activities, actuals and links) and as a CSV with P6's columns,
   which other planning tools read; the XER reads back in through Import P6. When parts are priced, the chart ends in
   an S-curve: the money spent by each day, each package's priced components spread over its working days.
+- Links as P6 has them, in a package's after: `starts-with [walls, 2]` (start to start), `finishes-with roof` (finish to
+  finish), `days-after [slab, 7]` (finish to start with a wait in working days); plain names stay finish to start.
+  Float is worked through each kind, a wait not met is reported, and they go out to P6 as SS, FF and FS with lags.
 - Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,
   per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face, as a sheet
   (the volume over the thinnest side), so a wall is priced by its face. `allowance` and `markup` at the top level, in

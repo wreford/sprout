@@ -68,10 +68,12 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
   });
   // what waits for what: finish to start, from the end of one bar to the start of the next
   const at = new Map(rows.map((r, i) => [r.name, i]));
-  for (const r of rows) if (r.kind === "package") for (const a of r.after) {
-    const i = at.get(a), j = at.get(r.name); if (i === undefined) continue; const p = rows[i];
-    const x1 = p.kind === "gate" ? x(p.by) + dayWidth / 2 + 8 : x(p.finish + 1), y1 = y(i) + ROW / 2, x2 = x(r.start), y2 = y(j) + ROW / 2, bend = Math.max(x1 + 6, Math.min(x2 - 6, x1 + 10));
-    out.push(`<path d="M${x1} ${y1}H${bend}V${y2}H${x2 - 1}" class="link${r.critical && (p.critical || p.kind === "gate") ? " critical" : ""}${x2 < x1 ? " late" : ""}" marker-end="url(#ga)"/>`);
+  for (const r of rows) if (r.kind === "package") for (const { name: a, type, lag } of (r.links || r.after.map(name => ({ name, type: "FS", lag: 0 })))) {
+    const i = at.get(a), j = at.get(r.name); if (i === undefined) continue; const p = rows[i], y1 = y(i) + ROW / 2, y2 = y(j) + ROW / 2, cls = `link${r.critical && (p.critical || p.kind === "gate") ? " critical" : ""}`;
+    if (type === "SS" && p.kind !== "gate") { const x1 = x(p.start), x2 = x(r.start), left = Math.min(x1, x2) - 8; out.push(`<path d="M${x1} ${y1}H${left}V${y2}H${x2 - 1}" class="${cls}${x2 < x1 ? " late" : ""}" marker-end="url(#ga)"/>`); }
+    else if (type === "FF" && p.kind !== "gate") { const x1 = x(p.finish + 1), x2 = x(r.finish + 1), right = Math.max(x1, x2) + 8; out.push(`<path d="M${x1} ${y1}H${right}V${y2}H${x2 + 1}" class="${cls}${x2 < x1 ? " late" : ""}" marker-end="url(#ga)"/>`); }
+    else { const x1 = p.kind === "gate" ? x(p.by) + dayWidth / 2 + 8 : x(p.finish + 1), x2 = x(r.start), bend = Math.max(x1 + 6, Math.min(x2 - 6, x1 + 10)); out.push(`<path d="M${x1} ${y1}H${bend}V${y2}H${x2 - 1}" class="${cls}${x2 < x1 ? " late" : ""}" marker-end="url(#ga)"/>`); }
+    if (lag) out.push(`<text x="${x(r.start) - 4}" y="${y2 - 6}" class="lag" text-anchor="end">+${lag}d</text>`);
   }
   // the money: spent by each day as planned, rising as the packages that install priced parts are worked
   if (curve && curve.total > 0) {
@@ -100,7 +102,7 @@ export function toXER(pl, project = "XTRUD") {
     L.push(["%R", id.get(r.name), 1, r.name, gate ? r.what : r.area, gate ? "TT_FinMile" : "TT_Task", status, gate ? 0 : r.days * 8, xerDate(r.start), xerDate(r.finish), gate ? "" : xerDate(r.started), gate ? (r.passed ? xerDate(r.by) : "") : xerDate(r.finished), gate ? "" : r.slack * 8].join("\t"));
   }
   L.push("%T\tTASKPRED", "%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_type\tlag_hr_cnt");
-  let n = 1; for (const r of rows) if (r.kind === "package") for (const a of r.after) if (id.has(a)) L.push(["%R", n++, id.get(r.name), id.get(a), 1, "PR_FS", 0].join("\t"));
+  let n = 1; for (const r of rows) if (r.kind === "package") for (const l of (r.links || r.after.map(name => ({ name, type: "FS", lag: 0 })))) if (id.has(l.name)) L.push(["%R", n++, id.get(r.name), id.get(l.name), 1, "PR_" + l.type, l.lag * 8].join("\t"));
   L.push("%E");
   return L.join("\r\n") + "\r\n";
 }
@@ -110,7 +112,7 @@ export function toCSV(pl) {
   const L = [["Activity ID", "Activity Name", "Type", "Original Duration", "Start", "Finish", "Actual Start", "Actual Finish", "Total Float", "Predecessors"].join(",")];
   for (const r of buildOrder(pl)) {
     const gate = r.kind === "gate";
-    L.push([r.name, gate ? r.what : r.area, gate ? "Milestone" : "Task", gate ? 0 : r.days, dayISO(r.start), dayISO(r.finish), gate || r.started === null ? "" : dayISO(r.started), gate ? (r.passed ? dayISO(r.by) : "") : r.finished === null ? "" : dayISO(r.finished), gate ? "" : r.slack, gate ? "" : r.after.join(" ")].map(q).join(","));
+    L.push([r.name, gate ? r.what : r.area, gate ? "Milestone" : "Task", gate ? 0 : r.days, dayISO(r.start), dayISO(r.finish), gate || r.started === null ? "" : dayISO(r.started), gate ? (r.passed ? dayISO(r.by) : "") : r.finished === null ? "" : dayISO(r.finished), gate ? "" : r.slack, gate ? "" : (r.links || r.after.map(name => ({ name, type: "FS", lag: 0 }))).map(l => l.name + (l.type !== "FS" || l.lag ? ` ${l.type}${l.lag ? "+" + l.lag : ""}` : "")).join(" ")].map(q).join(","));
   }
   return L.join("\n") + "\n";
 }

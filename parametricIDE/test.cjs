@@ -717,6 +717,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     return { nearer: p0.distanceTo(a.centre) - p1.distanceTo(a.centre), turned, lifted, swung: p2.distanceTo(p1), back };
   });
   ok(through.nearer > 0 && Math.abs(through.turned - Math.PI / 12) < 1e-9 && through.lifted > 0 && through.swung > 1 && through.back < 1e-6, `the camera view: walking forward brings you ${Math.round(through.nearer)} mm nearer, the model turns 15° and rises, and Home puts it all back`);
+  // links as P6 has them: start to start with a wait, finish to finish, and finish to start with a wait; float worked
+  // out through each kind by hand (beside may start two working days after first starts, so first has none to spare;
+  // curing waits three working days after first, which the plan does not give it: three days of negative float)
+  const linked = await page.evaluate(async () => {
+    PIDE.setCode('block : part "Block"\n  body : extrude [rect [100, 100], 100]\nsite : assembly "Site"\n  one : add block\n  first : package ["A", 2027-03-01, 2027-03-05]\n  beside : package ["A", 2027-03-03, 2027-03-09, after : [starts-with [first, 2]]]\n  ending : package ["A", 2027-03-08, 2027-03-09, after : [finishes-with beside]]\n  curing : package ["A", 2027-03-08, 2027-03-09, after : [days-after [first, 3]]]\n');
+    await new Promise(r => setTimeout(r, 400)); const m = PIDE.model, rows = Object.fromEntries(PIDE.schedule.rows.map(r => [r.name, r.slack])), problems = PIDE.schedule.problems.map(p => p.a + ">" + p.b);
+    const xer = PIDE.toXER().split("%T\tTASKPRED")[1].split("\r\n").filter(l => l.startsWith("%R")).map(l => l.split("\t").slice(5).join(" ")), csv = PIDE.toCSV().split("\n").find(l => l.startsWith("beside,"));
+    localStorage.removeItem("pide.code.blank"); return { notes: m.notes.length, rows, problems, xer, csv };
+  });
+  ok(!linked.notes && linked.rows.first === -3 && linked.rows.beside === 0 && linked.rows.ending === 0 && linked.rows.curing === 0 && linked.problems.join() === "curing>first" && linked.xer.join() === "PR_SS 16,PR_FF 0,PR_FS 24" && /,first SS\+2$/.test(linked.csv),
+    `schedule links: starts-with, finishes-with and days-after; float through each (first ${linked.rows.first}: curing's wait is not met, and is reported); they go to P6 as SS, FF and FS with their waits in hours`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {
