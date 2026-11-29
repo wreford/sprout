@@ -97,6 +97,42 @@ export function createEditor(opts) {
     if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); if (!complete()) { ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); } }
     if (e.key === "Escape") ta.blur();
   });
+  // ---- editing keys: Ctrl+/ comments lines, Ctrl+D copies a line down, Alt+Up and Alt+Down move lines, Ctrl+G goes
+  // to a line, and brackets and quotes close themselves
+  const put = (from, to, text, selFrom, selTo) => {   // replace a stretch of the code, keeping the browser's own undo where it can
+    ta.focus(); ta.setSelectionRange(from, to);
+    let done = false; try { done = document.execCommand("insertText", false, text); } catch (e) {}
+    if (!done || ta.value.slice(from, from + text.length) !== text) { ta.setRangeText(text, from, to, "end"); ta.dispatchEvent(new Event("input")); }
+    ta.setSelectionRange(selFrom, selTo === undefined ? selFrom : selTo);
+  };
+  // the whole lines the selection touches
+  const linesAt = () => { const a = ta.selectionStart, b = ta.selectionEnd, from = code.lastIndexOf("\n", a - 1) + 1, last = b > a && code[b - 1] === "\n" ? b - 1 : b; let to = code.indexOf("\n", last); if (to < 0) to = code.length; return { from, to, text: code.slice(from, to) }; };
+  const PAIRS = { "[": "]", "(": ")", '"': '"' };
+  ta.addEventListener("keydown", e => {
+    const mod = e.ctrlKey || e.metaKey, a = ta.selectionStart, b = ta.selectionEnd, key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (mod && key === "/") {
+      e.preventDefault(); const L = linesAt(), rows = L.text.split("\n"), all = rows.every(r => !r.trim() || /^\s*--/.test(r));
+      const out = rows.map(r => !r.trim() ? r : all ? r.replace(/^(\s*)-- ?/, "$1") : r.replace(/^(\s*)/, "$1-- ")).join("\n");
+      put(L.from, L.to, out, L.from, L.from + out.length); return;
+    }
+    if (mod && key === "d") { e.preventDefault(); const L = linesAt(); put(L.to, L.to, "\n" + L.text, a + L.text.length + 1, b + L.text.length + 1); return; }
+    if (e.altKey && (key === "ArrowUp" || key === "ArrowDown")) {
+      e.preventDefault(); const L = linesAt();
+      if (key === "ArrowUp") { if (L.from === 0) return; const from = code.lastIndexOf("\n", L.from - 2) + 1, above = code.slice(from, L.from - 1); put(from, L.to, L.text + "\n" + above, a - above.length - 1, b - above.length - 1); }
+      else { if (L.to >= code.length) return; let to = code.indexOf("\n", L.to + 1); if (to < 0) to = code.length; const below = code.slice(L.to + 1, to); put(L.from, to, below + "\n" + L.text, a + below.length + 1, b + below.length + 1); }
+      return;
+    }
+    if (mod && key === "g") {
+      e.preventDefault(); const n = parseInt(prompt("Go to line", String(lineOfOffset(a))), 10); if (!(n > 0)) return;
+      const rows = code.split("\n"), k = Math.min(rows.length, n), at = rows.slice(0, k - 1).reduce((sum, r) => sum + r.length + 1, 0);
+      ta.focus(); ta.setSelectionRange(at, at); goLine(k); return;
+    }
+    if (mod || e.altKey) return;
+    // a bracket or a quote brings its partner (and wraps what is selected); typing the partner steps over it; Backspace takes both
+    if (PAIRS[e.key] && (a !== b || !code[a] || /[\s\])},]/.test(code[a])) && !(e.key === '"' && a === b && /[\w"]/.test(code[a - 1] || ""))) { e.preventDefault(); put(a, b, e.key + code.slice(a, b) + PAIRS[e.key], a + 1, b + 1); return; }
+    if ((e.key === "]" || e.key === ")" || e.key === '"') && a === b && code[a] === e.key) { e.preventDefault(); ta.setSelectionRange(a + 1, a + 1); return; }
+    if (e.key === "Backspace" && a === b && a > 0 && PAIRS[code[a - 1]] && code[a] === PAIRS[code[a - 1]]) { e.preventDefault(); put(a - 1, a + 1, "", a - 1); }
+  });
   // ---- Tab completes the word before the cursor: the modelling words, Sprout's words and the names in the code.
   // One match finishes it; several finish what they share and are listed under the line
   function complete() {

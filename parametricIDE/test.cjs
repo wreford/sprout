@@ -200,6 +200,24 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   }
   ok(!!picked, `clicking the model selects what made it (${picked})`);
 
+  // ------------------------------------------------------------------ editing keys
+  console.log("keys");
+  {
+    const before = await page.evaluate(() => PIDE.code), lineOf = n => page.evaluate(n => PIDE.code.split("\n")[n], n);
+    const caret = n => page.evaluate(n => { const ta = document.querySelector("#ta"), at = PIDE.code.split("\n").slice(0, n).reduce((s, l) => s + l.length + 1, 0); ta.focus(); ta.setSelectionRange(at, at); }, n);
+    const row = await page.evaluate(() => PIDE.code.split("\n").findIndex(l => /^width : 80/.test(l))), was = await lineOf(row), below = await lineOf(row + 1);
+    await caret(row); await page.keyboard.press("Control+/"); const commented = await lineOf(row); await page.keyboard.press("Control+/"); const back = await lineOf(row);
+    await caret(row); await page.keyboard.press("Control+d"); const copy = [await lineOf(row), await lineOf(row + 1)];
+    await page.keyboard.press("Alt+ArrowDown"); const moved = [await lineOf(row + 1), await lineOf(row + 2)];
+    await page.evaluate(code => PIDE.setCode(code), before);
+    await page.evaluate(() => { const ta = document.querySelector("#ta"); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
+    await page.keyboard.type("spare : rect [1, 2"); const typed = await page.evaluate(() => PIDE.code.split("\n").pop()); await page.keyboard.type("]"); const closed = await page.evaluate(() => [PIDE.code.split("\n").pop(), document.querySelector("#ta").selectionStart === PIDE.code.length]);
+    await page.keyboard.type(" + (circle 3"); const pair = await page.evaluate(() => PIDE.code.split("\n").pop());
+    await page.evaluate(code => PIDE.setCode(code), before); await page.evaluate(() => { localStorage.removeItem("pide.code.hinge"); document.activeElement.blur(); });
+    ok(commented === "-- " + was && back === was && copy[0] === was && copy[1] === was && moved[0] === below && moved[1] === was, "editing keys: Ctrl+/ comments a line and uncomments it, Ctrl+D copies it down, Alt+Down moves it");
+    ok(typed === "spare : rect [1, 2]" && closed[0] === "spare : rect [1, 2]" && closed[1] && pair === "spare : rect [1, 2] + (circle 3)", "editing keys: a bracket brings its partner, and typing the partner steps over it");
+  }
+
   // ------------------------------------------------------------------ an error keeps the last good model
   console.log("errors");
   const good = await page.evaluate(() => PIDE.model.parts.length);

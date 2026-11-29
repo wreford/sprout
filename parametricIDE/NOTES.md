@@ -88,7 +88,11 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
 - **A character's width is measured in the code's own font.** It was measured in the page's, which is wider, so
   handles, line-end values and bracket marks sat further right the further along a line they were.
 
-## 100 small ideas (built one at a time, each pushed on its own; 1 to 42 done, paused for the move to Sprout)
+## 100 small ideas (built in small pushes; picked up again once the fifty were done)
+
+Done: 1 to 42 · 51 · 57 to 60 · and, by way of the fifty improvements: 61 (round-rect), 70 (plane-through), 72 (the
+gearbox), 74 (the wind turbine), 75 (the robot arm), 88 (rebuild time in the status bar), 91 (a slider on any number).
+The list below was written when models were JavaScript; where it says sketch.x or part.x, read the Sprout word.
 
 View: 1 back/left/bottom views on 4/5/6 · 2 double-click a part to zoom to it · 3 auto-spin (T) · 4 hide a component (H), show all (Shift+H) · 5 isolate (U) · 6 x-ray a component (X) · 7 grid scales to the model · 8 copy the view to the clipboard (Ctrl+Shift+C) · 9 fullscreen viewport (Shift+F) · 10 remember the camera per model
 
