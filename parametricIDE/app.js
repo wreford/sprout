@@ -565,6 +565,20 @@ $("#ganttBody").addEventListener("pointerup", () => {
   const start = d.end ? d.start : d.start + d.moved, finish = Math.max(start, d.finish + d.moved);
   if (moveDates(d.name, start, finish)) toast(`${d.name} now ${dayText(start, false)} to ${dayText(finish, false)}: written into the code`); else drawGantt();
 });
+// a right click on a package in the Gantt: move it, stretch it, find it
+$("#ganttBody").addEventListener("contextmenu", e => {
+  e.preventDefault(); const row = e.target.closest("[data-name], [data-bar], [data-grip]"); if (!row || !sched) return;
+  const name = row.dataset.name || row.dataset.bar || row.dataset.grip, p = sched.by.get(name); if (!p) return;
+  const gate = p.what !== undefined, shift = (a, b) => () => moveDates(name, p.start + a, p.finish + b);
+  const items = [{ head: name, note: gate ? `gate · due ${dayText(p.by, false)}` : `${p.area} · ${dayText(p.start, false)} to ${dayText(p.finish, false)} · ${p.slack !== undefined ? (p.slack <= 0 ? "critical" : p.slack + " working days to spare") : ""}` }];
+  items.push(["Go to its line in the code", () => editor.goLine(p.line), ""]);
+  if (!gate) {
+    items.push(["Show its workspace on the model", () => planShow(name), ""], { line: true });
+    items.push(["A day later", shift(1, 1), ""], ["A day earlier", shift(-1, -1), ""], ["A week later", shift(7, 7), ""], ["A day longer", shift(0, 1), ""], ["A day shorter", () => p.finish > p.start && moveDates(name, p.start, p.finish - 1), ""]);
+  }
+  items.push({ line: true }, ["See the model on its first day", () => ganttDay(gate ? p.by : p.start), ""], [planAt.critical ? "Show every package" : "Show the critical path alone", () => { planAt.critical = !planAt.critical; planApply(); planPanel(); }, ""]);
+  openMenu(null, e, items);
+});
 $("#ganttZoomIn").onclick = () => { gantt.dayWidth = Math.min(48, gantt.dayWidth * 1.4); drawGantt(); };
 $("#ganttZoomOut").onclick = () => { gantt.dayWidth = Math.max(4, gantt.dayWidth / 1.4); drawGantt(); };
 $("#ganttReal").onclick = e => { const b = e.target.closest("button"); if (!b) return; planAt.real = b.dataset.r === "1"; planApply(); planPanel(); };
@@ -1424,8 +1438,8 @@ function menuFor(hit) {
   }
   return items;
 }
-function openMenu(hit, e) {
-  if (!model) return; const m = $("#ctxMenu"), list = menuFor(hit), acts = [];
+function openMenu(hit, e, given) {
+  if (!model) return; const m = $("#ctxMenu"), list = given || menuFor(hit), acts = [];
   m.innerHTML = list.map(it => it.head ? `<div class="head"><b>${esc(it.head)}</b>${it.note ? `<span>${esc(it.note)}</span>` : ""}</div>` : it.line ? "<hr>" : `<button data-i="${acts.push(it[1]) - 1}">${esc(it[0])}${it[2] ? `<kbd>${esc(it[2])}</kbd>` : ""}</button>`).join("");
   m.hidden = false; m.onclick = ev => { const b = ev.target.closest("[data-i]"); if (!b) return; m.hidden = true; acts[+b.dataset.i](); };
   const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(6, Math.min(e.clientX, innerWidth - w - 6)) + "px"; m.style.top = Math.max(6, Math.min(e.clientY, innerHeight - h - 6)) + "px";
