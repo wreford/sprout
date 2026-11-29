@@ -447,6 +447,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         return { currency: e.currency, unpriced: e.unpriced.map(u => u.name).join(), walls: row("Walls").amount, garden: row("Garden").quantity, glazing: row("Glazing").amount, shutters: row("Shutter").quantity, drawn: e.drawn, lines: e.lines.length, total: e.total }; });
       ok(cost.currency === "£" && cost.unpriced === "Crown" && near(cost.walls, 128.935 * 750, 50) && near(cost.garden, 495.2, 0.01) && near(cost.glazing, 38.88 * 750, 0.01) && cost.shutters === 4 && cost.lines === 8 && near(cost.total, (cost.drawn + 330000) * 1.075 * 1.1, 0.01) && cost.total > 700000 && cost.total < 850000,
         `fourplex estimate: £${Math.round(cost.total).toLocaleString("en-US")} in all (£${Math.round(cost.drawn).toLocaleString("en-US")} drawn), the lawn ${cost.garden.toFixed(1)} m², the glass ${(cost.glazing / 750).toFixed(2)} m², and only the crowns not priced`);
+      const grouped = await page.evaluate(async () => {
+        PIDE.toggleEstimate(true); const pick = by => { document.querySelector(`#costBy [data-by="${by}"]`).click(); return [...document.querySelectorAll("#costRows .crow .amt")].map(x => +x.textContent.replace(/[^0-9.]/g, "")); };
+        const packages = pick("package"), areas = pick("area"); pick("part"); const drawn = PIDE.estimate.drawn; PIDE.toggleEstimate(false); return { packages, areas, drawn };
+      });
+      const add = list => list.reduce((s, x) => s + x, 0);
+      ok(grouped.packages.length === 8 && grouped.areas.length === 5 && Math.abs(add(grouped.packages) - grouped.drawn) < 5 && Math.abs(add(grouped.areas) - grouped.drawn) < 5, `the estimate by package (8) and by work area (5), each adding up to the drawn work`);
     }
     if (id === "rack") {
       // the pipe-rack module: valve V-102 says what it is, its flanges are compared, the checks stand where they stand,

@@ -41,6 +41,18 @@ export function estimateOf(model) {
   }
   return { currency: (model.estimate && model.estimate.currency) || "", rows: rows.sort((a, b) => b.amount - a.amount), unpriced, drawn, lines, total: running, priced: rows.length };
 }
+// the drawn work grouped by what installs it: each package's priced components (and the work areas the packages are
+// in); what no package installs is listed apart, so the groups still add up to the drawn work
+export function byPackage(model) {
+  const asm = model.assembly; if (!asm || !(asm.packages || []).length) return null;
+  const comp = new Map(asm.comps.map(c => [c.name, c])), placed = new Set(), packages = [], areas = new Map();
+  for (const p of asm.packages) {
+    let sum = 0; for (const n of p.installs) { const c = comp.get(n), v = c && componentCost(model, c); if (v) sum += v; placed.add(n); }
+    packages.push({ name: p.name, area: p.area, amount: sum, line: p.line }); areas.set(p.area, (areas.get(p.area) || 0) + sum);
+  }
+  let rest = 0; for (const c of asm.comps) if (!placed.has(c.name)) { const v = componentCost(model, c); if (v) rest += v; }
+  return { packages, areas: [...areas].map(([area, amount]) => ({ area, amount })), rest };
+}
 // what one placed component costs (its part's price for one), for spreading the cost over the schedule
 export function componentCost(model, comp) {
   const p = model.parts[model.partOf.get(comp.part)]; if (!p || !p.price) return null;

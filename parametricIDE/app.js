@@ -4,7 +4,7 @@
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
 import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
-import { estimateOf, componentCost, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
+import { estimateOf, byPackage, componentCost, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
@@ -494,7 +494,16 @@ function estimatePanel() {
   estimated = estimateOf(model); const e = estimated, c = e.currency;
   if ($("#estimate").hidden) return;
   $("#costTotal").textContent = money(e.total, c);
-  $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.unit === "piece" ? `${r.count} piece${r.count === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))} at ${esc(money(r.rate, c))}/${esc(r.unit)}</small></span><span class="amt">${esc(money(r.amount, c))}</span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
+  // by part (the bill), by package or by work area (when the model has a schedule)
+  const groups = byPackage(model), view = groups ? estimatePanel.by || "part" : "part";
+  $("#costBy").hidden = !groups; for (const b of $("#costBy").children) b.classList.toggle("on", b.dataset.by === view);
+  if (view !== "part") {
+    const list = view === "package" ? groups.packages.map(p => ({ name: p.name, note: p.area, amount: p.amount, line: p.line })) : groups.areas.map(a => ({ name: a.area, note: (n => `${n} package${n === 1 ? "" : "s"}`)(groups.packages.filter(p => p.area === a.area).length), amount: a.amount }));
+    if (groups.rest > 0.005) list.push({ name: "Installed by no package", note: "priced parts no package installs", amount: groups.rest });
+    const top = Math.max(1, ...list.map(x => x.amount));
+    $("#costRows").innerHTML = list.sort((a, b) => b.amount - a.amount).map(x => `<div class="crow"${x.line ? ` data-line="${x.line}"` : ""}><span><b>${esc(x.name)}</b><small>${esc(x.note)}</small></span><span class="amt">${esc(money(x.amount, c))}</span><i style="width:${(x.amount / top * 100).toFixed(1)}%"></i></div>`).join("") +
+      `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div><p class="muted" style="font-size:11.5px;margin:6px 4px">Allowances and markups (${esc(money(e.total - e.drawn, c))}) are not spread over packages.</p>`;
+  } else $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.unit === "piece" ? `${r.count} piece${r.count === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))} at ${esc(money(r.rate, c))}/${esc(r.unit)}</small></span><span class="amt">${esc(money(r.amount, c))}</span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
     `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div>` +
     e.lines.map(l => `<div class="crow line" data-line="${l.line}"><span><b>${esc(l.what)}</b><small>${l.kind === "markup" ? `${l.percent}% of ${esc(money(l.on, c))}` : "allowance"}</small></span><span class="amt">${esc(money(l.amount, c))}</span></div>`).join("") +
     `<div class="csum total"><span>Total</span><span class="amt">${esc(money(e.total, c))}</span></div>`;
@@ -507,6 +516,7 @@ function toggleEstimate(open = $("#estimate").hidden) {
 }
 $("#vCost").onclick = () => toggleEstimate();
 $("#costClose").onclick = () => toggleEstimate(false);
+$("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
 $("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}-estimate.csv`); toast("Estimate saved as a CSV"); };
 $("#costSprout").onclick = () => { save(new Blob([estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}-estimate.sp`); toast("Estimate saved as Sprout"); };
