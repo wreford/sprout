@@ -28,7 +28,7 @@ const editor = createEditor({
   onDragStart: () => view.setOnion(true),
   onDragEnd: () => setTimeout(() => view.setOnion(false), 500),
 });
-const view = new Viewport($("#vp"), { onPick: hit => measuring ? measurePick(hit) : hit ? selectRec(hit.rec, hit.body) : select(null), onDim: line => { editor.goLine(line); } });
+const view = new Viewport($("#vp"), { onHover: (hit, e) => hoverTip(hit, e), crosshair: () => measuring, onPick: hit => measuring ? measurePick(hit) : hit ? selectRec(hit.rec, hit.body) : select(null), onDim: line => { editor.goLine(line); } });
 
 // ===================================================================== rebuilding
 let timer = 0, frame = 0;
@@ -616,6 +616,16 @@ function section() {
 }
 $("#secAxis").onclick = e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("#secAxis").children) x.classList.toggle("on", x === b); section(); };
 $("#secAt").oninput = section; $("#secFlip").onchange = section;
+// hover labels: the part (or component) under the pointer, the feature that made that face, and the part's volume
+function hoverTip(hit, e) {
+  const tip = $("#hoverTip");
+  if (!hit || !model || phone()) { tip.hidden = true; return; }
+  const p = model.parts[hit.body.partIndex], who = hit.body.comp ? hit.body.comp.name : p.name;
+  const named = hit.rec && Object.entries(model.values || {}).find(([, v]) => v === hit.rec);
+  tip.innerHTML = `<b>${esc(who)}</b>${hit.rec ? `<span>${esc(hit.rec.name)}${named ? " · " + esc(named[0]) : ""}</span>` : ""}<i>${fmt(p.volume / 1000, 1)} cm³${measuring ? " · click to measure" + (hit.snapped ? " (corner)" : "") : ""}</i>`;
+  const r = $("#viewPane").getBoundingClientRect(); tip.hidden = false;
+  tip.style.transform = `translate(${Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6)}px,${e.clientY - r.top + 16}px)`;
+}
 // measure: click two points on the model, corners snap
 let measuring = false, measured = [];
 function measureReadout() {

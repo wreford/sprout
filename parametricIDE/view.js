@@ -153,7 +153,8 @@ export class Viewport {
     let down = null;
     r.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY, e.button]; });
     r.domElement.addEventListener("pointerup", e => { if (down && down[2] === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4) this._pick(e); down = null; });
-    r.domElement.addEventListener("pointermove", e => { if (!down) this._hover(e); });
+    r.domElement.addEventListener("pointermove", e => { if (!down) this._hover(e); else if (this.opts.onHover) this.opts.onHover(null, e); });
+    r.domElement.addEventListener("pointerleave", e => { if (this.opts.onHover) this.opts.onHover(null, e); });
     new ResizeObserver(() => this.resize()).observe(el);
     this.resize();
     const loop = () => { requestAnimationFrame(loop); if (this.driver) this.driver(performance.now()); else { this._tween(); this.controls.update(); } this.render(); };
@@ -585,5 +586,5 @@ export class Viewport {
     return { body, rec: run && run.rec, point: hit.point, snapped: !!snap };
   }
   _pick(e) { const h = this._hit(e); this.opts.onPick && this.opts.onPick(h); }
-  _hover(e) { const h = this._hit(e); this.renderer.domElement.style.cursor = h ? "pointer" : ""; }
+  _hover(e) { const h = this.cap ? null : this._hit(e); this.renderer.domElement.style.cursor = h ? (this.opts.crosshair && this.opts.crosshair() ? "crosshair" : "pointer") : ""; if (this.opts.onHover) this.opts.onHover(h, e); }
 }

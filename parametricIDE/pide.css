@@ -242,5 +242,7 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 .measure{position:absolute;left:0;top:0;padding:4px 8px;border-radius:7px;background:#ff3d7f;color:#fff;font:700 12px var(--sans);white-space:nowrap;pointer-events:none;box-shadow:0 3px 10px #0004;z-index:2}
 .measure.cog{background:#111;font-size:11px}
 #massMat button{flex:1 0 30%}
+#hoverTip{position:absolute;left:0;top:0;z-index:5;pointer-events:none;padding:6px 9px;border-radius:8px;background:#15191fe8;color:#fff;font:12px var(--sans);box-shadow:0 4px 14px #0005;display:flex;flex-direction:column;gap:1px;max-width:260px}
+#hoverTip[hidden]{display:none}#hoverTip b{font-weight:700}#hoverTip span{color:#9fc3ff;font-size:11px}#hoverTip i{font-style:normal;color:#aab4c0;font-size:11px}
 #measBtn.on{background:#ff3d7f;border-color:#ff3d7f;color:#fff}
 #vp canvas.capturing{object-fit:contain;background:#0b0e13}
