@@ -26,7 +26,10 @@ export class Walker {
     this.yaw = Math.atan2(from.x, from.z); this.pitch = s < 1 ? -0.12 : -0.05;
     this.vy = 0; this.onGround = true; this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.last = 0; this.wantJump = false;
     this.ray = new THREE.Raycaster();
+    // seen from behind: a blocky figure that walks, runs and jumps, and a camera that follows it (V switches)
+    this.third = false; this.facing = this.yaw; this.phase = 0; this.figure = figure(s); this.figure.visible = false;
   }
+  setThird(on) { this.third = !!on; this.figure.visible = this.third; }
   solids() { return this.view.bodies.filter(b => b.shell && b.shell.visible !== false).map(b => b.shell); }
   look(dx, dy) { this.yaw -= dx * 0.0032; this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dy * 0.0032)); }
   // the nearest thing along a ray, or Infinity
@@ -63,12 +66,36 @@ export class Walker {
     if (this.vy > 0) { const top = this._cast(this.feet.clone().setY(this.feet.y + this.eye * 0.9), new THREE.Vector3(0, 1, 0), this.eye * 0.2 + this.vy * dt, solids); if (top) this.vy = 0; }
     this.feet.y = y;
     const cam = this.cam; cam.aspect = this.view.w / this.view.h; cam.updateProjectionMatrix();
-    cam.position.set(this.feet.x, this.feet.y + this.eye, this.feet.z); cam.rotation.set(this.pitch, this.yaw, 0);
     this.moving = !!len;
+    // the figure: it turns to the way it walks, swings its arms and legs as it goes, and throws its arms up in the air
+    const f = this.figure; f.position.copy(this.feet);
+    if (len) { const want = Math.atan2(move.x, move.z); let d = want - this.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); this.facing += d * Math.min(1, dt * 12); }
+    f.rotation.y = this.facing; this.phase += dt * (len ? 9 * run : 0);
+    const swing = len ? Math.sin(this.phase) * 0.7 : 0, air = !this.onGround;
+    f.userData.legs[0].rotation.x = air ? -0.5 : swing; f.userData.legs[1].rotation.x = air ? 0.3 : -swing;
+    f.userData.arms[0].rotation.x = air ? -2.6 : -swing; f.userData.arms[1].rotation.x = air ? -2.6 : swing;
+    if (!this.third) { cam.position.set(this.feet.x, this.feet.y + this.eye, this.feet.z); cam.rotation.set(this.pitch, this.yaw, 0); return; }
+    // the camera behind and above, drawn in short of any wall between it and the figure
+    const target = this.feet.clone().setY(this.feet.y + this.eye * 0.85), back = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), -Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
+    let far = 3400 * s; const block = this._cast(target, back.clone().normalize(), far, solids); if (block) far = Math.max(300 * s, block.distance - 120 * s);
+    cam.position.copy(target).addScaledVector(back.normalize(), far); cam.lookAt(target);
   }
   // what is straight ahead, under the cross in the middle, within reach
   ahead(reach = 3000) {
-    this.ray.setFromCamera(new THREE.Vector2(0, 0), this.cam); this.ray.far = reach * this.scale;
+    this.ray.setFromCamera(new THREE.Vector2(0, 0), this.cam); this.ray.far = reach * this.scale + (this.third ? this.cam.position.distanceTo(this.feet) : 0);
     const hit = this.ray.intersectObjects(this.solids(), false)[0]; return hit ? { body: hit.object.userData.body, point: hit.point, distance: hit.distance } : null;
   }
+}
+
+// a person made of blocks, standing on its feet at the origin, facing +Z; s is the person's scale (1: 1.7 m tall)
+function figure(s) {
+  const g = new THREE.Group(), mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }), box = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w * s, h * s, d * s), mat(c));
+  const limb = (w, h, d, c, x, y) => { const pivot = new THREE.Group(); pivot.position.set(x * s, y * s, 0); const m = box(w, h, d, c); m.position.y = -h * s / 2; pivot.add(m); g.add(pivot); return pivot; };
+  const legs = [limb(170, 800, 200, 0x3a3a3a, -100, 800), limb(170, 800, 200, 0x3a3a3a, 100, 800)];
+  const torso = box(420, 600, 240, 0xd0d0d0); torso.position.y = 1100 * s; g.add(torso);
+  const arms = [limb(130, 560, 160, 0xd0d0d0, -285, 1370), limb(130, 560, 160, 0xd0d0d0, 285, 1370)];
+  const head = box(260, 260, 260, 0xf0f0f0); head.position.y = 1550 * s; g.add(head);
+  const eyes = box(160, 30, 10, 0x222222); eyes.position.set(0, 1575 * s, 132 * s); g.add(eyes);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData = { legs, arms }; return g;
 }

@@ -525,7 +525,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         `Play shows what is interactive: the button rings with ${shows.before.tries} things to try, marks name ${shows.marks.join(" and ")}, they glow, clicking a mark works the door, and the tip reads "${shows.said[0]}"`);
       // walk: in at the front, aim at the door and click it open, walk at it shut and the door stops you; jump and land
       const walked = await page.evaluate(async () => {
-        const wait = ms => new Promise(r => setTimeout(r, ms)); PIDE.startWalk(); await wait(300); const w = PIDE.view.walk, THREE = w.cam.position.constructor;
+        const wait = ms => new Promise(r => setTimeout(r, ms)); PIDE.startWalk(); await wait(300); PIDE.walkView(false); const w = PIDE.view.walk, THREE = w.cam.position.constructor;
         // stand in front of the front door, face it, and walk into the wall beside it
         const door = PIDE.boxOf("c:Front Door<1>"), mid = [0, 1, 2].map(i => (door.min[i] + door.max[i]) / 2), thin = door.max[0] - door.min[0] < door.max[2] - door.min[2] ? 0 : 2;
         const out = [1, -1].map(side => { const p = mid.slice(); p[thin] += side * 3000; return p; });
@@ -540,6 +540,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const stand = w.feet.y; w.wantJump = true; for (let i = 0; i < 3; i++) w.step(w.last + 50); const rose = w.feet.y - stand; for (let i = 0; i < 40; i++) w.step(w.last + 50); const back = Math.abs(w.feet.y - stand);
         PIDE.stopWalk(); return { scale: w.scale, aimed, opened: Math.round(opened), went: Math.round(went), gap0: Math.round(gap0), gap: Math.round(gap), rose: Math.round(rose), back: Math.round(back), playing: PIDE.playing, walking: !!PIDE.view.walk };
       });
+      const behind = await page.evaluate(async () => {
+        PIDE.startWalk(); PIDE.walkView(true); const w = PIDE.view.walk; w.keys.add("d"); for (let i = 0; i < 10; i++) w.step(w.last + 50); w.keys.clear();
+        const out = { shown: w.figure.visible, back: w.cam.position.distanceTo(w.feet), turned: Math.abs(w.facing - w.yaw) > 0.5, legs: Math.abs(w.figure.userData.legs[0].rotation.x) > 0.01 || Math.abs(w.figure.userData.legs[1].rotation.x) > 0.01 };
+        PIDE.walkView(false); out.hidden = !w.figure.visible; PIDE.stopWalk(); return out;
+      });
+      ok(behind.shown && behind.back > 1500 && behind.turned && behind.hidden, `walking seen from behind: a figure ${Math.round(behind.back)} mm in front of the camera turns to the way it walks, and V hides it again`);
       ok(walked.scale === 1 && walked.aimed && walked.opened > 100 && walked.went > 1000 && walked.gap > 250 && walked.gap < 1000 && walked.rose > 100 && walked.back < 50 && !walked.walking && !walked.playing,
         `walking in the house: a full-size person aims at the front door and opens it with a click, walks ${walked.went} mm up to it shut and stops ${walked.gap} mm short, jumps ${walked.rose} mm and lands; leaving stops Play`);
       // a right click opens a menu for what is under it; a middle click turns the view about the point clicked

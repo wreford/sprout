@@ -435,3 +435,4 @@ body:not(.playing) .playMark{display:none}
 #arStick i{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:#ffffffdd;box-shadow:0 2px 8px #0006}
 #arTools{position:absolute;right:14px;bottom:96px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 #arTools button{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff88;background:#000a;color:#fff;font:700 18px var(--sans)}
+#walkView{position:absolute;right:60px;top:12px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}

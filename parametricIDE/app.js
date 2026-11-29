@@ -1244,9 +1244,9 @@ function startWalk() {
   if (!model || view.walk) return; if (view.ar) stopAR();
   const w = view.startWalk(); view.resize();
   $("#viewPane").classList.add("walking"); $("#walkBar").hidden = false; $("#vWalk").setAttribute("aria-pressed", "true");
-  walkPlay = !playing && events().length > 0; if (walkPlay) playMode(true);
+  walkPlay = !playing && events().length > 0; if (walkPlay) playMode(true); walkView(store.get("pide.walk.third", true));
   const size = w.scale >= 1 ? "" : ` You are ${w.scale < 0.1 ? "tiny" : "small"}: ${fmt(1700 * w.scale, 0)} mm tall.`;
-  walkNote(touchy ? `Left stick walks · drag to look · Jump${events().length ? " · tap a glowing part" : ""}.${size}` : `Click to look with the mouse · W A S D walk · Shift runs · Space jumps${events().length ? " · click what glows" : ""} · Esc stops.${size}`, 7000);
+  walkNote(touchy ? `Left stick walks · drag to look · Jump${events().length ? " · tap a glowing part" : ""}.${size}` : `Click to look with the mouse · W A S D walk · Shift runs · Space jumps · V from behind or through the eyes${events().length ? " · click what glows" : ""} · Esc stops.${size}`, 7000);
 }
 function stopWalk() {
   if (!view.walk) return; if (document.pointerLockElement) document.exitPointerLock();
@@ -1263,6 +1263,9 @@ function walkAim() {
 function walkUse() { const hit = walkAim(); if (hit) playClick({ body: hit.body }); }
 $("#vWalk").onclick = () => view.walk ? stopWalk() : startWalk();
 $("#walkClose").onclick = stopWalk;
+// first person or from behind, remembered between walks
+function walkView(third = !view.walk.third) { view.walk.setThird(third); store.set("pide.walk.third", third); $("#walkView").textContent = third ? "Eyes" : "Behind"; $("#walkView").title = third ? "See through the person's eyes (V)" : "See the person from behind (V)"; }
+$("#walkView").onclick = () => { if (view.walk) walkView(); };
 $("#vp").addEventListener("pointerdown", e => {
   if (!view.walk || e.pointerType === "touch") return;
   if (document.pointerLockElement !== $("#vp").querySelector("canvas")) { const c = $("#vp").querySelector("canvas"); if (c.requestPointerLock) try { const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {} }
@@ -1296,6 +1299,7 @@ addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "escape") { if (!document.pointerLockElement) stopWalk(); return; }
   if (k === "e" || k === "enter") { walkUse(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === "v") { walkView(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (playing && !WALK_KEYS.has(k) && playKey(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k === " ") view.walk.wantJump = true; else if (WALK_KEYS.has(k)) view.walk.keys.add(k);
   if (WALK_KEYS.has(k) || k === "g") { e.preventDefault(); e.stopImmediatePropagation(); if (k === "g") stopWalk(); }
@@ -1681,7 +1685,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched), toCSV: () => toCSV(sched), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched), toCSV: () => toCSV(sched), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

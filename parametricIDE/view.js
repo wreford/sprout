@@ -265,13 +265,13 @@ export class Viewport {
     if (this.walk) return this.walk;
     this.walk = new Walker(this); const w = this.walk;
     w.keep = { grid: this.grid.visible, origin: this.origin.visible, shadow: this.look.shadow };
-    w.cam.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.add(w.cam);
+    w.cam.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.add(w.cam); this.scene.add(w.figure);
     this.setLook({ shadow: true }); this.grid.visible = false; this.origin.visible = false; this.controls.enabled = false; this.setHover(null);
     return w;
   }
   stopWalk() {
     if (!this.walk) return; const k = this.walk.keep;
-    this.camera.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.remove(this.walk.cam);
+    this.camera.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.remove(this.walk.cam); this.scene.remove(this.walk.figure);
     this.grid.visible = k.grid; this.origin.visible = k.origin; this.setLook({ shadow: k.shadow }); this.controls.enabled = true;
     this.walk = null;
   }
