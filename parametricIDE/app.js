@@ -106,6 +106,21 @@ function moveJoints() {
 }
 
 // ===================================================================== values at the ends of lines
+// a worked-out value, short enough for a line end: points and short lists of numbers, rounded, and text; shapes and
+// planes say what they are
+function valueText(v) {
+  const S = window.Sprout3; if (!S || v === undefined || v === null) return "";
+  if (typeof v === "string") return JSON.stringify(v.length > 30 ? v.slice(0, 29) + "…" : v);
+  if (typeof v === "boolean") return String(v);
+  if (!S.isCell(v)) return "";
+  const field = k => { try { const x = v.field(k); return x === S.UNSET ? undefined : x; } catch (e) { return undefined; } };
+  if (field("pieces") !== undefined) { const n = S.partsOf(field("pieces")).length; return `a shape of ${n} outline${n === 1 ? "" : "s"}`; }
+  if (field("plane") !== undefined) return `the ${field("plane") === "right" ? "side" : field("plane")} plane${field("offset") ? " + " + fmt(field("offset"), 1) : ""}`;
+  const parts = S.partsOf(v);
+  if (S.fieldsOf(v).size === 0 && parts.length && parts.length <= 4 && parts.every(x => typeof x === "number")) return "[" + parts.map(x => fmt(x, 1)).join(", ") + "]";
+  if (S.fieldsOf(v).size === 0 && parts.length) return `a list of ${parts.length}`;
+  return "";
+}
 function ghosts() {
   if (!model) return;
   const out = new Map();
@@ -117,6 +132,7 @@ function ghosts() {
     const v = model.values[n.name];
     if (out.has(n.line)) continue;
     if (typeof v === "number") out.set(n.line, { text: "= " + fmt(v, 3) });
+    else { const shown = valueText(v); if (shown) out.set(n.line, { text: "= " + shown }); }
   }
   for (const [, g] of out) if (g.text.length > 64) g.text = g.text.slice(0, 63) + "…";
   editor.setGhosts(out);
