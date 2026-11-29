@@ -34,7 +34,7 @@ const editor = createEditor({
   onDragStart: () => { clearTimeout(onionT); view.setOnion(true); },
   onDragEnd: () => { if (!tour.typing && editor.code !== builtCode) rebuildSoon(0); onionT = setTimeout(() => view.setOnion(false), 500); },
 });
-const view = new Viewport($("#vp"), { onHover: (hit, e) => hoverTip(hit, e), crosshair: () => measuring, onPick: hit => playing ? playClick(hit) : measuring ? measurePick(hit) : hit ? selectRec(hit.rec, hit.body) : select(null), onDim: line => { editor.goLine(line); } });
+const view = new Viewport($("#vp"), { onHover: (hit, e) => hoverTip(hit, e), crosshair: () => measuring, onPick: hit => playing ? playClick(hit) : measuring ? measurePick(hit) : hit ? selectRec(hit.rec, hit.body) : select(null), onDim: (line, text) => dimClicked(line, text) });
 
 // ===================================================================== rebuilding
 let timer = 0, frame = 0, builtCode = null, rest = 0, rebuilds = 0;
@@ -160,6 +160,11 @@ function ghosts() {
     if (typeof v === "number") out.set(n.line, { text: "= " + fmt(v, 3) });
     else { const shown = valueText(v); if (shown) out.set(n.line, { text: "= " + shown }); }
   }
+  // a profile's rules: one that cannot be met is marked on its line, one that adds nothing is hinted
+  for (const f of model.features) for (const r of f.rules || []) {
+    if (r.state === "unmet") out.set(r.line, { text: `✕ ${r.code ? r.code + ": " : ""}${r.text} cannot be met with the others`, kind: "warn" });
+    else if (r.state === "spare" && !(out.get(r.line) || {}).kind) out.set(r.line, { text: `? ${r.code ? r.code + ": " : ""}${r.text} adds nothing, the others already say it`, kind: "hint" });
+  }
   // hints: things that are probably not meant (a part nobody adds, a pattern of one), said quietly at the line's end
   for (const h of model.hints) { const was = out.get(h.line); out.set(h.line, { text: "? " + h.text, kind: was && was.kind === "warn" ? "warn" : "hint" }); }
   for (const [, g] of out) if (g.text.length > 64) g.text = g.text.slice(0, 63) + "…";
@@ -181,7 +186,7 @@ function tree() {
   const featureRows = p => p.features.filter(f => f.kind !== "Sketch" || !f.usedBy).map(f => {
     const key = add("f:" + p.name + "/" + f.name, { rec: f, part: p, line: f.line }), sk = f.sketchRec;
     let kids = "";
-    if (sk) kids = row(add("f:" + p.name + "/" + sk.name, { rec: sk, part: p, line: sk.line }), "sketch", (sk.status && sk.status !== "Fully Defined" ? "(-) " : "") + esc(sk.name));
+    if (sk) kids = row(add("f:" + p.name + "/" + sk.name, { rec: sk, part: p, line: sk.line }), "sketch", (sk.status && sk.status !== "Fully Defined" ? "(-) " : "") + esc(sk.name) + (sk.points && sk.points.length ? ` <small>${sk.status === "Over Defined" ? "over defined" : sk.free ? sk.free + " free" : "fully defined"}</small>` : ""));
     return row(key, f.icon, f.code ? `${esc(f.code)} <small>${esc(f.name)}</small>` : esc(f.name), { kids, title: f.info });
   }).join("") + Object.values(p.connectors).map(c => row(add("k:" + p.name + "/" + c.name, { conn: c, part: p, line: c.line }), "connector", esc(c.name), { cls: "conn" })).join("");
   const sketchesOutside = model.features.filter(f => f.kind === "Sketch" && !f.part && !f.usedBy).map(f => row(add("f:/" + f.name, { rec: f, line: f.line }), "sketch", esc(f.name))).join("");
@@ -375,6 +380,15 @@ let animT0 = 0;
 function animate(name) {
   animating = animating === name ? null : name; animT0 = performance.now();
   for (const b of document.querySelectorAll("[data-animate]")) { const on = b.dataset.animate === animating; b.classList.toggle("on", on); b.textContent = on ? "■" : "▶"; }
+}
+// a dimension clicked in the view: its number is selected in the code, on the rule's own line if it is written there,
+// or where the name the rule uses is given its value (length [bottom, foot] leads to foot : 80)
+function dimClicked(line, text) {
+  if (!text) { editor.goLine(line); return; }
+  if (editor.selectNumber(line, text)) return;
+  const want = parseFloat(String(text).replace(/^[^\d-]+/, "")), src = (editor.code.split("\n")[line - 1] || "").split("--")[0];
+  const named = model && model.names.find(n => typeof model.values[n.name] === "number" && Math.abs(model.values[n.name] - want) < 1e-9 && new RegExp(`(^|[^\\w-])${n.name}([^\\w-]|$)`).test(src));
+  if (!(named && editor.selectNumber(named.line, text))) editor.goLine(line);
 }
 // ---- the schedule on the model: work packages (the word package) and gates, a day to drag, and the model as it stands
 // on that day: what is done is solid, what is being built is see-through, what has not started is not there yet.

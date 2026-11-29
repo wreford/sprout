@@ -242,6 +242,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const s = await state();
     ok(!s.broken && s.parts.every(p => p.volume > 100) && s.features.every(f => !f.warn), `${id}: ${s.parts.length} part(s), ${s.features.length} features, no warnings`);
     if (id === "bracket") ok(s.features[0].status === "Fully Defined", "bracket: the constrained sketch is fully defined");
+    if (id === "bracket") {
+      // the constraint solver, in view: points and relation marks, what can still move, what cannot be met, what adds nothing
+      const solver = await page.evaluate(async () => {
+        const code = PIDE.code, wait = () => new Promise(r => setTimeout(r, 300)), sk = () => PIDE.model.features.find(f => f.kind === "Sketch" && f.points && f.points.length);
+        const look = () => { const s = sk(); return { status: s.status, free: s.free, points: s.points.map(p => p.fixed ? "P" : p.free ? "f" : "h").join(""), states: s.rules.filter(r => r.state).map(r => r.code + " " + r.state).join(", "), warn: s.warn, tree: PIDE.tree().find(t => /Sketch1/.test(t)) }; }, out = { full: look() };
+        PIDE.select("Sketch1"); await wait(); out.drawn = [...document.querySelectorAll("#dims .skpt")].map(e => e.className.split(" ")[1][0]).join("") + " " + document.querySelectorAll("#dims .glyph").length + " " + document.querySelectorAll("#dims .dim").length;
+        [...document.querySelectorAll("#dims .dim")].find(d => d.textContent === "80").click(); await wait(); const ta = document.querySelector("#ta"); out.picked = ta.value.slice(0, ta.selectionEnd).split("\n").pop();
+        PIDE.setCode(code.replace("length [back, leg], ", "")); await wait(); out.under = look();
+        PIDE.setCode(code.replace("  bend-square :", "  too-long : length [bottom, foot + 20]\n  bend-square :")); await wait(); out.over = look(); out.marked = [...document.querySelectorAll(".ghost.warn")].filter(g => /cannot be met/.test(g.textContent)).length; out.built = PIDE.model.parts.length;
+        PIDE.setCode(code.replace("  bend-square :", "  again : length [bottom, foot]\n  bend-square :")); await wait(); out.spare = look(); out.hinted = [...document.querySelectorAll(".ghost.hint")].filter(g => /adds nothing/.test(g.textContent)).length;
+        PIDE.setCode(code); localStorage.removeItem("pide.code.bracket"); return out;
+      });
+      ok(solver.full.points === "Phhhhhhh" && solver.full.tree === "Sketch1 fully defined" && solver.drawn === "phhhhhhh 8 5" && solver.picked === "foot : 80", `solver in view: the profile draws its ${solver.full.points.length} points (one pinned, the rest held), 8 relation marks and 5 dimensions; clicking the 80 selects it where foot is given its value`);
+      ok(solver.under.status === "Under Defined (1 free)" && /f/.test(solver.under.points) && solver.under.tree === "(-) Sketch1 1 free" && solver.over.status === "Over Defined" && /too-long \(100\)/.test(solver.over.warn) && solver.over.states === "sizes unmet, too-long unmet" && solver.marked === 2 && solver.built === 1 && solver.spare.status === "Fully Defined" && solver.spare.states === "sizes spare, again spare" && solver.hinted === 2, `solver in view: without the leg's length ${solver.under.points.split("f").length - 1} points are free to move; a rule that fights another is named (${solver.over.warn}); and one that repeats another is said to add nothing`);
+    }
     if (id === "pulley") ok(s.parts[0].genus === 7, "pulley: bore plus six patterned holes");
     // every model draws: an A3 sheet at a standard scale, and a one-page PDF of it
     const sheet = await page.evaluate(async () => {

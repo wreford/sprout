@@ -700,23 +700,40 @@ export class Viewport {
         this._dim(g, [a, a2.clone().add(side.clone().multiplyScalar(sz * 0.25)), b, b2.clone().add(side.clone().multiplyScalar(sz * 0.25)), a2, b2], a2.clone().add(b2).multiplyScalar(0.5), d);
       }
     }
+    if (withDims) {
+      // the solver's working: each point (pinned, held by the rules, or free), and a mark for each relation
+      const marks = g.userData.dims = g.userData.dims || [];
+      for (const p of rec.points || []) marks.push({ at: new THREE.Vector3(...p.at), point: p.fixed ? "pinned" : p.free ? "free" : "held", line: p.line });
+      for (const m of rec.glyphs || []) marks.push({ at: new THREE.Vector3(...m.at), glyph: m.what, text: m.text, line: m.line, state: m.state, code: m.code });
+    }
     g.renderOrder = 7; g.children.forEach(c => (c.renderOrder = 7)); this.sketches.add(g);
     if (withDims) { g.updateMatrixWorld(true); this.setDims(g.userData.dims || [], g); }
   }
   _dim(g, pts, at, d) {
     const l = new THREE.LineSegments(lineGeometry(pts.flatMap(p => [p.x, p.y, p.z])), new THREE.LineBasicMaterial({ color: 0x23272e, depthTest: false })); g.add(l);
-    (g.userData.dims = g.userData.dims || []).push({ at, text: d.text, line: d.line });
+    (g.userData.dims = g.userData.dims || []).push({ at, text: d.text, line: d.line, state: d.state || "" });
   }
   setDims(list, g) {
     const box = document.getElementById("dims"); box.innerHTML = ""; this.dimEls = [];
+    const stacked = new Map();   // relation marks that fall on the same spot sit side by side
+    const trouble = { unmet: " · cannot be met with the others", spare: " · adds nothing: the others already say it" };
     for (const d of list) {
-      const el = document.createElement("button"); el.className = "dim"; el.textContent = d.text; el.title = `line ${d.line}: drag the number there to change it`;
-      el.onclick = () => this.opts.onDim && this.opts.onDim(d.line); box.appendChild(el);
-      this.dimEls.push({ el, at: d.at.clone().applyMatrix4(g.matrixWorld) });
+      const el = document.createElement(d.point ? "i" : "button"); let nudge = "";
+      if (d.point) { el.className = "skpt " + d.point; el.title = d.point === "pinned" ? "pinned here" : d.point === "held" ? "held by the rules" : "free: nothing says where this is yet"; }
+      else if (d.glyph) {
+        el.className = "glyph " + (d.state || ""); el.textContent = d.text; el.title = `${d.code ? d.code + ": " : ""}${d.glyph}${trouble[d.state] || ""} (line ${d.line})`;
+        const k = d.at.toArray().map(v => Math.round(v * 10)).join(), n = stacked.get(k) || 0; stacked.set(k, n + 1); nudge = ` translate(${12 + n * 17}px,-12px)`;
+        el.onclick = () => this.opts.onDim && this.opts.onDim(d.line, "");
+      } else {
+        el.className = "dim " + (d.state || ""); el.textContent = d.text; el.title = `line ${d.line}: click to go to this number in the code${trouble[d.state] || ""}`;
+        el.onclick = () => this.opts.onDim && this.opts.onDim(d.line, d.text);
+      }
+      box.appendChild(el);
+      this.dimEls.push({ el, at: d.at.clone().applyMatrix4(g.matrixWorld), nudge });
     }
   }
   _placeDims() {
-    for (const d of this.dimEls) { const p = d.at.clone().project(this.camera); d.el.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-50%)`; }
+    for (const d of this.dimEls) { const p = d.at.clone().project(this.camera); d.el.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-50%)${d.nudge || ""}`; }
   }
   showPlane(pf, size = 70) {
     const { o, u, v, n } = pf, m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...u), new THREE.Vector3(...v), new THREE.Vector3(...n)).setPosition(...o);

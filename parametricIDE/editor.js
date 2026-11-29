@@ -350,6 +350,13 @@ export function createEditor(opts) {
   addEventListener("resize", sized); if (window.visualViewport) visualViewport.addEventListener("resize", sized);   // a phone's keyboard coming up
   return {
     get code() { return code; }, setCode, goLine, measure,
+    // go to a line and select a number written on it (a dimension clicked in the view), ready to type over
+    selectNumber(n, text) {
+      goLine(n); const want = String(text).replace(/^[^\d-]+/, ""), lines = code.split("\n"), line = lines[n - 1] || "";
+      const at = [...line.split("--")[0].matchAll(/-?\d+(?:\.\d+)?/g)].find(m => +m[0] === +want); if (!at) return false;
+      const start = lines.slice(0, n - 1).reduce((s, l) => s + l.length + 1, 0) + at.index;
+      ta.focus({ preventScroll: true }); ta.setSelectionRange(start, start + at[0].length); return true;
+    },
     setGhosts(m) { ghosts = m; paintGhosts(); },
     setError(n, text = "") { errLine = n; errText = text; marks(); paintGhosts(); },
     select(n, go = true) { selLine = n; marks(); if (n && go) goLine(n); },

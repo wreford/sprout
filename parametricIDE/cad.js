@@ -152,7 +152,7 @@ class Sketch {
   point(x, y) { const p = { x, y, fixed: false, i: this.points.length, line: lineHere() }; this.points.push(p); return p; }
   line(p, q) { const l = { p, q, kind: "line" }; this.lines.push(l); return l; }
   arc(center, from, to) { const a = { c: center, p: from, q: to, kind: "arc" }; this.arcs.push(a); this._con([center, from, to], P => [Math.hypot(P(1)[0] - P(0)[0], P(1)[1] - P(0)[1]) - Math.hypot(P(2)[0] - P(0)[0], P(2)[1] - P(0)[1])], null, "equal radius"); return a; }
-  _con(pts, f, dim, kind = "") { const line = lineHere(); this.cons.push({ pts, f, line, kind }); if (dim) this.dims.push({ ...dim, line }); if (kind !== "equal radius") note(line, dim ? dim.text : kind); return this; }
+  _con(pts, f, dim, kind = "") { const line = lineHere(); this.cons.push({ pts, f, line, kind: kind || (dim ? "size" : ""), text: dim ? dim.text : kind, code: this.ruleName || "" }); if (dim) this.dims.push({ ...dim, line }); if (kind !== "equal radius") note(line, dim ? dim.text : kind); return this; }
   fix(...ps) { for (const p of ps) p.fixed = true; note(lineHere(), "fixed"); return this; }
   coincident(p, q) { return this._con([p, q], P => [P(0)[0] - P(1)[0], P(0)[1] - P(1)[1]], null, "coincident"); }
   horizontal(a, b) { const [p, q] = b ? [a, b] : [a.p, a.q]; return this._con([p, q], P => [P(0)[1] - P(1)[1]], null, "horizontal"); }
@@ -194,8 +194,19 @@ class Sketch {
       if (lambda > 1e9) break;
     }
     free.forEach(p => { p.x = x[p.k * 2]; p.y = x[p.k * 2 + 1]; });
-    if (norm2(r) > 1e-8) { this.status = "Over Defined"; warn(this.rec, "its dimensions and relations can't all be met"); return; }
-    const dof = n - rank(jac(x)[1], n);
+    const said = c => c.code ? `${c.code}${c.text && c.text !== c.code ? " (" + c.text + ")" : ""}` : c.text || c.kind;
+    if (norm2(r) > 1e-8) {
+      // over defined: the rules that are left unmet, worst first, by the names the code gives them
+      const left = this.cons.map(c => ({ c, miss: Math.hypot(...c.f(i => P(x, c.pts[i]))) })).filter(m => m.miss > 1e-4 && m.c.kind !== "equal radius").sort((a, b) => b.miss - a.miss);
+      for (const m of left) m.c.state = "unmet";
+      this.status = "Over Defined"; this.free = 0;
+      warn(this.rec, left.length ? `these can't all be met: ${[...new Set(left.map(m => said(m.c)))].slice(0, 4).join(", ")}` : "its dimensions and relations can't all be met"); return;
+    }
+    const J = jac(x)[1], full = rank(J, n), dof = n - full; this.free = dof;
+    // a point can still move if pinning it would add to what the rules already fix
+    for (const p of free) { const ex = new Array(n).fill(0), ey = new Array(n).fill(0); ex[p.k * 2] = 1; ey[p.k * 2 + 1] = 1; p.free = rank([...J, ex, ey], n) > full; }
+    // a rule that adds nothing: taking its rows away leaves as much fixed as before (it says what the others already say)
+    if (n) { let row = 0; for (const c of this.cons) { const k = c.f(i => P(x, c.pts[i])).length, rest = [...J.slice(0, row), ...J.slice(row + k)]; if (c.kind !== "equal radius" && rank(rest, n) === full) c.state = "spare"; row += k; } }
     this.status = dof > 0 ? `Under Defined (${dof} free)` : "Fully Defined";
   }
   // the closed loops the lines and arcs make, as point lists
@@ -624,7 +635,14 @@ export function run(code, opts = {}) {
         f.status = sk.status; f.wires = sk.wires().map(w => w.map(p => onPlane(sk.plane, p)));
         f.planeFrame = { o: sk.plane.o, u: sk.plane.u, v: sk.plane.v, n: sk.plane.n };
         f.dims = sk.dims.map(d => d.pts ? { ...d, a: [d.pts[0].x, d.pts[0].y], b: [d.pts[1].x, d.pts[1].y] } : d)
-          .map(d => ({ text: d.text, line: d.line, radial: !!d.radial, a: onPlane(sk.plane, d.a), b: onPlane(sk.plane, d.b), side: d.off ? add(mulv(sk.plane.u, d.off[0]), mulv(sk.plane.v, d.off[1])) : null, gap: d.gap || 0 }));
+          .map(d => ({ text: d.text, line: d.line, state: (sk.cons.find(c => c.line === d.line && c.text === d.text) || {}).state || "", radial: !!d.radial, a: onPlane(sk.plane, d.a), b: onPlane(sk.plane, d.b), side: d.off ? add(mulv(sk.plane.u, d.off[0]), mulv(sk.plane.v, d.off[1])) : null, gap: d.gap || 0 }));
+        // the solver's working, for the view: each point (pinned, held by the rules, or still free to move) and a
+        // mark for each relation, placed at the middle of what it ties together
+        const GLYPH = { horizontal: "—", vertical: "|", parallel: "∥", perpendicular: "⊥", equal: "=", tangent: "⌒", coincident: "•" };
+        f.points = sk.points.map(p => ({ at: onPlane(sk.plane, [p.x, p.y]), fixed: !!p.fixed, free: !!p.free, line: p.line }));
+        f.glyphs = sk.cons.filter(c => GLYPH[c.kind]).map(c => ({ at: onPlane(sk.plane, [c.pts.reduce((s, p) => s + p.x, 0) / c.pts.length, c.pts.reduce((s, p) => s + p.y, 0) / c.pts.length]), text: GLYPH[c.kind], what: c.kind, code: c.code, line: c.line, state: c.state || "" }));
+        f.rules = sk.cons.filter(c => c.kind !== "equal radius").map(c => ({ code: c.code, kind: c.kind, text: c.text, line: c.line, state: c.state || "" }));
+        f.free = sk.free || 0;
         if (sk.status !== "Fully Defined") f.info = sk.plane.label + " · " + sk.status;
         R.lineNotes.set(f.line, [`${f.name} on ${sk.plane.label} · ${sk.status}`, ...(R.lineNotes.get(f.line) || []).filter(t => !/^Sketch/.test(t))]);
       }

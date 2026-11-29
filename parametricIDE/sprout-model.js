@@ -600,12 +600,13 @@ export function buildSprout(src, api0) {
       if (g === "point") { const p = sk.point(num(field(v, "px"), `${name}'s x`), num(field(v, "py"), `${name}'s y`)); if (field(v, "fixed") === true) sk.fix(p); made.set(v, p); }
       else if (g === "line") made.set(v, sk.line(get(field(v, "from"), "a line's start"), get(field(v, "to"), "a line's end")));
       else if (g === "arc") made.set(v, sk.arc(get(field(v, "centre"), "an arc's centre"), get(field(v, "from"), "an arc's start"), get(field(v, "to"), "an arc's end")));
-      else if (field(v, "rule")) rules.push(v);
-      else if (window.Sprout3.isCell(v)) for (const r of parts(v)) if (field(r, "rule")) rules.push(r);
+      else if (field(v, "rule")) rules.push({ r: v, name, line: where.lines.get(name) || back });
+      else if (window.Sprout3.isCell(v)) for (const r of parts(v)) if (field(r, "rule")) rules.push({ r, name, line: where.lines.get(name) || back });
     }
     // a rule on "what" takes a line, or two points
     const pairOrLine = w => isList(w) ? parts(w).map(p => get(p, "a point")) : [get(w, "a line")];
-    for (const r of rules) {
+    for (const { r, name, line } of rules) {
+      api.setLine(line); sk.ruleName = name;   // a rule that cannot be met, or adds nothing, is named as the code names it
       const kind = field(r, "rule"), a = field(r, "a"), b = field(r, "b"), size = field(r, "size");
       if (kind === "horizontal" || kind === "vertical") sk[kind](...pairOrLine(field(r, "what")));
       else if (kind === "length") sk.length(get(a, "a line"), num(size, "a length"));
@@ -613,7 +614,7 @@ export function buildSprout(src, api0) {
       else if (kind === "distance" || kind === "hdistance" || kind === "vdistance") sk[kind](get(a, "a point"), get(b, "a point"), num(size, "a distance"));
       else sk[kind](get(a, "a line or point"), get(b, "a line, arc or point"));
     }
-    api.setLine(back);
+    sk.ruleName = ""; api.setLine(back);
   }
   function planeOf(p) {
     if (p === undefined || p === false) return api.plane("Top", 0);

@@ -116,7 +116,7 @@ h2,h3,.layer{scroll-margin-top:76px}
   <h3>Does it fit what it is connected to?</h3>
   <p class="q">Is the valve's class right for the line? Do the flanges match? Is the material right for the service? Is every interface present? Rules and comparisons answer all of these. No physics is needed.</p>
   <dl>
-    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Mates join named connectors, and when both connectors carry a specification the mate compares them, name by name: agreed, not agreed, or nothing to compare with. A model can write its own checks (<code>check ["steps no higher than 190", step-rise &lt;= 190]</code>), and the tree lists every check with where it stands. The interference check finds parts that overlap, and the sketch solver says whether a profile is fully defined. Still to come: the solver's standing drawn in the view, and clashes between work spaces.</dd>
+    <dt>In Xtrůd now</dt><dd><span class="st partly">partly</span> Mates join named connectors, and when both connectors carry a specification the mate compares them, name by name: agreed, not agreed, or nothing to compare with. A model can write its own checks (<code>check ["steps no higher than 190", step-rise &lt;= 190]</code>), and the tree lists every check with where it stands. The interference check finds parts that overlap, and the Schedule panel finds crews planned into the same place. The sketch solver shows its working: a profile draws its points as pinned, held or still free, with a mark for each relation; a rule that cannot be met is named, and one that adds nothing is said to.</dd>
     <dt>Ideas</dt><dd><a class="ref" href="#n13">13</a><a class="ref" href="#n14">14</a><a class="ref" href="#n15">15</a><a class="ref" href="#n16">16</a> the constraint solver made visible · <a class="ref" href="#n41">41</a> checks with an honest status · <a class="ref" href="#n44">44</a> workspace clashes · ACE: <a href="/ace/#site">positions are expressions, rules are constraints</a></dd>
   </dl></div>
 
@@ -182,7 +182,7 @@ h2,h3,.layer{scroll-margin-top:76px}
 <p>Every check and analysis must also say where it stands. There are seven answers, and they are never to be merged:</p>
 <div class="words"><span class="st">not checked</span><span class="st">checked, passed</span><span class="st">checked, failed</span><span class="st">not applicable</span><span class="st">analysis needed</span><span class="st">analysis done</span><span class="st">analysis inconclusive</span></div>
 <p><b>A check that has not run has not passed.</b> On plant that can hurt people, a missing analysis read as a clean one is the worst mistake a tool can make.</p>
-<p class="dim">In Xtrůd now: every <code>check</code> in a model reads in exactly these words, and the tree and the status bar count them one status at a time (the <a href="./#fourplex">fourplex</a> shows "1 analysis needed · 1 not checked · 4 passed"). A sketch reports whether it is fully defined, and the interference check names how many pieces it compared. Ideas <a class="ref" href="#n14">14</a><a class="ref" href="#n15">15</a> put the solver's standing in view.</p>
+<p class="dim">In Xtrůd now: every <code>check</code> in a model reads in exactly these words, and the tree and the status bar count them one status at a time (the <a href="./#fourplex">fourplex</a> shows "1 analysis needed · 1 not checked · 4 passed"). A sketch reports whether it is fully defined, how many ways it can still move, and which rule cannot be met (<a class="ref" href="#n14">14</a><a class="ref" href="#n15">15</a>); the interference check names how many pieces it compared.</p>
 
 <h3 style="margin-top:28px">One object, many views of it</h3>
 <p>A pump has geometry, dimensions, material, a specification, an electrical supply, a hydraulic curve, a mounting, a way of running, an order, a construction status, an inspection record and a maintenance history. These are sides of one pump, not twelve copies of it.</p>
@@ -266,7 +266,7 @@ h2,h3,.layer{scroll-margin-top:76px}
 <script>
 // The ideas and where each stands. BUILT lists the improvements that are pushed, tested and live: add a number here when
 // its improvement ships, and nothing else on the page needs touching.
-const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50];
+const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50];
 const SMALL_BUILT = 42;   // the first 42 of the hundred small ideas
 const FIFTY = [
   ["Code and highlighting", [[1, "Colour syntax highlighting in the editor"], [2, "Colour literals show a swatch"], [3, "Matching brackets light up at the cursor"], [4, "Modelling words, Sprout words, field names, numbers and strings each their own colour"]]],
