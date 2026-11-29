@@ -442,8 +442,9 @@ function playNote() {
 const clock = { time: 0, playing: false, from: 0, loop: true };
 const motions = () => (model && model.assembly && model.assembly.motions) || [];
 const clockLength = () => Math.max(0, ...motions().map(m => m.length)) || 10;   // the longest keyframes; ten seconds for motions without an end
-function setTime(time) {
-  clock.time = time; let wrong = null;
+// the joints as the model's motions have them at a time (the bar and the Studio both ask)
+function pose(time) {
+  let wrong = null;
   for (const m of motions()) {
     if (playing && taken.has(m.mate.name + "." + m.key)) continue;
     try {
@@ -453,6 +454,10 @@ function setTime(time) {
       (jointValues[m.mate.name] = jointValues[m.mate.name] || {})[m.key] = v;
     } catch (e) { wrong = wrong || { m, e }; }
   }
+  return wrong;
+}
+function setTime(time) {
+  clock.time = time; const wrong = pose(time);
   if (wrong) { clock.playing = false; editor.setError(wrong.m.line, `${wrong.m.code}: ${String(wrong.e.message || wrong.e).replace(/^sprout: /, "")}`); }
   moveJoints(); timeline();
 }
@@ -756,14 +761,16 @@ let shooting = false;
 const movers = () => model && model.assembly ? model.assembly.mates.filter(m => m.dofs.length) : [];
 const mateLabel = m => m.code || m.name;
 const spins = m => m.kind === "Hinge" && m.dofs[0].max - m.dofs[0].min >= 359;
-function motionSet() { const saved = store.get("pide.shootMotion." + doc.id, null); return new Set(saved || movers().filter(spins).map(m => m.name)); }
+const OWN = "own";   // the motion the model writes for itself (the word animate), played second for second
+const driven = () => new Set(motions().map(m => m.mate.name));
+function motionSet() { const saved = store.get("pide.shootMotion." + doc.id, null); return new Set(saved || (motions().length ? [OWN] : movers().filter(spins).map(m => m.name))); }
 const BUILD = "build";   // the motion that replays the model feature by feature
 const EXPLODE = "explode";   // the motion that spreads an assembly out and back
 const SWEEP = "section";   // the motion that slides a section cut through the model
 function shootControls() {
   for (const seg of document.querySelectorAll("#shoot .seg")) { const k = seg.dataset.s; seg.innerHTML = Object.entries(SHOOT[k]).map(([id, label]) => `<button data-id="${id}" class="${String(shoot[k]) === id ? "on" : ""}">${esc(label)}</button>`).join(""); }
   const on = motionSet(), ms = movers();
-  $("#shMotion").innerHTML = `<button data-name="${BUILD}" class="${on.has(BUILD) ? "on" : ""}" title="Replay the model feature by feature">▸ Build</button>` + `<button data-name="${SWEEP}" class="${on.has(SWEEP) ? "on" : ""}" title="Slide a section cut through the model (along the axis picked in Inspect, or X)">◫ Section</button>` + (model && model.assembly ? `<button data-name="${EXPLODE}" class="${on.has(EXPLODE) ? "on" : ""}" title="Spread the parts out and back">◇ Explode</button>` : "") + ms.map(m => `<button data-name="${m.name}" class="${on.has(m.name) ? "on" : ""}" title="${m.name}">${esc(mateLabel(m))}</button>`).join("");
+  $("#shMotion").innerHTML = `<button data-name="${BUILD}" class="${on.has(BUILD) ? "on" : ""}" title="Replay the model feature by feature">▸ Build</button>` + `<button data-name="${SWEEP}" class="${on.has(SWEEP) ? "on" : ""}" title="Slide a section cut through the model (along the axis picked in Inspect, or X)">◫ Section</button>` + (motions().length ? `<button data-name="${OWN}" class="${on.has(OWN) ? "on" : ""}" title="Play the motion the model writes for itself (animate), second for second">▶ Its own motion</button>` : "") + (model && model.assembly ? `<button data-name="${EXPLODE}" class="${on.has(EXPLODE) ? "on" : ""}" title="Spread the parts out and back">◇ Explode</button>` : "") + ms.map(m => `<button data-name="${m.name}" class="${on.has(m.name) ? "on" : ""}" title="${m.name}">${esc(mateLabel(m))}</button>`).join("");
   for (const b of ["#shPreview", "#shRecord", "#shStill"]) $(b).disabled = shooting;
 }
 for (const seg of document.querySelectorAll("#shoot .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b && !shooting) { shoot[seg.dataset.s] = b.dataset.id; store.set("pide.shoot", shoot); shootControls(); } };
@@ -784,7 +791,9 @@ function jointsAt(k, keep) {
     view.setReveal(k >= 0.8 ? null : upTo);
     if (f && k < 0.8) editor.goLine(f.line, false);   // the code follows along
   }
-  for (const m of movers()) if (motionSet().has(m.name)) {
+  const own = motionSet().has(OWN) && motions().length > 0;
+  if (own) pose(k * +shoot.seconds);
+  for (const m of movers()) if (motionSet().has(m.name) && !(own && driven().has(m.name))) {
     const d = m.dofs[0], v0 = keep[m.name] && keep[m.name][d.key] !== undefined ? keep[m.name][d.key] : d.value; let v;
     if (spins(m)) v = ((v0 - 360 * k + 180) % 360 + 360) % 360 - 180;
     else { const room = Math.min(d.max - v0, v0 - d.min), wave = (1 - Math.cos(2 * Math.PI * k)) / 2;
@@ -1053,7 +1062,13 @@ function explode() {
   const centre = b => { const bb = model.parts[b.partIndex].bbox; return bb ? mat.point(b.place, bb.min.map((v, i) => (v + bb.max[i]) / 2)) : null; };
   const cs = shown.map(centre).filter(Boolean); if (!cs.length) return;
   const mid = [0, 1, 2].map(i => (Math.min(...cs.map(c => c[i])) + Math.max(...cs.map(c => c[i]))) / 2);
-  for (const b of shown) { const c = centre(b); if (!c) continue; view.place(b.key, spread ? mat.mul(mat.move(c.map((v, i) => (v - mid[i]) * spread * 1.4)), b.place) : b.place); }
+  // the code may say how it comes apart (the word explode): then each named component moves that far, and the rest stay
+  const said = model.assembly.explodes || [], by = new Map(said.map(x => [x.component, x.by]));
+  for (const b of shown) {
+    const c = centre(b); if (!c) continue;
+    const move = said.length ? (by.get(b.comp.name) || [0, 0, 0]).map(v => v * spread) : c.map((v, i) => (v - mid[i]) * spread * 1.4);
+    view.place(b.key, spread ? mat.mul(mat.move(move), b.place) : b.place);
+  }
   view.setSection(view.section); massReadout();
 }
 $("#expAt").oninput = () => { spread = +$("#expAt").value / 100; $("#expAtv").textContent = Math.round(spread * 100) + "%"; explode(); };
@@ -1100,6 +1115,7 @@ function help() {
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   <tr><td><code>kind : "valve"</code>, <code>tag : "V-102"</code>, <code>spec : [rating : 300, size : 4]</code></td><td>in a part: what it is beside its shape. The tree, the hover tip, the status bar and the parts list (CSV) show them; a <code>connector</code> can carry a <code>spec</code> too</td></tr>
   <tr><td><code>wave : animate [swing, [time | 60 * (time sin)]]</code><br><code>nod : animate [swing, keyframes [[0, 0], [1, 60], [2, 0]]]</code></td><td>in an assembly: a joint driven from time. The motion is a word of the time in seconds, or <code>keyframes</code>, a list of <code>[time, value]</code> it passes through (eased, and round again, unless <code>animate</code> is given <code>smooth : false</code> or <code>repeat : false</code>). Play, pause and drag the time on the bar under the view; the parts are not rebuilt, only moved</td></tr>
+  <tr><td><code>lifted : explode [roof, [0, 3000, 0]]</code></td><td>in an assembly: how it comes apart for the exploded view (Inspect, and the Studio's Explode): the component moves that far when fully apart. With none, the view spreads everything from the middle by itself</td></tr>
   <tr><td><code>open : on-click [front-door, toggle [swing, 0, 90]]</code><br><code>steer : on-key ["ArrowLeft", move [steering, -30, over : 0.2]]</code><br><code>chime : when [[now | now swing > 80], sound "bell"]</code></td><td>events, in an assembly, for the Play button (P): what happens when a component is clicked, a key is pressed, or a test of how things stand <code>now</code> becomes true (<code>now</code> has each joint under its name, each counter, and <code>time</code>). Actions: <code>move</code> and <code>toggle</code> a joint over some seconds, <code>tone [440, 0.2]</code>, <code>sound "click"</code> (or bell, beep, thud), and for a number kept with <code>opened : counter 0</code>, <code>increase opened</code>, <code>decrease opened</code> and <code>put [opened, 0]</code>. Several at once go in a list. Stop puts everything back as written</td></tr>
   <tr><td><code>fits : check ["steps no higher than 190", step-rise &lt;= 190]</code></td><td>a check, at the top level or in an assembly. It always says where it stands: <i>checked, passed</i> or <i>checked, failed</i> when given true or false; <i>not checked</i> when given nothing; or <code>not-applicable</code>, <code>analysis-needed</code>, <code>analysis-done</code>, <code>inconclusive</code>. When two connectors that carry a <code>spec</code> are mated, each thing they both name is compared for you. Not checked is never counted as passed</td></tr>
   <tr><td><code>sun : light [height : 35, around : 150]</code></td><td>the model's own light, at the top level: the sun this high and this far around from the front (Z) towards X, in degrees; also <code>colour</code>, <code>strength</code> and <code>shadows : false</code>. While the model is open it is lit from there</td></tr>
@@ -1144,6 +1160,7 @@ window.PIDE = {
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), view, setRollback,
   playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
   setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
 };
 

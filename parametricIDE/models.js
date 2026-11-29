@@ -873,6 +873,9 @@ fourplex : assembly "Efficient Fourplex"
   door-clicks : [[ground-west, ground-west-swing], [ground-east, ground-east-swing], [upper-west, upper-west-swing], [upper-east, upper-east-swing]] collect [[door, swing] | on-click [door, [toggle [swing, 0, 85, over : 0.7], sound "click", increase visits]]]
   shutter-clicks : [[ground-west-shutter, ground-west-slide], [ground-east-shutter, ground-east-slide], [upper-west-shutter, upper-west-slide], [upper-east-shutter, upper-east-slide]] collect [[shutter, slide] | on-click [shutter, toggle [slide, 0, shutter-width, over : 1.2]]]
   full-house : when [[now | now visits >= 4], sound "bell"]
+  -- how it comes apart for an exploded view (Inspect, or the Studio's Explode): the roof lifts off with its panels
+  -- higher still, and the balcony and the glass come forward
+  apart : [explode [top-cover, [0, 4000, 0]], explode [solar, [0, 7000, 0]], explode [walkway, [0, 0, 5000]], explode [glass, [0, 0, 2500]]]
 `;
 
 export const EXAMPLES = [

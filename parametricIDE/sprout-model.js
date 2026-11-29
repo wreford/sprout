@@ -94,6 +94,10 @@ slider : [a b at : 0 min : -100 max : 100 flip : false | [mate : "slider", a : a
 animate : [joint motion smooth : true repeat : true | [animate : joint, motion : motion, smooth : smooth, repeat : repeat]]
 keyframes : [frames | [keyframes : frames]]
 
+-- how the assembly comes apart for an exploded view: a component, and how far it moves when fully apart, [x, y, z].
+-- Without any of these the view spreads the components out from the middle by itself.
+explode : [component by | [explode : component, by : by]]
+
 -- events: what the model does while it is played (the Play button). on-click takes a component and an action; on-key
 -- takes a key ("ArrowLeft", "a", "Space") and an action; when takes a test, a word of how things stand now, and an
 -- action to do each time the test becomes true. An action is one of the words below, or a list of them.
@@ -365,6 +369,7 @@ export function buildSprout(src, api0) {
   if (pendingAssembly) {
     const A = api.Assembly(pendingAssembly.name), comps = new Map(), where = linesOf(pendingAssembly.cell), aLine = where.owner, mateOf = new Map();
     A.motions = [];   // joints driven from time: { mate, key, at(seconds), length, code, line }
+    A.explodes = [];   // the exploded view, when the code says how: { component, by: [x, y, z], code, line }
     A.events = []; A.counters = [];   // what it does while played: { on, component | key | test, actions, code, line }; numbers it keeps
     const counterOf = new Map();
     // an action, or a list of them, as plain data the page can run
@@ -420,6 +425,9 @@ export function buildSprout(src, api0) {
             else throw new Error("animate needs a motion: a word of the time, [time | time * 90], or keyframes [[0, 0], [1, 90]]");
             const first = at(0); if (typeof first !== "number" || !isFinite(first)) throw new Error(`the motion should give a number for each time, not ${describe(first)}`);
             A.motions.push({ mate, key: mate.dofs[0].key, at, length, code, line: fline });
+          } else if (field(v, "explode") !== undefined) {
+            const c = comps.get(field(field(v, "explode"), "component-id")); if (!c) throw new Error("explode takes a component added above");
+            A.explodes.push({ component: c.name, by: point(field(v, "by"), 3, "how far it moves"), code, line: fline });
           } else if (field(v, "kept") !== undefined) {
             counterOf.set(v, code); A.counters.push({ name: code, start: num(field(v, "kept"), "a counter's start"), line: fline });
           } else if (field(v, "event")) {

@@ -276,6 +276,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(ride.shown && ride.scrubbed === 1 && /^1\.0 \/ 10 s$/.test(ride.text) && near(ride.home, 0, 1e-6), "the bar under the view scrubs the time, and back-to-start puts the joints where the code has them");
     }
     if (id === "tysbyke") {
+      // the Studio plays the model's own motion through a clip, second for second
+      const clip = await page.evaluate(() => { const turn = () => { const e = PIDE.view.bodies.find(b => b.key === "c:Cranks<1>").obj.matrix.elements; return Math.atan2(e[1], e[0]) * 180 / Math.PI; }; PIDE.clipPose(0.25 / PIDE.studioSeconds()); const at = turn(); PIDE.rewind(); return { on: PIDE.studioMotions(), at }; });
+      ok(clip.on.includes("own") && near(clip.at, -90, 1e-6), "studio: a clip plays the bike's own motion (a quarter of a second in, the cranks are a quarter turn on)");
       // Play on the bike: its keys steer and ring, a click drops the saddle, and Esc stops
       const drive = await page.evaluate(async () => {
         const wheel = () => { const b = PIDE.boxOf("c:Front Wheel<1>"); return b.min[2] + b.max[2]; }, wait = ms => new Promise(r => setTimeout(r, ms)), key = k => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
@@ -308,6 +311,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         PIDE.playMode(false); return { ...out, after: [PIDE.playing, deep("Ground West Door<1>"), document.querySelector("#playNote").hidden] };
       });
       ok(played.button && /Playing/.test(played.note) && played.open > played.shut + 500 && played.again === played.shut && played.visits === 4 && played.three === 3 && played.heard.slice(-2).join() === "1320,1980" && !played.after[0] && played.after[1] === played.shut && played.after[2], `fourplex plays: a click opens a door (${played.shut} to ${played.open} mm deep) and another shuts it, ${played.visits} visits are counted and the fourth rings the bell, and Stop puts it back`);
+      // an exploded view written in the code: the roof lifts by what the model says, and what it does not name stays put
+      const apart = await page.evaluate(() => { const y = k => PIDE.view.boxOf(k).min.y, s = document.querySelector("#expAt"), set = v => { s.value = v; s.dispatchEvent(new Event("input")); }; const r0 = y("c:Roof<1>"), w0 = y("c:Walls<1>"); set(50); const r1 = y("c:Roof<1>"), w1 = y("c:Walls<1>"); set(0); return { lift: r1 - r0, walls: w1 - w0, said: PIDE.model.assembly.explodes.length, back: y("c:Roof<1>") - r0 }; });
+      ok(apart.said === 4 && near(apart.lift, 2000, 1e-6) && near(apart.walls, 0, 1e-6) && near(apart.back, 0, 1e-6), "fourplex: its exploded view is written in the code (at half, the roof is 2000 up and the walls have not moved)");
       ok(f.light && f.light.height === 68.5 && f.sunAt.join() === "0,68.5" && f.self, "fourplex: the model lights itself with its own midsummer sun (the word light), and its parts shade each other");
     }
     if (id === "house") {
