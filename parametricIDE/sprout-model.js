@@ -98,6 +98,14 @@ keyframes : [frames | [keyframes : frames]]
 -- Without any of these the view spreads the components out from the middle by itself.
 explode : [component by | [explode : component, by : by]]
 
+-- the schedule: work packages, the AWP way. A package is one crew's piece of work: the work area it is in (a CWA), the
+-- day it is planned to start and to finish (dates are written 2027-03-01), what it installs, and what must be done
+-- before it (packages and gates). started and finished are the days it really did, filled in as they happen. room
+-- is how far round what it installs the crew needs to work, in mm.
+package : [area start finish installs : [] after : [] started : false finished : false room : 500 | [package : area, start : start, finish : finish, installs : installs, after : after, started : started, finished : finished, room : room]]
+-- a gate: something that must be true before work can go on (drawings issued, steel on site), and the day it is due
+gate : [what by passed : false | [gate : what, by : by, passed : passed]]
+
 -- events: what the model does while it is played (the Play button). on-click takes a component and an action; on-key
 -- takes a key ("ArrowLeft", "a", "Space") and an action; when takes a test, a word of how things stand now, and an
 -- action to do each time the test becomes true. An action is one of the words below, or a list of them.
@@ -369,6 +377,9 @@ export function buildSprout(src, api0) {
   if (pendingAssembly) {
     const A = api.Assembly(pendingAssembly.name), comps = new Map(), where = linesOf(pendingAssembly.cell), aLine = where.owner, mateOf = new Map();
     A.motions = [];   // joints driven from time: { mate, key, at(seconds), length, code, line }
+    A.packages = []; A.gates = [];   // the schedule: work packages and gates, with days counted from 1 January 1970
+    const workOf = new Map(), day = (x, what) => { if (x && typeof x.days === "number") return x.days; throw new Error(`${what} should be a date, like 2027-03-01, not ${describe(x)}`); };
+    const listOf = x => x === undefined || x === false ? [] : isList(x) ? parts(x) : [x];
     A.explodes = [];   // the exploded view, when the code says how: { component, by: [x, y, z], code, line }
     A.events = []; A.counters = [];   // what it does while played: { on, component | key | test, actions, code, line }; numbers it keeps
     const counterOf = new Map();
@@ -425,6 +436,16 @@ export function buildSprout(src, api0) {
             else throw new Error("animate needs a motion: a word of the time, [time | time * 90], or keyframes [[0, 0], [1, 90]]");
             const first = at(0); if (typeof first !== "number" || !isFinite(first)) throw new Error(`the motion should give a number for each time, not ${describe(first)}`);
             A.motions.push({ mate, key: mate.dofs[0].key, at, length, code, line: fline });
+          } else if (field(v, "package") !== undefined) {
+            const real = k => { const x = field(v, k); return x && typeof x.days === "number" ? x.days : null; };
+            const p = { name: code, area: String(field(v, "package")), start: day(field(v, "start"), "the start"), finish: day(field(v, "finish"), "the finish"), started: real("started"), finished: real("finished"), room: num(field(v, "room"), "room"), line: fline,
+              installs: listOf(field(v, "installs")).map(c => { const comp = comps.get(field(c, "component-id")); if (!comp) throw new Error("installs takes components added above"); return comp.name; }),
+              after: listOf(field(v, "after")).map(a => { const n = workOf.get(a); if (!n) throw new Error("after takes packages and gates made above"); return n; }) };
+            if (p.finish < p.start) throw new Error("a package finishes on or after the day it starts");
+            if (p.finished !== null && p.started === null) throw new Error("a package that has finished has started: give it started too");
+            workOf.set(v, code); A.packages.push(p);
+          } else if (field(v, "gate") !== undefined) {
+            workOf.set(v, code); A.gates.push({ name: code, what: String(field(v, "gate")), by: day(field(v, "by"), "the day it is due"), passed: field(v, "passed") === true, line: fline });
           } else if (field(v, "explode") !== undefined) {
             const c = comps.get(field(field(v, "explode"), "component-id")); if (!c) throw new Error("explode takes a component added above");
             A.explodes.push({ component: c.name, by: point(field(v, "by"), 3, "how far it moves"), code, line: fline });

@@ -314,6 +314,27 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // an exploded view written in the code: the roof lifts by what the model says, and what it does not name stays put
       const apart = await page.evaluate(() => { const y = k => PIDE.view.boxOf(k).min.y, s = document.querySelector("#expAt"), set = v => { s.value = v; s.dispatchEvent(new Event("input")); }; const r0 = y("c:Roof<1>"), w0 = y("c:Walls<1>"); set(50); const r1 = y("c:Roof<1>"), w1 = y("c:Walls<1>"); set(0); return { lift: r1 - r0, walls: w1 - w0, said: PIDE.model.assembly.explodes.length, back: y("c:Roof<1>") - r0 }; });
       ok(apart.said === 4 && near(apart.lift, 2000, 1e-6) && near(apart.walls, 0, 1e-6) && near(apart.back, 0, 1e-6), "fourplex: its exploded view is written in the code (at half, the roof is 2000 up and the walls have not moved)");
+      // the schedule on the model: what stands on a day, the critical path, crews in one place, and dates read from P6
+      const built = await page.evaluate(async () => {
+        const s = PIDE.schedule, w = PIDE.workClashes, vis = () => PIDE.view.bodies.filter(b => b.mesh && b.obj.visible).length, ghost = () => PIDE.view.bodies.filter(b => b.mesh && b.obj.visible && b.mat.transparent).length;
+        const out = { days: s.days, critical: s.rows.filter(p => p.critical).map(p => p.name).join(" > "), slack: s.rows.find(p => p.name === "windows").slack, order: s.problems.length, clashes: w.found.map(x => `${x.a} x ${x.b} ${x.days}`).join("; "), compared: w.compared };
+        PIDE.togglePlan(true); PIDE.planDay(s.first, false); out.start = vis(); PIDE.planDay(s.first + 30, false); out.planned = [vis(), ghost()]; PIDE.planDay(s.first + 40, true); out.recorded = [vis(), ghost(), PIDE.standing("roofing", s.first + 40, true)];
+        PIDE.planDay(s.last, false); out.end = vis(); out.panel = document.querySelectorAll("#planRows .pk").length + " rows, " + document.querySelectorAll("#planRows .pk.critical").length + " critical, " + document.querySelectorAll("#planNotes .clash").length + " clashes";
+        PIDE.planShow("x0"); out.boxes = PIDE.view.boxes ? PIDE.view.boxes.children.length : 0; PIDE.togglePlan(false); out.closed = [vis(), !PIDE.view.boxes];
+        return out;
+      });
+      ok(built.critical === "groundworks > shell-up > roofing > balcony-and-stair > shutters-on > planting" && built.slack === 5 && built.order === 0 && built.start === 0 && built.planned.join() === "2,1" && built.recorded.join() === "2,1,held" && built.end === 24 && built.closed.join() === "24,true", `fourplex schedule: on day one nothing stands, a month in the floors are down and the shell is going up (${built.planned[0]} pieces, ${built.planned[1]} see-through), roofing is held while the shell is unfinished, and the critical path is ${built.critical}`);
+      ok(built.clashes === "windows x balcony-and-stair 5; roofing x windows 5" && built.compared === 4 && built.panel === "8 rows, 6 critical, 2 clashes" && built.boxes >= 6, `fourplex schedule: of ${built.compared} pairs planned for the same days, two share a workspace (${built.clashes}), and picking one draws both workspaces and what they share`);
+      const read = await page.evaluate(async () => {
+        const code = PIDE.code, line = n => PIDE.code.split("\n").find(l => l.trim().startsWith(n + " : package")).trim();
+        const xer = ["ERMHDR\t19.12", "%T\tTASK", "%F\ttask_id\ttask_code\ttask_name\ttarget_start_date\ttarget_end_date\tact_start_date\tact_end_date", "%R\t1\tWINDOWS\tWindows and doors\t2027-04-26 08:00\t2027-05-07 17:00\t\t", "%R\t2\tROOFING\tRoof\t2027-04-05 08:00\t2027-04-16 17:00\t2027-04-06 08:00\t", "%R\t3\tX-99\tSomething else\t2027-01-01 08:00\t2027-01-02 17:00\t\t", "%E"].join("\r\n");
+        const a = await PIDE.planImport(new File([xer], "plan.xer")); await new Promise(r => setTimeout(r, 300));
+        const out = { a, windows: /2027-04-26, 2027-05-07/.test(line("windows")), roofing: /started : 2027-04-06\]/.test(line("roofing")), clashes: PIDE.workClashes.found.map(x => x.a + " x " + x.b).join("; ") };
+        const b = await PIDE.planImport(new File(['Activity ID,Activity Name,Start,Finish,Actual Start,Actual Finish\r\nshell-up,"Shell, both storeys",15-Mar-27,02-Apr-27,15-Mar-27,01-Apr-27\r\n'], "plan.csv")); await new Promise(r => setTimeout(r, 300));
+        out.b = b; out.shell = /finished : 2027-04-01\]/.test(line("shell-up")); out.done = PIDE.standing("shell-up", PIDE.schedule.first + 40, true); out.broken = !!PIDE.broken;
+        PIDE.setCode(code); localStorage.removeItem("pide.code.fourplex"); return out;
+      });
+      ok(read.a.read === 3 && read.a.matched === 2 && read.a.unmatched === 1 && read.windows && read.roofing && read.b.matched === 1 && read.shell && read.done === "done" && !read.broken, `P6 import: an XER moves the windows and records roofing's start in the code (${read.a.matched} of ${read.a.read} activities matched), a CSV records the shell finished, and the clashes follow (${read.clashes})`);
       ok(f.light && f.light.height === 68.5 && f.sunAt.join() === "0,68.5" && f.self, "fourplex: the model lights itself with its own midsummer sun (the word light), and its parts shade each other");
     }
     if (id === "house") {

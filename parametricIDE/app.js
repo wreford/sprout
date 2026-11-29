@@ -8,6 +8,7 @@ import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES } from "./models.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
+import { plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp } from "./schedule.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -111,6 +112,7 @@ function show() {
   view.setModelLight(model.light); view.setBodies(shown); explode(); massReadout(); applyVis();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts();
   if (motions().length && (clock.playing || clock.time > 0)) setTime(clock.time); else timeline();
+  schedule();
   $("#vPlay").hidden = !(model.assembly && (events().length || motions().length)); if (playing && $("#vPlay").hidden) playMode(false); else if (playing) playNote();
 }
 function moveJoints() {
@@ -371,6 +373,82 @@ function animate(name) {
   animating = animating === name ? null : name; animT0 = performance.now();
   for (const b of document.querySelectorAll("[data-animate]")) { const on = b.dataset.animate === animating; b.classList.toggle("on", on); b.textContent = on ? "■" : "▶"; }
 }
+// ---- the schedule on the model: work packages (the word package) and gates, a day to drag, and the model as it stands
+// on that day: what is done is solid, what is being built is see-through, what has not started is not there yet.
+let sched = null, planWork = null;
+const planAt = { day: null, real: false, timer: 0, shown: "" };
+const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!", held: "‖", "done out of order": "!", passed: "◆", open: "◇" };
+function schedule() {
+  sched = model && model.assembly ? plan(model.assembly) : null;
+  $("#vPlan").hidden = !sched;
+  if (!sched) { if (!$("#plan").hidden) togglePlan(false); return; }
+  planAt.day = planAt.day === null ? sched.last : Math.max(sched.first, Math.min(sched.last, planAt.day));
+  // where two crews are planned into one place: worked out from where the components stand now
+  planWork = workClashes(sched, name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; });
+  if (!$("#plan").hidden) { planApply(); planPanel(); }
+}
+function planApply() {
+  planHidden.clear(); planGhost.clear();
+  if (sched && !$("#plan").hidden) for (const p of sched.rows) { const st = standing(sched, p.name, planAt.day, planAt.real); for (const c of p.installs) { if (st === "not started" || st === "held") planHidden.add("c:" + c); else if (st !== "done") planGhost.add("c:" + c); } }
+  applyVis();
+}
+function planPanel() {
+  if (!sched) return;
+  const d = $("#planDay"); d.min = sched.first; d.max = sched.last; d.value = planAt.day;
+  $("#planDayv").textContent = dayText(planAt.day); $("#planPlay").textContent = planAt.timer ? "❚❚" : "▶";
+  for (const b of document.querySelectorAll("#planReal button")) b.classList.toggle("on", (b.dataset.r === "1") === planAt.real);
+  const stand = sched.rows.map(p => standing(sched, p.name, planAt.day, planAt.real)), count = {}; for (const s of stand) count[s] = (count[s] || 0) + 1;
+  $("#planCount").textContent = Object.entries(count).map(([s, n]) => `${n} ${s}`).join(" · ");
+  const at = v => ((v - sched.first) / Math.max(1, sched.days) * 100).toFixed(2) + "%", pin = at(planAt.day + 0.5);
+  $("#planRows").innerHTML = sched.rows.map((p, i) => `<div class="pk${p.critical ? " critical" : ""}${planAt.shown === p.name ? " on" : ""}" data-name="${esc(p.name)}" title="${p.critical ? "On the critical path: a day late here is a day late at the end" : p.slack + " working day" + (p.slack === 1 ? "" : "s") + " of slack"}">` +
+    `<span class="mark">${MARK[stand[i]] || "○"}</span><span><b>${esc(p.name)}</b><small>${esc(p.area)} · ${dayText(p.start, false)} to ${dayText(p.finish, false)} · ${p.days} working day${p.days === 1 ? "" : "s"} · ${esc(stand[i])}</small></span>` +
+    `<span class="cal"><i style="left:${at(p.start)};width:${at(p.finish + 1 - p.start + sched.first)}"></i><u style="left:${pin}"></u></span></div>`).join("") +
+    sched.gates.map(g => `<div class="gate" title="A gate: what comes after it waits for it">${MARK[standing(sched, g.name, planAt.day, planAt.real)]} <b>${esc(g.name)}</b> ${esc(g.what)} · due ${dayText(g.by, false)}${planAt.real ? g.passed ? " · passed" : " · not passed" : ""}</div>`).join("");
+  const w = planWork, crit = sched.rows.filter(p => p.critical).map(p => p.name);
+  $("#planNotes").innerHTML = `<h5>Critical path</h5><p>${crit.map(esc).join(" → ") || "none"} <span class="muted">(underlined above; no slack)</span></p>` +
+    (sched.problems.length ? `<h5>Out of order</h5>` + sched.problems.map(x => `<p>! ${esc(x.text)}</p>`).join("") : "") +
+    `<h5>Crews in the same place</h5>` + (w.found.length ? w.found.map((x, i) => `<div class="clash${planAt.shown === "x" + i ? " on" : ""}" data-clash="${i}"><b>${esc(x.a)} ✕ ${esc(x.b)}</b> · ${x.days} day${x.days === 1 ? "" : "s"} from ${dayText(x.from, false)} · ${Math.round(x.share * 100)}% of the smaller workspace${x.sameArea ? "" : " · different areas"}</div>`).join("") : "") +
+    `<p class="muted">${w.compared} pair${w.compared === 1 ? "" : "s"} planned for the same days compared: ${w.found.length ? w.found.length + " share a workspace" : "none share a workspace"}.${w.unplaced ? ` ${w.unplaced} package${w.unplaced === 1 ? " installs" : "s install"} nothing, so ${w.unplaced === 1 ? "it was" : "they were"} not checked.` : ""}</p>`;
+}
+function planShow(what) {
+  planAt.shown = planAt.shown === what ? "" : what; const w = planWork;
+  if (!planAt.shown) view.showBoxes(null);
+  else if (what[0] === "x") { const x = w.found[+what.slice(1)]; view.showBoxes([...w.spaces.get(x.a), ...w.spaces.get(x.b), { ...x.box, dark: true }]); planAt.day = x.from; planApply(); editor.goLine(x.line, false); }
+  else { const p = sched.by.get(what); view.showBoxes(w.spaces.get(what)); if (p) editor.goLine(p.line, false); }
+  planPanel();
+}
+function togglePlan(open = $("#plan").hidden) {
+  if (open && !sched) return;
+  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); if (playing) playMode(false); }
+  else { clearInterval(planAt.timer); planAt.timer = 0; planAt.shown = ""; view.showBoxes(null); }
+  $("#plan").hidden = !open; $("#vPlan").setAttribute("aria-expanded", open); $("#viewPane").classList.toggle("planning", open); planApply(); if (open) planPanel(); inset();
+}
+function planPlay() {
+  if (planAt.timer) { clearInterval(planAt.timer); planAt.timer = 0; planPanel(); return; }
+  if (planAt.day >= sched.last) planAt.day = sched.first;
+  planAt.timer = setInterval(() => { if (!sched || planAt.day >= sched.last) { clearInterval(planAt.timer); planAt.timer = 0; } else planAt.day++; planApply(); planPanel(); }, Math.max(40, 6000 / sched.days));
+  planPanel();
+}
+// dates read from a P6 file are written into the code, on each matching package's own line
+async function planImport(file) {
+  const text = await file.text(), acts = /^%T\t|\n%T\t/.test(text) || /\.xer$/i.test(file.name) ? readXER(text) : readCSV(text);
+  if (!acts.length) { toast("No activities found in that file: it should be a P6 XER, or a CSV with Activity ID, Start and Finish"); return; }
+  const { changes, unmatched } = matchUp(sched, acts), lines = editor.code.split("\n"); let moved = 0;
+  for (const c of changes) {
+    if (!c.moved) continue; let k = c.line - 1, n = 0;
+    lines[k] = lines[k].replace(/\d{4}-\d{2}-\d{2}/g, m => n++ === 0 ? dayISO(c.start) : n === 2 ? dayISO(c.finish) : m);   // the first two dates on the line are its start and finish
+    for (const [key, v] of [["started", c.started], ["finished", c.finished]]) {
+      const has = new RegExp(`(${key} : )(\\d{4}-\\d{2}-\\d{2}|false)`);
+      if (has.test(lines[k])) lines[k] = lines[k].replace(has, (m, a) => a + (v === null ? "false" : dayISO(v)));
+      else if (v !== null) lines[k] = lines[k].replace(/\]\s*(--.*)?$/, (m, note) => `, ${key} : ${dayISO(v)}]${note ? "   " + note : ""}`);
+    }
+    moved++;
+  }
+  if (moved) { editor.setCode(lines.join("\n")); rebuild(); }
+  toast(`${acts.length} activit${acts.length === 1 ? "y" : "ies"} read: ${changes.length} matched a package, ${moved} changed its dates, ${unmatched.length} matched nothing`);
+  return { read: acts.length, matched: changes.length, moved, unmatched: unmatched.length };
+}
+
 // ---- Play: the model does what its events say. A click on a component runs its on-click, a key runs its on-key, and
 // every frame the when tests are tried. Actions move joints over time (nothing is rebuilt), make sounds and keep count.
 let playing = false, counters = {}, heard = [], playStart = 0, audio = null;
@@ -742,7 +820,7 @@ $("#lkRemix").onclick = () => {
   lookParts(); toast(`${name}: ${bold.p.name} in ${name.toLowerCase()}, neutrals tinted to match`);
 };
 $("#lkReset").onclick = () => { store.set("pide.colors." + doc.id, null); show(); lookParts(); toast("Colours back to the model's own"); };
-function toggleLook(open = $("#look").hidden) { if (open) { toggleShoot(false, false); toggleInspect(false, false); } $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
+function toggleLook(open = $("#look").hidden) { if (open) { toggleShoot(false, false); toggleInspect(false, false); if (!$("#plan").hidden) togglePlan(false); } $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
 
 // ---- the studio: short clips with a camera move and joints in motion, and slow, smooth stills
 const SHOOT = {
@@ -967,8 +1045,8 @@ async function copyView() {
 }
 // visibility: components hidden with H (by the pointer, or the selection), shown again with Shift+H
 const hiddenKeys = new Set(); let hoverKey = null, isolated = null;
-function applyVis() { if (isolated && !view.bodies.some(b => b.key === isolated)) isolated = null; for (const b of view.bodies) { b.obj.visible = !hiddenKeys.has(b.key) && (!isolated || b.key === isolated); const x = xrayKeys.has(b.key) || view.look.finish === "xray"; if (b.mat.transparent !== x) { b.mat.transparent = x; b.mat.opacity = x ? 0.22 : 1; b.mat.depthWrite = !x; b.mat.needsUpdate = true; } } }
-const xrayKeys = new Set();
+function applyVis() { if (isolated && !view.bodies.some(b => b.key === isolated)) isolated = null; for (const b of view.bodies) { b.obj.visible = !hiddenKeys.has(b.key) && !planHidden.has(b.key) && (!isolated || b.key === isolated); const x = xrayKeys.has(b.key) || planGhost.has(b.key) || view.look.finish === "xray"; if (b.mat.transparent !== x) { b.mat.transparent = x; b.mat.opacity = x ? 0.22 : 1; b.mat.depthWrite = !x; b.mat.needsUpdate = true; } } }
+const xrayKeys = new Set(), planHidden = new Set(), planGhost = new Set();
 function xray() { const k = targetKey(); if (!k) { toast("Point at a part, then press X"); return; } xrayKeys.has(k) ? xrayKeys.delete(k) : xrayKeys.add(k); applyVis(); toast(xrayKeys.has(k) ? `${k.slice(2)} is see-through. X again makes it solid.` : `${k.slice(2)} is solid again`); }
 function isolate() { if (isolated) { isolated = null; applyVis(); toast("Showing the rest again"); return; } const k = targetKey(); if (!k) { toast("Point at a part, then press U"); return; } isolated = k; applyVis(); view.zoomTo(k); toast(`Only ${k.slice(2)}. U again shows the rest.`); }
 function targetKey() { if (hoverKey) return hoverKey; const it = selected && selected.startsWith("c:") ? selected : null; return it; }
@@ -1076,7 +1154,7 @@ $("#lookClose").onclick = () => toggleLook(false);
 view.setLook(store.get("pide.look", {}));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
-function inset() { const t = $("#tree"), l = [$("#look"), $("#shoot"), $("#inspect")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
+function inset() { const t = $("#tree"), l = [$("#look"), $("#shoot"), $("#inspect"), $("#plan")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
 addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {
@@ -1091,7 +1169,7 @@ addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "f" && e.shiftKey) { if (document.fullscreenElement) document.exitFullscreen(); else $("#viewPane").requestFullscreen().then(() => setTimeout(() => view.fit(), 120)).catch(() => toast("This browser can't go fullscreen here")); }
   else if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
-  else if (k === "p") playMode(); else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (view.ar) stopAR(); if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
+  else if (k === "w") togglePlan(); else if (k === "p") playMode(); else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (view.ar) stopAR(); if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
@@ -1115,6 +1193,7 @@ function help() {
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   <tr><td><code>kind : "valve"</code>, <code>tag : "V-102"</code>, <code>spec : [rating : 300, size : 4]</code></td><td>in a part: what it is beside its shape. The tree, the hover tip, the status bar and the parts list (CSV) show them; a <code>connector</code> can carry a <code>spec</code> too</td></tr>
   <tr><td><code>wave : animate [swing, [time | 60 * (time sin)]]</code><br><code>nod : animate [swing, keyframes [[0, 0], [1, 60], [2, 0]]]</code></td><td>in an assembly: a joint driven from time. The motion is a word of the time in seconds, or <code>keyframes</code>, a list of <code>[time, value]</code> it passes through (eased, and round again, unless <code>animate</code> is given <code>smooth : false</code> or <code>repeat : false</code>). Play, pause and drag the time on the bar under the view; the parts are not rebuilt, only moved</td></tr>
+  <tr><td><code>frame : package ["CWA-2", 2027-03-15, 2027-04-02, installs : [walls], after : [groundworks]]</code><br><code>permit : gate ["permit granted", 2027-02-26, passed : true]</code></td><td>the schedule, in an assembly: a work package is one crew's work, with its area, its planned start and finish (dates are written like that), what it installs and what it waits for; <code>started</code> and <code>finished</code> take the days it really did. A <code>gate</code> must be passed first. Schedule in the view's toolbar (W) shows the model as it stands on any day, as planned or as recorded; the critical path; starts that are out of order; and crews planned into the same place on the same days (each has <code>room : 500</code> round what it installs). Import P6 reads dates from an XER or CSV file into the code</td></tr>
   <tr><td><code>lifted : explode [roof, [0, 3000, 0]]</code></td><td>in an assembly: how it comes apart for the exploded view (Inspect, and the Studio's Explode): the component moves that far when fully apart. With none, the view spreads everything from the middle by itself</td></tr>
   <tr><td><code>open : on-click [front-door, toggle [swing, 0, 90]]</code><br><code>steer : on-key ["ArrowLeft", move [steering, -30, over : 0.2]]</code><br><code>chime : when [[now | now swing > 80], sound "bell"]</code></td><td>events, in an assembly, for the Play button (P): what happens when a component is clicked, a key is pressed, or a test of how things stand <code>now</code> becomes true (<code>now</code> has each joint under its name, each counter, and <code>time</code>). Actions: <code>move</code> and <code>toggle</code> a joint over some seconds, <code>tone [440, 0.2]</code>, <code>sound "click"</code> (or bell, beep, thud), and for a number kept with <code>opened : counter 0</code>, <code>increase opened</code>, <code>decrease opened</code> and <code>put [opened, 0]</code>. Several at once go in a list. Stop puts everything back as written</td></tr>
   <tr><td><code>fits : check ["steps no higher than 190", step-rise &lt;= 190]</code></td><td>a check, at the top level or in an assembly. It always says where it stands: <i>checked, passed</i> or <i>checked, failed</i> when given true or false; <i>not checked</i> when given nothing; or <code>not-applicable</code>, <code>analysis-needed</code>, <code>analysis-done</code>, <code>inconclusive</code>. When two connectors that carry a <code>spec</code> are mated, each thing they both name is compared for you. Not checked is never counted as passed</td></tr>
@@ -1132,6 +1211,15 @@ function help() {
 }
 $("#bHelp").onclick = help;
 // phones: the less-used buttons live in a menu
+$("#vPlan").onclick = () => togglePlan();
+$("#planClose").onclick = () => togglePlan(false);
+$("#planDay").oninput = () => { planAt.day = +$("#planDay").value; planApply(); planPanel(); };
+$("#planPlay").onclick = planPlay;
+$("#planReal").onclick = e => { const b = e.target.closest("button"); if (!b) return; planAt.real = b.dataset.r === "1"; planApply(); planPanel(); };
+$("#planRows").onclick = e => { const r = e.target.closest(".pk"); if (r) planShow(r.dataset.name); };
+$("#planNotes").onclick = e => { const r = e.target.closest(".clash"); if (r) planShow("x" + r.dataset.clash); };
+$("#planImport").onclick = () => $("#planFile").click();
+$("#planFile").onchange = () => { const f = $("#planFile").files[0]; $("#planFile").value = ""; if (f) planImport(f); };
 $("#vPlay").onclick = () => playMode();
 $("#playNote").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "playStop") playMode(false); else playKey(b.dataset.key); };
 $("#tlPlay").onclick = () => play();
@@ -1160,6 +1248,8 @@ window.PIDE = {
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), view, setRollback,
   playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
+  standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
   setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
 };

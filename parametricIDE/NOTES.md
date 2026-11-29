@@ -23,6 +23,7 @@ idea's real status (add a number to `BUILT` in that page when its improvement sh
   4. Motion, checks and later physics read the parts and joints as written; they never need a second model.
   5. Relationships (connections, fits, dependencies, supports, sequence) can be listed, inspected and asked about.
   6. Time keeps four clocks apart: planned, actual, when it was recorded, and the design revision.
+     (Built so far: planned and actual, on each `package`. Recorded-on and revision are not kept yet.)
   7. Compute in proportion to the question: rebuild what changed, check on demand, measure before every push.
   8. Not everything is a detailed solid: a placeholder box, a rough envelope and a full part share one world.
 - **Order of building** (the paper's phases against the list below): things with meaning (40) · compatibility

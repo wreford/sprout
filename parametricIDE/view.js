@@ -433,6 +433,19 @@ export class Viewport {
     }
   }
   // the centre of gravity: a quartered ball and a label, kept on top of everything
+  // boxes drawn in the model's space, for the schedule's workspaces: [{ min, max, dark }], or nothing to clear them
+  showBoxes(list) {
+    if (this.boxes) { this.scene.remove(this.boxes); this.boxes.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.boxes = null; }
+    if (!list || !list.length) return;
+    this.boxes = new THREE.Group();
+    for (const b of list) {
+      const size = b.max.map((v, i) => Math.max(1, v - b.min[i])), geo = new THREE.BoxGeometry(...size), hex = b.dark ? 0x111111 : 0x6a6a6a;
+      const solid = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: b.dark ? 0.42 : 0.12, depthWrite: false }));
+      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: hex }));
+      for (const o of [solid, edge]) { o.position.set(...b.min.map((v, i) => v + size[i] / 2)); this.boxes.add(o); }
+    }
+    this.scene.add(this.boxes);
+  }
   showCoG(point) {
     if (this.cogG) { this.scene.remove(this.cogG); this.cogG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.cogG = null; }
     if (this.cogEl) { this.cogEl.remove(); this.cogEl = null; }

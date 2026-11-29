@@ -876,6 +876,19 @@ fourplex : assembly "Efficient Fourplex"
   -- how it comes apart for an exploded view (Inspect, or the Studio's Explode): the roof lifts off with its panels
   -- higher still, and the balcony and the glass come forward
   apart : [explode [top-cover, [0, 4000, 0]], explode [solar, [0, 7000, 0]], explode [walkway, [0, 0, 5000]], explode [glass, [0, 0, 2500]]]
+  -- ===== the schedule: who builds what, where and when. Open Schedule in the view's toolbar and drag the day.
+  -- A package is one crew's work: its area, its planned start and finish, what it installs, and what it waits for.
+  -- started and finished are filled in as the work really goes; a gate is something that must be true first.
+  permit : gate ["building permit granted", 2027-02-26, passed : true]
+  panels-delivered : gate ["solar panels on site", 2027-04-16]
+  groundworks : package ["CWA-1 ground", 2027-03-01, 2027-03-12, installs : [slabs], after : [permit], started : 2027-03-01, finished : 2027-03-11]
+  shell-up : package ["CWA-2 shell", 2027-03-15, 2027-04-02, installs : [building], after : [groundworks], started : 2027-03-15]
+  roofing : package ["CWA-2 shell", 2027-04-05, 2027-04-16, installs : [top-cover], after : [shell-up]]
+  windows : package ["CWA-3 south face", 2027-04-12, 2027-04-23, installs : [glass, ground-west, ground-east, upper-west, upper-east], after : [shell-up]]
+  balcony-and-stair : package ["CWA-3 south face", 2027-04-19, 2027-04-30, installs : [walkway, paving], after : [roofing]]
+  solar-and-heat : package ["CWA-4 services", 2027-04-19, 2027-04-28, installs : [solar, pumps, tank], after : [roofing, panels-delivered]]
+  shutters-on : package ["CWA-3 south face", 2027-05-03, 2027-05-07, installs : [ground-west-shutter, ground-east-shutter, upper-west-shutter, upper-east-shutter], after : [windows, balcony-and-stair]]
+  planting : package ["CWA-5 garden", 2027-05-10, 2027-05-21, installs : [lawn] .. trunks .. crowns, after : [shutters-on]]
 `;
 
 export const EXAMPLES = [

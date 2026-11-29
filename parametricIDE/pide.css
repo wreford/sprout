@@ -320,3 +320,20 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 #playNote button{height:26px;min-width:30px;padding:0 9px;border-radius:8px;border:1px solid #5a5a5a;background:#2a2a2a;color:#fff;font:600 12px var(--sans)}#playNote button:hover{background:#3a3a3a}
 @media (min-width:901px){#playNote{left:calc(50% + 136px)}}
 body.playing #vp{cursor:pointer}
+/* the schedule panel: a day to drag, and a row for each work package with its bar on the calendar */
+.vpanel label.slider.wide{grid-template-columns:30px 1fr 96px}.vpanel label.slider.wide button{height:26px;border-radius:8px;border:1px solid #c9c9c9;background:#fff;font:600 12px var(--sans);color:#333}
+#planCount{margin:2px 0 8px;font-size:11.5px;color:#555}
+#planRows .pk{display:grid;grid-template-columns:16px 1fr;gap:2px 6px;align-items:center;padding:5px 4px;border-radius:7px;cursor:pointer}
+#planRows .pk:hover{background:#7474741a}#planRows .pk.on{background:#1c1c1c;color:#fff}
+#planRows .pk .mark{font-weight:700;text-align:center}
+#planRows .pk b{font-weight:600}#planRows .pk.critical b{font-weight:800;text-decoration:underline}
+#planRows .pk small{color:#666;font-size:11px;margin-left:5px}#planRows .pk.on small{color:#cfcfcf}
+#planRows .pk .cal{grid-column:2;position:relative;height:6px;border-radius:3px;background:#0000000f}
+#planRows .pk .cal i{position:absolute;top:0;bottom:0;border-radius:3px;background:#9a9a9a}
+#planRows .pk.critical .cal i{background:#1c1c1c}#planRows .pk.on .cal{background:#ffffff26}#planRows .pk.on .cal i{background:#fff}
+#planRows .pk .cal u{position:absolute;top:-3px;bottom:-3px;width:1.5px;background:#1c1c1c}#planRows .pk.on .cal u{background:#fff}
+#planRows .gate{padding:4px 4px 4px 22px;font-size:12px;color:#444}
+#planNotes h5{margin:12px 0 4px;font:700 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#555}
+#planNotes .clash{padding:5px 6px;border-radius:7px;cursor:pointer;border:1px solid #0000001f;margin:4px 0}#planNotes .clash:hover{background:#7474741a}#planNotes .clash.on{background:#1c1c1c;color:#fff}
+#planNotes .clash b{font-weight:700}#planNotes p{margin:4px 0;color:#444}
+#viewPane.planning #timeline{display:none}

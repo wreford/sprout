@@ -1,0 +1,137 @@
+// The schedule: work packages and gates read off an assembly (the words package and gate). What stands where on a
+// day, which packages are critical, what is out of order, and where two crews are planned into the same place at the
+// same time. Days are counted from 1 January 1970, as Sprout's dates are. Nothing here touches the page.
+
+export const dayText = (d, year = true) => new Date(d * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+export const dayISO = d => new Date(d * 86400000).toISOString().slice(0, 10);
+export const isoDay = s => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(s).trim()); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : null; };
+
+// working days: Monday to Friday. workdays(d) counts them up to and including day d, so a difference of two is the
+// working days between (1 January 1970 was a Thursday).
+export const workdays = d => { const n = d + 1, weeks = Math.floor(n / 7); let count = weeks * 5; for (let i = weeks * 7; i < n; i++) { const dow = (i + 4) % 7; if (dow >= 1 && dow <= 5) count++; } return count; };
+
+// the plan as a whole: its span, each package's length and slack in working days, the critical ones, and what is out
+// of order. The planned dates are taken as given (as a scheduling tool leaves them); slack is how many working days
+// a package could slip without moving the last day, worked backwards along what comes after it.
+export function plan(asm) {
+  const packages = (asm && asm.packages) || [], gates = (asm && asm.gates) || [];
+  if (!packages.length) return null;
+  const by = new Map([...packages, ...gates].map(x => [x.name, x])), isGate = x => x.what !== undefined;
+  const first = Math.min(...packages.map(p => p.start), ...gates.map(g => g.by)), last = Math.max(...packages.map(p => p.finish));
+  const followers = new Map(packages.map(p => [p.name, []]));
+  for (const p of packages) for (const a of p.after) if (followers.has(a)) followers.get(a).push(p);
+  const length = p => Math.max(1, workdays(p.finish) - workdays(p.start - 1));
+  // latest finish, as a count of working days, from the end backwards: the working day before the latest start of
+  // whatever follows soonest
+  const latest = new Map(), lateFinish = p => {
+    if (latest.has(p.name)) return latest.get(p.name);
+    latest.set(p.name, workdays(last));   // guards a loop; the bridge only lets a package come after ones made above it
+    const f = Math.min(workdays(last), ...followers.get(p.name).map(q => lateFinish(q) - length(q)));
+    latest.set(p.name, f); return f;
+  };
+  const rows = packages.map(p => ({ ...p, days: length(p), slack: lateFinish(p) - workdays(p.finish) }));
+  for (const r of rows) r.critical = r.slack <= 0;
+  // out of order: starting before something it comes after is planned to finish, or before a gate is due
+  const problems = [];
+  for (const p of packages) for (const a of p.after) {
+    const x = by.get(a); if (!x) continue;
+    if (isGate(x)) { if (p.start < x.by) problems.push({ kind: "gate", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to start ${dayText(p.start, false)}, before ${x.name} is due (${dayText(x.by, false)})` }); }
+    else if (p.start <= x.finish) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to start ${dayText(p.start, false)}, before ${x.name} finishes (${dayText(x.finish, false)})` });
+  }
+  return { first, last, days: last - first + 1, rows, gates, by, problems };
+}
+
+// where a package stands on a day. By the plan: not started, in progress, done. By what really happened (started and
+// finished, as recorded): the same, and "late" when the plan had it done and it is not, "held" when a gate it waits
+// for has not passed. Done is worked out, never stored: a package is done when it finished and so did all it follows.
+export function standing(pl, name, day, real) {
+  const p = pl.by.get(name); if (!p) return "not started";
+  if (p.what !== undefined) return real ? (p.passed ? "passed" : day > p.by ? "late" : "open") : day >= p.by ? "passed" : "open";
+  if (!real) return day < p.start ? "not started" : day > p.finish ? "done" : "in progress";
+  const before = p.after.map(a => standing(pl, a, day, true)), ready = before.every(s => s === "done" || s === "passed");
+  if (p.finished !== null && p.finished <= day) return ready ? "done" : "done out of order";
+  if (p.started !== null && p.started <= day) return day > p.finish ? "late" : "in progress";
+  if (!ready && day >= p.start && before.some(s => s === "open" || s === "late")) return "held";
+  return day > p.start ? "late" : "not started";
+}
+
+// a package's workspace: a box round each thing it installs, with room to work. boxOf gives a component's box
+// ({ min: [x, y, z], max: [x, y, z] }) as it stands in the assembly, or null. Things far apart stay separate boxes,
+// so a crew on the roof is not in the way of one on the ground.
+export function workspace(p, boxOf) {
+  const out = [];
+  for (const c of p.installs) { const b = boxOf(c); if (b) out.push({ min: b.min.map(v => v - p.room), max: b.max.map(v => v + p.room) }); }
+  return out;
+}
+const volume = b => b.max.reduce((s, v, i) => s * Math.max(0, v - b.min[i]), 1);
+const meet = (a, b) => ({ min: a.min.map((v, i) => Math.max(v, b.min[i])), max: a.max.map((v, i) => Math.min(v, b.max[i])) });
+const around = list => ({ min: [0, 1, 2].map(i => Math.min(...list.map(b => b.min[i]))), max: [0, 1, 2].map(i => Math.max(...list.map(b => b.max[i]))) });
+
+// workspace clashes: every pair of packages planned for the same days is compared; a pair clashes when the space they
+// share is at least a tenth of the smaller one's workspace. The answer names how many pairs were compared, so
+// "none" can be told from "not looked at".
+export function clashes(pl, boxOf, share = 0.1) {
+  const spaces = new Map(pl.rows.map(p => [p.name, workspace(p, boxOf)])), found = []; let compared = 0, unplaced = 0;
+  for (const p of pl.rows) if (!spaces.get(p.name).length) unplaced++;
+  for (let i = 0; i < pl.rows.length; i++) for (let j = i + 1; j < pl.rows.length; j++) {
+    const a = pl.rows[i], b = pl.rows[j], from = Math.max(a.start, b.start), to = Math.min(a.finish, b.finish);
+    if (from > to) continue;                     // not at the same time
+    const sa = spaces.get(a.name), sb = spaces.get(b.name); if (!sa.length || !sb.length) continue;
+    compared++;
+    const shared = sa.flatMap(x => sb.map(y => meet(x, y))).filter(m => volume(m) > 0); if (!shared.length) continue;
+    const total = list => list.reduce((s, x) => s + volume(x), 0), part = Math.min(1, total(shared) / Math.max(1, Math.min(total(sa), total(sb))));
+    if (part >= share) found.push({ a: a.name, b: b.name, from, to, days: to - from + 1, share: part, box: around(shared), line: b.line, sameArea: a.area === b.area });
+  }
+  found.sort((x, y) => y.share * y.days - x.share * x.days);
+  return { found, compared, unplaced, spaces };
+}
+
+// ---- reading a schedule from Primavera P6: an XER file, or a CSV exported from it (or from anything with these columns)
+// gives [{ id, name, start, finish, started, finished }] with days counted as above, null where the file has none
+const dateOf = s => {
+  s = String(s || "").trim(); if (!s) return null;
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s); if (m) return Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000);
+  m = /^(\d{1,2})[-\/ ]([A-Za-z]{3})[A-Za-z]*[-\/ ](\d{2,4})/.exec(s);   // 01-Mar-27, P6's usual way
+  if (m) { const mo = "janfebmaraprmayjunjulaugsepoctnovdec".indexOf(m[2].toLowerCase()) / 3; if (mo >= 0 && Number.isInteger(mo)) return Math.round(Date.UTC(+m[3] < 100 ? 2000 + +m[3] : +m[3], mo, +m[1]) / 86400000); }
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s); if (m) return Math.round(Date.UTC(+m[3], +m[1] - 1, +m[2]) / 86400000);   // US month first, as P6 exports in North America
+  return null;
+};
+export function readXER(text) {
+  const out = []; let fields = null, inTask = false;
+  for (const line of text.split(/\r?\n/)) {
+    const cells = line.split("\t");
+    if (cells[0] === "%T") inTask = cells[1] === "TASK";
+    else if (cells[0] === "%F" && inTask) fields = cells.slice(1);
+    else if (cells[0] === "%R" && inTask && fields) {
+      const r = Object.fromEntries(fields.map((f, i) => [f, cells[i + 1]]));
+      out.push({ id: r.task_code || "", name: r.task_name || "", start: dateOf(r.target_start_date || r.early_start_date), finish: dateOf(r.target_end_date || r.early_end_date), started: dateOf(r.act_start_date), finished: dateOf(r.act_end_date) });
+    }
+  }
+  return out;
+}
+export function readCSV(text) {
+  const rows = []; let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; }
+    else if (c === '"') quoted = true; else if (c === "," || c === ";" || c === "\t") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); cell = ""; if (row.some(x => x.trim())) rows.push(row); row = []; }
+    else cell += c;
+  }
+  row.push(cell); if (row.some(x => x.trim())) rows.push(row);
+  if (rows.length < 2) return [];
+  const head = rows[0].map(h => h.replace(/^﻿/, "").trim().toLowerCase()), col = (...names) => head.findIndex(h => names.some(n => h === n || h.replace(/[^a-z]/g, "") === n.replace(/[^a-z]/g, "")));
+  const id = col("activity id", "task_code", "id", "package"), name = col("activity name", "task_name", "name"), s = col("start", "planned start", "target_start_date", "early start"), f = col("finish", "planned finish", "target_end_date", "early finish"), as = col("actual start", "act_start_date", "started"), af = col("actual finish", "act_end_date", "finished");
+  return rows.slice(1).map(r => ({ id: id >= 0 ? r[id].trim() : "", name: name >= 0 ? r[name].trim() : "", start: s >= 0 ? dateOf(r[s]) : null, finish: f >= 0 ? dateOf(r[f]) : null, started: as >= 0 ? dateOf(r[as]) : null, finished: af >= 0 ? dateOf(r[af]) : null }));
+}
+// match what a file holds to the model's packages (by activity id, or by a name that is, or holds, the package's)
+// and say what would change; nothing is changed here
+export function matchUp(pl, activities) {
+  const plain = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), changes = [], unmatched = [];
+  for (const a of activities) {
+    const p = pl.rows.find(r => plain(r.name) === plain(a.id)) || pl.rows.find(r => plain(r.name) === plain(a.name)) || pl.rows.find(r => plain(a.name).includes(plain(r.name)));
+    if (!p || a.start === null || a.finish === null) { unmatched.push(a); continue; }
+    changes.push({ name: p.name, line: p.line, start: a.start, finish: a.finish, started: a.started, finished: a.finished, moved: a.start !== p.start || a.finish !== p.finish || a.started !== p.started || a.finished !== p.finished });
+  }
+  return { changes, unmatched };
+}
