@@ -296,6 +296,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // lighting: an overcast sky lights from everywhere, a warehouse from rows of strip lights
       const rigs = await page.evaluate(() => { const v = PIDE.view, was = v.look.light, out = {}; for (const id of ["overcast", "warehouse"]) { v.setLook({ light: id }); out[id] = [v.hemi.intensity, v.key.intensity, !!v.scene.environment || v.look.finish === "cad"]; } v.setLook({ light: was }); return out; });
       ok(rigs.overcast[0] > rigs.overcast[1] * 3 && rigs.warehouse[1] > rigs.warehouse[0], "lighting: overcast (the sky far stronger than the sun) and warehouse (the lamps stronger than the room)");
+      // the sun: given a direction it stands still in the world and is the key light, and the model can take its shadows
+      const sunny = await page.evaluate(() => {
+        const v = PIDE.view, was = v.look.shadow; v.setLook({ sun: [90, 30], selfShadow: true, shadow: true }); v.render();
+        const p = v.sun.position, t = v.sun.target.position, d = [p.x - t.x, p.y - t.y, p.z - t.z], len = Math.hypot(...d);
+        const on = { east: d[0] / len, up: d[1] / len, south: d[2] / len, key: v.key.intensity, sun: v.sun.intensity, takes: v.bodies.every(b => b.shell.receiveShadow) };
+        v.setLook({ sun: null, selfShadow: false, shadow: was }); v.render();
+        return { ...on, keyBack: v.key.intensity, takesAfter: v.bodies.some(b => b.shell.receiveShadow) };
+      });
+      ok(near(sunny.up, 0.5, 1e-6) && near(sunny.east, Math.cos(Math.PI / 6), 1e-6) && Math.abs(sunny.south) < 1e-6 && sunny.key === 0 && sunny.sun > 1 && sunny.takes && sunny.keyBack > 1 && !sunny.takesAfter, "the sun: set round to 90° and 30° up it lights from there, the model takes its shadows, and unset the light rides with the camera again");
       // the studio: a small still and a short clip, made through the same calls the Studio panel uses
       const shots = await page.evaluate(async () => {
         const png = await PIDE.view.still({ w: 320, h: 180, samples: 4 });

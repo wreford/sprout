@@ -495,7 +495,7 @@ export class Viewport {
       const obj = new THREE.Group(); obj.matrixAutoUpdate = false; obj.matrix.copy(matrixOf(b.place));
       const geo = creasedGeometry(b.mesh), color = new THREE.Color(b.color || "#b7c2cf");
       const mat = surface(color, this.look.finish);
-      const shell = new THREE.Mesh(geo, mat); shell.userData.body = b; shell.castShadow = true; obj.add(shell);
+      const shell = new THREE.Mesh(geo, mat); shell.userData.body = b; shell.castShadow = true; shell.receiveShadow = !!this.look.selfShadow; obj.add(shell);
       const edges = new THREE.LineSegments(lineGeometry(b.mesh.lines), new THREE.LineBasicMaterial({ color: EDGE }));
       const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geo), new THREE.LineBasicMaterial({ color: 0x46505c, transparent: true, opacity: 0.35 }));
       obj.add(edges, wire); this.world.add(obj);
@@ -563,18 +563,28 @@ export class Viewport {
     this.el.parentElement.style.background = (BACKDROPS[L.backdrop] || BACKDROPS.studio).css;
     this.el.parentElement.classList.toggle("darkBg", L.backdrop === "dark" || L.backdrop === "night" || L.backdrop === "blueprint");
     this.grid.visible = L.grid; this.origin.visible = L.grid;
+    // the sun. As drawn by default the key light rides with the camera and the sun only casts the ground's shadow. Give
+    // the sun a direction (look.sun: degrees round from Z, degrees up) or ask for shadows on the model (look.selfShadow)
+    // and the sun becomes the key light itself, standing still in the world, so light and shadow agree.
+    this.sunLit = L.sun || L.selfShadow ? rig.key[1] : 0;
+    if (this.sunLit) { this.key.intensity = 0; this.sun.color.setHex(rig.key[0]); } else this.sun.color.setHex(0xffffff);
+    for (const b of this.bodies) if (b.shell.receiveShadow !== !!L.selfShadow) { b.shell.receiveShadow = !!L.selfShadow; b.mat.needsUpdate = true; }
     this.ground.visible = L.shadow; this.sun.intensity = 0; this._groundDirty = true;
     this.ground.material.opacity = L.shadowStrength ?? 0.28;
   }
   // the ground sits just under the model, and the sun's shadow box covers it
   _placeGround() {
-    this._groundDirty = false; if (!this.look.shadow) return;
+    this._groundDirty = false; if (!this.look.shadow && !this.sunLit) return;
     const bb = this.box(); if (bb.isEmpty()) return;
-    const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3()), r = Math.max(size.x, size.z, size.y) * 1.6 + 20;
+    const c = bb.getCenter(new THREE.Vector3()), size = bb.getSize(new THREE.Vector3()), r = Math.max(size.x, size.z, size.y) * 1.6 + 20, at = this.look.sun;
     this.ground.position.set(c.x, bb.min.y - 0.5, c.z); this.ground.scale.set(r * 2, r * 2, 1);
-    this.sun.position.set(c.x + r * 0.35, bb.max.y + r, c.z + r * 0.45); this.sun.target.position.copy(c); this.sun.target.updateMatrixWorld();
+    if (at) { const a = at[0] * Math.PI / 180, h = Math.max(5, Math.min(90, at[1])) * Math.PI / 180, d = r * 1.8; this.sun.position.set(c.x + Math.sin(a) * Math.cos(h) * d, c.y + Math.sin(h) * d, c.z + Math.cos(a) * Math.cos(h) * d); }
+    else this.sun.position.set(c.x + r * 0.35, bb.max.y + r, c.z + r * 0.45);
+    this.sun.target.position.copy(c); this.sun.target.updateMatrixWorld();
     const sc = this.sun.shadow.camera; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.near = 1; sc.far = r * 4 + size.y; sc.updateProjectionMatrix();
-    this.sun.intensity = 0.0001;   // casts the shadow, adds no light of its own
+    // a surface that takes shadows must not shadow itself: push the lookup out along the surface by about two texels
+    this.sun.shadow.normalBias = this.look.selfShadow ? r * 2 / 2048 * 2.5 : 0;
+    this.sun.intensity = this.sunLit || 0.0001;   // by default it casts the shadow and adds no light of its own
   }
   setStyle(i) {
     this.style = i;

@@ -529,6 +529,7 @@ function lookControls() {
     seg.innerHTML = Object.entries(PRESETS[k]).map(([id, p]) => `<button data-id="${id}" class="${view.look[k] === id ? "on" : ""}">${k === "backdrop" ? `<i style="background:${SWATCH[id]}"></i>` : ""}${esc(p.label)}</button>`).join("");
   }
   $("#lkShadow").checked = view.look.shadow; $("#lkGrid").checked = view.look.grid; $("#lkEdges").checked = view.style !== 1;
+  const sun = view.look.sun || [40, 60]; $("#lkSelf").checked = !!view.look.selfShadow; $("#lkSunA").value = sun[0]; $("#lkSunH").value = sun[1]; $("#lkSunAv").textContent = view.look.sun ? sun[0] + "°" : "camera"; $("#lkSunHv").textContent = view.look.sun ? sun[1] + "°" : "";
   const k = Math.round((view.look.shadowStrength ?? 0.28) * 100); $("#lkShadowK").value = k; $("#lkShadowKv").textContent = k + "%"; $("#lkShadowRow").hidden = !view.look.shadow;
 }
 function setLook(o) {
@@ -558,6 +559,10 @@ for (const seg of document.querySelectorAll("#look .seg")) seg.onclick = e => { 
 $("#lkShadow").onchange = () => setLook({ shadow: $("#lkShadow").checked });
 $("#lkShadowK").oninput = () => { view.setLook({ shadowStrength: +$("#lkShadowK").value / 100 }); $("#lkShadowKv").textContent = $("#lkShadowK").value + "%"; store.set("pide.look", view.look); };
 $("#lkGrid").onchange = () => setLook({ grid: $("#lkGrid").checked });
+// the sun: where it stands (it stops riding with the camera once it is moved) and whether the model shadows itself
+$("#lkSelf").onchange = () => setLook({ selfShadow: $("#lkSelf").checked });
+$("#lkSunAv").onclick = () => { if (view.look.sun) setLook({ sun: null }); };   // the readout puts the light back with the camera
+$("#lkSunA").oninput = $("#lkSunH").oninput = () => { view.setLook({ sun: [+$("#lkSunA").value, +$("#lkSunH").value] }); $("#lkSunAv").textContent = $("#lkSunA").value + "°"; $("#lkSunHv").textContent = $("#lkSunH").value + "°"; store.set("pide.look", view.look); };
 $("#lkEdges").onchange = () => { view.setStyle($("#lkEdges").checked ? 0 : 1); $("#vStyle").dataset.s = view.style; };
 // one chip per part; the sliders change the picked one
 function lookParts() {
