@@ -1188,7 +1188,7 @@ addEventListener("keydown", e => {
 function help() {
   $("#sheetBody").innerHTML = `
   <p class="lead">The model is the program on the left. Every edit rebuilds it; the camera, the selection and the joints stay where they are. Click a number for a slider just under it, or drag it sideways (Shift or Alt for fine steps). Click a value at the end of a line, a row in the tree, or a face in the viewport, and the other two follow.</p>
-  <p class="lead"><a href="layers.html" style="color:inherit;text-underline-offset:3px">Where Xtrůd is going: one model, many layers</a>, with the ideas being built and where each stands.</p>
+  <p class="lead"><a href="layers.html" style="color:inherit;text-underline-offset:3px">Where Xtrůd is going: one model, many layers</a>, with the ideas being built and where each stands. <a href="styles.html" style="color:inherit;text-underline-offset:3px">Three ways to write a model</a>: a cell of features, places worked out first, and words.</p>
   <h4>Modelling words, in Sprout</h4>
   <table class="api">
   <tr><td><code>name : part "Name"</code> then indented fields</td><td>a part: each field is a feature, built in order, named by its field; <code>colour : #b7c2cf</code> colours it</td></tr>

@@ -260,13 +260,13 @@ h2,h3,.layer{scroll-margin-top:76px}
 <footer>
   <p class="last">Model things. Understand them. Connect them. Make them behave. Simulate them when it is needed.</p>
   <p>CAD, engineering knowledge, simulation and construction are then four ways of working with one lasting model, not four programs held together by exports.</p>
-  <p><a href="./">Open Xtrůd</a> · <a href="./#walkthrough">Take the walkthrough</a> · <a href="/ace/">ACE</a> · <a href="/sprout3/">Sprout</a></p>
+  <p><a href="./">Open Xtrůd</a> · <a href="./#walkthrough">Take the walkthrough</a> · <a href="styles.html">Three ways to write a model</a> · <a href="/ace/">ACE</a> · <a href="/sprout3/">Sprout</a></p>
 </footer>
 </main>
 <script>
 // The ideas and where each stands. BUILT lists the improvements that are pushed, tested and live: add a number here when
 // its improvement ships, and nothing else on the page needs touching.
-const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50];
+const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50];
 const SMALL_BUILT = 42;   // the first 42 of the hundred small ideas
 const FIFTY = [
   ["Code and highlighting", [[1, "Colour syntax highlighting in the editor"], [2, "Colour literals show a swatch"], [3, "Matching brackets light up at the cursor"], [4, "Modelling words, Sprout words, field names, numbers and strings each their own colour"]]],
@@ -275,7 +275,7 @@ const FIFTY = [
   ["Lighting", [[17, "Key light direction sliders"], [18, "Overcast and warehouse lighting"], [19, "The model shadows itself"], [20, "A model sets its own lights in code"]]],
   ["Animation in code", [[21, "animate: an assembly drives its joints from time"], [22, "keyframes"], [23, "An exploded view written in code"], [24, "A timeline scrubber"], [25, "The Studio records a code animation"]]],
   ["Events and behaviour", [[26, "A Play mode"], [27, "on-click moves joints when a component is clicked"], [28, "on-key"], [29, "when: one motion triggers another, and state a model can hold"], [30, "Sound on events"]]],
-  ["Cleaner ways to write models", [[31, "Helper words join the vocabulary, and every name in it and in the examples is a whole word"], [32, "A fasteners library: bolt, nut, washer"], [33, "grid and ring placements"], [34, "Rounded shapes"], [35, "A guide: the cell style and the step style compared"], [36, "Model lints: an unused shape, a feature that copies nothing"]]],
+  ["Cleaner ways to write models", [[31, "Helper words join the vocabulary, and every name in it and in the examples is a whole word"], [32, "A fasteners library: bolt, nut, washer"], [33, "grid and ring placements"], [34, "Rounded shapes"], [35, "A guide: three ways to write a model, compared"], [36, "Model lints: an unused shape, a feature that copies nothing"]]],
   ["Bringing other files in", [[37, "STL or OBJ as a reference part"], [38, "SVG outlines as shapes"], [39, "DXF outlines as shapes"]]],
   ["Things that know what they are", [[40, "A part says what it is: kind, tag and specification"], [41, "Checks with an honest status: a connection compares specifications"]]],
   ["The schedule on the model, with ACE", [[42, "A schedule of work packages (CWA and IWP): dates, life-cycle states and the components each installs"], [43, "A date slider: what is built by that day, planned against actual"], [44, "Workspace clashes: two packages working in one place at one time"], [45, "Import a P6 schedule (XER or CSV)"], [46, "ACE gates and the critical path coloured on the model"]]],
