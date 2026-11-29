@@ -208,6 +208,184 @@ asm.coincident(C.at("mouth"), G.at("seat"))
 asm.concentric(P.at("face"), K.at("bore"), { offset: stroke + 46 })
 `;
 
+const TYSBYKE = `// Tysbyke: an electric trail bike, an assembly of 11 parts (12 with both tyres).
+// The bike stands in the Front plane: X runs forward, Y up, Z across.
+// The bottom bracket is the origin; every point below is worked out
+// from the numbers in this first block, so drag one and the bike follows.
+const wheelR = 350       // wheel radius, tyre included (27.5 × 2.6)
+const tyre = 33          // tyre section radius
+const chainstay = 455    // bottom bracket to rear axle
+const drop = 60          // the axles sit this far above the bottom bracket
+const reach = 470        // bottom bracket to the head tube, forward
+const headAngle = 66     // head tube angle, degrees from level
+const seatAngle = 75     // seat tube angle
+const forkLength = 540   // axle to crown, along the steering axis
+const offset = 44        // fork offset
+const seatTube = 470
+const chainline = 50     // how far right of centre the chain runs
+
+// ---- points and directions, all from the numbers above
+const dir = a => [Math.cos(rad(a)), Math.sin(rad(a))]
+const at = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k]
+const len = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1])
+const ang = (p, q) => deg(Math.atan2(q[1] - p[1], q[0] - p[0]))
+const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+const head = dir(180 - headAngle)          // up the steering axis
+const ahead = [head[1], -head[0]]          // square to it, forward
+const seatDir = dir(180 - seatAngle)       // up the seat tube
+const BB = [0, 0]
+const rearAxle = [-Math.sqrt(chainstay ** 2 - drop ** 2), drop]
+const headLow = [reach, drop + forkLength * head[1] - offset * ahead[1]]
+const headTop = at(headLow, head, 135)
+const frontAxle = at(at(headLow, head, -forkLength), ahead, offset)
+const seatTop = at(BB, seatDir, seatTube)
+const cluster = at(BB, seatDir, seatTube - 70)
+const down = [headLow[0] / len(BB, headLow), headLow[1] / len(BB, headLow)]
+const under = [down[1], -down[0]]          // square to the down tube, below it
+const P3 = p => [p[0], p[1], 0]
+
+// a round-ended tube from p to q, d wide and t thick, centred on the plane z
+const tube = (prt, p, q, d, t, z = 0) =>
+  prt.extrude(sketch(plane("Front", z)).slot(len(p, q), d, mid(p, q), ang(p, q)), t, { mid: true })
+
+// ===== the frame
+const frame = part("Frame", { color: "#ff5a24" })
+const downTube = tube(frame, BB, headLow, 78, 62)
+const headTube = tube(frame, at(headLow, head, -12), at(headTop, head, 8), 56, 56)
+const topTube = tube(frame, cluster, at(headTop, head, -22), 40, 46)
+const seatTubeF = tube(frame, BB, seatTop, 38, 40)
+const yoke = frame.extrude(sketch("Front").circle(19, cluster), 2 * 62 + 14, { mid: true })
+const chainStay = tube(frame, at(BB, dir(ang(BB, rearAxle)), 70), rearAxle, 24, 14, 62)
+const seatStay = tube(frame, cluster, rearAxle, 18, 14, 62)
+const dropout = frame.extrude(sketch(plane("Front", 62)).circle(26, rearAxle), 16, { mid: true })
+const stays = frame.mirror([chainStay, seatStay, dropout], "Front")
+const axleHole = frame.cut(sketch("Front").circle(6, rearAxle))
+frame.connector("bb", [0, 0, 0], "z")
+frame.connector("rear", P3(rearAxle), "z")
+frame.connector("head", P3(headLow), [...head, 0])
+frame.connector("seat", P3(seatTop), [...seatDir, 0])
+frame.connector("battery", P3(mid(BB, headLow)), [...under, 0])
+
+// ===== the motor: a mid-drive at the bottom bracket
+const motor = part("Motor", { color: "#2c3038" })
+const housing = motor.extrude(sketch("Front").circle(78).slot(150, 96, at(BB, down, 60), ang(BB, headLow)), 132, { mid: true })
+const vents = motor.cut(sketch(plane("Front", 66)).slot(70, 8, [-10, 30]).slot(70, 8, [-10, 0]).slot(70, 8, [-10, -30]), 4)
+motor.connector("bb", [0, 0, 0], "z")
+
+// ===== the battery slides out of the bottom of the down tube
+const battery = part("Battery", { color: "#3a414c" })
+const pack = battery.extrude(sketch("Front").slot(430, 54, at(mid(BB, headLow), under, 22), ang(BB, headLow)), 68, { mid: true })
+const strip = battery.extrude(sketch(plane("Front", 34)).slot(120, 8, at(at(mid(BB, headLow), under, 22), down, 120), ang(BB, headLow)), 1.5)
+battery.connector("dock", P3(mid(BB, headLow)), [...under, 0])
+
+// ===== the fork
+const fork = part("Fork", { color: "#1f232a" })
+const legTop = at(frontAxle, head, forkLength - 60)
+const steerer = tube(fork, at(headLow, head, -30), at(headTop, head, 40), 32, 32)
+const crown = fork.extrude(sketch("Front").slot(len(at(headLow, head, -30), legTop) + 30, 40, mid(at(headLow, head, -30), legTop), ang(at(headLow, head, -30), legTop)), 2 * 55 + 40, { mid: true })
+const stanchion = tube(fork, legTop, at(frontAxle, head, 200), 34, 34, 55)
+const lower = tube(fork, at(frontAxle, head, 280), frontAxle, 44, 44, 55)
+const legs = fork.mirror([stanchion, lower], "Front")
+const arch = fork.extrude(sketch("Front").slot(60, 30, at(frontAxle, head, 270), ang(BB, head)), 2 * 55, { mid: true })
+fork.connector("steer", P3(headLow), [...head, 0])
+fork.connector("top", P3(at(headTop, head, 40)), [...head, 0])
+fork.connector("axle", P3(frontAxle), "z")
+
+// ===== the cockpit: stem, riser bar, grips, levers, display and light
+const cockpit = part("Cockpit", { color: "#15181d" })
+const clamp = at(headTop, head, 40)
+const barAt = at(at(clamp, ahead, 55), head, 30)
+const stem = tube(cockpit, at(clamp, head, -20), barAt, 38, 40)
+const bar = cockpit.extrude(sketch("Front").circle(16, barAt), 760, { mid: true })
+const grip = cockpit.extrude(sketch(plane("Front", 250)).circle(19, barAt), 130)
+const lever = tube(cockpit, at(barAt, [1, 0], 8), at(at(barAt, [1, 0], 80), [0, -1], 30), 12, 10, 240)
+const pair = cockpit.mirror([grip, lever], "Front")
+const display = cockpit.extrude(sketch("Front").rect(70, 12, at(barAt, head, 28)), 46, { mid: true })
+const light = cockpit.extrude(sketch(plane("Right", barAt[0] + 20)).circle(22, [0, barAt[1] - 52]), 50)
+const lightArm = tube(cockpit, barAt, [barAt[0] + 30, barAt[1] - 52], 12, 12)
+cockpit.connector("clamp", P3(clamp), [...head, 0])
+
+// ===== the saddle on a dropper post
+const saddle = part("Saddle", { color: "#111317" })
+const postTop = at(seatTop, seatDir, 160)
+const post = tube(saddle, at(seatTop, seatDir, -120), postTop, 31, 31)
+const shell = [[-125, 14], [-118, 44], [-60, 52], [40, 44], [150, 32], [160, 20], [60, 12], [-60, 18]]
+const tail = saddle.extrude(sketch("Front").poly(shell.slice(0, 4).concat([[40, 12], [-60, 18]]).map(p => at(at(postTop, [1, 0], p[0] - 10), [0, 1], p[1] - 10))), 150, { mid: true })
+const nose = saddle.extrude(sketch("Front").poly(shell.map(p => at(at(postTop, [1, 0], p[0] - 10), [0, 1], p[1] - 10))), 62, { mid: true })
+saddle.connector("post", P3(seatTop), [...seatDir, 0])
+
+// ===== the cranks and chainring turn about the bottom bracket
+const cranks = part("Cranks", { color: "#c9ced6" })
+const teeth = 38, ringR = 98
+const ring = []
+for (let i = 0; i < teeth * 2; i++) {
+  const a = i * Math.PI / teeth, r = i % 2 ? ringR - 7 : ringR + 2
+  ring.push([r * Math.cos(a), r * Math.sin(a)])
+}
+const chainring = cranks.extrude(sketch(plane("Front", chainline)).poly(ring).circle(76), 4, { mid: true })
+const spider = cranks.extrude(sketch(plane("Front", chainline)).slot(170, 16, [0, 0], 45).slot(170, 16, [0, 0], 135), 4, { mid: true })
+const spindle = cranks.extrude(sketch("Front").circle(12), 180, { mid: true })
+const rightArm = tube(cranks, BB, [170, 0], 30, 14, 82)
+const leftArm = tube(cranks, BB, [-170, 0], 30, 14, -82)
+const rightPedal = cranks.extrude(sketch(plane("Front", 95)).rect(100, 20, [170, 0]), 90)
+const leftPedal = cranks.extrude(sketch(plane("Front", -95)).rect(100, 20, [-170, 0]), 90, { reverse: true })
+cranks.connector("bb", [0, 0, 0], "z")
+
+// ===== the chain: the top and bottom runs from the chainring to the cassette
+const chain = part("Chain", { color: "#7d848f" })
+const cog = 34
+const topRun = tube(chain, [0, ringR - 2], at(rearAxle, [0, 1], cog), 7, 7, chainline)
+const lowRun = tube(chain, [0, -ringR + 2], at(rearAxle, [0, -1], cog), 7, 7, chainline)
+chain.connector("bb", [0, 0, 0], "z")
+
+// ===== the wheels: one function makes both, the rear one with a cassette
+function wheel(name, rear) {
+  const w = part(name, { color: "#9aa3ae" })
+  const rimIn = wheelR - 2 * tyre - 22, rimOut = wheelR - 2 * tyre + 6
+  w.revolve(sketch("Top").rect(rimOut - rimIn, 30, [(rimIn + rimOut) / 2, 0]))   // rim
+  w.revolve(sketch("Top").rect(26, 110, [17, 0]))                                // hub
+  const spoke = w.extrude(sketch("Front").slot(rimIn - 6, 34, [0, (rimIn + 16) / 2], 90), 22, { mid: true })
+  const cutout = w.cut(sketch("Front").slot(rimIn - 150, 12, [0, (rimIn + 40) / 2], 90))
+  w.circularPattern([spoke, cutout], "z", 5)
+  const rotor = w.extrude(sketch(plane("Front", -58)).circle(90).circle(62), 2, { reverse: true })
+  const carrier = w.extrude(sketch(plane("Front", -58)).polygon(5, 66), 3, { reverse: true })
+  const vent = w.hole(plane("Front", -58), [76, 0], 7)
+  w.circularPattern(vent, "z", 12)
+  if (rear) for (let i = 0; i < 7; i++)
+    w.extrude(sketch(plane("Front", chainline - 12 + i * 4)).polygon(20 + i * 3, cog + 18 - i * 3), 2.4, { mid: true })
+  w.cut(sketch("Front").circle(6))
+  w.connector("axle", [0, 0, 0], "z")
+  return w
+}
+const rearWheel = wheel("Rear Wheel", true)
+const frontWheel = wheel("Front Wheel", false)
+
+const tyres = part("Tyre", { color: "#17191d" })
+const carcass = tyres.revolve(sketch("Top").circle(tyre, [wheelR - tyre, 0]))
+const tread = tyres.revolve(sketch("Top").circle(tyre - 4, [wheelR - tyre, 0]), 360, { cut: true })
+tyres.connector("axle", [0, 0, 0], "z")
+
+// ===== put it together
+const bike = assembly("Tysbyke")
+const F = bike.add(frame), M = bike.add(motor), B = bike.add(battery)
+const K = bike.add(fork), C = bike.add(cockpit), S = bike.add(saddle)
+const R = bike.add(cranks), N = bike.add(chain)
+const RW = bike.add(rearWheel), FW = bike.add(frontWheel)
+const RT = bike.add(tyres), FT = bike.add(tyres)
+bike.fixed(F)
+bike.coincident(F.at("bb"), M.at("bb"))
+bike.coincident(F.at("bb"), N.at("bb"))
+const batteryOut = bike.slider(F.at("battery"), B.at("dock"), { at: 0, min: 0, max: 120 })
+const steering = bike.hinge(F.at("head"), K.at("steer"), { angle: 0, min: -40, max: 40 })
+bike.coincident(K.at("top"), C.at("clamp"))
+const dropper = bike.slider(F.at("seat"), S.at("post"), { at: 0, min: -100, max: 0 })
+const pedals = bike.hinge(F.at("bb"), R.at("bb"), { angle: 0, min: -180, max: 180 })
+const rearSpin = bike.hinge(F.at("rear"), RW.at("axle"), { angle: 0, min: -180, max: 180 })
+const frontSpin = bike.hinge(K.at("axle"), FW.at("axle"), { angle: 0, min: -180, max: 180 })
+bike.coincident(RW.at("axle"), RT.at("axle"))
+bike.coincident(FW.at("axle"), FT.at("axle"))
+`;
+
 const BLANK = `// A new part. Sketch, then extrude, cut, revolve, fillet …
 const size = 40
 
@@ -218,6 +396,7 @@ const edges = block.fillet(">Y", 4)
 
 export const EXAMPLES = [
   { id: "walkthrough", title: "Walkthrough: hinged bracket", tour: true },
+  { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
   { id: "hinge", title: "Hinged bracket (finished)", code: S.limits },
   { id: "bracket", title: "Constrained L-bracket", code: BRACKET },
   { id: "pulley", title: "Flanged pulley", code: PULLEY },

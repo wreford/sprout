@@ -27,7 +27,8 @@ export const mat = {
   // the inverse of a rotation plus a move: transpose the rotation, turn the move back
   rigidInverse(m) {
     const t = [m[12], m[13], m[14]], x = [m[0], m[4], m[8]], y = [m[1], m[5], m[9]], z = [m[2], m[6], m[10]];
-    return mat.basis(x, y, z, [-dot(x, t), -dot(y, t), -dot(z, t)]);
+    const cols = [[m[0], m[1], m[2]], [m[4], m[5], m[6]], [m[8], m[9], m[10]]];
+    return mat.basis(x, y, z, cols.map(c => -dot(c, t)));
   },
   // a turn of `deg` degrees about `axis` through `at`
   turn(axis, deg, at = [0, 0, 0]) {

@@ -150,13 +150,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["tysbyke", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();
     ok(!s.broken && s.parts.every(p => p.volume > 100) && s.features.every(f => !f.warn), `${id}: ${s.parts.length} part(s), ${s.features.length} features, no warnings`);
     if (id === "bracket") ok(s.features[0].status === "Fully Defined", "bracket: the constrained sketch is fully defined");
     if (id === "pulley") ok(s.parts[0].genus === 7, "pulley: bore plus six patterned holes");
+    if (id === "tysbyke") {
+      // parts on tilted axes (the fork on the steering axis, the saddle on the seat tube) land where they were modeled
+      const same = (a, b) => a && b && [0, 1, 2].every(i => near(a.min[i], b.min[i], 0.01) && near(a.max[i], b.max[i], 0.01));
+      const fork = s.parts.find(p => p.name === "Fork").bbox, seat = s.parts.find(p => p.name === "Saddle").bbox;
+      ok(s.comps.length === 12 && same(await page.evaluate(() => PIDE.boxOf("c:Fork<1>")), fork) && same(await page.evaluate(() => PIDE.boxOf("c:Saddle<1>")), seat), "tysbyke: 12 components, the fork and saddle seated on their tilted axes");
+      const w0 = await page.evaluate(() => PIDE.boxOf("c:Front Wheel<1>"));
+      await page.evaluate(() => PIDE.joint("Hinge1", "angle", 30));
+      const w1 = await page.evaluate(() => PIDE.boxOf("c:Front Wheel<1>"));
+      ok(w1.max[2] - w1.min[2] > (w0.max[2] - w0.min[2]) + 100, "tysbyke: steering turns the front wheel");
+    }
     if (id === "piston") {
       const p0 = await page.evaluate(() => PIDE.boxOf("c:Piston<1>").min[2]);
       await page.evaluate(() => PIDE.joint("Slider1", "at", 50));

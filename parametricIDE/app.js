@@ -502,7 +502,7 @@ $("#statusText").textContent = "loading the kernel";
 loadKernel().then(() => {
   document.body.classList.add("ready");
   const id = location.hash.slice(1);
-  if (id === "walkthrough") openTour(); else openDoc(id || "hinge");
+  if (id === "walkthrough") openTour(); else openDoc(id || "tysbyke");
   window.PIDE.ready = true;
 }).catch(e => { fail(e); errors.push(String(e)); });
 addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
