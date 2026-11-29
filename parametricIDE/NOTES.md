@@ -1,13 +1,27 @@
 # Xtrüd notes
 
-## Next
+## Models are Sprout (done, 29 November)
 
-- **Write models in Sprout instead of JavaScript.** Models are written in plain JavaScript right now (`part`, `sketch`,
-  `plane`, `assembly`, run by `cad.js`). Swap that for Sprout, so Xtrüd uses the same language as the Greenhouse
-  playground. The modeling words stay the same; what changes is the language around them. That covers the examples
-  and walkthrough in `models.js`, the editor's number scrubbing and line notes in `app.js`, and `test.cjs`.
+Every model is a Sprout program, run by `sprout-model.js` on the page's Sprout (`../sprout3/sprout3.js` and
+`words.js`); the geometry engine (`cad.js`, Manifold) stays in JavaScript. Decided with the owner along the way:
 
-## 100 small ideas (built one at a time, each pushed on its own)
+- **Parts are cells.** `base : part "Base Plate"`, then indented fields: each field is a feature, built in order, and
+  its name is what the tree shows (with the SolidWorks name beside it). `colour : #b7c2cf` colours the part. A field
+  may hold a list of features (made in a loop) or `false` (a feature only some calls make).
+- **Shapes add up.** `rect`, `circle`, `slot`, `polygon` and `poly` are values; `+` joins them and `-` cuts one out.
+  The plane is a named input, `on`, defaulting to `top`. Sprout reads strictly left to right, so the right side of a
+  `+` goes in brackets: `rect [24, 25] + (circle 12)`.
+- **The planes are `top`, `front` and `side`.** `right` is a method's input in Sprout (decisions 37, 38 and 52), and
+  the language stays as it is, so SolidWorks' Right plane is called `side`.
+- **The constraint solver stays.** `name : profile`, then points, lines and arcs and their rules (`horizontal`,
+  `length`, `radius`, `tangent`...), acts as a shape like any other.
+- **Assemblies are cells too.** `b : add base`, `grounded : fixed b`, `swing : hinge [b pin, a pin, angle : 30]`.
+- **A Sprout fix came out of it** (decision 159): an earlier field is in scope after a word in every cell, so
+  `grounded : fixed b` works whatever else the cell holds.
+
+The modelling words themselves are written in Sprout, in `VOCABULARY` at the top of `sprout-model.js`.
+
+## 100 small ideas (built one at a time, each pushed on its own; 1 to 42 done, paused for the move to Sprout)
 
 View: 1 back/left/bottom views on 4/5/6 · 2 double-click a part to zoom to it · 3 auto-spin (T) · 4 hide a component (H), show all (Shift+H) · 5 isolate (U) · 6 x-ray a component (X) · 7 grid scales to the model · 8 copy the view to the clipboard (Ctrl+Shift+C) · 9 fullscreen viewport (Shift+F) · 10 remember the camera per model
 

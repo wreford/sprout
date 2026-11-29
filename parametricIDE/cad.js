@@ -72,7 +72,10 @@ const fmtVol = v => Math.round(v).toLocaleString("en-US") + " mm³";
 // line each call came from.
 let R = null;
 let LINE_OFFSET = 2;
-const lineHere = () => { const m = /model\.js:(\d+)/.exec(new Error().stack || ""); return m ? +m[1] - LINE_OFFSET : 0; };
+// the source line of whatever is being made: Sprout models set it as they go (setLine); JavaScript ones read the stack
+let LINE = null;
+export const setLine = n => { LINE = n; };
+const lineHere = () => { if (LINE !== null) return LINE; const m = /model\.js:(\d+)/.exec(new Error().stack || ""); return m ? +m[1] - LINE_OFFSET : 0; };
 const keep = x => { if (x && typeof x.delete === "function") R.trash.push(x); return x; };
 function note(line, text) { if (!line) return; const l = R.lineNotes.get(line) || []; l.push(text); R.lineNotes.set(line, l); }
 
@@ -103,11 +106,13 @@ class Sketch {
     this.rec = feature(null, "Sketch", "sketch");
     this.rec.sketch = this; this.rec.info = this.plane.label;
     this.contours = [];   // closed outlines from the shape helpers
+    this.cuts = [];       // outlines taken away from the region (a shape minus another, in Sprout)
+    this.cutting = false; // while true, the shape helpers add to cuts
     this.points = []; this.lines = []; this.arcs = []; this.cons = []; // constrained geometry
     this.dims = [];       // dimensions to draw: { a, b, text, line }
     this.solved = false; this.status = "Fully Defined";
   }
-  _shape(pts, dims, label) { const line = lineHere(); this.contours.push(pts); for (const d of dims) this.dims.push({ ...d, line }); note(line, label); return this; }
+  _shape(pts, dims, label) { const line = lineHere(); (this.cutting ? this.cuts : this.contours).push(pts); for (const d of dims) this.dims.push({ ...d, line }); note(line, label); return this; }
 
   // ---- shape helpers: each one is fully defined by its own numbers
   rect(w, h, at = [0, 0]) {
@@ -203,13 +208,13 @@ class Sketch {
     const within = (c, o) => c.filter(p => insidePoly(p, o)).length >= c.length * 0.9; // overlapping outlines join, nested ones cut
     const depth = all.map((c, i) => all.filter((o, j) => j !== i && within(c, o)).length);
     const union = list => keep(new MF.CrossSection(list.map(ccw), "Positive"));
-    const solid = union(all.filter((_, i) => depth[i] % 2 === 0)), holes = all.filter((_, i) => depth[i] % 2 === 1);
+    const solid = union(all.filter((_, i) => depth[i] % 2 === 0)), holes = all.filter((_, i) => depth[i] % 2 === 1).concat(this.cuts.filter(c => c.length >= 3));
     return holes.length ? keep(solid.subtract(union(holes))) : solid;
   }
   // what the viewport draws: polylines in the sketch's plane
   wires() {
     this.solve();
-    const w = this.contours.map(c => [...c, c[0]]);
+    const w = [...this.contours, ...this.cuts].map(c => [...c, c[0]]);
     for (const e of [...this.lines, ...this.arcs]) w.push(edgePts(e));
     return w;
   }
@@ -564,27 +569,17 @@ function meshOf(solid) {
 const boxOf = s => { const b = s.boundingBox(); return { min: [...b.min], max: [...b.max] }; };
 
 // Runs a script. Returns the model: parts with their meshes, every feature, the assembly, and notes for each line.
+import { buildSprout } from "./sprout-model.js";
 export function run(code, opts = {}) {
   if (!MF) throw new Error("the kernel is still loading");
   calibrate();
   R = { features: [], parts: [], assembly: null, trash: [], owner: new Map(), lineNotes: new Map(), warnings: [], counts: {}, rollback: opts.rollback ?? Infinity };
-  const words = [
-    (name, o) => new Part(name, o),
-    pl => new Sketch(pl),
-    plane,
-    name => new Assembly(name),
-    r => r * 180 / Math.PI, d => d * Math.PI / 180,
-  ];
-  const names = topNames(code);
-  const tail = names.length ? `\n;return {${names.map(n => `${JSON.stringify(n.name)}: typeof ${n.name} === "undefined" ? undefined : ${n.name}`).join(", ")}};` : "";
+  // the model is a Sprout program (sprout-model.js); the words it uses make these
+  const api = { Part: (name, o) => new Part(name, o), Sketch: pl => new Sketch(pl), plane, Assembly: name => new Assembly(name), setLine };
   try {
-    let values = {};
-    try { values = compile(code + tail)(...words) || {}; }
-    catch (e) {
-      const m = /model\.js:(\d+)/.exec(e.stack || ""); e.line = m ? +m[1] - LINE_OFFSET : 0;
-      if (e instanceof SyntaxError && !e.line) { try { compile(code); } catch (e2) { e.line = 0; } }
-      throw e;
-    }
+    let values = {}, names = [];
+    try { ({ values, names } = buildSprout(code, api)); }
+    finally { setLine(null); }
     // what was made, as plain data the page can keep after the Manifold objects are freed
     const parts = R.parts.map((p, i) => ({
       index: i, name: p.name, color: p.color, line: p.line, features: p.features, connectors: p.connectors,

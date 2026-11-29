@@ -133,7 +133,7 @@ function tree() {
     const key = add("f:" + p.name + "/" + f.name, { rec: f, part: p, line: f.line }), sk = f.sketchRec;
     let kids = "";
     if (sk) kids = row(add("f:" + p.name + "/" + sk.name, { rec: sk, part: p, line: sk.line }), "sketch", (sk.status && sk.status !== "Fully Defined" ? "(-) " : "") + esc(sk.name));
-    return row(key, f.icon, esc(f.name), { kids, title: f.info });
+    return row(key, f.icon, f.code ? `${esc(f.code)} <small>${esc(f.name)}</small>` : esc(f.name), { kids, title: f.info });
   }).join("") + Object.values(p.connectors).map(c => row(add("k:" + p.name + "/" + c.name, { conn: c, part: p, line: c.line }), "connector", esc(c.name), { cls: "conn" })).join("");
   const sketchesOutside = model.features.filter(f => f.kind === "Sketch" && !f.part && !f.usedBy).map(f => row(add("f:/" + f.name, { rec: f, line: f.line }), "sketch", esc(f.name))).join("");
   const nums = model.names.filter(n => typeof model.values[n.name] === "number");
@@ -145,14 +145,14 @@ function tree() {
     body = asm.comps.map(c => {
       const p = model.parts[model.partOf.get(c.part)], how = solved && solved.how.get(c);
       const key = add("c:" + c.name, { comp: c, part: p, line: c.line });
-      return row(key, "part", `${how === "fixed" ? "(f)" : how === "floating" ? "(-)" : ""} ${esc(c.name)}`, { kids: featureRows(p) || " " });
+      return row(key, "part", `${how === "fixed" ? "(f)" : how === "floating" ? "(-)" : ""} ${c.code ? `${esc(c.code)} <small>${esc(c.name)}</small>` : esc(c.name)}`, { kids: featureRows(p) || " " });
     }).join("");
     const mates = asm.mates.map(m => {
       const key = add("m:" + m.name, { mate: m, line: m.line });
       const who = m.kind === "Fixed" ? m.a.name : `${m.a.comp.name}, ${m.b.comp.name}`;
       const sliders = m.dofs.map(d => jointSlider(m, d)).join("");
       const anim = m.dofs.length ? `<button class="play${animating === m.name ? " on" : ""}" data-animate="${m.name}" title="Animate ${m.name} between its limits">${animating === m.name ? "■" : "▶"}</button>` : "";
-      return row(key, m.kind.toLowerCase(), `${esc(m.name)} <small>(${esc(who)})</small>`, { after: anim, cls: m.dofs.length ? "mate moving" : "mate" }) + (sliders ? `<div class="joints">${sliders}</div>` : "");
+      return row(key, m.kind.toLowerCase(), `${esc(m.code || m.name)} <small>${m.code ? esc(m.name) + " · " : ""}(${esc(who)})</small>`, { after: anim, cls: m.dofs.length ? "mate moving" : "mate" }) + (sliders ? `<div class="joints">${sliders}</div>` : "");
     }).join("");
     body += row(add("mates", { line: asm.line }), "mates", "Mates", { kids: mates || `<div class="empty">no mates yet</div>` });
   } else {
@@ -312,46 +312,50 @@ function animate(name) {
 })();
 
 // ===================================================================== the command bar: buttons that write code
+// Each button writes a line of Sprout below the cursor, indented to sit in the part or assembly the cursor is in
 const CMDS = {
   features: [
-    ["extrude", "Extruded Boss", c => `const boss${c.n} = ${c.P}.extrude(sketch("Top").rect(40, 30), 10)`],
-    ["cut", "Extruded Cut", c => `const cut${c.n} = ${c.P}.cut(sketch(plane("Top", 10)).circle(6))`],
-    ["revolve", "Revolve", c => `const turn${c.n} = ${c.P}.revolve(sketch("Front").rect(8, 20, [24, 10]), 360)`],
-    ["fillet", "Fillet", c => `const fillet${c.n} = ${c.P}.fillet("|Y", 3)`],
-    ["chamfer", "Chamfer", c => `const chamfer${c.n} = ${c.P}.chamfer(">Y", 1)`],
-    ["hole", "Hole Wizard", c => `const hole${c.n} = ${c.P}.hole(plane("Top", 10), [0, 0], 6, { cbore: [11, 3] })`],
-    ["lpattern", "Linear Pattern", c => `const row${c.n} = ${c.P}.linearPattern(${c.F}, "x", 3, 20)`],
-    ["cpattern", "Circular Pattern", c => `const ring${c.n} = ${c.P}.circularPattern(${c.F}, "y", 6)`],
-    ["mirror", "Mirror", c => `const mirror${c.n} = ${c.P}.mirror("body", "Right")`],
-    ["connector", "Connector", c => `${c.P}.connector("axis${c.n}", [0, 0, 0], "y")`],
+    ["extrude", "Extruded Boss", c => `boss-${c.n} : extrude [rect [40, 30], 10]`],
+    ["cut", "Extruded Cut", c => `cut-${c.n} : cut [circle 6, on : top + 10]`],
+    ["revolve", "Revolve", c => `turn-${c.n} : revolve [rect [8, 20, at : [24, 10]]]`],
+    ["fillet", "Fillet", c => `round-${c.n} : fillet ["|Y", 3]`],
+    ["chamfer", "Chamfer", c => `bevel-${c.n} : chamfer [">Y", 1]`],
+    ["hole", "Hole Wizard", c => `drill-${c.n} : hole [[0, 0], 6, on : top + 10, counterbore : [11, 3]]`],
+    ["lpattern", "Linear Pattern", c => `row-${c.n} : pattern [${c.F}, x, 3, 20]`],
+    ["cpattern", "Circular Pattern", c => `ring-${c.n} : circular [${c.F}, y, 6]`],
+    ["mirror", "Mirror", c => `mirror-${c.n} : mirror-body [across : side]`],
+    ["connector", "Connector", c => `axis-${c.n} : connector [[0, 0, 0], y]`],
   ],
   sketch: [
-    ["sketch", "Sketch", c => `const sk${c.n} = sketch("Top")`],
-    ["rect", "Rectangle", c => `${c.S}.rect(40, 20)`],
-    ["circle", "Circle", c => `${c.S}.circle(10, [0, 0])`],
-    ["polygon", "Polygon", c => `${c.S}.polygon(6, 12)`],
-    ["slot", "Slot", c => `${c.S}.slot(40, 10)`],
-    ["line", "Line", c => `const p${c.n} = ${c.S}.point(0, 0), q${c.n} = ${c.S}.point(30, 0)\nconst line${c.n} = ${c.S}.line(p${c.n}, q${c.n})`],
-    ["arc", "Arc", c => `const arc${c.n} = ${c.S}.arc(${c.S}.point(0, 0), ${c.S}.point(10, 0), ${c.S}.point(0, 10))`],
-    ["dimension", "Smart Dimension", c => `${c.S}.distance(p${c.n - 1 || 1}, q${c.n - 1 || 1}, 30)`],
-    ["relation", "Relations", c => `${c.S}.horizontal(line${c.n - 1 || 1}).fix(p${c.n - 1 || 1})`],
+    ["sketch", "Profile", c => `outline-${c.n} : profile\n  a : point [0, 0, fixed : true]\n  b : point [30, 0]\n  c : point [30, 20]\n  ab : line [a, b]\n  bc : line [b, c]\n  ca : line [c, a]\n  rules : [horizontal ab, vertical bc, length [ab, 30], length [bc, 20]]`],
+    ["rect", "Rectangle", c => `shape-${c.n} : rect [40, 20]`],
+    ["circle", "Circle", c => `shape-${c.n} : circle [10, at : [0, 0]]`],
+    ["polygon", "Polygon", c => `shape-${c.n} : polygon [6, 12]`],
+    ["slot", "Slot", c => `shape-${c.n} : slot [40, 10]`],
+    ["line", "Line", c => `p-${c.n} : point [0, 0]\nq-${c.n} : point [30, 0]\nline-${c.n} : line [p-${c.n}, q-${c.n}]`],
+    ["arc", "Arc", c => `arc-${c.n} : arc [centre, from, to]`],
+    ["dimension", "Smart Dimension", c => `size-${c.n} : length [line-${c.n - 1 || 1}, 30]`],
+    ["relation", "Relations", c => `level-${c.n} : horizontal line-${c.n - 1 || 1}`],
   ],
   assembly: [
-    ["assembly", "New Assembly", () => `const asm = assembly("Assembly1")`],
-    ["part", "Insert Component", c => `const c${c.n} = asm.add(${c.P})`],
-    ["fixed", "Fixed", () => `asm.fixed(c1)`],
-    ["coincident", "Coincident", () => `asm.coincident(c1.at("axis"), c2.at("axis"))`],
-    ["concentric", "Concentric", () => `asm.concentric(c1.at("axis"), c2.at("axis"), { angle: 0, offset: 0 })`],
-    ["hinge", "Hinge", () => `asm.hinge(c1.at("axis"), c2.at("axis"), { angle: 0, min: -90, max: 90 })`],
-    ["slider", "Slider", () => `asm.slider(c1.at("axis"), c2.at("axis"), { at: 0, min: 0, max: 50 })`],
+    ["assembly", "New Assembly", c => `asm : assembly "Assembly1"\n  c1 : add ${c.P}`],
+    ["part", "Insert Component", c => `c${c.n} : add ${c.P}`],
+    ["fixed", "Fixed", () => `grounded : fixed c1`],
+    ["coincident", "Coincident", c => `joined-${c.n} : coincident [c1 axis, c2 axis]`],
+    ["concentric", "Concentric", c => `round-${c.n} : concentric [c1 axis, c2 axis, angle : 0, offset : 0]`],
+    ["hinge", "Hinge", c => `swing-${c.n} : hinge [c1 axis, c2 axis, angle : 0, min : -90, max : 90]`],
+    ["slider", "Slider", c => `slide-${c.n} : slider [c1 axis, c2 axis, at : 0, min : 0, max : 50]`],
   ],
 };
+// what the snippets refer to: the last part and the last feature above the cursor, and how deep the cursor's line sits
 function context() {
-  const upto = editor.code.split("\n").slice(0, editor.cursorLine()).join("\n");
-  const last = re => { let m, v = null; const r = new RegExp(re, "g"); while ((m = r.exec(upto))) v = m[1]; return v; };
-  const P = last(String.raw`const\s+(\w+)\s*=\s*part\(`) || "part1", S = last(String.raw`const\s+(\w+)\s*=\s*sketch\(`) || "sk1";
-  const F = last(String.raw`const\s+(\w+)\s*=\s*\w+\.(?:extrude|cut|hole|revolve)\(`) || "hole1";
-  return { P, S, F, n: (editor.code.match(/\n/g) || []).length % 9 + 1 };
+  const lines = editor.code.split("\n"), upto = lines.slice(0, editor.cursorLine()), here = upto[upto.length - 1] || "";
+  const last = re => { let v = null; for (const l of upto) { const m = re.exec(l); if (m) v = m[1]; } return v; };
+  const P = last(/^([a-z][\w-]*)\s*:\s*part\b/) || "part-1";
+  const F = last(/^\s+([a-z][\w-]*)\s*:\s*(?:extrude|cut|hole|revolve)\b/) || "drill-1";
+  // a line that opens a part, an assembly or a profile puts what follows one step in; otherwise keep its depth
+  const indent = /^\s*[a-z][\w-]*\s*:\s*(?:part|assembly|profile)\b/.test(here) ? here.match(/^\s*/)[0] + "  " : here.match(/^\s*/)[0];
+  return { P, F, indent, n: (editor.code.match(/\n/g) || []).length % 9 + 1 };
 }
 function cmdTab(name) {
   for (const b of document.querySelectorAll("#cmdTabs button")) b.classList.toggle("on", b.dataset.tab === name);
@@ -362,7 +366,7 @@ $("#cmdTabs").onclick = e => { const b = e.target.closest("button"); if (b) cmdT
 $("#cmdBtns").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   const [, label, make] = CMDS[$("#cmdBtns").dataset.tab][+b.dataset.i];
-  const line = editor.insertAtCursor(make(context()));
+  const c = context(), line = editor.insertAtCursor(make(c).split("\n").map(l => c.indent + l).join("\n"));
   toast(`${label}: added on line ${line}. Drag its numbers to size it.`);
 };
 cmdTab("features");
@@ -417,7 +421,7 @@ $("#tourDots").onclick = e => { const b = e.target.closest("button"); if (b) goS
 // ===================================================================== documents
 function openDoc(id) {
   doc = EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
-  $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? "hinged-bracket" : doc.id) + ".js";
+  $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? "hinged-bracket" : doc.id) + ".sp";
   if (!doc.tour && tour.i >= 0) closeTour();
   rollback = Infinity; jointValues = {}; jointDefaults = {}; selected = null; animating = null; model = null;
   hiddenKeys.clear(); isolated = null; xrayKeys.clear();
@@ -567,7 +571,7 @@ const SIZES = { hd: [1920, 1080], "4k": [3840, 2160], square: [2160, 2160], port
 const shoot = { move: "turntable", seconds: "5", frame: "wide", format: "mp4", fps: "30", size: "4k", samples: "64", ...store.get("pide.shoot", {}) };
 let shooting = false;
 const movers = () => model && model.assembly ? model.assembly.mates.filter(m => m.dofs.length) : [];
-const mateLabel = m => { const e = model && Object.entries(model.values || {}).find(([, v]) => v === m); return e ? e[0] : m.name; };
+const mateLabel = m => m.code || m.name;
 const spins = m => m.kind === "Hinge" && m.dofs[0].max - m.dofs[0].min >= 359;
 function motionSet() { const saved = store.get("pide.shootMotion." + doc.id, null); return new Set(saved || movers().filter(spins).map(m => m.name)); }
 const BUILD = "build";   // the motion that replays the model feature by feature
@@ -743,7 +747,7 @@ function hoverTip(hit, e) {
   const tip = $("#hoverTip"); hoverKey = hit ? hit.body.key : null; view.setHover(hoverKey);
   if (!hit || !model || phone()) { tip.hidden = true; return; }
   const p = model.parts[hit.body.partIndex], who = hit.body.comp ? hit.body.comp.name : p.name;
-  const named = hit.rec && Object.entries(model.values || {}).find(([, v]) => v === hit.rec);
+  const named = hit.rec && hit.rec.code ? [hit.rec.code] : null;
   tip.innerHTML = `<b>${esc(who)}</b>${hit.rec ? `<span>${esc(hit.rec.name)}${named ? " · " + esc(named[0]) : ""}</span>` : ""}<i>${fmt(p.volume / 1000, 1)} cm³${measuring ? " · click to measure" + (hit.snapped ? " (corner)" : "") : ""}</i>`;
   const r = $("#viewPane").getBoundingClientRect(); tip.hidden = false;
   tip.style.transform = `translate(${Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6)}px,${e.clientY - r.top + 16}px)`;
@@ -853,22 +857,23 @@ addEventListener("keydown", e => {
 function help() {
   $("#sheetBody").innerHTML = `
   <p class="lead">The model is the program on the left. Every edit rebuilds it; the camera, the selection and the joints stay where they are. Drag a number sideways to scrub a dimension (Shift or Alt for fine steps). Click a value at the end of a line, a row in the tree, or a face in the viewport, and the other two follow.</p>
-  <h4>Modeling words</h4>
+  <h4>Modelling words, in Sprout</h4>
   <table class="api">
-  <tr><td><code>part(name, { color })</code></td><td>a new part; its features are its methods</td></tr>
-  <tr><td><code>sketch(plane)</code></td><td>a sketch on <code>"Front"</code>, <code>"Top"</code>, <code>"Right"</code> or <code>plane("Top", 10)</code>, offset along its normal</td></tr>
-  <tr><td><code>.rect(w, h, at) .circle(r, at) .polygon(n, r, at) .slot(len, width, at, deg) .poly(points)</code></td><td>sketch shapes; outlines inside outlines become holes</td></tr>
-  <tr><td><code>.point(x, y) .line(p, q) .arc(c, from, to)</code></td><td>constrained geometry, then <code>.distance .length .hdistance .vdistance .radius .horizontal .vertical .coincident .parallel .perpendicular .tangent .equal .fix</code></td></tr>
-  <tr><td><code>p.extrude(sk, depth, { mid, reverse })</code></td><td>boss</td></tr>
-  <tr><td><code>p.cut(sk, depth | "through", { mid, reverse })</code></td><td>cut-extrude</td></tr>
-  <tr><td><code>p.revolve(sk, deg, { axis: "v" | "u", cut })</code></td><td>revolve about the sketch's axis</td></tr>
-  <tr><td><code>p.loft([sk1, sk2, …], { cut })</code></td><td>a smooth skin through cross-sections, in order (each should be convex)</td></tr>
-  <tr><td><code>p.fillet(edges, r)  p.chamfer(edges, d)</code></td><td>edges: <code>"|Y"</code> parallel to Y, <code>"&gt;Y"</code> topmost, <code>"&lt;X"</code>, <code>"all"</code>, joined with <code>and</code>; or points <code>[[x, y, z]]</code>; or a test <code>e =&gt; …</code></td></tr>
-  <tr><td><code>p.hole(plane, points, dia, { depth, cbore: [d, depth] })</code></td><td>hole wizard</td></tr>
-  <tr><td><code>p.linearPattern(f, dir, n, step, { dir2, count2, spacing2 })</code><br><code>p.circularPattern(f, axis, n, { angle, center })</code><br><code>p.mirror(f | "body", plane)</code></td><td>copies of features</td></tr>
-  <tr><td><code>p.connector(name, at, axis)</code></td><td>a point and an axis on a part, for mates</td></tr>
-  <tr><td><code>assembly(name)</code>, <code>.add(part)</code>, <code>comp.at(connector)</code></td><td>an assembly of components</td></tr>
-  <tr><td><code>.fixed(c) .coincident(a, b, { flip, offset }) .concentric(a, b, { angle, offset }) .hinge(a, b, { angle, min, max }) .slider(a, b, { at, min, max })</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
+  <tr><td><code>name : part "Name"</code> then indented fields</td><td>a part: each field is a feature, built in order, named by its field; <code>colour : #b7c2cf</code> colours it</td></tr>
+  <tr><td><code>top  front  side</code>, <code>top + 10</code></td><td>the three planes (<code>side</code> is SolidWorks' Right), moved along their normal; <code>plane-through [origin, normal, across]</code> for any other</td></tr>
+  <tr><td><code>rect [w, h, at : [x, y]]  circle [r, at : …]  slot [length, width, at : …, turn : deg]  polygon [sides, r]  poly [points]</code></td><td>shapes; <code>+</code> joins them, <code>-</code> cuts one out of another. Strictly left to right, so bracket the right side: <code>rect [24, 25] + (circle 12)</code></td></tr>
+  <tr><td><code>name : profile</code> then <code>point [x, y, fixed : true]</code>, <code>line [p, q]</code>, <code>arc [centre, from, to]</code> and rules</td><td>a constrained sketch: <code>horizontal</code>, <code>vertical</code>, <code>length</code>, <code>distance</code>, <code>across</code>, <code>upward</code>, <code>radius</code>, <code>equal</code>, <code>parallel</code>, <code>perpendicular</code>, <code>tangent</code>, <code>same</code>; it is a shape like any other</td></tr>
+  <tr><td><code>extrude [shape, depth, on : top, mid : true, reverse : true]</code></td><td>boss</td></tr>
+  <tr><td><code>cut [shape, depth, on : …]</code></td><td>cut-extrude; through all without a depth</td></tr>
+  <tr><td><code>revolve [shape, angle : 360, on : front, axis : "v"]</code>, <code>revolve-cut [...]</code></td><td>revolve about the plane's axis</td></tr>
+  <tr><td><code>loft [[section [shape, on : side + 10], …]]</code></td><td>a smooth skin through cross-sections, in order (each should be convex)</td></tr>
+  <tr><td><code>fillet [edges, r]  chamfer [edges, d]</code></td><td>edges: <code>"|Y"</code> parallel to Y, <code>"&gt;Y"</code> topmost, <code>"&lt;X"</code>, <code>"all"</code>, joined with <code>and</code>; or points <code>[[x, y, z]]</code></td></tr>
+  <tr><td><code>hole [[x, y], dia, on : top + 10, depth : 5, counterbore : [d, depth]]</code></td><td>hole wizard; a list of points drills several</td></tr>
+  <tr><td><code>pattern [feature, x, count, spacing, direction-2 : z, count-2 : 2, spacing-2 : 30]</code><br><code>circular [feature, y, count, angle : 360]</code><br><code>mirror [feature, across : side]</code>, <code>mirror-body [across : front]</code></td><td>copies of features, named by their fields; a list copies several</td></tr>
+  <tr><td><code>pin : connector [[x, y, z], x]</code></td><td>a point and an axis on a part, for mates</td></tr>
+  <tr><td><code>name : assembly "Name"</code> then <code>b : add base</code></td><td>an assembly of components; <code>b pin</code> is component b's connector pin</td></tr>
+  <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
+  <tr><td><code>radians 90  degrees pi</code></td><td>angles: Sprout's <code>sin</code> and <code>cos</code> take radians</td></tr>
   </table>
   <h4>Keys</h4>
   <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> copy the view as an image</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit · <kbd>Shift</kbd> <kbd>F</kbd> fullscreen</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>

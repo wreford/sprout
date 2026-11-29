@@ -1,12 +1,13 @@
 // The code editor, taken from Greenhouse (sprout3/ide.js): a textarea over its own highlighting, with a layer above it
-// for numbers you drag and each line's value ghosted at its end. Here the language is JavaScript and the values are
-// the features each line made.
+// for numbers you drag and each line's value ghosted at its end. The language is Sprout and the values are the
+// features each line made.
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // ===================================================================== highlighting
-const KEYWORDS = new Set(["const", "let", "var", "function", "return", "if", "else", "for", "of", "in", "while", "new", "true", "false", "null", "undefined", "Math"]);
-const MODELING = new Set(["part", "sketch", "plane", "assembly", "deg", "rad"]);
-const TOKEN = /(\/\/.*$)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|`(?:[^`\\]|\\.)*`?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|(=>|[-+*/%=<>!&|?:]+)/g;
+// Sprout: `--` comments, "text" (with [bits] worked in), numbers, #colours, kebab-case names
+const KEYWORDS = new Set(["else", "with", "collect", "keep", "fold", "each", "times", "range", "match", "cond", "and", "or", "not", "print", "pi", "true", "false", "any", "first", "last", "length", "windows", "collect-flat", "sin", "cos", "sqrt", "abs", "round", "max", "min"]);
+const MODELING = new Set(["part", "assembly", "add", "extrude", "cut", "revolve", "revolve-cut", "loft", "section", "fillet", "chamfer", "hole", "pattern", "circular", "mirror", "mirror-body", "connector", "rect", "circle", "slot", "polygon", "poly", "top", "front", "side", "plane-through", "fixed", "coincident", "concentric", "hinge", "slider", "radians", "degrees", "x", "y", "z"]);
+const TOKEN = /(--.*$)|("(?:[^"\\]|\\.)*"?)|(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*(?:-[A-Za-z_][\w]*)*)|(\.\.|[-+*/%=<>!&|?:@]+)/g;
 export function highlightLine(line) {
   let out = "", at = 0, m;
   TOKEN.lastIndex = 0;
@@ -16,7 +17,7 @@ export function highlightLine(line) {
     if (comment) out += `<i class="c">${esc(t)}</i>`;
     else if (str) out += `<i class="s">${esc(t)}</i>`;
     else if (num) out += `<i class="n">${t}</i>`;
-    else if (word) out += KEYWORDS.has(t) ? `<i class="k">${t}</i>` : MODELING.has(t) ? `<i class="a">${t}</i>` : line[m.index - 1] === "." ? `<i class="m">${t}</i>` : esc(t);
+    else if (word) out += KEYWORDS.has(t) ? `<i class="k">${t}</i>` : MODELING.has(t) ? `<i class="a">${t}</i>` : /^\s*$/.test(line.slice(0, m.index)) && /^\s*:/.test(line.slice(TOKEN.lastIndex)) ? `<i class="m">${t}</i>` : esc(t);
     else if (op) out += `<i class="o">${esc(t)}</i>`;
   }
   return out + esc(line.slice(at));
@@ -28,7 +29,7 @@ export function numbersIn(line) {
   TOKEN.lastIndex = 0;
   while ((m = TOKEN.exec(line))) {
     if (m[1]) break;
-    if (!m[3]) continue;
+    if (!m[3] || m[3][0] === "#") continue;
     let col = m.index, text = m[3];
     const before = line.slice(0, col).trimEnd();
     if (line[col - 1] === "-" && /(^|[(\[,:=])$/.test(before.slice(0, -1).trimEnd())) { col--; text = "-" + text; }

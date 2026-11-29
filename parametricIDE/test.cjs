@@ -36,18 +36,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   console.log("walkthrough");
   const expect = [
     s => ok(s.parts.length === 1 && s.parts[0].volume === 0, "1: a part, no geometry yet"),
-    s => ok(s.features[0] && s.features[0].name === "Sketch1" && s.features[0].status === "Fully Defined" && s.tree.includes("Sketch1"), "2: Sketch1 on Top, fully defined"),
-    s => ok(near(s.parts[0].volume, 96000, 1) && near(s.parts[0].bbox.max[1], 10, 1e-6) && near(s.parts[0].bbox.max[0] - s.parts[0].bbox.min[0], 120, 1e-6) && s.tree.includes("Boss-Extrude1"), "3: extruded plate is 120 × 10 × 80 = 96,000 mm³"),
-    s => ok(near(s.parts[0].volume, 96000 - 4 * (100 - Math.PI * 25) * 10, 12) && s.tree.includes("Fillet1"), "4: four R10 corner fillets take off (4 − π)·r²·T"),
-    s => ok(near(s.parts[0].volume, 95135 - Math.PI * 16 * 10, 15) && s.parts[0].genus === 1 && s.tree.includes("Hole1"), "5: one Ø8 through hole"),
-    s => ok(s.parts[0].genus === 4 && s.tree.includes("LPattern1"), "6: linear pattern makes four holes"),
-    s => ok(near(s.parts[0].bbox.max[1], 46, 1e-3) && s.tree.includes("Boss-Extrude2"), "7: lug rises to the pin height plus its radius (46)"),
-    s => ok(s.tree.includes("Mirror1") && s.parts[0].volume > 109000, "8: mirrored lug"),
-    s => ok(s.parts[0].genus === 6 && s.tree.includes("Cut-Extrude1") && s.tree.includes("pin"), "9: pin bore through both lugs, pin connector"),
-    s => ok(s.parts.length === 2 && near(s.parts[1].bbox.max[1], 80, 1e-3) && s.tree.includes("Chamfer1") && s.features.every(f => !f.warn), "10: the arm, 90 long, chamfered, no warnings"),
-    s => ok(s.comps.length === 2 && s.tree.some(t => /^\(f\) Base Plate<1>/.test(t)) && s.tree.some(t => /^\(-\) Arm<1>/.test(t)) && s.tree.some(t => /^Fixed1/.test(t)), "11: assembly with a fixed base and a floating arm"),
-    s => ok(s.tree.some(t => /^Hinge1/.test(t)) && !s.tree.some(t => /^\(-\)/.test(t)), "12: hinge mate places the arm"),
-    s => ok(s.tree.some(t => /^Hinge1/.test(t)), "13: hinge with limits"),
+    s => ok(s.features[0] && s.features[0].name === "Sketch1" && s.features[0].status === "Fully Defined" && s.tree.some(t => t.includes("Sketch1")), "2: Sketch1 on Top, fully defined"),
+    s => ok(near(s.parts[0].volume, 96000, 1) && near(s.parts[0].bbox.max[1], 10, 1e-6) && near(s.parts[0].bbox.max[0] - s.parts[0].bbox.min[0], 120, 1e-6) && s.tree.some(t => t.includes("Boss-Extrude1")), "3: extruded plate is 120 × 10 × 80 = 96,000 mm³"),
+    s => ok(near(s.parts[0].volume, 96000 - 4 * (100 - Math.PI * 25) * 10, 12) && s.tree.some(t => t.includes("Fillet1")), "4: four R10 corner fillets take off (4 − π)·r²·T"),
+    s => ok(near(s.parts[0].volume, 95135 - Math.PI * 16 * 10, 15) && s.parts[0].genus === 1 && s.tree.some(t => t.includes("Hole1")), "5: one Ø8 through hole"),
+    s => ok(s.parts[0].genus === 4 && s.tree.some(t => t.includes("LPattern1")), "6: linear pattern makes four holes"),
+    s => ok(near(s.parts[0].bbox.max[1], 46, 1e-3) && s.tree.some(t => t.includes("Boss-Extrude2")), "7: lug rises to the pin height plus its radius (46)"),
+    s => ok(s.tree.some(t => t.includes("Mirror1")) && s.parts[0].volume > 109000, "8: mirrored lug"),
+    s => ok(s.parts[0].genus === 6 && s.tree.some(t => t.includes("Cut-Extrude1")) && s.tree.some(t => t.includes("pin")), "9: pin bore through both lugs, pin connector"),
+    s => ok(s.parts.length === 2 && near(s.parts[1].bbox.max[1], 80, 1e-3) && s.tree.some(t => t.includes("Chamfer1")) && s.features.every(f => !f.warn), "10: the arm, 90 long, chamfered, no warnings"),
+    s => ok(s.comps.length === 2 && s.tree.some(t => /^\(f\) b Base Plate<1>/.test(t)) && s.tree.some(t => /^\(-\) a Arm<1>/.test(t)) && s.tree.some(t => /^grounded Fixed1/.test(t)), "11: assembly with a fixed base and a floating arm"),
+    s => ok(s.tree.some(t => /^swing Hinge1/.test(t)) && !s.tree.some(t => /^\(-\)/.test(t)), "12: hinge mate places the arm"),
+    s => ok(s.tree.some(t => /^swing Hinge1/.test(t)), "13: hinge with limits"),
   ];
   const steps = await page.evaluate(() => PIDE.steps);
   ok(steps === expect.length, `walkthrough has ${steps} steps`);
@@ -93,14 +93,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await page.evaluate(() => { const ta = document.querySelector("#ta"); ta.scrollTop = 0; ta.dispatchEvent(new Event("scroll")); });
   await page.waitForTimeout(100);
   const before = await state();
-  const handle = await page.evaluate(() => { const lines = PIDE.code.split("\n"), n = lines.findIndex(l => /^const T = 10/.test(l)); const el = document.querySelector(`.num[data-l="${n}"]`); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, line: n + 1 }; });
+  const handle = await page.evaluate(() => { const lines = PIDE.code.split("\n"), n = lines.findIndex(l => /^thick : 10/.test(l)); const el = document.querySelector(`.num[data-l="${n}"]`); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, line: n + 1 }; });
   await page.mouse.move(handle.x, handle.y); await page.mouse.down();
   for (let k = 1; k <= 10; k++) await page.mouse.move(handle.x + k * 4, handle.y);
   await page.waitForTimeout(150);
   await shot("dragging");
   await page.mouse.up(); await page.waitForTimeout(300);
   const after = await state(), code = await page.evaluate(() => PIDE.code);
-  const T = +/const T = (\d+)/.exec(code)[1];
+  const T = +/thick : (\d+)/.exec(code)[1];
   ok(T > 10, `dragging T sideways made it ${T}`);
   const grew = after.parts[0].volume - before.parts[0].volume, perMm = 95135 / 10;
   ok(near(grew, (T - 10) * perMm, (T - 10) * perMm * 0.1), `the plate rebuilt ${T - 10} mm thicker (+${Math.round(grew)} mm³)`);
@@ -110,7 +110,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   console.log("selection");
   await page.click('#treeIn .row[data-key="f:Base Plate/Fillet1"]');
   const sel = await page.evaluate(() => ({ key: PIDE.selected, line: [...document.querySelectorAll("#hlIn div")].findIndex(d => d.classList.contains("sel")) + 1, code: PIDE.code.split("\n") }));
-  ok(sel.key === "f:Base Plate/Fillet1" && /fillet\("\|Y"/.test(sel.code[sel.line - 1]), "clicking Fillet1 in the tree highlights its line of code");
+  ok(sel.key === "f:Base Plate/Fillet1" && /fillet \["\|Y"/.test(sel.code[sel.line - 1]), "clicking Fillet1 in the tree highlights its line of code");
   await page.click('#ovVals .ghost >> nth=0').catch(() => {});
   const vp = await page.$("#vp canvas"), box = await vp.boundingBox();
   await page.evaluate(() => PIDE.view.view("iso")); await page.waitForTimeout(600);
@@ -124,20 +124,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // ------------------------------------------------------------------ an error keeps the last good model
   console.log("errors");
   const good = await page.evaluate(() => PIDE.model.parts.length);
-  await page.evaluate(() => PIDE.setCode(PIDE.code.replace("base.fillet(\"|Y\", 10)", "base.fillet(\"|Y\", 10")));
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('corners : fillet ["|Y", 10]', 'corners : fillet ["|Y", 10')));
   const bad = await page.evaluate(() => ({ broken: PIDE.broken, parts: PIDE.model.parts.length, bar: document.querySelector("#errBar").textContent }));
   ok(bad.broken && /Rebuild error/.test(bad.bar) && bad.parts === good, "a syntax error is reported and the last model stays");
-  await page.evaluate(() => PIDE.setCode(PIDE.code.replace("base.fillet(\"|Y\", 10\n", "base.fillet(\"|Y\", 10)\n")));
-  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('b.at("pin")', 'b.at("pivot")')));
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('corners : fillet ["|Y", 10\n', 'corners : fillet ["|Y", 10]\n')));
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('hinge [b pin', 'hinge [b pivot')));
   const missing = await page.evaluate(() => PIDE.broken);
-  ok(missing && /no connector "pivot"/.test(missing.message) && missing.line > 0, `a missing connector names itself and its line (${missing && missing.line})`);
-  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('b.at("pivot")', 'b.at("pin")')));
+  ok(missing && /pivot/.test(missing.message) && missing.line > 0, `a missing connector names itself and its line (${missing && missing.line})`);
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('hinge [b pivot', 'hinge [b pin')));
   ok(!(await page.evaluate(() => PIDE.broken)), "fixing it rebuilds");
 
   // ------------------------------------------------------------------ rollback
   await page.evaluate(() => PIDE.setRollback(3));
   const rolled = await state();
-  ok(rolled.parts[0].genus === 0 && rolled.tree.includes("Hole1"), "rolling back above Hole1 suppresses it and what follows");
+  ok(rolled.parts[0].genus === 0 && rolled.tree.some(t => t.includes("Hole1")), "rolling back above Hole1 suppresses it and what follows");
   await page.evaluate(() => PIDE.setRollback(Infinity));
 
   // ------------------------------------------------------------------ STL export

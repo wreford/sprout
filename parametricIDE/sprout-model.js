@@ -1,0 +1,358 @@
+// Models in Sprout. A model is a Sprout program: numbers at the top, then parts and an assembly. A part is a cell
+// whose fields are its features, in order, and each field's name is what it is called; an assembly is a cell of
+// components and mates. The words for shapes, planes, features and mates are written in Sprout (VOCABULARY below) and
+// make plain records; this file walks those records and hands them to the geometry engine (cad.js), which stays in
+// JavaScript because that is where the speed is.
+
+const S = () => {
+  if (!window.Sprout3) throw new Error("Sprout didn't load: check that ../sprout3/sprout3.js is on the page");
+  return window.Sprout3;
+};
+
+// ---- the vocabulary, in Sprout
+export const VOCABULARY = `-- Xtrüd's modelling words. Shapes, planes, features and mates are records; the engine builds them.
+
+-- planes: top, front and side (SolidWorks' Right; in Sprout, right is a method's input), moved along their normal
+-- with + and -
+plane : [
+  + : [right | left with [offset : left offset + right]]
+  - : [right | left with [offset : left offset - right]]
+]
+top : plane with [plane : "top", offset : 0]
+front : plane with [plane : "front", offset : 0]
+side : plane with [plane : "right", offset : 0]
+-- a plane through a point, square to a direction, with its sketch's across direction
+plane-through : [origin normal across | plane with [plane : "custom", origin : origin, normal : normal, across : across, offset : 0]]
+
+-- directions, for patterns, mirrors and connectors
+x : "x"
+y : "y"
+z : "z"
+
+-- shapes: outlines that add together with + and take away with -
+sketch-shape : [
+  + : [right | left with [pieces : left pieces .. (right pieces)]]
+  - : [right | left with [pieces : left pieces .. (right pieces collect [p | p with [cut : true]])]]
+]
+rect : [width height at : [0, 0] | sketch-shape with [pieces : [[kind : "rect", width : width, height : height, at : at, cut : false]]]]
+circle : [radius at : [0, 0] | sketch-shape with [pieces : [[kind : "circle", radius : radius, at : at, cut : false]]]]
+slot : [length width at : [0, 0] turn : 0 | sketch-shape with [pieces : [[kind : "slot", length : length, width : width, at : at, turn : turn, cut : false]]]]
+polygon : [sides radius at : [0, 0] turn : 0 | sketch-shape with [pieces : [[kind : "polygon", sides : sides, radius : radius, at : at, turn : turn, cut : false]]]]
+poly : [points | sketch-shape with [pieces : [[kind : "poly", points : points, cut : false]]]]
+-- a constrained sketch: points, lines and arcs in an indented cell, with rules that a solver satisfies (SolidWorks'
+-- dimensions and relations). It is a shape like any other.
+profile : [drawn | sketch-shape with [pieces : [[kind : "profile", drawn : drawn, cut : false]]]]
+point : [px py fixed : false | [geometry : "point", px : px, py : py, fixed : fixed]]
+line : [from to | [geometry : "line", from : from, to : to]]
+arc : [centre from to | [geometry : "arc", centre : centre, from : from, to : to]]
+-- the rules: a line, or two points, kept level or upright; sizes; and relations between lines and arcs
+horizontal : [what | [rule : "horizontal", what : what]]
+vertical : [what | [rule : "vertical", what : what]]
+length : [line size | [rule : "length", a : line, size : size]]
+distance : [a b size | [rule : "distance", a : a, b : b, size : size]]
+across : [a b size | [rule : "hdistance", a : a, b : b, size : size]]
+upward : [a b size | [rule : "vdistance", a : a, b : b, size : size]]
+radius : [arc size | [rule : "radius", a : arc, size : size]]
+equal : [a b | [rule : "equal", a : a, b : b]]
+parallel : [a b | [rule : "parallel", a : a, b : b]]
+perpendicular : [a b | [rule : "perpendicular", a : a, b : b]]
+tangent : [line arc | [rule : "tangent", a : line, b : arc]]
+same : [a b | [rule : "coincident", a : a, b : b]]
+-- a section for a loft: a shape on a plane
+section : [shape on | [shape : shape, on : on]]
+
+-- features: each makes, cuts or copies some of a part
+extrude : [shape depth on : top mid : false reverse : false | [feature : "extrude", shape : shape, depth : depth, on : on, mid : mid, reverse : reverse]]
+cut : [shape depth : "through" on : top mid : false reverse : false | [feature : "cut", shape : shape, depth : depth, on : on, mid : mid, reverse : reverse]]
+revolve : [shape angle : 360 on : front axis : "v" | [feature : "revolve", shape : shape, angle : angle, on : on, axis : axis, cut : false]]
+revolve-cut : [shape angle : 360 on : front axis : "v" | [feature : "revolve", shape : shape, angle : angle, on : on, axis : axis, cut : true]]
+loft : [sections | [feature : "loft", sections : sections]]
+fillet : [edges radius | [feature : "fillet", edges : edges, size : radius]]
+chamfer : [edges size | [feature : "chamfer", edges : edges, size : size]]
+hole : [at diameter on : top depth : "through" counterbore : false | [feature : "hole", at : at, diameter : diameter, on : on, depth : depth, counterbore : counterbore]]
+pattern : [features direction count spacing direction-2 : false count-2 : 1 spacing-2 : 0 | [feature : "pattern", features : features, direction : direction, count : count, spacing : spacing, direction-2 : direction-2, count-2 : count-2, spacing-2 : spacing-2]]
+circular : [features axis count angle : 360 centre : [0, 0, 0] | [feature : "circular", features : features, axis : axis, count : count, angle : angle, centre : centre]]
+mirror : [features across : side | [feature : "mirror", features : features, across : across]]
+mirror-body : [across : side | [feature : "mirror", features : "body", across : across]]
+connector : [at axis : z | [feature : "connector", at : at, axis : axis]]
+
+-- mates: how components of an assembly hold together
+fixed : [what | [mate : "fixed", a : what]]
+coincident : [a b offset : 0 flip : false | [mate : "coincident", a : a, b : b, offset : offset, flip : flip]]
+concentric : [a b angle : 0 offset : 0 flip : false | [mate : "concentric", a : a, b : b, angle : angle, offset : offset, flip : flip]]
+hinge : [a b angle : 0 min : -180 max : 180 flip : false | [mate : "hinge", a : a, b : b, angle : angle, min : min, max : max, flip : flip]]
+slider : [a b at : 0 min : -100 max : 100 flip : false | [mate : "slider", a : a, b : b, at : at, min : min, max : max, flip : flip]]
+
+-- angles
+radians : [degrees | degrees * pi / 180]
+degrees : [radians | radians * 180 / pi]
+`;
+
+// ---- reading Sprout values from JavaScript
+const UNSET_CHECK = v => v === undefined || (window.Sprout3 && v === window.Sprout3.UNSET);
+function field(v, name) {
+  if (!v || typeof v !== "object" || typeof v.field !== "function") return undefined;
+  const x = v.field(name); return UNSET_CHECK(x) ? undefined : x;
+}
+// a list: a cell of parts with no named fields (a record, such as a line or a feature, has fields)
+const isList = v => v && typeof v === "object" && window.Sprout3.isCell(v) && window.Sprout3.fieldsOf(v).size === 0 && window.Sprout3.partsOf(v).length > 0;
+const parts = v => window.Sprout3.partsOf(v);
+function num(v, what) { if (typeof v === "number" && isFinite(v)) return v; throw new Error(`${what} should be a number, not ${describe(v)}`); }
+function point(v, n, what) {
+  if (v && typeof v === "object" && "x" in v && "y" in v && !window.Sprout3.isCell(v)) return [v.x, v.y].concat(n === 3 ? [v.z || 0] : []);   // an AxB pair
+  const p = parts(v).map((x, i) => num(x, `${what}'s ${"xyz"[i]}`));
+  while (p.length < n) p.push(0);
+  return p.slice(0, n);
+}
+function describe(v) { try { return window.Sprout3.format(v); } catch (e) { return String(v); } }
+function colour(v) {
+  if (typeof v === "string") return v;
+  if (v && typeof v === "object" && "r" in v && "g" in v && "b" in v) return "#" + [v.r, v.g, v.b].map(c => Math.round(c).toString(16).padStart(2, "0")).join("");
+  return null;
+}
+function direction(v) { return typeof v === "string" ? v : point(v, 3, "a direction"); }
+
+// ---- where each field is defined: running cells don't carry lines, but the parse tree does. Each cell literal is
+// indexed by its field names; a running cell is matched to its literal by the same names, in order (a cell made by a
+// function, such as both wheels from one wheel cell, matches the one literal they share).
+function lineIndex(src) {
+  const index = new Map();
+  const walk = (node, ownerLine) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) { let line = ownerLine; for (const n of node) { if (n && n.line) line = n.line; walk(n, line); } return; }
+    if (node.type === "cell") {
+      const binds = (node.items || []).filter(i => i && i.type === "bind");
+      if (binds.length) { const key = binds.map(b => b.name).join("|"); if (!index.has(key)) index.set(key, []); index.get(key).push({ owner: ownerLine, lines: new Map(binds.map(b => [b.name, b.line])) }); }
+    }
+    for (const k in node) if (k !== "line") walk(node[k], node.line || ownerLine);
+  };
+  try { walk(window.Sprout3.parse(src), 1); } catch (e) {}
+  const used = new Map();
+  // the lines of a running cell's fields, and the line it was written on
+  return cell => {
+    const names = typeof cell.fieldNames === "function" ? cell.fieldNames() : [...window.Sprout3.fieldsOf(cell).keys()];
+    const found = index.get(names.join("|")); if (!found) return { owner: 0, lines: new Map() };
+    if (found.length === 1) return found[0];
+    const n = used.get(found) || 0; used.set(found, n + 1); return found[Math.min(n, found.length - 1)];
+  };
+}
+// ---- where each name is defined: Sprout's cells don't carry their fields' lines, so read them from the text
+function lineFinder(src) {
+  const lines = src.split("\n");
+  // the first line at or after `from` that defines `name` (as `name :`), indented by at least `indent`
+  return (name, from = 0, indent = 0) => {
+    const re = new RegExp("^(\\s*)" + name.replace(/[-]/g, "\\-") + "\\s*:(?!\\S)");
+    for (let i = from; i < lines.length; i++) { const m = re.exec(lines[i]); if (m && m[1].length >= indent) return i + 1; }
+    return 0;
+  };
+}
+// the top-level names, with their lines, for the values shown at the ends of lines and the design parameters
+export function topNames(src) {
+  const out = [];
+  src.split("\n").forEach((l, i) => { const m = /^([a-z][\w-]*)\s*:(?!\S)/i.exec(l); if (m) out.push({ name: m[1], line: i + 1 }); });
+  return out;
+}
+
+// ---- building: runs the program with the vocabulary and three host words (part, assembly, add)
+let vocabulary = null;
+let LINE_NOW = 0;
+export function buildSprout(src, api0) {
+  const api = { ...api0, setLine: n => { if (n !== null) LINE_NOW = n; api0.setLine(n); } };
+  const Sprout = S(), names = topNames(src), linesOf = lineIndex(src);
+  if (!vocabulary) vocabulary = Sprout.load(VOCABULARY, {});
+  const words = Object.fromEntries(Sprout.fieldsOf(vocabulary));
+  let partLine = 0;
+  const lineOfTop = name => (names.find(n => n.name === name) || {}).line || 0;
+  const pendingParts = [], made = new Map(), usedShapes = new Set();   // Sprout part value -> engine Part; shapes features used
+
+  // a part: a word waiting for its cell of features (`base : part "Base Plate"`, then the indented features)
+  const part = new Sprout.Native("part", nameValue => new Sprout.Native("part", cell => {
+    const name = String(nameValue), where = linesOf(cell);
+    const value = Sprout.valueCellOf([], new Map([["part", name]]));
+    pendingParts.push({ name, cell, value, line: where.owner, lines: where.lines });
+    return value;
+  }));
+  // an assembly: a cell of components (add) and mates
+  let pendingAssembly = null;
+  const assembly = new Sprout.Native("assembly", nameValue => new Sprout.Native("assembly", cell => {
+    pendingAssembly = { name: String(nameValue), cell }; return Sprout.valueCellOf([], new Map([["assembly", String(nameValue)]]));
+  }));
+  // a component: a part placed in the assembly; its connectors are its fields, for mates (`b pin`)
+  let componentCount = 0;
+  const add = new Sprout.Native("add", partValue => {
+    const entry = pendingParts.find(p => p.value === partValue);
+    if (!entry) throw new Error(`add takes a part, not ${describe(partValue)}`);
+    const id = ++componentCount, fields = new Map([["component-id", id], ["of", partValue]]);
+    for (const [k] of connectorNames(entry)) fields.set(k, Sprout.valueCellOf([], new Map([["component-id", id], ["connector", k]])));
+    return Sprout.valueCellOf([], fields);
+  });
+  // a part's connectors, read from its cell without building it yet
+  function connectorNames(entry) {
+    const out = [];
+    for (const [k, v] of Sprout.fieldsOf(entry.cell)) if (field(v, "feature") === "connector") out.push([k, v]);
+    return out;
+  }
+
+  // Sprout notes a miss (a word something doesn't know) and goes on with false: keep the notes, to name the miss when
+  // it later stops the model
+  const logged = [];
+  Sprout.setLog(t => { logged.push(String(t)); if (logged.length > 50) logged.shift(); });
+  let file, fileFields;
+  try {
+    file = Sprout.load(src, { host: { ...words, part, assembly, add } });
+    fileFields = Sprout.fieldsOf(file);   // works every top-level field out, in order
+  }
+  catch (e) { if (e.line === undefined) e.line = 0; throw e; }
+
+  // ---- the parts, each feature in the order written
+  for (const entry of pendingParts) {
+    partLine = entry.line; api.setLine(partLine);
+    const color = colour(field(entry.cell, "colour")) || colour(field(entry.cell, "color"));
+    const P = api.Part(entry.name, { color }), built = new Map();
+    made.set(entry.value, P);
+    for (const [fname, v] of Sprout.fieldsOf(entry.cell)) {
+      if (fname === "colour" || fname === "color") continue;
+      const fline = entry.lines.get(fname) || partLine;
+      api.setLine(fline);
+      // a field holds a feature, a list of them (made in a loop), or something else (a number, a helper, false)
+      const list = field(v, "feature") ? [v] : isList(v) ? parts(v).filter(x => field(x, "feature")) : [];
+      list.forEach((x, i) => {
+        try {
+          const rec = feature(P, field(x, "feature"), x, fname, built);
+          if (rec) { rec.code = list.length > 1 ? `${fname} ${i + 1}` : fname; built.set(x, rec); }
+        } catch (e) { e.line = e.line || fline; e.message = `${fname}: ${e.message}`; throw e; }
+      });
+      if (list.length > 1) built.set(v, list.map(x => built.get(x)));   // the whole list can be patterned or mirrored too
+    }
+  }
+
+  // ---- the assembly
+  if (pendingAssembly) {
+    const A = api.Assembly(pendingAssembly.name), comps = new Map(), where = linesOf(pendingAssembly.cell), aLine = where.owner;
+    const connector = ref => {
+      const id = field(ref, "component-id"), name = field(ref, "connector"), c = comps.get(id);
+      if (!c) { const miss = [...logged].reverse().find(t => /doesn't know/.test(t)); throw Object.assign(new Error(miss ? `${miss.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "")}: no connector by that name` : `that connector isn't on a component of this assembly`), { line: miss && /\(line (\d+)\)/.test(miss) ? +/\(line (\d+)\)/.exec(miss)[1] : undefined }); }
+      if (!name) throw new Error(`a mate needs a connector, like b pin, not the whole component`);
+      return c.at(name);
+    };
+    for (const [fname, value] of Sprout.fieldsOf(pendingAssembly.cell)) {
+      const fline = where.lines.get(fname) || aLine; api.setLine(fline);
+      // a field holds a component or a mate, or a list of them (made in a loop)
+      const items = isList(value) ? parts(value).flatMap(x => isList(x) ? parts(x) : [x]) : [value];
+      items.forEach((v, i) => {
+        const code = items.length > 1 ? `${fname} ${i + 1}` : fname;
+        try {
+          if (field(v, "component-id") !== undefined && field(v, "connector") === undefined) {
+            const P = made.get(field(v, "of")); if (!P) throw new Error("that component's part wasn't made");
+            const c = A.add(P); c.code = code; comps.set(field(v, "component-id"), c);
+          } else if (field(v, "mate")) {
+            const m = field(v, "mate"), o = {};
+            if (m === "fixed") { const c = comps.get(field(field(v, "a"), "component-id")); if (!c) throw new Error("fix a component added above"); A.fixed(c).code = code; return; }
+            const a = connector(field(v, "a")), b = connector(field(v, "b"));
+            for (const k of ["offset", "angle", "at", "min", "max"]) if (field(v, k) !== undefined) o[k] = field(v, k);
+            o.flip = field(v, "flip") === true;
+            const mate = ({ coincident: () => A.coincident(a, b, o), concentric: () => A.concentric(a, b, o), hinge: () => A.hinge(a, b, o), slider: () => A.slider(a, b, o) })[m]();
+            mate.code = code;
+          }
+        } catch (e) { e.line = e.line || fline; e.message = `${code}: ${e.message}`; throw e; }
+      });
+    }
+  }
+  // a shape written at the top level that no feature has used yet shows as a sketch on its own, on the top plane
+  for (const [k, v] of fileFields) {
+    if (!field(v, "pieces") || usedShapes.has(v)) continue;
+    api.setLine(lineOfTop(k));
+    try { const sk = makeFeature(null, "free-sketch", v, k, new Map()); if (sk && sk.rec) sk.rec.code = k; }
+    catch (e) { e.line = e.line || lineOfTop(k); e.message = `${k}: ${e.message}`; throw e; }
+  }
+  api.setLine(null);
+  // the top-level values, for the ends of lines and the design parameters
+  const values = {};
+  for (const [k, v] of fileFields) values[k] = typeof v === "number" || typeof v === "string" ? v : made.get(v) || v;
+  return { values, names };
+
+  // ---- one feature
+  function feature(P, kind, v, fname, built) { return makeFeature(P, kind, v, fname, built); }
+  function makeFeature(P, kind, v, fname, built) {
+    const sketchOf = (shapeValue, planeValue) => {
+      usedShapes.add(shapeValue);
+      const sk = api.Sketch(planeOf(planeValue));
+      for (const piece of parts(field(shapeValue, "pieces") || failShape(shapeValue))) {
+        sk.cutting = field(piece, "cut") === true;
+        const at = field(piece, "at") !== undefined ? point(field(piece, "at"), 2, "at") : [0, 0];
+        const k = field(piece, "kind");
+        if (k === "rect") sk.rect(num(field(piece, "width"), "width"), num(field(piece, "height"), "height"), at);
+        else if (k === "circle") sk.circle(num(field(piece, "radius"), "radius"), at);
+        else if (k === "slot") sk.slot(num(field(piece, "length"), "length"), num(field(piece, "width"), "width"), at, num(field(piece, "turn"), "turn"));
+        else if (k === "polygon") sk.polygon(num(field(piece, "sides"), "sides"), num(field(piece, "radius"), "radius"), at, num(field(piece, "turn"), "turn"));
+        else if (k === "poly") sk.poly(parts(field(piece, "points")).map(p => point(p, 2, "a point")));
+        else if (k === "profile") drawProfile(sk, field(piece, "drawn"));
+      }
+      sk.cutting = false;
+      return sk;
+    };
+    const failShape = s => { throw new Error(`that should be a shape (rect, circle, slot, polygon or poly), not ${describe(s)}`); };
+    if (kind === "free-sketch") return sketchOf(v, undefined);
+    const opt = k => field(v, k);
+    const sources = list => (isList(list) ? parts(list) : [list]).flatMap(x => { const r = built.get(x); if (!r) throw new Error(`a feature to copy should be one made above in this part`); return r; });
+    switch (kind) {
+      case "extrude": return P.extrude(sketchOf(opt("shape"), opt("on")), num(opt("depth"), "depth"), { mid: opt("mid") === true, reverse: opt("reverse") === true });
+      case "cut": return P.cut(sketchOf(opt("shape"), opt("on")), opt("depth") === "through" ? "through" : num(opt("depth"), "depth"), { mid: opt("mid") === true, reverse: opt("reverse") === true });
+      case "revolve": return P.revolve(sketchOf(opt("shape"), opt("on")), num(opt("angle"), "angle"), { axis: opt("axis"), cut: opt("cut") === true });
+      case "loft": return P.loft(parts(opt("sections")).map(s => sketchOf(field(s, "shape"), field(s, "on"))));
+      case "fillet": case "chamfer": {
+        const e = opt("edges"), edges = typeof e === "string" ? e : parts(e).map(p => point(p, 3, "an edge point"));
+        return P[kind](edges, num(opt("size"), kind === "fillet" ? "radius" : "size"));
+      }
+      case "hole": {
+        const at = opt("at"), list = isList(at) && parts(at).length && typeof parts(at)[0] !== "number" ? parts(at).map(p => point(p, 2, "a hole's place")) : [point(at, 2, "a hole's place")];
+        const cb = opt("counterbore");
+        return P.hole(planeOf(opt("on")), list, num(opt("diameter"), "diameter"), { depth: opt("depth") === "through" ? undefined : num(opt("depth"), "depth"), cbore: cb ? point(cb, 2, "counterbore") : undefined });
+      }
+      case "pattern": {
+        const d2 = opt("direction-2");
+        return P.linearPattern(sources(opt("features")), direction(opt("direction")), num(opt("count"), "count"), num(opt("spacing"), "spacing"), d2 ? { dir2: direction(d2), count2: num(opt("count-2"), "count-2"), spacing2: num(opt("spacing-2"), "spacing-2") } : {});
+      }
+      case "circular": return P.circularPattern(sources(opt("features")), direction(opt("axis")), num(opt("count"), "count"), { angle: num(opt("angle"), "angle"), center: point(opt("centre"), 3, "centre") });
+      case "mirror": return P.mirror(opt("features") === "body" ? "body" : sources(opt("features")), planeOf(opt("across")));
+      case "connector": P.connector(fname, point(opt("at"), 3, "a connector's place"), direction(opt("axis"))); return null;
+      default: throw new Error(`there's no feature called ${kind}`);
+    }
+  }
+  // a constrained sketch: each point, line and arc made in order, then every rule handed to the solver
+  function drawProfile(sk, drawn) {
+    const made = new Map(), get = (v, what) => { const g = made.get(v); if (!g) throw new Error(`${what} should be a point, line or arc drawn above in this profile`); return g; };
+    const rules = [];
+    const where = linesOf(drawn), back = LINE_NOW;
+    for (const [name, v] of window.Sprout3.fieldsOf(drawn)) {
+      api.setLine(where.lines.get(name) || back);
+      const g = field(v, "geometry");
+      if (g === "point") { const p = sk.point(num(field(v, "px"), `${name}'s x`), num(field(v, "py"), `${name}'s y`)); if (field(v, "fixed") === true) sk.fix(p); made.set(v, p); }
+      else if (g === "line") made.set(v, sk.line(get(field(v, "from"), "a line's start"), get(field(v, "to"), "a line's end")));
+      else if (g === "arc") made.set(v, sk.arc(get(field(v, "centre"), "an arc's centre"), get(field(v, "from"), "an arc's start"), get(field(v, "to"), "an arc's end")));
+      else if (field(v, "rule")) rules.push(v);
+      else if (window.Sprout3.isCell(v)) for (const r of parts(v)) if (field(r, "rule")) rules.push(r);
+    }
+    // a rule on "what" takes a line, or two points
+    const pairOrLine = w => isList(w) ? parts(w).map(p => get(p, "a point")) : [get(w, "a line")];
+    for (const r of rules) {
+      const kind = field(r, "rule"), a = field(r, "a"), b = field(r, "b"), size = field(r, "size");
+      if (kind === "horizontal" || kind === "vertical") sk[kind](...pairOrLine(field(r, "what")));
+      else if (kind === "length") sk.length(get(a, "a line"), num(size, "a length"));
+      else if (kind === "radius") sk.radius(get(a, "an arc"), num(size, "a radius"));
+      else if (kind === "distance" || kind === "hdistance" || kind === "vdistance") sk[kind](get(a, "a point"), get(b, "a point"), num(size, "a distance"));
+      else sk[kind](get(a, "a line or point"), get(b, "a line, arc or point"));
+    }
+    api.setLine(back);
+  }
+  function planeOf(p) {
+    if (p === undefined || p === false) return api.plane("Top", 0);
+    const kind = field(p, "plane"); if (!kind) throw new Error(`that should be a plane (top, front or side), not ${describe(p)}`);
+    const offset = field(p, "offset") || 0;
+    if (kind !== "custom") return api.plane(kind[0].toUpperCase() + kind.slice(1), offset);
+    const unit = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
+    const n = unit(point(field(p, "normal"), 3, "normal")), u = unit(point(field(p, "across"), 3, "across")), o = point(field(p, "origin"), 3, "origin");
+    const v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+    return { u, v, n, o: o.map((x, i) => x + n[i] * offset), label: "Plane" + (offset ? ` +${offset}` : "") };
+  }
+}
