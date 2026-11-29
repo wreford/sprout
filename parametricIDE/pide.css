@@ -14,7 +14,7 @@ button{cursor:pointer}
 /* ---------------------------------------------------------------- the header and the command bar */
 #top{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line);background:#0b1016e6;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;margin-right:4px}
-.logo img{width:30px;height:30px;border-radius:8px;box-shadow:0 0 14px #4c9bff40}
+.logo .wordmark{display:block;height:34px;width:auto;color:#fff}
 .logo b{font:800 18px/1 "Sora",var(--sans);letter-spacing:-.01em}.logo b em{font-style:normal;color:var(--blue)}
 .logo span{display:block;font-size:11px;color:var(--fg3);margin-top:3px;letter-spacing:.02em}
 #doc{background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:7px 10px;min-width:200px;max-width:270px;outline:none}
