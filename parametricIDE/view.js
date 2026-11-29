@@ -133,6 +133,7 @@ export const MOVES = {
   push: { label: "Push in", pose: (p, e) => ({ az: p.az + 18 * DEG * e, el: p.el, h: p.h * (1.25 - 0.5 * e) }) },
   crane: { label: "Crane", pose: (p, e) => ({ az: p.az + 25 * DEG * e, el: Math.max(0.02, p.el - 0.35) + 0.6 * e, h: p.h * 1.05 }) },
   hero: { label: "Hero", pose: (p, e) => ({ az: p.az - 55 * DEG + 75 * DEG * e, el: 0.06 + 0.12 * e, h: p.h * (0.85 + 0.12 * e) }) },
+  boomerang: { label: "Boomerang", pose: (p, t) => ({ az: p.az + 50 * DEG * Math.sin(2 * Math.PI * t), el: p.el, h: p.h }), linear: true },   // out and back: it loops
   locked: { label: "Locked", pose: p => p },
 };
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
