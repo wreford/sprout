@@ -559,11 +559,11 @@ const SHOOT = {
   frame: { wide: "16:9", square: "1:1", tall: "9:16", uhd: "4K" },
   format: { mp4: "MP4", webm: "WebM" },
   fps: { 30: "30 fps", 60: "60 fps" },
-  size: { hd: "HD", "4k": "4K", square: "Square", portrait: "Portrait", sheet: "4 views" },
+  size: { hd: "HD", "4k": "4K", square: "Square", portrait: "Portrait", social: "4:5 post", sheet: "4 views" },
   samples: { 16: "Draft", 64: "Fine", 256: "Slow" },
 };
 const FRAMES = { wide: [1920, 1080], square: [1080, 1080], tall: [1080, 1920], uhd: [3840, 2160] };
-const SIZES = { hd: [1920, 1080], "4k": [3840, 2160], square: [2160, 2160], portrait: [1728, 2160], sheet: [3840, 2160] };
+const SIZES = { hd: [1920, 1080], "4k": [3840, 2160], square: [2160, 2160], portrait: [1728, 2160], social: [1080, 1350], sheet: [3840, 2160] };
 const shoot = { move: "turntable", seconds: "5", frame: "wide", format: "mp4", fps: "30", size: "4k", samples: "64", ...store.get("pide.shoot", {}) };
 let shooting = false;
 const movers = () => model && model.assembly ? model.assembly.mates.filter(m => m.dofs.length) : [];
