@@ -48,7 +48,7 @@ function rebuild() {
   if (model.assembly) for (const m of model.assembly.mates) for (const d of m.dofs) { const k = m.name + "." + d.key; defaults[k] = d.value; if (jointDefaults[k] !== undefined && jointDefaults[k] !== d.value && jointValues[m.name]) delete jointValues[m.name][d.key]; }
   jointDefaults = defaults;
   show();
-  if (first) view.fit(false);
+  if (first) { const cam = !doc.tour && store.get("pide.camera." + doc.id, null); if (cam) view.setCamera(cam); else view.fit(false); }
   $("#statusText").dataset.ms = Math.round(performance.now() - t0);
   return true;
 }
@@ -443,6 +443,9 @@ $("#bStl").onclick = () => {
 
 // ===================================================================== the view toolbar, keys, help
 $("#vFit").onclick = () => view.fit();
+// the camera is remembered per model, a moment after it stops moving
+let camT = 0;
+view.controls.addEventListener("change", () => { clearTimeout(camT); camT = setTimeout(() => { if (model && !doc.tour && !view.cap) store.set("pide.camera." + doc.id, view.getCamera()); }, 400); });
 for (const b of document.querySelectorAll("#hud [data-view]")) b.onclick = () => view.view(b.dataset.view);
 $("#vStyle").onclick = () => { view.setStyle((view.style + 1) % 3); $("#vStyle").dataset.s = view.style; };
 // ---- rendering and colours
