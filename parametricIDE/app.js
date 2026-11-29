@@ -926,7 +926,7 @@ async function runClip(record) {
 }
 // ---- drawings
 let sheetCanvas = null, drawing = false;
-const DRAW_SHARED = ["drawnBy", "company", "checkedBy", "approvedBy", "projection"];
+const DRAW_SHARED = ["drawnBy", "company", "checkedBy", "approvedBy", "projection", "units"];
 function drawFields() {
   const shared = store.get("pide.drawing", {}), own = store.get("pide.drawing." + doc.id, {});
   return { company: "TaskIAP", dwgNo: `XTR-${fileBase().toUpperCase()}-001`, rev: "A", sheet: "A3", ...shared, ...own };
@@ -935,8 +935,14 @@ function fillDrawForm() { const f = drawFields(); for (const el of $("#drawForm"
 function readDrawForm() {
   const v = Object.fromEntries([...$("#drawForm").elements].filter(e => e.name).map(e => [e.name, e.value.trim()]));
   store.set("pide.drawing", Object.fromEntries(DRAW_SHARED.map(k => [k, v[k]])));
-  store.set("pide.drawing." + doc.id, { dwgNo: v.dwgNo, rev: v.rev, sheet: v.sheet });
+  store.set("pide.drawing." + doc.id, { dwgNo: v.dwgNo, rev: v.rev, sheet: v.sheet, iso: v.iso, revNote: v.revNote, stamp: v.stamp, notes: v.notes });
   return v;
+}
+let drawKeep = 0;
+// the mass of what is drawn: every part's volume, times how often the assembly uses it, at the chosen material's density
+function drawnMass() {
+  const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }
+  return model.parts.reduce((s, p) => s + p.volume * (model.assembly ? uses.get(p.index) || 0 : 1), 0) * MATERIALS[material][1] / 1e6;
 }
 async function makeDrawing() {
   if (drawing || !model) return; drawing = true; $("#drawBusy").hidden = false; for (const b of ["#drawPdf", "#drawPng", "#drawRedo"]) $(b).disabled = true;
@@ -944,7 +950,10 @@ async function makeDrawing() {
   try {
     const v = readDrawForm(), d = new Date();
     const info = { ...v, title: doc.title.replace(/^Walkthrough: /, ""), file: $("#fileName").textContent, date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
-      colorOf, finish: view.look.finish === "cad" ? "AS MODELLED" : FINISHES[view.look.finish].label.toUpperCase() + " FINISH" };
+      colorOf, finish: view.look.finish === "cad" ? "AS MODELLED" : FINISHES[view.look.finish].label.toUpperCase() + " FINISH",
+      // what it is made of and what it weighs, from the material chosen in Inspect
+      material: MATERIALS[material][0], mass: (kg => kg >= 1000 ? (kg / 1000).toFixed(2) + " t" : kg >= 10 ? kg.toFixed(1) + " kg" : kg.toFixed(3) + " kg")(drawnMass()),
+      exploded: v.iso === "exploded" && !!model.assembly, explode: on => { if (on) { drawKeep = spread; spread = 0.6; } else spread = drawKeep; explode(); } };
     const { canvas } = await buildDrawing(view, model, info);
     sheetCanvas = canvas; $("#drawImg").src = canvas.toDataURL("image/jpeg", 0.9);
   } catch (e) { toast("Couldn't draw: " + e.message); }
@@ -957,6 +966,13 @@ $("#drawDlg").onclick = e => { if (e.target.id === "drawDlg") $("#drawDlg").hidd
 $("#drawRedo").onclick = makeDrawing;
 $("#drawForm").onchange = makeDrawing;
 $("#drawForm").onsubmit = e => { e.preventDefault(); makeDrawing(); };
+// print the sheet: a page of its own holding the picture, landscape, sent to the printer
+$("#drawPrint").onclick = () => {
+  if (!sheetCanvas) return; const f = document.createElement("iframe"); f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0"; document.body.appendChild(f);
+  f.contentDocument.write(`<!doctype html><title>${esc(drawFields().dwgNo)}</title><style>@page{size:landscape;margin:6mm}html,body{margin:0}img{width:100%;height:auto;display:block}</style><img src="${sheetCanvas.toDataURL("image/jpeg", 0.92)}">`); f.contentDocument.close();
+  const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast("This browser won't print from here: download the PDF and print that"); } setTimeout(() => f.remove(), 60000); };
+  const img = f.contentDocument.querySelector("img"); if (img.complete) setTimeout(go, 50); else img.onload = go;
+};
 $("#drawPng").onclick = () => sheetCanvas && sheetCanvas.toBlob(b => { save(b, `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.png`); toast("Drawing saved as PNG"); }, "image/png");
 $("#drawPdf").onclick = async () => { if (!sheetCanvas) return; save(await drawingPDF(sheetCanvas), `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.pdf`); toast(`Drawing saved as PDF, ${drawFields().sheet || "A3"}`); };
 // the parts list as CSV: one row per part, with quantity, volume, mass in the material picked in Inspect, and size

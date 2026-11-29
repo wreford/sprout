@@ -170,9 +170,14 @@
       <label>Revision<input name="rev" maxlength="3"></label>
       <label>Projection<select name="projection"><option value="third">Third angle (US)</option><option value="first">First angle (ISO, Europe)</option></select></label>
       <label>Sheet<select name="sheet"><option>A4</option><option selected>A3</option><option>A2</option></select></label>
+      <label>Dimensions<select name="units"><option value="mm">Millimetres</option><option value="inch">Inches</option></select></label>
+      <label>3D view<select name="iso"><option value="whole">Put together</option><option value="exploded">Exploded</option></select></label>
+      <label>What changed <small>for the revision table</small><input name="revNote" placeholder="First issue" maxlength="34"></label>
+      <label>Stamp <small>across the sheet</small><input name="stamp" placeholder="e.g. CONFIDENTIAL" maxlength="24"></label>
+      <label class="wide">Your notes <small>one to a line, up to four</small><textarea name="notes" rows="2"></textarea></label>
       <label>Checked by<input name="checkedBy"></label>
       <label>Approved by<input name="approvedBy"></label>
-      <div class="drawbtns"><button type="button" id="drawPdf" class="main">Download PDF</button><button type="button" id="drawPng">PNG</button><button type="button" id="drawCsv" title="The parts list as a spreadsheet">CSV</button><button type="button" id="drawRedo" title="Redraw with the details above">Update</button></div>
+      <div class="drawbtns"><button type="button" id="drawPdf" class="main">Download PDF</button><button type="button" id="drawPng">PNG</button><button type="button" id="drawPrint" title="Send the sheet to a printer">Print</button><button type="button" id="drawCsv" title="The parts list as a spreadsheet">CSV</button><button type="button" id="drawRedo" title="Redraw with the details above">Update</button></div>
     </form>
   </div>
 </div></div>

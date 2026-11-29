@@ -350,3 +350,4 @@ body.playing #vp{cursor:pointer}
 #codeMenu{position:fixed;z-index:30;display:flex;flex-direction:column;min-width:180px;padding:6px;border-radius:12px;background:#1b1b1b;border:1px solid var(--line2);box-shadow:0 12px 30px #000000aa}
 #codeMenu[hidden]{display:none}
 #codeMenu button{text-align:left;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--fg);font:600 13.5px var(--sans)}#codeMenu button:hover,#codeMenu button:focus{background:#7474742e}
+.drawform textarea{padding:8px 10px;border-radius:8px;border:1px solid var(--line2);background:#0f0f0f;color:var(--fg);font:500 13px var(--sans);resize:vertical}

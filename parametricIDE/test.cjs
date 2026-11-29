@@ -428,6 +428,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(near(mill.rpm, 24.58, 0.01) && near(mill.kw, 168.8, 0.1) && near(mill.clear, 21.8, 1e-6) && near(mill.one, mill.rpm * 6, 0.01) && near(mill.braked, 0, 0.01) && near(mill.still, 0, 0.01) && Math.abs(mill.free) > 5 && mill.stops === 1 && mill.checks === "checked, passed · checked, passed · analysis needed · not checked", `turbine: 8 m/s of wind turns it ${mill.rpm.toFixed(1)} times a minute for ${Math.round(mill.kw)} kW; Space brakes the rotor to a stop and R lets it turn again`);
     }
     if (id === "gearbox") {
+      // the drawing sheet's extras: inches, a stamp, your own notes, an exploded 3D view, mass and material, a revision row
+      const extras = await page.evaluate(async () => {
+        const { buildDrawing } = await import("./drawing.js"), base = { title: "T", file: "gearbox.sp", date: "2026-11-29", dwgNo: "X-1", colorOf: () => "#888", sheet: "A3" }; let spread = 0;
+        const ink = c => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4 * 97) if (d[i] < 200) n++; return n; };
+        const plain = ink((await buildDrawing(PIDE.view, PIDE.model, base)).canvas);
+        const full = ink((await buildDrawing(PIDE.view, PIDE.model, { ...base, units: "inch", stamp: "Confidential", notes: "Deburr all edges\nGrease the teeth", rev: "B", revNote: "Wider base", drawnBy: "Ada Byron", material: "Steel", mass: "25.6 kg", exploded: true, explode: on => { spread += on ? 1 : -1; const s = document.querySelector("#expAt"); s.value = on ? 60 : 0; s.dispatchEvent(new Event("input")); } })).canvas);
+        const form = document.querySelector("#drawForm"); return { plain, full, spread, at: document.querySelector("#expAt").value, fields: ["units", "iso", "revNote", "stamp", "notes"].every(n => form.elements[n]), print: !!document.querySelector("#drawPrint") };
+      });
+      ok(extras.full > extras.plain * 1.03 && extras.spread === 0 && extras.at === "0" && extras.fields && extras.print, `drawing extras: inches, a stamp, notes, a revision row and an exploded view add to the sheet (${extras.plain} to ${extras.full} inked samples), the parts go back together after, and the form has the fields and a Print button`);
+
       // the gearbox: the wheel turns a third as fast the other way, and the teeth never run into each other
       const box = await page.evaluate(async () => {
         const turn = k => { const e = PIDE.view.bodies.find(b => b.key === k).obj.matrix.elements; return Math.atan2(e[1], e[0]) * 180 / Math.PI; }, clear = [];

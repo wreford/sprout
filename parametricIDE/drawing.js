@@ -104,6 +104,8 @@ export async function buildDrawing(view, model, info) {
 
   // ---- the three views at scale, as line drawings
   const S = scaleText(L.s);
+  // dimensions read in millimetres, or in inches to a thousandth
+  const inch = info.units === "inch", dimText = v => inch ? (v / 25.4).toFixed(3).replace(/\.?0+$/, "") + '"' : mm(v);
   const views = [
     { r: L.plan, dir: [0, 1, 0], up: [0, 0, -1], hw: X / 2, hh: Z / 2 },
     { r: L.front, dir: [0, 0, 1], up: [0, 1, 0], hw: X / 2, hh: Y / 2 },
@@ -120,17 +122,19 @@ export async function buildDrawing(view, model, info) {
   for (const r of [plan, front, right]) { line(ctx, r.x + r.w / 2, r.y - 3, r.x + r.w / 2, r.y + r.h + 3, 0.13); line(ctx, r.x - 3, r.y + r.h / 2, r.x + r.w + 3, r.y + r.h / 2, 0.13); }
   ctx.restore();
   // overall dimensions, in millimetres at full size
-  if (first) dimH(ctx, front.x, front.x + front.w, front.y, front.y - 8, mm(X)); else dimH(ctx, front.x, front.x + front.w, front.y + front.h, front.y + front.h + 9, mm(X));
-  dimV(ctx, front.y, front.y + front.h, front.x, front.x - 9, mm(Y));
-  dimV(ctx, plan.y, plan.y + plan.h, plan.x, plan.x - 9, mm(Z));
-  dimH(ctx, right.x, right.x + right.w, right.y, right.y - 8, mm(Z));
-  dimV(ctx, right.y, right.y + right.h, right.x + right.w, right.x + right.w + 9, mm(Y));
+  if (first) dimH(ctx, front.x, front.x + front.w, front.y, front.y - 8, dimText(X)); else dimH(ctx, front.x, front.x + front.w, front.y + front.h, front.y + front.h + 9, dimText(X));
+  dimV(ctx, front.y, front.y + front.h, front.x, front.x - 9, dimText(Y));
+  dimV(ctx, plan.y, plan.y + plan.h, plan.x, plan.x - 9, dimText(Z));
+  dimH(ctx, right.x, right.x + right.w, right.y, right.y - 8, dimText(Z));
+  dimV(ctx, right.y, right.y + right.h, right.x + right.w, right.x + right.w + 9, dimText(Y));
   label(ctx, "PLAN (AERIAL) VIEW", "SCALE " + S, plan.x + plan.w / 2, plan.y + plan.h + 6);
   label(ctx, "FRONT VIEW", "SCALE " + S, front.x + front.w / 2, front.y + front.h + (first ? 6 : 15.5));
   label(ctx, first ? "LEFT VIEW" : "RIGHT VIEW", "SCALE " + S, right.x + right.w / 2, right.y + right.h + 7);
 
   // ---- the isometric view, shaded, fitted to its cell
   {
+    const apart = !!(info.exploded && info.explode); if (apart) info.explode(true);
+    const bb = view.box(), C = [(bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2];   // its own box: exploded, it is bigger
     const d = [1, 0.8, 1], n = Math.hypot(...d), dir = d.map(v => v / n), upW = [0, 1, 0];
     const rgt = [upW[1] * dir[2] - upW[2] * dir[1], upW[2] * dir[0] - upW[0] * dir[2], upW[0] * dir[1] - upW[1] * dir[0]], rl = Math.hypot(...rgt), R = rgt.map(v => v / rl);
     const U = [dir[1] * R[2] - dir[2] * R[1], dir[2] * R[0] - dir[0] * R[2], dir[0] * R[1] - dir[1] * R[0]];
@@ -144,14 +148,16 @@ export async function buildDrawing(view, model, info) {
     const ctr = [C[0] + R[0] * (lo[0] + hi[0]) / 2 + U[0] * (lo[1] + hi[1]) / 2, C[1] + R[1] * (lo[0] + hi[0]) / 2 + U[1] * (lo[1] + hi[1]) / 2, C[2] + R[2] * (lo[0] + hi[0]) / 2 + U[2] * (lo[1] + hi[1]) / 2];
     const img = view.renderView({ dir, up: upW, center: ctr, halfW: (hi[0] - lo[0]) / 2, halfH: (hi[1] - lo[1]) / 2, wpx: Math.round(w * K), hpx: Math.round(h * K), style: "shaded" });
     ctx.drawImage(img, x, y, w, h);
-    label(ctx, "ISOMETRIC VIEW", "NOT TO SCALE", cell.x + cell.w / 2, y + h + 6);
+    if (apart) info.explode(false);
+    label(ctx, apart ? "EXPLODED VIEW" : "ISOMETRIC VIEW", "NOT TO SCALE", cell.x + cell.w / 2, y + h + 6);
   }
 
   // ---- notes and design parameters, bottom left
   if (L.notes.h > 18) {
     const nx = L.notes.x + 2; let ny = L.notes.y + 3;
     text(ctx, "NOTES", nx, ny, { size: 3, weight: 700 }); ny += 4.5;
-    const notes = ["ALL DIMENSIONS IN MILLIMETRES.", `${first ? "FIRST" : "THIRD"}-ANGLE PROJECTION. DO NOT SCALE THE DRAWING.`, `GENERATED FROM ${info.file.toUpperCase()}: EVERY DIMENSION FOLLOWS THE DESIGN PARAMETERS.`];
+    const own = String(info.notes || "").split(/\n/).map(t => t.trim().toUpperCase()).filter(Boolean).slice(0, 4);   // the drawer's own notes follow the standing ones
+    const notes = [inch ? "ALL DIMENSIONS IN INCHES." : "ALL DIMENSIONS IN MILLIMETRES.", `${first ? "FIRST" : "THIRD"}-ANGLE PROJECTION. DO NOT SCALE THE DRAWING.`, `GENERATED FROM ${info.file.toUpperCase()}: EVERY DIMENSION FOLLOWS THE DESIGN PARAMETERS.`, ...own];
     notes.forEach((t, i) => { text(ctx, `${i + 1}.  ${t}`, nx, ny, { size: 2.6 }); ny += 3.8; });
     // the inputs: plain numbers declared before the first part, the block a model starts with
     const firstPart = Math.min(...model.parts.map(p => p.line || Infinity));
@@ -200,21 +206,37 @@ export async function buildDrawing(view, model, info) {
     if (info.drawnBy) line(ctx, x0 + 44, y0 + 14 + 9.3, x0 + 42 + 68, y0 + 14 + 9.3, 0.13);
     cell(x0 + 112, y0 + 14, 58, 11, "DATE", info.date);
     // row 3: checked and approved
-    cell(x0, y0 + 25, 56, 9, "CHECKED", info.checkedBy || "", { size: 3 });
-    cell(x0 + 56, y0 + 25, 56, 9, "APPROVED", info.approvedBy || "", { size: 3 });
-    cell(x0 + 112, y0 + 25, 58, 9, "MATERIAL / FINISH", info.finish || "AS MODELLED", { size: 2.8 });
+    cell(x0, y0 + 25, 44, 9, "CHECKED", info.checkedBy || "", { size: 3 });
+    cell(x0 + 44, y0 + 25, 44, 9, "APPROVED", info.approvedBy || "", { size: 3 });
+    cell(x0 + 88, y0 + 25, 24, 9, "MASS", info.mass || "", { size: 2.8, weight: 700 });
+    cell(x0 + 112, y0 + 25, 58, 9, "MATERIAL / FINISH", [info.material, info.finish || "AS MODELLED"].filter(Boolean).join(" · ").toUpperCase(), { size: info.material ? 2.3 : 2.8 });
     // row 4: the drawing's identity
     const r4 = y0 + 34, h4 = 12;
     cell(x0, r4, 46, h4, "DWG NO.", info.dwgNo, { size: 3.4, weight: 700 });
     cell(x0 + 46, r4, 14, h4, "REV", info.rev || "A", { size: 3.6, weight: 700, align: "center" });
     cell(x0 + 60, r4, 20, h4, "SCALE", S, { size: 3.4, align: "center" });
     cell(x0 + 80, r4, 16, h4, "SIZE", SHEET.name, { size: 3.4, align: "center" });
-    cell(x0 + 96, r4, 16, h4, "UNITS", "mm", { size: 3.4, align: "center" });
+    cell(x0 + 96, r4, 16, h4, "UNITS", inch ? "inch" : "mm", { size: 3.4, align: "center" });
     cell(x0 + 112, r4, 30, h4, "PROJECTION", ""); (first ? firstAngle : thirdAngle)(ctx, x0 + 118, r4 + 7.4);
     cell(x0 + 142, r4, 28, h4, "SHEET", "1 OF 1", { size: 3.4, align: "center" });
   }
   text(ctx, "Drawn in Xtrůd · parametric CAD, written as code", 3, L.inner.h - 2.5, { size: 2.2, color: "#777" });
+  // the revision table, top right inside the frame: the revision this sheet is, what changed, when, and by whom
+  {
+    const w = 96, x = L.inner.w - w, cols = [10, 52, 20, 14], heads = ["REV", "DESCRIPTION", "DATE", "BY"], by = String(info.drawnBy || "").split(/\s+/).filter(Boolean).map(p => p[0]).join("").toUpperCase().slice(0, 3);
+    const row = [info.rev || "A", String(info.revNote || "FIRST ISSUE").toUpperCase().slice(0, 34), info.date || "", by];
+    ctx.fillStyle = "#fff"; ctx.fillRect(x, 0, w, 9); ctx.fillStyle = "#000"; ctx.lineWidth = 0.35; ctx.strokeRect(x, 0, w, 9); line(ctx, x, 4, x + w, 4, 0.2);
+    let cx = x; heads.forEach((h, i) => { text(ctx, h, cx + 1.2, 2.9, { size: 1.9, weight: 700, color: "#555" }); text(ctx, row[i], cx + 1.2, 7.4, { size: 2.5, weight: i === 0 ? 700 : 400 }); cx += cols[i]; if (i < 3) line(ctx, cx, 0, cx, 9, 0.15); });
+  }
   ctx.restore();
+  // a stamp across the sheet, if one is asked for: outlined, so the drawing still reads through it
+  if (info.stamp) {
+    ctx.save(); ctx.translate(SHEET.w / 2, SHEET.h / 2); ctx.rotate(-Math.PI / 9);
+    const word = String(info.stamp).toUpperCase().slice(0, 24), size = Math.min(34, SHEET.w * 1.35 / Math.max(6, word.length));
+    ctx.font = `800 ${size}px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 0.5; ctx.strokeStyle = "#00000059"; ctx.strokeText(word, 0, 0);
+    const half = ctx.measureText(word).width / 2 + 6; ctx.lineWidth = 0.9; ctx.strokeRect(-half, -size * 0.72, half * 2, size * 1.44);
+    ctx.restore();
+  }
   return { canvas, scale: S };
 }
 
