@@ -68,6 +68,24 @@ plain words a newcomer would type first (`direction`, `position`, `glazing`, `fr
 `pos`, `gl`, `l1`); no long compounds that have to be looked up. Older examples still carry short names (the house's
 `gl`, `sd`, `l1`, the piston's `c`, `p`, `k`) and a few inputs do too (`mid`, `count-2`); improvement 31 sweeps them.
 
+## Numbers in the code: a slider or a drag (improvement 10)
+
+- **A click on a number opens a slider just under it**; a sideways drag still scrubs it. The slider runs from 0 to
+  twice the number (a negative one: twice it to 0; a 0 where a sign fits: ten steps either side), in steps of the
+  number's last decimal place, or of a round number of them when the track is too short to tell the steps apart
+  (1080 goes by tens). Let go at an end and the range moves on. A key, or a press anywhere else, puts it away.
+- **Only the editor's own copy of the code changes during a drag or a slide.** The textarea takes the whole gesture
+  as one edit when it ends (one Ctrl+Z, the caret by the number), or at once when a key is pressed meanwhile. So read
+  the code from `editor.code`, never from the textarea.
+- **Rebuilds during a gesture go through `rebuildLive`**: one at a time, each after a rest of half the time the last
+  one took (250 ms at most). When the gesture ends, the last value is built if it was not yet.
+- **Only choosing something scrolls the code to it.** A rebuild, a hovered line and a moving joint mark the selected
+  line again but leave the scroll alone (they used to pull the code away from the number under the pointer).
+- **A hyphen and digits inside a name are the name** (`boss-2`, `direction-2`), as Sprout reads them: no handle, and
+  no number colour.
+- **A character's width is measured in the code's own font.** It was measured in the page's, which is wider, so
+  handles, line-end values and bracket marks sat further right the further along a line they were.
+
 ## 100 small ideas (built one at a time, each pushed on its own; 1 to 42 done, paused for the move to Sprout)
 
 View: 1 back/left/bottom views on 4/5/6 · 2 double-click a part to zoom to it · 3 auto-spin (T) · 4 hide a component (H), show all (Shift+H) · 5 isolate (U) · 6 x-ray a component (X) · 7 grid scales to the model · 8 copy the view to the clipboard (Ctrl+Shift+C) · 9 fullscreen viewport (Shift+F) · 10 remember the camera per model

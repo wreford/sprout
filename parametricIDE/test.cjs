@@ -1,7 +1,7 @@
 // End-to-end test of parametricIDE in a real browser. Serve the repository root on port 8890, then:
 //   NODE_PATH=/opt/node22/lib/node_modules node parametricIDE/test.cjs [shots-directory]
 // Runs the whole walkthrough step by step (feature tree, geometry, the hinge moving the arm), drags a number in the
-// editor, exports an STL, opens every example, and fails on any page error.
+// editor and slides one with its slider, exports an STL, opens every example, and fails on any page error.
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
 const BASE = process.env.PIDE_URL || "http://localhost:8890/parametricIDE/";
@@ -117,14 +117,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     return { open: !el.hidden, top: r.top, left: r.left, right: r.right, kx: k.x + k.width / 2, ky: k.y + k.height / 2, tw: t.width, range: PIDE.slider(), focus: document.activeElement === ta, caretLine: ta.value.slice(0, ta.selectionStart).split("\n").length,
       selected: ta.value.slice(ta.selectionStart, ta.selectionEnd), width: PIDE.code.split("\n").find(l => /^width :/.test(l)).split("--")[0].trim(), plateZ: bb.max[2] - bb.min[2], built: PIDE.built, rebuilds: PIDE.rebuilds, synced: ta.value === PIDE.code };
   });
+  // a number's handle lies on the number as drawn, however far along its line, and a digit inside a name has none
+  const lined = await page.evaluate(() => {
+    const ls = PIDE.code.split("\n"), p = ls.findIndex(l => /direction-2 :/.test(l)), hs = [...document.querySelectorAll(`.num[data-l="${p}"]`)], ts = document.querySelectorAll(`#hlIn div:nth-child(${p + 1}) i.n`), last = hs[hs.length - 1];
+    return { off: last.getBoundingClientRect().left - ts[ts.length - 1].getBoundingClientRect().left, col: +last.dataset.c, named: hs.some(h => +h.dataset.c === ls[p].indexOf("direction-2") + 10), handles: hs.length, digits: ts.length };
+  });
+  ok(Math.abs(lined.off) < 1 && lined.handles === lined.digits, `a number's handle lies on the number (${lined.off.toFixed(2)} px off at column ${lined.col})`);
+  ok(!lined.named && lined.handles >= 4, "the 2 in direction-2 is part of the name, with no handle");
   const w80 = await numBox("^width : 80");
   await page.mouse.click(w80.x + w80.w - 1, w80.y + w80.h / 2);
   let sl = await slider();
   ok(sl.open && sl.top >= w80.y + w80.h && sl.top < w80.y + w80.h + 10 && sl.left < w80.x + w80.w && sl.right > w80.x, "clicking width's 80 opens a slider just under it");
   ok(sl.range.lo === 0 && sl.range.hi === 160 && sl.range.step === 1 && sl.focus && sl.caretLine === w80.line, "it runs from 0 to 160 in steps of 1, and the caret is in the number");
   const top0 = sl.top;
-  await page.mouse.move(sl.kx, sl.ky); await page.mouse.down();
-  for (let k = 1; k <= 20; k++) await page.mouse.move(sl.kx + k * sl.tw / 30, sl.ky);   // to the end and past it
+  await page.mouse.move(sl.kx + 4, sl.ky); await page.mouse.down(); await page.waitForTimeout(60);
+  ok((await slider()).width === "width : 80", "taking hold of the knob, a little off its middle, changes nothing");
+  for (let k = 1; k <= 20; k++) await page.mouse.move(sl.kx + 4 + k * sl.tw / 30, sl.ky);   // to the end and past it
   await page.mouse.up(); await page.waitForTimeout(400);
   sl = await slider();
   ok(sl.width === "width : 160" && near(sl.plateZ, 160, 1e-3) && sl.built && sl.synced, "the knob to the end makes the plate 160 wide, rebuilt from the last value");
@@ -153,9 +161,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   sl = await slider();
   ok(!sl.open && sl.width === "width : 805", "typing puts it away, and the key goes in at the caret");
   await page.keyboard.press("Control+z"); await page.waitForTimeout(400);
+  // Escape with the knob still held: the slide so far is kept, in the textarea too, so the next key can't bring the old number back
+  await page.mouse.click(w80.x + 2, w80.y + w80.h / 2); sl = await slider();
+  await page.mouse.move(sl.kx, sl.ky); await page.mouse.down(); await page.mouse.move(sl.kx + 15, sl.ky); await page.keyboard.press("Escape");
+  sl = await slider();
+  ok(!sl.open && sl.width === "width : 96" && sl.synced, "Escape with the knob in hand keeps the slide, and the textarea has it");
+  await page.mouse.up(); await page.keyboard.press("Control+z"); await page.waitForTimeout(400);
   await page.mouse.dblclick(w80.x + 2, w80.y + w80.h / 2);
   sl = await slider();
   ok(!sl.open && sl.selected === "80" && sl.width === "width : 80", "a double click selects the number");
+  await page.keyboard.down("Shift"); await page.mouse.click((await numBox("^thick : ")).x + 2, w80.y + w80.h / 2 + 20); await page.keyboard.up("Shift");
+  sl = await slider();
+  ok(!sl.open && /^80 [^]*\nthick : $/.test(sl.selected), "Shift and a click on a number selects up to it, with no slider");
+  await page.mouse.click(w80.x + 2, w80.y + w80.h / 2, { button: "right" }); await page.mouse.move(w80.x + 60, w80.y + w80.h / 2);
+  ok((await slider()).width === "width : 80", "a right click on a number starts no drag");
   await page.mouse.click(w80.x + 2, w80.y + w80.h / 2); await page.click("#edbar");
   ok(!(await slider()).open, "a click elsewhere puts it away");
   await page.evaluate(() => { const ta = document.querySelector("#ta"); ta.scrollTop = ta.scrollHeight; ta.dispatchEvent(new Event("scroll")); });
@@ -307,17 +326,36 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const layout = await phone.evaluate(() => { const v = document.querySelector("#viewPane").getBoundingClientRect(), c = document.querySelector("#codePane").getBoundingClientRect(); return { stacked: v.bottom <= c.top + 1, wide: document.documentElement.scrollWidth <= innerWidth }; });
   ok(layout.stacked && layout.wide, "phone: model above code, no sideways scroll");
   if (SHOTS) await phone.screenshot({ path: path.join(SHOTS, "phone.png") });
-  // a tap on a number opens its slider without the keyboard; a finger drags the knob
-  const tn = await phone.evaluate(() => { const n = PIDE.code.split("\n").findIndex(l => /^thick : 10/.test(l)), el = document.querySelector(`.num[data-l="${n}"]`); el.scrollIntoView({ block: "center" }); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
-  await phone.touchscreen.tap(tn.x, tn.y); await phone.waitForTimeout(200);
-  const ts = await phone.evaluate(() => { const s = document.querySelector("#numSlider"), r = s.getBoundingClientRect(), k = s.querySelector("b").getBoundingClientRect(), t = s.querySelector("i").getBoundingClientRect(); return { open: !s.hidden, typing: document.activeElement.id === "ta", inside: r.left >= 0 && r.right <= innerWidth, wide: document.documentElement.scrollWidth <= innerWidth, tall: r.height >= 40, kx: k.x + k.width / 2, ky: k.y + k.height / 2, tw: t.width }; });
-  ok(ts.open && !ts.typing && ts.inside && ts.wide && ts.tall, "phone: a tap on a number opens a finger-sized slider, on screen, without the keyboard");
+  // a tap on a number (or just beside it: a finger is not a mouse) opens its slider without the keyboard, and a finger drags the knob
+  const tn = await phone.evaluate(() => { const n = PIDE.code.split("\n").findIndex(l => /^thick : 10/.test(l)), r = document.querySelector(`.num[data-l="${n}"]`).getBoundingClientRect(); return { x: r.x, y: r.y + r.height / 2, w: r.width }; });
   const touch = await phone.context().newCDPSession(phone);
-  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: ts.kx, y: ts.ky }] });
-  for (let k = 1; k <= 10; k++) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: ts.kx - k * ts.tw * 0.03, y: ts.ky }] });
-  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await phone.waitForTimeout(500);
-  const tp = await phone.evaluate(() => ({ line: PIDE.code.split("\n").find(l => /^thick :/.test(l)), y: PIDE.model.parts[0].bbox.max[1], built: PIDE.built, synced: document.querySelector("#ta").value === PIDE.code }));
-  ok(/^thick : 4\b/.test(tp.line) && tp.built && tp.synced, `phone: dragging the knob with a finger makes the plate thinner (${tp.line.split("--")[0].trim()})`);
+  const finger = async (x, y, dx, dy, steps = 10) => {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let k = 1; k <= steps; k++) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + dx * k / steps, y: y + dy * k / steps }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await phone.waitForTimeout(400);
+  };
+  await phone.touchscreen.tap(tn.x + tn.w + 4, tn.y); await phone.waitForTimeout(200);
+  const ts = await phone.evaluate(() => { const s = document.querySelector("#numSlider"), r = s.getBoundingClientRect(), k = s.querySelector("b").getBoundingClientRect(), t = s.querySelector("i").getBoundingClientRect(); return { open: !s.hidden, typing: document.activeElement.id === "ta", inside: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, wide: document.documentElement.scrollWidth <= innerWidth, tall: r.height >= 40, kx: k.x + k.width / 2, ky: k.y + k.height / 2, tw: t.width }; });
+  ok(ts.open && !ts.typing && ts.inside && ts.wide && ts.tall, "phone: a tap by a number opens a finger-sized slider, on screen, without the keyboard");
+  await finger(ts.kx, ts.ky, -ts.tw * 0.3, 6);
+  const tp = await phone.evaluate(() => ({ line: PIDE.code.split("\n").find(l => /^thick :/.test(l)), built: PIDE.built, synced: document.querySelector("#ta").value === PIDE.code, typing: document.activeElement.id === "ta" }));
+  ok(/^thick : 4\b/.test(tp.line) && tp.built && tp.synced && !tp.typing, `phone: dragging the knob with a finger makes the plate thinner (${tp.line.split("--")[0].trim()})`);
+  // a finger going up from a number scrolls the code, as from anywhere else, and opens nothing
+  await finger(tn.x + 3, tn.y, 6, -70);
+  const sw = await phone.evaluate(() => ({ top: document.querySelector("#ta").scrollTop, open: !document.querySelector("#numSlider").hidden, line: PIDE.code.split("\n").find(l => /^thick :/.test(l)) }));
+  ok(near(sw.top, 70, 2) && !sw.open && /^thick : 4\b/.test(sw.line), `phone: a swipe up that starts on a number scrolls the code (${Math.round(sw.top)} px)`);
+  // a wide range moves by round numbers: 1080 on 0 to 2160 goes by tens, not by whatever a pixel is worth
+  const round = await phone.evaluate(async () => {
+    PIDE.setCode("reach : 1080\n" + PIDE.code); await new Promise(r => setTimeout(r, 100));
+    const n = document.querySelector('.num[data-l="0"]'), b = n.getBoundingClientRect(), at = (x, y) => ({ bubbles: true, pointerId: 9, clientX: x, clientY: y });
+    n.dispatchEvent(new PointerEvent("pointerdown", at(b.x + 3, b.y + 5))); dispatchEvent(new PointerEvent("pointerup", at(b.x + 3, b.y + 5)));
+    const s = document.querySelector("#numSlider"), t = s.querySelector("i").getBoundingClientRect(), seen = [];
+    s.dispatchEvent(new PointerEvent("pointerdown", at(t.x + t.width / 2, t.y)));
+    for (const px of [3, 7, 12, 31]) { s.dispatchEvent(new PointerEvent("pointermove", at(t.x + t.width / 2 + px, t.y))); seen.push(+PIDE.code.split("\n")[0].split(": ")[1]); }
+    s.dispatchEvent(new PointerEvent("pointerup", at(t.x + t.width / 2 + 31, t.y)));
+    return { snap: PIDE.slider().snap, seen };
+  });
+  ok(round.snap === 10 && round.seen.every(v => v % 10 === 0) && new Set(round.seen).size === 4, `phone: 1080's slider moves by tens (${round.seen.join(", ")})`);
   await phone.evaluate(() => { document.querySelector("#vTree").click(); });
   await phone.waitForTimeout(300);
   if (SHOTS) await phone.screenshot({ path: path.join(SHOTS, "phone-tree.png") });

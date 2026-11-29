@@ -4,7 +4,8 @@
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 // ===================================================================== highlighting
-// Sprout: `--` comments, "text" (with [bits] worked in), numbers, #colours, kebab-case names
+// Sprout: `--` comments, "text" (with [bits] worked in), numbers, #colours, kebab-case names (boss-2 is one name: its
+// 2 is not a number)
 const KEYWORDS = new Set(["else", "with", "collect", "keep", "fold", "each", "times", "range", "match", "cond", "and", "or", "not", "print", "pi", "true", "false", "any", "first", "last", "length", "windows", "collect-flat", "sin", "cos", "sqrt", "abs", "round", "max", "min"]);
 // the modelling words, by kind: what makes features, the shapes, the planes and directions, and the mates
 const FEATURES = new Set(["part", "assembly", "add", "extrude", "cut", "revolve", "revolve-cut", "loft", "section", "fillet", "chamfer", "hole", "pattern", "circular", "mirror", "mirror-body", "connector", "profile"]);
@@ -13,7 +14,7 @@ const PLACES = new Set(["top", "front", "side", "plane-through", "x", "y", "z", 
 const MATES = new Set(["fixed", "coincident", "concentric", "hinge", "slider"]);
 const MODELING = new Set([...FEATURES, ...SHAPES, ...PLACES, ...MATES]);
 const kindOf = t => FEATURES.has(t) ? "a" : SHAPES.has(t) ? "sh" : PLACES.has(t) ? "pl" : "mt";
-const TOKEN = /(--.*$)|("(?:[^"\\]|\\.)*"?)|(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w]*(?:-[A-Za-z_][\w]*)*)|(\.\.|[-+*/%=<>!&|?:@]+)|([\[\]()])/g;
+const TOKEN = /(--.*$)|("(?:[^"\\]|\\.)*"?)|(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*(?:-\w+)*)|(\.\.|[-+*/%=<>!&|?:@]+)|([\[\]()])/g;
 // a string's [bits] are Sprout worked into the text
 const stringHtml = t => esc(t).replace(/\[[^\]]*\]/g, m => `</i><i class="si">${m}</i><i class="s">`);
 export function highlightLine(line) {
@@ -62,8 +63,10 @@ export function createEditor(opts) {
   let ghosts = new Map(), errLine = 0, errText = "", selLine = 0, fresh = [0, 0], drag = null, quiet = false;
 
   function measure() {
-    const s = document.createElement("span"); s.style.cssText = "position:absolute;visibility:hidden;white-space:pre"; s.style.font = getComputedStyle(ta).font; s.textContent = "0".repeat(100);
-    $("#codeBox").appendChild(s); CH = s.getBoundingClientRect().width / 100 || 7.8; s.remove();
+    // a character's width, measured where the code is drawn so it is the code's own font (the computed `font` reads
+    // empty with ligatures off, and the page's font is wider: every number's handle sat further right the further along)
+    const s = document.createElement("span"); s.style.cssText = "position:absolute;visibility:hidden;white-space:pre"; s.textContent = "0".repeat(100);
+    $("#hl").appendChild(s); CH = s.getBoundingClientRect().width / 100 || 7.8; s.remove();
     const cs = getComputedStyle(ta); LH = parseFloat(cs.lineHeight) || 20; PADT = parseFloat(cs.paddingTop) || 12; PADL = parseFloat(cs.paddingLeft) || 12;
   }
   function paint() {
@@ -208,8 +211,11 @@ export function createEditor(opts) {
   });
   // a number as text with `dec` decimals, and never a minus zero
   const fmtV = (v, dec) => { const t = dec ? v.toFixed(dec) : String(Math.round(v)); return +t ? t : t.replace("-", ""); };
+  // a mouse moving with no button down has let go where it couldn't be seen (under a menu, say): the drag is over
+  const letGo = e => e.pointerType === "mouse" && !e.buttons;
   function dragMove(e) {
     if (!drag) return;
+    if (letGo(e)) return dragEnd({ type: "settle" });
     const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.moved && !drag.pan) {
       // a finger going up or down from a number scrolls the code, as it does from anywhere else in it
@@ -272,14 +278,17 @@ export function createEditor(opts) {
     sLo.textContent = fmtV(sl.lo, sl.dec); sHi.textContent = fmtV(sl.hi, sl.dec);
     slider.hidden = false; knob(sl.v); place();
   }
-  // under the number, centred and kept inside the code; above it when there is no room below on the screen (or above
-  // a phone's keyboard)
+  // under the number, centred and kept inside the code; above it when there is no room below (the bottom of the code,
+  // of the screen, or a phone's keyboard)
   function place() {
     const w = slider.offsetWidth, h = slider.offsetHeight, x = PADL + (sl.col + sl.len / 2) * CH - w / 2, vv = window.visualViewport;
     slider.style.left = Math.max(ta.scrollLeft + 4, Math.min(x, ta.scrollLeft + ta.clientWidth - w - 4)) + "px";
     slider.style.top = (PADT + (sl.line + 1) * LH + 3) + "px";
     const r = slider.getBoundingClientRect(), box = ta.getBoundingClientRect();
-    if (r.bottom > Math.min(vv ? vv.offsetTop + vv.height : innerHeight, box.bottom) - 4 && r.top - h - LH - 6 >= Math.max(0, box.top)) slider.style.top = (PADT + sl.line * LH - h - 3) + "px";
+    if (r.bottom > Math.min(vv ? vv.offsetTop + vv.height : innerHeight, box.bottom) - 4 && r.top - h - LH - 6 >= Math.max(0, box.top)) {
+      slider.style.top = (PADT + sl.line * LH - h - 3) + "px";
+      const sig = $("#edSig"); if (sig) sig.hidden = true;   // the word's inputs show there too; they are back at the next click or key
+    }
     // a range too wide for the track to tell its steps apart moves by a round number of them instead (1, 2 or 5, then
     // tens of those), counted from the number as it was: 1080 on 0 to 2160 goes 1090, 1100, not 1094, 1109
     const per = Math.max(1, (sl.hi - sl.lo) / sl.step / (sTrack.offsetWidth || 150)), p = Math.pow(10, Math.floor(Math.log10(per)));
@@ -289,7 +298,8 @@ export function createEditor(opts) {
   function closeSlider() { if (!sl) return; slid(); sl = null; slider.hidden = true; }
   slider.addEventListener("pointerdown", e => {
     e.preventDefault();   // the code keeps the focus
-    if (!sl || sl.on || e.button) return;
+    if (!sl || e.button || (sl.on && !e.isPrimary)) return;   // a second finger changes nothing
+    slid();   // (a slide whose end never arrived ends here)
     try { slider.setPointerCapture(e.pointerId); } catch (err) {}
     // the knob taken hold of anywhere on it stays where it is; a press on the track brings it there
     const k = sKnob.getBoundingClientRect(), off = e.clientX - k.left - k.width / 2;
@@ -299,6 +309,7 @@ export function createEditor(opts) {
   slider.addEventListener("pointermove", slide);
   function slide(e) {
     if (!sl || !sl.on) return;
+    if (e.type === "pointermove" && letGo(e)) return slid();
     const r = sTrack.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - sl.grab - r.left) / r.width)), raw = sl.lo + f * (sl.hi - sl.lo);
     const text = fmtV(f <= 0 ? sl.lo : f >= 1 ? sl.hi : Math.max(sl.lo, Math.min(sl.hi, sl.v + Math.round((raw - sl.v) / sl.snap) * sl.snap)), sl.dec);
     knob(+text);
@@ -309,8 +320,8 @@ export function createEditor(opts) {
     if (!sl || !sl.on) return;
     sl.on = false; slider.classList.remove("drag");
     commit(sl); paint(); opts.onDragEnd && opts.onDragEnd();
-    const v = parseFloat(lines[sl.line].substr(sl.col, sl.len));
-    if ((v === sl.hi || v === sl.lo) && v !== 0) openSlider(sl.line, sl.col, sl.len);
+    const text = lines[sl.line].substr(sl.col, sl.len);
+    if (+text && (text === sLo.textContent || text === sHi.textContent)) openSlider(sl.line, sl.col, sl.len);
   }
   for (const ev of ["pointerup", "pointercancel"]) slider.addEventListener(ev, slid);
   // whatever else is about to change the code first ends a drag or a slide still in hand, so the textarea has it
