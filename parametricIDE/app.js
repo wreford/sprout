@@ -721,21 +721,28 @@ function hoverTip(hit, e) {
   tip.style.transform = `translate(${Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6)}px,${e.clientY - r.top + 16}px)`;
 }
 // measure: click two points on the model, corners snap
-let measuring = false, measured = [];
+let measuring = false, measured = [], angleMode = false;
 function measureReadout() {
   const o = $("#measOut");
   if (!measuring && !measured.length) { o.textContent = ""; return; }
+  if (angleMode) {
+    if (measured.length < 3) { o.textContent = ["Click a point on one arm of the angle.", "Now click the corner.", "Now a point on the other arm."][measured.length]; return; }
+    o.innerHTML = `<b>${fmt(angleOf(measured), 1)}°</b> <button class="txt" data-copy="${fmt(angleOf(measured), 1)}°">Copy</button><br>Click again to start a new angle.`; return;
+  }
   if (measured.length < 2) { o.textContent = measured.length ? "Now click the second point." : "Click a point on the model. Corners snap."; return; }
   const [a, b] = measured, d = [0, 1, 2].map(i => b[i] - a[i]), n = v => fmt(v, 1);
   o.innerHTML = `<b>${n(Math.hypot(...d))} mm</b> · ΔX ${n(d[0])} · ΔY ${n(d[1])} · ΔZ ${n(d[2])} <button class="txt" data-copy="${n(Math.hypot(...d))} mm (ΔX ${n(d[0])}, ΔY ${n(d[1])}, ΔZ ${n(d[2])})">Copy</button><br>Click again to start a new measurement.`;
 }
+const angleOf = ([a, b, c]) => { const u = a.map((v, i) => v - b[i]), w = c.map((v, i) => v - b[i]), d = u.reduce((s, v, i) => s + v * w[i], 0); return Math.acos(Math.max(-1, Math.min(1, d / (Math.hypot(...u) * Math.hypot(...w) || 1)))) * 180 / Math.PI; };
 function measurePick(hit) {
   if (!hit) return;
-  if (measured.length >= 2) measured = [];
-  measured.push(hit.point.toArray()); view.showMeasure(measured); measureReadout();
+  if (measured.length >= (angleMode ? 3 : 2)) measured = [];
+  measured.push(hit.point.toArray());
+  view.showMeasure(measured, angleMode ? (measured.length === 3 ? fmt(angleOf(measured), 1) + "°" : "") : undefined); measureReadout();
 }
-function setMeasuring(on) { measuring = on; $("#measBtn").classList.toggle("on", on); $("#measBtn").textContent = on ? "Stop measuring" : "Measure a distance"; if (!on) { measured = []; view.showMeasure([]); } measureReadout(); }
-$("#measBtn").onclick = () => setMeasuring(!measuring);
+function setMeasuring(on, angle = false) { measuring = on; angleMode = on && angle; measured = []; view.showMeasure([]); $("#measBtn").classList.toggle("on", on && !angle); $("#angBtn").classList.toggle("on", on && angle); if (!on) { measured = []; view.showMeasure([]); } measureReadout(); }
+$("#measBtn").onclick = () => setMeasuring(!(measuring && !angleMode));
+$("#angBtn").onclick = () => setMeasuring(!(measuring && angleMode), true);
 $("#measOut").onclick = async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); toast("Copied " + b.dataset.copy); } catch (er) { prompt("Copy this:", b.dataset.copy); } };
 // mass and centre of gravity, for one material throughout (densities in g/cm³)
 const MATERIALS = { steel: ["Steel", 7.85], aluminium: ["Aluminium", 2.7], titanium: ["Titanium", 4.43], carbon: ["Carbon fibre", 1.6], oak: ["Oak", 0.75], abs: ["ABS plastic", 1.04], concrete: ["Concrete", 2.4], custom: ["Your own", store.get("pide.density", 1)] };

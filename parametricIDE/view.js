@@ -351,16 +351,19 @@ export class Viewport {
     }
   }
   // ---- measuring: dots at the picked points, a line between them, and the distance at its middle
-  showMeasure(points) {
+  showMeasure(points, text) {
     if (!this.measureG) { this.measureG = new THREE.Group(); this.measureG.renderOrder = 9; this.scene.add(this.measureG); }
     const g = this.measureG; while (g.children.length) { const o = g.children.pop(); o.geometry.dispose(); o.material.dispose(); }
     if (this.measureEl) { this.measureEl.remove(); this.measureEl = null; }
     const r = this.half * 0.014 / this.camera.zoom, P = points.map(p => new THREE.Vector3(...p));
     for (const p of P) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff3d7f, depthTest: false })); s.position.copy(p); s.renderOrder = 9; g.add(s); }
-    if (P.length === 2) {
-      const l = new THREE.Line(lineGeometry([...P[0].toArray(), ...P[1].toArray()]), new THREE.LineBasicMaterial({ color: 0xff3d7f, depthTest: false })); l.renderOrder = 9; g.add(l);
-      const el = document.createElement("div"); el.className = "measure"; el.textContent = fmt3(P[0].distanceTo(P[1])) + " mm";
-      this.el.parentElement.appendChild(el); this.measureEl = el; this.measureAt = P[0].clone().add(P[1]).multiplyScalar(0.5);
+    if (P.length >= 2) {
+      const l = new THREE.Line(lineGeometry(P.flatMap(p => p.toArray())), new THREE.LineBasicMaterial({ color: 0xff3d7f, depthTest: false })); l.renderOrder = 9; g.add(l);
+      if (P.length === 2 && text === undefined) text = fmt3(P[0].distanceTo(P[1])) + " mm";
+      if (text) {
+        const el = document.createElement("div"); el.className = "measure"; el.textContent = text;
+        this.el.parentElement.appendChild(el); this.measureEl = el; this.measureAt = P.length === 3 ? P[1].clone() : P[0].clone().add(P[1]).multiplyScalar(0.5);
+      }
     }
   }
   // the centre of gravity: a quartered ball and a label, kept on top of everything
