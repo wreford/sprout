@@ -135,6 +135,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 #viewPane{position:relative;min-width:0;min-height:0;overflow:hidden;background:linear-gradient(180deg,#f7f7f7 0%,#e4e4e4 55%,#c1c1c1 100%)}
 #vp{position:absolute;inset:0 0 26px 0;outline:none}
 #vp canvas{display:block;touch-action:none}
+/* the code is broken: the last good model stays, grayed, and a badge says so */
+#viewPane.stale #vp canvas{filter:grayscale(1) contrast(.82) brightness(1.06)}
+#viewPane.stale::after{content:"showing the last good model";position:absolute;left:50%;bottom:38px;transform:translateX(-50%);z-index:6;pointer-events:none;white-space:nowrap;padding:6px 12px;border-radius:999px;background:#191919e8;border:1px solid #4c4c4c;color:#ffffff;font:600 12px var(--sans);box-shadow:0 4px 14px #00000055}
+#viewPane.ar.stale::after{bottom:auto;top:calc(14px + env(safe-area-inset-top));z-index:70}
 #dims{position:absolute;inset:0 0 26px 0;pointer-events:none;overflow:hidden}
 .dim{position:absolute;left:0;top:0;pointer-events:auto;font:600 11.5px var(--sans);color:#141414;background:#ffffffe6;border:1px solid #a7a7a7;border-radius:3px;padding:1px 5px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px #00000022}
 .dim:hover{border-color:var(--sel);color:var(--sel)}

@@ -207,12 +207,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await page.evaluate(() => PIDE.setCode(PIDE.code.replace('corners : fillet ["|Y", 10]', 'corners : fillet ["|Y", 10')));
   const bad = await page.evaluate(() => ({ broken: PIDE.broken, parts: PIDE.model.parts.length, bar: document.querySelector("#errBar").textContent }));
   ok(bad.broken && /Rebuild error/.test(bad.bar) && bad.parts === good, "a syntax error is reported and the last model stays");
+  const stale = await page.evaluate(() => { const v = document.querySelector("#viewPane"); return { on: v.classList.contains("stale"), badge: getComputedStyle(v, "::after").content, gray: getComputedStyle(v.querySelector("canvas")).filter }; });
+  ok(stale.on && /last good model/.test(stale.badge) && /grayscale/.test(stale.gray), "while it is broken the view is grayed and says it is showing the last good model");
   await page.evaluate(() => PIDE.setCode(PIDE.code.replace('corners : fillet ["|Y", 10\n', 'corners : fillet ["|Y", 10]\n')));
   await page.evaluate(() => PIDE.setCode(PIDE.code.replace('hinge [b pin', 'hinge [b pivot')));
   const missing = await page.evaluate(() => PIDE.broken);
   ok(missing && /pivot/.test(missing.message) && missing.line > 0, `a missing connector names itself and its line (${missing && missing.line})`);
   await page.evaluate(() => PIDE.setCode(PIDE.code.replace('hinge [b pivot', 'hinge [b pin')));
-  ok(!(await page.evaluate(() => PIDE.broken)), "fixing it rebuilds");
+  ok(!(await page.evaluate(() => PIDE.broken)) && !(await page.evaluate(() => document.querySelector("#viewPane").classList.contains("stale"))), "fixing it rebuilds, and the view is in colour again");
+  // a feature that goes wrong is left out, named in the tree and on its line, and the rest of the model is built
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('corners : fillet ["|Y", 10]', 'corners : fillet ["|Y", "wide"]')));
+  const left = await page.evaluate(() => ({ broken: !!PIDE.broken, parts: PIDE.model.parts.length, failed: PIDE.model.features.filter(f => f.failed).map(f => f.code + " line " + f.line + ": " + f.warn), bar: document.querySelector("#errBar").textContent, stale: document.querySelector("#viewPane").classList.contains("stale"), tree: PIDE.tree().filter(t => /Failed/.test(t)) }));
+  ok(!left.broken && left.parts === good && left.failed.length === 1 && /radius should be a number/.test(left.failed[0]) && /Left out/.test(left.bar) && !left.stale && left.tree.length === 1, `a feature that goes wrong is left out and named (${left.failed[0]}), and the rest is built`);
+  await page.evaluate(() => PIDE.setCode(PIDE.code.replace('corners : fillet ["|Y", "wide"]', 'corners : fillet ["|Y", 10]')));
 
   // ------------------------------------------------------------------ rollback
   await page.evaluate(() => PIDE.setRollback(3));

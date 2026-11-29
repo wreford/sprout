@@ -228,7 +228,10 @@ export function buildSprout(src, api0) {
         try {
           const rec = feature(P, field(x, "feature"), x, fname, built);
           if (rec) { rec.code = list.length > 1 ? `${fname} ${i + 1}` : fname; built.set(x, rec); }
-        } catch (e) { e.line = e.line || fline; e.message = `${fname}: ${e.message}`; throw e; }
+        } catch (e) {
+          // one feature going wrong does not stop the model: it is left out, marked, and the rest is built
+          api.setLine(e.line || fline); P.failed(String(e.message || e)).code = list.length > 1 ? `${fname} ${i + 1}` : fname; api.setLine(fline);
+        }
       });
       if (list.length > 1) built.set(v, list.map(x => built.get(x)));   // the whole list can be patterned or mirrored too
     }

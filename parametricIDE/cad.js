@@ -345,6 +345,8 @@ class Part {
     this.name = name; this.color = opts.color || null; this.features = []; this.counts = {}; this.connectors = {};
     this.solid = null; this.line = lineHere(); R.parts.push(this); note(this.line, `part "${name}"`);
   }
+  // a feature whose code went wrong: it is left out and says why in the tree, and the rest of the model is still built
+  failed(text) { const rec = feature(this, "Failed", "line"); rec.failed = true; warn(rec, text); return rec; }
   // how far the body reaches from a plane, along a direction: enough for a cut or hole to go "through all"
   _reach(pl, dir) {
     if (!this.solid) return 1;

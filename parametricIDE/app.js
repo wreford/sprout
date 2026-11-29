@@ -68,9 +68,13 @@ function fail(e) {
   broken = e ? { line: e.line || 0, message: String(e.message || e) } : null;
   // an error stops the model; failing that, the first thing Sprout noted (a misspelt word gives false and goes on)
   const note = !broken && model && model.notes && model.notes.find(n => n.line);
-  editor.setError(broken ? broken.line : note ? note.line : 0, broken ? String(broken.message || broken).replace(/^sprout: /, "") : note ? note.text : "");
-  const bar = $("#errBar"); bar.classList.toggle("on", !!broken);
-  bar.innerHTML = broken ? `<b>Rebuild error${broken.line ? " · line " + broken.line : ""}:</b> ${esc(broken.message)} <span>· showing the last model that rebuilt</span>` : "";
+  // a feature that went wrong is left out and the rest is built: its line is marked, and the bar says what is missing
+  const left = !broken && model ? model.features.filter(f => f.failed) : [], out = left[0];
+  editor.setError(broken ? broken.line : out ? out.line : note ? note.line : 0, broken ? String(broken.message || broken).replace(/^sprout: /, "") : out ? `${out.code}: ${out.warn}` : note ? note.text : "");
+  const bar = $("#errBar"); bar.classList.toggle("on", !!broken || !!out);
+  $("#viewPane").classList.toggle("stale", !!broken && !!model);   // the view grays and says it is showing the last good model
+  bar.innerHTML = broken ? `<b>Rebuild error${broken.line ? " · line " + broken.line : ""}:</b> ${esc(broken.message)} <span>· showing the last model that rebuilt</span>`
+    : out ? `<b>Left out${out.line ? " · line " + out.line : ""}:</b> ${esc(out.code + ": " + out.warn)} <span>· ${left.length > 1 ? `and ${left.length - 1} more; ` : ""}the rest of the model is built</span>` : "";
   status();
 }
 function status() {
