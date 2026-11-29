@@ -24,6 +24,7 @@ export const ICONS = {
   concentric: I("", "M10 10m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0M10 10m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"),
   hinge: I("M3 12h7v4H3z", "M10 14l6-8M10 14m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0"),
   slider: I("M7 8h6v4H7z", "M2 10h16M2 7v6M18 7v6"),
+  check: I("", "M3.5 10.5l4 4 9-10"),
   vars: I("", "M4 6h12M4 10h12M4 14h7M14 12l3 3M17 12l-3 3"),
   rect: I("", "M3 5h14v10H3z"),
   circle: I("", "M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0"),

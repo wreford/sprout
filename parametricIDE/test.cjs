@@ -270,8 +270,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       ok(f.comps === 24 && f.summer === 68.5 && near(f.reach, 997.6, 1) && near(f.factor, 2.755, 0.01) && near(f.peak, 20.8, 1e-9) && f.swung > 500, `fourplex: 24 pieces, the midsummer sun at ${f.summer}°, the roof reaching ${Math.round(f.reach)} mm to shade the glass, form factor ${f.factor.toFixed(2)}, ${f.peak} kW of panels, and a front door that swings`);
       // what a part is, beside its shape: a kind and a specification, shown in the tree and the parts list
-      const said = await page.evaluate(() => { const p = PIDE.model.parts.find(q => q.name === "Solar Panels"), head = PIDE.bomCSV().split("\r\n")[0]; return { kind: p.kind, spec: p.spec, tree: PIDE.tree().some(t => /^solar Solar Panels<1> solar array/.test(t)), csv: /,Tag,Kind,/.test(head) && /peak-kilowatts/.test(head), kinds: PIDE.model.parts.filter(q => q.kind).length }; });
-      ok(said.kind === "solar array" && said.spec.panels === 52 && near(said.spec["peak-kilowatts"], 20.8, 1e-9) && said.tree && said.csv && said.kinds === 5, `fourplex: parts say what they are (${said.kinds} of them; the solar array: ${said.spec.panels} panels, ${said.spec["peak-kilowatts"]} kW), in the tree and the parts list`);
+      const said = await page.evaluate(() => { const p = PIDE.model.parts.find(q => q.name === "Solar Panels"), head = PIDE.bomCSV().split("\r\n")[0]; return { kind: p.kind, spec: p.spec, tree: PIDE.tree().some(t => /^solar Solar Panels<1> solar array/.test(t)), csv: /,Tag,Kind,/.test(head) && /peak-kilowatts/.test(head), kinds: PIDE.model.parts.filter(q => q.kind).length, checks: ["checked, passed", "analysis needed", "not checked"].map(st => PIDE.model.checks.filter(c => c.status === st).length + " " + st.replace("checked, ", "")).join(" · ") }; });
+      ok(said.kind === "solar array" && said.spec.panels === 52 && near(said.spec["peak-kilowatts"], 20.8, 1e-9) && said.tree && said.csv && said.kinds === 5 && said.checks === "4 passed · 1 analysis needed · 1 not checked", `fourplex: parts say what they are (${said.kinds} of them; the solar array: ${said.spec.panels} panels, ${said.spec["peak-kilowatts"]} kW), in the tree and the parts list`);
       ok(f.light && f.light.height === 68.5 && f.sunAt.join() === "0,68.5" && f.self, "fourplex: the model lights itself with its own midsummer sun (the word light), and its parts shade each other");
     }
     if (id === "house") {
@@ -366,6 +366,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("pide.code.blank"); return out;
   });
   ok(places.places === "[[-40, -12.5], [0, -12.5], [40, -12.5], [-40, 12.5], [0, 12.5], [40, 12.5]]" && places.first === "[[0, 30]" && places.genus === 11 && !places.warn && !places.notes && places.volume < 120 * 80 * 6 - 300, `grid and ring place holes (${places.genus} openings through a plate with rounded corners, ${places.volume} mm³)`);
+
+  // checks: each says where it stands, connectors that are mated are compared, and not checked is never counted as passed
+  const checked = await page.evaluate(async () => {
+    PIDE.setCode('rating : 300\nline-rating : 150\npipe : part "Pipe"\n  kind : "pipe"\n  body : extrude [circle 50 - (circle 44), 400]\n  end : connector [[0, 400, 0], y, spec : [size : 4, rating : line-rating, facing : "raised"]]\nvalve : part "Gate Valve"\n  kind : "valve"\n  tag : "V-102"\n  spec : [rating : rating]\n  body : extrude [circle 70, 120]\n  inlet : connector [[0, 0, 0], y, spec : [size : 4, rating : rating]]\nrated : check ["the valve is rated for the line", rating >= line-rating]\nstress : check ["stress at the nozzle"]\nflow : check ["pressure drop through the valve", analysis-needed]\nearth : check ["earthing", not-applicable]\nline : assembly "Line"\n  pipe : add pipe\n  valve : add valve\n  held : fixed pipe\n  joint : coincident [pipe end, valve inlet]\n');
+    await new Promise(r => setTimeout(r, 300)); const m = PIDE.model, by = Object.fromEntries(m.checks.map(c => [c.name, c.status]));
+    const out = { by, count: PIDE.tree().find(t => /^Checks /.test(t)), bar: document.querySelector("#sbMid").textContent, valve: PIDE.tree().find(t => /Gate Valve<1>/.test(t)), notes: m.notes.length, broken: !!PIDE.broken };
+    localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(!checked.broken && !checked.notes && checked.by.rated === "checked, passed" && checked.by.stress === "not checked" && checked.by.flow === "analysis needed" && checked.by.earth === "not applicable" && checked.by["joint: size"] === "checked, passed" && checked.by["joint: rating"] === "checked, failed" && checked.by["joint: facing"] === "not checked", "checks: passed, not checked, analysis needed and not applicable each keep their own word; a mate compares what its two connectors say (size agrees, rating does not, facing has nothing to compare with)");
+  ok(checked.count === "Checks 1 failed · 1 analysis needed · 2 not checked · 2 passed · 1 not applicable" && /checks: 1 failed/.test(checked.bar) && /V-102 · valve/.test(checked.valve), `the tree and the status bar count them without folding any together (${checked.count}), and the valve shows its tag and kind`);
 
   // ------------------------------------------------------------------ a phone
   console.log("phone");

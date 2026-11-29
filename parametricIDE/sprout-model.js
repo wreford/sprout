@@ -87,6 +87,15 @@ concentric : [a b angle : 0 offset : 0 flip : false | [mate : "concentric", a : 
 hinge : [a b angle : 0 min : -180 max : 180 flip : false | [mate : "hinge", a : a, b : b, angle : angle, min : min, max : max, flip : flip]]
 slider : [a b at : 0 min : -100 max : 100 flip : false | [mate : "slider", a : a, b : b, at : at, min : min, max : max, flip : flip]]
 
+-- checks: each says where it stands, and one that has not been run has not passed. Give it what it checks and whether
+-- that holds (true or false), or leave the second out (not checked), or say not-applicable, analysis-needed,
+-- analysis-done or inconclusive.
+check : [what passed : "not checked" | [check : what, passed : passed]]
+not-applicable : "not applicable"
+analysis-needed : "analysis needed"
+analysis-done : "analysis done"
+inconclusive : "analysis inconclusive"
+
 -- the model's own light: the sun, this high above the ground and this far around from the front (Z) towards X, in
 -- degrees. While the model is open the view is lit from there, and parts shade each other.
 light : [height : 60 around : 40 colour : false strength : false shadows : true | [light : "sun", height : height, around : around, colour : colour, strength : strength, shadows : shadows]]
@@ -147,6 +156,9 @@ export const VOCABULARY_WORDS = [...VOCABULARY.matchAll(/^([a-z][\w-]*)\s*:/gm)]
 // each word's inputs, with their defaults, as the vocabulary writes them: extrude → "shape, depth, on : top, ..."
 export const SIGNATURES = Object.fromEntries([...VOCABULARY.matchAll(/^([a-z][\w-]*)\s*:\s*\[([^|\]]*(?:\[[^\]]*\][^|\]]*)*)\|/gm)]
   .map(m => [m[1], (m[2].trim().match(/[a-z][\w-]*(?:\s*:\s*(?:\[[^\]]*\]|"[^"]*"|[^\s\]]+))?/g) || []).filter(i => !/^(mid|direction-2|count-2|spacing-2)\b/.test(i)).join(", ")]));
+
+// where a check can stand, in the order they are counted: the words are never merged, and not checked is never passed
+export const CHECK_STATUSES = ["checked, failed", "analysis inconclusive", "analysis needed", "not checked", "checked, passed", "analysis done", "not applicable"];
 
 // ---- reading Sprout values from JavaScript
 const UNSET_CHECK = v => v === undefined || (window.Sprout3 && v === window.Sprout3.UNSET);
@@ -299,6 +311,19 @@ export function buildSprout(src, api0) {
     }
   }
 
+  // ---- checks: written ones (the word check), and what the two connectors of a mate say of each other
+  const checks = [];
+  const addCheck = (name, v, line) => { const p = field(v, "passed"), what = field(v, "check"); checks.push({ name, what: typeof what === "string" ? what : describe(what), status: p === true ? "checked, passed" : p === false ? "checked, failed" : CHECK_STATUSES.includes(p) ? p : "not checked", line }); };
+  const show = x => typeof x === "number" ? String(Math.round(x * 1000) / 1000) : String(x);
+  const compare = (name, sa, sb, whoA, whoB, line) => {
+    if (!sa && !sb) return;
+    for (const k of new Set([...Object.keys(sa || {}), ...Object.keys(sb || {})])) {
+      const a = sa ? sa[k] : undefined, b = sb ? sb[k] : undefined;
+      if (a === undefined || b === undefined) checks.push({ name: `${name}: ${k}`, what: `${k} ${show(a === undefined ? b : a)} on ${a === undefined ? whoB : whoA}, nothing to compare it with on ${a === undefined ? whoA : whoB}`, status: "not checked", line, joint: true });
+      else checks.push({ name: `${name}: ${k}`, what: a === b ? `${k} ${show(a)} on both sides` : `${k} ${show(a)} on ${whoA} against ${show(b)} on ${whoB}`, status: a === b ? "checked, passed" : "checked, failed", line, joint: true });
+    }
+  };
+
   // ---- the assembly
   if (pendingAssembly) {
     const A = api.Assembly(pendingAssembly.name), comps = new Map(), where = linesOf(pendingAssembly.cell), aLine = where.owner;
@@ -322,11 +347,15 @@ export function buildSprout(src, api0) {
             const m = field(v, "mate"), o = {};
             if (m === "fixed") { const c = comps.get(field(field(v, "a"), "component-id")); if (!c) throw new Error("fix a component added above"); A.fixed(c).code = code; return; }
             const a = connector(field(v, "a")), b = connector(field(v, "b"));
+            { // each side's connector may say what it needs: compare them, key by key
+              const side = ref => { const c = comps.get(field(ref, "component-id")), k = field(ref, "connector"), con = c && c.part && c.part.connectors[k]; return [con && con.spec, `${c && c.code ? c.code : c ? c.name : "?"} ${k}`]; };
+              const [sa, whoA] = side(field(v, "a")), [sb, whoB] = side(field(v, "b")); compare(code, sa, sb, whoA, whoB, fline);
+            }
             for (const k of ["offset", "angle", "at", "min", "max"]) if (field(v, k) !== undefined) o[k] = field(v, k);
             o.flip = field(v, "flip") === true;
             const mate = ({ coincident: () => A.coincident(a, b, o), concentric: () => A.concentric(a, b, o), hinge: () => A.hinge(a, b, o), slider: () => A.slider(a, b, o) })[m]();
             mate.code = code;
-          }
+          } else if (field(v, "check") !== undefined) addCheck(code, v, fline);
         } catch (e) { e.line = e.line || fline; e.message = `${code}: ${e.message}`; throw e; }
       });
     }
@@ -344,10 +373,15 @@ export function buildSprout(src, api0) {
   for (const [k, v] of fileFields) values[k] = typeof v === "number" || typeof v === "string" ? v : made.get(v) || v;
   // what Sprout noted along the way (a word it doesn't know, a field a value lacks): each with its line, for the editor
   const notes = logged.map(t => { const m = /\(line (\d+)\)/.exec(t); return { line: m ? +m[1] : 0, text: t.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "") }; }).filter(n => !/^lint: /.test(n.text) || /is both a field/.test(n.text));
+  // checks written at the top level, singly or in a list
+  for (const [k, v] of fileFields) {
+    if (field(v, "check") !== undefined) addCheck(k, v, lineOfTop(k));
+    else if (isList(v)) parts(v).forEach((x, i) => { if (field(x, "check") !== undefined) addCheck(`${k} ${i + 1}`, x, lineOfTop(k)); });
+  }
   // the model's own light, if it sets one: the first top-level value made by the word light
   const lit = [...fileFields].map(([, v]) => v).find(v => field(v, "light") === "sun"), paint = lit && colour(field(lit, "colour")), power = lit && field(lit, "strength");
   const light = lit ? { height: num(field(lit, "height"), "the light's height"), around: num(field(lit, "around"), "the light's around"), colour: paint || null, strength: typeof power === "number" && power > 0 ? power : null, shadows: field(lit, "shadows") !== false } : null;
-  return { values, names, notes, light };
+  return { values, names, notes, light, checks };
 
   // ---- one feature
   function feature(P, kind, v, fname, built) { return makeFeature(P, kind, v, fname, built); }

@@ -801,6 +801,14 @@ rain-tank : part "Rain Tank"
   tank : extrude [circle [700, at : [-950, -900]], 2300, on : top - 150]
   origin : connector [[0, 0, 0], y]
 
+-- ===== checks: each says where it stands. One that has not been run has not passed.
+compact : check ["form factor under 3", form-factor < 3]
+roomy : check ["each home at least 50 square metres", floor-area >= 50]
+winter-light : check ["nine tenths of the upper glass in sun at midwinter noon", winter-sun-share >= 0.9]
+easy-stair : check ["steps no higher than 190", step-rise <= 190]
+summer-heat : check ["rooms stay cool through a heat wave", analysis-needed]
+post-strength : check ["the posts carry the balcony"]
+
 -- ===== put it together
 fourplex : assembly "Efficient Fourplex"
   building : add shell

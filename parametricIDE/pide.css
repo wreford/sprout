@@ -300,3 +300,6 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 }
 /* what a part says it is: its tag and kind, beside its name in the tree */
 .row .lb small.is{margin-left:6px;padding:0 5px;border:1px solid #00000030;border-radius:5px;font-size:10.5px;color:#3c3c3c;white-space:nowrap}
+/* checks in the tree: a mark for where each stands; a failed one is heavy, since the page has no red to spend */
+.row.check .mark{display:inline-block;width:14px;text-align:center;font-weight:700}
+.row.check.failed .lb{font-weight:700}.row.check.failed .mark{background:#1c1c1c;color:#fff;border-radius:3px}
