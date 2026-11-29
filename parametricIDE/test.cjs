@@ -390,7 +390,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         `the schedule goes out for P6 (${tasks} activities, ${preds} finish-to-start links) and reads back in as it went; the CSV has P6's columns`);
       // priced, the chart ends in an S-curve of money spent by each day, which comes to the estimate's drawn work
       const spent = await page.evaluate(async code => {
-        PIDE.setCode(code.replace(/^(\S+ : part "[^"]+")$/mg, "$1\n  price : per-cubic-metre 400")); await new Promise(r => setTimeout(r, 900)); const g = PIDE.gantt, c = g.curve;
+        PIDE.setCode(code.replace(/^  price : .*\n/mg, "").replace(/^(\S+ : part "[^"]+")$/mg, "$1\n  price : per-cubic-metre 400")); await new Promise(r => setTimeout(r, 900)); const g = PIDE.gantt, c = g.curve;
         return { total: c && c.total, drawn: PIDE.estimate.drawn, half: c && c.at(Math.round((PIDE.model.assembly.packages[0].start + c.by.size / 2 + PIDE.model.assembly.packages[0].start) / 2)), rising: c && [...c.by.values()].every((v, i, a) => !i || v >= a[i - 1] - 1e-9), drawn2: !!document.querySelector("#ganttBody .spent") };
       }, original);
       ok(spent.total > 1000 && Math.abs(spent.total - spent.drawn) < 0.01 && spent.rising && spent.drawn2, `priced, the Gantt ends in money spent by each day: never falling, and coming to the estimate's ${Math.round(spent.total).toLocaleString("en-US")} of drawn work by the last day`);
@@ -442,6 +442,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       ok(read.a.read === 3 && read.a.matched === 2 && read.a.unmatched === 1 && read.windows && read.roofing && read.b.matched === 1 && read.shell && read.done === "done" && !read.broken, `P6 import: an XER moves the windows and records roofing's start in the code (${read.a.matched} of ${read.a.read} activities matched), a CSV records the shell finished, and the clashes follow (${read.clashes})`);
       ok(f.light && f.light.height === 68.5 && f.sunAt.join() === "0,68.5" && f.self, "fourplex: the model lights itself with its own midsummer sun (the word light), and its parts shade each other");
+      // the example is priced: every part but the crowns (which come with their trunks), the rates checked by hand
+      const cost = await page.evaluate(() => { PIDE.toggleEstimate(true); const e = PIDE.estimate, row = n => e.rows.find(r => r.name === n); PIDE.toggleEstimate(false);
+        return { currency: e.currency, unpriced: e.unpriced.map(u => u.name).join(), walls: row("Walls").amount, garden: row("Garden").quantity, glazing: row("Glazing").amount, shutters: row("Shutter").quantity, drawn: e.drawn, lines: e.lines.length, total: e.total }; });
+      ok(cost.currency === "£" && cost.unpriced === "Crown" && near(cost.walls, 128.935 * 750, 50) && near(cost.garden, 495.2, 0.01) && near(cost.glazing, 38.88 * 750, 0.01) && cost.shutters === 4 && cost.lines === 8 && near(cost.total, (cost.drawn + 330000) * 1.075 * 1.1, 0.01) && cost.total > 700000 && cost.total < 850000,
+        `fourplex estimate: £${Math.round(cost.total).toLocaleString("en-US")} in all (£${Math.round(cost.drawn).toLocaleString("en-US")} drawn), the lawn ${cost.garden.toFixed(1)} m², the glass ${(cost.glazing / 750).toFixed(2)} m², and only the crowns not priced`);
     }
     if (id === "rack") {
       // the pipe-rack module: valve V-102 says what it is, its flanges are compared, the checks stand where they stand,
@@ -455,6 +460,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       ok(/V-102 · valve/.test(rack.valve) && rack.spec.rating === 300 && rack.flanges === 6 && rack.by.rated === "checked, passed" && rack.by.growth === "analysis needed" && rack.by.reach === "not checked" && rack.count === "Checks 1 analysis needed · 1 not checked · 8 passed", `rack: V-102 says what it is and is rated ${rack.spec.rating} psi; six flange comparisons pass; ${rack.count}`);
       ok(rack.critical === "footings-poured > steel-up > steam-spools > valve-in > pressure-test" && rack.clashes === "utility-in x tray-in 3" && rack.unplaced === 1 && rack.held === "held" && near(rack.rise, 160, 1) && rack.worked === 1, `rack: critical path ${rack.critical}; the utility and tray crews share a workspace for 3 days; the valve's install is held until it is delivered; a click on the handwheel raises the stem ${Math.round(rack.rise)} mm`);
+      const cost = await page.evaluate(() => { PIDE.toggleEstimate(true); const e = PIDE.estimate, row = n => e.rows.find(r => r.name === n); PIDE.toggleEstimate(false);
+        return { currency: e.currency, unpriced: e.unpriced.map(u => u.name).join(), steel: row("Steel Frame").quantity, spool: row("Steam Spool A").quantity, valve: row("Gate Valve").amount, drawn: e.drawn, total: e.total }; });
+      ok(cost.currency === "$" && cost.unpriced === "Stem,Handwheel" && near(cost.steel, 4655, 5) && near(cost.spool, 9.399, 0.001) && cost.valve === 7500 && near(cost.total, (cost.drawn + 27100) * 1.1 * 1.12, 0.01),
+        `rack estimate: $${Math.round(cost.total).toLocaleString("en-US")} in all; ${Math.round(cost.steel)} kg of steel (the I-sections, not the solid boxes drawn round them), ${cost.spool.toFixed(2)} m of spool A, V-102 at $${cost.valve}`);
     }
     if (id === "arm") {
       // the robot arm: its own round never clashes, and in Play each key nudges a joint on from where it is
@@ -728,6 +737,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(!linked.notes && linked.rows.first === -3 && linked.rows.beside === 0 && linked.rows.ending === 0 && linked.rows.curing === 0 && linked.problems.join() === "curing>first" && linked.xer.join() === "PR_SS 16,PR_FF 0,PR_FS 24" && /,first SS\+2$/.test(linked.csv),
     `schedule links: starts-with, finishes-with and days-after; float through each (first ${linked.rows.first}: curing's wait is not met, and is reported); they go to P6 as SS, FF and FS with their waits in hours`);
+  // square metres of four walls in one part: half the surface (one face, and half the tops), or exactly the volume over
+  // a thickness given
+  const sheets = await page.evaluate(async () => {
+    PIDE.setCode('ring : part "Walls"\n  body : extrude [rect [10000, 8000] - (rect [9200, 7200]), 3000]\n  price : per-square-metre 100\nsame : part "Walls Given"\n  body : extrude [rect [10000, 8000] - (rect [9200, 7200]), 3000]\n  price : per-square-metre [100, thickness : 400]\n');
+    await new Promise(r => setTimeout(r, 400)); const e = PIDE.estimate || (PIDE.toggleEstimate(true), PIDE.estimate); localStorage.removeItem("pide.code.blank"); return Object.fromEntries(e.rows.map(r => [r.name, Math.round(r.quantity * 100) / 100]));
+  });
+  ok(sheets.Walls === 116.96 && sheets["Walls Given"] === 103.2, `square metres of four walls in one part: ${sheets.Walls} m² as half the surface, ${sheets["Walls Given"]} m² exactly with the thickness given`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {

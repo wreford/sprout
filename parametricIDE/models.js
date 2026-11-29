@@ -656,9 +656,30 @@ window-places : [900, length - 900 - window-width]
 door-places : [home-width - 600 - door-width, home-width + 600]
 small-window-places : [1200, 4600, length - 5500, length - 2100]
 
+-- ---- what things cost (the Estimate button, or C). The rates are illustrative, not quotes: UK prices for 2027, in
+-- pounds, each thing supplied and fitted, before the allowances and markups at the end. Put in your own.
+money : currency "£"
+wall-cost : 300          -- a square metre of outside wall, insulated, rendered outside and lined inside
+floor-cost : 180         -- a square metre of floor: the insulated ground slab and the timber upper floors
+roof-cost : 260          -- a square metre of roof: insulated, with a standing-seam metal top
+window-cost : 750        -- a square metre of triple-glazed window, frame and all
+pane-thickness : 40      -- how thick the glass is drawn
+door-cost : 2400         -- an insulated front door with its frame and lock
+shutter-cost : 1100      -- a sliding timber shutter with its track
+timber-cost : 3200       -- a cubic metre of glued-laminated timber in the balcony and stair, made, treated and fixed
+panel-cost : 520         -- a solar panel, with its share of the inverters, frames and wiring
+heat-pump-cost : 9000    -- an air-source heat pump with its hot-water tank
+tank-cost : 2800         -- a rain tank with its pump and filter
+lawn-cost : 30           -- a square metre of topsoil and turf
+paving-cost : 120        -- a square metre of paving on a stone bed
+tree-cost : 650          -- a young tree, 16 to 18 cm round the trunk, planted and staked
+
 -- ===== the walls: thick, with most of the glass on the sunny side
 shell : part "Walls"
   colour : #efe9df
+  -- measured by volume, so over the wall's thickness that is its face (the 300 middle wall counts three quarters of
+  -- its face, near enough what it costs beside an outside wall, with nothing to render)
+  price : per-cubic-metre (wall-cost / (wall-thickness / 1000))
   kind : "wall"
   spec : [thickness : wall-thickness, insulation : wall-thickness - 100]
   outside-walls : walls [[0, 0, 0], [length, ridge-height, home-depth], wall-thickness]
@@ -687,6 +708,7 @@ shell : part "Walls"
 -- ===== the floors
 floors : part "Floors"
   colour : #cfc8bb
+  price : per-cubic-metre (floor-cost / (floor-thickness / 1000))     -- by volume, over the thickness: the floor area
   ground-floor : block [[0, 0 - floor-thickness, 0], [length, 0, home-depth]]
   -- one upper floor each side of the middle wall
   upper-floors : [[wall-thickness, home-width - 150], [home-width + 150, length - wall-thickness]] collect [[west, east] | block [[west, storey - floor-thickness, wall-thickness], [east, storey, home-depth - wall-thickness]]]
@@ -695,6 +717,7 @@ floors : part "Floors"
 -- ===== the roof: one slope to the south, reaching out as far as the summer sun needs
 roof : part "Roof"
   colour : #3a3f45
+  price : per-cubic-metre (roof-cost / (roof-thickness / 1000))       -- by volume, over the thickness: the sloping area
   slab : extrude [poly [[0 - (home-depth + eave-reach), roof-line (home-depth + eave-reach)], [300, roof-line -300], [300, (roof-line -300) + roof-thickness], [0 - (home-depth + eave-reach), (roof-line (home-depth + eave-reach)) + roof-thickness]], length + 600, on : side + (length / 2), centred : true]
   origin : connector [[0, 0, 0], y]
 
@@ -706,6 +729,7 @@ step-run : 270
 stair-run : step-count - 1 * step-run
 balcony : part "Balcony"
   colour : #b07a4a
+  price : per-cubic-metre timber-cost
   deck : block [[0, storey - 200, home-depth], [length, storey, balcony-edge]]
   -- three posts carry it, and run on up to hold the rail
   posts : [0, home-width - 60, length - 120] collect [west | block [[west, 0, balcony-edge - 120], [west + 120, storey + 1000, balcony-edge]]]
@@ -719,6 +743,7 @@ balcony : part "Balcony"
 -- ===== glass in every window
 glazing : part "Glazing"
   colour : #9cc8da
+  price : per-cubic-metre (window-cost / (pane-thickness / 1000))     -- by volume, over the glass's thickness: the window area
   kind : "window"
   spec : [panes : 3]
   ground-panes : window-places collect [west | block [[west, window-sill, home-depth - 220], [west + window-width, window-head, home-depth - 180]]]
@@ -730,6 +755,7 @@ glazing : part "Glazing"
 -- ===== four front doors, each home its own colour; the same door, painted four ways
 front-door : [name paint | part name
   colour : paint
+  price : per-piece door-cost
   leaf : block [[10, 0, 0], [door-width - 10, door-height - 10, 60]]       -- the leaf sits outside its hinge line, so it opens inwards
   handle : block [[door-width - 150, 950, 60], [door-width - 110, 1150, 120]]
   hinge-side : connector [[0, 0, 0], y]
@@ -758,6 +784,7 @@ panel : [number |
 ]
 solar-panels : part "Solar Panels"
   colour : #1c2b4a
+  price : per-cubic-metre (panel-cost / (panel-length * 40 * panel-width / 1000000000))   -- by volume, over one panel's: each panel
   kind : "solar array"
   spec : [panels : panel-rows * panel-columns, peak-kilowatts : solar-peak]
   panels : range (panel-rows * panel-columns) collect [number | panel number]
@@ -768,6 +795,7 @@ shutter-width : window-width / 2
 shutter-height : window-head - window-sill + 100
 shutter : part "Shutter"
   colour : #b07a4a
+  price : per-piece shutter-cost
   top-rail : block [[0, shutter-height - 80, 0], [shutter-width, shutter-height, 50]]
   bottom-rail : block [[0, 0, 0], [shutter-width, 80, 50]]
   plank : block [[20, 80, 10], [420, shutter-height - 80, 40]]
@@ -777,6 +805,7 @@ shutter : part "Shutter"
 -- ===== the garden: a leafy tree to the south-west takes the low afternoon sun that no roof can stop, and lets it through in winter
 garden : part "Garden"
   colour : #9db682
+  price : per-square-metre lawn-cost
   lawn : extrude [(rect [length + 14000, home-depth + 13000, at : [length / 2 + 1500, 0 - (home-depth / 2 + 1500)]]) - (rect [length, home-depth, at : [length / 2, 0 - (home-depth / 2)]]), 250, on : top - 400]
   west-tree : connector [[-2600, -150, home-depth + 5200], y]
   east-tree : connector [[length + 6400, -150, home-depth - 2800], y]
@@ -785,11 +814,13 @@ garden : part "Garden"
 
 terrace : part "Terrace"
   colour : #d8d2c6
+  price : per-square-metre paving-cost
   paving : block [[-600, -150, home-depth], [length + stair-run + 600, 0, balcony-edge + 1200]]
   origin : connector [[0, 0, 0], y]
 
 trunk : part "Trunk"
   colour : #6b5440
+  price : per-piece tree-cost       -- the whole tree: the crown is not priced, as it comes with its trunk
   stem : extrude [circle 150, 2500]
   base : connector [[0, 0, 0], y]
 -- half the crown's outline, from the trunk round to the top, to turn about the trunk
@@ -805,6 +836,7 @@ crown : part "Crown"
 -- ===== a small heat pump for each home, on the cold side, and a tank that keeps the roof's rain for the garden
 heat-pumps : part "Heat Pumps"
   colour : #d9dcdf
+  price : per-cubic-metre (heat-pump-cost / (900 * 800 * 370 / 1000000000))   -- by volume, over one unit's: each unit
   kind : "heat pump"
   spec : [units : 4, kilowatts-each : 4]
   units : small-window-places collect [west | block [[west, -150, -450], [west + 900, 650, -80]]]
@@ -812,6 +844,7 @@ heat-pumps : part "Heat Pumps"
 
 rain-tank : part "Rain Tank"
   colour : #7d8a86
+  price : per-piece tank-cost
   kind : "tank"
   spec : [litres : 700 * 700 * pi * 2300 / 1000000 round]
   tank : extrude [circle [700, at : [-950, -900]], 2300, on : top - 150]
@@ -824,6 +857,19 @@ winter-light : check ["nine tenths of the upper glass in sun at midwinter noon",
 easy-stair : check ["steps no higher than 190", step-rise <= 190]
 summer-heat : check ["rooms stay cool through a heat wave", analysis-needed]
 post-strength : check ["the posts carry the balcony"]
+
+-- ===== what the drawing does not show, then the markups on all of it, in this order (the Estimate button, or C).
+-- Illustrative sums, as for the rates above. At these sizes it comes to about £780,000: about £3,600 for each square
+-- metre of floor inside the homes (floor-area, four times over), or £3,000 for each square metre of the two storeys
+-- measured to the outside of the walls. New homes pay no VAT in the UK, so none is added.
+design : allowance ["design, engineering, planning and building control", 45000]
+preliminaries : allowance ["site set-up: scaffold, welfare, site manager, skips and insurance", 45000]
+services : allowance ["services: ventilation with heat recovery, plumbing, heating pipes and wiring", 72000]
+fit-out : allowance ["inside: partitions, inside doors, plaster, floor finishes and decorating", 76000]
+kitchens-and-bathrooms : allowance ["four kitchens and four bathrooms", 64000]
+connections : allowance ["drains and the water, power and sewer connections", 28000]
+contingency : markup ["contingency", 7.5]
+overheads-and-profit : markup ["the builder's overheads and profit", 10]
 
 -- ===== put it together
 fourplex : assembly "Efficient Fourplex"
@@ -920,9 +966,29 @@ flange-at : [where height across | extrude [circle [160, at : [0 - across, heigh
 -- what a 6 inch class 300 raised-face flange offers the one it is bolted to
 steam-flange : [size : 6, class : flange-class, facing : "raised"]
 
+-- ---- what things cost (the Estimate button, or C). The rates are illustrative, not quotes: US prices for 2027, in
+-- dollars, each thing supplied and installed, before the allowances and markups at the end. Put in your own.
+money : currency "$"
+concrete-cost : 1100       -- a cubic metre of footing: dug, formed, reinforced and poured, with its anchor bolts
+steel-cost : 6             -- a kilogram of steel: fabricated, primed, painted and erected, connections included
+steam-pipe-cost : 700      -- a metre of 6 inch steam spool: pipe, flange, shoes and welds, made in the shop and set
+utility-pipe-cost : 450    -- a metre of 4 inch cooling-water line
+tray-cost : 260            -- a metre of 600 wide galvanised ladder tray
+valve-cost : 7500          -- V-102: a 6 inch class 300 cast-steel gate valve, inspected and bolted in
+-- the steel is drawn as a solid box round each member, but a member is an I-section that fills only part of its box
+-- (a 250 x 250 column box holds a 254 x 254 x 73 column of 9310 square mm). So the steel is weighed at what the
+-- I-sections weigh for each cubic metre of box: about a tenth of solid steel, about 4.7 tonnes in all.
+column-run : bays + 1 * 2 * upper-level      -- mm of columns, of cross beams and of ties
+beam-run : bays + 1 * 2 * rack-width
+tie-run : 4 * length
+section-area : (9310 * column-run) + (5130 * beam-run) + (3200 * tie-run)      -- 254 x 254 x 73 columns, 305 x 165 x 40 beams, 203 x 133 x 25 ties
+box-area : (250 * 250 * column-run) + (200 * 300 * beam-run) + (200 * 230 * tie-run)
+steel-density : 7850 * section-area / box-area      -- kg in each cubic metre of box
+
 -- ===== the footings
 pads : part "Footings"
   colour : #c9c4ba
+  price : per-cubic-metre concrete-cost
   kind : "foundation"
   near-blocks : frame-places collect [along | block [[along - 500, -600, -500], [along + 500, 0, 500]]]
   far-blocks : frame-places collect [along | block [[along - 500, -600, rack-width - 500], [along + 500, 0, rack-width + 500]]]
@@ -931,6 +997,7 @@ pads : part "Footings"
 -- ===== the steel: three frames, tied along both sides at each level
 frame : part "Steel Frame"
   colour : #5f6b76
+  price : per-kilogram [steel-cost, density : steel-density]
   kind : "structure"
   spec : [grade : "S355", bays : bays]
   near-columns : frame-places collect [along | block [[along - 125, 0, -125], [along + 125, upper-level, 125]]]
@@ -944,6 +1011,7 @@ frame : part "Steel Frame"
 -- ===== the steam line, in two spools with V-102 between their flanges
 upstream : part "Steam Spool A"
   colour : #d9a441
+  price : per-metre steam-pipe-cost         -- its length along the rack
   kind : "pipe"
   tag : "L-101-A"
   spec : [size : 6, rating : 300, service : "steam"]
@@ -955,6 +1023,7 @@ upstream : part "Steam Spool A"
 
 downstream : part "Steam Spool B"
   colour : #d9a441
+  price : per-metre steam-pipe-cost
   kind : "pipe"
   tag : "L-101-B"
   spec : [size : 6, rating : 300, service : "steam"]
@@ -967,6 +1036,7 @@ downstream : part "Steam Spool B"
 -- flanges say what they need of the pipe they are bolted to.
 valve : part "Gate Valve"
   colour : #7d8791
+  price : per-piece valve-cost
   kind : "valve"
   tag : "V-102"
   spec : [rating : valve-rating, size : 6, body : "cast steel"]
@@ -983,6 +1053,7 @@ valve : part "Gate Valve"
 
 stem : part "Stem"
   colour : #c9ced6
+  -- not priced: the stem and the handwheel come with the valve
   rod : extrude [circle 16, 420, reverse : true]
   top-end : connector [[0, 0, 0], y]
 
@@ -996,6 +1067,7 @@ wheel : part "Handwheel"
 -- ===== the utility line and the cable tray, side by side on the upper level
 utility : part "Utility Line"
   colour : #4f8fb0
+  price : per-metre utility-pipe-cost
   kind : "pipe"
   tag : "L-205"
   spec : [size : 4, rating : 150, service : "cooling water"]
@@ -1005,6 +1077,7 @@ utility : part "Utility Line"
 
 cables : part "Cable Tray"
   colour : #a9b0b7
+  price : per-metre tray-cost
   kind : "cable tray"
   spec : [width : 600]
   floor : block [[-300, upper-level, tray-across - 300], [length + 300, upper-level + 12, tray-across + 300]]
@@ -1019,6 +1092,16 @@ rated : check ["V-102 is rated for the line's design pressure", valve-rating >= 
 supported : check ["no more than 6 m between pipe supports", bay <= 6000]
 growth : check ["pipe stress at V-102 when the line heats up", analysis-needed]
 reach : check ["the handwheel can be reached from a platform"]
+
+-- ===== what the drawing does not show, then the markups on all of it, in this order (the Estimate button, or C).
+-- Illustrative sums, as for the rates above. At these sizes it comes to about $104,000.
+engineering : allowance ["engineering and shop drawings", 12000]
+insulation : allowance ["insulation and cladding on the steam line", 2500]
+bolting : allowance ["studs, nuts and gaskets for V-102's two flanged joints", 600]
+testing : allowance ["weld x-rays and the pressure test", 6000]
+crane : allowance ["crane and rigging", 6000]
+contingency : markup ["contingency", 10]
+overheads-and-profit : markup ["the contractor's overheads and profit", 12]
 
 -- ===== put it together
 module : assembly "Pipe-Rack Module"

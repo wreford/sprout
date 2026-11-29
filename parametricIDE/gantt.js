@@ -39,7 +39,8 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
     const wd = weekday(d);
     if (wd === 0 || wd === 6) out.push(`<rect x="${x(d)}" y="${HEAD - 14}" width="${dayWidth}" height="${height - HEAD + 14}" class="weekend"/>`);
     if (wd === 1) out.push(`<line x1="${x(d)}" x2="${x(d)}" y1="${HEAD - 14}" y2="${height}" class="week"/><text x="${x(d) + 3}" y="${HEAD - 4}" class="date">${dayText(d, false).replace(/ \w+$/, "")}</text>`);
-    if (new Date(d * 86400000).getUTCDate() === 1 || d === from) out.push(`<text x="${x(d) + 3}" y="14" class="month">${new Date(d * 86400000).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}</text>`);
+    const date = new Date(d * 86400000).getUTCDate(), monthDays = new Date(Date.UTC(new Date(d * 86400000).getUTCFullYear(), new Date(d * 86400000).getUTCMonth() + 1, 0)).getUTCDate();
+    if (date === 1 || (d === from && monthDays - date >= 7)) out.push(`<text x="${x(d) + 3}" y="14" class="month">${new Date(d * 86400000).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}</text>`);
   }
   out.push(`<line x1="0" x2="${width}" y1="${HEAD}" y2="${HEAD}" class="rule"/>`);
   // the table on the left: drawn last, in a layer the page keeps pinned while the calendar scrolls

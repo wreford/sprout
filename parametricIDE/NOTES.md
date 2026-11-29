@@ -108,8 +108,13 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
   finish), `days-after [slab, 7]` (finish to start with a wait in working days); plain names stay finish to start.
   Float is worked through each kind, a wait not met is reported, and they go out to P6 as SS, FF and FS with lags.
 - Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,
-  per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face, as a sheet
-  (the volume over the thinnest side), so a wall is priced by its face. `allowance` and `markup` at the top level, in
+  per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face: for one
+  flat sheet the volume over its thinnest side, for anything else half the surface (about 13% over for four walls in
+  one part, from their tops), or exactly the volume over a thickness given: `per-square-metre [85, thickness : 400]`.
+  Known limits, found by pricing the examples: per-kilogram counts solid steel where sections are drawn as boxes
+  (give the density of the section instead, as the rack does); per-piece counts placements, not bodies; per-metre
+  is the longest side, so a bent pipe is under-measured. The fourplex (£776,599, about £3,560 a square metre of
+  floor) and the rack ($104,307) are priced with illustrative rates. `allowance` and `markup` at the top level, in
   the order written; `currency "£"`. A part with no price is named as not priced and left out, never counted as free.
   Saves as a CSV or as Sprout.
 - The camera view has controls: a stick (or W A S D) walks you about the model, two fingers or Q and E turn it, the

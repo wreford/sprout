@@ -12,10 +12,16 @@ export function placements(model) {
   return uses;
 }
 // how much of one part there is, in the unit its price is per
-export function quantityOf(part, unit, density = 7850) {
+export function quantityOf(part, unit, density = 7850, thickness = null) {
   const sides = part.bbox ? part.bbox.max.map((v, i) => v - part.bbox.min[i]) : [0, 0, 0], longest = Math.max(...sides), thinnest = Math.min(...sides);
   if (unit === "m³") return part.volume / 1e9;
-  if (unit === "m²") return thinnest > 0 ? part.volume / thinnest / 1e6 : part.area / 2e6;   // as a sheet: one face of a wall, a slab or a pane
+  if (unit === "m²") {
+    // one face, as of a sheet: given a thickness, the volume over it; else, for one flat sheet, the volume over its thinnest
+    // side; for anything else (four walls in one part, slabs at two levels, a sloping roof, separate panes) half the surface
+    if (thickness) return part.volume / thickness / 1e6;
+    const flat = thinnest > 0 ? part.volume / thinnest : 0, half = part.area / 2;
+    return (flat > 0 && half / flat < 1.25 ? flat : half) / 1e6;
+  }
   if (unit === "m") return longest / 1000;
   if (unit === "kg") return part.volume / 1e9 * density;
   return 1;
@@ -25,7 +31,7 @@ export function estimateOf(model) {
   model.parts.forEach((p, i) => {
     const count = uses.get(i) || 0; if (!count) return;
     if (!p.price) { unpriced.push({ name: p.name, count, index: i }); return; }
-    const one = quantityOf(p, p.price.unit, p.price.density || 7850), quantity = one * count, amount = quantity * p.price.rate;
+    const one = quantityOf(p, p.price.unit, p.price.density || 7850, p.price.thickness), quantity = one * count, amount = quantity * p.price.rate;
     rows.push({ name: p.name, index: i, count, one, quantity, unit: p.price.unit, unitName: UNIT[p.price.unit] || p.price.unit, rate: p.price.rate, amount, line: p.price.line, each: one * p.price.rate });
   });
   let running = rows.reduce((s, r) => s + r.amount, 0); const drawn = running, lines = [];
@@ -38,7 +44,7 @@ export function estimateOf(model) {
 // what one placed component costs (its part's price for one), for spreading the cost over the schedule
 export function componentCost(model, comp) {
   const p = model.parts[model.partOf.get(comp.part)]; if (!p || !p.price) return null;
-  return quantityOf(p, p.price.unit, p.price.density || 7850) * p.price.rate;
+  return quantityOf(p, p.price.unit, p.price.density || 7850, p.price.thickness) * p.price.rate;
 }
 // money as people write it: whole units with thousands marked, pence only under a hundred
 export const money = (v, currency = "") => `${v < 0 ? "−" : ""}${currency}${Math.abs(v) < 100 ? Math.abs(v).toFixed(2) : Math.round(Math.abs(v)).toLocaleString("en-US")}`;
