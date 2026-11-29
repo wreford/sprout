@@ -5,14 +5,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#7ec850">
-<meta name="description" content="Oops! No More Lily — a hoppy road-crossing game. Dodge enormous trucks, unlock outfits, and please use a crosswalk in real life.">
+<meta name="description" content="Oops! Not Again, Pip — a hoppy road-crossing game. Dodge enormous trucks, unlock outfits, and please use a crosswalk in real life.">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="No More Lily">
+<meta name="apple-mobile-web-app-title" content="Oops! Pip">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237ec850'/%3E%3Cpath d='M10 13a6 6 0 0 1 12 0v3H10z' fill='%23a9793f'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f6d2b0'/%3E%3Ccircle cx='14' cy='16' r='1' fill='%23273043'/%3E%3Ccircle cx='18' cy='16' r='1' fill='%23273043'/%3E%3Crect x='11' y='21' width='10' height='7' rx='2.5' fill='%232aa5a0'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
-<title>Oops! No More Lily</title>
+<title>Oops! Not Again, Pip</title>
 <style>
 :root{
   --grass:#7ec850; --grass2:#6fb845; --road:#4a4f5c; --ink:#273043;
@@ -113,14 +113,14 @@ canvas{display:block;width:100%;height:100%}
 
   <div class="panel" id="pTitle">
     <div class="mono" style="color:#273043">A GAME ABOUT LOOKING <em>ALL</em> WAYS</div>
-    <h1>Oops!<br>No more<br><span data-nm>Lily</span></h1>
-    <div class="small"><b data-nm>Lily</b> would like to get to the other side.<br>
+    <h1>Oops!<br>Not again,<br><span data-nm>Pip</span></h1>
+    <div class="small"><b data-nm>Pip</b> would like to get to the other side.<br>
       There are trucks. There are helicopters. There is something under the dirt.</div>
     <div id="whoBox">
       <div class="mono" style="color:#273043;margin-bottom:6px">WHO IS CROSSING?</div>
-      <input id="nameIn" maxlength="12" placeholder="Lily" autocomplete="off" spellcheck="false">
+      <input id="nameIn" maxlength="12" placeholder="Pip" autocomplete="off" spellcheck="false">
       <div class="whoRow">
-        <button class="chip" data-n="Lily">Lily</button>
+        <button class="chip" data-n="Pip">Pip</button>
         <button class="chip" data-n="You">Me</button>
       </div>
     </div>
@@ -172,7 +172,7 @@ canvas{display:block;width:100%;height:100%}
   <div class="panel dark" id="pDead" style="display:none">
     <div class="mono" style="color:var(--tomato)" id="deadKick">FLATTENED</div>
     <h2 style="color:var(--tomato)" id="deadTitle">Oops.</h2>
-    <div class="small" id="deadLine">No more <span data-nm>Lily</span>.</div>
+    <div class="small" id="deadLine">Not again, <span data-nm>Pip</span>.</div>
     <div class="mono" style="color:#fff" id="deadStats"></div>
     <button class="btn" id="bAgain">Again!</button>
     <button class="btn ghost" id="bHome">Title</button>
@@ -208,7 +208,7 @@ const FITS = [
     quip: 'The cat is not amused. The cat is never amused.' },
 ];
 
-function nm(){ return (SV && SV.name || '').trim() || 'Lily'; }
+function nm(){ return (SV && SV.name || '').trim() || 'Pip'; }
 function isYou(){ return /^(you|me|myself)$/i.test(nm()); }
 
 const YOUV = { has:'have', is:'are', was:'were', does:'do', doesn:'don', goes:'go',
@@ -228,14 +228,14 @@ function subst(t){
   const N = nm();
   t = t.replace(/\{n\}/g, N);
   if (!isYou()){
-    return t.replace(/Lily/g, N).replace(/LILY/g, N.toUpperCase());
+    return t.replace(/\bPip\b/g, N).replace(/\bPIP\b/g, N.toUpperCase());
   }
   
   return t
-    .replace(/\bLILY\b/g, 'YOU')
-    .replace(/\bLily's\b/g, 'your')
-    .replace(/\bLily\b(\s+)([A-Za-z']+)/g, (m, sp, v) => 'You' + sp + youVerb(v))
-    .replace(/\bLily\b/g, 'You')
+    .replace(/\bPIP\b/g, 'YOU')
+    .replace(/\bPip's\b/g, 'your')
+    .replace(/\bPip\b(\s+)([A-Za-z']+)/g, (m, sp, v) => 'You' + sp + youVerb(v))
+    .replace(/\bPip\b/g, 'You')
     .replace(/\b(She|she)\s+([A-Za-z']+)/g, (m, sh, v) =>
       (sh === 'She' ? 'You' : 'you') + ' ' + youVerb(v))
     .replace(/\bShe\b/g, 'You').replace(/\bshe\b/g, 'you')
@@ -249,9 +249,11 @@ function subst(t){
     .replace(/\ba your\b/g, 'your').replace(/\bA Your\b/g, 'Your');
 }
 function save(){
-  try { return JSON.parse(localStorage.getItem('oops') || 'null') ||
-    { coins: 0, best: 0, fit: 'classic', owned: ['classic'], safety: 0, wins: 0, deaths: 0, name: 'Lily', face: '' }; }
-  catch { return { coins: 0, best: 0, fit: 'classic', owned: ['classic'], safety: 0, wins: 0, deaths: 0, name: 'Lily', face: '' }; }
+  try { const v = JSON.parse(localStorage.getItem('oops') || 'null') ||
+    { coins: 0, best: 0, fit: 'classic', owned: ['classic'], safety: 0, wins: 0, deaths: 0, name: 'Pip', face: '' };
+    if (v.name === 'Lily') v.name = 'Pip'; /* old default name */
+    return v; }
+  catch { return { coins: 0, best: 0, fit: 'classic', owned: ['classic'], safety: 0, wins: 0, deaths: 0, name: 'Pip', face: '' }; }
 }
 function store(mut){ const s = save(); mut(s); try { localStorage.setItem('oops', JSON.stringify(s)); } catch (e) {} return s; }
 let SV = save();
@@ -298,24 +300,24 @@ function caption(t, ms = 2600){
   capT = setTimeout(() => c.classList.remove('on'), ms);
 }
 const LINES = {
-  start: ['Lily. Age: unbothered. Objective: the other side. Obstacles: everything.',
+  start: ['Pip. Age: unbothered. Objective: the other side. Obstacles: everything.',
           'She has looked both ways. She has looked a third way. Off she goes.',
-          'Today Lily attempts the road. The road is undefeated.'],
+          'Today Pip attempts the road. The road is undefeated.'],
   near:  ['Ooh. That was close.', 'That truck knew her name.', 'That truck had a breeze.',
           'She felt the wind on that one.'],
-  beauty:['At least she left a beautiful corpse.',
-          'At least she left a beautiful corpse. Wide, but beautiful.',
-          'A beautiful corpse. Structurally, a rug. But beautiful.'],
-  walkit:['Walk it off! ...She cannot. But walk it off!',
+  beauty:['At least she looked fabulous.',
+          'At least she looked fabulous. Flat, but fabulous.',
+          'Fabulous. Structurally, a rug. But fabulous.'],
+  walkit:['Walk it off! She is seeing stars, but walk it off!',
           'WALK IT OFF. That is coaching. That is all I have.',
           'Shake it off. Rub some dirt on it. Ignore the geometry.'],
   bandage:['Need a bandage, son??? One bandage. For all of that.',
-          'Need a bandage, son??? I have one bandage and a lot of Lily.',
-          'Somebody get a bandage. Somebody get a mop. Mostly the mop.'],
-  crayon:['MEAT CRAYON. She has drawn a line down the whole street.',
-          'Look at that stroke. Bold. Confident. Made of Lily.',
-          'She is the crayon. The road is the paper. Art is pain.',
-          'That is a solid two metres of Lily. The road council will bill you.'],
+          'Need a bandage, son??? I have one bandage and one very flat Pip.',
+          'Somebody get a bandage. Somebody get a spatula. Mostly the spatula.'],
+  crayon:['CHALK ART. She has drawn a line down the whole street.',
+          'Look at that stroke. Bold. Confident. Very Pip.',
+          'She is the chalk. The road is the paper. Art is hard.',
+          'That is a solid two metres of chalk. The road council will bill you.'],
   life:  ['That is one of Jackson\'s. {n} left. He is counting.',
           'Jackson lent her nine. She is down to {n}. He has noticed.',
           'Another cat life gone. {n} to go. Jackson wants them back.',
@@ -325,16 +327,16 @@ const LINES = {
   cats:  ['A cat. Just a cat. Ignore the cat.', 'Jackson has a brother, apparently.',
           'That cat has seen things. That cat has caused things.',
           'Do not pet the cat. There is no time. Actually — there is time.'],
-  death: ['Oops. No more Lily.', 'She popped. I did not know she could do that.',
-          'That was a wet sound and I am not describing it further.', 'She has become a decal.', 'Lily is now part of the road surface.',
+  death: ['Oops. Not again, Pip.', 'She popped like a balloon. I did not know she could do that.',
+          'That was a squeaky toy sound and I am not describing it further.', 'She has become a sticker.', 'Pip is now part of the road surface. Temporarily.',
           'That was a truck. That was clearly a truck.', 'She has been folded into the infrastructure.',
           'The truck driver did not even notice. That is the sad part.'],
-  win:   ['Lily has crossed the road. Nobody is impressed except me. I am extremely impressed.',
+  win:   ['Pip has crossed the road. Nobody is impressed except me. I am extremely impressed.',
           'The other side! It looks exactly like the first side.',
           'She made it. Somebody give that girl an ice cream.'],
   coin:  ['Coin.', 'She is rich now.', 'Money.'],
   fit:   ['New outfit. Fashion is a form of protection. Legally, it is not.'],
-  idle:  ['Lily. The road is that way.', 'We are all waiting.', 'Take your time. The trucks certainly will.',
+  idle:  ['Pip. The road is that way.', 'We are all waiting.', 'Take your time. The trucks certainly will.',
           'Is this a strategy? Is standing still the strategy?', 'The ice cream is melting. I am just saying.'],
   shield:['An umbrella! Against a truck! Incredible. It will work exactly once.',
           'She has found protection. It is a small pink umbrella. We move on.',
@@ -1445,13 +1447,13 @@ function drawGraboid(row){
 }
 
 const PAINTS = [
-  { dy:-.30, w:.05, col:'#f0b89a', name:'finger' },
-  { dy:-.22, w:.05, col:'#e8a98c', name:'finger' },
-  { dy:-.14, w:.05, col:'#f0b89a', name:'finger' },
-  { dy:-.06, w:.05, col:'#e09a7e', name:'toe' },
-  { dy: .02, w:.05, col:'#f0b89a', name:'toe' },
-  { dy: .10, w:.19, col:'#7a1f2c', name:'liver' },
-  { dy: .24, w:.11, col:'#b8546a', name:'bung' },
+  { dy:-.30, w:.05, col:'#ff5a5a', name:'red' },
+  { dy:-.22, w:.05, col:'#ff9f3a', name:'orange' },
+  { dy:-.14, w:.05, col:'#ffd93a', name:'yellow' },
+  { dy:-.06, w:.05, col:'#5bd16a', name:'green' },
+  { dy: .02, w:.05, col:'#4aa8ff', name:'blue' },
+  { dy: .10, w:.19, col:'#8a5cf6', name:'purple' },
+  { dy: .24, w:.11, col:'#ff7ac8', name:'pink' },
 ];
 function drawCrayon(){
   const C = G.crayon;
@@ -1464,7 +1466,7 @@ function drawCrayon(){
     ctx.save();
     ctx.lineCap = 'round';
     for (const P of PAINTS){
-      ctx.globalAlpha = P.name === 'liver' ? .9 : .82;
+      ctx.globalAlpha = P.name === 'purple' ? .9 : .82;
       ctx.strokeStyle = P.col;
       ctx.lineWidth = s * P.w;
       
@@ -1534,7 +1536,7 @@ function drawDeathFX(layer){
       }
       ctx.stroke();
       const F = fitOf(SV.fit);
-      const cols = [F.top, SKIN, HAIR, '#c2485a', F.leg, '#7a1f2c'];
+      const cols = [F.top, '#f6c94a', '#5bc0eb', '#ff7ac8', F.leg, '#5bd16a'];
       for (let i = 0; i < 12; i++){
         const t = (i + .5) / 12;
         if (t > grow * 1.05) continue;
@@ -1657,7 +1659,7 @@ function drawDeathFX(layer){
     if (layer === 'under'){
       
       ctx.globalAlpha = clamp(e * 2, 0, 1) * .5;
-      ctx.fillStyle = '#8e1524';
+      ctx.fillStyle = '#b18cff';
       for (let i = 0; i < 22; i++){
         const ang = i * 2.4, d = s * bloom * (.25 + (i % 6) * .22);
         ctx.beginPath();
@@ -1668,7 +1670,7 @@ function drawDeathFX(layer){
     } else {
       
       ctx.globalAlpha = fade * .62;
-      ctx.fillStyle = '#c2273f';
+      ctx.fillStyle = '#ff9ec4';
       for (let i = 0; i < 34; i++){
         const ang = i * 1.7 + G.t / 2400, d = s * bloom * (.18 + (i % 6) * .19);
         ctx.beginPath();
@@ -1677,7 +1679,7 @@ function drawDeathFX(layer){
         ctx.fill();
       }
       ctx.globalAlpha = fade * .5;
-      ctx.fillStyle = '#8e1524';
+      ctx.fillStyle = '#b18cff';
       for (let i = 0; i < 30; i++){
         const ang = i * 2.9, d = s * bloom * (.5 + (i % 5) * .3);
         ctx.beginPath();
@@ -1933,19 +1935,19 @@ function hitTest(){
 }
 
 const DEATHS = [
-  { id:'crayon', road:1, anim:'drag',    stamp:'MEAT CRAYON!', title:'Meat crayon.',
-    kick:['MEDIUM · WAXY','ONE CONTINUOUS STROKE','SIGNED, IN LILY'],
-    lines:['MEAT CRAYON. She has drawn a line down the whole street.',
-           'Look at that stroke. Bold. Confident. Made of Lily.',
-           'She is the crayon. The road is the paper. Art is pain.'] },
+  { id:'crayon', road:1, anim:'drag',    stamp:'CHALK ART!', title:'Chalk art.',
+    kick:['MEDIUM · SIDEWALK CHALK','ONE CONTINUOUS STROKE','SIGNED, BY PIP'],
+    lines:['CHALK ART. She has drawn a line down the whole street.',
+           'Look at that stroke. Bold. Confident. Very Pip.',
+           'She is the chalk. The road is the paper. Art is hard.'] },
   { id:'pancake', road:1, anim:'flat',   stamp:'SPLAT!', title:'Oops.',
-    kick:['FULLY LAMINATED','ONE WITH THE ASPHALT'],
-    lines:['Oops. No more Lily.','She has become a decal.',
-           'At least she left a beautiful corpse. Wide, but beautiful.'] },
+    kick:['FULLY LAMINATED','FLAT AS A PANCAKE'],
+    lines:['Oops. Not again, Pip.','She has become a sticker.',
+           'Flat as a pancake. Cartoon rules: she will pop right back up.'] },
   { id:'pop', road:1, anim:'pop',        stamp:'POP!', title:'She popped.',
-    kick:['STRUCTURALLY SURPRISED','EXITED IN ALL DIRECTIONS'],
-    lines:['She popped. I did not know she could do that.',
-           'That was a wet sound and I am not describing it further.'] },
+    kick:['STRUCTURALLY SURPRISED','BOING IN ALL DIRECTIONS'],
+    lines:['She popped like a balloon. I did not know she could do that.',
+           'That was a squeaky toy sound and I am not describing it further.'] },
   { id:'launch', road:1, anim:'launch',  stamp:'YEET!', title:'And she is gone.',
     kick:['ALTITUDE: RUDE','LAST SEEN: UPWARDS'],
     lines:['She has been punted into the next postcode.',
@@ -1953,12 +1955,12 @@ const DEATHS = [
            'That truck did not brake. That truck served.'] },
   { id:'tumble', road:1, anim:'tumble',  stamp:'BONK!', title:'Rolled.',
     kick:['SEVERAL REVOLUTIONS','NO LONGER FACING FORWARD'],
-    lines:['Walk it off! ...She cannot. But walk it off!',
+    lines:['Walk it off! She is seeing stars, but walk it off!',
            'She bounced. Twice. The second one was worse.'] },
   { id:'shoes', road:1, anim:'shoes',    stamp:'CLEAN OUT!', title:'Knocked out of her shoes.',
-    kick:['SHOES: REMAIN','LILY: DOES NOT'],
+    kick:['SHOES: REMAIN','PIP: DOES NOT'],
     lines:['Knocked clean out of her shoes. The shoes are fine.',
-           'Two shoes. No Lily. Classic.'] },
+           'Two shoes. No Pip. Classic.'] },
   { id:'deflate', road:1, anim:'deflate',stamp:'PFFFT.', title:'Deflated.',
     kick:['ALL THE AIR','SLOWLY, THEN GONE'],
     lines:['She is going down like a bouncy castle at closing time.',
@@ -1966,68 +1968,68 @@ const DEATHS = [
   { id:'confetti', road:1, anim:'pop',   stamp:'SURPRISE!', title:'Party.',
     kick:['CELEBRATORY','TECHNICALLY FESTIVE'],
     lines:['She has gone off like a party popper. Nobody clap.',
-           'Confetti. Made of Lily. Do not eat it.'] },
+           'Confetti everywhere. Do not eat it.'] },
   { id:'sandwich', road:1, anim:'flat',  stamp:'PANINI!', title:'Sandwiched.',
     kick:['TWO SLICES','PRESSED, NOT TOASTED'],
-    lines:['Two trucks. One Lily. You do the sandwich math.',
+    lines:['Two trucks. One Pip. You do the sandwich math.',
            'She has been pressed. Beautifully. Like a flower.'] },
   { id:'origami', road:1, anim:'deflate',stamp:'FOLD!', title:'Folded.',
     kick:['CREASED','NEATLY, IN THIRDS'],
     lines:['She has been folded into the infrastructure.',
            'Somebody folded her. Somebody did a very tidy job.'] },
-  { id:'ghost', road:1, anim:'ghost',    stamp:'CLOCKED OFF!', title:'Left the body.',
-    kick:['DEPARTED','UPWARD, SLOWLY','BODY: STILL DOWN THERE'],
-    lines:['Her soul left first. It saw what was coming and it did not wait.',
-           'She is floating off. She is waving. Rude.',
-           'The soul is going up and the rest of her is going nowhere.'] },
-  { id:'fingers', road:1, anim:'fingers', stamp:'FINGER PAINTING!', title:'Finger painting.',
-    kick:['FIVE FINGERS · TEN TOES','ALSO THE LIVER','ALSO THE BUNG','MIXED MEDIA'],
-    lines:['Finger painting! And toe painting. And liver. And bung.',
-           'Every finger got its own lane. The liver did the wide one.',
-           'She has painted the road with parts nobody paints with.',
-           'Ten toes, ten stripes, one liver, one bung. Fridge-worthy.'] },
+  { id:'ghost', road:1, anim:'ghost',    stamp:'BOO!', title:'Spooked right out.',
+    kick:['SPOOKED','UPWARD, SLOWLY','LIKE A CARTOON'],
+    lines:['She got such a fright her cartoon ghost jumped right out.',
+           'Her ghost is floating off. It is waving. Rude.',
+           'Do not worry. In cartoons the ghost always comes back.'] },
+  { id:'fingers', road:1, anim:'fingers', stamp:'PAINT SPILL!', title:'Rainbow road.',
+    kick:['SEVEN COLOURS','ONE PAINT TRUCK','MIXED MEDIA'],
+    lines:['That truck was full of paint. Now the road is a rainbow.',
+           'Every colour got its own lane. Purple did the wide one.',
+           'She has painted the whole road. The council is not thrilled.',
+           'Seven colours, seven stripes, one Pip. Fridge-worthy.'] },
   { id:'decor', road:1, anim:'decor',   stamp:'ROAD DECORATIONS!', title:'Road decorations.',
-    kick:['SEASONAL','HUNG WITH CARE','ONE LILY, EVENLY SPACED'],
-    lines:['Road decorations. Somebody has strung her up the whole lane.',
-           'She is bunting now. Festive, evenly spaced, slightly damp.',
-           'Every lamp post got a bit. Very thoughtful of the truck.',
+    kick:['SEASONAL','HUNG WITH CARE','EVENLY SPACED'],
+    lines:['Road decorations. The truck has strung bunting up the whole lane.',
+           'Bunting everywhere. Festive, evenly spaced, slightly damp.',
+           'Every lamp post got a flag. Very thoughtful of the truck.',
            'The council will take these down in January.'] },
-  { id:'worms', road:1, anim:'worms',   stamp:'WORM FOOD!', title:'Worm food.',
-    kick:['DOWNWARD · DELICIOUS','SOIL: ENRICHED','THE WORMS ARE UP'],
-    lines:['Worm food. They came up for her before she even went down.',
+  { id:'worms', road:1, anim:'worms',   stamp:'WORM PARTY!', title:'Worm party.',
+    kick:['DOWNWARD · WIGGLY','SOIL: ENRICHED','THE WORMS ARE UP'],
+    lines:['Worm party. They all came up to say hello.',
            'The worms are queueing. The worms have been waiting all game.',
-           'She is compost with a hair ribbon.',
-           'Good news for the soil. Bad news for everyone else.'] },
-  { id:'cake', road:1, anim:'cake',     stamp:'INSIDE OUT CAKE!', title:'Pineapple inside out cake.',
+           'The worms want a selfie with her.',
+           'Good news for the worms. Bad news for her afternoon.'] },
+  { id:'cake', road:1, anim:'cake',     stamp:'UPSIDE DOWN CAKE!', title:'Pineapple upside down cake.',
     kick:['GLAZED','SERVES TWELVE','TURNED OUT ONTO THE PLATE'],
-    lines:['Pineapple inside out cake. The outside is now the inside.',
-           'Turned out onto the road, still warm, cherry on top.',
+    lines:['Pineapple upside down cake. And Pip, upside down.',
+           'She landed face-first in a cake, still warm, cherry on top.',
            'That is a bake. That is a whole bake.',
            'Somebody has put a cherry on her. That is the worst part.'] },
-  { id:'vulture', road:1, anim:'vulture', stamp:'VULTURE BUFFET!', title:'Vulture buffet.',
-    kick:['ALL YOU CAN EAT','BIRDS: THREE','TIPPING NOT REQUIRED'],
-    lines:['Vulture buffet. They were circling before the truck arrived.',
-           'Three vultures. One Lily. No queue.',
-           'They have started with the good bits. They always do.',
+  { id:'vulture', road:1, anim:'vulture', stamp:'PIGEON PILE-ON!', title:'Pigeon pile-on.',
+    kick:['ALL YOU CAN EAT','BIRDS: THREE','CRUMBS: EVERYWHERE'],
+    lines:['Pigeons. They smelled her sandwich before the truck arrived.',
+           'Three pigeons. One sandwich. No queue.',
+           'They have gone for the crusts first. They always do.',
            'The birds knew. The birds always know.'] },
-  { id:'mist', road:1, anim:'mist',     stamp:'RED MIST!', title:'Red mist.',
-    kick:['FINELY ATOMISED','AIRBORNE','DO NOT INHALE'],
-    lines:['Red mist. She is weather now.',
-           'She has gone fine. Very fine. Breathe through your mouth.',
-           'That was a Lily. That is now a light drizzle.',
-           'The whole lane got a bit of her. Evenly.'] },
-  { id:'tender', road:1, anim:'flat',   stamp:'TENDERISED!', title:'Tenderised.',
-    kick:['WELL BEATEN','REST FOR TEN MINUTES','FOOD SAFE: NO'],
-    lines:['Tenderised. Beautifully. A chef would weep.',
-           'Beaten flat, rested, and absolutely not served.',
-           'She has been worked over like a cheap cut.'] },
-  { id:'mince', road:1, anim:'pop',     stamp:'MINCED!', title:'Minced.',
-    kick:['THROUGH THE GRILLE','MEDIUM COARSE','ONE PASS'],
-    lines:['Straight through the grille. That is a mince.',
-           'One pass. Medium coarse. Do not ask what for.',
-           'She went in as a girl and came out as a texture.'] },
+  { id:'mist', road:1, anim:'mist',     stamp:'GLITTER BOMB!', title:'Glitter bomb.',
+    kick:['FINELY SPARKLED','AIRBORNE','DO NOT INHALE'],
+    lines:['Glitter bomb. She is weather now.',
+           'That truck was full of glitter. You will be finding it for weeks.',
+           'That was a Pip. That is now a light sparkle.',
+           'The whole lane got a bit of glitter. Evenly.'] },
+  { id:'tender', road:1, anim:'flat',   stamp:'BONK!', title:'Bonked flat.',
+    kick:['WELL BOUNCED','REST FOR TEN MINUTES','ICE PACK: YES'],
+    lines:['Bonked flat. Beautifully. A cartoon would weep.',
+           'Squashed flat, peeled up, and absolutely not happy about it.',
+           'She has been flattened like a cartoon coyote.'] },
+  { id:'mince', road:1, anim:'pop',     stamp:'SUDS!', title:'Car washed.',
+    kick:['THROUGH THE CAR WASH','EXTRA FOAM','ONE PASS'],
+    lines:['Straight through the car wash. That is a full rinse.',
+           'One pass. Extra foam. She is very clean and very cross.',
+           'She went in as a girl and came out as a bubble bath.'] },
   { id:'yoink', heli:1, anim:'up',       stamp:'YOINK!', title:'Airlifted.',
-    kick:['ALTITUDE ACQUIRED','NO FLIGHT PLAN','WINCHED','CARGO: ONE LILY'],
+    kick:['ALTITUDE ACQUIRED','NO FLIGHT PLAN','WINCHED','CARGO: ONE PIP'],
     lines:['A hook came down. A hook went up. She was attached to the hook.',
            'The helicopter has taken her. That is a helicopter problem now.',
            'Straight up, no warning, no paperwork. Very rude aviation.',
@@ -2038,13 +2040,13 @@ const DEATHS = [
     lines:['Collected. Like laundry. From a great height.',
            'The searchlight found her and the sky took her.',
            'That is not a rescue. Nobody asked for a rescue.'] },
-  { id:'chomp', graboid:1, anim:'down',  stamp:'CHOMP!', title:'Eaten.',
+  { id:'chomp', graboid:1, anim:'down',  stamp:'GULP!', title:'Gulped.',
     kick:['SUBTERRANEAN','GONE UNDERGROUND','THREE-PART BEAK','DIRT: DISTURBED'],
     lines:['It came up. It opened in three directions. It closed.',
-           'The ground ate her. The ground is full now.',
+           'The ground gulped her down. It will spit her out later, cartoon-style.',
            'That thing has a beak that opens like a flower. A horrible flower.',
            'Tremors. In this economy.',
-           'It has gone back down. It is not finished. It is just full.'] },
+           'It has gone back down. It is not finished. It is just thinking.'] },
   { id:'sink', graboid:1, anim:'down',   stamp:'GLORP!', title:'Swallowed.',
     kick:['DOWNWARD','NO FORWARDING ADDRESS','SOIL: SATED'],
     lines:['She went under like a coin down a drain.',
@@ -2117,7 +2119,7 @@ function die(car){
   setTimeout(() => {
     if (spent > 0){ respawn(); return; }
     const line = (G.pieces === 6 || G.pieces === 7) && Math.random() < .3
-      ? `Six! ${G.pieces === 7 ? 'Seven!' : 'Six!'} Pieces of Lily!`.replace('Pieces of Lily', 'Pieces of ' + nm())
+      ? `Six! ${G.pieces === 7 ? 'Seven!' : 'Six!'} She is seeing stars!`
       : Math.random() < .78 ? pick(D.lines)
       : pick(pick([LINES.beauty, LINES.walkit, LINES.bandage]));
     Voice.say(line, { rate: .92, pitch: .8 });
@@ -2129,7 +2131,7 @@ function die(car){
     Voice.shush();
     setTimeout(() => Voice.say(pick(LINES.lastlife), { rate: .98 }), 2200);
     $('deadStats').innerHTML =
-      `<span style="color:var(--sun)">${subst(G.pieces + ' PIECES OF LILY')}</span><br>` +
+      `<span style="color:var(--sun)">${G.pieces + ' STARS SEEN'}</span><br>` +
       `LANES CROSSED <b>${G.score}</b> · COINS <b>+${G.coins}</b> · BEST <b>${SV.best}</b>`;
     show('pDead');
     G.phase = 'dead';
@@ -2388,7 +2390,7 @@ function openFits(){
       Music.unlock();
       Voice.say(f.quip || pick(LINES.fit), { rate: 1.02 });
     } else {
-      Voice.say(`That one costs ${f.cost} coins. Lily is ${f.cost - SV.coins} short.`, { rate: 1.05 });
+      Voice.say(`That one costs ${f.cost} coins. Pip is ${f.cost - SV.coins} short.`, { rate: 1.05 });
     }
     openFits();
   }));

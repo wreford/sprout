@@ -81,11 +81,11 @@ function saveRecord(rec) {
 var COLORS = ["red","blue","green","yellow"];
 var COLOR_HEX = {red:"#e53e3e",blue:"#3b82f6",green:"#22c55e",yellow:"#eab308",wild:"#9333ea"};
 var GROSS_NAMES = [
-  "Booger","Fart","Vomit","Earwax","Toenail","Armpit","Skidmark","Diarrhea","Snot","Pimple",
-  "Mucus","Bellybutton Lint","Toe Jam","Eye Crust","Spit","Drool","Dandruff","Sweat Stain","Hairball","Smegma"
+  "Soggy Cereal","Wet Sock","Stinky Cheese","Brussels Sprout","Mud Puddle","Slime","Cold Spaghetti","Burnt Toast","Pickle Juice","Old Banana",
+  "Bug in Soup","Sticky Gum","Fishy Fish","Sour Milk","Lumpy Oatmeal","Raw Onion","Squishy Tomato","Jiggly Jelly","Hairball","Spider Web"
 ];
-var GROSS_EMOJIS = ["🤢","💨","🤮","👂","🦶","🫁","💩","🚽","🤧","😖","🦠","🫃","🧟","👁️","💦","🤤","❄️","💧","🐱","🧀"];
-var SPECIAL_NAMES = {skip:"Blocked Toilet 🚫",reverse:"Reverse Flush 🔄",draw2:"Double Dookie +2 💩💩"};
+var GROSS_EMOJIS = ["🥣","🧦","🧀","🥬","🟤","🟢","🍝","🍞","🥒","🍌","🪲","🍬","🐟","🥛","🥄","🧅","🍅","🍮","🐱","🕸️"];
+var SPECIAL_NAMES = {skip:"Spilled Milk 🚫",reverse:"Boomerang Broccoli 🔄",draw2:"Double Sprouts +2 🥬🥬"};
 var WILD_NAMES = ["Mystery Stain 🌈","Unidentified Slime 🌈"];
 
 // Build deck
@@ -137,7 +137,7 @@ var PLAY_MSGS = [
   "Horrifying.","Nobody asked for that.","Foul play!","Gag reflex activated.","That's vile."
 ];
 var WIN_MSGS = ["You win! Time to wash your hands.","Victory smells sweet... unlike these cards.","Eww-No champion! Gross."];
-var LOSE_MSGS = ["You lost. Fitting, really.","AI wins. Even grosser.","Defeated by diarrhea cards."];
+var LOSE_MSGS = ["You lost. Fitting, really.","AI wins. Even grosser.","Defeated by soggy cereal."];
 function pick(a){return a[Math.floor(Math.random()*a.length)];}
 
 // ── Card Component
@@ -445,7 +445,7 @@ function Game(props) {
 
   var applyCardEffect = function(card, player, hand) {
     if (card.type === "skip") {
-      setMessage(player === "player" ? "Toilet blocked! AI skipped! 🚫" : "You're blocked! 🚫");
+      setMessage(player === "player" ? "Milk spilled! AI skipped! 🚫" : "You're blocked! 🚫");
       sndSkip();
       if (player === "player") { setTimeout(function(){setTurn("player");setMessage("Your turn again!");}, 1000); }
       else { setTurn("player"); }
@@ -453,7 +453,7 @@ function Game(props) {
     }
     if (card.type === "reverse") {
       setDirection(function(d){return d*-1;});
-      setMessage("Reverse flush! 🔄");
+      setMessage("Boomerang broccoli! 🔄");
       if (player === "player") { setTimeout(function(){setTurn("player");setMessage("Your turn again!");}, 1000); }
       else { setTurn("player"); }
       return;
@@ -463,14 +463,14 @@ function Game(props) {
         var result = drawCard(deck, 2);
         setAiHand(function(h){return h.concat(result.cards);});
         setDeck(result.newDeck);
-        setMessage("AI draws 2! Double dookie! 💩💩");
+        setMessage("AI draws 2! Double sprouts! 🥬🥬");
         sndFart();
         setTimeout(function(){setTurn("player");setMessage("Your turn again!");}, 1200);
       } else {
         var result = drawCard(deck, 2);
         setPlayerHand(function(h){return h.concat(result.cards);});
         setDeck(result.newDeck);
-        setMessage("You draw 2! Gross! 💩💩");
+        setMessage("You draw 2! Yuck! 🥬🥬");
         sndFart();
         setTurn("ai");
       }
@@ -729,12 +729,12 @@ function Splash(props) {
       <div style={{fontSize:"4rem"}}>🤮</div>
       <div style={{fontFamily:"var(--font-mono)",fontSize:"clamp(2rem,10vw,3rem)",fontWeight:800,letterSpacing:"0.06em",color:"var(--wild)"}}>EWW-NO!</div>
       <div style={{fontSize:"0.85rem",color:"var(--dim)",maxWidth:300,textAlign:"center",lineHeight:1.6}}>
-        UNO but every card is something disgusting. Same rules. Match color or number. First to empty wins.
+        UNO but every card is something yucky. Same rules. Match color or number. First to empty wins.
       </div>
       <div style={{fontSize:"0.7rem",color:"var(--dim)",fontFamily:"var(--font-mono)",textAlign:"center",lineHeight:1.8,maxWidth:280}}>
-        🚫 Skip = Blocked Toilet<br/>
-        🔄 Reverse = Reverse Flush<br/>
-        +2 = Double Dookie<br/>
+        🚫 Skip = Spilled Milk<br/>
+        🔄 Reverse = Boomerang Broccoli<br/>
+        +2 = Double Sprouts<br/>
         🌈 Wild = Mystery Stain<br/>
         +4 = Unidentified Slime
       </div>

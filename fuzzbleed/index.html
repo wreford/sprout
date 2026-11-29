@@ -1700,12 +1700,12 @@ const QUIZZES=[
     :N<=10?["The Prank Villain",`${it(1)[0].toUpperCase()+it(1).slice(1)}, ${it(2)} and ${it(3)} on top. This isn't a milkshake. It's a revenge plan. What did they do to you?`]
     :["Friendship Status: Ended",`Old eggnog, ${it(1)}, ${it(2)} and you handed it over with ${it(4)}. Your friend is drafting a strongly worded note. Run.`];
    return {t:R[0],d:R[1]}}},
- {id:"petsocio",kind:"personality",tags:["kids"],title:"Is Your Pet A Sociopath? Take This Test To Find Out",dek:"That cat knocked the glass off the table on purpose. Answer six questions about your pet and we'll tell you how worried to be.",badge:"Viral",author:"Fuzz",
+ {id:"petsocio",kind:"personality",tags:["kids"],title:"Is Your Pet A Secret Mastermind? Take This Test To Find Out",dek:"That cat knocked the glass off the table on purpose. Answer six questions about your pet and we'll tell you how worried to be.",badge:"Viral",author:"Fuzz",
   results:{
    angel:{t:"Pure Angel",d:"Your pet is loyal, loving and has never done one thing wrong in its whole life. Scientists should study it. Keep an eye on it anyway."},
    goof:{t:"Lovable Goofball",d:"Your pet isn't evil, just deeply silly. It has chased its own tail into a wall and would happily do it again. No danger here."},
-   schemer:{t:"Snack Criminal",d:"Your pet isn't a sociopath, but it is running a long con. Every cute face is a plan. Every plan ends in snacks."},
-   socio:{t:"Certified Sociopath",d:"Your pet knows exactly what it's doing. The glass falling off the table was a message. Sleep with one eye open. Love it anyway."}},
+   schemer:{t:"Snack Criminal",d:"Your pet isn't a mastermind, but it is running a long con. Every cute face is a plan. Every plan ends in snacks."},
+   socio:{t:"Certified Mastermind",d:"Your pet knows exactly what it's doing. The glass falling off the table was a message. Sleep with one eye open. Love it anyway."}},
   qs:[
    {q:"You come home. Your pet:",a:[["Runs to the door, overjoyed",{angel:3}],["Is asleep in the laundry basket",{goof:3}],["Is sitting exactly where you left it. Suspicious.",{schemer:3}],["Makes eye contact while knocking a glass off the table",{socio:3}],["Has rearranged the couch cushions",{goof:1,schemer:2}],["Acts like you've never met",{socio:2,schemer:1}]]},
    {q:"You're sad. Your pet:",a:[["Snuggles up and stays all night",{angel:3}],["Brings you a sock",{goof:3}],["Eats your snack while you're distracted",{schemer:3}],["Watches from across the room, blinking slowly",{socio:3}],["Sits on your homework",{goof:2,socio:1}],["Licks your tears, then your sandwich",{angel:2,schemer:1}]]},
@@ -1728,8 +1728,8 @@ const QUIZZES=[
    {q:"What comes next? 1, 1, 2, 3, 5, 8, ...",a:["11","12","13","16"],c:2,why:"13. Each number is the sum of the two before it."},
    {q:"Which word means the opposite of scarce?",a:["Rare","Plentiful","Tiny","Hidden"],c:1,why:"Plentiful. Scarce means there's hardly any."},
    {q:"5 machines take 5 minutes to make 5 widgets. How long would 100 machines take to make 100 widgets?",a:["100 minutes","5 minutes","20 minutes","1 minute"],c:1,why:"5 minutes. Each machine makes one widget in 5 minutes, no matter how many machines there are."}]},
- {id:"fq2",kind:"trivia",fq:true,fqTop:160,tags:["games"],title:"Jack Broke Our Last One - Smart Ass",dek:"The FQ Test, part two. Jack got a perfect score on the first one and has not stopped talking about it. So here are 24 harder questions: sequences, logic traps, trick questions and a clock. Good luck, Jack.",badge:"Viral",author:"Fuzz",
-  tiers:[[0,"Room Temperature (Again)","The first test was easier. Maybe go back and feel good about yourself."],[4,"Normal Human (Jack Is Not Impressed)","Solid, respectable, and Jack is already typing a smug message about it."],[6,"Annoyingly Sharp","You caught most of the traps. People who ask you riddles regret it."],[8,"Big Brain, Big Mouth","You're in Jack territory now. Please don't make it your whole personality."],[10,"You Broke This One Too","A perfect test. Fuzz is building a third one. It will be worse."]],
+ {id:"fq2",kind:"trivia",fq:true,fqTop:160,tags:["games"],title:"Someone Broke Our Last One - Brain Buster",dek:"The FQ Test, part two. Somebody got a perfect score on the first one and has not stopped talking about it. So here are 24 harder questions: sequences, logic traps, trick questions and a clock. Good luck.",badge:"Viral",author:"Fuzz",
+  tiers:[[0,"Room Temperature (Again)","The first test was easier. Maybe go back and feel good about yourself."],[4,"Normal Human (Fuzz Is Not Impressed)","Solid, respectable, and Fuzz is already typing a smug message about it."],[6,"Annoyingly Sharp","You caught most of the traps. People who ask you riddles regret it."],[8,"Big Brain, Big Mouth","You're in big-brain territory now. Please don't make it your whole personality."],[10,"You Broke This One Too","A perfect test. Fuzz is building a third one. It will be worse."]],
   qs:[
    {q:"What comes next? 2, 6, 12, 20, 30, ...",a:["40","42","44","36"],c:1,why:"42. The gaps go 4, 6, 8, 10, so the next gap is 12."},
    {q:"What comes next? 2, 3, 5, 7, 11, 13, ...",a:["15","16","17","19"],c:2,why:"17. These are the prime numbers, and 15 and 16 aren't prime."},
@@ -1755,7 +1755,7 @@ const QUIZZES=[
    {q:"How many months have 28 days?",a:["1","2","6","All 12"],c:3,why:"All 12. Every month has at least 28 days."},
    {q:"Which one doesn't belong?",a:["Cube","Sphere","Pyramid","Square"],c:3,why:"Square. It's flat. The others are solid 3D shapes."},
    {q:"A brick weighs 1 kilogram plus half a brick. How much does the whole brick weigh?",a:["1.5 kilograms","2 kilograms","3 kilograms","1 kilogram"],c:1,why:"2 kilograms. If half a brick plus 1 kg is a whole brick, then half a brick is 1 kg."}]},
- {id:"gameocd",kind:"build",shape:"fighter",game:true,tags:["games","kids"],title:"How Video Game OCD Are You? Build A Fighter, Then Fight Fuzz",dek:"Five questions about how you play. Every answer builds your fighter. Then you get to actually fight with it.",badge:"Games",author:"Fuzz",
+ {id:"gameocd",kind:"build",shape:"fighter",game:true,tags:["games","kids"],title:"How Tidy A Gamer Are You? Build A Fighter, Then Fight Fuzz",dek:"Five questions about how you play. Every answer builds your fighter. Then you get to actually fight with it.",badge:"Games",author:"Fuzz",
   qs:[
    {q:"How is your inventory organized?",n:[3,3,1,0,3,0],a:[["By type, then by rarity","#1e88e5"],["By color","#e53935"],["Most useful stuff first","#43a047"],["Chaos. Pure chaos.","#ff9800"],["I sort it, then sort it again","#8e24aa"],["I never pick anything up","#9e9e9e"]]},
    {q:"Your game volume is set to:",n:[3,2,0,0,3,2],a:[["Exactly 50","#212121"],["An even number. Always.","#ff4081"],["Whatever it was when I started","#f1c27d"],["Muted. I play my own music.","#ffeb3b"],["Music 70, effects 60, voices 80","#6d4c41"],["A number ending in 0 or 5","#90a4ae"]]},

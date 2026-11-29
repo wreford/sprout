@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
-  <title>Loggle 💩</title>
+  <title>Loggle 🪵</title>
   <style>
     :root{--font-sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;--font-mono:ui-monospace,"SF Mono",Menlo,Monaco,Consolas,monospace;--bg:#1a1207;--bg2:#2a1f0f;--bg3:#3d2e14;--border:#5c4420;--text:#f5e6c8;--dim:#a08b5c;--brown:#8b6914;--gold:#d4a017;--poop:#6b4c11;--green:#4ade80;--red:#ef4444}
     *{box-sizing:border-box;margin:0;padding:0}
@@ -242,45 +242,45 @@ function isNewHighScore(score) {
 
 // ── Humor
 var POOP_MSGS = [
-  "Nice one! 💩",
+  "Nice one! 🪵",
   "That's a solid log... I mean word.",
   "Productive session!",
-  "You're on a roll! (toilet roll)",
+  "You're on a roll!",
   "Dropping words like bombs 💣",
-  "The porcelain throne delivers!",
+  "The word mine delivers!",
   "That word just fell right out.",
-  "Your bowels of knowledge overflow!",
-  "Smooth operator! 🧻",
+  "Your brain is overflowing!",
+  "Smooth operator! ✨",
   "That one slid right out!",
-  "Peak bathroom performance!",
-  "Verbal diarrhea... the good kind!",
+  "Peak word performance!",
+  "A word avalanche... the good kind!",
 ];
 var BAD_MSGS = [
-  "That's not gonna flush.",
-  "Constipated guess.",
-  "Push harder next time.",
+  "That's not gonna fly.",
+  "Wobbly guess.",
+  "Try harder next time.",
   "That one's stuck.",
-  "Not even with a plunger.",
-  "Jackson uses the litterbox better.",
+  "Not even close.",
+  "Jackson spells better than that.",
   "Wipe that guess away.",
-  "Needs more fiber.",
-  "That word is full of crap.",
-  "Even the toilet rejected that.",
+  "Needs more vowels.",
+  "That word is full of beans.",
+  "Even the dictionary rejected that.",
 ];
 var TIME_MSGS = [
-  "Your legs are going numb...",
-  "HR wants to know where you are.",
-  "That's a long bathroom break.",
-  "Phone battery: dying. Legs: dead.",
-  "Your coworkers are suspicious.",
+  "Your brain is getting warm...",
+  "Your snack is getting cold.",
+  "That's a long think.",
+  "Phone battery: dying. Brain: thriving.",
+  "Your family is getting suspicious.",
 ];
 var END_MSGS = [
-  "Remember to flush! 🚽",
-  "Wash your hands! 🧼",
-  "Stand up slowly. Blood flow matters.",
+  "Great game! 🎉",
+  "Stretch those fingers! 🖐️",
+  "Stand up and do a little dance.",
   "That was... productive.",
   "Jackson would be proud. Maybe.",
-  "Achievement unlocked: Bathroom Break Champion",
+  "Achievement unlocked: Word Hunt Champion",
 ];
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
@@ -331,7 +331,7 @@ function Game(props) {
         if (t <= 1) { setGameOver(true); sndFlush(); return 0; }
         if (t === 60) setTimeMsg(pick(TIME_MSGS));
         if (t === 30) setTimeMsg("30 seconds! PUSH!");
-        if (t === 10) setTimeMsg("💩 FINAL PUSH!");
+        if (t === 10) setTimeMsg("🪵 FINAL PUSH!");
         return t - 1;
       });
     }, 1000);
@@ -379,7 +379,7 @@ function Game(props) {
     selected.forEach(function(tileIdx, i) { triggerGlow(tileIdx, i * 80); });
 
     if ((found.length + 1) % 5 === 0) {
-      fetchGif("poop emoji funny").then(function(g) { setGif(g); setTimeout(function(){setGif(null);},3000); });
+      fetchGif("happy log funny").then(function(g) { setGif(g); setTimeout(function(){setGif(null);},3000); });
     }
   };
 
@@ -449,8 +449,8 @@ function Game(props) {
   if (gameOver) {
     return (
       <div style={{height:"100%",display:"flex",flexDirection:"column",alignItems:"center",padding:"1rem",gap:"0.6rem",overflow:"auto"}}>
-        <div style={{fontSize:"3rem"}} className="plop">🚽</div>
-        <div style={{fontFamily:"var(--font-mono)",fontSize:"1.8rem",fontWeight:800,color:"var(--gold)"}}>FLUSH!</div>
+        <div style={{fontSize:"3rem"}} className="plop">⏰</div>
+        <div style={{fontFamily:"var(--font-mono)",fontSize:"1.8rem",fontWeight:800,color:"var(--gold)"}}>TIME!</div>
         {isNewHS && <div style={{fontFamily:"var(--font-mono)",fontSize:"0.9rem",fontWeight:800,color:"var(--green)",textShadow:"0 0 10px rgba(74,222,128,0.5)"}} className="plop">🏆 NEW HIGH SCORE! 🏆</div>}
         <div style={{fontFamily:"var(--font-mono)",fontSize:"0.82rem",color:"var(--dim)",textAlign:"center"}}>{pick(END_MSGS)}</div>
         <div style={{background:"var(--bg2)",border:"1px solid var(--border)",borderRadius:10,padding:"14px 20px",display:"flex",gap:18,fontSize:"0.7rem",fontFamily:"var(--font-mono)",color:"var(--dim)"}}>
@@ -499,7 +499,7 @@ function Game(props) {
           </div>
         )}
 
-        <button onClick={props.onRestart} style={{marginTop:4,background:"var(--poop)",border:"2px solid var(--gold)",borderRadius:8,padding:"12px 28px",color:"var(--gold)",fontFamily:"var(--font-mono)",fontSize:"0.9rem",fontWeight:700,cursor:"pointer"}}>💩 GO AGAIN</button>
+        <button onClick={props.onRestart} style={{marginTop:4,background:"var(--poop)",border:"2px solid var(--gold)",borderRadius:8,padding:"12px 28px",color:"var(--gold)",fontFamily:"var(--font-mono)",fontSize:"0.9rem",fontWeight:700,cursor:"pointer"}}>🪵 GO AGAIN</button>
         <a href="../index.html" style={{fontSize:"0.7rem",color:"var(--dim)",fontFamily:"var(--font-mono)",textDecoration:"none",marginBottom:16}}>← back to taskiap.com</a>
       </div>
     );
@@ -513,7 +513,7 @@ function Game(props) {
 
       {}
       <div style={{display:"flex",alignItems:"center",gap:8,width:"100%",maxWidth:380,padding:"4px 6px",marginBottom:4}}>
-        <span style={{fontSize:"1.3rem"}}>💩</span>
+        <span style={{fontSize:"1.3rem"}}>🪵</span>
         <span style={{fontFamily:"var(--font-mono)",fontSize:"1.1rem",fontWeight:800,letterSpacing:"0.06em",color:"var(--gold)"}}>LOGGLE</span>
         <span style={{fontFamily:"var(--font-mono)",fontSize:"0.9rem",fontWeight:700,color:time<=30?"var(--red)":"var(--text)",marginLeft:"auto"}}>{fmtTime(time)}</span>
         <span style={{fontFamily:"var(--font-mono)",fontSize:"0.8rem",color:"var(--gold)",fontWeight:700}}>{score}pts</span>
@@ -582,13 +582,13 @@ function Game(props) {
 
       {}
       <div style={{margin:"6px 0",fontSize:"0.65rem",fontFamily:"var(--font-mono)",color:"var(--dim)",maxWidth:320,textAlign:"center",lineHeight:1.8,flex:"1",overflow:"auto"}}>
-        {found.map(function(w,i){return <span key={i} className="plop" style={{display:"inline-block",background:"var(--bg3)",border:"1px solid var(--border)",borderRadius:4,padding:"2px 5px",margin:2}}>{w} 💩</span>;})}
+        {found.map(function(w,i){return <span key={i} className="plop" style={{display:"inline-block",background:"var(--bg3)",border:"1px solid var(--border)",borderRadius:4,padding:"2px 5px",margin:2}}>{w} 🪵</span>;})}
       </div>
 
       {}
       <div style={{display:"flex",gap:4,paddingBottom:8,width:"100%",maxWidth:380}}>
         <button onClick={function(){onKey("BACKSPACE");}} style={{flex:1,height:44,borderRadius:6,border:"none",background:"var(--bg3)",color:"var(--red)",fontFamily:"var(--font-mono)",fontSize:"0.8rem",fontWeight:700,cursor:"pointer"}}>⌫</button>
-        <button onClick={function(){if(current.length>=3)submitWord(current);setCurrent("");setSelected([]);}} style={{flex:3,height:44,borderRadius:6,border:submitFlash?"2px solid var(--green)":"2px solid var(--gold)",background:submitFlash?"rgba(74,222,128,0.2)":"var(--poop)",color:submitFlash?"var(--green)":"var(--gold)",fontFamily:"var(--font-mono)",fontSize:"0.95rem",fontWeight:800,letterSpacing:"0.1em",cursor:"pointer",transition:"all 0.15s"}}>SUBMIT 💩</button>
+        <button onClick={function(){if(current.length>=3)submitWord(current);setCurrent("");setSelected([]);}} style={{flex:3,height:44,borderRadius:6,border:submitFlash?"2px solid var(--green)":"2px solid var(--gold)",background:submitFlash?"rgba(74,222,128,0.2)":"var(--poop)",color:submitFlash?"var(--green)":"var(--gold)",fontFamily:"var(--font-mono)",fontSize:"0.95rem",fontWeight:800,letterSpacing:"0.1em",cursor:"pointer",transition:"all 0.15s"}}>SUBMIT 🪵</button>
         <button onClick={function(){setCurrent("");setSelected([]);}} style={{flex:1,height:44,borderRadius:6,border:"none",background:"var(--bg3)",color:"var(--dim)",fontFamily:"var(--font-mono)",fontSize:"0.7rem",fontWeight:700,cursor:"pointer"}}>CLR</button>
       </div>
     </div>
@@ -600,19 +600,19 @@ function Splash(props) {
   var [gif, setGif] = useState(null);
   var [duration, setDuration] = useState(120);
   var highScores = getHighScores();
-  useEffect(function(){fetchGif("poop emoji").then(setGif);},[]);
+  useEffect(function(){fetchGif("happy log").then(setGif);},[]);
 
   var durations = [
-    { label: "1 min", value: 60, emoji: "💨" },
-    { label: "2 min", value: 120, emoji: "💩" },
-    { label: "3 min", value: 180, emoji: "🪠" },
+    { label: "1 min", value: 60, emoji: "⚡" },
+    { label: "2 min", value: 120, emoji: "🪵" },
+    { label: "3 min", value: 180, emoji: "🌲" },
   ];
 
   return (
     <div style={{height:"100%",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"2rem",gap:"0.8rem",overflow:"auto"}}>
-      {gif ? <img src={gif} alt="" style={{width:140,height:100,objectFit:"cover",borderRadius:12,border:"1px solid var(--border)"}}/> : <div style={{fontSize:"3.5rem"}} className="float">💩</div>}
+      {gif ? <img src={gif} alt="" style={{width:140,height:100,objectFit:"cover",borderRadius:12,border:"1px solid var(--border)"}}/> : <div style={{fontSize:"3.5rem"}} className="float">🪵</div>}
       <div style={{fontFamily:"var(--font-mono)",fontSize:"clamp(2rem,10vw,3rem)",fontWeight:800,letterSpacing:"0.08em",color:"var(--gold)"}}>LOGGLE</div>
-      <div style={{fontSize:"0.82rem",color:"var(--dim)",textAlign:"center",maxWidth:280,lineHeight:1.5}}>Poop-themed Boggle. Find words on the grid before time runs out. Best played on the throne. 🚽</div>
+      <div style={{fontSize:"0.82rem",color:"var(--dim)",textAlign:"center",maxWidth:280,lineHeight:1.5}}>Log-themed Boggle. Find words on the grid before time runs out. Best played by a cozy campfire. 🔥</div>
       <div style={{fontSize:"0.7rem",color:"var(--dim)",fontFamily:"var(--font-mono)",textAlign:"center",lineHeight:1.8,maxWidth:260}}>
         <b>3 letters</b> = 1pt &nbsp; <b>4</b> = 2pt &nbsp; <b>5+</b> = 4pt<br/>
         Swipe tiles or type. See all missed words at the end!
@@ -639,7 +639,7 @@ function Splash(props) {
       </div>
 
       <button onClick={function(){props.onStart(duration);}} style={{marginTop:4,background:"var(--poop)",border:"2px solid var(--gold)",borderRadius:10,padding:"14px 32px",color:"var(--gold)",fontFamily:"var(--font-mono)",fontSize:"1rem",fontWeight:800,letterSpacing:"0.1em",cursor:"pointer"}}>
-        💩 DROP IN
+        🪵 DROP IN
       </button>
 
       {}

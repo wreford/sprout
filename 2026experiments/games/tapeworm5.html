@@ -586,7 +586,7 @@ var BRIT_TANGENTS = [
   "Martha Stewart's tapeworm has a tastefully decorated section of intestine. Throw pillows and everything.",
   "Apparently, in some cultures, having a tapeworm is considered good luck. Those cultures are wrong.",
   "The tapeworm economy runs on violence and coins. Which is also how most video games work. And some governments.",
-  "If Tyler wrote a memoir, it would be called Fifty Shades of Brown. The sequel: Around the World in Eighty Segments.",
+  "If Tyler wrote a memoir, it would be called The Long and Winding Road. The sequel: Around the World in Eighty Segments.",
   "Dwayne Johnson's tapeworm tried to leave, but couldn't smell what The Rock was cooking. Same as everyone else.",
   "Matt Damon's tapeworm needs to be rescued from every body it enters.",
   "Kanye's tapeworm released an album. It was entirely silent. Critics called it his best work.",
@@ -921,7 +921,7 @@ var BRIT_UNIVERSE = [
   "If all the enemies Tyler has faced across five games stood in a line, it would be the world's most disgusting queue.",
   "Tyler's kill count across all games exceeds most action movie protagonists. He has never received a movie deal.",
   "The immune system from game one would not recognise Tyler now. He is stronger. Faster. More travelled. Still a worm.",
-  "Tyler has been in: a body, another body, Donald's body, a boot, and now the world. His trajectory is consistently upward.",
+  "Tyler has been in: a body, another body, Greg's body, a boot, and now the world. His trajectory is consistently upward.",
   "The coins Tyler has collected across five games, if real, would be worth nothing. They're covered in bile, boot sweat, and space dust."
 ];
 
@@ -984,7 +984,7 @@ var BRIT_ENEMY_LORE = [
   "The alien has evolved beyond human comprehension. Tyler has not evolved beyond worm.",
   "Dark matter: ninety-five percent of the universe is things we cannot see. Tyler fights it anyway.",
   "The mini-boss Kiwi Assassin: named for the fruit, moves like the bird. Deadly as itself.",
-  "Orange President Poop returns across multiple games. He is Tyler's most persistent nemesis.",
+  "Orange Blob returns across multiple games. He is Tyler's most persistent nemesis.",
   "The Tempura Titan: crispy on the outside, murderous on the inside.",
   "The Sewer Gargoyle has guarded these tunnels for centuries. Tyler has been here five minutes.",
   "The Void boss is the absence of everything. Tyler fights nothing. And nothing fights back."
@@ -1477,7 +1477,7 @@ const ENEMY_DEFS = {
   space_debris: { name: 'Space Debris', emoji: '🔩', color: '#808080', hp: 10, speed: 170, radius: 8, xp: 2, coins: 1, behavior: 'swarm' },
 
   // === MINI-BOSS POOL ===
-  orangepoop: { name: 'Orange President Poop', emoji: '💩', color: '#ff8c00', hp: 300, speed: 25, radius: 35, xp: 40, coins: 15, behavior: 'boss', isBoss: true, shoots: true, explodeOnDeath: true },
+  orangepoop: { name: 'Orange Blob', emoji: '🍊', color: '#ff8c00', hp: 300, speed: 25, radius: 35, xp: 40, coins: 15, behavior: 'boss', isBoss: true, shoots: true, explodeOnDeath: true },
   kiwi: { name: 'Kiwi Assassin', emoji: '🥝', color: '#6b8e23', hp: 250, speed: 40, radius: 30, xp: 35, coins: 12, behavior: 'boss', isBoss: true, shoots: true },
   // World mini-bosses
   tempura_titan: { name: 'Tempura Titan', emoji: '🍤', color: '#daa520', hp: 280, speed: 30, radius: 32, xp: 38, coins: 14, behavior: 'boss', isBoss: true, shoots: true },
@@ -1677,7 +1677,7 @@ const SHOP_ITEMS = [
   { id: 'caffeinate', emoji: '☕', name: 'Caffeinated Bile', desc: '+30% fire rate.', cost: 14, apply: () => { player.weapons.forEach(w => { w.level += 0.3; }); } },
   { id: 'coinmult', emoji: '🤑', name: 'Greed Gland', desc: 'Double coin drops.', cost: 10, apply: () => { player.coinMult = (player.coinMult||1) * 2; } },
   { id: 'tiny', emoji: '🔬', name: 'Microscopic Mode', desc: 'Harder to hit. +20% speed.', cost: 8, apply: () => { player.speed *= 1.2; player.tinyMode = true; } },
-  { id: 'orbiter', emoji: '🪐', name: 'Orbiting Turds', desc: 'Orbital damage.', cost: 18, apply: () => { player.orbiters = (player.orbiters||0) + 2; } },
+  { id: 'orbiter', emoji: '🪐', name: 'Orbiting Pebbles', desc: 'Orbital damage.', cost: 18, apply: () => { player.orbiters = (player.orbiters||0) + 2; } },
   { id: 'passport', emoji: '🛂', name: 'Passport Stamp', desc: '+10% all stats.', cost: 14, apply: () => { player.dmgMult *= 1.1; player.speed *= 1.1; player.maxHp += 10; player.hp = Math.min(player.hp + 10, player.maxHp); } },
   { id: 'jetlag', emoji: '😴', name: 'Jet Lag Bomb', desc: 'Enemies sleep 2 sec each wave.', cost: 12, apply: () => { player.melatoninBomb = (player.melatoninBomb||0) + 1; } },
   { id: 'tourist_trap', emoji: '📸', name: 'Tourist Trap', desc: '+30% magnet. Coins everywhere.', cost: 7, apply: () => { player.magnetRange += 40; } },

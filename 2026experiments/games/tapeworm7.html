@@ -262,7 +262,7 @@ var BIOME_DEFS = [
   { id:'intestine',  name:'INTESTINE',    emoji:'\u{1FAB1}', bg:'#1a0a14', v1:'rgba(200,50,100,0.12)', v2:'rgba(255,100,150,0.06)', b:'rgba(200,50,100,0.3)' },
   { id:'stomach',    name:'STOMACH',      emoji:'\u{1F922}', bg:'#1a1a0a', v1:'rgba(200,200,50,0.12)', v2:'rgba(180,180,30,0.08)', b:'rgba(200,200,50,0.3)' },
   { id:'colon',      name:'COLON',        emoji:'\u{1F4A9}', bg:'#1a0a0a', v1:'rgba(139,69,19,0.15)',  v2:'rgba(160,82,45,0.1)',  b:'rgba(139,69,19,0.3)' },
-  { id:'donald',     name:'DONALD',       emoji:'\u{1F34A}', bg:'#1a0f0a', v1:'rgba(255,140,0,0.15)',  v2:'rgba(255,165,0,0.1)',  b:'rgba(255,140,0,0.35)' },
+  { id:'donald',     name:'FAST FOOD',     emoji:'\u{1F34A}', bg:'#1a0f0a', v1:'rgba(255,140,0,0.15)',  v2:'rgba(255,165,0,0.1)',  b:'rgba(255,140,0,0.35)' },
   { id:'boot',       name:'BOOT',         emoji:'\u{1F97E}', bg:'#0a0a12', v1:'rgba(80,80,120,0.15)',  v2:'rgba(60,60,100,0.1)',  b:'rgba(80,80,150,0.3)' },
   { id:'tokyo',      name:'TOKYO',        emoji:'\u{1F5FC}', bg:'#0a0a1a', v1:'rgba(255,0,100,0.15)',  v2:'rgba(0,200,255,0.1)',  b:'rgba(255,0,150,0.35)' },
   { id:'paris',      name:'PARIS',        emoji:'\u{1F5FC}', bg:'#14101a', v1:'rgba(180,150,200,0.12)',v2:'rgba(200,180,220,0.08)',b:'rgba(180,150,200,0.3)' },
@@ -288,14 +288,14 @@ var ENEMY_DEFS = {
   peristalsis: { name:'Peristalsis Wave', emoji:'\u{1F30A}', color:'#3498db', hp:25, speed:120, radius:12, xp:4, coins:2, behavior:'bounce' },
   immune_response: { name:'Immune Response', emoji:'\u{1F9A0}', color:'#ff6347', hp:250, speed:40, radius:30, xp:35, coins:12, behavior:'boss', isBoss:true, shoots:true },
 
-  // Donald/political enemies
-  orange_tweet: { name:'Angry Tweet', emoji:'\u{1F4F1}', color:'#1da1f2', hp:20, speed:140, radius:10, xp:3, coins:1, behavior:'swarm' },
-  fake_news: { name:'Fake News', emoji:'\u{1F4F0}', color:'#ff4500', hp:35, speed:90, radius:14, xp:5, coins:2, behavior:'chase' },
+  // Greg/political enemies
+  orange_tweet: { name:'Angry Chirp', emoji:'\u{1F4F1}', color:'#1da1f2', hp:20, speed:140, radius:10, xp:3, coins:1, behavior:'swarm' },
+  fake_news: { name:'Junk Mail', emoji:'\u{1F4F0}', color:'#ff4500', hp:35, speed:90, radius:14, xp:5, coins:2, behavior:'chase' },
   wall_brick: { name:'Wall Brick', emoji:'\u{1F9F1}', color:'#8b4513', hp:80, speed:30, radius:24, xp:9, coins:3, behavior:'chase' },
-  covfefe: { name:'Covfefe', emoji:'☕', color:'#6f4e37', hp:25, speed:110, radius:12, xp:4, coins:2, behavior:'bounce' },
-  executive_order: { name:'Executive Order', emoji:'\u{1F4DC}', color:'#ffd700', hp:45, speed:60, radius:16, xp:6, coins:3, behavior:'chase', shoots:true },
-  spray_tan: { name:'Spray Tan', emoji:'\u{1F34A}', color:'#ff8c00', hp:30, speed:100, radius:14, xp:5, coins:2, behavior:'chase' },
-  border_wall: { name:'Border Wall Boss', emoji:'\u{1F9F1}', color:'#8b0000', hp:350, speed:20, radius:40, xp:50, coins:20, behavior:'boss', isBoss:true, shoots:true },
+  covfefe: { name:'Coffee Spill', emoji:'☕', color:'#6f4e37', hp:25, speed:110, radius:12, xp:4, coins:2, behavior:'bounce' },
+  executive_order: { name:'Permission Slip', emoji:'\u{1F4DC}', color:'#ffd700', hp:45, speed:60, radius:16, xp:6, coins:3, behavior:'chase', shoots:true },
+  spray_tan: { name:'Orange Soda', emoji:'\u{1F34A}', color:'#ff8c00', hp:30, speed:100, radius:14, xp:5, coins:2, behavior:'chase' },
+  border_wall: { name:'Brick Wall Boss', emoji:'\u{1F9F1}', color:'#8b0000', hp:350, speed:20, radius:40, xp:50, coins:20, behavior:'boss', isBoss:true, shoots:true },
 
   // Tokyo enemies
   sushi_roll: { name:'Sushi Roll', emoji:'\u{1F363}', color:'#ff6b6b', hp:25, speed:130, radius:12, xp:4, coins:2, behavior:'chase' },
@@ -374,7 +374,7 @@ var ENEMY_DEFS = {
   black_hole: { name:'Black Hole Boss', emoji:'\u{1F573}️', color:'#1a1a1a', hp:450, speed:15, radius:50, xp:65, coins:28, behavior:'boss', isBoss:true, shoots:true },
 
   // Mini bosses
-  orangepoop: { name:'Orange Poop', emoji:'\u{1F4A9}', color:'#ff8c00', hp:300, speed:25, radius:35, xp:40, coins:15, behavior:'boss', isBoss:true, shoots:true, explodeOnDeath:true },
+  orangepoop: { name:'Orange Blob', emoji:'🍊', color:'#ff8c00', hp:300, speed:25, radius:35, xp:40, coins:15, behavior:'boss', isBoss:true, shoots:true, explodeOnDeath:true },
   pepto_bismol: { name:'Pepto Bismol', emoji:'\u{1FA77}', color:'#ffb6c1', hp:350, speed:30, radius:36, xp:45, coins:16, behavior:'boss', isBoss:true, shoots:true }
 };
 

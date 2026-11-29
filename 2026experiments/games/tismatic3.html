@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex, nofollow">
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no"/>
-  <title>Tismatic 3: Neon Fusion</title>
+  <title>Neon Runner 3: Neon Fusion</title>
   <style>
     *{margin:0;padding:0;box-sizing:border-box}
     html,body{height:100%;background:#1a0a2a;overflow:hidden;touch-action:manipulation;user-select:none}
@@ -256,7 +256,7 @@ function update(){
 }
 
 function die(){STATE="dying";deathSlowMo=30;deathFade=0;deathCount++;localStorage.setItem("tismatic3-deaths",deathCount);sndDie();speak(DEATH_SPEAK[deathCount%DEATH_SPEAK.length]);
-  // Dramatic particles from Tism
+  // Dramatic particles from the cube
   var colors=[getTheme().neon,getTheme().accent,"#ffffff"];
   for(var i=0;i<30;i++){var a=(i/30)*Math.PI*2,spd=3+Math.random()*8;particles.push({x:player.x+player.size/2,y:player.y+player.size/2,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd-2,life:1,color:colors[Math.floor(Math.random()*colors.length)],size:2+Math.random()*5});}}
 
@@ -299,7 +299,7 @@ function draw(){
 
   if(STATE==="menu"){
     ctx.textAlign="center";ctx.font="bold 34px monospace";ctx.fillStyle=th.neon;ctx.shadowColor=th.neon;ctx.shadowBlur=20;
-    ctx.fillText("TISMATIC 3",W/2,H*0.18);ctx.shadowBlur=0;
+    ctx.fillText("NEON RUNNER 3",W/2,H*0.18);ctx.shadowBlur=0;
     ctx.font="16px monospace";ctx.fillStyle=th.accent;ctx.fillText("NEON FUSION",W/2,H*0.24);
     ctx.font="48px serif";ctx.fillText("\u{1F7EA}",W/2,H*0.35);
     ctx.font="12px monospace";ctx.fillStyle="rgba(255,255,255,0.4)";

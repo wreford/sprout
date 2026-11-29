@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0a0a10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#0a0a10">
-<meta name="description" content="What the f*ck do I eat — one button, one meal. Healthy, fat-ass, or somewhere in between. Free.">
+<meta name="description" content="What do I eat? — one button, one meal. Healthy, comfort food, or somewhere in between. Free.">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="WTF">
+<meta name="apple-mobile-web-app-title" content="What do I eat?">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,900;1,9..144,600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23ff375f'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' font-family='monospace' fill='%23fff' font-weight='700'%3E%F0%9F%8D%9C%3C/text%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ff375f'/%3E%3Cstop offset='1' stop-color='%23ffcc00'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Ctext x='90' y='128' text-anchor='middle' font-size='108' font-family='sans-serif'%3E%F0%9F%8D%9C%3C/text%3E%3C/svg%3E">
-<title>WTF do I eat</title>
+<title>What do I eat?</title>
 <style>
 :root{
   --bg:#0a0a10; --bg2:#12121a; --panel:#191926; --panel2:#22222e; --border:#26262e; --border2:#3a3a48;
@@ -1075,21 +1075,21 @@ const API = 'https://www.themealdb.com/api/json/v1/1';
 const DIETS = {
   any:       { em:'', label:'Any',                sub:'surprise me',                                                cats:null,     btnLabel:'Feed me' },
   virtuous:  { em:'', label:'Actually healthy',   sub:"you'll feel superior for hours",                             cats:['Vegan','Vegetarian','Seafood'],                        btnLabel:'Feed me · veggies' },
-  poor:      { em:'', label:'Poor as hell',       sub:'rent was due yesterday',                                     cats:['Vegetarian','Side','Starter','Breakfast','Miscellaneous','Pasta'],
+  poor:      { em:'', label:'On a budget',        sub:'rent was due yesterday',                                     cats:['Vegetarian','Side','Starter','Breakfast','Miscellaneous','Pasta'],
               mustHaveAny:['Rice','Lentils','Eggs','Potatoes','Beans','Onion','Bread','Oats','Chickpeas','Pasta','Tuna','Cabbage','Carrots','Flour'],
               maxIngredients:8,
               btnLabel:'Feed me · cheap' },
   balanced:  { em:'', label:'Balanced-ish',       sub:'trying, at least',                                            cats:['Chicken','Seafood','Vegetarian','Side','Starter'],     btnLabel:'Feed me · balanced' },
   fasy:      { em:'', label:'Fancy salad',        sub:'goat cheese and rocket, obviously',                           cats:['Vegetarian','Starter','Side'],                         btnLabel:'Feed me · fancy' },
   comfort:   { em:'', label:'Comfort food',       sub:'no regrets, only butter',                                    cats:['Pasta','Beef','Pork','Chicken'],                       btnLabel:'Feed me · comfort' },
-  fatass:    { em:'', label:'Full fat-ass',       sub:'a block of melted cheese, weaponised',                       cats:['Dessert','Pasta','Pork','Beef','Chicken'],
+  fatass:    { em:'', label:'Extra comfort food', sub:'a block of melted cheese, weaponised',                       cats:['Dessert','Pasta','Pork','Beef','Chicken'],
               mustHaveAny:['Cheddar Cheese','Cheese','Parmesan','Mozzarella','Cream Cheese','Sour Cream','Double Cream','Heavy Cream','Whipping Cream','Butter','Bacon','Streaky Bacon','Chocolate','Dark Chocolate','White Chocolate','Sugar','Icing Sugar','Condensed Milk','Nutella','Peanut Butter'],
               extreme:true,
-              btnLabel:'FEED ME · fat-ass' },
+              btnLabel:'FEED ME · extra comfort' },
   dessert:   { em:'', label:'Just dessert',       sub:"we all know why you're here",                                cats:['Dessert'],                                             btnLabel:'Feed me · sugar' },
   breakfast: { em:'', label:'Breakfast food',     sub:'any hour, no judgement',                                      cats:['Breakfast'],                                           btnLabel:'Feed me · brekky' },
   meat:      { em:'', label:'Full carnivore',     sub:'plants are for cows',                                        cats:['Beef','Pork','Lamb','Chicken'],                        btnLabel:'Feed me · meat' },
-  seafood:   { em:'', label:'From the sea',       sub:'omega threes, motherlover',                                  cats:['Seafood'],                                             btnLabel:'Feed me · fish' },
+  seafood:   { em:'', label:'From the sea',       sub:'omega threes, my friend',                                  cats:['Seafood'],                                             btnLabel:'Feed me · fish' },
 };
 
 const RANDOM_BTN_QUIPS = [
@@ -1336,7 +1336,7 @@ async function computeCandidatePool() {
     }
   }
 
-  // Diet mustHaveAny (extreme fat-ass, poor)
+  // Diet mustHaveAny (extreme comfort food, budget)
   if (mustHaveUnion) {
     if (poolIds === null) poolIds = new Set(mustHaveUnion);
     else {
@@ -1763,7 +1763,7 @@ function mealShareURL(meal) {
   return `${base}?m=${meal.idMeal}`;
 }
 function mealShareText(meal) {
-  return `${meal.strMeal} — via WTF do I eat`;
+  return `${meal.strMeal} — via What do I eat?`;
 }
 async function shareNative(meal) {
   const url = mealShareURL(meal);
@@ -2107,9 +2107,9 @@ async function openDoom() {
           <button class="doom-icon" id="doom-filter" title="Refine feed">⚙</button>
           <button class="doom-icon" id="doom-search" title="Search">⌕</button>
         </div>
-        <div class="brand" id="doom-brand" title="WTF"><span class="dot"></span>WTF</div>
+        <div class="brand" id="doom-brand" title="What do I eat?"><span class="dot"></span>EAT?</div>
         <div class="doom-nav-r">
-          <a href="/airfried/" class="doom-icon game" id="doom-slots-link" title="WTF-Slots — spin + record" style="display:${localStorage.getItem('wtf-slots') === '1' ? 'flex' : 'none'}">SL</a>
+          <a href="/airfried/" class="doom-icon game" id="doom-slots-link" title="Food Slots — spin + record" style="display:${localStorage.getItem('wtf-slots') === '1' ? 'flex' : 'none'}">SL</a>
           <button class="doom-icon fav" id="doom-fav" title="Favorites">♥<span class="badge" id="doom-fav-count" style="display:none"></span></button>
         </div>
       </div>
@@ -2119,7 +2119,7 @@ async function openDoom() {
   $('doom-filter').addEventListener('click', openFilterSheet);
   $('doom-search').addEventListener('click', openSearchSheet);
   $('doom-fav').addEventListener('click', openFavDrawer);
-  // Hidden: 5 taps on the WTF wordmark toggles the WTF-Slots shortcut
+  // Hidden: 5 taps on the wordmark toggles the Food Slots shortcut
   let brandTaps = 0, brandTimer = null;
   $('doom-brand').addEventListener('click', () => {
     brandTaps++;
@@ -2131,7 +2131,7 @@ async function openDoom() {
       localStorage.setItem('wtf-slots', on ? '1' : '0');
       const link = $('doom-slots-link');
       if (link) link.style.display = on ? 'flex' : 'none';
-      toast(on ? 'WTF-Slots unlocked · SL up top' : 'WTF-Slots hidden');
+      toast(on ? 'Food Slots unlocked · SL up top' : 'Food Slots hidden');
     }
   });
   renderFilterChips();
@@ -2346,7 +2346,7 @@ function openDetailsSheet(meal) {
       ${yt ? `<a class="action" href="${yt}" target="_blank" rel="noopener">▶ Watch</a>` : ''}
       ${src ? `<a class="action" href="${src}" target="_blank" rel="noopener">↗ Source</a>` : ''}
       <button class="action" data-act="cook">▶ Cook this hands-free</button>
-      ${localStorage.getItem('wtf-slots') === '1' ? `<a class="action primary" href="/airfried/?m=${meal.idMeal}" style="background:linear-gradient(135deg,var(--amber),var(--hot))">Face this · WTF-Slots</a>` : ''}
+      ${localStorage.getItem('wtf-slots') === '1' ? `<a class="action primary" href="/airfried/?m=${meal.idMeal}" style="background:linear-gradient(135deg,var(--amber),var(--hot))">Face this · Food Slots</a>` : ''}
     </div>`;
 
   body.querySelector('[data-act="save"]').addEventListener('click', e => {
