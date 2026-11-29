@@ -389,7 +389,17 @@ function statusBar() {
   else if (it && it.part) mid = `${it.part.name}${whatIs(it.part) ? " (" + whatIs(it.part) + ")" : ""}${it.part.spec ? " · " + specOf(it.part.spec) : ""} · volume ${vol(it.part.volume)} · area ${Math.round(it.part.area).toLocaleString("en-US")} mm² · box ${size(it.part.bbox)}`;
   else if (it && it.mate) mid = `${it.mate.name} · ${it.mate.kind} mate`;
   else if (it && it.check) mid = `${it.check.name} · ${it.check.what} · ${it.check.status}`;
-  else { if (total > 0) mid += ` · about ${massText(drawnMass())} in ${MATERIALS[material][0].toLowerCase()}`; if (model.checks.length) mid += ` · checks: ${checkCount()}`; }
+  else {
+    if (total > 0) mid += ` · about ${massText(drawnMass())} in ${MATERIALS[material][0].toLowerCase()}`;
+    // the estimate's total, and how far the last change moved it
+    if (hasPrices()) {
+      const e = estimateOf(model), was = statusBar.cost;
+      if (!was || was.id !== doc.id) statusBar.cost = { id: doc.id, total: e.total, delta: 0 };
+      else if (Math.abs(was.total - e.total) >= 0.5) statusBar.cost = { id: doc.id, total: e.total, delta: e.total - was.total };
+      const d = statusBar.cost.delta; mid += ` · estimate ${money(e.total, e.currency)}${d ? ` (${d > 0 ? "+" : "−"}${money(Math.abs(d), e.currency)})` : ""}`;
+    }
+    if (model.checks.length) mid += ` · checks: ${checkCount()}`;
+  }
   $("#sbMid").textContent = mid;
   const floating = solved && [...solved.how.values()].some(h => h === "floating"), clash = solved && solved.clash.length;
   const sk = it && it.rec && (it.rec.status || (it.rec.sketchRec && it.rec.sketchRec.status));
