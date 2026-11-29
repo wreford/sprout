@@ -33,6 +33,12 @@ const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length 
     }, id);
   }
 
+  // one number changed on the bike (the chainring's teeth): only the cranks are built again, the other parts are kept
+  m["edit one number (bike)"] = await page.evaluate(async () => {
+    PIDE.openDoc("tysbyke"); await new Promise(r => setTimeout(r, 300)); const code = PIDE.code, times = [];
+    for (const n of [40, 36, 42]) { const t = performance.now(); PIDE.setCode(code.replace("teeth : 38", "teeth : " + n)); times.push(performance.now() - t); await new Promise(r => setTimeout(r, 50)); }
+    PIDE.setCode(code); localStorage.removeItem("pide.code.tysbyke"); return times.sort((a, b) => a - b)[1];
+  });
   // drawing the bike: a frame of the viewport, a drawing sheet, a still, a short clip
   await page.evaluate(async () => { PIDE.openDoc("tysbyke"); await new Promise(r => setTimeout(r, 300)); });
   // a frame: drawing is queued, so each one reads back a pixel to wait for it to finish

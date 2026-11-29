@@ -525,7 +525,7 @@ class Part {
     const y = cross(z, x); this.connectors[name] = { name, at, z, frame: mat.basis(x, y, z, at), line: lineHere(), spec: o.spec || null };
     note(lineHere(), `connector "${name}"`); return this;
   }
-  get volume() { return this.solid ? this.solid.volume() : 0; }
+  get volume() { return this.frozen ? this.frozen.volume : this.solid ? this.solid.volume() : 0; }
 }
 
 // ===================================================================== assemblies and mates
@@ -608,6 +608,12 @@ function meshOf(solid) {
 }
 const boxOf = s => { const b = s.boundingBox(); return { min: [...b.min], max: [...b.max] }; };
 
+// Parts kept from the build before. A part whose features and inputs are exactly what they were is not built again:
+// its mesh, its feature rows and its notes are taken as they stood. The key is made by the bridge from what the part's
+// cell works out to (so a number changed anywhere that reaches the part changes the key) and from where its lines are.
+const partCache = new Map(); let buildNo = 0;
+const linesOf = recs => { const s = new Set(); for (const f of recs) { if (f.line) s.add(f.line); for (const k of ["dims", "points", "rules", "glyphs"]) for (const x of f[k] || []) if (x.line) s.add(x.line); } return s; };
+
 // Runs a script. Returns the model: parts with their meshes, every feature, the assembly, and notes for each line.
 import { buildSprout } from "./sprout-model.js";
 export function run(code, opts = {}) {
@@ -616,6 +622,20 @@ export function run(code, opts = {}) {
   R = { features: [], parts: [], assembly: null, trash: [], owner: new Map(), lineNotes: new Map(), warnings: [], counts: {}, rollback: opts.rollback ?? Infinity };
   // the model is a Sprout program (sprout-model.js); the words it uses make these
   const api = { Part: (name, o) => new Part(name, o), Sketch: pl => new Sketch(pl), plane, Assembly: name => new Assembly(name), setLine, reference: name => references.get(name) || null };
+  // keeping parts between builds: off when rolled back, or when asked for a build from scratch
+  const keeping = R.rollback === Infinity && !opts.fresh; buildNo++; let reused = 0;
+  if (keeping) Object.assign(api, {
+    mark: () => ({ features: R.features.length, warnings: R.warnings.length, sketches: R.counts.Sketch || 0 }),
+    kept: key => { const e = partCache.get(key); return e && e.used !== buildNo ? e : null; },   // one part a build may take each kept one
+    // take a kept part as it stood: its rows go back in the tree in order, its notes back on their lines
+    reuse(part, e) {
+      e.used = buildNo; reused++;
+      for (const f of e.recs) { f.id = R.features.length; f.rolled = false; if (f.part) f.part = part; R.features.push(f); }
+      part.features = e.partFeatures; part.connectors = e.connectors; part.frozen = e.plain;
+      for (const [line, texts] of e.notes) R.lineNotes.set(line, texts.slice());
+      R.warnings.push(...e.warnings); R.counts.Sketch = (R.counts.Sketch || 0) + e.sketches;
+    },
+  });
   try {
     let values = {}, names = [], notes = [], light = null, checks = [], hints = [];
     try { ({ values, names, notes, light, checks, hints } = buildSprout(code, api)); }
@@ -624,10 +644,11 @@ export function run(code, opts = {}) {
     const parts = R.parts.map((p, i) => ({
       index: i, name: p.name, color: p.color, line: p.line, features: p.features, connectors: p.connectors,
       kind: p.kind || null, tag: p.tag || null, spec: p.spec || null, saysLine: p.saysLine || 0,
-      mesh: p.solid && !p.solid.isEmpty() ? meshOf(p.solid) : null, volume: p.volume, area: p.solid ? p.solid.surfaceArea() : 0,
-      bbox: p.solid && !p.solid.isEmpty() ? boxOf(p.solid) : null, genus: p.solid ? p.solid.genus() : 0,
+      ...(p.frozen || { mesh: p.solid && !p.solid.isEmpty() ? meshOf(p.solid) : null, volume: p.volume, area: p.solid ? p.solid.surfaceArea() : 0,
+        bbox: p.solid && !p.solid.isEmpty() ? boxOf(p.solid) : null, genus: p.solid ? p.solid.genus() : 0 }),
     }));
     for (const f of R.features) {
+      if (f.frozen) continue;   // kept from the build before, already worked out
       if (f.tool) { const t = f.tool; f.toolMesh = meshOf(t); delete f.tool; }
       if (f.kind === "Sketch") {
         const sk = f.sketch;
@@ -647,8 +668,20 @@ export function run(code, opts = {}) {
         R.lineNotes.set(f.line, [`${f.name} on ${sk.plane.label} · ${sk.status}`, ...(R.lineNotes.get(f.line) || []).filter(t => !/^Sketch/.test(t))]);
       }
     }
+    // keep what was built for next time, and let go of what this build had no use for
+    if (keeping) {
+      R.parts.forEach((p, i) => {
+        if (!p.cacheKey || p.frozen) return;
+        const recs = R.features.slice(p.recFrom, p.recTo), lines = linesOf(recs); lines.add(p.line); for (const c of Object.values(p.connectors)) if (c.line) lines.add(c.line);
+        for (const f of recs) { f.frozen = true; f.sketch = null; }
+        const q = parts[i];
+        partCache.set(p.cacheKey, { used: buildNo, recs, partFeatures: p.features, connectors: p.connectors, plain: { mesh: q.mesh, volume: q.volume, area: q.area, bbox: q.bbox, genus: q.genus },
+          notes: [...R.lineNotes].filter(([line]) => lines.has(line)).map(([line, texts]) => [line, texts.slice()]), warnings: R.warnings.slice(p.warnFrom, p.warnTo), sketches: recs.filter(f => f.kind === "Sketch").length, hints: p.hintsMade || [], says: { kind: p.kind, tag: p.tag, spec: p.spec, saysLine: p.saysLine } });
+      });
+      for (const [k, e] of partCache) if (e.used !== buildNo) partCache.delete(k);
+    }
     const asm = R.assembly;
-    const model = { parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, light, checks, hints, partOf: new Map(R.parts.map((p, i) => [p, i])) };
+    const model = { reused, parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, light, checks, hints, partOf: new Map(R.parts.map((p, i) => [p, i])) };
     return model;
   } finally {
     for (const x of R.trash) { try { x.delete(); } catch (e) {} }

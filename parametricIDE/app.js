@@ -49,11 +49,13 @@ function rebuildLive() {
   const wait = rest - performance.now();
   if (wait > 8) timer = setTimeout(rebuild, wait); else frame = requestAnimationFrame(rebuild);
 }
-function rebuild() {
+// fresh: build every part again, keeping nothing from the build before (the Rebuild button; typing and dragging keep
+// the parts whose inputs did not change)
+function rebuild(fresh = false) {
   clearTimeout(timer); cancelAnimationFrame(frame); timer = frame = 0; builtCode = editor.code; rebuilds++;
   const t0 = performance.now(), rested = () => { rest = performance.now() + Math.min(250, (performance.now() - t0) / 2); };
   let next;
-  try { next = run(editor.code, { rollback }); }
+  try { next = run(editor.code, { rollback, fresh: fresh === true }); }
   catch (e) { fail(e); rested(); return false; }
   const first = !model; model = next;
   fail(null);
@@ -353,7 +355,8 @@ const planeSize = () => Math.max(30, view.radius() * 0.85);
 let lastRebuildMs = 0;
 function perfReadout() {
   const r = lastRebuildMs, el = $("#sbPerf"); if (!el) return;
-  el.textContent = `rebuild ${r >= 1000 ? (r / 1000).toFixed(1) + " s" : Math.round(r) + " ms"} · ${Math.round(view.fps || 0)} fps`;
+  const kept = model && model.reused ? ` (${model.reused} of ${model.parts.length} parts kept)` : "";
+  el.textContent = `rebuild ${r >= 1000 ? (r / 1000).toFixed(1) + " s" : Math.round(r) + " ms"}${kept} · ${Math.round(view.fps || 0)} fps`;
   el.style.color = r > 3000 || (view.fps && view.fps < 20) ? "#d6372f" : "";
 }
 setInterval(perfReadout, 1000);
@@ -719,7 +722,7 @@ function openDoc(id) {
 }
 $("#doc").innerHTML = EXAMPLES.map(d => `<option value="${d.id}">${esc(d.title)}</option>`).join("");
 $("#doc").onchange = () => $("#doc").value === "walkthrough" ? openTour() : openDoc($("#doc").value);
-$("#bRebuild").onclick = () => { rebuild(); toast("Rebuilt"); };
+$("#bRebuild").onclick = () => { rebuild(true); toast("Rebuilt from scratch"); };
 $("#bRevert").onclick = () => { store.set("pide.code." + doc.id, null); if (doc.tour) goStep(tour.i, { instant: true }); else { editor.setCode(doc.code); rebuild(); } toast("Back to the model as written"); };
 
 // ===================================================================== STL
@@ -1186,7 +1189,7 @@ function inset() { const t = $("#tree"), l = [$("#look"), $("#shoot"), $("#inspe
 addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && (e.key === "Enter" || e.key === "b")) { e.preventDefault(); rebuild(); return; }
+  if ((e.ctrlKey || e.metaKey) && (e.key === "Enter" || e.key === "b")) { e.preventDefault(); rebuild(true); return; }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "c") { e.preventDefault(); copyView(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); store.set("pide.code." + doc.id, editor.code); toast("Saved in this browser"); return; }
   if (e.key === "F8") { e.preventDefault(); if ($("#tour").hidden) openTour(); else e.shiftKey ? goStep(tour.i - 1) : goStep(tour.i + 1); return; }
@@ -1304,7 +1307,7 @@ function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add
 window.PIDE = {
   get model() { return model; }, get code() { return editor.code; }, get broken() { return broken; }, get selected() { return selected; }, get errors() { return errors; },
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
-  get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild, select: selectByName,
+  get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
   setNumber: (line, index, value) => editor.setNumber(line, index, value),
   joint(name, key, value) { (jointValues[name] = jointValues[name] || {})[key] = value; moveJoints(); return solved && solved.values[name]; },

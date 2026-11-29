@@ -371,6 +371,32 @@ export function buildSprout(src, api0) {
   }
   catch (e) { if (e.line === undefined) e.line = 0; throw e; }
 
+  // what a part is made from, as text: the same text on the same lines means the same part. Every shape it meets is
+  // noted (a kept part still uses its shapes). A value that is a word, not data, cannot be told apart: no key.
+  const NO_KEY = {};
+  const partKey = (entry, color, from) => {
+    const shapes = [], seen = new Set();
+    const text = v => {
+      if (typeof v === "number" || typeof v === "boolean" || v === undefined || v === null) return String(v);
+      if (typeof v === "string") return JSON.stringify(v);
+      if (typeof v !== "object") throw NO_KEY;
+      if (typeof v.days === "number") return "d" + v.days;
+      if ("r" in v && "g" in v && "b" in v && typeof v.field !== "function") return colour(v);
+      const kind = v.constructor ? v.constructor.name : "";
+      // data is a record or a list, written out or worked out by a cell that takes no inputs; a word with inputs is not
+      const data = v instanceof Sprout.ValueCell || /List|Column|Range/.test(kind) || (v.shape && v.shape.names && v.shape.names.length === 0);
+      if (!data) throw NO_KEY;
+      if (seen.has(v)) return "@";   // the same value met again inside itself
+      seen.add(v);
+      const fields = [...Sprout.fieldsOf(v)]; if (fields.some(([k]) => k === "pieces")) shapes.push(v);
+      // a plane or a shape carries its own + and -, words of the vocabulary that are the same for every one of them
+      const out = "[" + parts(v).map(text).join(",") + (fields.length ? "|" + fields.filter(([k]) => k !== "+" && k !== "-").map(([k, x]) => k + ":" + text(x)).join(",") : "") + "]";
+      seen.delete(v); return out;
+    };
+    try { return { key: [entry.name, color, entry.line, [...entry.lines].join(), from.sketches, [...Sprout.fieldsOf(entry.cell)].map(([k, v]) => k + "=" + text(v)).join(";")].join("\u00a7"), shapes }; }
+    catch (e) { if (e === NO_KEY) return null; throw e; }
+  };
+
   // a part made by a word of the vocabulary (a bolt) belongs to the line that named it
   for (const e of pendingParts) if (!e.line) { const hit = [...fileFields].find(([, v]) => v === e.value); if (hit) e.line = lineOfTop(hit[0]); }
 
@@ -380,6 +406,14 @@ export function buildSprout(src, api0) {
     const color = colour(field(entry.cell, "colour")) || colour(field(entry.cell, "color"));
     const P = api.Part(entry.name, { color }), built = new Map();
     made.set(entry.value, P);
+    // a part whose cell works out to exactly what it did last time, on the same lines, is taken as it stood
+    const from = api.mark ? api.mark() : null, keyed = from && !entry.reference ? partKey(entry, color, from) : null, kept = keyed && api.kept(keyed.key);
+    if (kept) {
+      api.reuse(P, kept); for (const s of keyed.shapes) usedShapes.add(s); hints.push(...kept.hints);
+      for (const k of ["kind", "tag", "spec", "saysLine"]) if (kept.says && kept.says[k] !== undefined) P[k] = kept.says[k];
+      continue;
+    }
+    const hintsFrom = hints.length;
     if (entry.reference) {
       const mesh = api.reference ? api.reference(entry.reference) : null;
       if (!mesh) throw Object.assign(new Error(`there is no file called ${entry.reference} here: bring it in again with Import`), { line: entry.line });
@@ -405,6 +439,7 @@ export function buildSprout(src, api0) {
       });
       if (list.length > 1) built.set(v, list.map(x => built.get(x)));   // the whole list can be patterned or mirrored too
     }
+    if (keyed) { const to = api.mark(); Object.assign(P, { cacheKey: keyed.key, recFrom: from.features, recTo: to.features, warnFrom: from.warnings, warnTo: to.warnings, hintsMade: hints.slice(hintsFrom) }); }
   }
 
   // a part the assembly never adds is built but not shown
@@ -424,7 +459,8 @@ export function buildSprout(src, api0) {
 
   // ---- the assembly
   if (pendingAssembly) {
-    const A = api.Assembly(pendingAssembly.name), comps = new Map(), where = linesOf(pendingAssembly.cell), aLine = where.owner, mateOf = new Map();
+    const where = linesOf(pendingAssembly.cell), aLine = where.owner; api.setLine(aLine);   // the assembly belongs to its own line, whatever was built last
+    const A = api.Assembly(pendingAssembly.name), comps = new Map(), mateOf = new Map();
     A.motions = [];   // joints driven from time: { mate, key, at(seconds), length, code, line }
     A.packages = []; A.gates = [];   // the schedule: work packages and gates, with days counted from 1 January 1970
     const workOf = new Map(), day = (x, what) => { if (x && typeof x.days === "number") return x.days; throw new Error(`${what} should be a date, like 2027-03-01, not ${describe(x)}`); };

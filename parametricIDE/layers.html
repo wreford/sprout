@@ -224,7 +224,7 @@ h2,h3,.layer{scroll-margin-top:76px}
 
 <h3 style="margin-top:28px">Size and speed</h3>
 <p>A facility holds millions of objects and you look at one building. So: load by place, in levels of detail; work out only what the question in hand depends on; simulate only the part that matters; run in a browser for reach and on a desktop for muscle, with the model the same in both.</p>
-<p class="dim">In Xtrůd now: timings are measured before every push and a slowdown is called out. Idea <a class="ref" href="#n11">11</a> rebuilds only the parts whose inputs changed.</p>
+<p class="dim">In Xtrůd now: timings are measured before every push and a slowdown is called out. A part whose inputs did not change is kept from the build before (<a class="ref" href="#n11">11</a>): change the bike's chainring and one part of eleven is built again. Loading by place and levels of detail are not built.</p>
 
 <h2 id="rules">Ten rules</h2>
 <p>The paper's principles, each with what it means for the work on Xtrůd.</p>
@@ -253,7 +253,7 @@ h2,h3,.layer{scroll-margin-top:76px}
 </table></div>
 
 <h2 id="ideas">The ideas</h2>
-<p>The fifty improvements under way, each pushed on its own. A solid mark means it is built, tested and live in <a href="./">Xtrůd</a>.</p>
+<p>The fifty improvements, each pushed in small steps. A solid mark means it is built, tested and live in <a href="./">Xtrůd</a>.</p>
 <div id="fifty"></div>
 <details><summary>One hundred small ideas (the first 42 are built)</summary><div class="small" id="hundred"></div></details>
 
@@ -266,7 +266,7 @@ h2,h3,.layer{scroll-margin-top:76px}
 <script>
 // The ideas and where each stands. BUILT lists the improvements that are pushed, tested and live: add a number here when
 // its improvement ships, and nothing else on the page needs touching.
-const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50];
+const BUILT = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50];
 const SMALL_BUILT = 42;   // the first 42 of the hundred small ideas
 const FIFTY = [
   ["Code and highlighting", [[1, "Colour syntax highlighting in the editor"], [2, "Colour literals show a swatch"], [3, "Matching brackets light up at the cursor"], [4, "Modelling words, Sprout words, field names, numbers and strings each their own colour"]]],

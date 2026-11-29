@@ -291,6 +291,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(ride.shown && ride.scrubbed === 1 && /^1\.0 s$/.test(ride.text) && near(ride.home, 0, 1e-6), "the bar under the view scrubs the time, and back-to-start puts the joints where the code has them");
     }
     if (id === "tysbyke") {
+      // parts are kept between builds: only what a change reaches is built again, and the result is the same as from scratch
+      const kept = await page.evaluate(async () => {
+        const code = PIDE.code, snap = () => { const m = PIDE.model; return JSON.stringify({ parts: m.parts.map(p => [p.name, Math.round(p.volume * 1000), p.genus, p.features.length, p.line, p.mesh ? p.mesh.tri.length : 0]), feats: m.features.map(f => [f.id, f.name, f.line, f.kind, f.warn, f.status || "", f.info]), notes: [...m.lineNotes].sort((a, b) => a[0] - b[0]), warnings: m.warnings, hints: m.hints, tree: PIDE.tree() }); };
+        const time = f => { const t = performance.now(); f(); return performance.now() - t; }, out = {};
+        out.scratch = time(() => PIDE.rebuild()); const whole = snap(); out.none = PIDE.model.reused;
+        out.again = time(() => PIDE.rebuild(false)); out.all = PIDE.model.reused; out.same = snap() === whole;
+        out.one = time(() => PIDE.setCode(code.replace("teeth : 38", "teeth : 40"))); out.oneKept = PIDE.model.reused; const a = snap(); PIDE.rebuild(); out.oneSame = snap() === a;
+        PIDE.setCode(code.replace("head-angle : 66", "head-angle : 67")); out.sharedKept = PIDE.model.reused; const b = snap(); PIDE.rebuild(); out.sharedSame = snap() === b;
+        PIDE.setCode("-- a line above\n" + code); out.movedKept = PIDE.model.reused; const c = snap(); PIDE.rebuild(); out.movedSame = snap() === c;
+        PIDE.setCode(code); out.readout = (PIDE.rebuild(false), document.querySelector("#sbPerf").textContent); localStorage.removeItem("pide.code.tysbyke"); return out;
+      });
+      ok(kept.none === 0 && kept.all === 11 && kept.same && kept.oneKept === 10 && kept.oneSame && kept.sharedKept === 5 && kept.sharedSame && kept.movedKept === 0 && kept.movedSame && kept.one < kept.scratch * 0.6, `parts are kept between builds: a change to the chainring builds 1 part of 11 again (${Math.round(kept.one)} ms against ${Math.round(kept.scratch)} from scratch), the head angle builds the 6 that use it, and each result is what a build from scratch gives`);
       // the Studio plays the model's own motion through a clip, second for second
       const clip = await page.evaluate(() => { const turn = () => { const e = PIDE.view.bodies.find(b => b.key === "c:Cranks<1>").obj.matrix.elements; return Math.atan2(e[1], e[0]) * 180 / Math.PI; }; PIDE.clipPose(0.25 / PIDE.studioSeconds()); const at = turn(); PIDE.rewind(); return { on: PIDE.studioMotions(), at }; });
       ok(clip.on.includes("own") && near(clip.at, -90, 1e-6), "studio: a clip plays the bike's own motion (a quarter of a second in, the cranks are a quarter turn on)");
