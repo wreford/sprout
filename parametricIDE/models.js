@@ -424,14 +424,14 @@ bike : assembly "Tysbyke"
 
 const HOUSE = `-- A modern house: a white ground floor with a charcoal upper box that
 -- cantilevers over the pool, flat roofs, timber slats, a sliding glass
--- wall and a pivoting front door: 12 parts, 17 pieces in the assembly.
+-- wall-thickness and a pivoting front door: 12 parts, 17 pieces in the assembly.
 -- X runs along the house, Y up, Z out to the garden; sizes in mm.
 length : 14000         -- ground floor, along X
 depth : 8000           -- ground floor, front to back
 storey : 3200          -- floor to floor
-wall : 300
-slab : 250
-upper-from : 4000      -- where the upper box starts, along X
+wall-thickness : 300
+slab-thickness : 250
+upper-start : 4000      -- where the upper box starts, along X
 cantilever : 2600      -- how far the upper box reaches past the ground floor
 upper-depth : 7600
 eave : 600             -- roof overhang
@@ -440,34 +440,27 @@ pool-width : 2700
 pool-depth : 1200
 plinth : 1500          -- the site stands on a plinth this deep, deep enough for the pool
 
--- a box from corner to corner, built as a rectangle on the top plane pulled up
-box : [x0 x1 y0 y1 z0 z1 | extrude [rect [x1 - x0, z1 - z0, at : [x0 + x1 / 2, 0 - (z0 + z1 / 2)]], y1 - y0, on : top + y0]]
--- a hollow box: walls round a rectangle, open top and bottom
-walls : [x0 x1 y0 y1 z0 z1 t |
-  outside : rect [x1 - x0, z1 - z0, at : [x0 + x1 / 2, 0 - (z0 + z1 / 2)]]
-  inside : rect [x1 - x0 - (2 * t), z1 - z0 - (2 * t), at : [x0 + x1 / 2, 0 - (z0 + z1 / 2)]]
-  extrude [outside - inside, y1 - y0, on : top + y0]
-]
--- openings through one wall: the front (largest Z), the back (Z = z0), or the end (largest X)
-opening : [x0 x1 y0 y1 | rect [x1 - x0, y1 - y0, at : [x0 + x1 / 2, y0 + y1 / 2]]]
-front-opening : [z x0 x1 y0 y1 | cut [opening [x0, x1, y0, y1], wall + 20, on : front + z]]
-back-opening : [z x0 x1 y0 y1 | cut [opening [x0, x1, y0, y1], wall + 20, on : front + z, reverse : true]]
-end-opening : [x z0 z1 y0 y1 | cut [rect [z1 - z0, y1 - y0, at : [0 - (z0 + z1 / 2), y0 + y1 / 2]], wall + 20, on : side + x]]
+-- openings through one wall-thickness: the front (largest Z), the back, or the end (largest X).
+-- Each is cut where the wall-thickness stands, from start to end along it and from low to high.
+opening : [start end low high | rect [end - start, high - low, at : [start + end / 2, low + high / 2]]]
+front-opening : [where start end low high | cut [opening [start, end, low, high], wall-thickness + 20, on : front + where]]
+back-opening : [where start end low high | cut [opening [start, end, low, high], wall-thickness + 20, on : front + where, reverse : true]]
+end-opening : [where start end low high | cut [rect [end - start, high - low, at : [0 - (start + end / 2), low + high / 2]], wall-thickness + 20, on : side + where]]
 
 -- ---- where it all stands
-upper-to : length + cantilever
-upper-z0 : -300
-upper-z1 : upper-z0 + upper-depth
-terrace : storey + slab
-roof-at : terrace + storey
-pool-x0 : 8000
-pool-z0 : depth + 800
+upper-end : length + cantilever
+upper-back : -300
+upper-front : upper-back + upper-depth
+terrace-level : storey + slab-thickness
+roof-at : terrace-level + storey
+pool-start : 8000
+pool-back : depth + 800
 
 -- ===== the site: a concrete plinth with the pool cut into it
 site : part "Site"
   colour : #d3cec5
-  plinth-block : box [-4000, 21000, 0 - plinth, 0, -5000, 12000]
-  pool : cut [rect [pool-length, pool-width, at : [pool-x0 + (pool-length / 2), 0 - (pool-z0 + (pool-width / 2))]], pool-depth]
+  plinth-block : block [[-4000, 0 - plinth, -5000], [21000, 0, 12000]]
+  pool : cut [rect [pool-length, pool-width, at : [pool-start + (pool-length / 2), 0 - (pool-back + (pool-width / 2))]], pool-depth]
   origin : connector [[0, 0, 0], y]
   lounger-1 : connector [[2600, 0, 10300], y]
   lounger-2 : connector [[4000, 0, 10300], y]
@@ -477,13 +470,13 @@ site : part "Site"
 
 water : part "Water"
   colour : #49b2dc
-  fill : box [pool-x0, pool-x0 + pool-length, 0 - pool-depth, -140, pool-z0, pool-z0 + pool-width]
+  fill : block [[pool-start, 0 - pool-depth, pool-back], [pool-start + pool-length, -140, pool-back + pool-width]]
   origin : connector [[0, 0, 0], y]
 
--- ===== the ground floor: white walls, a sliding glass wall, a door, windows
+-- ===== the ground floor: white walls, a sliding glass wall-thickness, a door, windows
 ground : part "Ground Floor"
   colour : #f3f1ec
-  shell : walls [0, length, 0, storey, 0, depth, wall]
+  shell : walls [[0, 0, 0], [length, storey, depth], wall-thickness]
   slider-gap : front-opening [depth, 1000, 9000, 0, 2700]
   doorway : front-opening [depth, 10800, 12000, 0, 2400]
   slit : front-opening [depth, 12700, 13400, 500, 2700]
@@ -493,26 +486,26 @@ ground : part "Ground Floor"
   track : connector [[1000, 0, depth - 40], x]
   door-hinge : connector [[10820, 0, depth - 120], y]
 
--- ===== the slabs: the ground floor's roof (a terrace up top) and the main roof
+-- ===== the slabs: the ground floor's roof (a terrace-level up top) and the main roof
 slabs : part "Slabs"
   colour : #fbfaf7
-  terrace-slab : box [0 - eave, length + eave, storey, terrace, 0 - eave, depth + eave]
-  roof : box [upper-from - eave, upper-to + eave, roof-at, roof-at + slab, upper-z0 - eave, upper-z1 + eave]
+  terrace-slab : block [[0 - eave, storey, 0 - eave], [length + eave, terrace-level, depth + eave]]
+  roof : block [[upper-start - eave, roof-at, upper-back - eave], [upper-end + eave, roof-at + slab-thickness, upper-front + eave]]
   origin : connector [[0, 0, 0], y]
 
 -- ===== the upper box, cantilevering past the ground floor
 upper : part "Upper Floor"
   colour : #2f3338
-  shell : walls [upper-from, upper-to, terrace, roof-at, upper-z0, upper-z1, 250]
-  ribbon : front-opening [upper-z1, 9500, upper-to - 500, terrace + 650, roof-at - 450]
-  corner : end-opening [upper-to, upper-z0 + 300, upper-z1 - 300, terrace + 150, roof-at - 150]
-  study : back-opening [upper-z0, upper-from + 1000, upper-from + 6000, terrace + 850, roof-at - 550]
+  shell : walls [[upper-start, terrace-level, upper-back], [upper-end, roof-at, upper-front], 250]
+  ribbon : front-opening [upper-front, 9500, upper-end - 500, terrace-level + 650, roof-at - 450]
+  corner : end-opening [upper-end, upper-back + 300, upper-front - 300, terrace-level + 150, roof-at - 150]
+  study : back-opening [upper-back, upper-start + 1000, upper-start + 6000, terrace-level + 850, roof-at - 550]
   origin : connector [[0, 0, 0], y]
 
 -- ===== timber slats screening the left of the upper front
 cladding : part "Timber Slats"
   colour : #b07a4a
-  slat : extrude [rect [60, storey - 200, at : [upper-from + 330, storey / 2 + terrace]], 70, on : front + upper-z1]
+  slat : extrude [rect [60, storey - 200, at : [upper-start + 330, storey / 2 + terrace-level]], 70, on : front + upper-front]
   slats : pattern [slat, x, 36, 140]
   origin : connector [[0, 0, 0], y]
 
@@ -520,51 +513,51 @@ cladding : part "Timber Slats"
 glazing : part "Glazing"
   colour : #9cc8da
   panes : [
-    box [5000, 9000, 0, 2700, depth - 110, depth - 90]          -- the fixed half of the sliding wall
-    box [12700, 13400, 500, 2700, depth - 160, depth - 140]
-    box [length - 160, length - 140, 900, 2700, 1500, 6500]
-    box [2000, 12000, 1900, 2700, 140, 160]
-    box [9500, upper-to - 500, terrace + 650, roof-at - 450, upper-z1 - 135, upper-z1 - 115]
-    box [upper-to - 135, upper-to - 115, terrace + 150, roof-at - 150, upper-z0 + 300, upper-z1 - 300]
-    box [upper-from + 1000, upper-from + 6000, terrace + 850, roof-at - 550, upper-z0 + 115, upper-z0 + 135]
+    block [[5000, 0, depth - 110], [9000, 2700, depth - 90]]          -- the fixed half of the sliding wall-thickness
+    block [[12700, 500, depth - 160], [13400, 2700, depth - 140]]
+    block [[length - 160, 900, 1500], [length - 140, 2700, 6500]]
+    block [[2000, 1900, 140], [12000, 2700, 160]]
+    block [[9500, terrace-level + 650, upper-front - 135], [upper-end - 500, roof-at - 450, upper-front - 115]]
+    block [[upper-end - 135, terrace-level + 150, upper-back + 300], [upper-end - 115, roof-at - 150, upper-front - 300]]
+    block [[upper-start + 1000, terrace-level + 850, upper-back + 115], [upper-start + 6000, roof-at - 550, upper-back + 135]]
   ]
-  -- a glass balustrade round the roof terrace, left of the upper box
+  -- a glass balustrade round the roof terrace-level, left of the upper box
   balustrade : [
-    box [40 - eave, upper-from - 20, terrace, terrace + 1000, depth + eave - 60, depth + eave - 40]
-    box [40 - eave, 60 - eave, terrace, terrace + 1000, 40 - eave, depth + eave - 40]
+    block [[40 - eave, terrace-level, depth + eave - 60], [upper-start - 20, terrace-level + 1000, depth + eave - 40]]
+    block [[40 - eave, terrace-level, 40 - eave], [60 - eave, terrace-level + 1000, depth + eave - 40]]
   ]
   origin : connector [[0, 0, 0], y]
 
 -- ===== the sliding panel runs on the front track, over the fixed half
 sliding : part "Sliding Door"
   colour : #a9d2e2
-  panel : box [1000, 5000, 0, 2700, depth - 60, depth - 40]
-  handle-edge : box [1000, 1060, 0, 2700, depth - 70, depth - 30]   -- a slim handle edge
+  panel : block [[1000, 0, depth - 60], [5000, 2700, depth - 40]]
+  handle-edge : block [[1000, 0, depth - 70], [1060, 2700, depth - 30]]   -- a slim handle edge
   track : connector [[1000, 0, depth - 40], x]
 
 -- ===== the front door pivots inward on its hinge side
 door : part "Front Door"
   colour : #7d4f33
-  leaf : box [10820, 11980, 0, 2390, depth - 150, depth - 90]
-  pull : box [11800, 11830, 900, 1700, depth - 90, depth - 40]     -- a long pull handle
+  leaf : block [[10820, 0, depth - 150], [11980, 2390, depth - 90]]
+  pull : block [[11800, 900, depth - 90], [11830, 1700, depth - 40]]     -- a long pull handle
   door-hinge : connector [[10820, 0, depth - 120], y]
 
 -- ===== loungers by the pool
 lounger : part "Lounger"
   colour : #e9e3d8
   bed : extrude [poly [[1000, 250], [-400, 250], [-980, 760], [-930, 820], [-380, 330], [1000, 330]], 700, on : side, mid : true]
-  feet : [[-300, -900], [300, -900], [-300, 300], [300, 300]] collect [[fx, fz] | box [fx - 30, fx + 30, 0, 250, fz - 30, fz + 30]]
+  feet : [[-300, -900], [300, -900], [-300, 300], [300, 300]] collect [[across, back] | block [[across - 30, 0, back - 30], [across + 30, 250, back + 30]]]
   base : connector [[0, 0, 0], y]
 
 -- ===== trees: a trunk, and a rounded crown turned about the trunk's axis
 trunk : part "Trunk"
   colour : #6b5440
-  stem : extrude [circle 120, 2700]
+  stem : extrude [circle 120, 2400]
   base : connector [[0, 0, 0], y]
 -- half the crown's outline, from the trunk round to the top, to turn about the trunk
-crown-points : range 19 collect [i |
-  a : i - 1 * 10 - 90
-  [1500 * (radians a cos), 1900 * (radians a sin) + 4300]
+crown-points : range 19 collect [step |
+  turn : step - 1 * 10 - 90
+  [1500 * (radians turn cos), 1900 * (radians turn sin) + 4300]
 ]
 leaves : part "Crown"
   colour : #6f9a55
@@ -573,26 +566,26 @@ leaves : part "Crown"
 
 -- ===== put it together
 home : assembly "Modern House"
-  s : add site
-  grounded : fixed s
-  w : add water
-  g : add ground
-  sl : add slabs
-  u : add upper
-  cl : add cladding
-  gl : add glazing
-  placed : [w, g, sl, u, cl, gl] collect [c | coincident [s origin, c origin]]
-  sd : add sliding
-  slide : slider [g track, sd track, at : 0, min : 0, max : 3900]
-  d : add door
-  swing : hinge [g door-hinge, d door-hinge, angle : 0, min : 0, max : 100]
-  l1 : add lounger
-  l2 : add lounger
-  by-the-pool : [coincident [s lounger-1, l1 base], coincident [s lounger-2, l2 base]]
+  plinth : add site
+  grounded : fixed plinth
+  pool : add water
+  ground-floor : add ground
+  roofs : add slabs
+  upper-floor : add upper
+  slats : add cladding
+  windows : add glazing
+  placed : [pool, ground-floor, roofs, upper-floor, slats, windows] collect [piece | coincident [plinth origin, piece origin]]
+  sliding-door : add sliding
+  slide : slider [ground-floor track, sliding-door track, at : 0, min : 0, max : 3900]
+  front-door : add door
+  swing : hinge [ground-floor door-hinge, front-door door-hinge, angle : 0, min : 0, max : 100]
+  first-lounger : add lounger
+  second-lounger : add lounger
+  by-the-pool : [coincident [plinth lounger-1, first-lounger base], coincident [plinth lounger-2, second-lounger base]]
   trunks : [add trunk, add trunk, add trunk]
   crowns : [add leaves, add leaves, add leaves]
-  spots : [s tree-1, s tree-2, s tree-3]
-  planted : range 3 collect [i | [coincident [spots @ i, trunks @ i base], coincident [spots @ i, crowns @ i base]]]
+  spots : [plinth tree-1, plinth tree-2, plinth tree-3]
+  planted : range 3 collect [number | [coincident [spots @ number, trunks @ number base], coincident [spots @ number, crowns @ number base]]]
 `;
 
 // ---------------------------------------------------------------- an efficient fourplex
