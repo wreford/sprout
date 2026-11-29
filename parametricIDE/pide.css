@@ -286,7 +286,7 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 @media (min-width:901px){#hud{left:calc(50% + 136px)}}
 @media (max-width:600px){
   .logo span{display:none}
-  #bRevert,#bShare,#bDraw,#bImport,#bStl,#bHelp{display:none}
+  #bRevert,#bShare,#bDraw,#bImport,#bExport,#bHelp{display:none}
   #bMore{display:inline-flex;align-items:center;justify-content:center}
   .tools{overflow:visible}
   #statusBar #sbMid,#statusBar #sbRight{display:none}
@@ -347,7 +347,7 @@ body.playing #vp{cursor:pointer}
 .glyph.unmet,.dim.unmet{background:#111;color:#fff;border-color:#111}.glyph.spare,.dim.spare{border-style:dashed;border-color:#111}
 /* the code's own menu, beside the file name: copy, save, open, text size */
 #bCode{flex:none;height:22px;min-width:26px;padding:0 6px;border-radius:6px;border:1px solid var(--line2);background:var(--panel);color:var(--fg2);font:700 13px/1 var(--sans);cursor:pointer}#bCode:hover{color:var(--fg)}
-#codeMenu{position:fixed;z-index:30;display:flex;flex-direction:column;min-width:180px;padding:6px;border-radius:12px;background:#1b1b1b;border:1px solid var(--line2);box-shadow:0 12px 30px #000000aa}
-#codeMenu[hidden]{display:none}
-#codeMenu button{text-align:left;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--fg);font:600 13.5px var(--sans)}#codeMenu button:hover,#codeMenu button:focus{background:#7474742e}
+#codeMenu,#exportMenu{position:fixed;z-index:30;display:flex;flex-direction:column;min-width:180px;padding:6px;border-radius:12px;background:#1b1b1b;border:1px solid var(--line2);box-shadow:0 12px 30px #000000aa}
+#codeMenu[hidden],#exportMenu[hidden]{display:none}
+#codeMenu button,#exportMenu button{text-align:left;padding:10px 12px;border:0;border-radius:8px;background:none;color:var(--fg);font:600 13.5px var(--sans)}#codeMenu button:hover,#codeMenu button:focus,#exportMenu button:hover,#exportMenu button:focus{background:#7474742e}
 .drawform textarea{padding:8px 10px;border-radius:8px;border:1px solid var(--line2);background:#0f0f0f;color:var(--fg);font:500 13px var(--sans);resize:vertical}

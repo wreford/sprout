@@ -91,7 +91,8 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
 ## 100 small ideas (built in small pushes; picked up again once the fifty were done)
 
 Done: 1 to 55 · 57 to 60 (56, word wrap, is not built: the editor places its marks line by line) · 62 to 69 (a ring
-shape is `circle 20 - (circle 12)`, so 63 needed no word) · and, by way of the fifty improvements: 61 (round-rect), 70 (plane-through), 72 (the
+shape is `circle 20 - (circle 12)`, so 63 needed no word) · 83, 84, 86 and 89 (the Export menu: a picture, the numbers, a
+summary in words; the mass in the status bar) · and, by way of the fifty improvements: 61 (round-rect), 70 (plane-through), 72 (the
 gearbox), 74 (the wind turbine), 75 (the robot arm), 88 (rebuild time in the status bar), 91 (a slider on any number).
 The list below was written when models were JavaScript; where it says sketch.x or part.x, read the Sprout word.
 

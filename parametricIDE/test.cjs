@@ -256,9 +256,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ STL export
   console.log("stl");
-  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#bStl")]);
+  await page.click("#bExport");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click('#exportMenu [data-do="stl"]')]);
   const file = await download.path(), buf = fs.readFileSync(file), n = buf.readUInt32LE(80);
   ok(buf.length === 84 + n * 50 && n > 1000, `STL "${download.suggestedFilename()}" has ${n} triangles and the right size`);
+  // the Export menu's other ways out: a picture, the numbers by name, and a summary in words; the status bar says the mass
+  await page.click("#bExport");
+  const [picture] = await Promise.all([page.waitForEvent("download"), page.click('#exportMenu [data-do="png"]')]);
+  await page.click("#bExport");
+  const [numbers] = await Promise.all([page.waitForEvent("download"), page.click('#exportMenu [data-do="numbers"]')]);
+  const png = fs.readFileSync(await picture.path()), named = JSON.parse(fs.readFileSync(await numbers.path(), "utf8"));
+  const told = await page.evaluate(() => (PIDE.select(null), { summary: PIDE.summary(), bar: document.querySelector("#sbMid").textContent, shut: document.querySelector("#exportMenu").hidden, values: PIDE.model.values, parts: PIDE.model.parts.map(p => p.name) }));
+  ok(png.length > 5000 && png.slice(1, 4).toString() === "PNG" && /-view\.png$/.test(picture.suggestedFilename()) && /-numbers\.json$/.test(numbers.suggestedFilename()) && Object.keys(named).length > 3 && Object.entries(named).every(([k, v]) => typeof v !== "number" || Math.abs(v - told.values[k]) < 1e-5) && told.shut,
+    `Export: a PNG of the view (${Math.round(png.length / 1024)} KB) and the ${Object.keys(named).length} named values as JSON, and the menu closes after`);
+  ok(told.parts.every(p => told.summary.includes("- " + p)) && /^Overall [\d.]+ × [\d.]+ × [\d.]+ mm$/m.test(told.summary) && /^About [\d.,]+ (g|kg|t) in \w+/m.test(told.summary) && /^Joints$/m.test(told.summary) && / · about [\d.,]+ (g|kg|t) in \w+/.test(told.bar),
+    `the summary in words names every part, the overall size, the mass and the joints, and the status bar says the mass (${(/about [^·]+/.exec(told.bar) || [""])[0].trim()})`);
   let minY = Infinity, maxY = -Infinity; for (let t = 0; t < n; t++) for (let v = 0; v < 3; v++) { const y = buf.readFloatLE(84 + t * 50 + 12 + v * 12 + 4); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
   ok(near(minY, 0, 1e-3) && maxY > 50, `STL spans the assembly (y ${minY.toFixed(1)} to ${maxY.toFixed(1)})`);
 

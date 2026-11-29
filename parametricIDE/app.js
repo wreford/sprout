@@ -383,7 +383,7 @@ function statusBar() {
   else if (it && it.part) mid = `${it.part.name}${whatIs(it.part) ? " (" + whatIs(it.part) + ")" : ""}${it.part.spec ? " · " + specOf(it.part.spec) : ""} · volume ${vol(it.part.volume)} · area ${Math.round(it.part.area).toLocaleString("en-US")} mm² · box ${size(it.part.bbox)}`;
   else if (it && it.mate) mid = `${it.mate.name} · ${it.mate.kind} mate`;
   else if (it && it.check) mid = `${it.check.name} · ${it.check.what} · ${it.check.status}`;
-  else if (model.checks.length) mid += ` · checks: ${checkCount()}`;
+  else { if (total > 0) mid += ` · about ${massText(drawnMass())} in ${MATERIALS[material][0].toLowerCase()}`; if (model.checks.length) mid += ` · checks: ${checkCount()}`; }
   $("#sbMid").textContent = mid;
   const floating = solved && [...solved.how.values()].some(h => h === "floating"), clash = solved && solved.clash.length;
   const sk = it && it.rec && (it.rec.status || (it.rec.sketchRec && it.rec.sketchRec.status));
@@ -740,12 +740,43 @@ $("#bRevert").onclick = () => { store.set("pide.code." + doc.id, null); if (doc.
 
 // ===================================================================== STL
 function stlBuffer() { return toSTL(shown.filter(b => b.mesh).map(b => ({ mesh: b.mesh, place: b.place }))); }
-$("#bStl").onclick = () => {
-  if (!model || !shown.some(b => b.mesh)) { toast("Nothing to export yet"); return; }
-  const url = URL.createObjectURL(new Blob([stlBuffer()], { type: "model/stl" })), a = document.createElement("a");
-  a.href = url; a.download = (doc.id === "walkthrough" ? "hinged-bracket" : doc.id) + ".stl"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
-  toast("STL downloaded, in millimetres");
+// the model's numbers by name, as the program gives them (text and yes/no values come too; shapes and parts do not)
+function numbersOut() {
+  const out = {}; for (const n of model.names) { const v = model.values[n.name]; if (typeof v === "number" || typeof v === "string" || typeof v === "boolean") out[n.name] = typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v; }
+  return out;
+}
+// the model in words: what it is made of, how big, how heavy, what moves and what was checked
+function summary() {
+  const n = v => Math.round(v).toLocaleString("en-US"), size = b => b.max.map((v, i) => fmt(v - b.min[i], 1)).join(" × ") + " mm", lines = [];
+  const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }
+  const kg = drawnMass(), all = wholeBox();
+  lines.push(`${model.assembly ? model.assembly.name : doc.title}: ${model.parts.length} part${model.parts.length === 1 ? "" : "s"}${model.assembly ? `, ${model.assembly.comps.length} placed` : ""}`);
+  if (all) lines.push(`Overall ${size(all)}`);
+  lines.push(`About ${massText(kg)} in ${MATERIALS[material][0].toLowerCase()} (${MATERIALS[material][1]} g/cm³)`);
+  lines.push("", "Parts");
+  for (const p of model.parts) { const k = model.assembly ? uses.get(p.index) || 0 : 1; lines.push(`- ${p.name}${k > 1 ? ` × ${k}` : k === 0 ? " (not placed)" : ""}: ${n(p.volume)} mm³, ${size(p.bbox)}${whatIs(p) ? `, ${whatIs(p)}` : ""}`); }
+  if (model.assembly && model.assembly.mates.length) { lines.push("", "Joints"); for (const m of model.assembly.mates) lines.push(`- ${m.name}: ${m.kind}${m.dofs.length ? ` (${m.dofs.map(d => `${d.key} ${fmt(d.min, 1)} to ${fmt(d.max, 1)}`).join(", ")})` : ""}`); }
+  if (model.checks.length) { lines.push("", `Checks: ${checkCount()}`); for (const c of model.checks) lines.push(`- ${c.name}: ${c.status}`); }
+  const nums = Object.entries(numbersOut()).filter(([, v]) => typeof v === "number");
+  if (nums.length) lines.push("", "Numbers", ...nums.map(([k, v]) => `- ${k} = ${fmt(v, 3)}`));
+  return lines.join("\n");
+}
+const massText = kg => kg >= 1000 ? `${fmt(kg / 1000, 2)} t` : kg >= 1 ? `${fmt(kg, kg < 10 ? 2 : 1)} kg` : `${fmt(kg * 1000, kg < 0.01 ? 1 : 0)} g`;
+function wholeBox() {
+  const bs = view.bodies.filter(b => b.mesh).map(b => view.boxOf(b.key)).filter(b => b && !b.isEmpty()).map(b => ({ min: b.min.toArray(), max: b.max.toArray() }));
+  if (!bs.length) return null;
+  return { min: [0, 1, 2].map(i => Math.min(...bs.map(b => b.min[i]))), max: [0, 1, 2].map(i => Math.max(...bs.map(b => b.max[i]))) };
+}
+const exportDo = {
+  stl: () => { save(new Blob([stlBuffer()], { type: "model/stl" }), fileBase() + ".stl"); toast("STL downloaded, in millimetres"); },
+  png: async () => { save(await viewImage(), `${fileBase()}-view.png`); toast("A picture of the view was downloaded"); },
+  numbers: () => { save(new Blob([JSON.stringify(numbersOut(), null, 2) + "\n"], { type: "application/json" }), `${fileBase()}-numbers.json`); toast(`${Object.keys(numbersOut()).length} named values saved as JSON`); },
+  summary: async () => { const text = summary(); try { await navigator.clipboard.writeText(text); toast("A summary of the model is on the clipboard"); } catch (e) { prompt("Copy this:", text); } },
 };
+// the Export menu opens under its button, or under More on a phone, where the button is put away
+$("#bExport").onclick = e => { e.stopPropagation(); const m = $("#exportMenu"), open = m.hidden, shownBtn = $("#bExport").offsetParent ? $("#bExport") : $("#bMore"), r = shownBtn.getBoundingClientRect(); m.hidden = !open; $("#bExport").setAttribute("aria-expanded", open); if (open) { m.style.left = Math.max(8, Math.min(r.left, innerWidth - 240)) + "px"; m.style.top = (r.bottom + 6) + "px"; } };
+$("#exportMenu").onclick = e => { const b = e.target.closest("[data-do]"); if (!b) return; $("#exportMenu").hidden = true; $("#bExport").setAttribute("aria-expanded", false); if (!model || !shown.some(x => x.mesh)) { toast("Nothing to export yet"); return; } exportDo[b.dataset.do](); };
+document.addEventListener("click", e => { if (!$("#exportMenu").hidden && !e.target.closest("#exportMenu") && !e.target.closest("#moreMenu")) { $("#exportMenu").hidden = true; $("#bExport").setAttribute("aria-expanded", false); } });
 
 // ===================================================================== the view toolbar, keys, help
 $("#vFit").onclick = () => view.fit();
@@ -1190,7 +1221,7 @@ function massReadout() {
   })()}Centre of gravity at X ${n(m.cog[0])} · Y ${n(m.cog[1])} · Z ${n(m.cog[2])} mm`;
   view.showCoG($("#cogShow").checked ? m.cog : null);
 }
-$("#massMat").onclick = e => { const b = e.target.closest("button"); if (b) { material = b.dataset.m; store.set("pide.material", material); massReadout(); } };
+$("#massMat").onclick = e => { const b = e.target.closest("button"); if (b) { material = b.dataset.m; store.set("pide.material", material); massReadout(); statusBar(); } };
 $("#cogShow").onchange = massReadout;
 $("#dens").onchange = () => { const v = +$("#dens").value; if (v > 0) { MATERIALS.custom[1] = v; store.set("pide.density", v); } massReadout(); };
 // exploded view: each component moves out along the line from the assembly's centre through its own centre
@@ -1366,7 +1397,7 @@ window.PIDE = {
   boxOf(key) { const b = view.boxOf(key); return b && { min: b.min.toArray(), max: b.max.toArray() }; },
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
-  stl: () => stlBuffer(), view, setRollback,
+  stl: () => stlBuffer(), numbersOut, summary, exportDo, view, setRollback,
   importFile, textSize, openCode, codeDo, playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
