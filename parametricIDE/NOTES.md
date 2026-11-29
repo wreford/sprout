@@ -100,7 +100,8 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
   finish-to-start links drawn, the critical path dark, gates as diamonds, weekends shaded, what was recorded as a thin
   bar. Drag a bar (or its right end) and the dates are written into the code; click the calendar to see the model on
   that day. It saves for Primavera P6 (an XER with activities, actuals and links) and as a CSV with P6's columns,
-  which other planning tools read; the XER reads back in through Import P6.
+  which other planning tools read; the XER reads back in through Import P6. When parts are priced, the chart ends in
+  an S-curve: the money spent by each day, each package's priced components spread over its working days.
 - Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,
   per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face, as a sheet
   (the volume over the thinnest side), so a wall is priced by its face. `allowance` and `markup` at the top level, in

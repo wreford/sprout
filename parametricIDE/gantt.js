@@ -17,9 +17,20 @@ export function buildOrder(pl) {
 
 // the chart: `pl` from schedule.plan, `day` the day shown in the model, `dayWidth` pixels a day, `table` pixels for the
 // columns on the left. Gives { svg, width, height, x(day), rows } so the page can find what is under the pointer.
-export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "" } = {}) {
-  const rows = buildOrder(pl), from = pl.first - 2, to = pl.last + 3, x = d => table + (d - from) * dayWidth;
-  const width = Math.ceil(x(to + 1)) + 1, height = HEAD + rows.length * ROW + 8, out = [], y = i => HEAD + i * ROW;
+// `costs`: what each package costs (from the estimate); with it, the chart ends in the money spent by each day, an S-curve
+export function costCurve(pl, costs) {
+  const per = new Map(), weekdayOf = d => (d + 4) % 7, work = d => weekdayOf(d) >= 1 && weekdayOf(d) <= 5;
+  for (const p of pl.rows) {
+    const c = costs.get(p.name); if (!c) continue; const days = []; for (let d = p.start; d <= p.finish; d++) if (work(d)) days.push(d);
+    const list = days.length ? days : [p.start]; for (const d of list) per.set(d, (per.get(d) || 0) + c / list.length);
+  }
+  const by = new Map(); let sum = 0; for (let d = pl.first; d <= pl.last; d++) { sum += per.get(d) || 0; by.set(d, sum); }
+  return { by, total: sum, at: d => d < pl.first ? 0 : d > pl.last ? sum : by.get(d) };
+}
+export const CURVE = 84;
+export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "", costs = null, money = v => String(Math.round(v)) } = {}) {
+  const rows = buildOrder(pl), from = pl.first - 2, to = pl.last + 3, x = d => table + (d - from) * dayWidth, curve = costs && costs.size ? costCurve(pl, costs) : null;
+  const width = Math.ceil(x(to + 1)) + 1, body = HEAD + rows.length * ROW + 8, height = body + (curve && curve.total > 0 ? CURVE : 0), out = [], y = i => HEAD + i * ROW;
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="gantt">`);
   out.push(`<defs><marker id="ga" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#555"/></marker>` +
     `<pattern id="gh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="5" fill="#0002"/></pattern></defs>`);
@@ -61,9 +72,18 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
     const x1 = p.kind === "gate" ? x(p.by) + dayWidth / 2 + 8 : x(p.finish + 1), y1 = y(i) + ROW / 2, x2 = x(r.start), y2 = y(j) + ROW / 2, bend = Math.max(x1 + 6, Math.min(x2 - 6, x1 + 10));
     out.push(`<path d="M${x1} ${y1}H${bend}V${y2}H${x2 - 1}" class="link${r.critical && (p.critical || p.kind === "gate") ? " critical" : ""}${x2 < x1 ? " late" : ""}" marker-end="url(#ga)"/>`);
   }
+  // the money: spent by each day as planned, rising as the packages that install priced parts are worked
+  if (curve && curve.total > 0) {
+    const top = body + 14, h = CURVE - 26, yv = v => top + h - v / curve.total * h;
+    out.push(`<line x1="${table}" x2="${width}" y1="${body}" y2="${body}" class="rule"/><line x1="${table}" x2="${width}" y1="${top + h}" y2="${top + h}" class="axis"/><line x1="${table}" x2="${width}" y1="${top}" y2="${top}" class="axis faint"/>`);
+    const pts = []; for (let d = from; d <= to; d++) pts.push(`${(x(d + 1)).toFixed(1)},${yv(curve.at(d)).toFixed(1)}`);
+    out.push(`<path d="M${x(from)},${yv(0)}L${pts.join("L")}L${x(to + 1)},${top + h}L${x(from)},${top + h}z" class="spentfill"/><polyline points="${x(from)},${yv(0)} ${pts.join(" ")}" class="spent"/>`);
+    if (day !== null) { const v = curve.at(day); out.push(`<circle cx="${x(day) + dayWidth / 2}" cy="${yv(v)}" r="3.5" class="spentdot"/><text x="${x(day) + dayWidth / 2 + 6}" y="${yv(v) - 5}" class="spenttext">${esc(money(v))}</text>`); }
+    pinned.push(`<text x="8" y="${body + 26}" class="name">Spent, as planned</text><text x="8" y="${body + 44}" class="area">${esc(money(curve.total))} by ${dayText(pl.last, false)}</text>` + (day !== null ? `<text x="8" y="${body + 62}" class="num">${esc(money(curve.at(day)))} by ${dayText(day, false)} (${Math.round(curve.at(day) / curve.total * 100)}%)</text>` : ""));
+  }
   if (day !== null) out.push(`<line x1="${x(day) + dayWidth / 2}" x2="${x(day) + dayWidth / 2}" y1="${HEAD - 14}" y2="${height}" class="today"/><text x="${x(day) + dayWidth / 2 + 3}" y="${HEAD - 18}" class="todaytext">${dayText(day, false)}</text>`);
   out.push(...pinned, `</g></svg>`);
-  return { svg: out.join(""), width, height, from, x, rows, dayAt: px => Math.floor((px - table) / dayWidth) + from };
+  return { svg: out.join(""), width, height, from, x, rows, curve, dayAt: px => Math.floor((px - table) / dayWidth) + from };
 }
 
 // ---- out to other planning tools

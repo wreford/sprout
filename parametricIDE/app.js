@@ -510,7 +510,11 @@ const withDates = (line, start, finish) => { let n = 0; return line.replace(/\d{
 const gantt = { dayWidth: 18, drag: null, last: null };
 function drawGantt() {
   if (!sched || $("#gantt").hidden) return;
-  const g = ganttChart(sched, { day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
+  // what each package costs: the priced components it installs (the estimate's markups are not spread)
+  const costs = new Map(), byName = new Map(model.assembly.comps.map(c => [c.name, c]));
+  if (model.parts.some(p => p.price)) for (const p of sched.rows) { let sum = 0; for (const n of p.installs) { const c = byName.get(n), v = c && componentCost(model, c); if (v) sum += v; } if (sum) costs.set(p.name, sum); }
+  const currency = (model.estimate && model.estimate.currency) || "";
+  const g = ganttChart(sched, { costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;

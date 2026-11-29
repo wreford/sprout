@@ -388,6 +388,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         `Gantt: ${before.rows.length} rows in build order with ${before.links} links and ${before.critical} critical bars; dragging roofing three days right writes ${(/\d{4}-\d\d-\d\d, \d{4}-\d\d-\d\d/.exec(after.line) || [""])[0]} into the code`);
       ok(tasks === 10 && preds === before.links && back.length === 10 && back.some(t => t.startsWith("roofing ")) && after.csv.startsWith("Activity ID,Activity Name,Type,Original Duration,Start,Finish") && after.csv.split("\n").length === 12,
         `the schedule goes out for P6 (${tasks} activities, ${preds} finish-to-start links) and reads back in as it went; the CSV has P6's columns`);
+      // priced, the chart ends in an S-curve of money spent by each day, which comes to the estimate's drawn work
+      const spent = await page.evaluate(async code => {
+        PIDE.setCode(code.replace(/^(\S+ : part "[^"]+")$/mg, "$1\n  price : per-cubic-metre 400")); await new Promise(r => setTimeout(r, 900)); const g = PIDE.gantt, c = g.curve;
+        return { total: c && c.total, drawn: PIDE.estimate.drawn, half: c && c.at(Math.round((PIDE.model.assembly.packages[0].start + c.by.size / 2 + PIDE.model.assembly.packages[0].start) / 2)), rising: c && [...c.by.values()].every((v, i, a) => !i || v >= a[i - 1] - 1e-9), drawn2: !!document.querySelector("#ganttBody .spent") };
+      }, original);
+      ok(spent.total > 1000 && Math.abs(spent.total - spent.drawn) < 0.01 && spent.rising && spent.drawn2, `priced, the Gantt ends in money spent by each day: never falling, and coming to the estimate's ${Math.round(spent.total).toLocaleString("en-US")} of drawn work by the last day`);
       await page.evaluate(async code => { PIDE.toggleGantt(false); PIDE.setCode(code); await new Promise(r => setTimeout(r, 400)); localStorage.removeItem("pide.code.fourplex"); }, original);
       const f = await page.evaluate(() => {
         const m = PIDE.model, v = m.values, d0 = PIDE.boxOf("c:Ground West Door<1>"); PIDE.joint("Hinge1", "angle", 90); const d1 = PIDE.boxOf("c:Ground West Door<1>"); PIDE.joint("Hinge1", "angle", 0);
