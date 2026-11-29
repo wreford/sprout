@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three";
 import { clipEncoder } from "./video.js";
 
-const SECTION = 0xe0603a, SEL = 0x2f7cf6, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x1f5fd6, EDGE = 0x1b1f26;
+const SECTION = 0x5c5c5c, SEL = 0x8c8c8c, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x5a5a5a, EDGE = 0x1b1f26;
 const CREASE = Math.cos(30 * Math.PI / 180);
 
 // a non-indexed geometry whose normals are smooth across shallow angles and sharp across creases
@@ -79,7 +79,7 @@ const PRINT = { face: 0x2b5fa6, edge: 0xffffff, picked: 0x6fa3ec };
 // hemi: sky, ground, strength; key and fill: colour and strength; env: the reflection map's sky, horizon, ground and
 // the bright panels in it ([x, y, w, h] in 0..1 of the map)
 export const LIGHTS = {
-  studio: { label: "Studio", hemi: [0xffffff, 0x8090a0, 1.6], key: [0xffffff, 1.9], fill: [0xdfe8ff, 0.7], env: ["#e9eef5", "#c7d0db", "#59626e", [[0.1, 0.18, 0.16, 0.16], [0.55, 0.12, 0.22, 0.12], [0.8, 0.3, 0.08, 0.2]]], envStrength: 1 },
+  studio: { label: "Studio", hemi: [0xffffff, 0x8090a0, 1.6], key: [0xffffff, 1.9], fill: [0xdfe8ff, 0.7], env: ["#ececec", "#cccccc", "#5f5f5f", [[0.1, 0.18, 0.16, 0.16], [0.55, 0.12, 0.22, 0.12], [0.8, 0.3, 0.08, 0.2]]], envStrength: 1 },
   daylight: { label: "Daylight", hemi: [0xcfe6ff, 0x8a7a5c, 1.4], key: [0xfff1d6, 2.6], fill: [0xa9c8ff, 0.5], env: ["#7fb2ec", "#e8f1fb", "#7b6a4f", [[0.3, 0.12, 0.05, 0.08]]], envStrength: 1.1 },
   sunset: { label: "Sunset", hemi: [0xffc29a, 0x4a3b5a, 1.1], key: [0xffa060, 2.8], fill: [0x8090ff, 0.6], env: ["#ffb27a", "#ff8c66", "#3d2f4a", [[0.15, 0.42, 0.12, 0.06]]], envStrength: 1.2 },
   dramatic: { label: "Dramatic", hemi: [0x9aa6ff, 0x101010, 0.6], key: [0xffffff, 3.2], fill: [0xff9a5c, 0.9], env: ["#0d0f14", "#1c2028", "#050608", [[0.45, 0.05, 0.1, 0.5], [0.05, 0.4, 0.04, 0.2]]], envStrength: 1.3 },
@@ -87,7 +87,7 @@ export const LIGHTS = {
 export const BACKDROPS = {
   studio: { label: "Studio", css: "" },
   white: { label: "White", css: "#ffffff" },
-  dark: { label: "Dark", css: "radial-gradient(120% 90% at 50% 30%,#2c3442 0%,#141920 60%,#0b0e13 100%)" },
+  dark: { label: "Dark", css: "radial-gradient(120% 90% at 50% 30%,#353535 0%,#191919 60%,#0e0e0e 100%)" },
   sunset: { label: "Sunset", css: "linear-gradient(180deg,#ffe0b8 0%,#f6a77e 45%,#7b5a86 100%)" },
   night: { label: "Night", css: "radial-gradient(90% 70% at 50% 100%,#3b3a6a 0%,#1a1f45 45%,#070a1c 100%)" },
   blueprint: { label: "Blueprint", css: "linear-gradient(#ffffff14 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff14 1px,transparent 1px) 0 0/24px 24px,linear-gradient(#ffffff22 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,#ffffff22 1px,transparent 1px) 0 0/120px 120px,#173e75" },
@@ -113,11 +113,11 @@ function surface(color, finish) {
 export function paintBackdrop(ctx, w, h, name) {
   const g = (...stops) => { const gr = ctx.createLinearGradient(0, 0, 0, h); stops.forEach(([at, c]) => gr.addColorStop(at, c)); return gr; };
   if (name === "white") ctx.fillStyle = "#ffffff";
-  else if (name === "dark") { const r = ctx.createRadialGradient(w / 2, h * 0.3, 0, w / 2, h * 0.3, Math.max(w, h) * 0.75); r.addColorStop(0, "#2c3442"); r.addColorStop(0.6, "#141920"); r.addColorStop(1, "#0b0e13"); ctx.fillStyle = r; }
+  else if (name === "dark") { const r = ctx.createRadialGradient(w / 2, h * 0.3, 0, w / 2, h * 0.3, Math.max(w, h) * 0.75); r.addColorStop(0, "#353535"); r.addColorStop(0.6, "#191919"); r.addColorStop(1, "#0e0e0e"); ctx.fillStyle = r; }
   else if (name === "sunset") ctx.fillStyle = g([0, "#ffe0b8"], [0.45, "#f6a77e"], [1, "#7b5a86"]);
   else if (name === "blueprint") ctx.fillStyle = "#173e75";
   else if (name === "night") { const r = ctx.createRadialGradient(w / 2, h, 0, w / 2, h, Math.max(w, h) * 0.95); r.addColorStop(0, "#3b3a6a"); r.addColorStop(0.45, "#1a1f45"); r.addColorStop(1, "#070a1c"); ctx.fillStyle = r; }
-  else ctx.fillStyle = g([0, "#f4f7fb"], [0.55, "#dde5ee"], [1, "#b5c3d3"]);
+  else ctx.fillStyle = g([0, "#f5f5f5"], [0.55, "#e3e3e3"], [1, "#bdbdbd"]);
   ctx.fillRect(0, 0, w, h);
   if (name === "blueprint") {   // a fine grid and a coarse one, as on drafting film
     const step = Math.max(w, h) / 64;
@@ -167,7 +167,7 @@ export class Viewport {
     this.scene.add(this.ground);
     this.world = new THREE.Group(); this.overlay = new THREE.Group(); this.sketches = new THREE.Group(); this.onion = new THREE.Group();
     this.scene.add(this.world, this.sketches, this.overlay, this.onion);
-    this.grid = new THREE.GridHelper(400, 40, 0x8a9bb0, 0xb9c5d3); this.grid.material.transparent = true; this.grid.material.opacity = 0.55; this.grid.material.depthWrite = false; this.scene.add(this.grid);
+    this.grid = new THREE.GridHelper(400, 40, 0x9a9a9a, 0xc8c8c8); this.grid.material.transparent = true; this.grid.material.opacity = 0.55; this.grid.material.depthWrite = false; this.scene.add(this.grid);
     this.origin = this._originMark(); this.scene.add(this.origin);
     this._triad();
     this.ray = new THREE.Raycaster();
@@ -185,7 +185,7 @@ export class Viewport {
     loop();
   }
   _originMark() {
-    const g = new THREE.Group(), m = new THREE.LineBasicMaterial({ color: 0x2b64c8, depthTest: false, transparent: true, opacity: 0.9 });
+    const g = new THREE.Group(), m = new THREE.LineBasicMaterial({ color: 0x555555, depthTest: false, transparent: true, opacity: 0.9 });
     g.add(new THREE.LineSegments(lineGeometry([-4, 0, 0, 4, 0, 0, 0, -4, 0, 0, 4, 0, 0, 0, -4, 0, 0, 4]), m));
     g.renderOrder = 5; return g;
   }
@@ -368,9 +368,9 @@ export class Viewport {
     const g = this.measureG; while (g.children.length) { const o = g.children.pop(); o.geometry.dispose(); o.material.dispose(); }
     if (this.measureEl) { this.measureEl.remove(); this.measureEl = null; }
     const r = this.half * 0.014 / this.camera.zoom, P = points.map(p => new THREE.Vector3(...p));
-    for (const p of P) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff3d7f, depthTest: false })); s.position.copy(p); s.renderOrder = 9; g.add(s); }
+    for (const p of P) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshBasicMaterial({ color: 0x2a2a2a, depthTest: false })); s.position.copy(p); s.renderOrder = 9; g.add(s); }
     if (P.length >= 2) {
-      const l = new THREE.Line(lineGeometry(P.flatMap(p => p.toArray())), new THREE.LineBasicMaterial({ color: 0xff3d7f, depthTest: false })); l.renderOrder = 9; g.add(l);
+      const l = new THREE.Line(lineGeometry(P.flatMap(p => p.toArray())), new THREE.LineBasicMaterial({ color: 0x2a2a2a, depthTest: false })); l.renderOrder = 9; g.add(l);
       if (P.length === 2 && text === undefined) text = fmt3(P[0].distanceTo(P[1])) + " mm";
       if (text) {
         const el = document.createElement("div"); el.className = "measure"; el.textContent = text;
@@ -490,7 +490,7 @@ export class Viewport {
   _sizeGrid() {
     const r = this.radius(), raw = r * 2.4, step = Math.pow(10, Math.floor(Math.log10(raw))), size = [1, 2, 5, 10].map(k => k * step).find(v => v >= raw) || raw;
     if (this.gridSize === size) return;
-    const was = this.grid, g = new THREE.GridHelper(size, 40, 0x8a9bb0, 0xb9c5d3); g.material.transparent = true; g.material.opacity = 0.55; g.material.depthWrite = false; g.visible = was.visible;
+    const was = this.grid, g = new THREE.GridHelper(size, 40, 0x9a9a9a, 0xc8c8c8); g.material.transparent = true; g.material.opacity = 0.55; g.material.depthWrite = false; g.visible = was.visible;
     this.scene.remove(was); was.geometry.dispose(); was.material.dispose(); this.scene.add(g); this.grid = g; this.gridSize = size;
   }
   // a new colour for every body of one part, without rebuilding anything
@@ -595,8 +595,8 @@ export class Viewport {
   showTool(mesh, place, op) {
     const g = new THREE.Group(); g.matrixAutoUpdate = false; g.matrix.copy(matrixOf(place));
     const geo = creasedGeometry(mesh);
-    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: op === "sub" ? 0xff7a45 : SEL, transparent: true, opacity: op === "sub" ? 0.32 : 0.24, depthTest: op !== "sub", depthWrite: false, side: THREE.DoubleSide })));
-    g.add(new THREE.LineSegments(lineGeometry(mesh.lines), new THREE.LineBasicMaterial({ color: op === "sub" ? 0xe0531f : SEL, transparent: true, opacity: 0.95, depthTest: false })));
+    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: op === "sub" ? 0x9a9a9a : SEL, transparent: true, opacity: op === "sub" ? 0.32 : 0.24, depthTest: op !== "sub", depthWrite: false, side: THREE.DoubleSide })));
+    g.add(new THREE.LineSegments(lineGeometry(mesh.lines), new THREE.LineBasicMaterial({ color: op === "sub" ? 0x555555 : SEL, transparent: true, opacity: 0.95, depthTest: false })));
     g.renderOrder = 4; g.children.forEach(c => (c.renderOrder = 4)); this.overlay.add(g);
   }
   showEdges(segs, place) {
@@ -638,8 +638,8 @@ export class Viewport {
   }
   showPlane(pf, size = 70) {
     const { o, u, v, n } = pf, m = new THREE.Matrix4().makeBasis(new THREE.Vector3(...u), new THREE.Vector3(...v), new THREE.Vector3(...n)).setPosition(...o);
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(size * 2, size * 2), new THREE.MeshBasicMaterial({ color: 0x8fb4e6, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
-    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(size * 2, size * 2)), new THREE.LineBasicMaterial({ color: 0x3f6fae, transparent: true, opacity: 0.8 }));
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(size * 2, size * 2), new THREE.MeshBasicMaterial({ color: 0xbdbdbd, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
+    const edge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(size * 2, size * 2)), new THREE.LineBasicMaterial({ color: 0x6a6a6a, transparent: true, opacity: 0.8 }));
     for (const x of [q, edge]) { x.matrixAutoUpdate = false; x.matrix.copy(m); this.overlay.add(x); }
   }
   showAxis(points, axis, hex = 0xc2409a) {
@@ -652,7 +652,7 @@ export class Viewport {
   setOnion(on) {
     while (this.onion.children.length) { const o = this.onion.children.pop(); o.geometry.dispose(); o.material.dispose(); }
     if (!on) return;
-    for (const b of this.bodies) { const l = new THREE.LineSegments(b.edges.geometry.clone(), new THREE.LineBasicMaterial({ color: 0xff9a3c, transparent: true, opacity: 0.55, depthTest: false })); l.matrixAutoUpdate = false; l.matrix.copy(b.obj.matrix); l.renderOrder = 3; this.onion.add(l); }
+    for (const b of this.bodies) { const l = new THREE.LineSegments(b.edges.geometry.clone(), new THREE.LineBasicMaterial({ color: 0x777777, transparent: true, opacity: 0.55, depthTest: false })); l.matrixAutoUpdate = false; l.matrix.copy(b.obj.matrix); l.renderOrder = 3; this.onion.add(l); }
   }
 
   // ---- picking: the face under the pointer, back to the feature that made it

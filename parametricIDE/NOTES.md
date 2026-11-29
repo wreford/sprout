@@ -1,7 +1,5 @@
 # Xtrůd notes
 
-**Xtrůd: eXpression To Reality, Unambiguously Defined.**
-
 ## Performance: check before each push
 
 `perf.cjs` times page load, each model's rebuild, a frame of the bike, a drawing sheet, a still and a short clip, and
