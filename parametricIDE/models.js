@@ -223,6 +223,9 @@ const forkLength = 540   // axle to crown, along the steering axis
 const offset = 44        // fork offset
 const seatTube = 470
 const chainline = 50     // how far right of centre the chain runs
+const hubWidth = 96      // the hubs sit between the dropouts
+const stayZ = 66         // the rear stays, and the fork legs, sit this far either side
+const legZ = 70
 
 // ---- points and directions, all from the numbers above
 const dir = a => [Math.cos(rad(a)), Math.sin(rad(a))]
@@ -254,12 +257,15 @@ const downTube = tube(frame, BB, headLow, 78, 62)
 const headTube = tube(frame, at(headLow, head, -12), at(headTop, head, 8), 56, 56)
 const topTube = tube(frame, cluster, at(headTop, head, -22), 40, 46)
 const seatTubeF = tube(frame, BB, seatTop, 38, 40)
-const yoke = frame.extrude(sketch("Front").circle(19, cluster), 2 * 62 + 14, { mid: true })
-const chainStay = tube(frame, at(BB, dir(ang(BB, rearAxle)), 70), rearAxle, 24, 14, 62)
-const seatStay = tube(frame, cluster, rearAxle, 18, 14, 62)
-const dropout = frame.extrude(sketch(plane("Front", 62)).circle(26, rearAxle), 16, { mid: true })
+const yoke = frame.extrude(sketch("Front").circle(19, cluster), 2 * stayZ + 14, { mid: true })
+const chainStay = tube(frame, at(BB, dir(ang(BB, rearAxle)), 70), rearAxle, 24, 14, stayZ)
+const seatStay = tube(frame, cluster, rearAxle, 18, 14, stayZ)
+const dropout = frame.extrude(sketch(plane("Front", stayZ)).circle(26, rearAxle), 16, { mid: true })
 const stays = frame.mirror([chainStay, seatStay, dropout], "Front")
 const axleHole = frame.cut(sketch("Front").circle(6, rearAxle))
+// a plane square to the steering axis, for the bore the fork's steerer turns in
+const steerPlane = { u: [...ahead, 0], v: [0, 0, -1], n: [...head, 0], o: P3(headLow), label: "Steering Axis Plane" }
+const headBore = frame.cut(sketch(steerPlane).circle(17))
 frame.connector("bb", [0, 0, 0], "z")
 frame.connector("rear", P3(rearAxle), "z")
 frame.connector("head", P3(headLow), [...head, 0])
@@ -280,13 +286,18 @@ battery.connector("dock", P3(mid(BB, headLow)), [...under, 0])
 
 // ===== the fork
 const fork = part("Fork", { color: "#1f232a" })
-const legTop = at(frontAxle, head, forkLength - 60)
-const steerer = tube(fork, at(headLow, head, -30), at(headTop, head, 40), 32, 32)
-const crown = fork.extrude(sketch("Front").slot(len(at(headLow, head, -30), legTop) + 30, 40, mid(at(headLow, head, -30), legTop), ang(at(headLow, head, -30), legTop)), 2 * 55 + 40, { mid: true })
-const stanchion = tube(fork, legTop, at(frontAxle, head, 200), 34, 34, 55)
-const lower = tube(fork, at(frontAxle, head, 280), frontAxle, 44, 44, 55)
+// the crown hangs clear below the frame, whose head tube and down tube reach
+// about 40 down the steering axis; the steerer turns in a bore through them,
+// and nothing on the crown reaches back far enough to hit the down tube at full lock
+const crownDrop = 88                           // head tube bottom to the crown's centre
+const crownAt = at(headLow, head, -crownDrop)
+const legTop = at(frontAxle, head, forkLength - crownDrop)
+const steerer = fork.extrude(sketch(plane(steerPlane, -crownDrop)).circle(16), crownDrop + 175)  // round, to turn in the bore
+const crown = fork.extrude(sketch("Front").slot(len(crownAt, legTop), 40, mid(crownAt, legTop), ang(crownAt, legTop)), 2 * legZ + 40, { mid: true })
+const stanchion = tube(fork, legTop, at(frontAxle, head, 300), 34, 34, legZ)
+const lower = tube(fork, at(frontAxle, head, wheelR + 60), frontAxle, 44, 44, legZ)   // up past the tyre
 const legs = fork.mirror([stanchion, lower], "Front")
-const arch = fork.extrude(sketch("Front").slot(60, 30, at(frontAxle, head, 270), ang(BB, head)), 2 * 55, { mid: true })
+const arch = fork.extrude(sketch("Front").slot(30, 30, at(frontAxle, head, wheelR + 55), ang(BB, head)), 2 * legZ, { mid: true })  // bridges over the tyre
 fork.connector("steer", P3(headLow), [...head, 0])
 fork.connector("top", P3(at(headTop, head, 40)), [...head, 0])
 fork.connector("axle", P3(frontAxle), "z")
@@ -363,16 +374,17 @@ function wheel(name, rear) {
   const w = part(name, { color: "#9aa3ae" })
   const rimIn = wheelR - 2 * tyre - 22, rimOut = wheelR - 2 * tyre + 6
   w.revolve(sketch("Top").rect(rimOut - rimIn, 30, [(rimIn + rimOut) / 2, 0]))   // rim
-  w.revolve(sketch("Top").rect(26, 110, [17, 0]))                                // hub
+  w.revolve(sketch("Top").rect(26, hubWidth, [17, 0]))                           // hub
   const spoke = w.extrude(sketch("Front").slot(rimIn - 6, 34, [0, (rimIn + 16) / 2], 90), 22, { mid: true })
   const cutout = w.cut(sketch("Front").slot(rimIn - 150, 12, [0, (rimIn + 40) / 2], 90))
   w.circularPattern([spoke, cutout], "z", 5)
-  const rotor = w.extrude(sketch(plane("Front", -58)).circle(90).circle(62), 2, { reverse: true })
-  const carrier = w.extrude(sketch(plane("Front", -58)).polygon(5, 66), 3, { reverse: true })
-  const vent = w.hole(plane("Front", -58), [76, 0], 7)
+  const disc = -44                                                               // the brake disc, inboard of the fork leg and stays
+  const rotor = w.extrude(sketch(plane("Front", disc)).circle(90).circle(62), 2, { reverse: true })
+  const carrier = w.extrude(sketch(plane("Front", disc)).polygon(5, 66), 3, { reverse: true })
+  const vent = w.hole(plane("Front", disc), [76, 0], 7)
   w.circularPattern(vent, "z", 12)
   if (rear) for (let i = 0; i < 7; i++)
-    w.extrude(sketch(plane("Front", chainline - 12 + i * 4)).polygon(20 + i * 3, cog + 18 - i * 3), 2.4, { mid: true })
+    w.extrude(sketch(plane("Front", chainline - 14 + i * 3)).polygon(20 + i * 3, cog + 18 - i * 3), 2.2, { mid: true })
   w.cut(sketch("Front").circle(6))
   w.connector("axle", [0, 0, 0], "z")
   return w
@@ -383,6 +395,13 @@ const frontWheel = wheel("Front Wheel", false)
 const tyres = part("Tyre", { color: "#17191d" })
 const carcass = tyres.revolve(sketch("Top").circle(tyre, [wheelR - tyre, 0]))
 const tread = tyres.revolve(sketch("Top").circle(tyre - 4, [wheelR - tyre, 0]), 360, { cut: true })
+// knobs for grip: a centre row, and two shoulder rows staggered half a step
+const knobs = 36, half = 180 / knobs
+const knobAt = (r, a) => [r * Math.sin(rad(a)), r * Math.cos(rad(a))]
+const centreKnob = tyres.extrude(sketch("Front").slot(10, 9, [0, wheelR + 0.5]), 20, { mid: true })
+const rightKnob = tyres.extrude(sketch(plane("Front", 24)).slot(10, 19, knobAt(wheelR - 14, half), -half), 12, { mid: true })
+const leftKnob = tyres.extrude(sketch(plane("Front", -24)).slot(10, 19, knobAt(wheelR - 14, -half), half), 12, { mid: true })
+const treadPattern = tyres.circularPattern([centreKnob, rightKnob, leftKnob], "z", knobs)
 tyres.connector("axle", [0, 0, 0], "z")
 
 // ===== put it together

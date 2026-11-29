@@ -614,6 +614,13 @@ export function run(code, opts = {}) {
 }
 
 // a binary STL of meshes, each with its own placement
+// how much two placed bodies overlap, in mm³ (with detail, also the box the overlap fills): each is { mesh, place }
+// as the viewport gets them
+export function overlap(a, b, detail = false) {
+  const made = [], solid = x => { const m = new MF.Manifold(new MF.Mesh({ numProp: 3, vertProperties: Float32Array.from(x.mesh.pos), triVerts: Uint32Array.from(x.mesh.tri) })); made.push(m); const t = m.transform(x.place); made.push(t); return t; };
+  try { const i = solid(a).intersect(solid(b)); made.push(i); return detail ? { volume: i.volume(), ...(i.isEmpty() ? {} : boxOf(i)) } : i.volume(); }
+  finally { for (const m of made) try { m.delete(); } catch (e) {} }
+}
 export function toSTL(items) {
   let n = 0; for (const it of items) n += it.mesh.tri.length / 3;
   const buf = new ArrayBuffer(84 + n * 50), dv = new DataView(buf);

@@ -166,6 +166,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await page.evaluate(() => PIDE.joint("Hinge1", "angle", 30));
       const w1 = await page.evaluate(() => PIDE.boxOf("c:Front Wheel<1>"));
       ok(w1.max[2] - w1.min[2] > (w0.max[2] - w0.min[2]) + 100, "tysbyke: steering turns the front wheel");
+      // no clashes between the moving parts and what they turn past, straight ahead and at full lock both ways
+      const clashes = await page.evaluate(async () => {
+        const { overlap } = await import("./cad.js"), B = k => { const b = PIDE.view.bodies.find(x => x.key === "c:" + k); return { mesh: b.mesh, place: b.place }; };
+        const pairs = [["Frame<1>", "Fork<1>"], ["Frame<1>", "Tyre<2>"], ["Fork<1>", "Tyre<2>"], ["Fork<1>", "Front Wheel<1>"], ["Frame<1>", "Rear Wheel<1>"], ["Frame<1>", "Tyre<1>"], ["Battery<1>", "Tyre<2>"]], out = [];
+        for (const lock of [0, 40, -40]) { PIDE.joint("Hinge1", "angle", lock); for (const [a, b] of pairs) { const v = overlap(B(a), B(b)); if (v > 1) out.push(`${a}/${b} at ${lock}°: ${Math.round(v)} mm³`); } }
+        PIDE.joint("Hinge1", "angle", 0); return out;
+      });
+      ok(!clashes.length, "tysbyke: no clashes, frame to fork, fork and frame to the wheels and tyres" + (clashes.length ? ": " + clashes.join("; ") : ""));
       // the rendering panel: a finish swaps every material, the hue slider recolours the picked part (the frame)
       const frameHex = () => page.evaluate(() => PIDE.view.bodies.find(b => b.key === "c:Frame<1>").mat.color.getHexString());
       const c0 = await frameHex();
