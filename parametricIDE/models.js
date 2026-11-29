@@ -182,170 +182,161 @@ const TYSBYKE = `-- Tysbyke: an electric trail bike, an assembly of 11 parts (12
 -- The bike stands in the front plane: X runs forward, Y up, Z across.
 -- The bottom bracket is the origin; every point below is worked out
 -- from the numbers in this first block, so drag one and the bike follows.
-wheel-r : 350          -- wheel radius, tire included (27.5 × 2.6)
-tire : 33              -- tire section radius
-chainstay : 455        -- bottom bracket to rear axle
-drop : 60              -- the axles sit this far above the bottom bracket
-reach : 470            -- bottom bracket to the head tube, forward
-head-angle : 66        -- head tube angle, degrees from level
-seat-angle : 75        -- seat tube angle
-fork-length : 540      -- axle to crown, along the steering axis
+wheel-radius : 350        -- wheel radius, tire included (27.5 × 2.6)
+tire-radius : 33          -- tire section radius
+chainstay : 455           -- bottom bracket to rear axle
+axle-height : 60          -- the axles sit this far above the bottom bracket
+reach : 470               -- bottom bracket to the head tube, forward
+head-angle : 66           -- head tube angle, degrees from level
+seat-angle : 75           -- seat tube angle
+fork-length : 540         -- axle to crown, along the steering axis
 fork-offset : 44
-seat-tube : 470
-chainline : 50         -- how far right of centre the chain runs
-hub-width : 96         -- the hubs sit between the dropouts
-stay-z : 66            -- the rear stays sit this far either side of centre
-leg-z : 70             -- and the fork legs this far
+seat-tube-length : 470
+chainline : 50            -- how far right of centre the chain runs
+hub-width : 96            -- the hubs sit between the dropouts
+stay-offset : 66          -- the rear stays sit this far either side of centre
+leg-offset : 70           -- and the fork legs this far
 
--- ---- points are [x, y]; directions are [x, y] a unit long
-dir : [a | [radians a cos, radians a sin]]
-along : [p d k | [p @ 1 + (d @ 1 * k), p @ 2 + (d @ 2 * k)]]
-middle : [p q | [p @ 1 + (q @ 1) / 2, p @ 2 + (q @ 2) / 2]]
-len : [p q |
-  dx : q @ 1 - (p @ 1)
-  dy : q @ 2 - (p @ 2)
-  dx * dx + (dy * dy) sqrt
-]
-ang : [p q | degrees (q @ 2 - (p @ 2) atan2 (q @ 1 - (p @ 1)))]
-flat : [p | [p @ 1, p @ 2, 0]]
+-- ---- points are [x, y]; the vocabulary's direction, along, middle, span and angle work with them
+in-space : [point | [point @ 1, point @ 2, 0]]      -- a sketch point as a point in space, on the front plane
 
-head : dir (180 - head-angle)               -- up the steering axis
-ahead : [head @ 2, 0 - (head @ 1)]          -- square to it, forward
-seat-dir : dir (180 - seat-angle)           -- up the seat tube
-bb : [0, 0]
-rear-axle : [0 - (chainstay * chainstay - (drop * drop) sqrt), drop]
-head-low : [reach, drop + (fork-length * (head @ 2)) - (fork-offset * (ahead @ 2))]
-head-top : along [head-low, head, 135]
-front-axle : along [along [head-low, head, 0 - fork-length], ahead, fork-offset]
-seat-top : along [bb, seat-dir, seat-tube]
-cluster : along [bb, seat-dir, seat-tube - 70]
-down : [head-low @ 1 / (len [bb, head-low]), head-low @ 2 / (len [bb, head-low])]
-under : [down @ 2, 0 - (down @ 1)]          -- square to the down tube, below it
+steering-axis : direction (180 - head-angle)    -- up the steering axis
+ahead : [steering-axis @ 2, 0 - (steering-axis @ 1)]   -- square to it, forward
+seat-axis : direction (180 - seat-angle)        -- up the seat tube
+bottom-bracket : [0, 0]
+rear-axle : [0 - (chainstay * chainstay - (axle-height * axle-height) sqrt), axle-height]
+head-low : [reach, axle-height + (fork-length * (steering-axis @ 2)) - (fork-offset * (ahead @ 2))]
+head-top : along [head-low, steering-axis, 135]
+front-axle : along [along [head-low, steering-axis, 0 - fork-length], ahead, fork-offset]
+seat-top : along [bottom-bracket, seat-axis, seat-tube-length]
+cluster : along [bottom-bracket, seat-axis, seat-tube-length - 70]
+down-tube-axis : [head-low @ 1 / (span [bottom-bracket, head-low]), head-low @ 2 / (span [bottom-bracket, head-low])]
+under : [down-tube-axis @ 2, 0 - (down-tube-axis @ 1)]   -- square to the down tube, below it
 
--- a round-ended tube from p to q, d wide and t thick, centred on the front plane moved z across
-tube : [p q d t z : 0 | extrude [slot [len [p, q], d, at : middle [p, q], turn : ang [p, q]], t, on : front + z, mid : true]]
+-- a tube of the bike: a round-ended bar between two points, this wide and this thick, this far across from the middle
+tube : [from to width thickness offset : 0 | bar [from, to, width, thickness, on : front + offset]]
 
 -- a plane square to the steering axis, for the bore the fork's steerer turns in
-steer-plane : plane-through [flat head-low, flat head, flat ahead]
+steer-plane : plane-through [in-space head-low, in-space steering-axis, in-space ahead]
 
 -- ===== the frame
 frame : part "Frame"
   colour : #ff5a24
-  down-tube : tube [bb, head-low, 78, 62]
-  head-tube : tube [along [head-low, head, -12], along [head-top, head, 8], 56, 56]
-  top-tube : tube [cluster, along [head-top, head, -22], 40, 46]
-  seat-tube-f : tube [bb, seat-top, 38, 40]
-  yoke : extrude [circle [19, at : cluster], 2 * stay-z + 14, on : front, mid : true]
-  chain-stay : tube [along [bb, dir (ang [bb, rear-axle]), 70], rear-axle, 24, 14, stay-z]
-  seat-stay : tube [cluster, rear-axle, 18, 14, stay-z]
-  dropout : extrude [circle [26, at : rear-axle], 16, on : front + stay-z, mid : true]
+  down-tube : tube [bottom-bracket, head-low, 78, 62]
+  head-tube : tube [along [head-low, steering-axis, -12], along [head-top, steering-axis, 8], 56, 56]
+  top-tube : tube [cluster, along [head-top, steering-axis, -22], 40, 46]
+  seat-tube : tube [bottom-bracket, seat-top, 38, 40]
+  yoke : extrude [circle [19, at : cluster], 2 * stay-offset + 14, on : front, mid : true]
+  chain-stay : tube [along [bottom-bracket, direction (angle [bottom-bracket, rear-axle]), 70], rear-axle, 24, 14, stay-offset]
+  seat-stay : tube [cluster, rear-axle, 18, 14, stay-offset]
+  dropout : extrude [circle [26, at : rear-axle], 16, on : front + stay-offset, mid : true]
   stays : mirror [[chain-stay, seat-stay, dropout], across : front]
   axle-hole : cut [circle [6, at : rear-axle], on : front]
   head-bore : cut [circle 17, on : steer-plane]
   bb-joint : connector [[0, 0, 0], z]
-  rear : connector [flat rear-axle, z]
-  head-joint : connector [flat head-low, flat head]
-  seat : connector [flat seat-top, flat seat-dir]
-  battery-dock : connector [flat (middle [bb, head-low]), flat under]
+  rear : connector [in-space rear-axle, z]
+  head-joint : connector [in-space head-low, in-space steering-axis]
+  seat : connector [in-space seat-top, in-space seat-axis]
+  battery-dock : connector [in-space (middle [bottom-bracket, head-low]), in-space under]
 
 -- ===== the motor: a mid-drive at the bottom bracket
 motor : part "Motor"
   colour : #2c3038
-  housing : extrude [circle 78 + (slot [150, 96, at : along [bb, down, 60], turn : ang [bb, head-low]]), 132, on : front, mid : true]
+  housing : extrude [circle 78 + (slot [150, 96, at : along [bottom-bracket, down-tube-axis, 60], turn : angle [bottom-bracket, head-low]]), 132, on : front, mid : true]
   vents : cut [slot [70, 8, at : [-10, 30]] + (slot [70, 8, at : [-10, 0]]) + (slot [70, 8, at : [-10, -30]]), 4, on : front + 66]
   bb-joint : connector [[0, 0, 0], z]
 
 -- ===== the battery slides out of the bottom of the down tube
 battery : part "Battery"
   colour : #3a414c
-  pack : extrude [slot [430, 54, at : along [middle [bb, head-low], under, 22], turn : ang [bb, head-low]], 68, on : front, mid : true]
-  strip : extrude [slot [120, 8, at : along [along [middle [bb, head-low], under, 22], down, 120], turn : ang [bb, head-low]], 1.5, on : front + 34]
-  dock : connector [flat (middle [bb, head-low]), flat under]
+  pack : extrude [slot [430, 54, at : along [middle [bottom-bracket, head-low], under, 22], turn : angle [bottom-bracket, head-low]], 68, on : front, mid : true]
+  strip : extrude [slot [120, 8, at : along [along [middle [bottom-bracket, head-low], under, 22], down-tube-axis, 120], turn : angle [bottom-bracket, head-low]], 1.5, on : front + 34]
+  dock : connector [in-space (middle [bottom-bracket, head-low]), in-space under]
 
 -- ===== the fork
 -- the crown hangs clear below the frame, whose head tube and down tube reach
 -- about 40 down the steering axis; the steerer turns in a bore through them,
 -- and nothing on the crown reaches back far enough to hit the down tube at full lock
 crown-drop : 88                             -- head tube bottom to the crown's centre
-crown-at : along [head-low, head, 0 - crown-drop]
-leg-top : along [front-axle, head, fork-length - crown-drop]
+crown-at : along [head-low, steering-axis, 0 - crown-drop]
+leg-top : along [front-axle, steering-axis, fork-length - crown-drop]
 fork : part "Fork"
   colour : #1f232a
   steerer : extrude [circle 16, crown-drop + 175, on : steer-plane - crown-drop]   -- round, to turn in the bore
-  crown : extrude [slot [len [crown-at, leg-top], 40, at : middle [crown-at, leg-top], turn : ang [crown-at, leg-top]], 2 * leg-z + 40, on : front, mid : true]
-  stanchion : tube [leg-top, along [front-axle, head, 300], 34, 34, leg-z]
-  lower : tube [along [front-axle, head, wheel-r + 60], front-axle, 44, 44, leg-z]   -- up past the tire
+  crown : extrude [slot [span [crown-at, leg-top], 40, at : middle [crown-at, leg-top], turn : angle [crown-at, leg-top]], 2 * leg-offset + 40, on : front, mid : true]
+  stanchion : tube [leg-top, along [front-axle, steering-axis, 300], 34, 34, leg-offset]
+  lower : tube [along [front-axle, steering-axis, wheel-radius + 60], front-axle, 44, 44, leg-offset]   -- up past the tire
   legs : mirror [[stanchion, lower], across : front]
-  arch : extrude [slot [30, 30, at : along [front-axle, head, wheel-r + 55], turn : ang [bb, head]], 2 * leg-z, on : front, mid : true]   -- bridges over the tire
-  steer : connector [flat head-low, flat head]
-  crown-top : connector [flat (along [head-top, head, 40]), flat head]
-  axle : connector [flat front-axle, z]
+  arch : extrude [slot [30, 30, at : along [front-axle, steering-axis, wheel-radius + 55], turn : angle [bottom-bracket, steering-axis]], 2 * leg-offset, on : front, mid : true]   -- bridges over the tire
+  steer : connector [in-space head-low, in-space steering-axis]
+  crown-top : connector [in-space (along [head-top, steering-axis, 40]), in-space steering-axis]
+  axle : connector [in-space front-axle, z]
 
 -- ===== the cockpit: stem, riser bar, grips, levers, display and light
-clamp : along [head-top, head, 40]
-bar-at : along [along [clamp, ahead, 55], head, 30]
+clamp : along [head-top, steering-axis, 40]
+bar-at : along [along [clamp, ahead, 55], steering-axis, 30]
 cockpit : part "Cockpit"
   colour : #15181d
-  stem : tube [along [clamp, head, -20], bar-at, 38, 40]
+  stem : tube [along [clamp, steering-axis, -20], bar-at, 38, 40]
   bar : extrude [circle [16, at : bar-at], 760, on : front, mid : true]
   grip : extrude [circle [19, at : bar-at], 130, on : front + 250]
   lever : tube [along [bar-at, [1, 0], 8], along [along [bar-at, [1, 0], 80], [0, -1], 30], 12, 10, 240]
   pair : mirror [[grip, lever], across : front]
-  display : extrude [rect [70, 12, at : along [bar-at, head, 28]], 46, on : front, mid : true]
+  display : extrude [rect [70, 12, at : along [bar-at, steering-axis, 28]], 46, on : front, mid : true]
   light : extrude [circle [22, at : [0, bar-at @ 2 - 52]], 50, on : side + (bar-at @ 1 + 20)]
   light-arm : tube [bar-at, [bar-at @ 1 + 30, bar-at @ 2 - 52], 12, 12]
-  clamp-joint : connector [flat clamp, flat head]
+  clamp-joint : connector [in-space clamp, in-space steering-axis]
 
 -- ===== the saddle on a dropper post: a pear shape seen from above that dips
 -- in the middle, lofted through rounded cross-sections, on two rails
-post-top : along [seat-top, seat-dir, 160]
-sx : post-top @ 1 - 10                      -- the saddle's centre, along X
-sy : post-top @ 2 + 6                       -- and the bottom of its shell
-span : [from to step | range (to - from / step round + 1) collect [i | i - 1 * step + from]]
-half-width : [s |
-  s < -95 [76 * (1 - (s + 95 / 40 * (s + 95 / 40)) max 0 sqrt)] else [         -- the round tail
-    s > 150 [18 * (1 - (s - 150 / 18 * (s - 150 / 18)) max 0 sqrt)] else [      -- the round nose
-      58 * ((s + 95 / 245 * pi) cos + 1 / 2) + 18]]                             -- a smooth waist between them
+post-top : along [seat-top, seat-axis, 160]
+saddle-middle : post-top @ 1 - 10                      -- the saddle's centre, along X
+saddle-base : post-top @ 2 + 6                       -- and the bottom of its shell
+steps : [from to step | range (to - from / step round + 1) collect [count | count - 1 * step + from]]
+half-width : [place |
+  place < -95 [76 * (1 - (place + 95 / 40 * (place + 95 / 40)) max 0 sqrt)] else [         -- the round tail
+    place > 150 [18 * (1 - (place - 150 / 18 * (place - 150 / 18)) max 0 sqrt)] else [      -- the round nose
+      58 * ((place + 95 / 245 * pi) cos + 1 / 2) + 18]]                             -- a smooth waist between them
 ]
-crest : [s | (s < 10 [0.0008] else [0.0003]) * (s - 10 * (s - 10)) + sy + 24]   -- dips in the middle
-underside : [s | crest s - (24 - (10 * (s + 135) / 303))]                       -- thinner toward the nose
+crest : [place | (place < 10 [0.0008] else [0.0003]) * (place - 10 * (place - 10)) + saddle-base + 24]   -- dips in the middle
+underside : [place | crest place - (24 - (10 * (place + 135) / 303))]                       -- thinner toward the nose
 -- one cross-section every 14 mm, tail to nose: a rounded lens as wide as the outline
 -- and as deep as the top and underside, then a loft skins them into one smooth shell
-lens : [s |
-  w : half-width s max 5
-  hi : crest s
-  lo : underside s
-  c : hi - lo * 0.35 + lo
-  section [poly (span [0, 345, 15] collect [a |
-    k : radians a sin
-    lift : k sign * (k abs pow 0.7)
-    [w * (radians a cos), lift * (k > 0 [hi - c] else [c - lo]) + c]
-  ]), side + (sx + s)]
+lens : [place |
+  width : half-width place max 5
+  high : crest place
+  low : underside place
+  centre : high - low * 0.35 + low
+  section [poly (steps [0, 345, 15] collect [turn |
+    rise : radians turn sin
+    lift : rise sign * (rise abs pow 0.7)
+    [width * (radians turn cos), lift * (rise > 0 [high - centre] else [centre - low]) + centre]
+  ]), side + (saddle-middle + place)]
 ]
 saddle : part "Saddle"
   colour : #111317
-  shell : loft (span [-132, 166, 14] collect [s | lens s])
-  rail : tube [[sx - 80, sy + 4], [sx + 70, sy + 4], 7, 7, 24]
+  shell : loft (steps [-132, 166, 14] collect [place | lens place])
+  rail : tube [[saddle-middle - 80, saddle-base + 4], [saddle-middle + 70, saddle-base + 4], 7, 7, 24]
   rails : mirror [rail, across : front]
-  post : tube [along [seat-top, seat-dir, -120], post-top, 31, 31]
+  post : tube [along [seat-top, seat-axis, -120], post-top, 31, 31]
   post-clamp : extrude [rect [44, 14, at : [post-top @ 1, post-top @ 2 + 4]], 58, on : front, mid : true]
-  post-joint : connector [flat seat-top, flat seat-dir]
+  post-joint : connector [in-space seat-top, in-space seat-axis]
 
 -- ===== the cranks and chainring turn about the bottom bracket
 teeth : 38
-ring-r : 98
-cog : 34
+ring-radius : 98
+cog-radius : 34
 cranks : part "Cranks"
   colour : #c9ced6
-  chainring : extrude [poly (range (teeth * 2) collect [i |
-    a : i - 1 * pi / teeth
-    r : i - 1 % 2 = 1 [ring-r - 7] else [ring-r + 2]
-    [r * (a cos), r * (a sin)]
+  chainring : extrude [poly (range (teeth * 2) collect [corner |
+    turn : corner - 1 * pi / teeth
+    reach : corner - 1 % 2 = 1 [ring-radius - 7] else [ring-radius + 2]
+    [reach * (turn cos), reach * (turn sin)]
   ]) - (circle 76), 4, on : front + chainline, mid : true]
   spider : extrude [slot [170, 16, turn : 45] + (slot [170, 16, turn : 135]), 4, on : front + chainline, mid : true]
   spindle : extrude [circle 12, 180, on : front, mid : true]
-  right-arm : tube [bb, [170, 0], 30, 14, 82]
-  left-arm : tube [bb, [-170, 0], 30, 14, -82]
+  right-arm : tube [bottom-bracket, [170, 0], 30, 14, 82]
+  left-arm : tube [bottom-bracket, [-170, 0], 30, 14, -82]
   right-pedal : extrude [rect [100, 20, at : [170, 0]], 90, on : front + 95]
   left-pedal : extrude [rect [100, 20, at : [-170, 0]], 90, on : front - 95, reverse : true]
   bb-joint : connector [[0, 0, 0], z]
@@ -353,27 +344,27 @@ cranks : part "Cranks"
 -- ===== the chain: the top and bottom runs from the chainring to the cassette
 chain : part "Chain"
   colour : #7d848f
-  top-run : tube [[0, ring-r - 2], along [rear-axle, [0, 1], cog], 7, 7, chainline]
-  low-run : tube [[0, 2 - ring-r], along [rear-axle, [0, -1], cog], 7, 7, chainline]
+  top-run : tube [[0, ring-radius - 2], along [rear-axle, [0, 1], cog-radius], 7, 7, chainline]
+  low-run : tube [[0, 2 - ring-radius], along [rear-axle, [0, -1], cog-radius], 7, 7, chainline]
   bb-joint : connector [[0, 0, 0], z]
 
 -- ===== the wheels: one cell makes both, the rear one with a cassette
-rim-in : wheel-r - (2 * tire) - 22
-rim-out : wheel-r - (2 * tire) + 6
-disc : -44                                  -- the brake disc, inboard of the fork leg and stays
+rim-inside : wheel-radius - (2 * tire-radius) - 22
+rim-outside : wheel-radius - (2 * tire-radius) + 6
+disc-offset : -44                                  -- the brake disc, inboard of the fork leg and stays
 wheel : [name rear |
   part name
     colour : #9aa3ae
-    rim : revolve [rect [rim-out - rim-in, 30, at : [rim-in + rim-out / 2, 0]], on : top]
+    rim : revolve [rect [rim-outside - rim-inside, 30, at : [rim-inside + rim-outside / 2, 0]], on : top]
     hub : revolve [rect [26, hub-width, at : [17, 0]], on : top]
-    spoke : extrude [slot [rim-in - 6, 34, at : [0, rim-in + 16 / 2], turn : 90], 22, on : front, mid : true]
-    cutout : cut [slot [rim-in - 150, 12, at : [0, rim-in + 40 / 2], turn : 90], on : front]
+    spoke : extrude [slot [rim-inside - 6, 34, at : [0, rim-inside + 16 / 2], turn : 90], 22, on : front, mid : true]
+    cutout : cut [slot [rim-inside - 150, 12, at : [0, rim-inside + 40 / 2], turn : 90], on : front]
     spokes : circular [[spoke, cutout], z, 5]
-    rotor : extrude [circle 90 - (circle 62), 2, on : front + disc, reverse : true]
-    carrier : extrude [polygon [5, 66], 3, on : front + disc, reverse : true]
-    vent : hole [[76, 0], 7, on : front + disc]
+    rotor : extrude [circle 90 - (circle 62), 2, on : front + disc-offset, reverse : true]
+    carrier : extrude [polygon [5, 66], 3, on : front + disc-offset, reverse : true]
+    vent : hole [[76, 0], 7, on : front + disc-offset]
     vents : circular [vent, z, 12]
-    cassette : rear [range 7 collect [i | extrude [polygon [i - 1 * 3 + 20, cog + 18 - (i - 1 * 3)], 2.2, on : front + (i - 1 * 3 + chainline - 14), mid : true]]] else [false]
+    cassette : rear [range 7 collect [sprocket | extrude [polygon [sprocket - 1 * 3 + 20, cog-radius + 18 - (sprocket - 1 * 3)], 2.2, on : front + (sprocket - 1 * 3 + chainline - 14), mid : true]]] else [false]
     axle-hole : cut [circle 6, on : front]
     axle : connector [[0, 0, 0], z]
 ]
@@ -381,45 +372,45 @@ rear-wheel : wheel ["Rear Wheel", true]
 front-wheel : wheel ["Front Wheel", false]
 
 -- ===== the tire, used twice: knobs for grip, a centre row and two shoulder rows staggered half a step
-knobs : 36
-half : 180 / knobs
-knob-at : [r a | [r * (radians a sin), r * (radians a cos)]]
+knob-count : 36
+half-step : 180 / knob-count
+knob-at : [radius turn | [radius * (radians turn sin), radius * (radians turn cos)]]
 tires : part "Tire"
   colour : #17191d
-  carcass : revolve [circle [tire, at : [wheel-r - tire, 0]], on : top]
-  tread : revolve-cut [circle [tire - 4, at : [wheel-r - tire, 0]], on : top]
-  centre-knob : extrude [slot [10, 9, at : [0, wheel-r + 0.5]], 20, on : front, mid : true]
-  right-knob : extrude [slot [10, 19, at : knob-at [wheel-r - 14, half], turn : 0 - half], 12, on : front + 24, mid : true]
-  left-knob : extrude [slot [10, 19, at : knob-at [wheel-r - 14, 0 - half], turn : half], 12, on : front - 24, mid : true]
-  tread-pattern : circular [[centre-knob, right-knob, left-knob], z, knobs]
+  carcass : revolve [circle [tire-radius, at : [wheel-radius - tire-radius, 0]], on : top]
+  tread : revolve-cut [circle [tire-radius - 4, at : [wheel-radius - tire-radius, 0]], on : top]
+  centre-knob : extrude [slot [10, 9, at : [0, wheel-radius + 0.5]], 20, on : front, mid : true]
+  right-knob : extrude [slot [10, 19, at : knob-at [wheel-radius - 14, half-step], turn : 0 - half-step], 12, on : front + 24, mid : true]
+  left-knob : extrude [slot [10, 19, at : knob-at [wheel-radius - 14, 0 - half-step], turn : half-step], 12, on : front - 24, mid : true]
+  tread-pattern : circular [[centre-knob, right-knob, left-knob], z, knob-count]
   axle : connector [[0, 0, 0], z]
 
 -- ===== put it together
 bike : assembly "Tysbyke"
-  f : add frame
-  m : add motor
-  b : add battery
-  k : add fork
-  c : add cockpit
-  s : add saddle
-  r : add cranks
-  n : add chain
-  rw : add rear-wheel
-  fw : add front-wheel
-  rt : add tires
-  ft : add tires
-  grounded : fixed f
-  motor-mount : coincident [f bb-joint, m bb-joint]
-  chain-mount : coincident [f bb-joint, n bb-joint]
-  battery-out : slider [f battery-dock, b dock, at : 0, min : 0, max : 120]
-  steering : hinge [f head-joint, k steer, angle : 0, min : -40, max : 40]
-  bars : coincident [k crown-top, c clamp-joint]
-  dropper : slider [f seat, s post-joint, at : 0, min : -100, max : 0]
-  pedals : hinge [f bb-joint, r bb-joint, angle : 0, min : -180, max : 180]
-  rear-spin : hinge [f rear, rw axle, angle : 0, min : -180, max : 180]
-  front-spin : hinge [k axle, fw axle, angle : 0, min : -180, max : 180]
-  rear-tire : coincident [rw axle, rt axle]
-  front-tire : coincident [fw axle, ft axle]
+  frame : add frame
+  motor : add motor
+  battery : add battery
+  fork : add fork
+  cockpit : add cockpit
+  saddle : add saddle
+  cranks : add cranks
+  chain : add chain
+  rear-wheel : add rear-wheel
+  front-wheel : add front-wheel
+  rear-tire : add tires
+  front-tire : add tires
+  grounded : fixed frame
+  motor-mount : coincident [frame bb-joint, motor bb-joint]
+  chain-mount : coincident [frame bb-joint, chain bb-joint]
+  battery-out : slider [frame battery-dock, battery dock, at : 0, min : 0, max : 120]
+  steering : hinge [frame head-joint, fork steer, angle : 0, min : -40, max : 40]
+  bars : coincident [fork crown-top, cockpit clamp-joint]
+  dropper : slider [frame seat, saddle post-joint, at : 0, min : -100, max : 0]
+  pedals : hinge [frame bb-joint, cranks bb-joint, angle : 0, min : -180, max : 180]
+  rear-spin : hinge [frame rear, rear-wheel axle, angle : 0, min : -180, max : 180]
+  front-spin : hinge [fork axle, front-wheel axle, angle : 0, min : -180, max : 180]
+  rear-tire-mount : coincident [rear-wheel axle, rear-tire axle]
+  front-tire-mount : coincident [front-wheel axle, front-tire axle]
 `;
 
 const HOUSE = `-- A modern house: a white ground floor with a charcoal upper box that
