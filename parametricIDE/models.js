@@ -643,14 +643,6 @@ sunny-share : south-glass / (south-glass + north-glass)      -- how much of the 
 winter-shade : storey + window-head - (eave-height - (eave-reach * ((radians winter-sun tan) + (radians roof-pitch tan)))) max 0
 winter-sun-share : 1 - (winter-shade / (window-head - window-sill))
 
--- a solid block between two corners
-block : [west east low high north south | extrude [rect [east - west, south - north, at : [west + east / 2, 0 - (north + south / 2)]], high - low, on : top + low]]
--- four walls round a rectangle, open above and below
-hollow : [west east low high north south thickness |
-  outside : rect [east - west, south - north, at : [west + east / 2, 0 - (north + south / 2)]]
-  inside : rect [east - west - (2 * thickness), south - north - (2 * thickness), at : [west + east / 2, 0 - (north + south / 2)]]
-  extrude [outside - inside, high - low, on : top + low]
-]
 -- an opening through the south wall, and through the north wall
 south-opening : [west east low high | cut [rect [east - west, high - low, at : [west + east / 2, low + high / 2]], wall-thickness + 20, on : front + home-depth]]
 north-opening : [west east low high | cut [rect [east - west, high - low, at : [west + east / 2, low + high / 2]], wall-thickness + 20, on : front, reverse : true]]
@@ -661,10 +653,10 @@ door-places : [home-width - 600 - door-width, home-width + 600]
 small-window-places : [1200, 4600, length - 5500, length - 2100]
 
 -- ===== the walls: thick, with most of the glass on the sunny side
-walls : part "Walls"
+shell : part "Walls"
   colour : #efe9df
-  outside-walls : hollow [0, length, 0, ridge-height, 0, home-depth, wall-thickness]
-  middle-wall : block [home-width - 150, home-width + 150, 0, ridge-height, wall-thickness, home-depth - wall-thickness]
+  outside-walls : walls [[0, 0, 0], [length, ridge-height, home-depth], wall-thickness]
+  middle-wall : block [[home-width - 150, 0, wall-thickness], [home-width + 150, ridge-height, home-depth - wall-thickness]]
   -- everything above the roof's slope comes off
   slope : cut [poly [[0 - (home-depth + 500), roof-line (home-depth + 500)], [500, roof-line -500], [500, ridge-height + 2000], [0 - (home-depth + 500), ridge-height + 2000]], length + 200, on : side + (length + 100)]
   ground-windows : window-places collect [west | south-opening [west, west + window-width, window-sill, window-head]]
@@ -689,9 +681,9 @@ walls : part "Walls"
 -- ===== the floors
 floors : part "Floors"
   colour : #cfc8bb
-  ground-floor : block [0, length, 0 - floor-thickness, 0, 0, home-depth]
+  ground-floor : block [[0, 0 - floor-thickness, 0], [length, 0, home-depth]]
   -- one upper floor each side of the middle wall
-  upper-floors : [[wall-thickness, home-width - 150], [home-width + 150, length - wall-thickness]] collect [[west, east] | block [west, east, storey - floor-thickness, storey, wall-thickness, home-depth - wall-thickness]]
+  upper-floors : [[wall-thickness, home-width - 150], [home-width + 150, length - wall-thickness]] collect [[west, east] | block [[west, storey - floor-thickness, wall-thickness], [east, storey, home-depth - wall-thickness]]]
   origin : connector [[0, 0, 0], y]
 
 -- ===== the roof: one slope to the south, reaching out as far as the summer sun needs
@@ -708,30 +700,30 @@ step-run : 270
 stair-run : step-count - 1 * step-run
 balcony : part "Balcony"
   colour : #b07a4a
-  deck : block [0, length, storey - 200, storey, home-depth, balcony-edge]
+  deck : block [[0, storey - 200, home-depth], [length, storey, balcony-edge]]
   -- three posts carry it, and run on up to hold the rail
-  posts : [0, home-width - 60, length - 120] collect [west | block [west, west + 120, 0, storey + 1000, balcony-edge - 120, balcony-edge]]
-  top-rail : block [0, length, storey + 950, storey + 1000, balcony-edge - 100, balcony-edge - 20]
-  middle-rail : block [0, length, storey + 480, storey + 520, balcony-edge - 80, balcony-edge - 40]
+  posts : [0, home-width - 60, length - 120] collect [west | block [[west, 0, balcony-edge - 120], [west + 120, storey + 1000, balcony-edge]]]
+  top-rail : block [[0, storey + 950, balcony-edge - 100], [length, storey + 1000, balcony-edge - 20]]
+  middle-rail : block [[0, storey + 480, balcony-edge - 80], [length, storey + 520, balcony-edge - 40]]
   -- one outside stair at the east end serves both upper homes, so no floor inside is spent on stairs
-  treads : range (step-count - 1) collect [step | block [length + (step - 1 * step-run), length + (step * step-run), storey - (step * step-rise) - 50, storey - (step * step-rise), home-depth + 150, balcony-edge]]
+  treads : range (step-count - 1) collect [step | block [[length + (step - 1 * step-run), storey - (step * step-rise) - 50, home-depth + 150], [length + (step * step-run), storey - (step * step-rise), balcony-edge]]]
   stringers : [home-depth + 150, balcony-edge - 60] collect [north | extrude [poly [[length, storey - step-rise - 50], [length + stair-run, 0], [length + stair-run - 320, 0], [length, storey - step-rise - 300]], 60, on : front + north]]
   origin : connector [[0, 0, 0], y]
 
 -- ===== glass in every window
 glazing : part "Glazing"
   colour : #9cc8da
-  ground-panes : window-places collect [west | block [west, west + window-width, window-sill, window-head, home-depth - 220, home-depth - 180]]
-  upper-panes : window-places collect [west | block [west, west + window-width, storey + window-sill, storey + window-head, home-depth - 220, home-depth - 180]]
-  ground-north-panes : small-window-places collect [west | block [west, west + 900, 1100, 2100, 180, 220]]
-  upper-north-panes : small-window-places collect [west | block [west, west + 900, storey + 1100, storey + 2100, 180, 220]]
+  ground-panes : window-places collect [west | block [[west, window-sill, home-depth - 220], [west + window-width, window-head, home-depth - 180]]]
+  upper-panes : window-places collect [west | block [[west, storey + window-sill, home-depth - 220], [west + window-width, storey + window-head, home-depth - 180]]]
+  ground-north-panes : small-window-places collect [west | block [[west, 1100, 180], [west + 900, 2100, 220]]]
+  upper-north-panes : small-window-places collect [west | block [[west, storey + 1100, 180], [west + 900, storey + 2100, 220]]]
   origin : connector [[0, 0, 0], y]
 
 -- ===== four front doors, each home its own colour; the same door, painted four ways
 front-door : [name paint | part name
   colour : paint
-  leaf : block [10, door-width - 10, 0, door-height - 10, 0, 60]       -- the leaf sits outside its hinge line, so it opens inwards
-  handle : block [door-width - 150, door-width - 110, 950, 1150, 60, 120]
+  leaf : block [[10, 0, 0], [door-width - 10, door-height - 10, 60]]       -- the leaf sits outside its hinge line, so it opens inwards
+  handle : block [[door-width - 150, 950, 60], [door-width - 110, 1150, 120]]
   hinge-side : connector [[0, 0, 0], y]
 ]
 ground-west-door : front-door ["Ground West Door", #c8553d]
@@ -766,9 +758,9 @@ shutter-width : window-width / 2
 shutter-height : window-head - window-sill + 100
 shutter : part "Shutter"
   colour : #b07a4a
-  top-rail : block [0, shutter-width, shutter-height - 80, shutter-height, 0, 50]
-  bottom-rail : block [0, shutter-width, 0, 80, 0, 50]
-  plank : block [20, 420, 80, shutter-height - 80, 10, 40]
+  top-rail : block [[0, shutter-height - 80, 0], [shutter-width, shutter-height, 50]]
+  bottom-rail : block [[0, 0, 0], [shutter-width, 80, 50]]
+  plank : block [[20, 80, 10], [420, shutter-height - 80, 40]]
   planks : pattern [plank, x, shutter-width / 440 floor, 440]
   rail : connector [[0, 0, 0], x]
 
@@ -783,7 +775,7 @@ garden : part "Garden"
 
 terrace : part "Terrace"
   colour : #d8d2c6
-  paving : block [-600, length + stair-run + 600, -150, 0, home-depth, balcony-edge + 1200]
+  paving : block [[-600, -150, home-depth], [length + stair-run + 600, 0, balcony-edge + 1200]]
   origin : connector [[0, 0, 0], y]
 
 trunk : part "Trunk"
@@ -803,7 +795,7 @@ crown : part "Crown"
 -- ===== a small heat pump for each home, on the cold side, and a tank that keeps the roof's rain for the garden
 heat-pumps : part "Heat Pumps"
   colour : #d9dcdf
-  units : small-window-places collect [west | block [west, west + 900, -150, 650, -450, -80]]
+  units : small-window-places collect [west | block [[west, -150, -450], [west + 900, 650, -80]]]
   origin : connector [[0, 0, 0], y]
 
 rain-tank : part "Rain Tank"
@@ -813,7 +805,7 @@ rain-tank : part "Rain Tank"
 
 -- ===== put it together
 fourplex : assembly "Efficient Fourplex"
-  building : add walls
+  building : add shell
   grounded : fixed building
   slabs : add floors
   top-cover : add roof
