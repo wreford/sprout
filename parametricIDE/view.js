@@ -225,6 +225,7 @@ export class Viewport {
       target: this.controls.target.clone(), pos: this.camera.position.clone(), shown: [this.grid, this.origin, this.overlay, this.sketches, this.onion].map(o => o.visible), dims: this.dimEls.map(d => d.el.style.display), edges: this.bodies.map(b => b.edges.visible) };
     this.cap = keep; this.tw = null; this.controls.enabled = false;
     for (const o of [this.grid, this.origin, this.overlay, this.sketches, this.onion]) o.visible = false;
+    if (this.secSheet) this.secSheet.visible = false;
     for (const d of this.dimEls) d.el.style.display = "none";
     for (const b of this.bodies) { if (b.mat.emissive) b.mat.emissive.setHex(0); if (!edges) b.edges.visible = false; }
     if (shadow && !this.look.shadow) { this.look.shadow = true; this.ground.visible = true; }
@@ -239,6 +240,7 @@ export class Viewport {
     const k = this.cap; if (!k) return; this.cap = null; this.driver = null;
     if (this.scene.background) { this.scene.background.dispose(); this.scene.background = null; }
     [this.grid, this.origin, this.overlay, this.sketches, this.onion].forEach((o, i) => o.visible = k.shown[i]);
+    if (this.secSheet) this.secSheet.visible = true;
     this.dimEls.forEach((d, i) => d.el.style.display = k.dims[i] || "");
     this.bodies.forEach((b, i) => { if (k.edges[i] !== undefined) b.edges.visible = k.edges[i]; });
     this.look = k.look; this.ground.visible = k.look.shadow;
@@ -448,6 +450,19 @@ export class Viewport {
   _applySection() {
     const plane = this._sectionPlane(), planes = plane ? [plane] : [];
     this.sectionPlane = plane;
+    // the cutting plane itself: a faint sheet with an outline, a little larger than the model
+    if (this.secSheet) { this.scene.remove(this.secSheet); this.secSheet.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.secSheet = null; }
+    if (plane) {
+      const bb = new THREE.Box3(); for (const b of this.bodies) bb.expandByObject(b.shell);
+      const size = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = { x: 0, y: 1, z: 2 }[this.section.axis];
+      const dims = [0, 1, 2].filter(i => i !== k).map(i => size.getComponent(i) * 1.15 + 1);
+      const g = this.secSheet = new THREE.Group(), geo = new THREE.PlaneGeometry(dims[0], dims[1]);
+      g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: SECTION, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false })));
+      g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: SECTION, transparent: true, opacity: 0.7 })));
+      c.setComponent(k, -plane.constant * plane.normal.getComponent(k)); g.position.copy(c);
+      if (k === 0) g.rotation.y = Math.PI / 2; else if (k === 1) g.rotation.x = -Math.PI / 2;
+      g.visible = !this.cap; this.scene.add(g);
+    }
     for (const b of this.bodies) {
       for (const m of [b.mat, b.edges.material, b.wire.material]) { m.clippingPlanes = planes; m.needsUpdate = true; }
       b.mat.side = plane ? THREE.FrontSide : THREE.DoubleSide;
