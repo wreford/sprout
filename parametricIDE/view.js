@@ -70,6 +70,7 @@ export const FINISHES = {
   satin: { label: "Satin", roughness: 0.5, metalness: 0.05, clearcoat: 0.2 },
   gloss: { label: "Gloss", roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06 },
   metal: { label: "Metal", roughness: 0.3, metalness: 1 },
+  chrome: { label: "Chrome", roughness: 0.05, metalness: 1, clearcoat: 1, clearcoatRoughness: 0.02 },
   blueprint: { label: "Blueprint" },
 };
 const PRINT = { face: 0x2b5fa6, edge: 0xffffff, picked: 0x6fa3ec };
