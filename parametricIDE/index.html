@@ -70,6 +70,7 @@
       <button id="vInspect" title="Inspect: section, explode, measure, mass (I)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 6l7-3 7 3v8l-7 3-7-3z"/><path d="M2 11h16" class="cut"/></svg></button>
       <button id="vLook" title="Rendering and colours (L)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 0 0 14c1.3 0 1.6-1 1-2-.7-1.1 0-2.4 1.4-2.4H14a3 3 0 0 0 3-3C17 6 14 3 10 3z"/><circle cx="6.5" cy="9" r="1.1" class="dot"/><circle cx="9" cy="6" r="1.1" class="dot"/><circle cx="12.8" cy="6.6" r="1.1" class="dot"/></svg></button>
       <button id="vAR" title="See it through your camera: the model in your room" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M6 2.5h8a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 16V4A1.5 1.5 0 0 1 6 2.5z"/><path d="M10 7.2l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/></svg></button>
+      <button id="vPlay" hidden aria-pressed="false" title="Play: the model does what its events say, click it and use its keys (P; Esc stops)"><svg viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z"/></svg></button>
       <button id="vShoot" title="Studio: product clips and slow stills (K)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 6.5h3l1.5-2h5l1.5 2h3v9H3z"/><circle cx="10" cy="11" r="3"/></svg></button>
       <button id="vTree" class="phone" title="Show or hide the FeatureManager tree"><svg viewBox="0 0 20 20"><path d="M4 4h5M7 9h6M7 14h6M5 4v10h2"/></svg></button>
     </div>
@@ -137,6 +138,7 @@
       <div class="treehead"><span>FeatureManager</span><button id="treeCollapse" title="Collapse all" aria-label="Collapse all">⊟</button></div>
       <div id="treeIn" role="tree"></div>
     </aside>
+    <div id="playNote" hidden role="status"></div>
     <div id="timeline" hidden role="group" aria-label="The model's motion"><button id="tlPlay" aria-label="Play">▶</button><button id="tlBack" aria-label="Back to the start" title="Back to the start, and the joints back to what the code says">⏮</button><input type="range" id="tlTime" min="0" max="10" step="0.01" value="0" aria-label="Time"><output id="tlNow">0.0 s</output><button id="tlLoop" aria-pressed="true" title="Go round again at the end">loop</button></div>
     <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><span id="sbPerf" title="How long the last rebuild took, and how many frames a second the view is drawing"></span><span id="sbRight">MMGS</span></div>
   </section>

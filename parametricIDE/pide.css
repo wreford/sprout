@@ -313,3 +313,10 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 @media (min-width:901px){#timeline{left:calc(50% + 136px);width:min(520px,calc(100% - 300px))}}
 #viewPane.moving.stale::after{bottom:84px}#viewPane.ar #timeline{display:none}
 @media (max-width:600px){#timeline{bottom:32px;gap:6px;padding:5px 8px}#timeline output{min-width:70px}}
+/* Play: the button goes solid while the model runs, and a note under the toolbar says how to drive it */
+#hud button[hidden]{display:none}#hud #vPlay[aria-pressed="true"]{background:#1c1c1c;color:#fff}#hud #vPlay[aria-pressed="true"] svg{fill:#fff}
+#playNote{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;max-width:calc(100% - 20px);padding:6px 10px;border-radius:14px;background:#191919ee;border:1px solid #4c4c4c;color:#d8d8d8;font:12px var(--sans);box-shadow:0 6px 18px #00000044}
+#playNote[hidden]{display:none}#playNote b{color:#fff}
+#playNote button{height:26px;min-width:30px;padding:0 9px;border-radius:8px;border:1px solid #5a5a5a;background:#2a2a2a;color:#fff;font:600 12px var(--sans)}#playNote button:hover{background:#3a3a3a}
+@media (min-width:901px){#playNote{left:calc(50% + 136px)}}
+body.playing #vp{cursor:pointer}

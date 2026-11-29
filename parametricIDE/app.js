@@ -32,7 +32,7 @@ const editor = createEditor({
   onDragStart: () => { clearTimeout(onionT); view.setOnion(true); },
   onDragEnd: () => { if (!tour.typing && editor.code !== builtCode) rebuildSoon(0); onionT = setTimeout(() => view.setOnion(false), 500); },
 });
-const view = new Viewport($("#vp"), { onHover: (hit, e) => hoverTip(hit, e), crosshair: () => measuring, onPick: hit => measuring ? measurePick(hit) : hit ? selectRec(hit.rec, hit.body) : select(null), onDim: line => { editor.goLine(line); } });
+const view = new Viewport($("#vp"), { onHover: (hit, e) => hoverTip(hit, e), crosshair: () => measuring, onPick: hit => playing ? playClick(hit) : measuring ? measurePick(hit) : hit ? selectRec(hit.rec, hit.body) : select(null), onDim: line => { editor.goLine(line); } });
 
 // ===================================================================== rebuilding
 let timer = 0, frame = 0, builtCode = null, rest = 0, rebuilds = 0;
@@ -111,6 +111,7 @@ function show() {
   view.setModelLight(model.light); view.setBodies(shown); explode(); massReadout(); applyVis();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts();
   if (motions().length && (clock.playing || clock.time > 0)) setTime(clock.time); else timeline();
+  $("#vPlay").hidden = !(model.assembly && (events().length || motions().length)); if (playing && $("#vPlay").hidden) playMode(false); else if (playing) playNote();
 }
 function moveJoints() {
   if (!model || !model.assembly) return;
@@ -370,6 +371,72 @@ function animate(name) {
   animating = animating === name ? null : name; animT0 = performance.now();
   for (const b of document.querySelectorAll("[data-animate]")) { const on = b.dataset.animate === animating; b.classList.toggle("on", on); b.textContent = on ? "■" : "▶"; }
 }
+// ---- Play: the model does what its events say. A click on a component runs its on-click, a key runs its on-key, and
+// every frame the when tests are tried. Actions move joints over time (nothing is rebuilt), make sounds and keep count.
+let playing = false, counters = {}, heard = [], playStart = 0, audio = null;
+const tweens = new Map(), held = new Set(), taken = new Set();   // taken: joints an action has moved, which the model's animate then leaves alone until Play stops
+const events = () => (model && model.assembly && model.assembly.events) || [];
+function tone(pitch, length = 0.15, shape = "sine", loud = 0.2) {
+  heard.push(Math.round(pitch));
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime, end = t + Math.max(0.03, length);
+    o.type = shape; o.frequency.value = pitch; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, end);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(end + 0.02);
+  } catch (e) {}
+}
+const SOUNDS = { click: () => tone(1800, 0.03, "square", 0.08), beep: () => tone(880, 0.12), bell: () => { tone(1320, 0.9, "sine", 0.18); tone(1980, 0.6, "sine", 0.07); }, thud: () => tone(70, 0.18, "sine", 0.4) };
+function act(actions) {
+  for (const a of actions) {
+    if (a.do === "move" || a.do === "toggle") {
+      const k = a.mate + "." + a.key, now = solved.values[a.mate][a.key], going = tweens.has(k) ? tweens.get(k).to : now;
+      const to = a.do === "move" ? a.to : Math.abs(going - a.other) < Math.abs(going - a.one) ? a.one : a.other;   // toggle heads for whichever end it is not at
+      tweens.set(k, { mate: a.mate, key: a.key, from: now, to, t0: performance.now(), over: a.over * 1000 }); taken.add(k);
+    } else if (a.do === "tone") tone(a.pitch, a.length);
+    else if (a.do === "sound") (SOUNDS[a.name] || SOUNDS.click)();
+    else if (a.do === "increase") counters[a.counter] = (counters[a.counter] || 0) + a.by;
+    else if (a.do === "put") counters[a.counter] = a.value;
+  }
+  playNote();
+}
+function playClick(hit) { if (hit && hit.body.comp) for (const e of events()) if (e.on === "click" && e.component === hit.body.comp.name) act(e.actions); }
+function playKey(key) { const name = key === " " ? "space" : key.toLowerCase(), es = events().filter(e => e.on === "key" && e.key.toLowerCase() === name); for (const e of es) act(e.actions); return es.length > 0; }
+function playStep() {
+  const t = performance.now(); let moved = false;
+  for (const [k, w] of tweens) {
+    const u = w.over ? Math.min(1, (t - w.t0) / w.over) : 1;
+    (jointValues[w.mate] = jointValues[w.mate] || {})[w.key] = w.from + (w.to - w.from) * u * u * (3 - 2 * u); moved = true;
+    if (u >= 1) tweens.delete(k);
+  }
+  if (moved) moveJoints();
+  const whens = events().filter(e => e.on === "when"); if (!whens.length || !solved) return;
+  // how things stand now: the time, every counter, and every joint under its name in the code
+  const now = { time: (t - playStart) / 1000, ...counters };
+  for (const m of model.assembly.mates) if (m.dofs.length) now[m.code || m.name] = solved.values[m.name][m.dofs[0].key];
+  for (const e of whens) {
+    let yes = false;
+    try { yes = e.test(now); } catch (err) { playMode(false); editor.setError(e.line, `${e.code}: ${String(err.message || err).replace(/^sprout: /, "")}`); return; }
+    if (yes && !held.has(e.code)) { held.add(e.code); act(e.actions); } else if (!yes) held.delete(e.code);   // once each time it becomes true
+  }
+}
+function playMode(on = !playing) {
+  on = !!on && !!(model && model.assembly && (events().length || motions().length));
+  if (on === playing) { if (!on && model && !(model.assembly && (events().length || motions().length))) toast("Nothing to play yet: give the assembly an on-click, an on-key or an animate"); return; }
+  playing = on; tweens.clear(); held.clear(); taken.clear(); heard = []; playStart = performance.now();
+  counters = Object.fromEntries((model.assembly.counters || []).map(c => [c.name, c.start]));
+  document.body.classList.toggle("playing", playing); $("#vPlay").setAttribute("aria-pressed", playing);
+  if (playing) { select(null); if (animating) animate(animating); if (motions().length) play(true); }
+  else { jointValues = {}; rewind(); }   // the joints go back to what the code says
+  playNote(); statusBar();
+}
+// what Play says while it runs: how to drive the model, its keys as buttons (for a phone), and its counters
+function playNote() {
+  const note = $("#playNote"); note.hidden = !playing; if (!playing) return;
+  const keys = [...new Set(events().filter(e => e.on === "key").map(e => e.key))], clicks = events().some(e => e.on === "click");
+  const label = k => ({ arrowleft: "←", arrowright: "→", arrowup: "↑", arrowdown: "↓", space: "Space" })[k.toLowerCase()] || k;
+  note.innerHTML = `<b>Playing</b>${clicks ? "<span>click the model</span>" : ""}${keys.map(k => `<button data-key="${esc(k)}">${esc(label(k))}</button>`).join("")}${Object.entries(counters).map(([n, v]) => `<span>${esc(n)} <b>${fmt(v, 2)}</b></span>`).join("")}<button id="playStop" title="Stop (Esc)">Stop</button>`;
+}
+
 // ---- motion written in the model (the word animate): every driven joint follows one clock. Each frame the joints take
 // their values for that time and the assembly is solved again; the parts are not rebuilt.
 const clock = { time: 0, playing: false, from: 0, loop: true };
@@ -378,6 +445,7 @@ const clockLength = () => Math.max(0, ...motions().map(m => m.length)) || 10;   
 function setTime(time) {
   clock.time = time; let wrong = null;
   for (const m of motions()) {
+    if (playing && taken.has(m.mate.name + "." + m.key)) continue;
     try {
       let v = m.at(time); const d = m.mate.dofs.find(x => x.key === m.key);
       if (typeof v !== "number" || !isFinite(v)) throw new Error("the motion did not give a number");
@@ -405,6 +473,7 @@ function timeline() {
 }
 (function tick() {
   requestAnimationFrame(tick);
+  if (playing) playStep();
   if (clock.playing && motions().length) {
     const L = clockLength(); let t = (performance.now() - clock.from) / 1000;
     if (t >= L) { if (clock.loop) { clock.from += L * 1000 * Math.floor(t / L); t = t % L; } else { t = L; clock.playing = false; } }
@@ -1002,10 +1071,12 @@ addEventListener("keydown", e => {
   if (e.key === "F8") { e.preventDefault(); if ($("#tour").hidden) openTour(); else e.shiftKey ? goStep(tour.i - 1) : goStep(tour.i + 1); return; }
   if (e.key === "F1") { e.preventDefault(); help(); return; }
   if (typing(e.target)) return;
+  // while the model plays, its keys come first, and Esc stops it
+  if (playing) { if (e.key === "Escape") { playMode(false); return; } if (!e.ctrlKey && !e.metaKey && !e.altKey && playKey(e.key)) { e.preventDefault(); return; } }
   const k = e.key.toLowerCase();
   if (k === "f" && e.shiftKey) { if (document.fullscreenElement) document.exitFullscreen(); else $("#viewPane").requestFullscreen().then(() => setTimeout(() => view.fit(), 120)).catch(() => toast("This browser can't go fullscreen here")); }
   else if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
-  else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (view.ar) stopAR(); if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
+  else if (k === "p") playMode(); else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (view.ar) stopAR(); if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
@@ -1029,6 +1100,7 @@ function help() {
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   <tr><td><code>kind : "valve"</code>, <code>tag : "V-102"</code>, <code>spec : [rating : 300, size : 4]</code></td><td>in a part: what it is beside its shape. The tree, the hover tip, the status bar and the parts list (CSV) show them; a <code>connector</code> can carry a <code>spec</code> too</td></tr>
   <tr><td><code>wave : animate [swing, [time | 60 * (time sin)]]</code><br><code>nod : animate [swing, keyframes [[0, 0], [1, 60], [2, 0]]]</code></td><td>in an assembly: a joint driven from time. The motion is a word of the time in seconds, or <code>keyframes</code>, a list of <code>[time, value]</code> it passes through (eased, and round again, unless <code>animate</code> is given <code>smooth : false</code> or <code>repeat : false</code>). Play, pause and drag the time on the bar under the view; the parts are not rebuilt, only moved</td></tr>
+  <tr><td><code>open : on-click [front-door, toggle [swing, 0, 90]]</code><br><code>steer : on-key ["ArrowLeft", move [steering, -30, over : 0.2]]</code><br><code>chime : when [[now | now swing > 80], sound "bell"]</code></td><td>events, in an assembly, for the Play button (P): what happens when a component is clicked, a key is pressed, or a test of how things stand <code>now</code> becomes true (<code>now</code> has each joint under its name, each counter, and <code>time</code>). Actions: <code>move</code> and <code>toggle</code> a joint over some seconds, <code>tone [440, 0.2]</code>, <code>sound "click"</code> (or bell, beep, thud), and for a number kept with <code>opened : counter 0</code>, <code>increase opened</code>, <code>decrease opened</code> and <code>put [opened, 0]</code>. Several at once go in a list. Stop puts everything back as written</td></tr>
   <tr><td><code>fits : check ["steps no higher than 190", step-rise &lt;= 190]</code></td><td>a check, at the top level or in an assembly. It always says where it stands: <i>checked, passed</i> or <i>checked, failed</i> when given true or false; <i>not checked</i> when given nothing; or <code>not-applicable</code>, <code>analysis-needed</code>, <code>analysis-done</code>, <code>inconclusive</code>. When two connectors that carry a <code>spec</code> are mated, each thing they both name is compared for you. Not checked is never counted as passed</td></tr>
   <tr><td><code>sun : light [height : 35, around : 150]</code></td><td>the model's own light, at the top level: the sun this high and this far around from the front (Z) towards X, in degrees; also <code>colour</code>, <code>strength</code> and <code>shadows : false</code>. While the model is open it is lit from there</td></tr>
   <tr><td><code>radians 90  degrees pi</code></td><td>angles: Sprout's <code>sin</code> and <code>cos</code> take radians</td></tr>
@@ -1044,6 +1116,8 @@ function help() {
 }
 $("#bHelp").onclick = help;
 // phones: the less-used buttons live in a menu
+$("#vPlay").onclick = () => playMode();
+$("#playNote").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.id === "playStop") playMode(false); else playKey(b.dataset.key); };
 $("#tlPlay").onclick = () => play();
 $("#tlBack").onclick = rewind;
 $("#tlLoop").onclick = () => { clock.loop = !clock.loop; timeline(); };
@@ -1069,6 +1143,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), view, setRollback,
+  playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
 };
 

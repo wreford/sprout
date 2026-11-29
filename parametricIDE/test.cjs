@@ -275,6 +275,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(ride.motions.join() === "pedalling,rear-rolling,front-rolling" && near(ride.crank, -90, 1e-6) && near(ride.wheel, -198 + 360, 1e-6) && ride.playing && ride.moved > 0.3 && !ride.rebuilt, `tysbyke rides: at a quarter of a second the cranks are a quarter turn on and the wheels ${Math.round(ride.wheel)}° round, play runs the clock (${ride.moved.toFixed(2)} s) and nothing is rebuilt`);
       ok(ride.shown && ride.scrubbed === 1 && /^1\.0 \/ 10 s$/.test(ride.text) && near(ride.home, 0, 1e-6), "the bar under the view scrubs the time, and back-to-start puts the joints where the code has them");
     }
+    if (id === "tysbyke") {
+      // Play on the bike: its keys steer and ring, a click drops the saddle, and Esc stops
+      const drive = await page.evaluate(async () => {
+        const wheel = () => { const b = PIDE.boxOf("c:Front Wheel<1>"); return b.min[2] + b.max[2]; }, wait = ms => new Promise(r => setTimeout(r, ms)), key = k => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+        document.querySelector("#vPlay").click(); const keys = [...document.querySelectorAll("#playNote button[data-key]")].map(b => b.dataset.key).join(" "), straight = wheel();
+        key("ArrowLeft"); await wait(450); const left = wheel(); key(" "); const top = PIDE.boxOf("c:Saddle<1>").max[1]; PIDE.playClick("Saddle<1>"); await wait(600);
+        const out = { keys, straight, left, bell: PIDE.heard.join(), dropped: top - PIDE.boxOf("c:Saddle<1>").max[1], rolling: PIDE.clock.playing }; key("Escape"); await wait(50);
+        return { ...out, after: [PIDE.playing, wheel()] };
+      });
+      ok(drive.keys === "ArrowLeft ArrowRight ArrowUp Space" && Math.abs(drive.straight) < 1 && drive.left < -20 && drive.bell === "1320,1980" && drive.dropped > 80 && drive.rolling && !drive.after[0] && Math.abs(drive.after[1]) < 1, `tysbyke plays: the left arrow steers left, Space rings the bell, a click drops the saddle ${Math.round(drive.dropped)} mm while the wheels roll, and Esc puts it back`);
+    }
     if (id === "fourplex") {
       const f = await page.evaluate(() => {
         const m = PIDE.model, v = m.values, d0 = PIDE.boxOf("c:Ground West Door<1>"); PIDE.joint("Hinge1", "angle", 90); const d1 = PIDE.boxOf("c:Ground West Door<1>"); PIDE.joint("Hinge1", "angle", 0);
@@ -286,6 +297,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(said.kind === "solar array" && said.spec.panels === 52 && near(said.spec["peak-kilowatts"], 20.8, 1e-9) && said.tree && said.csv && said.kinds === 5 && said.checks === "4 passed · 1 analysis needed · 1 not checked", `fourplex: parts say what they are (${said.kinds} of them; the solar array: ${said.spec.panels} panels, ${said.spec["peak-kilowatts"]} kW), in the tree and the parts list`);
       const day = await page.evaluate(() => { const deep = () => { const b = PIDE.boxOf("c:Upper East Door<1>"); return b.max[2] - b.min[2]; }, at = () => PIDE.boxOf("c:Shutter<1>").min[0]; PIDE.setTime(0); const a = [deep(), at()]; PIDE.setTime(3); const b = [deep(), at()]; PIDE.setTime(5); const c = [deep(), at()]; const len = PIDE.clock.length; PIDE.rewind(); return { a, b, c, len }; });
       ok(day.len === 10 && day.b[0] > day.a[0] + 500 && near(day.c[1] - day.a[1], 1800, 1) && day.b[1] > day.a[1] && day.b[1] < day.c[1], "fourplex: keyframes open a door and slide a shutter across through a ten-second day");
+      // Play: a click works a door, every door worked is counted, the fourth rings the bell, and Stop puts it all back
+      const played = await page.evaluate(async () => {
+        const deep = n => { const b = PIDE.boxOf("c:" + n); return Math.round(b.max[2] - b.min[2]); }, wait = ms => new Promise(r => setTimeout(r, ms));
+        PIDE.playMode(true); const note = document.querySelector("#playNote").textContent, shut = deep("Ground West Door<1>");
+        PIDE.playClick("Ground West Door<1>"); await wait(900); const open = deep("Ground West Door<1>");
+        PIDE.playClick("Ground East Door<1>"); PIDE.playClick("Upper West Door<1>"); await wait(100); const three = PIDE.heard.length;
+        PIDE.playClick("Ground West Door<1>"); await wait(900);
+        const out = { note, shut, open, again: deep("Ground West Door<1>"), visits: PIDE.counters.visits, three, heard: PIDE.heard, button: !document.querySelector("#vPlay").hidden };
+        PIDE.playMode(false); return { ...out, after: [PIDE.playing, deep("Ground West Door<1>"), document.querySelector("#playNote").hidden] };
+      });
+      ok(played.button && /Playing/.test(played.note) && played.open > played.shut + 500 && played.again === played.shut && played.visits === 4 && played.three === 3 && played.heard.slice(-2).join() === "1320,1980" && !played.after[0] && played.after[1] === played.shut && played.after[2], `fourplex plays: a click opens a door (${played.shut} to ${played.open} mm deep) and another shuts it, ${played.visits} visits are counted and the fourth rings the bell, and Stop puts it back`);
       ok(f.light && f.light.height === 68.5 && f.sunAt.join() === "0,68.5" && f.self, "fourplex: the model lights itself with its own midsummer sun (the word light), and its parts shade each other");
     }
     if (id === "house") {

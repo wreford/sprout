@@ -416,6 +416,14 @@ bike : assembly "Tysbyke"
   pedalling : animate [pedals, [time | time * -360]]
   rear-rolling : animate [rear-spin, [time | time * -360 * gearing]]
   front-rolling : animate [front-spin, [time | time * -360 * gearing]]
+  -- play (the Play button, or P): the arrow keys steer, the space bar rings the bell, and a click on the saddle or the
+  -- battery works its slider
+  steer-left : on-key ["ArrowLeft", move [steering, 30, over : 0.25]]
+  steer-right : on-key ["ArrowRight", move [steering, -30, over : 0.25]]
+  steer-straight : on-key ["ArrowUp", move [steering, 0, over : 0.25]]
+  ring-bell : on-key ["Space", sound "bell"]
+  drop-saddle : on-click [saddle, toggle [dropper, 0, -100, over : 0.4]]
+  swap-battery : on-click [battery, [toggle [battery-out, 0, 120, over : 0.8], sound "click"]]
 `;
 
 const HOUSE = `-- A modern house: a white ground floor with a charcoal upper box that
@@ -582,6 +590,9 @@ home : assembly "Modern House"
   crowns : [add leaves, add leaves, add leaves]
   spots : [plinth tree-1, plinth tree-2, plinth tree-3]
   planted : range 3 collect [number | [coincident [spots @ number, trunks @ number base], coincident [spots @ number, crowns @ number base]]]
+  -- play (the Play button, or P): click the front door or the sliding glass to work them
+  work-door : on-click [front-door, [toggle [swing, 0, 95, over : 0.8], sound "click"]]
+  work-glass : on-click [sliding-door, toggle [slide, 0, 3900, over : 1.5]]
 `;
 
 // ---------------------------------------------------------------- an efficient fourplex
@@ -856,6 +867,12 @@ fourplex : assembly "Efficient Fourplex"
   coming-home : animate [upper-east-swing, keyframes [[0, 0], [2, 85], [4, 85], [6, 0], [10, 0]]]
   morning-shade : animate [ground-west-slide, keyframes [[0, 0], [5, shutter-width], [10, 0]]]
   evening-shade : animate [upper-west-slide, keyframes [[0, shutter-width], [5, 0], [10, shutter-width]]]
+  -- play (the Play button, or P): click a front door to open or shut it and a shutter to slide it. Every door worked
+  -- is counted, and when four have been the bell rings.
+  visits : counter 0
+  door-clicks : [[ground-west, ground-west-swing], [ground-east, ground-east-swing], [upper-west, upper-west-swing], [upper-east, upper-east-swing]] collect [[door, swing] | on-click [door, [toggle [swing, 0, 85, over : 0.7], sound "click", increase visits]]]
+  shutter-clicks : [[ground-west-shutter, ground-west-slide], [ground-east-shutter, ground-east-slide], [upper-west-shutter, upper-west-slide], [upper-east-shutter, upper-east-slide]] collect [[shutter, slide] | on-click [shutter, toggle [slide, 0, shutter-width, over : 1.2]]]
+  full-house : when [[now | now visits >= 4], sound "bell"]
 `;
 
 export const EXAMPLES = [

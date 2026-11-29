@@ -94,6 +94,25 @@ slider : [a b at : 0 min : -100 max : 100 flip : false | [mate : "slider", a : a
 animate : [joint motion smooth : true repeat : true | [animate : joint, motion : motion, smooth : smooth, repeat : repeat]]
 keyframes : [frames | [keyframes : frames]]
 
+-- events: what the model does while it is played (the Play button). on-click takes a component and an action; on-key
+-- takes a key ("ArrowLeft", "a", "Space") and an action; when takes a test, a word of how things stand now, and an
+-- action to do each time the test becomes true. An action is one of the words below, or a list of them.
+on-click : [component action | [event : "click", component : component, action : action]]
+on-key : [key action | [event : "key", key : key, action : action]]
+when : [test action | [event : "when", test : test, action : action]]
+-- actions: move a joint to a value over some seconds; toggle it between two values; play a tone (its pitch in hertz)
+-- or a ready-made sound ("click", "bell", "beep", "thud"); increase or decrease a number the model keeps by one, or
+-- put a value in it
+move : [joint to over : 0.5 | [action : "move", joint : joint, to : to, over : over]]
+toggle : [joint one other over : 0.5 | [action : "toggle", joint : joint, one : one, other : other, over : over]]
+tone : [pitch length : 0.15 | [action : "tone", pitch : pitch, length : length]]
+sound : [name | [action : "sound", name : name]]
+increase : [counter | [action : "increase", counter : counter, by : 1]]
+decrease : [counter | [action : "increase", counter : counter, by : -1]]
+put : [counter value | [action : "put", counter : counter, value : value]]
+-- a number the model keeps while it plays: in an assembly, opened : counter 0. A test reads it as now opened.
+counter : [start | [kept : start]]
+
 -- checks: each says where it stands, and one that has not been run has not passed. Give it what it checks and whether
 -- that holds (true or false), or leave the second out (not checked), or say not-applicable, analysis-needed,
 -- analysis-done or inconclusive.
@@ -346,6 +365,21 @@ export function buildSprout(src, api0) {
   if (pendingAssembly) {
     const A = api.Assembly(pendingAssembly.name), comps = new Map(), where = linesOf(pendingAssembly.cell), aLine = where.owner, mateOf = new Map();
     A.motions = [];   // joints driven from time: { mate, key, at(seconds), length, code, line }
+    A.events = []; A.counters = [];   // what it does while played: { on, component | key | test, actions, code, line }; numbers it keeps
+    const counterOf = new Map();
+    // an action, or a list of them, as plain data the page can run
+    const actionsOf = a => {
+      if (isList(a)) return parts(a).flatMap(actionsOf);
+      const kind = field(a, "action"), joint = () => { const m = mateOf.get(field(a, "joint")); if (!m || !m.dofs.length) throw new Error(`${kind} takes a joint made above that can move: a hinge, a slider or a concentric mate`); return { mate: m.name, key: m.dofs[0].key }; };
+      const kept = () => { const n = counterOf.get(field(a, "counter")); if (!n) throw new Error(`${kind} takes a counter made above, like opened : counter 0`); return n; };
+      if (kind === "move") return [{ do: "move", ...joint(), to: num(field(a, "to"), "where to move to"), over: Math.max(0, num(field(a, "over"), "over")) }];
+      if (kind === "toggle") return [{ do: "toggle", ...joint(), one: num(field(a, "one"), "toggle's first value"), other: num(field(a, "other"), "toggle's second value"), over: Math.max(0, num(field(a, "over"), "over")) }];
+      if (kind === "tone") return [{ do: "tone", pitch: num(field(a, "pitch"), "the pitch"), length: num(field(a, "length"), "the length") }];
+      if (kind === "sound") return [{ do: "sound", name: String(field(a, "name")) }];
+      if (kind === "increase") return [{ do: "increase", counter: kept(), by: num(field(a, "by"), "by") }];
+      if (kind === "put") return [{ do: "put", counter: kept(), value: num(field(a, "value"), "the value") }];
+      throw new Error(`an action should be move, toggle, tone, sound, increase or put, not ${describe(a)}`);
+    };
     const connector = ref => {
       const id = field(ref, "component-id"), name = field(ref, "connector"), c = comps.get(id);
       if (!c) { const miss = [...logged].reverse().find(t => /doesn't know/.test(t)); throw Object.assign(new Error(miss ? `${miss.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "")}: no connector by that name` : `that connector isn't on a component of this assembly`), { line: miss && /\(line (\d+)\)/.test(miss) ? +/\(line (\d+)\)/.exec(miss)[1] : undefined }); }
@@ -386,6 +420,14 @@ export function buildSprout(src, api0) {
             else throw new Error("animate needs a motion: a word of the time, [time | time * 90], or keyframes [[0, 0], [1, 90]]");
             const first = at(0); if (typeof first !== "number" || !isFinite(first)) throw new Error(`the motion should give a number for each time, not ${describe(first)}`);
             A.motions.push({ mate, key: mate.dofs[0].key, at, length, code, line: fline });
+          } else if (field(v, "kept") !== undefined) {
+            counterOf.set(v, code); A.counters.push({ name: code, start: num(field(v, "kept"), "a counter's start"), line: fline });
+          } else if (field(v, "event")) {
+            const on = field(v, "event"), e = { on, actions: actionsOf(field(v, "action")), code, line: fline };
+            if (on === "click") { const c = comps.get(field(field(v, "component"), "component-id")); if (!c) throw new Error("on-click takes a component added above"); e.component = c.name; }
+            else if (on === "key") { e.key = String(field(v, "key")); }
+            else { const test = field(v, "test"); if (!test || typeof test.run !== "function") throw new Error("when takes a test: a word of how things stand now, like [now | now swing > 80]"); e.test = now => test.run(Sprout.valueCellOf([], new Map(Object.entries(now)))) === true; }
+            A.events.push(e);
           } else if (field(v, "check") !== undefined) addCheck(code, v, fline);
         } catch (e) { e.line = e.line || fline; e.message = `${code}: ${e.message}`; throw e; }
       });
