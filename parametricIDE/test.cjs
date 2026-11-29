@@ -754,6 +754,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await new Promise(r => setTimeout(r, 400)); const e = PIDE.estimate || (PIDE.toggleEstimate(true), PIDE.estimate); localStorage.removeItem("pide.code.blank"); return Object.fromEntries(e.rows.map(r => [r.name, Math.round(r.quantity * 100) / 100]));
   });
   ok(sheets.Walls === 116.96 && sheets["Walls Given"] === 103.2, `square metres of four walls in one part: ${sheets.Walls} m² as half the surface, ${sheets["Walls Given"]} m² exactly with the thickness given`);
+  // pricing from the panel: an unpriced part gets a rate and a unit, and the line is written into it in the code
+  await page.evaluate(async () => { PIDE.setCode('slab : part "Slab"\n  body : extrude [rect [4000, 3000], 200]\n  price : per-cubic-metre 180\nlamp : part "Lamp"\n  body : extrude [circle 80, 50]\n'); await new Promise(r => setTimeout(r, 400)); PIDE.toggleEstimate(true); });
+  const groupsShown = await page.evaluate(() => getComputedStyle(document.querySelector("#costBy")).display !== "none");
+  await page.fill('#costMissing form input[name=rate]', '45'); await page.selectOption('#costMissing form select', 'per-piece'); await page.click('#costMissing form button'); await page.waitForTimeout(500);
+  const priced = await page.evaluate(() => { const out = { line: PIDE.code.split("\n")[4], total: PIDE.estimate.total, left: PIDE.estimate.unpriced.length }; PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return out; });
+  ok(priced.line === "  price : per-piece 45" && priced.total === 477 && priced.left === 0 && !groupsShown, `pricing from the Estimate panel writes "${priced.line.trim()}" into the lamp, and the total becomes ${priced.total}; with no schedule there is no by-package choice`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {
@@ -763,7 +769,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     PIDE.setCode(PIDE.code.replace("rect [4000, 3000], 200]", "rect [4000, 3000], 300]")); await new Promise(r => setTimeout(r, 400)); out.bar = document.querySelector("#sbMid").textContent;
     PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return out;
   });
-  ok(!costed.notes && costed.by.Slab.join() === "2.4,432" && costed.by.Wall.join() === "9.6,576" && costed.by.Post.join() === "4,180" && costed.by.Beam.join() === "628,1507.2" && costed.unpriced.join() === "Lamp" && costed.lines.join() === "1500,419.52" && costed.total === 4614.72 && costed.shown === "£4,615" && / · estimate £4,852 \(\+£238\)/.test(costed.bar) && /Not priced \(1\) Lamp/.test(costed.missing),
+  ok(!costed.notes && costed.by.Slab.join() === "2.4,432" && costed.by.Wall.join() === "9.6,576" && costed.by.Post.join() === "4,180" && costed.by.Beam.join() === "628,1507.2" && costed.unpriced.join() === "Lamp" && costed.lines.join() === "1500,419.52" && costed.total === 4614.72 && costed.shown === "£4,615" && / · estimate £4,852 \(\+£238\)/.test(costed.bar) && /Not priced \(1\)/.test(costed.missing) && /Lamp/.test(costed.missing),
     `estimate: slab 2.4 m³, wall 9.6 m² (one face), 4 posts, beam 628 kg; design fees and 10% contingency on all above; total ${costed.shown}; the lamp is named as not priced, not counted as free`);
   // checks: each says where it stands, connectors that are mated are compared, and not checked is never counted as passed
   const checked = await page.evaluate(async () => {

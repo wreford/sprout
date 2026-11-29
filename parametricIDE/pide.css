@@ -444,3 +444,8 @@ body:not(.playing) .playMark{display:none}
 #playNote ul.howto i{color:#bbb}
 .gantt .lag{font-size:9.5px;font-weight:700;fill:#555}
 #costBy{margin:0 0 8px}
+#costMissing .priceit{display:flex;flex-direction:column;gap:4px;margin:8px 0 0;padding:8px;border:1px solid #ddd;border-radius:8px;background:#fff}
+#costMissing .priceit span{display:flex;gap:4px;flex-wrap:wrap}#costMissing .priceit input{width:80px;flex:0 0 auto}#costMissing .priceit select{flex:1;min-width:0}
+#costMissing .priceit input,#costMissing .priceit select,#costMissing .priceit button{height:28px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#222;font:500 12px var(--sans);padding:0 6px}
+#costMissing .priceit button{background:#1e1e1e;color:#fff;border-color:#1e1e1e;font-weight:600}
+#costBy[hidden]{display:none}

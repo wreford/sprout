@@ -4,7 +4,7 @@
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
 import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
-import { estimateOf, byPackage, componentCost, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
+import { estimateOf, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
@@ -507,7 +507,11 @@ function estimatePanel() {
     `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div>` +
     e.lines.map(l => `<div class="crow line" data-line="${l.line}"><span><b>${esc(l.what)}</b><small>${l.kind === "markup" ? `${l.percent}% of ${esc(money(l.on, c))}` : "allowance"}</small></span><span class="amt">${esc(money(l.amount, c))}</span></div>`).join("") +
     `<div class="csum total"><span>Total</span><span class="amt">${esc(money(e.total, c))}</span></div>`;
-  $("#costMissing").innerHTML = e.unpriced.length ? `<b>Not priced (${e.unpriced.length})</b> ${e.unpriced.map(u => esc(u.name) + (u.count > 1 ? ` × ${u.count}` : "")).join(", ")}<br><span class="muted">Give a part a price to count it, e.g. <code>price : per-square-metre 85</code>. Until then it is left out of the total, not counted as free.</span>` : `<span class="muted">Every placed part is priced.</span>`;
+  // what is not priced, each with a way to price it here: the line is written into the part in the code
+  const units = [["per-cubic-metre", "m³"], ["per-square-metre", "m²"], ["per-metre", "m"], ["per-kilogram", "kg"], ["per-piece", "piece"]];
+  $("#costMissing").innerHTML = e.unpriced.length ? `<b>Not priced (${e.unpriced.length})</b><span class="muted"> left out of the total, not counted as free. Price one here and the line is written into its part:</span>` +
+    e.unpriced.map(u => { const p = model.parts[u.index]; return `<form class="priceit" data-index="${u.index}"><b>${esc(u.name)}${u.count > 1 ? ` × ${u.count}` : ""}</b><span><input name="rate" type="number" min="0" step="any" placeholder="rate" aria-label="Rate for ${esc(u.name)}"><select name="unit" aria-label="per">${units.map(([w, unit]) => `<option value="${w}">per ${unit} (${esc(quantityText(quantityOfPart(p, unit), unit))})</option>`).join("")}</select><button>Price it</button></span></form>`; }).join("")
+    : `<span class="muted">Every placed part is priced.</span>`;
 }
 function toggleEstimate(open = $("#estimate").hidden) {
   if (open && !hasPrices()) return;
@@ -516,6 +520,14 @@ function toggleEstimate(open = $("#estimate").hidden) {
 }
 $("#vCost").onclick = () => toggleEstimate();
 $("#costClose").onclick = () => toggleEstimate(false);
+// writing a price into a part: a new field just under its first line, indented as its other fields are
+$("#costMissing").addEventListener("submit", e => {
+  e.preventDefault(); const f = e.target.closest("form.priceit"); if (!f) return; const p = model.parts[+f.dataset.index], rate = +f.elements.rate.value;
+  if (!p || !(rate >= 0) || f.elements.rate.value === "") { f.elements.rate.focus(); return; }
+  const lines = editor.code.split("\n"), at = p.line - 1, next = lines.slice(at + 1).find(l => l.trim()), indent = next && /^\s+/.test(next) ? next.match(/^\s+/)[0] : "  ";
+  lines.splice(at + 1, 0, `${indent}price : ${f.elements.unit.value} ${rate}`); editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild();
+  toast(`${p.name} priced: written into the code on line ${at + 2}`);
+});
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
 $("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}-estimate.csv`); toast("Estimate saved as a CSV"); };
