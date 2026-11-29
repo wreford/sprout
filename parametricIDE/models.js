@@ -662,6 +662,11 @@ walls : part "Walls"
   -- small windows on the cold side
   ground-north-windows : small-window-places collect [west | north-opening [west, west + 900, 1100, 2100]]
   upper-north-windows : small-window-places collect [west | north-opening [west, west + 900, storey + 1100, storey + 2100]]
+  -- where each front door hangs: on the warm inside face of the wall, so it swings in clear of it
+  ground-west-hinge : connector [[door-places @ 1, 0, home-depth - wall-thickness], y]
+  ground-east-hinge : connector [[door-places @ 2, 0, home-depth - wall-thickness], y]
+  upper-west-hinge : connector [[door-places @ 1, storey, home-depth - wall-thickness], y]
+  upper-east-hinge : connector [[door-places @ 2, storey, home-depth - wall-thickness], y]
   origin : connector [[0, 0, 0], y]
 
 -- ===== the floors
@@ -693,6 +698,18 @@ glazing : part "Glazing"
   upper-north-panes : small-window-places collect [west | block [west, west + 900, storey + 1100, storey + 2100, 180, 220]]
   origin : connector [[0, 0, 0], y]
 
+-- ===== four front doors, each home its own colour; the same door, painted four ways
+front-door : [name paint | part name
+  colour : paint
+  leaf : block [10, door-width - 10, 0, door-height - 10, 0, 60]       -- the leaf sits outside its hinge line, so it opens inwards
+  handle : block [door-width - 150, door-width - 110, 950, 1150, 60, 120]
+  hinge-side : connector [[0, 0, 0], y]
+]
+ground-west-door : front-door ["Ground West Door", #c8553d]
+ground-east-door : front-door ["Ground East Door", #e0a43a]
+upper-west-door : front-door ["Upper West Door", #3d7a8c]
+upper-east-door : front-door ["Upper East Door", #5d8a4a]
+
 -- ===== put it together
 fourplex : assembly "Efficient Fourplex"
   building : add walls
@@ -702,6 +719,15 @@ fourplex : assembly "Efficient Fourplex"
   walkway : add balcony
   glass : add glazing
   placed : [slabs, top-cover, walkway, glass] collect [piece | coincident [building origin, piece origin]]
+  -- the doors swing inwards on their hinges; drag a door, or change its angle
+  ground-west : add ground-west-door
+  ground-east : add ground-east-door
+  upper-west : add upper-west-door
+  upper-east : add upper-east-door
+  ground-west-swing : hinge [building ground-west-hinge, ground-west hinge-side, angle : 0, min : 0, max : 100]
+  ground-east-swing : hinge [building ground-east-hinge, ground-east hinge-side, angle : 0, min : 0, max : 100]
+  upper-west-swing : hinge [building upper-west-hinge, upper-west hinge-side, angle : 0, min : 0, max : 100]
+  upper-east-swing : hinge [building upper-east-hinge, upper-east hinge-side, angle : 60, min : 0, max : 100]
 `;
 
 export const EXAMPLES = [
