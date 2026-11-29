@@ -306,7 +306,7 @@ export class Viewport {
   }
   // a still, averaged over many renders: each one nudges the camera by a fraction of a pixel (smooth edges) and moves
   // the sun around a little (soft shadows). Resolves with a PNG Blob.
-  async still({ w = 3840, h = 2160, samples = 64, backdrop, transparent = false, vignette = true, shadow = true, onProgress = () => {} } = {}) {
+  async still({ w = 3840, h = 2160, samples = 64, backdrop, transparent = false, vignette = true, shadow = true, caption = "", onProgress = () => {} } = {}) {
     this._enterCapture(w, h, { backdrop, transparent, shadow });
     if (!shadow) this.ground.visible = false;
     this.driver = () => {};   // hold the main loop's camera still; this loop renders
@@ -336,6 +336,12 @@ export class Viewport {
     if (vignette && !transparent) {
       ctx.globalAlpha = 1; const v = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.hypot(w, h) * 0.6);
       v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.22)"); ctx.fillStyle = v; ctx.fillRect(0, 0, w, h);
+    }
+    if (caption) {   // a quiet caption, bottom left: the first line bold, the rest smaller
+      const [head, ...rest] = caption.split("\n"), u = Math.min(w, h) / 40, dark = ["dark", "night", "blueprint", "sunset"].includes(backdrop || this.look.backdrop);
+      ctx.globalAlpha = 1; ctx.fillStyle = dark ? "#ffffffd9" : "#1d2530d9"; ctx.textBaseline = "alphabetic";
+      ctx.font = `700 ${Math.round(u * 1.2)}px Helvetica, Arial, sans-serif`; ctx.fillText(head, u * 1.6, h - u * 1.6 - rest.length * u * 1.3);
+      ctx.font = `400 ${Math.round(u * 0.8)}px Helvetica, Arial, sans-serif`; rest.forEach((t, i) => ctx.fillText(t, u * 1.6, h - u * 1.6 - (rest.length - 1 - i) * u * 1.3));
     }
     return new Promise(done => out.toBlob(done, "image/png"));
   }

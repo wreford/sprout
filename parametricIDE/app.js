@@ -687,7 +687,7 @@ $("#shStill").onclick = async () => {
   if (shooting || !model) return; shooting = true; shootControls();
   const [w, h] = SIZES[shoot.size], n = +shoot.samples, t0 = performance.now();
   try {
-    const blob = shoot.size === "sheet" ? await contactSheet(w, h, n) : await view.still({ w, h, samples: n, backdrop: view.look.backdrop, transparent: $("#shClear").checked, onProgress: k => progress(k, `Rendering ${Math.round(k * n)} of ${n} passes`) });
+    const blob = shoot.size === "sheet" ? await contactSheet(w, h, n) : await view.still({ w, h, samples: n, backdrop: view.look.backdrop, transparent: $("#shClear").checked, caption: $("#shCaption").checked ? `${doc.title.replace(/^Walkthrough: /, "")}\nDrawn in Xtrüd · ${new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}` : "", onProgress: k => progress(k, `Rendering ${Math.round(k * n)} of ${n} passes`) });
     save(blob, `${fileBase()}-${w}x${h}.png`); toast(`Image saved, ${w} × ${h}, in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
   } catch (e) { toast("Couldn't render: " + e.message); }
   finally { shooting = false; progress(null); shootControls(); }
