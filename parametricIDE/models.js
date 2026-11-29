@@ -1056,21 +1056,25 @@ module : assembly "Pipe-Rack Module"
 `;
 
 const ARM = `-- A robot arm: a turntable, a shoulder, an elbow, a wrist and a two-finger grip.
--- It runs a pick-and-place round on its own (press play under the view), and in
+-- It runs a pick-and-place program written below as a list of steps (press play
+-- under the view): it takes a box from one pad to the other and back again. In
 -- Play it is yours: the arrow keys turn and lift it, A and Z bend the elbow,
 -- Q and W nod the wrist, and Space opens and shuts the grip.
 -- X runs forward, Y up, Z across; sizes in mm.
 upper-length : 600         -- shoulder to elbow
 fore-length : 480          -- elbow to wrist
 reach : upper-length + fore-length + 260      -- as far as the fingertips go
+turntable-height : 250     -- the top of the pedestal, where the shoulder turns
+pin-height : 300           -- the shoulder pin, above the turntable
+box-size : 60              -- the box it carries, a cube
 
 -- ===== the pedestal it stands on
 pedestal : part "Pedestal"
   colour : #3d444d
   foot : extrude [round-rect [420, 420, 36], 30]
-  column : extrude [circle 115, 220, on : top + 30]
+  column : extrude [circle 115, turntable-height - 30, on : top + 30]
   bolt-holes : hole [grid [2, 2, 320, 320], 18, on : top + 30]
-  turntable : connector [[0, 250, 0], y]
+  turntable : connector [[0, turntable-height, 0], y]
 
 -- ===== the shoulder turns on the pedestal and carries the arm between two cheeks
 shoulder : part "Shoulder"
@@ -1078,11 +1082,11 @@ shoulder : part "Shoulder"
   kind : "joint"
   spec : [payload-kilograms : 5]
   disc : extrude [circle 135, 70]
-  near-cheek : extrude [rect [150, 250, at : [0, 190]] + (circle [75, at : [0, 300]]), 36, on : front + 82]
-  far-cheek : extrude [rect [150, 250, at : [0, 190]] + (circle [75, at : [0, 300]]), 36, on : front - 82, reverse : true]
-  bore : cut [circle [22, at : [0, 300]], on : front]
+  near-cheek : extrude [rect [150, 250, at : [0, 190]] + (circle [75, at : [0, pin-height]]), 36, on : front + 82]
+  far-cheek : extrude [rect [150, 250, at : [0, 190]] + (circle [75, at : [0, pin-height]]), 36, on : front - 82, reverse : true]
+  bore : cut [circle [22, at : [0, pin-height]], on : front]
   seat : connector [[0, 0, 0], y]
-  pin : connector [[0, 300, 0], z]
+  pin : connector [[0, pin-height, 0], z]
 
 -- ===== the upper arm, shoulder to elbow
 upper-arm : part "Upper Arm"
@@ -1102,6 +1106,7 @@ forearm : part "Forearm"
   wrist-pin : connector [[fore-length, 0, 0], z]
 
 -- ===== the hand: a wrist, a palm, and a rail both fingers slide along
+grip-middle : 140 + 93     -- wrist to the middle of the finger pads: out to the rail, then halfway along the pads
 hand : part "Hand"
   colour : #3d444d
   wrist-block : bar [[0, 0], [68, 0], 84, 96]
@@ -1109,6 +1114,7 @@ hand : part "Hand"
   palm : block [[110, -55, -80], [140, 55, 80]]
   wrist : connector [[0, 0, 0], z]
   rail : connector [[140, 0, 0], z]
+  holds : connector [[grip-middle, 0, 0], x]      -- where a box sits in the grip; it slides out along the fingers
 
 finger : part "Finger"
   colour : #e8743b
@@ -1116,9 +1122,70 @@ finger : part "Finger"
   pads : block [[70, -30, -12], [116, 30, 12]]
   root : connector [[0, 0, 0], z]
 
+-- ===== the box it moves
+box : part "Box"
+  colour : #d9a520
+  body : block [[0 - (box-size / 2), 0 - (box-size / 2), 0 - (box-size / 2)], [box-size / 2, box-size / 2, box-size / 2]]
+  middle : connector [[0, 0, 0], x]
+
 -- ===== checks
 carries : check ["the arm reaches at least a metre", reach >= 1000]
 stiffness : check ["the arm droops less than 1 mm at full reach with 5 kg", analysis-needed]
+
+-- ===== the program: pick a box up, carry it over, set it down, and bring it back
+-- the joints that point the grip straight down, its middle this far out from the turning axis and this high above
+-- the floor, with the elbow up. Shoulder pin, elbow and wrist make a triangle whose three sides are known.
+shoulder-height : turntable-height + pin-height
+hand-at : [out high |
+  drop : high + grip-middle - shoulder-height        -- the wrist, up from the shoulder pin (below it is less than 0)
+  apart : out * out + (drop * drop) sqrt             -- shoulder pin to wrist
+  cosine : upper-length * upper-length + (apart * apart) - (fore-length * fore-length) / (2 * upper-length * apart)
+  opening : degrees (1 - (cosine * cosine) sqrt atan2 cosine)     -- the triangle's corner at the shoulder
+  upper : angle [[0, 0], [out, drop]] + opening       -- which way the upper arm points, round from forward
+  elbow : along [[0, 0], direction upper, upper-length]
+  fore : angle [elbow, [out, drop]]                  -- and the forearm
+  [lift : upper - 90, bend : fore - upper + 90, nod : -90 - fore, high : high]
+]
+pick-up : 60          -- the turntable's angle over the pad the box starts on
+drop-off : -60        -- and over the other pad
+pads-out : 700        -- both pads, out from the turning axis
+raised : hand-at [pads-out, box-size / 2 + 250]     -- the grip 250 mm above where the box stands
+lowered : hand-at [pads-out, box-size / 2]          -- the grip round the box as it stands on a pad
+open : 50                       -- each finger, out from the middle of the grip
+shut : box-size / 2 + 12 + 1     -- the pads, which stand 12 proud of each finger, 1 mm off the box's sides
+
+-- a step: where the arm goes, where the turntable turns to, how far each finger stands from the middle of the grip,
+-- and how many seconds it takes to get there. It also works out where the box is along the fingers: in the grip
+-- while the grip is shut, and otherwise left standing on its pad, as far below the grip as the grip is above it.
+step : [arm turn grip seconds |
+  arm with [turn : turn, grip : grip, seconds : seconds, box : (grip = shut) [0] else [arm high - (box-size / 2)]]
+]
+-- the program, one step to a line. It starts with the grip open just above the box on the pick-up pad, and when
+-- the last step is done it is back there and starts again.
+program : [
+  step [lowered, pick-up, open, 0.5]       -- go down round the box
+  step [lowered, pick-up, shut, 0.3]       -- close on it
+  step [raised, pick-up, shut, 0.5]        -- lift it
+  step [raised, drop-off, shut, 1.4]       -- swing over to the drop-off
+  step [lowered, drop-off, shut, 0.5]      -- go down
+  step [lowered, drop-off, open, 0.3]      -- let go
+  step [raised, drop-off, open, 0.5]       -- lift clear
+  step [lowered, drop-off, open, 0.5]      -- and back: go down round it again
+  step [lowered, drop-off, shut, 0.3]      -- close on it
+  step [raised, drop-off, shut, 0.5]       -- lift it
+  step [raised, pick-up, shut, 1.4]        -- swing back
+  step [lowered, pick-up, shut, 0.5]       -- go down
+  step [lowered, pick-up, open, 0.3]       -- let go
+  step [raised, pick-up, open, 0.5]        -- lift clear, and round again
+]
+-- a program as keyframes for one joint, named as the steps name it ("turn", "lift", "grip"...): where each step
+-- leaves the joint, at the time the step ends. The first frame is where the last step leaves it, so the round goes
+-- on without a jump.
+frames : [steps joint |
+  -- when each step ends, to the thousandth of a second (so that tenths add up to a round number)
+  ends : steps fold [[0], [reached, next | reached .. [reached last + (next seconds) * 1000 round / 1000]]]
+  [[0, steps last joint]] .. (range (steps length) collect [number | [ends @ (number + 1), steps @ number joint]])
+]
 
 -- ===== put it together
 robot : assembly "Robot Arm"
@@ -1130,19 +1197,25 @@ robot : assembly "Robot Arm"
   hand : add hand
   near-finger : add finger
   far-finger : add finger
+  box : add box
   turn : hinge [pedestal turntable, shoulder seat, angle : 25, min : -170, max : 170]
   lift : hinge [shoulder pin, upper-arm lower-pin, angle : -25, min : -75, max : 75]
   bend : hinge [upper-arm elbow-pin, forearm elbow, angle : 35, min : -20, max : 120]
   nod : hinge [forearm wrist-pin, hand wrist, angle : -10, min : -90, max : 90]
   near-grip : slider [hand rail, near-finger root, at : 50, min : 14, max : 64]
   far-grip : slider [hand rail, far-finger root, at : -50, min : -64, max : -14]
-  -- a pick-and-place round, eight seconds long: swing over, reach down, close, lift, swing back, set down, open
-  swing-round : animate [turn, keyframes [[0, 60], [1.5, 60], [4, -60], [5.5, -60], [8, 60]]]
-  reach-down : animate [lift, keyframes [[0, -20], [1, 25], [2, 25], [3, -20], [4, -20], [5, 25], [6, 25], [7, -20], [8, -20]]]
-  fold : animate [bend, keyframes [[0, 40], [1, 70], [2, 70], [3, 40], [4, 40], [5, 70], [6, 70], [7, 40], [8, 40]]]
-  level : animate [nod, keyframes [[0, -20], [1, 20], [2, 20], [3, -20], [4, -20], [5, 20], [6, 20], [7, -20], [8, -20]]]
-  near-close : animate [near-grip, keyframes [[0, 50], [1.4, 50], [2, 16], [5.4, 16], [6, 50], [8, 50]]]
-  far-close : animate [far-grip, keyframes [[0, -50], [1.4, -50], [2, -16], [5.4, -16], [6, -50], [8, -50]]]
+  carried : slider [hand holds, box middle, at : 0, min : 0, max : 300]
+  -- the program drives every joint: each one's keyframes come from the steps
+  swing-round : animate [turn, keyframes (frames [program, "turn"])]
+  reach-down : animate [lift, keyframes (frames [program, "lift"])]
+  fold : animate [bend, keyframes (frames [program, "bend"])]
+  level : animate [nod, keyframes (frames [program, "nod"])]
+  near-close : animate [near-grip, keyframes (frames [program, "grip"])]
+  far-close : animate [far-grip, keyframes (frames [program, "grip"] collect [[moment, place] | [moment, 0 - place]])]
+  box-follows : animate [carried, keyframes (frames [program, "box"])]
+  -- each time the grip lifts clear of a box it has set down, one more box is moved
+  boxes-moved : counter 0
+  placed : when [[now | (now time > 1) and (now carried > 200)], [increase boxes-moved, sound "thud"]]
   -- play: the keys drive it. Each press nudges a joint on from where it is, as far as its limits.
   picks : counter 0
   turn-left : on-key ["ArrowLeft", nudge [turn, 15]]

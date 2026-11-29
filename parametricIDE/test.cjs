@@ -460,12 +460,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // the robot arm: its own round never clashes, and in Play each key nudges a joint on from where it is
       const arm = await page.evaluate(async () => {
         const wait = ms => new Promise(r => setTimeout(r, ms)), key = k => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })), angle = n => +document.querySelector(`[data-joint="${n}.angle"]`).value;
-        const clear = []; for (const t of [0, 2, 5.5]) { PIDE.setTime(t); document.querySelector("#clashBtn").click(); await wait(700); clear.push(/^No clashes between 7/.test(document.querySelector("#clashOut").innerText)); }
+        const clear = []; for (const t of [0, 2, 5.5]) { PIDE.setTime(t); document.querySelector("#clashBtn").click(); await wait(700); clear.push(/^No clashes between 8/.test(document.querySelector("#clashOut").innerText)); }
         PIDE.rewind(); PIDE.playMode(true); const from = angle("Hinge1"); key("ArrowLeft"); key("ArrowLeft"); await wait(450); const to = angle("Hinge1");
         for (let i = 0; i < 14; i++) key("ArrowLeft"); await wait(450); const stop = angle("Hinge1"); key(" "); await wait(400);
         const out = { clear, length: PIDE.clock.length, from, to, stop, picks: PIDE.counters.picks, keys: document.querySelectorAll("#playNote button[data-key]").length }; PIDE.playMode(false); return out;
       });
       ok(arm.clear.every(Boolean) && arm.length === 8 && near(arm.to - arm.from, 30, 0.5) && arm.stop === 170 && arm.picks === 1 && arm.keys === 9, `arm: its eight-second round stays clear of itself; two presses of the left arrow turn it ${Math.round(arm.to - arm.from)}°, sixteen stop at its limit (${arm.stop}°), and Space works the grip`);
+      const program = await page.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        const centre = k => { const e = PIDE.view.bodies.find(b => b.key === k).obj.matrix.elements; return [e[12], e[13], e[14]]; };
+        const pads = k => { const e = PIDE.view.bodies.find(b => b.key === k).obj.matrix.elements; return [0, 1, 2].map(i => e[12 + i] + 93 * e[i]); };   // the middle of a finger's pads
+        const gap = () => { const b = centre("c:Box<1>"), a = pads("c:Finger<1>"), c = pads("c:Finger<2>"); return Math.hypot(...[0, 1, 2].map(i => b[i] - (a[i] + c[i]) / 2)); };
+        const at = t => { PIDE.setTime(t); return { box: centre("c:Box<1>"), gap: gap() }; };
+        const start = at(0), held = at(2), over = at(2.7), down = at(3.5), left = at(4);   // above the box; carrying it; over the drop-off; let go; lifted clear
+        PIDE.rewind(); PIDE.playMode(true); await wait(4700); const moved = PIDE.counters["boxes-moved"]; PIDE.playMode(false); PIDE.rewind();
+        return { start, held, over, down, left, moved, motions: PIDE.model.assembly.motions.length };
+      });
+      ok(program.motions === 7 && near(program.start.gap, 250, 1) && near(program.start.box[1], 30, 1) && near(program.held.gap, 0, 0.5) && near(program.held.box[1], 280, 1) && near(program.over.box[2], 606, 2)
+        && near(program.down.box[1], 30, 1) && near(program.left.gap, 250, 1) && near(program.left.box[1], 30, 1) && near(program.left.box[2], 606, 2) && program.moved === 1,
+        `arm: its program carries the box in the grip (${program.held.gap.toFixed(1)} mm off the pads' middle) from one pad to the other, ${Math.round(program.left.box[2] - program.start.box[2])} mm across, leaves it standing there as the grip lifts clear, and counts it moved in Play`);
     }
     if (id === "turbine") {
       // the wind turbine: the wind sets the speed and the power, Space brakes the rotor and R lets it go
