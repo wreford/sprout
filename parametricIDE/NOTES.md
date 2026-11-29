@@ -62,6 +62,12 @@ Every model is a Sprout program, run by `sprout-model.js` on the page's Sprout (
 
 The modelling words themselves are written in Sprout, in `VOCABULARY` at the top of `sprout-model.js`.
 
+**Names are descriptive but obvious** (the owner's rule, for vocabulary words, their inputs and every name in a
+model): `direction` is much better than `dir`, but `direction-of-object` is bad because nobody would guess it. Whole
+plain words a newcomer would type first (`direction`, `position`, `glazing`, `front-door`); no abbreviations (`dir`,
+`pos`, `gl`, `l1`); no long compounds that have to be looked up. Older examples still carry short names (the house's
+`gl`, `sd`, `l1`, the piston's `c`, `p`, `k`) and a few inputs do too (`mid`, `count-2`); improvement 31 sweeps them.
+
 ## 100 small ideas (built one at a time, each pushed on its own; 1 to 42 done, paused for the move to Sprout)
 
 View: 1 back/left/bottom views on 4/5/6 · 2 double-click a part to zoom to it · 3 auto-spin (T) · 4 hide a component (H), show all (Shift+H) · 5 isolate (U) · 6 x-ray a component (X) · 7 grid scales to the model · 8 copy the view to the clipboard (Ctrl+Shift+C) · 9 fullscreen viewport (Shift+F) · 10 remember the camera per model
@@ -108,7 +114,8 @@ written in code · 24 a timeline scrubber for code animation · 25 the Studio re
 Events, like a game engine: 26 a Play mode · 27 `on-click` moves joints when a component is clicked · 28 `on-key` ·
 29 `when` triggers one motion from another · 30 sound on events
 
-Cleaner ways to write models: 31 the tube, box, along, middle and angle helpers move into the vocabulary · 32 a
+Cleaner ways to write models: 31 the tube, box, along, middle and angle helpers move into the vocabulary, and every name in the vocabulary and the
+examples becomes a whole, obvious word · 32 a
 fasteners library (bolt, nut, washer) · 33 `grid-of` and `ring-of` placements · 34 rounded shapes (`round-rect`,
 `rounded`) · 35 a guide comparing the cell style and the step style · 36 model lints (an unused shape, a feature that
 copies nothing)
