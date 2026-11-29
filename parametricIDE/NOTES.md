@@ -54,3 +54,43 @@ Examples: 71 mug · 72 gear pair · 73 desk lamp · 74 wind turbine · 75 robot 
 Export: 81 OBJ with colours · 82 embed snippet · 83 quick PNG of the view · 84 parameters as JSON · 85 the look rides in share links · 86 copy a text summary · 87 STL per part · 88 rebuild time in the status bar · 89 mass in the status bar · 90 mm / inch toggle
 
 Workflow: 91 parameter sliders · 92 dice: shake the parameters · 93 filter the feature tree · 94 suppress a feature · 95 undo a Revert · 96 confetti when the walkthrough is done · 97 idle turntable · 98 Home resets the view · 99 installable app · 100 an About box listing all of this
+
+## 50 improvements: Sprout written well for Xtrůd (each pushed on its own)
+
+Code and highlighting: 1 colour syntax highlighting back in the editor (the one place colour stays) · 2 colour
+literals show a swatch · 3 matching brackets light up at the cursor · 4 modelling words, Sprout words, field names,
+numbers and strings each their own colour
+
+Live coding: 5 an error marks its line in the gutter with the message · 6 word completion with Tab · 7 signature help
+inside a word's brackets · 8 points and lists show their values at line ends · 9 hovering a line of code lights the
+feature it made · 10 click a number for a slider · 11 parts rebuild only when their code or what they use changed ·
+12 the last good model stays visible, the broken line marked
+
+Constraint solver, visible: 13 profiles draw their points, lines and arcs with relation glyphs · 14 free and fixed
+points shown, with the degrees of freedom left · 15 an over-defined rule named and marked · 16 sketch dimensions in
+the view jump to their rule
+
+Lighting: 17 key light direction sliders · 18 overcast and warehouse lighting · 19 the model shadows itself · 20 a
+model can set its own lights in code (`light [...]`)
+
+Programmatic animation: 21 `animate` in an assembly drives joints from time · 22 `keyframes` · 23 an exploded view
+written in code · 24 a timeline scrubber for code animation · 25 the Studio records a code animation
+
+Events, like a game engine: 26 a Play mode · 27 `on-click` moves joints when a component is clicked · 28 `on-key` ·
+29 `when` triggers one motion from another · 30 sound on events
+
+Cleaner ways to write models: 31 the tube, box, along, middle and angle helpers move into the vocabulary · 32 a
+fasteners library (bolt, nut, washer) · 33 `grid-of` and `ring-of` placements · 34 rounded shapes (`round-rect`,
+`rounded`) · 35 a guide comparing the cell style and the step style · 36 model lints (an unused shape, a feature that
+copies nothing)
+
+Importing: 37 STL as a reference part · 38 SVG outlines as shapes · 39 DXF outlines as shapes · 40 OBJ as a reference
+part · 41 a photo as a tracing plane
+
+Schedule-based CWA/AWP clashes, with ACE: 42 a `schedule` of work packages (CWA and IWP) with dates and the
+components each installs · 43 a 4D date slider: what is built by that day · 44 workspace clashes: two packages working
+in the same place at the same time · 45 import a P6 schedule (XER or CSV) · 46 ACE gates and the critical path
+coloured on the model
+
+Examples: 47 a gearbox with meshing gears · 48 a robot arm, animated and clickable · 49 a pipe-rack module built to a
+schedule, with its clashes · 50 a wind turbine that turns in the wind, with a play mode
