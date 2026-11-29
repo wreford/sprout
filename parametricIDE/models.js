@@ -1236,6 +1236,91 @@ turbine : assembly "Wind Turbine"
   let-go : on-key ["r", [release spin, sound "click"]]
 `;
 
+const GEARBOX = `-- A gearbox: a pinion driving a wheel three times its size, in a housing bolted
+-- down with four M8 bolts. Change the tooth counts and both gears, the distance
+-- between their shafts and the speed of the wheel all follow. Press play under
+-- the view to run it. X runs from one shaft to the other, Y up, Z along the shafts.
+tooth-size : 4             -- the module: millimetres of pitch diameter for each tooth
+small-teeth : 15           -- the pinion
+large-teeth : 45           -- the wheel (an odd number, so a tooth of one meets a gap of the other)
+face-width : 30            -- how wide the teeth are
+shaft-size : 24
+input-speed : 120          -- degrees a second at the pinion
+
+ratio : large-teeth / small-teeth
+shaft-distance : tooth-size * (small-teeth + large-teeth) / 2     -- between the two shafts
+output-speed : input-speed / ratio
+
+-- the outline of a gear: four corners to a tooth, root, tip, tip, root, round the wheel
+gear-outline : [teeth | poly (range (teeth * 4) collect [corner |
+  tooth : corner - 1 / 4 floor
+  place : corner - 1 % 4 + 1
+  middle-radius : tooth-size * teeth / 2
+  reach : [middle-radius - (tooth-size * 1.25), middle-radius + tooth-size, middle-radius + tooth-size, middle-radius - (tooth-size * 1.25)] @ place
+  turn : [-0.28, -0.12, 0.12, 0.28] @ place + tooth * 360 / teeth
+  [reach * (radians turn cos), reach * (radians turn sin)]
+])]
+-- a gear on its shaft, as one part
+gear : [name teeth paint | part name
+  colour : paint
+  kind : "gear"
+  spec : [teeth : teeth, tooth-size : tooth-size]
+  wheel : extrude [gear-outline teeth, face-width, on : front, centred : true]
+  shaft : extrude [circle (shaft-size / 2), 150, on : front, centred : true]
+  key : extrude [rect [8, 7, at : [0, shaft-size / 2 + 1]], 28, on : front + 45]
+  axis : connector [[0, 0, 0], z]
+]
+pinion : gear ["Pinion", small-teeth, #d9a441]
+wheel : gear ["Wheel", large-teeth, #8fa3b5]
+
+-- ===== the housing: a base and two side plates that carry the shafts and leave the teeth in view above them
+train-middle : shaft-distance / 2 + (tooth-size * (large-teeth - small-teeth) / 4)     -- halfway along both gears together
+train-length : shaft-distance + (tooth-size * large-teeth) + 80
+base-low : 0 - (tooth-size * large-teeth / 2) - 35
+base-west : train-middle - (train-length / 2)
+base-east : train-middle + (train-length / 2)
+-- one side plate: from the base up to just over the shafts, with a bore for each
+side-plate : [where back | extrude [round-rect [train-length, 40 - base-low, 20, at : [train-middle, 40 + base-low / 2]] - (circle (shaft-size / 2 + 0.5)) - (circle [shaft-size / 2 + 0.5, at : [shaft-distance, 0]]), 12, on : front + where, reverse : back]]
+housing : part "Housing"
+  colour : #4b545e
+  kind : "housing"
+  near-plate : side-plate [face-width / 2 + 14, false]
+  far-plate : side-plate [0 - (face-width / 2 + 14), true]
+  base : block [[base-west - 40, base-low - 14, -70], [base-east + 40, base-low, 70]]
+  bolt-holes : hole [grid [2, 2, base-east - base-west + 30, 100, at : [base-west + base-east / 2, 0]], 9, on : top + base-low]
+  input-bearing : connector [[0, 0, 0], z]
+  output-bearing : connector [[shaft-distance, 0, 0], z]
+  near-west-hole : connector [[base-west - 15, base-low, 50], y]
+  near-east-hole : connector [[base-east + 15, base-low, 50], y]
+  far-west-hole : connector [[base-west - 15, base-low, -50], y]
+  far-east-hole : connector [[base-east + 15, base-low, -50], y]
+m8 : bolt [8, 25]
+
+-- ===== checks
+three-to-one : check ["the wheel turns once for three turns of the pinion", ratio = 3]
+no-undercut : check ["the pinion has at least 12 teeth, so its roots are not cut away", small-teeth >= 12]
+meets-a-gap : check ["the wheel has an odd number of teeth, so tooth meets gap as drawn", large-teeth % 2 = 1]
+tooth-strength : check ["the teeth carry the load without bending too far", analysis-needed]
+
+-- ===== put it together
+gearbox : assembly "Gearbox"
+  housing : add housing
+  bolted-down : fixed housing
+  pinion : add pinion
+  wheel : add wheel
+  input-spin : hinge [housing input-bearing, pinion axis, angle : 0, min : -180, max : 180]
+  output-spin : hinge [housing output-bearing, wheel axis, angle : 0, min : -180, max : 180]
+  -- the pinion turns at the input speed; the wheel turns the other way, slower by the ratio
+  drive : animate [input-spin, [time | time * input-speed]]
+  driven : animate [output-spin, [time | 0 - (time * output-speed)]]
+  -- four bolts through the base
+  bolts : [add m8, add m8, add m8, add m8]
+  holes : [housing near-west-hole, housing near-east-hole, housing far-west-hole, housing far-east-hole]
+  bolted : range 4 collect [number | coincident [holes @ number, bolts @ number under-head]]
+  -- how it comes apart: the gears lift out along their shafts, the bolts lift clear
+  apart : [explode [pinion, [0, 0, 160]], explode [wheel, [0, 0, 160]]]
+`;
+
 export const EXAMPLES = [
   { id: "walkthrough", title: "Walkthrough: hinged bracket", tour: true },
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
@@ -1244,6 +1329,7 @@ export const EXAMPLES = [
   { id: "rack", title: "A pipe-rack module with valve V-102", code: RACK },
   { id: "arm", title: "A robot arm, to watch and to drive", code: ARM },
   { id: "turbine", title: "A wind turbine in the wind", code: TURBINE },
+  { id: "gearbox", title: "A gearbox, three to one", code: GEARBOX },
   { id: "hinge", title: "Hinged bracket (finished)", code: bracketAt(13) },
   { id: "bracket", title: "Constrained L-bracket", code: BRACKET },
   { id: "pulley", title: "Flanged pulley", code: PULLEY },

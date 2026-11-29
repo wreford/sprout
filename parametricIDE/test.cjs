@@ -236,7 +236,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["tysbyke", "house", "fourplex", "rack", "arm", "turbine", "hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();
@@ -371,6 +371,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const out = { rpm: v["turns-a-minute"], kw: v["power-kilowatts"], clear: v["ground-clearance"], one, braked, still, free, stops: PIDE.counters.stops, checks: PIDE.model.checks.map(c => c.status).join(" · ") }; PIDE.playMode(false); return out;
       });
       ok(near(mill.rpm, 24.58, 0.01) && near(mill.kw, 168.8, 0.1) && near(mill.clear, 21.8, 1e-6) && near(mill.one, mill.rpm * 6, 0.01) && near(mill.braked, 0, 0.01) && near(mill.still, 0, 0.01) && Math.abs(mill.free) > 5 && mill.stops === 1 && mill.checks === "checked, passed · checked, passed · analysis needed · not checked", `turbine: 8 m/s of wind turns it ${mill.rpm.toFixed(1)} times a minute for ${Math.round(mill.kw)} kW; Space brakes the rotor to a stop and R lets it turn again`);
+    }
+    if (id === "gearbox") {
+      // the gearbox: the wheel turns a third as fast the other way, and the teeth never run into each other
+      const box = await page.evaluate(async () => {
+        const turn = k => { const e = PIDE.view.bodies.find(b => b.key === k).obj.matrix.elements; return Math.atan2(e[1], e[0]) * 180 / Math.PI; }, clear = [];
+        for (const t of [0, 0.1, 0.33, 1.234]) { PIDE.setTime(t); document.querySelector("#clashBtn").click(); await new Promise(r => setTimeout(r, 700)); clear.push(/^No clashes between 7/.test(document.querySelector("#clashOut").innerText)); }
+        PIDE.setTime(0.75); const out = { clear, pinion: turn("c:Pinion<1>"), wheel: turn("c:Wheel<1>"), ratio: PIDE.model.values.ratio, apart: PIDE.model.values["shaft-distance"], bolts: PIDE.model.parts.filter(p => p.kind === "bolt").length, comps: PIDE.view.bodies.filter(b => b.mesh).length }; PIDE.rewind(); return out;
+      });
+      ok(box.clear.every(Boolean) && near(box.pinion, 90, 1e-6) && near(box.wheel, -30, 1e-6) && box.ratio === 3 && box.apart === 120 && box.comps === 7, `gearbox: 15 teeth drive 45, shafts ${box.apart} mm apart; a quarter turn of the pinion is ${Math.round(-box.wheel)}° of the wheel the other way, and the teeth stay clear all the way round`);
     }
     if (id === "house") {
       const h = await page.evaluate(() => { const b0 = PIDE.boxOf("c:Sliding Door<1>"), d0 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 3900); PIDE.joint("Hinge1", "angle", 90); const b1 = PIDE.boxOf("c:Sliding Door<1>"), d1 = PIDE.boxOf("c:Front Door<1>"); PIDE.joint("Slider1", "at", 0); PIDE.joint("Hinge1", "angle", 0); return { slid: b1.min[0] - b0.min[0], doorDeep: d1.max[2] - d1.min[2], comps: PIDE.model.assembly.comps.length }; });
