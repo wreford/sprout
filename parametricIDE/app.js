@@ -129,7 +129,10 @@ function show() {
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts();
   if (motions().length && (clock.playing || clock.time > 0)) setTime(clock.time); else timeline();
   schedule();
-  $("#vPlay").hidden = !(model.assembly && (events().length || motions().length)); if (playing && $("#vPlay").hidden) playMode(false); else if (playing) playNote();
+  $("#vPlay").hidden = !(model.assembly && (events().length || motions().length));
+  // a model with things to click or keys to press says so on its Play button, until Play has been tried once here
+  const tries = events().length; $("#vPlay").classList.toggle("invite", !!tries && !playing && !store.get("pide.played." + doc.id, false)); $("#vPlay").dataset.tries = tries || "";
+  $("#vPlay").title = tries ? `Play: ${tries} thing${tries === 1 ? "" : "s"} to click or press in this model (P; Esc stops)` : "Play: watch the model's own motion (P; Esc stops)"; if (playing && $("#vPlay").hidden) playMode(false); else if (playing) { playNote(); view.setPlayable(clickables(), playLabels()); }
 }
 function moveJoints() {
   if (!model || !model.assembly) return;
@@ -520,6 +523,22 @@ function act(actions) {
   }
   playNote();
 }
+// an action in words, for the tip under the pointer and the buttons in the Play note
+function actionText(a) {
+  const joint = () => { const m = model.assembly.mates.find(x => x.name === a.mate); return (m && m.code) || a.mate; };
+  if (a.do === "move") return `moves ${joint()} to ${fmt(a.to, 1)}`;
+  if (a.do === "nudge") return `turns ${joint()} by ${fmt(a.by, 1)}`;
+  if (a.do === "toggle") return `${joint()} ${fmt(a.one, 1)} ↔ ${fmt(a.other, 1)}`;
+  if (a.do === "release") return `lets ${joint()} go`;
+  if (a.do === "tone") return "plays a note";
+  if (a.do === "sound") return `makes a ${a.name}`;
+  if (a.do === "increase") return `${a.by < 0 ? "takes" : "adds"} ${fmt(Math.abs(a.by), 2)} ${a.by < 0 ? "from" : "to"} ${a.counter}`;
+  if (a.do === "put") return `sets ${a.counter} to ${fmt(a.value, 2)}`;
+  return a.do;
+}
+const eventText = e => e.actions.map(actionText).join(", then ");
+const playLabels = () => Object.fromEntries(events().filter(e => e.on === "click").map(e => ["c:" + e.component, e.component.replace(/<\d+>$/, "")]));
+const clickables = () => new Set(events().filter(e => e.on === "click").map(e => "c:" + e.component));
 function playClick(hit) { if (hit && hit.body.comp) for (const e of events()) if (e.on === "click" && e.component === hit.body.comp.name) act(e.actions); }
 function playKey(key) { const name = key === " " ? "space" : key.toLowerCase(), es = events().filter(e => e.on === "key" && e.key.toLowerCase() === name); for (const e of es) act(e.actions); return es.length > 0; }
 function playStep() {
@@ -545,8 +564,8 @@ function playMode(on = !playing) {
   if (on === playing) { if (!on && model && !(model.assembly && (events().length || motions().length))) toast("Nothing to play yet: give the assembly an on-click, an on-key or an animate"); return; }
   playing = on; tweens.clear(); held.clear(); taken.clear(); heard = []; playStart = performance.now();
   counters = Object.fromEntries((model.assembly.counters || []).map(c => [c.name, c.start]));
-  document.body.classList.toggle("playing", playing); $("#vPlay").setAttribute("aria-pressed", playing);
-  if (playing) { select(null); if (animating) animate(animating); if (motions().length) play(true); }
+  document.body.classList.toggle("playing", playing); $("#vPlay").setAttribute("aria-pressed", playing); view.setPlayable(playing ? clickables() : null, playLabels());
+  if (playing) { store.set("pide.played." + doc.id, true); $("#vPlay").classList.remove("invite"); select(null); if (animating) animate(animating); if (motions().length) play(true); }
   else { jointValues = {}; rewind(); }   // the joints go back to what the code says
   playNote(); statusBar();
 }
@@ -555,7 +574,8 @@ function playNote() {
   const note = $("#playNote"); note.hidden = !playing; if (!playing) return;
   const keys = [...new Set(events().filter(e => e.on === "key").map(e => e.key))], clicks = events().some(e => e.on === "click");
   const label = k => ({ arrowleft: "←", arrowright: "→", arrowup: "↑", arrowdown: "↓", space: "Space" })[k.toLowerCase()] || k;
-  note.innerHTML = `<b>Playing</b>${clicks ? "<span>click the model</span>" : ""}${keys.map(k => `<button data-key="${esc(k)}">${esc(label(k))}</button>`).join("")}${Object.entries(counters).map(([n, v]) => `<span>${esc(n)} <b>${fmt(v, 2)}</b></span>`).join("")}<button id="playStop" title="Stop (Esc)">Stop</button>`;
+  const named = [...new Set(events().filter(e => e.on === "click").map(e => e.component.replace(/<\d+>$/, "")))], keyTitle = k => events().filter(e => e.on === "key" && e.key === k).map(eventText).join("; ");
+  note.innerHTML = `<b>Playing</b>${clicks ? `<span>click the glowing ${named.length === 1 ? "part" : "parts"}: ${esc(named.join(", "))}</span>` : ""}${keys.map(k => `<button data-key="${esc(k)}" title="${esc(label(k))}: ${esc(keyTitle(k))}">${esc(label(k))}</button>`).join("")}${Object.entries(counters).map(([n, v]) => `<span>${esc(n)} <b>${fmt(v, 2)}</b></span>`).join("")}<button id="playStop" title="Stop (Esc)">Stop</button>`;
 }
 
 // ---- motion written in the model (the word animate): every driven joint follows one clock. Each frame the joints take
@@ -1171,6 +1191,13 @@ function hoverTip(hit, e) {
   const tip = $("#hoverTip"); hoverKey = hit ? hit.body.key : null; view.setHover(hoverKey);
   if (!hit || !model || phone()) { tip.hidden = true; return; }
   const p = model.parts[hit.body.partIndex], who = hit.body.comp ? hit.body.comp.name : p.name;
+  if (playing) {
+    const does = events().filter(e => e.on === "click" && hit.body.comp && e.component === hit.body.comp.name).map(eventText);
+    if (!does.length) { tip.hidden = true; return; }
+    tip.innerHTML = `<b>${esc(who)}</b><span>click: ${esc(does.join("; "))}</span>`;
+    const r = $("#viewPane").getBoundingClientRect(); tip.hidden = false;
+    tip.style.transform = `translate(${Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6)}px,${e.clientY - r.top + 16}px)`; return;
+  }
   const named = hit.rec && hit.rec.code ? [hit.rec.code] : null;
   tip.innerHTML = `<b>${esc(who)}</b>${whatIs(p) ? `<span>${esc(whatIs(p))}</span>` : ""}${p.spec ? `<span>${esc(specOf(p.spec))}</span>` : ""}${hit.rec ? `<span>${esc(hit.rec.name)}${named ? " · " + esc(named[0]) : ""}</span>` : ""}<i>${fmt(p.volume / 1000, 1)} cm³${measuring ? " · click to measure" + (hit.snapped ? " (corner)" : "") : ""}</i>`;
   const r = $("#viewPane").getBoundingClientRect(); tip.hidden = false;
@@ -1422,7 +1449,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

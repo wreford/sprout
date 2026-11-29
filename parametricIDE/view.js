@@ -185,7 +185,7 @@ export class Viewport {
     this.resize();
     // frames a second, smoothed: the time between drawn frames
     this.fps = 0; let lastFrame = 0;
-    const loop = () => { requestAnimationFrame(loop); const now = performance.now(); if (lastFrame) { const f = 1000 / Math.max(1, now - lastFrame); this.fps = this.fps ? this.fps * 0.9 + f * 0.1 : f; } lastFrame = now; if (this.driver) this.driver(performance.now()); else { this._tween(); this.controls.update(); } this.render(); };
+    const loop = () => { requestAnimationFrame(loop); const now = performance.now(); if (lastFrame) { const f = 1000 / Math.max(1, now - lastFrame); this.fps = this.fps ? this.fps * 0.9 + f * 0.1 : f; } lastFrame = now; if (this.driver) this.driver(performance.now()); else { this._tween(); this.controls.update(); } this._breathe(now); this.render(); };
     loop();
   }
   _originMark() {
@@ -224,7 +224,7 @@ export class Viewport {
     const s = Math.min(96, Math.max(64, this.w * 0.09)); r.clearDepth(); r.setViewport((this.inset || 0) + 6, 30, s, s);
     this.triCam.position.copy(this.camera.position).sub(this.controls.target).normalize().multiplyScalar(4); this.triCam.up.copy(this.camera.up); this.triCam.lookAt(0, 0, 0);
     r.render(this.triScene, this.triCam);
-    this._placeDims();
+    this._placeDims(); if (this.playMarks && this.playMarks.length) this._placePlayMarks();
     if (this.cogEl && this.cogG) { const p = this.cogG.position.clone().project(this.camera); this.cogEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-180%)`; }
     if (this.measureEl) { const p = this.measureAt.clone().project(this.camera); this.measureEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-140%)`; }
   }
@@ -618,6 +618,32 @@ export class Viewport {
   }
   radius() { const bb = this.box(); return bb.isEmpty() ? 60 : bb.getBoundingSphere(new THREE.Sphere()).radius; }
   boxOf(key) { const b = this.bodies.find(x => x.key === key); if (!b) return null; b.obj.updateMatrixWorld(true); return new THREE.Box3().setFromObject(b.shell); }
+  // in Play, the bodies that answer a click breathe a soft light, so what can be clicked can be seen; the one under the
+  // pointer stays lit. keys: a Set of body keys, or null to stop.
+  setPlayable(keys, labels = {}) {
+    for (const b of this.bodies) if (b.mat && b.mat.emissive) b.mat.emissive.setScalar(0);
+    for (const el of this.playMarks || []) el.remove();
+    this.playable = keys && keys.size ? keys : null; this.playMarks = [];
+    // a ringing mark over each, with its name, that follows the body as it moves
+    if (this.playable) for (const key of this.playable) {
+      const el = document.createElement("div"); el.className = "playMark"; el.dataset.key = key; el.innerHTML = `<i></i><span></span>`; el.querySelector("span").textContent = labels[key] || "";
+      el.onclick = () => { const b = this.bodies.find(x => x.key === key); if (b && this.opts.onPick) this.opts.onPick({ body: b, rec: null, point: null }); };
+      this.el.parentElement.appendChild(el); this.playMarks.push(el);
+    }
+  }
+  _placePlayMarks() {
+    for (const el of this.playMarks || []) {
+      const b = this.bodies.find(x => x.key === el.dataset.key); if (!b) { el.hidden = true; continue; }
+      b.obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(b.shell); if (bb.isEmpty()) { el.hidden = true; continue; }
+      const p = bb.getCenter(new THREE.Vector3()).project(this.camera); el.hidden = p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05;
+      el.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px)`;
+    }
+  }
+  _breathe(now) {
+    if (!this.playable || this.cap) return;
+    const u = 0.5 - 0.5 * Math.cos(now / 420);
+    for (const b of this.bodies) if (this.playable.has(b.key) && b.mat && b.mat.emissive) b.mat.emissive.setScalar(b.key === this.hoverKey ? 0.34 : 0.05 + 0.17 * u);
+  }
   // hover glow: the body under the pointer shows its edges in selection blue
   setHover(key) {
     if (this.hoverKey === key) return;
@@ -774,5 +800,5 @@ export class Viewport {
     return { body, rec: run && run.rec, point: hit.point, snapped: !!snap };
   }
   _pick(e) { const h = this._hit(e); this.opts.onPick && this.opts.onPick(h); }
-  _hover(e) { const h = this.cap ? null : this._hit(e); this.renderer.domElement.style.cursor = h ? (this.opts.crosshair && this.opts.crosshair() ? "crosshair" : "pointer") : ""; if (this.opts.onHover) this.opts.onHover(h, e); }
+  _hover(e) { const h = this.cap ? null : this._hit(e); this.renderer.domElement.style.cursor = h && (!this.playable || this.playable.has(h.body.key)) ? (this.opts.crosshair && this.opts.crosshair() ? "crosshair" : "pointer") : ""; if (this.opts.onHover) this.opts.onHover(h, e); }
 }
