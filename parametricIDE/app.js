@@ -528,12 +528,15 @@ const withDates = (line, start, finish) => { let n = 0; return line.replace(/\d{
 // drag its right end to make it longer or shorter: the dates are written into the code. Click the calendar to see
 // the model on that day. Exports for Primavera P6 (XER) and as a CSV with P6's columns.
 const gantt = { dayWidth: 18, drag: null, last: null };
+// what each package costs: the priced components it installs (the estimate's markups are not spread)
+function packageCosts() {
+  const costs = new Map(); if (!sched || !model.parts.some(p => p.price)) return costs; const byName = new Map(model.assembly.comps.map(c => [c.name, c]));
+  for (const p of sched.rows) { let sum = 0; for (const n of p.installs) { const c = byName.get(n), v = c && componentCost(model, c); if (v) sum += v; } if (sum) costs.set(p.name, sum); }
+  return costs;
+}
 function drawGantt() {
   if (!sched || $("#gantt").hidden) return;
-  // what each package costs: the priced components it installs (the estimate's markups are not spread)
-  const costs = new Map(), byName = new Map(model.assembly.comps.map(c => [c.name, c]));
-  if (model.parts.some(p => p.price)) for (const p of sched.rows) { let sum = 0; for (const n of p.installs) { const c = byName.get(n), v = c && componentCost(model, c); if (v) sum += v; } if (sum) costs.set(p.name, sum); }
-  const currency = (model.estimate && model.estimate.currency) || "";
+  const costs = packageCosts(), currency = (model.estimate && model.estimate.currency) || "";
   const g = ganttChart(sched, { costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
@@ -596,8 +599,8 @@ $("#ganttBody").addEventListener("contextmenu", e => {
 $("#ganttZoomIn").onclick = () => { gantt.dayWidth = Math.min(48, gantt.dayWidth * 1.4); drawGantt(); };
 $("#ganttZoomOut").onclick = () => { gantt.dayWidth = Math.max(4, gantt.dayWidth / 1.4); drawGantt(); };
 $("#ganttReal").onclick = e => { const b = e.target.closest("button"); if (!b) return; planAt.real = b.dataset.r === "1"; planApply(); planPanel(); };
-$("#ganttXER").onclick = () => { save(new Blob([toXER(sched, fileBase().toUpperCase())], { type: "text/plain" }), `${fileBase()}.xer`); toast("Saved for Primavera P6: activities, dates, actuals and what waits for what"); };
-$("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched)], { type: "text/csv" }), `${fileBase()}-schedule.csv`); toast("Saved as a CSV with P6's column names"); };
+$("#ganttXER").onclick = () => { save(new Blob([toXER(sched, fileBase().toUpperCase(), packageCosts())], { type: "text/plain" }), `${fileBase()}.xer`); toast(`Saved for Primavera P6: activities, dates, actuals, what waits for what${packageCosts().size ? ", and each package's cost" : ""}`); };
+$("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched, packageCosts())], { type: "text/csv" }), `${fileBase()}-schedule.csv`); toast("Saved as a CSV with P6's column names"); };
 $("#ganttClose").onclick = () => toggleGantt(false);
 $("#ganttPlay").onclick = () => planPlay();
 async function planImport(file) {
@@ -1746,7 +1749,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched), toCSV: () => toCSV(sched), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, startAR, stopAR, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

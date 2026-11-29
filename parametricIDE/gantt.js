@@ -93,7 +93,7 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
 // ---- out to other planning tools
 const xerDate = d => d === null || d === undefined ? "" : dayISO(d) + " 08:00";
 // a P6 XER: the project, its activities with planned and actual dates, and finish-to-start relationships
-export function toXER(pl, project = "XTRUD") {
+export function toXER(pl, project = "XTRUD", costs = null) {
   const rows = buildOrder(pl), id = new Map(rows.map((r, i) => [r.name, 1000 + i])), L = [];
   L.push(["ERMHDR", "19.12", dayISO(pl.first), "Project", "admin", "Xtrud", "dbxDatabaseNoName", "Project Management", "USD"].join("\t"));
   L.push("%T\tPROJECT", "%F\tproj_id\tproj_short_name\tplan_start_date\tscd_end_date", `%R\t1\t${project}\t${xerDate(pl.first)}\t${xerDate(pl.last)}`);
@@ -104,16 +104,21 @@ export function toXER(pl, project = "XTRUD") {
   }
   L.push("%T\tTASKPRED", "%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_type\tlag_hr_cnt");
   let n = 1; for (const r of rows) if (r.kind === "package") for (const l of (r.links || r.after.map(name => ({ name, type: "FS", lag: 0 })))) if (id.has(l.name)) L.push(["%R", n++, id.get(r.name), id.get(l.name), 1, "PR_" + l.type, l.lag * 8].join("\t"));
+  // each priced package's cost as a P6 expense on its activity, spread evenly over it
+  if (costs && costs.size) {
+    L.push("%T\tPROJCOST", "%F\tcost_item_id\tproj_id\ttask_id\tcost_name\ttarget_cost\tremain_cost\tcost_load_type");
+    let k = 1; for (const r of rows) { const c = costs.get(r.name); if (c) L.push(["%R", k++, 1, id.get(r.name), `${r.name} (drawn work)`, c.toFixed(2), (r.finished != null ? 0 : c).toFixed(2), "CL_Uniform"].join("\t")); }
+  }
   L.push("%E");
   return L.join("\r\n") + "\r\n";
 }
 // the same as a CSV with P6's column names (and what each comes after), which spreadsheets and other tools read
-export function toCSV(pl) {
+export function toCSV(pl, costs = null) {
   const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
-  const L = [["Activity ID", "Activity Name", "Type", "Original Duration", "Start", "Finish", "Actual Start", "Actual Finish", "Total Float", "Predecessors"].join(",")];
+  const L = [["Activity ID", "Activity Name", "Type", "Original Duration", "Start", "Finish", "Actual Start", "Actual Finish", "Total Float", "Predecessors", ...(costs && costs.size ? ["Budgeted Total Cost"] : [])].join(",")];
   for (const r of buildOrder(pl)) {
     const gate = r.kind === "gate";
-    L.push([r.name, gate ? r.what : r.area, gate ? "Milestone" : "Task", gate ? 0 : r.days, dayISO(r.start), dayISO(r.finish), gate || r.started === null ? "" : dayISO(r.started), gate ? (r.passed ? dayISO(r.by) : "") : r.finished === null ? "" : dayISO(r.finished), gate ? "" : r.slack, gate ? "" : (r.links || r.after.map(name => ({ name, type: "FS", lag: 0 }))).map(l => l.name + (l.type !== "FS" || l.lag ? ` ${l.type}${l.lag ? "+" + l.lag : ""}` : "")).join(" ")].map(q).join(","));
+    L.push([r.name, gate ? r.what : r.area, gate ? "Milestone" : "Task", gate ? 0 : r.days, dayISO(r.start), dayISO(r.finish), gate || r.started === null ? "" : dayISO(r.started), gate ? (r.passed ? dayISO(r.by) : "") : r.finished === null ? "" : dayISO(r.finished), gate ? "" : r.slack, gate ? "" : (r.links || r.after.map(name => ({ name, type: "FS", lag: 0 }))).map(l => l.name + (l.type !== "FS" || l.lag ? ` ${l.type}${l.lag ? "+" + l.lag : ""}` : "")).join(" "), ...(costs && costs.size ? [costs.get(r.name) ? costs.get(r.name).toFixed(2) : ""] : [])].map(q).join(","));
   }
   return L.join("\n") + "\n";
 }
