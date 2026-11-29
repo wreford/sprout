@@ -56,6 +56,7 @@
   <section id="viewPane" aria-label="Model">
     <div id="vp" tabindex="0" aria-label="3D viewport: drag to orbit, right-drag to pan, wheel to zoom"></div>
     <video id="arVideo" playsinline muted autoplay hidden></video>
+    <div id="walkBar" hidden><div id="walkCross"></div><div id="walkNote"></div><div id="walkStick"><i></i></div><button id="walkJump" aria-label="Jump">Jump</button><button id="walkClose" aria-label="Stop walking">✕</button></div>
     <div id="arBar" hidden><span id="arNote"></span><button id="arPhoto" aria-label="Take a photo"><i></i></button><button id="arClose" aria-label="Leave the camera view">✕</button></div>
     <div id="dims"></div>
     <div id="hud" role="toolbar" aria-label="View">
@@ -71,6 +72,7 @@
       <button id="vInspect" title="Inspect: section, explode, measure, mass (I)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 6l7-3 7 3v8l-7 3-7-3z"/><path d="M2 11h16" class="cut"/></svg></button>
       <button id="vLook" title="Rendering and colours (L)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 0 0 14c1.3 0 1.6-1 1-2-.7-1.1 0-2.4 1.4-2.4H14a3 3 0 0 0 3-3C17 6 14 3 10 3z"/><circle cx="6.5" cy="9" r="1.1" class="dot"/><circle cx="9" cy="6" r="1.1" class="dot"/><circle cx="12.8" cy="6.6" r="1.1" class="dot"/></svg></button>
       <button id="vAR" title="See it through your camera: the model in your room" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M6 2.5h8a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 16V4A1.5 1.5 0 0 1 6 2.5z"/><path d="M10 7.2l2.6 1.5v3l-2.6 1.5-2.6-1.5v-3z"/></svg></button>
+      <button id="vWalk" title="Walk inside the model: W A S D, Space to jump, the mouse to look (G)" aria-pressed="false"><svg viewBox="0 0 20 20"><circle cx="11" cy="3.6" r="1.7"/><path d="M8 18l2.2-5.2L12 14.5V18M10.2 12.8l.8-6 3 2.6 2.2.6M11 6.8L7.6 8.4 6.4 11"/></svg></button>
       <button id="vPlan" hidden aria-expanded="false" title="Schedule: what is built by a day, the critical path, and crews planned into the same place (W)"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="1.5"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg></button>
       <button id="vPlay" hidden aria-pressed="false" title="Play: the model does what its events say, click it and use its keys (P; Esc stops)"><svg viewBox="0 0 20 20"><path d="M6 4l10 6-10 6z"/></svg></button>
       <button id="vShoot" title="Studio: product clips and slow stills (K)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 6.5h3l1.5-2h5l1.5 2h3v9H3z"/><circle cx="10" cy="11" r="3"/></svg></button>

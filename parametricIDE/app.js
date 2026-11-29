@@ -743,6 +743,7 @@ $("#tourDots").onclick = e => { const b = e.target.closest("button"); if (b) goS
 
 // ===================================================================== documents
 function openDoc(id) {
+  if (view.walk) stopWalk();
   doc = EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
   $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? "hinged-bracket" : doc.id) + ".sp";
   if (!doc.tour && tour.i >= 0) closeTour();
@@ -1145,6 +1146,75 @@ function stopAR() {
   view.stopAR(); view.resize(); view.fit(false);
 }
 $("#vAR").onclick = () => view.ar ? stopAR() : startAR();
+
+// ---- walk inside the model: a person's eye, gravity, walls. A model with things to click goes into Play as well, so
+// doors open as you walk up to them and click. The mouse looks (the pointer is held by the page after a click);
+// on a touch screen a stick walks and a drag looks.
+const touchy = matchMedia("(pointer: coarse)").matches; if (touchy) document.body.classList.add("touch");
+let walkNoteT = 0, walkPlay = false;
+function startWalk() {
+  if (!model || view.walk) return; if (view.ar) stopAR();
+  const w = view.startWalk(); view.resize();
+  $("#viewPane").classList.add("walking"); $("#walkBar").hidden = false; $("#vWalk").setAttribute("aria-pressed", "true");
+  walkPlay = !playing && events().length > 0; if (walkPlay) playMode(true);
+  const size = w.scale >= 1 ? "" : ` You are ${w.scale < 0.1 ? "tiny" : "small"}: ${fmt(1700 * w.scale, 0)} mm tall.`;
+  walkNote(touchy ? `Left stick walks · drag to look · Jump${events().length ? " · tap a glowing part" : ""}.${size}` : `Click to look with the mouse · W A S D walk · Shift runs · Space jumps${events().length ? " · click what glows" : ""} · Esc stops.${size}`, 7000);
+}
+function stopWalk() {
+  if (!view.walk) return; if (document.pointerLockElement) document.exitPointerLock();
+  view.stopWalk(); view.resize(); view.fit(false);
+  $("#viewPane").classList.remove("walking"); $("#walkBar").hidden = true; $("#vWalk").setAttribute("aria-pressed", "false");
+  if (walkPlay && playing) playMode(false); walkPlay = false;
+}
+function walkNote(text, ms = 0) { $("#walkNote").textContent = text; clearTimeout(walkNoteT); if (ms) walkNoteT = setTimeout(() => { $("#walkNote").textContent = ""; }, ms); }
+// what the cross is on: a glowing part says what a click would do
+function walkAim() {
+  const w = view.walk; if (!w) return null; const hit = w.ahead(), on = hit && playing && hit.body.comp && events().some(e => e.on === "click" && e.component === hit.body.comp.name);
+  $("#walkCross").classList.toggle("on", !!on); return on ? hit : null;
+}
+function walkUse() { const hit = walkAim(); if (hit) playClick({ body: hit.body }); }
+$("#vWalk").onclick = () => view.walk ? stopWalk() : startWalk();
+$("#walkClose").onclick = stopWalk;
+$("#vp").addEventListener("pointerdown", e => {
+  if (!view.walk || e.pointerType === "touch") return;
+  if (document.pointerLockElement !== $("#vp").querySelector("canvas")) { const c = $("#vp").querySelector("canvas"); if (c.requestPointerLock) try { const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {} }
+  else walkUse();
+});
+addEventListener("mousemove", e => { if (view.walk && document.pointerLockElement) view.walk.look(e.movementX, e.movementY); });
+// a drag looks, with a mouse when the pointer is not held, and with a finger anywhere off the stick
+let walkDrag = null;
+$("#vp").addEventListener("pointerdown", e => { if (view.walk && !document.pointerLockElement) walkDrag = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now(), moved: 0 }; });
+addEventListener("pointermove", e => { if (!view.walk || !walkDrag || e.pointerId !== walkDrag.id) return; const dx = e.clientX - walkDrag.x, dy = e.clientY - walkDrag.y; walkDrag.moved += Math.abs(dx) + Math.abs(dy); view.walk.look(dx * 1.3, dy * 1.3); walkDrag.x = e.clientX; walkDrag.y = e.clientY; });
+addEventListener("pointerup", e => {
+  if (!walkDrag || e.pointerId !== walkDrag.id) return; const tap = walkDrag.moved < 8 && performance.now() - walkDrag.t < 400, x = e.clientX, y = e.clientY; walkDrag = null;
+  // a tap on a touch screen uses what was tapped (not only what is under the cross)
+  if (tap && view.walk && e.pointerType === "touch") { const hit = view.walkPick(x, y); if (hit && playing) playClick({ body: hit.body }); }
+});
+// the stick: how far the thumb is from the middle, as a direction to walk
+const stick = $("#walkStick");
+stick.addEventListener("pointerdown", e => { e.stopPropagation(); stick.setPointerCapture(e.pointerId); stick.dataset.on = e.pointerId; moveStick(e); });
+stick.addEventListener("pointermove", e => { if (stick.dataset.on == e.pointerId) moveStick(e); });
+const endStick = () => { delete stick.dataset.on; if (view.walk) view.walk.stick = { x: 0, y: 0 }; stick.firstElementChild.style.transform = ""; };
+stick.addEventListener("pointerup", endStick); stick.addEventListener("pointercancel", endStick);
+function moveStick(e) {
+  const r = stick.getBoundingClientRect(), half = r.width / 2; let x = (e.clientX - r.left - half) / half, y = (e.clientY - r.top - half) / half; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; }
+  if (view.walk) view.walk.stick = { x, y }; stick.firstElementChild.style.transform = `translate(${x * half * 0.6}px,${y * half * 0.6}px)`;
+}
+$("#walkJump").addEventListener("pointerdown", e => { e.stopPropagation(); if (view.walk) view.walk.wantJump = true; });
+// keys while walking go to the walker (and the model's own keys, when it plays), not to the page's shortcuts
+const WALK_KEYS = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift", " "]);
+addEventListener("keydown", e => {
+  if (!view.walk || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "escape") { if (!document.pointerLockElement) stopWalk(); return; }
+  if (k === "e" || k === "enter") { walkUse(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (playing && !WALK_KEYS.has(k) && playKey(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === " ") view.walk.wantJump = true; else if (WALK_KEYS.has(k)) view.walk.keys.add(k);
+  if (WALK_KEYS.has(k) || k === "g") { e.preventDefault(); e.stopImmediatePropagation(); if (k === "g") stopWalk(); }
+}, true);
+addEventListener("keyup", e => { if (view.walk) view.walk.keys.delete(e.key.toLowerCase()); }, true);
+addEventListener("blur", () => { if (view.walk) view.walk.keys.clear(); });
+setInterval(() => { if (view.walk) walkAim(); }, 150);
 $("#arClose").onclick = stopAR;
 $("#arPhoto").onclick = async () => { const b = await view.arPhoto($("#arVideo")); save(b, `${fileBase()}-in-the-room.jpg`); toast("Photo saved"); };
 // pinch and the wheel bring the model nearer or further
@@ -1309,6 +1379,7 @@ addEventListener("keydown", e => {
   // while the model plays, its keys come first, and Esc stops it
   if (playing) { if (e.key === "Escape") { playMode(false); return; } if (!e.ctrlKey && !e.metaKey && !e.altKey && playKey(e.key)) { e.preventDefault(); return; } }
   const k = e.key.toLowerCase();
+  if (k === "g" && !e.shiftKey && !e.ctrlKey && !e.metaKey) { startWalk(); return; }
   if (k === "f" && e.shiftKey) { if (document.fullscreenElement) document.exitFullscreen(); else $("#viewPane").requestFullscreen().then(() => setTimeout(() => view.fit(), 120)).catch(() => toast("This browser can't go fullscreen here")); }
   else if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
   else if (k === "w") togglePlan(); else if (k === "p") playMode(); else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (view.ar) stopAR(); if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
@@ -1449,7 +1520,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three";
 import { clipEncoder } from "./video.js";
+import { Walker } from "./walk.js";
 
 const SECTION = 0x5c5c5c, SEL = 0x262626, TINT = 0xb0b0b0, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x5a5a5a, EDGE = 0x1b1f26;
 const CREASE = Math.cos(30 * Math.PI / 180);
@@ -177,9 +178,9 @@ export class Viewport {
     this.ray = new THREE.Raycaster();
     let down = null;
     r.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY, e.button]; });
-    r.domElement.addEventListener("pointerup", e => { if (down && down[2] === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4) this._pick(e); down = null; });
-    r.domElement.addEventListener("pointermove", e => { if (!down) this._hover(e); else if (this.opts.onHover) this.opts.onHover(null, e); });
-    r.domElement.addEventListener("dblclick", e => { const h = this._hit(e); if (h) this.zoomTo(h.body.key); else this.fit(); });
+    r.domElement.addEventListener("pointerup", e => { if (this.walk) { down = null; return; } if (down && down[2] === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4) this._pick(e); down = null; });
+    r.domElement.addEventListener("pointermove", e => { if (this.walk) return; if (!down) this._hover(e); else if (this.opts.onHover) this.opts.onHover(null, e); });
+    r.domElement.addEventListener("dblclick", e => { if (this.walk) return; const h = this._hit(e); if (h) this.zoomTo(h.body.key); else this.fit(); });
     r.domElement.addEventListener("pointerleave", e => { if (this.opts.onHover) this.opts.onHover(null, e); });
     new ResizeObserver(() => this.resize()).observe(el);
     this.resize();
@@ -217,7 +218,8 @@ export class Viewport {
   render() {
     if (this._groundDirty) this._placeGround();
     const r = this.renderer; r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); r.clear();
-    if (this.ar) { this._arFrame(); r.render(this.scene, this.ar.cam); return; }   // through the camera: the model alone, in perspective
+    if (this.ar) { this._arFrame(); r.render(this.scene, this.ar.cam); return; }
+    if (this.walk) { this.walk.step(performance.now()); if (this._groundDirty) this._placeGround(); r.render(this.scene, this.walk.cam); if (this.playMarks && this.playMarks.length) this._placePlayMarks(); return; }   // through the camera: the model alone, in perspective
     r.render(this.scene, this.camera);
     if (this.cap) { if (this.onRendered) this.onRendered(); return; }   // product shots: the model alone
     // the triad, bottom left, turned with the camera
@@ -246,6 +248,21 @@ export class Viewport {
     this.camera.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.remove(this.ar.cam);
     this.grid.visible = k.grid; this.origin.visible = k.origin; this.setLook({ shadow: k.shadow });
     this.ar = null;
+  }
+  // walking inside the model: a person's eye, gravity and walls (walk.js); the orbit controls rest meanwhile
+  startWalk() {
+    if (this.walk) return this.walk;
+    this.walk = new Walker(this); const w = this.walk;
+    w.keep = { grid: this.grid.visible, origin: this.origin.visible, shadow: this.look.shadow };
+    w.cam.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.add(w.cam);
+    this.setLook({ shadow: true }); this.grid.visible = false; this.origin.visible = false; this.controls.enabled = false; this.setHover(null);
+    return w;
+  }
+  stopWalk() {
+    if (!this.walk) return; const k = this.walk.keep;
+    this.camera.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.remove(this.walk.cam);
+    this.grid.visible = k.grid; this.origin.visible = k.origin; this.setLook({ shadow: k.shadow }); this.controls.enabled = true;
+    this.walk = null;
   }
   // the phone's orientation, in degrees as DeviceOrientationEvent gives it, and the screen's turn
   setDeviceOrientation(alpha, beta, gamma, screen = 0) {
@@ -635,8 +652,10 @@ export class Viewport {
     for (const el of this.playMarks || []) {
       const b = this.bodies.find(x => x.key === el.dataset.key); if (!b) { el.hidden = true; continue; }
       b.obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(b.shell); if (bb.isEmpty()) { el.hidden = true; continue; }
-      const p = bb.getCenter(new THREE.Vector3()).project(this.camera); el.hidden = p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05;
+      const p = bb.getCenter(new THREE.Vector3()).project(this.walk ? this.walk.cam : this.camera); el.hidden = p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05;
       el.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px)`;
+      // walking, only what is near says its name; further off it is a dot, so a street of doors does not become a pile of labels
+      if (this.walk) el.classList.toggle("far", bb.distanceToPoint(this.walk.cam.position) > 7000 * this.walk.scale);
     }
   }
   _breathe(now) {
@@ -798,6 +817,12 @@ export class Viewport {
     if (snap) hit.point = snap;
     const body = hit.object.userData.body, run = body.mesh.runs.find(x => hit.faceIndex >= x.from && hit.faceIndex < x.to);
     return { body, rec: run && run.rec, point: hit.point, snapped: !!snap };
+  }
+  // what is under a point on the screen, as the walker sees it
+  walkPick(x, y) {
+    if (!this.walk) return null; const r = this.renderer.domElement.getBoundingClientRect();
+    this.ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), this.walk.cam);
+    const h = this.ray.intersectObjects(this.walk.solids(), false)[0]; return h ? { body: h.object.userData.body, point: h.point } : null;
   }
   _pick(e) { const h = this._hit(e); this.opts.onPick && this.opts.onPick(h); }
   _hover(e) { const h = this.cap ? null : this._hit(e); this.renderer.domElement.style.cursor = h && (!this.playable || this.playable.has(h.body.key)) ? (this.opts.crosshair && this.opts.crosshair() ? "crosshair" : "pointer") : ""; if (this.opts.onHover) this.opts.onHover(h, e); }

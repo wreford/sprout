@@ -88,6 +88,13 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
 - **A character's width is measured in the code's own font.** It was measured in the page's, which is wider, so
   handles, line-end values and bracket marks sat further right the further along a line they were.
 
+## Walk and Play (from the owner's notes on 29 November)
+
+- Walk (the person button, or G): a person in the model, with gravity, jumping and walls (walk.js). The person is
+  sized to the model: full size in anything taller than 2.2 m, smaller in a gearbox. A model with things to click goes
+  into Play too, so you walk up to a door and click it open. A touch screen gets a stick and a Jump button.
+- Play shows what is interactive: glowing parts, a ringing mark with a name over each, the button says how many.
+
 ## 100 small ideas (built in small pushes; picked up again once the fifty were done)
 
 Done: 1 to 55 · 57 to 60 (56, word wrap, is not built: the editor places its marks line by line) · 62 to 69 (a ring

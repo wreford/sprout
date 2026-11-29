@@ -364,3 +364,23 @@ body.playing #vp{cursor:pointer}
 .playMark span{position:absolute;left:14px;top:-10px;white-space:nowrap;padding:2px 7px;border-radius:9px;background:#111d;color:#fff;font:600 11px/16px var(--sans)}
 @keyframes ring{0%{transform:scale(1);opacity:.9}100%{transform:scale(2.6);opacity:0}}
 body:not(.playing) .playMark{display:none}
+
+/* Walk: a cross in the middle, a line of help, and on touch screens a stick and a Jump button */
+#walkBar{position:absolute;inset:0;z-index:4;pointer-events:none}
+#walkBar[hidden]{display:none}
+#walkCross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px}
+#walkCross::before,#walkCross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px #0009}
+#walkCross::before{left:8px;top:0;width:2px;height:18px}#walkCross::after{top:8px;left:0;height:2px;width:18px}
+#walkCross.on::before,#walkCross.on::after{background:#fff;box-shadow:0 0 0 2px #000}
+#walkNote{position:absolute;left:50%;top:60px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:6px 12px;border-radius:12px;background:#111d;color:#eee;font:600 12px/1.4 var(--sans);text-align:center}
+#walkNote:empty{display:none}
+#walkStick{display:none;position:absolute;left:22px;bottom:70px;width:120px;height:120px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;pointer-events:auto;touch-action:none}
+#walkStick i{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0006}
+#walkJump{display:none;position:absolute;right:22px;bottom:90px;width:76px;height:76px;border-radius:50%;border:2px solid #ffffff88;background:#111b;color:#fff;font:700 13px var(--sans);pointer-events:auto;touch-action:none}
+#walkClose{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 16px var(--sans);pointer-events:auto}
+.touch #walkStick,.touch #walkJump{display:block}
+#viewPane.walking #hud > button:not(#vWalk):not(#vPlay),#viewPane.walking #hud .sep{display:none}
+#viewPane.walking canvas{cursor:none}
+#hud #vWalk[aria-pressed="true"]{background:#1c1c1c;color:#fff}#hud #vWalk[aria-pressed="true"] svg{stroke:#fff}
+#viewPane.walking #tree,#viewPane.walking #playNote{display:none}
+.playMark.far span{display:none}.playMark.far i{transform:scale(.6)}

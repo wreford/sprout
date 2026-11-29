@@ -489,6 +489,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       ok(shows.before.invite && shows.before.tries === "2" && !shows.after && shows.marks.join() === "Front Door,Sliding Door" && shows.glows === 2 && shows.gone && shows.said[0] === "swing 0 ↔ 95, then makes a click" && shows.swung > 100,
         `Play shows what is interactive: the button rings with ${shows.before.tries} things to try, marks name ${shows.marks.join(" and ")}, they glow, clicking a mark works the door, and the tip reads "${shows.said[0]}"`);
+      // walk: in at the front, aim at the door and click it open, walk at it shut and the door stops you; jump and land
+      const walked = await page.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms)); PIDE.startWalk(); await wait(300); const w = PIDE.view.walk, THREE = w.cam.position.constructor;
+        // stand in front of the front door, face it, and walk into the wall beside it
+        const door = PIDE.boxOf("c:Front Door<1>"), mid = [0, 1, 2].map(i => (door.min[i] + door.max[i]) / 2), thin = door.max[0] - door.min[0] < door.max[2] - door.min[2] ? 0 : 2;
+        const out = [1, -1].map(side => { const p = mid.slice(); p[thin] += side * 3000; return p; });
+        w.feet.set(out[0][0], door.min[1] + 5, out[0][2]); w.vy = 0; await wait(200);
+        const face = () => { const c = w.cam.position, d = [mid[0] - c.x, mid[1] - c.y, mid[2] - c.z]; w.yaw = Math.atan2(-d[0], -d[2]); w.pitch = Math.atan2(d[1], Math.hypot(d[0], d[2])); };
+        face(); await wait(100); if (!PIDE.walkAim()) { w.feet.set(out[1][0], door.min[1] + 5, out[1][2]); await wait(200); face(); await wait(100); }
+        const aimed = !!PIDE.walkAim(), before = PIDE.boxOf("c:Front Door<1>"); PIDE.walkUse(); await wait(1200); const after = PIDE.boxOf("c:Front Door<1>");
+        const opened = Math.abs(after.min[0] - before.min[0]) + Math.abs(after.max[2] - before.max[2]);
+        // walk at the wall beside the door: the walls stop you short of it
+        PIDE.walkUse(); await wait(1200); const plane = (door.min[thin] + door.max[thin]) / 2, gap0 = Math.abs([w.feet.x, 0, w.feet.z][thin] - plane);
+        face(); w.pitch = 0; const at = w.feet.clone(); w.keys.add("w"); await wait(4000); w.keys.clear(); const went = w.feet.distanceTo(at), gap = Math.abs([w.feet.x, 0, w.feet.z][thin] - plane);
+        w.wantJump = true; await wait(120); const rose = w.feet.y - at.y; await wait(1500); const back = Math.abs(w.feet.y - at.y);
+        PIDE.stopWalk(); return { scale: w.scale, aimed, opened: Math.round(opened), went: Math.round(went), gap0: Math.round(gap0), gap: Math.round(gap), rose: Math.round(rose), back: Math.round(back), playing: PIDE.playing, walking: !!PIDE.view.walk };
+      });
+      ok(walked.scale === 1 && walked.aimed && walked.opened > 100 && walked.went > 1000 && walked.gap > 250 && walked.gap < 1000 && walked.rose > 100 && walked.back < 50 && !walked.walking && !walked.playing,
+        `walking in the house: a full-size person aims at the front door and opens it with a click, walks ${walked.went} mm up to it shut and stops ${walked.gap} mm short, jumps ${walked.rose} mm and lands; leaving stops Play`);
     }
     if (id === "tysbyke") {
       // parts on tilted axes (the fork on the steering axis, the saddle on the seat tube) land where they were modeled
