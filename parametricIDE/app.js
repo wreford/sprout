@@ -3,7 +3,7 @@
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, fmt, mat } from "./cad.js";
 import { createEditor } from "./editor.js";
-import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES } from "./view.js";
+import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
 import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES } from "./models.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
@@ -666,6 +666,16 @@ function section() {
 $("#secAxis").onclick = e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("#secAxis").children) x.classList.toggle("on", x === b); section(); };
 $("#secAt").oninput = section; $("#secFlip").onchange = section;
 // hover labels: the part (or component) under the pointer, the feature that made that face, and the part's volume
+// the view as it looks now, background included (the 3D canvas itself is transparent)
+function viewImage() {
+  const src = view.renderer.domElement, c = document.createElement("canvas"); c.width = src.width; c.height = src.height;
+  const g = c.getContext("2d"); paintBackdrop(g, c.width, c.height, view.look.backdrop); view.render(); g.drawImage(src, 0, 0);
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+async function copyView() {
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": viewImage() })]); toast("View copied as an image"); }
+  catch (e) { save(await viewImage(), `${fileBase()}-view.png`); toast("Couldn't reach the clipboard, so the image was downloaded"); }
+}
 // visibility: components hidden with H (by the pointer, or the selection), shown again with Shift+H
 const hiddenKeys = new Set(); let hoverKey = null, isolated = null;
 function applyVis() { if (isolated && !view.bodies.some(b => b.key === isolated)) isolated = null; for (const b of view.bodies) { b.obj.visible = !hiddenKeys.has(b.key) && (!isolated || b.key === isolated); const x = xrayKeys.has(b.key); if (b.mat.transparent !== x) { b.mat.transparent = x; b.mat.opacity = x ? 0.22 : 1; b.mat.depthWrite = !x; b.mat.needsUpdate = true; } } }
@@ -749,6 +759,7 @@ addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && (e.key === "Enter" || e.key === "b")) { e.preventDefault(); rebuild(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "c") { e.preventDefault(); copyView(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); store.set("pide.code." + doc.id, editor.code); toast("Saved in this browser"); return; }
   if (e.key === "F8") { e.preventDefault(); if ($("#tour").hidden) openTour(); else e.shiftKey ? goStep(tour.i - 1) : goStep(tour.i + 1); return; }
   if (e.key === "F1") { e.preventDefault(); help(); return; }
@@ -778,7 +789,7 @@ function help() {
   <tr><td><code>.fixed(c) .coincident(a, b, { flip, offset }) .concentric(a, b, { angle, offset }) .hinge(a, b, { angle, min, max }) .slider(a, b, { at, min, max })</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
   </table>
   <h4>Keys</h4>
-  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <div class="keys"><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> copy the view as an image</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   $("#sheet").hidden = false; $("#sheetClose").focus();
 }
@@ -836,4 +847,4 @@ $("#bShare").onclick = async () => {
   catch (e) { prompt("Copy this link:", url); }
 };
 window.PIDE.shareLink = shareLink;
-window.PIDE.bomCSV = bomCSV;
+window.PIDE.bomCSV = bomCSV; window.PIDE.viewImage = viewImage;
