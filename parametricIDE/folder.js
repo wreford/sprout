@@ -77,7 +77,7 @@ function topRole(line) {
 }
 function childRole(line, home) {
   const m = /^  ([\w-]+)\s*:\s*([\w-]+)\s*(?:\[\s*"([^"]*)")?/.exec(line); if (!m) return home;
-  if (m[2] === "package") return `schedule/${slug(m[3] || "packages")}.sp`;
+  if (m[2] === "package" || m[2] === "activity" || m[2] === "milestone") return `schedule/${slug(m[3] || "packages")}.sp`;
   if (GATE_KINDS.test(m[2])) return "schedule/constraints.sp";
   if (/^(driver|risk|opportunity|change)$/.test(m[2])) return "schedule/drivers-and-risks.sp";
   return home;

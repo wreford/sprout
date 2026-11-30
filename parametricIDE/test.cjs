@@ -988,7 +988,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     document.querySelector("[data-do=join]").click(); await new Promise(r => setTimeout(r, 2500));
     const back = PIDE.code === code; localStorage.removeItem("pide.code.blank"); return { before, after, files, dirs, sel, back };
   });
-  ok(split.before === split.after && split.files === 37 && /parts\/ 23/.test(split.dirs) && /schedule\/ 10/.test(split.dirs) && /^pwp-3/.test(split.sel) && split.back,
+  ok(split.before === split.after && split.files === 39 && /parts\/ 23/.test(split.dirs) && /schedule\/ 12/.test(split.dirs) && /^pwp-3/.test(split.sel) && split.back,
     `Split into files and back: Northshore 1 splits into ${split.files} files (${split.dirs}), builds the same (${split.after} components/packages), finds pwp-3 by name, and joins back to the same text`);
   // the rename tool: a package and a part renamed everywhere (the part's file too), text in quotes left alone, a taken
   // name refused, and one Undo takes the whole rename back
