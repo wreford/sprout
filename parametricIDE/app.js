@@ -25,6 +25,7 @@ import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, paintBackdrop } from "./view.js";
 import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES, FEATURED } from "./models.js";
+import * as CU from "./custom.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
 import { crewLoad, levelCrews, plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy, workdays } from "./schedule.js";
@@ -349,7 +350,7 @@ $("#treeJump").addEventListener("keydown", e => {
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 // commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
 const COMMANDS = () => [
-  ["Screen: design (code and model)", () => setScreen("work")], ["Screen: code only", () => setScreen("code")], ["Screen: model only", () => setScreen("model")], ["Screen: cost", () => setScreen("cost")], ["Screen: owners", () => setScreen("owners")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP planning room)", () => openPlanRoom()], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["Planning rooms for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: owners", () => setScreen("owners")], ["Record a phase decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
+  ["Customize Xtrůd: buttons, screens, tools", () => openCustomize()], ["Set-up: simple", () => setUI(CU.PRESETS.simple, "Set-up: Simple")], ["Set-up: standard", () => setUI(CU.PRESETS.standard, "Set-up: Standard")], ["Set-up: everything", () => setUI(CU.PRESETS.everything, "Set-up: Everything")], ["Screen: design (code and model)", () => setScreen("work")], ["Screen: code only", () => setScreen("code")], ["Screen: model only", () => setScreen("model")], ["Screen: cost", () => setScreen("cost")], ["Screen: owners", () => setScreen("owners")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP planning room)", () => openPlanRoom()], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["Planning rooms for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: owners", () => setScreen("owners")], ["Record a phase decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
   ["Performance dump", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
@@ -2554,6 +2555,19 @@ $("#palIn").addEventListener("keydown", e => {
 });
 $("#palList").addEventListener("click", e => { const r = e.target.closest("[data-i]"); if (r) runPalette(+r.dataset.i); });
 $("#palette").addEventListener("click", e => { if (e.target.id === "palette") $("#palette").hidden = true; });
+// ===================================================================== your own set-up (custom.js)
+let ui = CU.normalize(store.get("pide.ui", null));
+function setUI(u, say) { ui = CU.normalize(u); store.set("pide.ui", ui); CU.apply(ui); screensNav(); setTimeout(() => { view.resize(); inset(); }, 30); if (say) toast(say); const p = $("#customize"); if (p && !p.hidden) drawCustomize(); }
+function drawCustomize() { const p = $("#customize"); p.querySelector(".cu-in").innerHTML = CU.sheetHTML(ui, esc); }
+function openCustomize(open = true) {
+  let p = $("#customize");
+  if (!p) { p = document.createElement("div"); p.id = "customize"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Customize Xtrůd"); p.innerHTML = `<div class="cu-in"></div>`; document.body.appendChild(p);
+    p.addEventListener("click", e => { const b = e.target.closest("button"); if (e.target === p || (b && b.dataset.cu === "close")) { openCustomize(false); return; } if (!b) return;
+      if (b.dataset.cuPreset) setUI(CU.PRESETS[b.dataset.cuPreset], `Set-up: ${CU.PRESETS[b.dataset.cuPreset].label}`); else if (b.dataset.cuUp) setUI(CU.moveScreenUp(ui, b.dataset.cuUp)); });
+    p.addEventListener("change", e => setUI(CU.change(ui, e.target)));
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !p.hidden) { e.stopImmediatePropagation(); openCustomize(false); } }, true); }
+  p.hidden = !open; if (open) { drawCustomize(); p.querySelector("button").focus(); }
+}
 // ===================================================================== screens: one subject at a time
 // Design is code and model side by side, or either alone; Schedule the Gantt; and Cost's and Site's views are whole
 // screens of charts with the tables behind them, worked out from the same model the moment they open, and again on
@@ -2569,8 +2583,8 @@ const SCREENS = [
 ];
 const groupOf = name => SCREENS.find(g => g.id === name || (g.subs || []).some(s => s[0] === name)) || SCREENS[0];
 function screensNav() {
-  const g = groupOf(screen);
-  $("#screens").innerHTML = SCREENS.map(x => `<button data-screen="${x.id}" role="tab" aria-selected="${x === g}" class="${x === g ? "on" : ""}" title="${x.title}">${x.label}</button>`).join("") +
+  const g = groupOf(screen), shown = [...ui.screens.map(id => SCREENS.find(x => x.id === id)), ...(ui.screens.includes(g.id) ? [] : [g])];   // a hidden screen opened from Find shows while it is open
+  $("#screens").innerHTML = shown.map(x => `<button data-screen="${x.id}" role="tab" aria-selected="${x === g}" class="${x === g ? "on" : ""}" title="${x.title}">${x.label}</button>`).join("") +
     (g.subs ? `<span class="subs" role="group" aria-label="${g.label} views">${g.subs.map(([id, label, title]) => `<button data-screen="${id}" class="${id === screen ? "on" : ""}" title="${title}">${label}</button>`).join("")}</span>` : "");
 }
 let screen = "work";
@@ -3482,7 +3496,7 @@ $("#tlBack").onclick = rewind;
 $("#tlLoop").onclick = () => { clock.loop = !clock.loop; timeline(); };
 $("#tlTime").oninput = () => { clock.playing = false; setTime(+$("#tlTime").value); };
 $("#bMore").onclick = e => { e.stopPropagation(); const m = $("#moreMenu"), open = m.hidden; m.hidden = !open; $("#bMore").setAttribute("aria-expanded", open); if (open) m.style.top = ($("#bMore").getBoundingClientRect().bottom + 6) + "px"; };
-$("#moreMenu").onclick = e => { const b = e.target.closest("[data-for]"); if (!b) return; $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); if (b.dataset.for === "treeJump") { document.body.classList.add("treeOpen"); inset(); $("#treeJump").focus(); return; } $("#" + b.dataset.for).click(); };
+$("#moreMenu").onclick = e => { const b = e.target.closest("[data-for]"); if (!b) return; $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); if (b.dataset.for === "customize") { openCustomize(); return; } if (b.dataset.for === "treeJump") { document.body.classList.add("treeOpen"); inset(); $("#treeJump").focus(); return; } $("#" + b.dataset.for).click(); };
 document.addEventListener("click", e => { if (!$("#moreMenu").hidden && !e.target.closest("#moreMenu")) { $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); } });
 $("#sheetClose").onclick = () => ($("#sheet").hidden = true);
 $("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").hidden = true; };
@@ -3533,7 +3547,7 @@ window.PIDE = {
   importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, usdzBlob, realAR, recordChange, libraryState, copyRates, updateRate, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return workNow(); }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
-  setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
+  openCustomize, setUI, setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
 };
 
 // ===================================================================== start
@@ -3546,7 +3560,7 @@ loadKernel().then(() => {
   if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "warehouse")); setTimeout(() => openQuickStart(), 300); } else openDoc(id || store.get("pide.lastDoc", "warehouse"));
   setTimeout(planBackOffer, 800);
   window.PIDE.ready = true; performance.mark("pide:ready"); setTimeout(whatsNew, 900);
-  screensNav(); { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }
+  CU.apply(ui); screensNav(); { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }
 }).catch(e => { fail(e); errors.push(String(e)); });
 addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
 

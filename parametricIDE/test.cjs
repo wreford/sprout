@@ -1184,6 +1184,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(scr.montecarlo[0] && scr.montecarlo[1] >= 4 && scr.estimate[1] >= 3 && scr.estimate[2] && scr.risk[1] >= 1 && scr.risk[2] && scr.crews[1] >= 2 && scr.code[0] && scr.code[1] && !scr.work[0] && scr.work[1],
     `screens: Monte Carlo ${scr.montecarlo[1]} charts, estimate ${scr.estimate[1]}, risk ${scr.risk[1]}, crews ${scr.crews[1]}; code alone; back to the workbench`);
+  // your own set-up (custom.js): Simple puts three buttons in the top bar and the rest in ⋯, three screens, fewer view
+  // tools and no tree; a screen moved left stays left; the ribbon on every screen; and Standard puts it all back
+  const cu = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, bar = () => [...document.querySelectorAll("#top .tools>button")].filter(b => b.offsetParent && b.id !== "bMore").map(b => b.id).join();
+    PIDE.openCustomize(); await sl(100); document.querySelector("[data-cu-preset=simple]").click(); await sl(200);
+    out.simple = { bar: bar(), screens: [...document.querySelectorAll("#screens>button")].map(b => b.dataset.screen).join(), hud: [...document.querySelectorAll("#hud>button")].filter(b => b.offsetParent).length, tree: !document.querySelector("#tree").offsetParent, menu: !!document.querySelector('#moreMenu [data-for=bExport]:not(.inbar)') };
+    document.querySelector("[data-cu-up=cost]").click(); await sl(100); out.order = [...document.querySelectorAll("#screens>button")].map(b => b.dataset.screen).join();
+    const r = document.querySelector("input[name=cu-ribbon][value=always]"); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); PIDE.setScreen("cost"); await sl(200); out.ribbon = !!document.querySelector("#cmd").offsetParent;
+    PIDE.setScreen("work"); document.querySelector("[data-cu-preset=standard]").click(); await sl(200); PIDE.openCustomize(false);
+    out.standard = { bar: bar(), screens: document.querySelectorAll("#screens>button").length, tree: !!document.querySelector("#tree").offsetParent, saved: JSON.parse(localStorage.getItem("pide.ui")).preset };
+    return out; });
+  ok(cu.simple.bar === "bNew,bPlan,bShare" && cu.simple.screens === "work,schedule,cost" && cu.simple.hud < 10 && cu.simple.tree && cu.simple.menu && cu.order === "work,cost,schedule" && cu.ribbon && cu.standard.bar === "bNew,bPlan,bShare,bExport" && cu.standard.screens === 5 && cu.standard.tree && cu.standard.saved === "standard",
+    `customize: Simple gives three top-bar buttons (the rest in ⋯), three screens, ${cu.simple.hud} view tools and no tree; Cost moved before Schedule; the ribbon on every screen; Standard puts it back ${JSON.stringify(cu)}`);
 
   // GIS and BIM: storeys and a lot in Sprout; each component classified (IFC class, UniFormat) from its kind or name,
   // on its storey, at a level of development; a footprint inside the setback is caught; the IFC names it all
