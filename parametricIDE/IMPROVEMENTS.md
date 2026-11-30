@@ -18,3 +18,14 @@ library, documentation, the interface, and round again. Each line is one improve
 10. UI: New in Xtrůd shows One engine and Inspect anything.
 11. UI: the code menu has Inspect… (Ctrl+I).
 12. UI: Clash Detective says "No clashes between N components" when clean, as before (the arm and gearbox checks read it).
+
+## Round 2
+13. Nuclear: Northshore 1 has a site calendar: Ontario's statutory holidays on weekdays, 2027 to 2030 (40 days).
+14. Nuclear: three saved viewpoints with notes (the reactor building, the pipe rack, the whole site), in views.sp.
+15. CAD: the Shell command opens any face: top, bottom, front, back, left, right, or none.
+16. CAD: the Chamfer command picks edges along X and along Z as well.
+17. Sprout: an activity of a fractional number of days says it is counted as whole days (a hint on its line).
+18. Library: std-valves rev D adds a DN100 Class 600 ball valve; std-steel rev C adds a W310×60 beam.
+19. Library: a copied part is superseded only when the part changed, not when its library took a new revision.
+20. Docs: the help lists Ctrl+Shift+P (Print it).
+21. UI: Escape closes the Inspector, Site, History or Library panel.

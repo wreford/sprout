@@ -1204,14 +1204,14 @@ const MAKE = {
     line: (n, v, f) => `${n} : hole [[${v.u}, ${v.v}], ${v.d}, on : ${onText(f)}${v.through ? "" : `, depth : ${v.depth}`}${v.cb ? `, counterbore : [${v.cbd}, ${v.cbh}]` : ""}]` },
   fillet: { title: "Fillet", base: "fillet", fields: () => [["edges", "Edges", [["|Y", "Upright edges"], [">Y", "Top edges"], ["<Y", "Bottom edges"], ["|X", "Edges along X"], ["|Z", "Edges along Z"]], "|Y"], ["r", "Radius", 3]],
     line: (n, v) => `${n} : fillet [${JSON.stringify(v.edges)}, ${v.r}]` },
-  chamfer: { title: "Chamfer", base: "chamfer", fields: () => [["edges", "Edges", [[">Y", "Top edges"], ["|Y", "Upright edges"], ["<Y", "Bottom edges"]], ">Y"], ["r", "Distance", 2]],
+  chamfer: { title: "Chamfer", base: "chamfer", fields: () => [["edges", "Edges", [[">Y", "Top edges"], ["|Y", "Upright edges"], ["<Y", "Bottom edges"], ["|X", "Edges along X"], ["|Z", "Edges along Z"]], ">Y"], ["r", "Distance", 2]],
     line: (n, v) => `${n} : chamfer [${JSON.stringify(v.edges)}, ${v.r}]` },
   lpattern: { title: "Linear Pattern", base: "pattern", needs: "feature", fields: () => [["dir", "Direction", [["x", "Along X"], ["z", "Along Z"], ["y", "Along Y"]], "x"], ["count", "Copies", 3], ["gap", "Spacing", 30]],
     line: (n, v, f) => `${n} : pattern [${f.feature}, ${v.dir}, ${Math.max(1, Math.round(v.count))}, ${v.gap}]` },
   cpattern: { title: "Circular Pattern", base: "ring", needs: "feature", fields: () => [["axis", "Axis", [["y", "About Y"], ["x", "About X"], ["z", "About Z"]], "y"], ["count", "Copies", 6]],
     line: (n, v, f) => `${n} : circular [${f.feature}, ${v.axis}, ${Math.max(1, Math.round(v.count))}]` },
   insert: { title: "Insert Component", base: "c", top: true, comp: true, fields: f => [["of", "Part", (model ? model.parts : []).map(p => [partCodeName(p), p.name]).filter(x => x[0]), (model && model.parts.length ? partCodeName(model.parts[model.parts.length - 1]) : "")], ["x", "X", (f.world || [0, 0, 0])[0]], ["y", "Y", (f.world || [0, 0, 0])[1]], ["z", "Z", (f.world || [0, 0, 0])[2]], ["turn", "Turn about Y (°)", 0]] },
-  shell: { title: "Shell", base: "shell", fields: () => [["t", "Wall thickness", 3], ["open", "Open face", [["top", "Top"], ["bottom", "Bottom"], ["front", "Front"], ["none", "None (closed)"]], "top"]],
+  shell: { title: "Shell", base: "shell", fields: () => [["t", "Wall thickness", 3], ["open", "Open face", [["top", "Top"], ["bottom", "Bottom"], ["front", "Front"], ["back", "Back"], ["left", "Left"], ["right", "Right"], ["none", "None (closed)"]], "top"]],
     line: (n, v) => `${n} : shell [${v.t}${v.open === "top" ? "" : `, open : ${v.open === "none" ? "[]" : `["${v.open}"]`}`}]` },
   draft: { title: "Draft", base: "draft", fields: () => [["a", "Angle (°)", 3]], line: (n, v) => `${n} : draft [${v.a}]` },
   thread: { title: "Thread", base: "thread", fields: f => [["d", "Diameter", 12], ["pitch", "Pitch", 1.75], ["len", "Length", 20], ["internal", "Internal (in a hole)", false], ["u", "Across", f.at[0]], ["v", "Up", f.at[1]]],
@@ -1374,6 +1374,7 @@ function setFields(vals) {
   for (const [k, v] of Object.entries(vals)) { const el = document.querySelector(`#pmFields input[data-k="${k}"], #pmFields select[data-k="${k}"]`); if (el) { if (el.type === "checkbox") el.checked = v; else el.value = v; } }
   showFields(); writeBuild();
 }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !pm && !drawing3d && !moving3d && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) for (const id of ["#inspector", "#site", "#history", "#library"]) if (!$(id).hidden) { $(id).hidden = true; inset(); break; } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && drawing3d && !pm) drawMode(false); if (e.key === "Escape" && moving3d) moveMode(false); });
 // ---- Move Component: drag a component across the site; it follows the pointer on its own level, snapping to 10 mm
 // (Ctrl for any), and its set-out is written when you let go. A component held by mates says so instead.
@@ -2455,6 +2456,7 @@ function help() {
   <tr><td><code>ok-1 : approve-clash [pipe, beam, "sleeved"]</code></td><td>A clash reviewed and accepted, with why: Clash Detective shows it as approved</td></tr>
   <tr><td><code>view-1 : viewpoint ["Valve access", [0, 0, 0], [4000, 3000, 4000], note : "check clearance"]</code></td><td>A saved viewpoint with a note: in the tree under Viewpoints (right-click the view: Save this viewpoint)</td></tr>
   <tr><td><code>location : anchor [48.79, -87.1, turn : 20]</code></td><td>Where the model is on Earth: the map under it and the sun over it (the Site panel)</td></tr>
+  <tr><td><kbd>Ctrl+Shift+P</kbd> on a name</td><td>Print it: the name's value, in a toast and the Inspector</td></tr>
   <tr><td><kbd>Ctrl+I</kbd> on a name</td><td>The Inspector: its value and fields, what the engines say of it now, what uses it and what it uses; type any expression to Print it</td></tr>
   <tr><td><code>hollow : shell [3]</code></td><td>Shell: hollows the body to a 3 mm wall, open on top (<code>open : ["front"]</code>, or <code>[]</code> for closed)</td></tr>
   <tr><td><code>pipe : sweep [circle 10, [[0, 0, 0], [0, 100, 0], [80, 100, 0]]]</code></td><td>Sweep: a shape carried along a path of points; <code>sweep-cut</code> takes it away</td></tr>

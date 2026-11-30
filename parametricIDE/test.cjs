@@ -971,7 +971,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const out = { notes: m.notes.length, comps: m.assembly.comps.length, packages: PIDE.schedule.rows.length, files: files.length, first, same: back === code, one: oneBack === one };
     localStorage.removeItem("pide.code.blank"); return out;
   });
-  ok(!folder.notes && folder.comps === 296 && folder.packages === 303 && folder.files === 35 && folder.first === "manifest.sp" && folder.same && folder.one,
+  ok(!folder.notes && folder.comps === 296 && folder.packages === 303 && folder.files === 37 && folder.first === "manifest.sp" && folder.same && folder.one,
     `a model as a folder: Northshore 1's ${folder.files} files build as the single file did (${folder.comps} components, ${folder.packages} packages), and go to a .ace, manifest first, and back byte for byte; a one-file model stays one file`);
   // Split into files and Join into one file: the single Northshore file splits by role (parts/, assembly/, schedule/ by
   // area, estimate/), builds the same, shows its files in the tree, a name typed in the box is found, and Join gives the
@@ -987,7 +987,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     document.querySelector("[data-do=join]").click(); await new Promise(r => setTimeout(r, 2500));
     const back = PIDE.code === code; localStorage.removeItem("pide.code.blank"); return { before, after, files, dirs, sel, back };
   });
-  ok(split.before === split.after && split.files === 36 && /parts\/ 23/.test(split.dirs) && /schedule\/ 10/.test(split.dirs) && /^pwp-3/.test(split.sel) && split.back,
+  ok(split.before === split.after && split.files === 37 && /parts\/ 23/.test(split.dirs) && /schedule\/ 10/.test(split.dirs) && /^pwp-3/.test(split.sel) && split.back,
     `Split into files and back: Northshore 1 splits into ${split.files} files (${split.dirs}), builds the same (${split.after} components/packages), finds pwp-3 by name, and joins back to the same text`);
   // the rename tool: a package and a part renamed everywhere (the part's file too), text in quotes left alone, a taken
   // name refused, and one Undo takes the whole rename back
@@ -1054,7 +1054,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const after = PIDE.libraryCopies().map(c => `${c.name} ${c.rev} ${c.superseded}`).join(), kept = /^iso : part "Gate Valve/m.test(PIDE.code), notes = PIDE.model.notes.length;
     window.confirm = ask; localStorage.removeItem("pide.code.blank"); return { before, flag, added, diff: (diff || []).length, asked, after, kept, broken: !!PIDE.broken, notes };
   });
-  ok(parts.before === "iso B>C true true" && parts.flag === 1 && parts.added === "check-valve" && parts.diff > 0 && /edited in this model/.test(parts.asked) && /check-valve C false/.test(parts.after) && /iso C false/.test(parts.after) && parts.kept && !parts.broken,
+  ok(parts.before === "iso B>D true true" && parts.flag === 1 && parts.added === "check-valve" && parts.diff > 0 && /edited in this model/.test(parts.asked) && /check-valve D false/.test(parts.after) && /iso D false/.test(parts.after) && parts.kept && !parts.broken,
     `BASIS parts: a copy from std-valves rev B flagged as superseded (and as edited here); a library part copied in with its revision; updating to rev C shows ${parts.diff} changed lines first and keeps the name`);
   // building as SolidWorks has it: a face picked, a command, its settings in the PropertyManager written live; a boss
   // stands out of whichever face it is on, a cut goes into it; Cancel leaves the code as it was; New Part makes a part

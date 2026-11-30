@@ -5,7 +5,7 @@
 // parts only: round sizes, plausible, from no real catalogue.
 const P = (lib, rev, id, text) => text.trim().replace(/\n?$/, `\n  source : "library: ${lib} rev ${rev}, ${id}"\n`);
 export const PART_LIBRARIES = [
-  { lib: "std-valves", rev: "C", title: "Valves", parts: {
+  { lib: "std-valves", rev: "D", title: "Valves", parts: {
     "gate-valve": `gate-valve : part "Gate Valve, DN300 Class 300"
   colour : #b8432f
   body : extrude [circle 230, 520]
@@ -13,6 +13,13 @@ export const PART_LIBRARIES = [
   kind : "valve"
   spec : [size : 300, rating : 300]
   price : per-piece [9200, low : 7000, high : 13000, source : "library"]`,
+    "ball-valve": `ball-valve : part "Ball Valve, DN100 Class 600"
+  colour : #b8432f
+  body : extrude [rect [180, 180], 260]
+  stem : extrude [circle 20, 120, on : top + 260]
+  kind : "valve"
+  spec : [size : 100, rating : 600]
+  price : per-piece [5200, low : 3900, high : 7400, source : "library"]`,
     "check-valve": `check-valve : part "Swing Check Valve, DN300"
   colour : #b8432f
   body : extrude [circle 230, 480]
@@ -20,7 +27,12 @@ export const PART_LIBRARIES = [
   spec : [size : 300, rating : 300]
   price : per-piece [6400, low : 4800, high : 9000, source : "library"]`,
   } },
-  { lib: "std-steel", rev: "B", title: "Structural steel", parts: {
+  { lib: "std-steel", rev: "C", title: "Structural steel", parts: {
+    "w310-beam": `w310-beam : part "Beam, W310×60"
+  colour : #6f7f8f
+  web : extrude [rect [6000, 303], 165, on : front]
+  kind : "beam"
+  price : per-kilogram [6, density : 7850, low : 4.8, high : 8, source : "library"]`,
     "w610-column": `w610-column : part "Column, W610×155"
   colour : #6f7f8f
   web : extrude [rect [324, 612], 9000]
@@ -50,6 +62,11 @@ export const PART_HISTORY = {
   spec : [size : 300, rating : 300]
   price : per-piece [7500, low : 5500, high : 11000, source : "library"]`),
 };
+// rev C of the valves and rev B of the steel had these parts as they are now (D and C only added parts)
+for (const [lib, rev, ids] of [["std-valves", "C", ["gate-valve", "check-valve"]], ["std-steel", "B", ["w610-column", "hss-brace"]]])
+  for (const id of ids) { const now = PART_LIBRARIES.find(l => l.lib === lib).parts[id]; PART_HISTORY[`${lib} rev ${rev}, ${id}`] = now.replace(/rev [A-Z]+, /, `rev ${rev}, `); }
+// a copy without its source line: a new revision of the library that leaves a part as it was does not supersede it
+const bareCopy = t => t.split("\n").filter(l => !/^\s+source : "library:/.test(l)).join("\n").trim();
 export const sourceOf = s => { const m = /^library: (\S+) rev (\S+), ([\w-]+)$/.exec(s || ""); return m ? { lib: m[1], rev: m[2], id: m[3] } : null; };
 export const libraryPart = (lib, id) => { const l = PART_LIBRARIES.find(x => x.lib === lib); return l && l.parts[id] ? { text: l.parts[id], rev: l.rev, title: l.title } : null; };
 
@@ -65,7 +82,8 @@ export function libraryCopies(code) {
     const name = (/^([\w-]+)\s*:/.exec(lines[at]) || [])[1], b = partBlock(lines, at), text = lines.slice(b.from, b.to).join("\n");
     const now = libraryPart(src.lib, src.id), was = src.rev === (now && now.rev) ? now && now.text : PART_HISTORY[`${src.lib} rev ${src.rev}, ${src.id}`];
     const asCopied = was ? was.replace(/^[\w-]+ :/, name + " :").trim() : null;
-    out.push({ name, line: at + 1, ...src, title: now && now.title, latest: now ? now.rev : null, superseded: !!now && now.rev !== src.rev, unknown: !now, edited: asCopied ? asCopied !== text.trim() : null, block: b, text });
+    const same = now && bareCopy(now.text.replace(/^[\w-]+ :/, name + " :")) === bareCopy(text);
+    out.push({ name, line: at + 1, ...src, title: now && now.title, latest: now ? now.rev : null, superseded: !!now && now.rev !== src.rev && !same, unknown: !now, edited: asCopied ? asCopied !== text.trim() : null, block: b, text });
   });
   return out;
 }

@@ -332,6 +332,18 @@ L.append("indirects : allowance [\"construction indirects: camp, cranes, site ma
 L.append("engineering : allowance [\"engineering and procurement management\", 310000000, low : 260000000, high : 380000000, source : \"historical\"]")
 L.append("contingency : markup [\"contingency\", 15, low : 10, high : 25]")
 L.append("fee : markup [\"contractor's fee\", 8]")
+L.append("")
+L.append("-- ===== the site's calendar and the views people keep")
+# Canadian statutory holidays (Ontario) on weekdays, 2027 to 2030: New Year, Family Day, Good Friday, Victoria Day,
+# Canada Day, Civic Holiday, Labour Day, Thanksgiving, Christmas and Boxing Day as observed
+hol = ["2027-01-01", "2027-02-15", "2027-03-26", "2027-05-24", "2027-07-01", "2027-08-02", "2027-09-06", "2027-10-11", "2027-12-27", "2027-12-28",
+       "2028-01-03", "2028-02-21", "2028-04-14", "2028-05-22", "2028-07-03", "2028-08-07", "2028-09-04", "2028-10-09", "2028-12-25", "2028-12-26",
+       "2029-01-01", "2029-02-19", "2029-03-30", "2029-05-21", "2029-07-02", "2029-08-06", "2029-09-03", "2029-10-08", "2029-12-25", "2029-12-26",
+       "2030-01-01", "2030-02-18", "2030-04-19", "2030-05-20", "2030-07-01", "2030-08-05", "2030-09-02", "2030-10-14", "2030-12-25", "2030-12-26"]
+L.append(f"site-calendar : calendar [[{', '.join(hol)}]]")
+L.append("view-reactor : viewpoint [\"Reactor building from the north-east\", [0, 30000, 0], [60000, 70000, -60000], size : 90000, note : \"dome lift and the polar crane path\"]")
+L.append("view-rack : viewpoint [\"Pipe rack, looking east\", [90000, 8000, 0], [20000, 30000, 40000], size : 60000, note : \"weld access at the bents\"]")
+L.append("view-site : viewpoint [\"The whole site\", [60000, 0, 0], [200000, 160000, 200000], size : 320000]")
 # as a folder (ACE): a file line before each top-level thing, the schedule by work area
 if "--folder" in sys.argv:
     import re
@@ -348,6 +360,8 @@ if "--folder" in sys.argv:
             area = re.search(r'package \["CWA-(\d+) ([^"]+)"', line); header(f"schedule/cwa-{area.group(1)}-{area.group(2).replace(' ', '-')}.sp")
         elif line.startswith("  winter : driver"): header("schedule/drivers-and-risks.sp")
         elif line.startswith("owners-costs : allowance"): header("estimate/allowances.sp")
+        elif line.startswith("site-calendar : calendar"): header("site/calendar.sp")
+        elif line.startswith("view-reactor : viewpoint"): header("views.sp")
         if not (line.startswith("  -- =====") or line.startswith("-- ===== ")) or "file" in line: out.append(line)
     L[:] = out
 print("\n".join(L))
