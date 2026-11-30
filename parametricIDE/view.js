@@ -497,6 +497,26 @@ export class Viewport {
     }
     this.scene.add(this.boxes);
   }
+  // activities as boxes over the work they do, each filled from the bottom by how far it has got: list of
+  // { min, max, fill (0 to 1), colour, critical }. null clears them.
+  showProgress(list) {
+    if (this.progress) { this.scene.remove(this.progress); this.progress.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.progress = null; }
+    if (!list || !list.length) return;
+    this.progress = new THREE.Group();
+    for (const b of list) {
+      const size = b.max.map((v, i) => Math.max(1, v - b.min[i])), centre = b.min.map((v, i) => v + size[i] / 2), colour = new THREE.Color(b.colour || "#7a7a7a");
+      const shell = new THREE.BoxGeometry(...size);
+      const air = new THREE.Mesh(shell, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.07, depthWrite: false }));
+      const edge = new THREE.LineSegments(new THREE.EdgesGeometry(shell), new THREE.LineBasicMaterial({ color: b.critical ? 0x1a1a1a : colour, transparent: true, opacity: b.critical ? 0.9 : 0.7 }));
+      for (const o of [air, edge]) { o.position.set(...centre); this.progress.add(o); }
+      const f = Math.max(0, Math.min(1, b.fill || 0));
+      if (f > 0) {
+        const h = size[1] * f, fill = new THREE.Mesh(new THREE.BoxGeometry(size[0] * 0.998, h, size[2] * 0.998), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.85, metalness: 0, transparent: f < 1, opacity: f < 1 ? 0.88 : 1 }));
+        fill.position.set(centre[0], b.min[1] + h / 2, centre[2]); fill.castShadow = true; fill.receiveShadow = true; this.progress.add(fill);
+      }
+    }
+    this.scene.add(this.progress);
+  }
   showCoG(point) {
     if (this.cogG) { this.scene.remove(this.cogG); this.cogG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.cogG = null; }
     if (this.cogEl) { this.cogEl.remove(); this.cogEl = null; }

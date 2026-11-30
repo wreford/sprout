@@ -117,6 +117,11 @@ garden. Canadian spellings stay: colour, metre, centre, behaviour, storey.
   When some activities match packages, it is an update: their dates change and the rest are reported. When none
   match (a whole program coming in), they are all written into the assembly as Sprout packages
   (milestones as gates), each after what it waits for, named by activity id. They install nothing until told.
+- By default an activity is a box (the owner, 30 November): in the Schedule and the Gantt, each package is drawn as a
+  box round what it installs, filled from the bottom by its percent complete: by time as planned, or as recorded
+  (full only when it has finished). Finished work stands as the real parts. Boxes are coloured by work area in a
+  summer palette. Parts (on the Gantt) shows the parts, ghosted while in progress, as before; so does the critical
+  path alone.
 - Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,
   per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face: for one
   flat sheet the volume over its thinnest side, for anything else half the surface (about 13% over for four walls in

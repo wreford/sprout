@@ -408,6 +408,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         PIDE.setCode(keep); await new Promise(r => setTimeout(r, 800)); return out;
       });
       ok(roundTrip.none && roundTrip.res.added === 10 && !roundTrip.notes && roundTrip.rows === 8 && roundTrip.gates === 2 && roundTrip.same, `P6 to Sprout: the model's own XER, brought into the model without its schedule, writes ${roundTrip.res.added} packages and gates back in as Sprout, with the same critical path`);
+      // by default an activity is a box over what it installs, filled from the bottom by how far it has got; finished
+      // work stands as itself, and Parts shows the parts instead
+      const filled = await page.evaluate(async () => {
+        const s = PIDE.schedule, roof = s.rows.find(r => r.name === "roofing"); PIDE.planDay(roof.start + 4, false); await new Promise(r => setTimeout(r, 200));
+        const boxes = PIDE.planBoxes(), roofing = boxes.find(b => b.name === "roofing"), shell = PIDE.view.bodies.find(b => b.key === "c:Walls<1>");
+        document.querySelector('#ganttLook [data-look="parts"]').click(); const parts = !PIDE.view.progress;
+        document.querySelector('#ganttLook [data-look="boxes"]').click(); PIDE.planDay(s.last, false);
+        return { n: boxes.length, roof: roofing && roofing.fill, span: roof.finish - roof.start + 1, shellShown: shell && shell.obj.visible, parts, back: !!PIDE.view.progress || PIDE.planBoxes().length === 0 };
+      });
+      ok(filled.n >= 3 && Math.abs(filled.roof - 5 / filled.span) < 1e-9 && filled.shellShown && filled.parts && filled.back, `activities as boxes: ${filled.n} on the day shown, roofing ${Math.round(filled.roof * 100)}% filled five days into its ${filled.span}, the finished walls standing as themselves; Parts shows the parts instead`);
       // priced, the chart ends in an S-curve of money spent by each day, which comes to the estimate's drawn work
       const spent = await page.evaluate(async code => {
         PIDE.setCode(code.replace(/^  price : .*\n/mg, "").replace(/^(\S+ : part "[^"]+")$/mg, "$1\n  price : per-cubic-metre 400")); await new Promise(r => setTimeout(r, 900)); const g = PIDE.gantt, c = g.curve;
@@ -443,10 +453,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const built = await page.evaluate(async () => {
         const s = PIDE.schedule, w = PIDE.workClashes, vis = () => PIDE.view.bodies.filter(b => b.mesh && b.obj.visible).length, ghost = () => PIDE.view.bodies.filter(b => b.mesh && b.obj.visible && b.mat.transparent).length;
         const out = { days: s.days, critical: s.rows.filter(p => p.critical).map(p => p.name).join(" > "), slack: s.rows.find(p => p.name === "windows").slack, order: s.problems.length, clashes: w.found.map(x => `${x.a} x ${x.b} ${x.days}`).join("; "), compared: w.compared };
-        PIDE.togglePlan(true); PIDE.planDay(s.first, false); out.start = vis(); PIDE.planDay(s.first + 30, false); out.planned = [vis(), ghost()]; PIDE.planDay(s.first + 40, true); out.recorded = [vis(), ghost(), PIDE.standing("roofing", s.first + 40, true)];
+        PIDE.planLook("parts"); PIDE.togglePlan(true); PIDE.planDay(s.first, false); out.start = vis(); PIDE.planDay(s.first + 30, false); out.planned = [vis(), ghost()]; PIDE.planDay(s.first + 40, true); out.recorded = [vis(), ghost(), PIDE.standing("roofing", s.first + 40, true)];
         PIDE.planDay(s.last, false); out.end = vis(); out.panel = document.querySelectorAll("#planRows .pk").length + " rows, " + document.querySelectorAll("#planRows .pk.critical").length + " critical, " + document.querySelectorAll("#planNotes .clash").length + " clashes";
         PIDE.planCritical(true); out.onPath = [vis(), ghost()]; PIDE.planCritical(false);
-        PIDE.planShow("x0"); out.boxes = PIDE.view.boxes ? PIDE.view.boxes.children.length : 0; PIDE.togglePlan(false); out.closed = [vis(), !PIDE.view.boxes];
+        PIDE.planShow("x0"); out.boxes = PIDE.view.boxes ? PIDE.view.boxes.children.length : 0; PIDE.togglePlan(false); out.closed = [vis(), !PIDE.view.boxes]; PIDE.planLook("boxes");
         return out;
       });
       ok(built.critical === "groundworks > shell-up > roofing > balcony-and-stair > shutters-on > planting" && built.slack === 5 && built.order === 0 && built.start === 0 && built.planned.join() === "2,1" && built.recorded.join() === "2,1,held" && built.end === 24 && built.closed.join() === "24,true", `fourplex schedule: on day one nothing stands, a month in the floors are down and the shell is going up (${built.planned[0]} pieces, ${built.planned[1]} see-through), roofing is held while the shell is unfinished, and the critical path is ${built.critical}`);
