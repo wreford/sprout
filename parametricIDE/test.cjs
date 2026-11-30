@@ -363,7 +363,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         PIDE.setCode("-- a line above\n" + code); out.movedKept = PIDE.model.reused; const c = snap(); PIDE.rebuild(); out.movedSame = snap() === c;
         PIDE.setCode(code); out.readout = (PIDE.rebuild(false), document.querySelector("#sbPerf").textContent); localStorage.removeItem("pide.code.tysbyke"); return out;
       });
-      ok(kept.none === 0 && kept.all === 11 && kept.same && kept.oneKept === 10 && kept.oneSame && kept.sharedKept === 5 && kept.sharedSame && kept.movedKept === 0 && kept.movedSame && kept.one < kept.scratch * 0.6, `parts are kept between builds: a change to the chainring builds 1 part of 11 again (${Math.round(kept.one)} ms against ${Math.round(kept.scratch)} from scratch), the head angle builds the 6 that use it, and each result is what a build from scratch gives`);
+      ok(kept.none === 0 && kept.all === 11 && kept.same && kept.oneKept === 10 && kept.oneSame && kept.sharedKept === 5 && kept.sharedSame && kept.movedKept === 11 && kept.movedSame && kept.one < kept.scratch * 0.6, `parts are kept between builds: a change to the chainring builds 1 part of 11 again (${Math.round(kept.one)} ms against ${Math.round(kept.scratch)} from scratch), the head angle builds the 6 that use it, a line above them all moves them and builds none, and each result is what a build from scratch gives`);
       // Play on the bike: its keys steer and ring, a click drops the saddle, and Esc stops
       const drive = await page.evaluate(async () => {
         const wheel = () => { const b = PIDE.boxOf("c:Front Wheel<1>"); return b.min[2] + b.max[2]; }, wait = ms => new Promise(r => setTimeout(r, ms)), key = k => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
@@ -1393,6 +1393,71 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(z.mb > 1.5 && z.mb < 12 && has("START HERE.html") && has("index.html") && has("parametricIDE/index.html") && has("parametricIDE/plan.html") && has("offline/xtrud.js") && has("offline/kernel-wasm.js") && has("pmp-field-drill/index.html") && has("all.html") && has("journal-search.json") && has("Start TaskIAP (Windows).cmd") && !z.names.some(n => /^TaskIAP\/(fizz-jar|ace|silvereye|mercenary|2026experiments|experiments)\//.test(n)),
       `offline: the download is the main site in one zip (${z.names.length} files, ${z.mb.toFixed(1)} MB): the journal, the Bootcamp, Xtrůd and the planning room with their bundles, launchers, and none of the experiments`);
     await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 }); }
+
+  // ------------------------------------------------------------------ the CAD core: mistakes said on their lines
+  console.log("cad core");
+  {
+    await page.evaluate(() => PIDE.openDoc("blank")); await page.waitForTimeout(300);
+    // each model is one slip a newcomer makes; what comes back is the warning or failure on the feature, or the hint
+    const said = await page.evaluate(async () => {
+      const P = `plate : part "Plate"\n  body : extrude [rect [10, 20], 5]\n`, out = {};
+      const cases = {
+        zeroRect: `plate : part "Plate"\n  body : extrude [rect [0, 20], 5]`, missing: `plate : part "Plate"\n  body : extrude [rect [10, 20]]`, quoted: `plate : part "Plate"\n  body : extrude [rect [10, 20], "5"]`,
+        quotedPlane: `plate : part "Plate"\n  body : extrude [rect [10, 20], 5, on : "top"]`, holeUnder: P + `  h : hole [[0, 0], 3]`, holeNeg: P + `  h : hole [[0, 0], -3, on : top + 5]`,
+        chamferBig: P + `  r : chamfer [">Y", 30]`, filletBig: P + `  r : fillet ["|Y", 50]`, badSel: P + `  r : fillet ["Y", 1]`, huge: `p : part "P"\n  b : extrude [circle 50, 5]\n  h : hole [[30, 0], 3, on : top + 5]\n  c : circular [h, y, 100000]`,
+        noCopy: P + `  h : hole [[0, 0], 3, on : top + 5]\n  p : pattern [h, x, 0, 10]`, frac: P + `  h : hole [[0, 0], 3, on : top + 5]\n  p : pattern [h, x, 2.5, 3]`, loftOne: `p : part "P"\n  l : loft [section [rect [10, 10], top]]`,
+        revolveZero: `p : part "P"\n  r : revolve [rect [8, 20, at : [24, 10]], angle : 0]`, sweepOne: `p : part "P"\n  s : sweep [circle 3, [[0, 0, 0], [0, 0, 0]]]`, outside: `box : extrude [rect [10, 20], 5]`, empty: `p : part "P"`,
+        equals: `w = 10\np : part "P"\n  b : extrude [rect [w, 20], 5]`, slashes: `// a plate\n` + P, calc: `w : 10 + 2 * 3\n` + P, noColon: `p : part "P"\n  body extrude [rect [10, 20], 5]`, colour: `p : part "P"\n  colour : "blue-ish"\n  b : extrude [circle 5, 20]`,
+      };
+      for (const [k, c] of Object.entries(cases)) {
+        PIDE.setCode(c); const m = PIDE.model;
+        out[k] = { broken: PIDE.broken && PIDE.broken.message, said: m.features.filter(f => f.warn).map(f => `${f.line}|${f.failed ? "failed" : "warn"}|${f.warn}`), hints: m.hints.map(h => `${h.line}|${h.text}`), rows: m.features.filter(f => f.part && f.line === 2).length, vol: m.parts[0] ? Math.round(m.parts[0].volume) : null };
+      }
+      const S = `pin : part "Pin"\n  b : extrude [circle 5, 20]\n  tip : connector [[0, 20, 0], y]\nbase : part "Base"\n  b : extrude [rect [40, 40], 10]\n  seat : connector [[0, 10, 0], y]\na : assembly "A"\n  b : add base\n  p : add pin\n`;
+      for (const [k, c] of Object.entries({ addQuoted: S + `  q : add "base"`, fixPart: S + `  g : fixed base`, typoConn: S + `  m : concentric [b hole, p tip]`, self: S + `  m : concentric [b seat, b seat]`, two: S + `z : assembly "Z"\n  c : add pin`, limits: S + `  m : hinge [b seat, p tip, angle : 400]` })) {
+        PIDE.setCode(c); out[k] = { broken: PIDE.broken && `${PIDE.broken.line}|${PIDE.broken.message}`, hints: PIDE.model.hints.map(h => `${h.line}|${h.text}`) };
+      }
+      return out;
+    });
+    const has = (k, re, where = "said") => (said[k][where] || []).some(s => re.test(s));
+    ok(has("zeroRect", /^2\|failed\|a rectangle's width and height should both be more than 0, not 0 × 20/) && said.zeroRect.rows === 1, "cad: a rectangle 0 wide is left out, with its sizes, as one row in the tree (not a half-made boss beside it)");
+    ok(has("missing", /depth is missing \(a number\): extrude \[shape, depth/) && has("quoted", /not "5": take the quotes off/) && has("quotedPlane", /"top" in quotes is text, not the plane/), "cad: a missing input names itself and the word's inputs; a number or a plane in quotes is said to be text");
+    ok(has("holeUnder", /^3\|warn\|the hole goes down from the Top Plane and misses the body.*on : top \+ 5$/) && has("holeNeg", /diameter should be more than 0, not -3/) && said.holeNeg.vol === 1000, "cad: a hole on the plane under the plate says the plane that meets it; a negative one is refused and the plate is whole");
+    ok(has("chamferBig", /a size of 30 is as big as the faces it meets \(5 across\)/) && said.chamferBig.vol === 1000 && has("filletBig", /edges matching "\|Y" are 5 long at most: a radius of 50 is too big/) && has("badSel", /^3\|warn\|can't read the edge selector "Y"/), "cad: a chamfer bigger than its faces is refused (it used to take the whole body), a fillet too big for its edges and a selector it can't read are said on the feature's own row");
+    ok(has("huge", /100000 copies is more than a pattern makes/) && has("noCopy", /makes no copies/) && has("frac", /makes whole copies: 2.5 makes 3/, "hints"), "cad: a pattern of 100,000 is refused before it holds the page, one of none says so, and a count of 2.5 is said to make 3");
+    ok(has("loftOne", /a loft runs between two sections or more/) && has("revolveZero", /an angle of 0 turns the shape through nothing/) && has("sweepOne", /two or more different points/), "cad: a loft of one section, a revolve through 0° and a sweep along one point each say what they need");
+    ok(has("outside", /^1\|an extrude is made in a part/, "hints") && has("empty", /^1\|this part has nothing in it/, "hints") && has("noColon", /^2\|a feature is written name : what it is/, "hints") && has("colour", /^2\|"blue-ish" isn't a colour/, "hints"), "cad: a feature outside a part, a part with nothing in it, a feature line with no colon and a colour that isn't one are hinted on their lines");
+    ok(has("equals", /^1\|a name is given its value with a colon: w : 10/, "hints") && has("equals", /"w" isn't a word Sprout knows yet, so width is missing/) && has("slashes", /^1\|a comment starts with --/, "hints") && has("calc", /^1\|Sprout works left to right: this is \(10 \+ 2\) \* 3/, "hints"), "cad: habits from other languages (=, //, a calculator's order) are hinted, and a feature missing a number because of them says the cause");
+    ok(/^10\|add takes a part.*write add base, without the quotes/.test(said.addQuoted.broken) && /fix a component, not the part Base.*such as b/.test(said.fixPart.broken) && /the connectors are b seat, p tip/.test(said.typoConn.broken) && /has b on both sides/.test(said.self.broken) && /^10\|a model has one assembly/.test(said.two.broken) && said.limits.hints.some(h => /^10\|angle 400 is outside its limits, -180 to 180, so it is held at 180/.test(h)),
+      "cad: assembly slips name the line and the fix: a part's name in quotes, a part fixed in place of its component, a connector misspelt (with the ones there are), a mate to itself, a second assembly, a hinge set past its limits");
+    // the PropertyManager says a warning as the feature is set, and a hexagon, a revolve and a sweep it wrote open in it again
+    const pm = await page.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), base = `plate : part "Plate"\n  body : extrude [rect [120, 80], 12]\n  hexy : extrude [polygon [6, 15, at : [10, 5]], 20, on : top + 12]\n  turn-1 : revolve [rect [10, 40, at : [25, 20]], angle : 180]\n  sweep-1 : sweep-cut [circle 10, [[0, 0, 0], [0, 100, 0], [100, 100, 0], [100, 100, 60]]]`;
+      PIDE.setCode(base); const reopened = [3, 4, 5].map(n => { const k = (PIDE.readFeature(PIDE.code.split("\n")[n - 1]) || {}).kind; PIDE.editFeature(n); PIDE.endBuild(true); return k + (PIDE.code === base ? "" : "!"); });
+      PIDE.startBuild("fillet"); const where = document.querySelector("#pmWhere").textContent; PIDE.endBuild(false);
+      PIDE.startBuild("hole"); await wait(100); const u = document.querySelector('#pmFields input[data-k="u"]'); u.value = 500; u.dispatchEvent(new Event("input", { bubbles: true })); PIDE.rebuild(false); await wait(50);
+      const note = document.querySelector("#pmNote").textContent; PIDE.endBuild(false); return { reopened, where, note };
+    });
+    ok(pm.reopened.join() === "extrude,revolve,sweep" && pm.where === "On plate" && /^Built, but: removed nothing/.test(pm.note), `cad: the panel's hexagon, revolve and sweep open in it again (${pm.reopened.join(", ")}); a fillet is "${pm.where}"; a hole set off the part says "${pm.note.slice(0, 30)}…"`);
+    // the editor: Enter keeps the indent and goes in after a part; Tab indents a selection; Ctrl+Up steps a number
+    await page.evaluate(() => { PIDE.setCode(`w : 10\nplate : part "Plate"`); const ta = document.querySelector("#ta"); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
+    await page.keyboard.press("Enter"); await page.keyboard.type("body : extrude [rect [w, 20], 5]"); await page.keyboard.press("Enter"); await page.keyboard.type("s : shell [1]");
+    const typedIn = await page.evaluate(() => PIDE.code);
+    await page.evaluate(() => document.querySelector("#ta").setSelectionRange(5, 5)); await page.keyboard.press("Control+ArrowUp"); await page.keyboard.press("Control+ArrowUp");
+    const stepped = await page.evaluate(() => PIDE.code.split("\n")[0]); await page.keyboard.press("Control+z"); const undone = await page.evaluate(() => PIDE.code.split("\n")[0]);
+    await page.evaluate(() => { const ta = document.querySelector("#ta"), c = ta.value; ta.setSelectionRange(c.indexOf("  body"), c.length); }); await page.keyboard.press("Tab"); const tabbed = await page.evaluate(() => PIDE.code.split("\n").slice(2));
+    await page.keyboard.press("Shift+Tab"); const back = await page.evaluate(() => PIDE.code.split("\n").slice(2)); await page.evaluate(() => document.activeElement.blur());
+    ok(typedIn === `w : 10\nplate : part "Plate"\n  body : extrude [rect [w, 20], 5]\n  s : shell [1]` && stepped === "w : 12" && undone === "w : 11" && tabbed.every(l => l.startsWith("    ")) && back.every(l => /^  \S/.test(l)),
+      "cad: Enter goes in under a part and keeps the indent, Ctrl+Up steps a number (and Ctrl+Z steps it back), Tab and Shift+Tab indent a selection of lines");
+    // a line put in above a part moves it, kept, with its rows on the right lines
+    const moved = await page.evaluate(async () => {
+      PIDE.setCode(`a : part "A"\n  b : extrude [rect [10, 20], 5]\n  h : hole [[0, 0], 3, on : top + 5]\nc : part "C"\n  b : extrude [circle 8, 5]`); const before = PIDE.model.features.map(f => f.line);
+      PIDE.setCode("-- a note\nextra : 5\n" + PIDE.code); const kept = PIDE.model.reused, after = PIDE.model.features.map(f => f.line), notes = [...PIDE.model.lineNotes.keys()];
+      PIDE.rebuild(true); const fresh = PIDE.model.features.map(f => f.line); return { kept, shifted: after.every((l, i) => l === before[i] + 2), same: after.join() === fresh.join(), notes: notes.includes(4) && !notes.includes(1) };
+    });
+    ok(moved.kept === 2 && moved.shifted && moved.same && moved.notes, "cad: two lines put in at the top keep both parts, their rows and notes two lines down, as a fresh build has them");
+    await page.evaluate(() => { localStorage.removeItem("pide.code.blank"); PIDE.openDoc("blank"); });
+  }
 
   // ------------------------------------------------------------------ a phone
   console.log("phone");
