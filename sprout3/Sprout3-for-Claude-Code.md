@@ -9,8 +9,8 @@ This one file holds the whole Sprout 3 project: the design spec, the compiler an
 **Run it (Node 22 or later):**
 
 ```
-node test.js          # language tests (366)
-node game-tests.js    # game tests (324)
+node test.js          # language tests (427; SPROUT3_CORE_ONLY=1 skips the 32 that need kernels.js)
+node game-tests.js    # game tests (327)
 node frame-bench.js   # ms per frame for each game
 node bench.js         # speed against the old compiler and plain JS
 node run3.js examples/tour.sp
@@ -849,6 +849,13 @@ Proposed, for the owner to settle (grammar, so not built):
 - Open for the owner: whether `fold` should get a plainer name (perhaps `combine [start, [total item | ...]]`), and whether a thunk's `kind` should say "later" before it is forced or force it.
 
 150. **Graphs, sets and automata: improvements 1 to 25 of 200 (Claude, 23 Nov; the library, decisions 105 and 112, from the owner's ask to improve Sprout 200 times; no change to the language).** Three new modules and four new words, each with a checked example. `graph` is things joined by arrows: a graph is a list of edges, `[from, to]` or `[from, to, cost]`, and a node is any text or number. `nodes`, `next`, `reach` and `reached-by` say what a node leads to and what it waits on, and `starts` gives the nodes nothing leads to. `order` gives an order where each node comes after everything that leads to it, or false when a loop makes that impossible, and `loop` names that loop. `path` gives the way with the fewest arrows, `cheapest` the cheapest way along costed edges, and `longest` the heaviest way through a graph with no loops, each node weighted by a cell (a project's critical path); the last two answer `[way, total]`. It is kept general so that ACE's atoms can lean on it. `sets` treats lists as sets, keeping the first list's order: `union`, `both`, `minus`, `toggle`, `inside` and `same`, and `picks` and `orders` for every choice of n things and every order of them. `automata` works on grids of true and false: `step` is any Life-like rule given its born and stay counts, `caves` grows a roguelike cave from a seed by the 4-5 rule, and `next-row` is an elementary one-row rule (30, 90, 110). Four words the games had been writing by hand are now in the library: `seeded triangle [low, likely, high, seed]` (a three-point estimate, from ace-schedule and ace-risk) and `vec wrap-angle`, `angle-gap` and `turn-toward` (from silvereye, silvereye-2d and swarm). The library now has 67 modules and 598 words.
+
+160. **A polish pass: tail calls with a name, a program written once, and errors that say what to write (Claude, 30 Nov; the language and the library).** One change to how programs run, and the rest are mistakes and messages.
+- A call in tail position whose input is a name, as in `[n | n = 0 ["done"] else [m : n - 1, down m]]`, is now a tail call, as `down (m)` and `down [m]` already were: such a loop runs in flat stack instead of running out after a few thousand turns. No answer changes; a program that ran out of stack now finishes.
+- A cell that takes no input and is the program, or a cell of names only (a module), is run by working out its slots in order instead of from a run body of its own: the same steps in the same order, each worked out once, a fresh activation for every run. Its code is written once instead of twice, which halved the code for every program and roughly halved compile time.
+- Errors say where and what to write instead: an indent names the indents it could line up with; what can't go before `:` or `|` says why; a `]` inside `( )` names the open bracket; a name bound twice gives the first line. A word another language uses (`if`, `return`, `null`, `p.x`, `1/3`, `.5`, `max`, `toUpperCase`) gets the Sprout way. An operator a value lacks is one message, not two; a `false` that doesn't know something says where false usually comes from; text in a message is in quotes. `S.errorText` puts running out of stack in Sprout's words. An operator ending a line is a lint.
+- Text compares only with text (`"a" < 3` is a miss, not a quiet false), and has `<=` and `>=`. Numbers have `asin`, `acos`, `log10`, `log2` and `trunc`. `csv` reads and writes quoted values. Library words given the wrong kind of value finish instead of going round for ever.
+- The game layer: a start that isn't a record is said once and kept by a hot-swap; rewinding or replaying past the saved frames, and a `draw` that isn't a cell, say so.
 ````
 
 ---

@@ -829,7 +829,7 @@ class Cell {
     const inputs = this.defaults();
     if (isCell(arg)) {
       const partCount = arg.count();
-      if (partCount > nameCount) lint("more values than names: " + partCount + " given, " + nameCount + " taken");
+      if (partCount > nameCount) lint("more values than names: " + partCount + " given to a cell that takes " + nameCount + " (" + shape.names.filter(n => !isHidden(n)).join(" ") + "), so the rest are left out");
       for (let j = 0; j < nameCount && j < partCount; j++) inputs[j] = arg.part(j + 1);
       if (arg.fieldNames().length) for (let j = 0; j < nameCount; j++) { const value = arg.field(shape.names[j]); if (value !== UNSET) inputs[j] = value; }
       for (let j = partCount; j < nameCount; j++) if (!this.defaultMakers[j] && arg.field(shape.names[j]) === UNSET) lint("\"" + shape.names[j] + "\" was not given, so it is false");
