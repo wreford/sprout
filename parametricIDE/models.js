@@ -1775,7 +1775,8 @@ gearbox : assembly "Gearbox"
 const COMPOUND = `-- Site offices for a tower job: the whole of Xtrůd in one model, held to the codes that govern it.
 -- Two office trailers stacked, a washroom trailer and portable toilets, a stair, a barrier-free ramp, a fence, propane,
 -- and a crane setting the top office beside a live power line. It is a model, a plan, an estimate and a set of
--- requirements all at once.
+-- requirements all at once, and the schedule is the plan: each activity installs components, so the Gantt (J) and
+-- the model are one, and a day on it shows the compound as it stands that day. The status bar says when it finishes.
 -- The acts, codes and standards that govern it are written in as requirements, each with its clause: the
 -- Requirements panel (R) weighs every one against the design and flags the ones it doesn't meet. It never adds a
 -- washroom to make a number come out right. A person decides.
@@ -1808,8 +1809,8 @@ toilets-for : [workers | workers / 15 ceil]
 first-aiders-for : [workers | workers > 5 [1] else [0]]
 -- OBC Table 3.1.17.1: an office's occupant load, one person for each 9.3 m² of floor
 occupants-of : [area | area / 9.3 floor]
--- OBC 3.4.2.1: one exit will do for a small floor area; over 150 m² it takes two
-exits-for : [area | area > 150 [2] else [1]]
+-- OBC 3.4.2.1: one exit will do for a small office floor (200 m² or less, with a short travel distance); more takes two
+exits-for : [area | area > 200 [2] else [1]]
 
 -- ---- what follows: the sizes worked out from the numbers above, so changing one moves the rest
 upper-base : blocking + office-height                  -- where the upper office sits, on the lower one's roof
@@ -2063,7 +2064,9 @@ compound : assembly "Site Offices"
   apart : [explode [upper, [0, 5000, 0]], explode [upper-door, [0, 5000, 0]], explode [stair, [5000, 0, 0]], explode [booms, [0, 4000, 0]]]
 
   -- ===== the plan: the permit, locates and deliveries first, then the work, each activity's dates worked out by CPM
-  -- from what it waits for, done by crews paid by the hour for the days they take, ending when the compound opens
+  -- from what it waits for, done by crews paid by the hour for the days they take, ending when the compound opens.
+  -- This is the schedule, and the schedule is the plan: what the crews cost, the people on site that first aid
+  -- is counted against, and who owns each piece of work all come from it.
   site-permit : permit ["temporary building permit for the stacked offices", 2027-03-26, passed : true]
   locates : access ["utility locates, and the hydro line marked", 2027-03-31, passed : true]
   trailers-here : procurement-package ["the three trailers delivered", 2027-04-16]
@@ -2092,7 +2095,7 @@ compound : assembly "Site Offices"
   need-apart : requirement ["need-4", "a secure compound that keeps its hazards apart", source : "project charter", verify : "review"]
 
   -- ---- the Occupational Health and Safety Act: toilets and first aid. The toilets follow the tower's crew, not this plan's.
-  r-toilets : requirement ["requirement-101", "toilets for the tower's peak crew", source : "OHSA, O. Reg. 213/91 s.29.1", need : toilets-for tower-peak-crew, have : washroom-trailers * toilets-each + portable-toilets, unit : "toilets", applies : washrooms .. portables, from : "need-1", note : "one for each 15 workers or fewer; at five or more, one facility for women only (s.29.1)"]
+  r-toilets : requirement ["requirement-101", "toilets for the tower's peak crew", source : "OHSA, O. Reg. 213/91 s.29.1", need : toilets-for tower-peak-crew, have : washroom-trailers * toilets-each + portable-toilets, unit : "toilets", applies : washrooms .. portables, from : "need-1", note : "one for each 15 workers or fewer; where five or more are needed, at least one for women only (s.29.1)"]
   r-first-aid : requirement ["requirement-102", "a worker trained in first aid on each shift", source : "WSIA, Reg. 1101 s.9", need : first-aiders-for, basis : peak-workers, have : first-aiders, unit : "trained", from : "need-1", note : "its basis is the busiest day of this plan's crews"]
   r-guard-low : requirement ["requirement-103", "guardrail on the landing at least 0.9 m high", source : "OHSA, O. Reg. 213/91 s.26.3", need : 900, have : guard-height, unit : "mm", applies : [stair], from : "need-1"]
   r-guard-high : requirement ["requirement-104", "and no higher than 1.1 m", source : "OHSA, O. Reg. 213/91 s.26.3", need : 1100, have : guard-height, at-most : true, unit : "mm", applies : [stair], from : "need-1"]
@@ -2125,7 +2128,7 @@ lot : site-boundary [[[43.645572, -79.395075], [43.645572, -79.394552], [43.6452
 ground : storey ["Ground", 0]
 upper-storey : storey ["Upper office", upper-base]
 sun : light [height : 55, around : 35]
-view-lift : viewpoint ["The lift beside the line", [12000, 9000, 4000], [-14000, 16000, 38000], size : 40000, note : "the boom's clearance to the line is requirement requirement-105"]
+view-lift : viewpoint ["The lift beside the line", [12000, 9000, 4000], [-14000, 16000, 38000], size : 40000, note : "the boom's clearance to the line is requirement-105"]
 view-stair : viewpoint ["The stair, the guard and the ramp", [office-x + office-length, 2500, office-z + office-width], [office-x + office-length + 16000, 9000, office-z + 22000], size : 16000, note : "requirement-201, requirement-203 and requirement-301 are about what you see here"]
 
 -- ===== what is not drawn: allowances for delivery, services and furnishing, then the markups

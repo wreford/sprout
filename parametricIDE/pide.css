@@ -564,7 +564,7 @@ body.drawing3d #vp canvas{cursor:crosshair}
 #codeMenu{max-height:calc(100vh - 80px);overflow:auto}
 #codeMenu .mh{font:700 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#808896;padding:8px 12px 2px}#codeMenu .mh:first-child{padding-top:2px}
 #codeMenu kbd{float:right;margin-left:14px;font:500 11px var(--sans);color:#9198a5;background:none;border:0}
-#codeMenu .mrow{display:flex;gap:4px}#codeMenu .mrow button{flex:1}
+#codeMenu .mrow{display:flex;gap:4px}#codeMenu .mrow button{flex:1;display:flex;align-items:center;justify-content:space-between;white-space:nowrap}#codeMenu .mrow kbd{float:none}
 #cmdBtns .cmdsep{flex:0 0 1px;align-self:stretch;margin:8px 5px;background:var(--line2)}
 @media (max-width:760px){#cmdBtns{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}}
 :focus-visible{outline:2px solid #3ad7ea;outline-offset:2px}
@@ -600,7 +600,7 @@ body:not(.ready) #viewPane::after{content:"Loading the geometry kernel…";posit
 #modeChip{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:6;background:#1c1f24;color:#fff;font:600 12px var(--sans);padding:6px 12px;border-radius:999px;box-shadow:0 4px 14px #0004;pointer-events:none;white-space:nowrap}
 #modeChip[hidden]{display:none}
 #emptyHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;max-width:min(420px,80%);text-align:center;background:#ffffffd9;color:#1e2127;font:500 14px var(--sans);padding:12px 16px;border-radius:12px;box-shadow:0 6px 20px #0002}
-#emptyHint[hidden]{display:none}
+#emptyHint[hidden]{display:none}#emptyHint code{font:500 12.5px var(--mono);color:#1e2127;background:#eceef1;padding:1px 5px;border-radius:5px;white-space:nowrap}
 #pm .pmhead button#pmPin{background:none;font-size:14px;opacity:.45}#pm .pmhead button#pmPin[aria-pressed="true"]{opacity:1;background:#e6e9ec}
 #bRevert.edited,#moreMenu .edited{color:#f2c14e}#bMore.edited{border-color:#f2c14e;box-shadow:inset 0 0 0 1px #f2c14e55}
 .ifield.wrap span,#inspBody .now span{white-space:normal;text-align:right}
@@ -682,7 +682,7 @@ body.scr-full #codePane,body.scr-full #viewPane{display:none}body.scr-full main{
 #quickstart footer{display:flex;align-items:center;gap:8px;padding:12px 20px;border-top:1px solid #0000000f}
 #quickstart footer .qsnote{flex:1;color:#5d6471;font-size:12.5px}
 #quickstart footer button{padding:8px 16px;border-radius:8px;border:1px solid #0002;background:#fff;font:600 13.5px var(--sans);cursor:pointer}
-#quickstart footer button.main{background:#16181d;color:#fff;border-color:#16181d}
+#quickstart footer button.main{background:#007a8f;color:#fff;border-color:#007a8f}#quickstart footer button.main:hover{background:#00687a}
 #quickstart .qsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 #quickstart .qtpl{text-align:left;background:#fff;border:2px solid transparent;border-radius:10px;padding:12px 14px;cursor:pointer;font:inherit;color:inherit}
 #quickstart .qtpl b{display:block;font-size:15px;margin-bottom:4px}#quickstart .qtpl small{color:#5d6471;line-height:1.4;display:block}
@@ -738,6 +738,7 @@ body.scr-notdesign:not(.ribbon-always) #cmd,body.ribbon-off #cmd{display:none}
 .rq .rqid{font:700 11px ui-monospace,monospace;color:#5a6270;flex:none;min-width:44px;margin-top:2px}.rq .rqw{flex:1;min-width:0}.rq .rqw b{display:block;font-weight:600;color:#1c1f24}.rq .rqw small{color:#5a6270}.rq .rqw i{font-style:normal;color:#68707d}
 .rq .rqv{flex:none;font-size:11px;color:#5a6270;text-transform:capitalize}.rq.parent .rqw b{font-weight:800}
 #sbReqs{border:0;border-radius:999px;padding:1px 10px;margin:0 8px;font:600 11.5px var(--sans);cursor:pointer;white-space:nowrap}#sbReqs[hidden]{display:none}
+#sbPlan{border:1px solid #b9c0ca;border-radius:999px;padding:1px 10px;margin:0 4px;background:#fff;color:#1e2127;font:600 11.5px var(--sans);cursor:pointer;white-space:nowrap}#sbPlan[hidden]{display:none}#sbPlan::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#007a8f;vertical-align:1px}#sbPlan.late::before{background:#c62828}#sbPlan:hover{border-color:#007a8f}
 #sbReqs.bad{background:#c62828;color:#fff}#sbReqs.open{background:#f2c14e;color:#241b00}#sbReqs.good{background:#1f7a4d;color:#fff}
 #vReqs[aria-expanded="true"]{background:#6a72802e}
 .rqbars{display:grid;gap:7px}.rqbar{display:grid;grid-template-columns:150px 1fr 190px;gap:10px;align-items:center;font-size:13px}.rqbl{text-align:right;color:#2d323a;font-weight:600}
@@ -767,3 +768,27 @@ body.scr-notdesign:not(.ribbon-always) #cmd,body.ribbon-off #cmd{display:none}
 /* a viewport panel shows the few controls used most; the rest is one click deeper, behind a quiet disclosure line */
 .vpanel details.lkmore{margin:8px 0}.vpanel details.lkmore>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#4d535f;padding:3px 0;user-select:none}.vpanel details.lkmore>summary::-webkit-details-marker{display:none}.vpanel details.lkmore>summary::before{content:"";width:0;height:0;border:4px solid transparent;border-left:5px solid currentColor;transition:transform .15s}.vpanel details.lkmore[open]>summary::before{transform:rotate(90deg) translateX(2px)}.vpanel details.lkmore>summary:focus-visible{outline:2px solid #007a8f;outline-offset:2px;border-radius:4px}
 .vpanel .tg details.lkmore{margin:2px 0 0}.vpanel .tg details.lkmore>label{margin-top:5px}@media (prefers-reduced-motion:reduce){.vpanel details.lkmore>summary::before{transition:none}}
+/* the first visit's card: three ways in, with a line on what Xtrůd is */
+#whatsNew .nl{margin:0 8px 6px;color:#b9bec8;font-size:12px;line-height:1.45}
+/* the status bar gives way from the left: "Editing Assembly" shortens before what is selected, the requirements or the plan */
+#sbLeft{flex:0 100 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#sbMid{flex:1 1 0;min-width:90px;white-space:nowrap}
+#gantt .gtools{min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:none}#gantt .gtools>*{flex:none}
+#viewPane.gantting #whatsNew{bottom:auto;top:56px;max-height:calc(56% - 70px)}
+@media (max-width:900px){#whatsNew.welcome{max-width:300px;padding:8px}#whatsNew.welcome .ni span{display:block}#whatsNew.welcome .ni{padding:7px 8px}}
+/* the document's name has room for its whole title on a desktop */
+@media (min-width:1100px){#doc{max-width:440px}}
+/* the main action on a light surface is cyan (the darker cyan, to read on white), not black */
+#screenPane .gate button.main,#screenPane .bar2 button.main,.vpanel .btn2.main{background:#007a8f;border-color:#007a8f;color:#fff}
+#screenPane .gate button.main:hover,#screenPane .bar2 button.main:hover,.vpanel .btn2.main:hover{background:#00687a;border-color:#00687a}
+/* a phone: tiles two to a row so the figures fit; a screen's own views on a line of their own under the screens;
+   the Gantt and the model alone fill the screen rather than stopping half way down it */
+@media (max-width:600px){
+  #screenPane .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#screenPane .tile b{font-size:20px;overflow-wrap:anywhere}
+  #screens{flex-wrap:wrap;row-gap:2px;padding:4px 6px}#screens>button{padding:6px 8px}
+  #sbLeft{display:none}
+  #screens .subs{flex-basis:100%;margin-left:0;padding:3px 0 0;border-left:0;border-top:1px solid var(--line2);overflow-x:auto;scrollbar-width:none}
+}
+@media (max-width:900px){
+  body.scr-schedule,body.scr-model{height:100dvh}body.scr-schedule main,body.scr-model main{flex:1;min-height:0}
+  body.scr-schedule #viewPane,body.scr-model #viewPane{flex:1 1 auto;height:auto}
+}
