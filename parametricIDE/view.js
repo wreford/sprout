@@ -575,7 +575,13 @@ export class Viewport {
     this.scene.add(g);
   }
   _placePath() {
-    for (const el of this.pathEls || []) { const p = el.at.clone().project(this.eye()); el.hidden = p.z > 1; el.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px)`; }
+    const placed = [];
+    for (const el of this.pathEls || []) {
+      const p = el.at.clone().project(this.eye()), sx = (p.x + 1) / 2 * this.w, sy = (1 - p.y) / 2 * this.h; el.hidden = p.z > 1;
+      // where numbers crowd, they step down one under another and keep their names short
+      let y = sy; while (placed.some(q => Math.abs(q[0] - sx) < 140 && Math.abs(q[1] - y) < 30)) y += 30;
+      placed.push([sx, y]); el.style.transform = `translate(${sx}px,${y}px)`;
+    }
   }
   showCoG(point) {
     if (this.cogG) { this.scene.remove(this.cogG); this.cogG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.cogG = null; }

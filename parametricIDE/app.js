@@ -1942,15 +1942,15 @@ $("#sheetClose").onclick = () => ($("#sheet").hidden = true);
 $("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").hidden = true; };
 let toastT = 0;
 // what is new, once: a small card naming the new ways in, each a button that opens it on a model that shows it off
-const NEW = "2026-11-30";
+const NEW = "2026-11-30b";
 function whatsNew(force = false) {
   if (!force && store.get("pide.seen.new", "") === NEW) return; store.set("pide.seen.new", NEW);
   const card = $("#whatsNew"), go = (id, then) => () => { card.hidden = true; if (doc.id !== id) openDoc(id); setTimeout(then, 900); };
-  const items = [["Walk in it", "a person in the model, with gravity; V to see yourself, F to fly", go("house", startWalk)],
-    ["Watch it built", "the Gantt in build order, then stand on site as it goes up", go("fourplex", () => { toggleGantt(true); setTimeout(() => $("#ganttWatch").click(), 300); })],
-    ["What it costs", "prices in Sprout, quantities off the model, an S-curve", go("fourplex", () => toggleEstimate(true))],
-    ["Play", "the robot arm runs its own program; keys drive it by hand", go("arm", () => playMode(true))],
-    ["Right click", "a menu for any part; a middle click turns about a point", () => { card.hidden = true; toast("Right click a part (a long press on a phone)"); }]];
+  const items = [["Plan it", "activities as boxes filling up, the path of construction, P80, earned value", go("fourplex", () => { toggleGantt(true); planAt.day = sched.first + 40; planAt.path = true; $("#ganttPath").classList.add("on"); planApply(); planPanel(); })],
+    ["Watch it built", "stand on site as it goes up, day by day", go("fourplex", () => { toggleGantt(true); setTimeout(() => $("#ganttWatch").click(), 300); })],
+    ["What it costs", "prices in Sprout, quantities off the model, a baseline", go("fourplex", () => toggleEstimate(true))],
+    ["In your room", "the camera view at life size, or real AR on an iPhone", () => { card.hidden = true; startAR(); }],
+    ["Walk in it", "a person in the model, with gravity; V to see yourself, F to fly", go("house", startWalk)]];
   card.innerHTML = `<div class="nh"><b>New in Xtrůd</b><button aria-label="Close">✕</button></div>` + items.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
   card.hidden = false; card.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.i !== undefined) items[+b.dataset.i][2](); else card.hidden = true; };
   setTimeout(() => { card.hidden = true; }, 30000);
