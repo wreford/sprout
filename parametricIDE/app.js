@@ -7,9 +7,9 @@ import { zip } from "./zip.js";
 import { planRename, renameSummary, usesOf, definedAt } from "./rename.js";
 import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
 import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from "./parts-library.js";
-import { sunAt, sunLight, compass, dayOfYear, mapAround, geoOf, utmOf, dms, daylight, hoursText, sunPath, shadowOf, lotLocal, polygonArea, clearance, coveredArea, toGeoJSON, toKML, trueEN, metresBetween } from "./gis.js";
-import { elementsOf, bimChecks, toIFC, cobieCSV, issuesJSON } from "./bim.js";
-import { readiness, authorityChecks, signer } from "./accountability.js";
+import { sunAt, sunLight, compass, dayOfYear, mapAround, geoOf, utmOf, dms, daylight, hoursText, sunPath, shadowOf, lotLocal, polygonArea, clearance, coveredArea, toGeoJSON, toKML, trueEN, metresBetween, gridOf, insetPolygon, localOf } from "./gis.js";
+import { elementsOf, bimChecks, toIFC, cobieCSV, issuesJSON, EQUIPMENT } from "./bim.js";
+import { readiness, authorityChecks, signer, actionsFor, decisionFlags } from "./accountability.js";
 import { pack as packPlan, packetOf, applyBack as planApplyBack, hashOf } from "./plan-core.js";
 import { TEMPLATES, PLACES, DEFAULTS as QS_DEFAULTS, projectSprout, projectId, nextMonday, canadianHolidays } from "./quickstart.js";
 import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, lines as lineChart, plan as planSVG, table, tile, section as card, SERIES } from "./screens.js";
@@ -26,7 +26,7 @@ import { Viewport, FINISHES, LIGHTS, BACKDROPS, paintBackdrop } from "./view.js"
 import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES, FEATURED } from "./models.js";
 import * as CU from "./custom.js";
-import { evaluate as judgeRequirements, summary as reqSummary, authorityOf, fmt as reqFmt } from "./requirements.js";
+import { evaluate as judgeRequirements, summary as reqSummary, authorityOf, fmt as reqFmt, marginText } from "./requirements.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
 import { crewLoad, levelCrews, plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy, workdays } from "./schedule.js";
@@ -197,75 +197,113 @@ function moveJoints() {
 // What the model must meet, from the acts, codes and standards that govern it, against the model's own numbers and
 // what the built model measures: the peak crew from the schedule, counts, footprints, clear gaps (as the joints stand
 // now) and heights. Nothing is changed to meet one; the ones not met are flagged, lit in the view, and said.
-let reqRows = [], reqT = 0;
+let reqRows = [], reqT = 0, reqKey = "";
 function peakWorkers() {
-  if (!sched) return null; const use = new Map();
+  if (!sched) return { value: null, why: "the model has no schedule" }; const use = new Map();
   for (const p of sched.rows) if (p.crew && p.crewSize) for (let d = p.start; d <= p.finish; d++) { if (workdays(d) === workdays(d - 1)) continue; use.set(d, (use.get(d) || 0) + p.crewSize); }
-  return use.size ? Math.max(...use.values()) : 0;
+  // a schedule with no crew sizes says nothing about the crowd: not the same as nobody on site
+  return use.size ? Math.max(...use.values()) : { value: null, why: "no activity in the schedule has a crew-size" };
 }
 const reqBoxes = names => (names || []).map(n => view.boxOf("c:" + n)).filter(b => b && !b.isEmpty());
+const NOT_BUILT = { value: null, why: "what it measures isn't built yet, or is left out" };
+// the clear gap between two sets of components, as their boxes stand now (joints and all): a box is never smaller than
+// what it holds, so the gap read is never more than the true one, and a requirement it meets is met
 function measureFor(m) {
   if (m.measure === "peak workers") return peakWorkers();
   if (m.measure === "count") return (m.of || []).length;
-  const bs = reqBoxes(m.of); if (!bs.length) return null;
+  const bs = reqBoxes(m.of); if (!bs.length) return NOT_BUILT;
   if (m.measure === "plan area") return bs.reduce((t, b) => t + (b.max.x - b.min.x) * (b.max.z - b.min.z), 0) / 1e6;
   if (m.measure === "top") return Math.max(...bs.map(b => b.max.y));
-  if (m.measure === "gap") { const to = reqBoxes(m.to); if (!to.length) return null; let g = Infinity;
+  if (m.measure === "gap") { const to = reqBoxes(m.to); if (!to.length) return NOT_BUILT; let g = Infinity;
     for (const a of bs) for (const b of to) { const dx = Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x), dy = Math.max(0, a.min.y - b.max.y, b.min.y - a.max.y), dz = Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z); g = Math.min(g, Math.hypot(dx, dy, dz)); }
     return g; }
-  return null;
+  return { value: null, why: `"${m.measure}" isn't a measure Xtrůd takes` };
 }
-function checkRequirements() {
+// a component as the model's code names it (lower, johns 2), not the engine's own name for it (Lower Office<1>)
+const reqCode = n => { const c = model && model.assembly && model.assembly.comps.find(x => x.name === n); return c ? c.code || c.name : n; };
+function checkRequirements(rebuilt = true) {
   reqRows = model && model.requirements && model.requirements.length ? judgeRequirements(model.requirements, measureFor) : [];
+  for (const r of reqRows) r.appliesTo = r.applies.map(reqCode);
   const S = reqSummary(reqRows), chip = $("#sbReqs");
   $("#vReqs").hidden = !reqRows.length; if (!reqRows.length && !$("#reqs").hidden) toggleReqs(false);
-  if (chip) { chip.hidden = !reqRows.length; chip.className = S.notMet ? "bad" : S.open ? "open" : "good"; chip.textContent = S.notMet ? `✕ ${S.notMet} requirement${S.notMet === 1 ? "" : "s"} not met` : S.open ? `◇ ${S.open} requirement${S.open === 1 ? "" : "s"} open` : `✓ all ${S.total} requirements met`; chip.title = `${S.met} met, ${S.notMet} not met, ${S.open} open, of ${S.total}: open the Requirements (R)`; }
+  if (chip) { chip.hidden = !reqRows.length; chip.className = S.notMet ? "bad" : S.open ? "open" : "good"; chip.textContent = S.notMet ? `✕ ${S.notMet} requirement${S.notMet === 1 ? "" : "s"} not met` : S.open ? `◇ ${S.open} requirement${S.open === 1 ? "" : "s"} open` : `✓ ${S.total === 1 ? "the requirement" : `all ${S.total} requirements`} met`; chip.title = `${S.met} met, ${S.notMet} not met, ${S.open} open, of ${S.total}: open the Requirements (R)`; chip.setAttribute("aria-label", `Requirements: ${S.met} met, ${S.notMet} not met, ${S.open} open, of ${S.total}. Open the Requirements panel`); }
+  // the panel and the screen are drawn again only when something in them has changed: while the lift plays, the
+  // numbers move every frame but a status hardly ever does, and a list rebuilt under the pointer loses its place
+  const key = reqRows.map(r => [r.id, r.status, r.said, r.line].join("|")).join("\n");
+  if (key === reqKey) { if (rebuilt && !$("#reqs").hidden) reqTint(); return; }   // a rebuild drew the bodies afresh, untinted
+  reqKey = key;
   if (!$("#reqs").hidden) reqPanel(); if (screen === "reqs") renderScreen();
 }
-function reqSoon() { if (!model || !model.requirements || !model.requirements.length) return; clearTimeout(reqT); reqT = setTimeout(checkRequirements, 120); }
+// soon, but at most every 120 ms: a joint moving every frame (the lift playing) still updates the clearance as it goes,
+// where putting it off until the motion stops would show the boom's gap only once it had stopped
+function reqSoon() { if (!model || !model.requirements || !model.requirements.length || reqT) return; reqT = setTimeout(() => { reqT = 0; checkRequirements(false); }, 120); }
 const REQ_MARK = { met: "✓", "not met": "✕", open: "◇" };
 function reqLine(r, wide) {
-  return `<div class="rq ${r.status.replace(" ", "")}${r.parent ? " parent" : ""}" data-req="${esc(r.name)}" title="${esc(r.source || "no source given")}${r.note ? " · " + esc(r.note) : ""}"><span class="rqm">${REQ_MARK[r.status]}</span><span class="rqid">${esc(r.id)}</span><span class="rqw"><b>${esc(r.what)}</b><small>${esc(r.said)}${r.source ? ` · <i>${esc(r.source)}</i>` : ""}</small></span>${wide ? `<span class="rqv">${esc(r.verify)}</span>` : ""}</div>`;
+  return `<div class="rq ${r.status.replace(" ", "")}${r.parent ? " parent" : ""}" data-req="${esc(r.name)}" tabindex="0" role="button" aria-label="${esc(`${r.id} ${r.status}: ${r.what}. ${r.said}`)}" title="${esc(r.source || "no source given")}${r.note ? " · " + esc(r.note) : ""}"><span class="rqm" aria-hidden="true">${REQ_MARK[r.status]}</span><span class="rqid">${esc(r.id)}</span><span class="rqw"><b>${esc(r.what)}</b><small>${esc(r.said)}${r.source ? ` · <i>${esc(r.source)}</i>` : ""}</small>${r.appliesTo && r.appliesTo.length ? `<span class="rqon">about ${esc(r.appliesTo.length > 6 ? r.appliesTo.slice(0, 6).join(", ") + ` and ${r.appliesTo.length - 6} more` : r.appliesTo.join(", "))}</span>` : ""}</span>${wide ? `<span class="rqv">${esc(r.verify)}</span>` : ""}</div>`;
 }
+const reqOpen = new Set();   // the panel's all-met groups someone has opened, kept open as it is drawn again
+$("#reqBody").addEventListener("toggle", e => { const g = e.target.dataset && e.target.dataset.group; if (g) { if (e.target.open) reqOpen.add(g); else reqOpen.delete(g); } }, true);
 function reqPanel() {
-  const S = reqSummary(reqRows), groups = new Map();
+  const S = reqSummary(reqRows), groups = new Map(), keep = $("#reqBody").scrollTop;
   for (const r of reqRows) { if (r.parent) continue; const a = authorityOf(r.source); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(r); }
   const order = r => r.status === "not met" ? 0 : r.status === "open" ? 1 : 2;
-  $("#reqBody").innerHTML = `<div class="rqtiles"><span class="bad"><b>${S.notMet}</b>not met</span><span class="open"><b>${S.open}</b>open</span><span class="good"><b>${S.met}</b>met</span></div>
-    <p class="muted small">Flagged, not fixed: the design stays as drawn until someone changes it. Click one for its line and what it is about.</p>` +
-    [...groups].sort((a, b) => Math.min(...a[1].map(order)) - Math.min(...b[1].map(order))).map(([a, rs]) => `<h5>${esc(a)} <small>${rs.filter(r => r.status === "met").length} of ${rs.length} met</small></h5>${rs.slice().sort((x, y) => order(x) - order(y)).map(r => reqLine(r)).join("")}`).join("");
+  $("#reqBody").innerHTML = `<div class="rqtiles" role="group" aria-label="Requirements by status"><span class="bad"><b>${S.notMet}</b>not met</span><span class="open"><b>${S.open}</b>open</span><span class="good"><b>${S.met}</b>met</span></div>
+    <p class="muted small">Flagged, not fixed: the design stays as drawn until someone changes it. Click one (or Enter) for its line and what it is about.${S.untraced ? ` ${S.untraced} name${S.untraced === 1 ? "s" : ""} no source: say where ${S.untraced === 1 ? "it comes" : "they come"} from with source.` : ""}</p>` +
+    [...groups].sort((a, b) => Math.min(...a[1].map(order)) - Math.min(...b[1].map(order))).map(([a, rs]) => `<details class="rqg" data-group="${esc(a)}"${rs.some(r => r.status !== "met") || reqOpen.has(a) ? " open" : ""}><summary><h5>${esc(a)} <small>${rs.filter(r => r.status === "met").length} of ${rs.length} met</small></h5></summary>${rs.slice().sort((x, y) => order(x) - order(y)).map(r => reqLine(r)).join("")}</details>`).join("");
+  $("#reqBody").scrollTop = keep;
   reqTint();
 }
-// what the failing ones are about, lit red in the view while the panel is open
-function reqTint() { view.clearHighlight(); if ($("#reqs").hidden) return; for (const r of reqRows) if (r.status === "not met") for (const n of r.applies) view.tintBody("c:" + n, 0xe03a3a); view.render && view.render(); }
+// what the failing ones are about, lit red in the view while the panel is open, with the selection kept as it was
+function reqTint() {
+  highlight(); if ($("#reqs").hidden) { view.render && view.render(); return; }
+  for (const r of reqRows) if (r.status === "not met") for (const n of r.applies) if ("c:" + n !== selected) view.tintBody("c:" + n, 0xe03a3a);
+  view.render && view.render();
+}
 function toggleReqs(open = $("#reqs").hidden) {
   if (open && !reqRows.length) return;
   if (open) { toggleLook(false); toggleInspect(false, false); if (!$("#plan").hidden) togglePlan(false); if (!$("#estimate").hidden) toggleEstimate(false); $("#history").hidden = true; }
-  $("#reqs").hidden = !open; $("#vReqs").setAttribute("aria-expanded", open); if (open) reqPanel(); else view.clearHighlight(); inset();
+  $("#reqs").hidden = !open; $("#vReqs").setAttribute("aria-expanded", open); if (open) reqPanel(); else reqTint(); inset();
 }
 $("#vReqs").onclick = () => toggleReqs();
 $("#reqClose").onclick = () => toggleReqs(false);
 $("#sbReqs").onclick = () => toggleReqs(true);
-document.addEventListener("click", e => { const r = e.target.closest("[data-req]"); if (!r) return; const x = reqRows.find(q => q.name === r.dataset.req); if (!x) return;
+function openReq(r) { const x = reqRows.find(q => q.name === r.dataset.req); if (!x) return;
   if (screen === "reqs") setScreen("model");
   if (x.line) editor.goLine(x.line, false);
   setTimeout(() => { view.clearHighlight(); const keys = x.applies.map(n => "c:" + n).filter(k => view.bodies.some(b => b.key === k)); for (const k of keys) view.tintBody(k, x.status === "not met" ? 0xe03a3a : 0x2f9e5a); if (keys.length) view.zoomToKeys && view.zoomToKeys(keys);
-    toast(`${x.id} ${x.status}: ${x.said}${keys.length ? "" : " (it names no component)"}`); }, 60); });
-function reqCSV() { const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`; return ["id,requirement,source,authority,verification,status,need,have,unit,traces to,applies to,said", ...reqRows.map(r => [r.id, r.what, r.source, authorityOf(r.source), r.verify, r.status, r.need, r.have, r.unit, r.from, r.applies.join("; "), r.said].map(q).join(","))].join("\n"); }
-$("#reqCSV").onclick = () => { save(new Blob([reqCSV()], { type: "text/csv" }), `${fileBase()}-requirements.csv`); toast("Requirements saved as CSV: the traceability matrix"); };
+    toast(`${x.id} ${x.status}: ${x.said}${keys.length ? ` (${x.appliesTo.join(", ")})` : x.applies.length ? " (what it names isn't shown)" : " (it names no component)"}`); }, 60); }
+document.addEventListener("click", e => { const r = e.target.closest("[data-req]"); if (r) openReq(r); });
+// and from the keyboard: each requirement is a button
+document.addEventListener("keydown", e => { if (e.key !== "Enter" && e.key !== " ") return; const r = e.target.closest && e.target.closest("[data-req]"); if (!r) return; e.preventDefault(); openReq(r); });
+// the traceability matrix as CSV: one row for each requirement and each need, with where it comes from, what it traces
+// to, how it is verified, the numbers and the margin, the components by their names in the code, and its line. UTF-8
+// with a byte-order mark and CRLF lines, so a spreadsheet opens it with its dashes and accents whole; text that a
+// spreadsheet would take as a formula is kept as text.
+function reqCSV() {
+  const num = v => typeof v === "number" ? String(Math.round(v * 1e4) / 1e4) : typeof v === "boolean" ? (v ? "yes" : "no") : v;
+  const q = v => { let t = String(v == null ? "" : num(v)); if (/^[=+@\t\r]/.test(t) || /^-[^\d.]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
+  const head = ["id", "requirement", "kind", "source", "authority", "verification", "status", "need", "have", "unit", "at most", "margin", "basis", "traces to", "applies to", "said", "note", "line"];
+  return "﻿" + [head.join(","), ...reqRows.map(r => [r.id, r.what, r.parent ? "need" : "requirement", r.source, authorityOf(r.source), r.verify, r.status, r.need, r.have, r.unit, r.atMost ? "yes" : "", r.margin, r.basis, r.from, (r.appliesTo || r.applies).join("; "), r.said, r.note, r.line || ""].map(q).join(","))].join("\r\n") + "\r\n";
+}
+$("#reqCSV").onclick = () => { save(new Blob([reqCSV()], { type: "text/csv;charset=utf-8" }), `${fileBase()}-requirements.csv`); toast(`Requirements saved as CSV: the traceability matrix, ${reqRows.length} rows`); };
 // the Requirements screen: the traceability matrix, by the body it comes from, and the tree from needs down
 function reqsScreen() {
-  if (!reqRows.length) return `<h2>Requirements</h2><p class="empty">This model states no requirements. Write one: <code>toilets : requirement ["R-1", "toilets for the crew", source : "O. Reg. 213/91 s.29", need : 3, have : 2]</code></p>`;
+  if (!reqRows.length) return `<h2>Requirements</h2><p class="empty">This model states no requirements. Write one in the assembly, below what it is about: <code>toilets : requirement ["R-1", "toilets for the crew", source : "O. Reg. 213/91 s.29", need : 3, have : 2, applies : [johns]]</code>. Each is weighed against the design and flagged when it isn't met; nothing in the design changes to meet it.</p>`;
   const S = reqSummary(reqRows), by = new Map();
   for (const r of reqRows) { if (r.parent) continue; const a = authorityOf(r.source); by.set(a, [...(by.get(a) || []), r]); }
-  const roots = reqRows.filter(r => !r.from || !reqRows.some(p => p.id === r.from)), kids = id => reqRows.filter(r => r.from === id);
-  const tree = (r, d = 0) => `<div style="margin-left:${d * 22}px">${reqLine(r, true)}</div>` + kids(r.id).map(c => tree(c, d + 1)).join("");
-  return `<h2>Requirements</h2><p class="sub">${S.total} requirements from ${by.size} sources · ${S.notMet} not met · ${S.open} open · ${S.met} met. The design isn't changed to meet them; each one not met is flagged for a person to decide.</p>
-    <div class="tiles">${tile("Not met", String(S.notMet), S.failing.map(r => r.id).join(", ") || "none")}${tile("Open", String(S.open), "analysis or inspection still to do")}${tile("Met", String(S.met), `of ${S.total}`)}</div>
-    ${card("By source", `<div class="rqbars">${[...by].sort((a, b) => b[1].length - a[1].length).map(([a, rs]) => { const n = st => rs.filter(r => r.status === st).length, w = st => (n(st) / rs.length * 100).toFixed(2);
-      return `<div class="rqbar"><span class="rqbl">${esc(a)}</span><span class="rqbt" role="img" aria-label="${esc(a)}: ${n("met")} met, ${n("open")} open, ${n("not met")} not met">${["not met", "open", "met"].filter(st => n(st)).map(st => `<i class="${st.replace(" ", "")}" style="width:${w(st)}%" title="${n(st)} ${st}"></i>`).join("")}</span><span class="rqbn">${n("met")} of ${rs.length} met${n("not met") ? ` · <b>${n("not met")} not met</b>` : ""}</span></div>`; }).join("")}<p class="rqkey"><i class="notmet"></i>not met <i class="open"></i>open <i class="met"></i>met</p></div>`, "Each act, code and standard, and where the design stands against it.")}
-    ${card("From needs to requirements", tree ? roots.map(r => tree(r)).join("") : "", "Each requirement traces to the need it serves (from). A need is met only when everything beneath it is.")}
-    ${card("Traceability matrix", table(["Id", "Requirement", "Source", "Verified by", "Need", "Have", "Status", "Applies to"], reqRows.filter(r => !r.parent).map(r => [r.id, r.what, r.source || "—", r.verify, r.need == null ? "—" : reqFmt(r.need) + (r.unit ? " " + r.unit : ""), r.have == null ? "—" : reqFmt(r.have) + (r.unit ? " " + r.unit : ""), r.status, r.applies.join(", ") || "—"])), "Save it as CSV from the Requirements panel.")}`;
+  const roots = reqRows.filter(r => !r.from || !reqRows.some(p => p.id === r.from)), kids = id => reqRows.filter(r => r.from === id && r.id !== id);
+  const tree = (r, d = 0, seen = new Set()) => seen.has(r) ? "" : (seen.add(r), `<div style="margin-left:${d * 22}px">${reqLine(r, true)}</div>` + kids(r.id).map(c => tree(c, d + 1, seen)).join(""));
+  const srcs = [...by].sort((a, b) => b[1].length - a[1].length), cell = t => ({ html: esc(t) }), id = t => ({ html: `<span style="white-space:nowrap">${esc(t)}</span>` }), amount = (v, r) => v == null ? "—" : reqFmt(v) + (r.unit ? " " + r.unit : "");
+  return `<h2>Requirements</h2><p class="sub">${S.total} requirements from ${by.size} source${by.size === 1 ? "" : "s"} · ${S.notMet} not met · ${S.open} open · ${S.met} met${S.notApplicable ? ` (${S.notApplicable} not applicable)` : ""}. The design isn't changed to meet them; each one not met is flagged for a person to decide.</p>
+    <div class="tiles">${drillTile("notmet", "Not met", String(S.notMet), S.failing.map(r => r.id).join(", ") || "none")}${drillTile("open", "Open", String(S.open), "analysis or inspection still to do")}${drillTile("tree", "Met", String(S.met), `of ${S.total}`)}</div>
+    ${card("By source", `<div class="rqbars">${srcs.map(([a, rs]) => { const n = st => rs.filter(r => r.status === st).length, w = st => (n(st) / rs.length * 100).toFixed(2);
+      return `<div class="rqbar" data-drill="src-${esc(a)}" role="button" tabindex="0" title="Its requirements"><span class="rqbl">${esc(a)}</span><span class="rqbt" role="img" aria-label="${esc(a)}: ${n("met")} met, ${n("open")} open, ${n("not met")} not met">${["not met", "open", "met"].filter(st => n(st)).map(st => `<i class="${st.replace(" ", "")}" style="width:${w(st)}%" title="${n(st)} ${st}"></i>`).join("")}</span><span class="rqbn">${n("met")} of ${rs.length} met${n("not met") ? ` · <b>${n("not met")} not met</b>` : ""}</span></div>`; }).join("")}<p class="rqkey"><i class="notmet"></i>not met <i class="open"></i>open <i class="met"></i>met</p></div>` +
+      // a source opens to its requirements, and each requirement to what it is about (click one: the view goes there)
+      srcs.map(([a, rs]) => drill("src-" + a, a, `${rs.length} requirement${rs.length === 1 ? "" : "s"}: ${["not met", "open", "met"].map(st => [st, rs.filter(r => r.status === st).length]).filter(([, k]) => k).map(([st, k]) => `${k} ${st}`).join(", ")}`, rs.map(r => reqLine(r, true)).join(""))).join(""), "Each act, code and standard, and where the design stands against it. Click one for its requirements, and a requirement to see what it is about.")}
+    ${drill("notmet", "Not met", S.notMet ? S.failing.map(r => r.id).join(", ") : "none", S.notMet ? S.failing.map(r => reqLine(r, true)).join("") : "<p>Every requirement with numbers to meet is met.</p>")}
+    ${drill("open", "Open", S.open ? reqRows.filter(r => !r.parent && r.status === "open").map(r => r.id).join(", ") : "none", reqRows.filter(r => !r.parent && r.status === "open").map(r => reqLine(r, true)).join("") || "<p>Nothing open.</p>")}
+    ${drill("tree", "From needs to requirements", `${roots.length} need${roots.length === 1 ? "" : "s"} at the top`, `<div class="rqtree">${roots.map(r => tree(r)).join("")}</div>`, "Each requirement traces to the need it serves (from). A need is met only when everything beneath it is.")}
+    ${drill("matrix", "Traceability matrix", `${S.total} rows: source, verification, need, have, margin, status and what each is about`, table(["Id", "Requirement", "Source", "Verified by", "Need", "Have", "Margin", "Status", "Applies to"], reqRows.filter(r => !r.parent).map(r => [id(r.id), cell(r.what), cell(r.source || "—"), r.verify, amount(r.need, r), amount(r.have, r), { html: `<span style="display:block;text-align:right;white-space:nowrap">${marginText(r)}</span>` }, { html: r.status === "not met" ? "<b>not met</b>" : esc(r.status) }, cell((r.appliesTo || r.applies).join(", ") || "—")])), "Margin: how far the design is past what is needed (+) or short of it (−), in the requirement's own unit. Save it all as CSV from the Requirements panel.")}`;
 }
 // ===================================================================== values at the ends of lines
 // a worked-out value, short enough for a line end: points and short lists of numbers, rounded, and text; shapes and
@@ -2831,6 +2869,14 @@ function planLive() {
 }
 addEventListener("focus", () => setTimeout(planBackOffer, 200));
 // ---- GIS and BIM. Every component as a building element (bim.js), and the model on the Earth (gis.js)
+// The Site, BIM, Requirements and Owners screens open on a few tiles and a picture or two; the tables are a click
+// deeper. A drill is a section shut until asked for, its title and a few words of what it holds always showing; a
+// tile that has detail behind it opens its drill (click, or Enter).
+const drill = (id, title, summary, body, note = "", open = false) => `<details class="scard drill" data-drill-id="${id}"${open ? " open" : ""}><summary><h3>${esc(title)}</h3>${summary ? `<span class="snote">${esc(summary)}</span>` : ""}</summary>${note ? `<p class="snote">${esc(note)}</p>` : ""}${body}</details>`;
+const drillTile = (id, ...args) => tile(...args).replace('<div class="tile"', `<div class="tile" role="button" tabindex="0" data-drill="${id}" title="Show the detail"`);
+function openDrill(id) { const d = $(`#screenPane details[data-drill-id="${CSS.escape(id)}"]`); if (!d) return; d.open = true; d.scrollIntoView({ block: "start", behavior: "smooth" }); d.querySelector("summary").focus({ preventScroll: true }); }
+$("#screenPane").addEventListener("click", e => { const t = e.target.closest("[data-drill]"); if (t) openDrill(t.dataset.drill); });
+$("#screenPane").addEventListener("keydown", e => { if (e.key !== "Enter" && e.key !== " ") return; const t = e.target.closest("[data-drill]"); if (t) { e.preventDefault(); openDrill(t.dataset.drill); } });
 const elBox = name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; };
 const elementsNow = () => elementsOf(model, elBox, (model.assembly && model.assembly.packages) || []);
 // each element's plan footprint in model millimetres: [x0, z0, x1, z1], with its bottom and height
@@ -2838,49 +2884,68 @@ const footprints = els => els.map(e => ({ name: e.name, rect: [e.box.min[0], e.b
 // the lot, the setback and the footprints: which components keep inside it, and by how much
 function siteFit(els) {
   const a = anchorOf(), b = model.boundary; if (!a || !b) return null;
-  const poly = lotLocal(a, b.corners), fp = footprints(els), on = fp.filter(f => f.base < 300);   // what stands on the ground
+  // what stands on the ground and is built: site works and temporary works (UniFormat G and Z: a fence on the lot
+  // line, a power line, a crane) aren't buildings, and a setback or the site's coverage isn't about them
+  const poly = lotLocal(a, b.corners), fp = footprints(els), works = fp.filter(f => /^[GZ]/.test(f.props.uniformat || "")), on = fp.filter(f => f.base < 300 && !works.includes(f));
   const rows = on.map(f => ({ name: f.name, gap: clearance(f.rect, poly) }));
-  return { poly, lot: polygonArea(poly) / 1e6, covered: coveredArea(on.map(f => f.rect)) / 1e6, rows, short: rows.filter(r => r.gap < b.setback), setback: b.setback };
+  return { poly, lot: polygonArea(poly) / 1e6, covered: coveredArea(on.map(f => f.rect)) / 1e6, rows, short: rows.filter(r => r.gap < b.setback), outside: rows.filter(r => r.gap < 0), setback: b.setback, inset: b.setback > 0 ? insetPolygon(poly, b.setback) : null, above: fp.length - on.length - works.length, works: works.length };
 }
+// which way plan north points, said as a bearing either side of true north (a turn of 340 is 20° west)
+const turnWords = t => { t = ((t || 0) % 360 + 360) % 360; return t ? `plan north is turned ${fmt(t <= 180 ? t : 360 - t, 1)}° ${t <= 180 ? "east" : "west"} of true north` : "plan north is true north"; };
 function siteScreen(M) {
   const a = anchorOf();
   if (!a) return `<h2>Site</h2><p class="empty">The model isn't anchored on the Earth yet. Add <code>location : anchor [43.46, -80.52, turn : 15]</code> (latitude, longitude, and the bearing plan north points to), or use Site in the View menu to anchor it on a map.</p>`;
-  const els = model.assembly ? elementsNow() : [], u = utmOf(a.latitude, a.longitude), fit = siteFit(els), wb = wholeBox(), tall = wb ? (wb.max[1] - Math.max(0, wb.min[1])) / 1000 : 0;
-  let out = `<h2>Site</h2><p class="sub">${esc(a.name)} · ${dms(a.latitude)}, ${dms(a.longitude, "E", "W")} · plan north points ${Math.round(a.turn)}° (${compass(a.turn)})</p><div class="tiles">` +
-    tile("Latitude, longitude", `${Math.abs(a.latitude).toFixed(5)}° ${a.latitude < 0 ? "S" : "N"}`, `${Math.abs(a.longitude).toFixed(5)}° ${a.longitude < 0 ? "W" : "E"}`) + tile(`UTM zone ${u.zone}${u.north ? "N" : "S"}`, `${Math.round(u.easting).toLocaleString("en-US")} E`, `${Math.round(u.northing).toLocaleString("en-US")} N · EPSG:${u.epsg}`) +
-    (wb ? tile("Extent on the ground", `${fmt((wb.max[0] - wb.min[0]) / 1000, 1)} × ${fmt((wb.max[2] - wb.min[2]) / 1000, 1)} m`, `${fmt(tall, 1)} m high`) : "") +
-    (fit ? tile("Lot", `${Math.round(fit.lot).toLocaleString("en-US")} m²`, `${fmt(fit.lot / 10000, 3)} ha`) + tile("Site coverage", `${(fit.covered / fit.lot * 100).toFixed(1)}%`, `${Math.round(fit.covered).toLocaleString("en-US")} m² built on`) + tile("Setback", fit.short.length ? `${fit.short.length} too close` : "kept", `${fmt(fit.setback / 1000, 1)} m from every edge`) : "") + `</div><div class="grid2">`;
+  const els = model.assembly ? elementsNow() : [], u = gridOf(a), fit = siteFit(els), wb = wholeBox(), tall = wb ? (wb.max[1] - Math.max(0, wb.min[1])) / 1000 : 0;
+  let out = `<h2>Site</h2><p class="sub">${esc(a.name)} · ${dms(a.latitude)}, ${dms(a.longitude, "E", "W")} · ${turnWords(a.turn)}</p><div class="tiles">` +
+    drillTile("corners", "Latitude, longitude", `${Math.abs(a.latitude).toFixed(5)}° ${a.latitude < 0 ? "S" : "N"}`, `${Math.abs(a.longitude).toFixed(5)}° ${a.longitude < 0 ? "W" : "E"}`) + drillTile("corners", `UTM zone ${u.zone}${u.north ? "N" : "S"}`, `${Math.round(u.easting).toLocaleString("en-CA")} E`, `${Math.round(u.northing).toLocaleString("en-CA")} N · EPSG:${u.epsg}`) +
+    // grid north is true north only on the zone's central meridian: how far apart they are here, as a survey says it
+    drillTile("corners", "Grid north", Math.abs(u.convergence) < 0.005 ? "true north" : `${fmt(Math.abs(u.convergence), 2)}° ${u.convergence > 0 ? "east" : "west"}`, `of true north · scale factor ${u.scale.toFixed(5)}`) +
+    (wb ? drillTile("corners", "Extent on the ground", `${fmt((wb.max[0] - wb.min[0]) / 1000, 1)} × ${fmt((wb.max[2] - wb.min[2]) / 1000, 1)} m`, `${fmt(tall, 1)} m high`) : "") +
+    (fit ? drillTile(model.boundary ? "edges" : "setback", "Lot", `${Math.round(fit.lot).toLocaleString("en-CA")} m²`, `${fmt(fit.lot / 10000, 3)} ha`) + drillTile("setback", "Site coverage", fit.lot > 0 ? `${(fit.covered / fit.lot * 100).toFixed(1)}%` : "—", `${Math.round(fit.covered).toLocaleString("en-CA")} m² built on`) +
+      drillTile("setback", "Setback", fit.outside.length ? `${fit.outside.length} outside the lot` : fit.short.length ? `${fit.short.length} too close` : "kept", fit.short.length ? fit.short.slice(0, 3).map(r => r.name).join(", ") + (fit.short.length > 3 ? "…" : "") : `${fmt(fit.setback / 1000, 1)} m from every edge`) : "") + `</div><div class="grid2">`;
   // the plan, true north up: the lot, and every footprint (red where it comes inside the setback)
   const short = new Set(fit ? fit.short.map(r => r.name) : []), shapes = [];
   if (fit) shapes.push({ pts: fit.poly.map(([x, z]) => trueEN(a, x, z)), fill: "#00b89414", stroke: "#008a17", width: 1.5, dash: "6 4", title: `the lot, ${Math.round(fit.lot)} m²` });
+  if (fit && fit.inset) shapes.push({ pts: fit.inset.map(([x, z]) => trueEN(a, x, z)), fill: "none", stroke: "#c77700", width: 1.5, dash: "2 3", title: `the setback line, ${fmt(fit.setback / 1000, 1)} m in from the edges` });
   for (const f of footprints(els)) { const r = f.rect; shapes.push({ pts: [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].map(([x, z]) => trueEN(a, x, z)), fill: short.has(f.name) ? "#ec464766" : "#257de033", stroke: short.has(f.name) ? "#ec4647" : "#257de0", title: `${f.name}${short.has(f.name) ? ": inside the setback" : ""}` }); }
-  if (shapes.length) out += card("The plan, north up", planSVG(shapes, { marks: [{ at: [0, 0], label: "anchor" }] }), fit ? `The lot dashed in green; footprints in blue, red where one comes within ${fmt(fit.setback / 1000, 1)} m of an edge.` : "Each component's footprint, turned so true north is up. Give it a lot with site-boundary to check setbacks.");
+  if (shapes.length) out += card("The plan, north up", planSVG(shapes, { marks: [{ at: [0, 0], label: "anchor" }] }).replace('role="img"', `role="img" aria-label="${esc(`The plan, north up: ${fit ? `the lot of ${Math.round(fit.lot)} m² and ` : ""}${shapes.length - (fit ? 1 + !!fit.inset : 0)} footprints${short.size ? `, ${short.size} inside the setback` : ""}`)}"`), fit ? `The lot dashed in green${fit.inset ? `, the setback line dotted ${fmt(fit.setback / 1000, 1)} m inside it` : ""}; footprints in blue, red where one comes within ${fmt(fit.setback / 1000, 1)} m of an edge.` : "Each component's footprint, turned so true north is up. Give it a lot with site-boundary to check setbacks.");
   // the sun over the year: its height through the day at the solstices and equinox, and the chosen day
   const doy = dayOfYear(gis.date), path = d => sunPath(a.latitude, d).map(p => [p.hour, p.up]);
   out += card("The sun through the day", lineChart([{ name: "Jun 21", colour: SERIES[1], points: path(172) }, { name: "Mar 20, Sep 22", colour: SERIES[2], points: path(79) }, { name: "Dec 21", colour: SERIES[0], points: path(355) }, ...(doy !== 172 && doy !== 355 && doy !== 79 ? [{ name: gis.date.toLocaleDateString("en-CA", { month: "short", day: "numeric" }), colour: SERIES[6], dash: "5 3", points: path(doy) }] : [])],
     { xlo: 4, xhi: 20, ylo: 0, xticks: [6, 9, 12, 15, 18], xfmt: h => hoursText(h), yfmt: v => Math.round(v) + "°" }), "Height of the sun above the horizon by solar time. The dot is noon, the highest it gets.");
   const days = [["Dec 21", 355], ["Mar 20", 79], ["Jun 21", 172], ["Sep 22", 265]];
-  out += `</div>` + card("Daylight and shadows", table(["Day", "Sunrise", "Sunset", "Daylight", "Sun at noon", "Shadow of the tallest at 9:00", "at noon", "at 15:00"], days.map(([n, d]) => { const l = daylight(a.latitude, d), sh = h => { const v = shadowOf(tall, sunAt(a.latitude, d, h).up); return v === null ? "sun down" : fmt(v, 1) + " m"; };
+  out += `</div>` + drill("daylight", "Daylight and shadows", "sunrise, sunset and the tallest point's shadow at the solstices and equinoxes", table(["Day", "Sunrise", "Sunset", "Daylight", "Sun at noon", "Shadow of the tallest at 9:00", "at noon", "at 15:00"], days.map(([n, d]) => { const l = daylight(a.latitude, d), sh = h => { const v = shadowOf(tall, sunAt(a.latitude, d, h).up); return v === null ? "sun down" : fmt(v, 1) + " m"; };
     return [n, l.always ? "—" : hoursText(l.rise), l.always ? "—" : hoursText(l.set), `${hoursText(l.hours)} h`, `${Math.round(l.noon)}°`, sh(9), sh(12), sh(15)]; })), `Solar time. The tallest point of the model is ${fmt(tall, 1)} m above the ground; its shadow on level ground.`);
   if (wb) { const cs = [["south-west", [wb.min[0], wb.max[2]]], ["south-east", [wb.max[0], wb.max[2]]], ["north-east", [wb.max[0], wb.min[2]]], ["north-west", [wb.min[0], wb.min[2]]]];
-    out += card("The model's corners on the Earth", table(["Plan corner", "Latitude", "Longitude", "UTM easting", "UTM northing", "From the anchor"], cs.map(([n, [x, z]]) => { const g = geoOf(a, x, z), uu = utmOf(g[0], g[1]); return [`plan ${n}`, g[0].toFixed(6), g[1].toFixed(6), uu.easting.toFixed(2), uu.northing.toFixed(2), `${fmt(metresBetween([a.latitude, a.longitude], g), 1)} m`]; })), "Read off the anchor: a flat frame about it, right to centimetres across a few kilometres."); }
-  if (fit && fit.rows.length) out += card("Against the setback", table(["Component", "Nearest edge", "Setback", ""], fit.rows.sort((p, q) => p.gap - q.gap).slice(0, 20).map(r => [r.name, r.gap < 0 ? `${fmt(-r.gap / 1000, 2)} m outside` : `${fmt(r.gap / 1000, 2)} m`, `${fmt(fit.setback / 1000, 1)} m`, r.gap < fit.setback ? "too close" : "kept"])), "The twenty nearest the edge of the lot, on the ground.");
+    out += drill("corners", "The model's corners on the Earth", "latitude, longitude and UTM of each plan corner", table(["Plan corner", "Latitude", "Longitude", "UTM easting", "UTM northing", "From the anchor"], cs.map(([n, [x, z]]) => { const g = geoOf(a, x, z), uu = utmOf(g[0], g[1], u.zone); return [`plan ${n}`, g[0].toFixed(6), g[1].toFixed(6), uu.easting.toFixed(2), uu.northing.toFixed(2), `${fmt(metresBetween([a.latitude, a.longitude], g), 1)} m`]; })), `Read off the anchor: a flat frame about it, right to centimetres across a few kilometres. Eastings and northings on the anchor's zone, ${u.zone}${u.north ? "N" : "S"}, even where a corner strays over into the next.`); }
+  if (fit && fit.rows.length) out += drill("setback", "Against the setback", fit.outside.length ? `${fit.outside.length} outside the lot` : fit.short.length ? `${fit.short.length} too close: ${fit.short.slice(0, 3).map(r => r.name).join(", ")}` : `all ${fit.rows.length} kept ${fmt(fit.setback / 1000, 1)} m in`, table(["Component", "Nearest edge", "Setback", ""], fit.rows.sort((p, q) => p.gap - q.gap).slice(0, 20).map(r => [r.name, r.gap < 0 ? `${fmt(-r.gap / 1000, 2)} m outside` : `${fmt(r.gap / 1000, 2)} m`, `${fmt(fit.setback / 1000, 1)} m`, { html: r.gap < 0 ? "<b>outside the lot</b>" : r.gap < fit.setback ? `<b>too close</b> by ${esc(fmt((fit.setback - r.gap) / 1000, 2))} m` : "kept" }])),
+    `The ${Math.min(20, fit.rows.length) === fit.rows.length ? fit.rows.length : "twenty"} nearest the edge of the lot, of what is built on the ground${fit.above || fit.works ? `; ${[fit.above ? `${fit.above} higher up (on another, or on a stand)` : "", fit.works ? `${fit.works} site or temporary works (fences, services, cranes)` : ""].filter(Boolean).join(" and ")} aren't held to it` : ""}.`);
+  // the lot as a survey gives it: each edge's bearing from true north and its length, corner to corner
+  if (model.boundary) { const north = { ...a, turn: 0 }, cs = model.boundary.corners.map(([la, lo]) => localOf(north, la, lo)), ed = cs.map((p, i) => { const q = cs[(i + 1) % cs.length], e = (q[0] - p[0]) / 1000, n = (p[1] - q[1]) / 1000, b = (Math.atan2(e, n) / Math.PI * 180 + 360) % 360; return { edge: `${i + 1} to ${(i + 1) % cs.length + 1}`, b, m: Math.hypot(e, n) }; });
+    out += drill("edges", "The lot's edges", `${ed.length} edges, ${fmt(ed.reduce((t, x) => t + x.m, 0), 1)} m round`, table(["Edge", "Bearing", "Runs", "Length"], ed.map(x => [x.edge, `${fmt(x.b, 2)}°`, compass(x.b), `${fmt(x.m, 2)} m`])), `Corner to corner in the order written, bearings from true north: ${ed.length} edges, ${fmt(ed.reduce((t, x) => t + x.m, 0), 1)} m round.`); }
   out += `<div class="bar2"><button class="main" data-act="geojson">GeoJSON of the footprints</button><button data-act="kml">KML for Google Earth</button><button data-act="ifc">IFC4, placed on the survey grid</button><button data-act="map">The map under the model</button></div>`;
   return out;
 }
 function bimScreen(M) {
   if (!model.assembly) return `<h2>BIM</h2><p class="empty">BIM is about the components of an assembly: put the parts in one to see them as building elements.</p>`;
-  const els = elementsNow(), checks = bimChecks(els, model), count = (key, list = els) => { const m = new Map(); for (const e of list) m.set(e[key] || "none", (m.get(e[key] || "none") || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+  const els = elementsNow();
+  if (!els.length) return `<h2>BIM</h2><p class="empty">The assembly has no components drawn yet: add a part to it (<code>floor : add slab</code>) and each component becomes a building element here.</p>`;
+  const checks = bimChecks(els, model), count = (key, list = els) => { const m = new Map(); for (const e of list) m.set(e[key] || "none", (m.get(e[key] || "none") || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
   const classified = els.filter(e => e.from !== "nothing").length, lods = count("lod").sort((a, b) => a[0] - b[0]), warn = checks.filter(c => c.level === "warn");
   let out = `<h2>BIM</h2><p class="sub">${els.length.toLocaleString("en-US")} elements · ${(model.storeys || []).length || 1} storey${(model.storeys || []).length > 1 ? "s" : ""} · classified by IFC4 class and UniFormat II</p><div class="tiles">` +
-    tile("Elements", els.length.toLocaleString("en-US")) + tile("Classified", `${Math.round(classified / Math.max(1, els.length) * 100)}%`, `${els.length - classified} go out as proxies`) + tile("Tagged", String(els.filter(e => e.tag).length)) +
-    tile("Typical LOD", String((lods.slice().sort((a, b) => b[1] - a[1])[0] || ["—"])[0]), lods.map(([l, n]) => `${n} at ${l}`).join(" · ")) + tile("To fix before handover", String(warn.reduce((t, c) => t + c.names.length, 0)), `${warn.length} kinds of problem`) + `</div><div class="grid2">`;
-  out += card("By IFC class", hbars(count("ifc").slice(0, 14), { fmt: v => String(v) }), "What each element goes out as.");
-  out += card("By UniFormat II", hbars(count("uniformat").slice(0, 14).map(([k, v]) => [k === "none" ? "not classified" : `${k} ${(els.find(e => e.uniformat === k) || {}).title || ""}`, v]), { fmt: v => String(v), colour: SERIES[1] }));
+    drillTile("classes", "Elements", els.length.toLocaleString("en-US"), `${count("ifc").length} IFC classes`) + drillTile("uniformat", "Classified", `${Math.round(classified / Math.max(1, els.length) * 100)}%`, `${els.length - classified} go out as proxies`) + drillTile("handover", "Tagged", String(els.filter(e => e.tag).length), (n => n ? `${n} of ${els.filter(e => EQUIPMENT.test(e.ifc)).length} equipment untagged` : "all equipment tagged")(els.filter(e => EQUIPMENT.test(e.ifc) && !e.tag).length)) +
+    drillTile("lod", "Typical LOD", String((lods.slice().sort((a, b) => b[1] - a[1])[0] || ["—"])[0]), lods.map(([l, n]) => `${n} at ${l}`).join(" · ")) + drillTile("handover", "To fix before handover", String(warn.reduce((t, c) => t + c.names.length, 0)), `${warn.length} kind${warn.length === 1 ? "" : "s"} of problem`) + `</div><div class="grid2">`;
+  // the two pictures: what the elements go out as, and where they stand
+  out += card("By IFC class", hbars(count("ifc").slice(0, 14), { fmt: v => String(v) }), "What each element goes out as. Its elements are under Elements by class.");
   out += card("By storey", hbars(count("storey").map(([k, v]) => [k === "none" ? "one storey (none set)" : k, v]), { fmt: v => String(v), colour: SERIES[2] }), (model.storeys || []).length ? (model.storeys || []).map(s => `${s.title} at ${fmt(s.elevation / 1000, 2)} m`).join(" · ") : "Add storeys with storey [\"Level 2\", 4200].");
-  out += card("Level of development", hbars(lods.map(([l, n]) => [`LOD ${l}`, n]), { fmt: v => String(v), colour: SERIES[6] }), "100 a shape only · 200 says what it is · 300 and priced or specified · 350 and installed by a package, tagged or connected · 400 a library product");
-  out += `</div>` + card("Before handover", checks.length ? `<div class="checks">${checks.map(c => `<p class="${c.level}"><b>${c.level === "warn" ? "Fix" : "Note"}</b> ${esc(c.text)}${c.names.length ? ` <span class="muted">(${c.names.length}): ${esc(c.names.slice(0, 8).join(", "))}${c.names.length > 8 ? "…" : ""}</span>` : ""}</p>`).join("")}</div>` : `<p>Nothing to fix.</p>`);
-  out += card("Every element", table(["Element", "Part", "IFC class", "UniFormat", "Storey", "Tag", "LOD", "Package"], els.slice(0, 400).map(e => [e.name, e.part, e.ifc.replace(/^Ifc/, ""), e.uniformat ? `${e.uniformat} ${e.title}` : "—", e.storey || "—", e.tag || "", e.lod, e.package || "—"])), els.length > 400 ? `The first 400 of ${els.length}; the IFC and COBie files have them all.` : "");
+  out += `</div>`;
+  const notes = checks.filter(c => c.level !== "warn");
+  out += drill("handover", "Before handover", warn.length ? `${warn.reduce((t, c) => t + c.names.length, 0)} to fix, ${notes.length} note${notes.length === 1 ? "" : "s"}` : `nothing to fix${notes.length ? `, ${notes.length} note${notes.length === 1 ? "" : "s"}` : ""}`, checks.length ? `<div class="checks">${checks.map(c => `<p class="${c.level}"><b>${c.level === "warn" ? "Fix" : "Note"}</b> ${esc(c.text)}${c.names.length ? ` <span class="muted">(${c.names.length}): ${esc(c.names.slice(0, 8).join(", "))}${c.names.length > 8 ? "…" : ""}</span>` : ""}</p>`).join("")}</div>` : `<p>Nothing to fix.</p>`);
+  out += drill("uniformat", "By UniFormat II", `${count("uniformat").length} codes`, hbars(count("uniformat").slice(0, 14).map(([k, v]) => [k === "none" ? "not classified" : `${k} ${(els.find(e => e.uniformat === k) || {}).title || ""}`, v]), { fmt: v => String(v), colour: SERIES[1] }));
+  out += drill("lod", "Level of development", lods.map(([l, n]) => `${n} at LOD ${l}`).join(" · "), hbars(lods.map(([l, n]) => [`LOD ${l}`, n]), { fmt: v => String(v), colour: SERIES[6] }), "100 a shape only · 200 says what it is · 300 and priced or specified · 350 and installed by a package, tagged or connected · 400 a library product");
+  // every element, a class at a time: the class first, its elements one click deeper
+  out += drill("classes", "Elements by class", `${els.length.toLocaleString("en-CA")} elements in ${count("ifc").length} classes`, count("ifc").map(([cls, n]) => { const of = els.filter(e => e.ifc === cls);
+    return drill("class-" + cls, cls, `${n} element${n === 1 ? "" : "s"}${of.some(e => !e.tag && EQUIPMENT.test(e.ifc)) ? " · untagged equipment" : ""}`, table(["Element", "Part", "UniFormat", "Storey", "Tag", "LOD", "Package"], of.slice(0, 400).map(e => [e.name, e.part, e.uniformat ? `${e.uniformat} ${e.title}` : "—", e.storey || "—", e.tag || "", e.lod, e.package || "—"])), of.length > 400 ? `The first 400 of ${of.length}; the IFC and COBie files have them all.` : ""); }).join(""));
   out += `<div class="bar2"><button class="main" data-act="ifc">IFC4 with the real geometry</button><button data-act="cobie">COBie sheets (CSV)</button><button data-act="issues">Issues for coordination (BCF-style)</button></div>`;
   return out;
 }
@@ -2888,25 +2953,48 @@ function bimScreen(M) {
 const todayDay = () => Math.floor(Date.now() / 864e5);
 function accountNow() {
   const e = hasPrices() ? estimateOf(model) : null, sp = e ? costSpread(e, 1000) : null, log = store.get("pide.planlog." + doc.id, []), ppcHist = store.get("taskiap.ppc." + doc.id, []);
-  const els = model.assembly ? elementsNow() : [], untagged = els.filter(x => /IfcValve|IfcPump|IfcTank|IfcUnitaryEquipment|IfcElectricDistributionBoard/.test(x.ifc) && !x.tag).length;
+  const els = model.assembly ? elementsNow() : [], untagged = els.filter(x => EQUIPMENT.test(x.ifc) && !x.tag).length;   // the same equipment the BIM checks ask a tag of
   const ss = model.sessions || [], withPpc = ss.filter(x => x.ppc != null);   // the model's own planning-session records first
-  return readiness({ model, sched, estimate: e, spread: sp, planned: ss.length > 0 || log.length > 0 || ppcHist.length > 0, ppc: withPpc.length ? withPpc[withPpc.length - 1].ppc : ppcHist.length ? ppcHist[ppcHist.length - 1].ppc : null, today: todayDay(), checks: model.checks, bim: { untagged } });
+  return readiness({ model, sched, estimate: e, spread: sp, planned: ss.length > 0 || log.length > 0 || ppcHist.length > 0, ppc: withPpc.length ? withPpc[withPpc.length - 1].ppc : ppcHist.length ? ppcHist[ppcHist.length - 1].ppc : null, today: todayDay(), checks: model.checks, bim: { untagged }, reqs: reqRows });
 }
+// a day on the Owners screen: with its year when it isn't this one, so a date next spring can't be read as last spring
+// words for a screen reader only: the ticks and rings say met and not yet to the eye
+const SR_ONLY = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap";
+const ownDay = d => dayText(d, new Date(d * 864e5).getUTCFullYear() !== new Date().getUTCFullYear());
 function ownersScreen(M) {
-  const R = accountNow(), pc = sched ? packageCosts() : new Map(), auth = authorityChecks(model, sched, n => pc.get(n) || 0), over = auth.filter(a => a.over);
-  const acts = (model.actions || []).slice().sort((a, b) => (a.done - b.done) || ((a.due ?? 1e9) - (b.due ?? 1e9))), at = R.stages[Math.min(R.at, R.stages.length - 1)];
-  let out = `<h2>Owners</h2><p class="sub">${R.at >= R.stages.length ? "All phases approved." : `Phase: ${esc(at.id)}`}</p><div class="tiles">` +
-    tile("No owner", String(R.own.missing.length), `of ${R.own.items.length} items`) + tile("Over approval limit", String(over.length)) + tile("Open actions", String(acts.filter(a => !a.done).length), R.overdue.length ? `${R.overdue.length} overdue` : "") + `</div>`;
-  out += `<div class="gates">${R.stages.map((st, i) => `<div class="gate${i < R.at ? " passed" : i === R.at ? " here" : ""}"><h3>${esc(st.id)}</h3><ul>${st.criteria.map(c => `<li class="${c.ok ? "ok" : "no"}">${c.ok ? "✓" : "○"} ${esc(c.text)}${!c.ok && c.why ? `<small>${esc(c.why)}</small>` : ""}</li>`).join("")}</ul>
-    ${st.decision ? `<p class="dec ${/^go$/i.test(st.decision.verdict) ? "go" : "hold"}"><b>${esc(st.decision.verdict)}</b>${st.decision.by ? ` · ${esc(st.decision.by)}` : ""}${st.decision.on != null ? ` · ${esc(dayText(st.decision.on, false))}` : ""}${st.decision.why ? `<small>${esc(st.decision.why)}</small>` : ""}</p>` : i === R.at ? `<button class="main" data-act="decide" data-stage="${esc(st.id)}">Record decision</button>` : ""}</div>`).join("")}</div>`;
-  out += `<div class="grid2">`;
-  if (R.own.missing.length) out += card("No owner", table(["Item", "Kind", "Line"], R.own.missing.slice(0, 40).map(i => [i.name, i.kind, i.line || ""])));
-  if (auth.length) out += card("Approval limits", table(["Item", "Owner", "Amount", "Limit", "Approved by"], auth.slice().sort((a, b) => (b.over === true) - (a.over === true) || b.amount - a.amount).slice(0, 30).map(a => { const s2 = signer(model, a.owner, a.amount); return [a.name, a.owner || "—", M(a.amount), a.limit != null ? M(a.limit) : "not set", a.over ? (s2.who || "no one") : a.over === false ? "owner" : "—"]; })));
-  if (acts.length) out += card("Actions", table(["Action", "Owner", "Due", ""], acts.map(a => [a.what, a.owner || "—", a.due != null ? dayText(a.due, false) : "", a.done ? "done" : a.due != null && a.due < todayDay() ? "overdue" : "open"])));
+  const R = accountNow(), pc = sched ? packageCosts() : new Map(), auth = authorityChecks(model, sched, n => pc.get(n) || 0), over = auth.filter(a => a.over), today = todayDay();
+  // overdue first (the longest overdue at the top), then open by due date, then done
+  const late = a => !a.done && a.due != null && a.due < today, acts = (model.actions || []).slice().sort((a, b) => (a.done - b.done) || (late(b) - late(a)) || ((a.due ?? 1e9) - (b.due ?? 1e9))), at = R.stages[Math.min(R.at, R.stages.length - 1)];
+  const empty = !R.own.items.length && !auth.length && !acts.length && !(model.decisions || []).length && !(model.authorities || []).length;
+  let out = `<h2>Owners</h2><p class="sub">${R.at >= R.stages.length ? "All phases approved." : `Phase: ${esc(at.id)}, ${at.criteria.filter(c => c.ok).length} of ${at.criteria.length} of its criteria met`}</p>` +
+    (empty ? `<p class="empty">Nothing in this model has an owner yet. Give each activity one (<code>owner : "site lead"</code>), say who may approve how much (<code>pm : authority ["project manager", 250000, above : "sponsor"]</code>), and write what has to be done (<code>fix-it : action-item ["what", owner : "site lead", due : 2027-04-09]</code>).</p>` : "") + `<div class="tiles">` +
+    drillTile("noowner", "No owner", String(R.own.missing.length), `of ${R.own.items.length} items`) + drillTile("limits", "Over approval limit", String(over.length), over.length ? [...new Set(over.map(a => { const s2 = signer(model, a.owner, a.amount); return s2.who || "no one"; }))].join(", ") + " to approve" : "") + drillTile("actions", "Open actions", String(acts.filter(a => !a.done).length), R.overdue.length ? `${R.overdue.length} overdue` : "") + `</div>`;
+  out += `<div class="gates">${R.stages.map((st, i) => { const flags = st.decision ? decisionFlags(model, st.decision, st) : [];
+    return `<div class="gate${i < R.at ? " passed" : i === R.at ? " here" : ""}"><h3>${esc(st.id)}</h3><ul>${st.criteria.map(c => `<li class="${c.ok ? "ok" : "no"}"><span aria-hidden="true">${c.ok ? "✓" : "○"}</span> ${esc(c.text)}<span style="${SR_ONLY}">${c.ok ? " (met)" : " (not yet)"}</span>${!c.ok && c.why ? `<small>${esc(c.why)}</small>` : ""}</li>`).join("")}</ul>
+    ${st.decision ? `<p class="dec ${/^go$/i.test(st.decision.verdict) ? "go" : "hold"}"><b>${esc(st.decision.verdict)}</b>${st.decision.by ? ` · ${esc(st.decision.by)}` : ""}${st.decision.on != null ? ` · ${esc(ownDay(st.decision.on))}` : ""}${st.decision.why ? `<small>${esc(st.decision.why)}</small>` : ""}${flags.map(f => `<small class="warn">${esc(f)}</small>`).join("")}</p>` : i === R.at ? `<button class="main" data-act="decide" data-stage="${esc(st.id)}">Record decision</button>` : ""}</div>`; }).join("")}</div>`;
+  // the gates are the picture; each list is a click deeper, its summary saying what needs a look
+  if (R.own.missing.length) out += drill("noowner", "No owner", `${R.own.missing.length} item${R.own.missing.length === 1 ? "" : "s"} with no one accountable`, table(["Item", "Kind", "Line"], R.own.missing.slice(0, 40).map(i => [i.name, i.kind, i.line || ""])), R.own.missing.length > 40 ? `The first 40 of ${R.own.missing.length}.` : "");
+  // who approves: up the chain from the owner until someone's limit reaches the amount; said plainly when the chain
+  // stops at someone with no limit on record, or goes round
+  const approver = a => { if (a.over === null) return a.owner ? `set a limit for ${a.owner}` : "give it an owner"; if (!a.over) return "owner"; const s2 = signer(model, a.owner, a.amount); return s2.loop ? `no one: the chain loops (${s2.path.join(" → ")})` : !s2.who ? "no one's limit reaches it" : s2.known ? s2.who : `${s2.who} (no limit on record)`; };
+  if (auth.length) out += drill("limits", "Approval limits", over.length ? `${over.length} over the owner's limit` : `all ${auth.length} within their owners' limits`, table(["Item", "Owner", "Amount", "Limit", "Approved by"], auth.slice().sort((a, b) => (b.over === true) - (a.over === true) || b.amount - a.amount).slice(0, 30).map(a => [a.name, a.owner || "—", M(a.amount), a.limit != null ? M(a.limit) : "not set", a.over ? { html: `<b>${esc(approver(a))}</b>` } : approver(a)])), auth.length > 30 ? `The 30 largest of ${auth.length}.` : "Over its owner's limit, an item goes up the chain of authority to the first whose limit reaches it.");
+  const reqOf = a => { const m = /^\s*([A-Z]+-[\w.]+)\b/.exec(a.what); return m ? reqRows.find(r => r.id === m[1]) : null; };
+  if (acts.length) out += drill("actions", "Actions", `${acts.filter(a => !a.done).length} open${R.overdue.length ? `, ${R.overdue.length} overdue` : ""}, ${acts.filter(a => a.done).length} done`, table(["Action", "Owner", "Due", ""], acts.map(a => { const r = reqOf(a), od = late(a) ? today - a.due : 0;
+    // an action about a requirement says where that requirement stands now: met since, and it may be closed
+    const note = r && !a.done ? (r.status === "met" ? ` · ${r.id} is met now: close it?` : ` · ${r.id} ${r.status}`) : "";
+    return [a.what, a.owner || "—", a.due != null ? ownDay(a.due) : "", { html: a.done ? "done" : od ? `<b>overdue</b> by ${od} day${od === 1 ? "" : "s"}${esc(note)}` : `open${esc(note)}` }]; })));
+  // each requirement the design doesn't meet, and who is acting on it
+  const notMet = reqRows.filter(r => !r.parent && r.status === "not met");
+  if (notMet.length) out += drill("reqs", "Requirements not met", (k => `${notMet.length} not met; ${k ? `${k} with no open action` : "each has an open action"}`)(notMet.filter(r => !actionsFor(r.id, model.actions).some(a => !a.done)).length), table(["Requirement", "Said", "Action", "Owner"], notMet.map(r => { const as = actionsFor(r.id, model.actions).filter(a => !a.done);
+    return [`${r.id}: ${r.what}`, r.said, as.length ? as.map(a => a.what).join("; ") : { html: "<b>no action</b>" }, as.length ? [...new Set(as.map(a => a.owner || "—"))].join(", ") : "—"]; })), "Flagged, not fixed: someone decides what to do about each, and the action that says so names its id.");
+  // every decision on the record, the ones that aren't a phase gate too (a layout agreed, a supplier chosen)
+  const decs = (model.decisions || []).slice().sort((a, b) => (b.on ?? 0) - (a.on ?? 0));
+  if (decs.length) out += drill("decisions", "Decisions", `${decs.length} on the record`, table(["Decision", "Verdict", "By", "On", "Why"], decs.map(d => { const fl = decisionFlags(model, d, R.stages.find(st => st.id.toLowerCase() === d.stage.toLowerCase()));
+    return [d.stage, d.verdict, { html: `${esc(d.by || "—")}${fl.length ? `<small class="muted" style="display:block">${esc(fl.join("; "))}</small>` : ""}` }, d.on != null ? ownDay(d.on) : "", d.why || ""]; })), "Each decision line in the model, newest first.");
   const ss = model.sessions || [];   // planning-session records in the model
-  out += card("Planning sessions", (ss.length ? table(["Day", "Room", "People", "Changes", "Committed", "PPC"], ss.slice().reverse().map(x => [x.day != null ? dayText(x.day, false) : "", x.room, String(x.people), String(x.changes), String(x.committed), x.ppc != null ? Math.round(x.ppc * 100) + "%" : "—"])) : `<p class="snote">None yet. Each session's record is written into the model when its changes come back.</p>`) +
+  out += drill("sessions", "Planning sessions", ss.length ? `${ss.length} on the record` : "none yet", (ss.length ? table(["Day", "Room", "People", "Changes", "Committed", "PPC"], ss.slice().reverse().map(x => [x.day != null ? ownDay(x.day) : "", x.room, String(x.people), String(x.changes), String(x.committed), x.ppc != null ? Math.round(x.ppc * 100) + "%" : "—"])) : `<p class="snote">None yet. Each session's record is written into the model when its changes come back.</p>`) +
     (sched ? `<div class="bar2"><button class="main" data-act="plan">Plan together</button></div>` : ""));
-  return out + `</div>`;
+  return out;
 }
 // a decision on the record, written into the model as Sprout (one undo step)
 function recordDecision(stage) {
@@ -2929,8 +3017,8 @@ const bimExport = {
     toast(`${EXPORT_LOSSES.ifc}. ${items.length} elements saved as IFC4${anchorOf() ? ", on the UTM grid" : ""}`);
   },
   geojson() { const a = anchorOf(); if (!a) { toast("Anchor the model on the Earth first"); return; } save(new Blob([toGeoJSON(a, footprints(elementsNow()), model.boundary)], { type: "application/geo+json" }), fileBase() + ".geojson"); toast(`${EXPORT_LOSSES.geojson}. Saved as GeoJSON`); },
-  kml() { const a = anchorOf(); if (!a) { toast("Anchor the model on the Earth first"); return; } save(new Blob([toKML(a, footprints(elementsNow()), doc.title || fileBase())], { type: "application/vnd.google-earth.kml+xml" }), fileBase() + ".kml"); toast(`${EXPORT_LOSSES.kml}. Saved as KML`); },
-  async cobie() { const c = cobieCSV(elementsNow()); save(await zip([{ name: "Component.csv", data: c.component }, { name: "Type.csv", data: c.type }]), fileBase() + "-cobie.zip"); toast(`${EXPORT_LOSSES.cobie}. Saved: the Component and Type sheets`); },
+  kml() { const a = anchorOf(); if (!a) { toast("Anchor the model on the Earth first"); return; } save(new Blob([toKML(a, footprints(elementsNow()), doc.title || fileBase(), model.boundary)], { type: "application/vnd.google-earth.kml+xml" }), fileBase() + ".kml"); toast(`${EXPORT_LOSSES.kml}. Saved as KML`); },
+  async cobie() { if (!model || !model.assembly) { toast("COBie needs an assembly: its components are the rows"); return; } const c = cobieCSV(elementsNow(), undefined, model.storeys || []); save(await zip([{ name: "Component.csv", data: c.component }, { name: "Type.csv", data: c.type }, { name: "Floor.csv", data: c.floor }]), fileBase() + "-cobie.zip"); toast(`${EXPORT_LOSSES.cobie}. Saved: the Component, Type and Floor sheets`); },
   issues() { const cl = (clashLast || []).filter(h => h.status !== "approved").map(h => ({ a: h.a.key.replace(/^c:/, ""), b: h.b.key.replace(/^c:/, ""), status: h.status === "new" ? "Open" : "Active" })); save(new Blob([issuesJSON(cl, bimChecks(elementsNow(), model), doc.title || fileBase())], { type: "application/json" }), fileBase() + "-issues.json"); toast(`${cl.length} clashes${clashLast ? "" : " (clashes not run yet)"} and the checks to fix, saved as issues`); },
 };
 $("#screenPane").addEventListener("click", async e => {
@@ -3320,15 +3408,16 @@ function sitePanel() {
     $("#gHere").onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { $("#gLat").value = p.coords.latitude.toFixed(5); $("#gLon").value = p.coords.longitude.toFixed(5); toast("Your location is in the boxes: Anchor it here to use it"); }, () => toast("This browser didn't give a location"), { timeout: 10000 }) : toast("This browser has no location");
     return;
   }
-  const s = sunAt(a.latitude, dayOfYear(gis.date), gis.hour), hh = Math.floor(gis.hour), mm = Math.round((gis.hour - hh) * 60);
+  const s = sunAt(a.latitude, dayOfYear(gis.date), gis.hour), day = daylight(a.latitude, dayOfYear(gis.date));
   const iso = `${gis.date.getFullYear()}-${String(gis.date.getMonth() + 1).padStart(2, "0")}-${String(gis.date.getDate()).padStart(2, "0")}`;
-  el.innerHTML = `<p>Anchored at <b>${Math.abs(a.latitude).toFixed(4)}° ${a.latitude >= 0 ? "N" : "S"}, ${Math.abs(a.longitude).toFixed(4)}° ${a.longitude >= 0 ? "E" : "W"}</b>, plan north turned ${a.turn}° · <a href="#" id="gLine">line ${a.line}</a></p>
+  el.innerHTML = `<p>Anchored at <b>${Math.abs(a.latitude).toFixed(4)}° ${a.latitude >= 0 ? "N" : "S"}, ${Math.abs(a.longitude).toFixed(4)}° ${a.longitude >= 0 ? "E" : "W"}</b>; ${turnWords(a.turn)} · <a href="#" id="gLine">line ${a.line}</a></p>
     <label class="tg"><input type="checkbox" id="gMap"${gis.map ? " checked" : ""}> The map under the model</label>
     <p class="muted" id="gNote">${esc(gis.map ? gis.note || "Fetching the map…" : "")}</p>
     <label class="tg"><input type="checkbox" id="gSun"${gis.sun ? " checked" : ""}> The sun as it would be there</label>
     <div class="row3"><label>Date<input id="gDate" type="date" value="${iso}"></label><button id="gNow" class="btn2" style="align-self:end" title="Today, and the sun's time now at this longitude">Now</button></div>
-    <label>Solar time ${hh}:${String(mm).padStart(2, "0")}<input id="gHour" type="range" min="4" max="21" step="0.25" value="${gis.hour}"></label>
-    <p class="sunread">${s.up > 0 ? `Sun ${Math.round(s.up)}° up, from the ${compass(s.bearing)} (bearing ${Math.round(s.bearing)}°)` : "The sun is below the horizon"}</p>
+    <label>Solar time ${hoursText(gis.hour)}<input id="gHour" type="range" min="4" max="21" step="0.25" value="${gis.hour}" aria-valuetext="${hoursText(gis.hour)} solar time"></label>
+    <p class="sunread" aria-live="polite">${sunWords(s)}</p>
+    <p class="muted small">${day.always === "day" ? "The sun doesn't set that day" : day.always === "night" ? "The sun doesn't rise that day" : `Sunrise ${hoursText(day.rise)}, sunset ${hoursText(day.set)}: ${hoursText(day.hours)} of daylight`}; at noon ${Math.round(day.noon)}° up.</p>
     <p class="muted small">A flat local frame: right for a site a few kilometres across. Solar time, not clock time. Map tiles come from OpenStreetMap when you turn the map on.</p>`;
   $("#gLine").onclick = e => { e.preventDefault(); editor.goLine(a.line); };
   // now: today's date, and solar time from the clock and the longitude (15° to the hour), not the time zone's
@@ -3336,10 +3425,15 @@ function sitePanel() {
   $("#gMap").onchange = e => { gis.map = e.target.checked; if (gis.map) gisMap(true); else { view.setMap(null); $("#mapCredit").hidden = true; gis.mapKey = ""; view.setLook({ grid: view.look.grid }); } sitePanel(); };
   $("#gSun").onchange = e => { gis.sun = e.target.checked; view.setModelLight(gisLight() || model.light); sitePanel(); };
   $("#gDate").onchange = e => { const [y, m, d] = e.target.value.split("-").map(Number); if (y) { gis.date = new Date(y, m - 1, d); view.setModelLight(gisLight() || model.light); sitePanel(); } };
-  $("#gHour").oninput = e => { gis.hour = +e.target.value; view.setModelLight(gisLight() || model.light); const s2 = sunAt(a.latitude, dayOfYear(gis.date), gis.hour); e.target.previousSibling.textContent = `Solar time ${Math.floor(gis.hour)}:${String(Math.round((gis.hour % 1) * 60)).padStart(2, "0")}`; $(".sunread").textContent = s2.up > 0 ? `Sun ${Math.round(s2.up)}° up, from the ${compass(s2.bearing)} (bearing ${Math.round(s2.bearing)}°)` : "The sun is below the horizon"; };
+  $("#gHour").oninput = e => { gis.hour = +e.target.value; view.setModelLight(gisLight() || model.light); const s2 = sunAt(a.latitude, dayOfYear(gis.date), gis.hour); e.target.previousSibling.textContent = `Solar time ${hoursText(gis.hour)}`; e.target.setAttribute("aria-valuetext", `${hoursText(gis.hour)} solar time`); $(".sunread").textContent = sunWords(s2); };
 }
+// where the sun is, in words: how high, and the side it shines from
+const sunWords = s => s.up > 0 ? `Sun ${Math.round(s.up)}° up, from the ${compass(s.bearing)} (bearing ${Math.round(s.bearing)}°)` : "The sun is below the horizon";
 function anchorHere(lat, lon, turn = 0) {
-  if (!isFinite(lat) || !isFinite(lon)) { toast("A latitude and a longitude, in degrees"); return; } undoPoint("Anchored on Earth");
+  if (!isFinite(lat) || !isFinite(lon)) { toast("A latitude and a longitude, in degrees"); return; }
+  // the same limits the model holds an anchor to, said here before a line is written that the model would refuse
+  if (Math.abs(lat) > 85 || Math.abs(lon) > 180) { toast(Math.abs(lat) > 85 && Math.abs(lon) <= 85 ? "Latitude first, then longitude: latitude is between -85 and 85" : "Latitude between -85 and 85, longitude between -180 and 180"); return; }
+  if (!isFinite(turn)) turn = 0; undoPoint("Anchored on Earth");
   const taken = editor.code.split("\n"), name = ["location", "site-anchor", "anchor-1"].find(n => !taken.some(l => new RegExp(`^\\s*${n}\\s*:`).test(l))) || freeName("anchor", taken), line = `-- where it is on Earth: its origin's latitude and longitude, and the bearing its plan's north points to\n${name} : anchor [${lat}, ${lon}, turn : ${turn}]\n`;
   if (isFolder(editor.code)) { editor.setCode(editor.code.replace(/\n*$/, "\n") + `-- ===== file site/anchor.sp\n` + line); store.set("pide.code." + doc.id, editor.code); rebuild(); }
   else { const lines = editor.code.split("\n"), at = lines.findIndex(l => /^[\w-]+\s*:\s*(part|assembly)\b/.test(l)); lines.splice(at < 0 ? lines.length : at, 0, ...line.replace(/\n$/, "").split("\n"), ""); editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); }
