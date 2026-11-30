@@ -1,4 +1,5 @@
 import { RATE_LIBRARY } from "./rates.js";
+import { setHolidays, earlyDates } from "./schedule.js";
 // Models in Sprout. A model is a Sprout program: numbers at the top, then parts and an assembly. A part is a cell
 // whose fields are its features, in order, and each field's name is what it is called; an assembly is a cell of
 // components and mates. The words for shapes, planes, features and mates are written in Sprout (VOCABULARY below) and
@@ -152,7 +153,13 @@ explode : [component by | [explode : component, by : by]]
 -- day it is planned to start and to finish (dates are written 2027-03-01), what it installs, and what must be done
 -- before it (packages and gates). started and finished are the days it really did, filled in as they happen. room
 -- is how far round what it installs the crew needs to work, in mm.
-package : [area start finish installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false construction-package : false crew : false crew-size : 1 cost : false | [package : area, start : start, finish : finish, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest, construction-package : construction-package, crew : crew, crew-size : crew-size, cost : cost]]
+package : [area start finish installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false construction-package : false crew : false crew-size : 1 cost : false not-before : false due : false hours : false | [package : area, start : start, finish : finish, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest, construction-package : construction-package, crew : crew, crew-size : crew-size, cost : cost, not-before : not-before, due : due, hours : hours]]
+-- an activity is a package whose dates the schedule works out (CPM): how many working days it takes and what it
+-- follows; it starts as soon as they let it (and no earlier than not-before, or the first date the plan knows). due
+-- is the day it must finish by: later than that is negative float, and said. Everything a package takes, it takes.
+activity : [area days installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false construction-package : false crew : false crew-size : 1 cost : false not-before : false due : false hours : false | [package : area, start : false, finish : false, days : days, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest, construction-package : construction-package, crew : crew, crew-size : crew-size, cost : cost, not-before : not-before, due : due, hours : hours]]
+-- the working calendar: Monday to Friday, less the holidays listed: calendar [[2027-07-01, 2027-08-02]]
+calendar : [holidays week : 5 | [calendar : "work", holidays : holidays, week : week]]
 -- cost: what the work itself costs (crews, equipment, materials by the day), beside the parts it installs: a number,
 -- or [low, likely, high]
 -- crew names the trade that does it ("framers") and crew-size how many are on site each working day; the Gantt then
@@ -168,6 +175,8 @@ package : [area start finish installs : [] after : [] started : false finished :
 -- and finishes-with take a wait too: starts-with [walls, 2].
 starts-with : [work | [link : "start to start", work : work]]
 finishes-with : [work | [link : "finish to finish", work : work]]
+-- finishes-after-start: it can't finish until the other has started (start to finish, as P6 has it)
+finishes-after-start : [work | [link : "start to finish", work : work]]
 days-after : [work days | [link : "finish to start", work : work, lag : days]]
 -- a gate: something that must be true before work can go on (drawings issued, steel on site), and the day it is due
 gate : [what by passed : false | [gate : what, by : by, passed : passed, kind : "constraint"]]
@@ -474,6 +483,9 @@ export function buildSprout(src, api0) {
     }
     file = Sprout.load(src, { host: { ...words, ...fromFiles, part, assembly, add, reference } });
     fileFields = Sprout.fieldsOf(file);   // works every top-level field out, in order
+    const cal = [...fileFields].map(([, v]) => v).find(v => field(v, "calendar") === "work");
+    const hol = cal && field(cal, "holidays");
+    setHolidays(cal ? (isList(hol) ? parts(hol) : hol ? [hol] : []).map(d => { if (d && typeof d.days === "number") return d.days; throw new Error(`a holiday should be a date, like 2027-07-01, not ${describe(d)}`); }) : []);
   }
   catch (e) { if (e.line === undefined) e.line = 0; throw e; }
 
@@ -651,22 +663,34 @@ export function buildSprout(src, api0) {
             A.gearings.push({ driver: driver.name, follower: follower.name, ratio: num(field(v, "ratio"), "the ratio"), code, line: fline });
           } else if (field(v, "package") !== undefined) {
             const real = k => { const x = field(v, k); return x && typeof x.days === "number" ? x.days : null; };
-            const p = { name: code, area: String(field(v, "package")), start: day(field(v, "start"), "the start"), finish: day(field(v, "finish"), "the finish"), started: real("started"), finished: real("finished"), room: num(field(v, "room"), "room"), line: fline,
+            const computed = field(v, "start") === false, nb = field(v, "not-before"), due = field(v, "due");
+            const p = { name: code, area: String(field(v, "package")), start: computed ? 0 : day(field(v, "start"), "the start"), finish: computed ? 0 : day(field(v, "finish"), "the finish"), computed, notBefore: nb && nb !== false ? day(nb, "not-before") : null, due: due && due !== false ? day(due, "the due day") : null, started: real("started"), finished: real("finished"), room: num(field(v, "room"), "room"), line: fline,
               installs: listOf(field(v, "installs")).map(c => { const comp = comps.get(field(c, "component-id")); if (!comp) throw new Error("installs takes components added above"); return comp.name; }),
               links: listOf(field(v, "after")).map(a => {
                 // a package or gate itself (finish to start), or one of the link words, which may carry a wait in working days
-                const kind = field(a, "link"), TYPES = { "finish to start": "FS", "start to start": "SS", "finish to finish": "FF" };
+                const kind = field(a, "link"), TYPES = { "finish to start": "FS", "start to start": "SS", "finish to finish": "FF", "start to finish": "SF" };
                 let work = kind ? field(a, "work") : a, lag = kind ? field(a, "lag") : 0;
                 if (kind && isList(work)) { const both = parts(work); work = both[0]; lag = both[1]; }
                 const n = workOf.get(work); if (!n) throw new Error("after takes packages and gates made above, or starts-with, finishes-with and days-after of them");
                 return { name: n, type: kind ? TYPES[kind] : "FS", lag: lag === undefined || lag === null ? 0 : num(lag, "the wait in working days") };
               }) };
             p.after = p.links.map(l => l.name);
+            if (computed) {
+              // CPM: as early as what it follows allows, from no earlier than its not-before day, or the first date
+              // the plan has (a package or gate above, or the calendar's first holiday's year)
+              const days = field(v, "days"); if (typeof days !== "number" || !(days >= 1)) throw new Error("an activity takes so many working days: activity [\"Area\", 10]");
+              const known = [...A.packages.map(x => x.start), ...A.gates.map(g => g.by)];
+              const earliest = p.notBefore !== null ? p.notBefore : known.length ? Math.min(...known) : null;
+              if (earliest === null) throw new Error("the first activity needs a day to start from: not-before : 2027-03-01 (or a gate or a dated package above it)");
+              const links = p.links.map(l => { const q = A.packages.find(x => x.name === l.name), g = !q && A.gates.find(x => x.name === l.name); return q ? { start: q.start, finish: q.finish, type: l.type, lag: l.lag } : { start: g.by, finish: g.by, gate: true }; });
+              Object.assign(p, earlyDates(Math.round(days), links, earliest));
+            }
             for (const k of ["fastest", "slowest"]) { const x = field(v, k); p[k] = typeof x === "number" && x > 0 ? x : null; }
             const cwp = field(v, "construction-package"); p.cwp = typeof cwp === "string" && cwp ? cwp : null;
             const pc = field(v, "cost"), pcs = typeof pc === "number" ? [pc, pc, pc] : isList(pc) ? parts(pc).filter(n => typeof n === "number") : [];
             p.cost = pcs.length === 3 ? { low: Math.min(...pcs), likely: pcs[1], high: Math.max(...pcs) } : pcs.length === 1 ? { low: pcs[0], likely: pcs[0], high: pcs[0] } : null;
             const crew = field(v, "crew"), size = field(v, "crew-size"); p.crew = typeof crew === "string" && crew ? crew : null; p.crewSize = typeof size === "number" && size > 0 ? size : 1;
+            const hrs = field(v, "hours"); p.hours = typeof hrs === "number" && hrs > 0 ? hrs : null;
             if (p.finish < p.start) throw new Error("a package finishes on or after the day it starts");
             if (p.finished !== null && p.started === null) throw new Error("a package that has finished has started: give it started too");
             workOf.set(v, code); A.packages.push(p);

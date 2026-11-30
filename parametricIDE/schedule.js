@@ -8,7 +8,29 @@ export const isoDay = s => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(Strin
 
 // working days: Monday to Friday. workdays(d) counts them up to and including day d, so a difference of two is the
 // working days between (1 January 1970 was a Thursday).
-export const workdays = d => { const n = d + 1, weeks = Math.floor(n / 7); let count = weeks * 5; for (let i = weeks * 7; i < n; i++) { const dow = (i + 4) % 7; if (dow >= 1 && dow <= 5) count++; } return count; };
+// Holidays (the model's calendar) are taken off: setHolidays is called with the calendar's days before a plan is worked.
+let HOLIDAYS = [];
+export const setHolidays = days => { HOLIDAYS = [...new Set(days || [])].filter(d => { const w = (d + 4) % 7; return w >= 1 && w <= 5; }).sort((a, b) => a - b); };
+export const holidays = () => HOLIDAYS.slice();
+const weekdays = d => { const n = d + 1, weeks = Math.floor(n / 7); let count = weeks * 5; for (let i = weeks * 7; i < n; i++) { const dow = (i + 4) % 7; if (dow >= 1 && dow <= 5) count++; } return count; };
+export const workdays = d => { let c = weekdays(d); if (HOLIDAYS.length) for (const h of HOLIDAYS) { if (h > d) break; c--; } return c; };
+// the day of the n-th working day (the inverse of workdays)
+export const workDayAt = n => { let d = Math.floor(n / 5) * 7 - 4; while (workdays(d) < n) d++; return d; };
+// CPM's forward pass for one activity: its early start and finish, from what it follows, as days. links:
+// [{ start, finish, type, lag }] of what it follows (dates already worked out, or a gate's by as both), earliest: a
+// no-earlier-than day or the data date. Lengths and waits are in working days.
+export function earlyDates(days, links, earliest) {
+  let es = workdays(earliest - 1) + 1;   // working-day number of the first working day on or after earliest
+  for (const l of links) {
+    const qs = workdays(l.start - 1) + 1, qf = workdays(l.finish), lag = l.lag || 0;
+    if (l.gate) es = Math.max(es, workdays(l.finish) + 1);
+    else if (l.type === "SS") es = Math.max(es, qs + lag);
+    else if (l.type === "FF") es = Math.max(es, qf + lag - days + 1);
+    else if (l.type === "SF") es = Math.max(es, qs + lag - days + 1);
+    else es = Math.max(es, qf + 1 + lag);
+  }
+  return { start: workDayAt(es), finish: workDayAt(es + days - 1) };
+}
 
 // the plan as a whole: its span, each package's length and slack in working days, the critical ones, and what is out
 // of order. The planned dates are taken as given (as a scheduling tool leaves them); slack is how many working days
@@ -28,10 +50,18 @@ export function plan(asm) {
     latest.set(p.name, workdays(last));   // guards a loop; the bridge only lets a package come after ones made above it
     // by the kind of link: finish to start, it must end before the follower's latest start (less any wait); start to
     // start, it must start by then, so it may end its own length later; finish to finish, it ends by the follower's end
-    const f = Math.min(workdays(last), ...followers.get(p.name).map(({ q, type, lag }) => type === "SS" ? lateFinish(q) - length(q) - lag + length(p) : type === "FF" ? lateFinish(q) - lag : lateFinish(q) - length(q) - lag));
+    const f = Math.min(workdays(last), ...followers.get(p.name).map(({ q, type, lag }) => type === "SS" ? lateFinish(q) - length(q) - lag + length(p) : type === "FF" ? lateFinish(q) - lag : type === "SF" ? lateFinish(q) - lag + length(p) - 1 : lateFinish(q) - length(q) - lag));
     latest.set(p.name, f); return f;
   };
-  const rows = packages.map(p => ({ ...p, days: length(p), slack: lateFinish(p) - workdays(p.finish) }));
+  // free float: how far it could slip without moving anything that follows it (total float, slack, moves the end)
+  const freeFloat = p => {
+    const fs = followers.get(p.name); if (!fs.length) return workdays(last) - workdays(p.finish);
+    return Math.max(0, Math.min(...fs.map(({ q, type, lag }) => {
+      const ps = workdays(p.start - 1) + 1, pf = workdays(p.finish), qs = workdays(q.start - 1) + 1, qf = workdays(q.finish);
+      return type === "SS" ? qs - lag - ps : type === "FF" ? qf - lag - pf : type === "SF" ? qf - lag - ps : qs - 1 - lag - pf;
+    })));
+  };
+  const rows = packages.map(p => ({ ...p, days: length(p), slack: lateFinish(p) - workdays(p.finish), free: freeFloat(p) }));
   for (const r of rows) r.critical = r.slack <= 0;
   // out of order: starting before something it comes after is planned to finish, or before a gate is due
   const problems = [];
@@ -40,10 +70,13 @@ export function plan(asm) {
     const x = by.get(a); if (!x) continue;
     if (isGate(x)) { if (p.start < x.by) problems.push({ kind: "gate", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to start ${dayText(p.start, false)}, before ${x.name} is due (${dayText(x.by, false)})` }); }
     else if (type === "SS") { if (p.start < x.start || workdays(p.start - 1) - workdays(x.start - 1) < lag) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to start ${dayText(p.start, false)}, before ${x.name} starts (${dayText(x.start, false)})${waits(lag)}` }); }
+    else if (type === "SF") { if (p.finish < x.start || workdays(p.finish) - workdays(x.start - 1) < lag) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to finish ${dayText(p.finish, false)}, before ${x.name} starts` }); }
     else if (type === "FF") { if (p.finish < x.finish || workdays(p.finish) - workdays(x.finish) < lag) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to finish ${dayText(p.finish, false)}, before ${x.name} finishes (${dayText(x.finish, false)})${waits(lag)}` }); }
     else if (p.start <= x.finish || workdays(p.start - 1) - workdays(x.finish) < lag) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to start ${dayText(p.start, false)}, before ${x.name} finishes (${dayText(x.finish, false)})${waits(lag)}` });
   }
-  return { first, last, days: last - first + 1, rows, gates, by, problems, risks: (asm.risks || []).filter(r => r.on), drivers: asm.drivers || [] };
+  // due dates (finish no later than): a package planned to finish after its due day has negative float, said plainly
+  for (const p of packages) if (p.due !== null && p.due !== undefined && p.finish > p.due) problems.push({ kind: "due", a: p.name, b: null, line: p.line, text: `${p.name} finishes ${dayText(p.finish, false)}, ${workdays(p.finish) - workdays(p.due)} working days after it is due (${dayText(p.due, false)})` });
+  return { first, last, days: last - first + 1, rows, gates, by, problems, holidays: holidays(), risks: (asm.risks || []).filter(r => r.on), drivers: asm.drivers || [] };
 }
 
 // where a package stands on a day. By the plan: not started, in progress, done. By what really happened (started and
@@ -176,8 +209,8 @@ export function morning(pl, day) {
 // ---- the plan as a distribution (ACE): each package's length drawn from fastest, likely (as planned) and slowest
 // working days, many times over; each run walks the links forward, so a slow package pushes what waits for it. The
 // finish becomes a spread: P50 and P80 are the days by which half and four in five of the runs have finished.
-const workDayAt = n => { let d = Math.floor(n / 5) * 7 - 4; while (workdays(d) < n) d++; return d; };   // the day of the n-th working day
 export function forecast(pl, runs = 2000, seed = 1) {
+  if (pl.holidays) setHolidays(pl.holidays);   // in a worker, the calendar comes with the plan
   let s = seed >>> 0; const random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const tri = (a, m, b) => { if (b <= a) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
   const rows = pl.rows, assumed = rows.filter(p => p.fastest === null || p.fastest === undefined || p.slowest === null || p.slowest === undefined).length;
@@ -198,6 +231,7 @@ export function forecast(pl, runs = 2000, seed = 1) {
         if (!finish.has(q.name)) continue;
         if (l.type === "SS") st = Math.max(st, start.get(q.name) + (l.lag || 0));
         else if (l.type === "FF") st = Math.max(st, finish.get(q.name) + (l.lag || 0) - len + 1);
+        else if (l.type === "SF") st = Math.max(st, start.get(q.name) + (l.lag || 0) - len + 1);
         else st = Math.max(st, finish.get(q.name) + 1 + (l.lag || 0));
       }
       start.set(p.name, st); finish.set(p.name, st + len - 1);

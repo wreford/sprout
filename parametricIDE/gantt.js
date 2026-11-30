@@ -157,10 +157,10 @@ export function toXER(pl, project = "XTRUD", costs = null) {
   areas.forEach((a, i) => L.push(["%R", wbs.get(a), 1, "N", i + 1, a.split(" ")[0].slice(0, 20), a, 99].join("\t")));
   const cwpNode = new Map(); let next = 500;
   for (const r of rows) if (r.kind === "package" && r.cwp && !cwpNode.has(r.area + "|" + r.cwp)) { const id2 = next++; cwpNode.set(r.area + "|" + r.cwp, id2); L.push(["%R", id2, 1, "N", id2 - 499, r.cwp.split(" ")[0].slice(0, 20), r.cwp, wbs.get(r.area)].join("\t")); }
-  L.push("%T\tTASK", "%F\ttask_id\tproj_id\twbs_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\ttarget_start_date\ttarget_end_date\tact_start_date\tact_end_date\ttotal_float_hr_cnt");
+  L.push("%T\tTASK", "%F\ttask_id\tproj_id\twbs_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\ttarget_start_date\ttarget_end_date\tact_start_date\tact_end_date\ttotal_float_hr_cnt\tfree_float_hr_cnt");
   for (const r of rows) {
     const gate = r.kind === "gate", status = gate ? (r.passed ? "TK_Complete" : "TK_NotStart") : r.finished !== null ? "TK_Complete" : r.started !== null ? "TK_Active" : "TK_NotStart";
-    L.push(["%R", id.get(r.name), 1, gate ? 99 : (r.cwp && cwpNode.get(r.area + "|" + r.cwp)) || wbs.get(r.area), r.name, gate ? r.what : r.area, gate ? "TT_FinMile" : "TT_Task", status, gate ? 0 : r.days * 8, xerDate(r.start), xerDate(r.finish), gate ? "" : xerDate(r.started), gate ? (r.passed ? xerDate(r.by) : "") : xerDate(r.finished), gate ? "" : r.slack * 8].join("\t"));
+    L.push(["%R", id.get(r.name), 1, gate ? 99 : (r.cwp && cwpNode.get(r.area + "|" + r.cwp)) || wbs.get(r.area), r.name, gate ? r.what : r.area, gate ? "TT_FinMile" : "TT_Task", status, gate ? 0 : r.days * 8, xerDate(r.start), xerDate(r.finish), gate ? "" : xerDate(r.started), gate ? (r.passed ? xerDate(r.by) : "") : xerDate(r.finished), gate ? "" : r.slack * 8, gate || r.free === undefined ? "" : r.free * 8].join("\t"));
   }
   L.push("%T\tTASKPRED", "%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_type\tlag_hr_cnt");
   let n = 1; for (const r of rows) if (r.kind === "package") for (const l of (r.links || r.after.map(name => ({ name, type: "FS", lag: 0 })))) if (id.has(l.name)) L.push(["%R", n++, id.get(r.name), id.get(l.name), 1, "PR_" + l.type, l.lag * 8].join("\t"));

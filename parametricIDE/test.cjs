@@ -1110,6 +1110,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const cyl = Math.PI * 100 * 100, rod = Math.PI * 36 * 30;
   ok(five.shell === 240000 - 94 * 54 * 37 && five.rib === 82560 + 92 * 62 / 2 * 6 && Math.abs(five.sweep - cyl) / cyl < 0.02 && Math.abs(five.draft - 218227) < 100 && five.thread < rod - 300 && five.thread > rod - 2000,
     `shell (${five.shell} mm³, a 3 mm wall open on top), rib (${five.rib}, the gusset's triangle exactly), sweep (${five.sweep}), draft (${five.draft}, the frustum), thread (${five.thread}, an M12 groove cut from the rod)`);
+  // CPM (P6): activities with lengths whose dates the plan works out from their links (finish to start with a wait,
+  // start to start, start to finish), a gate, a holiday in the calendar; free float beside total; a due day missed said
+  const cpm = await page.evaluate(async code => {
+    const sl = ms => new Promise(r => setTimeout(r, ms)); PIDE.setCode(code); await sl(500);
+    if (PIDE.broken) return { broken: String(PIDE.broken.message) };
+    const iso = d => new Date(d * 864e5).toISOString().slice(5, 10);
+    const rows = PIDE.schedule.rows.map(r => r.name + " " + iso(r.start) + ".." + iso(r.finish) + " " + r.slack + "/" + r.free).join(", ");
+    const xer = PIDE.toXER(); localStorage.removeItem("pide.code.blank");
+    return { rows, problems: PIDE.schedule.problems.map(p => p.text), sf: /PR_SF/.test(xer), ff: /free_float_hr_cnt/.test(xer) };
+  }, 'site-calendar : calendar [[2027-03-15]]\nslab : part "Slab"\n  body : extrude [rect [100, 100], 10]\njob : assembly "Job"\n  s1 : add slab\n  g : fixed s1\n  permit-ok : permit ["building permit", 2027-03-01, passed : true]\n  dig : activity ["A", 5, after : [permit-ok]]\n  forms : activity ["A", 3, after : [dig]]\n  pour : activity ["A", 1, after : [days-after [forms, 2]], installs : [s1], due : 2027-03-12]\n  rebar : activity ["A", 2, after : [starts-with [forms, 1]]]\n  cure : activity ["A", 7, after : [pour]]\n  strip : activity ["B", 2, after : [finishes-after-start [cure]]]\n');
+  ok(cpm.rows === "dig 03-02..03-08 0/0, forms 03-09..03-11 0/0, pour 03-17..03-17 0/0, rebar 03-10..03-11 10/10, cure 03-18..03-26 0/0, strip 03-17..03-18 6/6" && cpm.problems.length === 1 && /2 working days after it is due/.test(cpm.problems[0]) && cpm.sf && cpm.ff,
+    `CPM works the dates out: ${cpm.rows} (total/free float); the holiday on 15 March is skipped; "${(cpm.problems || [])[0]}"; XER carries PR_SF and free float`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));
