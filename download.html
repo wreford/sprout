@@ -7,13 +7,13 @@
 <meta name="description" content="The whole of TaskIAP as a folder: open it from a double-click, inside a firewall or with no network.">
 <link rel="canonical" href="https://taskiap.com/download.html">
 <link rel="alternate" type="application/rss+xml" title="TaskIAP journal" href="/feed.xml">
-<meta property="og:type" content="article"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="Download TaskIAP"><meta property="og:description" content="The whole of TaskIAP as a folder: open it from a double-click, inside a firewall or with no network.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="Download TaskIAP"><meta property="og:description" content="The whole of TaskIAP as a folder: open it from a double-click, inside a firewall or with no network.">
 <meta property="og:image" content="https://taskiap.com/notes/img/_site.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://taskiap.com/download.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#3d3d3d">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="apple-touch-icon" href="/icons/home-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 
@@ -47,25 +47,32 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:13px;border-top:1px sol
 .about ul{padding-left:20px}</style>
 </head>
 <body>
-<header class="bar"><a href="/"><i aria-hidden="true"></i>TaskIAP</a><nav aria-label="Site"><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html">Journal</a></nav></header>
+<header class="bar"><a href="/"><i aria-hidden="true"></i>TaskIAP</a><nav aria-label="Site"><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html">Journal</a></nav></header>
 <main class="about">
 <h1>Take it with you</h1>
 <p>The site as one zip: the journal and its search, the Bootcamp, Xtrůd and the planning room. (The games and experiments stay online.) Unzip it anywhere, open <b>START HERE.html</b>, and it runs from the folder. You don't need a network, an install or an account, so you can pass it around where taskiap.com is blocked.</p>
-<div class="dl"><button class="btn" id="go">Download the site</button><progress id="bar" max="1" value="0" hidden></progress><small id="say">Built in your browser from the live site, so it's always current. About <span id="size">20</span> MB.</small></div>
+<div class="dl"><button class="btn" id="go">Download the site</button><progress id="bar" max="1" value="0" hidden aria-label="Gathering the site's files"></progress><small id="say" role="status" aria-live="polite">Built in your browser from the live site, so it's always current. About <span id="size">7</span> MB.</small></div>
 <p>What it can't do without the internet: show the map tiles under a model, use the web fonts (your browser's own fonts stand in), fetch Wikipedia summaries in the Bootcamp, or follow links to other sites. Phones joining a planning room from somewhere else go through taskiap.com.</p>
 <p>Your work stays in the browser on the computer you use, as it does online. If a strict browser policy stops a page working from the file, the folder has a one-click launcher for Windows, macOS and Linux. It serves the folder on <code>localhost</code> instead.</p>
 </main>
+<script>
+// the downloaded copy has this page too, but it can't build itself from files (and modules don't load from a file):
+// it points to the live page instead of a button that does nothing
+if (location.protocol === "file:") { var go = document.getElementById("go"), say = document.getElementById("say"); go.disabled = true; say.textContent = "This is the downloaded copy, so it can't build a new one from here. "; var a = document.createElement("a"); a.href = "https://taskiap.com/download.html"; a.textContent = "Download the latest from taskiap.com →"; say.appendChild(a); }
+</script>
 <script type="module">
 import { rewriteHTML, rewriteCSS, inlineFonts, linksIn, isText, IN_SCOPE, README, START_HTML, SERVE_PS1, SERVE_CMD, SERVE_SH } from "./offline/site.js";
 import { zip } from "./parametricIDE/zip.js";
 const $ = s => document.querySelector(s), say = t => $("#say").textContent = t, bar = $("#bar");
-const get = async p => { const r = await fetch("./" + p.split("/").map(encodeURIComponent).join("/"), { cache: "no-cache" }); if (!r.ok) throw new Error(p + ": " + r.status); return new Uint8Array(await r.arrayBuffer()); };
+// a file that doesn't come is asked for twice more, a moment apart: on a flaky connection one dropped request
+// shouldn't leave a page out of the zip
+const get = async (p, tries = 3) => { for (let t = 1; ; t++) { try { const r = await fetch("./" + p.split("/").map(encodeURIComponent).join("/"), { cache: "no-cache" }); if (!r.ok) throw new Error(p + ": " + r.status); return new Uint8Array(await r.arrayBuffer()); } catch (e) { if (t >= tries) throw e; await new Promise(w => setTimeout(w, 400 * t)); } } };
 fetch("./offline/manifest.json").then(r => r.json()).then(m => { $("#size").textContent = Math.round((m.files.reduce((t, f) => t + f.size, 0) * 0.55 + 2.4e6) / 1e6); }).catch(() => {});
 // the whole site, as a folder that runs from a double-click (offline/site.js says how each file is changed)
 async function build() {
   const m = await (await fetch("./offline/manifest.json", { cache: "no-cache" })).json(), want = [...m.files.map(f => f.path), ...m.offline], got = new Map(), dec = new TextDecoder(), has = p => got.has(p) || want.includes(p);
-  bar.hidden = false; let done = 0;
-  const pull = async p => { if (got.has(p)) return; got.set(p, null); try { got.set(p, await get(p)); } catch (e) { got.delete(p); } done++; bar.max = Math.max(want.length, got.size); bar.value = done; say(`Gathering ${done} of ${bar.max}: ${p}`); };
+  bar.hidden = false; let done = 0; const missed = [];
+  const pull = async p => { if (got.has(p)) return; got.set(p, null); try { got.set(p, await get(p)); } catch (e) { got.delete(p); if (want.includes(p)) missed.push(p); } done++; bar.max = Math.max(want.length, got.size); bar.value = done; say(`Gathering ${done} of ${bar.max}: ${p}`); };
   for (let i = 0; i < want.length; i += 8) await Promise.all(want.slice(i, i + 8).map(pull));
   // pages written since the list was made: follow the journal's links one step further
   const extra = []; for (const [p, b] of got) if (b && /\.html$/.test(p)) for (const q of linksIn(p, dec.decode(b))) if (!has(q) && IN_SCOPE(q) && /^(notes|tag|category)\/|^all(-\d+)?\.html$/.test(q)) extra.push(q);
@@ -80,9 +87,13 @@ async function build() {
   files.push({ name: "TaskIAP/START HERE.html", data: START_HTML }, { name: "TaskIAP/README.txt", data: README(when).replace(/\n/g, "\r\n") }, { name: "TaskIAP/serve.ps1", data: SERVE_PS1 }, { name: "TaskIAP/Start TaskIAP (Windows).cmd", data: SERVE_CMD }, { name: "TaskIAP/Start TaskIAP (Mac).command", data: SERVE_SH }, { name: "TaskIAP/start-taskiap.sh", data: SERVE_SH });
   say(`Zipping ${files.length} files…`); const blob = await zip(files);
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `TaskIAP-${when}.zip`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  say(`Done: ${files.length} files, ${(blob.size / 1e6).toFixed(1)} MB. Unzip it and open START HERE.html.`); bar.value = bar.max; window.TASKIAP_ZIP = blob; return blob;
+  say(`Done: ${files.length} files, ${(blob.size / 1e6).toFixed(1)} MB. Unzip it and open START HERE.html.` + (missed.length ? ` ${missed.length} file${missed.length === 1 ? "" : "s"} couldn't be fetched and ${missed.length === 1 ? "is" : "are"} missing (${missed.slice(0, 3).join(", ")}${missed.length > 3 ? "…" : ""}); try again for a complete copy.` : "")); bar.value = bar.max; window.TASKIAP_ZIP = blob; return blob;
 }
-$("#go").onclick = async () => { $("#go").disabled = true; try { await build(); } catch (e) { say("That didn't work: " + e.message); } $("#go").disabled = false; };
+// leaving mid-build loses it, so the browser asks first
+const stay = e => { e.preventDefault(); e.returnValue = ""; };
+$("#go").onclick = async () => { $("#go").disabled = true; $("#go").textContent = "Building the zip…"; addEventListener("beforeunload", stay);
+  try { await build(); } catch (e) { say("That didn't work: " + e.message + ". Check the connection and try again."); }
+  removeEventListener("beforeunload", stay); $("#go").disabled = false; $("#go").textContent = "Download the site"; };
 window.TASKIAP_BUILD = build;
 </script>
 
