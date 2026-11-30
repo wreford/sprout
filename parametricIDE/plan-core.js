@@ -29,16 +29,21 @@ export function packetOf(sched, { title, doc, code, rates, authorities }) {
 
 // ---- the calendar: working days (Monday to Friday, or six or seven days) less the holidays
 export function calendar(week = 5, holidays = []) {
-  const off = new Set(holidays), dow = d => (((d % 7) + 7) % 7 + 3) % 7;   // 0 Monday … 6 Sunday (day 0, 1970-01-01, was a Thursday)
+  // a week of no working days would leave no day to work on: anything but one to seven is taken as five
+  week = Math.round(+week); if (!(week >= 1 && week <= 7)) week = 5;
+  const off = new Set(holidays || []), dow = d => (((d % 7) + 7) % 7 + 3) % 7;   // 0 Monday … 6 Sunday (day 0, 1970-01-01, was a Thursday)
   const works = d => dow(d) < week && !off.has(d);
   // a table over a window of days: how many working days come before each day, and the working days in order, so
   // "n working days on" and "working days between" are a lookup, not a walk. It grows when asked outside the window.
   let lo = 0, hi = -1, before = new Int32Array(0), W = new Int32Array(0);
-  const ensure = (a, b) => { if (a >= lo && b <= hi) return; const nlo = Math.min(a, hi < lo ? a : lo) - 400, nhi = Math.max(b, hi) + 400, n = nhi - nlo + 2; before = new Int32Array(n); const w = [];
+  // the margin grows with the window, so a long plan walked day by day rebuilds the table a few times, not once per 400 days
+  const ensure = (a, b) => { if (a >= lo && b <= hi) return; const pad = Math.max(400, hi - lo), nlo = Math.min(a, hi < lo ? a : lo) - (a < lo || hi < lo ? pad : 0), nhi = Math.max(b, hi) + (b > hi || hi < lo ? pad : 0), n = nhi - nlo + 2; before = new Int32Array(n); const w = [];
     for (let d = nlo, k = 0; d <= nhi + 1; d++) { before[d - nlo] = k; if (works(d) && d <= nhi) { w.push(d); k++; } } W = Int32Array.from(w); lo = nlo; hi = nhi; };
   const index = d => { ensure(d, d); return before[d - lo]; };   // working days before d (in the window)
-  const next = d => { ensure(d, d + 30); let i = before[d - lo]; if (i >= W.length) { ensure(d, d + 400); i = before[d - lo]; } return W[i]; };
-  const prev = d => { ensure(d - 30, d); let i = before[d + 1 - lo] - 1; if (i < 0) { ensure(d - 400, d); i = before[d + 1 - lo] - 1; } return W[i]; };
+  // a long run of holidays (a winter shutdown, a strike) can outlast the window: it grows, up to ten years, until a
+  // working day turns up
+  const next = d => { ensure(d, d + 30); let i = before[d - lo]; for (let span = 400; i >= W.length && span <= 3700; span *= 3) { ensure(d, d + span); i = before[d - lo]; } return W[i]; };
+  const prev = d => { ensure(d - 30, d); let i = before[d + 1 - lo] - 1; for (let span = 400; i < 0 && span <= 3700; span *= 3) { ensure(d - span, d); i = before[d + 1 - lo] - 1; } return W[i]; };
   const add = (d, n) => { d = next(d); let i = before[d - lo] + n; if (i < 0 || i >= W.length) { ensure(Math.min(d, d + n * 2) - 30, Math.max(d, d + n * 2) + 30); i = before[d - lo] + n; } return W[i]; };   // n working days on
   const between = (a, b) => { ensure(Math.min(a, b), Math.max(a, b)); return before[b - lo] - before[a - lo]; };
   const at = i => W[i];   // the i-th working day of the window (after index())
@@ -52,12 +57,20 @@ export const isoDay = s => Math.round(Date.parse(s + "T00:00:00Z") / 864e5);
 // for each: es and ef (calendar days), late start and finish against the target (the latest due of a milestone, or the
 // finish), float in working days, and whether it is critical; the finish, and the milestones met or missed
 export function cpm(acts, gates, start, cal, { target = null } = {}) {
-  const by = new Map(acts.map(a => [a.n, a])), gate = new Map((gates || []).map(g => [g.n, g])), out = new Map(), order = [], seen = new Set(), busy = new Set();
-  const visit = a => { if (seen.has(a.n)) return; if (busy.has(a.n)) throw new Error(`${a.n} waits for itself (a loop through ${[...busy].join(" → ")})`); busy.add(a.n); for (const [p] of a.l || []) if (by.has(p)) visit(by.get(p)); busy.delete(a.n); seen.add(a.n); order.push(a); };
-  for (const a of acts) visit(a);
+  const by = new Map(acts.map(a => [a.n, a])), gate = new Map((gates || []).map(g => [g.n, g])), out = new Map(), order = [], seen = new Set();
+  // predecessors first, walked with a stack of our own rather than recursion, so a chain of thousands of activities
+  // (a big P6 import) can't run the browser out of stack; a loop is named by the work in it, not all the work walked
+  // on the way there
+  for (const root of acts) { if (seen.has(root.n)) continue; const path = [root], at = [0], on = new Set([root.n]);
+    while (path.length) { const a = path[path.length - 1], ls = a.l || [];
+      if (at[at.length - 1] < ls.length) { const p = ls[at[at.length - 1]++][0]; if (!by.has(p) || seen.has(p)) continue;
+        if (on.has(p)) { const names = path.map(x => x.n); throw new Error(`${p} waits for itself (a loop through ${[...names.slice(names.indexOf(p)), p].join(" → ")})`); }
+        const q = by.get(p); path.push(q); at.push(0); on.add(p); continue; }
+      path.pop(); at.pop(); on.delete(a.n); if (!seen.has(a.n)) { seen.add(a.n); order.push(a); } } }
   const s0 = cal.next(start);
   for (const a of order) {
-    const d = a.m ? 0 : Math.max(1, Math.round(a.d)); let es = cal.next(a.nb != null ? Math.max(a.nb, s0) : s0);
+    // a duration that isn't a number (a blank cell in an import) is a day, not a date of NaN that spreads to everything after it
+    const d = a.m ? 0 : Number.isFinite(+a.d) ? Math.max(1, Math.round(+a.d)) : 1; let es = cal.next(a.nb != null ? Math.max(a.nb, s0) : s0);
     for (const [p, type, lag] of a.l || []) {
       if (gate.has(p)) { es = Math.max(es, cal.next(gate.get(p).by + 1)); continue; }   // work waits for the day after a gate's date (passed or not, as Xtrůd has it)
       const q = out.get(p); if (!q) continue;
@@ -70,7 +83,7 @@ export function cpm(acts, gates, start, cal, { target = null } = {}) {
     es = cal.next(es); const ef = d === 0 ? es : cal.add(es, d - 1);
     out.set(a.n, { n: a.n, d, es, ef, m: !!a.m });
   }
-  const finish = Math.max(...[...out.values()].map(r => r.ef));
+  const finish = out.size ? Math.max(...[...out.values()].map(r => r.ef)) : s0;   // no work at all finishes the day it starts
   const tgt = target ?? finish;   // float against the plan's own finish: the critical path; each milestone's due is checked on its own
   // backward: each finishes in time for what follows (FS), the last by the target
   const succ = new Map(acts.map(a => [a.n, []])); for (const a of acts) for (const [p, type, lag] of a.l || []) if (succ.has(p)) succ.get(p).push([a.n, type || "FS", lag || 0]);
@@ -79,10 +92,11 @@ export function cpm(acts, gates, start, cal, { target = null } = {}) {
     for (const [s, type, lag] of succ.get(a.n)) { const q = out.get(s); if (!q) continue;
       if (type === "SS") lf = Math.min(lf, cal.add(cal.add(q.ls, -lag), Math.max(0, r.d - 1)));
       else if (type === "FF") lf = Math.min(lf, cal.add(q.lf, -lag));
-      else if (type === "FS") lf = Math.min(lf, cal.add(q.ls, -lag - 1)); }
+      else if (type === "SF") lf = Math.min(lf, cal.add(cal.add(q.lf, -lag), Math.max(0, r.d - 1)));   // it must start by the day the follower may finish
+      else lf = Math.min(lf, cal.add(q.ls, -lag - 1)); }
     r.lf = lf; r.ls = r.d === 0 ? lf : cal.add(lf, -(r.d - 1)); r.float = cal.between(r.es, r.ls); r.critical = r.float <= 0;
   }
-  const milestones = acts.filter(a => a.m).map(a => { const r = out.get(a.n); return { n: a.n, at: r.ef, due: a.due, late: a.due != null ? Math.max(0, cal.between(a.due, r.ef)) : 0 }; });
+  const milestones = acts.filter(a => a.m).map(a => { const r = out.get(a.n); return { n: a.n, at: r.ef, due: a.due, late: a.due != null && r.ef > a.due ? Math.max(1, cal.between(a.due, r.ef)) : 0 }; });   // a due date on a weekend, met on the Monday after, is still missed
   return { rows: out, finish, target: tgt, late: Math.max(0, ...milestones.map(m => m.late)), milestones, order: order.map(a => a.n) };
 }
 
@@ -91,19 +105,24 @@ export function sessionActs(packet, state) {
   return packet.acts.map(a => { const s = (state && state.acts && state.acts[a.n]) || {}, needs = s.needs, ov = s.overlap || {};
     const l = needs ? needs.map(n => ov[n] != null ? [n, "SS", ov[n]] : (a.l.find(x => x[0] === n) || [n, "FS", 0])) : a.l.map(x => ov[x[0]] != null ? [x[0], "SS", ov[x[0]]] : x);
     const held = (s.constraints || []).filter(c => !c.cleared && c.by != null).map(c => c.by + 1);   // an open constraint holds the work until the day after it is cleared
-    return { ...a, d: s.days ?? a.d, k: s.crewSize ?? a.k, l, nb: held.length ? Math.max(a.nb ?? -Infinity, ...held) : a.nb }; });
+    // a piece moved later on the wall (a sticky note dragged a week on) starts no sooner than the day it was moved to;
+    // moved back to where nothing holds it, it is null again and starts when its work before it lets it
+    const nb0 = s.notBefore != null ? s.notBefore : a.nb;
+    return { ...a, d: s.days ?? a.d, k: s.crewSize ?? a.k, l, nb: held.length ? Math.max(nb0 ?? -Infinity, ...held) : nb0 }; });
 }
 // a Monte Carlo of the room's plan: each piece of work drawn between its fastest and slowest (triangular; without
 // them, a little faster to rather slower), the critical path worked out each run. Returns each milestone's chance of
 // making its due date, and the P50 and P80 finish
 export function chances(acts, gates, start, cal, runs = 400, seed = 7) {
+  runs = Math.max(1, Math.round(runs) || 1);
   let x = seed >>> 0 || 1; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
-  const tri = (a, m, b) => { if (b <= a) return m; const u = rnd(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
+  // fastest above the likely, or slowest below it (as a hand-typed estimate can be), is read in order, not as NaN
+  const tri = (a, m, b) => { if (a > b) [a, b] = [b, a]; m = Math.min(b, Math.max(a, m)); if (b <= a) return m; const u = rnd(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
   // compiled once: the order, each link as (predecessor, kind, lag), each earliest start, all in working-day numbers
   const order = cpm(acts, gates, start, cal).order, by = new Map(acts.map(a => [a.n, a])), ix = new Map(order.map((n, i) => [n, i])), n = order.length;
   const gate = new Map((gates || []).map(g => [g.n, g])), s0 = cal.next(start), base = cal.index(s0);
   const D0 = new Float64Array(n), F = new Float64Array(n), S = new Float64Array(n), M = new Uint8Array(n), E0 = new Int32Array(n), from = [0], LP = [], LT = [], LL = [];
-  order.forEach((name, i) => { const a = by.get(name); M[i] = a.m ? 1 : 0; D0[i] = a.d; F[i] = a.f ?? Math.max(1, a.d * 0.9); S[i] = a.s ?? a.d * 1.3;
+  order.forEach((name, i) => { const a = by.get(name); M[i] = a.m ? 1 : 0; D0[i] = Number.isFinite(+a.d) ? +a.d : 1; F[i] = a.f ?? Math.max(1, D0[i] * 0.9); S[i] = a.s ?? D0[i] * 1.3;
     let e = cal.index(cal.next(a.nb != null ? Math.max(a.nb, s0) : s0)) - base;
     for (const [p, type, lag] of a.l || []) { if (gate.has(p)) { e = Math.max(e, cal.index(cal.next(gate.get(p).by + 1)) - base); continue; } if (!ix.has(p)) continue; LP.push(ix.get(p)); LT.push({ SS: 1, FF: 2, SF: 3 }[type] || 0); LL.push(lag || 0); }
     E0[i] = e; from.push(LP.length); });
