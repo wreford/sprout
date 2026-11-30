@@ -807,7 +807,7 @@ function inWorker(kind, input, runs, seed, extra = null) {
   if (!fmc) { fmc = new Worker("./fmc-worker.js", { type: "module" }); fmc.onmessage = ({ data }) => { const w = fmcWaiting.get(data.id); fmcWaiting.delete(data.id); if (w) data.error ? w.no(new Error(data.error)) : w.ok(data.result); }; }
   const id = fmcNext++; return new Promise((ok, no) => { fmcWaiting.set(id, { ok, no }); fmc.postMessage({ id, kind, input, runs, seed, extra }); });
 }
-const BIG = 300;   // packages (or estimate lines) past which the dice are thrown in the worker
+const BIG = location.protocol === "file:" ? Infinity : 300;   // packages (or estimate lines) past which the dice are thrown in the worker (not from a file: browsers won't start a worker from one)
 // ---- the estimate: priced parts measured off the model, then allowances and markups. The panel lists every line,
 // says what is not priced, and saves the estimate as a CSV or as Sprout.
 let estimated = null;

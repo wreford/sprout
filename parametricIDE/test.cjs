@@ -1328,6 +1328,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `accountability: the warehouse is at Shape with all its evidence, ${acc.items} things each with one owner; walls-on is over its owner's authority and the project manager signs; deciding Shape go moves it to Build`);
   ok(acc.qsMissing === 0 && acc.qsItems >= 7 && acc.qsAt === "Frame", `and a QuickStart bridge comes with an owner for all ${acc.qsItems} things, at the Frame gate`);
 
+  // the site to take away: the offline bundles are as new as their sources (run tools/offline/build.mjs when not),
+  // and the download page builds a zip of the main site that carries them, and none of the experiments
+  { const fs = require("fs"), crypto = require("crypto"), root = path.resolve(__dirname, ".."), m = JSON.parse(fs.readFileSync(path.join(root, "offline/manifest.json"), "utf8"));
+    const h = crypto.createHash("sha256"); for (const f of [...m.bundleInputs].sort()) { h.update(f); h.update(fs.readFileSync(path.join(root, f))); }
+    ok(h.digest("hex").slice(0, 16) === m.bundleHash, "offline: Xtrůd's and the planning room's offline bundles are built from the code as it is (if not: node tools/offline/build.mjs)");
+    await page.goto(BASE + "../download.html"); await page.waitForFunction(() => window.TASKIAP_BUILD, null, { timeout: 15000 });
+    const z = await page.evaluate(async () => { const blob = await TASKIAP_BUILD(), u = new Uint8Array(await blob.arrayBuffer()), names = []; const dv = new DataView(u.buffer);
+      for (let i = u.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { let at = dv.getUint32(i + 16, true); const n = dv.getUint16(i + 10, true); for (let k = 0; k < n; k++) { const ln = dv.getUint16(at + 28, true), ex = dv.getUint16(at + 30, true), cm = dv.getUint16(at + 32, true); names.push(new TextDecoder().decode(u.subarray(at + 46, at + 46 + ln))); at += 46 + ln + ex + cm; } break; }
+      return { mb: blob.size / 1e6, names }; });
+    const has = n => z.names.includes("TaskIAP/" + n);
+    ok(z.mb > 1.5 && z.mb < 12 && has("START HERE.html") && has("index.html") && has("parametricIDE/index.html") && has("parametricIDE/plan.html") && has("offline/xtrud.js") && has("offline/kernel-wasm.js") && has("pmp-field-drill/index.html") && has("all.html") && has("journal-search.json") && has("Start TaskIAP (Windows).cmd") && !z.names.some(n => /^TaskIAP\/(fizz-jar|ace|silvereye|mercenary|2026experiments|experiments)\//.test(n)),
+      `offline: the download is the main site in one zip (${z.names.length} files, ${z.mb.toFixed(1)} MB): the journal, the Bootcamp, Xtrůd and the planning room with their bundles, launchers, and none of the experiments`);
+    await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 }); }
+
   // ------------------------------------------------------------------ a phone
   console.log("phone");
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

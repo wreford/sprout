@@ -383,3 +383,14 @@ Create writes one ordinary Sprout file and opens it as a project of its own, kep
 
 ### TaskIAP's story
 "If you wish to make an apple pie from scratch, you must first invent the universe" (Carl Sagan). The home page, About, and the planning room's landing page now say what happened: to plan a job better, I ended up building simplified parametric CAD, a P6-style scheduler, GIS and estimating, then a planning room to tie them together.
+
+### TaskIAP to take away
+**download.html** builds the main site as one zip, in the visitor's browser, from the live site: TaskIAP's pages, the journal and its search, the Bootcamp, Xtrůd and the planning room. It's about 3.4 MB. Unzip it, open START HERE.html, and it runs from the folder: no network, install or account, so it can be passed around where taskiap.com is blocked. The games and experiments stay online, and links to them go to taskiap.com.
+- **Working from a file:**
+  - Root links become relative, and folder links go to their index.html.
+  - Xtrůd and the planning room run as bundles (browsers won't load modules from files), with the CAD kernel's WebAssembly inside.
+  - A shim answers `fetch()` from packed data (the journal search) and fixes links that pages make as they run.
+  - Very big schedules work their Monte Carlo on the page instead of in a worker.
+  - Phones join a planning room through taskiap.com, since they can't reach a file on someone's computer.
+- **Launchers** for when a browser policy won't run pages from files: Windows (PowerShell, nothing to install), macOS and Linux, each serving the folder on localhost.
+- **Tests:** checked from `file://` (home, QuickStart, journal search, a note, the Bootcamp, the warehouse, the 300 MW reactor, the planning room with a phone and a QR invite), with no broken link in any of the 176 pages. The suite fails if the offline bundles are older than the code (`node tools/offline/build.mjs`), and checks what the zip carries.

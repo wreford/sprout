@@ -29,7 +29,8 @@ const SAY = {
   done: "The plan as the room made it. Send it back to Xtrůd, or keep going.",
 };
 const rid = () => Math.random().toString(36).slice(2, 10);
-const base = () => location.origin + location.pathname;
+// where phones are sent: this page, or (when it is opened from a file, which a phone cannot reach) the room on taskiap.com
+const here = () => location.href.split("#")[0], base = () => location.protocol === "file:" ? "https://taskiap.com/parametricIDE/plan.html" : here();
 const initials = n => String(n || "?").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
 const money = v => v == null ? "" : "$" + Math.round(v).toLocaleString("en-CA");
 function iceDone(pc, ms = 3000) { return new Promise(ok => { if (pc.iceGatheringState === "complete") return ok(); const t = setTimeout(ok, ms); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); ok(); } }); }); }
@@ -282,8 +283,8 @@ app.addEventListener("click", async e => {
   const b = e.target.closest("[data-h]"); if (!b) return; const h = b.dataset.h;
   if (h === "next") nextRound(1); else if (h === "back") nextRound(-1); else if (h === "again") { H.round = "pull"; save(true); renderHost(); broadcast(); }
   else if (h === "timer") { H.timer = H.timer ? null : Date.now() + 180000; save(); renderHost(); broadcast(); }
-  else if (h === "local") window.open(base() + "#room=" + H.code, "_blank", "width=420,height=860");
-  else if (h === "copylocal") copy(base() + "#room=" + H.code, "Phone link copied (it works in this browser)");
+  else if (h === "local") window.open(here() + "#room=" + H.code, "_blank", "width=420,height=860");
+  else if (h === "copylocal") copy(here() + "#room=" + H.code, "Phone link copied (it works in this browser)");
   else if (h === "invite") makeInvite(); else if (h === "card") joinCard();
   else if (h === "copyinv") copy(invite.link, "Invite copied: send it to a phone");
   else if (h === "paste") pasteSheet(); else if (h === "scan") scanReply();

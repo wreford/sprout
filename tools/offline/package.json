@@ -1,0 +1,1 @@
+{ "name": "taskiap-offline-build", "private": true, "type": "module", "description": "Builds offline/: the bundles and packs that let TaskIAP run from a folder", "devDependencies": { "esbuild": "0.24.0" } }
