@@ -1635,7 +1635,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("taskiap.workspace.v1");
     const ids = [...document.querySelectorAll('#nav a[href^="#/"]')].map(a => a.getAttribute("href").slice(2));
     for (const id of ids) { location.hash = "#/" + id; await sl(120); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
-    location.hash = "#/home"; await sl(150); out.attention = [...document.querySelectorAll(".att li")].map(l => l.querySelector(".chip b").textContent).slice(0, 4).join();
+    location.hash = "#/home"; await sl(150); out.attention = [...document.querySelectorAll(".panel:not(.plan) .att li")].map(l => l.querySelector(".chip b").textContent).slice(0, 4).join();
     location.hash = "#/rfi/rfi-002"; await sl(200); const d = document.querySelector("#drawer").innerText; out.links = /requirement-201/.test(d) && /design-package-structural-01/.test(d) && /Linked from/.test(d);
     location.hash = "#/actions"; await sl(150); document.querySelector('[data-act="new"]').click(); await sl(100); const f = document.querySelector(".modal form"); f.title.value = "Check the gate latch after the wind"; f.owner.value = "Marc Tremblay"; f.due.value = "2027-04-22"; f.requestSubmit(); await sl(200);
     out.kept = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.actions.some(a => a.title === "Check the gate latch after the wind");
@@ -1683,6 +1683,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); return out; });
   ok(kcr.lanes === "Open,Done" && kcr.moved && kcr.added && kcr.events > 30 && kcr.due === "2027-04-28" && Object.values(kcr.reports).every(n => n >= 1) && kcr.reports.status >= 6 && kcr.demo,
     `board, calendar and reports: an action dragged to Done is done and a card added on the board kept; ${kcr.events} dated items on the calendar, one dragged to April 28; seven reports written (${Object.entries(kcr.reports).map(([k, n]) => k + " " + n).join(", ")} sections) ${JSON.stringify(kcr)}`);
+  // the schedule is the plan: the Gantt draws every activity with its logic and baseline; the stair says what it is
+  // waiting on (its RFIs, the requirements it fails, its on-hold order…) and rfi-002 says it holds the stair up; home
+  // opens on the plan; a bar moved on the Gantt moves the activity and says so in its history
+  await page.evaluate(() => { localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); location.hash = "#/schedule"; }); await page.reload(); await page.waitForSelector(".gantt2");
+  const sch = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    out.bars = document.querySelectorAll(".gantt2 .gbar, .gantt2 .gms").length; out.arrows = document.querySelectorAll(".gantt2 .glinks path[marker-end]").length; out.slips = [...document.querySelectorAll(".gantt2 .gslip")].map(s => s.textContent).join();
+    location.hash = "#/schedule/activity-stair"; await sl(200); const d = document.querySelector("#drawer").innerText; out.waits = ["rfi-002", "rfi-004", "requirement-201", "commitment-04"].every(id => d.includes(id)) && /2 days later/.test(d);
+    location.hash = "#/rfi/rfi-002"; await sl(200); out.holds = /Holding up 1 activity/.test(document.querySelector("#drawer").innerText);
+    location.hash = "#/home"; await sl(200); out.plan = /The plan/.test(document.querySelector(".plan").innerText) && !!document.querySelector(".plan .gantt2.mini");
+    const W = await import("../workspace/core.js"); W.updateMany("activity-power", { start: "2027-04-26", finish: "2027-05-01" }, "Moved later by 3 days on the Gantt"); await sl(100);
+    out.moved = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.activities.find(a => a.id === "activity-power").log.slice(-1)[0].what;
+    localStorage.removeItem("taskiap.workspace.v1"); return out; });
+  ok(sch.bars === 14 && sch.arrows >= 12 && sch.slips === "+3d,+2d,+2d" && sch.waits && sch.holds && sch.plan && /Moved later by 3 days/.test(sch.moved),
+    `the schedule is the plan: ${sch.bars} activities on the Gantt with ${sch.arrows} links and their slips against the baseline (${sch.slips}); the stair lists what it waits on and rfi-002 says it holds the stair up; home opens on the plan; a bar moved is logged ${JSON.stringify(sch)}`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
   // TaskIAP planning room: the room works out the warehouse's dates exactly as Xtrůd does; a phone joins, pulls a day

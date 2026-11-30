@@ -3,6 +3,7 @@
 // number and row opens what's behind it.
 import * as D from "./data.js";
 import * as C3 from "./chart3d.js";
+import { planPanel } from "./schedule.js";
 const c3 = { set: "people", code: "" };   // the experimental 3D chart: which numbers, and the model last made
 import { db, esc, money, short$, dshort, dlong, chip, pill, header, tiles, inProject, ctx, rec, titleOf, appById, late, day, today, statusOf, showInModel, backlinks, linksOf, appOf, index, isPortfolio, portfolioOf, projectsIn, setScope } from "./core.js";
 
@@ -47,7 +48,7 @@ export function home(host) {
   host.innerHTML = header({ name: p.title, blurb: `${p.kind}. ${p.city}. ${p.phase}. ${p.summary}` }, `<div class="asof">As of ${dlong(D.TODAY)}<small>the demo's own date</small></div>`) +
     `<p class="crumbs">${pf ? `<a href="#/home" data-scope="${esc(pf.id)}">${esc(pf.title)}</a> › ` : ""}<b>${esc(p.id)}</b>${host2 ? ` · serves <a href="#/home" data-scope="${esc(host2.r.id)}">${esc(host2.r.id)} ${esc(host2.r.title)}</a>` : ""}</p>` +
     tiles([["Budget", short$(p.budget), "approved"], ["Forecast", short$(p.forecast), `${p.forecast > p.budget ? "+" : ""}${short$(p.forecast - p.budget).replace("$-", "−$")} against budget`, null, p.forecast > p.budget ? "warn" : "good"], ["Finish", dshort(p.finish) + ", " + p.finish.slice(0, 4), p.portfolio === "project-office-construction" ? "removed and closed out" : "substantial completion"], ["Needs attention", String(attention.length), "below, most urgent first", null, attention.length ? "bad" : "good"]]) +
-    `<div class="cols">${scope}${attentionPanel(attention)}</div>
+    `<div class="cols">${planPanel([p, ...db.projects.filter(q => q.host === p.id)])}</div><div class="cols">${scope}${attentionPanel(attention)}</div>
     <div class="cols"><section class="panel"><h2>Next two weeks</h2>${list(soon.map(a => `<li>${chip(a.id)}<small>${dshort(a.start)}${a.start !== a.finish ? " to " + dshort(a.finish) : ""} · ${esc(a.owner)}${a.critical ? " · <b>critical</b>" : ""}</small></li>`), "Nothing starts.")}<a class="more" ${go("schedule")}>The schedule →</a>${own ? ` <a class="more" href="../parametricIDE/plan.html#site-offices" target="room">Plan it →</a>` : ""}</section>
       ${lastMeeting()}${db.projects.some(q => q.host === p.id) ? projectsPanel(db.projects.filter(q => q.host === p.id), "Its site offices") : ""}${pf ? projectsPanel(db.projects.filter(q => q.portfolio === pf.id && q.id !== p.id), `The rest of ${pf.title}`) : ""}</div>${pf && pf.id === "project-office-construction" ? `<div class="cols">${sharedPanel(pf)}</div>` : ""}`;
   scopeOn(host);
@@ -58,7 +59,7 @@ function portfolioHome(host) {
   const cs = countable(ps), budget = cs.reduce((t, p) => t + p.budget, 0), forecast = cs.reduce((t, p) => t + p.forecast, 0), twice = ps.length - cs.length;
   host.innerHTML = header({ name: all ? "Every portfolio" : pf.title, blurb: all ? "The company's two portfolios: its construction contracts, and the site offices they work from." : `${pf.purpose} Portfolio manager: ${pf.owner}.` }, `<div class="asof">As of ${dlong(D.TODAY)}<small>the demo's own date</small></div>`) +
     tiles([["Projects", String(ps.length), `${ps.filter(p => p.phase !== "Closed").length} open`], ["Budget", short$(budget), twice ? `approved; ${twice} site-office projects counted in their hosts'` : "approved"], ["Forecast", short$(forecast), `${forecast > budget ? "+" : ""}${short$(forecast - budget).replace("$-", "−$")} against budget`, null, forecast > budget ? "warn" : "good"], ["Needs attention", String(attention.length), "across the projects", null, attention.length ? "bad" : "good"]]) +
-    `<div class="cols">${!all && pf.id === "project-office-construction" ? `<section class="panel"><h2>The standard</h2>${scopeFigure()}<p class="small">Every compound starts from one model in Xtrůd (${idlink("design-package-standard-compound")}), set to each site's crew, lot and lines. A requirement it fails at one site is fixed in the standard (${idlink("decision-05")}).</p><a class="more" href="../parametricIDE/#compound" target="xtrud">The standard in Xtrůd →</a></section>` : ""}${attentionPanel(attention)}</div>
+    `<div class="cols">${planPanel(ps)}</div><div class="cols">${!all && pf.id === "project-office-construction" ? `<section class="panel"><h2>The standard</h2>${scopeFigure()}<p class="small">Every compound starts from one model in Xtrůd (${idlink("design-package-standard-compound")}), set to each site's crew, lot and lines. A requirement it fails at one site is fixed in the standard (${idlink("decision-05")}).</p><a class="more" href="../parametricIDE/#compound" target="xtrud">The standard in Xtrůd →</a></section>` : ""}${attentionPanel(attention)}</div>
     <div class="cols">${(all ? db.portfolios : [pf]).map(x => projectsPanel(db.projects.filter(p => p.portfolio === x.id), all ? x.title : "Projects")).join("")}${!all ? sharedPanel(pf) : ""}${lastMeeting()}</div>`;
   scopeOn(host);
 }

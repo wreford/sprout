@@ -4,6 +4,7 @@
 import * as D from "./data.js";
 import { APPS, appById, GROUPS, late, day, today } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
+import { ganttView, wireGantt, gstate, activitiesFor, waitingOn, whatItIs, slip, status as actStatus } from "./schedule.js";
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const money = v => v == null || v === "" ? "—" : (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-CA");
@@ -36,7 +37,7 @@ export function reindex() {
 function addBack(to, from) { if (to === from || !index.has(to)) return; if (!backlinks.has(to)) backlinks.set(to, new Set()); backlinks.get(to).add(from); }
 const REF_FIELDS = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner"];
 export function linksOf(r) {
-  const out = new Set(D.L(r.links));
+  const out = new Set([...D.L(r.links), ...D.L(r.after), ...D.L(r.with)]);   // (an activity's predecessors are links too)
   for (const f of REF_FIELDS) if (r[f] && index.has(r[f])) out.add(r[f]);
   for (const it of r.items || []) for (const id of D.L(it[2])) out.add(id);
   return [...out].filter(id => id !== r.id && index.has(id));
@@ -124,7 +125,7 @@ export function register(app, host, openId) {
   let ck = columnsOf(app); if (!db.projects.some(p => p.id === ctx.project) && app.fields.some(f => f.k === "project") && !ck.includes("project") && !app.global) ck = [ck[0], "project", ...ck.slice(1)];   // more than one project in view: say whose each row is
   const cols = ck.map(k => app.fields.find(f => f.k === k)).filter(Boolean), tk = cols[0] && cols[0].k;
   const picker = `<details class="colpick"${F.picking ? " open" : ""}><summary class="btn">Columns</summary><div class="pop">${app.fields.filter(f => f.type !== "links" && f.k !== tk).map(f => `<label><input type="checkbox" data-col="${esc(f.k)}"${cols.some(c => c.k === f.k) ? " checked" : ""}> ${esc(f.label)}</label>`).join("")}<button class="linkish" data-act="cols-reset">As it was</button></div></details>`;
-  const views = [["list", "List"], ...(canBoard(app) ? [["board", "Board"]] : []), ...(DATES[app.data] ? [["calendar", "Calendar"]] : [])], view = views.some(v => v[0] === (F.view || (prefs.views || {})[app.id])) ? (F.view || prefs.views[app.id]) : "list";
+  const views = [...(app.data === "activities" ? [["gantt", "Gantt"]] : []), ["list", "List"], ...(canBoard(app) ? [["board", "Board"]] : []), ...(DATES[app.data] ? [["calendar", "Calendar"]] : [])], want = F.view || (prefs.views || {})[app.id], view = views.some(v => v[0] === want) ? want : views[0][0];
   host.innerHTML = header(app, `<div class="headbtns"><button class="btn" data-act="csv">Export CSV</button><button class="btn main" data-act="new">New</button></div>`) + (kpis.length ? tiles(kpis.map((k, i) => [...k.slice(0, 3), null, (F.kpi === i ? "on " : "") + (k[4] || "")])) : "") +
     (app.heat ? heatmap(all) : "") +
     `<div class="toolbar"><input type="search" placeholder="Search ${esc(app.name.toLowerCase())}" value="${esc(F.q || "")}" data-f="q" aria-label="Search">
@@ -132,7 +133,8 @@ export function register(app, host, openId) {
       ${owners.length ? `<select data-f="owner" aria-label="Owner"><option value="">Anyone</option>${owners.map(s => `<option${F.owner === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
       ${view === "list" ? picker : ""}${views.length > 1 ? `<span class="seg" role="group" aria-label="View">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}">${l}</button>`).join("")}</span>` : ""}
       <span class="count">${rows.length} of ${all.length}${F.kpi != null || F.status || F.owner || F.q || F.cell ? ` · <button class="linkish" data-act="clear">clear filters</button>` : ""}</span></div>` +
-    (view === "board" ? board(app, rows) : view === "calendar" ? `<div class="calhost"></div>` : table(app, cols, rows));
+    (view === "gantt" ? ganttView(rows) : view === "board" ? board(app, rows) : view === "calendar" ? `<div class="calhost"></div>` : table(app, cols, rows));
+  if (view === "gantt") wireGantt(host);
   if (view === "calendar") calendarInto(host.querySelector(".calhost"), { only: app.data, rows });
   if (view === "board") boardWire(app, host);
   host.onclick = e => {
@@ -140,6 +142,9 @@ export function register(app, host, openId) {
     const v = e.target.closest("[data-view]"); if (v) { F.view = v.dataset.view; prefs.views = { ...(prefs.views || {}), [app.id]: F.view }; savePrefs(); register(app, host); return; }
     if (e.target.closest(".lane .addcard, .lane [data-addcard], .cal")) return;
     const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "csv") csv(app, rows, cols); else if (a.dataset.act === "new") edit(app); else if (a.dataset.act === "clear") { filters[app.id] = { view: F.view }; register(app, host); } else if (a.dataset.act === "cols-reset") { if (prefs.cols) delete prefs.cols[app.id]; savePrefs(); register(app, host); } return; }
+    const gz = e.target.closest("[data-gz]"); if (gz) { gstate.zoom = gz.dataset.gz === "auto" ? null : gz.dataset.gz; register(app, host); return; }
+    if (e.target.closest("[data-gg]")) { gstate.group = e.target.closest("[data-gg]").checked; register(app, host); return; }
+    if (e.target.closest(".gantt2")) return;
     const h = e.target.closest("[data-heat]"); if (h) { const c = h.dataset.heat.split(",").map(Number); F.cell = F.cell && F.cell.join() === c.join() ? null : c; register(app, host); return; }
     const row = e.target.closest("tr[data-id], .card[data-id]"); if (row && !e.target.closest("a")) location.hash = `#/${app.id}/${encodeURIComponent(row.dataset.id)}`;
   };
@@ -220,6 +225,7 @@ export function drawer(id, focus) {
   d.innerHTML = `<div class="dhead"><div><small>${esc(app.name || "")} · ${esc(id)}</small><h2 class="ed" data-edit="${esc(tk)}" tabindex="0" title="Click to change">${esc(titleOf(r))}</h2>${pill(app, r)}</div><button class="x" data-dact="close" aria-label="Close">✕</button></div>
     <p class="demo small">Demonstration only. Fictional data; changes stay in this browser.</p>
     ${extraFor(x, r)}
+    ${inSchedule(x, r)}
     <dl class="fields">${shown.map(f => worked(f) ? `<dt>${esc(f.label)}</dt><dd title="Worked out from the other fields">${show(f, r, true)}</dd>` : `<dt>${esc(f.label)}</dt><dd class="ed" data-edit="${esc(f.k)}" tabindex="0" title="Click to change">${show(f, r, true)}</dd>`).join("")}</dl>
     ${empty.length ? `<details class="addf"><summary>Add a field <small>(${empty.length})</small></summary>${empty.map(f => `<button class="btn small" data-addf="${esc(f.k)}">${esc(f.label)}</button>`).join("")}</details>` : ""}
     <section><h3>Links to</h3>${out.length ? group(out, true) : `<p class="mut small">Nothing yet.</p>`}
@@ -266,6 +272,8 @@ function startEdit(x, el) {
 }
 // a change, kept: the record, its history, the links both ways, and every screen showing it
 // a change made from a list, the board or the calendar: kept and logged like one made on the record, the view redrawn
+export function updateMany(id, kv, said) { const x = index.get(id); if (!x) return; for (const [k, v] of Object.entries(kv)) { if (isEmpty(v)) delete x.r[k]; else x.r[k] = v; }
+  x.r.log = [...(x.r.log || []), { at: stamp(), what: said }]; persist(); reindex(); window.dispatchEvent(new Event("hashchange")); }
 export function update(id, k, v, said) { const x = index.get(id); if (!x) return; const r = x.r; if (isEmpty(v)) delete r[k]; else r[k] = v;
   r.log = [...(r.log || []), { at: stamp(), what: said }]; persist(); reindex(); window.dispatchEvent(new Event("hashchange")); }
 function setField(x, k, v, said, focus) {
@@ -283,6 +291,17 @@ function refresh(id, focus) {
 function removeRecord(x) {
   const list = db[x.data], at = list.indexOf(x.r); if (at < 0) return; list.splice(at, 1); persist(); reindex(); closeDrawer(); window.dispatchEvent(new Event("hashchange"));
   toast(`${x.r.id} deleted`, ["Undo", () => { list.splice(at, 0, x.r); persist(); reindex(); window.dispatchEvent(new Event("hashchange")); drawer(x.r.id); }]);
+}
+// every record's place in the plan: an activity says how it stands against its baseline and what it is waiting on;
+// anything else says which activities it bears on, and whether it is holding one up
+function inSchedule(x, r) {
+  if (x.data === "activities") { const w = waitingOn(r.id), s = slip(r);
+    return `<section class="insched"><h3>In the schedule</h3><div class="sfacts"><div><small>Dates</small><b>${dshort(r.start)}${r.start !== r.finish ? ` to ${dshort(r.finish)}` : ""}</b><span>${esc(actStatus(r))}${r.pct ? `, ${r.pct}% done` : ""}</span></div><div><small>Against the baseline</small><b class="${s > 0 ? "late" : ""}">${s > 0 ? `${s} days later` : s < 0 ? `${-s} days ahead` : "on it"}</b><span>baseline ${dshort(r.bstart)} to ${dshort(r.bfinish)}</span></div><div><small>Float</small><b>${r.critical ? "critical" : `${r.float || 0} days`}</b><span>${r.critical ? "a day late here is a day late at the end" : "can slip this much"}</span></div></div>
+      ${w.length && r.pct < 100 ? `<p class="small"><b class="late">Waiting on ${w.length}:</b> ${w.map(id => `${chip(id, { title: false })} <small class="mut">${esc(whatItIs(id))}</small>`).join(" ")}</p>` : r.pct < 100 ? `<p class="small mut">Nothing in the workspace is holding it up.</p>` : ""}</section>`; }
+  const as = activitiesFor(r.id); if (!as.length) return "";
+  const need = r.due || r.need || r.verify || r.forecast, holds = as.filter(a => waitingOn(a.id).includes(r.id));
+  return `<section class="insched"><h3>In the schedule</h3>${as.slice(0, 6).map(a => { const tight = need && a.pct < 100 && day(need) > day(a.start); return `<div class="lrow">${chip(a.id)} <small>${dshort(a.start)}${a.start !== a.finish ? `–${dshort(a.finish)}` : ""}${a.critical ? " · critical" : ""}${tight ? ` · <b class="late">needed by ${dshort(a.start)}, due ${dshort(need)}</b>` : ""}</small></div>`; }).join("")}${as.length > 6 ? `<p class="small mut">and ${as.length - 6} more.</p>` : ""}
+    ${holds.length ? `<p class="small"><b class="late">Holding up ${holds.length} activit${holds.length === 1 ? "y" : "ies"}</b> until it's ${x.data === "rfis" ? "answered" : x.data === "submittals" ? "approved" : x.data === "permits" ? "issued" : x.data === "inventory" ? "on site" : "closed"}.</p>` : ""}</section>`;
 }
 // the records the special views own, as the record drawer shows them
 const FIELDS_OF = {

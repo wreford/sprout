@@ -1,0 +1,119 @@
+// The schedule is the plan: everything else in the workspace is something the plan waits on, pays for, or answers to.
+// This module ties records to the activities they affect, finds what each activity is waiting on (its constraints:
+// open RFIs, submittals not approved, permits not issued, materials not here, requirements not met…), measures the plan
+// against its baseline, and draws the Gantt: bars, baseline, the logic between them, today, and drag to move.
+import { db, esc, dshort, dlong, rec, titleOf, index, linksOf, backlinks, inProject, ctx, isPortfolio, updateMany } from "./core.js";
+import { day, today, late } from "./apps.js";
+import { TODAY } from "./data.js";
+
+const dayOf = s => day(s), iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
+export const isMilestone = a => a.start === a.finish && !a.crew;
+export const slip = a => a.bfinish ? dayOf(a.finish) - dayOf(a.bfinish) : 0;
+export const status = a => a.pct >= 100 ? "Done" : a.pct > 0 ? "In progress" : dayOf(a.start) < today ? "Late start" : "Not started";
+
+// what a record waits on is open when…
+const OPEN = { rfis: r => /Open|Draft/.test(r.status), submittals: r => r.status !== "Approved", permits: r => r.status !== "Issued", inventory: r => (r.received || 0) < (r.ordered || 0) || /On hold|Late|Not ordered/.test(r.status),
+  packages: r => !/Issued for construction|Issued for tender/.test(r.status), requirements: r => /Not met/.test(r.status) && !/^need-/.test(r.id), issues: r => r.status === "Open", commitments: r => /On hold|Late|In tender|Pending/.test(r.status),
+  wbs: r => r.type === "IWP" && r.status === "Constrained" };   // (actions and assumptions are responses and beliefs, not constraints)
+const WHAT = { rfis: "an answer", submittals: "approval", permits: "a permit", inventory: "materials", packages: "design", requirements: "a requirement not met", issues: "an issue", commitments: "a contract", actions: "an action", assumptions: "an assumption to check", wbs: "a constrained work package" };
+
+// the activities a record bears on: those it names, those installing the components it names, those inside the work
+// packages it names, and one step further through what it names (an RFI names a requirement that names the stair)
+let cache = null, cacheFor = null;
+function maps() {
+  if (cacheFor === index) return cache;
+  const kids = new Map(); for (const w of db.wbs) if (w.parent) (kids.get(w.parent) || kids.set(w.parent, []).get(w.parent)).push(w.id);
+  const byWbs = new Map(); for (const a of db.activities) (byWbs.get(a.wbs) || byWbs.set(a.wbs, []).get(a.wbs)).push(a.id);
+  const step = id => { const x = index.get(id); if (!x) return []; if (x.data === "activities") return [id]; if (x.data === "components") return x.r.activity ? [x.r.activity] : [];
+    if (x.data === "wbs") return byWbs.get(id) || []; return []; };   // a work package's own activities, not its whole branch
+  const acts = r => { const out = new Set(), me = index.get(r.id);
+    if (me && me.data === "wbs") return step(r.id);   // a work package: the activities that carry it out
+    for (const id of [...linksOf(r), ...["wbs", "cwp", "pwp"].map(k => r[k]).filter(Boolean)]) { step(id).forEach(a => out.add(a)); const x = index.get(id);
+      if (x && x.data === "requirements") for (const id2 of linksOf(x.r)) { const y = index.get(id2); if (y && y.data === "components") step(id2).forEach(a => out.add(a)); } }   // through a requirement to the parts it is about
+    out.delete(r.id); return [...out]; };
+  const waits = new Map(), related = new Map();
+  for (const { data, r } of index.values()) { if (data === "activities") continue; const as = acts(r); related.set(r.id, as); if (OPEN[data] && OPEN[data](r)) for (const a of as) (waits.get(a) || waits.set(a, []).get(a)).push(r.id); }
+  cache = { related, waits }; cacheFor = index; return cache;
+}
+export const activitiesFor = id => (maps().related.get(id) || []).map(a => rec(a).r).sort((a, b) => a.start.localeCompare(b.start));
+export const waitingOn = id => (maps().waits.get(id) || []);
+export const whatItIs = id => WHAT[(index.get(id) || {}).data] || "";
+
+// the plan for what's in view: its finish against the baseline, the next milestone, what's slipping and what's held up
+const projectsInView = () => { const c = ctx.project; return c === "ALL" ? db.projects : isPortfolio(c) ? db.projects.filter(p => p.portfolio === c) : db.projects.filter(p => p.id === c); };
+export function plan(ps = projectsInView()) {
+  const ids = new Set(ps.map(p => p.id)), acts = db.activities.filter(a => ids.has(a.project)), open = acts.filter(a => a.pct < 100);
+  const last = acts.reduce((m, a) => !m || a.finish > m.finish ? a : m, null), lastBase = acts.reduce((m, a) => !m || (a.bfinish || a.finish) > m ? (a.bfinish || a.finish) : m, null);
+  const ms = [...acts.filter(isMilestone).map(a => ({ id: a.id, title: a.name, date: a.finish, base: a.bfinish, project: a.project })), ...db.milestones.filter(m => ids.has(m.project)).map(m => ({ id: m.id, title: m.title, date: m.date, project: m.project, done: m.done }))]
+    .filter(m => !m.done && dayOf(m.date) >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const slipping = open.filter(a => slip(a) > 0).sort((a, b) => slip(b) - slip(a)), held = open.filter(a => dayOf(a.start) <= today + 21 && waitingOn(a.id).length).sort((a, b) => a.start.localeCompare(b.start));
+  const now = open.filter(a => dayOf(a.start) <= today && dayOf(a.finish) >= today), lateStart = open.filter(a => a.pct === 0 && dayOf(a.start) < today);
+  return { acts, last, finishSlip: last && lastBase ? dayOf(last.finish) - dayOf(lastBase) : 0, ms, slipping, held, now, lateStart, critical: open.filter(a => a.critical) };
+}
+
+// the plan in a panel, for home: the finish, the next milestone, what's happening, slipping and held up, and six weeks
+export function planPanel(ps) {
+  const p = plan(ps), next = p.ms[0];
+  if (!p.acts.length) return `<section class="panel wide plan"><h2>The plan</h2><p class="mut">No activities scheduled for what's in view yet.</p></section>`;
+  const fin = p.last, fs = p.finishSlip;
+  return `<section class="panel wide plan"><div class="planhead"><h2>The plan</h2><a class="more" href="#/schedule">The schedule →</a></div>
+    <div class="planfacts"><div><small>Finish</small><b>${dshort(fin.finish)}, ${fin.finish.slice(0, 4)}</b><span class="${fs > 0 ? "late" : "ok"}">${fs > 0 ? `${fs} days later than the baseline` : fs < 0 ? `${-fs} days ahead of the baseline` : "on the baseline"}</span></div>
+      <div><small>Next milestone</small><b>${next ? esc(next.title) : "none ahead"}</b><span>${next ? `${dshort(next.date)} · in ${dayOf(next.date) - today} days` : ""}</span></div>
+      <div><small>Under way</small><b>${p.now.length} activit${p.now.length === 1 ? "y" : "ies"}</b><span>${p.lateStart.length ? `<span class="late">${p.lateStart.length} should have started</span>` : "none late to start"}</span></div>
+      <div><small>Held up, next three weeks</small><b class="${p.held.length ? "late" : ""}">${p.held.length}</b><span>waiting on answers, approvals, materials…</span></div></div>
+    ${gantt(p.acts.filter(a => dayOf(a.finish) >= today - 7 && dayOf(a.start) <= today + 35), { from: today - 7, to: today + 35, mini: true })}
+    ${p.held.length ? `<h3>Held up</h3><ul class="att">${p.held.slice(0, 5).map(a => `<li><a class="chip" href="#/schedule/${encodeURIComponent(a.id)}"><b>${esc(a.id)}</b><span>${esc(a.name)}</span></a><small>starts ${dshort(a.start)}; waiting on ${waitingOn(a.id).slice(0, 4).map(id => `<a href="#/${index.get(id).app}/${encodeURIComponent(id)}">${esc(id)}</a>`).join(", ")}${waitingOn(a.id).length > 4 ? "…" : ""}</small></li>`).join("")}</ul>` : ""}</section>`;
+}
+
+// the Gantt. Rows by project (grouped when there are several), bars from start to finish with the work done filled in,
+// the baseline as a line under each bar, the logic as arrows, milestones as diamonds, today as a line.
+const ZOOM = { weeks: 26, months: 7, quarters: 2.4, years: 0.7 };
+export const gstate = { zoom: null, group: true };
+export function gantt(acts, { from, to, mini = false, zoom } = {}) {
+  if (!acts.length) return `<p class="mut">No activities.</p>`;
+  const t0 = from != null ? from : Math.min(...acts.map(a => dayOf(a.bstart || a.start), today)) - 7, t1 = to != null ? to : Math.max(...acts.map(a => dayOf(a.finish))) + 14;
+  const near = acts.filter(a => a.pct < 100 && dayOf(a.start) <= today + 60 && dayOf(a.finish) >= today - 30 && dayOf(a.finish) - dayOf(a.start) < 90).length >= 3;
+  const span = t1 - t0, z = mini ? null : (zoom || gstate.zoom || (span < 120 || near ? "weeks" : span < 500 ? "months" : span < 1500 ? "quarters" : "years")), ppd = mini ? null : ZOOM[z];
+  const W = mini ? 1000 : Math.round(span * ppd), x = d => mini ? (d - t0) / span * 100 + "%" : Math.round((d - t0) * ppd) + "px", w = (a, b) => mini ? Math.max(0.4, (b - a + 1) / span * 100) + "%" : Math.max(3, Math.round((b - a + 1) * ppd)) + "px";
+  const projs = [...new Set(acts.map(a => a.project))], grouped = !mini && gstate.group && projs.length > 1, rows = [];
+  for (const p of projs) { if (grouped) rows.push({ head: p }); for (const a of acts.filter(q => q.project === p).sort((a, b) => a.start.localeCompare(b.start) || a.finish.localeCompare(b.finish))) rows.push({ a }); }
+  const RH = mini ? 26 : 32, ticks = []; { const d0 = new Date(t0 * 864e5); let m = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1) / 864e5; while (m <= t1) { const dt = new Date(m * 864e5); if (m >= t0) ticks.push([m, dt]); m = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + (z === "years" ? 12 : z === "quarters" ? 3 : 1), 1) / 864e5; } }
+  const weekTicks = !mini && z === "weeks" ? Array.from({ length: Math.ceil(span / 7) + 1 }, (_, i) => t0 + ((8 - new Date(t0 * 864e5).getUTCDay()) % 7) + i * 7).filter(d => d <= t1) : [];
+  const yOf = new Map(); rows.forEach((r, i) => r.a && yOf.set(r.a.id, i * RH + RH / 2));
+  const preds = a => [...String(a.after || "").split(/,\s*/).filter(Boolean).map(p => [p, "fs"]), ...String(a.with || "").split(/,\s*/).filter(Boolean).map(p => [p, "ss"])];
+  const arrows = mini ? "" : acts.flatMap(a => preds(a).map(([pid, kind]) => { const p = acts.find(q => q.id === pid); if (!p || !yOf.has(pid)) return "";
+    const px1 = Math.round(((kind === "ss" ? dayOf(p.start) : dayOf(p.finish) + 1) - t0) * ppd), px2 = Math.round((dayOf(a.start) - t0) * ppd), y1 = yOf.get(pid), y2 = yOf.get(a.id), mid = Math.max(px1 + 6, Math.min(px2 - 6, px1 + 10));
+    return `<path d="M${px1} ${y1} H${mid} V${y2} H${px2 - 2}" class="${a.critical && p.critical ? "crit" : ""}${kind === "ss" ? " ss" : ""}" marker-end="url(#ga)"/>`; })).join("");
+  return `<div class="gantt2${mini ? " mini" : ""}"><div class="glabels">${mini ? "" : `<div class="gh">Activity</div>`}${rows.map(r => r.head ? `<div class="grow head">${esc((db.projects.find(p => p.id === r.head) || {}).title || r.head)}</div>` : `<div class="grow${r.a.critical ? " crit" : ""}"><a href="#/schedule/${encodeURIComponent(r.a.id)}" title="${esc(r.a.id)}">${esc(r.a.name)}</a>${!mini && waitingOn(r.a.id).length && r.a.pct < 100 ? `<span class="held" title="Waiting on ${waitingOn(r.a.id).length}">⚠ ${waitingOn(r.a.id).length}</span>` : ""}</div>`).join("")}</div>
+    <div class="gscroll"${mini ? "" : ` data-today="${Math.max(0, Math.round((today - 14 - t0) * ppd))}"`}><div class="gcanvas" style="width:${mini ? "100%" : W + "px"}" data-t0="${t0}" data-ppd="${ppd || ""}">
+      ${mini ? "" : `<div class="gh">${ticks.map(([m, dt]) => `<span style="left:${x(m)}">${dt.toLocaleDateString("en-CA", { month: "short", ...(z === "weeks" || dt.getUTCMonth() === 0 || ticks[0][0] === m ? { year: "numeric" } : {}), timeZone: "UTC" })}</span>`).join("")}${weekTicks.map(d => `<i style="left:${x(d)}" class="wk"></i>`).join("")}</div>`}
+      <div class="gbody" style="height:${rows.length * RH}px">${ticks.map(([m]) => `<i class="vl" style="left:${x(m)}"></i>`).join("")}
+        ${today >= t0 && today <= t1 ? `<i class="now" style="left:${x(today)}" title="Today, ${dlong(TODAY)}"></i>` : ""}
+        ${mini ? "" : `<svg class="glinks" width="${W}" height="${rows.length * RH}"><defs><marker id="ga" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8z"/></marker></defs>${arrows}</svg>`}
+        ${rows.map((r, i) => { if (r.head) return `<div class="gband" style="top:${i * RH}px;height:${RH}px"></div>`; const a = r.a, s = dayOf(a.start), f = dayOf(a.finish), bs = dayOf(a.bstart || a.start), bf = dayOf(a.bfinish || a.finish), sl = slip(a), held = a.pct < 100 && waitingOn(a.id).length, top = i * RH;
+          const cls = `${a.critical ? " crit" : ""}${a.pct >= 100 ? " done" : ""}${a.pct < 100 && (f < today || (a.pct === 0 && s < today)) ? " late" : ""}${held ? " held" : ""}`;
+          const tip = `${a.name}: ${dshort(a.start)} to ${dshort(a.finish)}${a.pct ? `, ${a.pct}% done` : ""}${a.critical ? ", critical" : `, ${a.float || 0} days of float`}${sl ? `, ${sl > 0 ? sl + " days later than" : -sl + " days ahead of"} the baseline` : ""}${held ? `; waiting on ${waitingOn(a.id).join(", ")}` : ""}`;
+          return (!mini && (bs !== s || bf !== f) ? `<i class="gbase" style="left:${x(bs)};width:${w(bs, bf)};top:${top + RH - 7}px" title="Baseline: ${dshort(a.bstart)} to ${dshort(a.bfinish)}"></i>` : "") +
+            (isMilestone(a) ? `<a class="gms${cls}" href="#/schedule/${encodeURIComponent(a.id)}" data-bar="${esc(a.id)}" style="left:${x(s)};top:${top + RH / 2 - 7}px" title="${esc(tip)}"></a>` :
+            `<a class="gbar${cls}" href="#/schedule/${encodeURIComponent(a.id)}" data-bar="${esc(a.id)}" style="left:${x(s)};width:${w(s, f)};top:${top + (mini ? 5 : 7)}px;height:${RH - (mini ? 10 : 16)}px" title="${esc(tip)}"><i style="width:${Math.min(100, a.pct || 0)}%"></i>${mini ? "" : `<span>${esc(a.name)}</span>`}</a>`) +
+            (!mini && sl > 0 ? `<small class="gslip" style="left:calc(${x(f)} + ${isMilestone(a) ? 12 : Math.round((1) * ppd) + 4}px);top:${top + 8}px">+${sl}d</small>` : ""); }).join("")}</div></div></div></div>`;
+}
+// dragging a bar moves the activity (both dates, the same length); a click opens it
+export function wireGantt(host) {
+  const g = host.querySelector(".gantt2:not(.mini) .gcanvas"); if (!g) return; const ppd = +g.dataset.ppd; let d = null;
+  const sc = g.parentElement; if (sc.dataset.today && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = +sc.dataset.today;   // open on today: the plan from here
+  g.addEventListener("pointerdown", e => { const b = e.target.closest("[data-bar]"); if (!b || e.button !== 0) return; d = { b, id: b.dataset.bar, x: e.clientX, left: parseFloat(b.style.left), moved: 0 }; b.setPointerCapture(e.pointerId); });
+  g.addEventListener("pointermove", e => { if (!d) return; const dx = e.clientX - d.x, days = Math.round(dx / ppd); if (Math.abs(dx) > 4) d.moved = days || d.moved || 0.5; d.b.style.left = (d.left + days * ppd) + "px"; d.b.classList.add("dragging"); d.days = days; });
+  g.addEventListener("pointerup", e => { if (!d) return; const { id, days, moved } = d; d.b.classList.remove("dragging"); d = null; if (!moved) return; e.preventDefault();
+    const a = rec(id).r; if (days) updateMany(id, { start: iso(dayOf(a.start) + days), finish: iso(dayOf(a.finish) + days) }, `Moved ${days > 0 ? "later" : "earlier"} by ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} on the Gantt: ${dshort(a.start)}–${dshort(a.finish)} → ${dshort(iso(dayOf(a.start) + days))}–${dshort(iso(dayOf(a.finish) + days))}`);
+    host.dataset.justDragged = "1"; setTimeout(() => delete host.dataset.justDragged, 50); });
+  g.addEventListener("click", e => { if (host.dataset.justDragged && e.target.closest("[data-bar]")) e.preventDefault(); }, true);
+}
+// the Schedule's toolbar and chart
+export function ganttView(rows) {
+  const z = gstate.zoom || "auto";
+  return `<div class="gtools"><span class="seg" role="group" aria-label="Zoom">${["auto", "weeks", "months", "quarters", "years"].map(k => `<button data-gz="${k}" class="${z === k ? "on" : ""}" aria-pressed="${z === k}">${k === "auto" ? "Auto" : k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</span>
+    <label class="opt"><input type="checkbox" data-gg${gstate.group ? " checked" : ""}> By project</label>
+    <span class="key"><i class="kb crit"></i>critical</span><span class="key"><i class="kb"></i>has float</span><span class="key"><i class="kb base"></i>baseline</span><span class="key"><b class="late">+3d</b> later than the baseline</span><span class="key">⚠ waiting on something</span></div>
+    ${gantt(rows)}<p class="small mut">Drag a bar to move its dates (the logic is not re-run: arrows show what it waits for). Click a bar or a name to open the activity.</p>`;
+}

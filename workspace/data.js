@@ -193,6 +193,21 @@ export const wbs = R(["id", "parent", "name", "type", "discipline", "owner", "bu
   ["glenridge-site-offices.1", "glenridge-site-offices", "Set-up", "WBS", "Temporary works", "Luc Gagnon", 58000, "Complete", 1],
   ["glenridge-site-offices.2", "glenridge-site-offices", "Operation through the winter", "WBS", "Temporary works", "Luc Gagnon", 131000, "Complete", 2],
   ["glenridge-site-offices.3", "glenridge-site-offices", "Removal and restoration", "WBS", "Civil", "Luc Gagnon", 23000, "Complete", 3],
+  ["northshore-1", "", "Northshore 1", "Project", "", "Helen Brooks", 4200000000, "Planning"],
+  ["northshore-1.1", "northshore-1", "Licensing, mobilization and site services", "WBS", "PM", "Helen Brooks", 310000000, "In progress", 1],
+  ["northshore-1.2", "northshore-1", "Site preparation and excavation", "WBS", "Civil", "Helen Brooks", 690000000, "Planned", 2],
+  ["northshore-1.3", "northshore-1", "Nuclear island", "WBS", "Structural", "Helen Brooks", 3200000000, "Planned", 3],
+  ["lakeview-warehouse", "", "Lakeview Warehouse", "Project", "", "Marc Tremblay", 14800000, "Construction"],
+  ["lakeview-warehouse.2", "lakeview-warehouse", "Substructure and slab", "WBS", "Structural", "Marc Tremblay", 2100000, "Complete", 1],
+  ["lakeview-warehouse.3", "lakeview-warehouse", "Structural steel", "WBS", "Structural", "Marc Tremblay", 3900000, "In progress", 2],
+  ["lakeview-warehouse.4", "lakeview-warehouse", "Roof, cladding and doors", "WBS", "Envelope", "Marc Tremblay", 4300000, "Planned", 3],
+  ["lakeview-warehouse.5", "lakeview-warehouse", "Services and fit-out", "WBS", "MEP", "Marc Tremblay", 3700000, "Planned", 4],
+  ["lakeview-warehouse.6", "lakeview-warehouse", "Handover and closeout", "WBS", "Commissioning", "Marc Tremblay", 800000, "Planned", 5],
+  ["sunfield-fourplex", "", "Sunfield Fourplex", "Project", "", "Luc Gagnon", 1340000, "Closeout"],
+  ["sunfield-fourplex.2", "sunfield-fourplex", "Deficiencies and closeout", "WBS", "Carpentry", "Luc Gagnon", 60000, "In progress", 1],
+  ["pipe-rack-pr-12", "", "Pipe Rack Module PR-12", "Project", "", "Omar Haddad", 3100000, "Fabrication"],
+  ["pipe-rack-pr-12.2", "pipe-rack-pr-12", "Fabrication and the valve", "WBS", "Mechanical", "Omar Haddad", 2400000, "In progress", 1],
+  ["pipe-rack-pr-12.3", "pipe-rack-pr-12", "Test, coat and ship", "WBS", "Mechanical", "Omar Haddad", 700000, "Planned", 2],
 ]);
 // each element belongs to the project at the root of its branch
 for (const w of wbs) { let x = w; for (let i = 0; x.parent && i < 12; i++) x = wbs.find(y => y.id === x.parent) || {}; w.project = x.id || w.id; }
@@ -233,7 +248,54 @@ export const activities = R(["id", "project", "name", "wbs", "start", "finish", 
   ["activity-lakeview-expansion-move", "lakeview-expansion-site-office", "Re-site the two trailers 40 m east", "lakeview-expansion-site-office.1", "2027-11-01", "2027-11-03", 0, "riggers", 5, 0, true, "Sam Okoro"],
   ["activity-lakeview-expansion-operate", "lakeview-expansion-site-office", "Operate and service the site office", "lakeview-expansion-site-office.2", "2027-11-04", "2028-07-21", 0, "", 1, 0, false, "Marc Tremblay"],
   ["activity-sunfield-trailer-remove", "sunfield-site-trailer", "Remove the trailer after the deficiency walk", "sunfield-site-trailer.3", "2027-05-28", "2027-05-28", 0, "riggers", 3, 0, true, "Luc Gagnon"],
+  ["activity-northshore-1-licence", "northshore-1", "Licence to prepare site: the regulator's decision", "northshore-1.1", "2027-08-15", "2027-08-15", 0, "", 0, 0, true, "Helen Brooks"],
+  ["activity-northshore-1-mobilize", "northshore-1", "Mobilize: access road, security, interim offices", "northshore-1.1", "2027-09-01", "2027-09-30", 0, "site crew", 25, 0, true, "Helen Brooks"],
+  ["activity-northshore-1-site-prep", "northshore-1", "Site preparation: clearing, grading and drainage", "northshore-1.2", "2027-10-04", "2028-06-30", 0, "earthworks crew", 60, 0, true, "Helen Brooks"],
+  ["activity-northshore-1-excavate", "northshore-1", "Excavate the nuclear island", "northshore-1.2", "2028-07-03", "2029-03-30", 0, "excavation crew", 85, 0, true, "Helen Brooks"],
+  ["activity-northshore-1-first-concrete", "northshore-1", "First nuclear concrete", "northshore-1.3", "2029-05-01", "2029-05-01", 0, "", 0, 0, true, "Helen Brooks"],
+  ["activity-lakeview-warehouse-slab", "lakeview-warehouse", "Slab on grade", "lakeview-warehouse.2", "2027-04-01", "2027-04-16", 100, "concrete crew", 10, 0, true, "Marc Tremblay"],
+  ["activity-lakeview-warehouse-steel", "lakeview-warehouse", "Erect the structural steel", "lakeview-warehouse.3", "2027-05-03", "2027-06-11", 0, "ironworkers", 8, 0, true, "Marc Tremblay"],
+  ["activity-lakeview-warehouse-roof", "lakeview-warehouse", "Roof deck and membrane", "lakeview-warehouse.4", "2027-06-14", "2027-07-23", 0, "roofers", 8, 0, true, "Marc Tremblay"],
+  ["activity-lakeview-warehouse-cladding", "lakeview-warehouse", "Wall cladding and dock doors", "lakeview-warehouse.4", "2027-07-05", "2027-09-03", 0, "cladders", 6, 12, false, "Marc Tremblay"],
+  ["activity-lakeview-warehouse-dried-in", "lakeview-warehouse", "Dried in", "lakeview-warehouse.4", "2027-09-30", "2027-09-30", 0, "", 0, 0, true, "Marc Tremblay"],
+  ["activity-lakeview-warehouse-fit-out", "lakeview-warehouse", "Services, racking and fit-out", "lakeview-warehouse.5", "2027-08-09", "2027-10-22", 0, "electricians", 10, 0, true, "Marc Tremblay"],
+  ["activity-lakeview-warehouse-handover", "lakeview-warehouse", "Handover to Lakeview Logistics", "lakeview-warehouse.6", "2027-10-29", "2027-10-29", 0, "", 0, 0, true, "Marc Tremblay"],
+  ["activity-sunfield-fourplex-deficiencies", "sunfield-fourplex", "Close the deficiencies", "sunfield-fourplex.2", "2027-04-26", "2027-05-14", 40, "carpenters", 3, 0, true, "Luc Gagnon"],
+  ["activity-sunfield-fourplex-walk", "sunfield-fourplex", "Deficiency walk with the owner", "sunfield-fourplex.2", "2027-05-14", "2027-05-14", 0, "", 0, 0, true, "Luc Gagnon"],
+  ["activity-sunfield-fourplex-closed", "sunfield-fourplex", "Deficiencies closed", "sunfield-fourplex.2", "2027-05-21", "2027-05-21", 0, "", 0, 0, true, "Luc Gagnon"],
+  ["activity-pipe-rack-fabricate", "pipe-rack-pr-12", "Fabricate the rack and spools", "pipe-rack-pr-12.2", "2027-02-01", "2027-06-11", 60, "fitters", 12, 5, false, "Omar Haddad"],
+  ["activity-pipe-rack-valve", "pipe-rack-pr-12", "Gate valve V-102 delivered", "pipe-rack-pr-12.2", "2027-06-18", "2027-06-18", 0, "", 0, 0, true, "Omar Haddad"],
+  ["activity-pipe-rack-install-valve", "pipe-rack-pr-12", "Install V-102", "pipe-rack-pr-12.2", "2027-06-21", "2027-06-25", 0, "fitters", 4, 0, true, "Omar Haddad"],
+  ["activity-pipe-rack-test", "pipe-rack-pr-12", "Hydrostatic test", "pipe-rack-pr-12.3", "2027-06-28", "2027-07-09", 0, "fitters", 4, 0, true, "Omar Haddad"],
+  ["activity-pipe-rack-coat", "pipe-rack-pr-12", "Coat, insulate and tag", "pipe-rack-pr-12.3", "2027-07-12", "2027-08-13", 0, "painters", 5, 0, true, "Omar Haddad"],
+  ["activity-pipe-rack-ship", "pipe-rack-pr-12", "Module ships to Sarnia", "pipe-rack-pr-12.3", "2027-08-27", "2027-08-27", 0, "", 0, 0, true, "Omar Haddad"],
 ]);
+// the plan's logic: what each activity waits for (finish to start; a few overlap, as noted), and the baseline: the
+// dates first agreed, where they differ from the dates now forecast. The schedule is the plan; this is its memory.
+const AFTER = {
+  "activity-survey": "activity-permit", "activity-pad": "activity-survey", "activity-cribs": "activity-pad", "activity-fence": "activity-pad", "activity-wash": "activity-pad",
+  "activity-lower": "activity-cribs", "activity-upper": "activity-lower", "activity-stair": "activity-upper", "activity-power": "activity-upper, activity-wash",
+  "activity-inspect": "activity-stair, activity-power, activity-fence", "activity-open": "activity-inspect", "activity-riverside-offices-operate": "activity-open", "activity-riverside-offices-remove": "activity-riverside-offices-operate",
+  "activity-shoring": "activity-open", "activity-found": "activity-excavate", "activity-podium": "activity-found", "activity-tower": "activity-podium",
+  "activity-northshore-grade": "activity-northshore-permits", "activity-northshore-pad": "activity-northshore-grade", "activity-northshore-services": "activity-northshore-grade",
+  "activity-northshore-ground": "activity-northshore-pad, activity-northshore-services", "activity-northshore-upper": "activity-northshore-ground", "activity-northshore-fitout": "activity-northshore-upper",
+  "activity-northshore-1-mobilize": "activity-northshore-1-licence, activity-northshore-interim", "activity-northshore-1-site-prep": "activity-northshore-1-mobilize", "activity-northshore-1-excavate": "activity-northshore-1-site-prep", "activity-northshore-1-first-concrete": "activity-northshore-1-excavate",
+  "activity-lakeview-warehouse-steel": "activity-lakeview-warehouse-slab", "activity-lakeview-warehouse-roof": "activity-lakeview-warehouse-steel", "activity-lakeview-warehouse-cladding": "activity-lakeview-warehouse-steel", "activity-lakeview-warehouse-dried-in": "activity-lakeview-warehouse-roof, activity-lakeview-warehouse-cladding",
+  "activity-lakeview-warehouse-fit-out": "activity-lakeview-warehouse-roof", "activity-lakeview-warehouse-handover": "activity-lakeview-warehouse-fit-out, activity-lakeview-warehouse-dried-in",
+  "activity-lakeview-expansion-move": "activity-lakeview-warehouse-handover, activity-lakeview-expansion-layout", "activity-lakeview-expansion-operate": "activity-lakeview-expansion-move",
+  "activity-sunfield-fourplex-walk": "activity-sunfield-fourplex-deficiencies", "activity-sunfield-fourplex-closed": "activity-sunfield-fourplex-walk", "activity-sunfield-trailer-remove": "activity-sunfield-fourplex-walk",
+  "activity-pipe-rack-install-valve": "activity-pipe-rack-fabricate, activity-pipe-rack-valve", "activity-pipe-rack-test": "activity-pipe-rack-install-valve", "activity-pipe-rack-coat": "activity-pipe-rack-test", "activity-pipe-rack-ship": "activity-pipe-rack-coat",
+};
+// start to start: begins once the other has started and is far enough along
+const WITH = { "activity-excavate": "activity-shoring", "activity-envelope": "activity-tower", "activity-northshore-permits": "activity-northshore-design" };
+const BASELINE = {
+  "activity-fence": ["2027-04-14", "2027-04-16"], "activity-stair": ["2027-04-23", "2027-04-27"], "activity-inspect": ["2027-04-28", "2027-04-28"],
+  "activity-shoring": ["2027-05-10", "2027-08-20"], "activity-excavate": ["2027-05-31", "2027-09-17"],
+  "activity-northshore-design": ["2027-04-05", "2027-06-04"], "activity-northshore-permits": ["2027-05-07", "2027-06-25"], "activity-northshore-ground": ["2027-09-20", "2027-10-08"], "activity-northshore-upper": ["2027-10-11", "2027-10-22"], "activity-northshore-fitout": ["2027-10-25", "2027-11-12"],
+  "activity-lakeview-warehouse-steel": ["2027-04-19", "2027-05-28"], "activity-lakeview-warehouse-roof": ["2027-05-31", "2027-07-16"],
+  "activity-pipe-rack-valve": ["2027-05-14", "2027-05-14"], "activity-pipe-rack-install-valve": ["2027-05-17", "2027-05-21"], "activity-pipe-rack-test": ["2027-05-24", "2027-06-04"], "activity-pipe-rack-coat": ["2027-06-07", "2027-07-09"], "activity-pipe-rack-ship": ["2027-07-23", "2027-07-23"],
+};
+for (const a of activities) { if (AFTER[a.id]) a.after = AFTER[a.id]; if (WITH[a.id]) a.with = WITH[a.id]; const b = BASELINE[a.id]; a.bstart = b ? b[0] : a.start; a.bfinish = b ? b[1] : a.finish; }
 // the site offices, component by component, as Xtrůd's model has them (#compound): 3D (the component), 4D (the activity
 // that installs it), 5D (what it costs, from the model's own estimate); its 6D is the rest of the project about it, the
 // records that link to it. The lifecycle fields (who looks after it, service, carbon, at the end) are kept as plain data.
