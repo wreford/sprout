@@ -203,7 +203,27 @@ export class Viewport {
     this.resize();
     // frames a second, smoothed: the time between drawn frames
     this.fps = 0; let lastFrame = 0;
-    const loop = () => { requestAnimationFrame(loop); const now = performance.now(); if (lastFrame) { const f = 1000 / Math.max(1, now - lastFrame); this.fps = this.fps ? this.fps * 0.9 + f * 0.1 : f; } lastFrame = now; if (this.driver) this.driver(performance.now()); else { this._tween(); this.controls.update(); } this._breathe(now); this.render(); };
+    // drawn when something changed, not on every frame: any call into the view, the camera moving, a pointer over the
+    // picture, or anything animating (a tween, a driver, walking, AR, a playable model's glow, a clip) marks it. Idle,
+    // it still draws twice a second, as a net for a change made some other way. A phone's battery is the reason.
+    this.dirty = true; let lastDraw = 0;
+    const proto = Object.getPrototypeOf(this);
+    for (const k of Object.getOwnPropertyNames(proto)) {
+      if (k === "constructor" || k === "render" || k.startsWith("_") || k === "boxOf" || k === "box" || k === "viewpoint" || k === "eye") continue;
+      const d = Object.getOwnPropertyDescriptor(proto, k); if (!d || typeof d.value !== "function") continue;
+      const f = d.value; this[k] = (...args) => { this.dirty = true; return f.apply(this, args); };
+    }
+    this.controls.addEventListener("change", () => { this.dirty = true; });
+    for (const ev of ["pointermove", "pointerdown", "pointerup", "wheel", "touchmove"]) r.domElement.addEventListener(ev, () => { this.dirty = true; }, { passive: true });
+    const loop = () => {
+      requestAnimationFrame(loop); const now = performance.now();
+      const busy = this.driver || this.tw || this.walk || this.ar || this.xrActive || this.playable || this.cap;
+      if (!busy) this.controls.update();   // damping: it reports a change while it settles
+      if (!busy && !this.dirty && now - lastDraw < 500) return;
+      if (lastFrame && now - lastFrame < 200) { const f = 1000 / Math.max(1, now - lastFrame); this.fps = this.fps ? this.fps * 0.9 + f * 0.1 : f; } lastFrame = now;
+      if (this.driver) this.driver(performance.now()); else if (busy) { this._tween(); this.controls.update(); }
+      this._breathe(now); this.dirty = false; lastDraw = now; this.render();
+    };
     loop();
   }
   _originMark() {
@@ -232,6 +252,7 @@ export class Viewport {
     c.left = -this.half * a - shift; c.right = this.half * a - shift; c.top = this.half; c.bottom = -this.half; c.updateProjectionMatrix();
   }
   setInset(px, right = this.insetRight || 0) { this.inset = px; this.insetRight = right; this._frustum(); }
+  invalidate() { this.dirty = true; }
   render() {
     if (this.xrActive) return;   // in a WebXR session the session draws (xr.js)
     if (this._groundDirty) this._placeGround();

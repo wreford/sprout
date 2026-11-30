@@ -390,7 +390,11 @@ function plain(v) {
 // ---- where each field is defined: running cells don't carry lines, but the parse tree does. Each cell literal is
 // indexed by its field names; a running cell is matched to its literal by the same names, in order (a cell made by a
 // function, such as both wheels from one wheel cell, matches the one literal they share).
+// the index of a source's cells (which field is on which line) depends on the text alone: kept for the last text, so
+// a rebuild of the same code doesn't parse it a second time
+let lastIndex = { src: null, index: null };
 function lineIndex(src) {
+  if (lastIndex.src === src) return linesFrom(lastIndex.index);
   const index = new Map();
   const walk = (node, ownerLine) => {
     if (!node || typeof node !== "object") return;
@@ -402,6 +406,10 @@ function lineIndex(src) {
     for (const k in node) if (k !== "line") walk(node[k], node.line || ownerLine);
   };
   try { walk(window.Sprout3.parse(src), 1); } catch (e) {}
+  lastIndex = { src, index };
+  return linesFrom(index);
+}
+function linesFrom(index) {
   const used = new Map();
   // the lines of a running cell's fields, and the line it was written on
   return cell => {

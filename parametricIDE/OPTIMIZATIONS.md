@@ -53,3 +53,8 @@ the same before and after unless it says so.
 Not done, and why: WASM SIMD. The hot loops that remain are memory-bound walks over typed arrays (FMC, the estimate)
 or already WebAssembly (Manifold, the geometry); a hand-written SIMD module would add a build step for no measured gain.
 26. (fix to 17) A kept component takes its colour from the code again on every rebuild, so Reset puts a part's own colour back.
+27. Sprout model: the index of which field sits on which line is kept for the last source text, so a rebuild of the
+    same code doesn't parse it a second time.
+28. View: drawn when something changed, not every frame. Any call into the view, the camera moving, a pointer over the
+    picture, or anything animating marks it; idle, it draws twice a second as a net. Idle draws: 60 a second → 2
+    (a phone's battery, and the CPU free for the rest).
