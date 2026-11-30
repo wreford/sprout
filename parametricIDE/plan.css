@@ -140,3 +140,4 @@ body.dark .board.net rect{filter:brightness(.4)}body.dark .board.net .nt{fill:#e
 .linkish{background:none;border:0;color:#9cc4ff;text-decoration:underline;padding:0;font-size:inherit}
 h3.sub{font:800 20px var(--head);margin:18px 0 8px}.act.clear{border-left-color:var(--warn)}
 @media print{.side,.host header .tools,.viewbar,.noprint,.dock,#toast{display:none!important}.host{display:block;height:auto}.stage{overflow:visible}body{background:#fff}.card{break-inside:avoid}}
+body.dark .lane.holds .who{background:#4a2222}body.dark .lane .who small{color:#bbb}body.dark .verdict{background:#262626;color:#eee}body.dark .verdict.ok{background:#173d22;color:#bff0cb}body.dark .verdict.late{background:#4a2222;color:#ffd0d0}
