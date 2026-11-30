@@ -15,7 +15,7 @@ function nav() {
   const cur = (location.hash.split("/")[1] || "home");
   const hidden = new Set(prefs.hidden || []);
   $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g && (!hidden.has(a.id) || a.id === cur)); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i aria-hidden="true">${a.icon}</i><span>${esc(a.name)}</span>${n ? `<b title="${n} need attention">${n}</b>` : ""}</a>`; }).join("")}</div>` : ""; }).join("") +
-    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="../parametricIDE/plan.html#site-offices" target="room"><i>▦</i><span>Planning room</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a></div>`;
+    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="../parametricIDE/plan.html#site-offices" target="room"><i>▦</i><span>Planning room</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
   $("#sidescope").innerHTML = cur === "home" || cur === "model" || !modelInView() ? "" : scopeFigure();   // the scope stays in view; once is enough
 }
 function route() {
@@ -52,6 +52,21 @@ function customize() {
   m.onclick = e => { if (e.target === m) m.remove(); };
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-customize]")) { e.preventDefault(); customize(); } });
+// ---------------------------------------------------------------- how it works: the workspace in one page
+function help() {
+  const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "How it works");
+  m.innerHTML = `<div class="in help"><h2>How the workspace works</h2><p class="demo small">Demonstration only. Fictional data; changes stay in this browser until you reset the demo.</p>
+    <h3>One set of records, linked</h3><p>Every RFI, requirement, risk, action, commitment, meeting and work package is one record with an id in words (rfi-002, requirement-201). A record lists what it links to and what links to it; click any id to open it.</p>
+    <h3>What's in view</h3><p>The selector at the top shows every portfolio, one portfolio (its projects and what they share), or one project (its own records, what its portfolio shares, and the company's). Every page follows it.</p>
+    <h3>Changing things</h3><p>Open a record and click any value to change it; Enter keeps it, Esc puts it back. Add a field, link another record by its id, add a line to a meeting's minutes, or delete it (with Undo). <b>New</b> on a list asks for the title and a few fields.</p>
+    <h3>Three ways to see a list</h3><p><b>List</b> (choose its Columns), <b>Board</b> (a list of cards per status: drag a card to move it on, or add one at the foot of a list) and <b>Calendar</b> (drag an item to move its date). The <b>Calendar</b> page shows everything dated at once.</p>
+    <h3>Reports</h3><p>A status report, portfolio summary, look-ahead, requirements, risks, actions or any list, written from what's in view. Print it, save it as PDF from the print dialog, download it, or copy its text.</p>
+    <h3>The tools</h3><p><b>Xtrůd</b> is the model (Model shows each component with its time, cost and the records about it). The <b>planning room</b> is where the crews plan the schedule. Metrics can have Xtrůd make a 3D picture of the numbers (experimental).</p>
+    <h3>Keys</h3><p><kbd>Ctrl</kbd> <kbd>K</kbd> search everything · <kbd>/</kbd> search this list · <kbd>Esc</kbd> close · <kbd>Enter</kbd> on a row opens it · <kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd> moves a focused card on the board</p>
+    <div class="row"><button class="btn main" data-x>Got it</button></div></div>`;
+  document.body.appendChild(m); m.querySelector("[data-x]").focus(); m.onclick = e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-help]")) { e.preventDefault(); help(); } });
 applyLook(); $("#menu").onclick = () => $("#side").classList.toggle("open");
 $("#reset").onclick = () => { if (confirm("Put the demo back as it was? Your changes in this browser go.")) resetDemo(); };
 $("#reset").hidden = !edited();
