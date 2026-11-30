@@ -610,3 +610,9 @@ body.moving3d #vp canvas{cursor:grab}body.moving3d #vp canvas:active{cursor:grab
 #treeIn:focus{outline:none}#treeIn:focus-visible .row.sel{outline:2px solid #5aa9e6;outline-offset:-2px}
 #sbLeft{cursor:pointer}
 body.knowsNumbers .edhint{visibility:hidden}
+/* U76: clear of the iPhone's home indicator and notch */
+@media (max-width:760px){#codePane{padding-bottom:env(safe-area-inset-bottom)}#modeChip{max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}}
+/* U77: panels' scrollbars thin and quiet */
+.vpanel,#treeIn,#inspBody,#costRows,#clashOut{scrollbar-width:thin;scrollbar-color:#0000002e transparent}
+/* U78: on a touch screen the panels' close buttons are a finger wide */
+@media (pointer:coarse){.vpanel .lkhead button,#pm .pmhead button{min-width:36px;min-height:34px}}

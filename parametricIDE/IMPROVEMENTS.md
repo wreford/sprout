@@ -112,3 +112,15 @@ U64. The editor's hint about numbers goes once a number has been used (it stays 
 U65. Moving components shows a grab hand, grabbing while dragging.
 U66. On a phone the view doesn't pull to refresh or bounce the page when dragged.
 U67. The tree shows keyboard focus on its selected row.
+U68. Hovering a Gantt bar says what it is: dates, working days, total and free float, critical or not, its cost and
+     its crew.
+U69. On a phone or tablet the code starts at 16 px (unless a size was chosen), so tapping into it no longer zooms
+     the whole page (iOS does that to any field under 16 px).
+U70. Drawing on a face shows the size live in the chip (80 × 40 mm, or Ø), then says to set the depth.
+U71. Moving a component shows how far it has gone, live, in the chip.
+U72. The Site panel's Use my location fills in the latitude and longitude from the device, to anchor with one tap.
+U73. The Site panel's Now sets today and the sun's time at this longitude right now.
+U74. History says "just now", "5 min ago", "2 h ago" for recent saves, the date for older ones.
+U75. On an iPhone the code clears the home indicator.
+U76. Panels scroll with thin, quiet scrollbars.
+U77. On a touch screen the panels' close and confirm buttons are a finger wide.

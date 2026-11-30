@@ -1537,9 +1537,10 @@ $("#vp").addEventListener("pointermove", e => {
   const [u0, v0] = drag.from, [uq, vq] = uvOf(drag.f, q), u = sn(uq, u0), v = sn(vq, v0);
   if (drag.circle) setFields({ d: r1(Math.max(1, 2 * Math.hypot(u - u0, v - v0))), u: u0, v: v0 });
   else setFields({ w: r1(Math.max(1, Math.abs(u - u0))), h: r1(Math.max(1, Math.abs(v - v0))), u: r1((u + u0) / 2), v: r1((v + v0) / 2) });
+  $("#modeChip").textContent = pm ? (drag.circle ? `Ø ${fmt(pm.values.d, 1)} mm` : `${fmt(pm.values.w, 1)} × ${fmt(pm.values.h, 1)} mm`) + " · let go, then set the depth" : $("#modeChip").textContent;
 }, true);
 $("#vp").addEventListener("pointerup", e => {
-  if (!drag) return; e.stopPropagation(); const d = drag; drag = null;
+  if (!drag) return; e.stopPropagation(); const d = drag; drag = null; modeChip();
   if (pm && (pm.values.w <= 2 && pm.values.h <= 2) && pm.values.d <= 2) { endBuild(false); return; }   // a click, not a drag
   toast(`${pm ? pm.name : "It"}: set the depth in the panel, then ✓ (or Enter)`);
   const dp = document.querySelector('#pmFields input[data-k="depth"]'); if (dp && matchMedia("(pointer:fine)").matches) { dp.focus(); dp.select(); }
@@ -1576,9 +1577,10 @@ $("#vp").addEventListener("pointermove", e => {
   const q = view.levelPoint(e, mover.y); if (!q || !mover.from) return; const g = e.ctrlKey || e.metaKey ? 1 : 10;
   mover.d = [Math.round((q[0] - mover.from[0]) / g) * g, 0, Math.round((q[2] - mover.from[2]) / g) * g];
   view.place(mover.key, mat.mul(mat.move(mover.d), mover.place));
+  $("#modeChip").textContent = `Moving ${fmt(mover.d[0], 0)} across, ${fmt(mover.d[2], 0)} deep (mm) · let go to place it`;
 }, true);
 $("#vp").addEventListener("pointerup", e => {
-  if (!mover) return; e.stopPropagation(); const mv = mover; mover = null;
+  if (!mover) return; e.stopPropagation(); const mv = mover; mover = null; modeChip();
   if (!mv.d[0] && !mv.d[2]) return;
   const lines = editor.code.split("\n"), xyz = mv.xyz.map((v, i) => r1(v + mv.d[i]));
   lines[mv.at] = `${mv.m[1]}${xyz.join(", ")}${mv.m[5]}`;
@@ -2859,8 +2861,9 @@ function sitePanel() {
   if (!a) {
     el.innerHTML = `<p class="muted">This model has no place on Earth yet. Give it one: a latitude and longitude for its origin, and the compass bearing its plan's north points to. It is written into the code as one line.</p>
       <div class="row3"><label>Latitude<input id="gLat" type="number" step="any" value="43.651"></label><label>Longitude<input id="gLon" type="number" step="any" value="-79.383"></label><label>Turn °<input id="gTurn" type="number" step="any" value="0"></label></div>
-      <button id="gAnchor" class="btn2 main wide">Anchor it here</button>`;
+      <div class="row2"><button id="gHere" class="btn2">Use my location</button><button id="gAnchor" class="btn2 main">Anchor it here</button></div>`;
     $("#gAnchor").onclick = () => anchorHere(+$("#gLat").value, +$("#gLon").value, +$("#gTurn").value);
+    $("#gHere").onclick = () => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => { $("#gLat").value = p.coords.latitude.toFixed(5); $("#gLon").value = p.coords.longitude.toFixed(5); toast("Your location is in the boxes: Anchor it here to use it"); }, () => toast("This browser didn't give a location"), { timeout: 10000 }) : toast("This browser has no location");
     return;
   }
   const s = sunAt(a.latitude, dayOfYear(gis.date), gis.hour), hh = Math.floor(gis.hour), mm = Math.round((gis.hour - hh) * 60);
@@ -2869,11 +2872,13 @@ function sitePanel() {
     <label class="tg"><input type="checkbox" id="gMap"${gis.map ? " checked" : ""}> The map under the model</label>
     <p class="muted" id="gNote">${esc(gis.map ? gis.note || "Fetching the map…" : "")}</p>
     <label class="tg"><input type="checkbox" id="gSun"${gis.sun ? " checked" : ""}> The sun as it would be there</label>
-    <div class="row3"><label>Date<input id="gDate" type="date" value="${iso}"></label></div>
+    <div class="row3"><label>Date<input id="gDate" type="date" value="${iso}"></label><button id="gNow" class="btn2" style="align-self:end" title="Today, and the sun's time now at this longitude">Now</button></div>
     <label>Solar time ${hh}:${String(mm).padStart(2, "0")}<input id="gHour" type="range" min="4" max="21" step="0.25" value="${gis.hour}"></label>
     <p class="sunread">${s.up > 0 ? `Sun ${Math.round(s.up)}° up, from the ${compass(s.bearing)} (bearing ${Math.round(s.bearing)}°)` : "The sun is below the horizon"}</p>
     <p class="muted small">A flat local frame: right for a site a few kilometres across. Solar time, not clock time. Map tiles come from OpenStreetMap when you turn the map on.</p>`;
   $("#gLine").onclick = e => { e.preventDefault(); editor.goLine(a.line); };
+  // now: today's date, and solar time from the clock and the longitude (15° to the hour), not the time zone's
+  $("#gNow").onclick = () => { const d = new Date(); gis.date = new Date(d.getFullYear(), d.getMonth(), d.getDate()); gis.hour = Math.max(4, Math.min(21, ((d.getUTCHours() + d.getUTCMinutes() / 60 + a.longitude / 15) % 24 + 24) % 24)); gis.sun = true; view.setModelLight(gisLight() || model.light); sitePanel(); };
   $("#gMap").onchange = e => { gis.map = e.target.checked; if (gis.map) gisMap(true); else { view.setMap(null); $("#mapCredit").hidden = true; gis.mapKey = ""; view.setLook({ grid: view.look.grid }); } sitePanel(); };
   $("#gSun").onchange = e => { gis.sun = e.target.checked; view.setModelLight(gisLight() || model.light); sitePanel(); };
   $("#gDate").onchange = e => { const [y, m, d] = e.target.value.split("-").map(Number); if (y) { gis.date = new Date(y, m - 1, d); view.setModelLight(gisLight() || model.light); sitePanel(); } };
@@ -2970,7 +2975,10 @@ async function traceStanding() {
 // note what an edit was, then save at once
 function traceNow(note) { traceNote = note; return traceSave(note); }
 setInterval(() => { const c = editor.code; if (c === traceSeen && model && !broken && !traceBusy) traceSave(); traceSeen = c; }, 4000);
-const whenText = iso => { const d = new Date(iso); return d.toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+const whenText = iso => { const d = new Date(iso), ago = (Date.now() - d) / 1000;
+  // recent saves as people say them; older ones by date
+  if (ago < 60) return "just now"; if (ago < 3600) return `${Math.round(ago / 60)} min ago`; if (ago < 6 * 3600) return `${Math.round(ago / 3600)} h ago`;
+  return d.toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
 async function historyPanel() {
   const log = await traceLog(), v = await log.verify(), st = await traceStanding();
   $("#histChain").className = v.ok ? "muted" : "bad";
@@ -3090,6 +3098,8 @@ $("#codeMenu").onclick = e => { const b = e.target.closest("[data-do]"); if (!b)
 document.addEventListener("click", e => { if (!$("#codeMenu").hidden && !e.target.closest("#codeMenu")) { $("#codeMenu").hidden = true; $("#bCode").setAttribute("aria-expanded", false); } });
 $("#codeFile").onchange = () => { const f = $("#codeFile").files[0]; $("#codeFile").value = ""; if (f) openCode(f); };
 if (store.get("pide.textSize", 13) !== 13) setTimeout(() => textSize(store.get("pide.textSize", 13)));
+// U70: a phone or tablet's browser zooms the whole page when a field under 16 px takes focus; the code starts at 16 there
+else if (matchMedia("(pointer:coarse)").matches) setTimeout(() => { const px = Math.max(16, store.get("pide.textSize", 13)); document.documentElement.style.setProperty("--FS", px + "px"); document.documentElement.style.setProperty("--LH", Math.round(px * 1.54) + "px"); editor.measure(); editor.setCode(editor.code); });
 $("#bImport").onclick = () => $("#importFile").click();
 $("#importFile").onchange = () => { const f = $("#importFile").files[0]; $("#importFile").value = ""; if (f) importFile(f); };
 addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });

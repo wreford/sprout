@@ -85,7 +85,9 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
       (!wide ? "" : r.kind === "package" ? `<text x="${table - 186}" y="${mid + 4}" class="num">${r.days}</text><text x="${table - 150}" y="${mid + 4}" class="num">${dayText(r.start, false)}</text><text x="${table - 96}" y="${mid + 4}" class="num">${dayText(r.finish, false)}</text><text x="${table - 42}" y="${mid + 4}" class="num${r.slack <= 0 ? " zero" : ""}">${r.slack}</text>` : `<text x="${table - 150}" y="${mid + 4}" class="num">${dayText(r.by, false)}</text>`) + `</g>`);
     if (r.kind === "package") {
       const bx = x(r.start), bw = Math.max(dayWidth * 0.6, x(r.finish + 1) - bx);
-      out.push(`<rect x="${bx}" y="${top + 5}" width="${bw}" height="${ROW - 12}" rx="3" class="bar" data-bar="${esc(r.name)}"${colourOf ? ` style="fill:${colourOf(r.area)}"` : ""}/>`);
+      // hovering a bar says what it is: its dates, length, float and what it costs
+      const tip = `${r.name} · ${r.area}\n${dayText(r.start)} to ${dayText(r.finish)} · ${r.days} working days\nfloat ${r.slack}${r.free !== undefined ? `, free ${r.free}` : ""}${r.critical ? " · critical" : ""}${costs && costs.get(r.name) ? `\n${money(costs.get(r.name))}` : ""}${r.crew ? `\n${r.crew}${r.crewSize ? ` × ${r.crewSize}` : ""}` : ""}`;
+      out.push(`<rect x="${bx}" y="${top + 5}" width="${bw}" height="${ROW - 12}" rx="3" class="bar" data-bar="${esc(r.name)}"${colourOf ? ` style="fill:${colourOf(r.area)}"` : ""}><title>${esc(tip)}</title></rect>`);
       out.push(`<rect x="${bx + bw - 6}" y="${top + 5}" width="6" height="${ROW - 12}" class="grip" data-grip="${esc(r.name)}"/>`);
       const spend = costs && costs.get(r.name), none = costs && costs.unpriced && costs.unpriced.get(r.name);
       if (stand || spend || none) out.push(`<text x="${bx + bw + 6}" y="${mid + 4}" class="stand">${[spend ? esc(money(spend)) + (none ? ` + ${none} not priced` : "") : none ? `${none} not priced` : "", esc(stand)].filter(Boolean).join(" · ")}</text>`);
