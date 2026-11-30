@@ -235,7 +235,7 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 @media (max-width:900px){
   body{height:auto;min-height:100dvh}
   #top{gap:8px;padding:8px 10px}.logo span{font-size:9.5px;margin-top:2px;white-space:nowrap}#doc{flex:1;min-width:0;max-width:none}
-  .tools{margin-left:0;width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}.tools button{flex:0 0 auto}
+  #top{flex-wrap:nowrap}.tools{margin-left:auto;flex:none;flex-wrap:nowrap}.tools button{flex:0 0 auto}
   #cmd{min-height:52px;padding:0 6px}#cmdTabs{padding:4px 6px 4px 0}#cmdBtns button{width:64px;height:48px}
   main{display:flex;flex-direction:column}
   #viewPane{order:-1;height:56vh;min-height:320px;flex:0 0 auto}

@@ -533,3 +533,29 @@ What the planning room decides now lives in the model's Sprout instead of commen
   - `xs share [x | test]`, the share that pass a test, for percent plan complete.
 
   Five new Sprout tests; 383 pass. The help lists the new words.
+
+## Joining a room, and a simpler Xtrůd
+
+### Joining the planning room
+Phones reach a room the best way there is, falling back in turn:
+1. **Same browser**: a BroadcastChannel; the room code is enough.
+2. **Same Wi-Fi, no internet**: `offline/relay.py` (the download's launchers start it) serves the site on this computer's network address, with a small mailbox. The join QR points at that address.
+3. **Anywhere**: WebRTC, its connection details carried by a mailbox (the relay on the network, ntfy.sh on the internet). The plan goes phone to screen; one scan joins, nobody shows a reply.
+4. **Relay carries it**: when WebRTC can't connect on the network, the relay passes the room's messages itself.
+5. **By hand**: the invite and reply, as links or QR codes, under Other ways in. Internet joining can be turned off there.
+
+Tested with two phones over the relay, one direct and one with WebRTC blocked.
+
+### What came out of Xtrůd, and why
+Each is its own commit, so any one can be reverted.
+- **GPU forecast** (100,000 runs on WebGPU): the CPU forecast answers the same question.
+- **Export for git, and the Commit to GitHub stub**: the .ace file and the exports already carry the model. Record a change stays.
+- **The camera view** (the model over the phone's camera, with its stick, keys, recorder and WebXR path): In your room now opens AR Quick Look on an iPhone or iPad, real tracking at life size, or saves the USDZ.
+- **The Studio** (product clips, camera moves, MP4/WebM, frame sizes): a product-shot tool. The smooth still renderer stays.
+- **Surprise me and Remix** in Look. The house style and per-part colours stay.
+
+### How Xtrůd is laid out now
+- **Five screens**: Design (code and model, or either alone), Schedule, Cost (estimate, Monte Carlo, risk, crews), Site (site, BIM, clashes), Owners. A group opens on the view last used in it.
+- **Top bar**: New, Plan together, Share, Export, and ⋯ for the walkthrough, drawing, import, rebuild, revert and help. ⋯ turns amber when the model has been edited.
+- **The CAD ribbon** shows only on Design.
+- **A first visit** opens the warehouse.
