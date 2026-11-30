@@ -25,6 +25,7 @@ export const BLOCKS = [
   { id: "feed", label: "Activity", hint: "the latest changes from the phones", areas: ["side", "main"] },
   { id: "ready", label: "Ready count", hint: "how many phones are ready", areas: ["side", "main"] },
   { id: "tools", label: "Room controls", hint: "clock, back, undo, freeze, pause, try it, vote, more", areas: ["side", "main"] },
+  { id: "details", label: "One click deeper", hint: "checks, the latest changes, crews, the numbers and the room's controls, each a click away", areas: ["side", "main"] },
   { id: "next", label: "Next round", hint: "the button that moves the room on", areas: ["side", "main"], need: true },
 ];
 const BY = Object.fromEntries(BLOCKS.map(b => [b.id, b]));
@@ -37,6 +38,8 @@ const base = () => ({ v: 1, main: [], side: [], hidden: [], sideAt: "right", sid
 const split = (main, side) => ({ main, side, hidden: BLOCKS.map(b => b.id).filter(id => !main.includes(id) && !side.includes(id)) });
 // ready-made layouts for the common rooms
 export const PRESETS = {
+  simple: { label: "Simple", note: "the wall and who's in the room; the checks, numbers and controls one click deeper",
+    ...split(["status", "banner", "poll", "spot", "viewbar", "welcome", "results", "board"], ["join", "people", "ready", "next", "details"]) },
   standard: { label: "Standard", note: "the board, with the room and its controls beside it",
     ...split(["status", "banner", "poll", "spot", "viewbar", "welcome", "results", "board", "crews"], ["join", "people", "assistant", "checks", "feed", "ready", "tools", "next"]) },
   run: { label: "Run the room", note: "the controls first, the assistant and checks close at hand",

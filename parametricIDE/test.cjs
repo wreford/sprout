@@ -1364,6 +1364,43 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(lay.wall.code && lay.wall.join && lay.wall.verdict && lay.wall.tools === 2 && lay.left && lay.edit > 12 && lay.hid && lay.back,
     `and on the screen: Wall screen shows the big code and verdict with two header buttons, the panel goes left, arranging gives each block a bar (${lay.edit}), a block hidden from its bar can come back, and Standard is standard again`);
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.room.")) localStorage.removeItem(k); }); await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
+  // the wall: the room opens on sticky notes. A note dragged two weeks on moves the plan (it starts no earlier than that
+  // week); one dragged before what it waits for snaps back and says what holds it; a string drawn from one note's dot to
+  // another links them; a note thrown up (by + Note, and by a phone's { t: "note" }) is work the plan, undo and the
+  // Sprout all see
+  await page.goto(BASE + "plan.html#demo"); await page.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 15000 });
+  await page.evaluate(() => { Object.assign(TASKIAP.prefs, { view: "wall", group: "trade", zoom: 1, ahead: false, collapsed: {} }); TASKIAP.act("next"); TASKIAP.act("next"); }); await page.waitForTimeout(700);
+  const wl = {}; wl.first = await page.evaluate(() => !!document.querySelector(".board.wall .note[data-card=excavate]") && document.querySelectorAll(".board.wall .note.ms").length === 2 && !!document.querySelector(".board.wall svg.strings path"));
+  const nbox = n => page.locator(`.board.wall .note[data-card="${n}"]`).boundingBox(), esOf = n => page.evaluate(n => TASKIAP.work().rows.get(n).es, n), CWall = await page.evaluate(() => document.querySelector(".whead .wk").offsetWidth);
+  const dragTo = async (x0, y0, x1, y1) => { await page.mouse.move(x0, y0); await page.mouse.down(); await page.mouse.move(x0 + 8, y0 + 1, { steps: 2 }); await page.mouse.move(x1, y1, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(350); };
+  let bx = await nbox("slab-pour"); const sp0 = await esOf("slab-pour"), cu0 = await esOf("cure"); await dragTo(bx.x + 40, bx.y + 20, bx.x + 40 + 2 * CWall, bx.y + 20);
+  wl.later = { by: await esOf("slab-pour") - sp0, cure: await esOf("cure") - cu0, nb: await page.evaluate(() => TASKIAP.host.acts["slab-pour"].nb), undo: await page.evaluate(() => TASKIAP.host.undo.length) };
+  bx = await nbox("cure"); const cu1 = await esOf("cure"); await dragTo(bx.x + 40, bx.y + 20, bx.x + 40 - 3 * CWall, bx.y + 20);
+  wl.held = { same: await esOf("cure") === cu1, tag: await page.evaluate(() => (document.querySelector('.note[data-card="cure"] .waits') || {}).textContent || ""), nb: await page.evaluate(() => TASKIAP.host.acts.cure && TASKIAP.host.acts.cure.nb) };
+  const dot = await page.locator('.note[data-card="excavate"] .dot2').boundingBox(), cure = await nbox("cure"); await dragTo(dot.x + 9, dot.y + 9, cure.x + 30, cure.y + 30);
+  wl.linked = await page.evaluate(() => { const a = TASKIAP.work(), c = TASKIAP.host.acts.cure; return (c.needs || []).join() === "slab-pour,excavate" && !a.error; });
+  await page.click("[data-h=addnote]"); await page.waitForSelector(".noteedit"); await page.fill(".noteedit [data-ne=text]", "Pour footings"); await page.fill(".noteedit [data-ne=days]", "4"); await page.keyboard.press("Enter"); await page.waitForTimeout(400);
+  wl.added = await page.evaluate(() => { const H = TASKIAP.host, w = TASKIAP.work(), r = w.rows.get("pour-footings"); return !!H.acts["pour-footings"] && H.acts["pour-footings"].added && r && r.d === 4 && H.packet.acts.some(a => a.n === "pour-footings") && !!document.querySelector('.board.wall .note.added[data-card="pour-footings"]'); });
+  wl.loop = await page.evaluate(() => { TASKIAP.linkNotes("pour-footings", "excavate"); return TASKIAP.linkNotes("handover", "pour-footings") === false && !TASKIAP.work().error; });
+  wl.phone = await page.evaluate(async () => { TASKIAP.hostGot({ pid: "ph1", t: "hello", name: "Ana" }); TASKIAP.hostGot({ pid: "ph1", t: "pick", crew: "cladders" }); TASKIAP.hostGot({ pid: "ph1", t: "note", text: "Flashing", days: 3 }); await new Promise(r => setTimeout(r, 300));
+    const a = TASKIAP.host.packet.acts.find(x => x.n === "flashing"); return !!a && a.c === "cladders" && TASKIAP.work().rows.get("flashing").d === 3 && /flashing : activity \["", 3, crew : "cladders"\]/.test(TASKIAP.sproutText()) && /pour-footings : activity/.test(TASKIAP.sproutText()) && /slab-pour-changes : \[not-before : /.test(TASKIAP.sproutText()); });
+  await page.evaluate(() => TASKIAP.undo()); await page.waitForTimeout(150); wl.undone = await page.evaluate(() => !TASKIAP.host.packet.acts.some(a => a.n === "flashing") && !document.querySelector('.note[data-card="flashing"]'));
+  ok(wl.first && wl.later.by >= 10 && wl.later.cure >= 10 && wl.later.nb != null && wl.later.undo > 0 && wl.held.same && /waits for slab-pour/.test(wl.held.tag) && wl.held.nb == null && wl.linked,
+    `the wall: notes on weeks and lanes, milestones and strings; slab-pour dragged two weeks on moved ${wl.later.by} days and cure with it; cure dragged before slab-pour stayed and said "${wl.held.tag}"; a string from excavate's dot made cure wait for it`);
+  ok(wl.added && wl.loop && wl.phone && wl.undone, "and a note thrown up with + Note is work of 4 days on the plan; a loop through it is refused; a phone's note lands in its trade's lane; the Sprout has both as activities and the move as not-before; undo takes a note back off");
+  // the host screen's smaller rules: the last round stays the last, a pause stops the clock, R toggles the replay, the
+  // palette finds every word, Escape closes one sheet, a layout wrapped by email still reads, lights off keeps sheets readable
+  const hp = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), H = TASKIAP.host, o = {}, L = await import("./plan-layout.js");
+    TASKIAP.act("timer"); TASKIAP.act("pause"); o.paused = H.timer === null && H.timerLeft > 170000; await sl(300); TASKIAP.act("pause"); o.resumed = H.timer - Date.now() > 170000 && !H.timerLeft;
+    TASKIAP.startReplay(); TASKIAP.startReplay(); await sl(80); o.stopped = !document.querySelector(".replaybar");
+    TASKIAP.act("palette"); await sl(50); const inp = document.querySelector(".pal"); inp.value = "lay set"; inp.dispatchEvent(new Event("input")); o.pal = [...document.querySelectorAll(".palitem")].map(x => x.textContent).join() === "Layout settings…"; inp.value = "qqqq"; inp.dispatchEvent(new Event("input")); o.empty = !!document.querySelector(".palempty"); document.querySelector(".sheet").remove();
+    TASKIAP.act("keys"); TASKIAP.act("bold"); await sl(50); document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); o.oneClosed = document.querySelectorAll(".sheet").length === 1;
+    TASKIAP.act("dark"); await sl(50); o.darkSheet = getComputedStyle(document.querySelector(".sheet .in")).backgroundColor !== "rgb(255, 255, 255)"; document.querySelectorAll(".sheet").forEach(s => s.remove()); TASKIAP.act("dark");
+    const t = L.encode(L.preset("wall")); o.wrapped = !!L.decode(t.slice(0, 20) + "\n  " + t.slice(20));
+    H.round = "done"; const rs = H.roundStart; TASKIAP.nextRound(1); o.last = H.round === "done" && H.roundStart === rs;
+    for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.room.")) localStorage.removeItem(k); return o; });
+  ok(Object.values(hp).every(Boolean), `the host screen: a pause stops the clock and gives it back, R stops a replay, "lay set" finds Layout settings and nonsense says so, Escape closes one sheet, lights off keeps sheets readable, a wrapped layout still loads, Next on the last round does nothing ${JSON.stringify(hp)}`);
+  await page.evaluate(() => { TASKIAP.prefs.view = "time"; localStorage.setItem("taskiap.prefs", JSON.stringify(TASKIAP.prefs)); }); await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
   // joining on the same Wi-Fi: offline/relay.py serves the room; one phone connects directly (WebRTC, signalled through
   // the relay's mailbox) and one whose browser has no WebRTC falls back to the relay carrying the room's messages
   { const { spawn } = require("child_process"), port = 8651 + Math.floor(Math.random() * 300), relay = spawn("python3", [path.resolve(__dirname, "../offline/relay.py"), String(port)], { stdio: "ignore" });
