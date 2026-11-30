@@ -79,7 +79,21 @@ export function plan(asm) {
   }
   // due dates (finish no later than): a package planned to finish after its due day has negative float, said plainly
   for (const p of packages) if (p.due !== null && p.due !== undefined && p.finish > p.due) problems.push({ kind: "due", a: p.name, b: null, line: p.line, text: `${p.name} finishes ${dayText(p.finish, false)}, ${workdays(p.finish) - workdays(p.due)} working days after it is due (${dayText(p.due, false)})` });
-  return { first, last, days: last - first + 1, rows, gates, by, problems, holidays: holidays(), week: WEEK, risks: (asm.risks || []).filter(r => r.on), drivers: asm.drivers || [] };
+  // P9: a schedule check, in the spirit of DCMA's fourteen points: what a scheduler would be asked about
+  const hasSucc = new Set(packages.flatMap(p => linksOf(p).map(l => l.name))), checks = [];
+  const openStart = rows.filter(r => !linksOf(r).length && !r.notBefore), openEnd = rows.filter(r => !hasSucc.has(r.name) && r.finish < last);
+  const highFloat = rows.filter(r => r.slack > 44), longOnes = rows.filter(r => r.days > 44 && !r.milestone), lagged = packages.flatMap(p => linksOf(p).filter(l => l.lag > 0)), ss = packages.flatMap(p => linksOf(p).filter(l => l.type !== "FS"));
+  const linkCount = packages.reduce((n, p) => n + linksOf(p).length, 0);
+  const add = (name, list, limit, what) => checks.push({ name, count: list.length, share: rows.length ? list.length / rows.length : 0, ok: list.length / Math.max(1, rows.length) <= limit, what, items: list.slice(0, 8).map(x => x.name || x) });
+  add("open starts", openStart.slice(1), 0.05, "work that follows nothing (beyond the first)");
+  add("open ends", openEnd, 0.05, "work nothing follows, ending before the plan does");
+  add("high float", highFloat, 0.05, "over 44 working days of float: is a link missing?");
+  add("long work", longOnes, 0.05, "over 44 working days long: worth breaking up");
+  checks.push({ name: "waits on links", count: lagged.length, share: linkCount ? lagged.length / linkCount : 0, ok: !linkCount || lagged.length / linkCount <= 0.05, what: "links with a wait (lags): fine for curing, a smell if many" });
+  checks.push({ name: "other than finish to start", count: ss.length, share: linkCount ? ss.length / linkCount : 0, ok: !linkCount || ss.length / linkCount <= 0.1, what: "start to start, finish to finish and start to finish links" });
+  checks.push({ name: "late against due", count: problems.filter(x => x.kind === "due").length, share: 0, ok: !problems.some(x => x.kind === "due"), what: "work planned to finish after its due day (negative float)" });
+  const workingDays = workdays(last) - workdays(first - 1);
+  return { first, last, days: last - first + 1, workingDays, checks, rows, gates, by, problems, holidays: holidays(), week: WEEK, risks: (asm.risks || []).filter(r => r.on), drivers: asm.drivers || [] };
 }
 
 // where a package stands on a day. By the plan: not started, in progress, done. By what really happened (started and
@@ -325,4 +339,31 @@ function compileEstimate(e, drivers, index) {
       return running;
     },
   };
+}
+
+// P6, P10: crews over their limit, day by day, and levelling them: each activity of a crew with a limit, in order of
+// its start, moved to the first working day from which the crew has room for it every day it takes. Gives the
+// activities to move and to when (a no-earlier-than day); work with typed dates is reported, not moved.
+export function crewLoad(pl, limits) {
+  const over = [];
+  for (const [crew, lim] of Object.entries(limits)) {
+    if (!lim) continue; const use = new Map();
+    for (const p of pl.rows) if (p.crew === crew) for (let d = p.start; d <= p.finish; d++) { if (workdays(d) === workdays(d - 1)) continue; use.set(d, (use.get(d) || 0) + p.crewSize); }   // working days only (the calendar's)
+    const bad = [...use].filter(([, n]) => n > lim).sort((a, b) => a[0] - b[0]);
+    if (bad.length) over.push({ crew, limit: lim, days: bad.length, peak: Math.max(...bad.map(b => b[1])), first: bad[0][0] });
+  }
+  return over;
+}
+export function levelCrews(pl, limits) {
+  const moves = [], fixed = [], use = new Map(), key = (c, d) => c + "|" + d;
+  const order = pl.rows.filter(p => p.crew && limits[p.crew]).slice().sort((a, b) => a.start - b.start || b.critical - a.critical);
+  for (const p of order) {
+    const lim = limits[p.crew], wd = s => { const out = []; let n = workdays(s - 1) + 1; for (let k = 0; k < p.days; k++) out.push(workDayAt(n + k)); return out; };
+    const fits = s => wd(s).every(d => (use.get(key(p.crew, d)) || 0) + p.crewSize <= lim);
+    let s = p.start; let guard = 0; while (!fits(s) && guard++ < 2000) s = workDayAt(workdays(s) + 1);
+    if (p.crewSize > lim) { fixed.push({ name: p.name, why: `needs ${p.crewSize} and there are ${lim}` }); s = p.start; }
+    else if (s !== p.start) { if (p.computed) moves.push({ name: p.name, line: p.line, from: p.start, to: s }); else { fixed.push({ name: p.name, why: "its dates are typed: move it by hand" }); s = p.start; } }
+    for (const d of wd(s)) use.set(key(p.crew, d), (use.get(key(p.crew, d)) || 0) + p.crewSize);
+  }
+  return { moves, fixed };
 }

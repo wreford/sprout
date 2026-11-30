@@ -189,3 +189,18 @@ E8. Against the baseline, the three lines that moved most, and by how much.
 E9. The CSV ends with the subtotal of each package (and what no package installs) when there is a schedule.
 E10. What if: each risk and driver has a tick; untick one and the spread is worked again without it, P50 and P80 and
      how much the P80 moves (on the test model, the rain risk is worth $17,863 at P80).
+
+### Scheduling
+P1. The Gantt's summary gives the critical path's length in working days, end to end.
+P2. A bar's hover gives calendar days beside working days.
+P3. Near-critical work (float of 5 working days or less) is amber in the Gantt.
+P4. Today: the plan on today's date, or its nearer end, with a word saying which.
+P5. `milestone ["A", after : [roof]]`: a moment the plan reaches, its day worked out by CPM, drawn as a diamond.
+P6. A crew's limit (`crew-rate [..., limit : 4]`): days it would be over are found and said in the plan.
+P7. "3 weeks": a three-week look-ahead from the day shown, as a CSV with float, crew and what holds each.
+P8. A milestone goes to Primavera P6 as a milestone (TT_FinMile), not as a one-day task.
+P9. A schedule check in the plan panel, in the spirit of DCMA's fourteen points: open starts and ends, high float,
+    long work, waits on links, links other than finish to start, and work late against its due day.
+P10. Level the crews: activities that would overrun a crew's limit move to the first days it has room, as not-before
+     on their lines, round after round until nothing moves (what follows moves with them by CPM); typed dates are
+     reported, not moved. One Ctrl+Z puts it all back.

@@ -24,7 +24,7 @@ import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES, FEATURED } from "./models.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
-import { plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy, workdays } from "./schedule.js";
+import { crewLoad, levelCrews, plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy, workdays } from "./schedule.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -582,6 +582,7 @@ const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!
 function schedule() { const t = performance.now(); try { scheduleNow(); } finally { perfLast.schedule = performance.now() - t; } }
 function scheduleNow() {
   sched = model && model.assembly ? plan(model.assembly) : null;
+  if (sched) { sched.limits = crewLimits(); for (const o of crewLoad(sched, sched.limits)) sched.problems.push({ kind: "crew", a: o.crew, b: null, line: 0, text: `${o.crew}: up to ${o.peak} on site on ${o.days} working day${o.days === 1 ? "" : "s"} (from ${dayText(o.first, false)}), and there are ${o.limit}` }); }
   $("#vPlan").hidden = !sched;
   if (!sched) { if (!$("#plan").hidden) togglePlan(false); if (!$("#gantt").hidden) toggleGantt(false); planAt.shown = ""; planAt.critical = false; view.showBoxes(null); view.showProgress(null); return; }
   planAt.day = planAt.day === null ? sched.last : Math.max(sched.first, Math.min(sched.last, planAt.day));
@@ -630,6 +631,24 @@ function planApply() {
   }
   applyVis();
 }
+// the crews' limits, from their crew-rate lines (limit : 12)
+const crewLimits = () => Object.fromEntries(Object.entries((model && model.estimate && model.estimate.crewRates) || {}).filter(([, r]) => r.limit).map(([c, r]) => [c, r.limit]));
+// P10: level the crews: the activities that would overrun a crew's limit move to the first days it has room, written as
+// not-before on their lines; done again until nothing moves (what follows them moves with them, by CPM)
+function levelNow() {
+  if (!sched || !Object.keys(sched.limits || {}).length) { toast("No crew has a limit: add limit : 12 to a crew-rate line"); return null; }
+  undoPoint("Level the crews"); let moved = 0, left = [];
+  for (let round = 0; round < 8; round++) {
+    const { moves, fixed } = levelCrews(sched, sched.limits); left = fixed; if (!moves.length) break;
+    const lines = editor.code.split("\n");
+    for (const m of moves) { const i = m.line - 1, l = lines[i]; if (!l) continue; const nb = ` not-before : ${dayISO(m.to)}`;
+      lines[i] = /not-before : \d{4}-\d\d-\d\d/.test(l) ? l.replace(/not-before : \d{4}-\d\d-\d\d/, nb.trim()) : l.replace(/\]\s*$/, `,${nb}]`); moved++; }
+    editor.setCode(lines.join("\n")); rebuild();
+  }
+  store.set("pide.code." + doc.id, editor.code); traceNow("crews levelled");
+  toast(moved ? `${moved} move${moved === 1 ? "" : "s"} made: the crews are within their limits${left.length ? `; ${left.length} left as they were (${left[0].name}: ${left[0].why})` : ""}. Ctrl+Z puts them back` : left.length ? `Nothing could move: ${left[0].name}, ${left[0].why}` : "The crews are already within their limits");
+  return { moved, left };
+}
 function planPanel() {
   if (!sched) return; if (!$("#gantt").hidden) drawGantt(); if ($("#plan").hidden) return;
   const d = $("#planDay"); d.min = sched.first; d.max = sched.last; d.value = planAt.day;
@@ -652,7 +671,8 @@ function planPanel() {
   const readyN = ahead.filter(p => !(heldNow.get(p.name) || new Set()).size).length;
   const aheadHtml = ahead.length ? `<h5>Next three weeks</h5><p class="muted">${readyN} of ${ahead.length} ready to release (${Math.round(readyN / ahead.length * 100)}% constraint-free)</p>` + ahead.map(p => { const h = heldNow.get(p.name) || new Set(); return `<div class="ahead ${h.size ? "held" : "ready"}" data-line="${p.line}"><b>${esc(p.name)}</b> <span class="muted">${dayText(p.start, false)}${p.crew ? " · " + esc(p.crew) : ""}</span><br>${h.size ? "held by " + [...h].map(esc).join(", ") : "ready to release"}</div>`; }).join("") : "";
   $("#planNotes").innerHTML = aheadHtml + clearHtml + `<h5>Critical path</h5><p>${crit.map(esc).join(chain ? " → " : ", ") || "none"} <span class="muted">(underlined above; no slack)</span></p><p><button id="planCritical" class="${planAt.critical ? "on" : ""}" aria-pressed="${planAt.critical}">${planAt.critical ? "Back to the day" : "Show it on the model"}</button></p>` +
-    (sched.problems.length ? `<h5>Out of order</h5>` + sched.problems.map(x => `<p>! ${esc(x.text)}</p>`).join("") : "") +
+    (sched.problems.length ? `<h5>Out of order</h5>` + sched.problems.map(x => `<p>! ${esc(x.text)}</p>`).join("") + (sched.problems.some(x => x.kind === "crew") ? `<button class="btn2" id="planLevel">Level the crews</button>` : "") : "") +
+    (sched.checks ? `<h5>Schedule check</h5>` + sched.checks.map(c => `<p class="schk ${c.ok ? "ok" : "bad"}" title="${esc(c.what)}${c.items && c.items.length ? ": " + esc(c.items.join(", ")) : ""}">${c.ok ? "✓" : "!"} ${esc(c.name)}: ${c.count}${c.share ? ` (${Math.round(c.share * 100)}%)` : ""}</p>`).join("") : "") +
     `<h5>Crews in the same place</h5>` + (w.found.length ? w.found.map((x, i) => `<div class="clash${planAt.shown === "x" + i ? " on" : ""}" data-clash="${i}"><b>${esc(x.a)} ✕ ${esc(x.b)}</b> · ${x.days} day${x.days === 1 ? "" : "s"} from ${dayText(x.from, false)} · ${Math.round(x.share * 100)}% of the smaller workspace${x.sameArea ? "" : " · different areas"}</div>`).join("") : "") +
     `<p class="muted">${w.compared} pair${w.compared === 1 ? "" : "s"} planned for the same days compared: ${w.found.length ? w.found.length + " share a workspace" : "none share a workspace"}.${w.unplaced ? ` ${w.unplaced} package${w.unplaced === 1 ? " installs" : "s install"} nothing, so ${w.unplaced === 1 ? "it was" : "they were"} not checked.` : ""}</p>`;
 }
@@ -911,9 +931,16 @@ $("#costLibrary").onclick = e => { if (e.target.id === "costCopyRates") copyRate
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
 $("#costTotal").addEventListener("click", () => { const t = $("#costTotal").textContent; navigator.clipboard.writeText(t).then(() => toast(`Copied ${t}`), () => {}); });
 $("#costSpread").addEventListener("change", e => { const b = e.target.closest("[data-off]"); if (!b) return; const off = estimatePanel.off || (estimatePanel.off = new Set()); b.checked ? off.delete(b.dataset.off) : off.add(b.dataset.off); estimatePanel(); });
+document.addEventListener("click", e => { if (e.target.id === "planLevel") levelNow(); });
 $("#costRisks").onclick = e => { const r = e.target.closest("[data-line]"); if (r && +r.dataset.line) editor.goLine(+r.dataset.line); };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
 $("#ganttGPU").onclick = () => gpuRuns(100000);
+// P4 Today: the plan on today's date (or its nearer end); P7 a three-week look-ahead from the day shown, as a CSV
+$("#ganttToday").onclick = () => { if (!sched) return; const t = Math.floor(Date.now() / 864e5); planAt.day = Math.max(sched.first, Math.min(sched.last, t)); planApply(); planPanel(); toast(t < sched.first ? "Today is before the plan starts: showing its first day" : t > sched.last ? "Today is after the plan ends: showing its last day" : `Today, ${dayText(t)}`); };
+$("#ganttAhead").onclick = () => { if (!sched) return; const from = planAt.day, to = from + 21, q = v => /[",]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
+  const rows = sched.rows.filter(p => p.start <= to && p.finish >= from).sort((a, b) => a.start - b.start), held = heldBy(sched, from);
+  const csv = ["Activity,Area,Start,Finish,Working days,Float,Crew,Crew size,Held by", ...rows.map(p => [p.name, p.area, dayISO(p.start), dayISO(p.finish), p.days, p.slack, p.crew || "", p.crew ? p.crewSize : "", [...(held.get(p.name) || [])].join(" ")].map(q).join(","))].join("\n") + "\n";
+  save(new Blob([csv], { type: "text/csv" }), `${fileBase()}-look-ahead-${dayISO(from)}.csv`); toast(`Three-week look-ahead from ${dayText(from)}: ${rows.length} activities`); return csv; };
 if (!navigator.gpu) { $("#ganttGPU").title = "100,000 runs need WebGPU, which this browser doesn't have: the forecast uses the CPU's 5,000"; $("#ganttGPU").classList.add("dim"); }
 $("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated, byPackage(model))], { type: "text/csv" }), `${fileBase()}${revSuffix()}-estimate.csv`); toast("Estimate saved as a CSV"); };
 $("#costSprout").onclick = () => { save(new Blob([revLine() + estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}${revSuffix()}-estimate.sp`); toast("Estimate saved as Sprout"); };
@@ -965,7 +992,7 @@ function drawGantt() {
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;
-  $("#ganttSum").title = ""; $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}${sched.forecastGPU ? ` · ${sched.forecastGPU.runs.toLocaleString("en-US")} runs on the GPU: P50 ${dayText(sched.forecastGPU.p50, false)}, P80 ${dayText(sched.forecastGPU.p80)}` : ""}`; $("#ganttSum").title = $("#ganttSum").textContent;
+  $("#ganttSum").title = ""; $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical (${sched.workingDays} working days end to end)${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}${sched.forecastGPU ? ` · ${sched.forecastGPU.runs.toLocaleString("en-US")} runs on the GPU: P50 ${dayText(sched.forecastGPU.p50, false)}, P80 ${dayText(sched.forecastGPU.p80)}` : ""}`; $("#ganttSum").title = $("#ganttSum").textContent;
   for (const b of document.querySelectorAll("#ganttReal button")) b.classList.toggle("on", (b.dataset.r === "1") === planAt.real);
   $("#ganttPlay").textContent = planAt.timer ? "❚❚" : "▶";
   // while the days run, keep the day in sight
@@ -3242,7 +3269,7 @@ window.PIDE = {
   setCode(c) { editor.setCode(c); return rebuild(); },
   toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt,
   inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
-  perfDump, gpuRuns, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
+  perfDump, gpuRuns, levelNow, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },
   rename: (from, to) => renameName(from, to, true), undoRename, stepUndo, get undoDepth() { return undoStack.length; }, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },

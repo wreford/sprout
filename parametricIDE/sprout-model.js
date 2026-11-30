@@ -161,12 +161,14 @@ activity : [area days installs : [] after : [] started : false finished : false 
 -- what a crew costs an hour, each person (HardDollar's and Cleopatra's labour rates): a package whose crew has a rate
 -- and no cost of its own is costed from its crew, crew size, hours a day and working days, so the schedule and the
 -- estimate are one: a package that takes longer costs more, in the plan and in every forecast run
-crew-rate : [crew rate low : false high : false source : false | [crew-rate : crew, rate : rate, low : low, high : high, source : source]]
+crew-rate : [crew rate low : false high : false source : false limit : false | [crew-rate : crew, rate : rate, low : low, high : high, source : source, limit : limit]]
 -- a clash reviewed and accepted (Navisworks' Approved), with why: approve-clash [valve, frame, "it sits in a cut-out"]
 approve-clash : [a b why | [clash-ok : a, b : b, why : why]]
 -- a saved viewpoint with a note (Navisworks' viewpoints and comments): where the eye is, what it looks at, how much
 -- it takes in (the height of the view, in mm)
 viewpoint : [name look from size : 1000 note : false | [viewpoint : name, look : look, from : from, size : size, note : note]]
+-- a milestone: a moment the plan reaches (roof on, energized), its day worked out from what it follows; a diamond
+milestone : [area after : [] due : false not-before : false | [package : area, start : false, finish : false, days : 1, after : after, due : due, not-before : not-before, milestone : true, installs : [], started : false, finished : false, room : 500, fastest : false, slowest : false, construction-package : false, crew : false, crew-size : 1, cost : false, hours : false]]
 -- the working calendar: Monday to Friday, less the holidays listed: calendar [[2027-07-01, 2027-08-02]]; week : 6
 -- works Saturdays too, week : 7 every day (a shutdown, round the clock)
 calendar : [holidays week : 5 | [calendar : "work", holidays : holidays, week : week]]
@@ -750,6 +752,7 @@ export function buildSprout(src, api0) {
             p.cost = pcs.length === 3 ? { low: Math.min(...pcs), likely: pcs[1], high: Math.max(...pcs) } : pcs.length === 1 ? { low: pcs[0], likely: pcs[0], high: pcs[0] } : null;
             const crew = field(v, "crew"), size = field(v, "crew-size"); p.crew = typeof crew === "string" && crew ? crew : null; p.crewSize = typeof size === "number" && size > 0 ? size : 1;
             const hrs = field(v, "hours"); p.hours = typeof hrs === "number" && hrs > 0 ? hrs : null;
+            if (field(v, "milestone") === true) { p.milestone = true; p.finish = p.start; }
             if (p.finish < p.start) throw new Error("a package finishes on or after the day it starts");
             if (p.finished !== null && p.started === null) throw new Error("a package that has finished has started: give it started too");
             workOf.set(v, code); A.packages.push(p);
@@ -814,7 +817,7 @@ export function buildSprout(src, api0) {
     else if (field(v, "risk") !== undefined && field(v, "chance") !== undefined) estimate.risks.push({ ...riskOf(v, k), on: null, line });
     else if (field(v, "markup") !== undefined) { const pc = num(field(v, "percent"), "the markup's percent"), lo = field(v, "low"), hi = field(v, "high"); estimate.lines.push({ kind: "markup", name: k, what: String(field(v, "markup")), percent: pc, low: typeof lo === "number" ? Math.min(lo, pc) : pc, high: typeof hi === "number" ? Math.max(hi, pc) : pc, line }); }
     else if (field(v, "driver") !== undefined) estimate.drivers.push({ ...driverOf(v, k, null), line });
-    else if (field(v, "crew-rate") !== undefined) { const r = num(field(v, "rate"), "the crew's hourly rate"), lo = field(v, "low"), hi = field(v, "high"), src = field(v, "source"); estimate.crewRates[String(field(v, "crew-rate"))] = { rate: r, low: typeof lo === "number" ? Math.min(lo, r) : r, high: typeof hi === "number" ? Math.max(hi, r) : r, source: typeof src === "string" ? src : null, name: k, line }; }
+    else if (field(v, "crew-rate") !== undefined) { const r = num(field(v, "rate"), "the crew's hourly rate"), lo = field(v, "low"), hi = field(v, "high"), src = field(v, "source"); estimate.crewRates[String(field(v, "crew-rate"))] = { limit: typeof field(v, "limit") === "number" ? field(v, "limit") : null, rate: r, low: typeof lo === "number" ? Math.min(lo, r) : r, high: typeof hi === "number" ? Math.max(hi, r) : r, source: typeof src === "string" ? src : null, name: k, line }; }
   }
   estimate.risks.push(...asmRisks); estimate.drivers.push(...asmDrivers);
   // the change record: change lines at the top level, singly or in a list (changes : [change [...] ...])
