@@ -271,7 +271,7 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 #vp canvas.capturing{object-fit:contain;background:#0e0e0e}
 
 /* ---------------------------------------------------------------- phones and desktops */
-#bMore{display:none}
+#bMore{display:inline-flex;align-items:center;justify-content:center}#moreMenu .ph{display:none}
 #moreMenu{position:fixed;right:10px;top:96px;z-index:30;display:flex;flex-direction:column;min-width:170px;padding:6px;border-radius:12px;background:#1b1b1b;border:1px solid var(--line2);box-shadow:0 12px 30px #000000aa}
 #moreMenu[hidden]{display:none}
 #moreMenu button,#moreMenu a{text-align:left;padding:11px 12px;border:0;border-radius:8px;background:none;color:var(--fg);font:600 14px var(--sans);text-decoration:none}
@@ -280,8 +280,8 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 @media (min-width:901px){#hud{left:calc(50% + 136px)}}
 @media (max-width:600px){#treeJump{font-size:16px}
   .logo span{display:none}
-  #bNew,#bRevert,#bShare,#bDraw,#bImport,#bExport,#bHelp{display:none}
-  #bMore{display:inline-flex;align-items:center;justify-content:center}
+  #bNew,#bPlan,#bShare,#bExport{display:none}
+  #moreMenu .ph{display:block}
   .tools{overflow:visible}
   #statusBar #sbMid,#statusBar #sbRight{display:none}
   #statusBar #sbLeft{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
@@ -584,7 +584,7 @@ body:not(.ready) #viewPane::after{content:"Loading the geometry kernel…";posit
 #emptyHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;max-width:min(420px,80%);text-align:center;background:#ffffffd9;color:#222;font:500 14px var(--sans);padding:12px 16px;border-radius:12px;box-shadow:0 6px 20px #0002}
 #emptyHint[hidden]{display:none}
 #pm .pmhead button#pmPin{background:none;font-size:14px;opacity:.45}#pm .pmhead button#pmPin[aria-pressed="true"]{opacity:1;background:#e9e9e9}
-#bRevert.edited{border-color:#f2c14e;color:#f2c14e}
+#bRevert.edited,#moreMenu .edited{color:#f2c14e}#bMore.edited{border-color:#f2c14e;box-shadow:inset 0 0 0 1px #f2c14e55}
 .ifield.wrap span,#inspBody .now span{white-space:normal;text-align:right}
 /* U90 grab while moving components; U91 no pull-to-refresh or bounce over the view on a phone */
 body.moving3d #vp canvas{cursor:grab}body.moving3d #vp canvas:active{cursor:grabbing}
@@ -623,7 +623,8 @@ body.knowsNumbers .edhint{visibility:hidden}
 /* ---- screens: one subject at a time */
 #screens{display:flex;gap:2px;padding:4px 10px;background:#111;border-bottom:1px solid var(--line2);overflow-x:auto;scrollbar-width:none;flex:none}
 #screens button{flex:none;border:0;background:none;color:var(--fg2);font:600 12px var(--sans);padding:6px 11px;border-radius:7px;cursor:pointer}
-#screens button:hover{color:var(--fg);background:#ffffff10}#screens button.on{background:#f0ede6;color:#141414}
+#screens button:hover{color:var(--fg);background:#ffffff10}#screens>button.on{background:#f0ede6;color:#141414}
+#screens .subs{display:flex;gap:2px;margin-left:10px;padding-left:10px;border-left:1px solid var(--line2);flex:none}#screens .subs button{font-weight:500;padding:6px 9px}#screens .subs button.on{color:var(--fg);background:#ffffff1a}
 main{position:relative}
 body.scr-code #viewPane{display:none}body.scr-code main{grid-template-columns:1fr}
 body.scr-model #codePane{display:none}body.scr-model main{grid-template-columns:1fr}
@@ -696,3 +697,6 @@ body.scr-full #codePane,body.scr-full #viewPane{display:none}body.scr-full main{
 #screenPane table.owners td{text-align:center;font-size:12px}#screenPane table.owners td:first-child{text-align:left}#screenPane .c-owns{background:#191919;color:#fff;font-weight:700}#screenPane .c-does{background:#dbe8fa}#screenPane .c-asked{background:#fff4d6}#screenPane .c-told{background:#eee}
 @media (max-width:700px){#screenPane .gates{grid-template-columns:repeat(5,200px)}}
 #screenPane .gate button{border:0;border-radius:8px;padding:7px 10px;background:#191919;color:#fff;font-weight:700;cursor:pointer}
+
+#bPlan{border-color:#5b5b5b}
+body.scr-notdesign #cmd{display:none}

@@ -11,7 +11,7 @@ export const NTFY = "https://ntfy.sh";
 export const ICE = [{ urls: "stun:stun.l.google.com:19302" }, { urls: "stun:stun.cloudflare.com:3478" }];
 // is this page served by the TaskIAP relay? Its network addresses, if so
 export async function relayHere() {
-  if (location.protocol === "file:") return null;
+  if (location.protocol === "file:" || !document.querySelector('meta[name="taskiap-relay"]')) return null;   // relay.py marks the page it serves
   try { const r = await fetch("/relay/ping", { cache: "no-store" }); if (!r.ok) return null; const j = await r.json(); return j && j.relay === "taskiap" ? j : null; } catch (e) { return null; }
 }
 // a mailbox: post to a topic, and hear what others post (polled; every second, or faster on the network)

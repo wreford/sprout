@@ -22,23 +22,26 @@
   <select id="doc" aria-label="Model"></select>
   <div class="tools">
     <button id="bNew" title="A new project from a few answers: what, how big, where and when (QuickStart)">New</button>
-    <button id="bTour" class="tour" title="A guided build, step by step (F8 for the next step)"><i></i>Walkthrough</button>
-    <button id="bRebuild" title="Rebuild from scratch (Ctrl+B or Ctrl+Enter)">Rebuild</button>
-    <button id="bRevert" title="Back to the model as it was written">Revert</button>
+    <button id="bPlan" title="Open the schedule in the planning room: put it on a big screen, and the team joins from their phones">Plan together</button>
     <button id="bShare" title="Copy a link to this model, with your edits inside it">Share</button>
+    <button id="bExport" title="Take the model out: an STL file, a picture, its numbers, a summary in words" aria-expanded="false">Export</button>
+    <button id="bMore" class="round" title="More: walkthrough, drawing, import, rebuild, revert, help" aria-label="More" aria-expanded="false">⋯</button>
+    <span class="more" hidden>
+    <button id="bTour" class="tour" title="A guided build, step by step (F8 for the next step)"><i></i>Walkthrough</button>
     <button id="bDraw" title="A drawing sheet: plan, front, right and 3D views with dimensions and a title block (D)">Drawing</button>
     <button id="bImport" title="Bring in an SVG or DXF drawing as a shape, or an STL or OBJ mesh as a reference part (or drop a file on the page)">Import</button>
-    <button id="bExport" title="Take the model out: an STL file, a picture, its numbers, a summary in words" aria-expanded="false">Export</button>
+    <button id="bRebuild" title="Rebuild from scratch (Ctrl+B or Ctrl+Enter)">Rebuild</button>
+    <button id="bRevert" title="Back to the model as it was written">Revert</button>
     <button id="bHelp" class="round" title="Keys and the modeling words (F1)" aria-label="Help">?</button>
-    <button id="bMore" class="round" title="More: revert, share, drawing, export, help" aria-label="More" aria-expanded="false">⋯</button>
+    </span>
   </div>
-  <div id="moreMenu" hidden role="menu"><button data-for="bNew">New project (QuickStart)</button><button data-for="bRevert">Revert</button><button data-for="bShare">Share</button><button data-for="bDraw">Drawing</button><button data-for="bImport">Import a file</button><button data-for="bExport">Export</button><button data-for="bHelp">Help and keys</button><button data-for="treeJump">Find a name or command (⌘K)</button><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
+  <div id="moreMenu" hidden role="menu"><button data-for="bNew" class="ph">New project (QuickStart)</button><button data-for="bPlan" class="ph">Plan together</button><button data-for="bShare" class="ph">Share</button><button data-for="bExport" class="ph">Export</button><button data-for="bTour">Walkthrough</button><button data-for="bDraw">Drawing</button><button data-for="bImport">Import a file</button><button data-for="bRebuild">Rebuild</button><button data-for="bRevert">Revert to the model as written</button><button data-for="bHelp">Help and keys</button><button data-for="treeJump">Find a name or command (⌘K)</button><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
 </header>
 <nav id="cmd" aria-label="Commands">
   <div id="cmdTabs" role="tablist"><button data-tab="features" class="on">Features</button><button data-tab="sketch">Sketch</button><button data-tab="assembly">Assembly</button></div>
   <div id="cmdBtns"></div>
 </nav>
-<nav id="screens" role="tablist" aria-label="Screens"><button data-screen="work" class="on" title="Code and model side by side (the workbench)">Workbench</button><button data-screen="code" title="The code alone">Code</button><button data-screen="model" title="The model alone">Model</button><button data-screen="schedule" title="The Gantt chart, the whole screen">Schedule</button><button data-screen="estimate" title="The estimate, with its charts">Estimate</button><button data-screen="montecarlo" title="Monte Carlo: the spread of finish and cost">Monte Carlo</button><button data-screen="risk" title="The risk register and its matrix">Risk</button><button data-screen="crews" title="Crews on site, day by day, against their limits">Crews</button><button data-screen="clashes" title="Clash Detective, the whole screen">Clashes</button><button data-screen="site" title="The model on the Earth: the plan north up, the lot and its setback, the sun and shadows, coordinates (GIS)">Site</button><button data-screen="bim" title="Every component as a building element: IFC class, UniFormat, storey, level of development, checks before handover (BIM)">BIM</button><button data-screen="owners" title="Owners, approval limits, phase gates and actions">Owners</button></nav>
+<nav id="screens" role="tablist" aria-label="Screens"></nav>
 <main>
   <section id="codePane" aria-label="Code">
     <div id="edbar"><b id="fileName">model.sp</b><button id="bCode" title="The code: copy it, save it, open a file, text size" aria-label="Code menu" aria-expanded="false">⋯</button><span class="edhint">click a number for a slider, or drag it · click a value to find its feature</span>

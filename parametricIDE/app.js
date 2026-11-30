@@ -125,7 +125,7 @@ function fail(e) {
 function status() {
   $("#doc").title = doc && doc.title || "";
   $("#emptyHint").hidden = !(model && !model.parts.length && !broken && !doc.tour);
-  $("#bRevert").classList.toggle("edited", !!doc && !doc.tour && typeof doc.code === "string" && editor.code !== doc.code);
+  { const edited = !!doc && !doc.tour && typeof doc.code === "string" && editor.code !== doc.code; $("#bRevert").classList.toggle("edited", edited); $("#bMore").classList.toggle("edited", edited); const r = document.querySelector('#moreMenu [data-for="bRevert"]'); if (r) r.classList.toggle("edited", edited); }
   document.title = `${broken ? "✕ " : ""}${doc && doc.title ? doc.title.replace(/^Demo: /, "").replace(/\s*\(.*\)$/, "") + " · " : ""}Xtrůd`;
   const st = $("#status"); st.className = broken ? "bad" : rollback < Infinity ? "past" : "";
   $("#statusText").textContent = broken ? "rebuild error" : rollback < Infinity ? "rolled back" : model ? "live" : "loading";
@@ -1793,7 +1793,7 @@ function openQuickStart(template) {
 }
 function closeQuickStart() { $("#quickstart").hidden = true; }
 $("#bNew").onclick = () => openQuickStart();
-$("#ganttPlanRoom").onclick = () => openPlanRoom();
+$("#ganttPlanRoom").onclick = $("#bPlan").onclick = () => openPlanRoom();
 const qsNum = (label, path, v, note = "", step = 1) => `<label class="f">${esc(label)}<input type="number" data-k="${path}" value="${v}" step="${step}" min="0">${note ? `<small>${esc(note)}</small>` : ""}</label>`;
 function qsDraw() {
   const o = qs.o, t = o.template, body = $("#quickstart .qsbody");
@@ -2096,6 +2096,8 @@ for (const id of ["#lkH", "#lkS", "#lkL"]) $(id).oninput = () => {
 $("#lkReset").onclick = () => { store.set("pide.colors." + doc.id, null); show(); lookParts(); toast("Colours back to the model's own"); };
 function toggleLook(open = $("#look").hidden) { if (open) { toggleInspect(false, false); if (!$("#plan").hidden) togglePlan(false); } $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
 
+const fileBase = () => (doc.id === "walkthrough" ? FEATURED : doc.id);
+function save(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
 // ---- drawings
 let sheetCanvas = null, drawing = false;
 const DRAW_SHARED = ["drawnBy", "company", "checkedBy", "approvedBy", "projection", "units"];
@@ -2553,14 +2555,31 @@ $("#palIn").addEventListener("keydown", e => {
 $("#palList").addEventListener("click", e => { const r = e.target.closest("[data-i]"); if (r) runPalette(+r.dataset.i); });
 $("#palette").addEventListener("click", e => { if (e.target.id === "palette") $("#palette").hidden = true; });
 // ===================================================================== screens: one subject at a time
-// The workbench is code and model side by side. Code and Model give either the whole screen; Schedule the Gantt; and
-// Estimate, Monte Carlo, Risk, Crews and Clashes are whole screens of charts with the tables behind them, worked out
-// from the same model the moment they open, and again on every rebuild while they are open.
+// Design is code and model side by side, or either alone; Schedule the Gantt; and Cost's and Site's views are whole
+// screens of charts with the tables behind them, worked out from the same model the moment they open, and again on
+// every rebuild while they are open.
+// Five screens across the top, the way the work goes: Design, Schedule, Cost, Site, Owners. Design, Cost and Site have
+// views of their own under them (Design: code and model together, or either alone).
+const SCREENS = [
+  { id: "work", label: "Design", title: "Code and model: the design", subs: [["work", "Both", "Code and model side by side"], ["code", "Code", "The code alone"], ["model", "Model", "The model alone"]] },
+  { id: "schedule", label: "Schedule", title: "The Gantt chart, the whole screen" },
+  { id: "cost", label: "Cost", title: "The estimate, its spread, the risks and the crews", subs: [["estimate", "Estimate", "The estimate, with its charts"], ["montecarlo", "Monte Carlo", "The spread of finish and cost"], ["risk", "Risk", "The risk register and its matrix"], ["crews", "Crews", "Crews on site, day by day, against their limits"]] },
+  { id: "site", label: "Site", title: "The model on the Earth, as building elements, and its clashes", subs: [["site", "Site", "The plan north up, the lot and its setback, the sun and shadows, coordinates (GIS)"], ["bim", "BIM", "Every component as a building element: IFC class, UniFormat, storey, checks before handover"], ["clashes", "Clashes", "Clash Detective, the whole screen"]] },
+  { id: "owners", label: "Owners", title: "Owners, approval limits, phase gates and actions" },
+];
+const groupOf = name => SCREENS.find(g => g.id === name || (g.subs || []).some(s => s[0] === name)) || SCREENS[0];
+function screensNav() {
+  const g = groupOf(screen);
+  $("#screens").innerHTML = SCREENS.map(x => `<button data-screen="${x.id}" role="tab" aria-selected="${x === g}" class="${x === g ? "on" : ""}" title="${x.title}">${x.label}</button>`).join("") +
+    (g.subs ? `<span class="subs" role="group" aria-label="${g.label} views">${g.subs.map(([id, label, title]) => `<button data-screen="${id}" class="${id === screen ? "on" : ""}" title="${title}">${label}</button>`).join("")}</span>` : "");
+}
 let screen = "work";
 function setScreen(name = "work") {
-  screen = name; store.set("pide.screen", name);
-  for (const b of document.querySelectorAll("#screens button")) b.classList.toggle("on", b.dataset.screen === name);
-  { const on = document.querySelector("#screens button.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  // a group opens on the view last used in it
+  const grp = SCREENS.find(g => g.id === name && g.subs && !g.subs.some(s => s[0] === name)); if (grp) name = store.get("pide.sub." + grp.id, grp.subs[0][0]);
+  { const g = groupOf(name); if (g.subs) store.set("pide.sub." + g.id, name); }
+  screen = name; store.set("pide.screen", name); screensNav();
+  document.body.classList.toggle("scr-notdesign", groupOf(name).id !== "work");   // the CAD ribbon is for designing
   document.body.classList.remove("scr-code", "scr-model", "scr-schedule", "scr-full");
   const full = ["estimate", "montecarlo", "risk", "crews", "clashes", "site", "bim", "owners"].includes(name);
   if (name === "code" || name === "model" || name === "schedule") document.body.classList.add("scr-" + name); if (full) document.body.classList.add("scr-full");
@@ -3524,10 +3543,10 @@ loadKernel().then(() => {
   performance.mark("pide:kernel");
   document.body.classList.add("ready");
   const id = location.hash.slice(1);
-  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "tysbyke")); setTimeout(() => openQuickStart(), 300); } else openDoc(id || store.get("pide.lastDoc", "tysbyke"));
+  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "warehouse")); setTimeout(() => openQuickStart(), 300); } else openDoc(id || store.get("pide.lastDoc", "warehouse"));
   setTimeout(planBackOffer, 800);
   window.PIDE.ready = true; performance.mark("pide:ready"); setTimeout(whatsNew, 900);
-  { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }
+  screensNav(); { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }
 }).catch(e => { fail(e); errors.push(String(e)); });
 addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
 

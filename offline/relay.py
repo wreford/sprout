@@ -32,7 +32,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         data = body.encode(); self.send_response(code); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
     def do_GET(self):
         u = urllib.parse.urlparse(self.path); parts = [p for p in u.path.split("/") if p]
-        if parts[:1] != ["relay"]: return super().do_GET()
+        if parts[:1] != ["relay"]:
+            # the planning room learns it is on the relay from a line in its page, so it never asks a plain host
+            if u.path.endswith("/plan.html"):
+                f = os.path.join(ROOT, u.path.lstrip("/"))
+                if os.path.isfile(f):
+                    html = open(f, encoding="utf-8").read().replace("<head>", '<head><meta name="taskiap-relay" content="1">', 1)
+                    return self.reply(200, html, "text/html; charset=utf-8")
+            return super().do_GET()
         if parts[1:2] == ["ping"]: return self.reply(200, json.dumps({"relay": "taskiap", "ips": lan_ips(), "port": PORT}))
         if len(parts) == 3 and parts[2] == "json":
             since = urllib.parse.parse_qs(u.query).get("since", ["all"])[0]; now = time.time()

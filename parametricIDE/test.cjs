@@ -19,6 +19,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   page.on("pageerror", e => pageErrors.push(e.message));
   page.on("console", m => { if (m.type() === "error") pageErrors.push(m.text()); });
   page.on("requestfailed", r => pageErrors.push("request failed: " + r.url()));
+  // the planning room's internet mailbox (ntfy.sh) is out of reach here: it answers as an empty mailbox would
+  await page.context().route("https://ntfy.sh/**", r => r.fulfill({ status: 200, contentType: "application/x-ndjson", body: "" }));
   const shot = async name => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + ".png") }); };
   const state = () => page.evaluate(() => {
     const m = PIDE.model;
