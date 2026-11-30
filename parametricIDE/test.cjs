@@ -360,7 +360,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         out.again = time(() => PIDE.rebuild(false)); out.all = PIDE.model.reused; out.same = snap() === whole;
         out.one = time(() => PIDE.setCode(code.replace("teeth : 38", "teeth : 40"))); out.oneKept = PIDE.model.reused; const a = snap(); PIDE.rebuild(); out.oneSame = snap() === a;
         PIDE.setCode(code.replace("head-angle : 66", "head-angle : 67")); out.sharedKept = PIDE.model.reused; const b = snap(); PIDE.rebuild(); out.sharedSame = snap() === b;
-        PIDE.setCode("-- a line above\n" + code); out.movedKept = PIDE.model.reused; const c = snap(); PIDE.rebuild(); out.movedSame = snap() === c;
+        PIDE.setCode(code); PIDE.setCode("-- a line above\n" + code); out.movedKept = PIDE.model.reused; const c = snap(); PIDE.rebuild(); out.movedSame = snap() === c;
         PIDE.setCode(code); out.readout = (PIDE.rebuild(false), document.querySelector("#sbPerf").textContent); localStorage.removeItem("pide.code.tysbyke"); return out;
       });
       ok(kept.none === 0 && kept.all === 11 && kept.same && kept.oneKept === 10 && kept.oneSame && kept.sharedKept === 5 && kept.sharedSame && kept.movedKept === 11 && kept.movedSame && kept.one < kept.scratch * 0.6, `parts are kept between builds: a change to the chainring builds 1 part of 11 again (${Math.round(kept.one)} ms against ${Math.round(kept.scratch)} from scratch), the head angle builds the 6 that use it, a line above them all moves them and builds none, and each result is what a build from scratch gives`);
