@@ -19,6 +19,8 @@ const workDayAt = n => { let d = Math.floor(n / 5) * 7 - 4; while (workdays(d) <
 const round = v => Math.round(v);
 const wrap = (text, width = 112, lead = "-- ") => { const out = []; let line = ""; for (const w of String(text).split(/\s+/)) { if ((line + " " + w).trim().length > width - lead.length) { out.push(lead + line.trim()); line = ""; } line += " " + w; } if (line.trim()) out.push(lead + line.trim()); return out; };
 
+// text for a comment: on one line, so a newline in a name or note cannot end the comment and leave the rest as code
+const oneLine = t => String(t ?? "").replace(/\s+/g, " ").trim();
 export const isEstimateProject = j => !!(j && Array.isArray(j.activities) && Array.isArray(j.resources));
 
 export function projectToSprout(M) {
@@ -73,8 +75,8 @@ export function projectToSprout(M) {
     else g.cost = [0, 1, 2].map(k => g.acts.reduce((s, a) => s + costFor(a, lengths(a)[k], k), 0));
   }
   // ---- 4. the program
-  const last = Math.max(...groups.map(g => g.end)), crewSize = c => c ? c.members.reduce((s, [, n]) => s + n, 0) : 0;
-  const L = [`-- ${M.name}: brought in from the schedule-based estimate (a saved project).`, ...(M.scope ? wrap(M.scope) : []),
+  const last = groups.length ? Math.max(...groups.map(g => g.end)) : first, crewSize = c => c ? c.members.reduce((s, [, n]) => s + n, 0) : 0;
+  const L = [`-- ${oneLine(M.name) || "A saved project"}: brought in from the schedule-based estimate (a saved project).`, ...(M.scope ? wrap(M.scope) : []),
     `-- Each package's own cost is its crew's hourly rates times ${HRS}-hour days (with the labour burden), plus its resources by`,
     "-- the hour, the day or each, at low, likely and high. Straight chains of stages are one package each; rest days are",
     `-- left to the calendar; dates are worked forward from the start on likely lengths${weekDays === 4 ? ", stretched by 5/4 because it works four-day weeks" : ""}.`,
@@ -82,21 +84,25 @@ export function projectToSprout(M) {
     `job : assembly ${JSON.stringify(M.name || "Estimate")}`, "  ground : add site", "  grounded : fixed ground"];
   let area = null;
   for (const g of groups.slice().sort((a, b) => a.start - b.start || groups.indexOf(a) - groups.indexOf(b))) {
-    const a = g.head; if (a.wbs !== area) { area = a.wbs; L.push(`  -- ===== ${area}`); }
+    const a = g.head; if (a.wbs !== area) { area = a.wbs; L.push(`  -- ===== ${oneLine(area) || "work"}`); }
     const after = g.preds.filter(p => p.word && (groups.indexOf(p) < groups.indexOf(g) || p.start <= g.start)).map(p => p.word), what = g.acts.length > 1 ? `${a.split ? a.split.name : a.name} (${g.acts.length} stages)` : a.split ? a.split.name : a.name;
     if (g.milestone) { L.push(`  ${g.word} : gate [${JSON.stringify(a.name)}, ${dayISO(workDayAt(g.start))}]`); continue; }
     const crew = a.crew && crews.get(a.crew), fast = Math.max(1, round(g.len[0])), slow = Math.max(1, round(g.len[2]));
-    L.push(`  ${g.word} : package [${JSON.stringify(a.wbs || "Work")}, ${dayISO(workDayAt(g.start))}, ${dayISO(workDayAt(g.end))}${after.length ? `, after : [${after.join(", ")}]` : ""}${g.span ? "" : `, fastest : ${fast}, slowest : ${Math.max(fast, slow)}`}${crew ? `, crew : ${JSON.stringify(crew.name)}, crew-size : ${crewSize(crew)}` : ""}, cost : [${g.cost.map(round).join(", ")}]]   -- ${what}${g.span ? ": on hire, by the calendar day" : ""}`);
+    L.push(`  ${g.word} : package [${JSON.stringify(a.wbs || "Work")}, ${dayISO(workDayAt(g.start))}, ${dayISO(workDayAt(g.end))}${after.length ? `, after : [${after.join(", ")}]` : ""}${g.span ? "" : `, fastest : ${fast}, slowest : ${Math.max(fast, slow)}`}${crew ? `, crew : ${JSON.stringify(crew.name)}, crew-size : ${crewSize(crew)}` : ""}, cost : [${g.cost.map(round).join(", ")}]]   -- ${oneLine(what)}${g.span ? ": on hire, by the calendar day" : ""}`);
   }
   // ---- 5. risks, drivers, markups
   const applies = (f, a) => f.applyMode === "acts" ? (f.acts || []).includes(a.id) : f.applyMode === "tags" ? (f.tags || []).some(t => (a.tags || []).includes(t)) : true;
   const out = [], tail = [], total = groups.reduce((s, g) => s + g.cost[1], 0);
   for (const f of factors) {
-    const id = String(f.id || f.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    // a name Sprout can take: letters first (a factor called "2" or "§" would not be one)
+    const id = ((w => /^[a-z]/.test(w) ? w : "factor-" + w)(String(f.id || f.name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""))).replace(/-$/, "");
     if (f.type === "markup" && f.scope === "labour") continue;   // in each package's labour already
     const pct = x => +((x - 1) * 100).toFixed(2);
-    if (f.type === "markup") { tail.push(`${id}-markup : markup [${JSON.stringify(f.name)}, ${pct(f.mult[1])}, low : ${pct(f.mult[0])}, high : ${pct(f.mult[2])}]${f.note ? "   -- " + f.note : ""}`); continue; }
-    if (f.type === "escalation") { const years = (workDayAt(last) - workDayAt(first)) / 2 / 365, pct = +((Math.pow(1 + f.mult[1], years) - 1) * 100).toFixed(2); tail.push(`${id}-markup : markup [${JSON.stringify(f.name)}, ${pct}]   -- ${(f.mult[1] * 100).toFixed(1)}% a year for the half of the job's length the average dollar waits`); continue; }
+    // a markup or escalation with no likely multiplier says nothing to bring in
+    if ((f.type === "markup" || f.type === "escalation") && !(Array.isArray(f.mult) && typeof f.mult[1] === "number")) continue;
+    if (f.type === "markup") { tail.push(`${id}-markup : markup [${JSON.stringify(f.name)}, ${pct(f.mult[1])}, low : ${pct(f.mult[0] ?? f.mult[1])}, high : ${pct(f.mult[2] ?? f.mult[1])}]${f.note ? "   -- " + oneLine(f.note) : ""}`); continue; }
+    // escalation: its low and high rates a year, where it has them, become the markup's range
+    if (f.type === "escalation") { const years = (workDayAt(last) - workDayAt(first)) / 2 / 365, esc = r => +((Math.pow(1 + r, years) - 1) * 100).toFixed(2), lo = typeof f.mult[0] === "number" ? Math.min(esc(f.mult[0]), esc(f.mult[1])) : null, hi = typeof f.mult[2] === "number" ? Math.max(esc(f.mult[2]), esc(f.mult[1])) : null; tail.push(`${id}-markup : markup [${JSON.stringify(f.name)}, ${esc(f.mult[1])}${lo !== null && lo < esc(f.mult[1]) ? `, low : ${lo}` : ""}${hi !== null && hi > esc(f.mult[1]) ? `, high : ${hi}` : ""}]   -- ${(f.mult[1] * 100).toFixed(1)}% a year for the half of the job's length the average dollar waits`); continue; }
     if (!f.mult) continue;
     // what it stretches costs more (rentals on hire too); its days come from the work, not the hire
     const hit = groups.filter(g => !g.milestone && g.acts.some(a => applies(f, a))), work = hit.filter(g => !g.span), [lo, , hi] = f.mult;

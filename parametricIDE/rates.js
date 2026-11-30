@@ -47,7 +47,8 @@ asphalt-rate : per-square-metre [95, low : 75, high : 130, source : "library: Xt
 fence-rate : per-metre [180, low : 130, high : 260, source : "library: Xtrůd default rates rev 2027.2"]
 tree-rate : per-piece [1100, low : 800, high : 1600, source : "library: Xtrůd default rates rev 2027.2"]
 `;
-// the library as a list, for the Estimate panel's chooser: name, unit and likely rate
-export const RATE_LIST = [...RATE_LIBRARY.matchAll(/^([\w-]+-rate) : per-([\w-]+) \[([\d.]+).*$/gm)].map(m => ({ name: m[1], line: m[0], unit: { "cubic-metre": "m³", "square-metre": "m²", metre: "m", kilogram: "kg", piece: "piece" }[m[2]], rate: +m[3] }));
+// the library as a list, for the Estimate panel's chooser: name, unit, likely rate and its low and high (the likely
+// rate when the line gives none), so the chooser can say how sure each rate is
+export const RATE_LIST = [...RATE_LIBRARY.matchAll(/^([\w-]+-rate) : per-([\w-]+) \[([\d.]+).*$/gm)].map(m => ({ name: m[1], line: m[0], unit: { "cubic-metre": "m³", "square-metre": "m²", metre: "m", kilogram: "kg", piece: "piece" }[m[2]], rate: +m[3], low: +((/\blow : ([\d.]+)/.exec(m[0]) || [])[1] ?? m[3]), high: +((/\bhigh : ([\d.]+)/.exec(m[0]) || [])[1] ?? m[3]) }));
 // a model's copy of a library rate: which revision it came from, and whether the library now says something else
 export const copiedFrom = line => { const m = /source : "library: (.+?) rev ([^"]+)"/.exec(line); return m ? { library: m[1], revision: m[2] } : null; };
