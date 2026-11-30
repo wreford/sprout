@@ -580,5 +580,39 @@ ok("solve", val("[x | x * x] solve [2, from : 0, to : 10]").startsWith("1.41421"
   const js = S.load("f : [x | x + 1]\ng : [y | y * 2]").js;
   ok("run from slots: a program's code is written once", (js.match(/\+1|ADD\(/g) || []).length === 1);
 }
+// errors and misses say where, and what to write instead
+{
+  const thrown = src => { try { S.load(src).field("result"); return null; } catch (e) { return e; } };
+  const said = src => { const before = logs.length; try { S.load(src).field("result"); } catch (e) { return "THROW " + e.message; } return logs.slice(before).join(" | "); };
+  let e = thrown("  a : 1\n b : 2");
+  ok("errors: a line further out than the first is an error with its line, not a crash", e instanceof S.SproutError && e.line === 2 && /lines above are 2/.test(e.message));
+  e = thrown("x :\n    a : 1\n   b : 2");
+  ok("errors: an indent that doesn't line up names the indents it could have", e && e.line === 3 && /3 spaces in, and the lines above are 0 or 4/.test(e.message));
+  e = thrown("a : 1\n: 3");
+  ok("errors: nothing before : is reported on its own line", e && e.line === 2 && /nothing before it/.test(e.message));
+  ok("errors: two words before : say how to join them or add a field", /join them with - for one name \(p-x\).*p with \[x : \.\.\.\]/.test((thrown("p x : 3") || {}).message));
+  ok("errors: a name in quotes before :", /names aren't in quotes: write name : \.\.\./.test((thrown('"name" : 3') || {}).message));
+  ok("errors: a number before | says how to give a default", /\[n : 1 \| \.\.\.\]/.test((thrown("result : [1 | x]") || {}).message));
+  ok("errors: a ] inside ( ) says which one is open", /a \( is open, so close it with \) first/.test((thrown("result : (1 + 2]") || {}).message));
+  ok("errors: a ] with nothing open", /doesn't match any \[ before it/.test((thrown("result : 1 + 2]") || {}).message));
+  ok("errors: a string inside a string's [ ] says to name it first", /can't hold another string/.test((thrown('result : "a [ "q" ] b"') || {}).message));
+  e = thrown("a : 1\nb : 2\na : 3");
+  ok("errors: a name bound twice says where the first one is", e && e.line === 3 && /"a" is bound twice in one cell, first on line 1/.test(e.message));
+  ok("errors: running out of stack is said in Sprout's words", /called itself too many times/.test(S.errorText(new RangeError("Maximum call stack size exceeded"))) && S.errorText(new S.SproutError("x", 1)) === "x");
+  ok("misses: a word from another language says the Sprout way", /"if" isn't a word Sprout knows yet: a test runs a cell/.test(said("result : if")) && /field is read by sending its name, as in p x/.test(said("p : [x : 1]\nresult : p.x")));
+  ok("misses: a number written another way", /write 0.5/.test(said("result : .5")) && /as in 100000/.test(said("result : 1e5")) && /without separators, as in 1000/.test(said("result : 1_000")));
+  ok("misses: a sum without spaces, but not a kebab-case name", /put spaces around \/, as in 1 \/ 3/.test(said("result : 1/3")) && !/spaces/.test(said("result : my-speed")) && /x neg/.test(said("result : -x")));
+  ok("misses: a method another language names offers the Sprout word", /doesn't know max \(did you mean largest\?\)/.test(said("result : [3, 1, 2] max")) && /did you mean upper/.test(said('result : "a" toUpperCase')));
+  ok("misses: a cell's name after a number says to call it", /5 doesn't know double: double is a cell, so give it the value, as in double 5 \(line 2\)/.test(said("double : [n | n * 2]\nresult : 5 double")));
+  ok("misses: an operator text lacks is said once, with what to use", (m => /doesn't know \+ \(to join text, use \.\./.test(m) && !/\|/.test(m))(said('result : "abc" + 1')));
+  ok("misses: a false before an operator says where false often comes from", /false doesn.t know >= \(the value on its left is false/.test(said("p : [x : 1]\nresult : p y >= 1")));
+  ok("misses: + names itself when its right side isn't a number", /abc isn't a number, and \+ needs one/.test(said('result : 1 + "abc"')) && /and % needs one/.test(said('result : 7 % "a"')));
+  { const before = logs.length; said("result : [\"a\", \"b\", \"c\", \"d\"] keep [n | n]"); const got = logs.slice(before).map(m => m.replace(/ \(and more[^)]*\)/, ""));
+    ok("misses: a test that isn't true or false is named as the test's, the same words for every item", got.length === 3 && /keep.s test gave text, not true or false/.test(got[0]) && new Set(got).size === 1); }
+  ok("misses: fold and times say what they take", /fold takes a start and a cell/.test(said("result : [1, 2] fold [0]")) && /times runs a cell/.test(said("result : 3 times 4")));
+  ok("misses: words.js names what a word needs", /drop needs a number, and was given x/.test(said('result : [1, 2] drop "x"')));
+  ok("misses: text compares with text, and has <= and >=", val('"b" <= "c"') === "true" && val('"b" >= "c"') === "false" && /isn't text/.test(said('result : "a" < 3')));
+  ok("misses: an operator ending a line is a lint", /\+ ends the line with nothing on its right/.test(said("result : 1 +")));
+}
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);
