@@ -40,7 +40,7 @@ const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length 
     for (const n of [40, 36, 42]) { const t = performance.now(); PIDE.setCode(code.replace("teeth : 38", "teeth : " + n)); times.push(performance.now() - t); await new Promise(r => setTimeout(r, 50)); }
     PIDE.setCode(code); localStorage.removeItem("pide.code.tysbyke"); return times.sort((a, b) => a - b)[1];
   });
-  // drawing the bike: a frame of the viewport, a drawing sheet, a still, a short clip
+  // drawing the bike: a frame of the viewport, a drawing sheet, a still
   await page.evaluate(async () => { PIDE.openDoc("tysbyke"); await new Promise(r => setTimeout(r, 300)); });
   // a frame: drawing is queued, so each one reads back a pixel to wait for it to finish
   m["frame (bike)"] = await page.evaluate(() => {
@@ -53,7 +53,6 @@ const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length 
     return performance.now() - t;
   });
   m["still 640×360, 8 passes"] = await page.evaluate(async () => { const t = performance.now(); await PIDE.view.still({ w: 640, h: 360, samples: 8 }); return performance.now() - t; });
-  m["clip 1 s 320×180 mp4"] = await page.evaluate(async () => { const t = performance.now(); await PIDE.view.clip({ w: 320, h: 180, seconds: 1, fps: 30, format: "mp4" }); return performance.now() - t; });
   // memory after a collection, so the number is what is held and not what happens to be waiting to be freed
   m["js heap MB"] = await page.evaluate(async () => { if (window.gc) { gc(); await new Promise(r => setTimeout(r, 200)); gc(); } return performance.memory ? performance.memory.usedJSHeapSize / 1048576 : NaN; });
   await browser.close();
