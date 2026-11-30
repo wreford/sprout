@@ -92,6 +92,32 @@ export function crewLine(days, { W = 900, H = 120, limit = null, name = "" } = {
   g += `<text x="${f.m.l}" y="${f.H - 4}" class="tk">${esc(dayText(lo))}</text><text x="${f.W - f.m.r}" y="${f.H - 4}" text-anchor="end" class="tk">${esc(dayText(hi))}</text>`;
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
 }
+// several lines over one x axis, each labelled at its end (and in a legend): [{ name, colour, points: [[x, y]] }]
+export function lines(series, { W = 560, H = 260, xfmt = String, yfmt = String, xlo = null, xhi = null, ylo = null, yhi = null, xticks = null } = {}) {
+  const all = series.flatMap(s => s.points); if (!all.length) return "";
+  const X0 = xlo ?? Math.min(...all.map(p => p[0])), X1 = xhi ?? Math.max(...all.map(p => p[0])), Y0 = ylo ?? Math.min(0, ...all.map(p => p[1])), Y1 = yhi ?? Math.max(...all.map(p => p[1]));
+  const f = frame(W, H, { l: 44, r: 16, t: 22, b: 28 }), x = v => f.m.l + (v - X0) / (X1 - X0 || 1) * f.iw, y = v => f.m.t + f.ih - (v - Y0) / (Y1 - Y0 || 1) * f.ih;
+  let g = axes(f, x, y, xticks || nice(X0, X1, 6).filter(v => v >= X0 && v <= X1), nice(Y0, Y1, 4).filter(v => v >= Y0 && v <= Y1), xfmt, yfmt);
+  for (const s of series) { if (!s.points.length) continue; g += `<path d="${s.points.map((p, i) => `${i ? "L" : "M"}${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join("")}" fill="none" stroke="${s.colour}" stroke-width="2"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}/>`;
+    const top = s.points.reduce((a, b) => b[1] > a[1] ? b : a); g += `<circle cx="${x(top[0])}" cy="${y(top[1])}" r="3.5" fill="${s.colour}" stroke="#fff" stroke-width="2"><title>${esc(s.name)}: highest ${esc(yfmt(top[1]))} at ${esc(xfmt(top[0]))}</title></circle>`;
+    g += `<text x="${x(top[0]) + 8}" y="${y(top[1]) - 6}" class="lb">${esc(s.name)}</text>`; }
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>` + legend(series.map(s => [s.name, s.colour]));
+}
+const legend = items => `<div class="legend">${items.map(([n, c]) => `<span><i style="background:${c}"></i>${esc(n)}</span>`).join("")}</div>`;
+// a plan, true north up, in metres: polygons [{ pts: [[east, north]], fill, stroke, dash, title }], points
+// [{ at, label }], with a north arrow and a scale bar
+export function plan(shapes, { W = 640, H = 440, marks = [] } = {}) {
+  const all = shapes.flatMap(s => s.pts).concat(marks.map(m => m.at)); if (!all.length) return "";
+  const x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1]));
+  const pad = 36, k = Math.min((W - 2 * pad) / (x1 - x0 || 1), (H - 2 * pad - 20) / (y1 - y0 || 1)), ox = (W - (x1 - x0) * k) / 2, oy = (H - 20 - (y1 - y0) * k) / 2;
+  const X = e => ox + (e - x0) * k, Y = n => H - 20 - oy - (n - y0) * k;
+  let g = shapes.map(s => `<polygon points="${s.pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(" ")}" fill="${s.fill || "none"}" stroke="${s.stroke || INK2}" stroke-width="${s.width || 1}"${s.dash ? ` stroke-dasharray="${s.dash}"` : ""}>${s.title ? `<title>${esc(s.title)}</title>` : ""}</polygon>`).join("");
+  for (const m of marks) g += `<circle cx="${X(m.at[0])}" cy="${Y(m.at[1])}" r="4" fill="${INK}" stroke="#fff" stroke-width="2"/><text x="${X(m.at[0]) + 7}" y="${Y(m.at[1]) - 6}" class="lb">${esc(m.label)}</text>`;
+  const span = (W - 2 * pad) / k / 4, mag = 10 ** Math.floor(Math.log10(span)), len = [5, 2, 1].map(t => t * mag).find(t => t <= span) || mag;
+  g += `<g transform="translate(${pad},${H - 14})"><rect width="${len * k / 2}" height="5" fill="${INK}"/><rect x="${len * k / 2}" width="${len * k / 2}" height="5" fill="#fff" stroke="${INK}"/><text x="0" y="-4" class="tk">0</text><text x="${len * k}" y="-4" class="tk" text-anchor="middle">${len >= 1000 ? len / 1000 + " km" : len + " m"}</text></g>`;
+  g += `<g transform="translate(${W - 28},34)"><path d="M0 -18 L7 6 L0 1 L-7 6 Z" fill="${INK}"/><text y="20" text-anchor="middle" class="lb">N</text></g>`;
+  return `<svg class="chart plan" viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`;
+}
 export const table = (head, rows, cls = "") => `<table class="stable ${cls}"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${typeof c === "number" || /^[−\-$\d]/.test(String(c)) && i ? ' class="n"' : ""}>${c && c.html ? c.html : esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
 export const tile = (label, value, note = "") => `<div class="tile"><span>${esc(label)}</span><b>${esc(value)}</b>${note ? `<small>${esc(note)}</small>` : ""}</div>`;
 export const section = (title, body, note = "") => `<section class="scard"><h3>${esc(title)}</h3>${note ? `<p class="snote">${esc(note)}</p>` : ""}${body}</section>`;

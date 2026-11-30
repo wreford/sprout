@@ -1217,7 +1217,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // one screen at a time: each screen fills the window; the charts screens draw from the open model
   const scr = await page.evaluate(async () => {
-    PIDE.openDoc("warehouse"); await new Promise(r => setTimeout(r, 1500)); const out = {};
+    PIDE.gis.map = false; PIDE.gis.sun = false; PIDE.openDoc("warehouse"); await new Promise(r => setTimeout(r, 1500)); const out = {};
     for (const s of ["montecarlo", "estimate", "risk", "crews"]) { PIDE.setScreen(s); await new Promise(r => setTimeout(r, 900)); const p = document.querySelector("#screenPane"); out[s] = [!p.hidden, p.querySelectorAll("svg.chart").length, p.querySelectorAll("table").length]; }
     PIDE.setScreen("code"); out.code = [document.body.classList.contains("scr-code"), document.querySelector("#screenPane").hidden];
     PIDE.setScreen("work"); out.work = [document.body.className.includes("scr-"), document.querySelector("#screens [data-screen=work]").classList.contains("on")];
@@ -1225,6 +1225,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(scr.montecarlo[0] && scr.montecarlo[1] >= 4 && scr.estimate[1] >= 3 && scr.estimate[2] && scr.risk[1] >= 1 && scr.risk[2] && scr.crews[1] >= 2 && scr.code[0] && scr.code[1] && !scr.work[0] && scr.work[1],
     `screens: Monte Carlo ${scr.montecarlo[1]} charts, estimate ${scr.estimate[1]}, risk ${scr.risk[1]}, crews ${scr.crews[1]}; code alone; back to the workbench`);
+
+  // GIS and BIM: storeys and a lot in Sprout; each component classified (IFC class, UniFormat) from its kind or name,
+  // on its storey, at a level of development; a footprint inside the setback is caught; the IFC names it all
+  const gb = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms)); PIDE.gis.map = false; PIDE.gis.sun = false;
+    PIDE.setCode('location : anchor [45, -75, turn : 0]\nlot : site-boundary [[[45.0001, -75.00015], [45.0001, -74.9997], [44.9998, -74.9997], [44.9998, -75.00015]], setback : 3000]\nground : storey ["Ground", 0]\nupper : storey ["Upper", 3000]\nslab : part "Slab"\n  body : extrude [rect [10000, 8000], 200]\n  price : per-square-metre 100\nvalve : part "Gate Valve"\n  kind : "valve"\n  spec : [size : 100]\n  body : extrude [circle 100, 300]\nwidget : part "Widget"\n  body : extrude [rect [100, 100], 100]\nb : assembly "B"\n  floor : add slab\n  v : add valve\n  v-at : set-out [v, [0, 3200, 0]]\n  w : add widget\n  w-at : set-out [w, [-9500, 0, 0]]\n');
+    await sl(500); const els = PIDE.elements(), by = Object.fromEntries(els.map(e => [e.name, [e.ifc, e.uniformat, e.storey, e.lod, e.from]])), fit = PIDE.siteFit(), ifc = PIDE.ifcText(), checks = PIDE.bimChecks().map(c => c.text.slice(0, 30) + ":" + c.names.join("/"));
+    PIDE.setScreen("site"); await sl(300); const site = document.querySelector("#screenPane").innerText; PIDE.setScreen("bim"); await sl(300); const bim = document.querySelector("#screenPane").innerText; PIDE.setScreen("work");
+    localStorage.removeItem("pide.code.blank");
+    return { st: PIDE.model.storeys.map(s => s.title + "@" + s.elevation), by, lot: Math.round(fit.lot), short: fit.short.map(r => r.name), ifc: [/FILE_SCHEMA\(\('IFC4'\)\)/.test(ifc), (ifc.match(/=IFCVALVE\(/g) || []).length, (ifc.match(/=IFCBUILDINGSTOREY\(/g) || []).length, /IFCMAPCONVERSION/.test(ifc), /IFCSITE\([^;]*\(45,0,0,0\),\(-75,0,0,0\)/.test(ifc), (ifc.match(/IFCTRIANGULATEDFACESET/g) || []).length], checks, site: /UTM zone 18N/i.test(site) && /too close/.test(site), bim: /IfcValve/.test(bim) && /Before handover/.test(bim) };
+  });
+  ok(gb.st.join() === "Ground@0,Upper@3000" && gb.by.floor.join() === "IfcSlab,B1010,Ground,300,name" && gb.by.v.join() === "IfcValve,D2020,Upper,300,kind" && gb.by.w[0] === "IfcBuildingElementProxy" && gb.by.w[3] === 100,
+    `BIM: storeys from Sprout (${gb.st.join(", ")}); the slab an IfcSlab (B1010, LOD ${gb.by.floor[3]}), the valve an IfcValve (D2020, LOD 300: a kind and a spec) on the upper storey, the widget an honest proxy at LOD 100`);
+  ok(gb.lot > 1100 && gb.lot < 1260 && gb.short.join() === "w" && gb.ifc.join() === "true,1,2,true,true,3" && gb.checks.some(c => /^not classified.*:w$/.test(c)) && gb.checks.some(c => /^equipment with no tag.*:Gate Valve$/.test(c)) && gb.site && gb.bim,
+    `GIS: the lot is ${gb.lot} m² and the widget comes within the 3 m setback; IFC4 with a map conversion to UTM, the site at 45° N 75° W, 3 elements as triangles on 2 storeys; the checks name the proxy and the untagged valve`);
 
   // ------------------------------------------------------------------ a phone
   console.log("phone");

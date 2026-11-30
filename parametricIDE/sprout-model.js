@@ -270,6 +270,12 @@ currency : [symbol | [currency : symbol]]
 -- the model's one place on Earth (GIS, light): latitude and longitude in degrees, and the compass bearing its plan's
 -- north (-Z, up the page in plan) points to. Everything else stays in local millimetres; the map and the sun come from it
 anchor : [latitude longitude turn : 0 | [anchor : "geo", latitude : latitude, longitude : longitude, turn : turn]]
+-- a storey (BIM): its name and the height of its floor above the origin, in millimetres. Each component belongs to
+-- the storey its bottom sits on; the IFC export and the BIM screen group by them
+storey : [title elevation | [storey : title, elevation : elevation]]
+-- the lot (GIS): its corners as [latitude, longitude], in order round, and how far in from its edges the building must
+-- keep, in millimetres. The Site screen draws it and checks each component's footprint against it
+site-boundary : [corners setback : 0 | [boundary : "site", corners : corners, setback : setback]]
 light : [height : 60 around : 40 colour : false strength : false shadows : true | [light : "sun", height : height, around : around, colour : colour, strength : strength, shadows : shadows]]
 
 -- angles
@@ -828,7 +834,11 @@ export function buildSprout(src, api0) {
   const geo = [...fileFields].find(([, v]) => field(v, "anchor") === "geo");
   const anchor = geo ? { name: geo[0], latitude: num(field(geo[1], "latitude"), "the anchor's latitude"), longitude: num(field(geo[1], "longitude"), "the anchor's longitude"), turn: num(field(geo[1], "turn"), "the anchor's turn"), line: lineOfTop(geo[0]) } : null;
   if (anchor && (Math.abs(anchor.latitude) > 85 || Math.abs(anchor.longitude) > 180)) throw Object.assign(new Error("an anchor is latitude then longitude, in degrees: latitude between -85 and 85, longitude between -180 and 180"), { line: anchor.line });
-  return { values, names, notes, light, checks, hints, estimate, changes, anchor, viewpoints };
+  const storeys = [...fileFields].filter(([, v]) => field(v, "storey") !== undefined).map(([k, v]) => ({ name: k, title: String(field(v, "storey")), elevation: num(field(v, "elevation"), "the storey's elevation"), line: lineOfTop(k) })).sort((a, b) => a.elevation - b.elevation);
+  const lot = [...fileFields].find(([, v]) => field(v, "boundary") === "site");
+  const boundary = lot ? { name: lot[0], corners: (isList(field(lot[1], "corners")) ? parts(field(lot[1], "corners")) : []).map(c => point(c, 2, "a corner of the lot, [latitude, longitude]")), setback: num(field(lot[1], "setback"), "the setback"), line: lineOfTop(lot[0]) } : null;
+  if (boundary && boundary.corners.length < 3) throw Object.assign(new Error("a site boundary needs three corners or more, each [latitude, longitude]"), { line: boundary.line });
+  return { values, names, notes, light, checks, hints, estimate, changes, anchor, viewpoints, storeys, boundary };
 
   // a driver: [low, likely, high] times, on a list of package names (null: all of them)
   function driverOf(v, name, on) {

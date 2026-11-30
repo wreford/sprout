@@ -7,8 +7,9 @@ import { zip } from "./zip.js";
 import { planRename, renameSummary, usesOf, definedAt } from "./rename.js";
 import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
 import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from "./parts-library.js";
-import { sunAt, sunLight, compass, dayOfYear, mapAround } from "./gis.js";
-import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, table, tile, section as card, SERIES } from "./screens.js";
+import { sunAt, sunLight, compass, dayOfYear, mapAround, geoOf, utmOf, dms, daylight, hoursText, sunPath, shadowOf, lotLocal, polygonArea, clearance, coveredArea, toGeoJSON, toKML, trueEN, metresBetween } from "./gis.js";
+import { elementsOf, bimChecks, toIFC, cobieCSV, issuesJSON } from "./bim.js";
+import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, lines as lineChart, plan as planSVG, table, tile, section as card, SERIES } from "./screens.js";
 import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
 import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
 import { commitMessage, github } from "./git.js";
@@ -347,7 +348,7 @@ $("#treeJump").addEventListener("keydown", e => {
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 // commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
 const COMMANDS = () => [
-  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")],
+  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
   ["Performance dump", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
@@ -1875,6 +1876,7 @@ const exportDo = {
   png: async () => { save(await viewImage(), `${fileBase()}-view.png`); toast("A picture of the view was downloaded"); },
   numbers: () => { const n = Object.keys(numbersOut()).length; save(new Blob([numbersSprout()], { type: "text/plain" }), `${fileBase()}-numbers.sp`); toast(`${n} named values saved as Sprout, ready to paste into a model`); },
   sprout: () => { save(new Blob([modelSprout()], { type: "text/plain" }), `${fileBase()}-worked-out.sp`); toast("Everything worked out, saved as Sprout"); },
+  ifc: () => bimExport.ifc(), geojson: () => bimExport.geojson(), kml: () => bimExport.kml(), cobie: () => bimExport.cobie(),
   summary: async () => { const text = summary(); try { await navigator.clipboard.writeText(text); toast("A summary of the model is on the clipboard"); } catch (e) { prompt("Copy this:", text); } },
 };
 // the Export menu opens under its button, or under More on a phone, where the button is put away
@@ -2666,7 +2668,7 @@ function setScreen(name = "work") {
   for (const b of document.querySelectorAll("#screens button")) b.classList.toggle("on", b.dataset.screen === name);
   { const on = document.querySelector("#screens button.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest" }); }
   document.body.classList.remove("scr-code", "scr-model", "scr-schedule", "scr-full");
-  const full = ["estimate", "montecarlo", "risk", "crews", "clashes"].includes(name);
+  const full = ["estimate", "montecarlo", "risk", "crews", "clashes", "site", "bim"].includes(name);
   if (name === "code" || name === "model" || name === "schedule") document.body.classList.add("scr-" + name); if (full) document.body.classList.add("scr-full");
   $("#screenPane").hidden = !full;
   if (name === "schedule") { if (sched) toggleGantt(true); else toast("This model has no schedule yet: add a package or an activity to its assembly"); }
@@ -2678,7 +2680,7 @@ $("#screens").onclick = e => { const b = e.target.closest("[data-screen]"); if (
 function renderScreen() {
   if ($("#screenPane").hidden || !model) return;
   const c = (model.estimate && model.estimate.currency) || "", M = v => money(v, c), el = $("#screenPane");
-  try { el.innerHTML = ({ estimate: estimateScreen, montecarlo: monteCarloScreen, risk: riskScreen, crews: crewsScreen, clashes: clashesScreen }[screen] || (() => ""))(M); }
+  try { el.innerHTML = ({ estimate: estimateScreen, montecarlo: monteCarloScreen, risk: riskScreen, crews: crewsScreen, clashes: clashesScreen, site: siteScreen, bim: bimScreen }[screen] || (() => ""))(M); }
   catch (err) { el.innerHTML = `<p class="empty">This screen couldn't be drawn: ${esc(err.message)}</p>`; }
 }
 // the estimate as a screen: the total and its range, what costs most, by package and area, month by month, every line
@@ -2765,10 +2767,82 @@ function clashesScreen() {
   out += card("Every clash", list.length ? `<table class="stable"><thead><tr><th>Status</th><th>Between</th><th>Overlap</th><th>Why (approved)</th></tr></thead><tbody>${list.slice().sort((a, b) => b.v - a.v).map(h => `<tr class="go" data-clash="${esc(h.key)}"><td>${esc(h.status)}</td><td>${esc(h.key)}</td><td class="n">${fmt(h.v / 1000, 1)} cm³</td><td>${esc(((model.assembly.approved || []).find(x => [x.a, x.b].includes(h.a.comp.name) && [x.a, x.b].includes(h.b.comp.name)) || {}).why || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No clashes.</p>`);
   return out;
 }
+// ---- GIS and BIM. Every component as a building element (bim.js), and the model on the Earth (gis.js)
+const elBox = name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; };
+const elementsNow = () => elementsOf(model, elBox, (model.assembly && model.assembly.packages) || []);
+// each element's plan footprint in model millimetres: [x0, z0, x1, z1], with its bottom and height
+const footprints = els => els.map(e => ({ name: e.name, rect: [e.box.min[0], e.box.min[2], e.box.max[0], e.box.max[2]], base: e.box.min[1], height: e.box.max[1] - e.box.min[1], props: { part: e.part, kind: e.kind, tag: e.tag, ifc: e.ifc, uniformat: e.uniformat, storey: e.storey, package: e.package } }));
+// the lot, the setback and the footprints: which components keep inside it, and by how much
+function siteFit(els) {
+  const a = anchorOf(), b = model.boundary; if (!a || !b) return null;
+  const poly = lotLocal(a, b.corners), fp = footprints(els), on = fp.filter(f => f.base < 300);   // what stands on the ground
+  const rows = on.map(f => ({ name: f.name, gap: clearance(f.rect, poly) }));
+  return { poly, lot: polygonArea(poly) / 1e6, covered: coveredArea(on.map(f => f.rect)) / 1e6, rows, short: rows.filter(r => r.gap < b.setback), setback: b.setback };
+}
+function siteScreen(M) {
+  const a = anchorOf();
+  if (!a) return `<h2>Site</h2><p class="empty">The model isn't anchored on the Earth yet. Add <code>location : anchor [43.46, -80.52, turn : 15]</code> (latitude, longitude, and the bearing plan north points to), or use Site in the View menu to anchor it on a map.</p>`;
+  const els = model.assembly ? elementsNow() : [], u = utmOf(a.latitude, a.longitude), fit = siteFit(els), wb = wholeBox(), tall = wb ? (wb.max[1] - Math.max(0, wb.min[1])) / 1000 : 0;
+  let out = `<h2>Site</h2><p class="sub">${esc(a.name)} · ${dms(a.latitude)}, ${dms(a.longitude, "E", "W")} · plan north points ${Math.round(a.turn)}° (${compass(a.turn)})</p><div class="tiles">` +
+    tile("Latitude, longitude", `${Math.abs(a.latitude).toFixed(5)}° ${a.latitude < 0 ? "S" : "N"}`, `${Math.abs(a.longitude).toFixed(5)}° ${a.longitude < 0 ? "W" : "E"}`) + tile(`UTM zone ${u.zone}${u.north ? "N" : "S"}`, `${Math.round(u.easting).toLocaleString("en-US")} E`, `${Math.round(u.northing).toLocaleString("en-US")} N · EPSG:${u.epsg}`) +
+    (wb ? tile("Extent on the ground", `${fmt((wb.max[0] - wb.min[0]) / 1000, 1)} × ${fmt((wb.max[2] - wb.min[2]) / 1000, 1)} m`, `${fmt(tall, 1)} m high`) : "") +
+    (fit ? tile("Lot", `${Math.round(fit.lot).toLocaleString("en-US")} m²`, `${fmt(fit.lot / 10000, 3)} ha`) + tile("Site coverage", `${(fit.covered / fit.lot * 100).toFixed(1)}%`, `${Math.round(fit.covered).toLocaleString("en-US")} m² built on`) + tile("Setback", fit.short.length ? `${fit.short.length} too close` : "kept", `${fmt(fit.setback / 1000, 1)} m from every edge`) : "") + `</div><div class="grid2">`;
+  // the plan, true north up: the lot, and every footprint (red where it comes inside the setback)
+  const short = new Set(fit ? fit.short.map(r => r.name) : []), shapes = [];
+  if (fit) shapes.push({ pts: fit.poly.map(([x, z]) => trueEN(a, x, z)), fill: "#00b89414", stroke: "#008a17", width: 1.5, dash: "6 4", title: `the lot, ${Math.round(fit.lot)} m²` });
+  for (const f of footprints(els)) { const r = f.rect; shapes.push({ pts: [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].map(([x, z]) => trueEN(a, x, z)), fill: short.has(f.name) ? "#ec464766" : "#257de033", stroke: short.has(f.name) ? "#ec4647" : "#257de0", title: `${f.name}${short.has(f.name) ? ": inside the setback" : ""}` }); }
+  if (shapes.length) out += card("The plan, north up", planSVG(shapes, { marks: [{ at: [0, 0], label: "anchor" }] }), fit ? `The lot dashed in green; footprints in blue, red where one comes within ${fmt(fit.setback / 1000, 1)} m of an edge.` : "Each component's footprint, turned so true north is up. Give it a lot with site-boundary to check setbacks.");
+  // the sun over the year: its height through the day at the solstices and equinox, and the chosen day
+  const doy = dayOfYear(gis.date), path = d => sunPath(a.latitude, d).map(p => [p.hour, p.up]);
+  out += card("The sun through the day", lineChart([{ name: "Jun 21", colour: SERIES[1], points: path(172) }, { name: "Mar 20, Sep 22", colour: SERIES[2], points: path(79) }, { name: "Dec 21", colour: SERIES[0], points: path(355) }, ...(doy !== 172 && doy !== 355 && doy !== 79 ? [{ name: gis.date.toLocaleDateString("en-CA", { month: "short", day: "numeric" }), colour: SERIES[6], dash: "5 3", points: path(doy) }] : [])],
+    { xlo: 4, xhi: 20, ylo: 0, xticks: [6, 9, 12, 15, 18], xfmt: h => hoursText(h), yfmt: v => Math.round(v) + "°" }), "Height of the sun above the horizon by solar time. The dot is noon, the highest it gets.");
+  const days = [["Dec 21", 355], ["Mar 20", 79], ["Jun 21", 172], ["Sep 22", 265]];
+  out += `</div>` + card("Daylight and shadows", table(["Day", "Sunrise", "Sunset", "Daylight", "Sun at noon", "Shadow of the tallest at 9:00", "at noon", "at 15:00"], days.map(([n, d]) => { const l = daylight(a.latitude, d), sh = h => { const v = shadowOf(tall, sunAt(a.latitude, d, h).up); return v === null ? "sun down" : fmt(v, 1) + " m"; };
+    return [n, l.always ? "—" : hoursText(l.rise), l.always ? "—" : hoursText(l.set), `${hoursText(l.hours)} h`, `${Math.round(l.noon)}°`, sh(9), sh(12), sh(15)]; })), `Solar time. The tallest point of the model is ${fmt(tall, 1)} m above the ground; its shadow on level ground.`);
+  if (wb) { const cs = [["south-west", [wb.min[0], wb.max[2]]], ["south-east", [wb.max[0], wb.max[2]]], ["north-east", [wb.max[0], wb.min[2]]], ["north-west", [wb.min[0], wb.min[2]]]];
+    out += card("The model's corners on the Earth", table(["Plan corner", "Latitude", "Longitude", "UTM easting", "UTM northing", "From the anchor"], cs.map(([n, [x, z]]) => { const g = geoOf(a, x, z), uu = utmOf(g[0], g[1]); return [`plan ${n}`, g[0].toFixed(6), g[1].toFixed(6), uu.easting.toFixed(2), uu.northing.toFixed(2), `${fmt(metresBetween([a.latitude, a.longitude], g), 1)} m`]; })), "Read off the anchor: a flat frame about it, right to centimetres across a few kilometres."); }
+  if (fit && fit.rows.length) out += card("Against the setback", table(["Component", "Nearest edge", "Setback", ""], fit.rows.sort((p, q) => p.gap - q.gap).slice(0, 20).map(r => [r.name, r.gap < 0 ? `${fmt(-r.gap / 1000, 2)} m outside` : `${fmt(r.gap / 1000, 2)} m`, `${fmt(fit.setback / 1000, 1)} m`, r.gap < fit.setback ? "too close" : "kept"])), "The twenty nearest the edge of the lot, on the ground.");
+  out += `<div class="bar2"><button class="main" data-act="geojson">GeoJSON of the footprints</button><button data-act="kml">KML for Google Earth</button><button data-act="ifc">IFC4, placed on the survey grid</button><button data-act="map">The map under the model</button></div>`;
+  return out;
+}
+function bimScreen(M) {
+  if (!model.assembly) return `<h2>BIM</h2><p class="empty">BIM is about the components of an assembly: put the parts in one to see them as building elements.</p>`;
+  const els = elementsNow(), checks = bimChecks(els, model), count = (key, list = els) => { const m = new Map(); for (const e of list) m.set(e[key] || "none", (m.get(e[key] || "none") || 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+  const classified = els.filter(e => e.from !== "nothing").length, lods = count("lod").sort((a, b) => a[0] - b[0]), warn = checks.filter(c => c.level === "warn");
+  let out = `<h2>BIM</h2><p class="sub">${els.length.toLocaleString("en-US")} elements · ${(model.storeys || []).length || 1} storey${(model.storeys || []).length > 1 ? "s" : ""} · classified by IFC4 class and UniFormat II</p><div class="tiles">` +
+    tile("Elements", els.length.toLocaleString("en-US")) + tile("Classified", `${Math.round(classified / Math.max(1, els.length) * 100)}%`, `${els.length - classified} go out as proxies`) + tile("Tagged", String(els.filter(e => e.tag).length)) +
+    tile("Typical LOD", String((lods.slice().sort((a, b) => b[1] - a[1])[0] || ["—"])[0]), lods.map(([l, n]) => `${n} at ${l}`).join(" · ")) + tile("To fix before handover", String(warn.reduce((t, c) => t + c.names.length, 0)), `${warn.length} kinds of problem`) + `</div><div class="grid2">`;
+  out += card("By IFC class", hbars(count("ifc").slice(0, 14), { fmt: v => String(v) }), "What each element goes out as.");
+  out += card("By UniFormat II", hbars(count("uniformat").slice(0, 14).map(([k, v]) => [k === "none" ? "not classified" : `${k} ${(els.find(e => e.uniformat === k) || {}).title || ""}`, v]), { fmt: v => String(v), colour: SERIES[1] }));
+  out += card("By storey", hbars(count("storey").map(([k, v]) => [k === "none" ? "one storey (none set)" : k, v]), { fmt: v => String(v), colour: SERIES[2] }), (model.storeys || []).length ? (model.storeys || []).map(s => `${s.title} at ${fmt(s.elevation / 1000, 2)} m`).join(" · ") : "Add storeys with storey [\"Level 2\", 4200].");
+  out += card("Level of development", hbars(lods.map(([l, n]) => [`LOD ${l}`, n]), { fmt: v => String(v), colour: SERIES[6] }), "100 a shape only · 200 says what it is · 300 and priced or specified · 350 and installed by a package, tagged or connected · 400 a library product");
+  out += `</div>` + card("Before handover", checks.length ? `<div class="checks">${checks.map(c => `<p class="${c.level}"><b>${c.level === "warn" ? "Fix" : "Note"}</b> ${esc(c.text)}${c.names.length ? ` <span class="muted">(${c.names.length}): ${esc(c.names.slice(0, 8).join(", "))}${c.names.length > 8 ? "…" : ""}</span>` : ""}</p>`).join("")}</div>` : `<p>Nothing to fix.</p>`);
+  out += card("Every element", table(["Element", "Part", "IFC class", "UniFormat", "Storey", "Tag", "LOD", "Package"], els.slice(0, 400).map(e => [e.name, e.part, e.ifc.replace(/^Ifc/, ""), e.uniformat ? `${e.uniformat} ${e.title}` : "—", e.storey || "—", e.tag || "", e.lod, e.package || "—"])), els.length > 400 ? `The first 400 of ${els.length}; the IFC and COBie files have them all.` : "");
+  out += `<div class="bar2"><button class="main" data-act="ifc">IFC4 with the real geometry</button><button data-act="cobie">COBie sheets (CSV)</button><button data-act="issues">Issues for coordination (BCF-style)</button></div>`;
+  return out;
+}
+// the files out: what each keeps and loses is said in the toast, the way the other exports say it
+const bimExport = {
+  ifc() {
+    if (!model || !model.assembly) { toast("IFC needs an assembly: its components are the elements"); return; }
+    const els = elementsNow(), by = new Map(els.map(e => [e.comp, e])), items = [];
+    for (const b of shown) { if (!b.mesh || !b.comp) continue; const el = by.get(b.comp.name); if (!el) continue; const pos = new Float64Array(b.mesh.pos.length); for (let i = 0; i < pos.length; i += 3) pos.set(mat.point(b.place, [b.mesh.pos[i], b.mesh.pos[i + 1], b.mesh.pos[i + 2]]), i); items.push({ el, mesh: { pos, tri: b.mesh.tri } }); }
+    const text = toIFC(items, { project: doc.title || fileBase(), building: model.assembly.name || "Building", storeys: model.storeys || [], anchor: anchorOf() });
+    if (bimExport.keep) { bimExport.last = text; return text; }
+    save(new Blob([text], { type: "application/x-step" }), fileBase() + ".ifc");
+    toast(`${EXPORT_LOSSES.ifc}. ${items.length} elements saved as IFC4${anchorOf() ? ", on the UTM grid" : ""}`);
+  },
+  geojson() { const a = anchorOf(); if (!a) { toast("Anchor the model on the Earth first"); return; } save(new Blob([toGeoJSON(a, footprints(elementsNow()), model.boundary)], { type: "application/geo+json" }), fileBase() + ".geojson"); toast(`${EXPORT_LOSSES.geojson}. Saved as GeoJSON`); },
+  kml() { const a = anchorOf(); if (!a) { toast("Anchor the model on the Earth first"); return; } save(new Blob([toKML(a, footprints(elementsNow()), doc.title || fileBase())], { type: "application/vnd.google-earth.kml+xml" }), fileBase() + ".kml"); toast(`${EXPORT_LOSSES.kml}. Saved as KML`); },
+  async cobie() { const c = cobieCSV(elementsNow()); save(await zip([{ name: "Component.csv", data: c.component }, { name: "Type.csv", data: c.type }]), fileBase() + "-cobie.zip"); toast(`${EXPORT_LOSSES.cobie}. Saved: the Component and Type sheets`); },
+  issues() { const cl = (clashLast || []).filter(h => h.status !== "approved").map(h => ({ a: h.a.key.replace(/^c:/, ""), b: h.b.key.replace(/^c:/, ""), status: h.status === "new" ? "Open" : "Active" })); save(new Blob([issuesJSON(cl, bimChecks(elementsNow(), model), doc.title || fileBase())], { type: "application/json" }), fileBase() + "-issues.json"); toast(`${cl.length} clashes${clashLast ? "" : " (clashes not run yet)"} and the checks to fix, saved as issues`); },
+};
 $("#screenPane").addEventListener("click", async e => {
   const a = e.target.closest("[data-act]"), r = e.target.closest("tr[data-clash]");
   if (a && a.dataset.act === "clash") { a.textContent = "Checking…"; await $("#clashBtn").onclick(); renderScreen(); }
   if (a && a.dataset.act === "level") { levelNow(); renderScreen(); }
+  if (a && bimExport[a.dataset.act]) bimExport[a.dataset.act]();
+  if (a && a.dataset.act === "map") { setScreen("model"); toggleSite(true); }
   if (r && clashLast) { const h = clashLast.find(x => x.key === r.dataset.clash); if (h) { setScreen("model"); setTimeout(() => { view.clearHighlight(); view.tintBody(h.a.key, 0xff3d7f); view.tintBody(h.b.key, 0xff3d7f); view.zoomTo(h.a.key); }, 150); } }
 });
 // ---- search sets (Navisworks' search sets, and the tree's "Go to a name"): components picked by a query. A name (or a
@@ -2949,6 +3023,8 @@ function help() {
   <tr><td><code>ok-1 : approve-clash [pipe, beam, "sleeved"]</code></td><td>A clash reviewed and accepted, with why: Clash Detective shows it as approved</td></tr>
   <tr><td><code>view-1 : viewpoint ["Valve access", [0, 0, 0], [4000, 3000, 4000], note : "check clearance"]</code></td><td>A saved viewpoint with a note: in the tree under Viewpoints (right-click the view: Save this viewpoint)</td></tr>
   <tr><td><code>location : anchor [48.79, -87.1, turn : 20]</code></td><td>Where the model is on Earth: the map under it and the sun over it (the Site panel)</td></tr>
+  <tr><td><code>lot : site-boundary [[[48.791, -87.101], [48.791, -87.098], [48.789, -87.098]], setback : 6000]</code></td><td>The lot, corner by corner in latitude and longitude, and how far in the building must keep (the Site screen checks every footprint)</td></tr>
+  <tr><td><code>level-2 : storey ["Level 2", 4200]</code></td><td>A storey and the height of its floor: each component is on the storey its bottom sits on (the BIM screen, IFC and COBie)</td></tr>
   <tr><td>Code menu: Performance dump</td><td>Measures this model now (rebuilds, Sprout's compile, a frame, the tree, the estimate, the forecast, the clash test) and saves a Markdown report, also copied, written for a language model to read and say where the time goes</td></tr>
   <tr><td><kbd>Ctrl+Shift+P</kbd> on a name</td><td>Print it: the name's value, in a toast and the Inspector</td></tr>
   <tr><td><kbd>Ctrl+I</kbd> on a name</td><td>The Inspector: its value and fields, what the engines say of it now, what uses it and what it uses; type any expression to Print it</td></tr>
@@ -3446,7 +3522,7 @@ window.PIDE = {
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
-  toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt,
+  toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt, elements: () => elementsNow(), bimChecks: () => bimChecks(elementsNow(), model), ifcText() { bimExport.keep = true; try { return bimExport.ifc(); } finally { bimExport.keep = false; } }, geojson: () => anchorOf() && toGeoJSON(anchorOf(), footprints(elementsNow()), model.boundary), siteFit: () => siteFit(elementsNow()),
   inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
   setScreen, get screen() { return screen; }, perfDump, gpuRuns, levelNow, openPalette, deleteThing, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,

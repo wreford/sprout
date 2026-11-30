@@ -326,6 +326,11 @@ length : bay * bays
 -- ---- the calendar, where it is, and the crews: what each costs an hour and how many there are
 site-calendar : calendar [[2027-07-01, 2027-08-02, 2027-09-06, 2027-10-11]]
 location : anchor [43.4643, -80.5204, turn : 15]
+-- the lot it stands on, corner by corner, and the 6 m it must keep from every edge (the Site screen checks it)
+lot : site-boundary [[[43.46470, -80.52095], [43.46470, -80.51975], [43.46385, -80.51975], [43.46385, -80.52095]], setback : 6000]
+-- the storeys: the slab at the ground, the roof framing above (the BIM screen and the IFC file group by them)
+ground : storey ["Ground floor", 0]
+roof-level : storey ["Roof", eave]
 concrete-crew : crew-rate ["concrete crew", 92, low : 85, high : 105, source : "union scale 2027", limit : 8]
 ironworkers : crew-rate ["ironworkers", 110, low : 100, high : 125, source : "union scale 2027", limit : 6]
 cladders : crew-rate ["cladders", 88, low : 80, high : 98, source : "union scale 2027", limit : 6]

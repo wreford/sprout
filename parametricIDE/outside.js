@@ -92,5 +92,9 @@ export const EXPORT_LOSSES = {
   numbers: "CSV keeps the numbers as text in cells: no formulas, no ranges, no sources",
   xer: "XER keeps activities, links, dates and costs: not the geometry, the ranges, the drivers or the risks",
   "schedule-csv": "CSV keeps the activities' dates and costs: no links, no ranges, no geometry",
+  ifc: "IFC4 keeps each element's triangles, class, storey, tag, UniFormat code and what Xtrůd knows of it: not the parameters, the features, the mates, the ranges or the schedule",
+  geojson: "GeoJSON keeps each footprint as a rectangle on the Earth with its properties: not the shapes, the heights as geometry, or anything in plan smaller than the box round a part",
+  kml: "KML keeps each footprint as a block of its height on the Earth: not the true shapes, colours, or anything about the parts",
+  cobie: "COBie keeps a row for each element and each type: not the geometry, the costs or the schedule",
   "estimate-csv": "CSV keeps the lines and totals: not the ranges' shapes, the drivers or what each number rests on",
 };

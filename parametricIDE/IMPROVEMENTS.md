@@ -245,3 +245,29 @@ A bar under the toolbar picks what fills the window (also in Ctrl+K as "Screen: 
 - **Crews**: who is on site week by week, stacked by crew; one chart per crew against its limit; a Level button; the loads as a table.
 - **Clashes**: a Run button, the clashes listed with their depth, and a click on any row zooms the model to it.
 Every chart has a title, axis labels and a table or values beside it, and each screen redraws when the model rebuilds.
+
+### GIS and BIM
+Two new screens, two new Sprout words, and four new exports, all from the same model.
+- **`storey ["Level 2", 4200]`**: storeys in Sprout. Each component is on the storey its bottom sits on.
+- **`site-boundary [[[lat, lon], …], setback : 6000]`**: the lot. It's turned into the model's own frame through the anchor.
+- **Site screen (GIS)**:
+  - Coordinates in degrees, minutes and seconds, and on the UTM grid (zone, easting, northing, EPSG code).
+  - The model's extent; the lot's area in m² and ha; site coverage, counted as the union of the footprints.
+  - A setback check for every footprint on the ground.
+  - The plan drawn north up, with a north arrow and a scale bar; footprints inside the setback are shown in red.
+  - The sun's height through the day at the solstices and the equinox, plus the chosen day.
+  - Sunrise, sunset, hours of daylight and the noon sun, with the tallest point's shadow at 9:00, noon and 15:00.
+  - The model's corners in latitude and longitude and in UTM.
+- **BIM screen**:
+  - Every component as a building element. Its IFC4 class and UniFormat II code come from its kind, or else its name; when nothing says what it is, it stays an honest proxy.
+  - Its storey and its level of development: 100 a shape, 200 says what it is, 300 priced or specified, 350 placed in the work, 400 a library product.
+  - Counts by class, code, storey and LOD.
+  - The checks to clear before handover: unclassified elements, equipment with no tag, one tag on two parts, elements below the lowest storey, unscheduled, unpriced.
+  - The full element table.
+- **IFC4**:
+  - The real triangles (IfcTriangulatedFaceSet), each element on its storey, with its tag, its UniFormat classification, and a Pset_Xtrud of what Xtrůd knows about it.
+  - The site's latitude and longitude, true north, and an IfcMapConversion placing the model on its UTM grid.
+  - Stable GlobalIds, so re-exports line up.
+  - Passes the ifcopenshell schema validator with no issues.
+- **COBie** Component and Type sheets; **GeoJSON** footprints with their properties and the lot; **KML** blocks for Google Earth.
+- **Coordination issues** as BCF-style JSON: the open clashes and the checks to fix.

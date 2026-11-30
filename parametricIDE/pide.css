@@ -663,3 +663,5 @@ body.scr-full #codePane,body.scr-full #viewPane{display:none}body.scr-full main{
 #screenPane .bar2{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}#screenPane .bar2 button{border:1px solid #ccc;background:#fff;border-radius:8px;padding:6px 12px;font:600 12.5px var(--sans);cursor:pointer}#screenPane .bar2 button.main{background:#191919;color:#fff;border-color:#191919}
 #screenPane .empty{color:#666;font-size:14px;padding:30px 0}
 @media (max-width:600px){#screenPane{padding:12px 10px 40px}#screenPane .grid2{grid-template-columns:1fr}}
+#screenPane .checks p{margin:6px 0;font-size:13px;line-height:1.45}#screenPane .checks p b{display:inline-block;min-width:34px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}#screenPane .checks p.warn b{color:#c2332f}#screenPane .checks p.note b{color:#666}#screenPane .checks .muted{color:#666}
+#screenPane .bar2 button+button{margin-left:6px}#screenPane svg.plan{max-height:480px}
