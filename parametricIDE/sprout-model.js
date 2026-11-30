@@ -162,6 +162,11 @@ activity : [area days installs : [] after : [] started : false finished : false 
 -- and no cost of its own is costed from its crew, crew size, hours a day and working days, so the schedule and the
 -- estimate are one: a package that takes longer costs more, in the plan and in every forecast run
 crew-rate : [crew rate low : false high : false source : false | [crew-rate : crew, rate : rate, low : low, high : high, source : source]]
+-- a clash reviewed and accepted (Navisworks' Approved), with why: approve-clash [valve, frame, "it sits in a cut-out"]
+approve-clash : [a b why | [clash-ok : a, b : b, why : why]]
+-- a saved viewpoint with a note (Navisworks' viewpoints and comments): where the eye is, what it looks at, how much
+-- it takes in (the height of the view, in mm)
+viewpoint : [name look from size : 1000 note : false | [viewpoint : name, look : look, from : from, size : size, note : note]]
 -- the working calendar: Monday to Friday, less the holidays listed: calendar [[2027-07-01, 2027-08-02]]
 calendar : [holidays week : 5 | [calendar : "work", holidays : holidays, week : week]]
 -- cost: what the work itself costs (crews, equipment, materials by the day), beside the parts it installs: a number,
@@ -709,6 +714,10 @@ export function buildSprout(src, api0) {
             const on = field(v, "on"), pkg = on && on !== false ? workOf.get(on) : null;
             if (on && on !== false && !pkg) throw new Error("a risk's on takes a package made above");
             A.risks.push({ ...riskOf(v, code), on: pkg, line: fline });
+          } else if (field(v, "clash-ok") !== undefined) {
+            const a = comps.get(field(field(v, "clash-ok"), "component-id")), b = comps.get(field(field(v, "b"), "component-id"));
+            if (!a || !b) throw new Error("approve-clash takes two components added above, and why");
+            (A.approved = A.approved || []).push({ a: a.name, b: b.name, why: String(field(v, "why")), code, line: fline });
           } else if (field(v, "gate") !== undefined) {
             workOf.set(v, code); A.gates.push({ name: code, what: String(field(v, "gate")), by: day(field(v, "by"), "the day it is due"), passed: field(v, "passed") === true, kind: typeof field(v, "kind") === "string" ? field(v, "kind") : "constraint", line: fline });
           } else if (field(v, "explode") !== undefined) {
@@ -766,10 +775,11 @@ export function buildSprout(src, api0) {
   const changes = [], dayOf = x => x && typeof x.days === "number" ? x.days : null;
   for (const [k, v] of fileFields) for (const x of field(v, "change") !== undefined ? [v] : isList(v) ? parts(v).filter(y => field(y, "change") !== undefined) : [])
     changes.push({ what: String(field(x, "change")), on: dayOf(field(x, "on")), by: typeof field(x, "by") === "string" ? field(x, "by") : null, why: typeof field(x, "why") === "string" ? field(x, "why") : null, estimate: typeof field(x, "estimate") === "number" ? field(x, "estimate") : null, finish: dayOf(field(x, "finish")), line: lineOfTop(k) });
+  const viewpoints = [...fileFields].filter(([, v]) => field(v, "viewpoint") !== undefined).map(([k, v]) => ({ name: k, title: String(field(v, "viewpoint")), look: point(field(v, "look"), 3, "what it looks at"), from: point(field(v, "from"), 3, "where the eye is"), size: num(field(v, "size"), "the view's size"), note: typeof field(v, "note") === "string" ? field(v, "note") : null, line: lineOfTop(k) }));
   const geo = [...fileFields].find(([, v]) => field(v, "anchor") === "geo");
   const anchor = geo ? { name: geo[0], latitude: num(field(geo[1], "latitude"), "the anchor's latitude"), longitude: num(field(geo[1], "longitude"), "the anchor's longitude"), turn: num(field(geo[1], "turn"), "the anchor's turn"), line: lineOfTop(geo[0]) } : null;
   if (anchor && (Math.abs(anchor.latitude) > 85 || Math.abs(anchor.longitude) > 180)) throw Object.assign(new Error("an anchor is latitude then longitude, in degrees: latitude between -85 and 85, longitude between -180 and 180"), { line: anchor.line });
-  return { values, names, notes, light, checks, hints, estimate, changes, anchor };
+  return { values, names, notes, light, checks, hints, estimate, changes, anchor, viewpoints };
 
   // a driver: [low, likely, high] times, on a list of package names (null: all of them)
   function driverOf(v, name, on) {

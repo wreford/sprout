@@ -267,7 +267,8 @@ function tree() {
   // the checks, each with where it stands; the folder's own line counts them without folding any into "passed"
   if (model.checks.length) body += row(add("checks", { line: model.checks[0].line }), "check", `Checks <small>${esc(checkCount())}</small>`, { kids:
     model.checks.map((c, i) => row(add("q:" + i, { check: c, line: c.line }), "check", `<span class="mark">${CHECK_MARK[c.status]}</span> ${esc(c.name)} <small>${esc(c.what)} · ${esc(c.status)}</small>`, { cls: "check" + (c.status === "checked, failed" ? " failed" : ""), title: `${c.what}: ${c.status}` })).join("") });
-  const html = row(add("root", { line: 1 }), rootIcon, `<b>${esc(rootLabel)}</b>`, { cls: "root", kids: fileRows(add, row) +
+  const vps = (model.viewpoints || []).map(v => row(add("vp:" + v.name, { line: v.line, viewpoint: v }), "origin", `${esc(v.title)}${v.note ? ` <small>${esc(v.note)}</small>` : ""}`, { cls: "vp", title: "Go to this viewpoint" })).join("");
+  const html = row(add("root", { line: 1 }), rootIcon, `<b>${esc(rootLabel)}</b>`, { cls: "root", kids: fileRows(add, row) + (vps ? row(add("viewpoints", { line: model.viewpoints[0].line }), "origin", `Viewpoints <small>${model.viewpoints.length}</small>`, { kids: vps }) : "") +
     (vars ? row("vars", "vars", "Global Variables", { kids: vars }) : "") + planes + sketchesOutside + body });
   $("#treeIn").innerHTML = html;
   placeRollbar();
@@ -318,7 +319,12 @@ function jumpTo(name) {
   if (key) select(key[0]); else editor.goLine(at + 1);
   return true;
 }
-$("#treeJump").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (jumpTo(e.target.value)) e.target.blur(); } });
+$("#treeJump").addEventListener("keydown", e => {
+  if (e.key !== "Enter") return; e.preventDefault(); const q = e.target.value.trim();
+  // a search set (kind:valve, tag:V-*, part:steel, area:CWA-1, or a name with *): every match lit up
+  if (/[:*]/.test(q)) { const set = searchSet(q); if (!set || !set.size) { toast(`Nothing matches ${q}`); return; } view.clearHighlight(); for (const n of set) view.tintBody("c:" + n, 0x2b7de9); toast(`${set.size} component${set.size === 1 ? "" : "s"} match ${q}`); e.target.blur(); return; }
+  if (jumpTo(q)) e.target.blur();
+});
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 $("#treeJump").addEventListener("focus", () => {
   const names = [...new Set(editor.code.split("\n").map(l => (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]).filter(Boolean))];
@@ -370,6 +376,7 @@ $("#treeIn").addEventListener("click", e => {
   if (e.target.closest(".joints")) return;
   if (!r) return;
   if (tw && tw.textContent) { toggleOpen(r.dataset.key); return; }
+  const vpIt = items.get(r.dataset.key); if (vpIt && vpIt.viewpoint) { view.goViewpoint(vpIt.viewpoint); if (vpIt.viewpoint.note) toast(`${vpIt.viewpoint.title}: ${vpIt.viewpoint.note}`); }
   select(r.dataset.key);
 });
 $("#treeIn").addEventListener("dblclick", e => { const r = e.target.closest(".row"); if (!r) return; const it = items.get(r.dataset.key); if (it && it.rec && it.line && readFeature(editor.code.split("\n")[it.line - 1] || "")) { editFeature(it.line); return; } if (r.querySelector(".tw").textContent) toggleOpen(r.dataset.key); });
@@ -2149,6 +2156,7 @@ function menuFor(hit) {
     if (view.section) items.push(["Take the section away", () => sectionThrough(null), ""]);
     items.push({ line: true }, ["Walk in it", startWalk, "G"]);
     if (!$("#vPlay").hidden) items.push([playing ? "Stop playing" : "Play", () => playMode(), "P"]);
+    items.push(["Save this viewpoint…", saveViewpoint, ""]);
     items.push(["Copy the view as a picture", copyView, "Ctrl+Shift+C"], ["Export…", () => { $("#bExport").click(); }, ""]);
   }
   return items;
@@ -2216,19 +2224,71 @@ function setMeasuring(on, angle = false) { measuring = on; angleMode = on && ang
 $("#measBtn").onclick = () => setMeasuring(!(measuring && !angleMode));
 $("#angBtn").onclick = () => setMeasuring(!(measuring && angleMode), true);
 $("#measOut").onclick = async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); toast("Copied " + b.dataset.copy); } catch (er) { prompt("Copy this:", b.dataset.copy); } };
-// interference check: every pair of components whose boxes meet, intersected for real; biggest overlaps first
+// a viewpoint saved as Sprout, with a note: where the eye is, what it looks at, how much it takes in
+function saveViewpoint() {
+  const title = prompt("Name this viewpoint", "Viewpoint"); if (!title) return null; const note = prompt("A note with it (a comment for whoever looks next; optional)", "") || "";
+  const v = view.viewpoint(), r = a => a.map(x => Math.round(x)), lines = editor.code.split("\n"), name = freeName("view", lines);
+  const text = `${name} : viewpoint [${JSON.stringify(title)}, [${r(v.look).join(", ")}], [${r(v.from).join(", ")}], size : ${Math.round(v.size)}${note ? `, note : ${JSON.stringify(note)}` : ""}]`;
+  if (isFolder(editor.code)) editor.setCode(editor.code.replace(/\n*$/, "\n") + (/^-- ===== file views\.sp$/m.test(editor.code) ? "" : "-- ===== file views.sp\n") + text + "\n");
+  else editor.setCode(editor.code.replace(/\n*$/, "\n") + text + "\n");
+  store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow(`viewpoint ${title} saved`); toast(`Saved "${title}": it is in the tree under Viewpoints`); return name;
+}
+// ---- search sets (Navisworks' search sets, and the tree's "Go to a name"): components picked by a query. A name (or a
+// name with * in it), or kind:valve, tag:V-102, part:steel, area:CWA-1 (what a package in that area installs).
+function searchSet(q) {
+  q = (q || "").trim(); if (!model || !model.assembly) return null; if (!q) return null;
+  const comps = model.assembly.comps, partOf = c => model.parts[model.partOf.get(c.part)] || {};
+  const m = /^(kind|tag|part|area):(.+)$/i.exec(q), want = (m ? m[2] : q).trim().toLowerCase(), like = x => { x = String(x || "").toLowerCase(); return want.includes("*") ? new RegExp("^" + want.split("*").map(t => t.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$").test(x) : x === want; };
+  let hit;
+  if (!m) hit = comps.filter(c => like(c.code || c.name) || like(c.name));
+  else if (m[1].toLowerCase() === "kind") hit = comps.filter(c => like(partOf(c).kind));
+  else if (m[1].toLowerCase() === "tag") hit = comps.filter(c => like(partOf(c).tag));
+  else if (m[1].toLowerCase() === "part") hit = comps.filter(c => like(partOf(c).name) || like((/^([\w-]+)/.exec(editor.code.split("\n")[(partOf(c).line || 1) - 1] || "") || [])[1]));
+  else { const inArea = new Set((model.assembly.packages || []).filter(p => like(p.area)).flatMap(p => p.installs)); hit = comps.filter(c => inArea.has(c.name)); }
+  return new Set(hit.map(c => c.name));
+}
+// ---- Clash Detective: every pair of components whose boxes meet, intersected for real, between two search sets, above
+// a tolerance; grouped by the parts that clash; each with its status against the last run: new, active, resolved
+// (gone since), or approved (written in the code with approve-clash and why). And the clashes in time: two crews
+// planned into the same place on the same days. One test, one list.
+let clashLast = null;
 $("#clashBtn").onclick = async () => {
-  if (!model) return; const out = $("#clashOut"), bs = view.bodies.filter(b => b.mesh && b.obj.visible); out.textContent = "Checking…"; await new Promise(r => setTimeout(r, 20));
-  const boxes = bs.map(b => view.boxOf(b.key)), hits = [];
+  if (!model) return; const out = $("#clashOut"); out.textContent = "Checking…"; await new Promise(r => setTimeout(r, 20));
+  const A = searchSet($("#clashA").value), B = searchSet($("#clashB").value), tol = Math.max(0, +$("#clashTol").value || 0) * 1000;
+  const bs = view.bodies.filter(b => b.mesh && b.obj.visible), boxes = bs.map(b => view.boxOf(b.key)), hits = [];
+  const inSet = (S, b) => !S || (b.comp && S.has(b.comp.name));
   for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
-    if (!boxes[i].intersectsBox(boxes[j])) continue;
-    const v = overlap({ mesh: bs[i].mesh, place: bs[i].place }, { mesh: bs[j].mesh, place: bs[j].place }); if (v > 1) hits.push([bs[i], bs[j], v]);
+    const ab = (inSet(A, bs[i]) && inSet(B, bs[j])) || (inSet(A, bs[j]) && inSet(B, bs[i])); if (!ab || !boxes[i].intersectsBox(boxes[j])) continue;
+    const v = overlap({ mesh: bs[i].mesh, place: bs[i].place }, { mesh: bs[j].mesh, place: bs[j].place }); if (v > Math.max(1, tol)) hits.push([bs[i], bs[j], v]);
   }
-  hits.sort((a, b) => b[2] - a[2]); select(null);
-  if (!hits.length) { out.innerHTML = `<b>No clashes</b> between ${bs.length} components.`; return; }
-  for (const [a, b] of hits.slice(0, 6)) { view.tintBody(a.key, 0xff3d7f); view.tintBody(b.key, 0xff3d7f); }
-  out.innerHTML = `<b>${hits.length} clash${hits.length > 1 ? "es" : ""}</b>, some may be on purpose (a battery in its tube):<br>` + hits.slice(0, 8).map(([a, b, v]) => `${esc(a.key.slice(2))} ↔ ${esc(b.key.slice(2))}: ${fmt(v / 1000, 1)} cm³`).join("<br>") + (hits.length > 8 ? `<br>and ${hits.length - 8} more` : "");
+  const nameOf = b => b.comp ? b.comp.code || b.comp.name : b.key.slice(2), key = (a, b) => [nameOf(a), nameOf(b)].sort().join(" ↔ ");
+  const approved = new Map(((model.assembly && model.assembly.approved) || []).map(x => [[model.assembly.comps.find(c => c.name === x.a), model.assembly.comps.find(c => c.name === x.b)].map(c => c ? c.code || c.name : "").sort().join(" ↔ "), x]));
+  const before = new Set(store.get("pide.clashes." + doc.id, [])), now = hits.map(([a, b, v]) => ({ a, b, v, key: key(a, b) }));
+  for (const h of now) h.status = approved.has(h.key) ? "approved" : before.has(h.key) ? "active" : "new";
+  const resolved = [...before].filter(k => !now.some(h => h.key === k));
+  store.set("pide.clashes." + doc.id, now.filter(h => h.status !== "approved").map(h => h.key));
+  // grouped by the two parts that meet (a clash between part types usually has one fix)
+  const groups = new Map(); for (const h of now) { const g = [h.a.comp ? model.parts[h.a.partIndex].name : h.a.key, h.b.comp ? model.parts[h.b.partIndex].name : h.b.key].sort().join(" × "); (groups.get(g) || groups.set(g, []).get(g)).push(h); }
+  // in time: crews planned into the same place on the same days (the schedule's own test)
+  const timed = sched ? workClashes(sched, name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; }).found : [];
+  clashLast = now; select(null);
+  for (const h of now.filter(h => h.status !== "approved").slice(0, 12)) { view.tintBody(h.a.key, 0xff3d7f); view.tintBody(h.b.key, 0xff3d7f); }
+  const open = now.filter(h => h.status !== "approved").length;
+  out.innerHTML = `<b>${open ? `${open} clash${open === 1 ? "" : "es"}` : "No clashes"}</b>${now.length - open ? `, ${now.length - open} approved` : ""}${resolved.length ? `, ${resolved.length} resolved since the last run` : ""} · ${bs.length} components${A || B ? " in the sets" : ""}${tol > 1 ? `, ignoring under ${fmt(tol / 1000, 1)} cm³` : ""}` +
+    [...groups].sort((x, y) => y[1].length - x[1].length).map(([g, hs]) => `<h6>${esc(g)} · ${hs.length}</h6>` + hs.sort((x, y) => y.v - x.v).slice(0, 20).map(h => `<button class="cl" data-clash="${esc(h.key)}"><span class="st ${h.status}">${h.status}</span>${esc(h.key)}: ${fmt(h.v / 1000, 1)} cm³${h.status === "approved" ? ` · ${esc(approved.get(h.key).why)}` : ""}</button>`).join("")).join("") +
+    (resolved.length ? `<h6>Resolved</h6>` + resolved.map(k => `<div class="cl"><span class="st resolved">resolved</span>${esc(k)}</div>`).join("") : "") +
+    (timed.length ? `<h6>In time: crews in the same place, same days · ${timed.length}</h6>` + timed.slice(0, 12).map(x => `<div class="cl">${esc(x.a)} and ${esc(x.b)}${x.from ? `, from ${esc(dayText(x.from, false))}` : ""}</div>`).join("") : "");
 };
+// a clash clicked: zoom to the pair, and offer to approve it (written into the assembly with why)
+$("#clashOut").addEventListener("click", e => {
+  const b = e.target.closest("[data-clash]"); if (!b || !clashLast) return; const h = clashLast.find(x => x.key === b.dataset.clash); if (!h) return;
+  view.clearHighlight(); view.tintBody(h.a.key, 0xff3d7f); view.tintBody(h.b.key, 0xff3d7f); view.zoomTo(h.a.key);
+  if (h.status === "approved" || !e.altKey && !confirm(`${h.key}: ${fmt(h.v / 1000, 1)} cm³ overlap.\n\nApprove it (it is meant: a pipe through a sleeve, a bolt in its hole)? It is written into the assembly with why, and shows as approved from now on.`)) return;
+  const why = prompt("Why is it all right?", "meant: it sits in a cut-out"); if (!why) return;
+  const lines = editor.code.split("\n"), a = lines.findIndex(l => /^[\w-]+\s*:\s*assembly\b/.test(l)), blk = partBlock(lines, a), [n1, n2] = h.key.split(" ↔ ");
+  lines.splice(blk.to, 0, `  ${freeName("ok", lines)} : approve-clash [${n1}, ${n2}, ${JSON.stringify(why)}]`);
+  editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow(`clash ${h.key} approved`); toast(`Approved: ${h.key}`);
+});
 // mass and centre of gravity, for one material throughout (densities in g/cm³)
 const MATERIALS = { steel: ["Steel", 7.85], aluminum: ["Aluminum", 2.7], titanium: ["Titanium", 4.43], carbon: ["Carbon fibre", 1.6], oak: ["Oak", 0.75], abs: ["ABS plastic", 1.04], concrete: ["Concrete", 2.4], custom: ["Your own", store.get("pide.density", 1)] };
 let material = store.get("pide.material", "aluminum"); if (!MATERIALS[material]) material = "aluminum";   // a choice stored under an older name
@@ -2788,6 +2848,7 @@ window.PIDE = {
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
   toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt,
+  searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
   startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },

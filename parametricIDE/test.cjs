@@ -1143,6 +1143,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   }, 'money : currency "$"\nframers : crew-rate ["framers", 95, low : 85, high : 110, source : "union scale 2027"]\nwall : part "Wall"\n  body : extrude [rect [4000, 200], 2400]\n  price : per-square-metre [320, thickness : 200, low : 260, high : 420, source : "library"]\njob : assembly "Job"\n  w1 : add wall\n  g : fixed w1\n  start-ok : permit ["permit", 2027-03-01, passed : true]\n  frame : activity ["A", 10, after : [start-ok], installs : [w1], crew : "framers", crew-size : 4, fastest : 8, slowest : 16]\n  roof : activity ["A", 5, after : [frame], crew : "framers", crew-size : 4, fastest : 4, slowest : 9]\n  rain : risk ["rain delays the roof", chance : 0.5, cost : [5000, 20000], days : [3, 8], on : roof, owner : "site lead", cause : "roof in the wet season", effect : "crew stood down, wet insulation", mitigation : mitigate ["temporary roof sheeting ready", 0.2, cost : [2000, 8000], days : [1, 3], spend : 4000]]\n  crane : risk ["crane breaks down", chance : 0.1, cost : [3000, 9000], days : [2, 4], on : frame, owner : "plant manager", status : "watch"]\ncontingency : markup ["contingency", 10]\n');
   ok(reg.total === 57939 && reg.spend && /site lead · open · 50% → 20% once temporary roof sheeting ready/.test(reg.text) && /plant manager · watch · 10%, no mitigation yet/.test(reg.text) && reg.dots === 4,
     `the risk register: owners, status, mitigation (50% → 20%, its $4,000 spend a line of the estimate), each risk on the matrix before and now`);
+  // Navisworks in the model: Clash Detective (grouped, with status new → active → approved, the approval written in
+  // the code with why), search sets, and viewpoints saved as Sprout and listed in the tree
+  const nav = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms)), ask = window.confirm, asks = window.prompt; window.confirm = () => true; window.prompt = (q, d) => d;
+    PIDE.setCode('plate : part "Plate"\n  body : extrude [rect [300, 200], 20]\npost : part "Post"\n  kind : "column"\n  body : extrude [circle 25, 120]\nbench : assembly "Bench"\n  base : add plate\n  g : fixed base\n  post-1 : add post\n  post-1-placed : set-out [post-1, [0, 0, 0]]\n  post-2 : add post\n  post-2-placed : set-out [post-2, [30, 0, 0]]\n'); await sl(500);
+    localStorage.removeItem("pide.clashes.blank");
+    await PIDE.runClashes(); const first = PIDE.clashLast.map(h => h.status).join();
+    await PIDE.runClashes(); const second = PIDE.clashLast.map(h => h.status).join();
+    [...document.querySelectorAll("#clashOut [data-clash]")].find(b => b.dataset.clash === "post-1 ↔ post-2").click(); await sl(400);
+    await PIDE.runClashes(); const third = PIDE.clashLast.map(h => h.key + " " + h.status).join(", ");
+    const set = [...PIDE.searchSet("kind:column")].length, vp = PIDE.saveViewpoint(); await sl(400);
+    const out = { first, second, third, set, vp, vps: PIDE.model.viewpoints.length, approved: PIDE.code.includes('approve-clash [post-1, post-2, "meant: it sits in a cut-out"]') };
+    window.confirm = ask; window.prompt = asks; localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(nav.first === "new,new,new" && nav.second === "active,active,active" && /post-1 ↔ post-2 approved/.test(nav.third) && nav.approved && nav.set === 2 && nav.vp === "view-1" && nav.vps === 1,
+    `Clash Detective: new, then active, then approved with why in the code (${nav.third}); a search set kind:column finds ${nav.set}; a viewpoint saved as Sprout`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));

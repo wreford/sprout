@@ -548,3 +548,8 @@ body.drawing3d #vp canvas{cursor:crosshair}
 #costRisks .riskmatrix{display:block;margin:4px auto 8px}
 #costRisks .regrow{font-size:11.5px;padding:5px 6px;border-radius:6px;margin:3px 0;cursor:pointer;border-left:4px solid #bfe3b4}#costRisks .regrow.medium{border-left-color:#f2c14e}#costRisks .regrow.high{border-left-color:#e3655b}
 #costRisks .regrow .lvl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#666}
+.clashset{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin:0 0 6px}.clashset label{font-size:11px;color:#666}.clashset label:last-child{grid-column:1/3}.clashset input{width:100%;padding:3px 6px;border:1px solid #ccc;border-radius:6px;font:12px var(--sans)}
+#clashOut .cl{display:block;width:100%;text-align:left;border:0;background:#0000000a;border-radius:6px;margin:3px 0;padding:4px 6px;font:11.5px var(--sans);cursor:pointer;color:inherit}
+#clashOut .st{font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding:0 4px;border-radius:3px;margin-right:4px}#clashOut .st.new{background:#e3655b;color:#fff}#clashOut .st.active{background:#f2c14e}#clashOut .st.approved{background:#bfe3b4}#clashOut .st.resolved{background:#cfd8e3}
+#clashOut h6{margin:8px 0 2px;font:700 11px var(--sans)}
+@media (max-width:600px){.clashset input{font-size:16px}}

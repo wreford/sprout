@@ -828,6 +828,9 @@ export class Viewport {
     const dir = this.camera.position.clone().sub(this.controls.target).normalize(), r = bb.getBoundingSphere(new THREE.Sphere()).radius;
     this._go(bb.getCenter(new THREE.Vector3()), dir, Math.max(5, r * 1.15), true);
   }
+  // the view as it stands, and back to one (saved viewpoints): what it looks at, where from, how much it takes in
+  viewpoint() { const t = this.controls.target, d = this.camera.position.clone().sub(t).normalize(); return { look: t.toArray(), from: t.clone().add(d.multiplyScalar(this.half / this.camera.zoom * 4)).toArray(), size: 2 * this.half / this.camera.zoom }; }
+  goViewpoint(vp) { const t = new THREE.Vector3(...vp.look), d = new THREE.Vector3(...vp.from).sub(t); if (d.lengthSq() < 1e-9) d.set(1, 0.8, 1); this._go(t, d.normalize(), Math.max(5, vp.size / 2), true); }
   fit(animate = true) { this._frame(this.camera.position.clone().sub(this.controls.target).normalize(), animate); }
   view(name) {
     const dirs = { front: [0, 0, 1], top: [0, 1, 0.0001], right: [1, 0, 0], iso: [1, 0.82, 1], back: [0, 0, -1], bottom: [0, -1, 0.0001], left: [-1, 0, 0] };
