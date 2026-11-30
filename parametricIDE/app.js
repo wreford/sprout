@@ -396,7 +396,7 @@ function statusBar() {
       const e = estimateOf(model), was = statusBar.cost;
       if (!was || was.id !== doc.id) statusBar.cost = { id: doc.id, total: e.total, delta: 0 };
       else if (Math.abs(was.total - e.total) >= 0.5) statusBar.cost = { id: doc.id, total: e.total, delta: e.total - was.total };
-      const d = statusBar.cost.delta; mid += ` · estimate ${money(e.total, e.currency)}${d ? ` (${d > 0 ? "+" : "−"}${money(Math.abs(d), e.currency)})` : ""}`;
+      const d = statusBar.cost.delta; mid += ` · estimate ${money(e.total, e.currency)}${e.unpriced.length ? ` with ${e.unpriced.length} part${e.unpriced.length === 1 ? "" : "s"} not priced` : ""}${d ? ` (${d > 0 ? "+" : "−"}${money(Math.abs(d), e.currency)})` : ""}`;
     }
     if (model.checks.length) mid += ` · checks: ${checkCount()}`;
   }
@@ -498,7 +498,7 @@ function estimatePanel() {
   const groups = byPackage(model), view = groups ? estimatePanel.by || "part" : "part";
   $("#costBy").hidden = !groups; for (const b of $("#costBy").children) b.classList.toggle("on", b.dataset.by === view);
   if (view !== "part") {
-    const list = view === "package" ? groups.packages.map(p => ({ name: p.name, note: p.area, amount: p.amount, line: p.line })) : groups.areas.map(a => ({ name: a.area, note: (n => `${n} package${n === 1 ? "" : "s"}`)(groups.packages.filter(p => p.area === a.area).length), amount: a.amount }));
+    const list = view === "package" ? groups.packages.map(p => ({ name: p.name, note: p.area + (p.unpriced ? ` · and ${p.unpriced} part${p.unpriced === 1 ? "" : "s"} not priced` : ""), amount: p.amount, line: p.line })) : groups.areas.map(a => ({ name: a.area, note: (n => `${n} package${n === 1 ? "" : "s"}`)(groups.packages.filter(p => p.area === a.area).length), amount: a.amount }));
     if (groups.rest > 0.005) list.push({ name: "Installed by no package", note: "priced parts no package installs", amount: groups.rest });
     const top = Math.max(1, ...list.map(x => x.amount));
     $("#costRows").innerHTML = list.sort((a, b) => b.amount - a.amount).map(x => `<div class="crow"${x.line ? ` data-line="${x.line}"` : ""}><span><b>${esc(x.name)}</b><small>${esc(x.note)}</small></span><span class="amt">${esc(money(x.amount, c))}</span><i style="width:${(x.amount / top * 100).toFixed(1)}%"></i></div>`).join("") +
@@ -556,7 +556,9 @@ const gantt = { dayWidth: 18, drag: null, last: null };
 // what each package costs: the priced components it installs (the estimate's markups are not spread)
 function packageCosts() {
   const costs = new Map(); if (!sched || !model.parts.some(p => p.price)) return costs; const byName = new Map(model.assembly.comps.map(c => [c.name, c]));
-  for (const p of sched.rows) { let sum = 0; for (const n of p.installs) { const c = byName.get(n), v = c && componentCost(model, c); if (v) sum += v; } if (sum) costs.set(p.name, sum); }
+  // and what each installs that has no price, so a package's cost is never shown as whole when it is not
+  costs.unpriced = new Map();
+  for (const p of sched.rows) { let sum = 0, none = 0; for (const n of p.installs) { const c = byName.get(n), v = c && componentCost(model, c); if (v) sum += v; else if (c && v === null) none++; } if (sum) costs.set(p.name, sum); if (none) costs.unpriced.set(p.name, none); }
   return costs;
 }
 function drawGantt() {
@@ -654,9 +656,10 @@ async function planImport(file) {
   }
   // what matched nothing is written into the assembly as new packages and gates, links and all, so the schedule lives in
   // the model; they install nothing until you say what each one builds
-  const added = model && model.assembly ? writeActivities(lines, unmatched.filter(a => a.start !== null && a.finish !== null), pl, changes) : 0;
+  // (only when none matched: a whole programme coming in. When some matched, it is an update, and the rest are reported)
+  const added = model && model.assembly && !changes.length ? writeActivities(lines, unmatched.filter(a => a.start !== null && a.finish !== null), pl, changes) : 0;
   if (moved || added) { editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); }
-  toast(`${acts.length} activit${acts.length === 1 ? "y" : "ies"} read: ${changes.length} matched a package, ${moved} changed its dates${added ? `, ${added} written in as new packages and gates` : ""}${unmatched.length - added > 0 ? `, ${unmatched.length - added} left out` : ""}`);
+  toast(`${acts.length} activit${acts.length === 1 ? "y" : "ies"} read: ${changes.length} matched a package, ${moved} changed its dates${added ? `, ${added} written in as new packages and gates` : ""}${unmatched.length - added > 0 ? `, ${unmatched.length - added} matched nothing` : ""}`);
   return { read: acts.length, matched: changes.length, moved, added, unmatched: unmatched.length };
 }
 // new activities as Sprout lines at the end of the assembly: a gate for a milestone, a package for the rest, in an

@@ -75,8 +75,8 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
       const bx = x(r.start), bw = Math.max(dayWidth * 0.6, x(r.finish + 1) - bx);
       out.push(`<rect x="${bx}" y="${top + 5}" width="${bw}" height="${ROW - 12}" rx="3" class="bar" data-bar="${esc(r.name)}"/>`);
       out.push(`<rect x="${bx + bw - 6}" y="${top + 5}" width="6" height="${ROW - 12}" class="grip" data-grip="${esc(r.name)}"/>`);
-      const spend = costs && costs.get(r.name);
-      if (stand || spend) out.push(`<text x="${bx + bw + 6}" y="${mid + 4}" class="stand">${[spend ? esc(money(spend)) : "", esc(stand)].filter(Boolean).join(" · ")}</text>`);
+      const spend = costs && costs.get(r.name), none = costs && costs.unpriced && costs.unpriced.get(r.name);
+      if (stand || spend || none) out.push(`<text x="${bx + bw + 6}" y="${mid + 4}" class="stand">${[spend ? esc(money(spend)) + (none ? ` + ${none} not priced` : "") : none ? `${none} not priced` : "", esc(stand)].filter(Boolean).join(" · ")}</text>`);
       // as recorded: a thin bar from when it started to when it finished (or to the day shown, if it is still going)
       if (real && r.started !== null) { const end = r.finished !== null ? r.finished : Math.max(r.started, day ?? r.started); out.push(`<rect x="${x(r.started)}" y="${top + ROW - 6}" width="${Math.max(3, x(end + 1) - x(r.started))}" height="4" class="actual${r.finished !== null ? "" : " going"}"/>`); }
     } else {
@@ -100,7 +100,8 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
     const pts = []; for (let d = from; d <= to; d++) pts.push(`${(x(d + 1)).toFixed(1)},${yv(curve.at(d)).toFixed(1)}`);
     out.push(`<path d="M${x(from)},${yv(0)}L${pts.join("L")}L${x(to + 1)},${top + h}L${x(from)},${top + h}z" class="spentfill"/><polyline points="${x(from)},${yv(0)} ${pts.join(" ")}" class="spent"/>`);
     if (day !== null) { const v = curve.at(day); out.push(`<circle cx="${x(day) + dayWidth / 2}" cy="${yv(v)}" r="3.5" class="spentdot"/><text x="${x(day) + dayWidth / 2 + 6}" y="${yv(v) - 5}" class="spenttext">${esc(money(v))}</text>`); }
-    pinned.push(`<text x="8" y="${body + 26}" class="name">Spent, as planned</text><text x="8" y="${body + 44}" class="area">${esc(money(curve.total))} by ${dayText(pl.last, false)}</text>` + (day !== null ? `<text x="8" y="${body + 62}" class="num">${esc(money(curve.at(day)))} by ${dayText(day, false)} (${Math.round(curve.at(day) / curve.total * 100)}%)</text>` : ""));
+    const left = costs.unpriced ? [...costs.unpriced.values()].reduce((a, b) => a + b, 0) : 0;
+    pinned.push(`<text x="8" y="${body + 26}" class="name">Spent, as planned<tspan class="area"> drawn work only${left ? `, ${left} not priced` : ""}</tspan></text>`+ `<text x="8" y="${body + 44}" class="area">${esc(money(curve.total))} by ${dayText(pl.last, false)}</text>` + (day !== null ? `<text x="8" y="${body + 62}" class="num">${esc(money(curve.at(day)))} by ${dayText(day, false)} (${Math.round(curve.at(day) / curve.total * 100)}%)</text>` : ""));
   }
   if (day !== null) out.push(`<line x1="${x(day) + dayWidth / 2}" x2="${x(day) + dayWidth / 2}" y1="${HEAD - 14}" y2="${height}" class="today"/><text x="${x(day) + dayWidth / 2 + 3}" y="${HEAD - 18}" class="todaytext">${dayText(day, false)}</text>`);
   out.push(...pinned, `</g></svg>`);
