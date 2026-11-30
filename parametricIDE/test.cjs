@@ -303,8 +303,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const faces = obj.filter(l => l.startsWith("f ")), points = obj.filter(l => l.startsWith("v ")).length, used = [...new Set(obj.filter(l => l.startsWith("usemtl ")).map(l => l.slice(7)))];
   ok(zipped[objName].sound && zipped[mtlName].sound && faces.length === n && points > 100 && Math.max(...faces.map(l => Math.max(...l.split(" ").slice(1).map(Number)))) === points && obj.includes("mtllib " + mtlName) && obj.filter(l => l.startsWith("o ")).length === told.parts.length && used.length >= 2 && used.every(u => mtl.includes("newmtl " + u + "\nKd ")),
     `OBJ with colours: ${objName} (${points} points, ${faces.length} faces, one object per component) and ${mtlName} with the ${used.length} colours it uses`);
-  let minY = Infinity, maxY = -Infinity; for (let t = 0; t < n; t++) for (let v = 0; v < 3; v++) { const y = buf.readFloatLE(84 + t * 50 + 12 + v * 12 + 4); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
-  ok(near(minY, 0, 1e-3) && maxY > 50, `STL spans the assembly (y ${minY.toFixed(1)} to ${maxY.toFixed(1)})`);
+  // the STL is turned for a slicer: the model's height (its y) is the file's z, and the header says so
+  let minY = Infinity, maxY = -Infinity; for (let t = 0; t < n; t++) for (let v = 0; v < 3; v++) { const y = buf.readFloatLE(84 + t * 50 + 12 + v * 12 + 8); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const box0 = await page.evaluate(() => PIDE.box());
+  ok(near(minY, 0, 1e-3) && maxY > 50 && maxY <= box0.max[1] + 1e-3 && maxY > box0.max[1] * 0.9 && /millimetres, Z up/.test(buf.slice(0, 80).toString()), `STL spans the assembly, Z up (z ${minY.toFixed(1)} to ${maxY.toFixed(1)}), its header says millimetres and Z up`);
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
@@ -649,6 +651,88 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const t1 = await page.evaluate(() => PIDE.view.controls.target.toArray());
       ok(menu.includes("Hide it") && menu.includes("Walk from here") && menu.includes("Download it as an STL") && cut.s && cut.s.at > 0 && cut.s.at < 1 && cut.gone && cut.shut && Math.hypot(t1[0] - t0[0], t1[1] - t0[1], t1[2] - t0[2]) > 100,
         `right click: a menu of ${menu.length} things to do with the part (${menu.slice(0, 3).join(", ")}…), a section through the point clicked; a middle click turns the view about that point`);
+      // ---- the viewport, polished: the camera from the keyboard, the triad, measuring, the section, hiding and drawings
+      const cam = await page.evaluate(async () => {
+        const v = PIDE.view, sl = ms => new Promise(r => setTimeout(r, ms)), d = () => v.getCamera().d, out = {};
+        v.view("front"); await sl(900); document.body.focus();
+        const key = (k, o = {}) => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, ...o }));
+        key("ArrowLeft"); key("ArrowLeft");
+        await sl(900); out.turned = d();   // two presses in quick succession add up: 30° round
+        const h0 = v.getCamera().h; key("+"); await sl(900); out.zoom = h0 / v.getCamera().h;
+        const t0 = v.controls.target.clone(); key("ArrowRight", { shiftKey: true }); await sl(900); out.slid = v.controls.target.distanceTo(t0) > 1;
+        // front to back swings round the side at an even distance, not through the middle of the model
+        v.view("front"); await sl(900); v.view("back"); let mids = []; for (let i = 0; i < 12 && v.tw; i++) { await sl(40); mids.push(d()); } await sl(800);
+        out.swing = mids.every(m => Math.abs(Math.hypot(...m) - 1) < 1e-6 && Math.abs(m[1]) < 1e-6) && mids.some(m => Math.abs(m[0]) > 0.3); out.back = d();
+        // the triad: a click on its Y letter looks from the top, and again from the bottom
+        const r = v.renderer.domElement.getBoundingClientRect(), s = v._triadSize(), x0 = r.left + (v.inset || 0) + 6, y0 = r.bottom - 30 - s;
+        v.triCam.updateMatrixWorld(); const p = new (v.camera.position.constructor)(0, 1.32, 0).project(v.triCam), at = { clientX: x0 + (p.x + 1) / 2 * s, clientY: y0 + (1 - p.y) / 2 * s };
+        out.triad = v._triadHit(at); out.miss = v._triadHit({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
+        v.view("iso"); await sl(900); return out;
+      });
+      ok(near(cam.turned[0], 0.5, 1e-3) && near(cam.turned[2], Math.cos(Math.PI / 6), 1e-3) && near(cam.zoom, 1.25, 1e-3) && cam.slid && cam.swing && near(cam.back[2], -1, 1e-6) && cam.triad === "top" && cam.miss === null,
+        "the camera from the keyboard: two arrows turn it 30°, + zooms, Shift and an arrow slides it; front to back swings round the side; a click on the triad's Y looks from the top");
+      const meas = await page.evaluate(async () => {
+        const v = PIDE.view, sl = ms => new Promise(r => setTimeout(r, ms)), b = v.box(), r = v.renderer.domElement.getBoundingClientRect();
+        const at = (fx, fy, fz) => { const q = b.min.clone().set(b.min.x + (b.max.x - b.min.x) * fx, b.min.y + (b.max.y - b.min.y) * fy, b.min.z + (b.max.z - b.min.z) * fz).project(v.camera); return { clientX: r.left + (q.x + 1) / 2 * r.width, clientY: r.top + (1 - q.y) / 2 * r.height }; };
+        PIDE.toggleInspect(true, false); PIDE.setMeasuring(true);
+        const h1 = v._hit(at(0.2, 0.1, 0.98)), h2 = v._hit(at(0.7, 0.1, 0.5)); PIDE.hoverTip(h1, at(0.2, 0.1, 0.98)); const ring = v.snapOn;
+        PIDE.measurePick(h1); PIDE.measurePick(h2); v.render();
+        const dot = v.measureG.children.find(o => o.userData.dot), s0 = dot.scale.x, h0 = v.half; v.zoomBy(2); await sl(800); v.render(); const s1 = dot.scale.x;
+        const legs = v.measureG.children.filter(o => o.userData.leg).map(o => o.userData.leg).join(""), text = document.querySelector("#measOut").textContent, pressed = document.querySelector("#measBtn").getAttribute("aria-pressed");
+        // a drawing sheet leaves the measuring marks out, and puts them back after
+        const { buildDrawing } = await import("./drawing.js"); let seen = false; const was = v.renderer.render.bind(v.renderer);
+        v.renderer.render = (sc, c) => { if (v.cap && v.measureG.visible) seen = true; return was(sc, c); };
+        try { await buildDrawing(v, PIDE.model, { title: "T", file: "t.sp", date: "", dwgNo: "T", colorOf: () => "#888" }); } finally { v.renderer.render = was; }
+        const after = v.measureG.visible, esc = () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        esc(); const stopped = !v.snapOn && document.querySelector("#measBtn").getAttribute("aria-pressed") === "false";
+        esc(); const shut = document.querySelector("#inspect").hidden;
+        return { hit: !!(h1 && h2), ring, ratio: s0 / s1, legs, text, pressed, seen, after, stopped, shut };
+      });
+      ok(meas.hit && meas.ring && near(meas.ratio, 2, 0.05) && meas.legs.length >= 1 && /^[\d,]+(\.\d)? mm/.test(meas.text) && /,/.test(meas.text) && meas.pressed === "true" && !meas.seen && meas.after && meas.stopped && meas.shut,
+        `measuring: a ring marks where a click lands, the dots keep their size as the view zooms, the legs ${meas.legs} are drawn, the readout is grouped (${meas.text.split(" ·")[0]}); a drawing leaves the marks out; Esc stops measuring, then shuts Inspect`);
+      const sec = await page.evaluate(async () => {
+        const v = PIDE.view, mats = () => v.bodies.map(b => b.mat.version), out = {};
+        PIDE.sectionThrough("x", [4321, 0, 0]); const p = v.sectionPlane; out.at = p.normal.x > 0 ? -p.constant : p.constant;
+        const v0 = mats(); const s = document.querySelector("#secAt"); s.value = 30; s.dispatchEvent(new Event("input")); s.value = 31.4; s.dispatchEvent(new Event("input"));
+        out.same = mats().every((x, i) => x === v0[i]); out.cap = v.bodies.find(b => b.cap).cap.material.color.getHex() !== 0x5c5c5c;
+        await new Promise(r => setTimeout(r, 0));   // the pressed state follows the class a moment after
+        out.pressed = document.querySelector('#secAxis [data-a="x"]').getAttribute("aria-pressed"); out.text = document.querySelector("#secAtv").textContent;
+        const before = mats(); for (let i = 0; i < 5; i++) PIDE.explode(); PIDE.sectionThrough(null); out.calm = v.bodies.every((b, i) => b.mat.version - before[i] <= 1);
+        const v1 = mats(); for (let i = 0; i < 5; i++) PIDE.explode(); out.idle = mats().every((x, i) => x === v1[i]); PIDE.toggleInspect(false, false);
+        return out;
+      });
+      ok(near(sec.at, 4321, 1) && sec.same && sec.cap && sec.pressed === "true" && /^X [\d,]+ mm$/.test(sec.text) && sec.calm && sec.idle,
+        `section: a cut through a point lands on it (${Math.round(sec.at)}), moving it makes no new shaders, the cut faces take each part's colour, the readout is grouped (${sec.text}); with no cut, the frame-by-frame path does nothing to the materials`);
+      const vis = await page.evaluate(() => {
+        // the biggest component: hidden, what F frames is smaller than the whole
+        const size = b => { const x = PIDE.view.boxOf(b.key); return x.max.x - x.min.x + x.max.z - x.min.z; }, k = PIDE.view.bodies.filter(b => b.comp).sort((a, b) => size(b) - size(a))[0].key;
+        PIDE.hoverKey = k; PIDE.hideTarget(); const fitBox = PIDE.view.box(true), all = PIDE.view.box(); PIDE.showAll();
+        return { name: PIDE.keyName(k), expected: k.slice(2), hidden: !fitBox.equals(all), style: (document.querySelector("#vStyle").click(), document.querySelector("#vStyle").getAttribute("aria-label")), back: (document.querySelector("#vStyle").click(), document.querySelector("#vStyle").click(), PIDE.view.style) };
+      });
+      ok(vis.name === vis.expected && vis.hidden && vis.style === "Display style: Shaded" && vis.back === 0, "hide and fit: a hidden part is left out of what F frames; the style button names the style it shows");
+      // walking: Home goes back to the start, the wheel's lens narrows and widens, and leaving puts the view back as it was
+      const walk2 = await page.evaluate(async () => {
+        const v = PIDE.view, before = v.getCamera(); PIDE.startWalk(); const w = v.walk; w.feet.x += 5000; w.lens(-4); const narrow = w.cam.fov;
+        document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true })); const home = w.feet.distanceTo(w.start.feet), fov = w.cam.fov;
+        PIDE.stopWalk(); const after = v.getCamera(); return { narrow, home, fov, back: after.t.every((x, i) => Math.abs(x - before.t[i]) < 1e-3) && Math.abs(after.h - before.h) < 1e-3 };
+      });
+      ok(walk2.narrow < 72 && walk2.home === 0 && walk2.fov === 72 && walk2.back, `walking: the wheel narrows the lens (${Math.round(walk2.narrow)}°), Home brings you back to the start, and the view comes back as it was`);
+      // N looks square to the face under the pointer
+      const square = await page.evaluate(async () => {
+        const v = PIDE.view, b = v.box(), r = v.renderer.domElement.getBoundingClientRect(), q = b.min.clone().set(b.min.x + (b.max.x - b.min.x) * 0.4, b.min.y + (b.max.y - b.min.y) * 0.1, b.max.z - (b.max.z - b.min.z) * 0.02).project(v.camera);
+        const at = { clientX: r.left + (q.x + 1) / 2 * r.width, clientY: r.top + (1 - q.y) / 2 * r.height }, h = v._hit(at); if (!h) return null;
+        PIDE.hoverTip(h, at); document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "n", bubbles: true })); await new Promise(x => setTimeout(x, 1000));
+        const d = v.getCamera().d, n = h.normal; v.view("iso"); await new Promise(x => setTimeout(x, 800)); return d[0] * n.x + d[1] * n.y + d[2] * n.z;
+      });
+      ok(square > 0.999, `N looks square to the face under the pointer (the view's direction and the face's normal agree to ${square && square.toFixed(4)})`);
+      // a drawing on a small sheet keeps as much of the parts list as fits; the PDF says what it is
+      const small = await page.evaluate(async () => {
+        const { buildDrawing, drawingPDF } = await import("./drawing.js");
+        const { canvas, scale } = await buildDrawing(PIDE.view, PIDE.model, { sheet: "A4", title: "A modern house with a title far too long for its cell in the title block", file: "house.sp", date: "", dwgNo: "XTR-HOUSE-001", colorOf: () => "#888" });
+        const pdf = new Uint8Array(await (await drawingPDF(canvas, { title: "Maison d'été", author: "Zoë" })).arrayBuffer()), tail = new TextDecoder("latin1").decode(pdf.slice(-700));
+        return { scale, w: canvas.width, bin: pdf[9] === 0x25 && pdf[10] > 127, info: /\/Info 6 0 R/.test(tail), title: /\/Title <FEFF[0-9A-F]+>/.test(new TextDecoder("latin1").decode(pdf)) };
+      });
+      ok(small.w === 297 * 8 && small.bin && small.info && small.title, `an A4 drawing sheet at ${small.scale}; its PDF has a binary marker and its title and author`);
     }
     if (id === "tysbyke") {
       // parts on tilted axes (the fork on the steering axis, the saddle on the seat tube) land where they were modeled
@@ -786,9 +870,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const quick = await page.evaluate(async () => {
     const buf = new Uint8Array(await PIDE.usdzBlob().arrayBuffer()), dv = new DataView(buf.buffer), off = 30 + dv.getUint16(26, true) + dv.getUint16(28, true);
     const text = new TextDecoder().decode(buf.slice(off, off + dv.getUint32(18, true))), ys = [...text.matchAll(/\(([-\d.e]+), ([-\d.e]+), ([-\d.e]+)\)/g)].map(m => +m[2]);
-    return { method: dv.getUint16(8, true), aligned: off % 64 === 0, head: text.startsWith("#usda 1.0"), metres: /metersPerUnit = 1\n/.test(text), meshes: (text.match(/def Mesh /g) || []).length, low: Math.min(...ys) };
+    return { method: dv.getUint16(8, true), aligned: off % 64 === 0, head: text.startsWith("#usda 1.0"), metres: /metersPerUnit = 1\n/.test(text), meshes: (text.match(/def Mesh /g) || []).length, extents: (text.match(/float3\[\] extent = \[\(/g) || []).length, low: Math.min(...ys) };
   });
-  ok(quick.method === 0 && quick.aligned && quick.head && quick.metres && quick.meshes >= 1 && Math.abs(quick.low) < 1e-6, `USDZ for AR Quick Look: stored and aligned to 64 bytes, ${quick.meshes} mesh${quick.meshes === 1 ? "" : "es"} in metres, standing on the floor`);
+  ok(quick.method === 0 && quick.aligned && quick.head && quick.metres && quick.meshes >= 1 && quick.extents === quick.meshes && Math.abs(quick.low) < 1e-6, `USDZ for AR Quick Look: stored and aligned to 64 bytes, ${quick.meshes} mesh${quick.meshes === 1 ? "" : "es"} in metres, standing on the floor`);
   // links as P6 has them: start to start with a wait, finish to finish, and finish to start with a wait; float worked
   // out through each kind by hand (beside may start two working days after first starts, so first has none to spare;
   // curing waits three working days after first, which the plan does not give it: three days of negative float)

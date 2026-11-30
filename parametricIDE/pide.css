@@ -762,3 +762,8 @@ body.scr-notdesign:not(.ribbon-always) #cmd,body.ribbon-off #cmd{display:none}
 #reqBody details.rqg>summary{cursor:pointer;list-style:none;margin:10px 0 2px}#reqBody details.rqg>summary::-webkit-details-marker{display:none}#reqBody details.rqg>summary h5{display:inline;margin:0}
 #reqBody details.rqg>summary::before{content:"▸ ";color:#888}#reqBody details.rqg[open]>summary::before{content:"▾ "}
 .rq .rqon{display:block;color:#8a8478;font-size:11px}
+/* the viewport's readouts: the section's place on one line, and the recording button's clock in figures of one width */
+#secMore label.slider{grid-template-columns:56px 1fr 92px}#secMore label.slider output{white-space:nowrap}#walkRec{font-variant-numeric:tabular-nums}
+/* a viewport panel shows the few controls used most; the rest is one click deeper, behind a quiet disclosure line */
+.vpanel details.lkmore{margin:8px 0}.vpanel details.lkmore>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:#555555;padding:3px 0;user-select:none}.vpanel details.lkmore>summary::-webkit-details-marker{display:none}.vpanel details.lkmore>summary::before{content:"";width:0;height:0;border:4px solid transparent;border-left:5px solid currentColor;transition:transform .15s}.vpanel details.lkmore[open]>summary::before{transform:rotate(90deg) translateX(2px)}.vpanel details.lkmore>summary:focus-visible{outline:2px solid #1f6fe0;outline-offset:2px;border-radius:4px}
+.vpanel .tg details.lkmore{margin:2px 0 0}.vpanel .tg details.lkmore>label{margin-top:5px}@media (prefers-reduced-motion:reduce){.vpanel details.lkmore>summary::before{transition:none}}
