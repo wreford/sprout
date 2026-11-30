@@ -375,6 +375,15 @@ export const SIGNATURES = Object.fromEntries([...VOCABULARY.matchAll(/^([a-z][\w
   .map(m => [m[1], (m[2].trim().match(/[a-z][\w-]*(?:\s*:\s*(?:\[[^\]]*\]|"[^"]*"|[^\s\]]+))?/g) || []).filter(i => !/^(mid|direction-2|count-2|spacing-2)\b/.test(i)).join(", ")]));
 
 // where a check can stand, in the order they are counted: the words are never merged, and not checked is never passed
+// the measures a requirement can take of the built model, and the ways one is verified (the systems engineer's four,
+// and review for a need that is met when everything beneath it is)
+const REQ_MEASURES = ["peak workers", "count", "plan area", "gap", "top"], REQ_VERIFY = ["analysis", "inspection", "test", "demonstration", "review"];
+// the nearest of some words to one written, if it is near enough to be a slip (at most a third of it changed)
+function nearestWord(w, words) {
+  const d = (a, b) => { const m = a.length, n = b.length, row = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { let prev = row[0]; row[0] = i; for (let j = 1; j <= n; j++) { const t = row[j]; row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; } } return row[n]; };
+  let best = null, bd = Infinity; for (const x of words) { const k = d(String(w).toLowerCase(), String(x).toLowerCase()); if (k < bd) { bd = k; best = x; } }
+  return best != null && bd > 0 && bd <= Math.max(1, Math.floor(String(w).length / 3)) ? best : null;
+}
 export const CHECK_STATUSES = ["checked, failed", "analysis inconclusive", "analysis needed", "not checked", "checked, passed", "analysis done", "not applicable"];
 
 // ---- reading Sprout values from JavaScript
@@ -662,16 +671,22 @@ export function buildSprout(src, api0) {
   const addedParts = new Set();
   // ---- checks: written ones (the word check), and what the two connectors of a mate say of each other
   const checks = [];
-  const addCheck = (name, v, line) => { const p = field(v, "passed"), what = field(v, "check"); checks.push({ name, what: typeof what === "string" ? what : describe(what), status: p === true ? "checked, passed" : p === false ? "checked, failed" : CHECK_STATUSES.includes(p) ? p : "not checked", line }); };
+  const addCheck = (name, v, line) => { const p = field(v, "passed"), what = field(v, "check"); if (typeof p === "string" && !CHECK_STATUSES.includes(p)) hint(line, `passed : "${p}" isn't a status, so it counts as not checked${nearestWord(p, CHECK_STATUSES) ? `: did you mean "${nearestWord(p, CHECK_STATUSES)}"?` : ""}`); checks.push({ name, what: typeof what === "string" ? what : describe(what), status: p === true ? "checked, passed" : p === false ? "checked, failed" : CHECK_STATUSES.includes(p) ? p : "not checked", line }); };
   // ---- requirements: what must hold, and the model's numbers (or a measure of the built model) against it
   const requirements = [];
   const addRequirement = (name, v, line, comps) => {
     const listOf = x => x === undefined || x === false ? [] : isList(x) ? parts(x) : [x], str = x => typeof x === "string" && x ? x : null, names = (x, what) => {
       if (!comps) throw new Error(`${what} takes components: write this requirement in the assembly, below what it adds`);
       return listOf(x).map(c => { const comp = comps.get(field(c, "component-id")); if (!comp) throw new Error(`${what} takes components added above`); return comp.name; }); };
-    const measure = x => { const m = field(x, "measure"); if (typeof m !== "string") return null; const out = { measure: m }; if (field(x, "of") !== undefined) out.of = names(field(x, "of"), m); if (field(x, "to") !== undefined) out.to = names(field(x, "to"), m); return out; };
+    const measure = x => { const m = field(x, "measure"); if (typeof m !== "string") return null;
+      if (!REQ_MEASURES.includes(m)) throw new Error(`"${m}" isn't a measure a requirement can take${nearestWord(m, REQ_MEASURES) ? `: did you mean "${nearestWord(m, REQ_MEASURES)}"?` : ""} (peak-workers, count-of, plan-area, gap-between and top-of make them)`);
+      const out = { measure: m }; if (field(x, "of") !== undefined) out.of = names(field(x, "of"), m); if (field(x, "to") !== undefined) out.to = names(field(x, "to"), m); return out; };
     const amount = (x, what) => { if (x === false || x === undefined) return null; if (typeof x === "number" || typeof x === "boolean") return x; if (x && typeof x.run === "function" && field(x, "measure") === undefined) return { rule: n => x.run(n) }; const m = measure(x); if (m) return m; throw new Error(`a requirement's ${what} is a number, true or false, a rule [n | ...], or a measure (peak-workers, count-of, plan-area, gap-between, top-of)`); };
-    const p = field(v, "passed"), ap = field(v, "applies"), from = field(v, "from");
+    const p = field(v, "passed"), ap = field(v, "applies"), from = field(v, "from"), verify = str(field(v, "verify"));
+    // a status or a way of verifying spelled wrong would quietly count as not checked: say so on its line, with the
+    // nearest right one, and leave the requirement open (never met by a typo)
+    if (typeof p === "string" && !CHECK_STATUSES.includes(p)) hint(line, `passed : "${p}" isn't a status, so it counts as not checked${nearestWord(p, CHECK_STATUSES) ? `: did you mean "${nearestWord(p, CHECK_STATUSES)}"?` : ` (${CHECK_STATUSES.join(", ")})`}`);
+    if (verify && !REQ_VERIFY.includes(verify.toLowerCase())) hint(line, `verify : "${verify}" isn't one of ${REQ_VERIFY.join(", ")}${nearestWord(verify.toLowerCase(), REQ_VERIFY) ? `: did you mean "${nearestWord(verify.toLowerCase(), REQ_VERIFY)}"?` : ""}`);
     requirements.push({ name, id: String(field(v, "requirement")), what: String(field(v, "what")), source: str(field(v, "source")), need: amount(field(v, "need"), "need"), have: amount(field(v, "have"), "have"), basis: amount(field(v, "basis"), "basis"),
       atMost: field(v, "at-most") === true, unit: str(field(v, "unit")), verify: str(field(v, "verify")) || "analysis", applies: ap && isList(ap) && parts(ap).length ? names(ap, "applies") : [],
       from: typeof from === "string" ? from : from && field(from, "requirement") !== undefined ? String(field(from, "requirement")) : null,
@@ -886,6 +901,9 @@ export function buildSprout(src, api0) {
   const decisions = [...fileFields].filter(([, v]) => field(v, "decision") !== undefined).map(([k, v]) => ({ name: k, stage: String(field(v, "decision")), verdict: String(field(v, "verdict")), by: str(field(v, "by")), on: dayOf(field(v, "on")), why: str(field(v, "why")), line: lineOfTop(k) }));
   const actions = [...fileFields].filter(([, v]) => field(v, "action-item") !== undefined).map(([k, v]) => ({ name: k, what: String(field(v, "action-item")), owner: str(field(v, "owner")), due: dayOf(field(v, "due")), done: field(v, "done") === true, line: lineOfTop(k) }));
   const sessions = [...fileFields].filter(([, v]) => field(v, "planning-session") !== undefined).map(([k, v]) => ({ name: k, room: String(field(v, "planning-session")), day: dayOf(field(v, "day")), people: typeof field(v, "people") === "number" ? field(v, "people") : 0, changes: typeof field(v, "changes") === "number" ? field(v, "changes") : 0, committed: typeof field(v, "committed") === "number" ? field(v, "committed") : 0, ppc: typeof field(v, "ppc") === "number" ? field(v, "ppc") : null, line: lineOfTop(k) })).sort((a, b) => (a.day ?? 0) - (b.day ?? 0));
+  // requirements are found by id: two of one id can't be told apart, and a from that names no id traces to nothing
+  const reqIds = new Map(); for (const r of requirements) { const first = reqIds.get(r.id); if (first) hint(r.line, `${r.id} is also the id of ${first.name}${first.line ? ` (line ${first.line})` : ""}: give each requirement its own`); else reqIds.set(r.id, r); }
+  for (const r of requirements) if (r.from && !reqIds.has(r.from)) { const near = nearestWord(r.from, [...reqIds.keys()]); hint(r.line, `from : "${r.from}" is no requirement's id${near ? `: did you mean "${near}"?` : ""}`); }
   return { values, names, notes, light, checks, requirements, hints, estimate, changes, anchor, viewpoints, storeys, boundary, authorities, decisions, actions, sessions };
 
   // a driver: [low, likely, high] times, on a list of package names (null: all of them)

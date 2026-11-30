@@ -740,3 +740,13 @@ body.scr-notdesign:not(.ribbon-always) #cmd,body.ribbon-off #cmd{display:none}
 @media (max-width:600px){#viewPane .vpanel,#viewPane.moving .vpanel{top:56px;bottom:6px;max-height:none;left:6px;right:6px;width:auto}#viewPane:has(.vpanel:not([hidden])) #timeline{display:none}#screenPane .tiles{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}#screenPane .tile b{font-size:22px}}
 /* a narrow view with a panel open on the right: the toolbar sits in the space left of it */
 @media (min-width:601px){body.tree-squeezed #hud{left:12px;transform:none;max-width:calc(100% - 390px)}}
+/* drills: a section a click deeper (Site, BIM, Requirements, Owners), and the tiles and bars that open one */
+#screenPane details.drill>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}#screenPane details.drill>summary::-webkit-details-marker{display:none}
+#screenPane details.drill>summary::before{content:"▸";color:#888;width:10px}#screenPane details.drill[open]>summary::before{content:"▾"}
+#screenPane details.drill>summary h3{margin:0}#screenPane details.drill>summary .snote{margin:0}#screenPane details.drill[open]>summary{margin-bottom:8px}
+#screenPane details.drill>summary:focus-visible,#screenPane [data-drill]:focus-visible{outline:2px solid #257de0;outline-offset:2px}
+#screenPane .tile[data-drill],#screenPane .rqbar[data-drill]{cursor:pointer}#screenPane .tile[data-drill]:hover{box-shadow:0 0 0 2px #257de055}#screenPane .rqbar[data-drill]:hover .rqbl{text-decoration:underline}
+#screenPane details.drill details.drill,#screenPane .scard details.drill{box-shadow:none;border:1px solid #eee5d6;margin:6px 0;padding:8px 12px}
+#reqBody details.rqg>summary{cursor:pointer;list-style:none;margin:10px 0 2px}#reqBody details.rqg>summary::-webkit-details-marker{display:none}#reqBody details.rqg>summary h5{display:inline;margin:0}
+#reqBody details.rqg>summary::before{content:"▸ ";color:#888}#reqBody details.rqg[open]>summary::before{content:"▾ "}
+.rq .rqon{display:block;color:#8a8478;font-size:11px}

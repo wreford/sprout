@@ -43,39 +43,62 @@ export async function mapAround(anchor, metres, px = 1024) {
 }
 
 // ---- the local frame and the Earth. A point in the model (x, z in millimetres: +X plan east, -Z plan north) and its
-// latitude and longitude, through the anchor: plan north points to the bearing `turn`. Flat Earth about the anchor
-// (a spherical radius of 6,378,137 m): good to centimetres across a site of a few kilometres.
-const R = 6378137, RAD = Math.PI / 180;
+// latitude and longitude, through the anchor: plan north points to the bearing `turn`. Flat about the anchor, but on
+// the WGS 84 ellipsoid's own radii there (a degree north is shorter at the equator than at the pole, and a degree east
+// shrinks with the latitude): good to centimetres across a site of a few kilometres. One sphere for both would be off
+// by a tenth of a percent, a metre in a kilometre.
+const R = 6378137, RAD = Math.PI / 180, E2 = 0.00669437999014;
+const radii = lat => { const s = Math.sin(lat * RAD), w = Math.sqrt(1 - E2 * s * s); return { north: R * (1 - E2) / (w * w * w), east: R / w * Math.cos(lat * RAD) }; };
 export function geoOf(anchor, x, z) {
-  const t = (anchor.turn || 0) * RAD, e = x / 1000, n = -z / 1000;
+  const t = (anchor.turn || 0) * RAD, e = x / 1000, n = -z / 1000, r = radii(anchor.latitude);
   const east = e * Math.cos(t) + n * Math.sin(t), north = n * Math.cos(t) - e * Math.sin(t);
-  return [anchor.latitude + north / R / RAD, anchor.longitude + east / (R * Math.cos(anchor.latitude * RAD)) / RAD];
+  return [anchor.latitude + north / r.north / RAD, anchor.longitude + east / r.east / RAD];
 }
 export function localOf(anchor, lat, lon) {
-  const t = (anchor.turn || 0) * RAD, north = (lat - anchor.latitude) * RAD * R, east = (lon - anchor.longitude) * RAD * R * Math.cos(anchor.latitude * RAD);
+  const t = (anchor.turn || 0) * RAD, r = radii(anchor.latitude), north = (lat - anchor.latitude) * RAD * r.north, east = (lon - anchor.longitude) * RAD * r.east;
   const e = east * Math.cos(t) - north * Math.sin(t), n = east * Math.sin(t) + north * Math.cos(t);
   return [e * 1000, -n * 1000];
 }
-// metres between two places on the Earth (haversine)
+// metres between two places on the Earth (haversine, on the Earth's mean radius: within half a percent anywhere)
 export function metresBetween(a, b) {
   const dl = (b[0] - a[0]) * RAD, dn = (b[1] - a[1]) * RAD, h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.sin(dn / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
+  return 2 * 6371008.8 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 // degrees, minutes and seconds, the way a survey writes them
 export function dms(deg, pos = "N", neg = "S") {
-  const a = Math.abs(deg), d = Math.floor(a), m = Math.floor((a - d) * 60), s = (a - d - m / 60) * 3600;
+  // counted in hundredths of a second first, so 59.999″ comes out as the next minute, never as 60.00″
+  const h = Math.round(Math.abs(deg) * 360000), d = Math.floor(h / 360000), m = Math.floor(h % 360000 / 6000), s = h % 6000 / 100;
   return `${d}° ${m}′ ${s.toFixed(2)}″ ${deg < 0 ? neg : pos}`;
 }
 // Universal Transverse Mercator on WGS 84 (the Krüger series, as surveyors use it): zone, hemisphere, easting and
-// northing in metres, and the EPSG code (326zz north, 327zz south)
-export function utmOf(lat, lon) {
-  const zone = Math.floor((lon + 180) / 6) + 1, lon0 = (zone - 1) * 6 - 180 + 3, a = 6378137, f = 1 / 298.257223563, k0 = 0.9996;
+// northing in metres, and the EPSG code (326zz north, 327zz south). inZone keeps a point on a given zone's grid.
+export function utmOf(lat, lon, inZone = null) {
+  const zone = inZone || utmZone(lat, lon), lon0 = (zone - 1) * 6 - 180 + 3, a = 6378137, f = 1 / 298.257223563, k0 = 0.9996;
   const e2 = f * (2 - f), ep2 = e2 / (1 - e2), p = lat * RAD, N = a / Math.sqrt(1 - e2 * Math.sin(p) ** 2), T = Math.tan(p) ** 2, C = ep2 * Math.cos(p) ** 2, A = Math.cos(p) * (lon - lon0) * RAD;
   const M = a * ((1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256) * p - (3 * e2 / 8 + 3 * e2 ** 2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * p) + (15 * e2 ** 2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * p) - (35 * e2 ** 3 / 3072) * Math.sin(6 * p));
   const easting = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T ** 2 + 72 * C - 58 * ep2) * A ** 5 / 120) + 500000;
   let northing = k0 * (M + N * Math.tan(p) * (A ** 2 / 2 + (5 - T + 9 * C + 4 * C ** 2) * A ** 4 / 24 + (61 - 58 * T + T ** 2 + 600 * C - 330 * ep2) * A ** 6 / 720));
   if (lat < 0) northing += 10000000;
   return { zone, north: lat >= 0, easting, northing, epsg: (lat >= 0 ? 32600 : 32700) + zone };
+}
+// the UTM zone: six degrees of longitude each, with the grid's own exceptions (south-west Norway is all 32V, and
+// Svalbard has only 31X, 33X, 35X and 37X), and 180° east in zone 60, not a 61st
+export function utmZone(lat, lon) {
+  const z = lon >= 180 ? 60 : Math.floor((((lon + 180) % 360 + 360) % 360) / 6) + 1;
+  if (lat >= 56 && lat < 64 && lon >= 3 && lon < 12) return 32;
+  if (lat >= 72 && lat < 84 && lon >= 0 && lon < 42) return lon < 9 ? 31 : lon < 21 ? 33 : lon < 33 ? 35 : 37;
+  return z;
+}
+// the model on the survey grid: the UTM easting and northing of its origin, which way its +X runs on the grid, and the
+// grid's convergence (how far grid north is turned from true north there, east positive) and scale factor. Grid north
+// is true north only on a zone's central meridian: a degree and more off it, a model set out by true north alone would
+// sit a metre askew 50 m away. Worked out from the anchor and a point a kilometre along +X, so the signs take care of
+// themselves.
+export function gridOf(anchor) {
+  const u = utmOf(anchor.latitude, anchor.longitude), [la, lo] = geoOf(anchor, 1e6, 0), v = utmOf(la, lo, u.zone);
+  const de = v.easting - u.easting, dn = v.northing - u.northing, len = Math.hypot(de, dn);
+  const [nla, nlo] = geoOf({ ...anchor, turn: 0 }, 0, -1e6), w = utmOf(nla, nlo, u.zone);
+  return { ...u, xAxis: [de / len, dn / len], convergence: Math.atan2(u.easting - w.easting, w.northing - u.northing) / RAD, scale: len / 1000 };
 }
 // the day at a latitude: sunrise and sunset in solar hours, the hours of daylight, and the sun's height at noon
 export function daylight(latitude, doy) {
@@ -85,7 +108,8 @@ export function daylight(latitude, doy) {
   if (c >= 1) return { rise: 12, set: 12, hours: 0, noon, always: "night" };
   const h = Math.acos(c) / RAD / 15; return { rise: 12 - h, set: 12 + h, hours: 2 * h, noon };
 }
-export const hoursText = h => `${Math.floor(h)}:${String(Math.round((h % 1) * 60) % 60).padStart(2, "0")}`;
+// hours as h:mm, rounded to the minute first (5.999 hours is 6:00, not 5:00)
+export const hoursText = h => { const m = Math.round(h * 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
 // the sun's path across one day, every quarter hour it is up: [{ hour, up, bearing }]
 export function sunPath(latitude, doy) { const out = []; for (let h = 0; h <= 24; h += 0.25) { const s = sunAt(latitude, doy, h); if (s.up > 0) out.push({ hour: h, ...s }); } return out; }
 // a shadow's length on level ground, for a height and the sun's height in degrees (null with the sun down)
@@ -96,33 +120,68 @@ export const lotLocal = (anchor, corners) => corners.map(([la, lo]) => localOf(a
 export function polygonArea(pts) { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return Math.abs(a) / 2; }
 export function inside(pt, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c; } return c; }
 function segDist(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }
-// how far inside the lot a footprint's corners keep (negative: a corner is outside it)
+// how far inside the lot a footprint keeps (negative: it reaches outside). Its corners, and also the lot's own corners:
+// on a lot with a corner that cuts in (an L or a notch), a footprint can have all four corners inside and still cross
+// the edge, and then the lot's corner is inside the footprint.
 export function clearance(rect, poly) {
   const cs = [[rect[0], rect[1]], [rect[2], rect[1]], [rect[2], rect[3]], [rect[0], rect[3]]];
-  return Math.min(...cs.map(c => { const d = Math.min(...poly.map((p, i) => segDist(c, p, poly[(i + 1) % poly.length]))); return inside(c, poly) ? d : -d; }));
+  let gap = Math.min(...cs.map(c => { const d = Math.min(...poly.map((p, i) => segDist(c, p, poly[(i + 1) % poly.length]))); return inside(c, poly) ? d : -d; }));
+  for (const [x, y] of poly) if (x > rect[0] && x < rect[2] && y > rect[1] && y < rect[3]) gap = Math.min(gap, -Math.min(x - rect[0], rect[2] - x, y - rect[1], rect[3] - y));
+  return gap;
 }
-// the area the footprints cover together (their union, counted on a grid of `cell` millimetres)
-export function coveredArea(rects, cell = 250) {
-  if (!rects.length) return 0; const x0 = Math.min(...rects.map(r => r[0])), y0 = Math.min(...rects.map(r => r[1])), x1 = Math.max(...rects.map(r => r[2])), y1 = Math.max(...rects.map(r => r[3]));
-  let c = Math.max(cell, Math.sqrt((x1 - x0) * (y1 - y0) / 4e6)); const nx = Math.ceil((x1 - x0) / c), ny = Math.ceil((y1 - y0) / c), g = new Uint8Array(nx * ny);
-  for (const r of rects) { const a = Math.floor((r[0] - x0) / c), b = Math.min(nx, Math.ceil((r[2] - x0) / c)), d = Math.floor((r[1] - y0) / c), e = Math.min(ny, Math.ceil((r[3] - y0) / c)); for (let j = d; j < e; j++) g.fill(1, j * nx + a, j * nx + b); }
-  let k = 0; for (const v of g) k += v; return k * c * c;
+// the area the footprints cover together: their union, exactly (strip by strip between the footprints' own x edges,
+// the y spans in each strip merged), so two that overlap count once and a small one isn't rounded up to a grid
+export function coveredArea(rects) {
+  rects = rects.filter(r => r[2] > r[0] && r[3] > r[1]); if (!rects.length) return 0;
+  const xs = [...new Set(rects.flatMap(r => [r[0], r[2]]))].sort((a, b) => a - b), byX = rects.slice().sort((a, b) => a[0] - b[0]);
+  let area = 0;
+  for (let i = 0; i + 1 < xs.length; i++) {
+    const a = xs[i], b = xs[i + 1], spans = [];
+    for (const r of byX) { if (r[0] > a) break; if (r[2] >= b) spans.push([r[1], r[3]]); }
+    if (!spans.length) continue; spans.sort((p, q) => p[0] - q[0]);
+    let len = 0, [lo, hi] = spans[0];
+    for (const [p, q] of spans) { if (p > hi) { len += hi - lo; lo = p; hi = q; } else if (q > hi) hi = q; }
+    area += (len + hi - lo) * (b - a);
+  }
+  return area;
 }
+// the line a setback keeps to: the lot's edges each moved in by `d`, met where they cross (null when the lot is too
+// small for it). Right for a lot whose corners don't cut in sharply, which is nearly every lot.
+export function insetPolygon(poly, d) {
+  if (poly.length < 3) return null; const sign = signedArea(poly) > 0 ? 1 : -1, n = poly.length, lines = [];
+  for (let i = 0; i < n; i++) { const p = poly[i], q = poly[(i + 1) % n], L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (!L) continue; const nx = -(q[1] - p[1]) / L * sign, ny = (q[0] - p[0]) / L * sign; lines.push([[p[0] + nx * d, p[1] + ny * d], [q[0] - p[0], q[1] - p[1]]]); }
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const [p, r] = lines[(i + lines.length - 1) % lines.length], [q, s] = lines[i], c = r[0] * s[1] - r[1] * s[0];
+    if (Math.abs(c) < 1e-9) { out.push(q); continue; }
+    const t = ((q[0] - p[0]) * s[1] - (q[1] - p[1]) * s[0]) / c; out.push([p[0] + t * r[0], p[1] + t * r[1]]);
+  }
+  return signedArea(out) * signedArea(poly) > 0 && out.every(pt => inside(pt, poly)) ? out : null;
+}
+export function signedArea(pts) { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; }
 
-// ---- out to GIS: each component's footprint as a polygon in longitude and latitude, with its properties
+// ---- out to GIS: each component's footprint as a polygon in longitude and latitude, with its properties. Rings run
+// anticlockwise, closed, as RFC 7946 asks of GeoJSON and Google Earth of KML (the other way round, some tools read a
+// hole, and an extruded block shows its insides)
+const ccw = ring => signedArea(ring) < 0 ? ring.slice().reverse() : ring;
+const footRing = (anchor, r) => { const cs = ccw([[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]].map(([x, z]) => { const [la, lo] = geoOf(anchor, x, z); return [+lo.toFixed(8), +la.toFixed(8)]; })); return [...cs, cs[0]]; };
+const lotRing = corners => { const cs = ccw(corners.map(([la, lo]) => [+lo.toFixed(8), +la.toFixed(8)])); return [...cs, cs[0]]; };
+const filled = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== "" && v != null));
 export function toGeoJSON(anchor, items, boundary) {
-  const ring = r => { const cs = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]], [r[0], r[1]]]; return cs.map(([x, z]) => { const [la, lo] = geoOf(anchor, x, z); return [+lo.toFixed(8), +la.toFixed(8)]; }); };
-  const features = items.map(it => ({ type: "Feature", properties: { name: it.name, ...it.props, base_mm: Math.round(it.base), height_mm: Math.round(it.height) }, geometry: { type: "Polygon", coordinates: [ring(it.rect)] } }));
-  if (boundary) features.unshift({ type: "Feature", properties: { name: boundary.name, role: "lot", setback_mm: boundary.setback }, geometry: { type: "Polygon", coordinates: [[...boundary.corners, boundary.corners[0]].map(([la, lo]) => [lo, la])] } });
-  features.unshift({ type: "Feature", properties: { name: anchor.name || "anchor", role: "anchor", turn: anchor.turn }, geometry: { type: "Point", coordinates: [anchor.longitude, anchor.latitude] } });
+  const features = items.map(it => ({ type: "Feature", properties: { name: it.name, ...filled(it.props || {}), base_mm: Math.round(it.base), height_mm: Math.round(it.height) }, geometry: { type: "Polygon", coordinates: [footRing(anchor, it.rect)] } }));
+  if (boundary) features.unshift({ type: "Feature", properties: { name: boundary.name, role: "lot", setback_mm: boundary.setback }, geometry: { type: "Polygon", coordinates: [lotRing(boundary.corners)] } });
+  features.unshift({ type: "Feature", properties: { name: anchor.name || "anchor", role: "anchor", turn: anchor.turn || 0 }, geometry: { type: "Point", coordinates: [anchor.longitude, anchor.latitude] } });
   return JSON.stringify({ type: "FeatureCollection", features }, null, 1);
 }
-// and as KML, for Google Earth: each footprint extruded to its height above the ground
-export function toKML(anchor, items, title = "model") {
+// and as KML, for Google Earth: each footprint a block from the ground to its top, with what it is beside it, and the
+// lot drawn on the ground
+export function toKML(anchor, items, title = "model", boundary = null) {
   const x = s => String(s).replace(/[<&>"]/g, c => ({ "<": "&lt;", "&": "&amp;", ">": "&gt;", '"': "&quot;" }[c]));
-  const pm = items.map(it => { const r = it.rect, cs = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]], [r[0], r[1]]], top = ((it.base + it.height) / 1000).toFixed(2);
-    return `<Placemark><name>${x(it.name)}</name><styleUrl>#part</styleUrl><Polygon><extrude>1</extrude><altitudeMode>relativeToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${cs.map(([px, pz]) => { const [la, lo] = geoOf(anchor, px, pz); return `${lo.toFixed(8)},${la.toFixed(8)},${top}`; }).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`; }).join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(title)}</name><Style id="part"><PolyStyle><color>b3e07d25</color></PolyStyle><LineStyle><color>ff333333</color></LineStyle></Style>\n${pm}\n</Document></kml>\n`;
+  const data = o => { const e = Object.entries(filled(o)); return e.length ? `<ExtendedData>${e.map(([k, v]) => `<Data name="${x(k)}"><value>${x(v)}</value></Data>`).join("")}</ExtendedData>` : ""; };
+  const pm = items.map(it => { const top = ((it.base + it.height) / 1000).toFixed(2);
+    return `<Placemark><name>${x(it.name)}</name><styleUrl>#part</styleUrl>${data({ ...(it.props || {}), base_m: (it.base / 1000).toFixed(2), top_m: top })}<Polygon><extrude>1</extrude><altitudeMode>relativeToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${footRing(anchor, it.rect).map(([lo, la]) => `${lo},${la},${top}`).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`; });
+  if (boundary) pm.unshift(`<Placemark><name>${x(boundary.name || "lot")}</name><styleUrl>#lot</styleUrl>${data({ role: "lot", setback_mm: boundary.setback })}<Polygon><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><outerBoundaryIs><LinearRing><coordinates>${lotRing(boundary.corners).map(([lo, la]) => `${lo},${la},0`).join(" ")}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x(title)}</name><Style id="part"><PolyStyle><color>b3e07d25</color></PolyStyle><LineStyle><color>ff333333</color></LineStyle></Style><Style id="lot"><PolyStyle><fill>0</fill></PolyStyle><LineStyle><color>ff178a00</color><width>2</width></LineStyle></Style>\n${pm.join("\n")}\n</Document></kml>\n`;
 }
 // a model point as true east and north of the anchor, in metres (for plans drawn north up)
 export function trueEN(anchor, x, z) { const t = (anchor.turn || 0) * RAD, e = x / 1000, n = -z / 1000; return [e * Math.cos(t) + n * Math.sin(t), n * Math.cos(t) - e * Math.sin(t)]; }
