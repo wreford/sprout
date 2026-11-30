@@ -752,6 +752,7 @@ export function run(code, opts = {}) {
   });
   try {
     let changes = [], anchor = null, viewpoints = []; let values = {}, names = [], notes = [], light = null, checks = [], hints = [], estimate = { currency: null, lines: [] };
+    const tSprout = performance.now();
     try { ({ values, names, notes, light, checks, hints, estimate, changes, anchor, viewpoints } = buildSprout(code, api)); }
     finally { setLine(null); }
     // what was made, as plain data the page can keep after the Manifold objects are freed
@@ -795,7 +796,7 @@ export function run(code, opts = {}) {
       for (const [k, e] of partCache) if (e.used !== buildNo) partCache.delete(k);
     }
     const asm = R.assembly;
-    const model = { reused, parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, light, anchor: anchor || null, viewpoints: viewpoints || [], checks, hints, estimate, changes: changes || [], partOf: new Map(R.parts.map((p, i) => [p, i])) };
+    const model = { reused, parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, light, anchor: anchor || null, viewpoints: viewpoints || [], buildMs: performance.now() - tSprout, checks, hints, estimate, changes: changes || [], partOf: new Map(R.parts.map((p, i) => [p, i])) };
     return model;
   } finally {
     for (const x of R.trash) { try { x.delete(); } catch (e) {} }

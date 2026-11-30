@@ -225,7 +225,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const out = { items, shown, hidden: document.querySelector("#codeMenu").hidden, size, font, off, opened: PIDE.model.parts[0].name + " " + Math.round(PIDE.model.parts[0].volume) };
       PIDE.setCode(code); localStorage.removeItem("pide.code.hinge"); localStorage.removeItem("pide.textSize"); return out;
     });
-    ok(menu.items === "copy,save,open,ace,inspect,rename,unrename,split,join,history,library,change,git,github,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
+    ok(menu.items === "copy,save,open,ace,inspect,rename,unrename,split,join,history,library,perf,change,git,github,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
     ok(commented === "-- " + was && back === was && copy[0] === was && copy[1] === was && moved[0] === below && moved[1] === was, "editing keys: Ctrl+/ comments a line and uncomments it, Ctrl+D copies it down, Alt+Down moves it");
     ok(typed === "spare : rect [1, 2]" && closed[0] === "spare : rect [1, 2]" && closed[1] && pair === "spare : rect [1, 2] + (circle 3)", "editing keys: a bracket brings its partner, and typing the partner steps over it");
   }
@@ -1179,6 +1179,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(gpuF.none || (Math.abs(gpuF.cpu[0] - gpuF.gpu[0]) <= 6 && Math.abs(gpuF.cpu[1] - gpuF.gpu[1]) <= 6 && gpuF.runs === 20000),
     gpuF.none ? "FMC on the GPU: no WebGPU in this browser, so the CPU's runs stand" : `FMC on the GPU: 20,000 runs agree with the CPU's 5,000 (P50 ${gpuF.gpu[0] - gpuF.cpu[0]} days apart, P80 ${gpuF.gpu[1] - gpuF.cpu[1]})`);
+  // the performance dump: a Markdown report for a language model, with the machine, the model, what was measured now,
+  // the last rebuilds' phases and a map of the code
+  const dump = await page.evaluate(async () => {
+    PIDE.setCode('w : 10\nbox : part "Box"\n  body : extrude [rect [w, w], 5]\n'); await new Promise(r => setTimeout(r, 300));
+    const t = await PIDE.perfDump({ heavy: false, save: false }); localStorage.removeItem("pide.code.blank"); return t;
+  });
+  ok(/^# Xtrůd performance dump/.test(dump) && /## Brief for the reader/.test(dump) && /\| Draw calls a frame \| \d+/.test(dump) && /\| rebuild, code unchanged/.test(dump) && /\| Sprout compile alone/.test(dump) && /## Code map/.test(dump) && /\| \d\d:\d\d:\d\d \|/.test(dump),
+    `the performance dump: ${dump.split("\n").length} lines of Markdown, the machine, the model, ${(dump.match(/^\| [a-zA-Z][^|]* \| [\d.]+ (ms|s) \|/gm) || []).length} measurements and the last rebuilds, for an LLM`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));

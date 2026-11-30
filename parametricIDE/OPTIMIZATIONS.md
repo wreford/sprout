@@ -58,3 +58,12 @@ or already WebAssembly (Manifold, the geometry); a hand-written SIMD module woul
 28. View: drawn when something changed, not every frame. Any call into the view, the camera moving, a pointer over the
     picture, or anything animating marks it; idle, it draws twice a second as a net. Idle draws: 60 a second → 2
     (a phone's battery, and the CPU free for the rest).
+
+## Tooling
+29. The performance dump (code menu, PIDE.perfDump()): measures the open model now (rebuild cached and fresh, Sprout's
+    compile and parse alone, a frame, the tree, the estimate and its spread, CPM, the forecast, the clash test, an
+    inspect), records every rebuild's phases (Sprout and geometry, show, tree, schedule, compiled or cached) and the
+    page's long tasks, and writes Markdown with the machine, the model's size (draw calls included), a brief and a
+    code map, copied and saved as a .md file, for a language model to read. Sprout reports its loads (compiled,
+    cached, last compile time) for it. On Northshore 1 it points straight at the next work: 900 draw calls a frame
+    (instancing), and the clash test (3.6 s) as the slowest thing measured.

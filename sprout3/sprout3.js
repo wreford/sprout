@@ -1273,7 +1273,9 @@ const RUNTIME = { quoted, unpack, unpackOr, unpackRest, literal, BANG, ANY, GLOB
 let preludeCell = null;
 function globalNames(extra) { const names = new Set(Object.keys(GLOBALS)); if (extra) for (const name of extra) names.add(name); return names; }
 
-const COMPILED = new Map();   // compiled programs, by source and the names in reach (at most 12, least recently used out)
+const COMPILED = new Map();
+// what loading has cost: programs compiled and taken from the cache, and the last compile's time (for a performance dump)
+const LOADS = { compiled: 0, cached: 0, lastCompileMs: 0, lastChars: 0 };   // compiled programs, by source and the names in reach (at most 12, least recently used out)
 function load(src, options) {
   options = options || {};
   const host = options.host || {};
@@ -1286,13 +1288,14 @@ function load(src, options) {
   // nothing changed, a panel reading the model) skips parsing, generating and the JavaScript engine's own compile.
   // Only the compiled function is kept; every load still runs it afresh, so no value is shared between loads.
   const globals = globalNames(), key = src + "\u0000" + [...globals].join(" ");
-  let compiled = COMPILED.get(key);
-  if (compiled) { COMPILED.delete(key); COMPILED.set(key, compiled); }   // most recently used last
+  let compiled = COMPILED.get(key); const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (compiled) { COMPILED.delete(key); COMPILED.set(key, compiled); LOADS.cached++; }   // most recently used last
   else {
     const { code, shapes, hints, prologue, speedNotes } = compile(src, globals);
     const names = Object.keys(RUNTIME);
     compiled = { build: new Function(...names, "SHAPES", "HINTS", prologue + "\nreturn " + code + "\n//# sourceURL=sprout.js"), code, shapes, hints, speedNotes, names };
     COMPILED.set(key, compiled); if (COMPILED.size > 12) COMPILED.delete(COMPILED.keys().next().value);
+    LOADS.compiled++; LOADS.lastCompileMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - t0; LOADS.lastChars = src.length;
   }
   const { build, code, shapes, hints, speedNotes, names } = compiled;
   const cell = build(...names.map(name => RUNTIME[name]), shapes, hints);
@@ -1300,7 +1303,7 @@ function load(src, options) {
   return cell;
 }
 
-const api = { lexLiteral, tokenize, parse, compile, load, format: formatValue, equal: valuesEqual, merge, isCell, Cell, ValueCell, Native, globals: GLOBALS, BANG, ANY, SproutError, PRELUDE,
+const api = { loads: () => ({ ...LOADS, kept: COMPILED.size }), lexLiteral, tokenize, parse, compile, load, format: formatValue, equal: valuesEqual, merge, isCell, Cell, ValueCell, Native, globals: GLOBALS, BANG, ANY, SproutError, PRELUDE,
   // fast paths on or off: columns (decision 82) and whatever libraries add; the answers are the same either way
   ColumnCell, NumberList, fastPaths: on => { COLUMN_MIN_LENGTH = on ? 32 : Infinity; fastPathsOn = !!on; },
   // libraries: what they can see of the core, and how they plug in (decision 96)

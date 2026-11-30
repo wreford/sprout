@@ -71,10 +71,12 @@ function rebuildLive() {
 }
 // fresh: build every part again, keeping nothing from the build before (the Rebuild button; typing and dragging keep
 // the parts whose inputs did not change)
+const perfLog = [], perfLast = {}, longTasks = [];
+try { new PerformanceObserver(list => { for (const e of list.getEntries()) { longTasks.push({ at: Math.round(e.startTime), ms: Math.round(e.duration) }); if (longTasks.length > 200) longTasks.shift(); } }).observe({ type: "longtask", buffered: true }); } catch (e) {}
 function rebuild(fresh = false) {
   clearTimeout(timer); cancelAnimationFrame(frame); timer = frame = 0; builtCode = editor.code; rebuilds++;
   const t0 = performance.now(), rested = () => { rest = performance.now() + Math.min(250, (performance.now() - t0) / 2); };
-  let next;
+  let next; const loads0 = window.Sprout3.loads ? window.Sprout3.loads() : null;
   try { next = run(editor.code, { rollback, fresh: fresh === true }); }
   catch (e) { fail(e); rested(); return false; }
   const first = !model; model = next;
@@ -83,9 +85,13 @@ function rebuild(fresh = false) {
   const defaults = {};
   if (model.assembly) for (const m of model.assembly.mates) for (const d of m.dofs) { const k = m.name + "." + d.key; defaults[k] = d.value; if (jointDefaults[k] !== undefined && jointDefaults[k] !== d.value && jointValues[m.name]) delete jointValues[m.name][d.key]; }
   jointDefaults = defaults;
-  show();
+  const tShow = performance.now(); show(); const showMs = performance.now() - tShow;
   if (first) { const cam = !doc.tour && store.get("pide.camera." + doc.id, null); if (cam) view.setCamera(cam); else view.fit(false); }
   $("#statusText").dataset.ms = Math.round(performance.now() - t0); lastRebuildMs = performance.now() - t0; perfReadout(); rested();
+  // each rebuild's phases, kept (the last 30) for the performance dump
+  const loads1 = window.Sprout3.loads ? window.Sprout3.loads() : null;
+  perfLog.push({ at: new Date().toISOString(), fresh: fresh === true, totalMs: lastRebuildMs, buildMs: model.buildMs || 0, showMs, treeMs: perfLast.tree || 0, scheduleMs: perfLast.schedule || 0, compiled: loads1 && loads0 ? loads1.compiled - loads0.compiled : null, compileMs: loads1 && loads0 && loads1.compiled > loads0.compiled ? loads1.lastCompileMs : 0, kept: model.reused || 0, lines: editor.code.split("\n").length });
+  if (perfLog.length > 30) perfLog.shift();
   return true;
 }
 // a name given twice in one cell: say what each one is, on which line and in which file, rather than only that it
@@ -222,7 +228,8 @@ function ghosts() {
 
 // ===================================================================== the FeatureManager tree
 let items = new Map();
-function tree() {
+function tree() { const t = performance.now(); try { treeNow(); } finally { perfLast.tree = performance.now() - t; } }
+function treeNow() {
   items = new Map();
   const add = (key, item) => { items.set(key, item); return key; };
   const row = (key, ic, label, opts = {}) => {
@@ -529,7 +536,8 @@ let sched = null, planWork = null;
 const workNow = () => planWork || (sched ? planWork = workClashes(sched, name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; }) : null);
 const planAt = { day: null, real: false, timer: 0, shown: "", critical: false };
 const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!", held: "‖", "done out of order": "!", passed: "◆", open: "◇" };
-function schedule() {
+function schedule() { const t = performance.now(); try { scheduleNow(); } finally { perfLast.schedule = performance.now() - t; } }
+function scheduleNow() {
   sched = model && model.assembly ? plan(model.assembly) : null;
   $("#vPlan").hidden = !sched;
   if (!sched) { if (!$("#plan").hidden) togglePlan(false); if (!$("#gantt").hidden) toggleGantt(false); planAt.shown = ""; planAt.critical = false; view.showBoxes(null); view.showProgress(null); return; }
@@ -625,6 +633,94 @@ function planPlay() {
   planPanel();
 }
 // dates read from a P6 file are written into the code, on each matching package's own line
+// ===================================================================== the performance dump, for an LLM to read
+// Measures this model here and now (a rebuild cached and fresh, Sprout's compile, a frame, the tree, the estimate and
+// its spread, the forecast, the clash test, an inspect), says what the machine is, how big the model is, and what the
+// last rebuilds and long tasks cost, then writes it all as Markdown with a short brief and a map of which code does
+// what, so a language model can say where the time goes and what to change. Copied and saved as a .md file.
+async function perfDump({ heavy = true, save: saveIt = true } = {}) {
+  if (!model) { toast("Nothing built yet to measure"); return null; }
+  toast("Measuring… (a few seconds; a big model longer)");
+  await new Promise(r => setTimeout(r, 30));
+  const ms = v => v === null || v === undefined ? "—" : v >= 1000 ? (v / 1000).toFixed(2) + " s" : v.toFixed(v < 10 ? 1 : 0) + " ms";
+  const time = async (label, f) => { const a = performance.now(); let note = ""; try { const r = await f(); if (typeof r === "string") note = r; } catch (e) { note = "failed: " + e.message; } return [label, performance.now() - a, note]; };
+  const rows = [];
+  const code = editor.code, sp = window.Sprout3;
+  rows.push(await time("rebuild, code unchanged (compiled program reused)", () => { rebuild(false); }));
+  if (heavy) rows.push(await time("rebuild, fresh (every part rebuilt)", () => { rebuild(true); }));
+  rows.push(await time("Sprout compile alone (cache bypassed)", () => { sp.compile(code, new Set(Object.keys(sp.globals))); return `${code.length.toLocaleString("en-US")} characters`; }));
+  rows.push(await time("Sprout parse alone", () => { sp.parse(code); }));
+  rows.push(await time("one frame drawn (average of 10)", () => { const a = performance.now(); for (let i = 0; i < 10; i++) view.render(); return `${ms((performance.now() - a) / 10)} a frame`; }));
+  rows.push(await time("FeatureManager tree", () => { tree(); }));
+  if (hasPrices()) {
+    let e = null; rows.push(await time("estimate", () => { e = estimateOf(model); return `${e.rows.length} lines`; }));
+    rows.push(await time("cost spread, 5,000 runs", () => { costSpread(e, 5000, 7); }));
+  }
+  if (sched) {
+    rows.push(await time("schedule (CPM plan)", () => { plan(model.assembly); }));
+    const e = hasPrices() ? estimateOf(model) : null;
+    rows.push(await time(`forecast, 5,000 runs${e ? ", time and cost together" : ""}`, () => { forecast(sched, 5000, 1, e); }));
+  }
+  if (heavy && model.assembly) rows.push(await time("clash test, all components", async () => { await $("#clashBtn").onclick(); const c = clashLast || [], open = c.filter(h => h.status !== "approved").length; return `${open} clash${open === 1 ? "" : "es"}, ${c.length - open} approved, ${view.bodies.length} components`; }));
+  const firstName = (model.names || [])[0];
+  if (firstName) rows.push(await time(`inspect ${firstName.name}`, () => { inspect(firstName.name); toggleInspector(false); }));
+  // what the machine is
+  let gl = "", gpu = "none";
+  try { const c = view.renderer.getContext(), x = c.getExtension("WEBGL_debug_renderer_info"); gl = x ? c.getParameter(x.UNMASKED_RENDERER_WEBGL) : c.getParameter(c.RENDERER); } catch (e) {}
+  try { if (navigator.gpu) { const a = await navigator.gpu.requestAdapter(); gpu = a ? [a.info && a.info.vendor, a.info && a.info.architecture, a.info && a.info.description].filter(Boolean).join(" ") || "an adapter" : "WebGPU, no adapter"; } } catch (e) {}
+  const mem = performance.memory ? `${Math.round(performance.memory.usedJSHeapSize / 1e6)} MB of ${Math.round(performance.memory.jsHeapSizeLimit / 1e6)} MB` : "not reported";
+  // how big the model is
+  // draw calls for a whole frame (three.js counts per pass unless told not to reset between them)
+  const info = view.renderer.info; info.autoReset = false; info.reset(); view.render(); const calls = info.render.calls, frameTris = info.render.triangles; info.autoReset = true;
+  const tris = view.bodies.reduce((t, b) => t + (b.mesh && b.mesh.tri ? b.mesh.tri.length / 3 : 0), 0);
+  const asm = model.assembly, files = splitText(code).length, L = window.Sprout3.loads ? window.Sprout3.loads() : null;
+  const lines = [
+    `# Xtrůd performance dump`, ``,
+    `Measured ${new Date().toISOString()} on the model \`${doc.id}\` (${doc.title || ""}).`, ``,
+    `## Brief for the reader`, ``,
+    `You are helping make Xtrůd faster: a parametric CAD, scheduling and estimating tool in the browser. Models are`,
+    `Sprout programs (a small language compiled to JavaScript); geometry is Manifold (WebAssembly); the view is three.js;`,
+    `the forecast (FMC) is a Monte Carlo over the schedule and estimate, on the CPU or, at 100,000 runs, WebGPU. From the`,
+    `numbers below, say where the time goes and the three changes with the largest measurable gain, naming the file and`,
+    `function from the code map. Answers must stay identical (or, for Monte Carlo, statistically the same).`, ``,
+    `## Machine`, ``,
+    `| | |`, `|---|---|`,
+    `| Browser | ${navigator.userAgent} |`, `| Cores | ${navigator.hardwareConcurrency || "?"} |`, `| Memory | ${navigator.deviceMemory ? navigator.deviceMemory + " GB (device)" : "not reported"}; JS heap ${mem} |`,
+    `| Screen | ${innerWidth}×${innerHeight} at ${devicePixelRatio}× |`, `| WebGL | ${gl || "?"} |`, `| WebGPU | ${gpu} |`, ``,
+    `## Model`, ``,
+    `| | |`, `|---|---|`,
+    `| Code | ${code.split("\n").length.toLocaleString("en-US")} lines, ${code.length.toLocaleString("en-US")} characters, ${files} file${files === 1 ? "" : "s"} |`,
+    `| Parts | ${model.parts.length} (${model.features.length} features) |`, `| Components | ${asm ? asm.comps.length : 0} |`,
+    `| Triangles drawn | ${Math.round(tris).toLocaleString("en-US")} |`, `| Draw calls a frame | ${calls.toLocaleString("en-US")}, ${frameTris.toLocaleString("en-US")} triangles with shadows and edges (${info.programs ? info.programs.length : "?"} shader programs, ${info.memory.geometries} geometries) |`,
+    `| Schedule | ${sched ? `${sched.rows.length} packages, ${sched.gates.length} gates` : "none"} |`,
+    `| Estimate | ${hasPrices() ? `${estimateOf(model).rows.length} lines, ${(model.estimate.risks || []).length} risks` : "none"} |`,
+    `| Sprout loads | ${L ? `${L.compiled} compiled, ${L.cached} from the cache, ${L.kept} kept${(() => { const c = perfLog.filter(r => r.compileMs).pop(); return c ? `; the model's last compile ${ms(c.compileMs)}` : ""; })()}` : "?"} |`, ``,
+    `## Measured now`, ``,
+    `| What | Time | Note |`, `|---|---:|---|`,
+    ...rows.map(([w, t, n]) => `| ${w} | ${ms(t)} | ${n} |`), ``,
+    `## The last rebuilds (newest last)`, ``,
+    `| When | Fresh | Total | Sprout + geometry | Show (tree, schedule, view) | Tree | Schedule | Compiled | Compile | Parts kept | Lines |`,
+    `|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|`,
+    ...perfLog.slice(-12).map(r => `| ${r.at.slice(11, 19)} | ${r.fresh ? "yes" : ""} | ${ms(r.totalMs)} | ${ms(r.buildMs)} | ${ms(r.showMs)} | ${ms(r.treeMs)} | ${ms(r.scheduleMs)} | ${r.compiled === null ? "?" : r.compiled ? "yes" : "cached"} | ${r.compileMs ? ms(r.compileMs) : ""} | ${r.kept} | ${r.lines} |`), ``,
+    `## Long tasks since the page opened (over 50 ms, the longest 10)`, ``,
+    longTasks.length ? longTasks.slice().sort((a, b) => b.ms - a.ms).slice(0, 10).map(t => `- ${t.ms} ms at ${(t.at / 1000).toFixed(1)} s`).join("\n") : "- none recorded (or this browser doesn't report them)", ``,
+    `## Code map`, ``,
+    `| Phase | File: function |`, `|---|---|`,
+    `| Compile and run the Sprout program | ../sprout3/sprout3.js: load, compile (CodeGen.genCell); sprout-model.js: buildSprout |`,
+    `| Parts' geometry (Manifold) | cad.js: run, class Part (extrude, cut, fillet …); parts whose code is unchanged are kept |`,
+    `| Assembly placement | cad.js: solveAssembly |`, `| Drawing the view | view.js: setBodies, render (drawn on demand) |`,
+    `| FeatureManager tree | app.js: treeNow | `, `| Schedule (CPM) | schedule.js: plan, earlyDates |`,
+    `| Forecast (FMC) | schedule.js: compilePlan, forecast; gpu-fmc.js: gpuForecast (WebGPU) |`, `| Estimate and its spread | estimate.js: estimateOf, costSpread |`,
+    `| Clash test | app.js: the clash button (sweep and prune); cad.js: overlaps |`, `| Editor | editor.js: paint (changed lines only), numbers |`,
+    `| Earlier work, with numbers | OPTIMIZATIONS.md |`, ``];
+  const text = lines.join("\n");
+  if (saveIt) {
+    try { await navigator.clipboard.writeText(text); } catch (e) {}
+    save(new Blob([text], { type: "text/markdown" }), `${fileBase()}-performance.md`);
+    toast("Performance dump copied and saved: paste it into a chat with an LLM and ask where the time goes");
+  }
+  return text;
+}
 // ---- FMC at 100,000 runs on the GPU (gpu-fmc.js), when the browser has WebGPU; the CPU's 5,000 otherwise stand
 async function gpuRuns(runs = 100000) {
   if (!sched) return null; const s = sched; toast(`Throwing ${runs.toLocaleString("en-US")} runs on the GPU…`);
@@ -2488,6 +2584,7 @@ function help() {
   <tr><td><code>ok-1 : approve-clash [pipe, beam, "sleeved"]</code></td><td>A clash reviewed and accepted, with why: Clash Detective shows it as approved</td></tr>
   <tr><td><code>view-1 : viewpoint ["Valve access", [0, 0, 0], [4000, 3000, 4000], note : "check clearance"]</code></td><td>A saved viewpoint with a note: in the tree under Viewpoints (right-click the view: Save this viewpoint)</td></tr>
   <tr><td><code>location : anchor [48.79, -87.1, turn : 20]</code></td><td>Where the model is on Earth: the map under it and the sun over it (the Site panel)</td></tr>
+  <tr><td>Code menu: Performance dump</td><td>Measures this model now (rebuilds, Sprout's compile, a frame, the tree, the estimate, the forecast, the clash test) and saves a Markdown report, also copied, written for a language model to read and say where the time goes</td></tr>
   <tr><td><kbd>Ctrl+Shift+P</kbd> on a name</td><td>Print it: the name's value, in a toast and the Inspector</td></tr>
   <tr><td><kbd>Ctrl+I</kbd> on a name</td><td>The Inspector: its value and fields, what the engines say of it now, what uses it and what it uses; type any expression to Print it</td></tr>
   <tr><td><code>hollow : shell [3]</code></td><td>Shell: hollows the body to a 3 mm wall, open on top (<code>open : ["front"]</code>, or <code>[]</code> for closed)</td></tr>
@@ -2873,6 +2970,7 @@ const codeDo = {
   inspect: () => inspect(editor.wordAtCursor() || "3 * 4"),
   rename: () => renameName(),
   history: () => toggleHistory(true),
+  perf: () => perfDump(),
   library: () => toggleLibrary(true),
   unrename: () => undoRename(),
   copy: async () => { try { await navigator.clipboard.writeText(editor.code); toast("The code is on the clipboard"); } catch (e) { prompt("Copy this:", editor.code); } },
@@ -2956,7 +3054,7 @@ window.PIDE = {
   setCode(c) { editor.setCode(c); return rebuild(); },
   toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt,
   inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
-  gpuRuns, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
+  perfDump, gpuRuns, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },
   rename: (from, to) => renameName(from, to, true), undoRename, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },
