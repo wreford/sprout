@@ -192,13 +192,15 @@
       <button id="shStill" class="btn2 main wide">Render image</button>
       <div id="shProg" hidden><i></i><span></span></div>
     </div>
-    <aside id="pm" hidden aria-label="PropertyManager"><div class="pmhead"><b id="pmTitle"></b><span><button id="pmOk" class="ok" title="OK (Enter)">✓</button><button id="pmCancel" title="Cancel (Esc)">✕</button></span></div><p id="pmWhere" class="muted"></p><div id="pmFields"></div><code id="pmCode" hidden title="The line this writes into the code"></code><p id="pmNote" class="muted"></p></aside>
+    <aside id="pm" hidden aria-label="PropertyManager"><div class="pmhead"><b id="pmTitle"></b><span><button id="pmPin" title="Keep going: after OK, the same command starts again" aria-pressed="false">📌</button><button id="pmOk" class="ok" title="OK (Enter)">✓</button><button id="pmCancel" title="Cancel (Esc)">✕</button></span></div><p id="pmWhere" class="muted"></p><div id="pmFields"></div><code id="pmCode" hidden title="The line this writes into the code"></code><p id="pmNote" class="muted"></p></aside>
     <aside id="tree" aria-label="FeatureManager design tree">
       <div class="treehead"><span>FeatureManager</span><button id="treeCollapse" title="Collapse all" aria-label="Collapse all">⊟</button></div>
       <input id="treeJump" type="search" placeholder="Go to a name…" aria-label="Type a name to jump to it" autocomplete="off" spellcheck="false" list="treeNames"><datalist id="treeNames"></datalist>
       <div id="treeIn" role="tree"></div>
     </aside>
     <div id="playNote" hidden role="status"></div>
+    <div id="modeChip" hidden role="status"></div>
+    <div id="emptyHint" hidden>An empty model. Click <b>New Part</b> above, or type <code>box : part "Box"</code> in the code.</div>
     <div id="timeline" hidden role="group" aria-label="The model's motion"><button id="tlPlay" aria-label="Play">▶</button><button id="tlBack" aria-label="Back to the start" title="Back to the start, and the joints back to what the code says">⏮</button><input type="range" id="tlTime" min="0" max="10" step="0.01" value="0" aria-label="Time"><output id="tlNow">0.0 s</output><button id="tlLoop" aria-pressed="true" title="Go round again at the end">loop</button></div>
     <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><span id="sbPerf" title="How long the last rebuild took, and how many frames a second the view is drawing"></span><span id="sbRight">MMGS</span></div>
   </section>

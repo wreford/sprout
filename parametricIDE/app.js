@@ -120,7 +120,9 @@ function fail(e) {
   status();
 }
 function status() {
-  document.title = `${broken ? "✕ " : ""}${doc && doc.title ? doc.title.replace(/^Demo: /, "") + " · " : ""}Xtrůd`;
+  $("#emptyHint").hidden = !(model && !model.parts.length && !broken && !doc.tour);
+  $("#bRevert").classList.toggle("edited", !!doc && !doc.tour && typeof doc.code === "string" && editor.code !== doc.code);
+  document.title = `${broken ? "✕ " : ""}${doc && doc.title ? doc.title.replace(/^Demo: /, "").replace(/\s*\(.*\)$/, "") + " · " : ""}Xtrůd`;
   const st = $("#status"); st.className = broken ? "bad" : rollback < Infinity ? "past" : "";
   $("#statusText").textContent = broken ? "rebuild error" : rollback < Infinity ? "rolled back" : model ? "live" : "loading";
 }
@@ -250,12 +252,12 @@ function treeNow() {
   const nums = model.names.filter(n => typeof model.values[n.name] === "number");
   const vars = nums.map(n => row(add("v:" + n.name, { line: n.line }), "vars", `<span class="var">${esc(n.name)}</span> = ${fmt(model.values[n.name], 3)}`, { cls: "var" })).join("");
   const planes = ["Front", "Top", "Right"].map(n => row(add("pl:" + n, { plane: n }), "plane", n + " Plane")).join("") + row(add("origin", {}), "origin", "Origin");
-  let body = "", rootLabel, rootIcon;
+  let body = "", rootLabel, rootIcon, rootNote = "";
   // library copies from an older revision, flagged where the part shows (BASIS: loud, never updated by itself)
   const oldLines = new Set(libraryCopies(editor.code).filter(c => c.superseded).map(c => c.line));
   const flag = p => p && oldLines.has(p.line) ? ` <small class="is old" title="A library copy from an older revision: Library parts… shows the difference">⚑ superseded</small>` : "";
   if (model.assembly) {
-    const asm = model.assembly; rootLabel = asm.name; rootIcon = "assembly";
+    const asm = model.assembly; rootLabel = asm.name; rootIcon = "assembly"; rootNote = `${asm.comps.length} component${asm.comps.length === 1 ? "" : "s"}`;
     body = asm.comps.map(c => {
       const p = model.parts[model.partOf.get(c.part)], how = solved && solved.how.get(c);
       const key = add("c:" + c.name, { comp: c, part: p, line: c.line });
@@ -278,7 +280,7 @@ function treeNow() {
   if (model.checks.length) body += row(add("checks", { line: model.checks[0].line }), "check", `Checks <small>${esc(checkCount())}</small>`, { kids:
     model.checks.map((c, i) => row(add("q:" + i, { check: c, line: c.line }), "check", `<span class="mark">${CHECK_MARK[c.status]}</span> ${esc(c.name)} <small>${esc(c.what)} · ${esc(c.status)}</small>`, { cls: "check" + (c.status === "checked, failed" ? " failed" : ""), title: `${c.what}: ${c.status}` })).join("") });
   const vps = (model.viewpoints || []).map(v => row(add("vp:" + v.name, { line: v.line, viewpoint: v }), "origin", `${esc(v.title)}${v.note ? ` <small>${esc(v.note)}</small>` : ""}`, { cls: "vp", title: "Go to this viewpoint" })).join("");
-  const html = row(add("root", { line: 1 }), rootIcon, `<b>${esc(rootLabel)}</b>`, { cls: "root", kids: fileRows(add, row) + (vps ? row(add("viewpoints", { line: model.viewpoints[0].line }), "origin", `Viewpoints <small>${model.viewpoints.length}</small>`, { kids: vps }) : "") +
+  const html = row(add("root", { line: 1 }), rootIcon, `<b>${esc(rootLabel)}</b>${rootNote ? ` <small>${rootNote}</small>` : ""}`, { cls: "root", kids: fileRows(add, row) + (vps ? row(add("viewpoints", { line: model.viewpoints[0].line }), "origin", `Viewpoints <small>${model.viewpoints.length}</small>`, { kids: vps }) : "") +
     (vars ? row("vars", "vars", "Global Variables", { kids: vars }) : "") + planes + sketchesOutside + body });
   $("#treeIn").innerHTML = html;
   placeRollbar();
@@ -330,6 +332,10 @@ function jumpTo(name) {
   return true;
 }
 $("#treeJump").addEventListener("keydown", e => {
+  if (e.key === "Enter" && e.target.value.trim().startsWith(">")) {
+    e.preventDefault(); const q = e.target.value.replace(/^>\s*/, "").toLowerCase(), c = COMMANDS().find(([n]) => n.toLowerCase() === q) || COMMANDS().find(([n]) => n.toLowerCase().includes(q));
+    if (c) { e.target.value = ""; e.target.blur(); c[1](); } else toast(`No command called ${q}`); return;
+  }
   if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); e.target.value = ""; e.target.blur(); view.clearHighlight(); reselect(); return; }
   if (e.key !== "Enter") return; e.preventDefault(); const q = e.target.value.trim();
   // a search set (kind:valve, tag:V-*, part:steel, area:CWA-1, or a name with *): every match lit up
@@ -337,6 +343,18 @@ $("#treeJump").addEventListener("keydown", e => {
   if (jumpTo(q)) e.target.blur();
 });
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
+// commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
+const COMMANDS = () => [
+  ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
+  ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
+  ["Performance dump", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
+  ["Drawing sheet", () => openDrawing()], ["Split into files", () => codeDo.split()], ["Join into one file", () => codeDo.join()], ["Rename a name", () => renameName()],
+  ...Object.entries(MAKE).map(([k, c]) => [c.title, () => startBuild(k)]), ["Draw on a Face", () => drawMode(true)], ["Move Component", () => moveMode(true)], ["Help", () => help()],
+];
+$("#treeJump").addEventListener("input", e => {
+  if (!e.target.value.startsWith(">")) return;
+  $("#treeNames").innerHTML = COMMANDS().map(([n]) => `<option value="> ${esc(n)}">`).join("");
+});
 $("#treeJump").addEventListener("focus", () => {
   const names = [...new Set(editor.code.split("\n").map(l => (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]).filter(Boolean))];
   $("#treeNames").innerHTML = names.slice(0, 3000).map(n => `<option value="${esc(n)}">`).join("");
@@ -905,7 +923,7 @@ function drawGantt() {
   // only the rows on screen, with a margin either side: redrawn as the chart scrolls past them
   const scroller = $("#ganttBody"), first = Math.max(0, Math.floor((scroller.scrollTop - GANTT_HEAD) / GANTT_ROW) - 30), view = [first, first + Math.ceil((scroller.clientHeight || 400) / GANTT_ROW) + 60];
   gantt.view = view;
-  const g = ganttChart(sched, { view, colourOf: areaColour, earned, forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); if (s !== "not started" && s !== "held") return s; const p = sched.by.get(name); if (!p || p.start - planAt.day > 21) return ""; const h = held.get(name); return h && h.size ? `held by ${[...h].join(", ")}` : "ready to release"; } });   // the three-week look-ahead
+  const g = ganttChart(sched, { view, colourOf: areaColour, earned, forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 128 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); if (s !== "not started" && s !== "held") return s; const p = sched.by.get(name); if (!p || p.start - planAt.day > 21) return ""; const h = held.get(name); return h && h.size ? `held by ${[...h].join(", ")}` : "ready to release"; } });   // the three-week look-ahead
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;
@@ -1471,7 +1489,9 @@ $("#pmFields").addEventListener("keydown", e => {
   e.target.value = +v.toFixed(3); e.target.dispatchEvent(new Event("input", { bubbles: true }));
 });
 $("#pmFields").addEventListener("change", e => { if (e.target.tagName === "SELECT" && pm) { pm.values[e.target.dataset.k] = e.target.value; showFields(); writeBuild(); } });
-$("#pmOk").onclick = () => endBuild(true);
+$("#pmOk").onclick = () => { const k = pm && pm.kind, again = $("#pmPin").getAttribute("aria-pressed") === "true"; endBuild(true); if (again && k && !MAKE[k].needs) setTimeout(() => startBuild(k), 50); };
+$("#pmPin").onclick = () => { const b = $("#pmPin"), on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); store.set("pide.pmPin", on); toast(on ? "Kept: after OK the same command starts again" : "One at a time"); };
+$("#pmPin").setAttribute("aria-pressed", store.get("pide.pmPin", false));
 $("#pmCancel").onclick = () => endBuild(false);
 document.addEventListener("keydown", e => { if (!pm) return; if (e.key === "Escape") { e.preventDefault(); endBuild(false); } else if (e.key === "Enter" && e.target.closest && e.target.closest("#pm")) { e.preventDefault(); endBuild(true); } });
 cmdTab("features");
@@ -1479,8 +1499,9 @@ cmdTab("features");
 // circle from its centre). The PropertyManager opens with it, for the depth; drag again for the next one.
 let drawing3d = false, drag = null;
 const uvOf = (f, [x, y, z]) => f.plane === "top" ? [x, -z] : f.plane === "front" ? [x, y] : [-z, y];
+function modeChip() { const c = $("#modeChip"); c.hidden = !drawing3d && !moving3d; c.textContent = drawing3d ? "Drawing on faces · Shift cuts · Alt circles · Esc stops" : moving3d ? "Moving components · Ctrl for any distance · Esc stops" : ""; }
 function drawMode(on = !drawing3d) {
-  drawing3d = on; document.body.classList.toggle("drawing3d", on);
+  drawing3d = on; document.body.classList.toggle("drawing3d", on); setTimeout(modeChip);
   const b = [...document.querySelectorAll("#cmdBtns button")].find(x => /^Draw on a Face/.test(x.title)); if (b) b.classList.toggle("on", on);
   toast(on ? "Drag on any face: a box stands up from it. Shift-drag cuts in, Alt-drag a circle, Ctrl for sizes off the 5 mm grid. Esc when done." : "Drawing off");
 }
@@ -1520,7 +1541,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && drawing3d 
 let moving3d = false, mover = null;
 const setOutRe = name => new RegExp(`^(\\s+[\\w-]+\\s*:\\s*set-out\\s*\\[\\s*${name}\\s*,\\s*\\[)\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*(\\].*)$`);
 function moveMode(on = !moving3d) {
-  moving3d = on; if (on && drawing3d) drawMode(false); document.body.classList.toggle("moving3d", on);
+  moving3d = on; if (on && drawing3d) drawMode(false); document.body.classList.toggle("moving3d", on); setTimeout(modeChip);
   const b = [...document.querySelectorAll("#cmdBtns button")].find(x => /^Move Component/.test(x.title)); if (b) b.classList.toggle("on", on);
   toast(on ? "Drag a component to move it. Ctrl for off the 10 mm grid. Esc when done." : "Moving off");
 }
@@ -1620,6 +1641,7 @@ $("#tourDots").onclick = e => { const b = e.target.closest("button"); if (b) goS
 
 // ===================================================================== documents
 function openDoc(id) {
+  store.set("pide.lastDoc", id);
   face = null; if (pm) endBuild(false);   // a command half done belongs to the model it was started in
   if (view.walk) stopWalk(); if (view.ar) stopAR();
   planAt.day = null;   // a new model's schedule opens on its own last day, not the day left from another
@@ -2421,8 +2443,8 @@ function inspect(expr, push = true) {
   if (comp) { const p = model.parts[model.partOf.get(comp.part)]; facts.push(["part", p ? p.name : "?"], ["volume", p ? Math.round(p.volume).toLocaleString("en-US") + " mm³" : "?"]); const c2 = componentCost(model, comp); if (c2 !== null) facts.push(["costs", money(c2, (model.estimate && model.estimate.currency) || "")]); }
   const risk = model && model.estimate && bare && model.estimate.risks.find(k => k.name === bare);
   if (risk) facts.push(["standing", `${risk.status}, ${Math.round(risk.chance * 100)}% now${risk.mitigation ? `, ${Math.round(risk.before.chance * 100)}% before ${risk.mitigation.action}` : ""}`], ["owner", risk.owner || "nobody yet"]);
-  $("#inspBody").innerHTML = (r.error ? `<p class="bad">${esc(r.error)}</p>` : `<pre>${esc(r.text)}</pre><p class="muted">${esc(r.kind)}${defs.length ? ` · defined on <a href="#" data-line="${defs[0]}">line ${defs[0]}</a>` : ""}</p>`) +
-    (facts.length ? `<h5>Now</h5>` + facts.map(([k, v]) => `<div class="ifield"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join("") : "") +
+  $("#inspBody").innerHTML = (r.error ? `<p class="bad">${esc(r.error)}</p>` : `<pre>${esc(r.text)}</pre><button class="txt" id="inspCopy" title="Copy the value as text">Copy</button><p class="muted">${esc(r.kind)}${defs.length ? ` · defined on <a href="#" data-line="${defs[0]}">line ${defs[0]}</a>` : ""}</p>`) +
+    (facts.length ? `<h5>Now</h5>` + facts.map(([k, v]) => `<div class="ifield wrap"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join("") : "") +
     (r.fields.length ? `<h5>Fields</h5>` + r.fields.map(f => `<div class="ifield" data-open="${esc(expr.includes(" ") ? `(${expr}) ${f.name}` : `${expr} ${f.name}`)}"><b>${esc(f.name)}</b><span>${esc(f.text)}</span></div>`).join("") : "") +
     (r.items.length ? `<h5>Items</h5>` + r.items.map((t, i) => `<div class="ifield" data-open="${esc(`${expr} @ ${i + 1}`)}"><b>${i + 1}</b><span>${esc(t)}</span></div>`).join("") : "") +
     (bare ? `<h5>Used by · ${uses.length}</h5>` + (uses.length ? uses.slice(0, 40).map(u => `<div class="use" data-line="${u.line}">${u.line}: ${esc(u.text)}</div>`).join("") + (uses.length > 40 ? `<p class="muted">and ${uses.length - 40} more</p>` : "") : `<p class="muted">nothing uses it</p>`) : "") +
@@ -2441,7 +2463,7 @@ $("#inspExpr").addEventListener("keydown", e => {
   // up and down: the expressions asked before, as a console has them
   else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && inspAsked.length) { e.preventDefault(); inspAt = Math.max(0, Math.min(inspAsked.length, inspAt + (e.key === "ArrowUp" ? -1 : 1))); e.target.value = inspAsked[inspAt] || ""; }
 });
-$("#inspBody").addEventListener("click", e => { const o = e.target.closest("[data-open]"), l = e.target.closest("[data-line]"); if (o) inspect(o.dataset.open); else if (l) { e.preventDefault(); editor.goLine(+l.dataset.line); } });
+$("#inspBody").addEventListener("click", e => { if (e.target.id === "inspCopy") { const t = $("#inspBody pre").textContent; navigator.clipboard.writeText(t).then(() => toast("Copied"), () => prompt("Copy this:", t)); return; } const o = e.target.closest("[data-open]"), l = e.target.closest("[data-line]"); if (o) inspect(o.dataset.open); else if (l) { e.preventDefault(); editor.goLine(+l.dataset.line); } });
 // in the code: Ctrl+I inspects the name at the cursor (or the selection), Ctrl+Shift+P prints the selection
 document.addEventListener("keydown", e => {
   if (!(e.ctrlKey || e.metaKey) || e.target.id !== "ta") return; const k = e.key.toLowerCase();
@@ -2583,7 +2605,9 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); store.set("pide.code." + doc.id, editor.code); toast("Saved in this browser"); return; }
   if (e.key === "F8") { e.preventDefault(); if ($("#tour").hidden) openTour(); else e.shiftKey ? goStep(tour.i - 1) : goStep(tour.i + 1); return; }
   if (e.key === "F1") { e.preventDefault(); help(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (phone()) document.body.classList.add("treeOpen"); $("#treeJump").focus(); $("#treeJump").select(); return; }
   if (typing(e.target)) return;
+  if (e.key === "?") { e.preventDefault(); help(); return; }
   // while the model plays, its keys come first, and Esc stops it
   if (playing) { if (e.key === "Escape") { playMode(false); return; } if (!e.ctrlKey && !e.metaKey && !e.altKey && playKey(e.key)) { e.preventDefault(); return; } }
   const k = e.key.toLowerCase();
@@ -3123,7 +3147,7 @@ $("#statusText").textContent = "loading the kernel";
 loadKernel().then(() => {
   document.body.classList.add("ready");
   const id = location.hash.slice(1);
-  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else openDoc(id || "tysbyke");
+  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else openDoc(id || store.get("pide.lastDoc", "tysbyke"));
   window.PIDE.ready = true; setTimeout(whatsNew, 900);
 }).catch(e => { fail(e); errors.push(String(e)); });
 addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });

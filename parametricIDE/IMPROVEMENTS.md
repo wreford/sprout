@@ -85,3 +85,17 @@ U39. Clicking the error bar goes to the line that went wrong.
 U40. The help has a box to find a word: rows that don't mention it are hidden.
 U41. The help links to What's new, so the card can be seen again.
 U42. On a phone the rebuild readout is cut with an ellipsis instead of crowding the status bar.
+U43. The Inspector's "Now" lines (dates, float, cost) wrap instead of being cut short.
+U44. The Inspector has a Copy button for the value it shows.
+U45. On a phone the Gantt's names column is narrower, leaving the chart more room.
+U46. "?" opens the help (F1 still does).
+U47. Ctrl+K (⌘K) goes to "Go to a name", opening the tree on a phone.
+U48. ">" in Go to a name finds a command: the panels, every PropertyManager command, Draw on a Face, Move Component,
+     the clash test, the performance dump, help. Enter runs it.
+U49. A chip on the view says when Draw on a Face or Move Component is on, and how to stop.
+U50. The PropertyManager's pin keeps the command going: after OK, the same command starts again for the next one.
+U51. The model opened last comes back when the page opens with none named.
+U52. An empty model says how to begin (New Part, or a line to type).
+U53. Revert is marked when the model has been changed from what was written, so it's clear there is something to revert.
+U54. The tree's top line counts the components of an assembly.
+U55. The browser tab's name drops a demo's bracketed instructions.
