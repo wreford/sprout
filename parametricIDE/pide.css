@@ -463,3 +463,4 @@ body:not(.playing) .playMark{display:none}
 .playMark i{left:-7px;top:-7px;width:14px;height:14px}#timeline{bottom:30px}}
 @media (max-width:900px){#whatsNew{bottom:auto;top:56px;right:8px;width:auto;max-width:200px;padding:4px}#whatsNew .ni span{display:none}#whatsNew .ni{padding:6px 8px;font-size:12.5px}}
 @media (max-width:900px){#playNote:not(.open){flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}}
+#planNotes .clear{padding:6px 8px;margin:4px 0;border-radius:8px;background:#0000000a;font-size:12px;line-height:1.4;cursor:pointer}#planNotes .clear:hover{background:#00000014}

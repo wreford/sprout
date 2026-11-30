@@ -122,6 +122,12 @@ garden. Canadian spellings stay: colour, metre, centre, behaviour, storey.
   (full only when it has finished). Finished work stands as the real parts. Boxes are coloured by work area in a
   summer palette. Parts (on the Gantt) shows the parts, ghosted while in progress, as before; so does the critical
   path alone.
+- AWP (Advanced Work Packaging, the COAA/CII way) and ACE in the plan: a package is an installation work package (a
+  crew's piece of work in a construction work area, CWA); its constraints are gates of their kind: an
+  `engineering-package` (EWP, issued for construction), a `procurement-package` (PWP, on site), a `permit`, `access`.
+  ACE's morning question is in the Schedule panel as Clear first: each open constraint, ranked by the working days of
+  work that clearing it today would release (work held by it alone), with the partner it needs when it releases
+  nothing alone. Done is still worked out, never stored.
 - Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,
   per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face: for one
   flat sheet the volume over its thinnest side, for anything else half the surface (about 13% over for four walls in

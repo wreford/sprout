@@ -925,9 +925,9 @@ fourplex : assembly "Efficient Fourplex"
   -- ===== the schedule: who builds what, where and when. Open Schedule in the view's toolbar and drag the day.
   -- A package is one crew's work: its area, its planned start and finish, what it installs, and what it waits for.
   -- started and finished are filled in as the work really goes; a gate is something that must be true first.
-  permit : gate ["building permit granted", 2027-02-26, passed : true]
-  panels-delivered : gate ["solar panels on site", 2027-04-16]
-  groundworks : package ["CWA-1 ground", 2027-03-01, 2027-03-12, installs : [slabs], after : [permit], started : 2027-03-01, finished : 2027-03-11]
+  building-permit : permit ["building permit granted", 2027-02-26, passed : true]
+  panels-delivered : procurement-package ["solar panels on site", 2027-04-16]
+  groundworks : package ["CWA-1 ground", 2027-03-01, 2027-03-12, installs : [slabs], after : [building-permit], started : 2027-03-01, finished : 2027-03-11]
   shell-up : package ["CWA-2 shell", 2027-03-15, 2027-04-02, installs : [building], after : [groundworks], started : 2027-03-15]
   roofing : package ["CWA-2 shell", 2027-04-05, 2027-04-16, installs : [top-cover], after : [shell-up]]
   windows : package ["CWA-3 south face", 2027-04-12, 2027-04-23, installs : [glass, ground-west, ground-east, upper-west, upper-east], after : [shell-up]]
@@ -1127,8 +1127,8 @@ module : assembly "Pipe-Rack Module"
   -- how it comes apart: the lines lift off the steel
   apart : [explode [spool-a, [0, 1800, 0]], explode [spool-b, [0, 1800, 0]], explode [v-102, [0, 2600, 0]], explode [valve-stem, [0, 2600, 0]], explode [handwheel, [0, 2600, 0]], explode [utility-line, [0, 1500, 0]], explode [tray, [0, 1500, 2500]]]
   -- ===== the schedule: one work area, six crews. Open Schedule in the view's toolbar and drag the day.
-  steel-delivered : gate ["steel on site", 2027-06-04, passed : true]
-  valve-delivered : gate ["V-102 delivered and inspected", 2027-07-02]
+  steel-delivered : procurement-package ["steel on site", 2027-06-04, passed : true]
+  valve-delivered : procurement-package ["V-102 delivered and inspected", 2027-07-02]
   footings-poured : package ["CWA-10 rack", 2027-06-01, 2027-06-11, installs : [footings], started : 2027-06-01, finished : 2027-06-10]
   steel-up : package ["CWA-10 rack", 2027-06-14, 2027-06-25, installs : [steel], after : [footings-poured, steel-delivered], started : 2027-06-14]
   steam-spools : package ["CWA-10 rack", 2027-06-28, 2027-07-07, installs : [spool-a, spool-b], after : [steel-up]]

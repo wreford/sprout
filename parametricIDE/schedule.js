@@ -144,3 +144,31 @@ export function matchUp(pl, activities) {
   }
   return { changes, unmatched };
 }
+
+// ---- ACE's morning question: which open constraints, cleared today, release the most work? A package is held by the
+// open constraints it waits for, directly or through packages before it that have not finished. Clearing a constraint
+// releases the packages held by it alone; some release nothing alone, and are shown with the partner they need.
+export function heldBy(pl, day) {
+  const held = new Map(), open = g => !g.passed, memo = new Map();
+  const gatesOf = name => {
+    if (memo.has(name)) return memo.get(name); memo.set(name, new Set());
+    const p = pl.by.get(name), out = new Set(); if (!p) return out;
+    if (p.what !== undefined) { if (open(p)) out.add(p.name); memo.set(name, out); return out; }
+    if (p.finished !== null && p.finished <= day) { memo.set(name, out); return out; }   // finished: holds nothing back
+    for (const l of p.links || p.after.map(n => ({ name: n }))) for (const g of gatesOf(l.name)) out.add(g);
+    memo.set(name, out); return out;
+  };
+  for (const p of pl.rows) if (!(p.finished !== null && p.finished <= day)) held.set(p.name, gatesOf(p.name));
+  return held;
+}
+export function morning(pl, day) {
+  const held = heldBy(pl, day), rows = [];
+  for (const g of pl.gates.filter(g => !g.passed)) {
+    const alone = pl.rows.filter(p => held.has(p.name) && held.get(p.name).size === 1 && held.get(p.name).has(g.name));
+    const pairs = new Map();
+    for (const p of pl.rows) { const h = held.get(p.name); if (!h || h.size !== 2 || !h.has(g.name)) continue; const other = [...h].find(x => x !== g.name); pairs.set(other, (pairs.get(other) || []).concat(p)); }
+    const best = [...pairs].map(([other, list]) => ({ other, days: list.reduce((s, p) => s + p.days, 0), packages: list.map(p => p.name) })).sort((a, b) => b.days - a.days)[0] || null;
+    rows.push({ name: g.name, what: g.what, kind: g.kind || "constraint", by: g.by, late: day > g.by, days: alone.reduce((s, p) => s + p.days, 0), packages: alone.map(p => p.name), partner: best, line: g.line });
+  }
+  return rows.sort((a, b) => b.days - a.days || (b.partner ? b.partner.days : 0) - (a.partner ? a.partner.days : 0) || a.by - b.by);
+}

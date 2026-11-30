@@ -385,7 +385,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const after = await page.evaluate(() => ({ line: PIDE.code.split("\n").find(l => /^  roofing : package/.test(l)), xer: PIDE.toXER(), csv: PIDE.toCSV(), open: !document.querySelector("#gantt").hidden }));
       const back = await page.evaluate(async xer => { const s = await import("./schedule.js"); return s.readXER(xer).map(a => a.id + " " + a.start + " " + a.finish); }, after.xer);
       const tasks = after.xer.split("\r\n").filter(l => l.startsWith("%R") && /\tTT_/.test(l)).length, preds = (after.xer.split("%T\tTASKPRED")[1] || "").split("%T")[0].split("\r\n").filter(l => l.startsWith("%R")).length;
-      ok(before.rows.length === 10 && before.rows[0] === "permit" && before.links >= 9 && before.critical >= 5 && /2027-04-05, 2027-04-16/.test(before.line) && /2027-04-08, 2027-04-19/.test(after.line) && after.open,
+      ok(before.rows.length === 10 && before.rows[0] === "building-permit" && before.links >= 9 && before.critical >= 5 && /2027-04-05, 2027-04-16/.test(before.line) && /2027-04-08, 2027-04-19/.test(after.line) && after.open,
         `Gantt: ${before.rows.length} rows in build order with ${before.links} links and ${before.critical} critical bars; dragging roofing three days right writes ${(/\d{4}-\d\d-\d\d, \d{4}-\d\d-\d\d/.exec(after.line) || [""])[0]} into the code`);
       ok(tasks === 10 && preds === before.links && back.length === 10 && back.some(t => t.startsWith("roofing ")) && after.csv.startsWith("Activity ID,Activity Name,Type,Original Duration,Start,Finish") && after.csv.split("\n").length === 12,
         `the schedule goes out for P6 (${tasks} activities, ${preds} finish-to-start links) and reads back in as it went; the CSV has P6's columns`);
@@ -402,7 +402,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // packages and gates, links and all, with the same critical path
       const roundTrip = await page.evaluate(async () => {
         const x = PIDE.toXER(), was = PIDE.schedule.rows.filter(r => r.critical).map(r => r.name).join(), keep = PIDE.code;
-        PIDE.setCode(keep.split("\n").filter(l => !/ : (package|gate) \[/.test(l)).join("\n")); await new Promise(r => setTimeout(r, 800)); const none = !PIDE.schedule;
+        PIDE.setCode(keep.split("\n").filter(l => !/ : (package|gate|permit|procurement-package|engineering-package|access) \[/.test(l)).join("\n")); await new Promise(r => setTimeout(r, 800)); const none = !PIDE.schedule;
         const res = await PIDE.importFile(new File([x], "plan.xer")); await new Promise(r => setTimeout(r, 800)); const sc = PIDE.schedule;
         const out = { none, res, notes: PIDE.model.notes.length, rows: sc && sc.rows.length, gates: sc && sc.gates.length, same: sc && sc.rows.filter(r => r.critical).map(r => r.name).join() === was };
         PIDE.setCode(keep); await new Promise(r => setTimeout(r, 800)); return out;
@@ -418,6 +418,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         return { n: boxes.length, roof: roofing && roofing.fill, span: roof.finish - roof.start + 1, shellShown: shell && shell.obj.visible, parts, back: !!PIDE.view.progress || PIDE.planBoxes().length === 0 };
       });
       ok(filled.n >= 3 && Math.abs(filled.roof - 5 / filled.span) < 1e-9 && filled.shellShown && filled.parts && filled.back, `activities as boxes: ${filled.n} on the day shown, roofing ${Math.round(filled.roof * 100)}% filled five days into its ${filled.span}, the finished walls standing as themselves; Parts shows the parts instead`);
+      // AWP constraints and ACE's morning question: the panels not yet on site hold the solar work back, and clearing
+      // that procurement package today releases it
+      const clearFirst = await page.evaluate(() => { const m = PIDE.morning(); return { kinds: PIDE.schedule.gates.map(g => g.kind).join(), first: m[0] && m[0].name, days: m[0] && m[0].days, packages: m[0] && m[0].packages.join() }; });
+      ok(clearFirst.kinds === "permit,procurement" && clearFirst.first === "panels-delivered" && clearFirst.days === 8 && clearFirst.packages === "solar-and-heat", `the morning question: clearing ${clearFirst.first} (a procurement package) today releases ${clearFirst.days} working days of work (${clearFirst.packages})`);
       // priced, the chart ends in an S-curve of money spent by each day, which comes to the estimate's drawn work
       const spent = await page.evaluate(async code => {
         PIDE.setCode(code.replace(/^  price : .*\n/mg, "").replace(/^(\S+ : part "[^"]+")$/mg, "$1\n  price : per-cubic-metre 400")); await new Promise(r => setTimeout(r, 900)); const g = PIDE.gantt, c = g.curve;

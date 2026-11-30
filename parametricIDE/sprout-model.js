@@ -146,7 +146,15 @@ starts-with : [work | [link : "start to start", work : work]]
 finishes-with : [work | [link : "finish to finish", work : work]]
 days-after : [work days | [link : "finish to start", work : work, lag : days]]
 -- a gate: something that must be true before work can go on (drawings issued, steel on site), and the day it is due
-gate : [what by passed : false | [gate : what, by : by, passed : passed]]
+gate : [what by passed : false | [gate : what, by : by, passed : passed, kind : "constraint"]]
+-- the constraints of Advanced Work Packaging, each a gate of its own kind: an engineering package (EWP: the drawings and
+-- specifications a crew needs, issued for construction), a procurement package (PWP: the materials, on site), a permit,
+-- and access (scaffold, cranes, the area handed over). A package that waits on one cannot be released to the field
+-- until it is cleared.
+engineering-package : [what by passed : false | [gate : what, by : by, passed : passed, kind : "engineering"]]
+procurement-package : [what by passed : false | [gate : what, by : by, passed : passed, kind : "procurement"]]
+permit : [what by passed : false | [gate : what, by : by, passed : passed, kind : "permit"]]
+access : [what by passed : false | [gate : what, by : by, passed : passed, kind : "access"]]
 
 -- events: what the model does while it is played (the Play button). on-click takes a component and an action; on-key
 -- takes a key ("ArrowLeft", "a", "Space") and an action; when takes a test, a word of how things stand now, and an
@@ -596,7 +604,7 @@ export function buildSprout(src, api0) {
             if (p.finished !== null && p.started === null) throw new Error("a package that has finished has started: give it started too");
             workOf.set(v, code); A.packages.push(p);
           } else if (field(v, "gate") !== undefined) {
-            workOf.set(v, code); A.gates.push({ name: code, what: String(field(v, "gate")), by: day(field(v, "by"), "the day it is due"), passed: field(v, "passed") === true, line: fline });
+            workOf.set(v, code); A.gates.push({ name: code, what: String(field(v, "gate")), by: day(field(v, "by"), "the day it is due"), passed: field(v, "passed") === true, kind: typeof field(v, "kind") === "string" ? field(v, "kind") : "constraint", line: fline });
           } else if (field(v, "explode") !== undefined) {
             const c = comps.get(field(field(v, "explode"), "component-id")); if (!c) throw new Error("explode takes a component added above");
             A.explodes.push({ component: c.name, by: point(field(v, "by"), 3, "how far it moves"), code, line: fline });
