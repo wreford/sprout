@@ -218,6 +218,15 @@ plant : assembly "Northshore 1"
   sy-transformer-3-placed : set-out [sy-transformer-3, [164000, 0, -10000]]
   service : add service-building
   service-placed : set-out [service, [60000, 0, -70000]]
+  -- clashes reviewed and accepted: what is meant to pass through or sit in something else
+  ok-basemat : approve-clash [ground, rb-basemat, "the basemat is cast in the excavation, below grade"]
+  ok-condenser : approve-clash [ground, th-condenser, "the condenser pit is below grade"]
+  ok-floor-1-steam-generator-1 : approve-clash [rb-floor-1, rb-steam-generator-1, "the steam generator passes through a penetration in the operating floor"]
+  ok-floor-1-steam-generator-2 : approve-clash [rb-floor-1, rb-steam-generator-2, "the steam generator passes through a penetration in the operating floor"]
+  ok-floor-1-pressurizer : approve-clash [rb-floor-1, rb-pressurizer, "the pressurizer passes through a penetration in the operating floor"]
+  ok-floor-2-steam-generator-1 : approve-clash [rb-floor-2, rb-steam-generator-1, "the steam generator passes through a penetration in the operating floor"]
+  ok-floor-2-steam-generator-2 : approve-clash [rb-floor-2, rb-steam-generator-2, "the steam generator passes through a penetration in the operating floor"]
+  ok-floor-2-pressurizer : approve-clash [rb-floor-2, rb-pressurizer, "the pressurizer passes through a penetration in the operating floor"]
 
   -- ===== the schedule: constraints first, then the packages in build order
   construction-licence : permit ["licence to construct", 2027-02-15, passed : true]

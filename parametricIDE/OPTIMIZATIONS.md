@@ -27,3 +27,15 @@ the same before and after unless it says so.
 12. Clash test: sweep and prune along X instead of comparing every pair of 1,778 boxes.
 13. Clash test: a pair whose boxes share less than the tolerance is passed over (its overlap can't be larger).
     With 11 and 12: 74,106 → 2,170 ms, and with the model's own clashes fixed (see IMPROVEMENTS.md) the test is clean.
+14. Editor: only the lines that changed are drawn again (the unchanged run at the start and the end kept). A one-number
+    edit of a 1,631-line model: paint 454 ms → under 15 ms.
+15. Editor: the line-number gutter grows or shrinks by the lines added or removed, not redrawn whole.
+16. Editor: marks (the selected line, the error, fresh lines) touch only the lines that carried or now carry one.
+17. View: a component whose shape and colour are unchanged keeps its objects and materials across a rebuild and is only
+    moved (1,778 components were made afresh, three materials each, every rebuild).
+18. Schedule: where two crews share a place (clashes in time) is worked out when something asks, not every rebuild
+    (51 ms a rebuild at scale 4).
+19. Tree: a part's feature rows are built once a redraw, not once for every component of that part.
+20. Tree: in an assembly of more than 40 components, components start shut and their rows are drawn only when opened;
+    selecting a feature opens the first component that has it. Tree 169 → under 30 ms. A one-number edit at scale 4,
+    synchronous: 1,743 → 1,243 ms.

@@ -38,7 +38,8 @@ let solved = null, jointValues = {}, jointDefaults = {}, selected = null, animat
 const closed = new Set(store.get("pide.closed", ["vars"]));
 // folders and files in the tree start shut (a big model has hundreds of cells); these are the ones opened
 const opened = new Set(store.get("pide.opened", ["files"]));
-const shutFirst = key => /^(files|dir:|file:)/.test(key);
+// and in a big assembly (over 40 components) each component starts shut too: its rows are built only once opened
+const shutFirst = key => /^(files|dir:|file:)/.test(key) || (/^c:/.test(key) && !!model && !!model.assembly && model.assembly.comps.length > 40);
 const isOpen = key => shutFirst(key) ? opened.has(key) : !closed.has(key);
 const errors = [];
 addEventListener("error", e => errors.push(String(e.message)));
@@ -231,7 +232,7 @@ function tree() {
       `<span class="tw">${kids ? (open ? "▾" : "▸") : ""}</span><span class="ic ic-${ic}">${icon(ic)}</span><span class="lb">${label}</span>${it.rec && it.rec.warn ? `<span class="wi" title="${esc(it.rec.warn)}">${ICONS.warn}</span>` : ""}${opts.after || ""}</div>` +
       (kids ? `<div class="kids">${kids}</div>` : "") + `</div>`;
   };
-  const featureRows = p => p.features.filter(f => f.kind !== "Sketch" || !f.usedBy).map(f => {
+  const featureCache = new Map(), featureRows = p => featureCache.has(p) ? featureCache.get(p) : featureCache.set(p, featureRowsOf(p)).get(p), featureRowsOf = p => p.features.filter(f => f.kind !== "Sketch" || !f.usedBy).map(f => {
     const key = add("f:" + p.name + "/" + f.name, { rec: f, part: p, line: f.line }), sk = f.sketchRec;
     let kids = "";
     if (sk) kids = row(add("f:" + p.name + "/" + sk.name, { rec: sk, part: p, line: sk.line }), "sketch", (sk.status && sk.status !== "Fully Defined" ? "(-) " : "") + esc(sk.name) + (sk.points && sk.points.length ? ` <small>${sk.status === "Over Defined" ? "over defined" : sk.free ? sk.free + " free" : "fully defined"}</small>` : ""));
@@ -250,7 +251,8 @@ function tree() {
     body = asm.comps.map(c => {
       const p = model.parts[model.partOf.get(c.part)], how = solved && solved.how.get(c);
       const key = add("c:" + c.name, { comp: c, part: p, line: c.line });
-      return row(key, "part", `${how === "fixed" ? "(f)" : how === "floating" ? "(-)" : ""} ${c.code ? `${esc(c.code)} <small>${esc(c.name)}</small>` : esc(c.name)}${whatIs(p) ? ` <small class="is">${esc(whatIs(p))}</small>` : ""}${flag(p)}`, { kids: featureRows(p) || " " });
+      const fr = featureRows(p);   // built once a part (it registers the rows), drawn only under an open component
+      return row(key, "part", `${how === "fixed" ? "(f)" : how === "floating" ? "(-)" : ""} ${c.code ? `${esc(c.code)} <small>${esc(c.code ? c.name : "")}</small>` : esc(c.name)}${whatIs(p) ? ` <small class="is">${esc(whatIs(p))}</small>` : ""}${flag(p)}`, { kids: isOpen(key) ? fr || " " : " " });
     }).join("");
     const mates = asm.mates.map(m => {
       const key = add("m:" + m.name, { mate: m, line: m.line });
@@ -401,7 +403,11 @@ function markTreeLine(line) {
 function select(key, quiet) {
   selected = key && items.has(key) ? key : null;
   for (const el of document.querySelectorAll("#treeIn .row.sel")) el.classList.remove("sel");
-  const el = selected && document.querySelector(`#treeIn .row[data-key="${CSS.escape(selected)}"]`);
+  let el = selected && document.querySelector(`#treeIn .row[data-key="${CSS.escape(selected)}"]`);
+  if (selected && !el) {
+    const it = items.get(selected), owner = it && it.part && [...items].find(([k, x]) => /^c:/.test(k) && x.part === it.part);
+    if (owner) { opened.add(owner[0]); closed.delete(owner[0]); tree(); el = document.querySelector(`#treeIn .row[data-key="${CSS.escape(selected)}"]`); }
+  }
   if (el) {
     el.classList.add("sel");
     // open every folder above it
@@ -519,6 +525,8 @@ function dimClicked(line, text) {
 // ---- the schedule on the model: work packages (the word package) and gates, a day to drag, and the model as it stands
 // on that day: what is done is solid, what is being built is see-through, what has not started is not there yet.
 let sched = null, planWork = null;
+// where two crews are planned into one place, from where the components stand now: worked out once a build, when asked
+const workNow = () => planWork || (sched ? planWork = workClashes(sched, name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; }) : null);
 const planAt = { day: null, real: false, timer: 0, shown: "", critical: false };
 const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!", held: "‖", "done out of order": "!", passed: "◆", open: "◇" };
 function schedule() {
@@ -527,7 +535,7 @@ function schedule() {
   if (!sched) { if (!$("#plan").hidden) togglePlan(false); if (!$("#gantt").hidden) toggleGantt(false); planAt.shown = ""; planAt.critical = false; view.showBoxes(null); view.showProgress(null); return; }
   planAt.day = planAt.day === null ? sched.last : Math.max(sched.first, Math.min(sched.last, planAt.day));
   // where two crews are planned into one place: worked out from where the components stand now
-  planWork = workClashes(sched, name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; });
+  planWork = null;   // worked out when something asks (workNow), not on every rebuild
   if (!$("#plan").hidden) { planApply(); planPanel(); } else if (!$("#gantt").hidden) { planApply(); drawGantt(); }
 }
 // how far an activity has got on a day: by the plan, the share of its days gone; as recorded, done when finished,
@@ -584,7 +592,7 @@ function planPanel() {
     `<span class="cal"><i style="left:${at(p.start)};width:${at(p.finish + 1 - p.start + sched.first)}"></i><u style="left:${pin}"></u></span></div>`).join("") +
     sched.gates.map(g => `<div class="gate" title="A gate: what comes after it waits for it">${MARK[standing(sched, g.name, planAt.day, planAt.real)]} <b>${esc(g.name)}</b> ${esc(g.what)} · due ${dayText(g.by, false)}${planAt.real ? g.passed ? " · passed" : " · not passed" : ""}</div>`).join("");
   // the critical packages, in the order they start; arrows only when each really waits for the one before
-  const w = planWork, critRows = sched.rows.filter(p => p.critical).sort((a, b) => a.start - b.start), crit = critRows.map(p => p.name), chain = critRows.every((p, i) => !i || p.after.includes(critRows[i - 1].name));
+  const w = workNow(), critRows = sched.rows.filter(p => p.critical).sort((a, b) => a.start - b.start), crit = critRows.map(p => p.name), chain = critRows.every((p, i) => !i || p.after.includes(critRows[i - 1].name));
   // the morning question (ACE): which open constraints, cleared today, release the most work
   const kindWord = { engineering: "engineering package", procurement: "procurement package", permit: "permit", access: "access", constraint: "constraint" };
   const clear = morning(sched, planAt.day), clearHtml = clear.length ? `<h5>Clear first</h5>` + clear.map(c => `<div class="clear" data-line="${c.line}"><b>${esc(c.name)}</b> <span class="muted">${esc(kindWord[c.kind] || c.kind)}${c.late ? ", late" : ""} · due ${dayText(c.by, false)}</span><br>${c.days ? `releases ${c.days} working day${c.days === 1 ? "" : "s"} of work (${c.packages.map(esc).join(", ")})` : "releases nothing alone"}${c.partner ? `${c.days ? "; " : ": "}with ${esc(c.partner.other)}, ${c.partner.days} more` : ""}</div>`).join("") : "";
@@ -598,7 +606,7 @@ function planPanel() {
     `<p class="muted">${w.compared} pair${w.compared === 1 ? "" : "s"} planned for the same days compared: ${w.found.length ? w.found.length + " share a workspace" : "none share a workspace"}.${w.unplaced ? ` ${w.unplaced} package${w.unplaced === 1 ? " installs" : "s install"} nothing, so ${w.unplaced === 1 ? "it was" : "they were"} not checked.` : ""}</p>`;
 }
 function planShow(what) {
-  planAt.shown = planAt.shown === what ? "" : what; const w = planWork;
+  planAt.shown = planAt.shown === what ? "" : what; const w = workNow();
   if (!planAt.shown) view.showBoxes(null);
   else if (what[0] === "x") { const x = w.found[+what.slice(1)]; view.showBoxes([...w.spaces.get(x.a), ...w.spaces.get(x.b), { ...x.box, dark: true }]); planAt.day = x.from; planApply(); editor.goLine(x.line, false); }
   else { const p = sched.by.get(what); view.showBoxes(w.spaces.get(what)); if (p) editor.goLine(p.line, false); }
@@ -2949,7 +2957,7 @@ window.PIDE = {
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
   importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, recordChange, gitFiles, libraryState, copyRates, updateRate, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
-  get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
+  get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return workNow(); }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
   setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },

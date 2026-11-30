@@ -69,18 +69,42 @@ export function createEditor(opts) {
     $("#hl").appendChild(s); CH = s.getBoundingClientRect().width / 100 || 7.8; s.remove();
     const cs = getComputedStyle(ta); LH = parseFloat(cs.lineHeight) || 20; PADT = parseFloat(cs.paddingTop) || 12; PADL = parseFloat(cs.paddingLeft) || 12;
   }
+  // only the lines that changed are drawn again: the unchanged run at the start and at the end is kept as it is, so a
+  // number typed or dragged redraws one line, not the whole program (1,600 lines took 450 ms a keystroke)
+  let painted = [];
+  const lineHTML = l => `<div>${l ? highlightLine(l) : " "}</div>`;
   function paint() {
-    lines = code.split("\n");
-    hlIn.innerHTML = lines.map(l => `<div>${l ? highlightLine(l) : " "}</div>`).join("");
-    gutIn.innerHTML = lines.map((_, i) => `<div>${i + 1}</div>`).join("");
-    marks(); numbers(); paintGhosts(); brackets();
+    const was = painted; lines = code.split("\n");
+    let a = 0; const n = Math.min(was.length, lines.length); while (a < n && was[a] === lines[a]) a++;
+    let b = 0; while (b < n - a && was[was.length - 1 - b] === lines[lines.length - 1 - b]) b++;
+    if (!was.length || hlIn.children.length !== was.length) { hlIn.innerHTML = lines.map(lineHTML).join(""); }
+    else if (a < lines.length - b || a < was.length - b) {
+      const kids = hlIn.children, cut = was.length - b - a, add = lines.slice(a, lines.length - b);
+      if (cut === add.length) for (let i = 0; i < cut; i++) kids[a + i].outerHTML = lineHTML(add[i]);
+      else {
+        for (let i = 0; i < cut; i++) kids[a].remove();
+        const html = add.map(lineHTML).join(""); if (html) { if (a < kids.length) kids[a].insertAdjacentHTML("beforebegin", html); else hlIn.insertAdjacentHTML("beforeend", html); }
+      }
+    }
+    // the gutter only changes when the number of lines does
+    if (gutIn.children.length !== lines.length) {
+      const g = gutIn.children.length;
+      if (g < lines.length) { let h = ""; for (let i = g; i < lines.length; i++) h += `<div>${i + 1}</div>`; gutIn.insertAdjacentHTML("beforeend", h); }
+      else while (gutIn.children.length > lines.length) gutIn.lastElementChild.remove();
+    }
+    const moved = was.length !== lines.length; painted = lines; marks(moved || !was.length); numbers(); paintGhosts(); brackets();
   }
-  function marks() {
-    const g = gutIn.children, h = hlIn.children;
-    for (let i = 0; i < g.length; i++) {
-      const n = i + 1; g[i].className = n === errLine ? "err" : "";
+  // the lines that carry a mark (selected, the error, freshly typed), so a new mark only touches those and the new ones
+  const marked = new Set();
+  function marks(all = false) {
+    const g = gutIn.children, h = hlIn.children, want = new Set();
+    if (selLine) want.add(selLine); if (errLine) want.add(errLine); for (let n = fresh[0]; n && n <= fresh[1]; n++) want.add(n);
+    const touch = all ? Array.from({ length: g.length }, (_, i) => i + 1) : [...new Set([...marked, ...want])];
+    for (const n of touch) { const i = n - 1; if (!g[i] || !h[i]) continue;
+      g[i].className = n === errLine ? "err" : "";
       h[i].classList.toggle("sel", n === selLine); h[i].classList.toggle("errline", n === errLine); h[i].classList.toggle("fresh", n >= fresh[0] && n <= fresh[1]);
     }
+    marked.clear(); for (const n of want) marked.add(n);
   }
   function setCode(c, keepScroll = true) {
     settle(); code = c;

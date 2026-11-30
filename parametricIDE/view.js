@@ -650,11 +650,24 @@ export class Viewport {
   }
   _wire(b) { const g = this._shared(b.mesh); if (!g.wire) g.wire = new THREE.WireframeGeometry(g.shell); if (b.wire.geometry !== g.wire) b.wire.geometry = g.wire; }
   setBodies(bodies) {
-    for (const b of this.bodies) { if (b.cap) b.cap.material.dispose(); for (const m of [b.mat, b.edges.material, b.wire.material]) m.dispose(); this.world.remove(b.obj); }
-    const live = new Set(bodies.filter(b => b.mesh).map(b => b.mesh));
+    // a component whose shape and colour are as they were keeps its objects and materials: it is only moved (an edit to
+    // one number usually changes one part; 1,778 components were made afresh, three materials each, every rebuild)
+    const old = new Map(this.bodies.map(b => [b.key, b])), kept = new Set();
+    const reuse = b => { const o = old.get(b.key); return o && !kept.has(o) && o.mesh === b.mesh && (o.color || "") === (b.color || "") ? o : null; };
+    const next = bodies.filter(b => b.mesh), keeps = next.map(reuse);
+    keeps.forEach(o => { if (o) kept.add(o); });
+    for (const b of this.bodies) { if (kept.has(b)) continue; if (b.cap) b.cap.material.dispose(); for (const m of [b.mat, b.edges.material, b.wire.material]) m.dispose(); this.world.remove(b.obj); }
+    const live = new Set(next.map(b => b.mesh));
     for (const [mesh, g] of this.geoms || []) if (!live.has(mesh)) { g.shell.dispose(); g.edges.dispose(); if (g.wire) g.wire.dispose(); this.geoms.delete(mesh); }
     const noWire = this.noWire || (this.noWire = new THREE.BufferGeometry());
-    this.bodies = bodies.filter(b => b.mesh).map(b => {
+    this.bodies = next.map((b, i) => {
+      const o = keeps[i];
+      if (o) {
+        o.obj.matrix.copy(matrixOf(b.place)); o.obj.matrixWorldNeedsUpdate = true; o.obj.visible = true;
+        if (o.mat.emissive) o.mat.emissive.setHex(0); o.mat.color.copy(o.base); o.shell.material = o.mat;
+        const nb = { ...b, obj: o.obj, shell: o.shell, edges: o.edges, wire: o.wire, mat: o.mat, base: o.base, cap: o.cap };
+        o.shell.userData.body = nb; return nb;
+      }
       const obj = new THREE.Group(); obj.matrixAutoUpdate = false; obj.matrix.copy(matrixOf(b.place));
       const shared = this._shared(b.mesh), color = new THREE.Color(b.color || "#b7c2cf");
       const mat = surface(color, this.look.finish);
