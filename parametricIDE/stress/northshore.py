@@ -313,6 +313,11 @@ for i, sname in enumerate(systems[: max(6, round(len(systems) * min(S, 1)))]):
     cm.append(package(f"commission-{sname.replace(' ', '-')}", "CWA-7 commissioning", "CWP-7.1 system turnover", 15, deps + trays[-1:] + (cm[-1:] if cm else []), [], "commissioning team", 8))
 hot = package("hot-functional-test", "CWA-7 commissioning", "CWP-7.2 integrated tests", 60, cm + sy + [dome, pz] + ct[-1:] + tk, [], "commissioning team", 30)
 fuel = package("fuel-load-readiness", "CWA-7 commissioning", "CWP-7.2 integrated tests", 30, [hot], [], "commissioning team", 20)
+pk[-1] = pk[-1][:-1] + ", due : 2030-08-30]"   # the owner's date for fuel load: CPM says if the plan misses it
+# the moments the owner watches: milestones, their days worked out from what they follow
+pk.append('  ms-dome-on : milestone ["CWA-1 reactor building", after : [rb-dome-set]]')
+pk.append('  ms-hot-tests-done : milestone ["CWA-7 commissioning", after : [hot-functional-test]]')
+pk.append('  ms-fuel-load : milestone ["CWA-7 commissioning", after : [fuel-load-readiness], due : 2030-09-30]')
 
 a("  -- clashes reviewed and accepted: what is meant to pass through or sit in something else")
 a('  ok-basemat : approve-clash [ground, rb-basemat, "the basemat is cast in the excavation, below grade"]')
@@ -330,6 +335,7 @@ a(f"  winter : driver [\"winter weather on outdoor concrete\", stretch : [1, 1.0
 a("  productivity : driver [\"craft labour productivity\", stretch : [0.95, 1.05, 1.25]]")
 a(f"  vessel-late : risk [\"reactor vessel delivered late\", chance : 0.25, cost : [2000000, 9000000], days : [20, 90], on : rb-vessel-set, owner : \"procurement lead\", cause : \"one forging shop, a long queue\", effect : \"the nuclear steam supply waits; crews stood down\", mitigation : mitigate [\"expedite: an inspector resident at the forge, a second shop qualified\", 0.12, cost : [1500000, 6000000], days : [10, 60], spend : 900000]]")
 a(f"  weld-repairs : risk [\"weld repairs on primary piping\", chance : 0.4, cost : [500000, 3000000], days : [10, 40], on : {loops[-1]}, owner : \"welding engineer\", cause : \"thick-wall stainless, narrow-gap joints\", effect : \"radiography rejects, cut-outs and rewelds\", mitigation : mitigate [\"mock-up qualification and phased array on every root\", 0.2, cost : [300000, 1500000], days : [5, 20], spend : 450000]]")
+a(f"  modular-rebar : opportunity [\"prefabricated rebar cages for the containment lifts\", chance : 0.5, cost : [400000, 1500000], days : [5, 15], on : rb-containment-lift-1, owner : \"construction manager\", cause : \"a fabricator with a cage line near site\", effect : \"fewer ironworker days on the wall\"]")
 a(f"  regulator-hold : risk [\"regulator hold point before hot functional test\", chance : 0.3, cost : [1000000, 6000000], days : [15, 60], on : hot-functional-test, owner : \"licensing manager\", status : \"watch\", cause : \"turnover packages incomplete at the hold point\", effect : \"testing paused until the regulator is satisfied\"]")
 L.extend(A)
 L.append("")

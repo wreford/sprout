@@ -219,3 +219,19 @@ U109. The palette matches loosely, best first: a name's start, then its words' f
       hot-functional-test), then anywhere in it, then its letters in order.
 U110. The palette (Ctrl+K): one box for everything, components, features, viewpoints, files, names and commands
       (> for commands only), arrows and Enter, over the page.
+
+### The models
+M1. The bike has two viewpoints with notes: the drive side (chain line and motor), over the bars.
+M2. The pipe rack has two viewpoints: V-102 and its flanges (access from the walkway), and down the rack.
+M3. The house has viewpoints from the street and the garden.
+M4. The house has a place on Earth (an anchor), so the Site panel shows its map and its sun.
+M5. The workbench has an M24 hex nut: a hexagon, a tap drill, a modelled internal thread (3 mm pitch), a chamfer.
+M6. Northshore 1's fuel-load readiness carries the owner's due date, so CPM says if the plan misses it.
+M7. Northshore 1 has three milestones the owner watches (dome on, hot tests done, fuel load), dated by CPM.
+M8. Northshore 1's fuel-load milestone has its own due date.
+M9. Northshore 1's register has an opportunity: prefabricated rebar cages, owned by the construction manager.
+M10. A new demo, the warehouse: the whole of Xtrůd in one model. A steel frame priced off its geometry; activities
+     dated by CPM and costed by crews' hours; crew limits it overruns on purpose, so Level the crews has work to do;
+     milestones with due dates; a calendar; a driver; a risk register with a mitigation and its spend; allowances
+     and markups; a place on Earth and two viewpoints. No clashes; $2.09M; level the crews and handover moves to
+     15 July with every crew within its limit.

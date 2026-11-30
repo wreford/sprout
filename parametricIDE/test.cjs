@@ -295,7 +295,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["gallery", "workbench", "tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["warehouse", "gallery", "workbench", "tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();
@@ -972,7 +972,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const out = { notes: m.notes.length, comps: m.assembly.comps.length, packages: PIDE.schedule.rows.length, files: files.length, first, same: back === code, one: oneBack === one };
     localStorage.removeItem("pide.code.blank"); return out;
   });
-  ok(!folder.notes && folder.comps === 296 && folder.packages === 303 && folder.files === 37 && folder.first === "manifest.sp" && folder.same && folder.one,
+  ok(!folder.notes && folder.comps === 296 && folder.packages === 306 && folder.files === 37 && folder.first === "manifest.sp" && folder.same && folder.one,
     `a model as a folder: Northshore 1's ${folder.files} files build as the single file did (${folder.comps} components, ${folder.packages} packages), and go to a .ace, manifest first, and back byte for byte; a one-file model stays one file`);
   // Split into files and Join into one file: the single Northshore file splits by role (parts/, assembly/, schedule/ by
   // area, estimate/), builds the same, shows its files in the tree, a name typed in the box is found, and Join gives the
@@ -999,7 +999,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     document.querySelector("#ta").dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }));
     out.undone = PIDE.code.includes("rb-dig :") && !PIDE.code.includes("reactor-vessel"); localStorage.removeItem("pide.code.blank"); return out;
   });
-  ok(ren.a === 13 && ren.b === 3 && ren.left === 2 && ren.file && /turbine is already used/.test(ren.taken) && ren.packages === 303 && !ren.notes && ren.undone,
+  ok(ren.a === 13 && ren.b === 3 && ren.left === 2 && ren.file && /turbine is already used/.test(ren.taken) && ren.packages === 306 && !ren.notes && ren.undone,
     `the rename tool: rb-excavation on ${ren.a} lines, vessel on ${ren.b} with its file, ${ren.left} mentions in quotes left alone and listed, a taken name refused ("${ren.taken}"), and one Undo takes a rename back`);
   // TRACE: each save kept, signed and chained; Rev A and Rev B issued and frozen; the saves between them cleared with a
   // marker so the chain still checks; one file put back as it was; a save changed behind the log's back is caught

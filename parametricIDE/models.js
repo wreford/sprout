@@ -311,6 +311,91 @@ gallery : assembly "Feature gallery"
   f20 : add g20
   f20-placed : set-out [f20, [680, 0, 510]]
 `;
+// the whole of Xtrůd in one model
+const WAREHOUSE = `-- Demo: a warehouse, the whole of Xtrůd in one model. The steel frame is drawn and priced off the drawing; the work
+-- is activities whose dates the plan works out (CPM), done by crews paid by the hour for the days they take, with
+-- limits on how many there are; risks with owners and a mitigation; a calendar; a place on Earth and the sun.
+-- Try: the Gantt (J), the Estimate (C) with its what-ifs, the plan panel's Level the crews, the Site panel, Ctrl+K.
+money : currency "$"
+bay : 8000
+bays : 5
+span : 24000
+eave : 9000
+length : bay * bays
+
+-- ---- the calendar, where it is, and the crews: what each costs an hour and how many there are
+site-calendar : calendar [[2027-07-01, 2027-08-02, 2027-09-06, 2027-10-11]]
+location : anchor [43.4643, -80.5204, turn : 15]
+concrete-crew : crew-rate ["concrete crew", 92, low : 85, high : 105, source : "union scale 2027", limit : 8]
+ironworkers : crew-rate ["ironworkers", 110, low : 100, high : 125, source : "union scale 2027", limit : 6]
+cladders : crew-rate ["cladders", 88, low : 80, high : 98, source : "union scale 2027", limit : 6]
+
+-- ---- the parts, each priced off its own geometry
+slab : part "Floor Slab"
+  colour : #c9c3b6
+  body : extrude [rect [length + 1000, span + 1000, at : [length / 2, 0]], 200]
+  price : per-square-metre [185, low : 150, high : 240, source : "library"]
+column : part "Column"
+  colour : #6f7f8f
+  body : extrude [rect [400, 400], eave, on : top + 200]
+  price : per-kilogram [6, density : 1400, low : 4.8, high : 8, source : "library"]
+rafter : part "Rafter"
+  colour : #6f7f8f
+  body : extrude [rect [400, span], 600, on : top + (eave + 200)]
+  price : per-kilogram [6, density : 1200, low : 4.8, high : 8, source : "library"]
+wall : part "Wall Panel"
+  colour : #e7e2d8
+  body : extrude [rect [bay, 200, at : [bay / 2, 0]], eave, on : top + 200]
+  price : per-square-metre [320, thickness : 200, low : 260, high : 420, source : "library"]
+roof : part "Roof Panel"
+  colour : #7d8a96
+  body : extrude [rect [bay, span, at : [bay / 2, 0]], 150, on : top + (eave + 800)]
+  price : per-square-metre [210, thickness : 150, low : 170, high : 280, source : "library"]
+door : part "Dock Door"
+  colour : #3f6fa8
+  body : extrude [rect [150, 3600], 4200, on : top + 200]
+  kind : "door"
+  price : per-piece [14000, low : 11000, high : 19000, source : "vendor quote"]
+
+warehouse : assembly "Warehouse"
+  floor : add slab
+  grounded : fixed floor
+  cols : range ((bays + 1) * 2) collect [i | add column]
+  cols-placed : range ((bays + 1) * 2) collect [i | set-out [cols @ i, [((i - 1) % (bays + 1)) * bay, 0, ((((i - 1) / (bays + 1)) floor) * 2 - 1) * (span / 2)]]]
+  rafters : range (bays + 1) collect [i | add rafter]
+  rafters-placed : range (bays + 1) collect [i | set-out [rafters @ i, [(i - 1) * bay, 0, 0]]]
+  walls : range (bays * 2) collect [i | add wall]
+  walls-placed : range (bays * 2) collect [i | set-out [walls @ i, [((i - 1) % bays) * bay, 0, ((((i - 1) / bays) floor) * 2 - 1) * (span / 2 + 300)]]]
+  roofs : range bays collect [i | add roof]
+  roofs-placed : range bays collect [i | set-out [roofs @ i, [(i - 1) * bay, 0, 0]]]
+  doors : range 2 collect [i | add door]
+  doors-placed : range 2 collect [i | set-out [doors @ i, [-400, 0, (i * 2 - 3) * 5000]]]
+  -- ---- the work: gates, activities (CPM dates), milestones, a driver and two risks
+  permit-ok : permit ["building permit", 2027-04-01, passed : true]
+  steel-delivered : procurement-package ["structural steel on site", 2027-05-10]
+  excavate : activity ["Area A", 8, after : [permit-ok], crew : "concrete crew", crew-size : 6, fastest : 6, slowest : 12]
+  slab-pour : activity ["Area A", 10, after : [excavate], installs : [floor], crew : "concrete crew", crew-size : 8, fastest : 8, slowest : 14]
+  cure : activity ["Area A", 7, after : [slab-pour]]
+  erect-steel : activity ["Area A", 15, after : [cure, steel-delivered], installs : cols, crew : "ironworkers", crew-size : 6, fastest : 12, slowest : 22]
+  rafters-up : activity ["Area A", 8, after : [starts-with [erect-steel, 5]], installs : rafters, crew : "ironworkers", crew-size : 4, fastest : 7, slowest : 12]
+  walls-on : activity ["Area B", 12, after : [rafters-up], installs : walls, crew : "cladders", crew-size : 6, fastest : 10, slowest : 16]
+  roof-on : activity ["Area B", 10, after : [rafters-up], installs : roofs, crew : "cladders", crew-size : 4, fastest : 8, slowest : 15]
+  doors-in : activity ["Area B", 4, after : [walls-on], installs : doors, crew : "cladders", crew-size : 2]
+  dried-in : milestone ["Area B", after : [roof-on, walls-on], due : 2027-09-30]
+  handover : milestone ["Area B", after : [doors-in, dried-in], due : 2027-10-29]
+  heat : driver ["summer heat on the steel crews", stretch : [1, 1.05, 1.2], on : [erect-steel, rafters-up]]
+  steel-late : risk ["steel delivered late", chance : 0.3, cost : [20000, 80000], days : [5, 20], on : erect-steel, owner : "procurement lead", cause : "one fabricator, a full shop", effect : "the frame waits; ironworkers stood down", mitigation : mitigate ["a second fabricator on standby", 0.1, cost : [10000, 40000], days : [2, 8], spend : 15000]]
+  wind : risk ["high wind stops the roof", chance : 0.4, cost : [5000, 15000], days : [2, 6], on : roof-on, owner : "site lead", status : "watch"]
+
+-- ---- what is not drawn, and the markups
+site-works : allowance ["site works, paving and services", 450000, low : 380000, high : 560000, source : "judgment"]
+contingency : markup ["contingency", 10, low : 5, high : 15]
+fee : markup ["contractor's fee", 6]
+
+-- ---- the views worth keeping
+view-dock : viewpoint ["The dock doors", [0, 3000, 0], [-30000, 12000, 18000], size : 40000, note : "the doors on the west gable"]
+view-frame : viewpoint ["The frame from above", [20000, 6000, 0], [45000, 40000, 30000], size : 60000]
+`;
 // a demo for the building tools: a plate and a post, ready to be built on
 const WORKBENCH = `-- Build it yourself. Click any face in the view, then a command above: Extruded Boss,
 -- Extruded Cut, Hole Wizard, Fillet, Linear Pattern or New Part. Set it in the panel (it builds as you type);
@@ -323,11 +408,19 @@ plate : part "Base Plate"
 post : part "Post"
   colour : #3f6fa8
   body : extrude [circle 25, 120]
+nut : part "Hex Nut, M24"
+  colour : #9aa3ad
+  body : extrude [polygon [6, 21], 19]
+  tap : hole [[0, 0], 21, on : top + 19]
+  tap-thread : thread [[0, 0], 24, 3, 19, on : top + 19, internal : true]
+  chamfered : chamfer [">Y", 1.5]
 bench : assembly "Workbench"
   base : add plate
   grounded : fixed base
   post-1 : add post
   post-1-placed : set-out [post-1, [0, 20, 0]]
+  nut-1 : add nut
+  nut-1-placed : set-out [nut-1, [100, 20, 50]]
 `;
 const BLANK = `-- A new part. Shapes, then extrude, cut, revolve, fillet …
 size : 40
@@ -583,6 +676,9 @@ bike : assembly "Tysbyke"
   ring-bell : on-key ["Space", sound "bell"]
   drop-saddle : on-click [saddle, toggle [dropper, 0, -100, over : 0.4]]
   swap-battery : on-click [battery, [toggle [battery-out, 0, 120, over : 0.8], sound "click"]]
+-- ---- the views worth keeping
+view-side : viewpoint ["Drive side", [0, 500, 0], [0, 600, 3000], size : 1600, note : "chain line and the motor"]
+view-cockpit : viewpoint ["Over the bars", [0, 900, 0], [-1600, 2200, 0], size : 1200]
 `;
 
 const HOUSE = `-- A modern house: a white ground floor with a charcoal upper box that
@@ -752,6 +848,10 @@ home : assembly "Modern House"
   -- play (the Play button, or P): click the front door or the sliding glass to work them
   work-door : on-click [front-door, [toggle [swing, 0, 95, over : 0.8], sound "click"]]
   work-glass : on-click [sliding-door, toggle [slide, 0, 3900, over : 1.5]]
+-- ---- where it stands and the views worth keeping
+location : anchor [43.5448, -80.2482, turn : 0]
+view-street : viewpoint ["From the street", [0, 2500, 0], [9000, 4500, 14000], size : 16000, note : "the charcoal box over the white floor"]
+view-garden : viewpoint ["From the garden", [0, 2500, 0], [-9000, 5000, -12000], size : 16000]
 `;
 
 // ---------------------------------------------------------------- an efficient fourplex
@@ -1296,6 +1396,9 @@ module : assembly "Pipe-Rack Module"
   utility-in : package ["CWA-10 rack", 2027-07-01, 2027-07-07, installs : [utility-line], after : [steel-up], construction-package : "CWP-10.3 piping", crew : "pipefitters", crew-size : 2]
   tray-in : package ["CWA-10 rack", 2027-07-05, 2027-07-09, installs : [tray], after : [steel-up], construction-package : "CWP-10.4 electrical", crew : "electricians", crew-size : 3]
   pressure-test : package ["CWA-10 rack", 2027-07-12, 2027-07-13, after : [valve-in, utility-in], construction-package : "CWP-10.3 piping", crew : "pipefitters", crew-size : 2]
+-- ---- the views worth keeping
+view-valve : viewpoint ["V-102 and its flanges", [6000, 4200, 1200], [9000, 6500, 5500], size : 4000, note : "the valve's access from the walkway side"]
+view-end : viewpoint ["Down the rack", [6000, 3000, 0], [-9000, 4500, 0], size : 9000]
 `;
 
 const ARM = `-- A robot arm: a turntable, a shoulder, an elbow, a wrist and a two-finger grip.
@@ -1644,6 +1747,7 @@ export const FEATURED = "fourplex";
 export const EXAMPLES = [
   { id: "walkthrough", get title() { return "Walkthrough: " + EXAMPLES.find(d => d.id === FEATURED).title.replace(/^An? /, "the "); }, tour: true },
   { id: "workbench", title: "Demo: build it yourself (click a face, then a command)", code: WORKBENCH },
+  { id: "warehouse", title: "Demo: a warehouse, the whole of Xtrůd in one model", code: WAREHOUSE },
   { id: "gallery", title: "Demo: feature gallery, the top 20 SolidWorks and Inventor features", code: GALLERY },
   { id: "northshore", title: "Demo: Northshore 1, a 300 MW reactor (big)", code: NORTHSHORE + "-- ===== file site/anchor.sp\n-- a fictional plant, placed on a lake shore for the map and the sun: its origin's latitude and longitude, and the\n-- bearing its plan's north points to\nlocation : anchor [48.7905, -87.0950, turn : 20]\n" },
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
