@@ -382,4 +382,4 @@ Create writes one ordinary Sprout file and opens it as a project of its own, kep
 - **The CAD kernel's WebAssembly compiles while the page loads** (preload hints for the big modules too): the kernel is ready about a second sooner, and the first picture comes about 5 to 8% sooner in this test browser. The rest is the browser's own software rendering.
 
 ### TaskIAP's story
-"If you wish to make an apple pie from scratch, you must first invent the universe" (Carl Sagan). The home page, About, and the planning room's landing page now say what happened: to plan a job better, we ended up building simplified parametric CAD, a P6-style scheduler, GIS and estimating, then a planning room to tie them together.
+"If you wish to make an apple pie from scratch, you must first invent the universe" (Carl Sagan). The home page, About, and the planning room's landing page now say what happened: to plan a job better, I ended up building simplified parametric CAD, a P6-style scheduler, GIS and estimating, then a planning room to tie them together.
