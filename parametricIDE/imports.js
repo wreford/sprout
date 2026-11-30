@@ -129,7 +129,12 @@ export function dxfOutlines(text) {
     }
     if (run.length > 3 && close(run[0], run[run.length - 1], tol)) out.push({ points: run }); else open++;
   }
-  out.open = open;
+  // the drawing's units, from its header ($INSUNITS): inches, feet, centimetres and metres are brought to millimetres,
+  // the model's own, so a part drawn 4 inches wide comes in 101.6 wide, not 4
+  const u = pairs.findIndex(p => p[0] === 9 && p[1] === "$INSUNITS"), code = u >= 0 && pairs[u + 1] ? +pairs[u + 1][1] : 0;
+  const MM = { 1: ["inches", 25.4], 2: ["feet", 304.8], 5: ["centimetres", 10], 6: ["metres", 1000] }[code];
+  if (MM) for (const o of out) { if (o.points) o.points = o.points.map(([x, y]) => [x * MM[1], y * MM[1]]); else { o.circle *= MM[1]; o.at = o.at.map(v => v * MM[1]); } }
+  out.open = open; out.units = MM ? MM[0] : null;
   return out;
 }
 
@@ -164,10 +169,14 @@ export function readMesh(buffer, fileName) {
     for (const line of text().split(/\r?\n/)) {
       const p = line.trim().split(/\s+/);
       if (p[0] === "v") vs.push(point(+p[1], +p[2], +p[3]));
-      else if (p[0] === "f") { const ids = p.slice(1).map(s => { const k = parseInt(s, 10); return vs[k < 0 ? vs.length + k : k - 1]; }); for (let k = 1; k + 1 < ids.length; k++) face(ids[0], ids[k], ids[k + 1]); }
+      // a face naming a point the file never gave is left out, not made of points that aren't there
+      else if (p[0] === "f") { const ids = p.slice(1).map(s => { const k = parseInt(s, 10); return vs[k < 0 ? vs.length + k : k - 1]; }); if (ids.some(x => x === undefined)) continue; for (let k = 1; k + 1 < ids.length; k++) face(ids[0], ids[k], ids[k + 1]); }
     }
   } else {
-    const count = bytes.length >= 84 ? view.getUint32(80, true) : 0, binary = bytes.length === 84 + count * 50;
+    // binary when the size fits the triangle count; some writers pad the end, so a file a little longer that doesn't open
+    // as text ("solid …") is binary too
+    const count = bytes.length >= 84 ? view.getUint32(80, true) : 0, exact = bytes.length === 84 + count * 50;
+    const binary = exact || (count > 0 && bytes.length > 84 + count * 50 && !/^\s*solid\b/.test(new TextDecoder().decode(bytes.subarray(0, 80))));
     if (binary) for (let i = 0; i < count; i++) { const o = 84 + i * 50 + 12, v = k => point(view.getFloat32(o + k * 12, true), view.getFloat32(o + k * 12 + 4, true), view.getFloat32(o + k * 12 + 8, true)); face(v(0), v(1), v(2)); }
     else { const nums = [...text().matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)].map(m => point(+m[1], +m[2], +m[3])); for (let i = 0; i + 2 < nums.length; i += 3) face(nums[i], nums[i + 1], nums[i + 2]); }
   }

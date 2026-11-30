@@ -330,6 +330,8 @@ function ghosts() {
   for (const f of model.features) if (f.warn && f.line) out.set(f.line, { text: "⚠ " + f.name + ": " + f.warn, kind: "warn" });
   for (const f of model.features) if (f.rolled && f.line) out.set(f.line, { text: f.name + " · rolled back", kind: "rolled" });
   if (solved) for (const m of model.assembly.mates) if (m.dofs.length) out.set(m.line, { text: `${m.name} · ${m.dofs.map(d => fmt(solved.values[m.name][d.key], 1) + d.unit).join(", ")}`, kind: "live" });
+  // a mate the others leave no room for (the status bar's Over Defined) is marked on its own line, so it can be found
+  if (solved) for (const name of solved.clash) { const m = model.assembly.mates.find(x => x.name === name); if (m && m.line) out.set(m.line, { text: `✕ ${m.code || m.name}: can't be met, the mates above already place ${m.b.comp.name}`, kind: "warn" }); }
   for (const c of model.checks) if (c.line && !c.joint) out.set(c.line, { text: `${CHECK_MARK[c.status]} ${c.status}`, kind: c.status === "checked, failed" ? "warn" : undefined });
   for (const c of model.checks) if (c.line && c.joint && c.status === "checked, failed") out.set(c.line, { text: `✕ ${c.what}`, kind: "warn" });
   for (const n of model.names) {
@@ -345,7 +347,7 @@ function ghosts() {
   }
   // hints: things that are probably not meant (a part nobody adds, a pattern of one), said quietly at the line's end
   for (const h of model.hints) { const was = out.get(h.line); out.set(h.line, { text: "? " + h.text, kind: was && was.kind === "warn" ? "warn" : "hint" }); }
-  for (const [, g] of out) if (g.text.length > 64) g.text = g.text.slice(0, 63) + "…";
+  for (const [, g] of out) if (g.text.length > 64) { g.full = g.text; g.text = g.text.slice(0, 63) + "…"; }   // the whole of it on hover
   editor.setGhosts(out);
 }
 
@@ -549,8 +551,11 @@ $("#treeIn").addEventListener("input", e => {
 // down move between the rows in sight, left shuts a row (or goes to its parent), right opens it, Enter edits a feature
 $("#treeIn").tabIndex = 0;
 $("#treeIn").addEventListener("keydown", e => {
-  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"].includes(e.key)) return;
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Home", "End", "F2"].includes(e.key)) return;
   const rows = [...$("#treeIn").querySelectorAll(".row")].filter(r => r.offsetParent), at = rows.findIndex(r => r.dataset.key === selected); e.preventDefault();
+  // Home and End go to the first and last rows; F2 renames what is selected, everywhere it is used (as in a file browser)
+  if (e.key === "Home" || e.key === "End") { const r = rows[e.key === "Home" ? 0 : rows.length - 1]; if (r) select(r.dataset.key); return; }
+  if (e.key === "F2") { const it = selected && items.get(selected), l = it && it.line && editor.code.split("\n")[it.line - 1], n = l && (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]; if (n) renameName(n); else toast("Select a feature, a part or a component to rename"); return; }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { const r = rows[Math.max(0, Math.min(rows.length - 1, (at < 0 ? -1 : at) + (e.key === "ArrowDown" ? 1 : -1)))]; if (r) select(r.dataset.key); return; }
   const r = rows[at]; if (!r) return; const node = r.parentElement, twisty = r.querySelector(".tw").textContent;
   if (e.key === "ArrowRight" && twisty && !node.classList.contains("open")) toggleOpen(r.dataset.key);
@@ -566,14 +571,14 @@ function markTreeLine(line) {
 // ===================================================================== selection: one thing, in the tree, the code and the viewport
 function select(key, quiet) {
   selected = key && items.has(key) ? key : null;
-  for (const el of document.querySelectorAll("#treeIn .row.sel")) el.classList.remove("sel");
+  for (const el of document.querySelectorAll("#treeIn .row.sel")) { el.classList.remove("sel"); el.parentElement.removeAttribute("aria-selected"); }
   let el = selected && document.querySelector(`#treeIn .row[data-key="${CSS.escape(selected)}"]`);
   if (selected && !el) {
     const it = items.get(selected), owner = it && it.part && [...items].find(([k, x]) => /^c:/.test(k) && x.part === it.part);
     if (owner) { opened.add(owner[0]); closed.delete(owner[0]); tree(); el = document.querySelector(`#treeIn .row[data-key="${CSS.escape(selected)}"]`); }
   }
   if (el) {
-    el.classList.add("sel");
+    el.classList.add("sel"); el.parentElement.setAttribute("aria-selected", "true");   // a screen reader hears which row is chosen
     // open every folder above it
     for (let p = el.parentElement; p && p.id !== "treeIn"; p = p.parentElement) if (p.classList.contains("node") && !p.classList.contains("open")) { const k = p.firstChild.dataset.key; closed.delete(k); if (shutFirst(k)) opened.add(k); p.classList.add("open"); }
     if (!quiet) { const joints = el.parentElement.nextElementSibling; (joints && joints.classList.contains("joints") ? joints : el).scrollIntoView({ block: "nearest" }); }
@@ -654,7 +659,7 @@ function statusBar() {
   const size = b => b ? b.max.map((v, i) => fmt(v - b.min[i], 1)).join(" × ") + " mm" : "";
   $("#sbLeft").textContent = model.assembly ? "Editing Assembly: " + model.assembly.name : model.parts.length ? "Editing Part: " + (it && it.part ? it.part.name : model.parts[model.parts.length - 1].name) : "No parts yet";
   let mid = `${model.parts.length} part${model.parts.length === 1 ? "" : "s"} · ${vol(total)}`;
-  if (it && it.rec) mid = `${it.rec.name}${it.rec.info ? " · " + it.rec.info : ""}${it.rec.status ? " · " + it.rec.status : ""}`;
+  if (it && it.rec) mid = `${it.rec.code ? it.rec.code + " · " : ""}${it.rec.name}${it.rec.info ? " · " + it.rec.info : ""}${it.rec.status ? " · " + it.rec.status : ""}${it.rec.warn ? ` · ${it.rec.failed ? "left out" : "⚠"}: ${it.rec.warn}` : ""}`;
   else if (it && it.part) mid = `${it.part.name}${whatIs(it.part) ? " (" + whatIs(it.part) + ")" : ""}${it.part.spec ? " · " + specOf(it.part.spec) : ""} · volume ${vol(it.part.volume)} · area ${Math.round(it.part.area).toLocaleString("en-US")} mm² · box ${size(it.part.bbox)}`;
   else if (it && it.mate) mid = `${it.mate.name} · ${it.mate.kind} mate`;
   else if (it && it.check) mid = `${it.check.name} · ${it.check.what} · ${it.check.status}`;
@@ -1723,13 +1728,14 @@ const MAKE = {
 // its numbers; anything else is edited in the code (and says so)
 const NUM = "(-?[\\d.]+)";
 function readFeature(line) {
-  const sh = `(?:rect \\[${NUM}, ${NUM}, at : \\[${NUM}, ${NUM}\\]\\]|circle \\[${NUM}, at : \\[${NUM}, ${NUM}\\]\\]|slot \\[${NUM}, ${NUM}, at : \\[${NUM}, ${NUM}\\]\\])`, on = `on : (top|front|side)(?: ([+-]) ([\\d.]+))?`;
-  const shape = m => m[2] !== undefined ? { shape: "rect", w: +m[2], h: +m[3], u: +m[4], v: +m[5] } : m[6] !== undefined ? { shape: "circle", d: +m[6] * 2, u: +m[7], v: +m[8] } : { shape: "slot", w: +m[9], h: +m[10], u: +m[11], v: +m[12] };
+  // (the hexagon the panel writes, polygon [6, …], opens in it again too)
+  const sh = `(?:rect \\[${NUM}, ${NUM}, at : \\[${NUM}, ${NUM}\\]\\]|circle \\[${NUM}, at : \\[${NUM}, ${NUM}\\]\\]|slot \\[${NUM}, ${NUM}, at : \\[${NUM}, ${NUM}\\]\\]|polygon \\[6, ${NUM}, at : \\[${NUM}, ${NUM}\\]\\])`, on = `on : (top|front|side)(?: ([+-]) ([\\d.]+))?`;
+  const shape = m => m[2] !== undefined ? { shape: "rect", w: +m[2], h: +m[3], u: +m[4], v: +m[5] } : m[6] !== undefined ? { shape: "circle", d: +m[6] * 2, u: +m[7], v: +m[8] } : m[9] !== undefined ? { shape: "slot", w: +m[9], h: +m[10], u: +m[11], v: +m[12] } : { shape: "hex", d: +m[13] * 2, u: +m[14], v: +m[15] };
   const face = (pl, sg, o) => ({ plane: pl, off: o ? (sg === "-" ? -o : +o) : 0, out: 1 });
   let m = new RegExp(`^\\s+([\\w-]+) : extrude \\[${sh}, ${NUM}, ${on}(, reverse : true)?\\]\\s*$`).exec(line);
-  if (m) return { kind: "extrude", name: m[1], values: { ...shape(m), depth: +m[13], flip: !!m[17] }, f: face(m[14], m[15], m[16]) };
+  if (m) return { kind: "extrude", name: m[1], values: { ...shape(m), depth: +m[16], flip: !!m[20] }, f: face(m[17], m[18], m[19]) };
   m = new RegExp(`^\\s+([\\w-]+) : cut \\[${sh}(?:, depth : ${NUM})?, ${on}(, reverse : true)?\\]\\s*$`).exec(line);
-  if (m) return { kind: "cut", name: m[1], values: { ...shape(m), through: m[13] === undefined, depth: m[13] === undefined ? 10 : +m[13], flip: !!m[17] }, f: face(m[14], m[15], m[16]) };
+  if (m) return { kind: "cut", name: m[1], values: { ...shape(m), through: m[16] === undefined, depth: m[16] === undefined ? 10 : +m[16], flip: !!m[20] }, f: face(m[17], m[18], m[19]) };
   m = new RegExp(`^\\s+([\\w-]+) : hole \\[\\[${NUM}, ${NUM}\\], ${NUM}, ${on}(?:, depth : ${NUM})?(?:, counterbore : \\[${NUM}, ${NUM}\\])?\\]\\s*$`).exec(line);
   if (m) return { kind: "hole", name: m[1], values: { u: +m[2], v: +m[3], d: +m[4], through: m[8] === undefined, depth: m[8] === undefined ? 15 : +m[8], cb: m[9] !== undefined, cbd: m[9] ? +m[9] : 18, cbh: m[10] ? +m[10] : 5 }, f: face(m[5], m[6], m[7]) };
   m = /^\s+([\w-]+) : shell \[(-?[\d.]+)(?:, open : (\[\]|\["(\w+)"\]))?\]\s*$/.exec(line);
@@ -1746,6 +1752,11 @@ function readFeature(line) {
   if (m) return { kind: "cpattern", name: m[1], values: { axis: m[3], count: +m[4] }, f: { ...face("top"), feature: m[2] } };
   m = /^\s+([\w-]+) : mirror(-body)? \[(?:([\w-]+), )?across : (side|front|top)\]\s*$/.exec(line);
   if (m) return { kind: "mirror", name: m[1], values: { what: m[2] ? "body" : "feature", across: m[4] }, f: { ...face("top"), feature: m[3] } };
+  // a revolve and a sweep as the panel writes them open in it again, like every other command it has
+  m = new RegExp(`^\\s+([\\w-]+) : (revolve|revolve-cut) \\[rect \\[${NUM}, ${NUM}, at : \\[${NUM}, ${NUM}\\]\\](?:, angle : ${NUM})?\\]\\s*$`).exec(line);
+  if (m) return { kind: "revolve", name: m[1], values: { w: +m[3], h: +m[4], r: r1(+m[5] - +m[3] / 2), a: m[7] === undefined ? 360 : +m[7], cut: m[2] === "revolve-cut" }, f: face("top") };
+  m = new RegExp(`^\\s+([\\w-]+) : (sweep|sweep-cut) \\[circle ${NUM}, \\[\\[0, 0, 0\\], \\[0, ${NUM}, 0\\], \\[${NUM}, \\4, 0\\], \\[\\5, \\4, ${NUM}\\]\\]\\]\\s*$`).exec(line);
+  if (m) return { kind: "sweep", name: m[1], values: { d: +m[3] * 2, a: +m[4], b: +m[5], c: +m[6], cut: m[2] === "sweep-cut" }, f: face("top") };
   m = /^\s+([\w-]+) : (fillet|chamfer) \[("[^"]*"), (-?[\d.]+)\]\s*$/.exec(line);
   if (m) return { kind: m[2], name: m[1], values: { edges: JSON.parse(m[3]), r: +m[4] }, f: face("top") };
   return null;
@@ -1761,6 +1772,8 @@ function editFeature(line) {
 function startBuild(kind, hit, edit) {
   if (!model) { toast("Write or open a model first"); return; }
   if (pm) endBuild(false);
+  // a new feature goes at the end of its part, which a rollback bar above it would hide as it is made: rolled forward
+  if (rollback < Infinity) { setRollback(Infinity); toast("Rolled forward: the new feature goes in after the others"); }
   // a face picked earlier counts only while its part is still in the code (another model, or a part since removed, doesn't)
   if (face && !new RegExp(`^${face.part}\\s*:\\s*part\\b`, "m").test(editor.code)) face = null;
   const cmd = MAKE[kind]; let f = edit ? edit.f : hit ? faceFrom(hit) : face || defaultFace();
@@ -1777,7 +1790,10 @@ function startBuild(kind, hit, edit) {
   if (edit) Object.assign(values, edit.values);
   let before = editor.code; if (edit) { const ls = before.split("\n"); ls.splice(edit.line - 1, 1); before = ls.join("\n"); }
   pm = { kind, cmd, f, values, before, name: edit ? edit.name : freeName(cmd.base, lines), at: edit ? edit.line - 1 : null, was: edit ? editor.code : null };
-  $("#pmTitle").innerHTML = `<span class="ic">${icon(kind === "insert" ? "part" : kind)}</span> ${esc(cmd.title)}`; $("#pmWhere").textContent = cmd.top ? (f.world ? `On the ${f.words}, at ${f.world.join(", ")}` : "At the origin") : `${cmd.needs ? `Repeats ${f.feature}, in ` : "On the "}${f.words}`;
+  // where it goes, in the command's own terms: a face only for what is placed on one (a fillet or a shell works on the
+  // whole part, and "on the top of plate" would send you looking for a face to pick)
+  const onFace = cmd.fields(f).some(x => x[0] === "u");
+  $("#pmTitle").innerHTML = `<span class="ic">${icon(kind === "insert" ? "part" : kind)}</span> ${esc(cmd.title)}`; $("#pmWhere").textContent = cmd.top ? (f.world ? `On the ${f.words}, at ${f.world.join(", ")}` : "At the origin") : cmd.needs ? `Repeats ${f.feature}, in ${f.part}` : onFace ? `On the ${f.words}` : `On ${f.part}${kind === "mirror" && f.feature ? `: the last feature is ${f.feature}` : ""}`;
   if (edit) $("#pmTitle").innerHTML = `<span class="ic">${icon(kind)}</span> ${esc(cmd.title)}: ${esc(edit.name)}`;
   $("#pmFields").innerHTML = cmd.fields(f).map(([k, label, a, b]) => { if (edit && k in values) { if (Array.isArray(a)) b = values[k]; else a = values[k]; }
     if (Array.isArray(a)) return `<label class="f" data-k="${k}"><span>${esc(label)}</span><select data-k="${k}">${a.map(([v, t]) => `<option value="${esc(v)}"${v === b ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
@@ -1828,13 +1844,21 @@ function writeBuild() {
   const shown = cmd.comp || cmd.top ? null : lines[pm.line - 1]; $("#pmCode").textContent = shown ? shown.trim() : ""; $("#pmCode").hidden = !shown;
 }
 // the model rebuilt with the feature as it stands: the PropertyManager says if that went wrong, and what
-function pmCheck() { if (!pm) return; const bad = broken ? broken.message : (model && model.features.find(f => f.failed && f.line === pm.line) || {}).warn; $("#pmNote").innerHTML = bad ? `<b class="bad">This doesn't build:</b> ${esc(String(bad).replace(/^sprout: /, ""))}` : esc(pm.cmd.top ? "OK writes it into the model." : "Drag the numbers in the code afterwards to fine-tune. Enter for OK, Esc to cancel."); }
+// A feature that builds but warns (a hole that misses the body, a fillet too big for its edges) is said here too, as
+// it is set, so the panel's numbers can put it right before OK
+function pmCheck() {
+  if (!pm) return; const bad = broken ? broken.message : (model && model.features.find(f => f.failed && f.line === pm.line) || {}).warn;
+  const odd = !bad && model && pm.line && model.features.find(f => f.warn && !f.failed && f.line === pm.line && f.kind !== "Sketch");
+  $("#pmNote").innerHTML = bad ? `<b class="bad">This doesn't build:</b> ${esc(String(bad).replace(/^sprout: /, ""))}` : odd ? `<b class="bad">Built, but:</b> ${esc(odd.warn)}` : esc(pm.cmd.top ? "OK writes it into the model." : "Drag the numbers in the code afterwards to fine-tune. Enter for OK, Esc to cancel.");
+}
 function endBuild(ok) {
   if (!pm) return; const p = pm; pm = null; $("#pm").hidden = true; $("#tree").style.visibility = "";
   for (const b of document.querySelectorAll("#cmdBtns button.on")) if (!/^(Draw on a Face|Move Component)/.test(b.title)) b.classList.remove("on");
   if (!ok) { undoStack.pop(); editor.setCode(p.was || p.before); rebuild(); toast(`${p.cmd.title} cancelled: the code is as it was`); return; }
   store.set("pide.code." + doc.id, editor.code); rebuild();
+  const said = !broken && p.line && model.features.find(f => f.warn && f.line === p.line && f.kind !== "Sketch");
   if (broken) toast(`${p.cmd.title} kept, but the model doesn't build with it: see the red line`);
+  else if (said) toast(`${p.name} added to ${p.f.part}, line ${p.line}, but ${said.warn}`);
   else toast(p.cmd.comp ? `${p.part} added to the assembly` : p.cmd.top ? `${p.part} made${model.assembly ? " and added where you clicked" : ""}` : `${p.name} added to ${p.f.part}, line ${p.line}`);
   if (p.line) { editor.goLine(p.line, false); setTimeout(() => { const k = [...items].find(([key, it]) => it.line === p.line && /^f:/.test(key)); if (k) select(k[0], true); }, 400); }
   traceNow(p.cmd.top ? `new part ${p.part}` : `${p.name} added to ${p.f.part}`);
@@ -1844,6 +1868,7 @@ $("#pmFields").addEventListener("input", e => {
   pm.values[k] = e.target.type === "checkbox" ? e.target.checked : e.target.type === "number" ? (e.target.value === "" ? 0 : +e.target.value) : e.target.value;
   showFields(); writeBuild();
 });
+$("#pmNote").setAttribute("aria-live", "polite");   // "This doesn't build" and "Built, but" are heard as they change
 $("#pmFields").addEventListener("focusin", e => { if (e.target.type === "number") e.target.select(); });
 $("#pmFields").addEventListener("keydown", e => {
   if (e.target.type !== "number" || !(e.key === "ArrowUp" || e.key === "ArrowDown")) return;
@@ -3496,14 +3521,20 @@ function writeAbove(code) {
   if (at < 0) lines.push(...(lines[lines.length - 1] === "" ? [] : [""]), ...code.replace(/\n$/, "").split("\n"), ""); else lines.splice(at, 0, ...code.replace(/\n$/, "").split("\n"), "");
   editor.setCode(lines.join("\n")); rebuild(); editor.goLine((at < 0 ? lines.length - 2 : at + 1), false);
 }
+// a name for what a file brings in that nothing in the model, and no word of Sprout's, already has: circle.svg must not
+// become a shape called circle (every circle in the model would then be it), nor plate.stl a second plate
+function freeWord(base) {
+  const taken = new Set([...VOCABULARY_WORDS, ...editor.code.split("\n").map(l => (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]).filter(Boolean)]);
+  let word = base, n = 2; while (taken.has(word)) word = base + "-" + n++; return word;
+}
 async function importFile(file) {
   const name = file.name, kind = (name.match(/\.([a-z0-9]+)$/i) || [])[1] || "";
   try {
     if (/^(svg|dxf)$/i.test(kind)) {
       const text = await file.text(), outlines = /^svg$/i.test(kind) ? svgOutlines(text) : dxfOutlines(text), made = outlinesToSprout(name, outlines, name);
-      const taken = new Set(model ? model.names.map(n => n.name) : []); let word = made.word, n = 2; while (taken.has(word)) word = made.word + "-" + n++;
+      const word = freeWord(made.word);
       writeAbove(made.code.split(made.word + " :").join(word + " :").split(`[${made.word},`).join(`[${word},`));
-      toast(`${made.outlines} outline${made.outlines === 1 ? "" : "s"} from ${name} ${made.outlines === 1 ? "is" : "are"} now the shape ${word}${outlines.open ? ` (${outlines.open} open run${outlines.open === 1 ? " was" : "s were"} left out)` : ""}`);
+      toast(`${made.outlines} outline${made.outlines === 1 ? "" : "s"} from ${name} ${made.outlines === 1 ? "is" : "are"} now the shape ${word}${outlines.units ? `, drawn in ${outlines.units} and brought to millimetres` : ""}${outlines.open ? ` (${outlines.open} open run${outlines.open === 1 ? " was" : "s were"} left out)` : ""}`);
       return { word, outlines: made.outlines, open: outlines.open || 0 };
     }
     // a project saved by the schedule-based estimate: written out as Sprout, opened in place of the blank model
@@ -3523,7 +3554,8 @@ async function importFile(file) {
     if (/^(stl|obj)$/i.test(kind)) {
       const mesh = readMesh(await file.arrayBuffer(), name); references.set(name, mesh);
       let kept = true; try { const packed = JSON.stringify({ p: b64(mesh.positions), t: b64(mesh.triangles) }); if (packed.length > 2500000) throw new Error("big"); localStorage.setItem("pide.ref." + name, packed); } catch (e) { kept = false; }
-      const word = name.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^(\d)/, "mesh-$1") || "mesh";
+      const had = (new RegExp(`^\\s*([\\w-]+)\\s*:\\s*reference "${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`, "m").exec(editor.code) || [])[1];   // brought in again: the name it has
+      const word = had || freeWord(name.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^(\d)/, "mesh-$1") || "mesh");
       if (!new RegExp(`reference "${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(editor.code)) writeAbove(`-- ${name}: a mesh brought in as a reference part (${mesh.triangles.length / 3} triangles)\n${word} : reference "${name}"\n`); else rebuild();
       toast(`${name} is in as the reference part ${word}: ${mesh.triangles.length / 3} triangles` + (kept ? "" : ". It is too big to keep in this browser, so it will need bringing in again next time"));
       return { word, triangles: mesh.triangles.length / 3, kept };
@@ -3825,9 +3857,11 @@ document.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && lastRename && editor.code === lastRename.after && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); e.stopPropagation(); undoRename(); }
 }, true);
 function renameName(from, to, yes) {
-  if (!from) { from = prompt("Rename which name?", editor.wordAtCursor() || (selected ? selected.replace(/^\w+:/, "").split("/").pop() : "")); if (!from) return null; }
+  // the name offered is the one the selected thing is written under in the code (body, not Boss-Extrude1)
+  const selName = () => { const it = selected && items.get(selected), l = it && it.line && editor.code.split("\n")[it.line - 1]; return (l && (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]) || (selected ? selected.replace(/^\w+:/, "").split("/").pop() : ""); };
+  if (!from) { from = prompt("Rename which name?", editor.wordAtCursor() || selName()); if (!from) return null; }
   if (!to) { to = prompt(`Rename ${from} to:`, from); if (!to || to === from) return null; }
-  const plan = planRename(editor.code, from, to);
+  const plan = planRename(editor.code, from, to, [...VOCABULARY_WORDS, "else", "with", "collect", "keep", "fold", "each", "times", "range", "match", "cond", "and", "or", "not", "print", "true", "false", "pi"]);
   if (plan.error) { toast(plan.error); return plan; }
   if (!(yes || confirm(renameSummary(plan) + "\n\nRename? (one Undo takes it all back)"))) return null;
   const wasSel = selected; lastRename = { before: editor.code, after: plan.text, from, to }; editor.replaceAll(plan.text); store.set("pide.code." + doc.id, editor.code); rebuild();

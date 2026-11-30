@@ -8,7 +8,8 @@ function pieces(line) {
   const out = []; let i = 0, code = "";
   while (i < line.length) {
     const c = line[i];
-    if (c === '"') { const j = line.indexOf('"', i + 1), end = j < 0 ? line.length : j + 1; if (code) out.push({ code }); code = ""; out.push({ text: line.slice(i, end) }); i = end; continue; }
+    // a quote inside the text (\") does not end it: the name after it is still in the text, and left alone
+    if (c === '"') { let j = i + 1; while (j < line.length && line[j] !== '"') j += line[j] === "\\" ? 2 : 1; const end = Math.min(line.length, j + 1); if (code) out.push({ code }); code = ""; out.push({ text: line.slice(i, end) }); i = end; continue; }
     if (c === "-" && line[i + 1] === "-" && (i === 0 || /\s/.test(line[i - 1]))) { if (code) out.push({ code }); code = ""; out.push({ comment: line.slice(i) }); i = line.length; continue; }
     code += c; i++;
   }
@@ -16,10 +17,13 @@ function pieces(line) {
   return out;
 }
 const defines = (line, name) => new RegExp(`^\\s*${name.replace(/[^\w-]/g, "")}\\s*:`).test(line);
-export function planRename(text, from, to) {
+// reserved: the words Sprout and the modelling vocabulary already have. A thing renamed to one of them would take the
+// word's place everywhere in the model (every extrude would mean the renamed thing), so it is refused
+export function planRename(text, from, to, reserved = []) {
   from = (from || "").trim(); to = (to || "").trim();
-  if (!/^[A-Za-z][\w-]*$/.test(to)) return { error: `${to || "The new name"} is not a name: letters, digits and dashes, starting with a letter` };
+  if (!/^[A-Za-z][\w-]*$/.test(to) || /-$/.test(to)) return { error: `${to || "The new name"} is not a name: letters, digits and dashes, starting with a letter and not ending in a dash` };
   if (from === to) return { error: "The new name is the old one" };
+  if (reserved.includes(to)) return { error: `${to} is a word Sprout already has: renamed to it, your thing would take the word's place everywhere. Pick another name` };
   const lines = text.split("\n"), defs = [], taken = [];
   lines.forEach((l, i) => { if (defines(l, from)) defs.push(i + 1); if (pieces(l).some(p => p.code && WORD(to).test(p.code))) taken.push(i + 1); });
   if (!defs.length) return { error: `Nothing in this model is called ${from}` };

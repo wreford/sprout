@@ -395,14 +395,26 @@ function field(v, name) {
 // a list: a cell of parts with no named fields (a record, such as a line or a feature, has fields)
 const isList = v => v && typeof v === "object" && window.Sprout3.isCell(v) && window.Sprout3.fieldsOf(v).size === 0 && window.Sprout3.partsOf(v).length > 0;
 const parts = v => window.Sprout3.partsOf(v);
-function num(v, what) { if (typeof v === "number" && isFinite(v)) return v; throw new Error(`${what} should be a number, not ${describe(v)}`); }
+// a number an input needs. An input left out arrives as false (the word's default), so that is said as missing; a
+// number written in quotes is text, and said so; a sum that went wrong (0 / 0) is not a number either
+function num(v, what) {
+  if (typeof v === "number" && isFinite(v)) return v;
+  if (v === false || v === undefined) throw Object.assign(new Error(`${what} is missing (a number)`), { missing: true });
+  if (typeof v === "number") throw new Error(`${what} should be a number, not ${v} (a division by 0?)`);
+  throw new Error(`${what} should be a number, not ${describe(v)}${typeof v === "string" && v.trim() && !isNaN(+v) ? ": take the quotes off" : ""}`);
+}
 function point(v, n, what) {
   if (v && typeof v === "object" && "x" in v && "y" in v && !window.Sprout3.isCell(v)) return [v.x, v.y].concat(n === 3 ? [v.z || 0] : []);   // an AxB pair
+  // a point is a list of numbers; anything else (a word, text, one number on its own) is said plainly, not as a crash
+  if (!(v && typeof v === "object" && window.Sprout3.isCell(v))) throw Object.assign(new Error(`${what} should be a point, ${n === 3 ? "[x, y, z]" : "[x, y]"}, not ${v === false || v === undefined ? "nothing" : describe(v)}`), { missing: v === false || v === undefined });
   const p = parts(v).map((x, i) => num(x, `${what}'s ${"xyz"[i]}`));
   while (p.length < n) p.push(0);
   return p.slice(0, n);
 }
-function describe(v) { try { return window.Sprout3.format(v); } catch (e) { return String(v); } }
+// a value as a message shows it: text in its quotes, so "5" and 5, or "top" and top, are not mistaken for each other
+// (Print it and Inspect show values as Sprout prints them: formatted)
+function describe(v) { return typeof v === "string" ? JSON.stringify(v) : formatted(v); }
+function formatted(v) { try { return window.Sprout3.format(v); } catch (e) { return String(v); } }
 function colour(v) {
   if (typeof v === "string") return v;
   if (v && typeof v === "object" && "r" in v && "g" in v && "b" in v) return "#" + [v.r, v.g, v.b].map(c => Math.round(c).toString(16).padStart(2, "0")).join("");
@@ -481,10 +493,10 @@ export function topNames(src) {
 // so printing it whole grows with the whole plan. Deeper than `depth`, a record is […] and a long list is cut, said so.
 function brief(v, depth = 3, budget = { left: 4000 }) {
   const Sp = window.Sprout3;
-  if (!(v && typeof v === "object" && Sp.isCell(v))) { const t = describe(v); budget.left -= t.length; return t; }
+  if (!(v && typeof v === "object" && Sp.isCell(v))) { const t = formatted(v); budget.left -= t.length; return t; }
   if (depth <= 0 || budget.left <= 0) return "[…]";
-  let fields, items; try { fields = [...Sp.fieldsOf(v)]; items = Sp.partsOf(v); } catch (e) { return describe(v); }
-  if (!fields.length && !items.length) return describe(v);
+  let fields, items; try { fields = [...Sp.fieldsOf(v)]; items = Sp.partsOf(v); } catch (e) { return formatted(v); }
+  if (!fields.length && !items.length) return formatted(v);
   const out = [];
   for (const [k, x] of fields) { if (budget.left <= 0 || out.length >= 24) { out.push("…"); break; } out.push(`${k} : ${brief(x, depth - 1, budget)}`); }
   for (let i = 0; i < items.length; i++) { if (budget.left <= 0 || out.length >= 24) { out.push(`… ${items.length - i} more`); break; } out.push(brief(items[i], depth - 1, budget)); }
@@ -549,13 +561,21 @@ export function buildSprout(src, api0) {
   // an assembly: a cell of components (add) and mates
   let pendingAssembly = null;
   const assembly = new Sprout.Native("assembly", nameValue => new Sprout.Native("assembly", cell => {
+    // a second assembly would quietly take the first one's place: one model, one assembly
+    if (pendingAssembly) { const at = src.split("\n").map((l, i) => /^\s*[\w-]+\s*:\s*assembly\b/.test(l) ? i + 1 : 0).filter(Boolean); throw Object.assign(new Error(`a model has one assembly, and this is a second ("${nameValue}" after "${pendingAssembly.name}"): put its components in the first`), { line: at[1] || at[0] || 0 }); }
     pendingAssembly = { name: String(nameValue), cell }; return Sprout.valueCellOf([], new Map([["assembly", String(nameValue)]]));
   }));
   // a component: a part placed in the assembly; its connectors are its fields, for mates (`b pin`)
   let componentCount = 0;
   const add = new Sprout.Native("add", partValue => {
     const entry = pendingParts.find(p => p.value === partValue);
-    if (!entry) throw new Error(`add takes a part, not ${describe(partValue)}`);
+    if (!entry) {
+      // said on its own line: a misspelt part (Sprout noted the miss, and gave false), a part's name in quotes, a number
+      const miss = partValue === false && [...logged].reverse().find(t => /isn't a word|doesn't know/.test(t)), shown = describe(partValue);
+      if (miss) throw Object.assign(new Error(`add takes a part: ${miss.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "")}`), { line: /\(line (\d+)\)/.test(miss) ? +/\(line (\d+)\)/.exec(miss)[1] : 0 });
+      const at = src.split("\n").findIndex(l => l.includes(`add ${shown}`) || l.includes(`add (${shown}`)), named = typeof partValue === "string" && names.some(n => n.name === partValue.trim());
+      throw Object.assign(new Error(`add takes a part, by the name it is given, not ${shown}${named ? `: write add ${partValue.trim()}, without the quotes` : ""}`), { line: at + 1 });
+    }
     const id = ++componentCount, fields = new Map([["component-id", id], ["of", partValue]]);
     for (const [k] of connectorNames(entry)) fields.set(k, Sprout.valueCellOf([], new Map([["component-id", id], ["connector", k]])));
     return Sprout.valueCellOf([], fields);
@@ -610,17 +630,41 @@ export function buildSprout(src, api0) {
       const out = "[" + parts(v).map(text).join(",") + (fields.length ? "|" + fields.filter(([k]) => k !== "+" && k !== "-").map(([k, x]) => k + ":" + text(x)).join(",") : "") + "]";
       seen.delete(v); return out;
     };
-    try { return { key: [entry.name, color, entry.line, [...entry.lines].join(), from.sketches, [...Sprout.fieldsOf(entry.cell)].map(([k, v]) => k + "=" + text(v)).join(";")].join("\u00a7"), shapes }; }
+    // its lines counted from the part's own line, so a line put in or taken out above it (a new number at the top of the
+    // file) moves the part rather than building it again: the build shifts its rows and notes by as many lines
+    try { return { key: [entry.name, color, [...entry.lines].map(([k, l]) => k + ":" + (l - entry.line)).join(), from.sketches, [...Sprout.fieldsOf(entry.cell)].map(([k, v]) => k + "=" + text(v)).join(";")].join("\u00a7"), shapes }; }
     catch (e) { if (e === NO_KEY) return null; throw e; }
   };
 
   // a part made by a word of the vocabulary (a bolt) belongs to the line that named it
   for (const e of pendingParts) if (!e.line) { const hit = [...fileFields].find(([, v]) => v === e.value); if (hit) e.line = lineOfTop(hit[0]); }
+  // two slips a newcomer makes at the top level, each of which builds nothing and would otherwise say nothing: a
+  // feature written outside any part, and a part with no features indented under it
+  const inParts = new Set(); for (const e of pendingParts) for (const [, x] of Sprout.fieldsOf(e.cell)) inParts.add(x);
+  for (const [k, v] of fileFields) {
+    const f = field(v, "feature");
+    if (typeof f === "string" && f !== "connector" && !inParts.has(v)) hint(lineOfTop(k), `${/^[aeiou]/.test(f) ? "an" : "a"} ${f} is made in a part: indent it under one, such as  thing : part "Thing"`);
+    else if (v instanceof Sprout.Native && (v.name === "part" || v.name === "assembly")) hint(lineOfTop(k), v.name === "part" ? "this part has nothing in it: its features go on the lines under it, indented" : "this assembly has nothing in it: its components go on the lines under it, indented (c1 : add a-part)");
+  }
+  // habits from other languages, which Sprout reads as something else without a word, each said on its line: a //
+  // comment, a name given its value with =, a ; at a line's end, and arithmetic read as if * came before +
+  src.split("\n").forEach((raw, i) => {
+    const l = raw.replace(/"(?:[^"\\]|\\.)*"/g, '""'), code = l.replace(/--.*$/, ""), top = /^\S/.test(code);
+    if (/^\s*\/\//.test(l)) hint(i + 1, "a comment starts with --, not //");
+    else if (top && /^[a-z][\w-]*\s*=(?!=)/i.test(code)) hint(i + 1, `a name is given its value with a colon: ${code.trim().replace(/\s*=\s*/, " : ")}`);
+    else if (/;\s*$/.test(code)) hint(i + 1, "Sprout needs no ; at the end of a line");
+    else if (top) {
+      // only sums written out in numbers, as from a calculator (10 + 2 * 3): with names (steps - 1 * going) left to right
+      // is the Sprout way and meant, and brackets of any kind mean the order is chosen already
+      const m = /^[a-z][\w-]*\s*:\s*([^[\]()"]+)$/i.exec(code.trimEnd()), x = m && m[1].trim(), at = x ? x.search(/(^|\s)[\d.]+\s[+-]\s+[\d.]+\s*[*/]\s/) : -1;
+      if (at >= 0) { const op = x.slice(at).search(/[*/]/) + at; hint(i + 1, `Sprout works left to right: this is (${x.slice(0, op).trim()}) ${x.slice(op)}. Brackets if that isn't meant`); }
+    }
+  });
 
   // ---- the parts, each feature in the order written
   for (const entry of pendingParts) {
     partLine = entry.line; api.setLine(partLine);
-    const color = colour(field(entry.cell, "colour")) || colour(field(entry.cell, "color"));
+    const said = colour(field(entry.cell, "colour")) || colour(field(entry.cell, "color")), color = said && typeof CSS !== "undefined" && CSS.supports && !CSS.supports("color", said) ? null : said;
     const P = api.Part(entry.name, { color }), built = new Map();
     made.set(entry.value, P);
     // a part whose cell works out to exactly what it did last time, on the same lines, is taken as it stood
@@ -631,6 +675,8 @@ export function buildSprout(src, api0) {
       continue;
     }
     const hintsFrom = hints.length;
+    // a colour the view can't paint falls back to the palette's; say so on its line, with how one is written
+    if (said && !color) hint(entry.lines.get("colour") || entry.lines.get("color") || entry.line, `"${said}" isn't a colour: write one as #8d949c, or a name such as "steelblue"`);
     if (entry.reference) {
       const mesh = api.reference ? api.reference(entry.reference) : null;
       if (!mesh) throw Object.assign(new Error(`there is no file called ${entry.reference} here: bring it in again with Import`), { line: entry.line });
@@ -654,15 +700,23 @@ export function buildSprout(src, api0) {
       // a field holds a feature, a list of them (made in a loop), or something else (a number, a helper, false)
       const list = field(v, "feature") ? [v] : isList(v) ? parts(v).filter(x => field(x, "feature")) : [];
       list.forEach((x, i) => {
+        const from = api.since ? api.since() : undefined;
         try {
           const rec = feature(P, field(x, "feature"), x, fname, built);
           if (rec) { rec.code = list.length > 1 ? `${fname} ${i + 1}` : fname; built.set(x, rec); }
         } catch (e) {
           // one feature going wrong does not stop the model: it is left out, marked, and the rest is built
-          api.setLine(e.line || fline); P.failed(String(e.message || e)).code = list.length > 1 ? `${fname} ${i + 1}` : fname; api.setLine(fline);
+          api.setLine(e.line || fline); P.failed(String(e.message || e), from).code = list.length > 1 ? `${fname} ${i + 1}` : fname; api.setLine(fline);
         }
       });
       if (list.length > 1) built.set(v, list.map(x => built.get(x)));   // the whole list can be patterned or mirrored too
+    }
+    // a part that made nothing at all: most often a line under it with no name and colon (body extrude [...]), which
+    // Sprout reads as part of the line above; that line is pointed at, else the part's own
+    if (!P.features.length && !Object.keys(P.connectors).length && entry.line) {
+      const ls = src.split("\n"); let at = entry.line, bare = 0;
+      while (at < ls.length && (/^\s+\S/.test(ls[at]) || !ls[at].trim())) { if (!bare && /^\s+[a-z]/i.test(ls[at]) && !/^\s*--/.test(ls[at]) && !/^\s*[\w-]+\s*:/.test(ls[at])) bare = at + 1; at++; }
+      hint(bare || entry.line, bare ? "a feature is written name : what it is, such as  body : extrude [rect [40, 30], 10]" : "this part makes nothing yet: give it a feature on an indented line, such as  body : extrude [rect [40, 30], 10]");
     }
     if (keyed) { const to = api.mark(); Object.assign(P, { cacheKey: keyed.key, recFrom: from.features, recTo: to.features, warnFrom: from.warnings, warnTo: to.warnings, hintsMade: hints.slice(hintsFrom) }); }
   }
@@ -732,7 +786,10 @@ export function buildSprout(src, api0) {
     };
     const connector = ref => {
       const id = field(ref, "component-id"), name = field(ref, "connector"), c = comps.get(id);
-      if (!c) { const miss = [...logged].reverse().find(t => /doesn't know/.test(t)); throw Object.assign(new Error(miss ? `${miss.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "")}: no connector by that name` : `that connector isn't on a component of this assembly`), { line: miss && /\(line (\d+)\)/.test(miss) ? +/\(line (\d+)\)/.exec(miss)[1] : undefined }); }
+      // the connectors there are, by component, so a misspelt one (or one whose name is also a word, such as hole) is
+      // easy to put right
+      const there = () => { const all = [...comps.values()].flatMap(k => Object.keys(k.part.connectors).map(n => `${k.code || k.name} ${n}`)); return all.length ? `: the connectors are ${all.slice(0, 8).join(", ")}${all.length > 8 ? "…" : ""}` : ": no part added above has a connector yet (axis : connector [[0, 0, 0], y])"; };
+      if (!c) { const miss = [...logged].reverse().find(t => /doesn't know/.test(t)); throw Object.assign(new Error(miss ? `${miss.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "")}: no connector by that name${there()}` : `that isn't a connector of a component added above${there()}`), { line: miss && /\(line (\d+)\)/.test(miss) ? +/\(line (\d+)\)/.exec(miss)[1] : undefined }); }
       if (!name) throw new Error(`a mate needs a connector, like b pin, not the whole component`);
       return c.at(name);
     };
@@ -749,13 +806,19 @@ export function buildSprout(src, api0) {
           } else if (field(v, "mate")) {
             const m = field(v, "mate"), o = {};
             if (m === "fixed") {
-              const c = comps.get(field(field(v, "a"), "component-id")); if (!c) throw new Error("fix a component added above");
+              const what = field(v, "a"), c = comps.get(field(what, "component-id"));
+              if (!c) { const verb = field(v, "at") !== undefined ? "set out" : "fix", part = pendingParts.find(p => p.value === what), named = [...comps.values()].filter(x => x.part === made.get(what)).map(x => x.code); throw new Error(part ? `${verb} a component, not the part ${part.name}: by the name its add gave it${named.length ? `, such as ${named[0]}` : " (c1 : add a-part, then fixed c1)"}` : `${verb} a component added above, by its name: fixed c1`); }
               const at = field(v, "at"), turn = field(v, "turn");
-              if (at && at !== false) { c.place = point(at, 3, "where it is fixed"); }
+              if (at && at !== false) { c.place = point(at, 3, "where it is set out"); }
               if (typeof turn === "number" && turn) c.turn = turn;
               A.fixed(c).code = code; return;
             }
             const a = connector(field(v, "a")), b = connector(field(v, "b"));
+            if (a.comp === b.comp) throw new Error(`a mate joins two components, and this one has ${a.comp.code || a.comp.name} on both sides`);
+            // limits the wrong way round, or a value outside them, would be clamped with no word: said on the line
+            { const lo = field(v, "min"), hi = field(v, "max"), at = m === "hinge" ? field(v, "angle") : m === "slider" ? field(v, "at") : undefined, key = m === "hinge" ? "angle" : "at";
+              if (typeof lo === "number" && typeof hi === "number" && lo > hi) hint(fline, `min ${show(lo)} is more than max ${show(hi)}: the joint can't move`);
+              else if (typeof at === "number" && typeof lo === "number" && typeof hi === "number" && (at < lo || at > hi)) hint(fline, `${key} ${show(at)} is outside its limits, ${show(lo)} to ${show(hi)}, so it is held at ${show(at < lo ? lo : hi)}`); }
             { // each side's connector may say what it needs: compare them, key by key
               const side = ref => { const c = comps.get(field(ref, "component-id")), k = field(ref, "connector"), con = c && c.part && c.part.connectors[k]; return [con && con.spec, `${c && c.code ? c.code : c ? c.name : "?"} ${k}`]; };
               const [sa, whoA] = side(field(v, "a")), [sb, whoB] = side(field(v, "b")); compare(code, sa, sb, whoA, whoB, fline);
@@ -798,7 +861,7 @@ export function buildSprout(src, api0) {
               // CPM: as early as what it follows allows, from no earlier than its not-before day, or the first date
               // the plan has (a package or gate above, or the calendar's first holiday's year)
               const days = field(v, "days"); if (typeof days !== "number" || !(days >= 1)) throw new Error("an activity takes so many working days: activity [\"Area\", 10]");
-              if (days !== Math.round(days)) hint(fline, `${code} takes ${days} working days: the schedule counts whole days, so ${Math.round(days)}`);
+              if (days !== Math.round(days)) hint(fline, `${code} takes ${show(days)} working days: the schedule counts whole days, so ${Math.round(days)}`);
               const known = [...A.packages.map(x => x.start), ...A.gates.map(g => g.by)];
               const earliest = p.notBefore !== null ? p.notBefore : known.length ? Math.min(...known) : null;
               if (earliest === null) throw new Error("the first activity needs a day to start from: not-before : 2027-03-01 (or a gate or a dated package above it)");
@@ -932,7 +995,20 @@ export function buildSprout(src, api0) {
     return { name, what: String(field(v, "risk")), ...now, before, mitigation, owner: str("owner"), status, cause: str("cause"), effect: str("effect"), saves: field(v, "saves") === true };
   }
   // ---- one feature
-  function feature(P, kind, v, fname, built) { return makeFeature(P, kind, v, fname, built); }
+  // an input left out is said with the word's inputs, as the editor shows them over the brackets: "depth is missing:
+  // extrude [shape, depth, on : top, …]", so the fix is in the message
+  function feature(P, kind, v, fname, built) {
+    try { return makeFeature(P, kind, v, fname, built); }
+    catch (e) {
+      const word = kind === "revolve" && field(v, "cut") === true ? "revolve-cut" : kind === "sweep" && field(v, "cut") === true ? "sweep-cut" : kind === "mirror" && field(v, "features") === "body" ? "mirror-body" : kind;
+      // ... unless it is "missing" only because a name on this line is one Sprout doesn't know (a typo, or w = 10 above):
+      // then that is the cause, and said first
+      const miss = e && e.missing && [...logged].reverse().find(t => /isn't a word|doesn't know/.test(t) && +((/\(line (\d+)\)/.exec(t) || [])[1]) === LINE_NOW);
+      if (miss) e.message = `${miss.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "")}, so ${e.message}`;
+      else if (e && e.missing && SIGNATURES[word] && !/ \[.*\]$/.test(e.message)) e.message += `: ${word} [${SIGNATURES[word]}]`;
+      throw e;
+    }
+  }
   function makeFeature(P, kind, v, fname, built) {
     const sketchOf = (shapeValue, planeValue) => {
       usedShapes.add(shapeValue);
@@ -952,17 +1028,31 @@ export function buildSprout(src, api0) {
       sk.cutting = false;
       return sk;
     };
-    const failShape = s => { throw new Error(`that should be a shape (rect, circle, slot, polygon or poly), not ${describe(s)}`); };
+    const failShape = s => { throw Object.assign(new Error(`${s === false || s === undefined ? "the shape is missing" : `that should be a shape (rect, circle, slot, polygon or poly), not ${describe(s)}`}`), { missing: s === false || s === undefined }); };
     if (kind === "free-sketch") return sketchOf(v, undefined);
     const opt = k => field(v, k);
-    const sources = list => (isList(list) ? parts(list) : [list]).flatMap(x => { const r = built.get(x); if (!r) throw new Error(`a feature to copy should be one made above in this part`); return r; });
+    // a pattern makes whole copies: a count worked out to 2.5 makes 3, and that is said where the count is
+    const whole = n => { if (typeof n === "number" && n > 1 && n !== Math.round(n)) hint(LINE_NOW, `a pattern makes whole copies: ${+n.toFixed(3)} makes ${Math.round(n)}`); };
+    // what a pattern or mirror copies: features made above in this part, by their names; the names there are, when not
+    const sources = list => (isList(list) ? parts(list) : [list]).flatMap(x => {
+      const r = built.get(x); if (r) return r;
+      const names = [...new Set([...built.values()].flat().map(f => f && f.code && f.code.replace(/ \d+$/, "")).filter(Boolean))];
+      throw new Error(`a feature to copy should be one made above in this part, by its name${names.length ? ` (here: ${names.slice(-6).join(", ")})` : ", and this part has none above it yet"}`);
+    });
     switch (kind) {
       case "extrude": return P.extrude(sketchOf(opt("shape"), opt("on")), num(opt("depth"), "depth"), { mid: opt("centred") === true || opt("mid") === true, reverse: opt("reverse") === true });
       case "cut": return P.cut(sketchOf(opt("shape"), opt("on")), opt("depth") === "through" ? "through" : num(opt("depth"), "depth"), { mid: opt("centred") === true || opt("mid") === true, reverse: opt("reverse") === true });
       case "revolve": return P.revolve(sketchOf(opt("shape"), opt("on")), num(opt("angle"), "angle"), { axis: opt("axis"), cut: opt("cut") === true });
-      case "loft": return P.loft(parts(opt("sections")).map(s => sketchOf(field(s, "shape"), field(s, "on"))));
+      case "loft": {
+        // one section on its own (not in a list) is still one section, and is said as one
+        const ss = opt("sections"), list = field(ss, "shape") !== undefined ? [ss] : isList(ss) ? parts(ss) : [];
+        if (list.length < 2) return P.loft(list);
+        return P.loft(list.map((s, i) => { if (field(s, "shape") === undefined) throw new Error(`a loft's section ${i + 1} should be a section [shape, plane], not ${describe(s)}`); return sketchOf(field(s, "shape"), field(s, "on")); }));
+      }
       case "fillet": case "chamfer": {
-        const e = opt("edges"), edges = typeof e === "string" ? e : parts(e).map(p => point(p, 3, "an edge point"));
+        const e = opt("edges");
+        if (typeof e !== "string" && !isList(e)) throw Object.assign(new Error(`the edges should be a selector, such as "|Y" (upright), ">Y" (top) or "all", or a list of points [x, y, z] near them, not ${e === false || e === undefined ? "nothing" : describe(e)}`), { missing: e === false || e === undefined });
+        const edges = typeof e === "string" ? e : (typeof parts(e)[0] === "number" ? [e] : parts(e)).map(p => point(p, 3, "an edge point"));
         return P[kind](edges, num(opt("size"), kind === "fillet" ? "radius" : "size"));
       }
       case "hole": {
@@ -973,16 +1063,20 @@ export function buildSprout(src, api0) {
       case "pattern": {
         const second = opt("second-direction"), d2 = second || opt("direction-2"), w = second ? "second-" : "", z = second ? "" : "-2";
         if (opt("count") <= 1 && (!d2 || opt(`${w}count${z}`) <= 1)) hint(LINE_NOW, "a pattern of 1 copies nothing");
+        whole(opt("count")); if (d2) whole(opt(`${w}count${z}`));
         return P.linearPattern(sources(opt("features")), direction(opt("direction")), num(opt("count"), "count"), num(opt("spacing"), "spacing"), d2 ? { dir2: direction(d2), count2: num(opt(`${w}count${z}`), `${w}count${z}`), spacing2: num(opt(`${w}spacing${z}`), `${w}spacing${z}`) } : {});
       }
-      case "circular": return P.circularPattern(sources(opt("features")), direction(opt("axis")), num(opt("count"), "count"), { angle: num(opt("angle"), "angle"), center: point(opt("centre"), 3, "centre") });
+      case "circular": if (opt("count") <= 1) hint(LINE_NOW, "a pattern of 1 copies nothing"); whole(opt("count")); return P.circularPattern(sources(opt("features")), direction(opt("axis")), num(opt("count"), "count"), { angle: num(opt("angle"), "angle"), center: point(opt("centre"), 3, "centre") });
       case "mirror": return P.mirror(opt("features") === "body" ? "body" : sources(opt("features")), planeOf(opt("across")));
       case "move-body": return P.moveBody(point(opt("by"), 3, "how far to move"));
       case "turn-body": return P.turnBody(direction(opt("axis")), num(opt("angle"), "angle"), point(opt("about"), 3, "the point to turn about"));
       case "copy-body": return P.copyBody(point(opt("by"), 3, "how far each copy is"), num(opt("count"), "count"));
       case "intersect": return P.intersect(sketchOf(opt("shape"), opt("on")), opt("depth") === "through" ? "through" : num(opt("depth"), "depth"), { mid: opt("centred") === true, reverse: opt("reverse") === true });
       case "shell": { const op = opt("open"); return P.shell(num(opt("thickness"), "the wall thickness"), isList(op) ? parts(op).map(String) : typeof op === "string" ? [op] : []); }
-      case "sweep": return P.sweep(sketchOf(opt("shape"), opt("on")), parts(opt("path")).map(p => point(p, 3, "a point on the path")), { cut: opt("cut") === true });
+      case "sweep": {
+        const path = opt("path"); if (!isList(path)) throw Object.assign(new Error(`a sweep's path should be a list of points [x, y, z], not ${path === false || path === undefined ? "nothing" : describe(path)}`), { missing: path === false || path === undefined });
+        return P.sweep(sketchOf(opt("shape"), opt("on")), parts(path).map(p => point(p, 3, "a point on the path")), { cut: opt("cut") === true });
+      }
       case "rib": return P.rib(planeOf(opt("on")), point(opt("from"), 2, "where the rib's line starts"), point(opt("to"), 2, "where it ends"), num(opt("thickness"), "thickness"));
       case "draft": return P.draft(num(opt("angle"), "angle"), typeof opt("neutral") === "number" ? { neutral: opt("neutral") } : {});
       case "thread": return P.thread(planeOf(opt("on")), point(opt("at"), 2, "the thread's place"), num(opt("diameter"), "diameter"), num(opt("pitch"), "pitch"), num(opt("length"), "length"), { internal: opt("internal") === true });
@@ -992,7 +1086,8 @@ export function buildSprout(src, api0) {
   }
   // a constrained sketch: each point, line and arc made in order, then every rule handed to the solver
   function drawProfile(sk, drawn) {
-    const made = new Map(), get = (v, what) => { const g = made.get(v); if (!g) throw new Error(`${what} should be a point, line or arc drawn above in this profile`); return g; };
+    // a name the profile doesn't have (Sprout noted it and gave false) is named in the message, not only in a note
+    const made = new Map(), get = (v, what) => { const g = made.get(v); if (g) return g; const miss = v === false && [...logged].reverse().find(t => /isn't a word|doesn't know/.test(t)); throw new Error(`${what} should be a point, line or arc drawn above in this profile${miss ? `: ${miss.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "")}` : ""}`); };
     const rules = [];
     const where = linesOf(drawn), back = LINE_NOW;
     for (const [name, v] of window.Sprout3.fieldsOf(drawn)) {
@@ -1019,7 +1114,9 @@ export function buildSprout(src, api0) {
   }
   function planeOf(p) {
     if (p === undefined || p === false) return api.plane("Top", 0);
-    const kind = field(p, "plane"); if (!kind) throw new Error(`that should be a plane (top, front or side), not ${describe(p)}`);
+    const kind = field(p, "plane");
+    if (!kind && typeof p === "string" && ["top", "front", "side", "right"].includes(p.trim().toLowerCase())) throw new Error(`"${p}" in quotes is text, not the plane: write ${p.trim().toLowerCase() === "right" ? "side" : p.trim().toLowerCase()} without the quotes`);
+    if (!kind) throw new Error(`that should be a plane (top, front or side, moved along with + or -: top + 10), not ${describe(p)}`);
     const offset = field(p, "offset") || 0;
     if (kind !== "custom") return api.plane(kind[0].toUpperCase() + kind.slice(1), offset);
     const unit = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };

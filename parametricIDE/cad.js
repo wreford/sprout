@@ -97,6 +97,8 @@ function feature(part, kind, icon, opts = {}) {
   return rec;
 }
 function warn(rec, text) { rec.warn = text; R.warnings.push(`${rec.name}: ${text}`); }
+// what a feature that works on the body says when it comes first: the order of the lines is the order of building
+const NO_BODY = "there is no body yet: put it below a feature that makes one, such as an extrude";
 
 // ===================================================================== sketches
 const segs = r => Math.max(24, Math.min(96, Math.ceil(2 * Math.PI * Math.abs(r) / 1.2 / 4) * 4));
@@ -135,25 +137,34 @@ class Sketch {
     return this;
   }
 
-  // ---- shape helpers: each one is fully defined by its own numbers
+  // ---- shape helpers: each one is fully defined by its own numbers. A size of 0 or less makes no outline at all, and
+  // the feature using it would only say it "added nothing": better to say which number is wrong, here
   rect(w, h, at = [0, 0]) {
+    if (!(w > 0 && h > 0)) throw new Error(`a rectangle's width and height should both be more than 0, not ${fmt(w)} × ${fmt(h)}`);
     const [x, y] = at, a = [x - w / 2, y - h / 2], b = [x + w / 2, y + h / 2];
     return this._shape([[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]],
       [{ a: [a[0], a[1]], b: [b[0], a[1]], text: fmt(w), off: [0, -1] }, { a: [b[0], a[1]], b: [b[0], b[1]], text: fmt(h), off: [1, 0] }], `rectangle ${fmt(w)} × ${fmt(h)}`);
   }
-  circle(r, at = [0, 0]) { return this._shape(circlePts(r, at), [{ a: at, b: [at[0] + r * 0.7071, at[1] + r * 0.7071], text: "Ø" + fmt(2 * r), radial: true }], `circle Ø${fmt(2 * r)}`); }
+  circle(r, at = [0, 0]) {
+    if (!(r > 0)) throw new Error(`a circle's radius should be more than 0, not ${fmt(r)}`);
+    return this._shape(circlePts(r, at), [{ a: at, b: [at[0] + r * 0.7071, at[1] + r * 0.7071], text: "Ø" + fmt(2 * r), radial: true }], `circle Ø${fmt(2 * r)}`); }
   polygon(sides, r, at = [0, 0], turnDeg = 0) {
+    if (!(sides >= 3) || sides !== Math.round(sides)) throw new Error(`a polygon has a whole number of sides, 3 or more, not ${fmt(sides)}`);
+    if (!(r > 0)) throw new Error(`a polygon's radius should be more than 0, not ${fmt(r)}`);
     const pts = []; for (let i = 0; i < sides; i++) { const a = (i / sides + turnDeg / 360) * Math.PI * 2 + Math.PI / 2; pts.push([at[0] + r * Math.cos(a), at[1] + r * Math.sin(a)]); }
     return this._shape(pts, [{ a: at, b: pts[0], text: "R" + fmt(r), radial: true }], `${sides}-sided polygon R${fmt(r)}`);
   }
   slot(length, width, at = [0, 0], turnDeg = 0) {
+    if (!(width > 0) || !(length >= 0)) throw new Error(`a slot's width should be more than 0 and its length 0 or more, not ${fmt(length)} × ${fmt(width)}`);
     const r = width / 2, h = length / 2, n = segs(r) / 2, pts = [];
     for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + i / n * Math.PI; pts.push([h + r * Math.cos(a), r * Math.sin(a)]); }
     for (let i = 0; i <= n; i++) { const a = Math.PI / 2 + i / n * Math.PI; pts.push([-h + r * Math.cos(a), r * Math.sin(a)]); }
     const t = turnDeg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t), place = ([x, y]) => [at[0] + x * c - y * s, at[1] + x * s + y * c];
     return this._shape(pts.map(place), [{ a: place([-h, 0]), b: place([h, 0]), text: fmt(length), off: [-s, c], gap: r }], `slot ${fmt(length)} × ${fmt(width)}`);
   }
-  poly(points) { return this._shape(points.map(p => [+p[0], +p[1]]), [], `outline of ${points.length} points`); }
+  poly(points) {
+    if (points.length < 3) throw new Error(`an outline needs 3 points or more to close round an area, not ${points.length}`);
+    return this._shape(points.map(p => [+p[0], +p[1]]), [], `outline of ${points.length} points`); }
 
   // ---- constrained geometry: points, lines and arcs, then dimensions and relations that the solver satisfies
   point(x, y) { const p = { x, y, fixed: false, i: this.points.length, line: lineHere() }; this.points.push(p); return p; }
@@ -236,7 +247,7 @@ class Sketch {
   // every outline, nested ones become holes: a ring inside one ring is a hole, inside two is solid again
   region() {
     const all = [...this.contours, ...this.loops()].filter(c => c.length >= 3);
-    if (!all.length) throw new Error(`${this.rec.name} has nothing closed to use`);
+    if (!all.length) throw new Error(this.rec.warn === "a profile is not closed" ? "the profile is not closed: each line or arc should start where the one before it ends, and the last end where the first starts" : `${this.rec.name} has nothing closed to use`);
     const within = (c, o) => c.filter(p => insidePoly(p, o)).length >= c.length * 0.9; // overlapping outlines join, nested ones cut
     const depth = all.map((c, i) => all.filter((o, j) => j !== i && within(c, o)).length);
     const union = list => keep(new MF.CrossSection(list.map(ccw), "Positive"));
@@ -342,7 +353,7 @@ function selectEdges(edges, sel, bbox) {
   return String(sel).split(/\s*(?:and|&)\s*/i).reduce((list, term) => {
     const t = term.trim(), m = /^([|><])\s*([xyz])$/i.exec(t);
     if (/^all$/i.test(t)) return list;
-    if (!m) throw new Error(`can't read the edge selector "${term}": try "|Y", ">Y", "<X", "all", joined with "and"`);
+    if (!m) throw new Error(`can't read the edge selector "${term}": "|Y" takes the edges along Y, ">Y" the highest ones, "<Y" the lowest, "all" every one; join them with "and"`);
     const k = "xyz".indexOf(m[2].toLowerCase());
     if (m[1] === "|") return list.filter(e => Math.abs(e.dir[k]) > 0.999);
     const lim = m[1] === ">" ? bbox.max[k] : bbox.min[k];
@@ -372,6 +383,10 @@ function edgeCutter(e, size, round) {
 }
 
 // ===================================================================== parts and their features
+// a pattern's count: whole copies, the original among them. A count of 0 or less copies nothing; NaN is not a count.
+// Past MAX_COPIES a pattern is refused before it starts: 100,000 holes would hold the page for minutes.
+const MAX_COPIES = 1000;
+const copies = n => { if (typeof n !== "number" || isNaN(n)) throw new Error(`a pattern's count should be a number, not ${n}`); return Math.max(1, Math.round(n)); };
 class Part {
   constructor(name, opts = {}) {
     this.name = name; this.color = opts.color || null; this.features = []; this.counts = {}; this.connectors = {};
@@ -391,7 +406,17 @@ class Part {
     return rec;
   }
   // a feature whose code went wrong: it is left out and says why in the tree, and the rest of the model is still built
-  failed(text) { const rec = feature(this, "Failed", "line"); rec.failed = true; warn(rec, text); return rec; }
+  // `from` is where the feature's own rows began: a row it made before going wrong (a half-made Boss-Extrude1 beside
+  // Failed1) is taken out, so the tree shows one row for the one line, and its sketch is kept under the failed row,
+  // where it can still be seen and picked
+  failed(text, from = R.features.length) {
+    const made = R.features.splice(from), sketches = made.filter(f => f.kind === "Sketch");
+    for (const f of made) if (f.kind !== "Sketch") { const i = this.features.indexOf(f); if (i >= 0) this.features.splice(i, 1); if (this.counts[f.kind]) this.counts[f.kind]--; }
+    for (const s of sketches) { s.id = R.features.length; R.features.push(s); }
+    const rec = feature(this, "Failed", "line"); rec.failed = true; warn(rec, text);
+    if (sketches.length) { rec.sketchRec = sketches[0]; for (const s of sketches) s.usedBy = rec; }
+    return rec;
+  }
   // how far the body reaches from a plane, along a direction: enough for a cut or hole to go "through all"
   _reach(pl, dir) {
     if (!this.solid) return 1;
@@ -399,17 +424,28 @@ class Part {
     for (const x of [b.min[0], b.max[0]]) for (const y of [b.min[1], b.max[1]]) for (const z of [b.min[2], b.max[2]]) most = Math.max(most, dot(sub([x, y, z], pl.o), dir));
     return most + 1;
   }
+  // a hole, a cut or a thread starts on its plane and goes in against the plane's normal; a body wholly on the normal's
+  // side is missed altogether. It is the commonest slip (a hole on top, at 0, under a plate 5 thick), so it is said
+  // with the plane that would meet the body's far face
+  _missed(pl, what) {
+    if (!this.solid || this.solid.isEmpty() || this._reach(pl, mulv(pl.n, -1)) > 1 + 1e-6) return null;
+    const far = this._reach(pl, pl.n) - 1; if (!(far > 1e-6)) return null;
+    const word = { Top: "top", Front: "front", Right: "side" }[pl.name], at = (pl.offset || 0) + far;
+    return `${what} goes ${pl.name === "Top" ? "down" : "in"} from the ${pl.label || "plane"} and misses the body, which is all on the other side${word ? `: on its far face it would be on : ${word} + ${fmt(at)}` : ""}`;
+  }
   // put a feature's tool into the part: add it, or take it away
   _apply(rec, tool, op) {
     tool = keep(tool.asOriginal()); R.owner.set(tool.originalID(), rec);
     rec.tool = tool; rec.op = op;
     const before = this.solid ? this.solid.volume() : 0;
     if (op === "add") this.solid = this.solid ? keep(this.solid.add(tool)) : tool;
-    else if (!this.solid) warn(rec, "there is no body yet to cut");
+    else if (!this.solid) warn(rec, "there is no body yet to cut: put it below a feature that makes one, such as an extrude");
     else this.solid = keep(this.solid.subtract(tool));
     const delta = (this.solid ? this.solid.volume() : 0) - before;
     rec.delta = delta; rec.info = (delta >= 0 ? "+" : "−") + fmtVol(Math.abs(delta));
-    if (Math.abs(delta) < 1e-6 && !rec.warn) warn(rec, op === "add" ? "added nothing new" : "removed nothing: does it miss the body?");
+    // a cut that leaves nothing at all is almost never meant: say so, rather than show an empty part with no word why
+    if (op !== "add" && this.solid && before > 0 && this.solid.isEmpty() && !rec.warn) warn(rec, "took away the whole body: is it bigger than the part, or on the wrong plane?");
+    else if (Math.abs(delta) < 1e-6 && !rec.warn) warn(rec, op === "add" ? (tool.isEmpty() ? "made nothing: its shape has no volume" : "added nothing new: it lies inside the body already") : "removed nothing: does it miss the body?");
     note(rec.line, `${rec.name} ${rec.info}`);
     return rec;
   }
@@ -419,7 +455,7 @@ class Part {
   extrude(sk, depth, o = {}) {
     const rec = feature(this, "Boss-Extrude", "extrude", o); this._uses(rec, sk);
     if (rec.rolled) return rec;
-    if (!(depth > 0)) { warn(rec, "depth must be more than 0"); return rec; }
+    if (!(depth > 0)) { warn(rec, depth < 0 ? `a depth of ${fmt(depth)}: depths are more than 0, and reverse : true goes the other way` : "depth must be more than 0"); return rec; }
     let s = keep(sk.region().extrude(depth));
     if (o.mid) s = keep(s.translate([0, 0, -depth / 2])); else if (o.reverse) s = keep(s.translate([0, 0, -depth]));
     return this._apply(rec, keep(s.transform(frameOf(sk.plane))), "add");
@@ -429,6 +465,8 @@ class Part {
     const rec = feature(this, "Cut-Extrude", "cut", o); this._uses(rec, sk);
     if (rec.rolled) return rec;
     const through = depth === "through" || depth === Infinity, pl = sk.plane;
+    if (!through && !(depth > 0)) { warn(rec, depth < 0 ? `a depth of ${fmt(depth)}: depths are more than 0, and reverse : true goes the other way` : "depth must be more than 0, or \"through\""); return rec; }
+    const missed = !through && !o.mid && !o.reverse && this._missed(pl, "the cut"); if (missed) { warn(rec, missed); return rec; }
     const below = through ? this._reach(pl, mulv(pl.n, -1)) : 0, d = through ? below + this._reach(pl, pl.n) : depth;
     let s = keep(sk.region().extrude(d));
     s = keep(s.translate([0, 0, through ? -below : o.mid ? -d / 2 : o.reverse ? 0 : -d]));
@@ -440,7 +478,13 @@ class Part {
     const rec = feature(this, o.cut ? "Cut-Revolve" : "Revolve", o.cut ? "cutrev" : "revolve", o); this._uses(rec, sk);
     if (rec.rolled) return rec;
     const pl = sk.plane, aboutU = o.axis === "u" || o.axis === "x";
+    if (!(angle !== 0 && isFinite(angle))) { warn(rec, "an angle of 0 turns the shape through nothing: 360 is all the way round"); return rec; }
     let cs = sk.region(); if (aboutU) cs = keep(cs.rotate(90));
+    // a shape that reaches across the axis it turns about sweeps through itself: only the side to the right of the axis
+    // (up from it, for axis "u") is turned, so say so rather than hand back half of what was drawn without a word
+    { const b = cs.bounds();
+      if (b.max[0] <= 1e-6) { warn(rec, `the shape is all on the side of the axis that isn't turned: move it across the axis${aboutU ? "" : " (to the right of it, at : [x, …] with x more than 0)"}`); return rec; }
+      if (b.min[0] < -1e-6) warn(rec, `the shape crosses the axis it turns about: only the part of it on one side is turned (move it clear with at)`); }
     const s = keep(cs.revolve(96, Math.min(360, Math.abs(angle))));
     const m = aboutU ? mat.basis(mulv(pl.v, -1), mulv(pl.n, -1), pl.u, pl.o) : mat.basis(pl.u, mulv(pl.n, -1), pl.v, pl.o);
     return this._apply(rec, keep(s.transform(m)), o.cut ? "sub" : "add");
@@ -448,8 +492,8 @@ class Part {
   // a smooth skin through cross-sections, one sketch each, in order: each neighbouring pair is joined by the convex
   // hull around both, so every section should be convex. Good for saddles, grips, hulls and handles.
   loft(sections, o = {}) {
+    if (!Array.isArray(sections) || sections.length < 2) throw new Error(`a loft runs between two sections or more, each a shape on a plane: loft [[section [circle 20, top], section [rect [30, 30], top + 50]]], not ${Array.isArray(sections) ? sections.length : "no list"}`);
     const rec = feature(this, "Loft", "loft", o);
-    if (!Array.isArray(sections) || sections.length < 2) throw new Error("loft needs a list of two or more sketches");
     sections.forEach((sk, i) => { if (!(sk instanceof Sketch)) throw new Error("loft: every section must be a sketch"); if (i === 0) rec.sketchRec = sk.rec; sk.rec.usedBy = rec; });
     if (rec.rolled) return rec;
     const rings = sections.map(sk => [...sk.contours, ...sk.loops()].flat().map(p => onPlane(sk.plane, p)));
@@ -462,11 +506,23 @@ class Part {
   _edgeFeature(kind, icon, sel, size, round, o) {
     const rec = feature(this, kind, icon, o);
     if (rec.rolled) return rec;
-    if (!this.solid) { warn(rec, "there is no body yet"); return rec; }
-    if (!(size > 0)) { warn(rec, "size must be more than 0"); return rec; }
-    const all = straightEdges(this.solid).filter(e => e.convex && e.length > size * 0.5), picked = selectEdges(all, sel, this.solid.boundingBox());
+    if (!this.solid) { warn(rec, NO_BODY); return rec; }
+    const what = round ? "radius" : "size";
+    if (!(size > 0)) { warn(rec, `a ${kind.toLowerCase()}'s ${what} must be more than 0`); return rec; }
+    // a selector that can't be read is said on this feature's own row (not as a second, failed one)
+    const outer = straightEdges(this.solid).filter(e => e.convex), bbox = this.solid.boundingBox(), said = JSON.stringify(typeof sel === "function" ? "that test" : sel);
+    let picked; try { picked = selectEdges(outer.filter(e => e.length > size * 0.5), sel, bbox); } catch (err) { warn(rec, err.message); return rec; }
     rec.edges = picked.map(e => [e.a, e.b]);
-    if (!picked.length) { warn(rec, `no edges matched ${JSON.stringify(typeof sel === "function" ? "that test" : sel)}`); return rec; }
+    if (!picked.length) {
+      // edges the selector does find, but too short for this size, are named, so the fix (a smaller size) is plain
+      const short = selectEdges(outer, sel, bbox);
+      warn(rec, short.length ? `the ${short.length} edge${short.length > 1 ? "s" : ""} matching ${said} ${short.length > 1 ? "are" : "is"} ${fmt(Math.max(...short.map(e => e.length)))} long at most: a ${what} of ${fmt(size)} is too big for them` : `no edges matched ${said}: "|Y" takes the upright edges, ">Y" the top ones, "<Y" the bottom ones, "all" every one`);
+      return rec;
+    }
+    // a size as big as a face it meets would take the face away whole: refused, with the most it can be
+    const room = e => Math.min(...[e.t1, e.t2].map(t => { let most = 0; for (const x of [bbox.min[0], bbox.max[0]]) for (const y of [bbox.min[1], bbox.max[1]]) for (const z of [bbox.min[2], bbox.max[2]]) most = Math.max(most, dot(sub([x, y, z], e.a), t)); return most; }));
+    const tight = Math.min(...picked.map(room));
+    if (size >= tight - 1e-6) { warn(rec, `a ${what} of ${fmt(size)} is as big as the faces it meets (${fmt(tight)} across): make it less than ${fmt(tight)}`); return rec; }
     const tool = keep(MF.Manifold.union(picked.map(e => edgeCutter(e, size, round))));
     this._apply(rec, tool, "sub");
     rec.info = `${picked.length} edge${picked.length > 1 ? "s" : ""} · ${round ? "R" : ""}${fmt(size)}`; R.lineNotes.set(rec.line, [`${rec.name} ${rec.info}`]);
@@ -478,7 +534,12 @@ class Part {
   hole(pl, points, dia, o = {}) {
     const rec = feature(this, "Hole", "hole", o);
     if (rec.rolled) return rec;
-    const p = plane(pl), list = typeof points[0] === "number" ? [points] : points, depth = o.depth && o.depth !== "through" ? o.depth : this._reach(p, mulv(p.n, -1));
+    const p = plane(pl), list = typeof points[0] === "number" ? [points] : points;
+    if (!(dia > 0)) { warn(rec, `a hole's diameter should be more than 0, not ${fmt(dia)}`); return rec; }
+    if (o.depth !== undefined && o.depth !== "through" && !(o.depth > 0)) { warn(rec, `a hole's depth should be more than 0, or "through", not ${fmt(o.depth)}`); return rec; }
+    if (o.cbore && !(o.cbore[0] > dia && o.cbore[1] > 0)) { warn(rec, `a counterbore is [diameter, depth], wider than the hole (Ø${fmt(dia)}) and more than 0 deep, not [${o.cbore.map(x => fmt(x)).join(", ")}]`); return rec; }
+    const missed = this._missed(p, "the hole"); if (missed) { warn(rec, missed); rec.info = `${list.length} × Ø${fmt(dia)}`; return rec; }
+    const depth = o.depth && o.depth !== "through" ? o.depth : this._reach(p, mulv(p.n, -1));
     const one = (d, h) => keep(MF.Manifold.cylinder(h + 0.05, d / 2, d / 2, segs(d / 2)));
     const tools = list.map(([u, v]) => {
       let t = keep(one(dia, depth).translate([0, 0, -depth]));
@@ -493,7 +554,8 @@ class Part {
     const rec = feature(this, kind, icon, o), list = Array.isArray(src) ? src : [src];
     if (rec.rolled) return rec;
     const bad = list.find(s => !s || !s.tool);
-    if (bad) { warn(rec, "pattern a feature that made geometry (keep what extrude, cut, hole … return)"); return rec; }
+    if (bad) { warn(rec, bad && bad.name ? `${bad.code || bad.name} made nothing to copy${bad.rolled ? " (it is rolled back)" : bad.warn ? ` (${bad.warn.split(":")[0]})` : ""}` : "pattern a feature that made geometry (keep what extrude, cut, hole … return)"); return rec; }
+    if (!places.length) { warn(rec, "makes no copies: a count of 2 or more makes copies"); return rec; }
     const copies = [];
     for (const s of list) for (const m of places) copies.push(keep(s.tool.transform(m)));
     rec.source = list.map(s => s.name).join(", ");
@@ -504,12 +566,14 @@ class Part {
   }
   // copies of a feature in a row (and with dir2, a grid)
   linearPattern(src, dir, count, spacing, o = {}) {
-    const d1 = axisOf(dir), d2 = o.dir2 ? axisOf(o.dir2) : null, n2 = d2 ? o.count2 || 1 : 1, places = [];
+    count = copies(count); const d1 = axisOf(dir), d2 = o.dir2 ? axisOf(o.dir2) : null, n2 = d2 ? copies(o.count2 || 1) : 1, places = [];
+    if (count * n2 > MAX_COPIES) throw new Error(`${count * n2} copies is more than a pattern makes (${MAX_COPIES}): a few hundred holes or bosses already take a while to build`);
     for (let i = 0; i < count; i++) for (let j = 0; j < n2; j++) if (i || j) places.push(mat.move(add(mulv(d1, i * spacing), d2 ? mulv(d2, j * (o.spacing2 || 0)) : [0, 0, 0])));
     return this._copyFeature("LPattern", "lpattern", src, places, o);
   }
   // copies of a feature turned about an axis through `center`; a full turn spaces them evenly
   circularPattern(src, axis, count, o = {}) {
+    count = copies(count); if (count > MAX_COPIES) throw new Error(`${count} copies is more than a pattern makes (${MAX_COPIES}): a few hundred holes or bosses already take a while to build`);
     const total = o.angle || 360, step = total >= 360 ? total / count : total / Math.max(1, count - 1), places = [];
     for (let i = 1; i < count; i++) places.push(mat.turn(axisOf(axis), step * i, o.center || [0, 0, 0]));
     return this._copyFeature("CirPattern", "cpattern", src, places, o);
@@ -520,7 +584,7 @@ class Part {
     const m = [1 - 2 * n[0] * n[0], -2 * n[1] * n[0], -2 * n[2] * n[0], 0, -2 * n[0] * n[1], 1 - 2 * n[1] * n[1], -2 * n[2] * n[1], 0, -2 * n[0] * n[2], -2 * n[1] * n[2], 1 - 2 * n[2] * n[2], 0, k * n[0], k * n[1], k * n[2], 1];
     if (src === "body") {
       const rec = feature(this, "Mirror", "mirror", o); if (rec.rolled) return rec;
-      if (!this.solid) { warn(rec, "there is no body yet"); return rec; }
+      if (!this.solid) { warn(rec, NO_BODY); return rec; }
       rec.source = "body"; const r = this._apply(rec, keep(this.solid.transform(m)), "add"); rec.info = "body across " + p.label; return r;
     }
     const r = this._copyFeature("Mirror", "mirror", src, [m], o); if (!r.warn) { r.info = `${r.source} across ${p.label}`; R.lineNotes.set(r.line, [`${r.name} ${r.info}`]); }
@@ -529,19 +593,22 @@ class Part {
   // the body so far, as a whole: moved, turned about an axis, copied along, or kept only where a shape's solid covers it
   _body(kind, icon, info, make) {
     const rec = feature(this, kind, icon); if (rec.rolled) return rec;
-    if (!this.solid) { warn(rec, "there is no body yet"); return rec; }
+    if (!this.solid) { warn(rec, NO_BODY); return rec; }
     this.solid = keep(make(this.solid)); rec.info = info; note(rec.line, `${rec.name} ${info}`); return rec;
   }
   moveBody(by) { return this._body("Move", "lpattern", `by ${by.map(v => fmt(v)).join(", ")}`, s => s.translate(by)); }
   turnBody(axis, deg, about = [0, 0, 0]) { return this._body("Turn", "cpattern", `${fmt(deg)}°`, s => s.transform(mat.turn(axisOf(axis), deg, about))); }
   copyBody(by, count = 1) {
     const n = Math.max(1, Math.min(200, Math.round(count)));
-    return this._body("Copy", "lpattern", `${n} cop${n === 1 ? "y" : "ies"}, each ${by.map(v => fmt(v)).join(", ")} on`, s => { let all = s; for (let k = 1; k <= n; k++) all = keep(all.add(keep(s.translate(by.map(v => v * k))))); return all; });
+    const rec = this._body("Copy", "lpattern", `${n} cop${n === 1 ? "y" : "ies"}, each ${by.map(v => fmt(v)).join(", ")} on`, s => { let all = s; for (let k = 1; k <= n; k++) all = keep(all.add(keep(s.translate(by.map(v => v * k))))); return all; });
+    // the count was cut down or rounded: said, so the number in the code and the copies in the view never disagree quietly
+    if (!rec.warn && n !== count) warn(rec, count > 200 ? `makes 200 copies at most, not ${fmt(count)}` : `makes whole copies: ${n}, not ${fmt(count)}`);
+    return rec;
   }
   intersect(sk, depth = "through", o = {}) {
     const rec = feature(this, "Intersect", "cut", o); this._uses(rec, sk);
     if (rec.rolled) return rec;
-    if (!this.solid) { warn(rec, "there is no body yet"); return rec; }
+    if (!this.solid) { warn(rec, NO_BODY); return rec; }
     const through = depth === "through" || depth === Infinity, pl = sk.plane, below = through ? this._reach(pl, mulv(pl.n, -1)) : 0, d = through ? below + this._reach(pl, pl.n) : depth;
     let s = keep(sk.region().extrude(d)); s = keep(s.translate([0, 0, through ? -below : o.mid ? -d / 2 : o.reverse ? -d : 0]));
     const before = this.solid.volume(); this.solid = keep(this.solid.intersect(keep(s.transform(frameOf(pl)))));
@@ -558,7 +625,9 @@ class Part {
     if (!this.solid) { warn(rec, "there is no body yet to hollow"); return rec; }
     if (!(t > 0)) { warn(rec, "the wall thickness must be more than 0"); return rec; }
     const OPEN = { top: [0, 1, 0], bottom: [0, -1, 0], front: [0, 0, 1], back: [0, 0, -1], right: [1, 0, 0], left: [-1, 0, 0] };
-    const outs = (open || []).map(f => { const n = OPEN[String(f).toLowerCase()]; if (!n) throw new Error(`shell opens top, bottom, front, back, left or right, not ${f}`); return n; });
+    const odd = (open || []).find(f => !OPEN[String(f).toLowerCase()]);
+    if (odd !== undefined) { warn(rec, `shell opens top, bottom, front, back, left or right, not ${odd}: open : ["top"]`); return rec; }
+    const outs = (open || []).map(f => OPEN[String(f).toLowerCase()]);
     const dirs = []; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) dirs.push(unit([x, y, z]));
     // an open face puts no limit that way: the inside runs out through it
     const keepDirs = dirs.filter(d => !outs.some(n => dot(d, n) > 0.1));
@@ -574,8 +643,10 @@ class Part {
   // round the profile at its two ends, and each bend is filled. A convex profile (circle, rectangle, slot) sweeps
   // exactly; a hollow one is swept full (sweep a cut of the inside after, for a pipe).
   sweep(sk, path, o = {}) {
+    // a point written twice in a row is a run of no length, with no direction to sweep along: it is passed over
+    if (Array.isArray(path)) path = path.filter((p, i) => i === 0 || len(sub(p, path[i - 1])) > 1e-9);
+    if (!Array.isArray(path) || path.length < 2) throw new Error("sweep needs a path of two or more different points [x, y, z]: sweep [circle 5, [[0, 0, 0], [0, 100, 0]]]");
     const rec = feature(this, o.cut ? "Cut-Sweep" : "Sweep", "sweep", o); this._uses(rec, sk); if (rec.rolled) return rec;
-    if (!Array.isArray(path) || path.length < 2) throw new Error("sweep needs a path of two or more points [x, y, z]");
     const prof = [...sk.contours, ...sk.loops()].flat(); if (prof.length < 3) { warn(rec, "the profile has no area"); return rec; }
     let x = null; const rings = [];
     for (let i = 0; i + 1 < path.length; i++) {
@@ -609,7 +680,7 @@ class Part {
   // draws out of a mould; the neutral plane (where nothing moves) is the bottom. Exact for walls square to X and Z.
   draft(angle, o = {}) {
     const rec = feature(this, "Draft", "draft", o); if (rec.rolled) return rec;
-    if (!this.solid) { warn(rec, "there is no body yet"); return rec; }
+    if (!this.solid) { warn(rec, NO_BODY); return rec; }
     if (!(angle > 0 && angle < 45)) { warn(rec, "a draft angle is between 0 and 45 degrees"); return rec; }
     const bb = this.solid.boundingBox(), cx = (bb.min[0] + bb.max[0]) / 2, cz = (bb.min[2] + bb.max[2]) / 2, y0 = o.neutral !== undefined ? o.neutral : bb.min[1], k = Math.tan(angle * Math.PI / 180);
     const before = this.solid.volume();
@@ -623,6 +694,8 @@ class Part {
     const rec = feature(this, o.internal ? "Thread (internal)" : "Thread", "thread", o); if (rec.rolled) return rec;
     if (!this.solid) { warn(rec, "there is no body yet to thread"); return rec; }
     if (!(dia > 0 && pitch > 0 && length > 0)) { warn(rec, "a thread needs a diameter, a pitch and a length, all more than 0"); return rec; }
+    if (pitch * 2 > length) { warn(rec, `a pitch of ${fmt(pitch)} over a length of ${fmt(length)} makes less than two turns: is the pitch the third number and the length the fourth?`); return rec; }
+    { const missed = this._missed(plane(pl), "the thread"); if (missed) { warn(rec, missed); return rec; } }
     const depth = 0.6134 * pitch, r = dia / 2, n = Math.max(48, segs(r)), rings = Math.ceil(length / pitch * 12);
     // a cylinder with many rings, its surface moved in and out along a helix: the thread's root at r - depth
     const core = keep(keep(keep(MF.CrossSection.circle(o.internal ? r : r, n)).extrude(length, rings)).warp(v => {
@@ -717,15 +790,20 @@ function topNames(code) {
   return out;
 }
 const compile = body => new Function(...API_NAMES, body + "\n//# sourceURL=model.js");
-function calibrate() { try { const s = compile("return new Error().stack")(); const m = /model\.js:(\d+)/.exec(s); if (m) LINE_OFFSET = +m[1] - 1; } catch (e) {} }
+// once: the offset is the engine's, and does not change between builds (it compiled a throwaway function every build)
+function calibrate() { if (calibrate.done) return; calibrate.done = true; try { const s = compile("return new Error().stack")(); const m = /model\.js:(\d+)/.exec(s); if (m) LINE_OFFSET = +m[1] - 1; } catch (e) {} }
 
-function meshOf(solid) {
+// lazy: a feature's tool is only drawn when it is hovered or selected, so its sharp edges (the dearest part of a mesh)
+// are found the first time they are asked for, not for every feature on every build
+function meshOf(solid, lazy = false) {
   const m = solid.getMesh(), stride = m.numProp, nv = m.vertProperties.length / stride, pos = new Float32Array(nv * 3);
   for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = m.vertProperties[i * stride + k];
   const runs = []; for (let i = 0; i < m.runOriginalID.length; i++) runs.push({ from: m.runIndex[i] / 3, to: m.runIndex[i + 1] / 3, rec: R.owner.get(m.runOriginalID[i]) || null });
-  const tri = new Uint32Array(m.triVerts), edges = sharpEdges(pos, tri), lines = new Float32Array(edges.length * 6);
-  edges.forEach((e, i) => lines.set([...e.a, ...e.b], i * 6));
-  return { pos, tri, runs, lines };
+  const tri = new Uint32Array(m.triVerts), edgesOf = () => { const edges = sharpEdges(pos, tri), lines = new Float32Array(edges.length * 6); edges.forEach((e, i) => lines.set([...e.a, ...e.b], i * 6)); return lines; };
+  if (!lazy) return { pos, tri, runs, lines: edgesOf() };
+  let lines = null; const out = { pos, tri, runs };
+  Object.defineProperty(out, "lines", { enumerable: true, get: () => lines || (lines = edgesOf()) });
+  return out;
 }
 const boxOf = s => { const b = s.boundingBox(); return { min: [...b.min], max: [...b.max] }; };
 
@@ -742,7 +820,7 @@ export function run(code, opts = {}) {
   calibrate();
   R = { features: [], parts: [], assembly: null, trash: [], owner: new Map(), lineNotes: new Map(), warnings: [], counts: {}, rollback: opts.rollback ?? Infinity };
   // the model is a Sprout program (sprout-model.js); the words it uses make these
-  const api = { Part: (name, o) => new Part(name, o), Sketch: pl => new Sketch(pl), plane, Assembly: name => new Assembly(name), setLine, reference: name => references.get(name) || null };
+  const api = { Part: (name, o) => new Part(name, o), Sketch: pl => new Sketch(pl), plane, Assembly: name => new Assembly(name), setLine, reference: name => references.get(name) || null, since: () => R.features.length };
   // keeping parts between builds: off when rolled back, or when asked for a build from scratch
   const keeping = R.rollback === Infinity && !opts.fresh; buildNo++; let reused = 0;
   if (keeping) Object.assign(api, {
@@ -751,6 +829,18 @@ export function run(code, opts = {}) {
     // take a kept part as it stood: its rows go back in the tree in order, its notes back on their lines
     reuse(part, e) {
       e.used = buildNo; reused++;
+      // the part has moved up or down the file (a line put in above it): every line it names moves with it
+      const d = part.line - e.line0;
+      if (d && e.line0) {
+        const move = x => { if (x && x.line) x.line += d; };
+        for (const f of e.recs) { move(f); for (const k of ["dims", "points", "rules", "glyphs"]) for (const x of f[k] || []) move(x); }
+        for (const c of Object.values(e.connectors)) move(c);
+        for (const h of e.hints) move(h);
+        e.notes = e.notes.map(([line, texts]) => [line + d, texts]);
+        for (const k of ["saysLine", "sourceLine"]) if (e.says[k]) e.says[k] += d;
+        if (e.says.price) e.says.price = { ...e.says.price, line: e.says.price.line + d };
+        e.line0 = part.line;
+      }
       for (const f of e.recs) { f.id = R.features.length; f.rolled = false; if (f.part) f.part = part; R.features.push(f); }
       part.features = e.partFeatures; part.connectors = e.connectors; part.frozen = e.plain;
       for (const [line, texts] of e.notes) R.lineNotes.set(line, texts.slice());
@@ -771,7 +861,7 @@ export function run(code, opts = {}) {
     }));
     for (const f of R.features) {
       if (f.frozen) continue;   // kept from the build before, already worked out
-      if (f.tool) { const t = f.tool; f.toolMesh = meshOf(t); delete f.tool; }
+      if (f.tool) { const t = f.tool; f.toolMesh = meshOf(t, true); delete f.tool; }
       if (f.kind === "Sketch") {
         const sk = f.sketch;
         try { sk.solve(); } catch (e) {}
@@ -797,7 +887,7 @@ export function run(code, opts = {}) {
         const recs = R.features.slice(p.recFrom, p.recTo), lines = linesOf(recs); lines.add(p.line); for (const c of Object.values(p.connectors)) if (c.line) lines.add(c.line);
         for (const f of recs) { f.frozen = true; f.sketch = null; }
         const q = parts[i];
-        partCache.set(p.cacheKey, { used: buildNo, recs, partFeatures: p.features, connectors: p.connectors, plain: { mesh: q.mesh, volume: q.volume, area: q.area, bbox: q.bbox, genus: q.genus },
+        partCache.set(p.cacheKey, { used: buildNo, line0: p.line, recs, partFeatures: p.features, connectors: p.connectors, plain: { mesh: q.mesh, volume: q.volume, area: q.area, bbox: q.bbox, genus: q.genus },
           notes: [...R.lineNotes].filter(([line]) => lines.has(line)).map(([line, texts]) => [line, texts.slice()]), warnings: R.warnings.slice(p.warnFrom, p.warnTo), sketches: recs.filter(f => f.kind === "Sketch").length, hints: p.hintsMade || [], says: { kind: p.kind, tag: p.tag, spec: p.spec, saysLine: p.saysLine, price: p.price, source: p.source, sourceLine: p.sourceLine } });
       });
       for (const [k, e] of partCache) if (e.used !== buildNo) partCache.delete(k);
