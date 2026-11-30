@@ -790,15 +790,20 @@ function topNames(code) {
   return out;
 }
 const compile = body => new Function(...API_NAMES, body + "\n//# sourceURL=model.js");
-function calibrate() { try { const s = compile("return new Error().stack")(); const m = /model\.js:(\d+)/.exec(s); if (m) LINE_OFFSET = +m[1] - 1; } catch (e) {} }
+// once: the offset is the engine's, and does not change between builds (it compiled a throwaway function every build)
+function calibrate() { if (calibrate.done) return; calibrate.done = true; try { const s = compile("return new Error().stack")(); const m = /model\.js:(\d+)/.exec(s); if (m) LINE_OFFSET = +m[1] - 1; } catch (e) {} }
 
-function meshOf(solid) {
+// lazy: a feature's tool is only drawn when it is hovered or selected, so its sharp edges (the dearest part of a mesh)
+// are found the first time they are asked for, not for every feature on every build
+function meshOf(solid, lazy = false) {
   const m = solid.getMesh(), stride = m.numProp, nv = m.vertProperties.length / stride, pos = new Float32Array(nv * 3);
   for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) pos[i * 3 + k] = m.vertProperties[i * stride + k];
   const runs = []; for (let i = 0; i < m.runOriginalID.length; i++) runs.push({ from: m.runIndex[i] / 3, to: m.runIndex[i + 1] / 3, rec: R.owner.get(m.runOriginalID[i]) || null });
-  const tri = new Uint32Array(m.triVerts), edges = sharpEdges(pos, tri), lines = new Float32Array(edges.length * 6);
-  edges.forEach((e, i) => lines.set([...e.a, ...e.b], i * 6));
-  return { pos, tri, runs, lines };
+  const tri = new Uint32Array(m.triVerts), edgesOf = () => { const edges = sharpEdges(pos, tri), lines = new Float32Array(edges.length * 6); edges.forEach((e, i) => lines.set([...e.a, ...e.b], i * 6)); return lines; };
+  if (!lazy) return { pos, tri, runs, lines: edgesOf() };
+  let lines = null; const out = { pos, tri, runs };
+  Object.defineProperty(out, "lines", { enumerable: true, get: () => lines || (lines = edgesOf()) });
+  return out;
 }
 const boxOf = s => { const b = s.boundingBox(); return { min: [...b.min], max: [...b.max] }; };
 
@@ -824,6 +829,18 @@ export function run(code, opts = {}) {
     // take a kept part as it stood: its rows go back in the tree in order, its notes back on their lines
     reuse(part, e) {
       e.used = buildNo; reused++;
+      // the part has moved up or down the file (a line put in above it): every line it names moves with it
+      const d = part.line - e.line0;
+      if (d && e.line0) {
+        const move = x => { if (x && x.line) x.line += d; };
+        for (const f of e.recs) { move(f); for (const k of ["dims", "points", "rules", "glyphs"]) for (const x of f[k] || []) move(x); }
+        for (const c of Object.values(e.connectors)) move(c);
+        for (const h of e.hints) move(h);
+        e.notes = e.notes.map(([line, texts]) => [line + d, texts]);
+        for (const k of ["saysLine", "sourceLine"]) if (e.says[k]) e.says[k] += d;
+        if (e.says.price) e.says.price = { ...e.says.price, line: e.says.price.line + d };
+        e.line0 = part.line;
+      }
       for (const f of e.recs) { f.id = R.features.length; f.rolled = false; if (f.part) f.part = part; R.features.push(f); }
       part.features = e.partFeatures; part.connectors = e.connectors; part.frozen = e.plain;
       for (const [line, texts] of e.notes) R.lineNotes.set(line, texts.slice());
@@ -844,7 +861,7 @@ export function run(code, opts = {}) {
     }));
     for (const f of R.features) {
       if (f.frozen) continue;   // kept from the build before, already worked out
-      if (f.tool) { const t = f.tool; f.toolMesh = meshOf(t); delete f.tool; }
+      if (f.tool) { const t = f.tool; f.toolMesh = meshOf(t, true); delete f.tool; }
       if (f.kind === "Sketch") {
         const sk = f.sketch;
         try { sk.solve(); } catch (e) {}
@@ -870,7 +887,7 @@ export function run(code, opts = {}) {
         const recs = R.features.slice(p.recFrom, p.recTo), lines = linesOf(recs); lines.add(p.line); for (const c of Object.values(p.connectors)) if (c.line) lines.add(c.line);
         for (const f of recs) { f.frozen = true; f.sketch = null; }
         const q = parts[i];
-        partCache.set(p.cacheKey, { used: buildNo, recs, partFeatures: p.features, connectors: p.connectors, plain: { mesh: q.mesh, volume: q.volume, area: q.area, bbox: q.bbox, genus: q.genus },
+        partCache.set(p.cacheKey, { used: buildNo, line0: p.line, recs, partFeatures: p.features, connectors: p.connectors, plain: { mesh: q.mesh, volume: q.volume, area: q.area, bbox: q.bbox, genus: q.genus },
           notes: [...R.lineNotes].filter(([line]) => lines.has(line)).map(([line, texts]) => [line, texts.slice()]), warnings: R.warnings.slice(p.warnFrom, p.warnTo), sketches: recs.filter(f => f.kind === "Sketch").length, hints: p.hintsMade || [], says: { kind: p.kind, tag: p.tag, spec: p.spec, saysLine: p.saysLine, price: p.price, source: p.source, sourceLine: p.sourceLine } });
       });
       for (const [k, e] of partCache) if (e.used !== buildNo) partCache.delete(k);

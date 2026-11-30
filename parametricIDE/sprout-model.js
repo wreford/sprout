@@ -621,7 +621,9 @@ export function buildSprout(src, api0) {
       const out = "[" + parts(v).map(text).join(",") + (fields.length ? "|" + fields.filter(([k]) => k !== "+" && k !== "-").map(([k, x]) => k + ":" + text(x)).join(",") : "") + "]";
       seen.delete(v); return out;
     };
-    try { return { key: [entry.name, color, entry.line, [...entry.lines].join(), from.sketches, [...Sprout.fieldsOf(entry.cell)].map(([k, v]) => k + "=" + text(v)).join(";")].join("\u00a7"), shapes }; }
+    // its lines counted from the part's own line, so a line put in or taken out above it (a new number at the top of the
+    // file) moves the part rather than building it again: the build shifts its rows and notes by as many lines
+    try { return { key: [entry.name, color, [...entry.lines].map(([k, l]) => k + ":" + (l - entry.line)).join(), from.sketches, [...Sprout.fieldsOf(entry.cell)].map(([k, v]) => k + "=" + text(v)).join(";")].join("\u00a7"), shapes }; }
     catch (e) { if (e === NO_KEY) return null; throw e; }
   };
 
