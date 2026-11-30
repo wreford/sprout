@@ -5,7 +5,7 @@ import { forecast } from "./schedule.js";
 import { costSpread } from "./estimate.js";
 
 onmessage = ({ data }) => {
-  const { id, kind, input, runs, seed } = data;
-  try { postMessage({ id, result: kind === "forecast" ? forecast(input, runs, seed) : costSpread(input, runs, seed) }); }
+  const { id, kind, input, runs, seed, extra } = data;
+  try { postMessage({ id, result: kind === "forecast" ? forecast(input, runs, seed, extra) : costSpread(input, runs, seed) }); }
   catch (e) { postMessage({ id, error: String(e.message || e) }); }
 };

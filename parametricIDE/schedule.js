@@ -209,19 +209,29 @@ export function morning(pl, day) {
 // ---- the plan as a distribution (ACE): each package's length drawn from fastest, likely (as planned) and slowest
 // working days, many times over; each run walks the links forward, so a slow package pushes what waits for it. The
 // finish becomes a spread: P50 and P80 are the days by which half and four in five of the runs have finished.
-export function forecast(pl, runs = 2000, seed = 1) {
+import { totalWith } from "./estimate.js";
+// FMC: the full Monte Carlo. Each run draws every package's length (and every driver once, and every risk once),
+// works the plan forward, and, given the estimate, costs that same run: crews paid for the days they took, rates and
+// allowances drawn from their ranges, markups on top, and the cost of each risk that fired in that run. So time and
+// cost come from one set of draws, as they happen on site: a run that slips also costs more.
+export function forecast(pl, runs = 2000, seed = 1, e = null) {
   if (pl.holidays) setHolidays(pl.holidays);   // in a worker, the calendar comes with the plan
   let s = seed >>> 0; const random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const tri = (a, m, b) => { if (b <= a) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
   const rows = pl.rows, assumed = rows.filter(p => p.fastest === null || p.fastest === undefined || p.slowest === null || p.slowest === undefined).length;
   const range = p => [p.fastest || Math.max(1, Math.round(p.days * 0.9)), p.days, p.slowest || Math.max(p.days, Math.round(p.days * 1.4))];
-  const finishes = [], critical = new Map(rows.map(p => [p.name, 0]));
+  const finishes = [], critical = new Map(rows.map(p => [p.name, 0])), costs = [], pairs = [];
+  // every driver and every risk, schedule's and estimate's alike, drawn once a run
+  const drivers = e ? [...new Set([...(pl.drivers || []), ...(e.drivers || [])])] : (pl.drivers || []), risks = e ? [...new Set([...(pl.risks || []), ...(e.risks || [])])] : (pl.risks || []);
+  const ranged = e ? e.rows.map((x, i) => [i, x]).filter(([, x]) => x.low < x.high) : [], lineRange = e ? e.lines.filter(l => l.kind === "allowance" && l.low < l.high) : [];
   for (let r = 0; r < runs; r++) {
-    const start = new Map(), finish = new Map(), ms = (pl.drivers || []).map(d => (d.chance ?? 1) >= 1 || random() < d.chance ? tri(...d.stretch) : 1);   // each driver once a run, for all it acts on
+    const start = new Map(), finish = new Map(), msAll = drivers.map(d => (d.chance ?? 1) >= 1 || random() < d.chance ? tri(...d.stretch) : 1);   // each driver once a run, for all it acts on
+    const ms = (pl.drivers || []).map(d => msAll[drivers.indexOf(d)]);
+    const fired = risks.map(k => random() < k.chance), share = risks.map(() => random());   // whether each risk happens this run, and where in its range
     for (const p of rows) {
       const [a, m, b] = range(p);
       // a risk on this package that fires adds its days (an opportunity takes them off), drawn evenly between low and high
-      let extra = 0; for (const k of (pl.risks || [])) if (k.on === p.name && random() < k.chance) extra += (k.saves ? -1 : 1) * (k.days[0] + random() * (k.days[1] - k.days[0]));
+      let extra = 0; risks.forEach((k, i) => { if (k.on === p.name && fired[i] && k.days) extra += (k.saves ? -1 : 1) * (k.days[0] + share[i] * (k.days[1] - k.days[0])); });
       const stretch = (pl.drivers || []).reduce((x, d, i) => x * (!d.on || d.on.includes(p.name) ? ms[i] : 1), 1);
       const len = Math.max(1, Math.round(tri(a, m, b) * stretch + extra));
       let st = workdays(p.start - 1) + 1;   // no earlier than planned
@@ -238,10 +248,27 @@ export function forecast(pl, runs = 2000, seed = 1) {
     }
     let end = -Infinity, last = null; for (const p of rows) if (finish.get(p.name) > end) { end = finish.get(p.name); last = p.name; }
     finishes.push(end); if (last) critical.set(last, critical.get(last) + 1);
+    if (e) {
+      // this run's cost: a crew's hours go with the days its package took this run; other work and rates by their ranges
+      const took = new Map(rows.map(p => [p.name, (finish.get(p.name) - start.get(p.name) + 1) / p.days]));
+      const pickRow = new Map(ranged.map(([i, x]) => [i, tri(x.low, x.rate, x.high)])), pickLine = new Map(lineRange.map(l => [l, tri(l.low, l.amount, l.high)]));
+      const stretch = (name, row) => row.labour ? (took.get(name) || 1) : drivers.reduce((m, d, i) => m * (!d.on || d.on.includes(name) ? msAll[i] : 1), 1);
+      let c = totalWith(e, (kind, i, x) => kind === "row" ? (pickRow.has(i) ? pickRow.get(i) : x.rate) : (pickLine.has(x) ? pickLine.get(x) : x.amount), stretch, l => l.low < l.high ? tri(l.low, l.percent, l.high) : l.percent);
+      risks.forEach((k, i) => { if (fired[i] && k.cost && (k.cost[0] || k.cost[1])) c += (k.saves ? -1 : 1) * (k.cost[0] + share[i] * (k.cost[1] - k.cost[0])); });
+      costs.push(c); pairs.push([end, c]);
+    }
   }
   finishes.sort((a, b) => a - b);
   const at = q => workDayAt(finishes[Math.min(finishes.length - 1, Math.floor(q * finishes.length))]), planned = Math.max(...rows.map(p => p.finish));
   const onTime = finishes.filter(f => workDayAt(f) <= planned).length / finishes.length;
   const spread = new Map(); for (const f of finishes) { const d = workDayAt(f); spread.set(d, (spread.get(d) || 0) + 1); }
-  return { runs, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), planned, onTime, spread: [...spread].sort((a, b) => a[0] - b[0]), assumed };
+  let cost = null;
+  if (e && costs.length) {
+    const sorted = costs.slice().sort((a, b) => a - b), q = x => sorted[Math.min(sorted.length - 1, Math.floor(x * sorted.length))], p80d = finishes[Math.min(finishes.length - 1, Math.floor(0.8 * finishes.length))], p80c = q(0.8);
+    // how far time and cost move together (Pearson), and how often both come in at or under their own P80
+    const mx = pairs.reduce((s, p) => s + p[0], 0) / pairs.length, my = pairs.reduce((s, p) => s + p[1], 0) / pairs.length;
+    let sxy = 0, sxx = 0, syy = 0; for (const [x, y] of pairs) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }
+    cost = { p10: q(0.1), p50: q(0.5), p80: p80c, p90: q(0.9), mean: my, contingency: p80c - q(0.5), together: sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0, both80: pairs.filter(([x, y]) => x <= p80d && y <= p80c).length / pairs.length };
+  }
+  return { runs, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), planned, onTime, spread: [...spread].sort((a, b) => a[0] - b[0]), assumed, cost };
 }

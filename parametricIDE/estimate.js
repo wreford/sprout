@@ -2,6 +2,16 @@
 // written at the top of the program, in the order written. A part with no price is listed as not priced: an estimate
 // never counts something it was not told the price of as free. Nothing here touches the page.
 
+import { workdays } from "./schedule.js";
+// a package's own work, as one number and a range: what it says it costs, or its crew's hours at the crew's rate
+// (crew size × hours a day × working days). null when it says neither. The one place the two are worked out, for the
+// estimate, the Gantt's cost and earned value, and every forecast run.
+export function workOf(model, p) {
+  if (p.cost) return { likely: p.cost.likely, low: p.cost.low, high: p.cost.high, labour: false };
+  const cr = p.crew && model.estimate && model.estimate.crewRates && model.estimate.crewRates[p.crew]; if (!cr) return null;
+  const days = Math.max(1, workdays(p.finish) - workdays(p.start - 1)), hours = p.crewSize * (p.hours || 8) * days;
+  return { likely: hours * cr.rate, low: hours * cr.low, high: hours * cr.high, labour: true, hours, rate: cr.rate, rateLow: cr.low, rateHigh: cr.high, source: cr.source, days };
+}
 const UNIT = { "m³": "cubic metres", "m²": "square metres", m: "metres", kg: "kilograms", piece: "pieces" };
 
 // how many times the assembly places each part (once each, when there is no assembly)
@@ -35,6 +45,7 @@ export function estimateOf(model) {
     rows.push({ name: p.name, index: i, count, one, quantity, unit: p.price.unit, unitName: UNIT[p.price.unit] || p.price.unit, rate: p.price.rate, low: p.price.low ?? p.price.rate, high: p.price.high ?? p.price.rate, source: p.price.source || null, amount, line: p.price.line, each: one * p.price.rate });
   });
   // the work of each package that carries a cost of its own (crews, equipment, by the day), as a line beside the parts
+  for (const p of (model.assembly && model.assembly.packages) || []) { const w = !p.cost && workOf(model, p); if (w) rows.push({ name: `${p.name} (crew)`, pkg: p.name, kind: "work", labour: true, index: -1, count: 1, one: w.hours, quantity: w.hours, unit: "person-hour", unitName: "person-hours", rate: w.rate, low: w.rateLow, high: w.rateHigh, source: w.source, amount: w.likely, line: p.line, days: w.days }); }
   for (const p of (model.assembly && model.assembly.packages) || []) if (p.cost) rows.push({ name: p.name, kind: "work", index: -1, count: 1, one: 1, quantity: 1, unit: "work", unitName: "work", rate: p.cost.likely, low: p.cost.low, high: p.cost.high, source: p.costSource || "schedule", amount: p.cost.likely, line: p.line, each: p.cost.likely });
   let running = rows.reduce((s, r) => s + r.amount, 0); const drawn = running, lines = [];
   for (const l of (model.estimate && model.estimate.lines) || []) {
@@ -50,7 +61,7 @@ export function byPackage(model) {
   const comp = new Map(asm.comps.map(c => [c.name, c])), placed = new Set(), packages = [], areas = new Map();
   for (const p of asm.packages) {
     let sum = 0, none = 0; for (const n of p.installs) { const c = comp.get(n), v = c && componentCost(model, c); if (v) sum += v; else if (c && v === null) none++; placed.add(n); }
-    if (p.cost) sum += p.cost.likely;
+    const w = workOf(model, p); if (w) sum += w.likely;
     packages.push({ name: p.name, area: p.area, amount: sum, line: p.line, unpriced: none }); areas.set(p.area, (areas.get(p.area) || 0) + sum);
   }
   let rest = 0; for (const c of asm.comps) if (!placed.has(c.name)) { const v = componentCost(model, c); if (v) rest += v; }
@@ -91,8 +102,8 @@ export function estimateSprout(e, title) {
 // of the runs stay within; the contingency is P80 less P50. One at a time, each range taken to its low and its high
 // with the rest at likely shows what moves the total most.
 // pick gives each row's rate and each allowance; stretch, a package's work's multiplier; percent, each markup's percent
-function totalWith(e, pick, stretch = () => 1, percent = l => l.percent) {
-  let running = e.rows.reduce((s, r, i) => s + r.quantity * pick("row", i, r) * (r.kind === "work" ? stretch(r.name) : 1), 0);
+export function totalWith(e, pick, stretch = () => 1, percent = l => l.percent) {
+  let running = e.rows.reduce((s, r, i) => s + r.quantity * pick("row", i, r) * (r.kind === "work" ? stretch(r.pkg || r.name, r) : 1), 0);
   for (const [i, l] of e.lines.entries()) running += l.kind === "allowance" ? pick("line", i, l) : running * percent(l) / 100;
   return running;
 }

@@ -1122,6 +1122,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   }, 'site-calendar : calendar [[2027-03-15]]\nslab : part "Slab"\n  body : extrude [rect [100, 100], 10]\njob : assembly "Job"\n  s1 : add slab\n  g : fixed s1\n  permit-ok : permit ["building permit", 2027-03-01, passed : true]\n  dig : activity ["A", 5, after : [permit-ok]]\n  forms : activity ["A", 3, after : [dig]]\n  pour : activity ["A", 1, after : [days-after [forms, 2]], installs : [s1], due : 2027-03-12]\n  rebar : activity ["A", 2, after : [starts-with [forms, 1]]]\n  cure : activity ["A", 7, after : [pour]]\n  strip : activity ["B", 2, after : [finishes-after-start [cure]]]\n');
   ok(cpm.rows === "dig 03-02..03-08 0/0, forms 03-09..03-11 0/0, pour 03-17..03-17 0/0, rebar 03-10..03-11 10/10, cure 03-18..03-26 0/0, strip 03-17..03-18 6/6" && cpm.problems.length === 1 && /2 working days after it is due/.test(cpm.problems[0]) && cpm.sf && cpm.ff,
     `CPM works the dates out: ${cpm.rows} (total/free float); the holiday on 15 March is skipped; "${(cpm.problems || [])[0]}"; XER carries PR_SF and free float`);
+  // one engine for time, cost and risk (P6 + HardDollar/Cleopatra + ARM): a crew's labour is its size × hours × the
+  // days CPM gives it, at the crew's rate; the forecast costs each run it schedules, a risk firing once for both
+  const joint = await page.evaluate(async code => {
+    const sl = ms => new Promise(r => setTimeout(r, ms)); PIDE.setCode(code); await sl(500);
+    if (PIDE.broken) return { broken: String(PIDE.broken.message) };
+    PIDE.toggleEstimate(true); await sl(500); const e = PIDE.estimate, sp = e.spread; PIDE.toggleEstimate(false);
+    localStorage.removeItem("pide.code.blank");
+    return { rows: e.rows.map(r => r.name + " " + Math.round(r.amount)).join(", "), total: Math.round(e.total), joint: !!(sp && sp.joint), together: sp && sp.joint ? sp.joint.together : 0, p50: sp ? Math.round(sp.p50) : 0 };
+  }, 'money : currency "$"\nframers : crew-rate ["framers", 95, low : 85, high : 110, source : "union scale 2027"]\nwall : part "Wall"\n  body : extrude [rect [4000, 200], 2400]\n  price : per-square-metre [320, thickness : 200, low : 260, high : 420, source : "library"]\njob : assembly "Job"\n  w1 : add wall\n  g : fixed w1\n  start-ok : permit ["permit", 2027-03-01, passed : true]\n  frame : activity ["A", 10, after : [start-ok], installs : [w1], crew : "framers", crew-size : 4, fastest : 8, slowest : 16]\n  roof : activity ["A", 5, after : [frame], crew : "framers", crew-size : 4, fastest : 4, slowest : 9]\n  rain : risk ["rain delays the roof", chance : 0.5, cost : [5000, 20000], days : [3, 8], on : roof]\ncontingency : markup ["contingency", 10]\n');
+  ok(joint.rows === "frame (crew) 30400, roof (crew) 15200, Wall 3072" && joint.total === 53539 && joint.joint && joint.together > 0.5 && joint.p50 > joint.total,
+    `labour from the schedule (${joint.rows}; total ${joint.total} with 10%); time and cost from the same runs, moving together (${joint.together.toFixed(2)}), P50 ${joint.p50}`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));

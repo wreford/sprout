@@ -16,7 +16,7 @@ import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV, ROW as GANTT_ROW, HEAD as GANTT_HEAD } from "./gantt.js";
 import { RATE_LIST, LIBRARY, REVISION, copiedFrom } from "./rates.js";
 import { isEstimateProject, projectToSprout } from "./estimate-import.js";
-import { estimateOf, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
+import { estimateOf, workOf, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
@@ -612,9 +612,9 @@ function planPlay() {
 // dates read from a P6 file are written into the code, on each matching package's own line
 // ---- FMC off the page's thread for large plans (fmc-worker.js); small ones are worked out at once, as before
 let fmc = null, fmcNext = 1; const fmcWaiting = new Map();
-function inWorker(kind, input, runs, seed) {
+function inWorker(kind, input, runs, seed, extra = null) {
   if (!fmc) { fmc = new Worker("./fmc-worker.js", { type: "module" }); fmc.onmessage = ({ data }) => { const w = fmcWaiting.get(data.id); fmcWaiting.delete(data.id); if (w) data.error ? w.no(new Error(data.error)) : w.ok(data.result); }; }
-  const id = fmcNext++; return new Promise((ok, no) => { fmcWaiting.set(id, { ok, no }); fmc.postMessage({ id, kind, input, runs, seed }); });
+  const id = fmcNext++; return new Promise((ok, no) => { fmcWaiting.set(id, { ok, no }); fmc.postMessage({ id, kind, input, runs, seed, extra }); });
 }
 const BIG = 300;   // packages (or estimate lines) past which the dice are thrown in the worker
 // ---- the estimate: priced parts measured off the model, then allowances and markups. The panel lists every line,
@@ -632,13 +632,17 @@ function estimatePanel() {
   if (e.rows.length <= BIG) sp = costSpread(e);
   else { const key = JSON.stringify([e.total, e.rows.length]); if (estimatePanel.spread && estimatePanel.spread.key === key) sp = estimatePanel.spread.sp; else { sp = null; if (estimatePanel.pending !== key) { estimatePanel.pending = key; inWorker("cost", e, 5000, 7).then(r => { estimatePanel.spread = { key, sp: r }; estimatePanel.pending = null; estimatePanel(); }); } } }
   estimated.spread = sp;
+  // with a schedule, the spread comes from the same runs as the finish (FMC): a run that slips costs more in it
+  if (sched && sched.rows.length <= BIG && (!sched.forecast || !sched.forecast.cost)) sched.forecast = forecast(sched, 5000, 1, e);
+  const joint = sched && sched.forecast && sched.forecast.cost;
+  if (joint && sp) { sp = { ...sp, p10: joint.p10, p50: joint.p50, p80: joint.p80, p90: joint.p90, mean: joint.mean, contingency: joint.contingency, joint, finishP80: sched.forecast.p80 }; estimated.spread = sp; }
   // what the number rests on, weighted by the cost each part of it carries
   const rests = restsOn(e), SOURCE_COLOURS = { library: "#5aa9e6", "vendor quote": "#3fb8a6", historical: "#f2c14e", published: "#9b82d6", judgment: "#ef7f73", "not said": "#c9bfae" };
   $("#costRests").innerHTML = `<h5>What the number rests on</h5><div class="restbar">${rests.map(r => `<i style="width:${(r.share * 100).toFixed(2)}%;background:${SOURCE_COLOURS[r.source] || "#8a8a8a"}" title="${esc(r.source)}: ${Math.round(r.share * 100)}%"></i>`).join("")}</div>` + rests.map(r => `<span class="restkey"><i style="background:${SOURCE_COLOURS[r.source] || "#8a8a8a"}"></i>${esc(r.source)} ${Math.round(r.share * 100)}%</span>`).join("");
   $("#costSpread").hidden = !sp && !estimatePanel.pending; $("#costTotalSays").textContent = sp || estimatePanel.pending ? "Total, on likely numbers" : "Total";
   if (!sp && estimatePanel.pending) $("#costSpread").innerHTML = `<p class="muted">Working out the spread: 5,000 runs of ${e.rows.length.toLocaleString("en-US")} lines…</p>`;
   if (sp) { const top = sp.swings.slice(0, 5), widest = Math.max(1, ...top.map(w => w.swing));
-    $("#costSpread").innerHTML = `<div class="pp"><span>P50 <b>${esc(money(sp.p50, c))}</b></span><span>P80 <b>${esc(money(sp.p80, c))}</b></span></div><p class="muted">Contingency ${esc(money(sp.contingency, c))} (${Math.round(sp.contingency / sp.p50 * 100)}%) takes it from a 50% to an 80% chance of staying within budget. Eight runs in ten land between ${esc(money(sp.p10, c))} and ${esc(money(sp.p90, c))}. ${sp.ranged} of the numbers are ranges and ${sp.risks.length} risk${sp.risks.length === 1 ? "" : "s"} may fire; the rest count as fixed.</p>` +
+    $("#costSpread").innerHTML = `<div class="pp"><span>P50 <b>${esc(money(sp.p50, c))}</b></span><span>P80 <b>${esc(money(sp.p80, c))}</b></span></div><p class="muted">Contingency ${esc(money(sp.contingency, c))} (${Math.round(sp.contingency / sp.p50 * 100)}%) takes it from a 50% to an 80% chance of staying within budget. Eight runs in ten land between ${esc(money(sp.p10, c))} and ${esc(money(sp.p90, c))}. ${sp.ranged} of the numbers are ranges and ${sp.risks.length} risk${sp.risks.length === 1 ? "" : "s"} may fire; the rest count as fixed.</p>${sp.joint ? `<p class="muted joint">Time and cost from the same ${sp.joint ? "5,000" : ""} runs: crews paid for the days each run took, each risk firing once for both. They move together (correlation ${sp.joint.together.toFixed(2)}); ${Math.round(sp.joint.both80 * 100)}% of runs finish by the P80 date (${esc(dayText(sp.finishP80))}) <i>and</i> within the P80 cost.</p>` : ""}` +
       (sp.risks.length ? `<h5>Risks and opportunities</h5>` + sp.risks.map(r => `<div class="riskrow"><b>${esc(r.name)}</b> <span class="muted">${Math.round(r.chance * 100)}% · ${r.saves ? "saves" : "costs"} ${esc(money(r.low, c))}${r.high > r.low ? "–" + esc(money(r.high, c)) : ""}${r.days[1] ? ` · ${r.days[0]}${r.days[1] > r.days[0] ? "–" + r.days[1] : ""} days${r.on ? " on " + esc(r.on) : ""}` : ""} · worth ${esc(money(Math.abs(r.expected), c))} on average</span></div>`).join("") : "") + (top.length ? "<h5>What moves it most</h5>" : "") + top.map(w => `<div class="swing"><span>${esc(w.name)}</span><i style="margin-left:${((w.low - Math.min(...top.map(t => t.low))) / widest * 50).toFixed(1)}%;width:${(w.swing / widest * 50).toFixed(1)}%"></i><small>${esc(money(w.low, c))} to ${esc(money(w.high, c))}</small></div>`).join(""); }
   // against the baseline: what was kept as the budget, line by line
   const base = store.get("pide.baseline." + doc.id, null), moved = (now, was) => { const d = now - was; return Math.abs(d) < 0.5 ? "" : `<em class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${esc(money(Math.abs(d), c))}</em>`; };
@@ -736,10 +740,10 @@ function withDates(line, start, finish) {
 const gantt = { dayWidth: 18, drag: null, last: null };
 // what each package costs: the priced components it installs (the estimate's markups are not spread)
 function packageCosts() {
-  const costs = new Map(); if (!sched || !(model.parts.some(p => p.price) || sched.rows.some(p => p.cost))) return costs; const byName = new Map(model.assembly.comps.map(c => [c.name, c]));
+  const costs = new Map(); if (!sched || !(model.parts.some(p => p.price) || sched.rows.some(p => workOf(model, p)))) return costs; const byName = new Map(model.assembly.comps.map(c => [c.name, c]));
   // and what each installs that has no price, so a package's cost is never shown as whole when it is not
   costs.unpriced = new Map();
-  for (const p of sched.rows) { let sum = p.cost ? p.cost.likely : 0, none = 0; for (const n of p.installs) { const c = byName.get(n), v = c && componentCost(model, c); if (v) sum += v; else if (c && v === null) none++; } if (sum) costs.set(p.name, sum); if (none) costs.unpriced.set(p.name, none); }
+  for (const p of sched.rows) { const w = workOf(model, p); let sum = w ? w.likely : 0, none = 0; for (const n of p.installs) { const c = byName.get(n), v = c && componentCost(model, c); if (v) sum += v; else if (c && v === null) none++; } if (sum) costs.set(p.name, sum); if (none) costs.unpriced.set(p.name, none); }
   return costs;
 }
 function drawGantt() {
@@ -747,8 +751,9 @@ function drawGantt() {
   const costs = packageCosts(), currency = (model.estimate && model.estimate.currency) || "";
   // worked out once for each build of the schedule: at once for a small plan, in the worker for a large one
   if (!sched.forecast && !sched.forecastPending) {
-    if (sched.rows.length <= BIG) sched.forecast = forecast(sched, 5000, 1);
-    else { const s = sched; s.forecastPending = true; inWorker("forecast", s, 5000, 1).then(f => { s.forecast = f; s.forecastPending = false; if (s === sched) drawGantt(); }, e => { s.forecastPending = false; toast("The forecast could not be worked out: " + e.message); }); }
+    const fe = hasPrices() ? estimateOf(model) : null;   // time and cost in the same runs
+    if (sched.rows.length <= BIG) sched.forecast = forecast(sched, 5000, 1, fe);
+    else { const s = sched; s.forecastPending = true; inWorker("forecast", s, 5000, 1, fe).then(f => { s.forecast = f; s.forecastPending = false; if (s === sched) drawGantt(); }, e => { s.forecastPending = false; toast("The forecast could not be worked out: " + e.message); }); }
   }
   // earned value on a day: each package's budget times how far it has got, as recorded
   const earned = costs.size ? d => sched.rows.reduce((s, p) => s + (costs.get(p.name) || 0) * progressOf(p, d, true), 0) : null;
@@ -2443,7 +2448,7 @@ const modelFiles = () => [...splitText(editor.code, fileBase() + ".sp"), ...othe
 // ---- tracking changes, in the Sprout code itself: a change line for each, newest first, with the estimate and the
 // finish as they stood after it, so the next change can say what it did. And the export for git.
 function standsNow() {
-  const e = hasPrices() ? estimateOf(model) : null, f = sched ? (sched.forecast || forecast(sched, 5000, 1)) : null;
+  const e = hasPrices() ? estimateOf(model) : null, f = sched ? (sched.forecast || forecast(sched, 5000, 1, e)) : null;
   return { estimate: e ? Math.round(e.total) : null, finish: sched ? sched.last : null, p80: f ? f.p80 : null, currency: e ? e.currency : "" };
 }
 function impactText(was, now) {

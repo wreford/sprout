@@ -158,6 +158,10 @@ package : [area start finish installs : [] after : [] started : false finished :
 -- follows; it starts as soon as they let it (and no earlier than not-before, or the first date the plan knows). due
 -- is the day it must finish by: later than that is negative float, and said. Everything a package takes, it takes.
 activity : [area days installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false construction-package : false crew : false crew-size : 1 cost : false not-before : false due : false hours : false | [package : area, start : false, finish : false, days : days, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest, construction-package : construction-package, crew : crew, crew-size : crew-size, cost : cost, not-before : not-before, due : due, hours : hours]]
+-- what a crew costs an hour, each person (HardDollar's and Cleopatra's labour rates): a package whose crew has a rate
+-- and no cost of its own is costed from its crew, crew size, hours a day and working days, so the schedule and the
+-- estimate are one: a package that takes longer costs more, in the plan and in every forecast run
+crew-rate : [crew rate low : false high : false source : false | [crew-rate : crew, rate : rate, low : low, high : high, source : source]]
 -- the working calendar: Monday to Friday, less the holidays listed: calendar [[2027-07-01, 2027-08-02]]
 calendar : [holidays week : 5 | [calendar : "work", holidays : holidays, week : week]]
 -- cost: what the work itself costs (crews, equipment, materials by the day), beside the parts it installs: a number,
@@ -743,7 +747,7 @@ export function buildSprout(src, api0) {
   const lit = [...fileFields].map(([, v]) => v).find(v => field(v, "light") === "sun"), paint = lit && colour(field(lit, "colour")), power = lit && field(lit, "strength");
   const light = lit ? { height: num(field(lit, "height"), "the light's height"), around: num(field(lit, "around"), "the light's around"), colour: paint || null, strength: typeof power === "number" && power > 0 ? power : null, shadows: field(lit, "shadows") !== false } : null;
   // estimating: sums for what is not drawn, markups on all above them, and the money it is counted in, in the order written
-  const estimate = { currency: null, lines: [], risks: [], drivers: [] };
+  const estimate = { currency: null, lines: [], risks: [], drivers: [], crewRates: {} };
   for (const [k, v] of fileFields) {
     const line = lineOfTop(k);
     if (typeof field(v, "currency") === "string") estimate.currency = field(v, "currency");
@@ -751,6 +755,7 @@ export function buildSprout(src, api0) {
     else if (field(v, "risk") !== undefined && field(v, "chance") !== undefined) estimate.risks.push({ ...riskOf(v, k), on: null, line });
     else if (field(v, "markup") !== undefined) { const pc = num(field(v, "percent"), "the markup's percent"), lo = field(v, "low"), hi = field(v, "high"); estimate.lines.push({ kind: "markup", name: k, what: String(field(v, "markup")), percent: pc, low: typeof lo === "number" ? Math.min(lo, pc) : pc, high: typeof hi === "number" ? Math.max(hi, pc) : pc, line }); }
     else if (field(v, "driver") !== undefined) estimate.drivers.push({ ...driverOf(v, k, null), line });
+    else if (field(v, "crew-rate") !== undefined) { const r = num(field(v, "rate"), "the crew's hourly rate"), lo = field(v, "low"), hi = field(v, "high"), src = field(v, "source"); estimate.crewRates[String(field(v, "crew-rate"))] = { rate: r, low: typeof lo === "number" ? Math.min(lo, r) : r, high: typeof hi === "number" ? Math.max(hi, r) : r, source: typeof src === "string" ? src : null, name: k, line }; }
   }
   estimate.risks.push(...asmRisks); estimate.drivers.push(...asmDrivers);
   // the change record: change lines at the top level, singly or in a list (changes : [change [...] ...])
