@@ -37,3 +37,34 @@ library, documentation, the interface, and round again. Each line is one improve
 25. Nuclear: the hall cladding hangs on the outside face of the columns instead of through them.
 26. Nuclear: the eight intended clashes (basemat and condenser below grade, the steam generators and pressurizer through
     the operating floors) are approved in the model, each with why. Northshore 1: no clashes between 296 components.
+
+## The interface, a hundred (the owner, 30 November: "100 ui improvements")
+U1. The status bar gives volumes as people say them: mm³, cm³, or m³ for a building (a house was 440,783,091,274 mm³).
+U2. A mass in one material shows for a part or a machine (under a cubic metre), or once a material is chosen in
+    Inspect; a house was "about 1,321 t in aluminum".
+U3. Frames a second show only while the picture moves (it is drawn on demand), and the readout turns red only for a
+    rebuild over 3 s, not for the test browser's slow frames.
+U4. Clicking the rebuild readout offers the performance dump.
+U5. The feature bar in groups with dividers: make (New Part to Hole Wizard), change (fillet to thread), repeat
+    (patterns, mirror), reference (connector).
+U6. On a phone the feature bar fades at its right edge, so it reads as scrollable.
+U7. The code menu in sections: File, Names, Files, History and libraries, Tools, Git, Text.
+U8. The code menu shows its shortcuts (Ctrl+I, Ctrl+Z) at the right.
+U9. A feature's sketch rows start shut in the tree: one row per feature, as SolidWorks shows it.
+U10. A toast stays long enough to be read (by its length, 2.4 to 9 s).
+U11. A tap or click puts a toast away.
+U12. Keyboard focus is shown with a clear ring.
+U13. Reduced motion (the system setting) turns transitions and animations off.
+U14. The browser tab names the model, with ✕ while the code doesn't build.
+U15. The model list in groups: the walkthrough, Demos, Examples, Start.
+U16. The Gantt's summary shows in full on hover when it is cut short.
+U17. Figures in the estimate, the Gantt, the status bar and the Inspector line up (tabular numbers).
+U18. The Play button's badge is smaller and sits off its neighbour.
+U19. The Inspector remembers the expressions asked: up and down go back through them.
+U20. Escape in Go to a name clears it, takes the highlight off and gives the keys back to the view.
+U21. The right-click menu works from the keyboard: arrows, Home, End, Enter, Escape.
+U22. The clash list scrolls within its panel instead of running off it.
+U23. While the geometry kernel loads, the view says so.
+U24. On a phone the wordmark is smaller, leaving the model list more room.
+U25. Disabled menu items look disabled.
+U26. Bigger and Smaller text sit side by side in the code menu.

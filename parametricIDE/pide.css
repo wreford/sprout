@@ -559,3 +559,22 @@ body.drawing3d #vp canvas{cursor:crosshair}
 #inspBody h5{margin:10px 0 3px}#inspBody .use{font:11.5px var(--mono,ui-monospace,monospace);padding:2px 4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#inspBody .use:hover,#inspBody .ifield:hover{background:#0000000a}
 #inspBack{border:0;background:none;font-size:14px;margin-right:4px}
 @media (max-width:600px){#inspExpr{font-size:16px}}
+
+/* ---- UI round (U1…): menus in sections, the feature bar in groups, focus, motion, numbers */
+#codeMenu{max-height:calc(100vh - 80px);overflow:auto}
+#codeMenu .mh{font:700 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#8a8a8a;padding:8px 12px 2px}#codeMenu .mh:first-child{padding-top:2px}
+#codeMenu kbd{float:right;margin-left:14px;font:500 11px var(--sans);color:#9a9a9a;background:none;border:0}
+#codeMenu .mrow{display:flex;gap:4px}#codeMenu .mrow button{flex:1}
+#cmdBtns .cmdsep{flex:0 0 1px;align-self:stretch;margin:8px 5px;background:var(--line2)}
+@media (max-width:760px){#cmdBtns{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}}
+:focus-visible{outline:2px solid #5aa9e6;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation-duration:0s!important}}
+#estimate,#costRows,#ganttBody,#statusBar,#inspBody,.ifield span{font-variant-numeric:tabular-nums}
+#toast{pointer-events:auto;cursor:pointer;max-width:min(620px,calc(100vw - 24px));text-align:center}#toast:not(.on){pointer-events:none}
+#clashOut{max-height:320px;overflow:auto}
+#sbPerf{cursor:pointer}
+#hud #vPlay.invite::after{top:-5px;right:-5px;min-width:14px;height:14px;font-size:9px;line-height:14px;padding:0 3px}
+@media (max-width:600px){.logo .wordmark{height:26px}}
+/* U23: while the geometry kernel loads, the view says so instead of standing empty */
+body:not(.ready) #viewPane::after{content:"Loading the geometry kernel…";position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font:600 14px var(--sans);color:#ffffffcc;background:#00000055;padding:8px 14px;border-radius:999px;pointer-events:none}
+#codeMenu button:disabled,#exportMenu button:disabled,#ctxMenu button:disabled{opacity:.42;cursor:default}#codeMenu button:disabled:hover{background:none}

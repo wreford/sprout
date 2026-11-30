@@ -39,7 +39,7 @@ const closed = new Set(store.get("pide.closed", ["vars"]));
 // folders and files in the tree start shut (a big model has hundreds of cells); these are the ones opened
 const opened = new Set(store.get("pide.opened", ["files"]));
 // and in a big assembly (over 40 components) each component starts shut too: its rows are built only once opened
-const shutFirst = key => /^(files|dir:|file:)/.test(key) || (/^c:/.test(key) && !!model && !!model.assembly && model.assembly.comps.length > 40);
+const shutFirst = key => /^(files|dir:|file:|f:)/.test(key) || (/^c:/.test(key) && !!model && !!model.assembly && model.assembly.comps.length > 40);
 const isOpen = key => shutFirst(key) ? opened.has(key) : !closed.has(key);
 const errors = [];
 addEventListener("error", e => errors.push(String(e.message)));
@@ -120,6 +120,7 @@ function fail(e) {
   status();
 }
 function status() {
+  document.title = `${broken ? "✕ " : ""}${doc && doc.title ? doc.title.replace(/^Demo: /, "") + " · " : ""}Xtrůd`;
   const st = $("#status"); st.className = broken ? "bad" : rollback < Infinity ? "past" : "";
   $("#statusText").textContent = broken ? "rebuild error" : rollback < Infinity ? "rolled back" : model ? "live" : "loading";
 }
@@ -329,6 +330,7 @@ function jumpTo(name) {
   return true;
 }
 $("#treeJump").addEventListener("keydown", e => {
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); e.target.value = ""; e.target.blur(); view.clearHighlight(); reselect(); return; }
   if (e.key !== "Enter") return; e.preventDefault(); const q = e.target.value.trim();
   // a search set (kind:valve, tag:V-*, part:steel, area:CWA-1, or a name with *): every match lit up
   if (/[:*]/.test(q)) { const set = searchSet(q); if (!set || !set.size) { toast(`Nothing matches ${q}`); return; } view.clearHighlight(); for (const n of set) view.tintBody("c:" + n, 0x2b7de9); toast(`${set.size} component${set.size === 1 ? "" : "s"} match ${q}`); e.target.blur(); return; }
@@ -482,14 +484,18 @@ let lastRebuildMs = 0;
 function perfReadout() {
   const r = lastRebuildMs, el = $("#sbPerf"); if (!el) return;
   const kept = model && model.reused ? ` (${model.reused} of ${model.parts.length} parts kept)` : "";
-  el.textContent = `rebuild ${r >= 1000 ? (r / 1000).toFixed(1) + " s" : Math.round(r) + " ms"}${kept} · ${Math.round(view.fps || 0)} fps`;
-  el.style.color = r > 3000 || (view.fps && view.fps < 20) ? "#d6372f" : "";
+  // frames a second only while the picture is moving (idle, it is drawn on demand and the number means nothing)
+  const moving = view.tw || view.walk || view.ar || view.driver || clock.playing || playing || animating;
+  el.textContent = `rebuild ${r >= 1000 ? (r / 1000).toFixed(1) + " s" : Math.round(r) + " ms"}${kept}${moving && view.fps ? ` · ${Math.round(view.fps)} fps` : ""}`;
+  el.style.color = r > 3000 ? "#d6372f" : "";
 }
 setInterval(perfReadout, 1000);
+$("#sbPerf").addEventListener("click", () => { if (confirm("Measure this model now and save a performance report (Markdown, for an LLM to read)?")) perfDump(); });
 function statusBar() {
   if (!model) return;
   const it = selected && items.get(selected), total = model.parts.reduce((s, p) => s + p.volume, 0);
-  const vol = v => Math.round(v).toLocaleString("en-US") + " mm³";
+  // volumes as people say them: mm³ for small things, cm³, then m³ for buildings and plants
+  const vol = v => v >= 1e9 ? fmt(v / 1e9, v >= 1e11 ? 0 : 2) + " m³" : v >= 1e4 ? fmt(v / 1e3, 1) + " cm³" : Math.round(v).toLocaleString("en-US") + " mm³";
   const size = b => b ? b.max.map((v, i) => fmt(v - b.min[i], 1)).join(" × ") + " mm" : "";
   $("#sbLeft").textContent = model.assembly ? "Editing Assembly: " + model.assembly.name : model.parts.length ? "Editing Part: " + (it && it.part ? it.part.name : model.parts[model.parts.length - 1].name) : "No parts yet";
   let mid = `${model.parts.length} part${model.parts.length === 1 ? "" : "s"} · ${vol(total)}`;
@@ -498,7 +504,9 @@ function statusBar() {
   else if (it && it.mate) mid = `${it.mate.name} · ${it.mate.kind} mate`;
   else if (it && it.check) mid = `${it.check.name} · ${it.check.what} · ${it.check.status}`;
   else {
-    if (total > 0) mid += ` · about ${massText(drawnMass())} in ${MATERIALS[material][0].toLowerCase()}`;
+    // a mass in one material means something for a part or a small machine, not for a house: shown up to a cubic metre,
+    // or whenever a material has been chosen in Inspect
+    if (total > 0 && (total < 1e9 || store.get("pide.material", null))) mid += ` · about ${massText(drawnMass())} in ${MATERIALS[material][0].toLowerCase()}`;
     // the estimate's total, and how far the last change moved it
     if (hasPrices()) {
       const e = estimateOf(model), was = statusBar.cost;
@@ -896,7 +904,7 @@ function drawGantt() {
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;
-  $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}${sched.forecastGPU ? ` · ${sched.forecastGPU.runs.toLocaleString("en-US")} runs on the GPU: P50 ${dayText(sched.forecastGPU.p50, false)}, P80 ${dayText(sched.forecastGPU.p80)}` : ""}`;
+  $("#ganttSum").title = ""; $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}${sched.forecastGPU ? ` · ${sched.forecastGPU.runs.toLocaleString("en-US")} runs on the GPU: P50 ${dayText(sched.forecastGPU.p50, false)}, P80 ${dayText(sched.forecastGPU.p80)}` : ""}`; $("#ganttSum").title = $("#ganttSum").textContent;
   for (const b of document.querySelectorAll("#ganttReal button")) b.classList.toggle("on", (b.dataset.r === "1") === planAt.real);
   $("#ganttPlay").textContent = planAt.timer ? "❚❚" : "▶";
   // while the days run, keep the day in sight
@@ -1212,17 +1220,20 @@ const CMDS = {
     ["extrude", "Extruded Boss", c => `boss-${c.n} : extrude [rect [40, 30], 10]`],
     ["cut", "Extruded Cut", c => `cut-${c.n} : cut [circle 6, on : top + 10]`],
     ["revolve", "Revolve", c => `turn-${c.n} : revolve [rect [8, 20, at : [24, 10]]]`],
+    ["sweep", "Sweep", null],
+    ["rib", "Rib", null],
+    ["hole", "Hole Wizard", c => `drill-${c.n} : hole [[0, 0], 6, on : top + 10, counterbore : [11, 3]]`],
+    ["sep", "Change"],
     ["fillet", "Fillet", c => `round-${c.n} : fillet ["|Y", 3]`],
+    ["chamfer", "Chamfer", c => `bevel-${c.n} : chamfer [">Y", 1]`],
     ["shell", "Shell", null],
     ["draft", "Draft", null],
     ["thread", "Thread", null],
-    ["sweep", "Sweep", null],
-    ["rib", "Rib", null],
-    ["chamfer", "Chamfer", c => `bevel-${c.n} : chamfer [">Y", 1]`],
-    ["hole", "Hole Wizard", c => `drill-${c.n} : hole [[0, 0], 6, on : top + 10, counterbore : [11, 3]]`],
+    ["sep", "Repeat"],
     ["lpattern", "Linear Pattern", c => `row-${c.n} : pattern [${c.F}, x, 3, 20]`],
     ["cpattern", "Circular Pattern", c => `ring-${c.n} : circular [${c.F}, y, 6]`],
     ["mirror", "Mirror", c => `mirror-${c.n} : mirror-body [across : side]`],
+    ["sep", "Reference"],
     ["connector", "Connector", c => `axis-${c.n} : connector [[0, 0, 0], y]`],
   ],
   sketch: [
@@ -1259,7 +1270,7 @@ function context() {
 }
 function cmdTab(name) {
   for (const b of document.querySelectorAll("#cmdTabs button")) b.classList.toggle("on", b.dataset.tab === name);
-  $("#cmdBtns").innerHTML = CMDS[name].map(([ic, label], i) => `<button data-i="${i}" title="${esc(label)}: ${MAKE[ic] && (name === "features" || ic === "insert") ? "click a face first to place it; then set it in the panel, live" : label === "Move Component" ? "drag a component in the view to move it" : ic === "rect" && name === "features" ? "drag on a face to draw a box on it" : "writes the code for it below the cursor"}"><span class="ic ic-${ic}">${icon(ic)}</span><span>${esc(label)}</span></button>`).join("");
+  $("#cmdBtns").innerHTML = CMDS[name].map(([ic, label], i) => ic === "sep" ? `<span class="cmdsep" role="separator" title="${esc(label)}"></span>` : `<button data-i="${i}" title="${esc(label)}: ${MAKE[ic] && (name === "features" || ic === "insert") ? "click a face first to place it; then set it in the panel, live" : label === "Move Component" ? "drag a component in the view to move it" : ic === "rect" && name === "features" ? "drag on a face to draw a box on it" : "writes the code for it below the cursor"}"><span class="ic ic-${ic}">${icon(ic)}</span><span>${esc(label)}</span></button>`).join("");
   $("#cmdBtns").dataset.tab = name;
 }
 $("#cmdTabs").onclick = e => { const b = e.target.closest("button"); if (b) cmdTab(b.dataset.tab); };
@@ -1611,7 +1622,9 @@ function openDoc(id) {
   if (!doc.tour) { rebuild(); loadOtherFiles(); }
   if (location.hash.slice(1) !== doc.id) history.replaceState(null, "", "#" + doc.id);
 }
-$("#doc").innerHTML = EXAMPLES.map(d => `<option value="${d.id}">${esc(d.title)}</option>`).join("");
+// the model list in groups: the walkthrough, the demos, the examples, and a blank part to start from
+{ const opt = d => `<option value="${d.id}">${esc(d.title)}</option>`, demo = d => /^Demo:/.test(d.title), group = (label, list) => list.length ? `<optgroup label="${label}">${list.map(opt).join("")}</optgroup>` : "";
+  $("#doc").innerHTML = EXAMPLES.filter(d => d.tour).map(opt).join("") + group("Demos", EXAMPLES.filter(d => !d.tour && demo(d))) + group("Examples", EXAMPLES.filter(d => !d.tour && !demo(d) && d.id !== "blank")) + group("Start", EXAMPLES.filter(d => d.id === "blank")); }
 $("#doc").onchange = () => $("#doc").value === "walkthrough" ? openTour() : openDoc($("#doc").value);
 $("#bRebuild").onclick = () => { rebuild(true); toast("Rebuilt from scratch"); };
 $("#bRevert").onclick = () => { store.set("pide.code." + doc.id, null); if (doc.tour) goStep(tour.i, { instant: true }); else { editor.setCode(doc.code); rebuild(); } toast("Back to the model as written"); };
@@ -2297,7 +2310,14 @@ function openMenu(hit, e, given) {
   $("#hoverTip").hidden = true; const first = m.querySelector("button"); if (first) first.focus({ preventScroll: true });
 }
 addEventListener("pointerdown", e => { if (!$("#ctxMenu").hidden && !e.target.closest("#ctxMenu")) $("#ctxMenu").hidden = true; }, true);
-addEventListener("keydown", e => { if (!$("#ctxMenu").hidden && e.key === "Escape") { $("#ctxMenu").hidden = true; e.stopImmediatePropagation(); } }, true);
+addEventListener("keydown", e => {
+  if ($("#ctxMenu").hidden) return;
+  if (e.key === "Escape") { $("#ctxMenu").hidden = true; e.stopImmediatePropagation(); return; }
+  // the arrow keys move through the menu (wrapping round), Home and End to its ends, Enter does it
+  const bs = [...$("#ctxMenu").querySelectorAll("button")], at = bs.indexOf(document.activeElement);
+  const go = i => { e.preventDefault(); e.stopImmediatePropagation(); bs[(i + bs.length) % bs.length].focus(); };
+  if (e.key === "ArrowDown") go(at + 1); else if (e.key === "ArrowUp") go(at < 0 ? bs.length - 1 : at - 1); else if (e.key === "Home") go(0); else if (e.key === "End") go(bs.length - 1);
+}, true);
 // a section through a point, across one axis, with the Inspect panel open to move it
 function sectionThrough(axis, point) {
   if (!axis) { for (const x of $("#secAxis").children) x.classList.toggle("on", x.dataset.a === ""); section(); return; }
@@ -2402,7 +2422,12 @@ function toggleInspector(open = $("#inspector").hidden) {
 }
 $("#inspClose").onclick = () => toggleInspector(false);
 $("#inspBack").onclick = () => { if (insp.stack.length > 1) { insp.stack.pop(); inspect(insp.stack[insp.stack.length - 1], false); } };
-$("#inspExpr").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); inspect(e.target.value); } });
+const inspAsked = []; let inspAt = -1;
+$("#inspExpr").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); const v = e.target.value.trim(); if (v && inspAsked[inspAsked.length - 1] !== v) inspAsked.push(v); inspAt = inspAsked.length; inspect(v); }
+  // up and down: the expressions asked before, as a console has them
+  else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && inspAsked.length) { e.preventDefault(); inspAt = Math.max(0, Math.min(inspAsked.length, inspAt + (e.key === "ArrowUp" ? -1 : 1))); e.target.value = inspAsked[inspAt] || ""; }
+});
 $("#inspBody").addEventListener("click", e => { const o = e.target.closest("[data-open]"), l = e.target.closest("[data-line]"); if (o) inspect(o.dataset.open); else if (l) { e.preventDefault(); editor.goLine(+l.dataset.line); } });
 // in the code: Ctrl+I inspects the name at the cursor (or the selection), Ctrl+Shift+P prints the selection
 document.addEventListener("keydown", e => {
@@ -3044,7 +3069,9 @@ function whatsNew(force = false) {
   card.hidden = false; card.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.i !== undefined) items[+b.dataset.i][2](); else card.hidden = true; };
   setTimeout(() => { card.hidden = true; }, 30000);
 }
-function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2400); }
+// a toast stays long enough to be read (about 18 characters a second, 2.4 s at least, 9 s at most); a tap puts it away
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), Math.max(2400, Math.min(9000, String(t).length * 55))); }
+$("#toast").addEventListener("click", () => { clearTimeout(toastT); $("#toast").classList.remove("on"); });
 
 // ===================================================================== for the tests, and for poking at it from the console
 window.PIDE = {
