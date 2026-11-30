@@ -109,6 +109,16 @@ beds keep [p | p leaves &gt; 1] collect [p | p name]
 <span class="cm">-- [Pip, Fern]</span></pre>
 <div class="aside"><b>Mrs. Spout's grumbles, numbered</b>1. <code>collect</code> gives back as many as it was given. Always. 2. <code>keep</code> gives back fewer, or the same, and never more. 3. Neither of them waters anything. That's still my job.</div>
 
+<h2>When Sprout doesn't understand</h2>
+<p>Sooner or later you'll ask a value for something it hasn't got. Sprout doesn't stop and sulk. It says what it didn't understand and on which line, makes a guess at what you meant when it has one, and carries on with <code>false</code> in place of the answer.</p>
+<pre>pip leafs
+<span class="cm">-- [name : Pip, leaves : 2, mood... doesn't know leafs (did you mean leaves?)</span>
+[3, 8, 1] max
+<span class="cm">-- [3, 8, 1] doesn't know max (did you mean largest?)</span>
+"Pip has " + 2
+<span class="cm">-- "Pip has " doesn't know + (to join text, use .., as in "score " .. 10)</span></pre>
+<p>Read the message from the left: first the value, then the word it was sent. The value is nearly always the clue. If it says <code>false</code>, something on an earlier line missed first, and that's the one to fix. Mrs. Spout reads them aloud in a tone of quiet disappointment, which helps nobody, but she says it's tradition.</p>
+
 <h2>A game you can tap</h2>
 <p>A Sprout game is three names: <code>start</code>, how things are when it begins; <code>update</code>, what happens next, given how things are now; and <code>draw</code>, what to show. Sprout runs <code>update</code> sixty times a second and hands it the taps. Here is a whole game, and it is alive.</p>
 <canvas class="pot" id="pot" width="600" height="400" aria-label="A seedling in the soil. Tap to water it."></canvas>

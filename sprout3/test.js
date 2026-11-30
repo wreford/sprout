@@ -610,11 +610,11 @@ ok("solve", val("[x | x * x] solve [2, from : 0, to : 10]").startsWith("1.41421"
   ok("misses: a cell's name after a number says to call it", /5 doesn't know double: double is a cell, so give it the value, as in double 5 \(line 2\)/.test(said("double : [n | n * 2]\nresult : 5 double")));
   ok("misses: an operator text lacks is said once, with what to use", (m => /doesn't know \+ \(to join text, use \.\./.test(m) && !/\|/.test(m))(said('result : "abc" + 1')));
   ok("misses: a false before an operator says where false often comes from", /false doesn.t know >= \(the value on its left is false/.test(said("p : [x : 1]\nresult : p y >= 1")));
-  ok("misses: + names itself when its right side isn't a number", /abc isn't a number, and \+ needs one/.test(said('result : 1 + "abc"')) && /and % needs one/.test(said('result : 7 % "a"')));
+  ok("misses: + names itself when its right side isn't a number", /"abc" isn't a number, and \+ needs one/.test(said('result : 1 + "abc"')) && /and % needs one/.test(said('result : 7 % "a"')));
   { const before = logs.length; said("result : [\"a\", \"b\", \"c\", \"d\"] keep [n | n]"); const got = logs.slice(before).map(m => m.replace(/ \(and more[^)]*\)/, ""));
     ok("misses: a test that isn't true or false is named as the test's, the same words for every item", got.length === 3 && /keep.s test gave text, not true or false/.test(got[0]) && new Set(got).size === 1); }
   ok("misses: fold and times say what they take", /fold takes a start and a cell/.test(said("result : [1, 2] fold [0]")) && /times runs a cell/.test(said("result : 3 times 4")));
-  ok("misses: words.js names what a word needs", /drop needs a number, and was given x/.test(said('result : [1, 2] drop "x"')));
+  ok("misses: words.js names what a word needs", /drop needs a number, and was given "x"/.test(said('result : [1, 2] drop "x"')));
   ok("misses: text compares with text, and has <= and >=", val('"b" <= "c"') === "true" && val('"b" >= "c"') === "false" && /isn't text/.test(said('result : "a" < 3')));
   ok("misses: an operator ending a line is a lint", /\+ ends the line with nothing on its right/.test(said("result : 1 +")));
 }
