@@ -381,6 +381,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const original = await page.evaluate(() => PIDE.code); await page.keyboard.press("j"); await page.waitForTimeout(400);
       const before = await page.evaluate(() => ({ rows: PIDE.gantt.rows.map(r => r.name), links: document.querySelectorAll("#ganttBody .link").length, critical: document.querySelectorAll("#ganttBody g.row.critical .bar").length, line: PIDE.code.split("\n").find(l => /^  roofing : package/.test(l)) }));
       await page.evaluate(() => { const b = document.querySelector("#ganttBody"), el = b.querySelector('[data-bar="roofing"]'); b.scrollLeft += el.getBoundingClientRect().left - b.getBoundingClientRect().left - b.clientWidth / 2; });
+      await page.waitForTimeout(300);   // the chart draws the rows now on screen in the next frame: let it, then measure the bar
       const bar = await page.locator('#ganttBody [data-bar="roofing"]').boundingBox();
       await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2); await page.mouse.down(); await page.mouse.move(bar.x + bar.width / 2 + 3 * 18 + 4, bar.y + bar.height / 2, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(700);
       const after = await page.evaluate(() => ({ line: PIDE.code.split("\n").find(l => /^  roofing : package/.test(l)), xer: PIDE.toXER(), csv: PIDE.toCSV(), open: !document.querySelector("#gantt").hidden }));
