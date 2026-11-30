@@ -98,6 +98,18 @@ hinged bracket, the walkthrough before, is the `hinge` example.
 - **A character's width is measured in the code's own font.** It was measured in the page's, which is wider, so
   handles, line-end values and bracket marks sat further right the further along a line they were.
 
+## Estimating: the owner's decisions (30 November)
+
+- Ranges are not on every number, but any number can be one: `value : 5` is the same as `low : 5, high : 5`. Prices
+  and allowances take `low` and `high`; packages take `fastest` and `slowest`.
+- Xtrůd is an internal app: plugins are for our own team, so a plain internal JS interface is enough (no sandbox, no
+  catalogue for customers).
+- Rates are per model, with a default library of rates in the app. A model's own rates stay in the model; the library
+  holds only general, illustrative rates, so nothing sensitive goes out with the app.
+- The schedule-based estimate experiment (Lake Huron geotechnical) is to be integrated with Xtrůd: its ideas (every
+  number a range, P50/P80 and contingency, what moves the result, what the number rests on, risks with chance and
+  impact, a printable basis of estimate) and its saved projects.
+
 ## Style
 
 The owner's style guide (30 November): Hiroshi Nagai, and professional lo-fi. The default look is Summer: a deep blue

@@ -32,7 +32,7 @@ export function estimateOf(model) {
     const count = uses.get(i) || 0; if (!count) return;
     if (!p.price) { unpriced.push({ name: p.name, count, index: i }); return; }
     const one = quantityOf(p, p.price.unit, p.price.density || 7850, p.price.thickness, p.price.count), quantity = one * count, amount = quantity * p.price.rate;
-    rows.push({ name: p.name, index: i, count, one, quantity, unit: p.price.unit, unitName: UNIT[p.price.unit] || p.price.unit, rate: p.price.rate, amount, line: p.price.line, each: one * p.price.rate });
+    rows.push({ name: p.name, index: i, count, one, quantity, unit: p.price.unit, unitName: UNIT[p.price.unit] || p.price.unit, rate: p.price.rate, low: p.price.low ?? p.price.rate, high: p.price.high ?? p.price.rate, source: p.price.source || null, amount, line: p.price.line, each: one * p.price.rate });
   });
   let running = rows.reduce((s, r) => s + r.amount, 0); const drawn = running, lines = [];
   for (const l of (model.estimate && model.estimate.lines) || []) {
@@ -81,4 +81,29 @@ export function estimateSprout(e, title) {
   for (const l of e.lines) L.push(`${l.name} : ${n(l.amount)}   -- ${l.what}${l.kind === "markup" ? `, ${l.percent}%` : ""}`);
   L.push(`total : ${n(e.total)}`);
   return L.join("\n") + "\n";
+}
+
+// ---- the estimate as a spread: each rate and allowance with a range is drawn from low, likely and high (a triangle),
+// many times over, markups applied in their order each time. P50 and P80 are the totals that half and four in five
+// of the runs stay within; the contingency is P80 less P50. One at a time, each range taken to its low and its high
+// with the rest at likely shows what moves the total most.
+function totalWith(e, pick) {
+  let running = e.rows.reduce((s, r, i) => s + r.quantity * pick("row", i, r), 0);
+  for (const [i, l] of e.lines.entries()) running += l.kind === "allowance" ? pick("line", i, l) : running * l.percent / 100;
+  return running;
+}
+export function costSpread(e, runs = 5000, seed = 7) {
+  let s = seed >>> 0; const random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const tri = (a, m, b) => { if (!(b > a)) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
+  const likely = (kind, i, x) => kind === "row" ? x.rate : x.amount, lo = (kind, i, x) => kind === "row" ? x.low : x.low ?? x.amount, hi = (kind, i, x) => kind === "row" ? x.high : x.high ?? x.amount;
+  const ranged = [...e.rows.map((r, i) => ["row", i, r]), ...e.lines.map((l, i) => ["line", i, l]).filter(([, , l]) => l.kind === "allowance")].filter(([k, i, x]) => lo(k, i, x) < hi(k, i, x));
+  if (!ranged.length) return null;
+  const totals = [];
+  for (let r = 0; r < runs; r++) totals.push(totalWith(e, (k, i, x) => lo(k, i, x) < hi(k, i, x) ? tri(lo(k, i, x), likely(k, i, x), hi(k, i, x)) : likely(k, i, x)));
+  totals.sort((a, b) => a - b); const at = q => totals[Math.min(totals.length - 1, Math.floor(q * totals.length))];
+  const base = totalWith(e, likely), swings = ranged.map(([k, i, x]) => {
+    const low = totalWith(e, (kk, ii, xx) => kk === k && ii === i ? lo(k, i, x) : likely(kk, ii, xx)), high = totalWith(e, (kk, ii, xx) => kk === k && ii === i ? hi(k, i, x) : likely(kk, ii, xx));
+    return { name: k === "row" ? x.name : x.what, low, high, swing: high - low };
+  }).sort((a, b) => b.swing - a.swing);
+  return { runs, base, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), mean: totals.reduce((a, b) => a + b, 0) / runs, contingency: at(0.8) - at(0.5), swings, ranged: ranged.length };
 }

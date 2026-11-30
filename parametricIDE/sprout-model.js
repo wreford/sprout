@@ -200,12 +200,14 @@ inconclusive : "analysis inconclusive"
 -- side); its mass; or one for each placed.
 -- A part with no price is listed as not priced, never as costing nothing. allowance adds a sum for what is not drawn
 -- (design fees, a crane); markup adds a percentage of all that comes above it (contingency, overheads).
-per-cubic-metre : [cost | [rate : cost, unit : "m³"]]
-per-square-metre : [cost thickness : false | [rate : cost, unit : "m²", thickness : thickness]]
-per-metre : [cost | [rate : cost, unit : "m"]]
-per-kilogram : [cost density : 7850 | [rate : cost, unit : "kg", density : density]]
-per-piece : [cost count : 1 | [rate : cost, unit : "piece", count : count]]   -- count: pieces in one part (52 panels drawn as one)
-allowance : [what amount | [allowance : what, amount : amount]]
+per-cubic-metre : [cost low : false high : false source : false | [rate : cost, unit : "m³", low : low, high : high, source : source]]
+per-square-metre : [cost thickness : false low : false high : false source : false | [rate : cost, unit : "m²", thickness : thickness, low : low, high : high, source : source]]
+per-metre : [cost low : false high : false source : false | [rate : cost, unit : "m", low : low, high : high, source : source]]
+per-kilogram : [cost density : 7850 low : false high : false source : false | [rate : cost, unit : "kg", density : density, low : low, high : high, source : source]]
+per-piece : [cost count : 1 low : false high : false source : false | [rate : cost, unit : "piece", count : count, low : low, high : high, source : source]]   -- count: pieces in one part (52 panels drawn as one)
+allowance : [what amount low : false high : false source : false | [allowance : what, amount : amount, low : low, high : high, source : source]]
+-- any rate or allowance can be a range: low and high, the given amount being the likely one (a plain number is low and
+-- high at once). source says what the number rests on: "vendor quote", "historical", "published", "judgment".
 markup : [what percent | [markup : what, percent : percent]]
 currency : [symbol | [currency : symbol]]
 
@@ -488,7 +490,8 @@ export function buildSprout(src, api0) {
       if (fname === "price" || (field(v, "rate") !== undefined && field(v, "unit") !== undefined)) {
         const rate = field(v, "rate"), unit = field(v, "unit"), density = field(v, "density"), thick = field(v, "thickness"), count = field(v, "count");
         if (typeof rate !== "number" || typeof unit !== "string") throw Object.assign(new Error("a price is a rate and what it is per: price : per-cubic-metre 180"), { line: fline });
-        P.price = { rate, unit, density: typeof density === "number" ? density : null, thickness: typeof thick === "number" && thick > 0 ? thick : null, count: typeof count === "number" && count > 0 ? count : 1, line: fline, name: fname }; continue;
+        const lo = field(v, "low"), hi = field(v, "high"), src = field(v, "source");
+        P.price = { low: typeof lo === "number" ? Math.min(lo, rate) : rate, high: typeof hi === "number" ? Math.max(hi, rate) : rate, source: typeof src === "string" ? src : null, rate, unit, density: typeof density === "number" ? density : null, thickness: typeof thick === "number" && thick > 0 ? thick : null, count: typeof count === "number" && count > 0 ? count : 1, line: fline, name: fname }; continue;
       }
       api.setLine(fline);
       // a field holds a feature, a list of them (made in a loop), or something else (a number, a helper, false)
@@ -659,7 +662,7 @@ export function buildSprout(src, api0) {
   for (const [k, v] of fileFields) {
     const line = lineOfTop(k);
     if (typeof field(v, "currency") === "string") estimate.currency = field(v, "currency");
-    else if (field(v, "allowance") !== undefined) estimate.lines.push({ kind: "allowance", name: k, what: String(field(v, "allowance")), amount: num(field(v, "amount"), "the allowance's amount"), line });
+    else if (field(v, "allowance") !== undefined) { const amount = num(field(v, "amount"), "the allowance's amount"), lo = field(v, "low"), hi = field(v, "high"), src = field(v, "source"); estimate.lines.push({ kind: "allowance", name: k, what: String(field(v, "allowance")), amount, low: typeof lo === "number" ? Math.min(lo, amount) : amount, high: typeof hi === "number" ? Math.max(hi, amount) : amount, source: typeof src === "string" ? src : null, line }); }
     else if (field(v, "markup") !== undefined) estimate.lines.push({ kind: "markup", name: k, what: String(field(v, "markup")), percent: num(field(v, "percent"), "the markup's percent"), line });
   }
   return { values, names, notes, light, checks, hints, estimate };

@@ -6,7 +6,7 @@ import { zip } from "./zip.js";
 import { toUSDA, usdz } from "./usdz.js";
 import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
-import { estimateOf, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
+import { estimateOf, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
@@ -533,6 +533,12 @@ function estimatePanel() {
   estimated = estimateOf(model); const e = estimated, c = e.currency;
   if ($("#estimate").hidden) return;
   $("#costTotal").textContent = money(e.total, c);
+  // the total as a spread, where rates or allowances are ranges: P50, P80, the contingency between, what moves it most
+  const sp = costSpread(e); estimated.spread = sp;
+  $("#costSpread").hidden = !sp; $("#costTotalSays").textContent = sp ? "Total, on likely numbers" : "Total";
+  if (sp) { const top = sp.swings.slice(0, 5), widest = Math.max(1, ...top.map(w => w.swing));
+    $("#costSpread").innerHTML = `<div class="pp"><span>P50 <b>${esc(money(sp.p50, c))}</b></span><span>P80 <b>${esc(money(sp.p80, c))}</b></span></div><p class="muted">Contingency ${esc(money(sp.contingency, c))} (${Math.round(sp.contingency / sp.p50 * 100)}%) takes it from a 50% to an 80% chance of staying within budget. Eight runs in ten land between ${esc(money(sp.p10, c))} and ${esc(money(sp.p90, c))}. ${sp.ranged} of the numbers are ranges; the rest count as fixed.</p><h5>What moves it most</h5>` +
+      top.map(w => `<div class="swing"><span>${esc(w.name)}</span><i style="margin-left:${((w.low - Math.min(...top.map(t => t.low))) / widest * 50).toFixed(1)}%;width:${(w.swing / widest * 50).toFixed(1)}%"></i><small>${esc(money(w.low, c))} to ${esc(money(w.high, c))}</small></div>`).join(""); }
   // against the baseline: what was kept as the budget, line by line
   const base = store.get("pide.baseline." + doc.id, null), moved = (now, was) => { const d = now - was; return Math.abs(d) < 0.5 ? "" : `<em class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${esc(money(Math.abs(d), c))}</em>`; };
   $("#costBase").innerHTML = base ? `against the baseline of ${esc(base.when)}: ${moved(e.total, base.total) || "no change"} <button id="costRebase" class="txt">Keep this instead</button> <button id="costUnbase" class="txt">Drop it</button>` : `<button id="costRebase" class="txt">Keep this as the baseline</button>`;

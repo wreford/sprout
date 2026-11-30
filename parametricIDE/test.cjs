@@ -871,6 +871,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     document.querySelector("#costUnbase").click(); out.gone = !document.querySelector("#costUnbase"); PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return out;
   });
   ok(/: \+52\.80 /.test(baseline.base) && baseline.line === "+48.00" && baseline.gone, `a baseline: the slab moves ${baseline.line} and the total ${(/\+[\d.,]+/.exec(baseline.base) || [""])[0]} with its markup since it was kept; Drop it lets it go`);
+  // ranges: a rate and an allowance with low and high make the total a spread; P50 no higher than P80, contingency the
+  // gap, and what moves it most in order; a plain number is low and high at once
+  const ranged = await page.evaluate(async () => {
+    PIDE.setCode('money : currency "$"\nslab : part "Slab"\n  body : extrude [rect [4000, 3000], 200]\n  price : per-cubic-metre [180, low : 160, high : 240, source : "vendor quote"]\nwall : part "Wall"\n  body : extrude [rect [4000, 200], 2400]\n  price : per-square-metre 60\ndesign : allowance ["design fees", 1500, low : 1200, high : 2500]\nrisk : markup ["contingency", 10]\n');
+    await new Promise(r => setTimeout(r, 400)); PIDE.toggleEstimate(true); const e = PIDE.estimate, sp = e.spread, shown = document.querySelector("#costSpread").innerText; PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank");
+    return { notes: PIDE.model.notes.length, base: e.total, p50: sp.p50, p80: sp.p80, cont: sp.contingency, order: sp.swings.map(w => w.name).join(), designSwing: sp.swings[0].swing, ranged: sp.ranged, shown: /P50 \$[\d,]+/.test(shown) && /Contingency \$[\d,]+/.test(shown) };
+  });
+  ok(!ranged.notes && ranged.p50 <= ranged.p80 && Math.abs(ranged.cont - (ranged.p80 - ranged.p50)) < 1e-6 && ranged.order === "design fees,Slab" && Math.abs(ranged.designSwing - 1300 * 1.1) < 1e-6 && ranged.ranged === 2 && ranged.shown,
+    `ranges: P50 ${Math.round(ranged.p50)}, P80 ${Math.round(ranged.p80)}, contingency ${Math.round(ranged.cont)}; the design fees move it most (${Math.round(ranged.designSwing)} from low to high, with its markup); the wall's plain rate counts as fixed`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {
