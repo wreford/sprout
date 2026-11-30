@@ -501,3 +501,15 @@ body:not(.playing) .playMark{display:none}
 #costSpread .riskrow{font-size:11.5px;margin:4px 0;line-height:1.35}
 #costRests{margin:0 0 10px}#costRests h5{margin:0 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#7a6a52}.restbar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-bottom:4px}.restbar i{display:block;height:100%}.restkey{display:inline-flex;align-items:center;gap:4px;margin:0 10px 0 0;font-size:11px}.restkey i{width:9px;height:9px;border-radius:2px;display:inline-block}
 #costLibrary .libwarn{margin:0 0 8px;padding:8px;border-radius:8px;background:#f2c14e2e;border-left:4px solid #f2c14e;font-size:12px;line-height:1.4}#costLibrary button{margin-top:4px;height:26px;border:1px solid #1e1e1e;border-radius:6px;background:#1e1e1e;color:#fff;font:600 11.5px var(--sans);padding:0 8px}
+
+/* the History panel (TRACE): saves newest first, issued revisions marked */
+#history .hrow{padding:7px 2px;border-top:1px solid #0000000f}
+#history .hrow.rev{background:#fff6d6;border-radius:6px;padding:7px 6px}
+#history .hrow .rv{display:inline-block;font:800 11px var(--sans);background:#1f1d1a;color:#fff;border-radius:4px;padding:1px 5px;margin-right:5px}
+#history .hrow .when{font-weight:700}
+#history .hrow .files{margin-top:3px;display:flex;flex-wrap:wrap;gap:3px}
+#history .hrow .files button{border:1px solid #0000001f;background:#fff;border-radius:5px;padding:1px 6px;font:11px var(--sans);color:#333}
+#history .hrow .acts{margin-top:4px}#history .hrow .acts button{border:0;background:none;color:#2563eb;padding:0 8px 0 0;font:12px var(--sans)}
+#history .hrow.cleared{opacity:.7;font-style:italic}
+#histChain.bad{color:#b3261e;font-weight:700}
+#history .now{font-size:11px;color:#2563eb;font-weight:700;margin-left:4px}

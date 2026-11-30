@@ -203,6 +203,21 @@ Limits found, and what each asks for:
    refused, naming the lines. Applied as one edit; Ctrl+Z (or Undo the rename) takes all of it back while the code is
    as the rename left it. The browser's own undo was not used: one edit across many lines took 16 s in a model this
    size. Northshore 1: renaming a package touches 13 lines in 0.35 s, build included.
+7. TRACE (trace.js; code menu, History): every save kept in an append-only log in the browser's IndexedDB, one log
+   per model. A save is taken when the code has stood still for a few seconds after a change, and at once after a
+   rename, split, join, revert or opening an earlier save, with a note saying which; an example nobody changed keeps
+   none, nor does the walkthrough. Each save holds a SHA-256 fingerprint of each file (texts kept once each) and the
+   fingerprint of the save before, and is signed with an ECDSA key made in this browser (private half not
+   extractable): change or drop a save and the chain stops checking, loudly. Honest limit: the signature names a
+   browser, not a person; the name typed is only a label. Issue Rev A, B, … freezes a save as an issued revision;
+   drawings carry its letter (B* once the code has changed since), and estimate and schedule exports carry it in
+   their file names (-rev-B, -rev-B-changed) and in the first line of a Sprout export. Clear history between
+   revisions says what goes and what stays, keeps every revision and every save after the last, and leaves a signed
+   marker so the chain still checks. Revert by file: tap a file under a save to put just that file back. Open this
+   save takes the whole model back, after saving the present. One save at a time, queued, never dropped; reads and
+   writes batched into one transaction each. At scale 4 (36 files, 430 kB) a save is a handful of waits: 5 to 8 s in
+   the test browser, where each wait costs a software-rendered frame of about a second; milliseconds on a GPU.
+   Not yet: the log inside the .ace and Export for git, and signatures from more than one browser meeting (step 9).
 
 ## Style
 

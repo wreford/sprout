@@ -4,6 +4,7 @@
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
 import { planRename, renameSummary } from "./rename.js";
+import { openLog, keyId } from "./trace.js";
 import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
 import { commitMessage, github } from "./git.js";
 import { toUSDA, usdz } from "./usdz.js";
@@ -649,7 +650,7 @@ function estimatePanel() {
 }
 function toggleEstimate(open = $("#estimate").hidden) {
   if (open && !hasPrices()) return;
-  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); if (!$("#plan").hidden) togglePlan(false); }
+  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); if (!$("#plan").hidden) togglePlan(false); $("#history").hidden = true; }
   $("#estimate").hidden = !open; $("#vCost").setAttribute("aria-expanded", open); if (open) estimatePanel(); inset();
 }
 $("#vCost").onclick = () => toggleEstimate();
@@ -694,8 +695,8 @@ $("#costBase").onclick = e => {
 $("#costLibrary").onclick = e => { if (e.target.id === "costCopyRates") copyRates(libraryState().live); const u = e.target.closest("[data-update]"); if (u) updateRate(u.dataset.update); };
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
-$("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}-estimate.csv`); toast("Estimate saved as a CSV"); };
-$("#costSprout").onclick = () => { save(new Blob([estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}-estimate.sp`); toast("Estimate saved as Sprout"); };
+$("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}${revSuffix()}-estimate.csv`); toast("Estimate saved as a CSV"); };
+$("#costSprout").onclick = () => { save(new Blob([revLine() + estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}${revSuffix()}-estimate.sp`); toast("Estimate saved as Sprout"); };
 
 // a package line with a new start and finish, or null when its dates are not written as dates there (given by a name,
 // say): the planned dates only, by name when they are named (start : …, finish : …), else the two right after the area.
@@ -839,8 +840,8 @@ document.addEventListener("selectstart", e => { if (e.target.closest && e.target
 $("#ganttZoomIn").onclick = () => { gantt.dayWidth = Math.min(48, gantt.dayWidth * 1.4); drawGantt(); };
 $("#ganttZoomOut").onclick = () => { gantt.dayWidth = Math.max(4, gantt.dayWidth / 1.4); drawGantt(); };
 $("#ganttReal").onclick = e => { const b = e.target.closest("button"); if (!b) return; planAt.real = b.dataset.r === "1"; planApply(); planPanel(); };
-$("#ganttXER").onclick = () => { save(new Blob([toXER(sched, fileBase().toUpperCase(), packageCosts())], { type: "text/plain" }), `${fileBase()}.xer`); toast(`Saved for Primavera P6: activities, dates, actuals, what waits for what${packageCosts().size ? ", and each package's cost" : ""}`); };
-$("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched, packageCosts())], { type: "text/csv" }), `${fileBase()}-schedule.csv`); toast("Saved as a CSV with P6's column names"); };
+$("#ganttXER").onclick = () => { save(new Blob([toXER(sched, (fileBase() + revSuffix()).toUpperCase(), packageCosts())], { type: "text/plain" }), `${fileBase()}${revSuffix()}.xer`); toast(`Saved for Primavera P6: activities, dates, actuals, what waits for what${packageCosts().size ? ", and each package's cost" : ""}`); };
+$("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched, packageCosts())], { type: "text/csv" }), `${fileBase()}${revSuffix()}-schedule.csv`); toast("Saved as a CSV with P6's column names"); };
 $("#ganttClose").onclick = () => toggleGantt(false);
 $("#ganttPlay").onclick = () => planPlay();
 $("#ganttLook").onclick = e => { const b = e.target.closest("[data-look]"); if (!b) return; planAt.look = b.dataset.look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x === b); planApply(); };
@@ -1500,7 +1501,7 @@ async function makeDrawing() {
   if (drawing || !model) return; drawing = true; $("#drawBusy").hidden = false; for (const b of ["#drawPdf", "#drawPng", "#drawRedo"]) $(b).disabled = true;
   await new Promise(r => setTimeout(r, 30));
   try {
-    const v = readDrawForm(), d = new Date();
+    const v = readDrawForm(), d = new Date(); await traceStanding(); if (traceStand.letter) v.rev = traceStand.letter;
     const info = { ...v, title: doc.title.replace(/^Walkthrough: /, ""), file: $("#fileName").textContent, date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
       colorOf, finish: view.look.finish === "cad" ? "AS MODELLED" : FINISHES[view.look.finish].label.toUpperCase() + " FINISH",
       // what it is made of and what it weighs, from the material chosen in Inspect
@@ -1525,8 +1526,8 @@ $("#drawPrint").onclick = () => {
   const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast("This browser won't print from here: download the PDF and print that"); } setTimeout(() => f.remove(), 60000); };
   const img = f.contentDocument.querySelector("img"); if (img.complete) setTimeout(go, 50); else img.onload = go;
 };
-$("#drawPng").onclick = () => sheetCanvas && sheetCanvas.toBlob(b => { save(b, `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.png`); toast("Drawing saved as PNG"); }, "image/png");
-$("#drawPdf").onclick = async () => { if (!sheetCanvas) return; save(await drawingPDF(sheetCanvas), `${drawFields().dwgNo}-rev${drawFields().rev || "A"}.pdf`); toast(`Drawing saved as PDF, ${drawFields().sheet || "A3"}`); };
+$("#drawPng").onclick = () => sheetCanvas && sheetCanvas.toBlob(b => { save(b, `${drawFields().dwgNo}-rev${(traceStand.letter || drawFields().rev || "A").replace("*", "-changed")}.png`); toast("Drawing saved as PNG"); }, "image/png");
+$("#drawPdf").onclick = async () => { if (!sheetCanvas) return; save(await drawingPDF(sheetCanvas), `${drawFields().dwgNo}-rev${(traceStand.letter || drawFields().rev || "A").replace("*", "-changed")}.pdf`); toast(`Drawing saved as PDF, ${drawFields().sheet || "A3"}`); };
 // the parts list as CSV: one row per part, with quantity, volume, mass in the material picked in Inspect, and size
 function bomCSV() {
   const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }
@@ -2143,6 +2144,98 @@ async function gitFiles() {
   files.push({ name: `${base}/README.md`, data: `# ${title}\n\nMade in Xtrůd. The model is the Sprout file${modelFiles().length === 1 ? "" : "s"} ${modelFiles().map(f => `\`${f.path}\``).join(", ")}: open ${modelFiles().length === 1 ? "it" : "them as a folder (save as .ace from Xtrůd)"} in Xtrůd. The other files are worked out from it each time it is exported and need not be edited:\n\n${files.slice(modelFiles().length).map(f => `- \`${f.name.slice(base.length + 1)}\``).join("\n")}\n\nTo commit: copy this folder into your repository and run \`git add ${base} && git commit -F ${base}/COMMIT_MESSAGE.txt\`.\n` });
   return { files, message };
 }
+// ===================================================================== TRACE: every save kept, signed and chained
+// A save is logged once the code has stood still for a few seconds after a change (and at once after a rename, a split,
+// a join or a revert, with a note saying so). An example nobody has changed keeps no log. Issued revisions are frozen;
+// their letter goes on the drawing's title block and in the names of exported estimates and schedules.
+let trace = null, traceDoc = null, traceSeen = "", traceNote = "", traceStand = { letter: "", text: "" }, traceBusy = false;
+async function traceLog() { if (traceDoc !== doc.id || !trace) { traceDoc = doc.id; trace = await openLog(doc.id); } return trace; }
+const traceFiles = () => splitText(editor.code, fileBase() + ".sp");
+// saves go one after another, never two at once and never dropped
+let traceQ = Promise.resolve();
+function traceSave(note = "", force = false) { const p = traceQ.then(() => traceSaveNow(note, force)); traceQ = p.catch(() => {}); return p; }
+async function traceSaveNow(note, force) {
+  if (doc.tour || typeof indexedDB === "undefined") return null;
+  traceBusy = true;
+  try {
+    const log = await traceLog(); if (!log.entries.length && editor.code === doc.code && !force) return null;
+    const e = await log.save(traceFiles(), store.get("pide.me", ""), note || traceNote); traceNote = "";
+    await traceStanding(); if (!$("#history").hidden) historyPanel(); return e;
+  } catch (err) { toast("History: " + err.message); return null; } finally { traceBusy = false; }
+}
+async function traceStanding() {
+  const log = await traceLog(), st = await log.standing(traceFiles());
+  traceStand = st.rev ? { letter: st.rev, text: `Rev ${st.rev}` } : st.after ? { letter: st.after + "*", text: `changed since Rev ${st.after}` } : { letter: "", text: "" };
+  return st;
+}
+// note what an edit was, then save at once
+function traceNow(note) { traceNote = note; return traceSave(note); }
+setInterval(() => { const c = editor.code; if (c === traceSeen && model && !broken && !traceBusy) traceSave(); traceSeen = c; }, 4000);
+const whenText = iso => { const d = new Date(iso); return d.toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+async function historyPanel() {
+  const log = await traceLog(), v = await log.verify(), st = await traceStanding();
+  $("#histChain").className = v.ok ? "muted" : "bad";
+  $("#histChain").textContent = !log.entries.length ? "No saves yet: a save is kept once you change the model and pause." :
+    v.ok ? `${v.count} save${v.count === 1 ? "" : "s"}, each signed and chained to the one before: intact. ${v.keys.length === 1 ? "All from " + (v.keys[0] === keyId(log.me) ? "this browser" : "browser " + v.keys[0]) : v.keys.length + " browsers"}.` :
+    `The log does not check: ${v.why}. Something changed it outside Xtrůd.`;
+  $("#histIssue").textContent = `Issue Rev ${log.nextRev()}…`;
+  const rows = [...log.entries].reverse().slice(0, 200).map(e => {
+    if (e.kind === "cleared") return `<div class="hrow cleared">${esc(e.note)}, ${whenText(e.gone.from)} to ${whenText(e.gone.to)}: cleared ${whenText(e.at)}${e.by ? " by " + esc(e.by) : ""}</div>`;
+    const ch = log.changedIn(e), list = ch.first ? e.files.map(f => f[0]) : [...ch.changed, ...ch.added];
+    const now = st.save === e ? `<span class="now">the code now</span>` : "";
+    return `<div class="hrow${e.rev ? " rev" : ""}" data-n="${e.n}">${e.rev ? `<span class="rv">Rev ${e.rev}</span>` : ""}<span class="when">${whenText(e.at)}</span> · ${esc(e.by || "no name")} <small>#${e.n}${keyId(e.key) === keyId(log.me) ? "" : " · browser " + keyId(e.key)}</small>${now}` +
+      (e.note ? `<div>${esc(e.note)}</div>` : "") +
+      `<div class="files">${ch.first ? `<small class="muted">first save, ${e.files.length} file${e.files.length === 1 ? "" : "s"}:</small>` : ""}${list.slice(0, 12).map(p => `<button data-file="${esc(p)}" title="Put ${esc(p)} back as it was in this save; nothing else changes">${esc(p.split("/").pop())}${ch.added.includes(p) ? " (new)" : ""}</button>`).join("") + (list.length > 12 ? `<small>+${list.length - 12}</small>` : "") + (ch.gone.length ? `<small class="muted"> ${ch.gone.length} gone</small>` : "")}</div>` +
+      `<div class="acts"><button data-open="${e.n}">Open this save</button></div></div>`;
+  }).join("");
+  $("#histRows").innerHTML = rows + (log.entries.length > 200 ? `<p class="muted">and ${log.entries.length - 200} older saves</p>` : "");
+  const gone = log.clearable(); $("#histClear").hidden = !gone.length;
+  $("#histFoot").textContent = log.revisions.length ? `Issued: ${log.revisions.map(r => "Rev " + r.rev).join(", ")}. Issued revisions are frozen and never cleared.${st.after && !st.rev ? ` The code has changed since Rev ${st.after}: drawings say ${st.after}*.` : ""}` : "Tap a file under a save to put just that file back as it was then.";
+}
+// the revision as exports carry it: -rev-B in a file's name (rev-B-changed when the code has changed since), and a
+// first line in a Sprout export
+const revSuffix = () => traceStand.letter ? `-rev-${traceStand.letter.replace("*", "-changed")}` : "";
+const revLine = () => traceStand.letter ? `-- ${traceStand.letter.endsWith("*") ? `Changed since Rev ${traceStand.letter.slice(0, -1)}: not an issued revision` : `Rev ${traceStand.letter}`}\n` : "";
+function toggleHistory(open = $("#history").hidden) {
+  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); toggleEstimate(false); if (!$("#plan").hidden) togglePlan(false); }
+  $("#history").hidden = !open; if (open) historyPanel(); inset();
+}
+$("#histClose").onclick = () => toggleHistory(false);
+$("#histSave").onclick = async () => { const note = prompt("A note for this save (optional)", ""); if (note === null) return; const e = await traceSave(note, true); toast(e ? `Saved: #${e.n}` : "Nothing has changed since the last save"); historyPanel(); };
+$("#histIssue").onclick = async () => {
+  const log = await traceLog(), letter = log.nextRev();
+  let by = store.get("pide.me", ""); if (!by) { by = (prompt("Your name, for the record (kept in this browser)") || "").trim(); if (by) store.set("pide.me", by); }
+  const note = prompt(`Issue the model as it is now as Rev ${letter}. Rev ${letter} is then frozen: it is never cleared, and drawings and exports carry its letter.\n\nWhat is it issued for? (e.g. "Issued for construction")`, `Issued for review`);
+  if (note === null) return;
+  try { await log.issue(traceFiles(), by, note); await traceStanding(); toast(`Rev ${letter} issued`); } catch (err) { toast(err.message); }
+  historyPanel();
+};
+$("#histClear").onclick = async () => {
+  const log = await traceLog(), gone = log.clearable(), revs = log.revisions;
+  if (!gone.length) return;
+  if (!confirm(`Clear history between revisions: this removes ${gone.length} save${gone.length === 1 ? "" : "s"} made between Rev ${revs[0].rev} and Rev ${revs[revs.length - 1].rev} (${whenText(gone[0].at)} to ${whenText(gone[gone.length - 1].at)}), and the file texts only they kept.\n\nKept: every issued revision (${revs.map(r => r.rev).join(", ")}), everything before Rev ${revs[0].rev}, and every save after Rev ${revs[revs.length - 1].rev}. A note stays where they were, so the log still checks.\n\nThis can't be undone.`)) return;
+  const n = await log.clear(store.get("pide.me", "")); toast(`${n} saves cleared; the issued revisions are untouched`); historyPanel();
+};
+$("#histRows").onclick = async e => {
+  const log = await traceLog(), row = e.target.closest(".hrow"), entry = row && log.entries.find(x => x.n === +row.dataset.n); if (!entry) return;
+  const f = e.target.closest("[data-file]"), o = e.target.closest("[data-open]");
+  if (o) {
+    if (!confirm(`Open save #${entry.n} (${whenText(entry.at)}) in place of the code? The code as it is now is saved first, so nothing is lost.`)) return;
+    await traceSave("before opening an earlier save", false);
+    const files = await log.filesOf(entry); editor.setCode(joinFiles(files)); store.set("pide.code." + doc.id, editor.code); rebuild(); await traceNow(`opened save #${entry.n} from ${whenText(entry.at)}`);
+    toast(`The code is save #${entry.n} again`); return;
+  }
+  if (f) {
+    const path = f.dataset.file, then = (await log.filesOf(entry)).find(x => x.path === path), now = splitText(editor.code, fileBase() + ".sp"), i = now.findIndex(x => x.path === path);
+    if (!then) return;
+    if (i >= 0 && now[i].text === then.text) { toast(`${path} is already as it was in save #${entry.n}`); return; }
+    if (!confirm(`Put ${path} back as it was in save #${entry.n} (${whenText(entry.at)})? Only this file changes; everyone else's work stays as it is.${i < 0 ? "\n\nIt is no longer in the model, so it goes back at the end." : ""}`)) return;
+    if (i >= 0) now[i] = { ...now[i], text: then.text }; else now.push({ path, text: then.text });
+    if (now.length > 1) for (const x of now) delete x.single;
+    editor.replaceAll(joinFiles(now)); store.set("pide.code." + doc.id, editor.code); rebuild(); await traceNow(`${path} put back as in save #${entry.n}`);
+    toast(`${path} is as it was in save #${entry.n}`);
+  }
+};
 // rename a name everywhere: the list first, then one edit (one Undo); refused loudly when the new name is taken.
 // Undo (Ctrl+Z, or Undo the rename in the code menu) takes the whole rename back while the code is as it left it.
 let lastRename = null;
@@ -2161,11 +2254,13 @@ function renameName(from, to, yes) {
   if (!(yes || confirm(renameSummary(plan) + "\n\nRename? (one Undo takes it all back)"))) return null;
   const wasSel = selected; lastRename = { before: editor.code, after: plan.text, from, to }; editor.replaceAll(plan.text); store.set("pide.code." + doc.id, editor.code); rebuild();
   if (wasSel) select(wasSel.replace(new RegExp(`(^|[:/])${from}$`), `$1${to}`), true);
+  traceNow(`renamed ${from} to ${to}`);
   toast(`Renamed ${from} to ${to} on ${plan.changes.length} line${plan.changes.length === 1 ? "" : "s"}${plan.left.length ? `; ${plan.left.length} mention${plan.left.length === 1 ? "" : "s"} in quotes or comments left alone` : ""}`);
   return plan;
 }
 const codeDo = {
   rename: () => renameName(),
+  history: () => toggleHistory(true),
   unrename: () => undoRename(),
   copy: async () => { try { await navigator.clipboard.writeText(editor.code); toast("The code is on the clipboard"); } catch (e) { prompt("Copy this:", editor.code); } },
   save: () => { save(new Blob([editor.code], { type: "text/plain" }), fileBase() + ".sp"); toast(`Saved ${fileBase()}.sp`); },
@@ -2173,13 +2268,13 @@ const codeDo = {
   ace: async () => { const files = modelFiles(); save(await toAce(files, model && model.assembly ? model.assembly.name : doc.title), fileBase() + ".ace"); toast(`Saved ${fileBase()}.ace: ${files.length} file${files.length === 1 ? "" : "s"}, the manifest first`); },
   split: () => {
     const s = splitModel(editor.code); if (s.already) { toast(`Already in ${s.files.length} files: Join into one file first to split it afresh`); return; }
-    editor.setCode(s.text); store.set("pide.code." + doc.id, editor.code); opened.add("files"); rebuild();
+    editor.setCode(s.text); store.set("pide.code." + doc.id, editor.code); opened.add("files"); rebuild(); traceNow(`split into ${s.files.length} files`);
     const dirs = {}; for (const f of s.files) { const d = f.includes("/") ? f.split("/")[0] : "top"; dirs[d] = (dirs[d] || 0) + 1; }
     toast(`Split into ${s.files.length} files (${Object.entries(dirs).map(([d, n]) => `${n} in ${d === "top" ? "the top folder" : d + "/"}`).join(", ")}). Nothing moved: the files read in order, so it builds as before`);
   },
   join: () => {
     if (!isFolder(editor.code)) { toast("Already one file"); return; }
-    const n = splitText(editor.code).length; editor.setCode(joinModel(editor.code)); store.set("pide.code." + doc.id, editor.code); rebuild();
+    const n = splitText(editor.code).length; editor.setCode(joinModel(editor.code)); store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow(`joined ${n} files into one`);
     toast(`Joined ${n} files into one. Nothing else changed`);
   },
   change: () => { const what = prompt("What changed? (one line, as a commit's title)"); if (!what) return; const why = prompt("Why? (optional)") || ""; let by = store.get("pide.me", ""); if (!by) { by = prompt("Your name, for the record (kept in this browser)") || ""; if (by) store.set("pide.me", by); } recordChange(what.trim(), why.trim(), by.trim()); },
@@ -2241,7 +2336,7 @@ window.PIDE = {
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
-  rename: (from, to) => renameName(from, to, true), undoRename,
+  rename: (from, to) => renameName(from, to, true), undoRename, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },
   setNumber: (line, index, value) => editor.setNumber(line, index, value),
   joint(name, key, value) { (jointValues[name] = jointValues[name] || {})[key] = value; moveJoints(); return solved && solved.values[name]; },
   animate, get animating() { return animating; },

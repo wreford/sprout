@@ -225,7 +225,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const out = { items, shown, hidden: document.querySelector("#codeMenu").hidden, size, font, off, opened: PIDE.model.parts[0].name + " " + Math.round(PIDE.model.parts[0].volume) };
       PIDE.setCode(code); localStorage.removeItem("pide.code.hinge"); localStorage.removeItem("pide.textSize"); return out;
     });
-    ok(menu.items === "copy,save,open,ace,rename,unrename,split,join,change,git,github,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
+    ok(menu.items === "copy,save,open,ace,rename,unrename,split,join,history,change,git,github,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
     ok(commented === "-- " + was && back === was && copy[0] === was && copy[1] === was && moved[0] === below && moved[1] === was, "editing keys: Ctrl+/ comments a line and uncomments it, Ctrl+D copies it down, Alt+Down moves it");
     ok(typed === "spare : rect [1, 2]" && closed[0] === "spare : rect [1, 2]" && closed[1] && pair === "spare : rect [1, 2] + (circle 3)", "editing keys: a bracket brings its partner, and typing the partner steps over it");
   }
@@ -1000,6 +1000,29 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(ren.a === 13 && ren.b === 3 && ren.left === 2 && ren.file && /turbine is already used/.test(ren.taken) && ren.packages === 303 && !ren.notes && ren.undone,
     `the rename tool: rb-excavation on ${ren.a} lines, vessel on ${ren.b} with its file, ${ren.left} mentions in quotes left alone and listed, a taken name refused ("${ren.taken}"), and one Undo takes a rename back`);
+  // TRACE: each save kept, signed and chained; Rev A and Rev B issued and frozen; the saves between them cleared with a
+  // marker so the chain still checks; one file put back as it was; a save changed behind the log's back is caught
+  const trace = await page.evaluate(async () => {
+    const ask = window.confirm, asks = window.prompt; window.confirm = () => true; window.prompt = (q, d) => d || "Tester";
+    const sl = ms => new Promise(r => setTimeout(r, ms)), log = await PIDE.traceLog(); await log.forget();
+    PIDE.setCode("a : 1\nbox : part \"Box\"\n  body : extrude [rect [a, 10], 5]\n"); await sl(300);
+    document.querySelector("[data-do=split]").click(); await sl(500); await PIDE.traceSave("", true);
+    await document.querySelector("#histIssue").onclick(); const a = PIDE.traceStand.text;
+    PIDE.setCode(PIDE.code.replace("a : 1", "a : 2")); await PIDE.traceSave("wider", true);
+    PIDE.setCode(PIDE.code.replace("[a, 10]", "[a, 12]")); await PIDE.traceSave("deeper", true); const changed = PIDE.traceStand.text;
+    await document.querySelector("#histIssue").onclick(); const b = PIDE.traceStand.text;
+    const clearable = log.clearable().length; await document.querySelector("#histClear").onclick();
+    const shape = log.entries.map(e => e.kind === "cleared" ? "x" : e.rev || "s").join(""), v = await log.verify();
+    PIDE.toggleHistory(true); await sl(500); const chain = document.querySelector("#histChain").textContent;
+    const first = log.entries.find(e => e.files.some(f => f[0] === "parts/box.sp")), btn = document.querySelector(`#history .hrow[data-n="${first.n}"] [data-file="parts/box.sp"]`);
+    await document.querySelector("#histRows").onclick({ target: btn }); await sl(300);
+    const back = PIDE.code.includes("[a, 10]") && PIDE.code.includes("a : 2"), note = log.entries[log.entries.length - 1].note;
+    await log.tamper(first.n, e => e.note = "forged"); const caught = (await log.verify()).why;
+    PIDE.toggleHistory(false); await log.forget(); window.confirm = ask; window.prompt = asks; localStorage.removeItem("pide.code.blank");
+    return { a, changed, b, clearable, shape, ok: v.ok, chain, back, note, caught };
+  });
+  ok(trace.a === "Rev A" && trace.changed === "changed since Rev A" && trace.b === "Rev B" && trace.clearable === 2 && /^s+AxB$/.test(trace.shape) && trace.ok && /intact/.test(trace.chain) && trace.back && /parts\/box\.sp put back/.test(trace.note) && /changed since it was signed/.test(trace.caught),
+    `TRACE: saves signed and chained; Rev A and Rev B issued; ${trace.clearable} saves between them cleared (log now ${trace.shape}, still intact); parts/box.sp put back as in the first save, the rest untouched; a forged save caught ("${trace.caught}")`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));
