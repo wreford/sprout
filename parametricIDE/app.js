@@ -3306,7 +3306,7 @@ function planBackOffer() {
   $("#pbLater").onclick = () => box.remove(); $("#pbDrop").onclick = () => { store.set("pide.planback", null); box.remove(); };
   // the room's schedule is the project's schedule: written in at once (Ctrl+Z takes it out), unless the model changed
   // while the room was planning, when a person looks first
-  if (!drift) { $("#pbApply").onclick(); box.querySelector("#pbHead").textContent = `The planning room's schedule is in the model: ${changes.length} change${changes.length === 1 ? "" : "s"}`;
+  if (!drift) { $("#pbApply").onclick(); if (!box.isConnected) document.body.appendChild(box); box.querySelector("#pbHead").textContent = `The planning room's schedule is in the model: ${changes.length} change${changes.length === 1 ? "" : "s"}`;
     $("#pbApply").textContent = "OK"; $("#pbApply").onclick = () => box.remove(); $("#pbLater").textContent = "Undo"; $("#pbLater").onclick = () => { stepUndo(true); box.remove(); toast("The planning room's changes are taken out; they wait if you want them again"); }; $("#pbDrop").hidden = true; }
   // from the keyboard: it takes the focus on its first button, and Esc is Not now (the changes wait, as they do then)
   box.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); box.remove(); } });
