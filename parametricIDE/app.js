@@ -3213,14 +3213,20 @@ function writeAbove(code) {
   if (at < 0) lines.push(...(lines[lines.length - 1] === "" ? [] : [""]), ...code.replace(/\n$/, "").split("\n"), ""); else lines.splice(at, 0, ...code.replace(/\n$/, "").split("\n"), "");
   editor.setCode(lines.join("\n")); rebuild(); editor.goLine((at < 0 ? lines.length - 2 : at + 1), false);
 }
+// a name for what a file brings in that nothing in the model, and no word of Sprout's, already has: circle.svg must not
+// become a shape called circle (every circle in the model would then be it), nor plate.stl a second plate
+function freeWord(base) {
+  const taken = new Set([...VOCABULARY_WORDS, ...editor.code.split("\n").map(l => (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]).filter(Boolean)]);
+  let word = base, n = 2; while (taken.has(word)) word = base + "-" + n++; return word;
+}
 async function importFile(file) {
   const name = file.name, kind = (name.match(/\.([a-z0-9]+)$/i) || [])[1] || "";
   try {
     if (/^(svg|dxf)$/i.test(kind)) {
       const text = await file.text(), outlines = /^svg$/i.test(kind) ? svgOutlines(text) : dxfOutlines(text), made = outlinesToSprout(name, outlines, name);
-      const taken = new Set(model ? model.names.map(n => n.name) : []); let word = made.word, n = 2; while (taken.has(word)) word = made.word + "-" + n++;
+      const word = freeWord(made.word);
       writeAbove(made.code.split(made.word + " :").join(word + " :").split(`[${made.word},`).join(`[${word},`));
-      toast(`${made.outlines} outline${made.outlines === 1 ? "" : "s"} from ${name} ${made.outlines === 1 ? "is" : "are"} now the shape ${word}${outlines.open ? ` (${outlines.open} open run${outlines.open === 1 ? " was" : "s were"} left out)` : ""}`);
+      toast(`${made.outlines} outline${made.outlines === 1 ? "" : "s"} from ${name} ${made.outlines === 1 ? "is" : "are"} now the shape ${word}${outlines.units ? `, drawn in ${outlines.units} and brought to millimetres` : ""}${outlines.open ? ` (${outlines.open} open run${outlines.open === 1 ? " was" : "s were"} left out)` : ""}`);
       return { word, outlines: made.outlines, open: outlines.open || 0 };
     }
     // a project saved by the schedule-based estimate: written out as Sprout, opened in place of the blank model
@@ -3240,7 +3246,8 @@ async function importFile(file) {
     if (/^(stl|obj)$/i.test(kind)) {
       const mesh = readMesh(await file.arrayBuffer(), name); references.set(name, mesh);
       let kept = true; try { const packed = JSON.stringify({ p: b64(mesh.positions), t: b64(mesh.triangles) }); if (packed.length > 2500000) throw new Error("big"); localStorage.setItem("pide.ref." + name, packed); } catch (e) { kept = false; }
-      const word = name.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^(\d)/, "mesh-$1") || "mesh";
+      const had = (new RegExp(`^\\s*([\\w-]+)\\s*:\\s*reference "${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`, "m").exec(editor.code) || [])[1];   // brought in again: the name it has
+      const word = had || freeWord(name.toLowerCase().replace(/\.[a-z0-9]+$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^(\d)/, "mesh-$1") || "mesh");
       if (!new RegExp(`reference "${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`).test(editor.code)) writeAbove(`-- ${name}: a mesh brought in as a reference part (${mesh.triangles.length / 3} triangles)\n${word} : reference "${name}"\n`); else rebuild();
       toast(`${name} is in as the reference part ${word}: ${mesh.triangles.length / 3} triangles` + (kept ? "" : ". It is too big to keep in this browser, so it will need bringing in again next time"));
       return { word, triangles: mesh.triangles.length / 3, kept };
@@ -3540,7 +3547,7 @@ function renameName(from, to, yes) {
   const selName = () => { const it = selected && items.get(selected), l = it && it.line && editor.code.split("\n")[it.line - 1]; return (l && (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]) || (selected ? selected.replace(/^\w+:/, "").split("/").pop() : ""); };
   if (!from) { from = prompt("Rename which name?", editor.wordAtCursor() || selName()); if (!from) return null; }
   if (!to) { to = prompt(`Rename ${from} to:`, from); if (!to || to === from) return null; }
-  const plan = planRename(editor.code, from, to);
+  const plan = planRename(editor.code, from, to, [...VOCABULARY_WORDS, "else", "with", "collect", "keep", "fold", "each", "times", "range", "match", "cond", "and", "or", "not", "print", "true", "false", "pi"]);
   if (plan.error) { toast(plan.error); return plan; }
   if (!(yes || confirm(renameSummary(plan) + "\n\nRename? (one Undo takes it all back)"))) return null;
   const wasSel = selected; lastRename = { before: editor.code, after: plan.text, from, to }; editor.replaceAll(plan.text); store.set("pide.code." + doc.id, editor.code); rebuild();

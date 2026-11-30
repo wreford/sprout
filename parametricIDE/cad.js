@@ -439,7 +439,7 @@ class Part {
     rec.tool = tool; rec.op = op;
     const before = this.solid ? this.solid.volume() : 0;
     if (op === "add") this.solid = this.solid ? keep(this.solid.add(tool)) : tool;
-    else if (!this.solid) warn(rec, "there is no body yet to cut");
+    else if (!this.solid) warn(rec, "there is no body yet to cut: put it below a feature that makes one, such as an extrude");
     else this.solid = keep(this.solid.subtract(tool));
     const delta = (this.solid ? this.solid.volume() : 0) - before;
     rec.delta = delta; rec.info = (delta >= 0 ? "+" : "−") + fmtVol(Math.abs(delta));

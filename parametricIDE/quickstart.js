@@ -53,9 +53,21 @@ const slug = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ
 const q = s => JSON.stringify(String(s));
 const plusDays = (isoDay, n) => iso(addDays(new Date(isoDay + "T00:00Z"), n));
 
+// the answers made buildable: counts are whole and at least one (a bridge has two girders or more), sizes are more than
+// nothing, and a part's bolt holes fit in it. A form left at 0, or typed 2.6, still writes a file that builds and
+// schedules (a shed of 0 bays wrote an activity of 0 days, which stopped the model)
+const COUNTS = { shed: ["bays"], frame: ["floors", "nx", "ny"], plant: ["bays", "tanks", "pumps"], solar: ["rows", "tables", "inverters"], bridge: ["girders"] };
+function sane(o) {
+  for (const t of ["shed", "frame", "plant", "part", "solar", "bridge"]) {
+    const v = o[t] = { ...DEFAULTS[t], ...(o[t] || {}) };
+    for (const k of Object.keys(v)) { const n = +v[k]; v[k] = (COUNTS[t] || []).includes(k) ? Math.max(t === "bridge" ? 2 : 1, Math.round(n) || 1) : n > 0 ? n : DEFAULTS[t][k]; }
+  }
+  const p = o.part; p.length = Math.max(p.length, 30); p.width = Math.max(p.width, 30); p.hole = Math.min(p.hole, Math.min(p.length, p.width) / 5);
+  return o;
+}
 // the whole file, from the answers
 export function projectSprout(o) {
-  o = { ...DEFAULTS, ...o }; const t = o.template, name = (o.name || "").trim() || (TEMPLATES.find(x => x.id === t) || TEMPLATES[0]).title, start = o.start || nextMonday();
+  o = sane({ ...DEFAULTS, ...o }); const t = o.template, name = (o.name || "").trim() || (TEMPLATES.find(x => x.id === t) || TEMPLATES[0]).title, start = o.start || nextMonday();
   const L = [], add = (...xs) => L.push(...xs), y0 = +start.slice(0, 4), part = t === "part";
   add(`-- ${name}: started with QuickStart. Every number below is yours to change: drag it, type over it, or name a`,
     `-- new one. The sections: the settings, ${part ? "the part" : "the parts, the assembly, the work and the money"}.`);
@@ -273,7 +285,7 @@ function bridge(o, add, start) {
 
 function machined(o, add) {
   const p = { ...DEFAULTS.part, ...o.part };
-  add(`-- ---- the settings (millimetres)`, `length : ${p.length}`, `width : ${p.width}`, `thick : ${p.thick}`, `bolt-hole : ${p.hole}          -- the bolt holes' diameter`, `inset : 12          -- the holes from the edges`,
+  add(`-- ---- the settings (millimetres)`, `length : ${p.length}`, `width : ${p.width}`, `thick : ${p.thick}`, `bolt-hole : ${p.hole}          -- the bolt holes' diameter`, `inset : ${Math.max(12, Math.ceil(p.hole * 1.25))}          -- the holes from the edges`,
     "", `plate : part ${q(o.name || "Plate")}`, `  colour : #8a9aa8`, `  kind : "plate"`,
     `  body : extrude [rect [length, width], thick]`,
     `  pocket : cut [rect [length / 2, width / 2], thick / 2, on : top + thick]`,

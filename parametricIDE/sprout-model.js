@@ -844,7 +844,7 @@ export function buildSprout(src, api0) {
               // CPM: as early as what it follows allows, from no earlier than its not-before day, or the first date
               // the plan has (a package or gate above, or the calendar's first holiday's year)
               const days = field(v, "days"); if (typeof days !== "number" || !(days >= 1)) throw new Error("an activity takes so many working days: activity [\"Area\", 10]");
-              if (days !== Math.round(days)) hint(fline, `${code} takes ${days} working days: the schedule counts whole days, so ${Math.round(days)}`);
+              if (days !== Math.round(days)) hint(fline, `${code} takes ${show(days)} working days: the schedule counts whole days, so ${Math.round(days)}`);
               const known = [...A.packages.map(x => x.start), ...A.gates.map(g => g.by)];
               const earliest = p.notBefore !== null ? p.notBefore : known.length ? Math.min(...known) : null;
               if (earliest === null) throw new Error("the first activity needs a day to start from: not-before : 2027-03-01 (or a gate or a dated package above it)");
