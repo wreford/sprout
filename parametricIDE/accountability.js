@@ -41,7 +41,7 @@ export function signer(model, owner, amount) {
   while (who && !seen.has(who)) { seen.add(who); path.push(who); const a = by.get(who); if (!a) return { who, known: false, path }; if (amount <= a.limit) return { who, known: true, path }; who = a.above; }
   return { who: null, known: true, loop: !!who, path };   // nobody's limit reaches it, or the chain goes round
 }
-// the action items about a requirement: those whose words name its id (R-201: redesign the stair…)
+// the action items about a requirement: those whose words name its id (requirement-201: redesign the stair…)
 export function actionsFor(id, actions) { const re = new RegExp(`(^|[^\\w-])${String(id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`); return (actions || []).filter(a => re.test(a.what)); }
 // what a decision on the record should be asked: was it made by someone with a limit on record, and was a go given
 // with the stage's criteria not all met

@@ -1543,16 +1543,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const R2 = await import("./requirements.js");
     out.unit = R2.judge({ id: "x", need: { rule: n => Math.ceil(n / 15) }, basis: { measure: "peak workers" }, have: 2, atMost: false, passed: "not checked" }, () => 31).status === "not met" && R2.judge({ id: "y", need: 1100, have: 1000, atMost: true, passed: "not checked" }, () => 0).margin === 100 && R2.authorityOf("O. Reg. 213/91 s.29") === "OHSA";
     out.count = leaf().length; out.notMet = leaf().filter(r => r.status === "not met").map(r => r.id).join(); out.open = leaf().filter(r => r.status === "open").map(r => r.id).join();
-    out.n1 = R("N-1").status; out.toilets = [R("R-101").need, R("R-101").have]; out.firstAid = R("R-102").basis; out.chip = document.querySelector("#sbReqs").textContent;
+    out.n1 = R("need-1").status; out.toilets = [R("requirement-101").need, R("requirement-101").have]; out.firstAid = R("requirement-102").basis; out.chip = document.querySelector("#sbReqs").textContent;
     const code = PIDE.code, washBefore = PIDE.model.assembly.comps.filter(c => /Washroom/.test(c.name)).length;
     PIDE.setCode(code.replace("tower-peak-crew : 140", "tower-peak-crew : 120").replace("design-rise : 200", "design-rise : 180")); await sl(1500);
-    out.after = { toilets: R("R-101").status, need: R("R-101").need, rise: R("R-201").status, steps: Math.round(PIDE.model.values.steps), washrooms: PIDE.model.assembly.comps.filter(c => /Washroom/.test(c.name)).length === washBefore };
+    out.after = { toilets: R("requirement-101").status, need: R("requirement-101").need, rise: R("requirement-201").status, steps: Math.round(PIDE.model.values.steps), washrooms: PIDE.model.assembly.comps.filter(c => /Washroom/.test(c.name)).length === washBefore };
     PIDE.setCode(code); await sl(1500);
-    PIDE.setTime(9); await sl(400); out.lift = [R("R-105").status, Math.round(R("R-105").have)]; PIDE.setTime(0); await sl(400); out.rest = R("R-105").status;
+    PIDE.setTime(9); await sl(400); out.lift = [R("requirement-105").status, Math.round(R("requirement-105").have)]; PIDE.setTime(0); await sl(400); out.rest = R("requirement-105").status;
     PIDE.toggleReqs(true); await sl(300); out.panel = document.querySelectorAll("#reqs .rq.notmet").length; PIDE.toggleReqs(false);
     PIDE.setScreen("reqs"); await sl(300); out.screen = { bars: document.querySelectorAll(".rqbar").length, tree: document.querySelectorAll("#screenPane .rqtree .rq").length }; PIDE.setScreen("work");
     out.bim = PIDE.model.parts.filter(p => p.mesh).length; localStorage.removeItem("pide.code.compound"); return out; });
-  ok(reqs.unit && reqs.count === 20 && reqs.notMet === "R-101,R-201,R-203,R-301" && reqs.open === "R-205,R-206,R-406" && reqs.n1 === "not met" && reqs.toilets.join() === "10,8" && reqs.firstAid > 5 && /4 requirements not met/.test(reqs.chip),
+  ok(reqs.unit && reqs.count === 20 && reqs.notMet === "requirement-101,requirement-201,requirement-203,requirement-301" && reqs.open === "requirement-205,requirement-206,requirement-406" && reqs.n1 === "not met" && reqs.toilets.join() === "10,8" && reqs.firstAid > 5 && /4 requirements not met/.test(reqs.chip),
     `requirements: 20 on the site offices; not met as drawn: ${reqs.notMet} (10 toilets needed for 140 workers, one for each 15 since 2023; 8 drawn); open: ${reqs.open}; first aid judged on this plan's busiest day, ${reqs.firstAid} on site`);
   ok(reqs.after.toilets === "met" && reqs.after.need === 8 && reqs.after.rise === "met" && reqs.after.steps === 24 && reqs.after.washrooms && reqs.lift.join() === "not met," + reqs.lift[1] && reqs.lift[1] < 3000 && reqs.rest === "met" && reqs.panel === 4 && reqs.screen.bars >= 6 && reqs.screen.tree === 24,
     `and they move with the design: 120 workers need 8 toilets (met, and no washroom added), a 180 mm design rise makes ${reqs.after.steps} steps (met); the lift brings the boom ${reqs.lift[1]} mm from the line at 9 s (not met), clear again at rest; the panel shows ${reqs.panel} in red, the screen ${reqs.screen.tree} in the tree`);
@@ -1592,37 +1592,37 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const cb = B.cobieCSV(PIDE.elements(), "2026-11-30T00:00:00", PIDE.model.storeys);
     out.cobie = [cb.type.split("\n")[0].split(",").length, cb.component.split("\n")[0].split(",").length, cb.floor.trim().split("\n").length - 1];
     // requirements: the margin, the needs naming what holds them back, the components by their names in the code
-    out.said = [R("R-101").said, R("R-201").said, R("N-3").said];
+    out.said = [R("requirement-101").said, R("requirement-201").said, R("need-3").said];
     out.notMet = PIDE.requirements.filter(r => !r.parent && r.status === "not met").map(r => r.id).join(); out.open = PIDE.requirements.filter(r => !r.parent && r.status === "open").map(r => r.id).join();
     PIDE.setScreen("reqs"); await sl(300); const top = document.querySelector("#screenPane").innerText; document.querySelector('#screenPane .rqbar[data-drill="src-OHSA"]').click(); await sl(100); out.drillSrc = document.querySelector('#screenPane details[data-drill-id="src-OHSA"]').open; document.querySelectorAll("#screenPane details").forEach(d => d.open = true); const pane = document.querySelector("#screenPane").innerText; out.drillTop = !/Traceability matrix\s+Id/i.test(top); out.matrix = /washrooms, portables 1, portables 2/.test(pane) && !/<1>/.test(pane) && /−18/.test(pane);
     PIDE.setScreen("owners"); await sl(300); document.querySelectorAll("#screenPane details").forEach(d => d.open = true); const own = document.querySelector("#screenPane").innerText;
-    out.owners = [/An action for each requirement not met \(4 of 4\)/.test(own), /Requirements not met/.test(own) && /Decisions\s/.test(own), /R-201 not met/.test(own)];
+    out.owners = [/An action for each requirement not met \(4 of 4\)/.test(own), /Requirements not met/.test(own) && /Decisions\s/.test(own), /requirement-201 not met/.test(own)];
     PIDE.setScreen("site"); await sl(300); document.querySelector('#screenPane .tile[data-drill="setback"]').click(); await sl(100); out.drillTile = document.querySelector('#screenPane details[data-drill-id="setback"]').open; document.querySelectorAll("#screenPane details").forEach(d => d.open = true); const site = document.querySelector("#screenPane").innerText;
     out.site = [/plan north is true north/.test(site), /GRID NORTH\s+1\.11° east/i.test(site), /The lot's edges/.test(site), /SETBACK\s+kept/i.test(site)];
     PIDE.setScreen("work");
     // live while the lift plays: the clearance follows the boom, not only once it stops
-    PIDE.setTime(0); PIDE.play(true); const seen = new Set(); for (let i = 0; i < 25; i++) { await sl(200); seen.add(Math.round(R("R-105").have)); } PIDE.play(false); out.live = seen.size; PIDE.setTime(0); await sl(300);
+    PIDE.setTime(0); PIDE.play(true); const seen = new Set(); for (let i = 0; i < 25; i++) { await sl(200); seen.add(Math.round(R("requirement-105").have)); } PIDE.play(false); out.live = seen.size; PIDE.setTime(0); await sl(300);
     // the panel from the keyboard: each requirement a button; Enter takes the code to its line
     PIDE.toggleReqs(true); await sl(200); const row = document.querySelector('#reqs .rq.notmet'); row.focus(); row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await sl(200);
     out.keys = [row.getAttribute("role"), row.tabIndex, /not met/.test(document.querySelector("#toast").textContent)];
     // a typo in a requirement is said on its line, never taken as met
     const code = PIDE.code;
-    PIDE.setCode('r : requirement ["R-1", "toilets", passed : "analysis neded", verify : "inspecton"]\nq : requirement ["R-2", "b", need : 1, have : 2, from : "N-l"]\nn : requirement ["N-1", "need"]\n'); await sl(600);
+    PIDE.setCode('r : requirement ["R-1", "toilets", passed : "analysis neded", verify : "inspecton"]\nq : requirement ["R-2", "b", need : 1, have : 2, from : "N-l"]\nn : requirement ["need-1", "need"]\n'); await sl(600);
     out.typo = [PIDE.model.hints.map(h => h.text).join(" / "), R("R-1").status];
     PIDE.setCode('r : requirement ["R-1", "toilets", need : 3, have : [measure : "gapp"]]\n'); await sl(600); out.measure = String(PIDE.broken && (PIDE.broken.message || PIDE.broken));
     PIDE.setCode('r : requirement ["R-1", "toilets", need : [w | w / 15 ceil], basis : peak-workers, have : 2]\n'); await sl(600); out.why = R("R-1").said;
     PIDE.setCode(code); await sl(1500);
     const m = { authorities: [{ role: "a", limit: 10, above: "b" }, { role: "b", limit: 20, above: "a" }] }, s1 = A.signer(m, "a", 50);
-    out.route = [s1.loop, s1.path.join(">"), A.actionsFor("R-20", [{ what: "R-201: x" }, { what: "see R-20" }]).length];
+    out.route = [s1.loop, s1.path.join(">"), A.actionsFor("R-20", [{ what: "requirement-201: x" }, { what: "see R-20" }]).length];
     localStorage.removeItem("pide.code.compound"); return out;
   });
   ok(polish.grid.join() === "1.11,0.9998,1000" && polish.text === "6:00 | 44° 0′ 0.00″ N | 32 | 33 | 60" && polish.shapes.join("|") === "176|true|[[2,2],[8,2],[8,8],[2,8]]" && polish.ccw && polish.kml,
     `GIS: grid north 1.11° east of true at the compound, scale factor 0.9998, a kilometre east a kilometre on the grid; 5.999 h is 6:00, Norway's and Svalbard's zones; union and notched-lot clearance exact; rings anticlockwise ${JSON.stringify(polish.grid)}`);
   ok(polish.classes === "Valve,UnitaryEquipment,SolarDevice,Slab,BuildingElementProxy,Window,Door,Ramp" && polish.propane === "D3010" && !polish.ifc.bad.length && polish.ifc.unique && polish.ifc.ord > 0.019 && polish.ifc.ord < 0.0195 && polish.ifc.pset && polish.ifc.ramp === 1 && polish.cobie.join() === "35,15,2",
     `BIM: a heat pump isn't a pump nor a gate valve a gate; IFC4 attribute counts all right, GlobalIds unique, the map conversion turned to grid north; COBie's 35 Type columns and a Floor sheet ${JSON.stringify(polish.ifc)} ${polish.classes}`);
-  ok(polish.notMet === "R-101,R-201,R-203,R-301" && polish.open === "R-205,R-206,R-406" && /2 short$/.test(polish.said[0]) && /198, 18 over$/.test(polish.said[1]) && /not met: R-201, R-203; open: R-205, R-206/.test(polish.said[2]) && polish.matrix && polish.drillSrc && polish.drillTop && polish.drillTile && polish.live >= 5 && polish.keys.join() === "button,0,true",
+  ok(polish.notMet === "requirement-101,requirement-201,requirement-203,requirement-301" && polish.open === "requirement-205,requirement-206,requirement-406" && /2 short$/.test(polish.said[0]) && /198, 18 over$/.test(polish.said[1]) && /not met: requirement-201, requirement-203; open: requirement-205, requirement-206/.test(polish.said[2]) && polish.matrix && polish.drillSrc && polish.drillTop && polish.drillTile && polish.live >= 5 && polish.keys.join() === "button,0,true",
     `requirements: say how far off (${polish.said[0]}), a need names what holds it back; a source bar opens to its requirements and a tile to its detail, the matrix a click deeper and by code names; ${polish.live} clearances read while the lift played; the panel works from the keyboard`);
-  ok(/did you mean "analysis needed"/.test(polish.typo[0]) && /did you mean "inspection"/.test(polish.typo[0]) && /did you mean "N-1"/.test(polish.typo[0]) && polish.typo[1] === "open" && /did you mean "gap"/.test(polish.measure) && /the peak crew can't be measured yet: the model has no schedule/.test(polish.why),
+  ok(/did you mean "analysis needed"/.test(polish.typo[0]) && /did you mean "inspection"/.test(polish.typo[0]) && /did you mean "need-1"/.test(polish.typo[0]) && polish.typo[1] === "open" && /did you mean "gap"/.test(polish.measure) && /the peak crew can't be measured yet: the model has no schedule/.test(polish.why),
     `a requirement with a typo says so on its line, with the word it likely meant, and stays open; one that can't be measured says why (${polish.why})`);
   ok(polish.owners.every(Boolean) && polish.site.every(Boolean) && polish.route.join() === "true,a>b,1",
     `owners: an action for each requirement not met is a Planning criterion, the decisions and requirements not met are listed, a looping chain of authority is said; the site says grid north and the lot's edges ${JSON.stringify([polish.owners, polish.site])}`);
@@ -1636,28 +1636,28 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const ids = [...document.querySelectorAll('#nav a[href^="#/"]')].map(a => a.getAttribute("href").slice(2));
     for (const id of ids) { location.hash = "#/" + id; await sl(120); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
     location.hash = "#/home"; await sl(150); out.attention = [...document.querySelectorAll(".att li")].map(l => l.querySelector(".chip b").textContent).slice(0, 4).join();
-    location.hash = "#/rfi/RFI-002"; await sl(200); const d = document.querySelector("#drawer").innerText; out.links = /R-201/.test(d) && /DP-S01/.test(d) && /Linked from/.test(d);
+    location.hash = "#/rfi/rfi-002"; await sl(200); const d = document.querySelector("#drawer").innerText; out.links = /requirement-201/.test(d) && /package-s01/.test(d) && /Linked from/.test(d);
     location.hash = "#/actions"; await sl(150); document.querySelector('[data-act="new"]').click(); await sl(100); const f = document.querySelector(".modal form"); f.title.value = "Check the gate latch after the wind"; f.owner.value = "Marc Tremblay"; f.due.value = "2027-04-22"; f.requestSubmit(); await sl(200);
     out.kept = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.actions.some(a => a.title === "Check the gate latch after the wind");
     document.querySelector("#search").click(); await sl(50); const q = document.querySelector(".pal input"); q.value = "tiebacks"; q.dispatchEvent(new Event("input")); await sl(50); out.found = [...document.querySelectorAll(".pal .pi b")].map(b => b.textContent).join(" | "); document.querySelector(".modal").remove();
     location.hash = "#/model"; await sl(200); const op = window.open; window.open = () => null; document.querySelector('[data-show="Stair and Landing<1>"]').click(); window.open = op; out.focus = JSON.parse(localStorage.getItem("pide.focus") || "{}").names;
     localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("pide.focus"); return out; });
-  ok(ws.apps >= 25 && ws.noted === ws.apps && !ws.empty.length && /R-101/.test(ws.attention) && ws.links && ws.kept && /Tiebacks under the neighbour/.test(ws.found) && ws.focus && ws.focus[0] === "Stair and Landing<1>",
-    `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; RFI-002 links to R-201 and is linked from DP-S01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
+  ok(ws.apps >= 25 && ws.noted === ws.apps && !ws.empty.length && /requirement-101/.test(ws.attention) && ws.links && ws.kept && /Tiebacks under the neighbour/.test(ws.found) && ws.focus && ws.focus[0] === "Stair and Landing<1>",
+    `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; rfi-002 links to requirement-201 and is linked from package-s01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
   // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
   // record deleted and brought back, and a portfolio's project seen by the portfolio and not by another project
   const wsEd = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, D = () => document.querySelector("#drawer");
-    localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/rfi/RFI-004"; await sl(250);
+    localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/rfi/rfi-004"; await sl(250);
     D().querySelector('dd[data-edit="status"]').click(); const s = D().querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await sl(150);
-    out.status = D().querySelector(".dhead .pill").textContent; out.row = document.querySelector('tr[data-id="RFI-004"]').innerText.includes("Answered");
-    const f = D().querySelector("form.addlink"); f.to.value = "RSK-13"; f.requestSubmit(); await sl(150); out.linked = !!D().querySelector('[data-unlink="RSK-13"]');
-    location.hash = "#/risks/RSK-13"; await sl(200); out.back = /RFI-004/.test(D().innerText);
-    location.hash = "#/rfi/RFI-004"; await sl(200); D().querySelector('[data-unlink="RSK-13"]').click(); await sl(150); out.unlinked = !D().querySelector('[data-unlink="RSK-13"]');
-    location.hash = "#/meetings/MTG-13"; await sl(200); const n = D().querySelectorAll(".minutes li").length, m = D().querySelector("form.additem"); m.text.value = "Holding tank alarms to the site office"; m.requestSubmit(); await sl(150); out.minutes = D().querySelectorAll(".minutes li").length - n;
-    D().querySelector('[data-dact="delete"]').click(); await sl(150); out.deleted = !document.querySelector('tr[data-id="MTG-13"]'); document.querySelector("#toast .linkish").click(); await sl(200); out.undone = !!document.querySelector('tr[data-id="MTG-13"]');
+    out.status = D().querySelector(".dhead .pill").textContent; out.row = document.querySelector('tr[data-id="rfi-004"]').innerText.includes("Answered");
+    const f = D().querySelector("form.addlink"); f.to.value = "risk-13"; f.requestSubmit(); await sl(150); out.linked = !!D().querySelector('[data-unlink="risk-13"]');
+    location.hash = "#/risks/risk-13"; await sl(200); out.back = /rfi-004/.test(D().innerText);
+    location.hash = "#/rfi/rfi-004"; await sl(200); D().querySelector('[data-unlink="risk-13"]').click(); await sl(150); out.unlinked = !D().querySelector('[data-unlink="risk-13"]');
+    location.hash = "#/meetings/meeting-13"; await sl(200); const n = D().querySelectorAll(".minutes li").length, m = D().querySelector("form.additem"); m.text.value = "Holding tank alarms to the site office"; m.requestSubmit(); await sl(150); out.minutes = D().querySelectorAll(".minutes li").length - n;
+    D().querySelector('[data-dact="delete"]').click(); await sl(150); out.deleted = !document.querySelector('tr[data-id="meeting-13"]'); document.querySelector("#toast .linkish").click(); await sl(200); out.undone = !!document.querySelector('tr[data-id="meeting-13"]');
     localStorage.removeItem("taskiap.workspace.v1"); return out; });
   ok(wsEd.status === "Answered" && wsEd.row && wsEd.linked && wsEd.back && wsEd.unlinked && wsEd.minutes === 1 && wsEd.deleted && wsEd.undone,
-    `and in place: RFI-004's status changed from its record and its row followed; a link to RSK-13 added (and seen from RSK-13) then taken off; a line added to the minutes; a meeting deleted and undone ${JSON.stringify(wsEd)}`);
+    `and in place: rfi-004's status changed from its record and its row followed; a link to risk-13 added (and seen from risk-13) then taken off; a line added to the minutes; a meeting deleted and undone ${JSON.stringify(wsEd)}`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
   // TaskIAP planning room: the room works out the warehouse's dates exactly as Xtrůd does; a phone joins, pulls a day

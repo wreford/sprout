@@ -2055,7 +2055,7 @@ compound : assembly "Site Offices"
   boom-up : on-key ["ArrowUp", nudge [boom-luff, 3]]
   boom-free : on-key [" ", release boom-luff]
   welcome : when [[now | now opened >= 3], sound "bell"]
-  -- the crane's own limiter: below this much luff the boom is near the line, and it beeps (R-105 says by how much)
+  -- the crane's own limiter: below this much luff the boom is near the line, and it beeps (requirement-105 says by how much)
   limiter : when [[now | now boom-luff < (limit-luff - 90)], sound "beep"]
   -- the lift, in fourteen seconds: the boom comes down over the office, too far towards the line, and back up
   the-lift : animate [boom-luff, keyframes [[0, luff - 90], [4, luff - 90], [8, -70], [10, -70], [14, luff - 90]]]
@@ -2086,38 +2086,38 @@ compound : assembly "Site Offices"
 
   -- ===== requirements: what the compound must meet and where each comes from, starting with the four needs they serve
   -- Every requirement after traces to one of them (from), and a need is met only when all beneath it are.
-  need-safe : requirement ["N-1", "everyone on site goes home safe", source : "project charter", verify : "review"]
-  need-reach : requirement ["N-2", "anyone can reach and use the offices", source : "project charter", verify : "review"]
-  need-stand : requirement ["N-3", "the offices stand up, and people can get out", source : "project charter", verify : "review"]
-  need-apart : requirement ["N-4", "a secure compound that keeps its hazards apart", source : "project charter", verify : "review"]
+  need-safe : requirement ["need-1", "everyone on site goes home safe", source : "project charter", verify : "review"]
+  need-reach : requirement ["need-2", "anyone can reach and use the offices", source : "project charter", verify : "review"]
+  need-stand : requirement ["need-3", "the offices stand up, and people can get out", source : "project charter", verify : "review"]
+  need-apart : requirement ["need-4", "a secure compound that keeps its hazards apart", source : "project charter", verify : "review"]
 
   -- ---- the Occupational Health and Safety Act: toilets and first aid. The toilets follow the tower's crew, not this plan's.
-  r-toilets : requirement ["R-101", "toilets for the tower's peak crew", source : "OHSA, O. Reg. 213/91 s.29.1", need : toilets-for tower-peak-crew, have : washroom-trailers * toilets-each + portable-toilets, unit : "toilets", applies : washrooms .. portables, from : "N-1", note : "one for each 15 workers or fewer; at five or more, one facility for women only (s.29.1)"]
-  r-first-aid : requirement ["R-102", "a worker trained in first aid on each shift", source : "WSIA, Reg. 1101 s.9", need : first-aiders-for, basis : peak-workers, have : first-aiders, unit : "trained", from : "N-1", note : "its basis is the busiest day of this plan's crews"]
-  r-guard-low : requirement ["R-103", "guardrail on the landing at least 0.9 m high", source : "OHSA, O. Reg. 213/91 s.26.3", need : 900, have : guard-height, unit : "mm", applies : [stair], from : "N-1"]
-  r-guard-high : requirement ["R-104", "and no higher than 1.1 m", source : "OHSA, O. Reg. 213/91 s.26.3", need : 1100, have : guard-height, at-most : true, unit : "mm", applies : [stair], from : "N-1"]
-  r-line : requirement ["R-105", "the crane 3 m clear of the live line (750 V to 150 kV)", source : "OHSA, O. Reg. 213/91 s.188", need : 3000, have : gap-between [booms, line], unit : "mm", applies : [booms], from : "N-1", note : "measured as the joints stand: play the lift, or drive the boom down with the arrow keys"]
+  r-toilets : requirement ["requirement-101", "toilets for the tower's peak crew", source : "OHSA, O. Reg. 213/91 s.29.1", need : toilets-for tower-peak-crew, have : washroom-trailers * toilets-each + portable-toilets, unit : "toilets", applies : washrooms .. portables, from : "need-1", note : "one for each 15 workers or fewer; at five or more, one facility for women only (s.29.1)"]
+  r-first-aid : requirement ["requirement-102", "a worker trained in first aid on each shift", source : "WSIA, Reg. 1101 s.9", need : first-aiders-for, basis : peak-workers, have : first-aiders, unit : "trained", from : "need-1", note : "its basis is the busiest day of this plan's crews"]
+  r-guard-low : requirement ["requirement-103", "guardrail on the landing at least 0.9 m high", source : "OHSA, O. Reg. 213/91 s.26.3", need : 900, have : guard-height, unit : "mm", applies : [stair], from : "need-1"]
+  r-guard-high : requirement ["requirement-104", "and no higher than 1.1 m", source : "OHSA, O. Reg. 213/91 s.26.3", need : 1100, have : guard-height, at-most : true, unit : "mm", applies : [stair], from : "need-1"]
+  r-line : requirement ["requirement-105", "the crane 3 m clear of the live line (750 V to 150 kV)", source : "OHSA, O. Reg. 213/91 s.188", need : 3000, have : gap-between [booms, line], unit : "mm", applies : [booms], from : "need-1", note : "measured as the joints stand: play the lift, or drive the boom down with the arrow keys"]
 
   -- ---- the Building Code: the stair, the guard, the exits, the wind and the ground
-  r-rise : requirement ["R-201", "stair risers no higher than 180 mm", source : "OBC 3.4.6.8", need : 180, have : rise, at-most : true, unit : "mm", applies : [stair], from : "N-3"]
-  r-going : requirement ["R-202", "treads at least 280 mm deep", source : "OBC 3.4.6.8", need : 280, have : going, unit : "mm", applies : [stair], from : "N-3"]
-  r-guard : requirement ["R-203", "an exterior guard at least 1070 mm high over a drop of 1.8 m", source : "OBC 3.3.1.18", need : (upper-floor > 1800 [1070] else [900]), have : guard-height, unit : "mm", applies : [stair], from : "N-3", note : "stricter than the 0.9 to 1.1 m of O. Reg. 213/91: met by one, not the other, so the stricter governs"]
-  r-exits : requirement ["R-204", "exits from the upper office", source : "OBC 3.4.2.1", need : exits-for, basis : plan-area [upper], have : upper-exits, unit : "exits", applies : [upper], from : "N-3"]
-  r-wind : requirement ["R-205", "the stacked offices tied down for the site's wind", source : "OBC 4.1.7", verify : "analysis", passed : analysis-needed, applies : [upper, lower], from : "N-3"]
-  r-bearing : requirement ["R-206", "the pad carries the cribs: 75 kPa allowable bearing", source : "geotechnical report GR-02", verify : "test", applies : [ground-pad], from : "N-3"]
+  r-rise : requirement ["requirement-201", "stair risers no higher than 180 mm", source : "OBC 3.4.6.8", need : 180, have : rise, at-most : true, unit : "mm", applies : [stair], from : "need-3"]
+  r-going : requirement ["requirement-202", "treads at least 280 mm deep", source : "OBC 3.4.6.8", need : 280, have : going, unit : "mm", applies : [stair], from : "need-3"]
+  r-guard : requirement ["requirement-203", "an exterior guard at least 1070 mm high over a drop of 1.8 m", source : "OBC 3.3.1.18", need : (upper-floor > 1800 [1070] else [900]), have : guard-height, unit : "mm", applies : [stair], from : "need-3", note : "stricter than the 0.9 to 1.1 m of O. Reg. 213/91: met by one, not the other, so the stricter governs"]
+  r-exits : requirement ["requirement-204", "exits from the upper office", source : "OBC 3.4.2.1", need : exits-for, basis : plan-area [upper], have : upper-exits, unit : "exits", applies : [upper], from : "need-3"]
+  r-wind : requirement ["requirement-205", "the stacked offices tied down for the site's wind", source : "OBC 4.1.7", verify : "analysis", passed : analysis-needed, applies : [upper, lower], from : "need-3"]
+  r-bearing : requirement ["requirement-206", "the pad carries the cribs: 75 kPa allowable bearing", source : "geotechnical report GR-02", verify : "test", applies : [ground-pad], from : "need-3"]
 
   -- ---- accessibility: the ramp, the doors, and the stall
-  r-ramp : requirement ["R-301", "the ramp no steeper than 1 in 15", source : "AODA, O. Reg. 191/11 s.80.24", need : 15, have : ramp-slope, unit : "(1 in)", applies : [ramps], from : "N-2"]
-  r-door : requirement ["R-302", "doors at least 850 mm clear", source : "OBC 3.8.3.3", need : 850, have : door-clear, unit : "mm", applies : [lower-door, upper-door], from : "N-2"]
-  r-stall : requirement ["R-303", "a barrier-free stall in the washroom trailer", source : "OBC 3.8.2.3", verify : "inspection", passed : true, applies : washrooms, from : "N-2"]
+  r-ramp : requirement ["requirement-301", "the ramp no steeper than 1 in 15", source : "AODA, O. Reg. 191/11 s.80.24", need : 15, have : ramp-slope, unit : "(1 in)", applies : [ramps], from : "need-2"]
+  r-door : requirement ["requirement-302", "doors at least 850 mm clear", source : "OBC 3.8.3.3", need : 850, have : door-clear, unit : "mm", applies : [lower-door, upper-door], from : "need-2"]
+  r-stall : requirement ["requirement-303", "a barrier-free stall in the washroom trailer", source : "OBC 3.8.2.3", verify : "inspection", passed : true, applies : washrooms, from : "need-2"]
 
   -- ---- fire and the owner's standard: extinguishers, spacing, propane, hoarding, the fire plan and the panel
-  r-extinguish : requirement ["R-401", "a fire extinguisher at each trailer", source : "Ontario Fire Code 5.6", need : count-of ([lower, upper] .. washrooms), have : count-of extinguishers, unit : "extinguishers", applies : extinguishers, from : "N-4"]
-  r-apart : requirement ["R-402", "3 m between trailers not joined by a fire separation", source : "owner's site standard SS-04", need : 3000, have : gap-between [washrooms, [lower, upper]], unit : "mm", applies : washrooms, from : "N-4"]
-  r-propane : requirement ["R-403", "propane 3 m from any trailer", source : "owner's site standard SS-04, after CSA B149.1", need : 3000, have : gap-between [propane, [lower, upper] .. washrooms], unit : "mm", applies : [propane], from : "N-4"]
-  r-fence : requirement ["R-404", "hoarding 1.8 m high round the compound", source : "owner's site standard SS-04", need : 1800, have : fence-height, unit : "mm", applies : [fencing], from : "N-4"]
-  r-fire-plan : requirement ["R-405", "a fire safety plan posted, with the muster point", source : "Ontario Fire Code 5.6", verify : "inspection", passed : true, from : "N-4"]
-  r-panel : requirement ["R-406", "1 m of working space in front of the electrical panel", source : "OESC Rule 2-308", verify : "inspection", applies : [lower], from : "N-4"]
+  r-extinguish : requirement ["requirement-401", "a fire extinguisher at each trailer", source : "Ontario Fire Code 5.6", need : count-of ([lower, upper] .. washrooms), have : count-of extinguishers, unit : "extinguishers", applies : extinguishers, from : "need-4"]
+  r-apart : requirement ["requirement-402", "3 m between trailers not joined by a fire separation", source : "owner's site standard SS-04", need : 3000, have : gap-between [washrooms, [lower, upper]], unit : "mm", applies : washrooms, from : "need-4"]
+  r-propane : requirement ["requirement-403", "propane 3 m from any trailer", source : "owner's site standard SS-04, after CSA B149.1", need : 3000, have : gap-between [propane, [lower, upper] .. washrooms], unit : "mm", applies : [propane], from : "need-4"]
+  r-fence : requirement ["requirement-404", "hoarding 1.8 m high round the compound", source : "owner's site standard SS-04", need : 1800, have : fence-height, unit : "mm", applies : [fencing], from : "need-4"]
+  r-fire-plan : requirement ["requirement-405", "a fire safety plan posted, with the muster point", source : "Ontario Fire Code 5.6", verify : "inspection", passed : true, from : "need-4"]
+  r-panel : requirement ["requirement-406", "1 m of working space in front of the electrical panel", source : "OESC Rule 2-308", verify : "inspection", applies : [lower], from : "need-4"]
 
 -- ===== where it is: on the Earth, on its lot with a 3 m setback, its storeys, and the sun over it
 location : anchor [43.6455, -79.3950]
@@ -2125,8 +2125,8 @@ lot : site-boundary [[[43.645572, -79.395075], [43.645572, -79.394552], [43.6452
 ground : storey ["Ground", 0]
 upper-storey : storey ["Upper office", upper-base]
 sun : light [height : 55, around : 35]
-view-lift : viewpoint ["The lift beside the line", [12000, 9000, 4000], [-14000, 16000, 38000], size : 40000, note : "the boom's clearance to the line is requirement R-105"]
-view-stair : viewpoint ["The stair, the guard and the ramp", [office-x + office-length, 2500, office-z + office-width], [office-x + office-length + 16000, 9000, office-z + 22000], size : 16000, note : "R-201, R-203 and R-301 are about what you see here"]
+view-lift : viewpoint ["The lift beside the line", [12000, 9000, 4000], [-14000, 16000, 38000], size : 40000, note : "the boom's clearance to the line is requirement requirement-105"]
+view-stair : viewpoint ["The stair, the guard and the ramp", [office-x + office-length, 2500, office-z + office-width], [office-x + office-length + 16000, 9000, office-z + 22000], size : 16000, note : "requirement-201, requirement-203 and requirement-301 are about what you see here"]
 
 -- ===== what is not drawn: allowances for delivery, services and furnishing, then the markups
 delivery : allowance ["delivery, set-up, levelling and tie-downs for three trailers", 9500, low : 8000, high : 13000, source : "rental quote"]
@@ -2145,9 +2145,9 @@ pm : authority ["project manager", 250000, above : "sponsor"]
 sponsor : authority ["sponsor", 2000000]
 concept-ok : decision ["Concept", "go", by : "sponsor", on : 2027-02-15, why : "offices on site from the first pour"]
 layout-ok : decision ["Design", "go", by : "project manager", on : 2027-03-12, why : "the stack keeps the north half of the pad free for laydown"]
-fix-rise : action-item ["R-201: redesign the stair for a 180 mm rise, or explain why not", owner : "carpentry foreman", due : 2027-04-09]
-fix-guard : action-item ["R-203: raise the landing's guard to 1070 mm", owner : "carpentry foreman", due : 2027-04-09]
-fix-ramp : action-item ["R-301: lengthen the ramp or add a lift: it needs 16.5 m at 1 in 15", owner : "project manager", due : 2027-04-16]
+fix-rise : action-item ["requirement-201: redesign the stair for a 180 mm rise, or explain why not", owner : "carpentry foreman", due : 2027-04-09]
+fix-guard : action-item ["requirement-203: raise the landing's guard to 1070 mm", owner : "carpentry foreman", due : 2027-04-09]
+fix-ramp : action-item ["requirement-301: lengthen the ramp or add a lift: it needs 16.5 m at 1 in 15", owner : "project manager", due : 2027-04-16]
 fix-toilets : action-item ["R-101: two more toilets for the peak, or confirm the tower's crew", owner : "site super", due : 2027-04-23]
 `;
 

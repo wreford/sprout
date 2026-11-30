@@ -13,15 +13,15 @@ export const DISCLAIMER = "Demonstration only. Not production software: built to
 
 // ---------------------------------------------------------------- the records
 // records the trackers own, plus the ones the special views own (projects, milestones, WBS, activities, the model)
-// (the WBS comes first, so the project itself, not the WBS element of the same code, answers to "RVT")
+// (the WBS comes first, so the project itself, not the WBS element of the same code, answers to "rvt")
 const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model" };
 const KEY = "taskiap.workspace.v1";
 const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(D[k])]));
 let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
-export const db = saved && saved.v === 2 ? Object.assign(fresh(), saved.db) : fresh();
-export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, db })); } catch (e) {} };
+export const db = saved && saved.v === 3 ? Object.assign(fresh(), saved.db) : fresh();
+export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 3, db })); } catch (e) {} };
 export function resetDemo() { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }
-export const edited = () => !!(saved && saved.v === 2);
+export const edited = () => !!(saved && saved.v === 3);
 
 // every record by its id, and what links to what: a record links to the ids in its links, and to any id one of its
 // fields holds (a work package, an organization, the meeting it came from); the reverse is worked out, not stored
@@ -52,7 +52,7 @@ export const isPortfolio = id => db.portfolios.some(p => p.id === id);
 export const portfolioOf = id => isPortfolio(id) ? id : ((db.projects.find(p => p.id === id) || {}).portfolio || "");
 export const projectsIn = pf => db.projects.filter(p => pf === "ALL" || p.portfolio === pf).map(p => p.id);
 const saved0 = (() => { try { return localStorage.getItem("taskiap.workspace.project"); } catch (e) { return null; } })();
-export const ctx = { project: saved0 && (saved0 === "ALL" || index.has(saved0)) ? saved0 : "SO-RVT" };
+export const ctx = { project: saved0 && (saved0 === "ALL" || index.has(saved0)) ? saved0 : "so-rvt" };
 export function inProject(r) {
   const c = ctx.project;
   if (c === "ALL" || !r.project || r.project === c) return true;
@@ -285,7 +285,7 @@ export function showInModel(names) {
 // ---------------------------------------------------------------- making a record: a title and the few fields its list shows
 // (everything else is added on the record itself, where it shows)
 export function edit(app) {
-  const base = { id: nextId(app), project: ctx.project === "ALL" ? "SO-RVT" : ctx.project }, tk = (app.fields.find(f => TITLE_KEYS.includes(f.k)) || { k: "title" }).k;
+  const base = { id: nextId(app), project: ctx.project === "ALL" ? "so-rvt" : ctx.project }, tk = (app.fields.find(f => TITLE_KEYS.includes(f.k)) || { k: "title" }).k;
   const keys = [tk, ...(app.columns || app.fields.slice(0, 4).map(f => f.k))].filter((k, i, a) => a.indexOf(k) === i), fields = keys.map(k => app.fields.find(f => f.k === k)).filter(f => f && f.type !== "links" && !(f.type === "status" && app.status));
   const inp = f => { if (f.type === "long" && f.k !== tk) return `<textarea name="${f.k}" rows="3"></textarea>`;
     if (f.type === "select" || f.type === "status") { const opts = f.options || Object.keys(app.statuses || {}); return `<select name="${f.k}">${["", ...opts].map(o => `<option>${esc(o)}</option>`).join("")}</select>`; }

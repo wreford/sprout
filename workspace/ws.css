@@ -116,3 +116,11 @@ details.panel>summary{cursor:pointer;list-style:none}details.panel>summary::-web
 .gantt .pl.cur{fill:var(--hv,#007a8f);font-weight:700}.gantt .pb.cur{stroke:var(--ink);stroke-width:2}
 .modal .custom label.opt,.modal .custom .appgrid label{display:flex;grid-template-columns:none;gap:6px;margin:2px 0}.modal .custom label.row{display:grid;grid-template-columns:120px 1fr;margin:10px 0}
 .toolbar .colpick .pop label{display:flex;justify-content:flex-start;gap:8px;white-space:nowrap}.toolbar .colpick .pop input{width:auto;flex:none;min-width:0;padding:0;margin:0}
+/* the record panel fits a phone: chips shrink and cut their titles, ids never break, nothing runs off the side */
+#drawer{overflow-x:hidden}#drawer>*{max-width:100%}.lrow .chip,.att .chip{min-width:0;flex:0 1 auto}.chip b{white-space:nowrap;flex:none}.chip span{min-width:0}
+#drawer dd{min-width:0;overflow-wrap:anywhere}.addlink{max-width:100%}.addlink .btn{flex:none}
+@media (max-width:560px){#drawer{padding:14px 16px 28px}#drawer .dhead h2{font-size:26px}.additem{flex-wrap:wrap}.additem input{flex-basis:100%}}
+.top .proj{min-width:0;flex:0 1 380px}.top .proj select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+.stack{overflow-x:auto;max-width:100%}.colpick .pop{max-width:calc(100vw - 32px)}
+@media (max-width:560px){.top .proj{flex:1 1 auto}.top .searchbtn kbd{display:none}}
+#main:focus{outline:none}

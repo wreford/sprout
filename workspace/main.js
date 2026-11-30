@@ -1,12 +1,12 @@
 // The workspace shell: the navigation (apps in groups, each with what needs attention in it), the project switcher,
-// search, and the router. #/rfi is the RFI register; #/rfi/RFI-002 the same with that record open.
+// search, and the router. #/rfi is the RFI register; #/rfi/rfi-002 the same with that record open.
 import { $, esc, db, ctx, setScope, prefs, savePrefs, register, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
 import { home, metrics, portfolio, wbsView, model, scopeFigure, modelInView } from "./views.js";
 
 const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model };
 // what needs attention in each app: the count beside its name in the navigation
 const badge = a => { if (!a.data || !db[a.data]) return 0; const rs = db[a.data].filter(inProject);
-  if (a.id === "requirements") return rs.filter(r => r.status === "Not met" && !/^N-/.test(r.id)).length;
+  if (a.id === "requirements") return rs.filter(r => r.status === "Not met" && !/^need-/.test(r.id)).length;
   if (a.id === "risks") return rs.filter(r => r.status !== "Closed" && r.p * r.i >= 15).length;
   return rs.filter(r => late({ ...r, due: r[a.due || "due"] })).length; };
 function nav() {
