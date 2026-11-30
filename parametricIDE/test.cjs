@@ -1203,9 +1203,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const sl = ms => new Promise(r => setTimeout(r, ms)); PIDE.gis.map = false; PIDE.gis.sun = false;
     PIDE.setCode('location : anchor [45, -75, turn : 0]\nlot : site-boundary [[[45.0001, -75.00015], [45.0001, -74.9997], [44.9998, -74.9997], [44.9998, -75.00015]], setback : 3000]\nground : storey ["Ground", 0]\nupper : storey ["Upper", 3000]\nslab : part "Slab"\n  body : extrude [rect [10000, 8000], 200]\n  price : per-square-metre 100\nvalve : part "Gate Valve"\n  kind : "valve"\n  spec : [size : 100]\n  body : extrude [circle 100, 300]\nwidget : part "Widget"\n  body : extrude [rect [100, 100], 100]\nb : assembly "B"\n  floor : add slab\n  v : add valve\n  v-at : set-out [v, [0, 3200, 0]]\n  w : add widget\n  w-at : set-out [w, [-9500, 0, 0]]\n');
     await sl(500); const els = PIDE.elements(), by = Object.fromEntries(els.map(e => [e.name, [e.ifc, e.uniformat, e.storey, e.lod, e.from]])), fit = PIDE.siteFit(), ifc = PIDE.ifcText(), checks = PIDE.bimChecks().map(c => c.text.slice(0, 30) + ":" + c.names.join("/"));
-    PIDE.setScreen("site"); await sl(300); const site = document.querySelector("#screenPane").innerText; PIDE.setScreen("bim"); await sl(300); const bim = document.querySelector("#screenPane").innerText; PIDE.setScreen("work");
+    PIDE.setScreen("site"); await sl(300); const siteTop = document.querySelector("#screenPane").innerText; document.querySelectorAll("#screenPane details").forEach(d => d.open = true); const site = document.querySelector("#screenPane").innerText; PIDE.setScreen("bim"); await sl(300); document.querySelectorAll("#screenPane details").forEach(d => d.open = true); const bim = document.querySelector("#screenPane").innerText; PIDE.setScreen("work");
     localStorage.removeItem("pide.code.blank");
-    return { st: PIDE.model.storeys.map(s => s.title + "@" + s.elevation), by, lot: Math.round(fit.lot), short: fit.short.map(r => r.name), ifc: [/FILE_SCHEMA\(\('IFC4'\)\)/.test(ifc), (ifc.match(/=IFCVALVE\(/g) || []).length, (ifc.match(/=IFCBUILDINGSTOREY\(/g) || []).length, /IFCMAPCONVERSION/.test(ifc), /IFCSITE\([^;]*\(45,0,0,0\),\(-75,0,0,0\)/.test(ifc), (ifc.match(/IFCTRIANGULATEDFACESET/g) || []).length], checks, site: /UTM zone 18N/i.test(site) && /too close/.test(site), bim: /IfcValve/.test(bim) && /Before handover/.test(bim) };
+    return { st: PIDE.model.storeys.map(s => s.title + "@" + s.elevation), by, lot: Math.round(fit.lot), short: fit.short.map(r => r.name), ifc: [/FILE_SCHEMA\(\('IFC4'\)\)/.test(ifc), (ifc.match(/=IFCVALVE\(/g) || []).length, (ifc.match(/=IFCBUILDINGSTOREY\(/g) || []).length, /IFCMAPCONVERSION/.test(ifc), /IFCSITE\([^;]*\(45,0,0,0\),\(-75,0,0,0\)/.test(ifc), (ifc.match(/IFCTRIANGULATEDFACESET/g) || []).length], checks, site: /UTM zone 18N/i.test(site) && /too close/.test(site) && !/Daylight and shadows\s+Day/i.test(siteTop) && /Daylight and shadows/.test(siteTop), bim: /IfcValve/.test(bim) && /Before handover/.test(bim) };
   });
   ok(gb.st.join() === "Ground@0,Upper@3000" && gb.by.floor.join() === "IfcSlab,B1010,Ground,300,name" && gb.by.v.join() === "IfcValve,D2020,Upper,300,kind" && gb.by.w[0] === "IfcBuildingElementProxy" && gb.by.w[3] === 100,
     `BIM: storeys from Sprout (${gb.st.join(", ")}); the slab an IfcSlab (B1010, LOD ${gb.by.floor[3]}), the valve an IfcValve (D2020, LOD 300: a kind and a spec) on the upper storey, the widget an honest proxy at LOD 100`);
@@ -1255,12 +1255,72 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     PIDE.setCode(code); await sl(1500);
     PIDE.setTime(9); await sl(400); out.lift = [R("R-105").status, Math.round(R("R-105").have)]; PIDE.setTime(0); await sl(400); out.rest = R("R-105").status;
     PIDE.toggleReqs(true); await sl(300); out.panel = document.querySelectorAll("#reqs .rq.notmet").length; PIDE.toggleReqs(false);
-    PIDE.setScreen("reqs"); await sl(300); out.screen = { bars: document.querySelectorAll(".rqbar").length, tree: document.querySelectorAll("#screenPane .rq").length }; PIDE.setScreen("work");
+    PIDE.setScreen("reqs"); await sl(300); out.screen = { bars: document.querySelectorAll(".rqbar").length, tree: document.querySelectorAll("#screenPane .rqtree .rq").length }; PIDE.setScreen("work");
     out.bim = PIDE.model.parts.filter(p => p.mesh).length; localStorage.removeItem("pide.code.compound"); return out; });
   ok(reqs.unit && reqs.count === 20 && reqs.notMet === "R-101,R-201,R-203,R-301" && reqs.open === "R-205,R-206,R-406" && reqs.n1 === "not met" && reqs.toilets.join() === "9,8" && reqs.firstAid > 5 && /4 requirements not met/.test(reqs.chip),
     `requirements: 20 on the site offices; not met as drawn: ${reqs.notMet} (9 toilets needed for 140 workers, 8 drawn); open: ${reqs.open}; first aid judged on this plan's busiest day, ${reqs.firstAid} on site`);
   ok(reqs.after.toilets === "met" && reqs.after.need === 8 && reqs.after.rise === "met" && reqs.after.steps === 24 && reqs.after.washrooms && reqs.lift.join() === "not met," + reqs.lift[1] && reqs.lift[1] < 3000 && reqs.rest === "met" && reqs.panel === 4 && reqs.screen.bars >= 6 && reqs.screen.tree === 24,
     `and they move with the design: 120 workers need 8 toilets (met, and no washroom added), a 180 mm design rise makes ${reqs.after.steps} steps (met); the lift brings the boom ${reqs.lift[1]} mm from the line at 9 s (not met), clear again at rest; the panel shows ${reqs.panel} in red, the screen ${reqs.screen.tree} in the tree`);
+
+  // site, BIM, requirements and owners, to the letter: the local frame on the WGS 84 ellipsoid and the UTM grid's own
+  // north; IFC4 entities with IFC4's attribute counts; COBie's own columns; requirements that say how far off they are
+  // and why one can't be measured, a typo said on its line; owners that route each approval and tie actions to
+  // requirements. The compound's four not met and three open stay as drawn.
+  const polish = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, G = await import("./gis.js"), B = await import("./bim.js"), A = await import("./accountability.js"), R = id => PIDE.requirements.find(r => r.id === id);
+    PIDE.gis.map = false;
+    const a = { latitude: 43.6455, longitude: -79.395, turn: 0 }, g = G.gridOf(a), e1 = G.geoOf(a, 1e6, 0), u0 = G.utmOf(a.latitude, a.longitude), u1 = G.utmOf(e1[0], e1[1], u0.zone);
+    out.grid = [+g.convergence.toFixed(2), +g.scale.toFixed(4), Math.round(Math.hypot(u1.easting - u0.easting, u1.northing - u0.northing) / g.scale * 10) / 10];
+    out.text = [G.hoursText(5.999), G.dms(43.99999999), G.utmZone(60, 5), G.utmZone(78, 15), G.utmZone(10, 180)].join(" | ");
+    out.shapes = [G.coveredArea([[0, 0, 10, 10], [5, 5, 15, 15], [100, 100, 101, 101]]), G.clearance([0, 0, 10, 10], [[-5, -5], [20, -5], [20, 20], [5, 20], [5, 5], [-5, 5]]) < 0, JSON.stringify(G.insetPolygon([[0, 0], [10, 0], [10, 10], [0, 10]], 2))];
+    const lot = { name: "lot", setback: 3000, corners: [[45.001, -75.001], [44.999, -75.001], [44.999, -74.999], [45.001, -74.999]] }, gj = JSON.parse(G.toGeoJSON({ ...a, turn: 30 }, [{ name: "x", rect: [0, 0, 1000, 2000], base: 0, height: 500, props: { tag: "" } }], lot));
+    out.ccw = gj.features.filter(f => f.geometry.type === "Polygon").every(f => G.signedArea(f.geometry.coordinates[0]) > 0) && !("tag" in gj.features[2].properties);
+    out.kml = /<name>lot<\/name>/.test(G.toKML(a, [], "t", lot)) && /<Data name="ifc">/.test(G.toKML(a, [{ name: "x", rect: [0, 0, 1, 1], base: 0, height: 1, props: { ifc: "IfcWall" } }]));
+    out.classes = ["Gate Valve", "Heat Pump", "Solar Panel", "Footbridge Deck", "Product Shelf", "Skylight", "Trailer Door", "Ramp"].map(n => B.classify({ name: n }).ifc.replace(/^Ifc/, "")).join();
+    out.propane = B.classify({ kind: "tank", name: "Propane Tank" }).uniformat;
+    // the compound's IFC: every entity of the attribute count IFC4 gives it, every reference defined, no GlobalId twice
+    const ifc = PIDE.ifcText(), lines = ifc.split("\n").filter(l => /^#\d+=/.test(l)), defs = new Set(lines.map(l => l.match(/^#(\d+)/)[1])), bad = [], ids = [];
+    const split = s => { const o = []; let d = 0, q = false, c = ""; for (const ch of s) { if (q) { c += ch; if (ch === "'") q = false; continue; } if (ch === "'") q = true; if (ch === "(") d++; if (ch === ")") d--; if (ch === "," && !d) { o.push(c); c = ""; } else c += ch; } o.push(c); return o; };
+    const ARGS = { IFCPROJECT: 9, IFCSITE: 14, IFCBUILDING: 12, IFCBUILDINGSTOREY: 10, IFCCARTESIANPOINTLIST3D: 1, IFCTRIANGULATEDFACESET: 5, IFCMAPCONVERSION: 8, IFCPROJECTEDCRS: 7, IFCCLASSIFICATION: 7, IFCCLASSIFICATIONREFERENCE: 6, IFCGEOMETRICREPRESENTATIONCONTEXT: 6, IFCGEOMETRICREPRESENTATIONSUBCONTEXT: 10, IFCDOOR: 13, IFCSLAB: 9, IFCRAMP: 9, IFCTANK: 9, IFCSTAIR: 9, IFCBUILDINGELEMENTPROXY: 9, IFCPROPERTYSET: 5, IFCPROPERTYSINGLEVALUE: 4, IFCRELDEFINESBYPROPERTIES: 6, IFCRELAGGREGATES: 6 };
+    for (const l of lines) { const m = l.match(/^#\d+=(\w+)\((.*)\);$/); if (!m) { bad.push(l.slice(0, 40)); continue; } const n = split(m[2]).length; if (ARGS[m[1]] && ARGS[m[1]] !== n) bad.push(`${m[1]} has ${n}`); for (const r of l.slice(l.indexOf("=")).matchAll(/#(\d+)/g)) if (!defs.has(r[1])) bad.push("#" + r[1] + " undefined"); const gid = /^#\d+=IFC\w+\('([0-9A-Za-z_$]{22})'/.exec(l); if (gid) ids.push(gid[1]); }
+    out.ifc = { bad: bad.slice(0, 4), unique: new Set(ids).size === ids.length, ord: +(/IFCMAPCONVERSION\([^;]*,([-\d.]+),1\.\);/.exec(ifc) || [])[1], pset: /'Xtrud_Element'/.test(ifc) && !/'Pset_Xtrud'/.test(ifc), ramp: (ifc.match(/=IFCRAMP\(/g) || []).length };
+    const cb = B.cobieCSV(PIDE.elements(), "2026-11-30T00:00:00", PIDE.model.storeys);
+    out.cobie = [cb.type.split("\n")[0].split(",").length, cb.component.split("\n")[0].split(",").length, cb.floor.trim().split("\n").length - 1];
+    // requirements: the margin, the needs naming what holds them back, the components by their names in the code
+    out.said = [R("R-101").said, R("R-201").said, R("N-3").said];
+    out.notMet = PIDE.requirements.filter(r => !r.parent && r.status === "not met").map(r => r.id).join(); out.open = PIDE.requirements.filter(r => !r.parent && r.status === "open").map(r => r.id).join();
+    PIDE.setScreen("reqs"); await sl(300); const top = document.querySelector("#screenPane").innerText; document.querySelector('#screenPane .rqbar[data-drill="src-OHSA"]').click(); await sl(100); out.drillSrc = document.querySelector('#screenPane details[data-drill-id="src-OHSA"]').open; document.querySelectorAll("#screenPane details").forEach(d => d.open = true); const pane = document.querySelector("#screenPane").innerText; out.drillTop = !/Traceability matrix\s+Id/i.test(top); out.matrix = /washrooms, johns 1, johns 2/.test(pane) && !/<1>/.test(pane) && /−18/.test(pane);
+    PIDE.setScreen("owners"); await sl(300); document.querySelectorAll("#screenPane details").forEach(d => d.open = true); const own = document.querySelector("#screenPane").innerText;
+    out.owners = [/An action for each requirement not met \(4 of 4\)/.test(own), /Requirements not met/.test(own) && /Decisions\s/.test(own), /R-201 not met/.test(own)];
+    PIDE.setScreen("site"); await sl(300); document.querySelector('#screenPane .tile[data-drill="setback"]').click(); await sl(100); out.drillTile = document.querySelector('#screenPane details[data-drill-id="setback"]').open; document.querySelectorAll("#screenPane details").forEach(d => d.open = true); const site = document.querySelector("#screenPane").innerText;
+    out.site = [/plan north is true north/.test(site), /GRID NORTH\s+1\.11° east/i.test(site), /The lot's edges/.test(site), /SETBACK\s+kept/i.test(site)];
+    PIDE.setScreen("work");
+    // live while the lift plays: the clearance follows the boom, not only once it stops
+    PIDE.setTime(0); PIDE.play(true); const seen = new Set(); for (let i = 0; i < 25; i++) { await sl(200); seen.add(Math.round(R("R-105").have)); } PIDE.play(false); out.live = seen.size; PIDE.setTime(0); await sl(300);
+    // the panel from the keyboard: each requirement a button; Enter takes the code to its line
+    PIDE.toggleReqs(true); await sl(200); const row = document.querySelector('#reqs .rq.notmet'); row.focus(); row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await sl(200);
+    out.keys = [row.getAttribute("role"), row.tabIndex, /not met/.test(document.querySelector("#toast").textContent)];
+    // a typo in a requirement is said on its line, never taken as met
+    const code = PIDE.code;
+    PIDE.setCode('r : requirement ["R-1", "toilets", passed : "analysis neded", verify : "inspecton"]\nq : requirement ["R-2", "b", need : 1, have : 2, from : "N-l"]\nn : requirement ["N-1", "need"]\n'); await sl(600);
+    out.typo = [PIDE.model.hints.map(h => h.text).join(" / "), R("R-1").status];
+    PIDE.setCode('r : requirement ["R-1", "toilets", need : 3, have : [measure : "gapp"]]\n'); await sl(600); out.measure = String(PIDE.broken && (PIDE.broken.message || PIDE.broken));
+    PIDE.setCode('r : requirement ["R-1", "toilets", need : [w | w / 15 ceil], basis : peak-workers, have : 2]\n'); await sl(600); out.why = R("R-1").said;
+    PIDE.setCode(code); await sl(1500);
+    const m = { authorities: [{ role: "a", limit: 10, above: "b" }, { role: "b", limit: 20, above: "a" }] }, s1 = A.signer(m, "a", 50);
+    out.route = [s1.loop, s1.path.join(">"), A.actionsFor("R-20", [{ what: "R-201: x" }, { what: "see R-20" }]).length];
+    localStorage.removeItem("pide.code.compound"); return out;
+  });
+  ok(polish.grid.join() === "1.11,0.9998,1000" && polish.text === "6:00 | 44° 0′ 0.00″ N | 32 | 33 | 60" && polish.shapes.join("|") === "176|true|[[2,2],[8,2],[8,8],[2,8]]" && polish.ccw && polish.kml,
+    `GIS: grid north 1.11° east of true at the compound, scale factor 0.9998, a kilometre east a kilometre on the grid; 5.999 h is 6:00, Norway's and Svalbard's zones; union and notched-lot clearance exact; rings anticlockwise ${JSON.stringify(polish.grid)}`);
+  ok(polish.classes === "Valve,UnitaryEquipment,SolarDevice,Slab,BuildingElementProxy,Window,Door,Ramp" && polish.propane === "D3010" && !polish.ifc.bad.length && polish.ifc.unique && polish.ifc.ord > 0.019 && polish.ifc.ord < 0.0195 && polish.ifc.pset && polish.ifc.ramp === 1 && polish.cobie.join() === "35,15,2",
+    `BIM: a heat pump isn't a pump nor a gate valve a gate; IFC4 attribute counts all right, GlobalIds unique, the map conversion turned to grid north; COBie's 35 Type columns and a Floor sheet ${JSON.stringify(polish.ifc)} ${polish.classes}`);
+  ok(polish.notMet === "R-101,R-201,R-203,R-301" && polish.open === "R-205,R-206,R-406" && /1 short$/.test(polish.said[0]) && /198, 18 over$/.test(polish.said[1]) && /not met: R-201, R-203; open: R-205, R-206/.test(polish.said[2]) && polish.matrix && polish.drillSrc && polish.drillTop && polish.drillTile && polish.live >= 5 && polish.keys.join() === "button,0,true",
+    `requirements: say how far off (${polish.said[0]}), a need names what holds it back; a source bar opens to its requirements and a tile to its detail, the matrix a click deeper and by code names; ${polish.live} clearances read while the lift played; the panel works from the keyboard`);
+  ok(/did you mean "analysis needed"/.test(polish.typo[0]) && /did you mean "inspection"/.test(polish.typo[0]) && /did you mean "N-1"/.test(polish.typo[0]) && polish.typo[1] === "open" && /did you mean "gap"/.test(polish.measure) && /the peak crew can't be measured yet: the model has no schedule/.test(polish.why),
+    `a requirement with a typo says so on its line, with the word it likely meant, and stays open; one that can't be measured says why (${polish.why})`);
+  ok(polish.owners.every(Boolean) && polish.site.every(Boolean) && polish.route.join() === "true,a>b,1",
+    `owners: an action for each requirement not met is a Planning criterion, the decisions and requirements not met are listed, a looping chain of authority is said; the site says grid north and the lot's edges ${JSON.stringify([polish.owners, polish.site])}`);
 
   // TaskIAP planning room: the room works out the warehouse's dates exactly as Xtrůd does; a phone joins, pulls a day
   // out and promises; the change comes back to Xtrůd, is listed, and is written into the Sprout as one undo step
@@ -1311,7 +1371,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // owners: the warehouse is at the Planning phase with its checks met and nothing without an owner; walls-on is over
   // its owner's approval limit and the project manager approves it; approving Planning moves it to Construction;
   // QuickStart projects come with an owner for every piece of work
-  const acc = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), orig = PIDE.code; PIDE.setScreen("owners"); await sl(500);
+  const acc = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), orig = PIDE.code; PIDE.setScreen("owners"); await sl(500); document.querySelectorAll("#screenPane details").forEach(d => d.open = true); 
     const R = PIDE.accountNow(), pane = document.querySelector("#screenPane").innerText, gates = document.querySelectorAll("#screenPane .gate").length, owns = 10;
     PIDE.setCode(orig + '\ndecision-planning : decision ["Planning", "go", by : "sponsor", on : 2027-03-01]\n'); await sl(700); const R2 = PIDE.accountNow();
     const Q = await import("./quickstart.js"); PIDE.setCode(Q.projectSprout({ template: "bridge", start: "2027-04-05" })); await sl(800); const R3 = PIDE.accountNow();
