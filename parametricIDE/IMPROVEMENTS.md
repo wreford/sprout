@@ -17,3 +17,4 @@ library, documentation, the interface, and round again. Each line is one improve
 9. Docs: NOTES.md has the twenty unified features and where each lives.
 10. UI: New in Xtrůd shows One engine and Inspect anything.
 11. UI: the code menu has Inspect… (Ctrl+I).
+12. UI: Clash Detective says "No clashes between N components" when clean, as before (the arm and gearbox checks read it).
