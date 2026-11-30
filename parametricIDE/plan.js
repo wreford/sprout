@@ -8,6 +8,7 @@
 import { pack, unpack, cpm, calendar, sessionActs, dayShort, dayISO, chances, bestBuy, crewLoad, autoPull } from "./plan-core.js";
 import { variance, nearCritical, openEnds, overLimit, makeReady, weekWork, freeFloat, takt, ics, histogram } from "./plan-smart.js";
 import { qrSVG } from "./qr.js";
+import * as LAY from "./plan-layout.js";
 import { NTFY, relayHere, mailbox, topicId, hostSignals, phoneSignals } from "./plan-net.js";
 
 const DEMO = {"v":1,"title":"Demo: a warehouse","doc":"demo","made":"2026-11-30","start":20909,"week":5,"holidays":[21000,21032,21067,21102],"acts":[{"n":"excavate","a":"Area A","d":8,"f":6,"s":12,"c":"concrete crew","k":6,"l":[["permit-ok","FS",0]],"m":false,"due":null,"es":20910,"ef":20921,"nb":null,"done":false},{"n":"slab-pour","a":"Area A","d":10,"f":8,"s":14,"c":"concrete crew","k":8,"l":[["excavate","FS",0]],"m":false,"due":null,"es":20922,"ef":20935,"nb":null,"done":false},{"n":"cure","a":"Area A","d":7,"f":null,"s":null,"c":"","k":1,"l":[["slab-pour","FS",0]],"m":false,"due":null,"es":20936,"ef":20944,"nb":null,"done":false},{"n":"erect-steel","a":"Area A","d":15,"f":12,"s":22,"c":"ironworkers","k":6,"l":[["cure","FS",0],["steel-delivered","FS",0]],"m":false,"due":null,"es":20949,"ef":20969,"nb":null,"done":false},{"n":"rafters-up","a":"Area A","d":8,"f":7,"s":12,"c":"ironworkers","k":4,"l":[["erect-steel","SS",5]],"m":false,"due":null,"es":20956,"ef":20965,"nb":null,"done":false},{"n":"walls-on","a":"Area B","d":12,"f":10,"s":16,"c":"cladders","k":6,"l":[["rafters-up","FS",0]],"m":false,"due":null,"es":20966,"ef":20983,"nb":null,"done":false},{"n":"roof-on","a":"Area B","d":10,"f":8,"s":15,"c":"cladders","k":4,"l":[["rafters-up","FS",0]],"m":false,"due":null,"es":20966,"ef":20979,"nb":null,"done":false},{"n":"doors-in","a":"Area B","d":4,"f":null,"s":null,"c":"cladders","k":2,"l":[["walls-on","FS",0]],"m":false,"due":null,"es":20984,"ef":20987,"nb":null,"done":false},{"n":"dried-in","a":"Area B","d":0,"f":null,"s":null,"c":"","k":1,"l":[["roof-on","FS",0],["walls-on","FS",0]],"m":true,"due":21091,"es":20984,"ef":20984,"nb":null,"done":false},{"n":"handover","a":"Area B","d":0,"f":null,"s":null,"c":"","k":1,"l":[["doors-in","FS",0],["dried-in","FS",0]],"m":true,"due":21120,"es":20990,"ef":20990,"nb":null,"done":false}],"gates":[{"n":"permit-ok","what":"building permit","by":20909,"passed":true,"kind":"permit"},{"n":"steel-delivered","what":"structural steel on site","by":20948,"passed":false,"kind":"procurement"}],"code":null,"crews":{"concrete crew":{"rate":92,"limit":8},"ironworkers":{"rate":110,"limit":6},"cladders":{"rate":88,"limit":6}}};
@@ -85,7 +86,7 @@ function hostBoot() {
   replies = new BroadcastChannel("taskiap-replies"); replies.onmessage = e => useReply(String(e.data || ""));
   renderHost(); broadcast(); addEventListener("resize", () => renderHost()); connectNet();
   let rang = false;
-  setInterval(() => { const el = $(".timer"); if (H.timer) { const left = H.timer - Date.now(); if (el) { el.textContent = mmss(left); el.classList.toggle("low", left <= 30000); } if (left <= 0 && !rang) { rang = true; chime(true); announce("Time's up."); } } else { rang = false; if (el) el.textContent = ""; }
+  setInterval(() => { const els = document.querySelectorAll(".timer"), el = els[0]; if (H.timer) { const left = H.timer - Date.now(); for (const e of els) { e.textContent = mmss(left); e.classList.toggle("low", left <= 30000); } if (left <= 0 && !rang) { rang = true; chime(true); announce("Time's up."); } } else { rang = false; if (el) el.textContent = ""; }
     const ag = $(".elapsed"); if (ag && !H.paused) ag.textContent = mmss((H.roundTimes[H.round] || 0) + Date.now() - H.roundStart); }, 500);
 }
 // the ways in, set up as the room opens: the relay on this network if this page is served by it, else the internet
@@ -217,6 +218,90 @@ function scheduleChances(w) {
   if (!w.rows) return; const key = JSON.stringify(H.acts) + (H.pv || 0); if (key === mcKey) return; mcKey = key;
   setTimeout(() => { if (mcKey !== key || !H) return; try { mc = chances(actsNow(), H.packet.gates, H.packet.start, calNow(), H.packet.acts.length > 150 ? 120 : 400); } catch (e) { mc = null; } renderHost(); }, 250);
 }
+// ---- the host's blocks: each draws one small thing, and goes wherever the layout puts it (plan-layout.js)
+function layout() { if (!prefs.layout || prefs.layout.v !== 1) prefs.layout = LAY.preset("standard"); return prefs.layout = LAY.normalize(prefs.layout); }
+const BLOCK = {
+  status: ({ }) => `${replay ? `<div class="replaybar">Replay ${replay.i + 1} of ${replay.of} · ${esc(replay.note || "")} <button class="btn" data-h="stopreplay">Stop</button></div>` : ""}
+      ${H.paused ? `<div class="pausebar">Paused <button class="btn" data-h="pause">Resume</button></div>` : ""}${H.locked ? `<div class="lockbar">Edits frozen while the room talks it through <button class="btn" data-h="lock">Unfreeze</button></div>` : ""}${H.sandbox ? `<div class="sandbar">Trying changes. <button class="btn main" data-h="keep">Keep them</button><button class="btn" data-h="discard">Discard</button></div>` : ""}`,
+  banner: ({ w, order, ri }) => `<div class="banner"><h2>${order[ri][1]}</h2><span class="say">${esc(SAY[H.round])}</span>${H.round !== "lookback" ? verdictOf(w) : ""}</div>`,
+  verdict: ({ w, order, ri }) => H.round === "lookback" || !w.rows ? "" : `<div class="bigverdict"><small>${order[ri][1]}</small>${verdictOf(w)}</div>`,
+  finish: ({ w }) => finishTiles(w),
+  poll: () => H.poll ? pollBox() : "",
+  spot: () => H.spotlight ? spotBox() : "",
+  viewbar: () => H.round !== "lookback" ? `<div class="viewbar"><span class="seg"><button data-h="v-time" class="${prefs.view === "time" ? "on" : ""}">Timeline</button><button data-h="v-net" class="${prefs.view === "net" ? "on" : ""}">Network</button></span><span class="seg"><button data-h="g-trade" class="${prefs.group === "trade" ? "on" : ""}">By trade</button><button data-h="g-area" class="${prefs.group === "area" ? "on" : ""}">By area</button></span><span class="seg"><button data-h="zoomout" title="Zoom out (-)">−</button><button data-h="fit" title="Fit (0)">Fit</button><button data-h="zoomin" title="Zoom in (+)">+</button></span><button class="btn${prefs.ahead ? " on" : ""}" data-h="ahead" title="Only the next six weeks of work (Last Planner's look-ahead)">Look-ahead</button>${find ? `<span class="findnote">Finding “${esc(find)}” <button data-h="nofind">✕</button></span>` : ""}</div>` : "",
+  welcome: ({ empty }) => empty && H.round !== "lookback" ? welcome() : "",
+  results: ({ w }) => H.round === "done" && !replay ? results(w) : "",
+  board: ({ w }) => H.round === "lookback" ? lookbackBoard() : w.error ? `<p class="verdict late">${esc(w.error)}</p>` : prefs.view === "net" ? network(w) : board(w),
+  crews: ({ w }) => H.round !== "lookback" && w.rows && prefs.view !== "net" ? crewChart(w) : "",
+  join: ({ players }) => players.length ? joinMini() : joinPanel(),
+  code: () => `<div class="bigcodebox" data-h="qr" title="Show the join code big (Q)"><small>Room code</small><b>${H.code}</b></div>`,
+  clock: () => H.timer ? `<div class="bigclock"><small>Clock</small><b class="timer"></b></div>` : "",
+  people: ({ w, players, ps, ready }) => `<div><h3>In the room (${players.length})${bold("checkin") && Object.keys(H.checkin).length ? ` <small class="muted">crew readiness ${(Object.values(H.checkin).reduce((a, b) => a + b, 0) / Object.keys(H.checkin).length).toFixed(1)}/5</small>` : ""}</h3>${!["lobby", "done"].includes(H.round) && ps.length ? `<div class="readybar"><i style="width:${ready / ps.length * 100}%"></i></div>` : ""}<div class="players">${players.length ? players.map(([id, x]) => `<div class="player"><span class="dot" style="background:${x.colour}">${esc(initials(x.name))}</span><span class="nm">${H.hands.includes(id) ? "✋ " : ""}${esc(x.name)}<small>${esc(x.crew || "choosing a trade…")}${x.via ? ` · ${esc(x.via)}` : ""}${holders(w).includes(x.crew) ? " · critical" : ""}</small></span>${!["lobby", "done"].includes(H.round) && x.crew !== WATCH ? `<span class="rd${x.ready ? " on" : ""}">${x.ready ? "ready" : "…"}</span>` : ""}<button class="x" data-h="kick" data-pid="${id}" title="Remove from the room">✕</button></div>`).join("") : `<p class="muted">Nobody yet.</p>`}</div>
+        ${H.hands.length ? `<p class="hands">✋ ${H.hands.map(id => esc((H.players[id] || {}).name || "?")).join(", ")} <button class="btn" data-h="hands">Clear</button></p>` : ""}</div>`,
+  assistant: ({ w }) => H.round === "plan" && bold("assistant") ? assistantBox(w) : "",
+  checks: ({ w }) => w.rows ? checksBox(w) : "",
+  feed: () => feedBox(),
+  ready: ({ ps, ready }) => !["lobby", "done"].includes(H.round) ? `<p class="readyline muted">${ready} of ${ps.length} ready${prefs.autoAdvance ? " · auto-advance on" : ""}</p>` : "",
+  tools: ({ ri }) => `<div class="row"><button class="btn" data-h="timer">${H.timer ? "Stop the clock" : "Clock"}</button><button class="btn" data-h="clockmenu" title="Clock presets">▾</button>${ri > 0 ? `<button class="btn" data-h="back">Back</button>` : ""}<button class="btn" data-h="undo" title="Undo (U)">Undo</button><button class="btn" data-h="redo" title="Redo (Shift+U)">Redo</button><button class="btn" data-h="nudge" title="Buzz the phones that aren't ready">Nudge</button><button class="btn${H.locked ? " on" : ""}" data-h="lock" title="Freeze edits while the room talks (L)">Freeze</button><button class="btn${H.paused ? " on" : ""}" data-h="pause">Pause</button><button class="btn${H.sandbox ? " on" : ""}" data-h="try" title="Try changes, then keep or discard them">Try it</button><button class="btn" data-h="poll">${H.poll && H.poll.open ? "Close the vote" : "Ask the room"}</button><button class="btn" data-h="palette">More…</button></div>`.replace('<div class="row">', '<div class="row toolrow">'),
+  next: ({ order, ri }) => `<div class="next">${H.round !== "done" ? `<button class="btn main big" data-h="next">${H.round === "lookback" ? "Next: Join" : H.round === "lobby" ? "Start" : H.round === "promise" ? "Results" : "Next: " + order[ri + 1][1]}</button>` : `<button class="btn main big" data-h="send">Send it back to Xtrůd</button>`}</div>`,
+};
+function blockWrap(id, ctx, editing) {
+  let html = ""; try { html = BLOCK[id](ctx); } catch (e) { html = `<p class="verdict late">${esc(LAY.blockInfo(id).label)} couldn't be drawn: ${esc(e.message)}</p>`; }
+  if (!editing) return html ? `<section class="blk" data-blk="${id}">${html}</section>` : "";
+  const b = LAY.blockInfo(id), L = layout(), here = LAY.areaOf(L, id);
+  return `<section class="blk edit" data-blk="${id}"><div class="blkbar" draggable="true" title="Drag to move"><span class="grip">⠿</span><b>${esc(b.label)}</b><span class="sp"></span><button data-lay="up" title="Up">↑</button><button data-lay="down" title="Down">↓</button>${b.areas.length > 1 ? `<button data-lay="swap" title="${here === "main" ? "To the side panel" : "To the main area"}">${here === "main" ? "→" : "←"}</button>` : ""}${b.need ? "" : `<button data-lay="hide" title="Hide">✕</button>`}</div>${html || `<p class="blkempty">${esc(b.hint)}</p>`}</section>`;
+}
+// the bar across the top while arranging: presets, the hidden blocks to bring back, and done
+function layoutBar(L) {
+  return `<div class="laybar"><b>Arranging the screen</b><span class="muted">Drag a block by its bar, or use its arrows.</span>
+    <label>Layout <select data-lay-preset>${Object.entries(LAY.PRESETS).map(([k, x]) => `<option value="${k}"${L.preset === k ? " selected" : ""}>${x.label}</option>`).join("")}${L.preset === "custom" ? `<option value="custom" selected>Your own</option>` : ""}</select></label>
+    ${L.hidden.length ? `<span class="hidden">Hidden: ${L.hidden.map(id => `<button data-lay-show="${id}" title="${esc(LAY.blockInfo(id).hint)}">+ ${esc(LAY.blockInfo(id).label)}</button>`).join("")}</span>` : ""}
+    <span class="sp"></span><button class="btn" data-h="layoutsheet">More settings…</button><button class="btn main" data-h="layout">Done</button></div>`;
+}
+function setLayout(l, say) { prefs.layout = LAY.normalize(l); savePrefs(); renderHost(); if (say) toast(say); }
+function usePreset(k) { setLayout(LAY.preset(k), `Layout: ${LAY.PRESETS[k] ? LAY.PRESETS[k].label : k}`); }
+// the rest of the settings: the frame, the header, sharing a layout
+function layoutSheet() {
+  const L = layout(), s = sheet(`<h3>Layout</h3><p class="muted">Remembered in this browser. Arrange the blocks themselves on the screen (E).</p>
+    <p class="row">${Object.entries(LAY.PRESETS).map(([k, x]) => `<button class="btn${L.preset === k ? " on" : ""}" data-p="${k}" title="${esc(x.note)}">${x.label}</button>`).join("")}</p>
+    <table class="tbl laytbl"><thead><tr><th>Block</th><th>Where</th></tr></thead><tbody>${LAY.BLOCKS.map(b => `<tr><td><b>${esc(b.label)}</b><br><small class="muted">${esc(b.hint)}</small></td><td><select data-where="${b.id}">${[...b.areas, ...(b.need ? [] : ["hidden"])].map(a => `<option value="${a}"${LAY.areaOf(L, b.id) === a ? " selected" : ""}>${{ main: "Main area", side: "Side panel", hidden: "Hidden" }[a]}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table>
+    <p class="row"><label>Side panel <select data-k="sideAt"><option value="right"${L.sideAt === "right" ? " selected" : ""}>on the right</option><option value="left"${L.sideAt === "left" ? " selected" : ""}>on the left</option></select></label>
+      <label>Width <input type="range" min="220" max="560" step="10" value="${L.sideW}" data-k="sideW"></label>
+      <label>Panel text <input type="range" min="0.8" max="1.6" step="0.05" value="${L.panelText}" data-k="panelText"></label>
+      <label>Spacing <select data-k="density">${["compact", "normal", "roomy"].map(d => `<option${L.density === d ? " selected" : ""}>${d}</option>`).join("")}</select></label></p>
+    <p><b>Header</b> ${LAY.HEADER.map(([k, t]) => `<label class="chk"><input type="checkbox" data-hd="${k}"${L.header[k] ? " checked" : ""}> ${t}</label>`).join("")}</p>
+    <p><b>Header buttons</b> ${LAY.TOOLS.map(([k, g, t]) => `<label class="chk" title="${esc(t)}"><input type="checkbox" data-tool="${k}"${L.tools.includes(k) ? " checked" : ""}> ${g} ${esc(t.replace(/ \(.*\)$/, ""))}</label>`).join("")}</p>
+    <p class="row"><button class="btn" data-share>Copy this layout as text</button><button class="btn" data-load>Use a layout from text…</button><button class="btn" data-p="standard">Back to standard</button></p>`);
+  const cur = () => layout();
+  s.addEventListener("click", async e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.p) { usePreset(b.dataset.p); s.remove(); layoutSheet(); }
+    else if (b.hasAttribute("data-share")) copy(LAY.encode(cur()), "Layout copied: paste it into another room's Layout");
+    else if (b.hasAttribute("data-load")) { const t = prompt("Paste a layout (it starts TASKIAP-LAYOUT:)"); const l = t && LAY.decode(t); if (l) { setLayout({ ...l, preset: "custom" }, "Layout loaded"); s.remove(); } else if (t) toast("That isn't a layout"); } });
+  s.addEventListener("input", e => { const t = e.target, L2 = JSON.parse(JSON.stringify(cur()));
+    if (t.dataset.where) { setLayout(LAY.place(L2, t.dataset.where, t.value)); return; }
+    if (t.dataset.k) { L2[t.dataset.k] = t.type === "range" ? +t.value : t.value; L2.preset = "custom"; }
+    else if (t.dataset.hd) { L2.header[t.dataset.hd] = t.checked; L2.preset = "custom"; }
+    else if (t.dataset.tool) { L2.tools = LAY.TOOLS.map(x => x[0]).filter(k => k === t.dataset.tool ? t.checked : L2.tools.includes(k)); L2.preset = "custom"; }
+    else return; setLayout(L2); });
+}
+// arranging on the screen: the arrows on each block's bar, the hidden ones brought back, and dragging
+document.addEventListener("click", e => { const b = e.target.closest("[data-lay],[data-lay-show]"); if (!b || !H) return; e.stopPropagation();
+  if (b.dataset.layShow) { setLayout(LAY.show(layout(), b.dataset.layShow)); return; }
+  const id = b.closest("[data-blk]").dataset.blk, L = layout(), op = b.dataset.lay;
+  setLayout(op === "up" ? LAY.nudge(L, id, -1) : op === "down" ? LAY.nudge(L, id, 1) : op === "swap" ? LAY.swap(L, id) : LAY.hide(L, id)); }, true);
+document.addEventListener("change", e => { const t = e.target.closest("[data-lay-preset]"); if (t && t.value !== "custom") usePreset(t.value); });
+let dragBlk = null;
+document.addEventListener("dragstart", e => { const bar = e.target.closest && e.target.closest(".blkbar"); if (!bar) return; dragBlk = bar.closest("[data-blk]").dataset.blk; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", dragBlk); } catch (er) {} bar.closest(".blk").classList.add("dragging"); });
+document.addEventListener("dragover", e => { if (!dragBlk) return; const t = e.target.closest && e.target.closest(".blk.edit,.blkdrop"); if (!t) return; e.preventDefault(); for (const x of document.querySelectorAll(".dropat")) x.classList.remove("dropat"); t.classList.add("dropat"); });
+document.addEventListener("drop", e => { if (!dragBlk) return; const t = e.target.closest && e.target.closest(".blk.edit,.blkdrop"); if (!t) return; e.preventDefault();
+  const area = t.dataset.area || (t.closest(".side") ? "side" : "main"), before = t.dataset.blk && t.dataset.blk !== dragBlk ? t.dataset.blk : null, id = dragBlk; dragBlk = null;
+  if (!LAY.blockInfo(id).areas.includes(area)) { toast(`${LAY.blockInfo(id).label} goes in the main area`); renderHost(); return; } setLayout(LAY.place(layout(), id, area, before)); });
+document.addEventListener("dragend", () => { dragBlk = null; for (const x of document.querySelectorAll(".dragging,.dropat")) x.classList.remove("dragging", "dropat"); });
+// the finish as tiles: when it ends, when it's due, and the chance
+function finishTiles(w) {
+  if (!w.rows) return ""; const ms = w.milestones.filter(m => m.due != null), last = ms[ms.length - 1], late = ms.filter(m => m.late > 0), ch = mc && mc.made, key = (late[0] || last);
+  return `<div class="tiles">${[["Finish", dayShort(w.finish)], last ? ["Due", `${dayShort(last.due)}`] : null, late.length ? ["Late", `${late[0].late} days`, "late"] : last ? ["Buffer", `${calNow().between(last.at, last.due)} days`] : null, ch && key && ch[key.n] != null ? ["Chance", Math.round(ch[key.n] * 100) + "%", ch[key.n] < 0.5 ? "late" : ""] : null].filter(Boolean).map(([k, v, c]) => `<div class="tile ${c || ""}"><small>${k}</small><b>${v}</b></div>`).join("")}</div>`;
+}
 let drawPending = 0, lineT = 0;
 function renderHost() { if (!H || drawPending) return; drawPending = requestAnimationFrame(() => { drawPending = 0; try { drawHost(); } catch (e) { console.error(e); app.innerHTML = `<div class="landing"><h1>Something went wrong drawing the room</h1><p class="verdict late">${esc(e.message)}</p><p>The room is safe: its state is saved in this browser.</p><p class="row"><button class="btn main" onclick="location.reload()">Reload the room</button></p></div>`; } }); }
 function drawHost() {
@@ -226,27 +311,17 @@ function drawHost() {
   scheduleChances(w);
   const before = new Map([...document.querySelectorAll(".board [data-card]")].map(el => [el.dataset.card, el.getBoundingClientRect()]));
   const empty = H.round === "lobby" && !players.length;
-  const stage = H.round === "lookback" ? lookbackBoard() : `${empty ? welcome() : ""}${H.round === "done" && !replay ? results(w) : ""}${w.error ? `<p class="verdict late">${esc(w.error)}</p>` : prefs.view === "net" ? network(w) : board(w)}${w.rows && prefs.view !== "net" ? crewChart(w) : ""}`;
   const sc = $(".stage") ? [$(".stage").scrollTop, $(".stage").scrollLeft] : [0, 0], title = H.title || p.title;
-  app.innerHTML = `<div class="host${prefs.dark ? " dark" : ""}${prefs.present ? " present" : ""}">
-    <header>${p.image ? `<img class="thumb" src="${p.image}" alt="">` : ""}<span class="brand">Task<b>IAP</b></span><h1 data-h="title" title="Rename this session">${esc(title)}</h1>${p.phase ? `<span class="phase">${esc(p.phase)}</span>` : ""}<div class="rounds">${order.map(([k, t], i) => `<span class="${i === ri ? "on" : i < ri ? "done" : ""}">${t}${i === ri ? ` <small class="elapsed"></small>` : H.roundTimes[k] ? ` <small>${mmss(H.roundTimes[k])}</small>` : ""}</span>`).join("")}</div><span class="timer"></span><span class="saved" title="Saved in this browser">✓</span><span class="code" title="The room code">${H.code}</span>
-      <span class="tools"><button data-h="palette" title="Everything (Ctrl+K)">⌘</button><button data-h="find" title="Find a piece of work (/)">⌕</button><button data-h="present" title="Presenter mode (P)">▭</button><button data-h="dark" title="Lights off (D)">${prefs.dark ? "☀" : "☾"}</button><button data-h="sound" title="Chimes (S)">${prefs.sound ? "♪" : "♪̸"}</button><button data-h="voice" title="The announcer reads each round aloud (A)">${prefs.voice ? "🗣" : "🔇"}</button><button data-h="full" title="Full screen (F)">⛶</button><button data-h="keys" title="Keys (?)">?</button></span></header>
-    <div class="stage">${replay ? `<div class="replaybar">Replay ${replay.i + 1} of ${replay.of} · ${esc(replay.note || "")} <button class="btn" data-h="stopreplay">Stop</button></div>` : ""}
-      ${H.paused ? `<div class="pausebar">Paused <button class="btn" data-h="pause">Resume</button></div>` : ""}${H.locked ? `<div class="lockbar">Edits frozen while the room talks it through <button class="btn" data-h="lock">Unfreeze</button></div>` : ""}${H.sandbox ? `<div class="sandbar">Trying changes. <button class="btn main" data-h="keep">Keep them</button><button class="btn" data-h="discard">Discard</button></div>` : ""}
-      <div class="banner"><h2>${order[ri][1]}</h2><span class="say">${esc(SAY[H.round])}</span>${H.round !== "lookback" ? verdictOf(w) : ""}</div>
-      ${H.poll ? pollBox() : ""}${H.spotlight ? spotBox() : ""}
-      ${H.round !== "lookback" ? `<div class="viewbar"><span class="seg"><button data-h="v-time" class="${prefs.view === "time" ? "on" : ""}">Timeline</button><button data-h="v-net" class="${prefs.view === "net" ? "on" : ""}">Network</button></span><span class="seg"><button data-h="g-trade" class="${prefs.group === "trade" ? "on" : ""}">By trade</button><button data-h="g-area" class="${prefs.group === "area" ? "on" : ""}">By area</button></span><span class="seg"><button data-h="zoomout" title="Zoom out (-)">−</button><button data-h="fit" title="Fit (0)">Fit</button><button data-h="zoomin" title="Zoom in (+)">+</button></span><button class="btn${prefs.ahead ? " on" : ""}" data-h="ahead" title="Only the next six weeks of work (Last Planner's look-ahead)">Look-ahead</button>${find ? `<span class="findnote">Finding “${esc(find)}” <button data-h="nofind">✕</button></span>` : ""}</div>` : ""}
-      ${stage}<svg class="deps" aria-hidden="true"></svg></div>
-    <aside class="side">${players.length ? joinMini() : joinPanel()}
-      <div><h3>In the room (${players.length})${bold("checkin") && Object.keys(H.checkin).length ? ` <small class="muted">crew readiness ${(Object.values(H.checkin).reduce((a, b) => a + b, 0) / Object.keys(H.checkin).length).toFixed(1)}/5</small>` : ""}</h3>${!["lobby", "done"].includes(H.round) && ps.length ? `<div class="readybar"><i style="width:${ready / ps.length * 100}%"></i></div>` : ""}<div class="players">${players.length ? players.map(([id, x]) => `<div class="player"><span class="dot" style="background:${x.colour}">${esc(initials(x.name))}</span><span class="nm">${H.hands.includes(id) ? "✋ " : ""}${esc(x.name)}<small>${esc(x.crew || "choosing a trade…")}${x.via ? ` · ${esc(x.via)}` : ""}${holders(w).includes(x.crew) ? " · critical" : ""}</small></span>${!["lobby", "done"].includes(H.round) && x.crew !== WATCH ? `<span class="rd${x.ready ? " on" : ""}">${x.ready ? "ready" : "…"}</span>` : ""}<button class="x" data-h="kick" data-pid="${id}" title="Remove from the room">✕</button></div>`).join("") : `<p class="muted">Nobody yet.</p>`}</div>
-        ${H.hands.length ? `<p class="hands">✋ ${H.hands.map(id => esc((H.players[id] || {}).name || "?")).join(", ")} <button class="btn" data-h="hands">Clear</button></p>` : ""}</div>
-      ${H.round === "plan" && bold("assistant") ? assistantBox(w) : ""}
-      ${w.rows ? checksBox(w) : ""}
-      ${feedBox()}
-      <div class="next">${!["lobby", "done"].includes(H.round) ? `<p class="muted" style="margin:0">${ready} of ${ps.length} ready${prefs.autoAdvance ? " · auto-advance on" : ""}</p>` : ""}
-        <div class="row"><button class="btn" data-h="timer">${H.timer ? "Stop the clock" : "Clock"}</button><button class="btn" data-h="clockmenu" title="Clock presets">▾</button>${ri > 0 ? `<button class="btn" data-h="back">Back</button>` : ""}<button class="btn" data-h="undo" title="Undo (U)">Undo</button><button class="btn" data-h="redo" title="Redo (Shift+U)">Redo</button><button class="btn" data-h="nudge" title="Buzz the phones that aren't ready">Nudge</button><button class="btn${H.locked ? " on" : ""}" data-h="lock" title="Freeze edits while the room talks (L)">Freeze</button><button class="btn${H.paused ? " on" : ""}" data-h="pause">Pause</button><button class="btn${H.sandbox ? " on" : ""}" data-h="try" title="Try changes, then keep or discard them">Try it</button><button class="btn" data-h="poll">${H.poll && H.poll.open ? "Close the vote" : "Ask the room"}</button><button class="btn" data-h="palette">More…</button></div>
-        ${H.round !== "done" ? `<button class="btn main big" data-h="next">${H.round === "lookback" ? "Next: Join" : H.round === "lobby" ? "Start" : H.round === "promise" ? "Results" : "Next: " + order[ri + 1][1]}</button>` : `<button class="btn main big" data-h="send">Send it back to Xtrůd</button>`}</div>
-    </aside></div>`;
+  const L = layout(), editing = prefs.editLayout, ctx = { w, p, order, ri, players, ps, ready, empty };
+  const tool = { palette: ["⌘", "Everything (Ctrl+K)"], find: ["⌕", "Find a piece of work (/)"], layout: ["⊞", "Layout: arrange the screen (E)"], present: ["▭", "Presenter mode (P)"], dark: [prefs.dark ? "☀" : "☾", "Lights off (D)"], sound: [prefs.sound ? "♪" : "♪̸", "Chimes (S)"], voice: [prefs.voice ? "🗣" : "🔇", "The announcer reads each round aloud (A)"], full: ["⛶", "Full screen (F)"], keys: ["?", "Keys (?)"] };
+  const hd = L.header, area = k => L[k].map(id => blockWrap(id, ctx, editing)).join("") + (editing ? `<div class="blkdrop" data-area="${k}">${L[k].length ? "Drop here to put it last" : k === "side" ? "The side panel is empty: drop a block here, or it folds away" : "Drop a block here"}</div>` : "");
+  const sideOn = L.side.length || editing;
+  app.innerHTML = `<div class="host${prefs.dark ? " dark" : ""}${prefs.present ? " present" : ""}${editing ? " editing" : ""} d-${L.density}${L.sideAt === "left" ? " sideleft" : ""}${sideOn ? "" : " noside"}" style="--sidew:${L.sideW}px;--paneltext:${L.panelText}">
+    <header>${hd.thumb && p.image ? `<img class="thumb" src="${p.image}" alt="">` : ""}<span class="brand">Task<b>IAP</b></span><h1 data-h="title" title="Rename this session">${hd.title ? esc(title) : ""}</h1>${hd.phase && p.phase ? `<span class="phase">${esc(p.phase)}</span>` : ""}${hd.rounds ? `<div class="rounds">${order.map(([k, t], i) => `<span class="${i === ri ? "on" : i < ri ? "done" : ""}">${t}${i === ri ? ` <small class="elapsed"></small>` : H.roundTimes[k] ? ` <small>${mmss(H.roundTimes[k])}</small>` : ""}</span>`).join("")}</div>` : ""}${hd.timer ? `<span class="timer"></span>` : ""}<span class="saved" title="Saved in this browser">✓</span>${hd.code ? `<span class="code" title="The room code">${H.code}</span>` : ""}
+      <span class="tools">${L.tools.map(k => `<button data-h="${k}" title="${tool[k][1]}"${k === "layout" && editing ? ' class="on"' : ""}>${tool[k][0]}</button>`).join("")}</span></header>
+    ${editing ? layoutBar(L) : ""}
+    <div class="stage">${area("main")}<svg class="deps" aria-hidden="true"></svg></div>
+    ${sideOn ? `<aside class="side">${area("side")}</aside>` : ""}</div>`;
   const stg = $(".stage"); if (stg) { stg.scrollTop = sc[0]; stg.scrollLeft = sc[1]; }
   // the cards glide from where they were to where they are now
   for (const el of document.querySelectorAll(".board [data-card]")) { const b = before.get(el.dataset.card); if (!b) continue; const a = el.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,.7,.2,1)" }); }
@@ -454,7 +529,7 @@ function joinCard() { const w = window.open("", "_blank"); if (!w || !invite) re
 async function copy(text, said) { try { await navigator.clipboard.writeText(text); toast(said); } catch (x) { prompt("Copy this:", text); } }
 function exportRoom() { download(JSON.stringify({ taskiapRoom: 1, room: H }, null, 1), `planning-room-${H.code}.json`, "application/json"); toast("Saved: open it from the planning room's start page on any computer"); }
 // the command palette: every action by name
-const COMMANDS = () => [["Next round", "next"], ["Back a round", "back"], ["Clock…", "clockmenu"], ["Stop the clock", "timer"], ["Undo", "undo"], ["Redo", "redo"], ["Nudge the phones that aren't ready", "nudge"], ["Freeze edits", "lock"], ["Pause the room", "pause"], ["Try changes (keep or discard after)", "try"], ["Ask the room a yes-or-no question", "poll"],
+const COMMANDS = () => [["Arrange the screen (layout)", "layout"], ["Layout settings…", "layoutsheet"], ...Object.entries(LAY.PRESETS).map(([k, x]) => [`Layout: ${x.label}`, "preset-" + k]), ["Next round", "next"], ["Back a round", "back"], ["Clock…", "clockmenu"], ["Stop the clock", "timer"], ["Undo", "undo"], ["Redo", "redo"], ["Nudge the phones that aren't ready", "nudge"], ["Freeze edits", "lock"], ["Pause the room", "pause"], ["Try changes (keep or discard after)", "try"], ["Ask the room a yes-or-no question", "poll"],
   ["Spotlight the selected card", "spotsel"], ["Clear the spotlight", "unspot"], ["Due dates…", "dues"], ["Non-working days…", "holidays"], ...(bold("takt") ? [["Takt…", "takt"]] : []), ["This round's changes", "since"], ["Show the join code big", "qr"], ["Invite a phone", "invite"], ["Open a phone here", "local"], ["Copy a watch link (phones that only watch)", "watch"], ["Other ways in (invite by hand)", "ways"], [prefs.quick === false ? "Turn internet joining on" : "Turn internet joining off", "quick"],
   ["Rename this session", "title"], ["Presenter mode", "present"], ["Timeline", "v-time"], ["Network", "v-net"], ["By trade", "g-trade"], ["By area", "g-area"], ["Fit the board", "fit"], ["Look-ahead", "ahead"], ["Fold every lane", "foldall"], ["Unfold every lane", "unfoldall"],
   ["Results: constraint log (CSV)", "csv"], ["Results: copy a summary", "copy"], ["Results: email a summary", "email"], ["Save the room (file)", "export"], ["Replay the session", "replay"], ["Send it back to Xtrůd", "send"], ["Bold features…", "bold"], ["Keys", "keys"]];
@@ -466,6 +541,9 @@ function palette() {
   list.addEventListener("click", e => { const b = e.target.closest("[data-run]"); if (b) run(b.dataset.run); }); draw(); inp.focus();
 }
 function act(h, b) {
+  if (h === "layout") { prefs.editLayout = !prefs.editLayout; savePrefs(); renderHost(); if (prefs.editLayout) toast("Arranging: drag blocks by their bars, or use the arrows. Done (or E) when it's right."); return; }
+  if (h === "layoutsheet") { layoutSheet(); return; }
+  if (h.startsWith("preset-")) { usePreset(h.slice(7)); return; }
   if (h === "next") nextRound(1); else if (h === "back") nextRound(-1); else if (h === "again") { H.round = "pull"; save(true); renderHost(); broadcast(); }
   else if (h === "timer") { H.timer = H.timer ? null : Date.now() + 180000; save(); renderHost(); broadcast(); } else if (h === "clockmenu") clockSheet();
   else if (h === "local") window.open(here() + "#room=" + H.code, "_blank", "width=420,height=860");
@@ -523,7 +601,7 @@ addEventListener("keydown", e => {
   if (["arrowright", "arrowleft", "arrowdown", "arrowup"].includes(k) && prefs.view === "time") { const o = cardOrder(); if (!o.length) return; e.preventDefault(); const i = Math.max(0, o.indexOf(sel)); selectCard(o[Math.max(0, Math.min(o.length - 1, sel ? i + (k === "arrowright" || k === "arrowdown" ? 1 : -1) : 0))]); return; }
   if (k === "enter" && sel) { e.preventDefault(); cardSheet(sel); return; } if (k === " " && sel) { e.preventDefault(); spotlight(sel); return; } if (k === "escape") { sel = null; const svg = $(".stage svg.deps"); if (svg) svg.innerHTML = ""; renderHost(); return; }
   if (k === "u" && e.shiftKey) { e.preventDefault(); redo(); return; }
-  const map = { n: "next", b: "back", t: "timer", u: "undo", i: "invite", l: "lock", "/": "find", f: "full", d: "dark", s: "sound", a: "voice", "+": "zoomin", "=": "zoomin", "-": "zoomout", "0": "fit", "?": "keys", r: "replay", p: "present", q: "qr" };
+  const map = { e: "layout", n: "next", b: "back", t: "timer", u: "undo", i: "invite", l: "lock", "/": "find", f: "full", d: "dark", s: "sound", a: "voice", "+": "zoomin", "=": "zoomin", "-": "zoomout", "0": "fit", "?": "keys", r: "replay", p: "present", q: "qr" };
   if (k === "w") { prefs.view = prefs.view === "net" ? "time" : "net"; savePrefs(); renderHost(); e.preventDefault(); return; }
   if (map[k]) { e.preventDefault(); act(map[k]); }
 });

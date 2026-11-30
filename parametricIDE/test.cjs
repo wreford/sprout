@@ -1310,6 +1310,24 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `and the board drew the critical-path line, shaded weekends, months and where work came in; the gauge switched off; the palette has ${room100.palette} actions; the moved due date goes back to Xtrůd; and commitments make a calendar file`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
+  // the room's screen in blocks: the layout rules (plan-layout.js), then the room drawn under a few of them
+  const lay = await page.evaluate(async () => { const L = await import("./plan-layout.js"), sl = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    const std = L.preset("standard"), all = [...std.main, ...std.side, ...std.hidden].sort().join();
+    out.whole = all === L.BLOCKS.map(b => b.id).sort().join() && Object.keys(L.PRESETS).every(k => { const p = L.preset(k); return [...p.main, ...p.side, ...p.hidden].length === L.BLOCKS.length; });
+    out.needKept = L.areaOf(L.hide(std, "next"), "next") === "side" && L.areaOf(L.place(std, "board", "side"), "board") === "main";
+    const moved = L.place(L.nudge(std, "checks", -1), "people", "main", "crews"); out.moved = moved.main.indexOf("people") === moved.main.indexOf("crews") - 1 && moved.side.indexOf("checks") < std.side.indexOf("checks") && moved.preset === "custom";
+    const fixed = L.normalize({ v: 1, main: ["board", "board", "nonsense"], side: ["checks"], hidden: ["next"], sideW: 9999, tools: [] }); out.fixed = fixed.main.filter(x => x === "board").length === 1 && !fixed.main.includes("nonsense") && fixed.side.includes("next") && fixed.side.includes("join") && fixed.sideW === 560 && fixed.tools.includes("layout");
+    const text = L.encode(moved), back = L.decode(text); out.shared = /^TASKIAP-LAYOUT:/.test(text) && JSON.stringify(back.main) === JSON.stringify(moved.main) && L.decode("hello") === null;
+    const H = TASKIAP.host; TASKIAP.act("preset-wall"); await sl(400);
+    out.wall = { code: !!document.querySelector(".bigcodebox"), join: !document.querySelector(".side .join"), verdict: !!document.querySelector(".bigverdict"), tools: document.querySelectorAll("header .tools button").length };
+    TASKIAP.act("preset-left"); await sl(400); const sr = document.querySelector(".side").getBoundingClientRect(), mr = document.querySelector(".stage").getBoundingClientRect(); out.left = sr.right <= mr.left + 1;
+    TASKIAP.act("preset-standard"); TASKIAP.act("layout"); await sl(400); out.edit = document.querySelectorAll(".blk.edit .blkbar").length; document.querySelector('[data-blk=feed] [data-lay=hide]').click(); await sl(300); out.hid = TASKIAP.prefs.layout.hidden.includes("feed") && !!document.querySelector('[data-lay-show=feed]');
+    TASKIAP.act("layout"); TASKIAP.act("preset-standard"); await sl(300); out.back = !document.querySelector(".blk.edit") && !!document.querySelector(".side .next");
+    return out; });
+  ok(lay.whole && lay.needKept && lay.moved && lay.fixed && lay.shared,
+    "layouts: every preset places every block once; the board and Next can't be hidden or put where they don't go; moves and drags land in order; a broken layout is mended; a layout goes to text and back");
+  ok(lay.wall.code && lay.wall.join && lay.wall.verdict && lay.wall.tools === 2 && lay.left && lay.edit > 12 && lay.hid && lay.back,
+    `and on the screen: Wall screen shows the big code and verdict with two header buttons, the panel goes left, arranging gives each block a bar (${lay.edit}), a block hidden from its bar can come back, and Standard is standard again`);
   // joining on the same Wi-Fi: offline/relay.py serves the room; one phone connects directly (WebRTC, signalled through
   // the relay's mailbox) and one whose browser has no WebRTC falls back to the relay carrying the room's messages
   { const { spawn } = require("child_process"), port = 8651 + Math.floor(Math.random() * 300), relay = spawn("python3", [path.resolve(__dirname, "../offline/relay.py"), String(port)], { stdio: "ignore" });
