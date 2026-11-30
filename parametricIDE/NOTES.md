@@ -178,6 +178,12 @@ Limits found, and what each asks for:
    into its files and zips them with manifest.sp first, listing the order; opening one joins them back, byte for byte.
    Other files ride along. Export for git writes the model's own files. A file of indented lines continues the cell
    above it (the schedule's files continue the assembly): to be settled with bare-name lookup and split/join.
+3. Incremental rebuild, first part: one shaded geometry and one set of edges per part mesh, shared by all its
+   components (the wireframe only when shown), kept across builds while the part is kept. Northshore 1 at scale 4:
+   build 3.8 s to 2.0 s, heap 521 MB to 177 MB, frame 14 ms to 8 ms. A rebuild is now mostly Sprout (about 1 s of
+   1.8 s). The first frame after it is slow in software WebGL (the test browser) with 1,778 objects and shadows; on a
+   phone the number of draws is the limit to watch: instanced drawing of one part's copies is the next step there.
+   Per-file fingerprints still to come.
 
 ## Style
 

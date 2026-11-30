@@ -640,15 +640,27 @@ export class Viewport {
 
   // ---- the model
   // bodies: [{ key, part, mesh, color, place }]
+  // one shaded geometry and one set of edges for each part's mesh, shared by every component made from it (a plant
+  // places one column hundreds of times); the wireframe is made only when that style is shown. A geometry is let go
+  // when no component uses its mesh any more.
+  _shared(mesh) {
+    this.geoms = this.geoms || new Map(); let g = this.geoms.get(mesh);
+    if (!g) { g = { shell: creasedGeometry(mesh), edges: lineGeometry(mesh.lines), wire: null }; this.geoms.set(mesh, g); }
+    return g;
+  }
+  _wire(b) { const g = this._shared(b.mesh); if (!g.wire) g.wire = new THREE.WireframeGeometry(g.shell); if (b.wire.geometry !== g.wire) b.wire.geometry = g.wire; }
   setBodies(bodies) {
-    for (const b of this.bodies) { b.obj.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.world.remove(b.obj); }
+    for (const b of this.bodies) { if (b.cap) b.cap.material.dispose(); for (const m of [b.mat, b.edges.material, b.wire.material]) m.dispose(); this.world.remove(b.obj); }
+    const live = new Set(bodies.filter(b => b.mesh).map(b => b.mesh));
+    for (const [mesh, g] of this.geoms || []) if (!live.has(mesh)) { g.shell.dispose(); g.edges.dispose(); if (g.wire) g.wire.dispose(); this.geoms.delete(mesh); }
+    const noWire = this.noWire || (this.noWire = new THREE.BufferGeometry());
     this.bodies = bodies.filter(b => b.mesh).map(b => {
       const obj = new THREE.Group(); obj.matrixAutoUpdate = false; obj.matrix.copy(matrixOf(b.place));
-      const geo = creasedGeometry(b.mesh), color = new THREE.Color(b.color || "#b7c2cf");
+      const shared = this._shared(b.mesh), color = new THREE.Color(b.color || "#b7c2cf");
       const mat = surface(color, this.look.finish);
-      const shell = new THREE.Mesh(geo, mat); shell.userData.body = b; shell.castShadow = true; shell.receiveShadow = !!this.selfShadow; obj.add(shell);
-      const edges = new THREE.LineSegments(lineGeometry(b.mesh.lines), new THREE.LineBasicMaterial({ color: EDGE }));
-      const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geo), new THREE.LineBasicMaterial({ color: 0x46505c, transparent: true, opacity: 0.35 }));
+      const shell = new THREE.Mesh(shared.shell, mat); shell.userData.body = b; shell.castShadow = true; shell.receiveShadow = !!this.selfShadow; obj.add(shell);
+      const edges = new THREE.LineSegments(shared.edges, new THREE.LineBasicMaterial({ color: EDGE }));
+      const wire = new THREE.LineSegments(shared.wire || noWire, new THREE.LineBasicMaterial({ color: 0x46505c, transparent: true, opacity: 0.35 }));
       obj.add(edges, wire); this.world.add(obj);
       return { ...b, obj, shell, edges, wire, mat, base: color.clone() };
     });
@@ -745,7 +757,7 @@ export class Viewport {
   }
   setStyle(i) {
     this.style = i;
-    for (const b of this.bodies) { b.shell.visible = i !== 2; b.edges.visible = i === 0 || i === 2; b.wire.visible = i === 2; }
+    for (const b of this.bodies) { if (i === 2) this._wire(b); b.shell.visible = i !== 2; b.edges.visible = i === 0 || i === 2; b.wire.visible = i === 2; }
     for (const b of this.bodies) if (b.cap) b.cap.visible = !!this.sectionPlane && b.shell.visible;
   }
   // the world box of everything shown
