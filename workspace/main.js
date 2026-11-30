@@ -29,7 +29,7 @@ function route() {
 }
 // the project in view: one project, or the whole portfolio
 // (a portfolio first, then its projects; a project sees what its portfolio shares)
-$("#project").innerHTML = `<option value="ALL">Every portfolio</option>` + db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${pf.id}">${esc(pf.title)}: the whole portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${p.id}">${esc(p.id)} · ${esc(p.title)}</option>`).join("")}</optgroup>`).join("");
+$("#project").innerHTML = `<option value="ALL">Every portfolio</option>` + db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${pf.id}">${esc(pf.title)}: the whole portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join("")}</optgroup>`).join("");
 const asked = new URLSearchParams(location.search).get("p"); if (asked && (asked === "ALL" || db.projects.some(p => p.id === asked) || db.portfolios.some(p => p.id === asked))) { ctx.project = asked; try { localStorage.setItem("taskiap.workspace.project", asked); } catch (e) {} }
 $("#project").value = ctx.project; $("#project").onchange = e => setScope(e.target.value);
 $("#search").onclick = palette;
@@ -42,12 +42,13 @@ function customize() {
       <span class="sep"></span>${[["comfortable", "Roomy"], ["compact", "Compact"]].map(([v, l]) => `<label class="opt"><input type="radio" name="density" value="${v}"${(prefs.density || "comfortable") === v ? " checked" : ""}> ${l}</label>`).join("")}</fieldset>
     <label class="row"><span>Start on</span><select name="start">${APPS.map(a => `<option value="${a.id}"${(prefs.start || "home") === a.id ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
     <fieldset><legend>In the menu</legend><div class="appgrid">${GROUPS.map(g => { const as = APPS.filter(a => a.group === g); return as.length ? `<div><h4>${esc(g)}</h4>${as.map(a => `<label><input type="checkbox" name="show" value="${a.id}"${hidden.has(a.id) ? "" : " checked"}${a.id === "home" ? " disabled" : ""}> ${esc(a.name)}</label>`).join("")}</div>` : ""; }).join("")}</div></fieldset>
-    <div class="row"><button class="btn main" type="submit">Done</button><button class="btn" type="button" data-reset>Put everything back</button></div></form>`;
+    <div class="row"><button class="btn main" type="submit">Done</button><button class="btn" type="button" data-reset>Put everything back</button><button class="btn" type="button" data-resetdemo>Reset the demo data</button></div></form>`;
   document.body.appendChild(m); m.querySelector("input").focus();
   const f = m.querySelector("form"), live = () => { const fd = new FormData(f); const t = fd.get("theme"); if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; try { t === "auto" ? localStorage.removeItem("taskiap.workspace.theme") : localStorage.setItem("taskiap.workspace.theme", t); } catch (e) {}
     prefs.density = fd.get("density"); prefs.start = fd.get("start"); prefs.hidden = APPS.filter(a => a.id !== "home" && !fd.getAll("show").includes(a.id)).map(a => a.id); savePrefs(); applyLook(); nav(); };
   f.onchange = live; f.onsubmit = e => { e.preventDefault(); live(); m.remove(); };
   m.querySelector("[data-reset]").onclick = () => { for (const k of Object.keys(prefs)) delete prefs[k]; savePrefs(); delete document.documentElement.dataset.theme; try { localStorage.removeItem("taskiap.workspace.theme"); } catch (e) {} applyLook(); m.remove(); route(); };
+  m.querySelector("[data-resetdemo]").onclick = () => { if (confirm("Put the demo's records back as they were? Your changes in this browser go.")) resetDemo(); };
   m.onclick = e => { if (e.target === m) m.remove(); };
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-customize]")) { e.preventDefault(); customize(); } });
