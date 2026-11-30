@@ -13,7 +13,7 @@ import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES } from "./models.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
-import { plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast } from "./schedule.js";
+import { plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy } from "./schedule.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -601,7 +601,9 @@ function drawGantt() {
   if (!sched.forecast) sched.forecast = forecast(sched, 5000, 1);   // worked out once for each build of the schedule
   // earned value on a day: each package's budget times how far it has got, as recorded
   const earned = costs.size ? d => sched.rows.reduce((s, p) => s + (costs.get(p.name) || 0) * progressOf(p, d, true), 0) : null;
-  const g = ganttChart(sched, { colourOf: areaColour, earned, forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
+  // AWP: a package not yet started is ready to release to the field when no open constraint holds it
+  const held = heldBy(sched, planAt.day);
+  const g = ganttChart(sched, { colourOf: areaColour, earned, forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); if (s !== "not started" && s !== "held") return s; const p = sched.by.get(name); if (!p || p.start - planAt.day > 21) return ""; const h = held.get(name); return h && h.size ? `held by ${[...h].join(", ")}` : "ready to release"; } });   // the three-week look-ahead
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;

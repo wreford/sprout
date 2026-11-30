@@ -427,6 +427,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       // earned value: on a status day, as recorded, the budget of the work done against what the plan had spent by then
       const ev = await page.evaluate(async () => { PIDE.planDay(PIDE.schedule.first + 40, true); await new Promise(r => setTimeout(r, 100)); const t = [...document.querySelectorAll("#ganttBody .num")].map(x => x.textContent).find(x => /earned/.test(x)) || ""; PIDE.planDay(PIDE.schedule.last, false); return t; });
       ok(/earned \$[\d,]+ · SPI 0\.\d\d behind/.test(ev), `earned value on a status day: ${ev.replace("━ ", "")}`);
+      const release = await page.evaluate(async () => { PIDE.planDay(PIDE.schedule.first + 40, false); await new Promise(r => setTimeout(r, 100)); const t = [...document.querySelectorAll("#ganttBody .stand")].map(x => x.textContent); PIDE.planDay(PIDE.schedule.last, false); return t; });
+      ok(release.some(t => /ready to release/.test(t)) && release.some(t => /held by panels-delivered/.test(t)), `IWP release, three weeks ahead: ${release.filter(t => /ready|held by/.test(t)).length} packages say whether they are ready to release or which constraint holds them`);
       // priced, the chart ends in an S-curve of money spent by each day, which comes to the estimate's drawn work
       const spent = await page.evaluate(async code => {
         PIDE.setCode(code.replace(/^\s+price : .*\n/mg, "").replace(/^(\S+ : part "[^"]+")$/mg, "$1\n  price : per-cubic-metre 400")); await new Promise(r => setTimeout(r, 900)); const g = PIDE.gantt, c = g.curve;
