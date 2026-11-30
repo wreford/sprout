@@ -927,14 +927,14 @@ fourplex : assembly "Efficient Fourplex"
   -- started and finished are filled in as the work really goes; a gate is something that must be true first.
   building-permit : permit ["building permit granted", 2027-02-26, passed : true]
   panels-delivered : procurement-package ["solar panels on site", 2027-04-16]
-  groundworks : package ["CWA-1 ground", 2027-03-01, 2027-03-12, installs : [slabs], after : [building-permit], started : 2027-03-01, finished : 2027-03-11]
-  shell-up : package ["CWA-2 shell", 2027-03-15, 2027-04-02, installs : [building], after : [groundworks], started : 2027-03-15]
-  roofing : package ["CWA-2 shell", 2027-04-05, 2027-04-16, installs : [top-cover], after : [shell-up]]
-  windows : package ["CWA-3 south face", 2027-04-12, 2027-04-23, installs : [glass, ground-west, ground-east, upper-west, upper-east], after : [shell-up]]
-  balcony-and-stair : package ["CWA-3 south face", 2027-04-19, 2027-04-30, installs : [walkway, paving], after : [roofing]]
-  solar-and-heat : package ["CWA-4 services", 2027-04-19, 2027-04-28, installs : [solar, pumps, tank], after : [roofing, panels-delivered]]
-  shutters-on : package ["CWA-3 south face", 2027-05-03, 2027-05-07, installs : [ground-west-shutter, ground-east-shutter, upper-west-shutter, upper-east-shutter], after : [windows, balcony-and-stair]]
-  planting : package ["CWA-5 yard", 2027-05-10, 2027-05-21, installs : [lawn] .. trunks .. crowns, after : [shutters-on]]
+  groundworks : package ["CWA-1 ground", 2027-03-01, 2027-03-12, installs : [slabs], after : [building-permit], started : 2027-03-01, finished : 2027-03-11, construction-package : "CWP-1.1 concrete"]
+  shell-up : package ["CWA-2 shell", 2027-03-15, 2027-04-02, installs : [building], after : [groundworks], started : 2027-03-15, construction-package : "CWP-2.1 structure"]
+  roofing : package ["CWA-2 shell", 2027-04-05, 2027-04-16, installs : [top-cover], after : [shell-up], construction-package : "CWP-2.2 roofing"]
+  windows : package ["CWA-3 south face", 2027-04-12, 2027-04-23, installs : [glass, ground-west, ground-east, upper-west, upper-east], after : [shell-up], construction-package : "CWP-3.1 glazing"]
+  balcony-and-stair : package ["CWA-3 south face", 2027-04-19, 2027-04-30, installs : [walkway, paving], after : [roofing], construction-package : "CWP-3.2 balcony and stair"]
+  solar-and-heat : package ["CWA-4 services", 2027-04-19, 2027-04-28, installs : [solar, pumps, tank], after : [roofing, panels-delivered], construction-package : "CWP-4.1 solar and heat pumps"]
+  shutters-on : package ["CWA-3 south face", 2027-05-03, 2027-05-07, installs : [ground-west-shutter, ground-east-shutter, upper-west-shutter, upper-east-shutter], after : [windows, balcony-and-stair], construction-package : "CWP-3.1 glazing"]
+  planting : package ["CWA-5 yard", 2027-05-10, 2027-05-21, installs : [lawn] .. trunks .. crowns, after : [shutters-on], construction-package : "CWP-5.1 landscaping"]
 `;
 
 const RACK = `-- A pipe-rack module: a steel rack carrying a steam line with a gate valve, V-102,

@@ -394,10 +394,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const expenses = await page.evaluate(() => { const x = PIDE.toXER(), rows = (x.split("%T\tPROJCOST")[1] || "").split("%T")[0].split("\r\n").filter(l => l.startsWith("%R")); return { rows: rows.length, sum: rows.reduce((s, l) => s + +l.split("\t")[5], 0), drawn: PIDE.estimate ? PIDE.estimate.drawn : null, csv: PIDE.toCSV().split("\n")[0].endsWith(",Budgeted Total Cost") }; });
       ok(expenses.rows === 8 && Math.abs(expenses.sum - expenses.drawn) < 0.05 && expenses.csv, `each package's cost goes to P6 as an expense on its activity (${expenses.rows}, adding up to the drawn work), and to the CSV as Budgeted Total Cost`);
       const wbs = await page.evaluate(async () => {
-        document.querySelector("#ganttGroup").click(); await new Promise(r => setTimeout(r, 100)); const rows = PIDE.gantt.rows.map(r => r.kind === "area" ? "#" + r.label : r.name), summaries = document.querySelectorAll("#ganttBody .summary").length;
+        document.querySelector("#ganttGroup").click(); await new Promise(r => setTimeout(r, 100)); const rows = PIDE.gantt.rows.map(r => r.kind === "area" ? "#" + r.label : r.kind === "cwp" ? "##" + r.label : r.name), summaries = document.querySelectorAll("#ganttBody .summary").length;
         document.querySelector("#ganttGroup").click(); const x = PIDE.toXER(); return { rows, summaries, nodes: x.split("%T\tPROJWBS")[1].split("%T")[0].split("\r\n").filter(l => l.startsWith("%R")).length };
       });
-      ok(wbs.rows[2] === "#CWA-1 ground" && wbs.rows[3] === "groundworks" && wbs.summaries === 5 && wbs.nodes === 6, `By area groups the packages under their 5 work areas with a summary bar each, and the XER carries them to P6 as WBS nodes`);
+      ok(wbs.rows[2] === "#CWA-1 ground" && wbs.rows[3] === "##CWP-1.1 concrete" && wbs.rows[4] === "groundworks" && wbs.summaries === 12 && wbs.nodes === 13, `By area groups the installation packages under their construction work packages (7) and work areas (5), a summary bar each, and the XER carries both to P6 as nested WBS nodes`);
       // P6 to Sprout: take the schedule out of the model, bring its own XER back in, and it is written in again as Sprout
       // packages and gates, links and all, with the same critical path
       const roundTrip = await page.evaluate(async () => {

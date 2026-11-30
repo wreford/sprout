@@ -474,3 +474,4 @@ body:not(.playing) .playMark{display:none}
 .gantt .spread{fill:#9b82d6aa}.gantt .spread.ontime{fill:#3fb8a6}.gantt .pline{stroke:#9b82d6;stroke-width:1.4;stroke-dasharray:6 3}.gantt .pline.P50{stroke:#3fb8a6}.gantt .ptext{font-size:10px;font-weight:800;fill:#5b45a8}
 .gantt .earned{fill:none;stroke:#ef7f73;stroke-width:2}.gantt .evkey{fill:#ef7f73;font-weight:800}
 .gantt .critical .bar{stroke:#141414;stroke-width:2}
+.gantt .row.cwp .name{font-weight:700}.gantt .summary.cwp{fill:#9a9a9a}.gantt .summary.cwp.critical{fill:#444}

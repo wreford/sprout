@@ -135,6 +135,8 @@ garden. Canadian spellings stay: colour, metre, centre, behaviour, storey.
   ACE's morning question is in the Schedule panel as Clear first: each open constraint, ranked by the working days of
   work that clearing it today would release (work held by it alone), with the partner it needs when it releases
   nothing alone. Done is still worked out, never stored.
+- AWP levels: a package is an IWP; `construction-package : "CWP-2.1 structure"` puts it in a CWP within its CWA (its
+  area). By area on the Gantt nests CWA → CWP → IWP with a summary bar for each, and the XER nests the same WBS.
 - The plan as a distribution (ACE): a package can say `fastest : 8, slowest : 15` (working days; its planned length
   is the likely one). The Gantt runs the plan 5,000 times (triangular lengths, walked forward through every kind of
   link, a fixed seed so it reads the same each time) and ends in the finish as a spread, with P50 and P80 drawn

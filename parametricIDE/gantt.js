@@ -16,7 +16,13 @@ export function byArea(pl) {
   const order = buildOrder(pl), gates = order.filter(r => r.kind === "gate"), areas = new Map();
   for (const r of order) if (r.kind === "package") { if (!areas.has(r.area)) areas.set(r.area, []); areas.get(r.area).push(r); }
   const out = [...gates];
-  for (const [area, list] of areas) out.push({ kind: "area", name: "area:" + area, label: area, start: Math.min(...list.map(p => p.start)), finish: Math.max(...list.map(p => p.finish)), critical: list.some(p => p.critical), count: list.length }, ...list);
+  const span = (list, extra) => ({ start: Math.min(...list.map(p => p.start)), finish: Math.max(...list.map(p => p.finish)), critical: list.some(p => p.critical), count: list.length, ...extra });
+  for (const [area, list] of areas) {
+    out.push(span(list, { kind: "area", name: "area:" + area, label: area }));
+    // within an area, its construction work packages (CWP), each over its own installation packages
+    const cwps = new Map(); for (const p of list) { const k = p.cwp || ""; if (!cwps.has(k)) cwps.set(k, []); cwps.get(k).push(p); }
+    for (const [cwp, ps] of cwps) { if (cwp) out.push(span(ps, { kind: "cwp", name: "cwp:" + area + ":" + cwp, label: cwp })); out.push(...ps); }
+  }
   return out;
 }
 export function buildOrder(pl) {
@@ -61,12 +67,12 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
     const top = y(i), mid = top + ROW / 2, stand = standing ? standing(r.name) : "";
     out.push(`<g class="row${r.critical ? " critical" : ""}${r.kind === "gate" ? " gate" : ""}${shown === r.name ? " on" : ""}" data-name="${esc(r.name)}">`);
     out.push(`<rect x="0" y="${top}" width="${width}" height="${ROW}" class="band"/>`);
-    if (r.kind === "area") {
+    if (r.kind === "area" || r.kind === "cwp") {
       // a work area: its name, how long it spans, and a summary bar from its first start to its last finish
-      pinned.push(`<g class="row area"><rect x="0" y="${top}" width="${table}" height="${ROW}" class="band"/><text x="8" y="${mid + 4}" class="name" clip-path="url(#gn)">${esc(r.label)}<tspan class="area"> ${r.count} package${r.count === 1 ? "" : "s"}</tspan></text>` +
+      pinned.push(`<g class="row ${r.kind}"><rect x="0" y="${top}" width="${table}" height="${ROW}" class="band"/><text x="${r.kind === "cwp" ? 20 : 8}" y="${mid + 4}" class="name" clip-path="url(#gn)">${esc(r.label)}<tspan class="area"> ${r.count} package${r.count === 1 ? "" : "s"}</tspan></text>` +
         (wide ? `<text x="${table - 150}" y="${mid + 4}" class="num">${dayText(r.start, false)}</text><text x="${table - 96}" y="${mid + 4}" class="num">${dayText(r.finish, false)}</text>` : "") + `</g>`);
       const ax = x(r.start), aw = x(r.finish + 1) - ax;
-      out.push(`<path d="M${ax} ${top + 8}h${aw}v8l-5 -4h${-(aw - 10)}l-5 4z" class="summary${r.critical ? " critical" : ""}"/>`);
+      out.push(`<path d="M${ax} ${top + 8}h${aw}v${r.kind === "cwp" ? 5 : 8}l-5 -4h${-(aw - 10)}l-5 4z" class="summary ${r.kind}${r.critical ? " critical" : ""}"/>`);
       out.push(`</g>`); return;
     }
     pinned.push(`<g class="row${r.critical ? " critical" : ""}${shown === r.name ? " on" : ""}" data-name="${esc(r.name)}"><rect x="0" y="${top}" width="${table}" height="${ROW}" class="band"/><text x="8" y="${mid + 4}" class="name" clip-path="url(#gn)">${esc(r.name)}<tspan class="area"> ${esc(r.kind === "gate" ? r.what : r.area)}</tspan></text>` +
@@ -134,10 +140,12 @@ export function toXER(pl, project = "XTRUD", costs = null) {
   const areas = [...new Set(rows.filter(r => r.kind === "package").map(r => r.area))], wbs = new Map(areas.map((a, i) => [a, 100 + i]));
   L.push("%T\tPROJWBS", "%F\twbs_id\tproj_id\tproj_node_flag\tseq_num\twbs_short_name\twbs_name\tparent_wbs_id", ["%R", 99, 1, "Y", 0, project, project, ""].join("\t"));
   areas.forEach((a, i) => L.push(["%R", wbs.get(a), 1, "N", i + 1, a.split(" ")[0].slice(0, 20), a, 99].join("\t")));
+  const cwpNode = new Map(); let next = 500;
+  for (const r of rows) if (r.kind === "package" && r.cwp && !cwpNode.has(r.area + "|" + r.cwp)) { const id2 = next++; cwpNode.set(r.area + "|" + r.cwp, id2); L.push(["%R", id2, 1, "N", id2 - 499, r.cwp.split(" ")[0].slice(0, 20), r.cwp, wbs.get(r.area)].join("\t")); }
   L.push("%T\tTASK", "%F\ttask_id\tproj_id\twbs_id\ttask_code\ttask_name\ttask_type\tstatus_code\ttarget_drtn_hr_cnt\ttarget_start_date\ttarget_end_date\tact_start_date\tact_end_date\ttotal_float_hr_cnt");
   for (const r of rows) {
     const gate = r.kind === "gate", status = gate ? (r.passed ? "TK_Complete" : "TK_NotStart") : r.finished !== null ? "TK_Complete" : r.started !== null ? "TK_Active" : "TK_NotStart";
-    L.push(["%R", id.get(r.name), 1, gate ? 99 : wbs.get(r.area), r.name, gate ? r.what : r.area, gate ? "TT_FinMile" : "TT_Task", status, gate ? 0 : r.days * 8, xerDate(r.start), xerDate(r.finish), gate ? "" : xerDate(r.started), gate ? (r.passed ? xerDate(r.by) : "") : xerDate(r.finished), gate ? "" : r.slack * 8].join("\t"));
+    L.push(["%R", id.get(r.name), 1, gate ? 99 : (r.cwp && cwpNode.get(r.area + "|" + r.cwp)) || wbs.get(r.area), r.name, gate ? r.what : r.area, gate ? "TT_FinMile" : "TT_Task", status, gate ? 0 : r.days * 8, xerDate(r.start), xerDate(r.finish), gate ? "" : xerDate(r.started), gate ? (r.passed ? xerDate(r.by) : "") : xerDate(r.finished), gate ? "" : r.slack * 8].join("\t"));
   }
   L.push("%T\tTASKPRED", "%F\ttask_pred_id\ttask_id\tpred_task_id\tproj_id\tpred_type\tlag_hr_cnt");
   let n = 1; for (const r of rows) if (r.kind === "package") for (const l of (r.links || r.after.map(name => ({ name, type: "FS", lag: 0 })))) if (id.has(l.name)) L.push(["%R", n++, id.get(r.name), id.get(l.name), 1, "PR_" + l.type, l.lag * 8].join("\t"));
