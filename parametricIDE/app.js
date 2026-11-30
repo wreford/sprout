@@ -2576,11 +2576,13 @@ $("#sheetClose").onclick = () => ($("#sheet").hidden = true);
 $("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").hidden = true; };
 let toastT = 0;
 // what is new, once: a small card naming the new ways in, each a button that opens it on a model that shows it off
-const NEW = "2026-11-30b";
+const NEW = "2026-11-30c";
 function whatsNew(force = false) {
   if (!force && store.get("pide.seen.new", "") === NEW) return; store.set("pide.seen.new", NEW);
   const card = $("#whatsNew"), go = (id, then) => () => { card.hidden = true; if (doc.id !== id) openDoc(id); setTimeout(then, 900); };
-  const items = [["Plan it", "activities as boxes filling up, the path of construction, P80, earned value", go("fourplex", () => { toggleGantt(true); planAt.day = sched.first + 40; planAt.path = true; $("#ganttPath").classList.add("on"); planApply(); planPanel(); })],
+  const items = [["Build it yourself", "click a face, then Boss, Cut or Hole: it builds as you type; right-click for more", go("workbench", () => toast("Click a face, then Extruded Boss"))],
+    ["A 300 MW reactor", "Northshore 1: 296 components, 303 packages, 35 files; try the Gantt and Watch build", go("northshore", () => toggleGantt(true))],
+    ["Plan it", "activities as boxes filling up, the path of construction, P80, earned value", go("fourplex", () => { toggleGantt(true); planAt.day = sched.first + 40; planAt.path = true; $("#ganttPath").classList.add("on"); planApply(); planPanel(); })],
     ["Watch build", "stand on site as it goes up, day by day", go("fourplex", () => { toggleGantt(true); setTimeout(() => $("#ganttWatch").click(), 300); })],
     ["What it costs", "prices in Sprout, quantities off the model, a baseline", go("fourplex", () => toggleEstimate(true))],
     ["In your room", "the camera view at life size, or real AR on an iPhone", () => { card.hidden = true; startAR(); }],

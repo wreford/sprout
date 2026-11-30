@@ -14,7 +14,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 (async () => {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-  await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30b")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
+  await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30c")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
   const pageErrors = [];
   page.on("pageerror", e => pageErrors.push(e.message));
   page.on("console", m => { if (m.type() === "error") pageErrors.push(m.text()); });

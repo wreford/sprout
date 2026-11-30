@@ -1,3 +1,4 @@
+import { NORTHSHORE } from "./stress/northshore-model.js";
 // The walkthrough and the ready-made models, every one a Sprout program. A part is a cell whose fields are its
 // features, in order; an assembly is a cell of components and mates. Sizes are in millimetres; Y points up.
 
@@ -183,6 +184,24 @@ pump : assembly "Piston Assembly"
   on-the-rod : concentric [piston face, knob socket, offset : stroke + 46]
 `;
 
+// a demo for the building tools: a plate and a post, ready to be built on
+const WORKBENCH = `-- Build it yourself. Click any face in the view, then a command above: Extruded Boss,
+-- Extruded Cut, Hole Wizard, Fillet, Linear Pattern or New Part. Set it in the panel (it builds as you type);
+-- ✓ keeps it, Esc takes it out. Right-click a face for the same; double-click a feature in the tree to edit it.
+plate : part "Base Plate"
+  colour : #c8a165
+  body : extrude [rect [300, 200], 20]
+  hole-1 : hole [[-120, 70], 12, on : top + 20]
+  pattern-1 : pattern [hole-1, x, 3, 120]
+post : part "Post"
+  colour : #3f6fa8
+  body : extrude [circle 25, 120]
+bench : assembly "Workbench"
+  base : add plate
+  grounded : fixed base
+  post-1 : add post
+  post-1-placed : set-out [post-1, [0, 20, 0]]
+`;
 const BLANK = `-- A new part. Shapes, then extrude, cut, revolve, fillet …
 size : 40
 
@@ -1497,6 +1516,8 @@ export const FEATURED = "fourplex";
 
 export const EXAMPLES = [
   { id: "walkthrough", get title() { return "Walkthrough: " + EXAMPLES.find(d => d.id === FEATURED).title.replace(/^An? /, "the "); }, tour: true },
+  { id: "workbench", title: "Demo: build it yourself (click a face, then a command)", code: WORKBENCH },
+  { id: "northshore", title: "Demo: Northshore 1, a 300 MW reactor (big)", code: NORTHSHORE },
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
   { id: "house", title: "A modern house", code: HOUSE },
   { id: "fourplex", title: "An efficient fourplex", code: FOURPLEX },
