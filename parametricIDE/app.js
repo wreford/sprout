@@ -307,7 +307,7 @@ function ghosts() {
   }
   // hints: things that are probably not meant (a part nobody adds, a pattern of one), said quietly at the line's end
   for (const h of model.hints) { const was = out.get(h.line); out.set(h.line, { text: "? " + h.text, kind: was && was.kind === "warn" ? "warn" : "hint" }); }
-  for (const [, g] of out) if (g.text.length > 64) g.text = g.text.slice(0, 63) + "…";
+  for (const [, g] of out) if (g.text.length > 64) { g.full = g.text; g.text = g.text.slice(0, 63) + "…"; }   // the whole of it on hover
   editor.setGhosts(out);
 }
 

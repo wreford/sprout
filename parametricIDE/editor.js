@@ -8,10 +8,12 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 // 2 is not a number)
 const KEYWORDS = new Set(["else", "with", "collect", "keep", "fold", "each", "times", "range", "match", "cond", "and", "or", "not", "print", "pi", "true", "false", "any", "first", "last", "length", "windows", "collect-flat", "sin", "cos", "sqrt", "abs", "round", "max", "min"]);
 // the modelling words, by kind: what makes features, the shapes, the planes and directions, and the mates
-const FEATURES = new Set(["part", "assembly", "add", "extrude", "cut", "revolve", "revolve-cut", "loft", "section", "fillet", "chamfer", "hole", "pattern", "circular", "mirror", "mirror-body", "connector", "profile"]);
-const SHAPES = new Set(["rect", "circle", "slot", "polygon", "poly", "point", "line", "arc", "horizontal", "vertical", "length", "distance", "across", "upward", "radius", "equal", "parallel", "perpendicular", "tangent", "same"]);
-const PLACES = new Set(["top", "front", "side", "plane-through", "x", "y", "z", "radians", "degrees"]);
-const MATES = new Set(["fixed", "coincident", "concentric", "hinge", "slider"]);
+// (every feature, shape and mate the vocabulary has: shell, sweep, rib, thread and the rest wore no colour before)
+const FEATURES = new Set(["part", "assembly", "add", "reference", "extrude", "cut", "revolve", "revolve-cut", "loft", "section", "fillet", "chamfer", "hole", "pattern", "circular", "mirror", "mirror-body", "connector", "profile",
+  "shell", "sweep", "sweep-cut", "rib", "draft", "thread", "move-body", "turn-body", "copy-body", "intersect", "block", "walls", "bar", "bolt", "nut", "washer"]);
+const SHAPES = new Set(["rect", "circle", "slot", "polygon", "poly", "rounded", "round-rect", "star", "ellipse", "point", "line", "arc", "horizontal", "vertical", "length", "distance", "across", "upward", "radius", "equal", "parallel", "perpendicular", "tangent", "same"]);
+const PLACES = new Set(["top", "front", "side", "plane-through", "x", "y", "z", "radians", "degrees", "grid", "ring"]);
+const MATES = new Set(["fixed", "set-out", "coincident", "concentric", "hinge", "slider", "geared", "animate", "keyframes", "explode"]);
 const MODELING = new Set([...FEATURES, ...SHAPES, ...PLACES, ...MATES]);
 const kindOf = t => FEATURES.has(t) ? "a" : SHAPES.has(t) ? "sh" : PLACES.has(t) ? "pl" : "mt";
 const TOKEN = /(--.*$)|("(?:[^"\\]|\\.)*"?)|(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*(?:-\w+)*)|(\.\.|[-+*/%=<>!&|?:@]+)|([\[\]()])/g;
@@ -32,7 +34,9 @@ export function highlightLine(line) {
     }
     else if (num) out += `<i class="n">${t}</i>`;
     else if (bracket) { const opening = t === "[" || t === "("; if (!opening) depth--; out += `<i class="b${((depth % 3) + 3) % 3}">${t}</i>`; if (opening) depth++; }
-    else if (word) out += t === "true" || t === "false" ? `<i class="bo">${t}</i>` : KEYWORDS.has(t) ? `<i class="k">${t}</i>` : MODELING.has(t) ? `<i class="${kindOf(t)}">${t}</i>` : /^\s*$/.test(line.slice(0, m.index)) && /^\s*:/.test(line.slice(TOKEN.lastIndex)) ? `<i class="m">${t}</i>` : esc(t);
+    // a name being given its value (at the line's start, before a colon) is a name, even one the vocabulary also has
+    // (walls : …, length : …): the colour says what the line defines, not what the word means elsewhere
+    else if (word) out += t === "true" || t === "false" ? `<i class="bo">${t}</i>` : /^\s*$/.test(line.slice(0, m.index)) && /^\s*:/.test(line.slice(TOKEN.lastIndex)) ? `<i class="m">${t}</i>` : KEYWORDS.has(t) ? `<i class="k">${t}</i>` : MODELING.has(t) ? `<i class="${kindOf(t)}">${t}</i>` : esc(t);
     else if (op) out += `<i class="o">${esc(t)}</i>`;
   }
   return out + esc(line.slice(at));
@@ -118,7 +122,20 @@ export function createEditor(opts) {
   for (const el of [$("#ov"), $("#hl")]) el.addEventListener("scroll", () => { el.scrollLeft = 0; el.scrollTop = 0; });
   ta.addEventListener("scroll", () => { const t = `translate(${-ta.scrollLeft}px,${-ta.scrollTop}px)`; hlIn.style.transform = t; ovIn.style.transform = t; gutIn.style.transform = `translateY(${-ta.scrollTop}px)`; requestAnimationFrame(numbers); });
   ta.addEventListener("keydown", e => {
-    if (e.key === "Tab" && !e.shiftKey) { e.preventDefault(); if (!complete()) { ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); } }
+    // Tab over a selection of several lines indents them all (it used to type two spaces over them, and lose them);
+    // Shift+Tab takes two spaces off each, and on a line with none it leaves the code, as Tab does anywhere else
+    if (e.key === "Tab" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const a = ta.selectionStart, b = ta.selectionEnd, many = code.slice(a, b).includes("\n");
+      if (e.shiftKey || many) {
+        const L = linesAt(), rows = L.text.split("\n");
+        if (e.shiftKey && !rows.some(r => /^ /.test(r))) return;
+        e.preventDefault();
+        const out = rows.map(r => e.shiftKey ? r.replace(/^ {1,2}/, "") : r.trim() ? "  " + r : r).join("\n"), first = out.split("\n")[0].length - rows[0].length;
+        put(L.from, L.to, out, many ? L.from : Math.max(L.from, a + first), many ? L.from + out.length : Math.max(L.from, a + first));
+        return;
+      }
+      e.preventDefault(); if (!complete()) { ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end"); ta.dispatchEvent(new Event("input")); }
+    }
     if (e.key === "Escape") ta.blur();
   });
   // ---- editing keys: Ctrl+/ comments lines, Ctrl+D copies a line down, Alt+Up and Alt+Down move lines, Ctrl+G goes
@@ -151,7 +168,24 @@ export function createEditor(opts) {
       const rows = code.split("\n"), k = Math.min(rows.length, n), at = rows.slice(0, k - 1).reduce((sum, r) => sum + r.length + 1, 0);
       ta.focus(); ta.setSelectionRange(at, at); goLine(k); return;
     }
+    // Ctrl+Up and Ctrl+Down step the number the caret is in by its last decimal place (with Shift, ten of them): the
+    // slider's work from the keyboard, one edit each, so Ctrl+Z takes a step back
+    if (mod && !e.altKey && (key === "ArrowUp" || key === "ArrowDown") && a === b) {
+      const n = lineOfOffset(a) - 1, from = code.lastIndexOf("\n", a - 1) + 1, col = a - from, t = numbersIn(lines[n] || "").find(x => col >= x.col && col <= x.col + x.text.length);
+      if (!t) return;
+      e.preventDefault();
+      const dec = (t.text.split(".")[1] || "").length, step = Math.pow(10, -dec) * (e.shiftKey ? 10 : 1), text = fmtV(parseFloat(t.text) + (key === "ArrowUp" ? step : -step), dec);
+      put(from + t.col, from + t.col + t.text.length, text, Math.min(from + t.col + text.length, a + text.length - t.text.length));
+      return;
+    }
     if (mod || e.altKey) return;
+    // Enter keeps the line's indent, and goes one step in after a line that opens a part, an assembly, a profile or a
+    // bracket left open, so a part's features line up under it without counting spaces
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && a === b) {
+      const from = code.lastIndexOf("\n", a - 1) + 1, before = code.slice(from, a).replace(/--.*$/, ""), indent = /^\s*/.exec(code.slice(from, a))[0];
+      const opens = /:\s*(?:part|assembly)\b[^\]]*$/.test(before.trimEnd()) || /\bprofile\s*$/.test(before) || /[[|]\s*$/.test(before);
+      e.preventDefault(); const text = "\n" + indent + (opens ? "  " : ""); put(a, b, text, a + text.length); return;
+    }
     // a bracket or a quote brings its partner (and wraps what is selected); typing the partner steps over it; Backspace takes both
     if (PAIRS[e.key] && (a !== b || !code[a] || /[\s\])},]/.test(code[a])) && !(e.key === '"' && a === b && /[\w"]/.test(code[a - 1] || ""))) { e.preventDefault(); put(a, b, e.key + code.slice(a, b) + PAIRS[e.key], a + 1, b + 1); return; }
     if ((e.key === "]" || e.key === ")" || e.key === '"') && a === b && code[a] === e.key) { e.preventDefault(); ta.setSelectionRange(a + 1, a + 1); return; }
@@ -396,11 +430,11 @@ export function createEditor(opts) {
     let html = "";
     for (const [line, g] of ghosts) {
       const l = lines[line - 1]; if (l === undefined) continue;
-      html += `<span class="ghost ${g.kind || ""}" data-l="${line - 1}" style="left:${PADL + (l.length + 2) * CH}px;top:${PADT + (line - 1) * LH}px">${esc(g.text)}</span>`;
+      html += `<span class="ghost ${g.kind || ""}" data-l="${line - 1}"${g.full ? ` title="${esc(g.full).replace(/"/g, "&quot;")}"` : ""} style="left:${PADL + (l.length + 2) * CH}px;top:${PADT + (line - 1) * LH}px">${esc(g.text)}</span>`;
     }
     // the error, at the end of its line, where you are looking
     const el = errLine && lines[errLine - 1];
-    if (el !== undefined && el !== false && errText) html += `<span class="ghost errnote" style="left:${PADL + (el.length + 2) * CH}px;top:${PADT + (errLine - 1) * LH}px" title="${esc(errText)}">✕ ${esc(errText.length > 90 ? errText.slice(0, 88) + "…" : errText)}</span>`;
+    if (el !== undefined && el !== false && errText) html += `<span class="ghost errnote" style="left:${PADL + (el.length + 2) * CH}px;top:${PADT + (errLine - 1) * LH}px" title="${esc(errText).replace(/"/g, "&quot;")}">✕ ${esc(errText.length > 90 ? errText.slice(0, 88) + "…" : errText)}</span>`;
     ovVals.innerHTML = html;
   }
 

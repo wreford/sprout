@@ -635,6 +635,20 @@ export function buildSprout(src, api0) {
     if (typeof f === "string" && f !== "connector" && !inParts.has(v)) hint(lineOfTop(k), `${/^[aeiou]/.test(f) ? "an" : "a"} ${f} is made in a part: indent it under one, such as  thing : part "Thing"`);
     else if (v instanceof Sprout.Native && (v.name === "part" || v.name === "assembly")) hint(lineOfTop(k), v.name === "part" ? "this part has nothing in it: its features go on the lines under it, indented" : "this assembly has nothing in it: its components go on the lines under it, indented (c1 : add a-part)");
   }
+  // habits from other languages, which Sprout reads as something else without a word, each said on its line: a //
+  // comment, a name given its value with =, a ; at a line's end, and arithmetic read as if * came before +
+  src.split("\n").forEach((raw, i) => {
+    const l = raw.replace(/"(?:[^"\\]|\\.)*"/g, '""'), code = l.replace(/--.*$/, ""), top = /^\S/.test(code);
+    if (/^\s*\/\//.test(l)) hint(i + 1, "a comment starts with --, not //");
+    else if (top && /^[a-z][\w-]*\s*=(?!=)/i.test(code)) hint(i + 1, `a name is given its value with a colon: ${code.trim().replace(/\s*=\s*/, " : ")}`);
+    else if (/;\s*$/.test(code)) hint(i + 1, "Sprout needs no ; at the end of a line");
+    else if (top) {
+      // only sums written out in numbers, as from a calculator (10 + 2 * 3): with names (steps - 1 * going) left to right
+      // is the Sprout way and meant, and brackets of any kind mean the order is chosen already
+      const m = /^[a-z][\w-]*\s*:\s*([^[\]()"]+)$/i.exec(code.trimEnd()), x = m && m[1].trim(), at = x ? x.search(/(^|\s)[\d.]+\s[+-]\s+[\d.]+\s*[*/]\s/) : -1;
+      if (at >= 0) { const op = x.slice(at).search(/[*/]/) + at; hint(i + 1, `Sprout works left to right: this is (${x.slice(0, op).trim()}) ${x.slice(op)}. Brackets if that isn't meant`); }
+    }
+  });
 
   // ---- the parts, each feature in the order written
   for (const entry of pendingParts) {
@@ -685,6 +699,13 @@ export function buildSprout(src, api0) {
         }
       });
       if (list.length > 1) built.set(v, list.map(x => built.get(x)));   // the whole list can be patterned or mirrored too
+    }
+    // a part that made nothing at all: most often a line under it with no name and colon (body extrude [...]), which
+    // Sprout reads as part of the line above; that line is pointed at, else the part's own
+    if (!P.features.length && !Object.keys(P.connectors).length && entry.line) {
+      const ls = src.split("\n"); let at = entry.line, bare = 0;
+      while (at < ls.length && (/^\s+\S/.test(ls[at]) || !ls[at].trim())) { if (!bare && /^\s+[a-z]/i.test(ls[at]) && !/^\s*--/.test(ls[at]) && !/^\s*[\w-]+\s*:/.test(ls[at])) bare = at + 1; at++; }
+      hint(bare || entry.line, bare ? "a feature is written name : what it is, such as  body : extrude [rect [40, 30], 10]" : "this part makes nothing yet: give it a feature on an indented line, such as  body : extrude [rect [40, 30], 10]");
     }
     if (keyed) { const to = api.mark(); Object.assign(P, { cacheKey: keyed.key, recFrom: from.features, recTo: to.features, warnFrom: from.warnings, warnTo: to.warnings, hintsMade: hints.slice(hintsFrom) }); }
   }
@@ -960,7 +981,11 @@ export function buildSprout(src, api0) {
     try { return makeFeature(P, kind, v, fname, built); }
     catch (e) {
       const word = kind === "revolve" && field(v, "cut") === true ? "revolve-cut" : kind === "sweep" && field(v, "cut") === true ? "sweep-cut" : kind === "mirror" && field(v, "features") === "body" ? "mirror-body" : kind;
-      if (e && e.missing && SIGNATURES[word] && !/ \[.*\]$/.test(e.message)) e.message += `: ${word} [${SIGNATURES[word]}]`;
+      // ... unless it is "missing" only because a name on this line is one Sprout doesn't know (a typo, or w = 10 above):
+      // then that is the cause, and said first
+      const miss = e && e.missing && [...logged].reverse().find(t => /isn't a word|doesn't know/.test(t) && +((/\(line (\d+)\)/.exec(t) || [])[1]) === LINE_NOW);
+      if (miss) e.message = `${miss.replace(/^sprout: /, "").replace(/ \(line \d+\)$/, "")}, so ${e.message}`;
+      else if (e && e.missing && SIGNATURES[word] && !/ \[.*\]$/.test(e.message)) e.message += `: ${word} [${SIGNATURES[word]}]`;
       throw e;
     }
   }
