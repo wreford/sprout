@@ -133,7 +133,7 @@ body.dark .side,body.dark .tile,body.dark .award,body.dark .tbl,body.dark .poll,
 body.dark .card{background:#20324a;color:#eee}body.dark .card.crit{background:#4a2222}body.dark .card small{color:#ccc}body.dark .player{background:#1f1f1f}
 body.dark .board.net rect{filter:brightness(.4)}body.dark .board.net .nt{fill:#eee}body.dark .board.net .ns{fill:#bbb}body.dark .dueline span,body.dark .farline{background:#262626}
 /* the phone's extras */
-.holdbanner{background:var(--crit);color:#fff;border-radius:12px;padding:10px 14px;font-weight:800;margin-bottom:10px;animation:pulse 1.6s ease-in-out infinite}
+.holdbanner{background:#fdecec;color:#a3201d;border-radius:10px;padding:8px 12px;font-weight:700;margin-bottom:10px}
 @keyframes pulse{50%{box-shadow:0 0 0 8px #ec464733}}
 .pollp{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px;border-left:6px solid #6a4ce2}
 .chipgrp{display:inline-flex;gap:2px}.chip.half{padding:7px 9px}

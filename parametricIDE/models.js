@@ -400,15 +400,15 @@ fee : markup ["contractor's fee", 6]
 view-dock : viewpoint ["The dock doors", [0, 3000, 0], [-30000, 12000, 18000], size : 40000, note : "the doors on the west gable"]
 view-frame : viewpoint ["The frame from above", [20000, 6000, 0], [45000, 40000, 30000], size : 60000]
 
--- ---- who answers for what: each owner's authority, and who signs above it; the stage decisions so far; actions
+-- ---- approval limits, phase decisions and actions
 foremen : authority ["concrete foreman", 50000, above : "site lead"]
 steel-foreman : authority ["steel foreman", 50000, above : "site lead"]
 envelope-foreman : authority ["envelope foreman", 50000, above : "site lead"]
 site-lead : authority ["site lead", 250000, above : "project manager"]
 pm : authority ["project manager", 1500000, above : "sponsor"]
 sponsor : authority ["sponsor", 5000000]
-decision-frame : decision ["Frame", "go", by : "sponsor", on : 2026-12-01, why : "the site is ours and the market wants the space"]
-decision-choose : decision ["Choose", "go", by : "sponsor", on : 2027-01-15, why : "steel frame over tilt-up: faster to dry in"]
+decision-concept : decision ["Concept", "go", by : "sponsor", on : 2026-12-01]
+decision-design : decision ["Design", "go", by : "sponsor", on : 2027-01-15, why : "steel frame over tilt-up"]
 shop-drawings : action-item ["approve the steel shop drawings", owner : "project manager", due : 2027-04-23]
 crane-booked : action-item ["book the crane for the steel", owner : "steel foreman", due : 2027-04-30]
 `;

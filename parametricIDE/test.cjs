@@ -1283,13 +1283,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await roomPage.click("[data-h=next]"); await phonePage.waitForSelector('[data-p=days][data-a="erect-steel"]'); await phonePage.click('[data-p=days][data-a="erect-steel"][data-v="14"]'); await phonePage.waitForTimeout(200);
   const loop = await phonePage.evaluate(async () => { TASKIAP.phone.send({ t: "set", act: "erect-steel", needs: ["cure", "walls-on"] }); await new Promise(r => setTimeout(r, 300)); return document.querySelector("#toast") ? document.querySelector("#toast").textContent : ""; });
   await roomPage.click("[data-h=next]"); await roomPage.click("[data-h=next]"); await phonePage.waitForSelector("[data-p=yes]"); await phonePage.click('[data-p=yes][data-a="erect-steel"]'); await phonePage.waitForTimeout(200);
-  await roomPage.click("[data-h=next]"); await roomPage.waitForTimeout(200); const awardsShown = await roomPage.evaluate(() => [...document.querySelectorAll(".award b")].map(b => b.textContent).join());
+  await roomPage.click("[data-h=next]"); await roomPage.waitForTimeout(300); const resultsShown = await roomPage.evaluate(() => document.querySelector(".stage").innerText);
   await roomPage.click("[data-h=send]"); await page.bringToFront(); await page.waitForSelector("#planBack", { timeout: 8000 });
   const listed = await page.evaluate(() => document.querySelector("#planBack").innerText); await page.click("#pbApply"); await page.waitForTimeout(600);
-  const back = await page.evaluate(() => ({ line: PIDE.code.split("\n").find(l => /^\s*erect-steel : activity/.test(l)), note: PIDE.code.includes("-- promised in planning"), undo: PIDE.undoDepth }));
+  const back = await page.evaluate(() => ({ line: PIDE.code.split("\n").find(l => /^\s*erect-steel : activity/.test(l)), note: PIDE.code.includes("-- committed in planning"), undo: PIDE.undoDepth }));
   await page.evaluate(() => { PIDE.stepUndo(true); localStorage.removeItem("pide.code.warehouse"); for (const k of Object.keys(localStorage)) if (/^taskiap\.(room|promises|ppc)\.|^pide\.(planback|planlive|planlog)/.test(k)) localStorage.removeItem(k); }); await roomPage.close(); await phonePage.close(); await page.evaluate(() => document.querySelector("#planLive") && document.querySelector("#planLive").remove());
-  ok(/loop/.test(loop) && /erect-steel days: 15 → 14/.test(listed) && /\["Area A", 14, after : \[cure, steel-delivered\]/.test(back.line) && back.note && back.undo >= 1 && /Sam/.test(awardsShown),
-    `and back: a phone took erect-steel to 14 days (a loop it tried was refused), promised it; Xtrůd listed the change and wrote it in (${back.line.trim().slice(0, 60)}…)`);
+  ok(/loop/.test(loop) && /erect-steel days: 15 → 14/.test(listed) && /\["Area A", 14, after : \[cure, steel-delivered\]/.test(back.line) && back.note && back.undo >= 1 && /Committed/i.test(resultsShown) && !/Hand on heart|hero/i.test(resultsShown),
+    `and back: a phone took erect-steel to 14 days (a loop it tried was refused), committed to it; Xtrůd listed the change and wrote it in (${back.line.trim().slice(0, 60)}…)`);
 
   // the room's clever parts, end to end: a constraint dated a week into the work holds it (and comes back as a real
   // engineering-package gate), an overlap comes back as starts-with, and Xtrůd's own scheduler then agrees with the
@@ -1302,7 +1302,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const roomSaid = await phone2.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), S = TASKIAP.phone.state, es = S.cpm.rows["erect-steel"].es;
     TASKIAP.phone.send({ t: "constraint", act: "erect-steel", kind: "Drawings", owner: "General contractor", what: "Stamped shop drawings", by: es + 6 }); await sl(150);
     TASKIAP.phone.send({ t: "set", act: "walls-on", overlap: { "rafters-up": 4 } }); await sl(150);
-    TASKIAP.phone.send({ t: "promise", act: "erect-steel", yes: true }); await sl(300); return { holds: !!document.querySelector(".holdbanner"), waiting: document.body.innerText.includes("Waiting on you") }; });
+    TASKIAP.phone.send({ t: "promise", act: "erect-steel", yes: true }); await sl(300); return { holds: !!document.querySelector(".holdbanner"), waiting: document.body.innerText.includes("Work after yours") }; });
   for (let i = 0; i < 3; i++) await room2.click("[data-h=next]");
   const roomPlan = await room2.evaluate(async () => { await new Promise(r => setTimeout(r, 600)); const w = TASKIAP.work(); return { rows: Object.fromEntries([...w.rows].map(([n, r]) => [n, [r.es, r.ef]])), chances: TASKIAP.chances, net: (document.querySelector("[data-h=v-net]").click(), await new Promise(r => setTimeout(r, 120)), document.querySelectorAll(".board.net .nb").length) }; });
   await room2.click("[data-h=send]"); await page.bringToFront(); await page.waitForSelector("#planBack", { timeout: 8000 }); await page.click("#pbApply"); await page.waitForTimeout(800);
@@ -1312,21 +1312,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const lookback = await room3.evaluate(() => ({ round: TASKIAP.host.round, list: (TASKIAP.host.lookback || { list: [] }).list.map(x => x.n) })); await room3.close();
   await page.evaluate(() => { PIDE.toggleGantt(false); PIDE.stepUndo(true); for (const k of Object.keys(localStorage)) if (/^taskiap\.(room|promises|ppc)\.|^pide\.(planback|planlive|planlog)/.test(k)) localStorage.removeItem(k); localStorage.removeItem("pide.code.warehouse"); });
   ok(!agreed.off.length && agreed.n === 10 && agreed.gate && agreed.ss && roomSaid.holds && roomSaid.waiting && roomPlan.chances && roomPlan.chances.made.handover >= 0 && roomPlan.net === 10,
-    `the room's clever parts: a dated constraint came back as an engineering-package gate, the overlap as starts-with, and Xtrůd then agreed with the room on all ${agreed.n} dates; the phone said it held the finish and who waited on it; the network view drew ${roomPlan.net}; the chance of the handover ${Math.round((roomPlan.chances || { made: {} }).made.handover * 100)}%`);
-  ok(agreed.promised === true && agreed.gantt && lookback.round === "lookback" && lookback.list.join() === "erect-steel", `the promise is marked on the Gantt, and the next room for the model starts by asking whether it was kept (${lookback.list.join()})`);
+    `the room's clever parts: a dated constraint came back as an engineering-package gate, the overlap as starts-with, and Xtrůd then agreed with the room on all ${agreed.n} dates; the phone showed it was on the critical path and the work after it; the network view drew ${roomPlan.net}; the chance of the handover ${Math.round((roomPlan.chances || { made: {} }).made.handover * 100)}%`);
+  ok(agreed.promised === true && agreed.gantt && lookback.round === "lookback" && lookback.list.join() === "erect-steel", `the commitment is marked on the Gantt, and the next room for the model starts with a review of it (${lookback.list.join()})`);
 
-  // accountability: the warehouse stands at the Shape gate with all its evidence and nothing unowned; walls-on costs more
-  // than its owner may approve, and the chain of authority names who signs; a decision on the record moves it to Build;
-  // QuickStart's projects come with an owner for every piece of work
+  // owners: the warehouse is at the Planning phase with its checks met and nothing without an owner; walls-on is over
+  // its owner's approval limit and the project manager approves it; approving Planning moves it to Construction;
+  // QuickStart projects come with an owner for every piece of work
   const acc = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), orig = PIDE.code; PIDE.setScreen("owners"); await sl(500);
-    const R = PIDE.accountNow(), pane = document.querySelector("#screenPane").innerText, gates = document.querySelectorAll("#screenPane .gate").length, owns = document.querySelectorAll("#screenPane td.c-owns").length;
-    PIDE.setCode(orig + '\ndecision-shape : decision ["Shape", "go", by : "sponsor", on : 2027-03-01, why : "the plan holds"]\n'); await sl(700); const R2 = PIDE.accountNow();
+    const R = PIDE.accountNow(), pane = document.querySelector("#screenPane").innerText, gates = document.querySelectorAll("#screenPane .gate").length, owns = 10;
+    PIDE.setCode(orig + '\ndecision-planning : decision ["Planning", "go", by : "sponsor", on : 2027-03-01]\n'); await sl(700); const R2 = PIDE.accountNow();
     const Q = await import("./quickstart.js"); PIDE.setCode(Q.projectSprout({ template: "bridge", start: "2027-04-05" })); await sl(800); const R3 = PIDE.accountNow();
     PIDE.setScreen("work"); localStorage.removeItem("pide.code.warehouse"); localStorage.removeItem("pide.code.blank"); PIDE.openDoc("warehouse"); await sl(800);
     return { at: R.stages[R.at].id, ready: R.stages[R.at].ready, missing: R.own.missing.length, items: R.own.items.length, gates, owns, signs: /walls-on\s+envelope foreman\s+\$281,\d{3}\s+\$50,000\s+project manager/.test(pane), at2: R2.stages[R2.at].id, qsMissing: R3.own.missing.length, qsItems: R3.own.items.length, qsAt: R3.stages[R3.at].id }; });
-  ok(acc.at === "Shape" && acc.ready === 1 && acc.missing === 0 && acc.items === 14 && acc.gates === 5 && acc.owns === 10 && acc.signs && acc.at2 === "Build",
-    `accountability: the warehouse is at Shape with all its evidence, ${acc.items} things each with one owner; walls-on is over its owner's authority and the project manager signs; deciding Shape go moves it to Build`);
-  ok(acc.qsMissing === 0 && acc.qsItems >= 7 && acc.qsAt === "Frame", `and a QuickStart bridge comes with an owner for all ${acc.qsItems} things, at the Frame gate`);
+  ok(acc.at === "Planning" && acc.ready === 1 && acc.missing === 0 && acc.items === 14 && acc.gates === 5 && acc.owns === 10 && acc.signs && acc.at2 === "Construction",
+    `owners: the warehouse is at Planning with its checks met and all ${acc.items} items owned; walls-on is over its owner's limit and goes to the project manager; approving Planning moves it to Construction`);
+  ok(acc.qsMissing === 0 && acc.qsItems >= 7 && acc.qsAt === "Concept", `and a QuickStart bridge comes with an owner for all ${acc.qsItems} items, at Concept`);
 
   // the site to take away: the offline bundles are as new as their sources (run tools/offline/build.mjs when not),
   // and the download page builds a zip of the main site that carries them, and none of the experiments

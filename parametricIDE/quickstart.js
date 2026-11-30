@@ -74,8 +74,8 @@ export function projectSprout(o) {
   if (o.owners && !part && t !== "blank") accountable(o, L, start);
   return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
 }
-// one owner for each piece of work (its trade's foreman, or the site lead for work no trade does; the project manager
-// for each milestone), a chain of authority from the foremen to the sponsor, and the first action on someone's desk
+// an owner for each piece of work (its trade's foreman, or the site lead; the project manager for milestones),
+// approval limits from the foremen up to the sponsor, and a first action
 function accountable(o, L, start) {
   const roles = new Set();
   for (let i = 0; i < L.length; i++) { const m = /^(\s+)([\w-]+) : (activity|milestone) \[(.*)\]$/.exec(L[i]); if (!m) continue;
@@ -83,7 +83,7 @@ function accountable(o, L, start) {
     L[i] = `${m[1]}${m[2]} : ${m[3]} [${m[4]}, owner : ${JSON.stringify(who)}]`; }
   if (!roles.size) return;
   const foremen = [...roles].filter(r => / foreman$/.test(r)), slug = r => r.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-  L.push("", `-- ---- who answers for what: each owner's authority, and who signs above it (a stage decision goes on the record`, `-- from the Accountability screen)`);
+  L.push("", `-- ---- approval limits and a first action`);
   for (const f of foremen) L.push(`${slug(f)}-authority : authority [${JSON.stringify(f)}, 25000, above : "site lead"]`);
   L.push(`site-lead-authority : authority ["site lead", 150000, above : "project manager"]`, `pm-authority : authority ["project manager", 1000000, above : "sponsor"]`, `sponsor-authority : authority ["sponsor", 10000000]`,
     `first-action : action-item ["confirm the crews for the first month", owner : "site lead", due : ${plusDays(start, 4)}]`);

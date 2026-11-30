@@ -9,7 +9,7 @@ import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
 import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from "./parts-library.js";
 import { sunAt, sunLight, compass, dayOfYear, mapAround, geoOf, utmOf, dms, daylight, hoursText, sunPath, shadowOf, lotLocal, polygonArea, clearance, coveredArea, toGeoJSON, toKML, trueEN, metresBetween } from "./gis.js";
 import { elementsOf, bimChecks, toIFC, cobieCSV, issuesJSON } from "./bim.js";
-import { STAGES, readiness, whoDoesWhat, authorityChecks, signer, reliability } from "./accountability.js";
+import { readiness, authorityChecks, signer } from "./accountability.js";
 import { pack as packPlan, packetOf, applyBack as planApplyBack, hashOf } from "./plan-core.js";
 import { TEMPLATES, PLACES, DEFAULTS as QS_DEFAULTS, projectSprout, projectId, nextMonday, canadianHolidays } from "./quickstart.js";
 import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, lines as lineChart, plan as planSVG, table, tile, section as card, SERIES } from "./screens.js";
@@ -351,7 +351,7 @@ $("#treeJump").addEventListener("keydown", e => {
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 // commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
 const COMMANDS = () => [
-  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP planning room)", () => openPlanRoom()], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["Planning rooms for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: accountability", () => setScreen("owners")], ["Record a stage decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
+  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP planning room)", () => openPlanRoom()], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["Planning rooms for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: owners", () => setScreen("owners")], ["Record a phase decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
   ["Performance dump", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
@@ -588,7 +588,7 @@ const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!
 function schedule() { const t = performance.now(); try { scheduleNow(); } finally { perfLast.schedule = performance.now() - t; } }
 function scheduleNow() {
   sched = model && model.assembly ? plan(model.assembly) : null;
-  if (sched) { const L = editor.code.split("\n"); for (const r of sched.rows) { if (!r.line) continue; for (let i = r.line - 2; i >= 0 && /^\s*--/.test(L[i]); i--) { if (/^\s*-- promised in planning/.test(L[i])) { r.promised = true; break; } if (/^\s*-- not promised in planning/.test(L[i])) { r.promised = false; break; } } } }   // the room's promises, marked on the Gantt
+  if (sched) { const L = editor.code.split("\n"); for (const r of sched.rows) { if (!r.line) continue; for (let i = r.line - 2; i >= 0 && /^\s*--/.test(L[i]); i--) { if (/^\s*-- (committed|promised) in planning/.test(L[i])) { r.promised = true; break; } if (/^\s*-- not (committed|promised) in planning/.test(L[i])) { r.promised = false; break; } } } }   // the room's promises, marked on the Gantt
   if (sched) { sched.limits = crewLimits(); for (const o of crewLoad(sched, sched.limits)) sched.problems.push({ kind: "crew", a: o.crew, b: null, line: 0, text: `${o.crew}: up to ${o.peak} on site on ${o.days} working day${o.days === 1 ? "" : "s"} (from ${dayText(o.first, false)}), and there are ${o.limit}` }); }
   $("#vPlan").hidden = !sched;
   if (!sched) { if (!$("#plan").hidden) togglePlan(false); if (!$("#gantt").hidden) toggleGantt(false); planAt.shown = ""; planAt.critical = false; view.showBoxes(null); view.showProgress(null); return; }
@@ -1838,7 +1838,7 @@ function qsDraw() {
       ck("schedule", "A schedule", "activities with their fastest and slowest, linked into a critical path, each installing what it builds", part || t === "blank") +
       ck("risks", "Risks", "two risks with owners, one with a mitigation the forecast uses", part || t === "blank" || !o.schedule) +
       ck("storeys", "Storeys", "for the BIM screen, IFC and COBie", part || t === "blank") +
-      ck("owners", "Owners and authority", "one owner for each piece of work, a chain of authority to the sponsor, the first action: the Accountability screen", part || t === "blank") +
+      ck("owners", "Owners", "an owner for each piece of work, approval limits, and a first action", part || t === "blank") +
       ck("lot", "The lot and a setback", "a lot round the model with room to spare; the Site screen checks the setback", part || t === "blank" || !o.anchor || o.turn) +
       `<pre class="qsprev">${esc(projectSprout(o))}</pre>`;
     const lines = projectSprout(o).split("\n").length - 1;
@@ -2917,7 +2917,7 @@ function planBackOffer() {
   const box = document.createElement("div"); box.id = "planBack"; box.setAttribute("role", "dialog");
   const drift = r.hash && p.hash && hashOf(editor.code) !== p.hash, rates = (model.estimate && model.estimate.crewRates) || {}, signs = [];
   for (const [n, a] of Object.entries(r.acts || {})) { const o = p.acts.find(x => x.n === n); if (!o || a.crewSize == null || !o.c || !rates[o.c]) continue; const extra = (a.crewSize * (a.days ?? o.d) - o.k * o.d) * 8 * rates[o.c].rate; if (extra <= 0) continue;
-    const who = signer(model, o.o, extra); if (who.who !== o.o) signs.push(`${n}: ${money(extra, (model.estimate || {}).currency || "$")} more crew time${o.o ? `, over ${o.o}'s authority` : ""}; ${who.who ? `${who.who} signs for it` : "beyond every limit set"}`); }
+    const who = signer(model, o.o, extra); if (who.who !== o.o) signs.push(`${n}: ${money(extra, (model.estimate || {}).currency || "$")} more crew time, needs approval from ${who.who || "above every limit set"}`); }
   box.innerHTML = `<h3>From the planning room</h3>${drift ? `<p class="warnline">The model has changed since the room opened. The changes are matched by the work's name, so check them.</p>` : ""}${signs.map(t => `<p class="warnline">${esc(t)}</p>`).join("")}<p class="muted">${esc(r.room || "")} · ${r.players ? r.players + (r.players === 1 ? " person · " : " people · ") : ""}${esc(r.when || "")}</p><ul>${changes.slice(0, 40).map(c => `<li><b>${esc(c.name)}</b> ${esc(c.what)}: ${c.from !== "" ? `${esc(String(c.from))} → ` : ""}${esc(String(c.to))}</li>`).join("")}</ul>${changes.length > 40 ? `<p class="muted">and ${changes.length - 40} more</p>` : ""}<div class="row"><button class="main" id="pbApply">Write them into the model</button><button id="pbLater">Not now</button><button id="pbDrop">Throw them away</button></div>`;
   document.body.appendChild(box);
   $("#pbApply").onclick = () => { const before = sched ? forecast(sched, 2000, 1) : null, out = planApplyBack(editor.code, r, p); undoPoint("planning room"); editor.setCode(out.code); store.set("pide.code." + doc.id, editor.code); rebuild(); store.set("pide.planback", null); store.set("pide.planlive", null); box.remove(); $("#planLive") && $("#planLive").remove(); traceNow(`planning room: ${out.changes.length} changes`);
@@ -2990,8 +2990,7 @@ function bimScreen(M) {
   out += `<div class="bar2"><button class="main" data-act="ifc">IFC4 with the real geometry</button><button data-act="cobie">COBie sheets (CSV)</button><button data-act="issues">Issues for coordination (BCF-style)</button></div>`;
   return out;
 }
-// ---- accountability: the stage gates on the model's own evidence, one owner for everything, authority limits, who
-// owns, does, is asked and is told, the actions, and whether promises were kept (accountability.js)
+// ---- owners: phase gates checked against the model, an owner for each item, approval limits, actions (accountability.js)
 const todayDay = () => Math.floor(Date.now() / 864e5);
 function accountNow() {
   const e = hasPrices() ? estimateOf(model) : null, sp = e ? costSpread(e, 1000) : null, log = store.get("pide.planlog." + doc.id, []), ppcHist = store.get("taskiap.ppc." + doc.id, []);
@@ -2999,32 +2998,24 @@ function accountNow() {
   return readiness({ model, sched, estimate: e, spread: sp, planned: log.length > 0 || ppcHist.length > 0, ppc: ppcHist.length ? ppcHist[ppcHist.length - 1].ppc : null, today: todayDay(), checks: model.checks, bim: { untagged } });
 }
 function ownersScreen(M) {
-  const R = accountNow(), w = whoDoesWhat(model, sched), pc = sched ? packageCosts() : new Map(), auth = authorityChecks(model, sched, n => pc.get(n) || 0), over = auth.filter(a => a.over), unknown = auth.filter(a => a.over === null);
-  const acts = (model.actions || []).slice().sort((a, b) => (a.done - b.done) || ((a.due ?? 1e9) - (b.due ?? 1e9))), rel = reliability(store.get("taskiap.reliability." + doc.id, {}));
-  const at = R.stages[Math.min(R.at, R.stages.length - 1)];
-  let out = `<h2>Accountability</h2><p class="sub">${R.at >= R.stages.length ? "Every stage decided go." : `At ${esc(at.id)}: ${esc(at.ask)}`}</p><div class="tiles">` +
-    tile("Stage", R.at >= R.stages.length ? "Handed over" : at.id, `${Math.round(at.ready * 100)}% of its evidence in place`) + tile("One owner each", `${R.own.items.length - R.own.missing.length} of ${R.own.items.length}`, R.own.missing.length ? `${R.own.missing.length} without an owner` : "nothing without an owner") +
-    tile("Over authority", String(over.length), over.length ? "need a signature above" : unknown.length ? `${unknown.length} owners with no limit set` : "within everyone's limits") + tile("Actions", `${acts.filter(a => !a.done).length} open`, R.overdue.length ? `${R.overdue.length} overdue` : "none overdue") +
-    (rel.length ? tile("Promises kept", `${Math.round(rel.reduce((t, r) => t + r.kept, 0) / Math.max(1, rel.reduce((t, r) => t + r.made, 0)) * 100)}%`, `${rel.reduce((t, r) => t + r.made, 0)} promises, ${rel.length} people`) : "") + `</div>`;
-  // the gates, left to right
-  out += `<div class="gates">${R.stages.map((st, i) => `<div class="gate${i < R.at ? " passed" : i === R.at ? " here" : ""}"><h3>${esc(st.id)}</h3><p class="ask">${esc(st.ask)}</p><ul>${st.criteria.map(c => `<li class="${c.ok ? "ok" : "no"}">${c.ok ? "✓" : "○"} ${esc(c.text)}${!c.ok && c.why ? `<small>${esc(c.why)}</small>` : ""}</li>`).join("")}</ul>
-    ${st.decision ? `<p class="dec ${/^go$/i.test(st.decision.verdict) ? "go" : "hold"}"><b>${esc(st.decision.verdict)}</b>${st.decision.by ? ` · ${esc(st.decision.by)}` : ""}${st.decision.on != null ? ` · ${esc(dayText(st.decision.on, false))}` : ""}${st.decision.why ? `<small>${esc(st.decision.why)}</small>` : ""}${st.selfDecided ? `<small class="warn">Decided by whoever owns most of the work: a second pair of eyes is better.</small>` : ""}</p>` : i === R.at ? `<button class="main" data-act="decide" data-stage="${esc(st.id)}">Record the decision</button>` : ""}</div>`).join("")}</div>`;
+  const R = accountNow(), pc = sched ? packageCosts() : new Map(), auth = authorityChecks(model, sched, n => pc.get(n) || 0), over = auth.filter(a => a.over);
+  const acts = (model.actions || []).slice().sort((a, b) => (a.done - b.done) || ((a.due ?? 1e9) - (b.due ?? 1e9))), at = R.stages[Math.min(R.at, R.stages.length - 1)];
+  let out = `<h2>Owners</h2><p class="sub">${R.at >= R.stages.length ? "All phases approved." : `Phase: ${esc(at.id)}`}</p><div class="tiles">` +
+    tile("No owner", String(R.own.missing.length), `of ${R.own.items.length} items`) + tile("Over approval limit", String(over.length)) + tile("Open actions", String(acts.filter(a => !a.done).length), R.overdue.length ? `${R.overdue.length} overdue` : "") + `</div>`;
+  out += `<div class="gates">${R.stages.map((st, i) => `<div class="gate${i < R.at ? " passed" : i === R.at ? " here" : ""}"><h3>${esc(st.id)}</h3><ul>${st.criteria.map(c => `<li class="${c.ok ? "ok" : "no"}">${c.ok ? "✓" : "○"} ${esc(c.text)}${!c.ok && c.why ? `<small>${esc(c.why)}</small>` : ""}</li>`).join("")}</ul>
+    ${st.decision ? `<p class="dec ${/^go$/i.test(st.decision.verdict) ? "go" : "hold"}"><b>${esc(st.decision.verdict)}</b>${st.decision.by ? ` · ${esc(st.decision.by)}` : ""}${st.decision.on != null ? ` · ${esc(dayText(st.decision.on, false))}` : ""}${st.decision.why ? `<small>${esc(st.decision.why)}</small>` : ""}</p>` : i === R.at ? `<button class="main" data-act="decide" data-stage="${esc(st.id)}">Record decision</button>` : ""}</div>`).join("")}</div>`;
   out += `<div class="grid2">`;
-  if (R.own.missing.length) out += card("Without an owner", table(["What", "Kind", "Line"], R.own.missing.slice(0, 40).map(i => [i.name, i.kind, i.line || ""])), "Everything gets exactly one owner: the person who answers for it, whoever does the work.");
-  if (auth.length) out += card("Money against authority", table(["What", "Owner", "Amount", "Their limit", "Signs for it"], auth.slice().sort((a, b) => (b.over === true) - (a.over === true) || b.amount - a.amount).slice(0, 30).map(a => { const s2 = signer(model, a.owner, a.amount); return [a.name, a.owner || "nobody", M(a.amount), a.limit != null ? M(a.limit) : "not set", a.over ? (s2.who || "beyond every limit") : a.over === false ? "the owner" : "?"]; })), "Each piece of work's cost, and each mitigation's spend, beside what its owner may approve; above it, the chain of authority says who signs.");
-  if (acts.length) out += card("Actions", table(["Action", "Owner", "Due", ""], acts.map(a => [a.what, a.owner || "nobody", a.due != null ? dayText(a.due, false) : "no date", a.done ? "done" : a.due != null && a.due < todayDay() ? "overdue" : "open"])), "One owner and a date each. Overdue actions hold the Build gate.");
-  if (rel.length) out += card("Promises kept, by person", hbars(rel.filter(r => r.made).map(r => [r.who, (r.rate || 0) * 100, `${r.kept} of ${r.made} kept`]), { fmt: v => Math.round(v) + "%", colour: SERIES[5], max: 100 }), "From the look-back round of each planning session: did what was promised happen?");
-  out += `</div>`;
-  if (w.rows.length) { const ppl = w.people.slice(0, 12);
-    out += card("Who owns, does, is asked, is told", `<table class="stable owners"><thead><tr><th>Work</th>${ppl.map(p => `<th>${esc(p)}</th>`).join("")}</tr></thead><tbody>${w.rows.map(r => `<tr><td>${esc(r.work)}${r.milestone ? " ◆" : ""}</td>${ppl.map(p => { const c = r.cells[p]; return `<td class="${c ? "c-" + c.toLowerCase() : ""}">${c || ""}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`, "Owns: answers for it (one person only). Does: the crew. Asked: the owners of its risks. Told: the owners of the work that waits for it."); }
-  return out;
+  if (R.own.missing.length) out += card("No owner", table(["Item", "Kind", "Line"], R.own.missing.slice(0, 40).map(i => [i.name, i.kind, i.line || ""])));
+  if (auth.length) out += card("Approval limits", table(["Item", "Owner", "Amount", "Limit", "Approved by"], auth.slice().sort((a, b) => (b.over === true) - (a.over === true) || b.amount - a.amount).slice(0, 30).map(a => { const s2 = signer(model, a.owner, a.amount); return [a.name, a.owner || "—", M(a.amount), a.limit != null ? M(a.limit) : "not set", a.over ? (s2.who || "no one") : a.over === false ? "owner" : "—"]; })));
+  if (acts.length) out += card("Actions", table(["Action", "Owner", "Due", ""], acts.map(a => [a.what, a.owner || "—", a.due != null ? dayText(a.due, false) : "", a.done ? "done" : a.due != null && a.due < todayDay() ? "overdue" : "open"])));
+  return out + `</div>`;
 }
 // a decision on the record, written into the model as Sprout (one undo step)
 function recordDecision(stage) {
   if (!model) return; const R = accountNow(); stage = stage || (R.stages[R.at] || R.stages[R.stages.length - 1]).id;
   const verdict = (prompt(`${stage}: go, hold or recycle?`, R.stages.find(s => s.id === stage).ready >= 1 ? "go" : "hold") || "").trim().toLowerCase(); if (!verdict) return;
-  if (!/^(go|hold|recycle)$/.test(verdict)) { toast("A stage decision is go, hold or recycle"); return; }
-  const by = (prompt("Who decided? (better someone who doesn't own the work)", "sponsor") || "").trim(), why = (prompt("Why, in a line:", "") || "").trim();
+  if (!/^(go|hold|recycle)$/.test(verdict)) { toast("go, hold or recycle"); return; }
+  const by = (prompt("Decided by:", "sponsor") || "").trim(), why = (prompt("Note (optional):", "") || "").trim();
   const name = freeName("decision-" + stage.toLowerCase().replace(/\s+/g, "-"), editor.code.split("\n")), line = `${name} : decision [${JSON.stringify(stage)}, ${JSON.stringify(verdict)}${by ? `, by : ${JSON.stringify(by)}` : ""}, on : ${new Date().toISOString().slice(0, 10)}${why ? `, why : ${JSON.stringify(why)}` : ""}]`;
   undoPoint("stage decision"); editor.setCode(editor.code.replace(/\n*$/, "\n") + `-- ${stage}: decided ${verdict}\n${line}\n`); store.set("pide.code." + doc.id, editor.code); rebuild(); toast(`${stage}: ${verdict}, on the record`);
 }

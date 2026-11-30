@@ -168,10 +168,10 @@ export function applyBack(code, result, packet) {
     for (const x of gatesHere) changes.push({ name, what: "new gate", from: "", to: `${x.g}${x.owner ? ` (${x.owner} clears it)` : ""}` });
     lines[at] = line.slice(0, open + 1) + parts.join(", ") + line.slice(close);
     const indent = (/^(\s*)/.exec(lines[at]) || ["", ""])[1], notes = [];
-    for (const x of gatesHere) notes.push(`${indent}-- from planning ${stamp}: ${x.kind ? x.kind.toLowerCase() + " in the way" : "in the way"}${x.owner ? `, ${x.owner} clears it` : ""}`, x.text);
-    if (s.promise === false) notes.push(`${indent}-- not promised in planning ${stamp}${s.why ? ": " + s.why : ""}`);
-    if (s.promise === true) notes.push(`${indent}-- promised in planning ${stamp}${s.by ? " by " + s.by : ""}`);
-    if (notes.length) { inserts.push([at, notes]); const said = notes.filter(n => /^\s*-- (promised|not promised)/.test(n)); if (said.length) changes.push({ name, what: "notes", from: "", to: said.map(n => n.trim().replace(/^-- /, "")).join("; ") }); }
+    for (const x of gatesHere) notes.push(`${indent}-- constraint from planning ${stamp}${x.kind ? ` (${x.kind.toLowerCase()})` : ""}${x.owner ? `, owner: ${x.owner}` : ""}`, x.text);
+    if (s.promise === false) notes.push(`${indent}-- not committed in planning ${stamp}${s.why ? ": " + s.why : ""}`);
+    if (s.promise === true) notes.push(`${indent}-- committed in planning ${stamp}${s.by ? " by " + s.by : ""}`);
+    if (notes.length) { inserts.push([at, notes]); const said = notes.filter(n => /^\s*-- (committed|not committed)/.test(n)); if (said.length) changes.push({ name, what: "notes", from: "", to: said.map(n => n.trim().replace(/^-- /, "")).join("; ") }); }
   }
   for (const [at, notes] of inserts.sort((a, b) => b[0] - a[0])) lines.splice(at, 0, ...notes);
   return { code: lines.join("\n"), changes };

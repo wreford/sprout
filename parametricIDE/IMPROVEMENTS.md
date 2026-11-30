@@ -394,3 +394,15 @@ Create writes one ordinary Sprout file and opens it as a project of its own, kep
   - Phones join a planning room through taskiap.com, since they can't reach a file on someone's computer.
 - **Launchers** for when a browser policy won't run pages from files: Windows (PowerShell, nothing to install), macOS and Linux, each serving the folder on localhost.
 - **Tests:** checked from `file://` (home, QuickStart, journal search, a note, the Bootcamp, the warehouse, the 300 MW reactor, the planning room with a phone and a QR invite), with no broken link in any of the 176 pages. The suite fails if the offline bundles are older than the code (`node tools/offline/build.mjs`), and checks what the zip carries.
+
+### Owners, simplified
+The accountability features are toned down to what's useful, in plain words.
+- **Xtrůd:**
+  - The screen is **Owners**: items without an owner, approval limits (who approves above each owner), actions, and five phase gates (Concept, Design, Planning, Construction, Closeout), each with short checks and a recorded decision.
+  - Gone: the owns/does/asked/told matrix, the per-person chart of promises kept, and the "second pair of eyes" note.
+- **Planning room:**
+  - Commitments instead of promises (Commit, Not yet).
+  - A Review round (done or not done, with percent plan complete).
+  - "Critical" instead of "holds the finish", with no pulsing banner.
+  - Shorter round instructions, and no awards.
+  - The comments written back to the Sprout say "committed in planning", and the Gantt still reads the old wording.

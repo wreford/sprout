@@ -1,15 +1,7 @@
-// Accountability: one owner for every piece of work, risk and action; limits on what each may approve, and who signs
-// above them; stage gates passed on evidence the model itself holds, each decision on the record with who made it
-// and why; who owns, does, is asked and is told about each piece of work; and whether promises were kept. Pure
-// functions: Xtrůd's Accountability screen and the planning room both use them.
+// Owners: one owner for each piece of work, risk and action; approval limits and who approves above them; phase gates
+// checked against the model, with each decision recorded. Pure functions for Xtrůd's Owners screen.
 
-export const STAGES = [
-  { id: "Frame", ask: "Is it worth doing, and where?" },
-  { id: "Choose", ask: "Is the way to do it chosen, and is the money honest?" },
-  { id: "Shape", ask: "Is the plan to build it real, and does everything have an owner?" },
-  { id: "Build", ask: "Are we building to promises that are kept?" },
-  { id: "Hand over", ask: "Is it finished, checked and handed over?" },
-];
+export const STAGES = [{ id: "Concept" }, { id: "Design" }, { id: "Planning" }, { id: "Construction" }, { id: "Closeout" }];
 const pct = (a, b) => b ? a / b : 1;
 
 // everything that should have one owner, and whether it has
@@ -59,22 +51,17 @@ export function readiness(ctx) {
   const decided = id => { const d = dec.get(id.toLowerCase()); return d && /^go$/i.test(d.verdict); };
   const C = (ok, text, why = "") => ({ ok: !!ok, text, why });
   const crit = {
-    Frame: [C(model.anchor || model.boundary, "It has a place: anchored on the Earth, or a lot", "location : anchor [lat, lon]"), C(estimate && estimate.total > 0, "A first estimate", "a price on a part, or a crew rate"),
-      C(risks.length, "The risks are written down", "risk [\"…\", chance : 0.3]"), C(top.length, "Someone owns the whole of it: an authority with nobody above", "sponsor : authority [\"sponsor\", 5000000]")],
-    Choose: [C(decided("Frame"), "Frame was decided go"), C(lines && pct(ranged, lines) >= 0.75, `Most estimate lines have a range (${Math.round(pct(ranged, lines) * 100)}%)`, "low : and high : on prices"),
-      C(risks.length && risks.every(k => k.owner), `Every risk has an owner (${risks.filter(k => k.owner).length} of ${risks.length})`), C(spread && spread.p80, "The cost has a P80", "ranges give the Monte Carlo something to draw")],
-    Shape: [C(decided("Choose"), "Choose was decided go"), C(sched && work.length, "A schedule with a critical path"), C(work.length && work.every(r => r.owner), `Every piece of work has one owner (${work.filter(r => r.owner).length} of ${work.length})`, "owner : \"site lead\" on each activity"),
-      C(rows.some(r => r.milestone && r.due != null), "The milestones have due dates"), C(!failed.length, failed.length ? `${failed.length} check${failed.length === 1 ? "" : "s"} failed` : "No check has failed"), C(owners.length && limited.length === owners.length, `The owners have authority limits (${limited.length} of ${owners.length})`, "authority [\"role\", limit, above : \"…\"]")],
-    Build: [C(decided("Shape"), "Shape was decided go"), C(planned, "Planned together at least once (the planning room)"), C(ppc == null || ppc >= 0.7, ppc == null ? "No promises to hold to account yet" : `Promises kept last time: ${Math.round(ppc * 100)}% (70% or better)`),
-      C(!overdue.length, overdue.length ? `${overdue.length} action${overdue.length === 1 ? "" : "s"} overdue` : "No action is overdue"), C(!crewOver.length, crewOver.length ? `${crewOver.length} crew${crewOver.length === 1 ? " is" : "s are"} over their limit` : "Crews within their limits")],
-    "Hand over": [C(decided("Build"), "Build was decided go"), C(work.length && work.every(r => r.finished != null), `All the work is finished (${work.filter(r => r.finished != null).length} of ${work.length})`, "finished : on each activity"),
-      C(!failed.length && !notChecked.length, notChecked.length ? `${notChecked.length} check${notChecked.length === 1 ? "" : "s"} not checked` : "Every check passed"), C(!bim || !bim.untagged, bim && bim.untagged ? `${bim.untagged} piece${bim.untagged === 1 ? "" : "s"} of equipment without a tag` : "Equipment tagged for the handover")],
+    Concept: [C(model.anchor || model.boundary, "Site located", "location : anchor [lat, lon]"), C(estimate && estimate.total > 0, "First estimate"), C(risks.length, "Risks listed"), C(top.length, "A sponsor with final approval", "sponsor : authority [\"sponsor\", 5000000]")],
+    Design: [C(decided("Concept"), "Concept approved"), C(lines && pct(ranged, lines) >= 0.75, `Estimate ranges (${Math.round(pct(ranged, lines) * 100)}% of lines)`, "low : and high : on prices"), C(risks.length && risks.every(k => k.owner), `Risk owners (${risks.filter(k => k.owner).length} of ${risks.length})`), C(spread && spread.p80, "P80 cost")],
+    Planning: [C(decided("Design"), "Design approved"), C(sched && work.length, "Schedule"), C(work.length && work.every(r => r.owner), `Work owners (${work.filter(r => r.owner).length} of ${work.length})`, "owner : \"site lead\" on each activity"),
+      C(rows.some(r => r.milestone && r.due != null), "Milestone due dates"), C(!failed.length, failed.length ? `${failed.length} failed check${failed.length === 1 ? "" : "s"}` : "No failed checks"), C(owners.length && limited.length === owners.length, `Approval limits (${limited.length} of ${owners.length} owners)`, "authority [\"role\", limit, above : \"…\"]")],
+    Construction: [C(decided("Planning"), "Planning approved"), C(planned, "Planned with the crews"), C(ppc == null || ppc >= 0.7, ppc == null ? "No commitments to review yet" : `Commitments met: ${Math.round(ppc * 100)}%`),
+      C(!overdue.length, overdue.length ? `${overdue.length} overdue action${overdue.length === 1 ? "" : "s"}` : "No overdue actions"), C(!crewOver.length, crewOver.length ? `${crewOver.length} crew${crewOver.length === 1 ? "" : "s"} over limit` : "Crews within limits")],
+    Closeout: [C(decided("Construction"), "Construction approved"), C(work.length && work.every(r => r.finished != null), `Work finished (${work.filter(r => r.finished != null).length} of ${work.length})`, "finished : on each activity"),
+      C(!failed.length && !notChecked.length, notChecked.length ? `${notChecked.length} check${notChecked.length === 1 ? "" : "s"} not done` : "Checks complete"), C(!bim || !bim.untagged, bim && bim.untagged ? `${bim.untagged} untagged equipment` : "Equipment tagged")],
   };
   const stages = STAGES.map(s => { const c = crit[s.id], d = dec.get(s.id.toLowerCase()) || null; return { ...s, criteria: c, ready: c.filter(x => x.ok).length / c.length, decision: d }; });
   const at = stages.findIndex(s => !(s.decision && /^go$/i.test(s.decision.verdict)));
-  // a decision taken by whoever owns most of the work is marked: a second pair of eyes is better
-  const most = owners.map(o => [o, work.filter(r => r.owner === o).length]).sort((a, b) => b[1] - a[1])[0];
-  for (const s of stages) if (s.decision && most && s.decision.by && s.decision.by === most[0]) s.selfDecided = true;
   return { stages, at: at < 0 ? stages.length : at, own, overdue };
 }
 // how reliable each person's promises have been, across the planning sessions for a model
