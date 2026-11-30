@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TaskIAP · interactive planning tools for construction project management</title>
-<link rel="alternate" type="application/rss+xml" title="TaskIAP field notes" href="/feed.xml">
+<title>TaskIAP · planning tools for construction projects</title>
+<link rel="alternate" type="application/rss+xml" title="TaskIAP journal" href="/feed.xml">
 <meta property="og:image" content="https://taskiap.com/notes/img/_site.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Free planning tools for construction jobs, built by one person: Xtrůd (parametric CAD with the schedule, the estimate and the codes in the same model), a planning room for the crew's phones, a PMP exam Bootcamp and a field journal.">
+<meta name="description" content="A project information workspace, parametric CAD with the schedule and estimate in the model (Xtrůd), and a planning room for the crews' phones. Plus a free PMP exam Bootcamp and a field journal.">
 <link rel="canonical" href="https://taskiap.com/">
-<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: interactive planning tools for construction"><meta property="og:description" content="Free planning tools for construction jobs, built by one person: parametric CAD with the schedule and the estimate in the model, a planning room for the crew's phones, a PMP exam Bootcamp and a field journal."><meta property="og:url" content="https://taskiap.com/"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: a project's records, its model and its schedule, linked"><meta property="og:description" content="A project information workspace, parametric CAD with the schedule and estimate in the model (Xtrůd), and a planning room for the crews' phones. Plus a free PMP exam Bootcamp and a field journal."><meta property="og:url" content="https://taskiap.com/"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="theme-color" content="#2b2f36">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="apple-touch-icon" href="/icons/home-180.png">
@@ -30,85 +30,75 @@ a{color:inherit}
 .bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
 .bar .iap{color:#19c6dc;font-weight:inherit}
 @media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
-.bar nav{margin-left:auto;display:flex;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
-.bar nav a{font:inherit;opacity:.85}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}
+.bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
+.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
 main{padding:22px 16px 40px}
 .brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
 .sec{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:34px 0 12px}
 .chip{display:inline-block;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 10px;font:600 12px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
 button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
-.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}
+.btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
 :focus-visible{outline:3px solid var(--hv);outline-offset:2px}
 svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
-footer{padding:22px 16px 40px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
+footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.hero h1{font-size:30px!important;margin-top:4px!important}.site{height:80px!important}.three{display:grid;gap:12px;margin-top:22px}.boot .brand{margin-bottom:2px}.boot .ico{width:76px;height:76px}@media (max-width:460px){.boot .ico{width:64px;height:64px}}
-.latest{margin-top:28px}.latest h2{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:0 0 4px}.latest a{display:block;padding:10px 0;border-bottom:1px solid var(--line);text-decoration:none}.latest b{display:block;font:700 21px/1.15 "Barlow Condensed",sans-serif}.latest a:hover b{color:var(--hv)}.latest small{color:var(--mut);font-size:13px}.latest a.all{border:0;color:var(--hv);font-weight:700}
-.tag{margin:6px 0 14px;font:400 14px/1.4 Atkinson Hyperlegible,system-ui,sans-serif;color:var(--mut);text-wrap:pretty}
-.feature{border:3px solid var(--ink);border-radius:16px;padding:20px 18px 18px;background:var(--bg)}
-.fhead{display:flex;align-items:center;gap:14px;margin:6px 0 10px}.fhead img{width:76px;height:76px;border-radius:16px;flex:none}
-.feature h2{font-size:34px;line-height:1.02;margin:0}
-.pitch{font-size:18px;margin:0 0 10px}
-.facts{margin:0 0 16px;padding-left:20px}.facts li{margin:5px 0;font-size:16px}
-.feature .acts{display:flex;flex-wrap:wrap;gap:8px}
-@media (max-width:420px){.feature h2{font-size:29px}.fhead img{width:60px;height:60px}}
-.pie{border:3px solid var(--ink);border-radius:16px;padding:20px 18px 18px;margin:0 0 18px;background:var(--bg)}
-.pie h2{font-size:30px;margin:0 0 10px}.pie blockquote{margin:0 0 12px;padding:0}.pie blockquote p{font:700 26px/1.15 "Barlow Condensed",sans-serif;margin:0}.pie cite{display:block;font-style:normal;margin-top:6px;opacity:.75}
-.pie>p{font-size:17px;line-height:1.5;margin:0 0 14px}.pie .acts{display:flex;flex-wrap:wrap;gap:8px}
-@media (max-width:420px){.pie blockquote p{font-size:22px}}
-</style><style>
-.hero{padding:10px 0 4px}.hero h1{font-size:40px;margin:6px 0 10px}.hero p{font-size:19px;margin:0;color:var(--mut)}
-.site{position:relative;height:110px;margin:16px 0 4px;color:var(--ink)}.site svg{width:100%;height:100%}
-.site path{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-dasharray:500;stroke-dashoffset:500;animation:draw 1.2s ease forwards}
-.site .r{stroke:var(--pk)}.site .d1{animation-delay:.2s}.site .d2{animation-delay:.5s}.site .d3{animation-delay:.8s}.site .d4{animation-delay:1.1s}
-@keyframes draw{to{stroke-dashoffset:0}}
-.boot{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:start;border:2px solid var(--ink);border-radius:14px;padding:16px;background:var(--bg)}
-.boot img{width:76px;height:76px;border-radius:16px}
-.boot h2{font-size:28px;margin:2px 0 6px}.boot .bacronym{margin:-4px 0 8px;font-size:13px;letter-spacing:.04em;color:var(--mut)}.boot .bacronym b{color:var(--ink,#111)}.boot p{margin:0 0 12px;color:var(--mut);font-size:16px}
-.boot ul{margin:0 0 14px;padding-left:18px;font-size:15px}.boot li{margin:3px 0}
-.boot .acts{display:flex;flex-wrap:wrap;gap:8px}
-@media (max-width:460px){.boot{grid-template-columns:1fr}.boot img{width:64px;height:64px}}
-.idea{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 2px;border-bottom:1px solid var(--line);text-decoration:none}
-.idea b{display:block;font:700 20px/1.15 "Barlow Condensed",sans-serif}.idea small{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.8px}
-.idea time{color:var(--mut);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.idea:hover b{color:var(--hv)}
-.more{margin-top:16px}
-.newest{margin-bottom:16px}.newest time{color:var(--mut)}
+.hero{padding:14px 0 8px}
+.hero h1{font-size:44px;line-height:1;margin:8px 0 14px}
+.hero p{font-size:18px;line-height:1.55;margin:0 0 12px;max-width:62ch}
+.hero .acts{margin:18px 0 12px}
+.hero .note{font-size:15px;color:var(--mut);margin:0}
+.hero .note a{color:var(--hv);font-weight:700}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.part{display:flex;flex-direction:column;border:2px solid var(--line);border-radius:14px;padding:16px;background:var(--bg)}
+.part h3{font-size:26px;margin:2px 0 6px}.part h3 a{text-decoration:none}.part h3 a:hover{color:var(--hv)}
+.part p{font-size:15.5px;line-height:1.5;color:var(--mut);margin:0 0 12px}
+.part .go{margin-top:auto;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.go a{color:var(--hv);font-weight:700;text-decoration:none}.go a:hover{text-decoration:underline}
+.part .brand{min-height:16px}
+.feature{border:2px solid var(--line);border-radius:14px;padding:18px;margin-top:12px;background:var(--bg)}
+.fhead{display:flex;align-items:center;gap:14px;margin:6px 0 12px}.fhead img{width:64px;height:64px;border-radius:14px;flex:none}
+.feature h2{font-size:30px;line-height:1.05;margin:0}
+.feature p{font-size:17px;margin:0 0 10px}
+.facts{margin:0 0 16px;padding-left:20px}.facts li{margin:4px 0;font-size:16px}
+.latest{margin-top:8px}.latest a{display:block;padding:11px 0;border-bottom:1px solid var(--line);text-decoration:none}
+.latest b{display:block;font:700 21px/1.15 "Barlow Condensed",sans-serif}.latest a:hover b{color:var(--hv)}
+.latest small{color:var(--mut);font-size:13.5px}.latest a.all{border:0;color:var(--hv);font-weight:700}
+@media (max-width:640px){.parts{grid-template-columns:1fr}.hero h1{font-size:36px}.part .brand{min-height:0}}
+@media (max-width:420px){.hero h1{font-size:33px}.feature h2{font-size:26px}.fhead img{width:56px;height:56px}.hero .acts .btn{flex:1 1 100%}}
 </style>
 </head>
 <body>
 <header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">Workspace</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html">Journal</a></nav></header>
 <main>
-<h1 class="tag">TaskIAP · planning tools for construction projects</h1>
-<section class="pie" aria-label="Why it exists">
-<h2>A project's records, its model and its schedule, linked</h2>
+<section class="hero">
+<span class="brand">TaskIAP · planning tools for construction</span>
+<h1>A project's records, its model and its schedule, linked</h1>
 <p>TaskIAP keeps a project's requirements, RFIs, risks, commitments, work packages and meetings in one place, each linked to the others and to the parts of the model they concern. Xtrůd is the parametric model. The planning room is where the crews build the schedule, on their phones.</p>
 <p>I build these to make large projects easier to reason about. They are free to use.</p>
-<div class="acts"><a class="btn" href="/workspace/">Open the workspace →</a><a class="btn alt" href="/parametricIDE/#quickstart">Start a project in Xtrůd</a><a class="btn alt" href="/parametricIDE/plan.html#demo">Try the planning room</a><a class="btn alt" href="/download.html">Download it</a></div>
-<p class="small" style="color:var(--mut)">The workspace is a demonstration, not production software: it shows how the pieces connect, on a fictional portfolio.</p>
+<div class="acts"><a class="btn" href="/workspace/">Open the workspace →</a><a class="btn alt" href="/parametricIDE/#walkthrough">Walk through a model in Xtrůd</a></div>
+<p class="note">The workspace is a demonstration on a fictional portfolio, not production software. Blocked at work? <a href="/download.html">Download the site</a> and run it from a folder.</p>
 </section>
-<section class="boot newest" aria-label="Newest">
-<img src="/icons/parametricide-180.png" alt="" width="76" height="76">
-<div><span class="brand">New · <time datetime="2026-11-30">Nov 30, 2026</time></span>
-<h2>Xtrůd: parametric CAD with the schedule and the cost in the same file</h2>
-<p>The model is written as code. The same file holds the schedule, the estimate, the risks, the site location and who owns each piece of work, so changing a dimension updates the dates and the cost.</p>
-<div class="acts"><a class="btn" href="/parametricIDE/#walkthrough">Walk through the site offices →</a><a class="btn alt" href="/parametricIDE/">Open Xtrůd</a><a class="btn alt" href="/parametricIDE/layers.html">Roadmap</a></div></div>
-</section>
+<h2 class="sec">The three parts</h2>
+<div class="parts">
+<section class="part"><span class="brand">Records</span><h3><a href="/workspace/">Workspace</a></h3><p>RFIs, requirements, risks, commitments, work packages and meetings, each linked to the others, with a 6D view of the model.</p><div class="go"><a href="/workspace/">Open the workspace →</a></div></section>
+<section class="part"><span class="brand">New · <time datetime="2026-11-30">Nov 30</time></span><h3><a href="/parametricIDE/">Xtrůd</a></h3><p>Parametric CAD where the model is code. The same file holds the schedule, the estimate and the requirements, so a changed dimension moves the dates and the cost.</p><div class="go"><a href="/parametricIDE/#walkthrough">Walk through a model →</a><a href="/parametricIDE/#quickstart">Start a project</a></div></section>
+<section class="part"><span class="brand">Pull planning</span><h3><a href="/parametricIDE/plan.html">Planning room</a></h3><p>The crews plan together on their phones, around one screen. The plan goes back into the model.</p><div class="go"><a href="/parametricIDE/plan.html#demo">Try the demo room →</a></div></section>
+</div>
 <section class="feature">
 <span class="brand">Free PMP exam prep</span>
-<div class="fhead"><img src="/icons/pmp-field-drill-180.png" alt="" width="76" height="76"><h2>Nuclear Construction Management Bootcamp</h2></div>
-<p class="pitch">PMP exam practice, with every question set on one fictional Ontario nuclear project.</p>
+<div class="fhead"><img src="/icons/pmp-field-drill-180.png" alt="" width="64" height="64"><h2>Nuclear Construction Management Bootcamp</h2></div>
+<p>PMP exam practice, with every question set on one fictional Ontario nuclear project.</p>
 <ul class="facts">
-<li>375 questions: PMP practice in People, Process and Business Environment, plus construction, nuclear and Ontario safety</li>
+<li>375 questions: People, Process and Business Environment, plus construction, nuclear and Ontario safety</li>
 <li>A full mock exam: 180 questions in 240 minutes, the same as the PMP exam since July 2026</li>
 <li>A readiness score and a countdown to your exam date</li>
-<li>Field scenarios and hazard-spotting exercises</li>
 <li>No account. Works offline. Your progress stays on your device.</li>
 </ul>
 <div class="acts"><a class="btn" href="/pmp-field-drill/">Start the Bootcamp →</a><a class="btn alt" href="/pmp-field-drill/pmp-field-drill.html" download="nuclear-construction-management-bootcamp.html">Download (one file)</a></div>
 </section>
-<!--latest--><section class="latest"><h2>Latest from the journal</h2><a href="/notes/every-date-needs-a-because.html"><b>Write Down Why Each Date Is What It Is</b><small>Field notes · Nov 22, 2026</small></a><a href="/notes/empire-state-was-a-logistics-job.html"><b>Empire State Building: Deliveries by the Hour</b><small>Field notes · Nov 22, 2026</small></a><a href="/notes/report-darlington-refurbishment.html"><b>The Darlington Refurbishment</b><small>Reports · Nov 22, 2026</small></a><a class="all" href="/all.html">All posts →</a></section><!--/latest-->
+<!--latest--><section class="latest"><h2 class="sec">Latest from the journal</h2><a href="/notes/every-date-needs-a-because.html"><b>Write Down Why Each Date Is What It Is</b><small>Field notes · Nov 22, 2026</small></a><a href="/notes/empire-state-was-a-logistics-job.html"><b>Empire State Building: Deliveries by the Hour</b><small>Field notes · Nov 22, 2026</small></a><a href="/notes/report-darlington-refurbishment.html"><b>The Darlington Refurbishment</b><small>Reports · Nov 22, 2026</small></a><a class="all" href="/all.html">All posts →</a></section><!--/latest-->
 </main>
 <footer>TaskIAP. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
 </body>
