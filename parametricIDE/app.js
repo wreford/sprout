@@ -7,7 +7,7 @@ import { toUSDA, usdz } from "./usdz.js";
 import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
 import { RATE_LIST } from "./rates.js";
-import { estimateOf, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
+import { estimateOf, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
@@ -536,6 +536,9 @@ function estimatePanel() {
   $("#costTotal").textContent = money(e.total, c);
   // the total as a spread, where rates or allowances are ranges: P50, P80, the contingency between, what moves it most
   const sp = costSpread(e); estimated.spread = sp;
+  // what the number rests on, weighted by the cost each part of it carries
+  const rests = restsOn(e), SOURCE_COLOURS = { library: "#5aa9e6", "vendor quote": "#3fb8a6", historical: "#f2c14e", published: "#9b82d6", judgment: "#ef7f73", "not said": "#c9bfae" };
+  $("#costRests").innerHTML = `<h5>What the number rests on</h5><div class="restbar">${rests.map(r => `<i style="width:${(r.share * 100).toFixed(2)}%;background:${SOURCE_COLOURS[r.source] || "#8a8a8a"}" title="${esc(r.source)}: ${Math.round(r.share * 100)}%"></i>`).join("")}</div>` + rests.map(r => `<span class="restkey"><i style="background:${SOURCE_COLOURS[r.source] || "#8a8a8a"}"></i>${esc(r.source)} ${Math.round(r.share * 100)}%</span>`).join("");
   $("#costSpread").hidden = !sp; $("#costTotalSays").textContent = sp ? "Total, on likely numbers" : "Total";
   if (sp) { const top = sp.swings.slice(0, 5), widest = Math.max(1, ...top.map(w => w.swing));
     $("#costSpread").innerHTML = `<div class="pp"><span>P50 <b>${esc(money(sp.p50, c))}</b></span><span>P80 <b>${esc(money(sp.p80, c))}</b></span></div><p class="muted">Contingency ${esc(money(sp.contingency, c))} (${Math.round(sp.contingency / sp.p50 * 100)}%) takes it from a 50% to an 80% chance of staying within budget. Eight runs in ten land between ${esc(money(sp.p10, c))} and ${esc(money(sp.p90, c))}. ${sp.ranged} of the numbers are ranges and ${sp.risks.length} risk${sp.risks.length === 1 ? "" : "s"} may fire; the rest count as fixed.</p>` +

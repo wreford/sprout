@@ -895,6 +895,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     return { notes: PIDE.model.notes.length, worth: sp.risks.map(r => r.name + " " + r.expected).join(), p10: sp.p10, p90: sp.p90, finish: [s.dayISO(f.p10), s.dayISO(f.p90)] };
   });
   ok(!risky.notes && risky.worth === "wet weather 1500,late steel 500" && risky.p10 >= 1500 - 1e-6 && risky.p90 > 3500 && risky.finish.join() === "2027-03-10,2027-03-10", `risks: wet weather (half the time, $2,000 to $4,000) spreads the total from ${Math.round(risky.p10)} to ${Math.round(risky.p90)}; late steel (certain, 3 days on the pour) moves the finish to ${risky.finish[0]}`);
+  const rests = await page.evaluate(async () => {
+    PIDE.setCode('slab : part "Slab"\n  body : extrude [rect [4000, 3000], 200]\n  price : slab-on-grade-rate\nwall : part "Wall"\n  body : extrude [rect [4000, 200], 2400]\n  price : per-square-metre [60, source : "vendor quote"]\nfees : allowance ["design", 1000]\n');
+    await new Promise(r => setTimeout(r, 400)); PIDE.toggleEstimate(true); const t = document.querySelector("#costRests").innerText; PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return t;
+  });
+  ok(/library 6\d%/.test(rests) && /vendor quote 1\d%/.test(rests) && /not said 2\d%/.test(rests), "what the number rests on: the library's slab, the vendor's wall rate and the unsourced design fee, each as a share of the cost");
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {

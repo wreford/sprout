@@ -112,3 +112,12 @@ export function costSpread(e, runs = 5000, seed = 7) {
   const riskRows = risks.map(r => ({ name: r.what, chance: r.chance, low: r.cost[0], high: r.cost[1], saves: r.saves, expected: (r.saves ? -1 : 1) * r.chance * (r.cost[0] + r.cost[1]) / 2, days: r.days, on: r.on })).sort((a, b) => Math.abs(b.expected) - Math.abs(a.expected));
   return { risks: riskRows, runs, base, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), mean: totals.reduce((a, b) => a + b, 0) / runs, contingency: at(0.8) - at(0.5), swings, ranged: ranged.length };
 }
+
+// what the number rests on: the drawn work and the allowances, grouped by where each rate or sum came from, as shares
+// of the cost they carry ("not said" where the model does not say)
+export function restsOn(e) {
+  const by = new Map(), add = (k, v) => by.set(k || "not said", (by.get(k || "not said") || 0) + v);
+  for (const r of e.rows) add(r.source, r.amount); for (const l of e.lines) if (l.kind === "allowance") add(l.source, l.amount);
+  const total = [...by.values()].reduce((a, b) => a + b, 0) || 1;
+  return [...by].map(([source, amount]) => ({ source, amount, share: amount / total })).sort((a, b) => b.amount - a.amount);
+}
