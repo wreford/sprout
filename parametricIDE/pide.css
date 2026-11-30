@@ -226,6 +226,8 @@ table.api td{padding:6px 8px;border-top:1px solid var(--line);vertical-align:top
 table.api td:first-child{width:58%}
 code{font:12px var(--mono);color:#dcdcdc}
 .keys{display:flex;flex-wrap:wrap;gap:8px 16px;color:var(--fg2);font-size:12.5px}
+.faq details{border-bottom:1px solid var(--line)}.faq summary{cursor:pointer;padding:8px 2px;font-weight:600;font-size:13.5px}.faq summary:hover{color:var(--fg)}.faq p{margin:0 0 10px;padding:0 2px;color:var(--fg2);font-size:13px;line-height:1.5}.faq a{color:inherit;text-underline-offset:3px}
+#helpToc a{color:var(--fg2);text-underline-offset:3px}#helpToc a:hover{color:var(--fg)}
 kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px solid var(--line2);color:var(--fg)}
 .small{font-size:11.5px;color:var(--fg3)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:60;background:#f0f0f0;color:#141414;font-weight:600;font-size:12.5px;padding:8px 14px;border-radius:10px;box-shadow:0 10px 30px #00000077;transition:all .2s}
@@ -444,6 +446,10 @@ body:not(.playing) .playMark{display:none}
 /* what is new: a small card, once */
 #whatsNew{position:absolute;right:10px;bottom:40px;z-index:8;width:min(300px,calc(100% - 20px));padding:8px;border-radius:14px;background:#141414f2;border:1px solid #444;box-shadow:0 12px 30px #0006;color:#eee}
 #whatsNew[hidden]{display:none}
+/* a short window still shows the whole card: it scrolls rather than running off the top */
+#whatsNew{max-height:calc(100% - 56px);overflow-y:auto;overscroll-behavior:contain}
+#whatsNew .nh{position:sticky;top:-8px;z-index:1;background:#141414;margin:-8px -8px 0;padding:10px 14px 6px;border-radius:14px 14px 0 0}@media (max-width:900px){#whatsNew .nh{top:-4px;margin:-4px -4px 0;padding:6px 10px 4px}}
+@media (max-width:900px){#whatsNew{max-height:calc(100% - 140px)}}
 #whatsNew .nh{display:flex;justify-content:space-between;align-items:center;padding:2px 6px 6px;font:700 13px var(--sans)}#whatsNew .nh button{border:0;background:none;color:#aaa;font-size:14px}
 #whatsNew .ni{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:7px 8px;border:0;border-radius:9px;background:none;color:#fff;text-align:left;font:600 13px var(--sans)}
 #whatsNew .ni span{color:#a8a8a8;font-weight:500;font-size:11.5px}#whatsNew .ni:hover,#whatsNew .ni:focus{background:#ffffff14}

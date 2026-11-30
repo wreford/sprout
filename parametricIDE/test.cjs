@@ -59,6 +59,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // back a step takes the panel the tour opened away again
   await page.evaluate(n => PIDE.goStep(n - 2), steps); await page.waitForTimeout(100);
   ok(await page.evaluate(() => document.querySelector("#gantt").hidden), "back a step, the Gantt the tour opened closes");
+  // the cards read well: none says its own title over again, and the dot of the step on says so; a link shared from the
+  // walkthrough is to the model it walks through; F8 on the last step finishes, as Finish does
+  const cards = await page.evaluate(async () => { const m = await import("./models.js"), low = t => t.toLowerCase().replace(/<[^>]+>/g, "");
+    const twice = m.WALKTHROUGH.filter(s => { const t = low(s.title) + "."; return low(s.text).startsWith(t) && low(s.text).slice(t.length).trimStart().startsWith(low(s.title)); }).map(s => s.title);
+    const dots = [...document.querySelectorAll("#tourDots button")], current = dots.filter(d => d.getAttribute("aria-current") === "step").map(d => dots.indexOf(d));
+    const link = await PIDE.shareLink(); return { twice, current, link: link.split("#")[1].split("/")[0], featured: m.FEATURED, first: m.WALKTHROUGH[0].text }; });
+  await page.evaluate(n => PIDE.goStep(n - 1), steps); await page.waitForTimeout(100); await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press("F8"); await page.waitForTimeout(100);
+  const f8 = await page.evaluate(() => [document.querySelector("#tour").hidden, PIDE.step]);
+  ok(!cards.twice.length && cards.current.join() === String(steps - 2) && cards.link === cards.featured && /F8/.test(cards.first) && f8.join() === "true,-1",
+    `the walkthrough's cards don't repeat their titles${cards.twice.length ? ` (${cards.twice.join(", ")} do)` : ""}, the step on is marked, a link shared from it opens #${cards.link}, the first card says how to move on, and F8 on the last step finishes`);
   await page.evaluate(() => PIDE.closeTour());
 
   // ------------------------------------------------------------------ the hinge moves the arm
@@ -810,6 +821,29 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(pieces.q === 26 && pieces.amount === 13520 && /^26 pieces at/.test(pieces.said), `per-piece with a count: 13 panels in a part placed twice are ${pieces.q} pieces, ${pieces.amount}`);
   const news = await page.evaluate(async () => { PIDE.whatsNew(true); const card = document.querySelector("#whatsNew"), items = [...card.querySelectorAll(".ni b")].map(b => b.textContent); card.querySelector(".nh button").click(); return { items, shut: card.hidden }; });
   ok(news.items.length === 13 && news.items[0] === "Held to the codes" && news.items[2] === "Build it yourself" && news.items[3] === "One engine" && news.items[7] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
+  // the shell from the keyboard: Esc puts the What's-new card away; the ⋯ menu opens on its first item, the arrows move
+  // along it and Esc closes it back to ⋯; F1 opens the help, whose finder looks through the questions and the keys and
+  // says when nothing matches, and Esc leaves it even from the finder; the palette names the row the arrows are on
+  const keys = { };
+  await page.evaluate(() => { document.activeElement && document.activeElement.blur(); PIDE.whatsNew(true); });
+  await page.keyboard.press("Escape"); keys.newShut = await page.evaluate(() => document.querySelector("#whatsNew").hidden);
+  await page.evaluate(() => document.querySelector("#bMore").focus()); await page.keyboard.press("Enter"); await page.waitForTimeout(50);
+  keys.first = await page.evaluate(() => [!document.querySelector("#moreMenu").hidden, document.activeElement.closest("#moreMenu") && document.activeElement === [...document.querySelectorAll("#moreMenu button")].find(b => b.offsetParent)]);
+  await page.keyboard.press("ArrowDown"); keys.moved = await page.evaluate(() => document.activeElement.getAttribute("role") === "menuitem" && document.activeElement !== [...document.querySelectorAll("#moreMenu button")].find(b => b.offsetParent));
+  await page.keyboard.press("Escape"); keys.menuShut = await page.evaluate(() => [document.querySelector("#moreMenu").hidden, document.activeElement.id, document.querySelector("#bMore").getAttribute("aria-expanded")].join());
+  await page.keyboard.press("F1"); await page.waitForTimeout(100);
+  keys.help = await page.evaluate(async () => { const f = document.querySelector("#helpFind"), shown = () => [...document.querySelectorAll(".faq details, .keys > span, table.api tr")].filter(e => !e.hidden);
+    const out = { title: document.querySelector("#sheetTitle").textContent, questions: document.querySelectorAll(".faq details").length };
+    f.value = "units"; f.dispatchEvent(new Event("input")); out.units = shown().filter(e => e.tagName === "DETAILS" && e.open).map(e => e.querySelector("summary").textContent);
+    f.value = "requirements"; f.dispatchEvent(new Event("input")); out.rkey = shown().some(e => e.matches(".keys > span") && /requirements/.test(e.textContent));
+    f.value = "zzqx"; f.dispatchEvent(new Event("input")); out.none = !document.querySelector("#helpNone").hidden && shown().length === 0;
+    f.value = ""; f.dispatchEvent(new Event("input")); out.back = document.querySelector("#helpNone").hidden && shown().length > 50; f.focus(); return out; });
+  await page.keyboard.press("Escape"); keys.helpShut = await page.evaluate(() => document.querySelector("#sheet").hidden);
+  await page.keyboard.press("Control+k"); await page.waitForTimeout(50); await page.keyboard.press("ArrowDown");
+  keys.palette = await page.evaluate(() => { const i = document.querySelector("#palIn"), on = document.getElementById(i.getAttribute("aria-activedescendant")); return !!on && on.getAttribute("role") === "option" && on.getAttribute("aria-selected") === "true" && on.classList.contains("on") && on.dataset.i === "1"; });
+  await page.keyboard.press("Escape");
+  ok(keys.newShut && keys.first.join() === "true,true" && keys.moved && keys.menuShut === "true,bMore,false" && keys.help.title === "Help" && keys.help.questions >= 5 && keys.help.units.join() === "What units does it use?" && keys.help.rkey && keys.help.none && keys.help.back && keys.helpShut && keys.palette,
+    `from the keyboard: Esc puts What's new away; ⋯ opens on its first item, the arrows move, Esc closes it to ⋯; F1 opens Help with ${keys.help.questions} questions, its finder opens the one about units, finds the R key and says when nothing matches, and Esc leaves it from the finder; the palette names the row it is on ${JSON.stringify(keys)}`);
   // moving a package writes only its planned dates: by name when named, refused when they are not dates on its line,
   // and never its recorded started
   const moves = await page.evaluate(async () => {
