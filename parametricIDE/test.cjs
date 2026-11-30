@@ -1636,14 +1636,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const ids = [...document.querySelectorAll('#nav a[href^="#/"]')].map(a => a.getAttribute("href").slice(2));
     for (const id of ids) { location.hash = "#/" + id; await sl(120); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
     location.hash = "#/home"; await sl(150); out.attention = [...document.querySelectorAll(".att li")].map(l => l.querySelector(".chip b").textContent).slice(0, 4).join();
-    location.hash = "#/rfi/rfi-002"; await sl(200); const d = document.querySelector("#drawer").innerText; out.links = /requirement-201/.test(d) && /package-s01/.test(d) && /Linked from/.test(d);
+    location.hash = "#/rfi/rfi-002"; await sl(200); const d = document.querySelector("#drawer").innerText; out.links = /requirement-201/.test(d) && /design-package-structural-01/.test(d) && /Linked from/.test(d);
     location.hash = "#/actions"; await sl(150); document.querySelector('[data-act="new"]').click(); await sl(100); const f = document.querySelector(".modal form"); f.title.value = "Check the gate latch after the wind"; f.owner.value = "Marc Tremblay"; f.due.value = "2027-04-22"; f.requestSubmit(); await sl(200);
     out.kept = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.actions.some(a => a.title === "Check the gate latch after the wind");
     document.querySelector("#search").click(); await sl(50); const q = document.querySelector(".pal input"); q.value = "tiebacks"; q.dispatchEvent(new Event("input")); await sl(50); out.found = [...document.querySelectorAll(".pal .pi b")].map(b => b.textContent).join(" | "); document.querySelector(".modal").remove();
     location.hash = "#/model"; await sl(200); const op = window.open; window.open = () => null; document.querySelector('[data-show="Stair and Landing<1>"]').click(); window.open = op; out.focus = JSON.parse(localStorage.getItem("pide.focus") || "{}").names;
     localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("pide.focus"); return out; });
   ok(ws.apps >= 25 && ws.noted === ws.apps && !ws.empty.length && /requirement-101/.test(ws.attention) && ws.links && ws.kept && /Tiebacks under the neighbour/.test(ws.found) && ws.focus && ws.focus[0] === "Stair and Landing<1>",
-    `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; rfi-002 links to requirement-201 and is linked from package-s01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
+    `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; rfi-002 links to requirement-201 and is linked from design-package-structural-01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
   // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
   // record deleted and brought back, and a portfolio's project seen by the portfolio and not by another project
   const wsEd = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, D = () => document.querySelector("#drawer");
