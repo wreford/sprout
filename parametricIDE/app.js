@@ -533,8 +533,20 @@ $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r
 $("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}-estimate.csv`); toast("Estimate saved as a CSV"); };
 $("#costSprout").onclick = () => { save(new Blob([estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}-estimate.sp`); toast("Estimate saved as Sprout"); };
 
-// a package line with a new start and finish: the first two dates on the line are its start and finish
-const withDates = (line, start, finish) => { let n = 0; return line.replace(/\d{4}-\d{2}-\d{2}/g, m => n++ === 0 ? dayISO(start) : n === 2 ? dayISO(finish) : m); };
+// a package line with a new start and finish, or null when its dates are not written as dates there (given by a name,
+// say): the planned dates only, by name when they are named (start : …, finish : …), else the two right after the area.
+// started and finished, the days it really happened, are never touched here.
+function withDates(line, start, finish) {
+  const DATE = "\\d{4}-\\d{2}-\\d{2}";
+  if (/\bstart : |\bfinish : /.test(line)) {
+    const s = new RegExp(`(\\bstart : )(${DATE})`), f = new RegExp(`(\\bfinish : )(${DATE})`);
+    if (!s.test(line) || !f.test(line)) return null;
+    return line.replace(s, (m, a) => a + dayISO(start)).replace(f, (m, a) => a + dayISO(finish));
+  }
+  const m = new RegExp(`(package \\[\\s*(?:"(?:[^"\\\\]|\\\\.)*"|[\\w-]+)\\s*,\\s*)(${DATE})(\\s*,\\s*)(${DATE})`).exec(line);
+  if (!m) return null;
+  return line.slice(0, m.index) + m[1] + dayISO(start) + m[3] + dayISO(finish) + line.slice(m.index + m[0].length);
+}
 
 // ---- the Gantt chart: the packages in build order on a calendar, under the model. Drag a bar to move a package,
 // drag its right end to make it longer or shorter: the dates are written into the code. Click the calendar to see
@@ -572,7 +584,7 @@ function ganttDay(day) { planAt.day = Math.max(sched.first, Math.min(sched.last,
 function moveDates(name, start, finish) {
   const p = sched.by.get(name); if (!p || finish < start) return false;
   const lines = editor.code.split("\n"), k = p.line - 1; if (!lines[k]) return false;
-  const next = withDates(lines[k], start, finish); if (next === lines[k]) return false;
+  const next = withDates(lines[k], start, finish); if (next === null) { toast(`${name}'s dates are not written as dates on its line, so they are left as they are`); drawGantt(); return false; } if (next === lines[k]) return false;
   lines[k] = next; editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); return true;
 }
 $("#ganttBody").addEventListener("pointerdown", e => {
@@ -630,8 +642,8 @@ async function planImport(file) {
   const { changes, unmatched: missing } = matchUp(pl, acts), unmatched = missing.filter(a => !gateNamed.has(plainName(a.id)) && !gateNamed.has(plainName(a.name)));
   const lines = editor.code.split("\n"); let moved = 0;
   for (const c of changes) {
-    if (!c.moved) continue; const k = c.line - 1;
-    lines[k] = withDates(lines[k], c.start, c.finish);
+    if (!c.moved) continue; const k = c.line - 1, next = withDates(lines[k], c.start, c.finish);
+    if (next === null) continue; lines[k] = next;
     for (const [key, v] of [["started", c.started], ["finished", c.finished]]) {
       const has = new RegExp(`(${key} : )(\\d{4}-\\d{2}-\\d{2}|false)`);
       if (has.test(lines[k])) lines[k] = lines[k].replace(has, (m, a) => a + (v === null ? "false" : dayISO(v)));

@@ -793,6 +793,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(pieces.q === 26 && pieces.amount === 13520 && /^26 pieces at/.test(pieces.said), `per-piece with a count: 13 panels in a part placed twice are ${pieces.q} pieces, ${pieces.amount}`);
   const news = await page.evaluate(async () => { PIDE.whatsNew(true); const card = document.querySelector("#whatsNew"), items = [...card.querySelectorAll(".ni b")].map(b => b.textContent); card.querySelector(".nh button").click(); return { items, shut: card.hidden }; });
   ok(news.items.length === 5 && news.items[0] === "Walk in it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
+  // moving a package writes only its planned dates: by name when named, refused when they are not dates on its line,
+  // and never its recorded started
+  const moves = await page.evaluate(async () => {
+    const base = 'block : part "Block"\n  body : extrude [rect [100, 100], 100]\nfirst-day : 2027-03-01\nsite : assembly "Site"\n  one : add block\n';
+    PIDE.setCode(base + '  named : package ["A", finish : 2027-03-05, start : 2027-03-01, started : 2027-03-01]\n  given : package ["A", first-day, 2027-03-09, started : 2027-03-01]\n  plain : package ["A", 2027-03-08, 2027-03-12, started : 2027-03-08]   -- from 2027-01-01\n');
+    await new Promise(r => setTimeout(r, 400)); const by = n => PIDE.schedule.by.get(n), line = n => PIDE.code.split("\n").find(l => l.startsWith("  " + n + " :"));
+    const a = PIDE.moveDates("named", by("named").start + 1, by("named").finish + 1); await new Promise(r => setTimeout(r, 300));
+    const b = PIDE.moveDates("given", by("given").start + 1, by("given").finish + 1); await new Promise(r => setTimeout(r, 300));
+    const c = PIDE.moveDates("plain", by("plain").start + 7, by("plain").finish + 7); await new Promise(r => setTimeout(r, 300));
+    const out = { a, b, c, named: line("named"), given: line("given"), plain: line("plain"), broken: !!PIDE.broken }; localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(moves.a && /finish : 2027-03-06, start : 2027-03-02, started : 2027-03-01/.test(moves.named) && !moves.b && /first-day, 2027-03-09, started : 2027-03-01/.test(moves.given) && moves.c && /2027-03-15, 2027-03-19, started : 2027-03-08\]   -- from 2027-01-01$/.test(moves.plain) && !moves.broken,
+    "moving a package writes only its planned dates: by name when named, the two after the area otherwise, never started or a date in a comment; dates given by a name are left alone");
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {
