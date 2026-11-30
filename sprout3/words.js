@@ -201,6 +201,47 @@ const EVERY_WORDS = { kind: none(kindOf),
   then: one((v, f) => callCell(f, v)), tap: one((v, f) => (callCell(f, v), v)) };
 // Ruby's name for frequencies (decision 141)
 LIST_WORDS.tally = LIST_WORDS.frequencies;
+// ---- for engineering and estimating (November 2026): the statistics a plan or a cost needs, running totals for an
+// S-curve, a table to read between its rows, and a solver for "what x gives this?"
+const sortedNumbers = (xs, word) => { const ns = numbersOf(xs, word); return ns ? ns.slice().sort((a, b) => a - b) : false; };
+const quantile = (ns, q) => { if (!ns.length) return false; const at = (ns.length - 1) * q, lo = Math.floor(at), hi = Math.ceil(at); return ns[lo] + (ns[hi] - ns[lo]) * (at - lo); };
+Object.assign(LIST_WORDS, {
+  // the middle value (the mean of the two middle ones for an even count)
+  median: none(xs => { const ns = sortedNumbers(xs, "median"); return ns ? quantile(ns, 0.5) : false; }),
+  // xs percentile 80: the value 80% of them are at or below (linear between neighbours, as spreadsheets do)
+  percentile: one((xs, p) => { const ns = sortedNumbers(xs, "percentile"), q = I.requireNumber(p); return ns ? quantile(ns, Math.max(0, Math.min(100, q)) / 100) : false; }),
+  // the sample standard deviation
+  stdev: none(xs => { const ns = numbersOf(xs, "stdev"); if (!ns || ns.length < 2) return false; const m = ns.reduce((a, b) => a + b, 0) / ns.length; return Math.sqrt(ns.reduce((a, b) => a + (b - m) ** 2, 0) / (ns.length - 1)); }),
+  // the running total: [1, 2, 3] running-total is [1, 3, 6] (an S-curve from spend by week)
+  "running-total": none(xs => { const ns = numbersOf(xs, "running-total"); if (!ns) return false; let t = 0; return list(ns.map(n => t += n)); }),
+  // the sum of what a cell gives for each: lines sum-by [l | l amount]
+  "sum-by": one((xs, f) => { let t = 0; for (const v of items(xs)) { const n = callCell(f, v); if (typeof n !== "number") return notUnderstood(n, "sum-by"); t += n; } return t; }),
+  // values weighted-mean weights: each value counted by its weight
+  "weighted-mean": one((xs, ws) => { const a = numbersOf(xs, "weighted-mean"), b = numbersOf(ws, "weighted-mean"); if (!a || !b || a.length !== b.length) return false; const w = b.reduce((s, x) => s + x, 0); return w ? a.reduce((s, x, i) => s + x * b[i], 0) / w : false; }),
+  // a table of [x, y] rows read at an x, straight between the rows on either side (and held at the ends)
+  interpolate: one((rows, x) => {
+    const t = items(rows).map(r => partsOf(r)).filter(r => typeof r[0] === "number" && typeof r[1] === "number").sort((p, q) => p[0] - q[0]), v = I.requireNumber(x);
+    if (!t.length) return false; if (v <= t[0][0]) return t[0][1]; if (v >= t[t.length - 1][0]) return t[t.length - 1][1];
+    for (let i = 1; i < t.length; i++) if (v <= t[i][0]) { const [x0, y0] = t[i - 1], [x1, y1] = t[i]; return y0 + (y1 - y0) * (v - x0) / (x1 - x0); }
+    return false;
+  }),
+  // a cell solved for a target: [x | x * x] solve [2, from : 0, to : 10] is the x between from and to where the cell
+  // gives 2 (bisection, to a millionth of the range); false when the cell doesn't cross the target there
+  solve: one((f, args) => {
+    const target = isCell(args) ? partsOf(args)[0] : args, from = isCell(args) && args.field("from") !== I.UNSET ? args.field("from") : 0, to = isCell(args) && args.field("to") !== I.UNSET ? args.field("to") : 1000;
+    const g = x => { const y = callCell(f, x); if (typeof y !== "number") throw new Error("solve: the cell should give a number, not " + I.formatValue(y)); return y - target; };
+    let a = I.requireNumber(from), b = I.requireNumber(to), ga = g(a), gb = g(b);
+    if (ga === 0) return a; if (gb === 0) return b; if (ga * gb > 0) return false;
+    for (let k = 0; k < 200 && Math.abs(b - a) > Math.abs(to - from) * 1e-9; k++) { const m = (a + b) / 2, gm = g(m); if (gm === 0) return m; if (ga * gm < 0) { b = m; gb = gm; } else { a = m; ga = gm; } }
+    return (a + b) / 2;
+  }),
+});
+Object.assign(NUMBER_WORDS, {
+  // 1234 round-to 50 is 1250: to the nearest step (a module, a bar spacing, a cent)
+  "round-to": one((a, step) => { const k = I.requireNumber(step); return k ? Math.round(a / k) * k : a; }),
+  // a lerp [b, t]: from a toward b by the share t (0 is a, 1 is b)
+  lerp: one((a, bt) => { const [b, t] = argumentsOf(bt, 2); return a + (b - a) * t; }),
+});
 
 S.install({ methods: { cell: LIST_WORDS, text: TEXT_WORDS, number: NUMBER_WORDS, every: EVERY_WORDS } });
 

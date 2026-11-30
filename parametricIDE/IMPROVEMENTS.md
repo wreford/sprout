@@ -147,3 +147,32 @@ U97. Escape while dragging a box onto a face takes the half-drawn box out.
 U98. Rebuild's tooltip says how long the last rebuild took.
 U99. History's Save now says that Ctrl+S saves too.
 U100. New in Xtrůd shows Find anything (Ctrl+K and >), opening the finder with the commands listed.
+
+## Ten each, tiny to big (the owner, 30 November)
+
+### Sprout (sprout3/words.js; 378 tests)
+S1. `1234 round-to 50` is 1250: to the nearest step (a module, a bar spacing, a cent).
+S2. `10 lerp [20, 0.25]` is 12.5: part of the way from one number to another.
+S3. `median`: the middle value.
+S4. `xs percentile 80`: the value 80% are at or below, between neighbours as spreadsheets do.
+S5. `stdev`: the sample standard deviation.
+S6. `running-total`: [1, 2, 3] gives [1, 3, 6], an S-curve from spend by week.
+S7. `sum-by [l | l amount]`: the sum of what a cell gives for each.
+S8. `values weighted-mean weights`.
+S9. `table interpolate x`: a table of [x, y] rows read between its rows (held at the ends), for charts and code tables.
+S10. `[x | x * x] solve [2, from : 0, to : 10]`: the x that gives the target (bisection), or false if it never crosses:
+     "what size gives this?" in one word.
+
+### Xtrůd features
+X1. Measure gives metres as well past 10 m.
+X2. Boss and Cut take a hexagon (across corners), for nuts and bolt heads.
+X3. Hole Wizard makes a tapped hole: the tap drill and a modelled internal thread, ISO metric coarse pitch by size.
+X4. Linear Pattern takes a second direction: a grid of holes in one feature.
+X5. Fillet and Chamfer can take all edges.
+X6. Mirror in the PropertyManager: the last feature or the whole body, across any of the three planes.
+X7. Revolve in the PropertyManager: a ring or a disc from an inner radius, wall, height and angle; or cut in.
+X8. Edit Feature reopens linear and circular patterns and mirrors with their settings.
+X9. New Part can be turned as it is placed.
+X10. Undo and Redo for everything the commands do (the PropertyManager, drawing and moving in the view, Duplicate,
+     library parts, viewpoints, anchoring, approving clashes, split and join): Ctrl+Z and Ctrl+Shift+Z outside the
+     code, and in the code menu. A cancelled command leaves no step.

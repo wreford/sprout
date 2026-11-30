@@ -558,5 +558,16 @@ ok("hot-swap takes a changed start value", g.state.field("height") === 99);
 }
 
 { const known = S.knownWords(); ok("knownWords has globals and methods", ["print", "collect", "clock", "pad-left", "atan2", "cond"].every(w => known.has(w))); }
+// engineering and estimating words (November 2026)
+ok("round-to", val("1234 round-to 50") === "1250");
+ok("lerp", val("10 lerp [20, 0.25]") === "12.5");
+ok("median", val("[3, 1, 2] median") === "2" && val("[1, 2, 3, 4] median") === "2.5");
+ok("percentile", val("[1, 2, 3, 4, 5, 6, 7, 8, 9, 10] percentile 80") === "8.2");
+ok("stdev", val("[2, 4, 4, 4, 5, 5, 7, 9] stdev").startsWith("2.138"));
+ok("running-total", val("[1, 2, 3] running-total") === "[1, 3, 6]");
+ok("sum-by", val("[1, 2, 3] sum-by [x | x * 2]") === "12");
+ok("weighted-mean", val("[10, 20] weighted-mean [1, 3]") === "17.5");
+ok("interpolate", val("[[0, 0], [10, 100]] interpolate 2.5") === "25" && val("[[0, 0], [10, 100]] interpolate 20") === "100");
+ok("solve", val("[x | x * x] solve [2, from : 0, to : 10]").startsWith("1.41421") && val("[x | x * x] solve [-1, from : 0, to : 10]") === "false");
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

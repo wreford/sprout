@@ -1339,6 +1339,24 @@ function pickFace(hit) {
   else statusFace(f);
 }
 function statusFace(f) { toast(`Picked the ${f.words}: Boss, Cut or Hole go here`); }
+// ===================================================================== undo and redo for what the commands do
+// Each command that changes the code (the PropertyManager, drawing and moving in the view, Duplicate, a library part,
+// a viewpoint, anchoring, approving a clash, converting a file, split and join) marks an undo point first. Ctrl+Z and
+// Ctrl+Shift+Z (or Ctrl+Y) step back and forward through them when the focus is not in the code, whose own typing has
+// the browser's undo. Each model keeps its own, and opening another clears them.
+const undoStack = [], redoStack = [];
+function undoPoint(label) { undoStack.push({ code: editor.code, label }); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; }
+function stepUndo(back = true) {
+  const from = back ? undoStack : redoStack, to = back ? redoStack : undoStack, p = from.pop(); if (!p) { toast(back ? "Nothing to undo" : "Nothing to redo"); return false; }
+  to.push({ code: editor.code, label: p.label }); editor.setCode(p.code); store.set("pide.code." + doc.id, editor.code); rebuild();
+  toast(`${back ? "Undone" : "Redone"}: ${p.label}`); return true;
+}
+addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || pm) return;
+  const k = e.key.toLowerCase();
+  if (k === "z" && !e.shiftKey && undoStack.length) { e.preventDefault(); stepUndo(true); }
+  else if ((k === "z" && e.shiftKey) || k === "y") { if (redoStack.length) { e.preventDefault(); stepUndo(false); } }
+});
 // ===================================================================== building, as SolidWorks has it
 // Pick a face in the view, choose a command, and set it in the PropertyManager: the feature is written into the
 // part's code as you go and the model rebuilt, so what you see is what OK keeps; Cancel takes it out again. Where it
@@ -1363,26 +1381,36 @@ function defaultFace() {
   return { part: name, partIndex: p.index, plane: "top", off: r1(top), at: [0, 0], out: 1, words: `top of ${name} (pick a face to put it elsewhere)` };
 }
 const onText = f => `${f.plane}${f.off ? (f.off > 0 ? ` + ${f.off}` : ` - ${-f.off}`) : ""}`;
-const shapeText = v => v.shape === "circle" ? `circle [${r1(v.d / 2)}, at : [${v.u}, ${v.v}]]` : v.shape === "slot" ? `slot [${v.w}, ${v.h}, at : [${v.u}, ${v.v}]]` : `rect [${v.w}, ${v.h}, at : [${v.u}, ${v.v}]]`;
+const shapeText = v => v.shape === "hex" ? `polygon [6, ${r1(v.d / 2)}, at : [${v.u}, ${v.v}]]` : v.shape === "circle" ? `circle [${r1(v.d / 2)}, at : [${v.u}, ${v.v}]]` : v.shape === "slot" ? `slot [${v.w}, ${v.h}, at : [${v.u}, ${v.v}]]` : `rect [${v.w}, ${v.h}, at : [${v.u}, ${v.v}]]`;
 const freeName = (base, lines) => { const taken = new Set(lines.map(l => (/^\s*([\w-]+)\s*:/.exec(l) || [])[1])); let n = 1; while (taken.has(`${base}-${n}`)) n++; return `${base}-${n}`; };
 const lastFeature = (lines, from, to) => { let f = null; for (let i = from; i < to; i++) { const m = /^\s+([\w-]+)\s*:\s*(extrude|cut|hole|revolve)\b/.exec(lines[i]); if (m) f = m[1]; } return f; };
-const SHAPE = [["rect", "Rectangle"], ["circle", "Circle"], ["slot", "Slot"]];
+// a tapped hole, ISO metric coarse: the tap drill (the size less the pitch), then the thread cut in it
+const PITCH = { 3: 0.5, 4: 0.7, 5: 0.8, 6: 1, 8: 1.25, 10: 1.5, 12: 1.75, 14: 2, 16: 2, 20: 2.5, 24: 3, 30: 3.5, 36: 4 };
+function tappedHole(n, v, f) {
+  const d = Math.round(v.d), p = PITCH[d] || +(d * 0.15).toFixed(2), len = v.through ? Math.max(5, Math.round(d * 2)) : v.depth;
+  return `${n} : hole [[${v.u}, ${v.v}], ${r1(d - p)}, on : ${onText(f)}${v.through ? "" : `, depth : ${v.depth}`}]\n  ${n}-tap : thread [[${v.u}, ${v.v}], ${d}, ${p}, ${len}, on : ${onText(f)}, internal : true]`;
+}
+const SHAPE = [["rect", "Rectangle"], ["circle", "Circle"], ["slot", "Slot"], ["hex", "Hexagon (across corners)"]];
 const MAKE = {
   extrude: { title: "Boss-Extrude", base: "boss", fields: f => [["shape", "Shape", SHAPE, "rect"], ["w", "Width", 40], ["h", "Height", 30], ["d", "Diameter", 30], ["depth", "Depth", 20], ["u", "Across", f.at[0]], ["v", "Up", f.at[1]], ["flip", "Reverse direction", false]],
     line: (n, v, f) => `${n} : extrude [${shapeText(v)}, ${v.depth}, on : ${onText(f)}${(f.out < 0) !== !!v.flip ? ", reverse : true" : ""}]` },
   cut: { title: "Cut-Extrude", base: "cut", fields: f => [["shape", "Shape", SHAPE, "circle"], ["w", "Width", 20], ["h", "Height", 10], ["d", "Diameter", 20], ["through", "Through all", true], ["depth", "Depth", 10], ["u", "Across", f.at[0]], ["v", "Up", f.at[1]], ["flip", "Reverse direction", false]],
     line: (n, v, f) => `${n} : cut [${shapeText(v)}${v.through ? "" : `, depth : ${v.depth}`}, on : ${onText(f)}${(f.out < 0) !== !!v.flip ? ", reverse : true" : ""}]` },
-  hole: { title: "Hole Wizard", base: "hole", fields: f => [["d", "Diameter", 10], ["through", "Through all", true], ["depth", "Depth", 15], ["cb", "Counterbore", false], ["cbd", "Counterbore diameter", 18], ["cbh", "Counterbore depth", 5], ["u", "Across", f.at[0]], ["v", "Up", f.at[1]]],
-    line: (n, v, f) => `${n} : hole [[${v.u}, ${v.v}], ${v.d}, on : ${onText(f)}${v.through ? "" : `, depth : ${v.depth}`}${v.cb ? `, counterbore : [${v.cbd}, ${v.cbh}]` : ""}]` },
-  fillet: { title: "Fillet", base: "fillet", fields: () => [["edges", "Edges", [["|Y", "Upright edges"], [">Y", "Top edges"], ["<Y", "Bottom edges"], ["|X", "Edges along X"], ["|Z", "Edges along Z"]], "|Y"], ["r", "Radius", 3]],
+  hole: { title: "Hole Wizard", base: "hole", fields: f => [["d", "Diameter", 10], ["tap", "Tapped (metric coarse; the diameter is the thread's)", false], ["through", "Through all", true], ["depth", "Depth", 15], ["cb", "Counterbore", false], ["cbd", "Counterbore diameter", 18], ["cbh", "Counterbore depth", 5], ["u", "Across", f.at[0]], ["v", "Up", f.at[1]]],
+    line: (n, v, f) => v.tap ? tappedHole(n, v, f) : `${n} : hole [[${v.u}, ${v.v}], ${v.d}, on : ${onText(f)}${v.through ? "" : `, depth : ${v.depth}`}${v.cb ? `, counterbore : [${v.cbd}, ${v.cbh}]` : ""}]` },
+  fillet: { title: "Fillet", base: "fillet", fields: () => [["edges", "Edges", [["|Y", "Upright edges"], [">Y", "Top edges"], ["<Y", "Bottom edges"], ["|X", "Edges along X"], ["|Z", "Edges along Z"], ["all", "All edges"]], "|Y"], ["r", "Radius", 3]],
     line: (n, v) => `${n} : fillet [${JSON.stringify(v.edges)}, ${v.r}]` },
-  chamfer: { title: "Chamfer", base: "chamfer", fields: () => [["edges", "Edges", [[">Y", "Top edges"], ["|Y", "Upright edges"], ["<Y", "Bottom edges"], ["|X", "Edges along X"], ["|Z", "Edges along Z"]], ">Y"], ["r", "Distance", 2]],
+  chamfer: { title: "Chamfer", base: "chamfer", fields: () => [["edges", "Edges", [[">Y", "Top edges"], ["|Y", "Upright edges"], ["<Y", "Bottom edges"], ["|X", "Edges along X"], ["|Z", "Edges along Z"], ["all", "All edges"]], ">Y"], ["r", "Distance", 2]],
     line: (n, v) => `${n} : chamfer [${JSON.stringify(v.edges)}, ${v.r}]` },
-  lpattern: { title: "Linear Pattern", base: "pattern", needs: "feature", fields: () => [["dir", "Direction", [["x", "Along X"], ["z", "Along Z"], ["y", "Along Y"]], "x"], ["count", "Copies", 3], ["gap", "Spacing", 30]],
-    line: (n, v, f) => `${n} : pattern [${f.feature}, ${v.dir}, ${Math.max(1, Math.round(v.count))}, ${v.gap}]` },
+  lpattern: { title: "Linear Pattern", base: "pattern", needs: "feature", fields: () => [["dir", "Direction", [["x", "Along X"], ["z", "Along Z"], ["y", "Along Y"]], "x"], ["count", "Copies", 3], ["gap", "Spacing", 30], ["dir2", "Second direction", [["none", "None"], ["z", "Along Z"], ["x", "Along X"], ["y", "Along Y"]], "none"], ["count2", "Copies the second way", 2], ["gap2", "Spacing the second way", 30]],
+    line: (n, v, f) => `${n} : pattern [${f.feature}, ${v.dir}, ${Math.max(1, Math.round(v.count))}, ${v.gap}${v.dir2 && v.dir2 !== "none" ? `, second-direction : ${v.dir2}, second-count : ${Math.max(1, Math.round(v.count2))}, second-spacing : ${v.gap2}` : ""}]` },
   cpattern: { title: "Circular Pattern", base: "ring", needs: "feature", fields: () => [["axis", "Axis", [["y", "About Y"], ["x", "About X"], ["z", "About Z"]], "y"], ["count", "Copies", 6]],
     line: (n, v, f) => `${n} : circular [${f.feature}, ${v.axis}, ${Math.max(1, Math.round(v.count))}]` },
   insert: { title: "Insert Component", base: "c", top: true, comp: true, fields: f => [["of", "Part", (model ? model.parts : []).map(p => [partCodeName(p), p.name]).filter(x => x[0]), (model && model.parts.length ? partCodeName(model.parts[model.parts.length - 1]) : "")], ["x", "X", (f.world || [0, 0, 0])[0]], ["y", "Y", (f.world || [0, 0, 0])[1]], ["z", "Z", (f.world || [0, 0, 0])[2]], ["turn", "Turn about Y (°)", 0]] },
+  mirror: { title: "Mirror", base: "mirror", fields: () => [["what", "Mirror", [["feature", "The last feature"], ["body", "The whole body"]], "feature"], ["across", "Across", [["side", "Right plane (side to side)"], ["front", "Front plane (front to back)"], ["top", "Top plane (up and down)"]], "side"]],
+    line: (n, v, f) => v.what === "body" || !f.feature ? `${n} : mirror-body [across : ${v.across}]` : `${n} : mirror [${f.feature}, across : ${v.across}]` },
+  revolve: { title: "Revolve", base: "turn", fields: () => [["r", "Inner radius", 20], ["w", "Wall", 10], ["h", "Height", 40], ["a", "Angle (°)", 360], ["cut", "Cut it in", false]],
+    line: (n, v) => `${n} : ${v.cut ? "revolve-cut" : "revolve"} [rect [${v.w}, ${v.h}, at : [${r1(v.r + v.w / 2)}, ${r1(v.h / 2)}]]${+v.a === 360 ? "" : `, angle : ${v.a}`}]` },
   shell: { title: "Shell", base: "shell", fields: () => [["t", "Wall thickness", 3], ["open", "Open face", [["top", "Top"], ["bottom", "Bottom"], ["front", "Front"], ["back", "Back"], ["left", "Left"], ["right", "Right"], ["none", "None (closed)"]], "top"]],
     line: (n, v) => `${n} : shell [${v.t}${v.open === "top" ? "" : `, open : ${v.open === "none" ? "[]" : `["${v.open}"]`}`}]` },
   draft: { title: "Draft", base: "draft", fields: () => [["a", "Angle (°)", 3]], line: (n, v) => `${n} : draft [${v.a}]` },
@@ -1392,7 +1420,7 @@ const MAKE = {
     line: (n, v) => `${n} : ${v.cut ? "sweep-cut" : "sweep"} [circle ${r1(v.d / 2)}, [[0, 0, 0], [0, ${v.a}, 0], [${v.b}, ${v.a}, 0], [${v.b}, ${v.a}, ${v.c}]]]` },
   rib: { title: "Rib", base: "rib", fields: () => [["t", "Thickness", 6], ["x1", "From across", 10], ["y1", "From up", 60], ["x2", "To across", 90], ["y2", "To up", 10]],
     line: (n, v) => `${n} : rib [[${v.x1}, ${v.y1}], [${v.x2}, ${v.y2}], ${v.t}]` },
-  part: { title: "New Part", base: "part", top: true, fields: f => [["title", "Name", "Block"], ["shape", "Shape", [["rect", "Box"], ["circle", "Cylinder"]], "rect"], ["w", "Width", 100], ["h", "Length", 60], ["d", "Diameter", 60], ["depth", "Height", 40], ["colour", "Colour", [["#9aa3ad", "Steel grey"], ["#c8a165", "Timber"], ["#d14b3f", "Red"], ["#3f6fa8", "Blue"], ["#e2e2e2", "White"]], "#9aa3ad"]] },
+  part: { title: "New Part", base: "part", top: true, fields: f => [["title", "Name", "Block"], ["shape", "Shape", [["rect", "Box"], ["circle", "Cylinder"]], "rect"], ["w", "Width", 100], ["h", "Length", 60], ["d", "Diameter", 60], ["depth", "Height", 40], ["turn", "Turn about Y (°)", 0], ["colour", "Colour", [["#9aa3ad", "Steel grey"], ["#c8a165", "Timber"], ["#d14b3f", "Red"], ["#3f6fa8", "Blue"], ["#e2e2e2", "White"]], "#9aa3ad"]] },
 };
 // Edit Feature: a boss, cut, hole, fillet or chamfer written in the PropertyManager's way opens in it again, with
 // its numbers; anything else is edited in the code (and says so)
@@ -1415,6 +1443,12 @@ function readFeature(line) {
   if (m) return { kind: "thread", name: m[1], values: { u: +m[2], v: +m[3], d: +m[4], pitch: +m[5], len: +m[6], internal: !!m[10] }, f: face(m[7], m[8], m[9]) };
   m = new RegExp(`^\\s+([\\w-]+) : rib \\[\\[${NUM}, ${NUM}\\], \\[${NUM}, ${NUM}\\], ${NUM}\\]\\s*$`).exec(line);
   if (m) return { kind: "rib", name: m[1], values: { x1: +m[2], y1: +m[3], x2: +m[4], y2: +m[5], t: +m[6] }, f: face("front") };
+  m = /^\s+([\w-]+) : pattern \[([\w-]+), ([xyz]), (\d+), (-?[\d.]+)(?:, second-direction : ([xyz]), second-count : (\d+), second-spacing : (-?[\d.]+))?\]\s*$/.exec(line);
+  if (m) return { kind: "lpattern", name: m[1], values: { dir: m[3], count: +m[4], gap: +m[5], dir2: m[6] || "none", count2: m[7] ? +m[7] : 2, gap2: m[8] ? +m[8] : 30 }, f: { ...face("top"), feature: m[2] } };
+  m = /^\s+([\w-]+) : circular \[([\w-]+), ([xyz]), (\d+)\]\s*$/.exec(line);
+  if (m) return { kind: "cpattern", name: m[1], values: { axis: m[3], count: +m[4] }, f: { ...face("top"), feature: m[2] } };
+  m = /^\s+([\w-]+) : mirror(-body)? \[(?:([\w-]+), )?across : (side|front|top)\]\s*$/.exec(line);
+  if (m) return { kind: "mirror", name: m[1], values: { what: m[2] ? "body" : "feature", across: m[4] }, f: { ...face("top"), feature: m[3] } };
   m = /^\s+([\w-]+) : (fillet|chamfer) \[("[^"]*"), (-?[\d.]+)\]\s*$/.exec(line);
   if (m) return { kind: m[2], name: m[1], values: { edges: JSON.parse(m[3]), r: +m[4] }, f: face("top") };
   return null;
@@ -1436,11 +1470,13 @@ function startBuild(kind, hit, edit) {
   if (!f && !cmd.top) { toast("Make a part first: New Part"); return; }
   f = f ? { ...f } : { plane: "top", off: 0, at: [0, 0], out: 1, words: "the origin" };
   const lines = editor.code.split("\n");
-  if (cmd.needs === "feature") {
+  if (kind === "mirror" && f.part) { const ls = editor.code.split("\n"), pl = ls.findIndex(l => new RegExp(`^${f.part}\\s*:\\s*part\\b`).test(l)), b = pl >= 0 && partBlock(ls, pl); f = { ...f, feature: b && lastFeature(ls, b.from, b.to) }; }
+  if (cmd.needs === "feature" && !(edit && f.feature)) {
     const pl = lines.findIndex(l => new RegExp(`^${f.part}\\s*:\\s*part\\b`).test(l)), b = pl >= 0 && partBlock(lines, pl);
     f.feature = b && lastFeature(lines, b.from, b.to); if (!f.feature) { toast(`${f.part} has no boss, cut or hole to repeat yet`); return; }
   }
   const values = {}; for (const [k, , a, b] of cmd.fields(f)) values[k] = Array.isArray(a) ? b : a;
+  undoPoint(edit ? `${cmd.title} edited` : cmd.title);
   if (edit) Object.assign(values, edit.values);
   let before = editor.code; if (edit) { const ls = before.split("\n"); ls.splice(edit.line - 1, 1); before = ls.join("\n"); }
   pm = { kind, cmd, f, values, before, name: edit ? edit.name : freeName(cmd.base, lines), at: edit ? edit.line - 1 : null, was: edit ? editor.code : null };
@@ -1461,7 +1497,8 @@ function startBuild(kind, hit, edit) {
 }
 // only the fields that matter for the choices made (a circle has a diameter, not a width)
 function showFields() {
-  const v = pm.values, hide = { w: v.shape === "circle", h: v.shape === "circle", d: v.shape && v.shape !== "circle", depth: v.through === true && pm.kind !== "part", cbd: !v.cb, cbh: !v.cb };
+  const v = pm.values, round = v.shape === "circle" || v.shape === "hex", none2 = !v.dir2 || v.dir2 === "none";
+  const hide = { w: round, h: round, d: v.shape && !round, depth: v.through === true && pm.kind !== "part", cbd: !v.cb || !!v.tap, cbh: !v.cb || !!v.tap, cb: !!v.tap, count2: none2, gap2: none2 };
   for (const el of document.querySelectorAll("#pmFields label.f")) el.hidden = !!hide[el.dataset.k];
 }
 // the feature written into the code as it stands, replacing what the last change wrote
@@ -1483,7 +1520,7 @@ function writeBuild() {
     lines.splice(at, 0, ...part, "");
     if (asm >= 0) {   // and a component of it in the assembly, set out where the face was clicked
       const a2 = lines.findIndex(l => /^[\w-]+\s*:\s*assembly\b/.test(l)), b = partBlock(lines, a2), cname = freeName(pname, lines), w = f.world || [0, 0, 0];
-      lines.splice(b.to, 0, `  ${cname} : add ${pname}`, `  ${cname}-placed : set-out [${cname}, [${w.join(", ")}]]`);
+      lines.splice(b.to, 0, `  ${cname} : add ${pname}`, `  ${cname}-placed : set-out [${cname}, [${w.join(", ")}]${+v.turn ? `, turn : ${v.turn}` : ""}]`);
     }
     pm.part = pname;
   } else {
@@ -1498,7 +1535,7 @@ function pmCheck() { if (!pm) return; const bad = broken ? broken.message : (mod
 function endBuild(ok) {
   if (!pm) return; const p = pm; pm = null; $("#pm").hidden = true; $("#tree").style.visibility = "";
   for (const b of document.querySelectorAll("#cmdBtns button.on")) if (!/^(Draw on a Face|Move Component)/.test(b.title)) b.classList.remove("on");
-  if (!ok) { editor.setCode(p.was || p.before); rebuild(); toast(`${p.cmd.title} cancelled: the code is as it was`); return; }
+  if (!ok) { undoStack.pop(); editor.setCode(p.was || p.before); rebuild(); toast(`${p.cmd.title} cancelled: the code is as it was`); return; }
   store.set("pide.code." + doc.id, editor.code); rebuild();
   if (broken) toast(`${p.cmd.title} kept, but the model doesn't build with it: see the red line`);
   else toast(p.cmd.comp ? `${p.part} added to the assembly` : p.cmd.top ? `${p.part} made${model.assembly ? " and added where you clicked" : ""}` : `${p.name} added to ${p.f.part}, line ${p.line}`);
@@ -1583,7 +1620,7 @@ $("#vp").addEventListener("pointerdown", e => {
   if (at < 0) { toast(`${cn} is held by mates, not set out at a place: drag one placed with Insert Component, or change its mates`); return; }
   try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
   const m = setOutRe(cn).exec(lines[at]);
-  mover = { key: h.body.key, place: h.body.place, y: h.point.y, from: view.levelPoint(e, h.point.y), at, m, xyz: [+m[2], +m[3], +m[4]], d: [0, 0, 0] };
+  undoPoint("Move Component"); mover = { key: h.body.key, place: h.body.place, y: h.point.y, from: view.levelPoint(e, h.point.y), at, m, xyz: [+m[2], +m[3], +m[4]], d: [0, 0, 0] };
 }, true);
 $("#vp").addEventListener("pointermove", e => {
   if (!mover) return; e.stopPropagation();
@@ -1594,7 +1631,7 @@ $("#vp").addEventListener("pointermove", e => {
 }, true);
 $("#vp").addEventListener("pointerup", e => {
   if (!mover) return; e.stopPropagation(); const mv = mover; mover = null; modeChip();
-  if (!mv.d[0] && !mv.d[2]) return;
+  if (!mv.d[0] && !mv.d[2]) { undoStack.pop(); return; }
   const lines = editor.code.split("\n"), xyz = mv.xyz.map((v, i) => r1(v + mv.d[i]));
   lines[mv.at] = `${mv.m[1]}${xyz.join(", ")}${mv.m[5]}`;
   editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow("moved a component");
@@ -1606,7 +1643,7 @@ function duplicateComp(name) {
   const part = new RegExp(`add\\s+([\\w-]+)`).exec(lines[add])[1], b = view.bodies.find(x => x.comp && (x.comp.code || x.comp.name) === name); if (!b) return null;
   const so = lines.map(l => setOutRe(name).exec(l)).find(Boolean), turn = so ? (/turn : (-?[\d.]+)/.exec(so[5]) || [])[1] : null;
   const box = new THREE_BOX(b), w = Math.max(10, r1(box.x * 1.2)), base = so ? [+so[2], +so[3], +so[4]] : [b.place[12], b.place[13], b.place[14]].map(r1);
-  const a = lines.findIndex(l => /^[\w-]+\s*:\s*assembly\b/.test(l)), blk = partBlock(lines, a), copy = freeName(name.replace(/-\d+$/, ""), lines);
+  undoPoint(`Duplicate ${name}`); const a = lines.findIndex(l => /^[\w-]+\s*:\s*assembly\b/.test(l)), blk = partBlock(lines, a), copy = freeName(name.replace(/-\d+$/, ""), lines);
   lines.splice(blk.to, 0, `  ${copy} : add ${part}`, `  ${copy}-placed : set-out [${copy}, [${r1(base[0] + w)}, ${base[1]}, ${base[2]}]${turn ? `, turn : ${turn}` : ""}]`);
   editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow(`${copy} copied from ${name}`);
   toast(`${copy}: a copy of ${name}, beside it. Move Component drags it where you like`); return copy;
@@ -1674,6 +1711,7 @@ $("#tourDots").onclick = e => { const b = e.target.closest("button"); if (b) goS
 function openDoc(id) {
   store.set("pide.lastDoc", id);
   face = null; if (pm) endBuild(false);   // a command half done belongs to the model it was started in
+  if (typeof undoStack !== "undefined") { undoStack.length = 0; redoStack.length = 0; }
   if (view.walk) stopWalk(); if (view.ar) stopAR();
   planAt.day = null;   // a new model's schedule opens on its own last day, not the day left from another
   doc = EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
@@ -2425,7 +2463,8 @@ function measureReadout() {
   }
   if (measured.length < 2) { o.textContent = measured.length ? "Now click the second point." : "Click a point on the model. Corners snap."; return; }
   const [a, b] = measured, d = [0, 1, 2].map(i => b[i] - a[i]), n = v => fmt(v, 1);
-  o.innerHTML = `<b>${n(Math.hypot(...d))} mm</b> · ΔX ${n(d[0])} · ΔY ${n(d[1])} · ΔZ ${n(d[2])} <button class="txt" data-copy="${n(Math.hypot(...d))} mm (ΔX ${n(d[0])}, ΔY ${n(d[1])}, ΔZ ${n(d[2])})">Copy</button><br>Click again to start a new measurement.`;
+  const len = Math.hypot(...d);
+  o.innerHTML = `<b>${n(len)} mm</b>${len >= 10000 ? ` <span class="muted">(${fmt(len / 1000, 3)} m)</span>` : ""} · ΔX ${n(d[0])} · ΔY ${n(d[1])} · ΔZ ${n(d[2])} <button class="txt" data-copy="${n(Math.hypot(...d))} mm (ΔX ${n(d[0])}, ΔY ${n(d[1])}, ΔZ ${n(d[2])})">Copy</button><br>Click again to start a new measurement.`;
 }
 const angleOf = ([a, b, c]) => { const u = a.map((v, i) => v - b[i]), w = c.map((v, i) => v - b[i]), d = u.reduce((s, v, i) => s + v * w[i], 0); return Math.acos(Math.max(-1, Math.min(1, d / (Math.hypot(...u) * Math.hypot(...w) || 1)))) * 180 / Math.PI; };
 function measurePick(hit) {
@@ -2441,7 +2480,7 @@ $("#measOut").onclick = async e => { const b = e.target.closest("[data-copy]"); 
 // a viewpoint saved as Sprout, with a note: where the eye is, what it looks at, how much it takes in
 function saveViewpoint() {
   const title = prompt("Name this viewpoint", "Viewpoint"); if (!title) return null; const note = prompt("A note with it (a comment for whoever looks next; optional)", "") || "";
-  const v = view.viewpoint(), r = a => a.map(x => Math.round(x)), lines = editor.code.split("\n"), name = freeName("view", lines);
+  undoPoint(`Viewpoint ${title}`); const v = view.viewpoint(), r = a => a.map(x => Math.round(x)), lines = editor.code.split("\n"), name = freeName("view", lines);
   const text = `${name} : viewpoint [${JSON.stringify(title)}, [${r(v.look).join(", ")}], [${r(v.from).join(", ")}], size : ${Math.round(v.size)}${note ? `, note : ${JSON.stringify(note)}` : ""}]`;
   if (isFolder(editor.code)) editor.setCode(editor.code.replace(/\n*$/, "\n") + (/^-- ===== file views\.sp$/m.test(editor.code) ? "" : "-- ===== file views.sp\n") + text + "\n");
   else editor.setCode(editor.code.replace(/\n*$/, "\n") + text + "\n");
@@ -2567,7 +2606,7 @@ $("#clashOut").addEventListener("click", e => {
   const b = e.target.closest("[data-clash]"); if (!b || !clashLast) return; const h = clashLast.find(x => x.key === b.dataset.clash); if (!h) return;
   view.clearHighlight(); view.tintBody(h.a.key, 0xff3d7f); view.tintBody(h.b.key, 0xff3d7f); view.zoomTo(h.a.key);
   if (h.status === "approved" || !e.altKey && !confirm(`${h.key}: ${fmt(h.v / 1000, 1)} cm³ overlap.\n\nApprove it (it is meant: a pipe through a sleeve, a bolt in its hole)? It is written into the assembly with why, and shows as approved from now on.`)) return;
-  const why = prompt("Why is it all right?", "meant: it sits in a cut-out"); if (!why) return;
+  const why = prompt("Why is it all right?", "meant: it sits in a cut-out"); if (!why) return; undoPoint(`Clash ${h.key} approved`);
   const lines = editor.code.split("\n"), a = lines.findIndex(l => /^[\w-]+\s*:\s*assembly\b/.test(l)), blk = partBlock(lines, a), [n1, n2] = h.key.split(" ↔ ");
   lines.splice(blk.to, 0, `  ${freeName("ok", lines)} : approve-clash [${n1}, ${n2}, ${JSON.stringify(why)}]`);
   editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow(`clash ${h.key} approved`); toast(`Approved: ${h.key}`);
@@ -2902,7 +2941,7 @@ function sitePanel() {
   $("#gHour").oninput = e => { gis.hour = +e.target.value; view.setModelLight(gisLight() || model.light); const s2 = sunAt(a.latitude, dayOfYear(gis.date), gis.hour); e.target.previousSibling.textContent = `Solar time ${Math.floor(gis.hour)}:${String(Math.round((gis.hour % 1) * 60)).padStart(2, "0")}`; $(".sunread").textContent = s2.up > 0 ? `Sun ${Math.round(s2.up)}° up, from the ${compass(s2.bearing)} (bearing ${Math.round(s2.bearing)}°)` : "The sun is below the horizon"; };
 }
 function anchorHere(lat, lon, turn = 0) {
-  if (!isFinite(lat) || !isFinite(lon)) { toast("A latitude and a longitude, in degrees"); return; }
+  if (!isFinite(lat) || !isFinite(lon)) { toast("A latitude and a longitude, in degrees"); return; } undoPoint("Anchored on Earth");
   const taken = editor.code.split("\n"), name = ["location", "site-anchor", "anchor-1"].find(n => !taken.some(l => new RegExp(`^\\s*${n}\\s*:`).test(l))) || freeName("anchor", taken), line = `-- where it is on Earth: its origin's latitude and longitude, and the bearing its plan's north points to\n${name} : anchor [${lat}, ${lon}, turn : ${turn}]\n`;
   if (isFolder(editor.code)) { editor.setCode(editor.code.replace(/\n*$/, "\n") + `-- ===== file site/anchor.sp\n` + line); store.set("pide.code." + doc.id, editor.code); rebuild(); }
   else { const lines = editor.code.split("\n"), at = lines.findIndex(l => /^[\w-]+\s*:\s*(part|assembly)\b/.test(l)); lines.splice(at < 0 ? lines.length : at, 0, ...line.replace(/\n$/, "").split("\n"), ""); editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); }
@@ -2941,7 +2980,7 @@ $("#libClose").onclick = () => toggleLibrary(false);
 $("#libFind").addEventListener("input", () => libraryPanel());
 // add: a copy, under a free name, in its own file when the model is a folder of files, else above the first part
 function addLibraryPart(lib, id) {
-  const p = libraryPart(lib, id); if (!p) return null;
+  const p = libraryPart(lib, id); if (!p) return null; undoPoint(`${id} from the library`);
   const taken = new Set(editor.code.split("\n").map(l => (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]).filter(Boolean)); let name = id, n = 2; while (taken.has(name)) name = `${id}-${n++}`;
   const text = p.text.replace(/^[\w-]+ :/, name + " :");
   if (isFolder(editor.code)) {
@@ -2957,7 +2996,7 @@ function updateLibraryPart(line, yes) {
   const c = libraryCopies(editor.code).find(x => x.line === +line); if (!c || !c.superseded) return null;
   const now = libraryPart(c.lib, c.id).text.replace(/^[\w-]+ :/, c.name + " :").replace(/\n$/, ""), diff = lineDiff(c.text.replace(/\n$/, ""), now).filter(l => !l.startsWith("  "));
   if (!(yes || confirm(`Update ${c.name} from ${c.lib} rev ${c.rev} to rev ${c.latest}?\n\n${diff.join("\n")}${c.edited ? `\n\n⚑ ${c.name} was edited in this model since it was copied: those edits are among the lines taken out.` : ""}`))) return null;
-  const lines = editor.code.split("\n"); lines.splice(c.block.from, c.block.to - c.block.from, ...now.split("\n"));
+  undoPoint(`${c.name} updated`); const lines = editor.code.split("\n"); lines.splice(c.block.from, c.block.to - c.block.from, ...now.split("\n"));
   editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow(`${c.name} updated to ${c.lib} rev ${c.latest}`);
   toast(`${c.name} is at ${c.lib} rev ${c.latest} now`); if (!$("#library").hidden) libraryPanel(); return diff;
 }
@@ -3092,19 +3131,20 @@ const codeDo = {
   perf: () => perfDump(),
   library: () => toggleLibrary(true),
   unrename: () => undoRename(),
+  undo: () => stepUndo(true), redo: () => stepUndo(false),
   copy: async () => { try { await navigator.clipboard.writeText(editor.code); toast("The code is on the clipboard"); } catch (e) { prompt("Copy this:", editor.code); } },
   save: () => { save(new Blob([editor.code], { type: "text/plain" }), fileBase() + ".sp"); toast(`Saved ${fileBase()}.sp`); },
   open: () => $("#codeFile").click(),
   ace: async () => { const files = modelFiles(); save(await toAce(files, model && model.assembly ? model.assembly.name : doc.title), fileBase() + ".ace"); toast(`Saved ${fileBase()}.ace: ${files.length} file${files.length === 1 ? "" : "s"}, the manifest first`); },
   split: () => {
     const s = splitModel(editor.code); if (s.already) { toast(`Already in ${s.files.length} files: Join into one file first to split it afresh`); return; }
-    editor.setCode(s.text); store.set("pide.code." + doc.id, editor.code); opened.add("files"); rebuild(); traceNow(`split into ${s.files.length} files`);
+    undoPoint("Split into files"); editor.setCode(s.text); store.set("pide.code." + doc.id, editor.code); opened.add("files"); rebuild(); traceNow(`split into ${s.files.length} files`);
     const dirs = {}; for (const f of s.files) { const d = f.includes("/") ? f.split("/")[0] : "top"; dirs[d] = (dirs[d] || 0) + 1; }
     toast(`Split into ${s.files.length} files (${Object.entries(dirs).map(([d, n]) => `${n} in ${d === "top" ? "the top folder" : d + "/"}`).join(", ")}). Nothing moved: the files read in order, so it builds as before`);
   },
   join: () => {
     if (!isFolder(editor.code)) { toast("Already one file"); return; }
-    const n = splitText(editor.code).length; editor.setCode(joinModel(editor.code)); store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow(`joined ${n} files into one`);
+    const n = splitText(editor.code).length; undoPoint("Join into one file"); editor.setCode(joinModel(editor.code)); store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow(`joined ${n} files into one`);
     toast(`Joined ${n} files into one. Nothing else changed`);
   },
   change: () => { const what = prompt("What changed? (one line, as a commit's title)"); if (!what) return; const why = prompt("Why? (optional)") || ""; let by = store.get("pide.me", ""); if (!by) { by = prompt("Your name, for the record (kept in this browser)") || ""; if (by) store.set("pide.me", by); } recordChange(what.trim(), why.trim(), by.trim()); },
@@ -3181,7 +3221,7 @@ window.PIDE = {
   perfDump, gpuRuns, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },
-  rename: (from, to) => renameName(from, to, true), undoRename, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },
+  rename: (from, to) => renameName(from, to, true), undoRename, stepUndo, get undoDepth() { return undoStack.length; }, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },
   setNumber: (line, index, value) => editor.setNumber(line, index, value),
   joint(name, key, value) { (jointValues[name] = jointValues[name] || {})[key] = value; moveJoints(); return solved && solved.values[name]; },
   animate, get animating() { return animating; },
