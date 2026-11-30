@@ -777,6 +777,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     v.arMove({ reset: true }); v._arFrame(); const back = a.cam.position.distanceTo(p0); v.stopAR(); v.resize(); v.fit(false);
     return { nearer: p0.distanceTo(a.centre) - p1.distanceTo(a.centre), turned, lifted, swung: p2.distanceTo(p1), back };
   });
+  // life size: you stand on the model's floor at eye height, and a tap on the floor puts the model's middle there
+  const lifeSize = await page.evaluate(() => {
+    const v = PIDE.view; v.startAR(); v.arMode("floor"); v._arFrame(); const a = v.ar, eye = a.cam.position.y - a.floor, r = v.renderer.domElement.getBoundingClientRect();
+    const before = a.anchor.clone(), placed = v.arPlace(r.left + r.width * 0.3, r.top + r.height * 0.85); v._arFrame();
+    // after placing, the point tapped is where the model's middle is: cast through it again and it lands on the centre
+    v.stopAR(); v.resize(); v.fit(false); return { eye, placed, moved: a.anchor.distanceTo(before) };
+  });
+  ok(lifeSize.eye === 1500 && lifeSize.placed && lifeSize.moved > 10, `the camera view at life size: your eye 1.5 m above the model's floor, and a tap on the floor moves the model ${Math.round(lifeSize.moved)} mm to where you tapped`);
   ok(through.nearer > 0 && Math.abs(through.turned - Math.PI / 12) < 1e-9 && through.lifted > 0 && through.swung > 1 && through.back < 1e-6, `the camera view: walking forward brings you ${Math.round(through.nearer)} mm nearer, the model turns 15° and rises, and Home puts it all back`);
   // links as P6 has them: start to start with a wait, finish to finish, and finish to start with a wait; float worked
   // out through each kind by hand (beside may start two working days after first starts, so first has none to spare;

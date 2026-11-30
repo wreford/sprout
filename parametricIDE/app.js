@@ -1381,6 +1381,8 @@ async function startAR() {
   const v = $("#arVideo"); v.srcObject = arStream; v.hidden = false; try { await v.play(); } catch (e) {}
   $("#viewPane").classList.add("ar"); $("#arBar").hidden = false; $("#vAR").setAttribute("aria-pressed", "true");
   view.startAR(); view.resize();
+  // match the model's light to the room, a few times a second
+  clearInterval(startAR.light); startAR.light = setInterval(() => { if (view.ar) view.arMatchLight($("#arVideo")); else clearInterval(startAR.light); }, 400);
   let moved = false;
   arOrient = e => { if (e.alpha === null) return; moved = true; view.setDeviceOrientation(e.alpha, e.beta, e.gamma, (screen.orientation && screen.orientation.angle) || window.orientation || 0); };
   addEventListener("deviceorientation", arOrient);
@@ -1523,6 +1525,9 @@ addEventListener("blur", () => { if (view.walk) view.walk.keys.clear(); });
 setInterval(() => { if (view.walk) walkAim(); }, 150);
 $("#arClose").onclick = stopAR;
 $("#arRec").onclick = () => arRecord();
+let arTap = null;
+$("#vp").addEventListener("pointerdown", e => { if (view.ar) arTap = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+$("#vp").addEventListener("pointerup", e => { if (!view.ar || !arTap) return; const t = arTap; arTap = null; if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8 || performance.now() - t.t > 450) return; if (view.ar.mode === "floor" && !view._hit(e) && view.arPlace(e.clientX, e.clientY)) toast("Put there"); });
 // walking about in the camera view: the stick, W A S D; Q and E turn the model, R and F raise and lower it
 const arStick = $("#arStick");
 arStick.addEventListener("pointerdown", e => { e.stopPropagation(); arStick.setPointerCapture(e.pointerId); arStick.dataset.on = e.pointerId; arStickAt(e); });
@@ -1530,7 +1535,8 @@ arStick.addEventListener("pointermove", e => { if (arStick.dataset.on == e.point
 const arStickEnd = () => { delete arStick.dataset.on; if (view.ar) view.ar.stick = { x: 0, y: 0 }; arStick.firstElementChild.style.transform = ""; };
 arStick.addEventListener("pointerup", arStickEnd); arStick.addEventListener("pointercancel", arStickEnd);
 function arStickAt(e) { const r = arStick.getBoundingClientRect(), half = r.width / 2; let x = (e.clientX - r.left - half) / half, y = (e.clientY - r.top - half) / half; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (view.ar) view.ar.stick = { x, y }; arStick.firstElementChild.style.transform = `translate(${x * half * 0.6}px,${y * half * 0.6}px)`; }
-$("#arTools").onclick = e => { const b = e.target.closest("[data-ar]"); if (!b) return; const w = b.dataset.ar; view.arMove(w === "reset" ? { reset: true } : w === "left" ? { turn: Math.PI / 12 } : w === "right" ? { turn: -Math.PI / 12 } : { lift: w === "up" ? 0.1 : -0.1 }); };
+$("#arTools").onclick = e => { const b = e.target.closest("[data-ar]"); if (!b) return; const w = b.dataset.ar;
+  if (w === "size") { const life = view.ar.mode !== "floor"; view.arMode(life ? "floor" : "table"); b.textContent = life ? "Table" : "1:1"; b.title = life ? "Small, on the table" : "Life size on your floor"; $("#arNote").textContent = life ? "Life size: tap the floor to put it there · the stick walks you round it" : "On the table: pinch to size it"; return; } view.arMove(w === "reset" ? { reset: true } : w === "left" ? { turn: Math.PI / 12 } : w === "right" ? { turn: -Math.PI / 12 } : { lift: w === "up" ? 0.1 : -0.1 }); };
 const AR_KEYS = new Set(["w", "a", "s", "d", "q", "e", "r", "f", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
 addEventListener("keydown", e => { if (!view.ar || typing(e.target) || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase(); if (k === "escape") { stopAR(); return; } if (AR_KEYS.has(k)) { view.ar.keys.add(k); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 addEventListener("keyup", e => { if (view.ar) view.ar.keys.delete(e.key.toLowerCase()); }, true);

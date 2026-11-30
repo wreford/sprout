@@ -291,18 +291,50 @@ export class Viewport {
     q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -THREE.MathUtils.degToRad(screen || 0)));
     this.ar.device = q; if (!this.ar.start) this.ar.start = q.clone();
   }
+  // the room's light on the model: the camera picture's average colour and brightness, read a few times a second,
+  // tint the sky light and set how strong the lights are, so the model sits in the room instead of glowing over it
+  arMatchLight(video) {
+    const a = this.ar; if (!a || !video || !video.videoWidth) return null;
+    const c = a.sampler || (a.sampler = Object.assign(document.createElement("canvas"), { width: 16, height: 12 })), g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(video, 0, 0, 16, 12); const d = g.getImageData(0, 0, 16, 12).data; let r = 0, gr = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) { r += d[i]; gr += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; r /= n * 255; gr /= n * 255; b /= n * 255;
+    const lum = 0.2126 * r + 0.7152 * gr + 0.0722 * b;
+    if (!a.base) a.base = { hemiC: this.hemi.color.clone(), hemiI: this.hemi.intensity, keyC: this.key.color.clone(), keyI: this.key.intensity, fillI: this.fill.intensity };
+    const gain = Math.max(0.45, Math.min(1.4, lum / 0.42)), tint = new THREE.Color(r, gr, b), m = Math.max(r, gr, b, 1e-3); tint.multiplyScalar(1 / m);
+    this.hemi.color.copy(a.base.hemiC).lerp(tint, 0.45); this.hemi.intensity = a.base.hemiI * gain;
+    this.key.color.copy(a.base.keyC).lerp(tint, 0.2); this.key.intensity = a.base.keyI * gain; this.fill.intensity = a.base.fillI * gain;
+    a.match = { r, g: gr, b, lum, gain }; return a.match;
+  }
+  // life size or on the table: life size stands you on the model's floor at eye height (1.5 m), a few steps back
+  arMode(mode) {
+    const a = this.ar; if (!a) return; a.mode = mode; a.walk.set(0, 0, 0);
+    const box = this.box(); a.floor = box.isEmpty() ? 0 : box.min.y; a.height = 1500;
+    const flat = a.dir.clone().setY(0); if (flat.lengthSq() < 1e-9) flat.set(0, 0, 1); flat.normalize();
+    const size = box.isEmpty() ? 1000 : Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+    a.anchor = new THREE.Vector3(a.centre.x, a.floor, a.centre.z).addScaledVector(flat, Math.max(1200, size * 0.9 + 800));
+    if (a.device) a.start = a.device.clone();
+  }
+  // life size: a tap on the floor puts the middle of the model there
+  arPlace(x, y) {
+    const a = this.ar; if (!a || a.mode !== "floor") return false;
+    const r = this.renderer.domElement.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), a.cam);
+    const hit = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -a.floor), new THREE.Vector3()); if (!hit) return false;
+    a.anchor.x += a.centre.x - hit.x; a.anchor.z += a.centre.z - hit.z; return true;
+  }
   arMove({ turn = 0, lift = 0, reset = false } = {}) {
     const a = this.ar; if (!a) return;
-    if (reset) { a.walk.set(0, 0, 0); a.turn = 0; a.lift = 0; a.distance = this.radius() * 2.6; if (a.device) a.start = a.device.clone(); return; }
+    if (reset) { a.walk.set(0, 0, 0); a.turn = 0; a.lift = 0; a.distance = this.radius() * 2.6; if (a.mode === "floor") this.arMode("floor"); if (a.device) a.start = a.device.clone(); return; }
     a.turn += turn; a.lift += lift * this.radius();
   }
-  arZoom(factor) { if (this.ar) this.ar.distance = Math.max(this.radius() * 0.6, Math.min(this.radius() * 20, this.ar.distance * factor)); }
+  arZoom(factor) {
+    if (this.ar && this.ar.mode === "floor") { const a = this.ar, d = a.anchor.clone().sub(new THREE.Vector3(a.centre.x, a.floor, a.centre.z)); a.anchor.copy(new THREE.Vector3(a.centre.x, a.floor, a.centre.z).add(d.multiplyScalar(factor))); return; } if (this.ar) this.ar.distance = Math.max(this.radius() * 0.6, Math.min(this.radius() * 20, this.ar.distance * factor)); }
   _arFrame() {
     const a = this.ar, cam = a.cam;
     cam.aspect = this.w / this.h; cam.updateProjectionMatrix();
-    // where the camera starts: back from the model along the view's own direction, looking at it
-    const eye = a.centre.clone().addScaledVector(a.sensor === false || !a.device ? this.camera.position.clone().sub(this.controls.target).normalize() : a.dir, a.distance);
-    cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(a.centre);
+    // where the camera starts. On the table: back from the model along the view's own direction, looking at it. Life
+    // size: standing on the model's floor at eye height, the model at its true size where you put it
+    const eye = a.mode === "floor" ? a.anchor.clone().setY(a.floor + a.height) : a.centre.clone().addScaledVector(a.sensor === false || !a.device ? this.camera.position.clone().sub(this.controls.target).normalize() : a.dir, a.distance);
+    cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(a.mode === "floor" ? new THREE.Vector3(a.centre.x, Math.min(a.centre.y, a.floor + a.height * 0.6), a.centre.z) : a.centre);
     // then the phone's turn since the start, applied to that look: the model stays where it was in the room
     if (a.device && a.start) cam.quaternion.multiply(a.start.clone().invert().multiply(a.device));
     // you move about: the stick (or W A S D) walks you over the floor, the way the camera faces
