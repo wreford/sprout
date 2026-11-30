@@ -1,6 +1,6 @@
 {
- "built": "2026-11-30T19:55:47.501Z",
- "bundleHash": "cc59be94241a9aab",
+ "built": "2026-11-30T20:00:04.199Z",
+ "bundleHash": "4b2a4985292fc633",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -657,7 +657,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 508551
+   "size": 509435
   },
   {
    "path": "parametricIDE/bim.js",
@@ -729,7 +729,7 @@
   },
   {
    "path": "parametricIDE/models.js",
-   "size": 138796
+   "size": 140885
   },
   {
    "path": "parametricIDE/outside.js",
@@ -992,6 +992,10 @@
    "size": 27593
   },
   {
+   "path": "workspace/chart3d.js",
+   "size": 6884
+  },
+  {
    "path": "workspace/core.js",
    "size": 39784
   },
@@ -1013,11 +1017,11 @@
   },
   {
    "path": "workspace/views.js",
-   "size": 32188
+   "size": 35292
   },
   {
    "path": "workspace/ws.css",
-   "size": 23558
+   "size": 23970
   }
  ],
  "offline": [

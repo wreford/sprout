@@ -124,3 +124,6 @@ details.panel>summary{cursor:pointer;list-style:none}details.panel>summary::-web
 .stack{overflow-x:auto;max-width:100%}.colpick .pop{max-width:calc(100vw - 32px)}
 @media (max-width:560px){.top .proj{flex:1 1 auto}.top .searchbtn kbd{display:none}}
 #main:focus{outline:none}
+/* experimental: 3D charts made in Xtrůd */
+.c3fig{margin:10px 0 0}.c3fig img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid var(--line)}.c3fig figcaption{font-size:13px;color:var(--mut);margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.key{display:inline-flex;align-items:center;gap:5px}.key i{width:10px;height:10px;border-radius:3px;display:inline-block}

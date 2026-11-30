@@ -2,6 +2,8 @@
 // its work packages, and the model in six dimensions. Each draws from the same records the registers keep, and every
 // number and row opens what's behind it.
 import * as D from "./data.js";
+import * as C3 from "./chart3d.js";
+const c3 = { set: "people", code: "" };   // the experimental 3D chart: which numbers, and the model last made
 import { db, esc, money, short$, dshort, dlong, chip, pill, header, tiles, inProject, ctx, rec, titleOf, appById, late, day, today, statusOf, showInModel, backlinks, linksOf, appOf, index, isPortfolio, portfolioOf, projectsIn, setScope } from "./core.js";
 
 const P = () => db.projects.find(p => p.id === ctx.project);   // the project in view, if one is
@@ -96,7 +98,23 @@ export function metrics(host) {
       <section class="panel"><h2>Safety: the leading indicators first</h2>${bars(["Observation", "Near miss", "First aid", "Medical aid", "Lost time"].map(k => [k, saf.filter(s => s.kind === k).length, /Observation|Near/.test(k) ? "good" : "bad", "#/safety"]))}<p class="small mut">Many observations and few injuries is the shape you want.</p></section></div>
     <div class="cols"><section class="panel"><h2>Actions</h2>${bars([["Open, on time", act.filter(a => a.status === "Open" && !late(a)).length, ""], ["Open, overdue", act.filter(late).length, "bad"], ["Done", done, "good"]].map(r => [...r, "#/actions"]))}</section>
       <section class="panel"><h2>Commitments against budget</h2>${bars(db.commitments.filter(inProject).filter(c => c.budget < 1e6 && c.value).map(c => [c.id + " " + c.title, c.value / c.budget * 100, c.value > c.budget ? "bad" : "", "#/commitments/" + c.id]), { fmt: v => Math.round(v) + "%", max: 120 })}<p class="small mut">Committed as a share of each budget line (the smaller ones; the big ones are on the Commitments page).</p></section>
-      <section class="panel"><h2>Risk exposure by project</h2>${bars(inView().map(p => [p.id + " " + p.title, db.risks.filter(r => r.project === p.id && r.status !== "Closed").reduce((t, r) => t + r.cost * r.p / 5, 0), "", "#/risks"]).concat(db.portfolios.filter(x => ctx.project === "ALL" || x.id === portfolioOf(ctx.project)).map(x => [`${x.id}: shared by the portfolio`, db.risks.filter(r => r.project === x.id && r.status !== "Closed").reduce((t, r) => t + r.cost * r.p / 5, 0), "", "#/risks"])).filter(r => r[1] > 0), { fmt: short$ })}</section></div>`;
+      <section class="panel"><h2>Risk exposure by project</h2>${bars(inView().map(p => [p.id + " " + p.title, db.risks.filter(r => r.project === p.id && r.status !== "Closed").reduce((t, r) => t + r.cost * r.p / 5, 0), "", "#/risks"]).concat(db.portfolios.filter(x => ctx.project === "ALL" || x.id === portfolioOf(ctx.project)).map(x => [`${x.id}: shared by the portfolio`, db.risks.filter(r => r.project === x.id && r.status !== "Closed").reduce((t, r) => t + r.cost * r.p / 5, 0), "", "#/risks"])).filter(r => r[1] > 0), { fmt: short$ })}</section></div>
+    <section class="panel wide c3"><h2>3D charts, made in Xtrůd <span class="pill warn">Experimental</span></h2>
+      <p class="small mut">Pick some numbers from what's in view. Xtrůd builds them as a model, one part for each bar, and renders a picture of it. The table under the picture is the exact data; the picture is for looking, not for reading values off.</p>
+      <div class="toolbar"><select data-c3="set" aria-label="Numbers to chart">${Object.entries(C3.DATASETS).map(([k, d]) => `<option value="${k}"${k === c3.set ? " selected" : ""}>${esc(d.label)}</option>`).join("")}</select><button class="btn main" data-c3="make">Make the picture</button><span class="count" data-c3="said"></span></div>
+      <div data-c3="out"></div></section>`;
+  host.onclick = async e => { const b = e.target.closest('[data-c3="make"]'), o = e.target.closest('[data-c3="open"]'); if (o) { C3.openInXtrud(c3.code); return; } if (!b) return;
+    c3.set = host.querySelector('[data-c3="set"]').value; const t = C3.DATASETS[c3.set].make(), said = host.querySelector('[data-c3="said"]'), out = host.querySelector('[data-c3="out"]');
+    if (!t.rows.length || !t.cols.length) { out.innerHTML = `<p class="mut">Nothing to chart for what's in view.</p>`; return; }
+    c3.code = C3.sprout(t); b.disabled = true; out.innerHTML = "";
+    const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+    try { const url = await C3.picture(c3.code, { dark, said: s => { said.textContent = s; } }); said.textContent = "";
+      const fmt = v => t.money ? short$(v) : String(v);
+      out.innerHTML = `<figure class="c3fig"><img src="${url}" alt="3D bar chart of ${esc(t.title.toLowerCase())}: ${esc(t.rows.map(r => r.label).join(", "))} across ${esc(t.cols.join(", "))}. The exact values are in the table below."><figcaption><b>${esc(t.title)}</b> · ${t.cols.length > 1 ? `each row runs from ${esc(t.cols[0])} at the back left to ${esc(t.cols[t.cols.length - 1])} at the front right` : esc(t.cols[0])} · ${t.rows.length > 1 ? "rows, nearest first:" : ""} ${t.rows.map(r => `<span class="key"><i style="background:${r.colour}"></i>${esc(r.label)}</span>`).join(" ")}</figcaption></figure>
+        <p class="row"><a class="btn" href="${url}" download="taskiap-3d-${c3.set}.png">Save the picture</a> <button class="btn" data-c3="open">Open the chart's model in Xtrůd</button></p>
+        <div class="tablewrap"><table class="reg"><thead><tr><th></th>${t.cols.map(c => `<th class="n">${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr><td><span class="key"><i style="background:${r.colour}"></i>${esc(r.label)}</span></td>${r.values.map(v => `<td class="n">${fmt(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    } catch (er) { said.textContent = ""; out.innerHTML = `<p class="mut">${esc(er.message || er)}</p>`; }
+    b.disabled = false; };
 }
 
 // ---------------------------------------------------------------- the portfolio schedule: every project, one timeline

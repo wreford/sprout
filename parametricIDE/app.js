@@ -4221,6 +4221,14 @@ window.PIDE = {
   openCustomize, setUI, toggleReqs, get requirements() { return reqRows; }, checkRequirements, setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
 };
 
+// ---- experimental: a 3D chart handed over by TaskIAP's workspace (pide.chart: its Sprout code, written from the data).
+// ?render means a hidden frame is building it to take its picture: the last model you had open stays your last one.
+function openChart() {
+  const before = store.get("pide.lastDoc", "compound"), c = store.get("pide.chart", null);
+  openDoc("chart");
+  if (c && c.code) { editor.setCode(c.code); rebuild(); }
+  if (/[?&]render\b/.test(location.search)) store.set("pide.lastDoc", before);
+}
 // ===================================================================== start
 $("#statusText").textContent = "loading the kernel";
 performance.mark("pide:app");   // the boot's steps, for the performance dump: app evaluated, kernel ready, first model built
@@ -4228,12 +4236,14 @@ loadKernel().then(() => {
   performance.mark("pide:kernel");
   document.body.classList.add("ready");
   const id = location.hash.slice(1);
-  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "compound")); setTimeout(() => openQuickStart(), 300); } else openDoc(id || store.get("pide.lastDoc", "compound"));
+  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "compound")); setTimeout(() => openQuickStart(), 300); } else if (id === "chart") openChart(); else openDoc(id || store.get("pide.lastDoc", "compound"));
   setTimeout(planBackOffer, 800);
   window.PIDE.ready = true; performance.mark("pide:ready"); setTimeout(whatsNew, 900);
   CU.apply(ui); screensNav(); { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }
 }).catch(e => { fail(e); errors.push(String(e)); });
-addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
+addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id === "chart") openChart(); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
+// a chart handed over while Xtrůd is already open on it (the workspace's "Open the chart's model in Xtrůd")
+addEventListener("storage", e => { if (e.key === "pide.chart" && doc.id === "chart" && !/[?&]render\b/.test(location.search) && document.visibilityState === "visible") openChart(); });
 
 // ---- share links: the model's code, deflated and base64url'd into the link, so no server holds anything.
 // Unedited models share as a plain #model link.

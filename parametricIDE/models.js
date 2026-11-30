@@ -2153,6 +2153,58 @@ fix-toilets : action-item ["requirement-101: two more toilets for the peak, or c
 
 export const FEATURED = "compound";
 
+// An experiment: a 3D chart built as a model. TaskIAP's workspace writes code like this from its data (chart3d.js) and
+// Xtrůd builds and renders it; each bar is a part, its height a number you can drag. This one is a small example.
+const CHART = `-- Experimental: a 3D chart made in Xtrůd. Each bar is a part; its height is its value times unit.
+-- Rows run front to back, columns left to right. Drag any value or unit and the chart follows.
+unit : 40                  -- millimetres of bar for each person on site
+bar-size : 900
+pitch : 1500               -- from one bar to the next
+v-1-1 : 12
+v-1-2 : 44
+v-1-3 : 75
+v-2-1 : 9
+v-2-2 : 16
+v-2-3 : 22
+plate : part "Base"
+  colour : #e3e6ea
+  body : block [[-700, -120, -700], [3 * pitch, 0, 2 * pitch]]
+bar-1-1 : part "Riverside Tower, Apr"
+  colour : #5b6cff
+  body : block [[0, 0, 0], [bar-size, v-1-1 * unit, bar-size]]
+bar-1-2 : part "Riverside Tower, Aug"
+  colour : #5b6cff
+  body : block [[0, 0, 0], [bar-size, v-1-2 * unit, bar-size]]
+bar-1-3 : part "Riverside Tower, Dec"
+  colour : #5b6cff
+  body : block [[0, 0, 0], [bar-size, v-1-3 * unit, bar-size]]
+bar-2-1 : part "Northshore office campus, Apr"
+  colour : #0891b2
+  body : block [[0, 0, 0], [bar-size, v-2-1 * unit, bar-size]]
+bar-2-2 : part "Northshore office campus, Aug"
+  colour : #0891b2
+  body : block [[0, 0, 0], [bar-size, v-2-2 * unit, bar-size]]
+bar-2-3 : part "Northshore office campus, Dec"
+  colour : #0891b2
+  body : block [[0, 0, 0], [bar-size, v-2-3 * unit, bar-size]]
+
+chart : assembly "People on site (example)"
+  base : add plate
+  grounded : fixed base
+  b-1-1 : add bar-1-1
+  b-1-1-at : set-out [b-1-1, [0, 0, 0]]
+  b-1-2 : add bar-1-2
+  b-1-2-at : set-out [b-1-2, [pitch, 0, 0]]
+  b-1-3 : add bar-1-3
+  b-1-3-at : set-out [b-1-3, [2 * pitch, 0, 0]]
+  b-2-1 : add bar-2-1
+  b-2-1-at : set-out [b-2-1, [0, 0, pitch]]
+  b-2-2 : add bar-2-2
+  b-2-2-at : set-out [b-2-2, [pitch, 0, pitch]]
+  b-2-3 : add bar-2-3
+  b-2-3-at : set-out [b-2-3, [2 * pitch, 0, pitch]]
+`;
+
 export const EXAMPLES = [
   { id: "walkthrough", get title() { return "Walkthrough: " + EXAMPLES.find(d => d.id === FEATURED).title.replace(/^An? /, "the "); }, tour: true },
   { id: "workbench", title: "Demo: build it yourself (click a face, then a command)", code: WORKBENCH },
@@ -2172,5 +2224,6 @@ export const EXAMPLES = [
   { id: "pulley", title: "Flanged pulley", code: PULLEY },
   { id: "piston", title: "Piston and cylinder", code: PISTON },
   { id: "blank", title: "A blank part", code: BLANK },
+  { id: "chart", title: "Experimental: a 3D chart from TaskIAP data", code: CHART },
 ];
 export const WALKTHROUGH = tourOf(EXAMPLES.find(d => d.id === FEATURED).code);

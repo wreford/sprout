@@ -1658,6 +1658,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("taskiap.workspace.v1"); return out; });
   ok(wsEd.status === "Answered" && wsEd.row && wsEd.linked && wsEd.back && wsEd.unlinked && wsEd.minutes === 1 && wsEd.deleted && wsEd.undone,
     `and in place: rfi-004's status changed from its record and its row followed; a link to risk-13 added (and seen from risk-13) then taken off; a line added to the minutes; a meeting deleted and undone ${JSON.stringify(wsEd)}`);
+  // experimental: a 3D chart made in Xtrůd from the workspace's numbers: the code builds, a picture comes back, the
+  // exact numbers sit under it, and the hidden Xtrůd leaves the model you last had open as your last one
+  await page.evaluate(() => { localStorage.setItem("pide.lastDoc", JSON.stringify("compound")); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); location.hash = "#/metrics"; }); await page.reload(); await page.waitForSelector('[data-c3="make"]');
+  await page.selectOption('[data-c3="set"]', "reqs"); await page.click('[data-c3="make"]'); await page.waitForSelector(".c3fig img", { timeout: 90000 });
+  const c3 = await page.evaluate(async () => { const img = document.querySelector(".c3fig img"); await img.decode(); const C = await import("../workspace/chart3d.js"), t = C.DATASETS.reqs.make(), code = C.sprout(t);
+    return { w: img.naturalWidth, h: img.naturalHeight, cells: [...document.querySelectorAll(".c3 table.reg tbody td.n")].map(td => td.textContent).join(), want: t.rows.flatMap(r => r.values).join(), bars: (code.match(/^bar-\d+-\d+ : part/gm) || []).length, last: JSON.parse(localStorage.getItem("pide.lastDoc")) }; });
+  ok(c3.w === 1600 && c3.h === 900 && c3.cells === c3.want && c3.bars === 3 && c3.last === "compound",
+    `3D charts (experimental): Xtrůd built the site offices' requirements as ${c3.bars} bar parts and rendered a ${c3.w}×${c3.h} picture; the table under it holds the same numbers (${c3.cells}); your last Xtrůd model is still the one you had ${JSON.stringify(c3)}`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
   // TaskIAP planning room: the room works out the warehouse's dates exactly as Xtrůd does; a phone joins, pulls a day
