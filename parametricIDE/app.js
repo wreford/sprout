@@ -250,7 +250,7 @@ function reqPanel() {
   for (const r of reqRows) { if (r.parent) continue; const a = authorityOf(r.source); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(r); }
   const order = r => r.status === "not met" ? 0 : r.status === "open" ? 1 : 2;
   $("#reqBody").innerHTML = `<div class="rqtiles" role="group" aria-label="Requirements by status"><span class="bad"><b>${S.notMet}</b>not met</span><span class="open"><b>${S.open}</b>open</span><span class="good"><b>${S.met}</b>met</span></div>
-    <p class="muted small">Flagged, not fixed: the design stays as drawn until someone changes it. Click one (or Enter) for its line and what it is about.${S.untraced ? ` ${S.untraced} name${S.untraced === 1 ? "s" : ""} no source: say where ${S.untraced === 1 ? "it comes" : "they come"} from with source.` : ""}</p>` +
+    <p class="muted small">Flagged, not fixed: the design stays as drawn until someone changes it. Click one (or Enter) for its line and what it is about.${S.untraced ? ` ${S.untraced} name${S.untraced === 1 ? "s" : ""} no source: say where ${S.untraced === 1 ? "it comes" : "they come"} from with source.` : ""} <a href="../workspace/#/requirements" target="taskiap">In the TaskIAP workspace →</a></p>` +
     [...groups].sort((a, b) => Math.min(...a[1].map(order)) - Math.min(...b[1].map(order))).map(([a, rs]) => `<details class="rqg" data-group="${esc(a)}"${rs.some(r => r.status !== "met") || reqOpen.has(a) ? " open" : ""}><summary><h5>${esc(a)} <small>${rs.filter(r => r.status === "met").length} of ${rs.length} met</small></h5></summary>${rs.slice().sort((x, y) => order(x) - order(y)).map(r => reqLine(r)).join("")}</details>`).join("");
   $("#reqBody").scrollTop = keep;
   reqTint();

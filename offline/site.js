@@ -12,7 +12,7 @@
 // (and the two Sprout files Xtrůd runs on). The games and experiments stay online; links to them go to taskiap.com.
 export const SITE = "https://taskiap.com/";
 export const IN_SCOPE = p => /^(index|about|download|map|all(-\d+)?)\.html$|^(feed\.xml|journal-search\.(js|json)|manifest\.webmanifest|robots\.txt)$/.test(p)
-  || /^(notes|tag|category|pmp-field-drill|parametricIDE|offline)\//.test(p) || /^icons\/(home|parametricide|pmp-field-drill)[^/]*$/.test(p) || /^sprout3\/(sprout3|words)\.js$/.test(p);
+  || /^(notes|tag|category|pmp-field-drill|parametricIDE|workspace|offline)\//.test(p) || /^icons\/(home|parametricide|pmp-field-drill)[^/]*$/.test(p) || /^sprout3\/(sprout3|words)\.js$/.test(p);
 // the files read with fetch() from a page opened as a file, packed into a script per folder
 export const PACKS = { "(root)": [/^journal-search\.json$/] };
 // the pages that load JavaScript modules, and the bundle that stands in for them

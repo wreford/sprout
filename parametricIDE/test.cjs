@@ -1366,6 +1366,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(polish.owners.every(Boolean) && polish.site.every(Boolean) && polish.route.join() === "true,a>b,1",
     `owners: an action for each requirement not met is a Planning criterion, the decisions and requirements not met are listed, a looping chain of authority is said; the site says grid north and the lot's edges ${JSON.stringify([polish.owners, polish.site])}`);
 
+  // the TaskIAP workspace (../workspace/): the system around the model. Every app opens with the demonstration notice;
+  // records link both ways (an RFI to its requirement, the design package back to it); home ranks what needs attention;
+  // a record added is kept; search finds any record; the 6D view hands a component to Xtrůd
+  await page.goto(BASE + "../workspace/"); await page.waitForSelector("#nav a");
+  const ws = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = { apps: 0, noted: 0, empty: [] };
+    localStorage.removeItem("taskiap.workspace.v1");
+    const ids = [...document.querySelectorAll('#nav a[href^="#/"]')].map(a => a.getAttribute("href").slice(2));
+    for (const id of ids) { location.hash = "#/" + id; await sl(120); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
+    location.hash = "#/home"; await sl(150); out.attention = [...document.querySelectorAll(".att li")].map(l => l.querySelector(".chip b").textContent).slice(0, 4).join();
+    location.hash = "#/rfi/RFI-002"; await sl(200); const d = document.querySelector("#drawer").innerText; out.links = /R-201/.test(d) && /DP-S01/.test(d) && /Linked from/.test(d);
+    location.hash = "#/actions"; await sl(150); document.querySelector('[data-act="new"]').click(); await sl(100); const f = document.querySelector(".modal form"); f.title.value = "Check the gate latch after the wind"; f.owner.value = "Marc Tremblay"; f.due.value = "2027-04-22"; f.requestSubmit(); await sl(200);
+    out.kept = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.actions.some(a => a.title === "Check the gate latch after the wind");
+    document.querySelector("#search").click(); await sl(50); const q = document.querySelector(".pal input"); q.value = "tiebacks"; q.dispatchEvent(new Event("input")); await sl(50); out.found = [...document.querySelectorAll(".pal .pi b")].map(b => b.textContent).join(" | "); document.querySelector(".modal").remove();
+    location.hash = "#/model"; await sl(200); const op = window.open; window.open = () => null; document.querySelector('[data-show="Stair and Landing<1>"]').click(); window.open = op; out.focus = JSON.parse(localStorage.getItem("pide.focus") || "{}").names;
+    localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("pide.focus"); return out; });
+  ok(ws.apps >= 25 && ws.noted === ws.apps && !ws.empty.length && /R-101/.test(ws.attention) && ws.links && ws.kept && /Tiebacks under the neighbour/.test(ws.found) && ws.focus && ws.focus[0] === "Stair and Landing<1>",
+    `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; RFI-002 links to R-201 and is linked from DP-S01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
+  await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
+
   // TaskIAP planning room: the room works out the warehouse's dates exactly as Xtrůd does; a phone joins, pulls a day
   // out and promises; the change comes back to Xtrůd, is listed, and is written into the Sprout as one undo step
   await page.goto(BASE + "#warehouse"); await page.waitForFunction(() => window.PIDE && PIDE.ready && PIDE.model && PIDE.schedule, null, { timeout: 60000 }); await page.waitForTimeout(800);

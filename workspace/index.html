@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TaskIAP workspace (demo)</title>
+<meta name="description" content="A demonstration of a construction project information system: RFIs, requirements, risks, commitments, the WBS with Advanced Work Packaging, a portfolio schedule, meetings, metrics and a 6D model, all linked. Not production software; fictional data.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ws.css">
+</head><body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="shell">
+  <aside id="side" aria-label="Apps">
+    <a class="brand" href="/"><i aria-hidden="true"></i><span>TaskIAP</span><small>Workspace · demo</small></a>
+    <nav id="nav"></nav>
+  </aside>
+  <div class="mainwrap">
+    <header class="top">
+      <button id="menu" class="iconbtn" aria-label="Apps">☰</button>
+      <label class="proj"><span class="sr">Project</span><select id="project"></select></label>
+      <button id="search" class="searchbtn"><span>Search everything</span><kbd>Ctrl K</kbd></button>
+      <span class="sp"></span>
+      <span class="demochip" title="Not production software: built to show how project information connects. All data is fictional.">Demo · fictional data</span>
+      <button id="reset" class="btn small" hidden>Reset the demo</button>
+      <button id="theme" class="iconbtn" aria-label="Light or dark">◐</button>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer id="foot"></footer>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body></html>
