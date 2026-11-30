@@ -15,7 +15,6 @@ import { TEMPLATES, PLACES, DEFAULTS as QS_DEFAULTS, projectSprout, projectId, n
 import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, lines as lineChart, plan as planSVG, table, tile, section as card, SERIES } from "./screens.js";
 import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
 import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
-import { commitMessage, github } from "./git.js";
 import { toUSDA, usdz } from "./usdz.js";
 import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV, ROW as GANTT_ROW, HEAD as GANTT_HEAD } from "./gantt.js";
@@ -3406,18 +3405,6 @@ function recordChange(what, why, by) {
   editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild();
   toast(`Change recorded${impact ? ": " + impact : ""}`); return { line, impact };
 }
-// everything a commit needs, as files in one folder, and the message
-async function gitFiles() {
-  const base = fileBase(), files = [...modelFiles().map(f => ({ name: `${base}/${f.path}`, data: f.data || f.text })), { name: `${base}/${base}-worked-out.sp`, data: modelSprout() }];
-  if (hasPrices()) { const e = estimateOf(model); files.push({ name: `${base}/${base}-estimate.sp`, data: estimateSprout(e, model.assembly ? model.assembly.name : doc.title) }, { name: `${base}/${base}-estimate.csv`, data: estimateCSV(e) }); }
-  if (sched) files.push({ name: `${base}/${base}.xer`, data: toXER(sched, base.toUpperCase(), packageCosts()) }, { name: `${base}/${base}-schedule.csv`, data: toCSV(sched, packageCosts()) });
-  const c = (model.changes || [])[0], title = model.assembly ? model.assembly.name : doc.title;
-  const change = c && { ...c, onText: c.on !== null ? dayText(c.on) : "", impact: (() => { const prev = (model.changes || [])[1]; return impactText(prev && { estimate: prev.estimate, finish: prev.finish }, { estimate: c.estimate, finish: c.finish, currency: (model.estimate && model.estimate.currency) || "" }); })() };
-  const message = commitMessage(change, model, title);
-  files.push({ name: `${base}/COMMIT_MESSAGE.txt`, data: message });
-  files.push({ name: `${base}/README.md`, data: `# ${title}\n\nMade in Xtrůd. The model is the Sprout file${modelFiles().length === 1 ? "" : "s"} ${modelFiles().map(f => `\`${f.path}\``).join(", ")}: open ${modelFiles().length === 1 ? "it" : "them as a folder (save as .ace from Xtrůd)"} in Xtrůd. The other files are worked out from it each time it is exported and need not be edited:\n\n${files.slice(modelFiles().length).map(f => `- \`${f.name.slice(base.length + 1)}\``).join("\n")}\n\nTo commit: copy this folder into your repository and run \`git add ${base} && git commit -F ${base}/COMMIT_MESSAGE.txt\`.\n` });
-  return { files, message };
-}
 // ===================================================================== GIS, light: the anchor, the map, the sun
 // The anchor is Sprout (site : anchor [latitude, longitude, turn : 20]). The Site panel shows the map under the model
 // and puts the sun where it would be at that place on a date and a solar time; anchoring writes the line for you.
@@ -3672,8 +3659,6 @@ const codeDo = {
     toast(`Joined ${n} files into one. Nothing else changed`);
   },
   change: () => { const what = prompt("What changed? (one line, as a commit's title)"); if (!what) return; const why = prompt("Why? (optional)") || ""; let by = store.get("pide.me", ""); if (!by) { by = prompt("Your name, for the record (kept in this browser)") || ""; if (by) store.set("pide.me", by); } recordChange(what.trim(), why.trim(), by.trim()); },
-  git: async () => { const { files } = await gitFiles(); save(await zip(files), `${fileBase()}-for-git.zip`); toast(`${files.length} files for git, with a commit message: unzip into your repository and commit`); },
-  github: async () => { try { await github.commit(); } catch (e) { toast(e.message); } },
   bigger: () => toast(`Text size ${textSize(store.get("pide.textSize", 13) + 1)}`),
   smaller: () => toast(`Text size ${textSize(store.get("pide.textSize", 13) - 1)}`),
 };
@@ -3753,7 +3738,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, recordChange, gitFiles, libraryState, copyRates, updateRate, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, recordChange, libraryState, copyRates, updateRate, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return workNow(); }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

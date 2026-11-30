@@ -225,7 +225,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const out = { items, shown, hidden: document.querySelector("#codeMenu").hidden, size, font, off, opened: PIDE.model.parts[0].name + " " + Math.round(PIDE.model.parts[0].volume) };
       PIDE.setCode(code); localStorage.removeItem("pide.code.hinge"); localStorage.removeItem("pide.textSize"); return out;
     });
-    ok(menu.items === "copy,save,open,ace,undo,redo,inspect,rename,unrename,split,join,history,library,perf,change,git,github,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
+    ok(menu.items === "copy,save,open,ace,undo,redo,inspect,rename,unrename,split,join,history,library,perf,change,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
     ok(commented === "-- " + was && back === was && copy[0] === was && copy[1] === was && moved[0] === below && moved[1] === was, "editing keys: Ctrl+/ comments a line and uncomments it, Ctrl+D copies it down, Alt+Down moves it");
     ok(typed === "spare : rect [1, 2]" && closed[0] === "spare : rect [1, 2]" && closed[1] && pair === "spare : rect [1, 2] + (circle 3)", "editing keys: a bracket brings its partner, and typing the partner steps over it");
   }
@@ -930,18 +930,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(imported.res.activities === 6 && !imported.notes && !imported.broken && imported.names === "mob,barge,h1-1" && imported.gates === "done" && imported.h1.join() === "2027-05-07,2027-05-18,17760" && imported.barge.join() === "2027-05-03,2027-05-18,48000" && imported.risks === "wx-driver:1,bld-risk:0.4" && /^Fee:15/.test(imported.markups) && !imported.problems,
     `a saved estimate project brought in as Sprout: H1's two weeks of coring one package (two drillers at $70 for six 10-hour days, ×1.4 burden, plus the rig: $17,760; on a four-day week, May 7 to 18), the barge on hire for 16 calendar days ($48,000), the milestone a gate, the weather a driver and the boulders a driver that may not come, the fee a markup`);
-  // tracking changes in the Sprout code: each change a line, newest first, saying what it did to the estimate; and an
-  // export for git with the model, what is worked out from it, and the commit message
+  // tracking changes in the Sprout code: each change a line, newest first, saying what it did to the estimate
   const tracked = await page.evaluate(async () => {
     PIDE.setCode('slab : part "Slab"\n  body : extrude [rect [4000, 3000], 200]\n  price : per-cubic-metre 180\n'); await new Promise(r => setTimeout(r, 300));
     PIDE.recordChange("Start the record", "", "Ada"); await new Promise(r => setTimeout(r, 300));
     PIDE.setCode(PIDE.code.replace("per-cubic-metre 180", "per-cubic-metre 200")); await new Promise(r => setTimeout(r, 300));
     PIDE.recordChange("Concrete up to $200", "supplier's new price list", "Ada"); await new Promise(r => setTimeout(r, 300));
-    const g = await PIDE.gitFiles(), out = { changes: PIDE.model.changes.map(c => c.what + ":" + c.estimate).join(), line: PIDE.code.split("\n").find(l => /Concrete up/.test(l)), files: g.files.map(f => f.name.split("/")[1]).join(), message: g.message, notes: PIDE.model.notes.length };
+    const out = { changes: PIDE.model.changes.map(c => c.what + ":" + c.estimate).join(), line: PIDE.code.split("\n").find(l => /Concrete up/.test(l)), notes: PIDE.model.notes.length };
     localStorage.removeItem("pide.code.blank"); return out;
   });
-  ok(!tracked.notes && tracked.changes === "Concrete up to $200:480,Start the record:432" && /-- estimate \+48\.00$/.test(tracked.line) && tracked.files === "blank.sp,blank-worked-out.sp,blank-estimate.sp,blank-estimate.csv,COMMIT_MESSAGE.txt,README.md" && /^Concrete up to \$200\n\nsupplier's new price list\n\nestimate \+48\.00\n\nRecorded by Ada on /.test(tracked.message),
-    "changes kept in the Sprout code, newest first, each with what it did to the estimate (+48.00); Export for git gives the model, what is worked out from it, and a commit message written from the change");
+  ok(!tracked.notes && tracked.changes === "Concrete up to $200:480,Start the record:432" && /-- estimate \+48\.00$/.test(tracked.line),
+    "changes kept in the Sprout code, newest first, each with what it did to the estimate (+48.00)");
   // fixed at a place and a turn: one part set out many times without a mate for each
   const setOut = await page.evaluate(async () => {
     PIDE.setCode('column : part "Column"\n  body : extrude [rect [400, 400], 6000]\ngrid : assembly "Grid"\n  columns : range 4 collect [i | add column]\n  placed : range 4 collect [i | set-out [columns @ i, [i * 5000, 0, 0], turn : (i - 1) * 90]]\n');
