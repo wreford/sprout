@@ -18,23 +18,31 @@ export async function unpack(s) {
 
 // ---- from Xtrůd: the schedule as the room needs it. Day numbers are days since 1970-01-01 (UTC), as in schedule.js
 export const hashOf = text => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
-export function packetOf(sched, { title, doc, code, rates }) {
+export function packetOf(sched, { title, doc, code, rates, authorities }) {
   const acts = sched.rows.map(r => ({ n: r.name, a: r.area || "", d: r.milestone ? 0 : r.days, f: r.fastest ?? null, s: r.slowest ?? null, c: r.crew || "", k: r.crewSize || 0,
-    l: (r.links || []).map(x => [x.name, x.type || "FS", x.lag || 0]), m: !!r.milestone, due: r.due ?? null, es: r.start, ef: r.finish, nb: r.notBefore ?? null, done: r.finished != null, line: r.line, i: (r.installs || []).length }));
+    l: (r.links || []).map(x => [x.name, x.type || "FS", x.lag || 0]), m: !!r.milestone, due: r.due ?? null, es: r.start, ef: r.finish, nb: r.notBefore ?? null, done: r.finished != null, line: r.line, i: (r.installs || []).length, o: r.owner || null }));
   const gates = (sched.gates || []).map(g => ({ n: g.name, what: g.what, by: g.by, passed: !!g.passed, kind: g.kind || "constraint" }));
   const crews = {}; for (const [k, v] of Object.entries(rates || {})) crews[k] = { rate: v.rate ?? null, limit: v.limit ?? (sched.limits || {})[k] ?? null };
   for (const [k, v] of Object.entries(sched.limits || {})) crews[k] = crews[k] || { rate: null, limit: v };
-  return { v: 1, title, doc, made: new Date().toISOString().slice(0, 10), start: sched.first, week: sched.week || 5, holidays: [...(sched.holidays || [])], acts, gates, crews, hash: code ? hashOf(code) : null };
+  return { v: 1, title, doc, made: new Date().toISOString().slice(0, 10), start: sched.first, week: sched.week || 5, holidays: [...(sched.holidays || [])], acts, gates, crews, hash: code ? hashOf(code) : null, authorities: authorities || [] };
 }
 
 // ---- the calendar: working days (Monday to Friday, or six or seven days) less the holidays
 export function calendar(week = 5, holidays = []) {
   const off = new Set(holidays), dow = d => (((d % 7) + 7) % 7 + 3) % 7;   // 0 Monday … 6 Sunday (day 0, 1970-01-01, was a Thursday)
   const works = d => dow(d) < week && !off.has(d);
-  const next = d => { while (!works(d)) d++; return d; }, prev = d => { while (!works(d)) d--; return d; };
-  const add = (d, n) => { d = next(d); while (n > 0) { d++; if (works(d)) n--; } while (n < 0) { d--; if (works(d)) n++; } return d; };   // n working days on
-  const between = (a, b) => { let n = 0; if (a <= b) { for (let d = a; d < b; d++) if (works(d)) n++; } else for (let d = b; d < a; d++) if (works(d)) n--; return n; };
-  return { works, next, prev, add, between };
+  // a table over a window of days: how many working days come before each day, and the working days in order, so
+  // "n working days on" and "working days between" are a lookup, not a walk. It grows when asked outside the window.
+  let lo = 0, hi = -1, before = new Int32Array(0), W = new Int32Array(0);
+  const ensure = (a, b) => { if (a >= lo && b <= hi) return; const nlo = Math.min(a, hi < lo ? a : lo) - 400, nhi = Math.max(b, hi) + 400, n = nhi - nlo + 2; before = new Int32Array(n); const w = [];
+    for (let d = nlo, k = 0; d <= nhi + 1; d++) { before[d - nlo] = k; if (works(d) && d <= nhi) { w.push(d); k++; } } W = Int32Array.from(w); lo = nlo; hi = nhi; };
+  const index = d => { ensure(d, d); return before[d - lo]; };   // working days before d (in the window)
+  const next = d => { ensure(d, d + 30); let i = before[d - lo]; if (i >= W.length) { ensure(d, d + 400); i = before[d - lo]; } return W[i]; };
+  const prev = d => { ensure(d - 30, d); let i = before[d + 1 - lo] - 1; if (i < 0) { ensure(d - 400, d); i = before[d + 1 - lo] - 1; } return W[i]; };
+  const add = (d, n) => { d = next(d); let i = before[d - lo] + n; if (i < 0 || i >= W.length) { ensure(Math.min(d, d + n * 2) - 30, Math.max(d, d + n * 2) + 30); i = before[d - lo] + n; } return W[i]; };   // n working days on
+  const between = (a, b) => { ensure(Math.min(a, b), Math.max(a, b)); return before[b - lo] - before[a - lo]; };
+  const at = i => W[i];   // the i-th working day of the window (after index())
+  return { works, next, prev, add, between, index, at };
 }
 export const dayISO = d => new Date(d * 864e5).toISOString().slice(0, 10);
 export const dayShort = d => new Date(d * 864e5).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
@@ -91,12 +99,25 @@ export function sessionActs(packet, state) {
 export function chances(acts, gates, start, cal, runs = 400, seed = 7) {
   let x = seed >>> 0 || 1; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
   const tri = (a, m, b) => { if (b <= a) return m; const u = rnd(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
-  const ms = acts.filter(a => a.m && a.due != null), made = new Map(ms.map(m => [m.n, 0])), fin = [];
+  // compiled once: the order, each link as (predecessor, kind, lag), each earliest start, all in working-day numbers
+  const order = cpm(acts, gates, start, cal).order, by = new Map(acts.map(a => [a.n, a])), ix = new Map(order.map((n, i) => [n, i])), n = order.length;
+  const gate = new Map((gates || []).map(g => [g.n, g])), s0 = cal.next(start), base = cal.index(s0);
+  const D0 = new Float64Array(n), F = new Float64Array(n), S = new Float64Array(n), M = new Uint8Array(n), E0 = new Int32Array(n), from = [0], LP = [], LT = [], LL = [];
+  order.forEach((name, i) => { const a = by.get(name); M[i] = a.m ? 1 : 0; D0[i] = a.d; F[i] = a.f ?? Math.max(1, a.d * 0.9); S[i] = a.s ?? a.d * 1.3;
+    let e = cal.index(cal.next(a.nb != null ? Math.max(a.nb, s0) : s0)) - base;
+    for (const [p, type, lag] of a.l || []) { if (gate.has(p)) { e = Math.max(e, cal.index(cal.next(gate.get(p).by + 1)) - base); continue; } if (!ix.has(p)) continue; LP.push(ix.get(p)); LT.push({ SS: 1, FF: 2, SF: 3 }[type] || 0); LL.push(lag || 0); }
+    E0[i] = e; from.push(LP.length); });
+  const ms = order.map((nm, i) => [nm, i]).filter(([nm]) => by.get(nm).m && by.get(nm).due != null), made = new Map(ms.map(([nm]) => [nm, 0])), fin = new Float64Array(runs), ES = new Int32Array(n), EF = new Int32Array(n);
   for (let r = 0; r < runs; r++) {
-    const drawn = acts.map(a => a.m ? a : { ...a, d: Math.max(1, Math.round(tri(a.f ?? Math.max(1, a.d * 0.9), a.d, a.s ?? a.d * 1.3))) });
-    const w = cpm(drawn, gates, start, cal); fin.push(w.finish); for (const m of w.milestones) if (m.due != null && m.at <= m.due) made.set(m.n, made.get(m.n) + 1);
+    let last = 0;
+    for (let i = 0; i < n; i++) {
+      const d = M[i] ? 0 : Math.max(1, Math.round(tri(F[i], D0[i], S[i]))); let es = E0[i];
+      for (let k = from[i]; k < from[i + 1]; k++) { const q = LP[k], t = LT[k], lg = LL[k]; const v = t === 1 ? ES[q] + lg : t === 2 ? EF[q] + lg - d + 1 : t === 3 ? ES[q] + lg - d + 1 : EF[q] + lg + 1; if (v > es) es = v; }
+      ES[i] = es; EF[i] = d === 0 ? es : es + d - 1; if (EF[i] > last) last = EF[i];
+    }
+    fin[r] = cal.at(base + last); for (const [nm, i] of ms) if (cal.at(base + EF[i]) <= by.get(nm).due) made.set(nm, made.get(nm) + 1);
   }
-  fin.sort((a, b) => a - b);
+  fin.sort();
   return { runs, p50: fin[Math.floor(runs * 0.5)], p80: fin[Math.floor(runs * 0.8)], made: Object.fromEntries([...made].map(([k, v]) => [k, v / runs])) };
 }
 // where one more person takes the most off the finish: critical work only, the days it would save, per person added

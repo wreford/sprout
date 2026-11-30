@@ -355,3 +355,31 @@ Create writes one ordinary Sprout file and opens it as a project of its own, kep
 48. Ask the room: a yes-or-no vote on every phone, tallied on the big screen.
 49. Promises come back to the Gantt: ✓ kept, ✕ not promised.
 50. When the room's changes are written in, Xtrůd shows the forecast before and after (P50 and P80) and keeps a log of every room's effect.
+
+### Accountability
+- **One owner for everything**: `owner : "site lead"` on any activity, package or milestone, beside the owners risks already had, and an owner on every action. The Accountability screen lists anything without one.
+- **Authority**: `authority ["site lead", 250000, above : "project manager"]`. Each piece of work's cost and each mitigation's spend is set beside its owner's limit, and the chain of authority says who signs above it. When the planning room adds crew time beyond an owner's limit, Xtrůd names who has to sign before writing it in.
+- **Stage gates on evidence**: Frame, Choose, Shape, Build and Hand over, each asking one question, with criteria the model answers for itself:
+  - a place and a first estimate;
+  - ranges on the money and an owner for every risk;
+  - an owner for every piece of work, authority limits, due dates, and no failed checks;
+  - planned together, promises kept, nothing overdue, crews within limits;
+  - finished, checked and tagged.
+
+  `decision ["Shape", "go", by : "sponsor", on : 2027-03-01, why : "…"]` puts each decision on the record (and **Record the decision** writes it). A decision taken by whoever owns most of the work is marked: a second pair of eyes is better.
+- **Owns, does, asked, told**: for each piece of work, who answers for it (one person), who does it (the crew), who's asked (the owners of its risks) and who's told (the owners of the work that waits for it).
+- **Actions**: `action-item ["…", owner : "…", due : 2027-04-23]`, each with one owner and a date. An overdue action holds the Build gate.
+- **Promises kept, by person**, across planning sessions, from each look-back round.
+- In the room, each card and phone shows its owner. The results list every piece of work not yet promised and who answers for it.
+- QuickStart gives every new project owners, a chain of authority up to a sponsor, and a first action. The warehouse demo has the lot, and stands at Shape.
+
+### Faster
+- **The room's Monte Carlo is about 33× faster**: 729 ms → 22 ms for 400 runs of an 800-activity plan, and 10.5 → 1.3 ms for the warehouse. It's compiled once into typed arrays and worked in working-day numbers, with the same answers.
+- **The working calendar is a lookup table**: "n working days on" and "working days between" no longer walk day by day, so one critical path over 800 activities takes 2.3 ms instead of 3.9.
+- **Room traffic is about 6× smaller**: 141 kB → 24 kB per change for a big plan. The schedule goes to each phone once (and again only when a due date moves), and the dates go as compact arrays.
+- **One redraw per frame** on the big screen and on each phone, however many changes arrive at once.
+- **The 300 MW reactor model (109 kB) loads only when it's opened**, not with every model.
+- **The CAD kernel's WebAssembly compiles while the page loads** (preload hints for the big modules too): the kernel is ready about a second sooner, and the first picture comes about 5 to 8% sooner in this test browser. The rest is the browser's own software rendering.
+
+### TaskIAP's story
+"If you wish to make an apple pie from scratch, you must first invent the universe" (Carl Sagan). The home page, About, and the planning room's landing page now say what happened: to plan a job better, we ended up building simplified parametric CAD, a P6-style scheduler, GIS and estimating, then a planning room to tie them together.

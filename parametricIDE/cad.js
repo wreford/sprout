@@ -4,7 +4,14 @@
 import Module from "./vendor/manifold.js";
 
 let MF = null; // the Manifold module, once loaded
-export async function loadKernel() { if (!MF) { MF = await Module(); MF.setup(); } return MF; }
+export async function loadKernel() {
+  if (!MF) {
+    // the page started compiling the kernel's WebAssembly as it loaded (index.html); use that when it is there
+    const compiled = typeof window !== "undefined" && window.__kernelWasm ? await window.__kernelWasm : null;
+    MF = await Module(compiled ? { instantiateWasm: (imports, ok) => { WebAssembly.instantiate(compiled, imports).then(inst => ok(inst, compiled)); return {}; } } : undefined); MF.setup();
+  }
+  return MF;
+}
 
 // ===================================================================== little vector and matrix helpers
 // Vectors are [x, y, z]. Matrices are 4×4, column-major, 16 numbers (what Manifold and three.js both take).
@@ -751,9 +758,9 @@ export function run(code, opts = {}) {
     },
   });
   try {
-    let changes = [], anchor = null, viewpoints = [], storeys = [], boundary = null; let values = {}, names = [], notes = [], light = null, checks = [], hints = [], estimate = { currency: null, lines: [] };
+    let changes = [], anchor = null, viewpoints = [], storeys = [], boundary = null, authorities = [], decisions = [], actions = []; let values = {}, names = [], notes = [], light = null, checks = [], hints = [], estimate = { currency: null, lines: [] };
     const tSprout = performance.now();
-    try { ({ values, names, notes, light, checks, hints, estimate, changes, anchor, viewpoints, storeys, boundary } = buildSprout(code, api)); }
+    try { ({ values, names, notes, light, checks, hints, estimate, changes, anchor, viewpoints, storeys, boundary, authorities, decisions, actions } = buildSprout(code, api)); }
     finally { setLine(null); }
     // what was made, as plain data the page can keep after the Manifold objects are freed
     const parts = R.parts.map((p, i) => ({
@@ -796,7 +803,7 @@ export function run(code, opts = {}) {
       for (const [k, e] of partCache) if (e.used !== buildNo) partCache.delete(k);
     }
     const asm = R.assembly;
-    const model = { reused, parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, light, anchor: anchor || null, viewpoints: viewpoints || [], storeys: storeys || [], boundary: boundary || null, buildMs: performance.now() - tSprout, checks, hints, estimate, changes: changes || [], partOf: new Map(R.parts.map((p, i) => [p, i])) };
+    const model = { reused, parts, features: R.features, assembly: asm, lineNotes: R.lineNotes, warnings: R.warnings, values, names, notes, light, anchor: anchor || null, viewpoints: viewpoints || [], storeys: storeys || [], boundary: boundary || null, authorities: authorities || [], decisions: decisions || [], actions: actions || [], buildMs: performance.now() - tSprout, checks, hints, estimate, changes: changes || [], partOf: new Map(R.parts.map((p, i) => [p, i])) };
     return model;
   } finally {
     for (const x of R.trash) { try { x.delete(); } catch (e) {} }

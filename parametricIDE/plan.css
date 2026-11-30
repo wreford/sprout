@@ -141,3 +141,4 @@ body.dark .board.net rect{filter:brightness(.4)}body.dark .board.net .nt{fill:#e
 h3.sub{font:800 20px var(--head);margin:18px 0 8px}.act.clear{border-left-color:var(--warn)}
 @media print{.side,.host header .tools,.viewbar,.noprint,.dock,#toast{display:none!important}.host{display:block;height:auto}.stage{overflow:visible}body{background:#fff}.card{break-inside:avoid}}
 body.dark .lane.holds .who{background:#4a2222}body.dark .lane .who small{color:#bbb}body.dark .verdict{background:#262626;color:#eee}body.dark .verdict.ok{background:#173d22;color:#bff0cb}body.dark .verdict.late{background:#4a2222;color:#ffd0d0}
+.landing .pie{font:700 21px/1.3 var(--head);border-left:6px solid #f2a600;padding:6px 0 6px 14px;margin:14px 0}.landing .pie .muted{font:400 14px var(--sans)}

@@ -1304,7 +1304,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     TASKIAP.phone.send({ t: "set", act: "walls-on", overlap: { "rafters-up": 4 } }); await sl(150);
     TASKIAP.phone.send({ t: "promise", act: "erect-steel", yes: true }); await sl(300); return { holds: !!document.querySelector(".holdbanner"), waiting: document.body.innerText.includes("Waiting on you") }; });
   for (let i = 0; i < 3; i++) await room2.click("[data-h=next]");
-  const roomPlan = await room2.evaluate(async () => { await new Promise(r => setTimeout(r, 600)); const w = TASKIAP.work(); return { rows: Object.fromEntries([...w.rows].map(([n, r]) => [n, [r.es, r.ef]])), chances: TASKIAP.chances, net: (document.querySelector("[data-h=v-net]").click(), document.querySelectorAll(".board.net .nb").length) }; });
+  const roomPlan = await room2.evaluate(async () => { await new Promise(r => setTimeout(r, 600)); const w = TASKIAP.work(); return { rows: Object.fromEntries([...w.rows].map(([n, r]) => [n, [r.es, r.ef]])), chances: TASKIAP.chances, net: (document.querySelector("[data-h=v-net]").click(), await new Promise(r => setTimeout(r, 120)), document.querySelectorAll(".board.net .nb").length) }; });
   await room2.click("[data-h=send]"); await page.bringToFront(); await page.waitForSelector("#planBack", { timeout: 8000 }); await page.click("#pbApply"); await page.waitForTimeout(800);
   const agreed = await page.evaluate(rows => { const s = PIDE.schedule, off = s.rows.filter(r => rows[r.name] && (rows[r.name][0] !== r.start || rows[r.name][1] !== r.finish)).map(r => r.name); return { off, n: s.rows.filter(r => rows[r.name]).length, gate: /: engineering-package \["Stamped shop drawings", \d{4}-\d\d-\d\d\]/.test(PIDE.code), ss: PIDE.code.includes("starts-with [rafters-up, 4]"), promised: s.rows.find(r => r.name === "erect-steel").promised, gantt: (PIDE.toggleGantt(true), document.querySelector("#gantt").innerHTML.includes('class="prom"')) }; }, roomPlan.rows);
   await room2.close(); await phone2.close();
@@ -1314,6 +1314,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(!agreed.off.length && agreed.n === 10 && agreed.gate && agreed.ss && roomSaid.holds && roomSaid.waiting && roomPlan.chances && roomPlan.chances.made.handover >= 0 && roomPlan.net === 10,
     `the room's clever parts: a dated constraint came back as an engineering-package gate, the overlap as starts-with, and Xtrůd then agreed with the room on all ${agreed.n} dates; the phone said it held the finish and who waited on it; the network view drew ${roomPlan.net}; the chance of the handover ${Math.round((roomPlan.chances || { made: {} }).made.handover * 100)}%`);
   ok(agreed.promised === true && agreed.gantt && lookback.round === "lookback" && lookback.list.join() === "erect-steel", `the promise is marked on the Gantt, and the next room for the model starts by asking whether it was kept (${lookback.list.join()})`);
+
+  // accountability: the warehouse stands at the Shape gate with all its evidence and nothing unowned; walls-on costs more
+  // than its owner may approve, and the chain of authority names who signs; a decision on the record moves it to Build;
+  // QuickStart's projects come with an owner for every piece of work
+  const acc = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), orig = PIDE.code; PIDE.setScreen("owners"); await sl(500);
+    const R = PIDE.accountNow(), pane = document.querySelector("#screenPane").innerText, gates = document.querySelectorAll("#screenPane .gate").length, owns = document.querySelectorAll("#screenPane td.c-owns").length;
+    PIDE.setCode(orig + '\ndecision-shape : decision ["Shape", "go", by : "sponsor", on : 2027-03-01, why : "the plan holds"]\n'); await sl(700); const R2 = PIDE.accountNow();
+    const Q = await import("./quickstart.js"); PIDE.setCode(Q.projectSprout({ template: "bridge", start: "2027-04-05" })); await sl(800); const R3 = PIDE.accountNow();
+    PIDE.setScreen("work"); localStorage.removeItem("pide.code.warehouse"); localStorage.removeItem("pide.code.blank"); PIDE.openDoc("warehouse"); await sl(800);
+    return { at: R.stages[R.at].id, ready: R.stages[R.at].ready, missing: R.own.missing.length, items: R.own.items.length, gates, owns, signs: /walls-on\s+envelope foreman\s+\$281,\d{3}\s+\$50,000\s+project manager/.test(pane), at2: R2.stages[R2.at].id, qsMissing: R3.own.missing.length, qsItems: R3.own.items.length, qsAt: R3.stages[R3.at].id }; });
+  ok(acc.at === "Shape" && acc.ready === 1 && acc.missing === 0 && acc.items === 14 && acc.gates === 5 && acc.owns === 10 && acc.signs && acc.at2 === "Build",
+    `accountability: the warehouse is at Shape with all its evidence, ${acc.items} things each with one owner; walls-on is over its owner's authority and the project manager signs; deciding Shape go moves it to Build`);
+  ok(acc.qsMissing === 0 && acc.qsItems >= 7 && acc.qsAt === "Frame", `and a QuickStart bridge comes with an owner for all ${acc.qsItems} things, at the Frame gate`);
 
   // ------------------------------------------------------------------ a phone
   console.log("phone");

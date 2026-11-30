@@ -21,7 +21,7 @@ export const PLACES = [
 ];
 export const DEFAULTS = {
   template: "shed", name: "", place: "Toronto, ON", latitude: 43.6532, longitude: -79.3832, turn: 0, anchor: true,
-  start: null, currency: "$", holidays: true, schedule: true, estimate: true, risks: true, lot: true, storeys: true,
+  start: null, currency: "$", holidays: true, schedule: true, estimate: true, risks: true, lot: true, storeys: true, owners: true,
   shed: { bays: 5, bay: 8000, span: 24000, eave: 8000 },
   frame: { floors: 4, storey: 3600, nx: 4, ny: 3, bayX: 8000, bayY: 7000 },
   plant: { bays: 6, bay: 6000, tanks: 3, pumps: 3, diameter: 4000, height: 6000 },
@@ -71,7 +71,22 @@ export function projectSprout(o) {
   else if (t === "solar") solar(o, add, start);
   else if (t === "bridge") bridge(o, add, start);
   else add(`-- nothing drawn yet: start with a part, for example`, `-- slab : part "Slab"`, `--   body : extrude [rect [10000, 8000], 200]`);
+  if (o.owners && !part && t !== "blank") accountable(o, L, start);
   return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
+}
+// one owner for each piece of work (its trade's foreman, or the site lead for work no trade does; the project manager
+// for each milestone), a chain of authority from the foremen to the sponsor, and the first action on someone's desk
+function accountable(o, L, start) {
+  const roles = new Set();
+  for (let i = 0; i < L.length; i++) { const m = /^(\s+)([\w-]+) : (activity|milestone) \[(.*)\]$/.exec(L[i]); if (!m) continue;
+    const crew = (/crew : "([^"]+)"/.exec(m[4]) || [])[1], who = m[3] === "milestone" ? "project manager" : crew ? crew.replace(/s$/, "").replace(/ crew$/, "") + " foreman" : "site lead"; roles.add(who);
+    L[i] = `${m[1]}${m[2]} : ${m[3]} [${m[4]}, owner : ${JSON.stringify(who)}]`; }
+  if (!roles.size) return;
+  const foremen = [...roles].filter(r => / foreman$/.test(r)), slug = r => r.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  L.push("", `-- ---- who answers for what: each owner's authority, and who signs above it (a stage decision goes on the record`, `-- from the Accountability screen)`);
+  for (const f of foremen) L.push(`${slug(f)}-authority : authority [${JSON.stringify(f)}, 25000, above : "site lead"]`);
+  L.push(`site-lead-authority : authority ["site lead", 150000, above : "project manager"]`, `pm-authority : authority ["project manager", 1000000, above : "sponsor"]`, `sponsor-authority : authority ["sponsor", 10000000]`,
+    `first-action : action-item ["confirm the crews for the first month", owner : "site lead", due : ${plusDays(start, 4)}]`);
 }
 // a lot round the model with room to spare, and the setback, from the model's size in metres (east and north of the
 // anchor); written in latitude and longitude, as a survey would give it

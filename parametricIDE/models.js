@@ -1,4 +1,3 @@
-import { NORTHSHORE } from "./stress/northshore-model.js";
 // The walkthrough and the ready-made models, every one a Sprout program. A part is a cell whose fields are its
 // features, in order; an assembly is a cell of components and mates. Sizes are in millimetres; Y points up.
 
@@ -378,16 +377,16 @@ warehouse : assembly "Warehouse"
   -- ---- the work: gates, activities (CPM dates), milestones, a driver and two risks
   permit-ok : permit ["building permit", 2027-04-01, passed : true]
   steel-delivered : procurement-package ["structural steel on site", 2027-05-10]
-  excavate : activity ["Area A", 8, after : [permit-ok], crew : "concrete crew", crew-size : 6, fastest : 6, slowest : 12]
-  slab-pour : activity ["Area A", 10, after : [excavate], installs : [floor], crew : "concrete crew", crew-size : 8, fastest : 8, slowest : 14]
-  cure : activity ["Area A", 7, after : [slab-pour]]
-  erect-steel : activity ["Area A", 15, after : [cure, steel-delivered], installs : cols, crew : "ironworkers", crew-size : 6, fastest : 12, slowest : 22]
-  rafters-up : activity ["Area A", 8, after : [starts-with [erect-steel, 5]], installs : rafters, crew : "ironworkers", crew-size : 4, fastest : 7, slowest : 12]
-  walls-on : activity ["Area B", 12, after : [rafters-up], installs : walls, crew : "cladders", crew-size : 6, fastest : 10, slowest : 16]
-  roof-on : activity ["Area B", 10, after : [rafters-up], installs : roofs, crew : "cladders", crew-size : 4, fastest : 8, slowest : 15]
-  doors-in : activity ["Area B", 4, after : [walls-on], installs : doors, crew : "cladders", crew-size : 2]
-  dried-in : milestone ["Area B", after : [roof-on, walls-on], due : 2027-09-30]
-  handover : milestone ["Area B", after : [doors-in, dried-in], due : 2027-10-29]
+  excavate : activity ["Area A", 8, after : [permit-ok], crew : "concrete crew", crew-size : 6, fastest : 6, slowest : 12, owner : "concrete foreman"]
+  slab-pour : activity ["Area A", 10, after : [excavate], installs : [floor], crew : "concrete crew", crew-size : 8, fastest : 8, slowest : 14, owner : "concrete foreman"]
+  cure : activity ["Area A", 7, after : [slab-pour], owner : "site lead"]
+  erect-steel : activity ["Area A", 15, after : [cure, steel-delivered], installs : cols, crew : "ironworkers", crew-size : 6, fastest : 12, slowest : 22, owner : "steel foreman"]
+  rafters-up : activity ["Area A", 8, after : [starts-with [erect-steel, 5]], installs : rafters, crew : "ironworkers", crew-size : 4, fastest : 7, slowest : 12, owner : "steel foreman"]
+  walls-on : activity ["Area B", 12, after : [rafters-up], installs : walls, crew : "cladders", crew-size : 6, fastest : 10, slowest : 16, owner : "envelope foreman"]
+  roof-on : activity ["Area B", 10, after : [rafters-up], installs : roofs, crew : "cladders", crew-size : 4, fastest : 8, slowest : 15, owner : "envelope foreman"]
+  doors-in : activity ["Area B", 4, after : [walls-on], installs : doors, crew : "cladders", crew-size : 2, owner : "envelope foreman"]
+  dried-in : milestone ["Area B", after : [roof-on, walls-on], due : 2027-09-30, owner : "project manager"]
+  handover : milestone ["Area B", after : [doors-in, dried-in], due : 2027-10-29, owner : "project manager"]
   heat : driver ["summer heat on the steel crews", stretch : [1, 1.05, 1.2], on : [erect-steel, rafters-up]]
   steel-late : risk ["steel delivered late", chance : 0.3, cost : [20000, 80000], days : [5, 20], on : erect-steel, owner : "procurement lead", cause : "one fabricator, a full shop", effect : "the frame waits; ironworkers stood down", mitigation : mitigate ["a second fabricator on standby", 0.1, cost : [10000, 40000], days : [2, 8], spend : 15000]]
   wind : risk ["high wind stops the roof", chance : 0.4, cost : [5000, 15000], days : [2, 6], on : roof-on, owner : "site lead", status : "watch"]
@@ -400,6 +399,18 @@ fee : markup ["contractor's fee", 6]
 -- ---- the views worth keeping
 view-dock : viewpoint ["The dock doors", [0, 3000, 0], [-30000, 12000, 18000], size : 40000, note : "the doors on the west gable"]
 view-frame : viewpoint ["The frame from above", [20000, 6000, 0], [45000, 40000, 30000], size : 60000]
+
+-- ---- who answers for what: each owner's authority, and who signs above it; the stage decisions so far; actions
+foremen : authority ["concrete foreman", 50000, above : "site lead"]
+steel-foreman : authority ["steel foreman", 50000, above : "site lead"]
+envelope-foreman : authority ["envelope foreman", 50000, above : "site lead"]
+site-lead : authority ["site lead", 250000, above : "project manager"]
+pm : authority ["project manager", 1500000, above : "sponsor"]
+sponsor : authority ["sponsor", 5000000]
+decision-frame : decision ["Frame", "go", by : "sponsor", on : 2026-12-01, why : "the site is ours and the market wants the space"]
+decision-choose : decision ["Choose", "go", by : "sponsor", on : 2027-01-15, why : "steel frame over tilt-up: faster to dry in"]
+shop-drawings : action-item ["approve the steel shop drawings", owner : "project manager", due : 2027-04-23]
+crane-booked : action-item ["book the crane for the steel", owner : "steel foreman", due : 2027-04-30]
 `;
 // a demo for the building tools: a plate and a post, ready to be built on
 const WORKBENCH = `-- Build it yourself. Click any face in the view, then a command above: Extruded Boss,
@@ -1754,7 +1765,7 @@ export const EXAMPLES = [
   { id: "workbench", title: "Demo: build it yourself (click a face, then a command)", code: WORKBENCH },
   { id: "warehouse", title: "Demo: a warehouse, the whole of Xtrůd in one model", code: WAREHOUSE },
   { id: "gallery", title: "Demo: feature gallery, the top 20 SolidWorks and Inventor features", code: GALLERY },
-  { id: "northshore", title: "Demo: Northshore 1, a 300 MW reactor (big)", code: NORTHSHORE + "-- ===== file site/anchor.sp\n-- a fictional plant, placed on a lake shore for the map and the sun: its origin's latitude and longitude, and the\n-- bearing its plan's north points to\nlocation : anchor [48.7905, -87.0950, turn : 20]\n" },
+  { id: "northshore", title: "Demo: Northshore 1, a 300 MW reactor (big)", code: null, lazy: () => import("./stress/northshore-model.js").then(m => m.NORTHSHORE + "-- ===== file site/anchor.sp\n-- a fictional plant, placed on a lake shore for the map and the sun: its origin's latitude and longitude, and the\n-- bearing its plan's north points to\nlocation : anchor [48.7905, -87.0950, turn : 20]\n") },   // 109 kB of reactor, fetched only when it is opened
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
   { id: "house", title: "A modern house", code: HOUSE },
   { id: "fourplex", title: "An efficient fourplex", code: FOURPLEX },

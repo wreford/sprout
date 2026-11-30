@@ -50,6 +50,10 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:13px;border-top:1px sol
 .facts{margin:0 0 16px;padding-left:20px}.facts li{margin:5px 0;font-size:16px}
 .feature .acts{display:flex;flex-wrap:wrap;gap:8px}
 @media (max-width:420px){.feature h1{font-size:29px}.fhead img{width:60px;height:60px}}
+.pie{border:3px solid var(--ink);border-radius:16px;padding:20px 18px 18px;margin:0 0 18px;background:var(--bg)}
+.pie blockquote{margin:0 0 12px;padding:0}.pie blockquote p{font:700 26px/1.15 "Barlow Condensed",sans-serif;margin:0}.pie cite{display:block;font-style:normal;margin-top:6px;opacity:.75}
+.pie>p{font-size:17px;line-height:1.5;margin:0 0 14px}.pie .acts{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:420px){.pie blockquote p{font-size:22px}}
 </style><style>
 .hero{padding:10px 0 4px}.hero h1{font-size:40px;margin:6px 0 10px}.hero p{font-size:19px;margin:0;color:var(--mut)}
 .site{position:relative;height:110px;margin:16px 0 4px;color:var(--ink)}.site svg{width:100%;height:100%}
@@ -74,11 +78,16 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:13px;border-top:1px sol
 <header class="bar"><a href="/"><i aria-hidden="true"></i>TaskIAP</a><nav aria-label="Site"><a href="/parametricIDE/plan.html">Planning room</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html">Journal</a></nav></header>
 <main>
 <p class="tag">TaskIAP · interactive planning tools for construction project management</p>
+<section class="pie" aria-label="Why it exists">
+<blockquote><p>“If you wish to make an apple pie from scratch, you must first invent the universe.”</p><cite>Carl Sagan</cite></blockquote>
+<p>We only wanted a better way to plan a construction job. To get one, we ended up building simplified versions of everything a job already runs on: parametric CAD, a P6-style scheduler, GIS and estimating. Then we tied them together with a planning room, where the whole crew plans on their phones and the plan goes straight back into the model.</p>
+<div class="acts"><a class="btn" href="/parametricIDE/#quickstart">Start a project →</a><a class="btn alt" href="/parametricIDE/plan.html#demo">Try the planning room</a></div>
+</section>
 <section class="boot newest" aria-label="Newest">
 <img src="/icons/parametricide-180.png" alt="">
-<div><span class="brand">New · <time datetime="2026-11-28">Nov 28, 2026</time></span>
-<h3>Xtrůd – Parametric CAD</h3>
-<p>A SolidWorks-style CAD tool where the model is code. Sketch, extrude, cut, fillet and pattern, then join parts with hinges and sliders. Drag any number and the model rebuilds.</p>
+<div><span class="brand">New · <time datetime="2026-11-30">Nov 30, 2026</time></span>
+<h3>Xtrůd – the model, the schedule and the money in one</h3>
+<p>Parametric CAD where the model is code, and the same file holds the schedule, the estimate, the risks, the site on the map and who answers for what. Drag any number and the model, the dates and the cost all follow.</p>
 <div class="acts"><a class="btn" href="/parametricIDE/#walkthrough">Walk through the fourplex →</a><a class="btn alt" href="/parametricIDE/">Open Xtrůd</a><a class="btn alt" href="/parametricIDE/layers.html">Where it is going</a></div></div>
 </section>
 <section class="feature">
