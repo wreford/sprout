@@ -1,6 +1,6 @@
 {
- "built": "2026-11-30T15:01:58.335Z",
- "bundleHash": "633e4014d2c06553",
+ "built": "2026-11-30T15:08:03.479Z",
+ "bundleHash": "7a736c58f6cd1684",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -643,7 +643,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 17403
+   "size": 17504
   },
   {
    "path": "offline/site.js",
@@ -655,7 +655,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 427540
+   "size": 428703
   },
   {
    "path": "parametricIDE/bim.js",
@@ -663,7 +663,7 @@
   },
   {
    "path": "parametricIDE/cad.js",
-   "size": 65543
+   "size": 65594
   },
   {
    "path": "parametricIDE/drawing.js",
@@ -743,7 +743,7 @@
   },
   {
    "path": "parametricIDE/plan-core.js",
-   "size": 21922
+   "size": 23123
   },
   {
    "path": "parametricIDE/plan-smart.js",
@@ -759,7 +759,7 @@
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 125499
+   "size": 127459
   },
   {
    "path": "parametricIDE/qr.js",
@@ -787,7 +787,7 @@
   },
   {
    "path": "parametricIDE/sprout-model.js",
-   "size": 87131
+   "size": 88637
   },
   {
    "path": "parametricIDE/stress/northshore-model.js",
@@ -863,7 +863,7 @@
   },
   {
    "path": "sprout3/words.js",
-   "size": 53463
+   "size": 54350
   },
   {
    "path": "tag/constraints-2.html",

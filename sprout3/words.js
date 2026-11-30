@@ -210,6 +210,8 @@ Object.assign(LIST_WORDS, {
   median: none(xs => { const ns = sortedNumbers(xs, "median"); return ns ? quantile(ns, 0.5) : false; }),
   // xs percentile 80: the value 80% of them are at or below (linear between neighbours, as spreadsheets do)
   percentile: one((xs, p) => { const ns = sortedNumbers(xs, "percentile"), q = I.requireNumber(p); return ns ? quantile(ns, Math.max(0, Math.min(100, q)) / 100) : false; }),
+  // the share of them that pass a test, from 0 to 1: commitments share [c | c done] is percent plan complete
+  share: one((xs, test) => { const all = items(xs); if (!all.length) return false; let n = 0; for (const it of all) if (truthy(callCell(test, it), "share")) n++; return n / all.length; }),
   // the sample standard deviation
   stdev: none(xs => { const ns = numbersOf(xs, "stdev"); if (!ns || ns.length < 2) return false; const m = ns.reduce((a, b) => a + b, 0) / ns.length; return Math.sqrt(ns.reduce((a, b) => a + (b - m) ** 2, 0) / (ns.length - 1)); }),
   // the running total: [1, 2, 3] running-total is [1, 3, 6] (an S-curve from spend by week)
@@ -279,6 +281,10 @@ const DATE_METHODS = kindMethods(d => d.days, {
   // months added keep the day, or the month's last day if it has fewer
   "add-months": one((a, n) => { const [y, m, d] = a.parts(), total = y * 12 + (m - 1) + Math.round(n), ny = Math.floor(total / 12), nm = total % 12 + 1; const last = new Date(Date.UTC(ny, nm, 0)).getUTCDate(); return dateOf(ny, nm, Math.min(d, last)); }),
   "is-weekend": none(a => a.parts()[3] === 0 || a.parts()[3] === 6),
+  // the working days (Monday to Friday) from one date to another: 2026-11-20 workdays-to 2026-11-27 is 5
+  "workdays-to": one((a, b) => { if (!(b instanceof SproutDate)) return notUnderstood(b, "workdays-to"); const [lo, hi, sign] = a.days <= b.days ? [a.days, b.days, 1] : [b.days, a.days, -1]; let n = 0; for (let d = lo; d < hi; d++) { const w = new Date((d + 1) * 86400000).getUTCDay(); if (w !== 0 && w !== 6) n++; } return n * sign; }),
+  // the Monday of its week (for weekly work plans and look-aheads)
+  "week-start": none(a => new SproutDate(a.days - (a.parts()[3] + 6) % 7)),
   // working days later, skipping Saturdays and Sundays
   "add-workdays": one((a, n) => { let d = a.days, left = Math.round(n); const stepBy = left < 0 ? -1 : 1; while (left !== 0) { d += stepBy; const w = new Date(d * 86400000).getUTCDay(); if (w !== 0 && w !== 6) left -= stepBy; } return new SproutDate(d); }),
 });

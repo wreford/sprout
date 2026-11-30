@@ -153,11 +153,11 @@ explode : [component by | [explode : component, by : by]]
 -- day it is planned to start and to finish (dates are written 2027-03-01), what it installs, and what must be done
 -- before it (packages and gates). started and finished are the days it really did, filled in as they happen. room
 -- is how far round what it installs the crew needs to work, in mm.
-package : [area start finish installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false construction-package : false crew : false crew-size : 1 cost : false not-before : false due : false hours : false owner : false | [package : area, start : start, finish : finish, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest, construction-package : construction-package, crew : crew, crew-size : crew-size, cost : cost, not-before : not-before, due : due, hours : hours, owner : owner]]
+package : [area start finish installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false construction-package : false crew : false crew-size : 1 cost : false not-before : false due : false hours : false owner : false committed : false not-committed : false | [package : area, start : start, finish : finish, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest, construction-package : construction-package, crew : crew, crew-size : crew-size, cost : cost, not-before : not-before, due : due, hours : hours, owner : owner, committed : committed, not-committed : not-committed]]
 -- an activity is a package whose dates the schedule works out (CPM): how many working days it takes and what it
 -- follows; it starts as soon as they let it (and no earlier than not-before, or the first date the plan knows). due
 -- is the day it must finish by: later than that is negative float, and said. Everything a package takes, it takes.
-activity : [area days installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false construction-package : false crew : false crew-size : 1 cost : false not-before : false due : false hours : false owner : false | [package : area, start : false, finish : false, days : days, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest, construction-package : construction-package, crew : crew, crew-size : crew-size, cost : cost, not-before : not-before, due : due, hours : hours, owner : owner]]
+activity : [area days installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false construction-package : false crew : false crew-size : 1 cost : false not-before : false due : false hours : false owner : false committed : false not-committed : false | [package : area, start : false, finish : false, days : days, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest, construction-package : construction-package, crew : crew, crew-size : crew-size, cost : cost, not-before : not-before, due : due, hours : hours, owner : owner, committed : committed, not-committed : not-committed]]
 -- what a crew costs an hour, each person (HardDollar's and Cleopatra's labour rates): a package whose crew has a rate
 -- and no cost of its own is costed from its crew, crew size, hours a day and working days, so the schedule and the
 -- estimate are one: a package that takes longer costs more, in the plan and in every forecast run
@@ -168,7 +168,7 @@ approve-clash : [a b why | [clash-ok : a, b : b, why : why]]
 -- it takes in (the height of the view, in mm)
 viewpoint : [name look from size : 1000 note : false | [viewpoint : name, look : look, from : from, size : size, note : note]]
 -- a milestone: a moment the plan reaches (roof on, energized), its day worked out from what it follows; a diamond
-milestone : [area after : [] due : false not-before : false owner : false | [package : area, start : false, finish : false, days : 1, after : after, due : due, not-before : not-before, milestone : true, installs : [], started : false, finished : false, room : 500, fastest : false, slowest : false, construction-package : false, crew : false, crew-size : 1, cost : false, hours : false, owner : owner]]
+milestone : [area after : [] due : false not-before : false owner : false committed : false not-committed : false | [package : area, start : false, finish : false, days : 1, after : after, due : due, not-before : not-before, milestone : true, installs : [], started : false, finished : false, room : 500, fastest : false, slowest : false, construction-package : false, crew : false, crew-size : 1, cost : false, hours : false, owner : owner, committed : committed, not-committed : not-committed]]
 -- the working calendar: Monday to Friday, less the holidays listed: calendar [[2027-07-01, 2027-08-02]]; week : 6
 -- works Saturdays too, week : 7 every day (a shutdown, round the clock)
 calendar : [holidays week : 5 | [calendar : "work", holidays : holidays, week : week]]
@@ -260,6 +260,9 @@ authority : [role limit above : false | [authority : role, limit : limit, above 
 decision : [stage verdict by : false on : false why : false | [decision : stage, verdict : verdict, by : by, on : on, why : why]]
 -- an action: one owner, a day it is due, done or not
 action-item : [what owner : false due : false done : false | [action-item : what, owner : owner, due : due, done : done]]
+-- a planning session on the record: the room, the day, how many took part, the changes it made, the work committed,
+-- and the percent of last session's commitments done (written by the planning room when its changes go back)
+planning-session : [room day people : 0 changes : 0 committed : 0 ppc : false | [planning-session : room, day : day, people : people, changes : changes, committed : committed, ppc : ppc]]
 allowance : [what amount low : false high : false source : false | [allowance : what, amount : amount, low : low, high : high, source : source]]
 -- any rate or allowance can be a range: low and high, the given amount being the likely one (a plain number is low and
 -- high at once). source says what the number rests on: "vendor quote", "historical", "published", "judgment".
@@ -765,6 +768,7 @@ export function buildSprout(src, api0) {
             const crew = field(v, "crew"), size = field(v, "crew-size"); p.crew = typeof crew === "string" && crew ? crew : null; p.crewSize = typeof size === "number" && size > 0 ? size : 1;
             const hrs = field(v, "hours"); p.hours = typeof hrs === "number" && hrs > 0 ? hrs : null;
             const own = field(v, "owner"); p.owner = typeof own === "string" && own ? own : null;
+            const cm = field(v, "committed"), nc = field(v, "not-committed"); p.committed = typeof cm === "string" && cm ? cm : cm === true ? true : null; p.notCommitted = typeof nc === "string" && nc ? nc : nc === true ? true : null;
             if (field(v, "milestone") === true) { p.milestone = true; p.finish = p.start; }
             if (p.finish < p.start) throw new Error("a package finishes on or after the day it starts");
             if (p.finished !== null && p.started === null) throw new Error("a package that has finished has started: give it started too");
@@ -849,7 +853,8 @@ export function buildSprout(src, api0) {
   const authorities = [...fileFields].filter(([, v]) => field(v, "authority") !== undefined).map(([k, v]) => ({ name: k, role: String(field(v, "authority")), limit: num(field(v, "limit"), "an authority's limit"), above: str(field(v, "above")), line: lineOfTop(k) }));
   const decisions = [...fileFields].filter(([, v]) => field(v, "decision") !== undefined).map(([k, v]) => ({ name: k, stage: String(field(v, "decision")), verdict: String(field(v, "verdict")), by: str(field(v, "by")), on: dayOf(field(v, "on")), why: str(field(v, "why")), line: lineOfTop(k) }));
   const actions = [...fileFields].filter(([, v]) => field(v, "action-item") !== undefined).map(([k, v]) => ({ name: k, what: String(field(v, "action-item")), owner: str(field(v, "owner")), due: dayOf(field(v, "due")), done: field(v, "done") === true, line: lineOfTop(k) }));
-  return { values, names, notes, light, checks, hints, estimate, changes, anchor, viewpoints, storeys, boundary, authorities, decisions, actions };
+  const sessions = [...fileFields].filter(([, v]) => field(v, "planning-session") !== undefined).map(([k, v]) => ({ name: k, room: String(field(v, "planning-session")), day: dayOf(field(v, "day")), people: typeof field(v, "people") === "number" ? field(v, "people") : 0, changes: typeof field(v, "changes") === "number" ? field(v, "changes") : 0, committed: typeof field(v, "committed") === "number" ? field(v, "committed") : 0, ppc: typeof field(v, "ppc") === "number" ? field(v, "ppc") : null, line: lineOfTop(k) })).sort((a, b) => (a.day ?? 0) - (b.day ?? 0));
+  return { values, names, notes, light, checks, hints, estimate, changes, anchor, viewpoints, storeys, boundary, authorities, decisions, actions, sessions };
 
   // a driver: [low, likely, high] times, on a list of package names (null: all of them)
   function driverOf(v, name, on) {

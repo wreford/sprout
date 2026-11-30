@@ -521,3 +521,15 @@ Bold features each have a switch (⌘ → Bold features…), all on to start, re
 98. Tests.
 99. Help on the phone for each round.
 100. The Bold panel.
+
+### Sprout where it belongs
+What the planning room decides now lives in the model's Sprout instead of comments or one browser's storage, so it travels with the file.
+- **`committed : "Sam"`** and **`not-committed : "the reason"`** on activities, packages and milestones. The room writes them on the work's own line, and clears a past commitment that wasn't made again. The Gantt marks them; older files with comments still read.
+- **`planning-session ["Room HDZM", 2026-11-30, people : 4, changes : 6, committed : 3, ppc : 0.8]`**: each session on the record, appended when its changes come back. The Owners screen lists them, the Construction gate reads them, and the next room's review takes last time's commitments from the model. So it works on any computer, not only the one that ran the last session.
+- **Copy as Sprout** in the room gives real Sprout, a record of each piece of work's changes plus the session record, ready to paste beside a model.
+- **The Sprout library:**
+  - `2026-11-20 workdays-to 2026-12-04` (10), the working days between dates;
+  - `d week-start`, the Monday of the week;
+  - `xs share [x | test]`, the share that pass a test, for percent plan complete.
+
+  Five new Sprout tests; 383 pass. The help lists the new words.

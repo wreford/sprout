@@ -20,7 +20,7 @@ export async function unpack(s) {
 export const hashOf = text => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 export function packetOf(sched, { title, doc, code, rates, authorities }) {
   const acts = sched.rows.map(r => ({ n: r.name, a: r.area || "", d: r.milestone ? 0 : r.days, f: r.fastest ?? null, s: r.slowest ?? null, c: r.crew || "", k: r.crewSize || 0,
-    l: (r.links || []).map(x => [x.name, x.type || "FS", x.lag || 0]), m: !!r.milestone, due: r.due ?? null, es: r.start, ef: r.finish, nb: r.notBefore ?? null, done: r.finished != null, line: r.line, i: (r.installs || []).length, o: r.owner || null }));
+    l: (r.links || []).map(x => [x.name, x.type || "FS", x.lag || 0]), m: !!r.milestone, due: r.due ?? null, es: r.start, ef: r.finish, nb: r.notBefore ?? null, done: r.finished != null, line: r.line, i: (r.installs || []).length, o: r.owner || null, cm: r.committed === true ? "" : r.committed || null }));
   const gates = (sched.gates || []).map(g => ({ n: g.name, what: g.what, by: g.by, passed: !!g.passed, kind: g.kind || "constraint" }));
   const crews = {}; for (const [k, v] of Object.entries(rates || {})) crews[k] = { rate: v.rate ?? null, limit: v.limit ?? (sched.limits || {})[k] ?? null };
   for (const [k, v] of Object.entries(sched.limits || {})) crews[k] = crews[k] || { rate: null, limit: v };
@@ -185,16 +185,23 @@ export function applyBack(code, result, packet) {
       const list = `after : [${tokens.join(", ")}]`; if (i >= 0) parts[i] = list; else parts.splice(isAct ? 2 : 1, 0, list);
       changes.push({ name, what: "waits for", from: was || "nothing", to: tokens.join(", ") }); }
     for (const x of gatesHere) changes.push({ name, what: "new gate", from: "", to: `${x.g}${x.owner ? ` (${x.owner} clears it)` : ""}` });
+    if (s.promise === true || s.promise === false || s.recommit === false) {
+      for (const k of ["committed", "not-committed"]) { const i2 = parts.findIndex(p => new RegExp(`^${k}\\s*:`).test(p)); if (i2 >= 0) parts.splice(i2, 1); }
+      if (s.promise === true) parts.push(`committed : ${JSON.stringify(s.by || "yes")}`); else if (s.promise === false) parts.push(`not-committed : ${JSON.stringify(s.why || "not yet")}`);
+      changes.push({ name, what: s.promise === true ? "committed" : s.promise === false ? "not committed" : "commitment done", from: "", to: s.promise === true ? (s.by || "yes") : s.promise === false ? (s.why || "not yet") : "cleared" }); }
     lines[at] = line.slice(0, open + 1) + parts.join(", ") + line.slice(close);
     const indent = (/^(\s*)/.exec(lines[at]) || ["", ""])[1], notes = [];
     for (const x of gatesHere) notes.push(`${indent}-- constraint from planning ${stamp}${x.kind ? ` (${x.kind.toLowerCase()})` : ""}${x.owner ? `, owner: ${x.owner}` : ""}`, x.text);
     if (s.daysWhy && s.days != null && s.days !== o.d) notes.push(`${indent}-- ${o.d} → ${s.days} days in planning ${stamp}: ${s.daysWhy}`);
     if (s.note) notes.push(...String(s.note).split(/\n+/).filter(Boolean).slice(0, 4).map(t => `${indent}-- note from planning ${stamp}: ${t.slice(0, 160)}`));
-    if (s.promise === false) notes.push(`${indent}-- not committed in planning ${stamp}${s.why ? ": " + s.why : ""}`);
-    if (s.promise === true) notes.push(`${indent}-- committed in planning ${stamp}${s.by ? " by " + s.by : ""}`);
-    if (notes.length) { inserts.push([at, notes]); const said = notes.filter(n => /^\s*-- (committed|not committed|note from|\d+ → \d+ days)/.test(n)); if (said.length) changes.push({ name, what: "notes", from: "", to: said.map(n => n.trim().replace(/^-- /, "")).join("; ") }); }
+    // a commitment is part of the work's own line: committed : "Sam", or not-committed : "the reason"
+    if (notes.length) { inserts.push([at, notes]); const said = notes.filter(n => /^\s*-- (note from|\d+ → \d+ days)/.test(n)); if (said.length) changes.push({ name, what: "notes", from: "", to: said.map(n => n.trim().replace(/^-- /, "")).join("; ") }); }
   }
   for (const [at, notes] of inserts.sort((a, b) => b[0] - a[0])) lines.splice(at, 0, ...notes);
+  if (result.session) { const x = result.session; let nm = "session-" + String(x.code || "room").toLowerCase(), k = 2; while (taken.has(nm)) nm = "session-" + String(x.code || "room").toLowerCase() + "-" + k++;
+    while (lines.length && lines[lines.length - 1] === "") lines.pop();
+    lines.push(`${nm} : planning-session [${JSON.stringify(x.room)}, ${x.day}, people : ${x.people || 0}, changes : ${x.changes || 0}, committed : ${x.committed || 0}${x.ppc != null ? `, ppc : ${Math.round(x.ppc * 100) / 100}` : ""}]`, "");
+    changes.push({ name: nm, what: "session recorded", from: "", to: `${x.room}, ${x.people || 0} people` }); }
   return { code: lines.join("\n"), changes };
 }
 

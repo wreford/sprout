@@ -69,7 +69,9 @@ const newCode = () => Array.from({ length: 4 }, () => "BCDFGHJKLMNPQRSTVWXZ"[Mat
 const crewOf = a => a.c || GC;
 const FRESH = () => ({ notes: {}, hands: [], redo: [], roundTimes: {}, roundStart: Date.now(), title: null, spotlight: null, locked: false, paused: false, sandbox: null, fist: null, checkin: {}, mark: 0 });
 function startHost(packet) {
-  const code = newCode(), past = packet.doc ? store.get("taskiap.promises." + packet.doc, null) : null;
+  // last session's commitments: from the model itself (committed : on the work, so they travel with the file), else this browser
+  const fromModel = packet.acts.filter(a => a.cm != null && !a.m).map(a => ({ n: a.n, by: a.cm || "" })), code = newCode();
+  const past = fromModel.length ? { when: packet.lastSession ? dayISO(packet.lastSession.day) : "the last session", list: fromModel } : packet.doc ? store.get("taskiap.promises." + packet.doc, null) : null;
   H = { code, packet, round: past && past.list.length ? "lookback" : "lobby", players: {}, acts: {}, timer: null, log: [], undo: [], history: [], made: Date.now(), lookback: past ? { from: past.when, list: past.list, answers: {} } : null, poll: null, wasLate: null, ...FRESH() };
   save(true); history.replaceState(null, "", "#host=" + code); hostBoot(); announce(SAY[H.round]);
 }
@@ -368,7 +370,11 @@ function resultForXtrud() {
   const acts = {}; for (const [n, s] of changedActs()) { const o = H.packet.acts.find(a => a.n === n); if (!o) continue;
     acts[n] = { days: s.days ?? undefined, daysWhy: s.daysWhy, needs: s.needs, overlap: s.overlap, crewSize: s.crewSize, constraints: (s.constraints || []).map(c => ({ what: c.what, kind: c.kind, owner: c.owner, by: c.by, cleared: !!c.cleared })), promise: s.promise ?? undefined, why: s.why, by: s.promisedBy, note: H.notes[n] || undefined }; }
   for (const a of H.packet.acts) if (a.m && a.dueWas !== undefined && a.due !== a.dueWas) acts[a.n] = { ...(acts[a.n] || {}), due: a.due };
-  return { doc: H.packet.doc, room: "Room " + H.code, code: H.code, hash: H.packet.hash || null, when: new Date().toISOString().slice(0, 10), players: Object.keys(H.players).length, acts };
+  // a commitment from last time that wasn't made again is done with: it comes off the work
+  for (const a of H.packet.acts) if (a.cm != null && !(acts[a.n] && acts[a.n].promise === true)) acts[a.n] = { ...(acts[a.n] || {}), recommit: false };
+  const lb = H.lookback, committed = Object.values(H.acts).filter(s => s.promise === true).length, answered = lb ? lb.list.filter(x => lb.answers[x.n]).length : 0;
+  const session = { room: "Room " + H.code, code: H.code, day: dayISO(today()), people: Object.values(H.players).filter(x => x.crew && x.crew !== WATCH).length, changes: changedActs().length, committed, ppc: lb && lb.list.length && answered ? lb.list.filter(x => (lb.answers[x.n] || {}).kept).length / lb.list.length : null };
+  return { doc: H.packet.doc, room: "Room " + H.code, code: H.code, hash: H.packet.hash || null, when: new Date().toISOString().slice(0, 10), players: Object.keys(H.players).length, acts, session };
 }
 function sendBack() {
   const r = resultForXtrud(); if (!Object.keys(r.acts).length) { toast("Nothing changed yet: the plan is as Xtrůd sent it"); return; }
@@ -382,7 +388,17 @@ function csv() { const rows = [["work", "what", "kind", "who clears it", "clear 
 function download(text, name, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
 function summaryText() { const w = work(); return [`${H.title || H.packet.title}: planned together in room ${H.code}, ${Object.keys(H.players).length} people.`, `Finish ${dayISO(w.finish)}.`, ...w.milestones.filter(m => m.due != null).map(m => `${m.n}: ${dayISO(m.at)}, due ${dayISO(m.due)}${m.late ? `, ${m.late} working days late` : ""}`), ...changedActs().map(([n, s]) => `- ${n}${s.days != null ? `: ${s.days} days` : ""}${s.promise === true ? ", committed" : s.promise === false ? `, not committed${s.why ? ` (${s.why})` : ""}` : ""}${(s.constraints || []).length ? `, ${s.constraints.length} in the way` : ""}${H.notes[n] ? ` (note: ${H.notes[n]})` : ""}`)].join("\n"); }
 // the room's changes as lines of Sprout, to paste by hand
-function sproutText() { return changedActs().map(([n, s]) => `-- ${n}: ${[s.days != null ? `days ${s.days}` : "", s.crewSize != null ? `crew-size ${s.crewSize}` : "", s.needs ? `after : [${s.needs.map(x => s.overlap && s.overlap[x] != null ? `starts-with [${x}, ${s.overlap[x]}]` : x).join(", ")}]` : "", ...(s.constraints || []).filter(c => !c.cleared).map(c => `waits for "${c.what}"${c.by != null ? " by " + dayISO(c.by) : ""}`), s.promise === true ? "committed" : s.promise === false ? "not committed" : ""].filter(Boolean).join("; ")}`).join("\n") + "\n"; }
+function sproutText() {   // each piece of work's changes as a Sprout record, then the session: real Sprout, to paste beside a model
+  const q = v => JSON.stringify(String(v)), r = resultForXtrud();
+  const lines = Object.entries(r.acts).map(([n, x]) => { const f = [];
+    if (x.days != null) f.push(`days : ${x.days}`); if (x.crewSize != null) f.push(`crew-size : ${x.crewSize}`);
+    if (x.needs) f.push(`after : [${x.needs.map(y => x.overlap && x.overlap[y] != null ? `starts-with [${y}, ${x.overlap[y]}]` : y).join(", ")}]`);
+    if (x.due != null) f.push(`due : ${dayISO(x.due)}`); if (x.promise === true) f.push(`committed : ${q(x.by || "yes")}`); if (x.promise === false) f.push(`not-committed : ${q(x.why || "not yet")}`);
+    const open = (x.constraints || []).filter(c => !c.cleared).map(c => `${c.what}${c.by != null ? " by " + dayISO(c.by) : ""}`);
+    if (x.note) f.push(`note : ${q(x.note)}`);
+    return f.length || open.length ? `${n}-changes : [${f.join(", ") || "changed : true"}]${open.length ? `   -- in the way: ${open.join("; ")}` : ""}` : null; }).filter(Boolean);
+  const x = r.session; lines.push(`session-${x.code.toLowerCase()} : planning-session [${q(x.room)}, ${x.day}, people : ${x.people}, changes : ${x.changes}, committed : ${x.committed}${x.ppc != null ? `, ppc : ${Math.round(x.ppc * 100) / 100}` : ""}]`);
+  return `-- from planning ${x.room}, ${x.day}\n` + lines.join("\n") + "\n"; }
 // replay: the board steps through every change of the session
 function startReplay() { if (!H.history.length) { toast("Nothing to replay yet"); return; } let i = 0; replay = { i: 0, of: H.history.length, acts: {} }; const step = () => { if (!replay) return; const [t, acts] = H.history[i], log = H.log[i]; replay = { i, of: H.history.length, acts: JSON.parse(acts), note: log ? `${log[1]}: ${log[3]} ${log[4] || ""}` : "" }; H.moved = { n: log && log[3], at: Date.now() }; renderHost(); i++; if (i < H.history.length) setTimeout(step, 700); else setTimeout(() => { replay = null; renderHost(); }, 1600); }; step(); }
 // a piece of work's story: every change to it, by whom; its float, risks, cost and notes; spotlight it, or see it in the model

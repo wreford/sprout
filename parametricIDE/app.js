@@ -588,7 +588,8 @@ const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!
 function schedule() { const t = performance.now(); try { scheduleNow(); } finally { perfLast.schedule = performance.now() - t; } }
 function scheduleNow() {
   sched = model && model.assembly ? plan(model.assembly) : null;
-  if (sched) { const L = editor.code.split("\n"); for (const r of sched.rows) { if (!r.line) continue; for (let i = r.line - 2; i >= 0 && /^\s*--/.test(L[i]); i--) { if (/^\s*-- (committed|promised) in planning/.test(L[i])) { r.promised = true; break; } if (/^\s*-- not (committed|promised) in planning/.test(L[i])) { r.promised = false; break; } } } }   // the room's promises, marked on the Gantt
+  if (sched) for (const r of sched.rows) { if (r.committed) r.promised = true; else if (r.notCommitted) r.promised = false; }   // committed : on the work (from the planning room)
+  if (sched) { const L = editor.code.split("\n"); for (const r of sched.rows) { if (!r.line || r.promised != null) continue; for (let i = r.line - 2; i >= 0 && /^\s*--/.test(L[i]); i--) { if (/^\s*-- (committed|promised) in planning/.test(L[i])) { r.promised = true; break; } if (/^\s*-- not (committed|promised) in planning/.test(L[i])) { r.promised = false; break; } } } }   // the room's promises, marked on the Gantt
   if (sched) { sched.limits = crewLimits(); for (const o of crewLoad(sched, sched.limits)) sched.problems.push({ kind: "crew", a: o.crew, b: null, line: 0, text: `${o.crew}: up to ${o.peak} on site on ${o.days} working day${o.days === 1 ? "" : "s"} (from ${dayText(o.first, false)}), and there are ${o.limit}` }); }
   $("#vPlan").hidden = !sched;
   if (!sched) { if (!$("#plan").hidden) togglePlan(false); if (!$("#gantt").hidden) toggleGantt(false); planAt.shown = ""; planAt.critical = false; view.showBoxes(null); view.showProgress(null); return; }
@@ -2911,6 +2912,7 @@ function planPacket() {
   for (const a of p.acts) { const r = rows.get(a.n); a.ins = r && r.installs ? r.installs.slice(0, 400) : []; const c = costs.get(a.n); if (c) a.cost = Math.round(c);
     const rk = risks.filter(k => k.on === a.n).map(k => ({ what: k.what, chance: Math.round((k.chance || 0) * 100) / 100, owner: k.owner || null })); if (rk.length) a.risks = rk; }
   try { const R = accountNow(); p.phase = (R.stages[R.at] || {}).id || "Closeout"; } catch (e) {}
+  const ss = model.sessions || []; if (ss.length) p.lastSession = { room: ss[ss.length - 1].room, day: ss[ss.length - 1].day };
   try { const src = view.renderer.domElement, k = Math.min(1, 480 / src.width), c = document.createElement("canvas"); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); const g = c.getContext("2d"); paintBackdrop(g, c.width, c.height, view.look.backdrop); view.render(); g.drawImage(src, 0, 0, c.width, c.height); p.image = c.toDataURL("image/jpeg", 0.72); } catch (e) {}
   return p;
 }
@@ -3016,7 +3018,8 @@ const todayDay = () => Math.floor(Date.now() / 864e5);
 function accountNow() {
   const e = hasPrices() ? estimateOf(model) : null, sp = e ? costSpread(e, 1000) : null, log = store.get("pide.planlog." + doc.id, []), ppcHist = store.get("taskiap.ppc." + doc.id, []);
   const els = model.assembly ? elementsNow() : [], untagged = els.filter(x => /IfcValve|IfcPump|IfcTank|IfcUnitaryEquipment|IfcElectricDistributionBoard/.test(x.ifc) && !x.tag).length;
-  return readiness({ model, sched, estimate: e, spread: sp, planned: log.length > 0 || ppcHist.length > 0, ppc: ppcHist.length ? ppcHist[ppcHist.length - 1].ppc : null, today: todayDay(), checks: model.checks, bim: { untagged } });
+  const ss = model.sessions || [], withPpc = ss.filter(x => x.ppc != null);   // the model's own planning-session records first
+  return readiness({ model, sched, estimate: e, spread: sp, planned: ss.length > 0 || log.length > 0 || ppcHist.length > 0, ppc: withPpc.length ? withPpc[withPpc.length - 1].ppc : ppcHist.length ? ppcHist[ppcHist.length - 1].ppc : null, today: todayDay(), checks: model.checks, bim: { untagged } });
 }
 function ownersScreen(M) {
   const R = accountNow(), pc = sched ? packageCosts() : new Map(), auth = authorityChecks(model, sched, n => pc.get(n) || 0), over = auth.filter(a => a.over);
@@ -3029,9 +3032,9 @@ function ownersScreen(M) {
   if (R.own.missing.length) out += card("No owner", table(["Item", "Kind", "Line"], R.own.missing.slice(0, 40).map(i => [i.name, i.kind, i.line || ""])));
   if (auth.length) out += card("Approval limits", table(["Item", "Owner", "Amount", "Limit", "Approved by"], auth.slice().sort((a, b) => (b.over === true) - (a.over === true) || b.amount - a.amount).slice(0, 30).map(a => { const s2 = signer(model, a.owner, a.amount); return [a.name, a.owner || "—", M(a.amount), a.limit != null ? M(a.limit) : "not set", a.over ? (s2.who || "no one") : a.over === false ? "owner" : "—"]; })));
   if (acts.length) out += card("Actions", table(["Action", "Owner", "Due", ""], acts.map(a => [a.what, a.owner || "—", a.due != null ? dayText(a.due, false) : "", a.done ? "done" : a.due != null && a.due < todayDay() ? "overdue" : "open"])));
-  const log = store.get("pide.planlog." + doc.id, []), ppc = store.get("taskiap.ppc." + doc.id, []);
-  out += card("Planning sessions", (log.length ? table(["Day", "Room", "Changes", "P80 finish"], log.slice().reverse().map(l => [l.when || "", l.room || "", String(l.changes || 0), l.p80 ? dayText(l.p80, false) + (l.was && l.was !== l.p80 ? ` (was ${dayText(l.was, false)})` : "") : ""])) : `<p class="snote">None yet.</p>`) +
-    (ppc.length ? `<p class="snote">Percent plan complete: ${ppc.map(h => `${Math.round(h.ppc * 100)}%`).join(" · ")}</p>` : "") + (sched ? `<div class="bar2"><button class="main" data-act="plan">Plan together</button></div>` : ""));
+  const ss = model.sessions || [];   // planning-session records in the model
+  out += card("Planning sessions", (ss.length ? table(["Day", "Room", "People", "Changes", "Committed", "PPC"], ss.slice().reverse().map(x => [x.day != null ? dayText(x.day, false) : "", x.room, String(x.people), String(x.changes), String(x.committed), x.ppc != null ? Math.round(x.ppc * 100) + "%" : "—"])) : `<p class="snote">None yet. Each session's record is written into the model when its changes come back.</p>`) +
+    (sched ? `<div class="bar2"><button class="main" data-act="plan">Plan together</button></div>` : ""));
   return out + `</div>`;
 }
 // a decision on the record, written into the model as Sprout (one undo step)
@@ -3248,6 +3251,9 @@ function help() {
   <tr><td><code>view-1 : viewpoint ["Valve access", [0, 0, 0], [4000, 3000, 4000], note : "check clearance"]</code></td><td>A saved viewpoint with a note: in the tree under Viewpoints (right-click the view: Save this viewpoint)</td></tr>
   <tr><td><code>location : anchor [48.79, -87.1, turn : 20]</code></td><td>Where the model is on Earth: the map under it and the sun over it (the Site panel)</td></tr>
   <tr><td><code>lot : site-boundary [[[48.791, -87.101], [48.791, -87.098], [48.789, -87.098]], setback : 6000]</code></td><td>The lot, corner by corner in latitude and longitude, and how far in the building must keep (the Site screen checks every footprint)</td></tr>
+  <tr><td><code>erect : activity ["Area A", 15, owner : "steel foreman", committed : "Sam"]</code></td><td>Who owns the work, and a commitment made in the planning room (or <code>not-committed : "the reason"</code>)</td></tr>
+  <tr><td><code>s1 : planning-session ["Room HDZM", 2026-11-30, people : 4, changes : 6, ppc : 0.8]</code></td><td>A planning session on the record: written by the room, read by the Owners screen and the next session's review</td></tr>
+  <tr><td><code>2026-11-20 workdays-to 2026-12-04</code>, <code>d week-start</code>, <code>xs share [x | test]</code></td><td>Working days between dates, the Monday of a week, and the share of a list that passes a test</td></tr>
   <tr><td><code>level-2 : storey ["Level 2", 4200]</code></td><td>A storey and the height of its floor: each component is on the storey its bottom sits on (the BIM screen, IFC and COBie)</td></tr>
   <tr><td>Code menu: Performance dump</td><td>Measures this model now (rebuilds, Sprout's compile, a frame, the tree, the estimate, the forecast, the clash test) and saves a Markdown report, also copied, written for a language model to read and say where the time goes</td></tr>
   <tr><td><kbd>Ctrl+Shift+P</kbd> on a name</td><td>Print it: the name's value, in a toast and the Inspector</td></tr>

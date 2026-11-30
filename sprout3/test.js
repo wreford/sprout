@@ -283,7 +283,7 @@ ok("hot-swap takes a changed start value", g.state.field("height") === 99);
 {
   const W = [
     ["2026-11-20 + 30", "2026-12-20"], ["2026-11-20 weekday", "Friday"], ["2026-12-25 - 2026-11-20", "35"], ["2026-01-31 add-months 1", "2026-02-28"],
-    ["2026-11-20 add-workdays 5", "2026-11-27"], ["2026-11-20 < 2026-12-01", "true"], ["2026-11-20 = 2026-11-20", "true"],
+    ["2026-11-20 add-workdays 5", "2026-11-27"], ["2026-11-20 workdays-to 2026-11-27", "5"], ["2026-11-27 workdays-to 2026-11-20", "-5"], ["2026-11-27 week-start", "2026-11-23"], ["2026-11-23 week-start", "2026-11-23"], ["2026-11-20 < 2026-12-01", "true"], ["2026-11-20 = 2026-11-20", "true"],
     ["9:30 + 0:45", "10:15"], ["(17:00 - 9:30) in-hours", "7.5"], ["$19.99 * 3 + $5.00", "$64.97"], ["$100.00 split 3", "[$33.34, $33.33, $33.33]"],
     ["$0.10 + $0.20 = $0.30", "true"], ["$1234567.5", "$1,234,567.50"], ["640x480 / 2", "320x240"], ["640x480 x", "640"],
     ["https://taskiap.com/sprout3/ host", "taskiap.com"], ["https://taskiap.com/sprout3/ / \"play.html\"", "https://taskiap.com/sprout3/play.html"],
@@ -562,6 +562,7 @@ ok("hot-swap takes a changed start value", g.state.field("height") === 99);
 ok("round-to", val("1234 round-to 50") === "1250");
 ok("lerp", val("10 lerp [20, 0.25]") === "12.5");
 ok("median", val("[3, 1, 2] median") === "2" && val("[1, 2, 3, 4] median") === "2.5");
+ok("share", val("[1, 2, 3, 4] share [x | x > 2]") === "0.5" && val("[true, true, false, true] share [x | x]") === "0.75");
 ok("percentile", val("[1, 2, 3, 4, 5, 6, 7, 8, 9, 10] percentile 80") === "8.2");
 ok("stdev", val("[2, 4, 4, 4, 5, 5, 7, 9] stdev").startsWith("2.138"));
 ok("running-total", val("[1, 2, 3] running-total") === "[1, 3, 6]");
