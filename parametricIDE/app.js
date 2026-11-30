@@ -1096,7 +1096,7 @@ const CMDS = {
   ],
   assembly: [
     ["assembly", "New Assembly", c => `asm : assembly "Assembly1"\n  c1 : add ${c.P}`],
-    ["part", "Insert Component", c => `c${c.n} : add ${c.P}`],
+    ["insert", "Insert Component", c => `c${c.n} : add ${c.P}`],
     ["fixed", "Fixed", () => `grounded : fixed c1`],
     ["coincident", "Coincident", c => `joined-${c.n} : coincident [c1 axis, c2 axis]`],
     ["concentric", "Concentric", c => `round-${c.n} : concentric [c1 axis, c2 axis, angle : 0, offset : 0]`],
@@ -1116,23 +1116,23 @@ function context() {
 }
 function cmdTab(name) {
   for (const b of document.querySelectorAll("#cmdTabs button")) b.classList.toggle("on", b.dataset.tab === name);
-  $("#cmdBtns").innerHTML = CMDS[name].map(([ic, label], i) => `<button data-i="${i}" title="${esc(label)}: writes the code for it below the cursor"><span class="ic ic-${ic}">${icon(ic)}</span><span>${esc(label)}</span></button>`).join("");
+  $("#cmdBtns").innerHTML = CMDS[name].map(([ic, label], i) => `<button data-i="${i}" title="${esc(label)}: ${MAKE[ic] && (name === "features" || ic === "insert") ? "click a face first to place it; then set it in the panel, live" : "writes the code for it below the cursor"}"><span class="ic ic-${ic}">${icon(ic)}</span><span>${esc(label)}</span></button>`).join("");
   $("#cmdBtns").dataset.tab = name;
 }
 $("#cmdTabs").onclick = e => { const b = e.target.closest("button"); if (b) cmdTab(b.dataset.tab); };
 $("#cmdBtns").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   const [ic, label, make] = CMDS[$("#cmdBtns").dataset.tab][+b.dataset.i];
-  if ($("#cmdBtns").dataset.tab === "features" && MAKE[ic]) { startBuild(ic); return; }
+  if (MAKE[ic] && ($("#cmdBtns").dataset.tab === "features" || ic === "insert")) { startBuild(ic); return; }
   const c = context(), line = editor.insertAtCursor(make(c).split("\n").map(l => c.indent + l).join("\n"));
   toast(`${label}: added on line ${line}. Drag its numbers to size it.`);
 };
-cmdTab("features");
 
 // a face clicked is where the next feature goes; with the PropertyManager open, a new click moves the feature there
 function pickFace(hit) {
   const f = faceFrom(hit); if (!f) return; face = f;
   if (pm && !pm.cmd.top && pm.cmd.fields(f).some(x => x[0] === "u")) { pm.f = { ...pm.f, ...f }; pm.values.u = f.at[0]; pm.values.v = f.at[1]; for (const k of ["u", "v"]) { const el = document.querySelector(`#pmFields input[data-k="${k}"]`); if (el) el.value = pm.values[k]; } $("#pmWhere").textContent = `On the ${f.words}`; writeBuild(); }
+  else if (pm && pm.cmd.comp) { ["x", "y", "z"].forEach((k, i) => { pm.values[k] = f.world[i]; const el = document.querySelector(`#pmFields input[data-k="${k}"]`); if (el) el.value = f.world[i]; }); $("#pmWhere").textContent = `At ${f.world.join(", ")}, on the ${f.words}`; writeBuild(); }
   else if (pm && pm.cmd.top) { pm.f = { ...pm.f, ...f }; $("#pmWhere").textContent = `On the ${f.words}, at ${f.world.join(", ")}`; writeBuild(); }
   else statusFace(f);
 }
@@ -1180,6 +1180,7 @@ const MAKE = {
     line: (n, v, f) => `${n} : pattern [${f.feature}, ${v.dir}, ${Math.max(1, Math.round(v.count))}, ${v.gap}]` },
   cpattern: { title: "Circular Pattern", base: "ring", needs: "feature", fields: () => [["axis", "Axis", [["y", "About Y"], ["x", "About X"], ["z", "About Z"]], "y"], ["count", "Copies", 6]],
     line: (n, v, f) => `${n} : circular [${f.feature}, ${v.axis}, ${Math.max(1, Math.round(v.count))}]` },
+  insert: { title: "Insert Component", base: "c", top: true, comp: true, fields: f => [["of", "Part", (model ? model.parts : []).map(p => [partCodeName(p), p.name]).filter(x => x[0]), (model && model.parts.length ? partCodeName(model.parts[model.parts.length - 1]) : "")], ["x", "X", (f.world || [0, 0, 0])[0]], ["y", "Y", (f.world || [0, 0, 0])[1]], ["z", "Z", (f.world || [0, 0, 0])[2]], ["turn", "Turn about Y (°)", 0]] },
   part: { title: "New Part", base: "part", top: true, fields: f => [["title", "Name", "Block"], ["shape", "Shape", [["rect", "Box"], ["circle", "Cylinder"]], "rect"], ["w", "Width", 100], ["h", "Length", 60], ["d", "Diameter", 60], ["depth", "Height", 40], ["colour", "Colour", [["#9aa3ad", "Steel grey"], ["#c8a165", "Timber"], ["#d14b3f", "Red"], ["#3f6fa8", "Blue"], ["#e2e2e2", "White"]], "#9aa3ad"]] },
 };
 function startBuild(kind, hit) {
@@ -1202,7 +1203,7 @@ function startBuild(kind, hit) {
     if (typeof a === "string") return `<label class="f" data-k="${k}"><span>${esc(label)}</span><input type="text" data-k="${k}" value="${esc(a)}" style="width:110px"></label>`;
     return `<label class="f" data-k="${k}"><span>${esc(label)}</span><input type="number" step="any" data-k="${k}" value="${a}"></label>`;
   }).join("");
-  $("#pmNote").textContent = cmd.top ? "OK writes the part, and adds it to the assembly where you clicked." : "Drag the numbers in the code afterwards to fine-tune. Enter for OK, Esc to cancel.";
+  $("#pmNote").textContent = cmd.comp ? "Click a face in the view to put it there. OK keeps it." : cmd.top ? "OK writes the part, and adds it to the assembly where you clicked." : "Drag the numbers in the code afterwards to fine-tune. Enter for OK, Esc to cancel.";
   $("#pm").hidden = false; $("#tree").style.visibility = "hidden"; showFields(); writeBuild();
   const first = $("#pmFields input, #pmFields select"); if (first && matchMedia("(pointer:fine)").matches) first.focus();
 }
@@ -1214,7 +1215,13 @@ function showFields() {
 // the feature written into the code as it stands, replacing what the last change wrote
 function writeBuild() {
   const { cmd, f, values: v, name } = pm, lines = pm.before.split("\n");
-  if (cmd.top) {
+  if (cmd.comp) {   // a component of a part already made, set out at a place and a turn
+    let a = lines.findIndex(l => /^[\w-]+\s*:\s*assembly\b/.test(l));
+    if (a < 0) { lines.push("", `assembly-1 : assembly "Assembly"`); a = lines.length - 1; }
+    const b = partBlock(lines, a), cname = freeName(v.of || "c", lines);
+    lines.splice(b.to, 0, `  ${cname} : add ${v.of}`, `  ${cname}-placed : set-out [${cname}, [${v.x}, ${v.y}, ${v.z}]${+v.turn ? `, turn : ${v.turn}` : ""}]`);
+    pm.part = cname; pm.line = b.to + 1;
+  } else if (cmd.top) {
     let pname = freeName(v.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "part", lines).replace(/-1$/, ""); if (lines.some(l => new RegExp(`^${pname}\\s*:`).test(l))) pname = freeName(pname, lines);
     const body = v.shape === "circle" ? `circle ${r1(v.d / 2)}` : `rect [${v.w}, ${v.h}]`;
     const part = [`${pname} : part ${JSON.stringify(v.title)}`, `  colour : ${v.colour}`, `  body : extrude [${body}, ${v.depth}]`];
@@ -1238,7 +1245,7 @@ function endBuild(ok) {
   if (!ok) { editor.setCode(p.before); rebuild(); toast(`${p.cmd.title} cancelled: the code is as it was`); return; }
   store.set("pide.code." + doc.id, editor.code); rebuild();
   if (broken) toast(`${p.cmd.title} kept, but the model doesn't build with it: see the red line`);
-  else toast(p.cmd.top ? `${p.part} made${model.assembly ? " and added where you clicked" : ""}` : `${p.name} added to ${p.f.part}, line ${p.line}`);
+  else toast(p.cmd.comp ? `${p.part} added to the assembly` : p.cmd.top ? `${p.part} made${model.assembly ? " and added where you clicked" : ""}` : `${p.name} added to ${p.f.part}, line ${p.line}`);
   if (p.line) editor.goLine(p.line, false);
   traceNow(p.cmd.top ? `new part ${p.part}` : `${p.name} added to ${p.f.part}`);
 }
@@ -1251,6 +1258,7 @@ $("#pmFields").addEventListener("change", e => { if (e.target.tagName === "SELEC
 $("#pmOk").onclick = () => endBuild(true);
 $("#pmCancel").onclick = () => endBuild(false);
 document.addEventListener("keydown", e => { if (!pm) return; if (e.key === "Escape") { e.preventDefault(); endBuild(false); } else if (e.key === "Enter" && e.target.closest && e.target.closest("#pm")) { e.preventDefault(); endBuild(true); } });
+cmdTab("features");
 
 // ===================================================================== the walkthrough
 const tour = { i: -1, typing: null, opened: {} };
