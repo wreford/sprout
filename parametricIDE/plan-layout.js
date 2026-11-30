@@ -84,4 +84,5 @@ export const areaOf = where;
 const custom = l => { l.preset = "custom"; return l; };
 // a layout as a line of text to send someone, and back
 export const encode = l => "TASKIAP-LAYOUT:" + btoa(unescape(encodeURIComponent(JSON.stringify(normalize(l)))));
-export function decode(text) { const m = String(text || "").trim().match(/^TASKIAP-LAYOUT:([A-Za-z0-9+/=]+)$/); if (!m) return null; try { return normalize(JSON.parse(decodeURIComponent(escape(atob(m[1]))))); } catch (e) { return null; } }
+// (spaces and line breaks are ignored: a layout sent by email often comes back wrapped)
+export function decode(text) { const m = String(text || "").replace(/\s+/g, "").match(/^TASKIAP-LAYOUT:([A-Za-z0-9+/=]+)$/); if (!m) return null; try { return normalize(JSON.parse(decodeURIComponent(escape(atob(m[1]))))); } catch (e) { return null; } }
