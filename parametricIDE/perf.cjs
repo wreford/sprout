@@ -13,6 +13,7 @@ const median = xs => { const s = [...xs].sort((a, b) => a - b); return s.length 
 (async () => {
   const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-precise-memory-info", "--js-flags=--expose-gc"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30")); } catch (e) {} });   // the What's-new card would sit over the controls
   const errors = []; page.on("pageerror", e => errors.push(e.message));
   const m = {};
 

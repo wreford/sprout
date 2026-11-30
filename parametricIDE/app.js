@@ -1841,6 +1841,20 @@ document.addEventListener("click", e => { if (!$("#moreMenu").hidden && !e.targe
 $("#sheetClose").onclick = () => ($("#sheet").hidden = true);
 $("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").hidden = true; };
 let toastT = 0;
+// what is new, once: a small card naming the new ways in, each a button that opens it on a model that shows it off
+const NEW = "2026-11-30";
+function whatsNew(force = false) {
+  if (!force && store.get("pide.seen.new", "") === NEW) return; store.set("pide.seen.new", NEW);
+  const card = $("#whatsNew"), go = (id, then) => () => { card.hidden = true; if (doc.id !== id) openDoc(id); setTimeout(then, 900); };
+  const items = [["Walk in it", "a person in the model, with gravity; V to see yourself, F to fly", go("house", startWalk)],
+    ["Watch it built", "the Gantt in build order, then stand on site as it goes up", go("fourplex", () => { toggleGantt(true); setTimeout(() => $("#ganttWatch").click(), 300); })],
+    ["What it costs", "prices in Sprout, quantities off the model, an S-curve", go("fourplex", () => toggleEstimate(true))],
+    ["Play", "the robot arm runs its own program; keys drive it by hand", go("arm", () => playMode(true))],
+    ["Right click", "a menu for any part; a middle click turns about a point", () => { card.hidden = true; toast("Right click a part (a long press on a phone)"); }]];
+  card.innerHTML = `<div class="nh"><b>New in Xtrůd</b><button aria-label="Close">✕</button></div>` + items.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
+  card.hidden = false; card.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.i !== undefined) items[+b.dataset.i][2](); else card.hidden = true; };
+  setTimeout(() => { card.hidden = true; }, 30000);
+}
 function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 2400); }
 
 // ===================================================================== for the tests, and for poking at it from the console
@@ -1856,7 +1870,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
@@ -1869,7 +1883,7 @@ loadKernel().then(() => {
   document.body.classList.add("ready");
   const id = location.hash.slice(1);
   if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else openDoc(id || "tysbyke");
-  window.PIDE.ready = true;
+  window.PIDE.ready = true; setTimeout(whatsNew, 900);
 }).catch(e => { fail(e); errors.push(String(e)); });
 addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
 

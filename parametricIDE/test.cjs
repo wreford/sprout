@@ -14,6 +14,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 (async () => {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+  await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30")); } catch (e) {} });   // the What's-new card would sit over the controls
   const pageErrors = [];
   page.on("pageerror", e => pageErrors.push(e.message));
   page.on("console", m => { if (m.type() === "error") pageErrors.push(m.text()); });
@@ -790,6 +791,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await new Promise(r => setTimeout(r, 400)); PIDE.toggleEstimate(true); const r = PIDE.estimate.rows[0], said = document.querySelector("#costRows small").textContent; PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return { q: r.quantity, amount: r.amount, said };
   });
   ok(pieces.q === 26 && pieces.amount === 13520 && /^26 pieces at/.test(pieces.said), `per-piece with a count: 13 panels in a part placed twice are ${pieces.q} pieces, ${pieces.amount}`);
+  const news = await page.evaluate(async () => { PIDE.whatsNew(true); const card = document.querySelector("#whatsNew"), items = [...card.querySelectorAll(".ni b")].map(b => b.textContent); card.querySelector(".nh button").click(); return { items, shut: card.hidden }; });
+  ok(news.items.length === 5 && news.items[0] === "Walk in it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {
