@@ -429,7 +429,7 @@ bike : assembly "Tysbyke"
 const HOUSE = `-- A modern house: a white ground floor with a charcoal upper box that
 -- cantilevers over the pool, flat roofs, timber slats, a sliding glass
 -- wall-thickness and a pivoting front door: 12 parts, 17 pieces in the assembly.
--- X runs along the house, Y up, Z out to the garden; sizes in mm.
+-- X runs along the house, Y up, Z out to the yard; sizes in mm.
 length : 14000         -- ground floor, along X
 depth : 8000           -- ground floor, front to back
 storey : 3200          -- floor to floor
@@ -656,23 +656,23 @@ window-places : [900, length - 900 - window-width]
 door-places : [home-width - 600 - door-width, home-width + 600]
 small-window-places : [1200, 4600, length - 5500, length - 2100]
 
--- ---- what things cost (the Estimate button, or C). The rates are illustrative, not quotes: UK prices for 2027, in
--- pounds, each thing supplied and fitted, before the allowances and markups at the end. Put in your own.
-money : currency "£"
-wall-cost : 300          -- a square metre of outside wall, insulated, rendered outside and lined inside
-floor-cost : 180         -- a square metre of floor: the insulated ground slab and the timber upper floors
-roof-cost : 260          -- a square metre of roof: insulated, with a standing-seam metal top
-window-cost : 750        -- a square metre of triple-glazed window, frame and all
+-- ---- what things cost (the Estimate button, or C). The rates are illustrative, not quotes: Canadian prices for
+-- 2027, in dollars, each thing supplied and installed, before the allowances and markups at the end. Put in your own.
+money : currency "$"
+wall-cost : 520          -- a square metre of outside wall, insulated, with siding outside and drywall inside
+floor-cost : 320         -- a square metre of floor: the insulated slab on grade and the wood-framed upper floors
+roof-cost : 450          -- a square metre of roof: insulated, with a standing-seam metal top
+window-cost : 1300       -- a square metre of triple-glazed window, frame and all
 pane-thickness : 40      -- how thick the glass is drawn
-door-cost : 2400         -- an insulated front door with its frame and lock
-shutter-cost : 1100      -- a sliding timber shutter with its track
-timber-cost : 3200       -- a cubic metre of glued-laminated timber in the balcony and stair, made, treated and fixed
-panel-cost : 520         -- a solar panel, with its share of the inverters, frames and wiring
-heat-pump-cost : 9000    -- an air-source heat pump with its hot-water tank
-tank-cost : 2800         -- a rain tank with its pump and filter
-lawn-cost : 30           -- a square metre of topsoil and turf
-paving-cost : 120        -- a square metre of paving on a stone bed
-tree-cost : 650          -- a young tree, 16 to 18 cm round the trunk, planted and staked
+door-cost : 4200         -- an insulated front door with its frame and lock
+shutter-cost : 1900      -- a sliding wood shutter with its track
+timber-cost : 5500       -- a cubic metre of glulam in the balcony and stair, made, treated and installed
+panel-cost : 900         -- a solar panel, with its share of the inverters, racking and wiring
+heat-pump-cost : 16000   -- a cold-climate air-source heat pump with its hot-water tank
+tank-cost : 4800         -- a rain tank with its pump and filter
+lawn-cost : 30           -- a square metre of topsoil and sod
+paving-cost : 210        -- a square metre of pavers on a gravel bed
+tree-cost : 1100         -- a young tree, 60 mm caliper, planted and staked
 
 -- ===== the walls: thick, with most of the glass on the sunny side
 shell : part "Walls"
@@ -802,8 +802,8 @@ shutter : part "Shutter"
   planks : pattern [plank, x, shutter-width / 440 floor, 440]
   rail : connector [[0, 0, 0], x]
 
--- ===== the garden: a leafy tree to the south-west takes the low afternoon sun that no roof can stop, and lets it through in winter
-garden : part "Garden"
+-- ===== the yard: a leafy tree to the south-west takes the low afternoon sun that no roof can stop, and lets it through in winter
+yard : part "Yard"
   colour : #9db682
   price : per-square-metre lawn-cost
   lawn : extrude [(rect [length + 14000, home-depth + 13000, at : [length / 2 + 1500, 0 - (home-depth / 2 + 1500)]]) - (rect [length, home-depth, at : [length / 2, 0 - (home-depth / 2)]]), 250, on : top - 400]
@@ -833,7 +833,7 @@ crown : part "Crown"
   leaves : revolve [poly ([[0, 2500]] .. crown-outline .. [[0, 6500]])]
   base : connector [[0, 0, 0], y]
 
--- ===== a small heat pump for each home, on the cold side, and a tank that keeps the roof's rain for the garden
+-- ===== a small heat pump for each home, on the cold side, and a tank that keeps the roof's rain for the yard
 heat-pumps : part "Heat Pumps"
   colour : #d9dcdf
   price : per-piece [heat-pump-cost, count : 4]   -- one unit for each home
@@ -859,15 +859,15 @@ summer-heat : check ["rooms stay cool through a heat wave", analysis-needed]
 post-strength : check ["the posts carry the balcony"]
 
 -- ===== what the drawing does not show, then the markups on all of it, in this order (the Estimate button, or C).
--- Illustrative sums, as for the rates above. At these sizes it comes to about £780,000: about £3,600 for each square
--- metre of floor inside the homes (floor-area, four times over), or £3,000 for each square metre of the two storeys
--- measured to the outside of the walls. New homes pay no VAT in the UK, so none is added.
-design : allowance ["design, engineering, planning and building control", 45000]
-preliminaries : allowance ["site set-up: scaffold, welfare, site manager, skips and insurance", 45000]
-services : allowance ["services: ventilation with heat recovery, plumbing, heating pipes and wiring", 72000]
-fit-out : allowance ["inside: partitions, inside doors, plaster, floor finishes and decorating", 76000]
-kitchens-and-bathrooms : allowance ["four kitchens and four bathrooms", 64000]
-connections : allowance ["drains and the water, power and sewer connections", 28000]
+-- Illustrative sums, as for the rates above. At these sizes it comes to about $1,340,000: about $6,100 for each square
+-- metre of floor inside the homes (floor-area, four times over), or $5,200 for each square metre of the two storeys
+-- measured to the outside of the walls. GST/HST is not included; new homes may get part of it back as a rebate.
+design : allowance ["design, engineering, permits and inspections", 80000]
+general-conditions : allowance ["general conditions: scaffolding, site trailer, superintendent, bins and insurance", 78000]
+mechanical-and-electrical : allowance ["mechanical and electrical: ventilation with heat recovery, plumbing, heating and wiring", 125000]
+interior : allowance ["interior: partitions, interior doors, drywall, flooring and painting", 130000]
+kitchens-and-bathrooms : allowance ["four kitchens and four bathrooms", 110000]
+services : allowance ["water, sewer, storm and power connections", 48000]
 contingency : markup ["contingency", 7.5]
 overheads-and-profit : markup ["the builder's overheads and profit", 10]
 
@@ -880,7 +880,7 @@ fourplex : assembly "Efficient Fourplex"
   walkway : add balcony
   glass : add glazing
   solar : add solar-panels
-  lawn : add garden
+  lawn : add yard
   paving : add terrace
   pumps : add heat-pumps
   tank : add rain-tank
@@ -934,7 +934,7 @@ fourplex : assembly "Efficient Fourplex"
   balcony-and-stair : package ["CWA-3 south face", 2027-04-19, 2027-04-30, installs : [walkway, paving], after : [roofing]]
   solar-and-heat : package ["CWA-4 services", 2027-04-19, 2027-04-28, installs : [solar, pumps, tank], after : [roofing, panels-delivered]]
   shutters-on : package ["CWA-3 south face", 2027-05-03, 2027-05-07, installs : [ground-west-shutter, ground-east-shutter, upper-west-shutter, upper-east-shutter], after : [windows, balcony-and-stair]]
-  planting : package ["CWA-5 garden", 2027-05-10, 2027-05-21, installs : [lawn] .. trunks .. crowns, after : [shutters-on]]
+  planting : package ["CWA-5 yard", 2027-05-10, 2027-05-21, installs : [lawn] .. trunks .. crowns, after : [shutters-on]]
 `;
 
 const RACK = `-- A pipe-rack module: a steel rack carrying a steam line with a gate valve, V-102,

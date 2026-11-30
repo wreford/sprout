@@ -88,6 +88,11 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
 - **A character's width is measured in the code's own font.** It was measured in the page's, which is wider, so
   handles, line-end values and bracket marks sat further right the further along a line they were.
 
+## Language
+
+Canadian English (the owner, 30 November): math, not maths; dollars, not pounds; aluminum; program; yard, not
+garden. Canadian spellings stay: colour, metre, centre, behaviour, storey.
+
 ## Walk and Play (from the owner's notes on 29 November)
 
 - Walk (the person button, or G): a person in the model, with gravity, jumping and walls (walk.js). The person is
@@ -110,7 +115,7 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
   Float is worked through each kind, a wait not met is reported, and they go out to P6 as SS, FF and FS with lags.
 - P6 into Sprout: Import (or Import P6, or dropping a .xer) reads activities, their links (TASKPRED) and WBS areas.
   When some activities match packages, it is an update: their dates change and the rest are reported. When none
-  match (a whole programme coming in), they are all written into the assembly as Sprout packages
+  match (a whole program coming in), they are all written into the assembly as Sprout packages
   (milestones as gates), each after what it waits for, named by activity id. They install nothing until told.
 - Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,
   per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face: for one
@@ -119,9 +124,9 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
   Known limits, found by pricing the examples: per-kilogram counts solid steel where sections are drawn as boxes
   (give the density of the section instead, as the rack does); per-piece counts placements, times its count
   (`per-piece [520, count : 52]` for 52 panels drawn as one part); per-metre
-  is the longest side, so a bent pipe is under-measured. The fourplex (£776,599, about £3,560 a square metre of
+  is the longest side, so a bent pipe is under-measured. The fourplex (about $1,340,000 Canadian, about $6,100 a square metre of
   floor) and the rack ($104,307) are priced with illustrative rates. `allowance` and `markup` at the top level, in
-  the order written; `currency "£"`. A part with no price is named as not priced and left out, never counted as free.
+  the order written; `currency "$"`. A part with no price is named as not priced and left out, never counted as free.
   Saves as a CSV or as Sprout.
 - The camera view has controls: a stick (or W A S D) walks you about the model, two fingers or Q and E turn it, the
   arrow buttons or R and F raise and lower it, Home puts it back where it started.

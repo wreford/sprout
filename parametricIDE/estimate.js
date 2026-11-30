@@ -58,7 +58,7 @@ export function componentCost(model, comp) {
   const p = model.parts[model.partOf.get(comp.part)]; if (!p || !p.price) return null;
   return quantityOf(p, p.price.unit, p.price.density || 7850, p.price.thickness, p.price.count) * p.price.rate;
 }
-// money as people write it: whole units with thousands marked, pence only under a hundred
+// money as people write it: whole units with thousands marked, cents only under a hundred
 export const money = (v, currency = "") => `${v < 0 ? "−" : ""}${currency}${Math.abs(v) < 100 ? Math.abs(v).toFixed(2) : Math.round(Math.abs(v)).toLocaleString("en-US")}`;
 const amountOf = q => q >= 100 ? Math.round(q).toLocaleString("en-US") : q >= 10 ? q.toFixed(1) : q.toFixed(2);
 export const quantityText = (q, unit) => unit === "piece" ? `${Math.round(q)} piece${Math.round(q) === 1 ? "" : "s"}` : `${amountOf(q)} ${unit}`;
