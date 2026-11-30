@@ -116,16 +116,20 @@ export function scatter(xs, ys, { W = 560, H = 300, xfmt = String, yfmt = String
 }
 // horizontal bars, labelled, largest first (or as given). Below zero (an opportunity, a saving) the bar runs left from
 // a zero line, so a negative never reads as a positive of the same size
-export function hbars(rows, { W = 560, fmt = String, colour = SERIES[0], max = null, label = null } = {}) {
+// drill: a kind of thing each bar opens (its key the row's fourth item, else its name): the bar, its label and its
+// value become one button, by click or Enter, for the page to open what is behind it
+export function hbars(rows, { W = 560, fmt = String, colour = SERIES[0], max = null, label = null, drill = null } = {}) {
   if (!rows.length) return "";
   const lab = 190, rowH = 22, H = rows.length * rowH + 8, vw = Math.max(54, ...rows.map(r => textW(fmt(r[1]), 6.6))) + 10, iw = Math.max(60, W - lab - vw - 6);
   const neg = max ? 0 : Math.max(0, ...rows.map(r => -r[1])), pos = Math.max(0, ...rows.map(r => Math.abs(r[1]))), top = max || (neg + Math.max(0, ...rows.map(r => r[1]))) || pos || 1, k = iw / top, zero = lab + neg * k;
   let g = neg ? `<line x1="${zero}" x2="${zero}" y1="0" y2="${H}" stroke="#bdb6a8"/>` : "";
-  rows.forEach(([name, v, note], i) => {
+  rows.forEach(([name, v, note, key], i) => {
     const y0 = 4 + i * rowH, w = Math.max(1, Math.abs(v) * k), left = v < 0 ? zero - w : zero, tip = `${esc(name)}: ${esc(fmt(v))}${note ? " · " + esc(note) : ""}`;
+    if (drill) g += `<g class="drill" data-drill="${esc(drill)}" data-key="${esc(key ?? name)}" tabindex="0" role="button" aria-label="${tip}: open it"><rect x="0" y="${y0}" width="${W}" height="${rowH}" fill="transparent"/>`;
     g += `<text x="${lab - 8}" y="${y0 + 14}" text-anchor="end" class="lb"><title>${esc(name)}</title>${esc(fit(name, lab - 12))}</text>`;
     g += `<path d="M${left} ${y0 + 3}h${Math.max(0, w - 4)}q4 0 4 4v6q0 4 -4 4h${-Math.max(0, w - 4)}z" fill="${v < 0 ? SERIES[2] : colour}"><title>${tip}</title></path>`;
     g += v < 0 && left - lab > textW(fmt(v), 6.6) + 6 ? `<text x="${left - 6}" y="${y0 + 14}" text-anchor="end" class="vl">${esc(fmt(v))}</text>` : `<text x="${(v < 0 ? zero : left + w) + 6}" y="${y0 + 14}" class="vl">${esc(fmt(v))}</text>`;
+    if (drill) g += `</g>`;
   });
   return svg(W, H, label || rows.map(r => `${r[0]} ${fmt(r[1])}`).slice(0, 12).join("; ") + (rows.length > 12 ? `; and ${rows.length - 12} more` : ""), g);
 }
@@ -227,6 +231,9 @@ const sortKey = c => {
 export const table = (head, rows, cls = "") => { const sortable = /\bsortable\b/.test(cls);
   return `<table class="stable ${cls}"><thead><tr>${head.map((h, i) => `<th${sortable ? ` tabindex="0" data-col="${i}" aria-sort="none" title="Sort by ${esc(String(h).toLowerCase() || "this column")}"` : ""}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr${r.attrs ? " " + r.attrs : ""}>${r.map((c, i) => { const k = sortable ? sortKey(c) : null; return `<td${typeof c === "number" || /^[−\-<$\d]/.test(String(c ?? "")) && i ? ' class="n"' : ""}${sortable ? ` data-v="${esc(k)}"` : ""}>${c && c.html !== undefined ? c.html : esc(c ?? "")}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`; };
 export const tile = (label, value, note = "", title = "") => `<div class="tile"${title ? ` title="${esc(title)}"` : ""}><span>${esc(label)}</span><b>${esc(value)}</b>${note ? `<small>${esc(note)}</small>` : ""}</div>`;
+// a section folded away until asked for: the screen opens on what matters, the long tables and the second charts one
+// click deeper. id lets the page open it from elsewhere (a click on a tile or a dot)
+export const fold = (title, body, note = "", { open = false, id = "" } = {}) => `<details class="scard fold"${id ? ` id="${esc(id)}"` : ""}${open ? " open" : ""}><summary><h3>${esc(title)}</h3>${note ? `<p class="snote">${esc(note)}</p>` : ""}</summary>${body}</details>`;
 export const section = (title, body, note = "") => `<section class="scard"><h3>${esc(title)}</h3>${note ? `<p class="snote">${esc(note)}</p>` : ""}${body}</section>`;
 export { dayText };
 
@@ -243,6 +250,6 @@ if (typeof document !== "undefined" && !document.getElementById("screens-css")) 
   document.addEventListener("click", e => { const th = e.target.closest && e.target.closest("table.sortable th[data-col]"); if (th) sortBy(th); });
   document.addEventListener("keydown", e => { if (e.key !== "Enter" && e.key !== " ") return; const th = e.target.closest && e.target.closest("table.sortable th[data-col]"); if (th) { e.preventDefault(); sortBy(th); } });
   const st = document.createElement("style"); st.id = "screens-css";
-  st.textContent = `table.sortable th[data-col]{cursor:pointer;user-select:none;white-space:nowrap}table.sortable th[data-col]:hover{color:#191919}table.sortable th[aria-sort=ascending]::after{content:" ▲";font-size:9px}table.sortable th[aria-sort=descending]::after{content:" ▼";font-size:9px}table.sortable th[data-col]:focus-visible{outline:2px solid #257de0;outline-offset:-2px}`;
+  st.textContent = `#screenPane details.fold>summary{cursor:pointer;list-style:none;position:relative;padding-left:16px}#screenPane details.fold>summary::-webkit-details-marker{display:none}#screenPane details.fold>summary::before{content:"▸";position:absolute;left:0;top:0;font-size:12px;color:#666;transition:transform .15s}#screenPane details.fold[open]>summary::before{transform:rotate(90deg)}#screenPane details.fold:not([open])>summary .snote{margin-bottom:0}#screenPane details.fold:not([open]){padding-bottom:8px}#screenPane .keychart{max-width:880px}#screenPane .tile.go{cursor:pointer}#screenPane .tile.go:hover,#screenPane .tile.go:focus-visible{box-shadow:0 0 0 2px #257de055}#screenPane svg g.drill{cursor:pointer}#screenPane svg g.drill:hover path,#screenPane svg g.drill:focus path{opacity:.8}#screenPane svg g.drill:focus{outline:none}#screenPane svg g.drill:focus rect{fill:#257de014}#screenPane .stable tr.hit td{background:#fff4d6}#screenPane .drillcard{border:2px solid #257de055}#screenPane .drillcard .x{float:right;border:0;background:none;font-size:18px;cursor:pointer;color:#666}table.sortable th[data-col]{cursor:pointer;user-select:none;white-space:nowrap}table.sortable th[data-col]:hover{color:#191919}table.sortable th[aria-sort=ascending]::after{content:" ▲";font-size:9px}table.sortable th[aria-sort=descending]::after{content:" ▼";font-size:9px}table.sortable th[data-col]:focus-visible{outline:2px solid #257de0;outline-offset:-2px}`;
   document.head.appendChild(st);
 }

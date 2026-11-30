@@ -1242,11 +1242,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     PIDE.setScreen("work"); PIDE.toggleEstimate(true); await sl(300); out.panelP50 = PIDE.estimate.spread.p50; out.together = !!document.querySelector("#costSpread p.together") && !document.querySelector("#costSpread p.joint"); PIDE.toggleEstimate(false);
     PIDE.setScreen("estimate"); await sl(400); const p = document.querySelector("#screenPane"), tile = [...p.querySelectorAll(".tile")].find(t => /^P50/i.test(t.querySelector("span").textContent));
     out.screenP50 = tile && tile.getAttribute("title"); out.labelled = [...p.querySelectorAll("svg.chart")].every(s => s.getAttribute("aria-label")); out.sortable = !!p.querySelector("table.sortable th[data-col]");
+    // simple to open, one click deeper for the rest: the long table folded, a package bar opens its parts, a tile its screen
+    out.folded = !document.querySelector("#est-lines").open && p.querySelectorAll(":scope > section.scard").length === 1;
+    p.querySelector('g.drill[data-drill="package"]').dispatchEvent(new MouseEvent("click", { bubbles: true })); await sl(100);
+    const dc = document.querySelector("#screenPane .drillcard"); out.drill = dc ? dc.querySelectorAll("tbody tr").length : 0;
+    document.querySelector("#screenPane [data-undrill]").click(); await sl(100); out.undrilled = !document.querySelector("#screenPane .drillcard");
+    document.querySelector('#screenPane .tile[data-go="screen:montecarlo"]').click(); await sl(300); out.tileGo = document.querySelector('#screens [data-screen="montecarlo"]').classList.contains("on");
     PIDE.setScreen("risk"); await sl(400); out.numbers = [...document.querySelectorAll("#screenPane .riskmatrix text")].filter(t => /^\d+$/.test(t.textContent)).length; out.rows = document.querySelectorAll("#screenPane table.sortable tbody tr").length;
+    document.querySelector("#screenPane .riskmatrix circle[data-n]").dispatchEvent(new MouseEvent("click", { bubbles: true })); await sl(100); out.dot = document.querySelector("#risk-register").open && !!document.querySelector("#risk-register tr.hit");
     PIDE.setScreen("montecarlo"); await sl(400); let t = performance.now(); PIDE.setScreen("montecarlo"); await sl(10); out.again = performance.now() - t;
     out.mcLabelled = [...document.querySelectorAll("#screenPane svg.chart")].every(s => s.getAttribute("aria-label"));
     PIDE.setScreen("work"); return out;
   });
+  ok(costScreens.folded && costScreens.drill > 0 && costScreens.undrilled && costScreens.tileGo && costScreens.dot, `cost screens open simple and drill down: every line folded, a package bar opens its ${costScreens.drill} parts and closes again, the P50 tile opens Monte Carlo, a dot on the matrix opens its risk in the register`);
   ok(costScreens.together && costScreens.screenP50 === "$" + Math.round(costScreens.panelP50).toLocaleString("en-CA") && costScreens.labelled && costScreens.mcLabelled && costScreens.sortable && costScreens.numbers === costScreens.rows && costScreens.rows >= 2,
     `cost screens: the Estimate screen's P50 (${costScreens.screenP50}) is the panel's, every chart says what it shows, the matrix numbers ${costScreens.numbers} risks as the register does; Monte Carlo drawn again in ${Math.round(costScreens.again)} ms`);
   // your own set-up (custom.js): Simple puts three buttons in the top bar and the rest in ⋯, three screens, fewer view

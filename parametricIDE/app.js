@@ -12,7 +12,7 @@ import { elementsOf, bimChecks, toIFC, cobieCSV, issuesJSON } from "./bim.js";
 import { readiness, authorityChecks, signer } from "./accountability.js";
 import { pack as packPlan, packetOf, applyBack as planApplyBack, hashOf } from "./plan-core.js";
 import { TEMPLATES, PLACES, DEFAULTS as QS_DEFAULTS, projectSprout, projectId, nextMonday, canadianHolidays } from "./quickstart.js";
-import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, columns, dateAxis, lines as lineChart, plan as planSVG, table, tile, section as card, SERIES } from "./screens.js";
+import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, columns, dateAxis, lines as lineChart, plan as planSVG, table, tile, section as card, fold, SERIES } from "./screens.js";
 import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
 import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
 import { toUSDA, usdz } from "./usdz.js";
@@ -2721,7 +2721,32 @@ function keptForecast(e, runs) {
 }
 // a sum for a tile: in full while it fits, short past ten million (the full figure in the hover)
 const tileMoney = (v, c) => Math.abs(v) >= 1e7 ? moneyShort(v, c) : money(v, c);
-// the estimate as a screen: the total and its range, what costs most, by package and area, month by month, every line
+// ---- drilling down. The cost screens open on a few tiles and one chart; everything else is one click deeper: a tile
+// opens the section (or the screen) behind it, a bar opens what it is made of, a row goes to the code or the model
+// the one chart a screen opens on, drawn at the size it is shown (not a small chart blown up to the full width)
+const keyChart = html => `<div class="keychart">${html}</div>`, keyW = () => Math.max(480, Math.min(880, ($("#screenPane").clientWidth || 960) - 76));
+const goTile = (html, to) => html.replace('<div class="tile"', `<div class="tile go" data-go="${esc(to)}" role="button" tabindex="0"`);
+const screenDrill = {};   // what each screen is drilled into: { kind, key }, until closed or another is picked
+function drillCard(title, body, note = "") { return `<section class="scard drillcard"><button class="x" data-undrill aria-label="Close">×</button><h3>${esc(title)}</h3>${note ? `<p class="snote">${esc(note)}</p>` : ""}${body}</section>`; }
+// a package: what it installs, part by part (a row goes to the part in the model), and its crew
+function packageDrill(name, e, M) {
+  const asm = model.assembly, p = asm && (asm.packages || []).find(x => x.name === name); if (!p) return "";
+  const comp = new Map(asm.comps.map(c => [c.name, c])), by = new Map(); let none = 0;
+  for (const n of p.installs) { const c = comp.get(n); if (!c) continue; const part = model.parts[model.partOf.get(c.part)], v = componentCost(model, c); if (v === null) { none++; continue; } const k = part ? part.name : n, o = by.get(k) || { count: 0, amount: 0, first: n }; o.count++; o.amount += v; by.set(k, o); }
+  const w = workOf(model, p), rows = [...by].sort((a, b) => b[1].amount - a[1].amount).map(([k, o]) => Object.assign([k, o.count, M(o.amount)], { attrs: `class="go" data-comp="${esc(o.first)}" title="Show ${esc(o.first)} in the model"` }));
+  if (w) rows.push(Object.assign([w.labour ? `${p.crew || "crew"}: ${Math.round(w.hours).toLocaleString("en-CA")} person-hours` : "its own work", "", M(w.likely)], { attrs: p.line ? `class="go" data-line="${p.line}" title="Show it in the code"` : "" }));
+  const total = [...by.values()].reduce((t, o) => t + o.amount, 0) + (w ? w.likely : 0);
+  return drillCard(`${name} · ${M(total)}`, rows.length ? table(["What", "Count", "Amount"], rows) : `<p class="snote">Nothing it installs is priced.</p>`, `${p.area ? p.area + " · " : ""}${p.installs.length} component${p.installs.length === 1 ? "" : "s"} installed${none ? `, ${none} not priced` : ""}. Click a row to see it in the model (or its line in the code).`);
+}
+// an estimate line: how it is worked out, and where it is in the code and the model
+function lineDrill(name, e, M) {
+  const r = e.rows.find(x => x.name === name); if (!r) return "";
+  const comps = r.index >= 0 && model.assembly ? model.assembly.comps.filter(c => model.partOf.get(c.part) === r.index) : [];
+  const how = r.labour ? `${Math.round(r.quantity).toLocaleString("en-CA")} person-hours (crew × hours × ${r.days} working days) at ${M(r.rate)} an hour` : r.kind === "work" ? "the package's own work" : r.kind === "mitigation" ? "what treating a risk costs: decided, so certain" : `${r.count > 1 ? r.count + " × " : ""}${quantityText(r.count > 1 ? r.one : r.quantity, r.unit)} at ${M(r.rate)} per ${r.unit}`;
+  return drillCard(`${name} · ${M(r.amount)}`, `<p>${esc(how)}${r.high > r.low ? `; ${esc(M(r.quantity * r.low))} to ${esc(M(r.quantity * r.high))}` : ""}. ${esc(shareText(r.amount, e.total))} of the total; the rate from ${esc(r.source || "nowhere said")}.</p><div class="bar2">${r.line ? `<button data-line="${r.line}">Show it in the code</button>` : ""}${comps.length ? `<button data-comp="${esc(comps[0].name)}">Show it in the model${comps.length > 1 ? ` (1 of ${comps.length})` : ""}</button>` : ""}</div>`);
+}
+// the estimate as a screen: the total and its range on tiles, the one chart that says where the money goes, and the
+// rest (what costs most, by area, what moves it, month by month, every line) folded one click away
 function estimateScreen(M) {
   if (!hasPrices()) return `<h2>Estimate</h2><p class="empty">Nothing in this model has a price yet. Give a part a <code>price : per-square-metre 185</code>, or a crew a rate, and the estimate fills in.</p>`;
   const cur = (model.estimate && model.estimate.currency) || "", S = v => moneyShort(v, cur), T = v => tileMoney(v, cur);
@@ -2729,29 +2754,36 @@ function estimateScreen(M) {
   // P50 and P80 from the forecast when there is a schedule (crews paid for the days each run took), as the panel says
   const j = jointForecast(e), jc = j && j.cost && j.cost.p90 - j.cost.p10 >= 0.5 ? j.cost : null, P = jc ? { p50: jc.p50, p80: jc.p80, contingency: jc.contingency } : sp, n = e.unpriced.length;
   let out = `<h2>Estimate</h2><p class="sub">${esc(model.assembly ? model.assembly.name : doc.title)} · ${e.rows.length} line${e.rows.length === 1 ? "" : "s"}${n ? ` · ${n} part${n === 1 ? "" : "s"} not priced, left out of the total` : ""}</p><div class="tiles">` +
-    tile("Total, likely", T(e.total), "", M(e.total)) + (P ? tile("P50", T(P.p50), jc ? "from the forecast's runs" : sched && sched.forecastPending ? "the estimate alone, while the forecast is worked out" : "half the runs at or under", M(P.p50)) + tile("P80", T(P.p80), `contingency ${M(P.contingency)}`, M(P.p80)) : "") + (rg.high > rg.low ? tile("Every line low to high", T(rg.low), `to ${T(rg.high)}`, `${M(rg.low)} to ${M(rg.high)}`) : "") + (hours ? tile("Crew time", `${Math.round(hours).toLocaleString("en-CA")} h`, "person-hours") : "") + (n ? tile("Not priced", String(n), "parts left out, not counted as free") : "") + `</div><div class="grid2">`;
-  out += card("What costs most", hbars(e.rows.slice(0, 15).map(r => [r.name, r.amount, `${shareText(r.amount, e.total)} of the total`]), { fmt: M }), `The ${Math.min(15, e.rows.length) === e.rows.length ? `${e.rows.length === 1 ? "one line" : `${e.rows.length} lines`}` : `fifteen largest of ${e.rows.length} lines`} of drawn work and crews, before allowances and markups.`);
+    goTile(tile("Total, likely", T(e.total), "every line →", M(e.total)), "fold:est-lines") + (P ? goTile(tile("P50", T(P.p50), jc ? "from the forecast's runs" : sched && sched.forecastPending ? "the estimate alone, while the forecast is worked out" : "half the runs at or under", M(P.p50)), "screen:montecarlo") + goTile(tile("P80", T(P.p80), `contingency ${M(P.contingency)}`, M(P.p80)), "screen:montecarlo") : "") + (rg.high > rg.low ? goTile(tile("Every line low to high", T(rg.low), `to ${T(rg.high)}`, `${M(rg.low)} to ${M(rg.high)}`), "fold:est-moves") : "") + (hours ? goTile(tile("Crew time", `${Math.round(hours).toLocaleString("en-CA")} h`, "person-hours"), "screen:crews") : "") + (n ? goTile(tile("Not priced", String(n), "parts left out, not counted as free"), "fold:est-lines") : "") + `</div>`;
+  // what is drilled into, over the chart it came from
+  const d = screenDrill.estimate;
+  if (d) out += d.kind === "package" ? packageDrill(d.key, e, M) : d.kind === "area" && groups ? drillCard(d.key, hbars(groups.packages.filter(p => p.area === d.key).sort((a, b) => b.amount - a.amount).map(p => [p.name, p.amount, p.area]), { fmt: M, drill: "package" }), "Its packages: click one for what it installs.") : d.kind === "line" ? lineDrill(d.key, e, M) : "";
+  // the one chart: where the money goes, by package when there is a schedule (one click to what each installs), else by line
+  const top = `The ${Math.min(15, e.rows.length) === e.rows.length ? `${e.rows.length === 1 ? "one line" : `${e.rows.length} lines`}` : `fifteen largest of ${e.rows.length} lines`} of drawn work and crews, before allowances and markups. Click one for how it is worked out.`;
+  const byLine = hbars(e.rows.slice(0, 15).map(r => [r.name, r.amount, `${shareText(r.amount, e.total)} of the total`]), { fmt: M, drill: "line" });
   // one series a chart, so one colour: the colours mean something only where there is more than one thing to tell apart
-  if (groups) out += card("By package", hbars(groups.packages.slice().sort((a, b) => b.amount - a.amount).slice(0, 15).map(p => [p.name, p.amount, p.area]), { fmt: M }), groups.packages.length > 15 ? `The fifteen largest of ${groups.packages.length} packages: what each installs, and its crew.` : "What each package installs, and its crew.");
-  if (groups && groups.areas.length > 1) out += card("By area", hbars(groups.areas.slice().sort((a, b) => b.amount - a.amount).map(a => [a.area, a.amount]), { fmt: M }));
-  if (sp) out += card("What moves the total most", tornado(sp.swings.slice(0, 10), sp.base, { fmt: M, tfmt: S }), "Each range at its low and its high, the rest at their likely values; a risk not firing, then firing at its dearest.");
-  const rests = restsOn(e); if (rests.length > 1 || (rests[0] && rests[0].source !== "not said")) out += card("What the number rests on", hbars(rests.map(r => [r.source, r.share * 100, money(r.amount, cur)]), { fmt: v => v.toFixed(v < 1 ? 1 : 0) + "%", max: 100 }), "The drawn work and allowances by where each rate or sum came from.");
+  // (a milestone or a package with nothing priced is not where any money goes)
+  if (groups) out += card("Where the money goes, by package", keyChart(hbars(groups.packages.filter(p => p.amount > 0.005).sort((a, b) => b.amount - a.amount).slice(0, 15).map(p => [p.name, p.amount, p.area]), { W: keyW(), fmt: M, drill: "package" })), `${groups.packages.length > 15 ? `The fifteen largest of ${groups.packages.length} packages` : "Each package"}: what it installs and its crew. Click one for its parts.`);
+  else out += card("What costs most", keyChart(hbars(e.rows.slice(0, 15).map(r => [r.name, r.amount, `${shareText(r.amount, e.total)} of the total`]), { W: keyW(), fmt: M, drill: "line" })), top);
+  if (groups) out += fold("What costs most", byLine, top);
+  if (groups && groups.areas.length > 1) out += fold("By area", hbars(groups.areas.slice().sort((a, b) => b.amount - a.amount).map(a => [a.area, a.amount]), { fmt: M, drill: "area" }), "Click an area for its packages.");
+  if (sp) out += fold("What moves the total most", tornado(sp.swings.slice(0, 10), sp.base, { fmt: M, tfmt: S }), "Each range at its low and its high, the rest at their likely values; a risk not firing, then firing at its dearest.", { id: "est-moves" });
+  const rests = restsOn(e); if (rests.length > 1 || (rests[0] && rests[0].source !== "not said")) out += fold("What the number rests on", hbars(rests.map(r => [r.source, r.share * 100, money(r.amount, cur)]), { fmt: v => v.toFixed(v < 1 ? 1 : 0) + "%", max: 100 }), "The drawn work and allowances by where each rate or sum came from.");
   if (sched) {
     const months = monthlySpend(); let run = 0; const cum = months.map(([k, v]) => [k, run += v]);
     if (months.length > 1) {
       const step = Math.max(1, Math.ceil(months.length / 8)), ticks = months.map((m, i) => i).filter(i => i % step === 0);
-      out += card("Spend month by month", columns(months.map(([k, v]) => [monthText(k), v]), { fmt: M, tfmt: S }) + lineChart([{ name: "spent to date", colour: SERIES[0], points: cum.map(([, v], i) => [i, v]) }], { H: 200, xfmt: i => monthText(months[Math.round(i)][0]), yfmt: S, xticks: ticks }), `Each package's cost spread over its working days. Allowances and markups (${M(e.total - e.drawn)}) are not spread; ${M(run)} of the drawn work is, by ${monthText(months[months.length - 1][0])}.`);
+      out += fold("Spend month by month", columns(months.map(([k, v]) => [monthText(k), v]), { fmt: M, tfmt: S }) + lineChart([{ name: "spent to date", colour: SERIES[0], points: cum.map(([, v], i) => [i, v]) }], { H: 200, xfmt: i => monthText(months[Math.round(i)][0]), yfmt: S, xticks: ticks }), `Each package's cost spread over its working days. Allowances and markups (${M(e.total - e.drawn)}) are not spread; ${M(run)} of the drawn work is, by ${monthText(months[months.length - 1][0])}.`);
     }
   }
-  out += `</div>`;
-  const rows = e.rows.map(r => [r.name, r.kind === "work" && !r.labour ? quantityText(1, r.unit) : `${r.count > 1 && r.unit !== "piece" ? r.count + " × " : ""}${quantityText(r.count > 1 && r.unit !== "piece" ? r.one : r.quantity, r.unit)}`, r.kind === "work" && !r.labour ? "" : `${M(r.rate)}/${r.unit === "person-hour" ? "h" : r.unit}`, M(r.amount), shareText(r.amount, e.total), r.high > r.low ? `${M(r.quantity * r.low)} to ${M(r.quantity * r.high)}` : "fixed", r.source || "not said"]);
+  const rows = e.rows.map(r => Object.assign([r.name, r.kind === "work" && !r.labour ? quantityText(1, r.unit) : `${r.count > 1 && r.unit !== "piece" ? r.count + " × " : ""}${quantityText(r.count > 1 && r.unit !== "piece" ? r.one : r.quantity, r.unit)}`, r.kind === "work" && !r.labour ? "" : `${M(r.rate)}/${r.unit === "person-hour" ? "h" : r.unit}`, M(r.amount), shareText(r.amount, e.total), r.high > r.low ? `${M(r.quantity * r.low)} to ${M(r.quantity * r.high)}` : "fixed", r.source || "not said"], { attrs: r.line ? `class="go" data-line="${r.line}"` : "" }));
   for (const u of e.unpriced) rows.push([u.name, u.count > 1 ? `${u.count} placed` : "1 placed", "not priced", "", "", "", "left out of the total"]);
-  out += card("Every line", table(["Line", "Quantity", "Rate", "Amount", "Share", "Low to high", "Source"], rows, "sortable"), "Click a heading to sort by it.");
-  if (e.lines.length) out += card("Allowances and markups, in the order applied", table(["Line", "On", "Rate", "Amount", "Running total"], [["Drawn work", "", "", M(e.drawn), M(e.drawn)], ...e.lines.map(l => [l.what || l.name, l.kind === "markup" ? M(l.on) : "", l.kind === "markup" ? `${l.percent}%${l.high > l.low ? ` (${l.low} to ${l.high}%)` : ""}` : l.high > l.low ? `allowance, ${M(l.low)} to ${M(l.high)}` : "allowance", M(l.amount), M(l.on + l.amount)])]), "Each markup is a percentage of everything above it, so the order they are written in changes the total.");
+  out += fold(`Every line (${e.rows.length + n})`, table(["Line", "Quantity", "Rate", "Amount", "Share", "Low to high", "Source"], rows, "sortable"), "Click a heading to sort by it, a line to see it in the code.", { id: "est-lines" });
+  if (e.lines.length) out += fold("Allowances and markups, in the order applied", table(["Line", "On", "Rate", "Amount", "Running total"], [["Drawn work", "", "", M(e.drawn), M(e.drawn)], ...e.lines.map(l => [l.what || l.name, l.kind === "markup" ? M(l.on) : "", l.kind === "markup" ? `${l.percent}%${l.high > l.low ? ` (${l.low} to ${l.high}%)` : ""}` : l.high > l.low ? `allowance, ${M(l.low)} to ${M(l.high)}` : "allowance", M(l.amount), M(l.on + l.amount)])]), "Each markup is a percentage of everything above it, so the order they are written in changes the total.");
   return out;
 }
-// Monte Carlo as a screen: the spread of the finish and of the cost from the same runs, each as a histogram and an
-// S-curve, the two together run by run, and which work ended the plan most often
+// Monte Carlo as a screen: the finish (or, with no schedule, the cost) as the one chart, and one click deeper the
+// S-curves, the cost from the same runs, the two together, which work ended the plan and what moves the cost
 function monteCarloScreen(M) {
   if (!sched && !hasPrices()) return `<h2>Monte Carlo</h2><p class="empty">Monte Carlo needs a schedule or an estimate with ranges to draw from.</p>`;
   const cur = (model.estimate && model.estimate.currency) || "", S = v => moneyShort(v, cur), T = v => tileMoney(v, cur);
@@ -2760,56 +2792,57 @@ function monteCarloScreen(M) {
   if (!f && !sp) return `<h2>Monte Carlo</h2><p class="empty">Nothing in the estimate is a range yet, so every run would come out the same. Give a rate a low and a high (<code>price : per-cubic-metre [180, low : 160, high : 240]</code>), or add a risk, and the runs spread.</p>`;
   let out = `<h2>Monte Carlo</h2><p class="sub">${runs.toLocaleString("en-CA")} runs, seeded, so the same model gives the same numbers every time${f && f.cost ? " · time and cost drawn together: each run's crews paid for the days it took, each risk firing once for both" : ""}${f && f.assumed ? ` · ${f.assumed} package${f.assumed === 1 ? " has" : "s have"} no fastest and slowest, so the forecast assumes a little faster and rather slower` : ""}</p><div class="tiles">`;
   const late = d => d === f.planned ? "on the plan" : `${Math.abs(d - f.planned)} day${Math.abs(d - f.planned) === 1 ? "" : "s"} ${d > f.planned ? "after" : "before"} the plan`;
-  if (f) out += tile("Planned finish", dayText(f.planned)) + tile("P50 finish", dayText(f.p50), late(f.p50)) + tile("P80 finish", dayText(f.p80), late(f.p80)) + tile("On time or early", Math.round(f.onTime * 100) + "% of runs", f.onTime === 0 ? "no run finishes by the plan" : "");
+  if (f) out += tile("Planned finish", dayText(f.planned)) + goTile(tile("P50 finish", dayText(f.p50), late(f.p50)), "fold:mc-finish") + goTile(tile("P80 finish", dayText(f.p80), late(f.p80)), "fold:mc-finish") + goTile(tile("On time or early", Math.round(f.onTime * 100) + "% of runs", f.onTime === 0 ? "no run finishes by the plan" : "what ends it →"), "fold:mc-last");
   // a cost the same in every run (no rate, allowance or risk a range) has no spread to chart, and nothing to move with time
   const fixed = f && f.cost && f.cost.p90 - f.cost.p10 < 0.5, r2 = v => (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
   if (fixed) out += tile("Cost", T(f.cost.p50), "the same in every run", M(f.cost.p50));
-  else if (f && f.cost) out += tile("P50 cost", T(f.cost.p50), "", M(f.cost.p50)) + tile("P80 cost", T(f.cost.p80), `contingency ${S(f.cost.contingency)}`, M(f.cost.p80)) + tile("Both within their P80", Math.round(f.cost.both80 * 100) + "% of runs", `time and cost move together, r = ${r2(f.cost.together)}`);
+  else if (f && f.cost) out += goTile(tile("P50 cost", T(f.cost.p50), "", M(f.cost.p50)), "fold:mc-cost") + goTile(tile("P80 cost", T(f.cost.p80), `contingency ${S(f.cost.contingency)}`, M(f.cost.p80)), "fold:mc-cost") + goTile(tile("Both within their P80", Math.round(f.cost.both80 * 100) + "% of runs", `time and cost move together, r = ${r2(f.cost.together)}`), "fold:mc-both");
   else if (sp) out += tile("P50 cost", T(sp.p50), "", M(sp.p50)) + tile("P80 cost", T(sp.p80), `contingency ${S(sp.contingency)}`, M(sp.p80));
-  out += `</div><p class="snote">P50 is the finish (or cost) half the runs come in at or under; P80, four runs in five. The gap between the P50 and P80 cost is the contingency an 80% chance of staying within budget needs.</p><div class="grid2">`;
+  out += `</div><p class="snote">P50 is the finish (or cost) half the runs come in at or under; P80, four runs in five. The gap between the P50 and P80 cost is the contingency an 80% chance of staying within budget needs. Click a tile for the chart behind it.</p>`;
+  const costHist = (vals, p50, p80, W = 560) => histogram(vals, { W, H: W > 560 ? 280 : 240, fmt: M, tfmt: S, colour: SERIES[1], marks: [{ at: e.total, label: "likely", colour: SERIES[2] }, { at: p50, label: "P50" }, { at: p80, label: "P80" }] }), costCdf = (vals, p80) => cdf(vals, { fmt: M, tfmt: S, colour: SERIES[1], marks: [{ at: e.total, label: "likely", colour: SERIES[2] }, { at: p80, label: "P80" }] });
   if (f) {
     const days = f.samples.finish; let lo = f.planned, hi = f.planned; for (const d of days) { if (d < lo) lo = d; if (d > hi) hi = d; }
     const ax = dateAxis(lo, hi, 5), dt = d => dayText(d);
-    out += card("Finish: how the runs spread", histogram(days, { fmt: dt, tfmt: ax.fmt, xticks: ax.ticks, marks: [{ at: f.planned, label: "plan", colour: SERIES[2] }, { at: f.p50, label: "P50" }, { at: f.p80, label: "P80" }] }), "Each bar a span of finish days; its height how many runs finished then.");
-    out += card("Finish: the chance of being done by a day", cdf(days, { fmt: dt, tfmt: ax.fmt, xticks: ax.ticks, marks: [{ at: f.planned, label: "plan", colour: SERIES[2] }, { at: f.p80, label: "P80" }] }), "Read across from a chance to a day: 80% of runs finish by the P80.");
+    out += card("Finish: how the runs spread", keyChart(histogram(days, { W: keyW(), H: 280, fmt: dt, tfmt: ax.fmt, xticks: ax.ticks, marks: [{ at: f.planned, label: "plan", colour: SERIES[2] }, { at: f.p50, label: "P50" }, { at: f.p80, label: "P80" }] })), "Each bar a span of finish days; its height how many runs finished then.");
+    out += fold("Finish: the chance of being done by a day", cdf(days, { fmt: dt, tfmt: ax.fmt, xticks: ax.ticks, marks: [{ at: f.planned, label: "plan", colour: SERIES[2] }, { at: f.p80, label: "P80" }] }), "Read across from a chance to a day: 80% of runs finish by the P80.", { id: "mc-finish" });
+  } else if (sp && sp.totals) {
+    // no schedule: the cost alone, from the estimate's own runs, is the one chart
+    out += card("Cost: how the runs spread", keyChart(costHist(sp.totals, sp.p50, sp.p80, keyW())), "Each bar a span of totals; its height how many runs cost that much.");
+    out += fold("Cost: the chance of staying within a budget", costCdf(sp.totals, sp.p80), "Read across from a chance to a budget: 80% of runs cost no more than the P80.");
   }
   const costs = f && f.cost && !fixed ? f.samples.cost : null;
   if (costs) {
-    out += card("Cost: how the runs spread", histogram(costs, { fmt: M, tfmt: S, colour: SERIES[1], marks: [{ at: e.total, label: "likely", colour: SERIES[2] }, { at: f.cost.p50, label: "P50" }, { at: f.cost.p80, label: "P80" }] }), "Each bar a span of totals; its height how many runs cost that much.");
-    out += card("Cost: the chance of staying within a budget", cdf(costs, { fmt: M, tfmt: S, colour: SERIES[1], marks: [{ at: e.total, label: "likely", colour: SERIES[2] }, { at: f.cost.p80, label: "P80" }] }), "Read across from a chance to a budget: 80% of runs cost no more than the P80.");
+    out += fold("Cost: how the runs spread, and the chance of staying within a budget", `<div class="grid2">${costHist(costs, f.cost.p50, f.cost.p80)}${costCdf(costs, f.cost.p80)}</div>`, "Each bar a span of totals, its height how many runs cost that much; read across the S-curve from a chance to a budget.", { id: "mc-cost" });
     let lo = Infinity, hi = -Infinity; for (const d of f.samples.finish) { if (d < lo) lo = d; if (d > hi) hi = d; } const ax = dateAxis(lo, hi, 5);
-    out += card("Time and cost together", scatter(f.samples.finish, costs, { xfmt: d => dayText(d), xtfmt: ax.fmt, xticks: ax.ticks, yfmt: M, ytfmt: S, px: f.p80, py: f.cost.p80, xlabel: "finish", ylabel: "cost" }), "Each dot a run. The shaded corner is the runs that finish by the P80 date and cost no more than the P80.");
-  } else if (sp && sp.totals) {
-    // no schedule: the cost alone, from the estimate's own runs
-    out += card("Cost: how the runs spread", histogram(sp.totals, { fmt: M, tfmt: S, colour: SERIES[1], marks: [{ at: e.total, label: "likely", colour: SERIES[2] }, { at: sp.p50, label: "P50" }, { at: sp.p80, label: "P80" }] }), "Each bar a span of totals; its height how many runs cost that much.");
-    out += card("Cost: the chance of staying within a budget", cdf(sp.totals, { fmt: M, tfmt: S, colour: SERIES[1], marks: [{ at: e.total, label: "likely", colour: SERIES[2] }, { at: sp.p80, label: "P80" }] }), "Read across from a chance to a budget: 80% of runs cost no more than the P80.");
+    out += fold("Time and cost together", scatter(f.samples.finish, costs, { xfmt: d => dayText(d), xtfmt: ax.fmt, xticks: ax.ticks, yfmt: M, ytfmt: S, px: f.p80, py: f.cost.p80, xlabel: "finish", ylabel: "cost" }), "Each dot a run. The shaded corner is the runs that finish by the P80 date and cost no more than the P80.", { id: "mc-both" });
   }
+  if (fixed) out += fold("Cost", `<p class="snote">The cost is ${esc(M(f.cost.p50))} in every run: no rate, allowance or risk in the estimate is a range, so there is no spread to show. Give one a low and a high (<code>price : per-square-metre [185, low : 150, high : 240]</code>) and it spreads.</p>`);
   // one package ending every run (a last milestone, say) is a sentence, not a chart of one bar at 100%
-  if (fixed) out += card("Cost", `<p class="snote">The cost is ${esc(M(f.cost.p50))} in every run: no rate, allowance or risk in the estimate is a range, so there is no spread to show. Give one a low and a high (<code>price : per-square-metre [185, low : 150, high : 240]</code>) and it spreads.</p>`);
-  if (f && f.samples.last.length === 1) out += card("Which work ended the plan", `<p class="snote">${esc(f.samples.last[0][0])} ended the plan in every run: the finish turns on the work before it.</p>`);
-  else if (f && f.samples.last.length) out += card("Which work ended the plan", hbars(f.samples.last.slice(0, 12).map(([n, k]) => [n, k / runs * 100]), { fmt: v => v.toFixed(1) + "%", colour: SERIES[6], max: 100 }), "How often each package was the last to finish: what drives the finish date.");
+  if (f && f.samples.last.length === 1) out += fold("Which work ended the plan", `<p class="snote">${esc(f.samples.last[0][0])} ended the plan in every run: the finish turns on the work before it.</p>`, "", { id: "mc-last" });
+  else if (f && f.samples.last.length) out += fold("Which work ended the plan", hbars(f.samples.last.slice(0, 12).map(([n, k]) => [n, k / runs * 100]), { fmt: v => v.toFixed(1) + "%", colour: SERIES[6], max: 100 }), "How often each package was the last to finish: what drives the finish date.", { id: "mc-last" });
   const spread = sp || cs;
-  if (spread && spread.swings.length) out += card("What moves the cost most", tornado(spread.swings.slice(0, 10), spread.base, { fmt: M, tfmt: S }), "Each range at its low and its high, the rest at their likely values; a risk not firing, then firing at its dearest.");
-  return out + `</div>`;
+  if (spread && spread.swings.length) out += fold("What moves the cost most", tornado(spread.swings.slice(0, 10), spread.base, { fmt: M, tfmt: S }), "Each range at its low and its high, the rest at their likely values; a risk not firing, then firing at its dearest.");
+  return out;
 }
-// the risk register as a screen: the matrix large, each risk's worth, and the register in full, numbered as on the
-// matrix and sortable by any column
+// the risk register as a screen: the matrix is the one chart (a dot opens its risk in the register); each risk's
+// worth and the register in full, numbered as on the matrix and sortable, one click deeper
 function riskScreen(M) {
   const e = hasPrices() ? estimateOf(model) : { risks: (model.estimate && model.estimate.risks) || [], total: 0 }, risks = e.risks || [];
   if (!risks.length) return `<h2>Risk</h2><p class="empty">No risks yet. In the assembly: <code>rain : risk ["rain stops the roof", chance : 0.3, cost : [5000, 20000], days : [2, 6], on : roofing, owner : "site lead"]</code></p>`;
   const reg = riskMatrix(e, sched ? sched.days : 0), worthOf = r => (r.saves ? -1 : 1) * r.chance * (r.cost[0] + r.cost[1]) / 2;
-  const worth = reg.map(g => { const r = risks[g.n - 1]; return [`${g.n}. ${r.what}`, worthOf(r), `${Math.round(r.chance * 100)}% × ${M(r.cost[0])} to ${M(r.cost[1])}${r.saves ? ", an opportunity" : ""}`]; }).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  const worth = reg.map(g => { const r = risks[g.n - 1]; return [`${g.n}. ${r.what}`, worthOf(r), `${Math.round(r.chance * 100)}% × ${M(r.cost[0])} to ${M(r.cost[1])}${r.saves ? ", an opportunity" : ""}`, g.n]; }).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
   const open = risks.filter(r => r.status !== "closed"), spend = risks.reduce((t, r) => t + (r.mitigation && r.status !== "closed" ? r.mitigation.spend || 0 : 0), 0);
   const now = worth.reduce((t, w) => t + w[1], 0), before = risks.reduce((t, r) => t + worthOf(r.before || r), 0), noOwner = open.filter(r => !r.owner).length;
-  let out = `<h2>Risk</h2><p class="sub">${risks.length} in the register · ${open.length} open or watched${noOwner ? ` · ${noOwner} with no owner` : ""}</p><div class="tiles">` + tile("Expected cost, as they stand", M(now), Math.abs(before - now) >= 0.5 ? `${M(before)} before mitigation` : "") + tile("High", String(reg.filter(r => r.now && r.level === "high").length)) + tile("Medium", String(reg.filter(r => r.now && r.level === "medium").length)) + tile("Spent treating them", M(spend), spend && before - now > 0 ? `takes ${M(before - now)} off the expected cost` : "") + `</div><div class="grid2">`;
-  out += card("Probability and impact", `<div class="bigmatrix">${riskMatrixSVG(reg, 420)}</div>`, "Each risk numbered as in the register: a ring where it was, a dot where it stands now, the dashed line what its mitigation did. Impact is the larger of its dearest cost against the total and its longest delay against the plan.");
-  out += card("What each is worth", hbars(worth, { fmt: M, colour: SERIES[1] }), "Chance × the middle of its cost; an opportunity runs left of zero, in green.");
+  let out = `<h2>Risk</h2><p class="sub">${risks.length} in the register · ${open.length} open or watched${noOwner ? ` · ${noOwner} with no owner` : ""}</p><div class="tiles">` + goTile(tile("Expected cost, as they stand", M(now), Math.abs(before - now) >= 0.5 ? `${M(before)} before mitigation` : ""), "fold:risk-worth") + goTile(tile("High", String(reg.filter(r => r.now && r.level === "high").length)), "fold:risk-register") + goTile(tile("Medium", String(reg.filter(r => r.now && r.level === "medium").length)), "fold:risk-register") + goTile(tile("Spent treating them", M(spend), spend && before - now > 0 ? `takes ${M(before - now)} off the expected cost` : ""), "fold:risk-register") + `</div>`;
+  out += card("Probability and impact", `<div class="bigmatrix">${riskMatrixSVG(reg, 420)}</div>`, "Each risk numbered as in the register: a ring where it was, a dot where it stands now, the dashed line what its mitigation did. Impact is the larger of its dearest cost against the total and its longest delay against the plan. Click a risk for its row in the register.");
+  out += fold("What each is worth", hbars(worth, { fmt: M, colour: SERIES[1], drill: "risk" }), "Chance × the middle of its cost; an opportunity runs left of zero, in green. Click one for its row in the register.", { id: "risk-worth" });
   const rows = reg.map(g => { const r = risks[g.n - 1], row = [g.n, r.what, r.status === "closed" ? "closed" : g.level, r.owner || "nobody yet", r.status || "open", r.before && r.before.chance !== r.chance ? `${Math.round(r.before.chance * 100)}% → ${Math.round(r.chance * 100)}%` : `${Math.round(r.chance * 100)}%`, `${r.saves ? "saves " : ""}${M(r.cost[0])} to ${M(r.cost[1])}`, r.days && (r.days[0] || r.days[1]) ? `${r.days[0]} to ${r.days[1]} days` : "", r.on || "", M(worthOf(r)), [r.cause, r.effect].filter(Boolean).join(" → "), r.mitigation ? `${r.mitigation.action}${r.mitigation.spend ? ` (${M(r.mitigation.spend)})` : ""}` : ""];
-    row.attrs = r.line ? `class="go" data-line="${r.line}"` : ""; return row; });
-  out += `</div>` + card("The register", table(["#", "Risk", "Level", "Owner", "Status", "Chance", "Cost", "Days", "On", "Worth", "Cause → effect", "Mitigation"], rows, "sortable"), "Highest first. Click a heading to sort by it; click a risk to see it in the code.");
+    row.attrs = `data-n="${g.n}"${r.line ? ` class="go" data-line="${r.line}"` : ""}`; return row; });
+  out += fold(`The register (${risks.length})`, table(["#", "Risk", "Level", "Owner", "Status", "Chance", "Cost", "Days", "On", "Worth", "Cause → effect", "Mitigation"], rows, "sortable"), "Highest first. Click a heading to sort by it; click a risk to see it in the code.", { id: "risk-register" });
   return out;
 }
-// crews as a screen: who is on site week by week, each crew day by day against its limit, and what they cost
+// crews as a screen: who is on site week by week as the one chart; each crew day by day against its limit, and what
+// they cost, one click deeper (a crew in the table opens its days)
 function crewsScreen(M) {
   if (!sched) return `<h2>Crews</h2><p class="empty">Crews come from the schedule: give a package or activity <code>crew : "framers", crew-size : 4</code>.</p>`;
   const crews = [...new Set(sched.rows.filter(p => p.crew).map(p => p.crew))];
@@ -2822,17 +2855,36 @@ function crewsScreen(M) {
   const hoursOf = p => p.crewSize * (p.hours || 8) * Math.max(1, workdays(p.finish) - workdays(p.start - 1));
   let allHours = 0, allCost = 0, unrated = 0;
   const stats = crews.map(c => { const m = per.get(c), peak = Math.max(0, ...m.values()), over = [...m.values()].filter(n => limits[c] && n > limits[c]).length, work = sched.rows.filter(p => p.crew === c), hours = work.reduce((t, p) => t + hoursOf(p), 0), cost = rates[c] ? hours * rates[c].rate : null; allHours += hours; if (cost !== null) allCost += cost; else unrated++; return { c, work, peak, over, hours, cost }; });
-  const rows = stats.map(s => [s.c, s.work.length, s.peak, limits[s.c] || "—", s.over ? { html: `<b style="color:#c2332f">${s.over}</b>`, sort: s.over } : 0, Math.round(s.hours).toLocaleString("en-CA"), rates[s.c] ? M(rates[s.c].rate) + "/h" : "no rate", s.cost !== null ? M(s.cost) : ""]);
+  const rows = stats.map((s, i) => Object.assign([s.c, s.work.length, s.peak, limits[s.c] || "—", s.over ? { html: `<b style="color:#c2332f">${s.over}</b>`, sort: s.over } : 0, Math.round(s.hours).toLocaleString("en-CA"), rates[s.c] ? M(rates[s.c].rate) + "/h" : "no rate", s.cost !== null ? M(s.cost) : ""], { attrs: `class="go" data-crew="crew-${i}" title="Show ${esc(s.c)} day by day"` }));
   const dayPeak = (() => { const all = new Map(); for (const m of per.values()) for (const [d, n] of m) all.set(d, (all.get(d) || 0) + n); let best = [0, null]; for (const [d, n] of all) if (n > best[0]) best = [n, d]; return best; })();
   const long = sched.last - sched.first > 330, anyOver = stats.some(s => s.over);
-  let out = `<h2>Crews</h2><p class="sub">${crews.length} crew${crews.length === 1 ? "" : "s"} on ${sched.rows.filter(p => p.crew).length} of ${sched.rows.length} packages</p><div class="tiles">` + tile("Most on site in a day", String(dayPeak[0]), dayPeak[1] !== null ? dayText(dayPeak[1]) : "") + tile("Person-hours", Math.round(allHours).toLocaleString("en-CA")) + (allCost ? tile("Crew cost", tileMoney(allCost, (model.estimate && model.estimate.currency) || ""), unrated ? `${unrated} crew${unrated === 1 ? " has" : "s have"} no rate yet` : "at each crew's hourly rate", M(allCost)) : "") + tile("Over their limit", String(stats.filter(s => s.over).length), anyOver ? `${stats.reduce((t, s) => t + s.over, 0)} crew-days over in all` : "no crew is over") + `</div>`;
-  out += card("On site, week by week", stacked([...weeks.values()].sort((a, b) => a.at - b.at), crews, { periodLabel: d => dayText(d, long), limits }), "The most of each crew on site on any day of the week, stacked: the top of a bar can be more than were there on one day.");
-  for (const s of stats) { const days = [...per.get(s.c)].sort((a, b) => a[0] - b[0]); out += card(`${s.c} · at most ${s.peak}${limits[s.c] ? ` · limit ${limits[s.c]}${s.over ? ` · ${s.over} day${s.over === 1 ? "" : "s"} over` : ""}` : ""}`, crewLine(days, { limit: limits[s.c] || null, name: s.c }), s.over ? "Days over the limit in red." : ""); }
-  out += card("The crews", table(["Crew", "Packages", "Peak", "Limit", "Days over", "Person-hours", "Rate", "Cost"], rows, "sortable"), "Click a heading to sort by it.") + (anyOver ? `<div class="bar2"><button class="main" data-act="level">Level the crews</button><span class="snote">moves activities to the first days their crew has room, as not-before dates; Ctrl+Z puts them back</span></div>` : "");
+  let out = `<h2>Crews</h2><p class="sub">${crews.length} crew${crews.length === 1 ? "" : "s"} on ${sched.rows.filter(p => p.crew).length} of ${sched.rows.length} packages</p><div class="tiles">` + tile("Most on site in a day", String(dayPeak[0]), dayPeak[1] !== null ? dayText(dayPeak[1]) : "") + goTile(tile("Person-hours", Math.round(allHours).toLocaleString("en-CA"), "by crew →"), "fold:crews-table") + (allCost ? goTile(tile("Crew cost", tileMoney(allCost, (model.estimate && model.estimate.currency) || ""), unrated ? `${unrated} crew${unrated === 1 ? " has" : "s have"} no rate yet` : "at each crew's hourly rate", M(allCost)), "fold:crews-table") : "") + goTile(tile("Over their limit", String(stats.filter(s => s.over).length), anyOver ? `${stats.reduce((t, s) => t + s.over, 0)} crew-days over in all` : "no crew is over"), "fold:crews-days") + `</div>`;
+  out += card("On site, week by week", keyChart(stacked([...weeks.values()].sort((a, b) => a.at - b.at), crews, { W: keyW(), periodLabel: d => dayText(d, long), limits })), "The most of each crew on site on any day of the week, stacked: the top of a bar can be more than were there on one day.");
+  if (anyOver) out += `<div class="bar2"><button class="main" data-act="level">Level the crews</button><span class="snote">moves activities to the first days their crew has room, as not-before dates; Ctrl+Z puts them back</span></div>`;
+  out += fold(`The crews (${crews.length})`, table(["Crew", "Packages", "Peak", "Limit", "Days over", "Person-hours", "Rate", "Cost"], rows, "sortable"), "Click a heading to sort by it, a crew for its days against its limit.", { id: "crews-table" });
+  out += fold("Each crew, day by day", stats.map((s, i) => { const days = [...per.get(s.c)].sort((a, b) => a[0] - b[0]); return `<div id="crew-${i}"><h4 class="snote"><b>${esc(s.c)}</b> · at most ${s.peak}${limits[s.c] ? ` · limit ${limits[s.c]}${s.over ? ` · ${s.over} day${s.over === 1 ? "" : "s"} over, in red` : ""}` : ""}</h4>${crewLine(days, { limit: limits[s.c] || null, name: s.c })}</div>`; }).join(""), anyOver ? "Days over a crew's limit in red." : "", { id: "crews-days", open: anyOver });
   return out;
 }
-// a risk in the register screen opens its line in the code
-$("#screenPane").addEventListener("click", e => { const r = screen === "risk" && e.target.closest("tr[data-line]"); if (!r || e.target.closest("th")) return; const line = +r.dataset.line; setScreen("code"); setTimeout(() => editor.goLine(line), 80); });
+// opening what was clicked: a folded section (opened and brought into view), a screen, a row picked out
+function openFold(id, row = null) {
+  const f = document.getElementById(id); if (!f) return null; f.open = true;
+  const at = row ? f.querySelector(row) : f; if (row && at) { for (const r of f.querySelectorAll("tr.hit")) r.classList.remove("hit"); at.classList.add("hit"); }
+  (at || f).scrollIntoView({ block: row ? "center" : "start", behavior: "smooth" }); return at;
+}
+function drillGo(el) {
+  const t = el.closest("[data-go]"), g = el.closest("g.drill"), m = el.closest(".riskmatrix [data-n]"), crew = el.closest("tr[data-crew]"), comp = el.closest("[data-comp]"), line = el.closest("[data-line]");
+  if (el.closest("[data-undrill]")) { screenDrill[screen] = null; renderScreen(); return true; }
+  if (t) { const [k, v] = t.dataset.go.split(":"); if (k === "screen") setScreen(v); else openFold(v); return true; }
+  if (g && g.dataset.drill === "risk") { openFold("risk-register", `tr[data-n="${g.dataset.key}"]`); return true; }
+  if (g) { screenDrill[screen] = { kind: g.dataset.drill, key: g.dataset.key }; renderScreen(); $("#screenPane").scrollTo({ top: 0, behavior: "smooth" }); return true; }
+  if (m && screen === "risk") { openFold("risk-register", `tr[data-n="${m.dataset.n}"]`); return true; }
+  if (crew) { openFold("crews-days"); const c = document.getElementById(crew.dataset.crew); if (c) c.scrollIntoView({ block: "center", behavior: "smooth" }); return true; }
+  if (comp) { const name = comp.dataset.comp; setScreen("work"); setTimeout(() => selectByName(name), 120); return true; }
+  if (line && !el.closest("th") && ["estimate", "risk"].includes(screen)) { const n = +line.dataset.line; setScreen("code"); setTimeout(() => editor.goLine(n), 80); return true; }
+  return false;
+}
+$("#screenPane").addEventListener("click", e => { if (["estimate", "montecarlo", "risk", "crews"].includes(screen)) drillGo(e.target); });
+$("#screenPane").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && ["estimate", "montecarlo", "risk", "crews"].includes(screen) && e.target.matches("[data-go], g.drill")) { e.preventDefault(); drillGo(e.target); } });
 // clashes as a screen: run the test, the clashes grouped, each with its status, a click takes you to it in the model
 function clashesScreen() {
   if (!model.assembly) return `<h2>Clashes</h2><p class="empty">Clashes are between the components of an assembly.</p>`;
@@ -3438,8 +3490,8 @@ function riskMatrixSVG(reg, width = null) {
   const seen = new Map(), slot = b => { const key = b.p + "," + b.i, k = seen.get(key) || 0; seen.set(key, k + 1); return k; };
   const at = (b, k) => [x0 + b.i * cell + cell / 2 - 1 + ((k % 3) - 1) * 11, y0 + (4 - b.p) * cell + cell / 2 - 1 + (Math.floor(k / 3) % 3 - 1) * 11];
   const was = reg.map(r => at(r.was, slot(r.was))), now = reg.map((r, k) => !r.now ? null : r.now.p === r.was.p && r.now.i === r.was.i ? was[k] : at(r.now, slot(r.now)));
-  reg.forEach((r, k) => { const [ax, ay] = was[k], n = r.n || k + 1; g += `<circle cx="${ax}" cy="${ay}" r="6" fill="none" stroke="#333" stroke-width="1.2"><title>${n}. ${esc(r.what)}: before, ${Math.round(r.before * 100)}%</title></circle>`;
-    if (now[k]) { const [bx, by] = now[k]; if (bx !== ax || by !== ay) g += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#333" stroke-width="1" stroke-dasharray="2 2"/>`; g += `<circle cx="${bx}" cy="${by}" r="6" fill="#1f1d1a"><title>${n}. ${esc(r.what)}: now, ${Math.round(r.chance * 100)}%, ${r.level}</title></circle><text x="${bx}" y="${by + 3}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" pointer-events="none">${n}</text>`; }
+  reg.forEach((r, k) => { const [ax, ay] = was[k], n = r.n || k + 1; g += `<circle data-n="${n}" cx="${ax}" cy="${ay}" r="6" fill="none" stroke="#333" stroke-width="1.2"><title>${n}. ${esc(r.what)}: before, ${Math.round(r.before * 100)}%</title></circle>`;
+    if (now[k]) { const [bx, by] = now[k]; if (bx !== ax || by !== ay) g += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#333" stroke-width="1" stroke-dasharray="2 2"/>`; g += `<circle data-n="${n}" cx="${bx}" cy="${by}" r="6" fill="#1f1d1a" style="cursor:pointer"><title>${n}. ${esc(r.what)}: now, ${Math.round(r.chance * 100)}%, ${r.level}</title></circle><text x="${bx}" y="${by + 3}" text-anchor="middle" font-size="8" font-weight="700" fill="#fff" pointer-events="none">${n}</text>`; }
     else g += `<text x="${ax}" y="${ay + 3}" text-anchor="middle" font-size="8" fill="#333" pointer-events="none">${n}</text>`; });
   g += `<text x="${x0 + 2.5 * cell}" y="${y0 + 5 * cell + 24}" text-anchor="middle" font-size="10" fill="#666">impact →</text><text x="9" y="${y0 + 2.5 * cell}" font-size="10" fill="#666" transform="rotate(-90 9 ${y0 + 2.5 * cell})" text-anchor="middle">chance →</text>`;
   const lv = l => reg.filter(r => r.now && r.level === l).length;
