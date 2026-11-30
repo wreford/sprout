@@ -1,5 +1,5 @@
 {
- "built": "2026-11-30T20:05:43.229Z",
+ "built": "2026-11-30T20:12:25.337Z",
  "bundleHash": "4b2a4985292fc633",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -989,7 +989,11 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 27593
+   "size": 28253
+  },
+  {
+   "path": "workspace/calendar.js",
+   "size": 8404
   },
   {
    "path": "workspace/chart3d.js",
@@ -997,7 +1001,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 39784
+   "size": 45510
   },
   {
    "path": "workspace/data.js",
@@ -1009,7 +1013,11 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 8182
+   "size": 8401
+  },
+  {
+   "path": "workspace/reports.js",
+   "size": 25583
   },
   {
    "path": "workspace/scope.jpg",
@@ -1021,7 +1029,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 23970
+   "size": 29709
   }
  ],
  "offline": [

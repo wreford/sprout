@@ -3,6 +3,7 @@
 // details, everything it links to and everything that links to it. Edits stay in this browser (localStorage).
 import * as D from "./data.js";
 import { APPS, appById, GROUPS, late, day, today } from "./apps.js";
+import { calendarInto, DATES } from "./calendar.js";
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const money = v => v == null || v === "" ? "—" : (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-CA");
@@ -123,18 +124,21 @@ export function register(app, host, openId) {
   let ck = columnsOf(app); if (!db.projects.some(p => p.id === ctx.project) && app.fields.some(f => f.k === "project") && !ck.includes("project") && !app.global) ck = [ck[0], "project", ...ck.slice(1)];   // more than one project in view: say whose each row is
   const cols = ck.map(k => app.fields.find(f => f.k === k)).filter(Boolean), tk = cols[0] && cols[0].k;
   const picker = `<details class="colpick"${F.picking ? " open" : ""}><summary class="btn">Columns</summary><div class="pop">${app.fields.filter(f => f.type !== "links" && f.k !== tk).map(f => `<label><input type="checkbox" data-col="${esc(f.k)}"${cols.some(c => c.k === f.k) ? " checked" : ""}> ${esc(f.label)}</label>`).join("")}<button class="linkish" data-act="cols-reset">As it was</button></div></details>`;
-  const view = F.view || "list";
+  const views = [["list", "List"], ...(canBoard(app) ? [["board", "Board"]] : []), ...(DATES[app.data] ? [["calendar", "Calendar"]] : [])], view = views.some(v => v[0] === (F.view || (prefs.views || {})[app.id])) ? (F.view || prefs.views[app.id]) : "list";
   host.innerHTML = header(app, `<div class="headbtns"><button class="btn" data-act="csv">Export CSV</button><button class="btn main" data-act="new">New</button></div>`) + (kpis.length ? tiles(kpis.map((k, i) => [...k.slice(0, 3), null, (F.kpi === i ? "on " : "") + (k[4] || "")])) : "") +
     (app.heat ? heatmap(all) : "") +
     `<div class="toolbar"><input type="search" placeholder="Search ${esc(app.name.toLowerCase())}" value="${esc(F.q || "")}" data-f="q" aria-label="Search">
       <select data-f="status" aria-label="Status"><option value="">Any status</option>${statuses.map(s => `<option${F.status === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>
       ${owners.length ? `<select data-f="owner" aria-label="Owner"><option value="">Anyone</option>${owners.map(s => `<option${F.owner === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
-      ${picker}${app.board ? `<span class="seg"><button data-view="list" class="${view === "list" ? "on" : ""}">List</button><button data-view="board" class="${view === "board" ? "on" : ""}">Board</button></span>` : ""}
+      ${view === "list" ? picker : ""}${views.length > 1 ? `<span class="seg" role="group" aria-label="View">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}">${l}</button>`).join("")}</span>` : ""}
       <span class="count">${rows.length} of ${all.length}${F.kpi != null || F.status || F.owner || F.q || F.cell ? ` · <button class="linkish" data-act="clear">clear filters</button>` : ""}</span></div>` +
-    (view === "board" && app.board ? board(app, rows) : table(app, cols, rows));
+    (view === "board" ? board(app, rows) : view === "calendar" ? `<div class="calhost"></div>` : table(app, cols, rows));
+  if (view === "calendar") calendarInto(host.querySelector(".calhost"), { only: app.data, rows });
+  if (view === "board") boardWire(app, host);
   host.onclick = e => {
     const k = e.target.closest("[data-kpi]"); if (k) { F.kpi = F.kpi === +k.dataset.kpi ? null : +k.dataset.kpi; register(app, host); return; }
-    const v = e.target.closest("[data-view]"); if (v) { F.view = v.dataset.view; register(app, host); return; }
+    const v = e.target.closest("[data-view]"); if (v) { F.view = v.dataset.view; prefs.views = { ...(prefs.views || {}), [app.id]: F.view }; savePrefs(); register(app, host); return; }
+    if (e.target.closest(".lane .addcard, .lane [data-addcard], .cal")) return;
     const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "csv") csv(app, rows, cols); else if (a.dataset.act === "new") edit(app); else if (a.dataset.act === "clear") { filters[app.id] = { view: F.view }; register(app, host); } else if (a.dataset.act === "cols-reset") { if (prefs.cols) delete prefs.cols[app.id]; savePrefs(); register(app, host); } return; }
     const h = e.target.closest("[data-heat]"); if (h) { const c = h.dataset.heat.split(",").map(Number); F.cell = F.cell && F.cell.join() === c.join() ? null : c; register(app, host); return; }
     const row = e.target.closest("tr[data-id], .card[data-id]"); if (row && !e.target.closest("a")) location.hash = `#/${app.id}/${encodeURIComponent(row.dataset.id)}`;
@@ -150,9 +154,38 @@ function table(app, cols, rows) {
   if (!rows.length) return `<div class="emptybox">Nothing matches. <button class="linkish" data-act="clear">Clear the filters</button></div>`;
   return `<div class="tablewrap"><table class="reg"><thead><tr><th>Id</th>${cols.map(f => `<th class="${f.type === "money" || f.type === "num" ? "n" : ""}">${esc(f.label)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => rowHTML(app, cols, r)).join("")}</tbody></table></div>`;
 }
+// ---------------------------------------------------------------- the board: a list per status, cards dragged between them
+// (Trello's way: a lane for each status in the order work moves, a card for each record, + Add a card at the foot of a
+// lane; drag a card, or focus it and press Alt and an arrow, to move it on)
+const RANK = { muted: 0, open: 1, warn: 2, bad: 3, good: 4 };
+const statusKey = app => app.statusField || (app.status ? null : "status");
+export const canBoard = app => !!(app.statuses && statusKey(app));
+const lanesOf = (app, rows) => { const known = app.flow || Object.keys(app.statuses).sort((a, b) => RANK[app.statuses[a]] - RANK[app.statuses[b]]); return [...new Set([...known, ...rows.map(r => statusOf(app, r)).filter(Boolean)])]; };
+const initials = n => String(n || "").split(/\s+/).filter(w => /^[A-Z]/.test(w)).slice(0, 2).map(w => w[0]).join("");
+function card(app, r) {
+  const due = r[app.due || "due"] || r.need || r.close, lt = late({ ...r, due }), who = r.owner || r.by || r.raised || "", links = linksOf(r).length, multi = !db.projects.some(p => p.id === ctx.project);
+  return `<article class="card" data-id="${esc(r.id)}" draggable="true" tabindex="0" aria-label="${esc(titleOf(r))}, ${esc(statusOf(app, r))}"><b class="ct">${esc(app.title ? app.title(r) : titleOf(r))}</b>
+    <div class="cm"><small class="cid">${esc(r.id)}</small>${due ? `<span class="due${lt ? " late" : ""}" title="${lt ? "Late" : "Due"}">${dshort(due)}</span>` : ""}${r.value && app.id !== "risks" ? `<span>${short$(r.value)}</span>` : ""}${multi && r.project ? `<span class="proj">${esc(r.project)}</span>` : ""}${links ? `<span title="${links} links">↔ ${links}</span>` : ""}${who ? `<span class="who" title="${esc(who)}">${esc(initials(who) || who.slice(0, 2))}</span>` : ""}</div></article>`;
+}
 function board(app, rows) {
-  const cols = [...new Set([...Object.keys(app.statuses || {}), ...rows.map(r => statusOf(app, r))])].filter(s => rows.some(r => statusOf(app, r) === s) || Object.keys(app.statuses || {}).includes(s));
-  return `<div class="board">${cols.map(s => `<section class="lane"><h3><span class="pill ${tone(app, s)}">${esc(s)}</span> <small>${rows.filter(r => statusOf(app, r) === s).length}</small></h3>${rows.filter(r => statusOf(app, r) === s).map(r => `<article class="card" data-id="${esc(r.id)}" tabindex="0"><small>${esc(r.id)}</small><b>${esc(titleOf(r))}</b><span>${esc(r.owner || (r.org && rec(r.org) ? titleOf(rec(r.org).r) : "") || "")}${r.due ? " · " + dshort(r.due) : ""}${r.value ? " · " + short$(r.value) : ""}</span></article>`).join("")}</section>`).join("")}</div>`;
+  return `<div class="kanban">${lanesOf(app, rows).map(s => { const rs = rows.filter(r => statusOf(app, r) === s); return `<section class="lane" data-lane="${esc(s)}"><header><span class="pill ${tone(app, s)}">${esc(s)}</span><small>${rs.length}</small></header><div class="cards">${rs.map(r => card(app, r)).join("")}</div><button class="addc" data-addcard="${esc(s)}">+ Add a card</button></section>`; }).join("")}</div>
+    <p class="small mut boardhint">Drag a card to another list, or focus it and press Alt and ← or →. Click a card to open it.</p>`;
+}
+function boardWire(app, host) {
+  const k = statusKey(app), move = (id, to) => { const x = index.get(id); if (!x || statusOf(app, x.r) === to) return; update(id, k, to, `${app.statusLabel || "Status"}: ${statusOf(app, x.r)} → ${to} (on the board)`); };
+  const kb = host.querySelector(".kanban"); let dragging = null;
+  kb.ondragstart = e => { const c = e.target.closest(".card"); if (!c) return; dragging = c.dataset.id; e.dataTransfer.setData("text/plain", dragging); e.dataTransfer.effectAllowed = "move"; c.classList.add("dragging"); };
+  kb.ondragend = e => { const c = e.target.closest(".card"); if (c) c.classList.remove("dragging"); kb.querySelectorAll(".lane.over").forEach(l => l.classList.remove("over")); dragging = null; };
+  kb.ondragover = e => { const l = e.target.closest(".lane"); if (!l || !dragging) return; e.preventDefault(); kb.querySelectorAll(".lane.over").forEach(x => x !== l && x.classList.remove("over")); l.classList.add("over"); };
+  kb.ondrop = e => { const l = e.target.closest(".lane"); if (!l) return; e.preventDefault(); const id = e.dataTransfer.getData("text/plain") || dragging; move(id, l.dataset.lane); };
+  kb.onkeydown = e => { const c = e.target.closest(".card"); if (!c || !e.altKey || !/Arrow(Left|Right)/.test(e.key)) return; e.preventDefault(); const lanes = [...kb.querySelectorAll(".lane")].map(l => l.dataset.lane), at = lanes.indexOf(c.closest(".lane").dataset.lane), to = lanes[at + (e.key === "ArrowRight" ? 1 : -1)];
+    if (to) { move(c.dataset.id, to); const again = host.querySelector(`.card[data-id="${CSS.escape(c.dataset.id)}"]`); if (again) again.focus(); } };
+  kb.addEventListener("click", e => { const b = e.target.closest("[data-addcard]"); if (!b) return; e.stopPropagation(); const lane = b.closest(".lane"), f = document.createElement("form"); f.className = "addcard";
+    f.innerHTML = `<textarea rows="2" placeholder="What is it?" aria-label="A new card's title"></textarea><div class="row"><button class="btn main small">Add card</button><button type="button" class="btn small" data-x>Cancel</button></div>`; b.replaceWith(f); const ta = f.querySelector("textarea"); ta.focus();
+    const done = () => register(app, host);
+    f.querySelector("[data-x]").onclick = done; ta.onkeydown = ev => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); f.requestSubmit(); } else if (ev.key === "Escape") { ev.stopPropagation(); done(); } };
+    f.onsubmit = ev => { ev.preventDefault(); const text = ta.value.trim(); if (!text) return done(); const tk = (app.fields.find(z => TITLES.includes(z.k)) || { k: "title" }).k, r = { id: nextId(app), project: ctx.project === "ALL" ? "riverside-tower-site-offices" : ctx.project, [tk]: text, [k]: lane.dataset.lane, log: [{ at: stamp(), what: "Added on the board" }] };
+      if (app.global) delete r.project; db[app.data].unshift(r); persist(); reindex(); register(app, host); toast(`${r.id} added to ${lane.dataset.lane}`); const nf = host.querySelector(`.lane[data-lane="${CSS.escape(lane.dataset.lane)}"] [data-addcard]`); if (nf) nf.click(); }; }, true);
 }
 export function heatmap(rs) {
   const open = rs.filter(r => r.status !== "Closed");
@@ -232,6 +265,9 @@ function startEdit(x, el) {
   inp.onblur = keep; if (inp.tagName === "SELECT") inp.onchange = keep;
 }
 // a change, kept: the record, its history, the links both ways, and every screen showing it
+// a change made from a list, the board or the calendar: kept and logged like one made on the record, the view redrawn
+export function update(id, k, v, said) { const x = index.get(id); if (!x) return; const r = x.r; if (isEmpty(v)) delete r[k]; else r[k] = v;
+  r.log = [...(r.log || []), { at: stamp(), what: said }]; persist(); reindex(); window.dispatchEvent(new Event("hashchange")); }
 function setField(x, k, v, said, focus) {
   const r = x.r; if (isEmpty(v)) delete r[k]; else r[k] = v;
   r.log = [...(r.log || []), { at: stamp(), what: said }];

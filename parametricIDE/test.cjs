@@ -1666,6 +1666,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     return { w: img.naturalWidth, h: img.naturalHeight, cells: [...document.querySelectorAll(".c3 table.reg tbody td.n")].map(td => td.textContent).join(), want: t.rows.flatMap(r => r.values).join(), bars: (code.match(/^bar-\d+-\d+ : part/gm) || []).length, last: JSON.parse(localStorage.getItem("pide.lastDoc")) }; });
   ok(c3.w === 1600 && c3.h === 900 && c3.cells === c3.want && c3.bars === 3 && c3.last === "compound",
     `3D charts (experimental): Xtrůd built the site offices' requirements as ${c3.bars} bar parts and rendered a ${c3.w}×${c3.h} picture; the table under it holds the same numbers (${c3.cells}); your last Xtrůd model is still the one you had ${JSON.stringify(c3)}`);
+  // the board, the calendar and reports: a card dragged to Done is done; a card added on the board is kept in its
+  // list; an item dragged on the calendar moves its date; every report writes itself from the records in view
+  await page.evaluate(() => { localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "project-office-construction"); location.hash = "#/actions"; }); await page.reload(); await page.waitForSelector('[data-view="board"]');
+  const kcr = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, drag = (from, to) => { const dt = new DataTransfer(); from.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: dt })); to.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt })); to.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt })); };
+    document.querySelector('[data-view="board"]').click(); await sl(150); out.lanes = [...document.querySelectorAll(".lane")].map(l => l.dataset.lane).join();
+    drag(document.querySelector('.card[data-id="action-15"]'), document.querySelector('.lane[data-lane="Done"]')); await sl(150); out.moved = !!document.querySelector('.lane[data-lane="Done"] .card[data-id="action-15"]');
+    document.querySelector('.lane[data-lane="Open"] [data-addcard]').click(); const f = document.querySelector(".addcard"); f.querySelector("textarea").value = "Book the crane for the Northshore modules"; f.requestSubmit(); await sl(150);
+    out.added = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.actions.some(a => a.title === "Book the crane for the Northshore modules" && a.status === "Open");
+    document.querySelector('[data-view="list"]').click(); await sl(100);
+    location.hash = "#/calendar"; await sl(250); out.events = document.querySelectorAll(".cal .month .ev").length; drag(document.querySelector('.cal .month .ev[data-ev="action-17"]'), document.querySelector('.cal .dc[data-day="2027-04-28"]')); await sl(150);
+    out.due = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.actions.find(a => a.id === "action-17").due;
+    location.hash = "#/reports"; await sl(200); const kinds = {};
+    for (const k of ["status", "portfolio", "lookahead", "requirements", "risks", "actions", "register"]) { const s = document.querySelector('.rform select[name="type"]'); s.value = k; s.dispatchEvent(new Event("change", { bubbles: true })); await sl(250); kinds[k] = document.querySelectorAll(".report h2").length; }
+    out.reports = kinds; out.demo = /Demonstration only/.test(document.querySelector(".report").innerText);
+    localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); return out; });
+  ok(kcr.lanes === "Open,Done" && kcr.moved && kcr.added && kcr.events > 30 && kcr.due === "2027-04-28" && Object.values(kcr.reports).every(n => n >= 1) && kcr.reports.status >= 6 && kcr.demo,
+    `board, calendar and reports: an action dragged to Done is done and a card added on the board kept; ${kcr.events} dated items on the calendar, one dragged to April 28; seven reports written (${Object.entries(kcr.reports).map(([k, n]) => k + " " + n).join(", ")} sections) ${JSON.stringify(kcr)}`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
   // TaskIAP planning room: the room works out the warehouse's dates exactly as Xtrůd does; a phone joins, pulls a day
