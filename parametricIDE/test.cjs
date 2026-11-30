@@ -1070,12 +1070,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     v.push(await run("hole", [-30, 40, 0], [0, 1, 0], { d: 10 }));
     v.push(await run("lpattern", null, null, { count: 2, gap: 20 }));
     const code = PIDE.code; PIDE.startBuild("extrude"); await sl(300); const preview = PIDE.code !== code; PIDE.endBuild(false); await sl(300); const cancelled = PIDE.code === code;
+    // Edit Feature: the boss opens with its numbers; OK unchanged leaves the code exactly as it was; a new depth is kept on its line
+    const boss = PIDE.code.split("\n").findIndex(l => /^  boss-1 : /.test(l)) + 1, same0 = PIDE.code;
+    PIDE.editFeature(boss); await sl(300); const shown = document.querySelector("#pmFields input[data-k=depth]").value; PIDE.endBuild(true); await sl(300); const roundTrip = PIDE.code === same0;
+    PIDE.editFeature(boss); await sl(300); const dp = document.querySelector("#pmFields input[data-k=depth]"); dp.value = 9; dp.dispatchEvent(new Event("input", { bubbles: true })); await sl(300); PIDE.endBuild(true); await sl(300);
+    const edited = PIDE.code.split("\n")[boss - 1];
     PIDE.startBuild("part"); await sl(300); PIDE.endBuild(true); await sl(400); const parts = PIDE.model.parts.length;
-    localStorage.removeItem("pide.code.blank"); return { v, preview, cancelled, parts, broken: !!PIDE.broken };
+    localStorage.removeItem("pide.code.blank"); return { v, preview, cancelled, parts, broken: !!PIDE.broken, shown, roundTrip, edited };
   });
   const d = build.v.map((x, i) => i ? x - build.v[i - 1] : 0);
-  ok(d[1] === 500 && d[2] === 500 && d[3] === -500 && d[4] < -3000 && d[5] < -3000 && build.preview && build.cancelled && build.parts === 2 && !build.broken,
-    `building from a face: a boss on the top and the back stands out (+500 mm³ each), a cut into the bottom goes in (-500), a hole and its pattern go through; the PropertyManager writes live and Cancel undoes; New Part makes a part`);
+  ok(d[1] === 500 && d[2] === 500 && d[3] === -500 && d[4] < -3000 && d[5] < -3000 && build.preview && build.cancelled && build.parts === 2 && !build.broken && build.shown === "5" && build.roundTrip && /^  boss-1 : extrude \[rect \[10, 10, at : \[0, 0\]\], 9, on : top \+ 40\]$/.test(build.edited),
+    `building from a face: a boss on the top and the back stands out (+500 mm³ each), a cut into the bottom goes in (-500), a hole and its pattern go through; the PropertyManager writes live and Cancel undoes; Edit Feature reopens a boss with its numbers and changes it in place; New Part makes a part`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));

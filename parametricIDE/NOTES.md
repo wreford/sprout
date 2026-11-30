@@ -245,7 +245,10 @@ type, so what you see is what OK keeps, and Cancel (Esc) leaves the code as it w
 its plane (top, front, side), its offset, and which way is out, so a boss stands out of any face and a cut goes into
 it. With no face picked it goes on top of the selected (or last) part. Fillet and chamfer pick edges by kind; linear
 and circular patterns repeat the part's last boss, cut or hole. New Part writes a part and, in an assembly, a component
-set out where the face was clicked. The Sketch and Assembly tabs still write their snippets at the cursor.
+set out where the face was clicked. Insert Component (Assembly tab) takes a part and a place (a click, or X, Y, Z and a turn).
+Edit Feature (right-click it in the view, or double-click it in the tree) reopens a boss, cut, hole, fillet or chamfer
+written this way with its numbers and changes it on its own line; anything else is edited in the code. The Sketch tab
+still writes its snippets at the cursor.
 
 ## Style
 
