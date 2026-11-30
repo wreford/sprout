@@ -18,6 +18,7 @@
   </a>
   <select id="doc" aria-label="Model"></select>
   <div class="tools">
+    <button id="bNew" title="A new project from a few answers: what, how big, where and when (QuickStart)">New</button>
     <button id="bTour" class="tour" title="A guided build, step by step (F8 for the next step)"><i></i>Walkthrough</button>
     <button id="bRebuild" title="Rebuild from scratch (Ctrl+B or Ctrl+Enter)">Rebuild</button>
     <button id="bRevert" title="Back to the model as it was written">Revert</button>
@@ -28,7 +29,7 @@
     <button id="bHelp" class="round" title="Keys and the modeling words (F1)" aria-label="Help">?</button>
     <button id="bMore" class="round" title="More: revert, share, drawing, export, help" aria-label="More" aria-expanded="false">⋯</button>
   </div>
-  <div id="moreMenu" hidden role="menu"><button data-for="bRevert">Revert</button><button data-for="bShare">Share</button><button data-for="bDraw">Drawing</button><button data-for="bImport">Import a file</button><button data-for="bExport">Export</button><button data-for="bHelp">Help and keys</button><button data-for="treeJump">Find a name or command (⌘K)</button><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
+  <div id="moreMenu" hidden role="menu"><button data-for="bNew">New project (QuickStart)</button><button data-for="bRevert">Revert</button><button data-for="bShare">Share</button><button data-for="bDraw">Drawing</button><button data-for="bImport">Import a file</button><button data-for="bExport">Export</button><button data-for="bHelp">Help and keys</button><button data-for="treeJump">Find a name or command (⌘K)</button><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
 </header>
 <nav id="cmd" aria-label="Commands">
   <div id="cmdTabs" role="tablist"><button data-tab="features" class="on">Features</button><button data-tab="sketch">Sketch</button><button data-tab="assembly">Assembly</button></div>
@@ -212,6 +213,11 @@
 </main>
 <div id="ctxMenu" hidden role="menu"></div>
 <div id="palette" hidden role="dialog" aria-label="Find anything"><div class="pbox"><input id="palIn" type="text" placeholder="Find a name, a part, a feature… or > and a command" autocomplete="off" spellcheck="false" aria-label="Find anything"><div id="palList" role="listbox"></div><p class="phint">↑ ↓ to move · Enter to go · Esc to leave · &gt; for commands only</p></div></div>
+<div id="quickstart" hidden role="dialog" aria-modal="true" aria-labelledby="qsTitle"><div class="qscard">
+  <header><h2 id="qsTitle">New project</h2><ol class="qssteps"><li data-s="0">What</li><li data-s="1">Size</li><li data-s="2">Where and when</li><li data-s="3">Include</li></ol><button class="qsx" aria-label="Close">✕</button></header>
+  <div class="qsbody"></div>
+  <footer><span class="qsnote"></span><button class="qsback">Back</button><button class="qsnext main">Next</button></footer>
+</div></div>
 <div id="exportMenu" hidden role="menu"><button data-do="stl">STL of the whole model</button><button data-do="parts">STL of each part (zip)</button><button data-do="obj">OBJ with colours (zip)</button><button data-do="usdz">USDZ: real AR on an iPhone</button><button data-do="png">Picture of the view (PNG)</button><button data-do="numbers">The numbers, as Sprout</button><button data-do="sprout">Everything worked out, as Sprout</button><button data-do="ifc">IFC4 for BIM (Revit, Navisworks, Solibri)</button><button data-do="cobie">COBie sheets (zip of CSV)</button><button data-do="geojson">GeoJSON footprints for GIS</button><button data-do="kml">KML for Google Earth</button><button data-do="summary">Copy a summary in words</button></div>
 <div id="codeMenu" hidden role="menu"><div class="mh">File</div><button data-do="copy">Copy the code</button><button data-do="save">Save as a .sp file</button><button data-do="open">Open a .sp or .ace file</button><button data-do="ace">Save as .ace (the model folder)</button><div class="mh">Edit</div><div class="mrow"><button data-do="undo">Undo <kbd>Ctrl+Z</kbd></button><button data-do="redo">Redo</button></div><div class="mh">Names</div><button data-do="inspect">Inspect… <kbd>Ctrl+I</kbd></button><button data-do="rename">Rename a name…</button><button data-do="unrename">Undo the rename <kbd>Ctrl+Z</kbd></button><div class="mh">Files</div><button data-do="split">Split into files</button><button data-do="join">Join into one file</button><div class="mh">History and libraries</div><button data-do="history">History (every save)…</button><button data-do="library">Library parts…</button><div class="mh">Tools</div><button data-do="perf">Performance dump (for an LLM)</button><div class="mh">Git</div><button data-do="change">Record a change…</button><button data-do="git">Export for git (zip)</button><button data-do="github" disabled title="Not built yet: use Export for git">Commit to GitHub (coming)</button><div class="mh">Text</div><div class="mrow"><button data-do="bigger">Bigger text</button><button data-do="smaller">Smaller text</button></div></div>
 <input type="file" id="codeFile" accept=".sp,.ace,.txt,text/plain" hidden>

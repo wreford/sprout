@@ -271,3 +271,16 @@ Two new screens, two new Sprout words, and four new exports, all from the same m
   - Passes the ifcopenshell schema validator with no issues.
 - **COBie** Component and Type sheets; **GeoJSON** footprints with their properties and the lot; **KML** blocks for Google Earth.
 - **Coordination issues** as BCF-style JSON: the open clashes and the checks to fix.
+
+### QuickStart: a new project in four steps
+**New** in the top bar (also in the model list as "New project…", in ⋯ on a phone, and in Ctrl+K) opens a wizard:
+1. **What**: a steel-frame building, a multi-storey frame, a process area (pipe rack, tagged tanks and pumps, the header on the rack), a machined part, or a blank project with only its settings.
+2. **Size**: the few numbers that matter for that template (bays, spans, storeys, tanks…), with what they come to as you type, for example "4,032 m² over 6 floors, 120 columns".
+3. **Where and when**:
+   - a Canadian city or your own latitude, longitude and turn;
+   - the first day of work (the next Monday by default);
+   - the currency;
+   - the statutory holidays for that year and the next in the calendar (New Year's, Good Friday, Victoria Day, Canada Day, the Civic Holiday, Labour Day, Thanksgiving, Christmas and Boxing Day, moved off weekends).
+4. **Include**: prices and an estimate, a schedule (activities with their fastest and slowest, linked into a critical path, each installing what it builds), risks with owners and a mitigation, storeys, and a lot with a setback. It shows the Sprout it will write before you create it.
+
+Create writes one ordinary Sprout file and opens it as a project of its own, kept in this browser under **Your projects** in the model list. It's still there after a reload, and Revert goes back to the file as the wizard wrote it. Nothing is hidden: every choice is a named number or a line you can edit, and every template builds without a warning, so the Schedule, Estimate, Monte Carlo, Risk, Crews, Site and BIM screens have something to show straight away. "Remove this project from the list" in Ctrl+K takes one off.

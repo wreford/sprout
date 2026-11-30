@@ -9,6 +9,7 @@ import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
 import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from "./parts-library.js";
 import { sunAt, sunLight, compass, dayOfYear, mapAround, geoOf, utmOf, dms, daylight, hoursText, sunPath, shadowOf, lotLocal, polygonArea, clearance, coveredArea, toGeoJSON, toKML, trueEN, metresBetween } from "./gis.js";
 import { elementsOf, bimChecks, toIFC, cobieCSV, issuesJSON } from "./bim.js";
+import { TEMPLATES, PLACES, DEFAULTS as QS_DEFAULTS, projectSprout, projectId, nextMonday, canadianHolidays } from "./quickstart.js";
 import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, lines as lineChart, plan as planSVG, table, tile, section as card, SERIES } from "./screens.js";
 import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
 import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
@@ -348,7 +349,7 @@ $("#treeJump").addEventListener("keydown", e => {
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 // commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
 const COMMANDS = () => [
-  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
+  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Remove this project from the list", () => removeProject()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
   ["Performance dump", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
@@ -1779,10 +1780,111 @@ function openDoc(id) {
   if (!doc.tour) { rebuild(); loadOtherFiles(); }
   if (location.hash.slice(1) !== doc.id) history.replaceState(null, "", "#" + doc.id);
 }
-// the model list in groups: the walkthrough, the demos, the examples, and a blank part to start from
+// projects made with QuickStart: kept in this browser, each with the file as the wizard wrote it (Revert goes back to
+// that) and the edits since as its draft, like any model
+const projectList = () => store.get("pide.projects", []);
+for (const p of projectList()) if (!EXAMPLES.some(d => d.id === p.id)) EXAMPLES.push({ id: p.id, title: p.title, code: p.code, project: true });
+// the model list in groups: the walkthrough, the demos, the examples, your projects, and a blank part or a new project to start from
 { const opt = d => `<option value="${d.id}">${esc(d.title)}</option>`, demo = d => /^Demo:/.test(d.title), group = (label, list) => list.length ? `<optgroup label="${label}">${list.map(opt).join("")}</optgroup>` : "";
-  $("#doc").innerHTML = EXAMPLES.filter(d => d.tour).map(opt).join("") + group("Demos", EXAMPLES.filter(d => !d.tour && demo(d))) + group("Examples", EXAMPLES.filter(d => !d.tour && !demo(d) && d.id !== "blank")) + group("Start", EXAMPLES.filter(d => d.id === "blank")); }
-$("#doc").onchange = () => $("#doc").value === "walkthrough" ? openTour() : openDoc($("#doc").value);
+  $("#doc").innerHTML = EXAMPLES.filter(d => d.tour).map(opt).join("") + group("Demos", EXAMPLES.filter(d => !d.tour && demo(d))) + group("Examples", EXAMPLES.filter(d => !d.tour && !demo(d) && !d.project && d.id !== "blank")) + group("Your projects", EXAMPLES.filter(d => d.project)) + `<optgroup label="Start"><option value="quickstart">New project… (QuickStart)</option>${EXAMPLES.filter(d => d.id === "blank").map(opt).join("")}</optgroup>`; }
+$("#doc").onchange = () => { const v = $("#doc").value; if (v === "quickstart") { $("#doc").value = doc.id; openQuickStart(); } else if (v === "walkthrough") openTour(); else openDoc(v); };
+function refreshDocList() { const opt = d => `<option value="${d.id}">${esc(d.title)}</option>`, g = $("#doc").querySelector('optgroup[label="Your projects"]'), list = EXAMPLES.filter(d => d.project).map(opt).join("");
+  if (g) g.innerHTML = list; else $("#doc").querySelector('optgroup[label="Start"]').insertAdjacentHTML("beforebegin", `<optgroup label="Your projects">${list}</optgroup>`); $("#doc").value = doc.id; }
+
+// ===================================================================== QuickStart: a new project in four steps
+// What it is, how big, where and when, and what to include. Each step can be left as it is: the defaults make a
+// working project. The last step shows the Sprout it will write; Create opens it as a project of its own.
+const qs = { step: 0, o: null };
+function openQuickStart(template) {
+  qs.o = JSON.parse(JSON.stringify(QS_DEFAULTS)); qs.o.start = nextMonday(); if (template) qs.o.template = template;
+  const last = store.get("pide.qs.last", null); if (last) Object.assign(qs.o, { place: last.place, latitude: last.latitude, longitude: last.longitude, currency: last.currency });
+  qs.step = template ? 1 : 0; $("#quickstart").hidden = false; qsDraw(); setTimeout(() => { const f = $("#quickstart .qsbody button.on, #quickstart .qsbody input"); if (f) f.focus(); }, 30);
+}
+function closeQuickStart() { $("#quickstart").hidden = true; }
+$("#bNew").onclick = () => openQuickStart();
+const qsNum = (label, path, v, note = "", step = 1) => `<label class="f">${esc(label)}<input type="number" data-k="${path}" value="${v}" step="${step}" min="0">${note ? `<small>${esc(note)}</small>` : ""}</label>`;
+function qsDraw() {
+  const o = qs.o, t = o.template, body = $("#quickstart .qsbody");
+  for (const li of document.querySelectorAll("#quickstart .qssteps li")) { li.classList.toggle("on", +li.dataset.s === qs.step); li.classList.toggle("done", +li.dataset.s < qs.step); }
+  let h = "";
+  if (qs.step === 0) h = `<p class="qssum" style="margin:0 0 12px">What are you starting? Every choice can be changed afterwards in the code.</p><div class="qsgrid">${TEMPLATES.map(x => `<button class="qtpl${x.id === t ? " on" : ""}" data-tpl="${x.id}"><b>${esc(x.title)}</b><small>${esc(x.note)}</small></button>`).join("")}</div>`;
+  else if (qs.step === 1) {
+    h = `<label class="f qsname">Project name<input type="text" data-k="name" value="${esc(o.name)}" placeholder="${esc((TEMPLATES.find(x => x.id === t) || {}).title || "")}" maxlength="60"></label><div class="qsfields">`;
+    if (t === "shed") { const v = o.shed; h += qsNum("Bays", "shed.bays", v.bays, "frames along the length, less one") + qsNum("Bay (mm)", "shed.bay", v.bay, "from frame to frame", 500) + qsNum("Span (mm)", "shed.span", v.span, "across, wall to wall", 1000) + qsNum("Height to the eaves (mm)", "shed.eave", v.eave, "", 500) ; }
+    else if (t === "frame") { const v = o.frame; h += qsNum("Storeys", "frame.floors", v.floors, "1 to 12") + qsNum("Storey height (mm)", "frame.storey", v.storey, "floor to floor", 100) + qsNum("Bays east–west", "frame.nx", v.nx) + qsNum("Bays north–south", "frame.ny", v.ny) + qsNum("Bay east–west (mm)", "frame.bayX", v.bayX, "", 500) + qsNum("Bay north–south (mm)", "frame.bayY", v.bayY, "", 500) ; }
+    else if (t === "plant") { const v = o.plant; h += qsNum("Rack bays", "plant.bays", v.bays) + qsNum("Rack bay (mm)", "plant.bay", v.bay, "", 500) + qsNum("Tanks", "plant.tanks", v.tanks, "1 to 8, tagged TK-101 on") + qsNum("Tank diameter (mm)", "plant.diameter", v.diameter, "", 250) + qsNum("Tank height (mm)", "plant.height", v.height, "", 250) + qsNum("Pumps", "plant.pumps", v.pumps, "1 to 8, tagged P-101 on"); }
+    else if (t === "part") { const v = o.part; h += qsNum("Length (mm)", "part.length", v.length) + qsNum("Width (mm)", "part.width", v.width) + qsNum("Thickness (mm)", "part.thick", v.thick, "", 0.5) + qsNum("Bolt holes (mm)", "part.hole", v.hole, "diameter, four of them", 0.5); }
+    h += `</div><p class="qssum qsize">${esc(qsSize(o))}</p>`;
+  } else if (qs.step === 2) {
+    const part = t === "part";
+    h = `<div class="qsfields">` + (part ? "" : `<label class="f">Place<select data-k="place">${PLACES.map(([n]) => `<option${n === o.place ? " selected" : ""}>${esc(n)}</option>`).join("")}<option${PLACES.some(p => p[0] === o.place) ? "" : " selected"}>Somewhere else</option></select><small>sets the latitude and longitude</small></label>` +
+      `<label class="f">Latitude<input type="number" data-k="latitude" value="${o.latitude}" step="0.0001" min="-85" max="85"></label><label class="f">Longitude<input type="number" data-k="longitude" value="${o.longitude}" step="0.0001" min="-180" max="180"></label>` +
+      `<label class="f">Turn (degrees)<input type="number" data-k="turn" value="${o.turn}" step="1" min="-180" max="180"><small>the bearing plan north points to</small></label>`) +
+      `<label class="f">First day of work<input type="date" data-k="start" value="${o.start}"></label>` +
+      `<label class="f">Currency<select data-k="currency">${[["$", "Canadian dollars ($)"], ["US$", "US dollars (US$)"], ["€", "Euros (€)"], ["£", "Pounds (£)"]].map(([v, n]) => `<option value="${v}"${v === o.currency ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>`;
+    if (!part) { const y = +o.start.slice(0, 4), hol = canadianHolidays(y).filter(([, d]) => d >= o.start).concat(canadianHolidays(y + 1)).slice(0, 4);
+      h += `<label class="c"><input type="checkbox" data-k="anchor"${o.anchor ? " checked" : ""}><span>Anchor it on the Earth<small>the map under the model, the sun over it, the Site screen and GIS exports</small></span></label>` +
+        `<label class="c"><input type="checkbox" data-k="holidays"${o.holidays ? " checked" : ""}><span>Statutory holidays in the calendar<small>no work on ${hol.map(([n, d]) => `${n} (${d})`).join(", ")}…</small></span></label>`; }
+  } else {
+    const part = t === "part", ck = (k, title, note, off) => off ? "" : `<label class="c"><input type="checkbox" data-k="${k}"${o[k] ? " checked" : ""}><span>${esc(title)}<small>${esc(note)}</small></span></label>`;
+    h = ck("estimate", "Prices and an estimate", part ? "a rate per kilogram of aluminium" : "a rate on every part, crews by the hour, contingency and fee") +
+      ck("schedule", "A schedule", "activities with their fastest and slowest, linked into a critical path, each installing what it builds", part || t === "blank") +
+      ck("risks", "Risks", "two risks with owners, one with a mitigation the forecast uses", part || t === "blank" || !o.schedule) +
+      ck("storeys", "Storeys", "for the BIM screen, IFC and COBie", part || t === "blank") +
+      ck("lot", "The lot and a setback", "a lot round the model with room to spare; the Site screen checks the setback", part || t === "blank" || !o.anchor || o.turn) +
+      `<pre class="qsprev">${esc(projectSprout(o))}</pre>`;
+    const lines = projectSprout(o).split("\n").length - 1;
+    h += `<p class="qssum">${lines} lines of Sprout. Create opens it as a project of its own, kept in this browser; Export and Share work as for any model.</p>`;
+  }
+  body.innerHTML = h;
+  $("#quickstart .qsback").hidden = qs.step === 0; $("#quickstart .qsnext").textContent = qs.step === 3 ? "Create the project" : "Next";
+  $("#quickstart .qsnote").textContent = qs.step === 3 ? "" : `${(TEMPLATES.find(x => x.id === t) || {}).title}${o.name ? " · " + o.name : ""}`;
+}
+// what the sizes come to, said as the numbers change
+function qsSize(o) {
+  const t = o.template;
+  if (t === "shed") { const v = o.shed; return `${fmt(v.bays * v.bay / 1000, 1)} × ${fmt(v.span / 1000, 1)} m: ${Math.round(v.bays * v.bay * v.span / 1e6).toLocaleString("en-US")} m² on the floor, ${(v.bays + 1) * 2} columns`; }
+  if (t === "frame") { const v = o.frame, n = Math.max(1, Math.min(12, Math.round(v.floors))); return `${fmt(v.nx * v.bayX / 1000, 1)} × ${fmt(v.ny * v.bayY / 1000, 1)} m: ${Math.round(v.nx * v.bayX * v.ny * v.bayY / 1e6 * n).toLocaleString("en-US")} m² over ${n} floors, ${(v.nx + 1) * (v.ny + 1) * n} columns`; }
+  if (t === "plant") { const v = o.plant; return `a ${fmt(v.bays * v.bay / 1000, 1)} m rack, ${Math.max(1, Math.min(8, Math.round(v.tanks)))} tanks of ${Math.round(Math.PI * (v.diameter / 2000) ** 2 * v.height / 1000).toLocaleString("en-US")} m³ each, ${Math.max(1, Math.min(8, Math.round(v.pumps)))} pumps`; }
+  if (t === "part") { const v = o.part; return `${v.length} × ${v.width} × ${v.thick} mm, four ${v.hole} mm holes`; }
+  return "Nothing to size: a blank project has only its settings.";
+}
+function qsSet(k, v) {
+  const o = qs.o, path = k.split(".");
+  if (path.length === 2) o[path[0]][path[1]] = Math.max(0, +v || 0);
+  else if (k === "place") { const p = PLACES.find(x => x[0] === v); o.place = v; if (p) { o.latitude = p[1]; o.longitude = p[2]; } }
+  else if (k === "latitude" || k === "longitude") { o[k] = +v; o.place = "Somewhere else"; }
+  else if (k === "turn") o.turn = +v || 0;
+  else o[k] = v;
+}
+$("#quickstart").addEventListener("click", e => {
+  if (e.target.id === "quickstart" || e.target.closest(".qsx")) return closeQuickStart();
+  const tp = e.target.closest("[data-tpl]"); if (tp) { qs.o.template = tp.dataset.tpl; qsDraw(); if (e.detail === 2) { qs.step = 1; qsDraw(); } return; }
+  if (e.target.closest(".qsback")) { qs.step = Math.max(0, qs.step - 1); qsDraw(); return; }
+  if (e.target.closest(".qsnext")) { if (qs.step < 3) { qs.step++; if (qs.step === 1 && qs.o.template === "blank") qs.step = 2; qsDraw(); } else createProject(); }
+});
+// typing sets the answer at once (and says what it comes to); only a choice that changes which fields there are redraws
+$("#quickstart").addEventListener("change", e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; qsSet(k, e.target.type === "checkbox" ? e.target.checked : e.target.value); if (e.target.tagName === "SELECT" || e.target.type === "checkbox") qsDraw(); });
+$("#quickstart").addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.k; if (!k || e.target.type === "checkbox" || e.target.tagName === "SELECT") return; if (e.target.type === "number" && e.target.value === "") return; qsSet(k, e.target.value); const z = $("#quickstart .qsize"); if (z) z.textContent = qsSize(qs.o); });
+$("#quickstart").addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); closeQuickStart(); } else if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type !== "checkbox") { e.preventDefault(); qsSet(e.target.dataset.k, e.target.value); $("#quickstart .qsnext").click(); } });
+// a project made by mistake comes off the list (with a yes first: its edits go with it)
+function removeProject() {
+  if (!doc.project) { toast("Only a project made with QuickStart can be removed: this is an example"); return; }
+  if (!confirm(`Remove "${doc.title}" and its edits from this browser?`)) return;
+  const id = doc.id; store.set("pide.projects", projectList().filter(p => p.id !== id)); store.set("pide.code." + id, null);
+  const i = EXAMPLES.findIndex(d => d.id === id); if (i >= 0) EXAMPLES.splice(i, 1);
+  openDoc("blank"); refreshDocList(); toast("Removed. The blank part is open");
+}
+// the project: its own entry in the model list, its file as written, opened
+function createProject() {
+  const o = qs.o, code = projectSprout(o), tpl = TEMPLATES.find(x => x.id === o.template) || TEMPLATES[0], title = (o.name || "").trim() || tpl.title;
+  let id = projectId(title), k = 2; while (EXAMPLES.some(d => d.id === id && !d.project) || (projectList().some(p => p.id === id))) id = projectId(title) + "-" + k++;
+  const list = projectList(); list.push({ id, title, code, template: o.template, made: new Date().toISOString().slice(0, 10) }); store.set("pide.projects", list);
+  store.set("pide.qs.last", { place: o.place, latitude: o.latitude, longitude: o.longitude, currency: o.currency });
+  EXAMPLES.push({ id, title, code, project: true }); store.set("pide.code." + id, null);
+  closeQuickStart(); openDoc(id); refreshDocList();
+  toast(`${title}: ${code.split("\n").length - 1} lines of Sprout, ready to change${o.schedule && o.template !== "part" && o.template !== "blank" ? ". Try the Schedule, Monte Carlo and BIM screens" : ""}`);
+}
 $("#bRebuild").onclick = () => { rebuild(true); toast("Rebuilt from scratch"); };
 $("#bRevert").onclick = () => { store.set("pide.code." + doc.id, null); if (doc.tour) goStep(tour.i, { instant: true }); else { editor.setCode(doc.code); rebuild(); } toast("Back to the model as written"); };
 
@@ -3522,7 +3624,7 @@ window.PIDE = {
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
-  toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt, elements: () => elementsNow(), bimChecks: () => bimChecks(elementsNow(), model), ifcText() { bimExport.keep = true; try { return bimExport.ifc(); } finally { bimExport.keep = false; } }, geojson: () => anchorOf() && toGeoJSON(anchorOf(), footprints(elementsNow()), model.boundary), siteFit: () => siteFit(elementsNow()),
+  toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt, elements: () => elementsNow(), openQuickStart, quickstart: qs, createProject, bimChecks: () => bimChecks(elementsNow(), model), ifcText() { bimExport.keep = true; try { return bimExport.ifc(); } finally { bimExport.keep = false; } }, geojson: () => anchorOf() && toGeoJSON(anchorOf(), footprints(elementsNow()), model.boundary), siteFit: () => siteFit(elementsNow()),
   inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
   setScreen, get screen() { return screen; }, perfDump, gpuRuns, levelNow, openPalette, deleteThing, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,

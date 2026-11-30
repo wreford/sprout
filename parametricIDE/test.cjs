@@ -1241,6 +1241,34 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(gb.lot > 1100 && gb.lot < 1260 && gb.short.join() === "w" && gb.ifc.join() === "true,1,2,true,true,3" && gb.checks.some(c => /^not classified.*:w$/.test(c)) && gb.checks.some(c => /^equipment with no tag.*:Gate Valve$/.test(c)) && gb.site && gb.bim,
     `GIS: the lot is ${gb.lot} m² and the widget comes within the 3 m setback; IFC4 with a map conversion to UTM, the site at 45° N 75° W, 3 elements as triangles on 2 storeys; the checks name the proxy and the untagged valve`);
 
+  // QuickStart: every template writes Sprout that builds with nothing to complain about; the wizard makes a project of
+  // its own (named, placed, kept in the model list, still there after a reload)
+  const qsr = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms)), out = { built: {} }; PIDE.gis.map = false; PIDE.gis.sun = false;
+    const Q = await import("./quickstart.js");
+    for (const t of ["shed", "frame", "plant", "part", "blank"]) { PIDE.setCode(Q.projectSprout({ template: t, start: "2027-04-05" })); await sl(700); out.built[t] = [PIDE.broken ? String(PIDE.broken.message || PIDE.broken) : "ok", PIDE.model.notes.length, PIDE.model.warnings.length, PIDE.view.bodies.length]; }
+    out.hol = Q.canadianHolidays(2027).map(h => h[1]).join(" ");
+    PIDE.openQuickStart(); await sl(100);
+    document.querySelector('#quickstart [data-tpl="frame"]').click(); document.querySelector("#quickstart .qsnext").click();
+    const name = document.querySelector('#quickstart [data-k="name"]'); name.value = "Harbour Lofts"; name.dispatchEvent(new Event("input", { bubbles: true }));
+    const fl = document.querySelector('#quickstart [data-k="frame.floors"]'); fl.value = "6"; fl.dispatchEvent(new Event("input", { bubbles: true }));
+    out.size = document.querySelector("#quickstart .qsize").textContent;
+    document.querySelector("#quickstart .qsnext").click(); const pl = document.querySelector('#quickstart [data-k="place"]'); pl.value = "Halifax, NS"; pl.dispatchEvent(new Event("change", { bubbles: true }));
+    document.querySelector("#quickstart .qsnext").click(); document.querySelector("#quickstart .qsnext").click(); await sl(1500); PIDE.gis.map = false;
+    out.doc = document.querySelector("#doc").value; out.title = document.querySelector("#doc").selectedOptions[0].textContent; out.anchor = PIDE.model.anchor && [PIDE.model.anchor.latitude, PIDE.model.anchor.longitude];
+    out.storeys = PIDE.model.storeys.length; out.cols = PIDE.elements().filter(e => e.ifc === "IfcColumn").length; out.listed = JSON.parse(localStorage.getItem("pide.projects")).map(p => p.title);
+    return out;
+  });
+  ok(Object.values(qsr.built).every(b => b[0] === "ok" && !b[1] && !b[2]) && qsr.built.shed[3] === 34 && qsr.built.frame[3] === 85 && qsr.built.plant[3] === 28 && qsr.built.part[3] === 1 && qsr.built.blank[3] === 0,
+    `QuickStart: the five templates build clean (${Object.entries(qsr.built).map(([k, b]) => `${k} ${b[3]} bodies`).join(", ")})`);
+  ok(qsr.hol === "2027-01-01 2027-03-26 2027-05-24 2027-07-01 2027-08-02 2027-09-06 2027-10-11 2027-12-27 2027-12-28", `statutory holidays for 2027, weekends moved to the Monday: ${qsr.hol}`);
+  ok(qsr.doc === "project-harbour-lofts" && qsr.title === "Harbour Lofts" && qsr.anchor.join() === "44.6488,-63.5752" && qsr.storeys === 7 && qsr.cols === 120 && /over 6 floors, 120 columns/.test(qsr.size) && qsr.listed.includes("Harbour Lofts"),
+    `the wizard: a six-storey frame in Halifax becomes its own project (${qsr.size}), anchored, with ${qsr.storeys} storeys, in the model list`);
+  await page.reload(); await page.waitForFunction(() => window.PIDE && PIDE.ready && PIDE.model, null, { timeout: 60000 }); await page.waitForTimeout(800);
+  const qsKept = await page.evaluate(() => { const r = { doc: document.querySelector("#doc").value, parts: PIDE.model.parts.length }; PIDE.gis.map = false; localStorage.removeItem("pide.projects"); localStorage.removeItem("pide.code.project-harbour-lofts"); localStorage.removeItem("pide.qs.last"); localStorage.setItem("pide.lastDoc", JSON.stringify("blank")); return r; });
+  ok(qsKept.doc === "project-harbour-lofts" && qsKept.parts === 2, "and it is still there after a reload");
+  await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
+
   // ------------------------------------------------------------------ a phone
   console.log("phone");
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
