@@ -129,6 +129,11 @@
         <label><span>Lightness</span><input type="range" id="lkL" min="0" max="100" step="1"><output id="lkLv"></output></label>
       </div>
     </div>
+    <div id="inspector" class="vpanel" hidden role="dialog" aria-label="Inspector">
+      <div class="lkhead"><span>Inspector</span><span><button id="inspBack" title="Back" aria-label="Back">←</button><button id="inspClose" aria-label="Close">✕</button></span></div>
+      <input id="inspExpr" type="text" placeholder="Print it: any expression, then Enter" spellcheck="false" autocomplete="off">
+      <div id="inspBody"></div>
+    </div>
     <div id="site" class="vpanel" hidden role="dialog" aria-label="Site">
       <div class="lkhead"><span>Site</span><span><button id="siteClose" aria-label="Close">✕</button></span></div>
       <div id="siteBody"></div>

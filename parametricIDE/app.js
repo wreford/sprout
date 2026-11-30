@@ -1,10 +1,10 @@
 // Xtrůd: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
-import { setOutside } from "./sprout-model.js";
+import { setOutside, evalSprout } from "./sprout-model.js";
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
-import { planRename, renameSummary } from "./rename.js";
+import { planRename, renameSummary, usesOf, definedAt } from "./rename.js";
 import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
 import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from "./parts-library.js";
 import { sunAt, sunLight, compass, dayOfYear, mapAround } from "./gis.js";
@@ -2147,6 +2147,7 @@ function menuFor(hit) {
     items.push([`Cut a section through here (${axis.toUpperCase()})`, () => sectionThrough(axis, hit.point), ""]);
     if (!view.walk) items.push(["Walk from here", () => walkFrom(hit), "G"]);
     if (b.comp && model.assembly) items.push(["Duplicate it", () => duplicateComp(b.comp.code || b.comp.name), ""]);
+    items.push([`Inspect ${b.comp ? b.comp.code || b.comp.name : partCodeName(p) || p.name}`, () => inspect(b.comp ? b.comp.code || b.comp.name : partCodeName(p)), "Ctrl+I"]);
     items.push({ line: true }, ["Rename it…", () => renameName(who), ""], ["Copy its name", async () => { try { await navigator.clipboard.writeText(who); toast(`Copied “${who}”`); } catch (e) { prompt("Copy this:", who); } }, ""]);
     items.push(["Download it as an STL", () => { save(new Blob([toSTL([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }])], { type: "model/stl" }), fileWord(p.name) + ".stl"); toast(`${p.name} downloaded as an STL`); }, ""]);
   } else {
@@ -2233,6 +2234,55 @@ function saveViewpoint() {
   else editor.setCode(editor.code.replace(/\n*$/, "\n") + text + "\n");
   store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow(`viewpoint ${title} saved`); toast(`Saved "${title}": it is in the tree under Viewpoints`); return name;
 }
+// ===================================================================== the Inspector (Smalltalk's): everything live
+// Any name or expression, worked out in the model's own terms: its value, its fields (each opens further), where it is
+// defined, what uses it (the same reading as the rename tool's), what it uses, and what the engines say of it now:
+// a package's dates and float and cost, a component's part and price, a risk's standing. Print it: type an expression.
+const insp = { stack: [] };
+function inspect(expr, push = true) {
+  expr = String(expr || "").trim(); if (!expr) return null;
+  if (push) insp.stack.push(expr); toggleInspector(true); $("#inspExpr").value = expr;
+  const code = editor.code, bare = /^[A-Za-z][\w-]*$/.test(expr) ? expr : null;
+  // a name defined inside a cell (a package in the assembly, a feature in a part) is read through its owner
+  let ev = expr;
+  if (bare) { const d = definedAt(code, bare)[0], lines = code.split("\n"); if (d && /^\s/.test(lines[d - 1])) { let o = d - 2; while (o >= 0 && (/^\s/.test(lines[o]) || !lines[o].trim() || /^--/.test(lines[o]))) o--; const owner = o >= 0 && (/^([A-Za-z][\w-]*)\s*:/.exec(lines[o]) || [])[1]; if (owner) ev = `${owner} ${bare}`; } }
+  let r; try { r = evalSprout(code, ev); } catch (e) { r = { text: "", error: String(e.message || e).replace(/^sprout: /, ""), fields: [], items: [] }; }
+  const defs = bare ? definedAt(code, bare) : [], uses = bare ? usesOf(code, bare) : [];
+  // what it uses: the names its own lines mention that are defined at the top of a cell somewhere in the model
+  let mentions = [];
+  if (defs.length) { const lines = code.split("\n"), at = defs[0] - 1, ind = (lines[at].match(/^\s*/) || [""])[0].length; let end = at + 1; while (end < lines.length && ((lines[end].match(/^\s*/) || [""])[0].length > ind || !lines[end].trim())) end++;
+    const body = lines.slice(at, end).join("\n").replace(/"[^"]*"/g, "").replace(/--.*$/gm, ""), names = new Set((body.match(/[A-Za-z][\w-]*/g) || [])); names.delete(bare);
+    mentions = [...names].filter(n => definedAt(code, n).length).slice(0, 30); }
+  // the engines' word on it
+  const facts = [];
+  const row = sched && bare && sched.rows.find(p => p.name === bare);
+  if (row) { facts.push(["dates", `${dayText(row.start)} to ${dayText(row.finish)}${row.computed ? " (worked out by CPM)" : ""}`], ["length", `${row.days} working days`], ["total float", `${row.slack} working days${row.critical ? ", critical" : ""}`], ["free float", `${row.free} working days`]); const w = workOf(model, row); if (w) facts.push(["work", `${money(w.likely, (model.estimate && model.estimate.currency) || "")}${w.labour ? ` (${Math.round(w.hours)} person-hours)` : ""}`]); }
+  const comp = model && model.assembly && bare && model.assembly.comps.find(c => (c.code || c.name) === bare);
+  if (comp) { const p = model.parts[model.partOf.get(comp.part)]; facts.push(["part", p ? p.name : "?"], ["volume", p ? Math.round(p.volume).toLocaleString("en-US") + " mm³" : "?"]); const c2 = componentCost(model, comp); if (c2 !== null) facts.push(["costs", money(c2, (model.estimate && model.estimate.currency) || "")]); }
+  const risk = model && model.estimate && bare && model.estimate.risks.find(k => k.name === bare);
+  if (risk) facts.push(["standing", `${risk.status}, ${Math.round(risk.chance * 100)}% now${risk.mitigation ? `, ${Math.round(risk.before.chance * 100)}% before ${risk.mitigation.action}` : ""}`], ["owner", risk.owner || "nobody yet"]);
+  $("#inspBody").innerHTML = (r.error ? `<p class="bad">${esc(r.error)}</p>` : `<pre>${esc(r.text)}</pre><p class="muted">${esc(r.kind)}${defs.length ? ` · defined on <a href="#" data-line="${defs[0]}">line ${defs[0]}</a>` : ""}</p>`) +
+    (facts.length ? `<h5>Now</h5>` + facts.map(([k, v]) => `<div class="ifield"><b>${esc(k)}</b><span>${esc(v)}</span></div>`).join("") : "") +
+    (r.fields.length ? `<h5>Fields</h5>` + r.fields.map(f => `<div class="ifield" data-open="${esc(expr.includes(" ") ? `(${expr}) ${f.name}` : `${expr} ${f.name}`)}"><b>${esc(f.name)}</b><span>${esc(f.text)}</span></div>`).join("") : "") +
+    (r.items.length ? `<h5>Items</h5>` + r.items.map((t, i) => `<div class="ifield" data-open="${esc(`${expr} @ ${i + 1}`)}"><b>${i + 1}</b><span>${esc(t)}</span></div>`).join("") : "") +
+    (bare ? `<h5>Used by · ${uses.length}</h5>` + (uses.length ? uses.slice(0, 40).map(u => `<div class="use" data-line="${u.line}">${u.line}: ${esc(u.text)}</div>`).join("") + (uses.length > 40 ? `<p class="muted">and ${uses.length - 40} more</p>` : "") : `<p class="muted">nothing uses it</p>`) : "") +
+    (mentions.length ? `<h5>Uses</h5>` + mentions.map(n => `<div class="use" data-open="${esc(n)}">${esc(n)}</div>`).join("") : "");
+  return r;
+}
+function toggleInspector(open = $("#inspector").hidden) {
+  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); toggleEstimate(false); $("#history").hidden = true; $("#library").hidden = true; $("#site").hidden = true; if (!$("#plan").hidden) togglePlan(false); }
+  $("#inspector").hidden = !open; inset();
+}
+$("#inspClose").onclick = () => toggleInspector(false);
+$("#inspBack").onclick = () => { if (insp.stack.length > 1) { insp.stack.pop(); inspect(insp.stack[insp.stack.length - 1], false); } };
+$("#inspExpr").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); inspect(e.target.value); } });
+$("#inspBody").addEventListener("click", e => { const o = e.target.closest("[data-open]"), l = e.target.closest("[data-line]"); if (o) inspect(o.dataset.open); else if (l) { e.preventDefault(); editor.goLine(+l.dataset.line); } });
+// in the code: Ctrl+I inspects the name at the cursor (or the selection), Ctrl+Shift+P prints the selection
+document.addEventListener("keydown", e => {
+  if (!(e.ctrlKey || e.metaKey) || e.target.id !== "ta") return; const k = e.key.toLowerCase();
+  if (k === "i" && !e.shiftKey) { e.preventDefault(); inspect(editor.wordAtCursor()); }
+  else if (k === "p" && e.shiftKey) { e.preventDefault(); const r = inspect(editor.wordAtCursor()); if (r && !r.error) toast(`${editor.wordAtCursor()} → ${r.text.slice(0, 120)}`); }
+});
 // ---- search sets (Navisworks' search sets, and the tree's "Go to a name"): components picked by a query. A name (or a
 // name with * in it), or kind:valve, tag:V-102, part:steel, area:CWA-1 (what a package in that area installs).
 function searchSet(q) {
@@ -2848,7 +2898,7 @@ window.PIDE = {
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
   toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt,
-  searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
+  inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
   startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },

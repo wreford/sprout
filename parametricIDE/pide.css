@@ -553,3 +553,9 @@ body.drawing3d #vp canvas{cursor:crosshair}
 #clashOut .st{font-size:10px;text-transform:uppercase;letter-spacing:.05em;padding:0 4px;border-radius:3px;margin-right:4px}#clashOut .st.new{background:#e3655b;color:#fff}#clashOut .st.active{background:#f2c14e}#clashOut .st.approved{background:#bfe3b4}#clashOut .st.resolved{background:#cfd8e3}
 #clashOut h6{margin:8px 0 2px;font:700 11px var(--sans)}
 @media (max-width:600px){.clashset input{font-size:16px}}
+#inspExpr{width:100%;margin:4px 0 8px;padding:5px 8px;border:1px solid #ccc;border-radius:6px;font:12.5px var(--mono,ui-monospace,monospace);-webkit-user-select:text;user-select:text}
+#inspBody pre{white-space:pre-wrap;word-break:break-word;background:#0000000a;border-radius:6px;padding:6px 8px;font:12px var(--mono,ui-monospace,monospace);max-height:160px;overflow:auto;margin:4px 0}
+#inspBody .ifield{display:flex;justify-content:space-between;gap:8px;padding:3px 4px;border-top:1px solid #0000000d;cursor:pointer;font-size:12px}#inspBody .ifield b{font-family:var(--mono,ui-monospace,monospace);font-weight:600}#inspBody .ifield span{color:#555;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+#inspBody h5{margin:10px 0 3px}#inspBody .use{font:11.5px var(--mono,ui-monospace,monospace);padding:2px 4px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#inspBody .use:hover,#inspBody .ifield:hover{background:#0000000a}
+#inspBack{border:0;background:none;font-size:14px;margin-right:4px}
+@media (max-width:600px){#inspExpr{font-size:16px}}

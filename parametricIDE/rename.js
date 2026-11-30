@@ -46,3 +46,11 @@ export function renameSummary(plan, max = 24) {
   const left = plan.left.length ? `\nLeft alone (${plan.left.length}): ${plan.left.slice(0, 6).map(l => `line ${l.line} ${l.what}`).join(", ")}${plan.left.length > 6 ? "…" : ""}` : "";
   return `${head}\n${list}${left}`;
 }
+
+// where a name is used (Smalltalk's senders): every line whose code mentions it, other than where it is defined; the
+// same reading of a line as the rename tool's, so what Inspect lists is exactly what a rename would change
+export function usesOf(text, name) {
+  const out = []; text.split("\n").forEach((l, i) => { if (defines(l, name)) return; if (pieces(l).some(p => p.code && WORD(name).test(p.code))) out.push({ line: i + 1, text: l.trim() }); });
+  return out;
+}
+export const definedAt = (text, name) => text.split("\n").map((l, i) => defines(l, name) ? i + 1 : 0).filter(Boolean);

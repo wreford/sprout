@@ -427,6 +427,23 @@ export function topNames(src) {
   return out;
 }
 
+// ---- Print it and Inspect (Smalltalk's): any expression worked out in the model's own terms, its names and the
+// vocabulary, with parts and assemblies read as the records they are written as (no geometry is built). Returns the
+// value as Sprout prints it, and its fields when it has any, each printed, for an inspector to show and open further.
+export function evalSprout(src, expr) {
+  const Sprout = S();
+  if (!vocabulary) vocabulary = Sprout.load(VOCABULARY + RATE_LIBRARY, { host: { part: new Sprout.Native("part", n => partNow(n)) } });
+  const words = Object.fromEntries(Sprout.fieldsOf(vocabulary));
+  const asRecord = kind => new Sprout.Native(kind, title => new Sprout.Native(kind, cell => { const f = new Map(Sprout.fieldsOf(cell)); f.set(kind, String(title)); return Sprout.valueCellOf([], f); }));
+  const host = { ...words, ...(outside.loaded || {}), part: asRecord("part"), assembly: asRecord("assembly"), add: new Sprout.Native("add", p => p), reference: new Sprout.Native("reference", n => Sprout.valueCellOf([], new Map([["reference", String(n)]]))) };
+  const slot = "print-it-" + Math.random().toString(36).slice(2, 8);
+  const file = Sprout.load(src.replace(/\n*$/, "\n") + `${slot} : ${expr}\n`, { host });
+  const v = new Map(Sprout.fieldsOf(file)).get(slot);
+  let fields = []; try { if (v && typeof v === "object" && Sprout.isCell(v)) fields = [...Sprout.fieldsOf(v)].map(([k, x]) => ({ name: k, text: describe(x) })); } catch (e) {}
+  let items = []; try { if (v && typeof v === "object" && Sprout.isCell(v)) items = Sprout.partsOf(v).slice(0, 50).map(x => describe(x)); } catch (e) {}
+  return { text: describe(v), kind: v === null || v === undefined ? "nothing" : typeof v === "object" ? (fields.length ? "record" : items.length ? "list" : "value") : typeof v, fields, items };
+}
+
 // ---- building: runs the program with the vocabulary and three host words (part, assembly, add)
 let vocabulary = null;
 // outside files (outside.js) by their bare names: their cells as Sprout, loaded beside the model and given to it as

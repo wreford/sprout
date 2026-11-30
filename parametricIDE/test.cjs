@@ -1159,6 +1159,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(nav.first === "new,new,new" && nav.second === "active,active,active" && /post-1 ↔ post-2 approved/.test(nav.third) && nav.approved && nav.set === 2 && nav.vp === "view-1" && nav.vps === 1,
     `Clash Detective: new, then active, then approved with why in the code (${nav.third}); a search set kind:column finds ${nav.set}; a viewpoint saved as Sprout`);
+  // the Inspector (Smalltalk): any name or expression worked out live; a package's fields and what the engines say of
+  // it (CPM's dates, float, its crew's cost), what uses it and what it uses; Print it on any expression
+  const insp = await page.evaluate(async code => {
+    const sl = ms => new Promise(r => setTimeout(r, ms)); PIDE.setCode(code); await sl(500);
+    const f = PIDE.inspect("frame"), text = document.querySelector("#inspBody").innerText, sum = PIDE.inspect("3 * 4 + 1").text, rain = PIDE.inspect("rain");
+    document.querySelector("#inspClose").click(); localStorage.removeItem("pide.code.blank");
+    return { days: (f.fields.find(x => x.name === "days") || {}).text, text, sum, owner: (rain.fields.find(x => x.name === "owner") || {}).text };
+  }, 'money : currency "$"\nframers : crew-rate ["framers", 95, low : 85, high : 110, source : "union scale 2027"]\nwall : part "Wall"\n  body : extrude [rect [4000, 200], 2400]\n  price : per-square-metre [320, thickness : 200, low : 260, high : 420, source : "library"]\njob : assembly "Job"\n  w1 : add wall\n  g : fixed w1\n  start-ok : permit ["permit", 2027-03-01, passed : true]\n  frame : activity ["A", 10, after : [start-ok], installs : [w1], crew : "framers", crew-size : 4, fastest : 8, slowest : 16]\n  roof : activity ["A", 5, after : [frame], crew : "framers", crew-size : 4, fastest : 4, slowest : 9]\n  rain : risk ["rain delays the roof", chance : 0.5, cost : [5000, 20000], days : [3, 8], on : roof, owner : "site lead", cause : "roof in the wet season", effect : "crew stood down, wet insulation", mitigation : mitigate ["temporary roof sheeting ready", 0.2, cost : [2000, 8000], days : [1, 3], spend : 4000]]\n  crane : risk ["crane breaks down", chance : 0.1, cost : [3000, 9000], days : [2, 4], on : frame, owner : "plant manager", status : "watch"]\ncontingency : markup ["contingency", 10]\n');
+  ok(insp.days === "10" && /Mar 2, 2027 to Mar 15, 2027 \(worked out by CPM\)/.test(insp.text) && / ,400 \(320 person-hours\)/.test(insp.text) && /Used by · 2/.test(insp.text) && insp.sum === "13" && insp.owner === "site lead",
+    "the Inspector: frame's fields, its CPM dates, float and crew cost, what uses it; Print it: 3 * 4 + 1 → " + insp.sum);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));
