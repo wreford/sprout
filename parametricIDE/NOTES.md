@@ -114,6 +114,17 @@ Built: ranges on rates and allowances, the total as a spread (P50, P80, continge
 on a rate, risks and opportunities (`risk ["wet weather", chance : 0.3, cost : [5000, 20000], days : [2, 5], on : pour]`, top level or in the assembly; each run they fire at their chance, adding cost after the markups and days to their package in the forecast), and the default rate library (rates.js, about thirty general illustrative rates used by name, each a
 range; a model's own rate of the same name, written above, takes its place).
 
+Opening the experiment's projects: Import takes the experiment's saved project (.json) and writes it out as Sprout
+(estimate-import.js) in place of the blank model: each straight chain of stages one package with its own cost
+[low, likely, high] (crew hours with the labour burden, plus resources by the hour, the day or each), rest periods left
+to the calendar, rentals on hire by the calendar day, milestones as gates, risks and opportunities as such, drivers as
+risks that always fire, cost markups as markups, escalation as a markup for the time elapsed. Tried on the Lake Huron
+demo: 85 packages, no errors, nothing out of order, field work planned to end Sep 21 (the experiment: Sep 25 at P50),
+but cost P50 about $5.0M against the experiment's $6.4M and P80 $5.4M against $7.8M, and finish P50 a month later.
+The gap: the experiment draws its drivers once a run for every activity together (a bad summer hits all of them, and
+every rental with them), charges site indirects by the calendar day over the whole job, and spreads markups as ranges;
+Xtrůd's risks act on one package each and its markups are fixed. Closing that needs drivers as a kind of their own.
+
 ## Style
 
 The owner's style guide (30 November): Hiroshi Nagai, and professional lo-fi. The default look is Summer: a deep blue

@@ -907,6 +907,28 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     PIDE.toggleGantt(false); PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return out;
   });
   ok(work.total === 15000 && work.ranged === 1 && work.curve === 15000 && /^the package's own work, 9,000 to 14,000$/.test(work.said), "a package's own cost (crews and equipment): in the estimate, as a range in its spread, and spent day by day on the money curve");
+  // a project saved by the schedule-based estimate, brought in as Sprout: stages chained into one package each, the
+  // rest period left to the calendar, the barge on hire by the calendar day until the drilling is done, the burden in
+  // the labour, a milestone as a gate, a risk and a driver as risks, the fee as a markup
+  const imported = await page.evaluate(async () => {
+    const M = { name: "Test dig", start: "2027-05-03", hoursPerDay: 10, currency: "$", scope: "A small test job.",
+      resources: [{ id: "DRL", name: "Driller", type: "labour", unit: "hr", rate: [60, 70, 80] }, { id: "RIG", name: "Rig", type: "equipment", unit: "day", rate: [900, 1000, 1200] }, { id: "BRG", name: "Barge", type: "equipment", unit: "day", rate: [2000, 3000, 4000] }],
+      crews: [{ id: "C", name: "Drill crew", members: [["DRL", 2]] }],
+      factors: [{ id: "BUR", name: "Labour burden", type: "markup", scope: "labour", mult: [1.4, 1.4, 1.4], applyMode: "all" }, { id: "OHP", name: "Fee", type: "markup", scope: "cost", mult: [1.1, 1.15, 1.2], applyMode: "all" },
+        { id: "WX", name: "Weather", type: "driver", scope: "duration", mult: [1, 1.1, 1.3], applyMode: "tags", tags: ["drill"] }, { id: "BLD", name: "Boulders", type: "risk", p: 0.4, scope: "duration", mult: [1.2, 1.5, 2], applyMode: "tags", tags: ["drill"] }],
+      activities: [{ id: "MOB", name: "Mobilise", mode: "dur", dur: [2, 3, 5], preds: [], res: [["RIG", 1]], wbs: "1 Mobilisation", crew: "C" },
+        { id: "H1.1", name: "H1 coring — week 1", mode: "dur", dur: [3, 4, 6], preds: ["MOB"], res: [["RIG", 1]], wbs: "2 Drilling", crew: "C", tags: ["drill"], split: { of: "H1", name: "H1 coring" } },
+        { id: "R-H1.1", name: "Rest", mode: "dur", dur: [3, 3, 3], preds: ["H1.1"], weekend: true, res: [], wbs: "2 Drilling" },
+        { id: "H1.2", name: "H1 coring — week 2", mode: "dur", dur: [1, 2, 3], preds: ["R-H1.1"], res: [["RIG", 1]], wbs: "2 Drilling", crew: "C", tags: ["drill"], split: { of: "H1", name: "H1 coring" } },
+        { id: "BARGE", name: "Barge on hire", mode: "span", succ: "H1.2", preds: [], res: [["BRG", 1]], wbs: "2 Drilling" },
+        { id: "DONE", name: "Drilling complete", mode: "dur", dur: [0, 0, 0], preds: ["H1.2"], res: [], wbs: "3 Close-out" }] };
+    const res = await PIDE.importFile(new File([JSON.stringify(M)], "test-dig.json")); await new Promise(r => setTimeout(r, 800));
+    const a = PIDE.model.assembly, by = Object.fromEntries(a.packages.map(p => [p.name, p])), sd = await import("./schedule.js");
+    const out = { res, notes: PIDE.model.notes.length, broken: !!PIDE.broken, names: a.packages.map(p => p.name).join(), gates: a.gates.map(g => g.name).join(), h1: by["h1-1"] && [sd.dayISO(by["h1-1"].start), sd.dayISO(by["h1-1"].finish), by["h1-1"].cost.likely], barge: by.barge && [sd.dayISO(by.barge.start), sd.dayISO(by.barge.finish), by.barge.cost.likely], risks: PIDE.model.estimate.risks.map(r => r.name + ":" + r.chance).join(), markups: PIDE.model.estimate.lines.map(l => l.what + ":" + l.percent).join(), problems: PIDE.schedule.problems.length };
+    localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(imported.res.activities === 6 && !imported.notes && !imported.broken && imported.names === "mob,barge,h1-1" && imported.gates === "done" && imported.h1.join() === "2027-05-06,2027-05-13,17760" && imported.barge.join() === "2027-05-03,2027-05-13,33000" && imported.risks === "wx-risk:1,bld-risk:0.4" && imported.markups === "Fee:15" && !imported.problems,
+    `a saved estimate project brought in as Sprout: H1's two weeks of coring one package (May 6 to 13: two drillers at $70 for six 10-hour days, ×1.4 burden, plus the rig: $17,760), the barge on hire for 11 calendar days ($33,000), the milestone a gate, the weather a sure risk, the fee a markup`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {

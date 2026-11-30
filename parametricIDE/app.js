@@ -7,6 +7,7 @@ import { toUSDA, usdz } from "./usdz.js";
 import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
 import { RATE_LIST } from "./rates.js";
+import { isEstimateProject, projectToSprout } from "./estimate-import.js";
 import { estimateOf, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
@@ -1953,6 +1954,13 @@ async function importFile(file) {
       toast(`${made.outlines} outline${made.outlines === 1 ? "" : "s"} from ${name} ${made.outlines === 1 ? "is" : "are"} now the shape ${word}${outlines.open ? ` (${outlines.open} open run${outlines.open === 1 ? " was" : "s were"} left out)` : ""}`);
       return { word, outlines: made.outlines, open: outlines.open || 0 };
     }
+    // a project saved by the schedule-based estimate: written out as Sprout, opened in place of the blank model
+    if (/^json$/i.test(kind)) {
+      let j = null; try { j = JSON.parse(await file.text()); } catch (e) {}
+      if (!isEstimateProject(j)) { toast("That JSON is not a project saved by the schedule-based estimate"); return null; }
+      const code = projectToSprout(j); store.set("pide.code.blank", code); openDoc("blank");
+      toast(`${j.name}: ${j.activities.length} activities brought in as Sprout packages (Revert brings the blank model back)`); return { activities: j.activities.length, lines: code.split("\n").length };
+    }
     if (/^(xer)$/i.test(kind) || (/^csv$/i.test(kind) && model && model.assembly)) {
       if (!model || !model.assembly) { toast("A schedule goes into an assembly: open or write one first"); return null; }
       return await planImport(file);
@@ -1990,7 +1998,7 @@ if (store.get("pide.textSize", 13) !== 13) setTimeout(() => textSize(store.get("
 $("#bImport").onclick = () => $("#importFile").click();
 $("#importFile").onchange = () => { const f = $("#importFile").files[0]; $("#importFile").value = ""; if (f) importFile(f); };
 addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
-addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; if (/\.(svg|dxf|stl|obj|xer)$/i.test(f.name)) { e.preventDefault(); importFile(f); } else if (/\.(sp|txt)$/i.test(f.name)) { e.preventDefault(); openCode(f); } });
+addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; if (/\.(svg|dxf|stl|obj|xer|json)$/i.test(f.name)) { e.preventDefault(); importFile(f); } else if (/\.(sp|txt)$/i.test(f.name)) { e.preventDefault(); openCode(f); } });
 $("#vPlan").onclick = () => togglePlan();
 $("#planClose").onclick = () => togglePlan(false);
 $("#planDay").oninput = () => { planAt.day = +$("#planDay").value; planApply(); planPanel(); };
