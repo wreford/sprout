@@ -70,6 +70,16 @@ plain words a newcomer would type first (`direction`, `position`, `glazing`, `fr
 the vocabulary's `direction`, `span` and `angle`; components carry their part's name (`frame : add frame`); `mid` became
 `centred` and `count-2` became `second-count`. The old spellings of those inputs still build, so saved models keep working.
 
+## The walkthrough is the best model we have (the owner, 30 November)
+
+`FEATURED` in `models.js` names it (the fourplex today); change that one line when a better model comes. `tourOf`
+makes the steps from the model's own code: it splits at the section comments (`-- ===== the walls: ...`,
+`-- ---- what things cost ...`, top level or indented), each step is the program up to the next one, titled from its
+comment, and what a section adds sets where it looks (a part or an assembly: iso; packages: the Gantt as boxes;
+the last priced section: the Estimate; on-click: a word about Play). The test builds every step and fails on any
+error or note, so a section that leans on a later one shows up there: move the number it needs higher up. The
+hinged bracket, the walkthrough before, is the `hinge` example.
+
 ## Numbers in the code: a slider or a drag (improvement 10)
 
 - **A click on a number opens a slider just under it**; a sideways drag still scrubs it. The slider runs from 0 to

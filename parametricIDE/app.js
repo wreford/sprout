@@ -1005,11 +1005,8 @@ function goStep(i, o = {}) {
   const finish = () => {
     tour.typing = null; editor.setCode(to); rebuild();
     editor.markFresh(typed.trim() ? firstLine : 0, typed.trim() ? lastLine : 0);
-    if (step.select) selectByName(step.select); else select(null);
-    if (step.view) view.view(step.view); else view.fit();
-    if (step.animate && animating !== step.animate) animate(step.animate); else if (!step.animate && animating) animate(null);
     // the panel the step is about: the Gantt (as boxes, halfway through the plan) or the Estimate; one the tour
-    // opened closes again on a step that is not about it
+    // opened closes again on a step that is not about it. Before the camera moves, so the view is framed beside it.
     if (step.gantt && sched) {
       planAt.look = "boxes"; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === "boxes");
       if ($("#gantt").hidden) { toggleGantt(true); tour.opened.gantt = true; }
@@ -1017,6 +1014,9 @@ function goStep(i, o = {}) {
     } else if (tour.opened.gantt) { tour.opened.gantt = false; if (!$("#gantt").hidden) toggleGantt(false); }
     if (step.estimate && hasPrices()) { if ($("#estimate").hidden) { toggleEstimate(true); tour.opened.estimate = true; } }
     else if (tour.opened.estimate) { tour.opened.estimate = false; if (!$("#estimate").hidden) toggleEstimate(false); }
+    if (step.select) selectByName(step.select); else select(null);
+    if (step.view) view.view(step.view); else view.fit();
+    if (step.animate && animating !== step.animate) animate(step.animate); else if (!step.animate && animating) animate(null);
   };
   if (o.instant || back || !typed) { finish(); return Promise.resolve(); }
   return new Promise(resolve => {

@@ -93,7 +93,7 @@ plate : part "Plate"
   foot : extrude [circle [6, at : [12 - (width / 2), depth / 2 - 12]], 10, reverse : true]
   feet : pattern [foot, x, 2, width - 24, second-direction : z, second-count : 2, second-spacing : depth - 24]
 </pre>
-<p class="good"><b>Good for:</b> a part made once, where you think "then a hole, then a row of them, then feet". Every feature can be clicked, rolled back and changed on its own line. This is how the walkthrough and the bracket are written.</p>
+<p class="good"><b>Good for:</b> a part made once, where you think "then a hole, then a row of them, then feet". Every feature can be clicked, rolled back and changed on its own line. This is how the hinged bracket and the L-bracket are written.</p>
 <p class="care"><b>Its limit:</b> copies come from <code>pattern</code>, <code>circular</code> and <code>mirror</code>, which only know rows, rings and reflections. When things sit where a rule puts them, write the rule.</p>
 
 <h2 id="steps">2 · Steps first: work the places out, then build</h2>

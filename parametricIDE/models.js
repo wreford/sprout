@@ -47,21 +47,21 @@ export function tourOf(code) {
   lines.forEach((l, k) => { if (k && SECTION.test(l)) starts.push(k); });
   const steps = starts.map((from, j) => {
     const to = j + 1 < starts.length ? starts[j + 1] : lines.length, own = lines.slice(from, to);
-    // the section's comment: its first line gives the title, it and the comment lines straight after give the words
+    // the section's comment: its first line gives the title and the card's words; the code starts after the comment
     let k = 0; const said = [];
     while (k < own.length && /^\s*--/.test(own[k])) said.push(own[k++].replace(/^\s*--( (=====|----))? ?/, ""));
     const heading = said[0] || "", colon = /^([^(.,;]+?): (.*)$/.exec(heading);
     const title = sentence(colon ? colon[1] : heading.split(/ \(|\. |, |; /)[0]).replace(/\.$/, "");
-    const words = [colon ? colon[2] : heading, ...said.slice(1)].join(" ");
+    const words = colon ? colon[2] : heading;   // the comment lines after it are typed into the code, so the card stays short
     const added = own.slice(k).join("\n"), parts = [...added.matchAll(/^\w[\w-]* : part "([^"]+)"/gm)].map(m => m[1]);
     const step = { title, code: lines.slice(0, to).join("\n") + "\n", text: htmlText(sentence(words)) };
     const notes = [];
     if (parts.length) { step.select = parts[0]; notes.push(`New ${parts.length === 1 ? "part" : "parts"}: ${parts.map(n => `<b>${htmlText(n)}</b>`).join(", ")}.`); }
     if (/^\w[\w-]* : assembly "/m.test(added)) notes.push("An <b>assembly</b> brings the parts in as components and joins them with mates.");
     if (parts.length || /: assembly "/.test(added)) step.view = "iso";
-    else if (j) { const names = [...added.matchAll(/^(\w[\w-]*) : /gm)].map(m => `<b>${m[1]}</b>`); if (names.length) notes.push(`New ${names.length === 1 ? "name" : "names"}: ${names.length > 6 ? names.slice(0, 5).join(", ") + ` and ${names.length - 5} more` : names.join(", ")}.`); }
+    else if (j) { const names = [...added.matchAll(/^(\w[\w-]*) : /gm)].map(m => `<b>${m[1]}</b>`); if (names.length) notes.push(`New ${names.length === 1 ? "name" : "names"}: ${names.length > 4 ? names.slice(0, 3).join(", ") + ` and ${names.length - 3} more` : names.join(", ")}.`); }
     if (/\bon-click \[/.test(added)) notes.push("Press <b>Play</b> (or P), then click what glows.");
-    if (/\bpackage \[/.test(added)) { step.gantt = true; notes.push("Each <b>package</b> is one crew's work: the Gantt shows them in build order, each a box filling as it goes. Click a day to see the model then."); }
+    if (/\bpackage \[/.test(added)) { step.gantt = true; notes.push("The Gantt shows the packages in build order, each a box round its work, filling as it goes. Click a day to see the model then."); }
     step.priced = /\bprice : |\b(allowance|markup) \[/.test(added);
     if (j === 0) notes.push("Every number drives the model: click one for a slider, or drag it sideways.");
     step.text += notes.length ? " " + notes.join(" ") : "";
