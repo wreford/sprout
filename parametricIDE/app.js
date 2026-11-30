@@ -7,7 +7,7 @@ import { joinFiles, splitText, isFolder, toAce, fromAce } from "./folder.js";
 import { commitMessage, github } from "./git.js";
 import { toUSDA, usdz } from "./usdz.js";
 import { canPlaceForReal, placeForReal } from "./xr.js";
-import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
+import { chart as ganttChart, toXER, toCSV, ROW as GANTT_ROW, HEAD as GANTT_HEAD } from "./gantt.js";
 import { RATE_LIST, LIBRARY, REVISION, copiedFrom } from "./rates.js";
 import { isEstimateProject, projectToSprout } from "./estimate-import.js";
 import { estimateOf, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
@@ -528,6 +528,13 @@ function planPlay() {
   planPanel();
 }
 // dates read from a P6 file are written into the code, on each matching package's own line
+// ---- FMC off the page's thread for large plans (fmc-worker.js); small ones are worked out at once, as before
+let fmc = null, fmcNext = 1; const fmcWaiting = new Map();
+function inWorker(kind, input, runs, seed) {
+  if (!fmc) { fmc = new Worker("./fmc-worker.js", { type: "module" }); fmc.onmessage = ({ data }) => { const w = fmcWaiting.get(data.id); fmcWaiting.delete(data.id); if (w) data.error ? w.no(new Error(data.error)) : w.ok(data.result); }; }
+  const id = fmcNext++; return new Promise((ok, no) => { fmcWaiting.set(id, { ok, no }); fmc.postMessage({ id, kind, input, runs, seed }); });
+}
+const BIG = 300;   // packages (or estimate lines) past which the dice are thrown in the worker
 // ---- the estimate: priced parts measured off the model, then allowances and markups. The panel lists every line,
 // says what is not priced, and saves the estimate as a CSV or as Sprout.
 let estimated = null;
@@ -538,11 +545,16 @@ function estimatePanel() {
   if ($("#estimate").hidden) return;
   $("#costTotal").textContent = money(e.total, c);
   // the total as a spread, where rates or allowances are ranges: P50, P80, the contingency between, what moves it most
-  const sp = costSpread(e); estimated.spread = sp;
+  // the spread: at once for a small estimate, in the worker for a large one (the panel fills in when it is back)
+  let sp;
+  if (e.rows.length <= BIG) sp = costSpread(e);
+  else { const key = JSON.stringify([e.total, e.rows.length]); if (estimatePanel.spread && estimatePanel.spread.key === key) sp = estimatePanel.spread.sp; else { sp = null; if (estimatePanel.pending !== key) { estimatePanel.pending = key; inWorker("cost", e, 5000, 7).then(r => { estimatePanel.spread = { key, sp: r }; estimatePanel.pending = null; estimatePanel(); }); } } }
+  estimated.spread = sp;
   // what the number rests on, weighted by the cost each part of it carries
   const rests = restsOn(e), SOURCE_COLOURS = { library: "#5aa9e6", "vendor quote": "#3fb8a6", historical: "#f2c14e", published: "#9b82d6", judgment: "#ef7f73", "not said": "#c9bfae" };
   $("#costRests").innerHTML = `<h5>What the number rests on</h5><div class="restbar">${rests.map(r => `<i style="width:${(r.share * 100).toFixed(2)}%;background:${SOURCE_COLOURS[r.source] || "#8a8a8a"}" title="${esc(r.source)}: ${Math.round(r.share * 100)}%"></i>`).join("")}</div>` + rests.map(r => `<span class="restkey"><i style="background:${SOURCE_COLOURS[r.source] || "#8a8a8a"}"></i>${esc(r.source)} ${Math.round(r.share * 100)}%</span>`).join("");
-  $("#costSpread").hidden = !sp; $("#costTotalSays").textContent = sp ? "Total, on likely numbers" : "Total";
+  $("#costSpread").hidden = !sp && !estimatePanel.pending; $("#costTotalSays").textContent = sp || estimatePanel.pending ? "Total, on likely numbers" : "Total";
+  if (!sp && estimatePanel.pending) $("#costSpread").innerHTML = `<p class="muted">Working out the spread: 5,000 runs of ${e.rows.length.toLocaleString("en-US")} lines…</p>`;
   if (sp) { const top = sp.swings.slice(0, 5), widest = Math.max(1, ...top.map(w => w.swing));
     $("#costSpread").innerHTML = `<div class="pp"><span>P50 <b>${esc(money(sp.p50, c))}</b></span><span>P80 <b>${esc(money(sp.p80, c))}</b></span></div><p class="muted">Contingency ${esc(money(sp.contingency, c))} (${Math.round(sp.contingency / sp.p50 * 100)}%) takes it from a 50% to an 80% chance of staying within budget. Eight runs in ten land between ${esc(money(sp.p10, c))} and ${esc(money(sp.p90, c))}. ${sp.ranged} of the numbers are ranges and ${sp.risks.length} risk${sp.risks.length === 1 ? "" : "s"} may fire; the rest count as fixed.</p>` +
       (sp.risks.length ? `<h5>Risks and opportunities</h5>` + sp.risks.map(r => `<div class="riskrow"><b>${esc(r.name)}</b> <span class="muted">${Math.round(r.chance * 100)}% · ${r.saves ? "saves" : "costs"} ${esc(money(r.low, c))}${r.high > r.low ? "–" + esc(money(r.high, c)) : ""}${r.days[1] ? ` · ${r.days[0]}${r.days[1] > r.days[0] ? "–" + r.days[1] : ""} days${r.on ? " on " + esc(r.on) : ""}` : ""} · worth ${esc(money(Math.abs(r.expected), c))} on average</span></div>`).join("") : "") + (top.length ? "<h5>What moves it most</h5>" : "") + top.map(w => `<div class="swing"><span>${esc(w.name)}</span><i style="margin-left:${((w.low - Math.min(...top.map(t => t.low))) / widest * 50).toFixed(1)}%;width:${(w.swing / widest * 50).toFixed(1)}%"></i><small>${esc(money(w.low, c))} to ${esc(money(w.high, c))}</small></div>`).join(""); }
@@ -651,12 +663,19 @@ function packageCosts() {
 function drawGantt() {
   if (!sched || $("#gantt").hidden) return;
   const costs = packageCosts(), currency = (model.estimate && model.estimate.currency) || "";
-  if (!sched.forecast) sched.forecast = forecast(sched, 5000, 1);   // worked out once for each build of the schedule
+  // worked out once for each build of the schedule: at once for a small plan, in the worker for a large one
+  if (!sched.forecast && !sched.forecastPending) {
+    if (sched.rows.length <= BIG) sched.forecast = forecast(sched, 5000, 1);
+    else { const s = sched; s.forecastPending = true; inWorker("forecast", s, 5000, 1).then(f => { s.forecast = f; s.forecastPending = false; if (s === sched) drawGantt(); }, e => { s.forecastPending = false; toast("The forecast could not be worked out: " + e.message); }); }
+  }
   // earned value on a day: each package's budget times how far it has got, as recorded
   const earned = costs.size ? d => sched.rows.reduce((s, p) => s + (costs.get(p.name) || 0) * progressOf(p, d, true), 0) : null;
   // AWP: a package not yet started is ready to release to the field when no open constraint holds it
   const held = heldBy(sched, planAt.day);
-  const g = ganttChart(sched, { colourOf: areaColour, earned, forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); if (s !== "not started" && s !== "held") return s; const p = sched.by.get(name); if (!p || p.start - planAt.day > 21) return ""; const h = held.get(name); return h && h.size ? `held by ${[...h].join(", ")}` : "ready to release"; } });   // the three-week look-ahead
+  // only the rows on screen, with a margin either side: redrawn as the chart scrolls past them
+  const scroller = $("#ganttBody"), first = Math.max(0, Math.floor((scroller.scrollTop - GANTT_HEAD) / GANTT_ROW) - 30), view = [first, first + Math.ceil((scroller.clientHeight || 400) / GANTT_ROW) + 60];
+  gantt.view = view;
+  const g = ganttChart(sched, { view, colourOf: areaColour, earned, forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); if (s !== "not started" && s !== "held") return s; const p = sched.by.get(name); if (!p || p.start - planAt.day > 21) return ""; const h = held.get(name); return h && h.size ? `held by ${[...h].join(", ")}` : "ready to release"; } });   // the three-week look-ahead
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;
@@ -667,7 +686,12 @@ function drawGantt() {
   if (planAt.timer) { const body = $("#ganttBody"), px = g.x(planAt.day), table = phone() ? 170 : 360; if (px - body.scrollLeft > body.clientWidth - 60 || px - body.scrollLeft < table) { body.scrollLeft = Math.max(0, px - table - 40); pinGantt(); } }
 }
 function pinGantt() { const p = $("#ganttBody .pinned"); if (p) p.setAttribute("transform", `translate(${$("#ganttBody").scrollLeft},0)`); }
-$("#ganttBody").addEventListener("scroll", pinGantt, { passive: true });
+$("#ganttBody").addEventListener("scroll", () => {
+  pinGantt();
+  // past the rows drawn: draw the ones now on screen (once a frame at most)
+  const b = $("#ganttBody"), top = Math.floor((b.scrollTop - GANTT_HEAD) / GANTT_ROW), bottom = top + Math.ceil(b.clientHeight / GANTT_ROW);
+  if (gantt.view && (top < gantt.view[0] || bottom > gantt.view[1]) && !gantt.frame) gantt.frame = requestAnimationFrame(() => { gantt.frame = 0; drawGantt(); });
+}, { passive: true });
 function toggleGantt(open = $("#gantt").hidden) {
   if (open && !sched) return;
   if (!open && $("#plan").hidden) { clearInterval(planAt.timer); planAt.timer = 0; planAt.shown = ""; planAt.critical = false; view.showBoxes(null); }

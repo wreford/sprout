@@ -184,6 +184,10 @@ Limits found, and what each asks for:
    1.8 s). The first frame after it is slow in software WebGL (the test browser) with 1,778 objects and shadows; on a
    phone the number of draws is the limit to watch: instanced drawing of one part's copies is the next step there.
    Per-file fingerprints still to come.
+4. The Gantt draws only the rows on screen (with a margin; redrawn as it scrolls past them), and FMC runs in a worker
+   (fmc-worker.js) for plans or estimates of more than 300 packages or lines; smaller ones are worked out at once, as
+   before. At scale 4: the Gantt opens in 0.45 s (was 3.9 s), the Estimate panel in 0.22 s (was 2.5 s), a day change
+   0.4 s (was 0.8 s); the forecast and the spread arrive some seconds later while the page stays usable.
 
 ## Style
 

@@ -43,7 +43,10 @@ export function costCurve(pl, costs) {
   return { by, total: sum, at: d => d < pl.first ? 0 : d > pl.last ? sum : by.get(d) };
 }
 export const CURVE = 100;
-export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "", costs = null, money = v => String(Math.round(v)), grouped = false, forecast = null, earned = null, colourOf = null } = {}) {
+export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "", costs = null, money = v => String(Math.round(v)), grouped = false, forecast = null, earned = null, colourOf = null, view = null } = {}) {
+  // view: [first, last] row numbers on screen; only those rows (and the links that touch them) are drawn, the chart
+  // keeping its full height, so a plan of thousands of packages draws as fast as one of dozens
+  const inView = i => !view || (i >= view[0] && i <= view[1]);
   // people on site: each working day, the crews of the packages under way, stacked crew by crew
   const crewed = pl.rows.filter(p => p.crew), crewNames = [...new Set(crewed.map(p => p.crew))], CREW_COLOURS = ["#2f8fd8", "#ef7f73", "#f2c14e", "#3fb8a6", "#9b82d6", "#f29a52", "#5aa9e6", "#e86f9a"];
   const rows = grouped ? byArea(pl) : buildOrder(pl), from = pl.first - 2, to = Math.max(pl.last, forecast ? forecast.p90 : pl.last) + 3, x = d => table + (d - from) * dayWidth, curve = costs && costs.size ? costCurve(pl, costs) : null;
@@ -66,6 +69,7 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
   pinned.push(`<clipPath id="gn"><rect x="0" y="0" width="${wide ? table - 192 : table - 6}" height="${height}"/></clipPath>`);
   for (const [cx, t] of cols) pinned.push(`<text x="${cx}" y="${HEAD - 6}" class="colhead">${t}</text>`);
   rows.forEach((r, i) => {
+    if (!inView(i)) return;
     const top = y(i), mid = top + ROW / 2, stand = standing ? standing(r.name) : "";
     out.push(`<g class="row${r.critical ? " critical" : ""}${r.kind === "gate" ? " gate" : ""}${shown === r.name ? " on" : ""}" data-name="${esc(r.name)}">`);
     out.push(`<rect x="0" y="${top}" width="${width}" height="${ROW}" class="band"/>`);
@@ -95,7 +99,7 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
   // what waits for what: finish to start, from the end of one bar to the start of the next
   const at = new Map(rows.map((r, i) => [r.name, i]));
   for (const r of rows) if (r.kind === "package") for (const { name: a, type, lag } of (r.links || r.after.map(name => ({ name, type: "FS", lag: 0 })))) {
-    const i = at.get(a), j = at.get(r.name); if (i === undefined) continue; const p = rows[i], y1 = y(i) + ROW / 2, y2 = y(j) + ROW / 2, cls = `link${r.critical && (p.critical || p.kind === "gate") ? " critical" : ""}`;
+    const i = at.get(a), j = at.get(r.name); if (i === undefined || (!inView(i) && !inView(j))) continue; const p = rows[i], y1 = y(i) + ROW / 2, y2 = y(j) + ROW / 2, cls = `link${r.critical && (p.critical || p.kind === "gate") ? " critical" : ""}`;
     if (type === "SS" && p.kind !== "gate") { const x1 = x(p.start), x2 = x(r.start), left = Math.min(x1, x2) - 8; out.push(`<path d="M${x1} ${y1}H${left}V${y2}H${x2 - 1}" class="${cls}${x2 < x1 ? " late" : ""}" marker-end="url(#ga)"/>`); }
     else if (type === "FF" && p.kind !== "gate") { const x1 = x(p.finish + 1), x2 = x(r.finish + 1), right = Math.max(x1, x2) + 8; out.push(`<path d="M${x1} ${y1}H${right}V${y2}H${x2 + 1}" class="${cls}${x2 < x1 ? " late" : ""}" marker-end="url(#ga)"/>`); }
     else { const x1 = p.kind === "gate" ? x(p.by) + dayWidth / 2 + 8 : x(p.finish + 1), x2 = x(r.start), bend = Math.max(x1 + 6, Math.min(x2 - 6, x1 + 10)); out.push(`<path d="M${x1} ${y1}H${bend}V${y2}H${x2 - 1}" class="${cls}${x2 < x1 ? " late" : ""}" marker-end="url(#ga)"/>`); }
