@@ -592,3 +592,638 @@ A stacked pair of 40-foot office trailers, a washroom trailer, portable toilets,
 - **Live**: drag the crew, the design rise or the ramp's length and they move; play the lift and R-105, the crane's 3 m from the line, goes red mid-swing; drive the boom with the arrow keys.
 - **An action for each one not met**, under Who decides.
 - The walkthrough now builds this model in 24 steps, opening the Gantt, the Requirements panel and the Estimate as it goes; a first visit opens it.
+
+## Five hundred and eighty-five, area by area
+
+Nine areas, each gone through on its own and merged. Each line is one change, done and tested. The principle for the screens: simple first, with the detail a click deeper.
+
+### The planning room: the host screen and the sticky-note wall (64)
+
+1. Wall: a sticky-note wall is now the room's first view: each piece of work is a note in the week it starts and the lane of its trade (or area), so the plan reads like a pull plan on a real wall.
+2. Wall: milestones are notes too, with their own pennant shape, in a lane along the top; late milestones turn red, and due dates show as dashed lines.
+3. Wall: drag a note to a later week and the plan follows (it gets a start-no-earlier date); the work after it moves too.
+4. Wall: drag a note earlier than what it waits for and it stays put, shows a red "waits for X" tag and says so, so the board never shows a date the plan can't keep.
+5. Wall: drag a note to another lane to move it to that trade (or area), and the phones, crews and checks follow.
+6. Wall: drag from a note's dot to another note to draw a string ("this waits for that"); a loop is refused with the reason.
+7. Wall: tap a note to change its words and days in place (a small editor that survives a phone's update redrawing the screen); a tap away keeps what was typed.
+8. Wall: throw up a new note with + Note, a lane's + button, a double-tap on the bare wall (mouse or touch), or Shift+N; it lands in that week and lane and opens for its words.
+9. Wall: take a new note off by dragging it to the bin or pressing Delete; work from Xtrůd stays and says to change it in the model.
+10. Wall: keyboard: arrows select notes, Shift+←/→ moves a note a week, Shift+↑/↓ moves it a lane, K then Enter draws a string, Enter edits.
+11. Wall: touch works (pointer events, no hover-only controls; the link dot is always visible) and dragging to the edge scrolls the wall.
+12. Wall: new and moved notes live in the room's changes, so undo/redo, the replay, the results, the summary and the phones all see them (the packet is rebuilt from the original plus the room's changes).
+13. Wall: Copy as Sprout writes a new note as a whole activity and a moved note as not-before; Send back to Xtrůd carries moves as a comment and says honestly that new notes aren't in the model yet.
+14. Wall: a phone's {t: "note"} message adds a note in its trade's lane (refused while frozen, paused or replaying, like other edits).
+15. Wall: a card's sheet gains "Then:" (what waits for it), names that open those cards, ✕ to cut a string, and "Take it off the wall" for new notes.
+16. Wall: lights off, print and the critical path (red strings, red edge on critical notes) all carry over; the wall looks calm at 1440x900 and 1920x1080.
+17. Layout: a new Simple layout is the default: the wall and who's in the room on screen; checks, latest changes, the finish, people on site and the room controls are one click deeper.
+18. Layout: in Simple, the make-the-date assistant still comes out into the open when a milestone is late in the Plan round.
+19. Layout: each drill-down line shows a count or a one-line summary, and names in the opened sheet open their card.
+20. Lights off: sheets (card, palette, keys, layout) were white with near-white text; now readable.
+21. Lights off: the raised-hands bar, find note, layout bar's hidden-block chips, far-due note and milestone diamonds were unreadable or invisible; fixed.
+22. Lights off: the Next button and pressed buttons lost their look (every .btn went grey); they keep it now.
+23. Board: a spotlighted card picked up the spotlight panel's styles (big text, padding); fixed in both modes.
+24. Board: "in the way" and approval flags were clipped off the bottom of cards; they now lead the card's second line.
+25. Board: cards and milestones carry a tooltip and screen-reader label with name, days, dates, float and constraints, since names are often cut short.
+26. Board: milestone labels near the right edge flip to the left of the diamond instead of being cut off.
+27. Board: on screens 900px and narrower the due lines, today and weekend shading were 60px off from the lanes; they line up now.
+28. Board: the board is redrawn when a layout, presenter mode or the side panel folding changes the stage's width (Wall screen's board ran off the edge), and uses the stage's real padding.
+29. Board: minimum board width lowered so a 1024px screen doesn't need a sideways scroll for a small plan.
+30. Find: case-insensitive, selects and scrolls to the first match, says when nothing matches; Esc clears it.
+31. Network view: find dims non-matches, the spotlit or selected box is outlined, boxes have a tooltip with the full name, arrow keys work in it too.
+32. People on site: week labels thinned on long jobs and in the side panel so dates don't run together; trade names in tooltips escaped.
+33. Header: at 1024 and 768 the session title collapsed to one letter; it keeps a readable width, round timers fold away, tools wrap.
+34. Header: tool buttons have labels and pressed states (lights, chimes, announcer, presenter, arranging); the broken "♪̸" glyph is replaced by a dimmed, struck-out note.
+35. Header: the rounds are a list with the current one marked for screen readers; the title is keyboard-operable and shows the full name; the room code opens the big join code.
+36. Side panel: in the empty lobby the join panel no longer repeats the QR code and big code the welcome already shows.
+37. Welcome: in invite mode it told the host to show the phone's reply but gave no button; Scan a reply and Paste a reply are there now.
+38. People: "…" reads "not yet"; the remove button names the person, shows on keyboard focus and also clears their raised hand; a toast confirms.
+39. Ready line and bar: hidden when nobody's in the room ("0 of 0 ready"); the bar is a labelled progress bar.
+40. Controls: Undo and Redo are disabled with nothing to take back and say how many there are; Freeze/Pause read Unfreeze/Resume when on; Try it says when already trying.
+41. Rounds: Next on the last round (or Back on the first) no longer resets everyone's ready mark, the clock and the spotlight; it says so.
+42. Rounds: Pull again keeps the round times and this round's change marker right, and a paused stretch is no longer counted twice in a round's time.
+43. Clock: pausing the room stops the clock and resuming gives the time left back (the pause bar shows it); the clock sheet adds "One more minute" and Stop, and the chime rings again after an extension.
+44. Replay: each step's note now matches the change it shows (it used to read the wrong log line once an undo or the assistant had run).
+45. Replay: undo, redo, the assistant and discarding a trial are part of the replay; R again (or starting again) stops it instead of running two at double speed.
+46. Replay: phones' edits during a replay are refused with a message instead of being silently dropped, joining still works, and the phones aren't sent the replayed plan.
+47. Undo/redo: the changed card glides and the feed names it.
+48. Sheets: they are dialogs (role, label), focus moves in and comes back after; Escape closes only the top sheet (it used to close two).
+49. Keyboard: Enter or Space on a focused button no longer also opens or spotlights the selected card.
+50. Palette: multi-word search, a "Nothing matches" message, the highlighted item stays in view, each action shows its key, labels follow state, and missing actions added (find, wall, new note, lights, chimes, announcer, full screen, zoom, print, copy as Sprout, clear hands).
+51. Keys sheet: lists E, Esc, Ctrl+Y and the wall's keys; R and W described correctly.
+52. Card sheet: the facilitator's note is saved as it's typed (Escape used to lose it); no crash when the plan has an error.
+53. Poll: an empty bar before anyone votes (was half green, half red), "2 of 5 voted", the result when closed; the question prompt no longer comes pre-filled with an example that's easy to send by mistake.
+54. Spotlight: "Done" reads "Done discussing".
+55. Checks, feed and assistant: names of work open their card; checks say how many more loose ends there are beyond five.
+56. Presenter mode: the side panel (and the Next button) disappeared with no way on but the keyboard; a small floating Next and Leave presenter mode stay in the corner.
+57. Review round: Percent plan complete shows "—" and "waiting for the phones" until someone answers, not 0%; unanswered rows read "waiting".
+58. Results: "This week / Next week" become "Week of Mar 29" when the plan hasn't started yet; the email summary is cut at a whole line and says there's more.
+59. Due dates: a toast says how many moved and that they go back to Xtrůd.
+60. Safety: a phone's id and constraint text are escaped in attributes on the host screen.
+61. Performance: the critical path is worked out once per state of the plan (drawing, sending to phones and arrow keys used to each recompute it); critical trades worked out once per draw.
+62. Layout: arranging-mode arrows are disabled at the ends of a column, name their block for screen readers, and the swap arrow points the right way when the panel is on the left.
+63. Layout: a layout pasted from an email (wrapped across lines) still loads.
+64. Tests: the wall (notes on weeks and lanes, a drag two weeks on moves the plan, a drag before a predecessor is held with its reason, a string links two notes, + Note adds 4-day work, a loop is refused, a phone's note, the Sprout, undo); and the host's smaller rules (pause and clock, replay toggle, palette search, one sheet per Escape, lights-off sheets, wrapped layout, last round).
+
+### The planning room: phones, joining and the plan engine (75)
+
+1. CPM: the backward pass honours start-to-finish links (as Xtrůd's schedule does), so the work before an SF link no longer shows float it doesn't have.
+2. CPM: a loop is named by the work in it ("x → z → y → x"), not by every piece walked on the way there.
+3. CPM: the predecessor walk uses its own stack, so a chain of tens of thousands of activities (a big P6 import) can't overflow the browser's stack.
+4. Calendar: the lookup window grows with itself rather than 400 days at a time; a 30,000-piece chain works out in 166 ms, not 804.
+5. Calendar: a working week outside one to seven days is taken as five, instead of a calendar with no working days and undefined dates.
+6. Calendar: next/previous working day keeps looking past holiday runs longer than 400 days (a long shutdown), up to ten years.
+7. CPM and chances: a duration that isn't a number counts as a day instead of spreading NaN dates through everything after it.
+8. CPM: an empty plan finishes the day it starts, not at -Infinity.
+9. CPM: a milestone due on a weekend and met the Monday after is late (as the Monte Carlo already counted it), not "0 days late".
+10. Chances: fastest above the likely or slowest below it are read in order, not turned into NaN finishes; a run count below one is guarded.
+11. Plan engine: a piece moved later on the wall (notBefore) starts no sooner than that day, and goes back to its own start when the move is undone.
+12. Free float: finish-to-finish and start-to-finish links are measured between the ends they tie, not as finish-to-start.
+13. Variance: a packet with no baseline dates no longer builds a calendar a billion days long looking for one.
+14. Calendar files: lines over 75 bytes are folded as RFC 5545 asks, so Outlook and phones don't refuse or cut long titles.
+15. Calendar files: a piece of work keeps one UID when its dates move, so adding the file again updates the event rather than duplicating it.
+16. Histogram: finds its own ends rather than trusting the order, and escapes its labels.
+17. Crews over their limit: general-contractor work (no trade set) is now found among the work that could move.
+18. Relay: plan.html is served only from inside the relay's folder (no ../ path out of it).
+19. Relay: topics are checked (letters, digits, dashes) before they are used.
+20. Relay: a missing or bad length is refused, and a body that's too big gets a 413 instead of being cut into a message nobody can read.
+21. Relay: rooms nobody has used for an hour are let go, so a relay left running for a week doesn't keep every room it carried.
+22. Relay: message ids keep rising across a restart, and an id newer than any it has given out returns what it has, so phones polling through a relay restart carry on.
+23. Relay: "since" takes ntfy.sh's durations ("5s"), so it matches the internet mailbox.
+24. Relay: a port already in use says what to do instead of printing a traceback; worker threads don't keep it from closing.
+25. Mailbox: the first poll asks by duration on the mailbox's clock, so a phone whose clock is a minute fast still hears the room's answer.
+26. Mailbox: refusals (ntfy.sh's rate limit, a relay restarting) count as failures to back off from, not as an empty mailbox.
+27. Mailbox: a hidden page polls five times less often (battery on a phone in a pocket), and polls at once when it wakes or comes back online.
+28. Mailbox: a post is tried three times, so one lost request on a weak signal doesn't lose a connection offer.
+29. WebRTC signalling: each try carries its own number and only the first answer is used, so a stale answer from before a reload can't break a new connection.
+30. WebRTC signalling: the host answers each offer once, and closes a connection whose channel never opens after half a minute.
+31. WebRTC signalling: a phone gives up straight away when the connection fails or the mailbox can't be reached, instead of waiting out the timer.
+32. Mailbox: an error in a message handler no longer stops the polling; the ICE wait removes its listener.
+33. Host: everything a phone sends is checked before it touches the room: numbers that aren't numbers, names a page long, lists that aren't lists, unknown names in "waits for", trades not in the plan, unknown reactions, constraint kinds, and review answers for work not on the list.
+34. Host: a message kind it doesn't know changes nothing and isn't logged as a change; a refused change leaves no empty entry behind.
+35. Host: the room's log says what was stored (the rounded days, the names kept), not what the phone sent.
+36. Host: answers a phone's ping with a pong (during a replay too), so phones can tell a live room from a dead link.
+37. Host: a phone saying hello (back from sleep, reconnected) gets the whole room again even when nothing changed.
+38. Host: a reconnecting phone's new connection is no longer dropped when its old one closes; a phone now direct is taken off the relay's list.
+39. Host: posts to relay phones go one at a time and in order (two at once could arrive the wrong way round and show an older plan), a waiting update is replaced by the newer one, and failed posts are retried.
+40. Phone: a phone that scanned the room's code makes its link again by itself when it drops, sooner at first and then less often; on the Wi-Fi it falls back to the relay.
+41. Phone: a dead link is noticed from the connection's state, or from no word for 20 seconds (pings included), not only when the channel finally closes.
+42. Phone: changes made while the link is down wait in a queue and go, in order, when it is back; on the relay each is kept until the relay has it.
+43. Phone: the header says how the link is: a green dot when connected; Connecting, Reconnecting, Offline or Disconnected on a line of its own, with the number of changes waiting to send.
+44. Phone: waking, coming back online or back from the page cache reconnects and says hello at once.
+45. Phone: joining says hello again every two seconds until the room lists the phone, and after 15 seconds says whether the room or the network is the problem.
+46. Phone: a phone the room has forgotten (reloaded, or a room reopened) joins again by itself instead of asking for a name it already has.
+47. Phone: a change shows at once and is laid over the room's updates until the room has it: on a slow link, two quick taps on + are two days, not one.
+48. Phone: the screen is kept awake during the planning rounds (where the browser allows), since a sleeping phone's connection dies with it.
+49. Phone: invites that are broken, already used, or opened in a browser without WebRTC each say so and what to do; closing the share sheet is no longer treated as a failure to copy.
+50. Phone: when an invite's connection closes, the phone says so in a banner that survives redraws (it used to be wiped by the next update).
+51. Phone: messages from the room are checked for shape before they are drawn.
+52. Phone: a join link that's cut short says so, instead of trying to connect to nothing.
+53. Phone: announcements for screen readers (a new round, the link dropping, work on the critical path, a change made) go to a live region kept outside the page that is redrawn, so they are read out.
+54. Phone: steppers, chips and choices are named for a screen reader (which work, which way) and say which is chosen (aria-pressed); the name field has a label; the work strip says what it shows.
+55. Phone: only a sideways swipe commits a card (a scroll that drifts no longer does), the card tints green or red as it passes the line, and a cancelled touch puts it back.
+56. Phone: holding − or + stops at what the room allows (1 to 999), doesn't select text or open the phone's menu, and the buttons are disabled at the ends.
+57. Phone: "Add to my calendar" opens the share sheet with the file where the phone can share files (straight into Calendar on iOS), and says so when there is nothing dated.
+58. Phone: "in 2 days" counts from the local date, not UTC's (which in Canada turns over in the evening).
+59. Phone: "1 piece of work", not "1 pieces of work".
+60. Phone: everything tappable is at least 44 px (chips, help, change trade, reactions, card reactions, Cleared), for gloved fingers.
+61. Phone: the dock fits one thumb on an iPhone: reactions scroll sideways, I'm ready stays on one line under the thumb, and the raised hand comes first.
+62. Phone, dark mode: the main buttons are no longer dark on dark (Join, I'm ready and Add to my calendar were invisible); banners, warnings, chips, the page below the content and the toast are readable.
+63. Phone: the header clears the notch (safe-area insets), keyboard focus is outlined, and blinking stops for reduced motion.
+64. Phone: the name field capitalizes words and trims stray spaces; the name and search fields show Go and Search on the keyboard.
+65. Phone: a new round starts with every card's extras closed; a card without an area has no stray dot before its dates.
+66. Sticky notes, host: a phone's note ({t: "note", v: 1, id, text, days, crew, after}) is checked and becomes a piece of work named from its words; a later version is ignored, as is a note with no words, bad days, a trade not in the plan or "after" something not on the wall; a note resent over a flaky link is added once.
+67. Sticky notes, phone: a big "+ Add a note" in the pull and plan rounds: a few words, days, the trade (its own by default) and, if wanted, what it comes after, from a short list of the notes on the wall and the trade's own work.
+68. Sticky notes, phone: the crew's own work is shown as sticky notes in its trade's colour (in light and dark), with the note's own words as its title.
+69. Sticky notes: a note (or any piece) moves a week later or back a week; the room lets go of a move that no longer holds anything, so "earlier" is only offered when it can happen.
+70. Sticky notes, phone: "waits for" offers a short list, what ends before the work starts, nearest first, with More… for the rest.
+71. Sticky notes, phone: a sent note shows as "sending" (or "waiting for the link") until it is on the wall; if the room doesn't take it in 20 seconds on a live link, it can be sent again or dropped.
+72. Sticky notes, phone: notes are shown by their words wherever work is listed (waits for, work after yours).
+73. Phone, drill-down: each card in the pull and plan rounds is one simple thing (its name, dates and days, with a one-line summary such as "after cure, steel-delivered · 1 in the way"); what it waits for, what's in the way, the reasons and moving it a week open from a tap on its name, which fills the card's width and shows a chevron.
+74. Tests: the engine's edges (SF float, named loops, a 20,000-piece chain, weekend due dates, broken calendars, FF free float, no-baseline variance, folded calendar files with stable UIDs).
+75. Tests: a phone adds a note through the room's own path and the host has it; it shows in its trade's colour with its details a tap deeper, and moves a week; malformed and repeated notes and wrong-shaped messages change nothing.
+
+### Xtrůd: the CAD core (61)
+
+1. Sketch shapes: a rect, circle, slot or polygon of size 0 or less, a polygon of under 3 (or 2.5) sides, an outline of under 3 points, is refused with the numbers that are wrong, instead of "added nothing new" or "has nothing closed to use".
+2. Profiles: an open profile says how to close it (each line starting where the one before ends), not "Sketch1 has nothing closed to use".
+3. Failed features: a feature that throws part-way leaves one Failed row in the tree, not a half-made Boss-Extrude1 beside it, and its sketch is kept under the failed row where it can still be seen.
+4. Cuts: a cut that takes away the whole body says so (a 30 mm chamfer on a 5 mm plate used to empty the part without a word).
+5. Bosses: "added nothing" now says whether the shape had no volume or lay inside the body already.
+6. Feature order: "there is no body yet" says to put the feature below one that makes a body.
+7. Extrude and cut depth: a negative depth points at reverse : true; a cut depth of 0 or less is said, not silently built.
+8. Holes, cuts and threads that miss: drilling from top at 0 under a plate (the commonest slip) says which plane meets the far face, e.g. "on : top + 5".
+9. Holes: a diameter of 0 or less (which wiped the whole body), a depth of 0 or less and a counterbore narrower than the hole are refused with the reason.
+10. Revolve: an angle of 0 says 360 is all the way round; a profile crossing the axis, or all on the side that isn't turned, is said and how to move it.
+11. Loft: fewer than two sections is said with a worked example, before any row is made; one section written without a list is read as one; a section that isn't a section says which.
+12. Fillet and chamfer: an unreadable selector warns on the feature's own row, with what "|Y", ">Y", "<Y" and "all" select.
+13. Fillet and chamfer: a radius too big for the matching edges names how long they are, rather than "no edges matched".
+14. Fillet and chamfer: a size as big as the faces it meets is refused with the most it can be, instead of carving the part away.
+15. Fillet and chamfer: edges given as a single [x, y, z] point work; edges that are neither a selector nor points say what they should be.
+16. Patterns: a count is whole (2.5 makes 3, and that is hinted); a count of 0 or 1 says it makes no copies; circular patterns get the "pattern of 1" hint too.
+17. Patterns: 100,000 copies used to hold the page for minutes; a pattern over 1,000 is refused before it starts.
+18. Patterns and mirrors: copying a feature that made nothing names it and why (rolled back, or its own warning); a name that isn't a feature lists the features above.
+19. Copy-body: a count cut to 200, or rounded, is said on the row so the code and the view never disagree quietly.
+20. Sweep: a point written twice in a row is passed over; a path of fewer than two different points, or not a list, says what is wanted.
+21. Shell: an open face it doesn't know is said on the shell's own row with the faces it knows.
+22. Thread: a pitch and length the wrong way round (less than two turns) is caught; a thread that misses the body says so.
+23. Missing inputs: "depth should be a number, not false" is now "depth is missing (a number): extrude [shape, depth, on : top, …]", the word's own inputs.
+24. Messages quote text: "not "5": take the quotes off", and a plane written "top" in quotes is said to be text, not the plane.
+25. Points: a point given as text or a word said "cell.count is not a function"; it now says it should be [x, y, z].
+26. Cause first: a feature missing a number because a name on its line is unknown (w = 10, a typo) says the unknown name, then the consequence.
+27. Top-level slips hinted on their lines: a feature written outside any part, a part or assembly with nothing indented under it, a feature line with no "name :".
+28. Habits from other languages hinted: a // comment, a name given with =, a ; at a line's end, and a calculator sum (10 + 2 * 3) that Sprout reads left to right.
+29. Colours: a colour that isn't one is hinted with how to write one, and the part falls back to the palette instead of an unpaintable value.
+30. Profiles: a line or arc naming a point that isn't drawn says which name Sprout didn't know.
+31. Assembly: add "base" (in quotes), add 3 or a misspelt part now point at the line (they had no line) and say add base, without quotes.
+32. Assembly: a second assembly used to replace the first silently; it is now an error on its line.
+33. Assembly: fixed or set-out given the part instead of its component names the component to use.
+34. Assembly: a connector that isn't there lists the connectors there are, by component (b hole was "that connector isn't on a component").
+35. Assembly: a mate with one component on both sides is refused; hinge or slider limits the wrong way round, or a value outside them, are hinted.
+36. Assembly: set-out's place is called "where it is set out" in its message; a mate the others leave no room for is marked ✕ on its own line (it was only "Over Defined" in the status bar).
+37. Editor: Enter keeps the line's indent, and goes one step in after a part, an assembly, a profile or an open bracket.
+38. Editor: Tab over several selected lines used to type two spaces over them and lose them; it now indents them; Shift+Tab takes the indent off (and leaves the code only on an unindented line).
+39. Editor: Ctrl+Up and Ctrl+Down step the number at the caret by its last decimal (Shift: ten), one undoable edit each: the slider from the keyboard.
+40. Editor: shell, sweep, rib, draft, thread, the body words, the fasteners, rounded shapes, grid, ring, set-out, geared, animate and more now wear their colours.
+41. Editor: a name being defined keeps the name colour even when the vocabulary has the word (walls : …, length : …).
+42. Editor: a value cut short at a line's end shows whole on hover.
+43. Editor: the error note's tooltip broke on a message with quotes in it (the rest spilled into attributes); escaped.
+44. PropertyManager: a feature that builds with a warning says "Built, but: …" as it is set, and OK's toast says it too.
+45. PropertyManager: where a command goes is said in its own terms: a fillet, shell, draft or pattern is "On plate", not "on the top of plate (pick a face)".
+46. Edit Feature: a hexagon boss, a revolve and a sweep the panel wrote open in it again (they fell back to "edited in the code").
+47. Rollback: starting a command while rolled back rolls forward first, so the new feature isn't hidden as it is written.
+48. Tree: Home and End go to the first and last rows; F2 renames the selected thing everywhere it is used.
+49. Tree and panel accessibility: the chosen row is aria-selected; the panel's build note is a polite live region.
+50. Status bar: a selected feature shows its code name and why it was left out or what it warns.
+51. Rename: offers the name the thing has in the code (body), not the tree's (Boss-Extrude1); refuses a word Sprout already has (it would take the word's place everywhere); a name ending in a dash is refused.
+52. Rename and uses: a quote inside text (\") no longer ends the text, so a name after it stays left alone.
+53. Imports: a shape or mesh from a file never takes a name the model or Sprout has (circle.svg made a shape called circle); a mesh brought in again keeps its name.
+54. Imports: a DXF drawn in inches, feet, centimetres or metres comes in as millimetres, and the toast says so.
+55. Imports: an OBJ face naming a point that isn't there is left out; a binary STL padded at the end is read as binary, not as text.
+56. QuickStart: counts are whole and at least one (two girders), sizes more than nothing: a shed of 0 bays wrote an activity of 0 days that stopped the model.
+57. QuickStart: the machined plate's bolt holes stay inside it (the inset grows with the hole, and the hole fits the plate).
+58. Schedule hint: "takes 7.800000000000001 working days" is now "takes 7.8".
+59. Rebuilds: a line put in above a part moves it instead of building it again (adding a number at the top of the bike rebuilt all eleven parts, 2.4 s; now all are kept, under 0.1 s), with the same lines a fresh build gives.
+60. Rebuilds: a feature's tool finds its sharp edges only when first drawn; the script-model line offset is worked out once, not every build.
+61. Tests: a "cad core" section in test.cjs covers every one of the above that a model can show (slips said on their lines, assembly slips, the panel's warnings and Edit Feature, the editor's keys, and parts kept when lines move).
+
+### Xtrůd: the viewport, drawings and exports (66)
+
+1. Camera: views fly along a great circle (slerp) instead of a straight blend, so front to back swings round the side instead of jumping through the model.
+2. Camera: a longer turn takes a little longer (380 ms plus up to 180 ms for a half turn), so big view changes don't whip round.
+3. Camera / accessibility: with "reduce motion" set in the system, view changes cut straight to the new view.
+4. Camera: a drag or wheel on the view stops a fly still in progress, rather than the fly fighting the hand.
+5. Keyboard: arrow keys turn the view 15° a press, Shift+arrows slide it, + and − zoom (only when focus is on the page or the view, never in fields or the tree).
+6. Keyboard: quick repeated presses add up (each move starts from where the previous fly is heading), so two presses are 30°.
+7. Keyboard: N looks square to the face under the pointer (along its normal), to read a face without distortion; a toast explains when nothing is under the pointer.
+8. Triad: clicking a letter on the axis triad looks along that axis (X right, Y top, Z front); clicking it again looks from the other side.
+9. Triad: hovering a letter shows a hand cursor and a "Look from the …" tooltip, so the feature can be found.
+10. Fit: F (and fitting after a panel opens) frames only what is shown, so after hiding or isolating parts the view fills with what is left.
+11. Walking: leaving a walk puts the view back exactly as it was before, instead of refitting.
+12. Hover: the part under the pointer shows its edges in a clear blue; the old hover colour (0x262626) was almost the same as the normal edge colour and could not be seen.
+13. Performance: the hover ray is cast at most once per frame instead of on every mouse event (thousands of components on a site).
+14. Hover tip: it flips to the left of or above the pointer near the view's right or bottom edge instead of being cut off.
+15. Hover tip: a part's volume is grouped in thousands and given in m³ from one cubic metre up (was "1722800 cm³").
+16. Measure: a ring follows the pointer where a click would land, filled when it has snapped to a corner, so snapping is visible before clicking.
+17. Measure / mass: measuring dots, the snap ring and the centre-of-gravity ball keep their size on screen as the view zooms (they were sized once and grew or vanished on zoom).
+18. Measure: the distance's ΔX, ΔY and ΔZ legs are drawn as dashed lines in the triad's colours.
+19. Measure: the panel readout groups thousands (4,776.4 mm), matching the label in the view.
+20. Measure: the prompt says that corners snap when the ring fills and that Esc stops.
+21. Accessibility: Distance and Angle buttons report aria-pressed.
+22. Performance: moving a section no longer marks every material for a new shader; only a change in the number of cutting planes does, and a material is flagged once however many reasons it has.
+23. Performance: with no section, the per-frame path (animations, explode, Play) does nothing to the materials; before, every frame of an animated assembly flagged every material for recompilation.
+24. Performance: a rebuild that keeps most bodies no longer recompiles their materials for the section.
+25. Section: cut faces are drawn in a darker shade of each part's own colour, so neighbouring parts read apart in the section (and follow colour changes).
+26. Section: "Cut a section through here" lands exactly on the clicked point; the slider was snapping it to whole percent (up to 250 mm off on a 25 m house). The slider now moves in 0.1% steps.
+27. Section: the readout gives a tenth of a millimetre on parts under a metre, is grouped in thousands, sits on one line, and is the slider's aria-valuetext.
+28. Section: Sweep can be stopped by clicking it again ("■ Stop the sweep"), and a second click no longer starts a second sweep fighting the first.
+29. Accessibility: the section axis buttons report aria-pressed.
+30. Inspect panel: Section, Measure, Mass and Exploded view come first; Clashes moved to the end, one click deeper, and opens by itself when a clash test reports.
+31. Inspect panel: Mass shows the weight and volume; size, surface, heaviest parts and the centre of gravity are one click deeper.
+32. Mass: the readout groups thousands and switches to m³, metres and tonnes for big models (was "420839105.2 cm³" and "Size 35200 × 21575 × 32145 mm"); "Heaviest" gives each part its own unit.
+33. Performance: the mass panel follows moving parts a few times a second instead of being rewritten every animation frame.
+34. Exploded view: for a model of parts without an assembly the Spread slider is disabled and says why, instead of doing nothing.
+35. Look panel: finish, light, background and the three main switches come first; shadow strength and the sun's sliders are one click deeper ("Shadows and sun"), open by themselves when a sun has been placed.
+36. Look panel: the hue/saturation/lightness sliders are one click deeper ("Mix your own colour"); the part chips and swatches stay in view.
+37. Hide / isolate / x-ray: messages name the part for single-part models (they said "0 is see-through").
+38. Hide: the message counts how many are hidden; Shift+H with nothing hidden says so instead of doing nothing.
+39. Display style: the S button shows a toast and updates its label and tooltip with the style it switched to.
+40. Accessibility: Look panel finish/light/background buttons and Inspect materials report aria-pressed.
+41. Accessibility: the view toolbar moves focus with Left/Right (wrapping), Home and End, as a role="toolbar" should.
+42. Play clock: Space plays and pauses the model's motion when the timeline is showing (not when a button has focus); the play button's tooltip says so.
+43. Keyboard: Esc first stops measuring, then shuts the open Look or Inspect panel; an open dialog takes the Esc on its own.
+44. Drawing dialog: focus moves to its close button on open and back where it was on close; Esc closes it from inside the form's fields too.
+45. Help: the keys list adds the arrows, +/−, N, the triad, Space, Esc's order and the walk's Home and wheel.
+46. Walking: Home goes back to where the walk started, standing and facing the model.
+47. Walking: the mouse wheel zooms the walker's lens between 30° and 100°.
+48. Walking: looking is slower when zoomed in, so aiming at something far off stays steady.
+49. Walking: when the browser releases the mouse on the first Esc, a note says a click looks again and a second Esc stops walking.
+50. Walking: the Record button counts the recorded time (● Stop 0:12), in figures of one width.
+51. Drawing sheet: ISO enlargements 10:1, 20:1, 50:1 for small parts, and 1:250, 1:2000, 1:5000 for buildings and sites.
+52. Drawing sheet: a parts list too long for the sheet keeps as many rows as fit plus "… and N more parts: the full list is in the parts list CSV", instead of failing with "doesn't fit".
+53. Drawing sheet: long part names are cut with an ellipsis before the QTY column.
+54. Drawing sheet: long titles, company names, drawing numbers and material/finish text are set smaller until they fit their title-block cells.
+55. Drawing sheet: the volume column switches to m³ (two decimals) when parts exceed a million cm³ (a site read 241,800,000).
+56. Drawing sheet: design parameters are grouped in thousands (14,000).
+57. Drawing sheet: an exploded iso view always reassembles, even if drawing it fails.
+58. Drawing sheet / stills: measuring dots, the snap ring, the centre of gravity, the section's cutting sheet and the schedule's boxes and path are left out of drawing views; measuring marks are left out of stills.
+59. Drawing sheet: a mass under a kilogram is written in grams (4.2 g, not 0.004 kg).
+60. PDF: the file carries Title, Subject, Author, Creator and CreationDate (UTF-16, so accents survive).
+61. PDF: the binary marker line is written as real high bytes (it was UTF-8 text), and the comment no longer claims A3 only.
+62. STL export: the whole model, the per-part zip and the right-click STL are turned to Z up, as slicers expect (a model no longer lies on its side), with a header that says "millimetres, Z up"; the toast says so too.
+63. USDZ: each mesh writes its extent, as USD viewers and Apple's checker expect.
+64. ZIP: where the browser has no CompressionStream (older Safari) files are stored instead of the export failing.
+65. ZIP: dates outside 1980–2107 are held to the format's range instead of wrapping.
+66. Tests: new checks for the keyboard camera, the slerped swing, the triad hit, N, the snap ring, constant-size dots, measure legs and grouping, drawings without marks, Esc's order, an exact section through a point, no shader churn, cut colours, fitting visible parts, the style label, walk Home / lens / camera restore, an A4 sheet and PDF metadata, STL Z up and header, and USDZ extents.
+
+### Xtrůd: the schedule (72)
+
+1. Plan panel, first view: a summary on top (starts, finishes, P80 when forecast, working days), with chips for critical, late and out of order, so the panel opens on the few facts that matter.
+2. Plan panel, what's late: the late packages and gates are listed by name in the summary, furthest behind first; a click shows a package on the model or goes to a gate's line.
+3. Plan panel, drill-down: the next three weeks, clear first, critical path, out of order, schedule check and crew clashes are each a section with a one-line summary, open only when clicked.
+4. Plan panel, drill-down: the full activity list sits behind "Every activity (N packages and M gates)", folded at first.
+5. Plan panel: open sections stay open as the day moves or plays, instead of resetting on each redraw.
+6. Plan panel: each summary chip opens the section it counts and scrolls to it.
+7. Plan panel: the look-ahead's summary line names what holds the work, so the answer shows without opening it.
+8. Gantt, drill-down: a big plan (over 150 packages, like Northshore) opens grouped by work area with every area folded to its summary bar and fitted to the width; a click on an area opens its packages.
+9. Gantt: work areas can be folded and opened from the keyboard too (Enter on an area row).
+10. CPM: a due day now caps the late finish in the backward pass, so work past its due day, and everything leading to it, shows negative float (as P6 does) instead of a flat zero.
+11. CPM: the backward pass runs on an explicit stack instead of recursion, so a 20,000-long chain works without a stack overflow; loops still close at the plan's last day.
+12. CPM: the start-to-finish out-of-order check was a day short of what the forward pass enforces; it now matches, and its message gives the dates and the wait.
+13. CPM: typed dates before a package's own not-before day are reported as a problem.
+14. CPM: "1 working days" in the due-date message now reads "1 working day".
+15. Calendar: workdays counts holidays by binary search instead of a linear walk.
+16. Calendar: workDayAt finds the day by binary search between safe bounds, so long calendars with many holidays stay fast in the forecast and levelling.
+17. Dates: isoDay and the P6 date reader return null for days that don't exist (2027-02-30) instead of rolling into March.
+18. Dates: dayText reuses two cached formatters; building a new Intl formatter on every call was about a tenth of a second per Gantt redraw on Northshore.
+19. Standing as recorded is cached per plan and day; on Northshore, asking every package's standing went from 284 ms to 0.1 ms.
+20. Workspace clashes: packages are swept in start order and compared only with those that overlap in time, with the same results and the same ordering.
+21. P6 XER in: lengths and waits are converted with each calendar's hours per day (a 10-hour day's 40 hours is 4 days, not 5); the wait uses the predecessor's calendar, as P6 does.
+22. P6 XER in: start-on-or-after and finish-on-or-before constraints come in as not-before and due.
+23. P6 XER in: WBS-summary and level-of-effort tasks are left out, since they aren't work.
+24. P6 XER in: each activity's planned length comes in with it.
+25. CSV in: the separator (comma, semicolon or tab) is taken from the header row, so a comma inside a name in a semicolon file stays in the name.
+26. CSV in: numbered dates are read day-first for the whole file when any of them can only be day-first (25/03/2027); otherwise month-first, as P6 writes them in North America.
+27. CSV in: more date forms are read (Mar 1, 2027; Mar-01-27; dotted dates).
+28. CSV in: the Predecessors column is read in both Xtrůd's form (first SS+2) and P6's (A1010: SS, A1020: FF 5d), so links survive a round trip.
+29. CSV in: Original Duration and Type (milestone) are read.
+30. Import matching: names are made plain once; a name inside another goes to the longest package name that fits whole words ("Roofing, east" is roofing, not a package called r).
+31. Import matching: a progress update that has only actual dates records them and keeps the planned dates.
+32. Import: actual dates are written for CPM activities too (they used to be skipped because their line has no planned dates).
+33. Import: an unreadable or binary file gets a plain message instead of an exception, and the "changed" count counts only lines that really changed.
+34. Import: start-to-finish links come in as finishes-after-start instead of finish-to-start.
+35. Import: P6 constraints are written into new packages as not-before and due.
+36. XER out: a CALENDAR table carries the working week and every holiday in P6's clndr_data form, and the project and tasks point to it.
+37. XER out: not-before and due go out as P6 constraints (CS_MSOA, CS_MEOB).
+38. XER out: remaining duration, early and late dates are written; finishes are at 16:00; the header carries the export date.
+39. XER out: tabs and line breaks in names are cleaned, so a cell can't split a row in P6.
+40. XER and CSV out: milestones have a length of 0 and the CSV calls them Milestone.
+41. CSV out: a Free Float column; leads are written with their sign (SS-2, not SS+-2); carriage returns are quoted.
+42. Gantt calendar: days off follow the model's calendar (a 6-day week leaves Saturday unshaded), and holidays are shaded in their own colour with a tooltip.
+43. Gantt calendar: when zoomed out, Monday labels thin out and then give way to month lines; month names shorten to fit (March 2027, Mar 2027, Mar) and January shows its year, so labels never collide.
+44. Gantt calendar: runs of days off are drawn as one shape each, which means fewer elements.
+45. Gantt money curve: cost is spread over the calendar's working days, holidays and 6-day weeks included.
+46. Gantt crews band: one path per crew instead of one rectangle and tooltip per crew per day; Northshore's chart is about 240 KB smaller. The day shown lists each crew's head count.
+47. Gantt links: start-to-finish links go from the predecessor's start to the successor's finish instead of being drawn as finish-to-start.
+48. Gantt links: leads show as −2d, and waits on finish links sit by the finish.
+49. Gantt: negative float shows red in the Float column and as a red outline on the bar; the tooltip says how many days late, and gives due and not-before.
+50. Gantt: a real "today" line, thin and red, separate from the day being shown.
+51. Gantt: a schedule baseline (the Baseline button keeps, replaces or clears it): a thin bar over each package shows where it was, red when it now finishes later, and the summary counts the packages finishing later than baseline.
+52. Gantt: "show the critical path alone" also fades the non-critical rows on the chart.
+53. Gantt: P50 and P80 labels stack when they are close instead of overprinting.
+54. Gantt tooltips: on the table row (full name, area, dates, for names the column clips), on gates, and on actual bars (with the variance from the plan). Milestones show 0 days.
+55. Gantt keyboard: the chart takes focus. Up and down move between packages, gates and areas; left and right move the day (Shift moves a week); Home and End jump; + and − zoom; 0 fits the whole plan; T goes to today; Space plays; Enter goes to the line. Each move is announced in a live region.
+56. Gantt zoom: zooming keeps the day under the centre or pointer in place; Ctrl or Cmd with the wheel zooms; the limit goes down to 1 px a day so a multi-year plan fits.
+57. Gantt: the Today button and keyboard moves scroll the day into view.
+58. Gantt toolbar: button labels no longer wrap onto two lines; segment buttons carry aria-pressed; the chart has an aria-label summary.
+59. Gantt summary line: shows the year at both ends when the plan spans years, and counts packages with negative float.
+60. Gantt: the phone table width was 128 px in the drawing but 170 px for clicks and scrolling; there is now one value, so clicks between them land on the calendar.
+61. Gantt: earned value says "nothing recorded as started yet" instead of "SPI 0.00 behind" when there is no progress.
+62. Gantt drag: a CPM activity dragged later gets a not-before day, and stretching it writes its new length in working days (it used to refuse). The message gives the dates CPM actually chose.
+63. Play / Watch build: stepping skips days off and moves several working days per tick on long plans, so a run through takes about ten seconds whatever the plan's length.
+64. Empty states: J, the menu, and the Schedule panel say why there's nothing to show when the model has no schedule, instead of doing nothing.
+65. Plan panel: out-of-order problems link to their line.
+66. Speed: package costs, earned value by day and area colours are worked out once per schedule; a Northshore Gantt redraw went from about 160 ms to about 29 ms.
+67. Forecast worker: a worker that fails or can't start now rejects waiting forecasts instead of leaving them pending forever; postMessage errors are caught.
+68. Forecast worker: it receives a slim copy of the plan (forecastInput), so nothing the page adds to the plan can break the structured clone; drivers and risks stay shared with the estimate.
+69. Forecast worker: jobs are listed by name, and an unknown job is reported instead of being run as a cost spread.
+70. Planning room: if the packet doesn't fit in this browser's storage it goes without its picture, and if it still doesn't fit the user is told, instead of the room opening empty.
+71. Plan-back dialog: titled with its change count, labelled for screen readers, focuses its main button, and Escape means Not now.
+72. Tests: new end-to-end checks for the engine (calendar both ways, invalid days, due-day float, the problems, the 20,000-long chain, the standing cache), P6 in and out, matching, the drawn Gantt, the keyboard, baseline and drag, and the first view and drill-down. The CPM and crews tests are updated for negative float and one shape per crew.
+
+### Xtrůd: cost, Monte Carlo, risk and crews (70)
+
+1. Money: amounts are written en-CA (house style) instead of en-US, so the panel, screens and exports agree with the rest of the app.
+2. Money: a sum that rounds to nothing shows as $0.00, never "−$0.00", and a figure that is not a number shows "—" instead of "NaN".
+3. Money: 99.996 now reads $100 instead of "$100.00", so the cents rule (cents only under a hundred) holds at the boundary.
+4. Money: new short form ($85.0k, $12.7M, $1.80B, three figures each) for axis ticks and tiles, so long totals no longer clip off an axis or overflow a tile.
+5. Quantities: pieces and person-hours are grouped and made plural ("1,234 pieces", "1 person-hour"), and a package's own work or a mitigation's spend reads "lump sum" instead of "1 work" or "1 sum".
+6. Quantities: large measured quantities are grouped ("465,696 kg") and tiny ones read "<0.01" instead of "0.00".
+7. Shares: a small line's share of the total reads "<0.1%" instead of "0%" or "0.0%", in the panel and on the screen.
+8. CSV: a byte-order mark so Excel reads m³ and accented names as UTF-8 instead of garbling them.
+9. CSV: CRLF line ends (RFC 4180), so the file opens cleanly in every spreadsheet.
+10. CSV: a name starting with =, +, - or @ gets an apostrophe in front, so the spreadsheet shows it instead of running it as a formula.
+11. CSV: numbers written plainly (no float noise like 6.000000000001), rates to four places and money to cents.
+12. CSV: allowances carry their own low and high, markups their low and high in dollars, and every line its share of the total, so the export holds the whole range.
+13. CSV: parts that are not priced say so in the Source column (not in the Rate column), and the Total row names the currency.
+14. Estimate range: "every line at its low/high" now counts drivers that stretch a package's work (one that may not come counts from not at all to its most), so the widest range is really the widest.
+15. Sprout export: a mitigation's spend is kept, a newline in a name can no longer end a comment early and leave the rest as code, and a zero is never written "-0".
+16. Monte Carlo: the cost spread never runs fewer than 100 times, so P80 is a percentile rather than a guess.
+17. Monte Carlo: the spread returns its seed and, when asked, every run's total, so charts can be drawn from the same runs.
+18. Tornado: each risk is in it (not firing, then firing at its dearest) and each opportunity (its best saving), so the chart of what moves the total includes the register.
+19. Risk register: each risk keeps its number as written in the code, and ties in score sort by expected cost, so the matrix, the panel and the register refer to risks the same way.
+20. Estimate rows: lines of equal amount sort by name, so the order is stable from one rebuild to the next.
+21. Rate library: each library rate carries its low and high, and the "price it" chooser shows the range next to the likely rate.
+22. Import: names, areas and notes go into comments on one line, so a multi-line note in a saved project cannot break the program.
+23. Import: a project with no name or no activities still comes in (named "A saved project") instead of crashing on an empty list.
+24. Import: escalation with low and high rates becomes a markup with a range; a markup or escalation with no likely multiplier is skipped instead of crashing.
+25. Import: factor names that start with a digit or have no letters get a valid Sprout name.
+26. Charts: every chart has an accessible name (aria-label and title) saying in words what it shows, the text alternative for a screen reader.
+27. Charts: x-axis labels stay inside the chart (the first and last anchored to the edge) and are dropped where they would overlap, so long money labels no longer clip.
+28. Charts: marked lines (plan, likely, P50, P80) keep their labels apart, moving a label left of its line or up a row when two are close.
+29. Charts: a marked line outside the runs (the plan, when every run is late) widens the axis so it still shows, instead of silently disappearing.
+30. Charts: histograms of whole days bin by whole days (no comb of alternating empty bins), with ticks and marked lines in the middle of a day's bar.
+31. Charts: date axes tick on month starts and carry the year when the span passes a year, so "Jan 21" is never read as the wrong year.
+32. Charts: count axes end on a round tick at or above the tallest bar, so the peak has a gridline and a number to read it against.
+33. Charts: a histogram or S-curve where every run is the same draws one narrow bar in the middle instead of a wall across the axis.
+34. Bars: a negative value (an opportunity) runs left of a zero line instead of being drawn as a positive bar of the same length.
+35. Bars: the value column widens to fit the longest figure, and long names are cut to the label column's width with the full name on hover.
+36. Tornado: a scale under it (its low end, the likely total, its high end), each bar's hover giving the change from likely, and a range that only goes one way drawn only that way.
+37. Crews stacked chart: past eight crews, the largest seven keep their colours and the rest share one grey "N others", instead of two crews in the same blue.
+38. Crew line: the last day's bar ends at the chart's right edge instead of running past it, the axis gets month ticks between its ends, and over-limit days stay the only red.
+39. Charts: new columns helper (bars over time, left to right, capped width) and dateAxis helper; the lines helper keeps its end label inside the chart.
+40. Scatter: the P80 lines sit over the dots, the shaded corner says what share of runs it holds, and the axes are named (finish, cost) with short money ticks.
+41. Tables: sortable by a click (or Enter) on a heading, numbers as numbers (money, percentages and "<0.1%" included), with aria-sort, for the estimate lines, the risk register and the crews.
+42. Tables and tiles: an empty cell shows nothing rather than "null"; a tile can carry its full figure on hover.
+43. Estimate panel: the time-and-cost paragraph used the tree's .joint class and rendered as a column of single words; it is now laid out as a paragraph.
+44. Estimate panel: says the spread is seeded (the same model gives the same spread every time) and how many runs, and guards the contingency percentage against a zero P50.
+45. What-ifs: compared with the estimate's own spread rather than the forecast's, so the difference shown is the risk or driver alone; named as written, and "no change at P80" or "nothing left to vary" when that is so.
+46. Month by month: the panel and the screen both spread each package's cost over its working days on the model's calendar (holidays included), every month shown, instead of a hard-coded weekday rule in one and "the month it starts" in the other.
+47. Baseline: two lines of the same name add up instead of overwriting, and a line taken out since the baseline counts among what moved most.
+48. Estimate screen: P50 and P80 come from the same forecast runs as the panel and Monte Carlo (in the worker for a big plan, redrawn when back), so all three say the same numbers.
+49. Estimate screen: tiles show large totals short ($1.64B) with the full figure on hover, and a Not priced tile when parts are left out; plurals fixed ("1 part not priced").
+50. Estimate screen: every line shows its quantity in words, its rate per unit (/h for crews), its low-to-high amount and source, includes parts not priced, and sorts by any column.
+51. Estimate screen: a new table of allowances and markups in the order applied, with what each is a percentage of and the running total, since order changes the total.
+52. Estimate screen: a "what the number rests on" chart (shares by source), matching the panel's bar.
+53. Estimate screen: spend month by month as columns over time plus a separate spent-to-date line (no dual axis), with what is and is not spread stated.
+54. Estimate screen: single-series bar charts use one colour; colours kept for telling series apart.
+55. Monte Carlo: the runs with every sample kept are worked out once per change of code, not on every redraw, so a rebuild with the screen open no longer re-runs 5,000 schedules.
+56. Monte Carlo: says the runs are seeded, explains P50, P80 and the contingency between them, and gives each finish tile its days after the plan.
+57. Monte Carlo: when the cost is the same in every run, says so (and how to give it a range) instead of a cost histogram that is one wall and a meaningless correlation of −0.00.
+58. Monte Carlo: an estimate with no schedule gets its own cost histogram and S-curve, and an estimate with nothing ranged says why there is nothing to show.
+59. Monte Carlo: when one package ends every run, says so in a sentence rather than a chart of one bar at 100%.
+60. Risk matrix: risks numbered as in the register, bands labelled (chance <10% to 70%+, impact <0.5% to 5%+), each cell's level on hover, risks sharing a cell spread apart, and an accessible summary of how many are high, medium and low.
+61. Risk register: a #, level and worth column, opportunities shown as "saves", days with their unit, sortable, and a click opens the risk's line in the code.
+62. Risk screen: the expected cost before mitigation beside the cost now, what the spend takes off, and how many open risks have no owner.
+63. Crews screen: tiles for the most on site in a day, person-hours, crew cost (and which crews have no rate) and crews over their limit.
+64. Crews screen: hours counted on the calendar the same way the estimate counts them, each crew's chart says its peak and days over, and week labels carry the year on a long job.
+65. Screens, simple first: Estimate, Monte Carlo, Risk and Crews open on their tiles and one key chart; second charts and long tables (every line, the register, each crew day by day, the S-curves) are folded sections one click away (new fold helper).
+66. Key charts are drawn at the width they are shown (up to 880 px), so the one chart is not a small chart blown up with oversized type.
+67. Drill-down from tiles: Total and Not priced open every line, P50/P80 open Monte Carlo, Crew time opens Crews, the range opens what moves it; Monte Carlo, Risk and Crews tiles open the chart or table behind them.
+68. Drill-down from bars: a package bar opens what it installs part by part with its crew, and a row there selects the part in the model (or the package's line in the code); an area opens its packages; a line opens how it is worked out, with buttons to its code and its parts in the model.
+69. Drill-down on risk and crews: a dot on the matrix or a bar of risk worth opens the register and picks out that risk's row; a crew in the crews table opens its days against its limit. Bars and tiles work as buttons by keyboard too.
+70. Estimate screen: packages with nothing priced (milestones) are left off "where the money goes" instead of showing as $0.00 bars.
+
+### Xtrůd: site, BIM, requirements and owners (65)
+
+1. GIS: the local frame (geoOf/localOf) now uses the WGS 84 ellipsoid's radii at the anchor, not one sphere; it was 0.14% off (1.4 m in a kilometre), now centimetres as the comment claims.
+2. GIS: new gridOf gives the UTM grid's convergence and scale factor at the anchor, so a model can be set out on the survey grid rather than true north.
+3. IFC: IfcMapConversion turns the model to grid north (convergence plus turn); it was off by 1.1° at the compound, about a metre 50 m away.
+4. GIS: UTM zones follow the grid's exceptions (south-west Norway 32V, Svalbard 31X/33X/35X/37X), and 180° goes in zone 60 rather than a 61st.
+5. Site: the corners table keeps every corner on the anchor's zone, so a corner that crosses into the next zone isn't put on a different grid.
+6. GIS: hoursText rounds to the minute first, so 5.999 h shows as 6:00, not 5:00 (sunrise, sunset, the solar-time slider).
+7. GIS: dms carries rounding, so it never shows 60.00″.
+8. GIS: metresBetween uses the Earth's mean radius and clamps asin, so it can't return NaN for near-antipodal points.
+9. GIS: clearance also checks the lot's own corners, so a footprint crossing a notch in an L-shaped lot counts as outside even when all four of its corners are inside.
+10. GIS: coveredArea works out the exact union strip by strip, where a 250 mm grid had rounded small footprints up.
+11. Site: the setback line (the lot moved in by the setback, from insetPolygon) is drawn dotted on the plan.
+12. GeoJSON: rings run anticlockwise and closed, as RFC 7946 asks; empty properties are left out; the anchor's turn defaults to 0.
+13. KML: rings run anticlockwise, the lot is drawn on the ground, each block carries its class, storey and tag as ExtendedData, and the loss statement now says so.
+14. IFC: IfcCartesianPointList3D has one attribute in IFC4 (the TagList came with IFC4.3), so the geometry is valid IFC4 now.
+15. IFC: IfcClassification no longer puts '1997' in EditionDate, which must be a date; the source is now given as ASTM E1557 (UniFormat II).
+16. IFC: the property set is called Xtrud_Element, because the Pset_ prefix is reserved for buildingSMART's standard sets.
+17. IFC: LevelOfDevelopment is written as an IfcInteger, not a label.
+18. IFC: RefLatitude and RefLongitude carry their rounding over, so a value never reaches a million millionths or 60 seconds.
+19. IFC: STEP strings encode characters beyond the Basic Multilingual Plane as \X4\, so one character comes out as one, not as two halves.
+20. BIM: classification order fixed: a heat pump is no longer IfcPump, a solar panel no longer IfcWall, a "Gate Valve" no longer a door, and a "Trailer Door" no longer a proxy.
+21. BIM: short words need word boundaries, so a footbridge isn't a footing, a product isn't a duct, a skylight isn't a light and PVC isn't a solar module.
+22. BIM: new classes: IfcRamp, IfcFireSuppressionTerminal for sprinklers, fuel tanks under D3010 Energy supply, gates under G2040 and skylights under B3020.
+23. BIM: when the kind gives the class, a name that matches the same class more closely refines the UniFormat code (kind "tank" named Propane Tank becomes D3010, not water distribution).
+24. BIM: one EQUIPMENT definition is shared by the BIM checks and the Closeout gate; they counted different classes before.
+25. BIM checks: two elements with one name, and two storeys with one name, are now flagged; in COBie and IFC they can't be told apart.
+26. COBie: the Type sheet has COBie 2.4's 35 columns in order (six were missing from the middle, so readers that go by column position put values under the wrong headings); the sheets are built by heading name.
+27. COBie: a Floor sheet, one row per storey with its elevation and height.
+28. COBie: a second element with the same name gets a number added rather than overwriting the first; the export with no assembly now says why it can't run.
+29. Site: a "Grid north" tile shows how far grid north is from true north, and the scale factor.
+30. Site: plan north is described as "turned 20° east of true north" in place of "points 20° (north of true north)", on both the screen and the panel.
+31. Site: coverage and the setback count only buildings; site and temporary works (fences on the lot line, the power line, the crane) are no longer flagged as too close.
+32. Site: the setback tile counts footprints outside the lot and names the ones too close; the table says how much too close each one is.
+33. Site: a "The lot's edges" table gives each edge's bearing from true north and its length, the way a survey gives them, plus the perimeter.
+34. Site: coverage no longer divides by a zero lot; numbers use en-CA formatting; the plan SVG has a spoken description.
+35. Site panel: shows that day's sunrise, sunset and hours of daylight; the solar-time slider has aria-valuetext; the sun reading is read aloud when it changes.
+36. Site: anchoring checks the latitude and longitude ranges before writing a line the model would refuse, and suggests that latitude and longitude are swapped when that looks likely.
+37. Site (owner's request): the screen opens on its tiles, the plan and the sun chart; daylight and shadows, the corners, the setback table and the lot's edges are one click deeper, and each tile opens its own detail.
+38. BIM: an empty state for an assembly with no components; the Tagged tile counts untagged equipment; "1 kind" in place of "1 kinds".
+39. BIM (drill-down): opens on tiles, IFC class and storey; Before handover, UniFormat, LOD and the elements are one click deeper, each IFC class opening to its own elements.
+40. Requirements: say how far off each one is ("1 short", "18 over", "100 to spare"), rounded the same way as the numbers beside it.
+41. Requirements: a measure that can't be taken says which one and why (no schedule, no crew sizes, nothing built), where it used to say only "can't be measured yet".
+42. Requirements: a rule that throws or returns Infinity says so and gives the basis; a requirement with a need but no have (or the reverse) says which is missing.
+43. Requirements: a need names the ones beneath it that hold it back ("not met: R-201, R-203; open: R-205, R-206").
+44. Requirements: a `from` that points at an id that doesn't exist is reported on the requirement itself, and as a hint on its line with a did-you-mean.
+45. Requirements: a misspelt `passed` status or `verify` method gives a hint on its line with the nearest correct word, and stays open (it can't count as met). The same applies to checks.
+46. Requirements: an unknown measure is an error that names the measures available and the nearest one.
+47. Requirements: two requirements with one id get a hint on the second one's line.
+48. Requirements: peak workers from a schedule with no crew sizes is now "can't be measured", not 0 (0 had read as "none needed").
+49. Requirements: live updates are throttled rather than debounced, so R-105's clearance follows the boom while the lift plays; before, it only updated once the boom stopped.
+50. Requirements: the panel and screen redraw only when a status or reason changes, keeping the scroll position and avoiding jank while playing; a rebuild still re-tints.
+51. Requirements: the red tint no longer wipes the selection highlight, and closing the panel puts the selection back instead of clearing every highlight.
+52. Requirements: each requirement line is a keyboard button (Enter or Space) with a spoken label; the status chip has an aria-label; a model with one requirement says "the requirement met".
+53. Requirements: components are named as the code names them (washrooms, johns 1), not by the engine's names (Washroom Trailer<1>), in the lines, matrix, CSV and toast.
+54. Requirements matrix: a signed Margin column; ids no longer wrap at the hyphen; text that starts with a number is no longer right-aligned; "not met" in bold.
+55. Requirements CSV: UTF-8 with a BOM and CRLF line endings so spreadsheets open it correctly; adds kind, at-most, margin, basis, note and line columns; rounds numbers; text that a spreadsheet would read as a formula is kept as text.
+56. Requirements (drill-down): the screen opens on tiles and the by-source bars. Clicking a source opens its requirements, each line shows what it is about, and clicking a line takes the view to those components. Not met, Open, the needs tree and the matrix are one click deeper. In the panel, each source group can be collapsed; all-met groups start closed and stay as you leave them.
+57. Owners: every decision on the record is listed, including ones that aren't a phase gate (the compound's layout decision was invisible).
+58. Owners: a decision made by someone with no approval limit on record, or a "go" given with criteria not met, is flagged.
+59. Owners: approval routing reports a chain of authority that loops, a role with no limit on record, and "set a limit for X", in place of "—" or "no one".
+60. Owners: overdue actions come first, with how many days overdue; due dates show the year when it isn't this year.
+61. Owners: an action about a requirement shows that requirement's current status, and offers to close it once the requirement is met.
+62. Owners: a "Requirements not met" list shows each one's action and owner; "an action for each requirement not met" is now a Planning gate criterion (warehouse unaffected).
+63. Owners: an empty state shows how to give owners, limits and actions; the phase line counts its criteria met; the over-limit tile names who approves; gate ticks are read out as met or not yet.
+64. Owners (drill-down): opens on tiles and the phase gates; approval limits, actions, requirements not met, decisions and sessions are one click deeper, each with a one-line summary.
+65. Tests: a new block covers the grid, the ellipsoid, zones, rounding, the union and notched lots, ring direction, KML, classification, every IFC entity's IFC4 attribute count with unique GlobalIds, the COBie columns, margins, reasons, typo hints, live updates while playing, keyboard access, owners' routing and criteria, and the drill-downs. The existing GIS, requirements and owners tests now open the drills before reading.
+
+### Sprout, the language (55)
+
+1. Compile speed: a program, or a cell of names that takes no input, is run from its slots, so its code is written once, not twice (four times for a module inside a program); compiling every example and library file went from 1.3 s to 0.6 s, 2.9 s to 0.8 s with the engine's own compile, and SilverEye's code from 1.8 MB to 0.86 MB.
+2. Tokenizer speed: literal patterns are sticky and tried only where their first character fits, so a plain word tries two patterns instead of nine and the rest of the line isn't copied (lexLiteral time down about 80%, checked identical at 663,580 positions).
+3. Tokenizer: a line further out than the first line threw a JavaScript TypeError; it is now a Sprout error with its line.
+4. Indent errors: "doesn't line up" now gives this line's indent and the indents above it could line up with, and says a tab counts as 2.
+5. Parser: `: 3` with nothing before it was reported on line 0 (or the line above); it is reported on its own line, with "write name : value".
+6. Parser: what can't go before `:` says why: two words (join with -, or use `with` to add a field), a name in quotes, a number.
+7. Parser: a number or quoted text before `|` says how to give an input a default instead.
+8. Parser: a stray `]` or `)` names the bracket that is open, or says nothing is open.
+9. Strings: a string inside a string's `[ ]` now says to name the inner text first, instead of only "needs a ]".
+10. Names bound twice: the error gives the line of the first one and says why, instead of citing "decision 13" (Xtrůd's clash text still matches).
+11. Unknown words: words from other languages (if, while, function, return, let, null, this, len, map, &&, ==, **) get the Sprout way of saying them.
+12. Unknown words: numbers written another way (.5, 1e5, 1_000) say how Sprout writes them.
+13. Unknown words: a sum with no spaces (1/3, x+1), -x and p.x say what to write; kebab-case names are left alone.
+14. Missing methods: names other languages use (max, min, map, filter, reduce, size, contains, toUpperCase, avg, head, **) offer the Sprout word, only when the value knows it, so the editor's "Use ..." fix works.
+15. A cell's name after a number (`5 double`, `5 clamp [0, 3]`) said "5 doesn't know [cell]" with no line; it now names the word, the line, and how to call the cell.
+16. Operators a value lacks (`"abc" + 1`) were two messages, the second about the false the first gave; now one, with what to use (.. for text, repeat, number, each for a list).
+17. "false doesn't know ..." now says where false usually comes from (a missing field, or a miss earlier on).
+18. "isn't a number" names the word that wanted one (+, %, range, noise, pow, atan2, round-to, percentile, between); `%`, `min` and `max` now check their right side like the other operators.
+19. Text compares only with text: `"a" < 3` was a quiet false from JavaScript's comparison; it is now a miss that says so.
+20. Text has `<=` and `>=`, which were missing beside `<` and `>`.
+21. keep's test giving something other than true or false said "1 doesn't know keep" (as if 1 lacked a method); it now says the test gave a number, once rather than once per item.
+22. The standard words' tests (take-while, find, share, drop-while...) use the same message.
+23. Standard words given the wrong kind of value (drop, scan, to, text words, chunk words, sum-by) say what they need, instead of "x doesn't know drop".
+24. fold and times given the wrong thing say what they take; `[1, 2] fold [0]` was a silent false.
+25. sort of a mixed list points to sort-by.
+26. A lint names an operator that ends a line with nothing on its right (it gave a waiting method silently).
+27. The lint for `_` in a cell that names its inputs now gives the line and says to use the input's name.
+28. Running out of stack is said in Sprout's words (S.errorText), with how to write the call as a loop; used by the editor, Greenhouse and run3.js.
+29. run3.js: a usage line, the error's line number, and a failing exit code.
+30. Greenhouse loaded code-tools.js but never used it: its error bar now explains the error in plain words and offers code-tools' fix as a button (checked in the browser: the fix closes the bracket and the program runs).
+31. code-tools explains "bound twice" and running out of stack.
+32. Game layer: hot-swapping a game whose start isn't a record crashed in the swap; such a start is now kept unless it changed.
+33. Game layer: swapping in code with no start crashed partway; it now says so before anything changes.
+34. Game layer: a state that isn't a record is said once on the first tick, instead of being turned quietly into text by the dt and clock laid over it.
+35. Game layer: rewinding past the end or replaying the last frame threw a TypeError; it now names the frames there are.
+36. Game layer: a draw that isn't a cell says what it should be; a missing start or update shows one to write.
+37. Numbers: asin, acos, log10, log2 and trunc, the obvious gaps beside sin, cos, log and floor.
+38. `1 to (1 / 0)` hung for ever; an endless end is now a miss.
+39. solve with a cell that gives no number threw a JavaScript error that stopped the program; it is now a miss and gives false.
+40. List words given something other than a list (zip, weighted-mean, interpolate's rows) crashed with a TypeError; they now say so and go on.
+41. csv read handles quoted values with commas and "" inside them, as spreadsheets write them (it said they weren't handled); csv fields splits one line.
+42. csv write quotes a value that holds a comma, quote or line break.
+43. Tail calls: `f n` in tail position, with n a name, wasn't a tail call (only f (n) and f [n] were), so such a loop ran out of stack after a few thousand turns; it now runs in flat stack.
+44. graph order, cheapest, path and loop went round for ever or ran out of stack on input that isn't a list of edges; they finish.
+45. grid's searches stop on a frontier that isn't a list.
+46. integers: finite, the check they share; gcd, factors, digital-root and collatz hung on text, endless or fractional input and now give false.
+47. league bracket, shop offers, spline bezier and sets picks hung or ran out of stack on the wrong kind of input; they finish (bezier, like graph loop, was caught by the else catch of decision 74, and both now use cond).
+48. Tests: `SPROUT3_CORE_ONLY=1 node test.js` crashed at the first speed note; kernel-only checks are skipped and counted, and the core's 377 pass.
+49. Messages quote text, so `"Pip has " doesn't know +` reads clearly, and a long value is cut without a dangling space.
+50. Guide: a short section, "When Sprout doesn't understand", with three real messages (checked) and how to read one.
+51. The lint for more values than names names the cell's inputs and says the rest are left out.
+52. Design document and spec.md: decision 160 records the behaviour changes (tail calls with a name, programs run from slots, text comparison) and the rest; the test counts at the top are current.
+53. Tests: run-from-slots behaviour (order of effects, fresh runs, last part, left, code written once).
+54. Tests: 24 checks of the new errors and misses, with their lines and advice.
+55. Tests: the game layer fixes, the new number words, and every library hang found by calling all 601 library words and every built-in method with awkward values (0 throw or hang now).
+
+### The site, the shell, the models and the walkthrough (57)
+
+1. Home: the walkthrough button said "Walk through the fourplex" but the walkthrough is the site offices; it now names the model it opens.
+2. Home: one h1 (the site line) with the Xtrůd and Bootcamp cards as h2s, where there was no page heading and an h3 under the Bootcamp's h1; screen readers and search engines get a sensible outline.
+3. Home: a real meta description, canonical link and full Open Graph details (title, description, URL, type, image size), so shared links and search results say what the site is.
+4. Home: width and height on the two card icons, so the cards don't jump as the images load.
+5. Home: footer links to Download and RSS, as the other pages have.
+6. Home, About, Download: Xtrůd is in the site menu (it was in no menu anywhere); the menu still fits a 320 px phone.
+7. Home, About, Download, Bootcamp, Xtrůd: preconnect to fonts.gstatic.com as well as the stylesheet host, so the web fonts start sooner.
+8. About: a description and Open Graph title that say what the page is ("What TaskIAP is." before), and og:type website.
+9. About: the journal, the Bootcamp and the game (Scope Creep, which "the game" left unnamed and unlinked) are links.
+10. About: the privacy paragraph was wrong for the planning room ("Nothing you do on the site is sent anywhere"); it now says plainly what leaves the browser and how.
+11. About: a link to the Xtrůd walkthrough beside "Read the journal", so the page ends on both ways in.
+12. Download: a file that fails to fetch is retried twice, a moment apart, so one dropped request on a flaky connection doesn't leave a page out of the zip.
+13. Download: when files still couldn't be fetched, the finished message says how many and which, instead of quietly making an incomplete zip.
+14. Download: the button says "Building the zip…" while it works, and the browser asks before the page is left mid-build.
+15. Download: in the downloaded copy (opened from a file) the button used to fail with "Failed to fetch"; it now says this is the copy and links to the live page for the latest.
+16. Download: the size starts at the real figure (about 7 MB, not 20 then 7), the status line is announced to screen readers, and the progress bar has a label; errors say to check the connection and try again.
+17. Download zip: START HERE.html has a language and viewport, and the README is accurate about what a planning room sends.
+18. Journal search: the words go into the address (?q=), so a search can be shared or come back to, and a link with ?q= opens with the results.
+19. Journal search: Esc clears the box and / jumps to it from anywhere on the page; more than 40 hits says only the first 40 are shown.
+20. Journal search: if the index can't load, it says so and leaves the full listing showing, instead of nothing at all.
+21. Journal template: rewritten to match the posts as built now (the old one described a different design, self-hosted hand fonts and a posts.js the site no longer uses), with the current head, inline CSS, crumbs, doodle rules, sources, topics, related posts and post links.
+22. Bootcamp: pinch zoom works again (maximum-scale=1 stopped it), an accessibility failure on phones.
+23. Bootcamp: a meta description, canonical link and Open Graph details, and a title that says it is free PMP exam practice.
+24. Bootcamp: white text on the red buttons and badges (4.9:1) instead of near-black (3.8:1), the striped "real" tag keeping its dark text.
+25. Xtrůd page: a title and description that say what it is now (the schedule, the estimate and the codes, not only "SolidWorks-style CAD"), a canonical link and Open Graph details; no longer claims "works offline" where there is no service worker.
+26. What's new: the card ran off the top of a desktop window and hid its own header and close button; it now fits the window and scrolls, with the header kept in view.
+27. What's new: Esc puts it away.
+28. What's new: it no longer vanishes after 30 s from under someone reading it or tabbing through it.
+29. What's new: "The walkthrough, new" opened the walkthrough twice (once itself, once from the hash change).
+30. Share: a link copied in the walkthrough pointed at the hinged bracket (the walkthrough's old model); it now points at the featured model.
+31. Walkthrough: F8 on the last step finishes it, as Finish does, instead of typing the last step in again.
+32. Walkthrough: on a phone the card started half below the screen with Next out of reach; it now scrolls fully into view at each step.
+33. Walkthrough: the current step's dot carries aria-current, the card is a labelled region, and its text is announced as it changes.
+34. Walkthrough cards: a section heading with nothing after its title gave the title twice ("What follows from the numbers above. What follows from the numbers above."); the builder now leaves it out.
+35. Walkthrough cards: section headings in the featured model reworded with a title and a description (the hoarding, propane and extinguishers, the OHSA, what is not drawn, what follows), so the cards read as title plus detail rather than the title again.
+36. Walkthrough cards: "Press P …" was followed by "Press Play (or P) …"; when the section already says how to play, the card says what glows instead.
+37. Walkthrough cards: the plan step explained CPM twice; when the section names CPM, the card gives only what to try.
+38. Walkthrough cards: the first card says how to move on (Next or F8, and the dots), which nothing said.
+39. Walkthrough cards: the step that places the model on Earth points to the Site button, and the step on who decides points to the Owners screen, the two places to look for what those sections add.
+40. Walkthrough cards: "5 more, each weighed…" now says "5 more requirements".
+41. Compound model: "300 of compacted gravel" now says 300 mm.
+42. House model: a find-and-replace had turned "wall" into "wall-thickness" in five comments ("a sliding glass wall-thickness"); fixed.
+43. Blank model: shows two lines to try (a hole and a cut, both building cleanly) and where to find more (click a face, F1, Ctrl+K), instead of "Shapes, then extrude, cut, revolve, fillet …".
+44. Help: a Questions section that answers what people ask first: where to start, where work is kept, how to get back to the original, units, offline and firewalls, getting a model into other software, and whether it is accurate enough to build from.
+45. Help: the finder looks through the questions and the keys as well as the word list, opens a matching question, and says when nothing matches.
+46. Help: Esc closes it even from its finder (it did nothing there before).
+47. Help: the keys list had Ctrl+S twice and lacked R (requirements), W (schedule), P (play) and F1; fixed.
+48. Help: the sheet is titled "Help" (it said "Xtrůd"), the "Jump to" links were default blue on dark grey and are now readable, Questions is in the jump list, and the finder no longer crowds the title.
+49. Help: two long rows had sentences starting in lower case ("links as P6 has them", "a part's price"); capitalized.
+50. ⋯ menu: works from the keyboard: opening it with Enter focuses the first item, the arrow keys, Home and End move, Esc closes it back to ⋯, Tab leaves it.
+51. ⋯ menu: its items are menu items and ⋯ says it opens a menu (aria-haspopup, aria-controls), for screen readers.
+52. Find palette: rows are options with the one under the arrows named as active, so a screen reader follows the arrows.
+53. Find palette: closing it puts the focus back where it was; "Nothing matches" suggests > for commands.
+54. Screens: the arrow keys move along the screen tabs, and the views under a screen (Both, Code, Model …) say which is on.
+55. Customize: the presets say which is on (aria-pressed), the panel said ⌘K where every other place says Ctrl+K, and closing it puts the focus back.
+56. Layers page: a canonical link and Open Graph details, section jumps land below the sticky bar instead of under it, and the footer links back to TaskIAP.
+57. Tests: new checks for the keyboard shell (What's new, the ⋯ menu, F1 help with its questions and finder, Esc from the finder, the palette's active row) and for the walkthrough (no card repeats its title, the current dot is marked, a link shared from it opens the featured model, the first card says how to move on, F8 on the last step finishes).
+
+### Coordination
+- The site offices no longer freeze: the view draws only on change, lightens itself on a slow device, and the editor skips painting lines out of sight.
+- Right-click: Xtrůd's own menu everywhere, with copy, paste, save a chart as a picture, a table for a spreadsheet.
+- The TaskIAP workspace: the system around the model (see below).
+
+## TaskIAP is the system; Xtrůd is the model
+
+The workspace (/workspace/) is a demonstration of the system around the model: one fictional portfolio, every record
+linked both ways, each app a configuration over one register engine. Not production software; every app says so.
+- **Overview:** Home (what needs attention, ranked), Metrics (EVM, PPC, RFI age, requirements by source, safety, actions, commitments, risk exposure), the portfolio schedule (every project on one timeline, people across projects).
+- **Model (6D):** the site offices' components from Xtrůd, each with its 4D activity, 5D cost and 6D lifecycle data, and every record that points at it; Show opens Xtrůd with it lit.
+- **Scope and plan:** the WBS down through Advanced Work Packaging (CWA, CWP, EWP, PWP, IWP, path of construction), the schedule, requirements, assumptions, decisions.
+- **Design and engineering:** design packages, RFIs, submittals.
+- **Delivery:** the action log, meetings with minutes (each decision and action a record), issues, inventory, permits.
+- **Commercial:** commitments against budget, changes, the risk register with its heat map.
+- **Safety and quality:** safety observations and incidents, the punch list.
+- **Knowledge:** lessons learned, procedures (SOPs).
+- **Relationships (CRM):** organizations, contacts, opportunities, interactions.
