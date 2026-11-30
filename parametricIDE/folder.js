@@ -57,3 +57,69 @@ export async function fromAce(buffer) {
   const sprout = out.filter(f => f.sprout !== false); if (sprout.length === 1 && !sprout[0].path.includes("/")) sprout[0].single = true;   // a one-file model opens as it always did
   return out;
 }
+
+// ---- Split into files, Join into one file (§4). Splitting only adds file lines and joining only takes them away, so
+// the text Sprout reads is the same either way, in the same order: references stay as they were, nothing is moved, and
+// a split model builds exactly as the single file did.
+// One file per top-level thing: a part to parts/<name>.sp, an assembly to assembly/<name>.sp, rates and allowances to
+// estimate/, and each run of plain numbers to numbers.sp. Inside an assembly, its schedule continues in files of its
+// own: the gates in schedule/constraints.sp, each area's packages in schedule/<area>.sp, drivers and risks in
+// schedule/drivers-and-risks.sp. A file never holds two runs that something else sits between; a name used twice gets
+// -2, -3 (numbers.sp, numbers-2.sp), so the order stays the order of the text.
+const GATE_KINDS = /^(gate|permit|access|engineering-package|procurement-package|constraint)$/;
+const slug = s => s.toLowerCase().normalize("NFD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-") || "file";
+function topRole(line) {
+  const m = /^([\w-]+)\s*:\s*([\w-]+)/.exec(line); if (!m) return "numbers.sp";
+  if (m[2] === "part") return `parts/${m[1]}.sp`;
+  if (m[2] === "assembly") return `assembly/${m[1]}.sp`;
+  if (/^(per-[\w-]+|allowance|markup|driver|risk|opportunity)$/.test(m[2])) return "estimate/estimate.sp";
+  return "numbers.sp";
+}
+function childRole(line, home) {
+  const m = /^  ([\w-]+)\s*:\s*([\w-]+)\s*(?:\[\s*"([^"]*)")?/.exec(line); if (!m) return home;
+  if (m[2] === "package") return `schedule/${slug(m[3] || "packages")}.sp`;
+  if (GATE_KINDS.test(m[2])) return "schedule/constraints.sp";
+  if (/^(driver|risk|opportunity|change)$/.test(m[2])) return "schedule/drivers-and-risks.sp";
+  return home;
+}
+export function splitModel(text) {
+  if (isFolder(text)) return { text, files: splitText(text).map(f => f.path), already: true };
+  // first the pieces: each top-level thing (and each thing inside an assembly) with the comments and blank lines just
+  // above it, and the role it would go to
+  const pieces = []; let pending = [], home = null;
+  for (const line of text.split("\n")) {
+    if (line.trim() === "" || /^\s*--/.test(line)) { pending.push(line); continue; }
+    if (/^\S/.test(line)) { const role = topRole(line); home = /^assembly\//.test(role) ? role : null; pieces.push({ role, top: true, lines: [...pending, line] }); pending = []; continue; }
+    if (home && /^  \S/.test(line)) { pieces.push({ role: childRole(line, home), lines: [...pending, line] }); pending = []; continue; }
+    if (!pieces.length) pieces.push({ role: "numbers.sp", top: true, lines: [] });
+    pieces[pieces.length - 1].lines.push(...pending, line); pending = [];
+  }
+  if (!pieces.length) return { text, files: [] };
+  pieces[pieces.length - 1].lines.push(...pending);   // trailing comments stay with the last file
+  // a run of numbers just above a part, after the model's first numbers, is that part's own: it goes in the part's file
+  const firstPart = pieces.findIndex(p => /^parts\//.test(p.role));
+  for (let i = pieces.length - 1, next = null; i >= 0; i--) {
+    const p = pieces[i];
+    if (p.top && /^parts\//.test(p.role)) next = p.role;
+    else if (p.top && p.role === "numbers.sp" && next && firstPart >= 0 && i > firstPart) p.role = next;
+    else next = null;
+  }
+  // then the files: a new file wherever the role changes (a part's role carries its name, so each part is its own)
+  const out = [], used = new Map(), files = []; let current = null;
+  for (const p of pieces) {
+    if (p.role !== current) {
+      const n = (used.get(p.role) || 0) + 1; used.set(p.role, n);
+      const path = n === 1 ? p.role : p.role.replace(/\.sp$/, `-${n}.sp`);
+      out.push(`-- ===== file ${path}`); files.push(path); current = p.role;
+    }
+    out.push(...p.lines);
+  }
+  return { text: out.join("\n"), files };
+}
+export const joinModel = text => text.split("\n").filter(l => !FILE_LINE.test(l)).join("\n");
+// two files of one folder with the same name (logo.jpg and logo.sp): a loud lint, since a bare name could mean either
+export function fileClashes(paths) {
+  const seen = new Map(), out = [];
+  for (const p of paths) { const k = p.replace(/\.[^./]+$/, ""); if (seen.has(k) && seen.get(k) !== p) out.push(`${seen.get(k)} and ${p} share the name ${k.split("/").pop()}`); else seen.set(k, p); }
+  return out;
+}

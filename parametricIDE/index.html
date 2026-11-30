@@ -167,6 +167,7 @@
     </div>
     <aside id="tree" aria-label="FeatureManager design tree">
       <div class="treehead"><span>FeatureManager</span><button id="treeCollapse" title="Collapse all" aria-label="Collapse all">⊟</button></div>
+      <input id="treeJump" type="search" placeholder="Go to a name…" aria-label="Type a name to jump to it" autocomplete="off" spellcheck="false" list="treeNames"><datalist id="treeNames"></datalist>
       <div id="treeIn" role="tree"></div>
     </aside>
     <div id="playNote" hidden role="status"></div>
@@ -176,7 +177,7 @@
 </main>
 <div id="ctxMenu" hidden role="menu"></div>
 <div id="exportMenu" hidden role="menu"><button data-do="stl">STL of the whole model</button><button data-do="parts">STL of each part (zip)</button><button data-do="obj">OBJ with colours (zip)</button><button data-do="usdz">USDZ: real AR on an iPhone</button><button data-do="png">Picture of the view (PNG)</button><button data-do="numbers">The numbers, as Sprout</button><button data-do="sprout">Everything worked out, as Sprout</button><button data-do="summary">Copy a summary in words</button></div>
-<div id="codeMenu" hidden role="menu"><button data-do="copy">Copy the code</button><button data-do="save">Save as a .sp file</button><button data-do="open">Open a .sp or .ace file</button><button data-do="ace">Save as .ace (the model folder)</button><button data-do="change">Record a change…</button><button data-do="git">Export for git (zip)</button><button data-do="github" disabled title="Not built yet: use Export for git">Commit to GitHub (coming)</button><button data-do="bigger">Bigger text</button><button data-do="smaller">Smaller text</button></div>
+<div id="codeMenu" hidden role="menu"><button data-do="copy">Copy the code</button><button data-do="save">Save as a .sp file</button><button data-do="open">Open a .sp or .ace file</button><button data-do="ace">Save as .ace (the model folder)</button><button data-do="split">Split into files</button><button data-do="join">Join into one file</button><button data-do="change">Record a change…</button><button data-do="git">Export for git (zip)</button><button data-do="github" disabled title="Not built yet: use Export for git">Commit to GitHub (coming)</button><button data-do="bigger">Bigger text</button><button data-do="smaller">Smaller text</button></div>
 <input type="file" id="codeFile" accept=".sp,.ace,.txt,text/plain" hidden>
 <input type="file" id="importFile" accept=".svg,.dxf,.stl,.obj,.xer,.json" hidden>
 <div id="tip"></div>

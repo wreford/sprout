@@ -3,7 +3,7 @@
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
-import { joinFiles, splitText, isFolder, toAce, fromAce } from "./folder.js";
+import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
 import { commitMessage, github } from "./git.js";
 import { toUSDA, usdz } from "./usdz.js";
 import { canPlaceForReal, placeForReal } from "./xr.js";
@@ -30,6 +30,10 @@ const phone = () => innerWidth <= 900;
 let doc = EXAMPLES[1], model = null, broken = null, rollback = Infinity, onionT = 0;
 let solved = null, jointValues = {}, jointDefaults = {}, selected = null, animating = null;
 const closed = new Set(store.get("pide.closed", ["vars"]));
+// folders and files in the tree start shut (a big model has hundreds of cells); these are the ones opened
+const opened = new Set(store.get("pide.opened", ["files"]));
+const shutFirst = key => /^(files|dir:|file:)/.test(key);
+const isOpen = key => shutFirst(key) ? opened.has(key) : !closed.has(key);
 const errors = [];
 addEventListener("error", e => errors.push(String(e.message)));
 
@@ -216,7 +220,7 @@ function tree() {
   const add = (key, item) => { items.set(key, item); return key; };
   const row = (key, ic, label, opts = {}) => {
     const it = items.get(key) || {}, cls = ["row", opts.cls || "", selected === key ? "sel" : "", it.rec && it.rec.rolled ? "rolled" : "", it.rec && it.rec.warn ? "warned" : ""].join(" ");
-    const kids = opts.kids, open = kids && !closed.has(key);
+    const kids = opts.kids, open = kids && isOpen(key);
     return `<div class="node${open ? " open" : ""}" role="treeitem"${kids ? ` aria-expanded="${open}"` : ""}><div class="${cls}" data-key="${esc(key)}"${it.rec ? ` data-fid="${it.rec.id}"` : ""} title="${esc(opts.title || "")}">` +
       `<span class="tw">${kids ? (open ? "▾" : "▸") : ""}</span><span class="ic ic-${ic}">${icon(ic)}</span><span class="lb">${label}</span>${it.rec && it.rec.warn ? `<span class="wi" title="${esc(it.rec.warn)}">${ICONS.warn}</span>` : ""}${opts.after || ""}</div>` +
       (kids ? `<div class="kids">${kids}</div>` : "") + `</div>`;
@@ -254,11 +258,54 @@ function tree() {
   // the checks, each with where it stands; the folder's own line counts them without folding any into "passed"
   if (model.checks.length) body += row(add("checks", { line: model.checks[0].line }), "check", `Checks <small>${esc(checkCount())}</small>`, { kids:
     model.checks.map((c, i) => row(add("q:" + i, { check: c, line: c.line }), "check", `<span class="mark">${CHECK_MARK[c.status]}</span> ${esc(c.name)} <small>${esc(c.what)} · ${esc(c.status)}</small>`, { cls: "check" + (c.status === "checked, failed" ? " failed" : ""), title: `${c.what}: ${c.status}` })).join("") });
-  const html = row(add("root", { line: 1 }), rootIcon, `<b>${esc(rootLabel)}</b>`, { cls: "root", kids:
+  const html = row(add("root", { line: 1 }), rootIcon, `<b>${esc(rootLabel)}</b>`, { cls: "root", kids: fileRows(add, row) +
     (vars ? row("vars", "vars", "Global Variables", { kids: vars }) : "") + planes + sketchesOutside + body });
   $("#treeIn").innerHTML = html;
   placeRollbar();
 }
+// The model's files, when it is a folder (§11: the tree is the file browser): folders by role, each file with its
+// extension, and inside each file the cells it defines (cell glyph), so it is plain which things live on disk. Tapping a
+// file or a cell goes to its line. Built from the text alone, so it is right even while the model doesn't build.
+function modelOutline(code) {
+  const lines = code.split("\n"), files = []; let f = null;
+  lines.forEach((l, i) => {
+    const m = FILE_LINE.exec(l); if (m) { f = { path: m[1], line: i + 1, cells: [] }; files.push(f); return; }
+    const c = /^( {0,2})([\w-]+)\s*:\s*([\w-]+)?/.exec(l);
+    if (c && !/^\s*--/.test(l)) (f ? f.cells : (files.orphan = files.orphan || [])).push({ name: c[2], kind: c[3] || "", line: i + 1, top: !c[1] });
+  });
+  return files;
+}
+const CELLS_SHOWN = 80;
+function fileRows(add, row) {
+  if (!isFolder(editor.code)) return "";
+  const files = modelOutline(editor.code), dirs = new Map();
+  for (const f of files) { const d = f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : ""; (dirs.get(d) || dirs.set(d, []).get(d)).push(f); }
+  const fileRow = f => {
+    const name = f.path.split("/").pop(), cells = f.cells.slice(0, CELLS_SHOWN).map(c => row(add("cell:" + f.path + "/" + c.name + ":" + c.line, { line: c.line }), "cell", `${esc(c.name)} <small>${esc(c.kind)}</small>`, { cls: "cell" })).join("") +
+      (f.cells.length > CELLS_SHOWN ? `<div class="empty">and ${f.cells.length - CELLS_SHOWN} more: type a name above to go to it</div>` : "");
+    return row(add("file:" + f.path, { line: f.line + 1 }), "file", `${esc(name.replace(/\.sp$/, ""))}<small class="ext">.sp</small> <small>${f.cells.length}</small>`, { cls: "file", kids: cells || `<div class="empty">no cells</div>`, title: f.path });
+  };
+  const others = otherFiles.map(o => row(add("file:" + o.path, {}), "file", `${esc(o.path.split("/").pop().replace(/\.[^.]+$/, ""))}<small class="ext">${esc((/\.[^.]+$/.exec(o.path) || [""])[0])}</small> <small>not Sprout: read-only</small>`, { cls: "file other", title: o.path })).join("");
+  const body = [...dirs].map(([d, fs]) => d ? row(add("dir:" + d, { line: fs[0].line + 1 }), "folder", `${esc(d)}/ <small>${fs.length}</small>`, { cls: "dir", kids: fs.map(fileRow).join("") }) : fs.map(fileRow).join("")).join("") + others;
+  const clash = fileClashes([...files.map(f => f.path), ...otherFiles.map(o => o.path)]);
+  return row(add("files", { line: 1 }), "folder", `Files <small>${files.length + otherFiles.length}</small>`, { cls: "dir", kids: body }) +
+    clash.map(c => `<div class="empty warn">${esc(c)}: a bare name could mean either</div>`).join("");
+}
+// type a name to jump to it: any name defined anywhere in the model, at any depth; a component is selected too
+function jumpTo(name) {
+  name = name.trim(); if (!name) return false;
+  const lines = editor.code.split("\n"), re = new RegExp(`^\\s*${name.replace(/[^\w-]/g, "")}\\s*:`);
+  const at = lines.findIndex(l => re.test(l)); if (at < 0) { toast(`Nothing called ${name} in this model`); return false; }
+  const all = [...items].filter(([, it]) => it.line === at + 1), key = all.find(([k]) => !/^(cell|file|dir|files)/.test(k)) || all.find(([k]) => /^cell:/.test(k));
+  if (key) select(key[0]); else editor.goLine(at + 1);
+  return true;
+}
+$("#treeJump").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); if (jumpTo(e.target.value)) e.target.blur(); } });
+$("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
+$("#treeJump").addEventListener("focus", () => {
+  const names = [...new Set(editor.code.split("\n").map(l => (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]).filter(Boolean))];
+  $("#treeNames").innerHTML = names.slice(0, 3000).map(n => `<option value="${esc(n)}">`).join("");
+});
 // a joint's value as a slider under its mate in the tree
 function jointSlider(m, d) {
   const v = solved ? solved.values[m.name][d.key] : d.value, step = d.unit === "°" ? 1 : 0.5;
@@ -307,14 +354,18 @@ $("#treeIn").addEventListener("click", e => {
   select(r.dataset.key);
 });
 $("#treeIn").addEventListener("dblclick", e => { const r = e.target.closest(".row"); if (r && r.querySelector(".tw").textContent) toggleOpen(r.dataset.key); });
-function toggleOpen(key) { closed.has(key) ? closed.delete(key) : closed.add(key); store.set("pide.closed", [...closed]); tree(); }
+function toggleOpen(key) {
+  if (shutFirst(key)) { opened.has(key) ? opened.delete(key) : opened.add(key); store.set("pide.opened", [...opened]); }
+  else { closed.has(key) ? closed.delete(key) : closed.add(key); store.set("pide.closed", [...closed]); }
+  tree();
+}
 $("#treeIn").addEventListener("input", e => {
   const j = e.target.dataset.joint; if (!j) return;
   const [name, key] = j.split("."); (jointValues[name] = jointValues[name] || {})[key] = +e.target.value;
   if (animating === name) animate(null);
   moveJoints();
 });
-$("#treeCollapse").onclick = () => { for (const k of items.keys()) if (k !== "root") closed.add(k); store.set("pide.closed", [...closed]); tree(); };
+$("#treeCollapse").onclick = () => { for (const k of items.keys()) if (k !== "root") closed.add(k); opened.clear(); store.set("pide.closed", [...closed]); store.set("pide.opened", []); tree(); };
 function markTreeLine(line) {
   for (const el of document.querySelectorAll("#treeIn .hit")) el.classList.remove("hit");
   for (const [k, it] of items) if (it.line === line) { const el = document.querySelector(`#treeIn .row[data-key="${CSS.escape(k)}"]`); if (el) el.classList.add("hit"); }
@@ -328,7 +379,7 @@ function select(key, quiet) {
   if (el) {
     el.classList.add("sel");
     // open every folder above it
-    for (let p = el.parentElement; p && p.id !== "treeIn"; p = p.parentElement) if (p.classList.contains("node") && !p.classList.contains("open")) { closed.delete(p.firstChild.dataset.key); p.classList.add("open"); }
+    for (let p = el.parentElement; p && p.id !== "treeIn"; p = p.parentElement) if (p.classList.contains("node") && !p.classList.contains("open")) { const k = p.firstChild.dataset.key; closed.delete(k); if (shutFirst(k)) opened.add(k); p.classList.add("open"); }
     if (!quiet) { const joints = el.parentElement.nextElementSibling; (joints && joints.classList.contains("joints") ? joints : el).scrollIntoView({ block: "nearest" }); }
   }
   highlight();
@@ -2096,6 +2147,17 @@ const codeDo = {
   save: () => { save(new Blob([editor.code], { type: "text/plain" }), fileBase() + ".sp"); toast(`Saved ${fileBase()}.sp`); },
   open: () => $("#codeFile").click(),
   ace: async () => { const files = modelFiles(); save(await toAce(files, model && model.assembly ? model.assembly.name : doc.title), fileBase() + ".ace"); toast(`Saved ${fileBase()}.ace: ${files.length} file${files.length === 1 ? "" : "s"}, the manifest first`); },
+  split: () => {
+    const s = splitModel(editor.code); if (s.already) { toast(`Already in ${s.files.length} files: Join into one file first to split it afresh`); return; }
+    editor.setCode(s.text); store.set("pide.code." + doc.id, editor.code); opened.add("files"); rebuild();
+    const dirs = {}; for (const f of s.files) { const d = f.includes("/") ? f.split("/")[0] : "top"; dirs[d] = (dirs[d] || 0) + 1; }
+    toast(`Split into ${s.files.length} files (${Object.entries(dirs).map(([d, n]) => `${n} in ${d === "top" ? "the top folder" : d + "/"}`).join(", ")}). Nothing moved: the files read in order, so it builds as before`);
+  },
+  join: () => {
+    if (!isFolder(editor.code)) { toast("Already one file"); return; }
+    const n = splitText(editor.code).length; editor.setCode(joinModel(editor.code)); store.set("pide.code." + doc.id, editor.code); rebuild();
+    toast(`Joined ${n} files into one. Nothing else changed`);
+  },
   change: () => { const what = prompt("What changed? (one line, as a commit's title)"); if (!what) return; const why = prompt("Why? (optional)") || ""; let by = store.get("pide.me", ""); if (!by) { by = prompt("Your name, for the record (kept in this browser)") || ""; if (by) store.set("pide.me", by); } recordChange(what.trim(), why.trim(), by.trim()); },
   git: async () => { const { files } = await gitFiles(); save(await zip(files), `${fileBase()}-for-git.zip`); toast(`${files.length} files for git, with a commit message: unzip into your repository and commit`); },
   github: async () => { try { await github.commit(); } catch (e) { toast(e.message); } },

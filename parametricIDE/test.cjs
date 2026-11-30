@@ -973,6 +973,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(!folder.notes && folder.comps === 296 && folder.packages === 303 && folder.files === 35 && folder.first === "manifest.sp" && folder.same && folder.one,
     `a model as a folder: Northshore 1's ${folder.files} files build as the single file did (${folder.comps} components, ${folder.packages} packages), and go to a .ace, manifest first, and back byte for byte; a one-file model stays one file`);
+  // Split into files and Join into one file: the single Northshore file splits by role (parts/, assembly/, schedule/ by
+  // area, estimate/), builds the same, shows its files in the tree, a name typed in the box is found, and Join gives the
+  // text back exactly
+  const split = await page.evaluate(async () => {
+    const code = await (await fetch("./stress/northshore-1.sp")).text(); PIDE.setCode(code); await new Promise(r => setTimeout(r, 2500));
+    const before = PIDE.model.assembly.comps.length + "/" + PIDE.schedule.rows.length;
+    document.querySelector("[data-do=split]").click(); await new Promise(r => setTimeout(r, 2500));
+    const after = PIDE.model.assembly.comps.length + "/" + PIDE.schedule.rows.length, files = document.querySelectorAll("#treeIn .row.file").length;
+    const dirs = [...document.querySelectorAll("#treeIn .row.dir .lb")].map(e => e.textContent.trim()).join(", ");
+    const j = document.querySelector("#treeJump"); j.value = "pwp-3"; j.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    const sel = (document.querySelector("#treeIn .row.sel") || {}).textContent || "";
+    document.querySelector("[data-do=join]").click(); await new Promise(r => setTimeout(r, 2500));
+    const back = PIDE.code === code; localStorage.removeItem("pide.code.blank"); return { before, after, files, dirs, sel, back };
+  });
+  ok(split.before === split.after && split.files === 36 && /parts\/ 23/.test(split.dirs) && /schedule\/ 10/.test(split.dirs) && /^pwp-3/.test(split.sel) && split.back,
+    `Split into files and back: Northshore 1 splits into ${split.files} files (${split.dirs}), builds the same (${split.after} components/packages), finds pwp-3 by name, and joins back to the same text`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));

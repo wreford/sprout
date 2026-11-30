@@ -2,6 +2,9 @@
 const I = (f, s = "") => `<svg viewBox="0 0 20 20" aria-hidden="true">${f ? `<path class="f" d="${f}"/>` : ""}${s ? `<path class="s" d="${s}"/>` : ""}</svg>`;
 export const ICONS = {
   assembly: I("M3 7l5-3 5 3v6l-5 3-5-3zM11 9l4-2 3 2v5l-3 2-4-2z", "M3 7l5 3 5-3M8 10v6"),
+  folder: I("M2 5h6l2 2h8v9H2z", "M2 8h16"),
+  file: I("M5 2h7l4 4v12H5z", "M12 2v4h4M7 10h6M7 13h6"),
+  cell: I("M7 7h6v6H7z", ""),
   part: I("M10 2l7 4v8l-7 4-7-4V6z", "M3 6l7 4 7-4M10 10v8"),
   plane: I("M2 13l5-7h11l-5 7z", ""),
   origin: I("", "M10 3v14M3 10h14M10 3l-2 3M10 3l2 3"),

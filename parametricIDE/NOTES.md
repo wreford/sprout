@@ -188,6 +188,15 @@ Limits found, and what each asks for:
    (fmc-worker.js) for plans or estimates of more than 300 packages or lines; smaller ones are worked out at once, as
    before. At scale 4: the Gantt opens in 0.45 s (was 3.9 s), the Estimate panel in 0.22 s (was 2.5 s), a day change
    0.4 s (was 0.8 s); the forecast and the spread arrive some seconds later while the page stays usable.
+5. The tree as file browser, with Split into files and Join into one file (code menu). Split only adds file lines and
+   Join only removes them, so Sprout reads the same text in the same order: nothing moves, references hold, and the
+   model builds as before (Northshore 1: 36 files, 296 components and 303 packages either way, joined back byte for
+   byte). Roles: parts/<name>.sp (with the numbers just above the part), assembly/<name>.sp, the schedule continuing
+   the assembly in schedule/constraints.sp, schedule/<area>.sp and schedule/drivers-and-risks.sp, rates, allowances
+   and markups in estimate/, other numbers in numbers.sp. Order wins over tidiness: when an area's packages come
+   back after another's, they go in <area>-2.sp rather than being moved. In the tree a Files folder lists folders
+   and files (shut at first) with each file's cells inside, a separate glyph for each; tapping goes to the line.
+   "Go to a name" above the tree finds any name at any depth. Two files sharing a name in a folder are a loud lint.
 
 ## Style
 
