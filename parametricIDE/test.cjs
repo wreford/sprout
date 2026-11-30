@@ -1331,7 +1331,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     TASKIAP.act("applyassist"); await sl(200); out.after = TASKIAP.work().milestones.find(m => m.n === "handover").late;
     TASKIAP.undo(); out.undone = TASKIAP.work().milestones.find(m => m.n === "handover").late; TASKIAP.redo(); out.redone = TASKIAP.work().milestones.find(m => m.n === "handover").late;
     TASKIAP.act("try"); H.acts.cure = { days: 20 }; TASKIAP.act("discard"); out.discarded = !H.acts.cure || H.acts.cure.days == null;
-    TASKIAP.spotlight("erect-steel"); TASKIAP.act("lock"); await sl(700); out.spot = !!document.querySelector(".spot") && !!document.querySelector(".card.spot"); out.locked = !!document.querySelector(".lockbar"); TASKIAP.act("lock"); TASKIAP.act("unspot");
+    TASKIAP.spotlight("erect-steel"); TASKIAP.act("lock"); await sl(700); out.spot = !!document.querySelector(".spot") && !!document.querySelector(".card.spot"); out.locked = !!document.querySelector(".lockbar"); TASKIAP.act("lock"); TASKIAP.act("unspot"); await sl(900);   // the critical-path line is drawn after the cards glide in: on a busy machine, later than a frame
     out.board = { crit: document.querySelectorAll("svg.critline path").length, off: document.querySelectorAll(".offdays i").length, months: document.querySelectorAll(".axis .mo").length, ghost: document.querySelectorAll(".ghost").length, gauge: !!document.querySelector(".gauge") };
     TASKIAP.prefs.bold.gauge = false; TASKIAP.act("fit"); await sl(300); out.gaugeOff = !document.querySelector(".gauge"); TASKIAP.prefs.bold.gauge = true;
     TASKIAP.act("palette"); await sl(100); out.palette = document.querySelectorAll(".palitem").length; document.querySelector(".sheet").remove();
