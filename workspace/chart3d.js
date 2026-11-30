@@ -2,11 +2,11 @@
 // bar, its height its value; Xtrůd builds that model in a hidden frame on this same site and renders a picture of it.
 // The picture is generated each time from the data in view; the model can be opened in Xtrůd and changed like any other.
 import * as D from "./data.js";
-import { db, esc, short$, ctx, inProject, isPortfolio, viewIds } from "./core.js";
+import { db, esc, short$, ctx, inProject, isPortfolio, viewIds, fmonth } from "./core.js";
 
 const COLOURS = ["#5b6cff", "#0891b2", "#d97706", "#db2777", "#65a30d", "#7c3aed", "#0d9488", "#e11d48", "#475569", "#a16207", "#9333ea"];
 const inView = () => { const ids = viewIds(); return db.projects.filter(p => ids.has(p.id) && (ctx.project === "ALL" || isPortfolio(ctx.project) || p.id === ctx.project || p.host === ctx.project)); };
-const monthName = m => new Date(m + "-15T12:00:00Z").toLocaleDateString("en-CA", { month: "short", year: "2-digit", timeZone: "UTC" });
+const monthName = m => fmonth(m);
 
 // the tables a chart can be made from, each worked out from what's in view now
 export const DATASETS = {

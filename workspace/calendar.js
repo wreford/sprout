@@ -2,7 +2,7 @@
 // milestones, activities starting and finishing, permits expiring, assumptions to verify, materials needed. A chip opens
 // its record; drag one to another day and its date moves (and the record says so in its history). On a phone the month
 // becomes a list of days. The same calendar sits behind each list's Calendar view, showing only that list.
-import { db, esc, ctx, inProject, rec, titleOf, update, statusOf, viewIds, dshort } from "./core.js";
+import { db, esc, ctx, inProject, rec, titleOf, update, statusOf, viewIds, dshort, fdate, fmonth } from "./core.js";
 import { appById, late, day, today } from "./apps.js";   // (not through core.js: core imports this file)
 import { TODAY } from "./data.js";
 
@@ -36,14 +36,14 @@ export function calendarInto(host, { only, rows } = {}) {
   const evs = events(kinds, rows), [y, m] = state.month.split("-").map(Number), first = Date.UTC(y, m - 1, 1) / 864e5, last = Date.UTC(y, m, 0) / 864e5;
   const start = first - ((new Date(first * 864e5).getUTCDay() + 6) % 7), weeks = Math.ceil((last - start + 1) / 7), byDay = {};
   for (const e of evs) (byDay[e.d] = byDay[e.d] || []).push(e);
-  const title = new Date(first * 864e5).toLocaleDateString("en-CA", { month: "long", year: "numeric", timeZone: "UTC" }), inMonth = evs.filter(e => e.d.startsWith(state.month));
+  const title = fmonth(state.month), inMonth = evs.filter(e => e.d.startsWith(state.month));
   host.innerHTML = `<div class="cal"><div class="calbar"><button class="btn small" data-cal="-1" aria-label="The month before">‹</button><h2>${esc(title)}</h2><button class="btn small" data-cal="1" aria-label="The month after">›</button><button class="btn small" data-cal="today">This month</button>
       <span class="count">${inMonth.length} this month${inMonth.filter(e => e.late).length ? ` · <b class="late">${inMonth.filter(e => e.late).length} late</b>` : ""}</span></div>
     ${only ? "" : `<div class="kinds" role="group" aria-label="What to show">${kindsAll.map(k => `<label class="calkind k-${k}"><input type="checkbox" data-kind="${k}"${kinds.includes(k) ? " checked" : ""}> ${esc(KIND[k])}</label>`).join("")}</div>`}
     <div class="month" role="grid" aria-label="${esc(title)}"><div class="dow">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(d => `<span>${d}</span>`).join("")}</div>
       ${Array.from({ length: weeks }, (_, w) => `<div class="wk">${Array.from({ length: 7 }, (_, i) => { const d = start + w * 7 + i, s = iso(d), es = byDay[s] || [], out = s.slice(0, 7) !== state.month;
         return `<div class="dc${out ? " out" : ""}${d === today ? " today" : ""}${i > 4 ? " we" : ""}" data-day="${s}" role="gridcell" aria-label="${dshort(s)}: ${es.length} item${es.length === 1 ? "" : "s"}"><span class="dn">${Number(s.slice(8))}</span>${es.slice(0, 4).map(chipOf).join("")}${es.length > 4 ? `<button class="more" data-more="${s}">${es.length - 4} more</button>` : ""}</div>`; }).join("")}</div>`).join("")}</div>
-    <div class="agenda">${Object.keys(byDay).filter(s => s.startsWith(state.month)).sort().map(s => `<section${dayOf(s) === today ? ' class="today"' : ""}><h3>${new Date(s + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}</h3>${byDay[s].map(e => `<div class="ag">${chipOf(e)}<small>${esc(KIND[e.k])} · ${esc(e.what)}</small></div>`).join("")}</section>`).join("") || `<p class="mut">Nothing this month.</p>`}</div>
+    <div class="agenda">${Object.keys(byDay).filter(s => s.startsWith(state.month)).sort().map(s => `<section${dayOf(s) === today ? ' class="today"' : ""}><h3>${fdate(s)}</h3>${byDay[s].map(e => `<div class="ag">${chipOf(e)}<small>${esc(KIND[e.k])} · ${esc(e.what)}</small></div>`).join("")}</section>`).join("") || `<p class="mut">Nothing this month.</p>`}</div>
     <p class="small mut">Drag an item to another day to move its date. ▸ starts, ◂ finishes; late in red, done faded.</p></div>`;
   const cal = host.querySelector(".cal");
   cal.onclick = e => { const b = e.target.closest("[data-cal]"); if (b) { const v = b.dataset.cal; if (v === "today") state.month = TODAY.slice(0, 7); else { const d = new Date(Date.UTC(y, m - 1 + Number(v), 1)); state.month = d.toISOString().slice(0, 7); } calendarInto(host, { only, rows }); return; }

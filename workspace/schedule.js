@@ -2,7 +2,7 @@
 // This module ties records to the activities they affect, finds what each activity is waiting on (its constraints:
 // open RFIs, submittals not approved, permits not issued, materials not here, requirements not met…), measures the plan
 // against its baseline, and draws the Gantt: bars, baseline, the logic between them, today, and drag to move.
-import { db, esc, dshort, dlong, rec, titleOf, index, linksOf, backlinks, inProject, ctx, isPortfolio, updateMany } from "./core.js";
+import { db, esc, dshort, dlong, fmonth, rec, titleOf, index, linksOf, backlinks, inProject, ctx, isPortfolio, updateMany } from "./core.js";
 import { day, today, late } from "./apps.js";
 import { TODAY } from "./data.js";
 
@@ -57,7 +57,7 @@ export function planPanel(ps) {
   if (!p.acts.length) return `<section class="panel wide plan"><h2>The plan</h2><p class="mut">No activities scheduled for what's in view yet.</p></section>`;
   const fin = p.last, fs = p.finishSlip;
   return `<section class="panel wide plan"><div class="planhead"><h2>The plan</h2><a class="more" href="#/schedule">The schedule →</a></div>
-    <div class="planfacts"><div><small>Finish</small><b>${dshort(fin.finish)}, ${fin.finish.slice(0, 4)}</b><span class="${fs > 0 ? "late" : "ok"}">${fs > 0 ? `${fs} days later than the baseline` : fs < 0 ? `${-fs} days ahead of the baseline` : "on the baseline"}</span></div>
+    <div class="planfacts"><div><small>Finish</small><b>${dshort(fin.finish)}</b><span class="${fs > 0 ? "late" : "ok"}">${fs > 0 ? `${fs} days later than the baseline` : fs < 0 ? `${-fs} days ahead of the baseline` : "on the baseline"}</span></div>
       <div><small>Next milestone</small><b>${next ? esc(next.title) : "none ahead"}</b><span>${next ? `${dshort(next.date)} · in ${dayOf(next.date) - today} days` : ""}</span></div>
       <div><small>Under way</small><b>${p.now.length} activit${p.now.length === 1 ? "y" : "ies"}</b><span>${p.lateStart.length ? `<span class="late">${p.lateStart.length} should have started</span>` : "none late to start"}</span></div>
       <div><small>Held up, next three weeks</small><b class="${p.held.length ? "late" : ""}">${p.held.length}</b><span>waiting on answers, approvals, materials…</span></div></div>
@@ -86,7 +86,7 @@ export function gantt(acts, { from, to, mini = false, zoom } = {}) {
     return `<path d="M${px1} ${y1} H${mid} V${y2} H${px2 - 2}" class="${a.critical && p.critical ? "crit" : ""}${kind === "ss" ? " ss" : ""}" marker-end="url(#ga)"/>`; })).join("");
   return `<div class="gantt2${mini ? " mini" : ""}"><div class="glabels">${mini ? "" : `<div class="gh">Activity</div>`}${rows.map(r => r.head ? `<div class="grow head">${esc((db.projects.find(p => p.id === r.head) || {}).title || r.head)}</div>` : `<div class="grow${r.a.critical ? " crit" : ""}"><a href="#/schedule/${encodeURIComponent(r.a.id)}" title="${esc(r.a.id)}">${esc(r.a.name)}</a>${!mini && waitingOn(r.a.id).length && r.a.pct < 100 ? `<span class="held" title="Waiting on ${waitingOn(r.a.id).length}">⚠ ${waitingOn(r.a.id).length}</span>` : ""}</div>`).join("")}</div>
     <div class="gscroll"${mini ? "" : ` data-today="${Math.max(0, Math.round((today - 14 - t0) * ppd))}"`}><div class="gcanvas" style="width:${mini ? "100%" : W + "px"}" data-t0="${t0}" data-ppd="${ppd || ""}">
-      ${mini ? "" : `<div class="gh">${ticks.map(([m, dt]) => `<span style="left:${x(m)}">${dt.toLocaleDateString("en-CA", { month: "short", ...(z === "weeks" || dt.getUTCMonth() === 0 || ticks[0][0] === m ? { year: "numeric" } : {}), timeZone: "UTC" })}</span>`).join("")}${weekTicks.map(d => `<i style="left:${x(d)}" class="wk"></i>`).join("")}</div>`}
+      ${mini ? "" : `<div class="gh">${ticks.map(([m, dt]) => `<span style="left:${x(m)}">${fmonth(dt)}</span>`).join("")}${weekTicks.map(d => `<i style="left:${x(d)}" class="wk"></i>`).join("")}</div>`}
       <div class="gbody" style="height:${rows.length * RH}px">${ticks.map(([m]) => `<i class="vl" style="left:${x(m)}"></i>`).join("")}
         ${today >= t0 && today <= t1 ? `<i class="now" style="left:${x(today)}" title="Today, ${dlong(TODAY)}"></i>` : ""}
         ${mini ? "" : `<svg class="glinks" width="${W}" height="${rows.length * RH}"><defs><marker id="ga" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8z"/></marker></defs>${arrows}</svg>`}

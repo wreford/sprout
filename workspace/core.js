@@ -9,8 +9,18 @@ export const $ = s => document.querySelector(s);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const money = v => v == null || v === "" ? "—" : (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-CA");
 export const short$ = v => v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + "k" : money(v);
-export const dshort = s => s ? new Date(s + "T12:00:00Z").toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" }) : "—";
-export const dlong = s => s ? new Date(s + "T12:00:00Z").toLocaleDateString("en-CA", { weekday: "short", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : "—";
+// dates are always DDMMMYYYY (19APR2027), times DDMMMYYYY HH:MM on a 24-hour clock, months MMMYYYY
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], two = n => String(n).padStart(2, "0");
+const asDate = s => s instanceof Date ? s : new Date(String(s).length <= 10 ? s + "T12:00:00Z" : String(s).replace(" ", "T") + (/Z|[+-]\d\d:?\d\d$/.test(s) ? "" : "Z"));
+export const fdate = s => { if (!s && s !== 0) return "—"; const d = asDate(s); return isNaN(d) ? String(s) : two(d.getUTCDate()) + MON[d.getUTCMonth()] + d.getUTCFullYear(); };
+export const fmonth = s => { const d = asDate(String(s).length === 7 ? s + "-15" : s); return MON[d.getUTCMonth()] + d.getUTCFullYear(); };
+export const ftime = (d = new Date()) => two(d.getDate()) + MON[d.getMonth()] + d.getFullYear() + " " + two(d.getHours()) + ":" + two(d.getMinutes());
+// a time written earlier as 2026-11-30 20:11 (local), shown the same way
+export const fstamp = s => { const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(s || "")); return m ? `${m[3]}${MON[+m[2] - 1]}${m[1]} ${m[4]}:${m[5]}` : String(s || ""); };
+export const dshort = fdate, dlong = fdate;
+// a date typed as 19APR2027 (or 19 Apr 2027, or 2027-04-19) back to the ISO date the records keep; null if it isn't one
+export function pdate(s) { s = String(s || "").trim().toUpperCase(); if (/^\d{4}-\d\d-\d\d$/.test(s)) return s; const m = /^(\d{1,2})[\s-]?([A-Z]{3})[A-Z]*[\s-,]*(\d{4})$/.exec(s); if (!m) return null; const mi = MON.indexOf(m[2]); if (mi < 0) return null;
+  const d = new Date(Date.UTC(+m[3], mi, +m[1])); return d.getUTCMonth() === mi ? d.toISOString().slice(0, 10) : null; }
 export const DISCLAIMER = "Demonstration only. Not production software: built to show how project information connects. Every project, company, person and number here is fictional.";
 
 // ---------------------------------------------------------------- the records
@@ -210,7 +220,7 @@ function csv(app, rows, cols) {
 // The fields left empty wait under "Add a field"; links are added by id and taken off with ×; minutes gain lines.
 const TITLE_KEYS = ["title", "name", "summary"];
 const titleKey = r => TITLE_KEYS.find(k => k in r) || "title";
-const stamp = () => new Date().toISOString().slice(0, 16).replace("T", " ");
+const stamp = () => ftime();
 const fieldsFor = x => FIELDS_OF[x.data] || (appById[x.app] || {}).fields || [];
 const isEmpty = v => v == null || v === "";
 export function drawer(id, focus) {
@@ -231,7 +241,7 @@ export function drawer(id, focus) {
     <section><h3>Links to</h3>${out.length ? group(out, true) : `<p class="mut small">Nothing yet.</p>`}
       <form class="addlink"><input name="to" list="allids" placeholder="Link to… type an id or a word" aria-label="Link to another record" autocomplete="off"><button class="btn small">Link</button></form></section>
     ${back.length ? `<section><h3>Linked from</h3>${group(back)}</section>` : ""}
-    ${(r.log || []).length ? `<details class="hist"><summary>History <small>(${r.log.length})</small></summary>${r.log.slice().reverse().map(l => `<p class="small"><b>${esc(l.at)}</b> ${esc(l.what)}</p>`).join("")}</details>` : ""}
+    ${(r.log || []).length ? `<details class="hist"><summary>History <small>(${r.log.length})</small></summary>${r.log.slice().reverse().map(l => `<p class="small"><b>${esc(fstamp(l.at))}</b> ${esc(l.what)}</p>`).join("")}</details>` : ""}
     <div class="dfoot"><a class="btn" href="#/${x.app}">All ${esc((app.name || "").toLowerCase())}</a><button class="btn quiet" data-dact="delete">Delete</button></div>
     <datalist id="allids">${[...index.values()].filter(v => v.r.id !== id).map(v => `<option value="${esc(v.r.id)}">${esc(titleOf(v.r)).slice(0, 70)}</option>`).join("")}</datalist>`;
   d.hidden = false; document.body.classList.add("drawer-open");
@@ -259,11 +269,14 @@ function startEdit(x, el) {
   if (f.type === "long") c = `<textarea rows="4">${esc(v)}</textarea>`;
   else if (opts) c = `<select>${(opts.includes(v) || v === "" ? ["", ...opts] : ["", v, ...opts]).map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
   else if (f.type === "project") c = `<select>${db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${pf.id}"${pf.id === v ? " selected" : ""}>${esc(pf.id)} · shared by the portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${p.id}"${p.id === v ? " selected" : ""}>${esc(p.id)} · ${esc(p.title)}</option>`).join("")}</optgroup>`).join("")}</select>`;
-  else c = `<input value="${esc(v)}" type="${f.type === "date" ? "date" : /money|num|pct/.test(f.type) ? "number" : "text"}"${f.type === "pct1" ? ' step="0.05"' : ""}${f.type === "person" ? ' list="people"' : f.type === "ref" ? ' list="allids"' : ""}>`;
+  else if (f.type === "date") c = `<input value="${esc(v ? fdate(v) : "")}" type="text" inputmode="text" placeholder="19APR2027" pattern="\\d{1,2}\\s?[A-Za-z]{3}\\s?\\d{4}" aria-label="${esc(f.label)}, as DDMMMYYYY">`;
+  else c = `<input value="${esc(v)}" type="${/money|num|pct/.test(f.type) ? "number" : "text"}"${f.type === "pct1" ? ' step="0.05"' : ""}${f.type === "person" ? ' list="people"' : f.type === "ref" ? ' list="allids"' : ""}>`;
   el.innerHTML = c + (f.type === "person" ? `<datalist id="people">${people().map(p => `<option value="${esc(p)}">`).join("")}</datalist>` : "");
   const inp = el.querySelector("input, select, textarea"); inp.focus(); if (inp.select && inp.type === "text") inp.select();
   let done = false;
-  const keep = () => { if (done) return; done = true; let nv = inp.value; if (/money|num|pct/.test(f.type)) nv = nv === "" ? "" : Number(nv); else nv = String(nv).trim();
+  const keep = () => { if (done) return; let nv = inp.value; if (/money|num|pct/.test(f.type)) nv = nv === "" ? "" : Number(nv); else nv = String(nv).trim();
+    if (f.type === "date" && nv) { const iso = pdate(nv); if (!iso) { toast(`Write the date as DDMMMYYYY, like 19APR2027`); inp.focus(); return; } nv = iso; }
+    done = true;
     if (item != null) { if (nv === v || nv === "") return drawer(r.id); const items = r.items.map((z, i) => i === +item ? [z[0], nv, z[2]] : z); return setField(x, "items", items, `Minutes: a line changed`); }
     if (String(nv) === String(v)) { drawer(r.id, k); return; }
     setField(x, k, nv, `${f.label}: ${isEmpty(v) ? "—" : v} → ${isEmpty(nv) ? "—" : nv}`, k); };
@@ -345,7 +358,8 @@ export function edit(app) {
   const inp = f => { if (f.type === "long" && f.k !== tk) return `<textarea name="${f.k}" rows="3"></textarea>`;
     if (f.type === "select" || f.type === "status") { const opts = f.options || Object.keys(app.statuses || {}); return `<select name="${f.k}">${["", ...opts].map(o => `<option>${esc(o)}</option>`).join("")}</select>`; }
     if (f.type === "bool") return `<input type="checkbox" name="${f.k}">`;
-    return `<input name="${f.k}" type="${f.type === "date" ? "date" : /money|num|pct/.test(f.type) ? "number" : "text"}"${f.type === "person" ? ' list="people"' : f.type === "ref" ? ' list="allids2"' : ""}${f.k === tk ? " required" : ""}>`; };
+    if (f.type === "date") return `<input name="${f.k}" type="text" placeholder="19APR2027" data-date>`;
+    return `<input name="${f.k}" type="${/money|num|pct/.test(f.type) ? "number" : "text"}"${f.type === "person" ? ' list="people"' : f.type === "ref" ? ' list="allids2"' : ""}${f.k === tk ? " required" : ""}>`; };
   const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
   m.innerHTML = `<form class="in"><h2>New ${esc(app.name.toLowerCase().replace(/s$/, "").replace(/ \(sops\)$/, ""))} <small>${esc(base.id)}</small></h2><p class="demo small">Demonstration only: changes stay in this browser. Everything else can be added on the record.</p>
     ${fields.map(f => `<label><span>${esc(f.k === tk ? f.label : f.label)}</span>${inp(f)}</label>`).join("")}
@@ -354,7 +368,7 @@ export function edit(app) {
   document.body.appendChild(m); m.querySelector("input, select, textarea").focus();
   m.onclick = e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
   m.querySelector("form").onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target), next = { ...base };
-    for (const f of fields) { if (f.type === "bool") next[f.k] = fd.get(f.k) === "on"; else { const v = String(fd.get(f.k) || "").trim(); if (v !== "") next[f.k] = /money|num|pct/.test(f.type) ? Number(v) : v; } }
+    for (const f of fields) { if (f.type === "bool") next[f.k] = fd.get(f.k) === "on"; else { const v = String(fd.get(f.k) || "").trim(); if (v !== "") next[f.k] = /money|num|pct/.test(f.type) ? Number(v) : f.type === "date" ? (pdate(v) || v) : v; } }
     next.log = [{ at: stamp(), what: "Added in this browser" }];
     db[app.data].unshift(next); persist(); reindex(); m.remove(); toast(`${next.id} added`); location.hash = `#/${app.id}/${encodeURIComponent(next.id)}`; };
 }
