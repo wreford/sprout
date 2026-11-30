@@ -1127,15 +1127,16 @@ module : assembly "Pipe-Rack Module"
   -- how it comes apart: the lines lift off the steel
   apart : [explode [spool-a, [0, 1800, 0]], explode [spool-b, [0, 1800, 0]], explode [v-102, [0, 2600, 0]], explode [valve-stem, [0, 2600, 0]], explode [handwheel, [0, 2600, 0]], explode [utility-line, [0, 1500, 0]], explode [tray, [0, 1500, 2500]]]
   -- ===== the schedule: one work area, six crews. Open Schedule in the view's toolbar and drag the day.
+  steel-drawings : engineering-package ["EWP-10.2 rack steel issued for construction", 2027-05-21, passed : true]
   steel-delivered : procurement-package ["steel on site", 2027-06-04, passed : true]
   valve-delivered : procurement-package ["V-102 delivered and inspected", 2027-07-02]
-  footings-poured : package ["CWA-10 rack", 2027-06-01, 2027-06-11, installs : [footings], started : 2027-06-01, finished : 2027-06-10]
-  steel-up : package ["CWA-10 rack", 2027-06-14, 2027-06-25, installs : [steel], after : [footings-poured, steel-delivered], started : 2027-06-14]
-  steam-spools : package ["CWA-10 rack", 2027-06-28, 2027-07-07, installs : [spool-a, spool-b], after : [steel-up]]
-  valve-in : package ["CWA-10 rack", 2027-07-08, 2027-07-09, installs : [v-102, valve-stem, handwheel], after : [steam-spools, valve-delivered], room : 800]
-  utility-in : package ["CWA-10 rack", 2027-07-01, 2027-07-07, installs : [utility-line], after : [steel-up]]
-  tray-in : package ["CWA-10 rack", 2027-07-05, 2027-07-09, installs : [tray], after : [steel-up]]
-  pressure-test : package ["CWA-10 rack", 2027-07-12, 2027-07-13, after : [valve-in, utility-in]]
+  footings-poured : package ["CWA-10 rack", 2027-06-01, 2027-06-11, installs : [footings], started : 2027-06-01, finished : 2027-06-10, construction-package : "CWP-10.1 civil", crew : "concrete", crew-size : 5]
+  steel-up : package ["CWA-10 rack", 2027-06-14, 2027-06-25, installs : [steel], after : [footings-poured, steel-delivered, steel-drawings], started : 2027-06-14, construction-package : "CWP-10.2 structural steel", crew : "ironworkers", crew-size : 6]
+  steam-spools : package ["CWA-10 rack", 2027-06-28, 2027-07-07, installs : [spool-a, spool-b], after : [steel-up], construction-package : "CWP-10.3 piping", crew : "pipefitters", crew-size : 4]
+  valve-in : package ["CWA-10 rack", 2027-07-08, 2027-07-09, installs : [v-102, valve-stem, handwheel], after : [steam-spools, valve-delivered], room : 800, construction-package : "CWP-10.3 piping", crew : "pipefitters", crew-size : 3]
+  utility-in : package ["CWA-10 rack", 2027-07-01, 2027-07-07, installs : [utility-line], after : [steel-up], construction-package : "CWP-10.3 piping", crew : "pipefitters", crew-size : 2]
+  tray-in : package ["CWA-10 rack", 2027-07-05, 2027-07-09, installs : [tray], after : [steel-up], construction-package : "CWP-10.4 electrical", crew : "electricians", crew-size : 3]
+  pressure-test : package ["CWA-10 rack", 2027-07-12, 2027-07-13, after : [valve-in, utility-in], construction-package : "CWP-10.3 piping", crew : "pipefitters", crew-size : 2]
 `;
 
 const ARM = `-- A robot arm: a turntable, a shoulder, an elbow, a wrist and a two-finger grip.
