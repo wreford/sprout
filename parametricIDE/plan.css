@@ -249,3 +249,53 @@ p.note{background:#fff;border-radius:10px;padding:8px 10px;margin:4px 0;font-siz
 .laytbl select{font:inherit}.chk{display:inline-flex;gap:4px;align-items:center;margin:2px 10px 2px 0;white-space:nowrap}
 body.dark .laybar{background:#2b2410;border-color:#f2a60044}body.dark .bigcodebox,body.dark .bigclock{background:#262626;color:#eee}
 @media (max-width:900px){.host .side{zoom:1}}
+
+/* ---------- the phone on site: gloves, sun, one hand, a dark trailer */
+/* the link to the room, in the header: a green dot when all is well, words when it isn't */
+.conn{display:inline-flex;align-items:center;gap:6px;font:700 12.5px var(--sans);border-radius:999px;padding:4px 10px;white-space:nowrap;background:#ffffff1f;color:#fff}
+.conn i{width:9px;height:9px;border-radius:50%;background:#f2a600;flex:none}
+.conn.live{padding:4px}.conn.live i{background:#2ecc71;box-shadow:0 0 0 3px #2ecc7133}
+/* anything but live takes a line of its own under the name, across the header, so the words fit beside nothing */
+.phone header{flex-wrap:wrap}.conn:not(.live){order:9;flex-basis:100%;justify-content:center;border-radius:10px;padding:6px 10px;font-size:14px}
+.conn.reconnecting i,.conn.connecting i{animation:blink 1s steps(2) infinite}
+.conn.offline,.conn.lost{background:#ec4647;color:#fff}.conn.offline i,.conn.lost i{background:#fff}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.conn i{animation:none!important}.act[data-swipe]{transition:none}}
+.lostp{background:#fdecec;color:#7d1715;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+/* fingers, often gloved: everything that can be tapped is at least 44px tall, and far enough from its neighbours */
+.phone .chip{min-height:44px;padding:9px 14px;font-size:15px}.phone .chip.half{padding:9px 12px;min-width:44px}
+.phone .chips{gap:8px}
+.phone .phelp{width:44px;height:44px;font-size:18px;flex:none}
+.phone .linkish{padding:10px 4px;margin:-10px 0;color:#9cc4ff}
+.phone .creact button{min-height:44px;min-width:52px}
+.phone .act.clear .btn{min-height:44px;margin-top:4px}
+/* the dock: the reactions scroll sideways on a narrow phone rather than squeezing I'm ready into two lines, which sits
+   at the right, under the thumb */
+.dock .reacts{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dock .reacts::-webkit-scrollbar{display:none}
+.dock .reacts button{min-width:44px;min-height:44px;flex:none}
+.dock .ready{flex:0 0 auto;min-width:118px;min-height:52px;white-space:nowrap}
+/* a long press on − or + counts on; it doesn't select the number or open the phone's menu */
+.step,.step button,.dock,.act[data-swipe]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.step button{touch-action:manipulation}.step button:disabled{opacity:.35}
+.phone button{touch-action:manipulation}
+/* a card swiped far enough says which way it will go before it is let go */
+.act.toyes{box-shadow:inset 0 0 0 3px var(--ok)}.act.tono{box-shadow:inset 0 0 0 3px var(--crit)}
+.phone :focus-visible{outline:3px solid #257de0;outline-offset:2px}
+.phone header{padding-top:calc(12px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+/* dark: the phone follows the phone's own setting; the dark buttons and pale banners of the light page would vanish or glare */
+@media (prefers-color-scheme:dark){
+  .phone .btn{background:#232323;color:#eee;border-color:#ffffff33}
+  .phone .btn.main{background:#f2f2f2;color:#141414;border-color:#f2f2f2}
+  .phone .holdbanner,.phone .lostp{background:#4a2222;color:#ffd0d0}
+  .phone .lockp{background:#3a2f10;color:#ffe7a6}
+  .phone .pausep{background:#2b2b2b;color:#fff}
+  .phone .chip.warn{background:#3a2f10;border-color:#f2a60066;color:#ffe7a6}.phone .chip.warn.on{background:#f2a600;color:#141414}
+  .phone .chips.sugg .chip{background:#1d2a3a}
+  .phone .act{border-left-color:#5a9be8}.phone .act.crit{border-left-color:var(--crit)}.phone .act.clear{border-left-color:var(--warn)}
+  .phone .prom button.yes.on{background:var(--ok);color:#fff}.phone .prom button.no.on{background:var(--crit);color:#fff}
+  .phone .verdict.late{background:#4a2222;color:#ffd0d0}
+  .phone .mini span{color:#aaa}
+  .phone .step b{color:#eee}
+  body:has(.phone) #toast{background:#f2f2f2;color:#141414}
+  html:has(.phone){background:#161616}
+}
