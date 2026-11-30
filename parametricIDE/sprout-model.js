@@ -167,6 +167,13 @@ approve-clash : [a b why | [clash-ok : a, b : b, why : why]]
 -- a saved viewpoint with a note (Navisworks' viewpoints and comments): where the eye is, what it looks at, how much
 -- it takes in (the height of the view, in mm)
 viewpoint : [name look from size : 1000 note : false | [viewpoint : name, look : look, from : from, size : size, note : note]]
+-- a label: words that float in the view and always face you (a chart's title, a room's name, a note on site). at is
+-- where it stands, [x, y, z] in mm, y up; size is the height of its letters in mm; colour, left out, is the view's
+-- ink (dark on a light backdrop, light on a dark one, as is a colour that would vanish into the backdrop). anchor
+-- says which part of the words sits on the point:
+-- "centre", "left" (they start there), "right" (they end there), "bottom" (they stand on it) or "top" (they hang
+-- under it). It is written at the top level or in an assembly, and it can't be picked: it says, it isn't built.
+label : [text at size : 300 colour : false anchor : "centre" | [label : text, at : at, size : size, colour : colour, anchor : anchor]]
 -- a milestone: a moment the plan reaches (roof on, energized), its day worked out from what it follows; a diamond
 milestone : [area after : [] due : false not-before : false owner : false committed : false not-committed : false | [package : area, start : false, finish : false, days : 1, after : after, due : due, not-before : not-before, milestone : true, installs : [], started : false, finished : false, room : 500, fastest : false, slowest : false, construction-package : false, crew : false, crew-size : 1, cost : false, hours : false, owner : owner, committed : committed, not-committed : not-committed]]
 -- the working calendar: Monday to Friday, less the holidays listed: calendar [[2027-07-01, 2027-08-02]]; week : 6
@@ -696,6 +703,9 @@ export function buildSprout(src, api0) {
         const lo = field(v, "low"), hi = field(v, "high"), src = field(v, "source");
         P.price = { low: typeof lo === "number" ? Math.min(lo, rate) : rate, high: typeof hi === "number" ? Math.max(hi, rate) : rate, source: typeof src === "string" ? src : null, rate, unit, density: typeof density === "number" ? density : null, thickness: typeof thick === "number" && thick > 0 ? thick : null, count: typeof count === "number" && count > 0 ? count : 1, line: fline, name: fname }; continue;
       }
+      // a label belongs to the model as a whole, where its point is in the model's millimetres, not to a part that may
+      // be added many times over
+      if (field(v, "label") !== undefined && field(v, "anchor") !== undefined) { hint(fline, "a label goes at the top level or in the assembly, not in a part, so this one isn't shown"); continue; }
       api.setLine(fline);
       // a field holds a feature, a list of them (made in a loop), or something else (a number, a helper, false)
       const list = field(v, "feature") ? [v] : isList(v) ? parts(v).filter(x => field(x, "feature")) : [];
@@ -747,6 +757,22 @@ export function buildSprout(src, api0) {
       passed: p === true ? "checked, passed" : p === false ? "checked, failed" : CHECK_STATUSES.includes(p) ? p : "not checked", note: str(field(v, "note")), line });
   };
   const show = x => typeof x === "number" ? String(Math.round(x * 1000) / 1000) : String(x);
+  // labels: words floating in the view, from the top level or an assembly. Words that aren't text, or a point that
+  // isn't one, stop the build like any other input; a size, anchor or colour that can't be used is said on the line,
+  // and the label is drawn the plain way
+  const labels = [], ANCHORS = ["centre", "left", "right", "top", "bottom"];
+  const addLabel = (code, v, line) => {
+    const t = field(v, "label");
+    if (typeof t !== "string" && typeof t !== "number") throw new Error(`a label's words go in quotes: label ["People on site", [0, 3000, 0]], not ${t === false || t === undefined ? "nothing" : describe(t)}`);
+    const at = point(field(v, "at"), 3, "where the label stands");
+    let size = field(v, "size"), anchor = field(v, "anchor");
+    const ink = field(v, "colour"), given = ink !== false && ink !== undefined, hex = given ? colour(ink) : null, ok = !!hex && /^#[0-9a-f]{3,8}$/i.test(hex);
+    if (typeof size !== "number" || !isFinite(size) || size <= 0) { hint(line, `size is the height of the letters in mm, a number more than 0, not ${describe(size)}: drawn at 300`); size = 300; }
+    if (anchor === "center") anchor = "centre";
+    if (typeof anchor !== "string" || !ANCHORS.includes(anchor)) { const near = typeof anchor === "string" && nearestWord(anchor, ANCHORS); hint(line, `anchor : ${describe(anchor)} isn't one of ${ANCHORS.map(x => `"${x}"`).join(", ")}, so it is drawn from the centre${near ? `: did you mean "${near}"?` : ""}`); anchor = "centre"; }
+    if (given && !ok) hint(line, `colour should be a colour, like #1c1f24, not ${describe(ink)}: drawn in the view's ink`);
+    labels.push({ name: code, text: String(t), at, size, colour: ok ? hex : null, anchor, line });
+  };
   const compare = (name, sa, sb, whoA, whoB, line) => {
     if (!sa && !sb) return;
     for (const k of new Set([...Object.keys(sa || {}), ...Object.keys(sb || {})])) {
@@ -896,6 +922,7 @@ export function buildSprout(src, api0) {
           } else if (field(v, "explode") !== undefined) {
             const c = comps.get(field(field(v, "explode"), "component-id")); if (!c) throw new Error("explode takes a component added above");
             A.explodes.push({ component: c.name, by: point(field(v, "by"), 3, "how far it moves"), code, line: fline });
+          } else if (field(v, "label") !== undefined && field(v, "anchor") !== undefined) { addLabel(code, v, fline);
           } else if (field(v, "kept") !== undefined) {
             counterOf.set(v, code); A.counters.push({ name: code, start: num(field(v, "kept"), "a counter's start"), line: fline });
           } else if (field(v, "event")) {
@@ -932,6 +959,11 @@ export function buildSprout(src, api0) {
     else if (field(v, "requirement") !== undefined && field(v, "what") !== undefined) addRequirement(k, v, lineOfTop(k), null);
     else if (isList(v)) parts(v).forEach((x, i) => { if (field(x, "check") !== undefined) addCheck(`${k} ${i + 1}`, x, lineOfTop(k)); else if (field(x, "requirement") !== undefined && field(x, "what") !== undefined) addRequirement(`${k} ${i + 1}`, x, lineOfTop(k), null); });
   }
+  // labels written at the top level, singly or in a list (made in a loop)
+  for (const [k, v] of fileFields) {
+    const items = isList(v) ? parts(v) : [v], many = items.length > 1;
+    items.forEach((x, i) => { if (field(x, "label") !== undefined && field(x, "anchor") !== undefined) { try { addLabel(many ? `${k} ${i + 1}` : k, x, lineOfTop(k)); } catch (e) { e.line = e.line || lineOfTop(k); e.message = `${k}: ${e.message}`; throw e; } } });
+  }
   // the model's own light, if it sets one: the first top-level value made by the word light
   const lit = [...fileFields].map(([, v]) => v).find(v => field(v, "light") === "sun"), paint = lit && colour(field(lit, "colour")), power = lit && field(lit, "strength");
   const light = lit ? { height: num(field(lit, "height"), "the light's height"), around: num(field(lit, "around"), "the light's around"), colour: paint || null, strength: typeof power === "number" && power > 0 ? power : null, shadows: field(lit, "shadows") !== false } : null;
@@ -967,7 +999,7 @@ export function buildSprout(src, api0) {
   // requirements are found by id: two of one id can't be told apart, and a from that names no id traces to nothing
   const reqIds = new Map(); for (const r of requirements) { const first = reqIds.get(r.id); if (first) hint(r.line, `${r.id} is also the id of ${first.name}${first.line ? ` (line ${first.line})` : ""}: give each requirement its own`); else reqIds.set(r.id, r); }
   for (const r of requirements) if (r.from && !reqIds.has(r.from)) { const near = nearestWord(r.from, [...reqIds.keys()]); hint(r.line, `from : "${r.from}" is no requirement's id${near ? `: did you mean "${near}"?` : ""}`); }
-  return { values, names, notes, light, checks, requirements, hints, estimate, changes, anchor, viewpoints, storeys, boundary, authorities, decisions, actions, sessions };
+  return { values, names, notes, light, checks, requirements, hints, estimate, changes, anchor, viewpoints, storeys, boundary, authorities, decisions, actions, sessions, labels };
 
   // a driver: [low, likely, high] times, on a list of package names (null: all of them)
   function driverOf(v, name, on) {

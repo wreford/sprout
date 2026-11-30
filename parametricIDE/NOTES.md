@@ -261,6 +261,34 @@ sky fading to pale at the horizon, a high sun with hard shadows, flat poster col
 still film grain. Work areas take a summer palette (water blue, coral, sun yellow, mint, lilac, orange). The earlier
 rule that the interface is grayscale gives way where the style guide calls for colour; the chrome stays quiet.
 
+The chrome's palette: cyan for actions (on white, the darker #007a8f, so it reads; on the dark chrome, #3ad7ea),
+pink as the brand's accent, cool greys for everything else, red only for a problem. The logo is a white "xtrůd" with a
+cyan ring. The one main button on a screen, a panel or a dialog (Record decision, the IFC export, the QuickStart's
+Next) is cyan, never black. Words before codes: Model tree, not FeatureManager; mm · g · s, with MMGS in its tip;
+Level of development before LOD. Codes an industry reads every day (P50, P80, IFC, CPM) stay, said in full nearby.
+
+## First visit (30 November)
+
+A first visit gets a small card, Welcome to Xtrůd, with three ways in: the walkthrough, a job of your own (QuickStart)
+and Look around. What's new is for those who have been before: it shows once per release, never on a first visit, and
+never in the hidden frame that takes the workspace's chart pictures (?render).
+
+## The schedule is the plan (the owner, 30 November: "I need everything to be more schedule focused")
+
+The schedule is not a report on the model: it is the plan, and the model is what it builds. So it is never more than a
+click away. On the Design screen the status bar carries a chip, Finish May 3, 2027 · 5 critical (red when work is
+behind), and a click on it opens the Gantt under the model (J does the same; the Schedule screen is one click from any
+screen). A component says which activity installs it and when, critical or not: in the status bar when it is selected,
+and in the tip when the pointer is over it. The site offices, the featured model, open with their Gantt under the model
+on a desktop (not on a first visit, when the welcome card has the room, and not on a phone). Their comments and the
+help (Where is the schedule?) say the same.
+
+## On a phone
+
+The screens are one row and a screen's own views (Estimate, Monte Carlo...) a second row under it; tiles go two to a
+row so a dollar figure fits; the Schedule screen and the model alone fill the phone rather than stopping half way down.
+The status bar drops "Editing Assembly" for the requirements and the rebuild time.
+
 ## Language
 
 Canadian English (the owner, 30 November): math, not maths; dollars, not pounds; aluminum; program; yard, not
@@ -484,3 +512,20 @@ activity is a package, its cost is the estimate's line, its risk is the register
 
 Not yet: resource levelling (over-allocation is shown, not moved), redline drawing on viewpoints, ARM's workflow
 (approvals, notifications), Cleopatra's multi-currency.
+
+## Labels: words in the view (30 November, for the workspace's 3D charts)
+
+`title : label ["People on site", [x, y, z], size : 600, colour : #1c1f24, anchor : "bottom"]` puts words in the model
+that always face the eye: a chart's title and axis words, a room's name, a note on site. It is written at the top level
+or in an assembly (in a list too, or made in a loop); in a part it is said to belong outside, since a part can be added
+many times. The point is in the model's millimetres, Y up; `size` is the height of a line of letters in mm (300 when
+left out); `colour` is left out for the view's ink, dark on a light backdrop and light on a dark one (a colour that
+would vanish into the backdrop is drawn in the ink too); `anchor` says which part of the words sits on the point:
+`"centre"` (the default), `"left"`, `"right"`, `"top"` (they hang under it) or `"bottom"` (they stand on it).
+
+In the view (view.js, `setLabels`) each label is a sprite with a canvas texture, drawn large with a soft halo in the
+backdrop's tone, over everything (no depth test), so it reads from any side. It can't be clicked or hovered and doesn't
+move the ground or a section, but a fit and a still frame it, so no label is cut off. Labels are in stills and clips
+(the workspace's chart pictures are stills), and are drawn again when the backdrop turns dark or light, a still's own
+backdrop included. Words that aren't text, or a point that isn't one, stop the build on the line; a size, anchor or
+colour that can't be used is a hint on the line, and the label is drawn the plain way.

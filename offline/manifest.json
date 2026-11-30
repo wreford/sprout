@@ -1,6 +1,6 @@
 {
- "built": "2026-11-30T23:07:20.988Z",
- "bundleHash": "54e659868fa2df98",
+ "built": "2026-11-30T23:07:33.778Z",
+ "bundleHash": "d3acc8bfb3c2f543",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -645,7 +645,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 18420
+   "size": 18235
   },
   {
    "path": "offline/site.js",
@@ -657,7 +657,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 509435
+   "size": 515598
   },
   {
    "path": "parametricIDE/bim.js",
@@ -665,7 +665,7 @@
   },
   {
    "path": "parametricIDE/cad.js",
-   "size": 75895
+   "size": 75938
   },
   {
    "path": "parametricIDE/custom.js",
@@ -721,7 +721,7 @@
   },
   {
    "path": "parametricIDE/index.html",
-   "size": 31636
+   "size": 31647
   },
   {
    "path": "parametricIDE/layers.html",
@@ -729,11 +729,11 @@
   },
   {
    "path": "parametricIDE/models.js",
-   "size": 140885
+   "size": 142264
   },
   {
    "path": "parametricIDE/outside.js",
-   "size": 9561
+   "size": 9573
   },
   {
    "path": "parametricIDE/parts-library.js",
@@ -741,7 +741,7 @@
   },
   {
    "path": "parametricIDE/pide.css",
-   "size": 88050
+   "size": 90840
   },
   {
    "path": "parametricIDE/plan-core.js",
@@ -801,7 +801,7 @@
   },
   {
    "path": "parametricIDE/sprout-model.js",
-   "size": 107659
+   "size": 111078
   },
   {
    "path": "parametricIDE/stress/northshore-model.js",
@@ -833,7 +833,7 @@
   },
   {
    "path": "parametricIDE/view.js",
-   "size": 85813
+   "size": 90368
   },
   {
    "path": "parametricIDE/walk.js",

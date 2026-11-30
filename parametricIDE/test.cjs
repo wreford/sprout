@@ -2002,6 +2002,42 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await page.evaluate(() => { localStorage.removeItem("pide.code.blank"); PIDE.openDoc("blank"); });
   }
 
+  // ------------------------------------------------------------------ labels: words floating in the view
+  console.log("labels");
+  // the chart example has a title and a label under each column; they come out in a still (the workspace's picture),
+  // they can't be picked, a fit leaves them in, and a label written wrong says so on its line
+  const lab = await page.evaluate(async () => {
+    localStorage.removeItem("pide.chart"); localStorage.removeItem("pide.code.chart"); PIDE.openDoc("chart"); await new Promise(r => setTimeout(r, 600));
+    const m = PIDE.model, v = PIDE.view, out = { broken: !!PIDE.broken, labels: m.labels.map(l => l.text), title: m.labels.find(l => l.name === "title"), hints: m.hints.length };
+    v.view("iso"); await new Promise(r => setTimeout(r, 900));
+    // a still with the labels and one without: the title's pixels differ where it stands
+    const px = async () => { const b = await v.still({ w: 640, h: 360, samples: 2, backdrop: "white", vignette: false, shadow: false }), img = await createImageBitmap(b), c = new OffscreenCanvas(640, 360), g = c.getContext("2d"); g.drawImage(img, 0, 0); return g.getImageData(0, 0, 640, 360).data; };
+    const shown = on => v.labelsG.children.forEach(s => { s.material.visible = on; });
+    const withLabels = await px(); shown(false); const without = await px(); shown(true);
+    let differ = 0; for (let i = 0; i < withLabels.length; i += 4) if (Math.abs(withLabels[i] - without[i]) + Math.abs(withLabels[i + 1] - without[i + 1]) + Math.abs(withLabels[i + 2] - without[i + 2]) > 60) differ++;
+    out.differ = differ; out.sprites = v.labelsG.children.length;
+    // the title's sprite stands where the code says, as many mm high as its size (and a little more, for its halo)
+    const t = v.labelsG.children.find(s => s.userData.label.name === "title"); out.at = t.position.toArray(); out.high = t.scale.y;
+    // a click on the title (drawn over the bars) picks no label; a fit frames the title too
+    const r = v.renderer.domElement.getBoundingClientRect(), p = t.position.clone().project(v.camera), hit = v._hit({ clientX: r.left + (p.x + 1) / 2 * r.width, clientY: r.top + (1 - p.y) / 2 * r.height });
+    out.picked = hit ? hit.body.key : null;
+    v.fit(false); await new Promise(r => setTimeout(r, 100)); const q = t.position.clone().project(v.camera); out.inView = Math.abs(q.x) < 1 && Math.abs(q.y) < 1;
+    // wrong inputs: an anchor misspelt and a size of 0 are said on the line, a label with no words stops the build
+    PIDE.setCode("a : part \"A\"\n  b : block [[0, 0, 0], [100, 100, 100]]\nhere : label [\"Hello\", [0, 200, 0], size : 0, anchor : \"lefft\"]\nboth : [label [\"one\", [0, 0, 0]], label [\"two\", [100, 0, 0], colour : #2563eb]]");
+    out.soft = PIDE.model.hints.filter(h => h.line === 3).map(h => h.text); out.top = PIDE.model.labels.map(l => `${l.name}:${l.text}:${l.anchor}:${l.size}:${l.colour}`);
+    PIDE.setCode("a : part \"A\"\n  b : block [[0, 0, 0], [100, 100, 100]]\n  note : label [\"in a part\", [0, 0, 0]]");
+    out.inPart = PIDE.model.hints.some(h => h.line === 3 && /not in a part/.test(h.text)) && !PIDE.model.labels.length && !PIDE.broken;
+    PIDE.setCode("a : part \"A\"\n  b : block [[0, 0, 0], [100, 100, 100]]\nhere : label [[0, 200, 0]]");
+    out.hard = PIDE.broken ? [PIDE.broken.line, String(PIDE.broken.message)] : null;
+    localStorage.removeItem("pide.code.chart"); return out;
+  });
+  ok(!lab.broken && lab.labels.join() === "People on site,Apr,Aug,Dec,Riverside Tower,Northshore campus" && !lab.hints && lab.sprites === 6 && lab.title.size === 480 && lab.title.anchor === "bottom" && lab.title.colour === "#1c1f24",
+    `labels: the chart example has a title and its columns and rows labelled (${lab.labels.join(", ")})`);
+  ok(lab.differ > 300 && lab.at.join() === lab.title.at.join() && lab.high > 480 && lab.high < 480 * 2 && !lab.picked && lab.inView,
+    `labels: a still has them in it (${lab.differ} pixels differ without them), the title is ${Math.round(lab.high)} mm high with its halo, a click on it picks nothing, a fit keeps it in view`);
+  ok(lab.soft.some(t => /size is the height/.test(t)) && lab.soft.some(t => /did you mean "left"/.test(t)) && lab.top.join() === "here:Hello:centre:300:null,both 1:one:centre:300:null,both 2:two:centre:300:#2563eb" && lab.hard && lab.hard[0] === 3 && /label's words go in quotes/.test(lab.hard[1]) && lab.inPart,
+    `labels: a wrong size or anchor is said on its line (${lab.soft.join("; ")}), a list of labels makes each, one in a part is said to belong outside it, and one with no words stops the build on its line (${lab.hard && lab.hard[1]})`);
+
   // ------------------------------------------------------------------ a phone
   console.log("phone");
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

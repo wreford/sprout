@@ -85,10 +85,10 @@ function tableToSprout(path, name, t) {
 // what each export leaves behind, said the same way
 export const EXPORT_LOSSES = {
   stl: "STL keeps only triangles: no parameters, no names, no colours, no assembly, no units (millimetres assumed)",
-  parts: "One STL per part: triangles only; how the parts go together is lost",
+  parts: "keeps one STL per part, triangles only: how the parts go together is lost",
   obj: "OBJ keeps triangles and part names: no parameters, no mates, colours only as plain materials",
   usdz: "USDZ keeps meshes, colours and the scene: no parameters, no schedule, no costs",
-  png: "A picture: nothing in it can be measured or changed",
+  png: "keeps a picture: nothing in it can be measured or changed",
   numbers: "CSV keeps the numbers as text in cells: no formulas, no ranges, no sources",
   xer: "XER keeps activities, links, dates and costs: not the geometry, the ranges, the drivers or the risks",
   "schedule-csv": "CSV keeps the activities' dates and costs: no links, no ranges, no geometry",

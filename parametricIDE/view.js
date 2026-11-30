@@ -353,7 +353,7 @@ export class Viewport {
   _enterCapture(w, h, { backdrop = this.look.backdrop, transparent = false, shadow = true, edges = this.look.finish === "blueprint", fill = 1.12 } = {}) {
     const keep = { w: this.w, h: this.h, inset: this.inset, insetRight: this.insetRight, ratio: this.renderer.getPixelRatio(), look: { ...this.look }, half: this.half, zoom: this.camera.zoom,
       target: this.controls.target.clone(), pos: this.camera.position.clone(), shown: [this.grid, this.origin, this.overlay, this.sketches, this.onion].map(o => o.visible), dims: this.dimEls.map(d => d.el.style.display), edges: this.bodies.map(b => b.edges.visible), marks: this._marks(true).map(o => [o, o.visible]) };
-    this.cap = keep; this.tw = null; this.controls.enabled = false;
+    this.cap = keep; keep.backdrop = backdrop; this._relabel(); this.tw = null; this.controls.enabled = false;
     for (const [o] of keep.marks) o.visible = false;   // a product shot has no measuring dots in it (a schedule's boxes stay: they are the point of one)
     for (const el of [this.measureEl, this.cogEl]) if (el) el.style.visibility = "hidden";
     for (const o of [this.grid, this.origin, this.overlay, this.sketches, this.onion]) o.visible = false;
@@ -381,7 +381,7 @@ export class Viewport {
     this.renderer.setPixelRatio(k.ratio); this.renderer.domElement.classList.remove("capturing");
     this.inset = k.inset; this.insetRight = k.insetRight; this.controls.enabled = true;
     this.half = k.half; this.camera.zoom = k.zoom; this.controls.target.copy(k.target); this.camera.position.copy(k.pos); this.camera.lookAt(k.target);
-    this.resize(); this._groundDirty = true;
+    this.resize(); this._groundDirty = true; this._relabel();
   }
   async still({ w = 3840, h = 2160, samples = 64, backdrop, transparent = false, vignette = true, shadow = true, caption = "", onProgress = () => {} } = {}) {
     this._enterCapture(w, h, { backdrop, transparent, shadow });
@@ -626,6 +626,47 @@ export class Viewport {
     this.setStyle(this.style); this._groundDirty = true; this._applySection(); this._sizeGrid();
     if (this.look.finish === "blueprint") for (const b of this.bodies) b.edges.material.color.setHex(PRINT.edge);
   }
+  // ---- labels: words that float in the model and always face the eye (the word label). Each is drawn once onto a
+  // canvas, large, with a soft halo of the backdrop's opposite so it reads on light and dark alike, and shown as a
+  // sprite its own size in mm. They are drawn over everything, can't be picked, and are in stills and clips.
+  setLabels(list = []) {
+    if (!this.labelsG) { this.labelsG = new THREE.Group(); this.labelsG.renderOrder = 12; this.scene.add(this.labelsG); }
+    const g = this.labelsG, dark = this._darkBackdrop(), old = new Map(g.children.map(s => [s.userData.key, s])), keep = new Set();
+    for (const l of list) {
+      const key = JSON.stringify([l.text, l.colour, l.anchor, dark]);
+      let s = old.get(key); if (s && keep.has(s)) s = null;
+      if (!s) { s = new THREE.Sprite(new THREE.SpriteMaterial({ depthTest: false, depthWrite: false, transparent: true, toneMapped: false })); s.renderOrder = 12; s.userData.key = key; this._paintLabel(s, l, dark); g.add(s); }
+      keep.add(s); s.userData.label = l; s.position.set(...l.at); s.scale.set(s.userData.aspect * s.userData.em * l.size, s.userData.em * l.size, 1);
+    }
+    for (const s of [...g.children]) if (!keep.has(s)) { g.remove(s); s.material.map.dispose(); s.material.dispose(); }
+    this.labelDark = dark;
+  }
+  _darkBackdrop(name = (this.cap && this.cap.backdrop) || this.look.backdrop) { return ["dark", "night", "blueprint"].includes(name); }
+  // the words onto a canvas: ink and a halo, measured so the sprite's centre can sit at the anchor
+  _paintLabel(s, l, dark) {
+    const c = document.createElement("canvas"), g = c.getContext("2d"), font = px => `600 ${px}px Inter, -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif`;
+    let px = 112; g.font = font(px); let tw = g.measureText(l.text).width;
+    if (tw > 3600) { px = Math.max(24, Math.floor(px * 3600 / tw)); g.font = font(px); tw = g.measureText(l.text).width; }
+    const pad = Math.ceil(px * 0.2), lineH = Math.ceil(px * 1.2);
+    c.width = Math.max(2, Math.ceil(tw) + 2 * pad); c.height = lineH + 2 * pad;
+    // the ink: the label's own colour, unless it would all but vanish into the backdrop (dark grey on the dark
+    // backdrop), when the view's ink is used instead; the halo is the backdrop's own tone, so it parts the words from
+    // the parts behind them without outlining them
+    const plain = dark ? "#f2f4f7" : "#1c1f24", lum = hex => { const c = new THREE.Color(hex); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; };
+    const back = dark ? 0.015 : 0.9, own = l.colour && lum(l.colour), ink = l.colour && (Math.max(own, back) + 0.05) / (Math.min(own, back) + 0.05) >= 2 ? l.colour : plain;
+    const y = c.height / 2 + px * 0.04;
+    g.font = font(px); g.textAlign = "left"; g.textBaseline = "middle"; g.lineJoin = "round";
+    g.lineWidth = px * 0.16; g.strokeStyle = dark ? "rgba(14,16,20,0.55)" : "rgba(255,255,255,0.8)";
+    g.shadowColor = dark ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.9)"; g.shadowBlur = px * 0.12;
+    g.strokeText(l.text, pad, y); g.shadowBlur = 0; g.fillStyle = ink; g.fillText(l.text, pad, y);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; s.material.map = t; s.material.needsUpdate = true;
+    // size is the height of a line of letters: the canvas is that much taller, with the halo's room round it
+    s.userData.em = c.height / px; s.userData.aspect = c.width / c.height;
+    const ax = pad / c.width, ay = pad / c.height;
+    s.center.set(l.anchor === "left" ? ax : l.anchor === "right" ? 1 - ax : 0.5, l.anchor === "bottom" ? ay : l.anchor === "top" ? 1 - ay : 0.5);
+  }
+  // the backdrop the labels are drawn for changed (the Look panel, or a still on another backdrop): drawn again
+  _relabel() { if (this.labelsG && this.labelsG.children.length && this._darkBackdrop() !== this.labelDark) this.setLabels(this.labelsG.children.map(s => s.userData.label).filter(Boolean)); }
   place(key, m) { const b = this.bodies.find(x => x.key === key); if (b) { b.place = m; b.obj.matrix.copy(matrixOf(m)); b.obj.matrixWorldNeedsUpdate = true; this._groundDirty = true; } }
   // ---- section view: a plane cuts the model; what it cuts shows as solid section colour. The plane sits at `at`
   // (0..1) across the model's box along the axis and keeps the low side, or the high side with flip.
@@ -696,6 +737,7 @@ export class Viewport {
     this.el.parentElement.style.background = (BACKDROPS[L.backdrop] || BACKDROPS.studio).css;
     this.el.parentElement.classList.toggle("grain", !!L.grain);   // lo-fi: a faint film grain over the picture
     this.el.parentElement.classList.toggle("darkBg", L.backdrop === "dark" || L.backdrop === "night" || L.backdrop === "blueprint");
+    this._relabel();
     this.grid.visible = L.grid; this.origin.visible = L.grid;
     // the sun. As drawn by default the key light rides with the camera and the sun only casts the ground's shadow. Give
     // the sun a direction (look.sun: degrees round from Z, degrees up) or ask for shadows on the model (look.selfShadow)
@@ -828,6 +870,11 @@ export class Viewport {
     for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
       const p = new THREE.Vector3(x, y, z), u = p.dot(right), v = p.dot(up);
       lo[0] = Math.min(lo[0], u); hi[0] = Math.max(hi[0], u); lo[1] = Math.min(lo[1], v); hi[1] = Math.max(hi[1], v);
+    }
+    // labels face the eye, so each takes up its own width and height round its anchor, whichever way the view looks
+    if (this.labelsG && this.labelsG.visible) for (const l of this.labelsG.children) {
+      const u = l.position.dot(right), v = l.position.dot(up), w = l.scale.x, h = l.scale.y, cx = l.center.x, cy = l.center.y;
+      lo[0] = Math.min(lo[0], u - cx * w); hi[0] = Math.max(hi[0], u + (1 - cx) * w); lo[1] = Math.min(lo[1], v - cy * h); hi[1] = Math.max(hi[1], v + (1 - cy) * h);
     }
     const c = bb.getCenter(new THREE.Vector3()), mid = right.clone().multiplyScalar((lo[0] + hi[0]) / 2 - c.dot(right)).add(up.clone().multiplyScalar((lo[1] + hi[1]) / 2 - c.dot(up))).add(c);
     const room = Math.max(0.2, (this.w - (this.inset || 0) - (this.insetRight || 0)) / this.h);

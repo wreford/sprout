@@ -36,6 +36,8 @@ const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const icon = k => ICONS[k] || ICONS.part;
 const phone = () => innerWidth <= 900;
+// a Mac's keyboard says ⌘ where others say Ctrl
+if (/Mac|iPhone|iPad/.test(navigator.platform || "")) for (const k of document.querySelectorAll(".kmod")) k.textContent = k.textContent.replace("Ctrl+", "⌘");
 
 // ===================================================================== the state of the session
 let doc = EXAMPLES[1], model = null, broken = null, rollback = Infinity, onionT = 0;
@@ -172,7 +174,7 @@ const colorOf = p => pickedColors()[p.name] || p.color || PALETTE[p.index % PALE
 let shown = [];
 function show() {
   shown = bodies();
-  view.setModelLight(gisLight() || model.light); view.setBodies(shown); gisAfterBuild(); explode(); massReadout(); applyVis();
+  view.setModelLight(gisLight() || model.light); view.setBodies(shown); view.setLabels(model.labels); gisAfterBuild(); explode(); massReadout(); applyVis();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts(); estimatePanel();
   if (motions().length && (clock.playing || clock.time > 0)) setTime(clock.time); else timeline();
   schedule(); checkRequirements();
@@ -240,8 +242,10 @@ function checkRequirements(rebuilt = true) {
 // where putting it off until the motion stops would show the boom's gap only once it had stopped
 function reqSoon() { if (!model || !model.requirements || !model.requirements.length || reqT) return; reqT = setTimeout(() => { reqT = 0; checkRequirements(false); }, 120); }
 const REQ_MARK = { met: "✓", "not met": "✕", open: "◇" };
+// the components a requirement is about, copies made in a loop said once with their count: portables (4), not portables 1, portables 2, ...
+const aboutList = names => { const n = new Map(); for (const x of names) { const k = x.replace(/ \d+$/, ""); n.set(k, (n.get(k) || 0) + 1); } return [...n].map(([k, c]) => c > 1 ? `${k} (${c})` : names.includes(k) ? k : names.find(x => x.startsWith(k + " "))); };
 function reqLine(r, wide) {
-  return `<div class="rq ${r.status.replace(" ", "")}${r.parent ? " parent" : ""}" data-req="${esc(r.name)}" tabindex="0" role="button" aria-label="${esc(`${r.id} ${r.status}: ${r.what}. ${r.said}`)}" title="${esc(r.source || "no source given")}${r.note ? " · " + esc(r.note) : ""}"><span class="rqm" aria-hidden="true">${REQ_MARK[r.status]}</span><span class="rqid">${esc(r.id)}</span><span class="rqw"><b>${esc(r.what)}</b><small>${esc(r.said)}${r.source ? ` · <i>${esc(r.source)}</i>` : ""}</small>${r.appliesTo && r.appliesTo.length ? `<span class="rqon">about ${esc(r.appliesTo.length > 6 ? r.appliesTo.slice(0, 6).join(", ") + ` and ${r.appliesTo.length - 6} more` : r.appliesTo.join(", "))}</span>` : ""}</span>${wide ? `<span class="rqv">${esc(r.verify)}</span>` : ""}</div>`;
+  return `<div class="rq ${r.status.replace(" ", "")}${r.parent ? " parent" : ""}" data-req="${esc(r.name)}" tabindex="0" role="button" aria-label="${esc(`${r.id} ${r.status}: ${r.what}. ${r.said}`)}" title="${esc(r.source || "no source given")}${r.note ? " · " + esc(r.note) : ""}"><span class="rqm" aria-hidden="true">${REQ_MARK[r.status]}</span><span class="rqid">${esc(r.id)}</span><span class="rqw"><b>${esc(r.what)}</b><small>${esc(r.said)}${r.source ? ` · <i>${esc(r.source)}</i>` : ""}</small>${r.appliesTo && r.appliesTo.length ? `<span class="rqon">about ${esc(aboutList(r.appliesTo).length > 6 ? aboutList(r.appliesTo).slice(0, 6).join(", ") + ` and ${aboutList(r.appliesTo).length - 6} more` : aboutList(r.appliesTo).join(", "))}</span>` : ""}</span>${wide ? `<span class="rqv">${esc(r.verify)}</span>` : ""}</div>`;
 }
 const reqOpen = new Set();   // the panel's all-met groups someone has opened, kept open as it is drawn again
 $("#reqBody").addEventListener("toggle", e => { const g = e.target.dataset && e.target.dataset.group; if (g) { if (e.target.open) reqOpen.add(g); else reqOpen.delete(g); } }, true);
@@ -269,6 +273,7 @@ function toggleReqs(open = $("#reqs").hidden) {
 $("#vReqs").onclick = () => toggleReqs();
 $("#reqClose").onclick = () => toggleReqs(false);
 $("#sbReqs").onclick = () => toggleReqs(true);
+$("#sbPlan").onclick = () => { if (screen === "schedule") return; if (groupOf(screen).id !== "work") setScreen("schedule"); else toggleGantt(true); };
 function openReq(r) { const x = reqRows.find(q => q.name === r.dataset.req); if (!x) return;
   if (screen === "reqs") setScreen("model");
   if (x.line) editor.goLine(x.line, false);
@@ -384,7 +389,7 @@ function treeNow() {
       const p = model.parts[model.partOf.get(c.part)], how = solved && solved.how.get(c);
       const key = add("c:" + c.name, { comp: c, part: p, line: c.line });
       const fr = featureRows(p);   // built once a part (it registers the rows), drawn only under an open component
-      return row(key, "part", `${how === "fixed" ? "(f)" : how === "floating" ? "(-)" : ""} ${c.code ? `${esc(c.code)} <small>${esc(c.code ? c.name : "")}</small>` : esc(c.name)}${whatIs(p) ? ` <small class="is">${esc(whatIs(p))}</small>` : ""}${flag(p)}`, { kids: isOpen(key) ? fr || " " : " " });
+      return row(key, "part", `${how === "fixed" ? `<span title="Fixed: held where it is">(f)</span>` : how === "floating" ? `<span title="Floating: no mate holds it yet">(-)</span>` : ""} ${c.code ? `${esc(c.code)} <small>${esc(c.code ? c.name : "")}</small>` : esc(c.name)}${whatIs(p) ? ` <small class="is">${esc(whatIs(p))}</small>` : ""}${flag(p)}`, { kids: isOpen(key) ? fr || " " : " " });
     }).join("");
     const mates = asm.mates.map(m => {
       const key = add("m:" + m.name, { mate: m, line: m.line });
@@ -470,7 +475,7 @@ const COMMANDS = () => [
   ["Customize Xtrůd: buttons, screens, tools", () => openCustomize()], ["Set-up: simple", () => setUI(CU.PRESETS.simple, "Set-up: Simple")], ["Set-up: standard", () => setUI(CU.PRESETS.standard, "Set-up: Standard")], ["Set-up: everything", () => setUI(CU.PRESETS.everything, "Set-up: Everything")], ["Screen: design (code and model)", () => setScreen("work")], ["Screen: code only", () => setScreen("code")], ["Screen: model only", () => setScreen("model")], ["Screen: cost", () => setScreen("cost")], ["Screen: requirements", () => setScreen("reqs")], ["Requirements (R)", () => toggleReqs()], ["Screen: owners", () => setScreen("owners")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP planning room)", () => openPlanRoom()], ["Open this project in TaskIAP (the workspace)", () => window.open(doc.id === "compound" ? "../workspace/?p=riverside-tower-site-offices#/home" : "../workspace/", "taskiap")], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["Planning rooms for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: owners", () => setScreen("owners")], ["Record a phase decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
-  ["Performance dump", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
+  ["Performance report", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
   ["Drawing sheet", () => openDrawing()], ["Split into files", () => codeDo.split()], ["Join into one file", () => codeDo.join()], ["Rename a name", () => renameName()],
   ...Object.entries(MAKE).map(([k, c]) => [c.title, () => startBuild(k)]), ["Draw on a Face", () => drawMode(true)], ["Move Component", () => moveMode(true)], ["Help", () => help()],
 ];
@@ -650,7 +655,7 @@ function perfReadout() {
   el.style.color = r > 3000 ? "#d6372f" : "";
 }
 setInterval(perfReadout, 1000);
-$("#sbPerf").addEventListener("click", () => { if (confirm("Measure this model now and save a performance report (Markdown, for an LLM to read)?")) perfDump(); });
+$("#sbPerf").addEventListener("click", () => { if (confirm("Measure this model now and save a performance report (Markdown, to read or hand to an assistant)?")) perfDump(); });
 function statusBar() {
   if (!model) return;
   const it = selected && items.get(selected), total = model.parts.reduce((s, p) => s + p.volume, 0);
@@ -660,6 +665,7 @@ function statusBar() {
   $("#sbLeft").textContent = model.assembly ? "Editing Assembly: " + model.assembly.name : model.parts.length ? "Editing Part: " + (it && it.part ? it.part.name : model.parts[model.parts.length - 1].name) : "No parts yet";
   let mid = `${model.parts.length} part${model.parts.length === 1 ? "" : "s"} · ${vol(total)}`;
   if (it && it.rec) mid = `${it.rec.code ? it.rec.code + " · " : ""}${it.rec.name}${it.rec.info ? " · " + it.rec.info : ""}${it.rec.status ? " · " + it.rec.status : ""}${it.rec.warn ? ` · ${it.rec.failed ? "left out" : "⚠"}: ${it.rec.warn}` : ""}`;
+  else if (it && it.comp && installedBy(it.comp.name)) mid = `${it.comp.code || it.comp.name} · ${it.part.name} · ${installedBy(it.comp.name)}`;
   else if (it && it.part) mid = `${it.part.name}${whatIs(it.part) ? " (" + whatIs(it.part) + ")" : ""}${it.part.spec ? " · " + specOf(it.part.spec) : ""} · volume ${vol(it.part.volume)} · area ${Math.round(it.part.area).toLocaleString("en-US")} mm² · box ${size(it.part.bbox)}`;
   else if (it && it.mate) mid = `${it.mate.name} · ${it.mate.kind} mate`;
   else if (it && it.check) mid = `${it.check.name} · ${it.check.what} · ${it.check.status}`;
@@ -679,7 +685,7 @@ function statusBar() {
   $("#sbMid").textContent = mid;
   const floating = solved && [...solved.how.values()].some(h => h === "floating"), clash = solved && solved.clash.length;
   const sk = it && it.rec && (it.rec.status || (it.rec.sketchRec && it.rec.sketchRec.status));
-  $("#sbRight").innerHTML = `${clash ? `<b class="bad">Over Defined</b>` : floating ? "Under Defined" : sk ? esc(sk) : "Fully Defined"}<span title="Units: millimetre, gram, second (MMGS, as SolidWorks names it)">MMGS</span>`;
+  $("#sbRight").innerHTML = `${clash ? `<b class="bad">Over Defined</b>` : floating ? "Under Defined" : sk ? esc(sk) : "Fully Defined"}<span title="Units: millimetres, grams and seconds (SolidWorks calls this MMGS)">mm · g · s</span>`;
 }
 
 // ===================================================================== joints in motion
@@ -704,13 +710,28 @@ let sched = null, planWork = null;
 const workNow = () => planWork || (sched ? planWork = workClashes(sched, name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; }) : null);
 const planAt = { day: null, real: false, timer: 0, shown: "", critical: false };
 const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!", held: "‖", "done out of order": "!", passed: "◆", open: "◇" };
+// the schedule is the plan: while a model has one, the status bar says when it finishes and how much of it is
+// critical, and one click opens the Gantt. A component says which activity installs it, and when.
+function planChip() {
+  const chip = $("#sbPlan"); if (!chip) return;
+  if (!sched) { chip.hidden = true; return; }
+  const crit = sched.rows.filter(p => p.critical).length, late = sched.rows.filter(p => p.slack < 0).length;
+  chip.hidden = false; chip.classList.toggle("late", !!late);
+  chip.textContent = `Finish ${dayText(sched.last, true)} · ${crit} critical${late ? ` · ${late} behind` : ""}`;
+  chip.title = `The plan: ${sched.rows.length} activities from ${dayText(sched.first, true)} to ${dayText(sched.last, true)}. Click for the Gantt chart (J)`;
+}
+function installedBy(compName) {
+  if (!sched || !compName) return "";
+  const r = sched.rows.find(p => (p.installs || []).includes(compName)); if (!r) return "";
+  return `installed by ${r.name}, ${dayText(r.start, false)}${r.finish !== r.start ? ` to ${dayText(r.finish, false)}` : ""}${r.critical ? ", critical" : ""}`;
+}
 function schedule() { const t = performance.now(); try { scheduleNow(); } finally { perfLast.schedule = performance.now() - t; } }
 function scheduleNow() {
   sched = model && model.assembly ? plan(model.assembly) : null;
   if (sched) for (const r of sched.rows) { if (r.committed) r.promised = true; else if (r.notCommitted) r.promised = false; }   // committed : on the work (from the planning room)
   if (sched) { const L = editor.code.split("\n"); for (const r of sched.rows) { if (!r.line || r.promised != null) continue; for (let i = r.line - 2; i >= 0 && /^\s*--/.test(L[i]); i--) { if (/^\s*-- (committed|promised) in planning/.test(L[i])) { r.promised = true; break; } if (/^\s*-- not (committed|promised) in planning/.test(L[i])) { r.promised = false; break; } } } }   // the room's promises, marked on the Gantt
   if (sched) { sched.limits = crewLimits(); for (const o of crewLoad(sched, sched.limits)) sched.problems.push({ kind: "crew", a: o.crew, b: null, line: 0, text: `${o.crew}: up to ${o.peak} on site on ${o.days} working day${o.days === 1 ? "" : "s"} (from ${dayText(o.first, false)}), and there are ${o.limit}` }); }
-  $("#vPlan").hidden = !sched;
+  $("#vPlan").hidden = !sched; planChip();
   if (!sched) { if (!$("#plan").hidden) togglePlan(false); if (!$("#gantt").hidden) toggleGantt(false); planAt.shown = ""; planAt.critical = false; view.showBoxes(null); view.showProgress(null); return; }
   planAt.day = planAt.day === null ? sched.last : Math.max(sched.first, Math.min(sched.last, planAt.day));
   // where two crews are planned into one place: worked out from where the components stand now
@@ -931,7 +952,7 @@ async function perfDump({ heavy = true, save: saveIt = true } = {}) {
   if (saveIt) {
     try { await navigator.clipboard.writeText(text); } catch (e) {}
     save(new Blob([text], { type: "text/markdown" }), `${fileBase()}-performance.md`);
-    toast("Performance dump copied and saved: paste it into a chat with an LLM and ask where the time goes");
+    toast("Performance report copied and saved: paste it into a chat with an assistant and ask where the time goes");
   }
   return text;
 }
@@ -2797,7 +2818,7 @@ function hoverTip(hit, e) {
     placeTip(tip, e, r); return;
   }
   const named = hit.rec && hit.rec.code ? [hit.rec.code] : null;
-  tip.innerHTML = `<b>${esc(who)}</b>${whatIs(p) ? `<span>${esc(whatIs(p))}</span>` : ""}${p.spec ? `<span>${esc(specOf(p.spec))}</span>` : ""}${hit.rec ? `<span>${esc(hit.rec.name)}${named ? " · " + esc(named[0]) : ""}</span>` : ""}<i>${volText(p.volume)}${measuring ? " · click to measure" + (hit.snapped ? " (corner)" : "") : ""}</i>`;
+  tip.innerHTML = `<b>${esc(who)}</b>${whatIs(p) ? `<span>${esc(whatIs(p))}</span>` : ""}${p.spec ? `<span>${esc(specOf(p.spec))}</span>` : ""}${hit.body.comp && installedBy(hit.body.comp.name) ? `<span>${esc(installedBy(hit.body.comp.name))}</span>` : ""}${hit.rec ? `<span>${esc(hit.rec.name)}${named ? " · " + esc(named[0]) : ""}</span>` : ""}<i>${volText(p.volume)}${measuring ? " · click to measure" + (hit.snapped ? " (corner)" : "") : ""}</i>`;
   const r = $("#viewPane").getBoundingClientRect(); tip.hidden = false;
   placeTip(tip, e, r);
 }
@@ -3312,7 +3333,7 @@ function siteScreen(M) {
   const a = anchorOf();
   if (!a) return `<h2>Site</h2><p class="empty">The model isn't anchored on the Earth yet. Add <code>location : anchor [43.46, -80.52, turn : 15]</code> (latitude, longitude, and the bearing plan north points to), or use Site in the View menu to anchor it on a map.</p>`;
   const els = model.assembly ? elementsNow() : [], u = gridOf(a), fit = siteFit(els), wb = wholeBox(), tall = wb ? (wb.max[1] - Math.max(0, wb.min[1])) / 1000 : 0;
-  let out = `<h2>Site</h2><p class="sub">${esc(a.name)} · ${dms(a.latitude)}, ${dms(a.longitude, "E", "W")} · ${turnWords(a.turn)}</p><div class="tiles">` +
+  let out = `<h2>Site</h2><p class="sub">${dms(a.latitude)}, ${dms(a.longitude, "E", "W")} · ${turnWords(a.turn)}</p><div class="tiles">` +
     drillTile("corners", "Latitude, longitude", `${Math.abs(a.latitude).toFixed(5)}° ${a.latitude < 0 ? "S" : "N"}`, `${Math.abs(a.longitude).toFixed(5)}° ${a.longitude < 0 ? "W" : "E"}`) + drillTile("corners", `UTM zone ${u.zone}${u.north ? "N" : "S"}`, `${Math.round(u.easting).toLocaleString("en-CA")} E`, `${Math.round(u.northing).toLocaleString("en-CA")} N · EPSG:${u.epsg}`) +
     // grid north is true north only on the zone's central meridian: how far apart they are here, as a survey says it
     drillTile("corners", "Grid north", Math.abs(u.convergence) < 0.005 ? "true north" : `${fmt(Math.abs(u.convergence), 2)}° ${u.convergence > 0 ? "east" : "west"}`, `of true north · scale factor ${u.scale.toFixed(5)}`) +
@@ -3350,7 +3371,7 @@ function bimScreen(M) {
   const classified = els.filter(e => e.from !== "nothing").length, lods = count("lod").sort((a, b) => a[0] - b[0]), warn = checks.filter(c => c.level === "warn");
   let out = `<h2>BIM</h2><p class="sub">${els.length.toLocaleString("en-US")} elements · ${(model.storeys || []).length || 1} storey${(model.storeys || []).length > 1 ? "s" : ""} · classified by IFC4 class and UniFormat II</p><div class="tiles">` +
     drillTile("classes", "Elements", els.length.toLocaleString("en-US"), `${count("ifc").length} IFC classes`) + drillTile("uniformat", "Classified", `${Math.round(classified / Math.max(1, els.length) * 100)}%`, `${els.length - classified} go out as proxies`) + drillTile("handover", "Tagged", String(els.filter(e => e.tag).length), (n => n ? `${n} of ${els.filter(e => EQUIPMENT.test(e.ifc)).length} equipment untagged` : "all equipment tagged")(els.filter(e => EQUIPMENT.test(e.ifc) && !e.tag).length)) +
-    drillTile("lod", "Typical LOD", String((lods.slice().sort((a, b) => b[1] - a[1])[0] || ["—"])[0]), lods.map(([l, n]) => `${n} at ${l}`).join(" · ")) + drillTile("handover", "To fix before handover", String(warn.reduce((t, c) => t + c.names.length, 0)), `${warn.length} kind${warn.length === 1 ? "" : "s"} of problem`) + `</div><div class="grid2">`;
+    drillTile("lod", "Level of development", String((lods.slice().sort((a, b) => b[1] - a[1])[0] || ["—"])[0]), lods.map(([l, n]) => `${n} at ${l}`).join(" · ")) + drillTile("handover", "To fix before handover", String(warn.reduce((t, c) => t + c.names.length, 0)), warn.length ? `${warn.length} kind${warn.length === 1 ? "" : "s"} of problem` : "nothing to fix") + `</div><div class="grid2">`;
   // the two pictures: what the elements go out as, and where they stand
   out += card("By IFC class", hbars(count("ifc").slice(0, 14), { fmt: v => String(v) }), "What each element goes out as. Its elements are under Elements by class.");
   out += card("By storey", hbars(count("storey").map(([k, v]) => [k === "none" ? "one storey (none set)" : k, v]), { fmt: v => String(v), colour: SERIES[2] }), (model.storeys || []).length ? (model.storeys || []).map(s => `${s.title} at ${fmt(s.elevation / 1000, 2)} m`).join(" · ") : "Add storeys with storey [\"Level 2\", 4200].");
@@ -3601,6 +3622,8 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
   if (e.key === "Escape" && !$("#sheet").hidden && e.target.closest && e.target.closest("#sheet")) { e.preventDefault(); $("#sheet").hidden = true; return; }
   if (e.key === "Escape" && !$("#moreMenu").hidden) { closeMore(true); return; }
+  // Esc puts the Export and code menus away too, back to the button that opened them
+  for (const [m, b] of [["#exportMenu", "#bExport"], ["#codeMenu", "#bCode"]]) if (e.key === "Escape" && !$(m).hidden) { e.preventDefault(); $(m).hidden = true; $(b).setAttribute("aria-expanded", false); $(b).focus(); return; }
   if (e.key === "Escape" && !$("#whatsNew").hidden) { $("#whatsNew").hidden = true; return; }
   if (typing(e.target)) return;
   if (e.key === "?") { e.preventDefault(); help(); return; }
@@ -3636,6 +3659,7 @@ function help() {
   <h4>Questions</h4>
   <div class="faq">
   <details><summary>Where do I start?</summary><p>Take the <a href="#" data-help="tour">walkthrough</a>: it types a whole model in, a section at a time, and says what each part does. Then change a number and watch everything follow. For a job of your own, <b>New</b> asks what, how big, where and when, and writes the model for you.</p></details>
+  <details><summary>Where is the schedule?</summary><p>The schedule is the plan, and it is in the code: each <code>activity</code> says what it installs, how long it takes and what it waits for, and its dates are worked out from that. The status bar says when the plan finishes and how many activities are critical; click it, press <kbd>J</kbd>, or open the <b>Schedule</b> screen for the Gantt chart. Click a day on it to see the model as it stands then. Point at a component to see which activity installs it, and when.</p></details>
   <details><summary>Where is my work kept?</summary><p>In this browser, on this computer, as you type: nothing goes to a server and there is no account. <kbd>Ctrl+S</kbd> also keeps a version in History. To move a model to another computer, save it as a <code>.sp</code> file from the code's ⋯ menu, or copy a Share link (the code travels inside the link). Clearing the browser's site data clears your models too.</p></details>
   <details><summary>How do I get back to the model as it came?</summary><p>⋯ then <b>Revert</b>. Your edits to that model are dropped, so save a copy first if you want them.</p></details>
   <details><summary>What units does it use?</summary><p>Millimetres for sizes, degrees for angles you type (Sprout's <code>sin</code> and <code>cos</code> take radians), working days for durations, and whatever currency the model names with <code>currency</code>.</p></details>
@@ -3659,20 +3683,22 @@ function help() {
   <tr><td><code>pin : connector [[x, y, z], x]</code></td><td>a point and an axis on a part, for mates</td></tr>
   <tr><td><code>name : assembly "Name"</code> then <code>b : add base</code></td><td>an assembly of components; <code>b pin</code> is component b's connector pin</td></tr>
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
-  <tr><td><code>dig : activity ["CWA-1", 5, after : [permit]]</code></td><td>An activity: 5 working days, its dates worked out by CPM from what it follows (<code>not-before</code>, <code>due</code> optional)</td></tr>
+  <tr><td><code>c-1 : set-out [column-1, [6000, 0, 0], turn : 90]</code></td><td>in an assembly: a component held at a place, turned so many degrees about the vertical: the way to place many copies of one part without a mate for each</td></tr>
+  <tr><td><code>dig : activity ["Area A", 5, after : [permit]]</code></td><td>An activity: 5 working days, its dates worked out by CPM from what it follows (<code>not-before</code>, <code>due</code> optional)</td></tr>
   <tr><td><code>after : [finishes-after-start [cure]]</code></td><td>The four links: plain (finish to start), <code>starts-with</code>, <code>finishes-with</code>, <code>finishes-after-start</code>; <code>days-after [x, 2]</code> adds a wait</td></tr>
   <tr><td><code>site-calendar : calendar [[2027-07-01], week : 6]</code></td><td>The working calendar: holidays taken off, and a 5, 6 or 7 day week</td></tr>
   <tr><td><code>framers : crew-rate ["framers", 95]</code></td><td>A crew's hourly rate: a package with that crew is costed from its crew size × hours × days, in the plan and every forecast run</td></tr>
   <tr><td><code>rain : risk ["rain", chance : 0.5, owner : "site lead", mitigation : mitigate ["sheeting", 0.2, spend : 4000]]</code></td><td>The risk register: owner, status, cause, effect, and a mitigation the forecast uses (its spend is a line of the estimate)</td></tr>
   <tr><td><code>ok-1 : approve-clash [pipe, beam, "sleeved"]</code></td><td>A clash reviewed and accepted, with why: Clash Detective shows it as approved</td></tr>
   <tr><td><code>view-1 : viewpoint ["Valve access", [0, 0, 0], [4000, 3000, 4000], note : "check clearance"]</code></td><td>A saved viewpoint with a note: in the tree under Viewpoints (right-click the view: Save this viewpoint)</td></tr>
+  <tr><td><code>title : label ["People on site", [1950, 3900, 1200], size : 480, colour : #1c1f24, anchor : "bottom"]</code></td><td>Words floating in the view, always facing you, at the top level or in an assembly: where they stand in mm (Y up), the height of the letters in mm (300 if left out), a colour (the view's ink if left out), and which part sits on the point: <code>"centre"</code>, <code>"left"</code>, <code>"right"</code>, <code>"top"</code> or <code>"bottom"</code>. They are in pictures and can't be clicked</td></tr>
   <tr><td><code>location : anchor [48.79, -87.1, turn : 20]</code></td><td>Where the model is on Earth: the map under it and the sun over it (the Site panel)</td></tr>
   <tr><td><code>lot : site-boundary [[[48.791, -87.101], [48.791, -87.098], [48.789, -87.098]], setback : 6000]</code></td><td>The lot, corner by corner in latitude and longitude, and how far in the building must keep (the Site screen checks every footprint)</td></tr>
   <tr><td><code>erect : activity ["Area A", 15, owner : "steel foreman", committed : "Sam"]</code></td><td>Who owns the work, and a commitment made in the planning room (or <code>not-committed : "the reason"</code>)</td></tr>
   <tr><td><code>s1 : planning-session ["Room HDZM", 2026-11-30, people : 4, changes : 6, ppc : 0.8]</code></td><td>A planning session on the record: written by the room, read by the Owners screen and the next session's review</td></tr>
   <tr><td><code>2026-11-20 workdays-to 2026-12-04</code>, <code>d week-start</code>, <code>xs share [x | test]</code></td><td>Working days between dates, the Monday of a week, and the share of a list that passes a test</td></tr>
   <tr><td><code>level-2 : storey ["Level 2", 4200]</code></td><td>A storey and the height of its floor: each component is on the storey its bottom sits on (the BIM screen, IFC and COBie)</td></tr>
-  <tr><td>Code menu: Performance dump</td><td>Measures this model now (rebuilds, Sprout's compile, a frame, the tree, the estimate, the forecast, the clash test) and saves a Markdown report, also copied, written for a language model to read and say where the time goes</td></tr>
+  <tr><td>Code menu: Performance report</td><td>Measures this model now (rebuilds, Sprout's compile, a frame, the tree, the estimate, the forecast, the clash test) and saves a Markdown report, also copied, written for a language model to read and say where the time goes</td></tr>
   <tr><td><kbd>Ctrl+Shift+P</kbd> on a name</td><td>Print it: the name's value, in a toast and the Inspector</td></tr>
   <tr><td><kbd>Ctrl+I</kbd> on a name</td><td>The Inspector: its value and fields, what the engines say of it now, what uses it and what it uses; type any expression to Print it</td></tr>
   <tr><td><code>hollow : shell [3]</code></td><td>Shell: hollows the body to a 3 mm wall, open on top (<code>open : ["front"]</code>, or <code>[]</code> for closed)</td></tr>
@@ -4173,8 +4199,21 @@ let toastT = 0;
 // what is new, once: a small card naming the new ways in, each a button that opens it on a model that shows it off
 const NEW = "2026-11-30f";
 function whatsNew(force = false) {
-  if (!force && store.get("pide.seen.new", "") === NEW) return; store.set("pide.seen.new", NEW);
+  // a hidden frame taking a picture (the workspace's charts) shows no card, and leaves the visit unrecorded
+  if (!force && /[?&]render\b/.test(location.search)) return;
+  const seen = store.get("pide.seen.new", "");
+  if (!force && seen === NEW) return; store.set("pide.seen.new", NEW);
   const card = $("#whatsNew"), go = (id, then) => () => { card.hidden = true; if (doc.id !== id) openDoc(id); setTimeout(then, 900); };
+  // the first visit: nothing is new yet, so three ways in instead of the list of what changed
+  if (!force && !seen) {
+    if (!$("#tour").hidden || !$("#quickstart").hidden) return;
+    const ways = [["Take the walkthrough", "the site offices typed in a section at a time, with a word on each: about five minutes", () => { card.hidden = true; history.replaceState(null, "", "#walkthrough"); openTour(); }],
+      ["Start a job of your own", "a few questions, and the first model is written for you", () => { card.hidden = true; openQuickStart(); }],
+      ["Look around", phone() ? "drag to turn the model, tap a part to find its code, change a number and watch it follow" : "drag to turn the model, click a part to find its code, change a number and watch it follow. F1 for help", () => { card.hidden = true; }]];
+    card.innerHTML = `<div class="nh"><b>Welcome to Xtrůd</b><button aria-label="Close">✕</button></div><p class="nl">A model, its schedule, its cost and the codes it must meet, written as one program.${doc && doc.id === "compound" ? " This one is site offices for a tower job." : ""}</p>` + ways.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
+    card.classList.add("welcome"); card.hidden = false; card.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.i !== undefined) ways[+b.dataset.i][2](); else card.hidden = true; };
+    return;
+  }
   const items = [["Held to the codes", "site offices for a tower job, with 20 requirements from OHSA, the Building Code, AODA and the Fire Code weighed against the design: the ones not met flagged, never fixed behind your back", go("compound", () => toggleReqs(true))],
     ["The walkthrough, new", "the site offices typed in section by section: parts, an assembly, Play, the plan, the requirements, the estimate, who decides", () => { card.hidden = true; history.replaceState(null, "", "#walkthrough"); openTour(); }],
     ["Build it yourself", "click a face, then Boss, Cut or Hole: it builds as you type; right-click for more", go("workbench", () => toast("Click a face, then Extruded Boss"))],
@@ -4189,7 +4228,7 @@ function whatsNew(force = false) {
     ["Walk in it", "a person in the model, with gravity; V to see yourself, F to fly", go("house", startWalk)],
     ["Find anything", "Ctrl+K: any name in the model, or > and a command; the tree from the keyboard; 100 smaller things made easier", () => { card.hidden = true; $("#treeJump").focus(); $("#treeJump").value = ">"; $("#treeJump").dispatchEvent(new Event("input")); }]];
   card.innerHTML = `<div class="nh"><b>New in Xtrůd</b><button aria-label="Close">✕</button></div>` + items.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
-  card.hidden = false; card.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.i !== undefined) items[+b.dataset.i][2](); else card.hidden = true; };
+  card.classList.remove("welcome"); card.hidden = false; card.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.i !== undefined) items[+b.dataset.i][2](); else card.hidden = true; };
   clearTimeout(whatsNew.t); const away = () => { whatsNew.t = setTimeout(() => { if (card.matches(":hover") || card.contains(document.activeElement)) away(); else card.hidden = true; }, 30000); }; away();
 }
 // a toast stays long enough to be read (about 18 characters a second, 2.4 s at least, 9 s at most); a tap puts it away
@@ -4237,6 +4276,9 @@ loadKernel().then(() => {
   document.body.classList.add("ready");
   const id = location.hash.slice(1);
   if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "compound")); setTimeout(() => openQuickStart(), 300); } else if (id === "chart") openChart(); else openDoc(id || store.get("pide.lastDoc", "compound"));
+  // the schedule is the plan: the site offices open with their Gantt under the model, on a screen with room for both
+  // (not on a first visit, when the welcome card has the room)
+  if (doc && doc.id === "compound" && !phone() && !/[?&]render\b/.test(location.search) && store.get("pide.seen.new", "")) setTimeout(() => { if (sched && $("#tour").hidden && screen === "work" && $("#gantt").hidden) { toggleGantt(true); requestAnimationFrame(() => view.fit(false)); } }, 500);
   setTimeout(planBackOffer, 800);
   window.PIDE.ready = true; performance.mark("pide:ready"); setTimeout(whatsNew, 900);
   CU.apply(ui); screensNav(); { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }
