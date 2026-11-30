@@ -37,7 +37,7 @@ export function costCurve(pl, costs) {
   return { by, total: sum, at: d => d < pl.first ? 0 : d > pl.last ? sum : by.get(d) };
 }
 export const CURVE = 100;
-export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "", costs = null, money = v => String(Math.round(v)), grouped = false, forecast = null, earned = null } = {}) {
+export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "", costs = null, money = v => String(Math.round(v)), grouped = false, forecast = null, earned = null, colourOf = null } = {}) {
   const rows = grouped ? byArea(pl) : buildOrder(pl), from = pl.first - 2, to = Math.max(pl.last, forecast ? forecast.p90 : pl.last) + 3, x = d => table + (d - from) * dayWidth, curve = costs && costs.size ? costCurve(pl, costs) : null;
   const width = Math.ceil(x(to + 1)) + 1, body = HEAD + rows.length * ROW + 8, band = forecast ? 70 : 0, height = body + (curve && curve.total > 0 ? CURVE : 0) + band, out = [], y = i => HEAD + i * ROW;
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="gantt">`);
@@ -73,7 +73,7 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
       (!wide ? "" : r.kind === "package" ? `<text x="${table - 186}" y="${mid + 4}" class="num">${r.days}</text><text x="${table - 150}" y="${mid + 4}" class="num">${dayText(r.start, false)}</text><text x="${table - 96}" y="${mid + 4}" class="num">${dayText(r.finish, false)}</text><text x="${table - 42}" y="${mid + 4}" class="num${r.slack <= 0 ? " zero" : ""}">${r.slack}</text>` : `<text x="${table - 150}" y="${mid + 4}" class="num">${dayText(r.by, false)}</text>`) + `</g>`);
     if (r.kind === "package") {
       const bx = x(r.start), bw = Math.max(dayWidth * 0.6, x(r.finish + 1) - bx);
-      out.push(`<rect x="${bx}" y="${top + 5}" width="${bw}" height="${ROW - 12}" rx="3" class="bar" data-bar="${esc(r.name)}"/>`);
+      out.push(`<rect x="${bx}" y="${top + 5}" width="${bw}" height="${ROW - 12}" rx="3" class="bar" data-bar="${esc(r.name)}"${colourOf ? ` style="fill:${colourOf(r.area)}"` : ""}/>`);
       out.push(`<rect x="${bx + bw - 6}" y="${top + 5}" width="6" height="${ROW - 12}" class="grip" data-grip="${esc(r.name)}"/>`);
       const spend = costs && costs.get(r.name), none = costs && costs.unpriced && costs.unpriced.get(r.name);
       if (stand || spend || none) out.push(`<text x="${bx + bw + 6}" y="${mid + 4}" class="stand">${[spend ? esc(money(spend)) + (none ? ` + ${none} not priced` : "") : none ? `${none} not priced` : "", esc(stand)].filter(Boolean).join(" · ")}</text>`);
