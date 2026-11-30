@@ -284,17 +284,17 @@ body.dark .laybar .hidden button{background:#262626;color:#eee;border-color:#f2a
 .wlabel{position:sticky;left:-16px;z-index:3;height:100%;padding:10px 10px;background:#fbfaf6;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:3px;pointer-events:auto}
 .wlabel b{font-size:14.5px;line-height:1.2}.wlabel small{color:var(--ink2);font-size:12px}.wlabel .dots{display:flex;gap:3px;flex-wrap:wrap}.wlane.holds .wlabel{background:#fdf0ef}.wlane.holds .wlabel small{color:#a3201d}body.dark .wlane.holds .wlabel small{color:#ffb3b3}
 .addnote{margin-top:auto;align-self:flex-start;width:30px;height:30px;border-radius:8px;border:1px dashed #0003;background:#fff;color:var(--ink2);font:700 18px/1 var(--sans)}.addnote:hover{border-color:var(--ink);color:var(--ink)}
-.note{position:absolute;z-index:2;border-radius:3px 3px 10px 3px;padding:7px 9px 6px;background:color-mix(in srgb,var(--trade) 20%,#fffdf6);border-top:5px solid var(--trade);box-shadow:0 1px 1px #0000001f,0 3px 8px #00000012;font-size:12.5px;line-height:1.25;display:flex;flex-direction:column;gap:2px;cursor:grab;touch-action:none;overflow:hidden;transition:left .45s cubic-bezier(.2,.7,.2,1),top .45s cubic-bezier(.2,.7,.2,1),box-shadow .2s}
-.note b{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.note b .pen{font-style:normal;color:var(--ink2);font-weight:400}
-.note small{color:#0009;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.note .foot{margin-top:auto;display:flex;gap:4px;align-items:center;min-height:16px;overflow:hidden}
-.note .who{font-size:11.5px;color:#000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.note .flag{position:static;background:var(--warn);color:#141414;border-radius:999px;font:700 10.5px var(--sans);padding:0 6px;white-space:nowrap}
-.note.crit{box-shadow:inset 3px 0 0 var(--crit),0 1px 1px #0000001f,0 3px 8px #00000012}.note.near{box-shadow:inset 3px 0 0 #f2a600,0 1px 1px #0000001f,0 3px 8px #00000012}
-.note.promised::after{content:"✓";position:absolute;right:7px;top:3px;color:var(--ok);font-weight:800;font-size:15px}.note.refused::after{content:"✕";position:absolute;right:7px;top:3px;color:var(--crit);font-weight:800;font-size:15px}
-.note.ms{background:#2a2a2a;color:#fff;border-top-color:#2a2a2a;border-radius:3px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%);padding-right:22px}.note.ms small{color:#ffffffb3}.note.ms.late{background:var(--crit);border-top-color:var(--crit)}.note.ms .dot2{display:none}
-.note.added{border-top-style:dashed}.note.hit{outline:3px solid #f2a600}.note.dim{opacity:.3}.note.spot{outline:4px solid #f2a600;outline-offset:2px;z-index:3}.note.sel{outline:3px solid var(--blue);outline-offset:2px;z-index:3}
-.note.moved{animation:pop .8s}.note.lifted{z-index:9;cursor:grabbing;box-shadow:0 10px 24px #0003;transition:none;opacity:.92}.note.target{outline:3px dashed var(--blue);outline-offset:3px}.note.linking{outline:3px dashed #6a4ce2;outline-offset:3px}
-.note .waits{position:absolute;left:6px;right:6px;bottom:4px;background:var(--crit);color:#fff;border-radius:6px;font:700 11px var(--sans);padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.note .dot2{position:absolute;right:-1px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:#fff;border:2px solid var(--trade);cursor:crosshair;touch-action:none}.note .dot2::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--trade)}
+.wall .note{position:absolute;z-index:2;border-radius:3px 3px 10px 3px;padding:7px 9px 6px;background:color-mix(in srgb,var(--trade) 20%,#fffdf6);border-top:5px solid var(--trade);box-shadow:0 1px 1px #0000001f,0 3px 8px #00000012;font-size:12.5px;line-height:1.25;display:flex;flex-direction:column;gap:2px;cursor:grab;touch-action:none;overflow:hidden;transition:left .45s cubic-bezier(.2,.7,.2,1),top .45s cubic-bezier(.2,.7,.2,1),box-shadow .2s}
+.wall .note b{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}.wall .note b .pen{font-style:normal;color:var(--ink2);font-weight:400}
+.wall .note small{color:#0009;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wall .note .foot{margin-top:auto;display:flex;gap:4px;align-items:center;min-height:16px;overflow:hidden}
+.wall .note .who{font-size:11.5px;color:#000a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wall .note .flag{position:static;background:var(--warn);color:#141414;border-radius:999px;font:700 10.5px var(--sans);padding:0 6px;white-space:nowrap}
+.wall .note.crit{box-shadow:inset 3px 0 0 var(--crit),0 1px 1px #0000001f,0 3px 8px #00000012}.wall .note.near{box-shadow:inset 3px 0 0 #f2a600,0 1px 1px #0000001f,0 3px 8px #00000012}
+.wall .note.promised::after{content:"✓";position:absolute;right:7px;top:3px;color:var(--ok);font-weight:800;font-size:15px}.wall .note.refused::after{content:"✕";position:absolute;right:7px;top:3px;color:var(--crit);font-weight:800;font-size:15px}
+.wall .note.ms{background:#2a2a2a;color:#fff;border-top-color:#2a2a2a;border-radius:3px;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%);padding-right:22px}.wall .note.ms small{color:#ffffffb3}.wall .note.ms.late{background:var(--crit);border-top-color:var(--crit)}.wall .note.ms .dot2{display:none}
+.wall .note.added{border-top-style:dashed}.wall .note.hit{outline:3px solid #f2a600}.wall .note.dim{opacity:.3}.wall .note.spot{outline:4px solid #f2a600;outline-offset:2px;z-index:3}.wall .note.sel{outline:3px solid var(--blue);outline-offset:2px;z-index:3}
+.wall .note.moved{animation:pop .8s}.wall .note.lifted{z-index:9;cursor:grabbing;box-shadow:0 10px 24px #0003;transition:none;opacity:.92}.wall .note.target{outline:3px dashed var(--blue);outline-offset:3px}.wall .note.linking{outline:3px dashed #6a4ce2;outline-offset:3px}
+.wall .note .waits{position:absolute;left:6px;right:6px;bottom:4px;background:var(--crit);color:#fff;border-radius:6px;font:700 11px var(--sans);padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wall .note .dot2{position:absolute;right:-1px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:#fff;border:2px solid var(--trade);cursor:crosshair;touch-action:none}.wall .note .dot2::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--trade)}
 .board.wall svg.strings{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:1}svg.strings path{fill:none;stroke:#0000004d;stroke-width:1.6;marker-end:url(#sh)}svg.strings path.crit{stroke:#ec4647b3;stroke-width:2.2}svg.strings path.ss{stroke-dasharray:5 4}svg.strings marker path{fill:#00000066;stroke:none}
 svg.strings path.wire{stroke:#6a4ce2;stroke-width:2.5;stroke-dasharray:6 4;marker-end:none}.board.wall:not(.wiring) svg.strings path.wire{display:none}.board.wall.wiring svg.strings{z-index:8}
 .board.wall .dueline{z-index:1;top:34px}.board.wall .dueline span{top:4px}.board.wall .today{top:34px}.board.wall .farline{top:44px;z-index:5}
@@ -304,10 +304,10 @@ svg.strings path.wire{stroke:#6a4ce2;stroke-width:2.5;stroke-dasharray:6 4;marke
 .noteedit{position:fixed;z-index:40;width:300px;background:#fff;border-radius:12px;box-shadow:0 10px 30px #0003;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13px}
 .noteedit label{display:flex;flex-direction:column;gap:4px;font-weight:700}.noteedit input[type=text]{font:15px var(--sans);padding:8px 10px;border-radius:8px;border:1px solid #0003}
 .noteedit .days{display:flex;align-items:center;gap:6px}.noteedit .days button{width:36px;height:36px;border-radius:8px;border:1px solid #0002;background:var(--paper);font:800 18px var(--sans)}.noteedit .days input{width:64px;font:700 16px var(--sans);padding:6px;border-radius:8px;border:1px solid #0003;text-align:center}.noteedit .days span{color:var(--ink2)}
-body.dark .board.wall,body.dark .whead,body.dark .wlabel{background:#222}body.dark .wlane.holds .wlabel{background:#3a2020}body.dark .note{background:color-mix(in srgb,var(--trade) 30%,#262626);color:#eee}body.dark .note small,body.dark .note .who{color:#ffffffb3}
-body.dark .note.ms{background:#ddd;color:#141414;border-top-color:#ddd}body.dark .note.ms small{color:#141414b3}body.dark .addnote{background:#262626;color:#ccc}body.dark svg.strings path{stroke:#ffffff59}body.dark svg.strings marker path{fill:#ffffff80}
+body.dark .board.wall,body.dark .whead,body.dark .wlabel{background:#222}body.dark .wlane.holds .wlabel{background:#3a2020}body.dark .wall .note{background:color-mix(in srgb,var(--trade) 30%,#262626);color:#eee}body.dark .wall .note small,body.dark .wall .note .who{color:#ffffffb3}
+body.dark .wall .note.ms{background:#ddd;color:#141414;border-top-color:#ddd}body.dark .wall .note.ms small{color:#141414b3}body.dark .addnote{background:#262626;color:#ccc}body.dark svg.strings path{stroke:#ffffff59}body.dark svg.strings marker path{fill:#ffffff80}
 body.dark .noteedit{background:#262626;color:#eee}body.dark .noteedit input{background:#1b1b1b;color:#eee;border-color:#ffffff33}body.dark .noteedit .days button{background:#1b1b1b;color:#eee}
-@media print{.board.wall .bin,.addnote,.note .dot2{display:none}}
+@media print{.board.wall .bin,.addnote,.wall .note .dot2{display:none}}
 .board.net .nb.sel rect{stroke:#257de0;stroke-width:4}.qrover .small{font-size:14px}
 /* ---- one click deeper: the simple screen's way to everything else */
 .details{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:4px}.details h3{font-size:16px;color:var(--ink2);margin-bottom:2px}.details .assist{border-top:0;margin-bottom:8px;background:#fff4d6;border-radius:12px;padding:10px 12px}
@@ -315,3 +315,68 @@ body.dark .noteedit{background:#262626;color:#eee}body.dark .noteedit input{back
 .drill i{font-style:normal;font:800 13px var(--sans);background:var(--warn);color:#141414;border-radius:999px;min-width:24px;text-align:center;padding:1px 7px}.drill i.zero{background:#0000000f;color:var(--ink2)}.drill:hover{background:#eef4fc}
 .blocksheet .checks>h3{display:none}.blocksheet .checks,.blocksheet .feed{border-top:0;padding-top:0}.blocksheet .crews{padding:0}
 body.dark .drill{background:#1f1f1f;color:#eee}body.dark .drill:hover{background:#20324a}body.dark .details .assist{background:#3a3012}
+/* ---------- the phone on site: gloves, sun, one hand, a dark trailer */
+/* the link to the room, in the header: a green dot when all is well, words when it isn't */
+.conn{display:inline-flex;align-items:center;gap:6px;font:700 12.5px var(--sans);border-radius:999px;padding:4px 10px;white-space:nowrap;background:#ffffff1f;color:#fff}
+.conn i{width:9px;height:9px;border-radius:50%;background:#f2a600;flex:none}
+.conn.live{padding:4px}.conn.live i{background:#2ecc71;box-shadow:0 0 0 3px #2ecc7133}
+/* anything but live takes a line of its own under the name, across the header, so the words fit beside nothing */
+.phone header{flex-wrap:wrap}.conn:not(.live){order:9;flex-basis:100%;justify-content:center;border-radius:10px;padding:6px 10px;font-size:14px}
+.conn.reconnecting i,.conn.connecting i{animation:blink 1s steps(2) infinite}
+.conn.offline,.conn.lost{background:#ec4647;color:#fff}.conn.offline i,.conn.lost i{background:#fff}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.conn i{animation:none!important}.act[data-swipe]{transition:none}}
+.lostp{background:#fdecec;color:#7d1715;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15px}
+/* fingers, often gloved: everything that can be tapped is at least 44px tall, and far enough from its neighbours */
+.phone .chip{min-height:44px;padding:9px 14px;font-size:15px}.phone .chip.half{padding:9px 12px;min-width:44px}
+.phone .chips{gap:8px}
+.phone .phelp{width:44px;height:44px;font-size:18px;flex:none}
+.phone .linkish{padding:10px 4px;margin:-10px 0;color:#9cc4ff}
+.phone .creact button{min-height:44px;min-width:52px}
+.phone .act.clear .btn{min-height:44px;margin-top:4px}
+/* the dock: the reactions scroll sideways on a narrow phone rather than squeezing I'm ready into two lines, which sits
+   at the right, under the thumb */
+.dock .reacts{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.dock .reacts::-webkit-scrollbar{display:none}
+.dock .reacts button{min-width:44px;min-height:44px;flex:none}
+.dock .ready{flex:0 0 auto;min-width:118px;min-height:52px;white-space:nowrap}
+/* a long press on − or + counts on; it doesn't select the number or open the phone's menu */
+.step,.step button,.dock,.act[data-swipe]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.step button{touch-action:manipulation}.step button:disabled{opacity:.35}
+.phone button{touch-action:manipulation}
+/* a card swiped far enough says which way it will go before it is let go */
+.act.toyes{box-shadow:inset 0 0 0 3px var(--ok)}.act.tono{box-shadow:inset 0 0 0 3px var(--crit)}
+.phone :focus-visible{outline:3px solid #257de0;outline-offset:2px}
+.phone header{padding-top:calc(12px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+/* sticky notes: a crew's own work, and a new note, in the trade's colour (--tc): a paper tint with a band along the top */
+.phone .notebtn{width:100%;min-height:60px;font-size:20px;margin:0 0 12px;border-radius:16px}
+.phone .act.note,.phone .noteform{--tc:#257de0;background:color-mix(in srgb,var(--tc) 13%,#fffdf4);border-left:0;border-top:10px solid var(--tc);border-radius:6px 6px 14px 14px;box-shadow:0 2px 0 #0000000f,0 6px 14px #00000014}
+.phone .act.note.crit{box-shadow:inset 6px 0 0 var(--crit),0 6px 14px #00000014}
+.phone .act.note h3{font-size:20px;line-height:1.2}
+.phone .act.note.pending{opacity:.75;border-top-style:dashed}
+.phone .noteform{padding:12px 14px;margin:0 0 14px}.phone .noteform input{margin-bottom:6px}
+.phone .notego{margin-top:10px}.phone .notego .btn.main{flex:1}
+/* a note's name opens it: the whole width is the target, with a chevron saying there's more */
+.phone .cardhead{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;padding:6px 0;margin:-6px 0 0;text-align:left;font:inherit;min-height:44px}
+.phone .cardhead .chev{font-size:16px;opacity:.6;flex:none}
+.phone .act .sum{font-size:14px;color:var(--ink2);margin:2px 0 0}.phone .act .sum b{color:#a3201d}
+.phone .moves{display:flex;gap:8px;margin:2px 0 8px}.phone .moves .btn{flex:1;min-height:44px;font-size:14px;padding:8px 6px}.phone .moves .btn:disabled{opacity:.4}
+/* dark: the phone follows the phone's own setting; the dark buttons and pale banners of the light page would vanish or glare */
+@media (prefers-color-scheme:dark){
+  .phone .btn{background:#232323;color:#eee;border-color:#ffffff33}
+  .phone .btn.main{background:#f2f2f2;color:#141414;border-color:#f2f2f2}
+  .phone .holdbanner,.phone .lostp{background:#4a2222;color:#ffd0d0}
+  .phone .lockp{background:#3a2f10;color:#ffe7a6}
+  .phone .pausep{background:#2b2b2b;color:#fff}
+  .phone .chip.warn{background:#3a2f10;border-color:#f2a60066;color:#ffe7a6}.phone .chip.warn.on{background:#f2a600;color:#141414}
+  .phone .chips.sugg .chip{background:#1d2a3a}
+  .phone .act{border-left-color:#5a9be8}.phone .act.crit{border-left-color:var(--crit)}.phone .act.clear{border-left-color:var(--warn)}
+  .phone .prom button.yes.on{background:var(--ok);color:#fff}.phone .prom button.no.on{background:var(--crit);color:#fff}
+  .phone .verdict.late{background:#4a2222;color:#ffd0d0}
+  .phone .mini span{color:#aaa}
+  .phone .step b{color:#eee}
+  body:has(.phone) #toast{background:#f2f2f2;color:#141414}
+  html:has(.phone){background:#161616}
+  .phone .act.note,.phone .noteform{background:color-mix(in srgb,var(--tc) 22%,#1c1c1c);box-shadow:none}
+  .phone .act.note.crit{box-shadow:inset 6px 0 0 var(--crit)}
+  .phone .act .sum b{color:#ff9a9a}
+}

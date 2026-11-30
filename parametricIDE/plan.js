@@ -98,14 +98,24 @@ async function connectNet() {
   const relay = await relayHere(), base = relay ? location.origin + "/relay" : prefs.quick !== false ? NTFY : null;
   net = relay ? { mode: "lan", base, ips: relay.ips, port: relay.port } : base ? { mode: "internet", base } : { mode: "manual" };
   if (base) {
-    hostSignals(base, H.topic, { every: relay ? 400 : 1000, onChannel: (pid, dc, pc) => { const x = { pc, dc, pid, via: relay ? "Wi-Fi" : "internet" }; rtc.set("q:" + pid, x);
-      dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } hostGot(m, x.via); }; dc.onopen = () => { lastSent = ""; broadcast(); }; dc.onclose = () => rtc.delete("q:" + pid); } });
+    // a phone that reconnects replaces its old connection: the old one is closed, and its closing can't take the new
+    // one off the list with it; a phone now direct no longer needs the relay to carry the room to it
+    hostSignals(base, H.topic, { every: relay ? 400 : 1000, onChannel: (pid, dc, pc) => { const key = "q:" + pid, x = { pc, dc, pid, via: relay ? "Wi-Fi" : "internet" }, old = rtc.get(key); rtc.set(key, x); relayPeers.delete(pid);
+      if (old) try { old.dc.close(); old.pc.close(); } catch (e) {}
+      dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } hostGot(m, x.via); }; dc.onopen = () => { lastSent = ""; broadcast(); }; dc.onclose = () => { if (rtc.get(key) === x) rtc.delete(key); }; } });
     // on the network, phones that can't connect directly send and hear through the relay itself
-    if (relay) mailbox(base, H.topic + "-up", msgs => { for (const raw of msgs) { let m; try { m = JSON.parse(raw); } catch (e) { continue; } if (m.pid) { relayPeers.add(m.pid); if (m.t === "hello") lastSent = ""; hostGot(m, "Wi-Fi relay"); } } }, { every: 300 });
+    if (relay) mailbox(base, H.topic + "-up", msgs => { for (const raw of msgs) { let m; try { m = JSON.parse(raw); } catch (e) { continue; } if (m && typeof m.pid === "string" && m.pid.length <= 40) { relayPeers.add(m.pid); if (m.t === "hello") lastSent = ""; hostGot(m, "Wi-Fi relay"); } } }, { every: 300 });
   }
   renderHost();
 }
-const relayPost = m => { if (net.mode === "lan" && relayPeers.size) fetch(`${net.base}/${H.topic}-down`, { method: "POST", body: JSON.stringify(m) }).catch(() => {}); };
+// to the phones on the relay, one post at a time and in order (two at once can reach the relay the wrong way round,
+// and a phone would then show the older plan); a room update still waiting is replaced by the newer one, not queued
+const relayQ = []; let relaySending = false;
+const relayPost = m => { if (net.mode !== "lan" || !relayPeers.size) return; const body = JSON.stringify(m), i = m.t === "state" && m.to === "all" ? relayQ.findIndex(x => x.state) : -1;
+  if (i >= 0) relayQ.splice(i, 1); relayQ.push({ body, state: m.t === "state" && m.to === "all" }); relayPump(); };
+async function relayPump() { if (relaySending) return; relaySending = true;
+  while (relayQ.length) { const x = relayQ.shift(); for (let k = 0; k < 3; k++) { try { if ((await fetch(`${net.base}/${H.topic}-down`, { method: "POST", body: x.body })).ok) break; } catch (e) {} await new Promise(r => setTimeout(r, 300 * (k + 1))); } }
+  relaySending = false; }
 // the link a phone's camera opens to join: on this network, through the internet, or none (the manual invite)
 function joinLink() { if (net.mode === "lan" && net.ips && net.ips.length) return `http://${net.ips[0]}:${net.port}${location.pathname}#q=${H.code}.${H.topic}&via=lan`; if (net.mode === "internet") return `${base()}#q=${H.code}.${H.topic}`; return null; }
 const joinSay = () => net.mode === "lan" ? "Phones on this Wi-Fi: scan to join." : net.mode === "internet" ? "Scan to join from any phone with internet." : "Invite a phone, or open one on this computer.";
@@ -124,7 +134,7 @@ function approver(owner, amount) { const by = new Map((H.packet.authorities || [
 // a piece of work's added crew time, at its crew's rate
 function addedCost(a) { const s = H.acts[a.n] || {}, rate = (H.packet.crews || {})[a.c] && H.packet.crews[a.c].rate; if (!rate || s.crewSize == null || !a.k) return 0; return Math.max(0, (s.crewSize * (s.days ?? a.d) - a.k * a.d) * 8 * rate); }
 // the schedule a phone needs, sent once (and again only when it changes, as when a due date moves)
-const phonePacket = () => { const p = H.packet; return { acts: p.acts.map(a => ({ n: a.n, a: a.a, d: a.d, f: a.f, s: a.s, c: a.c, k: a.k, l: a.l, m: a.m, due: a.due, i: a.i, o: a.o })), gates: p.gates, start: p.start, week: p.week, holidays: p.holidays }; };
+const phonePacket = () => { const p = H.packet; return { acts: p.acts.map(a => ({ n: a.n, a: a.a, d: a.d, f: a.f, s: a.s, c: a.c, k: a.k, l: a.l, m: a.m, due: a.due, i: a.i, o: a.o, ...(a.t ? { t: a.t } : {}), ...(a.sticky ? { st: a.sticky.id } : {}) })), gates: p.gates, start: p.start, week: p.week, holidays: p.holidays }; };
 function sendPacketAll() { H.pv = (H.pv || 0) + 1; const m = { t: "packet", pv: H.pv, packet: phonePacket() }; bc && bc.postMessage({ to: "all", ...m }); for (const x of rtc.values()) if (x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify(m)); relayPost({ to: "all", ...m }); }
 function publicState() {
   const w = work(), rows = {}; if (w.rows) for (const [n, r] of w.rows) rows[n] = [r.es, r.ef, r.float, r.critical ? 1 : 0, r.d];   // compact: the phones unpack it
@@ -141,43 +151,78 @@ let bT; function broadcast() { clearTimeout(bT); bT = setTimeout(() => { if (rep
 let liveT; function live() { clearTimeout(liveT); liveT = setTimeout(() => { if (H.packet.doc && H.packet.doc !== "demo") store.set("pide.planlive", { ...resultForXtrud(), live: true, round: H.round }); }, 400); }
 function sendTo(pid, m) { bc && bc.postMessage({ ...m, to: pid }); for (const x of rtc.values()) if (x.pid === pid && x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify(m)); if (relayPeers.has(pid)) relayPost({ ...m, to: pid }); }
 const EDITS = new Set(["set", "constraint", "clear", "promise", "note"]);
+// A sticky note thrown onto the wall from a phone: { t: "note", v: 1, id, text, days, crew, after }. It goes on the wall
+// as any note does (addNote), with its words and the phone's id kept, so a note sent again over a flaky link is added
+// once. v is the note's version: a later kind this room can't read is ignored rather than guessed at
+function addPhoneNote(m, pid) {
+  const text = txt(m.text, 60), days = num(m.days), id = typeof m.id === "string" && /^[\w-]{4,24}$/.test(m.id) ? m.id : null, P = H.players[pid];
+  if (!text || days == null || days < 1 || !id || Object.values(H.acts).some(s => s.added && s.added.st === id) || Object.values(H.acts).filter(s => s.added).length >= 300) return false;
+  const mine = P.crew && P.crew !== WATCH ? P.crew : GC, crew = m.crew == null || m.crew === "" ? mine : txt(m.crew, 60);
+  if (crew !== GC && !H.packet.acts.some(a => crewOf(a) === crew)) return false;   // a trade in this plan (or the general contractor)
+  const names = new Set([...H.packet.acts.map(a => a.n), ...(H.packet.gates || []).map(g => g.n)]); if (m.after != null && m.after !== "" && !names.has(m.after)) return false;
+  const n = addNote({ text, crew: crew === GC ? "" : crew, days, after: m.after ? [String(m.after)] : [] }, P.name); if (!n) return false;
+  H.acts[n].added.t = text; H.acts[n].added.st = id; return true;
+}
 // what a phone asks for. The host checks it (a loop in the links is refused) and everyone sees the result
+// Anything a phone sends is checked here before it touches the room: a phone is someone else's device on a network
+// the host doesn't control, so a number that isn't a number, a name a page long or a list that isn't a list is
+// refused or trimmed, never stored as it came
+const txt = (v, n) => typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, n) : v == null ? "" : String(v).slice(0, n);
+const num = v => { const x = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? +v : NaN; return Number.isFinite(x) ? x : null; };
 function hostGot(m, via) {
-  const pid = m.pid; if (!pid) return; const P = H.players;
+  if (!m || typeof m !== "object" || typeof m.t !== "string") return;
+  const pid = typeof m.pid === "string" && /^[\w-]{1,40}$/.test(m.pid) ? m.pid : null; if (!pid) return;
+  if (m.t === "ping") { sendTo(pid, { t: "pong", at: Date.now() }); return; }   // a phone checking the room is still there (answered during a replay too)
   if (replay && EDITS.has(m.t)) { sendTo(pid, { t: "nope", text: "The screen is replaying the session: try again in a moment" }); return; }   // said, not dropped without a word
-  const act = m.act && H.packet.acts.find(a => a.n === m.act);
+  const P = H.players, act = typeof m.act === "string" && H.packet.acts.find(a => a.n === m.act);
   if (m.t === "packet?") { sendTo(pid, { t: "packet", pv: H.pv || 0, packet: phonePacket() }); return; }
-  if (m.t === "hello") { sendTo(pid, { t: "packet", pv: H.pv || 0, packet: phonePacket() }); if (!P[pid]) P[pid] = { name: m.name || "Someone", colour: COLOURS[Object.keys(P).length % COLOURS.length], crew: null, ready: false }; else if (m.name) P[pid].name = m.name; if (via) P[pid].via = via; }
+  if (m.t === "hello") { const name = txt(m.name, 24); sendTo(pid, { t: "packet", pv: H.pv || 0, packet: phonePacket() }); if (!P[pid]) P[pid] = { name: name || "Someone", colour: COLOURS[Object.keys(P).length % COLOURS.length], crew: null, ready: false }; else if (name) P[pid].name = name; if (via) P[pid].via = via;
+    // a phone saying hello again (back from sleep, or reconnected) gets the room as it is now, even when nothing changed
+    lastSent = ""; }
   else if (!P[pid]) return sendTo(pid, { t: "who" });
   else if (EDITS.has(m.t) && (H.paused || H.locked)) { sendTo(pid, { t: "nope", text: H.paused ? "The room is paused" : "Edits are frozen while the room talks it through" }); return; }
-  else if (m.t === "pick") { P[pid].crew = m.crew || null; P[pid].ready = false; }
+  else if (m.t === "pick") { const c = txt(m.crew, 60), known = c === WATCH || H.packet.acts.some(a => crewOf(a) === c); if (c && !known) return; P[pid].crew = c || null; P[pid].ready = false; }   // only a trade in this plan
   else if (m.t === "ready") { P[pid].ready = !!m.on; readyCheck(); }
-  else if (m.t === "react") { if (m.act && act && bold("cardReacts")) sparkCard(act.n, m.emoji); else spark(m.emoji, P[pid]); return; }
+  else if (m.t === "react") { if (!REACTS.includes(m.emoji)) return; if (m.act && act && bold("cardReacts")) sparkCard(act.n, m.emoji); else spark(m.emoji, P[pid]); return; }
   else if (m.t === "vote") { if (H.poll && H.poll.open) H.poll.votes[pid] = !!m.yes; }
   else if (m.t === "hand") { H.hands = H.hands.includes(pid) ? H.hands.filter(x => x !== pid) : [...H.hands, pid]; if (H.hands.includes(pid)) chime(); }
-  else if (m.t === "fist") { if (H.fist) H.fist.votes[pid] = Math.max(0, Math.min(5, +m.v)); }
-  else if (m.t === "checkin") H.checkin[pid] = Math.max(1, Math.min(5, +m.v));
-  else if (m.t === "note") { const c = P[pid].crew; addNote({ text: String(m.text || m.name || "").slice(0, 40), crew: m.crew ?? (c && c !== WATCH ? c : ""), area: m.area, days: m.days, week: m.week ?? m.es ?? null, after: Array.isArray(m.after) ? m.after.map(String) : [] }, P[pid].name); return; }   // a phone throws a note on the wall
-  else if (m.t === "kept" && H.lookback) { H.lookback.answers[m.act] = { kept: !!m.kept, why: m.why || "", by: P[pid].name }; }
+  else if (m.t === "fist") { const v = num(m.v); if (H.fist && v != null) H.fist.votes[pid] = Math.max(0, Math.min(5, Math.round(v))); }
+  else if (m.t === "checkin") { const v = num(m.v); if (v == null) return; H.checkin[pid] = Math.max(1, Math.min(5, Math.round(v))); }
+  else if (m.t === "note") { if (m.v === 1) { if (!addPhoneNote(m, pid)) return; } else if (m.v != null) return;   // a phone's note (versioned, with its own id), then on to be saved and shown; another version is left alone
+    else { const c = P[pid].crew, text = txt(m.text || m.name, 40); if (!text) return; addNote({ text, crew: m.crew ?? (c && c !== WATCH ? c : ""), area: m.area, days: num(m.days), week: m.week ?? m.es ?? null, after: Array.isArray(m.after) ? m.after.map(String) : m.after ? [String(m.after)] : [] }, P[pid].name); return; } }
+  else if (m.t === "kept" && H.lookback) { if (!H.lookback.list.some(x => x.n === m.act)) return; H.lookback.answers[m.act] = { kept: !!m.kept, why: txt(m.why, 60), by: P[pid].name }; }   // only work on the review's list
   else if (act) {
     const a = H.acts[act.n] = H.acts[act.n] || {}, was = JSON.stringify(a), before = JSON.stringify(H.acts);
+    const undoTry = () => { if (was === "{}") delete H.acts[act.n]; else H.acts[act.n] = JSON.parse(was); };   // a refused change leaves no empty entry behind
     if (m.t === "set") {
-      if (m.days != null) a.days = Math.max(act.m ? 0 : 1, Math.min(999, Math.round(+m.days)));
-      if (m.crewSize != null) a.crewSize = Math.max(1, Math.min(200, Math.round(+m.crewSize)));
-      if (m.why != null) a.daysWhy = String(m.why).slice(0, 60);
-      if (m.overlap) { a.overlap = { ...(a.overlap || {}) }; for (const [k, v] of Object.entries(m.overlap)) { if (v == null) delete a.overlap[k]; else a.overlap[k] = Math.max(0, Math.round(+v)); } }
-      if (m.needs) a.needs = m.needs.filter(n => n !== act.n);
-      if (m.needs || m.overlap) { const w = work(); if (w.error) { H.acts[act.n] = JSON.parse(was); sendTo(pid, { t: "nope", text: "That would make a loop: " + w.error }); return; } }
+      if ((m.needs != null && !Array.isArray(m.needs)) || (m.overlap != null && typeof m.overlap !== "object")) { undoTry(); return; }
+      const days = num(m.days), crew = num(m.crewSize);
+      if (days != null) a.days = Math.max(act.m ? 0 : 1, Math.min(999, Math.round(days)));
+      if (crew != null) a.crewSize = Math.max(1, Math.min(200, Math.round(crew)));
+      if (m.why != null) a.daysWhy = txt(m.why, 60);
+      if ("notBefore" in m) { const nb = num(m.notBefore); if (nb == null || nb <= H.packet.start) delete a.notBefore; else a.notBefore = Math.min(H.packet.start + 3660, Math.round(nb));
+        // moved back to where the work before it would start it anyway, it no longer holds anything: let it go, so the
+        // phone's "a week earlier" isn't offered for a move that can't happen
+        if (a.notBefore != null) { const keep = a.notBefore; delete a.notBefore; const w0 = work(), r0 = w0.rows && w0.rows.get(act.n); if (!r0 || r0.es < keep) a.notBefore = keep; } }
+      if (m.overlap && typeof m.overlap === "object") { a.overlap = { ...(a.overlap || {}) }; for (const [k, v] of Object.entries(m.overlap)) { if (v == null) delete a.overlap[k]; else if (num(v) != null) a.overlap[k] = Math.max(0, Math.min(999, Math.round(num(v)))); } }
+      // what it waits for: names in this plan (work or gates), each once, never itself
+      if (Array.isArray(m.needs)) { const known = new Set([...H.packet.acts.map(x => x.n), ...(H.packet.gates || []).map(g => g.n)]); a.needs = [...new Set(m.needs.filter(n => typeof n === "string" && n !== act.n && known.has(n)))]; }
+      if (m.needs || m.overlap) { const w = work(); if (w.error) { undoTry(); sendTo(pid, { t: "nope", text: "That would make a loop: " + w.error }); return; } }
       a.by = pid; H.moved = { n: act.n, at: Date.now() };
-    } else if (m.t === "constraint") { (a.constraints = a.constraints || []).push({ id: rid(), what: String(m.what || "").slice(0, 120), kind: m.kind || "", owner: m.owner || "", by: m.by ?? null, from: P[pid].name }); a.by = a.by || pid; }
-    else if (m.t === "clear") { const c = (a.constraints || []).find(x => x.id === m.id); if (c) { c.cleared = !c.cleared; c.clearedBy = P[pid].name; } }
-    else if (m.t === "promise") { a.promise = m.yes === null ? null : !!m.yes; a.why = m.why || ""; a.promisedBy = P[pid].name; }
+    } else if (m.t === "constraint") { const what = txt(m.what, 120); if (!what || (a.constraints || []).length >= 40) { undoTry(); return; }   // a blank one, or a phone stuck sending, adds nothing
+      const by = num(m.by); (a.constraints = a.constraints || []).push({ id: rid(), what, kind: KINDS.includes(m.kind) ? m.kind : "", owner: txt(m.owner, 60), by: by == null ? null : Math.round(by), from: P[pid].name }); a.by = a.by || pid; }
+    else if (m.t === "clear") { const c = (a.constraints || []).find(x => x.id === m.id); if (!c) { undoTry(); return; } c.cleared = !c.cleared; c.clearedBy = P[pid].name; }
+    else if (m.t === "promise") { a.promise = m.yes === null ? null : !!m.yes; a.why = txt(m.why, 80); a.promisedBy = P[pid].name; }
+    else { undoTry(); return; }   // a kind of message this room doesn't know changes nothing (and isn't logged as a change)
     pushUndo(before); H.pulse = { crew: P[pid].crew, at: Date.now() };
-    remember([Date.now(), P[pid].name, m.t, act.n, describe(m)]);
+    // the log says what the room stored, not what the phone sent (a 2.7-day duration, an unknown name in a list)
+    const c = (a.constraints || [])[(a.constraints || []).length - 1] || {}, said = m.t === "set" ? { t: "set", days: m.days != null ? a.days : null, crewSize: m.crewSize != null ? a.crewSize : null, why: m.why != null ? a.daysWhy : null, needs: m.needs ? a.needs : null, moved: "notBefore" in m ? (a.notBefore ?? "back") : null, overlap: m.overlap ? Object.fromEntries(Object.keys(m.overlap).map(k => [k, a.overlap[k] ?? null])) : null }
+      : m.t === "constraint" ? { t: m.t, kind: c.kind, what: c.what } : m.t === "promise" ? { t: m.t, yes: a.promise, why: a.why } : { t: m.t };
+    remember([Date.now(), P[pid].name, m.t, act.n, describe(said)]);
   }
   save(); renderHost(); broadcast();
 }
-const describe = m => m.t === "set" ? [m.days != null ? `${m.days} days` : "", m.crewSize != null ? `${m.crewSize} people` : "", m.why ? `because: ${m.why}` : "", m.needs ? `waits for ${m.needs.join(", ") || "nothing"}` : "", m.overlap ? `overlap ${Object.entries(m.overlap).map(([k, v]) => v == null ? `none with ${k}` : `${v} days into ${k}`).join(", ")}` : ""].filter(Boolean).join(", ")
+const describe = m => m.t === "set" ? [m.days != null ? `${m.days} days` : "", m.crewSize != null ? `${m.crewSize} people` : "", m.why ? `because: ${m.why}` : "", m.moved ? (m.moved === "back" ? "back to its first start" : `starts no sooner than ${dayShort(m.moved)}`) : "", m.needs ? `waits for ${m.needs.join(", ") || "nothing"}` : "", m.overlap ? `overlap ${Object.entries(m.overlap).map(([k, v]) => v == null ? `none with ${k}` : `${v} days into ${k}`).join(", ")}` : ""].filter(Boolean).join(", ")
   : m.t === "constraint" ? `${m.kind}: ${m.what}` : m.t === "promise" ? (m.yes === true ? "committed" : m.yes === false ? `not committed${m.why ? ": " + m.why : ""}` : "cleared the answer") : m.t === "clear" ? "cleared a constraint" : m.t;
 function pushUndo(before) { H.undo.push(before); if (H.undo.length > 60) H.undo.shift(); H.redo = []; }
 // everyone ready: a chime and a flash, and the next round on its own when auto-advance is on
@@ -506,7 +551,7 @@ function syncPacket() {
   if (!H) return false; if (!H.base) H.base = JSON.parse(JSON.stringify(H.packet.acts));
   const cur = new Map(H.packet.acts.map(a => [a.n, a])), baseNames = new Set(H.base.map(b => b.n));
   const acts = H.base.map(b => { const s = H.acts[b.n] || {}, c = cur.get(b.n) || b, x = { ...b, due: c.due, c: s.crew ?? b.c, a: s.area ?? b.a, nb: s.nb != null ? Math.max(s.nb, b.nb ?? -Infinity) : b.nb }; if (c.dueWas !== undefined) x.dueWas = c.dueWas; return x; });
-  for (const [n, s] of Object.entries(H.acts)) if (s.added && !baseNames.has(n)) acts.push({ n, a: s.area ?? s.added.a ?? "", d: s.added.d, f: null, s: null, c: s.crew ?? s.added.c ?? "", k: 0, l: [], m: false, due: null, es: null, ef: null, nb: s.nb ?? null, done: false, added: true });
+  for (const [n, s] of Object.entries(H.acts)) if (s.added && !baseNames.has(n)) acts.push({ n, a: s.area ?? s.added.a ?? "", d: s.added.d, f: null, s: null, c: s.crew ?? s.added.c ?? "", k: 0, l: [], m: false, due: null, es: null, ef: null, nb: s.nb ?? null, done: false, added: true, ...(s.added.t ? { t: s.added.t } : {}), ...(s.added.st ? { sticky: { id: s.added.st, by: s.added.by } } : {}) });
   if (JSON.stringify(acts) === JSON.stringify(H.packet.acts)) return false; H.packet.acts = acts; sendPacketAll(); return true;
 }
 // what holds a note where it is: the work (or gate) it waits for that ends last, or the model's own start-no-earlier
@@ -926,101 +971,209 @@ async function scanReply() {
 }
 
 // ===================================================================== a phone
-let me = { pid: null, name: "", state: null, send: null, open: {}, round: null, held: false, seen: 0, queue: [], notes: [] };
+let me = { pid: null, name: "", state: null, send: null, open: {}, round: null, held: false, seen: 0, queue: [], notes: [], link: "connecting", heard: 0, pinged: 0 };
 function phoneId() { let id = sessionStorage.getItem("taskiap.pid"); if (!id) { id = rid(); sessionStorage.setItem("taskiap.pid", id); } return id; }
 const watching = () => new URLSearchParams(location.hash.slice(1)).has("watch");
+// one redraw a frame, however many updates arrive
+const phoneDraw = () => { if (!me.drawing) me.drawing = requestAnimationFrame(() => { me.drawing = 0; if (!me.removed) renderPhone(); }); };
+// what the phone tells a screen reader (a round starting, the link dropping): a live region kept outside the page that
+// is redrawn, so the words aren't thrown away with the old page before they are read out
+function say(text) { let el = document.getElementById("phoneSay"); if (!el) { el = document.createElement("div"); el.id = "phoneSay"; el.className = "sr"; el.setAttribute("aria-live", "polite"); document.body.appendChild(el); } el.textContent = ""; setTimeout(() => { el.textContent = text; }, 30); }
+// the phone's link to the room, said in its header: live, connecting, reconnecting (by itself), offline (the phone has
+// no network), or lost (an invite's connection closed, and only a new invite brings it back). Changes made meanwhile
+// wait in a queue and go when the link is back
+const LINK = { live: "Connected", connecting: "Connecting…", reconnecting: "Reconnecting…", offline: "Offline", lost: "Disconnected" };
+function setLink(s) { if (me.link === s) return; const was = me.link; me.link = s; if (s !== "live" || (was !== "connecting" && me.state)) say(s === "live" ? "Connected to the room again" : LINK[s]); phoneDraw(); }
+function linkPill() { const n = me.queue.length; return me.link === "live" && !n ? `<span class="conn live" title="Connected to the room${me.via ? ", " + esc(me.via) : ""}"><i></i><span class="sr">Connected</span></span>` : `<span class="conn ${me.link}"><i></i>${LINK[me.link]}${n ? ` · ${n} change${n === 1 ? "" : "s"} waiting to send` : ""}</span>`; }
+// heard from the room: whatever it was, the link works
+const heard = () => { me.heard = Date.now(); if (me.link !== "live") setLink("live"); };
+const hello = () => { if (me.name && me.send && !me.removed) me.send({ t: "hello", name: me.name }); };
 function startPhone(code) {
   me.pid = phoneId(); me.name = sessionStorage.getItem("taskiap.name") || ""; const ch = new BroadcastChannel("taskiap-plan-" + code);
   ch.onmessage = e => { const m = e.data; if (m && (m.to === "all" || m.to === me.pid)) phoneGot(m); };
-  me.send = m => ch.postMessage({ ...m, pid: me.pid, to: "host" }); me.code = code;
-  renderPhone(); if (me.name) me.send({ t: "hello", name: me.name });
-  setTimeout(() => { if (!me.state && me.name) { app.querySelector("main").insertAdjacentHTML("beforeend", `<p class="muted">Waiting for room ${esc(code)}… it is open in another tab of this browser, isn't it?</p>`); } }, 1500);
+  me.send = m => ch.postMessage({ ...m, pid: me.pid, to: "host" }); me.code = code; me.reconnect = hello;
+  renderPhone(); hello();
+  setTimeout(() => { if (!me.state && me.name) { me.waitNote = `Waiting for room ${esc(code)}… it is open in another tab of this browser, isn't it?`; phoneDraw(); } }, 1500);
   phoneTimers();
 }
 async function startPhoneRTC(s) {
   me.pid = phoneId(); me.name = sessionStorage.getItem("taskiap.name") || "";
   app.innerHTML = `<div class="phone"><header><span class="who">TaskIAP<small>Joining…</small></span></header><main><p>Making your reply…</p></main></div>`;
-  let o; try { o = await unpack(s); } catch (e) { app.querySelector("main").innerHTML = "<p>That invite link is broken. Ask for a new one.</p>"; return; }
-  const pc = new RTCPeerConnection({ iceServers: ICE }); let dcRef = null;
+  let o; try { o = await unpack(s); if (!o || !o.sdp) throw new Error("no offer"); } catch (e) { app.querySelector("main").innerHTML = "<h2>That invite didn't open</h2><p class=\"say\">The link is broken or cut short. Ask for a new one.</p>"; return; }
+  if (typeof RTCPeerConnection === "undefined") { app.querySelector("main").innerHTML = `<h2>This browser can't join by invite</h2><p class="say">Ask whoever runs room ${esc(o.c)} for the room's QR code instead, or open this link in another browser.</p>`; return; }
+  const pc = new RTCPeerConnection({ iceServers: ICE }); let dcRef = null; me.via = "invite";
   // while the link is down, changes wait in a queue and go when it is back
-  me.send = m => { const msg = JSON.stringify({ ...m, pid: me.pid }); if (dcRef && dcRef.readyState === "open") dcRef.send(msg); else me.queue.push(msg); };
-  pc.ondatachannel = e => { const dc = dcRef = e.channel; dc.onmessage = x => { try { phoneGot(JSON.parse(x.data)); } catch (er) {} };
-    dc.onopen = () => { while (me.queue.length) dc.send(me.queue.shift()); renderPhone(); if (me.name) me.send({ t: "hello", name: me.name }); };
-    dc.onclose = () => { const m = app.querySelector("main"); if (m) m.insertAdjacentHTML("afterbegin", `<p class="verdict late">The room closed the connection.</p>`); }; };
-  await pc.setRemoteDescription({ type: "offer", sdp: o.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await iceDone(pc);
+  me.send = m => { const msg = JSON.stringify({ ...m, pid: me.pid }); if (dcRef && dcRef.readyState === "open") dcRef.send(msg); else { me.queue.push(msg); phoneDraw(); } };
+  me.reconnect = hello;
+  pc.ondatachannel = e => { const dc = dcRef = e.channel; dc.onmessage = x => { let m; try { m = JSON.parse(x.data); } catch (er) { return; } phoneGot(m); };
+    dc.onopen = () => { while (me.queue.length) dc.send(me.queue.shift()); setLink("live"); renderPhone(); hello(); };
+    // an invite connects once: when it closes, only a new invite brings this phone back, and the phone says so
+    dc.onclose = () => { if (!me.removed) setLink("lost"); }; };
+  try { await pc.setRemoteDescription({ type: "offer", sdp: o.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await iceDone(pc); }
+  catch (e) { app.querySelector("main").innerHTML = `<h2>That invite was already used</h2><p class="say">Each invite lets one phone in. Ask whoever runs room ${esc(o.c)} for a new one.</p>`; return; }
   const link = base() + "#reply=" + await pack({ c: o.c, s: o.s, sdp: pc.localDescription.sdp }); me.code = o.c;
   try { new BroadcastChannel("taskiap-replies").postMessage(link); } catch (e) {}
   app.querySelector("main").innerHTML = `<h2>Almost in</h2><p class="say">Show this to the big screen (it has a <b>Scan a reply</b> button), or send it to whoever is running room ${esc(o.c)}.</p>${qrSVG(link, { ecl: "L", px: 3 })}<div class="row" style="margin-top:10px"><button class="btn main" id="rShare">Send the reply</button><button class="btn" id="rCopy">Copy</button></div>`;
   $(".phone .qr").style.cssText = "width:100%;height:auto;border-radius:10px";
-  $("#rShare").onclick = async () => { try { await navigator.share({ text: "My reply for the planning room:", url: link }); } catch (e) { copy(link, "Copied"); } };
+  $("#rShare").onclick = async () => { try { await navigator.share({ text: "My reply for the planning room:", url: link }); } catch (e) { if (e && e.name === "AbortError") return; copy(link, "Copied"); } };   // closing the share sheet isn't a failure to copy
   $("#rCopy").onclick = () => copy(link, "Copied");
   phoneTimers();
 }
-// the phone's clock, and saying hello again when it wakes (a locked phone can miss the room's updates)
+// the phone's clock; a check every few seconds that the room is still there (a ping it answers, when nothing else has
+// come for a while); and saying hello again when it wakes, since a locked phone misses the room's updates and its
+// connection may have died while it slept
+let phoneTicking = false;
 function phoneTimers() {
+  if (phoneTicking) return; phoneTicking = true;
   setInterval(() => { const el = $(".ptimer"), S = me.state; if (!el) return; if (S && S.timer) { const left = S.timer - Date.now(); el.textContent = mmss(left); el.classList.toggle("low", left <= 30000); } else el.textContent = ""; }, 500);
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && me.name && me.send) me.send({ t: "hello", name: me.name }); });
+  setInterval(() => {
+    if (document.visibilityState !== "visible" || !me.send || me.removed) return; const now = Date.now();
+    if (me.sentNotes && me.sentNotes.some(x => now - x.at > 20000)) phoneDraw();   // a note the room hasn't taken offers to go again
+    if (!navigator.onLine) { setLink("offline"); return; }
+    if (now - me.heard > 8000 && now - me.pinged > 8000) { me.pinged = now; me.send({ t: "ping" }); }
+    // nothing for 20 seconds, pings and all: the link is down, whatever the transport thinks
+    if (me.heard && now - me.heard > 20000 && me.link === "live") { setLink("reconnecting"); me.reconnect && me.reconnect(); }
+  }, 2000);
+  const wake = () => { if (document.visibilityState !== "visible" || me.removed) return; if (!navigator.onLine) return setLink("offline"); me.reconnect && me.reconnect(); hello(); keepAwake(); };
+  document.addEventListener("visibilitychange", wake); addEventListener("online", wake); addEventListener("pageshow", e => { if (e.persisted) wake(); });   // back from the browser's page cache too
+  addEventListener("offline", () => setLink("offline"));
+}
+// a phone left on the table goes to sleep, and a sleeping phone's connection to the room dies with it: while the room
+// is planning, the screen is kept on (where the browser allows it; it lets go by itself when the page is hidden)
+let wakeLock = null;
+async function keepAwake() {
+  const on = me.state && ["pull", "plan", "promise", "lookback"].includes(me.state.round);
+  try { if (on && !wakeLock && navigator.wakeLock && document.visibilityState === "visible") { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) { wakeLock = null; }
 }
 // a phone that scanned the room's code: straight to the screen over WebRTC (the mailbox carrying the connection
-// details), or, on the Wi-Fi, through the relay when a direct connection can't be made
+// details), or, on the Wi-Fi, through the relay when a direct connection can't be made. A link that drops is made
+// again by itself, sooner at first and then less often, for as long as the phone is in the room
 async function startPhoneQuick(q, via) {
   const [code, topic] = String(q).split("."), lan = via === "lan", base = lan ? location.origin + "/relay" : NTFY;
+  if (!code || !/^[a-z0-9]{4,40}$/.test(topic || "")) { landing("That join link is cut short: scan the room's code again."); return; }
   me.pid = phoneId(); me.name = sessionStorage.getItem("taskiap.name") || ""; me.code = code;
-  app.innerHTML = `<div class="phone"><header><span class="who">TaskIAP<small>Room ${esc(code)}</small></span></header><main><h2>Connecting…</h2><p class="say">${lan ? "On this Wi-Fi" : "Through the internet"}: a few seconds.</p></main></div>`;
-  const got = await phoneSignals(base, topic, me.pid, { every: lan ? 400 : 1000, wait: lan ? 6000 : 12000 });
-  if (got) { const dc = got.dc; me.via = lan ? "Wi-Fi, direct" : "internet, direct"; dc.onmessage = x => { try { phoneGot(JSON.parse(x.data)); } catch (er) {} };
-    me.send = m => { const msg = JSON.stringify({ ...m, pid: me.pid }); if (dc.readyState === "open") dc.send(msg); else me.queue.push(msg); };
-    dc.onclose = () => { const m = app.querySelector("main"); if (m) m.insertAdjacentHTML("afterbegin", `<p class="verdict late">The connection dropped. <button class="btn" onclick="location.reload()">Reconnect</button></p>`); };
-  } else if (lan) {   // the relay carries it: phone to screen by posting, screen to phone by polling
-    me.via = "Wi-Fi relay"; me.send = m => fetch(`${base}/${topic}-up`, { method: "POST", body: JSON.stringify({ ...m, pid: me.pid }) }).catch(() => me.queue.push(m));
-    mailbox(base, topic + "-down", msgs => { let state = null; for (const raw of msgs) { let m; try { m = JSON.parse(raw); } catch (e) { continue; } if (m.to !== "all" && m.to !== me.pid) continue; if (m.t === "state") state = m; else phoneGot(m); } if (state) phoneGot(state); }, { every: 400 });
-  } else {
-    app.querySelector("main").innerHTML = `<h2>Couldn't connect</h2><p class="say">This phone couldn't reach room ${esc(code)} directly (some networks block it). Try again, or ask whoever runs the room for an invite (Other ways in).</p><button class="btn main big" onclick="location.reload()" style="width:100%">Try again</button>`; return; }
-  renderPhone(); if (me.name) me.send({ t: "hello", name: me.name }); phoneTimers();
+  const main = () => app.querySelector("main"), connecting = () => { app.innerHTML = `<div class="phone"><header><span class="who">TaskIAP<small>Room ${esc(code)}</small></span></header><main><h2>Connecting…</h2><p class="say">${lan ? "On this Wi-Fi" : "Through the internet"}: a few seconds.</p></main></div>`; };
+  connecting();
+  let dc = null, relay = null, trying = false, tries = 0, retryT = 0;
+  me.send = m => { const msg = JSON.stringify({ ...m, pid: me.pid }); if (dc && dc.readyState === "open") dc.send(msg); else { me.queue.push(msg); if (relay) relay.pump(); phoneDraw(); } };
+  const flush = () => { while (me.queue.length && dc && dc.readyState === "open") dc.send(me.queue.shift()); phoneDraw(); };
+  // the relay carries it: phone to screen by posting (in order, each kept until the relay has it), screen to phone by polling
+  const useRelay = () => {
+    me.via = "Wi-Fi relay"; let pumping = false;
+    const box = mailbox(base, topic + "-down", msgs => { let state = null; heard(); for (const raw of msgs) { let m; try { m = JSON.parse(raw); } catch (e) { continue; } if (!m || (m.to !== "all" && m.to !== me.pid)) continue; if (m.t === "state") state = m; else phoneGot(m); } if (state) phoneGot(state); relay && relay.pump(); }, { every: 400 });
+    relay = { box, async pump() { if (pumping) return; pumping = true;
+      while (me.queue.length) { let ok = false; try { ok = (await fetch(`${base}/${topic}-up`, { method: "POST", body: me.queue[0] })).ok; } catch (e) {} if (!ok) { if (me.link === "live") setLink("reconnecting"); break; } me.queue.shift(); phoneDraw(); }
+      pumping = false; } };
+    relay.pump();
+  };
+  const lost = () => { if (me.removed) return; dc = null; setLink(navigator.onLine ? "reconnecting" : "offline"); clearTimeout(retryT); retryT = setTimeout(connect, Math.min(15000, 1000 * 2 ** tries)); };
+  const connect = async () => {
+    clearTimeout(retryT); if (trying || me.removed || (dc && dc.readyState === "open") || relay) return;
+    if (document.visibilityState !== "visible") return;   // asleep in a pocket: try again when it wakes
+    trying = true; if (me.state) setLink("reconnecting");
+    const got = await phoneSignals(base, topic, me.pid, { every: lan ? 400 : 1000, wait: lan ? 6000 : 12000 }); trying = false;
+    if (got) { tries = 0; const ch = dc = got.dc; me.pc = got.pc; me.via = lan ? "Wi-Fi, direct" : "internet, direct";
+      ch.onmessage = x => { let m; try { m = JSON.parse(x.data); } catch (er) { return; } phoneGot(m); };
+      ch.onclose = () => { if (dc === ch) lost(); };
+      // a link the network has let go of (Wi-Fi to cellular, a phone that slept) is noticed here, often well before the
+      // channel itself closes; "disconnected" can mend by itself, so it gets a few seconds first
+      got.pc.addEventListener("connectionstatechange", () => { const st = got.pc.connectionState; if (dc !== ch) return;
+        if (st === "failed" || st === "closed") { try { ch.close(); } catch (e) {} lost(); }
+        else if (st === "disconnected") { setLink("reconnecting"); setTimeout(() => { if (dc === ch && got.pc.connectionState === "disconnected") { try { ch.close(); got.pc.close(); } catch (e) {} lost(); } }, 5000); } });
+      flush(); if (me.state) heard(); else renderPhone(); hello(); return; }
+    if (lan) { useRelay(); if (!me.state) renderPhone(); hello(); return; }
+    tries++;
+    if (me.state) return lost();
+    // never in yet: one more try by itself (a first connection through the internet can be slow), then say so
+    if (tries < 2) return connect();
+    setLink("offline"); main().innerHTML = `<h2>Couldn't connect</h2><p class="say">This phone couldn't reach room ${esc(code)} directly (some networks block it). Try again, or ask whoever runs the room for an invite (Other ways in).</p><button class="btn main big" id="pRetry" style="width:100%">Try again</button>`;
+    $("#pRetry").onclick = () => { tries = 0; connecting(); connect(); };
+  };
+  me.reconnect = () => { if (relay) { relay.box.wake(); relay.pump(); } else if (!dc || dc.readyState !== "open") { tries = 0; connect(); } };
+  phoneTimers(); await connect();
 }
 function carryReply(s) { try { new BroadcastChannel("taskiap-replies").postMessage(base() + "#reply=" + s); } catch (e) {} app.innerHTML = `<div class="landing"><h1>Reply sent</h1><p>It went to the planning room open in this browser. You can close this tab.</p></div>`; }
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+// what the room sends, checked for shape first: a message that isn't what the room sends is dropped, not drawn
+const okState = s => s && typeof s === "object" && typeof s.round === "string" && s.players && typeof s.players === "object" && s.acts && typeof s.acts === "object" && s.cpm && typeof s.cpm === "object" && Array.isArray(s.holders);
 function phoneGot(m) {
-  if (m.t === "packet") { me.packet = m.packet; me.pv = m.pv; if (me.state) { me.state.packet = me.packet; renderPhone(); } return; }
+  if (!m || typeof m !== "object" || me.removed) return; heard();
+  if (m.t === "pong") return;
+  if (m.t === "packet") { if (!m.packet || !Array.isArray(m.packet.acts)) return; m.packet.gates = m.packet.gates || [];
+    if (me.sentNotes && me.sentNotes.length) { const on = new Set(m.packet.acts.map(a => a.st).filter(Boolean)); me.sentNotes = me.sentNotes.filter(x => !on.has(x.id)); } me.packet = m.packet; me.pv = m.pv; if (me.state) { me.state.packet = me.packet; renderPhone(); } return; }
   if (m.t === "state") {
+    if (!okState(m.s)) return;
     if (!me.packet || m.s.pv !== me.pv) { if (!me.asked || Date.now() - me.asked > 1500) { me.asked = Date.now(); me.send && me.send({ t: "packet?" }); } if (!me.packet) return; }
     m.s.packet = me.packet; if (m.s.cpm.rows) for (const n in m.s.cpm.rows) { const r = m.s.cpm.rows[n]; if (Array.isArray(r)) m.s.cpm.rows[n] = { es: r[0], ef: r[1], float: r[2], critical: !!r[3], d: r[4] }; }
     const P = m.s.players[me.pid], held = !!(P && P.crew && m.s.holders.includes(P.crew));
-    if (me.round && me.round !== m.s.round) { buzz([60, 40, 60]); const sr = $(".sr"); if (sr) sr.textContent = "Round: " + (ROUNDS.find(r => r[0] === m.s.round) || [, ""])[1]; }
-    if (me.state && held && !me.held && m.s.round !== "lobby") buzz(200);
-    // others' changes to my trade's work: a note on the phone
-    if (P && P.crew && me.state) { const mine = new Set(me.packet.acts.filter(a => crewOf(a) === P.crew).map(a => a.n)); for (const l of m.s.log || []) if (l[0] > me.seen && l[3] && mine.has(l[3]) && l[1] !== P.name) { me.notes.unshift(l); toast(`${l[1]} · ${l[3]}: ${l[4] || l[2]}`); buzz(40); } }
-    me.seen = Math.max(me.seen, ...(m.s.log || []).map(l => l[0]), 0); me.notes = me.notes.slice(0, 6);
+    if (me.round && me.round !== m.s.round) { buzz([60, 40, 60]); say("Round: " + (ROUNDS.find(r => r[0] === m.s.round) || [, ""])[1]); me.open = {}; }   // a new round starts with every card's extras closed
+    if (me.state && held && !me.held && m.s.round !== "lobby") { buzz(200); say("Your work is on the critical path"); }
+    // others' changes to my trade's work: a note on the phone (once each, however often the log is sent again)
+    if (P && P.crew && me.state) { const mine = new Set(me.packet.acts.filter(a => crewOf(a) === P.crew).map(a => a.n)); for (const l of m.s.log || []) if (Array.isArray(l) && l[0] > me.seen && l[3] && mine.has(l[3]) && l[1] !== P.name) { me.notes.unshift(l); toast(`${l[1]} · ${l[3]}: ${l[4] || l[2]}`); buzz(40); } }
+    me.seen = Math.max(me.seen, ...(m.s.log || []).map(l => +l[0] || 0), 0); me.notes = me.notes.slice(0, 6);
     if (P && P.crew == null && watching() && me.name) me.send({ t: "pick", crew: WATCH });
-    me.round = m.s.round; me.held = held; me.state = m.s; if (!me.drawing) me.drawing = requestAnimationFrame(() => { me.drawing = 0; renderPhone(); });   // one redraw a frame, however many updates arrive
+    // the room doesn't know this phone (it was opened again, or lost its list): say hello again rather than ask for a
+    // name the phone already has
+    if (!P && me.name && !me.joining && (!me.rejoined || Date.now() - me.rejoined > 3000)) { me.rejoined = Date.now(); joinRoom(); }
+    if (P) me.joining = false;
+    overlay(m.s); const roundWas = me.round; me.round = m.s.round; me.held = held; me.state = m.s; me.waitNote = ""; if (roundWas !== me.round) keepAwake(); phoneDraw();
   }
-  else if (m.t === "nope") toast(m.text);
-  else if (m.t === "who" && me.name) me.send({ t: "hello", name: me.name });
+  else if (m.t === "nope") toast(String(m.text || "The room said no"));
+  else if (m.t === "who") hello();
   else if (m.t === "nudge") { buzz([100, 60, 100, 60, 100]); toast("The room is waiting for you: tap I'm ready when you're done"); }
-  else if (m.t === "removed") { me.state = null; app.innerHTML = `<div class="landing"><h1>You've left the room</h1><p>The host removed this phone. Ask for the code to join again.</p></div>`; }
+  else if (m.t === "removed") { me.removed = true; me.state = null; me.reconnect = null; if (wakeLock) wakeLock.release().catch(() => {}); app.innerHTML = `<div class="landing"><h1>You've left the room</h1><p>The host removed this phone. Ask for the code to join again.</p></div>`; }
 }
-const send = m => { if (!me.send) return; me.send(m); if (["set", "constraint", "promise", "clear"].includes(m.t)) buzz(12); };
+// joining: hello, and again every two seconds until the room lists this phone (a hello can be lost on a slow network,
+// or sent before the link is fully up); after fifteen seconds without an answer, the name screen comes back
+function joinRoom() {
+  me.joining = true; clearInterval(me.joinT); const t0 = Date.now(); hello(); phoneDraw();
+  me.joinT = setInterval(() => { const P = me.state && me.state.players[me.pid];
+    if (P || me.removed) { clearInterval(me.joinT); me.joining = false; phoneDraw(); return; }
+    if (Date.now() - t0 > 15000) { clearInterval(me.joinT); me.joining = false; renderPhone(); toast(me.link === "live" ? "The room didn't answer: is it still open?" : "No connection to the room yet: check the phone's Wi-Fi or data"); return; }
+    hello(); }, 2000);
+}
+// A change shows on the phone at once, not when the room's answer comes back: on a slow link a second tap on + would
+// otherwise count from the old number (two taps, one day). It is laid over the room's updates until the room has it,
+// or for six seconds (the room may have refused it)
+const PEND = ["days", "crewSize", "promise"];
+function overlay(S) { if (!S || !me.pending) return; const now = Date.now();
+  for (const [n, p] of Object.entries(me.pending)) { const room = S.acts[n] || {};
+    for (const k of PEND) if (k in p && (room[k] ?? null) === p[k]) delete p[k];
+    if (now - p.at > 6000 || !PEND.some(k => k in p)) { delete me.pending[n]; continue; }
+    const o = S.acts[n] = { ...room }; for (const k of PEND) if (k in p) o[k] = p[k]; } }
+// a note goes the way every change goes (queued while the link is down); small, and versioned so an older room ignores it
+const sendNote = x => me.send && me.send({ t: "note", v: 1, id: x.id, text: x.text, days: x.days, crew: x.crew, after: x.after || null });
+const send = m => { if (!me.send) return; me.send(m); if (["set", "constraint", "promise", "clear"].includes(m.t)) buzz(12);
+  if (m.act && (m.t === "set" || m.t === "promise") && me.state) { const p = (me.pending = me.pending || {})[m.act] = { ...((me.pending || {})[m.act] || {}), at: Date.now() };
+    if (m.t === "set") { if (m.days != null) p.days = m.days; if (m.crewSize != null) p.crewSize = m.crewSize; } else p.promise = m.yes;
+    if (PEND.some(k => k in p)) { overlay(me.state); phoneDraw(); } } };
 const mineOf = (S, crew) => S.packet.acts.filter(a => crewOf(a) === crew);
 // what a piece of work may wait for: anything but itself and what already waits on it (no loops)
 function canWaitFor(S, n) { const after = new Map(); for (const a of S.packet.acts) { const s = S.acts[a.n] || {}; for (const p of (s.needs || a.l.map(x => x[0]))) { if (!after.has(p)) after.set(p, []); after.get(p).push(a.n); } }
   const banned = new Set([n]), stack = [n]; while (stack.length) for (const x of after.get(stack.pop()) || []) if (!banned.has(x)) { banned.add(x); stack.push(x); } return [...S.packet.acts.map(a => a.n), ...S.packet.gates.map(g => g.n)].filter(x => !banned.has(x)); }
-const rel = d => { const k = d - today(); return k === 0 ? "today" : k > 0 ? `in ${k} day${k === 1 ? "" : "s"}` : `${-k} day${k === -1 ? "" : "s"} ago`; };
+// days from today as the phone's owner counts them: the local date, not UTC's (in Canada, UTC's tomorrow starts in the
+// evening, and "by tomorrow" would read "in 2 days" after supper)
+const localToday = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+const rel = d => { const k = d - localToday(); return k === 0 ? "today" : k > 0 ? `in ${k} day${k === 1 ? "" : "s"}` : `${-k} day${k === -1 ? "" : "s"} ago`; };
 // a strip of the phone owner's own work across the plan's weeks
 function miniTimeline(S, mine) { const rows = S.cpm.rows || {}, all = Object.values(rows); if (!all.length || !mine.length) return ""; const d0 = Math.min(...all.map(r => r.es)), d1 = Math.max(...all.map(r => r.ef)) + 1, X = d => ((d - d0) / (d1 - d0) * 100).toFixed(2);
-  return `<div class="mini" aria-label="Your work on the plan">${mine.filter(a => rows[a.n] && !a.m).map(a => { const r = rows[a.n]; return `<i class="${r.critical ? "crit" : ""}" style="left:${X(r.es)}%;width:${Math.max(1.5, X(r.ef + 1) - X(r.es))}%" title="${esc(a.n)}"></i>`; }).join("")}<span>${dayShort(d0)}</span><span style="right:0">${dayShort(d1 - 1)}</span></div>`; }
+  return `<div class="mini" role="img" aria-label="Your work on the plan, ${dayShort(d0)} to ${dayShort(d1 - 1)}">${mine.filter(a => rows[a.n] && !a.m).map(a => { const r = rows[a.n]; return `<i class="${r.critical ? "crit" : ""}" style="left:${X(r.es)}%;width:${Math.max(1.5, X(r.ef + 1) - X(r.es))}%" title="${esc(a.n)}"></i>`; }).join("")}<span>${dayShort(d0)}</span><span style="right:0">${dayShort(d1 - 1)}</span></div>`; }
+// an invite's connection that closed can't be made again from the phone: it says so, and what to do, where it can't be missed
+const lostBar = () => me.link === "lost" ? `<div class="lostp" role="alert"><b>The connection to the room closed.</b> Your changes since then are kept on this phone. Ask whoever runs room ${esc(me.code || "")} for a new invite, or scan the room's code.</div>` : me.link === "offline" && me.state ? `<div class="lostp" role="status"><b>This phone is offline.</b> Changes wait here and go when it's back.</div>` : "";
+const pieces = n => `${n} piece${n === 1 ? "" : "s"} of work`;
 function renderPhone() {
   const S = me.state, P = S && S.players[me.pid], round = S ? S.round : "lobby", keep = document.activeElement && document.activeElement.id, scroll = scrollY;
   const typed = {}; for (const el of app.querySelectorAll("input[type=text][id]")) typed[el.id] = [el.value, el.selectionStart];   // what is half typed survives the room's updates
   let body = "";
-  if (me.name && !P && me.joining) body = `<h2>Joining…</h2><p class="say">Waiting for room ${esc(me.code || "")} to answer.</p>`;
-  else if (!me.name || !P) body = `<h2>Your name</h2><p class="say">So the big screen knows who's who.</p><input type="text" id="pName" maxlength="24" value="${esc(me.name || store.get("taskiap.name", ""))}" placeholder="Sam" autocomplete="nickname"><p></p><button class="btn main big" id="pGo" style="width:100%">Join room ${esc(me.code || "")}</button>`;
+  if (me.name && !P && me.joining) body = `<h2>Joining…</h2><p class="say">Waiting for room ${esc(me.code || "")} to answer.</p>${me.waitNote ? `<p class="muted">${me.waitNote}</p>` : ""}`;
+  else if (!me.name || !P) body = `<h2>Your name</h2><p class="say">So the big screen knows who's who.</p><label class="sr" for="pName">Your name</label><input type="text" id="pName" maxlength="24" value="${esc(me.name || store.get("taskiap.name", ""))}" placeholder="Sam" autocomplete="nickname" autocapitalize="words" enterkeyhint="go" spellcheck="false"><p></p><button class="btn main big" id="pGo" style="width:100%">Join room ${esc(me.code || "")}</button>${me.waitNote ? `<p class="muted">${me.waitNote}</p>` : ""}`;
   else if (!P.crew || round === "lobby" || me.picking) {
     const crews = [...new Set(S.packet.acts.map(crewOf))], count = c => Object.values(S.players).filter(x => x.crew === c).length;
-    body = `<h2>Your trade</h2><p class="say">You'll plan the work that's yours. Two people can share a trade.</p><div class="pick">${[...crews, WATCH].map(c => `<button data-crew="${esc(c)}" class="${P.crew === c ? "on" : ""}">${esc(c)}<small>${c === WATCH ? "see it all, change nothing" : mineOf(S, c).filter(a => !a.m).length + " pieces of work"}${count(c) ? " · " + count(c) + " here" : ""}</small></button>`).join("")}</div>${P.crew ? `<p class="say" style="margin-top:12px">${round === "lobby" ? "You're in. The big screen starts the pull when everyone's ready." : "Tap a trade to switch."}</p>` : ""}` +
-      (P.crew && P.crew !== WATCH && S.bold.checkin ? `<div class="act"><h3>How ready is your crew for this job?</h3><div class="scale">${[1, 2, 3, 4, 5].map(v => `<button class="${S.checkin[me.pid] === v ? "on" : ""}" data-p="checkin" data-v="${v}">${v}</button>`).join("")}</div><div class="meta">1 not at all · 5 ready to go</div></div>` : "");
+    body = `<h2>Your trade</h2><p class="say">You'll plan the work that's yours. Two people can share a trade.</p><div class="pick">${[...crews, WATCH].map(c => `<button data-crew="${esc(c)}" class="${P.crew === c ? "on" : ""}" aria-pressed="${P.crew === c}">${esc(c)}<small>${c === WATCH ? "see it all, change nothing" : pieces(mineOf(S, c).filter(a => !a.m).length)}${count(c) ? " · " + count(c) + " here" : ""}</small></button>`).join("")}</div>${P.crew ? `<p class="say" style="margin-top:12px">${round === "lobby" ? "You're in. The big screen starts the pull when everyone's ready." : "Tap a trade to switch."}</p>` : ""}` +
+      (P.crew && P.crew !== WATCH && S.bold.checkin ? `<div class="act"><h3>How ready is your crew for this job?</h3><div class="scale">${[1, 2, 3, 4, 5].map(v => `<button class="${S.checkin[me.pid] === v ? "on" : ""}" aria-pressed="${S.checkin[me.pid] === v}" data-p="checkin" data-v="${v}">${v}</button>`).join("")}</div><div class="meta">1 not at all · 5 ready to go</div></div>` : "");
   } else if (round === "lookback") {
-    const lb = S.lookback, mine = lb.list.filter(x => { const a = S.packet.acts.find(y => y.n === x.n); return a && crewOf(a) === P.crew; });
-    body = `<h2>Review</h2><p class="say">Your trade's commitments from ${esc(lb.from)}.</p>` + (mine.map(x => { const a = lb.answers[x.n]; return `<div class="act"><h3>${esc(x.n)}</h3><div class="meta">${esc(x.by || "")}</div><div class="prom"><button class="yes${a && a.kept ? " on" : ""}" data-p="kept" data-a="${esc(x.n)}">Done</button><button class="no${a && !a.kept ? " on" : ""}" data-p="notkept" data-a="${esc(x.n)}">Not done</button></div>${a && !a.kept ? `<div class="chips">${["The work before it", "Materials", "Drawings", "Crew", "Weather", "Changed priorities", "Underestimated"].map(w => `<button class="chip${a.why === w ? " on" : ""}" data-p="notkept" data-a="${esc(x.n)}" data-n="${esc(w)}">${esc(w)}</button>`).join("")}</div>` : ""}</div>`; }).join("") || `<p class="muted">Nothing to review for your trade.</p>`);
+    const lb = S.lookback || { from: "last time", list: [], answers: {} }, mine = lb.list.filter(x => { const a = S.packet.acts.find(y => y.n === x.n); return a && crewOf(a) === P.crew; });
+    body = `<h2>Review</h2><p class="say">Your trade's commitments from ${esc(lb.from)}.</p>` + (mine.map(x => { const a = lb.answers[x.n]; return `<div class="act"><h3>${esc(x.n)}</h3><div class="meta">${esc(x.by || "")}</div><div class="prom"><button class="yes${a && a.kept ? " on" : ""}" aria-pressed="${!!(a && a.kept)}" data-p="kept" data-a="${esc(x.n)}">Done</button><button class="no${a && !a.kept ? " on" : ""}" aria-pressed="${!!(a && !a.kept)}" data-p="notkept" data-a="${esc(x.n)}">Not done</button></div>${a && !a.kept ? `<div class="chips">${["The work before it", "Materials", "Drawings", "Crew", "Weather", "Changed priorities", "Underestimated"].map(w => `<button class="chip${a.why === w ? " on" : ""}" data-p="notkept" data-a="${esc(x.n)}" data-n="${esc(w)}">${esc(w)}</button>`).join("")}</div>` : ""}</div>`; }).join("") || `<p class="muted">Nothing to review for your trade.</p>`);
   } else if (round === "done") {
     const mine = mineOf(S, P.crew).filter(a => !a.m), rows = S.cpm.rows || {}, committed = mine.filter(a => (S.acts[a.n] || {}).promise === true), own = Object.entries(S.acts).flatMap(([n, s]) => (s.constraints || []).filter(c => c.owner === P.crew && !c.cleared).map(c => ({ n, ...c })));
     body = `<h2>Done</h2><p class="say">${S.cpm.finish ? "Finish " + dayShort(S.cpm.finish) + "." : ""}</p>${P.crew !== WATCH ? `<h3 class="sub">You committed to</h3>${committed.length ? committed.map(a => `<div class="act"><h3>${esc(a.n)}</h3><div class="meta">${rows[a.n] ? `${dayShort(rows[a.n].es)} to ${dayShort(rows[a.n].ef)}` : ""}</div></div>`).join("") : `<p class="muted">Nothing this time.</p>`}
@@ -1033,47 +1186,81 @@ function renderPhone() {
     const mineNames = new Set(mine.map(a => a.n)), waiting = S.packet.acts.filter(a => !mineNames.has(a.n) && ((S.acts[a.n] || {}).needs || a.l.map(x => x[0])).some(x => mineNames.has(x)));
     body = (S.holders.includes(P.crew) && round !== "promise" ? `<div class="holdbanner">Your work is on the critical path.</div>` : "") +
       `<h2>${round === "pull" ? "Pull" : round === "plan" ? "Dates" : "Commit"}</h2><p class="say">${round === "pull" ? "Latest work first." : round === "plan" ? "Fewer days means a bigger crew." : "Commit only to what the crew can do. Swipe a card right to commit, left for not yet."}</p>` + miniTimeline(S, mine) +
-      (mine.length > 8 ? `<input type="text" id="pFilter" placeholder="Find your work" value="${esc(me.filter || "")}">` : "") +
+      (round === "pull" || round === "plan" ? noteBox(S, P) + sendingNotes(S) : "") +
+      (mine.length > 8 ? `<input type="text" id="pFilter" placeholder="Find your work" aria-label="Find your work" enterkeyhint="search" autocomplete="off" value="${esc(me.filter || "")}">` : "") +
       (order.filter(a => !q || a.n.toLowerCase().includes(q)).map(a => actCard(S, a, rows[a.n] || {}, round)).join("") || `<p class="muted">No work for this trade.</p>`) +
       (toClear.length ? `<h3 class="sub">Constraints you own</h3>${toClear.map(c => `<div class="act clear"><h3>${esc(c.what)}</h3><div class="meta">${esc(c.kind)} · holding ${esc(c.n)}${c.by != null ? ` · by ${dayShort(c.by)} (${rel(c.by)})` : ""} · raised by ${esc(c.from)}</div><button class="btn" data-p="clear" data-a="${esc(c.n)}" data-id="${c.id}">Cleared</button></div>`).join("")}` : "") +
-      (waiting.length ? `<h3 class="sub">Work after yours</h3><div class="chips">${waiting.map(a => `<span class="chip">${esc(a.n)} <small class="muted">${esc(crewOf(a))}</small></span>`).join("")}</div>` : "") +
+      (waiting.length ? `<h3 class="sub">Work after yours</h3><div class="chips">${waiting.map(a => `<span class="chip">${esc(a.t || a.n)} <small class="muted">${esc(crewOf(a))}</small></span>`).join("")}</div>` : "") +
       (me.notes.length ? `<h3 class="sub">Changes to your work</h3>${me.notes.map(l => `<p class="note">${esc(l[1])} · ${esc(l[3])}: ${esc(l[4] || l[2])}</p>`).join("")}` : "");
   }
-  const poll = S && S.poll && S.poll.open && P ? `<div class="pollp"><b>${esc(S.poll.q)}</b><div class="prom"><button class="yes${S.poll.mine[me.pid] === true ? " on" : ""}" data-p="vote" data-v="1">Yes</button><button class="no${S.poll.mine[me.pid] === false ? " on" : ""}" data-p="vote" data-v="0">No</button></div></div>` : "";
-  const spot = S && S.spotlight && P ? `<div class="spotp"><b>Discussing: ${esc(S.spotlight)}</b>${S.fist && S.fist.n === S.spotlight ? `<div class="meta">How confident are you in it?</div><div class="scale">${[0, 1, 2, 3, 4, 5].map(v => `<button class="${S.fist.votes[me.pid] === v ? "on" : ""}" data-p="fist" data-v="${v}">${v}</button>`).join("")}</div>` : ""}</div>` : "";
+  const poll = S && S.poll && S.poll.open && P ? `<div class="pollp"><b>${esc(S.poll.q)}</b><div class="prom"><button class="yes${S.poll.mine[me.pid] === true ? " on" : ""}" aria-pressed="${S.poll.mine[me.pid] === true}" data-p="vote" data-v="1">Yes</button><button class="no${S.poll.mine[me.pid] === false ? " on" : ""}" aria-pressed="${S.poll.mine[me.pid] === false}" data-p="vote" data-v="0">No</button></div></div>` : "";
+  const spot = S && S.spotlight && P ? `<div class="spotp"><b>Discussing: ${esc(S.spotlight)}</b>${S.fist && S.fist.n === S.spotlight ? `<div class="meta">How confident are you in it?</div><div class="scale">${[0, 1, 2, 3, 4, 5].map(v => `<button class="${S.fist.votes[me.pid] === v ? "on" : ""}" aria-pressed="${S.fist.votes[me.pid] === v}" data-p="fist" data-v="${v}">${v}</button>`).join("")}</div>` : ""}</div>` : "";
   const bars = S && P ? (S.paused ? `<div class="pausep">The room is paused</div>` : "") + (S.locked ? `<div class="lockp">Edits are frozen while the room talks it through</div>` : "") + (S.sandbox ? `<div class="lockp">The room is trying changes: they may be discarded</div>` : "") : "";
   const ready = P && P.ready, hand = S && S.hands && S.hands.includes(me.pid);
-  app.innerHTML = `<div class="phone"><header>${P ? `<span class="dot" style="background:${P.colour}">${esc(initials(P.name))}</span>` : ""}<span class="who">${esc(P ? P.name : "TaskIAP")}<small>${esc(P && P.crew || (S ? S.title : "Planning room"))}${me.via ? ` · ${esc(me.via)}` : ""}${P && P.crew && round !== "lobby" && round !== "done" ? ` · <button class="linkish" data-p="switch">${me.picking ? "done" : "change"}</button>` : ""}</small></span><span class="ptimer"></span><span class="rnd">${esc((ROUNDS.find(r => r[0] === round) || ROUNDS[1])[1])}</span>${S ? `<button class="phelp" data-p="help" aria-label="What to do now">?</button>` : ""}</header><div class="sr" aria-live="polite"></div><main>${bars}${spot}${poll}${body}</main>
-    ${P ? `<div class="dock"><span class="reacts">${REACTS.map(r => `<button data-react="${r}" aria-label="React ${r}">${r}</button>`).join("")}<button class="${hand ? "on" : ""}" data-p="hand" aria-label="Raise your hand" title="Raise your hand">✋</button></span>${round !== "lobby" && round !== "done" && P.crew !== WATCH ? `<button class="btn ${ready ? "" : "main"} ready" data-p="ready">${ready ? "Not ready" : "I'm ready"}<small>${S.ready[0]}/${S.ready[1]}</small></button>` : ""}</div>` : ""}</div>`;
+  app.innerHTML = `<div class="phone"><header>${P ? `<span class="dot" style="background:${P.colour}">${esc(initials(P.name))}</span>` : ""}<span class="who">${esc(P ? P.name : "TaskIAP")}<small>${esc(P && P.crew || (S ? S.title : "Planning room"))}${P && P.crew && round !== "lobby" && round !== "done" ? ` · <button class="linkish" data-p="switch" aria-label="${me.picking ? "Done choosing a trade" : "Change your trade"}">${me.picking ? "done" : "change"}</button>` : ""}</small></span>${linkPill()}<span class="ptimer"></span><span class="rnd">${esc((ROUNDS.find(r => r[0] === round) || ROUNDS[1])[1])}</span>${S ? `<button class="phelp" data-p="help" aria-label="What to do now">?</button>` : ""}</header><main>${lostBar()}${bars}${spot}${poll}${body}</main>
+    ${P ? `<div class="dock"><span class="reacts"><button class="${hand ? "on" : ""}" data-p="hand" aria-label="${hand ? "Lower your hand" : "Raise your hand"}" aria-pressed="${!!hand}" title="Raise your hand">✋</button>${REACTS.map(r => `<button data-react="${r}" aria-label="React ${r}">${r}</button>`).join("")}</span>${round !== "lobby" && round !== "done" && P.crew !== WATCH ? `<button class="btn ${ready ? "" : "main"} ready" data-p="ready" aria-pressed="${!!ready}">${ready ? "Not ready" : "I'm ready"}<small>${S.ready[0]}/${S.ready[1]}</small></button>` : ""}</div>` : ""}</div>`;
   for (const [id, [v, at]] of Object.entries(typed)) { const el = document.getElementById(id); if (el) { el.value = v; if (id === keep) { el.focus(); try { el.setSelectionRange(at, at); } catch (e) {} } } }
   if (keep && document.getElementById(keep) && !typed[keep]) document.getElementById(keep).focus(); scrollTo(0, scroll);
 }
+// ---- sticky notes from a phone: a few words, days, a trade, and what it comes after, thrown onto the wall
+// each trade's colour, in the order the trades are listed, so a trade's notes look alike on every phone
+const tradeColour = (S, c) => { const list = [...new Set(S.packet.acts.map(crewOf))]; return COLOURS[Math.max(0, list.indexOf(c)) % COLOURS.length]; };
+// what a piece of work is called on the phone: a note's own words, or the work's name
+const label = (S, n) => { const q = S.packet.acts.find(x => x.n === n); return (q && q.t) || n; };
+function noteBox(S, P) {
+  const N = me.note; if (!N) return `<button class="btn main big notebtn" data-p="nopen">+ Add a note</button>`;
+  const crews = [...new Set(S.packet.acts.map(crewOf))], rows = S.cpm.rows || {}, crew = N.crew || P.crew;
+  // what it might come after, kept short: the notes on the wall, newest first, then this trade's own work, latest first
+  const notes = S.packet.acts.filter(a => a.st).reverse(), own = S.packet.acts.filter(a => crewOf(a) === crew && !a.st).sort((a, b) => ((rows[b.n] || {}).ef || 0) - ((rows[a.n] || {}).ef || 0));
+  const after = [...new Set([...(N.after ? [N.after] : []), ...[...notes, ...own].map(a => a.n)])].slice(0, 10);
+  return `<div class="noteform" role="group" aria-label="A new note" style="--tc:${tradeColour(S, crew)}"><label class="sr" for="nText">What's the work?</label>
+    <input type="text" id="nText" maxlength="60" placeholder="A few words: pour footings, area B" enterkeyhint="done" autocomplete="off" autocapitalize="sentences">
+    <div class="meta">Days</div><div class="step"><button data-p="ndays" data-v="${N.days - 1}" aria-label="One day less"${N.days <= 1 ? " disabled" : ""}>−</button><b>${N.days}d</b><button data-p="ndays" data-v="${N.days + 1}" aria-label="One day more"${N.days >= 999 ? " disabled" : ""}>+</button></div>
+    <div class="meta">Trade</div><div class="chips">${crews.map(c => `<button class="chip${c === crew ? " on" : ""}" aria-pressed="${c === crew}" data-p="ncrew" data-n="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <div class="meta">After</div><div class="chips"><button class="chip${!N.after ? " on" : ""}" aria-pressed="${!N.after}" data-p="nafter" data-n="">nothing</button>${after.map(n => `<button class="chip${N.after === n ? " on" : ""}" aria-pressed="${N.after === n}" data-p="nafter" data-n="${esc(n)}">${esc(label(S, n))}</button>`).join("")}</div>
+    <div class="row notego"><button class="btn main big" data-p="nsend">Put it on the wall</button><button class="btn big" data-p="nclose">Cancel</button></div></div>`;
+}
+// notes sent and not yet on the wall: "sending" while the link is down; after twenty seconds on a live link, the room
+// didn't take it (an older room, or a paused one), and it can be sent again (the same note: added once) or dropped
+function sendingNotes(S) {
+  return (me.sentNotes || []).map(x => { const stuck = me.link === "live" && Date.now() - x.at > 20000;
+    return `<div class="act note pending" style="--tc:${tradeColour(S, x.crew)}"><h3>${esc(x.text)}</h3><div class="meta">${x.days} days${x.after ? ` · after ${esc(label(S, x.after))}` : ""} · ${stuck ? "the room hasn't taken it" : me.link === "live" ? "sending…" : "waiting for the link"}</div>${stuck ? `<div class="row"><button class="btn" data-p="nresend" data-n="${x.id}">Send again</button><button class="btn" data-p="ndrop" data-n="${x.id}">Drop it</button></div>` : ""}</div>`; }).join(""); }
 function actCard(S, a, r, round) {
   const s = S.acts[a.n] || {}, days = s.days ?? a.d, needs = s.needs || a.l.map(x => x[0]), ov = s.overlap || {}, open = me.open[a.n], cons = s.constraints || [];
   const dates = r.es ? `${dayShort(r.es)} to ${dayShort(r.ef)}${r.float > 0 ? ` · float ${r.float}` : " · critical"}` : "";
-  let h = `<div class="act${r.critical ? " crit" : ""}${S.spotlight === a.n ? " spotlit" : ""}"${round === "promise" && !a.m ? ` data-swipe="${esc(a.n)}"` : ""}><h3>${esc(a.n)}</h3><div class="meta">${esc(a.a)}${a.m ? " · milestone" : ""}${a.o ? ` · owned by ${esc(a.o)}` : ""} · ${dates}</div>`;
+  const sticky = (round === "pull" || round === "plan") && !a.m, det = !sticky || !!(me.detail && me.detail[a.n]);
+  const title = sticky ? `<h3><button class="cardhead" data-p="detail" data-a="${esc(a.n)}" aria-expanded="${det}">${esc(a.t || a.n)}<span class="chev" aria-hidden="true">${det ? "▴" : "▾"}</span></button></h3>` : `<h3>${esc(a.t || a.n)}</h3>`;
+  let h = `<div class="act${sticky ? " note" : ""}${det && sticky ? " open" : ""}${r.critical ? " crit" : ""}${S.spotlight === a.n ? " spotlit" : ""}"${sticky ? ` style="--tc:${tradeColour(S, crewOf(a))}"` : ""}${round === "promise" && !a.m ? ` data-swipe="${esc(a.n)}"` : ""}>${title}${a.t && det ? `<div class="meta">${esc(a.n)}</div>` : ""}`;
+  h += `<div class="meta">${[esc(a.a), a.m ? "milestone" : "", a.o ? `owned by ${esc(a.o)}` : "", dates].filter(Boolean).join(" · ")}</div>`;   // a note has no area: no stray dot before its dates
+  if (sticky && det && r.es) h += `<div class="moves"><button class="btn" data-p="week" data-a="${esc(a.n)}" data-v="-1"${s.notBefore == null ? ` disabled title="It starts as soon as the work before it lets it"` : ""} aria-label="A week earlier for ${esc(a.t || a.n)}">◀ A week earlier</button><button class="btn" data-p="week" data-a="${esc(a.n)}" data-v="1" aria-label="A week later for ${esc(a.t || a.n)}">A week later ▶</button></div>`;
   if (round === "pull") {
-    if (!a.m) h += `<div class="step"><button data-p="days" data-a="${esc(a.n)}" data-v="${days - 1}" aria-label="One day less">−</button><b>${days}d</b><button data-p="days" data-a="${esc(a.n)}" data-v="${days + 1}" aria-label="One day more">+</button><small>${a.f != null ? `fastest ${a.f}, slowest ${a.s}` : "working days"}</small></div>`;
+    if (!a.m) h += `<div class="step"><button data-p="days" data-a="${esc(a.n)}" data-v="${days - 1}" aria-label="One day less for ${esc(a.n)}"${days <= 1 ? " disabled" : ""}>−</button><b>${days}d</b><button data-p="days" data-a="${esc(a.n)}" data-v="${days + 1}" aria-label="One day more for ${esc(a.n)}"${days >= 999 ? " disabled" : ""}>+</button><small>${a.f != null ? `fastest ${a.f}, slowest ${a.s}` : "working days"}</small></div>`;
+    if (!det) { const open = cons.filter(c => !c.cleared).length;
+      h += `<div class="sum">${needs.length ? `after ${needs.map(n => esc(label(S, n))).join(", ")}` : "waits for nothing"}${open ? ` · <b>${open} in the way</b>` : ""}</div>`; }
+    else {
     if (!a.m && s.days != null && s.days !== a.d) h += `<div class="chips why">${WHY_DAYS.map(w => `<button class="chip${s.daysWhy === w ? " on" : ""}" data-p="dayswhy" data-a="${esc(a.n)}" data-n="${w}">${w}</button>`).join("")}</div>`;
     const pdays = n => { const q = S.packet.acts.find(x => x.n === n); return q ? ((S.acts[n] || {}).days ?? q.d) : 0; };
-    h += `<div class="meta">Waits for</div><div class="chips">${needs.map(n => `<span class="chipgrp"><button class="chip on" data-p="unneed" data-a="${esc(a.n)}" data-n="${esc(n)}" title="It doesn't wait for this">${esc(n)}${ov[n] != null ? ` · ${ov[n]}d in` : ""} ✕</button>${pdays(n) > 1 ? `<button class="chip half${ov[n] != null ? " on" : ""}" data-p="half" data-a="${esc(a.n)}" data-n="${esc(n)}" data-v="${Math.floor(pdays(n) / 2)}" title="Start when it's half done, not when it's finished">½</button>` : ""}</span>`).join("") || `<span class="muted">nothing</span>`}<button class="chip" data-p="open" data-a="${esc(a.n)}" data-w="needs">+ add</button></div>`;
-    if (open === "needs") h += `<div class="chips">${canWaitFor(S, a.n).filter(n => !needs.includes(n)).map(n => `<button class="chip" data-p="need" data-a="${esc(a.n)}" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>`;
-    h += `<div class="meta">In the way</div><div class="chips">${cons.map(c => `<button class="chip warn${c.cleared ? "" : " on"}" data-p="clear" data-a="${esc(a.n)}" data-id="${c.id}" title="Tap when it's cleared">${esc(c.kind ? c.kind + ": " : "")}${esc(c.what)}${c.by != null ? ` · ${rel(c.by)}` : ""}${c.cleared ? " (cleared)" : ""}</button>`).join("")}<button class="chip" data-p="open" data-a="${esc(a.n)}" data-w="block">+ something in the way</button></div>`;
+    h += `<div class="meta">Waits for</div><div class="chips">${needs.map(n => `<span class="chipgrp"><button class="chip on" data-p="unneed" data-a="${esc(a.n)}" data-n="${esc(n)}" title="It doesn't wait for this" aria-label="${esc(a.n)} doesn't wait for ${esc(label(S, n))}">${esc(label(S, n))}${ov[n] != null ? ` · ${ov[n]}d in` : ""} ✕</button>${pdays(n) > 1 ? `<button class="chip half${ov[n] != null ? " on" : ""}" data-p="half" data-a="${esc(a.n)}" data-n="${esc(n)}" data-v="${Math.floor(pdays(n) / 2)}" title="Start when it's half done, not when it's finished">½</button>` : ""}</span>`).join("") || `<span class="muted">nothing</span>`}<button class="chip" data-p="open" data-a="${esc(a.n)}" data-w="needs" aria-expanded="${open === "needs" || open === "needs+"}">+ add</button></div>`;
+    if (open === "needs" || open === "needs+") { const rows = S.cpm.rows || {}, end = n => (rows[n] || {}).ef ?? -Infinity, all = canWaitFor(S, a.n).filter(n => !needs.includes(n));
+      const before = all.filter(n => end(n) <= (r.es ?? Infinity)).sort((x, y) => end(y) - end(x)), rest = all.filter(n => !before.includes(n)), list = open === "needs+" ? [...before, ...rest] : before.slice(0, 8);
+      h += `<div class="chips">${list.map(n => `<button class="chip" data-p="need" data-a="${esc(a.n)}" data-n="${esc(n)}">${esc(label(S, n))}</button>`).join("")}${open === "needs" && list.length < all.length ? `<button class="chip" data-p="open" data-a="${esc(a.n)}" data-w="needs+">More…</button>` : ""}</div>`; }
+    h += `<div class="meta">In the way</div><div class="chips">${cons.map(c => `<button class="chip warn${c.cleared ? "" : " on"}" data-p="clear" data-a="${esc(a.n)}" data-id="${c.id}" title="Tap when it's cleared">${esc(c.kind ? c.kind + ": " : "")}${esc(c.what)}${c.by != null ? ` · ${rel(c.by)}` : ""}${c.cleared ? " (cleared)" : ""}</button>`).join("")}<button class="chip" data-p="open" data-a="${esc(a.n)}" data-w="block" aria-expanded="${!!(open && open.startsWith("block"))}">+ something in the way</button></div>`;
     if (open && open.startsWith("block")) { const [, kind = "", when = "0"] = open.split(":");
-      h += `<div class="chips">${KINDS.map(k => `<button class="chip${k === kind ? " on" : ""}" data-p="open" data-a="${esc(a.n)}" data-w="block:${k}:${when}">${k}</button>`).join("")}</div>${kind ? `<input type="text" id="cWhat-${esc(a.n)}" placeholder="What exactly? e.g. stamped shop drawings" maxlength="120"><div class="chips sugg">${(SUGGEST[kind] || []).map(t => `<button class="chip" data-p="sugg" data-a="${esc(a.n)}" data-n="${esc(t)}">${esc(t)}</button>`).join("")}</div><div class="meta">Cleared</div><div class="chips">${[["0", "before it starts"], ["5", "a week late"], ["10", "two weeks late"]].map(([v, t]) => `<button class="chip${when === v ? " on" : ""}" data-p="open" data-a="${esc(a.n)}" data-w="block:${kind}:${v}">${t}</button>`).join("")}</div><div class="meta">Who clears it</div><div class="chips">${[...new Set(S.packet.acts.map(crewOf))].map(c => `<button class="chip" data-p="block" data-a="${esc(a.n)}" data-k="${esc(kind)}" data-o="${esc(c)}" data-when="${when}">${esc(c)}</button>`).join("")}</div>` : ""}`; }
+      h += `<div class="chips">${KINDS.map(k => `<button class="chip${k === kind ? " on" : ""}" data-p="open" data-a="${esc(a.n)}" data-w="block:${k}:${when}">${k}</button>`).join("")}</div>${kind ? `<input type="text" id="cWhat-${esc(a.n)}" placeholder="What exactly? e.g. stamped shop drawings" maxlength="120" aria-label="What's in the way of ${esc(a.n)}" enterkeyhint="done"><div class="chips sugg">${(SUGGEST[kind] || []).map(t => `<button class="chip" data-p="sugg" data-a="${esc(a.n)}" data-n="${esc(t)}">${esc(t)}</button>`).join("")}</div><div class="meta">Cleared</div><div class="chips">${[["0", "before it starts"], ["5", "a week late"], ["10", "two weeks late"]].map(([v, t]) => `<button class="chip${when === v ? " on" : ""}" data-p="open" data-a="${esc(a.n)}" data-w="block:${kind}:${v}">${t}</button>`).join("")}</div><div class="meta">Who clears it</div><div class="chips">${[...new Set(S.packet.acts.map(crewOf))].map(c => `<button class="chip" data-p="block" data-a="${esc(a.n)}" data-k="${esc(kind)}" data-o="${esc(c)}" data-when="${when}">${esc(c)}</button>`).join("")}</div>` : ""}`; }
+    }
   } else if (round === "plan" && !a.m) {
     const k0 = a.k || 1, d0 = a.d;
-    h += `<div class="step"><button data-p="cut" data-a="${esc(a.n)}" data-v="${days - 1}" aria-label="One day less">−</button><b>${days}d</b><button data-p="cut" data-a="${esc(a.n)}" data-v="${days + 1}" aria-label="One day more">+</button><small>${s.crewSize ?? k0} people${s.crewSize != null && s.crewSize !== k0 ? ` (was ${k0})` : ""}</small></div>`;
-    if (S.bold.cardReacts) h += `<div class="creact">${["👍", "😬", "🧱"].map(r2 => `<button data-p="creact" data-a="${esc(a.n)}" data-n="${r2}" aria-label="React ${r2} to ${esc(a.n)}">${r2}</button>`).join("")}</div>`;
+    h += `<div class="step"><button data-p="cut" data-a="${esc(a.n)}" data-v="${days - 1}" aria-label="One day less for ${esc(a.n)} (a bigger crew)"${days <= 1 ? " disabled" : ""}>−</button><b>${days}d</b><button data-p="cut" data-a="${esc(a.n)}" data-v="${days + 1}" aria-label="One day more for ${esc(a.n)} (a smaller crew)"${days >= 999 ? " disabled" : ""}>+</button><small>${s.crewSize ?? k0} people${s.crewSize != null && s.crewSize !== k0 ? ` (was ${k0})` : ""}</small></div>`;
+    if (S.bold.cardReacts && det) h += `<div class="creact">${["👍", "😬", "🧱"].map(r2 => `<button data-p="creact" data-a="${esc(a.n)}" data-n="${r2}" aria-label="React ${r2} to ${esc(a.n)}">${r2}</button>`).join("")}</div>`;
   } else if (round === "promise" && !a.m) {
-    h += `<div class="prom"><button class="yes${s.promise === true ? " on" : ""}" data-p="yes" data-a="${esc(a.n)}">Commit</button><button class="no${s.promise === false ? " on" : ""}" data-p="no" data-a="${esc(a.n)}">Not yet</button></div>`;
+    h += `<div class="prom"><button class="yes${s.promise === true ? " on" : ""}" aria-pressed="${s.promise === true}" data-p="yes" data-a="${esc(a.n)}">Commit</button><button class="no${s.promise === false ? " on" : ""}" aria-pressed="${s.promise === false}" data-p="no" data-a="${esc(a.n)}">Not yet</button></div>`;
     if (s.promise === false) h += `<div class="chips">${[...cons.filter(c => !c.cleared).map(c => c.what), "Crew not confirmed", "Materials not here", "The work before it"].map(w => `<button class="chip${s.why === w ? " on" : ""}" data-p="why" data-a="${esc(a.n)}" data-n="${esc(w)}">${esc(w)}</button>`).join("")}</div>`;
   }
   return h + "</div>";
 }
 function phoneClick(b) {
   const S = me.state, a = b.dataset.a;
-  if (b.id === "pGo") { const n = ($("#pName").value || "").trim(); if (!n) return $("#pName").focus(); me.name = n; store.set("taskiap.name", n); sessionStorage.setItem("taskiap.name", n); me.joining = true; me.send({ t: "hello", name: n }); setTimeout(() => { renderPhone(); }, 0); setTimeout(() => { if (me.joining && !(me.state && me.state.players[me.pid])) { me.joining = false; renderPhone(); toast("The room didn't answer: is it still open?"); } }, 4000); return; }
+  if (b.id === "pGo") { const n = ($("#pName").value || "").replace(/\s+/g, " ").trim().slice(0, 24); if (!n) return $("#pName").focus(); me.name = n; store.set("taskiap.name", n); try { sessionStorage.setItem("taskiap.name", n); } catch (e) {} $("#pName").blur(); joinRoom(); return; }
   if (b.dataset.crew) { me.picking = false; return me.send({ t: "pick", crew: b.dataset.crew }); }
   if (b.dataset.react) { me.send({ t: "react", emoji: b.dataset.react }); b.animate([{ transform: "scale(1.5)" }, { transform: "scale(1)" }], 300); return; }
   const p = b.dataset.p, s = S && (S.acts[a] || {}), act = S && S.packet.acts.find(x => x.n === a), needs = act && (s.needs || act.l.map(x => x[0]));
@@ -1087,13 +1274,28 @@ function phoneClick(b) {
   else if (p === "vote") me.send({ t: "vote", yes: b.dataset.v === "1" });
   else if (p === "kept") send({ t: "kept", act: a, kept: true });
   else if (p === "notkept") send({ t: "kept", act: a, kept: false, why: b.dataset.n || "" });
-  else if (p === "days") send({ t: "set", act: a, days: Math.max(1, +b.dataset.v) });
+  else if (p === "days") { const d = Math.max(1, Math.min(999, +b.dataset.v)); send({ t: "set", act: a, days: d }); say(`${a}: ${d} days`); }
   else if (p === "dayswhy") send({ t: "set", act: a, why: b.dataset.n });
-  else if (p === "cut") { const d = Math.max(1, +b.dataset.v); send({ t: "set", act: a, days: d, crewSize: Math.max(1, Math.ceil((act.k || 1) * act.d / d)) }); }
+  else if (p === "cut") { const d = Math.max(1, Math.min(999, +b.dataset.v)), k = Math.min(200, Math.max(1, Math.ceil((act.k || 1) * act.d / d))); send({ t: "set", act: a, days: d, crewSize: k }); say(`${a}: ${d} days, ${k} people`); }
   else if (p === "need") { send({ t: "set", act: a, needs: [...needs, b.dataset.n] }); me.open[a] = null; }
   else if (p === "unneed") send({ t: "set", act: a, needs: needs.filter(n => n !== b.dataset.n), overlap: { [b.dataset.n]: null } });
   else if (p === "half") { const on = s.overlap && s.overlap[b.dataset.n] != null; send({ t: "set", act: a, overlap: { [b.dataset.n]: on ? null : +b.dataset.v } }); }
+  else if (p === "detail") { me.detail = me.detail || {}; me.detail[a] = !me.detail[a]; renderPhone(); }
   else if (p === "open") { me.open[a] = me.open[a] === b.dataset.w ? null : b.dataset.w; renderPhone(); }
+  else if (p === "nopen") { me.note = { days: 3, crew: null, after: null }; renderPhone(); const el = $("#nText"); if (el) el.focus(); }
+  else if (p === "nclose") { me.note = null; renderPhone(); }
+  else if (p === "ndays") { me.note.days = Math.max(1, Math.min(999, +b.dataset.v)); renderPhone(); }
+  else if (p === "ncrew") { me.note.crew = b.dataset.n; renderPhone(); }
+  else if (p === "nafter") { me.note.after = b.dataset.n || null; renderPhone(); }
+  else if (p === "nsend") { const el = $("#nText"), text = (el && el.value || "").replace(/\s+/g, " ").trim().slice(0, 60); if (!text) { toast("A few words first: what's the work?"); if (el) el.focus(); return; }
+    const P = S.players[me.pid], x = { id: rid(), text, days: me.note.days, crew: me.note.crew || P.crew, after: me.note.after, at: Date.now() };
+    (me.sentNotes = me.sentNotes || []).push(x); sendNote(x); me.note = null; if (el) el.value = ""; buzz(20); say(`Note sent: ${text}`); renderPhone(); }
+  else if (p === "nresend") { const x = (me.sentNotes || []).find(y => y.id === b.dataset.n); if (x) { x.at = Date.now(); sendNote(x); renderPhone(); } }
+  else if (p === "ndrop") { me.sentNotes = (me.sentNotes || []).filter(y => y.id !== b.dataset.n); renderPhone(); }
+  else if (p === "week") { const r = (S.cpm.rows || {})[a]; if (!r) return; const wk = S.packet.week || 5, cal = calendar(wk, S.packet.holidays || []);
+    if (+b.dataset.v > 0) send({ t: "set", act: a, notBefore: cal.add(r.es, wk) });
+    else if (s.notBefore != null) { const to = cal.add(r.es, -wk); send({ t: "set", act: a, notBefore: to <= S.packet.start ? null : to }); }
+    say(`${label(S, a)}: a week ${+b.dataset.v > 0 ? "later" : "earlier"}`); }
   else if (p === "sugg") { const el = document.getElementById("cWhat-" + a); if (el) { el.value = b.dataset.n; el.focus(); } }
   else if (p === "block") { const what = (document.getElementById("cWhat-" + a) || {}).value || ""; if (!what.trim()) { toast("Say what's in the way first"); return; }
     const r = (S.cpm.rows || {})[a], late = +b.dataset.when || 0, cal = calendar(S.packet.week || 5, S.packet.holidays || []), by = r ? (late ? cal.add(r.es, late) - 1 : r.es - 1) : null;
@@ -1102,22 +1304,31 @@ function phoneClick(b) {
   else if (p === "yes") send({ t: "promise", act: a, yes: s.promise === true ? null : true });
   else if (p === "no") send({ t: "promise", act: a, yes: s.promise === false ? null : false });
   else if (p === "why") send({ t: "promise", act: a, yes: false, why: b.dataset.n });
-  else if (p === "ics") { const P = S.players[me.pid], mine = mineOf(S, P.crew).filter(x => !x.m), rows = S.cpm.rows || {}, committed = mine.filter(x => (S.acts[x.n] || {}).promise === true), list = (committed.length ? committed : mine).filter(x => rows[x.n]).map(x => ({ n: x.n, c: P.crew, es: rows[x.n].es, ef: rows[x.n].ef })); download(ics(S.title, list), `${(S.title || "plan").replace(/[^\w]+/g, "-").toLowerCase()}-${P.crew.replace(/[^\w]+/g, "-").toLowerCase()}.ics`, "text/calendar"); }
+  else if (p === "ics") { const P = S.players[me.pid], mine = mineOf(S, P.crew).filter(x => !x.m), rows = S.cpm.rows || {}, committed = mine.filter(x => (S.acts[x.n] || {}).promise === true), list = (committed.length ? committed : mine).filter(x => rows[x.n]).map(x => ({ n: x.n, c: P.crew, es: rows[x.n].es, ef: rows[x.n].ef })); const text = ics(S.title, list), name = `${(S.title || "plan").replace(/[^\w]+/g, "-").toLowerCase()}-${P.crew.replace(/[^\w]+/g, "-").toLowerCase()}.ics`;
+    if (!list.length) { toast("Nothing of yours has dates yet"); return; }
+    let file = null; try { file = new File([text], name, { type: "text/calendar" }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: S.title }).catch(e => { if (!e || e.name !== "AbortError") download(text, name, "text/calendar"); });
+    else download(text, name, "text/calendar"); }
 }
 app.addEventListener("click", e => { if (H) return; const b = e.target.closest("[data-p],[data-crew],[data-react],#pGo"); if (b && !b.dataset.held) phoneClick(b); if (b) delete b.dataset.held; });
 app.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "pName") $("#pGo").click(); });
 app.addEventListener("input", e => { if (!H && e.target.id === "pFilter") { me.filter = e.target.value; if (!me.drawing) me.drawing = requestAnimationFrame(() => { me.drawing = 0; renderPhone(); }); } });
 // hold − or + and it keeps counting (once a fifth of a second, after a moment)
 let holdT = null, holdI = null;
-app.addEventListener("pointerdown", e => { if (H) return; const b = e.target.closest('[data-p="days"],[data-p="cut"]'); if (!b) return; const step = +b.dataset.v - (+(b.closest(".step").querySelector("b").textContent.replace("d", ""))), n = b.dataset.a, p = b.dataset.p; let v = +b.dataset.v;
-  holdT = setTimeout(() => { b.dataset.held = "1"; holdI = setInterval(() => { v = Math.max(1, v + step); const el = b.closest(".step").querySelector("b"); if (el) el.textContent = v + "d"; }, 180); }, 450);
-  const end = () => { clearTimeout(holdT); clearInterval(holdI); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); if (b.dataset.held) { const act = me.state.packet.acts.find(x => x.n === n); send(p === "cut" ? { t: "set", act: n, days: v, crewSize: Math.max(1, Math.ceil((act.k || 1) * act.d / v)) } : { t: "set", act: n, days: v }); } };
+app.addEventListener("contextmenu", e => { if (!H && e.target.closest(".step,[data-swipe],.dock")) e.preventDefault(); });   // a long press counts; it doesn't open a menu
+app.addEventListener("pointerdown", e => { if (H) return; const b = e.target.closest('[data-p="days"],[data-p="cut"]'); if (!b || b.disabled) return; const step = +b.dataset.v - (+(b.closest(".step").querySelector("b").textContent.replace("d", ""))), n = b.dataset.a, p = b.dataset.p; let v = +b.dataset.v;
+  holdT = setTimeout(() => { b.dataset.held = "1"; holdI = setInterval(() => { v = Math.max(1, Math.min(999, v + step)); const el = b.closest(".step").querySelector("b"); if (el) el.textContent = v + "d"; }, 180); }, 450);
+  const end = () => { clearTimeout(holdT); clearInterval(holdI); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); if (b.dataset.held && me.state) { const act = me.state.packet.acts.find(x => x.n === n); if (!act) return; send(p === "cut" ? { t: "set", act: n, days: v, crewSize: Math.min(200, Math.max(1, Math.ceil((act.k || 1) * act.d / v))) } : { t: "set", act: n, days: v }); say(`${n}: ${v} days`); } };
   addEventListener("pointerup", end); addEventListener("pointercancel", end); });
 // swipe a card right to commit, left for not yet
 let swipe = null;
 app.addEventListener("touchstart", e => { if (H) return; const c = e.target.closest("[data-swipe]"); if (c) swipe = { c, x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
-app.addEventListener("touchmove", e => { if (!swipe) return; const dx = e.touches[0].clientX - swipe.x; if (Math.abs(dx) > Math.abs(e.touches[0].clientY - swipe.y)) swipe.c.style.transform = `translateX(${dx * 0.6}px)`; }, { passive: true });
-app.addEventListener("touchend", e => { if (!swipe) return; const dx = e.changedTouches[0].clientX - swipe.x, n = swipe.c.dataset.swipe; swipe.c.style.transform = ""; if (Math.abs(dx) > 70) send({ t: "promise", act: n, yes: dx > 0 }); swipe = null; });
+app.addEventListener("touchmove", e => { if (!swipe) return; const dx = e.touches[0].clientX - swipe.x, dy = e.touches[0].clientY - swipe.y;
+  if (!swipe.side && Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { swipe.c.style.transform = ""; swipe = null; return; }   // a scroll, not a swipe
+  if (Math.abs(dx) > Math.abs(dy)) { swipe.side = true; swipe.c.style.transform = `translateX(${dx * 0.6}px)`; swipe.c.classList.toggle("toyes", dx > 70); swipe.c.classList.toggle("tono", dx < -70); } }, { passive: true });
+const swipeEnd = commit => e => { if (!swipe) return; const t = e.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y, n = swipe.c.dataset.swipe; swipe.c.style.transform = ""; swipe.c.classList.remove("toyes", "tono");
+  if (commit && swipe.side && Math.abs(dx) > 70 && Math.abs(dx) > 1.5 * Math.abs(dy)) { send({ t: "promise", act: n, yes: dx > 0 }); say(`${n}: ${dx > 0 ? "committed" : "not yet"}`); } swipe = null; };
+app.addEventListener("touchend", swipeEnd(true)); app.addEventListener("touchcancel", swipeEnd(false));
 
 // ===================================================================== no room yet
 function landing(note = "") {
