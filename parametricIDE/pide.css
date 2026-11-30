@@ -476,3 +476,10 @@ body:not(.playing) .playMark{display:none}
 .gantt .critical .bar{stroke:#141414;stroke-width:2}
 .gantt .row.cwp .name{font-weight:700}.gantt .summary.cwp{fill:#9a9a9a}.gantt .summary.cwp.critical{fill:#444}
 #costBase{font-size:11.5px;margin:-4px 2px 8px}#costBase em,#costRows em{font-style:normal;font-weight:700;margin-right:6px;font-size:11px}#costRows em.up,#costBase em.up{color:#c4473b}#costRows em.down,#costBase em.down{color:#2b8a6e}
+/* a phone: the side, front and top views live in the long-press menu, so the view's toolbar fits */
+@media (max-width:900px){#hud [data-view="front"],#hud [data-view="top"],#hud [data-view="right"],#hud #vStyle{display:none}}
+/* professional lo-fi: the panels on warm paper, with ink rather than grey */
+.vpanel{background:#fbf7eff2;border-color:#e3d9c6;color:#1f1d1a}
+#gantt{background:#fbf7ef;border-top-color:#d9cdb6}#gantt .ghead{border-bottom-color:#e6dcc9}
+.gantt .table{fill:#fbf7ef}.gantt .weekend{fill:#7a5c2a0d}.gantt .row:nth-child(even) .band{fill:#7a5c2a08}
+@media (max-width:900px){#gantt .ghead{flex-wrap:nowrap}#ganttSum{display:none}#gantt .gtools{overflow-x:auto;flex-wrap:nowrap;min-width:0;flex:1}#gantt .gtools button{white-space:nowrap;flex:0 0 auto}#gantt .seg{flex:0 0 auto}}
