@@ -428,21 +428,40 @@ export function topNames(src) {
   return out;
 }
 
+// a value printed only so deep and so long: a package's after list holds packages whose after lists hold packages…,
+// so printing it whole grows with the whole plan. Deeper than `depth`, a record is […] and a long list is cut, said so.
+function brief(v, depth = 3, budget = { left: 4000 }) {
+  const Sp = window.Sprout3;
+  if (!(v && typeof v === "object" && Sp.isCell(v))) { const t = describe(v); budget.left -= t.length; return t; }
+  if (depth <= 0 || budget.left <= 0) return "[…]";
+  let fields, items; try { fields = [...Sp.fieldsOf(v)]; items = Sp.partsOf(v); } catch (e) { return describe(v); }
+  if (!fields.length && !items.length) return describe(v);
+  const out = [];
+  for (const [k, x] of fields) { if (budget.left <= 0 || out.length >= 24) { out.push("…"); break; } out.push(`${k} : ${brief(x, depth - 1, budget)}`); }
+  for (let i = 0; i < items.length; i++) { if (budget.left <= 0 || out.length >= 24) { out.push(`… ${items.length - i} more`); break; } out.push(brief(items[i], depth - 1, budget)); }
+  return `[${out.join(", ")}]`;
+}
 // ---- Print it and Inspect (Smalltalk's): any expression worked out in the model's own terms, its names and the
 // vocabulary, with parts and assemblies read as the records they are written as (no geometry is built). Returns the
 // value as Sprout prints it, and its fields when it has any, each printed, for an inspector to show and open further.
+let evalImage = null;
 export function evalSprout(src, expr) {
   const Sprout = S();
   if (!vocabulary) vocabulary = Sprout.load(VOCABULARY + RATE_LIBRARY, { host: { part: new Sprout.Native("part", n => partNow(n)) } });
   const words = Object.fromEntries(Sprout.fieldsOf(vocabulary));
   const asRecord = kind => new Sprout.Native(kind, title => new Sprout.Native(kind, cell => { const f = new Map(Sprout.fieldsOf(cell)); f.set(kind, String(title)); return Sprout.valueCellOf([], f); }));
   const host = { ...words, ...(outside.loaded || {}), part: asRecord("part"), assembly: asRecord("assembly"), add: new Sprout.Native("add", p => p), reference: new Sprout.Native("reference", n => Sprout.valueCellOf([], new Map([["reference", String(n)]]))) };
-  const slot = "print-it-" + Math.random().toString(36).slice(2, 8);
-  const file = Sprout.load(src.replace(/\n*$/, "\n") + `${slot} : ${expr}\n`, { host });
-  const v = new Map(Sprout.fieldsOf(file)).get(slot);
-  let fields = []; try { if (v && typeof v === "object" && Sprout.isCell(v)) fields = [...Sprout.fieldsOf(v)].map(([k, x]) => ({ name: k, text: describe(x) })); } catch (e) {}
-  let items = []; try { if (v && typeof v === "object" && Sprout.isCell(v)) items = Sprout.partsOf(v).slice(0, 50).map(x => describe(x)); } catch (e) {}
-  return { text: describe(v), kind: v === null || v === undefined ? "nothing" : typeof v === "object" ? (fields.length ? "record" : items.length ? "list" : "value") : typeof v, fields, items };
+  // the model is loaded once for each version of its text (the image), and each expression is a small program of its own
+  // with the model's top-level names in reach: a workspace against the image, not the whole model again per question
+  if (!evalImage || evalImage.src !== src) { const file = Sprout.load(src, { host }); evalImage = { src, names: Object.fromEntries(Sprout.fieldsOf(file)) }; }
+  // the model's names are lent to Sprout's globals for this one expression and taken back after, so they never leak into
+  // a later program (where a mistyped word must still be unknown, not quietly some old value)
+  const G = Sprout.globals, lent = Object.keys(evalImage.names).filter(k => !(k in G)), was = Object.fromEntries(Object.keys(evalImage.names).filter(k => k in G).map(k => [k, G[k]]));
+  let v; try { v = new Map(Sprout.fieldsOf(Sprout.load(`print-it : ${expr}\n`, { host: { ...host, ...evalImage.names } }))).get("print-it"); }
+  finally { for (const k of lent) delete G[k]; Object.assign(G, was); }
+  let fields = []; try { if (v && typeof v === "object" && Sprout.isCell(v)) fields = [...Sprout.fieldsOf(v)].map(([k, x]) => ({ name: k, text: brief(x, 2) })); } catch (e) {}
+  let items = []; try { if (v && typeof v === "object" && Sprout.isCell(v)) items = Sprout.partsOf(v).slice(0, 50).map(x => brief(x, 2)); } catch (e) {}
+  return { text: brief(v, 3), kind: v === null || v === undefined ? "nothing" : typeof v === "object" ? (fields.length ? "record" : items.length ? "list" : "value") : typeof v, fields, items };
 }
 
 // ---- building: runs the program with the vocabulary and three host words (part, assembly, add)

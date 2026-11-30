@@ -29,3 +29,11 @@ library, documentation, the interface, and round again. Each line is one improve
 19. Library: a copied part is superseded only when the part changed, not when its library took a new revision.
 20. Docs: the help lists Ctrl+Shift+P (Print it).
 21. UI: Escape closes the Inspector, Site, History or Library panel.
+
+## Found by the clash test, while optimizing it
+22. Nuclear: the rack's pipe runs lay across the rack (turned 90°) and ran through each other; they run along it now.
+23. Nuclear: the cable trays likewise run along the rack.
+24. Nuclear: valves on neighbouring lines (900 across, lines 618 apart at scale 4) are staggered by half a step.
+25. Nuclear: the hall cladding hangs on the outside face of the columns instead of through them.
+26. Nuclear: the eight intended clashes (basemat and condenser below grade, the steam generators and pressurizer through
+    the operating floors) are approved in the model, each with why. Northshore 1: no clashes between 296 components.

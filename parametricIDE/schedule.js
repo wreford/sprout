@@ -221,57 +221,102 @@ export function forecast(pl, runs = 2000, seed = 1, e = null) {
   if (pl.holidays) setHolidays(pl.holidays, pl.week);   // in a worker, the calendar comes with the plan
   let s = seed >>> 0; const random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const tri = (a, m, b) => { if (b <= a) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
-  const rows = pl.rows, assumed = rows.filter(p => p.fastest === null || p.fastest === undefined || p.slowest === null || p.slowest === undefined).length;
-  const range = p => [p.fastest || Math.max(1, Math.round(p.days * 0.9)), p.days, p.slowest || Math.max(p.days, Math.round(p.days * 1.4))];
-  const finishes = [], critical = new Map(rows.map(p => [p.name, 0])), costs = [], pairs = [];
+  const rows = pl.rows, n = rows.length, assumed = rows.filter(p => p.fastest === null || p.fastest === undefined || p.slowest === null || p.slowest === undefined).length;
+  // compiled once: everything the runs read, in typed arrays indexed by row, so a run is plain arithmetic
+  const index = new Map(rows.map((p, i) => [p.name, i]));
+  const A = new Float64Array(n), M = new Float64Array(n), B = new Float64Array(n), S0 = new Int32Array(n);
+  rows.forEach((p, i) => { A[i] = p.fastest || Math.max(1, Math.round(p.days * 0.9)); M[i] = p.days; B[i] = p.slowest || Math.max(p.days, Math.round(p.days * 1.4)); S0[i] = workdays(p.start - 1) + 1; });
+  // links: for row i, linkFrom[i]..linkFrom[i+1] in the flat arrays; kind 0 FS, 1 SS, 2 FF, 3 SF, 4 a gate (its day in lag)
+  const linkFrom = new Int32Array(n + 1), lq = [], lk = [], ll = [], KIND = { FS: 0, SS: 1, FF: 2, SF: 3 };
+  rows.forEach((p, i) => {
+    linkFrom[i] = lq.length;
+    for (const l of p.links || p.after.map(nm => ({ name: nm, type: "FS", lag: 0 }))) {
+      const q = pl.by.get(l.name); if (!q) continue;
+      if (q.what !== undefined) { lq.push(-1); lk.push(4); ll.push(workdays(q.by)); continue; }
+      const j = index.get(q.name); if (j === undefined || j >= i) continue;   // only what is worked out above it
+      lq.push(j); lk.push(KIND[l.type] ?? 0); ll.push(l.lag || 0);
+    }
+  });
+  linkFrom[n] = lq.length; const LQ = Int32Array.from(lq), LK = Int8Array.from(lk), LL = Float64Array.from(ll);
   // every driver and every risk, schedule's and estimate's alike, drawn once a run
   const drivers = e ? [...new Set([...(pl.drivers || []), ...(e.drivers || [])])] : (pl.drivers || []), risks = e ? [...new Set([...(pl.risks || []), ...(e.risks || [])])] : (pl.risks || []);
-  const ranged = e ? e.rows.map((x, i) => [i, x]).filter(([, x]) => x.low < x.high) : [], lineRange = e ? e.lines.filter(l => l.kind === "allowance" && l.low < l.high) : [];
+  const schedDrivers = (pl.drivers || []).map(d => drivers.indexOf(d));
+  // which rows each schedule driver stretches (all of them when it names none)
+  const drows = schedDrivers.map(di => { const d = drivers[di]; return d.on ? Int32Array.from(d.on.map(nm => index.get(nm)).filter(x => x !== undefined)) : null; });
+  // the risks on each row, as risk indices
+  const riskRows = risks.map(k => k.on ? (index.get(k.on) ?? -1) : -1), rowRisks = Array.from({ length: n }, () => []);
+  riskRows.forEach((r, k) => { if (r >= 0 && risks[k].days) rowRisks[r].push(k); });
+  const C = e ? compileEstimate(e, drivers, index) : null;
+  const finishes = new Float64Array(runs), critical = new Int32Array(n), costs = e ? new Float64Array(runs) : null;
+  const st = new Float64Array(n), fi = new Float64Array(n), stretch = new Float64Array(n), msAll = new Float64Array(drivers.length), fired = new Uint8Array(risks.length), share = new Float64Array(risks.length);
   for (let r = 0; r < runs; r++) {
-    const start = new Map(), finish = new Map(), msAll = drivers.map(d => (d.chance ?? 1) >= 1 || random() < d.chance ? tri(...d.stretch) : 1);   // each driver once a run, for all it acts on
-    const ms = (pl.drivers || []).map(d => msAll[drivers.indexOf(d)]);
-    const fired = risks.map(k => random() < k.chance), share = risks.map(() => random());   // whether each risk happens this run, and where in its range
-    for (const p of rows) {
-      const [a, m, b] = range(p);
+    for (let k = 0; k < drivers.length; k++) { const d = drivers[k]; msAll[k] = (d.chance ?? 1) >= 1 || random() < d.chance ? tri(d.stretch[0], d.stretch[1], d.stretch[2]) : 1; }
+    for (let k = 0; k < risks.length; k++) fired[k] = random() < risks[k].chance ? 1 : 0;
+    for (let k = 0; k < risks.length; k++) share[k] = random();
+    stretch.fill(1);
+    for (let k = 0; k < schedDrivers.length; k++) { const m = msAll[schedDrivers[k]], on = drows[k]; if (m === 1) continue; if (!on) for (let i = 0; i < n; i++) stretch[i] *= m; else for (let x = 0; x < on.length; x++) stretch[on[x]] *= m; }
+    let end = -Infinity, last = -1;
+    for (let i = 0; i < n; i++) {
       // a risk on this package that fires adds its days (an opportunity takes them off), drawn evenly between low and high
-      let extra = 0; risks.forEach((k, i) => { if (k.on === p.name && fired[i] && k.days) extra += (k.saves ? -1 : 1) * (k.days[0] + share[i] * (k.days[1] - k.days[0])); });
-      const stretch = (pl.drivers || []).reduce((x, d, i) => x * (!d.on || d.on.includes(p.name) ? ms[i] : 1), 1);
-      const len = Math.max(1, Math.round(tri(a, m, b) * stretch + extra));
-      let st = workdays(p.start - 1) + 1;   // no earlier than planned
-      for (const l of p.links || p.after.map(n => ({ name: n, type: "FS", lag: 0 }))) {
-        const q = pl.by.get(l.name); if (!q) continue;
-        if (q.what !== undefined) { st = Math.max(st, workdays(q.by)); continue; }
-        if (!finish.has(q.name)) continue;
-        if (l.type === "SS") st = Math.max(st, start.get(q.name) + (l.lag || 0));
-        else if (l.type === "FF") st = Math.max(st, finish.get(q.name) + (l.lag || 0) - len + 1);
-        else if (l.type === "SF") st = Math.max(st, start.get(q.name) + (l.lag || 0) - len + 1);
-        else st = Math.max(st, finish.get(q.name) + 1 + (l.lag || 0));
+      let extra = 0; const rr = rowRisks[i]; for (let x = 0; x < rr.length; x++) { const k = rr[x]; if (fired[k]) { const kk = risks[k]; extra += (kk.saves ? -1 : 1) * (kk.days[0] + share[k] * (kk.days[1] - kk.days[0])); } }
+      const len = Math.max(1, Math.round(tri(A[i], M[i], B[i]) * stretch[i] + extra));
+      let sv = S0[i];   // no earlier than planned
+      for (let x = linkFrom[i], to = linkFrom[i + 1]; x < to; x++) {
+        const q = LQ[x], k = LK[x], lag = LL[x];
+        if (k === 4) { if (lag > sv) sv = lag; continue; }
+        const v = k === 1 ? st[q] + lag : k === 2 ? fi[q] + lag - len + 1 : k === 3 ? st[q] + lag - len + 1 : fi[q] + 1 + lag;
+        if (v > sv) sv = v;
       }
-      start.set(p.name, st); finish.set(p.name, st + len - 1);
+      st[i] = sv; fi[i] = sv + len - 1;
+      if (fi[i] > end) { end = fi[i]; last = i; }
     }
-    let end = -Infinity, last = null; for (const p of rows) if (finish.get(p.name) > end) { end = finish.get(p.name); last = p.name; }
-    finishes.push(end); if (last) critical.set(last, critical.get(last) + 1);
-    if (e) {
-      // this run's cost: a crew's hours go with the days its package took this run; other work and rates by their ranges
-      const took = new Map(rows.map(p => [p.name, (finish.get(p.name) - start.get(p.name) + 1) / p.days]));
-      const pickRow = new Map(ranged.map(([i, x]) => [i, tri(x.low, x.rate, x.high)])), pickLine = new Map(lineRange.map(l => [l, tri(l.low, l.amount, l.high)]));
-      const stretch = (name, row) => row.labour ? (took.get(name) || 1) : drivers.reduce((m, d, i) => m * (!d.on || d.on.includes(name) ? msAll[i] : 1), 1);
-      let c = totalWith(e, (kind, i, x) => kind === "row" ? (pickRow.has(i) ? pickRow.get(i) : x.rate) : (pickLine.has(x) ? pickLine.get(x) : x.amount), stretch, l => l.low < l.high ? tri(l.low, l.percent, l.high) : l.percent);
-      risks.forEach((k, i) => { if (fired[i] && k.cost && (k.cost[0] || k.cost[1])) c += (k.saves ? -1 : 1) * (k.cost[0] + share[i] * (k.cost[1] - k.cost[0])); });
-      costs.push(c); pairs.push([end, c]);
+    finishes[r] = end; if (last >= 0) critical[last]++;
+    if (C) {
+      let c = C.sample(random, tri, msAll, i => (fi[i] - st[i] + 1) / M[i]);
+      for (let k = 0; k < risks.length; k++) { const kk = risks[k]; if (fired[k] && kk.cost && (kk.cost[0] || kk.cost[1])) c += (kk.saves ? -1 : 1) * (kk.cost[0] + share[k] * (kk.cost[1] - kk.cost[0])); }
+      costs[r] = c;
     }
   }
-  finishes.sort((a, b) => a - b);
-  const at = q => workDayAt(finishes[Math.min(finishes.length - 1, Math.floor(q * finishes.length))]), planned = Math.max(...rows.map(p => p.finish));
-  const onTime = finishes.filter(f => workDayAt(f) <= planned).length / finishes.length;
-  const spread = new Map(); for (const f of finishes) { const d = workDayAt(f); spread.set(d, (spread.get(d) || 0) + 1); }
+  const sortedF = Float64Array.from(finishes).sort();
+  const at = q => workDayAt(sortedF[Math.min(runs - 1, Math.floor(q * runs))]), planned = Math.max(...rows.map(p => p.finish));
+  const plannedWD = workdays(planned);
+  let onTimeN = 0; const spread = new Map();
+  for (let r = 0; r < runs; r++) { if (sortedF[r] <= plannedWD) onTimeN++; }
+  // the spread of finish days: one workDayAt per distinct finish, not per run
+  for (let r = 0; r < runs;) { let k = r; while (k < runs && sortedF[k] === sortedF[r]) k++; spread.set(workDayAt(sortedF[r]), k - r); r = k; }
   let cost = null;
-  if (e && costs.length) {
-    const sorted = costs.slice().sort((a, b) => a - b), q = x => sorted[Math.min(sorted.length - 1, Math.floor(x * sorted.length))], p80d = finishes[Math.min(finishes.length - 1, Math.floor(0.8 * finishes.length))], p80c = q(0.8);
+  if (C) {
+    const sorted = Float64Array.from(costs).sort(), q = x => sorted[Math.min(runs - 1, Math.floor(x * runs))], p80d = sortedF[Math.min(runs - 1, Math.floor(0.8 * runs))], p80c = q(0.8);
     // how far time and cost move together (Pearson), and how often both come in at or under their own P80
-    const mx = pairs.reduce((s, p) => s + p[0], 0) / pairs.length, my = pairs.reduce((s, p) => s + p[1], 0) / pairs.length;
-    let sxy = 0, sxx = 0, syy = 0; for (const [x, y] of pairs) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }
-    cost = { p10: q(0.1), p50: q(0.5), p80: p80c, p90: q(0.9), mean: my, contingency: p80c - q(0.5), together: sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0, both80: pairs.filter(([x, y]) => x <= p80d && y <= p80c).length / pairs.length };
+    let mx = 0, my = 0; for (let r = 0; r < runs; r++) { mx += finishes[r]; my += costs[r]; } mx /= runs; my /= runs;
+    let sxy = 0, sxx = 0, syy = 0, both = 0; for (let r = 0; r < runs; r++) { const dx = finishes[r] - mx, dy = costs[r] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; if (finishes[r] <= p80d && costs[r] <= p80c) both++; }
+    cost = { p10: q(0.1), p50: q(0.5), p80: p80c, p90: q(0.9), mean: my, contingency: p80c - q(0.5), together: sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0, both80: both / runs };
   }
-  return { runs, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), planned, onTime, spread: [...spread].sort((a, b) => a[0] - b[0]), assumed, cost };
+  return { runs, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), planned, onTime: onTimeN / runs, spread: [...spread].sort((a, b) => a[0] - b[0]), assumed, cost };
+}
+// the estimate compiled for the forecast's runs: one pass over typed arrays a run, drawing in the same order as before
+// (ranged rows in order, then ranged allowances, then each markup's percent as the lines are walked, then the risks)
+function compileEstimate(e, drivers, index) {
+  const rows = e.rows, n = rows.length, q = new Float64Array(n), rate = new Float64Array(n), lo = new Float64Array(n), hi = new Float64Array(n), work = new Uint8Array(n), labour = new Int32Array(n).fill(-1);
+  rows.forEach((x, i) => { q[i] = x.quantity; rate[i] = x.rate; lo[i] = x.low; hi[i] = x.high; work[i] = x.kind === "work" ? 1 : 0; if (x.labour) labour[i] = index.get(x.pkg) ?? -1; });
+  const ranged = []; for (let i = 0; i < n; i++) if (lo[i] < hi[i]) ranged.push(i);
+  const R = Int32Array.from(ranged), val = new Float64Array(n);
+  // the drivers that stretch each work row that is not a crew's (a crew's hours go with the days its package took)
+  const workDrivers = rows.map(x => x.kind === "work" && !x.labour ? drivers.map((d, k) => !d.on || d.on.includes(x.pkg || x.name) ? k : -1).filter(k => k >= 0) : null);
+  const lines = e.lines, lineRanged = lines.map(l => l.kind === "allowance" && l.low < l.high);
+  return {
+    sample(random, tri, ms, took) {
+      val.set(rate);
+      for (let x = 0; x < R.length; x++) { const i = R[x]; val[i] = tri(lo[i], rate[i], hi[i]); }
+      const lineVal = lines.map((l, k) => lineRanged[k] ? tri(l.low, l.amount, l.high) : l.amount);
+      let running = 0;
+      for (let i = 0; i < n; i++) {
+        let v = q[i] * val[i];
+        if (work[i]) { if (labour[i] >= 0) v *= took(labour[i]); else { const wd = workDrivers[i]; for (let k = 0; k < wd.length; k++) v *= ms[wd[k]]; } }
+        running += v;
+      }
+      for (let k = 0; k < lines.length; k++) { const l = lines[k]; running += l.kind === "allowance" ? lineVal[k] : running * (l.low < l.high ? tri(l.low, l.percent, l.high) : l.percent) / 100; }
+      return running;
+    },
+  };
 }

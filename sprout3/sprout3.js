@@ -1269,6 +1269,7 @@ const RUNTIME = { quoted, unpack, unpackOr, unpackRest, literal, BANG, ANY, GLOB
 let preludeCell = null;
 function globalNames(extra) { const names = new Set(Object.keys(GLOBALS)); if (extra) for (const name of extra) names.add(name); return names; }
 
+const COMPILED = new Map();   // compiled programs, by source and the names in reach (at most 12, least recently used out)
 function load(src, options) {
   options = options || {};
   const host = options.host || {};
@@ -1277,9 +1278,19 @@ function load(src, options) {
     preludeCell = load(PRELUDE, { noPrelude: true });
     for (const name of preludeCell.fieldNames()) { const fieldName = name; Object.defineProperty(GLOBALS, fieldName, { get: () => preludeCell.field(fieldName), enumerable: true, configurable: true }); }
   }
-  const { code, shapes, prologue, speedNotes } = compile(src, globalNames());
-  const names = Object.keys(RUNTIME);
-  const build = new Function(...names, "SHAPES", prologue + "\nreturn " + code + "\n//# sourceURL=sprout.js");
+  // the same program with the same names in reach compiles to the same code: kept, so loading it again (a rebuild with
+  // nothing changed, a panel reading the model) skips parsing, generating and the JavaScript engine's own compile.
+  // Only the compiled function is kept; every load still runs it afresh, so no value is shared between loads.
+  const globals = globalNames(), key = src + "\u0000" + [...globals].join(" ");
+  let compiled = COMPILED.get(key);
+  if (compiled) { COMPILED.delete(key); COMPILED.set(key, compiled); }   // most recently used last
+  else {
+    const { code, shapes, prologue, speedNotes } = compile(src, globals);
+    const names = Object.keys(RUNTIME);
+    compiled = { build: new Function(...names, "SHAPES", prologue + "\nreturn " + code + "\n//# sourceURL=sprout.js"), code, shapes, speedNotes, names };
+    COMPILED.set(key, compiled); if (COMPILED.size > 12) COMPILED.delete(COMPILED.keys().next().value);
+  }
+  const { build, code, shapes, speedNotes, names } = compiled;
   const cell = build(...names.map(name => RUNTIME[name]), shapes);
   cell.js = code; cell.speedNotes = speedNotes;
   return cell;

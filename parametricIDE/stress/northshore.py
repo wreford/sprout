@@ -188,7 +188,8 @@ a(f"  hall-columns-placed : range ((bays + 1) * 2) collect [i | set-out [hall-co
 a("  hall-trusses : range (bays + 1) collect [i | add roof-truss]")
 a(f"  hall-trusses-placed : range (bays + 1) collect [i | set-out [hall-trusses @ i, [{hx0} + ((i - 1) * bay), 0, {hz0}], turn : -90]]")
 a("  hall-cladding : range (bays * 2) collect [i | add wall-panel]")
-a(f"  hall-cladding-placed : range (bays * 2) collect [i | set-out [hall-cladding @ i, [{hx0} + ((i - 1) % bays * bay), 0, {hz0} + (((i - 1) / bays) floor * hall-span)]]]")
+# the cladding hangs on the outside face of the columns (600 deep): its 200 thickness centred 400 out from their line
+a(f"  hall-cladding-placed : range (bays * 2) collect [i | set-out [hall-cladding @ i, [{hx0} + ((i - 1) % bays * bay), 0, {hz0} + (((i - 1) / bays) floor * hall-span) + (((((i - 1) / bays) floor) * 2 - 1) * 400)]]]")
 place("th-condenser", "condenser", hx0 + 8000, 0, hz0 + 18000)
 place("th-turbine", "turbine", hx0 + 6000, 0, hz0 + 18000)
 place("th-generator", "generator-set", hx0 + 31000, 0, hz0 + 18000)
@@ -199,11 +200,11 @@ a(f"  -- the pipe rack: {bents} bents, {lines_per_rack} lines along it, valves a
 a("  rack-bents : range bents collect [i | add rack-bent]")
 a(f"  rack-bents-placed : range bents collect [i | set-out [rack-bents @ i, [{rx0} + ((i - 1) * bent-spacing), 0, {rz0}]]]")
 a("  rack-pipes : range (bents * lines) collect [i | add rack-pipe]")
-a(f"  rack-pipes-placed : range (bents * lines) collect [i | set-out [rack-pipes @ i, [{rx0} + (((i - 1) % bents) * bent-spacing), rack-height + 300, {rz0} - (rack-width / 2) + 600 + (((i - 1) / bents) floor * ((rack-width - 1200) / (lines - 1)))], turn : 90]]")
+a(f"  rack-pipes-placed : range (bents * lines) collect [i | set-out [rack-pipes @ i, [{rx0} + (((i - 1) % bents) * bent-spacing), rack-height + 300, {rz0} - (rack-width / 2) + 600 + (((i - 1) / bents) floor * ((rack-width - 1200) / (lines - 1)))]]]")
 a("  rack-trays : range bents collect [i | add cable-tray]")
-a(f"  rack-trays-placed : range bents collect [i | set-out [rack-trays @ i, [{rx0} + ((i - 1) * bent-spacing), rack-height + 1800, {rz0}], turn : 90]]")
+a(f"  rack-trays-placed : range bents collect [i | set-out [rack-trays @ i, [{rx0} + ((i - 1) * bent-spacing), rack-height + 1800, {rz0}]]]")
 a("  rack-valves : range (lines * valves-a-line) collect [i | add line-valve]")
-a(f"  rack-valves-placed : range (lines * valves-a-line) collect [i | set-out [rack-valves @ i, [{rx0} + ((((i - 1) % valves-a-line) + 1) * (bents * bent-spacing / (valves-a-line + 1))), rack-height + 600, {rz0} - (rack-width / 2) + 600 + (((i - 1) / valves-a-line) floor * ((rack-width - 1200) / (lines - 1)))]]]")
+a(f"  rack-valves-placed : range (lines * valves-a-line) collect [i | set-out [rack-valves @ i, [{rx0} + ((((i - 1) % valves-a-line) + 1) * (bents * bent-spacing / (valves-a-line + 1))) + ((((i - 1) / valves-a-line) floor % 2) * (bents * bent-spacing / (valves-a-line + 1) / 2)), rack-height + 600, {rz0} - (rack-width / 2) + 600 + (((i - 1) / valves-a-line) floor * ((rack-width - 1200) / (lines - 1)))]]]")
 for i in range(tanks):
     place(f"tank-{i+1}", "storage-tank", -40000 + i * 18000, 0, 70000)
 for i in range(3):
@@ -313,6 +314,12 @@ for i, sname in enumerate(systems[: max(6, round(len(systems) * min(S, 1)))]):
 hot = package("hot-functional-test", "CWA-7 commissioning", "CWP-7.2 integrated tests", 60, cm + sy + [dome, pz] + ct[-1:] + tk, [], "commissioning team", 30)
 fuel = package("fuel-load-readiness", "CWA-7 commissioning", "CWP-7.2 integrated tests", 30, [hot], [], "commissioning team", 20)
 
+a("  -- clashes reviewed and accepted: what is meant to pass through or sit in something else")
+a('  ok-basemat : approve-clash [ground, rb-basemat, "the basemat is cast in the excavation, below grade"]')
+a('  ok-condenser : approve-clash [ground, th-condenser, "the condenser pit is below grade"]')
+for fl in (1, 2):
+    for eq, why in (("rb-steam-generator-1", "steam generator"), ("rb-steam-generator-2", "steam generator"), ("rb-pressurizer", "pressurizer")):
+        a(f'  ok-floor-{fl}-{eq.replace("rb-", "")} : approve-clash [rb-floor-{fl}, {eq}, "the {why} passes through a penetration in the operating floor"]')
 a("")
 a("  -- ===== the schedule: constraints first, then the packages in build order")
 A.extend(gates)

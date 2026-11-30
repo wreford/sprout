@@ -119,14 +119,27 @@ export function costSpread(e, runs = 5000, seed = 7) {
   const stretchOf = ms => name => drivers.reduce((m, d, i) => m * (!d.on || d.on.includes(name) ? ms[i] : 1), 1);
   // a risk that fires adds its cost after the markups (an opportunity takes it off), drawn evenly between low and high
   const fired = () => risks.reduce((s, r) => s + (random() < r.chance ? (r.saves ? -1 : 1) * (r.cost[0] + random() * (r.cost[1] - r.cost[0])) : 0), 0);
-  const totals = [];
+  // compiled once: the rows as typed arrays, and for each work row the drivers that stretch it, so a run is one pass
+  const n = e.rows.length, Q = new Float64Array(n), RATE = new Float64Array(n), LO = new Float64Array(n), HI = new Float64Array(n), val = new Float64Array(n);
+  e.rows.forEach((x, i) => { Q[i] = x.quantity; RATE[i] = x.rate; LO[i] = x.low; HI[i] = x.high; });
+  const RANGED = Int32Array.from(e.rows.map((x, i) => x.low < x.high ? i : -1).filter(i => i >= 0));
+  const workDrivers = e.rows.map(x => x.kind === "work" ? drivers.map((d, k) => !d.on || d.on.includes(x.pkg || x.name) ? k : -1).filter(k => k >= 0) : null);
+  const totals = new Float64Array(runs), ms = new Float64Array(drivers.length);
   for (let r = 0; r < runs; r++) {
-    const ms = drivers.map(d => (d.chance ?? 1) >= 1 || random() < d.chance ? tri(...d.stretch) : 1);   // drawn once a run, for everything it acts on (if it acts at all)
-    totals.push(totalWith(e, (k, i, x) => lo(k, i, x) < hi(k, i, x) ? tri(lo(k, i, x), likely(k, i, x), hi(k, i, x)) : likely(k, i, x), stretchOf(ms), l => l.low < l.high ? tri(l.low, l.percent, l.high) : l.percent) + fired());
+    for (let k = 0; k < drivers.length; k++) { const d = drivers[k]; ms[k] = (d.chance ?? 1) >= 1 || random() < d.chance ? tri(d.stretch[0], d.stretch[1], d.stretch[2]) : 1; }   // drawn once a run, for everything it acts on (if it acts at all)
+    val.set(RATE); for (let x = 0; x < RANGED.length; x++) { const i = RANGED[x]; val[i] = tri(LO[i], RATE[i], HI[i]); }
+    let running = 0;
+    for (let i = 0; i < n; i++) { let v = Q[i] * val[i]; const wd = workDrivers[i]; if (wd) for (let k = 0; k < wd.length; k++) v *= ms[wd[k]]; running += v; }
+    for (const l of e.lines) running += l.kind === "allowance" ? (l.low < l.high ? tri(l.low, l.amount, l.high) : l.amount) : running * (l.low < l.high ? tri(l.low, l.percent, l.high) : l.percent) / 100;
+    totals[r] = running + fired();
   }
-  totals.sort((a, b) => a - b); const at = q => totals[Math.min(totals.length - 1, Math.floor(q * totals.length))];
-  const base = totalWith(e, likely), swings = ranged.map(([k, i, x]) => {
-    const low = totalWith(e, (kk, ii, xx) => kk === k && ii === i ? lo(k, i, x) : likely(kk, ii, xx)), high = totalWith(e, (kk, ii, xx) => kk === k && ii === i ? hi(k, i, x) : likely(kk, ii, xx));
+  totals.sort(); const at = q => totals[Math.min(totals.length - 1, Math.floor(q * totals.length))];
+  // what each range moves the total by, the others at their likely values. A row's change is carried up by every
+  // markup (they all come after the rows); an allowance's by the markups after it. Worked out directly, not re-totalled.
+  const base = totalWith(e, likely), after = e.lines.map((l, j) => e.lines.slice(j + 1).reduce((m, x) => x.kind === "markup" ? m * (1 + x.percent / 100) : m, 1)), all = e.lines.reduce((m, x) => x.kind === "markup" ? m * (1 + x.percent / 100) : m, 1);
+  const likelyStretch = e.rows.map((x, i) => workDrivers[i] ? workDrivers[i].reduce((m, k) => m * drivers[k].stretch[1], 1) : 1);
+  const swings = ranged.map(([k, i, x]) => {
+    const carry = k === "row" ? x.quantity * likelyStretch[i] * all : after[i], low = base + (lo(k, i, x) - likely(k, i, x)) * carry, high = base + (hi(k, i, x) - likely(k, i, x)) * carry;
     return { name: k === "row" ? x.name : x.what, low, high, swing: high - low };
   });
   for (const [j, d] of drivers.entries()) { const at = v => totalWith(e, likely, stretchOf(drivers.map((x, i) => i === j ? v : x.stretch[1]))); swings.push({ name: d.what, low: at(d.stretch[0]), high: at(d.stretch[2]), swing: at(d.stretch[2]) - at(d.stretch[0]) }); }

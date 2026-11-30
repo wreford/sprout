@@ -50,7 +50,8 @@ export function renameSummary(plan, max = 24) {
 // where a name is used (Smalltalk's senders): every line whose code mentions it, other than where it is defined; the
 // same reading of a line as the rename tool's, so what Inspect lists is exactly what a rename would change
 export function usesOf(text, name) {
-  const out = []; text.split("\n").forEach((l, i) => { if (defines(l, name)) return; if (pieces(l).some(p => p.code && WORD(name).test(p.code))) out.push({ line: i + 1, text: l.trim() }); });
+  const out = [], def = new RegExp(`^\\s*${name.replace(/[^\w-]/g, "")}\\s*:`), w = new RegExp(`(?<![\\w-])${name.replace(/[^\w-]/g, "")}(?![\\w-])`), clean = name.replace(/[^\w-]/g, "");
+  text.split("\n").forEach((l, i) => { if (!l.includes(clean) || def.test(l)) return; if (pieces(l).some(p => p.code && w.test(p.code))) out.push({ line: i + 1, text: l.trim() }); });
   return out;
 }
-export const definedAt = (text, name) => text.split("\n").map((l, i) => defines(l, name) ? i + 1 : 0).filter(Boolean);
+export const definedAt = (text, name) => { const clean = name.replace(/[^\w-]/g, ""), def = new RegExp(`^\\s*${clean}\\s*:`), out = []; text.split("\n").forEach((l, i) => { if (l.includes(clean) && def.test(l)) out.push(i + 1); }); return out; };

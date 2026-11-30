@@ -2,7 +2,7 @@
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
 import { setOutside, evalSprout } from "./sprout-model.js";
-import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
+import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, overlaps, references } from "./cad.js";
 import { zip } from "./zip.js";
 import { planRename, renameSummary, usesOf, definedAt } from "./rename.js";
 import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
@@ -2318,11 +2318,24 @@ $("#clashBtn").onclick = async () => {
   if (!model) return; const out = $("#clashOut"); out.textContent = "Checking…"; await new Promise(r => setTimeout(r, 20));
   const A = searchSet($("#clashA").value), B = searchSet($("#clashB").value), tol = Math.max(0, +$("#clashTol").value || 0) * 1000;
   const bs = view.bodies.filter(b => b.mesh && b.obj.visible), boxes = bs.map(b => view.boxOf(b.key)), hits = [];
-  const inSet = (S, b) => !S || (b.comp && S.has(b.comp.name));
-  for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
-    const ab = (inSet(A, bs[i]) && inSet(B, bs[j])) || (inSet(A, bs[j]) && inSet(B, bs[i])); if (!ab || !boxes[i].intersectsBox(boxes[j])) continue;
-    const v = overlap({ mesh: bs[i].mesh, place: bs[i].place }, { mesh: bs[j].mesh, place: bs[j].place }); if (v > Math.max(1, tol)) hits.push([bs[i], bs[j], v]);
+  const inSet = (S, b) => !S || (b.comp && S.has(b.comp.name)), limit = Math.max(1, tol);
+  // broad phase: sweep along X (sorted by each box's low end), so only boxes that overlap in X are compared at all;
+  // then a pair whose boxes share less than the tolerance can't overlap by more, and is passed over
+  const order = bs.map((b, i) => i).sort((p, q) => boxes[p].min.x - boxes[q].min.x), pairs = [];
+  for (let x = 0; x < order.length; x++) {
+    const i = order[x], bi = boxes[i];
+    for (let y = x + 1; y < order.length; y++) {
+      const j = order[y], bj = boxes[j]; if (bj.min.x > bi.max.x) break;
+      if (!bi.intersectsBox(bj)) continue;
+      const ab = (inSet(A, bs[i]) && inSet(B, bs[j])) || (inSet(A, bs[j]) && inSet(B, bs[i])); if (!ab) continue;
+      const shared = (Math.min(bi.max.x, bj.max.x) - Math.max(bi.min.x, bj.min.x)) * (Math.min(bi.max.y, bj.max.y) - Math.max(bi.min.y, bj.min.y)) * (Math.min(bi.max.z, bj.max.z) - Math.max(bi.min.z, bj.min.z));
+      if (shared <= limit) continue;
+      pairs.push(i < j ? [i, j] : [j, i]);
+    }
   }
+  // narrow phase: the real intersections, each part's solid made once for all its copies
+  const vols = overlaps(bs.map(b => ({ mesh: b.mesh, place: b.place })), pairs);
+  pairs.forEach(([i, j], k) => { if (vols[k] > limit) hits.push([bs[i], bs[j], vols[k]]); });
   const nameOf = b => b.comp ? b.comp.code || b.comp.name : b.key.slice(2), key = (a, b) => [nameOf(a), nameOf(b)].sort().join(" ↔ ");
   const approved = new Map(((model.assembly && model.assembly.approved) || []).map(x => [[model.assembly.comps.find(c => c.name === x.a), model.assembly.comps.find(c => c.name === x.b)].map(c => c ? c.code || c.name : "").sort().join(" ↔ "), x]));
   const before = new Set(store.get("pide.clashes." + doc.id, [])), now = hits.map(([a, b, v]) => ({ a, b, v, key: key(a, b) }));

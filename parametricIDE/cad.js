@@ -806,6 +806,20 @@ export function run(code, opts = {}) {
 // a binary STL of meshes, each with its own placement
 // how much two placed bodies overlap, in mm³ (with detail, also the box the overlap fills): each is { mesh, place }
 // as the viewport gets them
+// many overlaps at once (the clash test): each mesh made a solid once for the whole batch, however many components
+// share it, moved into place once per component, and all of them freed at the end. pairs: [[i, j]] into items
+// ([{ mesh, place }]); gives the volume of each pair's overlap.
+export function overlaps(items, pairs) {
+  const base = new Map(), placed = new Map(), made = [];
+  const solidOf = k => {
+    if (placed.has(k)) return placed.get(k);
+    const it = items[k]; let m = base.get(it.mesh);
+    if (!m) { m = new MF.Manifold(new MF.Mesh({ numProp: 3, vertProperties: Float32Array.from(it.mesh.pos), triVerts: Uint32Array.from(it.mesh.tri) })); made.push(m); base.set(it.mesh, m); }
+    const t = m.transform(it.place); made.push(t); placed.set(k, t); return t;
+  };
+  try { return pairs.map(([i, j]) => { const x = solidOf(i).intersect(solidOf(j)); made.push(x); return x.volume(); }); }
+  finally { for (const m of made) try { m.delete(); } catch (e) {} }
+}
 export function overlap(a, b, detail = false) {
   const made = [], solid = x => { const m = new MF.Manifold(new MF.Mesh({ numProp: 3, vertProperties: Float32Array.from(x.mesh.pos), triVerts: Uint32Array.from(x.mesh.tri) })); made.push(m); const t = m.transform(x.place); made.push(t); return t; };
   try { const i = solid(a).intersect(solid(b)); made.push(i); return detail ? { volume: i.volume(), ...(i.isEmpty() ? {} : boxOf(i)) } : i.volume(); }

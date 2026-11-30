@@ -181,7 +181,7 @@ plant : assembly "Northshore 1"
   hall-trusses : range (bays + 1) collect [i | add roof-truss]
   hall-trusses-placed : range (bays + 1) collect [i | set-out [hall-trusses @ i, [40000 + ((i - 1) * bay), 0, -18000], turn : -90]]
   hall-cladding : range (bays * 2) collect [i | add wall-panel]
-  hall-cladding-placed : range (bays * 2) collect [i | set-out [hall-cladding @ i, [40000 + ((i - 1) % bays * bay), 0, -18000 + (((i - 1) / bays) floor * hall-span)]]]
+  hall-cladding-placed : range (bays * 2) collect [i | set-out [hall-cladding @ i, [40000 + ((i - 1) % bays * bay), 0, -18000 + (((i - 1) / bays) floor * hall-span) + (((((i - 1) / bays) floor) * 2 - 1) * 400)]]]
   th-condenser : add condenser
   th-condenser-placed : set-out [th-condenser, [48000, 0, 0]]
   th-turbine : add turbine
@@ -194,11 +194,11 @@ plant : assembly "Northshore 1"
   rack-bents : range bents collect [i | add rack-bent]
   rack-bents-placed : range bents collect [i | set-out [rack-bents @ i, [40000 + ((i - 1) * bent-spacing), 0, 42000]]]
   rack-pipes : range (bents * lines) collect [i | add rack-pipe]
-  rack-pipes-placed : range (bents * lines) collect [i | set-out [rack-pipes @ i, [40000 + (((i - 1) % bents) * bent-spacing), rack-height + 300, 42000 - (rack-width / 2) + 600 + (((i - 1) / bents) floor * ((rack-width - 1200) / (lines - 1)))], turn : 90]]
+  rack-pipes-placed : range (bents * lines) collect [i | set-out [rack-pipes @ i, [40000 + (((i - 1) % bents) * bent-spacing), rack-height + 300, 42000 - (rack-width / 2) + 600 + (((i - 1) / bents) floor * ((rack-width - 1200) / (lines - 1)))]]]
   rack-trays : range bents collect [i | add cable-tray]
-  rack-trays-placed : range bents collect [i | set-out [rack-trays @ i, [40000 + ((i - 1) * bent-spacing), rack-height + 1800, 42000], turn : 90]]
+  rack-trays-placed : range bents collect [i | set-out [rack-trays @ i, [40000 + ((i - 1) * bent-spacing), rack-height + 1800, 42000]]]
   rack-valves : range (lines * valves-a-line) collect [i | add line-valve]
-  rack-valves-placed : range (lines * valves-a-line) collect [i | set-out [rack-valves @ i, [40000 + ((((i - 1) % valves-a-line) + 1) * (bents * bent-spacing / (valves-a-line + 1))), rack-height + 600, 42000 - (rack-width / 2) + 600 + (((i - 1) / valves-a-line) floor * ((rack-width - 1200) / (lines - 1)))]]]
+  rack-valves-placed : range (lines * valves-a-line) collect [i | set-out [rack-valves @ i, [40000 + ((((i - 1) % valves-a-line) + 1) * (bents * bent-spacing / (valves-a-line + 1))) + ((((i - 1) / valves-a-line) floor % 2) * (bents * bent-spacing / (valves-a-line + 1) / 2)), rack-height + 600, 42000 - (rack-width / 2) + 600 + (((i - 1) / valves-a-line) floor * ((rack-width - 1200) / (lines - 1)))]]]
   tank-1 : add storage-tank
   tank-1-placed : set-out [tank-1, [-40000, 0, 70000]]
   tank-2 : add storage-tank
@@ -215,6 +215,15 @@ plant : assembly "Northshore 1"
   sy-transformer-3-placed : set-out [sy-transformer-3, [164000, 0, -10000]]
   service : add service-building
   service-placed : set-out [service, [60000, 0, -70000]]
+  -- clashes reviewed and accepted: what is meant to pass through or sit in something else
+  ok-basemat : approve-clash [ground, rb-basemat, "the basemat is cast in the excavation, below grade"]
+  ok-condenser : approve-clash [ground, th-condenser, "the condenser pit is below grade"]
+  ok-floor-1-steam-generator-1 : approve-clash [rb-floor-1, rb-steam-generator-1, "the steam generator passes through a penetration in the operating floor"]
+  ok-floor-1-steam-generator-2 : approve-clash [rb-floor-1, rb-steam-generator-2, "the steam generator passes through a penetration in the operating floor"]
+  ok-floor-1-pressurizer : approve-clash [rb-floor-1, rb-pressurizer, "the pressurizer passes through a penetration in the operating floor"]
+  ok-floor-2-steam-generator-1 : approve-clash [rb-floor-2, rb-steam-generator-1, "the steam generator passes through a penetration in the operating floor"]
+  ok-floor-2-steam-generator-2 : approve-clash [rb-floor-2, rb-steam-generator-2, "the steam generator passes through a penetration in the operating floor"]
+  ok-floor-2-pressurizer : approve-clash [rb-floor-2, rb-pressurizer, "the pressurizer passes through a penetration in the operating floor"]
 
 -- ===== file schedule/constraints.sp
   construction-licence : permit ["licence to construct", 2027-02-15, passed : true]
