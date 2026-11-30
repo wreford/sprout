@@ -8,7 +8,7 @@
 import { pack, unpack, cpm, calendar, sessionActs, dayShort, dayISO, chances, bestBuy, crewLoad, autoPull, rangeOf } from "./plan-core.js";
 // a card's range as it stands in the room: the plan's fastest and slowest, or the room's own, or assumed
 const range = (a, s = {}) => rangeOf({ ...a, d: s.days ?? a.d, f: s.fast ?? a.f, s: s.slow ?? a.s });
-const rangeText = (a, s) => { const r = range(a, s); return r ? `${r.short}–${r.long}${r.assumed ? "?" : ""}` : ""; };
+const rangeText = (a, s) => { const r = range(a, s); return r ? `${r.short}–${r.long}` : ""; };
 import { variance, nearCritical, openEnds, overLimit, makeReady, weekWork, freeFloat, takt, ics, histogram } from "./plan-smart.js";
 import { qrSVG } from "./qr.js";
 import * as LAY from "./plan-layout.js";
@@ -62,7 +62,8 @@ let toastT; function toast(t) { let el = $("#toast"); if (!el) { el = document.c
 const prefs = Object.assign({ dark: false, sound: false, voice: false, group: "trade", zoom: 1, ahead: false, view: "time", present: false, autoAdvance: false }, store.get("taskiap.prefs", {}));
 prefs.collapsed = prefs.collapsed || {}; prefs.bold = prefs.bold || {};
 if (!prefs.wall1) { prefs.view = "wall"; prefs.wall1 = true; }   // the sticky wall is what a room sees first (once; a host who picks another view keeps it)
-const savePrefs = () => store.set("taskiap.prefs", prefs), bold = k => prefs.bold[k] !== false;
+const OPT_IN = new Set(["gauge"]);   // bold features that wait to be switched on: the room starts calm
+const savePrefs = () => store.set("taskiap.prefs", prefs), bold = k => OPT_IN.has(k) ? prefs.bold[k] === true : prefs.bold[k] !== false;
 // a chime: two soft notes (a round starts), or three low ones (the clock ran out)
 let audio; function chime(low) { if (!prefs.sound) return; try { audio = audio || new AudioContext(); const t = audio.currentTime; (low ? [330, 262, 196] : [523, 784]).forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; o.type = "sine"; g.gain.setValueAtTime(0.0001, t + i * 0.16); g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.16 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.16 + 0.5); o.connect(g).connect(audio.destination); o.start(t + i * 0.16); o.stop(t + i * 0.16 + 0.55); }); } catch (e) {} }
 function announce(text) { if (!prefs.voice || !("speechSynthesis" in window)) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = "en-CA"; u.rate = 1.02; speechSynthesis.speak(u); } catch (e) {} }
@@ -298,7 +299,8 @@ const BLOCK = {
   poll: () => H.poll ? pollBox() : "",
   spot: () => H.spotlight ? spotBox() : "",
   viewbar: () => { if (H.round === "lookback") return ""; const seg = (h, on, t, title = "") => `<button data-h="${h}" class="${on ? "on" : ""}" aria-pressed="${on}"${title ? ` title="${title}"` : ""}>${t}</button>`, z = Math.round(prefs.zoom * 100);
-    return `<div class="viewbar"><span class="seg" role="group" aria-label="View">${seg("v-wall", prefs.view === "wall", "Wall", "The sticky-note wall (W)")}${seg("v-time", prefs.view === "time", "Timeline", "Timeline (W)")}${seg("v-net", prefs.view === "net", "Network", "Network (W)")}</span>${prefs.view === "net" ? "" : `<span class="seg" role="group" aria-label="Lanes">${seg("g-trade", prefs.group === "trade", "By trade")}${seg("g-area", prefs.group === "area", "By area")}</span>`}<span class="seg" role="group" aria-label="Zoom"><button data-h="zoomout" title="Zoom out (-)" aria-label="Zoom out"${prefs.zoom <= 0.5 ? " disabled" : ""}>−</button><button data-h="fit" title="Fit (0)" aria-label="Fit${z !== 100 ? `: now ${z}%` : ""}">${z !== 100 ? `${z}%` : "Fit"}</button><button data-h="zoomin" title="Zoom in (+)" aria-label="Zoom in"${prefs.zoom >= 4 ? " disabled" : ""}>+</button></span>${prefs.view === "wall" ? `<button class="btn main" data-h="addnote" title="Throw a new note on the wall (Shift+N), or double-tap the wall">+ Note</button><span class="muted small wallhint">Drag a note to move it · drag its dot to another note to link · tap to change it</span>` : ""}${prefs.view !== "time" ? "" : `<button class="btn${prefs.ahead ? " on" : ""}" data-h="ahead" aria-pressed="${!!prefs.ahead}" title="Only the next six weeks of work (Last Planner's look-ahead)">Look-ahead</button>`}${find ? `<span class="findnote">Finding “${esc(find)}” <button data-h="nofind" aria-label="Stop finding" title="Stop finding (Esc)">✕</button></span>` : ""}</div>`; },
+    return `<div class="viewbar"><span class="seg" role="group" aria-label="View">${seg("v-wall", prefs.view === "wall", "Wall", "The sticky-note wall (W)")}${seg("v-time", prefs.view === "time", "Timeline", "Timeline (W)")}${seg("v-net", prefs.view === "net", "Network", "Network (W)")}</span>${prefs.view === "net" ? "" : `<span class="seg" role="group" aria-label="Lanes">${seg("g-trade", prefs.group === "trade", "By trade")}${seg("g-area", prefs.group === "area", "By area")}</span>`}<span class="seg" role="group" aria-label="Zoom"><button data-h="zoomout" title="Zoom out (-)" aria-label="Zoom out"${prefs.zoom <= 0.5 ? " disabled" : ""}>−</button><button data-h="fit" title="Fit (0)" aria-label="Fit${z !== 100 ? `: now ${z}%` : ""}">${z !== 100 ? `${z}%` : "Fit"}</button><button data-h="zoomin" title="Zoom in (+)" aria-label="Zoom in"${prefs.zoom >= 4 ? " disabled" : ""}>+</button></span>${prefs.view === "wall" ? `<button class="btn main" data-h="addnote" title="Throw a new note on the wall (Shift+N), or double-tap the wall">+ Note</button>` : ""}${prefs.view !== "time" ? "" : `<button class="btn${prefs.ahead ? " on" : ""}" data-h="ahead" aria-pressed="${!!prefs.ahead}" title="Only the next six weeks of work (Last Planner's look-ahead)">Look-ahead</button>`}${find ? `<span class="findnote">Finding “${esc(find)}” <button data-h="nofind" aria-label="Stop finding" title="Stop finding (Esc)">✕</button></span>` : ""}</div>`; },
+  scope: ({ p }) => p.image ? `<figure class="scope"><img src="${p.image}" alt="The model in Xtrůd: ${esc(p.title || "")}"><figcaption>${esc(p.title || "")}${p.doc && p.doc !== "demo" ? ` · <a href="./#${esc(p.doc)}" target="xtrud">Open in Xtrůd</a>` : ""}</figcaption></figure>` : "",
   welcome: () => "",   // the join code is asked for (Invite phones, or Q), never in the way of planning alone
   results: ({ w }) => H.round === "done" && !replay ? results(w) : "",
   board: ({ w }) => H.round === "lookback" ? lookbackBoard() : w.error ? `<p class="verdict late">${esc(w.error)}</p>` : prefs.view === "net" ? network(w) : prefs.view === "wall" ? wall(w) : board(w),
@@ -643,7 +645,7 @@ function wall(w) {
     const m = a.m && w.milestones.find(z => z.n === n), tip = a.m ? `${n}: milestone, lands ${dayShort(r.es)}${a.due != null ? `, due ${dayShort(a.due)}${m && m.late ? `, ${m.late} working days late` : ""}` : ""}` : `${n}: ${r.d} working day${r.d === 1 ? "" : "s"}, ${dayShort(r.es)} to ${dayShort(r.ef)}, float ${r.float}${r.critical ? ", critical" : ""}${open ? `, ${open} in the way` : ""}`;
     const owner = s.promise === true ? `✓ ${s.promisedBy || ""}` : a.o || (s.added && s.added.by !== "the host" ? s.added.by : "") || "";
     return `<div class="${cls}" data-card="${esc(n)}" data-note tabindex="-1" role="button" title="${esc(tip)}" aria-label="${esc(tip)}" style="left:${x}px;top:${top}px;width:${NW}px;height:${NH}px;--trade:${colour.get(crewOf(a)) || "#999"}">
-      <b>${esc(n)}${H.notes[n] ? ` <i class="pen" title="${esc(H.notes[n])}">✎</i>` : ""}</b>${a.m ? `<small>${a.due != null ? `due ${dayShort(a.due)} · ` : ""}lands ${dayShort(r.es)}</small>` : `<small>${r.d}d <span class="rng" title="short to long${range(a, s).assumed ? ", assumed: set it on the card" : ""}">${rangeText(a, s)}</span> · ${dayShort(r.es)}–${dayShort(r.ef)}</small>`}
+      <b>${esc(n)}${H.notes[n] ? ` <i class="pen" title="${esc(H.notes[n])}">✎</i>` : ""}</b>${a.m ? `<small>${a.due != null ? `due ${dayShort(a.due)} · ` : ""}lands ${dayShort(r.es)}</small>` : `<small>${r.d}d <span class="rng${range(a, s).assumed ? " assumed" : ""}" title="short to long${range(a, s).assumed ? ", assumed: set it on the card" : ""}">${rangeText(a, s)}</span> · ${dayShort(r.es)}–${dayShort(r.ef)}</small>`}
       <span class="foot">${open ? `<span class="flag">${open} in the way</span>` : ""}${owner ? `<span class="who">${esc(owner)}</span>` : ""}</span>${blocked && blocked.n === n ? `<span class="waits">waits for ${esc(blocked.why)}</span>` : ""}
       <span class="dot2" data-link="${esc(n)}" title="Drag to the work that waits for this one" aria-hidden="true"></span></div>`; }).join("");
   // the strings between the notes: from what it waits for to the note; red along the critical path
@@ -823,9 +825,11 @@ function cardSheet(n) { const a = H.packet.acts.find(x => x.n === n); if (!a) re
     <p>Then: ${actsNow().filter(x => (x.l || []).some(l => l[0] === n)).map(x => goTo(x.n)).join(", ") || "nothing waits for it"}</p>
     ${a.risks ? `<p>Risks: ${a.risks.map(k => `${esc(k.what)} (${Math.round(k.chance * 100)}%${k.owner ? ", " + esc(k.owner) : ""})`).join("; ")}</p>` : ""}${xc ? `<p>Added crew time ${money(xc)}${appr ? appr === a.o ? ", within the owner's limit" : `: <b>needs ${esc(appr)}</b>` : ""}</p>` : ""}
     ${(s.constraints || []).length ? `<p>In the way: ${s.constraints.map(c => `${esc(c.what)} (${esc(c.kind)}${c.owner ? ", " + esc(c.owner) : ""}${c.cleared ? ", cleared" : ""})`).join("; ")}</p>` : ""}
+    <div data-tlinks></div>
     <label class="f note">Facilitator's note<textarea data-note rows="2" placeholder="Goes back to Xtrůd as a comment on this work">${esc(H.notes[n] || "")}</textarea></label>
     <p class="row"><button class="btn" data-x="spot">Spotlight it on every phone</button>${isAdded(n) ? `<button class="btn" data-x="off">Take it off the wall</button>` : ""}${a.ins && a.ins.length && H.packet.doc !== "demo" ? `<button class="btn" data-x="model">Show in Xtrůd</button>` : ""}</p>
     <h4>What happened to it</h4>${log.length ? `<ol class="story">${log.map(l => `<li><b>${esc(l[1])}</b> ${esc(l[4] || l[2])} <small class="muted">${new Date(l[0]).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" })}</small></li>`).join("")}</ol>` : `<p class="muted">Nothing yet: it is as Xtrůd sent it.</p>`}`);
+  taskiapLinks(n).then(h => { const el = s2.querySelector("[data-tlinks]"); if (el && h) el.innerHTML = h; });
   // the note is kept as it's typed: closing the sheet with Escape doesn't lose it
   const ta = s2.querySelector("[data-note]"); ta.addEventListener("input", () => { H.notes[n] = ta.value.trim(); if (!H.notes[n]) delete H.notes[n]; save(); renderHost(); live(); });
   s2.addEventListener("change", e => { const t = e.target.closest('[data-e="after"]'); if (!t || !t.value) return; s2.remove(); hostSet(n, x => { x.needs = [...(x.needs || a.l.map(l => l[0])), t.value]; }, `now waits for ${t.value}`); cardSheet(n); });
@@ -835,6 +839,18 @@ function cardSheet(n) { const a = H.packet.acts.find(x => x.n === n); if (!a) re
       if (f > d || l < d) { toast("Short is no more than the days, and long no less"); return; }
       s2.remove(); hostSet(n, x => { if (d !== a.d) x.days = d; else delete x.days; x.fast = f; x.slow = l; }, `${d} days, short ${f}, long ${l}`); return; }
     if (b.dataset.x === "commit" || b.dataset.x === "notyet") { s2.remove(); hostSet(n, x => { x.promise = b.dataset.x === "commit" ? (x.promise === true ? null : true) : (x.promise === false ? null : false); x.promisedBy = "the host"; }, b.dataset.x === "commit" ? "committed" : "not yet"); return; } if (b.dataset.x === "unlink") { s2.remove(); unlinkNotes(b.dataset.n, n); cardSheet(n); return; } if (b.dataset.x === "off") { s2.remove(); deleteNote(n); return; } if (b.dataset.x === "open") { s2.remove(); selectCard(b.dataset.n, true); cardSheet(b.dataset.n); } if (b.dataset.x === "spot") { spotlight(n); s2.remove(); } if (b.dataset.x === "model") { store.set("pide.focus", { doc: H.packet.doc, n, names: a.ins, at: Date.now() }); try { window.opener && window.opener.focus(); } catch (er) {} toast("Shown in Xtrůd"); } });
+}
+// the rest of the project about one piece of work: in the site offices' room (the plan Xtrůd's #compound hands over),
+// the TaskIAP workspace's records that point at it, its components or its work package, each a link there
+const WS_APP = { activities: "schedule", wbs: "wbs", components: "model", requirements: "requirements", rfis: "rfi", risks: "risks", actions: "actions", commitments: "commitments", changes: "changes", submittals: "submittals", issues: "issues", inventory: "inventory" };
+async function taskiapLinks(n) {
+  if (H.packet.doc !== "compound") return ""; let D; try { D = await import("../workspace/data.js"); } catch (e) { return ""; }
+  const act = D.activities.find(a => a.xtrud === n); if (!act) return "";
+  const comps = D.components.filter(c => c.activity === act.id).map(c => c.id), keys = new Set([act.id, act.wbs, ...comps]), seen = new Set(), out = [];
+  const add = (k, r) => { if (!seen.has(r.id)) { seen.add(r.id); out.push([WS_APP[k], r]); } };
+  add("activities", act); const w = D.wbs.find(x => x.id === act.wbs); if (w) add("wbs", w); for (const c of D.components) if (comps.includes(c.id)) add("components", c);
+  for (const k of ["requirements", "rfis", "risks", "actions", "commitments", "changes", "submittals", "issues", "inventory"]) for (const r of D[k] || []) if (D.L(r.links).some(x => keys.has(x)) || keys.has(r.wbs) || keys.has(r.pwp)) add(k, r);
+  return `<h4>In TaskIAP</h4><p class="tlinks">${out.map(([app, r]) => `<a href="../workspace/#/${app}/${encodeURIComponent(r.id)}" target="taskiap" title="${esc(r.title || r.part || r.name || "")}"><b>${esc(r.id)}</b> ${esc(String(r.title || r.part || r.name || "").slice(0, 44))}${r.status && /Not met|Open|Late|On hold|Constrained/.test(r.status) ? ` <i>${esc(r.status)}</i>` : ""}</a>`).join("")}</p>`;
 }
 // a change made at the screen itself, by one person planning alone or a facilitator: undone like any other
 function hostSet(n, change, said) { if (wallBusy()) return false; const before = JSON.stringify(H.acts), x = H.acts[n] = H.acts[n] || {}; change(x);
@@ -1376,6 +1392,7 @@ async function route() {
     else if (h.has("join")) await startPhoneRTC(h.get("join"));
     else if (h.has("reply")) carryReply(h.get("reply"));
     else if (h.has("demo")) startHost(DEMO);
+    else if (h.has("site-offices")) startHost(structuredClone((await import("./demo-site-offices.js")).SITE_OFFICES));
     else landing();
   } catch (e) { landing("That link didn't open a room: " + esc(e.message)); }
 }

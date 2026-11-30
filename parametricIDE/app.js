@@ -2690,6 +2690,8 @@ function menuFor(hit) {
     items.push([`Cut a section through here (${axis.toUpperCase()})`, () => sectionThrough(axis, hit.point), ""]);
     if (!view.walk) items.push(["Walk from here", () => walkFrom(hit), "G"]);
     if (b.comp && model.assembly) items.push(["Duplicate it", () => duplicateComp(b.comp.code || b.comp.name), ""]);
+    // the site offices are a TaskIAP project too: the rest of the project about this component (its 6D) is in the workspace
+    if (doc.id === "compound" && b.comp) items.push([`Its requirements, RFIs, risks… (TaskIAP)`, () => window.open("../workspace/#/model/" + encodeURIComponent(b.comp.name), "taskiap"), ""]);
     items.push([`Inspect ${b.comp ? b.comp.code || b.comp.name : partCodeName(p) || p.name}`, () => inspect(b.comp ? b.comp.code || b.comp.name : partCodeName(p)), "Ctrl+I"]);
     items.push({ line: true }, ["Rename it…", () => renameName(who), ""], ["Copy its name", async () => { try { await navigator.clipboard.writeText(who); toast(`Copied “${who}”`); } catch (e) { prompt("Copy this:", who); } }, ""]);
     items.push(["Download it as an STL", () => { save(new Blob([stlOf([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }])], { type: "model/stl" }), fileWord(p.name) + ".stl"); toast(`${p.name} downloaded as an STL`); }, ""]);

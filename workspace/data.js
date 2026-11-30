@@ -120,19 +120,19 @@ export const wbs = R(["id", "parent", "name", "type", "discipline", "owner", "bu
 ]);
 
 // ---------------------------------------------------------------- the schedule (Riverside Tower) and the model (6D)
-export const activities = R(["id", "project", "name", "wbs", "start", "finish", "pct", "crew", "size", "float", "critical", "owner"], [
-  ["A-permit", "RVT", "Temporary building permit", "CWA-00", "2027-03-26", "2027-03-26", 100, "", 0, 0, false, "Priya Raman"],
-  ["A-survey", "RVT", "Survey, strip and proof-roll", "IWP-00.1.01", "2027-04-01", "2027-04-05", 100, "site crew", 3, 0, true, "Marc Tremblay"],
-  ["A-pad", "RVT", "Gravel pad", "IWP-00.1.02", "2027-04-06", "2027-04-13", 100, "site crew", 6, 0, true, "Marc Tremblay"],
-  ["A-cribs", "RVT", "Cribbing", "IWP-00.1.02", "2027-04-14", "2027-04-15", 100, "site crew", 4, 3, false, "Marc Tremblay"],
-  ["A-fence", "RVT", "Hoarding and gate", "IWP-00.1.03", "2027-04-14", "2027-04-19", 80, "site crew", 4, 8, false, "Marc Tremblay"],
-  ["A-welfare", "RVT", "Washroom trailer and toilets", "IWP-00.2.03", "2027-04-19", "2027-04-20", 20, "site crew", 3, 3, false, "Marc Tremblay"],
-  ["A-lower", "RVT", "Set the lower office", "IWP-00.2.01", "2027-04-21", "2027-04-21", 0, "riggers", 5, 0, true, "Sam Okoro"],
-  ["A-upper", "RVT", "Set the upper office", "IWP-00.2.02", "2027-04-22", "2027-04-22", 0, "riggers", 5, 0, true, "Sam Okoro"],
-  ["A-stair", "RVT", "Stair, landing and ramp", "IWP-00.2.04", "2027-04-23", "2027-04-29", 0, "carpenters", 4, 0, true, "Luc Gagnon"],
-  ["A-power", "RVT", "Temporary power and propane", "IWP-00.3.01", "2027-04-23", "2027-04-28", 0, "electricians", 2, 1, false, "Jen Walsh"],
-  ["A-inspect", "RVT", "Compound inspected", "CWA-00", "2027-04-30", "2027-04-30", 0, "", 0, 0, true, "Marc Tremblay"],
-  ["A-open", "RVT", "Site offices open", "CWA-00", "2027-05-03", "2027-05-03", 0, "", 0, 0, true, "Priya Raman"],
+export const activities = R(["id", "project", "name", "wbs", "start", "finish", "pct", "crew", "size", "float", "critical", "owner", "xtrud"], [
+  ["A-permit", "RVT", "Temporary building permit", "CWA-00", "2027-03-26", "2027-03-26", 100, "", 0, 0, false, "Priya Raman", "site-permit"],
+  ["A-survey", "RVT", "Survey, strip and proof-roll", "IWP-00.1.01", "2027-04-01", "2027-04-05", 100, "site crew", 3, 0, true, "Marc Tremblay", "survey"],
+  ["A-pad", "RVT", "Gravel pad", "IWP-00.1.02", "2027-04-06", "2027-04-13", 100, "site crew", 6, 0, true, "Marc Tremblay", "pad-works"],
+  ["A-cribs", "RVT", "Cribbing", "IWP-00.1.02", "2027-04-14", "2027-04-15", 100, "site crew", 4, 3, false, "Marc Tremblay", "cribs-set"],
+  ["A-fence", "RVT", "Hoarding and gate", "IWP-00.1.03", "2027-04-14", "2027-04-19", 80, "site crew", 4, 8, false, "Marc Tremblay", "fence-up"],
+  ["A-welfare", "RVT", "Washroom trailer and toilets", "IWP-00.2.03", "2027-04-19", "2027-04-20", 20, "site crew", 3, 3, false, "Marc Tremblay", "welfare-in"],
+  ["A-lower", "RVT", "Set the lower office", "IWP-00.2.01", "2027-04-21", "2027-04-21", 0, "riggers", 5, 0, true, "Sam Okoro", "set-lower"],
+  ["A-upper", "RVT", "Set the upper office", "IWP-00.2.02", "2027-04-22", "2027-04-22", 0, "riggers", 5, 0, true, "Sam Okoro", "set-upper"],
+  ["A-stair", "RVT", "Stair, landing and ramp", "IWP-00.2.04", "2027-04-23", "2027-04-29", 0, "carpenters", 4, 0, true, "Luc Gagnon", "stair-and-ramp"],
+  ["A-power", "RVT", "Temporary power and propane", "IWP-00.3.01", "2027-04-23", "2027-04-28", 0, "electricians", 2, 1, false, "Jen Walsh", "power-up"],
+  ["A-inspect", "RVT", "Compound inspected", "CWA-00", "2027-04-30", "2027-04-30", 0, "", 0, 0, true, "Marc Tremblay", "inspected"],
+  ["A-open", "RVT", "Site offices open", "CWA-00", "2027-05-03", "2027-05-03", 0, "", 0, 0, true, "Priya Raman", "compound-open"],
   ["A-shoring", "RVT", "Shoring and tiebacks", "CWP-01.1", "2027-05-10", "2027-08-27", 0, "shoring crew", 9, 0, true, "Marc Tremblay"],
   ["A-excavate", "RVT", "Bulk excavation", "CWP-01.1", "2027-06-07", "2027-09-24", 0, "excavation crew", 7, 0, true, "Marc Tremblay"],
   ["A-found", "RVT", "Foundations and core walls", "CWP-01.2", "2027-09-27", "2028-01-28", 0, "concrete crew", 22, 0, true, "Marc Tremblay"],
@@ -141,8 +141,8 @@ export const activities = R(["id", "project", "name", "wbs", "start", "finish", 
   ["A-envelope", "RVT", "Window wall", "CWP-03.3", "2028-07-03", "2029-04-30", 0, "glaziers", 18, 15, false, "Aiko Tanaka"],
 ]);
 // the site offices, component by component, as Xtrůd's model has them (#compound): 3D (the component), 4D (the activity
-// that installs it), 5D (what it costs, from the model's own estimate) and 6D (what the project needs of it after it
-// is in: who looks after it, until when, how often it's serviced, its embodied carbon, and where it goes at the end)
+// that installs it), 5D (what it costs, from the model's own estimate); its 6D is the rest of the project about it, the
+// records that link to it. The lifecycle fields (who looks after it, service, carbon, at the end) are kept as plain data.
 export const components = R(["id", "name", "part", "ifc", "wbs", "activity", "cost", "tag", "maintainer", "until", "service", "carbon", "end"], [
   ["M-PAD", "Gravel Pad<1>", "Gravel Pad", "IfcSlab", "IWP-00.1.02", "A-pad", 23744, "", "Site super", "2028-10-31", "Weekly walk, grade after rain", 18200, "Reused as the laydown base"],
   ["M-CRIBS", "Cribbing<1>", "Cribbing", "IfcFooting", "IWP-00.1.02", "A-cribs", 780, "", "Site super", "2028-10-31", "Monthly level check", 410, "Timber reused"],

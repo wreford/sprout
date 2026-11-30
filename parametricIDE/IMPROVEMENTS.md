@@ -1219,7 +1219,7 @@ Nine areas, each gone through on its own and merged. Each line is one change, do
 The workspace (/workspace/) is a demonstration of the system around the model: one fictional portfolio, every record
 linked both ways, each app a configuration over one register engine. Not production software; every app says so.
 - **Overview:** Home (what needs attention, ranked), Metrics (EVM, PPC, RFI age, requirements by source, safety, actions, commitments, risk exposure), the portfolio schedule (every project on one timeline, people across projects).
-- **Model (6D):** the site offices' components from Xtrůd, each with its 4D activity, 5D cost and 6D lifecycle data, and every record that points at it; Show opens Xtrůd with it lit.
+- **Model (6D):** the site offices' components from Xtrůd (3D), each with the activity that installs it (4D), its cost (5D) and the rest of the project about it (6D): its requirements, RFIs, risks, actions and commitments; the scope picture beside them; Show opens Xtrůd with it lit, and Xtrůd's right-click opens a component's record here.
 - **Scope and plan:** the WBS down through Advanced Work Packaging (CWA, CWP, EWP, PWP, IWP, path of construction), the schedule, requirements, assumptions, decisions.
 - **Design and engineering:** design packages, RFIs, submittals.
 - **Delivery:** the action log, meetings with minutes (each decision and action a record), issues, inventory, permits.

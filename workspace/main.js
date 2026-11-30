@@ -1,7 +1,7 @@
 // The workspace shell: the navigation (apps in groups, each with what needs attention in it), the project switcher,
 // search, and the router. #/rfi is the RFI register; #/rfi/RFI-002 the same with that record open.
 import { $, esc, db, ctx, register, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
-import { home, metrics, portfolio, wbsView, model } from "./views.js";
+import { home, metrics, portfolio, wbsView, model, scopeFigure } from "./views.js";
 
 const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model };
 // what needs attention in each app: the count beside its name in the navigation
@@ -12,7 +12,8 @@ const badge = a => { if (!a.data || !db[a.data]) return 0; const rs = db[a.data]
 function nav() {
   const cur = (location.hash.split("/")[1] || "home");
   $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i aria-hidden="true">${a.icon}</i><span>${esc(a.name)}</span>${n ? `<b title="${n} need attention">${n}</b>` : ""}</a>`; }).join("")}</div>` : ""; }).join("") +
-    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="../parametricIDE/plan.html#demo" target="room"><i>▦</i><span>Planning room</span></a></div>`;
+    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="../parametricIDE/plan.html#site-offices" target="room"><i>▦</i><span>Planning room</span></a></div>`;
+  $("#sidescope").innerHTML = cur === "home" || cur === "model" ? "" : scopeFigure();   // the scope stays in view; once is enough
 }
 function route() {
   const [, id = "home", rec] = location.hash.split("/").map(decodeURIComponent), app = appById[id] || appById.home, host = $("#main");

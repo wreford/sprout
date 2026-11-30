@@ -389,3 +389,16 @@ body.dark .drill{background:#1f1f1f;color:#eee}body.dark .drill:hover{background
 body.dark .solo{background:#262626;color:#eee}
 .noteedit .rangein label{display:flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--ink2)}.noteedit .rangein input{width:58px}
 .phone .step.small b{font-size:18px}.phone .step.small button{width:40px;height:40px;font-size:18px}
+
+/* calm: paper notes with a thin trade edge, one red edge for the critical path, plain words for the verdict, grey
+   strings and dots; colour kept for what it means (late, critical), not decoration */
+.wall .note{background:#fffefa;border-top:3px solid var(--trade);box-shadow:0 1px 2px #0000001a}
+.wall .note.crit{box-shadow:inset 3px 0 0 var(--crit),0 1px 2px #0000001a}.wall .note.near{box-shadow:0 1px 2px #0000001a}
+.wall .note .dot2{border-color:#b9b4aa;width:14px;height:14px;margin-top:-7px}.wall .note .dot2::after{background:#b9b4aa}
+.wlane.holds .wlabel{background:none}.wlane.holds{background:none}
+svg.strings path{stroke:#c9c4ba}svg.strings path.crit{stroke:#e0807d}
+.banner .verdict,.verdict.ok,.verdict.late{background:none;padding:0;font:700 17px var(--sans)}.verdict.ok{color:#0b5c1e}.verdict.late{color:#a3201d}
+.banner h2{font-size:28px}.rng.assumed{opacity:.55;font-style:italic}
+.scope{margin:0;background:#fff;border-radius:12px;overflow:hidden}.scope img{display:block;width:100%;height:auto;max-height:200px;object-fit:cover}.scope figcaption{padding:6px 10px;font-size:12.5px;color:var(--ink2)}
+body.dark .wall .note{background:#2a2a2a}body.dark .scope{background:#262626}
+.tlinks{display:flex;flex-wrap:wrap;gap:6px}.tlinks a{display:inline-flex;gap:5px;align-items:baseline;padding:3px 8px;border:1px solid #0002;border-radius:6px;text-decoration:none;font-size:12.5px;color:inherit;background:#fff}.tlinks a b{font:700 11.5px ui-monospace,monospace}.tlinks a i{font-style:normal;color:#a3201d;font-weight:700}

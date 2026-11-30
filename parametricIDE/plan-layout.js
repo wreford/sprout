@@ -5,6 +5,7 @@
 // every block, in the order the standard layout has them. areas: where it may go ("main" alone for the board, whose
 // arrows are drawn over the main area); need: it can move but not be hidden (the room can't go on without it)
 export const BLOCKS = [
+  { id: "scope", label: "Scope: the model", hint: "a picture of what is being built, from Xtrůd", areas: ["side", "main"] },
   { id: "status", label: "Status bars", hint: "replay, paused, frozen and trying changes, when they're on", areas: ["main", "side"] },
   { id: "banner", label: "Round and verdict", hint: "the round's name, what to do in it, on time or late", areas: ["main", "side"] },
   { id: "verdict", label: "Verdict, big", hint: "on time or late, in big type for the back of the room", areas: ["main", "side"] },
@@ -39,9 +40,10 @@ const split = (main, side) => ({ main, side, hidden: BLOCKS.map(b => b.id).filte
 // ready-made layouts for the common rooms
 export const PRESETS = {
   simple: { label: "Simple", note: "the wall and who's in the room; the checks, numbers and controls one click deeper",
-    ...split(["status", "banner", "poll", "spot", "viewbar", "welcome", "results", "board"], ["join", "people", "ready", "next", "details"]) },
+    header: { thumb: false, title: true, phase: false, rounds: true, timer: true, code: false }, tools: ["palette", "find", "full"],
+    ...split(["status", "banner", "poll", "spot", "viewbar", "welcome", "results", "board"], ["scope", "join", "people", "ready", "next", "details"]) },
   standard: { label: "Standard", note: "the board, with the room and its controls beside it",
-    ...split(["status", "banner", "poll", "spot", "viewbar", "welcome", "results", "board", "crews"], ["join", "people", "assistant", "checks", "feed", "ready", "tools", "next"]) },
+    ...split(["status", "banner", "poll", "spot", "viewbar", "welcome", "results", "board", "crews"], ["scope", "join", "people", "assistant", "checks", "feed", "ready", "tools", "next"]) },
   run: { label: "Run the room", note: "the controls first, the assistant and checks close at hand",
     ...split(["status", "banner", "viewbar", "poll", "spot", "welcome", "results", "board", "crews"], ["ready", "tools", "next", "assistant", "checks", "people", "join", "feed"]) },
   wall: { label: "Wall screen", note: "big type for a far screen: the verdict, the board, the code and the clock", density: "roomy", panelText: 1.25,

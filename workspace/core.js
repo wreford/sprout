@@ -143,6 +143,7 @@ function csv(app, rows, cols) {
 
 // ---------------------------------------------------------------- a record: details, links both ways, its history
 export function drawer(id) {
+  if (!index.has(id)) { const c = db.components.find(k => k.name === id || k.part === id); if (c) id = c.id; }
   const x = index.get(id); if (!x) { toast(`${id} isn't in this demo`); return; }
   const app = appById[x.app] || {}, r = x.r, fields = (FIELDS_OF[x.data] || app.fields || []).filter(f => f.k !== "links" && f.k !== "title" && f.k !== "name" && (!app.special || x.app === "wbs" || r[f.k] != null));
   const out = linksOf(r), back = [...(backlinks.get(id) || [])].filter(b => !out.includes(b));
@@ -165,12 +166,19 @@ export function drawer(id) {
 const FIELDS_OF = {
   projects: [{ k: "client", label: "Client", type: "text" }, { k: "kind", label: "What", type: "text" }, { k: "city", label: "Where", type: "text" }, { k: "phase", label: "Phase", type: "text" }, { k: "start", label: "Start", type: "date" }, { k: "finish", label: "Finish", type: "date" }, { k: "pm", label: "Project manager", type: "person" }],
   milestones: [{ k: "project", label: "Project", type: "project" }, { k: "date", label: "Date", type: "date" }, { k: "done", label: "Reached", type: "bool" }],
-  components: [{ k: "name", label: "In the model", type: "text" }, { k: "ifc", label: "IFC class", type: "text" }, { k: "wbs", label: "Work package", type: "ref" }, { k: "activity", label: "Installed by", type: "ref" }, { k: "cost", label: "Cost (5D)", type: "money" }, { k: "tag", label: "Asset tag", type: "text" }, { k: "maintainer", label: "Looked after by", type: "text" }, { k: "until", label: "On site until", type: "date" }, { k: "service", label: "Service", type: "text" }, { k: "carbon", label: "Embodied carbon, kg CO₂e", type: "num" }, { k: "end", label: "At the end", type: "text" }],
+  components: [{ k: "name", label: "In the model", type: "text" }, { k: "ifc", label: "IFC class", type: "text" }, { k: "wbs", label: "Work package", type: "ref" }, { k: "activity", label: "Installed by", type: "ref" }, { k: "cost", label: "Cost (5D)", type: "money" }, { k: "tag", label: "Asset tag", type: "text" }, { k: "maintainer", label: "Looked after by", type: "text" }, { k: "until", label: "On site until", type: "date" }, { k: "service", label: "Service", type: "text" }, { k: "end", label: "At the end", type: "text" }],
 };
 // what a record shows above its fields: a meeting its minutes, a component its 6D card, a WBS element its children
 function extraFor(x, r) {
-  if (x.data === "meetings") return `<section class="minutes"><h3>Minutes</h3><p class="small mut">${esc(r.attendees || "")}</p><ol>${(r.items || []).map(([kind, text, links]) => `<li><span class="kind ${kind.toLowerCase()}">${esc(kind)}</span> ${esc(text)} ${D.L(links).map(i => chip(i, { title: false })).join(" ")}</li>`).join("")}</ol></section>`;
-  if (x.data === "components") return `<div class="sixd">${[["3D", r.part, r.ifc], ["4D", r.activity ? titleOf(rec(r.activity).r) : "—", r.activity ? `${dshort(rec(r.activity).r.start)} to ${dshort(rec(r.activity).r.finish)}` : ""], ["5D", money(r.cost), "from the model's estimate"], ["6D", r.maintainer || "—", [r.service, r.carbon ? `${r.carbon.toLocaleString("en-CA")} kg CO₂e` : ""].filter(Boolean).join(" · ")]].map(([d, a, b]) => `<div><small>${d}</small><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div><button class="btn main" data-dact="model" data-names="${esc(r.name)}">Show it in the model</button>`;
+  if (x.data === "meetings") return minutesOf(r);
+  return extraMore(x, r);
+}
+const minutesOf = r => `<section class="minutes"><h3>Minutes</h3><p class="small mut">${esc(r.attendees || "")}</p><ol>${(r.items || []).map(([kind, text, links]) => `<li><span class="kind ${kind.toLowerCase()}">${esc(kind)}</span> ${esc(text)} ${D.L(links).map(i => chip(i, { title: false })).join(" ")}</li>`).join("")}</ol></section>`;
+function extraMore(x, r) {
+  if (x.data === "components") { const six = [...(backlinks.get(r.id) || [])].filter(l => /^(requirements|rfi|risks|actions|commitments|changes|submittals|issues|inventory)$/.test((index.get(l) || {}).app));
+    return `<div class="sixd">${[["3D", r.part, r.ifc.replace(/^Ifc/, "")], ["4D", r.activity ? titleOf(rec(r.activity).r) : "—", r.activity ? `${dshort(rec(r.activity).r.start)} to ${dshort(rec(r.activity).r.finish)}` : ""], ["5D", money(r.cost), "from the model's estimate"], ["6D", `${six.length} record${six.length === 1 ? "" : "s"}`, "requirements, RFIs, risks, actions… (below)"]].map(([d, a, b]) => `<div><small>${d}</small><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div><button class="btn main" data-dact="model" data-names="${esc(r.name)}">Show it in the model</button>`; }
+  if (x.data === "activities" && r.xtrud) return `<p class="row"><a class="btn main" href="../parametricIDE/plan.html#site-offices" target="room">Plan it in the planning room</a> <a class="btn" href="../parametricIDE/#compound" target="xtrud">Open the model in Xtrůd</a></p>`;
+  if (x.data === "meetings" && r.kind === "Planning") return `<p class="row"><a class="btn main" href="../parametricIDE/plan.html#site-offices" target="room">Open the pull plan</a></p>` + minutesOf(r);
   if (x.data === "wbs") { const kids = db.wbs.filter(w => w.parent === r.id); return kids.length ? `<section><h3>Beneath it</h3>${kids.map(k => `<div class="lrow">${chip(k.id)} <span class="pill muted">${esc(k.type)}</span></div>`).join("")}</section>` : ""; }
   if (x.data === "projects") return `<div class="tiles small">${[["Budget", short$(r.budget)], ["Forecast", short$(r.forecast)], ["Finish", dshort(r.finish)]].map(([a, b]) => `<div class="tile"><small>${a}</small><b>${b}</b></div>`).join("")}</div><p>${esc(r.summary || "")}</p>`;
   return "";
