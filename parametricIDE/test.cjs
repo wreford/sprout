@@ -961,6 +961,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(basis.live === "slab-on-grade-rate" && /^slab-on-grade-rate : per-square-metre \[185,.*rev 2027\.1"\]$/.test(basis.copied) && !basis.afterCopy && basis.old === "2026.4" && basis.before === 2040 && basis.after === 2220 && !basis.left,
     "library rates as BASIS has them: used straight, flagged and copied in with the library's revision; a copy from rev 2026.4 flagged as superseded, and updated on purpose ($2,040 to $2,220)");
+  // a model as a folder of files (ACE): the plant's 35 files open as one text with a file line before each, build as the
+  // single file did, and go to a .ace (manifest first) and back byte for byte; a one-file model stays one file
+  const folder = await page.evaluate(async () => {
+    const f = await import("./folder.js"), code = await (await fetch("./stress/northshore-1-folder.sp")).text();
+    PIDE.setCode(code); await new Promise(r => setTimeout(r, 2500)); const m = PIDE.model, files = f.splitText(PIDE.code, "blank.sp"), blob = await f.toAce(files, "Northshore 1");
+    const first = new TextDecoder().decode(new Uint8Array(await blob.arrayBuffer()).subarray(30, 41)), back = f.joinFiles(await f.fromAce(await blob.arrayBuffer()));
+    const one = "a : 1\n\nb : 2\n", oneBack = f.joinFiles(await f.fromAce(await (await f.toAce(f.splitText(one, "x.sp"))).arrayBuffer()));
+    const out = { notes: m.notes.length, comps: m.assembly.comps.length, packages: PIDE.schedule.rows.length, files: files.length, first, same: back === code, one: oneBack === one };
+    localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(!folder.notes && folder.comps === 296 && folder.packages === 303 && folder.files === 35 && folder.first === "manifest.sp" && folder.same && folder.one,
+    `a model as a folder: Northshore 1's ${folder.files} files build as the single file did (${folder.comps} components, ${folder.packages} packages), and go to a .ace, manifest first, and back byte for byte; a one-file model stays one file`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {

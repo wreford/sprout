@@ -3,6 +3,7 @@
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
+import { joinFiles, splitText, isFolder, toAce, fromAce } from "./folder.js";
 import { commitMessage, github } from "./git.js";
 import { toUSDA, usdz } from "./usdz.js";
 import { canPlaceForReal, placeForReal } from "./xr.js";
@@ -2010,7 +2011,16 @@ function textSize(px) {
   document.documentElement.style.setProperty("--FS", px + "px"); document.documentElement.style.setProperty("--LH", Math.round(px * 1.54) + "px");
   editor.measure(); editor.setCode(editor.code); return px;
 }
-async function openCode(file) { const text = await file.text(); editor.setCode(text.replace(/\r\n/g, "\n"), false); rebuild(true); store.set("pide.code." + doc.id, editor.code); toast(`Opened ${file.name} in place of this model's code (Revert brings the original back)`); }
+// files that are not Sprout (an image, a survey CSV) ride along with a folder model; they are kept here until saved
+let otherFiles = [];
+async function openCode(file) {
+  let text, what = file.name;
+  if (/\.(ace|zip)$/i.test(file.name)) { const files = await fromAce(await file.arrayBuffer()); otherFiles = files.filter(f => f.sprout === false); text = joinFiles(files.filter(f => f.sprout !== false)); what = `${file.name} (${files.length} file${files.length === 1 ? "" : "s"})`; }
+  else { text = (await file.text()).replace(/\r\n/g, "\n"); otherFiles = []; }
+  editor.setCode(text, false); rebuild(true); store.set("pide.code." + doc.id, editor.code); toast(`Opened ${what} in place of this model's code (Revert brings the original back)`);
+}
+// the model's files: the editor's text split at its file lines (a model with none is one file)
+const modelFiles = () => [...splitText(editor.code, fileBase() + ".sp"), ...otherFiles];
 // ---- tracking changes, in the Sprout code itself: a change line for each, newest first, with the estimate and the
 // finish as they stood after it, so the next change can say what it did. And the export for git.
 function standsNow() {
@@ -2035,20 +2045,21 @@ function recordChange(what, why, by) {
 }
 // everything a commit needs, as files in one folder, and the message
 async function gitFiles() {
-  const base = fileBase(), files = [{ name: `${base}/${base}.sp`, data: editor.code }, { name: `${base}/${base}-worked-out.sp`, data: modelSprout() }];
+  const base = fileBase(), files = [...modelFiles().map(f => ({ name: `${base}/${f.path}`, data: f.data || f.text })), { name: `${base}/${base}-worked-out.sp`, data: modelSprout() }];
   if (hasPrices()) { const e = estimateOf(model); files.push({ name: `${base}/${base}-estimate.sp`, data: estimateSprout(e, model.assembly ? model.assembly.name : doc.title) }, { name: `${base}/${base}-estimate.csv`, data: estimateCSV(e) }); }
   if (sched) files.push({ name: `${base}/${base}.xer`, data: toXER(sched, base.toUpperCase(), packageCosts()) }, { name: `${base}/${base}-schedule.csv`, data: toCSV(sched, packageCosts()) });
   const c = (model.changes || [])[0], title = model.assembly ? model.assembly.name : doc.title;
   const change = c && { ...c, onText: c.on !== null ? dayText(c.on) : "", impact: (() => { const prev = (model.changes || [])[1]; return impactText(prev && { estimate: prev.estimate, finish: prev.finish }, { estimate: c.estimate, finish: c.finish, currency: (model.estimate && model.estimate.currency) || "" }); })() };
   const message = commitMessage(change, model, title);
   files.push({ name: `${base}/COMMIT_MESSAGE.txt`, data: message });
-  files.push({ name: `${base}/README.md`, data: `# ${title}\n\nMade in Xtrůd. \`${base}.sp\` is the model, in Sprout: open it in Xtrůd (code menu, Open a .sp file). The other files are worked out from it each time it is exported and need not be edited:\n\n${files.slice(1).map(f => `- \`${f.name.split("/")[1]}\``).join("\n")}\n\nTo commit: copy this folder into your repository and run \`git add ${base} && git commit -F ${base}/COMMIT_MESSAGE.txt\`.\n` });
+  files.push({ name: `${base}/README.md`, data: `# ${title}\n\nMade in Xtrůd. The model is the Sprout file${modelFiles().length === 1 ? "" : "s"} ${modelFiles().map(f => `\`${f.path}\``).join(", ")}: open ${modelFiles().length === 1 ? "it" : "them as a folder (save as .ace from Xtrůd)"} in Xtrůd. The other files are worked out from it each time it is exported and need not be edited:\n\n${files.slice(modelFiles().length).map(f => `- \`${f.name.slice(base.length + 1)}\``).join("\n")}\n\nTo commit: copy this folder into your repository and run \`git add ${base} && git commit -F ${base}/COMMIT_MESSAGE.txt\`.\n` });
   return { files, message };
 }
 const codeDo = {
   copy: async () => { try { await navigator.clipboard.writeText(editor.code); toast("The code is on the clipboard"); } catch (e) { prompt("Copy this:", editor.code); } },
   save: () => { save(new Blob([editor.code], { type: "text/plain" }), fileBase() + ".sp"); toast(`Saved ${fileBase()}.sp`); },
   open: () => $("#codeFile").click(),
+  ace: async () => { const files = modelFiles(); save(await toAce(files, model && model.assembly ? model.assembly.name : doc.title), fileBase() + ".ace"); toast(`Saved ${fileBase()}.ace: ${files.length} file${files.length === 1 ? "" : "s"}, the manifest first`); },
   change: () => { const what = prompt("What changed? (one line, as a commit's title)"); if (!what) return; const why = prompt("Why? (optional)") || ""; let by = store.get("pide.me", ""); if (!by) { by = prompt("Your name, for the record (kept in this browser)") || ""; if (by) store.set("pide.me", by); } recordChange(what.trim(), why.trim(), by.trim()); },
   git: async () => { const { files } = await gitFiles(); save(await zip(files), `${fileBase()}-for-git.zip`); toast(`${files.length} files for git, with a commit message: unzip into your repository and commit`); },
   github: async () => { try { await github.commit(); } catch (e) { toast(e.message); } },
@@ -2063,7 +2074,7 @@ if (store.get("pide.textSize", 13) !== 13) setTimeout(() => textSize(store.get("
 $("#bImport").onclick = () => $("#importFile").click();
 $("#importFile").onchange = () => { const f = $("#importFile").files[0]; $("#importFile").value = ""; if (f) importFile(f); };
 addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
-addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; if (/\.(svg|dxf|stl|obj|xer|json)$/i.test(f.name)) { e.preventDefault(); importFile(f); } else if (/\.(sp|txt)$/i.test(f.name)) { e.preventDefault(); openCode(f); } });
+addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; if (/\.(svg|dxf|stl|obj|xer|json)$/i.test(f.name)) { e.preventDefault(); importFile(f); } else if (/\.(sp|txt|ace)$/i.test(f.name)) { e.preventDefault(); openCode(f); } });
 $("#vPlan").onclick = () => togglePlan();
 $("#planClose").onclick = () => togglePlan(false);
 $("#planDay").oninput = () => { planAt.day = +$("#planDay").value; planApply(); planPanel(); };

@@ -169,6 +169,16 @@ Limits found, and what each asks for:
 - The estimate's spread and the forecast run 5,000 and 2,000 times on the page's own thread: move FMC to workers.
 - Changing the day measures every package's box again: keep the boxes from the build.
 
+## ACE, one step at a time (the owner, 30 November: implement the whitepaper in order, tested on Northshore 1)
+
+1. BASIS correction: library rates copied in with their revision (done).
+2. A model as a folder, travelling as .ace (done, first step): folder.js. In the editor a folder reads as one text, each
+   file after a comment line `-- ===== file parts/rain-tank.sp`; Sprout skips it, so files are read in order and the
+   language stays streamable, and every line-based feature keeps working. Save as .ace (code menu) splits the text
+   into its files and zips them with manifest.sp first, listing the order; opening one joins them back, byte for byte.
+   Other files ride along. Export for git writes the model's own files. A file of indented lines continues the cell
+   above it (the schedule's files continue the assembly): to be settled with bare-name lookup and split/join.
+
 ## Style
 
 The owner's style guide (30 November): Hiroshi Nagai, and professional lo-fi. The default look is Summer: a deep blue

@@ -332,5 +332,23 @@ L.append("indirects : allowance [\"construction indirects: camp, cranes, site ma
 L.append("engineering : allowance [\"engineering and procurement management\", 310000000, low : 260000000, high : 380000000, source : \"historical\"]")
 L.append("contingency : markup [\"contingency\", 15, low : 10, high : 25]")
 L.append("fee : markup [\"contractor's fee\", 8]")
+# as a folder (ACE): a file line before each top-level thing, the schedule by work area
+if "--folder" in sys.argv:
+    import re
+    out, seen = [], set()
+    def header(path):
+        if path not in seen: seen.add(path); out.append(f"-- ===== file {path}")
+    header("numbers.sp")
+    for line in L:
+        m = re.match(r"^([\w-]+) : part ", line)
+        if m: header(f"parts/{m.group(1)}.sp")
+        elif line.startswith("plant : assembly"): header("assembly/plant.sp")
+        elif re.match(r"^  [\w-]+ : (permit|access|engineering-package|procurement-package) ", line): header("schedule/constraints.sp")
+        elif re.match(r"^  [\w-]+ : package ", line):
+            area = re.search(r'package \["CWA-(\d+) ([^"]+)"', line); header(f"schedule/cwa-{area.group(1)}-{area.group(2).replace(' ', '-')}.sp")
+        elif line.startswith("  winter : driver"): header("schedule/drivers-and-risks.sp")
+        elif line.startswith("owners-costs : allowance"): header("estimate/allowances.sp")
+        if not (line.startswith("  -- =====") or line.startswith("-- ===== ")) or "file" in line: out.append(line)
+    L[:] = out
 print("\n".join(L))
 sys.stderr.write(f"scale {S}: {len(L)} lines, {sum(1 for x in pk)} packages, {len(gates)} gates\n")
