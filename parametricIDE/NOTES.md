@@ -115,15 +115,17 @@ on a rate, risks and opportunities (`risk ["wet weather", chance : 0.3, cost : [
 range; a model's own rate of the same name, written above, takes its place).
 
 Opening the experiment's projects: Import takes the experiment's saved project (.json) and writes it out as Sprout
-(estimate-import.js) in place of the blank model: each straight chain of stages one package with its own cost
-[low, likely, high] (crew hours with the labour burden, plus resources by the hour, the day or each), rest periods left
-to the calendar, rentals on hire by the calendar day, milestones as gates, risks and opportunities as such, drivers as
-risks that always fire, cost markups as markups, escalation as a markup for the time elapsed. Tried on the Lake Huron
-demo: 85 packages, no errors, nothing out of order, field work planned to end Sep 21 (the experiment: Sep 25 at P50),
-but cost P50 about $5.0M against the experiment's $6.4M and P80 $5.4M against $7.8M, and finish P50 a month later.
-The gap: the experiment draws its drivers once a run for every activity together (a bad summer hits all of them, and
-every rental with them), charges site indirects by the calendar day over the whole job, and spreads markups as ranges;
-Xtrůd's risks act on one package each and its markups are fixed. Closing that needs drivers as a kind of their own.
+(estimate-import.js) in place of the blank model: each straight chain of one thing's stages one package with its own
+cost [low, likely, high] (crew hours with the labour burden, plus resources by the hour, the day or each), rest periods
+left to the calendar (a four-day week stretches the dates by 5/4; the hours worked stay), rentals on hire by the
+calendar day until what they wait for is done, milestones as gates, drivers as drivers, risks on how long things take
+as drivers with a chance, other risks and opportunities as such, cost markups as markups with their ranges, escalation
+as a markup for the time elapsed. Drivers are their own kind now: `driver ["wet summer", stretch : [1.05, 1.15, 1.4],
+on : [...], chance : 1]`, drawn once a run for all they act on, in the estimate and the forecast.
+Tried on the Lake Huron demo (85 packages, nothing out of order): cost P50 $5.86M against the experiment's $6.38M, P80
+$6.49M against $7.77M, and the same three things move it most. Time does not match yet: on likely lengths it ends
+Oct 27, near the experiment's P50 of Nov 1, and Xtrůd's P50 is Dec 20. The experiment's scheduler must count calendar
+time or its drivers differently; worth reading its code side by side before trusting the dates.
 
 ## Style
 

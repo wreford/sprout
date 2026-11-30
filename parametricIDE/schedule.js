@@ -43,7 +43,7 @@ export function plan(asm) {
     else if (type === "FF") { if (p.finish < x.finish || workdays(p.finish) - workdays(x.finish) < lag) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to finish ${dayText(p.finish, false)}, before ${x.name} finishes (${dayText(x.finish, false)})${waits(lag)}` }); }
     else if (p.start <= x.finish || workdays(p.start - 1) - workdays(x.finish) < lag) problems.push({ kind: "order", a: p.name, b: x.name, line: p.line, text: `${p.name} is planned to start ${dayText(p.start, false)}, before ${x.name} finishes (${dayText(x.finish, false)})${waits(lag)}` });
   }
-  return { first, last, days: last - first + 1, rows, gates, by, problems, risks: (asm.risks || []).filter(r => r.on) };
+  return { first, last, days: last - first + 1, rows, gates, by, problems, risks: (asm.risks || []).filter(r => r.on), drivers: asm.drivers || [] };
 }
 
 // where a package stands on a day. By the plan: not started, in progress, done. By what really happened (started and
@@ -184,12 +184,13 @@ export function forecast(pl, runs = 2000, seed = 1) {
   const range = p => [p.fastest || Math.max(1, Math.round(p.days * 0.9)), p.days, p.slowest || Math.max(p.days, Math.round(p.days * 1.4))];
   const finishes = [], critical = new Map(rows.map(p => [p.name, 0]));
   for (let r = 0; r < runs; r++) {
-    const start = new Map(), finish = new Map();
+    const start = new Map(), finish = new Map(), ms = (pl.drivers || []).map(d => (d.chance ?? 1) >= 1 || random() < d.chance ? tri(...d.stretch) : 1);   // each driver once a run, for all it acts on
     for (const p of rows) {
       const [a, m, b] = range(p);
       // a risk on this package that fires adds its days (an opportunity takes them off), drawn evenly between low and high
       let extra = 0; for (const k of (pl.risks || [])) if (k.on === p.name && random() < k.chance) extra += (k.saves ? -1 : 1) * (k.days[0] + random() * (k.days[1] - k.days[0]));
-      const len = Math.max(1, Math.round(tri(a, m, b) + extra));
+      const stretch = (pl.drivers || []).reduce((x, d, i) => x * (!d.on || d.on.includes(p.name) ? ms[i] : 1), 1);
+      const len = Math.max(1, Math.round(tri(a, m, b) * stretch + extra));
       let st = workdays(p.start - 1) + 1;   // no earlier than planned
       for (const l of p.links || p.after.map(n => ({ name: n, type: "FS", lag: 0 }))) {
         const q = pl.by.get(l.name); if (!q) continue;

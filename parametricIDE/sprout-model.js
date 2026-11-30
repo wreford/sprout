@@ -215,7 +215,12 @@ opportunity : [what chance cost : 0 days : 0 on : false | [risk : what, chance :
 allowance : [what amount low : false high : false source : false | [allowance : what, amount : amount, low : low, high : high, source : source]]
 -- any rate or allowance can be a range: low and high, the given amount being the likely one (a plain number is low and
 -- high at once). source says what the number rests on: "vendor quote", "historical", "published", "judgment".
-markup : [what percent | [markup : what, percent : percent]]
+markup : [what percent low : false high : false | [markup : what, percent : percent, low : low, high : high]]
+-- a driver: something that acts on many packages at once, the same way in any one run (a wet summer slows all the
+-- work on the water, and every vessel stays on hire longer). stretch is [low, likely, high] times as long and as
+-- costly; on lists the packages it acts on (all of them when left out).
+driver : [what stretch on : false chance : 1 | [driver : what, stretch : stretch, on : on, chance : chance]]
+-- chance: how likely it is to act at all in a run (a risk that, if it comes, slows everything it touches)
 currency : [symbol | [currency : symbol]]
 
 -- the model's own light: the sun, this high above the ground and this far around from the front (Z) towards X, in
@@ -390,7 +395,7 @@ export function buildSprout(src, api0) {
   if (!vocabulary) vocabulary = Sprout.load(VOCABULARY + RATE_LIBRARY, {   // the default rates come after the words they use
     host: { part: new Sprout.Native("part", nameValue => partNow(nameValue)) } });
   const words = Object.fromEntries(Sprout.fieldsOf(vocabulary));
-  let partLine = 0, asmRisks = [];
+  let partLine = 0, asmRisks = [], asmDrivers = [];
   const lineOfTop = name => (names.find(n => n.name === name) || {}).line || 0;
   const pendingParts = [], made = new Map(), usedShapes = new Set();   // Sprout part value -> engine Part; shapes features used
   const hints = [], hint = (line, text) => { if (line) hints.push({ line, text }); };   // things that are probably not meant, each on its line
@@ -538,7 +543,7 @@ export function buildSprout(src, api0) {
     const where = linesOf(pendingAssembly.cell), aLine = where.owner; api.setLine(aLine);   // the assembly belongs to its own line, whatever was built last
     const A = api.Assembly(pendingAssembly.name), comps = new Map(), mateOf = new Map();
     A.motions = [];   // joints driven from time: { mate, key, at(seconds), length, code, line }
-    A.packages = []; A.gates = []; A.risks = asmRisks;   // the schedule: work packages and gates, with days counted from 1 January 1970
+    A.packages = []; A.gates = []; A.risks = asmRisks; A.drivers = asmDrivers;   // the schedule: work packages and gates, with days counted from 1 January 1970
     const workOf = new Map(), day = (x, what) => { if (x && typeof x.days === "number") return x.days; throw new Error(`${what} should be a date, like 2027-03-01, not ${describe(x)}`); };
     const empty = x => x && typeof x === "object" && typeof x.field === "function" && !parts(x).length && !Sprout.fieldsOf(x).size;
     const listOf = x => x === undefined || x === false || empty(x) ? [] : isList(x) ? parts(x) : [x];
@@ -626,6 +631,9 @@ export function buildSprout(src, api0) {
             if (p.finish < p.start) throw new Error("a package finishes on or after the day it starts");
             if (p.finished !== null && p.started === null) throw new Error("a package that has finished has started: give it started too");
             workOf.set(v, code); A.packages.push(p);
+          } else if (field(v, "driver") !== undefined && field(v, "stretch") !== undefined) {
+            const on = field(v, "on"), list = on && on !== false ? listOf(on).map(x => { const n = workOf.get(x); if (!n) throw new Error("a driver's on takes packages made above"); return n; }) : null;
+            A.drivers.push({ ...driverOf(v, code, list), line: fline });
           } else if (field(v, "risk") !== undefined && field(v, "chance") !== undefined) {
             const on = field(v, "on"), pkg = on && on !== false ? workOf.get(on) : null;
             if (on && on !== false && !pkg) throw new Error("a risk's on takes a package made above");
@@ -672,17 +680,25 @@ export function buildSprout(src, api0) {
   const lit = [...fileFields].map(([, v]) => v).find(v => field(v, "light") === "sun"), paint = lit && colour(field(lit, "colour")), power = lit && field(lit, "strength");
   const light = lit ? { height: num(field(lit, "height"), "the light's height"), around: num(field(lit, "around"), "the light's around"), colour: paint || null, strength: typeof power === "number" && power > 0 ? power : null, shadows: field(lit, "shadows") !== false } : null;
   // estimating: sums for what is not drawn, markups on all above them, and the money it is counted in, in the order written
-  const estimate = { currency: null, lines: [], risks: [] };
+  const estimate = { currency: null, lines: [], risks: [], drivers: [] };
   for (const [k, v] of fileFields) {
     const line = lineOfTop(k);
     if (typeof field(v, "currency") === "string") estimate.currency = field(v, "currency");
     else if (field(v, "allowance") !== undefined) { const amount = num(field(v, "amount"), "the allowance's amount"), lo = field(v, "low"), hi = field(v, "high"), src = field(v, "source"); estimate.lines.push({ kind: "allowance", name: k, what: String(field(v, "allowance")), amount, low: typeof lo === "number" ? Math.min(lo, amount) : amount, high: typeof hi === "number" ? Math.max(hi, amount) : amount, source: typeof src === "string" ? src : null, line }); }
     else if (field(v, "risk") !== undefined && field(v, "chance") !== undefined) estimate.risks.push({ ...riskOf(v, k), on: null, line });
-    else if (field(v, "markup") !== undefined) estimate.lines.push({ kind: "markup", name: k, what: String(field(v, "markup")), percent: num(field(v, "percent"), "the markup's percent"), line });
+    else if (field(v, "markup") !== undefined) { const pc = num(field(v, "percent"), "the markup's percent"), lo = field(v, "low"), hi = field(v, "high"); estimate.lines.push({ kind: "markup", name: k, what: String(field(v, "markup")), percent: pc, low: typeof lo === "number" ? Math.min(lo, pc) : pc, high: typeof hi === "number" ? Math.max(hi, pc) : pc, line }); }
+    else if (field(v, "driver") !== undefined) estimate.drivers.push({ ...driverOf(v, k, null), line });
   }
-  estimate.risks.push(...asmRisks);
+  estimate.risks.push(...asmRisks); estimate.drivers.push(...asmDrivers);
   return { values, names, notes, light, checks, hints, estimate };
 
+  // a driver: [low, likely, high] times, on a list of package names (null: all of them)
+  function driverOf(v, name, on) {
+    const st = field(v, "stretch"), xs = typeof st === "number" ? [st, st, st] : isList(st) ? parts(st).filter(n => typeof n === "number") : [];
+    if (xs.length !== 3 || xs.some(x => x <= 0)) throw new Error("a driver's stretch is [low, likely, high], as times: [1.05, 1.15, 1.4]");
+    const chance = field(v, "chance"), c = typeof chance === "number" ? chance : 1; if (c < 0 || c > 1) throw new Error("a driver's chance is from 0 to 1");
+    return { name, what: String(field(v, "driver")), stretch: [Math.min(...xs), xs[1], Math.max(...xs)], on, chance: c };
+  }
   // a risk or opportunity: chance from 0 to 1, cost and days each a number or [low, high]
   function riskOf(v, name) {
     const pair = x => { if (typeof x === "number") return [x, x]; const ps = isList(x) ? parts(x) : []; if (ps.length === 2 && ps.every(n => typeof n === "number")) return [Math.min(...ps), Math.max(...ps)]; return [0, 0]; };

@@ -41,7 +41,7 @@ export function estimateOf(model) {
     const amount = l.kind === "allowance" ? l.amount : running * l.percent / 100;
     lines.push({ ...l, amount, on: running }); running += amount;
   }
-  return { risks: (model.estimate && model.estimate.risks) || [], currency: (model.estimate && model.estimate.currency) || "", rows: rows.sort((a, b) => b.amount - a.amount), unpriced, drawn, lines, total: running, priced: rows.length };
+  return { drivers: (model.estimate && model.estimate.drivers) || [], risks: (model.estimate && model.estimate.risks) || [], currency: (model.estimate && model.estimate.currency) || "", rows: rows.sort((a, b) => b.amount - a.amount), unpriced, drawn, lines, total: running, priced: rows.length };
 }
 // the drawn work grouped by what installs it: each package's priced components (and the work areas the packages are
 // in); what no package installs is listed apart, so the groups still add up to the drawn work
@@ -90,9 +90,10 @@ export function estimateSprout(e, title) {
 // many times over, markups applied in their order each time. P50 and P80 are the totals that half and four in five
 // of the runs stay within; the contingency is P80 less P50. One at a time, each range taken to its low and its high
 // with the rest at likely shows what moves the total most.
-function totalWith(e, pick) {
-  let running = e.rows.reduce((s, r, i) => s + r.quantity * pick("row", i, r), 0);
-  for (const [i, l] of e.lines.entries()) running += l.kind === "allowance" ? pick("line", i, l) : running * l.percent / 100;
+// pick gives each row's rate and each allowance; stretch, a package's work's multiplier; percent, each markup's percent
+function totalWith(e, pick, stretch = () => 1, percent = l => l.percent) {
+  let running = e.rows.reduce((s, r, i) => s + r.quantity * pick("row", i, r) * (r.kind === "work" ? stretch(r.name) : 1), 0);
+  for (const [i, l] of e.lines.entries()) running += l.kind === "allowance" ? pick("line", i, l) : running * percent(l) / 100;
   return running;
 }
 export function costSpread(e, runs = 5000, seed = 7) {
@@ -100,20 +101,27 @@ export function costSpread(e, runs = 5000, seed = 7) {
   const tri = (a, m, b) => { if (!(b > a)) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
   const likely = (kind, i, x) => kind === "row" ? x.rate : x.amount, lo = (kind, i, x) => kind === "row" ? x.low : x.low ?? x.amount, hi = (kind, i, x) => kind === "row" ? x.high : x.high ?? x.amount;
   const ranged = [...e.rows.map((r, i) => ["row", i, r]), ...e.lines.map((l, i) => ["line", i, l]).filter(([, , l]) => l.kind === "allowance")].filter(([k, i, x]) => lo(k, i, x) < hi(k, i, x));
-  const risks = (e.risks || []).filter(r => r.chance > 0 && (r.cost[0] || r.cost[1]));
-  if (!ranged.length && !risks.length) return null;
+  const risks = (e.risks || []).filter(r => r.chance > 0 && (r.cost[0] || r.cost[1])), drivers = (e.drivers || []).filter(d => d.stretch[0] < d.stretch[2]), markups = e.lines.filter(l => l.kind === "markup" && l.low < l.high);
+  if (!ranged.length && !risks.length && !drivers.length && !markups.length) return null;
+  const stretchOf = ms => name => drivers.reduce((m, d, i) => m * (!d.on || d.on.includes(name) ? ms[i] : 1), 1);
   // a risk that fires adds its cost after the markups (an opportunity takes it off), drawn evenly between low and high
   const fired = () => risks.reduce((s, r) => s + (random() < r.chance ? (r.saves ? -1 : 1) * (r.cost[0] + random() * (r.cost[1] - r.cost[0])) : 0), 0);
   const totals = [];
-  for (let r = 0; r < runs; r++) totals.push(totalWith(e, (k, i, x) => lo(k, i, x) < hi(k, i, x) ? tri(lo(k, i, x), likely(k, i, x), hi(k, i, x)) : likely(k, i, x)) + fired());
+  for (let r = 0; r < runs; r++) {
+    const ms = drivers.map(d => (d.chance ?? 1) >= 1 || random() < d.chance ? tri(...d.stretch) : 1);   // drawn once a run, for everything it acts on (if it acts at all)
+    totals.push(totalWith(e, (k, i, x) => lo(k, i, x) < hi(k, i, x) ? tri(lo(k, i, x), likely(k, i, x), hi(k, i, x)) : likely(k, i, x), stretchOf(ms), l => l.low < l.high ? tri(l.low, l.percent, l.high) : l.percent) + fired());
+  }
   totals.sort((a, b) => a - b); const at = q => totals[Math.min(totals.length - 1, Math.floor(q * totals.length))];
   const base = totalWith(e, likely), swings = ranged.map(([k, i, x]) => {
     const low = totalWith(e, (kk, ii, xx) => kk === k && ii === i ? lo(k, i, x) : likely(kk, ii, xx)), high = totalWith(e, (kk, ii, xx) => kk === k && ii === i ? hi(k, i, x) : likely(kk, ii, xx));
     return { name: k === "row" ? x.name : x.what, low, high, swing: high - low };
-  }).sort((a, b) => b.swing - a.swing);
+  });
+  for (const [j, d] of drivers.entries()) { const at = v => totalWith(e, likely, stretchOf(drivers.map((x, i) => i === j ? v : x.stretch[1]))); swings.push({ name: d.what, low: at(d.stretch[0]), high: at(d.stretch[2]), swing: at(d.stretch[2]) - at(d.stretch[0]) }); }
+  for (const l of markups) { const at = v => totalWith(e, likely, () => 1, x => x === l ? v : x.percent); swings.push({ name: l.what, low: at(l.low), high: at(l.high), swing: at(l.high) - at(l.low) }); }
+  swings.sort((a, b) => b.swing - a.swing);
   // what each risk does when it fires, and what it is worth on average (its chance times its middle cost)
   const riskRows = risks.map(r => ({ name: r.what, chance: r.chance, low: r.cost[0], high: r.cost[1], saves: r.saves, expected: (r.saves ? -1 : 1) * r.chance * (r.cost[0] + r.cost[1]) / 2, days: r.days, on: r.on })).sort((a, b) => Math.abs(b.expected) - Math.abs(a.expected));
-  return { risks: riskRows, runs, base, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), mean: totals.reduce((a, b) => a + b, 0) / runs, contingency: at(0.8) - at(0.5), swings, ranged: ranged.length };
+  return { risks: riskRows, runs, base, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), mean: totals.reduce((a, b) => a + b, 0) / runs, contingency: at(0.8) - at(0.5), swings, ranged: ranged.length + drivers.length + markups.length };
 }
 
 // what the number rests on: the drawn work and the allowances, grouped by where each rate or sum came from, as shares
