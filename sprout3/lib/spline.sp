@@ -4,7 +4,7 @@
 
 -- the point t of the way along a Bézier curve (any number of control points)
 -- e.g. spline bezier [[0x0, 5x10, 10x0], 0.5] → 5x5
-bezier : [points t | (points length = 1) [points @ 1] else [bezier [points windows 2 collect [[a, b] | b - a * t + a], t]]]
+bezier : [points t | cond [(points length else 0) <= 1, points @ 1, any, bezier [points windows 2 collect [[a, b] | b - a * t + a], t]]]
 
 -- the point t of the way along a smooth curve through every point (Catmull-Rom)
 -- e.g. spline through [[0x0, 10x10, 20x0], 0.5] → 10x10

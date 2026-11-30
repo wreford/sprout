@@ -621,6 +621,15 @@ ok("solve", val("[x | x * x] solve [2, from : 0, to : 10]").startsWith("1.41421"
   ok("words: solve with a cell that gives no number gives false, not an error", val('[x | "a"] solve [2, from : 0, to : 3]') === "false");
   ok("words: a list word given something else isn't a crash", val("[1, 2] zip 0") === "[]" && val("[1, 2] weighted-mean 0") === "false" && val("[[0, 0], 5, [10, 100]] interpolate 5") === "50");
 }
+// a call in tail position whose input is a name runs as a loop too, as f (n) and f [n] did
+ok("tail calls: f n, with n a name, runs in flat stack", S.format(S.load('down : [n | n = 0 ["done"] else [m : n - 1, down m]]\nresult : down 100000').field("result")) === "done");
+// library words given the wrong kind of value finish (they went round for ever, or ran out of stack)
+{
+  const quietly = src => { const before = logs.length; const got = val(src); logs.length = before; return got; };
+  ok("library: graph words given something other than edges finish", quietly("graph order 0") === "[]" && quietly("graph cheapest [1, 2]") === "false" && quietly("graph path [1, 2]") === "false" && quietly('graph loop ""') === "false" && quietly("graph reach [1, 2]") !== undefined);
+  ok("library: integers words given text or an endless number finish", quietly('integers gcd ["a", 1]') === "false" && quietly("integers gcd [12, 18]") === "6" && quietly("integers factors (1 / 0)") === "false" && quietly('integers digital-root "x"') === "false" && quietly("integers collatz 1.5") === "false" && quietly("integers collatz 27") === "111");
+  ok("library: bracket, offers, bezier and picks given the wrong kind finish", quietly('league bracket ""') === "false" && quietly("shop offers []") === "[]" && quietly("spline bezier []") === "false" && quietly("sets picks []") === "[]" && quietly("sets picks [1, 2]") === "[]");
+}
 // the game layer: a start that isn't a record, frames that aren't there, a draw that isn't a cell
 {
   const throwsWith = (f, pattern) => { try { f(); return false; } catch (e) { return pattern.test(e.message); } };

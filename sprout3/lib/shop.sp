@@ -17,7 +17,7 @@ draw : [pool seed | seeded weighted [pool, pool collect [o | weight (o rarity)],
 -- e.g. shop offers [[[name : "a", rarity : "common"], [name : "b", rarity : "common"]], 2, 5] collect [o | o name] sort → [a, b]
 offers : [pool many seed |
   pick-from : [rest-pool n s found |
-    (n <= 0) or (rest-pool length = 0) [found] else [
+    (n kind != "number") or (n <= 0) or ((rest-pool length else 0) = 0) [found] else [
       chosen : draw [rest-pool, s]
       pick-from [rest-pool keep [o | o != chosen], n - 1, s * 7 + 3, found .. [chosen]]
     ]

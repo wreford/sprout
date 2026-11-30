@@ -1,9 +1,15 @@
 -- integers: whole numbers: common factors and multiples, primes, digits, factorials and choosing, Fibonacci and
 -- triangle numbers, Roman numerals and other bases. For number puzzles, quizzes and teaching games.
 
+-- is n a number that ends (not text, not endless, not the answer to 0 / 0)? The words that go round until they reach
+-- an answer ask first, so they stop
+-- e.g. integers finite 12 → true
+-- e.g. integers finite (1 / 0) → false
+finite : [n | (n kind = "number") [(n = n) and (n abs < (1 / 0))] else [false]]
+
 -- the greatest common divisor: the largest number that divides both
 -- e.g. integers gcd [12, 18] → 6
-gcd : [a b | (b = 0) [a abs] else [gcd [b, a % b]]]
+gcd : [a b | (finite a) and (finite b) [(b = 0) [a abs] else [gcd [b, a % b]]] else [false]]
 
 -- the least common multiple: the smallest number both divide
 -- e.g. integers lcm [4, 6] → 12
@@ -24,7 +30,7 @@ factors : [n |
   split-off : [m d found |
     (m < 2) [found] else [(d * d > m) [found .. [m]] else [(m % d = 0) [split-off [m / d, d, found .. [d]]] else [split-off [m, d + 1, found]]]]
   ]
-  split-off [n abs, 2, []]
+  finite n [split-off [n abs, 2, []]] else [false]
 ]
 
 -- every whole number that divides n, smallest first
@@ -45,7 +51,7 @@ digit-sum : [n | digits n sum]
 
 -- the digits added again and again until one is left
 -- e.g. integers digital-root 4096 → 1
-digital-root : [n | (n abs < 10) [n abs] else [digital-root (digit-sum n)]]
+digital-root : [n | finite n [(n abs < 10) [n abs] else [digital-root (digit-sum n)]] else [false]]
 
 -- n factorial: 1 × 2 × … × n
 -- e.g. integers factorial 5 → 120
@@ -70,7 +76,7 @@ square : [n | (n >= 0) and (n abs sqrt round pow 2 = n)]
 
 -- how many steps n takes to reach 1, halving when even, else three times plus one
 -- e.g. integers collatz 27 → 111
-collatz : [n | iterate [n, [m | (m % 2 = 0) [m / 2] else [m * 3 + 1]]] take-while [m | m > 1] length]
+collatz : [n | (finite n) and (n = (n floor)) and (n > 0) [iterate [n, [m | (m % 2 = 0) [m / 2] else [m * 3 + 1]]] take-while [m | m > 1] length] else [false]]
 
 -- n in Roman numerals
 -- e.g. integers roman 2026 → MMXXVI

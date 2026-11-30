@@ -420,7 +420,9 @@ class CodeGen {
         // ... and a word read straight from a global named in place (a library module: piles draw, vec size) can't mean the
         // program's own name of the same spelling, so it doesn't lint either (decision 119)
         const fromGlobal = i === 1 && terms[0].type === "word" && !this.lookup(terms[0].value) && this.globals.has(terms[0].value);
-        const flags = (quiet ? 1 : 0) | ((!found && lexical !== "null") || fromGlobal || (found && found.quietClash) ? 2 : 0);
+        // 4: the word ends a chain in tail position, so a cell it is given to (f n, where n is a name) is called by the
+        // loop above, as f (n) or f [n] are, and a loop written that way runs in flat stack
+        const flags = (quiet ? 1 : 0) | ((!found && lexical !== "null") || fromGlobal || (found && found.quietClash) ? 2 : 0) | (tail && isLast && !run && lexical !== "null" ? 4 : 0);
         code = "sendWordCached(" + code + "," + JSON.stringify(word) + "," + lexical + "," + (term.line || 0) + "," + this.inlineCache() + (flags ? "," + flags : "") + ")";
       } else if (term.type === "cell" && !term.names.length && i === 1 && this.certainlyNotBool(terms[0])) {
         code = (tail && isLast ? "tailSend(" : "send(") + code + "," + this.genCell(term) + ")";
@@ -996,7 +998,7 @@ function sendWord(receiver, word, lexical, line, flags) {
   if (method !== undefined) return method.takesArgument ? new WaitingMethod(method.run, receiver) : method.run(receiver);
   if (lexical) {
     const value = lexical();
-    if (receiver instanceof Cell || receiver instanceof ValueCell || receiver instanceof WaitingMethod || receiver instanceof Native || typeof receiver === "boolean") return send(receiver, value);
+    if (receiver instanceof Cell || receiver instanceof ValueCell || receiver instanceof WaitingMethod || receiver instanceof Native || typeof receiver === "boolean") return flags & 4 ? tailSend(receiver, value) : send(receiver, value);
     // a number, text or a library's value can't be sent a value, so the name after it was meant to be called with it
     if (flags & 1) return false;
     const calls = value instanceof Cell && value.takesInput() ? (value.shape.names.length === 1 ? word + " " + describe(receiver) : word + " [" + describe(receiver) + ", ...]") : value instanceof Native ? word + " [" + describe(receiver) + ", ...]" : null;

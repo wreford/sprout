@@ -15,7 +15,7 @@ next : [edges node | edges keep [edge | edge @ 1 = node] collect [edge | edge @ 
 -- e.g. graph reach [[["a", "b"], ["b", "c"], ["d", "a"]], "a"] → [b, c]
 reach : [edges node |
   spread : [found frontier |
-    (frontier length = 0) [found] else [
+    ((frontier length else 0) = 0) [found] else [
       fresh : frontier collect-flat [n | next [edges, n]] distinct keep [n | (found has n) not]
       spread [found .. fresh, fresh]
     ]
@@ -39,7 +39,8 @@ order : [edges |
   place : [placed waiting |
     ready : waiting keep [n | edges all [edge | (edge @ 2 != n) or (placed has (edge @ 1))]]
     cond [
-      waiting length = 0, placed
+      -- (a miss gives no length, and stops here rather than going round for ever)
+      (waiting length else 0) = 0, placed
       ready length = 0, false
       any, place [placed .. ready, waiting keep [n | (ready has n) not]]
     ]
@@ -56,7 +57,7 @@ path : [edges from to |
   search : [reached frontier |
     cond [
       entry-for [reached, to] != false, reached
-      frontier length = 0, false
+      (frontier length else 0) = 0, false
       any, (
         steps : frontier collect-flat [node | next [edges, node] collect [onward | [onward, node]]]
         fresh : steps keep [step | entry-for [reached, step @ 1] = false] distinct-by [step | step @ 1]
@@ -64,9 +65,10 @@ path : [edges from to |
       )
     ]
   ]
-  reached : search [[[from, from]], [from]]
+  reached : (edges kind = "list") [search [[[from, from]], [from]]] else [false]
   back : [node trail | (node = from) [[from] .. trail] else [back [entry-for [reached, node] @ 2, [node] .. trail]]]
-  (reached != false) [back [to, []]] else [false]
+  -- (a node it never reached, as a to that is missing, has no way back, so it gives false rather than walking for ever)
+  (reached != false) and (entry-for [reached, to] != false) [back [to, []]] else [false]
 ]
 
 -- the cheapest way from one node to another along edges with costs: [way, total], or false when there's none
@@ -76,7 +78,7 @@ cheapest : [edges from to |
   -- known, and open the nodes reached by some way so far
   entry-for : [entries node | entries find [entry | entry @ 1 = node]]
   settle : [settled open |
-    (open length = 0) or (entry-for [settled, to] != false) [settled] else [
+    ((open length else 0) = 0) or (entry-for [settled, to] != false) [settled] else [
       best : open smallest-by [entry | entry @ 2]
       onward : edges keep [edge | edge @ 1 = (best @ 1)] collect [edge | [edge @ 2, best @ 2 + (edge @ 3), best @ 1]]
       still-open : open .. onward keep [entry | (entry @ 1 != (best @ 1)) and (entry-for [settled, entry @ 1] = false)]
@@ -117,9 +119,11 @@ loop : [edges |
   -- that leads nowhere; every edge left is on a loop or between loops
   peel : [remaining |
     kept : remaining keep [edge | (remaining any [other | other @ 2 = (edge @ 1)]) and (remaining any [other | other @ 1 = (edge @ 2)])]
-    (kept length = (remaining length)) [remaining] else [peel kept]
+    -- (cond, not a branch and else: remaining can be false when edges isn't a list, and a branch giving false runs the else)
+    cond [kept length = (remaining length), remaining, any, peel kept]
   ]
   ring : peel edges
   walk : [trail n | (trail has n) [trail drop (trail index-of n - 1)] else [walk [trail .. [n], ring find [edge | edge @ 1 = n] @ 2]]]
-  (ring length > 0) [walk [[], ring @ 1 @ 1]] else [false]
+  -- (ring is false when edges isn't a list of edges)
+  (ring kind = "list") and (ring length > 0) [walk [[], ring @ 1 @ 1]] else [false]
 ]
