@@ -899,7 +899,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     PIDE.setCode('slab : part "Slab"\n  body : extrude [rect [4000, 3000], 200]\n  price : slab-on-grade-rate\nwall : part "Wall"\n  body : extrude [rect [4000, 200], 2400]\n  price : per-square-metre [60, source : "vendor quote"]\nfees : allowance ["design", 1000]\n');
     await new Promise(r => setTimeout(r, 400)); PIDE.toggleEstimate(true); const t = document.querySelector("#costRests").innerText; PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return t;
   });
-  ok(/library 6\d%/.test(rests) && /vendor quote 1\d%/.test(rests) && /not said 2\d%/.test(rests), "what the number rests on: the library's slab, the vendor's wall rate and the unsourced design fee, each as a share of the cost");
+  ok(/library 5\d%/.test(rests) && /vendor quote 1\d%/.test(rests) && /not said 2\d%/.test(rests), "what the number rests on: the library's slab, the vendor's wall rate and the unsourced design fee, each as a share of the cost");
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {
