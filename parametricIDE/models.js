@@ -2148,7 +2148,7 @@ layout-ok : decision ["Design", "go", by : "project manager", on : 2027-03-12, w
 fix-rise : action-item ["requirement-201: redesign the stair for a 180 mm rise, or explain why not", owner : "carpentry foreman", due : 2027-04-09]
 fix-guard : action-item ["requirement-203: raise the landing's guard to 1070 mm", owner : "carpentry foreman", due : 2027-04-09]
 fix-ramp : action-item ["requirement-301: lengthen the ramp or add a lift: it needs 16.5 m at 1 in 15", owner : "project manager", due : 2027-04-16]
-fix-toilets : action-item ["R-101: two more toilets for the peak, or confirm the tower's crew", owner : "site super", due : 2027-04-23]
+fix-toilets : action-item ["requirement-101: two more toilets for the peak, or confirm the tower's crew", owner : "site super", due : 2027-04-23]
 `;
 
 export const FEATURED = "compound";

@@ -1607,7 +1607,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.keys = [row.getAttribute("role"), row.tabIndex, /not met/.test(document.querySelector("#toast").textContent)];
     // a typo in a requirement is said on its line, never taken as met
     const code = PIDE.code;
-    PIDE.setCode('r : requirement ["R-1", "toilets", passed : "analysis neded", verify : "inspecton"]\nq : requirement ["R-2", "b", need : 1, have : 2, from : "N-l"]\nn : requirement ["need-1", "need"]\n'); await sl(600);
+    PIDE.setCode('r : requirement ["R-1", "toilets", passed : "analysis neded", verify : "inspecton"]\nq : requirement ["R-2", "b", need : 1, have : 2, from : "N-l"]\nn : requirement ["N-1", "need"]\n'); await sl(600);
     out.typo = [PIDE.model.hints.map(h => h.text).join(" / "), R("R-1").status];
     PIDE.setCode('r : requirement ["R-1", "toilets", need : 3, have : [measure : "gapp"]]\n'); await sl(600); out.measure = String(PIDE.broken && (PIDE.broken.message || PIDE.broken));
     PIDE.setCode('r : requirement ["R-1", "toilets", need : [w | w / 15 ceil], basis : peak-workers, have : 2]\n'); await sl(600); out.why = R("R-1").said;
@@ -1622,7 +1622,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `BIM: a heat pump isn't a pump nor a gate valve a gate; IFC4 attribute counts all right, GlobalIds unique, the map conversion turned to grid north; COBie's 35 Type columns and a Floor sheet ${JSON.stringify(polish.ifc)} ${polish.classes}`);
   ok(polish.notMet === "requirement-101,requirement-201,requirement-203,requirement-301" && polish.open === "requirement-205,requirement-206,requirement-406" && /2 short$/.test(polish.said[0]) && /198, 18 over$/.test(polish.said[1]) && /not met: requirement-201, requirement-203; open: requirement-205, requirement-206/.test(polish.said[2]) && polish.matrix && polish.drillSrc && polish.drillTop && polish.drillTile && polish.live >= 5 && polish.keys.join() === "button,0,true",
     `requirements: say how far off (${polish.said[0]}), a need names what holds it back; a source bar opens to its requirements and a tile to its detail, the matrix a click deeper and by code names; ${polish.live} clearances read while the lift played; the panel works from the keyboard`);
-  ok(/did you mean "analysis needed"/.test(polish.typo[0]) && /did you mean "inspection"/.test(polish.typo[0]) && /did you mean "need-1"/.test(polish.typo[0]) && polish.typo[1] === "open" && /did you mean "gap"/.test(polish.measure) && /the peak crew can't be measured yet: the model has no schedule/.test(polish.why),
+  ok(/did you mean "analysis needed"/.test(polish.typo[0]) && /did you mean "inspection"/.test(polish.typo[0]) && /did you mean "N-1"/.test(polish.typo[0]) && polish.typo[1] === "open" && /did you mean "gap"/.test(polish.measure) && /the peak crew can't be measured yet: the model has no schedule/.test(polish.why),
     `a requirement with a typo says so on its line, with the word it likely meant, and stays open; one that can't be measured says why (${polish.why})`);
   ok(polish.owners.every(Boolean) && polish.site.every(Boolean) && polish.route.join() === "true,a>b,1",
     `owners: an action for each requirement not met is a Planning criterion, the decisions and requirements not met are listed, a looping chain of authority is said; the site says grid north and the lot's edges ${JSON.stringify([polish.owners, polish.site])}`);
