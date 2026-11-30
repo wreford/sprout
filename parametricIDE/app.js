@@ -1351,7 +1351,7 @@ function timeline() {
   const bar = $("#timeline"), has = motions().length > 0, L = clockLength();
   if (bar.hidden === has) { bar.hidden = !has; $("#viewPane").classList.toggle("moving", has); }
   if (!has) { clock.playing = false; return; }
-  $("#tlPlay").textContent = clock.playing ? "❚❚" : "▶"; $("#tlPlay").setAttribute("aria-label", clock.playing ? "Pause" : "Play");
+  $("#tlPlay").textContent = clock.playing ? "❚❚" : "▶"; $("#tlPlay").setAttribute("aria-label", clock.playing ? "Pause" : "Play"); $("#tlPlay").title = clock.playing ? "Pause (Space)" : "Play (Space)";
   const t = $("#tlTime"); t.max = L; if (document.activeElement !== t || clock.playing) t.value = endless() ? clock.time % L : clock.time;
   $("#tlNow").textContent = endless() ? `${clock.time.toFixed(1)} s` : `${clock.time.toFixed(1)} / ${fmt(L, 1)} s`; $("#tlLoop").setAttribute("aria-pressed", clock.loop); $("#tlLoop").hidden = endless();
 }
@@ -1985,7 +1985,15 @@ $("#bRebuild").onclick = () => { rebuild(true); toast("Rebuilt from scratch"); }
 $("#bRevert").onclick = () => { store.set("pide.code." + doc.id, null); if (doc.tour) goStep(tour.i, { instant: true }); else { editor.setCode(doc.code); rebuild(); } toast("Back to the model as written"); };
 
 // ===================================================================== STL
-function stlBuffer() { return toSTL(shown.filter(b => b.mesh).map(b => ({ mesh: b.mesh, place: b.place }))); }
+// STL for printing: slicers and most CAD take Z as up, where the model has Y up, so each file is turned a quarter
+// turn about X on the way out (a model's top stays its top on the print bed), and its header says so and says millimetres
+const ZUP = mat.basis([1, 0, 0], [0, 0, 1], [0, -1, 0]);
+function stlOf(items) {
+  const buf = toSTL(items.map(it => ({ mesh: it.mesh, place: mat.mul(ZUP, it.place) }))), head = new Uint8Array(buf, 0, 80), say = "Xtrud STL, millimetres, Z up";
+  head.fill(32); for (let i = 0; i < say.length; i++) head[i] = say.charCodeAt(i);
+  return buf;
+}
+function stlBuffer() { return stlOf(shown.filter(b => b.mesh).map(b => ({ mesh: b.mesh, place: b.place }))); }
 // the model's numbers by name, as the program gives them (text and yes/no values come too; shapes and parts do not)
 function numbersOut() {
   const out = {}; for (const n of model.names) { const v = model.values[n.name]; if (typeof v === "number" || typeof v === "string" || typeof v === "boolean") out[n.name] = typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v; }
@@ -2033,6 +2041,10 @@ function summary() {
   if (nums.length) lines.push("", "Numbers", ...nums.map(([k, v]) => `- ${k} = ${fmt(v, 3)}`));
   return lines.join("\n");
 }
+// a number grouped in thousands (12,200 not 12200), to at most d decimals
+const grouped = (v, d = 0) => (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : +v).toLocaleString("en-US", { maximumFractionDigits: d });
+// a volume given in mm³, in cubic centimetres, or in cubic metres from one cubic metre up
+const volText = mm3 => mm3 >= 1e9 ? grouped(mm3 / 1e9, 3) + " m³" : grouped(mm3 / 1000, 1) + " cm³";
 const massText = kg => kg >= 1000 ? `${fmt(kg / 1000, 2)} t` : kg >= 1 ? `${fmt(kg, kg < 10 ? 2 : 1)} kg` : `${fmt(kg * 1000, kg < 0.01 ? 1 : 0)} g`;
 function wholeBox() {
   const bs = view.bodies.filter(b => b.mesh).map(b => view.boxOf(b.key)).filter(b => b && !b.isEmpty()).map(b => ({ min: b.min.toArray(), max: b.max.toArray() }));
@@ -2063,11 +2075,11 @@ function realAR() {
 // every part as an STL of its own, as it was modelled (not where the assembly puts it), zipped together
 async function partsZip() {
   const names = new Map(), files = [];
-  for (const p of model.parts) { if (!p.mesh) continue; let name = fileWord(p.name); const k = (names.get(name) || 0) + 1; names.set(name, k); if (k > 1) name += "-" + k; files.push({ name: name + ".stl", data: toSTL([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }]) }); }
+  for (const p of model.parts) { if (!p.mesh) continue; let name = fileWord(p.name); const k = (names.get(name) || 0) + 1; names.set(name, k); if (k > 1) name += "-" + k; files.push({ name: name + ".stl", data: stlOf([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }]) }); }
   return { blob: await zip(files), count: files.length };
 }
 const exportDo = {
-  stl: () => { save(new Blob([stlBuffer()], { type: "model/stl" }), fileBase() + ".stl"); toast("STL downloaded, in millimetres"); },
+  stl: () => { save(new Blob([stlBuffer()], { type: "model/stl" }), fileBase() + ".stl"); toast("STL downloaded, in millimetres, Z up as a slicer expects"); },
   parts: async () => { const { blob, count } = await partsZip(); save(blob, `${fileBase()}-parts.zip`); toast(`${count} part${count === 1 ? "" : "s"}, each an STL of its own, in one zip`); },
   usdz: () => realAR(),
   obj: async () => { save(await objZip(), `${fileBase()}-obj.zip`); toast("OBJ downloaded with its colours (a zip of the .obj and its .mtl)"); },
@@ -2091,7 +2103,17 @@ $("#vFit").onclick = () => view.fit();
 let camT = 0;
 view.controls.addEventListener("change", () => { clearTimeout(camT); camT = setTimeout(() => { if (model && !doc.tour && !view.cap) store.set("pide.camera." + doc.id, view.getCamera()); }, 400); });
 for (const b of document.querySelectorAll("#hud [data-view]")) b.onclick = () => view.view(b.dataset.view);
-$("#vStyle").onclick = () => { view.setStyle((view.style + 1) % 3); $("#vStyle").dataset.s = view.style; };
+// the view's toolbar from the keyboard, as a toolbar should go: left and right move between its buttons (round the
+// ends), Home and End to the first and the last; Tab leaves it
+$("#hud").addEventListener("keydown", e => {
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+  const bs = [...$("#hud").querySelectorAll("button")].filter(b => b.offsetParent && !b.disabled), at = bs.indexOf(document.activeElement); if (!bs.length) return;
+  e.preventDefault(); const i = e.key === "Home" ? 0 : e.key === "End" ? bs.length - 1 : (at + (e.key === "ArrowLeft" ? -1 : 1) + bs.length) % bs.length; bs[i].focus();
+});
+// the style button says which style it has gone to, in a toast and on itself, since its icon changes only a little
+const STYLE_NAMES = ["Shaded with edges", "Shaded", "Wireframe"];
+const styleShown = () => { $("#vStyle").dataset.s = view.style; $("#vStyle").title = `Display style: ${STYLE_NAMES[view.style].toLowerCase()} now (S for the next)`; $("#vStyle").setAttribute("aria-label", `Display style: ${STYLE_NAMES[view.style]}`); };
+$("#vStyle").onclick = () => { view.setStyle((view.style + 1) % 3); styleShown(); toast(`${STYLE_NAMES[view.style]} · S for the next style`); };
 // ---- rendering and colours
 const hexToHsl = hex => {
   const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
@@ -2112,13 +2134,14 @@ const SWATCH = { night: "#1a1f45", blueprint: "#173e75", studio: "linear-gradien
 function lookControls() {
   for (const seg of document.querySelectorAll("#look .seg")) {
     const k = seg.dataset.k;
-    seg.innerHTML = Object.entries(PRESETS[k]).map(([id, p]) => `<button data-id="${id}" class="${view.look[k] === id ? "on" : ""}">${k === "backdrop" ? `<i style="background:${SWATCH[id]}"></i>` : ""}${esc(p.label)}</button>`).join("");
+    seg.innerHTML = Object.entries(PRESETS[k]).map(([id, p]) => `<button data-id="${id}" class="${view.look[k] === id ? "on" : ""}" aria-pressed="${view.look[k] === id}">${k === "backdrop" ? `<i style="background:${SWATCH[id]}"></i>` : ""}${esc(p.label)}</button>`).join("");
   }
   $("#lkShadow").checked = view.look.shadow; $("#lkGrid").checked = view.look.grid; $("#lkEdges").checked = view.style !== 1;
   // the sun's sliders show the model's own light when its code sets one (and then only the code moves it)
   const own = view.modelLight, sun = own ? [own.around, own.height] : view.look.sun || [40, 60], set = own || view.look.sun;
   $("#lkSelf").checked = !!view.selfShadow; $("#lkSunA").value = (sun[0] % 360 + 360) % 360; $("#lkSunH").value = sun[1]; $("#lkSunAv").textContent = own ? "in code" : set ? sun[0] + "°" : "camera"; $("#lkSunHv").textContent = set ? Math.round(sun[1]) + "°" : "";
   for (const id of ["#lkSelf", "#lkSunA", "#lkSunH"]) $(id).disabled = !!own;
+  if (set || view.selfShadow) $("#lkSunMore").open = true;   // a sun that has been placed shows where it stands without a click
   const k = Math.round((view.look.shadowStrength ?? 0.28) * 100); $("#lkShadowK").value = k; $("#lkShadowKv").textContent = k + "%"; $("#lkShadowRow").hidden = !view.look.shadow;
 }
 function setLook(o) {
@@ -2141,7 +2164,7 @@ $("#lkGrid").onchange = () => setLook({ grid: $("#lkGrid").checked });
 $("#lkSelf").onchange = () => setLook({ selfShadow: $("#lkSelf").checked });
 $("#lkSunAv").onclick = () => { if (view.look.sun) setLook({ sun: null }); };   // the readout puts the light back with the camera
 $("#lkSunA").oninput = $("#lkSunH").oninput = () => { view.setLook({ sun: [+$("#lkSunA").value, +$("#lkSunH").value] }); $("#lkSunAv").textContent = $("#lkSunA").value + "°"; $("#lkSunHv").textContent = $("#lkSunH").value + "°"; store.set("pide.look", view.look); };
-$("#lkEdges").onchange = () => { view.setStyle($("#lkEdges").checked ? 0 : 1); $("#vStyle").dataset.s = view.style; };
+$("#lkEdges").onchange = () => { view.setStyle($("#lkEdges").checked ? 0 : 1); styleShown(); };
 // one chip per part; the sliders change the picked one
 function lookParts() {
   const parts = model ? model.parts.filter(p => p.mesh) : [];
@@ -2204,17 +2227,22 @@ async function makeDrawing() {
     const info = { ...v, title: doc.title.replace(/^Walkthrough: /, ""), file: $("#fileName").textContent, date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`,
       colorOf, finish: view.look.finish === "cad" ? "AS MODELLED" : FINISHES[view.look.finish].label.toUpperCase() + " FINISH",
       // what it is made of and what it weighs, from the material chosen in Inspect
-      material: MATERIALS[material][0], mass: (kg => kg >= 1000 ? (kg / 1000).toFixed(2) + " t" : kg >= 10 ? kg.toFixed(1) + " kg" : kg.toFixed(3) + " kg")(drawnMass()),
+      // under a kilogram in grams: "4.2 g" reads at a glance where "0.004 kg" has to be counted
+      material: MATERIALS[material][0], mass: (kg => kg >= 1000 ? (kg / 1000).toFixed(2) + " t" : kg >= 10 ? kg.toFixed(1) + " kg" : kg >= 1 ? kg.toFixed(3) + " kg" : +(kg * 1000).toFixed(1) + " g")(drawnMass()),
       exploded: v.iso === "exploded" && !!model.assembly, explode: on => { if (on) { drawKeep = spread; spread = 0.6; } else spread = drawKeep; explode(); } };
     const { canvas } = await buildDrawing(view, model, info);
     sheetCanvas = canvas; $("#drawImg").src = canvas.toDataURL("image/jpeg", 0.9);
   } catch (e) { toast("Couldn't draw: " + e.message); }
   finally { drawing = false; $("#drawBusy").hidden = true; for (const b of ["#drawPdf", "#drawPng", "#drawRedo"]) $(b).disabled = false; }
 }
-function openDrawing() { if (!model || !shown.some(b => b.mesh)) { toast("Nothing to draw yet"); return; } fillDrawForm(); $("#drawDlg").hidden = false; makeDrawing(); }
+// the dialog takes the keyboard's focus when it opens (to its close button) and gives it back where it was when it shuts
+let drawFrom = null;
+function openDrawing() { if (!model || !shown.some(b => b.mesh)) { toast("Nothing to draw yet"); return; } fillDrawForm(); drawFrom = document.activeElement; $("#drawDlg").hidden = false; $("#drawClose").focus({ preventScroll: true }); makeDrawing(); }
+function closeDrawing() { if ($("#drawDlg").hidden) return; $("#drawDlg").hidden = true; if (drawFrom && drawFrom.isConnected && drawFrom.focus) drawFrom.focus({ preventScroll: true }); drawFrom = null; }
 $("#bDraw").onclick = openDrawing;
-$("#drawClose").onclick = () => { $("#drawDlg").hidden = true; };
-$("#drawDlg").onclick = e => { if (e.target.id === "drawDlg") $("#drawDlg").hidden = true; };
+$("#drawClose").onclick = closeDrawing;
+$("#drawDlg").onclick = e => { if (e.target.id === "drawDlg") closeDrawing(); };
+$("#drawDlg").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeDrawing(); } });   // from the form's fields too
 $("#drawRedo").onclick = makeDrawing;
 $("#drawForm").onchange = makeDrawing;
 $("#drawForm").onsubmit = e => { e.preventDefault(); makeDrawing(); };
@@ -2226,7 +2254,7 @@ $("#drawPrint").onclick = () => {
   const img = f.contentDocument.querySelector("img"); if (img.complete) setTimeout(go, 50); else img.onload = go;
 };
 $("#drawPng").onclick = () => sheetCanvas && sheetCanvas.toBlob(b => { save(b, `${drawFields().dwgNo}-rev${(traceStand.letter || drawFields().rev || "A").replace("*", "-changed")}.png`); toast("Drawing saved as PNG"); }, "image/png");
-$("#drawPdf").onclick = async () => { if (!sheetCanvas) return; save(await drawingPDF(sheetCanvas), `${drawFields().dwgNo}-rev${(traceStand.letter || drawFields().rev || "A").replace("*", "-changed")}.pdf`); toast(`Drawing saved as PDF, ${drawFields().sheet || "A3"}`); };
+$("#drawPdf").onclick = async () => { if (!sheetCanvas) return; const f = drawFields(); save(await drawingPDF(sheetCanvas, { title: `${f.dwgNo} ${doc.title.replace(/^(Walkthrough|Demo): /, "")}`, subject: `Drawing sheet ${f.sheet || "A3"}, rev ${(traceStand.letter || f.rev || "A").replace("*", " (changed)")}`, author: f.drawnBy || "" }),`${drawFields().dwgNo}-rev${(traceStand.letter || drawFields().rev || "A").replace("*", "-changed")}.pdf`); toast(`Drawing saved as PDF, ${drawFields().sheet || "A3"}`); };
 // the parts list as CSV: one row per part, with quantity, volume, mass in the material picked in Inspect, and size
 function bomCSV() {
   const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }
@@ -2259,9 +2287,10 @@ $("#vInspect").onclick = () => toggleInspect();
 // doors open as you walk up to them and click. The mouse looks (the pointer is held by the page after a click);
 // on a touch screen a stick walks and a drag looks.
 const touchy = matchMedia("(pointer: coarse)").matches; if (touchy) document.body.classList.add("touch");
-let walkNoteT = 0, walkPlay = false;
+let walkNoteT = 0, walkPlay = false, walkCam = null;
 function startWalk() {
   if (!model || view.walk) return;
+  walkCam = view.getCamera();   // the view to come back to when the walk ends
   const w = view.startWalk(); view.resize();
   $("#viewPane").classList.add("walking"); $("#walkBar").hidden = false; $("#vWalk").setAttribute("aria-pressed", "true");
   walkPlay = !playing && events().length > 0; if (walkPlay) playMode(true); walkView(store.get("pide.walk.third", true));
@@ -2270,7 +2299,7 @@ function startWalk() {
 }
 function stopWalk() {
   if (!view.walk) return; if (document.pointerLockElement) document.exitPointerLock(); if (walkRec) walkRecord(false);
-  view.stopWalk(); view.resize(); view.fit(false);
+  view.stopWalk(); view.resize(); if (walkCam) view.setCamera(walkCam); else view.fit(false); walkCam = null;
   $("#viewPane").classList.remove("walking"); $("#walkBar").hidden = true; $("#vWalk").setAttribute("aria-pressed", "false");
   if (walkPlay && playing) playMode(false); walkPlay = false;
 }
@@ -2300,9 +2329,12 @@ function walkRecord(on = !walkRec) {
     const rec = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }), chunks = [];
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
     rec.onstop = () => { const blob = new Blob(chunks, { type: type.split(";")[0] }), ext = type.includes("mp4") ? "mp4" : "webm"; if (blob.size) { save(blob, `${fileBase()}-walk-through.${ext}`); toast(`Walk-through saved (${Math.round(blob.size / 1024)} KB)`); } };
-    rec.start(500); walkRec = { rec, t0: performance.now() }; $("#walkRec").classList.add("on"); $("#walkRec").textContent = "● Stop"; return true;
+    // the button counts the time recorded, so it is plain that it is recording and for how long
+    rec.start(500); walkRec = { rec, t0: performance.now() }; $("#walkRec").classList.add("on"); $("#walkRec").textContent = "● Stop 0:00";
+    walkRec.timer = setInterval(() => { if (!walkRec) return; const s = Math.floor((performance.now() - walkRec.t0) / 1000); $("#walkRec").textContent = `● Stop ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }, 500);
+    return true;
   }
-  if (!on && walkRec) { walkRec.rec.stop(); walkRec = null; $("#walkRec").classList.remove("on"); $("#walkRec").textContent = "● Record"; }
+  if (!on && walkRec) { clearInterval(walkRec.timer); walkRec.rec.stop(); walkRec = null; $("#walkRec").classList.remove("on"); $("#walkRec").textContent = "● Record"; }
   return false;
 }
 $("#walkRec").onclick = () => walkRecord();
@@ -2315,6 +2347,8 @@ $("#vp").addEventListener("pointerdown", e => {
   else walkUse();
 });
 addEventListener("mousemove", e => { if (view.walk && document.pointerLockElement) view.walk.look(e.movementX, e.movementY); });
+// the browser gives the mouse back on the first Esc; say what the second one does, so stopping isn't a surprise
+document.addEventListener("pointerlockchange", () => { if (view.walk && !touchy) walkNote(document.pointerLockElement ? "Looking with the mouse · Esc lets it go" : "The mouse is free · click to look again · Esc stops walking", 3500); });
 // a drag looks, with a mouse when the pointer is not held, and with a finger anywhere off the stick
 let walkDrag = null;
 $("#vp").addEventListener("pointerdown", e => { if (view.walk && !document.pointerLockElement) walkDrag = { x: e.clientX, y: e.clientY, id: e.pointerId, t: performance.now(), moved: 0 }; });
@@ -2345,6 +2379,7 @@ addEventListener("keydown", e => {
   if (k === "e" || k === "enter") { walkUse(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k === "v") { walkView(); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k === "f") { walkFly(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (k === "home") { view.walk.home(); $("#walkFly").classList.remove("on"); $("#walkJump").textContent = "Jump"; walkNote("Back where you started", 2000); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k === "c" && view.walk.flying) { view.walk.keys.add("c"); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k === " " && view.walk.flying) { view.walk.keys.add(" "); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (playing && !WALK_KEYS.has(k) && playKey(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -2363,18 +2398,36 @@ async function shareOrSave(blob, name, what) {
   save(blob, name); toast(`${what} saved`); return "saved";
 }
 $("#inspectClose").onclick = () => toggleInspect(false);
-function section() {
-  const axis = $("#secAxis .on").dataset.a, at = +$("#secAt").value / 100;
+// exact: a place across the model (0 to 1) to cut at, finer than the slider's steps (a section through a clicked point)
+function section(exact) {
+  const axis = $("#secAxis .on").dataset.a, at = typeof exact === "number" ? exact : +$("#secAt").value / 100;
   $("#secMore").hidden = !axis;
   view.setSection(axis ? { axis, at, flip: $("#secFlip").checked } : null);
-  const p = view.sectionPlane; $("#secAtv").textContent = p ? axis.toUpperCase() + " " + fmt(p.normal.getComponent({ x: 0, y: 1, z: 2 }[axis]) > 0 ? -p.constant : p.constant, 0) + " mm" : "";
+  // where the cut is, to a tenth of a millimetre on a small part, to the millimetre on anything a metre or more across
+  const p = view.sectionPlane, span = p ? (b => b.max.getComponent({ x: 0, y: 1, z: 2 }[axis]) - b.min.getComponent({ x: 0, y: 1, z: 2 }[axis]))(view.box()) : 0;
+  $("#secAtv").textContent = p ? axis.toUpperCase() + " " + grouped(p.normal.getComponent({ x: 0, y: 1, z: 2 }[axis]) > 0 ? -p.constant : p.constant, span < 1000 ? 1 : 0) + " mm" : "";
+  $("#secAt").setAttribute("aria-valuetext", $("#secAtv").textContent || "off");
 }
+// a tenth of a percent a step: a section through a clicked point lands on it, not on the nearest whole percent
+$("#secAt").step = "0.1";
 $("#secAxis").onclick = e => { const b = e.target.closest("button"); if (!b) return; for (const x of $("#secAxis").children) x.classList.toggle("on", x === b); section(); };
+// the section's buttons say which is pressed to a screen reader too, as the class shows it to the eye
+new MutationObserver(() => { for (const x of $("#secAxis").children) { const on = x.classList.contains("on"); if (x.getAttribute("aria-pressed") !== String(on)) x.setAttribute("aria-pressed", on); } }).observe($("#secAxis"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+for (const x of $("#secAxis").children) x.setAttribute("aria-pressed", x.classList.contains("on"));
 $("#secAt").oninput = section; $("#secFlip").onchange = section;
 // sweep: the cut slides through the whole model and back to where it was, in four seconds
+// (clicked again while it runs, it stops where it is; one sweep at a time)
+let sweeping = null;
 $("#secSweep").onclick = () => {
-  const s = $("#secAt"), from = +s.value, t0 = performance.now();
-  const step = now => { const k = Math.min(1, (now - t0) / 4000); s.value = k < 1 ? Math.round(100 * (1 - Math.cos(k * Math.PI * 2)) / 2 * 0.98 + 1) : from; section(); if (k < 1) requestAnimationFrame(step); };
+  const b = $("#secSweep"), s = $("#secAt");
+  if (sweeping) { sweeping.stop = true; return; }
+  const from = +s.value, t0 = performance.now(), me = sweeping = { stop: false }; b.textContent = "■ Stop the sweep";
+  const done = () => { sweeping = null; b.textContent = "▶ Sweep through"; };
+  const step = now => {
+    if (me.stop || !view.section) { done(); return; }
+    const k = Math.min(1, (now - t0) / 4000); s.value = k < 1 ? Math.round((100 * (1 - Math.cos(k * Math.PI * 2)) / 2 * 0.98 + 1) * 10) / 10 : from; section();
+    if (k < 1) requestAnimationFrame(step); else done();
+  };
   requestAnimationFrame(step);
 };
 // hover labels: the part (or component) under the pointer, the feature that made that face, and the part's volume
@@ -2389,14 +2442,16 @@ async function copyView() {
   catch (e) { save(await viewImage(), `${fileBase()}-view.png`); toast("Couldn't reach the clipboard, so the image was downloaded"); }
 }
 // visibility: components hidden with H (by the pointer, or the selection), shown again with Shift+H
-const hiddenKeys = new Set(); let hoverKey = null, isolated = null;
+const hiddenKeys = new Set(); let hoverKey = null, isolated = null, hoverHit = null;
 function applyVis() { if (isolated && !view.bodies.some(b => b.key === isolated)) isolated = null; for (const b of view.bodies) { b.obj.visible = !hiddenKeys.has(b.key) && !planHidden.has(b.key) && (!isolated || b.key === isolated); const x = xrayKeys.has(b.key) || planGhost.has(b.key) || view.look.finish === "xray"; if (b.mat.transparent !== x) { b.mat.transparent = x; b.mat.opacity = x ? 0.22 : 1; b.mat.depthWrite = !x; b.mat.needsUpdate = true; } } view.invalidate(); }
 const xrayKeys = new Set(), planHidden = new Set(), planGhost = new Set();
-function xray() { const k = targetKey(); if (!k) { toast("Point at a part, then press X"); return; } xrayKeys.has(k) ? xrayKeys.delete(k) : xrayKeys.add(k); applyVis(); toast(xrayKeys.has(k) ? `${k.slice(2)} is see-through. X again makes it solid.` : `${k.slice(2)} is solid again`); }
-function isolate() { if (isolated) { isolated = null; applyVis(); toast("Showing the rest again"); return; } const k = targetKey(); if (!k) { toast("Point at a part, then press U"); return; } isolated = k; applyVis(); view.zoomTo(k); toast(`Only ${k.slice(2)}. U again shows the rest.`); }
+function xray() { const k = targetKey(); if (!k) { toast("Point at a part, then press X"); return; } xrayKeys.has(k) ? xrayKeys.delete(k) : xrayKeys.add(k); applyVis(); toast(xrayKeys.has(k) ? `${keyName(k)} is see-through. X again makes it solid.` : `${keyName(k)} is solid again`); }
+function isolate() { if (isolated) { isolated = null; applyVis(); toast("Showing the rest again"); return; } const k = targetKey(); if (!k) { toast("Point at a part, then press U"); return; } isolated = k; applyVis(); view.zoomTo(k); toast(`Only ${keyName(k)}. U again shows the rest.`); }
+// a body's name for a message: a component's own name, or for a single part (keyed by its number) the part's name
+function keyName(k) { if (k.startsWith("p:")) { const p = model && model.parts[+k.slice(2)]; return p ? p.name : k.slice(2); } return k.slice(2); }
 function targetKey() { if (hoverKey) return hoverKey; const it = selected && selected.startsWith("c:") ? selected : null; return it; }
-function hideTarget() { const k = targetKey(); if (!k) { toast("Point at a part, then press H"); return; } hiddenKeys.add(k); applyVis(); $("#hoverTip").hidden = true; hoverKey = null; toast(`Hid ${k.slice(2)}. Shift+H shows everything.`); }
-function showAll() { if (!hiddenKeys.size && !isolated) return; hiddenKeys.clear(); isolated = null; applyVis(); toast("Showing everything"); }
+function hideTarget() { const k = targetKey(); if (!k) { toast("Point at a part, then press H"); return; } hiddenKeys.add(k); applyVis(); $("#hoverTip").hidden = true; hoverKey = null; toast(`Hid ${keyName(k)}${hiddenKeys.size > 1 ? ` (${hiddenKeys.size} hidden)` : ""}. Shift+H shows everything.`); }
+function showAll() { if (!hiddenKeys.size && !isolated) { toast("Nothing is hidden: H hides the part under the pointer"); return; } hiddenKeys.clear(); isolated = null; applyVis(); toast("Showing everything"); }
 // ---- the right-click menu (a long press on a touch screen): what can be done with the part under the pointer, or
 // with the view when there is nothing there. Each entry is [label, what it does, a key that does the same, or ""].
 function menuFor(hit) {
@@ -2406,8 +2461,7 @@ function menuFor(hit) {
     const clicks = playing ? events().filter(e => e.on === "click" && b.comp && e.component === b.comp.name) : [];
     items.push({ head: who, note: [whatIs(p), hit.rec ? hit.rec.name : ""].filter(Boolean).join(" · ") });
     for (const e of clicks) items.push([eventText(e), () => act(e.actions), ""]);
-    if (!view.walk) items.push(["Zoom to it", () => view.zoomTo(key), "double-click"], ["Turn about this point", () => view.pivotAt(hit.point), "middle-click"]);
-    items.push(["Hide it", () => { hoverKey = key; hideTarget(); }, "H"], [isolated === key ? "Show the rest" : "Show only this", () => { hoverKey = key; isolate(); }, "U"], [xrayKeys.has(key) ? "Make it solid" : "See through it", () => { hoverKey = key; xray(); }, "X"]);
+    if (!view.walk) items.push(["Zoom to it", () => view.zoomTo(key), "double-click"], ["Turn about this point", () => view.pivotAt(hit.point), "middle-click"]);    items.push(["Hide it", () => { hoverKey = key; hideTarget(); }, "H"], [isolated === key ? "Show the rest" : "Show only this", () => { hoverKey = key; isolate(); }, "U"], [xrayKeys.has(key) ? "Make it solid" : "See through it", () => { hoverKey = key; xray(); }, "X"]);
     if (hiddenKeys.size || isolated) items.push(["Show everything", showAll, "Shift+H"]);
     items.push({ line: true });
     if (hit.rec) items.push([`Select ${hit.rec.name} in the code`, () => selectRec(hit.rec, b), ""]);
@@ -2421,7 +2475,7 @@ function menuFor(hit) {
     if (b.comp && model.assembly) items.push(["Duplicate it", () => duplicateComp(b.comp.code || b.comp.name), ""]);
     items.push([`Inspect ${b.comp ? b.comp.code || b.comp.name : partCodeName(p) || p.name}`, () => inspect(b.comp ? b.comp.code || b.comp.name : partCodeName(p)), "Ctrl+I"]);
     items.push({ line: true }, ["Rename it…", () => renameName(who), ""], ["Copy its name", async () => { try { await navigator.clipboard.writeText(who); toast(`Copied “${who}”`); } catch (e) { prompt("Copy this:", who); } }, ""]);
-    items.push(["Download it as an STL", () => { save(new Blob([toSTL([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }])], { type: "model/stl" }), fileWord(p.name) + ".stl"); toast(`${p.name} downloaded as an STL`); }, ""]);
+    items.push(["Download it as an STL", () => { save(new Blob([stlOf([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }])], { type: "model/stl" }), fileWord(p.name) + ".stl"); toast(`${p.name} downloaded as an STL`); }, ""]);
   } else {
     items.push({ head: model.assembly ? model.assembly.name : doc.title, note: "the view" });
     items.push(["Fit everything", () => view.fit(), "F"], ["Front", () => view.view("front"), "1"], ["Top", () => view.view("top"), "2"], ["Right", () => view.view("right"), "3"], ["Iso", () => view.view("iso"), "0"]);
@@ -2455,7 +2509,7 @@ function sectionThrough(axis, point) {
   if (!axis) { for (const x of $("#secAxis").children) x.classList.toggle("on", x.dataset.a === ""); section(); return; }
   const bb = view.box(), k = { x: 0, y: 1, z: 2 }[axis], lo = bb.min.getComponent(k), hi = bb.max.getComponent(k), at = hi > lo ? ((point.toArray ? point.toArray() : point)[k] - lo) / (hi - lo) : 0.5;
   toggleInspect(true, false); for (const x of $("#secAxis").children) x.classList.toggle("on", x.dataset.a === axis);
-  $("#secAt").value = Math.round(Math.max(0.1, Math.min(99.9, at * 100)) * 10) / 10; section();
+  $("#secAt").value = Math.round(Math.max(0.1, Math.min(99.9, at * 100)) * 10) / 10; section(Math.max(0.001, Math.min(0.999, at)));
 }
 // start walking where the click landed: on a floor, standing on it; on a wall, in front of it facing it
 function walkFrom(hit) {
@@ -2465,7 +2519,9 @@ function walkFrom(hit) {
   w.vy = 0; w.pitch = -0.05;
 }
 function hoverTip(hit, e) {
-  const tip = $("#hoverTip"); hoverKey = hit ? hit.body.key : null; view.setHover(hoverKey);
+  const tip = $("#hoverTip"); hoverKey = hit ? hit.body.key : null; view.setHover(hoverKey); hoverHit = hit;
+  // measuring: a ring where the click would land, filled when it has caught a corner
+  view.showSnap(measuring && hit ? hit.point : null, !!(hit && hit.snapped));
   if (!hit || !model || phone()) { tip.hidden = true; return; }
   const p = model.parts[hit.body.partIndex], who = hit.body.comp ? hit.body.comp.name : p.name;
   if (playing) {
@@ -2473,12 +2529,19 @@ function hoverTip(hit, e) {
     if (!does.length) { tip.hidden = true; return; }
     tip.innerHTML = `<b>${esc(who)}</b><span>click: ${esc(does.join("; "))}</span>`;
     const r = $("#viewPane").getBoundingClientRect(); tip.hidden = false;
-    tip.style.transform = `translate(${Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6)}px,${e.clientY - r.top + 16}px)`; return;
+    placeTip(tip, e, r); return;
   }
   const named = hit.rec && hit.rec.code ? [hit.rec.code] : null;
-  tip.innerHTML = `<b>${esc(who)}</b>${whatIs(p) ? `<span>${esc(whatIs(p))}</span>` : ""}${p.spec ? `<span>${esc(specOf(p.spec))}</span>` : ""}${hit.rec ? `<span>${esc(hit.rec.name)}${named ? " · " + esc(named[0]) : ""}</span>` : ""}<i>${fmt(p.volume / 1000, 1)} cm³${measuring ? " · click to measure" + (hit.snapped ? " (corner)" : "") : ""}</i>`;
+  tip.innerHTML = `<b>${esc(who)}</b>${whatIs(p) ? `<span>${esc(whatIs(p))}</span>` : ""}${p.spec ? `<span>${esc(specOf(p.spec))}</span>` : ""}${hit.rec ? `<span>${esc(hit.rec.name)}${named ? " · " + esc(named[0]) : ""}</span>` : ""}<i>${volText(p.volume)}${measuring ? " · click to measure" + (hit.snapped ? " (corner)" : "") : ""}</i>`;
   const r = $("#viewPane").getBoundingClientRect(); tip.hidden = false;
-  tip.style.transform = `translate(${Math.min(e.clientX - r.left + 14, r.width - tip.offsetWidth - 6)}px,${e.clientY - r.top + 16}px)`;
+  placeTip(tip, e, r);
+}
+// the tip sits below and right of the pointer; near the right or the bottom of the view it moves to the other side, so
+// it is never cut off
+function placeTip(tip, e, r) {
+  const x = e.clientX - r.left, y = e.clientY - r.top, w = tip.offsetWidth, h = tip.offsetHeight;
+  const left = x + 14 + w > r.width - 6 ? Math.max(6, x - 14 - w) : x + 14, top = y + 16 + h > r.height - 6 ? Math.max(6, y - 12 - h) : y + 16;
+  tip.style.transform = `translate(${left}px,${top}px)`;
 }
 // measure: click two points on the model, corners snap
 let measuring = false, measured = [], angleMode = false;
@@ -2489,8 +2552,8 @@ function measureReadout() {
     if (measured.length < 3) { o.textContent = ["Click a point on one arm of the angle.", "Now click the corner.", "Now a point on the other arm."][measured.length]; return; }
     o.innerHTML = `<b>${fmt(angleOf(measured), 1)}°</b> <button class="txt" data-copy="${fmt(angleOf(measured), 1)}°">Copy</button><br>Click again to start a new angle.`; return;
   }
-  if (measured.length < 2) { o.textContent = measured.length ? "Now click the second point." : "Click a point on the model. Corners snap."; return; }
-  const [a, b] = measured, d = [0, 1, 2].map(i => b[i] - a[i]), n = v => fmt(v, 1);
+  if (measured.length < 2) { o.textContent = measured.length ? "Now click the second point." : "Click a point on the model. Corners snap (the ring fills). Esc stops."; return; }
+  const [a, b] = measured, d = [0, 1, 2].map(i => b[i] - a[i]), n = v => grouped(v, 1);   // grouped, as the label in the view is
   const len = Math.hypot(...d);
   o.innerHTML = `<b>${n(len)} mm</b>${len >= 10000 ? ` <span class="muted">(${fmt(len / 1000, 3)} m)</span>` : ""} · ΔX ${n(d[0])} · ΔY ${n(d[1])} · ΔZ ${n(d[2])} <button class="txt" data-copy="${n(Math.hypot(...d))} mm (ΔX ${n(d[0])}, ΔY ${n(d[1])}, ΔZ ${n(d[2])})">Copy</button><br>Click again to start a new measurement.`;
 }
@@ -2501,7 +2564,7 @@ function measurePick(hit) {
   measured.push(hit.point.toArray());
   view.showMeasure(measured, angleMode ? (measured.length === 3 ? fmt(angleOf(measured), 1) + "°" : "") : undefined); measureReadout();
 }
-function setMeasuring(on, angle = false) { measuring = on; angleMode = on && angle; measured = []; view.showMeasure([]); $("#measBtn").classList.toggle("on", on && !angle); $("#angBtn").classList.toggle("on", on && angle); if (!on) { measured = []; view.showMeasure([]); } measureReadout(); }
+function setMeasuring(on, angle = false) { measuring = on; angleMode = on && angle; measured = []; view.showMeasure([]); if (!on) view.showSnap(null); $("#measBtn").classList.toggle("on", on && !angle); $("#angBtn").classList.toggle("on", on && angle); $("#measBtn").setAttribute("aria-pressed", on && !angle); $("#angBtn").setAttribute("aria-pressed", on && angle); if (!on) { measured = []; view.showMeasure([]); } measureReadout(); }
 $("#measBtn").onclick = () => setMeasuring(!(measuring && !angleMode));
 $("#angBtn").onclick = () => setMeasuring(!(measuring && angleMode), true);
 $("#measOut").onclick = async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); toast("Copied " + b.dataset.copy); } catch (er) { prompt("Copy this:", b.dataset.copy); } };
@@ -3034,14 +3097,20 @@ function massProps() {
 }
 function massReadout() {
   if ($("#inspect").hidden || !model) return;
-  $("#massMat").innerHTML = Object.entries(MATERIALS).map(([k, [name]]) => `<button data-m="${k}" class="${k === material ? "on" : ""}">${name}</button>`).join("");
+  $("#massMat").innerHTML = Object.entries(MATERIALS).map(([k, [name]]) => `<button data-m="${k}" class="${k === material ? "on" : ""}" aria-pressed="${k === material}">${name}</button>`).join("");
   $("#densRow").hidden = material !== "custom"; $("#dens").value = MATERIALS.custom[1];
-  const m = massProps(); if (!m) { $("#massOut").textContent = "No solid yet."; view.showCoG(null); return; }
-  const kg = m.volume * MATERIALS[material][1] / 1e6, n = v => fmt(v, 0);
-  $("#massOut").innerHTML = `<b>${kg >= 1000 ? fmt(kg / 1000, 2) + " t" : kg >= 1 ? fmt(kg, 2) + " kg" : fmt(kg * 1000, 1) + " g"}</b> in ${MATERIALS[material][0].toLowerCase()} · ${fmt(m.volume / 1000, 1)} cm³<br>Size ${(() => { const b = view.box(); return [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z].map(v => fmt(v, 0)).join(" × "); })()} mm (X × Y × Z)<br>Surface ${(() => { const A = view.bodies.reduce((t, b) => t + (model.parts[b.partIndex].area || 0), 0); return A >= 1e6 ? fmt(A / 1e6, 2) + " m²" : fmt(A / 100, 0) + " cm²"; })()}<br>${(() => {
+  const m = massProps(); if (!m) { $("#massOut").textContent = "No solid yet."; $("#massDetail").textContent = ""; view.showCoG(null); return; }
+  // numbers grouped in thousands, and in metres, cubic metres and tonnes once they are that big, so a site reads as
+  // easily as a bracket
+  const kg = m.volume * MATERIALS[material][1] / 1e6, g3 = grouped, n = v => g3(v, Math.abs(v) < 100 ? 1 : 0);
+  const kgText = k => k >= 1000 ? g3(k / 1000, 2) + " t" : k >= 1 ? g3(k, 2) + " kg" : g3(k * 1000, 1) + " g";
+  const bb = view.box(), size = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z], metres = Math.max(...size) >= 10000;
+  // the weight first, the rest a click deeper (Size, surface and centre of gravity)
+  $("#massOut").innerHTML = `<b>${kgText(kg)}</b> in ${MATERIALS[material][0].toLowerCase()} · ${volText(m.volume)}`;
+  $("#massDetail").innerHTML = `Size ${metres ? size.map(v => g3(v / 1000, 2)).join(" × ") + " m" : size.map(v => g3(v, v < 100 ? 1 : 0)).join(" × ") + " mm"} (X × Y × Z)<br>Surface ${(() => { const A = view.bodies.reduce((t, b) => t + (model.parts[b.partIndex].area || 0), 0); return A >= 1e6 ? g3(A / 1e6, 2) + " m²" : g3(A / 100, 0) + " cm²"; })()}<br>${(() => {
     const by = new Map(); for (const b of view.bodies) by.set(b.partIndex, (by.get(b.partIndex) || 0) + model.parts[b.partIndex].volume);
-    const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([i, v]) => `${esc(model.parts[i].name)} ${fmt(v * MATERIALS[material][1] / 1e6, 1)}`);
-    return by.size > 1 ? `Heaviest: ${top.join(" · ")} kg<br>` : "";
+    const top = [...by].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([i, v]) => `${esc(model.parts[i].name)} ${kgText(v * MATERIALS[material][1] / 1e6)}`);
+    return by.size > 1 ? `Heaviest: ${top.join(" · ")}<br>` : "";
   })()}Centre of gravity at X ${n(m.cog[0])} · Y ${n(m.cog[1])} · Z ${n(m.cog[2])} mm`;
   view.showCoG($("#cogShow").checked ? m.cog : null);
 }
@@ -3051,7 +3120,9 @@ $("#dens").onchange = () => { const v = +$("#dens").value; if (v > 0) { MATERIAL
 // exploded view: each component moves out along the line from the assembly's centre through its own centre
 let spread = 0;
 function explode() {
-  if (!model || !model.assembly) return;
+  // only an assembly comes apart: for a single part the slider is put out of reach and says why
+  const can = !!(model && model.assembly); $("#expAt").disabled = !can; $("#expAt").title = can ? "" : "Only an assembly comes apart: this model is parts on their own";
+  if (!can) return;
   const centre = b => { const bb = model.parts[b.partIndex].bbox; return bb ? mat.point(b.place, bb.min.map((v, i) => (v + bb.max[i]) / 2)) : null; };
   const cs = shown.map(centre).filter(Boolean); if (!cs.length) return;
   const mid = [0, 1, 2].map(i => (Math.min(...cs.map(c => c[i])) + Math.max(...cs.map(c => c[i]))) / 2);
@@ -3062,8 +3133,13 @@ function explode() {
     const move = said.length ? (by.get(b.comp.name) || [0, 0, 0]).map(v => v * spread) : c.map((v, i) => (v - mid[i]) * spread * 1.4);
     view.place(b.key, spread ? mat.mul(mat.move(move), b.place) : b.place);
   }
-  view.setSection(view.section); massReadout();
+  if (view.section) view.setSection(view.section); massSoon();
 }
+// the mass panel follows moving parts a few times a second, not every frame: rewriting it was a frame's worth of work
+let massT = 0;
+// the clash test sits a click deeper in Inspect; when it has something to say (run from here, the palette or a screen) it opens
+new MutationObserver(() => { if ($("#clashOut").textContent.trim()) $("#clashMore").open = true; }).observe($("#clashOut"), { childList: true, subtree: true, characterData: true });
+function massSoon() { if (massT || $("#inspect").hidden) return; massT = setTimeout(() => { massT = 0; massReadout(); }, 120); }
 $("#expAt").oninput = () => { spread = +$("#expAt").value / 100; $("#expAtv").textContent = Math.round(spread * 100) + "%"; explode(); };
 $("#lookClose").onclick = () => toggleLook(false);
 // the house style is the default look: a summer sky, a high sun and flat poster colour, with a little film grain
@@ -3086,13 +3162,26 @@ addEventListener("keydown", e => {
   // while the model plays, its keys come first, and Esc stops it
   if (playing) { if (e.key === "Escape") { playMode(false); return; } if (!e.ctrlKey && !e.metaKey && !e.altKey && playKey(e.key)) { e.preventDefault(); return; } }
   const k = e.key.toLowerCase();
+  // the camera from the keyboard, when nothing else has the keys: the arrows turn round the model 15° a press (Shift
+  // slides the view instead), + and − zoom
+  const onView = !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.altKey && (e.target === document.body || (e.target.closest && e.target.closest("#viewPane")));
+  if (onView && /^arrow(left|right|up|down)$/.test(k)) { e.preventDefault(); const [x, y] = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] }[k]; if (e.shiftKey) view.panBy(x * 0.1, y * 0.1); else view.orbit(-x * 15, y * 15); return; }
+  // N: look square to the face under the pointer (its normal toward you), to read it without distortion
+  if (k === "n" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) { if (hoverHit && hoverHit.normal) view.lookAlong(hoverHit.normal); else toast("Point at a face, then press N to look square to it"); return; }
+  if (onView && k === " " && !$("#timeline").hidden && !(e.target.closest && e.target.closest("button,a,[role=button]"))) { e.preventDefault(); play(); return; }   // Space plays and pauses the model's motion, as in a video player
+  if (onView && (k === "+" || k === "=" || k === "-" || k === "_")) { e.preventDefault(); view.zoomBy(k === "-" || k === "_" ? 1 / 1.25 : 1.25); return; }
   if (k === "g" && !e.shiftKey && !e.ctrlKey && !e.metaKey) { startWalk(); return; }
   if (k === "j" && !e.ctrlKey && !e.metaKey) { if (sched) toggleGantt(); return; }
   if (k === "r" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (reqRows.length) toggleReqs(); return; }
   if (k === "c" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (hasPrices()) toggleEstimate(); return; }
   if (k === "f" && e.shiftKey) { if (document.fullscreenElement) document.exitFullscreen(); else $("#viewPane").requestFullscreen().then(() => setTimeout(() => view.fit(), 120)).catch(() => toast("This browser can't go fullscreen here")); }
   else if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
-  else if (k === "w") togglePlan(); else if (k === "p") playMode(); else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
+  else if (k === "w") togglePlan(); else if (k === "p") playMode(); else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") {
+    // one thing at a time, the one most in the way first: a dialog, then measuring, then the view's open panel
+    const dialog = !$("#sheet").hidden || !$("#drawDlg").hidden;
+    if (!dialog) { if (measuring) setMeasuring(false); else if (!$("#look").hidden) toggleLook(false); else if (!$("#inspect").hidden) toggleInspect(false); }
+    select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; closeDrawing();
+  } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
@@ -3158,7 +3247,7 @@ function help() {
   </table>
   <p><a href="#" id="helpNew">What's new in Xtrůd</a></p>
   <h4>Keys</h4>
-  <div class="keys"><span><kbd>Ctrl+K</kbd> find a name, or <kbd>&gt;</kbd> and a command</span><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Shift+Z</kbd> undo and redo what a command did</span><span><kbd>Ctrl+S</kbd> save (and keep a version in History)</span><span><kbd>Ctrl+I</kbd> inspect the name at the cursor</span><span><kbd>?</kbd> this help</span><span><kbd>Delete</kbd> take out the selected feature or component (with undo)</span><span><kbd>G</kbd> walk in the model (<kbd>V</kbd> from behind or through the eyes, <kbd>Space</kbd> jump, <kbd>F</kbd> fly, <kbd>C</kbd> sink while flying, <kbd>E</kbd> use)</span><span>camera view: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk about, <kbd>Q</kbd> <kbd>E</kbd> turn it, <kbd>R</kbd> <kbd>F</kbd> raise and lower it</span><span><kbd>J</kbd> Gantt chart</span><span><kbd>C</kbd> estimate</span><span>right click: what to do with a part</span><span>middle click: turn about that point</span><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>/</kbd> comment lines</span><span><kbd>Ctrl</kbd> <kbd>D</kbd> copy a line down</span><span><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move lines</span><span><kbd>Ctrl</kbd> <kbd>G</kbd> go to a line</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> copy the view as an image</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit · <kbd>Shift</kbd> <kbd>F</kbd> fullscreen</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <div class="keys"><span><kbd>Ctrl+K</kbd> find a name, or <kbd>&gt;</kbd> and a command</span><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Shift+Z</kbd> undo and redo what a command did</span><span><kbd>Ctrl+S</kbd> save (and keep a version in History)</span><span><kbd>Ctrl+I</kbd> inspect the name at the cursor</span><span><kbd>?</kbd> this help</span><span><kbd>Delete</kbd> take out the selected feature or component (with undo)</span><span><kbd>G</kbd> walk in the model (<kbd>V</kbd> from behind or through the eyes, <kbd>Space</kbd> jump, <kbd>F</kbd> fly, <kbd>C</kbd> sink while flying, <kbd>E</kbd> use, <kbd>Home</kbd> back to where you started, the wheel zooms)</span><span>camera view: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk about, <kbd>Q</kbd> <kbd>E</kbd> turn it, <kbd>R</kbd> <kbd>F</kbd> raise and lower it</span><span><kbd>J</kbd> Gantt chart</span><span><kbd>C</kbd> estimate</span><span>right click: what to do with a part</span><span>middle click: turn about that point</span><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>/</kbd> comment lines</span><span><kbd>Ctrl</kbd> <kbd>D</kbd> copy a line down</span><span><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move lines</span><span><kbd>Ctrl</kbd> <kbd>G</kbd> go to a line</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> copy the view as an image</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit · <kbd>Shift</kbd> <kbd>F</kbd> fullscreen</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom · or click a letter on the triad</span><span><kbd>N</kbd> look square to the face under the pointer</span><span><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> turn the view 15° · <kbd>Shift</kbd> and an arrow slides it · <kbd>+</kbd> <kbd>−</kbd> zoom</span><span><kbd>Space</kbd> play or pause the model's motion (the bar under the view)</span><span><kbd>Esc</kbd> stops measuring, then shuts the Look or Inspect panel</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   // a box to find a word: rows that don't mention what is typed are hidden
   $("#sheetBody").insertAdjacentHTML("afterbegin", `<p class="small" id="helpToc">Jump to: <a href="#" data-to="Modelling words, in Sprout">words</a> · <a href="#" data-to="Keys">keys</a></p>`);
@@ -3672,3 +3761,6 @@ $("#bShare").onclick = async () => {
 };
 window.PIDE.shareLink = shareLink;
 window.PIDE.bomCSV = bomCSV; window.PIDE.viewImage = viewImage;
+// the viewport's own panels and tools, for the tests
+Object.assign(window.PIDE, { toggleInspect, toggleLook, setMeasuring, measurePick, section, explode, keyName, hideTarget, showAll, xray, isolate });
+Object.defineProperties(window.PIDE, { measured: { get: () => measured.slice() }, hoverKey: { get: () => hoverKey, set: k => { hoverKey = k; } } });

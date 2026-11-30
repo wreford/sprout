@@ -103,35 +103,38 @@
         <div class="row2" style="margin-top:0"><button id="measBtn" class="btn2">Distance</button><button id="angBtn" class="btn2">Angle</button></div>
         <div id="measOut" class="note"></div>
       </div>
-      <div class="lk"><b>Clashes</b>
-        <div class="clashset"><label>Between <input id="clashA" placeholder="everything" title="A search set: a name, or kind:valve, tag:V-102, part:steel, area:CWA-1"></label><label>and <input id="clashB" placeholder="everything"></label><label>Ignore under <input id="clashTol" type="number" value="1" min="0" step="any"> cm³</label></div>
-        <button id="clashBtn" class="btn2 wide" style="margin-top:0">Run the clash test</button>
-        <div id="clashOut" class="note"></div>
-      </div>
       <div class="lk"><b>Mass</b>
         <div class="seg" id="massMat"></div>
         <label class="slider" id="densRow" hidden><span>Density</span><input type="number" id="dens" min="0.01" max="25" step="0.01" style="width:100%"><output>g/cm³</output></label>
         <div id="massOut" class="note"></div>
-        <label class="tgl"><input type="checkbox" id="cogShow"> Show the centre of gravity</label>
+        <details class="lkmore" id="massMore"><summary>Size, surface and centre of gravity</summary><div id="massDetail" class="note"></div>
+        <label class="tgl"><input type="checkbox" id="cogShow"> Show the centre of gravity</label></details>
       </div>
       <div class="lk"><b>Exploded view</b>
         <label class="slider"><span>Spread</span><input type="range" id="expAt" min="0" max="100" value="0"><output id="expAtv">0%</output></label>
       </div>
+      <!-- the clash test, a step further in: one click opens it -->
+      <details class="lk lkmore" id="clashMore"><summary>Clashes</summary>
+        <div class="clashset"><label>Between <input id="clashA" placeholder="everything" title="A search set: a name, or kind:valve, tag:V-102, part:steel, area:CWA-1"></label><label>and <input id="clashB" placeholder="everything"></label><label>Ignore under <input id="clashTol" type="number" value="1" min="0" step="any"> cm³</label></div>
+        <button id="clashBtn" class="btn2 wide" style="margin-top:0">Run the clash test</button>
+        <div id="clashOut" class="note"></div>
+      </details>
     </div>
     <div id="look" class="vpanel" hidden role="dialog" aria-label="Rendering and colours">
       <div class="lkhead"><span>Rendering</span><span><button id="lkSummer" class="txt" title="The house style: a summer sky, a high sun, flat colour">Summer</button><button id="lookClose" aria-label="Close">✕</button></span></div>
       <div class="lk"><b>Finish</b><div class="seg" data-k="finish"></div></div>
       <div class="lk"><b>Light</b><div class="seg" data-k="light"></div></div>
       <div class="lk"><b>Background</b><div class="seg" data-k="backdrop"></div></div>
-      <div class="lk tg"><label><input type="checkbox" id="lkShadow"> Ground shadow</label><label class="slider" id="lkShadowRow"><span>Strength</span><input type="range" id="lkShadowK" min="5" max="70" step="1"><output id="lkShadowKv"></output></label><label><input type="checkbox" id="lkSelf"> Shadows on the model</label><label class="slider"><span>Sun around</span><input type="range" id="lkSunA" min="0" max="355" step="5"><output id="lkSunAv" title="Click to put the light back with the camera" style="cursor:pointer"></output></label><label class="slider"><span>Sun height</span><input type="range" id="lkSunH" min="10" max="90" step="5"><output id="lkSunHv"></output></label><label><input type="checkbox" id="lkGrid"> Grid and origin</label><label><input type="checkbox" id="lkEdges"> Edge lines</label></div>
+      <div class="lk tg"><label><input type="checkbox" id="lkShadow"> Ground shadow</label><label><input type="checkbox" id="lkGrid"> Grid and origin</label><label><input type="checkbox" id="lkEdges"> Edge lines</label>
+        <details class="lkmore" id="lkSunMore"><summary>Shadows and sun</summary><label class="slider" id="lkShadowRow"><span>Strength</span><input type="range" id="lkShadowK" min="5" max="70" step="1"><output id="lkShadowKv"></output></label><label><input type="checkbox" id="lkSelf"> Shadows on the model</label><label class="slider"><span>Sun around</span><input type="range" id="lkSunA" min="0" max="355" step="5"><output id="lkSunAv" title="Click to put the light back with the camera" style="cursor:pointer"></output></label><label class="slider"><span>Sun height</span><input type="range" id="lkSunH" min="10" max="90" step="5"><output id="lkSunHv"></output></label></details></div>
       <div class="lkhead sub"><span>Colours</span><span><button id="lkReset" class="txt">Reset</button></span></div>
       <div id="lkParts"></div>
       <div id="lkSwatches"></div>
-      <div id="lkSliders">
+      <details class="lkmore" id="lkMix"><summary>Mix your own colour</summary><div id="lkSliders">
         <label><span>Hue</span><input type="range" id="lkH" min="0" max="360" step="1"><output id="lkHv"></output></label>
         <label><span>Saturation</span><input type="range" id="lkS" min="0" max="100" step="1"><output id="lkSv"></output></label>
         <label><span>Lightness</span><input type="range" id="lkL" min="0" max="100" step="1"><output id="lkLv"></output></label>
-      </div>
+      </div></details>
     </div>
     <div id="inspector" class="vpanel" hidden role="dialog" aria-label="Inspector">
       <div class="lkhead"><span>Inspector</span><span><button id="inspBack" title="Back" aria-label="Back">←</button><button id="inspClose" aria-label="Close">✕</button></span></div>
