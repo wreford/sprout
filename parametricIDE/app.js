@@ -236,7 +236,7 @@ function treeNow() {
   const row = (key, ic, label, opts = {}) => {
     const it = items.get(key) || {}, cls = ["row", opts.cls || "", selected === key ? "sel" : "", it.rec && it.rec.rolled ? "rolled" : "", it.rec && it.rec.warn ? "warned" : ""].join(" ");
     const kids = opts.kids, open = kids && isOpen(key);
-    return `<div class="node${open ? " open" : ""}" role="treeitem"${kids ? ` aria-expanded="${open}"` : ""}><div class="${cls}" data-key="${esc(key)}"${it.rec ? ` data-fid="${it.rec.id}"` : ""} title="${esc(opts.title || "")}">` +
+    return `<div class="node${open ? " open" : ""}" role="treeitem"${kids ? ` aria-expanded="${open}"` : ""}><div class="${cls}" data-key="${esc(key)}"${it.rec ? ` data-fid="${it.rec.id}"` : ""} title="${esc(opts.title || label.replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, " ").trim())}">` +
       `<span class="tw">${kids ? (open ? "▾" : "▸") : ""}</span><span class="ic ic-${ic}">${icon(ic)}</span><span class="lb">${label}</span>${it.rec && it.rec.warn ? `<span class="wi" title="${esc(it.rec.warn)}">${ICONS.warn}</span>` : ""}${opts.after || ""}</div>` +
       (kids ? `<div class="kids">${kids}</div>` : "") + `</div>`;
   };
@@ -390,7 +390,10 @@ $("#treeIn").addEventListener("click", e => {
   const vpIt = items.get(r.dataset.key); if (vpIt && vpIt.viewpoint) { view.goViewpoint(vpIt.viewpoint); if (vpIt.viewpoint.note) toast(`${vpIt.viewpoint.title}: ${vpIt.viewpoint.note}`); }
   select(r.dataset.key);
 });
-$("#treeIn").addEventListener("dblclick", e => { const r = e.target.closest(".row"); if (!r) return; const it = items.get(r.dataset.key); if (it && it.rec && it.line && readFeature(editor.code.split("\n")[it.line - 1] || "")) { editFeature(it.line); return; } if (r.querySelector(".tw").textContent) toggleOpen(r.dataset.key); });
+$("#treeIn").addEventListener("mouseover", e => { const r = e.target.closest(".row"), it = r && items.get(r.dataset.key); if (it && it.comp && r.dataset.key !== treeHover) { treeHover = r.dataset.key; view.clearHighlight(); reselect(); view.tintBody(r.dataset.key, 0x5aa9e6); } });
+$("#treeIn").addEventListener("mouseleave", () => { if (treeHover) { treeHover = null; view.clearHighlight(); reselect(); } });
+let treeHover = null;
+$("#treeIn").addEventListener("dblclick", e => { const r = e.target.closest(".row"); if (!r) return; const it = items.get(r.dataset.key); if (it && it.comp) { view.zoomTo(r.dataset.key); return; } if (it && it.rec && it.line && readFeature(editor.code.split("\n")[it.line - 1] || "")) { editFeature(it.line); return; } if (r.querySelector(".tw").textContent) toggleOpen(r.dataset.key); });
 function toggleOpen(key) {
   if (shutFirst(key)) { opened.has(key) ? opened.delete(key) : opened.add(key); store.set("pide.opened", [...opened]); }
   else { closed.has(key) ? closed.delete(key) : closed.add(key); store.set("pide.closed", [...closed]); }
@@ -768,6 +771,8 @@ function estimatePanel() {
   // what the number rests on, weighted by the cost each part of it carries
   const rests = restsOn(e), SOURCE_COLOURS = { library: "#5aa9e6", "vendor quote": "#3fb8a6", historical: "#f2c14e", published: "#9b82d6", judgment: "#ef7f73", "not said": "#c9bfae" };
   $("#costRests").innerHTML = `<h5>What the number rests on</h5><div class="restbar">${rests.map(r => `<i style="width:${(r.share * 100).toFixed(2)}%;background:${SOURCE_COLOURS[r.source] || "#8a8a8a"}" title="${esc(r.source)}: ${Math.round(r.share * 100)}%"></i>`).join("")}</div>` + rests.map(r => `<span class="restkey"><i style="background:${SOURCE_COLOURS[r.source] || "#8a8a8a"}"></i>${esc(r.source)} ${Math.round(r.share * 100)}%</span>`).join("");
+  // U33: when nothing says where its numbers come from, say how to say it, instead of a bar that is all "not said"
+  if (rests.length === 1 && rests[0].source === "not said") $("#costRests").innerHTML = `<h5>What the number rests on</h5><p class="muted small">No price says where it comes from yet. Add one to a price, as <code>source : "vendor quote"</code> (or historical, published, judgment), and this shows how much of the total rests on each.</p>`;
   $("#costSpread").hidden = !sp && !estimatePanel.pending; $("#costTotalSays").textContent = sp || estimatePanel.pending ? "Total, on likely numbers" : "Total";
   if (!sp && estimatePanel.pending) $("#costSpread").innerHTML = `<p class="muted">Working out the spread: 5,000 runs of ${e.rows.length.toLocaleString("en-US")} lines…</p>`;
   if (sp) { const top = sp.swings.slice(0, 5), widest = Math.max(1, ...top.map(w => w.swing));
@@ -1442,6 +1447,7 @@ function writeBuild() {
     const b = partBlock(lines, pl), at = pm.at !== null ? pm.at : b.to; lines.splice(at, 0, "  " + cmd.line(name, v, f)); pm.line = at + 1;
   }
   editor.setCode(lines.join("\n")); rebuildSoon(120);
+  const shown = cmd.comp || cmd.top ? null : lines[pm.line - 1]; $("#pmCode").textContent = shown ? shown.trim() : ""; $("#pmCode").hidden = !shown;
 }
 function endBuild(ok) {
   if (!pm) return; const p = pm; pm = null; $("#pm").hidden = true; $("#tree").style.visibility = "";
@@ -1456,6 +1462,13 @@ $("#pmFields").addEventListener("input", e => {
   const k = e.target.dataset.k; if (!k || !pm) return;
   pm.values[k] = e.target.type === "checkbox" ? e.target.checked : e.target.type === "number" ? (e.target.value === "" ? 0 : +e.target.value) : e.target.value;
   showFields(); writeBuild();
+});
+$("#pmFields").addEventListener("focusin", e => { if (e.target.type === "number") e.target.select(); });
+$("#pmFields").addEventListener("keydown", e => {
+  if (e.target.type !== "number" || !(e.key === "ArrowUp" || e.key === "ArrowDown")) return;
+  // up and down step by 1, with Shift by 10, with Alt by 0.1
+  e.preventDefault(); const k = e.shiftKey ? 10 : e.altKey ? 0.1 : 1, v = (+e.target.value || 0) + (e.key === "ArrowUp" ? k : -k);
+  e.target.value = +v.toFixed(3); e.target.dispatchEvent(new Event("input", { bubbles: true }));
 });
 $("#pmFields").addEventListener("change", e => { if (e.target.tagName === "SELECT" && pm) { pm.values[e.target.dataset.k] = e.target.value; showFields(); writeBuild(); } });
 $("#pmOk").onclick = () => endBuild(true);
@@ -2636,12 +2649,18 @@ function help() {
   <tr><td><code>grid [2, 3, 40, 25]</code>, <code>ring [6, 30]</code></td><td>places for holes and copies: a grid of points (columns, rows, spacing across and up), and points evenly round a circle; both take <code>at : [x, y]</code>, and <code>hole</code> drills them all at once</td></tr>
   <tr><td><code>block [[0, 0, 0], [80, 20, 50]]</code>, <code>walls [from, to, 10]</code>, <code>bar [[0, 0], [80, 60], 20, 10]</code></td><td>ready-made solids: a block between two corners, four walls round it (open above and below), and a flat bar with round ends between two sketch points</td></tr>
   </table>
+  <p><a href="#" id="helpNew">What's new in Xtrůd</a></p>
   <h4>Keys</h4>
   <div class="keys"><span><kbd>G</kbd> walk in the model (<kbd>V</kbd> from behind or through the eyes, <kbd>Space</kbd> jump, <kbd>F</kbd> fly, <kbd>C</kbd> sink while flying, <kbd>E</kbd> use)</span><span>camera view: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk about, <kbd>Q</kbd> <kbd>E</kbd> turn it, <kbd>R</kbd> <kbd>F</kbd> raise and lower it</span><span><kbd>J</kbd> Gantt chart</span><span><kbd>C</kbd> estimate</span><span>right click: what to do with a part</span><span>middle click: turn about that point</span><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>/</kbd> comment lines</span><span><kbd>Ctrl</kbd> <kbd>D</kbd> copy a line down</span><span><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move lines</span><span><kbd>Ctrl</kbd> <kbd>G</kbd> go to a line</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> copy the view as an image</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit · <kbd>Shift</kbd> <kbd>F</kbd> fullscreen</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
-  $("#sheet").hidden = false; $("#sheetClose").focus();
+  // a box to find a word: rows that don't mention what is typed are hidden
+  $("#sheetBody").insertAdjacentHTML("afterbegin", `<input id="helpFind" type="search" placeholder="Find a word: shell, risk, calendar…" aria-label="Find in the help" style="width:100%;margin:0 0 10px;padding:7px 10px;border-radius:8px;border:1px solid #ccc;font:14px var(--sans)">`);
+  $("#helpNew").onclick = ev => { ev.preventDefault(); $("#sheet").hidden = true; whatsNew(true); };
+  $("#helpFind").oninput = e => { const q = e.target.value.trim().toLowerCase(); for (const tr of $("#sheetBody").querySelectorAll("table.api tr")) tr.hidden = !!q && !tr.textContent.toLowerCase().includes(q); };
+  $("#sheet").hidden = false; matchMedia("(pointer:fine)").matches ? $("#helpFind").focus() : $("#sheetClose").focus();
 }
 $("#bHelp").onclick = help;
+$("#errBar").addEventListener("click", () => { const l = broken ? broken.line : 0, out = !broken && model && model.features.find(f => f.failed); const n = l || (out && out.line); if (n) editor.goLine(n); });
 // phones: the less-used buttons live in a menu
 // ---- Import: an SVG or DXF drawing becomes a shape written into the code; an STL or OBJ mesh becomes a reference part
 // kept in this browser under the file's name (the code only names it).

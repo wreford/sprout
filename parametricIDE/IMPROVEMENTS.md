@@ -68,3 +68,20 @@ U23. While the geometry kernel loads, the view says so.
 U24. On a phone the wordmark is smaller, leaving the model list more room.
 U25. Disabled menu items look disabled.
 U26. Bigger and Smaller text sit side by side in the code menu.
+U27. Side panels stop above the animation timeline when it shows, so their last lines aren't hidden under it.
+U28. On a phone the PropertyManager is a sheet along the bottom of the view, above the status bar, so the model and
+     the face being built on stay in sight.
+U29. On a phone its fields sit in two columns, label above field.
+U30. A number field in the PropertyManager selects its value when it takes focus, to type over.
+U31. Up and down step a number by 1, with Shift by 10, with Alt by 0.1; the model follows.
+U32. The PropertyManager shows the line of Sprout it is writing, live: building teaches the language.
+U33. When no price says where it comes from, the estimate says how to say it instead of a bar that is all "not said".
+U34. A line of the estimate shows it can be clicked (it goes to its code).
+U35. The Gantt's tools wrap on a narrow screen instead of running off it.
+U36. A long row in the tree ends in an ellipsis and shows whole on hover.
+U37. Double-click a component in the tree: the view zooms to it.
+U38. Hovering a component's row in the tree lights it in the view.
+U39. Clicking the error bar goes to the line that went wrong.
+U40. The help has a box to find a word: rows that don't mention it are hidden.
+U41. The help links to What's new, so the card can be seen again.
+U42. On a phone the rebuild readout is cut with an ellipsis instead of crowding the status bar.

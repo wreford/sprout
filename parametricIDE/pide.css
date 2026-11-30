@@ -578,3 +578,22 @@ body.drawing3d #vp canvas{cursor:crosshair}
 /* U23: while the geometry kernel loads, the view says so instead of standing empty */
 body:not(.ready) #viewPane::after{content:"Loading the geometry kernel…";position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);font:600 14px var(--sans);color:#ffffffcc;background:#00000055;padding:8px 14px;border-radius:999px;pointer-events:none}
 #codeMenu button:disabled,#exportMenu button:disabled,#ctxMenu button:disabled{opacity:.42;cursor:default}#codeMenu button:disabled:hover{background:none}
+/* U27: side panels stop above the animation timeline when it shows */
+#viewPane.moving .vpanel{max-height:calc(100% - 160px)}
+/* U28, U29: on a phone the PropertyManager is a sheet along the bottom of the view, its fields in two columns */
+@media (max-width:600px){
+  #pm{left:6px;right:6px;top:auto;bottom:40px;width:auto;max-height:56%;background:#f9f9f9}
+  #pmFields{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+  #pm label.f{flex-direction:column;align-items:stretch;gap:2px;margin:3px 0}#pm label.f span{font-size:11px}
+  #pm label.f input[type=number],#pm label.f select,#pm label.f input[type=text]{width:100%!important}
+  #pm label.f:has(input[type=checkbox]){flex-direction:row;align-items:center}
+}
+#pmCode{display:block;margin:8px 0 0;padding:6px 8px;border-radius:6px;background:#0000000c;font:11.5px var(--mono,ui-monospace,monospace);white-space:pre-wrap;word-break:break-all;color:#333}
+/* U34: a line of the estimate shows it goes to its code */
+#costRows .crow{cursor:pointer;border-radius:6px}#costRows .crow:hover{background:#0000000a}
+/* U35: the Gantt's tools wrap on a narrow screen */
+#gantt .ghead{flex-wrap:wrap;row-gap:4px}
+/* U39: a long row in the tree is cut with an ellipsis and shown whole on hover */
+#treeIn .row .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#errBar.on{cursor:pointer}
+@media (max-width:600px){#sbPerf{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
