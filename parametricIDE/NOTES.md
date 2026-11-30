@@ -88,6 +88,13 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
 - **A character's width is measured in the code's own font.** It was measured in the page's, which is wider, so
   handles, line-end values and bracket marks sat further right the further along a line they were.
 
+## Style
+
+The owner's style guide (30 November): Hiroshi Nagai, and professional lo-fi. The default look is Summer: a deep blue
+sky fading to pale at the horizon, a high sun with hard shadows, flat poster colour (the Poster finish) and a faint
+still film grain. Work areas take a summer palette (water blue, coral, sun yellow, mint, lilac, orange). The earlier
+rule that the interface is grayscale gives way where the style guide calls for colour; the chrome stays quiet.
+
 ## Language
 
 Canadian English (the owner, 30 November): math, not maths; dollars, not pounds; aluminum; program; yard, not

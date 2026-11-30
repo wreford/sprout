@@ -75,11 +75,15 @@ export const FINISHES = {
   clay: { label: "Clay" },
   xray: { label: "X-ray" },
   blueprint: { label: "Blueprint" },
+  // flat colour with no shine, as in a city-pop poster
+  poster: { label: "Poster", roughness: 1, metalness: 0 },
 };
 const PRINT = { face: 0x2b5fa6, edge: 0xffffff, picked: 0x6fa3ec };
 // hemi: sky, ground, strength; key and fill: colour and strength; env: the reflection map's sky, horizon, ground and
 // the bright panels in it ([x, y, w, h] in 0..1 of the map)
 export const LIGHTS = {
+  // the house style (after Hiroshi Nagai): a high summer sun throwing hard shadows, a deep blue sky in everything
+  summer: { label: "Summer", hemi: [0x8fd0ff, 0xe2d3ad, 1.35], key: [0xfff3dc, 3.3], fill: [0x9fd4ff, 0.35], env: ["#1d58c4", "#a9e1f7", "#d9cfb4", [[0.48, 0.06, 0.05, 0.08]]], envStrength: 1 },
   studio: { label: "Studio", hemi: [0xffffff, 0x8090a0, 1.6], key: [0xffffff, 1.9], fill: [0xdfe8ff, 0.7], env: ["#ececec", "#cccccc", "#5f5f5f", [[0.1, 0.18, 0.16, 0.16], [0.55, 0.12, 0.22, 0.12], [0.8, 0.3, 0.08, 0.2]]], envStrength: 1 },
   daylight: { label: "Daylight", hemi: [0xcfe6ff, 0x8a7a5c, 1.4], key: [0xfff1d6, 2.6], fill: [0xa9c8ff, 0.5], env: ["#7fb2ec", "#e8f1fb", "#7b6a4f", [[0.3, 0.12, 0.05, 0.08]]], envStrength: 1.1 },
   sunset: { label: "Sunset", hemi: [0xffc29a, 0x4a3b5a, 1.1], key: [0xffa060, 2.8], fill: [0x8090ff, 0.6], env: ["#ffb27a", "#ff8c66", "#3d2f4a", [[0.15, 0.42, 0.12, 0.06]]], envStrength: 1.2 },
@@ -90,6 +94,7 @@ export const LIGHTS = {
   warehouse: { label: "Warehouse", hemi: [0xf2f5ff, 0x4a4d52, 1.2], key: [0xf7fbff, 1.9], fill: [0xcfd8e8, 0.6], env: ["#7b8088", "#666a71", "#3c3f44", [[0.04, 0.05, 0.17, 0.05], [0.28, 0.05, 0.17, 0.05], [0.52, 0.05, 0.17, 0.05], [0.76, 0.05, 0.17, 0.05], [0.04, 0.2, 0.17, 0.05], [0.28, 0.2, 0.17, 0.05], [0.52, 0.2, 0.17, 0.05], [0.76, 0.2, 0.17, 0.05]]], envStrength: 1.4 },
 };
 export const BACKDROPS = {
+  summer: { label: "Summer sky", css: "linear-gradient(180deg,#1b54c0 0%,#2f7fdb 34%,#79c3ef 66%,#d9f0f4 88%,#f4efe2 100%)" },
   studio: { label: "Studio", css: "" },
   white: { label: "White", css: "#ffffff" },
   dark: { label: "Dark", css: "radial-gradient(120% 90% at 50% 30%,#353535 0%,#191919 60%,#0e0e0e 100%)" },
@@ -120,6 +125,7 @@ export function paintBackdrop(ctx, w, h, name) {
   if (name === "white") ctx.fillStyle = "#ffffff";
   else if (name === "dark") { const r = ctx.createRadialGradient(w / 2, h * 0.3, 0, w / 2, h * 0.3, Math.max(w, h) * 0.75); r.addColorStop(0, "#353535"); r.addColorStop(0.6, "#191919"); r.addColorStop(1, "#0e0e0e"); ctx.fillStyle = r; }
   else if (name === "sunset") ctx.fillStyle = g([0, "#ffe0b8"], [0.45, "#f6a77e"], [1, "#7b5a86"]);
+  else if (name === "summer") ctx.fillStyle = g([0, "#1b54c0"], [0.34, "#2f7fdb"], [0.66, "#79c3ef"], [0.88, "#d9f0f4"], [1, "#f4efe2"]);
   else if (name === "blueprint") ctx.fillStyle = "#173e75";
   else if (name === "night") { const r = ctx.createRadialGradient(w / 2, h, 0, w / 2, h, Math.max(w, h) * 0.95); r.addColorStop(0, "#3b3a6a"); r.addColorStop(0.45, "#1a1f45"); r.addColorStop(1, "#070a1c"); ctx.fillStyle = r; }
   else ctx.fillStyle = g([0, "#f5f5f5"], [0.55, "#e3e3e3"], [1, "#bdbdbd"]);
@@ -645,6 +651,7 @@ export class Viewport {
     this.scene.environment = L.finish === "cad" || L.finish === "blueprint" ? null : (this.envs[L.light] = this.envs[L.light] || envMap(this.renderer, rig.env));
     this.scene.environmentIntensity = rig.envStrength;
     this.el.parentElement.style.background = (BACKDROPS[L.backdrop] || BACKDROPS.studio).css;
+    this.el.parentElement.classList.toggle("grain", !!L.grain);   // lo-fi: a faint film grain over the picture
     this.el.parentElement.classList.toggle("darkBg", L.backdrop === "dark" || L.backdrop === "night" || L.backdrop === "blueprint");
     this.grid.visible = L.grid; this.origin.visible = L.grid;
     // the sun. As drawn by default the key light rides with the camera and the sun only casts the ground's shadow. Give

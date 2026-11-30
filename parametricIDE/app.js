@@ -1115,7 +1115,9 @@ function setLook(o) {
   view.setLook(o); store.set("pide.look", view.look); lookControls();
 }
 // looks that go together, for Surprise me
+const SUMMER = { finish: "poster", light: "summer", backdrop: "summer", shadow: true, grain: true };
 const LOOKS = [
+  ["Summer", SUMMER],
   ["Showroom", { finish: "gloss", light: "studio", backdrop: "studio", shadow: true }],
   ["Gallery", { finish: "satin", light: "daylight", backdrop: "white", shadow: true }],
   ["Machined", { finish: "metal", light: "dramatic", backdrop: "dark", shadow: false }],
@@ -1127,6 +1129,7 @@ const LOOKS = [
   ["Ghost", { finish: "xray", light: "studio", backdrop: "dark", shadow: false }],
 ];
 let lastLook = -1;
+$("#lkSummer").onclick = () => { setLook({ ...SUMMER }); toast("Summer: the house style"); };
 $("#lkSurprise").onclick = () => { let i; do { i = Math.floor(Math.random() * LOOKS.length); } while (i === lastLook); lastLook = i; setLook({ ...LOOKS[i][1] }); toast(LOOKS[i][0]); };
 for (const seg of document.querySelectorAll("#look .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b) setLook({ [seg.dataset.k]: b.dataset.id }); };
 $("#lkShadow").onchange = () => setLook({ shadow: $("#lkShadow").checked });
@@ -1737,7 +1740,8 @@ function explode() {
 }
 $("#expAt").oninput = () => { spread = +$("#expAt").value / 100; $("#expAtv").textContent = Math.round(spread * 100) + "%"; explode(); };
 $("#lookClose").onclick = () => toggleLook(false);
-view.setLook(store.get("pide.look", {}));
+// the house style is the default look: a summer sky, a high sun and flat poster colour, with a little film grain
+view.setLook(store.get("pide.look", SUMMER));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
 function inset() { const t = $("#tree"), l = [$("#look"), $("#shoot"), $("#inspect"), $("#plan"), $("#estimate")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
