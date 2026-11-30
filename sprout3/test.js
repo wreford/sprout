@@ -614,6 +614,13 @@ ok("solve", val("[x | x * x] solve [2, from : 0, to : 10]").startsWith("1.41421"
   ok("misses: text compares with text, and has <= and >=", val('"b" <= "c"') === "true" && val('"b" >= "c"') === "false" && /isn't text/.test(said('result : "a" < 3')));
   ok("misses: an operator ending a line is a lint", /\+ ends the line with nothing on its right/.test(said("result : 1 +")));
 }
+// standard words: the rest of the usual maths, and words that no longer stop a program
+{
+  ok("words: asin, acos, log10, log2 and trunc", val("1 asin * 2") === val("pi") && val("1 acos") === "0" && val("1000 log10") === "3" && val("8 log2") === "3" && val("-2.5 trunc") === "-2" && val("-2.5 floor") === "-3");
+  ok("words: to with an endless end gives false, not a hang", val("1 to (1 / 0)") === "false");
+  ok("words: solve with a cell that gives no number gives false, not an error", val('[x | "a"] solve [2, from : 0, to : 3]') === "false");
+  ok("words: a list word given something else isn't a crash", val("[1, 2] zip 0") === "[]" && val("[1, 2] weighted-mean 0") === "false" && val("[[0, 0], 5, [10, 100]] interpolate 5") === "50");
+}
 // the game layer: a start that isn't a record, frames that aren't there, a draw that isn't a cell
 {
   const throwsWith = (f, pattern) => { try { f(); return false; } catch (e) { return pattern.test(e.message); } };
