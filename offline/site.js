@@ -90,8 +90,8 @@ export const README = when => `TaskIAP, to take away (${when})
 =====================================
 
 Open "START HERE.html" (or index.html). Everything runs in your browser: the journal and its search, the Bootcamp,
-Xtrůd (CAD, schedule, estimate, GIS, BIM) and the planning room. Nothing is sent anywhere, except
-the plan a planning room passes between the phones in it. The games and experiments
+Xtrůd (CAD, schedule, estimate, GIS, BIM) and the planning room. Nothing is sent anywhere, except that
+phones joining a planning room over the internet find it through a public mailbox (below). The games and experiments
 aren't in this copy; their links go to taskiap.com.
 
 Your work (models, planning rooms, Bootcamp progress) is kept in this browser, for this folder. Move the folder and
