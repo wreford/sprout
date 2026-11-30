@@ -230,6 +230,22 @@ Limits found, and what each asks for:
    and estimate buttons. A schedule CSV (its heading names tasks or activities) still goes to the schedule import.
    Stress: a 20,000-row survey CSV on Northshore 1 reads in 1.4 s, once; rebuilds after are unchanged (0.3 s).
    Not yet: pictures as textures, STEP geometry, outside files in TRACE's fingerprints.
+9. BASIS parts (parts-library.js; code menu, Library parts): std-valves rev C, std-steel rev B, std-equipment rev A,
+   illustrative only. Adding one copies it in with `source : "library: std-valves rev C, gate-valve"` (in its own file
+   in a folder model). A copy from an older revision is flagged in the tree (⚑ superseded) and the panel, with whether
+   it was edited here (older revisions are kept to tell); Update shows the line-by-line difference first and keeps the
+   copy's name. Nothing updates by itself.
+
+## Building (the owner, 30 November: "the creation tools are lacking; make it much easier to build things")
+
+Click a face, then a command (or right-click the face: Boss-Extrude from this face, Cut into this face, Hole here,
+New part on this face). The PropertyManager takes the tree's place with the command's settings (shape, sizes, depth,
+through all, position from the click, reverse); the feature is written into the right part's code and rebuilt as you
+type, so what you see is what OK keeps, and Cancel (Esc) leaves the code as it was. Where it goes comes from the face:
+its plane (top, front, side), its offset, and which way is out, so a boss stands out of any face and a cut goes into
+it. With no face picked it goes on top of the selected (or last) part. Fillet and chamfer pick edges by kind; linear
+and circular patterns repeat the part's last boss, cut or hole. New Part writes a part and, in an assembly, a component
+set out where the face was clicked. The Sketch and Assembly tabs still write their snippets at the cursor.
 
 ## Style
 

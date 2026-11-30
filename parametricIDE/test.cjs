@@ -225,7 +225,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const out = { items, shown, hidden: document.querySelector("#codeMenu").hidden, size, font, off, opened: PIDE.model.parts[0].name + " " + Math.round(PIDE.model.parts[0].volume) };
       PIDE.setCode(code); localStorage.removeItem("pide.code.hinge"); localStorage.removeItem("pide.textSize"); return out;
     });
-    ok(menu.items === "copy,save,open,ace,rename,unrename,split,join,history,change,git,github,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
+    ok(menu.items === "copy,save,open,ace,rename,unrename,split,join,history,library,change,git,github,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
     ok(commented === "-- " + was && back === was && copy[0] === was && copy[1] === was && moved[0] === below && moved[1] === was, "editing keys: Ctrl+/ comments a line and uncomments it, Ctrl+D copies it down, Alt+Down moves it");
     ok(typed === "spare : rect [1, 2]" && closed[0] === "spare : rect [1, 2]" && closed[1] && pair === "spare : rect [1, 2] + (circle 3)", "editing keys: a bracket brings its partner, and typing the partner steps over it");
   }
@@ -1043,6 +1043,39 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(outside.cell === "survey-points 3 rows × 3 columns" && outside.vals.join() === "3,182.5" && /two things are called survey-points: the file data\/survey-points\.csv/.test(outside.clash) && outside.ratio === 2 && /read-only data/.test(outside.loss) && /Not carried across/.test(outside.asked) && /note\) stays text/.test(outside.asked) && outside.after.join() === "3,182.5" && outside.left === "images/logo.png",
     `outside files: a CSV answers by its bare name (${outside.vals.join(", ")}), a picture its aspect (${outside.ratio}); a clash is loud; each says what it can't do; Convert to Sprout lists what it leaves behind and the name reads the same after`);
+  // BASIS parts: a library part copied in with its revision; an older copy flagged in the tree and the panel; updating
+  // shows the difference first and keeps the copy's name; a second copy gets a free name
+  const parts = await page.evaluate(async () => {
+    const ask = window.confirm; let asked = ""; window.confirm = q => { asked = q; return true; }; const sl = ms => new Promise(r => setTimeout(r, ms));
+    PIDE.setCode('iso : part "Old Valve"\n  colour : #b8432f\n  body : extrude [circle 230, 520]\n  kind : "valve"\n  price : per-piece [7500, low : 5500, high : 11000, source : "library"]\n  source : "library: std-valves rev B, gate-valve"\nplant : assembly "Plant"\n  v1 : add iso\n  g : fixed v1\n'); await sl(400);
+    const before = PIDE.libraryCopies().map(c => `${c.name} ${c.rev}>${c.latest} ${c.superseded} ${c.edited}`).join(), flag = document.querySelectorAll("#treeIn small.is.old").length;
+    const added = PIDE.addLibraryPart("std-valves", "check-valve"); await sl(400);
+    const diff = PIDE.updateLibraryPart(PIDE.libraryCopies().find(c => c.superseded).line); await sl(400);
+    const after = PIDE.libraryCopies().map(c => `${c.name} ${c.rev} ${c.superseded}`).join(), kept = /^iso : part "Gate Valve/m.test(PIDE.code), notes = PIDE.model.notes.length;
+    window.confirm = ask; localStorage.removeItem("pide.code.blank"); return { before, flag, added, diff: (diff || []).length, asked, after, kept, broken: !!PIDE.broken, notes };
+  });
+  ok(parts.before === "iso B>C true true" && parts.flag === 1 && parts.added === "check-valve" && parts.diff > 0 && /edited in this model/.test(parts.asked) && /check-valve C false/.test(parts.after) && /iso C false/.test(parts.after) && parts.kept && !parts.broken,
+    `BASIS parts: a copy from std-valves rev B flagged as superseded (and as edited here); a library part copied in with its revision; updating to rev C shows ${parts.diff} changed lines first and keeps the name`);
+  // building as SolidWorks has it: a face picked, a command, its settings in the PropertyManager written live; a boss
+  // stands out of whichever face it is on, a cut goes into it; Cancel leaves the code as it was; New Part makes a part
+  const build = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms));
+    PIDE.setCode('block : part "Block"\n  body : extrude [rect [100, 60], 40]\n'); await sl(400);
+    const vol = () => Math.round(PIDE.model.parts[0].volume), hit = (pt, n) => ({ body: { partIndex: 0, comp: null }, local: { point: pt, normal: n }, point: { toArray: () => pt } });
+    const run = async (kind, pt, n, set) => { PIDE.startBuild(kind, pt && hit(pt, n)); for (const [k, v] of Object.entries(set || {})) { const el = document.querySelector(`#pmFields input[data-k="${k}"], #pmFields select[data-k="${k}"]`); if (el.type === "checkbox") el.checked = v; else el.value = v; el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true })); } await sl(400); PIDE.endBuild(true); await sl(400); return vol(); };
+    const v = [vol()];
+    v.push(await run("extrude", [0, 40, 0], [0, 1, 0], { w: 10, h: 10, depth: 5 }));
+    v.push(await run("extrude", [0, 20, -30], [0, 0, -1], { w: 10, h: 10, depth: 5 }));
+    v.push(await run("cut", [30, 0, 10], [0, -1, 0], { shape: "rect", w: 10, h: 10, through: false, depth: 5 }));
+    v.push(await run("hole", [-30, 40, 0], [0, 1, 0], { d: 10 }));
+    v.push(await run("lpattern", null, null, { count: 2, gap: 20 }));
+    const code = PIDE.code; PIDE.startBuild("extrude"); await sl(300); const preview = PIDE.code !== code; PIDE.endBuild(false); await sl(300); const cancelled = PIDE.code === code;
+    PIDE.startBuild("part"); await sl(300); PIDE.endBuild(true); await sl(400); const parts = PIDE.model.parts.length;
+    localStorage.removeItem("pide.code.blank"); return { v, preview, cancelled, parts, broken: !!PIDE.broken };
+  });
+  const d = build.v.map((x, i) => i ? x - build.v[i - 1] : 0);
+  ok(d[1] === 500 && d[2] === 500 && d[3] === -500 && d[4] < -3000 && d[5] < -3000 && build.preview && build.cancelled && build.parts === 2 && !build.broken,
+    `building from a face: a boss on the top and the back stands out (+500 mm³ each), a cut into the bottom goes in (-500), a hole and its pattern go through; the PropertyManager writes live and Cancel undoes; New Part makes a part`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));

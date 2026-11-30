@@ -502,7 +502,7 @@ export function buildSprout(src, api0) {
     const from = api.mark ? api.mark() : null, keyed = from && !entry.reference ? partKey(entry, color, from) : null, kept = keyed && api.kept(keyed.key);
     if (kept) {
       api.reuse(P, kept); for (const s of keyed.shapes) usedShapes.add(s); hints.push(...kept.hints);
-      for (const k of ["kind", "tag", "spec", "saysLine", "price"]) if (kept.says && kept.says[k] !== undefined) P[k] = kept.says[k];
+      for (const k of ["kind", "tag", "spec", "saysLine", "price", "source", "sourceLine"]) if (kept.says && kept.says[k] !== undefined) P[k] = kept.says[k];
       continue;
     }
     const hintsFrom = hints.length;
@@ -516,6 +516,8 @@ export function buildSprout(src, api0) {
       const fline = entry.lines.get(fname) || partLine;
       // what the part is, beside its shape: a kind ("valve"), a tag ("V-102") and a specification (a record of ratings)
       if ((fname === "kind" || fname === "tag") && typeof v === "string") { P[fname] = v; P.saysLine = P.saysLine || fline; continue; }
+      // where a library part came from (BASIS): "library: std-valves rev C, gate-valve"
+      if (fname === "source" && typeof v === "string") { P.source = v; P.sourceLine = fline; continue; }
       if (fname === "spec" && !field(v, "feature") && plain(v)) { P.spec = plain(v); P.saysLine = P.saysLine || fline; continue; }
       if (fname === "price" || (field(v, "rate") !== undefined && field(v, "unit") !== undefined)) {
         const rate = field(v, "rate"), unit = field(v, "unit"), density = field(v, "density"), thick = field(v, "thickness"), count = field(v, "count");

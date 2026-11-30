@@ -127,6 +127,12 @@
         <label><span>Lightness</span><input type="range" id="lkL" min="0" max="100" step="1"><output id="lkLv"></output></label>
       </div>
     </div>
+    <div id="library" class="vpanel" hidden role="dialog" aria-label="Library parts">
+      <div class="lkhead"><span>Library parts</span><span><button id="libClose" aria-label="Close">✕</button></span></div>
+      <p class="muted">Adding a part copies it into the model with its library and revision. Nothing updates by itself: a copy from an older revision is flagged, and updating shows the difference first.</p>
+      <div id="libMine"></div>
+      <div id="libAll"></div>
+    </div>
     <div id="history" class="vpanel" hidden role="dialog" aria-label="History">
       <div class="lkhead"><span>History</span><span><button id="histClose" aria-label="Close">✕</button></span></div>
       <p id="histChain" class="muted"></p>
@@ -173,6 +179,7 @@
       <button id="shStill" class="btn2 main wide">Render image</button>
       <div id="shProg" hidden><i></i><span></span></div>
     </div>
+    <aside id="pm" hidden aria-label="PropertyManager"><div class="pmhead"><b id="pmTitle"></b><span><button id="pmOk" class="ok" title="OK (Enter)">✓</button><button id="pmCancel" title="Cancel (Esc)">✕</button></span></div><p id="pmWhere" class="muted"></p><div id="pmFields"></div><p id="pmNote" class="muted"></p></aside>
     <aside id="tree" aria-label="FeatureManager design tree">
       <div class="treehead"><span>FeatureManager</span><button id="treeCollapse" title="Collapse all" aria-label="Collapse all">⊟</button></div>
       <input id="treeJump" type="search" placeholder="Go to a name…" aria-label="Type a name to jump to it" autocomplete="off" spellcheck="false" list="treeNames"><datalist id="treeNames"></datalist>
@@ -185,7 +192,7 @@
 </main>
 <div id="ctxMenu" hidden role="menu"></div>
 <div id="exportMenu" hidden role="menu"><button data-do="stl">STL of the whole model</button><button data-do="parts">STL of each part (zip)</button><button data-do="obj">OBJ with colours (zip)</button><button data-do="usdz">USDZ: real AR on an iPhone</button><button data-do="png">Picture of the view (PNG)</button><button data-do="numbers">The numbers, as Sprout</button><button data-do="sprout">Everything worked out, as Sprout</button><button data-do="summary">Copy a summary in words</button></div>
-<div id="codeMenu" hidden role="menu"><button data-do="copy">Copy the code</button><button data-do="save">Save as a .sp file</button><button data-do="open">Open a .sp or .ace file</button><button data-do="ace">Save as .ace (the model folder)</button><button data-do="rename">Rename a name…</button><button data-do="unrename">Undo the rename</button><button data-do="split">Split into files</button><button data-do="join">Join into one file</button><button data-do="history">History (every save)…</button><button data-do="change">Record a change…</button><button data-do="git">Export for git (zip)</button><button data-do="github" disabled title="Not built yet: use Export for git">Commit to GitHub (coming)</button><button data-do="bigger">Bigger text</button><button data-do="smaller">Smaller text</button></div>
+<div id="codeMenu" hidden role="menu"><button data-do="copy">Copy the code</button><button data-do="save">Save as a .sp file</button><button data-do="open">Open a .sp or .ace file</button><button data-do="ace">Save as .ace (the model folder)</button><button data-do="rename">Rename a name…</button><button data-do="unrename">Undo the rename</button><button data-do="split">Split into files</button><button data-do="join">Join into one file</button><button data-do="history">History (every save)…</button><button data-do="library">Library parts…</button><button data-do="change">Record a change…</button><button data-do="git">Export for git (zip)</button><button data-do="github" disabled title="Not built yet: use Export for git">Commit to GitHub (coming)</button><button data-do="bigger">Bigger text</button><button data-do="smaller">Smaller text</button></div>
 <input type="file" id="codeFile" accept=".sp,.ace,.txt,text/plain" hidden>
 <input type="file" id="importFile" accept=".svg,.dxf,.stl,.obj,.xer,.json" hidden>
 <div id="tip"></div>

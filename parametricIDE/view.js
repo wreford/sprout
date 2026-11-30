@@ -956,7 +956,9 @@ export class Viewport {
     if (snap) hit.point = snap;
     const body = hit.object.userData.body, run = body.mesh.runs.find(x => hit.faceIndex >= x.from && hit.faceIndex < x.to);
     const normal = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : null;
-    return { body, rec: run && run.rec, point: hit.point, snapped: !!snap, normal };
+    // the same point and normal in the part's own coordinates, for features made on the face clicked
+    const inv = hit.object.matrixWorld.clone().invert(), local = { point: hit.point.clone().applyMatrix4(inv).toArray(), normal: hit.face ? hit.face.normal.toArray() : null };
+    return { body, rec: run && run.rec, point: hit.point, snapped: !!snap, normal, local };
   }
   // what is under a point on the screen, as the walker sees it
   walkPick(x, y) {
