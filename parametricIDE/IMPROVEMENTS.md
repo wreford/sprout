@@ -406,3 +406,118 @@ The accountability features are toned down to what's useful, in plain words.
   - "Critical" instead of "holds the finish", with no pulsing banner.
   - Shorter round instructions, and no awards.
   - The comments written back to the Sprout say "committed in planning", and the Gantt still reads the old wording.
+
+### The planning room: a hundred more
+Bold features each have a switch (⌘ → Bold features…), all on to start, remembered in the browser: the assistant, the gauge, contention heat, fist of five, crew check-in, takt, fog in the pull, confetti, and reactions on cards. Auto-advance is off to start.
+
+**The board (1–20)**
+1. Cards glide to their new place when the plan changes.
+2. The date axis stays at the top as the board scrolls.
+3. The lane labels stay at the left.
+4. Weekends and holidays are shaded.
+5. Month names on the axis.
+6. The critical path is drawn as one dashed red line through its cards.
+7. Hover or select a card to see arrows from what it waits for, and to what waits for it.
+8. Near-critical work (float of 5 or less) has an amber edge.
+9. A dashed ghost shows where each piece of work was when the room opened.
+10. Badges show how far each piece has moved (+3d, −2d).
+11. Milestones count the working days to their due date, and the verdict gives the buffer.
+12. Fit button (and 0).
+13. Cards show owner, cost and risk (⚠ with the chance), plus a note mark.
+14. The today line has a label.
+15. Cards go compact when the board is crowded.
+16. A welcome panel with a big QR code while nobody's in.
+17. Presenter mode (P): the board alone, larger.
+18. Lanes fold and unfold, singly or all.
+19. A lane lights up when its trade changes something.
+20. ✓ on a lane when everyone in that trade is ready.
+
+**Running the session (21–40)**
+21. Clock presets (1, 3, 5, 10, 15 minutes).
+22. The clock on every phone.
+23. Auto-advance when everyone's ready.
+24. Nudge: the phones that aren't ready buzz.
+25. Spotlight a card on every phone.
+26. Freeze edits while the room talks.
+27. Facilitator's notes on any card, which go back to Xtrůd as comments.
+28. The latest changes, live.
+29. Remove a player.
+30. Rename the session.
+31. Pause the room, with the round clock stopped.
+32. This round's changes.
+33. Redo (Shift+U, Ctrl+Y).
+34. A command palette with every action (Ctrl+K).
+35. Arrow keys move between cards, Enter opens one, Space spotlights it.
+36. The join code big (Q).
+37. A chime and a flash when everyone's ready.
+38. Hands up, in a queue.
+39. Each round's time, live and kept.
+40. If drawing ever fails, the room says so and stays saved.
+
+**The phone (41–60)**
+41. Swipe right to commit, left for not yet.
+42. Hold − or + to keep counting.
+43. Why a duration changed (crew, access, weather…), which goes back to Xtrůd.
+44. Suggestions for each kind of constraint.
+45. Your work on a strip across the plan.
+46. A note when someone else changes your work.
+47. Says hello again when the phone wakes.
+48. Changes queue while the link is down.
+49. Dark when the phone is.
+50. React to a piece of work, and the reaction rises from its card.
+51. At the end: what you committed to, and the constraints you own.
+52. A calendar file of your work.
+53. Screen readers hear the round change.
+54. How many are ready, on the button.
+55. The spotlighted card at the top.
+56. Paused and frozen banners.
+57. ✋ hand up.
+58. A tiny buzz when a change is sent.
+59. When constraints must clear, as "in 9 days".
+60. Find your work when there's a lot of it.
+
+**Planning smarts (61–80)**
+61. Against where it started, by trade.
+62. Criticality from the Monte Carlo: how often each piece drove the finish.
+63. The assistant: the fewest people added, best value first, to make a late milestone.
+64. Apply it in one step (undoable).
+65. Try it: changes you can keep or discard.
+66. Checks for loose ends.
+67. Crews over their limit, with what could move within its float.
+68. Make-ready: constraints by the week they must clear.
+69. This week's and next week's work, with what's committed.
+70. Why work wasn't done, as a chart across sessions.
+71. An 80% target line on percent plan complete.
+72. How the finish could land, as a histogram with P50, P80 and the due date.
+73. Constraints overdue, or due in so many days.
+74. Free float in the card's story.
+75. Takt: each trade's pace across areas, and the crew to keep it.
+76. Fist of five on a spotlighted card.
+77. Contention heat.
+78. The on-time gauge.
+79. Crew check-in.
+80. Non-working days edited in the room.
+
+**With Xtrůd (81–90)**
+81. The schedule comes through this browser's storage, so the link stays short.
+82. A picture of the model in the room's header and room list.
+83. Show in Xtrůd: the components a piece of work installs, lit, framed, and the rest see-through.
+84. Each piece's cost from the estimate.
+85. Its risks, with their chance and owner.
+86. Added crew time over the owner's approval limit names who approves.
+87. Moved due dates go back into the milestones.
+88. Planning sessions on the Owners screen.
+89. Plan together on the Owners screen.
+90. The project's phase in the room.
+
+**Underneath (91–100)**
+91. Save a room to a file.
+92. Open it on any computer.
+93. Rename rooms.
+94. An update identical to the last isn't sent again.
+95. Email a summary.
+96. Watch links: phones that only watch.
+97. A saved tick.
+98. Tests.
+99. Help on the phone for each round.
+100. The Bold panel.

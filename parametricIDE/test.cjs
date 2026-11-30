@@ -1328,6 +1328,29 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `owners: the warehouse is at Planning with its checks met and all ${acc.items} items owned; walls-on is over its owner's limit and goes to the project manager; approving Planning moves it to Construction`);
   ok(acc.qsMissing === 0 && acc.qsItems >= 7 && acc.qsAt === "Concept", `and a QuickStart bridge comes with an owner for all ${acc.qsItems} items, at Concept`);
 
+  // the planning room's newer parts, on the demo with its handover pulled in so it is late: the assistant makes the date
+  // (and undo and redo move between the two), Try it is discarded cleanly, spotlight, freeze, the board's extras, the
+  // palette, a bold feature switched off, the due date carried back to Xtrůd, and a calendar file of commitments
+  await page.goto(BASE + "plan.html#demo"); await page.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 15000 });
+  const room100 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), H = TASKIAP.host, out = {};
+    Object.assign(TASKIAP.prefs, { view: "time", group: "trade", ahead: false, zoom: 1, collapsed: {} }); const ms = H.packet.acts.find(a => a.n === "handover"); ms.dueWas = ms.due; ms.due = ms.es - 6; TASKIAP.act("next"); TASKIAP.act("next"); await sl(700);
+    out.late = TASKIAP.work().milestones.find(m => m.n === "handover").late; out.assist = !!document.querySelector(".assist [data-h=applyassist]");
+    TASKIAP.act("applyassist"); await sl(200); out.after = TASKIAP.work().milestones.find(m => m.n === "handover").late;
+    TASKIAP.undo(); out.undone = TASKIAP.work().milestones.find(m => m.n === "handover").late; TASKIAP.redo(); out.redone = TASKIAP.work().milestones.find(m => m.n === "handover").late;
+    TASKIAP.act("try"); H.acts.cure = { days: 20 }; TASKIAP.act("discard"); out.discarded = !H.acts.cure || H.acts.cure.days == null;
+    TASKIAP.spotlight("erect-steel"); TASKIAP.act("lock"); await sl(700); out.spot = !!document.querySelector(".spot") && !!document.querySelector(".card.spot"); out.locked = !!document.querySelector(".lockbar"); TASKIAP.act("lock"); TASKIAP.act("unspot");
+    out.board = { crit: document.querySelectorAll("svg.critline path").length, off: document.querySelectorAll(".offdays i").length, months: document.querySelectorAll(".axis .mo").length, ghost: document.querySelectorAll(".ghost").length, gauge: !!document.querySelector(".gauge") };
+    TASKIAP.prefs.bold.gauge = false; TASKIAP.act("fit"); await sl(300); out.gaugeOff = !document.querySelector(".gauge"); TASKIAP.prefs.bold.gauge = true;
+    TASKIAP.act("palette"); await sl(100); out.palette = document.querySelectorAll(".palitem").length; document.querySelector(".sheet").remove();
+    out.due = TASKIAP.resultForXtrud().acts.handover && TASKIAP.resultForXtrud().acts.handover.due === ms.due;
+    const S = await import("./plan-smart.js"); out.ics = /BEGIN:VEVENT[\s\S]*SUMMARY:erect-steel[\s\S]*END:VCALENDAR/.test(S.ics("Demo", [{ n: "erect-steel", c: "ironworkers", es: 20949, ef: 20966 }]));
+    for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.room.")) localStorage.removeItem(k); return out; });
+  ok(room100.late > 0 && room100.assist && room100.after === 0 && room100.undone === room100.late && room100.redone === 0 && room100.discarded && room100.spot && room100.locked,
+    `planning room: the assistant made a ${room100.late}-day-late handover on time, undo and redo moved between the two, Try it discarded cleanly, spotlight and freeze showed`);
+  ok(room100.board.crit > 0 && room100.board.off > 0 && room100.board.months > 0 && room100.board.ghost > 0 && room100.board.gauge && room100.gaugeOff && room100.palette > 30 && room100.due && room100.ics,
+    `and the board drew the critical-path line, shaded weekends, months and where work came in; the gauge switched off; the palette has ${room100.palette} actions; the moved due date goes back to Xtrůd; and commitments make a calendar file`);
+  await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
+
   // the site to take away: the offline bundles are as new as their sources (run tools/offline/build.mjs when not),
   // and the download page builds a zip of the main site that carries them, and none of the experiments
   { const fs = require("fs"), crypto = require("crypto"), root = path.resolve(__dirname, ".."), m = JSON.parse(fs.readFileSync(path.join(root, "offline/manifest.json"), "utf8"));

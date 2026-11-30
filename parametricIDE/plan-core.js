@@ -108,17 +108,20 @@ export function chances(acts, gates, start, cal, runs = 400, seed = 7) {
     for (const [p, type, lag] of a.l || []) { if (gate.has(p)) { e = Math.max(e, cal.index(cal.next(gate.get(p).by + 1)) - base); continue; } if (!ix.has(p)) continue; LP.push(ix.get(p)); LT.push({ SS: 1, FF: 2, SF: 3 }[type] || 0); LL.push(lag || 0); }
     E0[i] = e; from.push(LP.length); });
   const ms = order.map((nm, i) => [nm, i]).filter(([nm]) => by.get(nm).m && by.get(nm).due != null), made = new Map(ms.map(([nm]) => [nm, 0])), fin = new Float64Array(runs), ES = new Int32Array(n), EF = new Int32Array(n);
+  const DRV = new Int32Array(n), CRIT = new Float64Array(n);   // which predecessor set each start, and how often each piece drove the finish
   for (let r = 0; r < runs; r++) {
     let last = 0;
     for (let i = 0; i < n; i++) {
       const d = M[i] ? 0 : Math.max(1, Math.round(tri(F[i], D0[i], S[i]))); let es = E0[i];
-      for (let k = from[i]; k < from[i + 1]; k++) { const q = LP[k], t = LT[k], lg = LL[k]; const v = t === 1 ? ES[q] + lg : t === 2 ? EF[q] + lg - d + 1 : t === 3 ? ES[q] + lg - d + 1 : EF[q] + lg + 1; if (v > es) es = v; }
+      DRV[i] = -1; for (let k = from[i]; k < from[i + 1]; k++) { const q = LP[k], t = LT[k], lg = LL[k]; const v = t === 1 ? ES[q] + lg : t === 2 ? EF[q] + lg - d + 1 : t === 3 ? ES[q] + lg - d + 1 : EF[q] + lg + 1; if (v > es || (v === es && DRV[i] < 0 && v > E0[i])) { es = v; DRV[i] = q; } }
       ES[i] = es; EF[i] = d === 0 ? es : es + d - 1; if (EF[i] > last) last = EF[i];
     }
+    { let at = -1; for (let i = 0; i < n; i++) if (EF[i] === last && (at < 0 || !M[i])) at = i; for (let k = 0; at >= 0 && k < n; k++) { CRIT[at]++; at = DRV[at]; } }
     fin[r] = cal.at(base + last); for (const [nm, i] of ms) if (cal.at(base + EF[i]) <= by.get(nm).due) made.set(nm, made.get(nm) + 1);
   }
   fin.sort();
-  return { runs, p50: fin[Math.floor(runs * 0.5)], p80: fin[Math.floor(runs * 0.8)], made: Object.fromEntries([...made].map(([k, v]) => [k, v / runs])) };
+  const crit = {}; order.forEach((nm, i) => { if (CRIT[i]) crit[nm] = CRIT[i] / runs; });
+  return { runs, p50: fin[Math.floor(runs * 0.5)], p80: fin[Math.floor(runs * 0.8)], made: Object.fromEntries([...made].map(([k, v]) => [k, v / runs])), crit, finishes: Array.from(fin) };
 }
 // where one more person takes the most off the finish: critical work only, the days it would save, per person added
 export function bestBuy(acts, rows) {
@@ -126,6 +129,20 @@ export function bestBuy(acts, rows) {
   for (const a of acts) { const r = rows.get(a.n); if (!r || !r.critical || a.m || !a.k) continue; const now = r.d, then = Math.max(a.f ?? 1, Math.ceil(a.k * now / (a.k + 1))), gain = now - then;
     if (gain > 0 && (!best || gain > best.gain || (gain === best.gain && a.k < best.k))) best = { n: a.n, gain, k: a.k, then }; }
   return best;
+}
+// what it would take to make a due date: one person at a time on the critical piece where it saves the most, until the
+// milestone is on time or nothing more helps. Returns the steps (each piece's new crew and days) and the finish it gives
+export function autoPull(packet, state, start, cal, milestone, { maxSteps = 30 } = {}) {
+  const acts = JSON.parse(JSON.stringify(state.acts || {})), steps = new Map(), ms = packet.acts.find(a => a.n === milestone); if (!ms || ms.due == null) return null;
+  let w = cpm(sessionActs(packet, { acts }), packet.gates, start, cal);
+  for (let k = 0; k < maxSteps; k++) {
+    const m = w.milestones.find(x => x.n === milestone); if (!m || m.at <= ms.due) break;
+    const b = bestBuy(sessionActs(packet, { acts }), w.rows); if (!b) break;
+    const a = acts[b.n] = acts[b.n] || {}; a.crewSize = b.k + 1; a.days = b.then; steps.set(b.n, { n: b.n, k: b.k + 1, d: b.then });
+    w = cpm(sessionActs(packet, { acts }), packet.gates, start, cal);
+  }
+  const m = w.milestones.find(x => x.n === milestone);
+  return { steps: [...steps.values()], at: m && m.at, due: ms.due, made: !!m && m.at <= ms.due, acts };
 }
 // people on site each working day, by trade, from the crew sizes
 export function crewLoad(acts, rows, cal) {
@@ -153,6 +170,8 @@ export function applyBack(code, result, packet) {
     if (isAct && s.days != null && s.days !== o.d && /^\d+(\.\d+)?$/.test(parts[1] || "")) { changes.push({ name, what: "days", from: o.d, to: s.days }); parts[1] = String(s.days);
       if (o.f != null && s.days < o.f) { const i = parts.findIndex(p => /^fastest\s*:/.test(p)); if (i >= 0) parts[i] = `fastest : ${s.days}`; } }
     if (isAct && s.crewSize != null && s.crewSize !== o.k) { const i = parts.findIndex(p => /^crew-size\s*:/.test(p)); if (i >= 0) { changes.push({ name, what: "crew size", from: o.k, to: s.crewSize }); parts[i] = `crew-size : ${s.crewSize}`; } }
+    if (s.due !== undefined && s.due !== o.due && !isAct) { const i = parts.findIndex(p => /^due\s*:/.test(p)); const v = s.due == null ? null : `due : ${dayISO(s.due)}`;
+      if (i >= 0) { if (v) parts[i] = v; else parts.splice(i, 1); } else if (v) parts.push(v); changes.push({ name, what: "due", from: o.due != null ? dayISO(o.due) : "none", to: s.due != null ? dayISO(s.due) : "none" }); }
     const gatesHere = [], indentHere = (/^(\s*)/.exec(line) || ["", ""])[1];
     for (const c of s.constraints || []) { if (c.cleared) continue;
       const word = GATE_WORD[c.kind] || "gate", by = c.by != null ? c.by : (o.es != null ? o.es - 1 : null); if (by == null) continue;
@@ -169,9 +188,11 @@ export function applyBack(code, result, packet) {
     lines[at] = line.slice(0, open + 1) + parts.join(", ") + line.slice(close);
     const indent = (/^(\s*)/.exec(lines[at]) || ["", ""])[1], notes = [];
     for (const x of gatesHere) notes.push(`${indent}-- constraint from planning ${stamp}${x.kind ? ` (${x.kind.toLowerCase()})` : ""}${x.owner ? `, owner: ${x.owner}` : ""}`, x.text);
+    if (s.daysWhy && s.days != null && s.days !== o.d) notes.push(`${indent}-- ${o.d} → ${s.days} days in planning ${stamp}: ${s.daysWhy}`);
+    if (s.note) notes.push(...String(s.note).split(/\n+/).filter(Boolean).slice(0, 4).map(t => `${indent}-- note from planning ${stamp}: ${t.slice(0, 160)}`));
     if (s.promise === false) notes.push(`${indent}-- not committed in planning ${stamp}${s.why ? ": " + s.why : ""}`);
     if (s.promise === true) notes.push(`${indent}-- committed in planning ${stamp}${s.by ? " by " + s.by : ""}`);
-    if (notes.length) { inserts.push([at, notes]); const said = notes.filter(n => /^\s*-- (committed|not committed)/.test(n)); if (said.length) changes.push({ name, what: "notes", from: "", to: said.map(n => n.trim().replace(/^-- /, "")).join("; ") }); }
+    if (notes.length) { inserts.push([at, notes]); const said = notes.filter(n => /^\s*-- (committed|not committed|note from|\d+ → \d+ days)/.test(n)); if (said.length) changes.push({ name, what: "notes", from: "", to: said.map(n => n.trim().replace(/^-- /, "")).join("; ") }); }
   }
   for (const [at, notes] of inserts.sort((a, b) => b[0] - a[0])) lines.splice(at, 0, ...notes);
   return { code: lines.join("\n"), changes };

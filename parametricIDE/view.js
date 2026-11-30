@@ -859,6 +859,12 @@ export class Viewport {
   getCamera() { const d = this.camera.position.clone().sub(this.controls.target).normalize(); return { t: this.controls.target.toArray(), d: d.toArray(), h: this.half / this.camera.zoom }; }
   setCamera(c) { this._apply({ t: new THREE.Vector3(...c.t), d: new THREE.Vector3(...c.d), h: c.h }); }
   // fly to one body, keeping the view direction, so it fills most of the view
+  // the view on several bodies at once (the components a piece of work installs)
+  zoomToKeys(keys) {
+    const bb = new THREE.Box3(); for (const k of keys) { const b = this.boxOf(k); if (b && !b.isEmpty()) bb.union(b); } if (bb.isEmpty()) return;
+    const dir = this.camera.position.clone().sub(this.controls.target).normalize(), r = bb.getBoundingSphere(new THREE.Sphere()).radius;
+    this._go(bb.getCenter(new THREE.Vector3()), dir, Math.max(5, r * 1.15), true);
+  }
   zoomTo(key) {
     const bb = this.boxOf(key); if (!bb) return;
     const dir = this.camera.position.clone().sub(this.controls.target).normalize(), r = bb.getBoundingSphere(new THREE.Sphere()).radius;

@@ -2902,11 +2902,32 @@ function clashesScreen() {
 }
 // ---- TaskIAP: plan it together. The schedule goes to the planning room (plan.html) as a packet in its link; the
 // room's changes come back through this browser's storage (same site), and are shown before they are written in
-const planPacket = () => sched ? packetOf(sched, { title: doc.title, doc: doc.id, code: editor.code, rates: (model.estimate && model.estimate.crewRates) || {}, authorities: model.authorities || [] }) : null;
+// the packet: the schedule, plus what the room shows on its cards (the components each piece installs, its cost and
+// risks), the phase the project is at, and a picture of the model
+function planPacket() {
+  if (!sched) return null;
+  const p = packetOf(sched, { title: doc.title, doc: doc.id, code: editor.code, rates: (model.estimate && model.estimate.crewRates) || {}, authorities: model.authorities || [] });
+  const costs = hasPrices() ? packageCosts() : new Map(), risks = (model.estimate && model.estimate.risks) || [], rows = new Map(sched.rows.map(r => [r.name, r]));
+  for (const a of p.acts) { const r = rows.get(a.n); a.ins = r && r.installs ? r.installs.slice(0, 400) : []; const c = costs.get(a.n); if (c) a.cost = Math.round(c);
+    const rk = risks.filter(k => k.on === a.n).map(k => ({ what: k.what, chance: Math.round((k.chance || 0) * 100) / 100, owner: k.owner || null })); if (rk.length) a.risks = rk; }
+  try { const R = accountNow(); p.phase = (R.stages[R.at] || {}).id || "Closeout"; } catch (e) {}
+  try { const src = view.renderer.domElement, k = Math.min(1, 480 / src.width), c = document.createElement("canvas"); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k); const g = c.getContext("2d"); paintBackdrop(g, c.width, c.height, view.look.backdrop); view.render(); g.drawImage(src, 0, 0, c.width, c.height); p.image = c.toDataURL("image/jpeg", 0.72); } catch (e) {}
+  return p;
+}
+// the room opens on the same site, so the packet goes through this browser's storage (no long link, room for the picture)
 async function openPlanRoom() {
-  const p = planPacket(); if (!p) { toast("Planning together needs a schedule: activities with durations and what they wait for (QuickStart writes one)"); return; }
-  const url = "plan.html#p=" + await packPlan(p); store.set("taskiap.plan.last", p);
-  const w = window.open(url, "taskiap-plan"); if (!w) location.href = url; else toast("The planning room is open in a new tab: put it on the big screen, and the phones join it");
+  const w = window.open("", "taskiap-plan"), p = planPacket();
+  if (!p) { if (w) w.close(); toast("Planning together needs a schedule: activities with durations and what they wait for (QuickStart writes one)"); return; }
+  const id = Date.now().toString(36); store.set("taskiap.packet." + id, p); store.set("taskiap.plan.last", { ...p, image: null });
+  for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.packet.") && k !== "taskiap.packet." + id) localStorage.removeItem(k);   // only the newest waits to be opened
+  const url = "plan.html#pk=" + id; if (w) { w.location.href = url; toast("The planning room is open in a new tab: put it on the big screen, and the phones join it"); } else location.href = url;
+}
+// the room asks to see a piece of work in the model: its components lit and the view on them
+function planFocus() {
+  const f = store.get("pide.focus", null); if (!f || f.doc !== doc.id || Date.now() - f.at > 15000) return; store.set("pide.focus", null);
+  if (!["work", "model"].includes(screen)) setScreen("model");
+  setTimeout(() => { view.clearHighlight(); const keys = (f.names || []).map(n => "c:" + n).filter(k => view.bodies.some(b => b.key === k)); xrayKeys.clear(); if (keys.length) { const mine = new Set(keys); for (const b of view.bodies) if (!mine.has(b.key)) xrayKeys.add(b.key); } applyVis(); for (const k of keys) view.tintBody(k, 0xf2a600); if (keys.length) view.zoomToKeys(keys);
+    toast(keys.length ? `${f.n}: the ${keys.length} component${keys.length === 1 ? "" : "s"} it installs, the rest see-through (X-ray: Ctrl+K, or open the model again)` : `${f.n} installs nothing in the model`); }, 200);   // the rest see-through, so the work shows
 }
 // what came back from the room: each change listed, then written in (one undo step)
 function planBackPending() { const r = store.get("pide.planback", null); return r && r.doc === doc.id ? r : null; }
@@ -2926,7 +2947,7 @@ function planBackOffer() {
     toast(`${out.changes.length} changes from the planning room written in.${moved} Ctrl+Z takes them out`); };
   $("#pbLater").onclick = () => box.remove(); $("#pbDrop").onclick = () => { store.set("pide.planback", null); box.remove(); };
 }
-addEventListener("storage", e => { if (e.key === "pide.planback") planBackOffer(); if (e.key === "pide.planlive") planLive(); });
+addEventListener("storage", e => { if (e.key === "pide.planback") planBackOffer(); if (e.key === "pide.planlive") planLive(); if (e.key === "pide.focus") planFocus(); });
 // while the room is on, a pill says how many changes it has made so far; it opens them early if wanted
 function planLive() {
   const r = store.get("pide.planlive", null), p = store.get("taskiap.plan.last", null); let pill = $("#planLive");
@@ -3008,6 +3029,9 @@ function ownersScreen(M) {
   if (R.own.missing.length) out += card("No owner", table(["Item", "Kind", "Line"], R.own.missing.slice(0, 40).map(i => [i.name, i.kind, i.line || ""])));
   if (auth.length) out += card("Approval limits", table(["Item", "Owner", "Amount", "Limit", "Approved by"], auth.slice().sort((a, b) => (b.over === true) - (a.over === true) || b.amount - a.amount).slice(0, 30).map(a => { const s2 = signer(model, a.owner, a.amount); return [a.name, a.owner || "—", M(a.amount), a.limit != null ? M(a.limit) : "not set", a.over ? (s2.who || "no one") : a.over === false ? "owner" : "—"]; })));
   if (acts.length) out += card("Actions", table(["Action", "Owner", "Due", ""], acts.map(a => [a.what, a.owner || "—", a.due != null ? dayText(a.due, false) : "", a.done ? "done" : a.due != null && a.due < todayDay() ? "overdue" : "open"])));
+  const log = store.get("pide.planlog." + doc.id, []), ppc = store.get("taskiap.ppc." + doc.id, []);
+  out += card("Planning sessions", (log.length ? table(["Day", "Room", "Changes", "P80 finish"], log.slice().reverse().map(l => [l.when || "", l.room || "", String(l.changes || 0), l.p80 ? dayText(l.p80, false) + (l.was && l.was !== l.p80 ? ` (was ${dayText(l.was, false)})` : "") : ""])) : `<p class="snote">None yet.</p>`) +
+    (ppc.length ? `<p class="snote">Percent plan complete: ${ppc.map(h => `${Math.round(h.ppc * 100)}%`).join(" · ")}</p>` : "") + (sched ? `<div class="bar2"><button class="main" data-act="plan">Plan together</button></div>` : ""));
   return out + `</div>`;
 }
 // a decision on the record, written into the model as Sprout (one undo step)
@@ -3042,6 +3066,7 @@ $("#screenPane").addEventListener("click", async e => {
   if (a && bimExport[a.dataset.act]) bimExport[a.dataset.act]();
   if (a && a.dataset.act === "map") { setScreen("model"); toggleSite(true); }
   if (a && a.dataset.act === "decide") recordDecision(a.dataset.stage);
+  if (a && a.dataset.act === "plan") openPlanRoom();
   if (r && clashLast) { const h = clashLast.find(x => x.key === r.dataset.clash); if (h) { setScreen("model"); setTimeout(() => { view.clearHighlight(); view.tintBody(h.a.key, 0xff3d7f); view.tintBody(h.b.key, 0xff3d7f); view.zoomTo(h.a.key); }, 150); } }
 });
 // ---- search sets (Navisworks' search sets, and the tree's "Go to a name"): components picked by a query. A name (or a
@@ -3721,7 +3746,7 @@ window.PIDE = {
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
-  toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt, elements: () => elementsNow(), accountNow, recordDecision, planPacket, openPlanRoom, planBackOffer, openQuickStart, quickstart: qs, createProject, bimChecks: () => bimChecks(elementsNow(), model), ifcText() { bimExport.keep = true; try { return bimExport.ifc(); } finally { bimExport.keep = false; } }, geojson: () => anchorOf() && toGeoJSON(anchorOf(), footprints(elementsNow()), model.boundary), siteFit: () => siteFit(elementsNow()),
+  toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt, elements: () => elementsNow(), planFocus, accountNow, recordDecision, planPacket, openPlanRoom, planBackOffer, openQuickStart, quickstart: qs, createProject, bimChecks: () => bimChecks(elementsNow(), model), ifcText() { bimExport.keep = true; try { return bimExport.ifc(); } finally { bimExport.keep = false; } }, geojson: () => anchorOf() && toGeoJSON(anchorOf(), footprints(elementsNow()), model.boundary), siteFit: () => siteFit(elementsNow()),
   inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
   setScreen, get screen() { return screen; }, perfDump, gpuRuns, levelNow, openPalette, deleteThing, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,

@@ -1,6 +1,6 @@
 {
- "built": "2026-11-30T14:28:51.492Z",
- "bundleHash": "adc37051c20a1ea5",
+ "built": "2026-11-30T15:01:58.335Z",
+ "bundleHash": "633e4014d2c06553",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -21,6 +21,7 @@
   "parametricIDE/outside.js",
   "parametricIDE/parts-library.js",
   "parametricIDE/plan-core.js",
+  "parametricIDE/plan-smart.js",
   "parametricIDE/plan.js",
   "parametricIDE/qr.js",
   "parametricIDE/quickstart.js",
@@ -654,7 +655,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 424151
+   "size": 427540
   },
   {
    "path": "parametricIDE/bim.js",
@@ -742,11 +743,15 @@
   },
   {
    "path": "parametricIDE/plan-core.js",
-   "size": 19551
+   "size": 21922
+  },
+  {
+   "path": "parametricIDE/plan-smart.js",
+   "size": 6589
   },
   {
    "path": "parametricIDE/plan.css",
-   "size": 15932
+   "size": 26052
   },
   {
    "path": "parametricIDE/plan.html",
@@ -754,7 +759,7 @@
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 75117
+   "size": 125499
   },
   {
    "path": "parametricIDE/qr.js",
@@ -818,7 +823,7 @@
   },
   {
    "path": "parametricIDE/view.js",
-   "size": 87699
+   "size": 88172
   },
   {
    "path": "parametricIDE/walk.js",
