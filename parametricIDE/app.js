@@ -1211,6 +1211,8 @@ function editFeature(line) {
 function startBuild(kind, hit, edit) {
   if (!model) { toast("Write or open a model first"); return; }
   if (pm) endBuild(false);
+  // a face picked earlier counts only while its part is still in the code (another model, or a part since removed, doesn't)
+  if (face && !new RegExp(`^${face.part}\\s*:\\s*part\\b`, "m").test(editor.code)) face = null;
   const cmd = MAKE[kind]; let f = edit ? edit.f : hit ? faceFrom(hit) : face || defaultFace();
   if (!f && !cmd.top) { toast("Make a part first: New Part"); return; }
   f = f ? { ...f } : { plane: "top", off: 0, at: [0, 0], out: 1, words: "the origin" };
@@ -1346,6 +1348,7 @@ $("#tourDots").onclick = e => { const b = e.target.closest("button"); if (b) goS
 
 // ===================================================================== documents
 function openDoc(id) {
+  face = null; if (pm) endBuild(false);   // a command half done belongs to the model it was started in
   if (view.walk) stopWalk(); if (view.ar) stopAR();
   planAt.day = null;   // a new model's schedule opens on its own last day, not the day left from another
   doc = EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
