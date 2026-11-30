@@ -290,6 +290,8 @@ function ghosts() {
   for (const f of model.features) if (f.warn && f.line) out.set(f.line, { text: "⚠ " + f.name + ": " + f.warn, kind: "warn" });
   for (const f of model.features) if (f.rolled && f.line) out.set(f.line, { text: f.name + " · rolled back", kind: "rolled" });
   if (solved) for (const m of model.assembly.mates) if (m.dofs.length) out.set(m.line, { text: `${m.name} · ${m.dofs.map(d => fmt(solved.values[m.name][d.key], 1) + d.unit).join(", ")}`, kind: "live" });
+  // a mate the others leave no room for (the status bar's Over Defined) is marked on its own line, so it can be found
+  if (solved) for (const name of solved.clash) { const m = model.assembly.mates.find(x => x.name === name); if (m && m.line) out.set(m.line, { text: `✕ ${m.code || m.name}: can't be met, the mates above already place ${m.b.comp.name}`, kind: "warn" }); }
   for (const c of model.checks) if (c.line && !c.joint) out.set(c.line, { text: `${CHECK_MARK[c.status]} ${c.status}`, kind: c.status === "checked, failed" ? "warn" : undefined });
   for (const c of model.checks) if (c.line && c.joint && c.status === "checked, failed") out.set(c.line, { text: `✕ ${c.what}`, kind: "warn" });
   for (const n of model.names) {
