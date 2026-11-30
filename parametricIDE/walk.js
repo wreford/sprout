@@ -24,6 +24,7 @@ export class Walker {
     const back = Math.max(size.x, size.z) / 2 + Math.max(1200 * s, Math.max(size.x, size.z) * 0.25);
     this.feet = new THREE.Vector3(centre.x, this.floor, centre.z).addScaledVector(from, back);
     this.yaw = Math.atan2(from.x, from.z); this.pitch = s < 1 ? -0.12 : -0.05;
+    this.start = { feet: this.feet.clone(), yaw: this.yaw, pitch: this.pitch };   // where Home brings you back to
     this.vy = 0; this.onGround = true; this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.last = 0; this.wantJump = false;
     this.ray = new THREE.Raycaster();
     // seen from behind: a blocky figure that walks, runs and jumps, and a camera that follows it (V switches)
@@ -31,8 +32,13 @@ export class Walker {
   }
   setThird(on) { this.third = !!on; this.figure.visible = this.third; }
   solids() { return this.view.bodies.filter(b => b.shell && b.shell.visible !== false && b.obj.visible !== false && !(this.view.look.finish !== "xray" && b.mat && b.mat.transparent && b.mat.opacity < 0.5)).map(b => b.shell); }   // what is hidden, or ghosted as not yet built, does not stop you
-  look(dx, dy) { this.yaw -= dx * 0.0032; this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dy * 0.0032)); }
-  // the nearest thing along a ray, or Infinity
+  // back where the walk began, standing, facing the model: for when you are lost inside it or up on a roof
+  home() { this.feet.copy(this.start.feet); this.yaw = this.start.yaw; this.pitch = this.start.pitch; this.vy = 0; this.flying = false; this.cam.fov = 72; this.cam.updateProjectionMatrix(); }
+  // the wheel is a zoom lens: a narrower view to read something far off, a wider one in a small room (30° to 100°)
+  lens(steps) { this.cam.fov = Math.max(30, Math.min(100, this.cam.fov * Math.pow(1.08, steps))); this.cam.updateProjectionMatrix(); return this.cam.fov; }
+  // zoomed in, the same move of the mouse turns the head less, so aiming at something far off stays steady
+  look(dx, dy) { const k = 0.0032 * this.cam.fov / 72; this.yaw -= dx * k; this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dy * k)); }
+  // the nearest thing along a ray, or null
   _cast(from, dir, far, solids) { this.ray.set(from, dir); this.ray.far = far; const h = this.ray.intersectObjects(solids, false)[0]; return h ? h : null; }
   step(now) {
     const dt = this.last ? Math.max(0, Math.min(0.05, (now - this.last) / 1000)) : 0; this.last = now;

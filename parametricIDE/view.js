@@ -6,6 +6,12 @@ import { Walker } from "./walk.js";
 
 const SECTION = 0x5c5c5c, SEL = 0x262626, TINT = 0xb0b0b0, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x5a5a5a, EDGE = 0x1b1f26;
 const CREASE = Math.cos(30 * Math.PI / 180);
+// the colour the hover shows on a body's edges: a clear blue, so it stands out from the near-black edges round it
+const HOVER = 0x1f6fe0;
+// a section's cut face: the body's colour, darker and a little greyer, so it reads as cut material and not as a face
+const capColour = c => new THREE.Color(SECTION).lerp(c || new THREE.Color(SECTION), 0.45).multiplyScalar(0.62);
+// people who ask their system for less motion get the camera's moves without the fly between views
+const calm = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 
 // a non-indexed geometry whose normals are smooth across shallow angles and sharp across creases
 function creasedGeometry(mesh) {
@@ -135,6 +141,15 @@ export function paintBackdrop(ctx, w, h, name) {
     for (let i = 0, y = 0; y < h + step; i++, y += step) { ctx.fillStyle = i % 5 ? "#ffffff14" : "#ffffff26"; ctx.fillRect(0, Math.round(y), w, 1); }
   }
 }
+// a direction part of the way round to another, along the great circle: the camera swings at an even pace and keeps its
+// distance, where a straight blend cut through the middle (and, front to back, passed through nothing at all and jumped)
+function slerpDir(a, b, k) {
+  const dot = Math.max(-1, Math.min(1, a.dot(b)));
+  if (dot > 0.9995) return a.clone().lerp(b, k).normalize();
+  let axis = new THREE.Vector3().crossVectors(a, b);
+  if (axis.lengthSq() < 1e-10) axis = Math.abs(a.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);   // opposite: swing round the vertical (top to bottom: over the front)
+  return a.clone().applyAxisAngle(axis.normalize(), Math.acos(dot) * k).normalize();
+}
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 export class Viewport {
@@ -169,7 +184,11 @@ export class Viewport {
     this._triad();
     this.ray = new THREE.Raycaster();
     let down = null;
-    r.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY, e.button]; });
+    r.domElement.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY, e.button]; this.tw = null; });
+    // a hand on the view stops a fly that is still going, rather than the fly fighting the drag or the wheel
+    r.domElement.addEventListener("wheel", () => { this.tw = null; }, { passive: true });
+    // walking, the wheel zooms the walker's lens (the orbit controls rest meanwhile)
+    r.domElement.addEventListener("wheel", e => { if (!this.walk || !e.deltaY) return; e.preventDefault(); this.walk.lens(Math.sign(e.deltaY)); this.dirty = true; }, { passive: false });
     // a right click that does not drag opens a menu for what is under it; a middle click that does not drag turns the
     // view about the point clicked; a long press on a touch screen opens the menu too
     r.domElement.addEventListener("contextmenu", e => e.preventDefault());
@@ -181,10 +200,22 @@ export class Viewport {
       if (down[2] === 2 && this.opts.onMenu) { down = null; this.opts.onMenu(this._hit(e), e); }
       else if (down[2] === 1) { const h = this._hit(e); if (h) this.pivotAt(h.point); }
     });
-    r.domElement.addEventListener("pointerup", e => { if (this.walk) { down = null; return; } if (down && down[2] === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4) this._pick(e); down = null; });
-    r.domElement.addEventListener("pointermove", e => { if (this.walk) return; if (!down) this._hover(e); else if (this.opts.onHover) this.opts.onHover(null, e); });
+    r.domElement.addEventListener("pointerup", e => {
+      if (this.walk) { down = null; return; }
+      if (down && down[2] === 0 && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 4) { const ax = this._triadHit(e); if (ax) this.view(ax); else this._pick(e); }
+      down = null;
+    });
+    // the hover's ray is cast once a frame at most: a mouse reports moves faster than the screen draws, and on a big
+    // site each cast tests thousands of components
+    let hoverEv = null;
+    r.domElement.addEventListener("pointermove", e => {
+      if (this.walk) return;
+      if (down) { hoverEv = null; if (this.opts.onHover) this.opts.onHover(null, e); return; }
+      if (!hoverEv) requestAnimationFrame(() => { const ev = hoverEv; hoverEv = null; if (ev && !down && !this.walk) this._hover(ev); });
+      hoverEv = e;
+    });
     r.domElement.addEventListener("dblclick", e => { if (this.walk) return; const h = this._hit(e); if (h) this.zoomTo(h.body.key); else this.fit(); });
-    r.domElement.addEventListener("pointerleave", e => { if (this.opts.onHover) this.opts.onHover(null, e); });
+    r.domElement.addEventListener("pointerleave", e => { hoverEv = null; if (this.opts.onHover) this.opts.onHover(null, e); });
     new ResizeObserver(() => this.resize()).observe(el);
     this.resize();
     // frames a second, smoothed: the time between drawn frames
@@ -226,6 +257,20 @@ export class Viewport {
       const s = labelSprite(name, col); s.position.copy(dir.clone().multiplyScalar(1.32)); this.triScene.add(s);
     }
   }
+  // the triad answers a click: on an axis's letter, the view looks along that axis at the model (X: from the right, Y:
+  // from the top, Z: from the front); clicked again, from the other side. The view name, or null when it missed.
+  _triadHit(e) {
+    const rect = this.renderer.domElement.getBoundingClientRect(), x = e.clientX - rect.left, y = rect.bottom - e.clientY;
+    const s = this._triadSize(), x0 = (this.inset || 0) + 6, y0 = 30;
+    if (x < x0 || x > x0 + s || y < y0 || y > y0 + s) return null;
+    this.triCam.updateMatrixWorld(); let best = null, near = 0.22;   // within about a fifth of the triad
+    for (const [d, name, other] of [[[1, 0, 0], "right", "left"], [[0, 1, 0], "top", "bottom"], [[0, 0, 1], "front", "back"]]) {
+      const p = new THREE.Vector3(...d).multiplyScalar(1.32).project(this.triCam), px = x0 + (p.x + 1) / 2 * s, py = y0 + (p.y + 1) / 2 * s, dist = Math.hypot(px - x, py - y) / s;
+      if (dist < near) { near = dist; const look = this.camera.position.clone().sub(this.controls.target).normalize(); best = look.dot(new THREE.Vector3(...d)) > 0.999 ? other : name; }
+    }
+    return best;
+  }
+  _triadSize() { return Math.min(96, Math.max(64, this.w * 0.09)); }
   resize() {
     if (this.cap) return;   // a clip or still owns the canvas size until it ends
     const w = this.el.clientWidth || 1, h = this.el.clientHeight || 1; this.w = w; this.h = h;
@@ -241,12 +286,13 @@ export class Viewport {
   invalidate() { this.dirty = true; }
   render() {
     if (this._groundDirty) this._placeGround();
+    this._sizeDots();
     const r = this.renderer; r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); r.clear();
     if (this.walk) { this.walk.step(performance.now()); if (this._groundDirty) this._placeGround(); r.render(this.scene, this.walk.cam); if (this.playMarks && this.playMarks.length) this._placePlayMarks(); return; }   // through the camera: the model alone, in perspective
     r.render(this.scene, this.camera);
     if (this.cap) { if (this.onRendered) this.onRendered(); return; }   // product shots: the model alone
     // the triad, bottom left, turned with the camera
-    const s = Math.min(96, Math.max(64, this.w * 0.09)); r.clearDepth(); r.setViewport((this.inset || 0) + 6, 30, s, s);
+    const s = this._triadSize(); r.clearDepth(); r.setViewport((this.inset || 0) + 6, 30, s, s);
     this.triCam.position.copy(this.camera.position).sub(this.controls.target).normalize().multiplyScalar(4); this.triCam.up.copy(this.camera.up); this.triCam.lookAt(0, 0, 0);
     r.render(this.triScene, this.triCam);
     this._placeDims(); if (this.playMarks && this.playMarks.length) this._placePlayMarks(); if (this.pathEls && this.pathEls.length) this._placePath();
@@ -254,6 +300,29 @@ export class Viewport {
     if (this.measureEl) { const p = this.measureAt.clone().project(this.camera); this.measureEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-140%)`; }
   }
 
+  // marks that keep their size on screen (measuring dots, the snap mark, the centre of gravity): `dot` is a fraction of
+  // the view's height
+  _sizeDots() {
+    const cam = this.eye(), half = this.half / this.camera.zoom, tan = cam.isPerspectiveCamera ? Math.tan(cam.fov * Math.PI / 360) : 0;
+    const size = (o, at) => o.scale.setScalar(o.userData.dot * (tan ? cam.position.distanceTo(at) * tan : half));
+    if (this.measureG) for (const o of this.measureG.children) if (o.userData.dot) size(o, o.position);
+    if (this.cogG) size(this.cogG, this.cogG.position);
+    if (this.snapG) { this.snapG.visible = !!this.snapOn && !this.cap; if (this.snapG.visible) { size(this.snapG, this.snapG.position); this.snapG.quaternion.copy(cam.quaternion); } }
+  }
+  // in measuring, a ring where a click would land: filled when it has snapped to a corner. null takes it away.
+  showSnap(point, snapped = false) {
+    if (!this.snapG) {
+      this.snapG = new THREE.Group(); this.snapG.userData.dot = 0.011; this.snapG.renderOrder = 11;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 24), new THREE.MeshBasicMaterial({ color: HOVER, depthTest: false, side: THREE.DoubleSide }));
+      const fill = new THREE.Mesh(new THREE.CircleGeometry(0.75, 24), new THREE.MeshBasicMaterial({ color: HOVER, depthTest: false, transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+      ring.renderOrder = fill.renderOrder = 11; this.snapG.add(ring, fill); this.scene.add(this.snapG);
+    }
+    this.snapOn = !!point; this.snapG.visible = this.snapOn; if (!point) return;
+    this.snapG.position.copy(point); this.snapG.children[1].visible = !!snapped;   // turned to face the eye as it is drawn
+  }
+  // the working marks laid over the model (measuring, the centre of gravity, the snap ring, the schedule's boxes and
+  // path): shown while working, left out of stills and drawing sheets
+  _marks(tools = false) { return (tools ? [this.measureG, this.cogG, this.snapG] : [this.measureG, this.cogG, this.snapG, this.boxes, this.progress, this.pathG]).filter(Boolean); }
   // the camera that draws the picture now: the walker's, or the orbiting one
   eye() { return this.walk ? this.walk.cam : this.camera; }
   // walking inside the model: a person's eye, gravity and walls (walk.js); the orbit controls rest meanwhile
@@ -274,8 +343,10 @@ export class Viewport {
   // ---- product shots: clips and slow stills, rendered at a set size with only the model, its shadow and a backdrop
   _enterCapture(w, h, { backdrop = this.look.backdrop, transparent = false, shadow = true, edges = this.look.finish === "blueprint", fill = 1.12 } = {}) {
     const keep = { w: this.w, h: this.h, inset: this.inset, insetRight: this.insetRight, ratio: this.renderer.getPixelRatio(), look: { ...this.look }, half: this.half, zoom: this.camera.zoom,
-      target: this.controls.target.clone(), pos: this.camera.position.clone(), shown: [this.grid, this.origin, this.overlay, this.sketches, this.onion].map(o => o.visible), dims: this.dimEls.map(d => d.el.style.display), edges: this.bodies.map(b => b.edges.visible) };
+      target: this.controls.target.clone(), pos: this.camera.position.clone(), shown: [this.grid, this.origin, this.overlay, this.sketches, this.onion].map(o => o.visible), dims: this.dimEls.map(d => d.el.style.display), edges: this.bodies.map(b => b.edges.visible), marks: this._marks(true).map(o => [o, o.visible]) };
     this.cap = keep; this.tw = null; this.controls.enabled = false;
+    for (const [o] of keep.marks) o.visible = false;   // a product shot has no measuring dots in it (a schedule's boxes stay: they are the point of one)
+    for (const el of [this.measureEl, this.cogEl]) if (el) el.style.visibility = "hidden";
     for (const o of [this.grid, this.origin, this.overlay, this.sketches, this.onion]) o.visible = false;
     if (this.secSheet) this.secSheet.visible = false;
     for (const d of this.dimEls) d.el.style.display = "none";
@@ -293,6 +364,8 @@ export class Viewport {
     if (this.scene.background) { this.scene.background.dispose(); this.scene.background = null; }
     [this.grid, this.origin, this.overlay, this.sketches, this.onion].forEach((o, i) => o.visible = k.shown[i]);
     if (this.secSheet) this.secSheet.visible = true;
+    for (const [o, v] of k.marks || []) o.visible = v;
+    for (const el of [this.measureEl, this.cogEl]) if (el) el.style.visibility = "";
     this.dimEls.forEach((d, i) => d.el.style.display = k.dims[i] || "");
     this.bodies.forEach((b, i) => { if (k.edges[i] !== undefined) b.edges.visible = k.edges[i]; });
     this.look = k.look; this.ground.visible = k.look.shadow;
@@ -360,11 +433,22 @@ export class Viewport {
     if (!this.measureG) { this.measureG = new THREE.Group(); this.measureG.renderOrder = 9; this.scene.add(this.measureG); }
     const g = this.measureG; while (g.children.length) { const o = g.children.pop(); o.geometry.dispose(); o.material.dispose(); }
     if (this.measureEl) { this.measureEl.remove(); this.measureEl = null; }
-    const r = this.half * 0.014 / this.camera.zoom, P = points.map(p => new THREE.Vector3(...p));
-    for (const p of P) { const s = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), new THREE.MeshBasicMaterial({ color: 0x2a2a2a, depthTest: false })); s.position.copy(p); s.renderOrder = 9; g.add(s); }
+    const P = points.map(p => new THREE.Vector3(...p));
+    // the dots are drawn one unit across and sized each frame, so they stay the same size on screen as the view zooms
+    for (const p of P) { const s = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: 0x2a2a2a, depthTest: false })); s.position.copy(p); s.renderOrder = 9; s.userData.dot = 0.014; g.add(s); }
     if (P.length >= 2) {
       const l = new THREE.Line(lineGeometry(P.flatMap(p => p.toArray())), new THREE.LineBasicMaterial({ color: 0x2a2a2a, depthTest: false })); l.renderOrder = 9; g.add(l);
-      if (P.length === 2 && text === undefined) text = fmt3(P[0].distanceTo(P[1])) + " mm";
+      if (P.length === 2 && text === undefined) {
+        text = fmt3(P[0].distanceTo(P[1])) + " mm";
+        // the distance's three legs, dashed in the triad's colours (X red, Y green, Z blue), so ΔX ΔY ΔZ can be seen
+        const at = P[0].clone(), d = P[1].clone().sub(P[0]), L = d.length();
+        for (const [k, hex] of [[0, 0xd6372f], [1, 0x2f9b45], [2, 0x2b64c8]]) {
+          const step = d.getComponent(k); if (Math.abs(step) < L * 0.01) continue;
+          const to = at.clone(); to.setComponent(k, at.getComponent(k) + step);
+          const leg = new THREE.Line(lineGeometry([...at.toArray(), ...to.toArray()]), new THREE.LineDashedMaterial({ color: hex, dashSize: L / 40, gapSize: L / 60, depthTest: false, transparent: true, opacity: 0.85 }));
+          leg.computeLineDistances(); leg.renderOrder = 9; leg.userData.leg = "xyz"[k]; g.add(leg); at.copy(to);
+        }
+      }
       if (text) {
         const el = document.createElement("div"); el.className = "measure"; el.textContent = text;
         this.el.parentElement.appendChild(el); this.measureEl = el; this.measureAt = P.length === 3 ? P[1].clone() : P[0].clone().add(P[1]).multiplyScalar(0.5);
@@ -437,7 +521,7 @@ export class Viewport {
     if (this.cogG) { this.scene.remove(this.cogG); this.cogG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.cogG = null; }
     if (this.cogEl) { this.cogEl.remove(); this.cogEl = null; }
     if (!point) return;
-    const r = this.half * 0.03 / this.camera.zoom, g = this.cogG = new THREE.Group(); g.position.set(...point); g.renderOrder = 10;
+    const r = 1, g = this.cogG = new THREE.Group(); g.position.set(...point); g.renderOrder = 10; g.userData.dot = 0.03;   // sized each frame, as the measuring dots are
     for (let i = 0; i < 8; i++) {   // the classic symbol: alternate black and white eighths of a ball
       const s = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8, (i % 4) * Math.PI / 2, Math.PI / 2, i < 4 ? 0 : Math.PI / 2, Math.PI / 2), new THREE.MeshBasicMaterial({ color: (i + (i < 4 ? 0 : 1)) % 2 ? 0xffffff : 0x111111, depthTest: false }));
       s.renderOrder = 10; g.add(s);
@@ -452,12 +536,13 @@ export class Viewport {
     const d = new THREE.Vector3(...dir).normalize(), u = new THREE.Vector3(...up).normalize(), c = new THREE.Vector3(...center), cam = this.camera, R = this.renderer;
     const keep = { ratio: R.getPixelRatio(), size: R.getSize(new THREE.Vector2()), bg: this.scene.background, cap: this.cap, driver: this.driver,
       pos: cam.position.clone(), up: cam.up.clone(), q: cam.quaternion.clone(), f: [cam.left, cam.right, cam.top, cam.bottom, cam.zoom],
-      shown: [this.grid, this.origin, this.overlay, this.sketches, this.onion, this.ground].map(o => o.visible),
+      shown: [this.grid, this.origin, this.overlay, this.sketches, this.onion, this.ground].map(o => o.visible), marks: [...this._marks(), this.secSheet].filter(Boolean).map(o => [o, o.visible]),
       bodies: this.bodies.map(b => ({ mat: b.shell.material, edges: b.edges.visible, color: b.edges.material.color.getHex(), wire: b.wire.visible })) };
     this.cap = keep.cap || {}; this.driver = () => {};
     const extra = [], white = new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide });
     try {
       for (const o of [this.grid, this.origin, this.overlay, this.sketches, this.onion, this.ground]) o.visible = false;
+      for (const [o] of keep.marks) o.visible = false;   // no measuring dots, snap ring or cutting sheet on a drawing
       for (const b of this.bodies) {
         b.edges.visible = true; b.edges.material.color.setHex(0x000000); b.wire.visible = false;
         if (b.mat.emissive) b.mat.emissive.setHex(0);
@@ -480,6 +565,7 @@ export class Viewport {
       white.dispose();
       this.bodies.forEach((b, i) => { const k = keep.bodies[i]; b.shell.material = k.mat; b.edges.visible = k.edges; b.edges.material.color.setHex(k.color); b.wire.visible = k.wire; });
       [this.grid, this.origin, this.overlay, this.sketches, this.onion, this.ground].forEach((o, i) => o.visible = keep.shown[i]);
+      for (const [o, v] of keep.marks) o.visible = v;
       this.scene.background = keep.bg;
       cam.position.copy(keep.pos); cam.up.copy(keep.up); cam.quaternion.copy(keep.q); [cam.left, cam.right, cam.top, cam.bottom, cam.zoom] = keep.f; cam.updateProjectionMatrix();
       R.setPixelRatio(keep.ratio); this.cap = keep.cap; this.driver = keep.driver;
@@ -545,7 +631,11 @@ export class Viewport {
   }
   _applySection() {
     const plane = this._sectionPlane(), planes = plane ? [plane] : [];
-    this.sectionPlane = plane;
+    // nothing to do when there was no cut and still is none: an animated assembly asks for this every frame, and marking
+    // every material for a new shader each time was most of the cost of a frame
+    const was = this.sectionPlane, sameBodies = this._secBodies === this.bodies;
+    this.sectionPlane = plane; this._secBodies = this.bodies;
+    if (!plane && !was && !this.secSheet && sameBodies) return;
     // the cutting plane itself: a faint sheet with an outline, a little larger than the model
     if (this.secSheet) { this.scene.remove(this.secSheet); this.secSheet.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.secSheet = null; }
     if (plane) {
@@ -559,12 +649,19 @@ export class Viewport {
       if (k === 0) g.rotation.y = Math.PI / 2; else if (k === 1) g.rotation.x = -Math.PI / 2;
       g.visible = !this.cap; this.scene.add(g);
     }
+    // a material needs a new shader only when the number of cutting planes changes; moving the cut only moves a uniform
+    // (a rebuild keeps most bodies and their materials: those need nothing new either)
+    const recompile = !!plane !== !!was;
     for (const b of this.bodies) {
-      for (const m of [b.mat, b.edges.material, b.wire.material]) { m.clippingPlanes = planes; m.needsUpdate = true; }
-      b.mat.side = plane ? THREE.FrontSide : THREE.DoubleSide;
-      // the cut face: the body's inside, seen through the cut, drawn flat in section colour
-      if (plane && !b.cap) { b.cap = new THREE.Mesh(b.shell.geometry, new THREE.MeshBasicMaterial({ color: SECTION, side: THREE.BackSide })); b.obj.add(b.cap); }
-      if (b.cap) { b.cap.visible = !!plane && b.shell.visible; b.cap.material.clippingPlanes = planes; b.cap.material.needsUpdate = true; }
+      const side = plane ? THREE.FrontSide : THREE.DoubleSide;
+      for (const m of [b.mat, b.edges.material, b.wire.material]) {
+        const had = (m.clippingPlanes || []).length, turn = m === b.mat && m.side !== side; m.clippingPlanes = planes; if (turn) m.side = side;
+        if (recompile || turn || had !== planes.length) m.needsUpdate = true;   // once, however many reasons
+      }
+      // the cut face: the body's inside, seen through the cut, drawn flat in a darker shade of the body's own colour, so
+      // where one part ends and the next begins still reads in the section
+      if (plane && !b.cap) { b.cap = new THREE.Mesh(b.shell.geometry, new THREE.MeshBasicMaterial({ color: capColour(b.base), side: THREE.BackSide })); b.obj.add(b.cap); }
+      if (b.cap) { b.cap.visible = !!plane && b.shell.visible; const had = (b.cap.material.clippingPlanes || []).length; b.cap.material.clippingPlanes = planes; if (recompile || had !== planes.length) b.cap.material.needsUpdate = true; }
     }
   }
   // the grid on the Top plane: a round size a little over twice the model's reach, in 40 squares
@@ -576,7 +673,7 @@ export class Viewport {
   }
   // a new colour for every body of one part, without rebuilding anything
   recolor(partIndex, hex) {
-    for (const b of this.bodies) if (b.partIndex === partIndex) { b.base.set(hex); if (b.mat.userData.fixed === undefined) b.mat.color.set(hex); }
+    for (const b of this.bodies) if (b.partIndex === partIndex) { b.base.set(hex); if (b.mat.userData.fixed === undefined) b.mat.color.set(hex); if (b.cap) b.cap.material.color.copy(capColour(b.base)); }
   }
   // finish, light, backdrop, shadow, grid: any of them, the rest stay as they are
   setLook(o = {}) {
@@ -638,8 +735,10 @@ export class Viewport {
   }
   // the world box of everything shown
   // the world box of the bodies, or of the sketches while there are no bodies yet
-  box() {
-    const bb = new THREE.Box3(); for (const b of this.bodies) { b.obj.updateMatrixWorld(true); bb.expandByObject(b.shell); }
+  // shown: only the bodies not hidden (H, isolate, a schedule's day), so fitting frames what can be seen
+  box(shown = false) {
+    const bb = new THREE.Box3(); for (const b of this.bodies) { if (shown && !b.obj.visible) continue; b.obj.updateMatrixWorld(true); bb.expandByObject(b.shell); }
+    if (shown && bb.isEmpty()) return this.box();
     if (bb.isEmpty()) { this.sketches.updateMatrixWorld(true); bb.expandByObject(this.sketches); }
     return bb;
   }
@@ -682,7 +781,7 @@ export class Viewport {
     const was = this.bodies.find(b => b.key === this.hoverKey);
     if (was) { was.edges.material.color.setHex(this.look.finish === "blueprint" ? PRINT.edge : EDGE); was.edges.visible = this.style === 0 || this.style === 2; }
     this.hoverKey = key; const b = this.bodies.find(x => x.key === key);
-    if (b && !this.cap) { b.edges.material.color.setHex(SEL); b.edges.visible = true; }
+    if (b && !this.cap) { b.edges.material.color.setHex(HOVER); b.edges.visible = true; }
   }
   getCamera() { const d = this.camera.position.clone().sub(this.controls.target).normalize(); return { t: this.controls.target.toArray(), d: d.toArray(), h: this.half / this.camera.zoom }; }
   setCamera(c) { this._apply({ t: new THREE.Vector3(...c.t), d: new THREE.Vector3(...c.d), h: c.h }); }
@@ -706,9 +805,15 @@ export class Viewport {
     const dirs = { front: [0, 0, 1], top: [0, 1, 0.0001], right: [1, 0, 0], iso: [1, 0.82, 1], back: [0, 0, -1], bottom: [0, -1, 0.0001], left: [-1, 0, 0] };
     this._frame(new THREE.Vector3(...dirs[name]).normalize(), true);
   }
+  // square to a face: the camera looks against the face's outward normal (straight down on a floor, nudged a hair off
+  // vertical so the view keeps its up)
+  lookAlong(normal) {
+    const d = new THREE.Vector3(...(normal.toArray ? normal.toArray() : normal)).normalize(); if (Math.abs(d.y) > 0.9999) d.z += 0.0001;
+    this._frame(d.normalize(), true);
+  }
   // looks along `dir` at the model's box, measured as the camera will see it, so it fills the free part of the view
   _frame(dir, animate, margin = 1.18) {
-    const bb = this.box(); if (bb.isEmpty()) bb.set(new THREE.Vector3(-50, 0, -50), new THREE.Vector3(50, 40, 50));
+    const bb = this.box(true); if (bb.isEmpty()) bb.set(new THREE.Vector3(-50, 0, -50), new THREE.Vector3(50, 40, 50));
     const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), up = new THREE.Vector3().crossVectors(dir, right);
     const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
     for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
@@ -719,20 +824,40 @@ export class Viewport {
     const room = Math.max(0.2, (this.w - (this.inset || 0) - (this.insetRight || 0)) / this.h);
     this._go(mid, dir, Math.max(8, Math.max((hi[1] - lo[1]) / 2, (hi[0] - lo[0]) / 2 / room) * margin), animate);
   }
+  // the keyboard's camera: turn round the model by degrees (around the vertical, and up or down, stopping short of
+  // straight over or under it), zoom by a factor, or slide the view by a fraction of its size
+  // where the camera is headed: the end of a fly still going (so key presses in quick succession add up), or where it is
+  _aim() { return this.tw ? { t: this.tw.to.t.clone(), d: this.tw.to.d.clone(), h: this.tw.to.h } : { t: this.controls.target.clone(), d: this.camera.position.clone().sub(this.controls.target).normalize(), h: this.half / this.camera.zoom }; }
+  orbit(around, up = 0) {
+    const aim = this._aim(), t = aim.t, d = aim.d.applyAxisAngle(new THREE.Vector3(0, 1, 0), around * Math.PI / 180);
+    if (up) {
+      const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), d); if (right.lengthSq() < 1e-9) right.set(1, 0, 0);
+      const tipped = d.clone().applyAxisAngle(right.normalize(), -up * Math.PI / 180);
+      if (Math.abs(tipped.y) < 0.9999 && tipped.clone().setY(0).dot(d.clone().setY(0)) > 0) d.copy(tipped);   // never over the top
+    }
+    this._go(t, d.normalize(), aim.h, true);
+  }
+  zoomBy(f) { const aim = this._aim(); this._go(aim.t, aim.d, Math.max(1, aim.h / f), true); }
+  panBy(fx, fy) {
+    const aim = this._aim(), right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), aim.d); if (right.lengthSq() < 1e-9) right.set(1, 0, 0);
+    right.normalize(); const up = new THREE.Vector3().crossVectors(aim.d, right).normalize();
+    this._go(aim.t.addScaledVector(right, fx * aim.h * 2).addScaledVector(up, fy * aim.h * 2), aim.d, aim.h, true);
+  }
   // turn about a point: the view keeps its direction and size and slides so the point is in the middle
   pivotAt(point) { this._go(new THREE.Vector3(...(point.toArray ? point.toArray() : point)), this.camera.position.clone().sub(this.controls.target).normalize(), this.half / this.camera.zoom, true); }
   _go(center, dir, half, animate) {
     const from = { t: this.controls.target.clone(), d: this.camera.position.clone().sub(this.controls.target).normalize(), h: this.half / this.camera.zoom };
     const to = { t: center.clone(), d: dir.clone(), h: half };
-    if (!animate) { this.tw = null; this._apply(to); return; }
-    this.tw = { from, to, t0: performance.now(), ms: 380 };
+    if (!animate || calm()) { this.tw = null; this._apply(to); return; }
+    // a longer turn takes a little longer, so a half turn (front to back) doesn't whip round
+    const turn = Math.acos(Math.max(-1, Math.min(1, from.d.dot(to.d))));
+    this.tw = { from, to, t0: performance.now(), ms: 380 + 180 * turn / Math.PI };
   }
   _apply({ t, d, h }) { this.controls.target.copy(t); this.camera.position.copy(t).add(d.clone().multiplyScalar(1000)); this.half = h; this.camera.zoom = 1; this._frustum(); this.camera.lookAt(t); }
   _tween() {
     if (!this.tw) return;
     const { from, to, t0, ms } = this.tw, k = Math.min(1, (performance.now() - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    const d = from.d.clone().lerp(to.d, e); if (d.lengthSq() < 1e-6) d.copy(to.d);
-    this._apply({ t: from.t.clone().lerp(to.t, e), d: d.normalize(), h: from.h + (to.h - from.h) * e });
+    this._apply({ t: from.t.clone().lerp(to.t, e), d: slerpDir(from.d, to.d, e), h: from.h + (to.h - from.h) * e });
     if (k >= 1) this.tw = null;
   }
 
@@ -866,5 +991,9 @@ export class Viewport {
     const h = this.ray.intersectObjects(this.walk.solids(), false)[0]; return h ? { body: h.object.userData.body, point: h.point } : null;
   }
   _pick(e) { const h = this._hit(e); this.opts.onPick && this.opts.onPick(h); }
-  _hover(e) { const h = this.cap ? null : this._hit(e); this.renderer.domElement.style.cursor = h && (!this.playable || this.playable.has(h.body.key)) ? (this.opts.crosshair && this.opts.crosshair() ? "crosshair" : "pointer") : ""; if (this.opts.onHover) this.opts.onHover(h, e); }
+  _hover(e) {
+    const ax = this.cap ? null : this._triadHit(e);   // over the triad's letters: a hand, and a word on what a click does
+    this.renderer.domElement.title = ax ? `Look from the ${ax}` : "";
+    if (ax) { this.renderer.domElement.style.cursor = "pointer"; if (this.opts.onHover) this.opts.onHover(null, e); return; }
+    const h = this.cap ? null : this._hit(e); this.renderer.domElement.style.cursor = h && (!this.playable || this.playable.has(h.body.key)) ? (this.opts.crosshair && this.opts.crosshair() ? "crosshair" : "pointer") : ""; if (this.opts.onHover) this.opts.onHover(h, e); }
 }
