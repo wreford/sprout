@@ -701,6 +701,12 @@ $("#ganttBody").addEventListener("contextmenu", e => {
   items.push({ line: true }, ["See the model on its first day", () => ganttDay(gate ? p.by : p.start), ""], [planAt.critical ? "Show every package" : "Show the critical path alone", () => { planAt.critical = !planAt.critical; planApply(); planPanel(); }, ""]);
   openMenu(null, e, items);
 });
+// on a touch screen the page itself does not zoom, pop up its own menu or start a text selection where you work the
+// model: two fingers on the view turn and size the model instead (iOS sends gesture events for its own pinch zoom)
+for (const t of ["gesturestart", "gesturechange"]) document.addEventListener(t, e => { if (e.target.closest && e.target.closest("#viewPane, #gantt")) e.preventDefault(); }, { passive: false });
+$("#viewPane").addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
+$("#gantt").addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("selectstart", e => { if (e.target.closest && e.target.closest("#viewPane, #gantt, #tree, #hud") && !e.target.closest("input, textarea")) e.preventDefault(); });
 $("#ganttZoomIn").onclick = () => { gantt.dayWidth = Math.min(48, gantt.dayWidth * 1.4); drawGantt(); };
 $("#ganttZoomOut").onclick = () => { gantt.dayWidth = Math.max(4, gantt.dayWidth / 1.4); drawGantt(); };
 $("#ganttReal").onclick = e => { const b = e.target.closest("button"); if (!b) return; planAt.real = b.dataset.r === "1"; planApply(); planPanel(); };

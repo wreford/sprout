@@ -485,3 +485,9 @@ body:not(.playing) .playMark{display:none}
 @media (max-width:900px){#gantt .ghead{flex-wrap:nowrap}#ganttSum{display:none}#gantt .gtools{overflow-x:auto;flex-wrap:nowrap;min-width:0;flex:1}#gantt .gtools button{white-space:nowrap;flex:0 0 auto}#gantt .seg{flex:0 0 auto}}
 #planNotes .ahead{padding:6px 8px;margin:4px 0;border-radius:8px;font-size:12px;line-height:1.4;cursor:pointer;border-left:4px solid #3fb8a6;background:#3fb8a614}#planNotes .ahead.held{border-left-color:#ef7f73;background:#ef7f7314}
 #xrBar{position:fixed;inset:0;z-index:90;pointer-events:none}#xrBar[hidden]{display:none}#xrNote{position:absolute;left:16px;right:70px;top:calc(16px + env(safe-area-inset-top));color:#fff;font:700 14px var(--sans);text-shadow:0 1px 4px #000}#xrEnd{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px;pointer-events:auto}
+/* touch screens: no system callout, magnifier, text selection or double-tap zoom on the model, its controls and the
+   panels (the code editor and text fields keep theirs) */
+#viewPane,#hud,header,#cmd,.vpanel,#gantt,#ctxMenu,#exportMenu,#codeMenu,#moreMenu,#tree,#statusBar,#walkBar,#arBar,#xrBar,#playNote,#timeline{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#viewPane *,button,.playMark,.pathMark{touch-action:manipulation}
+#vp,#vp canvas,#walkStick,#arStick,#walkJump{touch-action:none}
+#viewPane input,#viewPane textarea,.vpanel input,.vpanel select,.vpanel textarea{-webkit-user-select:text;user-select:text}
