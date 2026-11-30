@@ -220,7 +220,7 @@ function measureFor(m) {
     return g; }
   return { value: null, why: `"${m.measure}" isn't a measure Xtrůd takes` };
 }
-// a component as the model's code names it (lower, johns 2), not the engine's own name for it (Lower Office<1>)
+// a component as the model's code names it (lower, portables 2), not the engine's own name for it (Lower Office<1>)
 const reqCode = n => { const c = model && model.assembly && model.assembly.comps.find(x => x.name === n); return c ? c.code || c.name : n; };
 function checkRequirements(rebuilt = true) {
   if (view.scene) view.scene.updateMatrixWorld();   // the joints as they stand now, even before the view has drawn them

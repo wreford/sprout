@@ -14,14 +14,14 @@ export const DISCLAIMER = "Demonstration only. Not production software: built to
 // ---------------------------------------------------------------- the records
 // records the trackers own, plus the ones the special views own (projects, milestones, WBS, activities, the model)
 // (the WBS comes first, so the project itself, not the WBS element of the same code, answers to "RVT")
-const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), projects: "portfolio", milestones: "portfolio", components: "model" };
+const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model" };
 const KEY = "taskiap.workspace.v1";
 const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(D[k])]));
 let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
-export const db = saved && saved.v === 1 ? Object.assign(fresh(), saved.db) : fresh();
-export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, db })); } catch (e) {} };
+export const db = saved && saved.v === 2 ? Object.assign(fresh(), saved.db) : fresh();
+export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 2, db })); } catch (e) {} };
 export function resetDemo() { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }
-export const edited = () => !!saved;
+export const edited = () => !!(saved && saved.v === 2);
 
 // every record by its id, and what links to what: a record links to the ids in its links, and to any id one of its
 // fields holds (a work package, an organization, the meeting it came from); the reverse is worked out, not stored
@@ -33,7 +33,7 @@ export function reindex() {
   for (const { r } of index.values()) for (const id of linksOf(r)) addBack(id, r.id);
 }
 function addBack(to, from) { if (to === from || !index.has(to)) return; if (!backlinks.has(to)) backlinks.set(to, new Set()); backlinks.get(to).add(from); }
-const REF_FIELDS = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority"];
+const REF_FIELDS = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner"];
 export function linksOf(r) {
   const out = new Set(D.L(r.links));
   for (const f of REF_FIELDS) if (r[f] && index.has(r[f])) out.add(r[f]);
@@ -45,9 +45,21 @@ export const rec = id => index.get(id);
 export const titleOf = r => r ? r.title || r.name || r.summary || r.id : "";
 export const appOf = id => { const x = index.get(id); return x && appById[x.app]; };
 
-// ---------------------------------------------------------------- the project in view
-export const ctx = { project: localStorage.getItem("taskiap.workspace.project") || "RVT" };
-export const inProject = r => ctx.project === "ALL" || !r.project || r.project === ctx.project;
+// ---------------------------------------------------------------- what's in view: everything, a portfolio, or a project
+// A project sees its own records, what its portfolio shares (records whose project is the portfolio's id) and what
+// belongs to the whole company (no project). A portfolio sees its projects' records and its shared ones.
+export const isPortfolio = id => db.portfolios.some(p => p.id === id);
+export const portfolioOf = id => isPortfolio(id) ? id : ((db.projects.find(p => p.id === id) || {}).portfolio || "");
+export const projectsIn = pf => db.projects.filter(p => pf === "ALL" || p.portfolio === pf).map(p => p.id);
+const saved0 = (() => { try { return localStorage.getItem("taskiap.workspace.project"); } catch (e) { return null; } })();
+export const ctx = { project: saved0 && (saved0 === "ALL" || index.has(saved0)) ? saved0 : "SO-RVT" };
+export function inProject(r) {
+  const c = ctx.project;
+  if (c === "ALL" || !r.project || r.project === c) return true;
+  if (isPortfolio(c)) return projectsIn(c).includes(r.project);
+  return r.project === portfolioOf(c);
+}
+export const shared = r => isPortfolio(r.project);   // shared across a portfolio
 const scoped = (app, rs) => app.global ? rs : rs.filter(inProject);   // lessons, procedures and the CRM belong to the whole company
 export const people = () => [...new Set([...index.values()].flatMap(({ r }) => [r.owner, r.by, r.raised, r.to, r.chair, r.pm]).filter(Boolean))].sort();
 
@@ -74,7 +86,7 @@ export function show(f, r, wide) {
   if (f.type === "bool") return v ? "Yes" : "No";
   if (f.type === "ref") return index.has(v) ? chip(v, { title: wide }) : esc(v);
   if (f.type === "links") return D.L(v).map(id => chip(id, { title: wide })).join(" ");
-  if (f.type === "project") return index.has(v) ? `<span class="proj">${esc(v)}</span>` : esc(v);
+  if (f.type === "project") return isPortfolio(v) ? `<span class="proj shared" title="Shared across ${esc(titleOf(rec(v).r))}">${esc(v)} · shared</span>` : index.has(v) ? `<span class="proj">${esc(v)}</span>` : esc(v);
   if (f.type === "long") return wide ? `<span class="longtext">${esc(v)}</span>` : esc(String(v).slice(0, 90));
   if (f.type === "num") return Number(v).toLocaleString("en-CA");
   return esc(v);
@@ -159,12 +171,13 @@ export function drawer(id) {
     ${(r.log || []).length ? `<section><h3>History</h3>${r.log.slice().reverse().map(l => `<p class="small"><b>${esc(l.at)}</b> ${esc(l.what)}</p>`).join("")}</section>` : ""}
     <div class="dfoot">${app.fields && !app.special || x.app === "wbs" ? `<button class="btn" data-dact="edit">Edit</button>` : ""}<a class="btn" href="#/${x.app}">All ${esc((app.name || "").toLowerCase())}</a></div>`;
   d.hidden = false; document.body.classList.add("drawer-open");
-  d.onclick = e => { const b = e.target.closest("[data-dact]"); if (!b) return; if (b.dataset.dact === "close") closeDrawer(); else if (b.dataset.dact === "edit") edit(app, r); else if (b.dataset.dact === "model") showInModel(b.dataset.names.split("|")); };
+  d.onclick = e => { const b = e.target.closest("[data-dact]"); if (!b) return; if (b.dataset.dact === "close") closeDrawer(); else if (b.dataset.dact === "edit") edit(app, r); else if (b.dataset.dact === "model") showInModel(b.dataset.names.split("|")); else if (b.dataset.dact === "scope") setScope(b.dataset.id, "#/home"); };
   d.querySelector(".x").focus({ preventScroll: true });
 }
 // the records the special views own, as the record drawer shows them
 const FIELDS_OF = {
-  projects: [{ k: "client", label: "Client", type: "text" }, { k: "kind", label: "What", type: "text" }, { k: "city", label: "Where", type: "text" }, { k: "phase", label: "Phase", type: "text" }, { k: "start", label: "Start", type: "date" }, { k: "finish", label: "Finish", type: "date" }, { k: "pm", label: "Project manager", type: "person" }],
+  portfolios: [{ k: "owner", label: "Portfolio manager", type: "person" }, { k: "purpose", label: "What it's for", type: "long" }, { k: "shared", label: "What its projects share", type: "long" }],
+  projects: [{ k: "portfolio", label: "Portfolio", type: "ref" }, { k: "host", label: "Serves", type: "ref" }, { k: "client", label: "Client", type: "text" }, { k: "kind", label: "What", type: "text" }, { k: "city", label: "Where", type: "text" }, { k: "phase", label: "Phase", type: "text" }, { k: "start", label: "Start", type: "date" }, { k: "finish", label: "Finish", type: "date" }, { k: "pm", label: "Project manager", type: "person" }],
   milestones: [{ k: "project", label: "Project", type: "project" }, { k: "date", label: "Date", type: "date" }, { k: "done", label: "Reached", type: "bool" }],
   components: [{ k: "name", label: "In the model", type: "text" }, { k: "ifc", label: "IFC class", type: "text" }, { k: "wbs", label: "Work package", type: "ref" }, { k: "activity", label: "Installed by", type: "ref" }, { k: "cost", label: "Cost (5D)", type: "money" }, { k: "tag", label: "Asset tag", type: "text" }, { k: "maintainer", label: "Looked after by", type: "text" }, { k: "until", label: "On site until", type: "date" }, { k: "service", label: "Service", type: "text" }, { k: "end", label: "At the end", type: "text" }],
 };
@@ -180,10 +193,14 @@ function extraMore(x, r) {
   if (x.data === "activities" && r.xtrud) return `<p class="row"><a class="btn main" href="../parametricIDE/plan.html#site-offices" target="room">Plan it in the planning room</a> <a class="btn" href="../parametricIDE/#compound" target="xtrud">Open the model in Xtrůd</a></p>`;
   if (x.data === "meetings" && r.kind === "Planning") return `<p class="row"><a class="btn main" href="../parametricIDE/plan.html#site-offices" target="room">Open the pull plan</a></p>` + minutesOf(r);
   if (x.data === "wbs") { const kids = db.wbs.filter(w => w.parent === r.id); return kids.length ? `<section><h3>Beneath it</h3>${kids.map(k => `<div class="lrow">${chip(k.id)} <span class="pill muted">${esc(k.type)}</span></div>`).join("")}</section>` : ""; }
-  if (x.data === "projects") return `<div class="tiles small">${[["Budget", short$(r.budget)], ["Forecast", short$(r.forecast)], ["Finish", dshort(r.finish)]].map(([a, b]) => `<div class="tile"><small>${a}</small><b>${b}</b></div>`).join("")}</div><p>${esc(r.summary || "")}</p>`;
+  if (x.data === "portfolios") { const ps = db.projects.filter(p => p.portfolio === r.id), sh = [...index.values()].filter(v => v.r.project === r.id);
+    return `<div class="tiles small">${[["Projects", String(ps.length)], ["Budget", short$(ps.reduce((t, p) => t + p.budget, 0))], ["Shared records", String(sh.length)]].map(([a, b]) => `<div class="tile"><small>${a}</small><b>${b}</b></div>`).join("")}</div><button class="btn main" data-dact="scope" data-id="${esc(r.id)}">Look at this portfolio</button>`; }
+  if (x.data === "projects") return `<p class="row"><button class="btn main" data-dact="scope" data-id="${esc(r.id)}">Look at this project</button></p>` + `<div class="tiles small">${[["Budget", short$(r.budget)], ["Forecast", short$(r.forecast)], ["Finish", dshort(r.finish)]].map(([a, b]) => `<div class="tile"><small>${a}</small><b>${b}</b></div>`).join("")}</div><p>${esc(r.summary || "")}</p>`;
   return "";
 }
 export function closeDrawer() { const d = $("#drawer"); if (d) d.hidden = true; document.body.classList.remove("drawer-open"); const h = location.hash.split("/"); if (h.length > 2) history.replaceState(null, "", h.slice(0, 2).join("/")); }
+// look at a portfolio or a project (the selector at the top does the same)
+export function setScope(id, hash) { ctx.project = id; try { localStorage.setItem("taskiap.workspace.project", id); } catch (e) {} const s = $("#project"); if (s) s.value = id; if (hash && location.hash !== hash) location.hash = hash; else window.dispatchEvent(new Event("hashchange")); }
 // the model: Xtrůd opens the site offices and lights these components (the same hand-off the planning room uses)
 export function showInModel(names) {
   try { localStorage.setItem("pide.focus", JSON.stringify({ doc: "compound", names, n: names.length === 1 ? names[0].replace(/<\d+>$/, "") : `${names.length} components`, at: Date.now() })); } catch (e) {}
@@ -192,13 +209,13 @@ export function showInModel(names) {
 
 // ---------------------------------------------------------------- editing a record (or making one)
 export function edit(app, r) {
-  const isNew = !r, base = r || { id: nextId(app), project: ctx.project === "ALL" ? "RVT" : ctx.project };
+  const isNew = !r, base = r || { id: nextId(app), project: ctx.project === "ALL" ? "SO-RVT" : ctx.project };
   const fields = app.fields.filter(f => f.type !== "links");
   const inp = f => { const v = base[f.k] == null ? "" : base[f.k];
     if (f.type === "long") return `<textarea name="${f.k}" rows="3">${esc(v)}</textarea>`;
     if (f.type === "select" || f.type === "status") { const opts = f.options || Object.keys(app.statuses || {}); return `<select name="${f.k}">${["", ...opts].map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`; }
     if (f.type === "person") return `<input name="${f.k}" value="${esc(v)}" list="people">`;
-    if (f.type === "project") return `<select name="${f.k}">${db.projects.map(p => `<option value="${p.id}"${p.id === v ? " selected" : ""}>${esc(p.id)} · ${esc(p.title)}</option>`).join("")}</select>`;
+    if (f.type === "project") return `<select name="${f.k}">${db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${pf.id}"${pf.id === v ? " selected" : ""}>${esc(pf.id)} · shared by the portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${p.id}"${p.id === v ? " selected" : ""}>${esc(p.id)} · ${esc(p.title)}</option>`).join("")}</optgroup>`).join("")}</select>`;
     if (f.type === "bool") return `<input type="checkbox" name="${f.k}"${v ? " checked" : ""}>`;
     return `<input name="${f.k}" value="${esc(v)}" type="${f.type === "date" ? "date" : /money|num|pct/.test(f.type) ? "number" : "text"}"${f.type === "pct1" ? ' step="0.05"' : ""}>`; };
   const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");

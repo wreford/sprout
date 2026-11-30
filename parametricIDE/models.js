@@ -1802,8 +1802,8 @@ fence-height : 1830          -- 6-foot hoarding round the compound
 
 -- ---- the rules as code: the acts' and codes' own tables, written once in Sprout, so what leans on them moves with the design
 -- Clauses are quoted as a planner would; check each against the edition in force before relying on it.
--- O. Reg. 213/91 s.29: one toilet for up to 15 workers, one more for each 15 up to 75, then one more for each 20
-toilets-for : [workers | workers <= 75 [workers / 15 ceil] else [workers - 75 / 20 ceil + 5]]
+-- O. Reg. 213/91 s.29.1 (as amended by O. Reg. 61/23, in force July 1, 2023): one toilet for each 15 workers or fewer
+toilets-for : [workers | workers / 15 ceil]
 -- Reg. 1101: a worker trained in first aid on each shift once there are more than five
 first-aiders-for : [workers | workers > 5 [1] else [0]]
 -- OBC Table 3.1.17.1: an office's occupant load, one person for each 9.3 m² of floor
@@ -1828,7 +1828,7 @@ office-area : office-length * office-width / 1000000
 money : currency "$"
 rent-office : 1150 * job-months
 rent-washroom : 2400 * job-months
-rent-john : 220 * job-months
+rent-portable : 220 * job-months
 site-calendar : calendar [[2027-04-02, 2027-05-24]]
 site-crew : crew-rate ["site crew", 78, low : 72, high : 88, source : "local agreement 2027", limit : 10]
 riggers : crew-rate ["riggers", 115, low : 105, high : 130, source : "local agreement 2027", limit : 6]
@@ -1882,11 +1882,11 @@ cribbing : part "Cribbing"
   cribs : pattern [crib, x, 6, office-length - 1200 / 5, second-direction : z, second-count : 2, second-spacing : office-width - 1200]
   origin : connector [[0, 0, 0], y]
 
--- ===== welfare: portable toilets in a row beside the washroom trailer
-john : part "Portable Toilet"
+-- ===== washrooms: portable toilets in a row beside the washroom trailer
+portable : part "Portable Toilet"
   colour : #3d8b5a
   kind : "toilet"
-  price : per-piece [rent-john, source : "rental quote, serviced weekly"]
+  price : per-piece [rent-portable, source : "rental quote, serviced weekly"]
   body : extrude [rect [1150, 1150, at : [575, -575]], 2250]
   taper : draft [2]
   vent : extrude [circle [50, at : [900, -900]], 400, on : top + 2250]
@@ -2017,7 +2017,7 @@ compound : assembly "Site Offices"
   lower : add lower-office
   upper : add upper-office
   washrooms : range washroom-trailers collect [i | add washroom-trailer]
-  johns : range portable-toilets collect [i | add john]
+  portables : range portable-toilets collect [i | add portable]
   stair : add stairs
   ramps : add ramp
   fencing : add fence
@@ -2028,7 +2028,7 @@ compound : assembly "Site Offices"
   lower-set : set-out [lower, [office-x, blocking, office-z]]
   upper-set : set-out [upper, [office-x, upper-base, office-z]]
   washrooms-set : range washroom-trailers collect [i | set-out [washrooms @ i, [office-x + 2000 + (i - 1 * 7600), 0, landing-south + 4000]]]
-  johns-set : range portable-toilets collect [i | set-out [johns @ i, [office-x + 2000 + (washroom-trailers * 7600) + (i - 1 * 1400), 0, landing-south + 4000]]]
+  portables-set : range portable-toilets collect [i | set-out [portables @ i, [office-x + 2000 + (washroom-trailers * 7600) + (i - 1 * 1400), 0, landing-south + 4000]]]
   propane-set : set-out [propane, [office-x - 5000, 0, office-z + 1200]]
   extinguisher-places : [[ramp-top - 400, office-z + office-width + 2200], [stair-x + stair-run + 600, office-z + office-width + 400], [office-x + 8400, landing-south + 4000]]
   extinguishers-set : range 3 collect [i | set-out [extinguishers @ i, [(extinguisher-places @ i) @ 1, 0, (extinguisher-places @ i) @ 2]]]
@@ -2074,9 +2074,9 @@ compound : assembly "Site Offices"
   fence-up : activity ["Compound", 4, after : [pad-works], installs : [fencing, gates], crew : "site crew", crew-size : 4, owner : "site super"]
   set-lower : activity ["Offices", 1, after : [cribs-set, trailers-here, crane-booked], installs : [lower, lower-door, cranes, booms], crew : "riggers", crew-size : 5, owner : "lift supervisor"]
   set-upper : activity ["Offices", 1, after : [set-lower], installs : [upper, upper-door], crew : "riggers", crew-size : 5, fastest : 1, slowest : 3, owner : "lift supervisor"]
-  welfare-in : activity ["Welfare", 2, after : [pad-works, trailers-here], installs : washrooms .. washroom-doors .. johns, crew : "site crew", crew-size : 3, owner : "site super"]
+  washrooms-in : activity ["Washrooms", 2, after : [pad-works, trailers-here], installs : washrooms .. washroom-doors .. portables, crew : "site crew", crew-size : 3, owner : "site super"]
   stair-and-ramp : activity ["Offices", 5, after : [set-upper], installs : [stair, ramps], crew : "carpenters", crew-size : 4, fastest : 4, slowest : 8, owner : "carpentry foreman"]
-  power-up : activity ["Services", 4, after : [set-upper, welfare-in], installs : [line, propane] .. extinguishers, crew : "electricians", crew-size : 2, owner : "electrical foreman"]
+  power-up : activity ["Services", 4, after : [set-upper, washrooms-in], installs : [line, propane] .. extinguishers, crew : "electricians", crew-size : 2, owner : "electrical foreman"]
   inspected : milestone ["Compound", after : [stair-and-ramp, power-up, fence-up], due : 2027-05-21, owner : "site super"]
   compound-open : milestone ["Compound", after : [inspected], due : 2027-05-28, owner : "project manager"]
   spring-rain : driver ["spring rain on the earthworks", stretch : [1, 1.1, 1.4], on : [pad-works, fence-up]]
@@ -2092,7 +2092,7 @@ compound : assembly "Site Offices"
   need-apart : requirement ["N-4", "a secure compound that keeps its hazards apart", source : "project charter", verify : "review"]
 
   -- ---- the Occupational Health and Safety Act: toilets and first aid. The toilets follow the tower's crew, not this plan's.
-  r-toilets : requirement ["R-101", "toilets for the tower's peak crew", source : "OHSA, O. Reg. 213/91 s.29", need : toilets-for tower-peak-crew, have : washroom-trailers * toilets-each + portable-toilets, unit : "toilets", applies : washrooms .. johns, from : "N-1", note : "one for up to 15 workers, one more for each 15 up to 75, then one for each 20"]
+  r-toilets : requirement ["R-101", "toilets for the tower's peak crew", source : "OHSA, O. Reg. 213/91 s.29.1", need : toilets-for tower-peak-crew, have : washroom-trailers * toilets-each + portable-toilets, unit : "toilets", applies : washrooms .. portables, from : "N-1", note : "one for each 15 workers or fewer; at five or more, one facility for women only (s.29.1)"]
   r-first-aid : requirement ["R-102", "a worker trained in first aid on each shift", source : "WSIA, Reg. 1101 s.9", need : first-aiders-for, basis : peak-workers, have : first-aiders, unit : "trained", from : "N-1", note : "its basis is the busiest day of this plan's crews"]
   r-guard-low : requirement ["R-103", "guardrail on the landing at least 0.9 m high", source : "OHSA, O. Reg. 213/91 s.26.3", need : 900, have : guard-height, unit : "mm", applies : [stair], from : "N-1"]
   r-guard-high : requirement ["R-104", "and no higher than 1.1 m", source : "OHSA, O. Reg. 213/91 s.26.3", need : 1100, have : guard-height, at-most : true, unit : "mm", applies : [stair], from : "N-1"]
@@ -2148,7 +2148,7 @@ layout-ok : decision ["Design", "go", by : "project manager", on : 2027-03-12, w
 fix-rise : action-item ["R-201: redesign the stair for a 180 mm rise, or explain why not", owner : "carpentry foreman", due : 2027-04-09]
 fix-guard : action-item ["R-203: raise the landing's guard to 1070 mm", owner : "carpentry foreman", due : 2027-04-09]
 fix-ramp : action-item ["R-301: lengthen the ramp or add a lift: it needs 16.5 m at 1 in 15", owner : "project manager", due : 2027-04-16]
-fix-toilets : action-item ["R-101: a ninth toilet for the peak, or confirm the tower's crew", owner : "site super", due : 2027-04-23]
+fix-toilets : action-item ["R-101: two more toilets for the peak, or confirm the tower's crew", owner : "site super", due : 2027-04-23]
 `;
 
 export const FEATURED = "compound";

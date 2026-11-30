@@ -89,3 +89,8 @@ details.panel>summary{cursor:pointer;list-style:none}details.panel>summary::-web
 .scope{display:block;border-radius:10px;overflow:hidden;background:#f3f3f3;border:1px solid var(--line)}.scope img{display:block;width:100%;height:auto}.scope.big{flex:1 1 380px;max-width:520px}
 #sidescope{margin:4px 6px 6px}#sidescope .scope{border-color:#2a2a2a}#sidescope .scope img{max-height:110px;object-fit:cover}
 .scoperow{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap;margin-bottom:16px}.scoperow .tiles{flex:1 1 420px;margin:0;align-content:start;grid-template-columns:repeat(2,1fr)}
+/* portfolios: shared records, the way up, what a portfolio shares */
+.proj.shared{font-weight:700;color:var(--mut);border:1px dashed var(--line);border-radius:5px;padding:0 4px}
+.crumbs{margin:-6px 0 12px;font-size:14px;color:var(--mut)}.crumbs a{color:inherit}
+.sharedlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px}.sharedlist a{display:grid;grid-template-columns:auto 1fr;column-gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit}.sharedlist b{grid-row:span 2;font-size:22px}.sharedlist small{color:var(--mut);font-size:11px}
+.gantt .pg{font:700 13px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;fill:var(--mut)}

@@ -1,7 +1,7 @@
 // The workspace shell: the navigation (apps in groups, each with what needs attention in it), the project switcher,
 // search, and the router. #/rfi is the RFI register; #/rfi/RFI-002 the same with that record open.
-import { $, esc, db, ctx, register, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
-import { home, metrics, portfolio, wbsView, model, scopeFigure } from "./views.js";
+import { $, esc, db, ctx, setScope, register, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
+import { home, metrics, portfolio, wbsView, model, scopeFigure, modelInView } from "./views.js";
 
 const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model };
 // what needs attention in each app: the count beside its name in the navigation
@@ -13,7 +13,7 @@ function nav() {
   const cur = (location.hash.split("/")[1] || "home");
   $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i aria-hidden="true">${a.icon}</i><span>${esc(a.name)}</span>${n ? `<b title="${n} need attention">${n}</b>` : ""}</a>`; }).join("")}</div>` : ""; }).join("") +
     `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="../parametricIDE/plan.html#site-offices" target="room"><i>▦</i><span>Planning room</span></a></div>`;
-  $("#sidescope").innerHTML = cur === "home" || cur === "model" ? "" : scopeFigure();   // the scope stays in view; once is enough
+  $("#sidescope").innerHTML = cur === "home" || cur === "model" || !modelInView() ? "" : scopeFigure();   // the scope stays in view; once is enough
 }
 function route() {
   const [, id = "home", rec] = location.hash.split("/").map(decodeURIComponent), app = appById[id] || appById.home, host = $("#main");
@@ -24,8 +24,9 @@ function route() {
   if (!rec) $("#main").focus({ preventScroll: true }), window.scrollTo(0, 0);
 }
 // the project in view: one project, or the whole portfolio
-$("#project").innerHTML = `<option value="ALL">All projects</option>` + db.projects.map(p => `<option value="${p.id}">${esc(p.id)} · ${esc(p.title)}</option>`).join("");
-$("#project").value = ctx.project; $("#project").onchange = e => { ctx.project = e.target.value; try { localStorage.setItem("taskiap.workspace.project", ctx.project); } catch (er) {} route(); };
+// (a portfolio first, then its projects; a project sees what its portfolio shares)
+$("#project").innerHTML = `<option value="ALL">Every portfolio</option>` + db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${pf.id}">${esc(pf.title)}: the whole portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${p.id}">${esc(p.id)} · ${esc(p.title)}</option>`).join("")}</optgroup>`).join("");
+$("#project").value = ctx.project; $("#project").onchange = e => setScope(e.target.value);
 $("#search").onclick = palette; $("#menu").onclick = () => $("#side").classList.toggle("open");
 $("#reset").onclick = () => { if (confirm("Put the demo back as it was? Your changes in this browser go.")) resetDemo(); };
 $("#reset").hidden = !edited();
