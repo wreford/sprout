@@ -7,7 +7,7 @@ import { Walker } from "./walk.js";
 const SECTION = 0x5c5c5c, SEL = 0x262626, TINT = 0xb0b0b0, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x5a5a5a, EDGE = 0x1b1f26;
 const CREASE = Math.cos(30 * Math.PI / 180);
 // the colour the hover shows on a body's edges: a clear blue, so it stands out from the near-black edges round it
-const HOVER = 0x1f6fe0;
+const HOVER = 0x00a3b8;
 // a section's cut face: the body's colour, darker and a little greyer, so it reads as cut material and not as a face
 const capColour = c => new THREE.Color(SECTION).lerp(c || new THREE.Color(SECTION), 0.45).multiplyScalar(0.62);
 // people who ask their system for less motion get the camera's moves without the fly between views

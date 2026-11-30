@@ -10,35 +10,36 @@
 <meta property="og:type" content="article"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="Everything That Stops Work Is a Constraint"><meta property="og:description" content="A permit, a missing spool, a booked crane, wind over the lift limit: on most jobs they're tracked in seven different places. They're all the same kind of thing, and planning from them works better than planning from logic ties alone.">
 <meta property="og:image" content="https://taskiap.com/notes/img/everything-is-a-constraint.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://taskiap.com/notes/everything-is-a-constraint.html">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#3d3d3d">
+<meta name="theme-color" content="#2b2f36">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="apple-touch-icon" href="/icons/home-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 
-:root{color-scheme:light dark;--bg:#ffffff;--ink:#141414;--mut:#626262;--line:#e5e5e5;--soft:#f3f3f3;--bar:#3d3d3d;--hv:#e10600;--mark:#ffe4e2}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141414;--ink:#f0f0f0;--mut:#a2a2a2;--line:#2f2f2f;--soft:#1d1d1d;--bar:#2a2a2a;--mark:#4a1210}}
-:root[data-theme=dark]{--bg:#141414;--ink:#f0f0f0;--mut:#a2a2a2;--line:#2f2f2f;--soft:#1d1d1d;--bar:#2a2a2a;--mark:#4a1210}
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
+:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
 *{box-sizing:border-box}
-html{background:#2a2a2a;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
 body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 a{color:inherit}
-.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid var(--hv);padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
 .bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
-.bar i{display:block;width:20px;height:18px;background:var(--hv);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.bar i{display:block;width:20px;height:18px;background:linear-gradient(180deg,#19c6dc,#ff4fa8);clip-path:polygon(50% 0,100% 100%,0 100%)}
 @media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}.bar i{width:16px!important;height:14px!important}}
 .bar nav{margin-left:auto;display:flex;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
-.bar nav a{font:inherit;opacity:.85}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 var(--hv)}
+.bar nav a{font:inherit;opacity:.85}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}
 main{padding:22px 16px 40px}
-.brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--hv)}
+.brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
 .sec{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:34px 0 12px}
 .chip{display:inline-block;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 10px;font:600 12px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
-button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:#fff}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:#fff;font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
+button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
 .btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}
 :focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
 footer{padding:22px 16px 40px;color:var(--mut);font-size:13px;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -50,8 +51,8 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:13px;border-top:1px sol
 .doodle.in path:nth-of-type(2){animation-delay:.12s}.doodle.in path:nth-of-type(3){animation-delay:.24s}.doodle.in path:nth-of-type(4){animation-delay:.36s}.doodle.in path:nth-of-type(5){animation-delay:.48s}.doodle.in path:nth-of-type(n+6){animation-delay:.6s}
 @keyframes sketch{to{stroke-dashoffset:0}}@keyframes dfade{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.doodle path:not(.nd){stroke-dasharray:none;stroke-dashoffset:0}.doodle text{opacity:1}}
-.sketchbox{border-left:4px solid var(--hv);background:var(--soft);padding:12px 14px;border-radius:0 10px 10px 0;margin:14px 0}.sketchbox p{margin:0 0 .5rem}.sketchbox p:last-child{margin:0}
-.kitlink{font-size:14px;margin:4px 0 8px;padding:8px 12px;border-left:4px solid var(--hv);background:var(--soft);border-radius:0 8px 8px 0}
+.sketchbox{border-left:4px solid var(--pk);background:var(--soft);padding:12px 14px;border-radius:0 10px 10px 0;margin:14px 0}.sketchbox p{margin:0 0 .5rem}.sketchbox p:last-child{margin:0}
+.kitlink{font-size:14px;margin:4px 0 8px;padding:8px 12px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0}
 
 .fun{margin:10px 0 0!important}.fun a{font-weight:700;color:#2a2410}
 .find{display:block;width:100%;margin:14px 0 2px;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:17px Atkinson Hyperlegible,sans-serif}.find:focus{outline:none;border-color:var(--hv)}
@@ -63,7 +64,7 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:13px;border-top:1px sol
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .tagchip{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;text-decoration:none;color:var(--ink);background:var(--soft)}
 .tagchip small{color:var(--mut);margin-left:4px}.tagchip:hover{border-color:var(--hv);color:var(--hv)}
-.tagchip[aria-current]{background:var(--hv);border-color:var(--hv);color:#fff}.tagchip[aria-current] small{color:#fff}
+.tagchip[aria-current]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}.tagchip[aria-current] small{color:var(--onhv)}
 /* a post in a list */
 .post{padding:22px 0;border-top:1px solid var(--line)}
 .post .meta{font-size:13.5px;color:var(--mut)}.post .meta a{color:var(--hv);font-weight:700;text-decoration:none}
@@ -75,9 +76,9 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:13px;border-top:1px sol
 .post.aside .meta,.post.aside .meta a,.post.aside .tags{color:#6b5d1e}.post.aside .tags a{color:#2a2410}
 .post.aside h2{font:700 22px/1.25 Atkinson Hyperlegible,sans-serif}.post.aside h2 a{color:#2a2410}
 .post.aside .ex{color:#2a2410;font-size:17px}
-.post.longread .card{background:var(--bar);color:#fff;border-left:8px solid var(--hv);border-radius:4px;padding:16px 18px}
-.post.longread .meta,.post.longread .tags{color:#cfcfcf}.post.longread .meta a{color:#ff8a80}.post.longread .tags a{color:#fff}
-.post.longread h2 a{color:#fff}.post.longread .ex{color:#e6e6e6}.post.longread .more{color:#ff8a80}
+.post.longread .card{background:var(--bar);color:#fff;border-left:8px solid #ff4fa8;border-radius:4px;padding:16px 18px}
+.post.longread .meta,.post.longread .tags{color:#c9ced6}.post.longread .meta a{color:#3ad7ea}.post.longread .tags a{color:#fff}
+.post.longread h2 a{color:#fff}.post.longread .ex{color:#e6e9ee}.post.longread .more{color:#3ad7ea}
 /* cards and thumbnails */
 .post.card{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:16px;align-items:start;border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:14px 0;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .post.card:hover{border-color:var(--hv)}
@@ -114,8 +115,8 @@ article.post{border-top:0}
 .single.aside p{font-size:19px;line-height:1.45;margin:0}.single.aside p b{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#6b5d1e;margin-bottom:3px}
 .single .sf{font-size:21px;line-height:1.4;color:var(--mut);margin:0 0 10px}
 .single.longread h2{font-size:30px;margin:34px 0 8px}
-.single blockquote{margin:26px 0;padding:4px 0 4px 18px;border-left:6px solid var(--hv);font:700 26px/1.2 "Barlow Condensed",sans-serif}
-.pmp{margin:22px 0 0;padding:10px 14px;border-left:4px solid var(--hv);background:var(--soft);border-radius:0 8px 8px 0;font-size:15.5px!important}.pmp a{font-weight:700}
+.single blockquote{margin:26px 0;padding:4px 0 4px 18px;border-left:6px solid var(--pk);font:700 26px/1.2 "Barlow Condensed",sans-serif}
+.pmp{margin:22px 0 0;padding:10px 14px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0;font-size:15.5px!important}.pmp a{font-weight:700}
 .sources{margin:30px 0 0;padding-top:12px;border-top:1px solid var(--line)}.sources h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}.sources ul{padding-left:18px;margin:0}.sources li{font-size:14.5px!important;line-height:1.45!important;color:var(--mut);margin:5px 0!important}.sources a{color:var(--mut)}
 .posttags{margin:26px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
 .posttags .chips{margin-top:6px}
@@ -143,7 +144,7 @@ article.post{border-top:0}
 <p class="crumbs"><a href="/all.html">Journal</a> › <a href="/category/reports.html">Reports</a><button class="printit" onclick="window.print()">Print</button></p>
 <article class="single longread">
 <div class="meta"><a href="/category/reports.html">Reports</a> · <time datetime="2026-01-11">Jan 11, 2026</time> · 2 min read</div><h1>Everything That Stops Work Is a Constraint</h1><p class="sf">A permit, a missing spool, a booked crane, wind over the lift limit: on most jobs they're tracked in seven different places. They're all the same kind of thing, and planning from them works better than planning from logic ties alone.</p>
-<svg class="doodle in" viewBox="0 0 360 180" role="img" aria-label="A permit, a crane, a cloud, a spool, a logic link, a crowd and a dose badge all feeding one constraint box"><path d="M20 24h22v28h-22z" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 52v-26h18" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M98 46h26.4a6 6 0 0 0 -4 -11.4a8.4 8.4 0 0 0 -26 -3.5999999999999996a6 6 0 0 0 -16 6a4.8 4.8 0 0 0 2 9z" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path class="nd fl" d="M146 26h26v22h-26z"  stroke="none"/><path d="M146 26h26v22h-26zM146 26l26 22M172 26l-26 22" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M196 38h20M206 32a6 6 0 1 0 0.1 0" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path class="nd fl" d="M244.6 40a5.3999999999999995 4.8 0 0 1 10.799999999999999 0h1.7999999999999998v1.5h-14.399999999999999v-1.5z" fill="currentColor" stroke="none"/><path class="nd fl" d="M256.6 40a5.3999999999999995 4.8 0 0 1 10.799999999999999 0h1.7999999999999998v1.5h-14.399999999999999v-1.5z" fill="currentColor" stroke="none"/><path d="M292 24h22v28h-22zM298 34h10" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 60L180 112M173.09417943845048 113.14439607290483L180 112L175.30579313620566 106.80727220818324" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 60L180 112M173.00920051790135 112.35877932087735L180 112L175.92095253149293 106.31129436957175" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 60L180 112M173.08160826016615 110.93423467207899L180 112L177.1587875901285 105.60253862520514" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M159 60L180 112M174.5878403829806 107.56057117638943L180 112L180.81144822338615 105.04719108699487" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M206 60L180 112M179.74558930544575 105.00462472782937L180 112L185.74894663446906 108.00630339234101" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M256 60L180 112M183.17485959210373 105.76138905120484L180 112L186.96499405733724 111.30081634654609" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M303 60L180 112M184.3514046377774 106.51681865352518L180 112L186.9650119670549 112.69900522085467" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path class="nd fl" d="M130 112h100v30h-100z" fill="#e10600" stroke="none"/><text x="180" y="132" font-size="12" fill="#fff" text-anchor="middle">constraint</text><text x="180" y="166" font-size="10" fill="currentColor" text-anchor="middle">what it blocks · what clears it · who owns it · when it ends</text></svg>
+<svg class="doodle in" viewBox="0 0 360 180" role="img" aria-label="A permit, a crane, a cloud, a spool, a logic link, a crowd and a dose badge all feeding one constraint box"><path d="M20 24h22v28h-22z" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 52v-26h18" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M98 46h26.4a6 6 0 0 0 -4 -11.4a8.4 8.4 0 0 0 -26 -3.5999999999999996a6 6 0 0 0 -16 6a4.8 4.8 0 0 0 2 9z" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path class="nd fl" d="M146 26h26v22h-26z"  stroke="none"/><path d="M146 26h26v22h-26zM146 26l26 22M172 26l-26 22" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M196 38h20M206 32a6 6 0 1 0 0.1 0" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path class="nd fl" d="M244.6 40a5.3999999999999995 4.8 0 0 1 10.799999999999999 0h1.7999999999999998v1.5h-14.399999999999999v-1.5z" fill="currentColor" stroke="none"/><path class="nd fl" d="M256.6 40a5.3999999999999995 4.8 0 0 1 10.799999999999999 0h1.7999999999999998v1.5h-14.399999999999999v-1.5z" fill="currentColor" stroke="none"/><path d="M292 24h22v28h-22zM298 34h10" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 60L180 112M173.09417943845048 113.14439607290483L180 112L175.30579313620566 106.80727220818324" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 60L180 112M173.00920051790135 112.35877932087735L180 112L175.92095253149293 106.31129436957175" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 60L180 112M173.08160826016615 110.93423467207899L180 112L177.1587875901285 105.60253862520514" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M159 60L180 112M174.5878403829806 107.56057117638943L180 112L180.81144822338615 105.04719108699487" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M206 60L180 112M179.74558930544575 105.00462472782937L180 112L185.74894663446906 108.00630339234101" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M256 60L180 112M183.17485959210373 105.76138905120484L180 112L186.96499405733724 111.30081634654609" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M303 60L180 112M184.3514046377774 106.51681865352518L180 112L186.9650119670549 112.69900522085467" fill="none" pathLength="1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path class="nd fl" d="M130 112h100v30h-100z" fill="#d1007a" stroke="none"/><text x="180" y="132" font-size="12" fill="#fff" text-anchor="middle">constraint</text><text x="180" y="166" font-size="10" fill="currentColor" text-anchor="middle">what it blocks · what clears it · who owns it · when it ends</text></svg>
 <p>Ask a superintendent what stopped work this week. It's rarely a predecessor. It's a permit that wasn't signed, a crane booked somewhere else, a delivery that didn't come, wind over the lift limit, a room too crowded to work in, an inspector who was away, a radiation dose budget nearly used up.</p>
 <p>The critical path method made logic ties the main constraint because that's what computers in the late 1950s could handle. Everything else lives somewhere else: the permit log, the crane sheet, the procurement tracker, the superintendent's head. The schedule finds out late.</p>
 <h2>One kind of thing</h2>
