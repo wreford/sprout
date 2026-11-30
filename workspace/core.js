@@ -124,7 +124,7 @@ export function register(app, host, openId) {
   host.onclick = e => {
     const k = e.target.closest("[data-kpi]"); if (k) { F.kpi = F.kpi === +k.dataset.kpi ? null : +k.dataset.kpi; register(app, host); return; }
     const v = e.target.closest("[data-view]"); if (v) { F.view = v.dataset.view; register(app, host); return; }
-    const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "csv") csv(app, rows, cols); else if (a.dataset.act === "new") edit(app, null); else if (a.dataset.act === "clear") { filters[app.id] = {}; register(app, host); } return; }
+    const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "csv") csv(app, rows, cols); else if (a.dataset.act === "new") edit(app); else if (a.dataset.act === "clear") { filters[app.id] = {}; register(app, host); } return; }
     const h = e.target.closest("[data-heat]"); if (h) { const c = h.dataset.heat.split(",").map(Number); F.cell = F.cell && F.cell.join() === c.join() ? null : c; register(app, host); return; }
     const row = e.target.closest("tr[data-id], .card[data-id]"); if (row && !e.target.closest("a")) location.hash = `#/${app.id}/${encodeURIComponent(row.dataset.id)}`;
   };
@@ -153,40 +153,101 @@ function csv(app, rows, cols) {
   toast(`${rows.length} ${app.name.toLowerCase()} saved as CSV`);
 }
 
-// ---------------------------------------------------------------- a record: details, links both ways, its history
-export function drawer(id) {
+// ---------------------------------------------------------------- a record: every field changes where it shows
+// Click a value (or tab to it and press Enter) to change it; Enter or leaving the field keeps it, Esc puts it back.
+// The fields left empty wait under "Add a field"; links are added by id and taken off with ×; minutes gain lines.
+const TITLE_KEYS = ["title", "name", "summary"];
+const titleKey = r => TITLE_KEYS.find(k => k in r) || "title";
+const stamp = () => new Date().toISOString().slice(0, 16).replace("T", " ");
+const fieldsFor = x => FIELDS_OF[x.data] || (appById[x.app] || {}).fields || [];
+const isEmpty = v => v == null || v === "";
+export function drawer(id, focus) {
   if (!index.has(id)) { const c = db.components.find(k => k.name === id || k.part === id); if (c) id = c.id; }
   const x = index.get(id); if (!x) { toast(`${id} isn't in this demo`); return; }
-  const app = appById[x.app] || {}, r = x.r, fields = (FIELDS_OF[x.data] || app.fields || []).filter(f => f.k !== "links" && f.k !== "title" && f.k !== "name" && (!app.special || x.app === "wbs" || r[f.k] != null));
-  const out = linksOf(r), back = [...(backlinks.get(id) || [])].filter(b => !out.includes(b));
-  const group = ids => { const by = {}; for (const i of ids) { const a = appOf(i); (by[a ? a.name : "Other"] = by[a ? a.name : "Other"] || []).push(i); } return Object.entries(by).map(([n, is]) => `<div class="lgroup"><h4>${esc(n)}</h4>${is.map(i => `<div class="lrow">${chip(i)} ${pill(appOf(i), rec(i).r)}</div>`).join("")}</div>`).join(""); };
+  const app = appById[x.app] || {}, r = x.r, tk = titleKey(r);
+  const all = fieldsFor(x).filter(f => f.type !== "links" && !TITLE_KEYS.includes(f.k)), worked = f => f.type === "status" && app.status;
+  const shown = all.filter(f => !isEmpty(r[f.k]) || worked(f)), empty = all.filter(f => !shown.includes(f));
+  const own = D.L(r.links), out = linksOf(r), back = [...(backlinks.get(id) || [])].filter(b => !out.includes(b));
+  const group = (ids, removable) => { const by = {}; for (const i of ids) { const a = appOf(i); (by[a ? a.name : "Other"] = by[a ? a.name : "Other"] || []).push(i); } return Object.entries(by).map(([n, is]) => `<div class="lgroup"><h4>${esc(n)}</h4>${is.map(i => `<div class="lrow">${chip(i)} ${pill(appOf(i), rec(i).r)}${removable && own.includes(i) ? `<button class="unlink" data-unlink="${esc(i)}" aria-label="Take off the link to ${esc(i)}" title="Take off this link">×</button>` : ""}</div>`).join("")}</div>`).join(""); };
   let d = $("#drawer"); if (!d) { d = document.createElement("aside"); d.id = "drawer"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "false"); document.body.appendChild(d); }
-  d.innerHTML = `<div class="dhead"><div><small>${esc(app.name || "")} · ${esc(id)}</small><h2>${esc(titleOf(r))}</h2>${pill(app, r)}</div><button class="x" data-dact="close" aria-label="Close">✕</button></div>
-    <p class="demo small">Demonstration only. Fictional data.</p>
+  d.innerHTML = `<div class="dhead"><div><small>${esc(app.name || "")} · ${esc(id)}</small><h2 class="ed" data-edit="${esc(tk)}" tabindex="0" title="Click to change">${esc(titleOf(r))}</h2>${pill(app, r)}</div><button class="x" data-dact="close" aria-label="Close">✕</button></div>
+    <p class="demo small">Demonstration only. Fictional data; changes stay in this browser.</p>
     ${extraFor(x, r)}
-    <dl class="fields">${fields.map(f => `<dt>${esc(f.label)}</dt><dd>${show(f, r, true)}</dd>`).join("")}</dl>
-    ${out.length ? `<section><h3>Links to</h3>${group(out)}</section>` : ""}
+    <dl class="fields">${shown.map(f => worked(f) ? `<dt>${esc(f.label)}</dt><dd title="Worked out from the other fields">${show(f, r, true)}</dd>` : `<dt>${esc(f.label)}</dt><dd class="ed" data-edit="${esc(f.k)}" tabindex="0" title="Click to change">${show(f, r, true)}</dd>`).join("")}</dl>
+    ${empty.length ? `<details class="addf"><summary>Add a field <small>(${empty.length})</small></summary>${empty.map(f => `<button class="btn small" data-addf="${esc(f.k)}">${esc(f.label)}</button>`).join("")}</details>` : ""}
+    <section><h3>Links to</h3>${out.length ? group(out, true) : `<p class="mut small">Nothing yet.</p>`}
+      <form class="addlink"><input name="to" list="allids" placeholder="Link to… type an id or a word" aria-label="Link to another record" autocomplete="off"><button class="btn small">Link</button></form></section>
     ${back.length ? `<section><h3>Linked from</h3>${group(back)}</section>` : ""}
-    ${!out.length && !back.length ? `<p class="mut">Nothing links here yet.</p>` : ""}
-    ${(r.log || []).length ? `<section><h3>History</h3>${r.log.slice().reverse().map(l => `<p class="small"><b>${esc(l.at)}</b> ${esc(l.what)}</p>`).join("")}</section>` : ""}
-    <div class="dfoot">${app.fields && !app.special || x.app === "wbs" ? `<button class="btn" data-dact="edit">Edit</button>` : ""}<a class="btn" href="#/${x.app}">All ${esc((app.name || "").toLowerCase())}</a></div>`;
+    ${(r.log || []).length ? `<details class="hist"><summary>History <small>(${r.log.length})</small></summary>${r.log.slice().reverse().map(l => `<p class="small"><b>${esc(l.at)}</b> ${esc(l.what)}</p>`).join("")}</details>` : ""}
+    <div class="dfoot"><a class="btn" href="#/${x.app}">All ${esc((app.name || "").toLowerCase())}</a><button class="btn quiet" data-dact="delete">Delete</button></div>
+    <datalist id="allids">${[...index.values()].filter(v => v.r.id !== id).map(v => `<option value="${esc(v.r.id)}">${esc(titleOf(v.r)).slice(0, 70)}</option>`).join("")}</datalist>`;
   d.hidden = false; document.body.classList.add("drawer-open");
-  d.onclick = e => { const b = e.target.closest("[data-dact]"); if (!b) return; if (b.dataset.dact === "close") closeDrawer(); else if (b.dataset.dact === "edit") edit(app, r); else if (b.dataset.dact === "model") showInModel(b.dataset.names.split("|")); else if (b.dataset.dact === "scope") setScope(b.dataset.id, "#/home"); };
-  d.querySelector(".x").focus({ preventScroll: true });
+  d.onclick = e => {
+    const ed = e.target.closest(".ed"); if (ed && !ed.querySelector("input, select, textarea") && !e.target.closest("a")) { startEdit(x, ed); return; }
+    const af = e.target.closest("[data-addf]"); if (af) { const dl = d.querySelector("dl.fields"), f = all.find(z => z.k === af.dataset.addf); dl.insertAdjacentHTML("beforeend", `<dt>${esc(f.label)}</dt><dd class="ed" data-edit="${esc(f.k)}" tabindex="0"></dd>`); af.remove(); startEdit(x, dl.lastElementChild); return; }
+    const un = e.target.closest("[data-unlink]"); if (un) { setField(x, "links", own.filter(i => i !== un.dataset.unlink).join(", "), `Link taken off: ${un.dataset.unlink}`); return; }
+    const it = e.target.closest("[data-delitem]"); if (it) { const items = r.items.slice(); const [gone] = items.splice(+it.dataset.delitem, 1); setField(x, "items", items, `Minutes: line taken off (${gone[1].slice(0, 40)})`); return; }
+    const b = e.target.closest("[data-dact]"); if (!b) return; const act = b.dataset.dact;
+    if (act === "close") closeDrawer(); else if (act === "delete") removeRecord(x); else if (act === "model") showInModel(b.dataset.names.split("|")); else if (act === "scope") setScope(b.dataset.id, "#/home"); };
+  d.onkeydown = e => { const ed = e.target.closest(".ed"); if (e.key === "Enter" && ed && e.target === ed) { e.preventDefault(); startEdit(x, ed); } };
+  d.querySelector("form.addlink").onsubmit = e => { e.preventDefault(); const v = e.target.to.value.trim(), to = index.has(v) ? v : (v.match(/^\S+/) || [""])[0];
+    if (!index.has(to)) { toast(`No record with the id “${v}”`); return; } if (to === id || own.includes(to)) { toast(`Already linked to ${to}`); return; } setField(x, "links", [...own, to].join(", "), `Linked to ${to}`); };
+  const add = d.querySelector("form.additem"); if (add) add.onsubmit = e => { e.preventDefault(); const f = e.target, text = f.text.value.trim(); if (!text) return; setField(x, "items", [...(r.items || []), [f.kind.value, text, f.links.value.trim()]], `Minutes: ${f.kind.value.toLowerCase()} added`); };
+  const at = focus && d.querySelector(`[data-edit="${focus}"]`); (at || d.querySelector(".x")).focus({ preventScroll: true });
+}
+// one field, edited in place: the right control for its type
+function startEdit(x, el) {
+  const r = x.r, k = el.dataset.edit, item = el.dataset.item, f = item != null ? { k: "items", label: "Minutes", type: "text" } : TITLE_KEYS.includes(k) ? { k, label: "Title", type: "text" } : fieldsFor(x).find(z => z.k === k), app = appById[x.app] || {};
+  if (!f) return;
+  const v = item != null ? r.items[+item][1] : r[k] == null ? "" : r[k];
+  if (f.type === "bool") { setField(x, k, !v, `${f.label}: ${v ? "Yes → No" : "No → Yes"}`, k); return; }
+  const opts = f.type === "status" ? Object.keys(app.statuses || {}) : f.options;
+  let c;
+  if (f.type === "long") c = `<textarea rows="4">${esc(v)}</textarea>`;
+  else if (opts) c = `<select>${(opts.includes(v) || v === "" ? ["", ...opts] : ["", v, ...opts]).map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+  else if (f.type === "project") c = `<select>${db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${pf.id}"${pf.id === v ? " selected" : ""}>${esc(pf.id)} · shared by the portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${p.id}"${p.id === v ? " selected" : ""}>${esc(p.id)} · ${esc(p.title)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+  else c = `<input value="${esc(v)}" type="${f.type === "date" ? "date" : /money|num|pct/.test(f.type) ? "number" : "text"}"${f.type === "pct1" ? ' step="0.05"' : ""}${f.type === "person" ? ' list="people"' : f.type === "ref" ? ' list="allids"' : ""}>`;
+  el.innerHTML = c + (f.type === "person" ? `<datalist id="people">${people().map(p => `<option value="${esc(p)}">`).join("")}</datalist>` : "");
+  const inp = el.querySelector("input, select, textarea"); inp.focus(); if (inp.select && inp.type === "text") inp.select();
+  let done = false;
+  const keep = () => { if (done) return; done = true; let nv = inp.value; if (/money|num|pct/.test(f.type)) nv = nv === "" ? "" : Number(nv); else nv = String(nv).trim();
+    if (item != null) { if (nv === v || nv === "") return drawer(r.id); const items = r.items.map((z, i) => i === +item ? [z[0], nv, z[2]] : z); return setField(x, "items", items, `Minutes: a line changed`); }
+    if (String(nv) === String(v)) { drawer(r.id, k); return; }
+    setField(x, k, nv, `${f.label}: ${isEmpty(v) ? "—" : v} → ${isEmpty(nv) ? "—" : nv}`, k); };
+  inp.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); done = true; drawer(r.id, k); } else if (e.key === "Enter" && f.type !== "long") { e.preventDefault(); keep(); } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) keep(); };
+  inp.onblur = keep; if (inp.tagName === "SELECT") inp.onchange = keep;
+}
+// a change, kept: the record, its history, the links both ways, and every screen showing it
+function setField(x, k, v, said, focus) {
+  const r = x.r; if (isEmpty(v)) delete r[k]; else r[k] = v;
+  r.log = [...(r.log || []), { at: stamp(), what: said }];
+  persist(); reindex(); refresh(r.id, focus);
+}
+function refresh(id, focus) {
+  const d = $("#drawer"), top = d ? d.scrollTop : 0;
+  window.dispatchEvent(new Event("hashchange"));   // the view behind redraws, and reopens the record if the address names it
+  const h = decodeURIComponent(location.hash.split("/")[2] || ""); if (h !== id || focus) drawer(id, focus);
+  const d2 = $("#drawer"); if (d2) d2.scrollTop = top;
+}
+// delete, with a way back
+function removeRecord(x) {
+  const list = db[x.data], at = list.indexOf(x.r); if (at < 0) return; list.splice(at, 1); persist(); reindex(); closeDrawer(); window.dispatchEvent(new Event("hashchange"));
+  toast(`${x.r.id} deleted`, ["Undo", () => { list.splice(at, 0, x.r); persist(); reindex(); window.dispatchEvent(new Event("hashchange")); drawer(x.r.id); }]);
 }
 // the records the special views own, as the record drawer shows them
 const FIELDS_OF = {
   portfolios: [{ k: "owner", label: "Portfolio manager", type: "person" }, { k: "purpose", label: "What it's for", type: "long" }, { k: "shared", label: "What its projects share", type: "long" }],
-  projects: [{ k: "portfolio", label: "Portfolio", type: "ref" }, { k: "host", label: "Serves", type: "ref" }, { k: "client", label: "Client", type: "text" }, { k: "kind", label: "What", type: "text" }, { k: "city", label: "Where", type: "text" }, { k: "phase", label: "Phase", type: "text" }, { k: "start", label: "Start", type: "date" }, { k: "finish", label: "Finish", type: "date" }, { k: "pm", label: "Project manager", type: "person" }],
+  projects: [{ k: "portfolio", label: "Portfolio", type: "ref" }, { k: "host", label: "Serves", type: "ref" }, { k: "client", label: "Client", type: "text" }, { k: "kind", label: "What", type: "text" }, { k: "city", label: "Where", type: "text" }, { k: "phase", label: "Phase", type: "text" }, { k: "health", label: "Health", type: "select", options: ["good", "watch", "bad"] }, { k: "budget", label: "Budget", type: "money" }, { k: "forecast", label: "Forecast", type: "money" }, { k: "start", label: "Start", type: "date" }, { k: "finish", label: "Finish", type: "date" }, { k: "pm", label: "Project manager", type: "person" }, { k: "summary", label: "Where it stands", type: "long" }],
   milestones: [{ k: "project", label: "Project", type: "project" }, { k: "date", label: "Date", type: "date" }, { k: "done", label: "Reached", type: "bool" }],
-  components: [{ k: "name", label: "In the model", type: "text" }, { k: "ifc", label: "IFC class", type: "text" }, { k: "wbs", label: "Work package", type: "ref" }, { k: "activity", label: "Installed by", type: "ref" }, { k: "cost", label: "Cost (5D)", type: "money" }, { k: "tag", label: "Asset tag", type: "text" }, { k: "maintainer", label: "Looked after by", type: "text" }, { k: "until", label: "On site until", type: "date" }, { k: "service", label: "Service", type: "text" }, { k: "end", label: "At the end", type: "text" }],
+  components: [{ k: "part", label: "Part", type: "text" }, { k: "ifc", label: "IFC class", type: "text" }, { k: "wbs", label: "Work package", type: "ref" }, { k: "activity", label: "Installed by", type: "ref" }, { k: "cost", label: "Cost (5D)", type: "money" }, { k: "tag", label: "Asset tag", type: "text" }, { k: "maintainer", label: "Looked after by", type: "text" }, { k: "until", label: "On site until", type: "date" }, { k: "service", label: "Service", type: "text" }, { k: "end", label: "At the end", type: "text" }],
 };
 // what a record shows above its fields: a meeting its minutes, a component its 6D card, a WBS element its children
 function extraFor(x, r) {
   if (x.data === "meetings") return minutesOf(r);
   return extraMore(x, r);
 }
-const minutesOf = r => `<section class="minutes"><h3>Minutes</h3><p class="small mut">${esc(r.attendees || "")}</p><ol>${(r.items || []).map(([kind, text, links]) => `<li><span class="kind ${kind.toLowerCase()}">${esc(kind)}</span> ${esc(text)} ${D.L(links).map(i => chip(i, { title: false })).join(" ")}</li>`).join("")}</ol></section>`;
+const minutesOf = r => `<section class="minutes"><h3>Minutes</h3><p class="small mut">${esc(r.attendees || "")}</p><ol>${(r.items || []).map(([kind, text, links], i) => `<li><span class="kind ${kind.toLowerCase()}">${esc(kind)}</span> <span class="ed" data-item="${i}" tabindex="0" title="Click to change">${esc(text)}</span> ${D.L(links).map(id => chip(id, { title: false })).join(" ")}<button class="unlink" data-delitem="${i}" aria-label="Take this line off the minutes" title="Take this line off">×</button></li>`).join("")}</ol>
+  <form class="additem"><select name="kind" aria-label="Kind"><option>Info</option><option>Decision</option><option>Action</option></select><input name="text" placeholder="Add a line to the minutes" aria-label="Line"><input name="links" placeholder="ids it's about" aria-label="Links" list="allids" class="short"><button class="btn small">Add</button></form></section>`;
 function extraMore(x, r) {
   if (x.data === "components") { const six = [...(backlinks.get(r.id) || [])].filter(l => /^(requirements|rfi|risks|actions|commitments|changes|submittals|issues|inventory)$/.test((index.get(l) || {}).app));
     return `<div class="sixd">${[["3D", r.part, r.ifc.replace(/^Ifc/, "")], ["4D", r.activity ? titleOf(rec(r.activity).r) : "—", r.activity ? `${dshort(rec(r.activity).r.start)} to ${dshort(rec(r.activity).r.finish)}` : ""], ["5D", money(r.cost), "from the model's estimate"], ["6D", `${six.length} record${six.length === 1 ? "" : "s"}`, "requirements, RFIs, risks, actions… (below)"]].map(([d, a, b]) => `<div><small>${d}</small><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div><button class="btn main" data-dact="model" data-names="${esc(r.name)}">Show it in the model</button>`; }
@@ -207,31 +268,26 @@ export function showInModel(names) {
   open("../parametricIDE/#compound", "xtrud");
 }
 
-// ---------------------------------------------------------------- editing a record (or making one)
-export function edit(app, r) {
-  const isNew = !r, base = r || { id: nextId(app), project: ctx.project === "ALL" ? "SO-RVT" : ctx.project };
-  const fields = app.fields.filter(f => f.type !== "links");
-  const inp = f => { const v = base[f.k] == null ? "" : base[f.k];
-    if (f.type === "long") return `<textarea name="${f.k}" rows="3">${esc(v)}</textarea>`;
-    if (f.type === "select" || f.type === "status") { const opts = f.options || Object.keys(app.statuses || {}); return `<select name="${f.k}">${["", ...opts].map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`; }
-    if (f.type === "person") return `<input name="${f.k}" value="${esc(v)}" list="people">`;
-    if (f.type === "project") return `<select name="${f.k}">${db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${pf.id}"${pf.id === v ? " selected" : ""}>${esc(pf.id)} · shared by the portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${p.id}"${p.id === v ? " selected" : ""}>${esc(p.id)} · ${esc(p.title)}</option>`).join("")}</optgroup>`).join("")}</select>`;
-    if (f.type === "bool") return `<input type="checkbox" name="${f.k}"${v ? " checked" : ""}>`;
-    return `<input name="${f.k}" value="${esc(v)}" type="${f.type === "date" ? "date" : /money|num|pct/.test(f.type) ? "number" : "text"}"${f.type === "pct1" ? ' step="0.05"' : ""}>`; };
+// ---------------------------------------------------------------- making a record: a title and the few fields its list shows
+// (everything else is added on the record itself, where it shows)
+export function edit(app) {
+  const base = { id: nextId(app), project: ctx.project === "ALL" ? "SO-RVT" : ctx.project }, tk = (app.fields.find(f => TITLE_KEYS.includes(f.k)) || { k: "title" }).k;
+  const keys = [tk, ...(app.columns || app.fields.slice(0, 4).map(f => f.k))].filter((k, i, a) => a.indexOf(k) === i), fields = keys.map(k => app.fields.find(f => f.k === k)).filter(f => f && f.type !== "links" && !(f.type === "status" && app.status));
+  const inp = f => { if (f.type === "long" && f.k !== tk) return `<textarea name="${f.k}" rows="3"></textarea>`;
+    if (f.type === "select" || f.type === "status") { const opts = f.options || Object.keys(app.statuses || {}); return `<select name="${f.k}">${["", ...opts].map(o => `<option>${esc(o)}</option>`).join("")}</select>`; }
+    if (f.type === "bool") return `<input type="checkbox" name="${f.k}">`;
+    return `<input name="${f.k}" type="${f.type === "date" ? "date" : /money|num|pct/.test(f.type) ? "number" : "text"}"${f.type === "person" ? ' list="people"' : f.type === "ref" ? ' list="allids2"' : ""}${f.k === tk ? " required" : ""}>`; };
   const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
-  m.innerHTML = `<form class="in"><h2>${isNew ? "New" : "Edit"} ${esc(app.name.toLowerCase().replace(/s$/, ""))} <small>${esc(base.id)}</small></h2><p class="demo small">Demonstration only: changes stay in this browser.</p>
-    ${app.fields.some(f => f.k === "title" || f.k === "name") ? "" : ""}${fields.map(f => `<label><span>${esc(f.label)}</span>${inp(f)}</label>`).join("")}
-    <label><span>Links (ids, separated by commas)</span><input name="links" value="${esc(base.links || "")}" placeholder="RFI-002, R-201"></label>
-    <datalist id="people">${people().map(p => `<option value="${esc(p)}">`).join("")}</datalist>
-    <div class="row"><button class="btn main" type="submit">${isNew ? "Add it" : "Save"}</button><button class="btn" type="button" data-x>Cancel</button></div></form>`;
+  m.innerHTML = `<form class="in"><h2>New ${esc(app.name.toLowerCase().replace(/s$/, "").replace(/ \(sops\)$/, ""))} <small>${esc(base.id)}</small></h2><p class="demo small">Demonstration only: changes stay in this browser. Everything else can be added on the record.</p>
+    ${fields.map(f => `<label><span>${esc(f.k === tk ? f.label : f.label)}</span>${inp(f)}</label>`).join("")}
+    <datalist id="people">${people().map(p => `<option value="${esc(p)}">`).join("")}</datalist><datalist id="allids2">${[...index.keys()].map(i => `<option value="${esc(i)}">`).join("")}</datalist>
+    <div class="row"><button class="btn main" type="submit">Add it</button><button class="btn" type="button" data-x>Cancel</button></div></form>`;
   document.body.appendChild(m); m.querySelector("input, select, textarea").focus();
   m.onclick = e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
-  m.querySelector("form").onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target), now = new Date().toISOString().slice(0, 16).replace("T", " ");
-    const next = { ...base }; for (const f of app.fields) { if (f.type === "bool") next[f.k] = fd.get(f.k) === "on"; else if (fd.has(f.k)) { const v = fd.get(f.k); next[f.k] = /money|num|pct/.test(f.type) && v !== "" ? Number(v) : v; } }
-    const changed = isNew ? ["added"] : app.fields.filter(f => String(next[f.k] ?? "") !== String(base[f.k] ?? "")).map(f => `${f.label}: ${base[f.k] ?? "—"} → ${next[f.k] ?? "—"}`);
-    next.log = [...(base.log || []), { at: now, what: isNew ? "Added in this browser" : changed.join("; ") || "Saved, no change" }];
-    const list = db[app.data]; if (isNew) list.unshift(next); else list[list.indexOf(r)] = next;
-    persist(); reindex(); m.remove(); toast(isNew ? `${next.id} added` : `${next.id} saved`); window.dispatchEvent(new Event("hashchange")); if (!isNew) setTimeout(() => drawer(next.id), 50); };
+  m.querySelector("form").onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target), next = { ...base };
+    for (const f of fields) { if (f.type === "bool") next[f.k] = fd.get(f.k) === "on"; else { const v = String(fd.get(f.k) || "").trim(); if (v !== "") next[f.k] = /money|num|pct/.test(f.type) ? Number(v) : v; } }
+    next.log = [{ at: stamp(), what: "Added in this browser" }];
+    db[app.data].unshift(next); persist(); reindex(); m.remove(); toast(`${next.id} added`); location.hash = `#/${app.id}/${encodeURIComponent(next.id)}`; };
 }
 function nextId(app) { const ids = db[app.data].map(r => r.id), m = ids.map(i => /^(.*?)(\d+)$/.exec(i)).filter(Boolean); if (!m.length) return app.id.toUpperCase() + "-1"; const [, pre, n] = m.sort((a, b) => +b[2] - +a[2])[0]; return pre + String(+n + 1).padStart(n.length, "0"); }
 
@@ -247,5 +303,7 @@ export function palette() {
   list.onclick = e => { const p = e.target.closest("[data-i]"); if (p) go(+p.dataset.i); }; m.onclick = e => { if (e.target === m) m.remove(); };
   draw(); inp.focus();
 }
-let tT; export function toast(t) { let el = $("#toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = t; el.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => el.classList.remove("on"), 2600); }
+let tT; export function toast(t, action) { let el = $("#toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = t; if (action) { const b = document.createElement("button"); b.className = "linkish"; b.textContent = action[0]; b.onclick = () => { el.classList.remove("on"); action[1](); }; el.append(" ", b); }
+  el.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => el.classList.remove("on"), action ? 6000 : 2600); }
 export { APPS, appById, GROUPS, late, day, today };

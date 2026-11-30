@@ -94,3 +94,14 @@ details.panel>summary{cursor:pointer;list-style:none}details.panel>summary::-web
 .crumbs{margin:-6px 0 12px;font-size:14px;color:var(--mut)}.crumbs a{color:inherit}
 .sharedlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px}.sharedlist a{display:grid;grid-template-columns:auto 1fr;column-gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit}.sharedlist b{grid-row:span 2;font-size:22px}.sharedlist small{color:var(--mut);font-size:11px}
 .gantt .pg{font:700 13px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;fill:var(--mut)}
+/* editing in place: a value is a quiet button until it's clicked */
+#drawer .ed{cursor:text;border-radius:5px;margin:-2px -4px;padding:2px 4px;min-height:1.4em}#drawer .ed:hover{background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}#drawer .ed:empty::before{content:"—";color:var(--mut)}
+#drawer .ed input,#drawer .ed select,#drawer .ed textarea{width:100%;padding:5px 7px;border:1px solid var(--focus);border-radius:6px;background:var(--panel)}
+#drawer h2.ed input{font:inherit}
+.unlink{border:0;background:none;color:var(--mut);font-size:16px;line-height:1;padding:2px 6px;margin-left:auto;cursor:pointer;border-radius:5px}.unlink:hover{color:var(--bad);background:var(--soft)}
+.lrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.addf{margin:6px 0 14px}.addf summary,.hist summary{cursor:pointer;color:var(--mut);font-size:13px}.addf .btn{margin:6px 6px 0 0}
+.addlink,.additem{display:flex;gap:6px;margin-top:8px}.addlink input,.additem input{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}.additem select{padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}.additem input.short{flex:0 1 120px}
+.minutes li{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.btn.quiet{margin-left:auto;color:var(--mut)}.btn.quiet:hover{color:var(--bad)}
+#toast .linkish{color:inherit;font-weight:700;text-decoration:underline;margin-left:8px;pointer-events:auto}#toast.on{pointer-events:auto}
