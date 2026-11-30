@@ -549,7 +549,7 @@ function packageCosts() {
 function drawGantt() {
   if (!sched || $("#gantt").hidden) return;
   const costs = packageCosts(), currency = (model.estimate && model.estimate.currency) || "";
-  const g = ganttChart(sched, { costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
+  const g = ganttChart(sched, { grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;
@@ -579,7 +579,7 @@ $("#ganttBody").addEventListener("pointerdown", e => {
   const g = gantt.last; if (!g) return; const r = $("#ganttBody").getBoundingClientRect(), px = e.clientX - r.left + $("#ganttBody").scrollLeft;
   const grip = e.target.closest("[data-grip]"), bar = e.target.closest("[data-bar]");
   if (grip || bar) { const name = (grip || bar).dataset.grip || (grip || bar).dataset.bar, p = sched.by.get(name); gantt.drag = { name, end: !!grip, x0: e.clientX, start: p.start, finish: p.finish, el: $("#ganttBody").querySelector(`[data-bar="${CSS.escape(name)}"]`), w0: 0, moved: 0 }; gantt.drag.w0 = +gantt.drag.el.getAttribute("width"); gantt.drag.bx = +gantt.drag.el.getAttribute("x"); $("#ganttBody").setPointerCapture(e.pointerId); e.preventDefault(); return; }
-  const row = e.target.closest("[data-name]");
+  const row = e.target.closest("[data-name]:not([data-name^='area:'])");
   if (e.clientX - r.left > (phone() ? 170 : 360)) ganttDay(g.dayAt(px));
   if (row) planShow(row.dataset.name);
 });
@@ -615,6 +615,7 @@ $("#ganttXER").onclick = () => { save(new Blob([toXER(sched, fileBase().toUpperC
 $("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched, packageCosts())], { type: "text/csv" }), `${fileBase()}-schedule.csv`); toast("Saved as a CSV with P6's column names"); };
 $("#ganttClose").onclick = () => toggleGantt(false);
 $("#ganttPlay").onclick = () => planPlay();
+$("#ganttGroup").onclick = () => { gantt.grouped = !gantt.grouped; $("#ganttGroup").setAttribute("aria-pressed", gantt.grouped); $("#ganttGroup").classList.toggle("on", gantt.grouped); drawGantt(); };
 // stand on the site, seen from behind, and run the days from the first: the building goes up around you
 $("#ganttWatch").onclick = () => {
   if (!sched) return; if (planAt.timer) planPlay(); planAt.day = sched.first; planApply(); planPanel();

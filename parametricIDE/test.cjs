@@ -392,6 +392,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(ran.label === "❚❚" && ran.during < ran.before && ran.stopped === "▶", `the Gantt's ▶ runs through the days: ${ran.during} of ${ran.before} parts stand early on, and closing the chart stops it`);
       const expenses = await page.evaluate(() => { const x = PIDE.toXER(), rows = (x.split("%T\tPROJCOST")[1] || "").split("%T")[0].split("\r\n").filter(l => l.startsWith("%R")); return { rows: rows.length, sum: rows.reduce((s, l) => s + +l.split("\t")[5], 0), drawn: PIDE.estimate ? PIDE.estimate.drawn : null, csv: PIDE.toCSV().split("\n")[0].endsWith(",Budgeted Total Cost") }; });
       ok(expenses.rows === 8 && Math.abs(expenses.sum - expenses.drawn) < 0.05 && expenses.csv, `each package's cost goes to P6 as an expense on its activity (${expenses.rows}, adding up to the drawn work), and to the CSV as Budgeted Total Cost`);
+      const wbs = await page.evaluate(async () => {
+        document.querySelector("#ganttGroup").click(); await new Promise(r => setTimeout(r, 100)); const rows = PIDE.gantt.rows.map(r => r.kind === "area" ? "#" + r.label : r.name), summaries = document.querySelectorAll("#ganttBody .summary").length;
+        document.querySelector("#ganttGroup").click(); const x = PIDE.toXER(); return { rows, summaries, nodes: x.split("%T\tPROJWBS")[1].split("%T")[0].split("\r\n").filter(l => l.startsWith("%R")).length };
+      });
+      ok(wbs.rows[2] === "#CWA-1 ground" && wbs.rows[3] === "groundworks" && wbs.summaries === 5 && wbs.nodes === 6, `By area groups the packages under their 5 work areas with a summary bar each, and the XER carries them to P6 as WBS nodes`);
       // priced, the chart ends in an S-curve of money spent by each day, which comes to the estimate's drawn work
       const spent = await page.evaluate(async code => {
         PIDE.setCode(code.replace(/^  price : .*\n/mg, "").replace(/^(\S+ : part "[^"]+")$/mg, "$1\n  price : per-cubic-metre 400")); await new Promise(r => setTimeout(r, 900)); const g = PIDE.gantt, c = g.curve;

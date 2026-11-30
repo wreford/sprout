@@ -450,3 +450,5 @@ body:not(.playing) .playMark{display:none}
 #costBy[hidden]{display:none}
 #walkFly{position:absolute;right:12px;top:156px;min-width:84px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkFly.on{background:#fff;color:#111}
 #arRec{width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:#0006;display:flex;align-items:center;justify-content:center}#arRec i{width:20px;height:20px;border-radius:50%;background:#fff}#arRec.on i{border-radius:4px;animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.3}}
+.gantt .summary{fill:#6a6a6a}.gantt .summary.critical{fill:#111}.gantt .row.area .name{font-weight:800}.gantt .row.area .band{fill:#0000000a}
+#gantt .gtools>button.on{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
