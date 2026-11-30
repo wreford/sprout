@@ -1715,9 +1715,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     TASKIAP.act("applyassist"); await sl(200); out.after = TASKIAP.work().milestones.find(m => m.n === "handover").late;
     TASKIAP.undo(); out.undone = TASKIAP.work().milestones.find(m => m.n === "handover").late; TASKIAP.redo(); out.redone = TASKIAP.work().milestones.find(m => m.n === "handover").late;
     TASKIAP.act("try"); H.acts.cure = { days: 20 }; TASKIAP.act("discard"); out.discarded = !H.acts.cure || H.acts.cure.days == null;
-    TASKIAP.spotlight("erect-steel"); TASKIAP.act("lock"); await sl(700); out.spot = !!document.querySelector(".spot") && !!document.querySelector(".card.spot"); out.locked = !!document.querySelector(".lockbar"); TASKIAP.act("lock"); TASKIAP.act("unspot"); await sl(900);   // the critical-path line is drawn after the cards glide in: on a busy machine, later than a frame
+    TASKIAP.spotlight("erect-steel"); TASKIAP.act("lock"); await sl(700); out.spot = !!document.querySelector(".spot") && !!document.querySelector(".card.spot"); out.locked = !!document.querySelector(".lockbar"); TASKIAP.act("lock"); TASKIAP.act("unspot"); TASKIAP.prefs.bold.gauge = true; TASKIAP.act("fit"); await sl(900);   // the gauge is a bold feature, off until asked for   // the critical-path line is drawn after the cards glide in: on a busy machine, later than a frame
     out.board = { crit: document.querySelectorAll("svg.critline path").length, off: document.querySelectorAll(".offdays i").length, months: document.querySelectorAll(".axis .mo").length, ghost: document.querySelectorAll(".ghost").length, gauge: !!document.querySelector(".gauge") };
-    TASKIAP.prefs.bold.gauge = false; TASKIAP.act("fit"); await sl(300); out.gaugeOff = !document.querySelector(".gauge"); TASKIAP.prefs.bold.gauge = true;
+    TASKIAP.prefs.bold.gauge = false; TASKIAP.act("fit"); await sl(300); out.gaugeOff = !document.querySelector(".gauge"); delete TASKIAP.prefs.bold.gauge;
     TASKIAP.act("palette"); await sl(100); out.palette = document.querySelectorAll(".palitem").length; document.querySelector(".sheet").remove();
     out.due = TASKIAP.resultForXtrud().acts.handover && TASKIAP.resultForXtrud().acts.handover.due === ms.due;
     const S = await import("./plan-smart.js"); out.ics = /BEGIN:VEVENT[\s\S]*SUMMARY:erect-steel[\s\S]*END:VCALENDAR/.test(S.ics("Demo", [{ n: "erect-steel", c: "ironworkers", es: 20949, ef: 20966 }]));
@@ -1725,7 +1725,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(room100.late > 0 && room100.assist && room100.after === 0 && room100.undone === room100.late && room100.redone === 0 && room100.discarded && room100.spot && room100.locked,
     `planning room: the assistant made a ${room100.late}-day-late handover on time, undo and redo moved between the two, Try it discarded cleanly, spotlight and freeze showed`);
   ok(room100.board.crit > 0 && room100.board.off > 0 && room100.board.months > 0 && room100.board.ghost > 0 && room100.board.gauge && room100.gaugeOff && room100.palette > 30 && room100.due && room100.ics,
-    `and the board drew the critical-path line, shaded weekends, months and where work came in; the gauge switched off; the palette has ${room100.palette} actions; the moved due date goes back to Xtrůd; and commitments make a calendar file${room100.board && room100.board.crit > 0 && room100.due && room100.ics ? "" : " " + JSON.stringify(room100)}`);
+    `and the board drew the critical-path line, shaded weekends, months and where work came in; the gauge switched on and off; the palette has ${room100.palette} actions; the moved due date goes back to Xtrůd; and commitments make a calendar file${room100.board && room100.board.crit > 0 && room100.due && room100.ics ? "" : " " + JSON.stringify(room100)}`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
   // the planning room's engine at its edges: a start-to-finish link gives its predecessor the float Xtrůd gives it; a
@@ -1845,7 +1845,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.room.")) localStorage.removeItem(k);
     TASKIAP.prefs.layout = null; TASKIAP.prefs.view = "wall"; TASKIAP.act("fit"); await sl(400);
     out.qr = document.querySelectorAll(".host svg.qr").length; out.solo = !!document.querySelector(".solo");
-    const notes = [...document.querySelectorAll(".board.wall .note:not(.ms)")]; out.ranged = notes.length > 0 && notes.every(n => /\d+–\d+/.test(n.innerText)); out.assumed = notes.some(n => /\?/.test(n.querySelector(".rng") ? n.querySelector(".rng").textContent : ""));
+    const notes = [...document.querySelectorAll(".board.wall .note:not(.ms)")]; out.ranged = notes.length > 0 && notes.every(n => /\d+–\d+/.test(n.innerText)); out.assumed = notes.some(n => n.querySelector(".rng.assumed"));   // assumed ranges are drawn lighter, not marked with a "?"
     TASKIAP.noteEdit("walls-on"); await sl(100); out.quick = !!document.querySelector(".noteedit [data-ne=fast]"); document.querySelector("[data-ne=more]").click(); await sl(200);
     const sh = document.querySelector(".sheet"); sh.querySelector('[data-e="fast"]').value = "10"; sh.querySelector('[data-e="slow"]').value = "20"; sh.querySelector('[data-x="saveDays"]').click(); await sl(300);
     out.set = TASKIAP.host.acts["walls-on"]; out.shown = document.querySelector('.board.wall [data-card="walls-on"] .rng').textContent;
