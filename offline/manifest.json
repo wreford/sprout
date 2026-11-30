@@ -1,12 +1,13 @@
 {
- "built": "2026-11-30T23:21:51.949Z",
- "bundleHash": "4025f2ec6265cf66",
+ "built": "2026-11-30T23:23:27.783Z",
+ "bundleHash": "34aa5c2972f58196",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
   "parametricIDE/bim.js",
   "parametricIDE/cad.js",
   "parametricIDE/custom.js",
+  "parametricIDE/dates.js",
   "parametricIDE/demo-site-offices.js",
   "parametricIDE/drawing.js",
   "parametricIDE/editor.js",
@@ -657,7 +658,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 515598
+   "size": 515335
   },
   {
    "path": "parametricIDE/bim.js",
@@ -670,6 +671,10 @@
   {
    "path": "parametricIDE/custom.js",
    "size": 6754
+  },
+  {
+   "path": "parametricIDE/dates.js",
+   "size": 1251
   },
   {
    "path": "parametricIDE/demo-site-offices.js",
@@ -701,7 +706,7 @@
   },
   {
    "path": "parametricIDE/gantt.js",
-   "size": 33839
+   "size": 33809
   },
   {
    "path": "parametricIDE/gis.js",
@@ -745,7 +750,7 @@
   },
   {
    "path": "parametricIDE/plan-core.js",
-   "size": 26302
+   "size": 26268
   },
   {
    "path": "parametricIDE/plan-layout.js",
@@ -769,7 +774,7 @@
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 235570
+   "size": 235256
   },
   {
    "path": "parametricIDE/qr.js",
@@ -793,11 +798,11 @@
   },
   {
    "path": "parametricIDE/schedule.js",
-   "size": 43731
+   "size": 43577
   },
   {
    "path": "parametricIDE/screens.js",
-   "size": 32463
+   "size": 32312
   },
   {
    "path": "parametricIDE/sprout-model.js",

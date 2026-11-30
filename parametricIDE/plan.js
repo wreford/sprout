@@ -5,6 +5,7 @@
 // No server. Phones on this computer join through a BroadcastChannel; phones anywhere join over WebRTC, the invite as
 // a QR code on the big screen and the reply shown back to its camera, or sent as a link. The host keeps the room in
 // this browser's storage, so a refresh does not lose it. The bolder features can each be switched off (the Bold panel).
+import { fdate, fmonth, ftime } from "./dates.js";
 import { pack, unpack, cpm, calendar, sessionActs, dayShort, dayISO, chances, bestBuy, crewLoad, autoPull, rangeOf } from "./plan-core.js";
 // a card's range as it stands in the room: the plan's fastest and slowest, or the room's own, or assumed
 const range = (a, s = {}) => rangeOf({ ...a, d: s.days ?? a.d, f: s.fast ?? a.f, s: s.slow ?? a.s });
@@ -464,7 +465,7 @@ function checksBox(w) {
 }
 // a piece of work named in the side panel opens its card, as the card on the board does
 const cardLink = n => H.packet.acts.some(a => a.n === n) ? `<button class="linkish cardlink" data-card="${esc(n)}" title="Open ${esc(nm(n))}">${esc(nm(n))}</button>` : esc(said(n));
-function feedBox() { const L = H.log.slice(-6).reverse(); if (!L.length) return ""; const since = H.log.length - H.mark; return `<div class="feed"><h3>Latest${since > 0 ? ` <small class="muted">${since} change${since === 1 ? "" : "s"} this round · <button class="linkish" data-h="since">see them</button></small>` : ""}</h3>${L.map(l => `<p><b>${esc(l[1])}</b> ${l[3] ? cardLink(l[3]) + ": " : ""}${esc(l[4] || l[2])} <small class="muted">${new Date(l[0]).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" })}</small></p>`).join("")}</div>`; }
+function feedBox() { const L = H.log.slice(-6).reverse(); if (!L.length) return ""; const since = H.log.length - H.mark; return `<div class="feed"><h3>Latest${since > 0 ? ` <small class="muted">${since} change${since === 1 ? "" : "s"} this round · <button class="linkish" data-h="since">see them</button></small>` : ""}</h3>${L.map(l => `<p><b>${esc(l[1])}</b> ${l[3] ? cardLink(l[3]) + ": " : ""}${esc(l[4] || l[2])} <small class="muted">${ftime(new Date(l[0]))}</small></p>`).join("")}</div>`; }
 // the find matches a name whatever its case
 const found = a => !!find && a.n.toLowerCase().includes(find.toLowerCase());
 // the timeline: a lane for each trade (or area), each piece of work a card from its start to its finish. LW is the lanes'
@@ -479,7 +480,7 @@ function board(w) {
   const keyOf = a => prefs.group === "area" ? (a.a || "No area") : crewOf(a), tradeColour = new Map([...new Set(acts.map(crewOf))].map((c, i) => [c, COLOURS[i % COLOURS.length]]));
   const lanesOrder = [...new Set(acts.slice().sort((a, b) => R.get(a.n).es - R.get(b.n).es).map(keyOf))];
   const every = Math.max(1, Math.ceil(52 / (ppd * 7)));   // a label every week, or every second or third when the board is zoomed out
-  let axis = ""; for (let d = d0; d <= d1; d++) { const dt = new Date(d * 864e5); if (dt.getUTCDate() === 1) axis += `<b class="mo" style="left:${X(d)}px">${dt.toLocaleDateString("en-CA", { month: "long", timeZone: "UTC" })}</b>`; if (((d % 7) + 10) % 7 === 0 && Math.floor((d - d0) / 7) % every === 0) axis += `<span style="left:${X(d)}px">${dayShort(d)}</span>`; }
+  let axis = ""; for (let d = d0; d <= d1; d++) { const dt = new Date(d * 864e5); if (dt.getUTCDate() === 1) axis += `<b class="mo" style="left:${X(d)}px">${fmonth(dt)}</b>`; if (((d % 7) + 10) % 7 === 0 && Math.floor((d - d0) / 7) % every === 0) axis += `<span style="left:${X(d)}px">${dayShort(d)}</span>`; }
   // weekends and holidays, shaded (when the board is wide enough to show them)
   let off = ""; if (ppd >= 2.5) for (let d = d0; d <= d1; d++) if (!cal.works(d)) { let e = d; while (e + 1 <= d1 && !cal.works(e + 1)) e++; off += `<i style="left:${LW + X(d)}px;width:${(e - d + 1) * ppd}px"></i>`; d = e; }
   const recent = H.moved && Date.now() - H.moved.at < 1200 ? H.moved.n : null, hold = new Set(holders(w)), touched = new Set(Object.entries(H.acts).filter(([, s]) => s.by).map(([n]) => n));
@@ -661,7 +662,7 @@ function wall(w) {
   const strings = actsNow().flatMap(a => (a.l || []).filter(x => pos.has(x[0]) && pos.has(a.n)).map(([f, type]) => { const s = pos.get(f), t = pos.get(a.n), x1 = s.x + NW, y1 = s.y + NH / 2, x2 = t.x, y2 = t.y + NH / 2, crit = R.get(f).critical && R.get(a.n).critical, bend = Math.max(30, Math.abs(x2 - x1) / 2);
     return `<path class="${crit ? "crit" : ""}${type === "SS" ? " ss" : ""}" d="M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}"/>`; })).join("");
   const width = LW + weeks.length * CW + 8, height = y + 10;
-  const head = weeks.map((d, i) => { const dt = new Date(d * 864e5), mo = i === 0 || new Date((d - 7) * 864e5).getUTCMonth() !== dt.getUTCMonth(); return `<div class="wk${mondayOf(now) === d ? " now" : ""}" style="left:${X(d)}px;width:${CW}px">${mo ? `<b>${dt.toLocaleDateString("en-CA", { month: "short", timeZone: "UTC" })}</b> ` : ""}${dayShort(d).replace(/^\D+/, "")}${mondayOf(now) === d ? " · this week" : ""}</div>`; }).join("");
+  const head = weeks.map((d, i) => { const dt = new Date(d * 864e5), mo = i === 0 || new Date((d - 7) * 864e5).getUTCMonth() !== dt.getUTCMonth(); return `<div class="wk${mondayOf(now) === d ? " now" : ""}" style="left:${X(d)}px;width:${CW}px">${dayShort(d)}${mondayOf(now) === d ? " · this week" : ""}</div>`; }).join("");
   const cols = weeks.map((d, i) => `<i style="left:${X(d)}px;width:${CW}px"${i % 2 ? ' class="alt"' : ""}></i>`).join("");
   const dues = ms.filter(a => a.due != null && a.due >= W0 && a.due < W1 + 7).map(a => `<div class="dueline" style="left:${X(a.due)}px"><span>${esc(nm(a.n))} due ${dayShort(a.due)}</span></div>`).join(""), far = ms.filter(a => a.due != null && a.due >= W1 + 7);
   const lanesHtml = rowsOut.map(r => { const crit = prefs.group === "trade" && hold.has(r.key), mine = Object.values(H.players).filter(z => z.crew === r.key && prefs.group === "trade");
@@ -838,7 +839,7 @@ function cardSheet(n) { const a = H.packet.acts.find(x => x.n === n); if (!a) re
     <div data-tlinks></div>
     <label class="f note">Facilitator's note<textarea data-note rows="2" placeholder="Goes back to Xtrůd as a comment on this work">${esc(H.notes[n] || "")}</textarea></label>
     <p class="row"><button class="btn" data-x="spot">Spotlight it on every phone</button>${isAdded(n) ? `<button class="btn" data-x="off">Take it off the wall</button>` : ""}${a.ins && a.ins.length && H.packet.doc !== "demo" ? `<button class="btn" data-x="model">Show in Xtrůd</button>` : ""}</p>
-    <h4>What happened to it</h4>${log.length ? `<ol class="story">${log.map(l => `<li><b>${esc(l[1])}</b> ${esc(l[4] || l[2])} <small class="muted">${new Date(l[0]).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" })}</small></li>`).join("")}</ol>` : `<p class="muted">Nothing yet: it is as Xtrůd sent it.</p>`}`);
+    <h4>What happened to it</h4>${log.length ? `<ol class="story">${log.map(l => `<li><b>${esc(l[1])}</b> ${esc(l[4] || l[2])} <small class="muted">${ftime(new Date(l[0]))}</small></li>`).join("")}</ol>` : `<p class="muted">Nothing yet: it is as Xtrůd sent it.</p>`}`);
   taskiapLinks(n).then(h => { const el = s2.querySelector("[data-tlinks]"); if (el && h) el.innerHTML = h; });
   // the note is kept as it's typed: closing the sheet with Escape doesn't lose it
   const ta = s2.querySelector("[data-note]"); ta.addEventListener("input", () => { H.notes[n] = ta.value.trim(); if (!H.notes[n]) delete H.notes[n]; save(); renderHost(); live(); });
@@ -1386,7 +1387,7 @@ function landing(note = "") {
     <ol class="steps"><li><b>Join</b>Phones scan a code and pick their trade.</li><li><b>Pull</b>Back from the milestone: days, what each piece waits for, what's in the way.</li><li><b>Plan</b>The finish against the due date, and the critical path that sets it.</li><li><b>Commit</b>Each trade commits to its work, or says why not.</li><li><b>Results</b>The schedule as built, its constraint log, and the changes for Xtrůd.</li></ol>
     <p class="row"><button class="btn main big" id="lDemo">Try the demo room</button><a class="btn big" href="#site-offices" id="lSite">Riverside Tower's site offices</a><label class="btn big" tabindex="0">Open a saved room<input type="file" accept=".json,application/json" id="lFile" hidden></label></p>
     <p class="muted">To plan your own project, use <b>Plan together</b> in Xtrůd: it's on the Gantt, on the Owners screen and in Ctrl+K, and QuickStart ends with it. <a href="./#quickstart">Start a project in Xtrůd</a>. It works with one person at a desk, too: nobody needs to join.</p>
-    ${last.length ? `<h2 class="sub">Rooms in this browser</h2>${last.map(r => `<div class="roomrow">${r.packet.image ? `<img src="${r.packet.image}" alt="">` : ""}<a href="#host=${r.code}">${esc(r.title || r.packet.title)}</a> <span class="muted">room ${r.code} · ${(n => `${n} ${n === 1 ? "person" : "people"}`)(Object.keys(r.players).length)} · ${new Date(r.made).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" })}</span><span class="sp"></span><button class="btn" data-rename="${r.code}">Rename</button><button class="btn" data-forget="${r.code}">Forget</button></div>`).join("")}` : ""}</div>`;
+    ${last.length ? `<h2 class="sub">Rooms in this browser</h2>${last.map(r => `<div class="roomrow">${r.packet.image ? `<img src="${r.packet.image}" alt="">` : ""}<a href="#host=${r.code}">${esc(r.title || r.packet.title)}</a> <span class="muted">room ${r.code} · ${(n => `${n} ${n === 1 ? "person" : "people"}`)(Object.keys(r.players).length)} · ${fdate(new Date(r.made))}</span><span class="sp"></span><button class="btn" data-rename="${r.code}">Rename</button><button class="btn" data-forget="${r.code}">Forget</button></div>`).join("")}` : ""}</div>`;
   const lf = document.querySelector(".landing label.btn"); lf.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#lFile").click(); } };
   $("#lDemo").onclick = () => startHost(DEMO);
   $("#lFile").onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const j = JSON.parse(await f.text()), r = j && j.taskiapRoom && j.room; if (!r || !r.code || !r.packet || !r.packet.acts) throw new Error("not a saved planning room"); if (store.get("taskiap.room." + r.code, null)) r.code = newCode(); store.set("taskiap.room." + r.code, r); location.hash = "host=" + r.code; resumeHost(r.code); } catch (er) { landing("That file couldn't be opened: " + esc(er.message)); } };

@@ -1,6 +1,7 @@
 // TaskIAP planning room, the core: what travels from Xtrůd to the room (a plan packet), the critical path worked on
 // working days, pulled back from the milestone, and what comes back (the changes, written into the Sprout file).
 // No DOM here: the room (plan.js) and Xtrůd (app.js) both use it, and the tests run it.
+import { fdate } from "./dates.js";
 
 // ---- packets: JSON, deflated, base64url (short enough for a link or a QR code)
 const b64 = bytes => { let s = ""; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
@@ -50,7 +51,7 @@ export function calendar(week = 5, holidays = []) {
   return { works, next, prev, add, between, index, at };
 }
 export const dayISO = d => new Date(d * 864e5).toISOString().slice(0, 10);
-export const dayShort = d => new Date(d * 864e5).toLocaleDateString("en-CA", { month: "short", day: "numeric", timeZone: "UTC" });
+export const dayShort = d => fdate(d);   // always DDMMMYYYY
 export const isoDay = s => Math.round(Date.parse(s + "T00:00:00Z") / 864e5);
 
 // ---- the critical path on working days. acts: [{ n, d, l: [[pred, type, lag]], m, nb }]; gates fix a day; returns

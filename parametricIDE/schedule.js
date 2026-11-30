@@ -1,11 +1,11 @@
 // The schedule: work packages and gates read off an assembly (the words package and gate). What stands where on a
 // day, which packages are critical, what is out of order, and where two crews are planned into the same place at the
 // same time. Days are counted from 1 January 1970, as Sprout's dates are. Nothing here touches the page.
+import { fdate } from "./dates.js";
 
 // the two formats made once: toLocaleDateString builds a new formatter on every call, which a Gantt of hundreds of
 // rows, each with its dates in a table and a tooltip, felt as a tenth of a second a redraw
-const DAY_FMT = [false, true].map(year => new Intl.DateTimeFormat("en-CA", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" }));
-export const dayText = (d, year = true) => DAY_FMT[year ? 1 : 0].format(new Date(d * 86400000));
+export const dayText = (d, year = true) => fdate(d);   // always DDMMMYYYY
 export const dayISO = d => new Date(d * 86400000).toISOString().slice(0, 10);
 // a day that is not on the calendar (2027-02-30) is not a day: null, rather than quietly the 2nd of March
 export const isoDay = s => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(s).trim()); if (!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3]), back = new Date(t); return back.getUTCMonth() === +m[2] - 1 && back.getUTCDate() === +m[3] ? Math.round(t / 86400000) : null; };

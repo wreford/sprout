@@ -1,6 +1,7 @@
 // Xtrůd: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
+import { fdate, fmonth, fmonthOnly, ftime } from "./dates.js";
 import { setOutside, evalSprout } from "./sprout-model.js";
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, overlaps, references } from "./cad.js";
 import { zip } from "./zip.js";
@@ -1012,7 +1013,7 @@ function estimatePanel() {
   // E6: the money month by month, from the schedule: each package's cost spread over its working days
   if (sched && $("#costMonths")) {
     const months = monthlySpend(), top = Math.max(1, ...months.map(m => m[1])); let run = 0;
-    $("#costMonths").innerHTML = months.length > 1 ? `<h5>Month by month</h5>` + months.map(([k, v]) => { run += v; return `<div class="mrow2"><span>${new Date(k + "-01T00:00Z").toLocaleDateString("en-CA", { month: "short", year: "numeric", timeZone: "UTC" })}</span><i style="width:${(v / top * 60).toFixed(1)}%"></i><b>${esc(money(v, c))}</b><small>${esc(money(run, c))}</small></div>`; }).join("") : "";
+    $("#costMonths").innerHTML = months.length > 1 ? `<h5>Month by month</h5>` + months.map(([k, v]) => { run += v; return `<div class="mrow2"><span>${fmonth(k)}</span><i style="width:${(v / top * 60).toFixed(1)}%"></i><b>${esc(money(v, c))}</b><small>${esc(money(run, c))}</small></div>`; }).join("") : "";
   }
   // the risk register: every risk with its owner and status, on a probability-impact matrix, before (ring) and as it
   // stands now (dot), so the effect of each mitigation is plain
@@ -1056,7 +1057,7 @@ function monthlySpend() {
   const out = []; for (let [y, m] = keys[0].split("-").map(Number); `${y}-${String(m).padStart(2, "0")}` <= keys[keys.length - 1]; m === 12 ? (y++, m = 1) : m++) { const k = `${y}-${String(m).padStart(2, "0")}`; out.push([k, by.get(k) || 0]); }
   return out;
 }
-const monthText = (k, year = true) => new Date(k + "-01T00:00Z").toLocaleDateString("en-CA", { month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const monthText = (k, year = true) => year ? fmonth(k) : fmonthOnly(k + "-15");
 function toggleEstimate(open = $("#estimate").hidden) {
   if (open && !hasPrices()) return;
   if (open) { toggleLook(false); toggleInspect(false, false); if (!$("#plan").hidden) togglePlan(false); $("#history").hidden = true; }
@@ -1101,7 +1102,7 @@ $("#costMissing").addEventListener("submit", e => {
   toast(`${p.name} priced: written into the code on line ${at + 2}${shared.length ? `, which also makes ${shared.join(", ")}: they are priced too` : ""}`);
 });
 $("#costBase").onclick = e => {
-  if (e.target.id === "costRebase") { const est = estimateOf(model); store.set("pide.baseline." + doc.id, { when: new Date().toLocaleDateString("en-CA", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), total: est.total, rows: rowsByName(est.rows) }); toast("Kept as the baseline: changes from here show against it"); estimatePanel(); }
+  if (e.target.id === "costRebase") { const est = estimateOf(model); store.set("pide.baseline." + doc.id, { when: ftime(), total: est.total, rows: rowsByName(est.rows) }); toast("Kept as the baseline: changes from here show against it"); estimatePanel(); }
   if (e.target.id === "costUnbase") { store.set("pide.baseline." + doc.id, null); estimatePanel(); }
 };
 $("#costLibrary").onclick = e => { if (e.target.id === "costCopyRates") copyRates(libraryState().live); const u = e.target.closest("[data-update]"); if (u) updateRate(u.dataset.update); };
@@ -1324,7 +1325,7 @@ async function iwpSheet(name) {
 <h2>What it installs</h2><table><tr><th>Component</th><th>Part</th><th>Quantity</th><th class="n">Cost</th></tr>${rows || "<tr><td colspan=4>Nothing yet: say what it installs with installs : [...]</td></tr>"}</table>
 <h2>What it waits for</h2><table>${waits || "<tr><td>Nothing</td></tr>"}</table>
 <img src="${url}" alt="What ${esc(name)} installs">
-<p class="meta">From ${esc(fileBase())}.sp in Xtrůd, ${new Date().toLocaleDateString("en-CA", { dateStyle: "long" })}. Print it for the crew.</p></html>`;
+<p class="meta">From ${esc(fileBase())}.sp in Xtrůd, ${fdate(new Date())}. Print it for the crew.</p></html>`;
   const w = window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank"); if (!w) save(new Blob([html], { type: "text/html" }), `${name}-work-package.html`);
   return html;
 }
@@ -3348,9 +3349,10 @@ function siteScreen(M) {
   if (shapes.length) out += card("The plan, north up", planSVG(shapes, { marks: [{ at: [0, 0], label: "anchor" }] }).replace('role="img"', `role="img" aria-label="${esc(`The plan, north up: ${fit ? `the lot of ${Math.round(fit.lot)} m² and ` : ""}${shapes.length - (fit ? 1 + !!fit.inset : 0)} footprints${short.size ? `, ${short.size} inside the setback` : ""}`)}"`), fit ? `The lot dashed in green${fit.inset ? `, the setback line dotted ${fmt(fit.setback / 1000, 1)} m inside it` : ""}; footprints in blue, red where one comes within ${fmt(fit.setback / 1000, 1)} m of an edge.` : "Each component's footprint, turned so true north is up. Give it a lot with site-boundary to check setbacks.");
   // the sun over the year: its height through the day at the solstices and equinox, and the chosen day
   const doy = dayOfYear(gis.date), path = d => sunPath(a.latitude, d).map(p => [p.hour, p.up]);
-  out += card("The sun through the day", lineChart([{ name: "Jun 21", colour: SERIES[1], points: path(172) }, { name: "Mar 20, Sep 22", colour: SERIES[2], points: path(79) }, { name: "Dec 21", colour: SERIES[0], points: path(355) }, ...(doy !== 172 && doy !== 355 && doy !== 79 ? [{ name: gis.date.toLocaleDateString("en-CA", { month: "short", day: "numeric" }), colour: SERIES[6], dash: "5 3", points: path(doy) }] : [])],
+  const sd = (m, d) => fdate(new Date(Date.UTC(gis.date.getUTCFullYear(), m, d)));   // the solstices and equinoxes in the site's year
+  out += card("The sun through the day", lineChart([{ name: sd(5, 21), colour: SERIES[1], points: path(172) }, { name: `${sd(2, 20)}, ${sd(8, 22)}`, colour: SERIES[2], points: path(79) }, { name: sd(11, 21), colour: SERIES[0], points: path(355) }, ...(doy !== 172 && doy !== 355 && doy !== 79 ? [{ name: fdate(gis.date), colour: SERIES[6], dash: "5 3", points: path(doy) }] : [])],
     { xlo: 4, xhi: 20, ylo: 0, xticks: [6, 9, 12, 15, 18], xfmt: h => hoursText(h), yfmt: v => Math.round(v) + "°" }), "Height of the sun above the horizon by solar time. The dot is noon, the highest it gets.");
-  const days = [["Dec 21", 355], ["Mar 20", 79], ["Jun 21", 172], ["Sep 22", 265]];
+  const days = [[sd(11, 21), 355], [sd(2, 20), 79], [sd(5, 21), 172], [sd(8, 22), 265]];
   out += `</div>` + drill("daylight", "Daylight and shadows", "sunrise, sunset and the tallest point's shadow at the solstices and equinoxes", table(["Day", "Sunrise", "Sunset", "Daylight", "Sun at noon", "Shadow of the tallest at 9:00", "at noon", "at 15:00"], days.map(([n, d]) => { const l = daylight(a.latitude, d), sh = h => { const v = shadowOf(tall, sunAt(a.latitude, d, h).up); return v === null ? "sun down" : fmt(v, 1) + " m"; };
     return [n, l.always ? "—" : hoursText(l.rise), l.always ? "—" : hoursText(l.set), `${hoursText(l.hours)} h`, `${Math.round(l.noon)}°`, sh(9), sh(12), sh(15)]; })), `Solar time. The tallest point of the model is ${fmt(tall, 1)} m above the ground; its shadow on level ground.`);
   if (wb) { const cs = [["south-west", [wb.min[0], wb.max[2]]], ["south-east", [wb.max[0], wb.max[2]]], ["north-east", [wb.max[0], wb.min[2]]], ["north-west", [wb.min[0], wb.min[2]]]];
@@ -4033,7 +4035,7 @@ setInterval(() => { const c = editor.code; if (c === traceSeen && model && !brok
 const whenText = iso => { const d = new Date(iso), ago = (Date.now() - d) / 1000;
   // recent saves as people say them; older ones by date
   if (ago < 60) return "just now"; if (ago < 3600) return `${Math.round(ago / 60)} min ago`; if (ago < 6 * 3600) return `${Math.round(ago / 3600)} h ago`;
-  return d.toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+  return ftime(d); };
 async function historyPanel() {
   const log = await traceLog(), v = await log.verify(), st = await traceStanding();
   $("#histChain").className = v.ok ? "muted" : "bad";

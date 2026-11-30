@@ -3,6 +3,7 @@
 // as a thin bar under the plan. Drawn as SVG text; the page puts it on screen and handles the dragging.
 // Also: the schedule written out for Primavera P6 (an XER file) and as a CSV with P6's column names, which other
 // planning tools read too. Days are counted from 1 January 1970, as schedule.js counts them.
+import { fmonth, fmonthOnly } from "./dates.js";
 import { dayText, dayISO, workdays, workDayAt } from "./schedule.js";
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -15,7 +16,7 @@ export function offDay(pl) {
   off.holiday = d => hol.has(d); return off;
 }
 // a month's name as long as there is room for it (about 6.6 px a letter): March 2027, Mar 2027, Mar, or nothing
-const MONTH_FMT = ["long", "short"].map(month => new Intl.DateTimeFormat("en-CA", { month, year: "numeric", timeZone: "UTC" })), MONTH_ONLY = new Intl.DateTimeFormat("en-CA", { month: "short", timeZone: "UTC" });
+const MONTH_FMT = [{ format: d => fmonth(d) }], MONTH_ONLY = { format: d => fmonthOnly(d) };   // APR2027, or APR where room is short
 function monthLabel(date, room) {
   for (const f of MONTH_FMT) { const t = f.format(date); if (t.length * 6.6 <= room) return t; }
   // zoomed far out, January is named by its year, so the years still read along the top

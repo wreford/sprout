@@ -3,10 +3,11 @@
 // table). Charts follow one style: thin marks, a 2px gap between bars, a quiet grid, a legend for two series or
 // more, the categorical colours in a fixed order (validated for colour-blind separation), hover titles on every mark.
 // Every chart also says in words what it shows (its accessible name), for a screen reader and for a search of the page.
+import { fdate, fmonth } from "./dates.js";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
 const INK = "#191919", INK2 = "#666666", GRID = "#e3e6ea", BAD = "#ec4647", OTHER = "#9aa1ad";
-const dayText = (d, y = true) => new Date(d * 864e5).toLocaleDateString("en-CA", { day: "numeric", month: "short", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" });
+const dayText = (d, y = true) => fdate(d);   // always DDMMMYYYY
 const nice = (lo, hi, n = 5) => { const span = hi - lo || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0)), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => span / k <= n) || mag * 10; const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10)); return out; };
 // the top of a count axis: the first round tick at or above the tallest bar, so the tallest bar has a gridline over it
 // and a number to read it against (a peak of 36 gets an axis to 40, not one that stops at 20)
@@ -29,7 +30,7 @@ export function dateAxis(lo, hi, n = 6) {
   m = Math.ceil(m / step) * step; while (m > 11) { m -= 12; y++; }
   for (;;) { const t = Date.UTC(y, m, 1) / 864e5; if (t > hi) break; if (t >= lo) ticks.push(t); m += step; while (m > 11) { m -= 12; y++; } }
   const long = hi - lo > 330;
-  return { ticks, fmt: v => d(v).toLocaleDateString("en-CA", { month: "short", ...(long ? { year: "numeric" } : { day: "numeric" }), timeZone: "UTC" }) };
+  return { ticks, fmt: v => long ? fmonth(d(v)) : fdate(d(v)) };
 }
 
 // ---- chart pieces
