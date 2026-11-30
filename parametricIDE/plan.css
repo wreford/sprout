@@ -269,4 +269,9 @@ body.dark .laybar .hidden button{background:#262626;color:#eee;border-color:#f2a
 .pbar.none{background:#0000000f}body.dark .pbar.none{background:#ffffff14}
 .palitem{display:flex;gap:10px;align-items:baseline}.palitem kbd{margin-left:auto;font:600 12px var(--sans);color:var(--ink2);background:#0000000a;border-radius:5px;padding:1px 6px}.palempty{padding:8px 10px;color:var(--ink2)}
 .sheet .in h4{margin:12px 0 6px}
+.presentbar{position:fixed;right:18px;bottom:18px;z-index:6;display:flex;gap:8px;align-items:center;opacity:.9;transition:opacity .2s;filter:drop-shadow(0 2px 8px #0003)}.presentbar:hover,.presentbar:focus-within{opacity:1}.presentbar .next{position:static;background:none;padding:0}.presentbar .btn.big{font-size:16px;padding:10px 16px}
+@media print{.presentbar{display:none}}
 .board.net .nb.dim{opacity:.3}.seg button:disabled,.blkbar button:disabled{opacity:.35;cursor:default}
+.linkish.cardlink{color:inherit;font-weight:inherit;text-decoration:underline dotted;text-underline-offset:2px}.linkish.cardlink:hover{color:var(--blue)}
+.player .rd{white-space:nowrap}
+.board.net .nb.sel rect{stroke:#257de0;stroke-width:4}.qrover .small{font-size:14px}
