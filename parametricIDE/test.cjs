@@ -1,6 +1,6 @@
 // End-to-end test of parametricIDE in a real browser. Serve the repository root on port 8890, then:
 //   NODE_PATH=/opt/node22/lib/node_modules node parametricIDE/test.cjs [shots-directory]
-// Runs the whole walkthrough step by step (feature tree, geometry, the hinge moving the arm), drags a number in the
+// Runs the whole walkthrough step by step (the featured model), moves the bracket's hinge, drags a number in the
 // editor and slides one with its slider, exports an STL, opens every example, and fails on any page error.
 const { chromium } = require("playwright");
 const fs = require("fs"), path = require("path");
@@ -35,35 +35,36 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ the walkthrough, step by step, typed in
   console.log("walkthrough");
-  const expect = [
-    s => ok(s.parts.length === 1 && s.parts[0].volume === 0, "1: a part, no geometry yet"),
-    s => ok(s.features[0] && s.features[0].name === "Sketch1" && s.features[0].status === "Fully Defined" && s.tree.some(t => t.includes("Sketch1")), "2: Sketch1 on Top, fully defined"),
-    s => ok(near(s.parts[0].volume, 96000, 1) && near(s.parts[0].bbox.max[1], 10, 1e-6) && near(s.parts[0].bbox.max[0] - s.parts[0].bbox.min[0], 120, 1e-6) && s.tree.some(t => t.includes("Boss-Extrude1")), "3: extruded plate is 120 × 10 × 80 = 96,000 mm³"),
-    s => ok(near(s.parts[0].volume, 96000 - 4 * (100 - Math.PI * 25) * 10, 12) && s.tree.some(t => t.includes("Fillet1")), "4: four R10 corner fillets take off (4 − π)·r²·T"),
-    s => ok(near(s.parts[0].volume, 95135 - Math.PI * 16 * 10, 15) && s.parts[0].genus === 1 && s.tree.some(t => t.includes("Hole1")), "5: one Ø8 through hole"),
-    s => ok(s.parts[0].genus === 4 && s.tree.some(t => t.includes("LPattern1")), "6: linear pattern makes four holes"),
-    s => ok(near(s.parts[0].bbox.max[1], 46, 1e-3) && s.tree.some(t => t.includes("Boss-Extrude2")), "7: lug rises to the pin height plus its radius (46)"),
-    s => ok(s.tree.some(t => t.includes("Mirror1")) && s.parts[0].volume > 109000, "8: mirrored lug"),
-    s => ok(s.parts[0].genus === 6 && s.tree.some(t => t.includes("Cut-Extrude1")) && s.tree.some(t => t.includes("pin")), "9: pin bore through both lugs, pin connector"),
-    s => ok(s.parts.length === 2 && near(s.parts[1].bbox.max[1], 80, 1e-3) && s.tree.some(t => t.includes("Chamfer1")) && s.features.every(f => !f.warn), "10: the arm, 90 long, chamfered, no warnings"),
-    s => ok(s.comps.length === 2 && s.tree.some(t => /^\(f\) base Base Plate<1>/.test(t)) && s.tree.some(t => /^\(-\) arm Arm<1>/.test(t)) && s.tree.some(t => /^grounded Fixed1/.test(t)), "11: assembly with a fixed base and a floating arm"),
-    s => ok(s.tree.some(t => /^swing Hinge1/.test(t)) && !s.tree.some(t => /^\(-\)/.test(t)), "12: hinge mate places the arm"),
-    s => ok(s.tree.some(t => /^swing Hinge1/.test(t)), "13: hinge with limits"),
-  ];
+  // the tour is the featured model, typed in one section at a time: as many steps as its code has section comments
+  // (plus the opening one), each building without an error or a note, the last one the model's own code
+  const featured = await page.evaluate(async () => { const m = await import("./models.js"), d = m.EXAMPLES.find(e => e.id === m.FEATURED); return { id: d.id, code: d.code, sections: d.code.split("\n").filter((l, k) => k && /^\s*-- (=====|----) /.test(l)).length, steps: m.WALKTHROUGH.map(s => ({ title: s.title, select: s.select || null, gantt: !!s.gantt, estimate: !!s.estimate })) }; });
   const steps = await page.evaluate(() => PIDE.steps);
-  ok(steps === expect.length, `walkthrough has ${steps} steps`);
+  ok(steps === featured.sections + 1 && steps > 5, `the walkthrough builds the featured model, ${featured.id}, in ${steps} steps: one for each of its ${featured.sections} sections, after the opening one`);
+  ok(await page.evaluate(() => document.querySelector("#fileName").textContent) === featured.id + ".sp", "the file is named after the featured model");
+  let partsBefore = 0;
   for (let i = 0; i < steps; i++) {
     await page.evaluate(i => PIDE.goStep(i), i);
-    await page.waitForTimeout(600);
-    const s = await state();
-    ok(!s.broken && s.step === i, `step ${i + 1} rebuilt without an error`);
-    expect[i](s);
+    await page.waitForTimeout(100);
+    const s = await state(), shown = await page.evaluate(() => ({ title: document.querySelector("#tourTitle").textContent, text: document.querySelector("#tourText").textContent, notes: PIDE.model.notes.length, gantt: !document.querySelector("#gantt").hidden, estimate: !document.querySelector("#estimate").hidden, code: PIDE.code }));
+    const want = featured.steps[i];
+    ok(!s.broken && !shown.notes && s.step === i && s.features.every(f => !f.warn) && shown.title === want.title && shown.text.length > 10, `step ${i + 1}, ${want.title}: rebuilt without an error or a note`);
+    ok(s.parts.length >= partsBefore && (!want.select || s.parts.some(p => p.name === want.select)), `step ${i + 1}: ${s.parts.length} parts${want.select ? `, ${want.select} among them` : ""}`); partsBefore = s.parts.length;
+    if (want.gantt || want.estimate) ok(shown.gantt === want.gantt && shown.estimate === want.estimate, `step ${i + 1} opens the ${want.gantt ? "Gantt" : "Estimate"}`);
+    if (i === steps - 1) ok(shown.code === featured.code && s.comps.length > 3, `the last step is the featured model's own code, assembled (${s.comps.length} components)`);
     await shot(`step${String(i + 1).padStart(2, "0")}`);
   }
+  ok(featured.steps.some(s => s.gantt) === /\bpackage \[/.test(featured.code) && featured.steps.some(s => s.estimate) === /\bprice : /.test(featured.code), "the Gantt and the Estimate each open on a step when the model has packages and prices");
+  // back a step takes the panel the tour opened away again
+  await page.evaluate(n => PIDE.goStep(n - 2), steps); await page.waitForTimeout(100);
+  ok(await page.evaluate(() => document.querySelector("#gantt").hidden), "back a step, the Gantt the tour opened closes");
+  await page.evaluate(() => PIDE.closeTour());
 
   // ------------------------------------------------------------------ the hinge moves the arm
   console.log("hinge");
-  ok(await page.evaluate(() => PIDE.animating) === "Hinge1", "the last step animates Hinge1");
+  // the hinged bracket, the walkthrough's model before the fourplex
+  await page.evaluate(() => { PIDE.openDoc("hinge"); PIDE.animate("Hinge1"); });
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => PIDE.animating) === "Hinge1", "the hinged bracket animates Hinge1");
   const b1 = await page.evaluate(() => PIDE.boxOf("c:Arm<1>"));
   await page.waitForTimeout(700);
   const b2 = await page.evaluate(() => PIDE.boxOf("c:Arm<1>"));

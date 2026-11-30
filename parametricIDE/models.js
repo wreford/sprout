@@ -1,8 +1,8 @@
 // The walkthrough and the ready-made models, every one a Sprout program. A part is a cell whose fields are its
 // features, in order; an assembly is a cell of components and mates. Sizes are in millimetres; Y points up.
 
-// ===================================================================== the walkthrough: a hinged bracket, step by step
-// Each step is the whole program so far. The page types in what changed, explains it, and rebuilds the model.
+// ===================================================================== the walkthrough
+// The hinged bracket, as it was built up when it was the walkthrough; its last stage is the "hinge" example.
 function bracketAt(stage) {
   const at = n => stage >= n, L = [];
   L.push("-- A hinged bracket, built entirely from code.", "-- Every number drives the model: click one for a slider, or drag it sideways.");
@@ -32,34 +32,47 @@ function bracketAt(stage) {
   return L.join("\n") + "\n";
 }
 
-export const WALKTHROUGH = [
-  { title: "Start with numbers", code: bracketAt(1), view: "iso",
-    text: "A parametric model is a program, here in Sprout. These first lines name the sizes everything else is built from: length, width and thickness. Change a number later and the whole model follows. <b>part</b> starts a new part, like a new part file; the indented lines under it will be its features." },
-  { title: "Sketch a rectangle", code: bracketAt(2), select: "Sketch1", view: "top",
-    text: "A shape is a value: <b>rect [length, width]</b> is a rectangle, centred on the origin. Until a feature uses it, it shows as a sketch on the <b>top</b> plane. Its two dimensions are drawn in the viewport, and it is <b>fully defined</b> because nothing is left to guess." },
-  { title: "Extrude it", code: bracketAt(3), select: "Boss-Extrude1", view: "iso",
-    text: "<b>plate : extrude [outline, thick]</b> pulls the outline up into a solid, <b>thick</b> high. Each field of the part is one feature, built in order, and its name is what the tree shows. Click <b>thick</b> or <b>length</b> at the top for a slider, or drag it sideways: the plate regenerates as you go." },
-  { title: "Fillet the corners", code: bracketAt(4), select: "Fillet1",
-    text: "Fillets round edges. Edges are picked with a selector: <b>\"|Y\"</b> means every edge parallel to Y, here the four upright corners. Others: <b>\">Y\"</b> for the topmost edges, <b>\"&lt;X\"</b>, <b>\"all\"</b>, joined with <b>and</b>." },
-  { title: "Drill a hole", code: bracketAt(5), select: "Hole1", view: "top",
-    text: "<b>hole</b> drills square to a plane: <b>on : top + thick</b> is the top plane moved up by <b>thick</b>, the plate's top face. The point is in the plane's own coordinates, so the hole stays <b>inset</b> from the corner whatever size the plate is." },
-  { title: "Pattern the hole", code: bracketAt(6), select: "LPattern1", view: "iso",
-    text: "<b>pattern</b> copies a feature along a direction, and with <b>second-direction</b> into a grid. It names the feature to copy, <b>mount</b>, by its field. The spacings come from <b>length</b>, <b>width</b> and <b>inset</b>, so the four holes always sit in the corners." },
-  { title: "Add a lug", code: bracketAt(7), select: "Boss-Extrude2",
-    text: "The hinge needs something to hold its pin. Shapes add up with <b>+</b>: a rectangle plus a circle is one outline, a lug with a round top. It sits on the <b>side</b> plane (SolidWorks' Right) moved over by half the gap. Sprout reads strictly left to right, so the circle goes in brackets." },
-  { title: "Mirror it", code: bracketAt(8), select: "Mirror1",
-    text: "<b>mirror [lug, across : side]</b> makes the second lug as a mirror image. It stays linked: change the gap or the lug and both sides follow." },
-  { title: "Bore the pin hole", code: bracketAt(9), select: "Cut-Extrude1", view: "right",
-    text: "<b>cut</b> takes a shape's region away, through all unless given a depth. The <b>connector</b> marks the pin's axis on the part, a point and a direction, so the assembly can join to it later as <b>base pin</b>." },
-  { title: "Model the arm", code: bracketAt(10), select: "Arm", view: "iso",
-    text: "A second part, the arm, made the same way: a <b>slot</b> extruded both ways from its plane (<b>centred : true</b>), a bore for the pin, a lightening window, and chamfers on its long edges. It has its own <b>pin</b> connector. Until there is an assembly, parts are laid out side by side." },
-  { title: "Start the assembly", code: bracketAt(11), select: "Fixed1",
-    text: "An <b>assembly</b> is a cell of components and mates. <b>add</b> brings each part in as a component, here under the part's own name, and <b>fixed base</b> grounds the base plate so it can't move. The arm floats for now: the tree marks it <b>(-)</b>, under defined." },
-  { title: "Join them with a hinge", code: bracketAt(12), select: "Hinge1",
-    text: "<b>hinge [base pin, arm pin, angle : 30]</b> is a revolute joint: it lines the arm's pin axis up with the base's and leaves one freedom, the angle. Drag the angle's slider in the tree's Mates folder, or click the <b>30</b> in the code for a slider." },
-  { title: "Animate the hinge", code: bracketAt(13), select: "Hinge1", animate: "Hinge1",
-    text: "<b>min</b> and <b>max</b> stop the joint before the arm hits the plate. <b>Animate</b> sweeps the hinge between them, like a motion study; the arm moves, the parts don't rebuild. That's the whole bracket: change any number above and the parts, holes, joint and motion all follow." },
-];
+// The walkthrough is the featured model, typed in one section at a time: FEATURED (by the examples) names it, and
+// tourOf makes the steps from its own code, so moving the walkthrough to a better model is changing that one line.
+// A section starts at a comment like "-- ===== the walls: ..." or "-- ---- what things cost ...", at the top level or
+// indented in a cell. Each step is the whole program up to the next such comment, titled from its own comment; what
+// it adds decides where the step looks (a part or an assembly: the iso view; packages: the Gantt; the last priced
+// section: the Estimate; on-click: a word about Play). The tests build every step, so a section that leans on a later
+// one shows up there.
+const SECTION = /^\s*-- (=====|----) /;
+const htmlText = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const sentence = t => { t = t.trim(); return t && t[0].toUpperCase() + t.slice(1) + (/[.!?]\)?$/.test(t) ? "" : "."); };
+export function tourOf(code) {
+  const lines = code.replace(/\n$/, "").split("\n"), starts = [0];
+  lines.forEach((l, k) => { if (k && SECTION.test(l)) starts.push(k); });
+  const steps = starts.map((from, j) => {
+    const to = j + 1 < starts.length ? starts[j + 1] : lines.length, own = lines.slice(from, to);
+    // the section's comment: its first line gives the title, it and the comment lines straight after give the words
+    let k = 0; const said = [];
+    while (k < own.length && /^\s*--/.test(own[k])) said.push(own[k++].replace(/^\s*--( (=====|----))? ?/, ""));
+    const heading = said[0] || "", colon = /^([^(.,;]+?): (.*)$/.exec(heading);
+    const title = sentence(colon ? colon[1] : heading.split(/ \(|\. |, |; /)[0]).replace(/\.$/, "");
+    const words = [colon ? colon[2] : heading, ...said.slice(1)].join(" ");
+    const added = own.slice(k).join("\n"), parts = [...added.matchAll(/^\w[\w-]* : part "([^"]+)"/gm)].map(m => m[1]);
+    const step = { title, code: lines.slice(0, to).join("\n") + "\n", text: htmlText(sentence(words)) };
+    const notes = [];
+    if (parts.length) { step.select = parts[0]; notes.push(`New ${parts.length === 1 ? "part" : "parts"}: ${parts.map(n => `<b>${htmlText(n)}</b>`).join(", ")}.`); }
+    if (/^\w[\w-]* : assembly "/m.test(added)) notes.push("An <b>assembly</b> brings the parts in as components and joins them with mates.");
+    if (parts.length || /: assembly "/.test(added)) step.view = "iso";
+    else if (j) { const names = [...added.matchAll(/^(\w[\w-]*) : /gm)].map(m => `<b>${m[1]}</b>`); if (names.length) notes.push(`New ${names.length === 1 ? "name" : "names"}: ${names.length > 6 ? names.slice(0, 5).join(", ") + ` and ${names.length - 5} more` : names.join(", ")}.`); }
+    if (/\bon-click \[/.test(added)) notes.push("Press <b>Play</b> (or P), then click what glows.");
+    if (/\bpackage \[/.test(added)) { step.gantt = true; notes.push("Each <b>package</b> is one crew's work: the Gantt shows them in build order, each a box filling as it goes. Click a day to see the model then."); }
+    step.priced = /\bprice : |\b(allowance|markup) \[/.test(added);
+    if (j === 0) notes.push("Every number drives the model: click one for a slider, or drag it sideways.");
+    step.text += notes.length ? " " + notes.join(" ") : "";
+    return step;
+  });
+  // the Estimate opens once, on the last section that adds a price, when the total has come together
+  const last = steps.map(s => s.priced).lastIndexOf(true);
+  steps.forEach((s, i) => { if (i === last) { s.estimate = true; s.text += " The <b>Estimate</b> adds it all up."; } delete s.priced; });
+  steps[steps.length - 1].code = code;
+  return steps;
+}
 
 // ===================================================================== ready-made models
 const BRACKET = `-- An L-bracket from a constrained sketch: points, lines and an arc,
@@ -1479,8 +1492,11 @@ gearbox : assembly "Gearbox"
   apart : [explode [pinion, [0, 0, 160]], explode [wheel, [0, 0, 160]]]
 `;
 
+// The best model we have: the walkthrough builds this one, section by section. Change this line when a better one comes.
+export const FEATURED = "fourplex";
+
 export const EXAMPLES = [
-  { id: "walkthrough", title: "Walkthrough: hinged bracket", tour: true },
+  { id: "walkthrough", get title() { return "Walkthrough: " + EXAMPLES.find(d => d.id === FEATURED).title.replace(/^An? /, "the "); }, tour: true },
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
   { id: "house", title: "A modern house", code: HOUSE },
   { id: "fourplex", title: "An efficient fourplex", code: FOURPLEX },
@@ -1494,3 +1510,4 @@ export const EXAMPLES = [
   { id: "piston", title: "Piston and cylinder", code: PISTON },
   { id: "blank", title: "A blank part", code: BLANK },
 ];
+export const WALKTHROUGH = tourOf(EXAMPLES.find(d => d.id === FEATURED).code);

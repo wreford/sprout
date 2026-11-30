@@ -11,7 +11,7 @@ import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
 import { ICONS } from "./icons.js";
-import { WALKTHROUGH, EXAMPLES } from "./models.js";
+import { WALKTHROUGH, EXAMPLES, FEATURED } from "./models.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
 import { plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy } from "./schedule.js";
@@ -982,7 +982,7 @@ $("#cmdBtns").onclick = e => {
 cmdTab("features");
 
 // ===================================================================== the walkthrough
-const tour = { i: -1, typing: null };
+const tour = { i: -1, typing: null, opened: {} };
 function openTour() {
   if (doc.id !== "walkthrough") openDoc("walkthrough");
   $("#tour").hidden = false; document.body.classList.add("touring");
@@ -1008,6 +1008,15 @@ function goStep(i, o = {}) {
     if (step.select) selectByName(step.select); else select(null);
     if (step.view) view.view(step.view); else view.fit();
     if (step.animate && animating !== step.animate) animate(step.animate); else if (!step.animate && animating) animate(null);
+    // the panel the step is about: the Gantt (as boxes, halfway through the plan) or the Estimate; one the tour
+    // opened closes again on a step that is not about it
+    if (step.gantt && sched) {
+      planAt.look = "boxes"; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === "boxes");
+      if ($("#gantt").hidden) { toggleGantt(true); tour.opened.gantt = true; }
+      ganttDay(Math.round((sched.first + sched.last) / 2)); drawGantt();
+    } else if (tour.opened.gantt) { tour.opened.gantt = false; if (!$("#gantt").hidden) toggleGantt(false); }
+    if (step.estimate && hasPrices()) { if ($("#estimate").hidden) { toggleEstimate(true); tour.opened.estimate = true; } }
+    else if (tour.opened.estimate) { tour.opened.estimate = false; if (!$("#estimate").hidden) toggleEstimate(false); }
   };
   if (o.instant || back || !typed) { finish(); return Promise.resolve(); }
   return new Promise(resolve => {
@@ -1032,7 +1041,7 @@ $("#tourDots").onclick = e => { const b = e.target.closest("button"); if (b) goS
 function openDoc(id) {
   if (view.walk) stopWalk(); if (view.ar) stopAR();
   doc = EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
-  $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? "hinged-bracket" : doc.id) + ".sp";
+  $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? FEATURED : doc.id) + ".sp";
   if (!doc.tour && tour.i >= 0) closeTour();
   rollback = Infinity; jointValues = {}; jointDefaults = {}; selected = null; animating = null; model = null;
   hiddenKeys.clear(); isolated = null; xrayKeys.clear();
@@ -1301,7 +1310,7 @@ function toggleShoot(open = $("#shoot").hidden, refit = true) { if (shooting) re
 $("#vShoot").onclick = () => toggleShoot();
 $("#shootClose").onclick = () => toggleShoot(false);
 const progress = (k, text) => { const p = $("#shProg"); p.hidden = k === null; if (k !== null) { p.querySelector("i").style.setProperty("--p", Math.round(k * 100) + "%"); p.querySelector("span").textContent = text; } };
-const fileBase = () => (doc.id === "walkthrough" ? "hinged-bracket" : doc.id);
+const fileBase = () => (doc.id === "walkthrough" ? FEATURED : doc.id);
 function save(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
 // each moving joint over the clip: full-turn hinges spin once, the rest swing out to a limit and back
 function jointsAt(k, keep) {
