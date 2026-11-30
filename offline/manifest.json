@@ -1,6 +1,6 @@
 {
- "built": "2026-11-30T18:06:12.256Z",
- "bundleHash": "9fc141047b086a2a",
+ "built": "2026-11-30T18:19:32.389Z",
+ "bundleHash": "fa0c5b0b71bdc0eb",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -643,7 +643,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 17974
+   "size": 17977
   },
   {
    "path": "offline/site.js",
@@ -739,7 +739,7 @@
   },
   {
    "path": "parametricIDE/plan-core.js",
-   "size": 25312
+   "size": 26302
   },
   {
    "path": "parametricIDE/plan-layout.js",
@@ -755,7 +755,7 @@
   },
   {
    "path": "parametricIDE/plan.css",
-   "size": 47498
+   "size": 48681
   },
   {
    "path": "parametricIDE/plan.html",
@@ -763,7 +763,7 @@
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 221356
+   "size": 226628
   },
   {
    "path": "parametricIDE/qr.js",

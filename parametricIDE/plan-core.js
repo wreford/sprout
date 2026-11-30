@@ -108,7 +108,13 @@ export function sessionActs(packet, state) {
     // a piece moved later on the wall (a sticky note dragged a week on) starts no sooner than the day it was moved to;
     // moved back to where nothing holds it, it is null again and starts when its work before it lets it
     const nb0 = s.notBefore != null ? s.notBefore : a.nb;
-    return { ...a, d: s.days ?? a.d, k: s.crewSize ?? a.k, l, nb: held.length ? Math.max(nb0 ?? -Infinity, ...held) : nb0 }; });
+    return { ...a, d: s.days ?? a.d, f: s.fast ?? a.f, s: s.slow ?? a.s, k: s.crewSize ?? a.k, l, nb: held.length ? Math.max(nb0 ?? -Infinity, ...held) : nb0 }; });
+}
+// every piece of work has a range: its short (fastest) and long (slowest) days. Where the plan gives none, the room
+// assumes one (four fifths to half again, the forecast's own default) and says it's assumed, so no card goes without
+export function rangeOf(a) {
+  if (!a || a.m) return null; const d = Math.max(1, a.d || 1), has = a.f != null && a.s != null;
+  return { short: a.f != null ? a.f : Math.max(1, Math.round(d * 0.8)), long: a.s != null ? a.s : Math.max(d, Math.round(d * 1.5)), assumed: !has };
 }
 // a Monte Carlo of the room's plan: each piece of work drawn between its fastest and slowest (triangular; without
 // them, a little faster to rather slower), the critical path worked out each run. Returns each milestone's chance of
@@ -188,6 +194,8 @@ export function applyBack(code, result, packet) {
     const parts = splitTop(line.slice(open + 1, close)), isAct = /:\s*activity\s*\[/.test(line);
     if (isAct && s.days != null && s.days !== o.d && /^\d+(\.\d+)?$/.test(parts[1] || "")) { changes.push({ name, what: "days", from: o.d, to: s.days }); parts[1] = String(s.days);
       if (o.f != null && s.days < o.f) { const i = parts.findIndex(p => /^fastest\s*:/.test(p)); if (i >= 0) parts[i] = `fastest : ${s.days}`; } }
+    // a range set in the room: fastest and slowest on the activity's line, put in where it had none
+    for (const [k, word, was] of [["fast", "fastest", o.f], ["slow", "slowest", o.s]]) if (isAct && s[k] != null && s[k] !== was) { const i = parts.findIndex(p => new RegExp(`^${word}\\s*:`).test(p)), v = `${word} : ${s[k]}`; if (i >= 0) parts[i] = v; else parts.push(v); changes.push({ name, what: word, from: was ?? "none", to: s[k] }); }
     if (isAct && s.crewSize != null && s.crewSize !== o.k) { const i = parts.findIndex(p => /^crew-size\s*:/.test(p)); if (i >= 0) { changes.push({ name, what: "crew size", from: o.k, to: s.crewSize }); parts[i] = `crew-size : ${s.crewSize}`; } }
     if (s.due !== undefined && s.due !== o.due && !isAct) { const i = parts.findIndex(p => /^due\s*:/.test(p)); const v = s.due == null ? null : `due : ${dayISO(s.due)}`;
       if (i >= 0) { if (v) parts[i] = v; else parts.splice(i, 1); } else if (v) parts.push(v); changes.push({ name, what: "due", from: o.due != null ? dayISO(o.due) : "none", to: s.due != null ? dayISO(s.due) : "none" }); }

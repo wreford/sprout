@@ -1838,6 +1838,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.room.")) localStorage.removeItem(k); return o; });
   ok(Object.values(hp).every(Boolean), `the host screen: a pause stops the clock and gives it back, R stops a replay, "lay set" finds Layout settings and nonsense says so, Escape closes one sheet, lights off keeps sheets readable, a wrapped layout still loads, Next on the last round does nothing ${JSON.stringify(hp)}`);
   await page.evaluate(() => { TASKIAP.prefs.view = "time"; localStorage.setItem("taskiap.prefs", JSON.stringify(TASKIAP.prefs)); }); await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
+  // planning alone: no join code in the way (only asked for), every card with a short and long (assumed where the plan
+  // has none), the card's own editor setting them, and the range going back to Xtrůd as fastest and slowest
+  await page.goto(BASE + "plan.html#demo"); await page.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 15000 });
+  const solo = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.room.")) localStorage.removeItem(k);
+    TASKIAP.prefs.layout = null; TASKIAP.prefs.view = "wall"; TASKIAP.act("fit"); await sl(400);
+    out.qr = document.querySelectorAll(".host svg.qr").length; out.solo = !!document.querySelector(".solo");
+    const notes = [...document.querySelectorAll(".board.wall .note:not(.ms)")]; out.ranged = notes.length > 0 && notes.every(n => /\d+–\d+/.test(n.innerText)); out.assumed = notes.some(n => /\?/.test(n.querySelector(".rng") ? n.querySelector(".rng").textContent : ""));
+    TASKIAP.noteEdit("walls-on"); await sl(100); out.quick = !!document.querySelector(".noteedit [data-ne=fast]"); document.querySelector("[data-ne=more]").click(); await sl(200);
+    const sh = document.querySelector(".sheet"); sh.querySelector('[data-e="fast"]').value = "10"; sh.querySelector('[data-e="slow"]').value = "20"; sh.querySelector('[data-x="saveDays"]').click(); await sl(300);
+    out.set = TASKIAP.host.acts["walls-on"]; out.shown = document.querySelector('.board.wall [data-card="walls-on"] .rng').textContent;
+    const C = await import("./plan-core.js"); out.back = C.applyBack('w : assembly "W"\n  walls-on : activity ["Area B", 12, crew : "cladders"]\n', { acts: { "walls-on": { fast: 10, slow: 20 } } }, { acts: [{ n: "walls-on", d: 12, f: null, s: null, l: [] }] });
+    for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.room.")) localStorage.removeItem(k); return out; });
+  ok(!solo.qr && solo.solo && solo.quick && solo.ranged && solo.assumed && solo.set.fast === 10 && solo.set.slow === 20 && solo.shown === "10–20" && /fastest : 10/.test(JSON.stringify(solo.back)) && /slowest : 20/.test(JSON.stringify(solo.back)),
+    `planning alone: no join code on the screen until asked for; every card shows its short and long (assumed ones marked); the card's editor set walls-on to ${solo.shown}, and it goes back to Xtrůd as fastest and slowest`);
+
   // joining on the same Wi-Fi: offline/relay.py serves the room; one phone connects directly (WebRTC, signalled through
   // the relay's mailbox) and one whose browser has no WebRTC falls back to the relay carrying the room's messages
   { const { spawn } = require("child_process"), port = 8651 + Math.floor(Math.random() * 300), relay = spawn("python3", [path.resolve(__dirname, "../offline/relay.py"), String(port)], { stdio: "ignore" });
