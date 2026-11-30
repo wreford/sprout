@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>6D BIM in TaskIAP</title>
+<meta name="description" content="What 6D BIM means in TaskIAP: the model (3D), time (4D), cost (5D) and every other project record (6D), tied to each component, with a worked example.">
+<link rel="canonical" href="https://taskiap.com/6d.html">
+<link rel="alternate" type="application/rss+xml" title="TaskIAP journal" href="/feed.xml">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="6D BIM in TaskIAP"><meta property="og:description" content="Who makes TaskIAP and why: one person in Ontario building a project information workspace, Xtrůd, the planning room, a PMP exam Bootcamp and a field journal.">
+<meta property="og:image" content="https://taskiap.com/notes/img/_site.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://taskiap.com/6d.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b2f36">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="apple-touch-icon" href="/icons/home-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
+:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
+*{box-sizing:border-box}
+html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+a{color:inherit}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
+.bar .iap{color:#19c6dc;font-weight:inherit}
+@media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
+.bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
+.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
+main{padding:22px 16px 40px}
+.brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
+.sec{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:34px 0 12px}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 10px;font:600 12px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
+button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
+.btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
+:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
+footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.about h1{font-size:44px;margin:4px 0 12px}.about h2{font-size:26px;margin:30px 0 8px}.about p{font-size:18px;line-height:1.6;margin:0 0 12px;max-width:62ch}
+.about a{color:var(--hv)}.what{margin:0;border-top:1px solid var(--line)}.what dt{font:700 22px/1.2 "Barlow Condensed",sans-serif;margin:0;padding-top:12px}.what dt a{text-decoration:none}.what dt a:hover{text-decoration:underline}.what dd{margin:2px 0 0;padding-bottom:12px;border-bottom:1px solid var(--line);color:var(--mut);font-size:16.5px}.sixd figure{margin:14px 0}.sixd figure img{width:100%;height:auto;border-radius:12px;border:1px solid var(--line)}.sixd figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.sixd .dims dt{margin-top:14px;font-weight:700}.sixd .dims dt b{display:inline-block;min-width:38px;color:var(--pk,#d1007a)}.sixd .dims dd{margin:2px 0 0 0}
+.sixd .note{border-left:3px solid var(--line);padding:2px 0 2px 12px;color:var(--mut)}.sixd table.ex{width:100%;border-collapse:collapse;margin:8px 0}.sixd .ex th{width:48px;text-align:left;vertical-align:top;padding:8px 8px 8px 0;color:var(--pk,#d1007a)}.sixd .ex td{padding:8px 0;border-bottom:1px solid var(--line)}
+.sixd .acts{display:flex;flex-wrap:wrap;gap:8px}</style>
+</head>
+<body>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">Workspace</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html">Journal</a></nav></header>
+<main class="about sixd">
+<h1>6D BIM, the way TaskIAP uses it</h1>
+<p>A building information model starts as a 3D model and gains dimensions as the rest of the project is tied to it. TaskIAP ties all of it to each component, so a giga project can be read one piece at a time: what it is, when it goes in, what it costs, and everything else the project knows about it.</p>
+<figure><img src="/workspace/scope.jpg" alt="The site offices for Riverside Tower as Xtrůd models them: two stacked office trailers, a washroom trailer, portable toilets, a stair and ramp, hoarding, a crane and the overhead power line" width="900" height="560" loading="lazy"><figcaption>The demo's model: Riverside Tower's site offices, in Xtrůd.</figcaption></figure>
+<h2>The six dimensions</h2>
+<dl class="dims">
+<dt><b>3D</b> The model</dt><dd>Each component's shape, size and place, written in <a href="/parametricIDE/#compound">Xtrůd</a> as parametric code: change a number and the model follows. Each component has a kind (a stair, a slab, a door), so it can go out as IFC.</dd>
+<dt><b>4D</b> Time</dt><dd>The activity that installs each component, with its dates, its logic and its float. The schedule is the plan: built with the crews in the <a href="/parametricIDE/plan.html">planning room</a>, held in the model, and shown in the workspace's Gantt.</dd>
+<dt><b>5D</b> Cost</dt><dd>What each component costs, measured off the model: quantities times rates, with the estimating factors (weather, crew proficiency, location, the learning curve on standard items) applied in the workspace's budget builder.</dd>
+<dt><b>6D</b> The rest of the project</dt><dd>Every other record about the component: the requirements it must meet and whether it does, the RFIs asked about it, its risks, the actions and decisions on it, the contracts and submittals that buy it, the materials it needs, and what holds up the work that installs it.</dd>
+</dl>
+<p class="note">The industry doesn't agree on what 6D means: some use it for sustainability or for running the building after handover, and add 7D for that. TaskIAP uses 6D for all of the project's other records, because those are what decide whether a component is built on time, on budget and to code. A component's carbon and upkeep are kept too, as ordinary fields.</p>
+<h2>One component, all six</h2>
+<p>The stair and landing on Riverside Tower's site offices:</p>
+<table class="ex"><tbody>
+<tr><th>3D</th><td>Stair and landing, an IfcStair, 24 risers at 198 mm as drawn</td></tr>
+<tr><th>4D</th><td>Installed by <i>Stair, landing and ramp</i>, 23APR2027 to 29APR2027: critical, and two days later than the baseline</td></tr>
+<tr><th>5D</th><td>$14,500 from the model's estimate</td></tr>
+<tr><th>6D</th><td>requirement-201 not met (risers over 180 mm, OBC 3.4.6.8); rfi-002 asks for the redesign; action-01 is the redesign; commitment-04, the fabrication order, is on hold; potential-change-02 prices the fix. The activity is waiting on all of them.</td></tr>
+</tbody></table>
+<p>Change the stair's rise to 180 mm in Xtrůd and the requirement turns met in the workspace, with the reason in its history; plan the work again in the room and the dates follow.</p>
+<p class="acts"><a class="btn" href="/workspace/?p=riverside-tower-site-offices#/model/component-stair">See the stair in the workspace →</a> <a class="btn alt" href="/parametricIDE/#compound">Open the model in Xtrůd</a></p>
+<h2>Why it helps</h2>
+<p>On a big job nobody can hold the whole project in their head. Tied to the model, each record has a place: you can stand on one component and see everything about it, or stand on one activity and see what it's waiting for. That's how a giga project gets small enough to reason about.</p>
+</main>
+<footer>TaskIAP. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
+</body>
+</html>

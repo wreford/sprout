@@ -292,7 +292,7 @@ const XSTATUS = { met: "Met", "not met": "Not met", open: "Open" };
 export function fromXtrud() {
   let x = null; try { x = JSON.parse(localStorage.getItem("taskiap.fromXtrud") || "null"); } catch (e) {}
   if (!x || x.doc !== "compound" || !x.at || x.at <= (db.xtrudAt || 0)) return 0;
-  const said = `From Xtrůd's model, ${ftime(new Date(x.at))}`; let n = 0;
+  const said = `${x.source === "room" ? "From the planning room" : "From Xtrůd's model"}, ${ftime(new Date(x.at))}`; let n = 0;
   for (const a of x.acts || []) { const r = db.activities.find(q => q.xtrud === a.n); if (!r || (r.start === a.start && r.finish === a.finish)) continue;
     r.log = [...(r.log || []), { at: stamp(), what: `${said}: ${fdate(r.start)}–${fdate(r.finish)} → ${fdate(a.start)}–${fdate(a.finish)}` }]; r.start = a.start; r.finish = a.finish; n++; }
   for (const q of x.reqs || []) { const r = db.requirements.find(z => z.id === q.id), s = XSTATUS[q.status]; if (!r || !s || r.status === s) continue;

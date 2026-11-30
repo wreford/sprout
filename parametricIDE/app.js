@@ -3302,8 +3302,12 @@ function planBackOffer() {
   $("#pbApply").onclick = () => { const before = sched ? forecast(sched, 2000, 1) : null, out = planApplyBack(editor.code, r, p); undoPoint("planning room"); editor.setCode(out.code); store.set("pide.code." + doc.id, editor.code); rebuild(); store.set("pide.planback", null); store.set("pide.planlive", null); box.remove(); $("#planLive") && $("#planLive").remove(); traceNow(`planning room: ${out.changes.length} changes`);
     const after = sched ? forecast(sched, 2000, 1) : null, moved = before && after ? ` The forecast: P50 ${dayText(before.p50, false)} → ${dayText(after.p50, false)}, P80 ${dayText(before.p80, false)} → ${dayText(after.p80, false)}.` : "";
     const log = store.get("pide.planlog." + doc.id, []); log.push({ when: r.when, room: r.room, changes: out.changes.length, p80: after && after.p80, was: before && before.p80 }); store.set("pide.planlog." + doc.id, log.slice(-20));
-    toast(`${out.changes.length} changes from the planning room written in.${moved} Ctrl+Z takes them out`); };
+    toast(`The planning room's schedule is in the model: ${out.changes.length} change${out.changes.length === 1 ? "" : "s"}.${moved} Ctrl+Z takes them out`); };
   $("#pbLater").onclick = () => box.remove(); $("#pbDrop").onclick = () => { store.set("pide.planback", null); box.remove(); };
+  // the room's schedule is the project's schedule: written in at once (Ctrl+Z takes it out), unless the model changed
+  // while the room was planning, when a person looks first
+  if (!drift) { $("#pbApply").onclick(); box.querySelector("#pbHead").textContent = `The planning room's schedule is in the model: ${changes.length} change${changes.length === 1 ? "" : "s"}`;
+    $("#pbApply").textContent = "OK"; $("#pbApply").onclick = () => box.remove(); $("#pbLater").textContent = "Undo"; $("#pbLater").onclick = () => { stepUndo(true); box.remove(); toast("The planning room's changes are taken out; they wait if you want them again"); }; $("#pbDrop").hidden = true; }
   // from the keyboard: it takes the focus on its first button, and Esc is Not now (the changes wait, as they do then)
   box.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); box.remove(); } });
   $("#pbApply").focus({ preventScroll: true });
