@@ -12,14 +12,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
 /* Same family as the Bootcamp (greyscale, Atkinson Hyperlegible, the phone frame on a dark grid), with a colour per era. */
-:root{color-scheme:light dark;--bg:#ffffff;--ink:#141414;--mut:#626262;--line:#e5e5e5;--soft:#f3f3f3;--card:#ffffff;--bar:#3d3d3d;--hv:#e10600;--era:#f5c400;--era-ink:#141414}
-@media (prefers-color-scheme:dark){:root{--bg:#141414;--ink:#f0f0f0;--mut:#a2a2a2;--line:#2f2f2f;--soft:#1d1d1d;--card:#1b1b1b;--bar:#2a2a2a}}
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#141414;--mut:#626262;--line:#e5e5e5;--soft:#f3f3f3;--card:#ffffff;--bar:#3d3d3d;--hv:#d1007a;--hvk:#ffffff;--bad:#c62828;--focus:#007a8f;--era:#f5c400;--era-ink:#141414}
+@media (prefers-color-scheme:dark){:root{--bg:#141414;--ink:#f0f0f0;--mut:#a2a2a2;--line:#2f2f2f;--soft:#1d1d1d;--card:#1b1b1b;--bar:#2a2a2a;--hv:#ff4fa8;--hvk:#16181d;--bad:#ff6b66;--focus:#3ad7ea}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:#2a2a2a;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:16px/1.35 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 #phone{position:relative;max-width:440px;height:100%;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,.5)}
 /* top bar */
 .hud{flex:none;background:var(--bar);color:#fff;border-bottom:4px solid var(--era);padding:8px 12px;padding-top:max(8px,env(safe-area-inset-top));display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;transition:border-color .6s}
@@ -75,7 +75,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .cap{border:3px solid var(--era);border-radius:16px;padding:14px;background:color-mix(in srgb,var(--era) 10%,var(--card));text-align:center}
 .cap h2{font-size:30px;margin:4px 0}.cap p{margin:4px 0;color:var(--mut)}
 .capbar{height:16px;border-radius:9px;background:var(--soft);overflow:hidden;margin:10px 0}.capbar i{display:block;height:100%;background:var(--era);transition:width .3s}
-.btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:#fff;font:800 20px "Barlow Condensed",sans-serif;letter-spacing:.5px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--hvk);font:800 20px "Barlow Condensed",sans-serif;letter-spacing:.5px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 .btn:disabled{background:var(--line);color:var(--mut);box-shadow:none}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line);box-shadow:none}.btn.wide{width:100%}
 .timeline{display:flex;gap:4px;margin:14px 0 4px}.timeline i{flex:1;height:10px;border-radius:5px;background:var(--line)}.timeline i.done{background:var(--mut)}.timeline i.now{background:var(--era)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px}.stats div{border:1px solid var(--line);border-radius:10px;padding:8px}.stats small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.8px}.stats b{font:800 20px "Barlow Condensed",sans-serif}
@@ -88,7 +88,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .sheet h2{font-size:28px;margin:4px 0 4px}.sheet p{margin:0 0 10px}
 .opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;margin-bottom:7px;font-size:15px}
 .opt b{display:inline-block;width:22px;color:var(--hv);font-family:"Barlow Condensed",sans-serif}
-.opt.good{border-color:#27c26a;background:color-mix(in srgb,#27c26a 15%,var(--bg))}.opt.bad{border-color:var(--hv);background:color-mix(in srgb,var(--hv) 12%,var(--bg))}
+.opt.good{border-color:#27c26a;background:color-mix(in srgb,#27c26a 15%,var(--bg))}.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
 .timer{height:6px;border-radius:4px;background:var(--soft);overflow:hidden;margin-bottom:10px}.timer i{display:block;height:100%;background:var(--hv)}
 .overlay{position:absolute;inset:0;z-index:30;background:color-mix(in srgb,var(--era) 85%,#000);color:var(--era-ink);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px;animation:fade .4s}
 @keyframes fade{from{opacity:0}}
@@ -800,7 +800,7 @@ function showEvent(forced){if(eventOpen||document.querySelector('.sheet,.overlay
     if(ev.lesson&&!S.manual.includes('E:'+ev.title))S.manual.push('E:'+ev.title);
     sh.querySelectorAll('.opt').forEach(x=>x.disabled=true);
     const fb=feedback==null?'Too slow. Not deciding is a decision: you accepted the risk.':feedback;
-    sh.insertAdjacentHTML('beforeend','<p style="margin-top:6px"><b>'+(grade===2?'Nailed it.':grade===1?'Not bad.':'Ouch.')+'</b> '+esc(fb)+' <b style="color:'+(reward>=0?'#27a35a':'var(--hv)')+'">'+(reward>=0?'+':'')+money(reward)+'</b></p>'+(ev.lesson?'<div class="lesson"><b>On a real site:</b> '+esc(ev.lesson)+'</div>':'')+'<button class="btn wide" id="evClose">Back to work</button>');
+    sh.insertAdjacentHTML('beforeend','<p style="margin-top:6px"><b>'+(grade===2?'Nailed it.':grade===1?'Not bad.':'Ouch.')+'</b> '+esc(fb)+' <b style="color:'+(reward>=0?'#27a35a':'var(--bad)')+'">'+(reward>=0?'+':'')+money(reward)+'</b></p>'+(ev.lesson?'<div class="lesson"><b>On a real site:</b> '+esc(ev.lesson)+'</div>':'')+'<button class="btn wide" id="evClose">Back to work</button>');
     grade>=1?SFX.good():(SFX.bad(),PH.classList.add('shake'),setTimeout(()=>PH.classList.remove('shake'),400));
     if(S.goodStreak&&S.goodStreak%3===0){const b2=E.bonus(S,45);S.cash+=b2;S.earned+=b2;setTimeout(()=>{SFX.milestone();toast('Cool head',S.goodStreak+' good calls in a row. Bonus '+money(b2)+'.')},700)}
     $('evClose').focus();$('evClose').onclick=close;setTimeout(close,ev.lesson?11000:7000);hud();checkAch()};

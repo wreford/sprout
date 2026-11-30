@@ -5,7 +5,7 @@
 // Every chart also says in words what it shows (its accessible name), for a screen reader and for a search of the page.
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
-const INK = "#191919", INK2 = "#666666", GRID = "#e6e1d6", BAD = "#ec4647", OTHER = "#a39e93";
+const INK = "#191919", INK2 = "#666666", GRID = "#e3e6ea", BAD = "#ec4647", OTHER = "#9aa1ad";
 const dayText = (d, y = true) => new Date(d * 864e5).toLocaleDateString("en-CA", { day: "numeric", month: "short", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" });
 const nice = (lo, hi, n = 5) => { const span = hi - lo || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0)), step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(k => span / k <= n) || mag * 10; const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10)); return out; };
 // the top of a count axis: the first round tick at or above the tallest bar, so the tallest bar has a gridline over it
@@ -45,7 +45,7 @@ function axes(f, x, y, xt, yt, xfmt, yfmt) {
     if (a < right + 8) continue; right = a + w;
     g += `<text x="${px}" y="${f.H - f.m.b + 16}" text-anchor="${anchor}" class="tk">${esc(t)}</text>`;
   }
-  return g + `<line x1="${f.m.l}" x2="${f.W - f.m.r}" y1="${f.H - f.m.b}" y2="${f.H - f.m.b}" stroke="#bdb6a8"/>`;
+  return g + `<line x1="${f.m.l}" x2="${f.W - f.m.r}" y1="${f.H - f.m.b}" y2="${f.H - f.m.b}" stroke="#b8bec8"/>`;
 }
 const vline = (f, px, label, colour = INK, dash = "4 3", row = 0, anchor = "start") => `<line x1="${px}" x2="${px}" y1="${f.m.t}" y2="${f.H - f.m.b}" stroke="${colour}" stroke-width="1.5" stroke-dasharray="${dash}"><title>${esc(label)}</title></line><text x="${anchor === "end" ? px - 4 : px + 4}" y="${f.m.t - 5 - row * 11}" text-anchor="${anchor}" class="ann">${esc(label)}</text>`;
 // marked lines whose labels never sit on each other: a label that would run into the one before goes to the left of
@@ -122,7 +122,7 @@ export function hbars(rows, { W = 560, fmt = String, colour = SERIES[0], max = n
   if (!rows.length) return "";
   const lab = 190, rowH = 22, H = rows.length * rowH + 8, vw = Math.max(54, ...rows.map(r => textW(fmt(r[1]), 6.6))) + 10, iw = Math.max(60, W - lab - vw - 6);
   const neg = max ? 0 : Math.max(0, ...rows.map(r => -r[1])), pos = Math.max(0, ...rows.map(r => Math.abs(r[1]))), top = max || (neg + Math.max(0, ...rows.map(r => r[1]))) || pos || 1, k = iw / top, zero = lab + neg * k;
-  let g = neg ? `<line x1="${zero}" x2="${zero}" y1="0" y2="${H}" stroke="#bdb6a8"/>` : "";
+  let g = neg ? `<line x1="${zero}" x2="${zero}" y1="0" y2="${H}" stroke="#b8bec8"/>` : "";
   rows.forEach(([name, v, note, key], i) => {
     const y0 = 4 + i * rowH, w = Math.max(1, Math.abs(v) * k), left = v < 0 ? zero - w : zero, tip = `${esc(name)}: ${esc(fmt(v))}${note ? " · " + esc(note) : ""}`;
     if (drill) g += `<g class="drill" data-drill="${esc(drill)}" data-key="${esc(key ?? name)}" tabindex="0" role="button" aria-label="${tip}: open it"><rect x="0" y="${y0}" width="${W}" height="${rowH}" fill="transparent"/>`;
@@ -138,7 +138,7 @@ export function tornado(swings, base, { W = 560, fmt = String, tfmt = null, labe
   if (!swings.length) return "";
   const lab = 190, rowH = 22, H = swings.length * rowH + 34, lo = Math.min(base, ...swings.map(s => s.low)), hi = Math.max(base, ...swings.map(s => s.high)), iw = W - lab - 20, x = v => lab + (v - lo) / (hi - lo || 1) * iw, axisY = swings.length * rowH + 8;
   const bx = x(base), bt = `likely ${(tfmt || fmt)(base)}`, bw = textW(bt);
-  let g = `<line x1="${bx}" x2="${bx}" y1="0" y2="${axisY}" stroke="${INK}" stroke-width="1"/><line x1="${lab}" x2="${W - 20}" y1="${axisY}" y2="${axisY}" stroke="#bdb6a8"/>`;
+  let g = `<line x1="${bx}" x2="${bx}" y1="0" y2="${axisY}" stroke="${INK}" stroke-width="1"/><line x1="${lab}" x2="${W - 20}" y1="${axisY}" y2="${axisY}" stroke="#b8bec8"/>`;
   // the scale: its two ends and the likely total, kept apart
   g += `<text x="${Math.min(W - 2 - bw / 2, Math.max(lab + bw / 2, bx))}" y="${H - 4}" text-anchor="middle" class="tk">${esc(bt)}</text>`;
   if (bx - lab > bw / 2 + textW((tfmt || fmt)(lo)) + 8) g += `<text x="${lab}" y="${H - 4}" class="tk">${esc((tfmt || fmt)(lo))}</text>`;
@@ -180,7 +180,7 @@ export function crewLine(days, { W = 900, H = 120, limit = null, name = "", labe
   // the first and last day, and the months between where there is room
   const ends = [dayText(lo), dayText(hi - 1)], ax = dateAxis(lo, hi - 1, 6);
   g += `<text x="${f.m.l}" y="${f.H - 4}" class="tk">${esc(ends[0])}</text><text x="${f.W - f.m.r}" y="${f.H - 4}" text-anchor="end" class="tk">${esc(ends[1])}</text>`;
-  for (const t of ax.ticks) { const px = x(t), w = textW(ax.fmt(t)); if (px - w / 2 > f.m.l + textW(ends[0]) + 10 && px + w / 2 < f.W - f.m.r - textW(ends[1]) - 10) g += `<line x1="${px}" x2="${px}" y1="${f.H - f.m.b}" y2="${f.H - f.m.b + 4}" stroke="#bdb6a8"/><text x="${px}" y="${f.H - 4}" text-anchor="middle" class="tk">${esc(ax.fmt(t))}</text>`; }
+  for (const t of ax.ticks) { const px = x(t), w = textW(ax.fmt(t)); if (px - w / 2 > f.m.l + textW(ends[0]) + 10 && px + w / 2 < f.W - f.m.r - textW(ends[1]) - 10) g += `<line x1="${px}" x2="${px}" y1="${f.H - f.m.b}" y2="${f.H - f.m.b + 4}" stroke="#b8bec8"/><text x="${px}" y="${f.H - 4}" text-anchor="middle" class="tk">${esc(ax.fmt(t))}</text>`; }
   const peak = Math.max(...days.map(d => d[1]));
   return svg(W, H, label || `${name || "Crew"} on site from ${ends[0]} to ${ends[1]}: at most ${peak}${limit ? `, limit ${limit}, ${over} day${over === 1 ? "" : "s"} over it` : ""}`, g);
 }
@@ -250,6 +250,6 @@ if (typeof document !== "undefined" && !document.getElementById("screens-css")) 
   document.addEventListener("click", e => { const th = e.target.closest && e.target.closest("table.sortable th[data-col]"); if (th) sortBy(th); });
   document.addEventListener("keydown", e => { if (e.key !== "Enter" && e.key !== " ") return; const th = e.target.closest && e.target.closest("table.sortable th[data-col]"); if (th) { e.preventDefault(); sortBy(th); } });
   const st = document.createElement("style"); st.id = "screens-css";
-  st.textContent = `#screenPane details.fold>summary{cursor:pointer;list-style:none;position:relative;padding-left:16px}#screenPane details.fold>summary::-webkit-details-marker{display:none}#screenPane details.fold>summary::before{content:"▸";position:absolute;left:0;top:0;font-size:12px;color:#666;transition:transform .15s}#screenPane details.fold[open]>summary::before{transform:rotate(90deg)}#screenPane details.fold:not([open])>summary .snote{margin-bottom:0}#screenPane details.fold:not([open]){padding-bottom:8px}#screenPane .keychart{max-width:880px}#screenPane .tile.go{cursor:pointer}#screenPane .tile.go:hover,#screenPane .tile.go:focus-visible{box-shadow:0 0 0 2px #257de055}#screenPane svg g.drill{cursor:pointer}#screenPane svg g.drill:hover path,#screenPane svg g.drill:focus path{opacity:.8}#screenPane svg g.drill:focus{outline:none}#screenPane svg g.drill:focus rect{fill:#257de014}#screenPane .stable tr.hit td{background:#fff4d6}#screenPane .drillcard{border:2px solid #257de055}#screenPane .drillcard .x{float:right;border:0;background:none;font-size:18px;cursor:pointer;color:#666}table.sortable th[data-col]{cursor:pointer;user-select:none;white-space:nowrap}table.sortable th[data-col]:hover{color:#191919}table.sortable th[aria-sort=ascending]::after{content:" ▲";font-size:9px}table.sortable th[aria-sort=descending]::after{content:" ▼";font-size:9px}table.sortable th[data-col]:focus-visible{outline:2px solid #257de0;outline-offset:-2px}`;
+  st.textContent = `#screenPane details.fold>summary{cursor:pointer;list-style:none;position:relative;padding-left:16px}#screenPane details.fold>summary::-webkit-details-marker{display:none}#screenPane details.fold>summary::before{content:"▸";position:absolute;left:0;top:0;font-size:12px;color:#666;transition:transform .15s}#screenPane details.fold[open]>summary::before{transform:rotate(90deg)}#screenPane details.fold:not([open])>summary .snote{margin-bottom:0}#screenPane details.fold:not([open]){padding-bottom:8px}#screenPane .keychart{max-width:880px}#screenPane .tile.go{cursor:pointer}#screenPane .tile.go:hover,#screenPane .tile.go:focus-visible{box-shadow:0 0 0 2px #007a8f55}#screenPane svg g.drill{cursor:pointer}#screenPane svg g.drill:hover path,#screenPane svg g.drill:focus path{opacity:.8}#screenPane svg g.drill:focus{outline:none}#screenPane svg g.drill:focus rect{fill:#007a8f14}#screenPane .stable tr.hit td{background:#fff4d6}#screenPane .drillcard{border:2px solid #007a8f55}#screenPane .drillcard .x{float:right;border:0;background:none;font-size:18px;cursor:pointer;color:#666}table.sortable th[data-col]{cursor:pointer;user-select:none;white-space:nowrap}table.sortable th[data-col]:hover{color:#191919}table.sortable th[aria-sort=ascending]::after{content:" ▲";font-size:9px}table.sortable th[aria-sort=descending]::after{content:" ▼";font-size:9px}table.sortable th[data-col]:focus-visible{outline:2px solid #007a8f;outline-offset:-2px}`;
   document.head.appendChild(st);
 }
