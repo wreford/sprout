@@ -33,15 +33,27 @@ export function authorityChecks(model, sched, costOf) {
   for (const k of (model.estimate && model.estimate.risks) || []) if (k.mitigation && k.mitigation.spend) check("mitigation", k.what, k.owner, k.mitigation.spend, k.line);
   return out;
 }
-// who signs for an amount, climbing the chain of authority from someone
+// who signs for an amount, climbing the chain of authority from someone: { who, known } (known false: the chain
+// reaches someone with no limit on record), with loop set when the chain comes back on itself before anyone's limit
+// reaches the amount (a record to put right, not "no one")
 export function signer(model, owner, amount) {
-  const by = new Map((model.authorities || []).map(a => [a.role, a])); let who = owner, seen = new Set();
-  while (who && !seen.has(who)) { seen.add(who); const a = by.get(who); if (!a) return { who, known: false }; if (amount <= a.limit) return { who, known: true }; who = a.above; }
-  return { who: null, known: true };   // nobody's limit reaches it
+  const by = new Map((model.authorities || []).map(a => [a.role, a])); let who = owner, seen = new Set(), path = [];
+  while (who && !seen.has(who)) { seen.add(who); path.push(who); const a = by.get(who); if (!a) return { who, known: false, path }; if (amount <= a.limit) return { who, known: true, path }; who = a.above; }
+  return { who: null, known: true, loop: !!who, path };   // nobody's limit reaches it, or the chain goes round
+}
+// the action items about a requirement: those whose words name its id (R-201: redesign the stair…)
+export function actionsFor(id, actions) { const re = new RegExp(`(^|[^\\w-])${String(id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`); return (actions || []).filter(a => re.test(a.what)); }
+// what a decision on the record should be asked: was it made by someone with a limit on record, and was a go given
+// with the stage's criteria not all met
+export function decisionFlags(model, decision, stage) {
+  const out = [], roles = (model.authorities || []).map(a => a.role);
+  if (decision.by && roles.length && !roles.includes(decision.by)) out.push(`${decision.by} has no approval limit on record`);
+  if (stage && /^go$/i.test(decision.verdict)) { const miss = stage.criteria.filter(c => !c.ok).length; if (miss) out.push(`go given with ${miss} of ${stage.criteria.length} criteria not met`); }
+  return out;
 }
 // the stage gates: each criterion checked against the model; the stage it stands at is the first not yet decided "go"
 export function readiness(ctx) {
-  const { model, sched, estimate, spread, planned, ppc, today, checks, bim } = ctx, own = ownership(model, sched), dec = new Map();
+  const { model, sched, estimate, spread, planned, ppc, today, checks, bim, reqs } = ctx, own = ownership(model, sched), dec = new Map();
   for (const d of model.decisions || []) dec.set(d.stage.toLowerCase(), d);
   const risks = (model.estimate && model.estimate.risks) || [], rows = (sched && sched.rows) || [], work = rows.filter(r => !r.milestone);
   const lines = estimate ? estimate.rows.length + estimate.lines.length : 0, ranged = estimate ? estimate.rows.filter(r => r.high > r.low).length + estimate.lines.filter(l => l.high > l.low).length : 0;
@@ -49,12 +61,15 @@ export function readiness(ctx) {
   const overdue = (model.actions || []).filter(a => !a.done && a.due != null && a.due < today), crewOver = sched ? sched.problems.filter(p => p.kind === "crew") : [];
   const failed = (checks || []).filter(c => /failed/.test(c.status)), notChecked = (checks || []).filter(c => c.status === "not checked");
   const decided = id => { const d = dec.get(id.toLowerCase()); return d && /^go$/i.test(d.verdict); };
+  // each requirement the design doesn't meet should have someone acting on it: an action item that names its id
+  const notMet = (reqs || []).filter(r => !r.parent && r.status === "not met"), acted = notMet.filter(r => actionsFor(r.id, model.actions).length);
   const C = (ok, text, why = "") => ({ ok: !!ok, text, why });
   const crit = {
     Concept: [C(model.anchor || model.boundary, "Site located", "location : anchor [lat, lon]"), C(estimate && estimate.total > 0, "First estimate"), C(risks.length, "Risks listed"), C(top.length, "A sponsor with final approval", "sponsor : authority [\"sponsor\", 5000000]")],
     Design: [C(decided("Concept"), "Concept approved"), C(lines && pct(ranged, lines) >= 0.75, `Estimate ranges (${Math.round(pct(ranged, lines) * 100)}% of lines)`, "low : and high : on prices"), C(risks.length && risks.every(k => k.owner), `Risk owners (${risks.filter(k => k.owner).length} of ${risks.length})`), C(spread && spread.p80, "P80 cost")],
     Planning: [C(decided("Design"), "Design approved"), C(sched && work.length, "Schedule"), C(work.length && work.every(r => r.owner), `Work owners (${work.filter(r => r.owner).length} of ${work.length})`, "owner : \"site lead\" on each activity"),
-      C(rows.some(r => r.milestone && r.due != null), "Milestone due dates"), C(!failed.length, failed.length ? `${failed.length} failed check${failed.length === 1 ? "" : "s"}` : "No failed checks"), C(owners.length && limited.length === owners.length, `Approval limits (${limited.length} of ${owners.length} owners)`, "authority [\"role\", limit, above : \"…\"]")],
+      C(rows.some(r => r.milestone && r.due != null), "Milestone due dates"), C(!failed.length, failed.length ? `${failed.length} failed check${failed.length === 1 ? "" : "s"}` : "No failed checks"), C(owners.length && limited.length === owners.length, `Approval limits (${limited.length} of ${owners.length} owners)`, "authority [\"role\", limit, above : \"…\"]"),
+      ...(notMet.length ? [C(acted.length === notMet.length, `An action for each requirement not met (${acted.length} of ${notMet.length})`, "action-item [\"R-…: what will be done\", owner : \"…\", due : …]")] : [])],
     Construction: [C(decided("Planning"), "Planning approved"), C(planned, "Planned with the crews"), C(ppc == null || ppc >= 0.7, ppc == null ? "No commitments to review yet" : `Commitments met: ${Math.round(ppc * 100)}%`),
       C(!overdue.length, overdue.length ? `${overdue.length} overdue action${overdue.length === 1 ? "" : "s"}` : "No overdue actions"), C(!crewOver.length, crewOver.length ? `${crewOver.length} crew${crewOver.length === 1 ? "" : "s"} over limit` : "Crews within limits")],
     Closeout: [C(decided("Construction"), "Construction approved"), C(work.length && work.every(r => r.finished != null), `Work finished (${work.filter(r => r.finished != null).length} of ${work.length})`, "finished : on each activity"),
