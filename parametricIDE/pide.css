@@ -329,7 +329,15 @@ body.playing #vp{cursor:pointer}
 #planRows .gate{padding:4px 4px 4px 22px;font-size:12px;color:#444}
 #planNotes h5{margin:12px 0 4px;font:700 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#555}
 #planNotes .clash{padding:5px 6px;border-radius:7px;cursor:pointer;border:1px solid #0000001f;margin:4px 0}#planNotes .clash:hover{background:#7474741a}#planNotes .clash.on{background:#1c1c1c;color:#fff}
-#planNotes .clash b{font-weight:700}#planNotes p{margin:4px 0;color:#444}
+#plan .psec>summary{cursor:pointer;margin:12px 0 4px;font:700 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:#555;list-style:none}
+#plan .psec>summary::-webkit-details-marker{display:none}#plan .psec>summary::before{content:"▸";display:inline-block;width:12px}#plan .psec[open]>summary::before{content:"▾"}
+#plan .psec>summary .muted{letter-spacing:0;text-transform:none;font-weight:500;color:#777;margin-left:4px}
+#planSum .psum{margin:8px 0 4px;padding:10px;border-radius:10px;background:#0000000a}#planSum p{margin:0}#planSum .pdates{display:flex;flex-wrap:wrap;gap:6px 16px;margin-bottom:8px}
+#planSum .pdates span{display:flex;flex-direction:column}#planSum small{font-size:10.5px;color:#777;text-transform:uppercase;letter-spacing:.06em}#planSum b{font-size:14px}
+#planSum .chip{display:inline-block;margin:0 6px 4px 0;padding:3px 9px;border-radius:999px;border:1px solid #0002;background:#fff;font:600 12px var(--sans);color:#222;cursor:pointer}#planSum span.chip{cursor:default}
+#planSum .chip.bad{background:#fdecea;border-color:#ef7f7366;color:#a3271b}#planSum .chip.ok{background:#e6f6f2;border-color:#3fb8a655;color:#1d6f61}
+#planSum .plate{margin-top:4px;font-size:12px;line-height:1.5}#planSum .plate a{font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:#0003}
+#planNotes .clash b{font-weight:700}#planNotes p{margin:4px 0;color:#444}#planNotes .prob[data-line]{cursor:pointer;border-radius:6px}#planNotes .prob[data-line]:hover{background:#7474741a}
 #viewPane.planning #timeline{display:none}
 #planNotes button{height:26px;padding:0 10px;border-radius:8px;border:1px solid #c9c9c9;background:#fff;font:600 12px var(--sans);color:#333;cursor:pointer}#planNotes button.on{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
 #timeline button[hidden]{display:none}
@@ -411,6 +419,10 @@ body:not(.playing) .playMark{display:none}
 .gantt .diamond{fill:#fff;stroke:#222;stroke-width:1.5}.gantt .diamond.passed{fill:#222}
 .gantt .link{fill:none;stroke:#8a8a8a;stroke-width:1.1}.gantt .link.critical{stroke:#222;stroke-width:1.5}.gantt .link.late{stroke-dasharray:3 2}
 .gantt .today{stroke:#000;stroke-width:1.5;stroke-dasharray:4 3}.gantt .todaytext{font-size:10px;font-weight:700;fill:#000}
+.gantt .holiday{fill:#d63b2f17}.gantt .now{stroke:#d63b2f;stroke-width:1.2}.gantt .nowtext{font-size:10px;font-weight:700;fill:#d63b2f}
+.gantt .base{fill:#8a8a8a}.gantt .base.slipped{fill:#d63b2f}.gantt .num.neg{fill:#c62828;font-weight:700}.gantt .row .bar.neg{stroke:#c62828;stroke-width:2}
+.gantt .row.dim{opacity:.28}.gantt .row.area{cursor:pointer}.gantt .fold{fill:#666;font-weight:700}#gantt .gtools>button,#gantt .seg button{white-space:nowrap}
+#ganttBody:focus-visible{outline:2px solid #2f8fd8;outline-offset:-2px}#ganttSay{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (max-width:900px){#gantt{height:52%}#viewPane.gantting #vp{bottom:calc(26px + 52%)}}
 /* the estimate */
 #estimate .costbig{display:flex;align-items:baseline;justify-content:space-between;padding:4px 2px 10px}#estimate .costbig b{font:800 24px var(--sans);color:#111}#estimate code{color:#333;background:#0000000d;padding:0 3px;border-radius:3px}
