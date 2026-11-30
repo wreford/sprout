@@ -7,6 +7,8 @@ export const TEMPLATES = [
   { id: "shed", title: "Steel-frame building", note: "A warehouse, workshop or barn: columns, rafters, walls and roof on a slab", icon: "building" },
   { id: "frame", title: "Multi-storey frame", note: "A concrete frame of floors on a column grid, one storey after another", icon: "layers" },
   { id: "plant", title: "Process area", note: "A pipe rack, tanks and pumps, each tagged, with the pipes on the rack", icon: "pipe" },
+  { id: "solar", title: "Solar farm", note: "Rows of panel tables on driven piles, tagged inverters, a lot and the sun: a GIS project", icon: "sun" },
+  { id: "bridge", title: "Bridge", note: "Two abutments, steel girders, a deck and barriers: a short-span highway bridge", icon: "bridge" },
   { id: "part", title: "Machined part", note: "A plate with a pocket, holes and rounded edges: a part, not a project", icon: "part" },
   { id: "blank", title: "Blank", note: "Just the settings: where, when and the currency, and nothing drawn", icon: "file" },
 ];
@@ -24,6 +26,8 @@ export const DEFAULTS = {
   frame: { floors: 4, storey: 3600, nx: 4, ny: 3, bayX: 8000, bayY: 7000 },
   plant: { bays: 6, bay: 6000, tanks: 3, pumps: 3, diameter: 4000, height: 6000 },
   part: { length: 120, width: 80, thick: 12, hole: 8.5 },
+  solar: { rows: 4, tables: 6, length: 20000, pitch: 9000, inverters: 2 },
+  bridge: { span: 30000, width: 12000, girders: 5, depth: 1600 },
 };
 
 // ---- the days a Canadian site does not work: the statutory holidays most provinces keep, for a year
@@ -64,6 +68,8 @@ export function projectSprout(o) {
   else if (t === "frame") frame(o, add, start);
   else if (t === "plant") plant(o, add, start);
   else if (t === "part") machined(o, add);
+  else if (t === "solar") solar(o, add, start);
+  else if (t === "bridge") bridge(o, add, start);
   else add(`-- nothing drawn yet: start with a part, for example`, `-- slab : part "Slab"`, `--   body : extrude [rect [10000, 8000], 200]`);
   return L.join("\n").replace(/\n{3,}/g, "\n\n") + "\n";
 }
@@ -180,6 +186,72 @@ function plant(o, add, start) {
       `  hydrotest : milestone ["piping", after : [piping], due : ${plusDays(start, 7 * 18)}]`);
     if (o.risks) add(`  long-lead : risk ["pumps arrive late", chance : 0.35, cost : [15000, 60000], days : [10, 30], on : pumps-set, owner : "procurement lead", mitigation : mitigate ["order the pumps at award", 0.1, spend : 5000]]`,
       `  weld-repairs : risk ["weld repairs after radiography", chance : 0.3, cost : [8000, 30000], days : [3, 10], on : piping, owner : "QC lead"]`);
+  }
+  money(o, add, 0.12);
+}
+
+function solar(o, add, start) {
+  const v = { ...DEFAULTS.solar, ...o.solar }, est = o.estimate, inv = Math.max(1, Math.min(8, Math.round(v.inverters))), rows = Math.max(1, Math.round(v.rows)), tabs = Math.max(1, Math.round(v.tables));
+  add(`-- ---- the settings: rows of panel tables, how many in a row, their length and the spacing between rows (millimetres)`, `rows : ${rows}`, `tables-per-row : ${tabs}`, `table-length : ${v.length}`, `table-width : 4000`, `table-gap : 1000`, `row-pitch : ${v.pitch}`, `table-height : 1500`,
+    `tables : rows * tables-per-row`, `field-length : tables-per-row * (table-length + table-gap)`);
+  if (o.storeys) add(`grade : storey ["Grade", 0]`);
+  if (o.anchor && o.lot && !o.turn) lot(o, add, -2, tabs * (v.length + 1000) / 1000 + 2, -(rows - 1) * v.pitch / 1000 - 8, 6, 10000);
+  if (o.schedule && est) add(`pile-crew : crew-rate ["pile crew", 98, low : 90, high : 112, limit : 6]`, `racking-crew : crew-rate ["racking crew", 84, low : 76, high : 96, limit : 10]`, `electricians : crew-rate ["electricians", 112, low : 102, high : 128, limit : 8]`);
+  const pr = x => est ? [`  price : ${x}`] : [];
+  add("", `-- ---- the parts`,
+    `pile : part "Driven Pile, W150"`, `  colour : #6f7f8f`, `  kind : "pile"`, `  body : extrude [circle 90, table-height + 2000, on : top + (0 - 2000)]`, ...pr(`per-piece [420, low : 360, high : 520]`),
+    `pv-table : part "PV Table, 2 × 26 modules"`, `  colour : #2f4a78`, `  kind : "solar panel array"`, `  body : extrude [rect [table-length, table-width, at : [table-length / 2, 0]], 120, on : top + table-height]`, ...pr(`per-square-metre [260, low : 220, high : 320]`));
+  for (let k = 1; k <= inv; k++) add(`inverter-${k} : part "String Inverter ${k}, 250 kW"`, `  colour : #b8432f`, `  kind : "inverter"`, `  tag : "INV-${String(k).padStart(2, "0")}"`, `  spec : [power : 250, voltage : 800]`, `  body : extrude [rect [2400, 1200], 2200]`, ...pr(`per-piece [38000, low : 32000, high : 46000]`));
+  add("", `-- ---- the assembly: tables in rows, two piles under each, the inverters at the south edge`, `field : assembly ${q(o.name || "Solar farm")}`,
+    `  table-set : range tables collect [i | add pv-table]`,
+    `  tables-placed : range tables collect [i | set-out [table-set @ i, [((i - 1) % tables-per-row) * (table-length + table-gap), 0, 0 - ((((i - 1) / tables-per-row) floor) * row-pitch)]]]`,
+    `  piles : range (tables * 2) collect [i | add pile]`,
+    `  piles-placed : range (tables * 2) collect [i | set-out [piles @ i, [((((i - 1) / 2) floor) % tables-per-row) * (table-length + table-gap) + 1500 + (((i - 1) % 2) * (table-length - 3000)), 0, 0 - ((((((i - 1) / 2) floor) / tables-per-row) floor) * row-pitch)]]]`,
+    `  grounded : fixed (piles @ 1)`);
+  for (let k = 1; k <= inv; k++) add(`  inv${k} : add inverter-${k}`, `  inv${k}-placed : set-out [inv${k}, [${k - 1} * 6000 + 3000, 0, table-width + 4000]]`);
+  if (o.schedule) {
+    const c = (crew, n) => est ? `, crew : "${crew}", crew-size : ${n}` : "", n = rows * tabs;
+    add(`  -- ---- the work: piles, then racking and modules row by row, the inverters, the cable, and energize`,
+      `  survey : activity ["field", 4, not-before : ${start}, fastest : 3, slowest : 6]`,
+      `  drive-piles : activity ["field", ${Math.ceil(n / 3) + 3}, after : [survey], installs : piles${c("pile crew", 4)}, fastest : ${Math.ceil(n / 4) + 2}, slowest : ${Math.ceil(n / 2) + 5}]`,
+      `  racking : activity ["field", ${Math.ceil(n / 2) + 4}, after : [starts-with [drive-piles, 3]], installs : table-set${c("racking crew", 8)}, fastest : ${Math.ceil(n / 3) + 3}, slowest : ${n + 4}]`,
+      `  inverters-set : activity ["electrical", ${2 * inv + 2}, after : [survey], installs : [${Array.from({ length: inv }, (_, k) => "inv" + (k + 1)).join(", ")}]${c("electricians", 4)}, fastest : ${2 * inv}, slowest : ${3 * inv + 4}]`,
+      `  dc-cabling : activity ["electrical", ${Math.ceil(n / 2) + 3}, after : [racking]${c("electricians", 6)}, fastest : ${Math.ceil(n / 3) + 2}, slowest : ${n + 6}]`,
+      `  energize : milestone ["electrical", after : [dc-cabling, inverters-set], due : ${plusDays(start, 7 * (6 + Math.ceil(n / 4)))}]`);
+    if (o.risks) add(`  frost : risk ["frost in the ground stops the pile driving", chance : 0.3, cost : [8000, 30000], days : [3, 10], on : drive-piles, owner : "site lead", mitigation : mitigate ["pre-drill the frozen holes", 0.1, spend : 9000]]`,
+      `  modules-late : risk ["modules held at the border", chance : 0.25, cost : [10000, 50000], days : [5, 15], on : racking, owner : "procurement lead"]`);
+  }
+  money(o, add, 0.08);
+}
+
+function bridge(o, add, start) {
+  const v = { ...DEFAULTS.bridge, ...o.bridge }, est = o.estimate, g = Math.max(2, Math.min(10, Math.round(v.girders)));
+  add(`-- ---- the settings: the span between the abutments, the deck's width, the girders (millimetres)`, `span : ${v.span}`, `deck-width : ${v.width}`, `girders : ${g}`, `girder-depth : ${v.depth}`, `girder-spacing : (deck-width - 1500) / (girders - 1)`, `seat : 6000`, `deck-depth : 225`);
+  if (o.storeys) add(`footings : storey ["Footings", 0]`, `deck-level : storey ["Deck", seat]`);
+  if (o.anchor && o.lot && !o.turn) lot(o, add, -4, v.span / 1000 + 4, -v.width / 2000 - 3, v.width / 2000 + 3, 3000);
+  if (o.schedule && est) add(`concrete-crew : crew-rate ["concrete crew", 94, low : 86, high : 108, limit : 10]`, `ironworkers : crew-rate ["ironworkers", 112, low : 102, high : 128, limit : 8]`);
+  const pr = x => est ? [`  price : ${x}`] : [];
+  add("", `-- ---- the parts`,
+    `abutment : part "Abutment"`, `  colour : #b5ae9f`, `  kind : "abutment"`, `  body : extrude [rect [3000, deck-width + 2000], seat]`, ...pr(`per-cubic-metre [1100, low : 950, high : 1350]`),
+    `girder : part "Steel Girder, WWF"`, `  colour : #6f7f8f`, `  kind : "beam"`, `  body : extrude [rect [span + 2400, 500, at : [span / 2, 0]], girder-depth, on : top + seat]`, ...pr(`per-kilogram [7, density : 1500, low : 5.6, high : 9]`),
+    `deck : part "Deck Slab"`, `  colour : #c9c3b6`, `  kind : "slab"`, `  body : extrude [rect [span + 2400, deck-width, at : [span / 2, 0]], deck-depth, on : top + (seat + girder-depth)]`, ...pr(`per-cubic-metre [900, low : 780, high : 1100]`),
+    `barrier : part "Concrete Barrier"`, `  colour : #d9d4c7`, `  kind : "railing"`, `  body : extrude [rect [span + 2400, 400, at : [span / 2, 0]], 1100, on : top + (seat + girder-depth + deck-depth)]`, ...pr(`per-metre [620, low : 520, high : 760]`),
+    "", `-- ---- the assembly`, `bridge : assembly ${q(o.name || "Bridge")}`,
+    `  west : add abutment`, `  grounded : fixed west`, `  east : add abutment`, `  east-placed : set-out [east, [span, 0, 0]]`,
+    `  beams : range girders collect [i | add girder]`, `  beams-placed : range girders collect [i | set-out [beams @ i, [0, 0, (i - 1) * girder-spacing - ((deck-width - 1500) / 2)]]]`,
+    `  slab : add deck`, `  slab-placed : set-out [slab, [0, 0, 0]]`, `  rails : range 2 collect [i | add barrier]`, `  rails-placed : range 2 collect [i | set-out [rails @ i, [0, 0, (i * 2 - 3) * (deck-width / 2 - 200)]]]`);
+  if (o.schedule) {
+    const c = (crew, n) => est ? `, crew : "${crew}", crew-size : ${n}` : "";
+    add(`  -- ---- the work`,
+      `  cofferdam : activity ["west", 10, not-before : ${start}, fastest : 8, slowest : 16]`,
+      `  west-abutment : activity ["west", 18, after : [cofferdam], installs : [west]${c("concrete crew", 8)}, fastest : 15, slowest : 26]`,
+      `  east-abutment : activity ["east", 18, after : [starts-with [west-abutment, 6]], installs : [east]${c("concrete crew", 8)}, fastest : 15, slowest : 26]`,
+      `  set-girders : activity ["superstructure", ${g + 3}, after : [west-abutment, east-abutment], installs : beams${c("ironworkers", 6)}, fastest : ${g + 1}, slowest : ${2 * g + 4}]`,
+      `  pour-deck : activity ["superstructure", 12, after : [set-girders], installs : [slab]${c("concrete crew", 10)}, fastest : 10, slowest : 18]`,
+      `  barriers-on : activity ["superstructure", 8, after : [pour-deck], installs : rails${c("concrete crew", 6)}, fastest : 6, slowest : 12]`,
+      `  open-to-traffic : milestone ["superstructure", after : [barriers-on], due : ${plusDays(start, 7 * 19)}]`);
+    if (o.risks) add(`  spring-flood : risk ["spring flood over the cofferdam", chance : 0.25, cost : [20000, 90000], days : [5, 20], on : cofferdam, owner : "site lead", mitigation : mitigate ["raise the cofferdam a metre", 0.08, spend : 22000]]`,
+      `  crane : risk ["the 300-tonne crane is booked elsewhere", chance : 0.3, cost : [10000, 40000], days : [3, 12], on : set-girders, owner : "equipment manager"]`);
   }
   money(o, add, 0.12);
 }

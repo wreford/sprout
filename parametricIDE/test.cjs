@@ -1246,7 +1246,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const qsr = await page.evaluate(async () => {
     const sl = ms => new Promise(r => setTimeout(r, ms)), out = { built: {} }; PIDE.gis.map = false; PIDE.gis.sun = false;
     const Q = await import("./quickstart.js");
-    for (const t of ["shed", "frame", "plant", "part", "blank"]) { PIDE.setCode(Q.projectSprout({ template: t, start: "2027-04-05" })); await sl(700); out.built[t] = [PIDE.broken ? String(PIDE.broken.message || PIDE.broken) : "ok", PIDE.model.notes.length, PIDE.model.warnings.length, PIDE.view.bodies.length]; }
+    for (const t of ["shed", "frame", "plant", "solar", "bridge", "part", "blank"]) { PIDE.setCode(Q.projectSprout({ template: t, start: "2027-04-05" })); await sl(700); out.built[t] = [PIDE.broken ? String(PIDE.broken.message || PIDE.broken) : "ok", PIDE.model.notes.length, PIDE.model.warnings.length, PIDE.view.bodies.length]; }
     out.hol = Q.canadianHolidays(2027).map(h => h[1]).join(" ");
     PIDE.openQuickStart(); await sl(100);
     document.querySelector('#quickstart [data-tpl="frame"]').click(); document.querySelector("#quickstart .qsnext").click();
@@ -1259,8 +1259,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.storeys = PIDE.model.storeys.length; out.cols = PIDE.elements().filter(e => e.ifc === "IfcColumn").length; out.listed = JSON.parse(localStorage.getItem("pide.projects")).map(p => p.title);
     return out;
   });
-  ok(Object.values(qsr.built).every(b => b[0] === "ok" && !b[1] && !b[2]) && qsr.built.shed[3] === 34 && qsr.built.frame[3] === 85 && qsr.built.plant[3] === 28 && qsr.built.part[3] === 1 && qsr.built.blank[3] === 0,
-    `QuickStart: the five templates build clean (${Object.entries(qsr.built).map(([k, b]) => `${k} ${b[3]} bodies`).join(", ")})`);
+  ok(Object.values(qsr.built).every(b => b[0] === "ok" && !b[1] && !b[2]) && qsr.built.shed[3] === 34 && qsr.built.frame[3] === 85 && qsr.built.plant[3] === 28 && qsr.built.solar[3] === 74 && qsr.built.bridge[3] === 10 && qsr.built.part[3] === 1 && qsr.built.blank[3] === 0,
+    `QuickStart: the seven templates build clean (${Object.entries(qsr.built).map(([k, b]) => `${k} ${b[3]} bodies`).join(", ")})`);
   ok(qsr.hol === "2027-01-01 2027-03-26 2027-05-24 2027-07-01 2027-08-02 2027-09-06 2027-10-11 2027-12-27 2027-12-28", `statutory holidays for 2027, weekends moved to the Monday: ${qsr.hol}`);
   ok(qsr.doc === "project-harbour-lofts" && qsr.title === "Harbour Lofts" && qsr.anchor.join() === "44.6488,-63.5752" && qsr.storeys === 7 && qsr.cols === 120 && /over 6 floors, 120 columns/.test(qsr.size) && qsr.listed.includes("Harbour Lofts"),
     `the wizard: a six-storey frame in Halifax becomes its own project (${qsr.size}), anchored, with ${qsr.storeys} storeys, in the model list`);
@@ -1287,9 +1287,33 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await roomPage.click("[data-h=send]"); await page.bringToFront(); await page.waitForSelector("#planBack", { timeout: 8000 });
   const listed = await page.evaluate(() => document.querySelector("#planBack").innerText); await page.click("#pbApply"); await page.waitForTimeout(600);
   const back = await page.evaluate(() => ({ line: PIDE.code.split("\n").find(l => /^\s*erect-steel : activity/.test(l)), note: PIDE.code.includes("-- promised in planning"), undo: PIDE.undoDepth }));
-  await page.evaluate(() => { PIDE.stepUndo(true); localStorage.removeItem("pide.code.warehouse"); localStorage.removeItem("pide.planback"); }); await roomPage.close(); await phonePage.close();
+  await page.evaluate(() => { PIDE.stepUndo(true); localStorage.removeItem("pide.code.warehouse"); for (const k of Object.keys(localStorage)) if (/^taskiap\.(room|promises|ppc)\.|^pide\.(planback|planlive|planlog)/.test(k)) localStorage.removeItem(k); }); await roomPage.close(); await phonePage.close(); await page.evaluate(() => document.querySelector("#planLive") && document.querySelector("#planLive").remove());
   ok(/loop/.test(loop) && /erect-steel days: 15 → 14/.test(listed) && /\["Area A", 14, after : \[cure, steel-delivered\]/.test(back.line) && back.note && back.undo >= 1 && /Sam/.test(awardsShown),
     `and back: a phone took erect-steel to 14 days (a loop it tried was refused), promised it; Xtrůd listed the change and wrote it in (${back.line.trim().slice(0, 60)}…)`);
+
+  // the room's clever parts, end to end: a constraint dated a week into the work holds it (and comes back as a real
+  // engineering-package gate), an overlap comes back as starts-with, and Xtrůd's own scheduler then agrees with the
+  // room on every date; the promise shows on the Gantt, and the next room for the model starts by asking if it was kept
+  const [room2] = await Promise.all([page.context().waitForEvent("page"), page.evaluate(() => PIDE.openPlanRoom())]); room2.on("pageerror", e => pageErrors.push("planning room: " + e.message));
+  await room2.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 15000 });
+  const [phone2] = await Promise.all([page.context().waitForEvent("page"), room2.click("[data-h=local]")]); phone2.on("pageerror", e => pageErrors.push("planning phone: " + e.message));
+  await phone2.waitForSelector("#pName"); await phone2.fill("#pName", "Sam"); await phone2.click("#pGo"); await phone2.waitForSelector('[data-crew="ironworkers"]'); await phone2.click('[data-crew="ironworkers"]');
+  await room2.click("[data-h=next]"); await phone2.waitForSelector('[data-p=days][data-a="erect-steel"]');
+  const roomSaid = await phone2.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), S = TASKIAP.phone.state, es = S.cpm.rows["erect-steel"].es;
+    TASKIAP.phone.send({ t: "constraint", act: "erect-steel", kind: "Drawings", owner: "General contractor", what: "Stamped shop drawings", by: es + 6 }); await sl(150);
+    TASKIAP.phone.send({ t: "set", act: "walls-on", overlap: { "rafters-up": 4 } }); await sl(150);
+    TASKIAP.phone.send({ t: "promise", act: "erect-steel", yes: true }); await sl(300); return { holds: !!document.querySelector(".holdbanner"), waiting: document.body.innerText.includes("Waiting on you") }; });
+  for (let i = 0; i < 3; i++) await room2.click("[data-h=next]");
+  const roomPlan = await room2.evaluate(async () => { await new Promise(r => setTimeout(r, 600)); const w = TASKIAP.work(); return { rows: Object.fromEntries([...w.rows].map(([n, r]) => [n, [r.es, r.ef]])), chances: TASKIAP.chances, net: (document.querySelector("[data-h=v-net]").click(), document.querySelectorAll(".board.net .nb").length) }; });
+  await room2.click("[data-h=send]"); await page.bringToFront(); await page.waitForSelector("#planBack", { timeout: 8000 }); await page.click("#pbApply"); await page.waitForTimeout(800);
+  const agreed = await page.evaluate(rows => { const s = PIDE.schedule, off = s.rows.filter(r => rows[r.name] && (rows[r.name][0] !== r.start || rows[r.name][1] !== r.finish)).map(r => r.name); return { off, n: s.rows.filter(r => rows[r.name]).length, gate: /: engineering-package \["Stamped shop drawings", \d{4}-\d\d-\d\d\]/.test(PIDE.code), ss: PIDE.code.includes("starts-with [rafters-up, 4]"), promised: s.rows.find(r => r.name === "erect-steel").promised, gantt: (PIDE.toggleGantt(true), document.querySelector("#gantt").innerHTML.includes('class="prom"')) }; }, roomPlan.rows);
+  await room2.close(); await phone2.close();
+  const [room3] = await Promise.all([page.context().waitForEvent("page"), page.evaluate(() => PIDE.openPlanRoom())]); await room3.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 15000 });
+  const lookback = await room3.evaluate(() => ({ round: TASKIAP.host.round, list: (TASKIAP.host.lookback || { list: [] }).list.map(x => x.n) })); await room3.close();
+  await page.evaluate(() => { PIDE.toggleGantt(false); PIDE.stepUndo(true); for (const k of Object.keys(localStorage)) if (/^taskiap\.(room|promises|ppc)\.|^pide\.(planback|planlive|planlog)/.test(k)) localStorage.removeItem(k); localStorage.removeItem("pide.code.warehouse"); });
+  ok(!agreed.off.length && agreed.n === 10 && agreed.gate && agreed.ss && roomSaid.holds && roomSaid.waiting && roomPlan.chances && roomPlan.chances.made.handover >= 0 && roomPlan.net === 10,
+    `the room's clever parts: a dated constraint came back as an engineering-package gate, the overlap as starts-with, and Xtrůd then agreed with the room on all ${agreed.n} dates; the phone said it held the finish and who waited on it; the network view drew ${roomPlan.net}; the chance of the handover ${Math.round((roomPlan.chances || { made: {} }).made.handover * 100)}%`);
+  ok(agreed.promised === true && agreed.gantt && lookback.round === "lookback" && lookback.list.join() === "erect-steel", `the promise is marked on the Gantt, and the next room for the model starts by asking whether it was kept (${lookback.list.join()})`);
 
   // ------------------------------------------------------------------ a phone
   console.log("phone");

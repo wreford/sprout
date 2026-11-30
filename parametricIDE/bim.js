@@ -7,6 +7,8 @@ import { geoOf, utmOf } from "./gis.js";
 // words a kind or name may hold, in order of precedence: the IFC4 class, the predefined type, the UniFormat II code
 const CLASSES = [
   [/foot|footing|pile|foundation|pad\b/, "IfcFooting", "A1010", "Standard foundations"],
+  [/abutment|pier\b/, "IfcFooting", "A1010", "Standard foundations"],
+  [/inverter|switchgear|panelboard|transformer|combiner/, "IfcElectricDistributionBoard", "D5010", "Electrical service and distribution"],
   [/slab|floor|deck/, "IfcSlab", "B1010", "Floor construction"],
   [/column|post|pillar|stanchion/, "IfcColumn", "B1010", "Floor construction"],
   [/beam|girder|joist|rafter|purlin|lintel|truss/, "IfcBeam", "B1020", "Roof construction"],

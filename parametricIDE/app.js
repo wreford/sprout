@@ -9,7 +9,7 @@ import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
 import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from "./parts-library.js";
 import { sunAt, sunLight, compass, dayOfYear, mapAround, geoOf, utmOf, dms, daylight, hoursText, sunPath, shadowOf, lotLocal, polygonArea, clearance, coveredArea, toGeoJSON, toKML, trueEN, metresBetween } from "./gis.js";
 import { elementsOf, bimChecks, toIFC, cobieCSV, issuesJSON } from "./bim.js";
-import { pack as packPlan, packetOf, applyBack as planApplyBack } from "./plan-core.js";
+import { pack as packPlan, packetOf, applyBack as planApplyBack, hashOf } from "./plan-core.js";
 import { TEMPLATES, PLACES, DEFAULTS as QS_DEFAULTS, projectSprout, projectId, nextMonday, canadianHolidays } from "./quickstart.js";
 import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, lines as lineChart, plan as planSVG, table, tile, section as card, SERIES } from "./screens.js";
 import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
@@ -350,7 +350,7 @@ $("#treeJump").addEventListener("keydown", e => {
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 // commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
 const COMMANDS = () => [
-  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP planning room)", () => openPlanRoom()], ["Remove this project from the list", () => removeProject()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
+  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP planning room)", () => openPlanRoom()], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["Planning rooms for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
   ["Performance dump", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
@@ -587,6 +587,7 @@ const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!
 function schedule() { const t = performance.now(); try { scheduleNow(); } finally { perfLast.schedule = performance.now() - t; } }
 function scheduleNow() {
   sched = model && model.assembly ? plan(model.assembly) : null;
+  if (sched) { const L = editor.code.split("\n"); for (const r of sched.rows) { if (!r.line) continue; for (let i = r.line - 2; i >= 0 && /^\s*--/.test(L[i]); i--) { if (/^\s*-- promised in planning/.test(L[i])) { r.promised = true; break; } if (/^\s*-- not promised in planning/.test(L[i])) { r.promised = false; break; } } } }   // the room's promises, marked on the Gantt
   if (sched) { sched.limits = crewLimits(); for (const o of crewLoad(sched, sched.limits)) sched.problems.push({ kind: "crew", a: o.crew, b: null, line: 0, text: `${o.crew}: up to ${o.peak} on site on ${o.days} working day${o.days === 1 ? "" : "s"} (from ${dayText(o.first, false)}), and there are ${o.limit}` }); }
   $("#vPlan").hidden = !sched;
   if (!sched) { if (!$("#plan").hidden) togglePlan(false); if (!$("#gantt").hidden) toggleGantt(false); planAt.shown = ""; planAt.critical = false; view.showBoxes(null); view.showProgress(null); return; }
@@ -1798,7 +1799,7 @@ function refreshDocList() { const opt = d => `<option value="${d.id}">${esc(d.ti
 const qs = { step: 0, o: null };
 function openQuickStart(template) {
   qs.o = JSON.parse(JSON.stringify(QS_DEFAULTS)); qs.o.start = nextMonday(); if (template) qs.o.template = template;
-  const last = store.get("pide.qs.last", null); if (last) Object.assign(qs.o, { place: last.place, latitude: last.latitude, longitude: last.longitude, currency: last.currency });
+  const last = store.get("pide.qs.last", null); if (last) Object.assign(qs.o, { place: last.place, latitude: last.latitude, longitude: last.longitude, currency: last.currency }, !template && last.template ? { template: last.template } : {});
   qs.step = template ? 1 : 0; $("#quickstart").hidden = false; qsDraw(); setTimeout(() => { const f = $("#quickstart .qsbody button.on, #quickstart .qsbody input"); if (f) f.focus(); }, 30);
 }
 function closeQuickStart() { $("#quickstart").hidden = true; }
@@ -1815,6 +1816,8 @@ function qsDraw() {
     if (t === "shed") { const v = o.shed; h += qsNum("Bays", "shed.bays", v.bays, "frames along the length, less one") + qsNum("Bay (mm)", "shed.bay", v.bay, "from frame to frame", 500) + qsNum("Span (mm)", "shed.span", v.span, "across, wall to wall", 1000) + qsNum("Height to the eaves (mm)", "shed.eave", v.eave, "", 500) ; }
     else if (t === "frame") { const v = o.frame; h += qsNum("Storeys", "frame.floors", v.floors, "1 to 12") + qsNum("Storey height (mm)", "frame.storey", v.storey, "floor to floor", 100) + qsNum("Bays east–west", "frame.nx", v.nx) + qsNum("Bays north–south", "frame.ny", v.ny) + qsNum("Bay east–west (mm)", "frame.bayX", v.bayX, "", 500) + qsNum("Bay north–south (mm)", "frame.bayY", v.bayY, "", 500) ; }
     else if (t === "plant") { const v = o.plant; h += qsNum("Rack bays", "plant.bays", v.bays) + qsNum("Rack bay (mm)", "plant.bay", v.bay, "", 500) + qsNum("Tanks", "plant.tanks", v.tanks, "1 to 8, tagged TK-101 on") + qsNum("Tank diameter (mm)", "plant.diameter", v.diameter, "", 250) + qsNum("Tank height (mm)", "plant.height", v.height, "", 250) + qsNum("Pumps", "plant.pumps", v.pumps, "1 to 8, tagged P-101 on"); }
+    else if (t === "solar") { const v = o.solar; h += qsNum("Rows", "solar.rows", v.rows) + qsNum("Tables in a row", "solar.tables", v.tables) + qsNum("Table length (mm)", "solar.length", v.length, "", 1000) + qsNum("Row pitch (mm)", "solar.pitch", v.pitch, "row to row", 500) + qsNum("Inverters", "solar.inverters", v.inverters, "1 to 8, tagged INV-01 on"); }
+    else if (t === "bridge") { const v = o.bridge; h += qsNum("Span (mm)", "bridge.span", v.span, "abutment to abutment", 1000) + qsNum("Deck width (mm)", "bridge.width", v.width, "", 500) + qsNum("Girders", "bridge.girders", v.girders, "2 to 10") + qsNum("Girder depth (mm)", "bridge.depth", v.depth, "", 100); }
     else if (t === "part") { const v = o.part; h += qsNum("Length (mm)", "part.length", v.length) + qsNum("Width (mm)", "part.width", v.width) + qsNum("Thickness (mm)", "part.thick", v.thick, "", 0.5) + qsNum("Bolt holes (mm)", "part.hole", v.hole, "diameter, four of them", 0.5); }
     h += `</div><p class="qssum qsize">${esc(qsSize(o))}</p>`;
   } else if (qs.step === 2) {
@@ -1849,6 +1852,8 @@ function qsSize(o) {
   if (t === "shed") { const v = o.shed; return `${fmt(v.bays * v.bay / 1000, 1)} × ${fmt(v.span / 1000, 1)} m: ${Math.round(v.bays * v.bay * v.span / 1e6).toLocaleString("en-US")} m² on the floor, ${(v.bays + 1) * 2} columns`; }
   if (t === "frame") { const v = o.frame, n = Math.max(1, Math.min(12, Math.round(v.floors))); return `${fmt(v.nx * v.bayX / 1000, 1)} × ${fmt(v.ny * v.bayY / 1000, 1)} m: ${Math.round(v.nx * v.bayX * v.ny * v.bayY / 1e6 * n).toLocaleString("en-US")} m² over ${n} floors, ${(v.nx + 1) * (v.ny + 1) * n} columns`; }
   if (t === "plant") { const v = o.plant; return `a ${fmt(v.bays * v.bay / 1000, 1)} m rack, ${Math.max(1, Math.min(8, Math.round(v.tanks)))} tanks of ${Math.round(Math.PI * (v.diameter / 2000) ** 2 * v.height / 1000).toLocaleString("en-US")} m³ each, ${Math.max(1, Math.min(8, Math.round(v.pumps)))} pumps`; }
+  if (t === "solar") { const v = o.solar, n = Math.round(v.rows) * Math.round(v.tables); return `${n} tables of 52 modules, ${n * 2} piles, about ${fmt(n * 52 * 0.55 / 1000, 2)} MW of panels, ${Math.round(v.inverters)} inverters`; }
+  if (t === "bridge") { const v = o.bridge; return `a ${fmt(v.span / 1000, 1)} m span, ${fmt(v.width / 1000, 1)} m wide, on ${Math.round(v.girders)} girders ${v.depth} mm deep`; }
   if (t === "part") { const v = o.part; return `${v.length} × ${v.width} × ${v.thick} mm, four ${v.hole} mm holes`; }
   return "Nothing to size: a blank project has only its settings.";
 }
@@ -1879,12 +1884,30 @@ function removeProject() {
   const i = EXAMPLES.findIndex(d => d.id === id); if (i >= 0) EXAMPLES.splice(i, 1);
   openDoc("blank"); refreshDocList(); toast("Removed. The blank part is open");
 }
+function renameProject() {
+  if (!doc.project) { toast("Only a project of your own can be renamed: Duplicate this one first"); return; }
+  const t = prompt("A new name for this project:", doc.title); if (!t || !t.trim()) return;
+  doc.title = t.trim().slice(0, 60); store.set("pide.projects", projectList().map(p => p.id === doc.id ? { ...p, title: doc.title } : p)); refreshDocList(); toast("Renamed");
+}
+// a copy of whatever is open, as a project of its own (an example becomes yours to change)
+function duplicateProject() {
+  const title = (doc.project ? doc.title : doc.title.replace(/^Demo:\s*/, "")) + " (copy)"; let id = projectId(title), k = 2; while (EXAMPLES.some(d => d.id === id)) id = projectId(title) + "-" + k++;
+  const list = projectList(); list.push({ id, title, code: editor.code, template: "copy", made: new Date().toISOString().slice(0, 10) }); store.set("pide.projects", list);
+  EXAMPLES.push({ id, title, code: editor.code, project: true }); openDoc(id); refreshDocList(); toast(`A copy: ${title}`);
+}
+function saveSp() { save(new Blob([editor.code], { type: "text/plain" }), fileBase() + ".sp"); toast("Saved: the model's own Sprout file"); }
+// the rooms in this browser that planned this model, newest first, each reopened where it was
+function roomsFor() {
+  const rooms = Object.keys(localStorage).filter(k => k.startsWith("taskiap.room.")).map(k => store.get(k, null)).filter(r => r && r.packet && r.packet.doc === doc.id).sort((a, b) => b.made - a.made);
+  if (!rooms.length) { toast("No planning rooms for this model in this browser yet: Plan together starts one"); return; }
+  const r = rooms[0]; window.open("plan.html#host=" + r.code, "taskiap-plan"); toast(`Reopened room ${r.code}${rooms.length > 1 ? ` (the newest of ${rooms.length})` : ""}`);
+}
 // the project: its own entry in the model list, its file as written, opened
 function createProject(planToo = false) {
   const o = qs.o, code = projectSprout(o), tpl = TEMPLATES.find(x => x.id === o.template) || TEMPLATES[0], title = (o.name || "").trim() || tpl.title;
   let id = projectId(title), k = 2; while (EXAMPLES.some(d => d.id === id && !d.project) || (projectList().some(p => p.id === id))) id = projectId(title) + "-" + k++;
   const list = projectList(); list.push({ id, title, code, template: o.template, made: new Date().toISOString().slice(0, 10) }); store.set("pide.projects", list);
-  store.set("pide.qs.last", { place: o.place, latitude: o.latitude, longitude: o.longitude, currency: o.currency });
+  store.set("pide.qs.last", { place: o.place, latitude: o.latitude, longitude: o.longitude, currency: o.currency, template: o.template });
   EXAMPLES.push({ id, title, code, project: true }); store.set("pide.code." + id, null);
   closeQuickStart(); openDoc(id); refreshDocList();
   if (planToo) { setTimeout(() => openPlanRoom(), 700); return; }
@@ -2876,7 +2899,7 @@ function clashesScreen() {
 }
 // ---- TaskIAP: plan it together. The schedule goes to the planning room (plan.html) as a packet in its link; the
 // room's changes come back through this browser's storage (same site), and are shown before they are written in
-const planPacket = () => sched ? packetOf(sched, { title: doc.title, doc: doc.id }) : null;
+const planPacket = () => sched ? packetOf(sched, { title: doc.title, doc: doc.id, code: editor.code, rates: (model.estimate && model.estimate.crewRates) || {} }) : null;
 async function openPlanRoom() {
   const p = planPacket(); if (!p) { toast("Planning together needs a schedule: activities with durations and what they wait for (QuickStart writes one)"); return; }
   const url = "plan.html#p=" + await packPlan(p); store.set("taskiap.plan.last", p);
@@ -2889,12 +2912,24 @@ function planBackOffer() {
   const p = store.get("taskiap.plan.last", null); if (!p || p.doc !== doc.id) return;
   const { changes } = planApplyBack(editor.code, r, p); if (!changes.length) { store.set("pide.planback", null); return; }
   const box = document.createElement("div"); box.id = "planBack"; box.setAttribute("role", "dialog");
-  box.innerHTML = `<h3>From the planning room</h3><p class="muted">${esc(r.room || "")} · ${r.players ? r.players + (r.players === 1 ? " person · " : " people · ") : ""}${esc(r.when || "")}</p><ul>${changes.slice(0, 40).map(c => `<li><b>${esc(c.name)}</b> ${esc(c.what)}: ${c.from !== "" ? `${esc(String(c.from))} → ` : ""}${esc(String(c.to))}</li>`).join("")}</ul>${changes.length > 40 ? `<p class="muted">and ${changes.length - 40} more</p>` : ""}<div class="row"><button class="main" id="pbApply">Write them into the model</button><button id="pbLater">Not now</button><button id="pbDrop">Throw them away</button></div>`;
+  const drift = r.hash && p.hash && hashOf(editor.code) !== p.hash;
+  box.innerHTML = `<h3>From the planning room</h3>${drift ? `<p class="warnline">The model has changed since the room opened. The changes are matched by the work's name, so check them.</p>` : ""}<p class="muted">${esc(r.room || "")} · ${r.players ? r.players + (r.players === 1 ? " person · " : " people · ") : ""}${esc(r.when || "")}</p><ul>${changes.slice(0, 40).map(c => `<li><b>${esc(c.name)}</b> ${esc(c.what)}: ${c.from !== "" ? `${esc(String(c.from))} → ` : ""}${esc(String(c.to))}</li>`).join("")}</ul>${changes.length > 40 ? `<p class="muted">and ${changes.length - 40} more</p>` : ""}<div class="row"><button class="main" id="pbApply">Write them into the model</button><button id="pbLater">Not now</button><button id="pbDrop">Throw them away</button></div>`;
   document.body.appendChild(box);
-  $("#pbApply").onclick = () => { const out = planApplyBack(editor.code, r, p); undoPoint("planning room"); editor.setCode(out.code); store.set("pide.code." + doc.id, editor.code); rebuild(); store.set("pide.planback", null); box.remove(); traceNow(`planning room: ${out.changes.length} changes`); toast(`${out.changes.length} changes from the planning room written in. Ctrl+Z takes them out`); };
+  $("#pbApply").onclick = () => { const before = sched ? forecast(sched, 2000, 1) : null, out = planApplyBack(editor.code, r, p); undoPoint("planning room"); editor.setCode(out.code); store.set("pide.code." + doc.id, editor.code); rebuild(); store.set("pide.planback", null); store.set("pide.planlive", null); box.remove(); $("#planLive") && $("#planLive").remove(); traceNow(`planning room: ${out.changes.length} changes`);
+    const after = sched ? forecast(sched, 2000, 1) : null, moved = before && after ? ` The forecast: P50 ${dayText(before.p50, false)} → ${dayText(after.p50, false)}, P80 ${dayText(before.p80, false)} → ${dayText(after.p80, false)}.` : "";
+    const log = store.get("pide.planlog." + doc.id, []); log.push({ when: r.when, room: r.room, changes: out.changes.length, p80: after && after.p80, was: before && before.p80 }); store.set("pide.planlog." + doc.id, log.slice(-20));
+    toast(`${out.changes.length} changes from the planning room written in.${moved} Ctrl+Z takes them out`); };
   $("#pbLater").onclick = () => box.remove(); $("#pbDrop").onclick = () => { store.set("pide.planback", null); box.remove(); };
 }
-addEventListener("storage", e => { if (e.key === "pide.planback") planBackOffer(); });
+addEventListener("storage", e => { if (e.key === "pide.planback") planBackOffer(); if (e.key === "pide.planlive") planLive(); });
+// while the room is on, a pill says how many changes it has made so far; it opens them early if wanted
+function planLive() {
+  const r = store.get("pide.planlive", null), p = store.get("taskiap.plan.last", null); let pill = $("#planLive");
+  if (!r || r.doc !== doc.id || !p || p.doc !== doc.id) { if (pill) pill.remove(); return; }
+  const n = planApplyBack(editor.code, r, p).changes.length;
+  if (!pill) { pill = document.createElement("button"); pill.id = "planLive"; document.body.appendChild(pill); pill.onclick = () => { store.set("pide.planback", { ...r, live: false }); planBackOffer(); }; }
+  pill.textContent = `${r.room} is planning · ${n} change${n === 1 ? "" : "s"} so far${r.round ? " · " + r.round : ""}`; pill.title = "Live from the TaskIAP planning room: click to see them and write them in now";
+}
 addEventListener("focus", () => setTimeout(planBackOffer, 200));
 // ---- GIS and BIM. Every component as a building element (bim.js), and the model on the Earth (gis.js)
 const elBox = name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; };

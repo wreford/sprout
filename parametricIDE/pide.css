@@ -701,3 +701,6 @@ body.scr-full #codePane,body.scr-full #viewPane{display:none}body.scr-full main{
 #planBack h3{margin:0;font:700 17px var(--sans)}#planBack ul{margin:8px 0;padding-left:18px}#planBack li{margin:3px 0}
 #planBack .row{display:flex;gap:6px;flex-wrap:wrap}#planBack button{padding:7px 12px;border-radius:8px;border:1px solid #0002;background:#fff;font:600 13px var(--sans);cursor:pointer}#planBack button.main{background:#191919;color:#fff}
 #quickstart footer button.qsplan{background:#f2a600;border-color:#f2a600;color:#141414}
+#planLive{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);z-index:54;background:#141414;color:#f2a600;border:0;border-radius:999px;padding:8px 16px;font:700 13px var(--sans);cursor:pointer;box-shadow:0 6px 20px #0005}
+#planBack .warnline{background:#fff4d6;border-radius:8px;padding:6px 8px;margin:6px 0}
+#gantt text .prom{fill:#008a17;font-weight:800}#gantt text .noprom{fill:#ec4647;font-weight:800}

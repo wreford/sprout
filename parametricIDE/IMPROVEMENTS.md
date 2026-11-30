@@ -298,3 +298,60 @@ Create writes one ordinary Sprout file and opens it as a project of its own, kep
   - Plus a 3-minute clock, reactions floating up the big screen from each lane, and the room kept through a refresh.
 - **Phones:** on the same computer, through a BroadcastChannel (**Open a phone here** and the room code). From anywhere, over WebRTC with no server: the invite is a QR code on the big screen, made by a new QR encoder checked against OpenCV at versions 1 to 29. The reply is shown back to the screen's camera, or sent and pasted, and a new invite appears for the next phone.
 - **Back:** **Send it back to Xtrůd** lists every change first: days, crew sizes, what each waits for, and the constraints and promises as comments above each activity. Then it writes them into the Sprout as one undo step.
+
+### Fifty, from boring to genius
+**Boring but needed**
+1. Keys in the room: N next, B back, T clock, U undo, I invite, L local phone, / find, F full screen, D lights off, S chimes, A announcer, + − zoom, W network, R replay, ? the list.
+2. Full screen for the TV.
+3. Printable results: the side panel and buttons drop away.
+4. Copy the phone link (for phones in this browser).
+5. Phones buzz on a new round.
+6. Change trade from the phone at any time.
+7. Forget a room from the room list.
+8. QuickStart remembers the last template.
+9. Rename this project (Ctrl+K).
+10. Duplicate this project: an example becomes yours to change.
+11. Save the model's own .sp file.
+12. Lights off: a dark board for a dark room.
+13. Chimes: two notes for a new round, three low ones when the clock runs out.
+14. Find a piece of work on the board.
+15. A progress bar of who's ready.
+
+**Useful**
+16. The board by trade or by area.
+17. Zoom.
+18. A today line.
+19. Click a card for its story: every change to it, by whom, and when.
+20. Undo on the host.
+21. Each trade's colour on its cards.
+22. "Yours to clear" on the phone of whoever owns a constraint, cleared with one tap.
+23. Due dates moved in the room.
+24. Look-ahead: only the next six weeks (Last Planner).
+25. Copy the room's changes as Sprout.
+26. A printable join card: the QR code and the room code.
+27. "Planning rooms for this model" in Ctrl+K reopens the newest.
+28. A **solar farm** template: rows of tables on driven piles, tagged inverters, about 0.69 MW by default.
+29. A **bridge** template: abutments, steel girders, a deck and barriers.
+30. People on site week by week, stacked by trade, with every week over a crew's limit named.
+
+**Clever to genius**
+31. Constraints come back as real Sprout gates (`engineering-package`, `procurement-package`, `permit`, `access`, or `gate`), and the activity waits for them. Xtrůd's scheduler then gives the same dates the room did, checked in the tests.
+32. Each constraint has a clear-by date ("before it starts", "a week late", "two weeks late"), and an open one holds the work until then, so the room feels it.
+33. The chance of making each due date, from a Monte Carlo of the room's plan (each piece between its fastest and slowest), with the P50 and P80 finish in the results.
+34. "Best place to buy a day": a star on the critical piece where one more person takes the most off the finish.
+35. Overlaps: "start when it's half done" (½) on any link, worked as start-to-start with a lag, and written back as `starts-with`.
+36. "You hold the finish": the phone of every trade on the critical path says so, and buzzes when the finish becomes theirs.
+37. Confetti when the plan goes from late to on time.
+38. The announcer reads each round aloud.
+39. Live from the room: Xtrůd shows a pill with the room's changes as they happen, and can take them early.
+40. Replay the session on the board, change by change.
+41. The look-back round (Last Planner): planning the same model again starts with "Did you keep it?" for last time's promises, with the reasons when not.
+42. Percent plan complete, session by session, as a chart.
+43. Fog of war in the pull: work no one has touched yet is faded, so the board lights up as the room pulls it.
+44. "Waiting on you": each phone lists the work of other trades that waits for theirs.
+45. If the model changed while the room was open, Xtrůd says so before writing anything in.
+46. What the days bought cost: the extra crew time at each crew's rate.
+47. The network view: the plan as a diagram, critical links red, overlaps dashed.
+48. Ask the room: a yes-or-no vote on every phone, tallied on the big screen.
+49. Promises come back to the Gantt: ✓ kept, ✕ not promised.
+50. When the room's changes are written in, Xtrůd shows the forecast before and after (P50 and P80) and keeps a log of every room's effect.

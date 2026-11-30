@@ -17,11 +17,14 @@ export async function unpack(s) {
 }
 
 // ---- from Xtrůd: the schedule as the room needs it. Day numbers are days since 1970-01-01 (UTC), as in schedule.js
-export function packetOf(sched, { title, doc, code }) {
+export const hashOf = text => { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+export function packetOf(sched, { title, doc, code, rates }) {
   const acts = sched.rows.map(r => ({ n: r.name, a: r.area || "", d: r.milestone ? 0 : r.days, f: r.fastest ?? null, s: r.slowest ?? null, c: r.crew || "", k: r.crewSize || 0,
-    l: (r.links || []).map(x => [x.name, x.type || "FS", x.lag || 0]), m: !!r.milestone, due: r.due ?? null, es: r.start, ef: r.finish, nb: r.notBefore ?? null, done: r.finished != null, line: r.line }));
+    l: (r.links || []).map(x => [x.name, x.type || "FS", x.lag || 0]), m: !!r.milestone, due: r.due ?? null, es: r.start, ef: r.finish, nb: r.notBefore ?? null, done: r.finished != null, line: r.line, i: (r.installs || []).length }));
   const gates = (sched.gates || []).map(g => ({ n: g.name, what: g.what, by: g.by, passed: !!g.passed, kind: g.kind || "constraint" }));
-  return { v: 1, title, doc, made: new Date().toISOString().slice(0, 10), start: sched.first, week: sched.week || 5, holidays: [...(sched.holidays || [])], acts, gates, code: code || null };
+  const crews = {}; for (const [k, v] of Object.entries(rates || {})) crews[k] = { rate: v.rate ?? null, limit: v.limit ?? (sched.limits || {})[k] ?? null };
+  for (const [k, v] of Object.entries(sched.limits || {})) crews[k] = crews[k] || { rate: null, limit: v };
+  return { v: 1, title, doc, made: new Date().toISOString().slice(0, 10), start: sched.first, week: sched.week || 5, holidays: [...(sched.holidays || [])], acts, gates, crews, hash: code ? hashOf(code) : null };
 }
 
 // ---- the calendar: working days (Monday to Friday, or six or seven days) less the holidays
@@ -77,17 +80,49 @@ export function cpm(acts, gates, start, cal, { target = null } = {}) {
 
 // ---- a session's activities from the packet, with what the room changed laid over them
 export function sessionActs(packet, state) {
-  return packet.acts.map(a => { const s = (state && state.acts && state.acts[a.n]) || {}; const needs = s.needs;
-    return { ...a, d: s.days ?? a.d, k: s.crewSize ?? a.k, l: needs ? needs.map(n => (a.l.find(x => x[0] === n) || [n, "FS", 0])) : a.l }; });
+  return packet.acts.map(a => { const s = (state && state.acts && state.acts[a.n]) || {}, needs = s.needs, ov = s.overlap || {};
+    const l = needs ? needs.map(n => ov[n] != null ? [n, "SS", ov[n]] : (a.l.find(x => x[0] === n) || [n, "FS", 0])) : a.l.map(x => ov[x[0]] != null ? [x[0], "SS", ov[x[0]]] : x);
+    const held = (s.constraints || []).filter(c => !c.cleared && c.by != null).map(c => c.by + 1);   // an open constraint holds the work until the day after it is cleared
+    return { ...a, d: s.days ?? a.d, k: s.crewSize ?? a.k, l, nb: held.length ? Math.max(a.nb ?? -Infinity, ...held) : a.nb }; });
+}
+// a Monte Carlo of the room's plan: each piece of work drawn between its fastest and slowest (triangular; without
+// them, a little faster to rather slower), the critical path worked out each run. Returns each milestone's chance of
+// making its due date, and the P50 and P80 finish
+export function chances(acts, gates, start, cal, runs = 400, seed = 7) {
+  let x = seed >>> 0 || 1; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+  const tri = (a, m, b) => { if (b <= a) return m; const u = rnd(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
+  const ms = acts.filter(a => a.m && a.due != null), made = new Map(ms.map(m => [m.n, 0])), fin = [];
+  for (let r = 0; r < runs; r++) {
+    const drawn = acts.map(a => a.m ? a : { ...a, d: Math.max(1, Math.round(tri(a.f ?? Math.max(1, a.d * 0.9), a.d, a.s ?? a.d * 1.3))) });
+    const w = cpm(drawn, gates, start, cal); fin.push(w.finish); for (const m of w.milestones) if (m.due != null && m.at <= m.due) made.set(m.n, made.get(m.n) + 1);
+  }
+  fin.sort((a, b) => a - b);
+  return { runs, p50: fin[Math.floor(runs * 0.5)], p80: fin[Math.floor(runs * 0.8)], made: Object.fromEntries([...made].map(([k, v]) => [k, v / runs])) };
+}
+// where one more person takes the most off the finish: critical work only, the days it would save, per person added
+export function bestBuy(acts, rows) {
+  let best = null;
+  for (const a of acts) { const r = rows.get(a.n); if (!r || !r.critical || a.m || !a.k) continue; const now = r.d, then = Math.max(a.f ?? 1, Math.ceil(a.k * now / (a.k + 1))), gain = now - then;
+    if (gain > 0 && (!best || gain > best.gain || (gain === best.gain && a.k < best.k))) best = { n: a.n, gain, k: a.k, then }; }
+  return best;
+}
+// people on site each working day, by trade, from the crew sizes
+export function crewLoad(acts, rows, cal) {
+  const by = new Map(); for (const a of acts) { const r = rows.get(a.n); if (!r || a.m || !a.k) continue; const c = a.c || "General contractor";
+    for (let d = r.es; d <= r.ef; d++) if (cal.works(d)) { const m = by.get(d) || {}; m[c] = (m[c] || 0) + a.k; by.set(d, m); } }
+  return by;
 }
 
 // ---- back to Xtrůd: each change the room made, as a line of Sprout changed. Activities are found by name
 // (name : activity ["area", days, …]); a duration, the plain names in its after list, its crew size; constraints and
 // promises not kept become comments above it. Returns { code, changes: [{ name, what, from, to }] }
+// the kinds of constraint the room knows, as the Sprout gate each becomes
+const GATE_WORD = { Drawings: "engineering-package", Information: "engineering-package", Materials: "procurement-package", Equipment: "procurement-package", Permit: "permit", Inspection: "permit", Access: "access" };
 function bracketEnd(s, i) { let depth = 0; for (let k = i; k < s.length; k++) { if (s[k] === "[") depth++; else if (s[k] === "]") { depth--; if (depth === 0) return k; } else if (s[k] === '"') { k++; while (k < s.length && s[k] !== '"') k++; } } return -1; }
 function splitTop(s) { const out = []; let depth = 0, cur = "", q = false; for (const c of s) { if (c === '"') q = !q; if (!q && c === "[") depth++; if (!q && c === "]") depth--; if (!q && depth === 0 && c === ",") { out.push(cur.trim()); cur = ""; } else cur += c; } if (cur.trim()) out.push(cur.trim()); return out; }
 export function applyBack(code, result, packet) {
   const lines = code.split("\n"), changes = [], orig = new Map(packet.acts.map(a => [a.n, a])), stamp = result.when || new Date().toISOString().slice(0, 10);
+  const taken = new Set(lines.map(l => (/^\s*([\w-]+)\s*:/.exec(l) || [])[1]).filter(Boolean));
   const inserts = [];
   for (const [name, s] of Object.entries(result.acts || {})) {
     const o = orig.get(name); if (!o) continue;
@@ -97,17 +132,25 @@ export function applyBack(code, result, packet) {
     if (isAct && s.days != null && s.days !== o.d && /^\d+(\.\d+)?$/.test(parts[1] || "")) { changes.push({ name, what: "days", from: o.d, to: s.days }); parts[1] = String(s.days);
       if (o.f != null && s.days < o.f) { const i = parts.findIndex(p => /^fastest\s*:/.test(p)); if (i >= 0) parts[i] = `fastest : ${s.days}`; } }
     if (isAct && s.crewSize != null && s.crewSize !== o.k) { const i = parts.findIndex(p => /^crew-size\s*:/.test(p)); if (i >= 0) { changes.push({ name, what: "crew size", from: o.k, to: s.crewSize }); parts[i] = `crew-size : ${s.crewSize}`; } }
-    if (s.needs) { const was = new Set(o.l.filter(x => (x[1] || "FS") === "FS" && !x[2]).map(x => x[0])), now = new Set(s.needs), i = parts.findIndex(p => /^after\s*:/.test(p));
-      const same = was.size === now.size && [...was].every(x => now.has(x));
-      if (!same) { const kept = i >= 0 ? splitTop(parts[i].replace(/^after\s*:\s*\[/, "").replace(/\]$/, "")).filter(t => /\[/.test(t)) : [];
-        const list = `after : [${[...kept, ...now].join(", ")}]`; if (i >= 0) parts[i] = list; else parts.splice(isAct ? 2 : 1, 0, list);
-        changes.push({ name, what: "waits for", from: [...was].join(", ") || "nothing", to: [...now].join(", ") || "nothing" }); } }
+    const gatesHere = [], indentHere = (/^(\s*)/.exec(line) || ["", ""])[1];
+    for (const c of s.constraints || []) { if (c.cleared) continue;
+      const word = GATE_WORD[c.kind] || "gate", by = c.by != null ? c.by : (o.es != null ? o.es - 1 : null); if (by == null) continue;
+      let g = (name + "-" + String(c.what).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")).slice(0, 40).replace(/-+$/, ""), k = 2; while (taken.has(g)) g = g.replace(/-\d+$/, "") + "-" + k++; taken.add(g);
+      gatesHere.push({ g, text: `${indentHere}${g} : ${word} [${JSON.stringify(String(c.what))}, ${dayISO(by)}]`, owner: c.owner, kind: c.kind }); }
+    const ov = s.overlap || {}, i = parts.findIndex(p => /^after\s*:/.test(p)), oldTokens = i >= 0 ? splitTop(parts[i].replace(/^after\s*:\s*\[/, "").replace(/\]$/, "")) : [];
+    const tokenName = t => /^[\w-]+$/.test(t) ? t : (/\[\s*([\w-]+)/.exec(t) || [])[1];
+    const needs = s.needs || o.l.map(x => x[0]), was = oldTokens.join(", ");
+    const tokens = needs.map(n => ov[n] != null ? `starts-with [${n}, ${ov[n]}]` : (oldTokens.find(t => tokenName(t) === n) || n)).concat(gatesHere.map(x => x.g));
+    if (tokens.join(", ") !== was && (s.needs || Object.keys(ov).length || gatesHere.length)) {
+      const list = `after : [${tokens.join(", ")}]`; if (i >= 0) parts[i] = list; else parts.splice(isAct ? 2 : 1, 0, list);
+      changes.push({ name, what: "waits for", from: was || "nothing", to: tokens.join(", ") }); }
+    for (const x of gatesHere) changes.push({ name, what: "new gate", from: "", to: `${x.g}${x.owner ? ` (${x.owner} clears it)` : ""}` });
     lines[at] = line.slice(0, open + 1) + parts.join(", ") + line.slice(close);
     const indent = (/^(\s*)/.exec(lines[at]) || ["", ""])[1], notes = [];
-    for (const c of s.constraints || []) if (!c.cleared) notes.push(`${indent}-- constraint from planning ${stamp}: ${c.what}${c.kind ? ` (${c.kind})` : ""}${c.owner ? `, ${c.owner} to clear it` : ""}${c.by != null ? ` by ${dayISO(c.by)}` : ""}`);
+    for (const x of gatesHere) notes.push(`${indent}-- from planning ${stamp}: ${x.kind ? x.kind.toLowerCase() + " in the way" : "in the way"}${x.owner ? `, ${x.owner} clears it` : ""}`, x.text);
     if (s.promise === false) notes.push(`${indent}-- not promised in planning ${stamp}${s.why ? ": " + s.why : ""}`);
     if (s.promise === true) notes.push(`${indent}-- promised in planning ${stamp}${s.by ? " by " + s.by : ""}`);
-    if (notes.length) { inserts.push([at, notes]); changes.push({ name, what: "notes", from: "", to: notes.map(n => n.trim().replace(/^-- /, "")).join("; ") }); }
+    if (notes.length) { inserts.push([at, notes]); const said = notes.filter(n => /^\s*-- (promised|not promised)/.test(n)); if (said.length) changes.push({ name, what: "notes", from: "", to: said.map(n => n.trim().replace(/^-- /, "")).join("; ") }); }
   }
   for (const [at, notes] of inserts.sort((a, b) => b[0] - a[0])) lines.splice(at, 0, ...notes);
   return { code: lines.join("\n"), changes };
