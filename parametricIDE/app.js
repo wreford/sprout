@@ -429,7 +429,7 @@ const MARK = { "not started": "○", "in progress": "◐", done: "●", late: "!
 function schedule() {
   sched = model && model.assembly ? plan(model.assembly) : null;
   $("#vPlan").hidden = !sched;
-  if (!sched) { if (!$("#plan").hidden) togglePlan(false); if (!$("#gantt").hidden) toggleGantt(false); return; }
+  if (!sched) { if (!$("#plan").hidden) togglePlan(false); if (!$("#gantt").hidden) toggleGantt(false); planAt.shown = ""; planAt.critical = false; view.showBoxes(null); return; }
   planAt.day = planAt.day === null ? sched.last : Math.max(sched.first, Math.min(sched.last, planAt.day));
   // where two crews are planned into one place: worked out from where the components stand now
   planWork = workClashes(sched, name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; });
@@ -524,9 +524,10 @@ $("#costClose").onclick = () => toggleEstimate(false);
 $("#costMissing").addEventListener("submit", e => {
   e.preventDefault(); const f = e.target.closest("form.priceit"); if (!f) return; const p = model.parts[+f.dataset.index], rate = +f.elements.rate.value;
   if (!p || !(rate >= 0) || f.elements.rate.value === "") { f.elements.rate.focus(); return; }
-  const lines = editor.code.split("\n"), at = p.line - 1, next = lines.slice(at + 1).find(l => l.trim()), indent = next && /^\s+/.test(next) ? next.match(/^\s+/)[0] : "  ";
+  const lines = editor.code.split("\n"), at = p.line - 1, next = lines.slice(at + 1).find(l => l.trim() && !/^\s*--/.test(l)), indent = next && /^\s+/.test(next) ? next.match(/^\s+/)[0] : "  ";
   lines.splice(at + 1, 0, `${indent}price : ${f.elements.unit.value} ${rate}`); editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild();
-  toast(`${p.name} priced: written into the code on line ${at + 2}`);
+  const shared = model.parts.filter(q => q !== p && q.line === p.line).map(q => q.name);
+  toast(`${p.name} priced: written into the code on line ${at + 2}${shared.length ? `, which also makes ${shared.join(", ")}: they are priced too` : ""}`);
 });
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
@@ -575,7 +576,7 @@ function pinGantt() { const p = $("#ganttBody .pinned"); if (p) p.setAttribute("
 $("#ganttBody").addEventListener("scroll", pinGantt, { passive: true });
 function toggleGantt(open = $("#gantt").hidden) {
   if (open && !sched) return;
-  if (!open && $("#plan").hidden) { clearInterval(planAt.timer); planAt.timer = 0; }
+  if (!open && $("#plan").hidden) { clearInterval(planAt.timer); planAt.timer = 0; planAt.shown = ""; planAt.critical = false; view.showBoxes(null); }
   $("#gantt").hidden = !open; $("#viewPane").classList.toggle("gantting", open); $("#vGantt") && $("#vGantt").setAttribute("aria-pressed", open);
   planApply(); if (open) { drawGantt(); const g = gantt.last; if (g) { $("#ganttBody").scrollLeft = Math.max(0, g.x(sched.first) - (phone() ? 170 : 360) - 2 * gantt.dayWidth); pinGantt(); } }
   view.resize();
