@@ -467,3 +467,7 @@ body:not(.playing) .playMark{display:none}
 /* lo-fi: a faint, still film grain over the view (the Summer look) */
 #viewPane.grain #vp::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.09;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 #arReal{position:absolute;left:50%;top:calc(44px + env(safe-area-inset-top));transform:translateX(-50%);height:38px;padding:0 16px;border-radius:19px;border:0;background:#fff;color:#111;font:700 13.5px var(--sans);box-shadow:0 4px 14px #0005;pointer-events:auto}
+.pathMark{position:absolute;left:0;top:0;z-index:5;width:0;height:0;pointer-events:none}.pathMark[hidden]{display:none}
+.pathMark i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font:800 13px/26px var(--sans);text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff,0 3px 10px #0004}
+.pathMark span{position:absolute;left:17px;top:-10px;white-space:nowrap;padding:2px 8px;border-radius:10px;background:#fffffff0;color:#1a1a1a;font:700 11px/16px var(--sans);box-shadow:0 2px 8px #0002}
+@media (max-width:900px){.pathMark span{display:none}}

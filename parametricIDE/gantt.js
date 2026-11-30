@@ -20,7 +20,7 @@ export function byArea(pl) {
   return out;
 }
 export function buildOrder(pl) {
-  const rows = pl.rows.map(p => ({ kind: "package", ...p })), gates = pl.gates.map(g => ({ kind: "gate", ...g, start: g.by, finish: g.by }));
+  const rows = pl.rows.map(p => ({ kind: "package", ...p })), gates = pl.gates.map(g => ({ ...g, constraint: g.kind || "constraint", kind: "gate", start: g.by, finish: g.by }));   // a gate's own kind (permit, …) is kept as constraint
   return [...rows, ...gates].sort((a, b) => a.start - b.start || (a.kind === "gate" ? -1 : 1) || a.finish - b.finish || a.name.localeCompare(b.name));
 }
 

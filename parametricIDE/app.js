@@ -459,6 +459,15 @@ function planApply() {
     shown.push({ min: [0, 1, 2].map(i => Math.min(...parts.map(b => b.min.getComponent(i)))), max: [0, 1, 2].map(i => Math.max(...parts.map(b => b.max.getComponent(i)))), fill, colour: areaColour(p.area), critical: p.critical, name: p.name });
   }
   view.showProgress(boxes ? shown : null); planApply.boxes = shown;
+  // the path of construction: the work areas in the order their work starts, each outlined on the ground
+  if (on && planAt.path) {
+    const areas = [...new Set(sched.rows.slice().sort((a, b) => a.start - b.start).map(r => r.area))], list = [];
+    for (const area of areas) {
+      const parts = sched.rows.filter(r => r.area === area).flatMap(r => r.installs).map(c => view.boxOf("c:" + c)).filter(b => b && !b.isEmpty());
+      if (parts.length) list.push({ label: area, colour: areaColour(area), min: [0, 1, 2].map(i => Math.min(...parts.map(b => b.min.getComponent(i)))), max: [0, 1, 2].map(i => Math.max(...parts.map(b => b.max.getComponent(i)))) });
+    }
+    view.showPath(list); planApply.path = list;
+  } else { view.showPath(null); planApply.path = []; }
   if (on && !boxes) for (const p of sched.rows) {
     const st = standing(sched, p.name, planAt.day, planAt.real);
     for (const c of p.installs) {
@@ -656,6 +665,7 @@ $("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched, packageCosts())], {
 $("#ganttClose").onclick = () => toggleGantt(false);
 $("#ganttPlay").onclick = () => planPlay();
 $("#ganttLook").onclick = e => { const b = e.target.closest("[data-look]"); if (!b) return; planAt.look = b.dataset.look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x === b); planApply(); };
+$("#ganttPath").onclick = () => { planAt.path = !planAt.path; $("#ganttPath").classList.toggle("on", planAt.path); $("#ganttPath").setAttribute("aria-pressed", planAt.path); planApply(); };
 $("#ganttGroup").onclick = () => { gantt.grouped = !gantt.grouped; $("#ganttGroup").setAttribute("aria-pressed", gantt.grouped); $("#ganttGroup").classList.toggle("on", gantt.grouped); drawGantt(); };
 // stand on the site, seen from behind, and run the days from the first: the building goes up around you
 $("#ganttWatch").onclick = () => {
@@ -1942,7 +1952,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

@@ -243,7 +243,7 @@ export class Viewport {
     const s = Math.min(96, Math.max(64, this.w * 0.09)); r.clearDepth(); r.setViewport((this.inset || 0) + 6, 30, s, s);
     this.triCam.position.copy(this.camera.position).sub(this.controls.target).normalize().multiplyScalar(4); this.triCam.up.copy(this.camera.up); this.triCam.lookAt(0, 0, 0);
     r.render(this.triScene, this.triCam);
-    this._placeDims(); if (this.playMarks && this.playMarks.length) this._placePlayMarks();
+    this._placeDims(); if (this.playMarks && this.playMarks.length) this._placePlayMarks(); if (this.pathEls && this.pathEls.length) this._placePath();
     if (this.cogEl && this.cogG) { const p = this.cogG.position.clone().project(this.camera); this.cogEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-180%)`; }
     if (this.measureEl) { const p = this.measureAt.clone().project(this.camera); this.measureEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-140%)`; }
   }
@@ -554,6 +554,28 @@ export class Viewport {
       }
     }
     this.scene.add(this.progress);
+  }
+  // the path of construction (AWP): each work area's footprint outlined on the ground and numbered in the order it is
+  // built, joined by a path from one to the next. list: [{ label, min, max, colour }] in order; null clears it.
+  showPath(list) {
+    if (this.pathG) { this.scene.remove(this.pathG); this.pathG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.pathG = null; }
+    for (const el of this.pathEls || []) el.remove(); this.pathEls = [];
+    if (!list || !list.length) return;
+    const g = this.pathG = new THREE.Group(), floor = Math.min(...list.map(b => b.min[1])) + 2, centres = [];
+    for (const b of list) {
+      const c = new THREE.Color(b.colour || "#2f8fd8"), w = b.max[0] - b.min[0], d = b.max[2] - b.min[2];
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.28, depthWrite: false }));
+      pad.rotation.x = -Math.PI / 2; pad.position.set(b.min[0] + w / 2, floor, b.min[2] + d / 2); g.add(pad);
+      const ring = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, 1, d)), new THREE.LineBasicMaterial({ color: c })); ring.position.copy(pad.position); g.add(ring);
+      centres.push(new THREE.Vector3(pad.position.x, b.max[1] + Math.max(200, (b.max[1] - b.min[1]) * 0.08), pad.position.z));
+      const el = document.createElement("div"); el.className = "pathMark"; el.innerHTML = `<i>${list.indexOf(b) + 1}</i><span></span>`; el.querySelector("span").textContent = b.label; el.style.setProperty("--c", b.colour || "#2f8fd8");
+      this.el.parentElement.appendChild(el); this.pathEls.push(el); el.at = centres[centres.length - 1];
+    }
+    if (centres.length > 1) { const curve = new THREE.CatmullRomCurve3(centres), line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(centres.length * 24)), new THREE.LineDashedMaterial({ color: 0x1a1a1a, dashSize: this.radius() / 30, gapSize: this.radius() / 50 })); line.computeLineDistances(); g.add(line); }
+    this.scene.add(g);
+  }
+  _placePath() {
+    for (const el of this.pathEls || []) { const p = el.at.clone().project(this.eye()); el.hidden = p.z > 1; el.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px)`; }
   }
   showCoG(point) {
     if (this.cogG) { this.scene.remove(this.cogG); this.cogG.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.cogG = null; }
