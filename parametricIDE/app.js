@@ -762,7 +762,7 @@ function playMode(on = !playing) {
   playing = on; tweens.clear(); held.clear(); taken.clear(); heard = []; playStart = performance.now();
   counters = Object.fromEntries((model.assembly.counters || []).map(c => [c.name, c.start]));
   document.body.classList.toggle("playing", playing); $("#vPlay").setAttribute("aria-pressed", playing); view.setPlayable(playing ? clickables() : null, playLabels());
-  if (playing) { playNote.open = !store.get("pide.played." + doc.id, false); store.set("pide.played." + doc.id, true); $("#vPlay").classList.remove("invite"); select(null); if (animating) animate(animating); if (motions().length) play(true); }
+  if (playing) { playNote.open = !phone() && !store.get("pide.played." + doc.id, false); store.set("pide.played." + doc.id, true); $("#vPlay").classList.remove("invite"); select(null); if (animating) animate(animating); if (motions().length) play(true); }
   else { jointValues = {}; rewind(); }   // the joints go back to what the code says
   playNote(); statusBar();
 }
@@ -775,7 +775,8 @@ function playNote() {
   // what can be done, in words: each key and what it does, each part to click, and what happens by itself
   const said = [...keys.map(k => `<li><kbd>${esc(label(k))}</kbd> ${esc(keyTitle(k))}</li>`), ...events().filter(e => e.on === "click").map(e => `<li><b>${esc(e.component.replace(/<\d+>$/, ""))}</b> (click) ${esc(eventText(e))}</li>`), ...events().filter(e => e.on === "when").map(e => `<li><i>${esc(e.code)}</i>, by itself: ${esc(eventText(e))}</li>`)];
   note.classList.toggle("open", !!playNote.open);
-  note.innerHTML = `<b>Playing</b>${clicks ? `<span>click the glowing ${named.length === 1 ? "part" : "parts"}</span>` : ""}${keys.map(k => `<button data-key="${esc(k)}" title="${esc(label(k))}: ${esc(keyTitle(k))}">${esc(label(k))}</button>`).join("")}${said.length ? `<button id="playHow" aria-expanded="${!!playNote.open}">${playNote.open ? "Less" : "How to play"}</button>` : ""}${Object.entries(counters).map(([n, v]) => `<span>${esc(n)} <b>${fmt(v, 2)}</b></span>`).join("")}<button id="playStop" title="Stop (Esc)">Stop</button>${said.length && playNote.open ? `<ul class="howto">${said.join("")}</ul>` : ""}`;
+  const small = phone(), tries = events().length;
+  note.innerHTML = `<b>Playing</b>${clicks ? `<span>${small ? `${tries} to try` : `click the glowing ${named.length === 1 ? "part" : "parts"}`}</span>` : ""}${keys.map(k => `<button data-key="${esc(k)}" title="${esc(label(k))}: ${esc(keyTitle(k))}">${esc(label(k))}</button>`).join("")}${said.length ? `<button id="playHow" aria-expanded="${!!playNote.open}">${playNote.open ? "Less" : "How to play"}</button>` : ""}${Object.entries(counters).map(([n, v]) => `<span>${esc(n)} <b>${fmt(v, 2)}</b></span>`).join("")}<button id="playStop" title="Stop (Esc)">Stop</button>${said.length && playNote.open ? `<ul class="howto">${said.join("")}</ul>` : ""}`;
 }
 
 // ---- motion written in the model (the word animate): every driven joint follows one clock. Each frame the joints take

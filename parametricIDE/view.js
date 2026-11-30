@@ -683,13 +683,16 @@ export class Viewport {
     }
   }
   _placePlayMarks() {
+    const placed = [];
     for (const el of this.playMarks || []) {
       const b = this.bodies.find(x => x.key === el.dataset.key); if (!b) { el.hidden = true; continue; }
       b.obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(b.shell); if (bb.isEmpty()) { el.hidden = true; continue; }
       const p = bb.getCenter(new THREE.Vector3()).project(this.eye()); el.hidden = p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05;
       el.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px)`;
-      // walking, only what is near says its name; further off it is a dot, so a street of doors does not become a pile of labels
-      if (this.walk) el.classList.toggle("far", bb.distanceToPoint(this.walk.cam.position) > 7000 * this.walk.scale);
+      // a name only where it has room: on a phone, far off while walking, or where another name already stands, a dot
+      const sx = (p.x + 1) / 2 * this.w, sy = (1 - p.y) / 2 * this.h, crowded = placed.some(q => Math.abs(q[0] - sx) < 120 && Math.abs(q[1] - sy) < 26);
+      const far = this.w < 600 || crowded || (this.walk && bb.distanceToPoint(this.walk.cam.position) > 7000 * this.walk.scale);
+      el.classList.toggle("far", !!far); if (!far && !el.hidden) placed.push([sx, sy]);
     }
   }
   _breathe(now) {
