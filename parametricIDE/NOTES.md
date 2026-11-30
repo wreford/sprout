@@ -144,6 +144,8 @@ garden. Canadian spellings stay: colour, metre, centre, behaviour, storey.
   the plan) and the chart says how many.
 - A baseline (Estimate panel): keep the estimate as the budget; every line and the total then show how far they have
   moved since, in red up and green down. Kept per model in the browser.
+- Crews: a package can say `crew : "framers", crew-size : 6`; the Gantt then shows the people on site each working
+  day, stacked crew by crew, the most at once, and how many on the day shown (ACE: sequence and capacity in one graph).
 - Earned value: with prices and a schedule, the S-curve also draws the work earned (each package's budget times its
   recorded progress) up to the day shown, and says SPI (earned over planned): behind, on plan or ahead.
 - Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,

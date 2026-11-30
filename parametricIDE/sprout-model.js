@@ -137,7 +137,9 @@ explode : [component by | [explode : component, by : by]]
 -- day it is planned to start and to finish (dates are written 2027-03-01), what it installs, and what must be done
 -- before it (packages and gates). started and finished are the days it really did, filled in as they happen. room
 -- is how far round what it installs the crew needs to work, in mm.
-package : [area start finish installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false construction-package : false | [package : area, start : start, finish : finish, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest, construction-package : construction-package]]
+package : [area start finish installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false construction-package : false crew : false crew-size : 1 | [package : area, start : start, finish : finish, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest, construction-package : construction-package, crew : crew, crew-size : crew-size]]
+-- crew names the trade that does it ("framers") and crew-size how many are on site each working day; the Gantt then
+-- shows the people on site day by day, crew by crew
 -- In AWP terms a package is an installation work package (IWP): one crew's week or two of work. Its area is the
 -- construction work area (CWA) it is in, and construction-package names the construction work package (CWP), one
 -- discipline's scope in that area, that it belongs to: construction-package : "CWP-2.1 structure".
@@ -607,6 +609,7 @@ export function buildSprout(src, api0) {
             p.after = p.links.map(l => l.name);
             for (const k of ["fastest", "slowest"]) { const x = field(v, k); p[k] = typeof x === "number" && x > 0 ? x : null; }
             const cwp = field(v, "construction-package"); p.cwp = typeof cwp === "string" && cwp ? cwp : null;
+            const crew = field(v, "crew"), size = field(v, "crew-size"); p.crew = typeof crew === "string" && crew ? crew : null; p.crewSize = typeof size === "number" && size > 0 ? size : 1;
             if (p.finish < p.start) throw new Error("a package finishes on or after the day it starts");
             if (p.finished !== null && p.started === null) throw new Error("a package that has finished has started: give it started too");
             workOf.set(v, code); A.packages.push(p);
