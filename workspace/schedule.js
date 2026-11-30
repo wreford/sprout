@@ -67,27 +67,43 @@ export function planPanel(ps) {
 
 // the Gantt. Rows by project (grouped when there are several), bars from start to finish with the work done filled in,
 // the baseline as a line under each bar, the logic as arrows, milestones as diamonds, today as a line.
-const ZOOM = { weeks: 26, months: 7, quarters: 2.4, years: 0.7 };
-export const gstate = { zoom: null, group: true };
+const ZOOM = { weeks: 26, months: 7, quarters: 2.4, years: 0.7 }, LA = 21, LAW = 1260;
+export const gstate = { zoom: "lookahead", group: true };
+// where a day sits across the chart. Linear zooms: a fixed width a day. The look-ahead: three equal thirds, everything
+// before today (on a log scale: the nearer today, the wider), the next three weeks (day by day), everything after (log)
+export function scaleOf(mode, t0, t1, ppd) {
+  if (mode !== "lookahead") return { X: d => (d - t0) * ppd, W: Math.round((t1 - t0) * ppd) };
+  const main = typeof document !== "undefined" && document.querySelector("#main"), fit = main ? main.clientWidth - (main.clientWidth < 700 ? 150 : 330) : LAW, LW = Math.max(570, Math.min(1800, fit));   // the thirds fill the width there is
+  const third = LW / 3, T = today, A = T + LA, lp = Math.log(1 + Math.max(1, T - t0)), lf = Math.log(1 + Math.max(1, t1 - A));
+  return { W: Math.round(LW), third, X: d => d <= T ? third * (1 - Math.log(1 + Math.max(0, T - d)) / lp) : d <= A ? third + (d - T) / LA * third : 2 * third + third * Math.min(1, Math.log(1 + (d - A)) / lf) };
+}
 export function gantt(acts, { from, to, mini = false, zoom } = {}) {
   if (!acts.length) return `<p class="mut">No activities.</p>`;
-  const t0 = from != null ? from : Math.min(...acts.map(a => dayOf(a.bstart || a.start), today)) - 7, t1 = to != null ? to : Math.max(...acts.map(a => dayOf(a.finish))) + 14;
+  const t0 = from != null ? from : Math.min(...acts.map(a => dayOf(a.bstart || a.start), today)) - 7, t1 = to != null ? to : Math.max(...acts.map(a => dayOf(a.finish)), today + LA) + 14;
   const near = acts.filter(a => a.pct < 100 && dayOf(a.start) <= today + 60 && dayOf(a.finish) >= today - 30 && dayOf(a.finish) - dayOf(a.start) < 90).length >= 3;
-  const span = t1 - t0, z = mini ? null : (zoom || gstate.zoom || (span < 120 || near ? "weeks" : span < 500 ? "months" : span < 1500 ? "quarters" : "years")), ppd = mini ? null : ZOOM[z];
-  const W = mini ? 1000 : Math.round(span * ppd), x = d => mini ? (d - t0) / span * 100 + "%" : Math.round((d - t0) * ppd) + "px", w = (a, b) => mini ? Math.max(0.4, (b - a + 1) / span * 100) + "%" : Math.max(3, Math.round((b - a + 1) * ppd)) + "px";
+  const span = t1 - t0, z = mini ? null : (zoom || gstate.zoom || (span < 120 || near ? "weeks" : span < 500 ? "months" : span < 1500 ? "quarters" : "years")), ppd = mini ? null : ZOOM[z] || null, la = z === "lookahead";
+  const sc = mini ? null : scaleOf(z, t0, t1, ppd), W = mini ? 1000 : sc.W, X = d => mini ? (d - t0) / span * 100 : Math.round(sc.X(d));
+  const x = d => mini ? X(d) + "%" : X(d) + "px", w = (a, b) => mini ? Math.max(0.4, (b - a + 1) / span * 100) + "%" : Math.max(3, X(b + 1) - X(a)) + "px";
   const projs = [...new Set(acts.map(a => a.project))], grouped = !mini && gstate.group && projs.length > 1, rows = [];
   for (const p of projs) { if (grouped) rows.push({ head: p }); for (const a of acts.filter(q => q.project === p).sort((a, b) => a.start.localeCompare(b.start) || a.finish.localeCompare(b.finish))) rows.push({ a }); }
-  const RH = mini ? 26 : 32, ticks = []; { const d0 = new Date(t0 * 864e5); let m = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1) / 864e5; while (m <= t1) { const dt = new Date(m * 864e5); if (m >= t0) ticks.push([m, dt]); m = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + (z === "years" ? 12 : z === "quarters" ? 3 : 1), 1) / 864e5; } }
+  const RH = mini ? 26 : 32;
+  // the ticks: month starts (years when zoomed far out); in the look-ahead, every Monday of the three weeks and the
+  // months and years either side, labelled only where there's room
+  let ticks = []; { const d0 = new Date(t0 * 864e5); let m = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth(), 1) / 864e5; while (m <= t1) { const dt = new Date(m * 864e5); if (m >= t0) ticks.push([m, fmonth(dt), "m"]); m = Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + (z === "years" ? 12 : z === "quarters" ? 3 : 1), 1) / 864e5; } }
+  if (la) { const mon = today + ((8 - new Date(today * 864e5).getUTCDay()) % 7); ticks = [...ticks.filter(([d]) => d < today || d > today + LA), [today, "today", "t"], ...[0, 7, 14, 21].map(k => mon + k).filter(d => d > today && d <= today + LA).map(d => [d, dshort(iso(d)), "w"])].sort((p, q) => p[0] - q[0]); }
+  let lastX = -1e9; const labelled = mini ? [] : ticks.filter(([d, , k]) => { const px = X(d); if (k === "t" || px - lastX >= 72) { lastX = px; return true; } return false; });
   const weekTicks = !mini && z === "weeks" ? Array.from({ length: Math.ceil(span / 7) + 1 }, (_, i) => t0 + ((8 - new Date(t0 * 864e5).getUTCDay()) % 7) + i * 7).filter(d => d <= t1) : [];
   const yOf = new Map(); rows.forEach((r, i) => r.a && yOf.set(r.a.id, i * RH + RH / 2));
   const preds = a => [...String(a.after || "").split(/,\s*/).filter(Boolean).map(p => [p, "fs"]), ...String(a.with || "").split(/,\s*/).filter(Boolean).map(p => [p, "ss"])];
   const arrows = mini ? "" : acts.flatMap(a => preds(a).map(([pid, kind]) => { const p = acts.find(q => q.id === pid); if (!p || !yOf.has(pid)) return "";
-    const px1 = Math.round(((kind === "ss" ? dayOf(p.start) : dayOf(p.finish) + 1) - t0) * ppd), px2 = Math.round((dayOf(a.start) - t0) * ppd), y1 = yOf.get(pid), y2 = yOf.get(a.id), mid = Math.max(px1 + 6, Math.min(px2 - 6, px1 + 10));
+    const px1 = X(kind === "ss" ? dayOf(p.start) : dayOf(p.finish) + 1), px2 = X(dayOf(a.start)), y1 = yOf.get(pid), y2 = yOf.get(a.id), mid = Math.max(px1 + 6, Math.min(px2 - 6, px1 + 10));
     return `<path d="M${px1} ${y1} H${mid} V${y2} H${px2 - 2}" class="${a.critical && p.critical ? "crit" : ""}${kind === "ss" ? " ss" : ""}" marker-end="url(#ga)"/>`; })).join("");
-  return `<div class="gantt2${mini ? " mini" : ""}"><div class="glabels">${mini ? "" : `<div class="gh">Activity</div>`}${rows.map(r => r.head ? `<div class="grow head">${esc((db.projects.find(p => p.id === r.head) || {}).title || r.head)}</div>` : `<div class="grow${r.a.critical ? " crit" : ""}"><a href="#/schedule/${encodeURIComponent(r.a.id)}" title="${esc(r.a.id)}">${esc(r.a.name)}</a>${!mini && waitingOn(r.a.id).length && r.a.pct < 100 ? `<span class="held" title="Waiting on ${waitingOn(r.a.id).length}">⚠ ${waitingOn(r.a.id).length}</span>` : ""}</div>`).join("")}</div>
-    <div class="gscroll"${mini ? "" : ` data-today="${Math.max(0, Math.round((today - 14 - t0) * ppd))}"`}><div class="gcanvas" style="width:${mini ? "100%" : W + "px"}" data-t0="${t0}" data-ppd="${ppd || ""}">
-      ${mini ? "" : `<div class="gh">${ticks.map(([m, dt]) => `<span style="left:${x(m)}">${fmonth(dt)}</span>`).join("")}${weekTicks.map(d => `<i style="left:${x(d)}" class="wk"></i>`).join("")}</div>`}
-      <div class="gbody" style="height:${rows.length * RH}px">${ticks.map(([m]) => `<i class="vl" style="left:${x(m)}"></i>`).join("")}
+  const zones = la ? `<i class="gzone past" style="left:0;width:${sc.third}px"></i><i class="gzone ahead" style="left:${sc.third}px;width:${sc.third}px"></i><i class="gzone after" style="left:${2 * sc.third}px;width:${sc.third}px"></i>` : "";
+  return `<div class="gantt2${mini ? " mini" : ""}${la ? " la" : ""}"><div class="glabels">${mini ? "" : `<div class="gh">Activity</div>${la ? `<div class="gh zl">&nbsp;</div>` : ""}`}${rows.map(r => r.head ? `<div class="grow head">${esc((db.projects.find(p => p.id === r.head) || {}).title || r.head)}</div>` : `<div class="grow${r.a.critical ? " crit" : ""}"><a href="#/schedule/${encodeURIComponent(r.a.id)}" title="${esc(r.a.id)}">${esc(r.a.name)}</a>${!mini && waitingOn(r.a.id).length && r.a.pct < 100 ? `<span class="held" title="Waiting on ${waitingOn(r.a.id).length}">⚠ ${waitingOn(r.a.id).length}</span>` : ""}</div>`).join("")}</div>
+    <div class="gscroll"${mini || la ? "" : ` data-today="${Math.max(0, X(today - 14))}"`}><div class="gcanvas" style="width:${mini ? "100%" : W + "px"}" data-mode="${z || ""}" data-t0="${t0}" data-t1="${t1}" data-ppd="${ppd || ""}">
+      ${mini ? "" : `<div class="gh">${labelled.map(([d, l, k]) => `<span class="${k}" style="left:${x(d)}">${esc(l)}</span>`).join("")}${weekTicks.map(d => `<i style="left:${x(d)}" class="wk"></i>`).join("")}</div>`}
+      ${la ? `<div class="gh zl"><span style="left:0;width:${sc.third}px">Everything before today <small>(log scale)</small></span><span class="ahead" style="left:${sc.third}px;width:${sc.third}px">The next three weeks</span><span style="left:${2 * sc.third}px;width:${sc.third}px">Everything after <small>(log scale)</small></span></div>` : ""}
+      <div class="gbody" style="height:${rows.length * RH}px">${zones}${ticks.map(([d]) => `<i class="vl" style="left:${x(d)}"></i>`).join("")}
         ${today >= t0 && today <= t1 ? `<i class="now" style="left:${x(today)}" title="Today, ${dlong(TODAY)}"></i>` : ""}
         ${mini ? "" : `<svg class="glinks" width="${W}" height="${rows.length * RH}"><defs><marker id="ga" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8z"/></marker></defs>${arrows}</svg>`}
         ${rows.map((r, i) => { if (r.head) return `<div class="gband" style="top:${i * RH}px;height:${RH}px"></div>`; const a = r.a, s = dayOf(a.start), f = dayOf(a.finish), bs = dayOf(a.bstart || a.start), bf = dayOf(a.bfinish || a.finish), sl = slip(a), held = a.pct < 100 && waitingOn(a.id).length, top = i * RH;
@@ -96,24 +112,26 @@ export function gantt(acts, { from, to, mini = false, zoom } = {}) {
           return (!mini && (bs !== s || bf !== f) ? `<i class="gbase" style="left:${x(bs)};width:${w(bs, bf)};top:${top + RH - 7}px" title="Baseline: ${dshort(a.bstart)} to ${dshort(a.bfinish)}"></i>` : "") +
             (isMilestone(a) ? `<a class="gms${cls}" href="#/schedule/${encodeURIComponent(a.id)}" data-bar="${esc(a.id)}" style="left:${x(s)};top:${top + RH / 2 - 7}px" title="${esc(tip)}"></a>` :
             `<a class="gbar${cls}" href="#/schedule/${encodeURIComponent(a.id)}" data-bar="${esc(a.id)}" style="left:${x(s)};width:${w(s, f)};top:${top + (mini ? 5 : 7)}px;height:${RH - (mini ? 10 : 16)}px" title="${esc(tip)}"><i style="width:${Math.min(100, a.pct || 0)}%"></i>${mini ? "" : `<span>${esc(a.name)}</span>`}</a>`) +
-            (!mini && sl > 0 ? `<small class="gslip" style="left:calc(${x(f)} + ${isMilestone(a) ? 12 : Math.round((1) * ppd) + 4}px);top:${top + 8}px">+${sl}d</small>` : ""); }).join("")}</div></div></div></div>`;
+            (!mini && sl > 0 ? `<small class="gslip" style="left:${isMilestone(a) ? X(s) + 12 : X(f + 1) + 4}px;top:${top + 8}px">+${sl}d</small>` : ""); }).join("")}</div></div></div></div>`;
 }
-// dragging a bar moves the activity (both dates, the same length); a click opens it
+// dragging a bar moves the activity (both dates, the same length), by the days under the pointer on whichever scale
+// is showing; a click opens it
 export function wireGantt(host) {
-  const g = host.querySelector(".gantt2:not(.mini) .gcanvas"); if (!g) return; const ppd = +g.dataset.ppd; let d = null;
-  const sc = g.parentElement; if (sc.dataset.today && sc.scrollWidth > sc.clientWidth) sc.scrollLeft = +sc.dataset.today;   // open on today: the plan from here
-  g.addEventListener("pointerdown", e => { const b = e.target.closest("[data-bar]"); if (!b || e.button !== 0) return; d = { b, id: b.dataset.bar, x: e.clientX, left: parseFloat(b.style.left), moved: 0 }; b.setPointerCapture(e.pointerId); });
-  g.addEventListener("pointermove", e => { if (!d) return; const dx = e.clientX - d.x, days = Math.round(dx / ppd); if (Math.abs(dx) > 4) d.moved = days || d.moved || 0.5; d.b.style.left = (d.left + days * ppd) + "px"; d.b.classList.add("dragging"); d.days = days; });
+  const g = host.querySelector(".gantt2:not(.mini) .gcanvas"); if (!g) return; let d = null;
+  const t0 = +g.dataset.t0, t1 = +g.dataset.t1, sc = scaleOf(g.dataset.mode, t0, t1, +g.dataset.ppd), dayAt = px => { let best = t0, bd = Infinity; for (let k = t0; k <= t1; k++) { const e = Math.abs(sc.X(k) - px); if (e < bd) { bd = e; best = k; } } return best; };
+  const scr = g.parentElement; if (scr.dataset.today && scr.scrollWidth > scr.clientWidth) scr.scrollLeft = +scr.dataset.today;   // open on today: the plan from here
+  g.addEventListener("pointerdown", e => { const b = e.target.closest("[data-bar]"); if (!b || e.button !== 0) return; const a = rec(b.dataset.bar).r; d = { b, id: b.dataset.bar, x: e.clientX, left: parseFloat(b.style.left), s: dayOf(a.start), moved: 0 }; b.setPointerCapture(e.pointerId); });
+  g.addEventListener("pointermove", e => { if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) < 4) return; const days = dayAt(sc.X(d.s) + dx) - d.s; d.moved = 1; d.days = days; d.b.style.left = Math.round(sc.X(d.s + days)) + "px"; d.b.classList.add("dragging"); });
   g.addEventListener("pointerup", e => { if (!d) return; const { id, days, moved } = d; d.b.classList.remove("dragging"); d = null; if (!moved) return; e.preventDefault();
     const a = rec(id).r; if (days && a.xtrud) { toast("These dates come from Xtrůd's model: move them there or in the planning room", ["Plan it", () => open("../parametricIDE/#plan-compound", "taskiap-plan")]); window.dispatchEvent(new Event("hashchange")); return; }
-    if (days) updateMany(id, { start: iso(dayOf(a.start) + days), finish: iso(dayOf(a.finish) + days) }, `Moved ${days > 0 ? "later" : "earlier"} by ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} on the Gantt: ${dshort(a.start)}–${dshort(a.finish)} → ${dshort(iso(dayOf(a.start) + days))}–${dshort(iso(dayOf(a.finish) + days))}`);
+    if (days) updateMany(id, { start: iso(dayOf(a.start) + days), finish: iso(dayOf(a.finish) + days) }, `Moved ${days > 0 ? "later" : "earlier"} by ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} on the Gantt: ${dshort(a.start)}–${dshort(a.finish)} → ${dshort(iso(dayOf(a.start) + days))}–${dshort(iso(dayOf(a.finish) + days))}`); else window.dispatchEvent(new Event("hashchange"));
     host.dataset.justDragged = "1"; setTimeout(() => delete host.dataset.justDragged, 50); });
   g.addEventListener("click", e => { if (host.dataset.justDragged && e.target.closest("[data-bar]")) e.preventDefault(); }, true);
 }
 // the Schedule's toolbar and chart
 export function ganttView(rows) {
   const z = gstate.zoom || "auto";
-  return `<div class="gtools"><span class="seg" role="group" aria-label="Zoom">${["auto", "weeks", "months", "quarters", "years"].map(k => `<button data-gz="${k}" class="${z === k ? "on" : ""}" aria-pressed="${z === k}">${k === "auto" ? "Auto" : k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</span>
+  return `<div class="gtools"><span class="seg" role="group" aria-label="Scale">${[["lookahead", "Look-ahead"], ["auto", "Fit"], ["weeks", "Weeks"], ["months", "Months"], ["quarters", "Quarters"], ["years", "Years"]].map(([k, l]) => `<button data-gz="${k}" class="${z === k ? "on" : ""}" aria-pressed="${z === k}"${k === "lookahead" ? ' title="The next three weeks take a third of the width; everything before and after share the rest, on a log scale"' : ""}>${l}</button>`).join("")}</span>
     <label class="opt"><input type="checkbox" data-gg${gstate.group ? " checked" : ""}> By project</label>
     <span class="key"><i class="kb crit"></i>critical</span><span class="key"><i class="kb"></i>has float</span><span class="key"><i class="kb base"></i>baseline</span><span class="key"><b class="late">+3d</b> later than the baseline</span><span class="key">⚠ waiting on something</span></div>
     ${gantt(rows)}<p class="small mut">Drag a bar to move its dates (the logic is not re-run: arrows show what it waits for). Click a bar or a name to open the activity.</p>`;

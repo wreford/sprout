@@ -113,6 +113,9 @@ const TITLES = ["title", "name", "summary"];
 export const columnsOf = app => { const tk = (app.fields.find(f => TITLES.includes(f.k)) || {}).k, chosen = (prefs.cols || {})[app.id] || app.columns || app.fields.slice(0, 4).map(f => f.k);
   return [tk, ...chosen.filter(k => k !== tk)].filter(Boolean); };
 
+// the ways to see a list, shown as tabs at the top of it
+const VIEW_ICON = { gantt: "▬", list: "☰", board: "▥", calendar: "☷" }, VIEW_NOTE = { gantt: "the plan in time", list: "every record", board: "cards by status", calendar: "by date" };
+export function setView(appId, v) { (filters[appId] = filters[appId] || {}).view = v; }
 // ---------------------------------------------------------------- the register screen
 const filters = {};   // per app: { q, status, owner, kpi }
 export function header(app, extra = "") {
@@ -138,10 +141,11 @@ export function register(app, host, openId) {
   const views = [...(app.data === "activities" ? [["gantt", "Gantt"]] : []), ["list", "List"], ...(canBoard(app) ? [["board", "Board"]] : []), ...(DATES[app.data] ? [["calendar", "Calendar"]] : [])], want = F.view || (prefs.views || {})[app.id], view = views.some(v => v[0] === want) ? want : views[0][0];
   host.innerHTML = header(app, `<div class="headbtns"><button class="btn" data-act="csv">Export CSV</button><button class="btn main" data-act="new">New</button></div>`) + (kpis.length ? tiles(kpis.map((k, i) => [...k.slice(0, 3), null, (F.kpi === i ? "on " : "") + (k[4] || "")])) : "") +
     (app.heat ? heatmap(all) : "") +
+    (views.length > 1 ? `<nav class="viewtabs" aria-label="Ways to see ${esc(app.name.toLowerCase())}">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}"><i aria-hidden="true">${VIEW_ICON[v]}</i>${l}<small>${VIEW_NOTE[v]}</small></button>`).join("")}</nav>` : "") +
     `<div class="toolbar"><input type="search" placeholder="Search ${esc(app.name.toLowerCase())}" value="${esc(F.q || "")}" data-f="q" aria-label="Search">
       <select data-f="status" aria-label="Status"><option value="">Any status</option>${statuses.map(s => `<option${F.status === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>
       ${owners.length ? `<select data-f="owner" aria-label="Owner"><option value="">Anyone</option>${owners.map(s => `<option${F.owner === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
-      ${view === "list" ? picker : ""}${views.length > 1 ? `<span class="seg" role="group" aria-label="View">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}">${l}</button>`).join("")}</span>` : ""}
+      ${view === "list" ? picker : ""}
       <span class="count">${rows.length} of ${all.length}${F.kpi != null || F.status || F.owner || F.q || F.cell ? ` · <button class="linkish" data-act="clear">clear filters</button>` : ""}</span></div>` +
     (view === "gantt" ? ganttView(rows) : view === "board" ? board(app, rows) : view === "calendar" ? `<div class="calhost"></div>` : table(app, cols, rows));
   if (view === "gantt") wireGantt(host);
