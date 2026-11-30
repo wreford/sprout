@@ -570,5 +570,15 @@ ok("sum-by", val("[1, 2, 3] sum-by [x | x * 2]") === "12");
 ok("weighted-mean", val("[10, 20] weighted-mean [1, 3]") === "17.5");
 ok("interpolate", val("[[0, 0], [10, 100]] interpolate 2.5") === "25" && val("[[0, 0], [10, 100]] interpolate 20") === "100");
 ok("solve", val("[x | x * x] solve [2, from : 0, to : 10]").startsWith("1.41421") && val("[x | x * x] solve [-1, from : 0, to : 10]") === "false");
+// a program, or a cell of names that takes no input, is run from its slots: written once, the same answers in the same order
+{
+  ok("run from slots: a program's lines print in order, each once", JSON.stringify(run('a : "one" print\n"two" print\nb : a .. "!" print\n"three" print')) === '["one","two","one!","three"]');
+  ok("run from slots: each run is fresh", (() => { const p = S.load('n : rand [0, 1]\nn'); return p.run(S.BANG) !== p.run(S.BANG); })());
+  ok("run from slots: a run gives the last part, even with names after it", val("[a : 1, 2, b : 3] !") === "2" && val("[a : 1, b : 2] !") === "false");
+  ok("run from slots: a cell of names runs its names in order", JSON.stringify(run('m : [a : "a" print, b : [x | x], c : "c" print]\nm!')) === '["a","c"]');
+  ok("run from slots: left reaches a method that takes nothing", S.format(S.load("p : [w : 3, area : [left w * 2]]\nresult : p area").field("result")) === "6");
+  const js = S.load("f : [x | x + 1]\ng : [y | y * 2]").js;
+  ok("run from slots: a program's code is written once", (js.match(/\+1|ADD\(/g) || []).length === 1);
+}
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

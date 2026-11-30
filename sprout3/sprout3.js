@@ -43,12 +43,18 @@ const LITERAL_FORMS = [
   ["percent", /^-?\d+(\.\d+)?%/],
   ["word", /^'[a-z_][\w?!*+<>=\/-]*/i],
 ];
+// the same patterns, sticky, so each is tried where the word starts without copying the rest of the line; and the
+// characters each form can start with, so a plain word (most of them) tries two patterns, not nine
+const STICKY_LITERAL_FORMS = LITERAL_FORMS.map(([form, pattern]) => [form, new RegExp(pattern.source.slice(1), pattern.flags + "y")]);
+const LITERAL_STARTS = { url: /[a-z]/i, email: /[a-z0-9]/i, date: /\d/, time: /\d/, money: /[-$]/, pair: /[-\d]/, colour: /#/, percent: /[-\d]/, word: /'/ };
 function lexLiteral(line, at) {
-  const rest = line.slice(at);
-  for (const [form, pattern] of LITERAL_FORMS) {
-    const m = pattern.exec(rest); if (!m) continue;
-    const next = rest[m[0].length];
-    if (next !== undefined && !WORD_STOP_CHARS.includes(next) && !(next === "-" && rest[m[0].length + 1] === "-")) continue;
+  const first = line[at];
+  for (const [form, pattern] of STICKY_LITERAL_FORMS) {
+    if (!LITERAL_STARTS[form].test(first)) continue;
+    pattern.lastIndex = at;
+    const m = pattern.exec(line); if (!m) continue;
+    const end = at + m[0].length, next = line[end];
+    if (next !== undefined && !WORD_STOP_CHARS.includes(next) && !(next === "-" && line[end + 1] === "-")) continue;
     if (form === "percent") return { form, value: parseFloat(m[0]) / 100, length: m[0].length };
     return { form, text: form === "word" ? m[0].slice(1) : m[0], length: m[0].length };
   }
@@ -534,9 +540,16 @@ class CodeGen {
     const paramNames = cell.names.map((input, position) => activation + "_" + position);
     const runFrame = { names: new Map(), activation, itJS: activation + "_it", leftJS: activation + "_L", shape: shape, owner: !!ownerOfLeft, captured: new Map() };
     cell.names.forEach((input, position) => { runFrame.names.set(input.name, { type: "js", js: paramNames[position] }); if (input.pattern) this.bindPattern(runFrame.names, input.pattern, paramNames[position]); });
-    this.frames.push(runFrame);
-    const runBodyCode = this.withTemps(() => this.genRunBody(cell, runFrame, shapeNumber, true)), runBody = runBodyCode.decl + runBodyCode.body;
-    this.frames.pop();
+    // A cell that takes no input and is mostly names (the program itself, a module of cells) is run by working out
+    // its slots in order, the same steps in the same order: its code is written once, not once to run and again to
+    // read, which halved the code for every program and quartered it for a module inside one
+    const runFromSlots = !cell.names.length && cell.items.length > 0 && (cell.program || cell.items.every(item => item.type === "bind")) && !usesOwnInput(cell);
+    let runBody = "";
+    if (!runFromSlots) {
+      this.frames.push(runFrame);
+      const runBodyCode = this.withTemps(() => this.genRunBody(cell, runFrame, shapeNumber, true)); runBody = runBodyCode.decl + runBodyCode.body;
+      this.frames.pop();
+    }
     // slots: one lazy thunk per readable item. Every cell follows one rule (decision 75): its fields can be read.
     // In a cell that takes input, the body (its parts) runs on a send, and a binding that uses the input is a local of that run.
     let slotsJS = "null", captured;
@@ -571,7 +584,7 @@ class CodeGen {
       slotsJS = "(" + activation + ")=>[" + slotCodes.join(",") + "]";
     }
     if (takes || !captured) { const runCaptures = [...runFrame.captured.values()].map(r => this.referenceCode(r)); captured = captured ? [...new Set(captured.concat(runCaptures))] : runCaptures; }
-    const runJS = "(" + [activation + "_L", activation + "_it"].concat(paramNames).join(",") + ")=>{" + runBody + "}";
+    const runJS = runFromSlots ? "null" : "(" + [activation + "_L", activation + "_it"].concat(paramNames).join(",") + ")=>{" + runBody + "}";
     // a library may add a faster way to run this cell, worked out ahead (spork's kernel, decision 91)
     const fasterForm = LIBRARIES.cell ? LIBRARIES.cell(this, cell) : null;
     return "makeCell(SHAPES[" + shapeNumber + "]," + slotsJS + "," + runJS + ",[" + defaultMakers.join(",") + "],()=>[" + captured.join(",") + "]" + (fasterForm ? "," + fasterForm : "") + ")";
@@ -583,6 +596,18 @@ function mentions(node, names) {
   if (node.type === "word") return names.has(node.value);
   for (const key in node) { const value = node[key]; if (Array.isArray(value) ? value.some(x => mentions(x, names)) : (value && typeof value === "object" && mentions(value, names))) return true; }
   return false;
+}
+// does a cell read its own input (_ or right), outside the cells inside it, which have their own?
+function usesOwnInput(node) {
+  const walk = n => {
+    if (!n || typeof n !== "object") return false;
+    if (Array.isArray(n)) return n.some(walk);
+    if (n.type === "word") return n.value === "_" || n.value === "right";
+    if (n.type === "cell" && n !== node) return false;
+    for (const key in n) { const value = n[key]; if (value && typeof value === "object" && walk(value)) return true; }
+    return false;
+  };
+  return walk(node);
 }
 const OPERATOR_FUNCTION = { "+": "ADD", "-": "SUB", "*": "MUL", "/": "DIV", "%": "MOD", "<": "LT", ">": "GT", "<=": "LE", ">=": "GE", "=": "EQ", "!=": "NE", "..": "concat", "with": "withCell", "@": "partAt" };
 // a cell literal of fields only, none using a sibling field, _, left or right
@@ -654,7 +679,7 @@ function compile(src, globals) {
   if (LIBRARIES.prescan) LIBRARIES.prescan(gen, ast);
   gen.tempScopes.push([]);
   // a program runs its lines in order, each seeing the names above it, so it never takes the shortcut a record of values does
-  const code = gen.genCell({ type: "cell", names: [], items: ast, selfReferencing: true });
+  const code = gen.genCell({ type: "cell", names: [], items: ast, selfReferencing: true, program: true });
   const topTemps = gen.tempScopes.pop();
   // each body is compiled more than once (to run, and to read fields), so its speedNotes note is kept once
   const seenNotes = new Set(), speedNotes = gen.speedNotes.filter(note => { const key = note.line + " " + note.word + " " + note.fast; if (seenNotes.has(key)) return false; seenNotes.add(key); return true; });
@@ -742,6 +767,7 @@ class Cell {
   // runOneStep: one step; a call in tail position comes back as a TailCall for the loop above (stack stays flat)
   runOneStep(arg) {
     const shape = this.shape, nameCount = shape.names.length, left = this.left;
+    if (this.runCode === null) return this.runFromSlots();
     if (arg === BANG || arg === undefined) return nameCount ? this.call(this.defaults()) : this.runCode(left, false);
     if (nameCount === 0) return this.runCode(left, arg);
     if (nameCount === 1) return this.runCode(left, false, arg); // one name takes the whole value (decision 19)
@@ -755,6 +781,13 @@ class Cell {
       for (let j = partCount; j < nameCount; j++) if (!this.defaultMakers[j] && arg.field(shape.names[j]) === UNSET) lint("\"" + shape.names[j] + "\" was not given, so it is false");
     } else inputs[0] = arg;
     return this.call(inputs);
+  }
+  // a cell compiled without a run of its own (see genCell): a fresh activation works out every item in order, and the
+  // answer is the last part, as a run gives
+  runFromSlots() {
+    const activation = new Activation(this, EMPTY, false, this.left), shape = this.shape, parts = shape.partIndex;
+    for (let i = 0; i < shape.itemCount; i++) activation.get(i);
+    return parts.length ? activation.get(parts[parts.length - 1]) : false;
   }
   call(inputs) {
     const left = this.left;
