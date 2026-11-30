@@ -4,7 +4,7 @@
   <path d="M109 -28V68Q109 90 136 90M92 10H134"/>
   <path d="M160 0V100M160 52Q160 12 202 10"/>
   <path d="M226 0V54A36 36 0 0 0 298 54V0M298 52V100"/>
-  <circle cx="262" cy="-36" r="11" stroke-width="7" stroke="#ff4fa8"/>
+  <circle cx="262" cy="-36" r="11" stroke-width="7" stroke="#19c6dc"/>
   <circle cx="362" cy="50" r="40"/>
   <path d="M402 -48V100"/>
 </svg>

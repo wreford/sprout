@@ -8,6 +8,8 @@ const P = () => db.projects.find(p => p.id === ctx.project);   // the project in
 const health = h => `<span class="pill ${h === "good" ? "good" : h === "bad" ? "bad" : "warn"}">${h === "good" ? "on track" : h === "bad" ? "at risk" : "watch"}</span>`;
 // the projects in view, and whether the standard compound's model is part of what's in view
 const inView = () => { const c = ctx.project; return c === "ALL" ? db.projects : isPortfolio(c) ? db.projects.filter(p => p.portfolio === c) : db.projects.filter(p => p.id === c); };
+// a site-office project is paid for out of its host's budget: when both are in view, count the money once
+const countable = ps => ps.filter(p => !p.host || !ps.some(q => q.id === p.host));
 export const modelInView = () => ctx.project === "ALL" || portfolioOf(ctx.project) === "POC";
 const go = h => `href="#/${h}"`;
 const idlink = id => { const x = index.get(id); return x ? `<a href="#/${x.app}/${encodeURIComponent(id)}" title="${esc(titleOf(x.r))}">${esc(id)}</a>` : esc(id); };   // an id in a sentence
@@ -45,15 +47,15 @@ export function home(host) {
     tiles([["Budget", short$(p.budget), "approved"], ["Forecast", short$(p.forecast), `${p.forecast > p.budget ? "+" : ""}${short$(p.forecast - p.budget).replace("$-", "−$")} against budget`, null, p.forecast > p.budget ? "warn" : "good"], ["Finish", dshort(p.finish) + ", " + p.finish.slice(0, 4), p.portfolio === "POC" ? "removed and closed out" : "substantial completion"], ["Needs attention", String(attention.length), "below, most urgent first", null, attention.length ? "bad" : "good"]]) +
     `<div class="cols">${scope}${attentionPanel(attention)}</div>
     <div class="cols"><section class="panel"><h2>Next two weeks</h2>${list(soon.map(a => `<li>${chip(a.id)}<small>${dshort(a.start)}${a.start !== a.finish ? " to " + dshort(a.finish) : ""} · ${esc(a.owner)}${a.critical ? " · <b>critical</b>" : ""}</small></li>`), "Nothing starts.")}<a class="more" ${go("schedule")}>The schedule →</a>${own ? ` <a class="more" href="../parametricIDE/plan.html#site-offices" target="room">Plan it →</a>` : ""}</section>
-      ${lastMeeting()}${pf ? projectsPanel(db.projects.filter(q => q.portfolio === pf.id && q.id !== p.id), `The rest of ${pf.title}`) : ""}</div>${pf && pf.id === "POC" ? `<div class="cols">${sharedPanel(pf)}</div>` : ""}`;
+      ${lastMeeting()}${db.projects.some(q => q.host === p.id) ? projectsPanel(db.projects.filter(q => q.host === p.id), "Its site offices") : ""}${pf ? projectsPanel(db.projects.filter(q => q.portfolio === pf.id && q.id !== p.id), `The rest of ${pf.title}`) : ""}</div>${pf && pf.id === "POC" ? `<div class="cols">${sharedPanel(pf)}</div>` : ""}`;
   scopeOn(host);
 }
 // a portfolio, or everything: its projects, what they share, and what needs attention across them
 function portfolioHome(host) {
   const all = ctx.project === "ALL", pf = all ? null : db.portfolios.find(x => x.id === ctx.project), ps = inView(), attention = attentionOf();
-  const budget = ps.reduce((t, p) => t + p.budget, 0), forecast = ps.reduce((t, p) => t + p.forecast, 0);
+  const cs = countable(ps), budget = cs.reduce((t, p) => t + p.budget, 0), forecast = cs.reduce((t, p) => t + p.forecast, 0), twice = ps.length - cs.length;
   host.innerHTML = header({ name: all ? "Every portfolio" : pf.title, blurb: all ? "The company's two portfolios: its construction contracts, and the site offices they work from." : `${pf.purpose} Portfolio manager: ${pf.owner}.` }, `<div class="asof">As of ${dlong(D.TODAY)}<small>the demo's own date</small></div>`) +
-    tiles([["Projects", String(ps.length), `${ps.filter(p => p.phase !== "Closed").length} open`], ["Budget", short$(budget), "approved"], ["Forecast", short$(forecast), `${forecast > budget ? "+" : ""}${short$(forecast - budget).replace("$-", "−$")} against budget`, null, forecast > budget ? "warn" : "good"], ["Needs attention", String(attention.length), "across the projects", null, attention.length ? "bad" : "good"]]) +
+    tiles([["Projects", String(ps.length), `${ps.filter(p => p.phase !== "Closed").length} open`], ["Budget", short$(budget), twice ? `approved; ${twice} site-office projects counted in their hosts'` : "approved"], ["Forecast", short$(forecast), `${forecast > budget ? "+" : ""}${short$(forecast - budget).replace("$-", "−$")} against budget`, null, forecast > budget ? "warn" : "good"], ["Needs attention", String(attention.length), "across the projects", null, attention.length ? "bad" : "good"]]) +
     `<div class="cols">${!all && pf.id === "POC" ? `<section class="panel"><h2>The standard</h2>${scopeFigure()}<p class="small">Every compound starts from one model in Xtrůd (${idlink("DP-STD-SO")}), set to each site's crew, lot and lines. A requirement it fails at one site is fixed in the standard (${idlink("DEC-05")}).</p><a class="more" href="../parametricIDE/#compound" target="xtrud">The standard in Xtrůd →</a></section>` : ""}${attentionPanel(attention)}</div>
     <div class="cols">${(all ? db.portfolios : [pf]).map(x => projectsPanel(db.projects.filter(p => p.portfolio === x.id), all ? x.title : "Projects")).join("")}${!all ? sharedPanel(pf) : ""}${lastMeeting()}</div>`;
   scopeOn(host);
@@ -72,7 +74,7 @@ const svgLine = (series, { w = 520, h = 170, yfmt = v => v, labels = [] } = {}) 
 const bars = (rows, { fmt = v => v, max } = {}) => { const m = max || Math.max(1, ...rows.map(r => r[1])); return `<div class="hbars">${rows.map(([l, v, cls, href, said]) => `<a class="hb" ${href ? `href="${href}"` : ""} title="${esc(l)}"><span>${esc(l)}</span><i class="${cls || ""}" style="width:${Math.max(1, v / m * 100)}%"></i><b>${esc(said != null ? said : fmt(v))}</b></a>`).join("")}</div>`; };
 // earned value for what's in view: the project's own, or its projects' added month by month
 function evmInView() {
-  const by = {}; for (const p of inView()) for (const [m, pv, ev, ac] of D.evm[p.id] || []) { const x = by[m] = by[m] || [m, 0, 0, 0]; x[1] += pv; x[2] += ev; x[3] += ac; }
+  const by = {}; for (const p of countable(inView())) for (const [m, pv, ev, ac] of D.evm[p.id] || []) { const x = by[m] = by[m] || [m, 0, 0, 0]; x[1] += pv; x[2] += ev; x[3] += ac; }
   return Object.values(by).sort((a, b) => a[0].localeCompare(b[0]));
 }
 export function metrics(host) {
@@ -100,17 +102,17 @@ export function metrics(host) {
 // ---------------------------------------------------------------- the portfolio schedule: every project, one timeline
 const PCOL = ["#5b6cff", "#7c3aed", "#0d9488", "#d97706", "#db2777", "#0891b2", "#65a30d", "#9333ea", "#e11d48", "#475569", "#a16207"];   // a project's colour in the crew chart
 export function portfolio(host, openId) {
-  const ps = inView(), t0 = day("2025-07-01"), t1 = day("2035-01-01"), W = 1000, x = d => (day(d) - t0) / (t1 - t0) * W, years = Array.from({ length: 9 }, (_, i) => 2026 + i);
+  const cur = P(), ps = cur ? db.projects.filter(p => p.portfolio === cur.portfolio) : inView(), t0 = day("2025-07-01"), t1 = day("2035-01-01"), W = 1000, x = d => (day(d) - t0) / (t1 - t0) * W, years = Array.from({ length: 9 }, (_, i) => 2026 + i);
   const groups = db.portfolios.map(pf => [pf, ps.filter(p => p.portfolio === pf.id)]).filter(g => g[1].length), rows = groups.flatMap(([pf, list]) => [{ pf }, ...list.map(p => ({ p }))]), H = rows.length * 40 + 34;
   const hc = Object.fromEntries(Object.entries(D.headcount).filter(([k]) => ps.some(p => p.id === k))), months = D.headcountMonths, top = Math.max(1, ...months.map((_, i) => Object.values(hc).reduce((t, a) => t + a[i], 0))), col = k => PCOL[db.projects.findIndex(p => p.id === k) % PCOL.length];
   host.innerHTML = header(appById.portfolio) +
-    tiles([["Projects", String(ps.length), groups.map(([pf, l]) => `${l.length} in ${pf.title}`).join(", ")], ["Budget", short$(ps.reduce((t, p) => t + p.budget, 0)), "approved"], ["Forecast", short$(ps.reduce((t, p) => t + p.forecast, 0)), "at completion"], ["At risk", String(ps.filter(p => p.health === "bad").length), ps.filter(p => p.health === "bad").map(p => p.title).join(", ") || "none", null, ps.some(p => p.health === "bad") ? "bad" : "good"]]) +
+    tiles([["Projects", String(ps.length), groups.map(([pf, l]) => `${l.length} in ${pf.title}`).join(", ")], ["Budget", short$(countable(ps).reduce((t, p) => t + p.budget, 0)), "approved"], ["Forecast", short$(countable(ps).reduce((t, p) => t + p.forecast, 0)), "at completion"], ["At risk", String(ps.filter(p => p.health === "bad").length), ps.filter(p => p.health === "bad").map(p => p.title).join(", ") || "none", null, ps.some(p => p.health === "bad") ? "bad" : "good"]]) +
     `<section class="panel wide"><h2>The timeline</h2><p class="small mut">Bars from start to finish, grouped by portfolio; diamonds are milestones (filled when done). The line is today. Click a project for its record.</p>
     <div class="gantt"><svg viewBox="-285 0 ${W + 295} ${H}" role="img" aria-label="Portfolio schedule">
       ${years.map(y => `<line x1="${x(y + "-01-01")}" x2="${x(y + "-01-01")}" y1="18" y2="${H - 8}" class="grid"/><text x="${x(y + "-01-01") + 4}" y="12" class="ax">${y}</text>`).join("")}
       <line x1="${x(D.TODAY)}" x2="${x(D.TODAY)}" y1="14" y2="${H - 4}" class="today"/>
-      ${rows.map((row, i) => { const yy = 24 + i * 40; if (row.pf) return `<a href="#/portfolio/${row.pf.id}"><text x="-278" y="${yy + 16}" class="pg">${esc(row.pf.title)}</text></a>`; const p = row.p; return `<a href="#/portfolio/${p.id}"><text x="-8" y="${yy + 14}" text-anchor="end" class="pl"><tspan font-weight="700">${esc(p.id)}</tspan> ${esc(p.title.length > 34 ? p.title.slice(0, 33) + "…" : p.title)}</text>
-        <rect x="${x(p.start)}" y="${yy}" width="${Math.max(3, x(p.finish) - x(p.start))}" height="20" rx="5" class="pb ${p.health}"><title>${esc(p.title)}: ${dshort(p.start)} ${p.start.slice(0, 4)} to ${dshort(p.finish)} ${p.finish.slice(0, 4)}</title></rect></a>
+      ${rows.map((row, i) => { const yy = 24 + i * 40; if (row.pf) return `<a href="#/portfolio/${row.pf.id}"><text x="-278" y="${yy + 16}" class="pg">${esc(row.pf.title)}</text></a>`; const p = row.p; return `<a href="#/portfolio/${p.id}"><text x="-8" y="${yy + 14}" text-anchor="end" class="pl${cur && cur.id === p.id ? " cur" : ""}"><tspan font-weight="700">${esc(p.id)}</tspan> ${esc(p.title.length > 34 ? p.title.slice(0, 33) + "…" : p.title)}</text>
+        <rect x="${x(p.start)}" y="${yy}" width="${Math.max(3, x(p.finish) - x(p.start))}" height="20" rx="5" class="pb ${p.health}${cur && cur.id === p.id ? " cur" : ""}"><title>${esc(p.title)}: ${dshort(p.start)} ${p.start.slice(0, 4)} to ${dshort(p.finish)} ${p.finish.slice(0, 4)}</title></rect></a>
         ${db.milestones.filter(m => m.project === p.id).map(m => `<a href="#/portfolio/${m.id}"><path d="M${x(m.date)} ${yy + 2} l8 8 l-8 8 l-8 -8z" class="ms${m.done ? " done" : ""}"><title>${esc(m.title)}: ${dlong(m.date)}</title></path></a>`).join("")}`; }).join("")}
     </svg></div></section>
     <div class="cols"><section class="panel wide"><h2>People on site</h2><p class="small mut">Two-monthly peaks by project. Where the bars stack highest, the projects compete for crews.</p>
@@ -145,7 +147,8 @@ export const sixD = id => [...(backlinks.get(id) || [])].filter(l => SIXD.includ
 const flagged = l => { const x = rec(l); return x && /Not met|Open|Late|On hold|Pending/.test(statusOf(appOf(l), x.r)); };
 export function scopeFigure(big) { return `<a class="scope${big ? " big" : ""}" href="#/model" title="The scope: the site offices as Xtrůd models them"><img src="scope.jpg" alt="The site offices for Riverside Tower, as Xtrůd models them: two stacked office trailers, a washroom trailer, toilets, a stair and ramp, hoarding, a crane and the overhead line"></a>`; }
 export function model(host) {
-  const cs = db.components.filter(c => c.project === "SO-RVT"), total = cs.reduce((t, c) => t + c.cost, 0), all = cs.flatMap(c => sixD(c.id)), open = new Set(all.filter(flagged));
+  const ids = new Set(inView().flatMap(p => [p.id, ...db.projects.filter(q => q.host === p.id).map(q => q.id)])), cs = db.components.filter(c => ids.has(c.project)), total = cs.reduce((t, c) => t + c.cost, 0), all = cs.flatMap(c => sixD(c.id)), open = new Set(all.filter(flagged));
+  if (!cs.length) { host.innerHTML = header(appById.model) + `<section class="panel"><h2>No model for what's in view</h2><p>The demo's model is Riverside Tower's site offices (SO-RVT), the first compound built to the standard. Other projects are planned from the same standard but aren't modelled yet.</p><p class="row"><button class="btn main" data-scope="SO-RVT">Look at SO-RVT</button> <a class="btn" href="../parametricIDE/#compound" target="xtrud">The standard in Xtrůd</a></p></section>`; scopeOn(host); return; }
   host.innerHTML = header(appById.model, `<div class="headbtns"><a class="btn main" href="../parametricIDE/#compound" target="xtrud">Open the model in Xtrůd</a><a class="btn" href="../parametricIDE/plan.html#site-offices" target="room">Plan it in the planning room</a></div>`) +
     `<div class="scoperow">${scopeFigure(true)}${tiles([["3D: the model", `${cs.length} components`, "the site offices, in Xtrůd"], ["4D: time", `${new Set(cs.map(c => c.activity).filter(Boolean)).size} activities`, "that install them"], ["5D: cost", money(total), "measured off the model"], ["6D: the rest of the project", `${new Set(all).size} records`, `${open.size} need attention`, null, open.size ? "warn" : "good"]])}</div>
     <div class="tablewrap"><table class="reg six"><thead><tr><th>Component</th><th>3D</th><th>4D: installed by</th><th class="n">5D: cost</th><th>6D: requirements, RFIs, risks, actions…</th><th></th></tr></thead><tbody>

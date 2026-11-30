@@ -60,7 +60,9 @@ export function inProject(r) {
   return r.project === portfolioOf(c);
 }
 export const shared = r => isPortfolio(r.project);   // shared across a portfolio
-const scoped = (app, rs) => app.global ? rs : rs.filter(inProject);   // lessons, procedures and the CRM belong to the whole company
+// (a record placed at a project in view, like a trailer on its site, is in view too, and so is a host's site-office project)
+export const viewIds = () => { const c = ctx.project, ps = c === "ALL" ? db.projects : isPortfolio(c) ? db.projects.filter(p => p.portfolio === c) : db.projects.filter(p => p.id === c); return new Set(ps.flatMap(p => [p.id, ...db.projects.filter(q => q.host === p.id).map(q => q.id)])); };
+const scoped = (app, rs) => { if (app.global) return rs; const v = app.alsoAt && viewIds(); return rs.filter(r => inProject(r) || (v && v.has(r[app.alsoAt]))); };   // lessons, procedures and the CRM belong to the whole company
 export const people = () => [...new Set([...index.values()].flatMap(({ r }) => [r.owner, r.by, r.raised, r.to, r.chair, r.pm]).filter(Boolean))].sort();
 
 // ---------------------------------------------------------------- status: an app may work it out, or a record carries it
@@ -92,6 +94,13 @@ export function show(f, r, wide) {
   return esc(v);
 }
 
+// ---------------------------------------------------------------- this browser's choices: the menu, the look, each list's columns
+export const prefs = (() => { try { return JSON.parse(localStorage.getItem("taskiap.workspace.prefs") || "{}") || {}; } catch (e) { return {}; } })();
+export const savePrefs = () => { try { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify(prefs)); } catch (e) {} };
+const TITLES = ["title", "name", "summary"];
+export const columnsOf = app => { const tk = (app.fields.find(f => TITLES.includes(f.k)) || {}).k, chosen = (prefs.cols || {})[app.id] || app.columns || app.fields.slice(0, 4).map(f => f.k);
+  return [tk, ...chosen.filter(k => k !== tk)].filter(Boolean); };
+
 // ---------------------------------------------------------------- the register screen
 const filters = {};   // per app: { q, status, owner, kpi }
 export function header(app, extra = "") {
@@ -111,23 +120,28 @@ export function register(app, host, openId) {
   if (F.q) { const q = F.q.toLowerCase(); rows = rows.filter(r => JSON.stringify(r).toLowerCase().includes(q)); }
   if (F.cell) rows = rows.filter(r => r.status !== "Closed" && r.p === F.cell[0] && r.i === F.cell[1]);
   const statuses = [...new Set(all.map(r => statusOf(app, r)).filter(Boolean))], owners = [...new Set(all.flatMap(r => [r.owner, r.by, r.raised]).filter(Boolean))].sort();
-  const cols = (app.columns || app.fields.slice(0, 4).map(f => f.k)).map(k => app.fields.find(f => f.k === k)).filter(Boolean);
+  let ck = columnsOf(app); if (!db.projects.some(p => p.id === ctx.project) && app.fields.some(f => f.k === "project") && !ck.includes("project") && !app.global) ck = [ck[0], "project", ...ck.slice(1)];   // more than one project in view: say whose each row is
+  const cols = ck.map(k => app.fields.find(f => f.k === k)).filter(Boolean), tk = cols[0] && cols[0].k;
+  const picker = `<details class="colpick"${F.picking ? " open" : ""}><summary class="btn">Columns</summary><div class="pop">${app.fields.filter(f => f.type !== "links" && f.k !== tk).map(f => `<label><input type="checkbox" data-col="${esc(f.k)}"${cols.some(c => c.k === f.k) ? " checked" : ""}> ${esc(f.label)}</label>`).join("")}<button class="linkish" data-act="cols-reset">As it was</button></div></details>`;
   const view = F.view || "list";
   host.innerHTML = header(app, `<div class="headbtns"><button class="btn" data-act="csv">Export CSV</button><button class="btn main" data-act="new">New</button></div>`) + (kpis.length ? tiles(kpis.map((k, i) => [...k.slice(0, 3), null, (F.kpi === i ? "on " : "") + (k[4] || "")])) : "") +
     (app.heat ? heatmap(all) : "") +
     `<div class="toolbar"><input type="search" placeholder="Search ${esc(app.name.toLowerCase())}" value="${esc(F.q || "")}" data-f="q" aria-label="Search">
       <select data-f="status" aria-label="Status"><option value="">Any status</option>${statuses.map(s => `<option${F.status === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>
       ${owners.length ? `<select data-f="owner" aria-label="Owner"><option value="">Anyone</option>${owners.map(s => `<option${F.owner === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}
-      ${app.board ? `<span class="seg"><button data-view="list" class="${view === "list" ? "on" : ""}">List</button><button data-view="board" class="${view === "board" ? "on" : ""}">Board</button></span>` : ""}
+      ${picker}${app.board ? `<span class="seg"><button data-view="list" class="${view === "list" ? "on" : ""}">List</button><button data-view="board" class="${view === "board" ? "on" : ""}">Board</button></span>` : ""}
       <span class="count">${rows.length} of ${all.length}${F.kpi != null || F.status || F.owner || F.q || F.cell ? ` · <button class="linkish" data-act="clear">clear filters</button>` : ""}</span></div>` +
     (view === "board" && app.board ? board(app, rows) : table(app, cols, rows));
   host.onclick = e => {
     const k = e.target.closest("[data-kpi]"); if (k) { F.kpi = F.kpi === +k.dataset.kpi ? null : +k.dataset.kpi; register(app, host); return; }
     const v = e.target.closest("[data-view]"); if (v) { F.view = v.dataset.view; register(app, host); return; }
-    const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "csv") csv(app, rows, cols); else if (a.dataset.act === "new") edit(app); else if (a.dataset.act === "clear") { filters[app.id] = {}; register(app, host); } return; }
+    const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "csv") csv(app, rows, cols); else if (a.dataset.act === "new") edit(app); else if (a.dataset.act === "clear") { filters[app.id] = { view: F.view }; register(app, host); } else if (a.dataset.act === "cols-reset") { if (prefs.cols) delete prefs.cols[app.id]; savePrefs(); register(app, host); } return; }
     const h = e.target.closest("[data-heat]"); if (h) { const c = h.dataset.heat.split(",").map(Number); F.cell = F.cell && F.cell.join() === c.join() ? null : c; register(app, host); return; }
     const row = e.target.closest("tr[data-id], .card[data-id]"); if (row && !e.target.closest("a")) location.hash = `#/${app.id}/${encodeURIComponent(row.dataset.id)}`;
   };
+  host.onchange = e => { const c = e.target.dataset.col; if (!c) return; const now = columnsOf(app).slice(1), next = e.target.checked ? [...now, c] : now.filter(k => k !== c);
+    prefs.cols = { ...(prefs.cols || {}), [app.id]: next }; savePrefs(); F.picking = true; register(app, host); F.picking = false; };
+  const dp = host.querySelector(".colpick"); if (dp) dp.ontoggle = () => { F.picking = dp.open; };
   host.oninput = e => { const f = e.target.dataset.f; if (!f) return; F[f] = e.target.value; clearTimeout(host._t); host._t = setTimeout(() => { register(app, host); const el = host.querySelector(`[data-f="${f}"]`); if (el && f === "q") { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, f === "q" ? 150 : 0); };
   if (openId) drawer(openId);
 }

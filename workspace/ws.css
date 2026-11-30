@@ -12,8 +12,8 @@ a{color:inherit}button,input,select,textarea{font:inherit;color:inherit}:focus-v
 /* the frame */
 .shell{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
 #side{background:var(--side);color:var(--sideink);position:sticky;top:0;height:100vh;overflow:auto;padding:14px 10px 30px;scrollbar-width:thin}
-.brand{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:9px;text-decoration:none;padding:4px 8px 14px;border-bottom:2px solid transparent;border-image:var(--grad) 1;margin-bottom:8px}
-.brand i{grid-row:span 2;width:26px;height:23px;background:linear-gradient(180deg,#19c6dc,#ff4fa8);clip-path:polygon(50% 0,100% 100%,0 100%)}.brand span{font:800 24px var(--head);letter-spacing:.02em}.brand small{color:var(--sidemut);font-size:11.5px}
+.brand{display:grid;grid-template-columns:1fr;align-items:center;column-gap:9px;text-decoration:none;padding:4px 8px 14px;border-bottom:2px solid transparent;border-image:var(--grad) 1;margin-bottom:8px}
+.brand b{color:#19c6dc;font:inherit}.brand span{font:800 24px var(--head);letter-spacing:.02em}.brand small{color:var(--sidemut);font-size:11.5px}
 .ng h4{margin:14px 8px 4px;font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sidemut)}
 #nav a{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:7px;text-decoration:none;color:var(--sideink);font-size:13.5px}#nav a:hover{background:#ffffff12}#nav a.on{background:#ffffff1f;box-shadow:inset 3px 0 0 #ff4fa8}
 #nav a i{width:18px;text-align:center;font-style:normal;color:var(--sidemut)}#nav a span{flex:1}#nav a b{min-width:20px;text-align:center;font-size:11px;padding:1px 6px;border-radius:999px;background:#19c6dc;color:#0b1d21}
@@ -105,3 +105,14 @@ details.panel>summary{cursor:pointer;list-style:none}details.panel>summary::-web
 .minutes li{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
 .btn.quiet{margin-left:auto;color:var(--mut)}.btn.quiet:hover{color:var(--bad)}
 #toast .linkish{color:inherit;font-weight:700;text-decoration:underline;margin-left:8px;pointer-events:auto}#toast.on{pointer-events:auto}
+/* configurable: each list's columns, Customize, a compact density */
+.colpick{position:relative}.colpick summary{list-style:none;cursor:pointer}.colpick summary::-webkit-details-marker{display:none}
+.colpick .pop{position:absolute;z-index:30;top:calc(100% + 6px);left:0;min-width:230px;max-height:340px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:8px 10px;display:grid;gap:4px}.colpick label{display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0;cursor:pointer}
+.custom fieldset{border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}.custom legend{font-weight:700;padding:0 4px}.custom .opt{display:flex;gap:6px;align-items:center}.custom .sep{flex-basis:100%;height:0}
+.custom .appgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;width:100%}.custom .appgrid h4{margin:0 0 4px;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--mut)}.custom .appgrid label{display:flex;gap:6px;align-items:center;font-size:13px;padding:2px 0}
+.custom label.row{display:flex;gap:10px;align-items:center}.custom label.row select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.custom{max-width:720px;width:100%}
+.compact table.reg td,.compact table.reg th{padding-top:4px;padding-bottom:4px}.compact .tile{padding-top:8px;padding-bottom:8px}.compact .panel{padding:12px 14px}.compact #nav a{padding-top:3px;padding-bottom:3px}
+.gantt .pl.cur{fill:var(--hv,#007a8f);font-weight:700}.gantt .pb.cur{stroke:var(--ink);stroke-width:2}
+.modal .custom label.opt,.modal .custom .appgrid label{display:flex;grid-template-columns:none;gap:6px;margin:2px 0}.modal .custom label.row{display:grid;grid-template-columns:120px 1fr;margin:10px 0}
+.toolbar .colpick .pop label{display:flex;justify-content:flex-start;gap:8px;white-space:nowrap}.toolbar .colpick .pop input{width:auto;flex:none;min-width:0;padding:0;margin:0}
