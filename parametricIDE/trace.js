@@ -133,3 +133,6 @@ export async function openLog(id) {
   };
   return self;
 }
+
+// a small keyed store in the same database, for other things kept per model (the model's outside files)
+export const kvGet = k => get(k), kvPut = (k, v) => put(k, v), kvDel = k => del(k);

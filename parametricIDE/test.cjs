@@ -1023,6 +1023,26 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(trace.a === "Rev A" && trace.changed === "changed since Rev A" && trace.b === "Rev B" && trace.clearable === 2 && /^s+AxB$/.test(trace.shape) && trace.ok && /intact/.test(trace.chain) && trace.back && /parts\/box\.sp put back/.test(trace.note) && /changed since it was signed/.test(trace.caught),
     `TRACE: saves signed and chained; Rev A and Rev B issued; ${trace.clearable} saves between them cleared (log now ${trace.shape}, still intact); parts/box.sp put back as in the first save, the rest untouched; a forged save caught ("${trace.caught}")`);
+  // outside files (§9): a CSV and a picture added to the model answer by their bare names; a cell of the same name is a
+  // loud clash; each carries its loss flag; converting the CSV says what doesn't come across, and the name reads the same
+  const outside = await page.evaluate(async () => {
+    const ask = window.confirm; let asked = ""; window.confirm = q => { asked = q; return true; }; const sl = ms => new Promise(r => setTimeout(r, ms));
+    PIDE.setCode("w : 10\nbox : part \"Box\"\n  body : extrude [rect [w, w], 5]\n"); await sl(300);
+    const c = await PIDE.addOtherFile("Survey Points.csv", new TextEncoder().encode("Station,Ground Level,note\n0,182.5,start\n20,183.1,\n40,184.0,\"a, b\"\n"));
+    PIDE.setCode(PIDE.code + "n : survey-points rows\nfirst : survey-points ground-level @ 1\n"); await sl(300);
+    const vals = [PIDE.model.values.n, PIDE.model.values.first];
+    PIDE.setCode(PIDE.code + "survey-points : 3\n"); await sl(300); const clash = PIDE.broken && String(PIDE.broken.message || PIDE.broken);
+    PIDE.setCode(PIDE.code.replace("survey-points : 3\n", "")); await sl(300);
+    const png = await new Promise(r => { const cv = document.createElement("canvas"); cv.width = 64; cv.height = 32; cv.toBlob(b => b.arrayBuffer().then(r), "image/png"); });
+    await PIDE.addOtherFile("logo.png", new Uint8Array(png)); PIDE.setCode(PIDE.code + "ratio : logo aspect\n"); await sl(300); const ratio = PIDE.model.values.ratio;
+    const loss = (document.querySelector("#treeIn .loss") || {}).textContent || "";
+    await PIDE.convertOther("data/survey-points.csv"); await sl(300);
+    const after = [PIDE.model.values.n, PIDE.model.values.first], left = PIDE.otherFiles.map(f => f.path).join();
+    await PIDE.setOtherFiles([]); window.confirm = ask; localStorage.removeItem("pide.code.blank");
+    return { cell: c.name + " " + c.summary, vals, clash, ratio, loss, asked, after, left };
+  });
+  ok(outside.cell === "survey-points 3 rows × 3 columns" && outside.vals.join() === "3,182.5" && /two things are called survey-points: the file data\/survey-points\.csv/.test(outside.clash) && outside.ratio === 2 && /read-only data/.test(outside.loss) && /Not carried across/.test(outside.asked) && /note\) stays text/.test(outside.asked) && outside.after.join() === "3,182.5" && outside.left === "images/logo.png",
+    `outside files: a CSV answers by its bare name (${outside.vals.join(", ")}), a picture its aspect (${outside.ratio}); a clash is loud; each says what it can't do; Convert to Sprout lists what it leaves behind and the name reads the same after`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));

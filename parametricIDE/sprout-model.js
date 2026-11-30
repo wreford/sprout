@@ -393,6 +393,10 @@ export function topNames(src) {
 
 // ---- building: runs the program with the vocabulary and three host words (part, assembly, add)
 let vocabulary = null;
+// outside files (outside.js) by their bare names: their cells as Sprout, loaded beside the model and given to it as
+// host names, so the model's own lines keep their numbers; set by the app when the model's files change
+let outside = { src: "", cells: [], loaded: null };
+export function setOutside(src, cells) { if (src !== outside.src) outside = { src, cells, loaded: null }; }
 let LINE_NOW = 0;
 let partNow = null;   // the build in hand's way of making a part, for vocabulary words that make one (bolt, nut, washer)
 export function buildSprout(src, api0) {
@@ -447,7 +451,14 @@ export function buildSprout(src, api0) {
   Sprout.setLog(t => { logged.push(String(t)); if (logged.length > 50) logged.shift(); });
   let file, fileFields;
   try {
-    file = Sprout.load(src, { host: { ...words, part, assembly, add, reference } });
+    let fromFiles = {};
+    if (outside.cells.length) {
+      // two things with one name, a file and a cell: loud, naming both
+      for (const c of outside.cells) { const n = names.find(x => x.name === c.name); if (n) { const e = new Error(`two things are called ${c.name}: the file ${c.path} and line ${n.line}. Rename one (or use the file's own name for it)`); e.line = n.line; throw e; } }
+      if (!outside.loaded) outside.loaded = Object.fromEntries(Sprout.fieldsOf(Sprout.load(outside.src, { host: words })));
+      fromFiles = outside.loaded;
+    }
+    file = Sprout.load(src, { host: { ...words, ...fromFiles, part, assembly, add, reference } });
     fileFields = Sprout.fieldsOf(file);   // works every top-level field out, in order
   }
   catch (e) { if (e.line === undefined) e.line = 0; throw e; }

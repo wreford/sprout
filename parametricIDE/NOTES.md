@@ -218,6 +218,18 @@ Limits found, and what each asks for:
    writes batched into one transaction each. At scale 4 (36 files, 430 kB) a save is a handful of waits: 5 to 8 s in
    the test browser, where each wait costs a software-rendered frame of about a second; milliseconds on a GPU.
    Not yet: the log inside the .ace and Export for git, and signatures from more than one browser meeting (step 9).
+8. Outside files as cells (outside.js): Import takes a CSV, an image, a STEP, a GeoTIFF or a PDF and keeps it as it is,
+   in a folder for its kind (data/, images/, meshes/, site/, documents/), with the model in this browser (IndexedDB) and
+   in its .ace. Each is read through a prototype and answers by its bare name with no import line: a CSV its rows,
+   columns and each column by name (survey-points ground-level @ 1), a picture its width, height, pixels and aspect.
+   They are given to Sprout as host names, loaded beside the model, so the model's own lines keep their numbers. A cell
+   of the same name is a loud error naming both. Each file carries its loss flag in the tree (what it can't do here; a
+   STEP can't be read yet and says so). Convert to Sprout (CSV): lists what doesn't come across (formulas, text
+   columns, blanks as 0, headings made into names), then the Sprout file takes its place and its name, and the model
+   reads the same. Exports say what their format loses, under each entry of the Export menu and on the P6, schedule
+   and estimate buttons. A schedule CSV (its heading names tasks or activities) still goes to the schedule import.
+   Stress: a 20,000-row survey CSV on Northshore 1 reads in 1.4 s, once; rebuilds after are unchanged (0.3 s).
+   Not yet: pictures as textures, STEP geometry, outside files in TRACE's fingerprints.
 
 ## Style
 

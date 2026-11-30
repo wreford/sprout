@@ -1,10 +1,12 @@
 // Xtrůd: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
+import { setOutside } from "./sprout-model.js";
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
 import { planRename, renameSummary } from "./rename.js";
-import { openLog, keyId } from "./trace.js";
+import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
+import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
 import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
 import { commitMessage, github } from "./git.js";
 import { toUSDA, usdz } from "./usdz.js";
@@ -279,7 +281,7 @@ function modelOutline(code) {
 }
 const CELLS_SHOWN = 80;
 function fileRows(add, row) {
-  if (!isFolder(editor.code)) return "";
+  if (!isFolder(editor.code) && !otherFiles.length) return "";
   const files = modelOutline(editor.code), dirs = new Map();
   for (const f of files) { const d = f.path.includes("/") ? f.path.slice(0, f.path.lastIndexOf("/")) : ""; (dirs.get(d) || dirs.set(d, []).get(d)).push(f); }
   const fileRow = f => {
@@ -287,8 +289,17 @@ function fileRows(add, row) {
       (f.cells.length > CELLS_SHOWN ? `<div class="empty">and ${f.cells.length - CELLS_SHOWN} more: type a name above to go to it</div>` : "");
     return row(add("file:" + f.path, { line: f.line + 1 }), "file", `${esc(name.replace(/\.sp$/, ""))}<small class="ext">.sp</small> <small>${f.cells.length}</small>`, { cls: "file", kids: cells || `<div class="empty">no cells</div>`, title: f.path });
   };
-  const others = otherFiles.map(o => row(add("file:" + o.path, {}), "file", `${esc(o.path.split("/").pop().replace(/\.[^.]+$/, ""))}<small class="ext">${esc((/\.[^.]+$/.exec(o.path) || [""])[0])}</small> <small>not Sprout: read-only</small>`, { cls: "file other", title: o.path })).join("");
-  const body = [...dirs].map(([d, fs]) => d ? row(add("dir:" + d, { line: fs[0].line + 1 }), "folder", `${esc(d)}/ <small>${fs.length}</small>`, { cls: "dir", kids: fs.map(fileRow).join("") }) : fs.map(fileRow).join("")).join("") + others;
+  const others = otherFiles.map(o => {
+    const c = outsideCells.find(x => x.path === o.path) || { name: cellName(o.path), loss: "", fields: [] };
+    const kids = `<div class="loss" title="What this file can't do in Xtrůd">⚑ ${esc(c.loss)}</div>` +
+      (c.fields.length ? `<div class="empty">${esc(c.name)} answers ${c.fields.slice(0, 8).map(esc).join(", ")}${c.fields.length > 8 ? "…" : ""}</div>` : "") +
+      (c.convert ? `<button class="btn2 conv" data-convert="${esc(o.path)}">Convert to Sprout…</button>` : "");
+    return row(add("file:" + o.path, {}), "file", `${esc(o.path.split("/").pop().replace(/\.[^.]+$/, ""))}<small class="ext">${esc((/\.[^.]+$/.exec(o.path) || [""])[0])}</small> <small>${esc(c.summary || "read-only")}</small>`, { cls: "file other", title: o.path, kids });
+  });
+  // outside files go in their folders beside the Sprout files
+  for (const [i, o] of otherFiles.entries()) { const d = o.path.includes("/") ? o.path.slice(0, o.path.lastIndexOf("/")) : ""; (dirs.get(d) || dirs.set(d, []).get(d)).push({ other: others[i] }); }
+  const one = f => f.other || fileRow(f), lineOf = fs => (fs.find(f => f.line) || {}).line;
+  const body = [...dirs].map(([d, fs]) => d ? row(add("dir:" + d, lineOf(fs) ? { line: lineOf(fs) + 1 } : {}), "folder", `${esc(d)}/ <small>${fs.length}</small>`, { cls: "dir", kids: fs.map(one).join("") }) : fs.map(one).join("")).join("");
   const clash = fileClashes([...files.map(f => f.path), ...otherFiles.map(o => o.path)]);
   return row(add("files", { line: 1 }), "folder", `Files <small>${files.length + otherFiles.length}</small>`, { cls: "dir", kids: body }) +
     clash.map(c => `<div class="empty warn">${esc(c)}: a bare name could mean either</div>`).join("");
@@ -348,6 +359,7 @@ function rollMove(e) {
 }
 function setRollback(n) { if (n === rollback) return; rollback = n; rebuild(); }
 $("#treeIn").addEventListener("click", e => {
+  const conv = e.target.closest("[data-convert]"); if (conv) { convertOther(conv.dataset.convert); return; }
   const tw = e.target.closest(".tw"), r = e.target.closest(".row"), play = e.target.closest("[data-animate]");
   if (play) { animate(play.dataset.animate); return; }
   if (e.target.closest(".joints")) return;
@@ -840,7 +852,7 @@ document.addEventListener("selectstart", e => { if (e.target.closest && e.target
 $("#ganttZoomIn").onclick = () => { gantt.dayWidth = Math.min(48, gantt.dayWidth * 1.4); drawGantt(); };
 $("#ganttZoomOut").onclick = () => { gantt.dayWidth = Math.max(4, gantt.dayWidth / 1.4); drawGantt(); };
 $("#ganttReal").onclick = e => { const b = e.target.closest("button"); if (!b) return; planAt.real = b.dataset.r === "1"; planApply(); planPanel(); };
-$("#ganttXER").onclick = () => { save(new Blob([toXER(sched, (fileBase() + revSuffix()).toUpperCase(), packageCosts())], { type: "text/plain" }), `${fileBase()}${revSuffix()}.xer`); toast(`Saved for Primavera P6: activities, dates, actuals, what waits for what${packageCosts().size ? ", and each package's cost" : ""}`); };
+$("#ganttXER").onclick = () => { save(new Blob([toXER(sched, (fileBase() + revSuffix()).toUpperCase(), packageCosts())], { type: "text/plain" }), `${fileBase()}${revSuffix()}.xer`); toast(`${EXPORT_LOSSES.xer}. Saved for Primavera P6: activities, dates, actuals, what waits for what${packageCosts().size ? ", and each package's cost" : ""}`); };
 $("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched, packageCosts())], { type: "text/csv" }), `${fileBase()}${revSuffix()}-schedule.csv`); toast("Saved as a CSV with P6's column names"); };
 $("#ganttClose").onclick = () => toggleGantt(false);
 $("#ganttPlay").onclick = () => planPlay();
@@ -1179,7 +1191,8 @@ function openDoc(id) {
   if (typeof measured !== "undefined") { measured = []; view.showMeasure([]); measureReadout(); }
   const draft = doc.tour ? null : store.get("pide.code." + doc.id, null);
   editor.setCode(doc.tour ? "" : draft !== null ? draft : doc.code, false);
-  if (!doc.tour) rebuild();
+  if (otherFiles.length) { otherFiles = []; outsideCells = []; setOutside("", []); }
+  if (!doc.tour) { rebuild(); loadOtherFiles(); }
   if (location.hash.slice(1) !== doc.id) history.replaceState(null, "", "#" + doc.id);
 }
 $("#doc").innerHTML = EXAMPLES.map(d => `<option value="${d.id}">${esc(d.title)}</option>`).join("");
@@ -1281,6 +1294,9 @@ const exportDo = {
 };
 // the Export menu opens under its button, or under More on a phone, where the button is put away
 $("#bExport").onclick = e => { e.stopPropagation(); const m = $("#exportMenu"), open = m.hidden, shownBtn = $("#bExport").offsetParent ? $("#bExport") : $("#bMore"), r = shownBtn.getBoundingClientRect(); m.hidden = !open; $("#bExport").setAttribute("aria-expanded", open); if (open) { m.style.left = Math.max(8, Math.min(r.left, innerWidth - 240)) + "px"; m.style.top = (r.bottom + 6) + "px"; } };
+// each export says what its format loses, in the menu, before it is chosen
+for (const b of document.querySelectorAll("#exportMenu [data-do]")) if (EXPORT_LOSSES[b.dataset.do]) { b.title = EXPORT_LOSSES[b.dataset.do]; b.insertAdjacentHTML("beforeend", `<small class="loses">${esc(EXPORT_LOSSES[b.dataset.do].replace(/^\S+ (keeps|keep) /, "keeps "))}</small>`); }
+$("#ganttXER").title = EXPORT_LOSSES.xer; $("#ganttCSV").title = EXPORT_LOSSES["schedule-csv"]; $("#costCSV").title = EXPORT_LOSSES["estimate-csv"];
 $("#exportMenu").onclick = e => { const b = e.target.closest("[data-do]"); if (!b) return; $("#exportMenu").hidden = true; $("#bExport").setAttribute("aria-expanded", false); if (!model || !shown.some(x => x.mesh)) { toast("Nothing to export yet"); return; } exportDo[b.dataset.do](); };
 document.addEventListener("click", e => { if (!$("#exportMenu").hidden && !e.target.closest("#exportMenu") && !e.target.closest("#moreMenu")) { $("#exportMenu").hidden = true; $("#bExport").setAttribute("aria-expanded", false); } });
 
@@ -2079,6 +2095,9 @@ async function importFile(file) {
       const code = projectToSprout(j); store.set("pide.code.blank", code); openDoc("blank");
       toast(`${j.name}: ${j.activities.length} activities brought in as Sprout packages (Revert brings the blank model back)`); return { activities: j.activities.length, lines: code.split("\n").length };
     }
+    // a CSV is a schedule when its heading row says so (activities, tasks); any other CSV is data for the model
+    if (/^(csv|tsv)$/i.test(kind) && !/task|activity/i.test((await file.slice(0, 2000).text()).split("\n")[0])) return addOtherFile(name, new Uint8Array(await file.arrayBuffer()));
+    if (/^(png|jpe?g|webp|gif|step|stp|tiff?|pdf)$/i.test(kind)) return addOtherFile(name, new Uint8Array(await file.arrayBuffer()));
     if (/^(xer)$/i.test(kind) || (/^csv$/i.test(kind) && model && model.assembly)) {
       if (!model || !model.assembly) { toast("A schedule goes into an assembly: open or write one first"); return null; }
       return await planImport(file);
@@ -2091,7 +2110,7 @@ async function importFile(file) {
       toast(`${name} is in as the reference part ${word}: ${mesh.triangles.length / 3} triangles` + (kept ? "" : ". It is too big to keep in this browser, so it will need bringing in again next time"));
       return { word, triangles: mesh.triangles.length / 3, kept };
     }
-    toast("Import takes an SVG or DXF drawing, or an STL or OBJ mesh");
+    toast("Import takes an SVG or DXF drawing, an STL or OBJ mesh, a CSV, an image, a STEP or GeoTIFF file (kept as they are), or a schedule");
   } catch (e) { toast(`Couldn't bring ${name} in: ${e.message}`); return { error: e.message }; }
 }
 // ---- the code's own menu: copy it, save it as a file, open a file, and the size of its text
@@ -2101,11 +2120,42 @@ function textSize(px) {
   editor.measure(); editor.setCode(editor.code); return px;
 }
 // files that are not Sprout (an image, a survey CSV) ride along with a folder model; they are kept here until saved
-let otherFiles = [];
+let otherFiles = [], outsideCells = [];
+// the model's outside files (§9): read through their prototypes, given to the model by their bare names, kept with the
+// model in this browser (IndexedDB) and in its .ace; meshes become reference parts as before
+async function setOtherFiles(list, keep = true) {
+  otherFiles = list; outsideCells = [];
+  for (const f of list) { try { outsideCells.push(await readOutside(f)); } catch (e) { outsideCells.push({ path: f.path, name: cellName(f.path), kind: kindOf(f.path), loss: `${f.path}: could not be read (${e.message})`, fields: [] }); } }
+  for (const f of list) if (kindOf(f.path) === "mesh") { try { references.set(f.path.split("/").pop(), readMesh(f.data.buffer ? f.data.buffer.slice(f.data.byteOffset, f.data.byteOffset + f.data.byteLength) : f.data, f.path)); } catch (e) {} }
+  setOutside(outsideSprout(outsideCells), outsideCells.filter(c => c.sprout));
+  if (keep && !doc.tour) { try { if (list.length) await kvPut("files:" + doc.id, list.map(f => ({ path: f.path, data: f.data }))); else await kvDel("files:" + doc.id); } catch (e) {} }
+  rebuild(true);
+}
+async function loadOtherFiles() { let list = []; try { list = (!doc.tour && await kvGet("files:" + doc.id)) || []; } catch (e) {} if (list.length || otherFiles.length) await setOtherFiles(list.map(f => ({ ...f, sprout: false })), false); }
+// a file added to the model: into the folder for its kind, under its own name (a name already taken gets -2)
+async function addOtherFile(name, bytes) {
+  const kind = kindOf(name), base = FOLDER[kind] + "/" + name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+  let path = base, n = 2; while (otherFiles.some(f => f.path === path)) path = base.replace(/(\.[^.]+)$/, `-${n++}$1`);
+  await setOtherFiles([...otherFiles, { path, data: bytes, sprout: false }]);
+  const c = outsideCells.find(x => x.path === path); opened.add("files");
+  toast(`${path} is in the model as ${c.name}${c.summary ? ` (${c.summary})` : ""}. ${c.loss.replace(/^[^:]+: /, "")}`);
+  return c;
+}
+// Convert to Sprout: what doesn't come across is said first; then the Sprout file takes the file's place and its name
+async function convertOther(path) {
+  const c = outsideCells.find(x => x.path === path); if (!c || !c.convert) { toast(`${path} has nothing that can become Sprout: it stays as it is`); return null; }
+  const conv = c.convert();
+  if (!confirm(`Convert ${path} to Sprout, as ${conv.path}?\n\nNot carried across:\n- ${conv.lost.join("\n- ")}\n\nThe Sprout file becomes the truth and ${path} leaves the model. Save as .ace first if you want to keep the original.`)) return null;
+  let code = editor.code; if (!isFolder(code)) code = `-- ===== file ${fileBase()}.sp\n` + code;
+  code = code.replace(/\n*$/, "\n") + `-- ===== file ${conv.path}\n` + conv.text;
+  otherFiles = otherFiles.filter(f => f.path !== path);
+  editor.setCode(code); store.set("pide.code." + doc.id, editor.code); await setOtherFiles(otherFiles); traceNow(`${path} converted to Sprout`);
+  toast(`${path} is now ${conv.path}: ${c.name} reads the same, from Sprout`); return conv;
+}
 async function openCode(file) {
   let text, what = file.name;
-  if (/\.(ace|zip)$/i.test(file.name)) { const files = await fromAce(await file.arrayBuffer()); otherFiles = files.filter(f => f.sprout === false); text = joinFiles(files.filter(f => f.sprout !== false)); what = `${file.name} (${files.length} file${files.length === 1 ? "" : "s"})`; }
-  else { text = (await file.text()).replace(/\r\n/g, "\n"); otherFiles = []; }
+  if (/\.(ace|zip)$/i.test(file.name)) { const files = await fromAce(await file.arrayBuffer()); await setOtherFiles(files.filter(f => f.sprout === false)); text = joinFiles(files.filter(f => f.sprout !== false)); what = `${file.name} (${files.length} file${files.length === 1 ? "" : "s"})`; }
+  else { text = (await file.text()).replace(/\r\n/g, "\n"); if (otherFiles.length) await setOtherFiles([]); }
   editor.setCode(text, false); rebuild(true); store.set("pide.code." + doc.id, editor.code); toast(`Opened ${what} in place of this model's code (Revert brings the original back)`);
 }
 // the model's files: the editor's text split at its file lines (a model with none is one file)
@@ -2336,6 +2386,7 @@ window.PIDE = {
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
+  addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },
   rename: (from, to) => renameName(from, to, true), undoRename, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },
   setNumber: (line, index, value) => editor.setNumber(line, index, value),
   joint(name, key, value) { (jointValues[name] = jointValues[name] || {})[key] = value; moveJoints(); return solved && solved.values[name]; },
