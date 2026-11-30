@@ -354,7 +354,7 @@ function setErr(e){err=e;clearTimeout(errT);const el=$("err");
  if(e){const wait=900-(performance.now()-lastInput);if(wait>0){el.classList.remove("on");errT=setTimeout(()=>{if(err===e)showErr(e)},wait)}else showErr(e)}
  else el.classList.remove("on");markErr();subUI()}
 $("err").onclick=()=>{if(err&&err.line){tab("code");goLine(err.line)}};
-const msgOf=e=>String(e&&e.message||e);
+const msgOf=e=>S.errorText?S.errorText(e):String(e&&e.message||e);
 // the program's line for an error: only Sprout's own errors have one (Safari puts a .line on every JavaScript error)
 const lineOf=e=>e instanceof S.SproutError?e.line||0:0;
 // build: a game swaps in over the running one (live state kept), a plain program just runs

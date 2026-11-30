@@ -76,6 +76,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax
 .num.drag{background:#7ee0ff2e;border-bottom:1px solid var(--sky)}
 #errBar{display:none;padding:9px 14px;border-top:1px solid #ff6b8a44;background:linear-gradient(90deg,#2a0f18,#170c14);color:#ffc2cf;font-size:12.5px}
 #errBar.on{display:block}#errBar b{color:var(--rose)}#errBar span{color:#b98b97}
+#errBar .why{color:#d9a9b5;margin-top:4px;line-height:1.45}
+#errBar button.fix{margin:7px 8px 0 0;padding:4px 10px;border-radius:7px;border:1px solid #ff6b8a66;background:#ff6b8a1f;color:#ffd7e0;font:inherit;cursor:pointer}
+#errBar button.fix:hover{background:#ff6b8a38}
 
 /* ---------------------------------------------------------------- the stage, time and the panels */
 #stagePane{display:flex;flex-direction:column;min-height:0;min-width:0;background:linear-gradient(180deg,#0e151d,#0b1016)}

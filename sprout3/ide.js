@@ -343,10 +343,14 @@ async function apply() {
   } finally { applying = false; if (again) { again = false; apply(); } }
 }
 function fail(e) {
-  broken = e ? { line: e.line || (/line (\d+)/.exec(e.message || "") || [])[1] | 0 || 0, message: String(e.message || e) } : null;
+  broken = e ? { line: e.line || (/line (\d+)/.exec(e.message || "") || [])[1] | 0 || 0, message: S.errorText(e) } : null;
   const bar = $("#errBar");
   bar.classList.toggle("on", !!broken);
-  bar.innerHTML = broken ? `<b>${broken.line ? "line " + broken.line + ": " : ""}</b>${esc(broken.message)} <span>· the program keeps running the last version that worked</span>` : "";
+  // the error in plain words, and a fix to try where one is known (code-tools.js)
+  const explained = broken && window.SproutCodeTools ? window.SproutCodeTools.explain(broken.message, broken.line, code) : { say: "", fixes: [] };
+  bar.innerHTML = broken ? `<b>${broken.line ? "line " + broken.line + ": " : ""}</b>${esc(broken.message)} <span>· the program keeps running the last version that worked</span>` +
+    (explained.say ? `<div class="why">${esc(explained.say)}</div>` : "") + explained.fixes.slice(0, 2).map((fix, i) => `<button class="fix" data-fix="${i}">${esc(fix.label)}</button>`).join("") : "";
+  bar.querySelectorAll("button.fix").forEach(button => button.onclick = () => { setCode(explained.fixes[+button.dataset.fix].code); applySoon(0); });
   status(); marks();
 }
 function status() {
