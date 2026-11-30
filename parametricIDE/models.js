@@ -677,9 +677,9 @@ tree-cost : 650          -- a young tree, 16 to 18 cm round the trunk, planted a
 -- ===== the walls: thick, with most of the glass on the sunny side
 shell : part "Walls"
   colour : #efe9df
-  -- measured by volume, so over the wall's thickness that is its face (the 300 middle wall counts three quarters of
+  -- its face: the volume over the wall's thickness (the 300 middle wall counts three quarters of
   -- its face, near enough what it costs beside an outside wall, with nothing to render)
-  price : per-cubic-metre (wall-cost / (wall-thickness / 1000))
+  price : per-square-metre [wall-cost, thickness : wall-thickness]
   kind : "wall"
   spec : [thickness : wall-thickness, insulation : wall-thickness - 100]
   outside-walls : walls [[0, 0, 0], [length, ridge-height, home-depth], wall-thickness]
@@ -708,7 +708,7 @@ shell : part "Walls"
 -- ===== the floors
 floors : part "Floors"
   colour : #cfc8bb
-  price : per-cubic-metre (floor-cost / (floor-thickness / 1000))     -- by volume, over the thickness: the floor area
+  price : per-square-metre [floor-cost, thickness : floor-thickness]   -- the floor area: the volume over the thickness
   ground-floor : block [[0, 0 - floor-thickness, 0], [length, 0, home-depth]]
   -- one upper floor each side of the middle wall
   upper-floors : [[wall-thickness, home-width - 150], [home-width + 150, length - wall-thickness]] collect [[west, east] | block [[west, storey - floor-thickness, wall-thickness], [east, storey, home-depth - wall-thickness]]]
@@ -717,7 +717,7 @@ floors : part "Floors"
 -- ===== the roof: one slope to the south, reaching out as far as the summer sun needs
 roof : part "Roof"
   colour : #3a3f45
-  price : per-cubic-metre (roof-cost / (roof-thickness / 1000))       -- by volume, over the thickness: the sloping area
+  price : per-square-metre [roof-cost, thickness : roof-thickness]     -- the sloping area: the volume over the thickness
   slab : extrude [poly [[0 - (home-depth + eave-reach), roof-line (home-depth + eave-reach)], [300, roof-line -300], [300, (roof-line -300) + roof-thickness], [0 - (home-depth + eave-reach), (roof-line (home-depth + eave-reach)) + roof-thickness]], length + 600, on : side + (length / 2), centred : true]
   origin : connector [[0, 0, 0], y]
 
@@ -743,7 +743,7 @@ balcony : part "Balcony"
 -- ===== glass in every window
 glazing : part "Glazing"
   colour : #9cc8da
-  price : per-cubic-metre (window-cost / (pane-thickness / 1000))     -- by volume, over the glass's thickness: the window area
+  price : per-square-metre [window-cost, thickness : pane-thickness]   -- the window area: the volume over the glass's thickness
   kind : "window"
   spec : [panes : 3]
   ground-panes : window-places collect [west | block [[west, window-sill, home-depth - 220], [west + window-width, window-head, home-depth - 180]]]
