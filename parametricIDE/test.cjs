@@ -880,6 +880,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(!ranged.notes && ranged.p50 <= ranged.p80 && Math.abs(ranged.cont - (ranged.p80 - ranged.p50)) < 1e-6 && ranged.order === "design fees,Slab" && Math.abs(ranged.designSwing - 1300 * 1.1) < 1e-6 && ranged.ranged === 2 && ranged.shown,
     `ranges: P50 ${Math.round(ranged.p50)}, P80 ${Math.round(ranged.p80)}, contingency ${Math.round(ranged.cont)}; the design fees move it most (${Math.round(ranged.designSwing)} from low to high, with its markup); the wall's plain rate counts as fixed`);
+  // the default rate library: used by name, with its range and its source; a model's own rate of that name, above,
+  // takes its place
+  const library = await page.evaluate(async () => {
+    PIDE.setCode('slab : part "Slab"\n  body : extrude [rect [4000, 3000], 200]\n  price : slab-on-grade-rate\n'); await new Promise(r => setTimeout(r, 400)); PIDE.toggleEstimate(true); const a = PIDE.estimate.rows[0];
+    PIDE.setCode('slab-on-grade-rate : per-square-metre 150\nslab : part "Slab"\n  body : extrude [rect [4000, 3000], 200]\n  price : slab-on-grade-rate\n'); await new Promise(r => setTimeout(r, 400)); const b = PIDE.estimate.rows[0];
+    PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return { a: [a.rate, a.low, a.high, a.source, a.amount], b: [b.rate, b.source, b.amount], notes: PIDE.model.notes.length };
+  });
+  ok(library.a.join() === "185,150,240,library,2220" && library.b.join() === "150,,1800" && !library.notes, "the default rate library: slab-on-grade-rate prices the slab at $185 a square metre (150 to 240), and a model's own rate of that name takes its place");
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {

@@ -1,3 +1,4 @@
+import { RATE_LIBRARY } from "./rates.js";
 // Models in Sprout. A model is a Sprout program: numbers at the top, then parts and an assembly. A part is a cell
 // whose fields are its features, in order, and each field's name is what it is called; an assembly is a cell of
 // components and mates. The words for shapes, planes, features and mates are written in Sprout (VOCABULARY below) and
@@ -380,7 +381,8 @@ let partNow = null;   // the build in hand's way of making a part, for vocabular
 export function buildSprout(src, api0) {
   const api = { ...api0, setLine: n => { if (n !== null) LINE_NOW = n; api0.setLine(n); } };
   const Sprout = S(), names = topNames(src), linesOf = lineIndex(src);
-  if (!vocabulary) vocabulary = Sprout.load(VOCABULARY, { host: { part: new Sprout.Native("part", nameValue => partNow(nameValue)) } });
+  if (!vocabulary) vocabulary = Sprout.load(VOCABULARY + RATE_LIBRARY, {   // the default rates come after the words they use
+    host: { part: new Sprout.Native("part", nameValue => partNow(nameValue)) } });
   const words = Object.fromEntries(Sprout.fieldsOf(vocabulary));
   let partLine = 0;
   const lineOfTop = name => (names.find(n => n.name === name) || {}).line || 0;

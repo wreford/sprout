@@ -110,6 +110,10 @@ hinged bracket, the walkthrough before, is the `hinge` example.
   number a range, P50/P80 and contingency, what moves the result, what the number rests on, risks with chance and
   impact, a printable basis of estimate) and its saved projects.
 
+Built: ranges on rates and allowances, the total as a spread (P50, P80, contingency, what moves it most), `source`
+on a rate, and the default rate library (rates.js, about thirty general illustrative rates used by name, each a
+range; a model's own rate of the same name, written above, takes its place).
+
 ## Style
 
 The owner's style guide (30 November): Hiroshi Nagai, and professional lo-fi. The default look is Summer: a deep blue
