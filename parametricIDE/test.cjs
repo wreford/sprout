@@ -1322,6 +1322,79 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(scr.montecarlo[0] && scr.montecarlo[1] >= 4 && scr.estimate[1] >= 3 && scr.estimate[2] && scr.risk[1] >= 1 && scr.risk[2] && scr.crews[1] >= 2 && scr.code[0] && scr.code[1] && !scr.work[0] && scr.work[1],
     `screens: Monte Carlo ${scr.montecarlo[1]} charts, estimate ${scr.estimate[1]}, risk ${scr.risk[1]}, crews ${scr.crews[1]}; code alone; back to the workbench`);
+  // the cost side's pieces on their own: money and quantities as people write them, a CSV a spreadsheet opens cleanly,
+  // the widest range with its drivers, a seeded spread with the risks in its tornado, the register numbered
+  const costParts = await page.evaluate(async () => {
+    const E = await import("./estimate.js"), R = await import("./rates.js"), out = {};
+    out.money = [E.money(-0.001, "$"), E.money(NaN, "$"), E.money(1234567.4, "$"), E.money(99.996, "$"), E.money(-42.5, "$"), E.moneyShort(1.797e9, "$"), E.moneyShort(-12345, "$"), E.moneyShort(999.96e6, "$"), E.moneyShort(5400, "$")].join("|");
+    out.qty = [E.quantityText(1, "work"), E.quantityText(1234, "piece"), E.quantityText(465696.2, "kg"), E.quantityText(1, "person-hour"), E.quantityText(0.001, "m³"), E.shareText(1, 1e5), E.shareText(25, 100), E.shareText(1, 0)].join("|");
+    const e = { currency: "$", total: 1210.5, drawn: 1000, unpriced: [{ name: "Lamp", count: 2 }], drivers: [], risks: [],
+      rows: [{ name: "=SUM(A1)", count: 1, quantity: 2.5, unit: "m³", rate: 6.000000000001, low: 5, high: 8, amount: 15, source: "vendor, quote" }, { name: "Slab", count: 1, quantity: 10, unit: "m²", rate: 98.5, low: 98.5, high: 98.5, amount: 985, source: null }],
+      lines: [{ kind: "allowance", what: "design fees", amount: 100, low: 80, high: 150, on: 1000 }, { kind: "markup", what: "contingency", percent: 10, low: 5, high: 15, amount: 110, on: 1100 }] };
+    const csv = E.estimateCSV(e), lines = csv.slice(1).split("\r\n");
+    out.csv = { bom: csv.charCodeAt(0) === 0xfeff, crlf: !/[^\r]\n/.test(csv), formula: lines[1].startsWith("'=SUM(A1)"), rate: lines[1].split(",")[4], quoted: /"vendor, quote"/.test(lines[1]), unpriced: lines[3], markup: lines[6], total: lines[7] };
+    // the widest range counts a driver on the work: at its least and its most
+    const w = { total: 1000, rows: [{ name: "pour", pkg: "pour", kind: "work", quantity: 1, rate: 1000, low: 1000, high: 1000, amount: 1000 }], lines: [], drivers: [{ what: "weather", stretch: [0.9, 1, 1.5], on: ["pour"] }], risks: [] };
+    out.range = E.totalRange(w);
+    out.maybe = E.totalRange({ ...w, drivers: [{ what: "strike", stretch: [1.2, 1.3, 1.6], chance: 0.2 }] });
+    // seeded: the same twice; never fewer than 100 runs; the risks are in the tornado
+    const s = { ...e, risks: [{ what: "late steel", chance: 0.3, cost: [500, 2000] }, { what: "cheaper glass", chance: 0.5, cost: [100, 300], saves: true }] }, a = E.costSpread(s, 2000, 3, true), b = E.costSpread(s, 2000, 3), c = E.costSpread(s, 10);
+    out.spread = { same: a.p50 === b.p50 && a.p80 === b.p80, seed: a.seed, kept: a.totals.length, floor: c.runs, risk: a.swings.find(x => x.name === "late steel (risk)"), opp: a.swings.find(x => x.name === "cheaper glass (opportunity)"), base: a.base };
+    out.reg = E.riskMatrix({ total: 10000, risks: [{ name: "a", what: "small", chance: 0.05, cost: [10, 20], days: [0, 0], status: "open" }, { name: "b", what: "big", chance: 0.8, cost: [5000, 9000], days: [0, 0], status: "open" }] }, 0).map(r => r.n + ":" + r.level).join();
+    out.rates = R.RATE_LIST.length > 20 && R.RATE_LIST.every(r => r.unit && r.low <= r.rate && r.rate <= r.high);
+    return out;
+  });
+  ok(costParts.money === "$0.00|—|$1,234,567|$100|−$42.50|$1.80B|−$12.3k|$1.00B|$5,400", `money as people write it, never −$0.00 or NaN, and short on an axis: ${costParts.money}`);
+  ok(costParts.qty === "lump sum|1,234 pieces|465,696 kg|1 person-hour|<0.01 m³|<0.1%|25.0%|", `quantities and shares as people say them: ${costParts.qty}`);
+  ok(costParts.csv.bom && costParts.csv.crlf && costParts.csv.formula && costParts.csv.rate === "6" && costParts.csv.quoted && costParts.csv.unpriced === "Lamp,2,,,,,,,,not priced: left out of the total" && costParts.csv.markup === "contingency,,,%,10,110,55,165,9.09%,markup" && costParts.csv.total === "Total,,,,,1210.5,,,100%,in $",
+    `the estimate's CSV opens cleanly in a spreadsheet: a byte-order mark, CRLF, a name like =SUM(A1) shown not run, no float noise, a markup with its low and high (${costParts.csv.markup})`);
+  ok(Math.abs(costParts.range.low - 900) < 1e-9 && Math.abs(costParts.range.high - 1500) < 1e-9 && Math.abs(costParts.maybe.low - 1000) < 1e-9 && Math.abs(costParts.maybe.high - 1600) < 1e-9, `every line at its low and high counts a driver on the work (900 to 1,500); one that may not come, from not at all to its most (1,000 to 1,600)`);
+  ok(costParts.spread.same && costParts.spread.seed === 3 && costParts.spread.kept === 2000 && costParts.spread.floor === 100 && costParts.spread.risk && Math.abs(costParts.spread.risk.high - costParts.spread.base - 2000) < 1e-9 && costParts.spread.opp && Math.abs(costParts.spread.base - costParts.spread.opp.low - 300) < 1e-9,
+    "the cost spread is seeded (the same numbers twice), never fewer than 100 runs, and its tornado has each risk (not firing, then at its dearest) and each opportunity");
+  ok(costParts.reg === "2:high,1:low" && costParts.rates, `the register keeps each risk's number as written while sorting the worst first (${costParts.reg}); every library rate has a unit and a low and high around it`);
+  // the charts: a bar below zero runs left of the zero line, a marked line outside the runs still shows, more crews
+  // than colours share one grey rather than repeating a colour, a crew's last day stays inside its chart, every chart
+  // says in words what it shows, and a table sorts by a click on its heading
+  const charts = await page.evaluate(async () => {
+    const S = await import("./screens.js"), out = {}, box = document.createElement("div"); document.body.appendChild(box);
+    box.innerHTML = S.hbars([["costs", 500], ["saves", -200]], { fmt: String }); const zero = +box.querySelector("line").getAttribute("x1"), bars = [...box.querySelectorAll("path")].map(p => +/^M([\d.]+)/.exec(p.getAttribute("d"))[1]);
+    out.neg = bars[0] >= zero - 0.01 && bars[1] < zero;
+    box.innerHTML = S.histogram([10, 11, 12, 12, 13], { marks: [{ at: 2, label: "plan" }] }); out.plan = [...box.querySelectorAll("text")].some(t => t.textContent === "plan") && !!box.querySelector("svg").getAttribute("aria-label");
+    box.innerHTML = S.histogram([1, 2, 3, 4], { marks: [{ at: 2, label: "P50" }, { at: 2.05, label: "P80" }], bins: 4 }); const anns = [...box.querySelectorAll("text.ann")].map(t => t.getBBox()); out.apart = anns.length === 2 && !(anns[0].x < anns[1].x + anns[1].width && anns[1].x < anns[0].x + anns[0].width && anns[0].y < anns[1].y + anns[1].height && anns[1].y < anns[0].y + anns[0].height);
+    const keys = "abcdefghij".split(""); box.innerHTML = S.stacked([{ at: 0, v: Object.fromEntries(keys.map((k, i) => [k, i + 1])) }], keys);
+    const fills = [...box.querySelectorAll(".legend i")].map(i => i.style.background); out.others = box.querySelector(".legend").textContent.includes("3 others") && new Set(fills).size === fills.length;
+    box.innerHTML = S.crewLine([[100, 3], [101, 4], [102, 2]], { limit: 3 }); const last = [...box.querySelectorAll("rect")].pop(); out.inside = +last.getAttribute("x") + +last.getAttribute("width") <= 900 - 12 + 0.01 && box.querySelectorAll(`rect[fill="#ec4647"]`).length === 1;
+    box.innerHTML = S.table(["Name", "Amount"], [["b", "$1,200"], ["a", "$90.50"], ["c", null]], "sortable"); out.nonull = !box.textContent.includes("null");
+    box.querySelector("th[data-col='1']").click(); const down = [...box.querySelectorAll("tbody tr")].map(r => r.cells[0].textContent).join(); box.querySelector("th[data-col='1']").click(); const up = [...box.querySelectorAll("tbody tr")].map(r => r.cells[0].textContent).join();
+    out.sorted = down + " / " + up;
+    box.innerHTML = S.columns([["Jan", 5], ["Feb", 0], ["Mar", 9]], { fmt: String }); out.columns = box.querySelectorAll("path").length === 2;
+    out.axis = S.dateAxis(Date.UTC(2027, 2, 1) / 864e5, Date.UTC(2029, 5, 1) / 864e5).ticks.length <= 7;
+    box.remove(); return out;
+  });
+  ok(charts.neg && charts.plan && charts.apart && charts.others && charts.inside && charts.nonull && charts.sorted === "b,a,c / a,b,c" && charts.columns && charts.axis,
+    `charts: a saving runs left of zero, the plan's line shows though every run is later, two close marks' labels kept apart, more crews than colours share one grey, a crew's last day inside its chart, a sortable table (${charts.sorted}) ${JSON.stringify(charts)}`);
+  // the screens on the warehouse: the Estimate screen's P50 is the panel's (both from the forecast's runs), every
+  // chart has its words, the risk matrix is numbered as the register, and the Monte Carlo runs are kept between draws
+  const costScreens = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    PIDE.setScreen("work"); PIDE.toggleEstimate(true); await sl(300); out.panelP50 = PIDE.estimate.spread.p50; out.together = !!document.querySelector("#costSpread p.together") && !document.querySelector("#costSpread p.joint"); PIDE.toggleEstimate(false);
+    PIDE.setScreen("estimate"); await sl(400); const p = document.querySelector("#screenPane"), tile = [...p.querySelectorAll(".tile")].find(t => /^P50/i.test(t.querySelector("span").textContent));
+    out.screenP50 = tile && tile.getAttribute("title"); out.labelled = [...p.querySelectorAll("svg.chart")].every(s => s.getAttribute("aria-label")); out.sortable = !!p.querySelector("table.sortable th[data-col]");
+    // simple to open, one click deeper for the rest: the long table folded, a package bar opens its parts, a tile its screen
+    out.folded = !document.querySelector("#est-lines").open && p.querySelectorAll(":scope > section.scard").length === 1;
+    p.querySelector('g.drill[data-drill="package"]').dispatchEvent(new MouseEvent("click", { bubbles: true })); await sl(100);
+    const dc = document.querySelector("#screenPane .drillcard"); out.drill = dc ? dc.querySelectorAll("tbody tr").length : 0;
+    document.querySelector("#screenPane [data-undrill]").click(); await sl(100); out.undrilled = !document.querySelector("#screenPane .drillcard");
+    document.querySelector('#screenPane .tile[data-go="screen:montecarlo"]').click(); await sl(300); out.tileGo = document.querySelector('#screens [data-screen="montecarlo"]').classList.contains("on");
+    PIDE.setScreen("risk"); await sl(400); out.numbers = [...document.querySelectorAll("#screenPane .riskmatrix text")].filter(t => /^\d+$/.test(t.textContent)).length; out.rows = document.querySelectorAll("#screenPane table.sortable tbody tr").length;
+    document.querySelector("#screenPane .riskmatrix circle[data-n]").dispatchEvent(new MouseEvent("click", { bubbles: true })); await sl(100); out.dot = document.querySelector("#risk-register").open && !!document.querySelector("#risk-register tr.hit");
+    PIDE.setScreen("montecarlo"); await sl(400); let t = performance.now(); PIDE.setScreen("montecarlo"); await sl(10); out.again = performance.now() - t;
+    out.mcLabelled = [...document.querySelectorAll("#screenPane svg.chart")].every(s => s.getAttribute("aria-label"));
+    PIDE.setScreen("work"); return out;
+  });
+  ok(costScreens.folded && costScreens.drill > 0 && costScreens.undrilled && costScreens.tileGo && costScreens.dot, `cost screens open simple and drill down: every line folded, a package bar opens its ${costScreens.drill} parts and closes again, the P50 tile opens Monte Carlo, a dot on the matrix opens its risk in the register`);
+  ok(costScreens.together && costScreens.screenP50 === "$" + Math.round(costScreens.panelP50).toLocaleString("en-CA") && costScreens.labelled && costScreens.mcLabelled && costScreens.sortable && costScreens.numbers === costScreens.rows && costScreens.rows >= 2,
+    `cost screens: the Estimate screen's P50 (${costScreens.screenP50}) is the panel's, every chart says what it shows, the matrix numbers ${costScreens.numbers} risks as the register does; Monte Carlo drawn again in ${Math.round(costScreens.again)} ms`);
   // your own set-up (custom.js): Simple puts three buttons in the top bar and the rest in ⋯, three screens, fewer view
   // tools and no tree; a screen moved left stays left; the ribbon on every screen; and Standard puts it all back
   const cu = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, bar = () => [...document.querySelectorAll("#top .tools>button")].filter(b => b.offsetParent && b.id !== "bMore").map(b => b.id).join();
