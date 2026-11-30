@@ -192,6 +192,9 @@ counter : [start | [kept : start]]
 -- that holds (true or false), or leave the second out (not checked), or say not-applicable, analysis-needed,
 -- analysis-done or inconclusive.
 check : [what passed : "not checked" | [check : what, passed : passed]]
+-- the model's own record of what changed, newest first, kept in the code like everything else: what, the day, who,
+-- why, and the estimate and the finish as they stood after it (Record a change, in the code menu, writes these)
+change : [what on : false by : false why : false estimate : false finish : false | [change : what, on : on, by : by, why : why, estimate : estimate, finish : finish]]
 not-applicable : "not applicable"
 analysis-needed : "analysis needed"
 analysis-done : "analysis done"
@@ -690,7 +693,11 @@ export function buildSprout(src, api0) {
     else if (field(v, "driver") !== undefined) estimate.drivers.push({ ...driverOf(v, k, null), line });
   }
   estimate.risks.push(...asmRisks); estimate.drivers.push(...asmDrivers);
-  return { values, names, notes, light, checks, hints, estimate };
+  // the change record: change lines at the top level, singly or in a list (changes : [change [...] ...])
+  const changes = [], dayOf = x => x && typeof x.days === "number" ? x.days : null;
+  for (const [k, v] of fileFields) for (const x of field(v, "change") !== undefined ? [v] : isList(v) ? parts(v).filter(y => field(y, "change") !== undefined) : [])
+    changes.push({ what: String(field(x, "change")), on: dayOf(field(x, "on")), by: typeof field(x, "by") === "string" ? field(x, "by") : null, why: typeof field(x, "why") === "string" ? field(x, "why") : null, estimate: typeof field(x, "estimate") === "number" ? field(x, "estimate") : null, finish: dayOf(field(x, "finish")), line: lineOfTop(k) });
+  return { values, names, notes, light, checks, hints, estimate, changes };
 
   // a driver: [low, likely, high] times, on a list of package names (null: all of them)
   function driverOf(v, name, on) {

@@ -127,6 +127,19 @@ $6.49M against $7.77M, and the same three things move it most. Time does not mat
 Oct 27, near the experiment's P50 of Nov 1, and Xtrůd's P50 is Dec 20. The experiment's scheduler must count calendar
 time or its drivers differently; worth reading its code side by side before trusting the dates.
 
+## Tracking changes (the owner, 30 November: all in Sprout code, with export to git; files only for now)
+
+- Record a change (code menu) writes `change ["what", on : date, by : "who", why : "why", estimate : n, finish : date]`
+  into a `changes : [...]` list at the top of the model, newest first, with a comment of what it did since the change
+  before it (estimate +$15,246; finish 2 working days later). Nothing is kept outside the code; your name for "by" is
+  remembered in the browser.
+- Export for git (code menu) gives a zip of one folder: the model .sp, the worked-out record, the estimate (.sp, .csv)
+  and the schedule (.xer, .csv) where there are prices and packages, a COMMIT_MESSAGE.txt written from the newest
+  change, and a README saying how to commit it. Committing straight to GitHub is a stub (git.js, `github.commit`),
+  shown greyed in the menu: a private repository separate from the public site, a branch and a token in the browser.
+- No SQLite in Xtrůd for now: the model is the record. (ACE Ledger, in the Sprout playground, keeps its event log in
+  SQLite in the browser; if site progress ever needs its own log, that is the place to look.)
+
 ## Style
 
 The owner's style guide (30 November): Hiroshi Nagai, and professional lo-fi. The default look is Summer: a deep blue

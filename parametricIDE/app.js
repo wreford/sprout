@@ -3,6 +3,7 @@
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
+import { commitMessage, github } from "./git.js";
 import { toUSDA, usdz } from "./usdz.js";
 import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
@@ -16,7 +17,7 @@ import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES, FEATURED } from "./models.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
-import { plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy } from "./schedule.js";
+import { plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy, workdays } from "./schedule.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1983,10 +1984,47 @@ function textSize(px) {
   editor.measure(); editor.setCode(editor.code); return px;
 }
 async function openCode(file) { const text = await file.text(); editor.setCode(text.replace(/\r\n/g, "\n"), false); rebuild(true); store.set("pide.code." + doc.id, editor.code); toast(`Opened ${file.name} in place of this model's code (Revert brings the original back)`); }
+// ---- tracking changes, in the Sprout code itself: a change line for each, newest first, with the estimate and the
+// finish as they stood after it, so the next change can say what it did. And the export for git.
+function standsNow() {
+  const e = hasPrices() ? estimateOf(model) : null, f = sched ? (sched.forecast || forecast(sched, 5000, 1)) : null;
+  return { estimate: e ? Math.round(e.total) : null, finish: sched ? sched.last : null, p80: f ? f.p80 : null, currency: e ? e.currency : "" };
+}
+function impactText(was, now) {
+  const bits = [];
+  if (was && was.estimate !== null && now.estimate !== null && Math.abs(now.estimate - was.estimate) >= 1) bits.push(`estimate ${now.estimate > was.estimate ? "+" : "−"}${money(Math.abs(now.estimate - was.estimate), now.currency)}`);
+  if (was && was.finish !== null && now.finish !== null && now.finish !== was.finish) { const d = workdays(now.finish) - workdays(was.finish); bits.push(`finish ${Math.abs(d)} working day${Math.abs(d) === 1 ? "" : "s"} ${d > 0 ? "later" : "sooner"}`); }
+  return bits.join("; ");
+}
+function recordChange(what, why, by) {
+  if (!model) return null; const s = JSON.stringify, now = standsNow(), last = (model.changes || [])[0] || null, today = Math.floor(Date.now() / 86400000);
+  const impact = impactText(last, now);
+  const line = `  change [${s(what)}, on : ${dayISO(today)}${by ? `, by : ${s(by)}` : ""}${why ? `, why : ${s(why)}` : ""}${now.estimate !== null ? `, estimate : ${now.estimate}` : ""}${now.finish !== null ? `, finish : ${dayISO(now.finish)}` : ""}]${impact ? `   -- ${impact}` : ""}`;
+  const lines = editor.code.split("\n"), at = lines.findIndex(l => /^changes : \[\s*$/.test(l));
+  if (at >= 0) lines.splice(at + 1, 0, line);
+  else { let k = 0; while (k < lines.length && /^\s*--/.test(lines[k])) k++; lines.splice(k, 0, "-- what changed, newest first (Record a change, in the code menu)", "changes : [", line, "]", ""); }
+  editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild();
+  toast(`Change recorded${impact ? ": " + impact : ""}`); return { line, impact };
+}
+// everything a commit needs, as files in one folder, and the message
+async function gitFiles() {
+  const base = fileBase(), files = [{ name: `${base}/${base}.sp`, data: editor.code }, { name: `${base}/${base}-worked-out.sp`, data: modelSprout() }];
+  if (hasPrices()) { const e = estimateOf(model); files.push({ name: `${base}/${base}-estimate.sp`, data: estimateSprout(e, model.assembly ? model.assembly.name : doc.title) }, { name: `${base}/${base}-estimate.csv`, data: estimateCSV(e) }); }
+  if (sched) files.push({ name: `${base}/${base}.xer`, data: toXER(sched, base.toUpperCase(), packageCosts()) }, { name: `${base}/${base}-schedule.csv`, data: toCSV(sched, packageCosts()) });
+  const c = (model.changes || [])[0], title = model.assembly ? model.assembly.name : doc.title;
+  const change = c && { ...c, onText: c.on !== null ? dayText(c.on) : "", impact: (() => { const prev = (model.changes || [])[1]; return impactText(prev && { estimate: prev.estimate, finish: prev.finish }, { estimate: c.estimate, finish: c.finish, currency: (model.estimate && model.estimate.currency) || "" }); })() };
+  const message = commitMessage(change, model, title);
+  files.push({ name: `${base}/COMMIT_MESSAGE.txt`, data: message });
+  files.push({ name: `${base}/README.md`, data: `# ${title}\n\nMade in Xtrůd. \`${base}.sp\` is the model, in Sprout: open it in Xtrůd (code menu, Open a .sp file). The other files are worked out from it each time it is exported and need not be edited:\n\n${files.slice(1).map(f => `- \`${f.name.split("/")[1]}\``).join("\n")}\n\nTo commit: copy this folder into your repository and run \`git add ${base} && git commit -F ${base}/COMMIT_MESSAGE.txt\`.\n` });
+  return { files, message };
+}
 const codeDo = {
   copy: async () => { try { await navigator.clipboard.writeText(editor.code); toast("The code is on the clipboard"); } catch (e) { prompt("Copy this:", editor.code); } },
   save: () => { save(new Blob([editor.code], { type: "text/plain" }), fileBase() + ".sp"); toast(`Saved ${fileBase()}.sp`); },
   open: () => $("#codeFile").click(),
+  change: () => { const what = prompt("What changed? (one line, as a commit's title)"); if (!what) return; const why = prompt("Why? (optional)") || ""; let by = store.get("pide.me", ""); if (!by) { by = prompt("Your name, for the record (kept in this browser)") || ""; if (by) store.set("pide.me", by); } recordChange(what.trim(), why.trim(), by.trim()); },
+  git: async () => { const { files } = await gitFiles(); save(await zip(files), `${fileBase()}-for-git.zip`); toast(`${files.length} files for git, with a commit message: unzip into your repository and commit`); },
+  github: async () => { try { await github.commit(); } catch (e) { toast(e.message); } },
   bigger: () => toast(`Text size ${textSize(store.get("pide.textSize", 13) + 1)}`),
   smaller: () => toast(`Text size ${textSize(store.get("pide.textSize", 13) - 1)}`),
 };
@@ -2050,7 +2088,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, recordChange, gitFiles, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

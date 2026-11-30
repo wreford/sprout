@@ -929,6 +929,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(imported.res.activities === 6 && !imported.notes && !imported.broken && imported.names === "mob,barge,h1-1" && imported.gates === "done" && imported.h1.join() === "2027-05-07,2027-05-18,17760" && imported.barge.join() === "2027-05-03,2027-05-18,48000" && imported.risks === "wx-driver:1,bld-risk:0.4" && /^Fee:15/.test(imported.markups) && !imported.problems,
     `a saved estimate project brought in as Sprout: H1's two weeks of coring one package (two drillers at $70 for six 10-hour days, ×1.4 burden, plus the rig: $17,760; on a four-day week, May 7 to 18), the barge on hire for 16 calendar days ($48,000), the milestone a gate, the weather a driver and the boulders a driver that may not come, the fee a markup`);
+  // tracking changes in the Sprout code: each change a line, newest first, saying what it did to the estimate; and an
+  // export for git with the model, what is worked out from it, and the commit message
+  const tracked = await page.evaluate(async () => {
+    PIDE.setCode('slab : part "Slab"\n  body : extrude [rect [4000, 3000], 200]\n  price : per-cubic-metre 180\n'); await new Promise(r => setTimeout(r, 300));
+    PIDE.recordChange("Start the record", "", "Ada"); await new Promise(r => setTimeout(r, 300));
+    PIDE.setCode(PIDE.code.replace("per-cubic-metre 180", "per-cubic-metre 200")); await new Promise(r => setTimeout(r, 300));
+    PIDE.recordChange("Concrete up to $200", "supplier's new price list", "Ada"); await new Promise(r => setTimeout(r, 300));
+    const g = await PIDE.gitFiles(), out = { changes: PIDE.model.changes.map(c => c.what + ":" + c.estimate).join(), line: PIDE.code.split("\n").find(l => /Concrete up/.test(l)), files: g.files.map(f => f.name.split("/")[1]).join(), message: g.message, notes: PIDE.model.notes.length };
+    localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(!tracked.notes && tracked.changes === "Concrete up to $200:480,Start the record:432" && /-- estimate \+48\.00$/.test(tracked.line) && tracked.files === "blank.sp,blank-worked-out.sp,blank-estimate.sp,blank-estimate.csv,COMMIT_MESSAGE.txt,README.md" && /^Concrete up to \$200\n\nsupplier's new price list\n\nestimate \+48\.00\n\nRecorded by Ada on /.test(tracked.message),
+    "changes kept in the Sprout code, newest first, each with what it did to the estimate (+48.00); Export for git gives the model, what is worked out from it, and a commit message written from the change");
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {
