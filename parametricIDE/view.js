@@ -217,7 +217,7 @@ export class Viewport {
     for (const ev of ["pointermove", "pointerdown", "pointerup", "wheel", "touchmove"]) r.domElement.addEventListener(ev, () => { this.dirty = true; }, { passive: true });
     const loop = () => {
       requestAnimationFrame(loop); const now = performance.now();
-      const busy = this.driver || this.tw || this.walk || this.ar || this.xrActive || this.playable || this.cap;
+      const busy = this.driver || this.tw || this.walk || this.playable || this.cap;
       if (!busy) this.controls.update();   // damping: it reports a change while it settles
       if (!busy && !this.dirty && now - lastDraw < 500) return;
       if (lastFrame && now - lastFrame < 200) { const f = 1000 / Math.max(1, now - lastFrame); this.fps = this.fps ? this.fps * 0.9 + f * 0.1 : f; } lastFrame = now;
@@ -254,10 +254,8 @@ export class Viewport {
   setInset(px, right = this.insetRight || 0) { this.inset = px; this.insetRight = right; this._frustum(); }
   invalidate() { this.dirty = true; }
   render() {
-    if (this.xrActive) return;   // in a WebXR session the session draws (xr.js)
     if (this._groundDirty) this._placeGround();
     const r = this.renderer; r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); r.clear();
-    if (this.ar) { this._arFrame(); r.render(this.scene, this.ar.cam); if (this.playMarks && this.playMarks.length) this._placePlayMarks(); return; }
     if (this.walk) { this.walk.step(performance.now()); if (this._groundDirty) this._placeGround(); r.render(this.scene, this.walk.cam); if (this.playMarks && this.playMarks.length) this._placePlayMarks(); return; }   // through the camera: the model alone, in perspective
     r.render(this.scene, this.camera);
     if (this.cap) { if (this.onRendered) this.onRendered(); return; }   // product shots: the model alone
@@ -270,26 +268,8 @@ export class Viewport {
     if (this.measureEl) { const p = this.measureAt.clone().project(this.camera); this.measureEl.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px) translate(-50%,-140%)`; }
   }
 
-  // ---- through the camera: the page puts the camera's picture behind the canvas; here the model is drawn over it in
-  // perspective, standing still in the room while the phone turns (its orientation sensor, three degrees of freedom).
-  // Without a sensor (a laptop's webcam) the view orbits as usual.
-  startAR() {
-    const box = this.box(), c = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()), r = this.radius();
-    const dir = this.camera.position.clone().sub(this.controls.target).normalize();
-    const cam = new THREE.PerspectiveCamera(60, this.w / this.h, Math.max(0.1, r / 100), r * 200);
-    this.ar = { cam, centre: c, dir, distance: r * 2.6, start: null, device: null, walk: new THREE.Vector3(), turn: 0, lift: 0, stick: { x: 0, y: 0 }, last: 0, keys: new Set(), keep: { grid: this.grid.visible, origin: this.origin.visible, shadow: this.look.shadow } };
-    cam.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.add(cam);
-    this.setLook({ shadow: true }); this.grid.visible = false; this.origin.visible = false;   // after setLook, which shows the grid
-    this.renderer.setClearColor(0x000000, 0);
-  }
-  stopAR() {
-    if (!this.ar) return; const k = this.ar.keep;
-    this.camera.add(this.key, this.fill, this.key.target, this.fill.target); this.scene.remove(this.ar.cam);
-    this.grid.visible = k.grid; this.origin.visible = k.origin; this.setLook({ shadow: k.shadow });
-    this.ar = null;
-  }
-  // the camera that draws the picture now: the camera view's, the walker's, or the orbiting one
-  eye() { return this.ar ? this.ar.cam : this.walk ? this.walk.cam : this.camera; }
+  // the camera that draws the picture now: the walker's, or the orbiting one
+  eye() { return this.walk ? this.walk.cam : this.camera; }
   // walking inside the model: a person's eye, gravity and walls (walk.js); the orbit controls rest meanwhile
   startWalk() {
     if (this.walk) return this.walk;
@@ -305,90 +285,6 @@ export class Viewport {
     this.grid.visible = k.grid; this.origin.visible = k.origin; this.setLook({ shadow: k.shadow }); this.controls.enabled = true;
     this.walk = null;
   }
-  // the phone's orientation, in degrees as DeviceOrientationEvent gives it, and the screen's turn
-  setDeviceOrientation(alpha, beta, gamma, screen = 0) {
-    if (!this.ar) return;
-    const e = new THREE.Euler(THREE.MathUtils.degToRad(beta || 0), THREE.MathUtils.degToRad(alpha || 0), -THREE.MathUtils.degToRad(gamma || 0), "YXZ");
-    const q = new THREE.Quaternion().setFromEuler(e).multiply(new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)));   // the camera looks out of the back of the phone
-    q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -THREE.MathUtils.degToRad(screen || 0)));
-    this.ar.device = q; if (!this.ar.start) this.ar.start = q.clone();
-  }
-  // the room's light on the model: the camera picture's average colour and brightness, read a few times a second,
-  // tint the sky light and set how strong the lights are, so the model sits in the room instead of glowing over it
-  arMatchLight(video) {
-    const a = this.ar; if (!a || !video || !video.videoWidth) return null;
-    const c = a.sampler || (a.sampler = Object.assign(document.createElement("canvas"), { width: 16, height: 12 })), g = c.getContext("2d", { willReadFrequently: true });
-    g.drawImage(video, 0, 0, 16, 12); const d = g.getImageData(0, 0, 16, 12).data; let r = 0, gr = 0, b = 0;
-    for (let i = 0; i < d.length; i += 4) { r += d[i]; gr += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; r /= n * 255; gr /= n * 255; b /= n * 255;
-    const lum = 0.2126 * r + 0.7152 * gr + 0.0722 * b;
-    if (!a.base) a.base = { hemiC: this.hemi.color.clone(), hemiI: this.hemi.intensity, keyC: this.key.color.clone(), keyI: this.key.intensity, fillI: this.fill.intensity };
-    const gain = Math.max(0.45, Math.min(1.4, lum / 0.42)), tint = new THREE.Color(r, gr, b), m = Math.max(r, gr, b, 1e-3); tint.multiplyScalar(1 / m);
-    this.hemi.color.copy(a.base.hemiC).lerp(tint, 0.45); this.hemi.intensity = a.base.hemiI * gain;
-    this.key.color.copy(a.base.keyC).lerp(tint, 0.2); this.key.intensity = a.base.keyI * gain; this.fill.intensity = a.base.fillI * gain;
-    a.match = { r, g: gr, b, lum, gain }; return a.match;
-  }
-  // life size or on the table: life size stands you on the model's floor at eye height (1.5 m), a few steps back
-  arMode(mode) {
-    const a = this.ar; if (!a) return; a.mode = mode; a.walk.set(0, 0, 0);
-    const box = this.box(); a.floor = box.isEmpty() ? 0 : box.min.y; a.height = 1500;
-    const flat = a.dir.clone().setY(0); if (flat.lengthSq() < 1e-9) flat.set(0, 0, 1); flat.normalize();
-    const size = box.isEmpty() ? 1000 : Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
-    a.anchor = new THREE.Vector3(a.centre.x, a.floor, a.centre.z).addScaledVector(flat, Math.max(1200, size * 0.9 + 800));
-    if (a.device) a.start = a.device.clone();
-  }
-  // life size: a tap on the floor puts the middle of the model there
-  arPlace(x, y) {
-    const a = this.ar; if (!a || a.mode !== "floor") return false;
-    const r = this.renderer.domElement.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1), a.cam);
-    const hit = this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -a.floor), new THREE.Vector3()); if (!hit) return false;
-    a.anchor.x += a.centre.x - hit.x; a.anchor.z += a.centre.z - hit.z; return true;
-  }
-  arMove({ turn = 0, lift = 0, reset = false } = {}) {
-    const a = this.ar; if (!a) return;
-    if (reset) { a.walk.set(0, 0, 0); a.turn = 0; a.lift = 0; a.distance = this.radius() * 2.6; if (a.mode === "floor") this.arMode("floor"); if (a.device) a.start = a.device.clone(); return; }
-    a.turn += turn; a.lift += lift * this.radius();
-  }
-  arZoom(factor) {
-    if (this.ar && this.ar.mode === "floor") { const a = this.ar, d = a.anchor.clone().sub(new THREE.Vector3(a.centre.x, a.floor, a.centre.z)); a.anchor.copy(new THREE.Vector3(a.centre.x, a.floor, a.centre.z).add(d.multiplyScalar(factor))); return; } if (this.ar) this.ar.distance = Math.max(this.radius() * 0.6, Math.min(this.radius() * 20, this.ar.distance * factor)); }
-  _arFrame() {
-    const a = this.ar, cam = a.cam;
-    cam.aspect = this.w / this.h; cam.updateProjectionMatrix();
-    // where the camera starts. On the table: back from the model along the view's own direction, looking at it. Life
-    // size: standing on the model's floor at eye height, the model at its true size where you put it
-    const eye = a.mode === "floor" ? a.anchor.clone().setY(a.floor + a.height) : a.centre.clone().addScaledVector(a.sensor === false || !a.device ? this.camera.position.clone().sub(this.controls.target).normalize() : a.dir, a.distance);
-    cam.position.copy(eye); cam.up.set(0, 1, 0); cam.lookAt(a.mode === "floor" ? new THREE.Vector3(a.centre.x, Math.min(a.centre.y, a.floor + a.height * 0.6), a.centre.z) : a.centre);
-    // then the phone's turn since the start, applied to that look: the model stays where it was in the room
-    if (a.device && a.start) cam.quaternion.multiply(a.start.clone().invert().multiply(a.device));
-    // you move about: the stick (or W A S D) walks you over the floor, the way the camera faces
-    const now = performance.now(), dt = a.last ? Math.min(0.05, Math.max(0, (now - a.last) / 1000)) : 0; a.last = now;
-    let fx = a.stick.x, fz = a.stick.y; const k = a.keys;
-    if (k.has("w") || k.has("arrowup")) fz -= 1; if (k.has("s") || k.has("arrowdown")) fz += 1; if (k.has("a") || k.has("arrowleft")) fx -= 1; if (k.has("d") || k.has("arrowright")) fx += 1;
-    if (k.has("q")) a.turn += dt * 1.2; if (k.has("e")) a.turn -= dt * 1.2; if (k.has("r")) a.lift += dt * this.radius() * 0.6; if (k.has("f")) a.lift -= dt * this.radius() * 0.6;
-    if (fx || fz) {
-      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion).setY(0), side = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion).setY(0);
-      if (fwd.lengthSq() > 1e-9) fwd.normalize(); if (side.lengthSq() > 1e-9) side.normalize();
-      const speed = this.radius() * 0.9 * dt; a.walk.addScaledVector(fwd, -fz * speed).addScaledVector(side, fx * speed);
-    }
-    cam.position.add(a.walk);
-    // the model turned and raised where it stands: the same as the camera going the other way round it
-    if (a.turn || a.lift) {
-      const m = new THREE.Matrix4().makeTranslation(a.centre.x, a.centre.y + a.lift, a.centre.z).multiply(new THREE.Matrix4().makeRotationY(a.turn)).multiply(new THREE.Matrix4().makeTranslation(-a.centre.x, -a.centre.y, -a.centre.z));
-      cam.updateMatrix(); cam.matrix.premultiply(m.invert()); cam.matrix.decompose(cam.position, cam.quaternion, cam.scale);
-    }
-    if (this._groundDirty) this._placeGround();
-  }
-  // a photo: the camera's picture (from the page) under the drawn model, at the canvas's size
-  arPhoto(video) {
-    const src = this.renderer.domElement, c = document.createElement("canvas"); c.width = src.width; c.height = src.height;
-    const g = c.getContext("2d");
-    if (video && video.videoWidth) {   // cover the frame, as the video element does
-      const s = Math.max(c.width / video.videoWidth, c.height / video.videoHeight), w = video.videoWidth * s, h = video.videoHeight * s;
-      g.drawImage(video, (c.width - w) / 2, (c.height - h) / 2, w, h);
-    }
-    this.render(); g.drawImage(src, 0, 0);
-    return new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
-  }
-
   // ---- product shots: clips and slow stills, rendered at a set size with only the model, its shadow and a backdrop
   _enterCapture(w, h, { backdrop = this.look.backdrop, transparent = false, shadow = true, edges = this.look.finish === "blueprint", fill = 1.12 } = {}) {
     const keep = { w: this.w, h: this.h, inset: this.inset, insetRight: this.insetRight, ratio: this.renderer.getPixelRatio(), look: { ...this.look }, half: this.half, zoom: this.camera.zoom,

@@ -16,7 +16,6 @@ import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, lines as li
 import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
 import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
 import { toUSDA, usdz } from "./usdz.js";
-import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV, ROW as GANTT_ROW, HEAD as GANTT_HEAD } from "./gantt.js";
 import { RATE_LIST, LIBRARY, REVISION, copiedFrom } from "./rates.js";
 import { isEstimateProject, projectToSprout } from "./estimate-import.js";
@@ -525,7 +524,7 @@ function perfReadout() {
   const r = lastRebuildMs, el = $("#sbPerf"); if (!el) return;
   const kept = model && model.reused ? ` (${model.reused} of ${model.parts.length} parts kept)` : "";
   // frames a second only while the picture is moving (idle, it is drawn on demand and the number means nothing)
-  const moving = view.tw || view.walk || view.ar || view.driver || clock.playing || playing || animating;
+  const moving = view.tw || view.walk || view.driver || clock.playing || playing || animating;
   el.textContent = `rebuild ${r >= 1000 ? (r / 1000).toFixed(1) + " s" : Math.round(r) + " ms"}${kept}${moving && view.fps ? ` · ${Math.round(view.fps)} fps` : ""}`;
   el.style.color = r > 3000 ? "#d6372f" : "";
 }
@@ -1757,7 +1756,7 @@ function openDoc(id) {
   store.set("pide.lastDoc", id);
   face = null; if (pm) endBuild(false);   // a command half done belongs to the model it was started in
   if (typeof undoStack !== "undefined") { undoStack.length = 0; redoStack.length = 0; }
-  if (view.walk) stopWalk(); if (view.ar) stopAR();
+  if (view.walk) stopWalk();
   planAt.day = null;   // a new model's schedule opens on its own last day, not the day left from another
   doc = EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
   if (doc.code == null && doc.lazy) { const d = doc; $("#doc").value = d.id; d.lazy().then(code => { d.code = code; if (doc === d) openDoc(d.id); }).catch(e => toast("That model couldn't be loaded: " + e.message)); return; }   // a big model, fetched when it is first opened
@@ -2305,61 +2304,6 @@ function toggleInspect(open = $("#inspect").hidden, refit = true) {
 }
 $("#vInspect").onclick = () => toggleInspect();
 
-// ---- through the camera: the back camera's picture fills the view and the model stands in it; turning the phone
-// looks round the room with the model staying put (its orientation sensor). A laptop's webcam works too, with the
-// usual orbiting. Pinch or the wheel brings the model nearer; the shutter saves a photo.
-let arStream = null, arOrient = null;
-async function startAR() {
-  if (view.walk) stopWalk();
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("This browser can't open a camera here (it needs https)"); return; }
-  try {
-    // iPhones ask before giving the orientation sensor, and only from a tap
-    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function") { try { await DeviceOrientationEvent.requestPermission(); } catch (e) {} }
-    arStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-  } catch (e) { toast("No camera: " + (e.name === "NotAllowedError" ? "permission was refused" : e.message)); return; }
-  const v = $("#arVideo"); v.srcObject = arStream; v.hidden = false; try { await v.play(); } catch (e) {}
-  $("#viewPane").classList.add("ar"); $("#arBar").hidden = false; $("#vAR").setAttribute("aria-pressed", "true");
-  view.startAR(); view.resize();
-  // match the model's light to the room, a few times a second
-  clearInterval(startAR.light); startAR.light = setInterval(() => { if (view.ar) view.arMatchLight($("#arVideo")); else clearInterval(startAR.light); }, 400);
-  let moved = false;
-  arOrient = e => { if (e.alpha === null) return; moved = true; view.setDeviceOrientation(e.alpha, e.beta, e.gamma, (screen.orientation && screen.orientation.angle) || window.orientation || 0); };
-  addEventListener("deviceorientation", arOrient);
-  $("#arNote").textContent = "Turn your phone to look around · the stick walks you about · pinch or twist to size and turn it";
-  setTimeout(() => { if (!moved) $("#arNote").textContent = "Drag to turn it · scroll to bring it closer"; }, 1500);
-  setTimeout(() => { $("#arNote").textContent = ""; }, 6000);
-}
-// a video of the model in the room: each frame the camera's picture and the drawn model are put together on a canvas
-// of their own, and that canvas is recorded
-let arRec = null;
-function arRecord(on = !arRec) {
-  if (on && !arRec) {
-    const gl = view.renderer.domElement, video = $("#arVideo"), c = document.createElement("canvas"), g = c.getContext("2d");
-    const type = ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
-    if (!type || !c.captureStream) { toast("This browser can't record here"); return false; }
-    c.width = gl.width; c.height = gl.height;
-    const draw = () => {
-      if (!arRec) return; g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
-      if (video.videoWidth) { const s = Math.max(c.width / video.videoWidth, c.height / video.videoHeight), w = video.videoWidth * s, h = video.videoHeight * s; g.drawImage(video, (c.width - w) / 2, (c.height - h) / 2, w, h); }
-      g.drawImage(gl, 0, 0); arRec.frame = requestAnimationFrame(draw);
-    };
-    const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }), chunks = [];
-    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-    rec.onstop = () => { const blob = new Blob(chunks, { type: type.split(";")[0] }); if (blob.size) shareOrSave(blob, `${fileBase()}-in-the-room.${type.includes("mp4") ? "mp4" : "webm"}`, `Video (${Math.round(blob.size / 1024)} KB)`); };
-    arRec = { rec, frame: 0 }; draw(); rec.start(500); $("#arRec").classList.add("on"); $("#arRec").setAttribute("aria-label", "Stop recording"); return true;
-  }
-  if (!on && arRec) { cancelAnimationFrame(arRec.frame); arRec.rec.stop(); arRec = null; $("#arRec").classList.remove("on"); $("#arRec").setAttribute("aria-label", "Record a video"); }
-  return false;
-}
-function stopAR() {
-  if (arRec) arRecord(false);
-  if (arStream) for (const t of arStream.getTracks()) t.stop(); arStream = null;
-  if (arOrient) removeEventListener("deviceorientation", arOrient); arOrient = null;
-  const v = $("#arVideo"); v.srcObject = null; v.hidden = true;
-  $("#viewPane").classList.remove("ar"); $("#arBar").hidden = true; $("#vAR").setAttribute("aria-pressed", "false");
-  view.stopAR(); view.resize(); view.fit(false);
-}
-$("#vAR").onclick = () => view.ar ? stopAR() : startAR();
 
 // ---- walk inside the model: a person's eye, gravity, walls. A model with things to click goes into Play as well, so
 // doors open as you walk up to them and click. The mouse looks (the pointer is held by the page after a click);
@@ -2367,7 +2311,7 @@ $("#vAR").onclick = () => view.ar ? stopAR() : startAR();
 const touchy = matchMedia("(pointer: coarse)").matches; if (touchy) document.body.classList.add("touch");
 let walkNoteT = 0, walkPlay = false;
 function startWalk() {
-  if (!model || view.walk) return; if (view.ar) stopAR();
+  if (!model || view.walk) return;
   const w = view.startWalk(); view.resize();
   $("#viewPane").classList.add("walking"); $("#walkBar").hidden = false; $("#vWalk").setAttribute("aria-pressed", "true");
   walkPlay = !playing && events().length > 0; if (walkPlay) playMode(true); walkView(store.get("pide.walk.third", true));
@@ -2462,53 +2406,12 @@ addEventListener("keydown", e => {
 addEventListener("keyup", e => { if (view.walk) view.walk.keys.delete(e.key.toLowerCase()); }, true);
 addEventListener("blur", () => { if (view.walk) view.walk.keys.clear(); });
 setInterval(() => { if (view.walk) walkAim(); }, 150);
-$("#arClose").onclick = stopAR;
-$("#arRec").onclick = () => arRecord();
-// real AR: AR Quick Look on an iPhone or iPad, WebXR where Chrome has it (Android), else the USDZ to open on an iPhone
-$("#arReal").onclick = async () => {
-  if (arRec) arRecord(false);
-  if (quickLook) { realAR(); return; }
-  if (await canPlaceForReal()) {
-    stopAR();   // the session uses the camera itself
-    const bar = $("#xrBar"); bar.hidden = false;
-    try { await placeForReal(view, { overlay: bar, note: t => { $("#xrNote").textContent = t; }, onEnd: () => { bar.hidden = true; } }); }
-    catch (e) { bar.hidden = true; toast("Real AR could not start here: " + (e.message || e)); }
-    return;
-  }
-  realAR();
-};
-$("#xrEnd").onclick = () => { const s = view.renderer.xr.getSession && view.renderer.xr.getSession(); if (s) s.end(); };
-let arTap = null;
-$("#vp").addEventListener("pointerdown", e => { if (view.ar) arTap = { x: e.clientX, y: e.clientY, t: performance.now() }; });
-$("#vp").addEventListener("pointerup", e => { if (!view.ar || !arTap) return; const t = arTap; arTap = null; if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8 || performance.now() - t.t > 450) return; if (view.ar.mode === "floor" && !view._hit(e) && view.arPlace(e.clientX, e.clientY)) toast("Put there"); });
-// walking about in the camera view: the stick, W A S D; Q and E turn the model, R and F raise and lower it
-const arStick = $("#arStick");
-arStick.addEventListener("pointerdown", e => { e.stopPropagation(); arStick.setPointerCapture(e.pointerId); arStick.dataset.on = e.pointerId; arStickAt(e); });
-arStick.addEventListener("pointermove", e => { if (arStick.dataset.on == e.pointerId) arStickAt(e); });
-const arStickEnd = () => { delete arStick.dataset.on; if (view.ar) view.ar.stick = { x: 0, y: 0 }; arStick.firstElementChild.style.transform = ""; };
-arStick.addEventListener("pointerup", arStickEnd); arStick.addEventListener("pointercancel", arStickEnd);
-function arStickAt(e) { const r = arStick.getBoundingClientRect(), half = r.width / 2; let x = (e.clientX - r.left - half) / half, y = (e.clientY - r.top - half) / half; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } if (view.ar) view.ar.stick = { x, y }; arStick.firstElementChild.style.transform = `translate(${x * half * 0.6}px,${y * half * 0.6}px)`; }
-$("#arTools").onclick = e => { const b = e.target.closest("[data-ar]"); if (!b) return; const w = b.dataset.ar;
-  if (w === "size") { const life = view.ar.mode !== "floor"; view.arMode(life ? "floor" : "table"); b.textContent = life ? "Table" : "1:1"; b.title = life ? "Small, on the table" : "Life size on your floor"; $("#arNote").textContent = life ? "Life size: tap the floor to put it there · the stick walks you round it" : "On the table: pinch to size it"; return; } view.arMove(w === "reset" ? { reset: true } : w === "left" ? { turn: Math.PI / 12 } : w === "right" ? { turn: -Math.PI / 12 } : { lift: w === "up" ? 0.1 : -0.1 }); };
-const AR_KEYS = new Set(["w", "a", "s", "d", "q", "e", "r", "f", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
-addEventListener("keydown", e => { if (!view.ar || typing(e.target) || e.ctrlKey || e.metaKey) return; const k = e.key.toLowerCase(); if (k === "escape") { stopAR(); return; } if (AR_KEYS.has(k)) { view.ar.keys.add(k); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-addEventListener("keyup", e => { if (view.ar) view.ar.keys.delete(e.key.toLowerCase()); }, true);
-// two fingers turning turn the model
-let twist = null;
-$("#vp").addEventListener("touchmove", e => { if (!view.ar || e.touches.length !== 2) { twist = null; return; } const a = Math.atan2(e.touches[1].clientY - e.touches[0].clientY, e.touches[1].clientX - e.touches[0].clientX); if (twist !== null) view.arMove({ turn: -(a - twist) }); twist = a; }, { passive: true });
-$("#vp").addEventListener("touchend", () => { twist = null; });
-$("#arPhoto").onclick = async () => { const b = await view.arPhoto($("#arVideo")); shareOrSave(b, `${fileBase()}-in-the-room.jpg`, "Photo"); };
 // on a phone, the share sheet (Messages, Photos, Mail…); elsewhere, or if it is turned down, a download
 async function shareOrSave(blob, name, what) {
   const file = new File([blob], name, { type: blob.type });
   if (navigator.canShare && navigator.share && phone() && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return "shared"; } catch (e) { if (e && e.name === "AbortError") return "cancelled"; } }
   save(blob, name); toast(`${what} saved`); return "saved";
 }
-// pinch and the wheel bring the model nearer or further
-let pinch = 0;
-$("#vp").addEventListener("touchmove", e => { if (!view.ar || e.touches.length !== 2) return; const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) view.arZoom(pinch / d); pinch = d; }, { passive: true });
-$("#vp").addEventListener("touchend", () => { pinch = 0; });
-$("#vp").addEventListener("wheel", e => { if (view.ar) view.arZoom(e.deltaY > 0 ? 1.08 : 1 / 1.08); }, { passive: true });
 $("#inspectClose").onclick = () => toggleInspect(false);
 function section() {
   const axis = $("#secAxis .on").dataset.a, at = +$("#secAt").value / 100;
@@ -3708,7 +3611,7 @@ function whatsNew(force = false) {
     ["Plan it", "activities as boxes filling up, the path of construction, P80, earned value", go("fourplex", () => { toggleGantt(true); planAt.day = sched.first + 40; planAt.path = true; $("#ganttPath").classList.add("on"); planApply(); planPanel(); })],
     ["Watch build", "stand on site as it goes up, day by day", go("fourplex", () => { toggleGantt(true); setTimeout(() => $("#ganttWatch").click(), 300); })],
     ["What it costs", "prices in Sprout, quantities off the model, a baseline", go("fourplex", () => toggleEstimate(true))],
-    ["In your room", "the camera view at life size, or real AR on an iPhone", () => { card.hidden = true; startAR(); }],
+    ["In your room", "on an iPhone or iPad, at life size (AR Quick Look); elsewhere the USDZ file to send to one", () => { card.hidden = true; realAR(); }],
     ["Walk in it", "a person in the model, with gravity; V to see yourself, F to fly", go("house", startWalk)],
     ["Find anything", "Ctrl+K: any name in the model, or > and a command; the tree from the keyboard; 100 smaller things made easier", () => { card.hidden = true; $("#treeJump").focus(); $("#treeJump").value = ">"; $("#treeJump").dispatchEvent(new Event("input")); }]];
   card.innerHTML = `<div class="nh"><b>New in Xtrůd</b><button aria-label="Close">✕</button></div>` + items.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
@@ -3738,7 +3641,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, recordChange, libraryState, copyRates, updateRate, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, usdzBlob, realAR, recordChange, libraryState, copyRates, updateRate, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return workNow(); }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

@@ -83,15 +83,6 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 #edSig{position:absolute;z-index:3;padding:2px 8px;border-radius:6px;background:#26262a;border:1px solid #3a3a3f;color:#9fd8f0;font:12px var(--mono);white-space:pre;pointer-events:none;transform:translateY(-100%);box-shadow:0 4px 14px #0007}#edSig[hidden]{display:none}
 #edHint{position:absolute;z-index:3;padding:3px 8px;border-radius:6px;background:#1c1c1c;border:1px solid #3a3a3a;color:#cfcfcf;font:12px var(--mono);white-space:pre;pointer-events:none;box-shadow:0 6px 18px #0008}#edHint[hidden]{display:none}
 /* through the camera: the picture behind the canvas, the whole screen, a shutter and a close */
-#arVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#000}
-#viewPane.ar{position:fixed;inset:0;z-index:60;height:auto;background:#000!important}
-#viewPane.ar #vp{inset:0;z-index:1}#viewPane.ar #tree,#viewPane.ar #statusBar,#viewPane.ar .vpanel,#viewPane.ar #hoverTip,#viewPane.ar #dims{display:none!important}
-#viewPane.ar #hud{display:none}
-#arBar{position:absolute;inset:0;padding-bottom:max(18px,env(safe-area-inset-bottom));z-index:3;display:flex;align-items:flex-end;justify-content:center;gap:28px;pointer-events:none}
-#arBar[hidden]{display:none}#arBar button{pointer-events:auto}
-#arPhoto{width:68px;height:68px;border-radius:50%;border:4px solid #fff;background:#ffffff33;display:flex;align-items:center;justify-content:center}#arPhoto i{width:52px;height:52px;border-radius:50%;background:#fff}
-#arClose{position:absolute;right:18px;bottom:max(18px,env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px}
-#arNote{position:absolute;left:12px;right:60px;top:max(14px,env(safe-area-inset-top));text-align:center;color:#fff;font:600 13px var(--sans);text-shadow:0 1px 4px #000}
 .brk{position:absolute;border-radius:3px;box-shadow:inset 0 0 0 1px #e6e6e6aa;background:#ffffff14;pointer-events:none}.brk.bad{box-shadow:inset 0 0 0 1px #ff6b8a;background:#ff6b8a22}
 #hl .col{border-radius:3px;box-shadow:0 0 0 1px #ffffff22}#hl .o{color:#89a0b8}
 .ghost{position:absolute;pointer-events:auto;cursor:pointer;font:500 11.5px/18px var(--mono);height:18px;margin-top:1px;padding:0 7px;border-radius:6px;white-space:nowrap;max-width:60ch;overflow:hidden;text-overflow:ellipsis;
@@ -138,7 +129,6 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(380px,40%) mi
 /* the code is broken: the last good model stays, grayed, and a badge says so */
 #viewPane.stale #vp canvas{filter:grayscale(1) contrast(.82) brightness(1.06)}
 #viewPane.stale::after{content:"showing the last good model";position:absolute;left:50%;bottom:38px;transform:translateX(-50%);z-index:6;pointer-events:none;white-space:nowrap;padding:6px 12px;border-radius:999px;background:#191919e8;border:1px solid #4c4c4c;color:#ffffff;font:600 12px var(--sans);box-shadow:0 4px 14px #00000055}
-#viewPane.ar.stale::after{bottom:auto;top:calc(14px + env(safe-area-inset-top));z-index:70}
 #dims{position:absolute;inset:0 0 26px 0;pointer-events:none;overflow:hidden}
 .dim{position:absolute;left:0;top:0;pointer-events:auto;font:600 11.5px var(--sans);color:#141414;background:#ffffffe6;border:1px solid #a7a7a7;border-radius:3px;padding:1px 5px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 3px #00000022}
 .dim:hover{border-color:var(--sel);color:var(--sel)}
@@ -267,7 +257,7 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 .vpanel .btn2:disabled{opacity:.45;cursor:default}
 #shProg{margin-top:8px;font-size:11.5px;color:#555555}#shProg i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,#747474 var(--p,0%),#dadada var(--p,0%));margin-bottom:4px}
 #hud svg .lens{fill:#343434;stroke:none}#vShoot[aria-expanded="true"]{background:#7474742e}
-#hud svg .cut{stroke:#787878;stroke-width:1.8}#vAR[aria-pressed="true"],#vInspect[aria-expanded="true"]{background:#7474742e}
+#hud svg .cut{stroke:#787878;stroke-width:1.8}#vInspect[aria-expanded="true"]{background:#7474742e}
 .vpanel label.slider{display:grid;grid-template-columns:78px 1fr 58px;align-items:center;gap:8px;margin:6px 0;font-size:11.5px;color:#555555;font-weight:600}
 .vpanel label.slider[hidden]{display:none}.vpanel label.slider input{width:100%}.vpanel label.slider output{font:600 11px var(--mono, monospace);text-align:right}
 .vpanel label.tgl{display:flex;align-items:center;gap:7px;cursor:pointer;margin-top:4px}
@@ -316,7 +306,7 @@ kbd{font:600 10.5px var(--mono);padding:1px 5px;border-radius:4px;border:1px sol
 #timeline input{flex:1;min-width:60px;accent-color:#fff}
 #timeline output{flex:none;font:600 11px var(--mono, monospace);color:#d0d0d0;min-width:86px;text-align:right}
 @media (min-width:901px){#timeline{left:calc(50% + 136px);width:min(520px,calc(100% - 300px))}}
-#viewPane.moving.stale::after{bottom:84px}#viewPane.ar #timeline{display:none}
+#viewPane.moving.stale::after{bottom:84px}
 @media (max-width:600px){#timeline{bottom:32px;gap:6px;padding:5px 8px}#timeline output{min-width:70px}}
 /* Play: the button goes solid while the model runs, and a note under the toolbar says how to drive it */
 #hud button[hidden]{display:none}#hud #vPlay[aria-pressed="true"]{background:#1c1c1c;color:#fff}#hud #vPlay[aria-pressed="true"] svg{fill:#fff}
@@ -436,10 +426,6 @@ body:not(.playing) .playMark{display:none}
 .gantt .axis{stroke:#bbb}.gantt .axis.faint{stroke-dasharray:2 3}.gantt .spent{fill:none;stroke:#111;stroke-width:1.8}.gantt .spentfill{fill:#0000000d}
 .gantt .spentdot{fill:#111}.gantt .spenttext{font-size:11px;font-weight:700;fill:#111}
 /* the camera view's controls: a stick to walk about, and buttons to turn, raise and reset the model */
-#arStick{position:absolute;left:18px;bottom:96px;width:110px;height:110px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff88;pointer-events:auto;touch-action:none}
-#arStick i{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:#ffffffdd;box-shadow:0 2px 8px #0006}
-#arTools{position:absolute;right:14px;bottom:96px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
-#arTools button{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff88;background:#000a;color:#fff;font:700 18px var(--sans)}
 #walkView{position:absolute;right:12px;top:60px;min-width:84px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}
 #walkRec{position:absolute;right:12px;top:108px;min-width:84px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkRec.on{background:#fff;color:#111}
 @media (max-width:900px){#viewPane.walking{position:fixed;inset:0;height:auto;min-height:0;z-index:60}#viewPane.walking #statusBar{display:none}#viewPane.walking #vp{bottom:0}}
@@ -454,7 +440,6 @@ body:not(.playing) .playMark{display:none}
 #costMissing .priceit button{background:#1e1e1e;color:#fff;border-color:#1e1e1e;font-weight:600}
 #costBy[hidden]{display:none}
 #walkFly{position:absolute;right:12px;top:156px;min-width:84px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkFly.on{background:#fff;color:#111}
-#arRec{width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:#0006;display:flex;align-items:center;justify-content:center}#arRec i{width:20px;height:20px;border-radius:50%;background:#fff}#arRec.on i{border-radius:4px;animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.3}}
 .gantt .summary{fill:#6a6a6a}.gantt .summary.critical{fill:#111}.gantt .row.area .name{font-weight:800}.gantt .row.area .band{fill:#0000000a}
 #gantt .gtools>button.on{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
 /* what is new: a small card, once */
@@ -471,7 +456,6 @@ body:not(.playing) .playMark{display:none}
 #planNotes .clear{padding:6px 8px;margin:4px 0;border-radius:8px;background:#0000000a;font-size:12px;line-height:1.4;cursor:pointer}#planNotes .clear:hover{background:#00000014}
 /* lo-fi: a faint, still film grain over the view (the Summer look) */
 #viewPane.grain #vp::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.09;mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-#arReal{position:absolute;left:50%;top:calc(44px + env(safe-area-inset-top));transform:translateX(-50%);height:38px;padding:0 16px;border-radius:19px;border:0;background:#fff;color:#111;font:700 13.5px var(--sans);box-shadow:0 4px 14px #0005;pointer-events:auto}
 .pathMark{position:absolute;left:0;top:0;z-index:5;width:0;height:0;pointer-events:none}.pathMark[hidden]{display:none}
 .pathMark i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font:800 13px/26px var(--sans);text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff,0 3px 10px #0004}
 .pathMark span{position:absolute;left:17px;top:-10px;white-space:nowrap;padding:2px 8px;border-radius:10px;background:#fffffff0;color:#1a1a1a;font:700 11px/16px var(--sans);box-shadow:0 2px 8px #0002}
@@ -489,12 +473,11 @@ body:not(.playing) .playMark{display:none}
 .gantt .table{fill:#fbf7ef}.gantt .weekend{fill:#7a5c2a0d}.gantt .row:nth-child(even) .band{fill:#7a5c2a08}
 @media (max-width:900px){#gantt .ghead{flex-wrap:nowrap}#ganttSum{display:none}#gantt .gtools{overflow-x:auto;flex-wrap:nowrap;min-width:0;flex:1}#gantt .gtools button{white-space:nowrap;flex:0 0 auto}#gantt .seg{flex:0 0 auto}}
 #planNotes .ahead{padding:6px 8px;margin:4px 0;border-radius:8px;font-size:12px;line-height:1.4;cursor:pointer;border-left:4px solid #3fb8a6;background:#3fb8a614}#planNotes .ahead.held{border-left-color:#ef7f73;background:#ef7f7314}
-#xrBar{position:fixed;inset:0;z-index:90;pointer-events:none}#xrBar[hidden]{display:none}#xrNote{position:absolute;left:16px;right:70px;top:calc(16px + env(safe-area-inset-top));color:#fff;font:700 14px var(--sans);text-shadow:0 1px 4px #000}#xrEnd{position:absolute;right:16px;top:calc(12px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:18px;pointer-events:auto}
 /* touch screens: no system callout, magnifier, text selection or double-tap zoom on the model, its controls and the
    panels (the code editor and text fields keep theirs) */
-#viewPane,#hud,header,#cmd,.vpanel,#gantt,#ctxMenu,#exportMenu,#codeMenu,#moreMenu,#tree,#statusBar,#walkBar,#arBar,#xrBar,#playNote,#timeline{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#viewPane,#hud,header,#cmd,.vpanel,#gantt,#ctxMenu,#exportMenu,#codeMenu,#moreMenu,#tree,#statusBar,#walkBar,#playNote,#timeline{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #viewPane *,button,.playMark,.pathMark{touch-action:manipulation}
-#vp,#vp canvas,#walkStick,#arStick,#walkJump{touch-action:none}
+#vp,#vp canvas,#walkStick,#walkJump{touch-action:none}
 #viewPane input,#viewPane textarea,.vpanel input,.vpanel select,.vpanel textarea{-webkit-user-select:text;user-select:text}
 #costSpread{margin:0 0 10px;padding:8px;border-radius:10px;background:#9b82d614}#costSpread[hidden]{display:none}#costSpread .pp{display:flex;justify-content:space-between;font-size:13px}#costSpread .pp b{font-size:15px}#costSpread p{font-size:11.5px;margin:6px 0}#costSpread h5{margin:8px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#7a6a52}
 #costSpread .swing{display:grid;grid-template-columns:38% 1fr;align-items:center;gap:2px 6px;font-size:11.5px;margin:3px 0}#costSpread .swing span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#costSpread .swing i{display:block;height:8px;border-radius:4px;background:#9b82d6}#costSpread .swing small{grid-column:2;color:#8c8c8c;font-size:10.5px}

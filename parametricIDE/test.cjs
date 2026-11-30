@@ -687,14 +687,6 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const mp4 = await page.evaluate(async () => { const b = await PIDE.view.clip({ w: 320, h: 180, seconds: 0.5, fps: 10, format: "mp4" }); const d = new Uint8Array(await b.arrayBuffer()), dv = new DataView(d.buffer), boxes = []; for (let i = 0; i < d.length;) { const n = dv.getUint32(i); boxes.push(String.fromCharCode(...d.subarray(i + 4, i + 8))); if (!n) break; i += n; } return { type: b.type, boxes: boxes.join(" ") }; });
       ok(mp4.type === "video/mp4" && mp4.boxes === "ftyp moov mdat", `studio: an MP4 clip, boxes ${mp4.boxes}, index first so phones play it at once`);
       ok(shots.png === "image/png" && shots.pngSize > 2000 && /video/.test(shots.webm) && shots.webmSize > 1000 && shots.frames === 6 && shots.restored, `studio: a still (${shots.pngSize} bytes) and a ${shots.frames}-frame clip (${shots.webm}, ${shots.webmSize} bytes), then the view is back`);
-      // the camera view, without a camera: the model sits still in the room while the phone turns left, so it moves right
-      const ar = await page.evaluate(() => {
-        const v = PIDE.view, x = () => { v.render(); return v.ar.centre.clone().project(v.ar.cam).x; };
-        v.startAR(); const hidden = !v.grid.visible, see = v.renderer.getClearAlpha() === 0;
-        v.setDeviceOrientation(0, 90, 0); const x0 = x(); v.setDeviceOrientation(20, 90, 0); const x1 = x();
-        v.stopAR(); return { hidden, see, x0, x1, back: !v.ar && v.grid.visible };
-      });
-      ok(ar.hidden && ar.see && Math.abs(ar.x0) < 0.01 && ar.x1 > 0.2 && ar.back, `camera view: no grid, clear background, turning the phone 20° moves the model across (${ar.x0.toFixed(2)} to ${ar.x1.toFixed(2)}), then back`);
     }
     if (id === "hinge") ok(!(await page.evaluate(() => PIDE.model.light || PIDE.view.sunAt || PIDE.view.selfShadow)), "a model without a light of its own is lit by the panel again");
     if (id === "piston") {
@@ -783,23 +775,6 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(["cell", "steps", "words"].every(k => !guide[k].broken && !guide[k].notes && !guide[k].hints && guide[k].parts.every(p => !p.warn)) && guide.cell.parts[0].volume === guide.steps.parts[0].volume && guide.cell.parts[0].genus === 5 && guide.words.parts.map(p => p.genus).join() === "3,6", `the guide's samples build: the cell style and the steps style make the same plate (${guide.cell.parts[0].volume} mm³, 5 holes), and one word makes a short plate and a long one`);
 
-  // the camera view's controls (without a camera here): walking forward brings you nearer, the buttons turn and raise
-  // the model, and Home puts everything back
-  const through = await page.evaluate(async () => {
-    const v = PIDE.view; v.startAR(); const a = v.ar; v._arFrame(); const p0 = a.cam.position.clone();
-    a.keys.add("w"); for (let i = 0; i < 20; i++) { v._arFrame(); a.last -= 50; } a.keys.clear(); const p1 = a.cam.position.clone();
-    v.arMove({ turn: Math.PI / 12 }); v.arMove({ lift: 0.1 }); v._arFrame(); const turned = a.turn, lifted = a.lift, p2 = a.cam.position.clone();
-    v.arMove({ reset: true }); v._arFrame(); const back = a.cam.position.distanceTo(p0); v.stopAR(); v.resize(); v.fit(false);
-    return { nearer: p0.distanceTo(a.centre) - p1.distanceTo(a.centre), turned, lifted, swung: p2.distanceTo(p1), back };
-  });
-  // life size: you stand on the model's floor at eye height, and a tap on the floor puts the model's middle there
-  const lifeSize = await page.evaluate(() => {
-    const v = PIDE.view; v.startAR(); v.arMode("floor"); v._arFrame(); const a = v.ar, eye = a.cam.position.y - a.floor, r = v.renderer.domElement.getBoundingClientRect();
-    const before = a.anchor.clone(), placed = v.arPlace(r.left + r.width * 0.3, r.top + r.height * 0.85); v._arFrame();
-    // after placing, the point tapped is where the model's middle is: cast through it again and it lands on the centre
-    v.stopAR(); v.resize(); v.fit(false); return { eye, placed, moved: a.anchor.distanceTo(before) };
-  });
-  ok(lifeSize.eye === 1500 && lifeSize.placed && lifeSize.moved > 10, `the camera view at life size: your eye 1.5 m above the model's floor, and a tap on the floor moves the model ${Math.round(lifeSize.moved)} mm to where you tapped`);
   // real AR on an iPhone: the model as USDZ, stored with its file's bytes on a 64-byte boundary, in metres, on the floor
   const quick = await page.evaluate(async () => {
     const buf = new Uint8Array(await PIDE.usdzBlob().arrayBuffer()), dv = new DataView(buf.buffer), off = 30 + dv.getUint16(26, true) + dv.getUint16(28, true);
@@ -807,7 +782,6 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     return { method: dv.getUint16(8, true), aligned: off % 64 === 0, head: text.startsWith("#usda 1.0"), metres: /metersPerUnit = 1\n/.test(text), meshes: (text.match(/def Mesh /g) || []).length, low: Math.min(...ys) };
   });
   ok(quick.method === 0 && quick.aligned && quick.head && quick.metres && quick.meshes >= 1 && Math.abs(quick.low) < 1e-6, `USDZ for AR Quick Look: stored and aligned to 64 bytes, ${quick.meshes} mesh${quick.meshes === 1 ? "" : "es"} in metres, standing on the floor`);
-  ok(through.nearer > 0 && Math.abs(through.turned - Math.PI / 12) < 1e-9 && through.lifted > 0 && through.swung > 1 && through.back < 1e-6, `the camera view: walking forward brings you ${Math.round(through.nearer)} mm nearer, the model turns 15° and rises, and Home puts it all back`);
   // links as P6 has them: start to start with a wait, finish to finish, and finish to start with a wait; float worked
   // out through each kind by hand (beside may start two working days after first starts, so first has none to spare;
   // curing waits three working days after first, which the plan does not give it: three days of negative float)
