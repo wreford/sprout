@@ -939,7 +939,7 @@ $("#tourDots").onclick = e => { const b = e.target.closest("button"); if (b) goS
 
 // ===================================================================== documents
 function openDoc(id) {
-  if (view.walk) stopWalk();
+  if (view.walk) stopWalk(); if (view.ar) stopAR();
   doc = EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
   $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? "hinged-bracket" : doc.id) + ".sp";
   if (!doc.tour && tour.i >= 0) closeTour();
@@ -1338,6 +1338,7 @@ $("#vInspect").onclick = () => toggleInspect();
 // usual orbiting. Pinch or the wheel brings the model nearer; the shutter saves a photo.
 let arStream = null, arOrient = null;
 async function startAR() {
+  if (view.walk) stopWalk();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast("This browser can't open a camera here (it needs https)"); return; }
   try {
     // iPhones ask before giving the orientation sensor, and only from a tap
@@ -1470,6 +1471,7 @@ $("#walkJump").addEventListener("pointerdown", e => { e.stopPropagation(); if (v
 const WALK_KEYS = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright", "shift", " "]);
 addEventListener("keydown", e => {
   if (!view.walk || typing(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$("#ctxMenu").hidden || e.target.closest && e.target.closest("#ctxMenu")) return;   // the menu has the keys while it is open
   const k = e.key.toLowerCase();
   if (k === "escape") { if (!document.pointerLockElement) stopWalk(); return; }
   if (k === "e" || k === "enter") { walkUse(); e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -1479,7 +1481,9 @@ addEventListener("keydown", e => {
   if (k === " " && view.walk.flying) { view.walk.keys.add(" "); e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (playing && !WALK_KEYS.has(k) && playKey(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   if (k === " ") view.walk.wantJump = true; else if (WALK_KEYS.has(k)) view.walk.keys.add(k);
-  if (WALK_KEYS.has(k) || k === "g") { e.preventDefault(); e.stopImmediatePropagation(); if (k === "g") stopWalk(); }
+  if (k === "g") stopWalk();
+  // every other plain key stays with the walk: the page's shortcuts (C, J, L, P, H, the views…) wait until it ends
+  if (!/^f\d+$|^tab$/.test(k)) { e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
 addEventListener("keyup", e => { if (view.walk) view.walk.keys.delete(e.key.toLowerCase()); }, true);
 addEventListener("blur", () => { if (view.walk) view.walk.keys.clear(); });

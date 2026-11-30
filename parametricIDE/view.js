@@ -229,7 +229,7 @@ export class Viewport {
   render() {
     if (this._groundDirty) this._placeGround();
     const r = this.renderer; r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); r.clear();
-    if (this.ar) { this._arFrame(); r.render(this.scene, this.ar.cam); return; }
+    if (this.ar) { this._arFrame(); r.render(this.scene, this.ar.cam); if (this.playMarks && this.playMarks.length) this._placePlayMarks(); return; }
     if (this.walk) { this.walk.step(performance.now()); if (this._groundDirty) this._placeGround(); r.render(this.scene, this.walk.cam); if (this.playMarks && this.playMarks.length) this._placePlayMarks(); return; }   // through the camera: the model alone, in perspective
     r.render(this.scene, this.camera);
     if (this.cap) { if (this.onRendered) this.onRendered(); return; }   // product shots: the model alone
@@ -260,6 +260,8 @@ export class Viewport {
     this.grid.visible = k.grid; this.origin.visible = k.origin; this.setLook({ shadow: k.shadow });
     this.ar = null;
   }
+  // the camera that draws the picture now: the camera view's, the walker's, or the orbiting one
+  eye() { return this.ar ? this.ar.cam : this.walk ? this.walk.cam : this.camera; }
   // walking inside the model: a person's eye, gravity and walls (walk.js); the orbit controls rest meanwhile
   startWalk() {
     if (this.walk) return this.walk;
@@ -684,7 +686,7 @@ export class Viewport {
     for (const el of this.playMarks || []) {
       const b = this.bodies.find(x => x.key === el.dataset.key); if (!b) { el.hidden = true; continue; }
       b.obj.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(b.shell); if (bb.isEmpty()) { el.hidden = true; continue; }
-      const p = bb.getCenter(new THREE.Vector3()).project(this.walk ? this.walk.cam : this.camera); el.hidden = p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05;
+      const p = bb.getCenter(new THREE.Vector3()).project(this.eye()); el.hidden = p.z > 1 || Math.abs(p.x) > 1.05 || Math.abs(p.y) > 1.05;
       el.style.transform = `translate(${(p.x + 1) / 2 * this.w}px,${(1 - p.y) / 2 * this.h}px)`;
       // walking, only what is near says its name; further off it is a dot, so a street of doors does not become a pile of labels
       if (this.walk) el.classList.toggle("far", bb.distanceToPoint(this.walk.cam.position) > 7000 * this.walk.scale);
@@ -836,7 +838,7 @@ export class Viewport {
   // ---- picking: the face under the pointer, back to the feature that made it
   _hit(e) {
     const r = this.renderer.domElement.getBoundingClientRect(), p = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-    this.ray.setFromCamera(p, this.camera);
+    this.ray.setFromCamera(p, this.eye());
     const sp = this.sectionPlane;   // what a section has cut away can't be clicked
     const hit = this.ray.intersectObjects(this.bodies.filter(b => b.shell.visible || this.style === 2).map(b => b.shell), false).find(h => !sp || sp.distanceToPoint(h.point) >= -1e-6);
     if (!hit) return null;
@@ -844,7 +846,7 @@ export class Viewport {
     const pos = hit.object.geometry.attributes.position, m = hit.object.matrixWorld, f = hit.faceIndex * 3;
     let snap = null, best = 10;
     for (let k = 0; k < 3; k++) {
-      const v = new THREE.Vector3().fromBufferAttribute(pos, f + k).applyMatrix4(m), s = v.clone().project(this.camera);
+      const v = new THREE.Vector3().fromBufferAttribute(pos, f + k).applyMatrix4(m), s = v.clone().project(this.eye());
       const d = Math.hypot((s.x - p.x) / 2 * r.width, (s.y - p.y) / 2 * r.height);
       if (d < best) { best = d; snap = v; }
     }

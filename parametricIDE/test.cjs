@@ -589,6 +589,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       });
       const flew = await page.evaluate(() => { PIDE.startWalk(); const w = PIDE.view.walk; PIDE.walkFly(true); const y0 = w.feet.y; w.keys.add(" "); for (let i = 0; i < 40; i++) w.step(w.last + 50); w.keys.delete(" "); const up = w.feet.y - y0; for (let i = 0; i < 20; i++) w.step(w.last + 50); const held = w.feet.y - y0; PIDE.walkFly(false); for (let i = 0; i < 80; i++) w.step(w.last + 50); const landed = w.feet.y - y0; PIDE.stopWalk(); return { up, held, landed }; });
       ok(flew.up > 1000 && Math.abs(flew.held - flew.up) < 1 && Math.abs(flew.landed) < 1, `flying (F): Space rises ${Math.round(flew.up)} mm, letting go hovers, and F again comes down to the ground`);
+      // while walking, the page's own shortcuts wait: C, J and L open nothing; the walk's menu has its own keys
+      const keysKept = await page.evaluate(() => { PIDE.startWalk(); for (const k of ["c", "j", "l", "1"]) window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true })); const out = { estimate: !document.querySelector("#estimate").hidden, look: !document.querySelector("#look").hidden, walking: !!PIDE.view.walk }; PIDE.stopWalk(); return out; });
+      ok(!keysKept.estimate && !keysKept.look && keysKept.walking, "while walking, the page's shortcuts wait: C, J, L and 1 open nothing and the walk goes on");
       ok(behind.shown && behind.back > 1500 && behind.turned && behind.hidden, `walking seen from behind: a figure ${Math.round(behind.back)} mm in front of the camera turns to the way it walks, and V hides it again`);
       await page.evaluate(() => { PIDE.startWalk(); PIDE.view.walk.keys.add("w"); }); await page.click("#walkRec"); await page.waitForTimeout(1500);
       const [film] = await Promise.all([page.waitForEvent("download"), page.click("#walkRec")]); const filmSize = fs.statSync(await film.path()).size; await page.evaluate(() => PIDE.stopWalk());
