@@ -37,6 +37,11 @@ export function sprout(t) {
   t.rows.forEach((r, i) => r.values.forEach((v, j) => { if (v > 0) L.push(`bar-${i + 1}-${j + 1} : part "${q(r.label)}, ${q(t.cols[j])}: ${t.money ? short$(v) : v + " " + t.unit}"`, `  colour : ${r.colour}`, `  body : block [[0, 0, 0], [bar-size, v-${i + 1}-${j + 1} * unit, bar-size]]`); }));
   L.push("", `chart : assembly "${q(t.title)}"`, `  base : add plate`, `  grounded : fixed base`);
   t.rows.forEach((r, i) => r.values.forEach((v, j) => { if (v > 0) L.push(`  b-${i + 1}-${j + 1} : add bar-${i + 1}-${j + 1}`, `  b-${i + 1}-${j + 1}-at : set-out [b-${i + 1}-${j + 1}, [${j} * pitch, 0, ${R - 1 - i} * pitch]]`); }));
+  // floating words: the title over the back, each column's name in front of the first row, each row's name at its end
+  const short = s => q(String(s).length > 22 ? String(s).slice(0, 21) + "…" : s);
+  L.push(`  title : label ["${q(t.title)}", [${(C - 1) / 2} * pitch + (bar-size / 2), 6800, 0], size : 520, anchor : "bottom"]`);
+  t.cols.forEach((c, j) => L.push(`  column-${j + 1} : label ["${short(c)}", [${j} * pitch + (bar-size / 2), 0, ${R - 1} * pitch + bar-size + 500], size : ${C > 8 ? 240 : 300}, anchor : "top"]`));
+  t.rows.forEach((r, i) => L.push(`  row-${i + 1} : label ["${short(r.label)}", [${C - 1} * pitch + bar-size + 400, 0, ${R - 1 - i} * pitch + (bar-size / 2)], size : 260, colour : ${r.colour}, anchor : "left"]`));
   return L.join("\n") + "\n";
 }
 

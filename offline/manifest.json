@@ -1,5 +1,5 @@
 {
- "built": "2026-11-30T23:07:49.553Z",
+ "built": "2026-11-30T23:08:49.977Z",
  "bundleHash": "fa42e759d91163e4",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -645,7 +645,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 18235
+   "size": 18420
   },
   {
    "path": "offline/site.js",
@@ -997,7 +997,7 @@
   },
   {
    "path": "workspace/chart3d.js",
-   "size": 6884
+   "size": 7628
   },
   {
    "path": "workspace/core.js",
