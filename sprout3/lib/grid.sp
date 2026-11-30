@@ -48,7 +48,7 @@ map : [g change | g numbered collect [[y, row] | row numbered collect [[x, value
 region : [g c |
   value : at [g, c]
   grow : [found frontier |
-    (frontier length = 0) [found] else [
+    ((frontier length else 0) = 0) [found] else [
       next : frontier collect-flat [p | beside [g, p]] keep [q | at [g, q] = value] distinct keep [q | (found has q) not]
       grow [found .. next, next]
     ]
@@ -66,7 +66,7 @@ path : [g from to open |
   key : [p | "[p x],[p y]"]
   search : [frontier came |
     cond [
-      frontier length = 0, false
+      (frontier length else 0) = 0, false
       came has-field (key to), came
       any, (
         steps : frontier collect-flat [p | beside [g, p] keep [q | open (at [g, q])] collect [q | [q, p]]]

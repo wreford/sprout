@@ -43,12 +43,18 @@ const LITERAL_FORMS = [
   ["percent", /^-?\d+(\.\d+)?%/],
   ["word", /^'[a-z_][\w?!*+<>=\/-]*/i],
 ];
+// the same patterns, sticky, so each is tried where the word starts without copying the rest of the line; and the
+// characters each form can start with, so a plain word (most of them) tries two patterns, not nine
+const STICKY_LITERAL_FORMS = LITERAL_FORMS.map(([form, pattern]) => [form, new RegExp(pattern.source.slice(1), pattern.flags + "y")]);
+const LITERAL_STARTS = { url: /[a-z]/i, email: /[a-z0-9]/i, date: /\d/, time: /\d/, money: /[-$]/, pair: /[-\d]/, colour: /#/, percent: /[-\d]/, word: /'/ };
 function lexLiteral(line, at) {
-  const rest = line.slice(at);
-  for (const [form, pattern] of LITERAL_FORMS) {
-    const m = pattern.exec(rest); if (!m) continue;
-    const next = rest[m[0].length];
-    if (next !== undefined && !WORD_STOP_CHARS.includes(next) && !(next === "-" && rest[m[0].length + 1] === "-")) continue;
+  const first = line[at];
+  for (const [form, pattern] of STICKY_LITERAL_FORMS) {
+    if (!LITERAL_STARTS[form].test(first)) continue;
+    pattern.lastIndex = at;
+    const m = pattern.exec(line); if (!m) continue;
+    const end = at + m[0].length, next = line[end];
+    if (next !== undefined && !WORD_STOP_CHARS.includes(next) && !(next === "-" && line[end + 1] === "-")) continue;
     if (form === "percent") return { form, value: parseFloat(m[0]) / 100, length: m[0].length };
     return { form, text: form === "word" ? m[0].slice(1) : m[0], length: m[0].length };
   }
@@ -65,7 +71,8 @@ function lexString(line, start, lineNo, out) {
     if (char === "[") {
       let depth = 1, end = at + 1;
       while (end < line.length && depth) { if (line[end] === '"') break; if (line[end] === "[") depth++; else if (line[end] === "]") depth--; if (depth) end++; }
-      if (depth) throw new SproutError("a [ in a string needs a ] to close it", lineNo);
+      // a quote inside the brackets ends the string there, so text inside text is named first
+      if (depth) throw new SproutError("a [ in a string needs a ] to close it" + (line[end] === '"' ? ": a string can't hold another string inside its [ ], so name that text first (label : \"...\") and put the name in; for a plain [, write \\[" : ""), lineNo);
       parts.push(text); text = ""; parts.push({ src: line.slice(at + 1, end) }); at = end + 1; continue;
     }
     text += char; at++;
@@ -90,8 +97,13 @@ function tokenize(src) {
       const last = out[out.length - 1], open = last === "[" || last === "(" || last === "|";
       stack.push({ ind, opened: !open }); out.push(open ? "\n" : "[");
     } else {
-      while (ind < stack[stack.length - 1].ind) { if (stack.pop().opened) out.push("]"); }
-      if (ind !== stack[stack.length - 1].ind) throw new SproutError("this line's indent doesn't line up with any line above", li + 1);
+      // (the first line's indent is the floor: a line further out than it can't close anything)
+      const levels = stack.map(level => level.ind);
+      while (stack.length > 1 && ind < stack[stack.length - 1].ind) { if (stack.pop().opened) out.push("]"); }
+      if (ind !== stack[stack.length - 1].ind) {
+        const tabbed = raw.slice(0, raw.length - raw.trimStart().length).includes("\t");
+        throw new SproutError("this line's indent doesn't line up with any line above: it is " + ind + (ind === 1 ? " space" : " spaces") + " in, and the lines above are " + levels.join(" or ") + (tabbed ? " (a tab counts as 2 spaces)" : ""), li + 1);
+      }
       out.push("\n");
     }
     for (const t of toks) out.push(t);
@@ -109,7 +121,12 @@ class Parser {
   constructor(tokens, src) { this.tokens = tokens; this.i = 0; this.src = src; }
   peek() { return this.i < this.tokens.length ? this.tokens[this.i] : null; }
   next() { return this.tokens[this.i++]; }
-  line() { for (let j = Math.min(this.i, this.tokens.length - 1); j >= 0; j--) if (this.tokens[j] && this.tokens[j].line) return this.tokens[j].line; return 0; }
+  // the line of the nearest token at or before this one that knows its line (punctuation doesn't), else the next one's
+  line() {
+    for (let j = Math.min(this.i, this.tokens.length - 1); j >= 0; j--) if (this.tokens[j] && this.tokens[j].line) return this.tokens[j].line;
+    for (let j = this.i; j < this.tokens.length; j++) if (this.tokens[j] && this.tokens[j].line) return this.tokens[j].line;
+    return 0;
+  }
   program() { const items = this.items(null); if (this.peek() !== null) throw new SproutError("this " + this.peek() + " doesn't close anything", this.line()); return items; }
   items(end) {
     const out = [];
@@ -117,7 +134,7 @@ class Parser {
       const t = this.peek();
       if (t === null || t === end) break;
       if (t === "," || t === "\n") { this.next(); continue; }
-      if (t === "]" || t === ")") throw new SproutError("this " + t + " doesn't match", this.line());
+      if (t === "]" || t === ")") throw new SproutError("this " + t + " doesn't match" + (end ? ": a " + (end === "]" ? "[" : "(") + " is open, so close it with " + end + " first" : " any " + (t === "]" ? "[" : "(") + " before it"), this.line());
       out.push(this.item());
     }
     return out;
@@ -133,7 +150,8 @@ class Parser {
         if (!value.terms.length) throw new SproutError("a value has to follow :", line);
         return { type: "bind", name: hiddenName(), value, line, pattern: patternFromCell(c.terms[0], line) };
       }
-      if (c.terms.length !== 1 || c.terms[0].type !== "word") throw new SproutError("only a name can go before :", line);
+      if (!c.terms.length) { const after = this.peek(); throw new SproutError("only a name can go before :, and here there is nothing before it; write name : value", (after && after.line) || line); }
+      if (c.terms.length !== 1 || c.terms[0].type !== "word") throw new SproutError("only a name can go before :" + nameAdvice(c.terms), line);
       const val = this.chain();
       if (!val.terms.length) throw new SproutError("a value has to follow :", line);
       return { type: "bind", name: c.terms[0].value, value: val, line };
@@ -189,7 +207,7 @@ class Parser {
         if (x === "," || x === "\n") continue;
         // [[x, y] | ...]: an input that is unpacked (decision 101)
         if (x === "[") { names.push({ name: hiddenName(), defaultValue: null, pattern: this.pattern() }); continue; }
-        if (!x || x.kind !== "word") throw new SproutError("only names go before |", this.line());
+        if (!x || x.kind !== "word") throw new SproutError("only names go before |" + (x && x.kind === "num" ? ", and " + x.value + " is a number; for a value to fall back on, write [n : " + x.value + " | ...]" : x && x.kind === "str" ? ", and names aren't in quotes" : ""), this.line());
         const nm = { name: x.value, defaultValue: null };
         if (this.peek() === ":") { this.next(); nm.defaultValue = this.term(); }
         names.push(nm);
@@ -202,6 +220,17 @@ class Parser {
     if (this.next() !== "]") throw new SproutError("a [ needs a ] to close it", openLine || this.line());
     return codeOnly ? { type: "cell", names, items, selfReferencing: true } : { type: "cell", names, items }; // [[x]] is a cell holding a cell (decision 71: no collapse)
   }
+}
+// what was before a : that can't be named, and what to write instead
+function nameAdvice(terms) {
+  const first = terms[0];
+  if (terms.every(term => term.type === "word")) {
+    const words = terms.map(term => term.value);
+    return ", and " + words.join(" ") + " is " + words.length + " words: join them with - for one name (" + words.join("-") + "), or to give " + words[0] + " a new " + words[words.length - 1] + ", write " + words[0] + " with [" + words[words.length - 1] + " : ...]";
+  }
+  if (terms.length === 1 && first.type === "str") return /^[a-z][\w-]*$/i.test(first.value) ? ", and names aren't in quotes: write " + first.value + " : ..." : ", and \"" + first.value + "\" is text, not a name";
+  if (terms.length === 1 && first.type === "num") return ", and " + first.value + " is a number, not a name";
+  return "; to compare two values, use =";
 }
 // destructuring (decision 101): a hidden name holds the whole value; each name in the pattern reads a part of it
 let hiddenCount = 0;
@@ -313,7 +342,7 @@ class CodeGen {
       // _ belongs to the nearest cell around it (decision 56)
       const frame = this.frames[this.frames.length - 1];
       frame.shape.usesIt = true;
-      if (frame.shape.names.length) { lint("_ is used in a cell that names its inputs; it is false there"); return "false"; }
+      if (frame.shape.names.length) { lint("_ is used in a cell that names its inputs; it is false there, so use an input by its name" + (line ? " (line " + line + ")" : "")); return "false"; }
       return frame.itJS;
     }
     if (name === "left") {
@@ -361,6 +390,9 @@ class CodeGen {
           code = "eachForEffect(" + code + "," + this.genTerm(terms[++i], false) + "," + (term.line || 0) + ")";
           continue;
         }
+        // an operator that ends a line has nothing on its right: it gives the left side's method, waiting, which is seldom meant
+        if ((FUSED_OPERATORS.has(word) || LAZY_OPERATORS.has(word)) && isLast && word !== "with" && word !== ".." && !this.lookup(word))
+          lint("line " + (term.line || 0) + ": " + word + " ends the line with nothing on its right; put the value it works with after it, on the same line");
         if (FUSED_OPERATORS.has(word) && i + 1 < terms.length && !this.lookup(word)) {
           const nextTerm = terms[++i];
           // x with [a : ..., b : ...]: fields worked out now and laid over x, with no cell built (merge forces them anyway)
@@ -388,7 +420,9 @@ class CodeGen {
         // ... and a word read straight from a global named in place (a library module: piles draw, vec size) can't mean the
         // program's own name of the same spelling, so it doesn't lint either (decision 119)
         const fromGlobal = i === 1 && terms[0].type === "word" && !this.lookup(terms[0].value) && this.globals.has(terms[0].value);
-        const flags = (quiet ? 1 : 0) | ((!found && lexical !== "null") || fromGlobal || (found && found.quietClash) ? 2 : 0);
+        // 4: the word ends a chain in tail position, so a cell it is given to (f n, where n is a name) is called by the
+        // loop above, as f (n) or f [n] are, and a loop written that way runs in flat stack
+        const flags = (quiet ? 1 : 0) | ((!found && lexical !== "null") || fromGlobal || (found && found.quietClash) ? 2 : 0) | (tail && isLast && !run && lexical !== "null" ? 4 : 0);
         code = "sendWordCached(" + code + "," + JSON.stringify(word) + "," + lexical + "," + (term.line || 0) + "," + this.inlineCache() + (flags ? "," + flags : "") + ")";
       } else if (term.type === "cell" && !term.names.length && i === 1 && this.certainlyNotBool(terms[0])) {
         code = (tail && isLast ? "tailSend(" : "send(") + code + "," + this.genCell(term) + ")";
@@ -525,8 +559,9 @@ class CodeGen {
     // made for every cell up front, it serialized each nested cell again inside every cell around it
     let srcKey; Object.defineProperty(shape, "src", { get: () => srcKey === undefined ? (srcKey = sourceKey(cell)) : srcKey, enumerable: true });
     this.shapes.push(shape);
-    const seenNames = new Set();
-    cell.items.forEach((item, i) => { if (item.type === "bind") { if (seenNames.has(item.name)) throw new SproutError("\"" + item.name + "\" is bound twice in one cell (decision 13)", item.line); seenNames.add(item.name); if (!item.pattern) shape.fieldIndex[item.name] = i; } else shape.partIndex.push(i); });
+    // a name holds one value for good (decision 13): the second one is named, with where the first one is
+    const seenNames = new Map();
+    cell.items.forEach((item, i) => { if (item.type === "bind") { if (seenNames.has(item.name)) throw new SproutError("\"" + item.name + "\" is bound twice in one cell" + (seenNames.get(item.name) ? ", first on line " + seenNames.get(item.name) : "") + ": a name holds one value for good, so give the new value a name of its own", item.line); seenNames.set(item.name, item.line); if (!item.pattern) shape.fieldIndex[item.name] = i; } else shape.partIndex.push(i); });
     for (const input of cell.names) if (input.name === "left") lint("an input named left can't be read by that name, since left means the receiver of a method (decision 52); choose another name");
     const defaultMakers = cell.names.map(input => input.defaultValue ? this.arrowCode("", () => this.genTerm(input.defaultValue, false)) : "null");
     const activation = "a" + shapeNumber;
@@ -534,9 +569,16 @@ class CodeGen {
     const paramNames = cell.names.map((input, position) => activation + "_" + position);
     const runFrame = { names: new Map(), activation, itJS: activation + "_it", leftJS: activation + "_L", shape: shape, owner: !!ownerOfLeft, captured: new Map() };
     cell.names.forEach((input, position) => { runFrame.names.set(input.name, { type: "js", js: paramNames[position] }); if (input.pattern) this.bindPattern(runFrame.names, input.pattern, paramNames[position]); });
-    this.frames.push(runFrame);
-    const runBodyCode = this.withTemps(() => this.genRunBody(cell, runFrame, shapeNumber, true)), runBody = runBodyCode.decl + runBodyCode.body;
-    this.frames.pop();
+    // A cell that takes no input and is mostly names (the program itself, a module of cells) is run by working out
+    // its slots in order, the same steps in the same order: its code is written once, not once to run and again to
+    // read, which halved the code for every program and quartered it for a module inside one
+    const runFromSlots = !cell.names.length && cell.items.length > 0 && (cell.program || cell.items.every(item => item.type === "bind")) && !usesOwnInput(cell);
+    let runBody = "";
+    if (!runFromSlots) {
+      this.frames.push(runFrame);
+      const runBodyCode = this.withTemps(() => this.genRunBody(cell, runFrame, shapeNumber, true)); runBody = runBodyCode.decl + runBodyCode.body;
+      this.frames.pop();
+    }
     // slots: one lazy thunk per readable item. Every cell follows one rule (decision 75): its fields can be read.
     // In a cell that takes input, the body (its parts) runs on a send, and a binding that uses the input is a local of that run.
     let slotsJS = "null", captured;
@@ -571,7 +613,7 @@ class CodeGen {
       slotsJS = "(" + activation + ")=>[" + slotCodes.join(",") + "]";
     }
     if (takes || !captured) { const runCaptures = [...runFrame.captured.values()].map(r => this.referenceCode(r)); captured = captured ? [...new Set(captured.concat(runCaptures))] : runCaptures; }
-    const runJS = "(" + [activation + "_L", activation + "_it"].concat(paramNames).join(",") + ")=>{" + runBody + "}";
+    const runJS = runFromSlots ? "null" : "(" + [activation + "_L", activation + "_it"].concat(paramNames).join(",") + ")=>{" + runBody + "}";
     // a library may add a faster way to run this cell, worked out ahead (spork's kernel, decision 91)
     const fasterForm = LIBRARIES.cell ? LIBRARIES.cell(this, cell) : null;
     return "makeCell(SHAPES[" + shapeNumber + "]," + slotsJS + "," + runJS + ",[" + defaultMakers.join(",") + "],()=>[" + captured.join(",") + "]" + (fasterForm ? "," + fasterForm : "") + ")";
@@ -583,6 +625,18 @@ function mentions(node, names) {
   if (node.type === "word") return names.has(node.value);
   for (const key in node) { const value = node[key]; if (Array.isArray(value) ? value.some(x => mentions(x, names)) : (value && typeof value === "object" && mentions(value, names))) return true; }
   return false;
+}
+// does a cell read its own input (_ or right), outside the cells inside it, which have their own?
+function usesOwnInput(node) {
+  const walk = n => {
+    if (!n || typeof n !== "object") return false;
+    if (Array.isArray(n)) return n.some(walk);
+    if (n.type === "word") return n.value === "_" || n.value === "right";
+    if (n.type === "cell" && n !== node) return false;
+    for (const key in n) { const value = n[key]; if (value && typeof value === "object" && walk(value)) return true; }
+    return false;
+  };
+  return walk(node);
 }
 const OPERATOR_FUNCTION = { "+": "ADD", "-": "SUB", "*": "MUL", "/": "DIV", "%": "MOD", "<": "LT", ">": "GT", "<=": "LE", ">=": "GE", "=": "EQ", "!=": "NE", "..": "concat", "with": "withCell", "@": "partAt" };
 // a cell literal of fields only, none using a sibling field, _, left or right
@@ -654,7 +708,7 @@ function compile(src, globals) {
   if (LIBRARIES.prescan) LIBRARIES.prescan(gen, ast);
   gen.tempScopes.push([]);
   // a program runs its lines in order, each seeing the names above it, so it never takes the shortcut a record of values does
-  const code = gen.genCell({ type: "cell", names: [], items: ast, selfReferencing: true });
+  const code = gen.genCell({ type: "cell", names: [], items: ast, selfReferencing: true, program: true });
   const topTemps = gen.tempScopes.pop();
   // each body is compiled more than once (to run, and to read fields), so its speedNotes note is kept once
   const seenNotes = new Set(), speedNotes = gen.speedNotes.filter(note => { const key = note.line + " " + note.word + " " + note.fast; if (seenNotes.has(key)) return false; seenNotes.add(key); return true; });
@@ -686,7 +740,32 @@ let logMessage = (msg) => { if (typeof console !== "undefined") console.log("spr
 const lintsShown = new Set();
 const missCounts = new Map();
 function logMiss(message, line) { const full = message + (line ? " (line " + line + ")" : ""); const times = (missCounts.get(full) || 0) + 1; missCounts.set(full, times); if (times <= 3) logMessage(full + (times === 3 ? " (and more; not shown again)" : "")); return false; }
-function unknownWord(name, line, hint) { if (typeof hint === "function") hint = hint(); return logMiss("\"" + name + "\" isn't a word Sprout knows yet" + (hint ? " (did you mean \"" + hint + "\"?)" : ""), line); }
+function unknownWord(name, line, hint) { if (typeof hint === "function") hint = hint(); return logMiss("\"" + name + "\" isn't a word Sprout knows yet" + (hint ? " (did you mean \"" + hint + "\"?)" : wordAdvice(name)), line); }
+// words other languages have that Sprout says another way, and how
+const FAMILIAR_WORDS = {
+  if: "a test runs a cell, as in x > 1 [\"big\"] else [\"small\"]", then: "a test runs a cell, as in x > 1 [\"big\"] else [\"small\"]",
+  while: "repeat with range, times or each, as in range 10 each [i | i print]", for: "repeat with range, times or each, as in range 10 each [i | i print]",
+  function: "a cell with inputs is a function, as in double : [n | n * 2]", def: "a cell with inputs is a function, as in double : [n | n * 2]", fn: "a cell with inputs is a function, as in double : [n | n * 2]", lambda: "a cell with inputs is a function, as in [n | n * 2]",
+  return: "a cell gives its last line, so nothing needs return", let: "name a value with name : value", var: "name a value with name : value", const: "name a value with name : value", set: "name a value with name : value; to change a field, write record with [field : value]",
+  null: "false stands for nothing", nil: "false stands for nothing", None: "false stands for nothing", undefined: "false stands for nothing", True: "write true", False: "write false",
+  this: "inside a method, left is the value it was sent to", self: "inside a method, left is the value it was sent to", new: "a record is made as it is written, as in [x : 1, y : 2]; for a changed copy, write p with [x : 3]",
+  len: "ask the value, as in xs length", map: "ask the list, as in xs each [x | x * 2]", filter: "ask the list, as in xs keep [x | x > 2]", reduce: "ask the list, as in xs fold [0, [total x | total + x]]",
+  "&&": "write and", "||": "write or", "==": "write =", "===": "write =", "<>": "write !=", "^": "write pow, as in 2 pow 3", "**": "write pow, as in 2 pow 3",
+};
+// advice for a word Sprout doesn't know that is nowhere near a name it does: a familiar word, or a number or sum written
+// the way another language writes it
+function wordAdvice(name) {
+  if (Object.prototype.hasOwnProperty.call(FAMILIAR_WORDS, name)) return ": " + FAMILIAR_WORDS[name];
+  if (/^-?\.\d+$/.test(name)) return ": write " + name.replace(".", "0.") + " with a 0 before the point";
+  if (/^-?\d+(\.\d+)?e-?\d+$/i.test(name) && Number.isFinite(+name)) return ": write the number out, as in " + formatValue(+name);
+  if (/^\d{1,3}(_\d{3})+$/.test(name) || /^\d{1,3}(,\d{3})+$/.test(name)) return ": write the number without separators, as in " + name.replace(/[_,]/g, "");
+  if (/^-[a-z_][\w-]*$/i.test(name)) return ": to take a value from 0, write " + name.slice(1) + " neg";
+  if (/^[a-z][\w-]*\.[a-z][\w-]*$/i.test(name)) return ": a field is read by sending its name, as in " + name.replace(".", " ");
+  const sum = /^([\w.]+?)(<=|>=|!=|\.\.|[-+*\/%<>=])([\w.]+)$/.exec(name);
+  // (a - between two words is a kebab-case name, so only a - beside a number is taken for a sum)
+  if (sum && (sum[2] !== "-" || /^[\d.]+$/.test(sum[1]) || /^[\d.]+$/.test(sum[3]))) return ": put spaces around " + sum[2] + ", as in " + sum[1] + " " + sum[2] + " " + sum[3];
+  return "";
+}
 // the closest name to a likely typo: at most 1 edit for short names, 2 for longer ones; none if it's a tie between several
 function nearest(name, names) {
   const limit = name.length <= 4 ? 1 : 2; let best = null, bestD = limit + 1, tie = false;
@@ -742,6 +821,7 @@ class Cell {
   // runOneStep: one step; a call in tail position comes back as a TailCall for the loop above (stack stays flat)
   runOneStep(arg) {
     const shape = this.shape, nameCount = shape.names.length, left = this.left;
+    if (this.runCode === null) return this.runFromSlots();
     if (arg === BANG || arg === undefined) return nameCount ? this.call(this.defaults()) : this.runCode(left, false);
     if (nameCount === 0) return this.runCode(left, arg);
     if (nameCount === 1) return this.runCode(left, false, arg); // one name takes the whole value (decision 19)
@@ -749,12 +829,19 @@ class Cell {
     const inputs = this.defaults();
     if (isCell(arg)) {
       const partCount = arg.count();
-      if (partCount > nameCount) lint("more values than names: " + partCount + " given, " + nameCount + " taken");
+      if (partCount > nameCount) lint("more values than names: " + partCount + " given to a cell that takes " + nameCount + " (" + shape.names.filter(n => !isHidden(n)).join(" ") + "), so the rest are left out");
       for (let j = 0; j < nameCount && j < partCount; j++) inputs[j] = arg.part(j + 1);
       if (arg.fieldNames().length) for (let j = 0; j < nameCount; j++) { const value = arg.field(shape.names[j]); if (value !== UNSET) inputs[j] = value; }
       for (let j = partCount; j < nameCount; j++) if (!this.defaultMakers[j] && arg.field(shape.names[j]) === UNSET) lint("\"" + shape.names[j] + "\" was not given, so it is false");
     } else inputs[0] = arg;
     return this.call(inputs);
+  }
+  // a cell compiled without a run of its own (see genCell): a fresh activation works out every item in order, and the
+  // answer is the last part, as a run gives
+  runFromSlots() {
+    const activation = new Activation(this, EMPTY, false, this.left), shape = this.shape, parts = shape.partIndex;
+    for (let i = 0; i < shape.itemCount; i++) activation.get(i);
+    return parts.length ? activation.get(parts[parts.length - 1]) : false;
   }
   call(inputs) {
     const left = this.left;
@@ -909,11 +996,29 @@ function sendWord(receiver, word, lexical, line, flags) {
   }
   const method = methodsOf(receiver)[word];
   if (method !== undefined) return method.takesArgument ? new WaitingMethod(method.run, receiver) : method.run(receiver);
-  if (lexical) return send(receiver, lexical());
+  if (lexical) {
+    const value = lexical();
+    if (receiver instanceof Cell || receiver instanceof ValueCell || receiver instanceof WaitingMethod || receiver instanceof Native || typeof receiver === "boolean") return flags & 4 ? tailSend(receiver, value) : send(receiver, value);
+    // a number, text or a library's value can't be sent a value, so the name after it was meant to be called with it
+    if (flags & 1) return false;
+    const calls = value instanceof Cell && value.takesInput() ? (value.shape.names.length === 1 ? word + " " + describe(receiver) : word + " [" + describe(receiver) + ", ...]") : value instanceof Native ? word + " [" + describe(receiver) + ", ...]" : null;
+    return logMiss(describe(receiver) + " doesn't know " + word + (calls ? ": " + word + " is a cell, so give it the value, as in " + calls : ""), line);
+  }
   if (flags & 1) return false;
   // a field that isn't there: suggest the nearest field this cell does have
-  const hint = (receiver instanceof Cell || receiver instanceof ValueCell) ? nearest(word, receiver.fieldNames()) : null;
+  // (or, for a word another language uses, the one this value knows)
+  const hint = ((receiver instanceof Cell || receiver instanceof ValueCell) ? nearest(word, receiver.fieldNames()) : null) || familiarMethod(receiver, word);
   return logMiss(describe(receiver) + " doesn't know " + word + (hint ? " (did you mean " + hint + "?)" : ""), line);
+}
+// methods other languages name differently: each is offered only when the value knows the Sprout word
+const FAMILIAR_METHODS = { max: "largest", min: "smallest", map: "each", filter: "keep", select: "keep", where: "keep", reduce: "fold", inject: "fold", len: "length", size: "length",
+  contains: "has", includes: "has", "index": "index-of", indexOf: "index-of", substring: "slice", substr: "slice", toUpperCase: "upper", uppercase: "upper",
+  toLowerCase: "lower", lowercase: "lower", strip: "trim", average: "mean", avg: "mean", head: "first", tail: "rest", foreach: "each", forEach: "each", toString: "str", tostring: "str", string: "str",
+  int: "floor", truncate: "floor", sorted: "sort", reversed: "reverse", unique: "distinct", uniq: "distinct", flat: "flatten", "group": "group-by", enumerate: "numbered", startswith: "starts-with",
+  endswith: "ends-with", "starts": "starts-with", "ends": "ends-with", power: "pow", "**": "pow", "^": "pow" };
+function familiarMethod(receiver, word) {
+  const known = Object.prototype.hasOwnProperty.call(FAMILIAR_METHODS, word) ? FAMILIAR_METHODS[word] : null;
+  return known && methodsOf(receiver)[known] !== undefined ? known : null;
 }
 // send: send a value
 function send(receiver, argument) {
@@ -933,8 +1038,9 @@ function send(receiver, argument) {
   return notUnderstood(receiver, argument);
 }
 // decision 28: an unhandled send logs and gives false
-function notUnderstood(receiver, message, line) { return logMiss(describe(receiver) + " doesn't know " + describe(message), line); }
-function describe(value) { const text = formatValue(value); return text.length > 30 ? text.slice(0, 30) + "..." : text; }
+function notUnderstood(receiver, message, line) { return logMiss(describe(receiver) + " doesn't know " + describe(message) + (receiver === false ? " (the value before it was false: often a field that isn't there, or a miss earlier on)" : ""), line); }
+// a value as a message names it: text in quotes, so "Pip has " can't be read as part of the sentence around it
+function describe(value) { const text = typeof value === "string" ? JSON.stringify(value) : formatValue(value); return text.length > 30 ? text.slice(0, 30).trimEnd() + "..." : text; }
 function runCell(cell) { return cell.run(BANG); }
 function requireBool(value, operator) { return typeof value === "boolean" ? value : notUnderstood(value, operator); }
 
@@ -1016,7 +1122,21 @@ function merge(left, right) {
 }
 
 // ---- operators: fused fast paths, falling back to prototype fields (decisions 36, 37)
-function operatorBySending(name, left, right) { return send(sendWord(left, name, null, 0), right); }
+// a value without the operator says so once, with what to write instead, rather than once for the operator and again
+// for the false that sending it gave
+function operatorBySending(name, left, right) {
+  const method = sendWord(left, name, null, 0, 1);
+  if (method === false && !hasOwnOperator(left, name)) return logMiss(describe(left) + " doesn't know " + name + operatorAdvice(name, left, right));
+  return send(method, right);
+}
+function operatorAdvice(name, left, right) {
+  if (left === false) return " (the value on its left is false: often a field that isn't there, or a miss on a line above)";
+  if (typeof left === "string" && name === "+") return " (to join text, use .., as in \"score \" .. 10)";
+  if (typeof left === "string" && typeof right === "number" && name === "*") return " (to repeat text, use repeat, as in \"ab\" repeat 3)";
+  if (typeof left === "string" && "-*/%".includes(name)) return " (it is text; to read a number from text, use number, as in \"12\" number)";
+  if (isCell(left) && "+-*/".includes(name) && typeof right === "number") return " (to work on every item, use each, as in xs each [x | x " + name + " " + formatValue(right) + "])";
+  return "";
+}
 function ADD(a, b) { return typeof a === "number" && typeof b === "number" ? a + b : operatorBySending("+", a, b); }
 function SUB(a, b) { return typeof a === "number" && typeof b === "number" ? a - b : operatorBySending("-", a, b); }
 function MUL(a, b) { return typeof a === "number" && typeof b === "number" ? a * b : operatorBySending("*", a, b); }
@@ -1094,14 +1214,19 @@ function keep(list, test) {
   const direct = runsDirectly(test), code = direct ? test.runCode : null, left = direct ? test.left : undefined;
   for (let i = 0; i < items.length; i++) {
     const answer = direct ? finishTailCalls(code(left, false, items[i])) : callCell(test, items[i]);
-    if (answer === true) kept.push(items[i]); else if (answer !== false) notUnderstood(answer, "keep");
+    if (answer === true) kept.push(items[i]); else if (answer !== false) testMiss(answer, "keep");
   }
   return new ValueCell(kept, NO_FIELDS, EMPTY);
 }
+// a test (keep's, find's...) gave something other than true or false
+// (it names the kind of answer, not the answer, so a test wrong for every item is said once, not once an item)
+function testMiss(answer, word) { return logMiss(word + "'s test gave " + kindName(answer) + ", not true or false; a test is a comparison, as in [x | x > 2]"); }
+function kindName(value) { return typeof value === "number" ? "a number" : typeof value === "string" ? "text" : isCell(value) ? "a cell" : value === BANG ? "!" : "a " + (value && value.constructor ? value.constructor.name.toLowerCase() : "value"); }
 // list fold [start, [total item | ...]]
 function fold(list, startAndCell) {
-  if (!isCell(startAndCell)) return notUnderstood(startAndCell, "fold");
-  let total = startAndCell.part(1); const cell = startAndCell.part(2);
+  const cell = isCell(startAndCell) ? startAndCell.part(2) : false;
+  if (cell === false || typeof cell === "number" || typeof cell === "string") return logMiss("fold takes a start and a cell, as in xs fold [0, [total x | total + x]]; it was given " + describe(startAndCell));
+  let total = startAndCell.part(1);
   if (cell instanceof Cell && cell.shape.names.length === 2) {
     const code = cell.runCode, left = cell.left;
     if (list instanceof RangeCell) { for (let i = 1; i <= list.size; i++) total = finishTailCalls(code(left, false, total, i)); return total; }
@@ -1111,7 +1236,10 @@ function fold(list, startAndCell) {
   for (let i = 0; i < items.length; i++) total = callCell(cell, new ValueCell([total, items[i]], NO_FIELDS, EMPTY));
   return total;
 }
-function times(count, cell) { for (let i = 1; i <= count; i++) callCell(cell, i); return false; }
+function times(count, cell) {
+  if (cell === false || typeof cell === "number" || typeof cell === "string") return logMiss("times runs a cell, as in 3 times [\"hi\" print]; it was given " + describe(cell));
+  for (let i = 1; i <= count; i++) callCell(cell, i); return false;
+}
 // spork (decision 47) is a parallel collect: the same list. A library runs it faster when it can (decision 91).
 function spork(list, cell) { const result = LIBRARIES.spork && fastPathsOn ? LIBRARIES.spork(list, cell) : null; return result || collect(list, cell); }
 
@@ -1123,7 +1251,7 @@ function sortList(list) {
   const items = partsOf(list);
   if (items.every(value => typeof value === "number")) return new NumberList(sortNumbers(Float64Array.from(items)));
   if (items.every(value => typeof value === "string")) return makeList(items.slice().sort());
-  return logMiss("sort sorts a list of numbers or a list of words");
+  return logMiss("sort sorts a list of numbers or a list of words; to sort by something else, use sort-by, as in xs sort-by [p | p age]");
 }
 
 // ---- prototypes: built-in fields of each kind of value. ar:1 waits for a right side.
@@ -1133,16 +1261,20 @@ const EVERY_VALUE_METHODS = {
   print: methodTakingNothing(a => { GLOBALS.print.fn(a); return a; }), str: methodTakingNothing(a => formatValue(a)), with: methodTakingOne(merge), "..": methodTakingOne(merge),
 };
 const NUMBER_METHODS = Object.assign(Object.create(EVERY_VALUE_METHODS), {
-  "+": methodTakingOne((a, b) => a + requireNumber(b)), "-": methodTakingOne((a, b) => a - requireNumber(b)), "*": methodTakingOne((a, b) => a * requireNumber(b)), "/": methodTakingOne((a, b) => a / requireNumber(b)),
-  "%": methodTakingOne((a, b) => ((a % b) + b) % b), "<": methodTakingOne((a, b) => a < requireNumber(b)), ">": methodTakingOne((a, b) => a > requireNumber(b)),
-  "<=": methodTakingOne((a, b) => a <= requireNumber(b)), ">=": methodTakingOne((a, b) => a >= requireNumber(b)),
+  "+": methodTakingOne((a, b) => a + requireNumber(b, "+")), "-": methodTakingOne((a, b) => a - requireNumber(b, "-")), "*": methodTakingOne((a, b) => a * requireNumber(b, "*")), "/": methodTakingOne((a, b) => a / requireNumber(b, "/")),
+  "%": methodTakingOne((a, b) => { b = requireNumber(b, "%"); return ((a % b) + b) % b; }), "<": methodTakingOne((a, b) => a < requireNumber(b, "<")), ">": methodTakingOne((a, b) => a > requireNumber(b, ">")),
+  "<=": methodTakingOne((a, b) => a <= requireNumber(b, "<=")), ">=": methodTakingOne((a, b) => a >= requireNumber(b, ">=")),
   abs: methodTakingNothing(Math.abs), floor: methodTakingNothing(Math.floor), round: methodTakingNothing(Math.round), ceil: methodTakingNothing(Math.ceil), sqrt: methodTakingNothing(Math.sqrt),
   sin: methodTakingNothing(Math.sin), cos: methodTakingNothing(Math.cos), tan: methodTakingNothing(Math.tan), log: methodTakingNothing(Math.log), neg: methodTakingNothing(a => -a),
-  times: methodTakingOne(times), min: methodTakingOne((a, b) => Math.min(a, b)), max: methodTakingOne((a, b) => Math.max(a, b)),
+  times: methodTakingOne(times), min: methodTakingOne((a, b) => Math.min(a, requireNumber(b, "min"))), max: methodTakingOne((a, b) => Math.max(a, requireNumber(b, "max"))),
 });
-function requireNumber(value) { if (typeof value !== "number") { logMiss(describe(value) + " isn't a number"); return NaN; } return value; }
+// a number was wanted: the word that wanted it is named, when it is known
+function requireNumber(value, word) { if (typeof value !== "number") { logMiss(describe(value) + " isn't a number" + (word ? ", and " + word + " needs one" + (typeof value === "string" && word === "+" ? " (to join text, use ..)" : "") : "")); return NaN; } return value; }
+function requireText(value, word) { if (typeof value !== "string") { logMiss(describe(value) + " isn't text, and " + word + " between text needs text on both sides"); return false; } return true; }
 const TEXT_METHODS = Object.assign(Object.create(EVERY_VALUE_METHODS), {
-  length: methodTakingNothing(lengthOf), "@": methodTakingOne(partOf), "<": methodTakingOne((a, b) => a < b), ">": methodTakingOne((a, b) => a > b),
+  // text compares with text, in dictionary order; text against a number is a miss, not a quiet false
+  length: methodTakingNothing(lengthOf), "@": methodTakingOne(partOf), "<": methodTakingOne((a, b) => requireText(b, "<") && a < b), ">": methodTakingOne((a, b) => requireText(b, ">") && a > b),
+  "<=": methodTakingOne((a, b) => requireText(b, "<=") && a <= b), ">=": methodTakingOne((a, b) => requireText(b, ">=") && a >= b),
   upper: methodTakingNothing(a => a.toUpperCase()), lower: methodTakingNothing(a => a.toLowerCase()),
 });
 const BOOL_METHODS = Object.assign(Object.create(EVERY_VALUE_METHODS), {
@@ -1169,12 +1301,12 @@ function argumentsOf(argument, count) { if (isCell(argument)) { const values = n
 const GLOBALS = Object.create(null);
 function defNative(name, fn, effect) { GLOBALS[name] = new Native(name, fn, effect); }
 GLOBALS.any = ANY;
-defNative("range", n => { const count = requireNumber(n); return new RangeCell(Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0); });
+defNative("range", n => { const count = requireNumber(n, "range"); return new RangeCell(Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0); });
 // rand reads the recorded random source, like random, so it stays here; plain math lives in the prelude (decision 97)
 defNative("rand", a => { const [lo, hi] = argumentsOf(a, 2); return lo + randomSource() * (hi - lo); });
 defNative("print", a => { effect(() => printOutput(formatValue(a))); return a; }, true);
 // noise [sample, id]: a number from 0 up to 1 that is always the same for the same two inputs (decision 87)
-defNative("noise", a => { const [x, y] = argumentsOf(a, 2); return noiseHash(requireNumber(x), requireNumber(y)); });
+defNative("noise", a => { const [x, y] = argumentsOf(a, 2); return noiseHash(requireNumber(x, "noise"), requireNumber(y, "noise")); });
 Object.defineProperty(GLOBALS, "random", { get: () => randomSource(), enumerable: true });
 let randomSource = Math.random, printOutput = s => { if (typeof console !== "undefined") console.log(s); };
 
@@ -1303,7 +1435,15 @@ function load(src, options) {
   return cell;
 }
 
-const api = { loads: () => ({ ...LOADS, kept: COMPILED.size }), lexLiteral, tokenize, parse, compile, load, format: formatValue, equal: valuesEqual, merge, isCell, Cell, ValueCell, Native, globals: GLOBALS, BANG, ANY, SproutError, PRELUDE,
+// an error as a person reads it: Sprout's own errors as they are; the JavaScript engine running out of stack as what the
+// program did to get there, and how to write it so it doesn't
+function errorText(error) {
+  const message = String(error && error.message || error);
+  if (error instanceof RangeError && /call stack/i.test(message))
+    return "a cell called itself too many times before giving an answer (the stack ran out). Make the call the last thing the cell does, carrying the total along, so it runs as a loop: sum : [n total | n = 0 [total] else [sum [n - 1, total + n]]]";
+  return message;
+}
+const api = { errorText, loads:() => ({ ...LOADS, kept: COMPILED.size }), lexLiteral, tokenize, parse, compile, load, format: formatValue, equal: valuesEqual, merge, isCell, Cell, ValueCell, Native, globals: GLOBALS, BANG, ANY, SproutError, PRELUDE,
   // fast paths on or off: columns (decision 82) and whatever libraries add; the answers are the same either way
   ColumnCell, NumberList, fastPaths: on => { COLUMN_MIN_LENGTH = on ? 32 : Infinity; fastPathsOn = !!on; },
   // libraries: what they can see of the core, and how they plug in (decision 96)
@@ -1316,7 +1456,7 @@ api.internals = { FUSED_OPERATORS, LAZY_OPERATORS, EVERY_VALUE_METHODS, GLOBALS,
   fast: () => fastPathsOn,
   // for the standard words (words.js): the pieces its methods are made of
   PROTOTYPES, methodTakingNothing, methodTakingOne, partsOf, fieldsOf, merge, callCell, finishTailCalls, makeRecord, valuesEqual, logMiss, notUnderstood, lint, UNSET, BANG, ANY,
-  sendWord, send, sortList, keep, fold, each, describe, requireNumber, methodsOf,
+  sendWord, send, sortList, keep, fold, each, describe, requireNumber, methodsOf, testMiss,
   muteEffects: on => { effectsMuted += on ? 1 : -1; }, randomSource: () => randomSource };
 if (typeof module !== "undefined") {
   module.exports = api;

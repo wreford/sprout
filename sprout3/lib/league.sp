@@ -38,5 +38,6 @@ rate : [a b result k | shift : result - (chance [a, b]) * k, [a + shift, b - shi
 -- e.g. league bracket 8 → [[1, 8], [4, 5], [2, 7], [3, 6]]
 bracket : [n |
   grow : [order | (order length >= n) [order] else [grow (order collect-flat [s | [s, order length * 2 + 1 - s]])]]
-  grow [1] chunks 2
+  -- (n has to be a number, or the list would never grow long enough)
+  (n kind = "number") [grow [1] chunks 2] else [false]
 ]

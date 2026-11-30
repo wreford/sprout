@@ -9,11 +9,14 @@ const { methodTakingNothing: none, methodTakingOne: one, partsOf, fieldsOf, call
 const formatValue = S.format;
 const list = parts => makeList(parts);
 const record = (keys, values) => new ValueCell(EMPTY, shapeFor(keys), values);
-const truthy = (answer, word) => answer === true ? true : answer === false ? false : (notUnderstood(answer, word), false);
+// a test's answer: true or false, and anything else is named as the test's, not as a value that doesn't know the word
+const truthy = (answer, word) => answer === true ? true : answer === false ? false : (I.testMiss(answer, word), false);
 const argumentsOf = (value, count) => isCell(value) ? Array.from({ length: count }, (_, i) => value.part(i + 1)) : [value];
 const isRecord = v => isCell(v) && v.fieldNames().length > 0 && v.count() === 0;
 const keyText = v => typeof v === "string" ? v : formatValue(v);
-const wholeNumber = (n, word) => { if (typeof n !== "number" || !Number.isFinite(n)) { notUnderstood(n, word); return 0; } return Math.max(0, Math.floor(n)); };
+// a word given the wrong kind of value says what it needs, rather than that the value doesn't know the word
+const wanted = (value, word, what) => logMiss(word + " needs " + what + ", and was given " + I.describe(value));
+const wholeNumber = (n, word) => { if (typeof n !== "number" || !Number.isFinite(n)) { wanted(n, word, "a number"); return 0; } return Math.max(0, Math.floor(n)); };
 
 // ===================================================================== endless lists (Clojure's lazy sequences)
 // An endless list works out its items only when they are read, and keeps them. collect, keep and drop give endless lists;
@@ -52,8 +55,9 @@ const ENDLESS_METHODS = Object.assign(Object.create(I.PROTOTYPES.cell), {
 });
 
 // ===================================================================== lists and records (Clojure's sequence library)
-const items = xs => partsOf(xs);
-const numbersOf = (xs, word) => { const parts = items(xs); for (const v of parts) if (typeof v !== "number") { notUnderstood(v, word); return null; } return parts; };
+// the items of a list; a value that isn't one is said, and has none (rather than stopping the program)
+const items = xs => xs !== null && typeof xs === "object" && typeof xs.count === "function" ? partsOf(xs) : (logMiss(I.describe(xs) + " isn't a list"), []);
+const numbersOf = (xs, word) => { const parts = items(xs); for (const v of parts) if (typeof v !== "number") { logMiss(word + " needs a list of numbers, and " + I.describe(v) + " isn't a number"); return null; } return parts; };
 const byKey = (xs, f, word) => items(xs).map(item => [callCell(f, item), item]);
 const less = (a, b) => typeof a === "number" && typeof b === "number" ? a < b : typeof a === "string" && typeof b === "string" ? a < b : formatValue(a) < formatValue(b);
 const groupInto = (xs, keyOf, add) => { const keys = [], groups = new Map(); for (const item of items(xs)) { const key = keyText(keyOf(item)); if (!groups.has(key)) { groups.set(key, add(undefined, item)); keys.push(key); } else groups.set(key, add(groups.get(key), item)); } return [keys, groups]; };
@@ -106,7 +110,7 @@ const LIST_WORDS = {
   numbered: none(xs => list(items(xs).map((v, k) => list([k + 1, v])))),
   interpose: one((xs, sep) => { const out = []; items(xs).forEach((v, k) => { if (k) out.push(sep); out.push(v); }); return list(out); }),
   "collect-flat": one((xs, f) => { const out = []; for (const v of items(xs)) { const r = callCell(f, v); if (isCell(r)) out.push(...partsOf(r)); else out.push(r); } return list(out); }),
-  scan: one((xs, startAndCell) => { if (!isCell(startAndCell)) return notUnderstood(startAndCell, "scan"); let total = startAndCell.part(1); const f = startAndCell.part(2), out = [total]; for (const v of items(xs)) { total = callCell(f, list([total, v])); out.push(total); } return list(out); }),
+  scan: one((xs, startAndCell) => { if (!isCell(startAndCell)) return wanted(startAndCell, "scan", "a start and a cell, as in xs scan [0, [total x | total + x]]"); let total = startAndCell.part(1); const f = startAndCell.part(2), out = [total]; for (const v of items(xs)) { total = callCell(f, list([total, v])); out.push(total); } return list(out); }),
   join: one((xs, sep) => items(xs).map(formatValue).join(formatValue(sep))),
   // records: Clojure's keys, vals, select-keys, dissoc, update, get-in, assoc-in and update-in
   keys: none(r => list(r.fieldNames().slice())),
@@ -121,7 +125,7 @@ const LIST_WORDS = {
 };
 
 // ===================================================================== text (Lua's string library, and more)
-const textArgument = (v, word) => typeof v === "string" ? v : (notUnderstood(v, word), "");
+const textArgument = (v, word) => typeof v === "string" ? v : (wanted(v, word, "text"), "");
 // Lua's sub: positions from 1, negative ones from the end, both ends included
 const position = (n, length) => n < 0 ? length + n + 1 : n;
 // Ruby's succ for text (decision 141): the next text in counting order, carrying left through letters and digits
@@ -141,7 +145,7 @@ function textSucc(t) {
 }
 // HyperTalk's chunks (decision 137): the nth word, line, comma item or character, from the end when negative; past
 // either end, empty text, as HyperTalk gives
-const chunk = (parts, n, word) => { const k = typeof n === "number" && Number.isFinite(n) ? Math.trunc(n) : (notUnderstood(n, word), 0), i = k < 0 ? parts.length + k : k - 1; return i >= 0 && i < parts.length ? parts[i] : ""; };
+const chunk = (parts, n, word) => { const k = typeof n === "number" && Number.isFinite(n) ? Math.trunc(n) : (wanted(n, word, "a number"), 0), i = k < 0 ? parts.length + k : k - 1; return i >= 0 && i < parts.length ? parts[i] : ""; };
 const TEXT_WORDS = {
   word: one((t, n) => chunk(t.split(/\s+/).filter(w => w), n, "word")),
   line: one((t, n) => chunk(t.split(/\r?\n/), n, "line")),
@@ -173,19 +177,22 @@ const TEXT_WORDS = {
 // ===================================================================== numbers
 const padNumber = (a, widthAndChar, how) => { const [width, char] = argumentsOf(widthAndChar, 2); return String(a)[how](wholeNumber(width, how === "padStart" ? "pad-left" : "pad-right"), typeof char === "string" ? char : " "); };
 const NUMBER_WORDS = {
-  pow: one((a, b) => Math.pow(a, I.requireNumber(b))), exp: none(Math.exp), atan: none(Math.atan), sign: none(Math.sign),
+  pow: one((a, b) => Math.pow(a, I.requireNumber(b, "pow"))), exp: none(Math.exp), atan: none(Math.atan), sign: none(Math.sign),
+  // the rest of the usual maths: the angle whose sine or cosine a number is, logarithms in tens and twos, and the whole
+  // part toward 0 (floor goes down, so -2.5 floor is -3 and -2.5 trunc is -2)
+  asin: none(Math.asin), acos: none(Math.acos), log10: none(Math.log10), log2: none(Math.log2), trunc: none(Math.trunc),
   // y atan2 x: the angle of the point (x, y); n fixed 2: the number as text with 2 places
-  atan2: one((y, x) => Math.atan2(y, I.requireNumber(x))), fixed: one((n, places) => n.toFixed(Math.max(0, Math.min(20, wholeNumber(places, "fixed"))))),
+  atan2: one((y, x) => Math.atan2(y, I.requireNumber(x, "atan2"))), fixed: one((n, places) => n.toFixed(Math.max(0, Math.min(20, wholeNumber(places, "fixed"))))),
   even: none(a => a % 2 === 0), odd: none(a => Math.abs(a % 2) === 1),
   // Ruby's (decision 141): the next whole number, and the digits of the whole part in reading order
   succ: none(a => a + 1), digits: none(a => list(String(Math.trunc(Math.abs(a))).split("").map(Number))),
-  between: one((a, lowHigh) => { const [low, high] = argumentsOf(lowHigh, 2); return a >= low && a <= high; }),
+  between: one((a, lowHigh) => { const [low, high] = argumentsOf(lowHigh, 2); return a >= I.requireNumber(low, "between") && a <= I.requireNumber(high, "between"); }),
   // 1 to 5 is [1, 2, 3, 4, 5]; 5 to 1 counts down
   // 5 pad-left [2, "0"] is "05", as for text; 75 clock is "1:15" (minutes and seconds, for a game's timer)
   "pad-left": one((a, widthAndChar) => padNumber(a, widthAndChar, "padStart")),
   "pad-right": one((a, widthAndChar) => padNumber(a, widthAndChar, "padEnd")),
   clock: none(a => { const t = Math.max(0, Math.floor(a)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }),
-  to: one((a, b) => { if (typeof b !== "number") return notUnderstood(b, "to"); const out = [], stepBy = b >= a ? 1 : -1; for (let n = a; stepBy > 0 ? n <= b : n >= b; n += stepBy) out.push(n); return list(out); }),
+  to: one((a, b) => { if (typeof b !== "number" || !Number.isFinite(b) || !Number.isFinite(a)) return wanted(b, "to", "a number at each end, as in 1 to 5"); const out = [], stepBy = b >= a ? 1 : -1; for (let n = a; stepBy > 0 ? n <= b : n >= b; n += stepBy) out.push(n); return list(out); }),
 };
 
 // ===================================================================== every value
@@ -209,7 +216,7 @@ Object.assign(LIST_WORDS, {
   // the middle value (the mean of the two middle ones for an even count)
   median: none(xs => { const ns = sortedNumbers(xs, "median"); return ns ? quantile(ns, 0.5) : false; }),
   // xs percentile 80: the value 80% of them are at or below (linear between neighbours, as spreadsheets do)
-  percentile: one((xs, p) => { const ns = sortedNumbers(xs, "percentile"), q = I.requireNumber(p); return ns ? quantile(ns, Math.max(0, Math.min(100, q)) / 100) : false; }),
+  percentile: one((xs, p) => { const ns = sortedNumbers(xs, "percentile"), q = I.requireNumber(p, "percentile"); return ns ? quantile(ns, Math.max(0, Math.min(100, q)) / 100) : false; }),
   // the share of them that pass a test, from 0 to 1: commitments share [c | c done] is percent plan complete
   share: one((xs, test) => { const all = items(xs); if (!all.length) return false; let n = 0; for (const it of all) if (truthy(callCell(test, it), "share")) n++; return n / all.length; }),
   // the sample standard deviation
@@ -217,12 +224,12 @@ Object.assign(LIST_WORDS, {
   // the running total: [1, 2, 3] running-total is [1, 3, 6] (an S-curve from spend by week)
   "running-total": none(xs => { const ns = numbersOf(xs, "running-total"); if (!ns) return false; let t = 0; return list(ns.map(n => t += n)); }),
   // the sum of what a cell gives for each: lines sum-by [l | l amount]
-  "sum-by": one((xs, f) => { let t = 0; for (const v of items(xs)) { const n = callCell(f, v); if (typeof n !== "number") return notUnderstood(n, "sum-by"); t += n; } return t; }),
+  "sum-by": one((xs, f) => { let t = 0; for (const v of items(xs)) { const n = callCell(f, v); if (typeof n !== "number") return logMiss("sum-by's cell gave " + I.describe(n) + ", not a number"); t += n; } return t; }),
   // values weighted-mean weights: each value counted by its weight
   "weighted-mean": one((xs, ws) => { const a = numbersOf(xs, "weighted-mean"), b = numbersOf(ws, "weighted-mean"); if (!a || !b || a.length !== b.length) return false; const w = b.reduce((s, x) => s + x, 0); return w ? a.reduce((s, x, i) => s + x * b[i], 0) / w : false; }),
   // a table of [x, y] rows read at an x, straight between the rows on either side (and held at the ends)
   interpolate: one((rows, x) => {
-    const t = items(rows).map(r => partsOf(r)).filter(r => typeof r[0] === "number" && typeof r[1] === "number").sort((p, q) => p[0] - q[0]), v = I.requireNumber(x);
+    const t = items(rows).map(r => isCell(r) ? partsOf(r) : []).filter(r => typeof r[0] === "number" && typeof r[1] === "number").sort((p, q) => p[0] - q[0]), v = I.requireNumber(x);
     if (!t.length) return false; if (v <= t[0][0]) return t[0][1]; if (v >= t[t.length - 1][0]) return t[t.length - 1][1];
     for (let i = 1; i < t.length; i++) if (v <= t[i][0]) { const [x0, y0] = t[i - 1], [x1, y1] = t[i]; return y0 + (y1 - y0) * (v - x0) / (x1 - x0); }
     return false;
@@ -231,16 +238,21 @@ Object.assign(LIST_WORDS, {
   // gives 2 (bisection, to a millionth of the range); false when the cell doesn't cross the target there
   solve: one((f, args) => {
     const target = isCell(args) ? partsOf(args)[0] : args, from = isCell(args) && args.field("from") !== I.UNSET ? args.field("from") : 0, to = isCell(args) && args.field("to") !== I.UNSET ? args.field("to") : 1000;
-    const g = x => { const y = callCell(f, x); if (typeof y !== "number") throw new Error("solve: the cell should give a number, not " + I.formatValue(y)); return y - target; };
-    let a = I.requireNumber(from), b = I.requireNumber(to), ga = g(a), gb = g(b);
+    // (a cell that gives anything but a number is a miss, and solve gives false, rather than stopping the program)
+    const NOT_A_NUMBER = {};
+    const g = x => { const y = callCell(f, x); if (typeof y !== "number") { logMiss("solve's cell should give a number, not " + I.describe(y)); throw NOT_A_NUMBER; } return y - target; };
+    if (typeof target !== "number") return wanted(target, "solve", "a number to reach, as in f solve [2, from : 0, to : 10]");
+    try {
+    let a = I.requireNumber(from, "solve"), b = I.requireNumber(to, "solve"), ga = g(a), gb = g(b);
     if (ga === 0) return a; if (gb === 0) return b; if (ga * gb > 0) return false;
     for (let k = 0; k < 200 && Math.abs(b - a) > Math.abs(to - from) * 1e-9; k++) { const m = (a + b) / 2, gm = g(m); if (gm === 0) return m; if (ga * gm < 0) { b = m; gb = gm; } else { a = m; ga = gm; } }
     return (a + b) / 2;
+    } catch (e) { if (e === NOT_A_NUMBER) return false; throw e; }
   }),
 });
 Object.assign(NUMBER_WORDS, {
   // 1234 round-to 50 is 1250: to the nearest step (a module, a bar spacing, a cent)
-  "round-to": one((a, step) => { const k = I.requireNumber(step); return k ? Math.round(a / k) * k : a; }),
+  "round-to": one((a, step) => { const k = I.requireNumber(step, "round-to"); return k ? Math.round(a / k) * k : a; }),
   // a lerp [b, t]: from a toward b by the share t (0 is a, 1 is b)
   lerp: one((a, bt) => { const [b, t] = argumentsOf(bt, 2); return a + (b - a) * t; }),
 });

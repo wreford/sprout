@@ -1,7 +1,10 @@
 // Sprout 3 tests: node test.js
 const S = require("./sprout3.js"), L = require("./live3.js"), fs = require("fs");
-let pass = 0, fail = 0;
-const ok = (name, cond) => { if (cond) pass++; else { fail++; console.log("FAIL", name); } };
+let pass = 0, fail = 0, skipped = 0;
+// SPROUT3_CORE_ONLY=1 runs the core without kernels.js (decision 96): its answers must be the same, but what only the
+// speed library gives (speed notes, fused loops, columns, spork kernels) isn't there to check, so those are skipped
+const CORE_ONLY = !!process.env.SPROUT3_CORE_ONLY, NEEDS_KERNELS = /speed note|fusion|fused|fold loop|column|spork|kernel|simd|radix|work.ahead/i;
+const ok = (name, cond) => { if (CORE_ONLY && NEEDS_KERNELS.test(name)) { skipped++; return; } if (cond) pass++; else { fail++; console.log("FAIL", name); } };
 const logs = []; S.setLog(m => logs.push(m));
 const out = []; S.setOut(s => out.push(s));
 const run = src => { out.length = 0; S.load(src).run(S.BANG); return out.slice(); };
@@ -46,10 +49,11 @@ ok("84 match only works out the answer it picks", val('match [1, [1, "one", 2, n
 { const lineOf = src => { try { S.load(src); return 0; } catch (e) { return e.line; } };
   ok("an unclosed [ is reported where it opened", lineOf("a : 1\nb : [2, 3\nc : 4\nd : [5]\ne : 6") === 2);
   ok("an unclosed ( too", lineOf("a : 1\nb : (2 + 3\nc : 4") === 2); }
-{ const sp = S.load("xs : []\nf : [p | p x > 1]\na : xs collect [p | p with [x : p x + 1]]\nb : xs keep [p | p x > 1]\nc : xs keep [p | f p]\nd : xs collect [p | p with [x : rand [0, 1]]]\ne : xs keep [p | p name = \"a\"]").speedNotes;
+// (speed notes come from kernels.js, so the core alone, SPROUT3_CORE_ONLY=1, has none to check)
+if (!process.env.SPROUT3_CORE_ONLY) { const sp = S.load("xs : []\nf : [p | p x > 1]\na : xs collect [p | p with [x : p x + 1]]\nb : xs keep [p | p x > 1]\nc : xs keep [p | f p]\nd : xs collect [p | p with [x : rand [0, 1]]]\ne : xs keep [p | p name = \"a\"]").speedNotes;
   const at = l => sp.find(n => n.line === l);
-  ok("86 speed notes: a with of number math runs over columns", at(3).fast && at(3).word === "collect" && at(4).fast && at(4).word === "keep");
-  ok("86 speed notes: say why a body runs item by item", at(5).fast && /random/.test(at(6).why) && !at(6).fast, sp.map(n => n.line + " " + n.why)); }
+  ok("86 speed notes: a with of number math runs over columns", at(3)?.fast && at(3)?.word === "collect" && at(4)?.fast && at(4)?.word === "keep");
+  ok("86 speed notes: say why a body runs item by item", at(5)?.fast && /random/.test(at(6)?.why) && !at(6)?.fast, sp.map(n => n.line + " " + n.why)); }
 // loop fusion (decision 95): a run of collect, keep, fold and length is one loop, with the same answer as the steps one by one
 { const both = src => { const a = S.format(S.load(src).field("result")); S.fastPaths(false); const b = S.format(S.load(src).field("result")); S.fastPaths(true); return [a, b]; };
   const fused = {
@@ -94,7 +98,7 @@ ok("84 match only works out the answer it picks", val('match [1, [1, "one", 2, n
   ok("87 noise: spread evenly", mean > 0.47 && mean < 0.53 && Math.min(...xs) < 0.01 && Math.max(...xs) > 0.99, mean);
   const prog = "ps : range 50 collect [n | [x : n, y : 0]]\nresult : ps collect [p | p with [y : noise [p x, 9]]]";
   const a = S.load(prog).field("result"); S.fastPaths(false); const b = S.load(prog).field("result"); S.fastPaths(true);
-  ok("87 noise runs inside a column loop, with the same results", a instanceof S.ColumnCell && S.format(a) === S.format(b) && S.load(prog).speedNotes.find(n => n.line === 2).fast); }
+  ok("87 noise runs inside a column loop, with the same results", a instanceof S.ColumnCell && S.format(a) === S.format(b) && S.load(prog).speedNotes.find(n => n.line === 2)?.fast); }
 { const both = src => { const a = S.format(S.load(src).field("result")); S.fastPaths(false); const b = S.format(S.load(src).field("result")); S.fastPaths(true); return [a, b]; };
   ok("fold loop: a sum over range", val("range 1000 fold [0, [t n | t + n]]") === "500500");
   ok("fold loop: over a list of numbers, with an outside name", S.format(S.load("k : 3\nresult : [1, 2, 3, 4] fold [0, [t n | t + (n * k)]]").field("result")) === "30");
@@ -102,7 +106,7 @@ ok("84 match only works out the answer it picks", val('match [1, [1, "one", 2, n
     const [a, b] = both(src); ok("fold loop: same answer with and without it: " + src, a === b && a !== "false"); }
   ok("fold loop: anything else still works the ordinary way", val('["a", "b"] fold ["", [t n | t .. n]]') === "ab" && val("[1, 2] fold [[], [t n | t .. [n]]]") === "[1, 2]");
   const sp = S.load("a : range 9 fold [0, [t n | t + n]]\nb : range 9 fold [0, [t n | t .. n]]").speedNotes;
-  ok("fold loop: speed notes say which folds run as a tight loop", sp.find(n => n.line === 1).fast && !sp.find(n => n.line === 2).fast && sp.every(n => n.word === "fold"), sp); }
+  ok("fold loop: speed notes say which folds run as a tight loop", sp.find(n => n.line === 1)?.fast && !sp.find(n => n.line === 2)?.fast && sp.every(n => n.word === "fold"), sp); }
 // decision 74, decided: else keeps its one rule; a branch whose answer is a test is named, and cond keeps a false answer
 { logs.length = 0;
   const c = S.load("x : 3\na : x > 0 [x < 2] else [x = 3]\nb : x > 0 [x < 2] else [false]\nc : cond [x > 0, x < 2, any, x = 3]");
@@ -110,7 +114,7 @@ ok("84 match only works out the answer it picks", val('match [1, [1, "one", 2, n
   ok("74: else still runs when the branch gives false, and cond keeps the false", c.field("a") === true && c.field("b") === false && c.field("c") === false);
   logs.length = 0; }
 // spork (decisions 47 and 91): the same answer as collect, whichever way it runs
-{ const W = S.sporkWays({}).wasm;
+if (S.sporkWays) { const W = S.sporkWays({}).wasm;
   const three = (src, xs, f) => {
     f = f || "f";
     const c = S.load(src + "\nA : [k | k spork " + f + "]\nB : [k | k collect " + f + "]"), a = c.field("A"), b = c.field("B");
@@ -570,5 +574,78 @@ ok("sum-by", val("[1, 2, 3] sum-by [x | x * 2]") === "12");
 ok("weighted-mean", val("[10, 20] weighted-mean [1, 3]") === "17.5");
 ok("interpolate", val("[[0, 0], [10, 100]] interpolate 2.5") === "25" && val("[[0, 0], [10, 100]] interpolate 20") === "100");
 ok("solve", val("[x | x * x] solve [2, from : 0, to : 10]").startsWith("1.41421") && val("[x | x * x] solve [-1, from : 0, to : 10]") === "false");
-console.log(pass + " passed, " + fail + " failed");
+// a program, or a cell of names that takes no input, is run from its slots: written once, the same answers in the same order
+{
+  ok("run from slots: a program's lines print in order, each once", JSON.stringify(run('a : "one" print\n"two" print\nb : a .. "!" print\n"three" print')) === '["one","two","one!","three"]');
+  ok("run from slots: each run is fresh", (() => { const p = S.load('n : rand [0, 1]\nn'); return p.run(S.BANG) !== p.run(S.BANG); })());
+  ok("run from slots: a run gives the last part, even with names after it", val("[a : 1, 2, b : 3] !") === "2" && val("[a : 1, b : 2] !") === "false");
+  ok("run from slots: a cell of names runs its names in order", JSON.stringify(run('m : [a : "a" print, b : [x | x], c : "c" print]\nm!')) === '["a","c"]');
+  ok("run from slots: left reaches a method that takes nothing", S.format(S.load("p : [w : 3, area : [left w * 2]]\nresult : p area").field("result")) === "6");
+  const js = S.load("f : [x | x + 1]\ng : [y | y * 2]").js;
+  ok("run from slots: a program's code is written once", (js.match(/\+1|ADD\(/g) || []).length === 1);
+}
+// errors and misses say where, and what to write instead
+{
+  const thrown = src => { try { S.load(src).field("result"); return null; } catch (e) { return e; } };
+  const said = src => { const before = logs.length; try { S.load(src).field("result"); } catch (e) { return "THROW " + e.message; } return logs.slice(before).join(" | "); };
+  let e = thrown("  a : 1\n b : 2");
+  ok("errors: a line further out than the first is an error with its line, not a crash", e instanceof S.SproutError && e.line === 2 && /lines above are 2/.test(e.message));
+  e = thrown("x :\n    a : 1\n   b : 2");
+  ok("errors: an indent that doesn't line up names the indents it could have", e && e.line === 3 && /3 spaces in, and the lines above are 0 or 4/.test(e.message));
+  e = thrown("a : 1\n: 3");
+  ok("errors: nothing before : is reported on its own line", e && e.line === 2 && /nothing before it/.test(e.message));
+  ok("errors: two words before : say how to join them or add a field", /join them with - for one name \(p-x\).*p with \[x : \.\.\.\]/.test((thrown("p x : 3") || {}).message));
+  ok("errors: a name in quotes before :", /names aren't in quotes: write name : \.\.\./.test((thrown('"name" : 3') || {}).message));
+  ok("errors: a number before | says how to give a default", /\[n : 1 \| \.\.\.\]/.test((thrown("result : [1 | x]") || {}).message));
+  ok("errors: a ] inside ( ) says which one is open", /a \( is open, so close it with \) first/.test((thrown("result : (1 + 2]") || {}).message));
+  ok("errors: a ] with nothing open", /doesn't match any \[ before it/.test((thrown("result : 1 + 2]") || {}).message));
+  ok("errors: a string inside a string's [ ] says to name it first", /can't hold another string/.test((thrown('result : "a [ "q" ] b"') || {}).message));
+  e = thrown("a : 1\nb : 2\na : 3");
+  ok("errors: a name bound twice says where the first one is", e && e.line === 3 && /"a" is bound twice in one cell, first on line 1/.test(e.message));
+  ok("errors: running out of stack is said in Sprout's words", /called itself too many times/.test(S.errorText(new RangeError("Maximum call stack size exceeded"))) && S.errorText(new S.SproutError("x", 1)) === "x");
+  ok("misses: a word from another language says the Sprout way", /"if" isn't a word Sprout knows yet: a test runs a cell/.test(said("result : if")) && /field is read by sending its name, as in p x/.test(said("p : [x : 1]\nresult : p.x")));
+  ok("misses: a number written another way", /write 0.5/.test(said("result : .5")) && /as in 100000/.test(said("result : 1e5")) && /without separators, as in 1000/.test(said("result : 1_000")));
+  ok("misses: a sum without spaces, but not a kebab-case name", /put spaces around \/, as in 1 \/ 3/.test(said("result : 1/3")) && !/spaces/.test(said("result : my-speed")) && /x neg/.test(said("result : -x")));
+  ok("misses: a method another language names offers the Sprout word", /doesn't know max \(did you mean largest\?\)/.test(said("result : [3, 1, 2] max")) && /did you mean upper/.test(said('result : "a" toUpperCase')));
+  ok("misses: a cell's name after a number says to call it", /5 doesn't know double: double is a cell, so give it the value, as in double 5 \(line 2\)/.test(said("double : [n | n * 2]\nresult : 5 double")));
+  ok("misses: an operator text lacks is said once, with what to use", (m => /doesn't know \+ \(to join text, use \.\./.test(m) && !/\|/.test(m))(said('result : "abc" + 1')));
+  ok("misses: a false before an operator says where false often comes from", /false doesn.t know >= \(the value on its left is false/.test(said("p : [x : 1]\nresult : p y >= 1")));
+  ok("misses: + names itself when its right side isn't a number", /"abc" isn't a number, and \+ needs one/.test(said('result : 1 + "abc"')) && /and % needs one/.test(said('result : 7 % "a"')));
+  { const before = logs.length; said("result : [\"a\", \"b\", \"c\", \"d\"] keep [n | n]"); const got = logs.slice(before).map(m => m.replace(/ \(and more[^)]*\)/, ""));
+    ok("misses: a test that isn't true or false is named as the test's, the same words for every item", got.length === 3 && /keep.s test gave text, not true or false/.test(got[0]) && new Set(got).size === 1); }
+  ok("misses: fold and times say what they take", /fold takes a start and a cell/.test(said("result : [1, 2] fold [0]")) && /times runs a cell/.test(said("result : 3 times 4")));
+  ok("misses: words.js names what a word needs", /drop needs a number, and was given "x"/.test(said('result : [1, 2] drop "x"')));
+  ok("misses: text compares with text, and has <= and >=", val('"b" <= "c"') === "true" && val('"b" >= "c"') === "false" && /isn't text/.test(said('result : "a" < 3')));
+  ok("misses: an operator ending a line is a lint", /\+ ends the line with nothing on its right/.test(said("result : 1 +")));
+}
+// standard words: the rest of the usual maths, and words that no longer stop a program
+{
+  ok("words: asin, acos, log10, log2 and trunc", val("1 asin * 2") === val("pi") && val("1 acos") === "0" && val("1000 log10") === "3" && val("8 log2") === "3" && val("-2.5 trunc") === "-2" && val("-2.5 floor") === "-3");
+  ok("words: to with an endless end gives false, not a hang", val("1 to (1 / 0)") === "false");
+  ok("words: solve with a cell that gives no number gives false, not an error", val('[x | "a"] solve [2, from : 0, to : 3]') === "false");
+  ok("words: a list word given something else isn't a crash", val("[1, 2] zip 0") === "[]" && val("[1, 2] weighted-mean 0") === "false" && val("[[0, 0], 5, [10, 100]] interpolate 5") === "50");
+}
+// a call in tail position whose input is a name runs as a loop too, as f (n) and f [n] did
+ok("tail calls: f n, with n a name, runs in flat stack", S.format(S.load('down : [n | n = 0 ["done"] else [m : n - 1, down m]]\nresult : down 100000').field("result")) === "done");
+// library words given the wrong kind of value finish (they went round for ever, or ran out of stack)
+{
+  const quietly = src => { const before = logs.length; const got = val(src); logs.length = before; return got; };
+  ok("library: graph words given something other than edges finish", quietly("graph order 0") === "[]" && quietly("graph cheapest [1, 2]") === "false" && quietly("graph path [1, 2]") === "false" && quietly('graph loop ""') === "false" && quietly("graph reach [1, 2]") !== undefined);
+  ok("library: integers words given text or an endless number finish", quietly('integers gcd ["a", 1]') === "false" && quietly("integers gcd [12, 18]") === "6" && quietly("integers factors (1 / 0)") === "false" && quietly('integers digital-root "x"') === "false" && quietly("integers collatz 1.5") === "false" && quietly("integers collatz 27") === "111");
+  ok("library: bracket, offers, bezier and picks given the wrong kind finish", quietly('league bracket ""') === "false" && quietly("shop offers []") === "[]" && quietly("spline bezier []") === "false" && quietly("sets picks []") === "[]" && quietly("sets picks [1, 2]") === "[]");
+}
+// the game layer: a start that isn't a record, frames that aren't there, a draw that isn't a cell
+{
+  const throwsWith = (f, pattern) => { try { f(); return false; } catch (e) { return pattern.test(e.message); } };
+  const g = L.makeGame("start : 0\nupdate : [g | g]");
+  ok("game: a swap keeps a start that isn't a record, and takes a new one", (() => { g.swap("start : 0\nupdate : [g | g]"); const kept = g.state === 0; g.swap("start : 5\nupdate : [g | g]"); return kept && g.state === 5; })());
+  ok("game: a swap to code with no start says so, and keeps the old code", throwsWith(() => g.swap("update : [g | g]"), /needs a start field, as in/) && g.state === 5);
+  { const before = logs.length; g.tick(0.016); g.tick(0.016);
+    ok("game: a state that isn't a record is said once", logs.slice(before).filter(m => /start is 5, not a record/.test(m)).length === 1); }
+  const r = L.makeGame("start : [n : 0]\nupdate : [g | g with [n : g n + 1]]\ndraw : 3"); r.tick(0.1); r.tick(0.1);
+  ok("game: replaying the last frame, or rewinding past the end, says which frames there are", throwsWith(() => r.replayFrom(1), /saved frames are 0 to 1/) && throwsWith(() => r.rewind(7), /no frame 7/));
+  ok("game: a draw that isn't a cell says what it should be", throwsWith(() => r.draw(), /draw has to be a cell/));
+  ok("game: rewind and replay still work", (() => { r.rewind(0); const a = r.state.field("n"); r.replayFrom(0); return a === 1 && r.state.field("n") === 2; })());
+}
+console.log(pass + " passed, " + fail + " failed" + (skipped ? ", " + skipped + " skipped without kernels.js" : ""));
 process.exit(fail ? 1 : 0);

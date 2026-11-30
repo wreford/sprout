@@ -32,6 +32,7 @@ same : [a b | (inside [a, b]) and (inside [b, a])]
 -- e.g. sets picks [[1, 2], 3] → []
 picks : [items n |
   cond [
+    (n kind != "number") or (items kind != "list"), []
     n = 0, [[]]
     items length < n, []
     any, (picks [items rest, n - 1] collect [chosen | [items first] .. chosen]) .. (picks [items rest, n])
