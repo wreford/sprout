@@ -4,8 +4,11 @@
 import { forecast } from "./schedule.js";
 import { costSpread } from "./estimate.js";
 
+const JOBS = { forecast: ({ input, runs, seed, extra }) => forecast(input, runs, seed, extra), spread: ({ input, runs, seed }) => costSpread(input, runs, seed) };
 onmessage = ({ data }) => {
-  const { id, kind, input, runs, seed, extra } = data;
-  try { postMessage({ id, result: kind === "forecast" ? forecast(input, runs, seed, extra) : costSpread(input, runs, seed) }); }
-  catch (e) { postMessage({ id, error: String(e.message || e) }); }
+  const { id, kind } = data;
+  // anything but a forecast was a cost spread, as before; a kind it does not know is said so, not guessed at
+  const job = JOBS[kind] || (kind === undefined || kind === "cost" || kind === "costSpread" ? JOBS.spread : null);
+  try { if (!job) throw new Error(`the worker has no job called ${kind}`); postMessage({ id, result: job(data) }); }
+  catch (e) { postMessage({ id, error: String((e && e.message) || e) }); }
 };
