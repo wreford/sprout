@@ -28,7 +28,7 @@
     <button id="bHelp" class="round" title="Keys and the modeling words (F1)" aria-label="Help">?</button>
     <button id="bMore" class="round" title="More: revert, share, drawing, export, help" aria-label="More" aria-expanded="false">⋯</button>
   </div>
-  <div id="moreMenu" hidden role="menu"><button data-for="bRevert">Revert</button><button data-for="bShare">Share</button><button data-for="bDraw">Drawing</button><button data-for="bImport">Import a file</button><button data-for="bExport">Export</button><button data-for="bHelp">Help and keys</button><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
+  <div id="moreMenu" hidden role="menu"><button data-for="bRevert">Revert</button><button data-for="bShare">Share</button><button data-for="bDraw">Drawing</button><button data-for="bImport">Import a file</button><button data-for="bExport">Export</button><button data-for="bHelp">Help and keys</button><button data-for="treeJump">Find a name or command (⌘K)</button><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
 </header>
 <nav id="cmd" aria-label="Commands">
   <div id="cmdTabs" role="tablist"><button data-tab="features" class="on">Features</button><button data-tab="sketch">Sketch</button><button data-tab="assembly">Assembly</button></div>
@@ -142,13 +142,14 @@
     <div id="library" class="vpanel" hidden role="dialog" aria-label="Library parts">
       <div class="lkhead"><span>Library parts</span><span><button id="libClose" aria-label="Close">✕</button></span></div>
       <p class="muted">Adding a part copies it into the model with its library and revision. Nothing updates by itself: a copy from an older revision is flagged, and updating shows the difference first.</p>
+      <input id="libFind" type="search" placeholder="Find a part: valve, beam, pump…" aria-label="Find a library part" style="width:100%;margin:4px 0 6px;padding:5px 8px;border:1px solid #ccc;border-radius:6px;font:12.5px var(--sans)">
       <div id="libMine"></div>
       <div id="libAll"></div>
     </div>
     <div id="history" class="vpanel" hidden role="dialog" aria-label="History">
       <div class="lkhead"><span>History</span><span><button id="histClose" aria-label="Close">✕</button></span></div>
       <p id="histChain" class="muted"></p>
-      <div class="row2"><button id="histSave" class="btn2">Save now…</button><button id="histIssue" class="btn2 main">Issue Rev A…</button></div>
+      <div class="row2"><button id="histSave" class="btn2" title="Keep this version in History, with a note (Ctrl+S keeps it without one, Ctrl+Shift+S asks for one)">Save now…</button><button id="histIssue" class="btn2 main">Issue Rev A…</button></div>
       <div id="histRows"></div>
       <p class="muted small" id="histFoot"></p>
       <button id="histClear" class="btn2 wide" hidden>Clear history between revisions…</button>

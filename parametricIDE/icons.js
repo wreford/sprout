@@ -7,6 +7,7 @@ export const ICONS = {
   rib: I("M3 16h14v1H3zM3 4h2v12H3z", "M5 6l11 10"),
   draft: I("M5 16l2-11h6l2 11z", "M10 3v3"),
   thread: I("M7 3h6v14H7z", "M7 6l6-1M7 9l6-1M7 12l6-1M7 15l6-1"),
+  camera: I("M3 7h3l1.5-2h5L14 7h3v9H3z", "M10 9.2a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z"),
   folder: I("M2 5h6l2 2h8v9H2z", "M2 8h16"),
   file: I("M5 2h7l4 4v12H5z", "M12 2v4h4M7 10h6M7 13h6"),
   cell: I("M7 7h6v6H7z", ""),

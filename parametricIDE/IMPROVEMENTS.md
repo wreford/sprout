@@ -124,3 +124,26 @@ U74. History says "just now", "5 min ago", "2 h ago" for recent saves, the date 
 U75. On an iPhone the code clears the home indicator.
 U76. Panels scroll with thin, quiet scrollbars.
 U77. On a touch screen the panels' close and confirm buttons are a finger wide.
+U78. Each line of the estimate shows its share of the total.
+U79. Clicking the estimate's total copies it.
+U80. Ctrl+S also keeps the version in History (Ctrl+Shift+S asks for a note), and says so.
+U81. Hovering a clash in the list lights its two components in the view.
+U82. The clash test says how many components it is checking while it runs.
+U83. The PropertyManager's numbers show their units (mm, °).
+U84. The PropertyManager says at once when the model won't build with the feature as set, and why.
+U85. After OK, the new feature is selected in the tree.
+U86. Escape in the Inspector's box closes the Inspector.
+U87. The model list shows the model's full name on hover.
+U88. The Gantt's 100k button dims and says why when the browser has no WebGPU.
+U89. Icon buttons have names for screen readers (from their tooltips).
+U90. The phone's More menu has Find a name or command.
+U91. Each feature button says what the feature does on hover (as SolidWorks' tooltips do).
+U92. The Assembly tab in groups: components, then mates.
+U93. The library panel can be searched.
+U94. Viewpoints have a camera in the tree.
+U95. Clicking the status bar's middle goes to the selected thing's line in the code.
+U96. The Sketch tab in groups: profile, shapes, lines, rules.
+U97. Escape while dragging a box onto a face takes the half-drawn box out.
+U98. Rebuild's tooltip says how long the last rebuild took.
+U99. History's Save now says that Ctrl+S saves too.
+U100. New in Xtrůd shows Find anything (Ctrl+K and >), opening the finder with the commands listed.

@@ -85,9 +85,9 @@ function rebuild(fresh = false) {
   const defaults = {};
   if (model.assembly) for (const m of model.assembly.mates) for (const d of m.dofs) { const k = m.name + "." + d.key; defaults[k] = d.value; if (jointDefaults[k] !== undefined && jointDefaults[k] !== d.value && jointValues[m.name]) delete jointValues[m.name][d.key]; }
   jointDefaults = defaults;
-  const tShow = performance.now(); show(); const showMs = performance.now() - tShow;
+  const tShow = performance.now(); show(); const showMs = performance.now() - tShow; if (pm) pmCheck();
   if (first) { const cam = !doc.tour && store.get("pide.camera." + doc.id, null); if (cam) view.setCamera(cam); else view.fit(false); }
-  $("#statusText").dataset.ms = Math.round(performance.now() - t0); lastRebuildMs = performance.now() - t0; perfReadout(); rested();
+  $("#statusText").dataset.ms = Math.round(performance.now() - t0); lastRebuildMs = performance.now() - t0; $("#bRebuild").title = `Rebuild from scratch (Ctrl+B or Ctrl+Enter). The last rebuild took ${Math.round(lastRebuildMs)} ms`; perfReadout(); rested();
   // each rebuild's phases, kept (the last 30) for the performance dump
   const loads1 = window.Sprout3.loads ? window.Sprout3.loads() : null;
   perfLog.push({ at: new Date().toISOString(), fresh: fresh === true, totalMs: lastRebuildMs, buildMs: model.buildMs || 0, showMs, treeMs: perfLast.tree || 0, scheduleMs: perfLast.schedule || 0, compiled: loads1 && loads0 ? loads1.compiled - loads0.compiled : null, compileMs: loads1 && loads0 && loads1.compiled > loads0.compiled ? loads1.lastCompileMs : 0, kept: model.reused || 0, lines: editor.code.split("\n").length });
@@ -106,7 +106,7 @@ function clashText(message) {
 }
 const KINDS = { part: "a part", assembly: "an assembly", add: "a component", package: "a package", gate: "a gate", permit: "a permit", access: "an access constraint", "engineering-package": "an engineering package", "procurement-package": "a procurement package", risk: "a risk", opportunity: "an opportunity", driver: "a driver", allowance: "an allowance", markup: "a markup", check: "a check", "set-out": "a set-out", fixed: "a fixed mate", hinge: "a hinge", slider: "a slider", coincident: "a mate" };
 function fail(e) {
-  broken = e ? { line: e.line || 0, message: String(e.message || e) } : null;
+  broken = e ? { line: e.line || 0, message: String(e.message || e) } : null; if (typeof pm !== "undefined" && pm) setTimeout(pmCheck);
   if (broken) { const c = clashText(broken.message); if (c) broken = c; }
   // an error stops the model; failing that, the first thing Sprout noted (a misspelt word gives false and goes on)
   const note = !broken && model && model.notes && model.notes.find(n => n.line);
@@ -120,6 +120,7 @@ function fail(e) {
   status();
 }
 function status() {
+  $("#doc").title = doc && doc.title || "";
   $("#emptyHint").hidden = !(model && !model.parts.length && !broken && !doc.tour);
   $("#bRevert").classList.toggle("edited", !!doc && !doc.tour && typeof doc.code === "string" && editor.code !== doc.code);
   document.title = `${broken ? "✕ " : ""}${doc && doc.title ? doc.title.replace(/^Demo: /, "").replace(/\s*\(.*\)$/, "") + " · " : ""}Xtrůd`;
@@ -279,8 +280,8 @@ function treeNow() {
   // the checks, each with where it stands; the folder's own line counts them without folding any into "passed"
   if (model.checks.length) body += row(add("checks", { line: model.checks[0].line }), "check", `Checks <small>${esc(checkCount())}</small>`, { kids:
     model.checks.map((c, i) => row(add("q:" + i, { check: c, line: c.line }), "check", `<span class="mark">${CHECK_MARK[c.status]}</span> ${esc(c.name)} <small>${esc(c.what)} · ${esc(c.status)}</small>`, { cls: "check" + (c.status === "checked, failed" ? " failed" : ""), title: `${c.what}: ${c.status}` })).join("") });
-  const vps = (model.viewpoints || []).map(v => row(add("vp:" + v.name, { line: v.line, viewpoint: v }), "origin", `${esc(v.title)}${v.note ? ` <small>${esc(v.note)}</small>` : ""}`, { cls: "vp", title: "Go to this viewpoint" })).join("");
-  const html = row(add("root", { line: 1 }), rootIcon, `<b>${esc(rootLabel)}</b>${rootNote ? ` <small>${rootNote}</small>` : ""}`, { cls: "root", kids: fileRows(add, row) + (vps ? row(add("viewpoints", { line: model.viewpoints[0].line }), "origin", `Viewpoints <small>${model.viewpoints.length}</small>`, { kids: vps }) : "") +
+  const vps = (model.viewpoints || []).map(v => row(add("vp:" + v.name, { line: v.line, viewpoint: v }), "camera", `${esc(v.title)}${v.note ? ` <small>${esc(v.note)}</small>` : ""}`, { cls: "vp", title: "Go to this viewpoint" })).join("");
+  const html = row(add("root", { line: 1 }), rootIcon, `<b>${esc(rootLabel)}</b>${rootNote ? ` <small>${rootNote}</small>` : ""}`, { cls: "root", kids: fileRows(add, row) + (vps ? row(add("viewpoints", { line: model.viewpoints[0].line }), "camera", `Viewpoints <small>${model.viewpoints.length}</small>`, { kids: vps }) : "") +
     (vars ? row("vars", "vars", "Global Variables", { kids: vars }) : "") + planes + sketchesOutside + body });
   $("#treeIn").innerHTML = html;
   placeRollbar();
@@ -825,7 +826,7 @@ function estimatePanel() {
     const top = Math.max(1, ...list.map(x => x.amount));
     $("#costRows").innerHTML = list.sort((a, b) => b.amount - a.amount).map(x => `<div class="crow"${x.line ? ` data-line="${x.line}"` : ""}><span><b>${esc(x.name)}</b><small>${esc(x.note)}</small></span><span class="amt">${esc(money(x.amount, c))}</span><i style="width:${(x.amount / top * 100).toFixed(1)}%"></i></div>`).join("") +
       `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div><p class="muted" style="font-size:11.5px;margin:6px 4px">Allowances and markups (${esc(money(e.total - e.drawn, c))}) are not spread over packages.</p>`;
-  } else $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.labour ? `${Math.round(r.quantity).toLocaleString("en-US")} person-hours (crew × hours × ${r.days} working days) at ${esc(money(r.rate, c))}${r.high > r.low ? ` (${esc(money(r.low, c))} to ${esc(money(r.high, c))})` : ""}` : r.kind === "mitigation" ? `treating a risk: decided, so certain` : r.kind === "work" ? `the package's own work${r.high > r.low ? `, ${esc(money(r.low, c))} to ${esc(money(r.high, c))}` : ""}` : r.unit === "piece" ? `${Math.round(r.quantity)} piece${Math.round(r.quantity) === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))}${r.kind === "work" ? "" : ` at ${esc(money(r.rate, c))}/${esc(r.unit)}`}</small></span><span class="amt">${base ? moved(r.amount, base.rows[r.name] || 0) : ""}${esc(money(r.amount, c))}</span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
+  } else $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.labour ? `${Math.round(r.quantity).toLocaleString("en-US")} person-hours (crew × hours × ${r.days} working days) at ${esc(money(r.rate, c))}${r.high > r.low ? ` (${esc(money(r.low, c))} to ${esc(money(r.high, c))})` : ""}` : r.kind === "mitigation" ? `treating a risk: decided, so certain` : r.kind === "work" ? `the package's own work${r.high > r.low ? `, ${esc(money(r.low, c))} to ${esc(money(r.high, c))}` : ""}` : r.unit === "piece" ? `${Math.round(r.quantity)} piece${Math.round(r.quantity) === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))}${r.kind === "work" ? "" : ` at ${esc(money(r.rate, c))}/${esc(r.unit)}`}</small></span><span class="amt">${base ? moved(r.amount, base.rows[r.name] || 0) : ""}${esc(money(r.amount, c))}<small class="share">${e.total ? Math.round(r.amount / e.total * 1000) / 10 + "%" : ""}</small></span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
     `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div>` +
     e.lines.map(l => `<div class="crow line" data-line="${l.line}"><span><b>${esc(l.what)}</b><small>${l.kind === "markup" ? `${l.percent}% of ${esc(money(l.on, c))}` : "allowance"}</small></span><span class="amt">${esc(money(l.amount, c))}</span></div>`).join("") +
     `<div class="csum total"><span>Total</span><span class="amt">${esc(money(e.total, c))}</span></div>`;
@@ -887,9 +888,11 @@ $("#costBase").onclick = e => {
 };
 $("#costLibrary").onclick = e => { if (e.target.id === "costCopyRates") copyRates(libraryState().live); const u = e.target.closest("[data-update]"); if (u) updateRate(u.dataset.update); };
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
+$("#costTotal").addEventListener("click", () => { const t = $("#costTotal").textContent; navigator.clipboard.writeText(t).then(() => toast(`Copied ${t}`), () => {}); });
 $("#costRisks").onclick = e => { const r = e.target.closest("[data-line]"); if (r && +r.dataset.line) editor.goLine(+r.dataset.line); };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
 $("#ganttGPU").onclick = () => gpuRuns(100000);
+if (!navigator.gpu) { $("#ganttGPU").title = "100,000 runs need WebGPU, which this browser doesn't have: the forecast uses the CPU's 5,000"; $("#ganttGPU").classList.add("dim"); }
 $("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}${revSuffix()}-estimate.csv`); toast("Estimate saved as a CSV"); };
 $("#costSprout").onclick = () => { save(new Blob([revLine() + estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}${revSuffix()}-estimate.sp`); toast("Estimate saved as Sprout"); };
 
@@ -1274,12 +1277,15 @@ const CMDS = {
   ],
   sketch: [
     ["sketch", "Profile", c => `outline-${c.n} : profile\n  a : point [0, 0, fixed : true]\n  b : point [30, 0]\n  c : point [30, 20]\n  ab : line [a, b]\n  bc : line [b, c]\n  ca : line [c, a]\n  rules : [horizontal ab, vertical bc, length [ab, 30], length [bc, 20]]`],
+    ["sep", "Shapes"],
     ["rect", "Rectangle", c => `shape-${c.n} : rect [40, 20]`],
     ["circle", "Circle", c => `shape-${c.n} : circle [10, at : [0, 0]]`],
     ["polygon", "Polygon", c => `shape-${c.n} : polygon [6, 12]`],
     ["slot", "Slot", c => `shape-${c.n} : slot [40, 10]`],
+    ["sep", "Lines"],
     ["line", "Line", c => `p-${c.n} : point [0, 0]\nq-${c.n} : point [30, 0]\nline-${c.n} : line [p-${c.n}, q-${c.n}]`],
     ["arc", "Arc", c => `arc-${c.n} : arc [centre, from, to]`],
+    ["sep", "Rules"],
     ["dimension", "Smart Dimension", c => `size-${c.n} : length [line-${c.n - 1 || 1}, 30]`],
     ["relation", "Relations", c => `level-${c.n} : horizontal line-${c.n - 1 || 1}`],
   ],
@@ -1287,6 +1293,7 @@ const CMDS = {
     ["assembly", "New Assembly", c => `asm : assembly "Assembly1"\n  c1 : add ${c.P}`],
     ["slider", "Move Component", null],
     ["insert", "Insert Component", c => `c${c.n} : add ${c.P}`],
+    ["sep", "Mates"],
     ["fixed", "Fixed", () => `grounded : fixed c1`],
     ["coincident", "Coincident", c => `joined-${c.n} : coincident [c1 axis, c2 axis]`],
     ["concentric", "Concentric", c => `round-${c.n} : concentric [c1 axis, c2 axis, angle : 0, offset : 0]`],
@@ -1306,7 +1313,10 @@ function context() {
 }
 function cmdTab(name) {
   for (const b of document.querySelectorAll("#cmdTabs button")) b.classList.toggle("on", b.dataset.tab === name);
-  $("#cmdBtns").innerHTML = CMDS[name].map(([ic, label], i) => ic === "sep" ? `<span class="cmdsep" role="separator" title="${esc(label)}"></span>` : `<button data-i="${i}" title="${esc(label)}: ${MAKE[ic] && (name === "features" || ic === "insert") ? "click a face first to place it; then set it in the panel, live" : label === "Move Component" ? "drag a component in the view to move it" : ic === "rect" && name === "features" ? "drag on a face to draw a box on it" : "writes the code for it below the cursor"}"><span class="ic ic-${ic}">${icon(ic)}</span><span>${esc(label)}</span></button>`).join("");
+  const WHAT = { part: "a new part, with a block to start from", rect: "drag a box straight onto a face", extrude: "a shape pushed out of a face", cut: "a shape cut into a face", revolve: "a profile turned about an axis", sweep: "a profile carried along a path", rib: "a web under a line, down to the body",
+    hole: "drilled holes, with a counterbore if wanted", fillet: "edges rounded", chamfer: "edges bevelled", shell: "hollowed to a wall, open on a face", draft: "side walls leaned in to come out of a mould", thread: "a real thread on a boss or in a hole",
+    lpattern: "copies of a feature in a row", cpattern: "copies of a feature round an axis", mirror: "a mirror image across a plane", connector: "a named point and axis for mates" };
+  $("#cmdBtns").innerHTML = CMDS[name].map(([ic, label], i) => ic === "sep" ? `<span class="cmdsep" role="separator" title="${esc(label)}"></span>` : `<button data-i="${i}" title="${esc(label)}${name === "features" && WHAT[ic] ? ` (${WHAT[ic]})` : ""}: ${MAKE[ic] && (name === "features" || ic === "insert") ? "click a face first to place it; then set it in the panel, live" : label === "Move Component" ? "drag a component in the view to move it" : ic === "rect" && name === "features" ? "drag on a face to draw a box on it" : "writes the code for it below the cursor"}"><span class="ic ic-${ic}">${icon(ic)}</span><span>${esc(label)}</span></button>`).join("");
   $("#cmdBtns").dataset.tab = name;
 }
 $("#cmdTabs").onclick = e => { const b = e.target.closest("button"); if (b) cmdTab(b.dataset.tab); };
@@ -1440,7 +1450,8 @@ function startBuild(kind, hit, edit) {
     if (Array.isArray(a)) return `<label class="f" data-k="${k}"><span>${esc(label)}</span><select data-k="${k}">${a.map(([v, t]) => `<option value="${esc(v)}"${v === b ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
     if (typeof a === "boolean") return `<label class="f" data-k="${k}"><span>${esc(label)}</span><input type="checkbox" data-k="${k}"${a ? " checked" : ""}></label>`;
     if (typeof a === "string") return `<label class="f" data-k="${k}"><span>${esc(label)}</span><input type="text" data-k="${k}" value="${esc(a)}" style="width:110px"></label>`;
-    return `<label class="f" data-k="${k}"><span>${esc(label)}</span><input type="number" step="any" data-k="${k}" value="${a}"></label>`;
+    const unit = /°|angle|Angle/.test(label) ? "°" : /Copies|count/i.test(label) ? "" : "mm";
+    return `<label class="f" data-k="${k}"><span>${esc(label)}${unit && !label.includes("°") ? ` <small class="u">${unit}</small>` : ""}</span><input type="number" step="any" data-k="${k}" value="${a}"></label>`;
   }).join("");
   $("#pmNote").textContent = cmd.comp ? "Click a face in the view to put it there. OK keeps it." : cmd.top ? "OK writes the part, and adds it to the assembly where you clicked." : "Drag the numbers in the code afterwards to fine-tune. Enter for OK, Esc to cancel.";
   $("#pm").hidden = false; $("#tree").style.visibility = "hidden"; showFields(); writeBuild();
@@ -1482,6 +1493,8 @@ function writeBuild() {
   editor.setCode(lines.join("\n")); rebuildSoon(120);
   const shown = cmd.comp || cmd.top ? null : lines[pm.line - 1]; $("#pmCode").textContent = shown ? shown.trim() : ""; $("#pmCode").hidden = !shown;
 }
+// the model rebuilt with the feature as it stands: the PropertyManager says if that went wrong, and what
+function pmCheck() { if (!pm) return; const bad = broken ? broken.message : (model && model.features.find(f => f.failed && f.line === pm.line) || {}).warn; $("#pmNote").innerHTML = bad ? `<b class="bad">This doesn't build:</b> ${esc(String(bad).replace(/^sprout: /, ""))}` : esc(pm.cmd.top ? "OK writes it into the model." : "Drag the numbers in the code afterwards to fine-tune. Enter for OK, Esc to cancel."); }
 function endBuild(ok) {
   if (!pm) return; const p = pm; pm = null; $("#pm").hidden = true; $("#tree").style.visibility = "";
   for (const b of document.querySelectorAll("#cmdBtns button.on")) if (!/^(Draw on a Face|Move Component)/.test(b.title)) b.classList.remove("on");
@@ -1489,7 +1502,7 @@ function endBuild(ok) {
   store.set("pide.code." + doc.id, editor.code); rebuild();
   if (broken) toast(`${p.cmd.title} kept, but the model doesn't build with it: see the red line`);
   else toast(p.cmd.comp ? `${p.part} added to the assembly` : p.cmd.top ? `${p.part} made${model.assembly ? " and added where you clicked" : ""}` : `${p.name} added to ${p.f.part}, line ${p.line}`);
-  if (p.line) editor.goLine(p.line, false);
+  if (p.line) { editor.goLine(p.line, false); setTimeout(() => { const k = [...items].find(([key, it]) => it.line === p.line && /^f:/.test(key)); if (k) select(k[0], true); }, 400); }
   traceNow(p.cmd.top ? `new part ${p.part}` : `${p.name} added to ${p.f.part}`);
 }
 $("#pmFields").addEventListener("input", e => {
@@ -1552,7 +1565,7 @@ function setFields(vals) {
   showFields(); writeBuild();
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !pm && !drawing3d && !moving3d && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) for (const id of ["#inspector", "#site", "#history", "#library"]) if (!$(id).hidden) { $(id).hidden = true; inset(); break; } });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && drawing3d && !pm) drawMode(false); if (e.key === "Escape" && moving3d) moveMode(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && drag) { drag = null; endBuild(false); modeChip(); return; } if (e.key === "Escape" && drawing3d && !pm) drawMode(false); if (e.key === "Escape" && moving3d) moveMode(false); });
 // ---- Move Component: drag a component across the site; it follows the pointer on its own level, snapping to 10 mm
 // (Ctrl for any), and its set-out is written when you let go. A component held by mates says so instead.
 let moving3d = false, mover = null;
@@ -2477,6 +2490,7 @@ $("#inspClose").onclick = () => toggleInspector(false);
 $("#inspBack").onclick = () => { if (insp.stack.length > 1) { insp.stack.pop(); inspect(insp.stack[insp.stack.length - 1], false); } };
 const inspAsked = []; let inspAt = -1;
 $("#inspExpr").addEventListener("keydown", e => {
+  if (e.key === "Escape") { e.preventDefault(); toggleInspector(false); e.target.blur(); return; }
   if (e.key === "Enter") { e.preventDefault(); const v = e.target.value.trim(); if (v && inspAsked[inspAsked.length - 1] !== v) inspAsked.push(v); inspAt = inspAsked.length; inspect(v); }
   // up and down: the expressions asked before, as a console has them
   else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && inspAsked.length) { e.preventDefault(); inspAt = Math.max(0, Math.min(inspAsked.length, inspAt + (e.key === "ArrowUp" ? -1 : 1))); e.target.value = inspAsked[inspAt] || ""; }
@@ -2508,7 +2522,7 @@ function searchSet(q) {
 // planned into the same place on the same days. One test, one list.
 let clashLast = null;
 $("#clashBtn").onclick = async () => {
-  if (!model) return; const out = $("#clashOut"); out.textContent = "Checking…"; await new Promise(r => setTimeout(r, 20));
+  if (!model) return; const out = $("#clashOut"); out.textContent = `Checking ${view.bodies.length.toLocaleString("en-US")} components…`; await new Promise(r => setTimeout(r, 20));
   const A = searchSet($("#clashA").value), B = searchSet($("#clashB").value), tol = Math.max(0, +$("#clashTol").value || 0) * 1000;
   const bs = view.bodies.filter(b => b.mesh && b.obj.visible), boxes = bs.map(b => view.boxOf(b.key)), hits = [];
   const inSet = (S, b) => !S || (b.comp && S.has(b.comp.name)), limit = Math.max(1, tol);
@@ -2547,6 +2561,7 @@ $("#clashBtn").onclick = async () => {
     (resolved.length ? `<h6>Resolved</h6>` + resolved.map(k => `<div class="cl"><span class="st resolved">resolved</span>${esc(k)}</div>`).join("") : "") +
     (timed.length ? `<h6>In time: crews in the same place, same days · ${timed.length}</h6>` + timed.slice(0, 12).map(x => `<div class="cl">${esc(x.a)} and ${esc(x.b)}${x.from ? `, from ${esc(dayText(x.from, false))}` : ""}</div>`).join("") : "");
 };
+$("#clashOut").addEventListener("mouseover", e => { const b = e.target.closest("[data-clash]"), h = b && clashLast && clashLast.find(x => x.key === b.dataset.clash); if (!h) return; view.clearHighlight(); view.tintBody(h.a.key, 0xff3d7f); view.tintBody(h.b.key, 0xff3d7f); });
 // a clash clicked: zoom to the pair, and offer to approve it (written into the assembly with why)
 $("#clashOut").addEventListener("click", e => {
   const b = e.target.closest("[data-clash]"); if (!b || !clashLast) return; const h = clashLast.find(x => x.key === b.dataset.clash); if (!h) return;
@@ -2620,7 +2635,7 @@ const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t
 addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && (e.key === "Enter" || e.key === "b")) { e.preventDefault(); rebuild(true); return; }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "c") { e.preventDefault(); copyView(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); store.set("pide.code." + doc.id, editor.code); toast("Saved in this browser"); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); store.set("pide.code." + doc.id, editor.code); traceSave(e.shiftKey ? prompt("A note for this save (optional)", "") || "" : "", true).then(x => toast(x ? `Saved in this browser, and in History as #${x.n}` : "Saved in this browser; History already has this version")); return; }
   if (e.key === "F8") { e.preventDefault(); if ($("#tour").hidden) openTour(); else e.shiftKey ? goStep(tour.i - 1) : goStep(tour.i + 1); return; }
   if (e.key === "F1") { e.preventDefault(); help(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (phone()) document.body.classList.add("treeOpen"); $("#treeJump").focus(); $("#treeJump").select(); return; }
@@ -2705,9 +2720,11 @@ function help() {
   $("#sheet").hidden = false; matchMedia("(pointer:fine)").matches ? $("#helpFind").focus() : $("#sheetClose").focus();
 }
 $("#bHelp").onclick = help;
+for (const b of document.querySelectorAll("#hud button, #cmdBtns button")) if (!b.getAttribute("aria-label") && b.title) b.setAttribute("aria-label", b.title.split(/[:(]/)[0].trim());
 // U88: the editor's hint about numbers goes once a number has been used (it stays in the help)
 if (store.get("pide.knowsNumbers", false)) document.body.classList.add("knowsNumbers");
 $("#ovIn").addEventListener("pointerdown", e => { if (e.target.closest(".num") && !document.body.classList.contains("knowsNumbers")) { store.set("pide.knowsNumbers", true); setTimeout(() => document.body.classList.add("knowsNumbers"), 4000); } });
+$("#sbMid").addEventListener("click", () => { const it = selected && items.get(selected); if (it && it.line) editor.goLine(it.line); });
 $("#sbLeft").addEventListener("click", () => { if (phone()) document.body.classList.add("treeOpen"); select("root"); $("#treeIn").scrollTop = 0; inset(); });
 $("#errBar").addEventListener("click", () => { const l = broken ? broken.line : 0, out = !broken && model && model.features.find(f => f.failed); const n = l || (out && out.line); if (n) editor.goLine(n); });
 // phones: the less-used buttons live in a menu
@@ -2912,13 +2929,16 @@ function riskMatrixSVG(reg) {
 function libraryPanel() {
   const mine = libraryCopies(editor.code);
   $("#libMine").innerHTML = mine.length ? `<h4>In this model</h4>` + mine.map(c => `<div class="lrow${c.superseded ? " old" : ""}"><span><b>${esc(c.name)}</b> <small>${esc(c.lib)} rev ${esc(c.rev)}${c.superseded ? ` · ⚑ superseded: the library is at rev ${esc(c.latest)}${c.edited ? "; edited in this model" : ""}` : c.unknown ? " · ⚑ from a library this Xtrůd doesn't have: kept as copied" : c.edited ? " · edited in this model" : " · current"}</small></span>${c.superseded ? `<button class="btn2" data-update="${c.line}">Update…</button>` : `<button class="btn2" data-goline="${c.line}">Show</button>`}</div>`).join("") : "";
-  $("#libAll").innerHTML = PART_LIBRARIES.map(l => `<h4>${esc(l.title)} · ${esc(l.lib)} rev ${esc(l.rev)}</h4>` + Object.entries(l.parts).map(([id, t]) => `<div class="lrow"><span>${esc((/part "([^"]+)"/.exec(t) || [])[1] || id)}<small>${esc(id)}</small></span><button class="btn2" data-add="${esc(l.lib)}/${esc(id)}">Add</button></div>`).join("")).join("");
+  const q = (($("#libFind") || {}).value || "").trim().toLowerCase(), wanted = (id, t) => !q || id.includes(q) || t.toLowerCase().includes(q);
+  $("#libAll").innerHTML = PART_LIBRARIES.map(l => [l, Object.entries(l.parts).filter(([id, t]) => wanted(id, t))]).filter(([, ps]) => ps.length).map(([l, ps]) => `<h4>${esc(l.title)} · ${esc(l.lib)} rev ${esc(l.rev)}</h4>` + ps.map(([id, t]) => `<div class="lrow"><span>${esc((/part "([^"]+)"/.exec(t) || [])[1] || id)}<small>${esc(id)}</small></span><button class="btn2" data-add="${esc(l.lib)}/${esc(id)}">Add</button></div>`).join("")).join("") || `<p class="muted">No library part matches ${esc(q)}</p>`;
+  if (false) $("#libAll").innerHTML = PART_LIBRARIES.map(l => `<h4>${esc(l.title)} · ${esc(l.lib)} rev ${esc(l.rev)}</h4>` + Object.entries(l.parts).map(([id, t]) => `<div class="lrow"><span>${esc((/part "([^"]+)"/.exec(t) || [])[1] || id)}<small>${esc(id)}</small></span><button class="btn2" data-add="${esc(l.lib)}/${esc(id)}">Add</button></div>`).join("")).join("");
 }
 function toggleLibrary(open = $("#library").hidden) {
   if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); toggleEstimate(false); $("#history").hidden = true; if (!$("#plan").hidden) togglePlan(false); }
   $("#library").hidden = !open; if (open) libraryPanel(); inset();
 }
 $("#libClose").onclick = () => toggleLibrary(false);
+$("#libFind").addEventListener("input", () => libraryPanel());
 // add: a copy, under a free name, in its own file when the model is a folder of files, else above the first part
 function addLibraryPart(lib, id) {
   const p = libraryPart(lib, id); if (!p) return null;
@@ -3121,13 +3141,13 @@ $("#tlBack").onclick = rewind;
 $("#tlLoop").onclick = () => { clock.loop = !clock.loop; timeline(); };
 $("#tlTime").oninput = () => { clock.playing = false; setTime(+$("#tlTime").value); };
 $("#bMore").onclick = e => { e.stopPropagation(); const m = $("#moreMenu"), open = m.hidden; m.hidden = !open; $("#bMore").setAttribute("aria-expanded", open); if (open) m.style.top = ($("#bMore").getBoundingClientRect().bottom + 6) + "px"; };
-$("#moreMenu").onclick = e => { const b = e.target.closest("[data-for]"); if (!b) return; $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); $("#" + b.dataset.for).click(); };
+$("#moreMenu").onclick = e => { const b = e.target.closest("[data-for]"); if (!b) return; $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); if (b.dataset.for === "treeJump") { document.body.classList.add("treeOpen"); inset(); $("#treeJump").focus(); return; } $("#" + b.dataset.for).click(); };
 document.addEventListener("click", e => { if (!$("#moreMenu").hidden && !e.target.closest("#moreMenu")) { $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); } });
 $("#sheetClose").onclick = () => ($("#sheet").hidden = true);
 $("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").hidden = true; };
 let toastT = 0;
 // what is new, once: a small card naming the new ways in, each a button that opens it on a model that shows it off
-const NEW = "2026-11-30d";
+const NEW = "2026-11-30e";
 function whatsNew(force = false) {
   if (!force && store.get("pide.seen.new", "") === NEW) return; store.set("pide.seen.new", NEW);
   const card = $("#whatsNew"), go = (id, then) => () => { card.hidden = true; if (doc.id !== id) openDoc(id); setTimeout(then, 900); };
@@ -3140,7 +3160,8 @@ function whatsNew(force = false) {
     ["Watch build", "stand on site as it goes up, day by day", go("fourplex", () => { toggleGantt(true); setTimeout(() => $("#ganttWatch").click(), 300); })],
     ["What it costs", "prices in Sprout, quantities off the model, a baseline", go("fourplex", () => toggleEstimate(true))],
     ["In your room", "the camera view at life size, or real AR on an iPhone", () => { card.hidden = true; startAR(); }],
-    ["Walk in it", "a person in the model, with gravity; V to see yourself, F to fly", go("house", startWalk)]];
+    ["Walk in it", "a person in the model, with gravity; V to see yourself, F to fly", go("house", startWalk)],
+    ["Find anything", "Ctrl+K: any name in the model, or > and a command; the tree from the keyboard; 100 smaller things made easier", () => { card.hidden = true; $("#treeJump").focus(); $("#treeJump").value = ">"; $("#treeJump").dispatchEvent(new Event("input")); }]];
   card.innerHTML = `<div class="nh"><b>New in Xtrůd</b><button aria-label="Close">✕</button></div>` + items.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
   card.hidden = false; card.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.i !== undefined) items[+b.dataset.i][2](); else card.hidden = true; };
   setTimeout(() => { card.hidden = true; }, 30000);
