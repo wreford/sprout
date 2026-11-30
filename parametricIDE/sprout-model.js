@@ -240,8 +240,12 @@ per-kilogram : [cost density : 7850 low : false high : false source : false | [r
 per-piece : [cost count : 1 low : false high : false source : false | [rate : cost, unit : "piece", count : count, low : low, high : high, source : source]]   -- count: pieces in one part (52 panels drawn as one)
 -- risks and opportunities: what might happen, how likely (0 to 1), and what it would cost (a number, or [low, high])
 -- and how many working days it would add; on names the package it would hit. An opportunity saves.
-risk : [what chance cost : 0 days : 0 on : false | [risk : what, chance : chance, cost : cost, days : days, on : on]]
-opportunity : [what chance cost : 0 days : 0 on : false | [risk : what, chance : chance, cost : cost, days : days, on : on, saves : true]]
+-- the risk register (Active Risk Manager's): who owns it, whether it is open, what causes it and what it does, and how
+-- it is being dealt with. A mitigation is what the risk becomes once the plan to treat it is in hand (its chance, cost
+-- and days then), and what that costs to do; the forecast uses the risk as mitigated and counts the spend.
+risk : [what chance cost : 0 days : 0 on : false owner : false status : "open" cause : false effect : false mitigation : false | [risk : what, chance : chance, cost : cost, days : days, on : on, owner : owner, status : status, cause : cause, effect : effect, mitigation : mitigation]]
+opportunity : [what chance cost : 0 days : 0 on : false owner : false status : "open" cause : false effect : false mitigation : false | [risk : what, chance : chance, cost : cost, days : days, on : on, saves : true, owner : owner, status : status, cause : cause, effect : effect, mitigation : mitigation]]
+mitigate : [action chance cost : 0 days : 0 spend : 0 by : false | [mitigate : action, chance : chance, cost : cost, days : days, spend : spend, by : by]]
 allowance : [what amount low : false high : false source : false | [allowance : what, amount : amount, low : low, high : high, source : source]]
 -- any rate or allowance can be a range: low and high, the given amount being the likely one (a plain number is low and
 -- high at once). source says what the number rests on: "vendor quote", "historical", "published", "judgment".
@@ -778,7 +782,19 @@ export function buildSprout(src, api0) {
   function riskOf(v, name) {
     const pair = x => { if (typeof x === "number") return [x, x]; const ps = isList(x) ? parts(x) : []; if (ps.length === 2 && ps.every(n => typeof n === "number")) return [Math.min(...ps), Math.max(...ps)]; return [0, 0]; };
     const chance = num(field(v, "chance"), "the risk's chance"); if (chance < 0 || chance > 1) throw new Error("a risk's chance is from 0 to 1: 0.3 is three in ten");
-    return { name, what: String(field(v, "risk")), chance, cost: pair(field(v, "cost")), days: pair(field(v, "days")), saves: field(v, "saves") === true };
+    const str = k => { const x = field(v, k); return typeof x === "string" && x ? x : null; }, status = str("status") || "open";
+    if (!["open", "closed", "occurred", "watch"].includes(status)) throw new Error(`a risk's status is "open", "watch", "occurred" or "closed", not "${status}"`);
+    const before = { chance, cost: pair(field(v, "cost")), days: pair(field(v, "days")) }, m = field(v, "mitigation");
+    let mitigation = null;
+    if (m && m !== false) {
+      if (field(m, "mitigate") === undefined) throw new Error("a risk's mitigation is mitigate [what is done, chance afterwards, cost : …, days : …, spend : …]");
+      const mc = num(field(m, "chance"), "the chance once mitigated"); if (mc < 0 || mc > 1) throw new Error("a chance is from 0 to 1");
+      const by = field(m, "by");
+      mitigation = { action: String(field(m, "mitigate")), chance: mc, cost: pair(field(m, "cost")), days: pair(field(m, "days")), spend: typeof field(m, "spend") === "number" ? field(m, "spend") : 0, by: by && typeof by.days === "number" ? by.days : null };
+    }
+    // what the forecast counts: the risk as it stands (mitigated, when there is a plan), none at all once closed
+    const now = status === "closed" ? { chance: 0, cost: [0, 0], days: [0, 0] } : mitigation ? { chance: mitigation.chance, cost: mitigation.cost, days: mitigation.days } : before;
+    return { name, what: String(field(v, "risk")), ...now, before, mitigation, owner: str("owner"), status, cause: str("cause"), effect: str("effect"), saves: field(v, "saves") === true };
   }
   // ---- one feature
   function feature(P, kind, v, fname, built) { return makeFeature(P, kind, v, fname, built); }

@@ -16,7 +16,7 @@ import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV, ROW as GANTT_ROW, HEAD as GANTT_HEAD } from "./gantt.js";
 import { RATE_LIST, LIBRARY, REVISION, copiedFrom } from "./rates.js";
 import { isEstimateProject, projectToSprout } from "./estimate-import.js";
-import { estimateOf, workOf, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
+import { estimateOf, workOf, riskMatrix, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
@@ -644,6 +644,10 @@ function estimatePanel() {
   if (sp) { const top = sp.swings.slice(0, 5), widest = Math.max(1, ...top.map(w => w.swing));
     $("#costSpread").innerHTML = `<div class="pp"><span>P50 <b>${esc(money(sp.p50, c))}</b></span><span>P80 <b>${esc(money(sp.p80, c))}</b></span></div><p class="muted">Contingency ${esc(money(sp.contingency, c))} (${Math.round(sp.contingency / sp.p50 * 100)}%) takes it from a 50% to an 80% chance of staying within budget. Eight runs in ten land between ${esc(money(sp.p10, c))} and ${esc(money(sp.p90, c))}. ${sp.ranged} of the numbers are ranges and ${sp.risks.length} risk${sp.risks.length === 1 ? "" : "s"} may fire; the rest count as fixed.</p>${sp.joint ? `<p class="muted joint">Time and cost from the same ${sp.joint ? "5,000" : ""} runs: crews paid for the days each run took, each risk firing once for both. They move together (correlation ${sp.joint.together.toFixed(2)}); ${Math.round(sp.joint.both80 * 100)}% of runs finish by the P80 date (${esc(dayText(sp.finishP80))}) <i>and</i> within the P80 cost.</p>` : ""}` +
       (sp.risks.length ? `<h5>Risks and opportunities</h5>` + sp.risks.map(r => `<div class="riskrow"><b>${esc(r.name)}</b> <span class="muted">${Math.round(r.chance * 100)}% · ${r.saves ? "saves" : "costs"} ${esc(money(r.low, c))}${r.high > r.low ? "–" + esc(money(r.high, c)) : ""}${r.days[1] ? ` · ${r.days[0]}${r.days[1] > r.days[0] ? "–" + r.days[1] : ""} days${r.on ? " on " + esc(r.on) : ""}` : ""} · worth ${esc(money(Math.abs(r.expected), c))} on average</span></div>`).join("") : "") + (top.length ? "<h5>What moves it most</h5>" : "") + top.map(w => `<div class="swing"><span>${esc(w.name)}</span><i style="margin-left:${((w.low - Math.min(...top.map(t => t.low))) / widest * 50).toFixed(1)}%;width:${(w.swing / widest * 50).toFixed(1)}%"></i><small>${esc(money(w.low, c))} to ${esc(money(w.high, c))}</small></div>`).join(""); }
+  // the risk register: every risk with its owner and status, on a probability-impact matrix, before (ring) and as it
+  // stands now (dot), so the effect of each mitigation is plain
+  const reg = (e.risks || []).length ? riskMatrix(e, sched ? sched.days : 0) : [];
+  $("#costRisks").innerHTML = reg.length ? `<h5>Risk register</h5>` + riskMatrixSVG(reg) + reg.map(r => `<div class="regrow ${r.level}" data-line="${r.line || 0}"><b>${esc(r.what)}</b> <span class="lvl">${r.status === "closed" ? "closed" : r.level}</span><br><span class="muted">${r.owner ? esc(r.owner) + " · " : "no owner · "}${esc(r.status)} · ${Math.round(r.before * 100)}%${r.mitigation ? ` → ${Math.round(r.chance * 100)}% once ${esc(r.mitigation.action)}${r.mitigation.spend ? ` (${esc(money(r.mitigation.spend, c))})` : ""}` : ", no mitigation yet"}</span></div>`).join("") : "";
   // against the baseline: what was kept as the budget, line by line
   const base = store.get("pide.baseline." + doc.id, null), moved = (now, was) => { const d = now - was; return Math.abs(d) < 0.5 ? "" : `<em class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${esc(money(Math.abs(d), c))}</em>`; };
   $("#costBase").innerHTML = base ? `against the baseline of ${esc(base.when)}: ${moved(e.total, base.total) || "no change"} <button id="costRebase" class="txt">Keep this instead</button> <button id="costUnbase" class="txt">Drop it</button>` : `<button id="costRebase" class="txt">Keep this as the baseline</button>`;
@@ -656,7 +660,7 @@ function estimatePanel() {
     const top = Math.max(1, ...list.map(x => x.amount));
     $("#costRows").innerHTML = list.sort((a, b) => b.amount - a.amount).map(x => `<div class="crow"${x.line ? ` data-line="${x.line}"` : ""}><span><b>${esc(x.name)}</b><small>${esc(x.note)}</small></span><span class="amt">${esc(money(x.amount, c))}</span><i style="width:${(x.amount / top * 100).toFixed(1)}%"></i></div>`).join("") +
       `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div><p class="muted" style="font-size:11.5px;margin:6px 4px">Allowances and markups (${esc(money(e.total - e.drawn, c))}) are not spread over packages.</p>`;
-  } else $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.kind === "work" ? `the package's own work${r.high > r.low ? `, ${esc(money(r.low, c))} to ${esc(money(r.high, c))}` : ""}` : r.unit === "piece" ? `${Math.round(r.quantity)} piece${Math.round(r.quantity) === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))}${r.kind === "work" ? "" : ` at ${esc(money(r.rate, c))}/${esc(r.unit)}`}</small></span><span class="amt">${base ? moved(r.amount, base.rows[r.name] || 0) : ""}${esc(money(r.amount, c))}</span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
+  } else $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.labour ? `${Math.round(r.quantity).toLocaleString("en-US")} person-hours (crew × hours × ${r.days} working days) at ${esc(money(r.rate, c))}${r.high > r.low ? ` (${esc(money(r.low, c))} to ${esc(money(r.high, c))})` : ""}` : r.kind === "mitigation" ? `treating a risk: decided, so certain` : r.kind === "work" ? `the package's own work${r.high > r.low ? `, ${esc(money(r.low, c))} to ${esc(money(r.high, c))}` : ""}` : r.unit === "piece" ? `${Math.round(r.quantity)} piece${Math.round(r.quantity) === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))}${r.kind === "work" ? "" : ` at ${esc(money(r.rate, c))}/${esc(r.unit)}`}</small></span><span class="amt">${base ? moved(r.amount, base.rows[r.name] || 0) : ""}${esc(money(r.amount, c))}</span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
     `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div>` +
     e.lines.map(l => `<div class="crow line" data-line="${l.line}"><span><b>${esc(l.what)}</b><small>${l.kind === "markup" ? `${l.percent}% of ${esc(money(l.on, c))}` : "allowance"}</small></span><span class="amt">${esc(money(l.amount, c))}</span></div>`).join("") +
     `<div class="csum total"><span>Total</span><span class="amt">${esc(money(e.total, c))}</span></div>`;
@@ -715,6 +719,7 @@ $("#costBase").onclick = e => {
 };
 $("#costLibrary").onclick = e => { if (e.target.id === "costCopyRates") copyRates(libraryState().live); const u = e.target.closest("[data-update]"); if (u) updateRate(u.dataset.update); };
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
+$("#costRisks").onclick = e => { const r = e.target.closest("[data-line]"); if (r && +r.dataset.line) editor.goLine(+r.dataset.line); };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
 $("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}${revSuffix()}-estimate.csv`); toast("Estimate saved as a CSV"); };
 $("#costSprout").onclick = () => { save(new Blob([revLine() + estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}${revSuffix()}-estimate.sp`); toast("Estimate saved as Sprout"); };
@@ -2536,6 +2541,16 @@ function toggleSite(open = $("#site").hidden) {
 $("#vSite").onclick = () => toggleSite();
 $("#siteClose").onclick = () => toggleSite(false);
 
+// the 5 × 5 probability-impact matrix: green to red by score, each risk a ring where it was and a dot where it is now
+function riskMatrixSVG(reg) {
+  const W = 230, cell = 38, x0 = 30, y0 = 6, col = (p, i) => { const sc = (p + 1) * (i + 1); return sc >= 15 ? "#f3a39b" : sc >= 6 ? "#f7d58b" : "#bfe3b4"; };
+  let g = ""; for (let p = 0; p < 5; p++) for (let i = 0; i < 5; i++) g += `<rect x="${x0 + i * cell}" y="${y0 + (4 - p) * cell}" width="${cell - 2}" height="${cell - 2}" rx="4" fill="${col(p, i)}"/>`;
+  const at = (b, k) => [x0 + b.i * cell + cell / 2 - 1 + ((k % 3) - 1) * 9, y0 + (4 - b.p) * cell + cell / 2 - 1 + (Math.floor(k / 3) % 3 - 1) * 9];
+  reg.forEach((r, k) => { const [ax, ay] = at(r.was, k); g += `<circle cx="${ax}" cy="${ay}" r="5" fill="none" stroke="#333" stroke-width="1.2"><title>${esc(r.what)}: before</title></circle>`;
+    if (r.now) { const [bx, by] = at(r.now, k); if (bx !== ax || by !== ay) g += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#333" stroke-width="1" stroke-dasharray="2 2"/>`; g += `<circle cx="${bx}" cy="${by}" r="4" fill="#1f1d1a"><title>${esc(r.what)}: now</title></circle>`; } });
+  g += `<text x="${x0 + 2.5 * cell}" y="${y0 + 5 * cell + 12}" text-anchor="middle" font-size="10" fill="#666">impact →</text><text x="10" y="${y0 + 2.5 * cell}" font-size="10" fill="#666" transform="rotate(-90 10 ${y0 + 2.5 * cell})" text-anchor="middle">chance →</text>`;
+  return `<svg class="riskmatrix" viewBox="0 0 ${W} ${y0 + 5 * cell + 18}" width="${W}">${g}</svg>`;
+}
 // ===================================================================== BASIS parts: copied in with their revision
 function libraryPanel() {
   const mine = libraryCopies(editor.code);

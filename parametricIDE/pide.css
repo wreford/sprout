@@ -545,3 +545,6 @@ body.drawing3d #vp canvas{cursor:crosshair}
 #mapCredit{position:absolute;right:10px;bottom:34px;z-index:3;font:11px var(--sans);background:#ffffffcc;padding:2px 6px;border-radius:4px;color:#333}#mapCredit a{color:#333}
 @media (max-width:600px){#site .row3 input{font-size:16px}}
 #site label.tg{display:flex!important;flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:8px}#site label.tg input{width:18px;height:18px;margin:0;flex:none}
+#costRisks .riskmatrix{display:block;margin:4px auto 8px}
+#costRisks .regrow{font-size:11.5px;padding:5px 6px;border-radius:6px;margin:3px 0;cursor:pointer;border-left:4px solid #bfe3b4}#costRisks .regrow.medium{border-left-color:#f2c14e}#costRisks .regrow.high{border-left-color:#e3655b}
+#costRisks .regrow .lvl{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#666}

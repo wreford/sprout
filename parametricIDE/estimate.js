@@ -46,6 +46,8 @@ export function estimateOf(model) {
   });
   // the work of each package that carries a cost of its own (crews, equipment, by the day), as a line beside the parts
   for (const p of (model.assembly && model.assembly.packages) || []) { const w = !p.cost && workOf(model, p); if (w) rows.push({ name: `${p.name} (crew)`, pkg: p.name, kind: "work", labour: true, index: -1, count: 1, one: w.hours, quantity: w.hours, unit: "person-hour", unitName: "person-hours", rate: w.rate, low: w.rateLow, high: w.rateHigh, source: w.source, amount: w.likely, line: p.line, days: w.days }); }
+  // what treating each risk costs (its mitigation's spend), as a line of its own: decided on, so certain
+  for (const r of (model.estimate && model.estimate.risks) || []) if (r.mitigation && r.mitigation.spend && r.status !== "closed") rows.push({ name: `${r.name}: ${r.mitigation.action}`, kind: "mitigation", index: -1, count: 1, one: 1, quantity: 1, unit: "sum", unitName: "sum", rate: r.mitigation.spend, low: r.mitigation.spend, high: r.mitigation.spend, source: "risk register", amount: r.mitigation.spend, line: r.line });
   for (const p of (model.assembly && model.assembly.packages) || []) if (p.cost) rows.push({ name: p.name, kind: "work", index: -1, count: 1, one: 1, quantity: 1, unit: "work", unitName: "work", rate: p.cost.likely, low: p.cost.low, high: p.cost.high, source: p.costSource || "schedule", amount: p.cost.likely, line: p.line, each: p.cost.likely });
   let running = rows.reduce((s, r) => s + r.amount, 0); const drawn = running, lines = [];
   for (const l of (model.estimate && model.estimate.lines) || []) {
@@ -142,4 +144,18 @@ export function restsOn(e) {
   for (const r of e.rows) add(r.source, r.amount); for (const l of e.lines) if (l.kind === "allowance") add(l.source, l.amount);
   const total = [...by.values()].reduce((a, b) => a + b, 0) || 1;
   return [...by].map(([source, amount]) => ({ source, amount, share: amount / total })).sort((a, b) => b.amount - a.amount);
+}
+
+// the risk register as a probability-impact matrix (5 × 5, as Active Risk Manager draws it): each risk's chance band
+// and impact band, before and after its mitigation. Impact is the larger of its cost against the total and its days
+// against the plan's length. Bands: chance under 10%, 30%, 50%, 70%, above; impact under 0.5%, 1%, 2.5%, 5%, above.
+export function riskMatrix(e, planDays) {
+  const band = (x, cuts) => cuts.findIndex(c => x < c) < 0 ? cuts.length : cuts.findIndex(c => x < c);
+  const impact = (cost, days) => Math.max(e.total ? cost[1] / e.total : 0, planDays ? days[1] / planDays : 0);
+  const place = (chance, cost, days) => ({ p: band(chance, [0.1, 0.3, 0.5, 0.7]), i: band(impact(cost, days), [0.005, 0.01, 0.025, 0.05]) });
+  return (e.risks || []).map(r => {
+    const b = r.before || r, was = place(b.chance, b.cost, b.days), now = r.status === "closed" ? null : place(r.chance, r.cost, r.days);
+    const score = now ? (now.p + 1) * (now.i + 1) : 0;
+    return { name: r.name, what: r.what, owner: r.owner, status: r.status, saves: r.saves, was, now, score, level: score >= 15 ? "high" : score >= 6 ? "medium" : "low", mitigation: r.mitigation, chance: r.chance, before: b.chance, line: r.line };
+  }).sort((a, b) => b.score - a.score);
 }
