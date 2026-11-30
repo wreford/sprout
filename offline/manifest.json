@@ -1,6 +1,6 @@
 {
- "built": "2026-11-30T23:08:49.977Z",
- "bundleHash": "fa42e759d91163e4",
+ "built": "2026-11-30T23:12:29.236Z",
+ "bundleHash": "953a1660d183f626",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -989,11 +989,15 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 28276
+   "size": 31824
+  },
+  {
+   "path": "workspace/budget.js",
+   "size": 19417
   },
   {
    "path": "workspace/calendar.js",
-   "size": 8404
+   "size": 8462
   },
   {
    "path": "workspace/chart3d.js",
@@ -1001,11 +1005,11 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 48897
+   "size": 48927
   },
   {
    "path": "workspace/data.js",
-   "size": 127154
+   "size": 134482
   },
   {
    "path": "workspace/index.html",
@@ -1013,7 +1017,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 11343
+   "size": 11441
   },
   {
    "path": "workspace/reports.js",
@@ -1029,11 +1033,11 @@
   },
   {
    "path": "workspace/views.js",
-   "size": 35891
+   "size": 36001
   },
   {
    "path": "workspace/ws.css",
-   "size": 36033
+   "size": 37698
   }
  ],
  "offline": [

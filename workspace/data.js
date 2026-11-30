@@ -635,6 +635,52 @@ export const fleet = R(["id", "project", "title", "kind", "size", "owner", "at",
   ["trailer-501", "project-office-construction", "Washroom and lunchroom trailer, owned", "Washroom", "3.66 × 18.3 m (12 × 60 ft)", "", "Yard, Vaughan", "2026-12-18", "", "", "In the yard", "northshore-office-campus interim, August 23", "risk-12"],
 ]);
 
+// ---------------------------------------------------------------- estimating: the factors, the standard items, the offsite modules
+// The factors every Project Office Construction estimate is adjusted by, each with where it came from. Labour is the
+// part weather, crew proficiency, location and the learning curve act on; the estimator corrections are what closed
+// jobs say our estimates miss (actual ÷ estimate, by kind of cost).
+export const factors = R(["id", "project", "title", "kind", "applies", "value", "basis", "links"], [
+  ["factor-weather-winter", "project-office-construction", "Winter: December to March", "Weather", "labour hours", 1.25, "Cold, snow clearing and short days; our own set-up records 2024 to 2026", "lesson-09"],
+  ["factor-weather-shoulder", "project-office-construction", "Shoulder months: November and April", "Weather", "labour hours", 1.10, "Rain and frost; our own set-up records", ""],
+  ["factor-weather-summer", "project-office-construction", "May to October", "Weather", "labour hours", 1.00, "The base", ""],
+  ["factor-crew-experienced", "project-office-construction", "A crew that has set the standard compound before", "Crew proficiency", "labour hours", 0.90, "Lakeview and Riverside set-ups against the estimate", "lesson-07"],
+  ["factor-crew-mixed", "project-office-construction", "A mixed crew", "Crew proficiency", "labour hours", 1.00, "The base", ""],
+  ["factor-crew-new", "project-office-construction", "A crew new to the standard compound", "Crew proficiency", "labour hours", 1.20, "Glenridge, the first set-up", "lesson-12"],
+  ["factor-estimator-rentals", "project-office-construction", "Estimator correction: rentals", "Estimator correction", "rentals", 1.00, "Four closed call-ups came in at their estimates", "commitment-12"],
+  ["factor-estimator-site-works", "project-office-construction", "Estimator correction: site works", "Estimator correction", "site works", 1.06, "Pads and grading came in 6% over on average", ""],
+  ["factor-estimator-propane", "project-office-construction", "Estimator correction: propane", "Estimator correction", "heating", 1.48, "Glenridge: $60,700 spent on a $41,000 estimate through one winter", "change-order-003, lesson-09"],
+  ["factor-estimator-labour", "project-office-construction", "Estimator correction: labour", "Estimator correction", "labour", 1.08, "Set-up labour came in 8% over on average", ""],
+  ["factor-estimator-modules", "project-office-construction", "Estimator correction: factory modules (no history yet)", "Estimator correction", "modules", 1.10, "An allowance until the first modules are bought", "design-package-northshore-02"],
+  ["factor-location-toronto", "project-office-construction", "Location: Toronto", "Location", "labour and site works", 1.00, "The base", ""],
+  ["factor-location-lake-shore", "project-office-construction", "Location: the lake shore (remote)", "Location", "labour and site works", 1.12, "Travel, trucking and a camp allowance", ""],
+  ["factor-location-waterloo", "project-office-construction", "Location: Waterloo", "Location", "labour and site works", 0.98, "Local rates", ""],
+  ["factor-location-guelph", "project-office-construction", "Location: Guelph", "Location", "labour and site works", 0.97, "Local rates", ""],
+  ["factor-location-hamilton", "project-office-construction", "Location: Hamilton", "Location", "labour and site works", 0.98, "Local rates", ""],
+  ["factor-learning-curve", "project-office-construction", "Repeat the standard: a 90% learning curve", "Learning curve", "labour on standard items", 0.90, "Each time the number built doubles, the labour for the next one is 90% of what it was", "standard-office-trailer-setup"],
+  ["factor-escalation", "project-office-construction", "Escalation to the year of the work: 3% a year", "Escalation", "everything", 1.03, "Supplier quotes and the published index", "assumption-05"],
+  ["factor-contingency-concept", "project-office-construction", "Contingency at concept: 10%", "Contingency", "the subtotal", 0.10, "Company estimating procedure", ""],
+  ["factor-contingency-design", "project-office-construction", "Contingency once the standard is adapted: 5%", "Contingency", "the subtotal", 0.05, "Company estimating procedure", ""],
+]);
+// the standard items the portfolio repeats: built the same way each time, so each one costs less than the last
+export const standards = R(["id", "project", "title", "unit", "first", "labour", "built", "links"], [
+  ["standard-compound-design", "project-office-construction", "The standard compound design (new; adapting it to a site costs $12,000)", "site", 85000, 1, 4, "design-package-standard-compound"],
+  ["standard-office-trailer-setup", "project-office-construction", "Set and remove an office trailer: crane, cribs, tie-downs, stair", "trailer", 7800, 0.6, 9, "commitment-12"],
+  ["standard-office-module", "project-office-construction", "Office module, 3.66 × 18.3 m, factory-built to CSA A277", "module", 118000, 0.4, 0, "design-package-northshore-02, organization-18"],
+  ["standard-washroom-module", "project-office-construction", "Washroom module: 4 toilets, a women-only room, a barrier-free stall, hand-wash", "module", 96000, 0.45, 0, "standard-requirement-01, standard-requirement-02, standard-requirement-03"],
+  ["standard-module-setting", "project-office-construction", "Set, join and weather-seal a module", "module", 9500, 0.6, 0, ""],
+  ["standard-stair-ramp-kit", "project-office-construction", "Stair, landing and ramp kit, rev C (180 mm risers, 1070 mm guard)", "kit", 31300, 0.5, 1, "design-package-standard-stair-and-ramp, commitment-04"],
+  ["standard-hoarding-panel", "project-office-construction", "Hoarding panel, 2.4 m, set and removed", "panel", 195, 0.5, 210, "inventory-03"],
+]);
+// the offsite modules: Northshore's campus, made in Modulink's factory in London, Ontario, certified to CSA A277 there
+// (Ontario's standard for factory-built buildings), shipped, and set by the riggers in October and November
+const MOD = [];
+{ const add = (n, type, standard, floor, ship, set) => { for (let i = 0; i < n; i++) MOD.push([type, standard, floor, ship, set]); };
+  add(9, "Office", "standard-office-module", "Ground", "2027-09-27", "activity-northshore-ground"); add(4, "Washroom", "standard-washroom-module", "Both", "2027-09-29", "activity-northshore-ground");
+  add(2, "Lunchroom", "standard-office-module", "Ground", "2027-09-30", "activity-northshore-ground"); add(1, "First aid", "standard-office-module", "Ground", "2027-09-30", "activity-northshore-ground");
+  add(8, "Office", "standard-office-module", "Upper", "2027-10-18", "activity-northshore-upper"); add(8, "Office", "standard-office-module", "Upper", "2027-10-25", "activity-northshore-upper"); }
+export const modules = MOD.map(([type, standard, floor, ship, set], i) => ({ id: `module-northshore-${String(i + 1).padStart(2, "0")}`, project: "northshore-office-campus", title: `${type} module ${i + 1}${floor === "Both" ? " (one each storey)" : ""}`, type, standard, floor: floor === "Both" ? (i % 2 ? "Upper" : "Ground") : floor, factory: "organization-18",
+  stage: i >= 24 ? "Waiting on approval" : "Shop drawings", ship, set, certified: "", links: i >= 24 ? "potential-change-04, design-package-northshore-02" : "design-package-northshore-02, commitment-17" }));
+
 // earned value by project, month by month (planned value, earned value, actual cost, in dollars, cumulative)
 export const evm = {
   "riverside-tower": [["2027-01", 600000, 600000, 620000], ["2027-02", 1400000, 1300000, 1380000], ["2027-03", 2600000, 2400000, 2510000], ["2027-04", 4100000, 3800000, 3950000]],

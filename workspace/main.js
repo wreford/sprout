@@ -4,8 +4,9 @@ import { $, esc, db, ctx, setScope, prefs, savePrefs, header, register, drawer, 
 import { home, metrics, portfolio, wbsView, model, scopeFigure, modelInView } from "./views.js";
 import { calendarApp } from "./calendar.js";
 import { reportsApp } from "./reports.js";
+import { budgetApp } from "./budget.js";
 
-const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model, calendar: host => calendarApp(host, header(appById.calendar)), reports: host => reportsApp(host, header(appById.reports)) };
+const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model, calendar: host => calendarApp(host, header(appById.calendar)), reports: host => reportsApp(host, header(appById.reports)), budget: host => budgetApp(host, header(appById.budget)) };
 // what needs attention in each app: the count beside its name in the navigation
 const badge = a => { if (!a.data || !db[a.data]) return 0; const rs = db[a.data].filter(inProject);
   if (a.id === "requirements") return rs.filter(r => r.status === "Not met" && !/^need-/.test(r.id)).length;

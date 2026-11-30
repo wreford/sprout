@@ -11,9 +11,9 @@ export const DATES = {
   actions: [["due", "due"]], rfis: [["due", "answer needed"]], submittals: [["due", "due"]], meetings: [["on", "meeting"]],
   activities: [["start", "starts"], ["finish", "finishes"]], permits: [["expires", "expires"]], assumptions: [["verify", "verify by"]],
   inventory: [["need", "needed on site"]], sops: [["review", "review by"]], fleet: [["until", "leaves site"]], packages: [["forecast", "forecast issue"]],
-  opportunities: [["close", "decision expected"]], commitments: [["awarded", "awarded"]], changes: [["raised", "raised"]], milestones: [["date", "milestone"]],
+  opportunities: [["close", "decision expected"]], modules: [["ship", "ships"]], commitments: [["awarded", "awarded"]], changes: [["raised", "raised"]], milestones: [["date", "milestone"]],
 };
-const KIND = { actions: "Actions", rfis: "RFIs", submittals: "Submittals", meetings: "Meetings", activities: "Schedule", permits: "Permits", assumptions: "Assumptions", inventory: "Materials", sops: "Procedures", fleet: "Trailers", packages: "Design packages", opportunities: "Opportunities", commitments: "Commitments", changes: "Changes", milestones: "Milestones" };
+const KIND = { actions: "Actions", rfis: "RFIs", submittals: "Submittals", meetings: "Meetings", activities: "Schedule", permits: "Permits", assumptions: "Assumptions", inventory: "Materials", sops: "Procedures", fleet: "Trailers", packages: "Design packages", opportunities: "Opportunities", commitments: "Commitments", changes: "Changes", milestones: "Milestones", modules: "Offsite modules" };
 const ON = new Set(["actions", "rfis", "submittals", "meetings", "activities", "permits", "milestones", "assumptions", "inventory"]);   // shown at first; the rest a click away
 const APP_OF = Object.fromEntries(Object.values(appById).filter(a => a.data).map(a => [a.data, a.id]));
 const iso = d => new Date(d * 864e5).toISOString().slice(0, 10), dayOf = s => day(s);

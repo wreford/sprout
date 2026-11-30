@@ -35,7 +35,7 @@ export function reindex() {
   for (const { r } of index.values()) for (const id of linksOf(r)) addBack(id, r.id);
 }
 function addBack(to, from) { if (to === from || !index.has(to)) return; if (!backlinks.has(to)) backlinks.set(to, new Set()); backlinks.get(to).add(from); }
-const REF_FIELDS = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner"];
+const REF_FIELDS = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner", "standard", "set", "factory"];
 export function linksOf(r) {
   const out = new Set([...D.L(r.links), ...D.L(r.after), ...D.L(r.with)]);   // (an activity's predecessors are links too)
   for (const f of REF_FIELDS) if (r[f] && index.has(r[f])) out.add(r[f]);
