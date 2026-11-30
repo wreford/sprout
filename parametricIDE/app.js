@@ -7,6 +7,7 @@ import { zip } from "./zip.js";
 import { planRename, renameSummary } from "./rename.js";
 import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
 import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from "./parts-library.js";
+import { sunAt, sunLight, compass, dayOfYear, mapAround } from "./gis.js";
 import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
 import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
 import { commitMessage, github } from "./git.js";
@@ -154,7 +155,7 @@ const colorOf = p => pickedColors()[p.name] || p.color || PALETTE[p.index % PALE
 let shown = [];
 function show() {
   shown = bodies();
-  view.setModelLight(model.light); view.setBodies(shown); explode(); massReadout(); applyVis();
+  view.setModelLight(gisLight() || model.light); view.setBodies(shown); gisAfterBuild(); explode(); massReadout(); applyVis();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts(); estimatePanel();
   if (motions().length && (clock.playing || clock.time > 0)) setTime(clock.time); else timeline();
   schedule();
@@ -2454,6 +2455,63 @@ async function gitFiles() {
   files.push({ name: `${base}/README.md`, data: `# ${title}\n\nMade in Xtrůd. The model is the Sprout file${modelFiles().length === 1 ? "" : "s"} ${modelFiles().map(f => `\`${f.path}\``).join(", ")}: open ${modelFiles().length === 1 ? "it" : "them as a folder (save as .ace from Xtrůd)"} in Xtrůd. The other files are worked out from it each time it is exported and need not be edited:\n\n${files.slice(modelFiles().length).map(f => `- \`${f.name.slice(base.length + 1)}\``).join("\n")}\n\nTo commit: copy this folder into your repository and run \`git add ${base} && git commit -F ${base}/COMMIT_MESSAGE.txt\`.\n` });
   return { files, message };
 }
+// ===================================================================== GIS, light: the anchor, the map, the sun
+// The anchor is Sprout (site : anchor [latitude, longitude, turn : 20]). The Site panel shows the map under the model
+// and puts the sun where it would be at that place on a date and a solar time; anchoring writes the line for you.
+const gis = { map: false, sun: false, date: new Date(new Date().getFullYear(), 5, 21), hour: 15, mapKey: "", busy: false };
+const anchorOf = () => model && model.anchor;
+function gisLight() { const a = anchorOf(); if (!a || !gis.sun) return null; const s = sunAt(a.latitude, dayOfYear(gis.date), gis.hour), l = sunLight(a, s); return { ...l, colour: s.up < 8 ? "#ffb070" : null, strength: s.up < 0 ? 0.25 : null, shadows: true }; }
+function gisAfterBuild() { const a = anchorOf(); if (gis.map && a) gisMap(); else if (!a && view.map) { view.setMap(null); $("#mapCredit").hidden = true; } if (!$("#site").hidden) sitePanel(); }
+async function gisMap(force = false) {
+  const a = anchorOf(); if (!a) return; const bb = view.box(); if (bb.isEmpty()) return;
+  const size = bb.getSize ? Math.max(...bb.getSize(new (bb.min.constructor)()).toArray()) : 0;
+  const metres = Math.max(300, Math.ceil(size / 1000 * 3 / 100) * 100), key = [a.latitude, a.longitude, a.turn, metres].join();
+  if (!force && key === gis.mapKey) return; if (gis.busy) return; gis.busy = true; gis.mapKey = key;
+  try {
+    const m = await mapAround(a, metres); if (!gis.map) return;
+    view.setMap(m.canvas, metres * 1000, a.turn); $("#mapCredit").hidden = m.missing === m.total;
+    gis.note = m.missing === m.total ? `The map tiles couldn't be fetched (offline, or blocked): the ground is plain` : m.missing ? `${m.missing} of ${m.total} map tiles couldn't be fetched` : `${metres} m of map at zoom ${m.zoom}`;
+  } finally { gis.busy = false; if (!$("#site").hidden) sitePanel(); }
+}
+function sitePanel() {
+  const a = anchorOf(), el = $("#siteBody");
+  if (!a) {
+    el.innerHTML = `<p class="muted">This model has no place on Earth yet. Give it one: a latitude and longitude for its origin, and the compass bearing its plan's north points to. It is written into the code as one line.</p>
+      <div class="row3"><label>Latitude<input id="gLat" type="number" step="any" value="43.651"></label><label>Longitude<input id="gLon" type="number" step="any" value="-79.383"></label><label>Turn °<input id="gTurn" type="number" step="any" value="0"></label></div>
+      <button id="gAnchor" class="btn2 main wide">Anchor it here</button>`;
+    $("#gAnchor").onclick = () => anchorHere(+$("#gLat").value, +$("#gLon").value, +$("#gTurn").value);
+    return;
+  }
+  const s = sunAt(a.latitude, dayOfYear(gis.date), gis.hour), hh = Math.floor(gis.hour), mm = Math.round((gis.hour - hh) * 60);
+  const iso = `${gis.date.getFullYear()}-${String(gis.date.getMonth() + 1).padStart(2, "0")}-${String(gis.date.getDate()).padStart(2, "0")}`;
+  el.innerHTML = `<p>Anchored at <b>${Math.abs(a.latitude).toFixed(4)}° ${a.latitude >= 0 ? "N" : "S"}, ${Math.abs(a.longitude).toFixed(4)}° ${a.longitude >= 0 ? "E" : "W"}</b>, plan north turned ${a.turn}° · <a href="#" id="gLine">line ${a.line}</a></p>
+    <label class="tg"><input type="checkbox" id="gMap"${gis.map ? " checked" : ""}> The map under the model</label>
+    <p class="muted" id="gNote">${esc(gis.map ? gis.note || "Fetching the map…" : "")}</p>
+    <label class="tg"><input type="checkbox" id="gSun"${gis.sun ? " checked" : ""}> The sun as it would be there</label>
+    <div class="row3"><label>Date<input id="gDate" type="date" value="${iso}"></label></div>
+    <label>Solar time ${hh}:${String(mm).padStart(2, "0")}<input id="gHour" type="range" min="4" max="21" step="0.25" value="${gis.hour}"></label>
+    <p class="sunread">${s.up > 0 ? `Sun ${Math.round(s.up)}° up, from the ${compass(s.bearing)} (bearing ${Math.round(s.bearing)}°)` : "The sun is below the horizon"}</p>
+    <p class="muted small">A flat local frame: right for a site a few kilometres across. Solar time, not clock time. Map tiles come from OpenStreetMap when you turn the map on.</p>`;
+  $("#gLine").onclick = e => { e.preventDefault(); editor.goLine(a.line); };
+  $("#gMap").onchange = e => { gis.map = e.target.checked; if (gis.map) gisMap(true); else { view.setMap(null); $("#mapCredit").hidden = true; gis.mapKey = ""; view.setLook({ grid: view.look.grid }); } sitePanel(); };
+  $("#gSun").onchange = e => { gis.sun = e.target.checked; view.setModelLight(gisLight() || model.light); sitePanel(); };
+  $("#gDate").onchange = e => { const [y, m, d] = e.target.value.split("-").map(Number); if (y) { gis.date = new Date(y, m - 1, d); view.setModelLight(gisLight() || model.light); sitePanel(); } };
+  $("#gHour").oninput = e => { gis.hour = +e.target.value; view.setModelLight(gisLight() || model.light); const s2 = sunAt(a.latitude, dayOfYear(gis.date), gis.hour); e.target.previousSibling.textContent = `Solar time ${Math.floor(gis.hour)}:${String(Math.round((gis.hour % 1) * 60)).padStart(2, "0")}`; $(".sunread").textContent = s2.up > 0 ? `Sun ${Math.round(s2.up)}° up, from the ${compass(s2.bearing)} (bearing ${Math.round(s2.bearing)}°)` : "The sun is below the horizon"; };
+}
+function anchorHere(lat, lon, turn = 0) {
+  if (!isFinite(lat) || !isFinite(lon)) { toast("A latitude and a longitude, in degrees"); return; }
+  const taken = editor.code.split("\n"), name = ["location", "site-anchor", "anchor-1"].find(n => !taken.some(l => new RegExp(`^\\s*${n}\\s*:`).test(l))) || freeName("anchor", taken), line = `-- where it is on Earth: its origin's latitude and longitude, and the bearing its plan's north points to\n${name} : anchor [${lat}, ${lon}, turn : ${turn}]\n`;
+  if (isFolder(editor.code)) { editor.setCode(editor.code.replace(/\n*$/, "\n") + `-- ===== file site/anchor.sp\n` + line); store.set("pide.code." + doc.id, editor.code); rebuild(); }
+  else { const lines = editor.code.split("\n"), at = lines.findIndex(l => /^[\w-]+\s*:\s*(part|assembly)\b/.test(l)); lines.splice(at < 0 ? lines.length : at, 0, ...line.replace(/\n$/, "").split("\n"), ""); editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); }
+  gis.map = true; gis.sun = true; traceNow("anchored on Earth"); toast("Anchored: the map and the sun come from it now");
+}
+function toggleSite(open = $("#site").hidden) {
+  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); toggleEstimate(false); $("#history").hidden = true; $("#library").hidden = true; if (!$("#plan").hidden) togglePlan(false); if (anchorOf() && !gis.map && !gis.sun) { gis.map = true; gis.sun = true; gisMap(true); view.setModelLight(gisLight() || model.light); } }
+  $("#site").hidden = !open; $("#vSite").setAttribute("aria-expanded", open); if (open) sitePanel(); inset();
+}
+$("#vSite").onclick = () => toggleSite();
+$("#siteClose").onclick = () => toggleSite(false);
+
 // ===================================================================== BASIS parts: copied in with their revision
 function libraryPanel() {
   const mine = libraryCopies(editor.code);
@@ -2689,6 +2747,7 @@ window.PIDE = {
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
+  toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt,
   startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },

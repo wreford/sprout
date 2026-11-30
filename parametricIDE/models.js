@@ -1517,7 +1517,7 @@ export const FEATURED = "fourplex";
 export const EXAMPLES = [
   { id: "walkthrough", get title() { return "Walkthrough: " + EXAMPLES.find(d => d.id === FEATURED).title.replace(/^An? /, "the "); }, tour: true },
   { id: "workbench", title: "Demo: build it yourself (click a face, then a command)", code: WORKBENCH },
-  { id: "northshore", title: "Demo: Northshore 1, a 300 MW reactor (big)", code: NORTHSHORE },
+  { id: "northshore", title: "Demo: Northshore 1, a 300 MW reactor (big)", code: NORTHSHORE + "-- ===== file site/anchor.sp\n-- a fictional plant, placed on a lake shore for the map and the sun: its origin's latitude and longitude, and the\n-- bearing its plan's north points to\nlocation : anchor [48.7905, -87.0950, turn : 20]\n" },
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
   { id: "house", title: "A modern house", code: HOUSE },
   { id: "fourplex", title: "An efficient fourplex", code: FOURPLEX },

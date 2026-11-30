@@ -739,6 +739,18 @@ export class Viewport {
     this.ground.visible = L.shadow; this.sun.intensity = 0; this._groundDirty = true;
     this.ground.material.opacity = L.shadowStrength ?? 0.28;
   }
+  // the map under the model (GIS): a picture `mm` across, north up, centred on the origin, turned so its north points
+  // where the anchor says; laid just under the model. null takes it away.
+  setMap(canvas, mm, turn = 0) {
+    if (this.map) { this.scene.remove(this.map); this.map.children[0].geometry.dispose(); this.map.children[0].material.map.dispose(); this.map.children[0].material.dispose(); this.map = null; }
+    if (!canvas) { this.render && this.render(); return; }
+    const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(mm, mm), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, depthWrite: true }));
+    plane.rotation.x = -Math.PI / 2; plane.receiveShadow = false;
+    const g = new THREE.Group(); g.add(plane); g.rotation.y = turn * Math.PI / 180;
+    const bb = this.box(); g.position.y = bb.isEmpty() ? 0 : bb.min.y - 2; g.renderOrder = -1;
+    this.map = g; this.scene.add(g); this.grid.visible = false;
+  }
   // a model's own light, from its code (null for none): { height, around, colour, strength, shadows }
   setModelLight(l) { const was = JSON.stringify(this.modelLight || null); this.modelLight = l || null; if (JSON.stringify(this.modelLight) !== was) this.setLook({}); }
   // the ground sits just under the model, and the sun's shadow box covers it

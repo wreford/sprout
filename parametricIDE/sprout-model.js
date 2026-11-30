@@ -231,6 +231,9 @@ currency : [symbol | [currency : symbol]]
 
 -- the model's own light: the sun, this high above the ground and this far around from the front (Z) towards X, in
 -- degrees. While the model is open the view is lit from there, and parts shade each other.
+-- the model's one place on Earth (GIS, light): latitude and longitude in degrees, and the compass bearing its plan's
+-- north (-Z, up the page in plan) points to. Everything else stays in local millimetres; the map and the sun come from it
+anchor : [latitude longitude turn : 0 | [anchor : "geo", latitude : latitude, longitude : longitude, turn : turn]]
 light : [height : 60 around : 40 colour : false strength : false shadows : true | [light : "sun", height : height, around : around, colour : colour, strength : strength, shadows : shadows]]
 
 -- angles
@@ -719,7 +722,10 @@ export function buildSprout(src, api0) {
   const changes = [], dayOf = x => x && typeof x.days === "number" ? x.days : null;
   for (const [k, v] of fileFields) for (const x of field(v, "change") !== undefined ? [v] : isList(v) ? parts(v).filter(y => field(y, "change") !== undefined) : [])
     changes.push({ what: String(field(x, "change")), on: dayOf(field(x, "on")), by: typeof field(x, "by") === "string" ? field(x, "by") : null, why: typeof field(x, "why") === "string" ? field(x, "why") : null, estimate: typeof field(x, "estimate") === "number" ? field(x, "estimate") : null, finish: dayOf(field(x, "finish")), line: lineOfTop(k) });
-  return { values, names, notes, light, checks, hints, estimate, changes };
+  const geo = [...fileFields].find(([, v]) => field(v, "anchor") === "geo");
+  const anchor = geo ? { name: geo[0], latitude: num(field(geo[1], "latitude"), "the anchor's latitude"), longitude: num(field(geo[1], "longitude"), "the anchor's longitude"), turn: num(field(geo[1], "turn"), "the anchor's turn"), line: lineOfTop(geo[0]) } : null;
+  if (anchor && (Math.abs(anchor.latitude) > 85 || Math.abs(anchor.longitude) > 180)) throw Object.assign(new Error("an anchor is latitude then longitude, in degrees: latitude between -85 and 85, longitude between -180 and 180"), { line: anchor.line });
+  return { values, names, notes, light, checks, hints, estimate, changes, anchor };
 
   // a driver: [low, likely, high] times, on a list of package names (null: all of them)
   function driverOf(v, name, on) {

@@ -425,3 +425,14 @@ CSV) · 46 ACE gates and the critical path coloured on the model
 Examples: 47 a gearbox with meshing gears · 48 a robot arm, animated and clickable · 49 a pipe-rack module with
 valve V-102 (kind, rating, a flange check), built to a schedule, with its checks and clashes · 50 a wind turbine that
 turns in the wind, with a play mode
+
+## GIS, light (the owner, 30 November: "add gis light")
+
+One geographic anchor, in Sprout: `location : anchor [48.7905, -87.0950, turn : 20]` (latitude and longitude of the
+model's origin, and the compass bearing its plan's north, -Z, points to). Everything else stays in local millimetres.
+The Site panel (globe in the view's toolbar) anchors a model that has none (writing the line), shows the map under
+the model (OpenStreetMap tiles around the anchor, about three times the model's size, drawn to one picture and turned
+to the anchor; credit shown) and puts the sun where it would be there for a date and a solar time (textbook
+declination and hour angle; low sun turns warm). If the tiles can't load it says so and the ground stays plain (the
+test browser can't reach them). Not yet: terrain, GeoTIFF placed under the model, tiles kept in the .ace for offline,
+clock time and time zones. Northshore 1 is anchored on a lake shore for the demo (a fictional plant).

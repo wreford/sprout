@@ -838,7 +838,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(pieces.q === 26 && pieces.amount === 13520 && /^26 pieces at/.test(pieces.said), `per-piece with a count: 13 panels in a part placed twice are ${pieces.q} pieces, ${pieces.amount}`);
   const news = await page.evaluate(async () => { PIDE.whatsNew(true); const card = document.querySelector("#whatsNew"), items = [...card.querySelectorAll(".ni b")].map(b => b.textContent); card.querySelector(".nh button").click(); return { items, shut: card.hidden }; });
-  ok(news.items.length === 5 && news.items[0] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
+  ok(news.items.length === 7 && news.items[0] === "Build it yourself" && news.items[2] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
   // moving a package writes only its planned dates: by name when named, refused when they are not dates on its line,
   // and never its recorded started
   const moves = await page.evaluate(async () => {
@@ -1081,6 +1081,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const d = build.v.map((x, i) => i ? x - build.v[i - 1] : 0);
   ok(d[1] === 500 && d[2] === 500 && d[3] === -500 && d[4] < -3000 && d[5] < -3000 && build.preview && build.cancelled && build.parts === 2 && !build.broken && build.shown === "5" && build.roundTrip && /^  boss-1 : extrude \[rect \[10, 10, at : \[0, 0\]\], 9, on : top \+ 40\]$/.test(build.edited),
     `building from a face: a boss on the top and the back stands out (+500 mm³ each), a cut into the bottom goes in (-500), a hole and its pattern go through; the PropertyManager writes live and Cancel undoes; Edit Feature reopens a boss with its numbers and changes it in place; New Part makes a part`);
+  // GIS, light: Anchor it here writes one line of Sprout; the model reads it; the sun is where it would be there (45° N
+  // at midsummer noon: 68° up, due south) and turns the light with the model's turn; the map says plainly if it can't load
+  const geo = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms));
+    PIDE.setCode('w : 10\nbox : part "Box"\n  body : extrude [rect [w, w], 5]\n'); await sl(300);
+    PIDE.anchorHere(45, -75.5, 30); await sl(500);
+    const a = PIDE.model.anchor, line = PIDE.code.split("\n").find(l => /: anchor/.test(l)), noon = PIDE.sunAt(45, 172, 12);
+    PIDE.gis.date = new Date(2027, 5, 21); PIDE.gis.hour = 12; const l = PIDE.gisLight();
+    PIDE.toggleSite(true); await sl(300); const panel = document.querySelector("#site").innerText; PIDE.toggleSite(false);
+    PIDE.setCode(PIDE.code.replace("location : anchor", "box-2 : anchor").replace("[45,", "[95,")); await sl(300); const bad = PIDE.broken && String(PIDE.broken.message || PIDE.broken);
+    localStorage.removeItem("pide.code.blank"); return { a, line, up: Math.round(noon.up), bearing: Math.round(noon.bearing), around: Math.round(l.around), panel, bad };
+  });
+  ok(geo.a && geo.a.latitude === 45 && geo.a.turn === 30 && geo.line === "location : anchor [45, -75.5, turn : 30]" && geo.up === 68 && geo.bearing === 180 && geo.around === 30 && /45\.0000° N, 75\.5000° W/.test(geo.panel) && /latitude between -85 and 85/.test(geo.bad),
+    `GIS, light: anchored in one line of Sprout (${geo.line}); the sun at 45° N at midsummer noon is ${geo.up}° up, bearing ${geo.bearing}°, and turns with the plan (light from ${geo.around}°); a latitude of 95 is refused`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));
