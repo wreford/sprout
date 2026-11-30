@@ -1697,6 +1697,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("taskiap.workspace.v1"); return out; });
   ok(sch.bars === 14 && sch.arrows >= 12 && sch.slips === "+3d,+2d,+2d" && sch.waits && sch.holds && sch.plan && /Moved later by 3 days/.test(sch.moved),
     `the schedule is the plan: ${sch.bars} activities on the Gantt with ${sch.arrows} links and their slips against the baseline (${sch.slips}); the stair lists what it waits on and rfi-002 says it holds the stair up; home opens on the plan; a bar moved is logged ${JSON.stringify(sch)}`);
+  // the budget builder: Northshore's campus priced as trailers (what the budget carries) and as factory modules (what we
+  // want), each line saying how; more people means more toilets (one per 15) and a bigger budget; a factor changed in
+  // the library moves the estimate; the 32 offsite modules sit on the board by stage
+  await page.evaluate(() => { localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "northshore-office-campus"); location.hash = "#/budget"; }); await page.reload(); await page.waitForSelector(".bopt");
+  const bud = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, B = await import("../workspace/budget.js"), W = await import("../workspace/core.js");
+    out.cards = [...document.querySelectorAll(".bopt h2")].map(h => h.textContent).join(" | "); out.how = document.querySelectorAll(".blines tbody tr").length;
+    const base = { staff: 220, seats: 220, workers: 220, months: 84, start: "2027-07-12", need: "2027-09-01", place: "lake-shore", crew: "mixed", sewer: false, parking: 240, standard: true, stage: "design" };
+    const a = B.price("trailers", { ...base }), b = B.price("trailers", { ...base, workers: 300 }), wash = o => o.lines.find(l => l.cat === "Washrooms").what;
+    out.toilets = [wash(a), wash(b)]; out.more = b.total > a.total; out.winter = B.price("trailers", { ...base, start: "2027-12-06" }).days > a.days;
+    W.update("factor-estimator-propane", "value", 2, "test"); await sl(50); out.propane = B.price("trailers", { ...base }).total > a.total;
+    location.hash = "#/modules"; await sl(200); out.modules = document.querySelector(".toolbar .count").textContent; document.querySelector('[data-view="board"]').click(); await sl(150); out.lanes = [...document.querySelectorAll(".lane")].map(l => l.dataset.lane + " " + l.querySelectorAll(".card").length).join(", ");
+    localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); return out; });
+  ok(/Trailers/.test(bud.cards) && /factory modules/.test(bud.cards) && bud.how > 20 && /15 toilets for 220/.test(bud.toilets[0]) && /20 toilets for 300/.test(bud.toilets[1]) && bud.more && bud.winter && bud.propane && /32 of 32/.test(bud.modules) && /Shop drawings 24/.test(bud.lanes) && /Waiting on approval 8/.test(bud.lanes),
+    `budget builder: ${bud.cards}, every line saying how (${bud.how}); ${bud.toilets.join(" → ")} as the crew grows; a winter start takes longer; a factor changed in the library moves the estimate; offsite modules on the board: ${bud.lanes} ${JSON.stringify(bud)}`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
   // TaskIAP planning room: the room works out the warehouse's dates exactly as Xtrůd does; a phone joins, pulls a day
