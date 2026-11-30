@@ -471,3 +471,4 @@ body:not(.playing) .playMark{display:none}
 .pathMark i{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font:800 13px/26px var(--sans);text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff,0 3px 10px #0004}
 .pathMark span{position:absolute;left:17px;top:-10px;white-space:nowrap;padding:2px 8px;border-radius:10px;background:#fffffff0;color:#1a1a1a;font:700 11px/16px var(--sans);box-shadow:0 2px 8px #0002}
 @media (max-width:900px){.pathMark span{display:none}}
+.gantt .spread{fill:#9b82d6aa}.gantt .spread.ontime{fill:#3fb8a6}.gantt .pline{stroke:#9b82d6;stroke-width:1.4;stroke-dasharray:6 3}.gantt .pline.P50{stroke:#3fb8a6}.gantt .ptext{font-size:10px;font-weight:800;fill:#5b45a8}

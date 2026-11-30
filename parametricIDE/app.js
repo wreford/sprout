@@ -13,7 +13,7 @@ import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES } from "./models.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
-import { plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning } from "./schedule.js";
+import { plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast } from "./schedule.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -598,7 +598,8 @@ function packageCosts() {
 function drawGantt() {
   if (!sched || $("#gantt").hidden) return;
   const costs = packageCosts(), currency = (model.estimate && model.estimate.currency) || "";
-  const g = ganttChart(sched, { grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
+  if (!sched.forecast) sched.forecast = forecast(sched, 5000, 1);   // worked out once for each build of the schedule
+  const g = ganttChart(sched, { forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;

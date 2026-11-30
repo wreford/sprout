@@ -37,9 +37,9 @@ export function costCurve(pl, costs) {
   return { by, total: sum, at: d => d < pl.first ? 0 : d > pl.last ? sum : by.get(d) };
 }
 export const CURVE = 84;
-export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "", costs = null, money = v => String(Math.round(v)), grouped = false } = {}) {
-  const rows = grouped ? byArea(pl) : buildOrder(pl), from = pl.first - 2, to = pl.last + 3, x = d => table + (d - from) * dayWidth, curve = costs && costs.size ? costCurve(pl, costs) : null;
-  const width = Math.ceil(x(to + 1)) + 1, body = HEAD + rows.length * ROW + 8, height = body + (curve && curve.total > 0 ? CURVE : 0), out = [], y = i => HEAD + i * ROW;
+export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "", costs = null, money = v => String(Math.round(v)), grouped = false, forecast = null } = {}) {
+  const rows = grouped ? byArea(pl) : buildOrder(pl), from = pl.first - 2, to = Math.max(pl.last, forecast ? forecast.p90 : pl.last) + 3, x = d => table + (d - from) * dayWidth, curve = costs && costs.size ? costCurve(pl, costs) : null;
+  const width = Math.ceil(x(to + 1)) + 1, body = HEAD + rows.length * ROW + 8, band = forecast ? 70 : 0, height = body + (curve && curve.total > 0 ? CURVE : 0) + band, out = [], y = i => HEAD + i * ROW;
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="gantt">`);
   out.push(`<defs><marker id="ga" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#555"/></marker>` +
     `<pattern id="gh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="5" fill="#0002"/></pattern></defs>`);
@@ -102,6 +102,14 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
     if (day !== null) { const v = curve.at(day); out.push(`<circle cx="${x(day) + dayWidth / 2}" cy="${yv(v)}" r="3.5" class="spentdot"/><text x="${x(day) + dayWidth / 2 + 6}" y="${yv(v) - 5}" class="spenttext">${esc(money(v))}</text>`); }
     const left = costs.unpriced ? [...costs.unpriced.values()].reduce((a, b) => a + b, 0) : 0;
     pinned.push(`<text x="8" y="${body + 26}" class="name">Spent, as planned<tspan class="area"> drawn work only${left ? `, ${left} not priced` : ""}</tspan></text>`+ `<text x="8" y="${body + 44}" class="area">${esc(money(curve.total))} by ${dayText(pl.last, false)}</text>` + (day !== null ? `<text x="8" y="${body + 62}" class="num">${esc(money(curve.at(day)))} by ${dayText(day, false)} (${Math.round(curve.at(day) / curve.total * 100)}%)</text>` : ""));
+  }
+  // the finish as a spread: how many of the runs finished on each day, and P50 and P80 drawn through the chart
+  if (forecast) {
+    const top = height - band + 14, h = band - 26, most = Math.max(...forecast.spread.map(s => s[1]));
+    out.push(`<line x1="${table}" x2="${width}" y1="${height - band}" y2="${height - band}" class="rule"/>`);
+    for (const [d, n] of forecast.spread) out.push(`<rect x="${x(d) + 1}" y="${top + h - n / most * h}" width="${Math.max(1, dayWidth - 2)}" height="${n / most * h}" class="spread${d <= forecast.planned ? " ontime" : ""}"/>`);
+    for (const [k, d] of [["P50", forecast.p50], ["P80", forecast.p80]]) out.push(`<line x1="${x(d) + dayWidth / 2}" x2="${x(d) + dayWidth / 2}" y1="${HEAD}" y2="${height}" class="pline ${k}"/><text x="${x(d) + dayWidth / 2 + 3}" y="${HEAD + 11}" class="ptext">${k} ${dayText(d, false)}</text>`);
+    pinned.push(`<text x="8" y="${height - band + 26}" class="name">Finish, as a spread<tspan class="area"> ${forecast.runs.toLocaleString("en-US")} runs</tspan></text><text x="8" y="${height - band + 44}" class="area">P50 ${dayText(forecast.p50, false)} · P80 ${dayText(forecast.p80, false)} · on time in ${Math.round(forecast.onTime * 100)}%</text>` + (forecast.assumed ? `<text x="8" y="${height - band + 60}" class="area">${forecast.assumed} without fastest and slowest: spread assumed</text>` : ""));
   }
   if (day !== null) out.push(`<line x1="${x(day) + dayWidth / 2}" x2="${x(day) + dayWidth / 2}" y1="${HEAD - 14}" y2="${height}" class="today"/><text x="${x(day) + dayWidth / 2 + 3}" y="${HEAD - 18}" class="todaytext">${dayText(day, false)}</text>`);
   out.push(...pinned, `</g></svg>`);

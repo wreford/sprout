@@ -172,3 +172,38 @@ export function morning(pl, day) {
   }
   return rows.sort((a, b) => b.days - a.days || (b.partner ? b.partner.days : 0) - (a.partner ? a.partner.days : 0) || a.by - b.by);
 }
+
+// ---- the plan as a distribution (ACE): each package's length drawn from fastest, likely (as planned) and slowest
+// working days, many times over; each run walks the links forward, so a slow package pushes what waits for it. The
+// finish becomes a spread: P50 and P80 are the days by which half and four in five of the runs have finished.
+const workDayAt = n => { let d = Math.floor(n / 5) * 7 - 4; while (workdays(d) < n) d++; return d; };   // the day of the n-th working day
+export function forecast(pl, runs = 2000, seed = 1) {
+  let s = seed >>> 0; const random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const tri = (a, m, b) => { if (b <= a) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
+  const rows = pl.rows, assumed = rows.filter(p => p.fastest === null || p.fastest === undefined || p.slowest === null || p.slowest === undefined).length;
+  const range = p => [p.fastest || Math.max(1, Math.round(p.days * 0.9)), p.days, p.slowest || Math.max(p.days, Math.round(p.days * 1.4))];
+  const finishes = [], critical = new Map(rows.map(p => [p.name, 0]));
+  for (let r = 0; r < runs; r++) {
+    const start = new Map(), finish = new Map();
+    for (const p of rows) {
+      const [a, m, b] = range(p), len = Math.max(1, Math.round(tri(a, m, b)));
+      let st = workdays(p.start - 1) + 1;   // no earlier than planned
+      for (const l of p.links || p.after.map(n => ({ name: n, type: "FS", lag: 0 }))) {
+        const q = pl.by.get(l.name); if (!q) continue;
+        if (q.what !== undefined) { st = Math.max(st, workdays(q.by)); continue; }
+        if (!finish.has(q.name)) continue;
+        if (l.type === "SS") st = Math.max(st, start.get(q.name) + (l.lag || 0));
+        else if (l.type === "FF") st = Math.max(st, finish.get(q.name) + (l.lag || 0) - len + 1);
+        else st = Math.max(st, finish.get(q.name) + 1 + (l.lag || 0));
+      }
+      start.set(p.name, st); finish.set(p.name, st + len - 1);
+    }
+    let end = -Infinity, last = null; for (const p of rows) if (finish.get(p.name) > end) { end = finish.get(p.name); last = p.name; }
+    finishes.push(end); if (last) critical.set(last, critical.get(last) + 1);
+  }
+  finishes.sort((a, b) => a - b);
+  const at = q => workDayAt(finishes[Math.min(finishes.length - 1, Math.floor(q * finishes.length))]), planned = Math.max(...rows.map(p => p.finish));
+  const onTime = finishes.filter(f => workDayAt(f) <= planned).length / finishes.length;
+  const spread = new Map(); for (const f of finishes) { const d = workDayAt(f); spread.set(d, (spread.get(d) || 0) + 1); }
+  return { runs, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), planned, onTime, spread: [...spread].sort((a, b) => a[0] - b[0]), assumed };
+}

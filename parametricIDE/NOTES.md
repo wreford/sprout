@@ -135,6 +135,11 @@ garden. Canadian spellings stay: colour, metre, centre, behaviour, storey.
   ACE's morning question is in the Schedule panel as Clear first: each open constraint, ranked by the working days of
   work that clearing it today would release (work held by it alone), with the partner it needs when it releases
   nothing alone. Done is still worked out, never stored.
+- The plan as a distribution (ACE): a package can say `fastest : 8, slowest : 15` (working days; its planned length
+  is the likely one). The Gantt runs the plan 5,000 times (triangular lengths, walked forward through every kind of
+  link, a fixed seed so it reads the same each time) and ends in the finish as a spread, with P50 and P80 drawn
+  through the chart and how often it finishes on time. Packages without a range get an assumed one (0.9 to 1.4 of
+  the plan) and the chart says how many.
 - Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,
   per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face: for one
   flat sheet the volume over its thinnest side, for anything else half the surface (about 13% over for four walls in

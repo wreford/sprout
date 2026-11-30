@@ -137,7 +137,9 @@ explode : [component by | [explode : component, by : by]]
 -- day it is planned to start and to finish (dates are written 2027-03-01), what it installs, and what must be done
 -- before it (packages and gates). started and finished are the days it really did, filled in as they happen. room
 -- is how far round what it installs the crew needs to work, in mm.
-package : [area start finish installs : [] after : [] started : false finished : false room : 500 | [package : area, start : start, finish : finish, installs : installs, after : after, started : started, finished : finished, room : room]]
+package : [area start finish installs : [] after : [] started : false finished : false room : 500 fastest : false slowest : false | [package : area, start : start, finish : finish, installs : installs, after : after, started : started, finished : finished, room : room, fastest : fastest, slowest : slowest]]
+-- fastest and slowest: how few and how many working days it could take (the plan's own length is the likely one).
+-- Left out, the forecast assumes a little faster and rather slower than planned, and says so.
 -- what a package waits for. In after : [groundworks] it starts once groundworks has finished. starts-with lets two run
 -- together (it starts once the other has started); finishes-with ties their ends (it finishes once the other has);
 -- days-after waits that many working days more after the other finishes (concrete curing, paint drying). starts-with
@@ -600,6 +602,7 @@ export function buildSprout(src, api0) {
                 return { name: n, type: kind ? TYPES[kind] : "FS", lag: lag === undefined || lag === null ? 0 : num(lag, "the wait in working days") };
               }) };
             p.after = p.links.map(l => l.name);
+            for (const k of ["fastest", "slowest"]) { const x = field(v, k); p[k] = typeof x === "number" && x > 0 ? x : null; }
             if (p.finish < p.start) throw new Error("a package finishes on or after the day it starts");
             if (p.finished !== null && p.started === null) throw new Error("a package that has finished has started: give it started too");
             workOf.set(v, code); A.packages.push(p);

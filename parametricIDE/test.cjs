@@ -840,6 +840,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(moves.a && /finish : 2027-03-06, start : 2027-03-02, started : 2027-03-01/.test(moves.named) && !moves.b && /first-day, 2027-03-09, started : 2027-03-01/.test(moves.given) && moves.c && /2027-03-15, 2027-03-19, started : 2027-03-08\]   -- from 2027-01-01$/.test(moves.plain) && !moves.broken,
     "moving a package writes only its planned dates: by name when named, the two after the area otherwise, never started or a date in a comment; dates given by a name are left alone");
+  // the plan as a distribution: one package that cannot go faster or slower finishes on its day in every run; given a
+  // spread, its finish spreads, P50 no later than P80, and the same seed gives the same answer
+  const spreadOut = await page.evaluate(async () => {
+    const s = await import("./schedule.js"), base = 'block : part "Block"\n  body : extrude [rect [100, 100], 100]\nsite : assembly "Site"\n  one : add block\n';
+    PIDE.setCode(base + '  fixed : package ["A", 2027-03-01, 2027-03-05, fastest : 5, slowest : 5]\n'); await new Promise(r => setTimeout(r, 300)); const f1 = s.forecast(PIDE.schedule, 500, 1);
+    PIDE.setCode(base + '  first : package ["A", 2027-03-01, 2027-03-05, fastest : 3, slowest : 10]\n  next : package ["A", 2027-03-08, 2027-03-12, after : [first], fastest : 4, slowest : 9]\n'); await new Promise(r => setTimeout(r, 300));
+    const f2 = s.forecast(PIDE.schedule, 2000, 1), again = s.forecast(PIDE.schedule, 2000, 1); localStorage.removeItem("pide.code.blank");
+    return { fixed: [f1.p10, f1.p90, f1.planned, f1.onTime, f1.assumed], p50: f2.p50, p80: f2.p80, planned: f2.planned, same: again.p80 === f2.p80 && again.onTime === f2.onTime, onTime: f2.onTime, assumed: f2.assumed, iso: s.dayISO(f2.p80) };
+  });
+  ok(spreadOut.fixed[0] === spreadOut.fixed[2] && spreadOut.fixed[1] === spreadOut.fixed[2] && spreadOut.fixed[3] === 1 && spreadOut.fixed[4] === 0 && spreadOut.p50 <= spreadOut.p80 && spreadOut.p80 > spreadOut.planned && spreadOut.same && spreadOut.onTime > 0 && spreadOut.onTime < 1 && spreadOut.assumed === 0,
+    `the plan as a distribution: a package that can only take its planned days always finishes on time; two in a chain given fastest and slowest finish by ${spreadOut.iso} four times in five (P80), on time in ${Math.round(spreadOut.onTime * 100)}%`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {
