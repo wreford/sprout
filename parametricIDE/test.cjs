@@ -1341,8 +1341,59 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(room100.late > 0 && room100.assist && room100.after === 0 && room100.undone === room100.late && room100.redone === 0 && room100.discarded && room100.spot && room100.locked,
     `planning room: the assistant made a ${room100.late}-day-late handover on time, undo and redo moved between the two, Try it discarded cleanly, spotlight and freeze showed`);
   ok(room100.board.crit > 0 && room100.board.off > 0 && room100.board.months > 0 && room100.board.ghost > 0 && room100.board.gauge && room100.gaugeOff && room100.palette > 30 && room100.due && room100.ics,
-    `and the board drew the critical-path line, shaded weekends, months and where work came in; the gauge switched off; the palette has ${room100.palette} actions; the moved due date goes back to Xtrůd; and commitments make a calendar file`);
+    `and the board drew the critical-path line, shaded weekends, months and where work came in; the gauge switched off; the palette has ${room100.palette} actions; the moved due date goes back to Xtrůd; and commitments make a calendar file${room100.board && room100.board.crit > 0 && room100.due && room100.ics ? "" : " " + JSON.stringify(room100)}`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
+
+  // the planning room's engine at its edges: a start-to-finish link gives its predecessor the float Xtrůd gives it; a
+  // loop is named by the work in it; a long chain doesn't run out of stack; a milestone due on a Saturday and met on
+  // the Monday is late; no working days, a long shutdown, a duration that isn't a number and an empty plan give dates,
+  // not NaN; estimates given out of order still draw; free float measures FF links; a plan with no baseline has no
+  // variance; and calendar files fold long lines and keep one UID for a piece of work whose dates move
+  const edges = await page.evaluate(async () => { const C = await import("./plan-core.js"), S = await import("./plan-smart.js"), mon = C.isoDay("2027-03-01"), cal = C.calendar(5, []), out = {};
+    out.sf = C.cpm([{ n: "a", d: 3, l: [] }, { n: "b", d: 5, l: [["a", "SF", 2]] }, { n: "c", d: 20, l: [["b"]] }], [], mon, cal).rows.get("a").float;
+    try { C.cpm([{ n: "w", d: 1, l: [["x"]] }, { n: "x", d: 1, l: [["z"]] }, { n: "y", d: 1, l: [["x"]] }, { n: "z", d: 1, l: [["y"]] }], [], mon, cal); } catch (e) { out.loop = e.message; }
+    out.chain = cal.between(mon, C.cpm(Array.from({ length: 20000 }, (_, i) => ({ n: "t" + i, d: 1, l: i ? [["t" + (i - 1)]] : [] })), [], mon, cal).finish);
+    out.weekend = C.cpm([{ n: "w", d: 5, l: [] }, { n: "m", m: true, due: mon + 5, l: [["w"]] }], [], mon, cal).milestones[0].late;
+    out.week0 = C.calendar(0).works(mon) && !C.calendar(0).works(mon + 5); out.shutdown = C.dayISO(C.calendar(5, Array.from({ length: 900 }, (_, i) => mon + i)).next(mon));
+    out.nan = C.dayISO(C.cpm([{ n: "q", d: "x", l: [] }], [], mon, cal).finish); out.empty = C.cpm([], [], mon, cal).finish === mon;
+    out.tri = Number.isFinite(C.chances([{ n: "a", d: 5, f: 8, s: 3, l: [] }], [], mon, cal, 50).p80);
+    const ff = [{ n: "a", d: 3, l: [] }, { n: "b", d: 5, l: [["a", "FF", 0]] }]; out.ff = S.freeFloat(ff, C.cpm(ff, [], mon, cal).rows, cal, "a");
+    out.variance = S.variance({ acts: [{ n: "a", d: 3, l: [] }] }, C.cpm([{ n: "a", d: 3, l: [] }], [], mon, cal), cal).finish;
+    const one = es => S.ics("A long title for a warehouse in the north end of town, phase two of three", [{ n: "erect-steel", c: "ironworkers", es, ef: es + 9, note: "x".repeat(150) }]), t = one(mon), uid = x => /UID:(.*)/.exec(x)[1];
+    out.ics = t.split("\r\n").every(l => new TextEncoder().encode(l).length <= 75) && /\r\n /.test(t) && uid(t) === uid(one(mon + 7));
+    return out; });
+  ok(edges.sf === 2 && edges.loop === "x waits for itself (a loop through x → z → y → x)" && edges.chain === 19999 && edges.weekend === 1 && edges.week0 && edges.shutdown === "2029-08-17" && edges.nan === "2027-03-01" && edges.empty && edges.tri && edges.ff === 2 && edges.variance === 0 && edges.ics,
+    `planning room's engine at its edges: start-to-finish float, loops named, a 20,000-piece chain, weekend due dates, empty and broken calendars, free float on FF links, folded calendar files ${JSON.stringify(edges)}`);
+
+  // a phone throws a sticky note onto the wall: a few words, days, its own trade, after a piece of work already there;
+  // the room makes it a piece of work, the phone shows it as a note in its trade's colour, and it moves a week later.
+  // Notes that aren't right (no words, a later version, days that aren't a number, a trade not in the plan, after
+  // something not on the wall) are ignored, and one sent twice (a resend over a flaky link) is added once. Messages a
+  // phone sends with the wrong shapes change nothing
+  { const nctx = await browser.newContext({ viewport: { width: 390, height: 844 } }); await nctx.route("https://ntfy.sh/**", r => r.fulfill({ status: 200, contentType: "application/x-ndjson", body: "" }));
+    const room = await nctx.newPage(); room.on("pageerror", e => pageErrors.push("planning room (notes): " + e.message)); await room.setViewportSize({ width: 1440, height: 900 });
+    await room.goto(BASE + "plan.html#demo"); await room.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 15000 }); const code = await room.evaluate(() => TASKIAP.host.code);
+    const ph = await nctx.newPage(); ph.on("pageerror", e => pageErrors.push("planning phone (notes): " + e.message));
+    await ph.goto(BASE + "plan.html#room=" + code); await ph.fill("#pName", "Noa"); await ph.click("#pGo"); await ph.waitForSelector('[data-crew="ironworkers"]', { timeout: 8000 }); await ph.click('[data-crew="ironworkers"]');
+    await room.evaluate(() => TASKIAP.nextRound()); await ph.waitForSelector("[data-p=nopen]", { timeout: 8000 });
+    await ph.click("[data-p=nopen]"); await ph.fill("#nText", "Weld the canopy brackets"); await ph.click('[data-p=ndays][data-v="4"]'); await ph.click('[data-p=nafter][data-n="erect-steel"]'); await ph.click("[data-p=nsend]");
+    await room.waitForFunction(() => TASKIAP.host.packet.acts.some(a => a.sticky), null, { timeout: 8000 });
+    const note = await room.evaluate(() => { const a = TASKIAP.host.packet.acts.find(x => x.sticky), w = TASKIAP.work(); return { n: a.n, t: a.t, d: a.d, c: a.c, after: a.l.map(x => x[0]).join(), es: w.rows.get(a.n).es, steel: w.rows.get("erect-steel").ef }; });
+    await ph.waitForFunction(n => document.querySelector(`.act.note [data-p=detail][data-a="${n}"]`) && !document.querySelector(".act.note.pending"), note.n, { timeout: 8000 });
+    const simple = await ph.evaluate(n => !document.querySelector(`[data-p=week][data-a="${n}"]`) && !!document.querySelector(`[data-p=days][data-a="${n}"]`), note.n);   // a note shows its days; the rest is a tap deeper
+    await ph.click(`[data-p=detail][data-a="${note.n}"]`);
+    const card = await ph.evaluate(() => { const c = [...document.querySelectorAll(".act.note")].find(x => /Weld the canopy brackets/.test(x.innerText)); return c && { tc: c.style.getPropertyValue("--tc"), live: !!document.querySelector(".conn.live") }; });
+    await ph.click(`[data-p=week][data-a="${note.n}"][data-v="1"]`); await room.waitForTimeout(500); const later = await room.evaluate(n => TASKIAP.work().rows.get(n).es, note.n);
+    const before = await room.evaluate(() => TASKIAP.host.packet.acts.length);
+    await ph.evaluate(() => { const s = TASKIAP.phone.send; for (const m of [{ text: "", days: 3 }, { v: 2, text: "later kind", days: 3 }, { text: "x", days: "many" }, { text: "x", days: 2, crew: "pirates" }, { text: "x", days: 2, after: "nowhere" }, { text: "x", days: 2, id: "a" }, { text: "x", days: 2, id: null }, { text: "Once only", days: 2, id: "once1" }, { text: "Once only", days: 2, id: "once1" }]) s({ t: "note", v: 1, id: "bad" + Math.random().toString(36).slice(2, 8), ...m });
+      s({ t: "set", act: "erect-steel", days: "abc" }); s({ t: "set", act: "cure", needs: "cure" }); s({ t: "checkin", v: "x" }); s({ t: "pick", crew: "<b>no such trade</b>" }); s({ t: "constraint", act: "cure", what: "   " }); });
+    await room.waitForTimeout(600);
+    const after = await room.evaluate(() => ({ added: TASKIAP.host.packet.acts.filter(a => a.sticky).map(a => a.t), steel: (TASKIAP.host.acts["erect-steel"] || {}).days, cure: TASKIAP.host.acts.cure || null, crew: Object.values(TASKIAP.host.players)[0].crew, checkin: Object.keys(TASKIAP.host.checkin).length }));
+    ok(note.t === "Weld the canopy brackets" && note.d === 4 && note.c === "ironworkers" && note.after === "erect-steel" && note.es > note.steel && card && card.tc && card.live && simple && later > note.es,
+      `planning room: a phone's sticky note went on the wall as ${note.n} (4 days, ironworkers, after erect-steel), showed as a note in its trade's colour with its details a tap deeper, and moved a week later (${note.es} → ${later})`);
+    ok(await room.evaluate(n => TASKIAP.host.packet.acts.length, null) - before === 1 && after.added.join() === "Weld the canopy brackets,Once only" && after.steel == null && !after.cure && after.crew === "ironworkers" && !after.checkin,
+      `and notes that weren't right were ignored, one sent twice was added once, and messages of the wrong shape changed nothing ${JSON.stringify(after)}`);
+    await nctx.close(); }
 
   // the room's screen in blocks: the layout rules (plan-layout.js), then the room drawn under a few of them
   await page.goto(BASE + "plan.html#demo"); await page.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 15000 });

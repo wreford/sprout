@@ -129,7 +129,7 @@ function approver(owner, amount) { const by = new Map((H.packet.authorities || [
 // a piece of work's added crew time, at its crew's rate
 function addedCost(a) { const s = H.acts[a.n] || {}, rate = (H.packet.crews || {})[a.c] && H.packet.crews[a.c].rate; if (!rate || s.crewSize == null || !a.k) return 0; return Math.max(0, (s.crewSize * (s.days ?? a.d) - a.k * a.d) * 8 * rate); }
 // the schedule a phone needs, sent once (and again only when it changes, as when a due date moves)
-const phonePacket = () => { const p = H.packet; return { acts: p.acts.map(a => ({ n: a.n, a: a.a, d: a.d, f: a.f, s: a.s, c: a.c, k: a.k, l: a.l, m: a.m, due: a.due, i: a.i, o: a.o })), gates: p.gates, start: p.start, week: p.week, holidays: p.holidays }; };
+const phonePacket = () => { const p = H.packet; return { acts: p.acts.map(a => ({ n: a.n, a: a.a, d: a.d, f: a.f, s: a.s, c: a.c, k: a.k, l: a.l, m: a.m, due: a.due, i: a.i, o: a.o, ...(a.t ? { t: a.t } : {}), ...(a.sticky ? { st: a.sticky.id } : {}) })), gates: p.gates, start: p.start, week: p.week, holidays: p.holidays }; };
 function sendPacketAll() { H.pv = (H.pv || 0) + 1; const m = { t: "packet", pv: H.pv, packet: phonePacket() }; bc && bc.postMessage({ to: "all", ...m }); for (const x of rtc.values()) if (x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify(m)); relayPost({ to: "all", ...m }); }
 function publicState() {
   const w = work(), rows = {}; if (w.rows) for (const [n, r] of w.rows) rows[n] = [r.es, r.ef, r.float, r.critical ? 1 : 0, r.d];   // compact: the phones unpack it
@@ -146,6 +146,22 @@ let bT; function broadcast() { clearTimeout(bT); bT = setTimeout(() => { const s
 let liveT; function live() { clearTimeout(liveT); liveT = setTimeout(() => { if (H.packet.doc && H.packet.doc !== "demo") store.set("pide.planlive", { ...resultForXtrud(), live: true, round: H.round }); }, 400); }
 function sendTo(pid, m) { bc && bc.postMessage({ ...m, to: pid }); for (const x of rtc.values()) if (x.pid === pid && x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify(m)); if (relayPeers.has(pid)) relayPost({ ...m, to: pid }); }
 const EDITS = new Set(["set", "constraint", "clear", "promise"]);
+// A sticky note thrown onto the wall from a phone: { t: "note", v: 1, id, text, days, crew, after }. It becomes a piece
+// of work like any other, named from its words, with the words kept to show. v is the note's version: a later kind of
+// note this room can't read is ignored rather than guessed at (and a room older than notes ignores them all). The id is
+// the phone's own, so a note sent again over a flaky link is added once
+function addNote(m, pid) {
+  if (m.v !== 1) return false;
+  const text = txt(m.text, 60), days = num(m.days), id = typeof m.id === "string" && /^[\w-]{4,24}$/.test(m.id) ? m.id : null, P = H.players[pid];
+  if (!text || days == null || !id || H.packet.acts.some(a => a.sticky && a.sticky.id === id) || H.packet.acts.filter(a => a.sticky).length >= 300) return false;
+  const crews = new Set(H.packet.acts.map(crewOf)), mine = P.crew && P.crew !== WATCH ? P.crew : GC, crew = m.crew == null || m.crew === "" ? mine : txt(m.crew, 60);
+  if (!crews.has(crew) && crew !== GC) return false;   // a trade in this plan (or the general contractor)
+  const names = new Set([...H.packet.acts.map(a => a.n), ...(H.packet.gates || []).map(g => g.n)]); if (m.after != null && m.after !== "" && !names.has(m.after)) return false;
+  const stem = text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/, "") || "note"; let n = stem, k = 2; while (names.has(n)) n = stem + "-" + k++;
+  H.packet.acts.push({ n, t: text, a: "", d: Math.max(1, Math.min(999, Math.round(days))), f: null, s: null, c: crew === GC ? "" : crew, k: 0, l: m.after ? [[m.after, "FS", 0]] : [], m: false, due: null, es: null, ef: null, nb: null, done: false, i: 0, o: null, sticky: { id, by: P.name, at: Date.now() } });
+  H.log.push([Date.now(), P.name, "note", n, `a note on the wall: ${text}, ${Math.round(days)} days${m.after ? `, after ${m.after}` : ""}`]); H.moved = { n, at: Date.now() };
+  sendPacketAll(); return true;
+}
 // what a phone asks for. The host checks it (a loop in the links is refused) and everyone sees the result
 // Anything a phone sends is checked here before it touches the room: a phone is someone else's device on a network
 // the host doesn't control, so a number that isn't a number, a name a page long or a list that isn't a list is
@@ -162,6 +178,7 @@ function hostGot(m, via) {
     // a phone saying hello again (back from sleep, or reconnected) gets the room as it is now, even when nothing changed
     lastSent = ""; }
   else if (!P[pid]) return sendTo(pid, { t: "who" });
+  else if (m.t === "note") { if (H.paused || H.locked) { sendTo(pid, { t: "nope", text: H.paused ? "The room is paused" : "Edits are frozen while the room talks it through" }); return; } if (!addNote(m, pid)) return; }
   else if (EDITS.has(m.t) && (H.paused || H.locked)) { sendTo(pid, { t: "nope", text: H.paused ? "The room is paused" : "Edits are frozen while the room talks it through" }); return; }
   else if (m.t === "pick") { const c = txt(m.crew, 60), known = c === WATCH || H.packet.acts.some(a => crewOf(a) === c); if (c && !known) return; P[pid].crew = c || null; P[pid].ready = false; }   // only a trade in this plan
   else if (m.t === "ready") { P[pid].ready = !!m.on; readyCheck(); }
@@ -173,31 +190,36 @@ function hostGot(m, via) {
   else if (m.t === "kept" && H.lookback) { if (!H.lookback.list.some(x => x.n === m.act)) return; H.lookback.answers[m.act] = { kept: !!m.kept, why: txt(m.why, 60), by: P[pid].name }; }   // only work on the review's list
   else if (act) {
     const a = H.acts[act.n] = H.acts[act.n] || {}, was = JSON.stringify(a), before = JSON.stringify(H.acts);
+    const undoTry = () => { if (was === "{}") delete H.acts[act.n]; else H.acts[act.n] = JSON.parse(was); };   // a refused change leaves no empty entry behind
     if (m.t === "set") {
-      if ((m.needs != null && !Array.isArray(m.needs)) || (m.overlap != null && typeof m.overlap !== "object")) { H.acts[act.n] = JSON.parse(was); return; }
+      if ((m.needs != null && !Array.isArray(m.needs)) || (m.overlap != null && typeof m.overlap !== "object")) { undoTry(); return; }
       const days = num(m.days), crew = num(m.crewSize);
       if (days != null) a.days = Math.max(act.m ? 0 : 1, Math.min(999, Math.round(days)));
       if (crew != null) a.crewSize = Math.max(1, Math.min(200, Math.round(crew)));
       if (m.why != null) a.daysWhy = txt(m.why, 60);
+      if ("notBefore" in m) { const nb = num(m.notBefore); if (nb == null || nb <= H.packet.start) delete a.notBefore; else a.notBefore = Math.min(H.packet.start + 3660, Math.round(nb));
+        // moved back to where the work before it would start it anyway, it no longer holds anything: let it go, so the
+        // phone's "a week earlier" isn't offered for a move that can't happen
+        if (a.notBefore != null) { const keep = a.notBefore; delete a.notBefore; const w0 = work(), r0 = w0.rows && w0.rows.get(act.n); if (!r0 || r0.es < keep) a.notBefore = keep; } }
       if (m.overlap && typeof m.overlap === "object") { a.overlap = { ...(a.overlap || {}) }; for (const [k, v] of Object.entries(m.overlap)) { if (v == null) delete a.overlap[k]; else if (num(v) != null) a.overlap[k] = Math.max(0, Math.min(999, Math.round(num(v)))); } }
       // what it waits for: names in this plan (work or gates), each once, never itself
       if (Array.isArray(m.needs)) { const known = new Set([...H.packet.acts.map(x => x.n), ...(H.packet.gates || []).map(g => g.n)]); a.needs = [...new Set(m.needs.filter(n => typeof n === "string" && n !== act.n && known.has(n)))]; }
-      if (m.needs || m.overlap) { const w = work(); if (w.error) { H.acts[act.n] = JSON.parse(was); sendTo(pid, { t: "nope", text: "That would make a loop: " + w.error }); return; } }
+      if (m.needs || m.overlap) { const w = work(); if (w.error) { undoTry(); sendTo(pid, { t: "nope", text: "That would make a loop: " + w.error }); return; } }
       a.by = pid; H.moved = { n: act.n, at: Date.now() };
-    } else if (m.t === "constraint") { const what = txt(m.what, 120); if (!what || (a.constraints || []).length >= 40) { H.acts[act.n] = JSON.parse(was); return; }   // a blank one, or a phone stuck sending, adds nothing
+    } else if (m.t === "constraint") { const what = txt(m.what, 120); if (!what || (a.constraints || []).length >= 40) { undoTry(); return; }   // a blank one, or a phone stuck sending, adds nothing
       const by = num(m.by); (a.constraints = a.constraints || []).push({ id: rid(), what, kind: KINDS.includes(m.kind) ? m.kind : "", owner: txt(m.owner, 60), by: by == null ? null : Math.round(by), from: P[pid].name }); a.by = a.by || pid; }
-    else if (m.t === "clear") { const c = (a.constraints || []).find(x => x.id === m.id); if (!c) { H.acts[act.n] = JSON.parse(was); return; } c.cleared = !c.cleared; c.clearedBy = P[pid].name; }
+    else if (m.t === "clear") { const c = (a.constraints || []).find(x => x.id === m.id); if (!c) { undoTry(); return; } c.cleared = !c.cleared; c.clearedBy = P[pid].name; }
     else if (m.t === "promise") { a.promise = m.yes === null ? null : !!m.yes; a.why = txt(m.why, 80); a.promisedBy = P[pid].name; }
-    else { H.acts[act.n] = JSON.parse(was); return; }   // a kind of message this room doesn't know changes nothing (and isn't logged as a change)
+    else { undoTry(); return; }   // a kind of message this room doesn't know changes nothing (and isn't logged as a change)
     pushUndo(before); H.pulse = { crew: P[pid].crew, at: Date.now() };
     // the log says what the room stored, not what the phone sent (a 2.7-day duration, an unknown name in a list)
-    const c = (a.constraints || [])[(a.constraints || []).length - 1] || {}, said = m.t === "set" ? { t: "set", days: m.days != null ? a.days : null, crewSize: m.crewSize != null ? a.crewSize : null, why: m.why != null ? a.daysWhy : null, needs: m.needs ? a.needs : null, overlap: m.overlap ? Object.fromEntries(Object.keys(m.overlap).map(k => [k, a.overlap[k] ?? null])) : null }
+    const c = (a.constraints || [])[(a.constraints || []).length - 1] || {}, said = m.t === "set" ? { t: "set", days: m.days != null ? a.days : null, crewSize: m.crewSize != null ? a.crewSize : null, why: m.why != null ? a.daysWhy : null, needs: m.needs ? a.needs : null, moved: "notBefore" in m ? (a.notBefore ?? "back") : null, overlap: m.overlap ? Object.fromEntries(Object.keys(m.overlap).map(k => [k, a.overlap[k] ?? null])) : null }
       : m.t === "constraint" ? { t: m.t, kind: c.kind, what: c.what } : m.t === "promise" ? { t: m.t, yes: a.promise, why: a.why } : { t: m.t };
     H.log.push([Date.now(), P[pid].name, m.t, act.n, describe(said)]); H.history.push([Date.now(), JSON.stringify(H.acts)]); if (H.history.length > 400) H.history.shift();
   }
   save(); renderHost(); broadcast();
 }
-const describe = m => m.t === "set" ? [m.days != null ? `${m.days} days` : "", m.crewSize != null ? `${m.crewSize} people` : "", m.why ? `because: ${m.why}` : "", m.needs ? `waits for ${m.needs.join(", ") || "nothing"}` : "", m.overlap ? `overlap ${Object.entries(m.overlap).map(([k, v]) => v == null ? `none with ${k}` : `${v} days into ${k}`).join(", ")}` : ""].filter(Boolean).join(", ")
+const describe = m => m.t === "set" ? [m.days != null ? `${m.days} days` : "", m.crewSize != null ? `${m.crewSize} people` : "", m.why ? `because: ${m.why}` : "", m.moved ? (m.moved === "back" ? "back to its first start" : `starts no sooner than ${dayShort(m.moved)}`) : "", m.needs ? `waits for ${m.needs.join(", ") || "nothing"}` : "", m.overlap ? `overlap ${Object.entries(m.overlap).map(([k, v]) => v == null ? `none with ${k}` : `${v} days into ${k}`).join(", ")}` : ""].filter(Boolean).join(", ")
   : m.t === "constraint" ? `${m.kind}: ${m.what}` : m.t === "promise" ? (m.yes === true ? "committed" : m.yes === false ? `not committed${m.why ? ": " + m.why : ""}` : "cleared the answer") : m.t === "clear" ? "cleared a constraint" : m.t;
 function pushUndo(before) { H.undo.push(before); if (H.undo.length > 60) H.undo.shift(); H.redo = []; }
 // everyone ready: a chime and a flash, and the next round on its own when auto-advance is on
@@ -721,6 +743,7 @@ function phoneTimers() {
   setInterval(() => { const el = $(".ptimer"), S = me.state; if (!el) return; if (S && S.timer) { const left = S.timer - Date.now(); el.textContent = mmss(left); el.classList.toggle("low", left <= 30000); } else el.textContent = ""; }, 500);
   setInterval(() => {
     if (document.visibilityState !== "visible" || !me.send || me.removed) return; const now = Date.now();
+    if (me.sentNotes && me.sentNotes.some(x => now - x.at > 20000)) phoneDraw();   // a note the room hasn't taken offers to go again
     if (!navigator.onLine) { setLink("offline"); return; }
     if (now - me.heard > 8000 && now - me.pinged > 8000) { me.pinged = now; me.send({ t: "ping" }); }
     // nothing for 20 seconds, pings and all: the link is down, whatever the transport thinks
@@ -791,7 +814,8 @@ const okState = s => s && typeof s === "object" && typeof s.round === "string" &
 function phoneGot(m) {
   if (!m || typeof m !== "object" || me.removed) return; heard();
   if (m.t === "pong") return;
-  if (m.t === "packet") { if (!m.packet || !Array.isArray(m.packet.acts)) return; m.packet.gates = m.packet.gates || []; me.packet = m.packet; me.pv = m.pv; if (me.state) { me.state.packet = me.packet; renderPhone(); } return; }
+  if (m.t === "packet") { if (!m.packet || !Array.isArray(m.packet.acts)) return; m.packet.gates = m.packet.gates || [];
+    if (me.sentNotes && me.sentNotes.length) { const on = new Set(m.packet.acts.map(a => a.st).filter(Boolean)); me.sentNotes = me.sentNotes.filter(x => !on.has(x.id)); } me.packet = m.packet; me.pv = m.pv; if (me.state) { me.state.packet = me.packet; renderPhone(); } return; }
   if (m.t === "state") {
     if (!okState(m.s)) return;
     if (!me.packet || m.s.pv !== me.pv) { if (!me.asked || Date.now() - me.asked > 1500) { me.asked = Date.now(); me.send && me.send({ t: "packet?" }); } if (!me.packet) return; }
@@ -832,6 +856,8 @@ function overlay(S) { if (!S || !me.pending) return; const now = Date.now();
     for (const k of PEND) if (k in p && (room[k] ?? null) === p[k]) delete p[k];
     if (now - p.at > 6000 || !PEND.some(k => k in p)) { delete me.pending[n]; continue; }
     const o = S.acts[n] = { ...room }; for (const k of PEND) if (k in p) o[k] = p[k]; } }
+// a note goes the way every change goes (queued while the link is down); small, and versioned so an older room ignores it
+const sendNote = x => me.send && me.send({ t: "note", v: 1, id: x.id, text: x.text, days: x.days, crew: x.crew, after: x.after || null });
 const send = m => { if (!me.send) return; me.send(m); if (["set", "constraint", "promise", "clear"].includes(m.t)) buzz(12);
   if (m.act && (m.t === "set" || m.t === "promise") && me.state) { const p = (me.pending = me.pending || {})[m.act] = { ...((me.pending || {})[m.act] || {}), at: Date.now() };
     if (m.t === "set") { if (m.days != null) p.days = m.days; if (m.crewSize != null) p.crewSize = m.crewSize; } else p.promise = m.yes;
@@ -875,10 +901,11 @@ function renderPhone() {
     const mineNames = new Set(mine.map(a => a.n)), waiting = S.packet.acts.filter(a => !mineNames.has(a.n) && ((S.acts[a.n] || {}).needs || a.l.map(x => x[0])).some(x => mineNames.has(x)));
     body = (S.holders.includes(P.crew) && round !== "promise" ? `<div class="holdbanner">Your work is on the critical path.</div>` : "") +
       `<h2>${round === "pull" ? "Pull" : round === "plan" ? "Dates" : "Commit"}</h2><p class="say">${round === "pull" ? "Latest work first." : round === "plan" ? "Fewer days means a bigger crew." : "Commit only to what the crew can do. Swipe a card right to commit, left for not yet."}</p>` + miniTimeline(S, mine) +
+      (round === "pull" || round === "plan" ? noteBox(S, P) + sendingNotes(S) : "") +
       (mine.length > 8 ? `<input type="text" id="pFilter" placeholder="Find your work" aria-label="Find your work" enterkeyhint="search" autocomplete="off" value="${esc(me.filter || "")}">` : "") +
       (order.filter(a => !q || a.n.toLowerCase().includes(q)).map(a => actCard(S, a, rows[a.n] || {}, round)).join("") || `<p class="muted">No work for this trade.</p>`) +
       (toClear.length ? `<h3 class="sub">Constraints you own</h3>${toClear.map(c => `<div class="act clear"><h3>${esc(c.what)}</h3><div class="meta">${esc(c.kind)} · holding ${esc(c.n)}${c.by != null ? ` · by ${dayShort(c.by)} (${rel(c.by)})` : ""} · raised by ${esc(c.from)}</div><button class="btn" data-p="clear" data-a="${esc(c.n)}" data-id="${c.id}">Cleared</button></div>`).join("")}` : "") +
-      (waiting.length ? `<h3 class="sub">Work after yours</h3><div class="chips">${waiting.map(a => `<span class="chip">${esc(a.n)} <small class="muted">${esc(crewOf(a))}</small></span>`).join("")}</div>` : "") +
+      (waiting.length ? `<h3 class="sub">Work after yours</h3><div class="chips">${waiting.map(a => `<span class="chip">${esc(a.t || a.n)} <small class="muted">${esc(crewOf(a))}</small></span>`).join("")}</div>` : "") +
       (me.notes.length ? `<h3 class="sub">Changes to your work</h3>${me.notes.map(l => `<p class="note">${esc(l[1])} · ${esc(l[3])}: ${esc(l[4] || l[2])}</p>`).join("")}` : "");
   }
   const poll = S && S.poll && S.poll.open && P ? `<div class="pollp"><b>${esc(S.poll.q)}</b><div class="prom"><button class="yes${S.poll.mine[me.pid] === true ? " on" : ""}" aria-pressed="${S.poll.mine[me.pid] === true}" data-p="vote" data-v="1">Yes</button><button class="no${S.poll.mine[me.pid] === false ? " on" : ""}" aria-pressed="${S.poll.mine[me.pid] === false}" data-p="vote" data-v="0">No</button></div></div>` : "";
@@ -890,23 +917,56 @@ function renderPhone() {
   for (const [id, [v, at]] of Object.entries(typed)) { const el = document.getElementById(id); if (el) { el.value = v; if (id === keep) { el.focus(); try { el.setSelectionRange(at, at); } catch (e) {} } } }
   if (keep && document.getElementById(keep) && !typed[keep]) document.getElementById(keep).focus(); scrollTo(0, scroll);
 }
+// ---- sticky notes from a phone: a few words, days, a trade, and what it comes after, thrown onto the wall
+// each trade's colour, in the order the trades are listed, so a trade's notes look alike on every phone
+const tradeColour = (S, c) => { const list = [...new Set(S.packet.acts.map(crewOf))]; return COLOURS[Math.max(0, list.indexOf(c)) % COLOURS.length]; };
+// what a piece of work is called on the phone: a note's own words, or the work's name
+const label = (S, n) => { const q = S.packet.acts.find(x => x.n === n); return (q && q.t) || n; };
+function noteBox(S, P) {
+  const N = me.note; if (!N) return `<button class="btn main big notebtn" data-p="nopen">+ Add a note</button>`;
+  const crews = [...new Set(S.packet.acts.map(crewOf))], rows = S.cpm.rows || {}, crew = N.crew || P.crew;
+  // what it might come after, kept short: the notes on the wall, newest first, then this trade's own work, latest first
+  const notes = S.packet.acts.filter(a => a.st).reverse(), own = S.packet.acts.filter(a => crewOf(a) === crew && !a.st).sort((a, b) => ((rows[b.n] || {}).ef || 0) - ((rows[a.n] || {}).ef || 0));
+  const after = [...new Set([...(N.after ? [N.after] : []), ...[...notes, ...own].map(a => a.n)])].slice(0, 10);
+  return `<div class="noteform" role="group" aria-label="A new note" style="--tc:${tradeColour(S, crew)}"><label class="sr" for="nText">What's the work?</label>
+    <input type="text" id="nText" maxlength="60" placeholder="A few words: pour footings, area B" enterkeyhint="done" autocomplete="off" autocapitalize="sentences">
+    <div class="meta">Days</div><div class="step"><button data-p="ndays" data-v="${N.days - 1}" aria-label="One day less"${N.days <= 1 ? " disabled" : ""}>−</button><b>${N.days}d</b><button data-p="ndays" data-v="${N.days + 1}" aria-label="One day more"${N.days >= 999 ? " disabled" : ""}>+</button></div>
+    <div class="meta">Trade</div><div class="chips">${crews.map(c => `<button class="chip${c === crew ? " on" : ""}" aria-pressed="${c === crew}" data-p="ncrew" data-n="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <div class="meta">After</div><div class="chips"><button class="chip${!N.after ? " on" : ""}" aria-pressed="${!N.after}" data-p="nafter" data-n="">nothing</button>${after.map(n => `<button class="chip${N.after === n ? " on" : ""}" aria-pressed="${N.after === n}" data-p="nafter" data-n="${esc(n)}">${esc(label(S, n))}</button>`).join("")}</div>
+    <div class="row notego"><button class="btn main big" data-p="nsend">Put it on the wall</button><button class="btn big" data-p="nclose">Cancel</button></div></div>`;
+}
+// notes sent and not yet on the wall: "sending" while the link is down; after twenty seconds on a live link, the room
+// didn't take it (an older room, or a paused one), and it can be sent again (the same note: added once) or dropped
+function sendingNotes(S) {
+  return (me.sentNotes || []).map(x => { const stuck = me.link === "live" && Date.now() - x.at > 20000;
+    return `<div class="act note pending" style="--tc:${tradeColour(S, x.crew)}"><h3>${esc(x.text)}</h3><div class="meta">${x.days} days${x.after ? ` · after ${esc(label(S, x.after))}` : ""} · ${stuck ? "the room hasn't taken it" : me.link === "live" ? "sending…" : "waiting for the link"}</div>${stuck ? `<div class="row"><button class="btn" data-p="nresend" data-n="${x.id}">Send again</button><button class="btn" data-p="ndrop" data-n="${x.id}">Drop it</button></div>` : ""}</div>`; }).join(""); }
 function actCard(S, a, r, round) {
   const s = S.acts[a.n] || {}, days = s.days ?? a.d, needs = s.needs || a.l.map(x => x[0]), ov = s.overlap || {}, open = me.open[a.n], cons = s.constraints || [];
   const dates = r.es ? `${dayShort(r.es)} to ${dayShort(r.ef)}${r.float > 0 ? ` · float ${r.float}` : " · critical"}` : "";
-  let h = `<div class="act${r.critical ? " crit" : ""}${S.spotlight === a.n ? " spotlit" : ""}"${round === "promise" && !a.m ? ` data-swipe="${esc(a.n)}"` : ""}><h3>${esc(a.n)}</h3><div class="meta">${esc(a.a)}${a.m ? " · milestone" : ""}${a.o ? ` · owned by ${esc(a.o)}` : ""} · ${dates}</div>`;
+  const sticky = (round === "pull" || round === "plan") && !a.m, det = !sticky || !!(me.detail && me.detail[a.n]);
+  const title = sticky ? `<h3><button class="cardhead" data-p="detail" data-a="${esc(a.n)}" aria-expanded="${det}">${esc(a.t || a.n)}<span class="chev" aria-hidden="true">${det ? "▴" : "▾"}</span></button></h3>` : `<h3>${esc(a.t || a.n)}</h3>`;
+  let h = `<div class="act${sticky ? " note" : ""}${det && sticky ? " open" : ""}${r.critical ? " crit" : ""}${S.spotlight === a.n ? " spotlit" : ""}"${sticky ? ` style="--tc:${tradeColour(S, crewOf(a))}"` : ""}${round === "promise" && !a.m ? ` data-swipe="${esc(a.n)}"` : ""}>${title}${a.t && det ? `<div class="meta">${esc(a.n)}</div>` : ""}`;
+  h += `<div class="meta">${[esc(a.a), a.m ? "milestone" : "", a.o ? `owned by ${esc(a.o)}` : "", dates].filter(Boolean).join(" · ")}</div>`;   // a note has no area: no stray dot before its dates
+  if (sticky && det && r.es) h += `<div class="moves"><button class="btn" data-p="week" data-a="${esc(a.n)}" data-v="-1"${s.notBefore == null ? ` disabled title="It starts as soon as the work before it lets it"` : ""} aria-label="A week earlier for ${esc(a.t || a.n)}">◀ A week earlier</button><button class="btn" data-p="week" data-a="${esc(a.n)}" data-v="1" aria-label="A week later for ${esc(a.t || a.n)}">A week later ▶</button></div>`;
   if (round === "pull") {
     if (!a.m) h += `<div class="step"><button data-p="days" data-a="${esc(a.n)}" data-v="${days - 1}" aria-label="One day less for ${esc(a.n)}"${days <= 1 ? " disabled" : ""}>−</button><b>${days}d</b><button data-p="days" data-a="${esc(a.n)}" data-v="${days + 1}" aria-label="One day more for ${esc(a.n)}"${days >= 999 ? " disabled" : ""}>+</button><small>${a.f != null ? `fastest ${a.f}, slowest ${a.s}` : "working days"}</small></div>`;
+    if (!det) { const open = cons.filter(c => !c.cleared).length;
+      h += `<div class="sum">${needs.length ? `after ${needs.map(n => esc(label(S, n))).join(", ")}` : "waits for nothing"}${open ? ` · <b>${open} in the way</b>` : ""}</div>`; }
+    else {
     if (!a.m && s.days != null && s.days !== a.d) h += `<div class="chips why">${WHY_DAYS.map(w => `<button class="chip${s.daysWhy === w ? " on" : ""}" data-p="dayswhy" data-a="${esc(a.n)}" data-n="${w}">${w}</button>`).join("")}</div>`;
     const pdays = n => { const q = S.packet.acts.find(x => x.n === n); return q ? ((S.acts[n] || {}).days ?? q.d) : 0; };
-    h += `<div class="meta">Waits for</div><div class="chips">${needs.map(n => `<span class="chipgrp"><button class="chip on" data-p="unneed" data-a="${esc(a.n)}" data-n="${esc(n)}" title="It doesn't wait for this" aria-label="${esc(a.n)} doesn't wait for ${esc(n)}">${esc(n)}${ov[n] != null ? ` · ${ov[n]}d in` : ""} ✕</button>${pdays(n) > 1 ? `<button class="chip half${ov[n] != null ? " on" : ""}" data-p="half" data-a="${esc(a.n)}" data-n="${esc(n)}" data-v="${Math.floor(pdays(n) / 2)}" title="Start when it's half done, not when it's finished">½</button>` : ""}</span>`).join("") || `<span class="muted">nothing</span>`}<button class="chip" data-p="open" data-a="${esc(a.n)}" data-w="needs" aria-expanded="${open === "needs"}">+ add</button></div>`;
-    if (open === "needs") h += `<div class="chips">${canWaitFor(S, a.n).filter(n => !needs.includes(n)).map(n => `<button class="chip" data-p="need" data-a="${esc(a.n)}" data-n="${esc(n)}">${esc(n)}</button>`).join("")}</div>`;
+    h += `<div class="meta">Waits for</div><div class="chips">${needs.map(n => `<span class="chipgrp"><button class="chip on" data-p="unneed" data-a="${esc(a.n)}" data-n="${esc(n)}" title="It doesn't wait for this" aria-label="${esc(a.n)} doesn't wait for ${esc(label(S, n))}">${esc(label(S, n))}${ov[n] != null ? ` · ${ov[n]}d in` : ""} ✕</button>${pdays(n) > 1 ? `<button class="chip half${ov[n] != null ? " on" : ""}" data-p="half" data-a="${esc(a.n)}" data-n="${esc(n)}" data-v="${Math.floor(pdays(n) / 2)}" title="Start when it's half done, not when it's finished">½</button>` : ""}</span>`).join("") || `<span class="muted">nothing</span>`}<button class="chip" data-p="open" data-a="${esc(a.n)}" data-w="needs" aria-expanded="${open === "needs" || open === "needs+"}">+ add</button></div>`;
+    if (open === "needs" || open === "needs+") { const rows = S.cpm.rows || {}, end = n => (rows[n] || {}).ef ?? -Infinity, all = canWaitFor(S, a.n).filter(n => !needs.includes(n));
+      const before = all.filter(n => end(n) <= (r.es ?? Infinity)).sort((x, y) => end(y) - end(x)), rest = all.filter(n => !before.includes(n)), list = open === "needs+" ? [...before, ...rest] : before.slice(0, 8);
+      h += `<div class="chips">${list.map(n => `<button class="chip" data-p="need" data-a="${esc(a.n)}" data-n="${esc(n)}">${esc(label(S, n))}</button>`).join("")}${open === "needs" && list.length < all.length ? `<button class="chip" data-p="open" data-a="${esc(a.n)}" data-w="needs+">More…</button>` : ""}</div>`; }
     h += `<div class="meta">In the way</div><div class="chips">${cons.map(c => `<button class="chip warn${c.cleared ? "" : " on"}" data-p="clear" data-a="${esc(a.n)}" data-id="${c.id}" title="Tap when it's cleared">${esc(c.kind ? c.kind + ": " : "")}${esc(c.what)}${c.by != null ? ` · ${rel(c.by)}` : ""}${c.cleared ? " (cleared)" : ""}</button>`).join("")}<button class="chip" data-p="open" data-a="${esc(a.n)}" data-w="block" aria-expanded="${!!(open && open.startsWith("block"))}">+ something in the way</button></div>`;
     if (open && open.startsWith("block")) { const [, kind = "", when = "0"] = open.split(":");
       h += `<div class="chips">${KINDS.map(k => `<button class="chip${k === kind ? " on" : ""}" data-p="open" data-a="${esc(a.n)}" data-w="block:${k}:${when}">${k}</button>`).join("")}</div>${kind ? `<input type="text" id="cWhat-${esc(a.n)}" placeholder="What exactly? e.g. stamped shop drawings" maxlength="120" aria-label="What's in the way of ${esc(a.n)}" enterkeyhint="done"><div class="chips sugg">${(SUGGEST[kind] || []).map(t => `<button class="chip" data-p="sugg" data-a="${esc(a.n)}" data-n="${esc(t)}">${esc(t)}</button>`).join("")}</div><div class="meta">Cleared</div><div class="chips">${[["0", "before it starts"], ["5", "a week late"], ["10", "two weeks late"]].map(([v, t]) => `<button class="chip${when === v ? " on" : ""}" data-p="open" data-a="${esc(a.n)}" data-w="block:${kind}:${v}">${t}</button>`).join("")}</div><div class="meta">Who clears it</div><div class="chips">${[...new Set(S.packet.acts.map(crewOf))].map(c => `<button class="chip" data-p="block" data-a="${esc(a.n)}" data-k="${esc(kind)}" data-o="${esc(c)}" data-when="${when}">${esc(c)}</button>`).join("")}</div>` : ""}`; }
+    }
   } else if (round === "plan" && !a.m) {
     const k0 = a.k || 1, d0 = a.d;
     h += `<div class="step"><button data-p="cut" data-a="${esc(a.n)}" data-v="${days - 1}" aria-label="One day less for ${esc(a.n)} (a bigger crew)"${days <= 1 ? " disabled" : ""}>−</button><b>${days}d</b><button data-p="cut" data-a="${esc(a.n)}" data-v="${days + 1}" aria-label="One day more for ${esc(a.n)} (a smaller crew)"${days >= 999 ? " disabled" : ""}>+</button><small>${s.crewSize ?? k0} people${s.crewSize != null && s.crewSize !== k0 ? ` (was ${k0})` : ""}</small></div>`;
-    if (S.bold.cardReacts) h += `<div class="creact">${["👍", "😬", "🧱"].map(r2 => `<button data-p="creact" data-a="${esc(a.n)}" data-n="${r2}" aria-label="React ${r2} to ${esc(a.n)}">${r2}</button>`).join("")}</div>`;
+    if (S.bold.cardReacts && det) h += `<div class="creact">${["👍", "😬", "🧱"].map(r2 => `<button data-p="creact" data-a="${esc(a.n)}" data-n="${r2}" aria-label="React ${r2} to ${esc(a.n)}">${r2}</button>`).join("")}</div>`;
   } else if (round === "promise" && !a.m) {
     h += `<div class="prom"><button class="yes${s.promise === true ? " on" : ""}" aria-pressed="${s.promise === true}" data-p="yes" data-a="${esc(a.n)}">Commit</button><button class="no${s.promise === false ? " on" : ""}" aria-pressed="${s.promise === false}" data-p="no" data-a="${esc(a.n)}">Not yet</button></div>`;
     if (s.promise === false) h += `<div class="chips">${[...cons.filter(c => !c.cleared).map(c => c.what), "Crew not confirmed", "Materials not here", "The work before it"].map(w => `<button class="chip${s.why === w ? " on" : ""}" data-p="why" data-a="${esc(a.n)}" data-n="${esc(w)}">${esc(w)}</button>`).join("")}</div>`;
@@ -935,7 +995,22 @@ function phoneClick(b) {
   else if (p === "need") { send({ t: "set", act: a, needs: [...needs, b.dataset.n] }); me.open[a] = null; }
   else if (p === "unneed") send({ t: "set", act: a, needs: needs.filter(n => n !== b.dataset.n), overlap: { [b.dataset.n]: null } });
   else if (p === "half") { const on = s.overlap && s.overlap[b.dataset.n] != null; send({ t: "set", act: a, overlap: { [b.dataset.n]: on ? null : +b.dataset.v } }); }
+  else if (p === "detail") { me.detail = me.detail || {}; me.detail[a] = !me.detail[a]; renderPhone(); }
   else if (p === "open") { me.open[a] = me.open[a] === b.dataset.w ? null : b.dataset.w; renderPhone(); }
+  else if (p === "nopen") { me.note = { days: 3, crew: null, after: null }; renderPhone(); const el = $("#nText"); if (el) el.focus(); }
+  else if (p === "nclose") { me.note = null; renderPhone(); }
+  else if (p === "ndays") { me.note.days = Math.max(1, Math.min(999, +b.dataset.v)); renderPhone(); }
+  else if (p === "ncrew") { me.note.crew = b.dataset.n; renderPhone(); }
+  else if (p === "nafter") { me.note.after = b.dataset.n || null; renderPhone(); }
+  else if (p === "nsend") { const el = $("#nText"), text = (el && el.value || "").replace(/\s+/g, " ").trim().slice(0, 60); if (!text) { toast("A few words first: what's the work?"); if (el) el.focus(); return; }
+    const P = S.players[me.pid], x = { id: rid(), text, days: me.note.days, crew: me.note.crew || P.crew, after: me.note.after, at: Date.now() };
+    (me.sentNotes = me.sentNotes || []).push(x); sendNote(x); me.note = null; if (el) el.value = ""; buzz(20); say(`Note sent: ${text}`); renderPhone(); }
+  else if (p === "nresend") { const x = (me.sentNotes || []).find(y => y.id === b.dataset.n); if (x) { x.at = Date.now(); sendNote(x); renderPhone(); } }
+  else if (p === "ndrop") { me.sentNotes = (me.sentNotes || []).filter(y => y.id !== b.dataset.n); renderPhone(); }
+  else if (p === "week") { const r = (S.cpm.rows || {})[a]; if (!r) return; const wk = S.packet.week || 5, cal = calendar(wk, S.packet.holidays || []);
+    if (+b.dataset.v > 0) send({ t: "set", act: a, notBefore: cal.add(r.es, wk) });
+    else if (s.notBefore != null) { const to = cal.add(r.es, -wk); send({ t: "set", act: a, notBefore: to <= S.packet.start ? null : to }); }
+    say(`${label(S, a)}: a week ${+b.dataset.v > 0 ? "later" : "earlier"}`); }
   else if (p === "sugg") { const el = document.getElementById("cWhat-" + a); if (el) { el.value = b.dataset.n; el.focus(); } }
   else if (p === "block") { const what = (document.getElementById("cWhat-" + a) || {}).value || ""; if (!what.trim()) { toast("Say what's in the way first"); return; }
     const r = (S.cpm.rows || {})[a], late = +b.dataset.when || 0, cal = calendar(S.packet.week || 5, S.packet.holidays || []), by = r ? (late ? cal.add(r.es, late) - 1 : r.es - 1) : null;

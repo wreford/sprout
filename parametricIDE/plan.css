@@ -282,6 +282,19 @@ body.dark .laybar{background:#2b2410;border-color:#f2a60044}body.dark .bigcodebo
 .act.toyes{box-shadow:inset 0 0 0 3px var(--ok)}.act.tono{box-shadow:inset 0 0 0 3px var(--crit)}
 .phone :focus-visible{outline:3px solid #257de0;outline-offset:2px}
 .phone header{padding-top:calc(12px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right))}
+/* sticky notes: a crew's own work, and a new note, in the trade's colour (--tc): a paper tint with a band along the top */
+.phone .notebtn{width:100%;min-height:60px;font-size:20px;margin:0 0 12px;border-radius:16px}
+.phone .act.note,.phone .noteform{--tc:#257de0;background:color-mix(in srgb,var(--tc) 13%,#fffdf4);border-left:0;border-top:10px solid var(--tc);border-radius:6px 6px 14px 14px;box-shadow:0 2px 0 #0000000f,0 6px 14px #00000014}
+.phone .act.note.crit{box-shadow:inset 6px 0 0 var(--crit),0 6px 14px #00000014}
+.phone .act.note h3{font-size:20px;line-height:1.2}
+.phone .act.note.pending{opacity:.75;border-top-style:dashed}
+.phone .noteform{padding:12px 14px;margin:0 0 14px}.phone .noteform input{margin-bottom:6px}
+.phone .notego{margin-top:10px}.phone .notego .btn.main{flex:1}
+/* a note's name opens it: the whole width is the target, with a chevron saying there's more */
+.phone .cardhead{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;padding:6px 0;margin:-6px 0 0;text-align:left;font:inherit;min-height:44px}
+.phone .cardhead .chev{font-size:16px;opacity:.6;flex:none}
+.phone .act .sum{font-size:14px;color:var(--ink2);margin:2px 0 0}.phone .act .sum b{color:#a3201d}
+.phone .moves{display:flex;gap:8px;margin:2px 0 8px}.phone .moves .btn{flex:1;min-height:44px;font-size:14px;padding:8px 6px}.phone .moves .btn:disabled{opacity:.4}
 /* dark: the phone follows the phone's own setting; the dark buttons and pale banners of the light page would vanish or glare */
 @media (prefers-color-scheme:dark){
   .phone .btn{background:#232323;color:#eee;border-color:#ffffff33}
@@ -298,4 +311,7 @@ body.dark .laybar{background:#2b2410;border-color:#f2a60044}body.dark .bigcodebo
   .phone .step b{color:#eee}
   body:has(.phone) #toast{background:#f2f2f2;color:#141414}
   html:has(.phone){background:#161616}
+  .phone .act.note,.phone .noteform{background:color-mix(in srgb,var(--tc) 22%,#1c1c1c);box-shadow:none}
+  .phone .act.note.crit{box-shadow:inset 6px 0 0 var(--crit)}
+  .phone .act .sum b{color:#ff9a9a}
 }
