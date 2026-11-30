@@ -194,6 +194,8 @@ export const wbs = R(["id", "parent", "name", "type", "discipline", "owner", "bu
   ["SO-GLN.2", "SO-GLN", "Operation through the winter", "WBS", "Temporary works", "Luc Gagnon", 131000, "Complete", 2],
   ["SO-GLN.3", "SO-GLN", "Removal and restoration", "WBS", "Civil", "Luc Gagnon", 23000, "Complete", 3],
 ]);
+// each element belongs to the project at the root of its branch
+for (const w of wbs) { let x = w; for (let i = 0; x.parent && i < 12; i++) x = wbs.find(y => y.id === x.parent) || {}; w.project = x.id || w.id; }
 
 // ---------------------------------------------------------------- the schedules, and the model (6D)
 export const activities = R(["id", "project", "name", "wbs", "start", "finish", "pct", "crew", "size", "float", "critical", "owner", "xtrud"], [
