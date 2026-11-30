@@ -604,3 +604,9 @@ body:not(.ready) #viewPane::after{content:"Loading the geometry kernel…";posit
 #pm .pmhead button#pmPin{background:none;font-size:14px;opacity:.45}#pm .pmhead button#pmPin[aria-pressed="true"]{opacity:1;background:#e9e9e9}
 #bRevert.edited{border-color:#f2c14e;color:#f2c14e}
 .ifield.wrap span,#inspBody .now span{white-space:normal;text-align:right}
+/* U90 grab while moving components; U91 no pull-to-refresh or bounce over the view on a phone */
+body.moving3d #vp canvas{cursor:grab}body.moving3d #vp canvas:active{cursor:grabbing}
+#vp,#viewPane{overscroll-behavior:none}
+#treeIn:focus{outline:none}#treeIn:focus-visible .row.sel{outline:2px solid #5aa9e6;outline-offset:-2px}
+#sbLeft{cursor:pointer}
+body.knowsNumbers .edhint{visibility:hidden}

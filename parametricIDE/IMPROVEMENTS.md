@@ -99,3 +99,16 @@ U52. An empty model says how to begin (New Part, or a line to type).
 U53. Revert is marked when the model has been changed from what was written, so it's clear there is something to revert.
 U54. The tree's top line counts the components of an assembly.
 U55. The browser tab's name drops a demo's bracketed instructions.
+U56. The tree works from the keyboard: up and down move through the rows in sight, right opens a row, left shuts it
+     or goes to its parent, Enter edits a feature (or zooms to a component).
+U57. On a phone the tree gets out of the way once a row is picked, showing the model.
+U58. Escape shuts the Gantt chart when nothing else is waiting for it.
+U59. Clicking the status bar's left end selects the model's top in the tree (and opens the tree on a phone).
+U60. The feature bar lights the command the PropertyManager is running.
+U61. The part being built on is lit in the view while the PropertyManager is open.
+U62. The help starts with links to its sections (words, keys).
+U63. MMGS in the status bar says what it means (millimetre, gram, second).
+U64. The editor's hint about numbers goes once a number has been used (it stays in the help).
+U65. Moving components shows a grab hand, grabbing while dragging.
+U66. On a phone the view doesn't pull to refresh or bounce the page when dragged.
+U67. The tree shows keyboard focus on its selected row.

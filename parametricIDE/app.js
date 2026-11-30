@@ -405,6 +405,7 @@ $("#treeIn").addEventListener("click", e => {
   if (e.target.closest(".joints")) return;
   if (!r) return;
   if (tw && tw.textContent) { toggleOpen(r.dataset.key); return; }
+  if (phone() && !r.querySelector(".tw").textContent) setTimeout(() => { document.body.classList.remove("treeOpen"); inset(); }, 250);
   const vpIt = items.get(r.dataset.key); if (vpIt && vpIt.viewpoint) { view.goViewpoint(vpIt.viewpoint); if (vpIt.viewpoint.note) toast(`${vpIt.viewpoint.title}: ${vpIt.viewpoint.note}`); }
   select(r.dataset.key);
 });
@@ -422,6 +423,18 @@ $("#treeIn").addEventListener("input", e => {
   const [name, key] = j.split("."); (jointValues[name] = jointValues[name] || {})[key] = +e.target.value;
   if (animating === name) animate(null);
   moveJoints();
+});
+// the tree from the keyboard (once a row is selected and the pointer is over the tree, or the tree has focus): up and
+// down move between the rows in sight, left shuts a row (or goes to its parent), right opens it, Enter edits a feature
+$("#treeIn").tabIndex = 0;
+$("#treeIn").addEventListener("keydown", e => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter"].includes(e.key)) return;
+  const rows = [...$("#treeIn").querySelectorAll(".row")].filter(r => r.offsetParent), at = rows.findIndex(r => r.dataset.key === selected); e.preventDefault();
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { const r = rows[Math.max(0, Math.min(rows.length - 1, (at < 0 ? -1 : at) + (e.key === "ArrowDown" ? 1 : -1)))]; if (r) select(r.dataset.key); return; }
+  const r = rows[at]; if (!r) return; const node = r.parentElement, twisty = r.querySelector(".tw").textContent;
+  if (e.key === "ArrowRight" && twisty && !node.classList.contains("open")) toggleOpen(r.dataset.key);
+  else if (e.key === "ArrowLeft") { if (twisty && node.classList.contains("open")) toggleOpen(r.dataset.key); else { const up = node.parentElement && node.parentElement.closest(".node"); if (up) select(up.firstElementChild.dataset.key); } }
+  else if (e.key === "Enter") { const it = items.get(r.dataset.key); if (it && it.line && readFeature(editor.code.split("\n")[it.line - 1] || "")) editFeature(it.line); else if (it && it.comp) view.zoomTo(r.dataset.key); }
 });
 $("#treeCollapse").onclick = () => { for (const k of items.keys()) if (k !== "root") closed.add(k); opened.clear(); store.set("pide.closed", [...closed]); store.set("pide.opened", []); tree(); };
 function markTreeLine(line) {
@@ -540,7 +553,7 @@ function statusBar() {
   $("#sbMid").textContent = mid;
   const floating = solved && [...solved.how.values()].some(h => h === "floating"), clash = solved && solved.clash.length;
   const sk = it && it.rec && (it.rec.status || (it.rec.sketchRec && it.rec.sketchRec.status));
-  $("#sbRight").innerHTML = `${clash ? `<b class="bad">Over Defined</b>` : floating ? "Under Defined" : sk ? esc(sk) : "Fully Defined"}<span>MMGS</span>`;
+  $("#sbRight").innerHTML = `${clash ? `<b class="bad">Over Defined</b>` : floating ? "Under Defined" : sk ? esc(sk) : "Fully Defined"}<span title="Units: millimetre, gram, second (MMGS, as SolidWorks names it)">MMGS</span>`;
 }
 
 // ===================================================================== joints in motion
@@ -1431,6 +1444,8 @@ function startBuild(kind, hit, edit) {
   }).join("");
   $("#pmNote").textContent = cmd.comp ? "Click a face in the view to put it there. OK keeps it." : cmd.top ? "OK writes the part, and adds it to the assembly where you clicked." : "Drag the numbers in the code afterwards to fine-tune. Enter for OK, Esc to cancel.";
   $("#pm").hidden = false; $("#tree").style.visibility = "hidden"; showFields(); writeBuild();
+  for (const b of document.querySelectorAll("#cmdBtns button")) b.classList.toggle("on", MAKE[(CMDS[$("#cmdBtns").dataset.tab][+b.dataset.i] || [])[0]] === cmd);
+  if (f.partIndex !== undefined) setTimeout(() => { for (const b of view.bodies) if (b.partIndex === f.partIndex) view.tintBody(b.key, 0x8fd18a); }, 300);
   const first = $("#pmFields input, #pmFields select"); if (first && matchMedia("(pointer:fine)").matches) first.focus();
 }
 // only the fields that matter for the choices made (a circle has a diameter, not a width)
@@ -1469,6 +1484,7 @@ function writeBuild() {
 }
 function endBuild(ok) {
   if (!pm) return; const p = pm; pm = null; $("#pm").hidden = true; $("#tree").style.visibility = "";
+  for (const b of document.querySelectorAll("#cmdBtns button.on")) if (!/^(Draw on a Face|Move Component)/.test(b.title)) b.classList.remove("on");
   if (!ok) { editor.setCode(p.was || p.before); rebuild(); toast(`${p.cmd.title} cancelled: the code is as it was`); return; }
   store.set("pide.code." + doc.id, editor.code); rebuild();
   if (broken) toast(`${p.cmd.title} kept, but the model doesn't build with it: see the red line`);
@@ -2608,6 +2624,7 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (phone()) document.body.classList.add("treeOpen"); $("#treeJump").focus(); $("#treeJump").select(); return; }
   if (typing(e.target)) return;
   if (e.key === "?") { e.preventDefault(); help(); return; }
+  if (e.key === "Escape" && !$("#gantt").hidden && !pm && !drawing3d && !moving3d && $("#ctxMenu").hidden) { toggleGantt(false); return; }
   // while the model plays, its keys come first, and Esc stops it
   if (playing) { if (e.key === "Escape") { playMode(false); return; } if (!e.ctrlKey && !e.metaKey && !e.altKey && playKey(e.key)) { e.preventDefault(); return; } }
   const k = e.key.toLowerCase();
@@ -2678,12 +2695,18 @@ function help() {
   <div class="keys"><span><kbd>G</kbd> walk in the model (<kbd>V</kbd> from behind or through the eyes, <kbd>Space</kbd> jump, <kbd>F</kbd> fly, <kbd>C</kbd> sink while flying, <kbd>E</kbd> use)</span><span>camera view: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk about, <kbd>Q</kbd> <kbd>E</kbd> turn it, <kbd>R</kbd> <kbd>F</kbd> raise and lower it</span><span><kbd>J</kbd> Gantt chart</span><span><kbd>C</kbd> estimate</span><span>right click: what to do with a part</span><span>middle click: turn about that point</span><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>/</kbd> comment lines</span><span><kbd>Ctrl</kbd> <kbd>D</kbd> copy a line down</span><span><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move lines</span><span><kbd>Ctrl</kbd> <kbd>G</kbd> go to a line</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> copy the view as an image</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit · <kbd>Shift</kbd> <kbd>F</kbd> fullscreen</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   // a box to find a word: rows that don't mention what is typed are hidden
+  $("#sheetBody").insertAdjacentHTML("afterbegin", `<p class="small" id="helpToc">Jump to: <a href="#" data-to="Modelling words, in Sprout">words</a> · <a href="#" data-to="Keys">keys</a></p>`);
+  $("#helpToc").onclick = ev => { const a = ev.target.closest("[data-to]"); if (!a) return; ev.preventDefault(); const h = [...$("#sheetBody").querySelectorAll("h4")].find(x => x.textContent.startsWith(a.dataset.to)); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); };
   $("#sheetBody").insertAdjacentHTML("afterbegin", `<input id="helpFind" type="search" placeholder="Find a word: shell, risk, calendar…" aria-label="Find in the help" style="width:100%;margin:0 0 10px;padding:7px 10px;border-radius:8px;border:1px solid #ccc;font:14px var(--sans)">`);
   $("#helpNew").onclick = ev => { ev.preventDefault(); $("#sheet").hidden = true; whatsNew(true); };
   $("#helpFind").oninput = e => { const q = e.target.value.trim().toLowerCase(); for (const tr of $("#sheetBody").querySelectorAll("table.api tr")) tr.hidden = !!q && !tr.textContent.toLowerCase().includes(q); };
   $("#sheet").hidden = false; matchMedia("(pointer:fine)").matches ? $("#helpFind").focus() : $("#sheetClose").focus();
 }
 $("#bHelp").onclick = help;
+// U88: the editor's hint about numbers goes once a number has been used (it stays in the help)
+if (store.get("pide.knowsNumbers", false)) document.body.classList.add("knowsNumbers");
+$("#ovIn").addEventListener("pointerdown", e => { if (e.target.closest(".num") && !document.body.classList.contains("knowsNumbers")) { store.set("pide.knowsNumbers", true); setTimeout(() => document.body.classList.add("knowsNumbers"), 4000); } });
+$("#sbLeft").addEventListener("click", () => { if (phone()) document.body.classList.add("treeOpen"); select("root"); $("#treeIn").scrollTop = 0; inset(); });
 $("#errBar").addEventListener("click", () => { const l = broken ? broken.line : 0, out = !broken && model && model.features.find(f => f.failed); const n = l || (out && out.line); if (n) editor.goLine(n); });
 // phones: the less-used buttons live in a menu
 // ---- Import: an SVG or DXF drawing becomes a shape written into the code; an STL or OBJ mesh becomes a reference part
