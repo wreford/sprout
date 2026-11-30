@@ -614,5 +614,18 @@ ok("solve", val("[x | x * x] solve [2, from : 0, to : 10]").startsWith("1.41421"
   ok("misses: text compares with text, and has <= and >=", val('"b" <= "c"') === "true" && val('"b" >= "c"') === "false" && /isn't text/.test(said('result : "a" < 3')));
   ok("misses: an operator ending a line is a lint", /\+ ends the line with nothing on its right/.test(said("result : 1 +")));
 }
+// the game layer: a start that isn't a record, frames that aren't there, a draw that isn't a cell
+{
+  const throwsWith = (f, pattern) => { try { f(); return false; } catch (e) { return pattern.test(e.message); } };
+  const g = L.makeGame("start : 0\nupdate : [g | g]");
+  ok("game: a swap keeps a start that isn't a record, and takes a new one", (() => { g.swap("start : 0\nupdate : [g | g]"); const kept = g.state === 0; g.swap("start : 5\nupdate : [g | g]"); return kept && g.state === 5; })());
+  ok("game: a swap to code with no start says so, and keeps the old code", throwsWith(() => g.swap("update : [g | g]"), /needs a start field, as in/) && g.state === 5);
+  { const before = logs.length; g.tick(0.016); g.tick(0.016);
+    ok("game: a state that isn't a record is said once", logs.slice(before).filter(m => /start is 5, not a record/.test(m)).length === 1); }
+  const r = L.makeGame("start : [n : 0]\nupdate : [g | g with [n : g n + 1]]\ndraw : 3"); r.tick(0.1); r.tick(0.1);
+  ok("game: replaying the last frame, or rewinding past the end, says which frames there are", throwsWith(() => r.replayFrom(1), /saved frames are 0 to 1/) && throwsWith(() => r.rewind(7), /no frame 7/));
+  ok("game: a draw that isn't a cell says what it should be", throwsWith(() => r.draw(), /draw has to be a cell/));
+  ok("game: rewind and replay still work", (() => { r.rewind(0); const a = r.state.field("n"); r.replayFrom(0); return a === 1 && r.state.field("n") === 2; })());
+}
 console.log(pass + " passed, " + fail + " failed");
 process.exit(fail ? 1 : 0);

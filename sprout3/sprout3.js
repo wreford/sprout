@@ -1036,7 +1036,7 @@ function send(receiver, argument) {
   return notUnderstood(receiver, argument);
 }
 // decision 28: an unhandled send logs and gives false
-function notUnderstood(receiver, message, line) { return logMiss(describe(receiver) + " doesn't know " + describe(message) + (receiver === false && typeof message !== "string" ? " (the value before it was false: often a field that isn't there, or a miss earlier on)" : ""), line); }
+function notUnderstood(receiver, message, line) { return logMiss(describe(receiver) + " doesn't know " + describe(message) + (receiver === false ? " (the value before it was false: often a field that isn't there, or a miss earlier on)" : ""), line); }
 function describe(value) { const text = formatValue(value); return text.length > 30 ? text.slice(0, 30) + "..." : text; }
 function runCell(cell) { return cell.run(BANG); }
 function requireBool(value, operator) { return typeof value === "boolean" ? value : notUnderstood(value, operator); }

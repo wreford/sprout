@@ -52,12 +52,20 @@ function makeGame(src, opts) {
   let file, handler, state, clock = 0;
   const history = [];
   function wire(f) {
-    const upd = f.field("update"); if (upd === UNSET) throw new Error("the game needs an update field");
+    const upd = f.field("update"); if (upd === UNSET) throw new Error("the game needs an update field, as in update : [g | g with [t : g t + (g dt)]]");
     handler = S.globals.frame.run(upd); // frame update: events in, states out (decision 34)
     file = f;
   }
   wire(S.load(src, { host }));
-  state = file.field("start"); if (state === UNSET) throw new Error("the game needs a start field");
+  state = file.field("start"); if (state === UNSET) throw new Error("the game needs a start field, as in start : [t : 0]");
+  // each tick lays dt, clock and input over the state, so the state is a record: anything else is said once, not
+  // turned quietly into text
+  let saidNotRecord = false;
+  const checkState = () => {
+    if (isCell(state) || saidNotRecord) return;
+    saidNotRecord = true;
+    S.internals.logMiss((history.length ? "update gave " : "start is ") + S.format(state).slice(0, 30) + ", not a record: each tick adds dt, clock and input to the game's state, so keep it a record, as in start : [score : 0]");
+  };
   const send = e => { state = handler.run(new ValueCell([state, e])); };
 
   // one tick: update runs with effects queued; they are carried out once it returns (unless replaying)
@@ -65,6 +73,7 @@ function makeGame(src, opts) {
     rec = replayRnd ? null : []; replay = replayRnd ? replayRnd.slice() : null;
     S.setRandom(drawRandom);
     S.queueEffects();
+    checkState();
     // two players (decision 107): the tick carries player 2's held keys too, and the frame keeps input2
     send(ev(opts.players === 2 ? { kind: "tick", dt, clock: clock + dt, held: held || NOKEYS, held2: held2 || NOKEYS, players: 2 } : { kind: "tick", dt, clock: clock + dt, held: held || NOKEYS }));
     if (replayRnd) S.dropEffects(); else S.runEffects();
@@ -73,6 +82,11 @@ function makeGame(src, opts) {
     rec = replay = null;
   }
 
+  // a saved frame, with room for the frames after it that a replay needs
+  const frameAt = (i, after) => {
+    if (!Number.isInteger(i) || i < 0 || i + after >= history.length) throw new Error("there is no frame " + i + (after ? " with one after it" : "") + " to go back to: the saved frames are 0 to " + (history.length - 1));
+    return history[i];
+  };
   const api = {
     get state() { return state; }, history,
     // the program itself (its top-level names), for an editor that shows their values
@@ -90,18 +104,28 @@ function makeGame(src, opts) {
     setRandom(f) { randomSource = f || Math.random; },
     // the screen changed shape (a phone turned): W and H change; swap the same code in to take them up
     resize(w, h) { host.W = w; host.H = h; },
-    draw() { draws.length = 0; const d = file.field("draw"); if (d !== UNSET) d.run(state); return draws; },
+    draw() {
+      draws.length = 0; const d = file.field("draw");
+      if (d !== UNSET && !(d instanceof S.Cell)) throw new Error("draw has to be a cell that takes the game, as in draw : [g | clear #000000]");
+      if (d !== UNSET) d.run(state); return draws;
+    },
     // rewind: a saved frame is just the state it held, since cells never change
-    rewind(i) { state = history[i].state; clock = history[i].clock; },
+    rewind(i) { const h = frameAt(i, 0); state = h.state; clock = h.clock; },
     // replay the tick after frame i with the random numbers it used: it comes out the same, with no effects
-    replayFrom(i) { const h = history[i], next = history[i + 1]; state = h.state; clock = h.clock; tick(next.dt, next.held, next.rnd, next.held2); return state; },
+    replayFrom(i) { const h = frameAt(i, 1), next = history[i + 1]; state = h.state; clock = h.clock; tick(next.dt, next.held, next.rnd, next.held2); return state; },
     // hot-swap: build the new file; keep live values whose starting value didn't change
+    // (a start that isn't a record, before or after, is kept unless it changed)
     swap(newSrc) {
       addKits(newSrc);
       const nf = S.load(newSrc, { host }), oldStart = file.field("start"), newStart = nf.field("start");
-      const out = S.fieldsOf(state);
-      for (const [k, v] of S.fieldsOf(newStart)) { const was = oldStart.field(k); if (was === UNSET || !equal(was, v)) out.set(k, v); }
-      wire(nf); state = S.valueCellOf([], out);
+      if (newStart === UNSET) throw new Error("the game needs a start field, as in start : [t : 0]");
+      let next = state;
+      if (isCell(newStart) && isCell(oldStart) && isCell(state)) {
+        const out = S.fieldsOf(state);
+        for (const [k, v] of S.fieldsOf(newStart)) { const was = oldStart.field(k); if (was === UNSET || !equal(was, v)) out.set(k, v); }
+        next = S.valueCellOf([], out);
+      } else if (!equal(oldStart, newStart)) next = newStart;
+      wire(nf); state = next;
     },
   };
   return api;
