@@ -958,7 +958,15 @@ export class Viewport {
     const normal = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : null;
     // the same point and normal in the part's own coordinates, for features made on the face clicked
     const inv = hit.object.matrixWorld.clone().invert(), local = { point: hit.point.clone().applyMatrix4(inv).toArray(), normal: hit.face ? hit.face.normal.toArray() : null };
-    return { body, rec: run && run.rec, point: hit.point, snapped: !!snap, normal, local };
+    return { body, rec: run && run.rec, point: hit.point, snapped: !!snap, normal, local, obj: hit.object };
+  }
+  // where the pointer meets the plane of a face hit earlier, in that part's own coordinates (drawing on a face can run
+  // past its edges)
+  facePoint(e, h) {
+    const r = this.renderer.domElement.getBoundingClientRect(), p = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    this.ray.setFromCamera(p, this.eye());
+    const pl = new THREE.Plane().setFromNormalAndCoplanarPoint(h.normal, h.point), out = new THREE.Vector3();
+    return this.ray.ray.intersectPlane(pl, out) ? out.applyMatrix4(h.obj.matrixWorld.clone().invert()).toArray() : null;
   }
   // what is under a point on the screen, as the walker sees it
   walkPick(x, y) {

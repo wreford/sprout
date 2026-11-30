@@ -537,3 +537,5 @@ body:not(.playing) .playMark{display:none}
 #pm .seg2{display:flex;gap:4px;margin:6px 0}#pm .seg2 button{flex:1;border:1px solid #ccc;background:#fff;border-radius:6px;padding:5px 0;font:12px var(--sans)}#pm .seg2 button.on{background:#242424;color:#fff;border-color:#242424}
 @media (max-width:600px){#pm label.f input[type=number],#pm label.f select{font-size:16px}}
 #pm label.f[hidden]{display:none}
+body.drawing3d #vp canvas{cursor:crosshair}
+#cmdBtns button.on{background:#ffffff26;border-radius:8px;outline:1px solid #ffffff55}

@@ -1072,6 +1072,7 @@ function timeline() {
 const CMDS = {
   features: [
     ["part", "New Part", null],
+    ["rect", "Draw on a Face", null],
     ["extrude", "Extruded Boss", c => `boss-${c.n} : extrude [rect [40, 30], 10]`],
     ["cut", "Extruded Cut", c => `cut-${c.n} : cut [circle 6, on : top + 10]`],
     ["revolve", "Revolve", c => `turn-${c.n} : revolve [rect [8, 20, at : [24, 10]]]`],
@@ -1123,6 +1124,7 @@ $("#cmdTabs").onclick = e => { const b = e.target.closest("button"); if (b) cmdT
 $("#cmdBtns").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   const [ic, label, make] = CMDS[$("#cmdBtns").dataset.tab][+b.dataset.i];
+  if (ic === "rect" && $("#cmdBtns").dataset.tab === "features") { drawMode(); return; }
   if (MAKE[ic] && ($("#cmdBtns").dataset.tab === "features" || ic === "insert")) { startBuild(ic); return; }
   const c = context(), line = editor.insertAtCursor(make(c).split("\n").map(l => c.indent + l).join("\n"));
   toast(`${label}: added on line ${line}. Drag its numbers to size it.`);
@@ -1289,6 +1291,45 @@ $("#pmOk").onclick = () => endBuild(true);
 $("#pmCancel").onclick = () => endBuild(false);
 document.addEventListener("keydown", e => { if (!pm) return; if (e.key === "Escape") { e.preventDefault(); endBuild(false); } else if (e.key === "Enter" && e.target.closest && e.target.closest("#pm")) { e.preventDefault(); endBuild(true); } });
 cmdTab("features");
+// ---- Draw on a Face: drag a rectangle on any face and it stands up as a boss (Shift: cut it in instead; Alt: a
+// circle from its centre). The PropertyManager opens with it, for the depth; drag again for the next one.
+let drawing3d = false, drag = null;
+const uvOf = (f, [x, y, z]) => f.plane === "top" ? [x, -z] : f.plane === "front" ? [x, y] : [-z, y];
+function drawMode(on = !drawing3d) {
+  drawing3d = on; document.body.classList.toggle("drawing3d", on);
+  const b = [...document.querySelectorAll("#cmdBtns button")].find(x => /^Draw on a Face/.test(x.title)); if (b) b.classList.toggle("on", on);
+  toast(on ? "Drag on any face: a box stands up from it. Shift-drag cuts in, Alt-drag a circle, Ctrl for sizes off the 5 mm grid. Esc when done." : "Drawing off");
+}
+$("#vp").addEventListener("pointerdown", e => {
+  if (!drawing3d || e.button !== 0 || !model) return;
+  const h = view._hit(e), f = h && faceFrom(h); if (!f) return;
+  e.stopPropagation(); e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
+  const kind = e.shiftKey ? "cut" : "extrude"; startBuild(kind, h); if (!pm) return;
+  drag = { h, f, from: uvOf(f, h.local.point), circle: e.altKey };
+  setFields({ shape: drag.circle ? "circle" : "rect", w: 1, h: 1, d: 1, ...(kind === "cut" ? { through: false, depth: 10 } : { depth: 20 }) });
+}, true);
+$("#vp").addEventListener("pointermove", e => {
+  if (!drag || !pm) return; e.stopPropagation();
+  const q = view.facePoint(e, drag.h); if (!q) return;
+  // round sizes: the corner snaps to 5 mm steps from where the drag began (Ctrl or ⌘ for any size)
+  const g = e.ctrlKey || e.metaKey ? 0.1 : 5, sn = (x, x0) => x0 + Math.round((x - x0) / g) * g;
+  const [u0, v0] = drag.from, [uq, vq] = uvOf(drag.f, q), u = sn(uq, u0), v = sn(vq, v0);
+  if (drag.circle) setFields({ d: r1(Math.max(1, 2 * Math.hypot(u - u0, v - v0))), u: u0, v: v0 });
+  else setFields({ w: r1(Math.max(1, Math.abs(u - u0))), h: r1(Math.max(1, Math.abs(v - v0))), u: r1((u + u0) / 2), v: r1((v + v0) / 2) });
+}, true);
+$("#vp").addEventListener("pointerup", e => {
+  if (!drag) return; e.stopPropagation(); const d = drag; drag = null;
+  if (pm && (pm.values.w <= 2 && pm.values.h <= 2) && pm.values.d <= 2) { endBuild(false); return; }   // a click, not a drag
+  toast(`${pm ? pm.name : "It"}: set the depth in the panel, then ✓ (or Enter)`);
+  const dp = document.querySelector('#pmFields input[data-k="depth"]'); if (dp && matchMedia("(pointer:fine)").matches) { dp.focus(); dp.select(); }
+}, true);
+// the panel's fields set from outside (a drag), and the feature written again
+function setFields(vals) {
+  if (!pm) return; Object.assign(pm.values, vals);
+  for (const [k, v] of Object.entries(vals)) { const el = document.querySelector(`#pmFields input[data-k="${k}"], #pmFields select[data-k="${k}"]`); if (el) { if (el.type === "checkbox") el.checked = v; else el.value = v; } }
+  showFields(); writeBuild();
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape" && drawing3d && !pm) drawMode(false); });
 
 // ===================================================================== the walkthrough
 const tour = { i: -1, typing: null, opened: {} };
@@ -2599,7 +2640,7 @@ window.PIDE = {
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
-  startBuild, endBuild, pickFace, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
+  startBuild, endBuild, pickFace, drawMode, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },
   rename: (from, to) => renameName(from, to, true), undoRename, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },

@@ -249,6 +249,8 @@ set out where the face was clicked. Insert Component (Assembly tab) takes a part
 Edit Feature (right-click it in the view, or double-click it in the tree) reopens a boss, cut, hole, fillet or chamfer
 written this way with its numbers and changes it on its own line; anything else is edited in the code. The Sketch tab
 still writes its snippets at the cursor.
+Draw on a Face (Features tab): drag on any face and a box stands up from it as you drag (Shift-drag cuts in, Alt-drag
+draws a circle from its centre); sizes snap to 5 mm (Ctrl for any size); the PropertyManager stays open for the depth.
 
 ## Style
 
