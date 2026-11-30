@@ -372,7 +372,7 @@ body:not(.playing) .playMark{display:none}
 #walkCross::before,#walkCross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px #0009}
 #walkCross::before{left:8px;top:0;width:2px;height:18px}#walkCross::after{top:8px;left:0;height:2px;width:18px}
 #walkCross.on::before,#walkCross.on::after{background:#fff;box-shadow:0 0 0 2px #000}
-#walkNote{position:absolute;left:50%;top:60px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:6px 12px;border-radius:12px;background:#111d;color:#eee;font:600 12px/1.4 var(--sans);text-align:center}
+#walkNote{position:absolute;left:50%;top:60px;transform:translateX(-50%);max-width:calc(100% - 230px);padding:6px 12px;border-radius:12px;background:#111d;color:#eee;font:600 12px/1.4 var(--sans);text-align:center}
 #walkNote:empty{display:none}
 #walkStick{display:none;position:absolute;left:22px;bottom:70px;width:120px;height:120px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;pointer-events:auto;touch-action:none}
 #walkStick i{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:#ffffffcc;box-shadow:0 2px 8px #0006}
@@ -435,9 +435,8 @@ body:not(.playing) .playMark{display:none}
 #arStick i{position:absolute;left:33px;top:33px;width:44px;height:44px;border-radius:50%;background:#ffffffdd;box-shadow:0 2px 8px #0006}
 #arTools{position:absolute;right:14px;bottom:96px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 #arTools button{width:46px;height:46px;border-radius:50%;border:1px solid #ffffff88;background:#000a;color:#fff;font:700 18px var(--sans)}
-#walkView{position:absolute;right:60px;top:12px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}
-#walkRec{position:absolute;right:160px;top:12px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkRec.on{background:#fff;color:#111}
-@media (max-width:600px){#walkRec{right:12px;top:60px}#walkView{right:60px}}
+#walkView{position:absolute;right:12px;top:60px;min-width:84px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}
+#walkRec{position:absolute;right:12px;top:108px;min-width:84px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkRec.on{background:#fff;color:#111}
 @media (max-width:900px){#viewPane.walking{position:fixed;inset:0;height:auto;min-height:0;z-index:60}#viewPane.walking #statusBar{display:none}#viewPane.walking #vp{bottom:0}}
 #playNote ul.howto{flex-basis:100%;margin:4px 0 2px;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;text-align:left;font-weight:500}
 #playNote ul.howto li{line-height:1.35}#playNote ul.howto kbd{display:inline-block;min-width:22px;padding:0 5px;margin-right:4px;border:1px solid #666;border-radius:5px;background:#2a2a2a;color:#fff;font:600 11px var(--sans);text-align:center}
@@ -449,6 +448,5 @@ body:not(.playing) .playMark{display:none}
 #costMissing .priceit input,#costMissing .priceit select,#costMissing .priceit button{height:28px;border:1px solid #ccc;border-radius:6px;background:#fff;color:#222;font:500 12px var(--sans);padding:0 6px}
 #costMissing .priceit button{background:#1e1e1e;color:#fff;border-color:#1e1e1e;font-weight:600}
 #costBy[hidden]{display:none}
-#walkFly{position:absolute;right:270px;top:12px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkFly.on{background:#fff;color:#111}
-@media (max-width:600px){#walkFly{right:12px;top:108px}}
+#walkFly{position:absolute;right:12px;top:156px;min-width:84px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #ffffff66;background:#111c;color:#fff;font:700 13px var(--sans);pointer-events:auto}#walkFly.on{background:#fff;color:#111}
 #arRec{width:52px;height:52px;border-radius:50%;border:3px solid #fff;background:#0006;display:flex;align-items:center;justify-content:center}#arRec i{width:20px;height:20px;border-radius:50%;background:#fff}#arRec.on i{border-radius:4px;animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.3}}

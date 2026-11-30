@@ -615,6 +615,12 @@ $("#ganttXER").onclick = () => { save(new Blob([toXER(sched, fileBase().toUpperC
 $("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched, packageCosts())], { type: "text/csv" }), `${fileBase()}-schedule.csv`); toast("Saved as a CSV with P6's column names"); };
 $("#ganttClose").onclick = () => toggleGantt(false);
 $("#ganttPlay").onclick = () => planPlay();
+// stand on the site, seen from behind, and run the days from the first: the building goes up around you
+$("#ganttWatch").onclick = () => {
+  if (!sched) return; if (planAt.timer) planPlay(); planAt.day = sched.first; planApply(); planPanel();
+  startWalk(); if (view.walk) { walkView(true); view.walk.pitch = -0.18; } planPlay();
+  walkNote("Watching it go up: walk about as it is built · Esc stops", 5000);
+};
 async function planImport(file) {
   const text = await file.text(), acts = /^%T\t|\n%T\t/.test(text) || /\.xer$/i.test(file.name) ? readXER(text) : readCSV(text);
   if (!acts.length) { toast("No activities found in that file: it should be a P6 XER, or a CSV with Activity ID, Start and Finish"); return; }
