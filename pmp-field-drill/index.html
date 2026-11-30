@@ -338,6 +338,8 @@ details.rv{border:1px solid var(--line);border-radius:10px;padding:8px 10px;marg
 <div id="view"></div>
 </div>
 <script>
+function ddmmm(d){return String(d.getDate()).padStart(2,'0')+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getMonth()]+d.getFullYear()}
+
 {
 const DN={P:'People',R:'Process',B:'Business Environment',X:'Beyond PMI'};
 const Q=[];
@@ -1543,7 +1545,7 @@ function projection(target=75){const keys=dayKeys();if(keys.length<4)return{msg:
   if(slope<=0.05)return{msg:'Flat lately. Fix misses and use the primers to get the line moving.'};
   const day=(target-my)/slope+mx,when=new Date(new Date(keys[0]).getTime()+day*864e5);
   if(when<new Date())return{msg:'On trend to hit '+target+'% any day now.'};
-  return{msg:'At this pace you reach '+target+'% around '+when.toLocaleDateString(undefined,{month:'short',day:'numeric'})+'.',date:when}}
+  return{msg:'At this pace you reach '+target+'% around '+ddmmm(when)+'.',date:when}}
 // a line chart of the rolling score, one line per domain, the exam-weighted line in red
 function trendChart(){const keys=dayKeys().slice(-30);if(keys.length<2)return '<p class="dmut">Answer questions on two different days to see your trend.</p>';
   const W=320,H=150,x=i=>28+i*(W-36)/(keys.length-1),y=v=>H-18-v/100*(H-30);
@@ -1581,7 +1583,7 @@ setTimeout(()=>{restoreFromLink().then(recover)},300);
 function reportCard(pct,n,ok){const g=grade(pct),pass=pct>=70,worst=worstTopics(3),mode=superMode()||'brutal';
   const verdict=pass?(mode==='brutal'?(pct>=90?'Annoyingly good. Frame it, then back to work.':'Passable. Don\'t frame it.'):'Solid work. Keep it up.'):(mode==='brutal'?'Rejected. Back to the trailer and study.':'Not there yet. You will be.');
   const r=document.createElement('div');r.className='report';r.innerHTML='<div class="rc" role="dialog" aria-modal="true" aria-label="Site report card"><small>Nuclear Construction Management Bootcamp</small><h2>Site report card</h2>'+(S.name?'<p style="margin:0">for <b>'+esc(S.name)+'</b></p>':'')+'<div class="rgrade">'+g+'</div>'+
-  '<p><b>'+ok+'/'+n+'</b> correct ('+pct+'%) · '+new Date().toLocaleDateString()+'</p>'+(worst.length?'<p>Needs work: <b>'+worst.map(esc).join(', ')+'</b></p>':'')+
+  '<p><b>'+ok+'/'+n+'</b> correct ('+pct+'%) · '+ddmmm(new Date())+' '+String(new Date().getHours()).padStart(2,'0')+':'+String(new Date().getMinutes()).padStart(2,'0')+'</p>'+(worst.length?'<p>Needs work: <b>'+worst.map(esc).join(', ')+'</b></p>':'')+
   '<p class="rq">“'+verdict+'” <span>— the Superintendent</span></p><div class="rstamp'+(pass?'':' no')+'">'+(pass?'APPROVED':'REJECTED')+'</div>'+
   '<div class="rb"><button class="btn hv" id="rprint">Print or save</button><button class="btn alt" id="rclose">Close</button></div></div>';
   document.body.appendChild(r);r.querySelector('#rprint').onclick=()=>print();r.querySelector('#rclose').onclick=()=>r.remove()}
