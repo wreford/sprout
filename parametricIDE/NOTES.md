@@ -111,7 +111,7 @@ hinged bracket, the walkthrough before, is the `hinge` example.
   impact, a printable basis of estimate) and its saved projects.
 
 Built: ranges on rates and allowances, the total as a spread (P50, P80, contingency, what moves it most), `source`
-on a rate, and the default rate library (rates.js, about thirty general illustrative rates used by name, each a
+on a rate, risks and opportunities (`risk ["wet weather", chance : 0.3, cost : [5000, 20000], days : [2, 5], on : pour]`, top level or in the assembly; each run they fire at their chance, adding cost after the markups and days to their package in the forecast), and the default rate library (rates.js, about thirty general illustrative rates used by name, each a
 range; a model's own rate of the same name, written above, takes its place).
 
 ## Style

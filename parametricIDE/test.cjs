@@ -888,6 +888,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return { a: [a.rate, a.low, a.high, a.source, a.amount], b: [b.rate, b.source, b.amount], notes: PIDE.model.notes.length };
   });
   ok(library.a.join() === "185,150,240,library,2220" && library.b.join() === "150,,1800" && !library.notes, "the default rate library: slab-on-grade-rate prices the slab at $185 a square metre (150 to 240), and a model's own rate of that name takes its place");
+  // risks: a sure one adds its cost to every run and its days to its package; a coin-toss one spreads the total
+  const risky = await page.evaluate(async () => {
+    PIDE.setCode('block : part "Block"\n  body : extrude [rect [1000, 1000], 1000]\n  price : per-cubic-metre 1000\nweather : risk ["wet weather", chance : 0.5, cost : [2000, 4000]]\nsite : assembly "Site"\n  one : add block\n  pour : package ["A", 2027-03-01, 2027-03-05, installs : [one], fastest : 5, slowest : 5]\n  late : risk ["late steel", chance : 1, cost : 500, days : [3, 3], on : pour]\n');
+    await new Promise(r => setTimeout(r, 400)); PIDE.toggleEstimate(true); const sp = PIDE.estimate.spread, s = await import("./schedule.js"), f = s.forecast(PIDE.schedule, 300, 1); PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank");
+    return { notes: PIDE.model.notes.length, worth: sp.risks.map(r => r.name + " " + r.expected).join(), p10: sp.p10, p90: sp.p90, finish: [s.dayISO(f.p10), s.dayISO(f.p90)] };
+  });
+  ok(!risky.notes && risky.worth === "wet weather 1500,late steel 500" && risky.p10 >= 1500 - 1e-6 && risky.p90 > 3500 && risky.finish.join() === "2027-03-10,2027-03-10", `risks: wet weather (half the time, $2,000 to $4,000) spreads the total from ${Math.round(risky.p10)} to ${Math.round(risky.p90)}; late steel (certain, 3 days on the pour) moves the finish to ${risky.finish[0]}`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {

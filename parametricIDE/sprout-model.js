@@ -206,6 +206,10 @@ per-square-metre : [cost thickness : false low : false high : false source : fal
 per-metre : [cost low : false high : false source : false | [rate : cost, unit : "m", low : low, high : high, source : source]]
 per-kilogram : [cost density : 7850 low : false high : false source : false | [rate : cost, unit : "kg", density : density, low : low, high : high, source : source]]
 per-piece : [cost count : 1 low : false high : false source : false | [rate : cost, unit : "piece", count : count, low : low, high : high, source : source]]   -- count: pieces in one part (52 panels drawn as one)
+-- risks and opportunities: what might happen, how likely (0 to 1), and what it would cost (a number, or [low, high])
+-- and how many working days it would add; on names the package it would hit. An opportunity saves.
+risk : [what chance cost : 0 days : 0 on : false | [risk : what, chance : chance, cost : cost, days : days, on : on]]
+opportunity : [what chance cost : 0 days : 0 on : false | [risk : what, chance : chance, cost : cost, days : days, on : on, saves : true]]
 allowance : [what amount low : false high : false source : false | [allowance : what, amount : amount, low : low, high : high, source : source]]
 -- any rate or allowance can be a range: low and high, the given amount being the likely one (a plain number is low and
 -- high at once). source says what the number rests on: "vendor quote", "historical", "published", "judgment".
@@ -384,7 +388,7 @@ export function buildSprout(src, api0) {
   if (!vocabulary) vocabulary = Sprout.load(VOCABULARY + RATE_LIBRARY, {   // the default rates come after the words they use
     host: { part: new Sprout.Native("part", nameValue => partNow(nameValue)) } });
   const words = Object.fromEntries(Sprout.fieldsOf(vocabulary));
-  let partLine = 0;
+  let partLine = 0, asmRisks = [];
   const lineOfTop = name => (names.find(n => n.name === name) || {}).line || 0;
   const pendingParts = [], made = new Map(), usedShapes = new Set();   // Sprout part value -> engine Part; shapes features used
   const hints = [], hint = (line, text) => { if (line) hints.push({ line, text }); };   // things that are probably not meant, each on its line
@@ -532,7 +536,7 @@ export function buildSprout(src, api0) {
     const where = linesOf(pendingAssembly.cell), aLine = where.owner; api.setLine(aLine);   // the assembly belongs to its own line, whatever was built last
     const A = api.Assembly(pendingAssembly.name), comps = new Map(), mateOf = new Map();
     A.motions = [];   // joints driven from time: { mate, key, at(seconds), length, code, line }
-    A.packages = []; A.gates = [];   // the schedule: work packages and gates, with days counted from 1 January 1970
+    A.packages = []; A.gates = []; A.risks = asmRisks;   // the schedule: work packages and gates, with days counted from 1 January 1970
     const workOf = new Map(), day = (x, what) => { if (x && typeof x.days === "number") return x.days; throw new Error(`${what} should be a date, like 2027-03-01, not ${describe(x)}`); };
     const empty = x => x && typeof x === "object" && typeof x.field === "function" && !parts(x).length && !Sprout.fieldsOf(x).size;
     const listOf = x => x === undefined || x === false || empty(x) ? [] : isList(x) ? parts(x) : [x];
@@ -618,6 +622,10 @@ export function buildSprout(src, api0) {
             if (p.finish < p.start) throw new Error("a package finishes on or after the day it starts");
             if (p.finished !== null && p.started === null) throw new Error("a package that has finished has started: give it started too");
             workOf.set(v, code); A.packages.push(p);
+          } else if (field(v, "risk") !== undefined && field(v, "chance") !== undefined) {
+            const on = field(v, "on"), pkg = on && on !== false ? workOf.get(on) : null;
+            if (on && on !== false && !pkg) throw new Error("a risk's on takes a package made above");
+            A.risks.push({ ...riskOf(v, code), on: pkg, line: fline });
           } else if (field(v, "gate") !== undefined) {
             workOf.set(v, code); A.gates.push({ name: code, what: String(field(v, "gate")), by: day(field(v, "by"), "the day it is due"), passed: field(v, "passed") === true, kind: typeof field(v, "kind") === "string" ? field(v, "kind") : "constraint", line: fline });
           } else if (field(v, "explode") !== undefined) {
@@ -660,15 +668,23 @@ export function buildSprout(src, api0) {
   const lit = [...fileFields].map(([, v]) => v).find(v => field(v, "light") === "sun"), paint = lit && colour(field(lit, "colour")), power = lit && field(lit, "strength");
   const light = lit ? { height: num(field(lit, "height"), "the light's height"), around: num(field(lit, "around"), "the light's around"), colour: paint || null, strength: typeof power === "number" && power > 0 ? power : null, shadows: field(lit, "shadows") !== false } : null;
   // estimating: sums for what is not drawn, markups on all above them, and the money it is counted in, in the order written
-  const estimate = { currency: null, lines: [] };
+  const estimate = { currency: null, lines: [], risks: [] };
   for (const [k, v] of fileFields) {
     const line = lineOfTop(k);
     if (typeof field(v, "currency") === "string") estimate.currency = field(v, "currency");
     else if (field(v, "allowance") !== undefined) { const amount = num(field(v, "amount"), "the allowance's amount"), lo = field(v, "low"), hi = field(v, "high"), src = field(v, "source"); estimate.lines.push({ kind: "allowance", name: k, what: String(field(v, "allowance")), amount, low: typeof lo === "number" ? Math.min(lo, amount) : amount, high: typeof hi === "number" ? Math.max(hi, amount) : amount, source: typeof src === "string" ? src : null, line }); }
+    else if (field(v, "risk") !== undefined && field(v, "chance") !== undefined) estimate.risks.push({ ...riskOf(v, k), on: null, line });
     else if (field(v, "markup") !== undefined) estimate.lines.push({ kind: "markup", name: k, what: String(field(v, "markup")), percent: num(field(v, "percent"), "the markup's percent"), line });
   }
+  estimate.risks.push(...asmRisks);
   return { values, names, notes, light, checks, hints, estimate };
 
+  // a risk or opportunity: chance from 0 to 1, cost and days each a number or [low, high]
+  function riskOf(v, name) {
+    const pair = x => { if (typeof x === "number") return [x, x]; const ps = isList(x) ? parts(x) : []; if (ps.length === 2 && ps.every(n => typeof n === "number")) return [Math.min(...ps), Math.max(...ps)]; return [0, 0]; };
+    const chance = num(field(v, "chance"), "the risk's chance"); if (chance < 0 || chance > 1) throw new Error("a risk's chance is from 0 to 1: 0.3 is three in ten");
+    return { name, what: String(field(v, "risk")), chance, cost: pair(field(v, "cost")), days: pair(field(v, "days")), saves: field(v, "saves") === true };
+  }
   // ---- one feature
   function feature(P, kind, v, fname, built) { return makeFeature(P, kind, v, fname, built); }
   function makeFeature(P, kind, v, fname, built) {

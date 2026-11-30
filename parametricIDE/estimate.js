@@ -39,7 +39,7 @@ export function estimateOf(model) {
     const amount = l.kind === "allowance" ? l.amount : running * l.percent / 100;
     lines.push({ ...l, amount, on: running }); running += amount;
   }
-  return { currency: (model.estimate && model.estimate.currency) || "", rows: rows.sort((a, b) => b.amount - a.amount), unpriced, drawn, lines, total: running, priced: rows.length };
+  return { risks: (model.estimate && model.estimate.risks) || [], currency: (model.estimate && model.estimate.currency) || "", rows: rows.sort((a, b) => b.amount - a.amount), unpriced, drawn, lines, total: running, priced: rows.length };
 }
 // the drawn work grouped by what installs it: each package's priced components (and the work areas the packages are
 // in); what no package installs is listed apart, so the groups still add up to the drawn work
@@ -97,13 +97,18 @@ export function costSpread(e, runs = 5000, seed = 7) {
   const tri = (a, m, b) => { if (!(b > a)) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
   const likely = (kind, i, x) => kind === "row" ? x.rate : x.amount, lo = (kind, i, x) => kind === "row" ? x.low : x.low ?? x.amount, hi = (kind, i, x) => kind === "row" ? x.high : x.high ?? x.amount;
   const ranged = [...e.rows.map((r, i) => ["row", i, r]), ...e.lines.map((l, i) => ["line", i, l]).filter(([, , l]) => l.kind === "allowance")].filter(([k, i, x]) => lo(k, i, x) < hi(k, i, x));
-  if (!ranged.length) return null;
+  const risks = (e.risks || []).filter(r => r.chance > 0 && (r.cost[0] || r.cost[1]));
+  if (!ranged.length && !risks.length) return null;
+  // a risk that fires adds its cost after the markups (an opportunity takes it off), drawn evenly between low and high
+  const fired = () => risks.reduce((s, r) => s + (random() < r.chance ? (r.saves ? -1 : 1) * (r.cost[0] + random() * (r.cost[1] - r.cost[0])) : 0), 0);
   const totals = [];
-  for (let r = 0; r < runs; r++) totals.push(totalWith(e, (k, i, x) => lo(k, i, x) < hi(k, i, x) ? tri(lo(k, i, x), likely(k, i, x), hi(k, i, x)) : likely(k, i, x)));
+  for (let r = 0; r < runs; r++) totals.push(totalWith(e, (k, i, x) => lo(k, i, x) < hi(k, i, x) ? tri(lo(k, i, x), likely(k, i, x), hi(k, i, x)) : likely(k, i, x)) + fired());
   totals.sort((a, b) => a - b); const at = q => totals[Math.min(totals.length - 1, Math.floor(q * totals.length))];
   const base = totalWith(e, likely), swings = ranged.map(([k, i, x]) => {
     const low = totalWith(e, (kk, ii, xx) => kk === k && ii === i ? lo(k, i, x) : likely(kk, ii, xx)), high = totalWith(e, (kk, ii, xx) => kk === k && ii === i ? hi(k, i, x) : likely(kk, ii, xx));
     return { name: k === "row" ? x.name : x.what, low, high, swing: high - low };
   }).sort((a, b) => b.swing - a.swing);
-  return { runs, base, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), mean: totals.reduce((a, b) => a + b, 0) / runs, contingency: at(0.8) - at(0.5), swings, ranged: ranged.length };
+  // what each risk does when it fires, and what it is worth on average (its chance times its middle cost)
+  const riskRows = risks.map(r => ({ name: r.what, chance: r.chance, low: r.cost[0], high: r.cost[1], saves: r.saves, expected: (r.saves ? -1 : 1) * r.chance * (r.cost[0] + r.cost[1]) / 2, days: r.days, on: r.on })).sort((a, b) => Math.abs(b.expected) - Math.abs(a.expected));
+  return { risks: riskRows, runs, base, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), mean: totals.reduce((a, b) => a + b, 0) / runs, contingency: at(0.8) - at(0.5), swings, ranged: ranged.length };
 }
