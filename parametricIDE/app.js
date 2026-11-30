@@ -1156,7 +1156,7 @@ $("#ganttBody").addEventListener("contextmenu", e => {
 // on a touch screen the page itself does not zoom, pop up its own menu or start a text selection where you work the
 // model: two fingers on the view turn and size the model instead (iOS sends gesture events for its own pinch zoom)
 for (const t of ["gesturestart", "gesturechange"]) document.addEventListener(t, e => { if (e.target.closest && e.target.closest("#viewPane, #gantt")) e.preventDefault(); }, { passive: false });
-$("#viewPane").addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
+$("#viewPane").addEventListener("contextmenu", e => { if (e.target.closest("#vp")) e.preventDefault(); });   // the model has its own menu; panels over it get the page-wide one
 $("#gantt").addEventListener("contextmenu", e => e.preventDefault());
 document.addEventListener("selectstart", e => { if (e.target.closest && e.target.closest("#viewPane, #gantt, #tree, #hud") && !e.target.closest("input, textarea")) e.preventDefault(); });
 $("#ganttZoomIn").onclick = () => { gantt.dayWidth = Math.min(48, gantt.dayWidth * 1.4); drawGantt(); };
@@ -2438,13 +2438,59 @@ function menuFor(hit) {
   return items;
 }
 function openMenu(hit, e, given) {
-  if (!model) return; const m = $("#ctxMenu"), list = given || menuFor(hit), acts = [];
+  if (!model && !given) return; const m = $("#ctxMenu"), list = given || menuFor(hit), acts = [];
   m.innerHTML = list.map(it => it.head ? `<div class="head"><b>${esc(it.head)}</b>${it.note ? `<span>${esc(it.note)}</span>` : ""}</div>` : it.line ? "<hr>" : `<button data-i="${acts.push(it[1]) - 1}">${esc(it[0])}${it[2] ? `<kbd>${esc(it[2])}</kbd>` : ""}</button>`).join("");
   m.hidden = false; m.onclick = ev => { const b = ev.target.closest("[data-i]"); if (!b) return; m.hidden = true; acts[+b.dataset.i](); };
   const w = m.offsetWidth, h = m.offsetHeight; m.style.left = Math.max(6, Math.min(e.clientX, innerWidth - w - 6)) + "px"; m.style.top = Math.max(6, Math.min(e.clientY, innerHeight - h - 6)) + "px";
   $("#hoverTip").hidden = true; const first = m.querySelector("button"); if (first) first.focus({ preventScroll: true });
 }
 addEventListener("pointerdown", e => { if (!$("#ctxMenu").hidden && !e.target.closest("#ctxMenu")) $("#ctxMenu").hidden = true; }, true);
+// ---- right-click everywhere else: Xtrůd's own menu instead of the browser's, with what the browser's was good for —
+// copying text, saving and copying a chart or an image, a table for a spreadsheet, a link. The model, the Gantt and
+// the tree have menus of their own; Shift and a right click still gives the browser's menu.
+const DONE_ELSEWHERE = "#vp, #ganttBody [data-name], #ganttBody [data-bar], #ganttBody [data-grip], #treeIn .row, #ctxMenu";
+function svgBlob(svg, type = "image/png", scale = 2) {
+  // a chart's look lives in the page's styles: copy what draws it onto each element, so the picture stands alone
+  const copy = svg.cloneNode(true), src = [svg, ...svg.querySelectorAll("*")], dst = [copy, ...copy.querySelectorAll("*")], keep = ["fill", "stroke", "stroke-width", "stroke-dasharray", "opacity", "fill-opacity", "font-family", "font-size", "font-weight", "text-anchor", "dominant-baseline"];
+  src.forEach((el, i) => { const cs = getComputedStyle(el); dst[i].setAttribute("style", keep.map(k => `${k}:${cs.getPropertyValue(k)}`).join(";")); });
+  const r = svg.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+  copy.setAttribute("xmlns", "http://www.w3.org/2000/svg"); copy.setAttribute("width", w); copy.setAttribute("height", h);
+  const text = new XMLSerializer().serializeToString(copy);
+  if (type === "image/svg+xml") return Promise.resolve(new Blob([text], { type }));
+  return new Promise((ok, no) => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); c.width = w * scale; c.height = h * scale; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); c.toBlob(ok, "image/png"); }; img.onerror = no; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(text); });
+}
+const imageBlob = img => fetch(img.src).then(r => r.blob());
+async function copyBlob(blob, what) { try { await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]); toast(`${what} copied`); } catch (e) { toast(`This browser won't copy ${what.toLowerCase()}s here; saving it instead`); save(blob, "picture.png"); } }
+const copyText = (t, what = "Copied") => navigator.clipboard.writeText(t).then(() => toast(what), () => toast("This browser won't copy here"));
+function tableText(t, sep) { return [...t.rows].map(r => [...r.cells].map(c => { const v = c.innerText.replace(/\s+/g, " ").trim(); return sep === "," && /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }).join(sep)).join("\n"); }
+document.addEventListener("contextmenu", e => {
+  if (e.shiftKey || e.defaultPrevented && e.target.closest(DONE_ELSEWHERE) || e.target.closest(DONE_ELSEWHERE)) return;
+  e.preventDefault();
+  if (e.target.closest("button, select, label, #hud, #cmd, #screens, input[type=range], input[type=checkbox]")) return;   // controls: nothing to copy, and no browser menu either
+  const t = e.target, field = t.closest("textarea, input:not([type=checkbox]):not([type=radio]):not([type=range]), [contenteditable=true]"), sel = String(getSelection() || ""), list = [];
+  const picked = field && typeof field.selectionStart === "number" ? field.value.slice(field.selectionStart, field.selectionEnd) : sel;
+  if (field) {
+    list.push({ head: field.id === "ta" ? "The code" : "Text", note: "Shift + right-click: the browser's menu" });
+    if (picked && !field.readOnly) list.push(["Cut", () => { copyText(picked, "Cut"); field.focus(); document.execCommand("insertText", false, ""); }, "Ctrl+X"]);
+    if (picked) list.push(["Copy", () => copyText(picked), "Ctrl+C"]);
+    if (!field.readOnly) list.push(["Paste", () => navigator.clipboard.readText().then(x => { field.focus(); document.execCommand("insertText", false, x); }, () => toast("Paste with Ctrl+V: this browser asks first")), "Ctrl+V"]);
+    list.push(["Select all", () => { field.focus(); field.select ? field.select() : document.execCommand("selectAll"); }, "Ctrl+A"]);
+  } else {
+    const a = t.closest("a[href]"), img = t.closest("img"), svg = !img && t.closest("svg:not(button svg):not(#hud svg)"), tbl = t.closest("table");
+    if (sel) list.push({ head: sel.length > 40 ? sel.slice(0, 38) + "…" : sel, note: "selected" }, ["Copy", () => copyText(sel), "Ctrl+C"]);
+    if (a) list.push({ head: a.textContent.trim().slice(0, 40) || "Link", note: a.href }, ["Open in a new tab", () => open(a.href, "_blank", "noopener")], ["Copy the link", () => copyText(a.href, "Link copied")]);
+    if (img) list.push({ head: img.alt || "Picture" }, ["Save the picture", () => imageBlob(img).then(b => save(b, (img.alt || "picture").replace(/\W+/g, "-") + ".png"))], ["Copy the picture", () => imageBlob(img).then(b => copyBlob(b, "Picture"))]);
+    if (svg && svg.getBoundingClientRect().width > 60) { const name = (t.closest(".scard") && t.closest(".scard").querySelector("h3") || {}).textContent || "chart";
+      list.push({ head: name, note: "a chart" }, ["Save it as a picture (PNG)", () => svgBlob(svg).then(b => save(b, `${fileBase()}-${name.replace(/\W+/g, "-").toLowerCase()}.png`))], ["Save it as SVG", () => svgBlob(svg, "image/svg+xml").then(b => save(b, `${fileBase()}-${name.replace(/\W+/g, "-").toLowerCase()}.svg`))], ["Copy it as a picture", () => svgBlob(svg).then(b => copyBlob(b, "Chart"))]); }
+    if (tbl) list.push({ head: "Table", note: `${tbl.rows.length} rows` }, ["Copy it for a spreadsheet", () => copyText(tableText(tbl, "\t"), "Table copied: paste it into a spreadsheet")], ["Save it as CSV", () => save(new Blob([tableText(tbl, ",")], { type: "text/csv" }), `${fileBase()}-table.csv`)]);
+    const block = !sel && t.closest(".rq, li, td, th, p, h1, h2, h3, h5, .tile, .ifield, .row, div"), words = block && block.innerText.trim().replace(/^[✕✓◇]\s*/, "");
+    if (words && words.length < 600 && !list.length) list.push({ head: words.length > 40 ? words.slice(0, 38) + "…" : words }, ["Copy this text", () => copyText(words)]);
+    if (!list.length) list.push({ head: "Xtrůd", note: "Shift + right-click: the browser's menu" });
+    list.push({ line: true }, ["Find anything", () => openPalette(), "Ctrl+K"], ["Copy a link to this model", () => $("#bShare").click()]);
+  }
+  openMenu(null, e, list);
+});
+
 addEventListener("keydown", e => {
   if ($("#ctxMenu").hidden) return;
   if (e.key === "Escape") { $("#ctxMenu").hidden = true; e.stopImmediatePropagation(); return; }
@@ -3075,7 +3121,7 @@ $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
 function inset() { const t = $("#tree"), l = [$("#look"), $("#inspect"), $("#plan"), $("#estimate"), $("#reqs")].find(p => !p.hidden);
   // a narrow view with a panel open on the right: the tree steps aside so the model isn't covered from both sides
-  document.body.classList.toggle("tree-squeezed", !!l && !phone() && $("#viewPane").clientWidth < 900); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
+  document.body.classList.toggle("tree-squeezed", !!l && !phone() && $("#viewPane").clientWidth < 700); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
 addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {

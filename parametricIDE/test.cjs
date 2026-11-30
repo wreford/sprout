@@ -1240,6 +1240,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(qsKept.doc === "project-harbour-lofts" && qsKept.parts === 2, "and it is still there after a reload");
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
+  // right-click everywhere: Xtrůd's own menu in place of the browser's: a chart saves as a picture, a table copies for a
+  // spreadsheet, text in a panel copies, and the code has paste; buttons get nothing
+  const rc = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    const at = (el, sel) => { const r = el.getBoundingClientRect(), e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.top + 5, button: 2 }); el.dispatchEvent(e); return [e.defaultPrevented, [...document.querySelectorAll("#ctxMenu button")].map(b => b.firstChild.textContent), document.querySelector("#ctxMenu").hidden]; };
+    PIDE.setScreen("crews"); await sl(600); out.chart = at(document.querySelector("#screenPane svg")); document.querySelector("#ctxMenu").hidden = true;
+    PIDE.setScreen("owners"); await sl(600); out.table = at(document.querySelector("#screenPane table td")); document.querySelector("#ctxMenu").hidden = true;
+    PIDE.setScreen("work"); await sl(300); out.code = at(document.querySelector("#ta")); document.querySelector("#ctxMenu").hidden = true;
+    out.button = at(document.querySelector("#bShare")); document.querySelector("#ctxMenu").hidden = true; return out; });
+  ok(rc.chart[0] && rc.chart[1].includes("Save it as a picture (PNG)") && rc.table[1].includes("Copy it for a spreadsheet") && rc.code[1].includes("Paste") && rc.button[0] && rc.button[2],
+    "right-click: the browser's menu gives way to Xtrůd's: a chart saves as a picture, a table copies for a spreadsheet, the code pastes; buttons get no menu");
+
   // requirements (requirements.js), on the site offices: what governs it, weighed against the design. Four not met as
   // drawn, three open; changing the design moves them, and the crane's clearance to the live line flips while the lift
   // plays. Nothing in the design changes to meet one.
