@@ -127,7 +127,7 @@ export function costSpread(e, runs = 5000, seed = 7) {
 // what the number rests on: the drawn work and the allowances, grouped by where each rate or sum came from, as shares
 // of the cost they carry ("not said" where the model does not say)
 export function restsOn(e) {
-  const by = new Map(), add = (k, v) => by.set(k || "not said", (by.get(k || "not said") || 0) + v);
+  const by = new Map(), add = (k, v) => { k = !k ? "not said" : /^library/.test(k) ? "library" : k; by.set(k, (by.get(k) || 0) + v); };
   for (const r of e.rows) add(r.source, r.amount); for (const l of e.lines) if (l.kind === "allowance") add(l.source, l.amount);
   const total = [...by.values()].reduce((a, b) => a + b, 0) || 1;
   return [...by].map(([source, amount]) => ({ source, amount, share: amount / total })).sort((a, b) => b.amount - a.amount);

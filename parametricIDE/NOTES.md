@@ -110,6 +110,11 @@ hinged bracket, the walkthrough before, is the `hinge` example.
   number a range, P50/P80 and contingency, what moves the result, what the number rests on, risks with chance and
   impact, a printable basis of estimate) and its saved projects.
 
+BASIS (30 November, from the ACE whitepaper): library rates are copied into the model when used, with the library's
+name and revision in their source; one used straight from the library is flagged as live, with Copy into the model;
+a copy from an older revision is flagged as superseded and updated only on purpose, with the difference shown. A copy
+whose numbers were edited in the model is the model's own and is left alone.
+
 Built: ranges on rates and allowances, the total as a spread (P50, P80, contingency, what moves it most), `source`
 on a rate, risks and opportunities (`risk ["wet weather", chance : 0.3, cost : [5000, 20000], days : [2, 5], on : pour]`, top level or in the assembly; each run they fire at their chance, adding cost after the markups and days to their package in the forecast), and the default rate library (rates.js, about thirty general illustrative rates used by name, each a
 range; a model's own rate of the same name, written above, takes its place).

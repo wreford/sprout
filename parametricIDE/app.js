@@ -7,7 +7,7 @@ import { commitMessage, github } from "./git.js";
 import { toUSDA, usdz } from "./usdz.js";
 import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
-import { RATE_LIST } from "./rates.js";
+import { RATE_LIST, LIBRARY, REVISION, copiedFrom } from "./rates.js";
 import { isEstimateProject, projectToSprout } from "./estimate-import.js";
 import { estimateOf, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
@@ -563,6 +563,9 @@ function estimatePanel() {
     `<div class="csum total"><span>Total</span><span class="amt">${esc(money(e.total, c))}</span></div>`;
   // what is not priced, each with a way to price it here: the line is written into the part in the code
   const units = [["per-cubic-metre", "m³"], ["per-square-metre", "m²"], ["per-metre", "m"], ["per-kilogram", "kg"], ["per-piece", "piece"]];
+  const lib = libraryState();
+  $("#costLibrary").innerHTML = (lib.live.length ? `<div class="libwarn"><b>${lib.live.length} rate${lib.live.length === 1 ? "" : "s"} used straight from the library</b> (${lib.live.map(r => esc(r.name)).join(", ")}): they would change under the model if the library did. <button id="costCopyRates">Copy into the model</button></div>` : "") +
+    lib.superseded.map(s => `<div class="libwarn"><b>${esc(s.name)}</b> is superseded: copied from rev ${esc(s.from)}, the library is now rev ${esc(REVISION)}. <button data-update="${esc(s.name)}">See the difference and update</button></div>`).join("");
   $("#costMissing").innerHTML = e.unpriced.length ? `<b>Not priced (${e.unpriced.length})</b><span class="muted"> left out of the total, not counted as free. Price one here and the line is written into its part:</span>` +
     e.unpriced.map(u => { const p = model.parts[u.index]; return `<form class="priceit" data-index="${u.index}"><b>${esc(u.name)}${u.count > 1 ? ` × ${u.count}` : ""}</b><span><input name="rate" type="number" min="0" step="any" placeholder="rate" aria-label="Rate for ${esc(u.name)}"><select name="unit" aria-label="per">${units.map(([w, unit]) => `<option value="${w}">per ${unit} (${esc(quantityText(quantityOfPart(p, unit), unit))})</option>`).join("")}<optgroup label="or a rate from the library (the rate box is left empty)">${RATE_LIST.map(r => `<option value="${r.name}">${esc(r.name.replace(/-rate$/, "").replace(/-/g, " "))}: ${esc(money(r.rate, c))}/${r.unit} (${esc(quantityText(quantityOfPart(p, r.unit), r.unit))})</option>`).join("")}</optgroup></select><button>Price it</button></span></form>`; }).join("")
     : `<span class="muted">Every placed part is priced.</span>`;
@@ -574,10 +577,33 @@ function toggleEstimate(open = $("#estimate").hidden) {
 }
 $("#vCost").onclick = () => toggleEstimate();
 $("#costClose").onclick = () => toggleEstimate(false);
+// ---- the rate library, as BASIS has it: a model copies a library rate in when it uses it, with the library's name and
+// revision; one used without a copy is live (it would change if the library did) and is flagged, one copy-click away;
+// a copy the library has since revised is superseded, and updating it shows the difference first
+function libraryState() {
+  const code = editor.code, defined = new Set(model.names.map(n => n.name)), used = new Set([...code.matchAll(/\bprice : ([\w-]+-rate)\b/g)].map(m => m[1]));
+  const live = RATE_LIST.filter(r => used.has(r.name) && !defined.has(r.name));
+  const superseded = [];
+  for (const line of code.split("\n")) { const m = /^([\w-]+-rate) : (.*)$/.exec(line), from = m && copiedFrom(line), now = m && RATE_LIST.find(r => r.name === m[1]); if (from && now && from.revision !== REVISION && line.trim() !== now.line.trim()) superseded.push({ name: m[1], was: line.trim(), now: now.line, from: from.revision }); }
+  return { live, superseded };
+}
+function copyRates(rates) {
+  const lines = editor.code.split("\n"); let k = 0; while (k < lines.length && /^\s*--/.test(lines[k])) k++;
+  if (/^changes : \[/.test(lines[k] || "")) { while (k < lines.length && !/^\]/.test(lines[k])) k++; k += 2; }
+  lines.splice(k, 0, `-- ===== rates copied from the library (${LIBRARY} rev ${REVISION}): they stay as they are until updated here`, ...rates.map(r => r.line), "");
+  editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); toast(`${rates.length} rate${rates.length === 1 ? "" : "s"} copied into the model from ${LIBRARY} rev ${REVISION}`);
+}
+function updateRate(name) {
+  const st = libraryState(), s = st.superseded.find(x => x.name === name); if (!s) return false;
+  if (!confirm(`Update ${name} to the library's revision ${REVISION}?\n\nNow:\n${s.was}\n\nThe library says:\n${s.now}`)) return false;
+  editor.setCode(editor.code.split("\n").map(l => l.trim() === s.was ? s.now : l).join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); toast(`${name} updated to ${LIBRARY} rev ${REVISION}`); return true;
+}
 // writing a price into a part: a new field just under its first line, indented as its other fields are
 $("#costMissing").addEventListener("submit", e => {
   e.preventDefault(); const f = e.target.closest("form.priceit"); if (!f) return; const p = model.parts[+f.dataset.index], rate = +f.elements.rate.value;
   const fromLibrary = /-rate$/.test(f.elements.unit.value);
+  // a library rate is copied in first, so the model keeps its own
+  if (fromLibrary && !model.names.some(n => n.name === f.elements.unit.value)) { const r = RATE_LIST.find(x => x.name === f.elements.unit.value); if (r) { copyRates([r]); setTimeout(() => { const g = $("#costMissing").querySelector(`form.priceit[data-index="${f.dataset.index}"]`); if (g) { g.elements.unit.value = r.name; g.requestSubmit(); } }, 400); return; } }
   if (!p || (!fromLibrary && (!(rate >= 0) || f.elements.rate.value === ""))) { f.elements.rate.focus(); return; }
   const lines = editor.code.split("\n"), at = p.line - 1, next = lines.slice(at + 1).find(l => l.trim() && !/^\s*--/.test(l)), indent = next && /^\s+/.test(next) ? next.match(/^\s+/)[0] : "  ";
   lines.splice(at + 1, 0, fromLibrary ? `${indent}price : ${f.elements.unit.value}` : `${indent}price : ${f.elements.unit.value} ${rate}`); editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild();
@@ -588,6 +614,7 @@ $("#costBase").onclick = e => {
   if (e.target.id === "costRebase") { const est = estimateOf(model); store.set("pide.baseline." + doc.id, { when: new Date().toLocaleDateString("en-CA", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), total: est.total, rows: Object.fromEntries(est.rows.map(r => [r.name, r.amount])) }); toast("Kept as the baseline: changes from here show against it"); estimatePanel(); }
   if (e.target.id === "costUnbase") { store.set("pide.baseline." + doc.id, null); estimatePanel(); }
 };
+$("#costLibrary").onclick = e => { if (e.target.id === "costCopyRates") copyRates(libraryState().live); const u = e.target.closest("[data-update]"); if (u) updateRate(u.dataset.update); };
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
 $("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}-estimate.csv`); toast("Estimate saved as a CSV"); };
@@ -2088,7 +2115,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, recordChange, gitFiles, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, recordChange, gitFiles, libraryState, copyRates, updateRate, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
