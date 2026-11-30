@@ -60,6 +60,7 @@ const editor = createEditor({
   onDragEnd: () => { if (!tour.typing && editor.code !== builtCode) rebuildSoon(0); onionT = setTimeout(() => view.setOnion(false), 500); },
 });
 const view = new Viewport($("#vp"), { onHover: (hit, e) => hoverTip(hit, e), crosshair: () => measuring, onPick: hit => playing ? playClick(hit) : measuring ? measurePick(hit) : hit ? (pickFace(hit), selectRec(hit.rec, hit.body)) : (face = null, select(null)), onDim: (line, text) => dimClicked(line, text), onMenu: (hit, e) => openMenu(hit, e) });
+view.onLighten = () => toast("This device was slow with this model, so I lightened the view: fewer pixels, shadows held still");
 
 // ===================================================================== rebuilding
 let timer = 0, frame = 0, builtCode = null, rest = 0, rebuilds = 0;
@@ -216,13 +217,15 @@ function measureFor(m) {
   return null;
 }
 function checkRequirements() {
+  if (view.scene) view.scene.updateMatrixWorld();   // the joints as they stand now, even before the view has drawn them
   reqRows = model && model.requirements && model.requirements.length ? judgeRequirements(model.requirements, measureFor) : [];
   const S = reqSummary(reqRows), chip = $("#sbReqs");
   $("#vReqs").hidden = !reqRows.length; if (!reqRows.length && !$("#reqs").hidden) toggleReqs(false);
   if (chip) { chip.hidden = !reqRows.length; chip.className = S.notMet ? "bad" : S.open ? "open" : "good"; chip.textContent = S.notMet ? `✕ ${S.notMet} requirement${S.notMet === 1 ? "" : "s"} not met` : S.open ? `◇ ${S.open} requirement${S.open === 1 ? "" : "s"} open` : `✓ all ${S.total} requirements met`; chip.title = `${S.met} met, ${S.notMet} not met, ${S.open} open, of ${S.total}: open the Requirements (R)`; }
   if (!$("#reqs").hidden) reqPanel(); if (screen === "reqs") renderScreen();
 }
-function reqSoon() { if (!model || !model.requirements || !model.requirements.length) return; clearTimeout(reqT); reqT = setTimeout(checkRequirements, 120); }
+// at most a few times a second while joints move (a debounce would never fire while something plays)
+function reqSoon() { if (!model || !model.requirements || !model.requirements.length || reqT) return; reqT = setTimeout(() => { reqT = 0; checkRequirements(); }, 250); }
 const REQ_MARK = { met: "✓", "not met": "✕", open: "◇" };
 function reqLine(r, wide) {
   return `<div class="rq ${r.status.replace(" ", "")}${r.parent ? " parent" : ""}" data-req="${esc(r.name)}" title="${esc(r.source || "no source given")}${r.note ? " · " + esc(r.note) : ""}"><span class="rqm">${REQ_MARK[r.status]}</span><span class="rqid">${esc(r.id)}</span><span class="rqw"><b>${esc(r.what)}</b><small>${esc(r.said)}${r.source ? ` · <i>${esc(r.source)}</i>` : ""}</small></span>${wide ? `<span class="rqv">${esc(r.verify)}</span>` : ""}</div>`;
@@ -3070,7 +3073,9 @@ $("#lookClose").onclick = () => toggleLook(false);
 view.setLook(store.get("pide.look", SUMMER));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
-function inset() { const t = $("#tree"), l = [$("#look"), $("#inspect"), $("#plan"), $("#estimate"), $("#reqs")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
+function inset() { const t = $("#tree"), l = [$("#look"), $("#inspect"), $("#plan"), $("#estimate"), $("#reqs")].find(p => !p.hidden);
+  // a narrow view with a panel open on the right: the tree steps aside so the model isn't covered from both sides
+  document.body.classList.toggle("tree-squeezed", !!l && !phone() && $("#viewPane").clientWidth < 900); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
 addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {

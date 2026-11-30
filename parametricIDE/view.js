@@ -205,8 +205,11 @@ export class Viewport {
       requestAnimationFrame(loop); const now = performance.now();
       const busy = this.driver || this.tw || this.walk || this.playable || this.cap;
       if (!busy) this.controls.update();   // damping: it reports a change while it settles
-      if (!busy && !this.dirty && now - lastDraw < 500) return;
+      if (!busy && !this.dirty && now - lastDraw < 4000) return;   // idle: draw only when something changed (every change marks it dirty), with a slow heartbeat as a safety net
       if (lastFrame && now - lastFrame < 200) { const f = 1000 / Math.max(1, now - lastFrame); this.fps = this.fps ? this.fps * 0.9 + f * 0.1 : f; } lastFrame = now;
+      // a slow device: while the view is busy (playing, walking, gliding) and frames come slower than 12 a second for
+      // two seconds, it lightens itself, once: real pixels only, and shadows held still instead of drawn each frame
+      if (busy && !this.lite && this.fps && this.fps < 12) { this.slowSince = this.slowSince || now; if (now - this.slowSince > 2000) this.lighten(); } else this.slowSince = 0;
       if (this.driver) this.driver(performance.now()); else if (busy) { this._tween(); this.controls.update(); }
       this._breathe(now); this.dirty = false; lastDraw = now; this.render();
     };
@@ -239,6 +242,12 @@ export class Viewport {
   }
   setInset(px, right = this.insetRight || 0) { this.inset = px; this.insetRight = right; this._frustum(); }
   invalidate() { this.dirty = true; }
+  lighten() {
+    if (this.lite) return; this.lite = true;
+    if (this.renderer.getPixelRatio() > 1) { this.renderer.setPixelRatio(1); this.resize(); }
+    this.renderer.shadowMap.autoUpdate = false; this.renderer.shadowMap.needsUpdate = true;
+    this.dirty = true; if (this.onLighten) this.onLighten();
+  }
   render() {
     if (this._groundDirty) this._placeGround();
     const r = this.renderer; r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); r.clear();

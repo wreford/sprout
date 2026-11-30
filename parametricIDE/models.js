@@ -1944,6 +1944,7 @@ gate : part "Gate"
 tank : part "Propane Tank"
   colour : #e4e6e8
   kind : "tank"
+  tag : "PT-1"
   price : per-piece [95 * job-months, source : "supplier, by the month"]
   body : revolve [poly [[0, 0], [380, 0], [380, 1100], [300, 1260], [0, 1310]]]
   lug : block [[300, 1150, -25], [420, 1300, 25]]
@@ -1968,7 +1969,7 @@ power-line : part "Overhead Power Line"
   arm : block [[-2600, line-height + 1000, line-z - 1000], [-1400, line-height + 1150, line-z + 1000]]
   arms : pattern [arm, x, 2, 34000]
   phase : extrude [circle [45, at : [0 - line-z + 700, line-height + 1150]], 34000, on : side + 15000, centred : true]
-  phases : pattern [phase, z, 3, -700]
+  phases : pattern [phase, z, 3, 700]
   origin : connector [[0, 0, 0], y]
 
 -- ===== the crane that sets the upper office: a carrier on outriggers, a turntable, and a boom that luffs on a hinge
@@ -2128,9 +2129,14 @@ fee : markup ["contractor's fee", 8]
 
 -- ===== who decides: approval limits, the decision on the layout, and an action for every requirement not met
 super : authority ["site super", 25000, above : "project manager"]
+lift : authority ["lift supervisor", 40000, above : "project manager"]
+carpentry : authority ["carpentry foreman", 25000, above : "site super"]
+electrical : authority ["electrical foreman", 15000, above : "site super"]
+procurement : authority ["procurement lead", 50000, above : "project manager"]
 pm : authority ["project manager", 250000, above : "sponsor"]
 sponsor : authority ["sponsor", 2000000]
-layout-ok : decision ["Compound layout", "go", by : "project manager", on : 2027-03-12, why : "the stack keeps the north half of the pad free for laydown"]
+concept-ok : decision ["Concept", "go", by : "sponsor", on : 2027-02-15, why : "offices on site from the first pour"]
+layout-ok : decision ["Design", "go", by : "project manager", on : 2027-03-12, why : "the stack keeps the north half of the pad free for laydown"]
 fix-rise : action-item ["R-201: redesign the stair for a 180 mm rise, or explain why not", owner : "carpentry foreman", due : 2027-04-09]
 fix-guard : action-item ["R-203: raise the landing's guard to 1070 mm", owner : "carpentry foreman", due : 2027-04-09]
 fix-ramp : action-item ["R-301: lengthen the ramp or add a lift: it needs 16.5 m at 1 in 15", owner : "project manager", due : 2027-04-16]
