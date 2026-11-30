@@ -362,9 +362,6 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         PIDE.setCode(code); out.readout = (PIDE.rebuild(false), document.querySelector("#sbPerf").textContent); localStorage.removeItem("pide.code.tysbyke"); return out;
       });
       ok(kept.none === 0 && kept.all === 11 && kept.same && kept.oneKept === 10 && kept.oneSame && kept.sharedKept === 5 && kept.sharedSame && kept.movedKept === 0 && kept.movedSame && kept.one < kept.scratch * 0.6, `parts are kept between builds: a change to the chainring builds 1 part of 11 again (${Math.round(kept.one)} ms against ${Math.round(kept.scratch)} from scratch), the head angle builds the 6 that use it, and each result is what a build from scratch gives`);
-      // the Studio plays the model's own motion through a clip, second for second
-      const clip = await page.evaluate(() => { const turn = () => { const e = PIDE.view.bodies.find(b => b.key === "c:Cranks<1>").obj.matrix.elements; return Math.atan2(e[1], e[0]) * 180 / Math.PI; }; PIDE.clipPose(0.25 / PIDE.studioSeconds()); const at = turn(); PIDE.rewind(); return { on: PIDE.studioMotions(), at }; });
-      ok(clip.on.includes("own") && near(clip.at, -90, 1e-6), "studio: a clip plays the bike's own motion (a quarter of a second in, the cranks are a quarter turn on)");
       // Play on the bike: its keys steer and ring, a click drops the saddle, and Esc stops
       const drive = await page.evaluate(async () => {
         const wheel = () => { const b = PIDE.boxOf("c:Front Wheel<1>"); return b.min[2] + b.max[2]; }, wait = ms => new Promise(r => setTimeout(r, ms)), key = k => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
@@ -678,15 +675,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         return { ...on, keyBack: v.key.intensity, takesAfter: v.bodies.some(b => b.shell.receiveShadow) };
       });
       ok(near(sunny.up, 0.5, 1e-6) && near(sunny.east, Math.cos(Math.PI / 6), 1e-6) && Math.abs(sunny.south) < 1e-6 && sunny.key === 0 && sunny.sun > 1 && sunny.takes && sunny.keyBack > 1 && !sunny.takesAfter, "the sun: set round to 90° and 30° up it lights from there, the model takes its shadows, and unset the light rides with the camera again");
-      // the studio: a small still and a short clip, made through the same calls the Studio panel uses
+      // a slow, smooth still: many samples, soft shadows
       const shots = await page.evaluate(async () => {
         const png = await PIDE.view.still({ w: 320, h: 180, samples: 4 });
-        let frames = 0; const webm = await PIDE.view.clip({ w: 320, h: 180, seconds: 0.5, fps: 10, move: "turntable", onFrame: k => { if (k >= 0) frames++; } });
-        return { png: png && png.type, pngSize: png && png.size, webm: webm && webm.type, webmSize: webm && webm.size, frames, restored: !PIDE.view.cap && PIDE.view.grid.visible };
+        return { png: png && png.type, pngSize: png && png.size, restored: !PIDE.view.cap && PIDE.view.grid.visible };
       });
-      const mp4 = await page.evaluate(async () => { const b = await PIDE.view.clip({ w: 320, h: 180, seconds: 0.5, fps: 10, format: "mp4" }); const d = new Uint8Array(await b.arrayBuffer()), dv = new DataView(d.buffer), boxes = []; for (let i = 0; i < d.length;) { const n = dv.getUint32(i); boxes.push(String.fromCharCode(...d.subarray(i + 4, i + 8))); if (!n) break; i += n; } return { type: b.type, boxes: boxes.join(" ") }; });
-      ok(mp4.type === "video/mp4" && mp4.boxes === "ftyp moov mdat", `studio: an MP4 clip, boxes ${mp4.boxes}, index first so phones play it at once`);
-      ok(shots.png === "image/png" && shots.pngSize > 2000 && /video/.test(shots.webm) && shots.webmSize > 1000 && shots.frames === 6 && shots.restored, `studio: a still (${shots.pngSize} bytes) and a ${shots.frames}-frame clip (${shots.webm}, ${shots.webmSize} bytes), then the view is back`);
+      ok(shots.png === "image/png" && shots.pngSize > 2000 && shots.restored, `a smooth still (${shots.pngSize} bytes), then the view is back`);
     }
     if (id === "hinge") ok(!(await page.evaluate(() => PIDE.model.light || PIDE.view.sunAt || PIDE.view.selfShadow)), "a model without a light of its own is lit by the panel again");
     if (id === "piston") {

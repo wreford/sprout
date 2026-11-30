@@ -1,6 +1,6 @@
 {
- "built": "2026-11-30T15:18:49.334Z",
- "bundleHash": "7d3dd527bdf49255",
+ "built": "2026-11-30T15:20:18.211Z",
+ "bundleHash": "d403154524ff267c",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -35,7 +35,6 @@
   "parametricIDE/vendor/manifold.js",
   "parametricIDE/vendor/manifold.wasm",
   "parametricIDE/vendor/three.min.js",
-  "parametricIDE/video.js",
   "parametricIDE/view.js",
   "parametricIDE/walk.js",
   "parametricIDE/zip.js"
@@ -641,7 +640,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 17442
+   "size": 17358
   },
   {
    "path": "offline/site.js",
@@ -653,7 +652,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 415931
+   "size": 403084
   },
   {
    "path": "parametricIDE/bim.js",
@@ -709,7 +708,7 @@
   },
   {
    "path": "parametricIDE/index.html",
-   "size": 31208
+   "size": 29222
   },
   {
    "path": "parametricIDE/layers.html",
@@ -729,7 +728,7 @@
   },
   {
    "path": "parametricIDE/pide.css",
-   "size": 76829
+   "size": 76578
   },
   {
    "path": "parametricIDE/plan-core.js",
@@ -812,12 +811,8 @@
    "size": 768811
   },
   {
-   "path": "parametricIDE/video.js",
-   "size": 7722
-  },
-  {
    "path": "parametricIDE/view.js",
-   "size": 79003
+   "size": 74035
   },
   {
    "path": "parametricIDE/walk.js",

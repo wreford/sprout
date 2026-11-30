@@ -2,7 +2,6 @@
 // orthographic camera, standard views, picking a face back to its feature, and highlights for whatever is selected.
 import * as THREE from "three";
 import { OrbitControls } from "three";
-import { clipEncoder } from "./video.js";
 import { Walker } from "./walk.js";
 
 const SECTION = 0x5c5c5c, SEL = 0x262626, TINT = 0xb0b0b0, SKETCH_FULL = 0x15181d, SKETCH_UNDER = 0x5a5a5a, EDGE = 0x1b1f26;
@@ -136,19 +135,6 @@ export function paintBackdrop(ctx, w, h, name) {
     for (let i = 0, y = 0; y < h + step; i++, y += step) { ctx.fillStyle = i % 5 ? "#ffffff14" : "#ffffff26"; ctx.fillRect(0, Math.round(y), w, 1); }
   }
 }
-// camera moves for clips: each turns a start pose (azimuth, elevation, size) into the pose at time e (0..1, eased)
-const DEG = Math.PI / 180;
-export const MOVES = {
-  turntable: { label: "Turntable", pose: (p, t) => ({ az: p.az + 360 * DEG * t, el: p.el, h: p.h }), linear: true },
-  orbit: { label: "Orbit", pose: (p, e) => ({ az: p.az - 35 * DEG + 70 * DEG * e, el: p.el, h: p.h }) },
-  push: { label: "Push in", pose: (p, e) => ({ az: p.az + 18 * DEG * e, el: p.el, h: p.h * (1.25 - 0.5 * e) }) },
-  crane: { label: "Crane", pose: (p, e) => ({ az: p.az + 25 * DEG * e, el: Math.max(0.02, p.el - 0.35) + 0.6 * e, h: p.h * 1.05 }) },
-  hero: { label: "Hero", pose: (p, e) => ({ az: p.az - 55 * DEG + 75 * DEG * e, el: 0.06 + 0.12 * e, h: p.h * (0.85 + 0.12 * e) }) },
-  boomerang: { label: "Boomerang", pose: (p, t) => ({ az: p.az + 50 * DEG * Math.sin(2 * Math.PI * t), el: p.el, h: p.h }), linear: true },   // out and back: it loops
-  spiral: { label: "Spiral", pose: (p, e) => ({ az: p.az + 300 * DEG * e, el: Math.max(0.03, p.el - 0.3) + 0.75 * e, h: p.h * (1.15 - 0.2 * e) }) },   // turning while rising
-  overhead: { label: "Overhead", pose: (p, t) => ({ az: p.az + 180 * DEG * t, el: 1.45, h: p.h }), linear: true },   // a slow spin from above
-  locked: { label: "Locked", pose: p => p },
-};
 const ease = k => k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 
 export class Viewport {
@@ -315,60 +301,6 @@ export class Viewport {
     this.half = k.half; this.camera.zoom = k.zoom; this.controls.target.copy(k.target); this.camera.position.copy(k.pos); this.camera.lookAt(k.target);
     this.resize(); this._groundDirty = true;
   }
-  _startPose() {
-    const d = this.camera.position.clone().sub(this.controls.target).normalize();
-    return { t: this.controls.target.clone(), az: Math.atan2(d.x, d.z), el: Math.asin(Math.max(-1, Math.min(1, d.y))), h: this.half / this.camera.zoom };
-  }
-  _pose(p, { az, el, h }) {
-    const d = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
-    this._apply({ t: p.t, d, h });
-  }
-  // plays a camera move for `seconds`, calling onFrame(t) each frame (for joints), and records it when asked.
-  // Resolves with a video Blob when recording, or null.
-  async clip({ w = 1920, h = 1080, seconds = 5, fps = 30, move = "turntable", record = true, format = "mp4", backdrop, onFrame = () => {}, onProgress = () => {} } = {}) {
-    const M = MOVES[move] || MOVES.turntable, enc = record ? await clipEncoder(w, h, fps, format) : null;
-    this._enterCapture(w, h, { backdrop, fill: 1.3 });
-    const start = this._startPose();
-    if (move === "turntable") start.h = Math.max(start.h, this.radius() * 1.04 / Math.min(1, w / h));   // room for every side as it turns
-    let rec = null, track = null, chunks = [], type = "";
-    if (record && !enc) {   // no WebCodecs here: the browser's recorder, timed by the clock
-      type = (format === "mp4" ? ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm"] : ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"]).find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
-      const stream = this.renderer.domElement.captureStream(0);   // frames are handed over one at a time, below
-      track = stream.getVideoTracks()[0];
-      rec = new MediaRecorder(stream, { mimeType: type || undefined, videoBitsPerSecond: Math.round(w * h * fps * 0.2) });
-      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-    }
-    // Time runs by frames, not the clock: every frame is drawn, handed to the recorder, and held for at least a
-    // frame's length, so a slow machine makes a smooth clip slowly instead of a choppy one quickly.
-    return new Promise(done => {
-      const frames = Math.max(2, Math.round(seconds * fps)), gap = 1000 / fps;
-      let i = 0, last = -Infinity, ready = true;
-      let failed = null;
-      const finish = () => {
-        this.onRendered = null; this._leaveCapture(); onFrame(-1);
-        if (enc) return enc.finish().then(done, e => done(Promise.reject(failed || e)));
-        if (!rec) return done(null);
-        rec.onstop = () => done(new Blob(chunks, { type: (type || "video/webm").split(";")[0] })); rec.stop();
-      };
-      this.onRendered = () => {
-        if (ready) return; ready = true;
-        if (enc) { try { enc.add(this.renderer.domElement, i - 1); } catch (e) { failed = e; i = frames + 1; } }
-        else if (track && track.requestFrame) track.requestFrame();
-        if (i > frames) { this.driver = () => {}; setTimeout(finish, enc ? 0 : 200); }
-      };
-      if (rec) rec.start(500);
-      this.driver = now => {
-        if (!ready || now - last < gap - 1 || i > frames) return;
-        const k = i / frames; last = now; i++; ready = false;
-        this._pose(start, M.pose(start, M.linear ? k : ease(k)));
-        onFrame(k); onProgress(k);
-        if (this._groundDirty) this._placeGround();
-      };
-      this.stopClip = () => { if (this.cap) { this.driver = () => {}; finish(); } };
-    });
-  }
-  // a still, averaged over many renders: each one nudges the camera by a fraction of a pixel (smooth edges) and moves
-  // the sun around a little (soft shadows). Resolves with a PNG Blob.
   async still({ w = 3840, h = 2160, samples = 64, backdrop, transparent = false, vignette = true, shadow = true, caption = "", onProgress = () => {} } = {}) {
     this._enterCapture(w, h, { backdrop, transparent, shadow });
     if (!shadow) this.ground.visible = false;

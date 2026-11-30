@@ -22,7 +22,7 @@ import { isEstimateProject, projectToSprout } from "./estimate-import.js";
 import { estimateOf, workOf, riskMatrix, totalRange, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
-import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
+import { Viewport, FINISHES, LIGHTS, BACKDROPS, paintBackdrop } from "./view.js";
 import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES, FEATURED } from "./models.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
@@ -691,7 +691,7 @@ function planShow(what) {
 }
 function togglePlan(open = $("#plan").hidden) {
   if (open && !sched) return;
-  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); if (playing) playMode(false); }
+  if (open) { toggleLook(false); toggleInspect(false, false); if (playing) playMode(false); }
   else { clearInterval(planAt.timer); planAt.timer = 0; planAt.shown = ""; planAt.critical = false; view.showBoxes(null); }
   $("#plan").hidden = !open; $("#vPlan").setAttribute("aria-expanded", open); $("#viewPane").classList.toggle("planning", open); planApply(); if (open) planPanel(); inset();
 }
@@ -878,7 +878,7 @@ function estimatePanel() {
 }
 function toggleEstimate(open = $("#estimate").hidden) {
   if (open && !hasPrices()) return;
-  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); if (!$("#plan").hidden) togglePlan(false); $("#history").hidden = true; }
+  if (open) { toggleLook(false); toggleInspect(false, false); if (!$("#plan").hidden) togglePlan(false); $("#history").hidden = true; }
   $("#estimate").hidden = !open; $("#vCost").setAttribute("aria-expanded", open); if (open) estimatePanel(); inset();
 }
 $("#vCost").onclick = () => toggleEstimate();
@@ -2052,23 +2052,9 @@ function setLook(o) {
   else if (o.backdrop && view.look.backdrop === "blueprint" && view.look.finish === "blueprint" && !o.finish) o.finish = "cad";
   view.setLook(o); store.set("pide.look", view.look); lookControls();
 }
-// looks that go together, for Surprise me
+// the house style
 const SUMMER = { finish: "poster", light: "summer", backdrop: "summer", shadow: true, grain: true };
-const LOOKS = [
-  ["Summer", SUMMER],
-  ["Showroom", { finish: "gloss", light: "studio", backdrop: "studio", shadow: true }],
-  ["Gallery", { finish: "satin", light: "daylight", backdrop: "white", shadow: true }],
-  ["Machined", { finish: "metal", light: "dramatic", backdrop: "dark", shadow: false }],
-  ["Mirror", { finish: "chrome", light: "studio", backdrop: "white", shadow: true }],
-  ["Maquette", { finish: "clay", light: "studio", backdrop: "white", shadow: true }],
-  ["Golden hour", { finish: "satin", light: "sunset", backdrop: "sunset", shadow: true }],
-  ["After dark", { finish: "gloss", light: "dramatic", backdrop: "night", shadow: true }],
-  ["Drafting room", { finish: "blueprint", light: "studio", backdrop: "blueprint", shadow: false }],
-  ["Ghost", { finish: "xray", light: "studio", backdrop: "dark", shadow: false }],
-];
-let lastLook = -1;
 $("#lkSummer").onclick = () => { setLook({ ...SUMMER }); toast("Summer: the house style"); };
-$("#lkSurprise").onclick = () => { let i; do { i = Math.floor(Math.random() * LOOKS.length); } while (i === lastLook); lastLook = i; setLook({ ...LOOKS[i][1] }); toast(LOOKS[i][0]); };
 for (const seg of document.querySelectorAll("#look .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b) setLook({ [seg.dataset.k]: b.dataset.id }); };
 $("#lkShadow").onchange = () => setLook({ shadow: $("#lkShadow").checked });
 $("#lkShadowK").oninput = () => { view.setLook({ shadowStrength: +$("#lkShadowK").value / 100 }); $("#lkShadowKv").textContent = $("#lkShadowK").value + "%"; store.set("pide.look", view.look); };
@@ -2107,99 +2093,9 @@ for (const id of ["#lkH", "#lkS", "#lkL"]) $(id).oninput = () => {
   view.recolor(p.index, hex); sliderLooks();
   const chip = $(`#lkParts button[data-name="${CSS.escape(p.name)}"] i`); if (chip) chip.style.background = hex;
 };
-// remix: the boldest part (most colourful for its size) gets a new hue; neutral parts keep their lightness and take
-// a faint tint of it; other colourful parts stay as they are. Each colourway gets a name for the toast.
-const HUES = [[0, "Cherry"], [18, "Coral"], [32, "Tangerine"], [48, "Saffron"], [80, "Lime"], [140, "Jade"], [172, "Teal"], [196, "Lagoon"], [214, "Cobalt"], [248, "Indigo"], [276, "Violet"], [312, "Orchid"], [340, "Rose"]];
-let lastRemix = -1;
-$("#lkRemix").onclick = () => {
-  if (!model) return;
-  const parts = model.parts.filter(p => p.mesh), own = p => longHex(p.color || PALETTE[p.index % PALETTE.length]);
-  const bold = parts.map(p => { const [, s, l] = hexToHsl(own(p)); return { p, score: s * Math.min(l, 100 - l) * Math.sqrt(p.volume) }; }).sort((a, b) => b.score - a.score)[0];
-  let k; do { k = Math.floor(Math.random() * HUES.length); } while (k === lastRemix && HUES.length > 1); lastRemix = k;
-  const [hue, name] = HUES[k], all = {};
-  for (const p of parts) {
-    const [h, s, l] = hexToHsl(own(p));
-    if (p === bold.p) all[p.name] = hslToHex(hue, Math.min(88, Math.max(70, s)), Math.min(62, Math.max(45, l)));
-    else if (s < 25) all[p.name] = hslToHex(hue, Math.min(10, s + 6), l);
-  }
-  store.set("pide.colors." + doc.id, all);
-  for (const p of parts) view.recolor(p.index, colorOf(p));
-  lookParts(); toast(`${name}: ${bold.p.name} in ${name.toLowerCase()}, neutrals tinted to match`);
-};
 $("#lkReset").onclick = () => { store.set("pide.colors." + doc.id, null); show(); lookParts(); toast("Colours back to the model's own"); };
-function toggleLook(open = $("#look").hidden) { if (open) { toggleShoot(false, false); toggleInspect(false, false); if (!$("#plan").hidden) togglePlan(false); } $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
+function toggleLook(open = $("#look").hidden) { if (open) { toggleInspect(false, false); if (!$("#plan").hidden) togglePlan(false); } $("#look").hidden = !open; $("#vLook").setAttribute("aria-expanded", open); if (open) { lookControls(); lookParts(); } inset(); view.fit(); }
 
-// ---- the studio: short clips with a camera move and joints in motion, and slow, smooth stills
-const SHOOT = {
-  move: Object.fromEntries(Object.entries(MOVES).map(([k, m]) => [k, m.label])),
-  seconds: { 3: "3 s", 5: "5 s", 8: "8 s", 12: "12 s" },
-  frame: { wide: "16:9", square: "1:1", tall: "9:16", uhd: "4K" },
-  format: { mp4: "MP4", webm: "WebM" },
-  fps: { 30: "30 fps", 60: "60 fps" },
-  size: { hd: "HD", "4k": "4K", square: "Square", portrait: "Portrait", social: "4:5 post", sheet: "4 views" },
-  samples: { 16: "Draft", 64: "Fine", 256: "Slow" },
-};
-const FRAMES = { wide: [1920, 1080], square: [1080, 1080], tall: [1080, 1920], uhd: [3840, 2160] };
-const SIZES = { hd: [1920, 1080], "4k": [3840, 2160], square: [2160, 2160], portrait: [1728, 2160], social: [1080, 1350], sheet: [3840, 2160] };
-const shoot = { move: "turntable", seconds: "5", frame: "wide", format: "mp4", fps: "30", size: "4k", samples: "64", ...store.get("pide.shoot", {}) };
-let shooting = false;
-const movers = () => model && model.assembly ? model.assembly.mates.filter(m => m.dofs.length) : [];
-const mateLabel = m => m.code || m.name;
-const spins = m => m.kind === "Hinge" && m.dofs[0].max - m.dofs[0].min >= 359;
-const OWN = "own";   // the motion the model writes for itself (the word animate), played second for second
-const driven = () => new Set(motions().map(m => m.mate.name));
-function motionSet() { const saved = store.get("pide.shootMotion." + doc.id, null); return new Set(saved || (motions().length ? [OWN] : movers().filter(spins).map(m => m.name))); }
-const BUILD = "build";   // the motion that replays the model feature by feature
-const EXPLODE = "explode";   // the motion that spreads an assembly out and back
-const SWEEP = "section";   // the motion that slides a section cut through the model
-function shootControls() {
-  for (const seg of document.querySelectorAll("#shoot .seg")) { const k = seg.dataset.s; seg.innerHTML = Object.entries(SHOOT[k]).map(([id, label]) => `<button data-id="${id}" class="${String(shoot[k]) === id ? "on" : ""}">${esc(label)}</button>`).join(""); }
-  const on = motionSet(), ms = movers();
-  $("#shMotion").innerHTML = `<button data-name="${BUILD}" class="${on.has(BUILD) ? "on" : ""}" title="Replay the model feature by feature">▸ Build</button>` + `<button data-name="${SWEEP}" class="${on.has(SWEEP) ? "on" : ""}" title="Slide a section cut through the model (along the axis picked in Inspect, or X)">◫ Section</button>` + (motions().length ? `<button data-name="${OWN}" class="${on.has(OWN) ? "on" : ""}" title="Play the motion the model writes for itself (animate), second for second">▶ Its own motion</button>` : "") + (model && model.assembly ? `<button data-name="${EXPLODE}" class="${on.has(EXPLODE) ? "on" : ""}" title="Spread the parts out and back">◇ Explode</button>` : "") + ms.map(m => `<button data-name="${m.name}" class="${on.has(m.name) ? "on" : ""}" title="${m.name}">${esc(mateLabel(m))}</button>`).join("");
-  for (const b of ["#shPreview", "#shRecord", "#shStill"]) $(b).disabled = shooting;
-}
-for (const seg of document.querySelectorAll("#shoot .seg")) seg.onclick = e => { const b = e.target.closest("button"); if (b && !shooting) { shoot[seg.dataset.s] = b.dataset.id; store.set("pide.shoot", shoot); shootControls(); } };
-$("#shMotion").onclick = e => { const b = e.target.closest("button"); if (!b || shooting) return; const on = motionSet(); on.has(b.dataset.name) ? on.delete(b.dataset.name) : on.add(b.dataset.name); store.set("pide.shootMotion." + doc.id, [...on]); shootControls(); };
-function toggleShoot(open = $("#shoot").hidden, refit = true) { if (shooting) return; if (open) { toggleLook(false); toggleInspect(false, false); } $("#shoot").hidden = !open; $("#vShoot").setAttribute("aria-expanded", open); if (open) shootControls(); inset(); if (refit) view.fit(); }
-$("#vShoot").onclick = () => toggleShoot();
-$("#shootClose").onclick = () => toggleShoot(false);
-const progress = (k, text) => { const p = $("#shProg"); p.hidden = k === null; if (k !== null) { p.querySelector("i").style.setProperty("--p", Math.round(k * 100) + "%"); p.querySelector("span").textContent = text; } };
-const fileBase = () => (doc.id === "walkthrough" ? FEATURED : doc.id);
-function save(blob, name) { const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
-// each moving joint over the clip: full-turn hinges spin once, the rest swing out to a limit and back
-function jointsAt(k, keep) {
-  if (motionSet().has(SWEEP)) { if (keep.__section === undefined) keep.__section = view.section; const axis = (view.section && view.section.axis) || "x"; view.setSection({ axis, at: 0.02 + 0.96 * (1 - Math.cos(Math.PI * k)) / 2, flip: !!(keep.__section && keep.__section.flip) }); }
-  if (motionSet().has(EXPLODE) && model && model.assembly) { if (keep.__spread === undefined) keep.__spread = spread; spread = 0.8 * Math.sin(Math.PI * k) ** 2; }
-  if (motionSet().has(BUILD) && model) {
-    // the build takes the first 80% of the clip, then the finished model holds
-    const n = model.features.length, upTo = Math.min(n, Math.floor(Math.min(1, k / 0.8) * (n + 1))) - 1, f = model.features[Math.max(0, upTo)];
-    view.setReveal(k >= 0.8 ? null : upTo);
-    if (f && k < 0.8) editor.goLine(f.line, false);   // the code follows along
-  }
-  const own = motionSet().has(OWN) && motions().length > 0;
-  if (own) pose(k * +shoot.seconds);
-  for (const m of movers()) if (motionSet().has(m.name) && !(own && driven().has(m.name))) {
-    const d = m.dofs[0], v0 = keep[m.name] && keep[m.name][d.key] !== undefined ? keep[m.name][d.key] : d.value; let v;
-    if (spins(m)) v = ((v0 - 360 * k + 180) % 360 + 360) % 360 - 180;
-    else { const room = Math.min(d.max - v0, v0 - d.min), wave = (1 - Math.cos(2 * Math.PI * k)) / 2;
-      v = room > 1 ? v0 + room * Math.sin(2 * Math.PI * k) : v0 + ((d.max - v0 > v0 - d.min ? d.max : d.min) - v0) * wave; }
-    (jointValues[m.name] = jointValues[m.name] || {})[d.key] = v;
-  }
-  moveJoints();
-}
-async function runClip(record) {
-  if (shooting || !model) return; shooting = true; if (animating) animate(null); shootControls();
-  const keep = JSON.parse(JSON.stringify(jointValues)), [w, h] = FRAMES[shoot.frame];
-  const t0 = performance.now();
-  try {
-    const blob = await view.clip({ w, h, seconds: +shoot.seconds, move: shoot.move, record, format: shoot.format, fps: +shoot.fps, backdrop: view.look.backdrop,
-      onFrame: k => { if (k < 0) { if (keep.__section !== undefined) { view.setSection(keep.__section); delete keep.__section; } if (keep.__spread !== undefined) { spread = keep.__spread; delete keep.__spread; } jointValues = keep; moveJoints(); view.setReveal(null); } else jointsAt(k, keep); },
-      onProgress: k => { const spent = (performance.now() - t0) / 1000, left = k > 0.04 ? spent * (1 - k) / k : null;
-        progress(k, (record ? "Recording " : "Preview ") + Math.round(k * +shoot.seconds * 10) / 10 + " s of " + shoot.seconds + (left !== null && left > 3 ? ` · about ${left > 90 ? Math.round(left / 60) + " min" : Math.round(left) + " s"} left` : "")); } });
-    if (blob) { save(blob, `${fileBase()}-${shoot.move}.${blob.type.includes("mp4") ? "mp4" : "webm"}`); toast("Clip saved"); }
-  } catch (e) { toast("Couldn't record: " + e.message); }
-  finally { shooting = false; progress(null); shootControls(); }
-}
 // ---- drawings
 let sheetCanvas = null, drawing = false;
 const DRAW_SHARED = ["drawnBy", "company", "checkedBy", "approvedBy", "projection", "units"];
@@ -2269,37 +2165,11 @@ function bomCSV() {
 $("#drawCsv").onclick = () => { if (!model) return; save(new Blob([bomCSV()], { type: "text/csv" }), `${drawFields().dwgNo}-parts.csv`); toast("Parts list saved as CSV"); };
 $("#drawImg").onclick = e => { const im = e.currentTarget, r = im.getBoundingClientRect(); im.style.setProperty("--zx", ((e.clientX - r.left) / r.width * 100) + "%"); im.style.setProperty("--zy", ((e.clientY - r.top) / r.height * 100) + "%"); im.classList.toggle("zoom"); };
 
-// a contact sheet: four views in a 2 × 2 grid, each labelled, from one press
-async function contactSheet(w, h, n) {
-  const cam = view.getCamera(), c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
-  const views = [["Isometric", [1, 0.82, 1]], ["Front", [0, 0, 1]], ["Top", [0, 1, 0.0001]], ["Right", [1, 0, 0]]];
-  try {
-    for (let i = 0; i < 4; i++) {
-      view._frame(view.camera.position.clone().set(...views[i][1]).normalize(), false);
-      const blob = await view.still({ w: w / 2, h: h / 2, samples: n, backdrop: view.look.backdrop, shadow: i !== 2, onProgress: k => progress((i + k) / 4, `${views[i][0]} view: ${Math.round(k * n)} of ${n} passes`) });
-      const img = await createImageBitmap(blob), x = (i % 2) * w / 2, y = Math.floor(i / 2) * h / 2; g.drawImage(img, x, y);
-      g.font = `700 ${Math.round(h / 40)}px Helvetica, Arial, sans-serif`; g.fillStyle = view.look.backdrop === "dark" || view.look.backdrop === "night" || view.look.backdrop === "blueprint" ? "#ffffffcc" : "#1d2530cc"; g.fillText(views[i][0].toUpperCase(), x + h / 40, y + h / 40 * 2);
-    }
-    g.fillStyle = "#00000022"; g.fillRect(w / 2 - 1, 0, 2, h); g.fillRect(0, h / 2 - 1, w, 2);
-  } finally { view.setCamera(cam); }
-  return new Promise(r => c.toBlob(r, "image/png"));
-}
-$("#shPreview").onclick = () => runClip(false);
-$("#shRecord").onclick = () => runClip(true);
-$("#shStill").onclick = async () => {
-  if (shooting || !model) return; shooting = true; shootControls();
-  const [w, h] = SIZES[shoot.size], n = +shoot.samples, t0 = performance.now();
-  try {
-    const blob = shoot.size === "sheet" ? await contactSheet(w, h, n) : await view.still({ w, h, samples: n, backdrop: view.look.backdrop, transparent: $("#shClear").checked, caption: $("#shCaption").checked ? `${doc.title.replace(/^Walkthrough: /, "")}\nDrawn in Xtrůd · ${new Date().toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}` : "", onProgress: k => progress(k, `Rendering ${Math.round(k * n)} of ${n} passes`) });
-    save(blob, `${fileBase()}-${w}x${h}.png`); toast(`Image saved, ${w} × ${h}, in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
-  } catch (e) { toast("Couldn't render: " + e.message); }
-  finally { shooting = false; progress(null); shootControls(); }
-};
 $("#vLook").onclick = () => toggleLook();
 
 // ---- inspect: section view (and more tools below)
 function toggleInspect(open = $("#inspect").hidden, refit = true) {
-  if (open) { if (!$("#look").hidden) toggleLook(false); if (!$("#shoot").hidden) toggleShoot(false, false); }
+  if (open) { if (!$("#look").hidden) toggleLook(false); }
   $("#inspect").hidden = !open; $("#vInspect").setAttribute("aria-expanded", open); if (!open && measuring) setMeasuring(false); if (open) massReadout(); else view.showCoG(null); inset(); if (refit) view.fit();
 }
 $("#vInspect").onclick = () => toggleInspect();
@@ -2602,7 +2472,7 @@ function inspect(expr, push = true) {
   return r;
 }
 function toggleInspector(open = $("#inspector").hidden) {
-  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); toggleEstimate(false); $("#history").hidden = true; $("#library").hidden = true; $("#site").hidden = true; if (!$("#plan").hidden) togglePlan(false); }
+  if (open) { toggleLook(false); toggleInspect(false, false); toggleEstimate(false); $("#history").hidden = true; $("#library").hidden = true; $("#site").hidden = true; if (!$("#plan").hidden) togglePlan(false); }
   $("#inspector").hidden = !open; inset();
 }
 $("#inspClose").onclick = () => toggleInspector(false);
@@ -3089,7 +2959,7 @@ $("#lookClose").onclick = () => toggleLook(false);
 view.setLook(store.get("pide.look", SUMMER));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
-function inset() { const t = $("#tree"), l = [$("#look"), $("#shoot"), $("#inspect"), $("#plan"), $("#estimate")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
+function inset() { const t = $("#tree"), l = [$("#look"), $("#inspect"), $("#plan"), $("#estimate")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
 addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {
@@ -3110,7 +2980,7 @@ addEventListener("keydown", e => {
   if (k === "c" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (hasPrices()) toggleEstimate(); return; }
   if (k === "f" && e.shiftKey) { if (document.fullscreenElement) document.exitFullscreen(); else $("#viewPane").requestFullscreen().then(() => setTimeout(() => view.fit(), 120)).catch(() => toast("This browser can't go fullscreen here")); }
   else if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
-  else if (k === "w") togglePlan(); else if (k === "p") playMode(); else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "k") toggleShoot(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (view.ar) stopAR(); if (shooting && view.stopClip) view.stopClip(); if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
+  else if (k === "w") togglePlan(); else if (k === "p") playMode(); else if (k === "s") $("#vStyle").click(); else if (k === "l") toggleLook(); else if (k === "i") toggleInspect(); else if (k === "h") e.shiftKey ? showAll() : hideTarget(); else if (k === "u") isolate(); else if (k === "x") xray(); else if (k === "t") { const c = view.controls; c.autoRotate = !c.autoRotate; c.autoRotateSpeed = 2.4; toast(c.autoRotate ? "Spinning. T again to stop." : "Stopped spinning"); } else if (k === "d") openDrawing(); else if (k === "escape") { if (measuring) setMeasuring(false); select(null); if (!$("#sheet").hidden) $("#sheet").hidden = true; $("#drawDlg").hidden = true; } else if (k === "?") help();
 });
 function help() {
   $("#sheetBody").innerHTML = `
@@ -3362,7 +3232,7 @@ function anchorHere(lat, lon, turn = 0) {
   gis.map = true; gis.sun = true; traceNow("anchored on Earth"); toast("Anchored: the map and the sun come from it now");
 }
 function toggleSite(open = $("#site").hidden) {
-  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); toggleEstimate(false); $("#history").hidden = true; $("#library").hidden = true; if (!$("#plan").hidden) togglePlan(false); if (anchorOf() && !gis.map && !gis.sun) { gis.map = true; gis.sun = true; gisMap(true); view.setModelLight(gisLight() || model.light); } }
+  if (open) { toggleLook(false); toggleInspect(false, false); toggleEstimate(false); $("#history").hidden = true; $("#library").hidden = true; if (!$("#plan").hidden) togglePlan(false); if (anchorOf() && !gis.map && !gis.sun) { gis.map = true; gis.sun = true; gisMap(true); view.setModelLight(gisLight() || model.light); } }
   $("#site").hidden = !open; $("#vSite").setAttribute("aria-expanded", open); if (open) sitePanel(); inset();
 }
 $("#vSite").onclick = () => toggleSite();
@@ -3387,7 +3257,7 @@ function libraryPanel() {
   if (false) $("#libAll").innerHTML = PART_LIBRARIES.map(l => `<h4>${esc(l.title)} · ${esc(l.lib)} rev ${esc(l.rev)}</h4>` + Object.entries(l.parts).map(([id, t]) => `<div class="lrow"><span>${esc((/part "([^"]+)"/.exec(t) || [])[1] || id)}<small>${esc(id)}</small></span><button class="btn2" data-add="${esc(l.lib)}/${esc(id)}">Add</button></div>`).join("")).join("");
 }
 function toggleLibrary(open = $("#library").hidden) {
-  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); toggleEstimate(false); $("#history").hidden = true; if (!$("#plan").hidden) togglePlan(false); }
+  if (open) { toggleLook(false); toggleInspect(false, false); toggleEstimate(false); $("#history").hidden = true; if (!$("#plan").hidden) togglePlan(false); }
   $("#library").hidden = !open; if (open) libraryPanel(); inset();
 }
 $("#libClose").onclick = () => toggleLibrary(false);
@@ -3477,7 +3347,7 @@ async function historyPanel() {
 const revSuffix = () => traceStand.letter ? `-rev-${traceStand.letter.replace("*", "-changed")}` : "";
 const revLine = () => traceStand.letter ? `-- ${traceStand.letter.endsWith("*") ? `Changed since Rev ${traceStand.letter.slice(0, -1)}: not an issued revision` : `Rev ${traceStand.letter}`}\n` : "";
 function toggleHistory(open = $("#history").hidden) {
-  if (open) { toggleLook(false); toggleInspect(false, false); toggleShoot(false, false); toggleEstimate(false); if (!$("#plan").hidden) togglePlan(false); }
+  if (open) { toggleLook(false); toggleInspect(false, false); toggleEstimate(false); if (!$("#plan").hidden) togglePlan(false); }
   $("#history").hidden = !open; if (open) historyPanel(); inset();
 }
 $("#histClose").onclick = () => toggleHistory(false);
@@ -3644,7 +3514,6 @@ window.PIDE = {
   importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, usdzBlob, realAR, recordChange, libraryState, copyRates, updateRate, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return workNow(); }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
-  studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
   setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
 };
 
@@ -3686,4 +3555,4 @@ $("#bShare").onclick = async () => {
   catch (e) { prompt("Copy this link:", url); }
 };
 window.PIDE.shareLink = shareLink;
-window.PIDE.bomCSV = bomCSV; window.PIDE.viewImage = viewImage; window.PIDE.contactSheet = contactSheet;
+window.PIDE.bomCSV = bomCSV; window.PIDE.viewImage = viewImage;
