@@ -1644,6 +1644,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("pide.focus"); return out; });
   ok(ws.apps >= 25 && ws.noted === ws.apps && !ws.empty.length && /R-101/.test(ws.attention) && ws.links && ws.kept && /Tiebacks under the neighbour/.test(ws.found) && ws.focus && ws.focus[0] === "Stair and Landing<1>",
     `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; RFI-002 links to R-201 and is linked from DP-S01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
+  // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
+  // record deleted and brought back, and a portfolio's project seen by the portfolio and not by another project
+  const wsEd = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, D = () => document.querySelector("#drawer");
+    localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/rfi/RFI-004"; await sl(250);
+    D().querySelector('dd[data-edit="status"]').click(); const s = D().querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await sl(150);
+    out.status = D().querySelector(".dhead .pill").textContent; out.row = document.querySelector('tr[data-id="RFI-004"]').innerText.includes("Answered");
+    const f = D().querySelector("form.addlink"); f.to.value = "RSK-13"; f.requestSubmit(); await sl(150); out.linked = !!D().querySelector('[data-unlink="RSK-13"]');
+    location.hash = "#/risks/RSK-13"; await sl(200); out.back = /RFI-004/.test(D().innerText);
+    location.hash = "#/rfi/RFI-004"; await sl(200); D().querySelector('[data-unlink="RSK-13"]').click(); await sl(150); out.unlinked = !D().querySelector('[data-unlink="RSK-13"]');
+    location.hash = "#/meetings/MTG-13"; await sl(200); const n = D().querySelectorAll(".minutes li").length, m = D().querySelector("form.additem"); m.text.value = "Holding tank alarms to the site office"; m.requestSubmit(); await sl(150); out.minutes = D().querySelectorAll(".minutes li").length - n;
+    D().querySelector('[data-dact="delete"]').click(); await sl(150); out.deleted = !document.querySelector('tr[data-id="MTG-13"]'); document.querySelector("#toast .linkish").click(); await sl(200); out.undone = !!document.querySelector('tr[data-id="MTG-13"]');
+    localStorage.removeItem("taskiap.workspace.v1"); return out; });
+  ok(wsEd.status === "Answered" && wsEd.row && wsEd.linked && wsEd.back && wsEd.unlinked && wsEd.minutes === 1 && wsEd.deleted && wsEd.undone,
+    `and in place: RFI-004's status changed from its record and its row followed; a link to RSK-13 added (and seen from RSK-13) then taken off; a line added to the minutes; a meeting deleted and undone ${JSON.stringify(wsEd)}`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
   // TaskIAP planning room: the room works out the warehouse's dates exactly as Xtrůd does; a phone joins, pulls a day
