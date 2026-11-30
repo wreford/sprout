@@ -1436,7 +1436,7 @@ function arRecord(on = !arRec) {
     };
     const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 8e6 }), chunks = [];
     rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-    rec.onstop = () => { const blob = new Blob(chunks, { type: type.split(";")[0] }); if (blob.size) { save(blob, `${fileBase()}-in-the-room.${type.includes("mp4") ? "mp4" : "webm"}`); toast(`Video saved (${Math.round(blob.size / 1024)} KB)`); } };
+    rec.onstop = () => { const blob = new Blob(chunks, { type: type.split(";")[0] }); if (blob.size) shareOrSave(blob, `${fileBase()}-in-the-room.${type.includes("mp4") ? "mp4" : "webm"}`, `Video (${Math.round(blob.size / 1024)} KB)`); };
     arRec = { rec, frame: 0 }; draw(); rec.start(500); $("#arRec").classList.add("on"); $("#arRec").setAttribute("aria-label", "Stop recording"); return true;
   }
   if (!on && arRec) { cancelAnimationFrame(arRec.frame); arRec.rec.stop(); arRec = null; $("#arRec").classList.remove("on"); $("#arRec").setAttribute("aria-label", "Record a video"); }
@@ -1575,7 +1575,13 @@ addEventListener("keyup", e => { if (view.ar) view.ar.keys.delete(e.key.toLowerC
 let twist = null;
 $("#vp").addEventListener("touchmove", e => { if (!view.ar || e.touches.length !== 2) { twist = null; return; } const a = Math.atan2(e.touches[1].clientY - e.touches[0].clientY, e.touches[1].clientX - e.touches[0].clientX); if (twist !== null) view.arMove({ turn: -(a - twist) }); twist = a; }, { passive: true });
 $("#vp").addEventListener("touchend", () => { twist = null; });
-$("#arPhoto").onclick = async () => { const b = await view.arPhoto($("#arVideo")); save(b, `${fileBase()}-in-the-room.jpg`); toast("Photo saved"); };
+$("#arPhoto").onclick = async () => { const b = await view.arPhoto($("#arVideo")); shareOrSave(b, `${fileBase()}-in-the-room.jpg`, "Photo"); };
+// on a phone, the share sheet (Messages, Photos, Mail…); elsewhere, or if it is turned down, a download
+async function shareOrSave(blob, name, what) {
+  const file = new File([blob], name, { type: blob.type });
+  if (navigator.canShare && navigator.share && phone() && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: name }); return "shared"; } catch (e) { if (e && e.name === "AbortError") return "cancelled"; } }
+  save(blob, name); toast(`${what} saved`); return "saved";
+}
 // pinch and the wheel bring the model nearer or further
 let pinch = 0;
 $("#vp").addEventListener("touchmove", e => { if (!view.ar || e.touches.length !== 2) return; const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pinch) view.arZoom(pinch / d); pinch = d; }, { passive: true });
