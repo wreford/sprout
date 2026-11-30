@@ -637,3 +637,29 @@ body.knowsNumbers .edhint{visibility:hidden}
 #palList{max-height:50vh;overflow:auto}#palList .pi{display:flex;justify-content:space-between;gap:10px;padding:8px 16px;cursor:pointer;font-size:14px}#palList .pi small{color:#999;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 #palList .pi.on,#palList .pi:hover{background:#1f1d1a;color:#fff}#palList .pi.on small,#palList .pi:hover small{color:#bbb}
 #palette .phint{margin:0;padding:6px 16px;font-size:11px;color:#999;border-top:1px solid #eee}
+
+/* ---- screens: one subject at a time */
+#screens{display:flex;gap:2px;padding:4px 10px;background:#111;border-bottom:1px solid var(--line2);overflow-x:auto;scrollbar-width:none;flex:none}
+#screens button{flex:none;border:0;background:none;color:var(--fg2);font:600 12px var(--sans);padding:6px 11px;border-radius:7px;cursor:pointer}
+#screens button:hover{color:var(--fg);background:#ffffff10}#screens button.on{background:#f0ede6;color:#141414}
+main{position:relative}
+body.scr-code #viewPane{display:none}body.scr-code main{grid-template-columns:1fr}
+body.scr-model #codePane{display:none}body.scr-model main{grid-template-columns:1fr}
+body.scr-schedule #codePane{display:none}body.scr-schedule main{grid-template-columns:1fr}
+body.scr-schedule #gantt{top:0!important;height:auto!important;bottom:0!important;max-height:none!important}
+body.scr-full #codePane,body.scr-full #viewPane{display:none}body.scr-full main{display:block}
+#screenPane{position:absolute;inset:0;overflow:auto;background:#f6f3ec;color:#191919;padding:18px 22px 40px;z-index:20}
+#screenPane[hidden]{display:none}
+#screenPane h2{font:800 22px var(--sans);margin:0 0 4px}#screenPane .sub{color:#666;margin:0 0 14px;font-size:13px}
+#screenPane .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+#screenPane .tile{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 1px 3px #0001}#screenPane .tile span{display:block;font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.06em}#screenPane .tile b{display:block;font:800 22px var(--sans);margin-top:4px;font-variant-numeric:tabular-nums}#screenPane .tile small{color:#666;font-size:11.5px}
+#screenPane .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(460px,1fr));gap:14px}
+#screenPane .scard{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px #0001;margin-bottom:14px;overflow-x:auto}
+#screenPane .scard h3{margin:0 0 6px;font:700 14px var(--sans)}#screenPane .snote{margin:0 0 8px;font-size:12px;color:#666}
+#screenPane svg.chart{width:100%;height:auto;display:block}#screenPane svg .tk{font:10.5px var(--sans);fill:#666}#screenPane svg .ann{font:600 10.5px var(--sans);fill:#191919}#screenPane svg .lb{font:11.5px var(--sans);fill:#191919}#screenPane svg .vl{font:600 11px var(--sans);fill:#191919}
+#screenPane .legend{font-size:11.5px;color:#191919;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}#screenPane .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#screenPane table.stable{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}#screenPane .stable th{text-align:left;font-weight:700;color:#666;border-bottom:1px solid #ddd;padding:5px 6px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}#screenPane .stable td{border-bottom:1px solid #eee;padding:5px 6px;vertical-align:top}#screenPane .stable td.n{text-align:right;white-space:nowrap}
+#screenPane .stable tr.go{cursor:pointer}#screenPane .stable tr.go:hover td{background:#00000008}
+#screenPane .bar2{display:flex;gap:8px;align-items:center;margin:0 0 12px;flex-wrap:wrap}#screenPane .bar2 button{border:1px solid #ccc;background:#fff;border-radius:8px;padding:6px 12px;font:600 12.5px var(--sans);cursor:pointer}#screenPane .bar2 button.main{background:#191919;color:#fff;border-color:#191919}
+#screenPane .empty{color:#666;font-size:14px;padding:30px 0}
+@media (max-width:600px){#screenPane{padding:12px 10px 40px}#screenPane .grid2{grid-template-columns:1fr}}

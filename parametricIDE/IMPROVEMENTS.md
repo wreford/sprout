@@ -235,3 +235,13 @@ M10. A new demo, the warehouse: the whole of Xtrůd in one model. A steel frame 
      milestones with due dates; a calendar; a driver; a risk register with a mitigation and its spend; allowances
      and markups; a place on Earth and two viewpoints. No clashes; $2.09M; level the crews and handover moves to
      15 July with every crew within its limit.
+
+### Screens, one at a time
+A bar under the toolbar picks what fills the window (also in Ctrl+K as "Screen: …", and remembered):
+- **Workbench**: everything, as before. **Code**: the editor alone. **Model**: the viewport alone. **Schedule**: the Gantt filling the window.
+- **Estimate**: totals with the P10 to P90 range; cost by part, by trade and by period; the tornado of what moves the total most; the lines as a table.
+- **Monte Carlo**: 5,000 runs of time and cost drawn together. Tiles for the planned, P50 and P80 finish and cost, the share of runs on time, and the share within both P80s. Charts: finish histogram and S-curve, cost histogram and S-curve, the time-against-cost scatter with its P80 box, and which package finished last.
+- **Risk**: expected cost, high and medium counts, and the spend on mitigation; the probability-and-impact grid showing where each risk was and where it stands after mitigation; what each is worth; the register as a table.
+- **Crews**: who is on site week by week, stacked by crew; one chart per crew against its limit; a Level button; the loads as a table.
+- **Clashes**: a Run button, the clashes listed with their depth, and a click on any row zooms the model to it.
+Every chart has a title, axis labels and a table or values beside it, and each screen redraws when the model rebuilds.

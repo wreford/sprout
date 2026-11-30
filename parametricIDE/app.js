@@ -8,6 +8,7 @@ import { planRename, renameSummary, usesOf, definedAt } from "./rename.js";
 import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
 import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from "./parts-library.js";
 import { sunAt, sunLight, compass, dayOfYear, mapAround } from "./gis.js";
+import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, table, tile, section as card, SERIES } from "./screens.js";
 import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
 import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
 import { commitMessage, github } from "./git.js";
@@ -85,7 +86,7 @@ function rebuild(fresh = false) {
   const defaults = {};
   if (model.assembly) for (const m of model.assembly.mates) for (const d of m.dofs) { const k = m.name + "." + d.key; defaults[k] = d.value; if (jointDefaults[k] !== undefined && jointDefaults[k] !== d.value && jointValues[m.name]) delete jointValues[m.name][d.key]; }
   jointDefaults = defaults;
-  const tShow = performance.now(); show(); const showMs = performance.now() - tShow; if (pm) pmCheck();
+  const tShow = performance.now(); show(); const showMs = performance.now() - tShow; if (pm) pmCheck(); if (screen !== "work" && !$("#screenPane").hidden) renderScreen();
   if (first) { const cam = !doc.tour && store.get("pide.camera." + doc.id, null); if (cam) view.setCamera(cam); else view.fit(false); }
   $("#statusText").dataset.ms = Math.round(performance.now() - t0); lastRebuildMs = performance.now() - t0; $("#bRebuild").title = `Rebuild from scratch (Ctrl+B or Ctrl+Enter). The last rebuild took ${Math.round(lastRebuildMs)} ms`; perfReadout(); rested();
   // each rebuild's phases, kept (the last 30) for the performance dump
@@ -346,6 +347,7 @@ $("#treeJump").addEventListener("keydown", e => {
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 // commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
 const COMMANDS = () => [
+  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
   ["Performance dump", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
@@ -2654,6 +2656,121 @@ $("#palIn").addEventListener("keydown", e => {
 });
 $("#palList").addEventListener("click", e => { const r = e.target.closest("[data-i]"); if (r) runPalette(+r.dataset.i); });
 $("#palette").addEventListener("click", e => { if (e.target.id === "palette") $("#palette").hidden = true; });
+// ===================================================================== screens: one subject at a time
+// The workbench is code and model side by side. Code and Model give either the whole screen; Schedule the Gantt; and
+// Estimate, Monte Carlo, Risk, Crews and Clashes are whole screens of charts with the tables behind them, worked out
+// from the same model the moment they open, and again on every rebuild while they are open.
+let screen = "work";
+function setScreen(name = "work") {
+  screen = name; store.set("pide.screen", name);
+  for (const b of document.querySelectorAll("#screens button")) b.classList.toggle("on", b.dataset.screen === name);
+  { const on = document.querySelector("#screens button.on"); if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+  document.body.classList.remove("scr-code", "scr-model", "scr-schedule", "scr-full");
+  const full = ["estimate", "montecarlo", "risk", "crews", "clashes"].includes(name);
+  if (name === "code" || name === "model" || name === "schedule") document.body.classList.add("scr-" + name); if (full) document.body.classList.add("scr-full");
+  $("#screenPane").hidden = !full;
+  if (name === "schedule") { if (sched) toggleGantt(true); else toast("This model has no schedule yet: add a package or an activity to its assembly"); }
+  else if (!$("#gantt").hidden && document.body.dataset.ganttByScreen) toggleGantt(false);
+  document.body.dataset.ganttByScreen = name === "schedule" ? "1" : "";
+  if (full) renderScreen(); setTimeout(() => { view.resize(); inset(); view.fit(false); if (name === "code") editor.measure(); }, 60);
+}
+$("#screens").onclick = e => { const b = e.target.closest("[data-screen]"); if (b) setScreen(b.dataset.screen); };
+function renderScreen() {
+  if ($("#screenPane").hidden || !model) return;
+  const c = (model.estimate && model.estimate.currency) || "", M = v => money(v, c), el = $("#screenPane");
+  try { el.innerHTML = ({ estimate: estimateScreen, montecarlo: monteCarloScreen, risk: riskScreen, crews: crewsScreen, clashes: clashesScreen }[screen] || (() => ""))(M); }
+  catch (err) { el.innerHTML = `<p class="empty">This screen couldn't be drawn: ${esc(err.message)}</p>`; }
+}
+// the estimate as a screen: the total and its range, what costs most, by package and area, month by month, every line
+function estimateScreen(M) {
+  if (!hasPrices()) return `<h2>Estimate</h2><p class="empty">Nothing in this model has a price yet. Give a part a <code>price : per-square-metre 185</code>, or a crew a rate, and the estimate fills in.</p>`;
+  const e = estimateOf(model), sp = costSpread(e), rg = totalRange(e), groups = byPackage(model), hours = e.rows.filter(r => r.labour).reduce((t, r) => t + r.quantity, 0);
+  let out = `<h2>Estimate</h2><p class="sub">${esc(model.assembly ? model.assembly.name : doc.title)} · ${e.rows.length} lines${e.unpriced.length ? ` · ${e.unpriced.length} parts not priced` : ""}</p><div class="tiles">` +
+    tile("Total, likely", M(e.total)) + (sp ? tile("P50", M(sp.p50)) + tile("P80", M(sp.p80), `contingency ${M(sp.contingency)}`) : "") + (rg.high > rg.low ? tile("Every line low to high", `${M(rg.low)}`, `to ${M(rg.high)}`) : "") + (hours ? tile("Crew time", `${Math.round(hours).toLocaleString("en-US")} h`) : "") + `</div><div class="grid2">`;
+  out += card("What costs most", hbars(e.rows.slice(0, 15).map(r => [r.name, r.amount, `${(r.amount / e.total * 100).toFixed(1)}% of the total`]), { fmt: M }), "The fifteen largest lines of drawn work and crews, before allowances and markups.");
+  if (groups) out += card("By package", hbars(groups.packages.slice().sort((a, b) => b.amount - a.amount).slice(0, 15).map(p => [p.name, p.amount, p.area]), { fmt: M, colour: SERIES[1] }));
+  if (groups && groups.areas.length > 1) out += card("By area", hbars(groups.areas.slice().sort((a, b) => b.amount - a.amount).map(a => [a.area, a.amount]), { fmt: M, colour: SERIES[2] }));
+  if (sp) out += card("What moves the total most", tornado(sp.swings.slice(0, 10), sp.base, { fmt: M }), "Each range at its low and its high, the rest at their likely values.");
+  if (sched) { const pc = packageCosts(), by = new Map(); for (const p of sched.rows) { const v = pc.get(p.name); if (!v) continue; const k = new Date(p.start * 864e5).toISOString().slice(0, 7); by.set(k, (by.get(k) || 0) + v); }
+    const months = [...by].sort((a, b) => a[0] < b[0] ? -1 : 1); let run = 0; const cum = months.map(([k, v]) => (run += v, [k, run]));
+    if (months.length > 1) out += card("Spend month by month", hbars(months.map(([k, v]) => [new Date(k + "-01T00:00Z").toLocaleDateString("en-CA", { month: "short", year: "numeric", timeZone: "UTC" }), v]), { fmt: M, colour: SERIES[0] }) + `<p class="snote">Running total: ${cum.map(([k, v]) => `${k} ${M(v)}`).slice(-3).join(" · ")}</p>`, "Each package's cost in the month it starts."); }
+  out += `</div>` + card("Every line", table(["Line", "Quantity", "Rate", "Amount", "Share", "Source"], e.rows.map(r => [r.name, `${fmt(r.quantity, 2)} ${r.unit}`, M(r.rate), M(r.amount), (r.amount / e.total * 100).toFixed(1) + "%", r.source || "not said"]).concat(e.lines.map(l => [l.what || l.name, l.kind === "markup" ? `${l.percent}%` : "", "", M(l.amount), (l.amount / e.total * 100).toFixed(1) + "%", l.source || l.kind]))));
+  return out;
+}
+// Monte Carlo as a screen: the spread of the finish and of the cost from the same runs, each as a histogram and an
+// S-curve, the two together run by run, and which work ended the plan most often
+function monteCarloScreen(M) {
+  if (!sched && !hasPrices()) return `<h2>Monte Carlo</h2><p class="empty">Monte Carlo needs a schedule or an estimate with ranges to draw from.</p>`;
+  const e = hasPrices() ? estimateOf(model) : null, runs = 5000;
+  const f = sched ? forecast(sched, runs, 1, e, true) : null, sp = !f && e ? costSpread(e, runs) : null;
+  let out = `<h2>Monte Carlo</h2><p class="sub">${runs.toLocaleString("en-US")} runs${f && f.cost ? ", time and cost drawn together: each run's crews paid for the days it took, each risk firing once for both" : ""}${f && f.assumed ? ` · ${f.assumed} packages have no fastest and slowest, so the forecast assumes a little faster and rather slower` : ""}</p><div class="tiles">`;
+  if (f) out += tile("Planned finish", dayText(f.planned)) + tile("P50 finish", dayText(f.p50)) + tile("P80 finish", dayText(f.p80)) + tile("On time or early", Math.round(f.onTime * 100) + "% of runs");
+  if (f && f.cost) out += tile("P50 cost", M(f.cost.p50)) + tile("P80 cost", M(f.cost.p80)) + tile("Both within their P80", Math.round(f.cost.both80 * 100) + "% of runs", `time and cost move together, r = ${f.cost.together.toFixed(2)}`);
+  else if (sp) out += tile("P50 cost", M(sp.p50)) + tile("P80 cost", M(sp.p80));
+  out += `</div><div class="grid2">`;
+  if (f) {
+    const days = f.samples.finish, dt = d => dayText(d, false);
+    out += card("Finish: how the runs spread", histogram(days, { fmt: dt, marks: [{ at: f.planned, label: "plan", colour: SERIES[2] }, { at: f.p50, label: "P50" }, { at: f.p80, label: "P80" }], unit: "" }), "Each bar a span of finish days; its height how many runs finished then.");
+    out += card("Finish: the chance of being done by a day", cdf(days, { fmt: dt, marks: [{ at: f.planned, label: "plan", colour: SERIES[2] }, { at: f.p80, label: "P80" }] }), "Read across from a chance to a day: 80% of runs finish by the P80.");
+  }
+  const costs = f && f.cost ? f.samples.cost : null;
+  if (costs) {
+    const k = v => M(v);
+    out += card("Cost: how the runs spread", histogram(costs, { fmt: k, colour: SERIES[1], marks: [{ at: e.total, label: "likely", colour: SERIES[2] }, { at: f.cost.p50, label: "P50" }, { at: f.cost.p80, label: "P80" }] }));
+    out += card("Cost: the chance of staying within a budget", cdf(costs, { fmt: k, colour: SERIES[1], marks: [{ at: e.total, label: "likely", colour: SERIES[2] }, { at: f.cost.p80, label: "P80" }] }));
+    out += card("Time and cost together", scatter(f.samples.finish, costs, { xfmt: d => dayText(d, false), yfmt: k, px: f.p80, py: f.cost.p80 }), "Each dot a run. The shaded corner is the runs that finish by the P80 date and cost no more than the P80.");
+  }
+  if (f && f.samples.last.length) out += card("Which work ended the plan", hbars(f.samples.last.slice(0, 12).map(([n, k]) => [n, k / runs * 100]), { fmt: v => v.toFixed(1) + "%", colour: SERIES[6], max: 100 }), "How often each package was the last to finish: what drives the finish date.");
+  const swings = (sp || (e ? costSpread(e) : null) || {}).swings;
+  if (swings && swings.length) out += card("What moves the cost most", tornado(swings.slice(0, 10), (sp || costSpread(e)).base, { fmt: M }));
+  return out + `</div>`;
+}
+// the risk register as a screen: the matrix large, each risk's worth, and the register in full
+function riskScreen(M) {
+  const e = hasPrices() ? estimateOf(model) : { risks: (model.estimate && model.estimate.risks) || [], total: 0 }, risks = e.risks || [];
+  if (!risks.length) return `<h2>Risk</h2><p class="empty">No risks yet. In the assembly: <code>rain : risk ["rain stops the roof", chance : 0.3, cost : [5000, 20000], days : [2, 6], on : roofing, owner : "site lead"]</code></p>`;
+  const reg = riskMatrix(e, sched ? sched.days : 0), worth = risks.map(r => [r.what, (r.saves ? -1 : 1) * r.chance * (r.cost[0] + r.cost[1]) / 2, `${Math.round(r.chance * 100)}% × ${M(r.cost[0])} to ${M(r.cost[1])}`]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  const open = risks.filter(r => r.status !== "closed"), spend = risks.reduce((t, r) => t + (r.mitigation && r.status !== "closed" ? r.mitigation.spend : 0), 0);
+  let out = `<h2>Risk</h2><p class="sub">${risks.length} in the register · ${open.length} open or watched</p><div class="tiles">` + tile("Expected cost, as they stand", M(worth.reduce((t, w) => t + w[1], 0))) + tile("High", String(reg.filter(r => r.level === "high").length)) + tile("Medium", String(reg.filter(r => r.level === "medium").length)) + tile("Spent treating them", M(spend)) + `</div><div class="grid2">`;
+  out += card("Probability and impact", `<div class="bigmatrix">${riskMatrixSVG(reg)}</div>`, "Rings where each risk was, dots where it stands now: the dashed line is what its mitigation did.");
+  out += card("What each is worth", hbars(worth, { fmt: M, colour: SERIES[7] }), "Chance × the middle of its cost (opportunities in green, below zero).");
+  out += `</div>` + card("The register", table(["Risk", "Owner", "Status", "Chance", "Cost", "Days", "On", "Cause → effect", "Mitigation"], risks.map(r => [r.what, r.owner || "nobody yet", r.status || "open", r.before && r.before.chance !== r.chance ? `${Math.round(r.before.chance * 100)}% → ${Math.round(r.chance * 100)}%` : `${Math.round(r.chance * 100)}%`, `${M(r.cost[0])} to ${M(r.cost[1])}`, r.days ? `${r.days[0]} to ${r.days[1]}` : "", r.on || "", [r.cause, r.effect].filter(Boolean).join(" → "), r.mitigation ? `${r.mitigation.action}${r.mitigation.spend ? ` (${M(r.mitigation.spend)})` : ""}` : ""])));
+  return out;
+}
+// crews as a screen: who is on site week by week, each crew day by day against its limit, and what they cost
+function crewsScreen(M) {
+  if (!sched) return `<h2>Crews</h2><p class="empty">Crews come from the schedule: give a package or activity <code>crew : "framers", crew-size : 4</code>.</p>`;
+  const crews = [...new Set(sched.rows.filter(p => p.crew).map(p => p.crew))];
+  if (!crews.length) return `<h2>Crews</h2><p class="empty">No work in the schedule names a crew yet: add <code>crew : "framers", crew-size : 4</code> to a package.</p>`;
+  const per = new Map(crews.map(c => [c, new Map()])), working = d => workdays(d) !== workdays(d - 1);
+  for (const p of sched.rows) if (p.crew) for (let d = p.start; d <= p.finish; d++) if (working(d)) per.get(p.crew).set(d, (per.get(p.crew).get(d) || 0) + p.crewSize);
+  const weeks = new Map(); for (const [c, m] of per) for (const [d, n] of m) { const wk = d - ((d + 3) % 7); const w = weeks.get(wk) || weeks.set(wk, { at: wk, v: {} }).get(wk); w.v[c] = Math.max(w.v[c] || 0, n); }
+  const limits = sched.limits || {}, rates = (model.estimate && model.estimate.crewRates) || {};
+  const rows = crews.map(c => { const m = per.get(c), peak = Math.max(0, ...m.values()), over = [...m.values()].filter(n => limits[c] && n > limits[c]).length, days = sched.rows.filter(p => p.crew === c), hours = days.reduce((t, p) => t + p.crewSize * (p.hours || 8) * p.days, 0); return [c, days.length, peak, limits[c] || "—", over, Math.round(hours).toLocaleString("en-US"), rates[c] ? M(rates[c].rate) + "/h" : "no rate", rates[c] ? M(hours * rates[c].rate) : ""]; });
+  let out = `<h2>Crews</h2><p class="sub">${crews.length} crews on ${sched.rows.length} packages · the most on site in each week, by crew</p>` + card("On site, week by week", stacked([...weeks.values()].sort((a, b) => a.at - b.at), crews, { periodLabel: d => dayText(d, false), limits }));
+  for (const c of crews) { const days = [...per.get(c)].sort((a, b) => a[0] - b[0]); out += card(`${c}${limits[c] ? ` · limit ${limits[c]}` : ""}`, crewLine(days, { limit: limits[c] || null, name: c })); }
+  const anyOver = rows.some(r => r[4]);
+  out += card("The crews", table(["Crew", "Packages", "Peak", "Limit", "Days over", "Person-hours", "Rate", "Cost"], rows)) + (anyOver ? `<div class="bar2"><button class="main" data-act="level">Level the crews</button><span class="snote">moves activities to the first days their crew has room, as not-before dates; Ctrl+Z puts them back</span></div>` : "");
+  return out;
+}
+// clashes as a screen: run the test, the clashes grouped, each with its status, a click takes you to it in the model
+function clashesScreen() {
+  if (!model.assembly) return `<h2>Clashes</h2><p class="empty">Clashes are between the components of an assembly.</p>`;
+  const list = clashLast || [], open = list.filter(h => h.status !== "approved"), groups = new Map();
+  for (const h of list) { const g = [model.parts[h.a.partIndex].name, model.parts[h.b.partIndex].name].sort().join(" × "); groups.set(g, (groups.get(g) || 0) + 1); }
+  let out = `<h2>Clashes</h2><p class="sub">${view.bodies.length.toLocaleString("en-US")} components${clashLast ? ` · last run: ${open.length} open, ${list.length - open.length} approved` : " · not run yet"}</p><div class="bar2"><button class="main" data-act="clash">Run the clash test</button><span class="snote">every pair whose boxes meet, intersected for real; approved clashes (approve-clash in the code) stay approved</span></div>`;
+  if (!clashLast) return out;
+  out += `<div class="tiles">${tile("Open", String(open.length))}${tile("New", String(list.filter(h => h.status === "new").length))}${tile("Approved", String(list.length - open.length))}</div>`;
+  if (groups.size) out += card("By the parts that meet", hbars([...groups].sort((a, b) => b[1] - a[1]).slice(0, 12), { fmt: v => String(v), colour: SERIES[7] }));
+  out += card("Every clash", list.length ? `<table class="stable"><thead><tr><th>Status</th><th>Between</th><th>Overlap</th><th>Why (approved)</th></tr></thead><tbody>${list.slice().sort((a, b) => b.v - a.v).map(h => `<tr class="go" data-clash="${esc(h.key)}"><td>${esc(h.status)}</td><td>${esc(h.key)}</td><td class="n">${fmt(h.v / 1000, 1)} cm³</td><td>${esc(((model.assembly.approved || []).find(x => [x.a, x.b].includes(h.a.comp.name) && [x.a, x.b].includes(h.b.comp.name)) || {}).why || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No clashes.</p>`);
+  return out;
+}
+$("#screenPane").addEventListener("click", async e => {
+  const a = e.target.closest("[data-act]"), r = e.target.closest("tr[data-clash]");
+  if (a && a.dataset.act === "clash") { a.textContent = "Checking…"; await $("#clashBtn").onclick(); renderScreen(); }
+  if (a && a.dataset.act === "level") { levelNow(); renderScreen(); }
+  if (r && clashLast) { const h = clashLast.find(x => x.key === r.dataset.clash); if (h) { setScreen("model"); setTimeout(() => { view.clearHighlight(); view.tintBody(h.a.key, 0xff3d7f); view.tintBody(h.b.key, 0xff3d7f); view.zoomTo(h.a.key); }, 150); } }
+});
 // ---- search sets (Navisworks' search sets, and the tree's "Go to a name"): components picked by a query. A name (or a
 // name with * in it), or kind:valve, tag:V-102, part:steel, area:CWA-1 (what a package in that area installs).
 function searchSet(q) {
@@ -3331,7 +3448,7 @@ window.PIDE = {
   setCode(c) { editor.setCode(c); return rebuild(); },
   toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt,
   inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
-  perfDump, gpuRuns, levelNow, openPalette, deleteThing, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
+  setScreen, get screen() { return screen; }, perfDump, gpuRuns, levelNow, openPalette, deleteThing, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },
   rename: (from, to) => renameName(from, to, true), undoRename, stepUndo, get undoDepth() { return undoStack.length; }, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },
@@ -3356,6 +3473,7 @@ loadKernel().then(() => {
   const id = location.hash.slice(1);
   if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else openDoc(id || store.get("pide.lastDoc", "tysbyke"));
   window.PIDE.ready = true; setTimeout(whatsNew, 900);
+  { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }
 }).catch(e => { fail(e); errors.push(String(e)); });
 addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
 

@@ -34,6 +34,7 @@
   <div id="cmdTabs" role="tablist"><button data-tab="features" class="on">Features</button><button data-tab="sketch">Sketch</button><button data-tab="assembly">Assembly</button></div>
   <div id="cmdBtns"></div>
 </nav>
+<nav id="screens" role="tablist" aria-label="Screens"><button data-screen="work" class="on" title="Code and model side by side (the workbench)">Workbench</button><button data-screen="code" title="The code alone">Code</button><button data-screen="model" title="The model alone">Model</button><button data-screen="schedule" title="The Gantt chart, the whole screen">Schedule</button><button data-screen="estimate" title="The estimate, with its charts">Estimate</button><button data-screen="montecarlo" title="Monte Carlo: the spread of finish and cost">Monte Carlo</button><button data-screen="risk" title="The risk register and its matrix">Risk</button><button data-screen="crews" title="Crews on site, day by day, against their limits">Crews</button><button data-screen="clashes" title="Clash Detective, the whole screen">Clashes</button></nav>
 <main>
   <section id="codePane" aria-label="Code">
     <div id="edbar"><b id="fileName">model.sp</b><button id="bCode" title="The code: copy it, save it, open a file, text size" aria-label="Code menu" aria-expanded="false">⋯</button><span class="edhint">click a number for a slider, or drag it · click a value to find its feature</span>
@@ -207,6 +208,7 @@
     <div id="timeline" hidden role="group" aria-label="The model's motion"><button id="tlPlay" aria-label="Play">▶</button><button id="tlBack" aria-label="Back to the start" title="Back to the start, and the joints back to what the code says">⏮</button><input type="range" id="tlTime" min="0" max="10" step="0.01" value="0" aria-label="Time"><output id="tlNow">0.0 s</output><button id="tlLoop" aria-pressed="true" title="Go round again at the end">loop</button></div>
     <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><span id="sbPerf" title="How long the last rebuild took, and how many frames a second the view is drawing"></span><span id="sbRight">MMGS</span></div>
   </section>
+  <section id="screenPane" hidden aria-live="polite"></section>
 </main>
 <div id="ctxMenu" hidden role="menu"></div>
 <div id="palette" hidden role="dialog" aria-label="Find anything"><div class="pbox"><input id="palIn" type="text" placeholder="Find a name, a part, a feature… or > and a command" autocomplete="off" spellcheck="false" aria-label="Find anything"><div id="palList" role="listbox"></div><p class="phint">↑ ↓ to move · Enter to go · Esc to leave · &gt; for commands only</p></div></div>

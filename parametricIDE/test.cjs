@@ -1215,6 +1215,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(!checked.broken && !checked.notes && checked.by.rated === "checked, passed" && checked.by.stress === "not checked" && checked.by.flow === "analysis needed" && checked.by.earth === "not applicable" && checked.by["joint: size"] === "checked, passed" && checked.by["joint: rating"] === "checked, failed" && checked.by["joint: facing"] === "not checked", "checks: passed, not checked, analysis needed and not applicable each keep their own word; a mate compares what its two connectors say (size agrees, rating does not, facing has nothing to compare with)");
   ok(checked.count === "Checks 1 failed · 1 analysis needed · 2 not checked · 2 passed · 1 not applicable" && /checks: 1 failed/.test(checked.bar) && /V-102 · valve/.test(checked.valve), `the tree and the status bar count them without folding any together (${checked.count}), and the valve shows its tag and kind`);
 
+  // one screen at a time: each screen fills the window; the charts screens draw from the open model
+  const scr = await page.evaluate(async () => {
+    PIDE.openDoc("warehouse"); await new Promise(r => setTimeout(r, 1500)); const out = {};
+    for (const s of ["montecarlo", "estimate", "risk", "crews"]) { PIDE.setScreen(s); await new Promise(r => setTimeout(r, 900)); const p = document.querySelector("#screenPane"); out[s] = [!p.hidden, p.querySelectorAll("svg.chart").length, p.querySelectorAll("table").length]; }
+    PIDE.setScreen("code"); out.code = [document.body.classList.contains("scr-code"), document.querySelector("#screenPane").hidden];
+    PIDE.setScreen("work"); out.work = [document.body.className.includes("scr-"), document.querySelector("#screens [data-screen=work]").classList.contains("on")];
+    return out;
+  });
+  ok(scr.montecarlo[0] && scr.montecarlo[1] >= 4 && scr.estimate[1] >= 3 && scr.estimate[2] && scr.risk[1] >= 1 && scr.risk[2] && scr.crews[1] >= 2 && scr.code[0] && scr.code[1] && !scr.work[0] && scr.work[1],
+    `screens: Monte Carlo ${scr.montecarlo[1]} charts, estimate ${scr.estimate[1]}, risk ${scr.risk[1]}, crews ${scr.crews[1]}; code alone; back to the workbench`);
+
   // ------------------------------------------------------------------ a phone
   console.log("phone");
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

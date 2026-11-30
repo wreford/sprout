@@ -260,7 +260,7 @@ export function compilePlan(pl, e = null) {
 // works the plan forward, and, given the estimate, costs that same run: crews paid for the days they took, rates and
 // allowances drawn from their ranges, markups on top, and the cost of each risk that fired in that run. So time and
 // cost come from one set of draws, as they happen on site: a run that slips also costs more.
-export function forecast(pl, runs = 2000, seed = 1, e = null) {
+export function forecast(pl, runs = 2000, seed = 1, e = null, keep = false) {
   if (pl.holidays) setHolidays(pl.holidays, pl.week);   // in a worker, the calendar comes with the plan
   let s = seed >>> 0; const random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const tri = (a, m, b) => { if (b <= a) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
@@ -312,7 +312,10 @@ export function forecast(pl, runs = 2000, seed = 1, e = null) {
     let sxy = 0, sxx = 0, syy = 0, both = 0; for (let r = 0; r < runs; r++) { const dx = finishes[r] - mx, dy = costs[r] - my; sxy += dx * dy; sxx += dx * dx; syy += dy * dy; if (finishes[r] <= p80d && costs[r] <= p80c) both++; }
     cost = { p10: q(0.1), p50: q(0.5), p80: p80c, p90: q(0.9), mean: my, contingency: p80c - q(0.5), together: sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0, both80: both / runs };
   }
-  return { runs, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), planned, onTime: onTimeN / runs, spread: [...spread].sort((a, b) => a[0] - b[0]), assumed, cost };
+  // keep: every run's finish (as a day) and cost, and how often each package ended the plan, for charts
+  let samples = null;
+  if (keep) { const memo = new Map(), dayOf = w => memo.has(w) ? memo.get(w) : (memo.set(w, workDayAt(w)), memo.get(w)); samples = { finish: Array.from(finishes, dayOf), cost: costs ? Array.from(costs) : null, last: rows.map((p, i) => [p.name, critical[i]]).filter(x => x[1]).sort((a, b) => b[1] - a[1]) }; }
+  return { runs, p10: at(0.1), p50: at(0.5), p80: at(0.8), p90: at(0.9), planned, onTime: onTimeN / runs, spread: [...spread].sort((a, b) => a[0] - b[0]), assumed, cost, samples };
 }
 // the estimate compiled for the forecast's runs: one pass over typed arrays a run, drawing in the same order as before
 // (ranged rows in order, then ranged allowances, then each markup's percent as the lines are walked, then the risks)
