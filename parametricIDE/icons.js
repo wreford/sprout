@@ -2,6 +2,11 @@
 const I = (f, s = "") => `<svg viewBox="0 0 20 20" aria-hidden="true">${f ? `<path class="f" d="${f}"/>` : ""}${s ? `<path class="s" d="${s}"/>` : ""}</svg>`;
 export const ICONS = {
   assembly: I("M3 7l5-3 5 3v6l-5 3-5-3zM11 9l4-2 3 2v5l-3 2-4-2z", "M3 7l5 3 5-3M8 10v6"),
+  shell: I("M3 6l7-3 7 3v8l-7 3-7-3z", "M6 7.5l4-1.8 4 1.8v5l-4 1.8-4-1.8z"),
+  sweep: I("", "M4 16c0-6 4-10 10-10M3 14l2 3 2-2M13 4l3 2-2 2"),
+  rib: I("M3 16h14v1H3zM3 4h2v12H3z", "M5 6l11 10"),
+  draft: I("M5 16l2-11h6l2 11z", "M10 3v3"),
+  thread: I("M7 3h6v14H7z", "M7 6l6-1M7 9l6-1M7 12l6-1M7 15l6-1"),
   folder: I("M2 5h6l2 2h8v9H2z", "M2 8h16"),
   file: I("M5 2h7l4 4v12H5z", "M12 2v4h4M7 10h6M7 13h6"),
   cell: I("M7 7h6v6H7z", ""),

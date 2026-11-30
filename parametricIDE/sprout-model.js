@@ -72,6 +72,17 @@ cut : [shape depth : "through" on : top centred : false reverse : false mid : fa
 revolve : [shape angle : 360 on : front axis : "v" | [feature : "revolve", shape : shape, angle : angle, on : on, axis : axis, cut : false]]
 revolve-cut : [shape angle : 360 on : front axis : "v" | [feature : "revolve", shape : shape, angle : angle, on : on, axis : axis, cut : true]]
 loft : [sections | [feature : "loft", sections : sections]]
+-- shell hollows the body to a wall thickness, open on the faces named (top, bottom, front, back, left, right; [] for closed)
+shell : [thickness open : ["top"] | [feature : "shell", thickness : thickness, open : open]]
+-- sweep carries a shape along a path of points [x, y, z], square to it; sweep-cut takes that away
+sweep : [shape path on : front | [feature : "sweep", shape : shape, path : path, on : on, cut : false]]
+sweep-cut : [shape path on : front | [feature : "sweep", shape : shape, path : path, on : on, cut : true]]
+-- rib: a web of a thickness under a line from one point to another on a plane, down to the body
+rib : [from to thickness on : front | [feature : "rib", from : from, to : to, thickness : thickness, on : on]]
+-- draft leans the side walls in by an angle in degrees, so the part draws upward out of a mould
+draft : [angle neutral : false | [feature : "draft", angle : angle, neutral : neutral]]
+-- thread: a modelled 60° thread cut on a round boss (or in a hole, internal : true), down from a plane at a point
+thread : [at diameter pitch length on : top internal : false | [feature : "thread", at : at, diameter : diameter, pitch : pitch, length : length, on : on, internal : internal]]
 fillet : [edges radius | [feature : "fillet", edges : edges, size : radius]]
 chamfer : [edges size | [feature : "chamfer", edges : edges, size : size]]
 hole : [at diameter on : top depth : "through" counterbore : false | [feature : "hole", at : at, diameter : diameter, on : on, depth : depth, counterbore : counterbore]]
@@ -790,6 +801,11 @@ export function buildSprout(src, api0) {
       case "turn-body": return P.turnBody(direction(opt("axis")), num(opt("angle"), "angle"), point(opt("about"), 3, "the point to turn about"));
       case "copy-body": return P.copyBody(point(opt("by"), 3, "how far each copy is"), num(opt("count"), "count"));
       case "intersect": return P.intersect(sketchOf(opt("shape"), opt("on")), opt("depth") === "through" ? "through" : num(opt("depth"), "depth"), { mid: opt("centred") === true, reverse: opt("reverse") === true });
+      case "shell": { const op = opt("open"); return P.shell(num(opt("thickness"), "the wall thickness"), isList(op) ? parts(op).map(String) : typeof op === "string" ? [op] : []); }
+      case "sweep": return P.sweep(sketchOf(opt("shape"), opt("on")), parts(opt("path")).map(p => point(p, 3, "a point on the path")), { cut: opt("cut") === true });
+      case "rib": return P.rib(planeOf(opt("on")), point(opt("from"), 2, "where the rib's line starts"), point(opt("to"), 2, "where it ends"), num(opt("thickness"), "thickness"));
+      case "draft": return P.draft(num(opt("angle"), "angle"), typeof opt("neutral") === "number" ? { neutral: opt("neutral") } : {});
+      case "thread": return P.thread(planeOf(opt("on")), point(opt("at"), 2, "the thread's place"), num(opt("diameter"), "diameter"), num(opt("pitch"), "pitch"), num(opt("length"), "length"), { internal: opt("internal") === true });
       case "connector": P.connector(fname, point(opt("at"), 3, "a connector's place"), direction(opt("axis")), { spec: plain(opt("spec")) }); return null;
       default: throw new Error(`there's no feature called ${kind}`);
     }

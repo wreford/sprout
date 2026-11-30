@@ -1078,6 +1078,11 @@ const CMDS = {
     ["cut", "Extruded Cut", c => `cut-${c.n} : cut [circle 6, on : top + 10]`],
     ["revolve", "Revolve", c => `turn-${c.n} : revolve [rect [8, 20, at : [24, 10]]]`],
     ["fillet", "Fillet", c => `round-${c.n} : fillet ["|Y", 3]`],
+    ["shell", "Shell", null],
+    ["draft", "Draft", null],
+    ["thread", "Thread", null],
+    ["sweep", "Sweep", null],
+    ["rib", "Rib", null],
     ["chamfer", "Chamfer", c => `bevel-${c.n} : chamfer [">Y", 1]`],
     ["hole", "Hole Wizard", c => `drill-${c.n} : hole [[0, 0], 6, on : top + 10, counterbore : [11, 3]]`],
     ["lpattern", "Linear Pattern", c => `row-${c.n} : pattern [${c.F}, x, 3, 20]`],
@@ -1186,6 +1191,15 @@ const MAKE = {
   cpattern: { title: "Circular Pattern", base: "ring", needs: "feature", fields: () => [["axis", "Axis", [["y", "About Y"], ["x", "About X"], ["z", "About Z"]], "y"], ["count", "Copies", 6]],
     line: (n, v, f) => `${n} : circular [${f.feature}, ${v.axis}, ${Math.max(1, Math.round(v.count))}]` },
   insert: { title: "Insert Component", base: "c", top: true, comp: true, fields: f => [["of", "Part", (model ? model.parts : []).map(p => [partCodeName(p), p.name]).filter(x => x[0]), (model && model.parts.length ? partCodeName(model.parts[model.parts.length - 1]) : "")], ["x", "X", (f.world || [0, 0, 0])[0]], ["y", "Y", (f.world || [0, 0, 0])[1]], ["z", "Z", (f.world || [0, 0, 0])[2]], ["turn", "Turn about Y (°)", 0]] },
+  shell: { title: "Shell", base: "shell", fields: () => [["t", "Wall thickness", 3], ["open", "Open face", [["top", "Top"], ["bottom", "Bottom"], ["front", "Front"], ["none", "None (closed)"]], "top"]],
+    line: (n, v) => `${n} : shell [${v.t}${v.open === "top" ? "" : `, open : ${v.open === "none" ? "[]" : `["${v.open}"]`}`}]` },
+  draft: { title: "Draft", base: "draft", fields: () => [["a", "Angle (°)", 3]], line: (n, v) => `${n} : draft [${v.a}]` },
+  thread: { title: "Thread", base: "thread", fields: f => [["d", "Diameter", 12], ["pitch", "Pitch", 1.75], ["len", "Length", 20], ["internal", "Internal (in a hole)", false], ["u", "Across", f.at[0]], ["v", "Up", f.at[1]]],
+    line: (n, v, f) => `${n} : thread [[${v.u}, ${v.v}], ${v.d}, ${v.pitch}, ${v.len}, on : ${onText(f)}${v.internal ? ", internal : true" : ""}]` },
+  sweep: { title: "Sweep", base: "sweep", fields: () => [["d", "Pipe diameter", 20], ["a", "Up", 100], ["b", "Across", 100], ["c", "Out", 60], ["cut", "Cut it in", false]],
+    line: (n, v) => `${n} : ${v.cut ? "sweep-cut" : "sweep"} [circle ${r1(v.d / 2)}, [[0, 0, 0], [0, ${v.a}, 0], [${v.b}, ${v.a}, 0], [${v.b}, ${v.a}, ${v.c}]]]` },
+  rib: { title: "Rib", base: "rib", fields: () => [["t", "Thickness", 6], ["x1", "From across", 10], ["y1", "From up", 60], ["x2", "To across", 90], ["y2", "To up", 10]],
+    line: (n, v) => `${n} : rib [[${v.x1}, ${v.y1}], [${v.x2}, ${v.y2}], ${v.t}]` },
   part: { title: "New Part", base: "part", top: true, fields: f => [["title", "Name", "Block"], ["shape", "Shape", [["rect", "Box"], ["circle", "Cylinder"]], "rect"], ["w", "Width", 100], ["h", "Length", 60], ["d", "Diameter", 60], ["depth", "Height", 40], ["colour", "Colour", [["#9aa3ad", "Steel grey"], ["#c8a165", "Timber"], ["#d14b3f", "Red"], ["#3f6fa8", "Blue"], ["#e2e2e2", "White"]], "#9aa3ad"]] },
 };
 // Edit Feature: a boss, cut, hole, fillet or chamfer written in the PropertyManager's way opens in it again, with
@@ -2302,6 +2316,11 @@ function help() {
   <tr><td><code>pin : connector [[x, y, z], x]</code></td><td>a point and an axis on a part, for mates</td></tr>
   <tr><td><code>name : assembly "Name"</code> then <code>b : add base</code></td><td>an assembly of components; <code>b pin</code> is component b's connector pin</td></tr>
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
+  <tr><td><code>hollow : shell [3]</code></td><td>Shell: hollows the body to a 3 mm wall, open on top (<code>open : ["front"]</code>, or <code>[]</code> for closed)</td></tr>
+  <tr><td><code>pipe : sweep [circle 10, [[0, 0, 0], [0, 100, 0], [80, 100, 0]]]</code></td><td>Sweep: a shape carried along a path of points; <code>sweep-cut</code> takes it away</td></tr>
+  <tr><td><code>web : rib [[8, 60], [90, 8], 6]</code></td><td>Rib: a 6 mm web under a line on the Front plane, down to the body</td></tr>
+  <tr><td><code>taper : draft [5]</code></td><td>Draft: side walls leaned in 5° so the part draws up out of a mould</td></tr>
+  <tr><td><code>m12 : thread [[0, 0], 12, 1.75, 30, on : top + 40]</code></td><td>Thread: a modelled M12 × 1.75 thread 30 long, down from the plane (<code>internal : true</code> taps a hole)</td></tr>
   <tr><td><code>scan : reference "bracket.stl"</code></td><td>a mesh brought in with Import (an STL or OBJ), as a part: a closed mesh is a solid like any other, to add, measure and check for clashes. Import also takes SVG and DXF drawings, which it writes into the code as a shape of <code>poly</code> and <code>circle</code> outlines</td></tr>
   <tr><td><code>m8 : bolt [8, 30]</code>, <code>nut 8</code>, <code>washer 8</code></td><td>ready-made metric fasteners, each a part to <code>add</code> and mate: a bolt's connector is <code>under-head</code>, a nut's and a washer's is <code>seat</code>. They say what they are (kind and size), so they show in the parts list</td></tr>
   <tr><td><code>kind : "valve"</code>, <code>tag : "V-102"</code>, <code>spec : [rating : 300, size : 4]</code></td><td>in a part: what it is beside its shape. The tree, the hover tip, the status bar and the parts list (CSV) show them; a <code>connector</code> can carry a <code>spec</code> too</td></tr>
@@ -2729,6 +2748,7 @@ function whatsNew(force = false) {
   if (!force && store.get("pide.seen.new", "") === NEW) return; store.set("pide.seen.new", NEW);
   const card = $("#whatsNew"), go = (id, then) => () => { card.hidden = true; if (doc.id !== id) openDoc(id); setTimeout(then, 900); };
   const items = [["Build it yourself", "click a face, then Boss, Cut or Hole: it builds as you type; right-click for more", go("workbench", () => toast("Click a face, then Extruded Boss"))],
+    ["Feature gallery", "the 20 features used most in SolidWorks and Inventor, one part each, shell, sweep, rib, draft and thread among them", go("gallery", () => view.fit())],
     ["A 300 MW reactor", "Northshore 1: 296 components, 303 packages, 35 files; try the Gantt and Watch build", go("northshore", () => toggleGantt(true))],
     ["Plan it", "activities as boxes filling up, the path of construction, P80, earned value", go("fourplex", () => { toggleGantt(true); planAt.day = sched.first + 40; planAt.path = true; $("#ganttPath").classList.add("on"); planApply(); planPanel(); })],
     ["Watch build", "stand on site as it goes up, day by day", go("fourplex", () => { toggleGantt(true); setTimeout(() => $("#ganttWatch").click(), 300); })],

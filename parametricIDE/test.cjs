@@ -295,7 +295,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["gallery", "workbench", "tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();
@@ -838,7 +838,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(pieces.q === 26 && pieces.amount === 13520 && /^26 pieces at/.test(pieces.said), `per-piece with a count: 13 panels in a part placed twice are ${pieces.q} pieces, ${pieces.amount}`);
   const news = await page.evaluate(async () => { PIDE.whatsNew(true); const card = document.querySelector("#whatsNew"), items = [...card.querySelectorAll(".ni b")].map(b => b.textContent); card.querySelector(".nh button").click(); return { items, shut: card.hidden }; });
-  ok(news.items.length === 7 && news.items[0] === "Build it yourself" && news.items[2] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
+  ok(news.items.length === 8 && news.items[0] === "Build it yourself" && news.items[3] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
   // moving a package writes only its planned dates: by name when named, refused when they are not dates on its line,
   // and never its recorded started
   const moves = await page.evaluate(async () => {
@@ -1095,6 +1095,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(geo.a && geo.a.latitude === 45 && geo.a.turn === 30 && geo.line === "location : anchor [45, -75.5, turn : 30]" && geo.up === 68 && geo.bearing === 180 && geo.around === 30 && /45\.0000° N, 75\.5000° W/.test(geo.panel) && /latitude between -85 and 85/.test(geo.bad),
     `GIS, light: anchored in one line of Sprout (${geo.line}); the sun at 45° N at midsummer noon is ${geo.up}° up, bearing ${geo.bearing}°, and turns with the plan (light from ${geo.around}°); a latitude of 95 is refused`);
+  // the five features that make up the top twenty: shell, sweep, rib, draft and thread, each checked against the
+  // volume worked out by hand
+  const five = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    const vol = async code => { PIDE.setCode(code); await sl(300); return PIDE.broken ? String(PIDE.broken.message || PIDE.broken) : Math.round(PIDE.model.parts[0].volume); };
+    out.shell = await vol('b : part "Box"\n  body : extrude [rect [100, 60], 40]\n  hollow : shell [3]\n');
+    out.rib = await vol('b : part "Bracket"\n  base : extrude [rect [100, 60, at : [50, 0]], 8, on : top]\n  wall : extrude [rect [8, 80, at : [4, 40]], 60, on : front - 30]\n  gusset : rib [[8, 70], [100, 8], 6]\n');
+    out.sweep = await vol('p : part "Pipe"\n  run : sweep [circle 10, [[0, 0, 0], [0, 100, 0]]]\n');
+    out.draft = await vol('b : part "Block"\n  body : extrude [rect [100, 60], 40]\n  taper : draft [5]\n');
+    out.thread = await vol('b : part "Rod"\n  rod : extrude [circle 6, 30]\n  m12 : thread [[0, 0], 12, 1.75, 20, on : top + 30]\n');
+    localStorage.removeItem("pide.code.blank"); return out;
+  });
+  const cyl = Math.PI * 100 * 100, rod = Math.PI * 36 * 30;
+  ok(five.shell === 240000 - 94 * 54 * 37 && five.rib === 82560 + 92 * 62 / 2 * 6 && Math.abs(five.sweep - cyl) / cyl < 0.02 && Math.abs(five.draft - 218227) < 100 && five.thread < rod - 300 && five.thread > rod - 2000,
+    `shell (${five.shell} mm³, a 3 mm wall open on top), rib (${five.rib}, the gusset's triangle exactly), sweep (${five.sweep}), draft (${five.draft}, the frustum), thread (${five.thread}, an M12 groove cut from the rod)`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));

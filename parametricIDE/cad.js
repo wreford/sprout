@@ -542,6 +542,95 @@ class Part {
     if (this.solid.isEmpty()) warn(rec, "nothing of the body lies inside that shape");
     return rec;
   }
+  // ---- Shell: the body hollowed to a wall thickness, open on the faces named (top, bottom, front, back, left, right).
+  // The inside is the body shrunk by the thickness: the body moved the thickness each of 26 ways (the faces, edges and
+  // corners of a cube) and only what all of them cover kept. Exact on flat walls square to the axes; a curved or slanted
+  // wall comes out within about 8% of the thickness, and says so.
+  shell(t, open = ["top"], o = {}) {
+    const rec = feature(this, "Shell", "shell", o); if (rec.rolled) return rec;
+    if (!this.solid) { warn(rec, "there is no body yet to hollow"); return rec; }
+    if (!(t > 0)) { warn(rec, "the wall thickness must be more than 0"); return rec; }
+    const OPEN = { top: [0, 1, 0], bottom: [0, -1, 0], front: [0, 0, 1], back: [0, 0, -1], right: [1, 0, 0], left: [-1, 0, 0] };
+    const outs = (open || []).map(f => { const n = OPEN[String(f).toLowerCase()]; if (!n) throw new Error(`shell opens top, bottom, front, back, left or right, not ${f}`); return n; });
+    const dirs = []; for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) dirs.push(unit([x, y, z]));
+    // an open face puts no limit that way: the inside runs out through it
+    const keepDirs = dirs.filter(d => !outs.some(n => dot(d, n) > 0.1));
+    let inner = this.solid; for (const d of keepDirs) inner = keep(inner.intersect(keep(this.solid.translate(mulv(d, -t)))));
+    if (inner.isEmpty()) { warn(rec, `a wall of ${fmt(t)} leaves nothing inside: the body is thinner than twice that`); return rec; }
+    let tool = inner; for (const n of outs) tool = keep(tool.add(keep(inner.translate(mulv(n, t * 2 + 1)))));
+    this._apply(rec, tool, "sub");
+    const curved = straightEdges(this.solid).length < 12;
+    rec.info = `${fmt(t)} wall${outs.length ? `, open ${open.join(", ")}` : ", closed"}`; if (curved) rec.info += " (curved walls within 8%)";
+    R.lineNotes.set(rec.line, [`${rec.name} ${rec.info}`]); return rec;
+  }
+  // ---- Sweep: a profile carried along a path of points, square to it all the way; each straight run is the skin
+  // round the profile at its two ends, and each bend is filled. A convex profile (circle, rectangle, slot) sweeps
+  // exactly; a hollow one is swept full (sweep a cut of the inside after, for a pipe).
+  sweep(sk, path, o = {}) {
+    const rec = feature(this, o.cut ? "Cut-Sweep" : "Sweep", "sweep", o); this._uses(rec, sk); if (rec.rolled) return rec;
+    if (!Array.isArray(path) || path.length < 2) throw new Error("sweep needs a path of two or more points [x, y, z]");
+    const prof = [...sk.contours, ...sk.loops()].flat(); if (prof.length < 3) { warn(rec, "the profile has no area"); return rec; }
+    let x = null; const rings = [];
+    for (let i = 0; i + 1 < path.length; i++) {
+      const a = path[i], b = path[i + 1], z = unit(sub(b, a));
+      if (!x) x = Math.abs(z[1]) < 0.9 ? unit(cross([0, 1, 0], z)) : unit(cross(z, [0, 0, 1]));
+      else { x = sub(x, mulv(z, dot(x, z))); x = len(x) > 1e-6 ? unit(x) : (Math.abs(z[1]) < 0.9 ? unit(cross([0, 1, 0], z)) : unit(cross(z, [0, 0, 1]))); }
+      const y = cross(z, x), at = c => prof.map(([u, v]) => add(c, add(mulv(x, u), mulv(y, v))));
+      rings.push([at(a), at(b)]);
+    }
+    const pieces = rings.map(([r0, r1]) => keep(MF.Manifold.hull([...r0, ...r1])));
+    for (let i = 0; i + 1 < rings.length; i++) pieces.push(keep(MF.Manifold.hull([...rings[i][1], ...rings[i + 1][0]])));   // the bend
+    const r = this._apply(rec, keep(MF.Manifold.union(pieces)), o.cut ? "sub" : "add");
+    let run = 0; for (let i = 0; i + 1 < path.length; i++) run += len(sub(path[i + 1], path[i]));
+    rec.info = `${path.length - 1} run${path.length > 2 ? "s" : ""}, ${fmt(run)} long ${rec.info}`; R.lineNotes.set(rec.line, [`${rec.name} ${rec.info}`]);
+    return r;
+  }
+  // ---- Rib: a web of a thickness under a line drawn on a plane, reaching down from the line to the body and stopping
+  // where the body's outline does (a gusset in the corner of a bracket, a stiffener under a shelf)
+  rib(pl, a, b, t, o = {}) {
+    const rec = feature(this, "Rib", "rib", o); if (rec.rolled) return rec;
+    if (!this.solid) { warn(rec, "there is no body yet for a rib to stand on"); return rec; }
+    if (!(t > 0)) { warn(rec, "the rib's thickness must be more than 0"); return rec; }
+    const p = plane(pl), bb = this.solid.boundingBox(); let low = Infinity;
+    for (const X of [bb.min[0], bb.max[0]]) for (const Y of [bb.min[1], bb.max[1]]) for (const Z of [bb.min[2], bb.max[2]]) low = Math.min(low, dot(sub([X, Y, Z], p.o), p.v));
+    const poly = [a, b, [b[0], low - 1], [a[0], low - 1]], cs = keep(new MF.CrossSection([poly], "EvenOdd"));
+    let web = keep(keep(cs.extrude(t)).translate([0, 0, -t / 2])); web = keep(web.transform(frameOf(p)));
+    web = keep(web.intersect(keep(this.solid.hull())));
+    const r = this._apply(rec, web, "add"); rec.info = `${fmt(t)} thick ${rec.info}`; R.lineNotes.set(rec.line, [`${rec.name} ${rec.info}`]); return r;
+  }
+  // ---- Draft: the side walls leaned in by an angle, measured from the pull direction (up, unless given), so the part
+  // draws out of a mould; the neutral plane (where nothing moves) is the bottom. Exact for walls square to X and Z.
+  draft(angle, o = {}) {
+    const rec = feature(this, "Draft", "draft", o); if (rec.rolled) return rec;
+    if (!this.solid) { warn(rec, "there is no body yet"); return rec; }
+    if (!(angle > 0 && angle < 45)) { warn(rec, "a draft angle is between 0 and 45 degrees"); return rec; }
+    const bb = this.solid.boundingBox(), cx = (bb.min[0] + bb.max[0]) / 2, cz = (bb.min[2] + bb.max[2]) / 2, y0 = o.neutral !== undefined ? o.neutral : bb.min[1], k = Math.tan(angle * Math.PI / 180);
+    const before = this.solid.volume();
+    const pull = (v, c, d) => { const off = v - c, m = Math.min(Math.abs(off), d); return v - Math.sign(off) * m; };
+    this.solid = keep(this.solid.warp(v => { const d = Math.max(0, v[1] - y0) * k; v[0] = pull(v[0], cx, d); v[2] = pull(v[2], cz, d); }));
+    const delta = this.solid.volume() - before; rec.delta = delta; rec.info = `${fmt(angle)}° · −${fmtVol(Math.abs(delta))}`; note(rec.line, `${rec.name} ${rec.info}`); return rec;
+  }
+  // ---- Thread: a real thread cut on a round boss (external) or in a hole (internal): a 60° V, the pitch apart, down
+  // from a plane at a point on it. Modelled, not cosmetic: it can be printed.
+  thread(pl, at, dia, pitch, length, o = {}) {
+    const rec = feature(this, o.internal ? "Thread (internal)" : "Thread", "thread", o); if (rec.rolled) return rec;
+    if (!this.solid) { warn(rec, "there is no body yet to thread"); return rec; }
+    if (!(dia > 0 && pitch > 0 && length > 0)) { warn(rec, "a thread needs a diameter, a pitch and a length, all more than 0"); return rec; }
+    const depth = 0.6134 * pitch, r = dia / 2, n = Math.max(48, segs(r)), rings = Math.ceil(length / pitch * 12);
+    // a cylinder with many rings, its surface moved in and out along a helix: the thread's root at r - depth
+    const core = keep(keep(keep(MF.CrossSection.circle(o.internal ? r : r, n)).extrude(length, rings)).warp(v => {
+      const rr = Math.hypot(v[0], v[1]); if (rr < 1e-6) return;
+      const turn = (Math.atan2(v[1], v[0]) / (2 * Math.PI) + 1) % 1, f = ((v[2] / pitch - turn) % 1 + 1) % 1, tri = 1 - Math.abs(2 * f - 1);   // 0 at a crest, 1 at a root
+      const want = o.internal ? r - depth + depth * (1 - tri) : r - depth * tri; v[0] *= want / rr; v[1] *= want / rr;
+    }));
+    const place = m => keep(keep(m.translate([0, 0, -length])).transform(mat.mul(frameOf(plane(pl)), mat.move([at[0], at[1], 0]))));
+    let tool;
+    if (o.internal) tool = place(core);   // the thread's hole: cut it where a smaller drilled hole was
+    else { const sleeve = keep(keep(keep(MF.CrossSection.circle(r + 1, n)).extrude(length, 1))); tool = place(keep(sleeve.subtract(core))); }
+    const out = this._apply(rec, tool, "sub");
+    rec.info = `M${fmt(dia)} × ${fmt(pitch)}, ${fmt(length)} long${o.internal ? ", internal" : ""}`; R.lineNotes.set(rec.line, [`${rec.name} ${rec.info}`]);
+    return out;
+  }
   // a named frame on the part for mates to use: a point and the axis through it
   connector(name, at, axis = "z", o = {}) {
     const z = axisOf(axis); let x = o.x ? unit(o.x) : Math.abs(z[1]) < 0.9 ? unit(cross([0, 1, 0], z)) : unit(cross(z, [0, 0, 1]));

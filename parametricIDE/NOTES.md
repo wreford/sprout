@@ -436,3 +436,20 @@ to the anchor; credit shown) and puts the sun where it would be there for a date
 declination and hour angle; low sun turns warm). If the tiles can't load it says so and the ground stays plain (the
 test browser can't reach them). Not yet: terrain, GeoTIFF placed under the model, tiles kept in the .ace for offline,
 clock time and time zones. Northshore 1 is anchored on a lake shore for the demo (a fictional plant).
+
+## The twenty features (the owner, 30 November: "list the most common 20 SolidWorks and Inventor features and ensure they
+## are implemented")
+
+1 Extruded Boss · 2 Extruded Cut · 3 Revolve · 4 Revolved Cut · 5 Fillet · 6 Chamfer · 7 Hole Wizard · 8 Shell ·
+9 Linear Pattern · 10 Circular Pattern · 11 Mirror · 12 Sweep · 13 Loft · 14 Rib · 15 Draft · 16 Thread ·
+17 Intersect / Combine · 18 Sketch shapes, dimensions and relations · 19 Reference (offset) planes · 20 Move/Copy Body.
+Shell, Sweep, Rib, Draft and Thread were missing and are new (cad.js), each with a PropertyManager command:
+- Shell: the body shrunk by the wall (moved 26 ways, kept where all cover), the open faces left unbounded. Exact on
+  walls square to the axes; curved walls within about 8% (a cup's wall comes out about 2% thin).
+- Sweep: convex profile along a polyline, hull per run plus each bend filled; sweep-cut for bores. Not yet: curved
+  paths (give more points), twist, guide curves.
+- Rib: the region under a line down to the body, kept inside the body's hull, thickness centred on the plane.
+- Draft: side walls leaned in by the angle with a neutral plane at the bottom (warp). Exact for walls square to X and Z;
+  round walls approximate. Not yet: choosing faces.
+- Thread: modelled 60° V (warped cylinder along a helix), external on a boss or internal in a hole; not cosmetic.
+Demo: feature gallery, one part each, in a grid.

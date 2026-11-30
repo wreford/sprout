@@ -184,6 +184,133 @@ pump : assembly "Piston Assembly"
   on-the-rod : concentric [piston face, knob socket, offset : stroke + 46]
 `;
 
+// the twenty most used features, one part each
+const GALLERY = `-- Feature gallery: the twenty features people use most in SolidWorks and Inventor, one part each, in a grid.
+-- Click any part and look at its code; double-click a feature in the tree to change it in the PropertyManager.
+g01 : part "1 Extruded Boss"
+  colour : #c8a165
+  body : extrude [rect [80, 80], 40]
+g02 : part "2 Extruded Cut"
+  colour : #3f6fa8
+  body : extrude [rect [80, 80], 40]
+  window : cut [rect [40, 40], on : top + 40]
+g03 : part "3 Revolve"
+  colour : #d14b3f
+  body : revolve [poly [[0, 0], [38, 0], [26, 45], [34, 90], [0, 90]], on : front]
+g04 : part "4 Revolved Cut"
+  colour : #9aa3ad
+  body : extrude [circle 40, 70]
+  groove : revolve-cut [circle [8, at : [40, 35]], on : front]
+g05 : part "5 Fillet"
+  colour : #7aa36a
+  body : extrude [rect [80, 80], 40]
+  round : fillet ["|Y", 12]
+g06 : part "6 Chamfer"
+  colour : #c8a165
+  body : extrude [rect [80, 80], 40]
+  bevel : chamfer [">Y", 8]
+g07 : part "7 Hole Wizard"
+  colour : #3f6fa8
+  body : extrude [rect [80, 80], 20]
+  bore : hole [[0, 0], 18, on : top + 20, counterbore : [30, 6]]
+g08 : part "8 Shell"
+  colour : #d14b3f
+  body : extrude [rect [80, 80], 50]
+  hollow : shell [4]
+g09 : part "9 Linear Pattern"
+  colour : #9aa3ad
+  body : extrude [rect [90, 60], 12]
+  peg : extrude [circle 8, 25, on : top + 12]
+  pegs : pattern [peg, x, 3, 30]
+g10 : part "10 Circular Pattern"
+  colour : #7aa36a
+  body : extrude [circle 45, 12]
+  slot-1 : cut [circle [7, at : [30, 0]], on : top + 12]
+  slots : circular [slot-1, y, 8]
+g11 : part "11 Mirror"
+  colour : #c8a165
+  body : extrude [rect [80, 30], 10]
+  lug : extrude [rect [16, 30, at : [30, 0]], 40, on : top + 10]
+  twin : mirror [lug, across : side]
+g12 : part "12 Sweep"
+  colour : #3f6fa8
+  run : sweep [circle 8, [[-30, 0, 0], [-30, 60, 0], [30, 60, 0], [30, 60, 40]]]
+g13 : part "13 Loft"
+  colour : #d14b3f
+  body : loft [section [rect [80, 80], top], section [circle 20, top + 80]]
+g14 : part "14 Rib"
+  colour : #9aa3ad
+  base : extrude [rect [80, 60, at : [40, 0]], 8, on : top]
+  wall : extrude [rect [8, 70, at : [4, 35]], 60, on : front - 30]
+  gusset : rib [[8, 65], [78, 8], 6]
+g15 : part "15 Draft"
+  colour : #7aa36a
+  body : extrude [rect [80, 80], 60]
+  taper : draft [8]
+g16 : part "16 Thread"
+  colour : #c8a165
+  shank : extrude [circle 10, 60]
+  head : extrude [polygon [6, 17], 12, on : top + 60]
+  m20 : thread [[0, 0], 20, 2.5, 45, on : top + 60]
+g17 : part "17 Intersect"
+  colour : #3f6fa8
+  body : extrude [rect [80, 80], 60]
+  keep-round : intersect [circle 45, on : top]
+g18 : part "18 Sketch Shapes"
+  colour : #d14b3f
+  plate : extrude [slot [90, 40], 10]
+  boss : extrude [polygon [6, 14], 30, on : top + 10]
+g19 : part "19 Reference Plane"
+  colour : #9aa3ad
+  lower : extrude [rect [80, 80], 10]
+  post : extrude [circle 6, 50, on : top + 10]
+  upper : extrude [circle 35, 10, on : top + 60]
+g20 : part "20 Move/Copy Body"
+  colour : #7aa36a
+  body : extrude [rect [20, 80], 30]
+  more : copy-body [[30, 0, 0], 2]
+gallery : assembly "Feature gallery"
+  f01 : add g01
+  f01-placed : set-out [f01, [0, 0, 0]]
+  f02 : add g02
+  f02-placed : set-out [f02, [170, 0, 0]]
+  f03 : add g03
+  f03-placed : set-out [f03, [340, 0, 0]]
+  f04 : add g04
+  f04-placed : set-out [f04, [510, 0, 0]]
+  f05 : add g05
+  f05-placed : set-out [f05, [680, 0, 0]]
+  f06 : add g06
+  f06-placed : set-out [f06, [0, 0, 170]]
+  f07 : add g07
+  f07-placed : set-out [f07, [170, 0, 170]]
+  f08 : add g08
+  f08-placed : set-out [f08, [340, 0, 170]]
+  f09 : add g09
+  f09-placed : set-out [f09, [510, 0, 170]]
+  f10 : add g10
+  f10-placed : set-out [f10, [680, 0, 170]]
+  f11 : add g11
+  f11-placed : set-out [f11, [0, 0, 340]]
+  f12 : add g12
+  f12-placed : set-out [f12, [170, 0, 340]]
+  f13 : add g13
+  f13-placed : set-out [f13, [340, 0, 340]]
+  f14 : add g14
+  f14-placed : set-out [f14, [510, 0, 340]]
+  f15 : add g15
+  f15-placed : set-out [f15, [680, 0, 340]]
+  f16 : add g16
+  f16-placed : set-out [f16, [0, 0, 510]]
+  f17 : add g17
+  f17-placed : set-out [f17, [170, 0, 510]]
+  f18 : add g18
+  f18-placed : set-out [f18, [340, 0, 510]]
+  f19 : add g19
+  f19-placed : set-out [f19, [510, 0, 510]]
+  f20 : add g20
+  f20-placed : set-out [f20, [680, 0, 510]]
+`;
 // a demo for the building tools: a plate and a post, ready to be built on
 const WORKBENCH = `-- Build it yourself. Click any face in the view, then a command above: Extruded Boss,
 -- Extruded Cut, Hole Wizard, Fillet, Linear Pattern or New Part. Set it in the panel (it builds as you type);
@@ -1517,6 +1644,7 @@ export const FEATURED = "fourplex";
 export const EXAMPLES = [
   { id: "walkthrough", get title() { return "Walkthrough: " + EXAMPLES.find(d => d.id === FEATURED).title.replace(/^An? /, "the "); }, tour: true },
   { id: "workbench", title: "Demo: build it yourself (click a face, then a command)", code: WORKBENCH },
+  { id: "gallery", title: "Demo: feature gallery, the top 20 SolidWorks and Inventor features", code: GALLERY },
   { id: "northshore", title: "Demo: Northshore 1, a 300 MW reactor (big)", code: NORTHSHORE + "-- ===== file site/anchor.sp\n-- a fictional plant, placed on a lake shore for the map and the sun: its origin's latitude and longitude, and the\n-- bearing its plan's north points to\nlocation : anchor [48.7905, -87.0950, turn : 20]\n" },
   { id: "tysbyke", title: "Tysbyke: an electric bike", code: TYSBYKE },
   { id: "house", title: "A modern house", code: HOUSE },
