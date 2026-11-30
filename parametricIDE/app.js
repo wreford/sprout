@@ -9,6 +9,7 @@ import { openLog, keyId, kvGet, kvPut, kvDel } from "./trace.js";
 import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from "./parts-library.js";
 import { sunAt, sunLight, compass, dayOfYear, mapAround, geoOf, utmOf, dms, daylight, hoursText, sunPath, shadowOf, lotLocal, polygonArea, clearance, coveredArea, toGeoJSON, toKML, trueEN, metresBetween } from "./gis.js";
 import { elementsOf, bimChecks, toIFC, cobieCSV, issuesJSON } from "./bim.js";
+import { pack as packPlan, packetOf, applyBack as planApplyBack } from "./plan-core.js";
 import { TEMPLATES, PLACES, DEFAULTS as QS_DEFAULTS, projectSprout, projectId, nextMonday, canadianHolidays } from "./quickstart.js";
 import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, lines as lineChart, plan as planSVG, table, tile, section as card, SERIES } from "./screens.js";
 import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
@@ -349,7 +350,7 @@ $("#treeJump").addEventListener("keydown", e => {
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 // commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
 const COMMANDS = () => [
-  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Remove this project from the list", () => removeProject()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
+  ["Screen: workbench", () => setScreen("work")], ["Screen: code", () => setScreen("code")], ["Screen: model", () => setScreen("model")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP planning room)", () => openPlanRoom()], ["Remove this project from the list", () => removeProject()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
   ["Performance dump", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
@@ -1802,6 +1803,7 @@ function openQuickStart(template) {
 }
 function closeQuickStart() { $("#quickstart").hidden = true; }
 $("#bNew").onclick = () => openQuickStart();
+$("#ganttPlanRoom").onclick = () => openPlanRoom();
 const qsNum = (label, path, v, note = "", step = 1) => `<label class="f">${esc(label)}<input type="number" data-k="${path}" value="${v}" step="${step}" min="0">${note ? `<small>${esc(note)}</small>` : ""}</label>`;
 function qsDraw() {
   const o = qs.o, t = o.template, body = $("#quickstart .qsbody");
@@ -1838,6 +1840,7 @@ function qsDraw() {
   }
   body.innerHTML = h;
   $("#quickstart .qsback").hidden = qs.step === 0; $("#quickstart .qsnext").textContent = qs.step === 3 ? "Create the project" : "Next";
+  $("#quickstart .qsplan").hidden = !(qs.step === 3 && o.schedule && t !== "part" && t !== "blank");
   $("#quickstart .qsnote").textContent = qs.step === 3 ? "" : `${(TEMPLATES.find(x => x.id === t) || {}).title}${o.name ? " · " + o.name : ""}`;
 }
 // what the sizes come to, said as the numbers change
@@ -1861,6 +1864,7 @@ $("#quickstart").addEventListener("click", e => {
   if (e.target.id === "quickstart" || e.target.closest(".qsx")) return closeQuickStart();
   const tp = e.target.closest("[data-tpl]"); if (tp) { qs.o.template = tp.dataset.tpl; qsDraw(); if (e.detail === 2) { qs.step = 1; qsDraw(); } return; }
   if (e.target.closest(".qsback")) { qs.step = Math.max(0, qs.step - 1); qsDraw(); return; }
+  if (e.target.closest(".qsplan")) { createProject(true); return; }
   if (e.target.closest(".qsnext")) { if (qs.step < 3) { qs.step++; if (qs.step === 1 && qs.o.template === "blank") qs.step = 2; qsDraw(); } else createProject(); }
 });
 // typing sets the answer at once (and says what it comes to); only a choice that changes which fields there are redraws
@@ -1876,14 +1880,15 @@ function removeProject() {
   openDoc("blank"); refreshDocList(); toast("Removed. The blank part is open");
 }
 // the project: its own entry in the model list, its file as written, opened
-function createProject() {
+function createProject(planToo = false) {
   const o = qs.o, code = projectSprout(o), tpl = TEMPLATES.find(x => x.id === o.template) || TEMPLATES[0], title = (o.name || "").trim() || tpl.title;
   let id = projectId(title), k = 2; while (EXAMPLES.some(d => d.id === id && !d.project) || (projectList().some(p => p.id === id))) id = projectId(title) + "-" + k++;
   const list = projectList(); list.push({ id, title, code, template: o.template, made: new Date().toISOString().slice(0, 10) }); store.set("pide.projects", list);
   store.set("pide.qs.last", { place: o.place, latitude: o.latitude, longitude: o.longitude, currency: o.currency });
   EXAMPLES.push({ id, title, code, project: true }); store.set("pide.code." + id, null);
   closeQuickStart(); openDoc(id); refreshDocList();
-  toast(`${title}: ${code.split("\n").length - 1} lines of Sprout, ready to change${o.schedule && o.template !== "part" && o.template !== "blank" ? ". Try the Schedule, Monte Carlo and BIM screens" : ""}`);
+  if (planToo) { setTimeout(() => openPlanRoom(), 700); return; }
+  toast(`${title}: ${code.split("\n").length - 1} lines of Sprout, ready to change${o.schedule && o.template !== "part" && o.template !== "blank" ? ". Try the Schedule, Monte Carlo and BIM screens, or plan it together (Ctrl+K)" : ""}`);
 }
 $("#bRebuild").onclick = () => { rebuild(true); toast("Rebuilt from scratch"); };
 $("#bRevert").onclick = () => { store.set("pide.code." + doc.id, null); if (doc.tour) goStep(tour.i, { instant: true }); else { editor.setCode(doc.code); rebuild(); } toast("Back to the model as written"); };
@@ -2869,6 +2874,28 @@ function clashesScreen() {
   out += card("Every clash", list.length ? `<table class="stable"><thead><tr><th>Status</th><th>Between</th><th>Overlap</th><th>Why (approved)</th></tr></thead><tbody>${list.slice().sort((a, b) => b.v - a.v).map(h => `<tr class="go" data-clash="${esc(h.key)}"><td>${esc(h.status)}</td><td>${esc(h.key)}</td><td class="n">${fmt(h.v / 1000, 1)} cm³</td><td>${esc(((model.assembly.approved || []).find(x => [x.a, x.b].includes(h.a.comp.name) && [x.a, x.b].includes(h.b.comp.name)) || {}).why || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No clashes.</p>`);
   return out;
 }
+// ---- TaskIAP: plan it together. The schedule goes to the planning room (plan.html) as a packet in its link; the
+// room's changes come back through this browser's storage (same site), and are shown before they are written in
+const planPacket = () => sched ? packetOf(sched, { title: doc.title, doc: doc.id }) : null;
+async function openPlanRoom() {
+  const p = planPacket(); if (!p) { toast("Planning together needs a schedule: activities with durations and what they wait for (QuickStart writes one)"); return; }
+  const url = "plan.html#p=" + await packPlan(p); store.set("taskiap.plan.last", p);
+  const w = window.open(url, "taskiap-plan"); if (!w) location.href = url; else toast("The planning room is open in a new tab: put it on the big screen, and the phones join it");
+}
+// what came back from the room: each change listed, then written in (one undo step)
+function planBackPending() { const r = store.get("pide.planback", null); return r && r.doc === doc.id ? r : null; }
+function planBackOffer() {
+  const r = planBackPending(); if (!r || $("#planBack")) return;
+  const p = store.get("taskiap.plan.last", null); if (!p || p.doc !== doc.id) return;
+  const { changes } = planApplyBack(editor.code, r, p); if (!changes.length) { store.set("pide.planback", null); return; }
+  const box = document.createElement("div"); box.id = "planBack"; box.setAttribute("role", "dialog");
+  box.innerHTML = `<h3>From the planning room</h3><p class="muted">${esc(r.room || "")} · ${r.players ? r.players + (r.players === 1 ? " person · " : " people · ") : ""}${esc(r.when || "")}</p><ul>${changes.slice(0, 40).map(c => `<li><b>${esc(c.name)}</b> ${esc(c.what)}: ${c.from !== "" ? `${esc(String(c.from))} → ` : ""}${esc(String(c.to))}</li>`).join("")}</ul>${changes.length > 40 ? `<p class="muted">and ${changes.length - 40} more</p>` : ""}<div class="row"><button class="main" id="pbApply">Write them into the model</button><button id="pbLater">Not now</button><button id="pbDrop">Throw them away</button></div>`;
+  document.body.appendChild(box);
+  $("#pbApply").onclick = () => { const out = planApplyBack(editor.code, r, p); undoPoint("planning room"); editor.setCode(out.code); store.set("pide.code." + doc.id, editor.code); rebuild(); store.set("pide.planback", null); box.remove(); traceNow(`planning room: ${out.changes.length} changes`); toast(`${out.changes.length} changes from the planning room written in. Ctrl+Z takes them out`); };
+  $("#pbLater").onclick = () => box.remove(); $("#pbDrop").onclick = () => { store.set("pide.planback", null); box.remove(); };
+}
+addEventListener("storage", e => { if (e.key === "pide.planback") planBackOffer(); });
+addEventListener("focus", () => setTimeout(planBackOffer, 200));
 // ---- GIS and BIM. Every component as a building element (bim.js), and the model on the Earth (gis.js)
 const elBox = name => { const b = view.boxOf("c:" + name); return b && !b.isEmpty() ? { min: b.min.toArray(), max: b.max.toArray() } : null; };
 const elementsNow = () => elementsOf(model, elBox, (model.assembly && model.assembly.packages) || []);
@@ -3624,7 +3651,7 @@ window.PIDE = {
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
-  toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt, elements: () => elementsNow(), openQuickStart, quickstart: qs, createProject, bimChecks: () => bimChecks(elementsNow(), model), ifcText() { bimExport.keep = true; try { return bimExport.ifc(); } finally { bimExport.keep = false; } }, geojson: () => anchorOf() && toGeoJSON(anchorOf(), footprints(elementsNow()), model.boundary), siteFit: () => siteFit(elementsNow()),
+  toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt, elements: () => elementsNow(), planPacket, openPlanRoom, planBackOffer, openQuickStart, quickstart: qs, createProject, bimChecks: () => bimChecks(elementsNow(), model), ifcText() { bimExport.keep = true; try { return bimExport.ifc(); } finally { bimExport.keep = false; } }, geojson: () => anchorOf() && toGeoJSON(anchorOf(), footprints(elementsNow()), model.boundary), siteFit: () => siteFit(elementsNow()),
   inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
   setScreen, get screen() { return screen; }, perfDump, gpuRuns, levelNow, openPalette, deleteThing, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
@@ -3649,7 +3676,8 @@ $("#statusText").textContent = "loading the kernel";
 loadKernel().then(() => {
   document.body.classList.add("ready");
   const id = location.hash.slice(1);
-  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else openDoc(id || store.get("pide.lastDoc", "tysbyke"));
+  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "tysbyke")); setTimeout(() => openQuickStart(), 300); } else openDoc(id || store.get("pide.lastDoc", "tysbyke"));
+  setTimeout(planBackOffer, 800);
   window.PIDE.ready = true; setTimeout(whatsNew, 900);
   { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }
 }).catch(e => { fail(e); errors.push(String(e)); });

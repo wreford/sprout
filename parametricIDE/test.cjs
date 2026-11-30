@@ -1269,6 +1269,28 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(qsKept.doc === "project-harbour-lofts" && qsKept.parts === 2, "and it is still there after a reload");
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
+  // TaskIAP planning room: the room works out the warehouse's dates exactly as Xtrůd does; a phone joins, pulls a day
+  // out and promises; the change comes back to Xtrůd, is listed, and is written into the Sprout as one undo step
+  await page.goto(BASE + "#warehouse"); await page.waitForFunction(() => window.PIDE && PIDE.ready && PIDE.model && PIDE.schedule, null, { timeout: 60000 }); await page.waitForTimeout(800);
+  const same = await page.evaluate(async () => { PIDE.gis.map = false; const C = await import("./plan-core.js"), pk = PIDE.planPacket(), r = C.cpm(pk.acts, pk.gates, pk.start, C.calendar(pk.week, pk.holidays));
+    return { n: pk.acts.length, off: pk.acts.filter(a => r.rows.get(a.n).es !== a.es || r.rows.get(a.n).ef !== a.ef).map(a => a.n), crit: [...r.rows.values()].filter(x => x.critical).map(x => x.n).sort().join() }; });
+  ok(same.n === 10 && !same.off.length, `planning room: its critical path gives the same dates as Xtrůd for all ${same.n} activities and milestones (critical: ${same.crit})`);
+  const [roomPage] = await Promise.all([page.context().waitForEvent("page"), page.evaluate(() => PIDE.openPlanRoom())]);
+  roomPage.on("pageerror", e => pageErrors.push("planning room: " + e.message));
+  await roomPage.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 15000 }); const roomCode = await roomPage.evaluate(() => TASKIAP.host.code);
+  const [phonePage] = await Promise.all([page.context().waitForEvent("page"), roomPage.click("[data-h=local]")]); phonePage.on("pageerror", e => pageErrors.push("planning phone: " + e.message));
+  await phonePage.waitForSelector("#pName"); if (!phonePage.url().includes("#room=" + roomCode)) pageErrors.push("planning phone opened the wrong room"); await phonePage.fill("#pName", "Sam"); await phonePage.click("#pGo"); await phonePage.waitForSelector('[data-crew="ironworkers"]'); await phonePage.click('[data-crew="ironworkers"]');
+  await roomPage.click("[data-h=next]"); await phonePage.waitForSelector('[data-p=days][data-a="erect-steel"]'); await phonePage.click('[data-p=days][data-a="erect-steel"][data-v="14"]'); await phonePage.waitForTimeout(200);
+  const loop = await phonePage.evaluate(async () => { TASKIAP.phone.send({ t: "set", act: "erect-steel", needs: ["cure", "walls-on"] }); await new Promise(r => setTimeout(r, 300)); return document.querySelector("#toast") ? document.querySelector("#toast").textContent : ""; });
+  await roomPage.click("[data-h=next]"); await roomPage.click("[data-h=next]"); await phonePage.waitForSelector("[data-p=yes]"); await phonePage.click('[data-p=yes][data-a="erect-steel"]'); await phonePage.waitForTimeout(200);
+  await roomPage.click("[data-h=next]"); await roomPage.waitForTimeout(200); const awardsShown = await roomPage.evaluate(() => [...document.querySelectorAll(".award b")].map(b => b.textContent).join());
+  await roomPage.click("[data-h=send]"); await page.bringToFront(); await page.waitForSelector("#planBack", { timeout: 8000 });
+  const listed = await page.evaluate(() => document.querySelector("#planBack").innerText); await page.click("#pbApply"); await page.waitForTimeout(600);
+  const back = await page.evaluate(() => ({ line: PIDE.code.split("\n").find(l => /^\s*erect-steel : activity/.test(l)), note: PIDE.code.includes("-- promised in planning"), undo: PIDE.undoDepth }));
+  await page.evaluate(() => { PIDE.stepUndo(true); localStorage.removeItem("pide.code.warehouse"); localStorage.removeItem("pide.planback"); }); await roomPage.close(); await phonePage.close();
+  ok(/loop/.test(loop) && /erect-steel days: 15 → 14/.test(listed) && /\["Area A", 14, after : \[cure, steel-delivered\]/.test(back.line) && back.note && back.undo >= 1 && /Sam/.test(awardsShown),
+    `and back: a phone took erect-steel to 14 days (a loop it tried was refused), promised it; Xtrůd listed the change and wrote it in (${back.line.trim().slice(0, 60)}…)`);
+
   // ------------------------------------------------------------------ a phone
   console.log("phone");
   const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });

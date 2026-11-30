@@ -284,3 +284,17 @@ Two new screens, two new Sprout words, and four new exports, all from the same m
 4. **Include**: prices and an estimate, a schedule (activities with their fastest and slowest, linked into a critical path, each installing what it builds), risks with owners and a mitigation, storeys, and a lot with a setback. It shows the Sprout it will write before you create it.
 
 Create writes one ordinary Sprout file and opens it as a project of its own, kept in this browser under **Your projects** in the model list. It's still there after a reload, and Revert goes back to the file as the wizard wrote it. Nothing is hidden: every choice is a named number or a line you can edit, and every template builds without a warning, so the Schedule, Estimate, Monte Carlo, Risk, Crews, Site and BIM screens have something to show straight away. "Remove this project from the list" in Ctrl+K takes one off.
+
+### TaskIAP planning room: QuickStart feeds it, and it feeds back
+**plan.html** is pull planning played like a party game: the schedule on the big screen, each trade on its own phone.
+- **In:** QuickStart's last step has **Create and plan it together**. Any model with a schedule has **Plan together** on the Gantt and in Ctrl+K. The schedule travels as a packet in the room's link: activities, durations with their fastest and slowest, crews, links and lags, milestones and due dates, gates, and the working calendar with its holidays. taskiap.com links to the room, and it has a demo.
+- **The critical path:** the room works on working days, as Xtrůd does, and gives the same dates. That's checked on the warehouse and the three QuickStart schedules: 37 activities and milestones, no difference.
+- **Rounds:**
+  - **Join:** a name and a trade.
+  - **Pull:** latest first: days, what it waits for (loops refused), and what's in the way, by kind and who clears it.
+  - **Plan:** red holds the finish, and fewer days means more people (the crew size follows).
+  - **Promise:** a promise, or not yet and why.
+  - **Results:** the finish against each due date, % promised, the constraint log as CSV, a summary, and awards (constraint hunter, critical-path hero, the realist, hand on heart, the connector).
+  - Plus a 3-minute clock, reactions floating up the big screen from each lane, and the room kept through a refresh.
+- **Phones:** on the same computer, through a BroadcastChannel (**Open a phone here** and the room code). From anywhere, over WebRTC with no server: the invite is a QR code on the big screen, made by a new QR encoder checked against OpenCV at versions 1 to 29. The reply is shown back to the screen's camera, or sent and pasted, and a new invite appears for the next phone.
+- **Back:** **Send it back to Xtrůd** lists every change first: days, crew sizes, what each waits for, and the constraints and promises as comments above each activity. Then it writes them into the Sprout as one undo step.
