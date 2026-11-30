@@ -90,7 +90,8 @@ export const README = when => `TaskIAP, to take away (${when})
 =====================================
 
 Open "START HERE.html" (or index.html). Everything runs in your browser: the journal and its search, the Bootcamp,
-Xtrůd (CAD, schedule, estimate, GIS, BIM) and the planning room. Nothing is sent anywhere. The games and experiments
+Xtrůd (CAD, schedule, estimate, GIS, BIM) and the planning room. Nothing is sent anywhere, except that
+phones joining a planning room over the internet find it through a public mailbox (below). The games and experiments
 aren't in this copy; their links go to taskiap.com.
 
 Your work (models, planning rooms, Bootcamp progress) is kept in this browser, for this folder. Move the folder and
@@ -112,7 +113,7 @@ Each starts a small web server for this folder on http://localhost:8642 and open
 With Python installed it's the TaskIAP relay: a planning room opened from it shows a code that phones on the same
 Wi-Fi scan to join. Without Python, Windows serves this computer only.
 `;
-export const START_HTML = `<!doctype html><meta charset="utf-8"><title>TaskIAP</title><meta http-equiv="refresh" content="0; url=index.html"><p><a href="index.html">Open TaskIAP</a></p>`;
+export const START_HTML = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TaskIAP</title><meta http-equiv="refresh" content="0; url=index.html"><p><a href="index.html">Open TaskIAP</a></p>`;
 export const SERVE_PS1 = `# A small web server for this folder, on http://localhost:8642 (PowerShell, nothing to install). Close the window to stop it.
 $port = 8642; $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $types = @{ ".html"="text/html; charset=utf-8"; ".js"="text/javascript; charset=utf-8"; ".mjs"="text/javascript; charset=utf-8"; ".css"="text/css; charset=utf-8"; ".json"="application/json"; ".webmanifest"="application/manifest+json"; ".wasm"="application/wasm"; ".png"="image/png"; ".jpg"="image/jpeg"; ".jpeg"="image/jpeg"; ".webp"="image/webp"; ".gif"="image/gif"; ".svg"="image/svg+xml"; ".ogg"="audio/ogg"; ".mp3"="audio/mpeg"; ".woff2"="font/woff2"; ".sp"="text/plain; charset=utf-8"; ".txt"="text/plain; charset=utf-8" }

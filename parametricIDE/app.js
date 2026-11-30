@@ -1790,7 +1790,9 @@ function goStep(i, o = {}) {
   tour.i = i; if (tour.typing) tour.typing.cancel();
   $("#tourStep").textContent = `Step ${i + 1} of ${WALKTHROUGH.length}`; $("#tourTitle").textContent = step.title; $("#tourText").innerHTML = step.text;
   $("#tourBack").disabled = i === 0; $("#tourNext").textContent = i === WALKTHROUGH.length - 1 ? "Finish" : "Next";
-  [...$("#tourDots").children].forEach((d, k) => { d.className = k < i ? "done" : k === i ? "on" : ""; });
+  // on a phone the card sits under the model, and can start half off the screen: bring all of it, Next included, into view
+  if (phone()) requestAnimationFrame(() => { const r = $("#tour").getBoundingClientRect(); if (r.bottom > innerHeight) scrollBy({ top: r.bottom - innerHeight + 8, behavior: "smooth" }); });
+  [...$("#tourDots").children].forEach((d, k) => { d.className = k < i ? "done" : k === i ? "on" : ""; if (k === i) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current"); });
   let p = 0; while (p < from.length && p < to.length && from[p] === to[p]) p++;
   let s = 0; while (s < from.length - p && s < to.length - p && from[from.length - 1 - s] === to[to.length - 1 - s]) s++;
   const head = to.slice(0, p), typed = to.slice(p, to.length - s), tail = to.slice(to.length - s);
@@ -2664,23 +2666,25 @@ const fuzzy = (q, t) => { q = q.toLowerCase(); t = t.toLowerCase(); if (!q) retu
   const w = t.indexOf(q); if (w >= 0) return (/[\s-]/.test(t[w - 1] || " ") ? 80 : 60) - w / 100; let i = 0; for (const ch of t) if (ch === q[i]) i++; return i === q.length ? 30 - t.length / 100 : -1; };
 let palette = { list: [], at: 0 };
 function openPalette() {
-  const el = $("#palette"); el.hidden = false; const inp = $("#palIn"); inp.value = ""; renderPalette(); inp.focus();
+  palette.back = document.activeElement; const el = $("#palette"); el.hidden = false; const inp = $("#palIn"); inp.value = ""; renderPalette(); inp.focus();
 }
 function renderPalette() {
   const q = $("#palIn").value.trim().replace(/^>\s*/, ""), onlyCmd = $("#palIn").value.trim().startsWith(">");
   palette.list = paletteItems().filter(x => !onlyCmd || x.kind === "command").map(x => ({ ...x, score: fuzzy(q, x.label) + (x.kind === "command" && !q ? 5 : 0) })).filter(x => x.score >= 0).sort((a, b) => b.score - a.score).slice(0, 40);
   palette.at = Math.min(palette.at, Math.max(0, palette.list.length - 1));
-  $("#palList").innerHTML = palette.list.map((x, i) => `<div class="pi${i === palette.at ? " on" : ""}" data-i="${i}"><span>${esc(x.label)}</span><small>${x.kind}</small></div>`).join("") || `<p class="muted" style="padding:8px 12px">Nothing matches</p>`;
+  $("#palList").innerHTML = palette.list.map((x, i) => `<div class="pi${i === palette.at ? " on" : ""}" id="pal${i}" role="option" aria-selected="${i === palette.at}" data-i="${i}"><span>${esc(x.label)}</span><small>${x.kind}</small></div>`).join("") || `<p class="muted" style="padding:8px 12px">Nothing matches${onlyCmd ? "" : ". Type > first to look through the commands"}</p>`;
+  if (palette.list.length) $("#palIn").setAttribute("aria-activedescendant", "pal" + palette.at); else $("#palIn").removeAttribute("aria-activedescendant");
 }
-function runPalette(i) { const x = palette.list[i]; $("#palette").hidden = true; if (x) setTimeout(() => x.run(), 10); }
+function closePalette() { $("#palette").hidden = true; const b = palette.back; palette.back = null; if (b && b.focus && document.contains(b)) b.focus(); }
+function runPalette(i) { const x = palette.list[i]; closePalette(); if (x) setTimeout(() => x.run(), 10); }
 $("#palIn").addEventListener("input", () => { palette.at = 0; renderPalette(); });
 $("#palIn").addEventListener("keydown", e => {
-  if (e.key === "Escape") { e.preventDefault(); $("#palette").hidden = true; return; }
+  if (e.key === "Escape") { e.preventDefault(); closePalette(); return; }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); palette.at = Math.max(0, Math.min(palette.list.length - 1, palette.at + (e.key === "ArrowDown" ? 1 : -1))); renderPalette(); const on = $("#palList .pi.on"); if (on) on.scrollIntoView({ block: "nearest" }); return; }
   if (e.key === "Enter") { e.preventDefault(); runPalette(palette.at); }
 });
 $("#palList").addEventListener("click", e => { const r = e.target.closest("[data-i]"); if (r) runPalette(+r.dataset.i); });
-$("#palette").addEventListener("click", e => { if (e.target.id === "palette") $("#palette").hidden = true; });
+$("#palette").addEventListener("click", e => { if (e.target.id === "palette") closePalette(); });
 // ===================================================================== your own set-up (custom.js)
 let ui = CU.normalize(store.get("pide.ui", null));
 function setUI(u, say) { ui = CU.normalize(u); store.set("pide.ui", ui); CU.apply(ui); screensNav(); setTimeout(() => { view.resize(); inset(); }, 30); if (say) toast(say); const p = $("#customize"); if (p && !p.hidden) drawCustomize(); }
@@ -2692,7 +2696,8 @@ function openCustomize(open = true) {
       if (b.dataset.cuPreset) setUI(CU.PRESETS[b.dataset.cuPreset], `Set-up: ${CU.PRESETS[b.dataset.cuPreset].label}`); else if (b.dataset.cuUp) setUI(CU.moveScreenUp(ui, b.dataset.cuUp)); });
     p.addEventListener("change", e => setUI(CU.change(ui, e.target)));
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !p.hidden) { e.stopImmediatePropagation(); openCustomize(false); } }, true); }
-  p.hidden = !open; if (open) { drawCustomize(); p.querySelector("button").focus(); }
+  if (open && p.hidden) openCustomize.back = document.activeElement;
+  p.hidden = !open; if (open) { drawCustomize(); p.querySelector("button").focus(); } else { const b = openCustomize.back; openCustomize.back = null; if (b && b.focus && document.contains(b) && b.offsetParent) b.focus(); else $("#bMore").focus(); }
 }
 // ===================================================================== screens: one subject at a time
 // Design is code and model side by side, or either alone; Schedule the Gantt; and Cost's and Site's views are whole
@@ -2712,7 +2717,7 @@ const groupOf = name => SCREENS.find(g => g.id === name || (g.subs || []).some(s
 function screensNav() {
   const g = groupOf(screen), shown = [...ui.screens.map(id => SCREENS.find(x => x.id === id)), ...(ui.screens.includes(g.id) ? [] : [g])];   // a hidden screen opened from Find shows while it is open
   $("#screens").innerHTML = shown.map(x => `<button data-screen="${x.id}" role="tab" aria-selected="${x === g}" class="${x === g ? "on" : ""}" title="${x.title}">${x.label}</button>`).join("") +
-    (g.subs ? `<span class="subs" role="group" aria-label="${g.label} views">${g.subs.map(([id, label, title]) => `<button data-screen="${id}" class="${id === screen ? "on" : ""}" title="${title}">${label}</button>`).join("")}</span>` : "");
+    (g.subs ? `<span class="subs" role="group" aria-label="${g.label} views">${g.subs.map(([id, label, title]) => `<button data-screen="${id}" class="${id === screen ? "on" : ""}" aria-pressed="${id === screen}" title="${title}">${label}</button>`).join("")}</span>` : "");
 }
 let screen = "work";
 function setScreen(name = "work") {
@@ -2731,6 +2736,8 @@ function setScreen(name = "work") {
   if (full) renderScreen(); setTimeout(() => { view.resize(); inset(); view.fit(false); if (name === "code") editor.measure(); }, 60);
 }
 $("#screens").onclick = e => { const b = e.target.closest("[data-screen]"); if (b) setScreen(b.dataset.screen); };
+$("#screens").addEventListener("keydown", e => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; const tabs = [...$("#screens").querySelectorAll('[role="tab"]')], at = tabs.indexOf(document.activeElement); if (at < 0) return;
+  e.preventDefault(); const to = tabs[(at + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; setScreen(to.dataset.screen); $(`#screens [role="tab"][data-screen="${to.dataset.screen}"]`)?.focus(); });
 function renderScreen() {
   if ($("#screenPane").hidden || !model) return;
   const c = (model.estimate && model.estimate.currency) || "", M = v => money(v, c), el = $("#screenPane");
@@ -3128,9 +3135,12 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && (e.key === "Enter" || e.key === "b")) { e.preventDefault(); rebuild(true); return; }
   if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "c") { e.preventDefault(); copyView(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); store.set("pide.code." + doc.id, editor.code); traceSave(e.shiftKey ? prompt("A note for this save (optional)", "") || "" : "", true).then(x => toast(x ? `Saved in this browser, and in History as #${x.n}` : "Saved in this browser; History already has this version")); return; }
-  if (e.key === "F8") { e.preventDefault(); if ($("#tour").hidden) openTour(); else e.shiftKey ? goStep(tour.i - 1) : goStep(tour.i + 1); return; }
+  if (e.key === "F8") { e.preventDefault(); if ($("#tour").hidden) openTour(); else if (e.shiftKey) goStep(tour.i - 1); else $("#tourNext").click(); return; }
   if (e.key === "F1") { e.preventDefault(); help(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
+  if (e.key === "Escape" && !$("#sheet").hidden && e.target.closest && e.target.closest("#sheet")) { e.preventDefault(); $("#sheet").hidden = true; return; }
+  if (e.key === "Escape" && !$("#moreMenu").hidden) { closeMore(true); return; }
+  if (e.key === "Escape" && !$("#whatsNew").hidden) { $("#whatsNew").hidden = true; return; }
   if (typing(e.target)) return;
   if (e.key === "?") { e.preventDefault(); help(); return; }
   if (e.key === "Escape" && !$("#gantt").hidden && !pm && !drawing3d && !moving3d && $("#ctxMenu").hidden) { toggleGantt(false); return; }
@@ -3149,6 +3159,16 @@ function help() {
   $("#sheetBody").innerHTML = `
   <p class="lead">The model is the program on the left. Every edit rebuilds it; the camera, the selection and the joints stay where they are. Click a number for a slider just under it, or drag it sideways (Shift or Alt for fine steps). Click a value at the end of a line, a row in the tree, or a face in the viewport, and the other two follow.</p>
   <p class="lead"><a href="layers.html" style="color:inherit;text-underline-offset:3px">Where Xtrůd is going: one model, many layers</a>, with the ideas being built and where each stands. <a href="styles.html" style="color:inherit;text-underline-offset:3px">Three ways to write a model</a>: a cell of features, places worked out first, and words.</p>
+  <h4>Questions</h4>
+  <div class="faq">
+  <details><summary>Where do I start?</summary><p>Take the <a href="#" data-help="tour">walkthrough</a>: it types a whole model in, a section at a time, and says what each part does. Then change a number and watch everything follow. For a job of your own, <b>New</b> asks what, how big, where and when, and writes the model for you.</p></details>
+  <details><summary>Where is my work kept?</summary><p>In this browser, on this computer, as you type: nothing goes to a server and there is no account. <kbd>Ctrl+S</kbd> also keeps a version in History. To move a model to another computer, save it as a <code>.sp</code> file from the code's ⋯ menu, or copy a Share link (the code travels inside the link). Clearing the browser's site data clears your models too.</p></details>
+  <details><summary>How do I get back to the model as it came?</summary><p>⋯ then <b>Revert</b>. Your edits to that model are dropped, so save a copy first if you want them.</p></details>
+  <details><summary>What units does it use?</summary><p>Millimetres for sizes, degrees for angles you type (Sprout's <code>sin</code> and <code>cos</code> take radians), working days for durations, and whatever currency the model names with <code>currency</code>.</p></details>
+  <details><summary>Can I use it with no internet, or behind a firewall?</summary><p>Yes. Once the page has loaded it needs no network, except for the map tiles under a model. For a copy that opens with no network at all, or where taskiap.com is blocked, <a href="../download.html" target="_blank" rel="noopener">download the site</a>: it runs from a folder.</p></details>
+  <details><summary>How do I get a model into other software?</summary><p><b>Export</b>: STL and OBJ for meshes, IFC and COBie for BIM, GeoJSON for maps, the schedule as XER or CSV, a drawing sheet as PDF. <b>Import</b> takes SVG, DXF, STL, OBJ and P6 schedules.</p></details>
+  <details><summary>Is it accurate enough to build from?</summary><p>No. It is for planning and thinking a job through. The rates are illustrative, the code clauses are quoted to check against the edition in force, and nothing here is professional, legal or safety advice.</p></details>
+  </div>
   <h4>Modelling words, in Sprout</h4>
   <table class="api">
   <tr><td><code>name : part "Name"</code> then indented fields</td><td>a part: each field is a feature, built in order, named by its field; <code>colour : #b7c2cf</code> colours it</td></tr>
@@ -3190,8 +3210,8 @@ function help() {
   <tr><td><code>m8 : bolt [8, 30]</code>, <code>nut 8</code>, <code>washer 8</code></td><td>ready-made metric fasteners, each a part to <code>add</code> and mate: a bolt's connector is <code>under-head</code>, a nut's and a washer's is <code>seat</code>. They say what they are (kind and size), so they show in the parts list</td></tr>
   <tr><td><code>kind : "valve"</code>, <code>tag : "V-102"</code>, <code>spec : [rating : 300, size : 4]</code></td><td>in a part: what it is beside its shape. The tree, the hover tip, the status bar and the parts list (CSV) show them; a <code>connector</code> can carry a <code>spec</code> too</td></tr>
   <tr><td><code>wave : animate [swing, [time | 60 * (time sin)]]</code><br><code>nod : animate [swing, keyframes [[0, 0], [1, 60], [2, 0]]]</code></td><td>in an assembly: a joint driven from time. The motion is a word of the time in seconds, or <code>keyframes</code>, a list of <code>[time, value]</code> it passes through (eased, and round again, unless <code>animate</code> is given <code>smooth : false</code> or <code>repeat : false</code>). Play, pause and drag the time on the bar under the view; the parts are not rebuilt, only moved</td></tr>
-  <tr><td><code>frame : package ["CWA-2", 2027-03-15, 2027-04-02, installs : [walls], after : [groundworks]]</code><br><code>permit : gate ["permit granted", 2027-02-26, passed : true]</code><br><code>after : [starts-with [walls, 2], finishes-with roof, days-after [slab, 7]]</code><br><code>drawings : engineering-package ["EWP-10 issued for construction", 2027-05-28]</code>, <code>procurement-package</code>, <code>permit</code>, <code>access</code></td><td>the constraints of Advanced Work Packaging, each a gate of its kind; the Schedule panel's Clear first ranks the open ones by how much work clearing each today would release (ACE's morning question). links as P6 has them: start to start, finish to finish, finish to start with a wait in working days (plain names are finish to start). the schedule, in an assembly: a work package is one crew's work, with its area, its planned start and finish (dates are written like that), what it installs and what it waits for; <code>started</code> and <code>finished</code> take the days it really did. A <code>gate</code> must be passed first. Schedule in the view's toolbar (W) shows the model as it stands on any day, as planned or as recorded; the critical path; starts that are out of order; and crews planned into the same place on the same days (each has <code>room : 500</code> round what it installs). Import P6 reads dates from an XER or CSV file into the code</td></tr>
-  <tr><td><code>price : per-cubic-metre 180</code>, <code>per-square-metre 60</code>, <code>per-metre 25</code>, <code>per-kilogram [2.4, density : 7850]</code>, <code>per-piece 45</code><br><code>design : allowance ["design fees", 1500]</code>, <code>risk : markup ["contingency", 10]</code>, <code>money : currency "$"</code><br><code>price : slab-on-grade-rate</code>, <code>per-square-metre [520, low : 480, high : 610, source : "vendor quote"]</code></td><td>estimating (C): rates from the default library by name (rates.js: illustrative Canadian rates, each a range), or the model's own, which take the library's place; any rate or allowance can be a range, and then the estimate gives P50, P80, the contingency and what moves it most. a part's price, its quantity measured off the model each build (square metres are one face, as a sheet; metres the longest side), times how many are placed. Allowances and markups at the top level, in the order written. A part with no price is listed as not priced, never counted as free. With a schedule, the Gantt ends in the money spent by each day.</td></tr>
+  <tr><td><code>frame : package ["CWA-2", 2027-03-15, 2027-04-02, installs : [walls], after : [groundworks]]</code><br><code>permit : gate ["permit granted", 2027-02-26, passed : true]</code><br><code>after : [starts-with [walls, 2], finishes-with roof, days-after [slab, 7]]</code><br><code>drawings : engineering-package ["EWP-10 issued for construction", 2027-05-28]</code>, <code>procurement-package</code>, <code>permit</code>, <code>access</code></td><td>the constraints of Advanced Work Packaging, each a gate of its kind; the Schedule panel's Clear first ranks the open ones by how much work clearing each today would release (ACE's morning question). Links as P6 has them: start to start, finish to finish, finish to start with a wait in working days (plain names are finish to start). The schedule, in an assembly: a work package is one crew's work, with its area, its planned start and finish (dates are written like that), what it installs and what it waits for; <code>started</code> and <code>finished</code> take the days it really did. A <code>gate</code> must be passed first. Schedule in the view's toolbar (W) shows the model as it stands on any day, as planned or as recorded; the critical path; starts that are out of order; and crews planned into the same place on the same days (each has <code>room : 500</code> round what it installs). Import P6 reads dates from an XER or CSV file into the code</td></tr>
+  <tr><td><code>price : per-cubic-metre 180</code>, <code>per-square-metre 60</code>, <code>per-metre 25</code>, <code>per-kilogram [2.4, density : 7850]</code>, <code>per-piece 45</code><br><code>design : allowance ["design fees", 1500]</code>, <code>risk : markup ["contingency", 10]</code>, <code>money : currency "$"</code><br><code>price : slab-on-grade-rate</code>, <code>per-square-metre [520, low : 480, high : 610, source : "vendor quote"]</code></td><td>estimating (C): rates from the default library by name (rates.js: illustrative Canadian rates, each a range), or the model's own, which take the library's place; any rate or allowance can be a range, and then the estimate gives P50, P80, the contingency and what moves it most. A part's price, its quantity measured off the model each build (square metres are one face, as a sheet; metres the longest side), times how many are placed. Allowances and markups at the top level, in the order written. A part with no price is listed as not priced, never counted as free. With a schedule, the Gantt ends in the money spent by each day.</td></tr>
   <tr><td><code>lifted : explode [roof, [0, 3000, 0]]</code></td><td>in an assembly: how it comes apart for the exploded view (Inspect): the component moves that far when fully apart. With none, the view spreads everything from the middle by itself</td></tr>
   <tr><td><code>open : on-click [front-door, toggle [swing, 0, 90]]</code><br><code>steer : on-key ["ArrowLeft", move [steering, -30, over : 0.2]]</code><br><code>chime : when [[now | now swing > 80], sound "bell"]</code></td><td>events, in an assembly, for the Play button (P): what happens when a component is clicked, a key is pressed, or a test of how things stand <code>now</code> becomes true (<code>now</code> has each joint under its name, each counter, and <code>time</code>). Actions: <code>move</code>, <code>nudge [turn, 15]</code> (on by that much from where it is) and <code>toggle</code> a joint over some seconds, <code>release</code> it back to its <code>animate</code>, <code>tone [440, 0.2]</code>, <code>sound "click"</code> (or bell, beep, thud), and for a number kept with <code>opened : counter 0</code>, <code>increase opened</code>, <code>decrease opened</code> and <code>put [opened, 0]</code>. Several at once go in a list. Stop puts everything back as written</td></tr>
   <tr><td><code>fits : check ["steps no higher than 190", step-rise &lt;= 190]</code></td><td>a check, at the top level or in an assembly. It always says where it stands: <i>checked, passed</i> or <i>checked, failed</i> when given true or false; <i>not checked</i> when given nothing; or <code>not-applicable</code>, <code>analysis-needed</code>, <code>analysis-done</code>, <code>inconclusive</code>. When two connectors that carry a <code>spec</code> are mated, each thing they both name is compared for you. Not checked is never counted as passed</td></tr>
@@ -3209,15 +3229,19 @@ function help() {
   </table>
   <p><a href="#" id="helpNew">What's new in Xtrůd</a></p>
   <h4>Keys</h4>
-  <div class="keys"><span><kbd>Ctrl+K</kbd> find a name, or <kbd>&gt;</kbd> and a command</span><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Shift+Z</kbd> undo and redo what a command did</span><span><kbd>Ctrl+S</kbd> save (and keep a version in History)</span><span><kbd>Ctrl+I</kbd> inspect the name at the cursor</span><span><kbd>?</kbd> this help</span><span><kbd>Delete</kbd> take out the selected feature or component (with undo)</span><span><kbd>G</kbd> walk in the model (<kbd>V</kbd> from behind or through the eyes, <kbd>Space</kbd> jump, <kbd>F</kbd> fly, <kbd>C</kbd> sink while flying, <kbd>E</kbd> use)</span><span>camera view: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk about, <kbd>Q</kbd> <kbd>E</kbd> turn it, <kbd>R</kbd> <kbd>F</kbd> raise and lower it</span><span><kbd>J</kbd> Gantt chart</span><span><kbd>C</kbd> estimate</span><span>right click: what to do with a part</span><span>middle click: turn about that point</span><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>/</kbd> comment lines</span><span><kbd>Ctrl</kbd> <kbd>D</kbd> copy a line down</span><span><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move lines</span><span><kbd>Ctrl</kbd> <kbd>G</kbd> go to a line</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> copy the view as an image</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit · <kbd>Shift</kbd> <kbd>F</kbd> fullscreen</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <div class="keys"><span><kbd>Ctrl+K</kbd> find a name, or <kbd>&gt;</kbd> and a command</span><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Shift+Z</kbd> undo and redo what a command did</span><span><kbd>Ctrl+S</kbd> save (and keep a version in History)</span><span><kbd>Ctrl+I</kbd> inspect the name at the cursor</span><span><kbd>?</kbd> or <kbd>F1</kbd> this help</span><span><kbd>Delete</kbd> take out the selected feature or component (with undo)</span><span><kbd>G</kbd> walk in the model (<kbd>V</kbd> from behind or through the eyes, <kbd>Space</kbd> jump, <kbd>F</kbd> fly, <kbd>C</kbd> sink while flying, <kbd>E</kbd> use)</span><span>camera view: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk about, <kbd>Q</kbd> <kbd>E</kbd> turn it, <kbd>R</kbd> <kbd>F</kbd> raise and lower it</span><span><kbd>J</kbd> Gantt chart</span><span><kbd>W</kbd> schedule panel</span><span><kbd>C</kbd> estimate</span><span><kbd>R</kbd> requirements</span><span><kbd>P</kbd> play the model (<kbd>Esc</kbd> stops)</span><span>right click: what to do with a part</span><span>middle click: turn about that point</span><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>/</kbd> comment lines</span><span><kbd>Ctrl</kbd> <kbd>D</kbd> copy a line down</span><span><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move lines</span><span><kbd>Ctrl</kbd> <kbd>G</kbd> go to a line</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> copy the view as an image</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit · <kbd>Shift</kbd> <kbd>F</kbd> fullscreen</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   // a box to find a word: rows that don't mention what is typed are hidden
-  $("#sheetBody").insertAdjacentHTML("afterbegin", `<p class="small" id="helpToc">Jump to: <a href="#" data-to="Modelling words, in Sprout">words</a> · <a href="#" data-to="Keys">keys</a></p>`);
+  $("#sheetBody").insertAdjacentHTML("afterbegin", `<p class="small" id="helpToc">Jump to: <a href="#" data-to="Questions">questions</a> · <a href="#" data-to="Modelling words, in Sprout">words</a> · <a href="#" data-to="Keys">keys</a></p>`);
   $("#helpToc").onclick = ev => { const a = ev.target.closest("[data-to]"); if (!a) return; ev.preventDefault(); const h = [...$("#sheetBody").querySelectorAll("h4")].find(x => x.textContent.startsWith(a.dataset.to)); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  $("#sheetBody").insertAdjacentHTML("afterbegin", `<input id="helpFind" type="search" placeholder="Find a word: shell, risk, calendar…" aria-label="Find in the help" style="width:100%;margin:0 0 10px;padding:7px 10px;border-radius:8px;border:1px solid #ccc;font:14px var(--sans)">`);
+  $("#sheetBody").insertAdjacentHTML("afterbegin", `<input id="helpFind" type="search" placeholder="Find a word: shell, risk, calendar…" aria-label="Find in the help" style="width:100%;margin:12px 0 10px;padding:7px 10px;border-radius:8px;border:1px solid #ccc;font:14px var(--sans)">`);
   $("#helpNew").onclick = ev => { ev.preventDefault(); $("#sheet").hidden = true; whatsNew(true); };
-  $("#helpFind").oninput = e => { const q = e.target.value.trim().toLowerCase(); for (const tr of $("#sheetBody").querySelectorAll("table.api tr")) tr.hidden = !!q && !tr.textContent.toLowerCase().includes(q); };
-  $("#sheet").hidden = false; matchMedia("(pointer:fine)").matches ? $("#helpFind").focus() : $("#sheetClose").focus();
+  $("#helpFind").oninput = e => { const q = e.target.value.trim().toLowerCase(); let hits = 0;
+    for (const el of $("#sheetBody").querySelectorAll("table.api tr, .faq details, .keys > span")) { const hit = !q || el.textContent.toLowerCase().includes(q); el.hidden = !hit; if (hit) hits++; if (el.tagName === "DETAILS") el.open = !!q && hit; }
+    $("#helpNone").hidden = !q || hits > 0; };
+  $("#helpFind").insertAdjacentHTML("afterend", `<p class="small" id="helpNone" hidden role="status">Nothing in the help mentions that. Try a shorter word, or Ctrl+K to find a command.</p>`);
+  $("#sheetBody").querySelector(".faq").onclick = ev => { const a = ev.target.closest("[data-help]"); if (!a) return; ev.preventDefault(); $("#sheet").hidden = true; openTour(); };
+  $("#sheetTitle").textContent = "Help"; $("#sheet").hidden = false; matchMedia("(pointer:fine)").matches ? $("#helpFind").focus() : $("#sheetClose").focus();
 }
 $("#bHelp").onclick = help;
 for (const b of document.querySelectorAll("#hud button, #cmdBtns button")) if (!b.getAttribute("aria-label") && b.title) b.setAttribute("aria-label", b.title.split(/[:(]/)[0].trim());
@@ -3627,7 +3651,13 @@ $("#tlPlay").onclick = () => play();
 $("#tlBack").onclick = rewind;
 $("#tlLoop").onclick = () => { clock.loop = !clock.loop; timeline(); };
 $("#tlTime").oninput = () => { clock.playing = false; setTime(+$("#tlTime").value); };
-$("#bMore").onclick = e => { e.stopPropagation(); const m = $("#moreMenu"), open = m.hidden; m.hidden = !open; $("#bMore").setAttribute("aria-expanded", open); if (open) m.style.top = ($("#bMore").getBoundingClientRect().bottom + 6) + "px"; };
+$("#bMore").onclick = e => { e.stopPropagation(); const m = $("#moreMenu"), open = m.hidden; m.hidden = !open; $("#bMore").setAttribute("aria-expanded", open); if (open) { m.style.top = ($("#bMore").getBoundingClientRect().bottom + 6) + "px"; if (e.detail === 0) moreItems()[0]?.focus(); } };
+const moreItems = () => [...$("#moreMenu").querySelectorAll("button")].filter(b => b.offsetParent);
+function closeMore(refocus) { $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); if (refocus) $("#bMore").focus(); }
+$("#moreMenu").addEventListener("keydown", e => { const list = moreItems(), at = list.indexOf(document.activeElement);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); list[(at + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length]?.focus(); }
+  else if (e.key === "Home" || e.key === "End") { e.preventDefault(); list[e.key === "Home" ? 0 : list.length - 1]?.focus(); }
+  else if (e.key === "Tab") closeMore(false); });
 $("#moreMenu").onclick = e => { const b = e.target.closest("[data-for]"); if (!b) return; $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); if (b.dataset.for === "customize") { openCustomize(); return; } if (b.dataset.for === "treeJump") { document.body.classList.add("treeOpen"); inset(); $("#treeJump").focus(); return; } $("#" + b.dataset.for).click(); };
 document.addEventListener("click", e => { if (!$("#moreMenu").hidden && !e.target.closest("#moreMenu")) { $("#moreMenu").hidden = true; $("#bMore").setAttribute("aria-expanded", false); } });
 $("#sheetClose").onclick = () => ($("#sheet").hidden = true);
@@ -3639,7 +3669,7 @@ function whatsNew(force = false) {
   if (!force && store.get("pide.seen.new", "") === NEW) return; store.set("pide.seen.new", NEW);
   const card = $("#whatsNew"), go = (id, then) => () => { card.hidden = true; if (doc.id !== id) openDoc(id); setTimeout(then, 900); };
   const items = [["Held to the codes", "site offices for a tower job, with 20 requirements from OHSA, the Building Code, AODA and the Fire Code weighed against the design: the ones not met flagged, never fixed behind your back", go("compound", () => toggleReqs(true))],
-    ["The walkthrough, new", "the site offices typed in section by section: parts, an assembly, Play, the plan, the requirements, the estimate, who decides", () => { card.hidden = true; location.hash = "walkthrough"; openTour(); }],
+    ["The walkthrough, new", "the site offices typed in section by section: parts, an assembly, Play, the plan, the requirements, the estimate, who decides", () => { card.hidden = true; history.replaceState(null, "", "#walkthrough"); openTour(); }],
     ["Build it yourself", "click a face, then Boss, Cut or Hole: it builds as you type; right-click for more", go("workbench", () => toast("Click a face, then Extruded Boss"))],
     ["One engine", "activities CPM dates for you; crews cost what their days cost; time, cost and risk in the same forecast runs; a risk register with a heat map", go("northshore", () => toggleEstimate(true))],
     ["Inspect anything", "Ctrl+I on a name, or type an expression: its value, fields, who uses it, and what the schedule and estimate say of it", go("northshore", () => inspect("hot-functional-test"))],
@@ -3653,7 +3683,7 @@ function whatsNew(force = false) {
     ["Find anything", "Ctrl+K: any name in the model, or > and a command; the tree from the keyboard; 100 smaller things made easier", () => { card.hidden = true; $("#treeJump").focus(); $("#treeJump").value = ">"; $("#treeJump").dispatchEvent(new Event("input")); }]];
   card.innerHTML = `<div class="nh"><b>New in Xtrůd</b><button aria-label="Close">✕</button></div>` + items.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
   card.hidden = false; card.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.i !== undefined) items[+b.dataset.i][2](); else card.hidden = true; };
-  setTimeout(() => { card.hidden = true; }, 30000);
+  clearTimeout(whatsNew.t); const away = () => { whatsNew.t = setTimeout(() => { if (card.matches(":hover") || card.contains(document.activeElement)) away(); else card.hidden = true; }, 30000); }; away();
 }
 // a toast stays long enough to be read (about 18 characters a second, 2.4 s at least, 9 s at most); a tap puts it away
 function toast(t) { if (typeof undoHint !== "undefined" && undoHint && !/Ctrl\+Z|[Uu]ndone|[Rr]edone|cancelled/.test(t)) t += " · Ctrl+Z to undo"; if (typeof undoHint !== "undefined") undoHint = false; const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), Math.max(2400, Math.min(9000, String(t).length * 55))); }
@@ -3705,7 +3735,7 @@ const unb64url = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/
 async function squeeze(text) { return b64url(new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer())); }
 async function unsqueeze(s) { return new Response(new Blob([unb64url(s)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text(); }
 async function shareLink() {
-  const base = location.href.split("#")[0], id = doc.tour ? "hinge" : doc.id, code = editor.code;
+  const base = location.href.split("#")[0], id = doc.tour ? FEATURED : doc.id, code = editor.code;
   return code === (EXAMPLES.find(d => d.id === id) || {}).code ? `${base}#${id}` : `${base}#${id}/c=${await squeeze(code)}`;
 }
 async function openShared(hash) {

@@ -1,13 +1,15 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Xtrůd – Parametric CAD</title>
-<meta name="description" content="Xtrůd: a SolidWorks-style parametric CAD tool where the model is a program. Sketch, extrude, cut, revolve, fillet, pattern and mirror, then assemble parts with hinges and sliders. Every number is draggable and the model rebuilds as you type. Works offline.">
+<title>Xtrůd – parametric CAD with the schedule and the estimate</title>
+<meta name="description" content="Xtrůd: parametric CAD where the model is a program, and the same file holds the schedule, the estimate, the risks, the site on the map and the codes it must meet. Drag any number and the model, the dates and the cost follow. Free, in the browser, and it can run from a downloaded folder.">
+<link rel="canonical" href="https://taskiap.com/parametricIDE/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="Xtrůd: the model, the schedule and the money in one"><meta property="og:description" content="Xtrůd: parametric CAD where the model is a program, and the same file holds the schedule, the estimate, the risks, the site on the map and the codes it must meet. Drag any number and the model, the dates and the cost follow. Free, in the browser, and it can run from a downloaded folder."><meta property="og:url" content="https://taskiap.com/parametricIDE/"><meta property="og:image" content="https://taskiap.com/icons/parametricide-512.png"><meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#0b0f14">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/parametricide-180.png">
 <meta name="apple-mobile-web-app-title" content="Xtrůd">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="pide.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three.min.js" } }</script>
@@ -25,7 +27,7 @@
     <button id="bPlan" title="Open the schedule in the planning room: put it on a big screen, and the team joins from their phones">Plan together</button>
     <button id="bShare" title="Copy a link to this model, with your edits inside it">Share</button>
     <button id="bExport" title="Take the model out: an STL file, a picture, its numbers, a summary in words" aria-expanded="false">Export</button>
-    <button id="bMore" class="round" title="More: walkthrough, drawing, import, rebuild, revert, help" aria-label="More" aria-expanded="false">⋯</button>
+    <button id="bMore" class="round" title="More: walkthrough, drawing, import, rebuild, revert, help" aria-label="More" aria-haspopup="menu" aria-controls="moreMenu" aria-expanded="false">⋯</button>
     <span class="more" hidden>
     <button id="bTour" class="tour" title="A guided build, step by step (F8 for the next step)"><i></i>Walkthrough</button>
     <button id="bDraw" title="A drawing sheet: plan, front, right and 3D views with dimensions and a title block (D)">Drawing</button>
@@ -35,7 +37,7 @@
     <button id="bHelp" class="round" title="Keys and the modeling words (F1)" aria-label="Help">?</button>
     </span>
   </div>
-  <div id="moreMenu" hidden role="menu"><button data-for="bNew">New project (QuickStart)</button><button data-for="bPlan">Plan together</button><button data-for="bShare">Share</button><button data-for="bExport">Export</button><button data-for="bTour">Walkthrough</button><button data-for="bDraw">Drawing</button><button data-for="bImport">Import a file</button><button data-for="bRebuild">Rebuild</button><button data-for="bRevert">Revert to the model as written</button><button data-for="bHelp">Help and keys</button><button data-for="customize">Customize…</button><button data-for="treeJump">Find a name or command (⌘K)</button><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
+  <div id="moreMenu" hidden role="menu"><button role="menuitem" data-for="bNew">New project (QuickStart)</button><button role="menuitem" data-for="bPlan">Plan together</button><button role="menuitem" data-for="bShare">Share</button><button role="menuitem" data-for="bExport">Export</button><button role="menuitem" data-for="bTour">Walkthrough</button><button role="menuitem" data-for="bDraw">Drawing</button><button role="menuitem" data-for="bImport">Import a file</button><button role="menuitem" data-for="bRebuild">Rebuild</button><button role="menuitem" data-for="bRevert">Revert to the model as written</button><button role="menuitem" data-for="bHelp">Help and keys</button><button role="menuitem" data-for="customize">Customize…</button><button role="menuitem" data-for="treeJump">Find a name or command (⌘K)</button><a href="layers.html" role="menuitem">Where Xtrůd is going</a></div>
 </header>
 <nav id="cmd" aria-label="Commands">
   <div id="cmdTabs" role="tablist"><button data-tab="features" class="on">Features</button><button data-tab="sketch">Sketch</button><button data-tab="assembly">Assembly</button></div>
@@ -46,9 +48,9 @@
   <section id="codePane" aria-label="Code">
     <div id="edbar"><b id="fileName">model.sp</b><button id="bCode" title="The code: copy it, save it, open a file, text size" aria-label="Code menu" aria-expanded="false">⋯</button><span class="edhint">click a number for a slider, or drag it · click a value to find its feature</span>
       <span id="status"><i></i><span id="statusText">loading</span></span></div>
-    <div id="tour" hidden>
+    <div id="tour" hidden role="region" aria-label="Walkthrough">
       <div class="tourhead"><span id="tourStep"></span><b id="tourTitle"></b><button id="tourClose" aria-label="Close the walkthrough">✕</button></div>
-      <p id="tourText"></p>
+      <p id="tourText" aria-live="polite"></p>
       <div class="tourbar"><div id="tourDots"></div><button id="tourBack">Back</button><button id="tourNext" class="go">Next</button></div>
     </div>
     <div id="ed">

@@ -54,23 +54,28 @@ export function tourOf(code) {
     while (k < own.length && /^\s*--/.test(own[k])) said.push(own[k++].replace(/^\s*--( (=====|----))? ?/, ""));
     const heading = said[0] || "", colon = /^([^(.,;]+?): (.*)$/.exec(heading);
     const title = sentence(colon ? colon[1] : heading.split(/ \(|\. |, |; /)[0]).replace(/\.$/, "");
-    const words = colon ? colon[2] : heading;   // the comment lines after it are typed into the code, so the card stays short
+    // the comment lines after it are typed into the code, so the card stays short; a heading that is all title (no
+    // colon, nothing after it) says nothing more, rather than the title twice
+    const words = colon ? colon[2] : sentence(heading).replace(/\.$/, "") === title ? "" : heading;
     const added = own.slice(k).join("\n"), parts = [...added.matchAll(/^\w[\w-]* : part "([^"]+)"/gm)].map(m => m[1]);
     // parts made by a recipe of the code's own ([name ... | part name ...]): lower-office : site-trailer ["Lower Office", ...]
     parts.unshift(...[...added.matchAll(/^\w[\w-]* : ([\w-]+) \["([^"]+)"/gm)].filter(x => makers.has(x[1])).map(x => x[2]));
-    const step = { title, code: lines.slice(0, to).join("\n") + "\n", text: htmlText(sentence(words)) };
+    const step = { title, code: lines.slice(0, to).join("\n") + "\n", text: words ? htmlText(sentence(words)) : "" };
     const notes = [];
     if (parts.length) { step.select = parts[0]; notes.push(`New ${parts.length === 1 ? "part" : "parts"}: ${parts.map(n => `<b>${htmlText(n)}</b>`).join(", ")}.`); }
     if (/^\w[\w-]* : assembly "/m.test(added)) notes.push("An <b>assembly</b> brings the parts in as components and joins them with mates.");
     if (parts.length || /: assembly "/.test(added)) step.view = "iso";
     else if (j) { const names = [...added.matchAll(/^(\w[\w-]*) : /gm)].map(m => `<b>${m[1]}</b>`); if (names.length) notes.push(`New ${names.length === 1 ? "name" : "names"}: ${names.length > 4 ? names.slice(0, 3).join(", ") + ` and ${names.length - 3} more` : names.join(", ")}.`); }
-    if (/\bon-click \[/.test(added)) notes.push("Press <b>Play</b> (or P), then click what glows.");
-    if (/(^|[^\w-])(package|activity|milestone) \[/.test(added)) { step.gantt = true; notes.push(/(^|[^\w-])package \[/.test(added) ? "The Gantt shows the packages in build order, each a box round its work, filling as it goes. Click a day to see the model then." : "The Gantt works out each activity's dates from what it waits for (CPM): change a duration and everything after it moves. Click a day to see the model then."); }
+    if (/\bon-click \[/.test(added)) notes.push(/\bpress P\b/i.test(words) ? "What can be clicked glows while it plays." : "Press <b>Play</b> (or P), then click what glows.");
+    if (/(^|[^\w-])(package|activity|milestone) \[/.test(added)) { step.gantt = true; notes.push(/(^|[^\w-])package \[/.test(added) ? "The Gantt shows the packages in build order, each a box round its work, filling as it goes. Click a day to see the model then." : /\bCPM\b/.test(words) ? "On the Gantt, change a duration and everything after it moves. Click a day to see the model then." : "The Gantt works out each activity's dates from what it waits for (CPM): change a duration and everything after it moves. Click a day to see the model then."); }
     if (/\brequirement \[/.test(added)) { step.reqs = true; const n = (added.match(/\brequirement \[/g) || []).length;
-      notes.push(reqSeen++ ? `${n} more, each weighed as it is typed in.` : "The <b>Requirements</b> panel (R) weighs each against the design. One not met is flagged in red, never fixed behind your back."); }
+      notes.push(reqSeen++ ? `${n} more ${n === 1 ? "requirement" : "requirements"}, each weighed as it is typed in.` : "The <b>Requirements</b> panel (R) weighs each against the design. One not met is flagged in red, never fixed behind your back."); }
+    // where to look for what the section added when it isn't in the view: the place on the map, and who decides
+    if (/\banchor \[/.test(added)) notes.push("The <b>Site</b> button (the globe) shows it on the map.");
+    if (/\bauthority \[/.test(added)) notes.push("The <b>Owners</b> screen shows who decides what, and what is still open.");
     step.priced = /\bprice : |\b(allowance|markup) \[/.test(added);
-    if (j === 0) notes.push("Every number drives the model: click one for a slider, or drag it sideways.");
-    step.text += notes.length ? " " + notes.join(" ") : "";
+    if (j === 0) notes.push("Every number drives the model: click one for a slider, or drag it sideways. <b>Next</b> (or F8) types in the next section; a dot jumps to any step.");
+    step.text = [step.text, ...notes].filter(Boolean).join(" ");
     return step;
   });
   // the Estimate opens once, on the last section that adds a price, when the total has come together
@@ -444,7 +449,10 @@ bench : assembly "Workbench"
   nut-1 : add nut
   nut-1-placed : set-out [nut-1, [100, 20, 50]]
 `;
-const BLANK = `-- A new part. Shapes, then extrude, cut, revolve, fillet …
+const BLANK = `-- A new part. Change size below and the block follows; add a line under the part for each feature, for example
+--   bore : hole [[0, 0], 8, on : top + 20]        a hole down from the top face
+--   slot : cut [rect [30, 6], on : side]          a cut right through, from the side
+-- Or click a face in the view, then a command above. F1 lists every word; Ctrl+K finds any command.
 size : 40
 
 piece : part "Block"
@@ -705,7 +713,7 @@ view-cockpit : viewpoint ["Over the bars", [0, 900, 0], [-1600, 2200, 0], size :
 
 const HOUSE = `-- A modern house: a white ground floor with a charcoal upper box that
 -- cantilevers over the pool, flat roofs, timber slats, a sliding glass
--- wall-thickness and a pivoting front door: 12 parts, 17 pieces in the assembly.
+-- wall and a pivoting front door: 12 parts, 17 pieces in the assembly.
 -- X runs along the house, Y up, Z out to the yard; sizes in mm.
 length : 14000         -- ground floor, along X
 depth : 8000           -- ground floor, front to back
@@ -721,8 +729,8 @@ pool-width : 2700
 pool-depth : 1200
 plinth : 1500          -- the site stands on a plinth this deep, deep enough for the pool
 
--- openings through one wall-thickness: the front (largest Z), the back, or the end (largest X).
--- Each is cut where the wall-thickness stands, from start to end along it and from low to high.
+-- openings through one wall: the front (largest Z), the back, or the end (largest X).
+-- Each is cut where the wall stands, from start to end along it and from low to high.
 opening : [start end low high | rect [end - start, high - low, at : [start + end / 2, low + high / 2]]]
 front-opening : [where start end low high | cut [opening [start, end, low, high], wall-thickness + 20, on : front + where]]
 back-opening : [where start end low high | cut [opening [start, end, low, high], wall-thickness + 20, on : front + where, reverse : true]]
@@ -754,7 +762,7 @@ water : part "Water"
   fill : block [[pool-start, 0 - pool-depth, pool-back], [pool-start + pool-length, -140, pool-back + pool-width]]
   origin : connector [[0, 0, 0], y]
 
--- ===== the ground floor: white walls, a sliding glass wall-thickness, a door, windows
+-- ===== the ground floor: white walls, a sliding glass wall, a door, windows
 ground : part "Ground Floor"
   colour : #f3f1ec
   shell : walls [[0, 0, 0], [length, storey, depth], wall-thickness]
@@ -794,7 +802,7 @@ cladding : part "Timber Slats"
 glazing : part "Glazing"
   colour : #9cc8da
   panes : [
-    block [[5000, 0, depth - 110], [9000, 2700, depth - 90]]          -- the fixed half of the sliding wall-thickness
+    block [[5000, 0, depth - 110], [9000, 2700, depth - 90]]          -- the fixed half of the sliding wall
     block [[12700, 500, depth - 160], [13400, 2700, depth - 140]]
     block [[length - 160, 900, 1500], [length - 140, 2700, 6500]]
     block [[2000, 1900, 140], [12000, 2700, 160]]
@@ -1803,7 +1811,7 @@ occupants-of : [area | area / 9.3 floor]
 -- OBC 3.4.2.1: one exit will do for a small floor area; over 150 m² it takes two
 exits-for : [area | area > 150 [2] else [1]]
 
--- ---- what follows from the numbers above
+-- ---- what follows: the sizes worked out from the numbers above, so changing one moves the rest
 upper-base : blocking + office-height                  -- where the upper office sits, on the lower one's roof
 upper-floor : upper-base + 200                         -- its floor, above the pad
 steps : upper-floor / design-rise ceil
@@ -1827,7 +1835,7 @@ riggers : crew-rate ["riggers", 115, low : 105, high : 130, source : "local agre
 carpenters : crew-rate ["carpenters", 92, low : 85, high : 102, source : "local agreement 2027", limit : 6]
 electricians : crew-rate ["electricians", 118, low : 110, high : 128, source : "local agreement 2027", limit : 4]
 
--- ===== the pad: 300 of compacted gravel, the ground everything stands on
+-- ===== the pad: 300 mm of compacted gravel, the ground everything stands on
 pad : part "Gravel Pad"
   colour : #b9b2a4
   kind : "gravel slab on grade"
@@ -1915,7 +1923,7 @@ ramp : part "Ramp"
   rails : [office-z + office-width + 60, office-z + office-width + 1640] collect [z | sweep [circle 20, [[ramp-top - ramp-length, 900, z], [ramp-top, ramp-rise + 900, z], [door-x + door-width + 600, ramp-rise + 900, z]]]]
   origin : connector [[0, 0, 0], y]
 
--- ===== the hoarding round the compound, with a gate wide enough for a float
+-- ===== the hoarding: round the compound, with a gate wide enough for a float
 fence-west : 500
 fence-east : 30500
 fence-north : 1500
@@ -1940,7 +1948,7 @@ gate : part "Gate"
   brace : sweep [circle 30, [[100, 100, 0], [gate-width - 100, fence-height - 100, 0]]]
   hinge-side : connector [[0, 0, 0], y]
 
--- ===== propane for the heaters, and an extinguisher at each trailer
+-- ===== propane and extinguishers: a tank for the heaters, and an extinguisher at each trailer
 tank : part "Propane Tank"
   colour : #e4e6e8
   kind : "tank"
@@ -2083,7 +2091,7 @@ compound : assembly "Site Offices"
   need-stand : requirement ["N-3", "the offices stand up, and people can get out", source : "project charter", verify : "review"]
   need-apart : requirement ["N-4", "a secure compound that keeps its hazards apart", source : "project charter", verify : "review"]
 
-  -- ---- the Occupational Health and Safety Act, and first aid. The toilets follow the tower's crew, not this plan's.
+  -- ---- the Occupational Health and Safety Act: toilets and first aid. The toilets follow the tower's crew, not this plan's.
   r-toilets : requirement ["R-101", "toilets for the tower's peak crew", source : "OHSA, O. Reg. 213/91 s.29", need : toilets-for tower-peak-crew, have : washroom-trailers * toilets-each + portable-toilets, unit : "toilets", applies : washrooms .. johns, from : "N-1", note : "one for up to 15 workers, one more for each 15 up to 75, then one for each 20"]
   r-first-aid : requirement ["R-102", "a worker trained in first aid on each shift", source : "WSIA, Reg. 1101 s.9", need : first-aiders-for, basis : peak-workers, have : first-aiders, unit : "trained", from : "N-1", note : "its basis is the busiest day of this plan's crews"]
   r-guard-low : requirement ["R-103", "guardrail on the landing at least 0.9 m high", source : "OHSA, O. Reg. 213/91 s.26.3", need : 900, have : guard-height, unit : "mm", applies : [stair], from : "N-1"]
@@ -2120,7 +2128,7 @@ sun : light [height : 55, around : 35]
 view-lift : viewpoint ["The lift beside the line", [12000, 9000, 4000], [-14000, 16000, 38000], size : 40000, note : "the boom's clearance to the line is requirement R-105"]
 view-stair : viewpoint ["The stair, the guard and the ramp", [office-x + office-length, 2500, office-z + office-width], [office-x + office-length + 16000, 9000, office-z + 22000], size : 16000, note : "R-201, R-203 and R-301 are about what you see here"]
 
--- ===== what is not drawn, and the markups
+-- ===== what is not drawn: allowances for delivery, services and furnishing, then the markups
 delivery : allowance ["delivery, set-up, levelling and tie-downs for three trailers", 9500, low : 8000, high : 13000, source : "rental quote"]
 services : allowance ["temporary power, water, and holding-tank pump-outs", 2400 * job-months, low : 2000 * job-months, high : 3000 * job-months, source : "historical"]
 furnishing : allowance ["desks, the first-aid station, signage and the PPE board", 11000, source : "judgment"]
