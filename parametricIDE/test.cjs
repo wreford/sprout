@@ -856,6 +856,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(spreadOut.fixed[0] === spreadOut.fixed[2] && spreadOut.fixed[1] === spreadOut.fixed[2] && spreadOut.fixed[3] === 1 && spreadOut.fixed[4] === 0 && spreadOut.p50 <= spreadOut.p80 && spreadOut.p80 > spreadOut.planned && spreadOut.same && spreadOut.onTime > 0 && spreadOut.onTime < 1 && spreadOut.assumed === 0,
     `the plan as a distribution: a package that can only take its planned days always finishes on time; two in a chain given fastest and slowest finish by ${spreadOut.iso} four times in five (P80), on time in ${Math.round(spreadOut.onTime * 100)}%`);
+  // a baseline: keep the estimate, change a rate, and each line and the total say how far they have moved since
+  const baseline = await page.evaluate(async () => {
+    PIDE.setCode('slab : part "Slab"\n  body : extrude [rect [4000, 3000], 200]\n  price : per-cubic-metre 180\nrisk : markup ["contingency", 10]\n'); await new Promise(r => setTimeout(r, 400));
+    PIDE.toggleEstimate(true); document.querySelector("#costRebase").click(); PIDE.setCode(PIDE.code.replace("per-cubic-metre 180", "per-cubic-metre 200")); await new Promise(r => setTimeout(r, 400));
+    const out = { base: document.querySelector("#costBase").textContent, line: document.querySelector("#costRows .crow em").textContent };
+    document.querySelector("#costUnbase").click(); out.gone = !document.querySelector("#costUnbase"); PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(/: \+52\.80 /.test(baseline.base) && baseline.line === "+48.00" && baseline.gone, `a baseline: the slab moves ${baseline.line} and the total ${(/\+[\d.,]+/.exec(baseline.base) || [""])[0]} with its markup since it was kept; Drop it lets it go`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {

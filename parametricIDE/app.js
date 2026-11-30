@@ -528,6 +528,9 @@ function estimatePanel() {
   estimated = estimateOf(model); const e = estimated, c = e.currency;
   if ($("#estimate").hidden) return;
   $("#costTotal").textContent = money(e.total, c);
+  // against the baseline: what was kept as the budget, line by line
+  const base = store.get("pide.baseline." + doc.id, null), moved = (now, was) => { const d = now - was; return Math.abs(d) < 0.5 ? "" : `<em class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${esc(money(Math.abs(d), c))}</em>`; };
+  $("#costBase").innerHTML = base ? `against the baseline of ${esc(base.when)}: ${moved(e.total, base.total) || "no change"} <button id="costRebase" class="txt">Keep this instead</button> <button id="costUnbase" class="txt">Drop it</button>` : `<button id="costRebase" class="txt">Keep this as the baseline</button>`;
   // by part (the bill), by package or by work area (when the model has a schedule)
   const groups = byPackage(model), view = groups ? estimatePanel.by || "part" : "part";
   $("#costBy").hidden = !groups; for (const b of $("#costBy").children) b.classList.toggle("on", b.dataset.by === view);
@@ -537,7 +540,7 @@ function estimatePanel() {
     const top = Math.max(1, ...list.map(x => x.amount));
     $("#costRows").innerHTML = list.sort((a, b) => b.amount - a.amount).map(x => `<div class="crow"${x.line ? ` data-line="${x.line}"` : ""}><span><b>${esc(x.name)}</b><small>${esc(x.note)}</small></span><span class="amt">${esc(money(x.amount, c))}</span><i style="width:${(x.amount / top * 100).toFixed(1)}%"></i></div>`).join("") +
       `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div><p class="muted" style="font-size:11.5px;margin:6px 4px">Allowances and markups (${esc(money(e.total - e.drawn, c))}) are not spread over packages.</p>`;
-  } else $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.unit === "piece" ? `${Math.round(r.quantity)} piece${Math.round(r.quantity) === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))} at ${esc(money(r.rate, c))}/${esc(r.unit)}</small></span><span class="amt">${esc(money(r.amount, c))}</span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
+  } else $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.unit === "piece" ? `${Math.round(r.quantity)} piece${Math.round(r.quantity) === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))} at ${esc(money(r.rate, c))}/${esc(r.unit)}</small></span><span class="amt">${base ? moved(r.amount, base.rows[r.name] || 0) : ""}${esc(money(r.amount, c))}</span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
     `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div>` +
     e.lines.map(l => `<div class="crow line" data-line="${l.line}"><span><b>${esc(l.what)}</b><small>${l.kind === "markup" ? `${l.percent}% of ${esc(money(l.on, c))}` : "allowance"}</small></span><span class="amt">${esc(money(l.amount, c))}</span></div>`).join("") +
     `<div class="csum total"><span>Total</span><span class="amt">${esc(money(e.total, c))}</span></div>`;
@@ -563,6 +566,10 @@ $("#costMissing").addEventListener("submit", e => {
   const shared = model.parts.filter(q => q !== p && q.line === p.line).map(q => q.name);
   toast(`${p.name} priced: written into the code on line ${at + 2}${shared.length ? `, which also makes ${shared.join(", ")}: they are priced too` : ""}`);
 });
+$("#costBase").onclick = e => {
+  if (e.target.id === "costRebase") { const est = estimateOf(model); store.set("pide.baseline." + doc.id, { when: new Date().toLocaleDateString("en-CA", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }), total: est.total, rows: Object.fromEntries(est.rows.map(r => [r.name, r.amount])) }); toast("Kept as the baseline: changes from here show against it"); estimatePanel(); }
+  if (e.target.id === "costUnbase") { store.set("pide.baseline." + doc.id, null); estimatePanel(); }
+};
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
 $("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}-estimate.csv`); toast("Estimate saved as a CSV"); };
