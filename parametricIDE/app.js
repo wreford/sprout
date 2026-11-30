@@ -528,7 +528,7 @@ function planPlay() {
 // ---- the estimate: priced parts measured off the model, then allowances and markups. The panel lists every line,
 // says what is not priced, and saves the estimate as a CSV or as Sprout.
 let estimated = null;
-const hasPrices = () => model && (model.parts.some(p => p.price) || (model.estimate && model.estimate.lines.length));
+const hasPrices = () => model && (model.parts.some(p => p.price) || (model.estimate && (model.estimate.lines.length || model.estimate.risks.length)) || (model.assembly && (model.assembly.packages || []).some(p => p.cost)));
 function estimatePanel() {
   $("#vCost").hidden = !hasPrices(); if (!hasPrices()) { if (!$("#estimate").hidden) toggleEstimate(false); estimated = null; return; }
   estimated = estimateOf(model); const e = estimated, c = e.currency;
@@ -555,7 +555,7 @@ function estimatePanel() {
     const top = Math.max(1, ...list.map(x => x.amount));
     $("#costRows").innerHTML = list.sort((a, b) => b.amount - a.amount).map(x => `<div class="crow"${x.line ? ` data-line="${x.line}"` : ""}><span><b>${esc(x.name)}</b><small>${esc(x.note)}</small></span><span class="amt">${esc(money(x.amount, c))}</span><i style="width:${(x.amount / top * 100).toFixed(1)}%"></i></div>`).join("") +
       `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div><p class="muted" style="font-size:11.5px;margin:6px 4px">Allowances and markups (${esc(money(e.total - e.drawn, c))}) are not spread over packages.</p>`;
-  } else $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.unit === "piece" ? `${Math.round(r.quantity)} piece${Math.round(r.quantity) === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))} at ${esc(money(r.rate, c))}/${esc(r.unit)}</small></span><span class="amt">${base ? moved(r.amount, base.rows[r.name] || 0) : ""}${esc(money(r.amount, c))}</span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
+  } else $("#costRows").innerHTML = e.rows.map(r => `<div class="crow" data-line="${r.line}" title="${esc(r.name)}: ${r.count} placed, ${esc(quantityText(r.one, r.unit))} each, at ${esc(money(r.rate, c))} per ${esc(r.unit)} (line ${r.line})"><span><b>${esc(r.name)}</b><small>${r.kind === "work" ? `the package's own work${r.high > r.low ? `, ${esc(money(r.low, c))} to ${esc(money(r.high, c))}` : ""}` : r.unit === "piece" ? `${Math.round(r.quantity)} piece${Math.round(r.quantity) === 1 ? "" : "s"}` : (r.count > 1 ? r.count + " × " : "") + esc(quantityText(r.one, r.unit))}${r.kind === "work" ? "" : ` at ${esc(money(r.rate, c))}/${esc(r.unit)}`}</small></span><span class="amt">${base ? moved(r.amount, base.rows[r.name] || 0) : ""}${esc(money(r.amount, c))}</span><i style="width:${(r.amount / Math.max(1, e.rows[0].amount) * 100).toFixed(1)}%"></i></div>`).join("") +
     `<div class="csum"><span>Drawn work</span><span class="amt">${esc(money(e.drawn, c))}</span></div>` +
     e.lines.map(l => `<div class="crow line" data-line="${l.line}"><span><b>${esc(l.what)}</b><small>${l.kind === "markup" ? `${l.percent}% of ${esc(money(l.on, c))}` : "allowance"}</small></span><span class="amt">${esc(money(l.amount, c))}</span></div>`).join("") +
     `<div class="csum total"><span>Total</span><span class="amt">${esc(money(e.total, c))}</span></div>`;
@@ -612,10 +612,10 @@ function withDates(line, start, finish) {
 const gantt = { dayWidth: 18, drag: null, last: null };
 // what each package costs: the priced components it installs (the estimate's markups are not spread)
 function packageCosts() {
-  const costs = new Map(); if (!sched || !model.parts.some(p => p.price)) return costs; const byName = new Map(model.assembly.comps.map(c => [c.name, c]));
+  const costs = new Map(); if (!sched || !(model.parts.some(p => p.price) || sched.rows.some(p => p.cost))) return costs; const byName = new Map(model.assembly.comps.map(c => [c.name, c]));
   // and what each installs that has no price, so a package's cost is never shown as whole when it is not
   costs.unpriced = new Map();
-  for (const p of sched.rows) { let sum = 0, none = 0; for (const n of p.installs) { const c = byName.get(n), v = c && componentCost(model, c); if (v) sum += v; else if (c && v === null) none++; } if (sum) costs.set(p.name, sum); if (none) costs.unpriced.set(p.name, none); }
+  for (const p of sched.rows) { let sum = p.cost ? p.cost.likely : 0, none = 0; for (const n of p.installs) { const c = byName.get(n), v = c && componentCost(model, c); if (v) sum += v; else if (c && v === null) none++; } if (sum) costs.set(p.name, sum); if (none) costs.unpriced.set(p.name, none); }
   return costs;
 }
 function drawGantt() {

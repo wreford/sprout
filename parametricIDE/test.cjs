@@ -900,6 +900,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await new Promise(r => setTimeout(r, 400)); PIDE.toggleEstimate(true); const t = document.querySelector("#costRests").innerText; PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return t;
   });
   ok(/library 5\d%/.test(rests) && /vendor quote 1\d%/.test(rests) && /not said 2\d%/.test(rests), "what the number rests on: the library's slab, the vendor's wall rate and the unsourced design fee, each as a share of the cost");
+  // a package's own cost: in the estimate beside the parts, as a range in the spread, and in the money curve
+  const work = await page.evaluate(async () => {
+    PIDE.setCode('marker : part "Marker"\n  body : extrude [rect [100, 100], 100]\njob : assembly "Job"\n  one : add marker\n  dig : package ["A", 2027-03-01, 2027-03-05, cost : [9000, 10000, 14000]]\n  pour : package ["A", 2027-03-08, 2027-03-12, after : [dig], cost : 5000]\n');
+    await new Promise(r => setTimeout(r, 400)); PIDE.toggleEstimate(true); PIDE.toggleGantt(true); await new Promise(r => setTimeout(r, 200)); const e = PIDE.estimate, out = { total: e.total, ranged: e.spread && e.spread.ranged, curve: PIDE.gantt.curve && PIDE.gantt.curve.total, said: document.querySelector("#costRows small").textContent };
+    PIDE.toggleGantt(false); PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(work.total === 15000 && work.ranged === 1 && work.curve === 15000 && /^the package's own work, 9,000 to 14,000$/.test(work.said), "a package's own cost (crews and equipment): in the estimate, as a range in its spread, and spent day by day on the money curve");
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {

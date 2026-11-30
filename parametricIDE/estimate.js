@@ -34,6 +34,8 @@ export function estimateOf(model) {
     const one = quantityOf(p, p.price.unit, p.price.density || 7850, p.price.thickness, p.price.count), quantity = one * count, amount = quantity * p.price.rate;
     rows.push({ name: p.name, index: i, count, one, quantity, unit: p.price.unit, unitName: UNIT[p.price.unit] || p.price.unit, rate: p.price.rate, low: p.price.low ?? p.price.rate, high: p.price.high ?? p.price.rate, source: p.price.source || null, amount, line: p.price.line, each: one * p.price.rate });
   });
+  // the work of each package that carries a cost of its own (crews, equipment, by the day), as a line beside the parts
+  for (const p of (model.assembly && model.assembly.packages) || []) if (p.cost) rows.push({ name: p.name, kind: "work", index: -1, count: 1, one: 1, quantity: 1, unit: "work", unitName: "work", rate: p.cost.likely, low: p.cost.low, high: p.cost.high, source: p.costSource || "schedule", amount: p.cost.likely, line: p.line, each: p.cost.likely });
   let running = rows.reduce((s, r) => s + r.amount, 0); const drawn = running, lines = [];
   for (const l of (model.estimate && model.estimate.lines) || []) {
     const amount = l.kind === "allowance" ? l.amount : running * l.percent / 100;
@@ -48,6 +50,7 @@ export function byPackage(model) {
   const comp = new Map(asm.comps.map(c => [c.name, c])), placed = new Set(), packages = [], areas = new Map();
   for (const p of asm.packages) {
     let sum = 0, none = 0; for (const n of p.installs) { const c = comp.get(n), v = c && componentCost(model, c); if (v) sum += v; else if (c && v === null) none++; placed.add(n); }
+    if (p.cost) sum += p.cost.likely;
     packages.push({ name: p.name, area: p.area, amount: sum, line: p.line, unpriced: none }); areas.set(p.area, (areas.get(p.area) || 0) + sum);
   }
   let rest = 0; for (const c of asm.comps) if (!placed.has(c.name)) { const v = componentCost(model, c); if (v) rest += v; }
