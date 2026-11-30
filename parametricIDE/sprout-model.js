@@ -90,6 +90,9 @@ connector : [at axis : z spec : false | [feature : "connector", at : at, axis : 
 -- mates: how components of an assembly hold together. geared ties one joint to another: the second follows the
 -- first times a ratio (two meshing gears turn opposite ways, so their ratio is negative).
 fixed : [what | [mate : "fixed", a : what]]
+-- set-out holds a component at [x, y, z], turned so many degrees about the vertical: the way to place many copies of
+-- one part (columns on a grid, valves along a rack) without a mate for each
+set-out : [what at turn : 0 | [mate : "fixed", a : what, at : at, turn : turn]]
 coincident : [a b offset : 0 flip : false | [mate : "coincident", a : a, b : b, offset : offset, flip : flip]]
 concentric : [a b angle : 0 offset : 0 flip : false | [mate : "concentric", a : a, b : b, angle : angle, offset : offset, flip : flip]]
 hinge : [a b angle : 0 min : -180 max : 180 flip : false | [mate : "hinge", a : a, b : b, angle : angle, min : min, max : max, flip : flip]]
@@ -587,7 +590,13 @@ export function buildSprout(src, api0) {
             const c = A.add(P); c.code = code; comps.set(field(v, "component-id"), c); addedParts.add(P);
           } else if (field(v, "mate")) {
             const m = field(v, "mate"), o = {};
-            if (m === "fixed") { const c = comps.get(field(field(v, "a"), "component-id")); if (!c) throw new Error("fix a component added above"); A.fixed(c).code = code; return; }
+            if (m === "fixed") {
+              const c = comps.get(field(field(v, "a"), "component-id")); if (!c) throw new Error("fix a component added above");
+              const at = field(v, "at"), turn = field(v, "turn");
+              if (at && at !== false) { c.place = point(at, 3, "where it is fixed"); }
+              if (typeof turn === "number" && turn) c.turn = turn;
+              A.fixed(c).code = code; return;
+            }
             const a = connector(field(v, "a")), b = connector(field(v, "b"));
             { // each side's connector may say what it needs: compare them, key by key
               const side = ref => { const c = comps.get(field(ref, "component-id")), k = field(ref, "connector"), con = c && c.part && c.part.connectors[k]; return [con && con.spec, `${c && c.code ? c.code : c ? c.name : "?"} ${k}`]; };

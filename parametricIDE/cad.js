@@ -585,7 +585,9 @@ function jointOf(m, v) {
 // places every component: grounded ones first, then across mates, one link at a time. `values` overrides joint values.
 export function solveAssembly(asm, values = {}) {
   const place = new Map(), how = new Map(), clash = [];
-  for (const m of asm.mates) if (m.kind === "Fixed") { place.set(m.a, mat.move(m.a.place)); how.set(m.a, "fixed"); }
+  // fixed: where it is drawn, or where it was set, turned about the vertical
+  const setOut = c => { if (!c.turn) return mat.move(c.place); const r = c.turn * Math.PI / 180, cs = Math.cos(r), sn = Math.sin(r); return mat.basis([cs, 0, -sn], [0, 1, 0], [sn, 0, cs], c.place); };
+  for (const m of asm.mates) if (m.kind === "Fixed") { place.set(m.a, setOut(m.a)); how.set(m.a, "fixed"); }
   if (!place.size && asm.comps[0]) { place.set(asm.comps[0], mat.move(asm.comps[0].place)); how.set(asm.comps[0], "fixed"); }
   const valuesOf = m => Object.fromEntries(m.dofs.map(d => { const o = values[m.name] && values[m.name][d.key]; return [d.key, Math.max(d.min, Math.min(d.max, o ?? d.value))]; }));
   for (let pass = 0, moved = true; moved && pass < 50; pass++) {

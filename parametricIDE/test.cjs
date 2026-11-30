@@ -941,6 +941,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(!tracked.notes && tracked.changes === "Concrete up to $200:480,Start the record:432" && /-- estimate \+48\.00$/.test(tracked.line) && tracked.files === "blank.sp,blank-worked-out.sp,blank-estimate.sp,blank-estimate.csv,COMMIT_MESSAGE.txt,README.md" && /^Concrete up to \$200\n\nsupplier's new price list\n\nestimate \+48\.00\n\nRecorded by Ada on /.test(tracked.message),
     "changes kept in the Sprout code, newest first, each with what it did to the estimate (+48.00); Export for git gives the model, what is worked out from it, and a commit message written from the change");
+  // fixed at a place and a turn: one part set out many times without a mate for each
+  const setOut = await page.evaluate(async () => {
+    PIDE.setCode('column : part "Column"\n  body : extrude [rect [400, 400], 6000]\ngrid : assembly "Grid"\n  columns : range 4 collect [i | add column]\n  placed : range 4 collect [i | set-out [columns @ i, [i * 5000, 0, 0], turn : (i - 1) * 90]]\n');
+    await new Promise(r => setTimeout(r, 400)); const out = { notes: PIDE.model.notes.length, mins: PIDE.view.bodies.map(b => PIDE.boxOf(b.key).min.map(Math.round).join(",")).join(" ") }; localStorage.removeItem("pide.code.blank"); return out;
+  });
+  ok(!setOut.notes && setOut.mins === "4800,0,-200 9800,0,-200 14800,0,-200 19800,0,-200", `set-out at a place and a turn: four columns set out 5 m apart, each a quarter turn on (${setOut.mins})`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {
