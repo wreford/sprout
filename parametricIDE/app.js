@@ -1040,6 +1040,7 @@ $("#tourDots").onclick = e => { const b = e.target.closest("button"); if (b) goS
 // ===================================================================== documents
 function openDoc(id) {
   if (view.walk) stopWalk(); if (view.ar) stopAR();
+  planAt.day = null;   // a new model's schedule opens on its own last day, not the day left from another
   doc = EXAMPLES.find(d => d.id === id) || EXAMPLES[1];
   $("#doc").value = doc.id; $("#fileName").textContent = (doc.id === "walkthrough" ? FEATURED : doc.id) + ".sp";
   if (!doc.tour && tour.i >= 0) closeTour();
