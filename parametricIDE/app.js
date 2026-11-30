@@ -225,10 +225,21 @@ function measureFor(m) {
 }
 // a component as the model's code names it (lower, portables 2), not the engine's own name for it (Lower Office<1>)
 const reqCode = n => { const c = model && model.assembly && model.assembly.comps.find(x => x.name === n); return c ? c.code || c.name : n; };
+// ---- the site offices are a TaskIAP project too: what the model says now (each activity's dates, each requirement's
+// result) is handed to the workspace, which brings its records into line. Only the site offices, never a hidden frame.
+let toTaskiapT = 0, toTaskiapKey = "";
+function toTaskiap() { clearTimeout(toTaskiapT); toTaskiapT = setTimeout(() => {
+  if (doc.id !== "compound" || /[?&]render\b/.test(location.search) || broken) return;
+  let p = null; try { p = planPacket(); } catch (e) {} if (!p) return;
+  const iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
+  const out = { doc: "compound", acts: p.acts.filter(a => a.es != null).map(a => ({ n: a.n, start: iso(a.es), finish: iso(a.ef != null ? a.ef : a.es) })), reqs: reqRows.filter(r => !r.parent).map(r => ({ id: r.id, status: r.status, said: r.said || "" })) };
+  const key = JSON.stringify(out); if (key === toTaskiapKey) return; toTaskiapKey = key;
+  store.set("taskiap.fromXtrud", { ...out, at: Date.now() }); }, 900); }
 function checkRequirements(rebuilt = true) {
   if (view.scene) view.scene.updateMatrixWorld();   // the joints as they stand now, even before the view has drawn them
   reqRows = model && model.requirements && model.requirements.length ? judgeRequirements(model.requirements, measureFor) : [];
   for (const r of reqRows) r.appliesTo = r.applies.map(reqCode);
+  toTaskiap();
   const S = reqSummary(reqRows), chip = $("#sbReqs");
   $("#vReqs").hidden = !reqRows.length; if (!reqRows.length && !$("#reqs").hidden) toggleReqs(false);
   if (chip) { chip.hidden = !reqRows.length; chip.className = S.notMet ? "bad" : S.open ? "open" : "good"; chip.textContent = S.notMet ? `✕ ${S.notMet} requirement${S.notMet === 1 ? "" : "s"} not met` : S.open ? `◇ ${S.open} requirement${S.open === 1 ? "" : "s"} open` : `✓ ${S.total === 1 ? "the requirement" : `all ${S.total} requirements`} met`; chip.title = `${S.met} met, ${S.notMet} not met, ${S.open} open, of ${S.total}: open the Requirements (R)`; chip.setAttribute("aria-label", `Requirements: ${S.met} met, ${S.notMet} not met, ${S.open} open, of ${S.total}. Open the Requirements panel`); }
@@ -3245,7 +3256,8 @@ function clashesScreen() {
 // risks), the phase the project is at, and a picture of the model
 function planPacket() {
   if (!sched) return null;
-  const p = packetOf(sched, { title: doc.title, doc: doc.id, code: editor.code, rates: (model.estimate && model.estimate.crewRates) || {}, authorities: model.authorities || [] });
+  const p = packetOf(sched, { title: doc.id === "compound" ? "Riverside Tower site offices" : doc.title, doc: doc.id,   // (the site offices go by their TaskIAP project's name everywhere)
+     code: editor.code, rates: (model.estimate && model.estimate.crewRates) || {}, authorities: model.authorities || [] });
   const costs = hasPrices() ? packageCosts() : new Map(), risks = (model.estimate && model.estimate.risks) || [], rows = new Map(sched.rows.map(r => [r.name, r]));
   for (const a of p.acts) { const r = rows.get(a.n); a.ins = r && r.installs ? r.installs.slice(0, 400) : []; const c = costs.get(a.n); if (c) a.cost = Math.round(c);
     const rk = risks.filter(k => k.on === a.n).map(k => ({ what: k.what, chance: Math.round((k.chance || 0) * 100) / 100, owner: k.owner || null })); if (rk.length) a.risks = rk; }
@@ -4262,6 +4274,13 @@ window.PIDE = {
   openCustomize, setUI, toggleReqs, get requirements() { return reqRows; }, checkRequirements, setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
 };
 
+// ---- from TaskIAP's workspace, "plan it": the site offices' model as it stands now goes to the planning room, so the
+// room always plans the live schedule (not a copy). This tab is the room's own (named taskiap-plan), so it becomes the room.
+function planCompound() {
+  openDoc("compound"); toast("Handing the site offices' schedule to the planning room…");
+  const go = (n = 0) => model && !broken && builtCode === editor.code ? openPlanRoom() : n < 100 ? setTimeout(() => go(n + 1), 200) : toast("The model didn't build, so there's no schedule to plan");
+  setTimeout(go, 300);
+}
 // ---- experimental: a 3D chart handed over by TaskIAP's workspace (pide.chart: its Sprout code, written from the data).
 // ?render means a hidden frame is building it to take its picture: the last model you had open stays your last one.
 function openChart() {
@@ -4277,7 +4296,7 @@ loadKernel().then(() => {
   performance.mark("pide:kernel");
   document.body.classList.add("ready");
   const id = location.hash.slice(1);
-  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "compound")); setTimeout(() => openQuickStart(), 300); } else if (id === "chart") openChart(); else openDoc(id || store.get("pide.lastDoc", "compound"));
+  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "compound")); setTimeout(() => openQuickStart(), 300); } else if (id === "chart") openChart(); else if (id === "plan-compound") planCompound(); else openDoc(id || store.get("pide.lastDoc", "compound"));
   // the schedule is the plan: the site offices open with their Gantt under the model, on a screen with room for both
   // (not on a first visit, when the welcome card has the room)
   if (doc && doc.id === "compound" && !phone() && !/[?&]render\b/.test(location.search) && store.get("pide.seen.new", "")) setTimeout(() => { if (sched && $("#tour").hidden && screen === "work" && $("#gantt").hidden) { toggleGantt(true); requestAnimationFrame(() => view.fit(false)); } }, 500);
@@ -4285,7 +4304,7 @@ loadKernel().then(() => {
   window.PIDE.ready = true; performance.mark("pide:ready"); setTimeout(whatsNew, 900);
   CU.apply(ui); screensNav(); { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }
 }).catch(e => { fail(e); errors.push(String(e)); });
-addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id === "chart") openChart(); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
+addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id === "chart") openChart(); else if (id === "plan-compound") planCompound(); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
 // a chart handed over while Xtrůd is already open on it (the workspace's "Open the chart's model in Xtrůd")
 addEventListener("storage", e => { if (e.key === "pide.chart" && doc.id === "chart" && !/[?&]render\b/.test(location.search) && document.visibilityState === "visible") openChart(); });
 

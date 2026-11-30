@@ -1,6 +1,6 @@
 {
- "built": "2026-11-30T23:30:04.462Z",
- "bundleHash": "34aa5c2972f58196",
+ "built": "2026-11-30T23:35:53.312Z",
+ "bundleHash": "c6078ed8a3b9c5a6",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -658,7 +658,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 515335
+   "size": 517172
   },
   {
    "path": "parametricIDE/bim.js",
@@ -678,7 +678,7 @@
   },
   {
    "path": "parametricIDE/demo-site-offices.js",
-   "size": 5512
+   "size": 5508
   },
   {
    "path": "parametricIDE/drawing.js",
@@ -734,7 +734,7 @@
   },
   {
    "path": "parametricIDE/models.js",
-   "size": 142264
+   "size": 143300
   },
   {
    "path": "parametricIDE/outside.js",
@@ -1010,7 +1010,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 50707
+   "size": 52726
   },
   {
    "path": "workspace/data.js",
@@ -1022,7 +1022,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 11441
+   "size": 11846
   },
   {
    "path": "workspace/reports.js",
@@ -1030,7 +1030,7 @@
   },
   {
    "path": "workspace/schedule.js",
-   "size": 16639
+   "size": 16894
   },
   {
    "path": "workspace/scope.jpg",

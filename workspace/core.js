@@ -262,6 +262,7 @@ export function drawer(id, focus) {
 function startEdit(x, el) {
   const r = x.r, k = el.dataset.edit, item = el.dataset.item, f = item != null ? { k: "items", label: "Minutes", type: "text" } : TITLE_KEYS.includes(k) ? { k, label: "Title", type: "text" } : fieldsFor(x).find(z => z.k === k), app = appById[x.app] || {};
   if (!f) return;
+  if (x.data === "activities" && r.xtrud && (k === "start" || k === "finish")) { toast("These dates come from Xtrůd's model: change them there or in the planning room", ["Open Xtrůd", () => open("../parametricIDE/#compound", "xtrud")]); drawer(r.id); return; }
   const v = item != null ? r.items[+item][1] : r[k] == null ? "" : r[k];
   if (f.type === "bool") { setField(x, k, !v, `${f.label}: ${v ? "Yes → No" : "No → Yes"}`, k); return; }
   const opts = f.type === "status" ? Object.keys(app.statuses || {}) : f.options;
@@ -284,6 +285,21 @@ function startEdit(x, el) {
   inp.onblur = keep; if (inp.tagName === "SELECT") inp.onchange = keep;
 }
 // a change, kept: the record, its history, the links both ways, and every screen showing it
+// ---------------------------------------------------------------- what Xtrůd's model says, taken in
+// The site offices' dates and requirement results belong to the model (and, through it, to the planning room). Xtrůd
+// hands them over whenever its model changes; the workspace brings its records into line and says what moved.
+const XSTATUS = { met: "Met", "not met": "Not met", open: "Open" };
+export function fromXtrud() {
+  let x = null; try { x = JSON.parse(localStorage.getItem("taskiap.fromXtrud") || "null"); } catch (e) {}
+  if (!x || x.doc !== "compound" || !x.at || x.at <= (db.xtrudAt || 0)) return 0;
+  const said = `From Xtrůd's model, ${ftime(new Date(x.at))}`; let n = 0;
+  for (const a of x.acts || []) { const r = db.activities.find(q => q.xtrud === a.n); if (!r || (r.start === a.start && r.finish === a.finish)) continue;
+    r.log = [...(r.log || []), { at: stamp(), what: `${said}: ${fdate(r.start)}–${fdate(r.finish)} → ${fdate(a.start)}–${fdate(a.finish)}` }]; r.start = a.start; r.finish = a.finish; n++; }
+  for (const q of x.reqs || []) { const r = db.requirements.find(z => z.id === q.id), s = XSTATUS[q.status]; if (!r || !s || r.status === s) continue;
+    r.log = [...(r.log || []), { at: stamp(), what: `${said}: ${r.status} → ${s}${q.said ? ` (${q.said})` : ""}` }]; r.status = s; n++; }
+  db.xtrudAt = x.at; persist(); reindex(); return n;
+}
+export const fromModel = r => !!(r && r.xtrud);   // an activity whose dates the model sets
 // a change made from a list, the board or the calendar: kept and logged like one made on the record, the view redrawn
 export function updateMany(id, kv, said) { const x = index.get(id); if (!x) return; for (const [k, v] of Object.entries(kv)) { if (isEmpty(v)) delete x.r[k]; else x.r[k] = v; }
   x.r.log = [...(x.r.log || []), { at: stamp(), what: said }]; persist(); reindex(); window.dispatchEvent(new Event("hashchange")); }
@@ -309,7 +325,7 @@ function removeRecord(x) {
 // anything else says which activities it bears on, and whether it is holding one up
 function inSchedule(x, r) {
   if (x.data === "activities") { const w = waitingOn(r.id), s = slip(r);
-    return `<section class="insched"><h3>In the schedule</h3><div class="sfacts"><div><small>Dates</small><b>${dshort(r.start)}${r.start !== r.finish ? ` to ${dshort(r.finish)}` : ""}</b><span>${esc(actStatus(r))}${r.pct ? `, ${r.pct}% done` : ""}</span></div><div><small>Against the baseline</small><b class="${s > 0 ? "late" : ""}">${s > 0 ? `${s} days later` : s < 0 ? `${-s} days ahead` : "on it"}</b><span>baseline ${dshort(r.bstart)} to ${dshort(r.bfinish)}</span></div><div><small>Float</small><b>${r.critical ? "critical" : `${r.float || 0} days`}</b><span>${r.critical ? "a day late here is a day late at the end" : "can slip this much"}</span></div></div>
+    return `<section class="insched"><h3>In the schedule</h3>${r.xtrud ? `<p class="small mut">Its dates come from Xtrůd's model and the planning room, and follow them here. <a href="../parametricIDE/#compound" target="xtrud">Open the model</a> · <a href="../parametricIDE/#plan-compound" target="taskiap-plan">Plan it</a></p>` : ""}<div class="sfacts"><div><small>Dates</small><b>${dshort(r.start)}${r.start !== r.finish ? ` to ${dshort(r.finish)}` : ""}</b><span>${esc(actStatus(r))}${r.pct ? `, ${r.pct}% done` : ""}</span></div><div><small>Against the baseline</small><b class="${s > 0 ? "late" : ""}">${s > 0 ? `${s} days later` : s < 0 ? `${-s} days ahead` : "on it"}</b><span>baseline ${dshort(r.bstart)} to ${dshort(r.bfinish)}</span></div><div><small>Float</small><b>${r.critical ? "critical" : `${r.float || 0} days`}</b><span>${r.critical ? "a day late here is a day late at the end" : "can slip this much"}</span></div></div>
       ${w.length && r.pct < 100 ? `<p class="small"><b class="late">Waiting on ${w.length}:</b> ${w.map(id => `${chip(id, { title: false })} <small class="mut">${esc(whatItIs(id))}</small>`).join(" ")}</p>` : r.pct < 100 ? `<p class="small mut">Nothing in the workspace is holding it up.</p>` : ""}</section>`; }
   const as = activitiesFor(r.id); if (!as.length) return "";
   const need = r.due || r.need || r.verify || r.forecast, holds = as.filter(a => waitingOn(a.id).includes(r.id));
@@ -333,8 +349,8 @@ const minutesOf = r => `<section class="minutes"><h3>Minutes</h3><p class="small
 function extraMore(x, r) {
   if (x.data === "components") { const six = [...(backlinks.get(r.id) || [])].filter(l => /^(requirements|rfi|risks|actions|commitments|changes|submittals|issues|inventory)$/.test((index.get(l) || {}).app));
     return `<div class="sixd">${[["3D", r.part, ({ IfcBuildingElementProxy: "building element", IfcSanitaryTerminal: "toilet fixture" })[r.ifc] || r.ifc.replace(/^Ifc/, "").toLowerCase()], ["4D", r.activity ? titleOf(rec(r.activity).r) : "—", r.activity ? `${dshort(rec(r.activity).r.start)} to ${dshort(rec(r.activity).r.finish)}` : ""], ["5D", money(r.cost), "from the model's estimate"], ["6D", `${six.length} record${six.length === 1 ? "" : "s"}`, "requirements, RFIs, risks, actions… (below)"]].map(([d, a, b]) => `<div><small>${d}</small><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div><button class="btn main" data-dact="model" data-names="${esc(r.name)}">Show it in the model</button>`; }
-  if (x.data === "activities" && r.xtrud) return `<p class="row"><a class="btn main" href="../parametricIDE/plan.html#site-offices" target="room">Plan it in the planning room</a> <a class="btn" href="../parametricIDE/#compound" target="xtrud">Open the model in Xtrůd</a></p>`;
-  if (x.data === "meetings" && r.kind === "Planning") return `<p class="row"><a class="btn main" href="../parametricIDE/plan.html#site-offices" target="room">Open the pull plan</a></p>` + minutesOf(r);
+  if (x.data === "activities" && r.xtrud) return `<p class="row"><a class="btn main" href="../parametricIDE/#plan-compound" target="taskiap-plan">Plan it in the planning room</a> <a class="btn" href="../parametricIDE/#compound" target="xtrud">Open the model in Xtrůd</a></p>`;
+  if (x.data === "meetings" && r.kind === "Planning") return `<p class="row"><a class="btn main" href="../parametricIDE/#plan-compound" target="taskiap-plan">Open the pull plan</a></p>` + minutesOf(r);
   if (x.data === "wbs") { const kids = db.wbs.filter(w => w.parent === r.id); return kids.length ? `<section><h3>Beneath it</h3>${kids.map(k => `<div class="lrow">${chip(k.id)} <span class="pill muted">${esc(k.type)}</span></div>`).join("")}</section>` : ""; }
   if (x.data === "portfolios") { const ps = db.projects.filter(p => p.portfolio === r.id), sh = [...index.values()].filter(v => v.r.project === r.id);
     return `<div class="tiles small">${[["Projects", String(ps.length)], ["Budget", short$(ps.reduce((t, p) => t + p.budget, 0))], ["Shared records", String(sh.length)]].map(([a, b]) => `<div class="tile"><small>${a}</small><b>${b}</b></div>`).join("")}</div><button class="btn main" data-dact="scope" data-id="${esc(r.id)}">Look at this portfolio</button>`; }

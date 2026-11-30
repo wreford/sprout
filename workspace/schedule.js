@@ -2,7 +2,7 @@
 // This module ties records to the activities they affect, finds what each activity is waiting on (its constraints:
 // open RFIs, submittals not approved, permits not issued, materials not here, requirements not met…), measures the plan
 // against its baseline, and draws the Gantt: bars, baseline, the logic between them, today, and drag to move.
-import { db, esc, dshort, dlong, fmonth, rec, titleOf, index, linksOf, backlinks, inProject, ctx, isPortfolio, updateMany } from "./core.js";
+import { db, esc, dshort, dlong, fmonth, rec, titleOf, index, linksOf, backlinks, inProject, ctx, isPortfolio, updateMany, toast } from "./core.js";
 import { day, today, late } from "./apps.js";
 import { TODAY } from "./data.js";
 
@@ -105,7 +105,8 @@ export function wireGantt(host) {
   g.addEventListener("pointerdown", e => { const b = e.target.closest("[data-bar]"); if (!b || e.button !== 0) return; d = { b, id: b.dataset.bar, x: e.clientX, left: parseFloat(b.style.left), moved: 0 }; b.setPointerCapture(e.pointerId); });
   g.addEventListener("pointermove", e => { if (!d) return; const dx = e.clientX - d.x, days = Math.round(dx / ppd); if (Math.abs(dx) > 4) d.moved = days || d.moved || 0.5; d.b.style.left = (d.left + days * ppd) + "px"; d.b.classList.add("dragging"); d.days = days; });
   g.addEventListener("pointerup", e => { if (!d) return; const { id, days, moved } = d; d.b.classList.remove("dragging"); d = null; if (!moved) return; e.preventDefault();
-    const a = rec(id).r; if (days) updateMany(id, { start: iso(dayOf(a.start) + days), finish: iso(dayOf(a.finish) + days) }, `Moved ${days > 0 ? "later" : "earlier"} by ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} on the Gantt: ${dshort(a.start)}–${dshort(a.finish)} → ${dshort(iso(dayOf(a.start) + days))}–${dshort(iso(dayOf(a.finish) + days))}`);
+    const a = rec(id).r; if (days && a.xtrud) { toast("These dates come from Xtrůd's model: move them there or in the planning room", ["Plan it", () => open("../parametricIDE/#plan-compound", "taskiap-plan")]); window.dispatchEvent(new Event("hashchange")); return; }
+    if (days) updateMany(id, { start: iso(dayOf(a.start) + days), finish: iso(dayOf(a.finish) + days) }, `Moved ${days > 0 ? "later" : "earlier"} by ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} on the Gantt: ${dshort(a.start)}–${dshort(a.finish)} → ${dshort(iso(dayOf(a.start) + days))}–${dshort(iso(dayOf(a.finish) + days))}`);
     host.dataset.justDragged = "1"; setTimeout(() => delete host.dataset.justDragged, 50); });
   g.addEventListener("click", e => { if (host.dataset.justDragged && e.target.closest("[data-bar]")) e.preventDefault(); }, true);
 }

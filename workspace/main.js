@@ -1,6 +1,6 @@
 // The workspace shell: the navigation (apps in groups, each with what needs attention in it), the project switcher,
 // search, and the router. #/rfi is the RFI register; #/rfi/rfi-002 the same with that record open.
-import { $, esc, db, ctx, setScope, prefs, savePrefs, header, register, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
+import { $, esc, db, ctx, setScope, prefs, savePrefs, header, register, fromXtrud, toast, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
 import { home, metrics, portfolio, wbsView, model, scopeFigure, modelInView } from "./views.js";
 import { calendarApp } from "./calendar.js";
 import { reportsApp } from "./reports.js";
@@ -16,7 +16,7 @@ function nav() {
   const cur = (location.hash.split("/")[1] || "home");
   const hidden = new Set(prefs.hidden || []);
   $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g && (!hidden.has(a.id) || a.id === cur)); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i aria-hidden="true">${a.icon}</i><span>${esc(a.name)}</span>${n ? `<b title="${n} need attention">${n}</b>` : ""}</a>`; }).join("")}</div>` : ""; }).join("") +
-    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="../parametricIDE/plan.html#site-offices" target="room"><i>▦</i><span>Planning room</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="../parametricIDE/#plan-compound" target="taskiap-plan"><i>▦</i><span>Planning room</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
   $("#sidescope").innerHTML = cur === "home" || cur === "model" || !modelInView() ? "" : scopeFigure();   // the scope stays in view; once is enough
 }
 function route() {
@@ -81,4 +81,6 @@ addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches("tr[data-id], .card[data-id]")) e.target.click();
   if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const s = document.querySelector(".toolbar input[type=search]"); if (s) { e.preventDefault(); s.focus(); } }
 });
-route();
+// what Xtrůd's model says now: on opening, and whenever it changes in another tab
+{ const n = fromXtrud(); route(); if (n) toast(`${n} change${n === 1 ? "" : "s"} from Xtrůd's model brought in`); }
+addEventListener("storage", e => { if (e.key === "taskiap.fromXtrud") { const n = fromXtrud(); if (n) { route(); toast(`${n} change${n === 1 ? "" : "s"} from Xtrůd's model brought in`); } } });
