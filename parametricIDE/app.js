@@ -930,6 +930,7 @@ $("#costBase").onclick = e => {
 $("#costLibrary").onclick = e => { if (e.target.id === "costCopyRates") copyRates(libraryState().live); const u = e.target.closest("[data-update]"); if (u) updateRate(u.dataset.update); };
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
 $("#costTotal").addEventListener("click", () => { const t = $("#costTotal").textContent; navigator.clipboard.writeText(t).then(() => toast(`Copied ${t}`), () => {}); });
+$("#estimate").addEventListener("click", e => { const h = e.target.closest("h5"); if (!h || !h.closest("#estimate")) return; h.classList.toggle("folded"); let n = h.nextElementSibling; while (n && n.tagName !== "H5") { n.classList.toggle("foldedaway", h.classList.contains("folded")); n = n.nextElementSibling; } });
 $("#costSpread").addEventListener("change", e => { const b = e.target.closest("[data-off]"); if (!b) return; const off = estimatePanel.off || (estimatePanel.off = new Set()); b.checked ? off.delete(b.dataset.off) : off.add(b.dataset.off); estimatePanel(); });
 document.addEventListener("click", e => { if (e.target.id === "planLevel") levelNow(); });
 $("#costRisks").onclick = e => { const r = e.target.closest("[data-line]"); if (r && +r.dataset.line) editor.goLine(+r.dataset.line); };
@@ -1393,8 +1394,8 @@ function statusFace(f) { toast(`Picked the ${f.words}: Boss, Cut or Hole go here
 // a viewpoint, anchoring, approving a clash, converting a file, split and join) marks an undo point first. Ctrl+Z and
 // Ctrl+Shift+Z (or Ctrl+Y) step back and forward through them when the focus is not in the code, whose own typing has
 // the browser's undo. Each model keeps its own, and opening another clears them.
-const undoStack = [], redoStack = [];
-function undoPoint(label) { undoStack.push({ code: editor.code, label }); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; }
+const undoStack = [], redoStack = []; let undoHint = false;
+function undoPoint(label) { undoHint = true; undoStack.push({ code: editor.code, label }); if (undoStack.length > 60) undoStack.shift(); redoStack.length = 0; }
 function stepUndo(back = true) {
   const from = back ? undoStack : redoStack, to = back ? redoStack : undoStack, p = from.pop(); if (!p) { toast(back ? "Nothing to undo" : "Nothing to redo"); return false; }
   to.push({ code: editor.code, label: p.label }); editor.setCode(p.code); store.set("pide.code." + doc.id, editor.code); rebuild();
@@ -1529,8 +1530,8 @@ function startBuild(kind, hit, edit) {
   if (edit) Object.assign(values, edit.values);
   let before = editor.code; if (edit) { const ls = before.split("\n"); ls.splice(edit.line - 1, 1); before = ls.join("\n"); }
   pm = { kind, cmd, f, values, before, name: edit ? edit.name : freeName(cmd.base, lines), at: edit ? edit.line - 1 : null, was: edit ? editor.code : null };
-  $("#pmTitle").textContent = cmd.title; $("#pmWhere").textContent = cmd.top ? (f.world ? `On the ${f.words}, at ${f.world.join(", ")}` : "At the origin") : `${cmd.needs ? `Repeats ${f.feature}, in ` : "On the "}${f.words}`;
-  if (edit) $("#pmTitle").textContent = `${cmd.title}: ${edit.name}`;
+  $("#pmTitle").innerHTML = `<span class="ic">${icon(kind === "insert" ? "part" : kind)}</span> ${esc(cmd.title)}`; $("#pmWhere").textContent = cmd.top ? (f.world ? `On the ${f.words}, at ${f.world.join(", ")}` : "At the origin") : `${cmd.needs ? `Repeats ${f.feature}, in ` : "On the "}${f.words}`;
+  if (edit) $("#pmTitle").innerHTML = `<span class="ic">${icon(kind)}</span> ${esc(cmd.title)}: ${esc(edit.name)}`;
   $("#pmFields").innerHTML = cmd.fields(f).map(([k, label, a, b]) => { if (edit && k in values) { if (Array.isArray(a)) b = values[k]; else a = values[k]; }
     if (Array.isArray(a)) return `<label class="f" data-k="${k}"><span>${esc(label)}</span><select data-k="${k}">${a.map(([v, t]) => `<option value="${esc(v)}"${v === b ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
     if (typeof a === "boolean") return `<label class="f" data-k="${k}"><span>${esc(label)}</span><input type="checkbox" data-k="${k}"${a ? " checked" : ""}></label>`;
@@ -2592,6 +2593,67 @@ document.addEventListener("keydown", e => {
   if (k === "i" && !e.shiftKey) { e.preventDefault(); inspect(editor.wordAtCursor()); }
   else if (k === "p" && e.shiftKey) { e.preventDefault(); const r = inspect(editor.wordAtCursor()); if (r && !r.error) toast(`${editor.wordAtCursor()} → ${r.text.slice(0, 120)}`); }
 });
+// ---- U107: take out the selected feature or component, with undo. A feature that something else uses (a pattern of
+// it) is refused, naming what uses it; a component goes with the lines that place or mate it, listed first.
+function deleteThing(key) {
+  const it = key && items.get(key); if (!it || !it.line) { toast("Select a feature or a component to take out"); return false; }
+  const lines = editor.code.split("\n"), line = lines[it.line - 1] || "", name = (/^\s*([\w-]+)\s*:/.exec(line) || [])[1]; if (!name) return false;
+  if (it.comp) {
+    const users = usesOf(editor.code, name).filter(u => /^\s/.test(lines[u.line - 1]));
+    if (!confirm(`Take out ${name}${users.length ? `, with the ${users.length} line${users.length === 1 ? "" : "s"} that place or mate it:\n${users.slice(0, 8).map(u => "  " + u.text).join("\n")}` : ""}?\n\nCtrl+Z puts it back.`)) return false;
+    undoPoint(`${name} taken out`); const drop = new Set([it.line, ...users.map(u => u.line)]);
+    editor.setCode(lines.filter((_, i) => !drop.has(i + 1)).join("\n"));
+  } else {
+    const users = usesOf(editor.code, name); if (users.length) { toast(`${name} is used by ${users.slice(0, 3).map(u => u.text.split(":")[0].trim()).join(", ")}: take those out first`); return false; }
+    if (!/^\s/.test(line) && !confirm(`Take out ${name} (line ${it.line})? Ctrl+Z puts it back.`)) return false;
+    undoPoint(`${name} taken out`); let end = it.line; const ind = (line.match(/^\s*/) || [""])[0].length;
+    while (end < lines.length && lines[end].trim() && (lines[end].match(/^\s*/) || [""])[0].length > ind) end++;   // its own indented lines go with it
+    lines.splice(it.line - 1, end - it.line + 1); editor.setCode(lines.join("\n"));
+  }
+  store.set("pide.code." + doc.id, editor.code); select(null); rebuild(); toast(`${name} taken out`); return true;
+}
+addEventListener("keydown", e => { if ((e.key === "Delete" || (e.key === "Backspace" && (e.metaKey || e.ctrlKey))) && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && selected && !pm) { e.preventDefault(); deleteThing(selected); } });
+// U106: right-click a row in the tree: what can be done with it
+$("#treeIn").addEventListener("contextmenu", e => {
+  const r = e.target.closest(".row"), it = r && items.get(r.dataset.key); if (!r || !it) return; e.preventDefault(); select(r.dataset.key);
+  const nm = it.line && (/^\s*([\w-]+)\s*:/.exec(editor.code.split("\n")[it.line - 1] || "") || [])[1], list = [{ head: nm || r.textContent.trim(), note: "in the tree" }];
+  if (it.line && readFeature(editor.code.split("\n")[it.line - 1] || "")) list.push([`Edit ${nm}…`, () => editFeature(it.line), "Enter"]);
+  if (it.comp) list.push(["Zoom to it", () => view.zoomTo(r.dataset.key), "double-click"], ["Duplicate it", () => duplicateComp(nm), ""]);
+  if (nm) list.push([`Inspect ${nm}`, () => inspect(nm), "Ctrl+I"], ["Rename it…", () => renameName(nm), ""]);
+  if (it.line) list.push(["Show it in the code", () => editor.goLine(it.line), ""], { line: true }, ["Take it out…", () => deleteThing(r.dataset.key), "Delete"]);
+  openMenu(null, e, list);
+});
+// ---- U110: the palette (Ctrl+K): one box for everything, names in the model and commands, matched loosely (the letters
+// in order: "hft" finds hot-functional-test), the best first; arrows to move, Enter to go, Esc to leave
+function paletteItems() {
+  const out = COMMANDS().map(([n, run]) => ({ label: n, kind: "command", run }));
+  const seen = new Set();
+  for (const [k, it] of items) { if (!/^(c:|f:|vp:|file:)/.test(k)) continue; const label = k.startsWith("c:") ? (it.comp.code || it.comp.name) : k.replace(/^(f:|vp:|file:)/, "").split("/").pop(); if (seen.has(label)) continue; seen.add(label); out.push({ label, kind: k.startsWith("c:") ? "component" : k.startsWith("f:") ? "feature" : k.startsWith("vp:") ? "viewpoint" : "file", run: () => { select(k); if (it.comp) view.zoomTo(k); if (it.viewpoint) view.goViewpoint(it.viewpoint); } }); }
+  for (const l of editor.code.split("\n")) { const m = /^\s*([A-Za-z][\w-]*)\s*:/.exec(l); if (m && !seen.has(m[1])) { seen.add(m[1]); out.push({ label: m[1], kind: "name", run: () => jumpTo(m[1]) }); } }
+  return out;
+}
+const fuzzy = (q, t) => { q = q.toLowerCase(); t = t.toLowerCase(); if (!q) return 1; if (t.startsWith(q)) return 100 - t.length / 100;
+  if (q.length > 1 && t.split(/[\s-]+/).map(w => w[0]).join("").startsWith(q)) return 90 - t.length / 100; /* the words' first letters: hft is hot-functional-test */
+  const w = t.indexOf(q); if (w >= 0) return (/[\s-]/.test(t[w - 1] || " ") ? 80 : 60) - w / 100; let i = 0; for (const ch of t) if (ch === q[i]) i++; return i === q.length ? 30 - t.length / 100 : -1; };
+let palette = { list: [], at: 0 };
+function openPalette() {
+  const el = $("#palette"); el.hidden = false; const inp = $("#palIn"); inp.value = ""; renderPalette(); inp.focus();
+}
+function renderPalette() {
+  const q = $("#palIn").value.trim().replace(/^>\s*/, ""), onlyCmd = $("#palIn").value.trim().startsWith(">");
+  palette.list = paletteItems().filter(x => !onlyCmd || x.kind === "command").map(x => ({ ...x, score: fuzzy(q, x.label) + (x.kind === "command" && !q ? 5 : 0) })).filter(x => x.score >= 0).sort((a, b) => b.score - a.score).slice(0, 40);
+  palette.at = Math.min(palette.at, Math.max(0, palette.list.length - 1));
+  $("#palList").innerHTML = palette.list.map((x, i) => `<div class="pi${i === palette.at ? " on" : ""}" data-i="${i}"><span>${esc(x.label)}</span><small>${x.kind}</small></div>`).join("") || `<p class="muted" style="padding:8px 12px">Nothing matches</p>`;
+}
+function runPalette(i) { const x = palette.list[i]; $("#palette").hidden = true; if (x) setTimeout(() => x.run(), 10); }
+$("#palIn").addEventListener("input", () => { palette.at = 0; renderPalette(); });
+$("#palIn").addEventListener("keydown", e => {
+  if (e.key === "Escape") { e.preventDefault(); $("#palette").hidden = true; return; }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); palette.at = Math.max(0, Math.min(palette.list.length - 1, palette.at + (e.key === "ArrowDown" ? 1 : -1))); renderPalette(); const on = $("#palList .pi.on"); if (on) on.scrollIntoView({ block: "nearest" }); return; }
+  if (e.key === "Enter") { e.preventDefault(); runPalette(palette.at); }
+});
+$("#palList").addEventListener("click", e => { const r = e.target.closest("[data-i]"); if (r) runPalette(+r.dataset.i); });
+$("#palette").addEventListener("click", e => { if (e.target.id === "palette") $("#palette").hidden = true; });
 // ---- search sets (Navisworks' search sets, and the tree's "Go to a name"): components picked by a query. A name (or a
 // name with * in it), or kind:valve, tag:V-102, part:steel, area:CWA-1 (what a package in that area installs).
 function searchSet(q) {
@@ -2728,7 +2790,7 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); store.set("pide.code." + doc.id, editor.code); traceSave(e.shiftKey ? prompt("A note for this save (optional)", "") || "" : "", true).then(x => toast(x ? `Saved in this browser, and in History as #${x.n}` : "Saved in this browser; History already has this version")); return; }
   if (e.key === "F8") { e.preventDefault(); if ($("#tour").hidden) openTour(); else e.shiftKey ? goStep(tour.i - 1) : goStep(tour.i + 1); return; }
   if (e.key === "F1") { e.preventDefault(); help(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (phone()) document.body.classList.add("treeOpen"); $("#treeJump").focus(); $("#treeJump").select(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
   if (typing(e.target)) return;
   if (e.key === "?") { e.preventDefault(); help(); return; }
   if (e.key === "Escape" && !$("#gantt").hidden && !pm && !drawing3d && !moving3d && $("#ctxMenu").hidden) { toggleGantt(false); return; }
@@ -2799,7 +2861,7 @@ function help() {
   </table>
   <p><a href="#" id="helpNew">What's new in Xtrůd</a></p>
   <h4>Keys</h4>
-  <div class="keys"><span><kbd>G</kbd> walk in the model (<kbd>V</kbd> from behind or through the eyes, <kbd>Space</kbd> jump, <kbd>F</kbd> fly, <kbd>C</kbd> sink while flying, <kbd>E</kbd> use)</span><span>camera view: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk about, <kbd>Q</kbd> <kbd>E</kbd> turn it, <kbd>R</kbd> <kbd>F</kbd> raise and lower it</span><span><kbd>J</kbd> Gantt chart</span><span><kbd>C</kbd> estimate</span><span>right click: what to do with a part</span><span>middle click: turn about that point</span><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>/</kbd> comment lines</span><span><kbd>Ctrl</kbd> <kbd>D</kbd> copy a line down</span><span><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move lines</span><span><kbd>Ctrl</kbd> <kbd>G</kbd> go to a line</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> copy the view as an image</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit · <kbd>Shift</kbd> <kbd>F</kbd> fullscreen</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
+  <div class="keys"><span><kbd>Ctrl+K</kbd> find a name, or <kbd>&gt;</kbd> and a command</span><span><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Shift+Z</kbd> undo and redo what a command did</span><span><kbd>Ctrl+S</kbd> save (and keep a version in History)</span><span><kbd>Ctrl+I</kbd> inspect the name at the cursor</span><span><kbd>?</kbd> this help</span><span><kbd>Delete</kbd> take out the selected feature or component (with undo)</span><span><kbd>G</kbd> walk in the model (<kbd>V</kbd> from behind or through the eyes, <kbd>Space</kbd> jump, <kbd>F</kbd> fly, <kbd>C</kbd> sink while flying, <kbd>E</kbd> use)</span><span>camera view: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> walk about, <kbd>Q</kbd> <kbd>E</kbd> turn it, <kbd>R</kbd> <kbd>F</kbd> raise and lower it</span><span><kbd>J</kbd> Gantt chart</span><span><kbd>C</kbd> estimate</span><span>right click: what to do with a part</span><span>middle click: turn about that point</span><span><kbd>Ctrl</kbd> <kbd>B</kbd> rebuild</span><span><kbd>Ctrl</kbd> <kbd>/</kbd> comment lines</span><span><kbd>Ctrl</kbd> <kbd>D</kbd> copy a line down</span><span><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move lines</span><span><kbd>Ctrl</kbd> <kbd>G</kbd> go to a line</span><span><kbd>Ctrl</kbd> <kbd>S</kbd> save draft</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>C</kbd> copy the view as an image</span><span><kbd>F8</kbd> next step · <kbd>Shift</kbd> <kbd>F8</kbd> back</span><span><kbd>F</kbd> zoom to fit · <kbd>Shift</kbd> <kbd>F</kbd> fullscreen</span><span><kbd>0</kbd> iso · <kbd>1</kbd> front · <kbd>2</kbd> top · <kbd>3</kbd> right · <kbd>4</kbd> back · <kbd>5</kbd> left · <kbd>6</kbd> bottom</span><span><kbd>S</kbd> display style</span><span><kbd>I</kbd> inspect: section, explode, measure, mass</span><span><kbd>L</kbd> rendering and colours</span><span><kbd>K</kbd> studio: clips and stills</span><span><kbd>D</kbd> drawing sheet</span><span><kbd>T</kbd> spin the view</span><span><kbd>H</kbd> hide the part under the pointer · <kbd>Shift</kbd> <kbd>H</kbd> show all</span><span><kbd>U</kbd> isolate the part under the pointer</span><span><kbd>X</kbd> see through it</span><span><kbd>Esc</kbd> clear selection</span><span>drag: orbit · right drag: pan · wheel: zoom</span></div>
   <p class="small">Geometry by the Manifold library, drawing by three.js, both bundled here, so it works offline. Sizes are millimetres.</p>`;
   // a box to find a word: rows that don't mention what is typed are hidden
   $("#sheetBody").insertAdjacentHTML("afterbegin", `<p class="small" id="helpToc">Jump to: <a href="#" data-to="Modelling words, in Sprout">words</a> · <a href="#" data-to="Keys">keys</a></p>`);
@@ -3204,7 +3266,7 @@ const codeDo = {
   bigger: () => toast(`Text size ${textSize(store.get("pide.textSize", 13) + 1)}`),
   smaller: () => toast(`Text size ${textSize(store.get("pide.textSize", 13) - 1)}`),
 };
-$("#bCode").onclick = e => { e.stopPropagation(); const m = $("#codeMenu"), open = m.hidden, r = $("#bCode").getBoundingClientRect(); m.hidden = !open; $("#bCode").setAttribute("aria-expanded", open); if (open) { m.style.left = Math.max(8, Math.min(r.left, innerWidth - 200)) + "px"; m.style.top = (r.bottom + 6) + "px"; } };
+$("#bCode").onclick = e => { e.stopPropagation(); { const u = $("#codeMenu [data-do=undo]"), r = $("#codeMenu [data-do=redo]"); if (u) { u.disabled = !undoStack.length; u.title = undoStack.length ? `Undo ${undoStack[undoStack.length - 1].label}` : "Nothing to undo"; } if (r) { r.disabled = !redoStack.length; r.title = redoStack.length ? `Redo ${redoStack[redoStack.length - 1].label}` : "Nothing to redo"; } } const m = $("#codeMenu"), open = m.hidden, r = $("#bCode").getBoundingClientRect(); m.hidden = !open; $("#bCode").setAttribute("aria-expanded", open); if (open) { m.style.left = Math.max(8, Math.min(r.left, innerWidth - 200)) + "px"; m.style.top = (r.bottom + 6) + "px"; } };
 $("#codeMenu").onclick = e => { const b = e.target.closest("[data-do]"); if (!b) return; if (!/bigger|smaller/.test(b.dataset.do)) { $("#codeMenu").hidden = true; $("#bCode").setAttribute("aria-expanded", false); } codeDo[b.dataset.do](); };
 document.addEventListener("click", e => { if (!$("#codeMenu").hidden && !e.target.closest("#codeMenu")) { $("#codeMenu").hidden = true; $("#bCode").setAttribute("aria-expanded", false); } });
 $("#codeFile").onchange = () => { const f = $("#codeFile").files[0]; $("#codeFile").value = ""; if (f) openCode(f); };
@@ -3258,7 +3320,7 @@ function whatsNew(force = false) {
   setTimeout(() => { card.hidden = true; }, 30000);
 }
 // a toast stays long enough to be read (about 18 characters a second, 2.4 s at least, 9 s at most); a tap puts it away
-function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), Math.max(2400, Math.min(9000, String(t).length * 55))); }
+function toast(t) { if (typeof undoHint !== "undefined" && undoHint && !/Ctrl\+Z|[Uu]ndone|[Rr]edone|cancelled/.test(t)) t += " · Ctrl+Z to undo"; if (typeof undoHint !== "undefined") undoHint = false; const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), Math.max(2400, Math.min(9000, String(t).length * 55))); }
 $("#toast").addEventListener("click", () => { clearTimeout(toastT); $("#toast").classList.remove("on"); });
 
 // ===================================================================== for the tests, and for poking at it from the console
@@ -3269,7 +3331,7 @@ window.PIDE = {
   setCode(c) { editor.setCode(c); return rebuild(); },
   toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt,
   inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
-  perfDump, gpuRuns, levelNow, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
+  perfDump, gpuRuns, levelNow, openPalette, deleteThing, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },
   rename: (from, to) => renameName(from, to, true), undoRename, stepUndo, get undoDepth() { return undoStack.length; }, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },

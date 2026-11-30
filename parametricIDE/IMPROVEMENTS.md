@@ -204,3 +204,18 @@ P9. A schedule check in the plan panel, in the spirit of DCMA's fourteen points:
 P10. Level the crews: activities that would overrun a crew's limit move to the first days it has room, as not-before
      on their lines, round after round until nothing moves (what follows moves with them by CPM); typed dates are
      reported, not moved. One Ctrl+Z puts it all back.
+
+### The interface, ten more
+U101. Undo and Redo in the code menu are greyed when there is nothing to undo, and say what they would undo.
+U102. A command's toast ends "Ctrl+Z to undo".
+U103. The help's keys are up to date: Ctrl+K, Ctrl+Z and Ctrl+Shift+Z, Ctrl+S, Ctrl+I, ?, Delete.
+U104. The PropertyManager's title carries the feature's icon.
+U105. The estimate's sections fold: click a heading.
+U106. Right-click a row in the tree: Edit, Zoom to it, Duplicate, Inspect, Rename, Show it in the code, Take it out.
+U107. Delete takes out the selected feature or component, with undo: a component with the lines that place or mate
+      it (listed first); a feature something else uses is refused, naming what uses it.
+U108. On a phone the Estimate panel takes the width of the screen.
+U109. The palette matches loosely, best first: a name's start, then its words' first letters (hft finds
+      hot-functional-test), then anywhere in it, then its letters in order.
+U110. The palette (Ctrl+K): one box for everything, components, features, viewpoints, files, names and commands
+      (> for commands only), arrows and Enter, over the page.

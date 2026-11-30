@@ -627,3 +627,13 @@ body.knowsNumbers .edhint{visibility:hidden}
 .gantt .bar.near{fill:#e8a33d}
 .gantt .diamond.milestone{fill:#5aa9e6}.gantt .diamond.milestone.critical{fill:#1e1e1e}
 .schk{margin:2px 0;font-size:12px}.schk.ok{color:#2e7d32}.schk.bad{color:#b3261e}
+#pmTitle .ic svg{width:16px;height:16px;vertical-align:-3px}
+#estimate h5{cursor:pointer}#estimate h5::after{content:" ▾";color:#aaa}#estimate h5.folded::after{content:" ▸"}#estimate .foldedaway{display:none}
+@media (max-width:600px){#estimate.vpanel{left:6px;right:6px;width:auto}}
+#palette{position:fixed;inset:0;z-index:80;background:#0005;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh}
+#palette[hidden]{display:none}
+#palette .pbox{width:min(560px,calc(100vw - 24px));background:#fbf9f5;border-radius:14px;box-shadow:0 20px 60px #0007;overflow:hidden;color:#1f1d1a}
+#palIn{width:100%;border:0;border-bottom:1px solid #e5e0d6;padding:14px 16px;font:16px var(--sans);background:none;outline:none;-webkit-user-select:text;user-select:text}
+#palList{max-height:50vh;overflow:auto}#palList .pi{display:flex;justify-content:space-between;gap:10px;padding:8px 16px;cursor:pointer;font-size:14px}#palList .pi small{color:#999;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+#palList .pi.on,#palList .pi:hover{background:#1f1d1a;color:#fff}#palList .pi.on small,#palList .pi:hover small{color:#bbb}
+#palette .phint{margin:0;padding:6px 16px;font-size:11px;color:#999;border-top:1px solid #eee}
