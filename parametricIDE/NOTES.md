@@ -251,6 +251,8 @@ written this way with its numbers and changes it on its own line; anything else 
 still writes its snippets at the cursor.
 Draw on a Face (Features tab): drag on any face and a box stands up from it as you drag (Shift-drag cuts in, Alt-drag
 draws a circle from its centre); sizes snap to 5 mm (Ctrl for any size); the PropertyManager stays open for the depth.
+Move Component (Assembly tab): drag a component across its own level, snapping to 10 mm; its set-out is written on
+release (one held by mates says so). Duplicate it (right-click): a copy beside it, set out, to drag where you like.
 
 ## Style
 

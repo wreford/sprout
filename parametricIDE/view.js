@@ -962,6 +962,12 @@ export class Viewport {
   }
   // where the pointer meets the plane of a face hit earlier, in that part's own coordinates (drawing on a face can run
   // past its edges)
+  // where the pointer meets the level plane at height y, in world coordinates (dragging a component across the site)
+  levelPoint(e, y) {
+    const r = this.renderer.domElement.getBoundingClientRect(), p = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+    this.ray.setFromCamera(p, this.eye()); const out = new THREE.Vector3();
+    return this.ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), out) ? out.toArray() : null;
+  }
   facePoint(e, h) {
     const r = this.renderer.domElement.getBoundingClientRect(), p = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     this.ray.setFromCamera(p, this.eye());

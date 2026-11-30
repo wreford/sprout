@@ -1097,6 +1097,7 @@ const CMDS = {
   ],
   assembly: [
     ["assembly", "New Assembly", c => `asm : assembly "Assembly1"\n  c1 : add ${c.P}`],
+    ["slider", "Move Component", null],
     ["insert", "Insert Component", c => `c${c.n} : add ${c.P}`],
     ["fixed", "Fixed", () => `grounded : fixed c1`],
     ["coincident", "Coincident", c => `joined-${c.n} : coincident [c1 axis, c2 axis]`],
@@ -1117,7 +1118,7 @@ function context() {
 }
 function cmdTab(name) {
   for (const b of document.querySelectorAll("#cmdTabs button")) b.classList.toggle("on", b.dataset.tab === name);
-  $("#cmdBtns").innerHTML = CMDS[name].map(([ic, label], i) => `<button data-i="${i}" title="${esc(label)}: ${MAKE[ic] && (name === "features" || ic === "insert") ? "click a face first to place it; then set it in the panel, live" : "writes the code for it below the cursor"}"><span class="ic ic-${ic}">${icon(ic)}</span><span>${esc(label)}</span></button>`).join("");
+  $("#cmdBtns").innerHTML = CMDS[name].map(([ic, label], i) => `<button data-i="${i}" title="${esc(label)}: ${MAKE[ic] && (name === "features" || ic === "insert") ? "click a face first to place it; then set it in the panel, live" : label === "Move Component" ? "drag a component in the view to move it" : ic === "rect" && name === "features" ? "drag on a face to draw a box on it" : "writes the code for it below the cursor"}"><span class="ic ic-${ic}">${icon(ic)}</span><span>${esc(label)}</span></button>`).join("");
   $("#cmdBtns").dataset.tab = name;
 }
 $("#cmdTabs").onclick = e => { const b = e.target.closest("button"); if (b) cmdTab(b.dataset.tab); };
@@ -1125,6 +1126,7 @@ $("#cmdBtns").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   const [ic, label, make] = CMDS[$("#cmdBtns").dataset.tab][+b.dataset.i];
   if (ic === "rect" && $("#cmdBtns").dataset.tab === "features") { drawMode(); return; }
+  if (label === "Move Component") { moveMode(); return; }
   if (MAKE[ic] && ($("#cmdBtns").dataset.tab === "features" || ic === "insert")) { startBuild(ic); return; }
   const c = context(), line = editor.insertAtCursor(make(c).split("\n").map(l => c.indent + l).join("\n"));
   toast(`${label}: added on line ${line}. Drag its numbers to size it.`);
@@ -1329,7 +1331,53 @@ function setFields(vals) {
   for (const [k, v] of Object.entries(vals)) { const el = document.querySelector(`#pmFields input[data-k="${k}"], #pmFields select[data-k="${k}"]`); if (el) { if (el.type === "checkbox") el.checked = v; else el.value = v; } }
   showFields(); writeBuild();
 }
-document.addEventListener("keydown", e => { if (e.key === "Escape" && drawing3d && !pm) drawMode(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && drawing3d && !pm) drawMode(false); if (e.key === "Escape" && moving3d) moveMode(false); });
+// ---- Move Component: drag a component across the site; it follows the pointer on its own level, snapping to 10 mm
+// (Ctrl for any), and its set-out is written when you let go. A component held by mates says so instead.
+let moving3d = false, mover = null;
+const setOutRe = name => new RegExp(`^(\\s+[\\w-]+\\s*:\\s*set-out\\s*\\[\\s*${name}\\s*,\\s*\\[)\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*,\\s*(-?[\\d.]+)\\s*(\\].*)$`);
+function moveMode(on = !moving3d) {
+  moving3d = on; if (on && drawing3d) drawMode(false); document.body.classList.toggle("moving3d", on);
+  const b = [...document.querySelectorAll("#cmdBtns button")].find(x => /^Move Component/.test(x.title)); if (b) b.classList.toggle("on", on);
+  toast(on ? "Drag a component to move it. Ctrl for off the 10 mm grid. Esc when done." : "Moving off");
+}
+$("#vp").addEventListener("pointerdown", e => {
+  if (!moving3d || e.button !== 0 || !model) return;
+  const h = view._hit(e), c = h && h.body.comp; if (!c) return; const cn = c.code || c.name;
+  const lines = editor.code.split("\n"), at = lines.findIndex(l => setOutRe(cn).test(l));
+  e.stopPropagation(); e.preventDefault();
+  if (at < 0) { toast(`${cn} is held by mates, not set out at a place: drag one placed with Insert Component, or change its mates`); return; }
+  try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
+  const m = setOutRe(cn).exec(lines[at]);
+  mover = { key: h.body.key, place: h.body.place, y: h.point.y, from: view.levelPoint(e, h.point.y), at, m, xyz: [+m[2], +m[3], +m[4]], d: [0, 0, 0] };
+}, true);
+$("#vp").addEventListener("pointermove", e => {
+  if (!mover) return; e.stopPropagation();
+  const q = view.levelPoint(e, mover.y); if (!q || !mover.from) return; const g = e.ctrlKey || e.metaKey ? 1 : 10;
+  mover.d = [Math.round((q[0] - mover.from[0]) / g) * g, 0, Math.round((q[2] - mover.from[2]) / g) * g];
+  view.place(mover.key, mat.mul(mat.move(mover.d), mover.place));
+}, true);
+$("#vp").addEventListener("pointerup", e => {
+  if (!mover) return; e.stopPropagation(); const mv = mover; mover = null;
+  if (!mv.d[0] && !mv.d[2]) return;
+  const lines = editor.code.split("\n"), xyz = mv.xyz.map((v, i) => r1(v + mv.d[i]));
+  lines[mv.at] = `${mv.m[1]}${xyz.join(", ")}${mv.m[5]}`;
+  editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow("moved a component");
+  toast(`Moved to ${xyz.join(", ")}`);
+}, true);
+// Duplicate: a copy of a component beside it, set out at its place moved along X by its own width and a bit
+function duplicateComp(name) {
+  const lines = editor.code.split("\n"), add = lines.findIndex(l => new RegExp(`^\\s+${name}\\s*:\\s*add\\s+([\\w-]+)`).test(l)); if (add < 0) return null;
+  const part = new RegExp(`add\\s+([\\w-]+)`).exec(lines[add])[1], b = view.bodies.find(x => x.comp && (x.comp.code || x.comp.name) === name); if (!b) return null;
+  const so = lines.map(l => setOutRe(name).exec(l)).find(Boolean), turn = so ? (/turn : (-?[\d.]+)/.exec(so[5]) || [])[1] : null;
+  const box = new THREE_BOX(b), w = Math.max(10, r1(box.x * 1.2)), base = so ? [+so[2], +so[3], +so[4]] : [b.place[12], b.place[13], b.place[14]].map(r1);
+  const a = lines.findIndex(l => /^[\w-]+\s*:\s*assembly\b/.test(l)), blk = partBlock(lines, a), copy = freeName(name.replace(/-\d+$/, ""), lines);
+  lines.splice(blk.to, 0, `  ${copy} : add ${part}`, `  ${copy}-placed : set-out [${copy}, [${r1(base[0] + w)}, ${base[1]}, ${base[2]}]${turn ? `, turn : ${turn}` : ""}]`);
+  editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); traceNow(`${copy} copied from ${name}`);
+  toast(`${copy}: a copy of ${name}, beside it. Move Component drags it where you like`); return copy;
+}
+// a body's size along X from its mesh, for spacing a copy
+function THREE_BOX(b) { const pos = b.mesh && (b.mesh.pos || b.mesh.positions); let lo = Infinity, hi = -Infinity; if (pos) for (let i = 0; i < pos.length; i += 3) { lo = Math.min(lo, pos[i]); hi = Math.max(hi, pos[i]); } this.x = isFinite(hi - lo) ? hi - lo : 100; }
 
 // ===================================================================== the walkthrough
 const tour = { i: -1, typing: null, opened: {} };
@@ -2066,6 +2114,7 @@ function menuFor(hit) {
     const axis = "xyz"[[0, 1, 2].reduce((m, i) => Math.abs(n[i]) > Math.abs(n[m]) ? i : m, 0)];
     items.push([`Cut a section through here (${axis.toUpperCase()})`, () => sectionThrough(axis, hit.point), ""]);
     if (!view.walk) items.push(["Walk from here", () => walkFrom(hit), "G"]);
+    if (b.comp && model.assembly) items.push(["Duplicate it", () => duplicateComp(b.comp.code || b.comp.name), ""]);
     items.push({ line: true }, ["Rename it…", () => renameName(who), ""], ["Copy its name", async () => { try { await navigator.clipboard.writeText(who); toast(`Copied “${who}”`); } catch (e) { prompt("Copy this:", who); } }, ""]);
     items.push(["Download it as an STL", () => { save(new Blob([toSTL([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }])], { type: "model/stl" }), fileWord(p.name) + ".stl"); toast(`${p.name} downloaded as an STL`); }, ""]);
   } else {
@@ -2640,7 +2689,7 @@ window.PIDE = {
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
-  startBuild, endBuild, pickFace, drawMode, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
+  startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },
   rename: (from, to) => renameName(from, to, true), undoRename, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },
