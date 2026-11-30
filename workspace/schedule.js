@@ -73,7 +73,7 @@ export const gstate = { zoom: "lookahead", group: true };
 // before today (on a log scale: the nearer today, the wider), the next three weeks (day by day), everything after (log)
 export function scaleOf(mode, t0, t1, ppd) {
   if (mode !== "lookahead") return { X: d => (d - t0) * ppd, W: Math.round((t1 - t0) * ppd) };
-  const main = typeof document !== "undefined" && document.querySelector("#main"), fit = main ? main.clientWidth - (main.clientWidth < 700 ? 150 : 330) : LAW, LW = Math.max(570, Math.min(1800, fit));   // the thirds fill the width there is
+  const main = typeof document !== "undefined" && document.querySelector("#main"), fit = main ? main.clientWidth - (main.clientWidth < 700 ? 120 : main.clientWidth < 1100 ? 200 : 260) - 64 : LAW, LW = Math.max(570, Math.min(1800, fit));   // the thirds fill the width there is
   const third = LW / 3, T = today, A = T + LA, lp = Math.log(1 + Math.max(1, T - t0)), lf = Math.log(1 + Math.max(1, t1 - A));
   return { W: Math.round(LW), third, X: d => d <= T ? third * (1 - Math.log(1 + Math.max(0, T - d)) / lp) : d <= A ? third + (d - T) / LA * third : 2 * third + third * Math.min(1, Math.log(1 + (d - A)) / lf) };
 }

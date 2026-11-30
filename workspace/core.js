@@ -120,7 +120,7 @@ export function setView(appId, v) { (filters[appId] = filters[appId] || {}).view
 const filters = {};   // per app: { q, status, owner, kpi }
 export function header(app, extra = "") {
   return `<header class="apphead"><div><h1>${esc(app.name)}</h1><p class="blurb">${esc(app.blurb || "")}</p></div>${extra}</header>
-    <p class="demo" role="note"><b>Demonstration only.</b> Not production software: built to show how project information connects. All data is fictional.</p>`;
+    <p class="demo" role="note"><b>Demonstration only.</b><span class="long"> Not production software: built to show how project information connects. All data is fictional.</span><span class="short"> Not production software; fictional data.</span></p>`;
 }
 export function tiles(list) {
   return `<div class="tiles">${list.map(([label, value, note, , t], i) => `<button class="tile ${t || ""}" data-kpi="${i}"><small>${esc(label)}</small><b>${esc(value)}</b>${note ? `<span>${esc(note)}</span>` : ""}</button>`).join("")}</div>`;
@@ -139,9 +139,10 @@ export function register(app, host, openId) {
   const cols = ck.map(k => app.fields.find(f => f.k === k)).filter(Boolean), tk = cols[0] && cols[0].k;
   const picker = `<details class="colpick"${F.picking ? " open" : ""}><summary class="btn">Columns</summary><div class="pop">${app.fields.filter(f => f.type !== "links" && f.k !== tk).map(f => `<label><input type="checkbox" data-col="${esc(f.k)}"${cols.some(c => c.k === f.k) ? " checked" : ""}> ${esc(f.label)}</label>`).join("")}<button class="linkish" data-act="cols-reset">As it was</button></div></details>`;
   const views = [...(app.data === "activities" ? [["gantt", "Gantt"]] : []), ["list", "List"], ...(canBoard(app) ? [["board", "Board"]] : []), ...(DATES[app.data] ? [["calendar", "Calendar"]] : [])], want = F.view || (prefs.views || {})[app.id], view = views.some(v => v[0] === want) ? want : views[0][0];
-  host.innerHTML = header(app, `<div class="headbtns"><button class="btn" data-act="csv">Export CSV</button><button class="btn main" data-act="new">New</button></div>`) + (kpis.length ? tiles(kpis.map((k, i) => [...k.slice(0, 3), null, (F.kpi === i ? "on " : "") + (k[4] || "")])) : "") +
-    (app.heat ? heatmap(all) : "") +
+  host.innerHTML = header(app, `<div class="headbtns"><button class="btn" data-act="csv">Export CSV</button><button class="btn main" data-act="new">New</button></div>`) +
     (views.length > 1 ? `<nav class="viewtabs" aria-label="Ways to see ${esc(app.name.toLowerCase())}">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}"><i aria-hidden="true">${VIEW_ICON[v]}</i>${l}<small>${VIEW_NOTE[v]}</small></button>`).join("")}</nav>` : "") +
+    (kpis.length ? tiles(kpis.map((k, i) => [...k.slice(0, 3), null, (F.kpi === i ? "on " : "") + (k[4] || "")])) : "") +
+    (app.heat ? heatmap(all) : "") +
     `<div class="toolbar"><input type="search" placeholder="Search ${esc(app.name.toLowerCase())}" value="${esc(F.q || "")}" data-f="q" aria-label="Search">
       <select data-f="status" aria-label="Status"><option value="">Any status</option>${statuses.map(s => `<option${F.status === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>
       ${owners.length ? `<select data-f="owner" aria-label="Owner"><option value="">Anyone</option>${owners.map(s => `<option${F.owner === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select>` : ""}

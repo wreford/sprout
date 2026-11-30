@@ -216,3 +216,25 @@ b.late,.late b{color:var(--bad)}
 .viewstrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}.viewstrip a{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-decoration:none;color:inherit}
 .viewstrip a:hover{border-color:var(--focus)}.viewstrip i{grid-row:span 2;font-style:normal;font-size:24px;color:var(--focus)}.viewstrip b{font:800 18px var(--head)}.viewstrip small{color:var(--mut);font-size:12px}
 @media (max-width:760px){.viewstrip{grid-template-columns:1fr 1fr}.viewtabs button{min-width:0;padding:8px 12px}.viewtabs button small{display:none}}
+/* phones: the view first. The title, one line of what it is, the views, then the numbers as a strip to swipe */
+p.demo .short{display:none}
+.kindsbox>summary{cursor:pointer;font-weight:700;font-size:13px;margin-bottom:8px;list-style:none}.kindsbox>summary::-webkit-details-marker{display:none}.kindsbox>summary::before{content:"▸ ";color:var(--mut)}.kindsbox[open]>summary::before{content:"▾ "}
+@media (min-width:761px){.kindsbox>summary{display:none}}
+@media (max-width:560px){
+  .apphead{gap:6px}.apphead h1{font-size:30px}.apphead .blurb{-webkit-line-clamp:1}.apphead .headbtns{gap:6px}.apphead .headbtns .btn{padding:6px 10px;font-size:13px}
+  p.demo{font-size:12px;padding:5px 9px;margin:6px 0 10px}p.demo .long{display:none}p.demo .short{display:inline}
+  .tiles{display:flex;overflow-x:auto;gap:8px;scroll-snap-type:x mandatory;padding-bottom:4px;scrollbar-width:none}.tiles::-webkit-scrollbar{display:none}.tiles .tile{flex:0 0 46%;scroll-snap-align:start;padding:9px 11px}.tiles .tile b{font-size:24px}
+  .viewtabs{margin:0 0 10px}.viewtabs button{font-size:14px;padding:7px 11px}
+  .toolbar{gap:6px}.toolbar input[type=search]{flex:1 1 100%}
+  .bb{display:flex;flex-direction:column}.bb .bout{order:-1}
+  .lane{flex-basis:84vw}
+  .gtools .key{display:none}
+}
+@media (min-width:561px) and (max-width:1024px){.tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.bb{grid-template-columns:260px 1fr}.reports{grid-template-columns:260px 1fr}}
+.bb>*,.bout>*,.bcompare>*{min-width:0}.bopt h2{overflow-wrap:anywhere}
+/* tablets: the header on one calm row; the Gantt's names narrower so the chart fits */
+@media (min-width:561px) and (max-width:1100px){.top .demochip,.top #reset{display:none!important}.top .searchbtn span{white-space:nowrap}.gantt2{grid-template-columns:200px 1fr}}
+@media (max-width:700px){.gantt2{grid-template-columns:120px 1fr}.gantt2 .grow{font-size:12px;padding:0 6px}}
+.top .searchbtn{white-space:nowrap}
+.gantt2 .gh.zl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box;padding:0 4px}
+@media (max-width:1100px){.gantt2 .gh.zl small{display:none}}

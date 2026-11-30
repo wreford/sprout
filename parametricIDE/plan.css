@@ -534,3 +534,5 @@ body.dark .outcome{background:#22252b;color:#eceef0}body.dark .outcome .oc.late 
 .landing .mark span{font:700 17px var(--sans);color:var(--ink2);letter-spacing:0;margin-left:6px}
 .next .sendnote{margin:0;font-size:13px;text-align:center}
 .phone .pfinish{margin:-2px 0 10px;font-size:15px;color:var(--ink2)}.phone .pfinish b{color:var(--ink)}
+/* a note's name breaks between words, never inside one (a long word is cut with … instead) */
+.wall .note b,.wall .note .t,.wall .note h4{word-break:normal;overflow-wrap:normal;hyphens:manual;overflow:hidden;text-overflow:ellipsis}
