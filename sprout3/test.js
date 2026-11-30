@@ -1,7 +1,10 @@
 // Sprout 3 tests: node test.js
 const S = require("./sprout3.js"), L = require("./live3.js"), fs = require("fs");
-let pass = 0, fail = 0;
-const ok = (name, cond) => { if (cond) pass++; else { fail++; console.log("FAIL", name); } };
+let pass = 0, fail = 0, skipped = 0;
+// SPROUT3_CORE_ONLY=1 runs the core without kernels.js (decision 96): its answers must be the same, but what only the
+// speed library gives (speed notes, fused loops, columns, spork kernels) isn't there to check, so those are skipped
+const CORE_ONLY = !!process.env.SPROUT3_CORE_ONLY, NEEDS_KERNELS = /speed note|fusion|fused|fold loop|column|spork|kernel|simd|radix|work.ahead/i;
+const ok = (name, cond) => { if (CORE_ONLY && NEEDS_KERNELS.test(name)) { skipped++; return; } if (cond) pass++; else { fail++; console.log("FAIL", name); } };
 const logs = []; S.setLog(m => logs.push(m));
 const out = []; S.setOut(s => out.push(s));
 const run = src => { out.length = 0; S.load(src).run(S.BANG); return out.slice(); };
@@ -46,10 +49,11 @@ ok("84 match only works out the answer it picks", val('match [1, [1, "one", 2, n
 { const lineOf = src => { try { S.load(src); return 0; } catch (e) { return e.line; } };
   ok("an unclosed [ is reported where it opened", lineOf("a : 1\nb : [2, 3\nc : 4\nd : [5]\ne : 6") === 2);
   ok("an unclosed ( too", lineOf("a : 1\nb : (2 + 3\nc : 4") === 2); }
-{ const sp = S.load("xs : []\nf : [p | p x > 1]\na : xs collect [p | p with [x : p x + 1]]\nb : xs keep [p | p x > 1]\nc : xs keep [p | f p]\nd : xs collect [p | p with [x : rand [0, 1]]]\ne : xs keep [p | p name = \"a\"]").speedNotes;
+// (speed notes come from kernels.js, so the core alone, SPROUT3_CORE_ONLY=1, has none to check)
+if (!process.env.SPROUT3_CORE_ONLY) { const sp = S.load("xs : []\nf : [p | p x > 1]\na : xs collect [p | p with [x : p x + 1]]\nb : xs keep [p | p x > 1]\nc : xs keep [p | f p]\nd : xs collect [p | p with [x : rand [0, 1]]]\ne : xs keep [p | p name = \"a\"]").speedNotes;
   const at = l => sp.find(n => n.line === l);
-  ok("86 speed notes: a with of number math runs over columns", at(3).fast && at(3).word === "collect" && at(4).fast && at(4).word === "keep");
-  ok("86 speed notes: say why a body runs item by item", at(5).fast && /random/.test(at(6).why) && !at(6).fast, sp.map(n => n.line + " " + n.why)); }
+  ok("86 speed notes: a with of number math runs over columns", at(3)?.fast && at(3)?.word === "collect" && at(4)?.fast && at(4)?.word === "keep");
+  ok("86 speed notes: say why a body runs item by item", at(5)?.fast && /random/.test(at(6)?.why) && !at(6)?.fast, sp.map(n => n.line + " " + n.why)); }
 // loop fusion (decision 95): a run of collect, keep, fold and length is one loop, with the same answer as the steps one by one
 { const both = src => { const a = S.format(S.load(src).field("result")); S.fastPaths(false); const b = S.format(S.load(src).field("result")); S.fastPaths(true); return [a, b]; };
   const fused = {
@@ -94,7 +98,7 @@ ok("84 match only works out the answer it picks", val('match [1, [1, "one", 2, n
   ok("87 noise: spread evenly", mean > 0.47 && mean < 0.53 && Math.min(...xs) < 0.01 && Math.max(...xs) > 0.99, mean);
   const prog = "ps : range 50 collect [n | [x : n, y : 0]]\nresult : ps collect [p | p with [y : noise [p x, 9]]]";
   const a = S.load(prog).field("result"); S.fastPaths(false); const b = S.load(prog).field("result"); S.fastPaths(true);
-  ok("87 noise runs inside a column loop, with the same results", a instanceof S.ColumnCell && S.format(a) === S.format(b) && S.load(prog).speedNotes.find(n => n.line === 2).fast); }
+  ok("87 noise runs inside a column loop, with the same results", a instanceof S.ColumnCell && S.format(a) === S.format(b) && S.load(prog).speedNotes.find(n => n.line === 2)?.fast); }
 { const both = src => { const a = S.format(S.load(src).field("result")); S.fastPaths(false); const b = S.format(S.load(src).field("result")); S.fastPaths(true); return [a, b]; };
   ok("fold loop: a sum over range", val("range 1000 fold [0, [t n | t + n]]") === "500500");
   ok("fold loop: over a list of numbers, with an outside name", S.format(S.load("k : 3\nresult : [1, 2, 3, 4] fold [0, [t n | t + (n * k)]]").field("result")) === "30");
@@ -102,7 +106,7 @@ ok("84 match only works out the answer it picks", val('match [1, [1, "one", 2, n
     const [a, b] = both(src); ok("fold loop: same answer with and without it: " + src, a === b && a !== "false"); }
   ok("fold loop: anything else still works the ordinary way", val('["a", "b"] fold ["", [t n | t .. n]]') === "ab" && val("[1, 2] fold [[], [t n | t .. [n]]]") === "[1, 2]");
   const sp = S.load("a : range 9 fold [0, [t n | t + n]]\nb : range 9 fold [0, [t n | t .. n]]").speedNotes;
-  ok("fold loop: speed notes say which folds run as a tight loop", sp.find(n => n.line === 1).fast && !sp.find(n => n.line === 2).fast && sp.every(n => n.word === "fold"), sp); }
+  ok("fold loop: speed notes say which folds run as a tight loop", sp.find(n => n.line === 1)?.fast && !sp.find(n => n.line === 2)?.fast && sp.every(n => n.word === "fold"), sp); }
 // decision 74, decided: else keeps its one rule; a branch whose answer is a test is named, and cond keeps a false answer
 { logs.length = 0;
   const c = S.load("x : 3\na : x > 0 [x < 2] else [x = 3]\nb : x > 0 [x < 2] else [false]\nc : cond [x > 0, x < 2, any, x = 3]");
@@ -110,7 +114,7 @@ ok("84 match only works out the answer it picks", val('match [1, [1, "one", 2, n
   ok("74: else still runs when the branch gives false, and cond keeps the false", c.field("a") === true && c.field("b") === false && c.field("c") === false);
   logs.length = 0; }
 // spork (decisions 47 and 91): the same answer as collect, whichever way it runs
-{ const W = S.sporkWays({}).wasm;
+if (S.sporkWays) { const W = S.sporkWays({}).wasm;
   const three = (src, xs, f) => {
     f = f || "f";
     const c = S.load(src + "\nA : [k | k spork " + f + "]\nB : [k | k collect " + f + "]"), a = c.field("A"), b = c.field("B");
@@ -643,5 +647,5 @@ ok("tail calls: f n, with n a name, runs in flat stack", S.format(S.load('down :
   ok("game: a draw that isn't a cell says what it should be", throwsWith(() => r.draw(), /draw has to be a cell/));
   ok("game: rewind and replay still work", (() => { r.rewind(0); const a = r.state.field("n"); r.replayFrom(0); return a === 1 && r.state.field("n") === 2; })());
 }
-console.log(pass + " passed, " + fail + " failed");
+console.log(pass + " passed, " + fail + " failed" + (skipped ? ", " + skipped + " skipped without kernels.js" : ""));
 process.exit(fail ? 1 : 0);
