@@ -430,8 +430,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(/earned \$[\d,]+ · SPI \d\.\d\d (behind|on plan|ahead)$/.test(ev), `earned value on a status day: ${ev.replace("━ ", "")}`);
       const release = await page.evaluate(async () => { PIDE.planDay(PIDE.schedule.first + 40, false); await new Promise(r => setTimeout(r, 100)); const t = [...document.querySelectorAll("#ganttBody .stand")].map(x => x.textContent); PIDE.planDay(PIDE.schedule.last, false); return t; });
       ok(release.some(t => /ready to release/.test(t)) && release.some(t => /held by panels-delivered/.test(t)), `IWP release, three weeks ahead: ${release.filter(t => /ready|held by/.test(t)).length} packages say whether they are ready to release or which constraint holds them`);
-      const crews = await page.evaluate(async () => { PIDE.planDay(PIDE.schedule.first + 52, false); await new Promise(r => setTimeout(r, 100)); const t = [...document.querySelectorAll("#ganttBody text")].map(x => x.textContent); PIDE.planDay(PIDE.schedule.last, false); return { bars: document.querySelectorAll("#ganttBody .crewbar").length, peak: t.find(x => /^People on site/.test(x)), today: t.find(x => / on site$/.test(x)) }; });
-      ok(crews.bars > 30 && /at most (9|1[0-9])$/.test(crews.peak) && /^\d+ on site$/.test(crews.today), `people on site, crew by crew: ${crews.peak.replace("People on site ", "")}, ${crews.today} on the day shown`);
+      const crews = await page.evaluate(async () => { PIDE.planDay(PIDE.schedule.first + 52, false); await new Promise(r => setTimeout(r, 100)); const t = [...document.querySelectorAll("#ganttBody text")].map(x => x.textContent); PIDE.planDay(PIDE.schedule.last, false); return { bars: document.querySelectorAll("#ganttBody .crewbar").length, peak: t.find(x => /^People on site/.test(x)), today: t.find(x => /^\d+ on site/.test(x)), crewNames: new Set(PIDE.schedule.rows.filter(p => p.crew).map(p => p.crew)).size }; });
+      ok(crews.bars === crews.crewNames && /at most (9|1[0-9])$/.test(crews.peak) && /^\d+ on site [a-z]/.test(crews.today), `people on site, one shape a crew (${crews.bars}): ${crews.peak.replace("People on site ", "")}, ${crews.today} on the day shown`);
       const sheet = await page.evaluate(async () => { const open = window.open; window.open = () => ({}); const html = await PIDE.iwpSheet("windows"); window.open = open; const t = html.replace(/<img[^>]*>/, ""); return { days: /10 working days/.test(t), rows: (t.match(/<tr><td>(Glazing|Ground|Upper)/g) || []).length, waits: /shell-up/.test(t), img: /<img src="data:image\/png/.test(html), undef: /undefined|NaN/.test(t), boxes: PIDE.planBoxes().length >= 0 }; });
       ok(sheet.days && sheet.rows === 5 && sheet.waits && sheet.img && !sheet.undef, `the installation work package sheet for windows: its dates, the ${sheet.rows} things it installs with quantity and cost, what it waits for, and a picture of only its work`);
       const lookAhead = await page.evaluate(async () => { PIDE.togglePlan(true); PIDE.planDay(PIDE.schedule.first + 40, false); await new Promise(r => setTimeout(r, 100)); const t = document.querySelector("#planNotes").innerText; PIDE.togglePlan(false); PIDE.toggleGantt(true); PIDE.planDay(PIDE.schedule.last, false); return t; });
@@ -1090,8 +1090,112 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const xer = PIDE.toXER(); localStorage.removeItem("pide.code.blank");
     return { rows, problems: PIDE.schedule.problems.map(p => p.text), sf: /PR_SF/.test(xer), ff: /free_float_hr_cnt/.test(xer) };
   }, 'site-calendar : calendar [[2027-03-15]]\nslab : part "Slab"\n  body : extrude [rect [100, 100], 10]\njob : assembly "Job"\n  s1 : add slab\n  g : fixed s1\n  permit-ok : permit ["building permit", 2027-03-01, passed : true]\n  dig : activity ["A", 5, after : [permit-ok]]\n  forms : activity ["A", 3, after : [dig]]\n  pour : activity ["A", 1, after : [days-after [forms, 2]], installs : [s1], due : 2027-03-12]\n  rebar : activity ["A", 2, after : [starts-with [forms, 1]]]\n  cure : activity ["A", 7, after : [pour]]\n  strip : activity ["B", 2, after : [finishes-after-start [cure]]]\n');
-  ok(cpm.rows === "dig 03-02..03-08 0/0, forms 03-09..03-11 0/0, pour 03-17..03-17 0/0, rebar 03-10..03-11 10/10, cure 03-18..03-26 0/0, strip 03-17..03-18 6/6" && cpm.problems.length === 1 && /2 working days after it is due/.test(cpm.problems[0]) && cpm.sf && cpm.ff,
-    `CPM works the dates out: ${cpm.rows} (total/free float); the holiday on 15 March is skipped; "${(cpm.problems || [])[0]}"; XER carries PR_SF and free float`);
+  ok(cpm.rows === "dig 03-02..03-08 -2/0, forms 03-09..03-11 -2/0, pour 03-17..03-17 -2/0, rebar 03-10..03-11 10/10, cure 03-18..03-26 0/0, strip 03-17..03-18 6/6" && cpm.problems.length === 1 && /2 working days after it is due/.test(cpm.problems[0]) && cpm.sf && cpm.ff,
+    `CPM works the dates out: ${cpm.rows} (total/free float: the due day missed puts pour, and what leads to it, two days below zero); the holiday on 15 March is skipped; "${(cpm.problems || [])[0]}"; XER carries PR_SF and free float`);
+  // the schedule's engine on its own (schedule.js): the calendar counted both ways with holidays and six-day weeks; a
+  // day that does not exist is not read as one; a not-before day typed past, a start-to-finish wait one day short, and
+  // a chain twenty thousand long worked backwards without running out of stack; the standing as recorded kept per day
+  const engine = await page.evaluate(async () => {
+    const s = await import("./schedule.js"), keep = [s.holidays(), s.workWeek()]; let inverse = 0;
+    for (const week of [5, 6, 7]) { const hol = []; for (let d = 20000; d < 21000; d += 3) hol.push(d); s.setHolidays(hol, week); for (let d = 19990; d < 21100; d++) if (s.workdays(d) !== s.workdays(d - 1) && s.workDayAt(s.workdays(d)) !== d) inverse++; }
+    s.setHolidays([], 5);
+    const D = s.isoDay, pk = (name, a, b, links = [], more = {}) => ({ name, area: "A", start: D(a), finish: D(b), links, after: links.map(l => l.name), due: null, notBefore: null, started: null, finished: null, line: 1, installs: [], ...more });
+    const pl = s.plan({ packages: [pk("a", "2027-03-01", "2027-03-05"), pk("b", "2027-03-08", "2027-03-12", [{ name: "a", type: "FS", lag: 0 }], { due: D("2027-03-10") }), pk("c", "2027-03-15", "2027-03-19", [{ name: "b", type: "FS", lag: 0 }], { notBefore: D("2027-03-16") }), pk("d", "2027-03-01", "2027-03-02", [{ name: "a", type: "SF", lag: 2 }])], gates: [] });
+    const chain = []; for (let i = 0; i < 20000; i++) chain.push(pk("p" + i, "2027-01-04", "2027-01-04", i ? [{ name: "p" + (i - 1), type: "SS", lag: 0 }] : []));
+    let deep = null; try { deep = s.plan({ packages: chain, gates: [] }).rows.length; } catch (e) { deep = e.message; }
+    const real = s.plan({ packages: [pk("x", "2027-03-01", "2027-03-05", [], { started: D("2027-03-01"), finished: D("2027-03-05") }), pk("y", "2027-03-08", "2027-03-12", [{ name: "x", type: "FS", lag: 0 }])], gates: [] });
+    const st = [s.standing(real, "y", D("2027-03-09"), true), s.standing(real, "y", D("2027-03-07"), true), s.standing(real, "y", D("2027-03-09"), true)];
+    s.setHolidays(...keep);
+    return { inverse, bad: s.isoDay("2027-02-30"), good: s.isoDay("2027-02-28") === D("2027-03-01") - 1, slack: pl.rows.map(r => r.name + r.slack).join(" "), kinds: pl.problems.map(p => p.kind).join(" "), sf: pl.problems.find(p => p.a === "d") ? pl.problems.find(p => p.a === "d").text : "", deep, st: st.join() };
+  });
+  ok(engine.inverse === 0 && engine.bad === null && engine.good && engine.slack === "a-2 b-2 c0 d13" && engine.kinds === "order due not-before" && /d is planned to finish Mar 2, before a starts \(Mar 1\), and 2 working days more/.test(engine.sf) && engine.deep === 20000 && engine.st === "late,not started,late",
+    `the schedule's engine: working days counted both ways on 5, 6 and 7-day weeks with holidays; 30 February is no day; float through a due day (${engine.slack}); problems: ${engine.kinds}; a 20,000-long chain worked backwards; standing as recorded the same asked twice`);
+  // P6 in and out: an XER on a ten-hour-day calendar gives lengths and waits in days, its constraints as not-before
+  // and due, and leaves out its WBS summaries; a CSV with semicolons and day-first dates, its links read from their
+  // column; the Gantt's own CSV and XER read back with their links, lengths, constraints and the calendar's holiday
+  const p6 = await page.evaluate(async () => {
+    const s = await import("./schedule.js"), g = await import("./gantt.js");
+    const xer = ["ERMHDR\t19.12", "%T\tCALENDAR", "%F\tclndr_id\tday_hr_cnt", "%R\t7\t10", "%T\tTASK", "%F\ttask_id\ttask_code\ttask_name\ttask_type\tclndr_id\ttarget_drtn_hr_cnt\ttarget_start_date\ttarget_end_date\tcstr_type\tcstr_date\tcstr_type2\tcstr_date2",
+      "%R\t1\tA100\tDig\tTT_Task\t7\t40\t2027-03-01 07:00\t2027-03-04 17:00\tCS_MSOA\t2027-03-01 07:00\tCS_MEOB\t2027-03-10 17:00", "%R\t2\tA110\tPour\tTT_Task\t7\t20\t2027-03-08 07:00\t2027-03-09 17:00\t\t\t\t", "%R\t3\tWBS1\tSummary\tTT_WBS\t7\t0\t2027-03-01 07:00\t2027-03-09 17:00\t\t\t\t",
+      "%T\tTASKPRED", "%F\ttask_pred_id\ttask_id\tpred_task_id\tpred_type\tlag_hr_cnt", "%R\t1\t2\t1\tPR_SF\t20", "%E"].join("\r\n");
+    const a = s.readXER(xer), dig = a.find(x => x.id === "A100"), pour = a.find(x => x.id === "A110");
+    const csv = s.readCSV("Activity ID;Activity Name;Start;Finish;Predecessors\nx;Roof, east;03/04/2027;25/04/2027;first SS+2 second\ny;Walls;01/04/2027;02/04/2027;A1010: FF 5d\n");
+    const D = s.isoDay, row = (name, a2, b2, links = [], more = {}) => ({ name, area: "Area\tone", start: D(a2), finish: D(b2), links, after: links.map(l => l.name), due: null, notBefore: null, started: null, finished: null, line: 1, installs: [], ...more });
+    const keep = [s.holidays(), s.workWeek()]; s.setHolidays([D("2027-03-10")], 5);
+    const pl = s.plan({ packages: [row("first", "2027-03-01", "2027-03-05", [], { notBefore: D("2027-03-01") }), row("next", "2027-03-08", "2027-03-12", [{ name: "first", type: "SS", lag: -2 }], { due: D("2027-03-15") }), row("ms", "2027-03-15", "2027-03-15", [{ name: "next", type: "FS", lag: 0 }], { milestone: true })], gates: [] });
+    const out = g.toXER(pl, "T"), csvOut = g.toCSV(pl), backX = s.readXER(out), backC = s.readCSV(csvOut); s.setHolidays(...keep);
+    return { dig: [dig.days, s.dayISO(dig.notBefore), s.dayISO(dig.due)].join(), pour: [pour.days, JSON.stringify(pour.after)].join(), count: a.length,
+      csv: csv.map(x => [x.name, s.dayISO(x.start), s.dayISO(x.finish), x.after.map(l => l.id + l.type + l.lag).join("+")].join(" ")).join(" | "),
+      calendar: /Exceptions\(\)\(\(0\|\|0\(d\|46456\)\(\)\)\)/.test(out) && /\t1\tY\tT 5-day week\t/.test(out), tabs: !/Area\tone/.test(out), cstr: /CS_MSOA\t2027-03-01 08:00/.test(out) && /CS_MEOB\t2027-03-15 16:00/.test(out),
+      backX: backX.map(x => x.id + ":" + x.days + (x.milestone ? "m" : "") + x.after.map(l => l.id + l.type + l.lag).join("")).join(" "), backC: backC.map(x => x.id + ":" + x.days + (x.milestone ? "m" : "") + x.after.map(l => l.id + l.type + l.lag).join("")).join(" "), lead: /next,.*,first SS-2$/m.test(csvOut) };
+  });
+  ok(p6.dig === "4,2027-03-01,2027-03-10" && p6.pour === '2,[{"id":"A100","type":"SF","lag":2}]' && p6.count === 2 && p6.csv === "Roof, east 2027-04-03 2027-04-25 firstSS2+secondFS0 | Walls 2027-04-01 2027-04-02 A1010FF5" && p6.calendar && p6.tabs && p6.cstr && p6.backX === "first:5 next:4firstSS-2 ms:nullmnextFS0" && p6.backC === p6.backX && p6.lead,
+    `P6 in and out: a ten-hour-day XER reads ${p6.dig} (length, not-before, due) and a start-to-finish wait of two days; a CSV with semicolons and day-first dates (${p6.csv}); the Gantt's XER carries its calendar's holiday, constraints and clean cells, and with its CSV reads back as ${p6.backX}`);
+  // matching what a file holds: by the longest name it holds in whole words; a progress update with only actual dates
+  // keeps the planned ones
+  const matched = await page.evaluate(async () => {
+    const s = await import("./schedule.js"), rows = [{ name: "r", start: 100, finish: 104, started: null, finished: null, line: 1 }, { name: "roofing", start: 110, finish: 114, started: null, finished: null, line: 2 }];
+    const m = s.matchUp({ rows }, [{ id: "X1", name: "Roofing, east", start: 120, finish: 124, started: null, finished: null }, { id: "roofing", name: "", start: null, finish: null, started: 111, finished: null }]);
+    return m.changes.map(c => `${c.name} ${c.start}-${c.finish} ${c.started}`).join("; ");
+  });
+  ok(matched === "roofing 120-124 null; roofing 110-114 111", `P6 import matching: "Roofing, east" is roofing, not a package called r; a line with only an actual start records it and keeps the plan (${matched})`);
+  // the Gantt drawn: days off from the calendar (a holiday its own colour, Saturdays worked on a six-day week), the
+  // real today line, a baseline bar that shows a slip, start-to-finish drawn to the finish, a lead written −2d, the
+  // rest faint with the critical path alone, the crews as one shape each, and month names that never run together
+  const drawn = await page.evaluate(async () => {
+    const s = await import("./schedule.js"), g = await import("./gantt.js"), D = s.isoDay;
+    const row = (name, a2, b2, links = [], more = {}) => ({ name, area: "A", start: D(a2), finish: D(b2), days: 5, slack: 0, free: 0, critical: true, links, after: links.map(l => l.name), started: null, finished: null, installs: [], ...more });
+    const rows = [row("first", "2027-03-01", "2027-03-05", [], { crew: "framers", crewSize: 3 }), row("next", "2027-03-08", "2027-03-12", [{ name: "first", type: "SF", lag: 0 }], { crew: "framers", crewSize: 2 }), row("lead", "2027-03-03", "2027-03-05", [{ name: "first", type: "SS", lag: -2 }], { critical: false, slack: 4 })];
+    const pl = { rows, gates: [], by: new Map(rows.map(r => [r.name, r])), first: D("2027-03-01"), last: D("2027-03-12"), holidays: [D("2027-03-10")], week: 6, problems: [] };
+    const c = g.chart(pl, { today: D("2027-03-04"), baseline: new Map([["next", { start: D("2027-03-05"), finish: D("2027-03-09") }]]), criticalOnly: true });
+    const wide = { ...pl, last: D("2030-03-01") }, far = g.chart(wide, { dayWidth: 1 }), months = [...far.svg.matchAll(/<text x="([\d.]+)" y="14" class="month">([^<]*)</g)].map(m => [+m[1], m[2]]);
+    let crowd = 0; for (let i = 1; i < months.length; i++) if (months[i][0] - months[i - 1][0] < months[i - 1][1].length * 6.2) crowd++;
+    const weekend = [...c.svg.matchAll(/class="weekend"/g)].length, saturdayOff = /class="weekend"[^>]*>/.test(c.svg) && c.svg.match(/<rect x="([\d.]+)" y="26" width="([\d.]+)" height="\d+" class="weekend"/);
+    return { holiday: /class="holiday"><title>A holiday on the calendar: Mar 10, 2027/.test(c.svg), now: /class="now"/.test(c.svg), base: /class="base slipped"><title>next: baseline/.test(c.svg), sf: (c.svg.match(/<path d="M[^"]*" class="link[^"]*" marker-end/g) || []).length, lead: />−2d</.test(c.svg), dim: (c.svg.match(/class="row dim"/g) || []).length, crews: (c.svg.match(/class="crewbar"/g) || []).length, sunday: saturdayOff ? Math.round(+saturdayOff[2] / 18) : 0, months: months.length, crowd, years: months.filter(m => /^20\d\d$/.test(m[1])).length };
+  });
+  ok(drawn.holiday && drawn.now && drawn.base && drawn.sf === 2 && drawn.lead && drawn.dim === 2 && drawn.crews === 1 && drawn.sunday === 1 && drawn.months > 30 && drawn.crowd === 0 && drawn.years >= 2,
+    `the Gantt drawn: a holiday marked, today's line, a slip from the baseline, start-to-finish and a lead (−2d), the rest faint on the critical path alone (${drawn.dim}), one shape for the framers, Sundays alone off on a six-day week, and ${drawn.months} month names three years out at a day a pixel, none crowded, the years named`);
+  // the Gantt from the keyboard and the wheel, its baseline, and a CPM activity dragged (later: a not-before day;
+  // longer: its new length in working days); with no schedule, the Gantt and the panel say why rather than nothing
+  const gk = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms));
+    PIDE.setCode('slab : part "Slab"\n  body : extrude [rect [100, 100], 10]\njob : assembly "Job"\n  s1 : add slab\n  start-here : permit ["permit", 2027-03-01, passed : true]\n  dig : activity ["A", 5, after : [start-here]]\n  pour : activity ["A", 2, after : [dig], installs : [s1]]\n'); await sl(500);
+    PIDE.toggleGantt(true); await sl(200); const b = document.querySelector("#ganttBody"); b.focus(); const key = k => b.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+    key("ArrowDown"); key("ArrowDown"); const on = document.querySelector("#ganttBody g.row.on"), picked = on ? on.dataset.name : "", said = document.querySelector("#ganttSay").textContent;
+    const w0 = PIDE.gantt.x(1) - PIDE.gantt.x(0); key("+"); const w1 = PIDE.gantt.x(1) - PIDE.gantt.x(0);
+    b.dispatchEvent(new WheelEvent("wheel", { deltaY: 100, ctrlKey: true, clientX: b.getBoundingClientRect().left + 500, bubbles: true, cancelable: true })); const w2 = PIDE.gantt.x(1) - PIDE.gantt.x(0);
+    key("Home"); const home = document.querySelector("#ganttSay").textContent;
+    document.querySelector("#ganttBase").click(); const kept = !!localStorage.getItem("pide.schedbase.blank");
+    const p = PIDE.schedule.by.get("pour"), moved = PIDE.moveDates("pour", p.start + 2, p.finish + 6); await sl(400);
+    const line = PIDE.code.split("\n").find(l => /^\s*pour :/.test(l)), q = PIDE.schedule.by.get("pour"), sum = document.querySelector("#ganttSum").textContent;
+    localStorage.removeItem("pide.schedbase.blank"); PIDE.toggleGantt(false);
+    PIDE.setCode('slab : part "Slab"\n  body : extrude [rect [100, 100], 10]\n'); await sl(400); PIDE.toggleGantt(true); const none = [document.querySelector("#gantt").hidden, document.querySelector("#toast").textContent];
+    localStorage.removeItem("pide.code.blank");
+    return { picked, said, zoom: [w0, w1, w2].map(v => Math.round(v * 10) / 10).join(), home, kept, moved, line, dates: [q.start - p.start, q.finish - q.start], sum, none };
+  });
+  ok(gk.picked === "dig" && /dig, A: Mar 2, 2027 to Mar 8, 2027, 5 working days/.test(gk.said) && gk.zoom === "18,25.2,21.9" && /^Mar 1, 2027: /.test(gk.home) && gk.kept && gk.moved && /\["A", 4, after : \[dig\], installs : \[s1\], not-before : 2027-03-11\]/.test(gk.line) && gk.dates.join() === "2,5" && /1 later than the baseline/.test(gk.sum) && gk.none[0] && /no schedule yet|no assembly yet/.test(gk.none[1]),
+    `the Gantt by keyboard (${gk.picked} picked, said aloud; + and Ctrl+wheel zoom ${gk.zoom} px a day), a baseline kept, an activity dragged writes "${(gk.line || "").trim()}" and the Gantt says ${(gk.sum.match(/\d+ later than the baseline/) || [""])[0]}; with no schedule: "${gk.none[1]}"`);
+  // a simple first view, the detail a click deeper: the plan panel opens on its dates, critical path and what is late,
+  // its sections each one line until opened; a plan of 160 activities opens its Gantt as four work areas, fitted to
+  // the width, and a click on an area opens its packages
+  const drill = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms)), acts = [];
+    for (let i = 0; i < 160; i++) acts.push(`  a${i} : activity ["Area ${"ABCD"[i % 4]}", 2${i >= 4 ? `, after : [a${i - 4}]` : ""}${i === 0 ? ", not-before : 2027-03-01" : ""}${i === 159 ? ", due : 2027-06-01" : ""}]`);
+    PIDE.setCode('slab : part "Slab"\n  body : extrude [rect [100, 100], 10]\njob : assembly "Job"\n  s1 : add slab\n' + acts.join("\n") + "\n"); await sl(800);
+    PIDE.togglePlan(true); PIDE.planDay(PIDE.schedule.first, false); await sl(100);
+    const sum = document.querySelector("#planSum").innerText, shut = [...document.querySelectorAll("#planNotes details")].filter(d => !d.open).map(d => d.dataset.sec).join(" "), all = document.querySelector("#planAll").open;
+    document.querySelector('#planSum [data-open="critical"]').click(); const critOpen = document.querySelector('#planNotes [data-sec="critical"]').open;
+    document.querySelector('#planNotes [data-sec="check"] summary').click(); await sl(50); PIDE.planDay(PIDE.schedule.first + 3); const checkStays = document.querySelector('#planNotes [data-sec="check"]').open;
+    PIDE.togglePlan(false); PIDE.toggleGantt(true); await sl(200);
+    const g = PIDE.gantt, rows = g.rows.map(r => r.kind).join(","), fits = g.width <= document.querySelector("#ganttBody").clientWidth + 2;
+    const area = document.querySelector('#ganttBody .pinned [data-name="area:Area B"]'), r = area.getBoundingClientRect();
+    area.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: r.left + 20, clientY: r.top + 10, pointerId: 1 })); await sl(50);
+    const opened = PIDE.gantt.rows.filter(x => x.kind === "package").length;
+    PIDE.toggleGantt(false); localStorage.removeItem("pide.code.blank");
+    return { sum, shut, all, critOpen, checkStays, rows, fits, opened };
+  });
+  ok(/STARTS|Starts/.test(drill.sum) && /\d+ critical/.test(drill.sum) && /late/.test(drill.sum) && /13 days behind/.test(drill.sum) && drill.shut === "ahead check crews" && !drill.all && drill.critOpen && drill.checkStays && drill.rows === "area,area,area,area" && drill.fits && drill.opened === 40,
+    `a simple first view: the panel opens on its dates, critical path and what is late (${drill.sum.split("\n").filter(Boolean).slice(-1)[0]}), its sections one line each until opened (and kept open day to day); 160 activities open as ${drill.rows.split(",").length} work areas fitted to the screen, one click opening an area's ${drill.opened}`);
   // one engine for time, cost and risk (P6 + HardDollar/Cleopatra + ARM): a crew's labour is its size × hours × the
   // days CPM gives it, at the crew's rate; the forecast costs each run it schedules, a risk firing once for both
   const joint = await page.evaluate(async code => {

@@ -29,7 +29,7 @@ import * as CU from "./custom.js";
 import { evaluate as judgeRequirements, summary as reqSummary, authorityOf, fmt as reqFmt } from "./requirements.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
-import { crewLoad, levelCrews, plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy, workdays } from "./schedule.js";
+import { crewLoad, levelCrews, plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy, workdays, workDayAt, forecastInput } from "./schedule.js";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -683,7 +683,8 @@ function progressOf(p, day, real) {
 }
 // the colours of the work areas: a summer palette (blue water, coral, sun yellow, mint, lilac, orange)
 const AREA_COLOURS = ["#2f8fd8", "#ef7f73", "#f2c14e", "#3fb8a6", "#9b82d6", "#f29a52", "#5aa9e6", "#e86f9a"];
-function areaColour(area) { const areas = [...new Set(sched.rows.map(r => r.area))]; return AREA_COLOURS[Math.max(0, areas.indexOf(area)) % AREA_COLOURS.length]; }
+// (the areas listed once a schedule: every bar and every box asks)
+function areaColour(area) { if (areaColour.for !== sched) { areaColour.for = sched; areaColour.areas = new Map([...new Set(sched.rows.map(r => r.area))].map((a, i) => [a, i])); } return AREA_COLOURS[(areaColour.areas.get(area) ?? 0) % AREA_COLOURS.length]; }
 function planApply() {
   planHidden.clear(); planGhost.clear();
   const on = sched && (!$("#plan").hidden || !$("#gantt").hidden), boxes = on && planAt.look !== "parts" && !planAt.critical, shown = [];   // the critical path alone shows the parts
@@ -747,17 +748,37 @@ function planPanel() {
   const w = workNow(), critRows = sched.rows.filter(p => p.critical).sort((a, b) => a.start - b.start), crit = critRows.map(p => p.name), chain = critRows.every((p, i) => !i || p.after.includes(critRows[i - 1].name));
   // the morning question (ACE): which open constraints, cleared today, release the most work
   const kindWord = { engineering: "engineering package", procurement: "procurement package", permit: "permit", access: "access", constraint: "constraint" };
-  const clear = morning(sched, planAt.day), clearHtml = clear.length ? `<h5>Clear first</h5>` + clear.map(c => `<div class="clear" data-line="${c.line}"><b>${esc(c.name)}</b> <span class="muted">${esc(kindWord[c.kind] || c.kind)}${c.late ? ", late" : ""} · due ${dayText(c.by, false)}</span><br>${c.days ? `releases ${c.days} working day${c.days === 1 ? "" : "s"} of work (${c.packages.map(esc).join(", ")})` : "releases nothing alone"}${c.partner ? `${c.days ? "; " : ": "}with ${esc(c.partner.other)}, ${c.partner.days} more` : ""}</div>`).join("") : "";
+  const clear = morning(sched, planAt.day), clearHtml = clear.length ? sec("clear", "Clear first", `${esc(clear[0].name)} releases the most${clear[0].days ? ` (${clear[0].days} working days)` : ""}`, clear.map(c => `<div class="clear" data-line="${c.line}"><b>${esc(c.name)}</b> <span class="muted">${esc(kindWord[c.kind] || c.kind)}${c.late ? ", late" : ""} · due ${dayText(c.by, false)}</span><br>${c.days ? `releases ${c.days} working day${c.days === 1 ? "" : "s"} of work (${c.packages.map(esc).join(", ")})` : "releases nothing alone"}${c.partner ? `${c.days ? "; " : ": "}with ${esc(c.partner.other)}, ${c.partner.days} more` : ""}</div>`).join("")) : "";
   // the three-week look-ahead (AWP): the packages due to start, ready or held, and the share that are constraint-free
   const heldNow = heldBy(sched, planAt.day), ahead = sched.rows.filter(p => p.start >= planAt.day && p.start - planAt.day <= 21 && !(p.started !== null && p.started <= planAt.day));
   const readyN = ahead.filter(p => !(heldNow.get(p.name) || new Set()).size).length;
-  const aheadHtml = ahead.length ? `<h5>Next three weeks</h5><p class="muted">${readyN} of ${ahead.length} ready to release (${Math.round(readyN / ahead.length * 100)}% constraint-free)</p>` + ahead.map(p => { const h = heldNow.get(p.name) || new Set(); return `<div class="ahead ${h.size ? "held" : "ready"}" data-line="${p.line}"><b>${esc(p.name)}</b> <span class="muted">${dayText(p.start, false)}${p.crew ? " · " + esc(p.crew) : ""}</span><br>${h.size ? "held by " + [...h].map(esc).join(", ") : "ready to release"}</div>`; }).join("") : "";
-  $("#planNotes").innerHTML = aheadHtml + clearHtml + `<h5>Critical path</h5><p>${crit.map(esc).join(chain ? " → " : ", ") || "none"} <span class="muted">(underlined above; no slack)</span></p><p><button id="planCritical" class="${planAt.critical ? "on" : ""}" aria-pressed="${planAt.critical}">${planAt.critical ? "Back to the day" : "Show it on the model"}</button></p>` +
-    (sched.problems.length ? `<h5>Out of order</h5>` + sched.problems.map(x => `<p>! ${esc(x.text)}</p>`).join("") + (sched.problems.some(x => x.kind === "crew") ? `<button class="btn2" id="planLevel">Level the crews</button>` : "") : "") +
-    (sched.checks ? `<h5>Schedule check</h5>` + sched.checks.map(c => `<p class="schk ${c.ok ? "ok" : "bad"}" title="${esc(c.what)}${c.items && c.items.length ? ": " + esc(c.items.join(", ")) : ""}">${c.ok ? "✓" : "!"} ${esc(c.name)}: ${c.count}${c.share ? ` (${Math.round(c.share * 100)}%)` : ""}</p>`).join("") : "") +
-    `<h5>Crews in the same place</h5>` + (w.found.length ? w.found.map((x, i) => `<div class="clash${planAt.shown === "x" + i ? " on" : ""}" data-clash="${i}"><b>${esc(x.a)} ✕ ${esc(x.b)}</b> · ${x.days} day${x.days === 1 ? "" : "s"} from ${dayText(x.from, false)} · ${Math.round(x.share * 100)}% of the smaller workspace${x.sameArea ? "" : " · different areas"}</div>`).join("") : "") +
-    `<p class="muted">${w.compared} pair${w.compared === 1 ? "" : "s"} planned for the same days compared: ${w.found.length ? w.found.length + " share a workspace" : "none share a workspace"}.${w.unplaced ? ` ${w.unplaced} package${w.unplaced === 1 ? " installs" : "s install"} nothing, so ${w.unplaced === 1 ? "it was" : "they were"} not checked.` : ""}</p>`;
+  // what holds the work about to start, named in the section's own line so it reads without opening it
+  const holders = [...new Set(ahead.flatMap(p => [...(heldNow.get(p.name) || [])]))];
+  const aheadHtml = ahead.length ? sec("ahead", "Next three weeks", `${readyN} of ${ahead.length} ready to release (${Math.round(readyN / ahead.length * 100)}% constraint-free)${holders.length ? `; held by ${holders.slice(0, 3).map(esc).join(", ")}${holders.length > 3 ? ` and ${holders.length - 3} more` : ""}` : ""}`, ahead.map(p => { const h = heldNow.get(p.name) || new Set(); return `<div class="ahead ${h.size ? "held" : "ready"}" data-line="${p.line}"><b>${esc(p.name)}</b> <span class="muted">${dayText(p.start, false)}${p.crew ? " · " + esc(p.crew) : ""}</span><br>${h.size ? "held by " + [...h].map(esc).join(", ") : "ready to release"}</div>`; }).join("")) : "";
+  const crewWord = sched.problems.filter(x => x.kind === "crew").length, orderN = sched.problems.length - crewWord, checksBad = sched.checks ? sched.checks.filter(c => !c.ok).length : 0;
+  $("#planNotes").innerHTML = aheadHtml + clearHtml + sec("critical", "Critical path", `${crit.length} package${crit.length === 1 ? "" : "s"} with no slack`, `<p>${crit.map(esc).join(chain ? " → " : ", ") || "none"} <span class="muted">(underlined in the list; no slack)</span></p><p><button id="planCritical" class="${planAt.critical ? "on" : ""}" aria-pressed="${planAt.critical}">${planAt.critical ? "Back to the day" : "Show it on the model"}</button></p>`) +
+    (sched.problems.length ? sec("order", "Out of order", `${orderN ? `${orderN} in the dates` : ""}${orderN && crewWord ? ", " : ""}${crewWord ? `${crewWord} crew${crewWord === 1 ? "" : "s"} over their limit` : ""}`, sched.problems.map(x => `<p class="prob"${x.line ? ` data-line="${x.line}" title="Go to its line"` : ""}>! ${esc(x.text)}</p>`).join("") + (sched.problems.some(x => x.kind === "crew") ? `<button class="btn2" id="planLevel">Level the crews</button>` : "")) : "") +
+    (sched.checks ? sec("check", "Schedule check", checksBad ? `${checksBad} of ${sched.checks.length} to look at` : `all ${sched.checks.length} fine`, sched.checks.map(c => `<p class="schk ${c.ok ? "ok" : "bad"}" title="${esc(c.what)}${c.items && c.items.length ? ": " + esc(c.items.join(", ")) : ""}">${c.ok ? "✓" : "!"} ${esc(c.name)}: ${c.count}${c.share ? ` (${Math.round(c.share * 100)}%)` : ""}</p>`).join("")) : "") +
+    sec("crews", "Crews in the same place", w.found.length ? `${w.found.length} pair${w.found.length === 1 ? "" : "s"} share a workspace` : "none", (w.found.length ? w.found.map((x, i) => `<div class="clash${planAt.shown === "x" + i ? " on" : ""}" data-clash="${i}"><b>${esc(x.a)} ✕ ${esc(x.b)}</b> · ${x.days} day${x.days === 1 ? "" : "s"} from ${dayText(x.from, false)} · ${Math.round(x.share * 100)}% of the smaller workspace${x.sameArea ? "" : " · different areas"}</div>`).join("") : "") +
+    `<p class="muted">${w.compared} pair${w.compared === 1 ? "" : "s"} planned for the same days compared: ${w.found.length ? w.found.length + " share a workspace" : "none share a workspace"}.${w.unplaced ? ` ${w.unplaced} package${w.unplaced === 1 ? " installs" : "s install"} nothing, so ${w.unplaced === 1 ? "it was" : "they were"} not checked.` : ""}</p>`);
+  // the first view: the few dates that matter, the critical path and what is late (the furthest behind first), each a
+  // click from its detail
+  const late = sched.rows.filter((p, i) => p.slack < 0 || stand[i] === "late").sort((a, b) => Math.min(0, a.slack) - Math.min(0, b.slack)), lateGates = sched.gates.filter(g => standing(sched, g.name, planAt.day, planAt.real) === "late");
+  const years = new Date(sched.first * 864e5).getUTCFullYear() !== new Date(sched.last * 864e5).getUTCFullYear(), f = sched.forecast;
+  $("#planSum").innerHTML = `<div class="psum"><p class="pdates"><span><small>Starts</small><b>${dayText(sched.first, years)}</b></span><span><small>Finishes</small><b>${dayText(sched.last)}</b></span>${f ? `<span title="Four in five of the forecast's runs finish by then"><small>P80</small><b>${dayText(f.p80)}</b></span>` : ""}<span><small>Working days</small><b>${sched.workingDays}</b></span></p>` +
+    `<p><button class="chip" data-open="critical">${crit.length} critical</button>${late.length || lateGates.length ? `<button class="chip bad" data-open="late">${late.length + lateGates.length} late</button>` : `<span class="chip ok">nothing late</span>`}${sched.problems.length ? `<button class="chip bad" data-open="order">${sched.problems.length} out of order</button>` : ""}${w.found.length ? `<button class="chip" data-open="crews">${w.found.length} crews in one place</button>` : ""}</p>` +
+    (late.length || lateGates.length ? `<p class="plate" id="planLate">${[...lateGates.map(g => `<a data-line="${g.line}">${esc(g.name)}</a> <span class="muted">due ${dayText(g.by, false)}</span>`), ...late.slice(0, 5).map(p => `<a data-name="${esc(p.name)}">${esc(p.name)}</a> <span class="muted">${p.slack < 0 ? `${-p.slack} day${p.slack === -1 ? "" : "s"} behind` : "late on this day"}</span>`)].join(" · ")}${late.length > 5 ? ` <span class="muted">and ${late.length - 5} more</span>` : ""}</p>` : "") + `</div>`;
+  $("#planAllN").textContent = `${sched.rows.length} package${sched.rows.length === 1 ? "" : "s"}${sched.gates.length ? ` and ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"}` : ""}`;
 }
+// a section of the panel: its line always shown (what it holds, in a few words), the detail one click deeper; each
+// stays open or shut as it was left, as the panel is drawn again day by day. Shut at first but for the critical path
+// and anything out of order.
+const PLAN_OPEN = { critical: true, order: true };
+function sec(id, title, line, body) {
+  const open = id in planPanel.open ? planPanel.open[id] : !!PLAN_OPEN[id];
+  return `<details class="psec" data-sec="${id}"${open ? " open" : ""}><summary>${esc(title)} <span class="muted">${line}</span></summary>${body}</details>`;
+}
+planPanel.open = {};
 function planShow(what) {
   planAt.shown = planAt.shown === what ? "" : what; const w = workNow();
   if (!planAt.shown) view.showBoxes(null);
@@ -766,7 +787,7 @@ function planShow(what) {
   planPanel();
 }
 function togglePlan(open = $("#plan").hidden) {
-  if (open && !sched) return;
+  if (open && !sched) { toast("The schedule panel needs a schedule: give the assembly a package or an activity"); return; }
   if (open) { toggleLook(false); toggleInspect(false, false); if (playing) playMode(false); }
   else { clearInterval(planAt.timer); planAt.timer = 0; planAt.shown = ""; planAt.critical = false; view.showBoxes(null); }
   $("#plan").hidden = !open; $("#vPlan").setAttribute("aria-expanded", open); $("#viewPane").classList.toggle("planning", open); planApply(); if (open) planPanel(); inset();
@@ -774,7 +795,10 @@ function togglePlan(open = $("#plan").hidden) {
 function planPlay() {
   if (planAt.timer) { clearInterval(planAt.timer); planAt.timer = 0; planPanel(); return; }
   if (planAt.day >= sched.last) planAt.day = sched.first;
-  planAt.timer = setInterval(() => { if (!sched || planAt.day >= sched.last) { clearInterval(planAt.timer); planAt.timer = 0; } else planAt.day++; planApply(); planPanel(); }, Math.max(40, 6000 / sched.days));
+  // a tick moves on a working day (days off pass over: nothing is built on them), or several at once on a long plan,
+  // so a run through takes ten seconds or so whatever its length, and a plan of years is not a minute of redraws
+  const step = Math.max(1, Math.round(sched.workingDays / 250)), every = Math.max(40, 10000 / Math.max(1, sched.workingDays / step));
+  planAt.timer = setInterval(() => { if (!sched || planAt.day >= sched.last) { clearInterval(planAt.timer); planAt.timer = 0; } else planAt.day = Math.min(sched.last, Math.max(planAt.day + 1, workDayAt(workdays(planAt.day) + step))); planApply(); planPanel(); }, every);
   planPanel();
 }
 // dates read from a P6 file are written into the code, on each matching package's own line
@@ -870,7 +894,9 @@ async function perfDump({ heavy = true, save: saveIt = true } = {}) {
 let fmc = null, fmcNext = 1; const fmcWaiting = new Map();
 function inWorker(kind, input, runs, seed, extra = null) {
   if (!fmc) { fmc = new Worker("./fmc-worker.js", { type: "module" }); fmc.onmessage = ({ data }) => { const w = fmcWaiting.get(data.id); fmcWaiting.delete(data.id); if (w) data.error ? w.no(new Error(data.error)) : w.ok(data.result); }; }
-  const id = fmcNext++; return new Promise((ok, no) => { fmcWaiting.set(id, { ok, no }); fmc.postMessage({ id, kind, input, runs, seed, extra }); });
+  // a worker that cannot start (or dies) fails what waits on it, so a forecast is never left pending for good
+  if (!fmc.onerror) fmc.onerror = e => { e.preventDefault && e.preventDefault(); const why = new Error(e.message || "the forecast's worker stopped"); for (const w of fmcWaiting.values()) w.no(why); fmcWaiting.clear(); fmc = null; };
+  const id = fmcNext++; return new Promise((ok, no) => { fmcWaiting.set(id, { ok, no }); try { fmc.postMessage({ id, kind, input, runs, seed, extra }); } catch (e) { fmcWaiting.delete(id); no(e); } });
 }
 const BIG = location.protocol === "file:" ? Infinity : 300;   // packages (or estimate lines) past which the dice are thrown in the worker (not from a file: browsers won't start a worker from one)
 // ---- the estimate: priced parts measured off the model, then allowances and markups. The panel lists every line,
@@ -1008,7 +1034,7 @@ document.addEventListener("click", e => { if (e.target.id === "planLevel") level
 $("#costRisks").onclick = e => { const r = e.target.closest("[data-line]"); if (r && +r.dataset.line) editor.goLine(+r.dataset.line); };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
 // P4 Today: the plan on today's date (or its nearer end); P7 a three-week look-ahead from the day shown, as a CSV
-$("#ganttToday").onclick = () => { if (!sched) return; const t = Math.floor(Date.now() / 864e5); planAt.day = Math.max(sched.first, Math.min(sched.last, t)); planApply(); planPanel(); toast(t < sched.first ? "Today is before the plan starts: showing its first day" : t > sched.last ? "Today is after the plan ends: showing its last day" : `Today, ${dayText(t)}`); };
+$("#ganttToday").onclick = () => { if (!sched) return; const t = Math.floor(Date.now() / 864e5); planAt.day = Math.max(sched.first, Math.min(sched.last, t)); planApply(); planPanel(); ganttShow(planAt.day); toast(t < sched.first ? "Today is before the plan starts: showing its first day" : t > sched.last ? "Today is after the plan ends: showing its last day" : `Today, ${dayText(t)}`); };
 $("#ganttAhead").onclick = () => { if (!sched) return; const from = planAt.day, to = from + 21, q = v => /[",]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
   const rows = sched.rows.filter(p => p.start <= to && p.finish >= from).sort((a, b) => a.start - b.start), held = heldBy(sched, from);
   const csv = ["Activity,Area,Start,Finish,Working days,Float,Crew,Crew size,Held by", ...rows.map(p => [p.name, p.area, dayISO(p.start), dayISO(p.finish), p.days, p.slack, p.crew || "", p.crew ? p.crewSize : "", [...(held.get(p.name) || [])].join(" ")].map(q).join(","))].join("\n") + "\n";
@@ -1031,12 +1057,35 @@ function withDates(line, start, finish) {
   return line.slice(0, m.index) + m[1] + dayISO(start) + m[3] + dayISO(finish) + line.slice(m.index + m[0].length);
 }
 
+// an activity whose dates CPM works out has no dates on its line: moving it later writes a not-before day (or moves the
+// one it has), and stretching it writes its new length in working days. Earlier than what it follows allows, CPM keeps
+// it where it is; the line says only what was asked.
+function withLength(line, p, start, finish) {
+  let out = line;
+  const days = Math.max(1, workdays(finish) - workdays(start - 1)), was = Math.max(1, workdays(p.finish) - workdays(p.start - 1));
+  if (days !== was && !p.milestone) {
+    const named = /(\bdays : )(\d+(?:\.\d+)?)/, given = /(activity \[\s*(?:"(?:[^"\\]|\\.)*"|[\w-]+)\s*,\s*)(\d+(?:\.\d+)?)(?=\s*[,\]])/;
+    if (named.test(out)) out = out.replace(named, (m, a) => a + days); else if (given.test(out)) out = out.replace(given, (m, a) => a + days); else return null;
+  }
+  if (start !== p.start) {
+    const nb = /(\bnot-before : )(\d{4}-\d{2}-\d{2})/;
+    if (nb.test(out)) out = out.replace(nb, (m, a) => a + dayISO(start));
+    else if (start > p.start) { const end = /\]\s*(--.*)?$/; if (!end.test(out)) return null; out = out.replace(end, (m, note) => `, not-before : ${dayISO(start)}]${note ? "   " + note : ""}`); }
+  }
+  return out;
+}
+
 // ---- the Gantt chart: the packages in build order on a calendar, under the model. Drag a bar to move a package,
 // drag its right end to make it longer or shorter: the dates are written into the code. Click the calendar to see
 // the model on that day. Exports for Primavera P6 (XER) and as a CSV with P6's columns.
 const gantt = { dayWidth: 18, drag: null, last: null };
 // what each package costs: the priced components it installs (the estimate's markups are not spread)
+// worked out once a schedule (the Gantt asks on every redraw, every scroll and every day played), anew on each build
 function packageCosts() {
+  if (sched && packageCosts.for === sched) return packageCosts.last;
+  const out = packageCostsNow(); packageCosts.for = sched; packageCosts.last = out; return out;
+}
+function packageCostsNow() {
   const costs = new Map(); if (!sched || !(model.parts.some(p => p.price) || sched.rows.some(p => workOf(model, p)))) return costs; const byName = new Map(model.assembly.comps.map(c => [c.name, c]));
   // and what each installs that has no price, so a package's cost is never shown as whole when it is not
   costs.unpriced = new Map();
@@ -1050,24 +1099,31 @@ function drawGantt() {
   if (!sched.forecast && !sched.forecastPending) {
     const fe = hasPrices() ? estimateOf(model) : null;   // time and cost in the same runs
     if (sched.rows.length <= BIG) sched.forecast = forecast(sched, 5000, 1, fe);
-    else { const s = sched; s.forecastPending = true; inWorker("forecast", s, 5000, 1, fe).then(f => { s.forecast = f; s.forecastPending = false; if (s === sched) drawGantt(); }, e => { s.forecastPending = false; toast("The forecast could not be worked out: " + e.message); }); }
+    else { const s = sched; s.forecastPending = true; inWorker("forecast", forecastInput(s), 5000, 1, fe).then(f => { s.forecast = f; s.forecastPending = false; if (s === sched) drawGantt(); }, e => { s.forecastPending = false; toast("The forecast could not be worked out: " + e.message); }); }
   }
   // earned value on a day: each package's budget times how far it has got, as recorded
-  const earned = costs.size ? d => sched.rows.reduce((s, p) => s + (costs.get(p.name) || 0) * progressOf(p, d, true), 0) : null;
+  // (kept a day at a time for this schedule: the curve asks every day up to the one shown, on every redraw)
+  const earnedOn = sched.earnedOn || (sched.earnedOn = new Map());
+  const earned = costs.size ? d => { if (!earnedOn.has(d)) earnedOn.set(d, sched.rows.reduce((s, p) => s + (costs.get(p.name) || 0) * progressOf(p, d, true), 0)); return earnedOn.get(d); } : null;
   // AWP: a package not yet started is ready to release to the field when no open constraint holds it
   const held = heldBy(sched, planAt.day);
   // only the rows on screen, with a margin either side: redrawn as the chart scrolls past them
   const scroller = $("#ganttBody"), first = Math.max(0, Math.floor((scroller.scrollTop - GANTT_HEAD) / GANTT_ROW) - 30), view = [first, first + Math.ceil((scroller.clientHeight || 400) / GANTT_ROW) + 60];
   gantt.view = view;
-  const g = ganttChart(sched, { view, colourOf: areaColour, earned, forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 128 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); if (s !== "not started" && s !== "held") return s; const p = sched.by.get(name); if (!p || p.start - planAt.day > 21) return ""; const h = held.get(name); return h && h.size ? `held by ${[...h].join(", ")}` : "ready to release"; } });   // the three-week look-ahead
+  const baseline = ganttBaseline();
+  const g = ganttChart(sched, { view, today: Math.floor(Date.now() / 864e5), baseline, criticalOnly: planAt.critical, folded: gantt.folded, colourOf: areaColour, earned, forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: ganttTable(), real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); if (s !== "not started" && s !== "held") return s; const p = sched.by.get(name); if (!p || p.start - planAt.day > 21) return ""; const h = held.get(name); return h && h.size ? `held by ${[...h].join(", ")}` : "ready to release"; } });   // the three-week look-ahead
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
-  const crit = sched.rows.filter(p => p.critical).length;
-  $("#ganttSum").title = ""; $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical (${sched.workingDays} working days end to end)${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}`; $("#ganttSum").title = $("#ganttSum").textContent;
-  for (const b of document.querySelectorAll("#ganttReal button")) b.classList.toggle("on", (b.dataset.r === "1") === planAt.real);
+  const crit = sched.rows.filter(p => p.critical).length, late = sched.rows.filter(p => p.slack < 0).length, years = new Date(sched.first * 864e5).getUTCFullYear() !== new Date(sched.last * 864e5).getUTCFullYear();
+  // against the baseline: how many now finish later than it had them
+  const slipped = baseline ? sched.rows.filter(p => baseline.has(p.name) && p.finish > baseline.get(p.name).finish).length : 0;
+  $("#ganttSum").title = ""; $("#ganttSum").textContent = `${sched.rows.length} package${sched.rows.length === 1 ? "" : "s"} · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, years)} to ${dayText(sched.last)} · ${crit} critical (${sched.workingDays} working days end to end)${late ? ` · ${late} behind (negative float)` : ""}${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}${baseline ? ` · ${slipped ? `${slipped} later than the baseline` : "on the baseline"}` : ""}`; $("#ganttSum").title = $("#ganttSum").textContent;
+  for (const b of document.querySelectorAll("#ganttReal button")) { b.classList.toggle("on", (b.dataset.r === "1") === planAt.real); b.setAttribute("aria-pressed", (b.dataset.r === "1") === planAt.real); }
+  for (const x of $("#ganttLook").children) x.setAttribute("aria-pressed", x.classList.contains("on"));
+  $("#ganttBase").classList.toggle("on", !!baseline); $("#ganttBase").setAttribute("aria-pressed", !!baseline);
   $("#ganttPlay").textContent = planAt.timer ? "❚❚" : "▶";
   // while the days run, keep the day in sight
-  if (planAt.timer) { const body = $("#ganttBody"), px = g.x(planAt.day), table = phone() ? 170 : 360; if (px - body.scrollLeft > body.clientWidth - 60 || px - body.scrollLeft < table) { body.scrollLeft = Math.max(0, px - table - 40); pinGantt(); } }
+  if (planAt.timer) { const body = $("#ganttBody"), px = g.x(planAt.day), table = ganttTable(); if (px - body.scrollLeft > body.clientWidth - 60 || px - body.scrollLeft < table) { body.scrollLeft = Math.max(0, px - table - 40); pinGantt(); } }
 }
 function pinGantt() { const p = $("#ganttBody .pinned"); if (p) p.setAttribute("transform", `translate(${$("#ganttBody").scrollLeft},0)`); }
 $("#ganttBody").addEventListener("scroll", () => {
@@ -1076,27 +1132,81 @@ $("#ganttBody").addEventListener("scroll", () => {
   const b = $("#ganttBody"), top = Math.floor((b.scrollTop - GANTT_HEAD) / GANTT_ROW), bottom = top + Math.ceil(b.clientHeight / GANTT_ROW);
   if (gantt.view && (top < gantt.view[0] || bottom > gantt.view[1]) && !gantt.frame) gantt.frame = requestAnimationFrame(() => { gantt.frame = 0; drawGantt(); });
 }, { passive: true });
+// a big plan opens as its work areas, each folded to one summary bar: the shape of the job first, its packages a click
+// deeper (By area off shows them all). A smaller one opens as it always has, every package in build order.
+const GANTT_FOLD = 150;
+function ganttFold(area) { if (!gantt.folded) gantt.folded = new Set(); gantt.folded.has(area) ? gantt.folded.delete(area) : gantt.folded.add(area); drawGantt(); }
+function ganttFirstView() {
+  const big = sched.rows.length > GANTT_FOLD, key = doc.id + (big ? ":big" : "");   // again when a model grows past it
+  if (gantt.firstFor === key) return false; gantt.firstFor = key; gantt.grouped = big; gantt.folded = big ? new Set(sched.rows.map(p => p.area)) : null;
+  $("#ganttGroup").setAttribute("aria-pressed", big); $("#ganttGroup").classList.toggle("on", big); return true;
+}
 function toggleGantt(open = $("#gantt").hidden) {
-  if (open && !sched) return;
+  if (open && !sched) { toast(model && model.assembly ? "This model has no schedule yet: give its assembly a package or an activity (activity [\"Area\", 5, after : [...]])" : "The Gantt shows an assembly's schedule: this model has no assembly yet"); return; }
   if (!open && $("#plan").hidden) { clearInterval(planAt.timer); planAt.timer = 0; planAt.shown = ""; planAt.critical = false; view.showBoxes(null); }
   $("#gantt").hidden = !open; $("#viewPane").classList.toggle("gantting", open); $("#vGantt") && $("#vGantt").setAttribute("aria-pressed", open);
-  planApply(); if (open) { drawGantt(); const g = gantt.last; if (g) { $("#ganttBody").scrollLeft = Math.max(0, g.x(sched.first) - (phone() ? 170 : 360) - 2 * gantt.dayWidth); pinGantt(); } }
+  planApply(); if (open) { const first = ganttFirstView(); drawGantt(); const g = gantt.last; if (g) { $("#ganttBody").scrollLeft = Math.max(0, g.x(sched.first) - ganttTable() - 2 * gantt.dayWidth); pinGantt(); } if (first && gantt.grouped) ganttZoom(0); }
   view.resize();
 }
+// the width of the Gantt's table on the left: the chart is drawn with it, and a click right of it is on the calendar
+function ganttTable() { return phone() ? 128 : 360; }
 function ganttDay(day) { planAt.day = Math.max(sched.first, Math.min(sched.last, day)); planApply(); planPanel(); }
+// scroll the Gantt so a day (and, given one, a row) is in sight, leaving it where it is when it already is
+function ganttShow(day, row = -1) {
+  const body = $("#ganttBody"), g = gantt.last; if (!g || $("#gantt").hidden) return;
+  if (day !== null) { const px = g.x(day), table = ganttTable(); if (px - body.scrollLeft > body.clientWidth - 60 || px - body.scrollLeft < table + 10) body.scrollLeft = Math.max(0, px - table - Math.min(120, (body.clientWidth - table) / 3)); }
+  if (row >= 0) { const top = GANTT_HEAD + row * GANTT_ROW; if (top < body.scrollTop + GANTT_HEAD) body.scrollTop = top - GANTT_HEAD; else if (top + GANTT_ROW > body.scrollTop + body.clientHeight) body.scrollTop = top + GANTT_ROW - body.clientHeight + 4; }
+  pinGantt();
+}
+// zoom about a point (the middle of the calendar, or the pointer), so the day under it stays under it; down to a day
+// a pixel, so years of work fit on one screen
+function ganttZoom(factor, at = null) {
+  const body = $("#ganttBody"), table = ganttTable(), g = gantt.last; if (!g || !sched) return;
+  const px = at ?? table + (body.clientWidth - table) / 2, day = (body.scrollLeft + px - table) / gantt.dayWidth + g.from;
+  const fit = Math.max(1, (body.clientWidth - table - 16) / Math.max(1, (g.width - table) / gantt.dayWidth));
+  gantt.dayWidth = factor === 0 ? fit : Math.max(Math.min(1, fit), Math.min(48, gantt.dayWidth * factor));
+  drawGantt(); body.scrollLeft = factor === 0 ? 0 : Math.max(0, (day - gantt.last.from) * gantt.dayWidth + table - px); pinGantt();
+  if (gantt.view) drawGantt();   // the rows in sight may have changed with the scroll
+}
+$("#ganttBody").addEventListener("wheel", e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); ganttZoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - $("#ganttBody").getBoundingClientRect().left); }, { passive: false });
+// the keyboard on the Gantt: up and down go from package to package (its workspace shown, as a click does), left and
+// right move the day shown (Shift: a week), Home and End the plan's first and last day, + and − zoom, 0 fits it all,
+// T is today, Space plays the days, Enter goes to the package's line; each move said aloud for a screen reader
+$("#ganttBody").addEventListener("keydown", e => {
+  if (!sched || e.ctrlKey || e.metaKey || e.altKey) return; const g = gantt.last; if (!g) return;
+  const rows = g.rows.filter(r => r.kind === "package" || r.kind === "gate" || r.kind === "area"), at = rows.findIndex(r => r.name === (gantt.cursor || planAt.shown));
+  const say = t => { $("#ganttSay").textContent = t; }, k = e.key;
+  const pick = i => { const r = rows[Math.max(0, Math.min(rows.length - 1, i))]; if (!r) return; gantt.cursor = r.name;
+    if (r.kind === "area") { if (planAt.shown) planShow(planAt.shown); ganttShow(null, g.rows.indexOf(r)); say(`${r.label}, a work area: ${r.count} packages, ${dayText(r.start)} to ${dayText(r.finish)}${r.critical ? ", critical" : ""}; Enter ${r.folded ? "opens" : "folds"} it`); return; }
+    if (planAt.shown !== r.name) planShow(r.name); ganttShow(null, g.rows.indexOf(r));
+    say(r.kind === "gate" ? `${r.name}, gate: ${r.what}, due ${dayText(r.by)}` : `${r.name}, ${r.area}: ${dayText(r.start)} to ${dayText(r.finish)}, ${r.days} working days, float ${r.slack}${r.critical ? ", critical" : ""}`); };
+  const toDay = d => { ganttDay(d); ganttShow(planAt.day); const n = {}; for (const r of sched.rows) { const s = standing(sched, r.name, planAt.day, planAt.real); n[s] = (n[s] || 0) + 1; } say(`${dayText(planAt.day)}: ${Object.entries(n).map(([s, c]) => `${c} ${s}`).join(", ")}`); };
+  if (k === "ArrowDown" || k === "ArrowUp") pick(at < 0 ? (k === "ArrowDown" ? 0 : rows.length - 1) : at + (k === "ArrowDown" ? 1 : -1));
+  else if (k === "ArrowRight" || k === "ArrowLeft") toDay(planAt.day + (k === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 7 : 1));
+  else if (k === "Home") toDay(sched.first); else if (k === "End") toDay(sched.last);
+  else if (k === "+" || k === "=") ganttZoom(1.4); else if (k === "-" || k === "_") ganttZoom(1 / 1.4); else if (k === "0") ganttZoom(0);
+  else if (k === "t" || k === "T") $("#ganttToday").click();
+  else if (k === " ") planPlay();
+  else if (k === "Enter" && at >= 0) { const r = rows[at]; if (r.kind === "area") ganttFold(r.area); else if (r.line) editor.goLine(r.line); }
+  else return;
+  e.preventDefault(); e.stopPropagation();
+});
 function moveDates(name, start, finish) {
   const p = sched.by.get(name); if (!p || finish < start) return false;
   const lines = editor.code.split("\n"), k = p.line - 1; if (!lines[k]) return false;
-  const next = withDates(lines[k], start, finish); if (next === null) { toast(`${name}'s dates are not written as dates on its line, so they are left as they are`); drawGantt(); return false; } if (next === lines[k]) return false;
+  const next = p.computed ? withLength(lines[k], p, start, finish) : withDates(lines[k], start, finish);
+  if (next === null) { toast(p.computed ? `${name}'s length is not written as a number on its line, so it is left as it is` : `${name}'s dates are not written as dates on its line, so they are left as they are`); drawGantt(); return false; } if (next === lines[k]) { drawGantt(); return false; }
   lines[k] = next; editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); return true;
 }
 $("#ganttBody").addEventListener("pointerdown", e => {
   const g = gantt.last; if (!g) return; const r = $("#ganttBody").getBoundingClientRect(), px = e.clientX - r.left + $("#ganttBody").scrollLeft;
   const grip = e.target.closest("[data-grip]"), bar = e.target.closest("[data-bar]");
   if (grip || bar) { const name = (grip || bar).dataset.grip || (grip || bar).dataset.bar, p = sched.by.get(name); gantt.drag = { name, end: !!grip, x0: e.clientX, start: p.start, finish: p.finish, el: $("#ganttBody").querySelector(`[data-bar="${CSS.escape(name)}"]`), w0: 0, moved: 0 }; gantt.drag.w0 = +gantt.drag.el.getAttribute("width"); gantt.drag.bx = +gantt.drag.el.getAttribute("x"); $("#ganttBody").setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  // a work area's row opens or folds it (its packages a click deeper)
+  const area = e.target.closest("[data-name^='area:']"); if (area && e.clientX - r.left <= ganttTable()) { ganttFold(area.dataset.name.slice(5)); return; }
   const row = e.target.closest("[data-name]:not([data-name^='area:'])");
-  if (e.clientX - r.left > (phone() ? 170 : 360)) ganttDay(g.dayAt(px));
-  if (row) planShow(row.dataset.name);
+  if (e.clientX - r.left > ganttTable()) ganttDay(g.dayAt(px));
+  if (row) { gantt.cursor = null; planShow(row.dataset.name); }
 });
 $("#ganttBody").addEventListener("pointermove", e => {
   const d = gantt.drag; if (!d) return; const days = Math.round((e.clientX - d.x0) / gantt.dayWidth); d.moved = days;
@@ -1107,7 +1217,11 @@ $("#ganttBody").addEventListener("pointerup", () => {
   const d = gantt.drag; gantt.drag = null; if (!d) return;
   if (!d.moved) { planShow(d.name); return; }
   const start = d.end ? d.start : d.start + d.moved, finish = Math.max(start, d.finish + d.moved);
-  if (moveDates(d.name, start, finish)) toast(`${d.name} now ${dayText(start, false)} to ${dayText(finish, false)}: written into the code`); else drawGantt();
+  if (moveDates(d.name, start, finish)) {
+    // CPM has the last word on an activity's dates: say where it really went when that is not where it was dropped
+    const q = sched && sched.by.get(d.name), held = q && q.computed && (q.start !== start || q.finish !== finish);
+    toast(held ? `${d.name} now ${dayText(q.start, false)} to ${dayText(q.finish, false)}: CPM puts it there, from what it follows and its calendar (written into the code)` : `${d.name} now ${dayText(start, false)} to ${dayText(finish, false)}: written into the code`);
+  } else drawGantt();
 });
 // ---- the installation work package sheet (AWP): one page for the crew. What it installs, with quantities and cost;
 // what it waits for and whether each is cleared; its dates, float, crew and budget; and a picture of only its work.
@@ -1156,11 +1270,26 @@ for (const t of ["gesturestart", "gesturechange"]) document.addEventListener(t, 
 $("#viewPane").addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
 $("#gantt").addEventListener("contextmenu", e => e.preventDefault());
 document.addEventListener("selectstart", e => { if (e.target.closest && e.target.closest("#viewPane, #gantt, #tree, #hud") && !e.target.closest("input, textarea")) e.preventDefault(); });
-$("#ganttZoomIn").onclick = () => { gantt.dayWidth = Math.min(48, gantt.dayWidth * 1.4); drawGantt(); };
-$("#ganttZoomOut").onclick = () => { gantt.dayWidth = Math.max(4, gantt.dayWidth / 1.4); drawGantt(); };
+$("#ganttZoomIn").onclick = () => ganttZoom(1.4);
+$("#ganttZoomOut").onclick = () => ganttZoom(1 / 1.4);
 $("#ganttReal").onclick = e => { const b = e.target.closest("button"); if (!b) return; planAt.real = b.dataset.r === "1"; planApply(); planPanel(); };
 $("#ganttXER").onclick = () => { save(new Blob([toXER(sched, (fileBase() + revSuffix()).toUpperCase(), packageCosts())], { type: "text/plain" }), `${fileBase()}${revSuffix()}.xer`); toast(`${EXPORT_LOSSES.xer}. Saved for Primavera P6: activities, dates, actuals, what waits for what${packageCosts().size ? ", and each package's cost" : ""}`); };
 $("#ganttCSV").onclick = () => { save(new Blob([toCSV(sched, packageCosts())], { type: "text/csv" }), `${fileBase()}${revSuffix()}-schedule.csv`); toast("Saved as a CSV with P6's column names"); };
+// the schedule's baseline: each package's dates kept on a day (in this browser, by model), drawn under the plan as it
+// is now so a slip shows, as P6's baseline bars do
+function ganttBaseline() {
+  const b = doc && store.get("pide.schedbase." + doc.id, null); if (!b || !b.rows) return null;
+  const m = new Map(Object.entries(b.rows).map(([n, [start, finish]]) => [n, { start, finish }])); m.kept = b.kept; return m;
+}
+function keepBaseline() {
+  if (!sched) return; store.set("pide.schedbase." + doc.id, { kept: Math.floor(Date.now() / 864e5), rows: Object.fromEntries(sched.rows.map(p => [p.name, [p.start, p.finish]])) });
+  drawGantt(); toast(`Baseline kept: ${sched.rows.length} package${sched.rows.length === 1 ? "" : "s"} as planned today. A thin bar over each now shows where it was`);
+}
+$("#ganttBase").onclick = () => {
+  const b = ganttBaseline(); if (!b) { keepBaseline(); return; }
+  const r = $("#ganttBase").getBoundingClientRect();   // under the button, from a key as from the mouse
+  openMenu(null, { clientX: r.left, clientY: r.bottom + 4 }, [{ head: "Baseline", note: `kept ${dayText(b.kept)}` }, ["Keep today's dates as the baseline instead", () => keepBaseline(), ""], ["Clear the baseline", () => { store.set("pide.schedbase." + doc.id, null); drawGantt(); toast("Baseline cleared"); }, ""]]);
+};
 $("#ganttClose").onclick = () => toggleGantt(false);
 $("#ganttPlay").onclick = () => planPlay();
 $("#ganttLook").onclick = e => { const b = e.target.closest("[data-look]"); if (!b) return; planAt.look = b.dataset.look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x === b); planApply(); };
@@ -1173,21 +1302,25 @@ $("#ganttWatch").onclick = () => {
   walkNote("Watching it go up: walk about as it is built · Esc stops", 5000);
 };
 async function planImport(file) {
-  const text = await file.text(), acts = /^%T\t|\n%T\t/.test(text) || /\.xer$/i.test(file.name) ? readXER(text) : readCSV(text);
-  if (!acts.length) { toast("No activities found in that file: it should be a P6 XER, or a CSV with Activity ID, Start and Finish"); return; }
+  let text = "", acts = [];
+  // a file that is not text, or not a schedule at all, is said to be so rather than thrown at the page
+  try { text = await file.text(); acts = /^%T\t|\n%T\t/.test(text) || /\.xer$/i.test(file.name) ? readXER(text) : readCSV(text); }
+  catch (e) { toast(`${file.name} could not be read as a schedule: ${e.message}`); return { read: 0, matched: 0, moved: 0, added: 0, unmatched: 0 }; }
+  if (!acts.length) { toast(/^\s*PK|\x00/.test(text.slice(0, 8)) ? `${file.name} is not text: save it from P6 as an XER, or as a CSV` : "No activities found in that file: it should be a P6 XER, or a CSV with Activity ID, Start and Finish"); return { read: 0, matched: 0, moved: 0, added: 0, unmatched: 0 }; }
   const pl = sched || { rows: [], gates: [], by: new Map() }, plainName = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const gateNamed = new Set(pl.gates.map(g => plainName(g.name)));
   const { changes, unmatched: missing } = matchUp(pl, acts), unmatched = missing.filter(a => !gateNamed.has(plainName(a.id)) && !gateNamed.has(plainName(a.name)));
   const lines = editor.code.split("\n"); let moved = 0;
   for (const c of changes) {
-    if (!c.moved) continue; const k = c.line - 1, next = withDates(lines[k], c.start, c.finish);
-    if (next === null) continue; lines[k] = next;
+    if (!c.moved || !lines[c.line - 1]) continue; const k = c.line - 1, next = withDates(lines[k], c.start, c.finish), was = lines[k];
+    // an activity CPM dates has no dates on its line to move, but what really happened is still written in
+    if (next === null && !c.computed) continue; if (next !== null) lines[k] = next;
     for (const [key, v] of [["started", c.started], ["finished", c.finished]]) {
       const has = new RegExp(`(${key} : )(\\d{4}-\\d{2}-\\d{2}|false)`);
       if (has.test(lines[k])) lines[k] = lines[k].replace(has, (m, a) => a + (v === null ? "false" : dayISO(v)));
       else if (v !== null) lines[k] = lines[k].replace(/\]\s*(--.*)?$/, (m, note) => `, ${key} : ${dayISO(v)}]${note ? "   " + note : ""}`);
     }
-    moved++;
+    if (lines[k] !== was) moved++;
   }
   // what matched nothing is written into the assembly as new packages and gates, links and all, so the schedule lives in
   // the model; they install nothing until you say what each one builds
@@ -1211,14 +1344,18 @@ function writeActivities(lines, acts, pl, changes) {
   const byId = new Map(acts.map(a => [a.id, a])), done = new Set(), order = [];
   const visit = (a, path = new Set()) => { if (done.has(a.id) || path.has(a.id)) return; path.add(a.id); for (const l of a.after || []) if (byId.has(l.id)) visit(byId.get(l.id), path); done.add(a.id); order.push(a); };
   for (const a of [...acts].sort((x, y) => x.start - y.start)) visit(a);
-  const link = l => { const w = word.get(l.id) || word.get(plainName(l.id)); if (!w) return null; return l.type === "SS" ? (l.lag ? `starts-with [${w}, ${l.lag}]` : `starts-with ${w}`) : l.type === "FF" ? (l.lag ? `finishes-with [${w}, ${l.lag}]` : `finishes-with ${w}`) : l.lag ? `days-after [${w}, ${l.lag}]` : w; };
+  // each of P6's four links as Sprout's word for it (start to finish too, which used to come in as finish to start)
+  const LINK_WORD = { SS: "starts-with", FF: "finishes-with", SF: "finishes-after-start" };
+  const link = l => { const w = word.get(l.id) || word.get(plainName(l.id)); if (!w) return null; const k = LINK_WORD[l.type]; return k ? (l.lag ? `${k} [${w}, ${l.lag}]` : `${k} ${w}`) : l.lag ? `days-after [${w}, ${l.lag}]` : w; };
   const asm = model.assembly.line - 1; let end = asm; for (let i = asm + 1; i < lines.length; i++) { if (/^\s+\S/.test(lines[i])) end = i; else if (lines[i].trim()) break; }
   const indent = (lines.slice(asm + 1, end + 1).find(l => /^\s+\S/.test(l)) || "  ").match(/^\s*/)[0] || "  ";
   const out = [`${indent}-- from ${acts.length === 1 ? "an activity" : acts.length + " activities"} brought in from P6: say what each installs with installs : [...]`];
   for (const a of order) {
     const w = word.get(a.id), after = (a.after || []).map(link).filter(Boolean);
     if (a.milestone) { out.push(`${indent}${w} : gate [${s(a.name || a.id)}, ${dayISO(a.start)}${a.finished !== null ? ", passed : true" : ""}]`); continue; }
-    out.push(`${indent}${w} : package [${s(a.area || a.name || a.id)}, ${dayISO(a.start)}, ${dayISO(a.finish)}${after.length ? `, after : [${after.join(", ")}]` : ""}${a.started !== null ? `, started : ${dayISO(a.started)}` : ""}${a.finished !== null ? `, finished : ${dayISO(a.finished)}` : ""}]${a.name && a.area && a.name !== a.area ? `   -- ${a.name}` : ""}`);
+    // P6's constraints come too: start on or after as not-before, finish on or before as due
+    const held = `${a.notBefore != null ? `, not-before : ${dayISO(a.notBefore)}` : ""}${a.due != null ? `, due : ${dayISO(a.due)}` : ""}`;
+    out.push(`${indent}${w} : package [${s(a.area || a.name || a.id)}, ${dayISO(a.start)}, ${dayISO(a.finish)}${after.length ? `, after : [${after.join(", ")}]` : ""}${held}${a.started != null ? `, started : ${dayISO(a.started)}` : ""}${a.finished != null ? `, finished : ${dayISO(a.finished)}` : ""}]${a.name && a.area && a.name !== a.area ? `   -- ${a.name.replace(/[\r\n]+/g, " ")}` : ""}`);
   }
   lines.splice(end + 1, 0, ...out);
   return order.length;
@@ -2791,8 +2928,14 @@ function planPacket() {
 async function openPlanRoom() {
   const w = window.open("", "taskiap-plan"), p = planPacket();
   if (!p) { if (w) w.close(); toast("Planning together needs a schedule: activities with durations and what they wait for (QuickStart writes one)"); return; }
-  const id = Date.now().toString(36); store.set("taskiap.packet." + id, p); store.set("taskiap.plan.last", { ...p, image: null });
-  for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.packet.") && k !== "taskiap.packet." + id) localStorage.removeItem(k);   // only the newest waits to be opened
+  const id = Date.now().toString(36);
+  for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.packet.")) localStorage.removeItem(k);   // only the newest waits to be opened (and the old ones' room is free for it)
+  // a big model's packet can be more than the browser keeps: then it goes without its picture, and is said so if even
+  // that does not fit, rather than the room opening on nothing
+  store.set("taskiap.packet." + id, p);
+  if (localStorage.getItem("taskiap.packet." + id) === null && p.image) { p.image = null; store.set("taskiap.packet." + id, p); }
+  if (localStorage.getItem("taskiap.packet." + id) === null) { if (w) w.close(); toast("The schedule is too big to hand to the planning room in this browser's storage: clear some saved models and try again"); return; }
+  store.set("taskiap.plan.last", { ...p, image: null });
   const url = "plan.html#pk=" + id; if (w) { w.location.href = url; toast("The planning room is open in a new tab: put it on the big screen, and the phones join it"); } else location.href = url;
 }
 // the room asks to see a piece of work in the model: its components lit and the view on them
@@ -2808,17 +2951,20 @@ function planBackOffer() {
   const r = planBackPending(); if (!r || $("#planBack")) return;
   const p = store.get("taskiap.plan.last", null); if (!p || p.doc !== doc.id) return;
   const { changes } = planApplyBack(editor.code, r, p); if (!changes.length) { store.set("pide.planback", null); return; }
-  const box = document.createElement("div"); box.id = "planBack"; box.setAttribute("role", "dialog");
+  const box = document.createElement("div"); box.id = "planBack"; box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "pbHead");
   const drift = r.hash && p.hash && hashOf(editor.code) !== p.hash, rates = (model.estimate && model.estimate.crewRates) || {}, signs = [];
   for (const [n, a] of Object.entries(r.acts || {})) { const o = p.acts.find(x => x.n === n); if (!o || a.crewSize == null || !o.c || !rates[o.c]) continue; const extra = (a.crewSize * (a.days ?? o.d) - o.k * o.d) * 8 * rates[o.c].rate; if (extra <= 0) continue;
     const who = signer(model, o.o, extra); if (who.who !== o.o) signs.push(`${n}: ${money(extra, (model.estimate || {}).currency || "$")} more crew time, needs approval from ${who.who || "above every limit set"}`); }
-  box.innerHTML = `<h3>From the planning room</h3>${drift ? `<p class="warnline">The model has changed since the room opened. The changes are matched by the work's name, so check them.</p>` : ""}${signs.map(t => `<p class="warnline">${esc(t)}</p>`).join("")}<p class="muted">${esc(r.room || "")} · ${r.players ? r.players + (r.players === 1 ? " person · " : " people · ") : ""}${esc(r.when || "")}</p><ul>${changes.slice(0, 40).map(c => `<li><b>${esc(c.name)}</b> ${esc(c.what)}: ${c.from !== "" ? `${esc(String(c.from))} → ` : ""}${esc(String(c.to))}</li>`).join("")}</ul>${changes.length > 40 ? `<p class="muted">and ${changes.length - 40} more</p>` : ""}<div class="row"><button class="main" id="pbApply">Write them into the model</button><button id="pbLater">Not now</button><button id="pbDrop">Throw them away</button></div>`;
+  box.innerHTML = `<h3 id="pbHead">From the planning room: ${changes.length} change${changes.length === 1 ? "" : "s"}</h3>${drift ? `<p class="warnline">The model has changed since the room opened. The changes are matched by the work's name, so check them.</p>` : ""}${signs.map(t => `<p class="warnline">${esc(t)}</p>`).join("")}<p class="muted">${esc(r.room || "")} · ${r.players ? r.players + (r.players === 1 ? " person · " : " people · ") : ""}${esc(r.when || "")}</p><ul>${changes.slice(0, 40).map(c => `<li><b>${esc(c.name)}</b> ${esc(c.what)}: ${c.from !== "" ? `${esc(String(c.from))} → ` : ""}${esc(String(c.to))}</li>`).join("")}</ul>${changes.length > 40 ? `<p class="muted">and ${changes.length - 40} more</p>` : ""}<div class="row"><button class="main" id="pbApply">Write them into the model</button><button id="pbLater">Not now</button><button id="pbDrop">Throw them away</button></div>`;
   document.body.appendChild(box);
   $("#pbApply").onclick = () => { const before = sched ? forecast(sched, 2000, 1) : null, out = planApplyBack(editor.code, r, p); undoPoint("planning room"); editor.setCode(out.code); store.set("pide.code." + doc.id, editor.code); rebuild(); store.set("pide.planback", null); store.set("pide.planlive", null); box.remove(); $("#planLive") && $("#planLive").remove(); traceNow(`planning room: ${out.changes.length} changes`);
     const after = sched ? forecast(sched, 2000, 1) : null, moved = before && after ? ` The forecast: P50 ${dayText(before.p50, false)} → ${dayText(after.p50, false)}, P80 ${dayText(before.p80, false)} → ${dayText(after.p80, false)}.` : "";
     const log = store.get("pide.planlog." + doc.id, []); log.push({ when: r.when, room: r.room, changes: out.changes.length, p80: after && after.p80, was: before && before.p80 }); store.set("pide.planlog." + doc.id, log.slice(-20));
     toast(`${out.changes.length} changes from the planning room written in.${moved} Ctrl+Z takes them out`); };
   $("#pbLater").onclick = () => box.remove(); $("#pbDrop").onclick = () => { store.set("pide.planback", null); box.remove(); };
+  // from the keyboard: it takes the focus on its first button, and Esc is Not now (the changes wait, as they do then)
+  box.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); box.remove(); } });
+  $("#pbApply").focus({ preventScroll: true });
 }
 addEventListener("storage", e => { if (e.key === "pide.planback") planBackOffer(); if (e.key === "pide.planlive") planLive(); if (e.key === "pide.focus") planFocus(); });
 // while the room is on, a pill says how many changes it has made so far; it opens them early if wanted
@@ -3087,7 +3233,7 @@ addEventListener("keydown", e => {
   if (playing) { if (e.key === "Escape") { playMode(false); return; } if (!e.ctrlKey && !e.metaKey && !e.altKey && playKey(e.key)) { e.preventDefault(); return; } }
   const k = e.key.toLowerCase();
   if (k === "g" && !e.shiftKey && !e.ctrlKey && !e.metaKey) { startWalk(); return; }
-  if (k === "j" && !e.ctrlKey && !e.metaKey) { if (sched) toggleGantt(); return; }
+  if (k === "j" && !e.ctrlKey && !e.metaKey) { toggleGantt(); return; }   // with no schedule, it says why
   if (k === "r" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (reqRows.length) toggleReqs(); return; }
   if (k === "c" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (hasPrices()) toggleEstimate(); return; }
   if (k === "f" && e.shiftKey) { if (document.fullscreenElement) document.exitFullscreen(); else $("#viewPane").requestFullscreen().then(() => setTimeout(() => view.fit(), 120)).catch(() => toast("This browser can't go fullscreen here")); }
@@ -3566,7 +3712,15 @@ $("#planDay").oninput = () => { planAt.day = +$("#planDay").value; planApply(); 
 $("#planPlay").onclick = planPlay;
 $("#planReal").onclick = e => { const b = e.target.closest("button"); if (!b) return; planAt.real = b.dataset.r === "1"; planApply(); planPanel(); };
 $("#planRows").onclick = e => { const r = e.target.closest(".pk"); if (r) planShow(r.dataset.name); };
-$("#planNotes").onclick = e => { if (e.target.closest("#planCritical")) { planAt.critical = !planAt.critical; planApply(); planPanel(); return; } const cl = e.target.closest(".clear, .ahead"); if (cl) { editor.goLine(+cl.dataset.line); return; } const r = e.target.closest(".clash"); if (r) planShow("x" + r.dataset.clash); };
+$("#planNotes").onclick = e => { if (e.target.closest("#planCritical")) { planAt.critical = !planAt.critical; planApply(); planPanel(); return; } const cl = e.target.closest(".clear, .ahead, .prob[data-line]"); if (cl) { editor.goLine(+cl.dataset.line); return; } const r = e.target.closest(".clash"); if (r) planShow("x" + r.dataset.clash); };
+// the panel's sections remember being opened or shut; the first view's chips open the detail they count
+$("#planNotes").addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.sec) planPanel.open[d.dataset.sec] = d.open; }, true);
+$("#planSum").onclick = e => {
+  const a = e.target.closest("[data-name], [data-line]"); if (a) { if (a.dataset.name) planShow(a.dataset.name); else editor.goLine(+a.dataset.line); return; }
+  const b = e.target.closest("[data-open]"); if (!b) return; const id = b.dataset.open;
+  if (id === "late") { $("#planAll").open = true; $("#planAll").scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+  planPanel.open[id] = true; planPanel(); const s = $(`#planNotes [data-sec="${id}"]`); if (s) s.scrollIntoView({ block: "start", behavior: "smooth" });
+};
 $("#planImport").onclick = () => $("#planFile").click();
 $("#planGantt").onclick = () => toggleGantt();
 $("#planFile").onchange = () => { const f = $("#planFile").files[0]; $("#planFile").value = ""; if (f) planImport(f); };
