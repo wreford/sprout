@@ -58,6 +58,7 @@ function iceDone(pc, ms = 3000) { return new Promise(ok => { if (pc.iceGathering
 let toastT; function toast(t) { let el = $("#toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3200); }
 const prefs = Object.assign({ dark: false, sound: false, voice: false, group: "trade", zoom: 1, ahead: false, view: "time", present: false, autoAdvance: false }, store.get("taskiap.prefs", {}));
 prefs.collapsed = prefs.collapsed || {}; prefs.bold = prefs.bold || {};
+if (!prefs.wall1) { prefs.view = "wall"; prefs.wall1 = true; }   // the sticky wall is what a room sees first (once; a host who picks another view keeps it)
 const savePrefs = () => store.set("taskiap.prefs", prefs), bold = k => prefs.bold[k] !== false;
 // a chime: two soft notes (a round starts), or three low ones (the clock ran out)
 let audio; function chime(low) { if (!prefs.sound) return; try { audio = audio || new AudioContext(); const t = audio.currentTime; (low ? [330, 262, 196] : [523, 784]).forEach((f, i) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f; o.type = "sine"; g.gain.setValueAtTime(0.0001, t + i * 0.16); g.gain.exponentialRampToValueAtTime(0.25, t + i * 0.16 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.16 + 0.5); o.connect(g).connect(audio.destination); o.start(t + i * 0.16); o.stop(t + i * 0.16 + 0.55); }); } catch (e) {} }
@@ -81,12 +82,13 @@ function resumeHost(code) { H = store.get("taskiap.room." + code, null); if (!H)
 let saveT; function save(now) { clearTimeout(saveT); const go = () => { store.set("taskiap.room." + H.code, H); const el = $(".saved"); if (el) { el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 900); } }; if (now) go(); else saveT = setTimeout(go, 150); }
 function hostBoot() {
   document.title = `${H.title || H.packet.title} · TaskIAP Planning Room ${H.code}`; document.body.classList.toggle("dark", prefs.dark);
+  if (!H.base) H.base = JSON.parse(JSON.stringify(H.packet.acts));   // the packet as it came in: the wall's notes and moves are laid over it
   bc = new BroadcastChannel("taskiap-plan-" + H.code);
   bc.onmessage = e => { const m = e.data; if (m && m.to === "host") hostGot(m, "this computer"); };
   replies = new BroadcastChannel("taskiap-replies"); replies.onmessage = e => useReply(String(e.data || ""));
   renderHost(); broadcast(); addEventListener("resize", () => renderHost()); connectNet();
   let rang = false;
-  setInterval(() => { const els = document.querySelectorAll(".timer"), el = els[0]; if (H.timer) { const left = H.timer - Date.now(); for (const e of els) { e.textContent = mmss(left); e.classList.toggle("low", left <= 30000); } if (left <= 0 && !rang) { rang = true; chime(true); announce("Time's up."); } } else { rang = false; if (el) el.textContent = ""; }
+  setInterval(() => { const els = document.querySelectorAll(".timer"), el = els[0]; if (H.timer) { const left = H.timer - Date.now(); for (const e of els) { e.textContent = mmss(left); e.classList.toggle("low", left <= 30000); } if (left <= 0 && !rang) { rang = true; chime(true); announce("Time's up."); } else if (left > 0) rang = false; } else { rang = false; if (el) el.textContent = ""; }
     const ag = $(".elapsed"); if (ag && !H.paused) ag.textContent = mmss((H.roundTimes[H.round] || 0) + Date.now() - H.roundStart); }, 500);
 }
 // the ways in, set up as the room opens: the relay on this network if this page is served by it, else the internet
@@ -110,8 +112,11 @@ const joinSay = () => net.mode === "lan" ? "Phones on this Wi-Fi: scan to join."
 // the plan as it stands: the packet with what the room changed laid over it, worked out
 const actsNow = () => sessionActs(H.packet, replay ? { acts: replay.acts } : H);
 const calNow = () => calendar(H.packet.week, H.packet.holidays);
-function work() { try { return cpm(actsNow(), H.packet.gates, H.packet.start, calNow()); } catch (e) { return { error: e.message }; } }
-const baseWork = () => cpm(H.packet.acts, H.packet.gates, H.packet.start, calNow());
+// worked out once for each state of the plan: drawing, sending to the phones and moving between cards all ask for it
+let workMemo = ["", null];
+const workKey = () => JSON.stringify(replay ? replay.acts : H.acts) + "|" + (H.pv || 0) + "|" + H.packet.start + "|" + (H.packet.holidays || []).join() + "|" + H.packet.acts.map(a => a.m ? a.due : "").join() + "|" + JSON.stringify(H.packet.gates || []);
+function work() { const key = workKey(); if (workMemo[0] === key) return workMemo[1]; let w; try { w = cpm(actsNow(), H.packet.gates, H.packet.start, calNow()); } catch (e) { w = { error: e.message }; } workMemo = [key, w]; return w; }
+const baseWork = () => cpm(H.base || H.packet.acts, H.packet.gates, H.packet.start, calNow());
 // the trades with critical work
 function holders(w) { if (!w.rows) return []; return [...new Set(H.packet.acts.filter(a => !a.m && w.rows.get(a.n) && w.rows.get(a.n).critical).map(crewOf))]; }
 // who approves an amount, climbing the owners' approval limits (as Xtrůd's Owners screen does)
@@ -131,14 +136,16 @@ function publicState() {
     cpm: w.rows ? { rows, finish: w.finish, milestones: w.milestones, late: w.late } : { error: w.error } };
 }
 // only what changed goes out: an update identical to the last is not sent again
-let bT; function broadcast() { clearTimeout(bT); bT = setTimeout(() => { const s = publicState(), j = JSON.stringify(s); if (j === lastSent) return; lastSent = j; bc && bc.postMessage({ to: "all", t: "state", s }); for (const x of rtc.values()) if (x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify({ t: "state", s })); relayPost({ to: "all", t: "state", s }); live(); }, 40); }
+let bT; function broadcast() { clearTimeout(bT); bT = setTimeout(() => { if (replay) return; syncPacket(); const s = publicState(), j = JSON.stringify(s); if (j === lastSent) return; lastSent = j; bc && bc.postMessage({ to: "all", t: "state", s }); for (const x of rtc.values()) if (x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify({ t: "state", s })); relayPost({ to: "all", t: "state", s }); live(); }, 40); }
 // Xtrůd sees the room's changes as they happen (this site's storage), not only at the end
 let liveT; function live() { clearTimeout(liveT); liveT = setTimeout(() => { if (H.packet.doc && H.packet.doc !== "demo") store.set("pide.planlive", { ...resultForXtrud(), live: true, round: H.round }); }, 400); }
 function sendTo(pid, m) { bc && bc.postMessage({ ...m, to: pid }); for (const x of rtc.values()) if (x.pid === pid && x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify(m)); if (relayPeers.has(pid)) relayPost({ ...m, to: pid }); }
-const EDITS = new Set(["set", "constraint", "clear", "promise"]);
+const EDITS = new Set(["set", "constraint", "clear", "promise", "note"]);
 // what a phone asks for. The host checks it (a loop in the links is refused) and everyone sees the result
 function hostGot(m, via) {
-  const pid = m.pid; if (!pid || replay) return; const P = H.players, act = m.act && H.packet.acts.find(a => a.n === m.act);
+  const pid = m.pid; if (!pid) return; const P = H.players;
+  if (replay && EDITS.has(m.t)) { sendTo(pid, { t: "nope", text: "The screen is replaying the session: try again in a moment" }); return; }   // said, not dropped without a word
+  const act = m.act && H.packet.acts.find(a => a.n === m.act);
   if (m.t === "packet?") { sendTo(pid, { t: "packet", pv: H.pv || 0, packet: phonePacket() }); return; }
   if (m.t === "hello") { sendTo(pid, { t: "packet", pv: H.pv || 0, packet: phonePacket() }); if (!P[pid]) P[pid] = { name: m.name || "Someone", colour: COLOURS[Object.keys(P).length % COLOURS.length], crew: null, ready: false }; else if (m.name) P[pid].name = m.name; if (via) P[pid].via = via; }
   else if (!P[pid]) return sendTo(pid, { t: "who" });
@@ -150,6 +157,7 @@ function hostGot(m, via) {
   else if (m.t === "hand") { H.hands = H.hands.includes(pid) ? H.hands.filter(x => x !== pid) : [...H.hands, pid]; if (H.hands.includes(pid)) chime(); }
   else if (m.t === "fist") { if (H.fist) H.fist.votes[pid] = Math.max(0, Math.min(5, +m.v)); }
   else if (m.t === "checkin") H.checkin[pid] = Math.max(1, Math.min(5, +m.v));
+  else if (m.t === "note") { const c = P[pid].crew; addNote({ text: String(m.text || m.name || "").slice(0, 40), crew: m.crew ?? (c && c !== WATCH ? c : ""), area: m.area, days: m.days, week: m.week ?? m.es ?? null, after: Array.isArray(m.after) ? m.after.map(String) : [] }, P[pid].name); return; }   // a phone throws a note on the wall
   else if (m.t === "kept" && H.lookback) { H.lookback.answers[m.act] = { kept: !!m.kept, why: m.why || "", by: P[pid].name }; }
   else if (act) {
     const a = H.acts[act.n] = H.acts[act.n] || {}, was = JSON.stringify(a), before = JSON.stringify(H.acts);
@@ -165,7 +173,7 @@ function hostGot(m, via) {
     else if (m.t === "clear") { const c = (a.constraints || []).find(x => x.id === m.id); if (c) { c.cleared = !c.cleared; c.clearedBy = P[pid].name; } }
     else if (m.t === "promise") { a.promise = m.yes === null ? null : !!m.yes; a.why = m.why || ""; a.promisedBy = P[pid].name; }
     pushUndo(before); H.pulse = { crew: P[pid].crew, at: Date.now() };
-    H.log.push([Date.now(), P[pid].name, m.t, act.n, describe(m)]); H.history.push([Date.now(), JSON.stringify(H.acts)]); if (H.history.length > 400) H.history.shift();
+    remember([Date.now(), P[pid].name, m.t, act.n, describe(m)]);
   }
   save(); renderHost(); broadcast();
 }
@@ -181,13 +189,23 @@ function readyCheck() {
 }
 function nextRound(step = 1) {
   const order = ROUNDS.map(r => r[0]).filter(r => r !== "lookback" || H.lookback), i = order.indexOf(H.round), j = Math.max(0, Math.min(order.length - 1, i + step));
+  if (j === i) { toast(step > 0 ? "This is the last round" : "This is the first round"); return; }   // nothing to move: the ready marks, clock and spotlight stay
+  goRound(order[j]);
+}
+// to a round: the time spent in this one kept (not counting a pause), everyone not ready again, the clock and spotlight off
+function goRound(to) {
   if (H.round === "lookback" && H.lookback) recordPPC();
-  H.roundTimes[H.round] = (H.roundTimes[H.round] || 0) + Date.now() - H.roundStart; H.roundStart = Date.now(); H.mark = H.log.length;
-  H.round = order[j]; for (const p of Object.values(H.players)) p.ready = false; H.timer = null; H.spotlight = null; H.fist = null; save(true); renderHost(); broadcast(); chime(); announce(SAY[H.round]);
+  if (!H.paused) H.roundTimes[H.round] = (H.roundTimes[H.round] || 0) + Date.now() - H.roundStart; H.roundStart = Date.now(); H.mark = H.log.length;
+  H.round = to; for (const p of Object.values(H.players)) p.ready = false; H.timer = null; H.timerLeft = null; H.spotlight = null; H.fist = null; save(true); renderHost(); broadcast(); chime(); announce(SAY[H.round]);
   if (H.round === "done") rememberPromises();
 }
-function undo() { if (!H.undo.length) { toast("Nothing to undo"); return; } H.redo.push(JSON.stringify(H.acts)); H.acts = JSON.parse(H.undo.pop()); H.log.push([Date.now(), "the host", "undo", "", "took back the last change"]); save(); renderHost(); broadcast(); }
-function redo() { if (!H.redo.length) { toast("Nothing to redo"); return; } H.undo.push(JSON.stringify(H.acts)); H.acts = JSON.parse(H.redo.pop()); H.log.push([Date.now(), "the host", "redo", "", "put the change back"]); save(); renderHost(); broadcast(); }
+// each change to the plan, kept for the replay with the line that says what it was
+function snap(line) { H.history.push([line[0], JSON.stringify(H.acts), line]); if (H.history.length > 400) H.history.shift(); }
+function remember(line) { H.log.push(line); snap(line); }
+// the piece of work an undo or redo changed, so its card can glide and the feed can name it
+const changedOne = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].find(n => JSON.stringify(a[n]) !== JSON.stringify(b[n])) || "";
+function undo() { if (!H.undo.length) { toast("Nothing to undo"); return; } const was = H.acts; H.redo.push(JSON.stringify(was)); H.acts = JSON.parse(H.undo.pop()); const n = changedOne(was, H.acts); if (n) H.moved = { n, at: Date.now() }; remember([Date.now(), "the host", "undo", n, "took back the last change"]); save(); renderHost(); broadcast(); }
+function redo() { if (!H.redo.length) { toast("Nothing to redo"); return; } const was = H.acts; H.undo.push(JSON.stringify(was)); H.acts = JSON.parse(H.redo.pop()); const n = changedOne(was, H.acts); if (n) H.moved = { n, at: Date.now() }; remember([Date.now(), "the host", "redo", n, "put the change back"]); save(); renderHost(); broadcast(); }
 // Last Planner: this session's commitments are kept for the next one, which starts by reviewing them
 function rememberPromises() { if (!H.packet.doc || H.packet.doc === "demo") return; const list = Object.entries(H.acts).filter(([, s]) => s.promise === true).map(([n, s]) => ({ n, by: s.promisedBy || "" })); store.set("taskiap.promises." + H.packet.doc, { when: new Date().toISOString().slice(0, 10), room: H.code, list }); }
 function recordReliability() { const lb = H.lookback, key = "taskiap.reliability." + H.packet.doc, rec = store.get(key, {}); if (H.lookback.counted) return; for (const x of lb.list) { const a = lb.answers[x.n]; if (!a || !x.by) continue; const r = rec[x.by] || [0, 0]; r[1]++; if (a.kept) r[0]++; rec[x.by] = r; } store.set(key, rec); H.lookback.counted = true; }
@@ -219,37 +237,42 @@ function scheduleChances(w) {
   setTimeout(() => { if (mcKey !== key || !H) return; try { mc = chances(actsNow(), H.packet.gates, H.packet.start, calNow(), H.packet.acts.length > 150 ? 120 : 400); } catch (e) { mc = null; } renderHost(); }, 250);
 }
 // ---- the host's blocks: each draws one small thing, and goes wherever the layout puts it (plan-layout.js)
-function layout() { if (!prefs.layout || prefs.layout.v !== 1) prefs.layout = LAY.preset("standard"); return prefs.layout = LAY.normalize(prefs.layout); }
+// a room opens simple: the wall and who's in the room, the rest one click deeper (once, for a browser still on the
+// standard layout; a layout someone chose or arranged is kept)
+function layout() { if (!prefs.layout || prefs.layout.v !== 1 || (!prefs.simple1 && prefs.layout.preset === "standard")) prefs.layout = LAY.preset("simple"); prefs.simple1 = true; return prefs.layout = LAY.normalize(prefs.layout); }
 const BLOCK = {
   status: ({ }) => `${replay ? `<div class="replaybar">Replay ${replay.i + 1} of ${replay.of} · ${esc(replay.note || "")} <button class="btn" data-h="stopreplay">Stop</button></div>` : ""}
-      ${H.paused ? `<div class="pausebar">Paused <button class="btn" data-h="pause">Resume</button></div>` : ""}${H.locked ? `<div class="lockbar">Edits frozen while the room talks it through <button class="btn" data-h="lock">Unfreeze</button></div>` : ""}${H.sandbox ? `<div class="sandbar">Trying changes. <button class="btn main" data-h="keep">Keep them</button><button class="btn" data-h="discard">Discard</button></div>` : ""}`,
+      ${H.paused ? `<div class="pausebar">Paused${H.timerLeft ? ` · the clock stopped with ${mmss(H.timerLeft)} left` : ""} <button class="btn" data-h="pause">Resume</button></div>` : ""}${H.locked ? `<div class="lockbar">Edits frozen while the room talks it through <button class="btn" data-h="lock">Unfreeze</button></div>` : ""}${H.sandbox ? `<div class="sandbar">Trying changes. <button class="btn main" data-h="keep">Keep them</button><button class="btn" data-h="discard">Discard</button></div>` : ""}`,
   banner: ({ w, order, ri }) => `<div class="banner"><h2>${order[ri][1]}</h2><span class="say">${esc(SAY[H.round])}</span>${H.round !== "lookback" ? verdictOf(w) : ""}</div>`,
   verdict: ({ w, order, ri }) => H.round === "lookback" || !w.rows ? "" : `<div class="bigverdict"><small>${order[ri][1]}</small>${verdictOf(w)}</div>`,
   finish: ({ w }) => finishTiles(w),
   poll: () => H.poll ? pollBox() : "",
   spot: () => H.spotlight ? spotBox() : "",
-  viewbar: () => H.round !== "lookback" ? `<div class="viewbar"><span class="seg"><button data-h="v-time" class="${prefs.view === "time" ? "on" : ""}">Timeline</button><button data-h="v-net" class="${prefs.view === "net" ? "on" : ""}">Network</button></span><span class="seg"><button data-h="g-trade" class="${prefs.group === "trade" ? "on" : ""}">By trade</button><button data-h="g-area" class="${prefs.group === "area" ? "on" : ""}">By area</button></span><span class="seg"><button data-h="zoomout" title="Zoom out (-)">−</button><button data-h="fit" title="Fit (0)">Fit</button><button data-h="zoomin" title="Zoom in (+)">+</button></span><button class="btn${prefs.ahead ? " on" : ""}" data-h="ahead" title="Only the next six weeks of work (Last Planner's look-ahead)">Look-ahead</button>${find ? `<span class="findnote">Finding “${esc(find)}” <button data-h="nofind">✕</button></span>` : ""}</div>` : "",
+  viewbar: () => { if (H.round === "lookback") return ""; const seg = (h, on, t, title = "") => `<button data-h="${h}" class="${on ? "on" : ""}" aria-pressed="${on}"${title ? ` title="${title}"` : ""}>${t}</button>`, z = Math.round(prefs.zoom * 100);
+    return `<div class="viewbar"><span class="seg" role="group" aria-label="View">${seg("v-wall", prefs.view === "wall", "Wall", "The sticky-note wall (W)")}${seg("v-time", prefs.view === "time", "Timeline", "Timeline (W)")}${seg("v-net", prefs.view === "net", "Network", "Network (W)")}</span>${prefs.view === "net" ? "" : `<span class="seg" role="group" aria-label="Lanes">${seg("g-trade", prefs.group === "trade", "By trade")}${seg("g-area", prefs.group === "area", "By area")}</span>`}<span class="seg" role="group" aria-label="Zoom"><button data-h="zoomout" title="Zoom out (-)" aria-label="Zoom out"${prefs.zoom <= 0.5 ? " disabled" : ""}>−</button><button data-h="fit" title="Fit (0)" aria-label="Fit${z !== 100 ? `: now ${z}%` : ""}">${z !== 100 ? `${z}%` : "Fit"}</button><button data-h="zoomin" title="Zoom in (+)" aria-label="Zoom in"${prefs.zoom >= 4 ? " disabled" : ""}>+</button></span>${prefs.view === "wall" ? `<button class="btn main" data-h="addnote" title="Throw a new note on the wall (Shift+N), or double-tap the wall">+ Note</button><span class="muted small wallhint">Drag a note to move it · drag its dot to another note to link · tap to change it</span>` : ""}${prefs.view !== "time" ? "" : `<button class="btn${prefs.ahead ? " on" : ""}" data-h="ahead" aria-pressed="${!!prefs.ahead}" title="Only the next six weeks of work (Last Planner's look-ahead)">Look-ahead</button>`}${find ? `<span class="findnote">Finding “${esc(find)}” <button data-h="nofind" aria-label="Stop finding" title="Stop finding (Esc)">✕</button></span>` : ""}</div>`; },
   welcome: ({ empty }) => empty && H.round !== "lookback" ? welcome() : "",
   results: ({ w }) => H.round === "done" && !replay ? results(w) : "",
-  board: ({ w }) => H.round === "lookback" ? lookbackBoard() : w.error ? `<p class="verdict late">${esc(w.error)}</p>` : prefs.view === "net" ? network(w) : board(w),
+  board: ({ w }) => H.round === "lookback" ? lookbackBoard() : w.error ? `<p class="verdict late">${esc(w.error)}</p>` : prefs.view === "net" ? network(w) : prefs.view === "wall" ? wall(w) : board(w),
   crews: ({ w }) => H.round !== "lookback" && w.rows && prefs.view !== "net" ? crewChart(w) : "",
-  join: ({ players }) => players.length ? joinMini() : joinPanel(),
+  join: ({ players, welcomeShown }) => players.length ? joinMini() : joinPanel(welcomeShown),
   code: () => `<div class="bigcodebox" data-h="qr" title="Show the join code big (Q)"><small>Room code</small><b>${H.code}</b></div>`,
   clock: () => H.timer ? `<div class="bigclock"><small>Clock</small><b class="timer"></b></div>` : "",
-  people: ({ w, players, ps, ready }) => `<div><h3>In the room (${players.length})${bold("checkin") && Object.keys(H.checkin).length ? ` <small class="muted">crew readiness ${(Object.values(H.checkin).reduce((a, b) => a + b, 0) / Object.keys(H.checkin).length).toFixed(1)}/5</small>` : ""}</h3>${!["lobby", "done"].includes(H.round) && ps.length ? `<div class="readybar"><i style="width:${ready / ps.length * 100}%"></i></div>` : ""}<div class="players">${players.length ? players.map(([id, x]) => `<div class="player"><span class="dot" style="background:${x.colour}">${esc(initials(x.name))}</span><span class="nm">${H.hands.includes(id) ? "✋ " : ""}${esc(x.name)}<small>${esc(x.crew || "choosing a trade…")}${x.via ? ` · ${esc(x.via)}` : ""}${holders(w).includes(x.crew) ? " · critical" : ""}</small></span>${!["lobby", "done"].includes(H.round) && x.crew !== WATCH ? `<span class="rd${x.ready ? " on" : ""}">${x.ready ? "ready" : "…"}</span>` : ""}<button class="x" data-h="kick" data-pid="${id}" title="Remove from the room">✕</button></div>`).join("") : `<p class="muted">Nobody yet.</p>`}</div>
+  people: ({ hold, players, ps, ready }) => `<div><h3>In the room (${players.length})${bold("checkin") && Object.keys(H.checkin).length ? ` <small class="muted">crew readiness ${(Object.values(H.checkin).reduce((a, b) => a + b, 0) / Object.keys(H.checkin).length).toFixed(1)}/5</small>` : ""}</h3>${!["lobby", "done"].includes(H.round) && ps.length ? `<div class="readybar" role="progressbar" aria-label="Phones ready" aria-valuemin="0" aria-valuemax="${ps.length}" aria-valuenow="${ready}"><i style="width:${ready / ps.length * 100}%"></i></div>` : ""}<div class="players">${players.length ? players.map(([id, x]) => `<div class="player"><span class="dot" style="background:${x.colour}">${esc(initials(x.name))}</span><span class="nm">${H.hands.includes(id) ? "✋ " : ""}${esc(x.name)}<small>${esc(x.crew || "choosing a trade…")}${x.via ? ` · ${esc(x.via)}` : ""}${hold.includes(x.crew) ? " · critical" : ""}</small></span>${!["lobby", "done"].includes(H.round) && x.crew !== WATCH ? `<span class="rd${x.ready ? " on" : ""}">${x.ready ? "ready" : "not yet"}</span>` : ""}<button class="x" data-h="kick" data-pid="${esc(id)}" title="Remove ${esc(x.name)} from the room" aria-label="Remove ${esc(x.name)} from the room">✕</button></div>`).join("") : `<p class="muted">Nobody yet.${H.round === "lobby" ? " Phones that join show here." : ""}</p>`}</div>
         ${H.hands.length ? `<p class="hands">✋ ${H.hands.map(id => esc((H.players[id] || {}).name || "?")).join(", ")} <button class="btn" data-h="hands">Clear</button></p>` : ""}</div>`,
   assistant: ({ w }) => H.round === "plan" && bold("assistant") ? assistantBox(w) : "",
   checks: ({ w }) => w.rows ? checksBox(w) : "",
   feed: () => feedBox(),
-  ready: ({ ps, ready }) => !["lobby", "done"].includes(H.round) ? `<p class="readyline muted">${ready} of ${ps.length} ready${prefs.autoAdvance ? " · auto-advance on" : ""}</p>` : "",
-  tools: ({ ri }) => `<div class="row"><button class="btn" data-h="timer">${H.timer ? "Stop the clock" : "Clock"}</button><button class="btn" data-h="clockmenu" title="Clock presets">▾</button>${ri > 0 ? `<button class="btn" data-h="back">Back</button>` : ""}<button class="btn" data-h="undo" title="Undo (U)">Undo</button><button class="btn" data-h="redo" title="Redo (Shift+U)">Redo</button><button class="btn" data-h="nudge" title="Buzz the phones that aren't ready">Nudge</button><button class="btn${H.locked ? " on" : ""}" data-h="lock" title="Freeze edits while the room talks (L)">Freeze</button><button class="btn${H.paused ? " on" : ""}" data-h="pause">Pause</button><button class="btn${H.sandbox ? " on" : ""}" data-h="try" title="Try changes, then keep or discard them">Try it</button><button class="btn" data-h="poll">${H.poll && H.poll.open ? "Close the vote" : "Ask the room"}</button><button class="btn" data-h="palette">More…</button></div>`.replace('<div class="row">', '<div class="row toolrow">'),
+  ready: ({ ps, ready }) => !["lobby", "done"].includes(H.round) && ps.length ? `<p class="readyline muted">${ready} of ${ps.length} ready${prefs.autoAdvance ? " · auto-advance on" : ""}</p>` : "",
+  tools: ({ ri }) => `<div class="row"><button class="btn" data-h="timer" title="${H.timer || H.timerLeft ? "Stop the clock (T)" : "A three-minute clock (T)"}">${H.timer || H.timerLeft ? "Stop the clock" : "Clock"}</button><button class="btn" data-h="clockmenu" title="Clock presets" aria-label="Clock presets">▾</button>${ri > 0 ? `<button class="btn" data-h="back" title="Back a round (B)">Back</button>` : ""}<button class="btn" data-h="undo" title="${H.undo.length ? `Undo (U): ${H.undo.length} to take back` : "Nothing to undo"}"${H.undo.length ? "" : " disabled"}>Undo</button><button class="btn" data-h="redo" title="${H.redo.length ? `Redo (Shift+U): ${H.redo.length} to put back` : "Nothing to redo"}"${H.redo.length ? "" : " disabled"}>Redo</button><button class="btn" data-h="nudge" title="Buzz the phones that aren't ready">Nudge</button><button class="btn${H.locked ? " on" : ""}" data-h="lock" aria-pressed="${!!H.locked}" title="Freeze edits while the room talks (L)">${H.locked ? "Unfreeze" : "Freeze"}</button><button class="btn${H.paused ? " on" : ""}" data-h="pause" aria-pressed="${!!H.paused}">${H.paused ? "Resume" : "Pause"}</button><button class="btn${H.sandbox ? " on" : ""}" data-h="try" aria-pressed="${!!H.sandbox}" title="Try changes, then keep or discard them">Try it</button><button class="btn" data-h="poll">${H.poll && H.poll.open ? "Close the vote" : "Ask the room"}</button><button class="btn" data-h="palette">More…</button></div>`.replace('<div class="row">', '<div class="row toolrow">'),
+  details: ctx => detailsBox(ctx),
   next: ({ order, ri }) => `<div class="next">${H.round !== "done" ? `<button class="btn main big" data-h="next">${H.round === "lookback" ? "Next: Join" : H.round === "lobby" ? "Start" : H.round === "promise" ? "Results" : "Next: " + order[ri + 1][1]}</button>` : `<button class="btn main big" data-h="send">Send it back to Xtrůd</button>`}</div>`,
 };
 function blockWrap(id, ctx, editing) {
   let html = ""; try { html = BLOCK[id](ctx); } catch (e) { html = `<p class="verdict late">${esc(LAY.blockInfo(id).label)} couldn't be drawn: ${esc(e.message)}</p>`; }
   if (!editing) return html ? `<section class="blk" data-blk="${id}">${html}</section>` : "";
   const b = LAY.blockInfo(id), L = layout(), here = LAY.areaOf(L, id);
-  return `<section class="blk edit" data-blk="${id}"><div class="blkbar" draggable="true" title="Drag to move"><span class="grip">⠿</span><b>${esc(b.label)}</b><span class="sp"></span><button data-lay="up" title="Up">↑</button><button data-lay="down" title="Down">↓</button>${b.areas.length > 1 ? `<button data-lay="swap" title="${here === "main" ? "To the side panel" : "To the main area"}">${here === "main" ? "→" : "←"}</button>` : ""}${b.need ? "" : `<button data-lay="hide" title="Hide">✕</button>`}</div>${html || `<p class="blkempty">${esc(b.hint)}</p>`}</section>`;
+  return `<section class="blk edit" data-blk="${id}"><div class="blkbar" draggable="true" title="Drag to move"><span class="grip">⠿</span><b>${esc(b.label)}</b><span class="sp"></span>${(() => { const k = L[here], i = k.indexOf(id), nm = esc(b.label), to = here === "main" ? (L.sideAt === "left" ? "To the side panel, on the left" : "To the side panel") : "To the main area";   // the ends of a column can't go further; each arrow names its block for a screen reader
+    return `<button data-lay="up" title="Up" aria-label="Move ${nm} up"${i <= 0 ? " disabled" : ""}>↑</button><button data-lay="down" title="Down" aria-label="Move ${nm} down"${i >= k.length - 1 ? " disabled" : ""}>↓</button>${b.areas.length > 1 ? `<button data-lay="swap" title="${to}" aria-label="${to}: ${nm}">${(here === "main") === (L.sideAt !== "left") ? "→" : "←"}</button>` : ""}${b.need ? "" : `<button data-lay="hide" title="Hide" aria-label="Hide ${nm}">✕</button>`}`; })()}</div>${html || `<p class="blkempty">${esc(b.hint)}</p>`}</section>`;
 }
 // the bar across the top while arranging: presets, the hidden blocks to bring back, and done
 function layoutBar(L) {
@@ -302,63 +325,94 @@ function finishTiles(w) {
   if (!w.rows) return ""; const ms = w.milestones.filter(m => m.due != null), last = ms[ms.length - 1], late = ms.filter(m => m.late > 0), ch = mc && mc.made, key = (late[0] || last);
   return `<div class="tiles">${[["Finish", dayShort(w.finish)], last ? ["Due", `${dayShort(last.due)}`] : null, late.length ? ["Late", `${late[0].late} days`, "late"] : last ? ["Buffer", `${calNow().between(last.at, last.due)} days`] : null, ch && key && ch[key.n] != null ? ["Chance", Math.round(ch[key.n] * 100) + "%", ch[key.n] < 0.5 ? "late" : ""] : null].filter(Boolean).map(([k, v, c]) => `<div class="tile ${c || ""}"><small>${k}</small><b>${v}</b></div>`).join("")}</div>`;
 }
-let drawPending = 0, lineT = 0;
+let drawPending = 0, lineT = 0, boardFor = 0, redrawn = false;
 function renderHost() { if (!H || drawPending) return; drawPending = requestAnimationFrame(() => { drawPending = 0; try { drawHost(); } catch (e) { console.error(e); app.innerHTML = `<div class="landing"><h1>Something went wrong drawing the room</h1><p class="verdict late">${esc(e.message)}</p><p>The room is safe: its state is saved in this browser.</p><p class="row"><button class="btn main" onclick="location.reload()">Reload the room</button></p></div>`; } }); }
 function drawHost() {
-  if (!H) return; const w = work(), p = H.packet, order = ROUNDS.filter(r => r[0] !== "lookback" || H.lookback), ri = order.findIndex(r => r[0] === H.round);
+  if (!H) return; if (!replay) syncPacket(); const w = work(), p = H.packet, order = ROUNDS.filter(r => r[0] !== "lookback" || H.lookback), ri = order.findIndex(r => r[0] === H.round);
   const players = Object.entries(H.players), ps = players.filter(([, x]) => x.crew !== WATCH), ready = ps.filter(([, x]) => x.ready).length;
   if (w.rows) { const late = w.milestones.some(m => m.late > 0); if (H.wasLate === true && !late && !replay) { confetti(); chime(); } H.wasLate = late; }
   scheduleChances(w);
   const before = new Map([...document.querySelectorAll(".board [data-card]")].map(el => [el.dataset.card, el.getBoundingClientRect()]));
   const empty = H.round === "lobby" && !players.length;
   const sc = $(".stage") ? [$(".stage").scrollTop, $(".stage").scrollLeft] : [0, 0], title = H.title || p.title;
-  const L = layout(), editing = prefs.editLayout, ctx = { w, p, order, ri, players, ps, ready, empty };
-  const tool = { palette: ["⌘", "Everything (Ctrl+K)"], find: ["⌕", "Find a piece of work (/)"], layout: ["⊞", "Layout: arrange the screen (E)"], present: ["▭", "Presenter mode (P)"], dark: [prefs.dark ? "☀" : "☾", "Lights off (D)"], sound: [prefs.sound ? "♪" : "♪̸", "Chimes (S)"], voice: [prefs.voice ? "🗣" : "🔇", "The announcer reads each round aloud (A)"], full: ["⛶", "Full screen (F)"], keys: ["?", "Keys (?)"] };
+  const L = layout(), editing = prefs.editLayout, ctx = lastCtx = { w, p, order, ri, players, ps, ready, empty, hold: holders(w), welcomeShown: empty && L.main.concat(L.side).includes("welcome") };
+  const tool = { palette: ["⌘", "Everything (Ctrl+K)"], find: ["⌕", "Find a piece of work (/)"], layout: ["⊞", "Layout: arrange the screen (E)"], present: ["▭", "Presenter mode (P)"], dark: [prefs.dark ? "☀" : "☾", "Lights off (D)"], sound: ["♪", prefs.sound ? "Chimes are on (S)" : "Chimes are off (S)"], voice: [prefs.voice ? "🗣" : "🔇", "The announcer reads each round aloud (A)"], full: ["⛶", "Full screen (F)"], keys: ["?", "Keys (?)"] };
+  const toolOn = { layout: !!editing, present: !!prefs.present, dark: !!prefs.dark, sound: !!prefs.sound, voice: !!prefs.voice };   // the switches: pressed or not, for the eye and for screen readers
   const hd = L.header, area = k => L[k].map(id => blockWrap(id, ctx, editing)).join("") + (editing ? `<div class="blkdrop" data-area="${k}">${L[k].length ? "Drop here to put it last" : k === "side" ? "The side panel is empty: drop a block here, or it folds away" : "Drop a block here"}</div>` : "");
   const sideOn = L.side.length || editing;
   app.innerHTML = `<div class="host${prefs.dark ? " dark" : ""}${prefs.present ? " present" : ""}${editing ? " editing" : ""} d-${L.density}${L.sideAt === "left" ? " sideleft" : ""}${sideOn ? "" : " noside"}" style="--sidew:${L.sideW}px;--paneltext:${L.panelText}">
-    <header>${hd.thumb && p.image ? `<img class="thumb" src="${p.image}" alt="">` : ""}<span class="brand">Task<b>IAP</b></span><h1 data-h="title" title="Rename this session">${hd.title ? esc(title) : ""}</h1>${hd.phase && p.phase ? `<span class="phase">${esc(p.phase)}</span>` : ""}${hd.rounds ? `<div class="rounds">${order.map(([k, t], i) => `<span class="${i === ri ? "on" : i < ri ? "done" : ""}">${t}${i === ri ? ` <small class="elapsed"></small>` : H.roundTimes[k] ? ` <small>${mmss(H.roundTimes[k])}</small>` : ""}</span>`).join("")}</div>` : ""}${hd.timer ? `<span class="timer"></span>` : ""}<span class="saved" title="Saved in this browser">✓</span>${hd.code ? `<span class="code" title="The room code">${H.code}</span>` : ""}
-      <span class="tools">${L.tools.map(k => `<button data-h="${k}" title="${tool[k][1]}"${k === "layout" && editing ? ' class="on"' : ""}>${tool[k][0]}</button>`).join("")}</span></header>
+    <header>${hd.thumb && p.image ? `<img class="thumb" src="${p.image}" alt="">` : ""}<span class="brand">Task<b>IAP</b></span><h1 data-h="title" role="button" tabindex="0" title="${esc(title)}: click to rename this session">${hd.title ? esc(title) : ""}</h1>${hd.phase && p.phase ? `<span class="phase">${esc(p.phase)}</span>` : ""}${hd.rounds ? `<ol class="rounds" aria-label="Rounds">${order.map(([k, t], i) => `<li class="${i === ri ? "on" : i < ri ? "done" : ""}"${i === ri ? ' aria-current="step"' : ""}>${t}${i === ri ? ` <small class="elapsed"></small>` : H.roundTimes[k] ? ` <small>${mmss(H.roundTimes[k])}</small>` : ""}</li>`).join("")}</ol>` : ""}${hd.timer ? `<span class="timer" role="timer"></span>` : ""}<span class="saved" title="Saved in this browser">✓</span>${hd.code ? `<button class="code" data-h="qr" title="The room code: show it big (Q)">${H.code}</button>` : ""}
+      <span class="tools">${L.tools.map(k => { const on = toolOn[k]; return `<button data-h="${k}" title="${tool[k][1]}" aria-label="${tool[k][1]}"${on != null ? ` aria-pressed="${on}"` : ""} class="${on ? "on" : ""}${k === "sound" && !prefs.sound ? " off" : ""}">${tool[k][0]}</button>`; }).join("")}</span></header>
     ${editing ? layoutBar(L) : ""}
     <div class="stage">${area("main")}<svg class="deps" aria-hidden="true"></svg></div>
-    ${sideOn ? `<aside class="side">${area("side")}</aside>` : ""}</div>`;
+    ${sideOn ? `<aside class="side">${area("side")}</aside>` : ""}${prefs.present ? `<div class="presentbar">${BLOCK.next(ctx)}<button class="btn" data-h="present" title="Presenter mode (P)">Leave presenter mode</button></div>` : ""}</div>`;   // presenter mode hides the side panel, so the way on (and out) floats in the corner
   const stg = $(".stage"); if (stg) { stg.scrollTop = sc[0]; stg.scrollLeft = sc[1]; }
+  // the board is sized to the stage as it was; a new layout, presenter mode or the side panel folding away changes the
+  // stage, so it is drawn once more to fit (once: a second difference, from a scroll bar coming and going, is let be)
+  if (stg && boardFor && $(".board:not(.net)") && Math.abs(stg.clientWidth - boardFor) > 1 && !redrawn) { redrawn = true; renderHost(); } else redrawn = false;
   // the cards glide from where they were to where they are now
   for (const el of document.querySelectorAll(".board [data-card]")) { const b = before.get(el.dataset.card); if (!b) continue; const a = el.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,.7,.2,1)" }); }
   if (w.rows && prefs.view === "time") { clearTimeout(lineT); lineT = setTimeout(() => { critLine(); if (sel) selectCard(sel, false); }, 470); }   // after the cards have glided into place
 }
-function welcome() { const q = joinLink(), link = q || (invite ? invite.link : here() + "#room=" + H.code); return `<div class="welcome"><div>${qrSVG(link, { ecl: "L", px: 4 })}</div><div><h2>Join the room</h2><p>${q ? joinSay() : invite ? "Scan with your phone's camera, then hold your phone's reply up to this screen." : "Open a phone on this computer, or invite phones from anywhere."}</p><div class="bigcode">${H.code}</div><p class="row"><button class="btn main" data-h="local">Open a phone here</button>${q || invite ? "" : `<button class="btn" data-h="invite">Invite a phone</button>`}</p>${q ? `<p class="muted small">${net.mode === "internet" ? "Phones connect through ntfy.sh, a public relay; the plan itself goes straight from the phone to this screen." : `This computer is serving the room on the network at ${esc(net.ips[0])}.`} <button class="linkish" data-h="ways">Other ways in</button></p>` : ""}</div></div>`; }
-function joinPanel() {
-  const q = joinLink(); if (q && !invite && !inviting) return `<div class="join"><h3>Join on your phone</h3><div title="Scan with your phone's camera">${qrSVG(q, { ecl: "L", px: 3 })}</div><p class="muted" style="margin:4px 0">${joinSay()}</p><div class="bigcode">${H.code}</div><div class="row" style="justify-content:center"><button class="btn" data-h="local">Open a phone here</button><button class="btn" data-h="copyq">Copy the link</button><button class="btn" data-h="ways">Other ways in</button></div></div>`;
+function welcome() { const q = joinLink(), link = q || (invite ? invite.link : here() + "#room=" + H.code); return `<div class="welcome"><div>${qrSVG(link, { ecl: "L", px: 4 })}</div><div><h2>Join the room</h2><p>${q ? joinSay() : invite ? "Scan with your phone's camera, then hold your phone's reply up to this screen." : "Open a phone on this computer, or invite phones from anywhere."}</p><div class="bigcode">${H.code}</div><p class="row"><button class="btn main" data-h="local">Open a phone here</button>${q ? "" : invite ? `<button class="btn" data-h="scan">Scan a reply</button><button class="btn" data-h="paste">Paste a reply</button>` : `<button class="btn" data-h="invite">Invite a phone</button>`}</p>${q ? `<p class="muted small">${net.mode === "internet" ? "Phones connect through ntfy.sh, a public relay; the plan itself goes straight from the phone to this screen." : `This computer is serving the room on the network at ${esc(net.ips[0])}.`} <button class="linkish" data-h="ways">Other ways in</button></p>` : ""}</div></div>`; }
+// compact: the welcome already shows the big code and the camera link, so the side panel keeps only the buttons
+function joinPanel(compact) {
+  const q = joinLink(); if (q && !invite && !inviting) return `<div class="join"><h3>Join on your phone</h3>${compact ? `<p class="muted" style="margin:4px 0">Scan the big code, or:</p>` : `<div title="Scan with your phone's camera">${qrSVG(q, { ecl: "L", px: 3 })}</div><p class="muted" style="margin:4px 0">${joinSay()}</p><div class="bigcode">${H.code}</div>`}<div class="row" style="justify-content:center"><button class="btn" data-h="local">Open a phone here</button><button class="btn" data-h="copyq">Copy the link</button><button class="btn" data-h="ways">Other ways in</button></div></div>`;
   return `<div class="join"><h3>Join on your phone</h3>
-    ${invite ? `<div title="Scan with your phone's camera">${qrSVG(invite.link, { ecl: "L", px: 3 })}</div><p class="muted" style="margin:4px 0">Scan to join. Your phone then shows a reply: hold it up to this screen's camera, or send it here.</p>
+    ${invite ? `${compact ? "" : `<div title="Scan with your phone's camera">${qrSVG(invite.link, { ecl: "L", px: 3 })}</div>`}<p class="muted" style="margin:4px 0">Scan to join. Your phone then shows a reply: hold it up to this screen's camera, or send it here.</p>
       <div class="row" style="justify-content:center"><button class="btn" data-h="scan">Scan a reply</button><button class="btn" data-h="paste">Paste a reply</button><button class="btn" data-h="copyinv">Copy the invite</button><button class="btn" data-h="card">Print a join card</button></div>`
       : `<button class="btn" data-h="invite">${inviting ? "Making an invite…" : "Invite a phone"}</button>`}
-    <p class="muted" style="margin:10px 0 4px">On this computer:</p><div class="bigcode">${H.code}</div><div class="row" style="justify-content:center"><button class="btn" data-h="local">Open a phone here</button><button class="btn" data-h="copylocal">Copy the phone link</button></div></div>`;
+    <p class="muted" style="margin:10px 0 4px">On this computer:</p>${compact ? "" : `<div class="bigcode">${H.code}</div>`}<div class="row" style="justify-content:center"><button class="btn" data-h="local">Open a phone here</button><button class="btn" data-h="copylocal">Copy the phone link</button></div></div>`;
 }
 // once people are in, the join panel folds to one line (Q brings the big code back)
 function joinMini() { return `<div class="joinmini"><b>${H.code}</b><button class="btn" data-h="qr" title="The join code, big (Q)">Show the code</button><button class="btn" data-h="local">Phone here</button>${joinLink() ? "" : invite ? `<button class="btn" data-h="scan">Scan a reply</button>` : `<button class="btn" data-h="invite">Invite</button>`}<span class="netmode" title="How phones join">${net.mode === "lan" ? "Wi-Fi" : net.mode === "internet" ? "Internet" : "Manual"}</span></div>`; }
-function pollBox() { const v = Object.values(H.poll.votes), y = v.filter(Boolean).length, n = v.length - y; return `<div class="poll"><b>${esc(H.poll.q)}</b><div class="pbar"><i class="y" style="flex:${y || 0.0001}">${y ? `Yes ${y}` : ""}</i><i class="n" style="flex:${n || 0.0001}">${n ? `No ${n}` : ""}</i></div><small class="muted">${H.poll.open ? `${v.length} voted · voting is open on the phones` : "voting closed"}</small>${!H.poll.open ? ` <button class="btn" data-h="nopoll">Clear</button>` : ""}</div>`; }
+// (before anyone votes the bar is empty, not half yes and half no)
+function pollBox() { const v = Object.values(H.poll.votes), y = v.filter(Boolean).length, n = v.length - y, of = Object.keys(H.players).length; return `<div class="poll"><b>${esc(H.poll.q)}</b><div class="pbar${v.length ? "" : " none"}">${v.length ? `<i class="y" style="flex:${y || 0.0001}">${y ? `Yes ${y}` : ""}</i><i class="n" style="flex:${n || 0.0001}">${n ? `No ${n}` : ""}</i>` : ""}</div><small class="muted">${H.poll.open ? `${v.length}${of ? ` of ${of}` : ""} voted · voting is open on the phones` : `voting closed · ${y} yes, ${n} no`}</small>${!H.poll.open ? ` <button class="btn" data-h="nopoll">Clear</button>` : ""}</div>`; }
 // the spotlight: one piece of work everyone looks at; with fist of five, the room's confidence in it
 function spotBox() { const n = H.spotlight, f = H.fist && H.fist.n === n ? H.fist : null, v = f ? Object.values(f.votes) : [], avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-  return `<div class="spot"><b>Discussing: ${esc(n)}</b>${f ? `<span class="fists">${[0, 1, 2, 3, 4, 5].map(k => `<i title="${v.filter(x => x === k).length} at ${k}" style="height:${8 + v.filter(x => x === k).length * 10}px">${k}</i>`).join("")}</span><small>${v.length ? `confidence ${avg.toFixed(1)} of 5 from ${v.length}` : "waiting for votes"}</small>` : bold("fist") ? `<button class="btn" data-h="fist">Fist of five</button>` : ""}<button class="btn" data-h="unspot">Done</button></div>`; }
+  return `<div class="spot"><b>Discussing: ${esc(n)}</b>${f ? `<span class="fists">${[0, 1, 2, 3, 4, 5].map(k => `<i title="${v.filter(x => x === k).length} at ${k}" style="height:${8 + v.filter(x => x === k).length * 10}px">${k}</i>`).join("")}</span><small>${v.length ? `confidence ${avg.toFixed(1)} of 5 from ${v.length}` : "waiting for votes"}</small>` : bold("fist") ? `<button class="btn" data-h="fist">Fist of five</button>` : ""}<button class="btn" data-h="unspot">Done discussing</button></div>`; }
 // the assistant: what it would take to make a late milestone, as the fewest people added, best value first
 let apMemo = ["", null];
 function assistantBox(w) {
   const late = w.milestones.filter(m => m.due != null && m.late > 0)[0]; if (!late) return "";
   const key = JSON.stringify(H.acts) + (H.pv || 0) + late.n; if (apMemo[0] !== key) apMemo = [key, autoPull(H.packet, H, H.packet.start, calNow(), late.n)]; const ap = apMemo[1]; if (!ap || !ap.steps.length) return `<div class="assist"><h3>Make the date</h3><p class="muted">Adding people doesn't recover ${esc(late.n)}: the logic or the constraints have to change.</p></div>`;
   const cost = ap.steps.reduce((t, s) => { const a = H.packet.acts.find(x => x.n === s.n), rate = (H.packet.crews || {})[a.c] && H.packet.crews[a.c].rate; return t + (rate ? (s.k * s.d - a.k * a.d) * 8 * rate : 0); }, 0);
-  return `<div class="assist"><h3>Make the date</h3><p>${ap.made ? `${esc(late.n)} makes ${dayShort(ap.due)}` : `${esc(late.n)} gets to ${dayShort(ap.at)}`} with:</p><ul>${ap.steps.map(s => { const a = H.packet.acts.find(x => x.n === s.n); return `<li><b>${esc(s.n)}</b>: ${a.k} → ${s.k} people, ${a.d} → ${s.d} days</li>`; }).join("")}</ul>${cost ? `<p class="muted">about ${money(cost)} more crew time</p>` : ""}<button class="btn main" data-h="applyassist">Apply</button></div>`;
+  return `<div class="assist"><h3>Make the date</h3><p>${ap.made ? `${esc(late.n)} makes ${dayShort(ap.due)}` : `${esc(late.n)} gets to ${dayShort(ap.at)}`} with:</p><ul>${ap.steps.map(s => { const a = H.packet.acts.find(x => x.n === s.n); return `<li><b>${cardLink(s.n)}</b>: ${a.k} → ${s.k} people, ${a.d} → ${s.d} days</li>`; }).join("")}</ul>${cost ? `<p class="muted">about ${money(cost)} more crew time</p>` : ""}<button class="btn main" data-h="applyassist">Apply</button></div>`;
+}
+// one click deeper: each thing the simple screen leaves out, as a line that opens it. What needs the room now (the
+// assistant, when a milestone is late in the Plan round) stays out in the open
+function detailsBox(ctx) {
+  const w = ctx.w, ends = w.rows ? openEnds(actsNow()) : [], over = w.rows ? overLimit(actsNow(), w, calNow(), H.packet.crews) : [], since = Math.max(0, H.log.length - H.mark), L = layout(), shown = id => L.main.includes(id) || L.side.includes(id);
+  const late = w.rows && w.milestones.find(m => m.due != null && m.late > 0), fin = w.rows ? `${dayShort(w.finish)}${late ? `, ${esc(late.n)} ${late.late} days late` : ""}` : "";
+  const line = (h, t, n, sub) => `<button class="drill" data-h="${h}"><span><b>${t}</b>${sub ? `<small>${sub}</small>` : ""}</span>${n != null ? `<i class="${n ? "n" : "n zero"}">${n}</i>` : ""}<em aria-hidden="true">›</em></button>`;
+  return `<div class="details">${H.round === "plan" && bold("assistant") && !shown("assistant") ? assistantBox(w) : ""}<h3>One click deeper</h3>
+    ${shown("checks") ? "" : line("d-checks", "Checks", over.length + ends.length, over.length ? `${over.length} crew${over.length === 1 ? "" : "s"} over the limit` : ends.length ? "loose ends" : "nothing to look at")}
+    ${shown("feed") ? "" : line("d-feed", "Latest changes", since, since ? "this round" : "none this round")}
+    ${shown("finish") ? "" : line("d-finish", "Finish and chance", null, fin)}
+    ${shown("crews") || !w.rows ? "" : line("d-crews", "People on site", null, "by week, by trade")}
+    ${shown("tools") ? "" : line("d-tools", "Room controls", null, `clock, undo, freeze, pause, try it, vote${H.undo.length ? ` · ${H.undo.length} to undo` : ""}`)}</div>`;
+}
+// a block of the full screen, opened as a sheet from the simple one
+let lastCtx = null;
+function blockSheet(id, title) {
+  const html = lastCtx ? BLOCK[id](lastCtx) : ""; const s = sheet(`<h3>${title}</h3><div class="blocksheet">${html || `<p class="muted">Nothing here just now.</p>`}</div>`);
+  s.addEventListener("click", e => { const c = e.target.closest("[data-card]"); if (c) { s.remove(); selectCard(c.dataset.card); cardSheet(c.dataset.card); } });
 }
 // what needs looking at: loose ends, and crews over their limit with what could move
 function checksBox(w) {
   const ends = openEnds(actsNow()), over = overLimit(actsNow(), w, calNow(), H.packet.crews); if (!ends.length && !over.length) return "";
-  return `<div class="checks"><h3>Checks</h3>${over.map(o => `<p><b>${esc(o.crew)}</b> over its limit of ${o.limit} on ${o.days} day${o.days === 1 ? "" : "s"} (up to ${o.peak}, from ${dayShort(o.from)})${o.movers.length ? `; could move: ${o.movers.map(m => `${esc(m.n)} (float ${m.float})`).join(", ")}` : ""}</p>`).join("")}${ends.slice(0, 5).map(e => `<p><b>${esc(e.n)}</b>: ${esc(e.why)}</p>`).join("")}</div>`;
+  return `<div class="checks"><h3>Checks</h3>${over.map(o => `<p><b>${esc(o.crew)}</b> over its limit of ${o.limit} on ${o.days} day${o.days === 1 ? "" : "s"} (up to ${o.peak}, from ${dayShort(o.from)})${o.movers.length ? `; could move: ${o.movers.map(m => `${cardLink(m.n)} (float ${m.float})`).join(", ")}` : ""}</p>`).join("")}${ends.slice(0, 5).map(e => `<p><b>${cardLink(e.n)}</b>: ${esc(e.why)}</p>`).join("")}${ends.length > 5 ? `<p class="muted">and ${ends.length - 5} more loose end${ends.length - 5 === 1 ? "" : "s"}</p>` : ""}</div>`;
 }
-function feedBox() { const L = H.log.slice(-6).reverse(); if (!L.length) return ""; const since = H.log.length - H.mark; return `<div class="feed"><h3>Latest${since > 0 ? ` <small class="muted">${since} change${since === 1 ? "" : "s"} this round · <button class="linkish" data-h="since">see them</button></small>` : ""}</h3>${L.map(l => `<p><b>${esc(l[1])}</b> ${esc(l[3] ? l[3] + ": " : "")}${esc(l[4] || l[2])} <small class="muted">${new Date(l[0]).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" })}</small></p>`).join("")}</div>`; }
-// the timeline: a lane for each trade (or area), each piece of work a card from its start to its finish
+// a piece of work named in the side panel opens its card, as the card on the board does
+const cardLink = n => H.packet.acts.some(a => a.n === n) ? `<button class="linkish cardlink" data-card="${esc(n)}" title="Open ${esc(n)}">${esc(n)}</button>` : esc(n);
+function feedBox() { const L = H.log.slice(-6).reverse(); if (!L.length) return ""; const since = H.log.length - H.mark; return `<div class="feed"><h3>Latest${since > 0 ? ` <small class="muted">${since} change${since === 1 ? "" : "s"} this round · <button class="linkish" data-h="since">see them</button></small>` : ""}</h3>${L.map(l => `<p><b>${esc(l[1])}</b> ${l[3] ? cardLink(l[3]) + ": " : ""}${esc(l[4] || l[2])} <small class="muted">${new Date(l[0]).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" })}</small></p>`).join("")}</div>`; }
+// the find matches a name whatever its case
+const found = a => !!find && a.n.toLowerCase().includes(find.toLowerCase());
+// the timeline: a lane for each trade (or area), each piece of work a card from its start to its finish. LW is the lanes'
+// label column, narrower on a small screen (plan.css): the due lines, today and the weekends start where it ends
 function board(w) {
-  const p = H.packet, acts = p.acts, R = w.rows, st = $(".stage"), cal = calNow(), width = Math.max(600, ((st ? st.clientWidth : innerWidth - 360) - 40 - 170) * prefs.zoom);
+  const p = H.packet, acts = p.acts, R = w.rows, st = $(".stage"), cal = calNow(), LW = innerWidth <= 900 ? 110 : 170, cs = st && getComputedStyle(st), inner = st ? st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : innerWidth - 392, width = Math.max(420, (inner - 8 - LW) * prefs.zoom);
+  boardFor = st ? st.clientWidth : -1;   // the stage's width this was drawn for: drawHost draws again if the stage turns out wider or narrower
   const now = today(), days = [...R.values()];
   let d0 = Math.min(p.start, ...days.map(r => r.es)) - 2, d1 = Math.max(w.finish, ...acts.filter(a => a.due != null && a.due <= w.finish + 21).map(a => a.due)) + 9;   // the work fills the board; a due far beyond it is noted at the edge
   if (prefs.ahead) { const from = Math.max(d0, Math.min(now, w.finish - 42)); d0 = from - 1; d1 = from + 43; }
@@ -368,7 +422,7 @@ function board(w) {
   const every = Math.max(1, Math.ceil(52 / (ppd * 7)));   // a label every week, or every second or third when the board is zoomed out
   let axis = ""; for (let d = d0; d <= d1; d++) { const dt = new Date(d * 864e5); if (dt.getUTCDate() === 1) axis += `<b class="mo" style="left:${X(d)}px">${dt.toLocaleDateString("en-CA", { month: "long", timeZone: "UTC" })}</b>`; if (((d % 7) + 10) % 7 === 0 && Math.floor((d - d0) / 7) % every === 0) axis += `<span style="left:${X(d)}px">${dayShort(d)}</span>`; }
   // weekends and holidays, shaded (when the board is wide enough to show them)
-  let off = ""; if (ppd >= 2.5) for (let d = d0; d <= d1; d++) if (!cal.works(d)) { let e = d; while (e + 1 <= d1 && !cal.works(e + 1)) e++; off += `<i style="left:${170 + X(d)}px;width:${(e - d + 1) * ppd}px"></i>`; d = e; }
+  let off = ""; if (ppd >= 2.5) for (let d = d0; d <= d1; d++) if (!cal.works(d)) { let e = d; while (e + 1 <= d1 && !cal.works(e + 1)) e++; off += `<i style="left:${LW + X(d)}px;width:${(e - d + 1) * ppd}px"></i>`; d = e; }
   const recent = H.moved && Date.now() - H.moved.at < 1200 ? H.moved.n : null, hold = new Set(holders(w)), touched = new Set(Object.entries(H.acts).filter(([, s]) => s.by).map(([n]) => n));
   const buy = H.round === "plan" ? bestBuy(actsNow(), R) : null, near = nearCritical(w), vr = variance(p, w, cal).per, crit = mc && mc.crit || {};
   const heat = new Map(); if (bold("heat")) for (const l of H.log) if (l[3]) heat.set(l[3], (heat.get(l[3]) || 0) + 1);
@@ -381,16 +435,17 @@ function board(w) {
     if (prefs.collapsed[c] && mine.length) { const s0 = Math.min(...mine.map(x => x.r.es)), s1 = Math.max(...mine.map(x => x.r.ef)); return `<div class="lane folded${pulse === c ? " active" : ""}" data-crew="${esc(c)}">${label}<div class="track"><div class="summary" style="left:${X(s0)}px;width:${Math.max(8, (s1 - s0 + 1) * ppd)}px;--trade:${tradeColour.get(c) || "#999"}"></div></div></div>`; }
     for (const it of mine) { const L = X(it.r.es), Rr = L + Math.max(34, (it.r.ef - it.r.es + 1) * ppd) + 4; let k = rows.findIndex(e => e <= L); if (k < 0) { k = rows.length; rows.push(0); } rows[k] = it.a.m ? L + 150 : Rr; it.row = k; }
     return `<div class="lane${prefs.group === "trade" && hold.has(c) ? " holds" : ""}${pulse === c ? " active" : ""}" data-crew="${esc(c)}" style="height:${16 + Math.max(1, rows.length) * RH}px">${label}<div class="track">${mine.map(({ a, r, row }) => {
-      const s = H.acts[a.n] || {}, open = (s.constraints || []).filter(c => !c.cleared).length, top = 8 + row * RH, hit = find && a.n.includes(find.toLowerCase()), dim = find && !hit;
-      if (a.m) { const ms = w.milestones.find(m => m.n === a.n), left = a.due != null ? cal.between(now, a.due) : null; return `<div class="card ms${ms && ms.late ? " late" : ""}${dim ? " dim" : ""}${H.spotlight === a.n ? " spot" : ""}" data-card="${esc(a.n)}" style="left:${X(r.es)}px;top:${top}px"><i></i><b>${esc(a.n)}</b><small>${dayShort(r.es)}${a.due != null ? ` · due ${dayShort(a.due)}${left != null && left >= 0 && left < 400 ? ` (${left} working days away)` : ""}` : ""}</small></div>`; }
+      const s = H.acts[a.n] || {}, open = (s.constraints || []).filter(c => !c.cleared).length, top = 8 + row * RH, hit = found(a), dim = find && !hit;
+      const tip = `${a.n}${a.m ? `: milestone, ${dayShort(r.es)}${a.due != null ? `, due ${dayShort(a.due)}` : ""}` : `: ${r.d} working day${r.d === 1 ? "" : "s"}, ${dayShort(r.es)} to ${dayShort(r.ef)}, float ${r.float}${r.critical ? ", critical" : ""}${open ? `, ${open} in the way` : ""}`}`;
+      if (a.m) { const ms = w.milestones.find(m => m.n === a.n), left = a.due != null ? cal.between(now, a.due) : null; return `<div class="card ms${ms && ms.late ? " late" : ""}${dim ? " dim" : ""}${H.spotlight === a.n ? " spot" : ""}${X(r.es) > width - 260 ? " flip" : ""}" data-card="${esc(a.n)}" title="${esc(tip)}" aria-label="${esc(tip)}" tabindex="-1" style="left:${X(r.es)}px;top:${top}px"><i></i><b>${esc(a.n)}</b><small>${dayShort(r.es)}${a.due != null ? ` · due ${dayShort(a.due)}${left != null && left >= 0 && left < 400 ? ` (${left} working days away)` : ""}` : ""}</small></div>`; }
       const fog = bold("fog") && H.round === "pull" && !touched.has(a.n), v = vr[a.n] || 0, ghost = a.es != null && (a.es !== r.es || a.ef !== r.ef) ? `<div class="ghost" style="left:${X(a.es)}px;width:${Math.max(30, (a.ef - a.es + 1) * ppd)}px;top:${top}px;height:${RH - 10}px" title="${esc(a.n)} as it came in: ${dayShort(a.es)} to ${dayShort(a.ef)}"></div>` : "";
       const xc = addedCost(a), appr = xc && a.o ? approver(a.o, xc) : null, needs = appr && appr !== a.o;
-      return ghost + `<div class="card${r.critical ? " crit" : near.has(a.n) ? " near" : ""}${recent === a.n ? " moved" : ""}${s.promise === true ? " promised" : s.promise === false ? " refused" : ""}${hit ? " hit" : ""}${dim ? " dim" : ""}${fog ? " fog" : ""}${(heat.get(a.n) || 0) >= 3 ? " hot" : ""}${H.spotlight === a.n ? " spot" : ""}${sel === a.n ? " sel" : ""}" data-card="${esc(a.n)}" style="left:${X(r.es)}px;width:${Math.max(34, (r.ef - r.es + 1) * ppd)}px;top:${top}px;height:${RH - 6}px;--trade:${tradeColour.get(crewOf(a))}">
-        <b>${buy && buy.n === a.n ? "★ " : ""}${esc(a.n)}${H.notes[a.n] ? " ✎" : ""}${a.risks ? ` <span class="risk" title="${esc(a.risks.map(k => `${k.what} (${Math.round(k.chance * 100)}%)`).join("; "))}">⚠</span>` : ""}</b><small>${r.d}d · ${dayShort(r.es)}–${dayShort(r.ef)}${a.o ? ` · ${esc(a.o)}` : ""}${a.cost ? ` · ${short$(a.cost)}` : ""}${v ? ` <em class="var ${v > 0 ? "up" : "dn"}">${v > 0 ? "+" : ""}${v}d</em>` : ""}${crit[a.n] != null && !r.critical && crit[a.n] >= 0.25 ? ` · critical in ${Math.round(crit[a.n] * 100)}%` : ""}${buy && buy.n === a.n ? ` · one more person: −${buy.gain}d` : ""}</small>${open ? `<span class="flag">${open} in the way</span>` : ""}${needs ? `<span class="flag appr" title="${money(xc)} more crew time: over ${esc(a.o)}'s limit">needs ${esc(appr)}</span>` : ""}</div>`; }).join("")}</div></div>`;
+      return ghost + `<div class="card${r.critical ? " crit" : near.has(a.n) ? " near" : ""}${recent === a.n ? " moved" : ""}${s.promise === true ? " promised" : s.promise === false ? " refused" : ""}${hit ? " hit" : ""}${dim ? " dim" : ""}${fog ? " fog" : ""}${(heat.get(a.n) || 0) >= 3 ? " hot" : ""}${H.spotlight === a.n ? " spot" : ""}${sel === a.n ? " sel" : ""}" data-card="${esc(a.n)}" title="${esc(tip)}" aria-label="${esc(tip)}" tabindex="-1" style="left:${X(r.es)}px;width:${Math.max(34, (r.ef - r.es + 1) * ppd)}px;top:${top}px;height:${RH - 6}px;--trade:${tradeColour.get(crewOf(a))}">
+        <b>${buy && buy.n === a.n ? "★ " : ""}${esc(a.n)}${H.notes[a.n] ? " ✎" : ""}${a.risks ? ` <span class="risk" title="${esc(a.risks.map(k => `${k.what} (${Math.round(k.chance * 100)}%)`).join("; "))}">⚠</span>` : ""}</b><small>${open ? `<span class="flag">${open} in the way</span>` : ""}${needs ? `<span class="flag appr" title="${money(xc)} more crew time: over ${esc(a.o)}'s limit">needs ${esc(appr)}</span>` : ""}${r.d}d · ${dayShort(r.es)}–${dayShort(r.ef)}${a.o ? ` · ${esc(a.o)}` : ""}${a.cost ? ` · ${short$(a.cost)}` : ""}${v ? ` <em class="var ${v > 0 ? "up" : "dn"}">${v > 0 ? "+" : ""}${v}d</em>` : ""}${crit[a.n] != null && !r.critical && crit[a.n] >= 0.25 ? ` · critical in ${Math.round(crit[a.n] * 100)}%` : ""}${buy && buy.n === a.n ? ` · one more person: −${buy.gain}d` : ""}</small></div>`; }).join("")}</div></div>`;
   }).join("");
-  const far = acts.filter(a => a.m && a.due != null && a.due > d1), dues = acts.filter(a => a.m && a.due != null && a.due >= d0 && a.due <= d1).map(a => `<div class="dueline" style="left:${170 + X(a.due)}px"><span>${esc(a.n)} due ${dayShort(a.due)}</span></div>`).join("") +
-    (far.length ? `<div class="farline">${far.map(a => `${esc(a.n)} due ${dayShort(a.due)} →`).join("<br>")}</div>` : "") + (now > d0 && now < d1 ? `<div class="today" style="left:${170 + X(now)}px"><span>today</span></div>` : "");
-  return `<div class="board${RH < 56 ? " compact" : ""}" style="width:${width + 170}px;min-width:100%"><div class="offdays">${off}</div><div class="axis">${axis}</div>${lanes}${dues}<svg class="critline" aria-hidden="true"></svg></div>`;
+  const far = acts.filter(a => a.m && a.due != null && a.due > d1), dues = acts.filter(a => a.m && a.due != null && a.due >= d0 && a.due <= d1).map(a => `<div class="dueline" style="left:${LW + X(a.due)}px"><span>${esc(a.n)} due ${dayShort(a.due)}</span></div>`).join("") +
+    (far.length ? `<div class="farline">${far.map(a => `${esc(a.n)} due ${dayShort(a.due)} →`).join("<br>")}</div>` : "") + (now > d0 && now < d1 ? `<div class="today" style="left:${LW + X(now)}px"><span>today</span></div>` : "");
+  return `<div class="board${RH < 56 ? " compact" : ""}" style="width:${width + LW}px;min-width:100%"><div class="offdays">${off}</div><div class="axis">${axis}</div>${lanes}${dues}<svg class="critline" aria-hidden="true"></svg></div>`;
 }
 // the critical path as one red line through its cards, left to right
 function critLine() {
@@ -401,8 +456,8 @@ function critLine() {
 }
 // a card's links: arrows from what it waits for, and to what waits for it
 function selectCard(n, scroll = true) {
-  sel = n; const st = $(".stage"), svg = st && st.querySelector("svg.deps"); if (!svg) return; for (const el of st.querySelectorAll(".card.sel")) el.classList.remove("sel");
-  const el = st.querySelector(`.board [data-card="${CSS.escape(n)}"]`); if (!el) { svg.innerHTML = ""; return; } el.classList.add("sel"); if (scroll) el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  sel = n; const st = $(".stage"), svg = st && st.querySelector("svg.deps"); if (!svg) return; for (const el of st.querySelectorAll(".sel[data-card]")) el.classList.remove("sel");
+  const el = st.querySelector(`.board [data-card="${CSS.escape(n)}"]`); if (!el) { svg.innerHTML = ""; return; } el.classList.add("sel"); if (scroll) { if (el.focus && !$(".sheet")) el.focus({ preventScroll: true }); el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); }   // focused too, so a screen reader says which card
   const acts = actsNow(), me2 = acts.find(a => a.n === n), box = st.getBoundingClientRect(), at = x => { const c = st.querySelector(`.board [data-card="${CSS.escape(x)}"]`); if (!c) return null; const r = c.getBoundingClientRect(); return { l: r.left - box.left + st.scrollLeft, r: r.right - box.left + st.scrollLeft, y: r.top - box.top + st.scrollTop + r.height / 2 }; };
   const t = at(n), lines = []; svg.setAttribute("width", st.scrollWidth); svg.setAttribute("height", st.scrollHeight);
   for (const [pn, type] of (me2 && me2.l) || []) { const f = at(pn); if (f && t) lines.push(`<path class="${type === "SS" ? "ss" : ""}" d="M${type === "SS" ? f.l : f.r} ${f.y} C${f.r + 40} ${f.y} ${t.l - 40} ${t.y} ${t.l} ${t.y}"/>`); }
@@ -416,7 +471,8 @@ function crewChart(w) {
   const list = [...weeks].sort((a, b) => a[0] - b[0]), trades = [...new Set(H.packet.acts.map(crewOf))], top = Math.max(1, ...list.map(([, x]) => Object.values(x).reduce((a, b) => a + b, 0)));
   const colour = new Map(trades.map((c, i) => [c, COLOURS[i % COLOURS.length]])), limits = H.packet.crews || {}, over = [];
   for (const [wk, x] of list) for (const [c, n] of Object.entries(x)) if (limits[c] && limits[c].limit && n > limits[c].limit) over.push(`${c} ${n} of ${limits[c].limit} (week of ${dayShort(wk)})`);
-  const bars = list.map(([wk, x]) => `<div class="cw" title="Week of ${dayShort(wk)}: ${Object.entries(x).map(([c, n]) => `${c} ${n}`).join(", ")}">${trades.filter(c => x[c]).map(c => `<i style="height:${x[c] / top * 100}%;background:${colour.get(c)}"></i>`).join("")}<span>${dayShort(wk)}</span></div>`).join("");
+  const every = Math.max(1, Math.ceil(list.length / (LAY.areaOf(layout(), "crews") === "side" ? 5 : 14)));   // a long job's weeks are labelled every second or third, so the dates don't run into each other
+  const bars = list.map(([wk, x], i) => `<div class="cw" title="Week of ${dayShort(wk)}: ${esc(Object.entries(x).map(([c, n]) => `${c} ${n}`).join(", "))}">${trades.filter(c => x[c]).map(c => `<i style="height:${x[c] / top * 100}%;background:${colour.get(c)}"></i>`).join("")}${i % every ? "" : `<span>${dayShort(wk)}</span>`}</div>`).join("");
   return `<div class="crews"><h3>People on site, by week <small class="muted">at most ${top}${over.length ? ` · over the limit: ${esc(over.slice(0, 3).join("; "))}` : ""}</small></h3><div class="cwrap">${bars}</div><div class="legend">${trades.map(c => `<span><i style="background:${colour.get(c)}"></i>${esc(c)}</span>`).join("")}</div></div>`;
 }
 // the network: each piece of work a box in the column of its longest chain of predecessors, arrows for what waits
@@ -428,20 +484,213 @@ function network(w) {
   let arrows = "", boxes = "";
   for (const a of acts) for (const [p, type] of a.l) { if (!pos.has(p)) continue; const [x1, y1] = pos.get(p), [x2, y2] = pos.get(a.n), crit = w.rows.get(a.n).critical && w.rows.get(p).critical;
     arrows += `<path d="M${x1 + BW} ${y1 + BH / 2} C${x1 + BW + GX / 2} ${y1 + BH / 2} ${x2 - GX / 2} ${y2 + BH / 2} ${x2} ${y2 + BH / 2}" fill="none" stroke="${crit ? "#ec4647" : "#999"}" stroke-width="${crit ? 2.5 : 1.5}"${type === "SS" ? ' stroke-dasharray="6 4"' : ""} marker-end="url(#ah)"/>`; }
-  for (const a of acts) { const [x, y] = pos.get(a.n), r = w.rows.get(a.n), hit = find && a.n.includes(find.toLowerCase());
-    boxes += `<g class="nb" data-card="${esc(a.n)}"><rect x="${x}" y="${y}" width="${BW}" height="${BH}" rx="${a.m ? 28 : 8}" fill="${r.critical ? "#fdecec" : "#eef4fc"}" stroke="${hit ? "#f2a600" : r.critical ? "#ec4647" : "#257de088"}" stroke-width="${hit ? 4 : 2}"/><text x="${x + 10}" y="${y + 22}" class="nt">${esc(a.n.length > 20 ? a.n.slice(0, 19) + "…" : a.n)}</text><text x="${x + 10}" y="${y + 42}" class="ns">${a.m ? "milestone · " : r.d + "d · "}${dayShort(r.es)}${a.m ? "" : "–" + dayShort(r.ef)} · float ${r.float}</text></g>`; }
+  for (const a of acts) { const [x, y] = pos.get(a.n), r = w.rows.get(a.n), hit = found(a), lit = H.spotlight === a.n || sel === a.n;
+    boxes += `<g class="nb${find && !hit ? " dim" : ""}" data-card="${esc(a.n)}"><title>${esc(a.n)}${a.m ? "" : `: ${r.d} working days, float ${r.float}`}</title><rect x="${x}" y="${y}" width="${BW}" height="${BH}" rx="${a.m ? 28 : 8}" fill="${r.critical ? "#fdecec" : "#eef4fc"}" stroke="${hit || H.spotlight === a.n ? "#f2a600" : sel === a.n ? "#257de0" : r.critical ? "#ec4647" : "#257de088"}" stroke-width="${hit || lit ? 4 : 2}"/><text x="${x + 10}" y="${y + 22}" class="nt">${esc(a.n.length > 20 ? a.n.slice(0, 19) + "…" : a.n)}</text><text x="${x + 10}" y="${y + 42}" class="ns">${a.m ? "milestone · " : r.d + "d · "}${dayShort(r.es)}${a.m ? "" : "–" + dayShort(r.ef)} · float ${r.float}</text></g>`; }
   return `<div class="board net"><svg viewBox="0 0 ${W2} ${H2}" width="${W2 * prefs.zoom}" height="${H2 * prefs.zoom}"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#777"/></marker></defs>${arrows}${boxes}</svg><p class="muted" style="margin:6px 10px">Solid: waits for it to finish. Dashed: starts part way through it. Red: the critical path.</p></div>`;
+}
+// ===================================================================== the wall
+// The room's first view, as a pull plan goes up on a real wall: each piece of work a sticky note in the week it starts,
+// in its trade's lane (or its area's); milestones are notes of their own shape along the top. Drag a note to another
+// week or lane and the plan follows; drag from a note's dot to another note and that one waits for it; tap a note to
+// change its words and days; double-tap the wall (or + Note, or Shift+N) to throw a new note up. The critical path
+// still runs underneath: a note can't go earlier than what it waits for, and says what holds it.
+// Everything a note does lives in H.acts (so undo, the phones, the results and Xtrůd see it): a new note is
+// { added: { d, c, a, by } }, a note moved later carries nb (start no earlier than), a note moved to another lane
+// carries crew or area. syncPacket lays these over the packet as it came in (H.base), so the rest of the room,
+// which reads H.packet.acts, sees the new notes and the moves.
+const mondayOf = d => d - ((d % 7) + 10) % 7;
+const slug = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/^(\d)/, "n-$1").slice(0, 40).replace(/-+$/, "");
+const laneOf = a => prefs.group === "area" ? (a.a || "No area") : crewOf(a);
+const isAdded = n => !!(H.acts[n] && H.acts[n].added);
+function syncPacket() {
+  if (!H) return false; if (!H.base) H.base = JSON.parse(JSON.stringify(H.packet.acts));
+  const cur = new Map(H.packet.acts.map(a => [a.n, a])), baseNames = new Set(H.base.map(b => b.n));
+  const acts = H.base.map(b => { const s = H.acts[b.n] || {}, c = cur.get(b.n) || b, x = { ...b, due: c.due, c: s.crew ?? b.c, a: s.area ?? b.a, nb: s.nb != null ? Math.max(s.nb, b.nb ?? -Infinity) : b.nb }; if (c.dueWas !== undefined) x.dueWas = c.dueWas; return x; });
+  for (const [n, s] of Object.entries(H.acts)) if (s.added && !baseNames.has(n)) acts.push({ n, a: s.area ?? s.added.a ?? "", d: s.added.d, f: null, s: null, c: s.crew ?? s.added.c ?? "", k: 0, l: [], m: false, due: null, es: null, ef: null, nb: s.nb ?? null, done: false, added: true });
+  if (JSON.stringify(acts) === JSON.stringify(H.packet.acts)) return false; H.packet.acts = acts; sendPacketAll(); return true;
+}
+// what holds a note where it is: the work (or gate) it waits for that ends last, or the model's own start-no-earlier
+function holdOf(n) {
+  const a = actsNow().find(x => x.n === n), rows = work().rows, cal = calNow(), gates = new Map((H.packet.gates || []).map(g => [g.n, g])); if (!a || !rows) return "";
+  let best = null; for (const [p, type, lag] of a.l || []) { const g = gates.get(p), q = rows.get(p); const at = g ? g.by + 1 : q ? (type === "SS" ? cal.add(q.es, lag || 0) : cal.add(q.ef, (lag || 0) + 1)) : null; if (at != null && (!best || at > best[1])) best = [g ? g.what || p : p, at]; }
+  const b = (H.base || []).find(x => x.n === n); if (b && b.nb != null && (!best || b.nb > best[1])) return `the model's start date, ${dayShort(b.nb)}`;
+  return best ? best[0] : "the start of the job";
+}
+function wallDone(before, line, n) { if (n) H.moved = { n, at: Date.now() }; pushUndo(before); remember(line); syncPacket(); save(); renderHost(); broadcast(); }
+const wallBusy = () => { if (replay) { toast("The session is replaying: stop it to change the wall"); return true; } return false; };
+// a new note: in a week and a lane, with words and days; by the host, or by a phone ({ t: "note" })
+function addNote({ text, lane, crew, area, days, week, after } = {}, by = "the host") {
+  if (wallBusy()) return null; const base = slug(text) || "note"; let n = base, k = 2; while (H.packet.acts.some(a => a.n === n) || H.acts[n]) n = `${base}-${k++}`;
+  if (lane != null) { if (prefs.group === "area") area = lane === "No area" ? "" : lane; else crew = lane === GC ? "" : lane; }
+  if (crew === GC || crew === WATCH) crew = "";
+  const before = JSON.stringify(H.acts), d = Math.max(1, Math.min(999, Math.round(+days || 5))), cal = calNow(), s = H.acts[n] = { added: { d, c: crew || "", a: area || "", by } };
+  if (week != null && isFinite(week)) { const at = cal.next(Math.max(+week, H.packet.start)); if (mondayOf(at) > mondayOf(cal.next(H.packet.start))) s.nb = at; }
+  const known = (after || []).filter(x => x !== n && H.packet.acts.some(a => a.n === x)); if (known.length) s.needs = known;
+  if (work().error) { H.acts = JSON.parse(before); toast("That note would make a loop"); return null; }
+  wallDone(before, [Date.now(), by, "note", n, `a new note${s.nb ? `, week of ${dayShort(mondayOf(s.nb))}` : ""}, ${d} days`], n); return n;
+}
+// to another week (start no earlier than its Monday, unless what it waits for holds it later) and/or another lane
+function moveNote(n, week, lane) {
+  if (wallBusy()) return; const a = H.packet.acts.find(x => x.n === n); if (!a) return;
+  if (a.m) { toast("A milestone lands when its work is done: move its due date in Due dates…"); renderHost(); return; }
+  const before = JSON.stringify(H.acts), s = H.acts[n] = H.acts[n] || {}, b = (H.base || []).find(x => x.n === n), said = []; let held = null;
+  if (lane != null && lane !== laneOf(a)) { const k = prefs.group === "area" ? "area" : "crew", v = prefs.group === "area" ? (lane === "No area" ? "" : lane) : (lane === GC ? "" : lane), was = b ? (k === "area" ? b.a : b.c) || "" : (s.added[k === "area" ? "a" : "c"] || "");
+    if (v === was) delete s[k]; else s[k] = v; said.push(`to ${lane}`); }
+  if (week != null) { const cal = calNow(), target = cal.next(Math.max(week, H.packet.start)); delete s.nb; syncPacket(); const r = work().rows && work().rows.get(n); if (r) {
+    if (mondayOf(target) > mondayOf(r.es)) { s.nb = target; said.push(`week of ${dayShort(mondayOf(target))}`); }
+    else if (mondayOf(target) < mondayOf(r.es)) { held = holdOf(n); H.blocked = { n, why: held, at: Date.now() }; said.push(`back as early as it can go, ${dayShort(r.es)}`); } } }
+  if (!Object.keys(s).length) delete H.acts[n];
+  if (JSON.stringify(H.acts) === before) { if (held) toast(`${n} can't start earlier: it waits for ${held}`); syncPacket(); renderHost(); return; }
+  wallDone(before, [Date.now(), "the host", "move", n, `moved ${said.join(", ")}`], n); if (held) toast(`${n} can't start earlier: it waits for ${held}`);
+}
+// "to waits for from": a link drawn on the wall. A loop is refused, as it is from a phone
+function linkNotes(from, to) {
+  if (wallBusy() || !from || !to || from === to) return false; const a = actsNow().find(x => x.n === to); if (!a || !H.packet.acts.some(x => x.n === from)) return false;
+  const cur = (a.l || []).map(x => x[0]); if (cur.includes(from)) { toast(`${to} already waits for ${from}`); return false; }
+  const before = JSON.stringify(H.acts), s = H.acts[to] = H.acts[to] || {}; s.needs = [...cur, from];
+  const w = work(); if (w.error) { H.acts = JSON.parse(before); toast("That would make a loop: " + w.error); renderHost(); return false; }
+  wallDone(before, [Date.now(), "the host", "set", to, `waits for ${s.needs.join(", ")}`], to); return true;
+}
+function unlinkNotes(from, to) {
+  if (wallBusy()) return; const a = actsNow().find(x => x.n === to); if (!a) return; const before = JSON.stringify(H.acts), s = H.acts[to] = H.acts[to] || {};
+  s.needs = (a.l || []).map(x => x[0]).filter(x => x !== from); if (s.overlap) delete s.overlap[from]; wallDone(before, [Date.now(), "the host", "set", to, `no longer waits for ${from}`], to);
+}
+// only a note thrown up in the room comes off the wall: Xtrůd's work is changed in the model
+function deleteNote(n) {
+  if (wallBusy()) return; if (!isAdded(n)) { toast("Work from Xtrůd stays on the wall: change it in the model"); renderHost(); return; }
+  const before = JSON.stringify(H.acts); delete H.acts[n]; for (const s of Object.values(H.acts)) { if (s.needs) s.needs = s.needs.filter(x => x !== n); if (s.overlap) delete s.overlap[n]; }
+  delete H.notes[n]; if (H.spotlight === n) H.spotlight = null; if (sel === n) sel = null; wallDone(before, [Date.now(), "the host", "delete", "", `took ${n} off the wall`]);
+}
+// a new note's words are its name (as Sprout will spell it); work from Xtrůd keeps its name, and its words are the note on it
+function noteWords(n, text) {
+  if (!isAdded(n)) { const t = String(text || "").trim().slice(0, 400); if ((H.notes[n] || "") === t) return n; if (t) H.notes[n] = t; else delete H.notes[n]; save(); renderHost(); live(); return n; }
+  const base = slug(text); if (!base || base === n) return n; let nn = base, k = 2; while (H.packet.acts.some(a => a.n === nn) || H.acts[nn]) nn = `${base}-${k++}`;
+  const before = JSON.stringify(H.acts); H.acts[nn] = H.acts[n]; delete H.acts[n]; for (const s of Object.values(H.acts)) { if (s.needs) s.needs = s.needs.map(x => x === n ? nn : x); if (s.overlap && s.overlap[n] != null) { s.overlap[nn] = s.overlap[n]; delete s.overlap[n]; } }
+  if (H.notes[n]) { H.notes[nn] = H.notes[n]; delete H.notes[n]; } if (H.spotlight === n) H.spotlight = nn; if (sel === n) sel = nn;
+  wallDone(before, [Date.now(), "the host", "rename", nn, `was ${n}`], nn); return nn;
+}
+function noteDays(n, days) {
+  const a = H.packet.acts.find(x => x.n === n); if (!a || a.m || wallBusy()) return; const d = Math.max(1, Math.min(999, Math.round(+days))); if (!isFinite(d)) return;
+  const s = H.acts[n] || {}; if ((s.days ?? a.d) === d) return; const before = JSON.stringify(H.acts); (H.acts[n] = s).days = d; wallDone(before, [Date.now(), "the host", "set", n, `${d} days`], n);
+}
+let wallGeo = null, wallDrag = null, wallTap = null, linkFrom = null;
+function wall(w) {
+  const p = H.packet, acts = p.acts, R = w.rows, cal = calNow(), st = $(".stage"), cs = st && getComputedStyle(st), inner = st ? st.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) : innerWidth - 392, LW = innerWidth <= 900 ? 110 : 160;
+  boardFor = st ? st.clientWidth : -1;
+  const ms = acts.filter(a => a.m), now = today(), W0 = mondayOf(Math.min(cal.next(p.start), ...[...R.values()].map(r => r.es)));
+  const W1 = mondayOf(Math.max(w.finish, ...ms.filter(a => a.due != null && a.due <= w.finish + 28).map(a => a.due))) + 7, weeks = []; for (let d = W0; d <= W1; d += 7) weeks.push(d);   // a spare week at the end, to throw notes into
+  const CW = Math.round(Math.max(136 * prefs.zoom, Math.min(250 * prefs.zoom, (inner - LW - 4) / weeks.length))), NW = CW - 16, NH = 76, GAP = 8, X = d => LW + (d - W0) / 7 * CW;
+  const colour = new Map([...new Set(acts.map(crewOf))].map((c, i) => [c, COLOURS[i % COLOURS.length]])), hold = new Set(holders(w)), near = nearCritical(w), recent = H.moved && Date.now() - H.moved.at < 1200 ? H.moved.n : null;
+  const lanes = [...new Set(acts.filter(a => !a.m).sort((a, b) => R.get(a.n).es - R.get(b.n).es || a.n.localeCompare(b.n)).map(laneOf))];
+  if (prefs.group === "trade") for (const x of Object.values(H.players)) if (x.crew && x.crew !== WATCH && !lanes.includes(x.crew)) lanes.push(x.crew);   // a trade in the room gets a lane, even with no work yet
+  const pos = new Map(), rowsOut = []; let y = 34;
+  const place = (list, key, label) => { const cols = new Map(); for (const a of list.sort((x, z) => R.get(x.n).es - R.get(z.n).es || x.n.localeCompare(z.n))) { const c = mondayOf(R.get(a.n).es), i = (cols.get(c) || 0); cols.set(c, i + 1); pos.set(a.n, { x: X(c) + 8, y: y + 10 + i * (NH + GAP), a }); }
+    const h = Math.max(96, 20 + Math.max(1, ...cols.values()) * (NH + GAP)); rowsOut.push({ key, label, y, h }); y += h; };
+  place(ms, "", "Milestones"); for (const k of lanes) place(acts.filter(a => !a.m && laneOf(a) === k), k, k);
+  wallGeo = { W0, CW, LW, weeks, lanes: rowsOut, pos };
+  const blocked = H.blocked && Date.now() - H.blocked.at < 6000 ? H.blocked : null;
+  const notes = [...pos].map(([n, { x, y: top, a }]) => { const r = R.get(n), s = H.acts[n] || {}, open = (s.constraints || []).filter(c => !c.cleared).length, hit = found(a), dim = find && !hit;
+    const cls = `note${a.m ? " ms" : ""}${r.critical ? " crit" : near.has(n) ? " near" : ""}${a.m && w.milestones.find(m => m.n === n && m.late) ? " late" : ""}${recent === n ? " moved" : ""}${s.promise === true ? " promised" : s.promise === false ? " refused" : ""}${hit ? " hit" : ""}${dim ? " dim" : ""}${H.spotlight === n ? " spot" : ""}${sel === n ? " sel" : ""}${s.added ? " added" : ""}${linkFrom === n ? " linking" : ""}`;
+    const m = a.m && w.milestones.find(z => z.n === n), tip = a.m ? `${n}: milestone, lands ${dayShort(r.es)}${a.due != null ? `, due ${dayShort(a.due)}${m && m.late ? `, ${m.late} working days late` : ""}` : ""}` : `${n}: ${r.d} working day${r.d === 1 ? "" : "s"}, ${dayShort(r.es)} to ${dayShort(r.ef)}, float ${r.float}${r.critical ? ", critical" : ""}${open ? `, ${open} in the way` : ""}`;
+    const owner = s.promise === true ? `✓ ${s.promisedBy || ""}` : a.o || (s.added && s.added.by !== "the host" ? s.added.by : "") || "";
+    return `<div class="${cls}" data-card="${esc(n)}" data-note tabindex="-1" role="button" title="${esc(tip)}" aria-label="${esc(tip)}" style="left:${x}px;top:${top}px;width:${NW}px;height:${NH}px;--trade:${colour.get(crewOf(a)) || "#999"}">
+      <b>${esc(n)}${H.notes[n] ? ` <i class="pen" title="${esc(H.notes[n])}">✎</i>` : ""}</b>${a.m ? `<small>${a.due != null ? `due ${dayShort(a.due)} · ` : ""}lands ${dayShort(r.es)}</small>` : `<small>${r.d}d · ${dayShort(r.es)}–${dayShort(r.ef)}</small>`}
+      <span class="foot">${open ? `<span class="flag">${open} in the way</span>` : ""}${owner ? `<span class="who">${esc(owner)}</span>` : ""}</span>${blocked && blocked.n === n ? `<span class="waits">waits for ${esc(blocked.why)}</span>` : ""}
+      <span class="dot2" data-link="${esc(n)}" title="Drag to the work that waits for this one" aria-hidden="true"></span></div>`; }).join("");
+  // the strings between the notes: from what it waits for to the note; red along the critical path
+  const strings = actsNow().flatMap(a => (a.l || []).filter(x => pos.has(x[0]) && pos.has(a.n)).map(([f, type]) => { const s = pos.get(f), t = pos.get(a.n), x1 = s.x + NW, y1 = s.y + NH / 2, x2 = t.x, y2 = t.y + NH / 2, crit = R.get(f).critical && R.get(a.n).critical, bend = Math.max(30, Math.abs(x2 - x1) / 2);
+    return `<path class="${crit ? "crit" : ""}${type === "SS" ? " ss" : ""}" d="M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}"/>`; })).join("");
+  const width = LW + weeks.length * CW + 8, height = y + 10;
+  const head = weeks.map((d, i) => { const dt = new Date(d * 864e5), mo = i === 0 || new Date((d - 7) * 864e5).getUTCMonth() !== dt.getUTCMonth(); return `<div class="wk${mondayOf(now) === d ? " now" : ""}" style="left:${X(d)}px;width:${CW}px">${mo ? `<b>${dt.toLocaleDateString("en-CA", { month: "short", timeZone: "UTC" })}</b> ` : ""}${dayShort(d).replace(/^\D+/, "")}${mondayOf(now) === d ? " · this week" : ""}</div>`; }).join("");
+  const cols = weeks.map((d, i) => `<i style="left:${X(d)}px;width:${CW}px"${i % 2 ? ' class="alt"' : ""}></i>`).join("");
+  const dues = ms.filter(a => a.due != null && a.due >= W0 && a.due < W1 + 7).map(a => `<div class="dueline" style="left:${X(a.due)}px"><span>${esc(a.n)} due ${dayShort(a.due)}</span></div>`).join(""), far = ms.filter(a => a.due != null && a.due >= W1 + 7);
+  const lanesHtml = rowsOut.map(r => { const crit = prefs.group === "trade" && hold.has(r.key), mine = Object.values(H.players).filter(z => z.crew === r.key && prefs.group === "trade");
+    return `<div class="wlane${r.key === "" ? " mslane" : ""}${crit ? " holds" : ""}" style="top:${r.y}px;height:${r.h}px;width:${width}px"><div class="wlabel" style="width:${LW}px"><b>${esc(r.label)}</b>${r.key !== "" ? `<small>${(c => `${c} note${c === 1 ? "" : "s"}`)(acts.filter(a => !a.m && laneOf(a) === r.key).length)}${crit ? " · critical" : ""}</small><span class="dots">${mine.map(z => `<span class="dot" style="background:${z.colour}" title="${esc(z.name)}">${esc(initials(z.name))}</span>`).join("")}</span><button class="addnote" data-addnote="${esc(r.key)}" title="Add a note to ${esc(r.label)}" aria-label="Add a note to ${esc(r.label)}">+</button>` : ""}</div></div>`; }).join("");
+  return `<div class="board wall${linkFrom ? " linkmode" : ""}" style="width:${width}px;height:${height}px;min-width:100%" aria-label="The wall: ${acts.length} notes">
+    <div class="wcols">${cols}</div><div class="whead">${head}</div>${lanesHtml}${dues}${now >= W0 && now < W1 + 7 ? `<div class="today" style="left:${X(now)}px"><span>today</span></div>` : ""}
+    ${far.length ? `<div class="farline">${far.map(a => `${esc(a.n)} due ${dayShort(a.due)} →`).join("<br>")}</div>` : ""}
+    <svg class="strings" width="${width}" height="${height}" aria-hidden="true"><defs><marker id="sh" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>${strings}<path class="wire" d=""/></svg>
+    ${notes}<div class="bin" aria-hidden="true">Drop here to take it off the wall</div><div class="droprect" aria-hidden="true"></div></div>`;
+}
+// where a point on the wall falls: which week and which lane
+function wallAt(clientX, clientY) {
+  const b = $(".board.wall"), g = wallGeo; if (!b || !g) return null; const r = b.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top;
+  const i = Math.floor((x - g.LW) / g.CW), lane = g.lanes.find(l => y >= l.y && y < l.y + l.h); if (i < 0 || i >= g.weeks.length || !lane) return null;
+  return { week: g.weeks[i], lane: lane.key, x: g.LW + i * g.CW, y: lane.y, h: lane.h };
+}
+// the in-place editor: words and days, on the note; it floats above the page, so a phone's change redrawing the wall doesn't close it
+function noteEdit(n) {
+  const a = H.packet.acts.find(x => x.n === n); if (!a || wallBusy()) return; closeNoteEdit(true); const s = H.acts[n] || {}, el = $(`.board.wall [data-card="${CSS.escape(n)}"]`), r = el ? el.getBoundingClientRect() : { left: innerWidth / 2 - 150, top: innerHeight / 3, bottom: innerHeight / 3 };
+  const ed = document.createElement("div"); ed.className = "noteedit"; ed.dataset.n = n; ed.setAttribute("role", "dialog"); ed.setAttribute("aria-label", `Edit ${n}`);
+  ed.innerHTML = `<label>${isAdded(n) ? "What's on the note" : `Note on ${esc(n)}`}<input type="text" data-ne="text" maxlength="${isAdded(n) ? 40 : 400}" value="${esc(isAdded(n) ? n.replace(/-/g, " ") : H.notes[n] || "")}" placeholder="${isAdded(n) ? "e.g. pour footings" : "goes back to Xtrůd as a comment"}"></label>
+    ${a.m ? "" : `<div class="days"><button type="button" data-ne="minus" aria-label="A day less">−</button><input type="number" data-ne="days" min="1" max="999" value="${s.days ?? a.d}" aria-label="Working days"><button type="button" data-ne="plus" aria-label="A day more">+</button><span>working days</span></div>`}
+    <div class="row"><button class="btn main" data-ne="done">Done</button><button class="btn" data-ne="more">More…</button>${isAdded(n) ? `<button class="btn" data-ne="del">Take it off</button>` : ""}</div>`;
+  document.body.appendChild(ed); const top = Math.min(innerHeight - ed.offsetHeight - 10, r.bottom + 6); ed.style.left = Math.max(10, Math.min(innerWidth - ed.offsetWidth - 10, r.left)) + "px"; ed.style.top = Math.max(10, top) + "px";
+  const inp = ed.querySelector("[data-ne=text]"), dn = ed.querySelector("[data-ne=days]"); inp.focus(); inp.select();
+  ed.addEventListener("click", e => { const b = e.target.closest("[data-ne]"); if (!b) return; const k = b.dataset.ne;
+    if (k === "minus" || k === "plus") { dn.value = Math.max(1, Math.min(999, (+dn.value || 1) + (k === "plus" ? 1 : -1))); return; }
+    if (k === "done") closeNoteEdit(true); else if (k === "more") { const m = closeNoteEdit(true); cardSheet(m || n); } else if (k === "del") { ed.remove(); deleteNote(n); } });
+  ed.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); closeNoteEdit(true); } else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeNoteEdit(false); } });
+}
+function closeNoteEdit(keep) {
+  const ed = $(".noteedit"); if (!ed) return null; let n = ed.dataset.n; ed.remove(); if (!keep || !H.packet.acts.some(a => a.n === n)) return n;
+  const dn = ed.querySelector("[data-ne=days]"); if (dn && dn.value) noteDays(n, dn.value); n = noteWords(n, ed.querySelector("[data-ne=text]").value);
+  setTimeout(() => { const el = $(`.board.wall [data-card="${CSS.escape(n)}"]`); if (el) { sel = n; el.focus({ preventScroll: true }); } }, 60); return n;
+}
+document.addEventListener("pointerdown", e => { const ed = $(".noteedit"); if (ed && !ed.contains(e.target)) closeNoteEdit(true); }, true);   // a tap away keeps what was typed
+// dragging: a note (to a week, a lane, or the bin) or a note's dot (a string to the work that waits for it)
+app.addEventListener("pointerdown", e => {
+  if (!H || e.button > 0 || !e.target.closest(".board.wall")) return; const dot = e.target.closest("[data-link]"), note = e.target.closest(".note");
+  if (!note) { const now = Date.now(), t = wallTap; wallTap = { at: now, x: e.clientX, y: e.clientY }; if (e.target.closest("button")) return;   // a second tap on the bare wall, soon and close by: a new note there
+    if (t && now - t.at < 400 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 24) { wallTap = null; const at = wallAt(e.clientX, e.clientY); if (at && at.lane !== "") { const n = addNote({ lane: at.lane, week: at.week }); if (n) setTimeout(() => noteEdit(n), 80); } else if (at) toast("Milestones come from the model: throw a note into a trade's lane"); }
+    return; }
+  e.preventDefault(); wallDrag = { n: note.dataset.card, link: !!dot, x0: e.clientX, y0: e.clientY, el: note, moved: false, id: e.pointerId }; try { note.setPointerCapture(e.pointerId); } catch (er) {}
+});
+app.addEventListener("pointermove", e => {
+  const d = wallDrag; if (!d || e.pointerId !== d.id) return; const dx = e.clientX - d.x0, dy = e.clientY - d.y0; if (!d.moved && Math.hypot(dx, dy) < 6) return; d.moved = true;
+  const b = $(".board.wall"); if (!b) return; b.classList.add(d.link ? "wiring" : "dragging"); const br = b.getBoundingClientRect();
+  if (d.link) { const g = wallGeo.pos.get(d.n); if (!g) return; const x1 = g.x + d.el.offsetWidth, y1 = g.y + d.el.offsetHeight / 2, x2 = e.clientX - br.left, y2 = e.clientY - br.top; b.querySelector("path.wire").setAttribute("d", `M${x1} ${y1} C${x1 + 40} ${y1} ${x2 - 40} ${y2} ${x2} ${y2}`);
+    for (const x of b.querySelectorAll(".note.target")) x.classList.remove("target"); const t = document.elementFromPoint(e.clientX, e.clientY), tn = t && t.closest(".note"); if (tn && tn !== d.el) tn.classList.add("target"); return; }
+  d.el.style.transform = `translate(${dx}px,${dy}px)`; d.el.classList.add("lifted");
+  const bin = b.querySelector(".bin"), overBin = (() => { const r = bin.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; })(); bin.classList.toggle("over", overBin);
+  const at = wallAt(e.clientX, e.clientY), dr = b.querySelector(".droprect"); if (at && !overBin) { dr.style.cssText = `display:block;left:${at.x}px;top:${at.y}px;width:${wallGeo.CW}px;height:${at.h}px`; } else dr.style.display = "none";
+  // the wall scrolls when a note is carried to its edge
+  const st = $(".stage"), sr = st.getBoundingClientRect(); if (e.clientX > sr.right - 40) st.scrollLeft += 20; else if (e.clientX < sr.left + 40) st.scrollLeft -= 20; if (e.clientY > sr.bottom - 40) st.scrollTop += 20; else if (e.clientY < sr.top + 40) st.scrollTop -= 20;
+});
+const endDrag = e => {
+  const d = wallDrag; if (!d || e.pointerId !== d.id) return; wallDrag = null; const b = $(".board.wall");
+  if (!d.moved) { if (e.type === "pointerup") { selectCard(d.n, false); if (linkFrom && linkFrom !== d.n) { const f = linkFrom; linkFrom = null; linkNotes(f, d.n); } else noteEdit(d.n); } return; }   // a tap: the words and days, in place
+  if (e.type === "pointercancel" || !b) { renderHost(); return; }
+  if (d.link) { const t = document.elementFromPoint(e.clientX, e.clientY), tn = t && t.closest(".note"); b.classList.remove("wiring"); if (tn && tn.dataset.card !== d.n) linkNotes(d.n, tn.dataset.card); else renderHost(); return; }
+  const bin = b.querySelector(".bin").getBoundingClientRect(); if (e.clientX >= bin.left && e.clientX <= bin.right && e.clientY >= bin.top && e.clientY <= bin.bottom) { deleteNote(d.n); return; }
+  const at = wallAt(e.clientX, e.clientY); if (!at) { renderHost(); return; }
+  const a = H.packet.acts.find(x => x.n === d.n), r = work().rows.get(d.n); moveNote(d.n, mondayOf(r.es) === at.week ? null : at.week, at.lane === "" || (a && laneOf(a) === at.lane) ? null : at.lane);
+};
+app.addEventListener("pointerup", endDrag); app.addEventListener("pointercancel", endDrag);
+// the wall by keyboard: Shift+N a new note, Shift+arrows carry the selected note a week or a lane, K then Enter draws a
+// string from it to another, Delete takes a new note off, Enter changes its words and days
+function wallKey(e, k) {
+  if (prefs.view !== "wall" || H.round === "lookback") return false;
+  if (k === "n" && e.shiftKey) { const a = sel && H.packet.acts.find(x => x.n === sel), r = a && work().rows.get(sel); const n = addNote({ lane: a && !a.m ? laneOf(a) : wallGeo && wallGeo.lanes[1] ? wallGeo.lanes[1].key : GC, week: r ? mondayOf(r.es) : mondayOf(Math.max(today(), H.packet.start)) }); if (n) setTimeout(() => { selectCard(n); noteEdit(n); }, 80); return true; }
+  if (!sel) return false;
+  if (e.shiftKey && (k === "arrowleft" || k === "arrowright")) { const r = work().rows.get(sel); if (r) moveNote(sel, mondayOf(r.es) + (k === "arrowright" ? 7 : -7), null); return true; }
+  if (e.shiftKey && (k === "arrowup" || k === "arrowdown")) { const a = H.packet.acts.find(x => x.n === sel), L = wallGeo ? wallGeo.lanes.map(l => l.key).filter(Boolean) : []; if (!a || a.m) return true; const i = L.indexOf(laneOf(a)), j = i + (k === "arrowdown" ? 1 : -1); if (j >= 0 && j < L.length) moveNote(sel, null, L[j]); return true; }
+  if (k === "k") { if (linkFrom === sel) { linkFrom = null; renderHost(); toast("No string drawn"); } else { linkFrom = sel; renderHost(); toast(`From ${sel}: pick the work that waits for it, then Enter (Esc to stop)`); } return true; }
+  if (k === "enter" && linkFrom && linkFrom !== sel) { const f = linkFrom; linkFrom = null; linkNotes(f, sel); return true; }
+  if (k === "enter") { noteEdit(sel); return true; }
+  if (k === "delete" || k === "backspace") { deleteNote(sel); return true; }
+  return false;
 }
 function lookbackBoard() {
   const lb = H.lookback, n = lb.list.length, kept = lb.list.filter(x => (lb.answers[x.n] || {}).kept).length, hist = store.get("taskiap.ppc." + H.packet.doc, []);
   const reasons = new Map(); for (const x of lb.list) { const a = lb.answers[x.n]; if (a && !a.kept) reasons.set(a.why || "no reason given", (reasons.get(a.why || "no reason given") || 0) + 1); } for (const h of hist) for (const r of h.reasons || []) reasons.set(r, (reasons.get(r) || 0) + 0.0001);
-  const rtop = Math.max(1, ...reasons.values());
-  return `<div class="tiles"><div class="tile"><span>Committed last time</span><b>${n}</b><small>${esc(lb.from)}</small></div><div class="tile"><span>Percent plan complete</span><b>${Math.round(kept / Math.max(1, n) * 100)}%</b><small>${kept} of ${n} done</small></div></div>
+  const rtop = Math.max(1, ...reasons.values()), answered = lb.list.filter(x => lb.answers[x.n]).length;   // no percentage until someone has answered: 0% would read as nothing done
+  return `<div class="tiles"><div class="tile"><span>Committed last time</span><b>${n}</b><small>${esc(lb.from)}</small></div><div class="tile"><span>Percent plan complete</span><b>${answered ? Math.round(kept / Math.max(1, n) * 100) + "%" : "—"}</b><small>${answered ? `${kept} of ${n} done${answered < n ? `, ${n - answered} to answer` : ""}` : "waiting for the phones"}</small></div></div>
     ${hist.length ? `<div class="ppc"><h3>Percent plan complete by session</h3><div class="pwrap"><b class="target" title="Target 80%">80%</b>${hist.map(h => `<div class="pc" title="${esc(h.when)}: ${h.kept} of ${h.n} kept"><i style="height:${h.ppc * 100}%"></i><span>${Math.round(h.ppc * 100)}%</span><small>${esc(h.when.slice(5))}</small></div>`).join("")}</div></div>` : ""}
     ${reasons.size ? `<div class="ppc"><h3>Why work wasn't done</h3>${[...reasons].sort((a, b) => b[1] - a[1]).map(([r, c]) => `<div class="rbar"><span>${esc(r)}</span><i style="width:${c / rtop * 100}%"></i><b>${Math.floor(c) || ""}</b></div>`).join("")}</div>` : ""}
-    <table class="tbl"><thead><tr><th>Work</th><th>By</th><th>Done</th><th>Reason</th></tr></thead><tbody>${lb.list.map(x => { const a = lb.answers[x.n]; return `<tr><td>${esc(x.n)}</td><td>${esc(x.by)}</td><td>${a ? (a.kept ? "done" : "<b>not done</b>") : "…"}</td><td>${a && !a.kept ? esc(a.why || "") : ""}</td></tr>`; }).join("")}</tbody></table>`;
+    <table class="tbl"><thead><tr><th>Work</th><th>By</th><th>Done</th><th>Reason</th></tr></thead><tbody>${lb.list.map(x => { const a = lb.answers[x.n]; return `<tr><td>${esc(x.n)}</td><td>${x.by ? esc(x.by) : `<span class="muted">—</span>`}</td><td>${a ? (a.kept ? "done" : "<b>not done</b>") : `<span class="muted">waiting</span>`}</td><td>${a && !a.kept ? esc(a.why || "") : ""}</td></tr>`; }).join("")}</tbody></table>`;
 }
-function changedActs() { return Object.entries(H.acts).filter(([, s]) => s.days != null || s.needs || s.crewSize != null || (s.constraints || []).length || s.promise != null || (s.overlap && Object.keys(s.overlap).length)).concat(Object.keys(H.notes).filter(n => H.notes[n] && !H.acts[n]).map(n => [n, {}])); }
+function changedActs() { return Object.entries(H.acts).filter(([, s]) => s.added || s.nb != null || s.crew != null || s.area != null || s.days != null || s.needs || s.crewSize != null || (s.constraints || []).length || s.promise != null || (s.overlap && Object.keys(s.overlap).length)).concat(Object.keys(H.notes).filter(n => H.notes[n] && !H.acts[n]).map(n => [n, {}])); }
 // what the days bought cost: the people added, at each crew's rate, for the days they work
 function extraCost() { const rates = H.packet.crews || {}; let cost = 0, people = 0; for (const a of H.packet.acts) { const s = H.acts[a.n]; if (!s || s.crewSize == null || !a.k) continue; const add = s.crewSize - a.k, d = s.days ?? a.d; people += add * d; const r = rates[a.c] && rates[a.c].rate; if (r) cost += (s.crewSize * d - a.k * a.d) * 8 * r; } return { cost, people }; }
 function results(w) {
@@ -453,8 +702,8 @@ function results(w) {
     <div class="grid2">${mc && mc.finishes ? `<div class="panel"><h3>How the finish could land</h3>${histogram(mc.finishes, { marks: [{ at: mc.p50, label: "P50" }, { at: mc.p80, label: "P80" }, ...w.milestones.filter(m => m.due != null).slice(-1).map(m => ({ at: m.due, label: "due", cls: "due" }))] })}</div>` : ""}
     ${drivers.length ? `<div class="panel"><h3>What drives the finish</h3>${drivers.map(([n, c]) => `<div class="rbar"><span>${esc(n)}</span><i style="width:${c * 100}%"></i><b>${Math.round(c * 100)}%</b></div>`).join("")}<p class="muted">How often each piece was on the critical path across the runs.</p></div>` : ""}
     ${Object.keys(V.byTrade).length ? `<div class="panel"><h3>Against where it started</h3><table class="tbl"><tbody>${Object.entries(V.byTrade).map(([c, d]) => `<tr><td>${esc(c)}</td><td>${d ? `${d > 0 ? "+" : ""}${d} working days` : "unchanged"}</td></tr>`).join("")}</tbody></table></div>` : ""}
-    <div class="panel"><h3>Make ready: constraints by week</h3>${mr.every(x => !x.open && !x.cleared) ? `<p class="muted">Nothing to clear in the six weeks from ${dayShort(wk)}.</p>` : `<div class="mr">${mr.map(x => `<div title="${x.items.map(i => `${i.n}: ${i.what}`).join("; ")}"><i class="open" style="height:${x.open * 14}px"></i><i class="done" style="height:${x.cleared * 14}px"></i><small>${dayShort(x.week)}</small><b>${x.open || ""}</b></div>`).join("")}</div>`}</div></div>
-    <div class="grid2"><div class="panel"><h3>This week</h3>${weekList(thisWeek)}</div><div class="panel"><h3>Next week</h3>${weekList(nextWeek)}</div></div>
+    <div class="panel"><h3>Make ready: constraints by week</h3>${mr.every(x => !x.open && !x.cleared) ? `<p class="muted">Nothing to clear in the six weeks from ${dayShort(wk)}.</p>` : `<div class="mr">${mr.map(x => `<div title="${esc(x.items.map(i => `${i.n}: ${i.what}`).join("; "))}"><i class="open" style="height:${x.open * 14}px"></i><i class="done" style="height:${x.cleared * 14}px"></i><small>${dayShort(x.week)}</small><b>${x.open || ""}</b></div>`).join("")}</div>`}</div></div>
+    <div class="grid2"><div class="panel"><h3>${wk > mondayOf(today()) ? `Week of ${dayShort(wk)}` : "This week"}</h3>${weekList(thisWeek)}</div><div class="panel"><h3>${wk > mondayOf(today()) ? `Week of ${dayShort(wk + 7)}` : "Next week"}</h3>${weekList(nextWeek)}</div></div>
     ${(() => { const gaps = acts.filter(a => (H.acts[a.n] || {}).promise !== true); return gaps.length ? `<h3>Not committed</h3><table class="tbl"><thead><tr><th>Work</th><th>Owner</th><th>Reason</th></tr></thead><tbody>${gaps.map(a => { const s = H.acts[a.n] || {}; return `<tr><td>${esc(a.n)}</td><td>${a.o ? esc(a.o) : "—"}</td><td>${s.promise === false ? esc(s.why || "") : ""}</td></tr>`; }).join("")}</tbody></table>` : ""; })()}
     ${cons.length ? `<h3>What's in the way</h3><table class="tbl"><thead><tr><th>Work</th><th>What</th><th>Kind</th><th>Who clears it</th><th>Clear by</th><th>Raised by</th><th></th></tr></thead><tbody>${cons.map(c => { const overdue = !c.cleared && c.by != null && c.by < today(); return `<tr class="${overdue ? "overdue" : ""}"><td>${esc(c.n)}</td><td>${esc(c.what)}</td><td>${esc(c.kind)}</td><td>${esc(c.owner)}</td><td>${c.by != null ? dayShort(c.by) + (overdue ? ` (${today() - c.by} days overdue)` : !c.cleared && c.by >= today() ? ` (in ${c.by - today()} days)` : "") : ""}</td><td>${esc(c.from)}</td><td>${c.cleared ? "cleared" : "open"}</td></tr>`; }).join("")}</tbody></table>` : ""}
     <div class="row noprint" style="margin:12px 0 18px"><button class="btn" data-h="csv">The constraint log (CSV)</button><button class="btn" data-h="copy">Copy a summary</button><button class="btn" data-h="email">Email a summary</button><button class="btn" data-h="sprout">Copy as Sprout</button><button class="btn" data-h="replay">Replay the session</button><button class="btn" data-h="export">Save the room</button><button class="btn" data-h="print">Print</button><button class="btn" data-h="again">Pull again</button></div>`;
@@ -463,7 +712,7 @@ const weekList = list => list.length ? `<ul class="wk">${list.map(x => `<li clas
 // the room's changes, as Xtrůd reads them (pide.planback, this site's storage)
 function resultForXtrud() {
   const acts = {}; for (const [n, s] of changedActs()) { const o = H.packet.acts.find(a => a.n === n); if (!o) continue;
-    acts[n] = { days: s.days ?? undefined, daysWhy: s.daysWhy, needs: s.needs, overlap: s.overlap, crewSize: s.crewSize, constraints: (s.constraints || []).map(c => ({ what: c.what, kind: c.kind, owner: c.owner, by: c.by, cleared: !!c.cleared })), promise: s.promise ?? undefined, why: s.why, by: s.promisedBy, note: H.notes[n] || undefined }; }
+    acts[n] = { days: s.days ?? undefined, daysWhy: s.daysWhy, needs: s.needs, overlap: s.overlap, crewSize: s.crewSize, constraints: (s.constraints || []).map(c => ({ what: c.what, kind: c.kind, owner: c.owner, by: c.by, cleared: !!c.cleared })), promise: s.promise ?? undefined, why: s.why, by: s.promisedBy, note: wallNote(n, s) || undefined, notBefore: s.nb ?? undefined, crew: s.crew ?? undefined, area: s.area ?? undefined, added: s.added ? { area: s.area ?? s.added.a, crew: s.crew ?? s.added.c, days: s.days ?? s.added.d, by: s.added.by } : undefined }; }
   for (const a of H.packet.acts) if (a.m && a.dueWas !== undefined && a.due !== a.dueWas) acts[a.n] = { ...(acts[a.n] || {}), due: a.due };
   // a commitment from last time that wasn't made again is done with: it comes off the work
   for (const a of H.packet.acts) if (a.cm != null && !(acts[a.n] && acts[a.n].promise === true)) acts[a.n] = { ...(acts[a.n] || {}), recommit: false };
@@ -474,6 +723,7 @@ function resultForXtrud() {
 function sendBack() {
   const r = resultForXtrud(); if (!Object.keys(r.acts).length) { toast("Nothing changed yet: the plan is as Xtrůd sent it"); return; }
   if (H.packet.doc === "demo") { toast("This is the demo room: nothing to send back. Open a project in Xtrůd and choose Plan together"); return; }
+  const fresh = Object.values(r.acts).filter(x => x.added).length; if (fresh) setTimeout(() => toast(`${fresh} new note${fresh === 1 ? "" : "s"} from the wall ${fresh === 1 ? "isn't" : "aren't"} in the model yet: Copy as Sprout has ${fresh === 1 ? "it" : "them"}`), 3400);   // honest: Xtrůd writes in changes to its own work
   store.set("pide.planback", r); rememberPromises();
   if (window.opener && !window.opener.closed) { try { window.opener.focus(); } catch (e) {} toast("Sent: Xtrůd shows the changes before it writes them in"); }
   else location.href = "./#" + H.packet.doc;
@@ -481,62 +731,91 @@ function sendBack() {
 function csv() { const rows = [["work", "what", "kind", "who clears it", "clear by", "raised by", "status"]]; for (const [n, s] of Object.entries(H.acts)) for (const c of s.constraints || []) rows.push([n, c.what, c.kind, c.owner, c.by != null ? dayISO(c.by) : "", c.from, c.cleared ? "cleared" : "open"]);
   download(rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n") + "\n", `constraints-room-${H.code}.csv`, "text/csv"); }
 function download(text, name, type) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); }
-function summaryText() { const w = work(); return [`${H.title || H.packet.title}: planned together in room ${H.code}, ${Object.keys(H.players).length} people.`, `Finish ${dayISO(w.finish)}.`, ...w.milestones.filter(m => m.due != null).map(m => `${m.n}: ${dayISO(m.at)}, due ${dayISO(m.due)}${m.late ? `, ${m.late} working days late` : ""}`), ...changedActs().map(([n, s]) => `- ${n}${s.days != null ? `: ${s.days} days` : ""}${s.promise === true ? ", committed" : s.promise === false ? `, not committed${s.why ? ` (${s.why})` : ""}` : ""}${(s.constraints || []).length ? `, ${s.constraints.length} in the way` : ""}${H.notes[n] ? ` (note: ${H.notes[n]})` : ""}`)].join("\n"); }
+function summaryText() { const w = work(); return [`${H.title || H.packet.title}: planned together in room ${H.code}, ${Object.keys(H.players).length} people.`, `Finish ${dayISO(w.finish)}.`, ...w.milestones.filter(m => m.due != null).map(m => `${m.n}: ${dayISO(m.at)}, due ${dayISO(m.due)}${m.late ? `, ${m.late} working days late` : ""}`), ...changedActs().map(([n, s]) => `- ${n}${s.added ? " (new on the wall)" : ""}${s.nb != null ? `, starts no earlier than ${dayISO(s.nb)}` : ""}${s.days != null ? `: ${s.days} days` : ""}${s.promise === true ? ", committed" : s.promise === false ? `, not committed${s.why ? ` (${s.why})` : ""}` : ""}${(s.constraints || []).length ? `, ${s.constraints.length} in the way` : ""}${H.notes[n] ? ` (note: ${H.notes[n]})` : ""}`)].join("\n"); }
+// the facilitator's note, and what the wall did to the work, in words Xtrůd keeps as a comment on it
+const wallNote = (n, s) => [H.notes[n], s.nb != null ? `start no earlier than ${dayISO(s.nb)} (moved on the wall)` : "", s.crew != null ? `moved to ${s.crew || GC} on the wall` : "", s.area != null ? `moved to ${s.area || "no area"} on the wall` : ""].filter(Boolean).join("; ");
+// an email link holds only so much: a long summary is cut at a whole line, and says so
+const mailBody = (t, max = 1800) => { if (t.length <= max) return t; const cut = t.slice(0, max), at = cut.lastIndexOf("\n"); return (at > 0 ? cut.slice(0, at) : cut) + "\n… and more: copy the summary for all of it."; };
 // the room's changes as lines of Sprout, to paste by hand
 function sproutText() {   // each piece of work's changes as a Sprout record, then the session: real Sprout, to paste beside a model
   const q = v => JSON.stringify(String(v)), r = resultForXtrud();
   const lines = Object.entries(r.acts).map(([n, x]) => { const f = [];
+    if (x.added) return `${n} : activity [${q(x.added.area || "")}, ${x.added.days}${x.needs && x.needs.length ? `, after : [${x.needs.join(", ")}]` : ""}${x.added.crew ? `, crew : ${q(x.added.crew)}` : ""}${x.notBefore != null ? `, not-before : ${dayISO(x.notBefore)}` : ""}${x.promise === true ? `, committed : ${q(x.by || "yes")}` : ""}]   -- new on the wall${x.added.by && x.added.by !== "the host" ? `, from ${x.added.by}` : ""}`;   // a new note is a whole activity
+    if (x.notBefore != null) f.push(`not-before : ${dayISO(x.notBefore)}`); if (x.crew != null) f.push(`crew : ${q(x.crew)}`);
     if (x.days != null) f.push(`days : ${x.days}`); if (x.crewSize != null) f.push(`crew-size : ${x.crewSize}`);
     if (x.needs) f.push(`after : [${x.needs.map(y => x.overlap && x.overlap[y] != null ? `starts-with [${y}, ${x.overlap[y]}]` : y).join(", ")}]`);
     if (x.due != null) f.push(`due : ${dayISO(x.due)}`); if (x.promise === true) f.push(`committed : ${q(x.by || "yes")}`); if (x.promise === false) f.push(`not-committed : ${q(x.why || "not yet")}`);
     const open = (x.constraints || []).filter(c => !c.cleared).map(c => `${c.what}${c.by != null ? " by " + dayISO(c.by) : ""}`);
-    if (x.note) f.push(`note : ${q(x.note)}`);
+    if (H.notes[n]) f.push(`note : ${q(H.notes[n])}`);   // (the wall's moves are already said above, as Sprout)
     return f.length || open.length ? `${n}-changes : [${f.join(", ") || "changed : true"}]${open.length ? `   -- in the way: ${open.join("; ")}` : ""}` : null; }).filter(Boolean);
   const x = r.session; lines.push(`session-${x.code.toLowerCase()} : planning-session [${q(x.room)}, ${x.day}, people : ${x.people}, changes : ${x.changes}, committed : ${x.committed}${x.ppc != null ? `, ppc : ${Math.round(x.ppc * 100) / 100}` : ""}]`);
   return `-- from planning ${x.room}, ${x.day}\n` + lines.join("\n") + "\n"; }
 // replay: the board steps through every change of the session
-function startReplay() { if (!H.history.length) { toast("Nothing to replay yet"); return; } let i = 0; replay = { i: 0, of: H.history.length, acts: {} }; const step = () => { if (!replay) return; const [t, acts] = H.history[i], log = H.log[i]; replay = { i, of: H.history.length, acts: JSON.parse(acts), note: log ? `${log[1]}: ${log[3]} ${log[4] || ""}` : "" }; H.moved = { n: log && log[3], at: Date.now() }; renderHost(); i++; if (i < H.history.length) setTimeout(step, 700); else setTimeout(() => { replay = null; renderHost(); }, 1600); }; step(); }
+// (each step carries its own line; a room saved before that finds its line by the time. Starting again, or R while it
+// runs, stops the one running: two at once would step twice as fast. The phones hear nothing until it's over.)
+let replayT = 0;
+function stopReplay() { clearTimeout(replayT); replay = null; renderHost(); broadcast(); }
+function startReplay() { if (replay) { stopReplay(); return; } if (!H.history.length) { toast("Nothing to replay yet"); return; } let i = 0; const of = H.history.length, token = {};
+  const step = () => { if (!replay || replay.token !== token) return; const [t, acts, line] = H.history[i], log = line || H.log.find(l => Math.abs(l[0] - t) < 5 && l[3]); replay = { i, of, token, acts: JSON.parse(acts), note: log ? `${log[1]}: ${log[3] ? log[3] + " " : ""}${log[4] || ""}` : "" }; H.moved = { n: log && log[3], at: Date.now() }; renderHost(); i++; replayT = i < of ? setTimeout(step, 700) : setTimeout(stopReplay, 1600); };
+  replay = { i: 0, of, acts: {}, token }; step(); }
+// a name in a card's sheet that opens that card's sheet (a gate, not on the board, stays plain text)
+const goTo = x => H.packet.acts.some(a => a.n === x) ? `<button class="linkish" data-x="open" data-n="${esc(x)}">${esc(x)}</button>` : esc(x);
 // a piece of work's story: every change to it, by whom; its float, risks, cost and notes; spotlight it, or see it in the model
-function cardSheet(n) { const a = H.packet.acts.find(x => x.n === n); if (!a) return; const s = H.acts[n] || {}, w = work(), r = w.rows.get(n), log = H.log.filter(l => l[3] === n), ff = r ? freeFloat(actsNow(), w.rows, calNow(), n) : null, xc = addedCost(a), appr = xc && a.o ? approver(a.o, xc) : null;
+function cardSheet(n) { const a = H.packet.acts.find(x => x.n === n); if (!a) return; const s = H.acts[n] || {}, w = work(), r = w.rows ? w.rows.get(n) : null, log = H.log.filter(l => l[3] === n), ff = r ? freeFloat(actsNow(), w.rows, calNow(), n) : null, xc = addedCost(a), appr = xc && a.o ? approver(a.o, xc) : null;
   const s2 = sheet(`<h3>${esc(n)}</h3><p class="muted">${esc(a.a)} · ${esc(crewOf(a))}${a.o ? ` · owned by <b>${esc(a.o)}</b>` : " · <b>nobody owns it</b>"}${a.i ? ` · installs ${a.i} component${a.i === 1 ? "" : "s"}` : ""}${a.cost ? ` · ${money(a.cost)}` : ""}</p><p>${r ? `${r.d} working days, ${dayShort(r.es)} to ${dayShort(r.ef)} · total float ${r.float}${ff != null ? `, free float ${ff}` : ""}${r.critical ? " · <b>critical</b>" : ""}` : ""}${a.f != null ? ` · fastest ${a.f}, slowest ${a.s}` : ""}${mc && mc.crit && mc.crit[n] != null ? ` · critical in ${Math.round(mc.crit[n] * 100)}% of runs` : ""}${a.es != null && r && (a.es !== r.es || a.ef !== r.ef) ? ` · came in as ${dayShort(a.es)}–${dayShort(a.ef)}` : ""}</p>
-    <p>Waits for: ${esc((s.needs || a.l.map(x => x[0])).map(x => s.overlap && s.overlap[x] != null ? `${x} (${s.overlap[x]} days in)` : x).join(", ") || "nothing")}</p>
+    <p>Waits for: ${(s.needs || a.l.map(x => x[0])).map(x => `${goTo(x)}${s.overlap && s.overlap[x] != null ? ` (${s.overlap[x]} days in)` : ""} <button class="linkish unlink" data-x="unlink" data-n="${esc(x)}" title="Cut this string: ${esc(n)} no longer waits for ${esc(x)}" aria-label="${esc(n)} no longer waits for ${esc(x)}">✕</button>`).join(", ") || "nothing"}</p>
+    <p>Then: ${actsNow().filter(x => (x.l || []).some(l => l[0] === n)).map(x => goTo(x.n)).join(", ") || "nothing waits for it"}</p>
     ${a.risks ? `<p>Risks: ${a.risks.map(k => `${esc(k.what)} (${Math.round(k.chance * 100)}%${k.owner ? ", " + esc(k.owner) : ""})`).join("; ")}</p>` : ""}${xc ? `<p>Added crew time ${money(xc)}${appr ? appr === a.o ? ", within the owner's limit" : `: <b>needs ${esc(appr)}</b>` : ""}</p>` : ""}
     ${(s.constraints || []).length ? `<p>In the way: ${s.constraints.map(c => `${esc(c.what)} (${esc(c.kind)}${c.owner ? ", " + esc(c.owner) : ""}${c.cleared ? ", cleared" : ""})`).join("; ")}</p>` : ""}
     <label class="f note">Facilitator's note<textarea data-note rows="2" placeholder="Goes back to Xtrůd as a comment on this work">${esc(H.notes[n] || "")}</textarea></label>
-    <p class="row"><button class="btn" data-x="spot">Spotlight it on every phone</button>${a.ins && a.ins.length && H.packet.doc !== "demo" ? `<button class="btn" data-x="model">Show in Xtrůd</button>` : ""}</p>
+    <p class="row"><button class="btn" data-x="spot">Spotlight it on every phone</button>${isAdded(n) ? `<button class="btn" data-x="off">Take it off the wall</button>` : ""}${a.ins && a.ins.length && H.packet.doc !== "demo" ? `<button class="btn" data-x="model">Show in Xtrůd</button>` : ""}</p>
     <h4>What happened to it</h4>${log.length ? `<ol class="story">${log.map(l => `<li><b>${esc(l[1])}</b> ${esc(l[4] || l[2])} <small class="muted">${new Date(l[0]).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" })}</small></li>`).join("")}</ol>` : `<p class="muted">Nothing yet: it is as Xtrůd sent it.</p>`}`);
-  const ta = s2.querySelector("[data-note]"); ta.addEventListener("change", () => { H.notes[n] = ta.value.trim(); if (!H.notes[n]) delete H.notes[n]; save(); renderHost(); live(); });
-  s2.addEventListener("click", e => { const b = e.target.closest("[data-x]"); if (!b) return; if (b.dataset.x === "spot") { spotlight(n); s2.remove(); } if (b.dataset.x === "model") { store.set("pide.focus", { doc: H.packet.doc, n, names: a.ins, at: Date.now() }); try { window.opener && window.opener.focus(); } catch (er) {} toast("Shown in Xtrůd"); } });
+  // the note is kept as it's typed: closing the sheet with Escape doesn't lose it
+  const ta = s2.querySelector("[data-note]"); ta.addEventListener("input", () => { H.notes[n] = ta.value.trim(); if (!H.notes[n]) delete H.notes[n]; save(); renderHost(); live(); });
+  s2.addEventListener("click", e => { const b = e.target.closest("[data-x]"); if (!b) return; if (b.dataset.x === "unlink") { s2.remove(); unlinkNotes(b.dataset.n, n); cardSheet(n); return; } if (b.dataset.x === "off") { s2.remove(); deleteNote(n); return; } if (b.dataset.x === "open") { s2.remove(); selectCard(b.dataset.n, true); cardSheet(b.dataset.n); } if (b.dataset.x === "spot") { spotlight(n); s2.remove(); } if (b.dataset.x === "model") { store.set("pide.focus", { doc: H.packet.doc, n, names: a.ins, at: Date.now() }); try { window.opener && window.opener.focus(); } catch (er) {} toast("Shown in Xtrůd"); } });
 }
 function spotlight(n) { H.spotlight = n; H.fist = null; save(); renderHost(); broadcast(); selectCard(n); }
-function sheet(html, onUse) { const s = document.createElement("div"); s.className = "sheet"; s.innerHTML = `<div class="in">${html}<div class="row" style="margin-top:10px">${onUse ? `<button class="btn main" data-x="use">${onUse[0]}</button>` : ""}<button class="btn" data-x="close">Close</button></div></div>`; document.body.appendChild(s);
-  s.onclick = async e => { const b = e.target.closest("[data-x]"); if (e.target === s || (b && b.dataset.x === "close")) s.remove(); if (b && b.dataset.x === "use" && await onUse[1](s)) s.remove(); }; s.addEventListener("keydown", e => { if (e.key === "Escape") s.remove(); }); return s; }
+// a sheet is a dialog: focus goes into it, Escape closes it (only it, not one beneath), and focus comes back after
+function sheet(html, onUse) { const s = document.createElement("div"), from = document.activeElement; s.className = "sheet"; s.setAttribute("role", "dialog"); s.setAttribute("aria-modal", "true"); s.innerHTML = `<div class="in">${html}<div class="row" style="margin-top:10px">${onUse ? `<button class="btn main" data-x="use">${onUse[0]}</button>` : ""}<button class="btn" data-x="close">Close</button></div></div>`; document.body.appendChild(s);
+  const h = s.querySelector("h3"); if (h) { h.id = "sh" + rid(); s.setAttribute("aria-labelledby", h.id); }
+  new MutationObserver((_, o) => { if (!s.isConnected) { o.disconnect(); if (from && from.isConnected && from.focus && !$(".sheet")) from.focus({ preventScroll: true }); } }).observe(document.body, { childList: true });
+  s.onclick = async e => { const b = e.target.closest("[data-x]"); if (e.target === s || (b && b.dataset.x === "close")) s.remove(); if (b && b.dataset.x === "use" && await onUse[1](s)) s.remove(); }; s.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); s.remove(); } });
+  setTimeout(() => { if (s.isConnected && !s.contains(document.activeElement)) { const f = s.querySelector("input,textarea,select,button:not([data-x=close])") || s.querySelector("button"); f && f.focus({ preventScroll: true }); } }, 0); return s; }
 function duesSheet() { const ms = H.packet.acts.filter(a => a.m); if (!ms.length) { toast("This plan has no milestones"); return; }
-  sheet(`<h3>Due dates</h3><p class="muted">Move a milestone's due date and the board pulls to it. It goes back to Xtrůd with the rest of the session's changes.</p>${ms.map(a => `<label class="f">${esc(a.n)}<input type="date" data-due="${esc(a.n)}" value="${a.due != null ? dayISO(a.due) : ""}"></label>`).join("")}`, ["Use these", s => { for (const el of s.querySelectorAll("[data-due]")) { const a = H.packet.acts.find(x => x.n === el.dataset.due); if (a.dueWas === undefined) a.dueWas = a.due; a.due = el.value ? Math.round(Date.parse(el.value + "T00:00Z") / 864e5) : null; } sendPacketAll(); save(true); renderHost(); broadcast(); return true; }]); }
+  sheet(`<h3>Due dates</h3><p class="muted">Move a milestone's due date and the board pulls to it. It goes back to Xtrůd with the rest of the session's changes.</p>${ms.map(a => `<label class="f">${esc(a.n)}<input type="date" data-due="${esc(a.n)}" value="${a.due != null ? dayISO(a.due) : ""}"></label>`).join("")}`, ["Use these", s => { for (const el of s.querySelectorAll("[data-due]")) { const a = H.packet.acts.find(x => x.n === el.dataset.due); if (a.dueWas === undefined) a.dueWas = a.due; a.due = el.value ? Math.round(Date.parse(el.value + "T00:00Z") / 864e5) : null; } sendPacketAll(); save(true); renderHost(); broadcast(); const moved = ms.filter(a => a.dueWas !== undefined && a.due !== a.dueWas).length; toast(moved ? `${moved} due date${moved === 1 ? "" : "s"} moved: they go back to Xtrůd with the session` : "Due dates as they came in"); return true; }]); }
 // the days nobody works besides weekends, edited in the room
 function holidaysSheet() { const hs = [...(H.packet.holidays || [])].sort((a, b) => a - b).filter(d => d >= H.packet.start - 30);
   const s = sheet(`<h3>Non-working days</h3><p class="muted">Weekends aren't listed. Changes here move the dates; they don't change Xtrůd's calendar.</p><div class="chips">${hs.map(d => `<button class="chip" data-hol="${d}" title="Remove">${dayShort(d)} ${new Date(d * 864e5).getUTCFullYear()} ✕</button>`).join("") || `<span class="muted">None.</span>`}</div><label class="f">Add a day<input type="date" data-addhol></label>`, ["Add it", s2 => { const v = s2.querySelector("[data-addhol]").value; if (!v) return false; H.packet.holidays = [...new Set([...(H.packet.holidays || []), Math.round(Date.parse(v + "T00:00Z") / 864e5)])]; sendPacketAll(); save(true); renderHost(); broadcast(); return true; }]);
   s.addEventListener("click", e => { const b = e.target.closest("[data-hol]"); if (!b) return; H.packet.holidays = (H.packet.holidays || []).filter(d => d !== +b.dataset.hol); sendPacketAll(); save(true); renderHost(); broadcast(); s.remove(); holidaysSheet(); }); }
-function clockSheet() { sheet(`<h3>Clock</h3><p class="row">${[1, 3, 5, 10, 15].map(m => `<button class="btn big" data-min="${m}">${m} min</button>`).join("")}</p><p class="muted">Phones show it too.</p>`).addEventListener("click", e => { const b = e.target.closest("[data-min]"); if (!b) return; H.timer = Date.now() + +b.dataset.min * 60000; save(); renderHost(); broadcast(); e.currentTarget.remove(); }); }
+// the clock: a fresh one, or (while one runs) a minute more, or stop it
+function clockSheet() { const on = H.timer && H.timer > Date.now();
+  sheet(`<h3>Clock</h3><p class="row">${[1, 3, 5, 10, 15].map(m => `<button class="btn big" data-min="${m}">${m} min</button>`).join("")}</p>${on ? `<p class="row"><button class="btn" data-plus>One more minute</button><button class="btn" data-h="timer">Stop the clock</button></p>` : ""}<p class="muted">Phones show it too.</p>`).addEventListener("click", e => { const b = e.target.closest("[data-min],[data-plus]"); if (!b) return;
+    H.timer = b.hasAttribute("data-plus") ? Math.max(H.timer || 0, Date.now()) + 60000 : Date.now() + +b.dataset.min * 60000; H.timerLeft = null; save(); renderHost(); broadcast(); e.currentTarget.remove(); }); }
 function sinceSheet() { const L = H.log.slice(H.mark); sheet(`<h3>This round's changes (${L.length})</h3>${L.length ? `<ol class="story">${L.map(l => `<li><b>${esc(l[1])}</b> ${esc(l[3] ? l[3] + ": " : "")}${esc(l[4] || l[2])}</li>`).join("")}</ol>` : `<p class="muted">None yet.</p>`}`); }
 function taktSheet() { const t = takt(H.packet.acts, H); sheet(`<h3>Takt</h3><p class="muted">Each trade's work across areas, and the pace (the median duration) that would even it out. Work longer than the pace needs a bigger crew to keep it.</p>${t.length ? t.map(x => `<h4>${esc(x.crew)}: ${x.takt} days a piece</h4><table class="tbl"><tbody>${x.items.map(i => `<tr><td>${esc(i.n)}</td><td>${esc(i.area)}</td><td>${i.d}d</td><td>${i.needs ? `${i.k} → ${i.needs} people to keep the pace` : "on pace"}</td></tr>`).join("")}</tbody></table>`).join("") : `<p class="muted">No trade works in more than one area.</p>`}`); }
 function boldSheet() { const s = sheet(`<h3>Bold features</h3><p class="muted">Each can be switched off if it's too much for your room. They're remembered in this browser.</p>${BOLD.map(([k, t, d]) => `<label class="c"><input type="checkbox" data-bold="${k}"${bold(k) ? " checked" : ""}><span><b>${t}</b><small>${d}</small></span></label>`).join("")}<label class="c"><input type="checkbox" data-auto${prefs.autoAdvance ? " checked" : ""}><span><b>Auto-advance</b><small>the next round starts when everyone's ready</small></span></label>`);
   s.addEventListener("change", e => { if (e.target.dataset.bold) prefs.bold[e.target.dataset.bold] = e.target.checked; if (e.target.hasAttribute("data-auto")) prefs.autoAdvance = e.target.checked; savePrefs(); renderHost(); broadcast(); }); }
 function waysSheet() { sheet(`<h3>Other ways in</h3><p><b>On this computer:</b> open a phone in another window, with the code ${H.code}. <button class="btn" data-h="local">Open a phone here</button></p><p><b>By invite:</b> one phone at a time, with no relay at all: the phone scans the invite, then shows a reply back to this screen. <button class="btn" data-h="invite">Make an invite</button>${invite ? ` <button class="btn" data-h="scan">Scan a reply</button> <button class="btn" data-h="paste">Paste a reply</button>` : ""}</p><p><b>Same Wi-Fi, no internet:</b> run the folder's launcher (or <code>python3 offline/relay.py</code>) on this computer and open the room from it: phones on the Wi-Fi then scan to join.</p><p class="muted">Now: ${net.mode === "lan" ? "the Wi-Fi relay" : net.mode === "internet" ? "internet joining through ntfy.sh" : "manual"}. Internet joining is ${prefs.quick === false ? "off" : "on"}: <button class="btn" data-h="quick">${prefs.quick === false ? "Turn it on" : "Turn it off"}</button></p>`); }
-function qrOverlay() { const link = joinLink() || (invite ? invite.link : here() + "#room=" + H.code), o = document.createElement("div"); o.className = "qrover"; o.innerHTML = `<div>${qrSVG(link, { ecl: "L", px: 8 })}<div class="bigcode">${H.code}</div><p>${joinLink() ? joinSay() : invite ? "Scan to join, then show your phone's reply to this screen" : "Open the room on this computer's browser with this code"}</p></div>`; o.onclick = () => o.remove(); document.body.appendChild(o); }
-function keysSheet() { sheet(`<h3>Keys</h3><table class="tbl"><tbody>${[["Ctrl+K", "everything, by name"], ["N / B", "next round / back"], ["T", "the clock"], ["U / Shift+U", "undo / redo"], ["← → ↑ ↓", "move between cards"], ["Enter", "open the card"], ["Space", "spotlight the card"], ["L", "freeze edits"], ["Q", "the join code, big"], ["P", "presenter mode"], ["I", "invite a phone"], ["/", "find a piece of work"], ["F", "full screen"], ["D", "lights off"], ["S", "chimes"], ["A", "the announcer"], ["+ − 0", "zoom, fit"], ["W", "timeline or network"], ["R", "replay (results)"]].map(([k, t]) => `<tr><td><b>${k}</b></td><td>${t}</td></tr>`).join("")}</tbody></table>`); }
+function qrOverlay() { const link = joinLink() || (invite ? invite.link : here() + "#room=" + H.code), o = document.createElement("div"); o.className = "qrover"; o.innerHTML = `<div>${qrSVG(link, { ecl: "L", px: 8 })}<div class="bigcode">${H.code}</div><p>${joinLink() ? joinSay() : invite ? "Scan to join, then show your phone's reply to this screen" : "Open the room on this computer's browser with this code"}</p><p class="muted small">Click anywhere or press Esc to close</p></div>`; o.onclick = () => o.remove(); document.body.appendChild(o); }
+function keysSheet() { sheet(`<h3>Keys</h3><table class="tbl"><tbody>${[["Ctrl+K", "everything, by name"], ["N / B", "next round / back"], ["T", "the clock"], ["U / Shift+U (or Ctrl+Y)", "undo / redo"], ["← → ↑ ↓", "move between cards"], ["Enter", "open the card"], ["Space", "spotlight the card"], ["Esc", "close the top sheet; else clear the selection and the find"], ["E", "arrange the screen"], ["Shift+N", "the wall: a new note (or double-tap the wall)"], ["Shift+← →", "the wall: the selected note a week earlier or later"], ["Shift+↑ ↓", "the wall: the selected note to the lane above or below"], ["K, then Enter", "the wall: a string from the selected note to the work that waits for it"], ["Delete", "the wall: take a new note off"], ["L", "freeze edits"], ["Q", "the join code, big"], ["P", "presenter mode"], ["I", "invite a phone"], ["/", "find a piece of work"], ["F", "full screen"], ["D", "lights off"], ["S", "chimes"], ["A", "the announcer"], ["+ − 0", "zoom, fit"], ["W", "the wall, the timeline or the network"], ["R", "replay the session (R again stops it)"]].map(([k, t]) => `<tr><td><b>${k}</b></td><td>${t}</td></tr>`).join("")}</tbody></table>`); }
 function joinCard() { const w = window.open("", "_blank"); if (!w || !invite) return; w.document.write(`<!doctype html><title>Join room ${H.code}</title><body style="font-family:system-ui;text-align:center;padding:30px"><h1 style="font-size:40px;margin:0">${esc(H.title || H.packet.title)}</h1><p style="font-size:22px">Scan to join the planning room, then show your phone's reply to the big screen.</p>${qrSVG(invite.link, { ecl: "L", px: 5 })}<p style="font-size:30px;letter-spacing:.2em"><b>${H.code}</b></p><script>setTimeout(()=>print(),300)<\/script></body>`); w.document.close(); }
 async function copy(text, said) { try { await navigator.clipboard.writeText(text); toast(said); } catch (x) { prompt("Copy this:", text); } }
 function exportRoom() { download(JSON.stringify({ taskiapRoom: 1, room: H }, null, 1), `planning-room-${H.code}.json`, "application/json"); toast("Saved: open it from the planning room's start page on any computer"); }
 // the command palette: every action by name
-const COMMANDS = () => [["Arrange the screen (layout)", "layout"], ["Layout settings…", "layoutsheet"], ...Object.entries(LAY.PRESETS).map(([k, x]) => [`Layout: ${x.label}`, "preset-" + k]), ["Next round", "next"], ["Back a round", "back"], ["Clock…", "clockmenu"], ["Stop the clock", "timer"], ["Undo", "undo"], ["Redo", "redo"], ["Nudge the phones that aren't ready", "nudge"], ["Freeze edits", "lock"], ["Pause the room", "pause"], ["Try changes (keep or discard after)", "try"], ["Ask the room a yes-or-no question", "poll"],
-  ["Spotlight the selected card", "spotsel"], ["Clear the spotlight", "unspot"], ["Due dates…", "dues"], ["Non-working days…", "holidays"], ...(bold("takt") ? [["Takt…", "takt"]] : []), ["This round's changes", "since"], ["Show the join code big", "qr"], ["Invite a phone", "invite"], ["Open a phone here", "local"], ["Copy a watch link (phones that only watch)", "watch"], ["Other ways in (invite by hand)", "ways"], [prefs.quick === false ? "Turn internet joining on" : "Turn internet joining off", "quick"],
-  ["Rename this session", "title"], ["Presenter mode", "present"], ["Timeline", "v-time"], ["Network", "v-net"], ["By trade", "g-trade"], ["By area", "g-area"], ["Fit the board", "fit"], ["Look-ahead", "ahead"], ["Fold every lane", "foldall"], ["Unfold every lane", "unfoldall"],
-  ["Results: constraint log (CSV)", "csv"], ["Results: copy a summary", "copy"], ["Results: email a summary", "email"], ["Save the room (file)", "export"], ["Replay the session", "replay"], ["Send it back to Xtrůd", "send"], ["Bold features…", "bold"], ["Keys", "keys"]];
+// (the switches say what they'll do now, and each action shows its key)
+const COMMANDS = () => [["Arrange the screen (layout)", "layout"], ["Layout settings…", "layoutsheet"], ...Object.entries(LAY.PRESETS).map(([k, x]) => [`Layout: ${x.label}`, "preset-" + k]), ["Next round", "next"], ["Back a round", "back"], ["Clock…", "clockmenu"], [H.timer || H.timerLeft ? "Stop the clock" : "Start a three-minute clock", "timer"], ["Undo", "undo"], ["Redo", "redo"], ["Nudge the phones that aren't ready", "nudge"], [H.locked ? "Unfreeze edits" : "Freeze edits", "lock"], [H.paused ? "Resume the room" : "Pause the room", "pause"], ["Try changes (keep or discard after)", "try"], [H.poll && H.poll.open ? "Close the vote" : "Ask the room a yes-or-no question", "poll"],
+  ["Spotlight the selected card", "spotsel"], ["Clear the spotlight", "unspot"], ...(H.hands.length ? [["Clear the raised hands", "hands"]] : []), ["Due dates…", "dues"], ["Non-working days…", "holidays"], ...(bold("takt") ? [["Takt…", "takt"]] : []), ["This round's changes", "since"], ["Show the join code big", "qr"], ["Invite a phone", "invite"], ["Open a phone here", "local"], ["Copy a watch link (phones that only watch)", "watch"], ["Other ways in (invite by hand)", "ways"], [prefs.quick === false ? "Turn internet joining on" : "Turn internet joining off", "quick"],
+  ["Rename this session", "title"], ["Find a piece of work", "find"], ["The wall (sticky notes)", "v-wall"], ["Throw a new note on the wall", "addnote"], [prefs.present ? "Leave presenter mode" : "Presenter mode", "present"], ["Timeline", "v-time"], ["Network", "v-net"], ["By trade", "g-trade"], ["By area", "g-area"], ["Zoom in", "zoomin"], ["Zoom out", "zoomout"], ["Fit the board", "fit"], [prefs.ahead ? "Show all the work (end the look-ahead)" : "Look-ahead", "ahead"], ["Fold every lane", "foldall"], ["Unfold every lane", "unfoldall"],
+  [prefs.dark ? "Lights on" : "Lights off", "dark"], [prefs.sound ? "Chimes off" : "Chimes on", "sound"], [prefs.voice ? "Announcer off" : "Announcer on", "voice"], ["Full screen", "full"],
+  ["Results: constraint log (CSV)", "csv"], ["Results: copy a summary", "copy"], ["Results: email a summary", "email"], ["Results: copy as Sprout", "sprout"], ["Print", "print"], ["Save the room (file)", "export"], [replay ? "Stop the replay" : "Replay the session", "replay"], ["Send it back to Xtrůd", "send"], ["Bold features…", "bold"], ["Keys", "keys"]];
+const KEYOF = { addnote: "Shift+N", "v-wall": "W", layout: "E", next: "N", back: "B", timer: "T", undo: "U", redo: "Shift+U", lock: "L", invite: "I", find: "/", full: "F", dark: "D", sound: "S", voice: "A", zoomin: "+", zoomout: "−", fit: "0", keys: "?", replay: "R", present: "P", qr: "Q", "v-time": "W", "v-net": "W", spotsel: "Space" };
 function palette() {
   const s = sheet(`<h3>Everything</h3><input type="text" class="pal" placeholder="Type to find an action" autocomplete="off"><div class="pallist"></div>`), inp = s.querySelector(".pal"), list = s.querySelector(".pallist"); let i = 0, shown = [];
-  const draw = () => { const q = inp.value.trim().toLowerCase(); shown = COMMANDS().filter(([t]) => !q || t.toLowerCase().includes(q)); i = Math.min(i, Math.max(0, shown.length - 1)); list.innerHTML = shown.map(([t, h], k) => `<button class="palitem${k === i ? " on" : ""}" data-run="${h}">${esc(t)}</button>`).join(""); };
+  // every word typed must appear, in any order ("lay set" finds Layout settings); the highlighted one stays in view
+  const draw = () => { const q = inp.value.trim().toLowerCase().split(/\s+/).filter(Boolean); shown = COMMANDS().filter(([t]) => q.every(x => t.toLowerCase().includes(x))); i = Math.min(i, Math.max(0, shown.length - 1));
+    list.innerHTML = shown.length ? shown.map(([t, h], k) => `<button class="palitem${k === i ? " on" : ""}" data-run="${h}" role="option" aria-selected="${k === i}"><span>${esc(t)}</span>${KEYOF[h] ? `<kbd>${KEYOF[h]}</kbd>` : ""}</button>`).join("") : `<p class="palempty">Nothing matches “${esc(inp.value.trim())}”.</p>`; const on = list.querySelector(".palitem.on"); if (on) on.scrollIntoView({ block: "nearest" }); };
   const run = h => { s.remove(); act(h); };
+  list.setAttribute("role", "listbox"); inp.setAttribute("aria-label", "Find an action");
   inp.addEventListener("input", () => { i = 0; draw(); }); inp.addEventListener("keydown", e => { if (e.key === "ArrowDown") { i = Math.min(shown.length - 1, i + 1); draw(); e.preventDefault(); } else if (e.key === "ArrowUp") { i = Math.max(0, i - 1); draw(); e.preventDefault(); } else if (e.key === "Enter" && shown[i]) run(shown[i][1]); });
   list.addEventListener("click", e => { const b = e.target.closest("[data-run]"); if (b) run(b.dataset.run); }); draw(); inp.focus();
 }
@@ -544,8 +823,8 @@ function act(h, b) {
   if (h === "layout") { prefs.editLayout = !prefs.editLayout; savePrefs(); renderHost(); if (prefs.editLayout) toast("Arranging: drag blocks by their bars, or use the arrows. Done (or E) when it's right."); return; }
   if (h === "layoutsheet") { layoutSheet(); return; }
   if (h.startsWith("preset-")) { usePreset(h.slice(7)); return; }
-  if (h === "next") nextRound(1); else if (h === "back") nextRound(-1); else if (h === "again") { H.round = "pull"; save(true); renderHost(); broadcast(); }
-  else if (h === "timer") { H.timer = H.timer ? null : Date.now() + 180000; save(); renderHost(); broadcast(); } else if (h === "clockmenu") clockSheet();
+  if (h === "next") nextRound(1); else if (h === "back") nextRound(-1); else if (h === "again") goRound("pull");
+  else if (h === "timer") { H.timer = H.timer || H.timerLeft ? null : Date.now() + 180000; H.timerLeft = null; save(); renderHost(); broadcast(); } else if (h === "clockmenu") clockSheet();
   else if (h === "local") window.open(here() + "#room=" + H.code, "_blank", "width=420,height=860");
   else if (h === "copylocal") copy(here() + "#room=" + H.code, "Phone link copied (it works in this browser)");
   else if (h === "watch") copy(here() + "#room=" + H.code + "&watch", "Watch link copied: phones that open it only watch");
@@ -557,19 +836,22 @@ function act(h, b) {
   else if (h === "paste") pasteSheet(); else if (h === "scan") scanReply();
   else if (h === "send") sendBack(); else if (h === "csv") csv(); else if (h === "print") print(); else if (h === "export") exportRoom();
   else if (h === "copy") copy(summaryText(), "Summary copied"); else if (h === "sprout") copy(sproutText(), "The changes, as Sprout, copied");
-  else if (h === "email") location.href = `mailto:?subject=${encodeURIComponent((H.title || H.packet.title) + ": planning session")}&body=${encodeURIComponent(summaryText().slice(0, 1800))}`;
-  else if (h === "undo") undo(); else if (h === "redo") redo(); else if (h === "replay") startReplay(); else if (h === "stopreplay") { replay = null; renderHost(); }
+  else if (h === "email") location.href = `mailto:?subject=${encodeURIComponent((H.title || H.packet.title) + ": planning session")}&body=${encodeURIComponent(mailBody(summaryText()))}`;
+  else if (h === "undo") undo(); else if (h === "redo") redo(); else if (h === "replay") startReplay(); else if (h === "stopreplay") stopReplay();
   else if (h === "dues") duesSheet(); else if (h === "holidays") holidaysSheet(); else if (h === "keys") keysSheet(); else if (h === "takt") taktSheet(); else if (h === "since") sinceSheet(); else if (h === "bold") boldSheet(); else if (h === "palette") palette();
-  else if (h === "poll") { if (H.poll && H.poll.open) { H.poll.open = false; } else { const q = prompt("Ask the room (yes or no):", "Add a weekend crew to keep the roof on track?"); if (!q) return; H.poll = { q: q.slice(0, 140), open: true, votes: {} }; } save(); renderHost(); broadcast(); }
+  else if (h === "poll") { if (H.poll && H.poll.open) { H.poll.open = false; } else { const q = prompt("Ask the room a yes-or-no question, like “Add a weekend crew to keep the roof on track?”", ""); if (!q || !q.trim()) return; H.poll = { q: q.slice(0, 140), open: true, votes: {} }; } save(); renderHost(); broadcast(); }
   else if (h === "nopoll") { H.poll = null; save(); renderHost(); broadcast(); }
-  else if (h === "nudge") { const late = Object.entries(H.players).filter(([, x]) => x.crew && x.crew !== WATCH && !x.ready); for (const [pid] of late) sendTo(pid, { t: "nudge" }); toast(late.length ? `Nudged ${late.length}` : "Everyone's ready"); }
-  else if (h === "lock") { H.locked = !H.locked; save(); renderHost(); broadcast(); } else if (h === "pause") { if (!H.paused) H.roundTimes[H.round] = (H.roundTimes[H.round] || 0) + Date.now() - H.roundStart; else H.roundStart = Date.now(); H.paused = !H.paused; save(); renderHost(); broadcast(); }
-  else if (h === "try") { if (H.sandbox) return; H.sandbox = JSON.stringify(H.acts); save(); renderHost(); broadcast(); toast("Trying: make changes, then keep or discard them"); }
-  else if (h === "keep") { H.sandbox = null; save(); renderHost(); broadcast(); toast("Kept"); } else if (h === "discard") { if (H.sandbox) { pushUndo(JSON.stringify(H.acts)); H.acts = JSON.parse(H.sandbox); } H.sandbox = null; save(); renderHost(); broadcast(); toast("Discarded: back to where you started trying"); }
-  else if (h === "applyassist") { const w = work(), late = w.milestones.filter(m => m.due != null && m.late > 0)[0], ap = late && autoPull(H.packet, H, H.packet.start, calNow(), late.n); if (!ap) return; pushUndo(JSON.stringify(H.acts)); for (const s of ap.steps) { const a = H.acts[s.n] = H.acts[s.n] || {}; a.crewSize = s.k; a.days = s.d; a.daysWhy = "more people (the assistant)"; H.log.push([Date.now(), "the assistant", "set", s.n, `${s.k} people, ${s.d} days`]); } save(); renderHost(); broadcast(); toast(`Applied: ${ap.steps.length} change${ap.steps.length === 1 ? "" : "s"} (Undo takes them back)`); }
+  else if (h === "nudge") { const late = Object.entries(H.players).filter(([, x]) => x.crew && x.crew !== WATCH && !x.ready); for (const [pid] of late) sendTo(pid, { t: "nudge" }); toast(late.length ? `Nudged ${late.map(([, x]) => x.name).join(", ")}` : "Everyone's ready"); }
+  else if (h === "lock") { H.locked = !H.locked; save(); renderHost(); broadcast(); } else if (h === "pause") {   // a pause stops the clock too: the time left comes back on resuming
+    if (!H.paused) { H.roundTimes[H.round] = (H.roundTimes[H.round] || 0) + Date.now() - H.roundStart; if (H.timer) { H.timerLeft = Math.max(0, H.timer - Date.now()); H.timer = null; } }
+    else { H.roundStart = Date.now(); if (H.timerLeft) H.timer = Date.now() + H.timerLeft; H.timerLeft = null; }
+    H.paused = !H.paused; save(); renderHost(); broadcast(); }
+  else if (h === "try") { if (H.sandbox) { toast("Already trying changes: keep them or discard them"); return; } H.sandbox = JSON.stringify(H.acts); save(); renderHost(); broadcast(); toast("Trying: make changes, then keep or discard them"); }
+  else if (h === "keep") { H.sandbox = null; save(); renderHost(); broadcast(); toast("Kept"); } else if (h === "discard") { if (H.sandbox) { pushUndo(JSON.stringify(H.acts)); H.acts = JSON.parse(H.sandbox); remember([Date.now(), "the host", "discard", "", "discarded the changes being tried"]); } H.sandbox = null; save(); renderHost(); broadcast(); toast("Discarded: back to where you started trying"); }
+  else if (h === "applyassist") { const w = work(), late = w.milestones.filter(m => m.due != null && m.late > 0)[0], ap = late && autoPull(H.packet, H, H.packet.start, calNow(), late.n); if (!ap) return; pushUndo(JSON.stringify(H.acts)); for (const s of ap.steps) { const a = H.acts[s.n] = H.acts[s.n] || {}; a.crewSize = s.k; a.days = s.d; a.daysWhy = "more people (the assistant)"; H.log.push([Date.now(), "the assistant", "set", s.n, `${s.k} people, ${s.d} days`]); } snap([Date.now(), "the assistant", "set", "", `${ap.steps.length} change${ap.steps.length === 1 ? "" : "s"} to make ${late.n}'s date`]); save(); renderHost(); broadcast(); toast(`Applied: ${ap.steps.length} change${ap.steps.length === 1 ? "" : "s"} (Undo takes them back)`); }
   else if (h === "spotsel") { if (sel) spotlight(sel); else toast("Select a card first (arrow keys or click)"); } else if (h === "unspot") { H.spotlight = null; H.fist = null; save(); renderHost(); broadcast(); }
   else if (h === "fist") { H.fist = { n: H.spotlight, votes: {} }; save(); renderHost(); broadcast(); } else if (h === "hands") { H.hands = []; save(); renderHost(); broadcast(); }
-  else if (h === "kick") { const pid = b && b.dataset.pid; if (pid && confirm(`Remove ${(H.players[pid] || {}).name} from the room?`)) { delete H.players[pid]; sendTo(pid, { t: "removed" }); save(); renderHost(); broadcast(); } }
+  else if (h === "kick") { const pid = b && b.dataset.pid; const who = (H.players[pid] || {}).name; if (pid && confirm(`Remove ${who} from the room?`)) { delete H.players[pid]; H.hands = H.hands.filter(x => x !== pid); sendTo(pid, { t: "removed" }); save(); renderHost(); broadcast(); toast(`${who} is out of the room`); } }
   else if (h === "title") { const t = prompt("Name this session:", H.title || H.packet.title); if (t && t.trim()) { H.title = t.trim().slice(0, 80); document.title = `${H.title} · TaskIAP Planning Room ${H.code}`; save(); renderHost(); broadcast(); } }
   else if (h === "present") { prefs.present = !prefs.present; savePrefs(); renderHost(); }
   else if (h === "foldall" || h === "unfoldall") { for (const a of H.packet.acts) prefs.collapsed[prefs.group === "area" ? (a.a || "No area") : crewOf(a)] = h === "foldall"; savePrefs(); renderHost(); }
@@ -577,13 +859,19 @@ function act(h, b) {
   else if (h === "sound") { prefs.sound = !prefs.sound; savePrefs(); chime(); renderHost(); }
   else if (h === "voice") { prefs.voice = !prefs.voice; savePrefs(); renderHost(); announce(prefs.voice ? "The announcer is on." : ""); }
   else if (h === "full") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); }
-  else if (h === "find") { const q = prompt("Find a piece of work:", find); if (q !== null) { find = q.trim(); renderHost(); } } else if (h === "nofind") { find = ""; renderHost(); }
+  else if (h === "find") { const q = prompt("Find a piece of work:", find); if (q !== null) { find = q.trim(); renderHost(); if (find) { const hits = cardOrder().filter(n => found({ n })); if (!hits.length) toast(`Nothing matches “${find}”`); else { setTimeout(() => selectCard(hits[0]), 80); if (hits.length > 1) toast(`${hits.length} match: the first is selected`); } } } }
+  else if (h === "nofind") { find = ""; renderHost(); }
   else if (h.startsWith("v-")) { prefs.view = h.slice(2); savePrefs(); renderHost(); } else if (h.startsWith("g-")) { prefs.group = h.slice(2); savePrefs(); renderHost(); }
   else if (h === "zoomin" || h === "zoomout") { prefs.zoom = Math.max(0.5, Math.min(4, prefs.zoom * (h === "zoomin" ? 1.25 : 0.8))); savePrefs(); renderHost(); } else if (h === "fit") { prefs.zoom = 1; savePrefs(); renderHost(); }
+  else if (h === "d-checks") blockSheet("checks", "Checks"); else if (h === "d-feed") blockSheet("feed", "Latest changes"); else if (h === "d-finish") blockSheet("finish", "Finish and chance"); else if (h === "d-crews") blockSheet("crews", "People on site"); else if (h === "d-tools") blockSheet("tools", "Room controls");
+  else if (h === "addnote") { if (prefs.view !== "wall") { prefs.view = "wall"; savePrefs(); } const a = sel && H.packet.acts.find(x => x.n === sel), r = a && work().rows && work().rows.get(sel), lane = a && !a.m ? laneOf(a) : (H.packet.acts.find(x => !x.m) ? laneOf(H.packet.acts.find(x => !x.m)) : GC);
+    const n = addNote({ lane, week: r ? mondayOf(r.es) : mondayOf(Math.max(today(), H.packet.start)) }); if (n) setTimeout(() => { selectCard(n); noteEdit(n); }, 80); }
   else if (h === "ahead") { prefs.ahead = !prefs.ahead; savePrefs(); renderHost(); }
 }
 app.addEventListener("click", e => {
   if (!H) return; const lane = e.target.closest("[data-lane]"); if (lane) { const k = lane.dataset.lane; prefs.collapsed[k] = !prefs.collapsed[k]; savePrefs(); renderHost(); return; }
+  const add = e.target.closest("[data-addnote]"); if (add) { const n = addNote({ lane: add.dataset.addnote, week: mondayOf(Math.max(today(), H.packet.start)) }); if (n) setTimeout(() => { selectCard(n); noteEdit(n); }, 80); return; }
+  if (e.target.closest(".board.wall .note")) return;   // the wall's notes are tapped and dragged with pointer events
   const card = e.target.closest("[data-card]"); if (card && !e.target.closest("[data-h]")) { selectCard(card.dataset.card, false); cardSheet(card.dataset.card); return; }
   const b = e.target.closest("[data-h]"); if (!b) return; act(b.dataset.h, b);
 });
@@ -598,11 +886,13 @@ addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
   if (e.key === "Escape" && $(".sheet, .qrover")) { const all = document.querySelectorAll(".sheet, .qrover"); all[all.length - 1].remove(); return; }   // Escape closes the top sheet
   if (e.target.closest("input,textarea") || e.metaKey || e.ctrlKey || e.altKey || $(".sheet")) return; const k = e.key.toLowerCase();
-  if (["arrowright", "arrowleft", "arrowdown", "arrowup"].includes(k) && prefs.view === "time") { const o = cardOrder(); if (!o.length) return; e.preventDefault(); const i = Math.max(0, o.indexOf(sel)); selectCard(o[Math.max(0, Math.min(o.length - 1, sel ? i + (k === "arrowright" || k === "arrowdown" ? 1 : -1) : 0))]); return; }
-  if (k === "enter" && sel) { e.preventDefault(); cardSheet(sel); return; } if (k === " " && sel) { e.preventDefault(); spotlight(sel); return; } if (k === "escape") { sel = null; const svg = $(".stage svg.deps"); if (svg) svg.innerHTML = ""; renderHost(); return; }
+  if (!e.target.closest("button:not(.note),a,select") && wallKey(e, k)) { e.preventDefault(); return; }
+  if (["arrowright", "arrowleft", "arrowdown", "arrowup"].includes(k) && H.round !== "lookback") { const o = cardOrder(); if (!o.length) return; e.preventDefault(); const i = Math.max(0, o.indexOf(sel)); selectCard(o[Math.max(0, Math.min(o.length - 1, sel ? i + (k === "arrowright" || k === "arrowdown" ? 1 : -1) : 0))]); return; }
+  if ((k === "enter" || k === " ") && e.target.closest("button,a,select,[role=button]:not(.note)")) { if (e.target.matches("[role=button][data-h]")) { e.preventDefault(); act(e.target.dataset.h, e.target); } return; }   // a focused button is pressed, not the selected card
+  if (k === "enter" && sel) { e.preventDefault(); cardSheet(sel); return; } if (k === " " && sel) { e.preventDefault(); spotlight(sel); return; } if (k === "escape") { sel = null; find = ""; linkFrom = null; const svg = $(".stage svg.deps"); if (svg) svg.innerHTML = ""; renderHost(); return; }
   if (k === "u" && e.shiftKey) { e.preventDefault(); redo(); return; }
   const map = { e: "layout", n: "next", b: "back", t: "timer", u: "undo", i: "invite", l: "lock", "/": "find", f: "full", d: "dark", s: "sound", a: "voice", "+": "zoomin", "=": "zoomin", "-": "zoomout", "0": "fit", "?": "keys", r: "replay", p: "present", q: "qr" };
-  if (k === "w") { prefs.view = prefs.view === "net" ? "time" : "net"; savePrefs(); renderHost(); e.preventDefault(); return; }
+  if (k === "w") { prefs.view = { wall: "time", time: "net", net: "wall" }[prefs.view] || "wall"; savePrefs(); renderHost(); e.preventDefault(); return; }
   if (map[k]) { e.preventDefault(); act(map[k]); }
 });
 
@@ -857,4 +1147,4 @@ async function route() {
 }
 addEventListener("hashchange", () => { if (!H && !me.state) route(); });
 route();
-window.TASKIAP = { get host() { return H; }, get phone() { return me; }, joinLink, work, nextRound, useReply, makeInvite, resultForXtrud, sendBack, startHost, get chances() { return mc; }, undo, redo, startReplay, sproutText, act, spotlight, selectCard, get prefs() { return prefs; } };
+window.TASKIAP = { get host() { return H; }, get phone() { return me; }, joinLink, work, nextRound, useReply, makeInvite, resultForXtrud, sendBack, startHost, get chances() { return mc; }, undo, redo, startReplay, sproutText, act, spotlight, selectCard, get prefs() { return prefs; }, addNote, moveNote, linkNotes, deleteNote, hostGot };
