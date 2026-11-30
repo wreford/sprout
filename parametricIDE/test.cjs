@@ -14,7 +14,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 (async () => {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-  await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30c")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
+  await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30d")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
   const pageErrors = [];
   page.on("pageerror", e => pageErrors.push(e.message));
   page.on("console", m => { if (m.type() === "error") pageErrors.push(m.text()); });
@@ -225,7 +225,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const out = { items, shown, hidden: document.querySelector("#codeMenu").hidden, size, font, off, opened: PIDE.model.parts[0].name + " " + Math.round(PIDE.model.parts[0].volume) };
       PIDE.setCode(code); localStorage.removeItem("pide.code.hinge"); localStorage.removeItem("pide.textSize"); return out;
     });
-    ok(menu.items === "copy,save,open,ace,rename,unrename,split,join,history,library,change,git,github,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
+    ok(menu.items === "copy,save,open,ace,inspect,rename,unrename,split,join,history,library,change,git,github,bigger,smaller" && menu.shown && menu.hidden && menu.size === 16 && menu.font === "16px" && Math.abs(menu.off) < 1 && menu.opened === "Thing 4500", "the code menu: copy, save, open and text size; at 16 px the number handles still sit on their numbers, and a .sp file opens in place of the code");
     ok(commented === "-- " + was && back === was && copy[0] === was && copy[1] === was && moved[0] === below && moved[1] === was, "editing keys: Ctrl+/ comments a line and uncomments it, Ctrl+D copies it down, Alt+Down moves it");
     ok(typed === "spare : rect [1, 2]" && closed[0] === "spare : rect [1, 2]" && closed[1] && pair === "spare : rect [1, 2] + (circle 3)", "editing keys: a bracket brings its partner, and typing the partner steps over it");
   }
@@ -838,7 +838,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(pieces.q === 26 && pieces.amount === 13520 && /^26 pieces at/.test(pieces.said), `per-piece with a count: 13 panels in a part placed twice are ${pieces.q} pieces, ${pieces.amount}`);
   const news = await page.evaluate(async () => { PIDE.whatsNew(true); const card = document.querySelector("#whatsNew"), items = [...card.querySelectorAll(".ni b")].map(b => b.textContent); card.querySelector(".nh button").click(); return { items, shut: card.hidden }; });
-  ok(news.items.length === 8 && news.items[0] === "Build it yourself" && news.items[3] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
+  ok(news.items.length === 10 && news.items[0] === "Build it yourself" && news.items[1] === "One engine" && news.items[5] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
   // moving a package writes only its planned dates: by name when named, refused when they are not dates on its line,
   // and never its recorded started
   const moves = await page.evaluate(async () => {
@@ -887,7 +887,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     PIDE.setCode('slab-on-grade-rate : per-square-metre 150\nslab : part "Slab"\n  body : extrude [rect [4000, 3000], 200]\n  price : slab-on-grade-rate\n'); await new Promise(r => setTimeout(r, 400)); const b = PIDE.estimate.rows[0];
     PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return { a: [a.rate, a.low, a.high, a.source, a.amount], b: [b.rate, b.source, b.amount], notes: PIDE.model.notes.length };
   });
-  ok(library.a.join() === "185,150,240,library: Xtrůd default rates rev 2027.1,2220" && library.b.join() === "150,,1800" && !library.notes, "the default rate library: slab-on-grade-rate prices the slab at $185 a square metre (150 to 240), and a model's own rate of that name takes its place");
+  ok(library.a.join() === "185,150,240,library: Xtrůd default rates rev 2027.2,2220" && library.b.join() === "150,,1800" && !library.notes, "the default rate library: slab-on-grade-rate prices the slab at $185 a square metre (150 to 240), and a model's own rate of that name takes its place");
   // risks: a sure one adds its cost to every run and its days to its package; a coin-toss one spreads the total
   const risky = await page.evaluate(async () => {
     PIDE.setCode('block : part "Block"\n  body : extrude [rect [1000, 1000], 1000]\n  price : per-cubic-metre 1000\nweather : risk ["wet weather", chance : 0.5, cost : [2000, 4000]]\nsite : assembly "Site"\n  one : add block\n  pour : package ["A", 2027-03-01, 2027-03-05, installs : [one], fastest : 5, slowest : 5]\n  late : risk ["late steel", chance : 1, cost : 500, days : [3, 3], on : pour]\n');
@@ -959,7 +959,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const out = { live, copied, afterCopy, old, before: total, after: PIDE.estimate.total, left: PIDE.libraryState().superseded.length };
     window.confirm = ask; PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return out;
   });
-  ok(basis.live === "slab-on-grade-rate" && /^slab-on-grade-rate : per-square-metre \[185,.*rev 2027\.1"\]$/.test(basis.copied) && !basis.afterCopy && basis.old === "2026.4" && basis.before === 2040 && basis.after === 2220 && !basis.left,
+  ok(basis.live === "slab-on-grade-rate" && /^slab-on-grade-rate : per-square-metre \[185,.*rev 2027\.2"\]$/.test(basis.copied) && !basis.afterCopy && basis.old === "2026.4" && basis.before === 2040 && basis.after === 2220 && !basis.left,
     "library rates as BASIS has them: used straight, flagged and copied in with the library's revision; a copy from rev 2026.4 flagged as superseded, and updated on purpose ($2,040 to $2,220)");
   // a model as a folder of files (ACE): the plant's 35 files open as one text with a file line before each, build as the
   // single file did, and go to a .ace (manifest first) and back byte for byte; a one-file model stays one file

@@ -690,11 +690,14 @@ $("#costClose").onclick = () => toggleEstimate(false);
 // ---- the rate library, as BASIS has it: a model copies a library rate in when it uses it, with the library's name and
 // revision; one used without a copy is live (it would change if the library did) and is flagged, one copy-click away;
 // a copy the library has since revised is superseded, and updating it shows the difference first
+// a rate's line without where it came from: a new revision of the library that leaves a rate's numbers as they were
+// does not make a copy of it superseded
+const bare = line => line.trim().replace(/,?\s*source : "[^"]*"/, "");
 function libraryState() {
   const code = editor.code, defined = new Set(model.names.map(n => n.name)), used = new Set([...code.matchAll(/\bprice : ([\w-]+-rate)\b/g)].map(m => m[1]));
   const live = RATE_LIST.filter(r => used.has(r.name) && !defined.has(r.name));
   const superseded = [];
-  for (const line of code.split("\n")) { const m = /^([\w-]+-rate) : (.*)$/.exec(line), from = m && copiedFrom(line), now = m && RATE_LIST.find(r => r.name === m[1]); if (from && now && from.revision !== REVISION && line.trim() !== now.line.trim()) superseded.push({ name: m[1], was: line.trim(), now: now.line, from: from.revision }); }
+  for (const line of code.split("\n")) { const m = /^([\w-]+-rate) : (.*)$/.exec(line), from = m && copiedFrom(line), now = m && RATE_LIST.find(r => r.name === m[1]); if (from && now && from.revision !== REVISION && bare(line) !== bare(now.line)) superseded.push({ name: m[1], was: line.trim(), now: now.line, from: from.revision }); }
   return { live, superseded };
 }
 function copyRates(rates) {
@@ -1232,6 +1235,14 @@ function readFeature(line) {
   if (m) return { kind: "cut", name: m[1], values: { ...shape(m), through: m[13] === undefined, depth: m[13] === undefined ? 10 : +m[13], flip: !!m[17] }, f: face(m[14], m[15], m[16]) };
   m = new RegExp(`^\\s+([\\w-]+) : hole \\[\\[${NUM}, ${NUM}\\], ${NUM}, ${on}(?:, depth : ${NUM})?(?:, counterbore : \\[${NUM}, ${NUM}\\])?\\]\\s*$`).exec(line);
   if (m) return { kind: "hole", name: m[1], values: { u: +m[2], v: +m[3], d: +m[4], through: m[8] === undefined, depth: m[8] === undefined ? 15 : +m[8], cb: m[9] !== undefined, cbd: m[9] ? +m[9] : 18, cbh: m[10] ? +m[10] : 5 }, f: face(m[5], m[6], m[7]) };
+  m = /^\s+([\w-]+) : shell \[(-?[\d.]+)(?:, open : (\[\]|\["(\w+)"\]))?\]\s*$/.exec(line);
+  if (m) return { kind: "shell", name: m[1], values: { t: +m[2], open: m[3] === "[]" ? "none" : m[4] || "top" }, f: face("top") };
+  m = /^\s+([\w-]+) : draft \[(-?[\d.]+)\]\s*$/.exec(line);
+  if (m) return { kind: "draft", name: m[1], values: { a: +m[2] }, f: face("top") };
+  m = new RegExp(`^\\s+([\\w-]+) : thread \\[\\[${NUM}, ${NUM}\\], ${NUM}, ${NUM}, ${NUM}, ${on}(, internal : true)?\\]\\s*$`).exec(line);
+  if (m) return { kind: "thread", name: m[1], values: { u: +m[2], v: +m[3], d: +m[4], pitch: +m[5], len: +m[6], internal: !!m[10] }, f: face(m[7], m[8], m[9]) };
+  m = new RegExp(`^\\s+([\\w-]+) : rib \\[\\[${NUM}, ${NUM}\\], \\[${NUM}, ${NUM}\\], ${NUM}\\]\\s*$`).exec(line);
+  if (m) return { kind: "rib", name: m[1], values: { x1: +m[2], y1: +m[3], x2: +m[4], y2: +m[5], t: +m[6] }, f: face("front") };
   m = /^\s+([\w-]+) : (fillet|chamfer) \[("[^"]*"), (-?[\d.]+)\]\s*$/.exec(line);
   if (m) return { kind: m[2], name: m[1], values: { edges: JSON.parse(m[3]), r: +m[4] }, f: face("top") };
   return null;
@@ -2436,6 +2447,15 @@ function help() {
   <tr><td><code>pin : connector [[x, y, z], x]</code></td><td>a point and an axis on a part, for mates</td></tr>
   <tr><td><code>name : assembly "Name"</code> then <code>b : add base</code></td><td>an assembly of components; <code>b pin</code> is component b's connector pin</td></tr>
   <tr><td><code>fixed b  coincident [a, b, offset : 0, flip : true]  concentric [a, b, angle : 0, offset : 0]  hinge [a, b, angle : 30, min : -75, max : 75]  slider [a, b, at : 0, min : 0, max : 50]</code></td><td>mates; hinge, slider and concentric can be dragged and animated from the tree</td></tr>
+  <tr><td><code>dig : activity ["CWA-1", 5, after : [permit]]</code></td><td>An activity: 5 working days, its dates worked out by CPM from what it follows (<code>not-before</code>, <code>due</code> optional)</td></tr>
+  <tr><td><code>after : [finishes-after-start [cure]]</code></td><td>The four links: plain (finish to start), <code>starts-with</code>, <code>finishes-with</code>, <code>finishes-after-start</code>; <code>days-after [x, 2]</code> adds a wait</td></tr>
+  <tr><td><code>site-calendar : calendar [[2027-07-01], week : 6]</code></td><td>The working calendar: holidays taken off, and a 5, 6 or 7 day week</td></tr>
+  <tr><td><code>framers : crew-rate ["framers", 95]</code></td><td>A crew's hourly rate: a package with that crew is costed from its crew size × hours × days, in the plan and every forecast run</td></tr>
+  <tr><td><code>rain : risk ["rain", chance : 0.5, owner : "site lead", mitigation : mitigate ["sheeting", 0.2, spend : 4000]]</code></td><td>The risk register: owner, status, cause, effect, and a mitigation the forecast uses (its spend is a line of the estimate)</td></tr>
+  <tr><td><code>ok-1 : approve-clash [pipe, beam, "sleeved"]</code></td><td>A clash reviewed and accepted, with why: Clash Detective shows it as approved</td></tr>
+  <tr><td><code>view-1 : viewpoint ["Valve access", [0, 0, 0], [4000, 3000, 4000], note : "check clearance"]</code></td><td>A saved viewpoint with a note: in the tree under Viewpoints (right-click the view: Save this viewpoint)</td></tr>
+  <tr><td><code>location : anchor [48.79, -87.1, turn : 20]</code></td><td>Where the model is on Earth: the map under it and the sun over it (the Site panel)</td></tr>
+  <tr><td><kbd>Ctrl+I</kbd> on a name</td><td>The Inspector: its value and fields, what the engines say of it now, what uses it and what it uses; type any expression to Print it</td></tr>
   <tr><td><code>hollow : shell [3]</code></td><td>Shell: hollows the body to a 3 mm wall, open on top (<code>open : ["front"]</code>, or <code>[]</code> for closed)</td></tr>
   <tr><td><code>pipe : sweep [circle 10, [[0, 0, 0], [0, 100, 0], [80, 100, 0]]]</code></td><td>Sweep: a shape carried along a path of points; <code>sweep-cut</code> takes it away</td></tr>
   <tr><td><code>web : rib [[8, 60], [90, 8], 6]</code></td><td>Rib: a 6 mm web under a line on the Front plane, down to the body</td></tr>
@@ -2816,6 +2836,7 @@ function renameName(from, to, yes) {
   return plan;
 }
 const codeDo = {
+  inspect: () => inspect(editor.wordAtCursor() || "3 * 4"),
   rename: () => renameName(),
   history: () => toggleHistory(true),
   library: () => toggleLibrary(true),
@@ -2873,11 +2894,13 @@ $("#sheetClose").onclick = () => ($("#sheet").hidden = true);
 $("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").hidden = true; };
 let toastT = 0;
 // what is new, once: a small card naming the new ways in, each a button that opens it on a model that shows it off
-const NEW = "2026-11-30c";
+const NEW = "2026-11-30d";
 function whatsNew(force = false) {
   if (!force && store.get("pide.seen.new", "") === NEW) return; store.set("pide.seen.new", NEW);
   const card = $("#whatsNew"), go = (id, then) => () => { card.hidden = true; if (doc.id !== id) openDoc(id); setTimeout(then, 900); };
   const items = [["Build it yourself", "click a face, then Boss, Cut or Hole: it builds as you type; right-click for more", go("workbench", () => toast("Click a face, then Extruded Boss"))],
+    ["One engine", "activities CPM dates for you; crews cost what their days cost; time, cost and risk in the same forecast runs; a risk register with a heat map", go("northshore", () => toggleEstimate(true))],
+    ["Inspect anything", "Ctrl+I on a name, or type an expression: its value, fields, who uses it, and what the schedule and estimate say of it", go("northshore", () => inspect("hot-functional-test"))],
     ["Feature gallery", "the 20 features used most in SolidWorks and Inventor, one part each, shell, sweep, rib, draft and thread among them", go("gallery", () => view.fit())],
     ["A 300 MW reactor", "Northshore 1: 296 components, 303 packages, 35 files; try the Gantt and Watch build", go("northshore", () => toggleGantt(true))],
     ["Plan it", "activities as boxes filling up, the path of construction, P80, earned value", go("fourplex", () => { toggleGantt(true); planAt.day = sched.first + 40; planAt.path = true; $("#ganttPath").classList.add("on"); planApply(); planPanel(); })],

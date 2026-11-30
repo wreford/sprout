@@ -167,7 +167,8 @@ approve-clash : [a b why | [clash-ok : a, b : b, why : why]]
 -- a saved viewpoint with a note (Navisworks' viewpoints and comments): where the eye is, what it looks at, how much
 -- it takes in (the height of the view, in mm)
 viewpoint : [name look from size : 1000 note : false | [viewpoint : name, look : look, from : from, size : size, note : note]]
--- the working calendar: Monday to Friday, less the holidays listed: calendar [[2027-07-01, 2027-08-02]]
+-- the working calendar: Monday to Friday, less the holidays listed: calendar [[2027-07-01, 2027-08-02]]; week : 6
+-- works Saturdays too, week : 7 every day (a shutdown, round the clock)
 calendar : [holidays week : 5 | [calendar : "work", holidays : holidays, week : week]]
 -- cost: what the work itself costs (crews, equipment, materials by the day), beside the parts it installs: a number,
 -- or [low, likely, high]
@@ -515,7 +516,7 @@ export function buildSprout(src, api0) {
     fileFields = Sprout.fieldsOf(file);   // works every top-level field out, in order
     const cal = [...fileFields].map(([, v]) => v).find(v => field(v, "calendar") === "work");
     const hol = cal && field(cal, "holidays");
-    setHolidays(cal ? (isList(hol) ? parts(hol) : hol ? [hol] : []).map(d => { if (d && typeof d.days === "number") return d.days; throw new Error(`a holiday should be a date, like 2027-07-01, not ${describe(d)}`); }) : []);
+    setHolidays(cal ? (isList(hol) ? parts(hol) : hol ? [hol] : []).map(d => { if (d && typeof d.days === "number") return d.days; throw new Error(`a holiday should be a date, like 2027-07-01, not ${describe(d)}`); }) : [], cal ? (w => { if (![5, 6, 7].includes(w)) throw new Error("a working week is 5 (Monday to Friday), 6 (to Saturday) or 7 days"); return w; })(field(cal, "week")) : 5);
   }
   catch (e) { if (e.line === undefined) e.line = 0; throw e; }
 

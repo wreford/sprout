@@ -453,3 +453,34 @@ Shell, Sweep, Rib, Draft and Thread were missing and are new (cad.js), each with
   round walls approximate. Not yet: choosing faces.
 - Thread: modelled 60° V (warped cylinder along a helix), external on a boss or internal in a hole; not cosmetic.
 Demo: feature gallery, one part each, in a grid.
+
+## One engine: the twenty features of P6, Navisworks, HardDollar, Cleopatra, ARM and Smalltalk (the owner, 30 November)
+
+"No bolt-on: everything that can be unified must be." The twenty, each with what it is in Xtrůd. One graph: an
+activity is a package, its cost is the estimate's line, its risk is the register's, its geometry is the model's.
+
+| # | Feature (where it comes from) | In Xtrůd |
+|---|---|---|
+| 1 | Activities with durations, dates by CPM (P6) | `activity [area, days, after : …]`: forward pass in schedule.js `earlyDates` |
+| 2 | FS, SS, FF, SF links with lags (P6) | plain, `starts-with`, `finishes-with`, `finishes-after-start`, `days-after` |
+| 3 | Total and free float, critical path (P6) | `plan()`: slack and free; XER carries both |
+| 4 | Calendars and holidays (P6) | `calendar [[holidays], week : 5/6/7]` |
+| 5 | Constraints: no earlier than, finish by (P6) | `not-before`, `due` (negative float said) and gates |
+| 6 | Codes: WBS, areas, CWP/IWP (P6, AWP) | area, `construction-package`; By area in the Gantt |
+| 7 | Progress, data date, earned value (P6) | `started`, `finished`, the day slider, EV line |
+| 8 | Baseline and variance (P6, HardDollar) | Keep as baseline (estimate); issued revisions in TRACE |
+| 9 | 4D simulation, TimeLiner (Navisworks) | Watch build |
+| 10 | Clash Detective: tests, tolerance, status (Navisworks) | the clash test between search sets, new/active/resolved/approved, `approve-clash` |
+| 11 | Viewpoints and comments (Navisworks) | `viewpoint [...]`, in the tree |
+| 12 | Search and selection sets (Navisworks) | `kind:`, `tag:`, `part:`, `area:` and `*` in Go to a name and the clash test |
+| 13 | Quantity takeoff from the model (Navisworks, HardDollar) | price per-unit on parts, measured off the geometry |
+| 14 | Crew-based cost build-up (HardDollar, Cleopatra) | `crew-rate`: crew × hours × the days CPM gives |
+| 15 | Libraries and assemblies (Cleopatra, HardDollar) | BASIS rate and part libraries, copied with revision |
+| 16 | Indirects, markups, escalation, contingency (HardDollar) | allowance, markup with ranges |
+| 17 | Risk register: owner, cause, effect, mitigation, heat map (ARM) | `risk [... owner, status, mitigation : mitigate [...]]`, the 5 × 5 matrix |
+| 18 | Integrated cost and schedule Monte Carlo (ARM, Cleopatra) | one FMC run costs what it schedules; a risk fires once for both |
+| 19 | Inspector, print it, senders (Smalltalk) | the Inspector (Ctrl+I), Print it, Used by / Uses |
+| 20 | Live image, change at run time (Smalltalk) | every edit rebuilds at once; TRACE keeps every save |
+
+Not yet: resource levelling (over-allocation is shown, not moved), redline drawing on viewpoints, ARM's workflow
+(approvals, notifications), Cleopatra's multi-currency.

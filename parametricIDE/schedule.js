@@ -9,13 +9,16 @@ export const isoDay = s => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(Strin
 // working days: Monday to Friday. workdays(d) counts them up to and including day d, so a difference of two is the
 // working days between (1 January 1970 was a Thursday).
 // Holidays (the model's calendar) are taken off: setHolidays is called with the calendar's days before a plan is worked.
-let HOLIDAYS = [];
-export const setHolidays = days => { HOLIDAYS = [...new Set(days || [])].filter(d => { const w = (d + 4) % 7; return w >= 1 && w <= 5; }).sort((a, b) => a - b); };
+// The working week: Monday to Friday (5), to Saturday (6), or every day (7), as the calendar says.
+let HOLIDAYS = [], WEEK = 5;
+const working = d => { const w = (d + 4) % 7; return WEEK >= 7 || (w >= 1 && w <= WEEK); };
+export const setHolidays = (days, week = 5) => { WEEK = [5, 6, 7].includes(week) ? week : 5; HOLIDAYS = [...new Set(days || [])].filter(working).sort((a, b) => a - b); };
+export const workWeek = () => WEEK;
 export const holidays = () => HOLIDAYS.slice();
-const weekdays = d => { const n = d + 1, weeks = Math.floor(n / 7); let count = weeks * 5; for (let i = weeks * 7; i < n; i++) { const dow = (i + 4) % 7; if (dow >= 1 && dow <= 5) count++; } return count; };
+const weekdays = d => { const n = d + 1, weeks = Math.floor(n / 7); let count = weeks * Math.min(7, WEEK); for (let i = weeks * 7; i < n; i++) if (working(i)) count++; return count; };
 export const workdays = d => { let c = weekdays(d); if (HOLIDAYS.length) for (const h of HOLIDAYS) { if (h > d) break; c--; } return c; };
 // the day of the n-th working day (the inverse of workdays)
-export const workDayAt = n => { let d = Math.floor(n / 5) * 7 - 4; while (workdays(d) < n) d++; return d; };
+export const workDayAt = n => { let d = Math.floor(n / WEEK) * 7 - 7; while (workdays(d) < n) d++; return d; };
 // CPM's forward pass for one activity: its early start and finish, from what it follows, as days. links:
 // [{ start, finish, type, lag }] of what it follows (dates already worked out, or a gate's by as both), earliest: a
 // no-earlier-than day or the data date. Lengths and waits are in working days.
@@ -76,7 +79,7 @@ export function plan(asm) {
   }
   // due dates (finish no later than): a package planned to finish after its due day has negative float, said plainly
   for (const p of packages) if (p.due !== null && p.due !== undefined && p.finish > p.due) problems.push({ kind: "due", a: p.name, b: null, line: p.line, text: `${p.name} finishes ${dayText(p.finish, false)}, ${workdays(p.finish) - workdays(p.due)} working days after it is due (${dayText(p.due, false)})` });
-  return { first, last, days: last - first + 1, rows, gates, by, problems, holidays: holidays(), risks: (asm.risks || []).filter(r => r.on), drivers: asm.drivers || [] };
+  return { first, last, days: last - first + 1, rows, gates, by, problems, holidays: holidays(), week: WEEK, risks: (asm.risks || []).filter(r => r.on), drivers: asm.drivers || [] };
 }
 
 // where a package stands on a day. By the plan: not started, in progress, done. By what really happened (started and
@@ -215,7 +218,7 @@ import { totalWith } from "./estimate.js";
 // allowances drawn from their ranges, markups on top, and the cost of each risk that fired in that run. So time and
 // cost come from one set of draws, as they happen on site: a run that slips also costs more.
 export function forecast(pl, runs = 2000, seed = 1, e = null) {
-  if (pl.holidays) setHolidays(pl.holidays);   // in a worker, the calendar comes with the plan
+  if (pl.holidays) setHolidays(pl.holidays, pl.week);   // in a worker, the calendar comes with the plan
   let s = seed >>> 0; const random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const tri = (a, m, b) => { if (b <= a) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
   const rows = pl.rows, assumed = rows.filter(p => p.fastest === null || p.fastest === undefined || p.slowest === null || p.slowest === undefined).length;
