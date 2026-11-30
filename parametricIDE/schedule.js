@@ -2,7 +2,7 @@
 // day, which packages are critical, what is out of order, and where two crews are planned into the same place at the
 // same time. Days are counted from 1 January 1970, as Sprout's dates are. Nothing here touches the page.
 
-export const dayText = (d, year = true) => new Date(d * 86400000).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+export const dayText = (d, year = true) => new Date(d * 86400000).toLocaleDateString("en-CA", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
 export const dayISO = d => new Date(d * 86400000).toISOString().slice(0, 10);
 export const isoDay = s => { const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(s).trim()); return m ? Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000) : null; };
 
