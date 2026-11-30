@@ -140,6 +140,30 @@ time or its drivers differently; worth reading its code side by side before trus
 - No SQLite in Xtrůd for now: the model is the record. (ACE Ledger, in the Sprout playground, keeps its event log in
   SQLite in the browser; if site progress ever needs its own log, that is the place to look.)
 
+## The stress test: Northshore 1 (30 November)
+
+A fictional single-unit 300 MW plant, generated at any scale by `stress/northshore.py SCALE` (stress/northshore-1.sp is
+scale 1), measured by `stress/measure.cjs FILE` (served page, blank model). Reactor building (basemat pours,
+containment lifts, dome, floors, vessel, steam generators, pumps, primary piping), turbine hall on a column grid,
+cooling tower, pipe racks with lines, valves and trays, tanks, switchyard, service building; constraints, CWA → CWP →
+IWP packages with crews, cost ranges and fastest/slowest, drivers, risks, allowances and markups.
+
+| scale | lines | components | packages | build | Gantt | estimate | forecast 2000 | day change | frame | heap |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 529 | 296 | 303 | 0.8 s | 0.6 s | 0.2 s | 1.2 s | 0.2 s | 3 ms | 116 MB |
+| 2 | 949 | 902 | 715 | 2.1 s | 1.7 s | 0.8 s | 1.8 s | 0.4 s | 9 ms | 239 MB |
+| 4 | 1632 | 1778 | 1382 | 3.8 s | 4.1 s | 2.5 s | 3.0 s | 0.9 s | 14 ms | 521 MB |
+
+Limits found, and what each asks for:
+- Placing many copies needed a way to put a component at a point: `set-out [what, at, turn : deg]` (added).
+- A component and a package with the same name stop the build, loudly (Sprout's "bound twice"): right, but the
+  message should name both kinds and their lines (the whitepaper's clash lint).
+- Rebuild time is mostly three.js: every component makes its own geometry and edge lines, though 1,778 components are
+  copies of 23 parts. Share one geometry per part (instanced drawing), which also brings the heap down.
+- The Gantt draws every row as SVG (34,000 elements at scale 4): draw only the rows in view.
+- The estimate's spread and the forecast run 5,000 and 2,000 times on the page's own thread: move FMC to workers.
+- Changing the day measures every package's box again: keep the boxes from the build.
+
 ## Style
 
 The owner's style guide (30 November): Hiroshi Nagai, and professional lo-fi. The default look is Summer: a deep blue
