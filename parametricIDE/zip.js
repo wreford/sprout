@@ -2,11 +2,14 @@
 // deflate, so nothing is brought in. Nothing here touches the page.
 const TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 export const crc32 = bytes => { let c = 0xffffffff; for (let i = 0; i < bytes.length; i++) c = TABLE[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-const deflate = async bytes => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+// a browser without CompressionStream (Safari before 16.4) stores the files as they are: a bigger zip, but a zip
+const deflate = async bytes => typeof CompressionStream === "undefined" ? bytes : new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
 
 export async function zip(files, when = new Date()) {
   const text = new TextEncoder(), pieces = [], index = []; let at = 0;
-  const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1), date = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
+  // a ZIP's dates run from 1980 to 2107: a clock set outside that is held to the nearest end, not wrapped round
+  const year = Math.max(1980, Math.min(2107, when.getFullYear()));
+  const time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1), date = ((year - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
   for (const f of files) {
     const raw = typeof f.data === "string" ? text.encode(f.data) : f.data instanceof Uint8Array ? f.data : new Uint8Array(f.data), name = text.encode(f.name);
     const packed = await deflate(raw), small = packed.length < raw.length, body = small ? packed : raw, crc = crc32(raw);

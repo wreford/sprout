@@ -23,13 +23,19 @@ export function toUSDA(items, point) {
   const used = new Set();
   items.forEach((it, i) => {
     let name = word(it.name); while (used.has(name)) name += "_" + i; used.add(name);
-    const pos = it.mesh.pos, tri = it.mesh.tri, pts = [];
-    for (let k = 0; k < pos.length; k += 3) { const p = point(it.place, [pos[k], pos[k + 1], pos[k + 2]]); pts.push(`(${num((p[0] + shift[0]) / 1000)}, ${num((p[1] + shift[1]) / 1000)}, ${num((p[2] + shift[2]) / 1000)})`); }
+    const pos = it.mesh.pos, tri = it.mesh.tri, pts = [], a = [Infinity, Infinity, Infinity], b = [-Infinity, -Infinity, -Infinity];
+    for (let k = 0; k < pos.length; k += 3) {
+      const p = point(it.place, [pos[k], pos[k + 1], pos[k + 2]]), m = [0, 1, 2].map(j => (p[j] + shift[j]) / 1000);
+      for (let j = 0; j < 3; j++) { a[j] = Math.min(a[j], m[j]); b[j] = Math.max(b[j], m[j]); }
+      pts.push(`(${num(m[0])}, ${num(m[1])}, ${num(m[2])})`);
+    }
+    // each mesh says its box (USD's extent): viewers cull and frame by it, and Apple's checker asks for it
     const key = it.colour.map(c => Math.round(c * 255)).join("_");
     L.push(`    def Mesh "${name}" (`, '        prepend apiSchemas = ["MaterialBindingAPI"]', "    )", "    {",
       `        int[] faceVertexCounts = [${new Array(tri.length / 3).fill(3).join(", ")}]`,
       `        int[] faceVertexIndices = [${Array.from(tri).join(", ")}]`,
       `        point3f[] points = [${pts.join(", ")}]`,
+      ...(isFinite(a[0]) ? [`        float3[] extent = [(${a.map(num).join(", ")}), (${b.map(num).join(", ")})]`] : []),
       `        rel material:binding = </Model/Materials/colour_${key}>`,
       '        uniform token subdivisionScheme = "none"', "        uniform bool doubleSided = 1", "    }");
   });

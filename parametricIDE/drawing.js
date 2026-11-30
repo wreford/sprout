@@ -7,7 +7,9 @@ const SHEET = { w: 420, h: 297, frame: 10, name: "A3" };            // the one b
 const K = 8;                                           // pixels per millimetre: 3360 × 2376, about 200 dpi
 const TB = { w: 170, h: 46 };                          // the title block, bottom right
 const FONT = "Helvetica, Arial, sans-serif", SCRIPT = "'Segoe Script','Snell Roundhand','Brush Script MT','Apple Chancery',cursive";
-const SCALES = [5, 2, 1, 1 / 2, 1 / 2.5, 1 / 4, 1 / 5, 1 / 10, 1 / 15, 1 / 20, 1 / 25, 1 / 50, 1 / 75, 1 / 100, 1 / 200, 1 / 500, 1 / 1000];
+// ISO 5455's enlargements for small parts (a screw is drawn at 10:1, a watch part at 50:1) down to a site plan's 1:5000,
+// with the architect's 1:250 between 1:200 and 1:500
+const SCALES = [50, 20, 10, 5, 2, 1, 1 / 2, 1 / 2.5, 1 / 4, 1 / 5, 1 / 10, 1 / 15, 1 / 20, 1 / 25, 1 / 50, 1 / 75, 1 / 100, 1 / 200, 1 / 250, 1 / 500, 1 / 1000, 1 / 2000, 1 / 5000];
 const scaleText = s => s >= 1 ? `${s}:1` : `1:${+(1 / s).toFixed(1)}`;
 const mm = v => Math.round(v).toLocaleString("en-US");
 
@@ -42,6 +44,17 @@ function layout(X, Y, Z, bomH, first = false) {
 // ---- drawing helpers, all in millimetres on a context scaled by K
 function text(ctx, str, x, y, { size = 3.5, weight = 400, align = "left", base = "alphabetic", color = "#000", font = FONT, italic = false } = {}) {
   ctx.font = `${italic ? "italic " : ""}${weight} ${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+// a size of type at which `str` fits in `width` millimetres: the given size, or smaller, down to `least`
+function fitSize(ctx, str, width, size, { weight = 400, least = 1.8, font = FONT } = {}) {
+  for (let s = size; s > least; s -= 0.1) { ctx.font = `${weight} ${s}px ${font}`; if (ctx.measureText(str).width <= width) return s; }
+  return least;
+}
+// `str` cut short with an ellipsis so it fits in `width` at the current font
+function clip(ctx, str, width) {
+  if (ctx.measureText(str).width <= width) return str;
+  let s = str; while (s.length > 1 && ctx.measureText(s + "…").width > width) s = s.slice(0, -1);
+  return s.trimEnd() + "…";
 }
 function line(ctx, x1, y1, x2, y2, w = 0.25) { ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
 function arrow(ctx, x, y, dx, dy) {
@@ -90,8 +103,12 @@ export async function buildDrawing(view, model, info) {
   // the parts list: one row per part, with how many times the assembly uses it
   const uses = new Map(); if (model.assembly) for (const c of model.assembly.comps) { const i = model.partOf.get(c.part); uses.set(i, (uses.get(i) || 0) + 1); }
   const rows = model.parts.filter(p => p.mesh).map((p, i) => ({ n: i + 1, name: p.name, qty: model.assembly ? uses.get(p.index) || 0 : 1, vol: p.volume / 1000, color: info.colorOf(p) }));
-  const ROW = 4.6, bomH = 6 + rows.length * ROW + 2;
-  const first = info.projection === "first", L = layout(X, Y, Z, bomH, first); if (!L) throw new Error(`the model doesn't fit an ${SHEET.name} sheet at any standard scale`);
+  const ROW = 4.6, first = info.projection === "first";
+  // the whole parts list if the sheet has room for it; else as many rows as fit, and a last row saying how many more
+  // (the full list is the CSV beside the drawing), rather than no drawing at all
+  let L = null, listed = rows.length;
+  for (let n = rows.length; n >= 0 && !L; n--) { L = layout(X, Y, Z, 6 + (n + (n < rows.length ? 1 : 0)) * ROW + 2, first); if (L) listed = n; }
+  if (!L) throw new Error(`the model doesn't fit an ${SHEET.name} sheet at any standard scale`);
 
   const canvas = document.createElement("canvas"); canvas.width = SHEET.w * K; canvas.height = SHEET.h * K;
   const ctx = canvas.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.scale(K, K); ctx.strokeStyle = "#000"; ctx.fillStyle = "#000";
@@ -134,6 +151,7 @@ export async function buildDrawing(view, model, info) {
   // ---- the isometric view, shaded, fitted to its cell
   {
     const apart = !!(info.exploded && info.explode); if (apart) info.explode(true);
+    try {   // the assembly goes back together even if drawing it apart fails
     const bb = view.box(), C = [(bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2];   // its own box: exploded, it is bigger
     const d = [1, 0.8, 1], n = Math.hypot(...d), dir = d.map(v => v / n), upW = [0, 1, 0];
     const rgt = [upW[1] * dir[2] - upW[2] * dir[1], upW[2] * dir[0] - upW[0] * dir[2], upW[0] * dir[1] - upW[1] * dir[0]], rl = Math.hypot(...rgt), R = rgt.map(v => v / rl);
@@ -148,8 +166,8 @@ export async function buildDrawing(view, model, info) {
     const ctr = [C[0] + R[0] * (lo[0] + hi[0]) / 2 + U[0] * (lo[1] + hi[1]) / 2, C[1] + R[1] * (lo[0] + hi[0]) / 2 + U[1] * (lo[1] + hi[1]) / 2, C[2] + R[2] * (lo[0] + hi[0]) / 2 + U[2] * (lo[1] + hi[1]) / 2];
     const img = view.renderView({ dir, up: upW, center: ctr, halfW: (hi[0] - lo[0]) / 2, halfH: (hi[1] - lo[1]) / 2, wpx: Math.round(w * K), hpx: Math.round(h * K), style: "shaded" });
     ctx.drawImage(img, x, y, w, h);
-    if (apart) info.explode(false);
     label(ctx, apart ? "EXPLODED VIEW" : "ISOMETRIC VIEW", "NOT TO SCALE", cell.x + cell.w / 2, y + h + 6);
+    } finally { if (apart) info.explode(false); }
   }
 
   // ---- notes and design parameters, bottom left
@@ -168,7 +186,7 @@ export async function buildDrawing(view, model, info) {
       params.forEach(([k, v], i) => {
         const col = Math.floor(i / perCol), row = i % perCol, x = nx + col * colW, y = ny + 4 + row * 4.2;
         if (x + colW > L.notes.x + L.notes.w) return;
-        text(ctx, k, x, y, { size: 2.6, color: "#333" }); text(ctx, (Number.isInteger(v) ? v : +v.toFixed(2)) + (/angle/i.test(k) ? "°" : ""), x + colW - 6, y, { size: 2.6, align: "right", weight: 700 });
+        text(ctx, k, x, y, { size: 2.6, color: "#333" }); text(ctx, v.toLocaleString("en-US", { maximumFractionDigits: 2 }) + (/angle/i.test(k) ? "°" : ""), x + colW - 6, y, { size: 2.6, align: "right", weight: 700 });
       });
     }
   }
@@ -177,17 +195,21 @@ export async function buildDrawing(view, model, info) {
   {
     const b = L.bom, cols = [14, 82, 14, 36, 24]; let y = b.y;
     ctx.lineWidth = 0.35; ctx.strokeRect(b.x, b.y, b.w, b.h - 2);
-    const head = ["ITEM", "PART", "QTY", "VOLUME cm³", "COLOUR"];
+    // a building's parts run to hundreds of millions of cubic centimetres: past a million, the column is in cubic metres
+    const big = rows.some(r => r.vol >= 1e6), head = ["ITEM", "PART", "QTY", big ? "VOLUME m³" : "VOLUME cm³", "COLOUR"];
     ctx.fillStyle = "#eef1f4"; ctx.fillRect(b.x, y, b.w, 6); ctx.fillStyle = "#000";
     let x = b.x; head.forEach((h, i) => { text(ctx, h, x + 1.5, y + 4.2, { size: 2.4, weight: 700 }); x += cols[i]; });
     y += 6; line(ctx, b.x, y, b.x + b.w, y, 0.25);
-    for (const r of rows) {
-      x = b.x; const cells = [String(r.n), r.name, String(r.qty), r.vol.toLocaleString("en-US", { maximumFractionDigits: 1 })];
+    for (const r of rows.slice(0, listed)) {
+      x = b.x; const vol = big ? r.vol / 1e6 : r.vol, cells = [String(r.n), r.name, String(r.qty), vol.toLocaleString("en-US", big ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 1 })];
+      ctx.font = `400 2.5px ${FONT}`; cells[1] = clip(ctx, cells[1], cols[1] - 3);   // a long name stops short of the next column
       cells.forEach((c, i) => { text(ctx, c, i === 1 ? x + 1.5 : x + cols[i] - 1.5, y + 3.3, { size: 2.5, align: i === 1 ? "left" : "right" }); x += cols[i]; });
       ctx.fillStyle = r.color; ctx.fillRect(x + 4, y + 0.9, cols[4] - 8, 2.8); ctx.strokeRect(x + 4, y + 0.9, cols[4] - 8, 2.8); ctx.fillStyle = "#000";
       y += ROW; line(ctx, b.x, y, b.x + b.w, y, 0.13);
     }
-    x = b.x; for (let i = 0; i < cols.length - 1; i++) { x += cols[i]; line(ctx, x, b.y, x, b.y + b.h - 2, 0.18); }
+    const colsTo = listed < rows.length ? y : b.y + b.h - 2;
+    if (listed < rows.length) { text(ctx, `… and ${rows.length - listed} more part${rows.length - listed === 1 ? "" : "s"}: the full list is in the parts list CSV`, b.x + cols[0] + 1.5, y + 3.3, { size: 2.4, italic: true, color: "#333" }); y += ROW; }
+    x = b.x; for (let i = 0; i < cols.length - 1; i++) { x += cols[i]; line(ctx, x, b.y, x, colsTo, 0.18); }
   }
 
   // ---- the title block
@@ -198,8 +220,10 @@ export async function buildDrawing(view, model, info) {
       if (val) text(ctx, val, o.align === "center" ? x + w / 2 : x + 1.6, y + h - (o.drop || 1.8), { size: o.size || 3.2, weight: o.weight || 400, align: o.align || "left", font: o.font || FONT, italic: o.italic });
     };
     // row 1: who and what
-    cell(x0, y0, 58, 14, "COMPANY", info.company || "—", { size: 4.6, weight: 700, drop: 3 });
-    cell(x0 + 58, y0, 112, 14, "TITLE", (info.title || "").toUpperCase(), { size: info.title && info.title.length > 30 ? 3.6 : 4.4, weight: 700, drop: 3 });
+    // a long company name or title is set smaller until it fits its cell, rather than running out of the block
+    const company = info.company || "—", title = (info.title || "").toUpperCase();
+    cell(x0, y0, 58, 14, "COMPANY", company, { size: fitSize(ctx, company, 55, 4.6, { weight: 700, least: 2.4 }), weight: 700, drop: 3 });
+    cell(x0 + 58, y0, 112, 14, "TITLE", title, { size: fitSize(ctx, title, 109, 4.4, { weight: 700, least: 2.4 }), weight: 700, drop: 3 });
     // row 2: drawn by, with a signature, and the date
     cell(x0, y0 + 14, 42, 11, "DRAWN", info.drawnBy || "—");
     cell(x0 + 42, y0 + 14, 70, 11, "SIGNATURE", info.drawnBy || "", { font: SCRIPT, size: 5.4, italic: true, drop: 2.2 });
@@ -209,10 +233,11 @@ export async function buildDrawing(view, model, info) {
     cell(x0, y0 + 25, 44, 9, "CHECKED", info.checkedBy || "", { size: 3 });
     cell(x0 + 44, y0 + 25, 44, 9, "APPROVED", info.approvedBy || "", { size: 3 });
     cell(x0 + 88, y0 + 25, 24, 9, "MASS", info.mass || "", { size: 2.8, weight: 700 });
-    cell(x0 + 112, y0 + 25, 58, 9, "MATERIAL / FINISH", [info.material, info.finish || "AS MODELLED"].filter(Boolean).join(" · ").toUpperCase(), { size: info.material ? 2.3 : 2.8 });
+    const matFin = [info.material, info.finish || "AS MODELLED"].filter(Boolean).join(" · ").toUpperCase();
+    cell(x0 + 112, y0 + 25, 58, 9, "MATERIAL / FINISH", matFin, { size: fitSize(ctx, matFin, 55, 2.8) });
     // row 4: the drawing's identity
     const r4 = y0 + 34, h4 = 12;
-    cell(x0, r4, 46, h4, "DWG NO.", info.dwgNo, { size: 3.4, weight: 700 });
+    cell(x0, r4, 46, h4, "DWG NO.", info.dwgNo, { size: fitSize(ctx, String(info.dwgNo || ""), 43, 3.4, { weight: 700 }), weight: 700 });
     cell(x0 + 46, r4, 14, h4, "REV", info.rev || "A", { size: 3.6, weight: 700, align: "center" });
     cell(x0 + 60, r4, 20, h4, "SCALE", S, { size: 3.4, align: "center" });
     cell(x0 + 80, r4, 16, h4, "SIZE", SHEET.name, { size: 3.4, align: "center" });
@@ -240,20 +265,26 @@ export async function buildDrawing(view, model, info) {
   return { canvas, scale: S };
 }
 
-// ---- a one-page PDF holding the sheet as a JPEG, A3 landscape
-export async function drawingPDF(canvas) {
+// ---- a one-page PDF holding the sheet as a JPEG, on a page the size of the sheet (A4, A3 or A2, landscape)
+// a PDF text string: UTF-16 with its byte-order mark, in hex, so accents and dashes survive any reader
+const pdfText = s => "<FEFF" + [...String(s)].map(c => { const u = c.codePointAt(0); if (u < 0x10000) return u.toString(16).padStart(4, "0"); const v = u - 0x10000; return ((v >> 10) + 0xd800).toString(16) + ((v & 0x3ff) + 0xdc00).toString(16); }).join("").toUpperCase() + ">";
+// meta: { title, subject, author } for the file's properties (a reader shows the title in its window and its search)
+export async function drawingPDF(canvas, meta = {}) {
   const jpeg = new Uint8Array(await (await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.93))).arrayBuffer());
   const W = +(canvas.width / K * 72 / 25.4).toFixed(2), H = +(canvas.height / K * 72 / 25.4).toFixed(2), enc = new TextEncoder(), parts = [], offsets = [];
   let length = 0; const push = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); length += b.length; };
   const obj = (n, body, stream) => { offsets[n] = length; push(`${n} 0 obj\n${body}\n`); if (stream) { push("stream\n"); push(stream); push("\nendstream\n"); } push("endobj\n"); };
-  push("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+  // the second line's four bytes over 127 tell a reader the file holds binary data; written as bytes, not as text
+  push("%PDF-1.4\n"); push(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]));
   const content = enc.encode(`q ${W} 0 0 ${H} 0 0 cm /Sheet Do Q`);
   obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
   obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
   obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Sheet 4 0 R >> >> /Contents 5 0 R >>`);
   obj(4, `<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>`, jpeg);
   obj(5, `<< /Length ${content.length} >>`, content);
+  const d = new Date(), two = n => String(n).padStart(2, "0"), when = `D:${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
+  obj(6, `<< ${meta.title ? `/Title ${pdfText(meta.title)} ` : ""}${meta.subject ? `/Subject ${pdfText(meta.subject)} ` : ""}${meta.author ? `/Author ${pdfText(meta.author)} ` : ""}/Creator ${pdfText("Xtrůd")} /Producer ${pdfText("Xtrůd drawing sheet")} /CreationDate (${when}) >>`);
   const xref = length;
-  push(`xref\n0 6\n0000000000 65535 f \n${offsets.slice(1).map(o => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  push(`xref\n0 7\n0000000000 65535 f \n${offsets.slice(1).map(o => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts, { type: "application/pdf" });
 }
