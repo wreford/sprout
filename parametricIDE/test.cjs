@@ -973,6 +973,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(!folder.notes && folder.comps === 296 && folder.packages === 303 && folder.files === 35 && folder.first === "manifest.sp" && folder.same && folder.one,
     `a model as a folder: Northshore 1's ${folder.files} files build as the single file did (${folder.comps} components, ${folder.packages} packages), and go to a .ace, manifest first, and back byte for byte; a one-file model stays one file`);
+  // a loud clash: two things with one name are named, with their kinds and lines
+  const clash = await page.evaluate(async () => {
+    PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));
+    const t = document.querySelector("#errBar").innerText, line = PIDE.broken && PIDE.broken.line; localStorage.removeItem("pide.code.blank"); return { t, line };
+  });
+  ok(/two things are called rb-floor-1: a component on line 4 and a package on line 5/.test(clash.t) && clash.line === 5, `a name clash is loud and says what each one is: "${clash.t.split("·")[1].trim().slice(0, 80)}…"`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {

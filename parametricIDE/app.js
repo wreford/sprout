@@ -77,8 +77,20 @@ function rebuild(fresh = false) {
   $("#statusText").dataset.ms = Math.round(performance.now() - t0); lastRebuildMs = performance.now() - t0; perfReadout(); rested();
   return true;
 }
+// a name given twice in one cell: say what each one is, on which line and in which file, rather than only that it
+// happened (the whitepaper's loud clash lint)
+function clashText(message) {
+  const m = /"([\w-]+)" is bound twice in one cell/.exec(message); if (!m) return null;
+  const name = m[1], lines = editor.code.split("\n"), found = []; let file = null;
+  lines.forEach((l, i) => { const f = /^-- ===== file (\S+)/.exec(l); if (f) file = f[1]; const d = new RegExp(`^(\\s*)${name.replace(/[-]/g, "\\-")} : (\\S+)`).exec(l); if (d) found.push({ line: i + 1, what: KINDS[d[2]] || "a value", indent: d[1].length, file }); });
+  if (found.length < 2) return null;
+  const said = found.map(x => `${x.what} on line ${x.line}${x.file ? ` (${x.file})` : ""}`);
+  return { line: found[1].line, message: `two things are called ${name}: ${said.join(" and ")}. Rename one of them; each name means one thing` };
+}
+const KINDS = { part: "a part", assembly: "an assembly", add: "a component", package: "a package", gate: "a gate", permit: "a permit", access: "an access constraint", "engineering-package": "an engineering package", "procurement-package": "a procurement package", risk: "a risk", opportunity: "an opportunity", driver: "a driver", allowance: "an allowance", markup: "a markup", check: "a check", "set-out": "a set-out", fixed: "a fixed mate", hinge: "a hinge", slider: "a slider", coincident: "a mate" };
 function fail(e) {
   broken = e ? { line: e.line || 0, message: String(e.message || e) } : null;
+  if (broken) { const c = clashText(broken.message); if (c) broken = c; }
   // an error stops the model; failing that, the first thing Sprout noted (a misspelt word gives false and goes on)
   const note = !broken && model && model.notes && model.notes.find(n => n.line);
   // a feature that went wrong is left out and the rest is built: its line is marked, and the bar says what is missing
