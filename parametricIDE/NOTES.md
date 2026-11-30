@@ -108,6 +108,9 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
 - Links as P6 has them, in a package's after: `starts-with [walls, 2]` (start to start), `finishes-with roof` (finish to
   finish), `days-after [slab, 7]` (finish to start with a wait in working days); plain names stay finish to start.
   Float is worked through each kind, a wait not met is reported, and they go out to P6 as SS, FF and FS with lags.
+- P6 into Sprout: Import (or Import P6, or dropping a .xer) reads activities, their links (TASKPRED) and WBS areas.
+  Activities that match a package update its dates; the rest are written into the assembly as Sprout packages
+  (milestones as gates), each after what it waits for, named by activity id. They install nothing until told.
 - Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,
   per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face: for one
   flat sheet the volume over its thinnest side, for anything else half the surface (about 13% over for four walls in

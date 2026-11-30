@@ -105,17 +105,18 @@ const dateOf = s => {
   return null;
 };
 export function readXER(text) {
-  const out = []; let fields = null, inTask = false;
+  // the tables wanted: activities, the links between them, and the WBS nodes they sit in (for their work area)
+  const tables = {}; let table = null, fields = null;
   for (const line of text.split(/\r?\n/)) {
     const cells = line.split("\t");
-    if (cells[0] === "%T") inTask = cells[1] === "TASK";
-    else if (cells[0] === "%F" && inTask) fields = cells.slice(1);
-    else if (cells[0] === "%R" && inTask && fields) {
-      const r = Object.fromEntries(fields.map((f, i) => [f, cells[i + 1]]));
-      out.push({ id: r.task_code || "", name: r.task_name || "", start: dateOf(r.target_start_date || r.early_start_date), finish: dateOf(r.target_end_date || r.early_end_date), started: dateOf(r.act_start_date), finished: dateOf(r.act_end_date) });
-    }
+    if (cells[0] === "%T") { table = cells[1]; fields = null; tables[table] = tables[table] || []; }
+    else if (cells[0] === "%F" && table) fields = cells.slice(1);
+    else if (cells[0] === "%R" && table && fields) tables[table].push(Object.fromEntries(fields.map((f, i) => [f, cells[i + 1]])));
   }
-  return out;
+  const wbs = new Map((tables.PROJWBS || []).filter(w => w.proj_node_flag !== "Y").map(w => [w.wbs_id, w.wbs_name || w.wbs_short_name || ""]));
+  const code = new Map((tables.TASK || []).map(r => [r.task_id, r.task_code || ""])), TYPES = { PR_FS: "FS", PR_SS: "SS", PR_FF: "FF", PR_SF: "SF" };
+  const links = new Map(); for (const p of tables.TASKPRED || []) { const k = code.get(p.task_id), from = code.get(p.pred_task_id); if (!k || !from) continue; if (!links.has(k)) links.set(k, []); links.get(k).push({ id: from, type: TYPES[p.pred_type] || "FS", lag: Math.round((+p.lag_hr_cnt || 0) / 8) }); }
+  return (tables.TASK || []).map(r => ({ id: r.task_code || "", name: r.task_name || "", area: wbs.get(r.wbs_id) || "", milestone: /Mile/.test(r.task_type || ""), start: dateOf(r.target_start_date || r.early_start_date), finish: dateOf(r.target_end_date || r.early_end_date), started: dateOf(r.act_start_date), finished: dateOf(r.act_end_date), after: links.get(r.task_code) || [] }));
 }
 export function readCSV(text) {
   const rows = []; let row = [], cell = "", quoted = false;
@@ -139,7 +140,7 @@ export function matchUp(pl, activities) {
   for (const a of activities) {
     const p = pl.rows.find(r => plain(r.name) === plain(a.id)) || pl.rows.find(r => plain(r.name) === plain(a.name)) || pl.rows.find(r => plain(a.name).includes(plain(r.name)));
     if (!p || a.start === null || a.finish === null) { unmatched.push(a); continue; }
-    changes.push({ name: p.name, line: p.line, start: a.start, finish: a.finish, started: a.started, finished: a.finished, moved: a.start !== p.start || a.finish !== p.finish || a.started !== p.started || a.finished !== p.finished });
+    changes.push({ activity: a, name: p.name, line: p.line, start: a.start, finish: a.finish, started: a.started, finished: a.finished, moved: a.start !== p.start || a.finish !== p.finish || a.started !== p.started || a.finished !== p.finished });
   }
   return { changes, unmatched };
 }

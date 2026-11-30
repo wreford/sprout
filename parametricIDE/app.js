@@ -625,7 +625,10 @@ $("#ganttWatch").onclick = () => {
 async function planImport(file) {
   const text = await file.text(), acts = /^%T\t|\n%T\t/.test(text) || /\.xer$/i.test(file.name) ? readXER(text) : readCSV(text);
   if (!acts.length) { toast("No activities found in that file: it should be a P6 XER, or a CSV with Activity ID, Start and Finish"); return; }
-  const { changes, unmatched } = matchUp(sched, acts), lines = editor.code.split("\n"); let moved = 0;
+  const pl = sched || { rows: [], gates: [], by: new Map() }, plainName = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const gateNamed = new Set(pl.gates.map(g => plainName(g.name)));
+  const { changes, unmatched: missing } = matchUp(pl, acts), unmatched = missing.filter(a => !gateNamed.has(plainName(a.id)) && !gateNamed.has(plainName(a.name)));
+  const lines = editor.code.split("\n"); let moved = 0;
   for (const c of changes) {
     if (!c.moved) continue; const k = c.line - 1;
     lines[k] = withDates(lines[k], c.start, c.finish);
@@ -636,9 +639,38 @@ async function planImport(file) {
     }
     moved++;
   }
-  if (moved) { editor.setCode(lines.join("\n")); rebuild(); }
-  toast(`${acts.length} activit${acts.length === 1 ? "y" : "ies"} read: ${changes.length} matched a package, ${moved} changed its dates, ${unmatched.length} matched nothing`);
-  return { read: acts.length, matched: changes.length, moved, unmatched: unmatched.length };
+  // what matched nothing is written into the assembly as new packages and gates, links and all, so the schedule lives in
+  // the model; they install nothing until you say what each one builds
+  const added = model && model.assembly ? writeActivities(lines, unmatched.filter(a => a.start !== null && a.finish !== null), pl, changes) : 0;
+  if (moved || added) { editor.setCode(lines.join("\n")); store.set("pide.code." + doc.id, editor.code); rebuild(); }
+  toast(`${acts.length} activit${acts.length === 1 ? "y" : "ies"} read: ${changes.length} matched a package, ${moved} changed its dates${added ? `, ${added} written in as new packages and gates` : ""}${unmatched.length - added > 0 ? `, ${unmatched.length - added} left out` : ""}`);
+  return { read: acts.length, matched: changes.length, moved, added, unmatched: unmatched.length };
+}
+// new activities as Sprout lines at the end of the assembly: a gate for a milestone, a package for the rest, in an
+// order where each comes after what it waits for; each named by its activity id, made into a Sprout name
+function writeActivities(lines, acts, pl, changes) {
+  if (!acts.length) return 0;
+  const plainName = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), s = JSON.stringify;
+  const taken = new Set([...model.names.map(n => n.name), ...pl.rows.map(r => r.name), ...pl.gates.map(g => g.name), "right", "left"]), word = new Map();
+  // an activity id already in the model (a package matched by id or name) is called by that package's name
+  for (const c of changes) { const a = c.activity; if (a) word.set(a.id, c.name); }
+  for (const r of [...pl.rows, ...pl.gates]) word.set(r.name, r.name);
+  for (const a of acts) { let w = plainName(a.id || a.name) || "activity"; if (/^[0-9]/.test(w)) w = "activity-" + w; let n = 2, base = w; while (taken.has(w)) w = base + "-" + n++; taken.add(w); word.set(a.id, w); }
+  // each after what it waits for
+  const byId = new Map(acts.map(a => [a.id, a])), done = new Set(), order = [];
+  const visit = (a, path = new Set()) => { if (done.has(a.id) || path.has(a.id)) return; path.add(a.id); for (const l of a.after || []) if (byId.has(l.id)) visit(byId.get(l.id), path); done.add(a.id); order.push(a); };
+  for (const a of [...acts].sort((x, y) => x.start - y.start)) visit(a);
+  const link = l => { const w = word.get(l.id) || word.get(plainName(l.id)); if (!w) return null; return l.type === "SS" ? (l.lag ? `starts-with [${w}, ${l.lag}]` : `starts-with ${w}`) : l.type === "FF" ? (l.lag ? `finishes-with [${w}, ${l.lag}]` : `finishes-with ${w}`) : l.lag ? `days-after [${w}, ${l.lag}]` : w; };
+  const asm = model.assembly.line - 1; let end = asm; for (let i = asm + 1; i < lines.length; i++) { if (/^\s+\S/.test(lines[i])) end = i; else if (lines[i].trim()) break; }
+  const indent = (lines.slice(asm + 1, end + 1).find(l => /^\s+\S/.test(l)) || "  ").match(/^\s*/)[0] || "  ";
+  const out = [`${indent}-- from ${acts.length === 1 ? "an activity" : acts.length + " activities"} brought in from P6: say what each installs with installs : [...]`];
+  for (const a of order) {
+    const w = word.get(a.id), after = (a.after || []).map(link).filter(Boolean);
+    if (a.milestone) { out.push(`${indent}${w} : gate [${s(a.name || a.id)}, ${dayISO(a.start)}${a.finished !== null ? ", passed : true" : ""}]`); continue; }
+    out.push(`${indent}${w} : package [${s(a.area || a.name || a.id)}, ${dayISO(a.start)}, ${dayISO(a.finish)}${after.length ? `, after : [${after.join(", ")}]` : ""}${a.started !== null ? `, started : ${dayISO(a.started)}` : ""}${a.finished !== null ? `, finished : ${dayISO(a.finished)}` : ""}]${a.name && a.area && a.name !== a.area ? `   -- ${a.name}` : ""}`);
+  }
+  lines.splice(end + 1, 0, ...out);
+  return order.length;
 }
 
 // ---- Play: the model does what its events say. A click on a component runs its on-click, a key runs its on-key, and
@@ -1749,6 +1781,10 @@ async function importFile(file) {
       toast(`${made.outlines} outline${made.outlines === 1 ? "" : "s"} from ${name} ${made.outlines === 1 ? "is" : "are"} now the shape ${word}${outlines.open ? ` (${outlines.open} open run${outlines.open === 1 ? " was" : "s were"} left out)` : ""}`);
       return { word, outlines: made.outlines, open: outlines.open || 0 };
     }
+    if (/^(xer)$/i.test(kind) || (/^csv$/i.test(kind) && model && model.assembly)) {
+      if (!model || !model.assembly) { toast("A schedule goes into an assembly: open or write one first"); return null; }
+      return await planImport(file);
+    }
     if (/^(stl|obj)$/i.test(kind)) {
       const mesh = readMesh(await file.arrayBuffer(), name); references.set(name, mesh);
       let kept = true; try { const packed = JSON.stringify({ p: b64(mesh.positions), t: b64(mesh.triangles) }); if (packed.length > 2500000) throw new Error("big"); localStorage.setItem("pide.ref." + name, packed); } catch (e) { kept = false; }
@@ -1782,7 +1818,7 @@ if (store.get("pide.textSize", 13) !== 13) setTimeout(() => textSize(store.get("
 $("#bImport").onclick = () => $("#importFile").click();
 $("#importFile").onchange = () => { const f = $("#importFile").files[0]; $("#importFile").value = ""; if (f) importFile(f); };
 addEventListener("dragover", e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); });
-addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; if (/\.(svg|dxf|stl|obj)$/i.test(f.name)) { e.preventDefault(); importFile(f); } else if (/\.(sp|txt)$/i.test(f.name)) { e.preventDefault(); openCode(f); } });
+addEventListener("drop", e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (!f) return; if (/\.(svg|dxf|stl|obj|xer)$/i.test(f.name)) { e.preventDefault(); importFile(f); } else if (/\.(sp|txt)$/i.test(f.name)) { e.preventDefault(); openCode(f); } });
 $("#vPlan").onclick = () => togglePlan();
 $("#planClose").onclick = () => togglePlan(false);
 $("#planDay").oninput = () => { planAt.day = +$("#planDay").value; planApply(); planPanel(); };

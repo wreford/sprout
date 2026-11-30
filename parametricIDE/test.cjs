@@ -397,6 +397,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         document.querySelector("#ganttGroup").click(); const x = PIDE.toXER(); return { rows, summaries, nodes: x.split("%T\tPROJWBS")[1].split("%T")[0].split("\r\n").filter(l => l.startsWith("%R")).length };
       });
       ok(wbs.rows[2] === "#CWA-1 ground" && wbs.rows[3] === "groundworks" && wbs.summaries === 5 && wbs.nodes === 6, `By area groups the packages under their 5 work areas with a summary bar each, and the XER carries them to P6 as WBS nodes`);
+      // P6 to Sprout: take the schedule out of the model, bring its own XER back in, and it is written in again as Sprout
+      // packages and gates, links and all, with the same critical path
+      const roundTrip = await page.evaluate(async () => {
+        const x = PIDE.toXER(), was = PIDE.schedule.rows.filter(r => r.critical).map(r => r.name).join(), keep = PIDE.code;
+        PIDE.setCode(keep.split("\n").filter(l => !/ : (package|gate) \[/.test(l)).join("\n")); await new Promise(r => setTimeout(r, 800)); const none = !PIDE.schedule;
+        const res = await PIDE.importFile(new File([x], "plan.xer")); await new Promise(r => setTimeout(r, 800)); const sc = PIDE.schedule;
+        const out = { none, res, notes: PIDE.model.notes.length, rows: sc && sc.rows.length, gates: sc && sc.gates.length, same: sc && sc.rows.filter(r => r.critical).map(r => r.name).join() === was };
+        PIDE.setCode(keep); await new Promise(r => setTimeout(r, 800)); return out;
+      });
+      ok(roundTrip.none && roundTrip.res.added === 10 && !roundTrip.notes && roundTrip.rows === 8 && roundTrip.gates === 2 && roundTrip.same, `P6 to Sprout: the model's own XER, brought into the model without its schedule, writes ${roundTrip.res.added} packages and gates back in as Sprout, with the same critical path`);
       // priced, the chart ends in an S-curve of money spent by each day, which comes to the estimate's drawn work
       const spent = await page.evaluate(async code => {
         PIDE.setCode(code.replace(/^  price : .*\n/mg, "").replace(/^(\S+ : part "[^"]+")$/mg, "$1\n  price : per-cubic-metre 400")); await new Promise(r => setTimeout(r, 900)); const g = PIDE.gantt, c = g.curve;
