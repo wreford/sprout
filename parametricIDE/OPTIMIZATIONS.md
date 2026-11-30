@@ -39,3 +39,17 @@ the same before and after unless it says so.
 20. Tree: in an assembly of more than 40 components, components start shut and their rows are drawn only when opened;
     selecting a feature opens the first component that has it. Tree 169 → under 30 ms. A one-number edit at scale 4,
     synchronous: 1,743 → 1,243 ms.
+21. Sprout: a word it doesn't know has its "did you mean" suggestion worked out only if the word is ever reached (a
+    program can name many words its host gives later). Compile of the scale-4 source in Node: 1,507 → 420 ms.
+22. Sprout: a cell's source key (a serialization of its syntax tree) is worked out the first time it is asked for,
+    not for every cell up front, where it serialized each nested cell again inside every cell around it.
+23. The plan compiled for the Monte Carlo is one function (compilePlan) that the CPU and the GPU both read.
+24. WebGPU: FMC on the GPU (gpu-fmc.js), one thread a run, in batches so its scratch space stays bounded; the plan
+    packed into one buffer (WebGPU guarantees eight storage buffers a shader). Its answers agree with the CPU's
+    statistically (scale 4: P50 within a day, P80 within a day, 100,000 runs). Measured only on SwiftShader (the test
+    browser's software Vulkan), 100,000 runs in 19 s with the pipeline compile; a real GPU is the point of it.
+25. The Gantt's 100k button: 100,000 runs on the GPU for a steadier P80, falling back to the CPU's 5,000 when there
+    is no WebGPU.
+Not done, and why: WASM SIMD. The hot loops that remain are memory-bound walks over typed arrays (FMC, the estimate)
+or already WebAssembly (Manifold, the geometry); a hand-written SIMD module would add a build step for no measured gain.
+26. (fix to 17) A kept component takes its colour from the code again on every rebuild, so Reset puts a part's own colour back.

@@ -243,7 +243,7 @@ let uniqueNumber = 0;
 function jsName(n) { let s = ""; for (const ch of n) s += /[A-Za-z0-9]/.test(ch) ? ch : "_" + ch.charCodeAt(0).toString(16); return "v_" + s + "_" + (uniqueNumber++); }
 
 class CodeGen {
-  constructor(globals) { this.globals = globals; this.shapes = []; this.frames = []; this.tempScopes = []; this.constants = []; this.speedNotes = []; }
+  constructor(globals) { this.globals = globals; this.hints = []; this.shapes = []; this.frames = []; this.tempScopes = []; this.constants = []; this.speedNotes = []; }
   // local temporaries, declared at the top of the JS function being generated (safe under recursion)
   // field shapes and inline caches are made once, when the program loads
   shapeConstant(keys) { const k = "SH" + this.constants.length; this.constants.push("const " + k + "=shapeFor(" + JSON.stringify(keys) + ");"); return k; }
@@ -323,11 +323,12 @@ class CodeGen {
     const entry = this.lookup(name);
     if (entry) return this.referenceCode(entry);
     if (this.globals.has(name)) return this.globalCode(name);
-    // suggest the nearest name in scope, or a built-in, for a likely typo
-    const seen = new Set(this.globals); for (const frameIndex of this.frames) for (const k of frameIndex.names.keys()) seen.add(k);
-    for (const list of this.hintNames || []) for (const k of list) seen.add(k);
-    const hint = nearest(name, seen);
-    return "unknownWord(" + JSON.stringify(name) + "," + (line || 0) + (hint ? "," + JSON.stringify(hint) : "") + ")";
+    // suggest the nearest name in scope, or a built-in, for a likely typo: worked out only if the word is ever reached
+    // (a program can name many words its host gives later; working out every suggestion up front cost seconds)
+    const scopes = this.frames.map(frame => frame.names), extra = (this.hintNames || []).map(list => list.slice()), globals = this.globals;
+    const k = this.hints.length;
+    this.hints.push(() => { const seen = new Set(globals); for (const names of scopes) for (const key of names.keys()) seen.add(key); for (const list of extra) for (const key of list) seen.add(key); return nearest(name, seen); });
+    return "unknownWord(" + JSON.stringify(name) + "," + (line || 0) + ",HINTS[" + k + "])";
   }
 
   // answerUnused: the chain is a line of a cell whose answer nobody reads, so an each at its end needn't build a list
@@ -519,7 +520,10 @@ class CodeGen {
     if (!cell.selfReferencing && isSimpleList(cell) && cell.items.length > 1)
       return "makeList([" + cell.items.map(input => this.genChain(input)).join(",") + "])";
     const shapeNumber = this.shapes.length;
-    const shape = { id: shapeNumber, names: cell.names.map(input => input.name), fieldIndex: Object.create(null), partIndex: [], usesIt: false, usesLeft: false, itemCount: cell.items.length, src: sourceKey(cell) };
+    const shape = { id: shapeNumber, names: cell.names.map(input => input.name), fieldIndex: Object.create(null), partIndex: [], usesIt: false, usesLeft: false, itemCount: cell.items.length };
+    // the cell's source as a key, worked out the first time it is asked for (comparing two cells' code, showing it):
+    // made for every cell up front, it serialized each nested cell again inside every cell around it
+    let srcKey; Object.defineProperty(shape, "src", { get: () => srcKey === undefined ? (srcKey = sourceKey(cell)) : srcKey, enumerable: true });
     this.shapes.push(shape);
     const seenNames = new Set();
     cell.items.forEach((item, i) => { if (item.type === "bind") { if (seenNames.has(item.name)) throw new SproutError("\"" + item.name + "\" is bound twice in one cell (decision 13)", item.line); seenNames.add(item.name); if (!item.pattern) shape.fieldIndex[item.name] = i; } else shape.partIndex.push(i); });
@@ -654,7 +658,7 @@ function compile(src, globals) {
   const topTemps = gen.tempScopes.pop();
   // each body is compiled more than once (to run, and to read fields), so its speedNotes note is kept once
   const seenNotes = new Set(), speedNotes = gen.speedNotes.filter(note => { const key = note.line + " " + note.word + " " + note.fast; if (seenNotes.has(key)) return false; seenNotes.add(key); return true; });
-  return { code, shapes: gen.shapes, prologue: (topTemps.length ? "let " + topTemps.join(",") + ";\n" : "") + gen.constants.join("\n"), speedNotes };
+  return { code, shapes: gen.shapes, hints: gen.hints, prologue: (topTemps.length ? "let " + topTemps.join(",") + ";\n" : "") + gen.constants.join("\n"), speedNotes };
 }
 
 // ===================================================================== libraries (decision 96)
@@ -682,7 +686,7 @@ let logMessage = (msg) => { if (typeof console !== "undefined") console.log("spr
 const lintsShown = new Set();
 const missCounts = new Map();
 function logMiss(message, line) { const full = message + (line ? " (line " + line + ")" : ""); const times = (missCounts.get(full) || 0) + 1; missCounts.set(full, times); if (times <= 3) logMessage(full + (times === 3 ? " (and more; not shown again)" : "")); return false; }
-function unknownWord(name, line, hint) { return logMiss("\"" + name + "\" isn't a word Sprout knows yet" + (hint ? " (did you mean \"" + hint + "\"?)" : ""), line); }
+function unknownWord(name, line, hint) { if (typeof hint === "function") hint = hint(); return logMiss("\"" + name + "\" isn't a word Sprout knows yet" + (hint ? " (did you mean \"" + hint + "\"?)" : ""), line); }
 // the closest name to a likely typo: at most 1 edit for short names, 2 for longer ones; none if it's a tie between several
 function nearest(name, names) {
   const limit = name.length <= 4 ? 1 : 2; let best = null, bestD = limit + 1, tie = false;
@@ -1285,13 +1289,13 @@ function load(src, options) {
   let compiled = COMPILED.get(key);
   if (compiled) { COMPILED.delete(key); COMPILED.set(key, compiled); }   // most recently used last
   else {
-    const { code, shapes, prologue, speedNotes } = compile(src, globals);
+    const { code, shapes, hints, prologue, speedNotes } = compile(src, globals);
     const names = Object.keys(RUNTIME);
-    compiled = { build: new Function(...names, "SHAPES", prologue + "\nreturn " + code + "\n//# sourceURL=sprout.js"), code, shapes, speedNotes, names };
+    compiled = { build: new Function(...names, "SHAPES", "HINTS", prologue + "\nreturn " + code + "\n//# sourceURL=sprout.js"), code, shapes, hints, speedNotes, names };
     COMPILED.set(key, compiled); if (COMPILED.size > 12) COMPILED.delete(COMPILED.keys().next().value);
   }
-  const { build, code, shapes, speedNotes, names } = compiled;
-  const cell = build(...names.map(name => RUNTIME[name]), shapes);
+  const { build, code, shapes, hints, speedNotes, names } = compiled;
+  const cell = build(...names.map(name => RUNTIME[name]), shapes, hints);
   cell.js = code; cell.speedNotes = speedNotes;
   return cell;
 }

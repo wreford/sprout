@@ -12,7 +12,7 @@ const ok = (cond, what) => { console.log(`${cond ? "  ok  " : "  FAIL"} ${what}`
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
 (async () => {
-  const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
+  const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
   await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30d")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
   const pageErrors = [];
@@ -1169,6 +1169,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   }, 'money : currency "$"\nframers : crew-rate ["framers", 95, low : 85, high : 110, source : "union scale 2027"]\nwall : part "Wall"\n  body : extrude [rect [4000, 200], 2400]\n  price : per-square-metre [320, thickness : 200, low : 260, high : 420, source : "library"]\njob : assembly "Job"\n  w1 : add wall\n  g : fixed w1\n  start-ok : permit ["permit", 2027-03-01, passed : true]\n  frame : activity ["A", 10, after : [start-ok], installs : [w1], crew : "framers", crew-size : 4, fastest : 8, slowest : 16]\n  roof : activity ["A", 5, after : [frame], crew : "framers", crew-size : 4, fastest : 4, slowest : 9]\n  rain : risk ["rain delays the roof", chance : 0.5, cost : [5000, 20000], days : [3, 8], on : roof, owner : "site lead", cause : "roof in the wet season", effect : "crew stood down, wet insulation", mitigation : mitigate ["temporary roof sheeting ready", 0.2, cost : [2000, 8000], days : [1, 3], spend : 4000]]\n  crane : risk ["crane breaks down", chance : 0.1, cost : [3000, 9000], days : [2, 4], on : frame, owner : "plant manager", status : "watch"]\ncontingency : markup ["contingency", 10]\n');
   ok(insp.days === "10" && /Mar 2, 2027 to Mar 15, 2027 \(worked out by CPM\)/.test(insp.text) && /\$30,400 \(320 person-hours\)/.test(insp.text) && /Used by · 2/.test(insp.text) && insp.sum === "13" && insp.owner === "site lead",
     "the Inspector: frame's fields, its CPM dates, float and crew cost, what uses it; Print it: 3 * 4 + 1 → " + insp.sum + (insp.days === "10" && insp.owner === "site lead" ? "" : " " + JSON.stringify(insp).slice(0, 600)) + (/Mar 2, 2027 to Mar 15, 2027 \(worked out by CPM\)/.test(insp.text) && /\$30,400 \(320 person-hours\)/.test(insp.text) ? "" : " NOW " + insp.text.slice(insp.text.indexOf("Now"), insp.text.indexOf("Now") + 300)));
+  // FMC on the GPU (WebGPU): the same plan, a thread a run; its answers agree with the CPU's (5,000 runs) within days
+  const gpuF = await page.evaluate(async () => {
+    const sl = ms => new Promise(r => setTimeout(r, ms));
+    PIDE.setCode('w : part "W"\n  body : extrude [rect [10, 10], 10]\njob : assembly "Job"\n  w1 : add w\n  g : fixed w1\n  ok : permit ["permit", 2027-03-01, passed : true]\n  a : activity ["A", 10, after : [ok], fastest : 8, slowest : 16]\n  b : activity ["A", 20, after : [a], fastest : 15, slowest : 40]\n  c : activity ["B", 15, after : [a], fastest : 12, slowest : 25]\n  d : activity ["B", 5, after : [b, c]]\n  late : risk ["late steel", chance : 0.3, days : [5, 20], on : b]\n'); await sl(400);
+    const s = await import("./schedule.js"), cpu = s.forecast(PIDE.schedule, 5000, 1), gpu = await PIDE.gpuRuns(20000);
+    localStorage.removeItem("pide.code.blank");
+    return gpu ? { cpu: [cpu.p50, cpu.p80], gpu: [gpu.p50, gpu.p80], runs: gpu.runs } : { none: true };
+  });
+  ok(gpuF.none || (Math.abs(gpuF.cpu[0] - gpuF.gpu[0]) <= 6 && Math.abs(gpuF.cpu[1] - gpuF.gpu[1]) <= 6 && gpuF.runs === 20000),
+    gpuF.none ? "FMC on the GPU: no WebGPU in this browser, so the CPU's runs stand" : `FMC on the GPU: 20,000 runs agree with the CPU's 5,000 (P50 ${gpuF.gpu[0] - gpuF.cpu[0]} days apart, P80 ${gpuF.gpu[1] - gpuF.cpu[1]})`);
   // a loud clash: two things with one name are named, with their kinds and lines
   const clash = await page.evaluate(async () => {
     PIDE.setCode('floor : part "Floor"\n  body : extrude [rect [100, 100], 10]\nplant : assembly "Plant"\n  rb-floor-1 : add floor\n  rb-floor-1 : package ["A", 2027-03-01, 2027-03-05]\n'); await new Promise(r => setTimeout(r, 300));

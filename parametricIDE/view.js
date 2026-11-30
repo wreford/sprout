@@ -664,8 +664,10 @@ export class Viewport {
       const o = keeps[i];
       if (o) {
         o.obj.matrix.copy(matrixOf(b.place)); o.obj.matrixWorldNeedsUpdate = true; o.obj.visible = true;
-        if (o.mat.emissive) o.mat.emissive.setHex(0); o.mat.color.copy(o.base); o.shell.material = o.mat;
-        const nb = { ...b, obj: o.obj, shell: o.shell, edges: o.edges, wire: o.wire, mat: o.mat, base: o.base, cap: o.cap };
+        // its colour from the code again (a colour set in the Look panel since is put back by the page, as on a fresh build)
+        const base = new THREE.Color(b.color || "#b7c2cf");
+        if (o.mat.emissive) o.mat.emissive.setHex(0); if (o.mat.userData.fixed !== undefined) o.mat.color.setHex(o.mat.userData.fixed); else o.mat.color.copy(base); o.shell.material = o.mat;
+        const nb = { ...b, obj: o.obj, shell: o.shell, edges: o.edges, wire: o.wire, mat: o.mat, base, cap: o.cap };
         o.shell.userData.body = nb; return nb;
       }
       const obj = new THREE.Group(); obj.matrixAutoUpdate = false; obj.matrix.copy(matrixOf(b.place));

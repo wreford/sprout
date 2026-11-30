@@ -625,6 +625,16 @@ function planPlay() {
   planPanel();
 }
 // dates read from a P6 file are written into the code, on each matching package's own line
+// ---- FMC at 100,000 runs on the GPU (gpu-fmc.js), when the browser has WebGPU; the CPU's 5,000 otherwise stand
+async function gpuRuns(runs = 100000) {
+  if (!sched) return null; const s = sched; toast(`Throwing ${runs.toLocaleString("en-US")} runs on the GPU…`);
+  try {
+    const { gpuForecast } = await import("./gpu-fmc.js"), t = performance.now(), f = await gpuForecast(s, runs, 7);
+    if (!f) { toast("No WebGPU here (or a plan too big for it): the forecast stays at 5,000 runs on the CPU"); return null; }
+    s.forecastGPU = { ...f, ms: performance.now() - t }; if (s === sched) drawGantt();
+    toast(`${runs.toLocaleString("en-US")} runs in ${(s.forecastGPU.ms / 1000).toFixed(1)} s on ${f.gpu}: P50 ${dayText(f.p50)}, P80 ${dayText(f.p80)}`); return s.forecastGPU;
+  } catch (e) { toast("The GPU could not run it: " + e.message); return null; }
+}
 // ---- FMC off the page's thread for large plans (fmc-worker.js); small ones are worked out at once, as before
 let fmc = null, fmcNext = 1; const fmcWaiting = new Map();
 function inWorker(kind, input, runs, seed, extra = null) {
@@ -739,6 +749,7 @@ $("#costLibrary").onclick = e => { if (e.target.id === "costCopyRates") copyRate
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
 $("#costRisks").onclick = e => { const r = e.target.closest("[data-line]"); if (r && +r.dataset.line) editor.goLine(+r.dataset.line); };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
+$("#ganttGPU").onclick = () => gpuRuns(100000);
 $("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}${revSuffix()}-estimate.csv`); toast("Estimate saved as a CSV"); };
 $("#costSprout").onclick = () => { save(new Blob([revLine() + estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}${revSuffix()}-estimate.sp`); toast("Estimate saved as Sprout"); };
 
@@ -789,7 +800,7 @@ function drawGantt() {
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;
-  $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}`;
+  $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}${sched.forecastGPU ? ` · ${sched.forecastGPU.runs.toLocaleString("en-US")} runs on the GPU: P50 ${dayText(sched.forecastGPU.p50, false)}, P80 ${dayText(sched.forecastGPU.p80)}` : ""}`;
   for (const b of document.querySelectorAll("#ganttReal button")) b.classList.toggle("on", (b.dataset.r === "1") === planAt.real);
   $("#ganttPlay").textContent = planAt.timer ? "❚❚" : "▶";
   // while the days run, keep the day in sight
@@ -2945,7 +2956,7 @@ window.PIDE = {
   setCode(c) { editor.setCode(c); return rebuild(); },
   toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt,
   inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
-  startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
+  gpuRuns, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },
   rename: (from, to) => renameName(from, to, true), undoRename, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },

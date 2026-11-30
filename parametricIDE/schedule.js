@@ -213,16 +213,10 @@ export function morning(pl, day) {
 // working days, many times over; each run walks the links forward, so a slow package pushes what waits for it. The
 // finish becomes a spread: P50 and P80 are the days by which half and four in five of the runs have finished.
 import { totalWith } from "./estimate.js";
-// FMC: the full Monte Carlo. Each run draws every package's length (and every driver once, and every risk once),
-// works the plan forward, and, given the estimate, costs that same run: crews paid for the days they took, rates and
-// allowances drawn from their ranges, markups on top, and the cost of each risk that fired in that run. So time and
-// cost come from one set of draws, as they happen on site: a run that slips also costs more.
-export function forecast(pl, runs = 2000, seed = 1, e = null) {
-  if (pl.holidays) setHolidays(pl.holidays, pl.week);   // in a worker, the calendar comes with the plan
-  let s = seed >>> 0; const random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const tri = (a, m, b) => { if (b <= a) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
-  const rows = pl.rows, n = rows.length, assumed = rows.filter(p => p.fastest === null || p.fastest === undefined || p.slowest === null || p.slowest === undefined).length;
-  // compiled once: everything the runs read, in typed arrays indexed by row, so a run is plain arithmetic
+// the plan compiled for the Monte Carlo runs, CPU and GPU alike: everything a run reads, in typed arrays indexed by
+// row. Links as flat arrays (kind 0 FS, 1 SS, 2 FF, 3 SF, 4 a gate, its day in the lag), only to rows above.
+export function compilePlan(pl, e = null) {
+  const rows = pl.rows, n = rows.length;
   const index = new Map(rows.map((p, i) => [p.name, i]));
   const A = new Float64Array(n), M = new Float64Array(n), B = new Float64Array(n), S0 = new Int32Array(n);
   rows.forEach((p, i) => { A[i] = p.fastest || Math.max(1, Math.round(p.days * 0.9)); M[i] = p.days; B[i] = p.slowest || Math.max(p.days, Math.round(p.days * 1.4)); S0[i] = workdays(p.start - 1) + 1; });
@@ -246,6 +240,18 @@ export function forecast(pl, runs = 2000, seed = 1, e = null) {
   // the risks on each row, as risk indices
   const riskRows = risks.map(k => k.on ? (index.get(k.on) ?? -1) : -1), rowRisks = Array.from({ length: n }, () => []);
   riskRows.forEach((r, k) => { if (r >= 0 && risks[k].days) rowRisks[r].push(k); });
+  return { n, index, A, M, B, S0, linkFrom, LQ, LK, LL, drivers, risks, schedDrivers, drows, rowRisks };
+}
+// FMC: the full Monte Carlo. Each run draws every package's length (and every driver once, and every risk once),
+// works the plan forward, and, given the estimate, costs that same run: crews paid for the days they took, rates and
+// allowances drawn from their ranges, markups on top, and the cost of each risk that fired in that run. So time and
+// cost come from one set of draws, as they happen on site: a run that slips also costs more.
+export function forecast(pl, runs = 2000, seed = 1, e = null) {
+  if (pl.holidays) setHolidays(pl.holidays, pl.week);   // in a worker, the calendar comes with the plan
+  let s = seed >>> 0; const random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const tri = (a, m, b) => { if (b <= a) return m; const u = random(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
+  const rows = pl.rows, n = rows.length, assumed = rows.filter(p => p.fastest === null || p.fastest === undefined || p.slowest === null || p.slowest === undefined).length;
+  const P = compilePlan(pl, e), { index, A, M, B, S0, linkFrom, LQ, LK, LL, drivers, risks, schedDrivers, drows, rowRisks } = P;
   const C = e ? compileEstimate(e, drivers, index) : null;
   const finishes = new Float64Array(runs), critical = new Int32Array(n), costs = e ? new Float64Array(runs) : null;
   const st = new Float64Array(n), fi = new Float64Array(n), stretch = new Float64Array(n), msAll = new Float64Array(drivers.length), fired = new Uint8Array(risks.length), share = new Float64Array(risks.length);
