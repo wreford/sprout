@@ -3,6 +3,7 @@
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
+import { toUSDA, usdz } from "./usdz.js";
 import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
 import { estimateOf, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
@@ -1049,6 +1050,19 @@ async function objZip() {
   const base = fileBase(), { obj, mtl } = toOBJ(shown.filter(b => b.mesh).map(b => ({ name: b.comp ? b.comp.name : model.parts[b.partIndex].name, mesh: b.mesh, place: b.place, colour: colourParts(b.color) })), base);
   return zip([{ name: base + ".obj", data: obj }, { name: base + ".mtl", data: mtl }]);
 }
+// the model as USDZ, for AR Quick Look on an iPhone or iPad: real AR, tracked as you walk round it, at true size
+function usdzBlob() {
+  const items = shown.filter(b => b.mesh).map(b => ({ name: b.comp ? b.comp.name : model.parts[b.partIndex].name, mesh: b.mesh, place: b.place, colour: colourParts(b.color) }));
+  return usdz([{ name: "model.usda", data: toUSDA(items, mat.point) }]);
+}
+const quickLook = (() => { try { return document.createElement("a").relList.supports("ar"); } catch (e) { return false; } })();
+// open it in AR Quick Look where there is one (the link must hold an image for Safari to treat it as AR), else save it
+function realAR() {
+  const url = URL.createObjectURL(usdzBlob()), a = document.createElement("a"); a.href = url;
+  if (quickLook) { a.rel = "ar"; a.appendChild(document.createElement("img")); } else a.download = fileBase() + ".usdz";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (!quickLook) toast("Saved as USDZ: open it on an iPhone or iPad to place it in your room");
+}
 // every part as an STL of its own, as it was modelled (not where the assembly puts it), zipped together
 async function partsZip() {
   const names = new Map(), files = [];
@@ -1058,6 +1072,7 @@ async function partsZip() {
 const exportDo = {
   stl: () => { save(new Blob([stlBuffer()], { type: "model/stl" }), fileBase() + ".stl"); toast("STL downloaded, in millimetres"); },
   parts: async () => { const { blob, count } = await partsZip(); save(blob, `${fileBase()}-parts.zip`); toast(`${count} part${count === 1 ? "" : "s"}, each an STL of its own, in one zip`); },
+  usdz: () => realAR(),
   obj: async () => { save(await objZip(), `${fileBase()}-obj.zip`); toast("OBJ downloaded with its colours (a zip of the .obj and its .mtl)"); },
   png: async () => { save(await viewImage(), `${fileBase()}-view.png`); toast("A picture of the view was downloaded"); },
   numbers: () => { const n = Object.keys(numbersOut()).length; save(new Blob([numbersSprout()], { type: "text/plain" }), `${fileBase()}-numbers.sp`); toast(`${n} named values saved as Sprout, ready to paste into a model`); },
@@ -1525,6 +1540,7 @@ addEventListener("blur", () => { if (view.walk) view.walk.keys.clear(); });
 setInterval(() => { if (view.walk) walkAim(); }, 150);
 $("#arClose").onclick = stopAR;
 $("#arRec").onclick = () => arRecord();
+$("#arReal").onclick = () => { if (arRec) arRecord(false); realAR(); };
 let arTap = null;
 $("#vp").addEventListener("pointerdown", e => { if (view.ar) arTap = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 $("#vp").addEventListener("pointerup", e => { if (!view.ar || !arTap) return; const t = arTap; arTap = null; if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8 || performance.now() - t.t > 450) return; if (view.ar.mode === "floor" && !view._hit(e) && view.arPlace(e.clientX, e.clientY)) toast("Put there"); });
@@ -1926,7 +1942,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,

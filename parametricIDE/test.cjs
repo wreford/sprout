@@ -785,6 +785,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     v.stopAR(); v.resize(); v.fit(false); return { eye, placed, moved: a.anchor.distanceTo(before) };
   });
   ok(lifeSize.eye === 1500 && lifeSize.placed && lifeSize.moved > 10, `the camera view at life size: your eye 1.5 m above the model's floor, and a tap on the floor moves the model ${Math.round(lifeSize.moved)} mm to where you tapped`);
+  // real AR on an iPhone: the model as USDZ, stored with its file's bytes on a 64-byte boundary, in metres, on the floor
+  const quick = await page.evaluate(async () => {
+    const buf = new Uint8Array(await PIDE.usdzBlob().arrayBuffer()), dv = new DataView(buf.buffer), off = 30 + dv.getUint16(26, true) + dv.getUint16(28, true);
+    const text = new TextDecoder().decode(buf.slice(off, off + dv.getUint32(18, true))), ys = [...text.matchAll(/\(([-\d.e]+), ([-\d.e]+), ([-\d.e]+)\)/g)].map(m => +m[2]);
+    return { method: dv.getUint16(8, true), aligned: off % 64 === 0, head: text.startsWith("#usda 1.0"), metres: /metersPerUnit = 1\n/.test(text), meshes: (text.match(/def Mesh /g) || []).length, low: Math.min(...ys) };
+  });
+  ok(quick.method === 0 && quick.aligned && quick.head && quick.metres && quick.meshes >= 1 && Math.abs(quick.low) < 1e-6, `USDZ for AR Quick Look: stored and aligned to 64 bytes, ${quick.meshes} mesh${quick.meshes === 1 ? "" : "es"} in metres, standing on the floor`);
   ok(through.nearer > 0 && Math.abs(through.turned - Math.PI / 12) < 1e-9 && through.lifted > 0 && through.swung > 1 && through.back < 1e-6, `the camera view: walking forward brings you ${Math.round(through.nearer)} mm nearer, the model turns 15° and rises, and Home puts it all back`);
   // links as P6 has them: start to start with a wait, finish to finish, and finish to start with a wait; float worked
   // out through each kind by hand (beside may start two working days after first starts, so first has none to spare;
