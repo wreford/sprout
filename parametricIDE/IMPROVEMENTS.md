@@ -575,3 +575,20 @@ room controls · Next.
 
 ### Xtrůd, set up your way
 **Customize** (⋯ menu, or Find) sets which buttons sit in the top bar (the rest wait in ⋯), which screens show and in what order, which viewport tools show, when the CAD ribbon shows (on Design, everywhere, or never), and whether the design tree and status bar show. Presets: Simple, Standard, Everything. Kept in this browser (`custom.js`).
+
+## Held to the codes: requirements, and the site offices demo
+
+### Requirements, the systems engineer's way
+A new Sprout word, `requirement`: an id, what must hold, its source (the act, the code and its clause, or the owner's standard), how it is verified (analysis, inspection, test, demonstration), and the design's number against it: `need` and `have`, at least or (`at-most : true`) no more. Without numbers, `passed` says where its verification stands.
+- **Needs as rules**: `need : toilets-for, basis : peak-workers` works the need out from what the model measures. Measures: `peak-workers` (the busiest day of the schedule's crews), `count-of`, `plan-area`, `gap-between` (clear mm, as the joints stand now) and `top-of`.
+- **Traceability**: `from` traces a requirement to the need it serves; a need is met only when everything beneath it is. `applies` names the components it is about.
+- **Flagged, never fixed**: nothing in the design changes to meet one. The Requirements panel (R) lists them by source with the ones not met first and lights their components red; the status bar says how many aren't met; the Requirements screen has the sources, the tree from needs down, and the traceability matrix (CSV too).
+- `requirements.js` judges them; it is pure and tested.
+
+### The site offices for a tower job (the new walkthrough)
+A stacked pair of 40-foot office trailers, a washroom trailer, portable toilets, a stair with a guarded landing, a barrier-free ramp, cribbing, hoarding with a gate, propane, extinguishers, a live overhead line, and a mobile crane whose boom luffs on a hinge. It uses nearly every word Xtrůd has: walls, cuts, patterns, fillet, draft, sweep, loft, revolve, circular and mirror; a part recipe making three trailers; hinges, set-outs, an animation, Play with clicks, keys, a counter and a limiter alarm; an explode; a CPM plan with gates, crews, a driver and risks; an anchor, a lot, storeys, the sun and viewpoints; prices, allowances and markups; authorities, a decision and actions.
+- **20 requirements under 4 needs**, from O. Reg. 213/91 (toilets s.29, guardrails s.26.3, the live line s.188), Reg. 1101 (first aid), the OBC (stairs, guards, exits, wind, barrier-free doors and stalls), AODA (the ramp), the Fire Code, the OESC and the owner's standard.
+- **As drawn, four aren't met**: 9 toilets needed for the tower's 140 workers and 8 drawn; risers of 198 mm against 180; a 1000 mm guard that meets O. Reg. 213/91 but not the OBC's 1070 (the stricter governs); a ramp of 1 in 10.9 against 1 in 15. Three are open (wind tie-downs, the pad's bearing, the panel's clearance).
+- **Live**: drag the crew, the design rise or the ramp's length and they move; play the lift and R-105, the crane's 3 m from the line, goes red mid-swing; drive the boom with the arrow keys.
+- **An action for each one not met**, under Who decides.
+- The walkthrough now builds this model in 24 steps, opening the Gantt, the Requirements panel and the Estimate as it goes; a first visit opens it.

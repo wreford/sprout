@@ -234,6 +234,21 @@ not-applicable : "not applicable"
 analysis-needed : "analysis needed"
 analysis-done : "analysis done"
 inconclusive : "analysis inconclusive"
+-- requirements, the systems engineer's way: one thing that must hold, where it comes from (an act, a code and its
+-- clause, the owner's standard), how it is verified (analysis, inspection, test or demonstration), and the model's own
+-- numbers against it. have must be at least need, or with at-most : true no more than it. need can be a rule worked
+-- out from what the model measures (basis): need : [workers | toilets-for workers], basis : peak-workers. applies names
+-- the components it is about, so one not met lights them in the view; from traces it to the need it serves. A
+-- requirement is never met by the model changing itself: it is flagged, and a person decides.
+requirement : [id what source : false need : false have : false basis : false at-most : false unit : false verify : "analysis" applies : [] from : false passed : "not checked" note : false | [requirement : id, what : what, source : source, need : need, have : have, basis : basis, at-most : at-most, unit : unit, verify : verify, applies : applies, from : from, passed : passed, note : note]]
+-- what the model measures for a requirement, once it is built and its plan laid out: the most people on site on any
+-- day (from the crews of the schedule), how many components, their footprint in square metres, the clear gap between
+-- two sets of components in mm (as they stand now, joints and all), and how high the highest reaches in mm
+peak-workers : [measure : "peak workers"]
+count-of : [things | [measure : "count", of : things]]
+plan-area : [things | [measure : "plan area", of : things]]
+gap-between : [a b | [measure : "gap", of : a, to : b]]
+top-of : [things | [measure : "top", of : things]]
 
 -- estimating: what a part costs, by how much of it there is. Give a part a price, and the quantity is measured off the
 -- model each time it is built: its volume; its area as one face (of a wall, a slab, a roof or a pane: half its surface,
@@ -648,6 +663,20 @@ export function buildSprout(src, api0) {
   // ---- checks: written ones (the word check), and what the two connectors of a mate say of each other
   const checks = [];
   const addCheck = (name, v, line) => { const p = field(v, "passed"), what = field(v, "check"); checks.push({ name, what: typeof what === "string" ? what : describe(what), status: p === true ? "checked, passed" : p === false ? "checked, failed" : CHECK_STATUSES.includes(p) ? p : "not checked", line }); };
+  // ---- requirements: what must hold, and the model's numbers (or a measure of the built model) against it
+  const requirements = [];
+  const addRequirement = (name, v, line, comps) => {
+    const listOf = x => x === undefined || x === false ? [] : isList(x) ? parts(x) : [x], str = x => typeof x === "string" && x ? x : null, names = (x, what) => {
+      if (!comps) throw new Error(`${what} takes components: write this requirement in the assembly, below what it adds`);
+      return listOf(x).map(c => { const comp = comps.get(field(c, "component-id")); if (!comp) throw new Error(`${what} takes components added above`); return comp.name; }); };
+    const measure = x => { const m = field(x, "measure"); if (typeof m !== "string") return null; const out = { measure: m }; if (field(x, "of") !== undefined) out.of = names(field(x, "of"), m); if (field(x, "to") !== undefined) out.to = names(field(x, "to"), m); return out; };
+    const amount = (x, what) => { if (x === false || x === undefined) return null; if (typeof x === "number" || typeof x === "boolean") return x; if (x && typeof x.run === "function" && field(x, "measure") === undefined) return { rule: n => x.run(n) }; const m = measure(x); if (m) return m; throw new Error(`a requirement's ${what} is a number, true or false, a rule [n | ...], or a measure (peak-workers, count-of, plan-area, gap-between, top-of)`); };
+    const p = field(v, "passed"), ap = field(v, "applies"), from = field(v, "from");
+    requirements.push({ name, id: String(field(v, "requirement")), what: String(field(v, "what")), source: str(field(v, "source")), need: amount(field(v, "need"), "need"), have: amount(field(v, "have"), "have"), basis: amount(field(v, "basis"), "basis"),
+      atMost: field(v, "at-most") === true, unit: str(field(v, "unit")), verify: str(field(v, "verify")) || "analysis", applies: ap && isList(ap) && parts(ap).length ? names(ap, "applies") : [],
+      from: typeof from === "string" ? from : from && field(from, "requirement") !== undefined ? String(field(from, "requirement")) : null,
+      passed: p === true ? "checked, passed" : p === false ? "checked, failed" : CHECK_STATUSES.includes(p) ? p : "not checked", note: str(field(v, "note")), line });
+  };
   const show = x => typeof x === "number" ? String(Math.round(x * 1000) / 1000) : String(x);
   const compare = (name, sa, sb, whoA, whoB, line) => {
     if (!sa && !sb) return;
@@ -797,6 +826,8 @@ export function buildSprout(src, api0) {
             else if (on === "key") { e.key = String(field(v, "key")); }
             else { const test = field(v, "test"); if (!test || typeof test.run !== "function") throw new Error("when takes a test: a word of how things stand now, like [now | now swing > 80]"); e.test = now => test.run(Sprout.valueCellOf([], new Map(Object.entries(now)))) === true; }
             A.events.push(e);
+          } else if (field(v, "requirement") !== undefined && field(v, "what") !== undefined) { addRequirement(code, v, fline, comps);
+          } else if (isList(v) && parts(v).every(x => field(x, "requirement") !== undefined)) { parts(v).forEach((x, i) => addRequirement(`${code} ${i + 1}`, x, fline, comps));
           } else if (field(v, "check") !== undefined) addCheck(code, v, fline);
         } catch (e) { e.line = e.line || fline; e.message = `${code}: ${e.message}`; throw e; }
       });
@@ -820,7 +851,8 @@ export function buildSprout(src, api0) {
   // checks written at the top level, singly or in a list
   for (const [k, v] of fileFields) {
     if (field(v, "check") !== undefined) addCheck(k, v, lineOfTop(k));
-    else if (isList(v)) parts(v).forEach((x, i) => { if (field(x, "check") !== undefined) addCheck(`${k} ${i + 1}`, x, lineOfTop(k)); });
+    else if (field(v, "requirement") !== undefined && field(v, "what") !== undefined) addRequirement(k, v, lineOfTop(k), null);
+    else if (isList(v)) parts(v).forEach((x, i) => { if (field(x, "check") !== undefined) addCheck(`${k} ${i + 1}`, x, lineOfTop(k)); else if (field(x, "requirement") !== undefined && field(x, "what") !== undefined) addRequirement(`${k} ${i + 1}`, x, lineOfTop(k), null); });
   }
   // the model's own light, if it sets one: the first top-level value made by the word light
   const lit = [...fileFields].map(([, v]) => v).find(v => field(v, "light") === "sun"), paint = lit && colour(field(lit, "colour")), power = lit && field(lit, "strength");
@@ -854,7 +886,7 @@ export function buildSprout(src, api0) {
   const decisions = [...fileFields].filter(([, v]) => field(v, "decision") !== undefined).map(([k, v]) => ({ name: k, stage: String(field(v, "decision")), verdict: String(field(v, "verdict")), by: str(field(v, "by")), on: dayOf(field(v, "on")), why: str(field(v, "why")), line: lineOfTop(k) }));
   const actions = [...fileFields].filter(([, v]) => field(v, "action-item") !== undefined).map(([k, v]) => ({ name: k, what: String(field(v, "action-item")), owner: str(field(v, "owner")), due: dayOf(field(v, "due")), done: field(v, "done") === true, line: lineOfTop(k) }));
   const sessions = [...fileFields].filter(([, v]) => field(v, "planning-session") !== undefined).map(([k, v]) => ({ name: k, room: String(field(v, "planning-session")), day: dayOf(field(v, "day")), people: typeof field(v, "people") === "number" ? field(v, "people") : 0, changes: typeof field(v, "changes") === "number" ? field(v, "changes") : 0, committed: typeof field(v, "committed") === "number" ? field(v, "committed") : 0, ppc: typeof field(v, "ppc") === "number" ? field(v, "ppc") : null, line: lineOfTop(k) })).sort((a, b) => (a.day ?? 0) - (b.day ?? 0));
-  return { values, names, notes, light, checks, hints, estimate, changes, anchor, viewpoints, storeys, boundary, authorities, decisions, actions, sessions };
+  return { values, names, notes, light, checks, requirements, hints, estimate, changes, anchor, viewpoints, storeys, boundary, authorities, decisions, actions, sessions };
 
   // a driver: [low, likely, high] times, on a list of package names (null: all of them)
   function driverOf(v, name, on) {

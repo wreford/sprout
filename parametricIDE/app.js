@@ -26,6 +26,7 @@ import { Viewport, FINISHES, LIGHTS, BACKDROPS, paintBackdrop } from "./view.js"
 import { ICONS } from "./icons.js";
 import { WALKTHROUGH, EXAMPLES, FEATURED } from "./models.js";
 import * as CU from "./custom.js";
+import { evaluate as judgeRequirements, summary as reqSummary, authorityOf, fmt as reqFmt } from "./requirements.js";
 import { buildDrawing, drawingPDF } from "./drawing.js";
 import { VOCABULARY_WORDS, SIGNATURES, CHECK_STATUSES } from "./sprout-model.js";
 import { crewLoad, levelCrews, plan, standing, clashes as workClashes, dayText, dayISO, readXER, readCSV, matchUp, morning, forecast, heldBy, workdays } from "./schedule.js";
@@ -173,7 +174,7 @@ function show() {
   view.setModelLight(gisLight() || model.light); view.setBodies(shown); gisAfterBuild(); explode(); massReadout(); applyVis();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts(); estimatePanel();
   if (motions().length && (clock.playing || clock.time > 0)) setTime(clock.time); else timeline();
-  schedule();
+  schedule(); checkRequirements();
   $("#vPlay").hidden = !(model.assembly && (events().length || motions().length));
   // a model with things to click or keys to press says so on its Play button, until Play has been tried once here
   const tries = events().length; $("#vPlay").classList.toggle("invite", !!tries && !playing && !store.get("pide.played." + doc.id, false)); $("#vPlay").dataset.tries = tries || "";
@@ -188,10 +189,84 @@ function moveJoints() {
     const v = solved.values[m.name][d.key], el = document.querySelector(`[data-joint="${m.name}.${d.key}"]`);
     if (el) { if (+el.value !== v && document.activeElement !== el) el.value = v; const out = el.parentElement.querySelector("output"); if (out) out.textContent = fmt(v, 1) + d.unit.trim(); }
   }
-  ghosts();
+  ghosts(); reqSoon();
   if (selected && selected.startsWith("m:")) reselect();
 }
 
+// ===================================================================== requirements (requirements.js)
+// What the model must meet, from the acts, codes and standards that govern it, against the model's own numbers and
+// what the built model measures: the peak crew from the schedule, counts, footprints, clear gaps (as the joints stand
+// now) and heights. Nothing is changed to meet one; the ones not met are flagged, lit in the view, and said.
+let reqRows = [], reqT = 0;
+function peakWorkers() {
+  if (!sched) return null; const use = new Map();
+  for (const p of sched.rows) if (p.crew && p.crewSize) for (let d = p.start; d <= p.finish; d++) { if (workdays(d) === workdays(d - 1)) continue; use.set(d, (use.get(d) || 0) + p.crewSize); }
+  return use.size ? Math.max(...use.values()) : 0;
+}
+const reqBoxes = names => (names || []).map(n => view.boxOf("c:" + n)).filter(b => b && !b.isEmpty());
+function measureFor(m) {
+  if (m.measure === "peak workers") return peakWorkers();
+  if (m.measure === "count") return (m.of || []).length;
+  const bs = reqBoxes(m.of); if (!bs.length) return null;
+  if (m.measure === "plan area") return bs.reduce((t, b) => t + (b.max.x - b.min.x) * (b.max.z - b.min.z), 0) / 1e6;
+  if (m.measure === "top") return Math.max(...bs.map(b => b.max.y));
+  if (m.measure === "gap") { const to = reqBoxes(m.to); if (!to.length) return null; let g = Infinity;
+    for (const a of bs) for (const b of to) { const dx = Math.max(0, a.min.x - b.max.x, b.min.x - a.max.x), dy = Math.max(0, a.min.y - b.max.y, b.min.y - a.max.y), dz = Math.max(0, a.min.z - b.max.z, b.min.z - a.max.z); g = Math.min(g, Math.hypot(dx, dy, dz)); }
+    return g; }
+  return null;
+}
+function checkRequirements() {
+  reqRows = model && model.requirements && model.requirements.length ? judgeRequirements(model.requirements, measureFor) : [];
+  const S = reqSummary(reqRows), chip = $("#sbReqs");
+  $("#vReqs").hidden = !reqRows.length; if (!reqRows.length && !$("#reqs").hidden) toggleReqs(false);
+  if (chip) { chip.hidden = !reqRows.length; chip.className = S.notMet ? "bad" : S.open ? "open" : "good"; chip.textContent = S.notMet ? `✕ ${S.notMet} requirement${S.notMet === 1 ? "" : "s"} not met` : S.open ? `◇ ${S.open} requirement${S.open === 1 ? "" : "s"} open` : `✓ all ${S.total} requirements met`; chip.title = `${S.met} met, ${S.notMet} not met, ${S.open} open, of ${S.total}: open the Requirements (R)`; }
+  if (!$("#reqs").hidden) reqPanel(); if (screen === "reqs") renderScreen();
+}
+function reqSoon() { if (!model || !model.requirements || !model.requirements.length) return; clearTimeout(reqT); reqT = setTimeout(checkRequirements, 120); }
+const REQ_MARK = { met: "✓", "not met": "✕", open: "◇" };
+function reqLine(r, wide) {
+  return `<div class="rq ${r.status.replace(" ", "")}${r.parent ? " parent" : ""}" data-req="${esc(r.name)}" title="${esc(r.source || "no source given")}${r.note ? " · " + esc(r.note) : ""}"><span class="rqm">${REQ_MARK[r.status]}</span><span class="rqid">${esc(r.id)}</span><span class="rqw"><b>${esc(r.what)}</b><small>${esc(r.said)}${r.source ? ` · <i>${esc(r.source)}</i>` : ""}</small></span>${wide ? `<span class="rqv">${esc(r.verify)}</span>` : ""}</div>`;
+}
+function reqPanel() {
+  const S = reqSummary(reqRows), groups = new Map();
+  for (const r of reqRows) { if (r.parent) continue; const a = authorityOf(r.source); if (!groups.has(a)) groups.set(a, []); groups.get(a).push(r); }
+  const order = r => r.status === "not met" ? 0 : r.status === "open" ? 1 : 2;
+  $("#reqBody").innerHTML = `<div class="rqtiles"><span class="bad"><b>${S.notMet}</b>not met</span><span class="open"><b>${S.open}</b>open</span><span class="good"><b>${S.met}</b>met</span></div>
+    <p class="muted small">Flagged, not fixed: the design stays as drawn until someone changes it. Click one for its line and what it is about.</p>` +
+    [...groups].sort((a, b) => Math.min(...a[1].map(order)) - Math.min(...b[1].map(order))).map(([a, rs]) => `<h5>${esc(a)} <small>${rs.filter(r => r.status === "met").length} of ${rs.length} met</small></h5>${rs.slice().sort((x, y) => order(x) - order(y)).map(r => reqLine(r)).join("")}`).join("");
+  reqTint();
+}
+// what the failing ones are about, lit red in the view while the panel is open
+function reqTint() { view.clearHighlight(); if ($("#reqs").hidden) return; for (const r of reqRows) if (r.status === "not met") for (const n of r.applies) view.tintBody("c:" + n, 0xe03a3a); view.render && view.render(); }
+function toggleReqs(open = $("#reqs").hidden) {
+  if (open && !reqRows.length) return;
+  if (open) { toggleLook(false); toggleInspect(false, false); if (!$("#plan").hidden) togglePlan(false); if (!$("#estimate").hidden) toggleEstimate(false); $("#history").hidden = true; }
+  $("#reqs").hidden = !open; $("#vReqs").setAttribute("aria-expanded", open); if (open) reqPanel(); else view.clearHighlight(); inset();
+}
+$("#vReqs").onclick = () => toggleReqs();
+$("#reqClose").onclick = () => toggleReqs(false);
+$("#sbReqs").onclick = () => toggleReqs(true);
+document.addEventListener("click", e => { const r = e.target.closest("[data-req]"); if (!r) return; const x = reqRows.find(q => q.name === r.dataset.req); if (!x) return;
+  if (screen === "reqs") setScreen("model");
+  if (x.line) editor.goLine(x.line, false);
+  setTimeout(() => { view.clearHighlight(); const keys = x.applies.map(n => "c:" + n).filter(k => view.bodies.some(b => b.key === k)); for (const k of keys) view.tintBody(k, x.status === "not met" ? 0xe03a3a : 0x2f9e5a); if (keys.length) view.zoomToKeys && view.zoomToKeys(keys);
+    toast(`${x.id} ${x.status}: ${x.said}${keys.length ? "" : " (it names no component)"}`); }, 60); });
+function reqCSV() { const q = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`; return ["id,requirement,source,authority,verification,status,need,have,unit,traces to,applies to,said", ...reqRows.map(r => [r.id, r.what, r.source, authorityOf(r.source), r.verify, r.status, r.need, r.have, r.unit, r.from, r.applies.join("; "), r.said].map(q).join(","))].join("\n"); }
+$("#reqCSV").onclick = () => { save(new Blob([reqCSV()], { type: "text/csv" }), `${fileBase()}-requirements.csv`); toast("Requirements saved as CSV: the traceability matrix"); };
+// the Requirements screen: the traceability matrix, by the body it comes from, and the tree from needs down
+function reqsScreen() {
+  if (!reqRows.length) return `<h2>Requirements</h2><p class="empty">This model states no requirements. Write one: <code>toilets : requirement ["R-1", "toilets for the crew", source : "O. Reg. 213/91 s.29", need : 3, have : 2]</code></p>`;
+  const S = reqSummary(reqRows), by = new Map();
+  for (const r of reqRows) { if (r.parent) continue; const a = authorityOf(r.source); by.set(a, [...(by.get(a) || []), r]); }
+  const roots = reqRows.filter(r => !r.from || !reqRows.some(p => p.id === r.from)), kids = id => reqRows.filter(r => r.from === id);
+  const tree = (r, d = 0) => `<div style="margin-left:${d * 22}px">${reqLine(r, true)}</div>` + kids(r.id).map(c => tree(c, d + 1)).join("");
+  return `<h2>Requirements</h2><p class="sub">${S.total} requirements from ${by.size} sources · ${S.notMet} not met · ${S.open} open · ${S.met} met. The design isn't changed to meet them; each one not met is flagged for a person to decide.</p>
+    <div class="tiles">${tile("Not met", String(S.notMet), S.failing.map(r => r.id).join(", ") || "none")}${tile("Open", String(S.open), "analysis or inspection still to do")}${tile("Met", String(S.met), `of ${S.total}`)}</div>
+    ${card("By source", `<div class="rqbars">${[...by].sort((a, b) => b[1].length - a[1].length).map(([a, rs]) => { const n = st => rs.filter(r => r.status === st).length, w = st => (n(st) / rs.length * 100).toFixed(2);
+      return `<div class="rqbar"><span class="rqbl">${esc(a)}</span><span class="rqbt" role="img" aria-label="${esc(a)}: ${n("met")} met, ${n("open")} open, ${n("not met")} not met">${["not met", "open", "met"].filter(st => n(st)).map(st => `<i class="${st.replace(" ", "")}" style="width:${w(st)}%" title="${n(st)} ${st}"></i>`).join("")}</span><span class="rqbn">${n("met")} of ${rs.length} met${n("not met") ? ` · <b>${n("not met")} not met</b>` : ""}</span></div>`; }).join("")}<p class="rqkey"><i class="notmet"></i>not met <i class="open"></i>open <i class="met"></i>met</p></div>`, "Each act, code and standard, and where the design stands against it.")}
+    ${card("From needs to requirements", tree ? roots.map(r => tree(r)).join("") : "", "Each requirement traces to the need it serves (from). A need is met only when everything beneath it is.")}
+    ${card("Traceability matrix", table(["Id", "Requirement", "Source", "Verified by", "Need", "Have", "Status", "Applies to"], reqRows.filter(r => !r.parent).map(r => [r.id, r.what, r.source || "—", r.verify, r.need == null ? "—" : reqFmt(r.need) + (r.unit ? " " + r.unit : ""), r.have == null ? "—" : reqFmt(r.have) + (r.unit ? " " + r.unit : ""), r.status, r.applies.join(", ") || "—"])), "Save it as CSV from the Requirements panel.")}`;
+}
 // ===================================================================== values at the ends of lines
 // a worked-out value, short enough for a line end: points and short lists of numbers, rounded, and text; shapes and
 // planes say what they are
@@ -350,7 +425,7 @@ $("#treeJump").addEventListener("keydown", e => {
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 // commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
 const COMMANDS = () => [
-  ["Customize Xtrůd: buttons, screens, tools", () => openCustomize()], ["Set-up: simple", () => setUI(CU.PRESETS.simple, "Set-up: Simple")], ["Set-up: standard", () => setUI(CU.PRESETS.standard, "Set-up: Standard")], ["Set-up: everything", () => setUI(CU.PRESETS.everything, "Set-up: Everything")], ["Screen: design (code and model)", () => setScreen("work")], ["Screen: code only", () => setScreen("code")], ["Screen: model only", () => setScreen("model")], ["Screen: cost", () => setScreen("cost")], ["Screen: owners", () => setScreen("owners")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP planning room)", () => openPlanRoom()], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["Planning rooms for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: owners", () => setScreen("owners")], ["Record a phase decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
+  ["Customize Xtrůd: buttons, screens, tools", () => openCustomize()], ["Set-up: simple", () => setUI(CU.PRESETS.simple, "Set-up: Simple")], ["Set-up: standard", () => setUI(CU.PRESETS.standard, "Set-up: Standard")], ["Set-up: everything", () => setUI(CU.PRESETS.everything, "Set-up: Everything")], ["Screen: design (code and model)", () => setScreen("work")], ["Screen: code only", () => setScreen("code")], ["Screen: model only", () => setScreen("model")], ["Screen: cost", () => setScreen("cost")], ["Screen: requirements", () => setScreen("reqs")], ["Requirements (R)", () => toggleReqs()], ["Screen: owners", () => setScreen("owners")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP planning room)", () => openPlanRoom()], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["Planning rooms for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: owners", () => setScreen("owners")], ["Record a phase decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
   ["Performance dump", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
@@ -1729,7 +1804,9 @@ function goStep(i, o = {}) {
     } else if (tour.opened.gantt) { tour.opened.gantt = false; if (!$("#gantt").hidden) toggleGantt(false); }
     if (step.estimate && hasPrices()) { if ($("#estimate").hidden) { toggleEstimate(true); tour.opened.estimate = true; } }
     else if (tour.opened.estimate) { tour.opened.estimate = false; if (!$("#estimate").hidden) toggleEstimate(false); }
-    if (step.select) selectByName(step.select); else select(null);
+    if (step.reqs) { checkRequirements(); if ($("#reqs").hidden && reqRows.length) { toggleReqs(true); tour.opened.reqs = true; } }
+    else if (tour.opened.reqs) { tour.opened.reqs = false; if (!$("#reqs").hidden) toggleReqs(false); }
+    if (step.select) selectByName(step.select); else if ($("#reqs").hidden) select(null);
     if (step.view) view.view(step.view); else view.fit();
     if (step.animate && animating !== step.animate) animate(step.animate); else if (!step.animate && animating) animate(null);
   };
@@ -2579,6 +2656,7 @@ const SCREENS = [
   { id: "schedule", label: "Schedule", title: "The Gantt chart, the whole screen" },
   { id: "cost", label: "Cost", title: "The estimate, its spread, the risks and the crews", subs: [["estimate", "Estimate", "The estimate, with its charts"], ["montecarlo", "Monte Carlo", "The spread of finish and cost"], ["risk", "Risk", "The risk register and its matrix"], ["crews", "Crews", "Crews on site, day by day, against their limits"]] },
   { id: "site", label: "Site", title: "The model on the Earth, as building elements, and its clashes", subs: [["site", "Site", "The plan north up, the lot and its setback, the sun and shadows, coordinates (GIS)"], ["bim", "BIM", "Every component as a building element: IFC class, UniFormat, storey, checks before handover"], ["clashes", "Clashes", "Clash Detective, the whole screen"]] },
+  { id: "reqs", label: "Requirements", title: "What the codes, acts and standards ask, against the design: met, not met, open" },
   { id: "owners", label: "Owners", title: "Owners, approval limits, phase gates and actions" },
 ];
 const groupOf = name => SCREENS.find(g => g.id === name || (g.subs || []).some(s => s[0] === name)) || SCREENS[0];
@@ -2595,7 +2673,7 @@ function setScreen(name = "work") {
   screen = name; store.set("pide.screen", name); screensNav();
   document.body.classList.toggle("scr-notdesign", groupOf(name).id !== "work");   // the CAD ribbon is for designing
   document.body.classList.remove("scr-code", "scr-model", "scr-schedule", "scr-full");
-  const full = ["estimate", "montecarlo", "risk", "crews", "clashes", "site", "bim", "owners"].includes(name);
+  const full = ["estimate", "montecarlo", "risk", "crews", "clashes", "site", "bim", "reqs", "owners"].includes(name);
   if (name === "code" || name === "model" || name === "schedule") document.body.classList.add("scr-" + name); if (full) document.body.classList.add("scr-full");
   $("#screenPane").hidden = !full;
   if (name === "schedule") { if (sched) toggleGantt(true); else toast("This model has no schedule yet: add a package or an activity to its assembly"); }
@@ -2607,7 +2685,7 @@ $("#screens").onclick = e => { const b = e.target.closest("[data-screen]"); if (
 function renderScreen() {
   if ($("#screenPane").hidden || !model) return;
   const c = (model.estimate && model.estimate.currency) || "", M = v => money(v, c), el = $("#screenPane");
-  try { el.innerHTML = ({ estimate: estimateScreen, montecarlo: monteCarloScreen, risk: riskScreen, crews: crewsScreen, clashes: clashesScreen, site: siteScreen, bim: bimScreen, owners: ownersScreen }[screen] || (() => ""))(M); }
+  try { el.innerHTML = ({ estimate: estimateScreen, montecarlo: monteCarloScreen, risk: riskScreen, crews: crewsScreen, clashes: clashesScreen, site: siteScreen, bim: bimScreen, reqs: reqsScreen, owners: ownersScreen }[screen] || (() => ""))(M); }
   catch (err) { el.innerHTML = `<p class="empty">This screen couldn't be drawn: ${esc(err.message)}</p>`; }
 }
 // the estimate as a screen: the total and its range, what costs most, by package and area, month by month, every line
@@ -2992,7 +3070,7 @@ $("#lookClose").onclick = () => toggleLook(false);
 view.setLook(store.get("pide.look", SUMMER));
 $("#vTree").onclick = () => { document.body.classList.toggle("treeOpen"); inset(); };
 // the tree covers the left of the graphics area on a desktop, so the model is centred in what is left
-function inset() { const t = $("#tree"), l = [$("#look"), $("#inspect"), $("#plan"), $("#estimate")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
+function inset() { const t = $("#tree"), l = [$("#look"), $("#inspect"), $("#plan"), $("#estimate"), $("#reqs")].find(p => !p.hidden); view.setInset(t.offsetParent && !phone() ? t.offsetWidth + 10 : 0, l && !phone() ? l.offsetWidth + 10 : 0); }
 addEventListener("resize", inset); inset();
 const typing = t => t && (t.tagName === "TEXTAREA" || t.tagName === "INPUT" || t.tagName === "SELECT");
 addEventListener("keydown", e => {
@@ -3010,6 +3088,7 @@ addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k === "g" && !e.shiftKey && !e.ctrlKey && !e.metaKey) { startWalk(); return; }
   if (k === "j" && !e.ctrlKey && !e.metaKey) { if (sched) toggleGantt(); return; }
+  if (k === "r" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (reqRows.length) toggleReqs(); return; }
   if (k === "c" && !e.ctrlKey && !e.metaKey && !e.shiftKey) { if (hasPrices()) toggleEstimate(); return; }
   if (k === "f" && e.shiftKey) { if (document.fullscreenElement) document.exitFullscreen(); else $("#viewPane").requestFullscreen().then(() => setTimeout(() => view.fit(), 120)).catch(() => toast("This browser can't go fullscreen here")); }
   else if (k === "f") view.fit(); else if (k === "0") view.view("iso"); else if (k === "1") view.view("front"); else if (k === "2") view.view("top"); else if (k === "3") view.view("right"); else if (k === "4") view.view("back"); else if (k === "5") view.view("left"); else if (k === "6") view.view("bottom");
@@ -3065,6 +3144,8 @@ function help() {
   <tr><td><code>lifted : explode [roof, [0, 3000, 0]]</code></td><td>in an assembly: how it comes apart for the exploded view (Inspect): the component moves that far when fully apart. With none, the view spreads everything from the middle by itself</td></tr>
   <tr><td><code>open : on-click [front-door, toggle [swing, 0, 90]]</code><br><code>steer : on-key ["ArrowLeft", move [steering, -30, over : 0.2]]</code><br><code>chime : when [[now | now swing > 80], sound "bell"]</code></td><td>events, in an assembly, for the Play button (P): what happens when a component is clicked, a key is pressed, or a test of how things stand <code>now</code> becomes true (<code>now</code> has each joint under its name, each counter, and <code>time</code>). Actions: <code>move</code>, <code>nudge [turn, 15]</code> (on by that much from where it is) and <code>toggle</code> a joint over some seconds, <code>release</code> it back to its <code>animate</code>, <code>tone [440, 0.2]</code>, <code>sound "click"</code> (or bell, beep, thud), and for a number kept with <code>opened : counter 0</code>, <code>increase opened</code>, <code>decrease opened</code> and <code>put [opened, 0]</code>. Several at once go in a list. Stop puts everything back as written</td></tr>
   <tr><td><code>fits : check ["steps no higher than 190", step-rise &lt;= 190]</code></td><td>a check, at the top level or in an assembly. It always says where it stands: <i>checked, passed</i> or <i>checked, failed</i> when given true or false; <i>not checked</i> when given nothing; or <code>not-applicable</code>, <code>analysis-needed</code>, <code>analysis-done</code>, <code>inconclusive</code>. When two connectors that carry a <code>spec</code> are mated, each thing they both name is compared for you. Not checked is never counted as passed</td></tr>
+  <tr><td><code>r-rise : requirement ["R-201", "risers no higher than 180 mm", source : "OBC 3.4.6.8", need : 180, have : rise, at-most : true, unit : "mm", applies : [stair], from : "N-3"]</code></td><td>a requirement: an id, what must hold, where it comes from (the act, code and clause), and the design's number against it. <code>have</code> must be at least <code>need</code>, or no more with <code>at-most : true</code>. <code>verify</code> says how it is verified (analysis, inspection, test, demonstration); without numbers, <code>passed</code> says where it stands. <code>applies</code> names the components it is about, lit red in the view when it isn't met; <code>from</code> traces it to the need it serves, and a need with nothing of its own is met only when all beneath it are. The design is never changed to meet one: it is flagged (R, or the Requirements screen).</td></tr>
+  <tr><td><code>need : toilets-for, basis : peak-workers</code></td><td>a need worked out by a rule from what the model measures: <code>peak-workers</code> (the most people on site on any day, from the schedule's crews), <code>count-of things</code>, <code>plan-area things</code> (m²), <code>gap-between [a, b]</code> (clear mm between them, as the joints stand now) and <code>top-of things</code> (mm). A have can be a measure too: <code>have : gap-between [boom, line]</code>.</td></tr>
   <tr><td><code>sun : light [height : 35, around : 150]</code></td><td>the model's own light, at the top level: the sun this high and this far around from the front (Z) towards X, in degrees; also <code>colour</code>, <code>strength</code> and <code>shadows : false</code>. While the model is open it is lit from there</td></tr>
   <tr><td><code>radians 90  degrees pi</code></td><td>angles: Sprout's <code>sin</code> and <code>cos</code> take radians</td></tr>
   <tr><td><code>direction 30</code>, <code>along [from, direction, 100]</code>, <code>middle [a, b]</code>, <code>span [a, b]</code>, <code>angle [a, b]</code></td><td>sketch points are <code>[x, y]</code>: a step one long at an angle, the point this far along it, halfway between two points, how far apart they are, and the angle from one to the other</td></tr>
@@ -3502,11 +3583,13 @@ $("#sheetClose").onclick = () => ($("#sheet").hidden = true);
 $("#sheet").onclick = e => { if (e.target.id === "sheet") $("#sheet").hidden = true; };
 let toastT = 0;
 // what is new, once: a small card naming the new ways in, each a button that opens it on a model that shows it off
-const NEW = "2026-11-30e";
+const NEW = "2026-11-30f";
 function whatsNew(force = false) {
   if (!force && store.get("pide.seen.new", "") === NEW) return; store.set("pide.seen.new", NEW);
   const card = $("#whatsNew"), go = (id, then) => () => { card.hidden = true; if (doc.id !== id) openDoc(id); setTimeout(then, 900); };
-  const items = [["Build it yourself", "click a face, then Boss, Cut or Hole: it builds as you type; right-click for more", go("workbench", () => toast("Click a face, then Extruded Boss"))],
+  const items = [["Held to the codes", "site offices for a tower job, with 20 requirements from OHSA, the Building Code, AODA and the Fire Code weighed against the design: the ones not met flagged, never fixed behind your back", go("compound", () => toggleReqs(true))],
+    ["The walkthrough, new", "the site offices typed in section by section: parts, an assembly, Play, the plan, the requirements, the estimate, who decides", () => { card.hidden = true; location.hash = "walkthrough"; openTour(); }],
+    ["Build it yourself", "click a face, then Boss, Cut or Hole: it builds as you type; right-click for more", go("workbench", () => toast("Click a face, then Extruded Boss"))],
     ["One engine", "activities CPM dates for you; crews cost what their days cost; time, cost and risk in the same forecast runs; a risk register with a heat map", go("northshore", () => toggleEstimate(true))],
     ["Inspect anything", "Ctrl+I on a name, or type an expression: its value, fields, who uses it, and what the schedule and estimate say of it", go("northshore", () => inspect("hot-functional-test"))],
     ["Feature gallery", "the 20 features used most in SolidWorks and Inventor, one part each, shell, sweep, rib, draft and thread among them", go("gallery", () => view.fit())],
@@ -3547,7 +3630,7 @@ window.PIDE = {
   importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, usdzBlob, realAR, recordChange, libraryState, copyRates, updateRate, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return workNow(); }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
-  openCustomize, setUI, setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
+  openCustomize, setUI, toggleReqs, get requirements() { return reqRows; }, checkRequirements, setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
 };
 
 // ===================================================================== start
@@ -3557,7 +3640,7 @@ loadKernel().then(() => {
   performance.mark("pide:kernel");
   document.body.classList.add("ready");
   const id = location.hash.slice(1);
-  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "warehouse")); setTimeout(() => openQuickStart(), 300); } else openDoc(id || store.get("pide.lastDoc", "warehouse"));
+  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "compound")); setTimeout(() => openQuickStart(), 300); } else openDoc(id || store.get("pide.lastDoc", "compound"));
   setTimeout(planBackOffer, 800);
   window.PIDE.ready = true; performance.mark("pide:ready"); setTimeout(whatsNew, 900);
   CU.apply(ui); screensNav(); { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }

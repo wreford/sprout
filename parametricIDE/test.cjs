@@ -14,7 +14,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 (async () => {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-  await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30e")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
+  await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30f")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
   const pageErrors = [];
   page.on("pageerror", e => pageErrors.push(e.message));
   page.on("console", m => { if (m.type() === "error") pageErrors.push(m.text()); });
@@ -55,7 +55,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     if (i === steps - 1) ok(shown.code === featured.code && s.comps.length > 3, `the last step is the featured model's own code, assembled (${s.comps.length} components)`);
     await shot(`step${String(i + 1).padStart(2, "0")}`);
   }
-  ok(featured.steps.some(s => s.gantt) === /\bpackage \[/.test(featured.code) && featured.steps.some(s => s.estimate) === /\bprice : /.test(featured.code), "the Gantt and the Estimate each open on a step when the model has packages and prices");
+  ok(featured.steps.some(s => s.gantt) === /(^|[^\w-])(package|activity|milestone) \[/.test(featured.code) && featured.steps.some(s => s.estimate) === /\bprice : /.test(featured.code), "the Gantt and the Estimate each open on a step when the model has packages and prices");
   // back a step takes the panel the tour opened away again
   await page.evaluate(n => PIDE.goStep(n - 2), steps); await page.waitForTimeout(100);
   ok(await page.evaluate(() => document.querySelector("#gantt").hidden), "back a step, the Gantt the tour opened closes");
@@ -297,7 +297,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["warehouse", "gallery", "workbench", "tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["compound", "warehouse", "gallery", "workbench", "tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();
@@ -809,7 +809,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   });
   ok(pieces.q === 26 && pieces.amount === 13520 && /^26 pieces at/.test(pieces.said), `per-piece with a count: 13 panels in a part placed twice are ${pieces.q} pieces, ${pieces.amount}`);
   const news = await page.evaluate(async () => { PIDE.whatsNew(true); const card = document.querySelector("#whatsNew"), items = [...card.querySelectorAll(".ni b")].map(b => b.textContent); card.querySelector(".nh button").click(); return { items, shut: card.hidden }; });
-  ok(news.items.length === 11 && news.items[0] === "Build it yourself" && news.items[1] === "One engine" && news.items[5] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
+  ok(news.items.length === 13 && news.items[0] === "Held to the codes" && news.items[2] === "Build it yourself" && news.items[3] === "One engine" && news.items[7] === "Plan it" && news.shut, `the What's-new card names ${news.items.join(", ")}, and closes`);
   // moving a package writes only its planned dates: by name when named, refused when they are not dates on its line,
   // and never its recorded started
   const moves = await page.evaluate(async () => {
@@ -1194,7 +1194,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     PIDE.setScreen("work"); document.querySelector("[data-cu-preset=standard]").click(); await sl(200); PIDE.openCustomize(false);
     out.standard = { bar: bar(), screens: document.querySelectorAll("#screens>button").length, tree: !!document.querySelector("#tree").offsetParent, saved: JSON.parse(localStorage.getItem("pide.ui")).preset };
     return out; });
-  ok(cu.simple.bar === "bNew,bPlan,bShare" && cu.simple.screens === "work,schedule,cost" && cu.simple.hud < 10 && cu.simple.tree && cu.simple.menu && cu.order === "work,cost,schedule" && cu.ribbon && cu.standard.bar === "bNew,bPlan,bShare,bExport" && cu.standard.screens === 5 && cu.standard.tree && cu.standard.saved === "standard",
+  ok(cu.simple.bar === "bNew,bPlan,bShare" && cu.simple.screens === "work,schedule,cost" && cu.simple.hud < 10 && cu.simple.tree && cu.simple.menu && cu.order === "work,cost,schedule" && cu.ribbon && cu.standard.bar === "bNew,bPlan,bShare,bExport" && cu.standard.screens === 6 && cu.standard.tree && cu.standard.saved === "standard",
     `customize: Simple gives three top-bar buttons (the rest in ⋯), three screens, ${cu.simple.hud} view tools and no tree; Cost moved before Schedule; the ribbon on every screen; Standard puts it back ${JSON.stringify(cu)}`);
 
   // GIS and BIM: storeys and a lot in Sprout; each component classified (IFC class, UniFormat) from its kind or name,
@@ -1239,6 +1239,28 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const qsKept = await page.evaluate(() => { const r = { doc: document.querySelector("#doc").value, parts: PIDE.model.parts.length }; PIDE.gis.map = false; localStorage.removeItem("pide.projects"); localStorage.removeItem("pide.code.project-harbour-lofts"); localStorage.removeItem("pide.qs.last"); localStorage.setItem("pide.lastDoc", JSON.stringify("blank")); return r; });
   ok(qsKept.doc === "project-harbour-lofts" && qsKept.parts === 2, "and it is still there after a reload");
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
+
+  // requirements (requirements.js), on the site offices: what governs it, weighed against the design. Four not met as
+  // drawn, three open; changing the design moves them, and the crane's clearance to the live line flips while the lift
+  // plays. Nothing in the design changes to meet one.
+  await page.goto(BASE + "#compound"); await page.waitForFunction(() => window.PIDE && PIDE.ready && PIDE.model && PIDE.requirements.length, null, { timeout: 60000 });
+  const reqs = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, R = id => PIDE.requirements.find(r => r.id === id), leaf = () => PIDE.requirements.filter(r => !r.parent);
+    const R2 = await import("./requirements.js");
+    out.unit = R2.judge({ id: "x", need: { rule: n => Math.ceil(n / 15) }, basis: { measure: "peak workers" }, have: 2, atMost: false, passed: "not checked" }, () => 31).status === "not met" && R2.judge({ id: "y", need: 1100, have: 1000, atMost: true, passed: "not checked" }, () => 0).margin === 100 && R2.authorityOf("O. Reg. 213/91 s.29") === "OHSA";
+    out.count = leaf().length; out.notMet = leaf().filter(r => r.status === "not met").map(r => r.id).join(); out.open = leaf().filter(r => r.status === "open").map(r => r.id).join();
+    out.n1 = R("N-1").status; out.toilets = [R("R-101").need, R("R-101").have]; out.firstAid = R("R-102").basis; out.chip = document.querySelector("#sbReqs").textContent;
+    const code = PIDE.code, washBefore = PIDE.model.assembly.comps.filter(c => /Washroom/.test(c.name)).length;
+    PIDE.setCode(code.replace("tower-peak-crew : 140", "tower-peak-crew : 120").replace("design-rise : 200", "design-rise : 180")); await sl(1500);
+    out.after = { toilets: R("R-101").status, need: R("R-101").need, rise: R("R-201").status, steps: Math.round(PIDE.model.values.steps), washrooms: PIDE.model.assembly.comps.filter(c => /Washroom/.test(c.name)).length === washBefore };
+    PIDE.setCode(code); await sl(1500);
+    PIDE.setTime(9); await sl(400); out.lift = [R("R-105").status, Math.round(R("R-105").have)]; PIDE.setTime(0); await sl(400); out.rest = R("R-105").status;
+    PIDE.toggleReqs(true); await sl(300); out.panel = document.querySelectorAll("#reqs .rq.notmet").length; PIDE.toggleReqs(false);
+    PIDE.setScreen("reqs"); await sl(300); out.screen = { bars: document.querySelectorAll(".rqbar").length, tree: document.querySelectorAll("#screenPane .rq").length }; PIDE.setScreen("work");
+    out.bim = PIDE.model.parts.filter(p => p.mesh).length; localStorage.removeItem("pide.code.compound"); return out; });
+  ok(reqs.unit && reqs.count === 20 && reqs.notMet === "R-101,R-201,R-203,R-301" && reqs.open === "R-205,R-206,R-406" && reqs.n1 === "not met" && reqs.toilets.join() === "9,8" && reqs.firstAid > 5 && /4 requirements not met/.test(reqs.chip),
+    `requirements: 20 on the site offices; not met as drawn: ${reqs.notMet} (9 toilets needed for 140 workers, 8 drawn); open: ${reqs.open}; first aid judged on this plan's busiest day, ${reqs.firstAid} on site`);
+  ok(reqs.after.toilets === "met" && reqs.after.need === 8 && reqs.after.rise === "met" && reqs.after.steps === 24 && reqs.after.washrooms && reqs.lift.join() === "not met," + reqs.lift[1] && reqs.lift[1] < 3000 && reqs.rest === "met" && reqs.panel === 4 && reqs.screen.bars >= 6 && reqs.screen.tree === 24,
+    `and they move with the design: 120 workers need 8 toilets (met, and no washroom added), a 180 mm design rise makes ${reqs.after.steps} steps (met); the lift brings the boom ${reqs.lift[1]} mm from the line at 9 s (not met), clear again at rest; the panel shows ${reqs.panel} in red, the screen ${reqs.screen.tree} in the tree`);
 
   // TaskIAP planning room: the room works out the warehouse's dates exactly as Xtrůd does; a phone joins, pulls a day
   // out and promises; the change comes back to Xtrůd, is listed, and is written into the Sprout as one undo step

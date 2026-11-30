@@ -2,7 +2,7 @@
 // which tools the viewport's toolbar has, when the CAD ribbon shows, and the design tree and status bar. Presets for a
 // simple start, the standard set, and everything. Kept in this browser (pide.ui).
 export const TOP = [["bNew", "New"], ["bPlan", "Plan together"], ["bShare", "Share"], ["bExport", "Export"], ["bTour", "Walkthrough"], ["bDraw", "Drawing"], ["bImport", "Import"], ["bRebuild", "Rebuild"], ["bRevert", "Revert"], ["bHelp", "Help"]];
-export const SCREEN_IDS = ["work", "schedule", "cost", "site", "owners"];
+export const SCREEN_IDS = ["work", "schedule", "cost", "site", "reqs", "owners"];
 const hudKey = b => b.id || "view-" + b.dataset.view;
 const hudLabel = b => (b.title || b.textContent || hudKey(b)).replace(/\s*\(.*?\)\s*/g, " ").split(":")[0].trim();
 export const hudButtons = () => [...document.querySelectorAll("#hud > button")].filter(b => !b.classList.contains("phone")).map(b => [hudKey(b), hudLabel(b)]);
@@ -39,7 +39,7 @@ export function apply(u) {
 // the panel
 export function sheetHTML(u, esc) {
   const row = (label, body) => `<div class="cu-row"><b>${label}</b><div>${body}</div></div>`, chk = (attr, on, text, title = "") => `<label class="cu-chk"${title ? ` title="${esc(title)}"` : ""}><input type="checkbox" ${attr}${on ? " checked" : ""}> ${esc(text)}</label>`;
-  const scr = { work: "Design", schedule: "Schedule", cost: "Cost", site: "Site", owners: "Owners" }, order = [...u.screens, ...SCREEN_IDS.filter(k => !u.screens.includes(k))];
+  const scr = { work: "Design", schedule: "Schedule", cost: "Cost", site: "Site", reqs: "Requirements", owners: "Owners" }, order = [...u.screens, ...SCREEN_IDS.filter(k => !u.screens.includes(k))];
   return `<div class="cu-head"><h2>Customize Xtrůd</h2><button class="cu-x" data-cu="close" aria-label="Close">✕</button></div>
     <p class="cu-presets">${Object.entries(PRESETS).map(([k, p]) => `<button class="${u.preset === k ? "on" : ""}" data-cu-preset="${k}" title="${esc(p.note)}">${p.label}</button>`).join("")}${u.preset === "custom" ? `<span class="cu-own">Your own</span>` : ""}</p>
     ${row("Top bar", TOP.map(([k, t]) => chk(`data-cu-top="${k}"`, u.top.includes(k), t)).join("") + `<small>The rest are in ⋯.</small>`)}

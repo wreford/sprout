@@ -83,6 +83,7 @@
       <button id="vInspect" title="Inspect: section, explode, measure, mass (I)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M3 6l7-3 7 3v8l-7 3-7-3z"/><path d="M2 11h16" class="cut"/></svg></button>
       <button id="vLook" title="Rendering and colours (L)" aria-expanded="false"><svg viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 0 0 14c1.3 0 1.6-1 1-2-.7-1.1 0-2.4 1.4-2.4H14a3 3 0 0 0 3-3C17 6 14 3 10 3z"/><circle cx="6.5" cy="9" r="1.1" class="dot"/><circle cx="9" cy="6" r="1.1" class="dot"/><circle cx="12.8" cy="6.6" r="1.1" class="dot"/></svg></button>
       <button id="vSite" aria-expanded="false" title="Site: the model's place on Earth, the map under it and the sun over it (GIS)"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c-3 3.5-3 10.5 0 14M10 3c3 3.5 3 10.5 0 14"/></svg></button>
+      <button id="vReqs" hidden aria-expanded="false" title="Requirements: what the codes and standards ask, against the design (R)"><svg viewBox="0 0 20 20"><path d="M10 2.5l6 2.5v4.5c0 4-2.6 6.7-6 8-3.4-1.3-6-4-6-8V5z"/><path d="M7.2 10.2l2 2 3.8-4.2"/></svg></button>
       <button id="vCost" hidden aria-expanded="false" title="Estimate: what it costs, measured off the model (C)"><svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="M6 8h8M6 11h5M6 14h3M14 11v3"/></svg></button>
       <button id="vWalk" title="Walk inside the model: W A S D, Space to jump, the mouse to look (G)" aria-pressed="false"><svg viewBox="0 0 20 20"><circle cx="11" cy="3.6" r="1.7"/><path d="M8 18l2.2-5.2L12 14.5V18M10.2 12.8l.8-6 3 2.6 2.2.6M11 6.8L7.6 8.4 6.4 11"/></svg></button>
       <button id="vPlan" hidden aria-expanded="false" title="Schedule: what is built by a day, the critical path, and crews planned into the same place (W)"><svg viewBox="0 0 20 20"><rect x="3" y="4.5" width="14" height="12" rx="1.5"/><path d="M3 8.5h14M7 3v3M13 3v3"/></svg></button>
@@ -157,6 +158,10 @@
       <p class="muted small" id="histFoot"></p>
       <button id="histClear" class="btn2 wide" hidden>Clear history between revisions…</button>
     </div>
+    <div id="reqs" class="vpanel" hidden role="dialog" aria-label="Requirements">
+      <div class="lkhead"><span>Requirements</span><span><button id="reqCSV" class="txt" title="Save the traceability matrix as a CSV">CSV</button><button id="reqClose" aria-label="Close">✕</button></span></div>
+      <div id="reqBody"></div>
+    </div>
     <div id="estimate" class="vpanel" hidden role="dialog" aria-label="Estimate">
       <div class="lkhead"><span>Estimate</span><span><button id="costCSV" class="txt" title="Save as a CSV for a spreadsheet">CSV</button><button id="costSprout" class="txt" title="Save as Sprout">Sprout</button><button id="costClose" aria-label="Close">✕</button></span></div>
       <div class="costbig"><span class="muted" id="costTotalSays">Total</span><b id="costTotal"></b></div>
@@ -190,7 +195,7 @@
     <div id="modeChip" hidden role="status"></div>
     <div id="emptyHint" hidden>An empty model. Click <b>New Part</b> above, or type <code>box : part "Box"</code> in the code.</div>
     <div id="timeline" hidden role="group" aria-label="The model's motion"><button id="tlPlay" aria-label="Play">▶</button><button id="tlBack" aria-label="Back to the start" title="Back to the start, and the joints back to what the code says">⏮</button><input type="range" id="tlTime" min="0" max="10" step="0.01" value="0" aria-label="Time"><output id="tlNow">0.0 s</output><button id="tlLoop" aria-pressed="true" title="Go round again at the end">loop</button></div>
-    <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><span id="sbPerf" title="How long the last rebuild took, and how many frames a second the view is drawing"></span><span id="sbRight">MMGS</span></div>
+    <div id="statusBar"><span id="sbLeft"></span><span id="sbMid"></span><button id="sbReqs" hidden></button><span id="sbPerf" title="How long the last rebuild took, and how many frames a second the view is drawing"></span><span id="sbRight">MMGS</span></div>
   </section>
   <section id="screenPane" hidden aria-live="polite"></section>
 </main>

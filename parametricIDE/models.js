@@ -44,6 +44,8 @@ const htmlText = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/
 const sentence = t => { t = t.trim(); return t && t[0].toUpperCase() + t.slice(1) + (/[.!?]\)?$/.test(t) ? "" : "."); };
 export function tourOf(code) {
   const lines = code.replace(/\n$/, "").split("\n"), starts = [0];
+  const makers = new Set([...code.matchAll(/^(\w[\w-]*) : \[[^|\]\n]*\| part /gm)].map(x => x[1]));
+  let reqSeen = 0;
   lines.forEach((l, k) => { if (k && SECTION.test(l)) starts.push(k); });
   const steps = starts.map((from, j) => {
     const to = j + 1 < starts.length ? starts[j + 1] : lines.length, own = lines.slice(from, to);
@@ -54,6 +56,8 @@ export function tourOf(code) {
     const title = sentence(colon ? colon[1] : heading.split(/ \(|\. |, |; /)[0]).replace(/\.$/, "");
     const words = colon ? colon[2] : heading;   // the comment lines after it are typed into the code, so the card stays short
     const added = own.slice(k).join("\n"), parts = [...added.matchAll(/^\w[\w-]* : part "([^"]+)"/gm)].map(m => m[1]);
+    // parts made by a recipe of the code's own ([name ... | part name ...]): lower-office : site-trailer ["Lower Office", ...]
+    parts.unshift(...[...added.matchAll(/^\w[\w-]* : ([\w-]+) \["([^"]+)"/gm)].filter(x => makers.has(x[1])).map(x => x[2]));
     const step = { title, code: lines.slice(0, to).join("\n") + "\n", text: htmlText(sentence(words)) };
     const notes = [];
     if (parts.length) { step.select = parts[0]; notes.push(`New ${parts.length === 1 ? "part" : "parts"}: ${parts.map(n => `<b>${htmlText(n)}</b>`).join(", ")}.`); }
@@ -61,7 +65,9 @@ export function tourOf(code) {
     if (parts.length || /: assembly "/.test(added)) step.view = "iso";
     else if (j) { const names = [...added.matchAll(/^(\w[\w-]*) : /gm)].map(m => `<b>${m[1]}</b>`); if (names.length) notes.push(`New ${names.length === 1 ? "name" : "names"}: ${names.length > 4 ? names.slice(0, 3).join(", ") + ` and ${names.length - 3} more` : names.join(", ")}.`); }
     if (/\bon-click \[/.test(added)) notes.push("Press <b>Play</b> (or P), then click what glows.");
-    if (/\bpackage \[/.test(added)) { step.gantt = true; notes.push("The Gantt shows the packages in build order, each a box round its work, filling as it goes. Click a day to see the model then."); }
+    if (/(^|[^\w-])(package|activity|milestone) \[/.test(added)) { step.gantt = true; notes.push(/(^|[^\w-])package \[/.test(added) ? "The Gantt shows the packages in build order, each a box round its work, filling as it goes. Click a day to see the model then." : "The Gantt works out each activity's dates from what it waits for (CPM): change a duration and everything after it moves. Click a day to see the model then."); }
+    if (/\brequirement \[/.test(added)) { step.reqs = true; const n = (added.match(/\brequirement \[/g) || []).length;
+      notes.push(reqSeen++ ? `${n} more, each weighed as it is typed in.` : "The <b>Requirements</b> panel (R) weighs each against the design. One not met is flagged in red, never fixed behind your back."); }
     step.priced = /\bprice : |\b(allowance|markup) \[/.test(added);
     if (j === 0) notes.push("Every number drives the model: click one for a slider, or drag it sideways.");
     step.text += notes.length ? " " + notes.join(" ") : "";
@@ -1758,11 +1764,385 @@ gearbox : assembly "Gearbox"
 `;
 
 // The best model we have: the walkthrough builds this one, section by section. Change this line when a better one comes.
-export const FEATURED = "fourplex";
+const COMPOUND = `-- Site offices for a tower job: the whole of Xtrůd in one model, held to the codes that govern it.
+-- Two office trailers stacked, a washroom trailer and portable toilets, a stair, a barrier-free ramp, a fence, propane,
+-- and a crane setting the top office beside a live power line. It is a model, a plan, an estimate and a set of
+-- requirements all at once.
+-- The acts, codes and standards that govern it are written in as requirements, each with its clause: the
+-- Requirements panel (R) weighs every one against the design and flags the ones it doesn't meet. It never adds a
+-- washroom to make a number come out right. A person decides.
+-- Try: drag tower-peak-crew, the stair's design-rise or the ramp's length, and watch the requirements move.
+tower-peak-crew : 140        -- the most workers the tower job puts on site in a shift, from its own plan
+job-months : 18              -- how long the compound stays
+office-x : 6000              -- where the office stack stands on the pad, west to east
+office-z : 4000              -- and north to south
+office-length : 12200        -- a 40-foot office trailer
+office-width : 3660
+office-height : 3050
+blocking : 900               -- the office stack stands on cribbing this high
+washroom-trailers : 1
+toilets-each : 4             -- in each washroom trailer
+portable-toilets : 4
+first-aiders : 1             -- workers trained in first aid on each shift
+upper-exits : 1
+design-rise : 200            -- the most each step of the stair may rise, as drawn: try 180
+going : 280                  -- each tread's run
+guard-height : 1000          -- the landing's guard: the top of the rail above the deck
+ramp-length : 12000          -- the barrier-free ramp up to the lower office
+door-width : 914             -- a 36-inch door
+fence-height : 1830          -- 6-foot hoarding round the compound
+
+-- ---- the rules as code: the acts' and codes' own tables, written once in Sprout, so what leans on them moves with the design
+-- Clauses are quoted as a planner would; check each against the edition in force before relying on it.
+-- O. Reg. 213/91 s.29: one toilet for up to 15 workers, one more for each 15 up to 75, then one more for each 20
+toilets-for : [workers | workers <= 75 [workers / 15 ceil] else [workers - 75 / 20 ceil + 5]]
+-- Reg. 1101: a worker trained in first aid on each shift once there are more than five
+first-aiders-for : [workers | workers > 5 [1] else [0]]
+-- OBC Table 3.1.17.1: an office's occupant load, one person for each 9.3 m² of floor
+occupants-of : [area | area / 9.3 floor]
+-- OBC 3.4.2.1: one exit will do for a small floor area; over 150 m² it takes two
+exits-for : [area | area > 150 [2] else [1]]
+
+-- ---- what follows from the numbers above
+upper-base : blocking + office-height                  -- where the upper office sits, on the lower one's roof
+upper-floor : upper-base + 200                         -- its floor, above the pad
+steps : upper-floor / design-rise ceil
+rise : upper-floor / steps
+stair-run : steps - 1 * going
+landing : 1500
+ramp-rise : blocking + 200                             -- up to the lower office's floor
+ramp-slope : ramp-length / ramp-rise                   -- one in this
+door-clear : door-width - 64                           -- the clear opening, less the stops and the leaf
+door-x : office-x + office-length - 1000 - door-width  -- both office doors, one above the other
+office-area : office-length * office-width / 1000000
+
+-- ---- what things cost: rentals by the month for as long as the compound stays, the rest supplied and installed
+money : currency "$"
+rent-office : 1150 * job-months
+rent-washroom : 2400 * job-months
+rent-john : 220 * job-months
+site-calendar : calendar [[2027-04-02, 2027-05-24]]
+site-crew : crew-rate ["site crew", 78, low : 72, high : 88, source : "local agreement 2027", limit : 10]
+riggers : crew-rate ["riggers", 115, low : 105, high : 130, source : "local agreement 2027", limit : 6]
+carpenters : crew-rate ["carpenters", 92, low : 85, high : 102, source : "local agreement 2027", limit : 6]
+electricians : crew-rate ["electricians", 118, low : 110, high : 128, source : "local agreement 2027", limit : 4]
+
+-- ===== the pad: 300 of compacted gravel, the ground everything stands on
+pad : part "Gravel Pad"
+  colour : #b9b2a4
+  kind : "gravel slab on grade"
+  price : per-square-metre [28, thickness : 300, low : 22, high : 40, source : "historical"]
+  bed : block [[0, -300, 1000], [31000, 0, 27000]]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== a site trailer: one recipe, three trailers. Walls, a floor and a roof; windows in a row, a door, a hitch
+site-trailer : [name paint long wide high panes what rent | part name
+  colour : paint
+  kind : what
+  price : per-piece [rent, source : "rental quote, for the job's months"]
+  spec : [length : long, width : wide, occupants : occupants-of (long * wide / 1000000)]
+  sides : walls [[0, 0, 0], [long, high, wide], 100]
+  deck : block [[0, 0, 0], [long, 200, wide]]
+  lid : block [[-60, high - 150, -60], [long + 60, high, wide + 60]]
+  pane : cut [rect [1400, 900, at : [1300, 1650]], 140, on : front + wide]
+  panes-all : pattern [pane, x, panes, long - 4200 / (panes - 1 max 1)]
+  doorway : cut [rect [door-width, 2100, at : [long - 1000 - (door-width / 2), 1250]], 140, on : front + wide]
+  corners : fillet ["|Y", 40]
+  hitch : extrude [poly [[0, 0 - (wide / 2 - 700)], [-1500, 0 - (wide / 2)], [0, 0 - (wide / 2 + 700)]], 120, on : top + 200]
+  door-hinge : connector [[long - 1000 - door-width, 200, wide], y]
+  base : connector [[0, 0, 0], y]
+]
+lower-office : site-trailer ["Lower Office", #e9e5db, office-length, office-width, office-height, 4, "site office", rent-office]
+upper-office : site-trailer ["Upper Office", #dfe6ea, office-length, office-width, office-height, 4, "site office", rent-office]
+washroom-trailer : site-trailer ["Washroom Trailer", #cfe3e8, 6100, 2440, 2900, 2, "washroom trailer", rent-washroom]
+
+-- a door for each trailer: lever handles and a closer, so anyone can open it
+door : part "Trailer Door"
+  colour : #2f4f6f
+  kind : "door"
+  price : per-piece [1150, source : "barrier-free hardware upgrade"]
+  leaf : block [[0, 0, 0], [door-width, 2090, 45]]
+  handle : block [[door-width - 120, 950, 45], [door-width - 80, 1100, 95]]
+  hinge-side : connector [[0, 0, 0], y]
+
+-- the cribbing under the office stack: a grid of timber cribs
+cribbing : part "Cribbing"
+  colour : #8a6b4a
+  kind : "foundation pad"
+  price : per-piece [65, count : 12, source : "historical"]
+  crib : block [[office-x + 300, 0, office-z + 300], [office-x + 900, blocking, office-z + 900]]
+  cribs : pattern [crib, x, 6, office-length - 1200 / 5, second-direction : z, second-count : 2, second-spacing : office-width - 1200]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== welfare: portable toilets in a row beside the washroom trailer
+john : part "Portable Toilet"
+  colour : #3d8b5a
+  kind : "toilet"
+  price : per-piece [rent-john, source : "rental quote, serviced weekly"]
+  body : extrude [rect [1150, 1150, at : [575, -575]], 2250]
+  taper : draft [2]
+  vent : extrude [circle [50, at : [900, -900]], 400, on : top + 2250]
+  base : connector [[0, 0, 0], y]
+
+-- ===== the stair up to the upper office: as many steps as the design rise allows, a landing at the door, and its guard
+stair-x : office-x + office-length + 200               -- where the flight leaves the landing, going east
+landing-south : office-z + office-width + landing
+stairs : part "Stair and Landing"
+  colour : #8d97a1
+  kind : "stair"
+  price : per-piece [14500, low : 12000, high : 18000, source : "fabricator budget"]
+  deck : block [[door-x - 400, upper-floor - 150, office-z + office-width], [stair-x, upper-floor, landing-south]]
+  treads : range (steps - 1) collect [k | block [[stair-x + (k - 1 * going), upper-floor - (k * rise) - 40, office-z + office-width + 100], [stair-x + (k * going), upper-floor - (k * rise), landing-south - 100]]]
+  stringers : [office-z + office-width + 160, landing-south - 40] collect [z | extrude [poly [[stair-x, upper-floor - rise - 40], [stair-x + stair-run, 0], [stair-x + stair-run - 300, 0], [stair-x, upper-floor - rise - 300]], 60, on : front + z]]
+  -- the guard on the landing's open side: posts, a top rail at guard-height, a middle rail
+  post : block [[door-x - 400, upper-floor, landing-south - 60], [door-x - 340, upper-floor + guard-height, landing-south]]
+  posts : pattern [post, x, 4, stair-x - door-x + 340 / 3]
+  top-rail : block [[door-x - 400, upper-floor + guard-height - 50, landing-south - 60], [stair-x, upper-floor + guard-height, landing-south]]
+  mid-rail : block [[door-x - 400, upper-floor + (guard-height / 2) - 25, landing-south - 60], [stair-x, upper-floor + (guard-height / 2) + 25, landing-south]]
+  -- the handrail down the flight, swept along its slope
+  handrail : sweep [circle 20, [[stair-x, upper-floor + 900, landing-south - 80], [stair-x + stair-run, rise + 900, landing-south - 80]]]
+  legs : [door-x - 400, stair-x - 120] collect [x | block [[x, 0, landing-south - 120], [x + 120, upper-floor - 150, landing-south]]]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== the barrier-free ramp up to the lower office: its slope is what its length makes it
+ramp-top : door-x - 400
+ramp : part "Ramp"
+  colour : #a9a397
+  kind : "ramp slab"
+  price : per-piece [16800, low : 14000, high : 21000, source : "fabricator budget"]
+  platform : block [[ramp-top, 0, office-z + office-width], [door-x + door-width + 600, ramp-rise, office-z + office-width + 1700]]
+  slope : extrude [poly [[ramp-top - ramp-length, 0], [ramp-top, ramp-rise], [ramp-top, 0]], 1500, on : front + (office-z + office-width + 850), centred : true]
+  rails : [office-z + office-width + 60, office-z + office-width + 1640] collect [z | sweep [circle 20, [[ramp-top - ramp-length, 900, z], [ramp-top, ramp-rise + 900, z], [door-x + door-width + 600, ramp-rise + 900, z]]]]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== the hoarding round the compound, with a gate wide enough for a float
+fence-west : 500
+fence-east : 30500
+fence-north : 1500
+fence-south : 26500
+gate-x : 20000
+gate-width : 6000
+fence : part "Hoarding"
+  colour : #d7c9a3
+  kind : "fence"
+  price : per-piece [165, count : (fence-east - fence-west * 2) + (fence-south - fence-north * 2) / 2400 ceil, source : "historical"]
+  north-run : block [[fence-west, 0, fence-north], [fence-east, fence-height, fence-north + 40]]
+  west-run : block [[fence-west, 0, fence-north], [fence-west + 40, fence-height, fence-south]]
+  east-run : block [[fence-east - 40, 0, fence-north], [fence-east, fence-height, fence-south]]
+  south-runs : [[fence-west, gate-x], [gate-x + gate-width, fence-east]] collect [[a, b] | block [[a, 0, fence-south - 40], [b, fence-height, fence-south]]]
+  gate-hinge : connector [[gate-x, 0, fence-south - 20], y]
+  origin : connector [[0, 0, 0], y]
+gate : part "Gate"
+  colour : #c0ad7e
+  kind : "gate"
+  price : per-piece [2400, source : "supplier"]
+  frame : block [[0, 0, -20], [gate-width, fence-height, 20]]
+  brace : sweep [circle 30, [[100, 100, 0], [gate-width - 100, fence-height - 100, 0]]]
+  hinge-side : connector [[0, 0, 0], y]
+
+-- ===== propane for the heaters, and an extinguisher at each trailer
+tank : part "Propane Tank"
+  colour : #e4e6e8
+  kind : "tank"
+  price : per-piece [95 * job-months, source : "supplier, by the month"]
+  body : revolve [poly [[0, 0], [380, 0], [380, 1100], [300, 1260], [0, 1310]]]
+  lug : block [[300, 1150, -25], [420, 1300, 25]]
+  lugs : circular [lug, y, 3]
+  base : connector [[0, 0, 0], y]
+extinguisher : part "Fire Extinguisher"
+  colour : #d0302c
+  kind : "fire extinguisher"
+  price : per-piece [140, source : "supplier"]
+  body : revolve [poly [[0, 0], [90, 0], [90, 480], [60, 540], [0, 560]]]
+  base : connector [[0, 0, 0], y]
+
+-- ===== the live overhead line along the north edge: the utility's, drawn so the crane can be kept clear of it
+line-z : -3000
+line-height : 9000
+power-line : part "Overhead Power Line"
+  colour : #4a4f55
+  kind : "overhead power line"
+  price : per-piece [0, source : "the utility's line: shown for the clearance, not bought"]
+  pole : extrude [circle [180, at : [-2000, 0 - line-z]], line-height + 1500]
+  poles : pattern [pole, x, 2, 34000]
+  arm : block [[-2600, line-height + 1000, line-z - 1000], [-1400, line-height + 1150, line-z + 1000]]
+  arms : pattern [arm, x, 2, 34000]
+  phase : extrude [circle [45, at : [0 - line-z + 700, line-height + 1150]], 34000, on : side + 15000, centred : true]
+  phases : pattern [phase, z, 3, -700]
+  origin : connector [[0, 0, 0], y]
+
+-- ===== the crane that sets the upper office: a carrier on outriggers, a turntable, and a boom that luffs on a hinge
+boom-length : 24000
+crane-x : office-x + (office-length / 2)
+crane-z : 22000
+luff : 48                    -- the boom's angle above level, in degrees
+limit-luff : 32              -- the limiter's setting: no lower than this
+crane : part "Mobile Crane"
+  colour : #e0a526
+  kind : "mobile crane"
+  price : per-piece [7400, low : 6200, high : 9800, source : "two days, 60 t, with operator"]
+  carrier : block [[-6000, 600, -1300], [6000, 2100, 1300]]
+  cab : block [[4200, 2100, -1300], [6000, 3400, -200]]
+  wheel : extrude [circle [550, at : [-4500, 550]], 500, on : front + 1300]
+  wheels : pattern [wheel, x, 4, 2800]
+  far-wheels : mirror [wheels, across : front]
+  outrigger : block [[-5300, 0, 1300], [-4900, 900, 3400]]
+  outriggers : pattern [outrigger, x, 2, 10000]
+  other-side : mirror [outriggers, across : front]
+  turntable : extrude [circle 1400, 600, on : top + 2100]
+  pivot : connector [[0, 2700, 0], x]
+  base : connector [[0, 0, 0], y]
+boom : part "Crane Boom"
+  colour : #f0b43a
+  kind : "crane boom"
+  price : per-piece [0, source : "in the crane's price"]
+  body : loft [section [rect [1400, 1100], top], section [rect [700, 600], top + boom-length]]
+  tip : block [[-250, boom-length, -250], [250, boom-length + 500, 250]]
+  foot : connector [[0, 0, 0], x]
+
+-- ===== put it together: the pad grounded, the trailers set out on it, the doors and the gate hinged, the boom on its pivot
+compound : assembly "Site Offices"
+  ground-pad : add pad
+  grounded : fixed ground-pad
+  cribs : add cribbing
+  lower : add lower-office
+  upper : add upper-office
+  washrooms : range washroom-trailers collect [i | add washroom-trailer]
+  johns : range portable-toilets collect [i | add john]
+  stair : add stairs
+  ramps : add ramp
+  fencing : add fence
+  line : add power-line
+  propane : add tank
+  extinguishers : range 3 collect [i | add extinguisher]
+  in-place : [cribs, stair, ramps, fencing, line] collect [piece | coincident [ground-pad origin, piece origin]]
+  lower-set : set-out [lower, [office-x, blocking, office-z]]
+  upper-set : set-out [upper, [office-x, upper-base, office-z]]
+  washrooms-set : range washroom-trailers collect [i | set-out [washrooms @ i, [office-x + 2000 + (i - 1 * 7600), 0, landing-south + 4000]]]
+  johns-set : range portable-toilets collect [i | set-out [johns @ i, [office-x + 2000 + (washroom-trailers * 7600) + (i - 1 * 1400), 0, landing-south + 4000]]]
+  propane-set : set-out [propane, [office-x - 5000, 0, office-z + 1200]]
+  extinguisher-places : [[ramp-top - 400, office-z + office-width + 2200], [stair-x + stair-run + 600, office-z + office-width + 400], [office-x + 8400, landing-south + 4000]]
+  extinguishers-set : range 3 collect [i | set-out [extinguishers @ i, [(extinguisher-places @ i) @ 1, 0, (extinguisher-places @ i) @ 2]]]
+  -- the doors on their hinges, and the gate on its post
+  lower-door : add door
+  upper-door : add door
+  washroom-doors : range washroom-trailers collect [i | add door]
+  lower-swing : hinge [lower door-hinge, lower-door hinge-side, angle : 0, min : -100, max : 0]
+  upper-swing : hinge [upper door-hinge, upper-door hinge-side, angle : 0, min : -100, max : 0]
+  washroom-swings : range washroom-trailers collect [i | hinge [(washrooms @ i) door-hinge, (washroom-doors @ i) hinge-side, angle : 0, min : -100, max : 0]]
+  gates : add gate
+  gate-swing : hinge [fencing gate-hinge, gates hinge-side, angle : 0, min : -95, max : 0]
+  -- the crane where the lift plan puts it, its boom luffing on the turntable's pivot
+  cranes : add crane
+  crane-set : set-out [cranes, [crane-x, 0, crane-z]]
+  booms : add boom
+  boom-luff : hinge [cranes pivot, booms foot, angle : luff - 90, min : -85, max : 0]
+
+  -- ---- play it: press P, click a door or the gate, drive the boom with the arrow keys, and watch its clearance (R)
+  -- Space lets the lift run on by itself. Every door opened is counted, and three ring the bell.
+  opened : counter 0
+  door-clicks : [[lower-door, lower-swing], [upper-door, upper-swing], [gates, gate-swing]] collect [[d, swing] | on-click [d, [toggle [swing, 0, -90, over : 0.8], sound "click", increase opened]]]
+  boom-down : on-key ["ArrowDown", nudge [boom-luff, -3]]
+  boom-up : on-key ["ArrowUp", nudge [boom-luff, 3]]
+  boom-free : on-key [" ", release boom-luff]
+  welcome : when [[now | now opened >= 3], sound "bell"]
+  -- the crane's own limiter: below this much luff the boom is near the line, and it beeps (R-105 says by how much)
+  limiter : when [[now | now boom-luff < (limit-luff - 90)], sound "beep"]
+  -- the lift, in fourteen seconds: the boom comes down over the office, too far towards the line, and back up
+  the-lift : animate [boom-luff, keyframes [[0, luff - 90], [4, luff - 90], [8, -70], [10, -70], [14, luff - 90]]]
+  -- how it comes apart: the upper office lifts off, the stair steps out, the boom swings clear
+  apart : [explode [upper, [0, 5000, 0]], explode [upper-door, [0, 5000, 0]], explode [stair, [5000, 0, 0]], explode [booms, [0, 4000, 0]]]
+
+  -- ===== the plan: the permit, locates and deliveries first, then the work, each activity's dates worked out by CPM
+  -- from what it waits for, done by crews paid by the hour for the days they take, ending when the compound opens
+  site-permit : permit ["temporary building permit for the stacked offices", 2027-03-26, passed : true]
+  locates : access ["utility locates, and the hydro line marked", 2027-03-31, passed : true]
+  trailers-here : procurement-package ["the three trailers delivered", 2027-04-16]
+  crane-booked : procurement-package ["a 60-tonne crane, its lift plan signed", 2027-04-20]
+  survey : activity ["Compound", 2, after : [site-permit, locates], crew : "site crew", crew-size : 3, owner : "site super"]
+  pad-works : activity ["Compound", 6, after : [survey], installs : [ground-pad], crew : "site crew", crew-size : 6, fastest : 4, slowest : 10, owner : "site super"]
+  cribs-set : activity ["Offices", 2, after : [pad-works], installs : [cribs], crew : "site crew", crew-size : 4, owner : "site super"]
+  fence-up : activity ["Compound", 4, after : [pad-works], installs : [fencing, gates], crew : "site crew", crew-size : 4, owner : "site super"]
+  set-lower : activity ["Offices", 1, after : [cribs-set, trailers-here, crane-booked], installs : [lower, lower-door, cranes, booms], crew : "riggers", crew-size : 5, owner : "lift supervisor"]
+  set-upper : activity ["Offices", 1, after : [set-lower], installs : [upper, upper-door], crew : "riggers", crew-size : 5, fastest : 1, slowest : 3, owner : "lift supervisor"]
+  welfare-in : activity ["Welfare", 2, after : [pad-works, trailers-here], installs : washrooms .. washroom-doors .. johns, crew : "site crew", crew-size : 3, owner : "site super"]
+  stair-and-ramp : activity ["Offices", 5, after : [set-upper], installs : [stair, ramps], crew : "carpenters", crew-size : 4, fastest : 4, slowest : 8, owner : "carpentry foreman"]
+  power-up : activity ["Services", 4, after : [set-upper, welfare-in], installs : [line, propane] .. extinguishers, crew : "electricians", crew-size : 2, owner : "electrical foreman"]
+  inspected : milestone ["Compound", after : [stair-and-ramp, power-up, fence-up], due : 2027-05-21, owner : "site super"]
+  compound-open : milestone ["Compound", after : [inspected], due : 2027-05-28, owner : "project manager"]
+  spring-rain : driver ["spring rain on the earthworks", stretch : [1, 1.1, 1.4], on : [pad-works, fence-up]]
+  late-trailers : risk ["the trailers come late", chance : 0.3, cost : [4000, 12000], days : [3, 10], on : set-lower, owner : "procurement lead", cause : "one rental yard, a busy spring", effect : "the crane waits, and the job opens without offices", mitigation : mitigate ["a second yard on standby", 0.1, cost : [2000, 6000], days : [1, 4], spend : 1500]]
+  wind-hold : risk ["wind stops the lift", chance : 0.25, cost : [3000, 7400], days : [1, 3], on : set-upper, owner : "lift supervisor", status : "watch"]
+  ok-landing : approve-clash [stair, upper, "the landing bears on the trailer's frame, by design"]
+
+  -- ===== requirements: what the compound must meet and where each comes from, starting with the four needs they serve
+  -- Every requirement after traces to one of them (from), and a need is met only when all beneath it are.
+  need-safe : requirement ["N-1", "everyone on site goes home safe", source : "project charter", verify : "review"]
+  need-reach : requirement ["N-2", "anyone can reach and use the offices", source : "project charter", verify : "review"]
+  need-stand : requirement ["N-3", "the offices stand up, and people can get out", source : "project charter", verify : "review"]
+  need-apart : requirement ["N-4", "a secure compound that keeps its hazards apart", source : "project charter", verify : "review"]
+
+  -- ---- the Occupational Health and Safety Act, and first aid. The toilets follow the tower's crew, not this plan's.
+  r-toilets : requirement ["R-101", "toilets for the tower's peak crew", source : "OHSA, O. Reg. 213/91 s.29", need : toilets-for tower-peak-crew, have : washroom-trailers * toilets-each + portable-toilets, unit : "toilets", applies : washrooms .. johns, from : "N-1", note : "one for up to 15 workers, one more for each 15 up to 75, then one for each 20"]
+  r-first-aid : requirement ["R-102", "a worker trained in first aid on each shift", source : "WSIA, Reg. 1101 s.9", need : first-aiders-for, basis : peak-workers, have : first-aiders, unit : "trained", from : "N-1", note : "its basis is the busiest day of this plan's crews"]
+  r-guard-low : requirement ["R-103", "guardrail on the landing at least 0.9 m high", source : "OHSA, O. Reg. 213/91 s.26.3", need : 900, have : guard-height, unit : "mm", applies : [stair], from : "N-1"]
+  r-guard-high : requirement ["R-104", "and no higher than 1.1 m", source : "OHSA, O. Reg. 213/91 s.26.3", need : 1100, have : guard-height, at-most : true, unit : "mm", applies : [stair], from : "N-1"]
+  r-line : requirement ["R-105", "the crane 3 m clear of the live line (750 V to 150 kV)", source : "OHSA, O. Reg. 213/91 s.188", need : 3000, have : gap-between [booms, line], unit : "mm", applies : [booms], from : "N-1", note : "measured as the joints stand: play the lift, or drive the boom down with the arrow keys"]
+
+  -- ---- the Building Code: the stair, the guard, the exits, the wind and the ground
+  r-rise : requirement ["R-201", "stair risers no higher than 180 mm", source : "OBC 3.4.6.8", need : 180, have : rise, at-most : true, unit : "mm", applies : [stair], from : "N-3"]
+  r-going : requirement ["R-202", "treads at least 280 mm deep", source : "OBC 3.4.6.8", need : 280, have : going, unit : "mm", applies : [stair], from : "N-3"]
+  r-guard : requirement ["R-203", "an exterior guard at least 1070 mm high over a drop of 1.8 m", source : "OBC 3.3.1.18", need : (upper-floor > 1800 [1070] else [900]), have : guard-height, unit : "mm", applies : [stair], from : "N-3", note : "stricter than the 0.9 to 1.1 m of O. Reg. 213/91: met by one, not the other, so the stricter governs"]
+  r-exits : requirement ["R-204", "exits from the upper office", source : "OBC 3.4.2.1", need : exits-for, basis : plan-area [upper], have : upper-exits, unit : "exits", applies : [upper], from : "N-3"]
+  r-wind : requirement ["R-205", "the stacked offices tied down for the site's wind", source : "OBC 4.1.7", verify : "analysis", passed : analysis-needed, applies : [upper, lower], from : "N-3"]
+  r-bearing : requirement ["R-206", "the pad carries the cribs: 75 kPa allowable bearing", source : "geotechnical report GR-02", verify : "test", applies : [ground-pad], from : "N-3"]
+
+  -- ---- accessibility: the ramp, the doors, and the stall
+  r-ramp : requirement ["R-301", "the ramp no steeper than 1 in 15", source : "AODA, O. Reg. 191/11 s.80.24", need : 15, have : ramp-slope, unit : "(1 in)", applies : [ramps], from : "N-2"]
+  r-door : requirement ["R-302", "doors at least 850 mm clear", source : "OBC 3.8.3.3", need : 850, have : door-clear, unit : "mm", applies : [lower-door, upper-door], from : "N-2"]
+  r-stall : requirement ["R-303", "a barrier-free stall in the washroom trailer", source : "OBC 3.8.2.3", verify : "inspection", passed : true, applies : washrooms, from : "N-2"]
+
+  -- ---- fire and the owner's standard: extinguishers, spacing, propane, hoarding, the fire plan and the panel
+  r-extinguish : requirement ["R-401", "a fire extinguisher at each trailer", source : "Ontario Fire Code 5.6", need : count-of ([lower, upper] .. washrooms), have : count-of extinguishers, unit : "extinguishers", applies : extinguishers, from : "N-4"]
+  r-apart : requirement ["R-402", "3 m between trailers not joined by a fire separation", source : "owner's site standard SS-04", need : 3000, have : gap-between [washrooms, [lower, upper]], unit : "mm", applies : washrooms, from : "N-4"]
+  r-propane : requirement ["R-403", "propane 3 m from any trailer", source : "owner's site standard SS-04, after CSA B149.1", need : 3000, have : gap-between [propane, [lower, upper] .. washrooms], unit : "mm", applies : [propane], from : "N-4"]
+  r-fence : requirement ["R-404", "hoarding 1.8 m high round the compound", source : "owner's site standard SS-04", need : 1800, have : fence-height, unit : "mm", applies : [fencing], from : "N-4"]
+  r-fire-plan : requirement ["R-405", "a fire safety plan posted, with the muster point", source : "Ontario Fire Code 5.6", verify : "inspection", passed : true, from : "N-4"]
+  r-panel : requirement ["R-406", "1 m of working space in front of the electrical panel", source : "OESC Rule 2-308", verify : "inspection", applies : [lower], from : "N-4"]
+
+-- ===== where it is: on the Earth, on its lot with a 3 m setback, its storeys, and the sun over it
+location : anchor [43.6455, -79.3950]
+lot : site-boundary [[[43.645572, -79.395075], [43.645572, -79.394552], [43.645212, -79.394552], [43.645212, -79.395075]], setback : 3000]
+ground : storey ["Ground", 0]
+upper-storey : storey ["Upper office", upper-base]
+sun : light [height : 55, around : 35]
+view-lift : viewpoint ["The lift beside the line", [12000, 9000, 4000], [-14000, 16000, 38000], size : 40000, note : "the boom's clearance to the line is requirement R-105"]
+view-stair : viewpoint ["The stair, the guard and the ramp", [office-x + office-length, 2500, office-z + office-width], [office-x + office-length + 16000, 9000, office-z + 22000], size : 16000, note : "R-201, R-203 and R-301 are about what you see here"]
+
+-- ===== what is not drawn, and the markups
+delivery : allowance ["delivery, set-up, levelling and tie-downs for three trailers", 9500, low : 8000, high : 13000, source : "rental quote"]
+services : allowance ["temporary power, water, and holding-tank pump-outs", 2400 * job-months, low : 2000 * job-months, high : 3000 * job-months, source : "historical"]
+furnishing : allowance ["desks, the first-aid station, signage and the PPE board", 11000, source : "judgment"]
+contingency : markup ["contingency", 10, low : 5, high : 15]
+fee : markup ["contractor's fee", 8]
+
+-- ===== who decides: approval limits, the decision on the layout, and an action for every requirement not met
+super : authority ["site super", 25000, above : "project manager"]
+pm : authority ["project manager", 250000, above : "sponsor"]
+sponsor : authority ["sponsor", 2000000]
+layout-ok : decision ["Compound layout", "go", by : "project manager", on : 2027-03-12, why : "the stack keeps the north half of the pad free for laydown"]
+fix-rise : action-item ["R-201: redesign the stair for a 180 mm rise, or explain why not", owner : "carpentry foreman", due : 2027-04-09]
+fix-guard : action-item ["R-203: raise the landing's guard to 1070 mm", owner : "carpentry foreman", due : 2027-04-09]
+fix-ramp : action-item ["R-301: lengthen the ramp or add a lift: it needs 16.5 m at 1 in 15", owner : "project manager", due : 2027-04-16]
+fix-toilets : action-item ["R-101: a ninth toilet for the peak, or confirm the tower's crew", owner : "site super", due : 2027-04-23]
+`;
+
+export const FEATURED = "compound";
 
 export const EXAMPLES = [
   { id: "walkthrough", get title() { return "Walkthrough: " + EXAMPLES.find(d => d.id === FEATURED).title.replace(/^An? /, "the "); }, tour: true },
   { id: "workbench", title: "Demo: build it yourself (click a face, then a command)", code: WORKBENCH },
+  { id: "compound", title: "Demo: site offices for a tower job, held to the codes", code: COMPOUND },
   { id: "warehouse", title: "Demo: a warehouse, the whole of Xtrůd in one model", code: WAREHOUSE },
   { id: "gallery", title: "Demo: feature gallery, the top 20 SolidWorks and Inventor features", code: GALLERY },
   { id: "northshore", title: "Demo: Northshore 1, a 300 MW reactor (big)", code: null, lazy: () => import("./stress/northshore-model.js").then(m => m.NORTHSHORE + "-- ===== file site/anchor.sp\n-- a fictional plant, placed on a lake shore for the map and the sun: its origin's latitude and longitude, and the\n-- bearing its plan's north points to\nlocation : anchor [48.7905, -87.0950, turn : 20]\n") },   // 109 kB of reactor, fetched only when it is opened
