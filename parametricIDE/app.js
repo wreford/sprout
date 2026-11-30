@@ -751,7 +751,7 @@ async function perfDump({ heavy = true, save: saveIt = true } = {}) {
     `## Brief for the reader`, ``,
     `You are helping make Xtrůd faster: a parametric CAD, scheduling and estimating tool in the browser. Models are`,
     `Sprout programs (a small language compiled to JavaScript); geometry is Manifold (WebAssembly); the view is three.js;`,
-    `the forecast (FMC) is a Monte Carlo over the schedule and estimate, on the CPU or, at 100,000 runs, WebGPU. From the`,
+    `the forecast (FMC) is a Monte Carlo over the schedule and estimate, on the CPU (in a worker for big plans). From the`,
     `numbers below, say where the time goes and the three changes with the largest measurable gain, naming the file and`,
     `function from the code map. Answers must stay identical (or, for Monte Carlo, statistically the same).`, ``,
     `## Machine`, ``,
@@ -781,7 +781,7 @@ async function perfDump({ heavy = true, save: saveIt = true } = {}) {
     `| Parts' geometry (Manifold) | cad.js: run, class Part (extrude, cut, fillet …); parts whose code is unchanged are kept |`,
     `| Assembly placement | cad.js: solveAssembly |`, `| Drawing the view | view.js: setBodies, render (drawn on demand) |`,
     `| FeatureManager tree | app.js: treeNow | `, `| Schedule (CPM) | schedule.js: plan, earlyDates |`,
-    `| Forecast (FMC) | schedule.js: compilePlan, forecast; gpu-fmc.js: gpuForecast (WebGPU) |`, `| Estimate and its spread | estimate.js: estimateOf, costSpread |`,
+    `| Forecast (FMC) | schedule.js: compilePlan, forecast; fmc-worker.js for big plans |`, `| Estimate and its spread | estimate.js: estimateOf, costSpread |`,
     `| Clash test | app.js: the clash button (sweep and prune); cad.js: overlaps |`, `| Editor | editor.js: paint (changed lines only), numbers |`,
     `| Earlier work, with numbers | OPTIMIZATIONS.md |`, ``];
   const text = lines.join("\n");
@@ -791,16 +791,6 @@ async function perfDump({ heavy = true, save: saveIt = true } = {}) {
     toast("Performance dump copied and saved: paste it into a chat with an LLM and ask where the time goes");
   }
   return text;
-}
-// ---- FMC at 100,000 runs on the GPU (gpu-fmc.js), when the browser has WebGPU; the CPU's 5,000 otherwise stand
-async function gpuRuns(runs = 100000) {
-  if (!sched) return null; const s = sched; toast(`Throwing ${runs.toLocaleString("en-US")} runs on the GPU…`);
-  try {
-    const { gpuForecast } = await import("./gpu-fmc.js"), t = performance.now(), f = await gpuForecast(s, runs, 7);
-    if (!f) { toast("No WebGPU here (or a plan too big for it): the forecast stays at 5,000 runs on the CPU"); return null; }
-    s.forecastGPU = { ...f, ms: performance.now() - t }; if (s === sched) drawGantt();
-    toast(`${runs.toLocaleString("en-US")} runs in ${(s.forecastGPU.ms / 1000).toFixed(1)} s on ${f.gpu}: P50 ${dayText(f.p50)}, P80 ${dayText(f.p80)}`); return s.forecastGPU;
-  } catch (e) { toast("The GPU could not run it: " + e.message); return null; }
 }
 // ---- FMC off the page's thread for large plans (fmc-worker.js); small ones are worked out at once, as before
 let fmc = null, fmcNext = 1; const fmcWaiting = new Map();
@@ -943,14 +933,12 @@ $("#costSpread").addEventListener("change", e => { const b = e.target.closest("[
 document.addEventListener("click", e => { if (e.target.id === "planLevel") levelNow(); });
 $("#costRisks").onclick = e => { const r = e.target.closest("[data-line]"); if (r && +r.dataset.line) editor.goLine(+r.dataset.line); };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
-$("#ganttGPU").onclick = () => gpuRuns(100000);
 // P4 Today: the plan on today's date (or its nearer end); P7 a three-week look-ahead from the day shown, as a CSV
 $("#ganttToday").onclick = () => { if (!sched) return; const t = Math.floor(Date.now() / 864e5); planAt.day = Math.max(sched.first, Math.min(sched.last, t)); planApply(); planPanel(); toast(t < sched.first ? "Today is before the plan starts: showing its first day" : t > sched.last ? "Today is after the plan ends: showing its last day" : `Today, ${dayText(t)}`); };
 $("#ganttAhead").onclick = () => { if (!sched) return; const from = planAt.day, to = from + 21, q = v => /[",]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v;
   const rows = sched.rows.filter(p => p.start <= to && p.finish >= from).sort((a, b) => a.start - b.start), held = heldBy(sched, from);
   const csv = ["Activity,Area,Start,Finish,Working days,Float,Crew,Crew size,Held by", ...rows.map(p => [p.name, p.area, dayISO(p.start), dayISO(p.finish), p.days, p.slack, p.crew || "", p.crew ? p.crewSize : "", [...(held.get(p.name) || [])].join(" ")].map(q).join(","))].join("\n") + "\n";
   save(new Blob([csv], { type: "text/csv" }), `${fileBase()}-look-ahead-${dayISO(from)}.csv`); toast(`Three-week look-ahead from ${dayText(from)}: ${rows.length} activities`); return csv; };
-if (!navigator.gpu) { $("#ganttGPU").title = "100,000 runs need WebGPU, which this browser doesn't have: the forecast uses the CPU's 5,000"; $("#ganttGPU").classList.add("dim"); }
 $("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated, byPackage(model))], { type: "text/csv" }), `${fileBase()}${revSuffix()}-estimate.csv`); toast("Estimate saved as a CSV"); };
 $("#costSprout").onclick = () => { save(new Blob([revLine() + estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}${revSuffix()}-estimate.sp`); toast("Estimate saved as Sprout"); };
 
@@ -1001,7 +989,7 @@ function drawGantt() {
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;
-  $("#ganttSum").title = ""; $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical (${sched.workingDays} working days end to end)${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}${sched.forecastGPU ? ` · ${sched.forecastGPU.runs.toLocaleString("en-US")} runs on the GPU: P50 ${dayText(sched.forecastGPU.p50, false)}, P80 ${dayText(sched.forecastGPU.p80)}` : ""}`; $("#ganttSum").title = $("#ganttSum").textContent;
+  $("#ganttSum").title = ""; $("#ganttSum").textContent = `${sched.rows.length} packages · ${sched.gates.length} gate${sched.gates.length === 1 ? "" : "s"} · ${dayText(sched.first, false)} to ${dayText(sched.last)} · ${crit} critical (${sched.workingDays} working days end to end)${sched.problems.length ? ` · ${sched.problems.length} out of order` : ""}`; $("#ganttSum").title = $("#ganttSum").textContent;
   for (const b of document.querySelectorAll("#ganttReal button")) b.classList.toggle("on", (b.dataset.r === "1") === planAt.real);
   $("#ganttPlay").textContent = planAt.timer ? "❚❚" : "▶";
   // while the days run, keep the day in sight
@@ -3754,7 +3742,7 @@ window.PIDE = {
   setCode(c) { editor.setCode(c); return rebuild(); },
   toggleSite, anchorHere, gisLight, get gis() { return gis; }, sunAt, elements: () => elementsNow(), planFocus, accountNow, recordDecision, planPacket, openPlanRoom, planBackOffer, openQuickStart, quickstart: qs, createProject, bimChecks: () => bimChecks(elementsNow(), model), ifcText() { bimExport.keep = true; try { return bimExport.ifc(); } finally { bimExport.keep = false; } }, geojson: () => anchorOf() && toGeoJSON(anchorOf(), footprints(elementsNow()), model.boundary), siteFit: () => siteFit(elementsNow()),
   inspect, evalSprout: x => evalSprout(editor.code, x), searchSet: q => searchSet(q), saveViewpoint, runClashes: () => $("#clashBtn").onclick(), get clashLast() { return clashLast; },
-  setScreen, get screen() { return screen; }, perfDump, gpuRuns, levelNow, openPalette, deleteThing, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
+  setScreen, get screen() { return screen; }, perfDump, levelNow, openPalette, deleteThing, startBuild, endBuild, pickFace, drawMode, moveMode, duplicateComp, setFields, get drawing3d() { return drawing3d; }, editFeature, readFeature, get pm() { return pm; }, get face() { return face; },
   addLibraryPart, updateLibraryPart, libraryCopies: () => libraryCopies(editor.code), toggleLibrary,
   addOtherFile, convertOther, setOtherFiles, get outsideCells() { return outsideCells; }, get otherFiles() { return otherFiles; },
   rename: (from, to) => renameName(from, to, true), undoRename, stepUndo, get undoDepth() { return undoStack.length; }, traceSave, traceLog, historyPanel, toggleHistory, get traceStand() { return traceStand; },
