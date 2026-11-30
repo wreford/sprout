@@ -159,6 +159,10 @@ garden. Canadian spellings stay: colour, metre, centre, behaviour, storey.
   floor) and the rack ($104,307) are priced with illustrative rates. `allowance` and `markup` at the top level, in
   the order written; `currency "$"`. A part with no price is named as not priced and left out, never counted as free.
   Saves as a CSV or as Sprout.
+- Real AR: Place it for real, in the camera view. On an iPhone or iPad, AR Quick Look with a USDZ Xtrůd writes itself
+  (usdz.js; checked with Pixar's USD library). On Android Chrome, WebXR (xr.js): find the floor, a ring, tap to place,
+  true size, scene scaled to metres while it lasts. The WebXR path could not be tried here (no AR in a headless
+  browser): it only starts where the browser says immersive-ar is supported. Elsewhere it saves the USDZ.
 - The camera view has controls: a stick (or W A S D) walks you about the model, two fingers or Q and E turn it, the
   arrow buttons or R and F raise and lower it, Home puts it back where it started.
 - Play shows what is interactive: glowing parts, a ringing mark with a name over each, the button says how many.

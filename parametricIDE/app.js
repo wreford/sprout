@@ -4,6 +4,7 @@
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
 import { toUSDA, usdz } from "./usdz.js";
+import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV } from "./gantt.js";
 import { estimateOf, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
@@ -1593,7 +1594,20 @@ addEventListener("blur", () => { if (view.walk) view.walk.keys.clear(); });
 setInterval(() => { if (view.walk) walkAim(); }, 150);
 $("#arClose").onclick = stopAR;
 $("#arRec").onclick = () => arRecord();
-$("#arReal").onclick = () => { if (arRec) arRecord(false); realAR(); };
+// real AR: AR Quick Look on an iPhone or iPad, WebXR where Chrome has it (Android), else the USDZ to open on an iPhone
+$("#arReal").onclick = async () => {
+  if (arRec) arRecord(false);
+  if (quickLook) { realAR(); return; }
+  if (await canPlaceForReal()) {
+    stopAR();   // the session uses the camera itself
+    const bar = $("#xrBar"); bar.hidden = false;
+    try { await placeForReal(view, { overlay: bar, note: t => { $("#xrNote").textContent = t; }, onEnd: () => { bar.hidden = true; } }); }
+    catch (e) { bar.hidden = true; toast("Real AR could not start here: " + (e.message || e)); }
+    return;
+  }
+  realAR();
+};
+$("#xrEnd").onclick = () => { const s = view.renderer.xr.getSession && view.renderer.xr.getSession(); if (s) s.end(); };
 let arTap = null;
 $("#vp").addEventListener("pointerdown", e => { if (view.ar) arTap = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 $("#vp").addEventListener("pointerup", e => { if (!view.ar || !arTap) return; const t = arTap; arTap = null; if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8 || performance.now() - t.t > 450) return; if (view.ar.mode === "floor" && !view._hit(e) && view.arPlace(e.clientX, e.clientY)) toast("Put there"); });

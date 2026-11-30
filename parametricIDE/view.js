@@ -233,6 +233,7 @@ export class Viewport {
   }
   setInset(px, right = this.insetRight || 0) { this.inset = px; this.insetRight = right; this._frustum(); }
   render() {
+    if (this.xrActive) return;   // in a WebXR session the session draws (xr.js)
     if (this._groundDirty) this._placeGround();
     const r = this.renderer; r.setViewport(0, 0, this.w, this.h); r.setScissorTest(false); r.clear();
     if (this.ar) { this._arFrame(); r.render(this.scene, this.ar.cam); if (this.playMarks && this.playMarks.length) this._placePlayMarks(); return; }
