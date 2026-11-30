@@ -1,6 +1,6 @@
 {
- "built": "2026-11-30T20:00:04.199Z",
- "bundleHash": "4b2a4985292fc633",
+ "built": "2026-11-30T20:18:55.694Z",
+ "bundleHash": "a663b66504c28779",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -645,7 +645,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 18175
+   "size": 18235
   },
   {
    "path": "offline/site.js",
@@ -657,7 +657,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 509435
+   "size": 509999
   },
   {
    "path": "parametricIDE/bim.js",
@@ -665,7 +665,7 @@
   },
   {
    "path": "parametricIDE/cad.js",
-   "size": 75895
+   "size": 75938
   },
   {
    "path": "parametricIDE/custom.js",
@@ -729,7 +729,7 @@
   },
   {
    "path": "parametricIDE/models.js",
-   "size": 140885
+   "size": 141831
   },
   {
    "path": "parametricIDE/outside.js",
@@ -801,7 +801,7 @@
   },
   {
    "path": "parametricIDE/sprout-model.js",
-   "size": 107659
+   "size": 111078
   },
   {
    "path": "parametricIDE/stress/northshore-model.js",
@@ -833,7 +833,7 @@
   },
   {
    "path": "parametricIDE/view.js",
-   "size": 85813
+   "size": 90368
   },
   {
    "path": "parametricIDE/walk.js",

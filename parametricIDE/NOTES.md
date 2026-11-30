@@ -484,3 +484,20 @@ activity is a package, its cost is the estimate's line, its risk is the register
 
 Not yet: resource levelling (over-allocation is shown, not moved), redline drawing on viewpoints, ARM's workflow
 (approvals, notifications), Cleopatra's multi-currency.
+
+## Labels: words in the view (30 November, for the workspace's 3D charts)
+
+`title : label ["People on site", [x, y, z], size : 600, colour : #1c1f24, anchor : "bottom"]` puts words in the model
+that always face the eye: a chart's title and axis words, a room's name, a note on site. It is written at the top level
+or in an assembly (in a list too, or made in a loop); in a part it is said to belong outside, since a part can be added
+many times. The point is in the model's millimetres, Y up; `size` is the height of a line of letters in mm (300 when
+left out); `colour` is left out for the view's ink, dark on a light backdrop and light on a dark one (a colour that
+would vanish into the backdrop is drawn in the ink too); `anchor` says which part of the words sits on the point:
+`"centre"` (the default), `"left"`, `"right"`, `"top"` (they hang under it) or `"bottom"` (they stand on it).
+
+In the view (view.js, `setLabels`) each label is a sprite with a canvas texture, drawn large with a soft halo in the
+backdrop's tone, over everything (no depth test), so it reads from any side. It can't be clicked or hovered and doesn't
+move the ground or a section, but a fit and a still frame it, so no label is cut off. Labels are in stills and clips
+(the workspace's chart pictures are stills), and are drawn again when the backdrop turns dark or light, a still's own
+backdrop included. Words that aren't text, or a point that isn't one, stop the build on the line; a size, anchor or
+colour that can't be used is a hint on the line, and the label is drawn the plain way.

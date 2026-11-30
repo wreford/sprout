@@ -2156,7 +2156,7 @@ export const FEATURED = "compound";
 // An experiment: a 3D chart built as a model. TaskIAP's workspace writes code like this from its data (chart3d.js) and
 // Xtrůd builds and renders it; each bar is a part, its height a number you can drag. This one is a small example.
 const CHART = `-- Experimental: a 3D chart made in Xtrůd. Each bar is a part; its height is its value times unit.
--- Rows run front to back, columns left to right. Drag any value or unit and the chart follows.
+-- Rows run back to front, columns left to right. Drag any value or unit and the chart follows.
 unit : 40                  -- millimetres of bar for each person on site
 bar-size : 900
 pitch : 1500               -- from one bar to the next
@@ -2203,6 +2203,15 @@ chart : assembly "People on site (example)"
   b-2-2-at : set-out [b-2-2, [pitch, 0, pitch]]
   b-2-3 : add bar-2-3
   b-2-3-at : set-out [b-2-3, [2 * pitch, 0, pitch]]
+  -- words in the view, always turned to face you: [what it says, where it stands in mm], the height of its letters,
+  -- and which part of it sits on that point. The title floats over the middle; each month hangs under the front edge
+  -- of the base, and each project stands at the right-hand end of its row.
+  title : label ["People on site", [pitch + (bar-size / 2), 3900, 1200], size : 480, colour : #1c1f24, anchor : "bottom"]
+  april : label ["Apr", [bar-size / 2, 0, 2 * pitch], size : 300, anchor : "top"]
+  august : label ["Aug", [pitch + (bar-size / 2), 0, 2 * pitch], size : 300, anchor : "top"]
+  december : label ["Dec", [2 * pitch + (bar-size / 2), 0, 2 * pitch], size : 300, anchor : "top"]
+  tower : label ["Riverside Tower", [3 * pitch, 0, bar-size / 2], size : 260, colour : #4553e0, anchor : "left"]
+  campus : label ["Northshore campus", [3 * pitch, 0, pitch + (bar-size / 2)], size : 260, colour : #0891b2, anchor : "left"]
 `;
 
 export const EXAMPLES = [

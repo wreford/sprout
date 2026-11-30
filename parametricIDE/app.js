@@ -172,7 +172,7 @@ const colorOf = p => pickedColors()[p.name] || p.color || PALETTE[p.index % PALE
 let shown = [];
 function show() {
   shown = bodies();
-  view.setModelLight(gisLight() || model.light); view.setBodies(shown); gisAfterBuild(); explode(); massReadout(); applyVis();
+  view.setModelLight(gisLight() || model.light); view.setBodies(shown); view.setLabels(model.labels); gisAfterBuild(); explode(); massReadout(); applyVis();
   ghosts(); tree(); reselect(); statusBar(); status(); if (!$("#look").hidden) lookParts(); estimatePanel();
   if (motions().length && (clock.playing || clock.time > 0)) setTime(clock.time); else timeline();
   schedule(); checkRequirements();
@@ -3666,6 +3666,7 @@ function help() {
   <tr><td><code>rain : risk ["rain", chance : 0.5, owner : "site lead", mitigation : mitigate ["sheeting", 0.2, spend : 4000]]</code></td><td>The risk register: owner, status, cause, effect, and a mitigation the forecast uses (its spend is a line of the estimate)</td></tr>
   <tr><td><code>ok-1 : approve-clash [pipe, beam, "sleeved"]</code></td><td>A clash reviewed and accepted, with why: Clash Detective shows it as approved</td></tr>
   <tr><td><code>view-1 : viewpoint ["Valve access", [0, 0, 0], [4000, 3000, 4000], note : "check clearance"]</code></td><td>A saved viewpoint with a note: in the tree under Viewpoints (right-click the view: Save this viewpoint)</td></tr>
+  <tr><td><code>title : label ["People on site", [1950, 3900, 1200], size : 480, colour : #1c1f24, anchor : "bottom"]</code></td><td>Words floating in the view, always facing you, at the top level or in an assembly: where they stand in mm (Y up), the height of the letters in mm (300 if left out), a colour (the view's ink if left out), and which part sits on the point: <code>"centre"</code>, <code>"left"</code>, <code>"right"</code>, <code>"top"</code> or <code>"bottom"</code>. They are in pictures and can't be clicked</td></tr>
   <tr><td><code>location : anchor [48.79, -87.1, turn : 20]</code></td><td>Where the model is on Earth: the map under it and the sun over it (the Site panel)</td></tr>
   <tr><td><code>lot : site-boundary [[[48.791, -87.101], [48.791, -87.098], [48.789, -87.098]], setback : 6000]</code></td><td>The lot, corner by corner in latitude and longitude, and how far in the building must keep (the Site screen checks every footprint)</td></tr>
   <tr><td><code>erect : activity ["Area A", 15, owner : "steel foreman", committed : "Sam"]</code></td><td>Who owns the work, and a commitment made in the planning room (or <code>not-committed : "the reason"</code>)</td></tr>
