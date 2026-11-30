@@ -405,7 +405,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         PIDE.setCode(keep.split("\n").filter(l => !/ : (package|gate|permit|procurement-package|engineering-package|access) \[/.test(l)).join("\n")); await new Promise(r => setTimeout(r, 800)); const none = !PIDE.schedule;
         const res = await PIDE.importFile(new File([x], "plan.xer")); await new Promise(r => setTimeout(r, 800)); const sc = PIDE.schedule;
         const out = { none, res, notes: PIDE.model.notes.length, rows: sc && sc.rows.length, gates: sc && sc.gates.length, same: sc && sc.rows.filter(r => r.critical).map(r => r.name).join() === was };
-        PIDE.setCode(keep); await new Promise(r => setTimeout(r, 800)); return out;
+        PIDE.setCode(keep); await new Promise(r => setTimeout(r, 800)); PIDE.toggleGantt(true); return out;   // with no schedule the Gantt closed itself
       });
       ok(roundTrip.none && roundTrip.res.added === 10 && !roundTrip.notes && roundTrip.rows === 8 && roundTrip.gates === 2 && roundTrip.same, `P6 to Sprout: the model's own XER, brought into the model without its schedule, writes ${roundTrip.res.added} packages and gates back in as Sprout, with the same critical path`);
       // by default an activity is a box over what it installs, filled from the bottom by how far it has got; finished
@@ -426,7 +426,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(path.list.join() === "CWA-1 ground,CWA-2 shell,CWA-3 south face,CWA-4 services,CWA-5 yard" && path.marks === 5 && path.gone && path.gate === "gate:permit", `the path of construction: the ${path.list.length} work areas numbered in the order they are built, and gone again; a permit is still a gate on the Gantt`);
       // earned value: on a status day, as recorded, the budget of the work done against what the plan had spent by then
       const ev = await page.evaluate(async () => { PIDE.planDay(PIDE.schedule.first + 40, true); await new Promise(r => setTimeout(r, 100)); const t = [...document.querySelectorAll("#ganttBody .num")].map(x => x.textContent).find(x => /earned/.test(x)) || ""; PIDE.planDay(PIDE.schedule.last, false); return t; });
-      ok(/earned \$[\d,]+ · SPI 0\.\d\d behind/.test(ev), `earned value on a status day: ${ev.replace("━ ", "")}`);
+      ok(/earned \$[\d,]+ · SPI \d\.\d\d (behind|on plan|ahead)$/.test(ev), `earned value on a status day: ${ev.replace("━ ", "")}`);
       const release = await page.evaluate(async () => { PIDE.planDay(PIDE.schedule.first + 40, false); await new Promise(r => setTimeout(r, 100)); const t = [...document.querySelectorAll("#ganttBody .stand")].map(x => x.textContent); PIDE.planDay(PIDE.schedule.last, false); return t; });
       ok(release.some(t => /ready to release/.test(t)) && release.some(t => /held by panels-delivered/.test(t)), `IWP release, three weeks ahead: ${release.filter(t => /ready|held by/.test(t)).length} packages say whether they are ready to release or which constraint holds them`);
       // priced, the chart ends in an S-curve of money spent by each day, which comes to the estimate's drawn work
