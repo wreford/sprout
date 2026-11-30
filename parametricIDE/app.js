@@ -655,6 +655,32 @@ $("#ganttBody").addEventListener("pointerup", () => {
   const start = d.end ? d.start : d.start + d.moved, finish = Math.max(start, d.finish + d.moved);
   if (moveDates(d.name, start, finish)) toast(`${d.name} now ${dayText(start, false)} to ${dayText(finish, false)}: written into the code`); else drawGantt();
 });
+// ---- the installation work package sheet (AWP): one page for the crew. What it installs, with quantities and cost;
+// what it waits for and whether each is cleared; its dates, float, crew and budget; and a picture of only its work.
+async function iwpSheet(name) {
+  const p = sched.rows.find(r => r.name === name); if (!p) return; const c = (model.estimate && model.estimate.currency) || "", costs = packageCosts(), held = heldBy(sched, planAt.day).get(name);
+  // the picture: only what it installs, framed, the rest hidden for a moment
+  const keepHidden = new Set(hiddenKeys), keepIso = isolated, mine = new Set(p.installs.map(n => "c:" + n)); hiddenKeys.clear();
+  for (const b of view.bodies) if (!mine.has(b.key)) hiddenKeys.add(b.key);
+  const keepPlan = [new Set(planHidden), new Set(planGhost)]; planHidden.clear(); planGhost.clear(); view.showProgress(null); applyVis();
+  const cam = view.getCamera(), boxes = p.installs.map(n => view.boxOf("c:" + n)).filter(b => b && !b.isEmpty());
+  if (boxes.length) { const all = boxes.reduce((a, b) => a.union(b), boxes[0].clone()), r = all.getSize(new view.camera.position.constructor()).length() / 2; view._go(all.getCenter(new view.camera.position.constructor()), view.camera.position.clone().sub(view.controls.target).normalize(), Math.max(5, r * 1.1), false); }
+  const shot = await new Promise(r => setTimeout(async () => r(await viewImage()), 60)), url = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(shot); });
+  hiddenKeys.clear(); for (const k of keepHidden) hiddenKeys.add(k); isolated = keepIso; view.setCamera(cam); planApply();
+  const byName = new Map(model.assembly.comps.map(x => [x.name, x])), rows = p.installs.map(n => { const comp = byName.get(n), part = comp && model.parts[model.partOf.get(comp.part)], v = comp && componentCost(model, comp);
+    return `<tr><td>${esc(n.replace(/<\d+>$/, ""))}</td><td>${part ? esc(part.name) : ""}</td><td>${part && part.price ? esc(quantityText(quantityOfPart(part, part.price.unit, part.price.density || 7850, part.price.thickness, part.price.count), part.price.unit)) : ""}</td><td class="n">${v ? esc(money(v, c)) : "not priced"}</td></tr>`; }).join("");
+  const waits = (p.links || []).map(l => { const q = sched.by.get(l.name), gate = q && q.what !== undefined, done = gate ? q.passed : q && q.finished !== null; return `<tr><td>${esc(l.name)}</td><td>${gate ? esc(q.kind || "constraint") : `package (${l.type}${l.lag ? " +" + l.lag + " days" : ""})`}</td><td>${gate ? "due " + dayText(q.by) : q ? dayText(q.finish) : ""}</td><td>${done ? "cleared" : "<b>open</b>"}</td></tr>`; }).join("");
+  const html = `<!doctype html><html lang="en-CA"><meta charset="utf-8"><title>${esc(name)}: installation work package</title><style>body{font:14px/1.45 -apple-system,system-ui,sans-serif;color:#1f1d1a;background:#fbf7ef;margin:28px auto;max-width:820px;padding:0 20px}h1{font-size:24px;margin:0}h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#7a6a52;margin:22px 0 6px}.meta{color:#6b6252}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px 8px;border-bottom:1px solid #e3d9c6}td.n{text-align:right;font-variant-numeric:tabular-nums}img{width:100%;border-radius:12px;border:1px solid #e3d9c6;margin-top:14px}.ready{display:inline-block;padding:3px 10px;border-radius:12px;background:${held && held.size ? "#ef7f73" : "#3fb8a6"};color:#fff;font-weight:700}@media print{body{background:#fff}}</style>
+<h1>${esc(name)}</h1><div class="meta">Installation work package · ${esc(p.area)}${p.cwp ? " · " + esc(p.cwp) : ""} · ${esc(model.assembly.name)}</div>
+<p><span class="ready">${held && held.size ? "held by " + esc([...held].join(", ")) : "ready to release"}</span></p>
+<h2>When</h2><table><tr><td>Planned</td><td>${dayText(p.start)} to ${dayText(p.finish)} · ${p.days} working days</td></tr><tr><td>Float</td><td>${p.slack <= 0 ? "none: on the critical path" : p.slack + " working days"}</td></tr><tr><td>Recorded</td><td>${p.started !== null ? "started " + dayText(p.started) : "not started"}${p.finished !== null ? ", finished " + dayText(p.finished) : ""}</td></tr>${p.crew ? `<tr><td>Crew</td><td>${esc(p.crew)}, ${p.crewSize} on site</td></tr>` : ""}${costs.get(name) ? `<tr><td>Budget</td><td>${esc(money(costs.get(name), c))} of drawn work${costs.unpriced && costs.unpriced.get(name) ? `, and ${costs.unpriced.get(name)} not priced` : ""}</td></tr>` : ""}</table>
+<h2>What it installs</h2><table><tr><th>Component</th><th>Part</th><th>Quantity</th><th class="n">Cost</th></tr>${rows || "<tr><td colspan=4>Nothing yet: say what it installs with installs : [...]</td></tr>"}</table>
+<h2>What it waits for</h2><table>${waits || "<tr><td>Nothing</td></tr>"}</table>
+<img src="${url}" alt="What ${esc(name)} installs">
+<p class="meta">From ${esc(fileBase())}.sp in Xtrůd, ${new Date().toLocaleDateString("en-CA", { dateStyle: "long" })}. Print it for the crew.</p></html>`;
+  const w = window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank"); if (!w) save(new Blob([html], { type: "text/html" }), `${name}-work-package.html`);
+  return html;
+}
 // a right click on a package in the Gantt: move it, stretch it, find it
 $("#ganttBody").addEventListener("contextmenu", e => {
   e.preventDefault(); const row = e.target.closest("[data-name], [data-bar], [data-grip]"); if (!row || !sched) return;
@@ -666,6 +692,7 @@ $("#ganttBody").addEventListener("contextmenu", e => {
     items.push(["Show its workspace on the model", () => planShow(name), ""], { line: true });
     items.push(["A day later", shift(1, 1), ""], ["A day earlier", shift(-1, -1), ""], ["A week later", shift(7, 7), ""], ["A day longer", shift(0, 1), ""], ["A day shorter", () => p.finish > p.start && moveDates(name, p.start, p.finish - 1), ""]);
   }
+  if (!gate) items.push(["Work package sheet (IWP)", () => iwpSheet(name), ""]);
   items.push({ line: true }, ["See the model on its first day", () => ganttDay(gate ? p.by : p.start), ""], [planAt.critical ? "Show every package" : "Show the critical path alone", () => { planAt.critical = !planAt.critical; planApply(); planPanel(); }, ""]);
   openMenu(null, e, items);
 });
@@ -1970,7 +1997,7 @@ window.PIDE = {
   box() { const b = view.box(); return { min: b.min.toArray(), max: b.max.toArray() }; },
   tree: () => [...document.querySelectorAll("#treeIn .row")].map(r => r.querySelector(".lb").textContent.trim()),
   stl: () => stlBuffer(), numbersOut, numbersSprout, modelSprout, summary, exportDo, objZip, partsZip, view, setRollback,
-  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
+  importFile, textSize, openCode, codeDo, playMode, playKey, actionText, startWalk, stopWalk, walkUse, walkAim, walkView, walkRecord, walkFly, startAR, stopAR, arRecord, usdzBlob, realAR, whatsNew, openMenu, menuFor, walkFrom, sectionThrough, toggleGantt, drawGantt, moveDates, planBoxes: () => planApply.boxes || [], iwpSheet, planPath: () => planApply.path || [], planLook: look => { planAt.look = look; for (const x of $("#ganttLook").children) x.classList.toggle("on", x.dataset.look === look); planApply(); }, toggleEstimate, get estimate() { return estimated; }, get gantt() { return gantt.last; }, toXER: () => toXER(sched, "XTRUD", packageCosts()), toCSV: () => toCSV(sched, packageCosts()), hoverTip, playClick: name => playClick({ body: { comp: { name } } }), get playing() { return playing; }, get counters() { return { ...counters }; }, get heard() { return heard.slice(); },
   get schedule() { return sched; }, morning: () => morning(sched, planAt.day), get workClashes() { return planWork; }, togglePlan, planCritical: on => { planAt.critical = !!on; planApply(); planPanel(); }, planDay: (d, real) => { planAt.day = d; if (real !== undefined) planAt.real = !!real; planApply(); planPanel(); }, planImport, planShow,
   standing: (name, day, real) => standing(sched, name, day, !!real),
   studioMotions: () => [...motionSet()], clipPose: k => jointsAt(k, {}), studioSeconds: () => +shoot.seconds,
