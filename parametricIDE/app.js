@@ -599,7 +599,9 @@ function drawGantt() {
   if (!sched || $("#gantt").hidden) return;
   const costs = packageCosts(), currency = (model.estimate && model.estimate.currency) || "";
   if (!sched.forecast) sched.forecast = forecast(sched, 5000, 1);   // worked out once for each build of the schedule
-  const g = ganttChart(sched, { forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
+  // earned value on a day: each package's budget times how far it has got, as recorded
+  const earned = costs.size ? d => sched.rows.reduce((s, p) => s + (costs.get(p.name) || 0) * progressOf(p, d, true), 0) : null;
+  const g = ganttChart(sched, { earned, forecast: sched.forecast, grouped: !!gantt.grouped, costs, money: v => money(v, currency), day: planAt.day, dayWidth: gantt.dayWidth, table: phone() ? 170 : 360, real: planAt.real, shown: planAt.shown, standing: name => { const s = standing(sched, name, planAt.day, planAt.real); return s === "not started" ? "" : s; } });
   gantt.last = g; const body = $("#ganttBody"), keep = [body.scrollLeft, body.scrollTop];
   body.innerHTML = g.svg; body.scrollLeft = keep[0]; body.scrollTop = keep[1]; pinGantt();
   const crit = sched.rows.filter(p => p.critical).length;

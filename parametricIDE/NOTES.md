@@ -140,6 +140,8 @@ garden. Canadian spellings stay: colour, metre, centre, behaviour, storey.
   link, a fixed seed so it reads the same each time) and ends in the finish as a spread, with P50 and P80 drawn
   through the chart and how often it finishes on time. Packages without a range get an assumed one (0.9 to 1.4 of
   the plan) and the chart says how many.
+- Earned value: with prices and a schedule, the S-curve also draws the work earned (each package's budget times its
+  recorded progress) up to the day shown, and says SPI (earned over planned): behind, on plan or ahead.
 - Estimating (the Estimate button, or C): `price : per-cubic-metre 180` on a part (also per-square-metre, per-metre,
   per-kilogram, per-piece); the quantity is measured off the model each build. Square metres are one face: for one
   flat sheet the volume over its thinnest side, for anything else half the surface (about 13% over for four walls in

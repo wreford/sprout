@@ -36,8 +36,8 @@ export function costCurve(pl, costs) {
   const by = new Map(); let sum = 0; for (let d = pl.first; d <= pl.last; d++) { sum += per.get(d) || 0; by.set(d, sum); }
   return { by, total: sum, at: d => d < pl.first ? 0 : d > pl.last ? sum : by.get(d) };
 }
-export const CURVE = 84;
-export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "", costs = null, money = v => String(Math.round(v)), grouped = false, forecast = null } = {}) {
+export const CURVE = 100;
+export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false, standing = null, shown = "", costs = null, money = v => String(Math.round(v)), grouped = false, forecast = null, earned = null } = {}) {
   const rows = grouped ? byArea(pl) : buildOrder(pl), from = pl.first - 2, to = Math.max(pl.last, forecast ? forecast.p90 : pl.last) + 3, x = d => table + (d - from) * dayWidth, curve = costs && costs.size ? costCurve(pl, costs) : null;
   const width = Math.ceil(x(to + 1)) + 1, body = HEAD + rows.length * ROW + 8, band = forecast ? 70 : 0, height = body + (curve && curve.total > 0 ? CURVE : 0) + band, out = [], y = i => HEAD + i * ROW;
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="gantt">`);
@@ -100,6 +100,13 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
     const pts = []; for (let d = from; d <= to; d++) pts.push(`${(x(d + 1)).toFixed(1)},${yv(curve.at(d)).toFixed(1)}`);
     out.push(`<path d="M${x(from)},${yv(0)}L${pts.join("L")}L${x(to + 1)},${top + h}L${x(from)},${top + h}z" class="spentfill"/><polyline points="${x(from)},${yv(0)} ${pts.join(" ")}" class="spent"/>`);
     if (day !== null) { const v = curve.at(day); out.push(`<circle cx="${x(day) + dayWidth / 2}" cy="${yv(v)}" r="3.5" class="spentdot"/><text x="${x(day) + dayWidth / 2 + 6}" y="${yv(v) - 5}" class="spenttext">${esc(money(v))}</text>`); }
+    // earned value: the budget of the work recorded as done, day by day up to the day shown, against what was planned
+    if (earned && day !== null) {
+      const upto = Math.min(day, pl.last), ev = []; for (let d = pl.first; d <= upto; d++) ev.push(`${x(d + 1).toFixed(1)},${yv(earned(d)).toFixed(1)}`);
+      if (ev.length) out.push(`<polyline points="${x(pl.first)},${yv(0)} ${ev.join(" ")}" class="earned"/>`);
+      const e = earned(Math.min(day, pl.last)), pv = curve.at(Math.min(day, pl.last)), spi = pv > 0 ? e / pv : null;
+      pinned.push(`<text x="8" y="${body + 62 + 16}" class="num"><tspan class="evkey">━</tspan> earned ${esc(money(e))}${spi !== null ? ` · SPI ${spi.toFixed(2)}${spi < 0.95 ? " behind" : spi > 1.05 ? " ahead" : " on plan"}` : ""}</text>`);
+    }
     const left = costs.unpriced ? [...costs.unpriced.values()].reduce((a, b) => a + b, 0) : 0;
     pinned.push(`<text x="8" y="${body + 26}" class="name">Spent, as planned<tspan class="area"> drawn work only${left ? `, ${left} not priced` : ""}</tspan></text>`+ `<text x="8" y="${body + 44}" class="area">${esc(money(curve.total))} by ${dayText(pl.last, false)}</text>` + (day !== null ? `<text x="8" y="${body + 62}" class="num">${esc(money(curve.at(day)))} by ${dayText(day, false)} (${Math.round(curve.at(day) / curve.total * 100)}%)</text>` : ""));
   }
