@@ -16,7 +16,7 @@ import { canPlaceForReal, placeForReal } from "./xr.js";
 import { chart as ganttChart, toXER, toCSV, ROW as GANTT_ROW, HEAD as GANTT_HEAD } from "./gantt.js";
 import { RATE_LIST, LIBRARY, REVISION, copiedFrom } from "./rates.js";
 import { isEstimateProject, projectToSprout } from "./estimate-import.js";
-import { estimateOf, workOf, riskMatrix, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
+import { estimateOf, workOf, riskMatrix, totalRange, restsOn, costSpread, byPackage, componentCost, quantityOf as quantityOfPart, money, quantityText, estimateCSV, estimateSprout } from "./estimate.js";
 import { svgOutlines, dxfOutlines, outlinesToSprout, readMesh } from "./imports.js";
 import { createEditor } from "./editor.js";
 import { Viewport, FINISHES, LIGHTS, BACKDROPS, MOVES, paintBackdrop } from "./view.js";
@@ -790,6 +790,8 @@ function estimatePanel() {
   estimated = estimateOf(model); const e = estimated, c = e.currency;
   if ($("#estimate").hidden) return;
   $("#costTotal").textContent = money(e.total, c);
+  { const rg = totalRange(e), hours = e.rows.filter(r => r.labour).reduce((t, r) => t + r.quantity, 0);
+    $("#costRange").innerHTML = (rg.high > rg.low + 0.5 ? `every line at its low ${esc(money(rg.low, c))}, at its high ${esc(money(rg.high, c))}` : "") + (hours ? `${rg.high > rg.low + 0.5 ? " · " : ""}${Math.round(hours).toLocaleString("en-US")} person-hours of crew time` : ""); }
   // the total as a spread, where rates or allowances are ranges: P50, P80, the contingency between, what moves it most
   // the spread: at once for a small estimate, in the worker for a large one (the panel fills in when it is back)
   let sp;
@@ -810,13 +812,32 @@ function estimatePanel() {
   if (sp) { const top = sp.swings.slice(0, 5), widest = Math.max(1, ...top.map(w => w.swing));
     $("#costSpread").innerHTML = `<div class="pp"><span>P50 <b>${esc(money(sp.p50, c))}</b></span><span>P80 <b>${esc(money(sp.p80, c))}</b></span></div><p class="muted">Contingency ${esc(money(sp.contingency, c))} (${Math.round(sp.contingency / sp.p50 * 100)}%) takes it from a 50% to an 80% chance of staying within budget. Eight runs in ten land between ${esc(money(sp.p10, c))} and ${esc(money(sp.p90, c))}. ${sp.ranged} of the numbers are ranges and ${sp.risks.length} risk${sp.risks.length === 1 ? "" : "s"} may fire; the rest count as fixed.</p>${sp.joint ? `<p class="muted joint">Time and cost from the same ${sp.joint ? "5,000" : ""} runs: crews paid for the days each run took, each risk firing once for both. They move together (correlation ${sp.joint.together.toFixed(2)}); ${Math.round(sp.joint.both80 * 100)}% of runs finish by the P80 date (${esc(dayText(sp.finishP80))}) <i>and</i> within the P80 cost.</p>` : ""}` +
       (sp.risks.length ? `<h5>Risks and opportunities</h5>` + sp.risks.map(r => `<div class="riskrow"><b>${esc(r.name)}</b> <span class="muted">${Math.round(r.chance * 100)}% · ${r.saves ? "saves" : "costs"} ${esc(money(r.low, c))}${r.high > r.low ? "–" + esc(money(r.high, c)) : ""}${r.days[1] ? ` · ${r.days[0]}${r.days[1] > r.days[0] ? "–" + r.days[1] : ""} days${r.on ? " on " + esc(r.on) : ""}` : ""} · worth ${esc(money(Math.abs(r.expected), c))} on average</span></div>`).join("") : "") + (top.length ? "<h5>What moves it most</h5>" : "") + top.map(w => `<div class="swing"><span>${esc(w.name)}</span><i style="margin-left:${((w.low - Math.min(...top.map(t => t.low))) / widest * 50).toFixed(1)}%;width:${(w.swing / widest * 50).toFixed(1)}%"></i><small>${esc(money(w.low, c))} to ${esc(money(w.high, c))}</small></div>`).join(""); }
+  // E4: the contingency the model carries, against what the spread says it needs (P80 less the likely total)
+  const cont = e.lines.find(l => l.kind === "markup" && /contingency/i.test(l.what || l.name || ""));
+  if (sp && cont) $("#costSpread").insertAdjacentHTML("beforeend", `<p class="muted small">The model carries ${esc(money(cont.amount, c))} of contingency (${cont.percent}%); the spread says ${esc(money(Math.max(0, sp.p80 - (e.total - cont.amount)), c))} would make an 80% chance of staying within budget${sp.p80 > e.total ? `: ${esc(money(sp.p80 - e.total, c))} short` : ", so it is enough"}.</p>`);
+  // E10: what if a risk or a driver were taken away (mitigated to nothing, or simply not so): the spread again without it
+  const toggles = [...(e.risks || []).map(r => ["risk", r.name, r.what]), ...(e.drivers || []).map(d => ["driver", d.name || d.what, d.what])];
+  estimatePanel.off = estimatePanel.off || new Set();
+  if (sp && toggles.length) {
+    const off = estimatePanel.off, w = off.size ? costSpread({ ...e, risks: (e.risks || []).filter(r => !off.has(r.name)), drivers: (e.drivers || []).filter(d => !off.has(d.name || d.what)) }) : null;
+    $("#costSpread").insertAdjacentHTML("beforeend", `<h5>What if</h5><div class="whatif">${toggles.map(([k, n, what]) => `<label><input type="checkbox" data-off="${esc(n)}"${off.has(n) ? "" : " checked"}> ${esc(what)} <small>${k}</small></label>`).join("")}</div>` +
+      (w ? `<p class="whatifres">Without ${[...off].map(esc).join(", ")}: P50 <b>${esc(money(w.p50, c))}</b>, P80 <b>${esc(money(w.p80, c))}</b> (${w.p80 < sp.p80 ? "−" : "+"}${esc(money(Math.abs(sp.p80 - w.p80), c))} at P80)</p>` : `<p class="muted small">Untick a risk or driver to see the spread without it.</p>`));
+  }
+  // E6: the money month by month, from the schedule: each package's cost spread over its working days
+  if (sched && $("#costMonths")) {
+    const pc = packageCosts(), byMonth = new Map();
+    for (const p of sched.rows) { const v = pc.get(p.name); if (!v) continue; const days = []; for (let d = p.start; d <= p.finish; d++) { const w = (d + 4) % 7; if (w >= 1 && w <= 5) days.push(d); } if (!days.length) days.push(p.start); for (const d of days) { const k = new Date(d * 864e5).toISOString().slice(0, 7); byMonth.set(k, (byMonth.get(k) || 0) + v / days.length); } }
+    const months = [...byMonth].sort((a, b) => a[0] < b[0] ? -1 : 1), top = Math.max(1, ...months.map(m => m[1])); let run = 0;
+    $("#costMonths").innerHTML = months.length > 1 ? `<h5>Month by month</h5>` + months.map(([k, v]) => { run += v; return `<div class="mrow2"><span>${new Date(k + "-01T00:00Z").toLocaleDateString("en-CA", { month: "short", year: "numeric", timeZone: "UTC" })}</span><i style="width:${(v / top * 60).toFixed(1)}%"></i><b>${esc(money(v, c))}</b><small>${esc(money(run, c))}</small></div>`; }).join("") : "";
+  }
   // the risk register: every risk with its owner and status, on a probability-impact matrix, before (ring) and as it
   // stands now (dot), so the effect of each mitigation is plain
   const reg = (e.risks || []).length ? riskMatrix(e, sched ? sched.days : 0) : [];
   $("#costRisks").innerHTML = reg.length ? `<h5>Risk register</h5>` + riskMatrixSVG(reg) + reg.map(r => `<div class="regrow ${r.level}" data-line="${r.line || 0}"><b>${esc(r.what)}</b> <span class="lvl">${r.status === "closed" ? "closed" : r.level}</span><br><span class="muted">${r.owner ? esc(r.owner) + " · " : "no owner · "}${esc(r.status)} · ${Math.round(r.before * 100)}%${r.mitigation ? ` → ${Math.round(r.chance * 100)}% once ${esc(r.mitigation.action)}${r.mitigation.spend ? ` (${esc(money(r.mitigation.spend, c))})` : ""}` : ", no mitigation yet"}</span></div>`).join("") : "";
   // against the baseline: what was kept as the budget, line by line
   const base = store.get("pide.baseline." + doc.id, null), moved = (now, was) => { const d = now - was; return Math.abs(d) < 0.5 ? "" : `<em class="${d > 0 ? "up" : "down"}">${d > 0 ? "+" : "−"}${esc(money(Math.abs(d), c))}</em>`; };
-  $("#costBase").innerHTML = base ? `against the baseline of ${esc(base.when)}: ${moved(e.total, base.total) || "no change"} <button id="costRebase" class="txt">Keep this instead</button> <button id="costUnbase" class="txt">Drop it</button>` : `<button id="costRebase" class="txt">Keep this as the baseline</button>`;
+  const movers = base && base.rows ? e.rows.map(r => [r.name, r.amount - (base.rows[r.name] || 0)]).filter(([, d]) => Math.abs(d) >= 0.5).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 3) : [];
+  $("#costBase").innerHTML = base ? `against the baseline of ${esc(base.when)}: ${moved(e.total, base.total) || "no change"}${movers.length ? ` <span class="movers">most moved: ${movers.map(([n, d]) => `${esc(n)} ${d > 0 ? "+" : "−"}${esc(money(Math.abs(d), c))}`).join(", ")}</span>` : ""} <button id="costRebase" class="txt">Keep this instead</button> <button id="costUnbase" class="txt">Drop it</button>` : `<button id="costRebase" class="txt">Keep this as the baseline</button>`;
   // by part (the bill), by package or by work area (when the model has a schedule)
   const groups = byPackage(model), view = groups ? estimatePanel.by || "part" : "part";
   $("#costBy").hidden = !groups; for (const b of $("#costBy").children) b.classList.toggle("on", b.dataset.by === view);
@@ -889,11 +910,12 @@ $("#costBase").onclick = e => {
 $("#costLibrary").onclick = e => { if (e.target.id === "costCopyRates") copyRates(libraryState().live); const u = e.target.closest("[data-update]"); if (u) updateRate(u.dataset.update); };
 $("#costBy").onclick = e => { const b = e.target.closest("[data-by]"); if (b) { estimatePanel.by = b.dataset.by; estimatePanel(); } };
 $("#costTotal").addEventListener("click", () => { const t = $("#costTotal").textContent; navigator.clipboard.writeText(t).then(() => toast(`Copied ${t}`), () => {}); });
+$("#costSpread").addEventListener("change", e => { const b = e.target.closest("[data-off]"); if (!b) return; const off = estimatePanel.off || (estimatePanel.off = new Set()); b.checked ? off.delete(b.dataset.off) : off.add(b.dataset.off); estimatePanel(); });
 $("#costRisks").onclick = e => { const r = e.target.closest("[data-line]"); if (r && +r.dataset.line) editor.goLine(+r.dataset.line); };
 $("#costRows").onclick = e => { const r = e.target.closest("[data-line]"); if (r) editor.goLine(+r.dataset.line); };
 $("#ganttGPU").onclick = () => gpuRuns(100000);
 if (!navigator.gpu) { $("#ganttGPU").title = "100,000 runs need WebGPU, which this browser doesn't have: the forecast uses the CPU's 5,000"; $("#ganttGPU").classList.add("dim"); }
-$("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated)], { type: "text/csv" }), `${fileBase()}${revSuffix()}-estimate.csv`); toast("Estimate saved as a CSV"); };
+$("#costCSV").onclick = () => { save(new Blob([estimateCSV(estimated, byPackage(model))], { type: "text/csv" }), `${fileBase()}${revSuffix()}-estimate.csv`); toast("Estimate saved as a CSV"); };
 $("#costSprout").onclick = () => { save(new Blob([revLine() + estimateSprout(estimated, model.assembly ? model.assembly.name : doc.title)], { type: "text/plain" }), `${fileBase()}${revSuffix()}-estimate.sp`); toast("Estimate saved as Sprout"); };
 
 // a package line with a new start and finish, or null when its dates are not written as dates there (given by a name,
@@ -2511,6 +2533,8 @@ function inspect(expr, push = true) {
   if (row) { facts.push(["dates", `${dayText(row.start)} to ${dayText(row.finish)}${row.computed ? " (worked out by CPM)" : ""}`], ["length", `${row.days} working days`], ["total float", `${row.slack} working days${row.critical ? ", critical" : ""}`], ["free float", `${row.free} working days`]); const w = workOf(model, row); if (w) facts.push(["work", `${money(w.likely, (model.estimate && model.estimate.currency) || "")}${w.labour ? ` (${Math.round(w.hours)} person-hours)` : ""}`]); }
   const comp = model && model.assembly && bare && model.assembly.comps.find(c => (c.code || c.name) === bare);
   if (comp) { const p = model.parts[model.partOf.get(comp.part)]; facts.push(["part", p ? p.name : "?"], ["volume", p ? Math.round(p.volume).toLocaleString("en-US") + " mm³" : "?"]); const c2 = componentCost(model, comp); if (c2 !== null) facts.push(["costs", money(c2, (model.estimate && model.estimate.currency) || "")]); }
+  const partHere = model && bare && model.parts.find(p => partCodeName(p) === bare);
+  if (partHere && partHere.price && model.assembly) { const copies = model.assembly.comps.filter(c => model.partOf.get(c.part) === partHere.index), one = componentCost(model, copies[0] || { part: null }); if (copies.length && one !== null) facts.push(["installed", `${copies.length} × ${money(one, (model.estimate && model.estimate.currency) || "")} = ${money(one * copies.length, (model.estimate && model.estimate.currency) || "")}`]); }
   const risk = model && model.estimate && bare && model.estimate.risks.find(k => k.name === bare);
   if (risk) facts.push(["standing", `${risk.status}, ${Math.round(risk.chance * 100)}% now${risk.mitigation ? `, ${Math.round(risk.before.chance * 100)}% before ${risk.mitigation.action}` : ""}`], ["owner", risk.owner || "nobody yet"]);
   $("#inspBody").innerHTML = (r.error ? `<p class="bad">${esc(r.error)}</p>` : `<pre>${esc(r.text)}</pre><button class="txt" id="inspCopy" title="Copy the value as text">Copy</button><p class="muted">${esc(r.kind)}${defs.length ? ` · defined on <a href="#" data-line="${defs[0]}">line ${defs[0]}</a>` : ""}</p>`) +

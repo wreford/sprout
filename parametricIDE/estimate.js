@@ -54,7 +54,7 @@ export function estimateOf(model) {
     const amount = l.kind === "allowance" ? l.amount : running * l.percent / 100;
     lines.push({ ...l, amount, on: running }); running += amount;
   }
-  return { drivers: (model.estimate && model.estimate.drivers) || [], risks: (model.estimate && model.estimate.risks) || [], currency: (model.estimate && model.estimate.currency) || "", rows: rows.sort((a, b) => b.amount - a.amount), unpriced, drawn, lines, total: running, priced: rows.length };
+  return { crewRates: (model.estimate && model.estimate.crewRates) || {}, drivers: (model.estimate && model.estimate.drivers) || [], risks: (model.estimate && model.estimate.risks) || [], currency: (model.estimate && model.estimate.currency) || "", rows: rows.sort((a, b) => b.amount - a.amount), unpriced, drawn, lines, total: running, priced: rows.length };
 }
 // the drawn work grouped by what installs it: each package's priced components (and the work areas the packages are
 // in); what no package installs is listed apart, so the groups still add up to the drawn work
@@ -80,14 +80,25 @@ const amountOf = q => q >= 100 ? Math.round(q).toLocaleString("en-US") : q >= 10
 export const quantityText = (q, unit) => unit === "piece" ? `${Math.round(q)} piece${Math.round(q) === 1 ? "" : "s"}` : `${amountOf(q)} ${unit}`;
 
 // the estimate as a CSV (for a spreadsheet) and as Sprout (the model's own language: one record per line)
-export function estimateCSV(e) {
-  const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v), L = [["Item", "Count", "Quantity", "Unit", "Rate", "Amount"].join(",")];
-  for (const r of e.rows) L.push([r.name, r.count, r.quantity.toFixed(3), r.unit, r.rate, r.amount.toFixed(2)].map(q).join(","));
+export function estimateCSV(e, groups = null) {
+  const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v), L = [["Item", "Count", "Quantity", "Unit", "Rate", "Amount", "Low", "High", "Share of total", "Source"].join(",")];
+  for (const r of e.rows) L.push([r.name, r.count, r.quantity.toFixed(3), r.unit, r.rate, r.amount.toFixed(2), (r.quantity * r.low).toFixed(2), (r.quantity * r.high).toFixed(2), e.total ? (r.amount / e.total * 100).toFixed(2) + "%" : "", r.source || ""].map(q).join(","));
   for (const u of e.unpriced) L.push([u.name, u.count, "", "", "not priced", ""].map(q).join(","));
   L.push(["Drawn work", "", "", "", "", e.drawn.toFixed(2)].join(","));
   for (const l of e.lines) L.push([l.what, "", "", l.kind === "markup" ? "%" : "", l.kind === "markup" ? l.percent : "", l.amount.toFixed(2)].map(q).join(","));
   L.push(["Total", "", "", "", "", e.total.toFixed(2)].join(","));
+  if (groups && groups.packages && groups.packages.length) {
+    L.push("", ["Package", "Area", "", "", "", "Amount"].join(","));
+    for (const p of groups.packages) L.push([p.name, p.area, "", "", "", p.amount.toFixed(2)].map(q).join(","));
+    if (groups.rest) L.push(["installed by no package", "", "", "", "", groups.rest.toFixed(2)].map(q).join(","));
+  }
   return L.join("\n") + "\n";
+}
+// E2: the total if every line came in at its low, or at its high (markups on top): the widest it can be, before the
+// odds of everything going one way at once (the spread's P10 to P90) are weighed
+export function totalRange(e) {
+  const at = pick => totalWith(e, (kind, i, x) => kind === "row" ? x[pick] : (x[pick] ?? x.amount), () => 1, l => l[pick] ?? l.percent);
+  return { low: at("low"), high: at("high") };
 }
 export function estimateSprout(e, title) {
   const n = v => String(Math.round(v * 1000) / 1000), s = JSON.stringify;
@@ -96,6 +107,9 @@ export function estimateSprout(e, title) {
   L.push("]", `not-priced : [${e.unpriced.map(u => s(u.name)).join(", ")}]`, `drawn-work : ${n(e.drawn)}`);
   for (const l of e.lines) L.push(`${l.name} : ${n(l.amount)}   -- ${l.what}${l.kind === "markup" ? `, ${l.percent}%` : ""}`);
   L.push(`total : ${n(e.total)}`);
+  const crews = e.crewRates ? Object.entries(e.crewRates) : [];
+  if (crews.length) L.push("", "-- the crews' hourly rates", ...crews.map(([c, r]) => `${r.name} : crew-rate [${s(c)}, ${n(r.rate)}${r.low < r.rate ? `, low : ${n(r.low)}` : ""}${r.high > r.rate ? `, high : ${n(r.high)}` : ""}${r.source ? `, source : ${s(r.source)}` : ""}]`));
+  if ((e.risks || []).length) L.push("", "-- the risk register: what each could cost, its chance as it stands, its owner and status", "risks : [", ...e.risks.map((r, i) => `  [risk : ${s(r.what)}, chance : ${n(r.chance)}, cost : [${r.cost.map(n).join(", ")}], days : [${(r.days || [0, 0]).map(n).join(", ")}]${r.owner ? `, owner : ${s(r.owner)}` : ""}, status : ${s(r.status || "open")}${r.mitigation ? `, mitigation : ${s(r.mitigation.action)}` : ""}]${i < e.risks.length - 1 ? "," : ""}`), "]");
   return L.join("\n") + "\n";
 }
 

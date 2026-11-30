@@ -176,3 +176,16 @@ X9. New Part can be turned as it is placed.
 X10. Undo and Redo for everything the commands do (the PropertyManager, drawing and moving in the view, Duplicate,
      library parts, viewpoints, anchoring, approving clashes, split and join): Ctrl+Z and Ctrl+Shift+Z outside the
      code, and in the code menu. A cancelled command leaves no step.
+
+### Estimating
+E1. The estimate's CSV has each line's low, high, share of the total and source.
+E2. Under the total: what it would be with every line at its low, and at its high (markups on top).
+E3. The crew time in the estimate, in person-hours, beside the total.
+E4. The model's own contingency against what the spread says it needs for an 80% chance, and how far short it is.
+E5. The Inspector gives a part's installed cost: its copies × the cost of one.
+E6. Month by month: with a schedule, each package's cost spread over its working days, monthly and running total.
+E7. The Sprout export carries the crews' rates and the risk register (chance as it stands, owner, status, mitigation).
+E8. Against the baseline, the three lines that moved most, and by how much.
+E9. The CSV ends with the subtotal of each package (and what no package installs) when there is a schedule.
+E10. What if: each risk and driver has a tick; untick one and the spread is worked again without it, P50 and P80 and
+     how much the P80 moves (on the test model, the rain risk is worth $17,863 at P80).
