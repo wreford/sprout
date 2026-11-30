@@ -189,7 +189,7 @@ per-cubic-metre : [cost | [rate : cost, unit : "m³"]]
 per-square-metre : [cost thickness : false | [rate : cost, unit : "m²", thickness : thickness]]
 per-metre : [cost | [rate : cost, unit : "m"]]
 per-kilogram : [cost density : 7850 | [rate : cost, unit : "kg", density : density]]
-per-piece : [cost | [rate : cost, unit : "piece"]]
+per-piece : [cost count : 1 | [rate : cost, unit : "piece", count : count]]   -- count: pieces in one part (52 panels drawn as one)
 allowance : [what amount | [allowance : what, amount : amount]]
 markup : [what percent | [markup : what, percent : percent]]
 currency : [symbol | [currency : symbol]]
@@ -471,9 +471,9 @@ export function buildSprout(src, api0) {
       if ((fname === "kind" || fname === "tag") && typeof v === "string") { P[fname] = v; P.saysLine = P.saysLine || fline; continue; }
       if (fname === "spec" && !field(v, "feature") && plain(v)) { P.spec = plain(v); P.saysLine = P.saysLine || fline; continue; }
       if (fname === "price" || (field(v, "rate") !== undefined && field(v, "unit") !== undefined)) {
-        const rate = field(v, "rate"), unit = field(v, "unit"), density = field(v, "density"), thick = field(v, "thickness");
+        const rate = field(v, "rate"), unit = field(v, "unit"), density = field(v, "density"), thick = field(v, "thickness"), count = field(v, "count");
         if (typeof rate !== "number" || typeof unit !== "string") throw Object.assign(new Error("a price is a rate and what it is per: price : per-cubic-metre 180"), { line: fline });
-        P.price = { rate, unit, density: typeof density === "number" ? density : null, thickness: typeof thick === "number" && thick > 0 ? thick : null, line: fline, name: fname }; continue;
+        P.price = { rate, unit, density: typeof density === "number" ? density : null, thickness: typeof thick === "number" && thick > 0 ? thick : null, count: typeof count === "number" && count > 0 ? count : 1, line: fline, name: fname }; continue;
       }
       api.setLine(fline);
       // a field holds a feature, a list of them (made in a loop), or something else (a number, a helper, false)

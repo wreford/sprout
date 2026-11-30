@@ -784,7 +784,7 @@ panel : [number |
 ]
 solar-panels : part "Solar Panels"
   colour : #1c2b4a
-  price : per-cubic-metre (panel-cost / (panel-length * 40 * panel-width / 1000000000))   -- by volume, over one panel's: each panel
+  price : per-piece [panel-cost, count : panel-rows * panel-columns]
   kind : "solar array"
   spec : [panels : panel-rows * panel-columns, peak-kilowatts : solar-peak]
   panels : range (panel-rows * panel-columns) collect [number | panel number]
@@ -836,7 +836,7 @@ crown : part "Crown"
 -- ===== a small heat pump for each home, on the cold side, and a tank that keeps the roof's rain for the garden
 heat-pumps : part "Heat Pumps"
   colour : #d9dcdf
-  price : per-cubic-metre (heat-pump-cost / (900 * 800 * 370 / 1000000000))   -- by volume, over one unit's: each unit
+  price : per-piece [heat-pump-cost, count : 4]   -- one unit for each home
   kind : "heat pump"
   spec : [units : 4, kilowatts-each : 4]
   units : small-window-places collect [west | block [[west, -150, -450], [west + 900, 650, -80]]]

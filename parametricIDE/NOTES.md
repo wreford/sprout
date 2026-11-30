@@ -113,7 +113,8 @@ the vocabulary's `direction`, `span` and `angle`; components carry their part's 
   flat sheet the volume over its thinnest side, for anything else half the surface (about 13% over for four walls in
   one part, from their tops), or exactly the volume over a thickness given: `per-square-metre [85, thickness : 400]`.
   Known limits, found by pricing the examples: per-kilogram counts solid steel where sections are drawn as boxes
-  (give the density of the section instead, as the rack does); per-piece counts placements, not bodies; per-metre
+  (give the density of the section instead, as the rack does); per-piece counts placements, times its count
+  (`per-piece [520, count : 52]` for 52 panels drawn as one part); per-metre
   is the longest side, so a bent pipe is under-measured. The fourplex (£776,599, about £3,560 a square metre of
   floor) and the rack ($104,307) are priced with illustrative rates. `allowance` and `markup` at the top level, in
   the order written; `currency "£"`. A part with no price is named as not priced and left out, never counted as free.

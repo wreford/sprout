@@ -769,6 +769,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await page.fill('#costMissing form input[name=rate]', '45'); await page.selectOption('#costMissing form select', 'per-piece'); await page.click('#costMissing form button'); await page.waitForTimeout(500);
   const priced = await page.evaluate(() => { const out = { line: PIDE.code.split("\n")[4], total: PIDE.estimate.total, left: PIDE.estimate.unpriced.length }; PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return out; });
   ok(priced.line === "  price : per-piece 45" && priced.total === 477 && priced.left === 0 && !groupsShown, `pricing from the Estimate panel writes "${priced.line.trim()}" into the lamp, and the total becomes ${priced.total}; with no schedule there is no by-package choice`);
+  // pieces drawn as one part: per-piece with a count, times how many times the part is placed
+  const pieces = await page.evaluate(async () => {
+    PIDE.setCode('panels : part "Panels"\n  body : extrude [rect [1000, 1700], 40]\n  price : per-piece [520, count : 13]\nroof : assembly "Roof"\n  east : add panels\n  west : add panels\n');
+    await new Promise(r => setTimeout(r, 400)); PIDE.toggleEstimate(true); const r = PIDE.estimate.rows[0], said = document.querySelector("#costRows small").textContent; PIDE.toggleEstimate(false); localStorage.removeItem("pide.code.blank"); return { q: r.quantity, amount: r.amount, said };
+  });
+  ok(pieces.q === 26 && pieces.amount === 13520 && /^26 pieces at/.test(pieces.said), `per-piece with a count: 13 panels in a part placed twice are ${pieces.q} pieces, ${pieces.amount}`);
   // estimating: each priced part measured off the model, allowances and markups in the order written, and what is not
   // priced named, never counted as free
   const costed = await page.evaluate(async () => {
