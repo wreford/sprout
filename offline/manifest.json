@@ -1,6 +1,6 @@
 {
- "built": "2026-11-30T15:08:03.479Z",
- "bundleHash": "7a736c58f6cd1684",
+ "built": "2026-11-30T15:17:03.268Z",
+ "bundleHash": "28c85bb2a34695d5",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -14,13 +14,13 @@
   "parametricIDE/gantt.js",
   "parametricIDE/gis.js",
   "parametricIDE/git.js",
-  "parametricIDE/gpu-fmc.js",
   "parametricIDE/icons.js",
   "parametricIDE/imports.js",
   "parametricIDE/models.js",
   "parametricIDE/outside.js",
   "parametricIDE/parts-library.js",
   "parametricIDE/plan-core.js",
+  "parametricIDE/plan-net.js",
   "parametricIDE/plan-smart.js",
   "parametricIDE/plan.js",
   "parametricIDE/qr.js",
@@ -647,7 +647,7 @@
   },
   {
    "path": "offline/site.js",
-   "size": 13622
+   "size": 14329
   },
   {
    "path": "parametricIDE/accountability.js",
@@ -655,7 +655,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 428703
+   "size": 427414
   },
   {
    "path": "parametricIDE/bim.js",
@@ -702,10 +702,6 @@
    "size": 1395
   },
   {
-   "path": "parametricIDE/gpu-fmc.js",
-   "size": 8956
-  },
-  {
    "path": "parametricIDE/icon.svg",
    "size": 636
   },
@@ -719,7 +715,7 @@
   },
   {
    "path": "parametricIDE/index.html",
-   "size": 32853
+   "size": 32748
   },
   {
    "path": "parametricIDE/layers.html",
@@ -746,12 +742,16 @@
    "size": 23123
   },
   {
+   "path": "parametricIDE/plan-net.js",
+   "size": 4719
+  },
+  {
    "path": "parametricIDE/plan-smart.js",
    "size": 6589
   },
   {
    "path": "parametricIDE/plan.css",
-   "size": 26052
+   "size": 26226
   },
   {
    "path": "parametricIDE/plan.html",
@@ -759,7 +759,7 @@
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 127459
+   "size": 135155
   },
   {
    "path": "parametricIDE/qr.js",
@@ -985,6 +985,7 @@
  "offline": [
   "offline/site.js",
   "offline/shim.js",
+  "offline/relay.py",
   "offline/xtrud.js",
   "offline/plan.js",
   "offline/kernel-wasm.js",

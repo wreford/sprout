@@ -215,3 +215,5 @@ p.note{background:#fff;border-radius:10px;padding:8px 10px;margin:4px 0;font-siz
 .card .flag{position:static;display:inline-block;margin:2px 4px 0 0;vertical-align:middle}.card .flag.appr{position:static}
 .gauge text{font-size:12px}
 .welcome .bigcode{font:800 52px var(--head);letter-spacing:.18em;margin:4px 0}
+.netmode{font:700 11px var(--sans);text-transform:uppercase;letter-spacing:.06em;background:#eef4fc;color:#1f5fb0;border-radius:999px;padding:3px 8px}
+.small{font-size:13px}

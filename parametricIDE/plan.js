@@ -8,6 +8,7 @@
 import { pack, unpack, cpm, calendar, sessionActs, dayShort, dayISO, chances, bestBuy, crewLoad, autoPull } from "./plan-core.js";
 import { variance, nearCritical, openEnds, overLimit, makeReady, weekWork, freeFloat, takt, ics, histogram } from "./plan-smart.js";
 import { qrSVG } from "./qr.js";
+import { NTFY, relayHere, mailbox, topicId, hostSignals, phoneSignals } from "./plan-net.js";
 
 const DEMO = {"v":1,"title":"Demo: a warehouse","doc":"demo","made":"2026-11-30","start":20909,"week":5,"holidays":[21000,21032,21067,21102],"acts":[{"n":"excavate","a":"Area A","d":8,"f":6,"s":12,"c":"concrete crew","k":6,"l":[["permit-ok","FS",0]],"m":false,"due":null,"es":20910,"ef":20921,"nb":null,"done":false},{"n":"slab-pour","a":"Area A","d":10,"f":8,"s":14,"c":"concrete crew","k":8,"l":[["excavate","FS",0]],"m":false,"due":null,"es":20922,"ef":20935,"nb":null,"done":false},{"n":"cure","a":"Area A","d":7,"f":null,"s":null,"c":"","k":1,"l":[["slab-pour","FS",0]],"m":false,"due":null,"es":20936,"ef":20944,"nb":null,"done":false},{"n":"erect-steel","a":"Area A","d":15,"f":12,"s":22,"c":"ironworkers","k":6,"l":[["cure","FS",0],["steel-delivered","FS",0]],"m":false,"due":null,"es":20949,"ef":20969,"nb":null,"done":false},{"n":"rafters-up","a":"Area A","d":8,"f":7,"s":12,"c":"ironworkers","k":4,"l":[["erect-steel","SS",5]],"m":false,"due":null,"es":20956,"ef":20965,"nb":null,"done":false},{"n":"walls-on","a":"Area B","d":12,"f":10,"s":16,"c":"cladders","k":6,"l":[["rafters-up","FS",0]],"m":false,"due":null,"es":20966,"ef":20983,"nb":null,"done":false},{"n":"roof-on","a":"Area B","d":10,"f":8,"s":15,"c":"cladders","k":4,"l":[["rafters-up","FS",0]],"m":false,"due":null,"es":20966,"ef":20979,"nb":null,"done":false},{"n":"doors-in","a":"Area B","d":4,"f":null,"s":null,"c":"cladders","k":2,"l":[["walls-on","FS",0]],"m":false,"due":null,"es":20984,"ef":20987,"nb":null,"done":false},{"n":"dried-in","a":"Area B","d":0,"f":null,"s":null,"c":"","k":1,"l":[["roof-on","FS",0],["walls-on","FS",0]],"m":true,"due":21091,"es":20984,"ef":20984,"nb":null,"done":false},{"n":"handover","a":"Area B","d":0,"f":null,"s":null,"c":"","k":1,"l":[["doors-in","FS",0],["dried-in","FS",0]],"m":true,"due":21120,"es":20990,"ef":20990,"nb":null,"done":false}],"gates":[{"n":"permit-ok","what":"building permit","by":20909,"passed":true,"kind":"permit"},{"n":"steel-delivered","what":"structural steel on site","by":20948,"passed":false,"kind":"procurement"}],"code":null,"crews":{"concrete crew":{"rate":92,"limit":8},"ironworkers":{"rate":110,"limit":6},"cladders":{"rate":88,"limit":6}}};
 const $ = s => document.querySelector(s), app = $("#app");
@@ -63,7 +64,7 @@ function announce(text) { if (!prefs.voice || !("speechSynthesis" in window)) re
 function confetti() { if (!bold("confetti")) return; const n = 120, box = document.createElement("div"); box.className = "confetti"; for (let i = 0; i < n; i++) { const p = document.createElement("i"); p.style.left = Math.random() * 100 + "vw"; p.style.background = COLOURS[i % COLOURS.length]; p.style.animationDelay = Math.random() * 0.6 + "s"; p.style.transform = `rotate(${Math.random() * 360}deg)`; box.appendChild(p); } document.body.appendChild(box); setTimeout(() => box.remove(), 3600); }
 
 // ===================================================================== the host
-let H = null, bc = null, replies = null, invite = null, inviting = false, find = "", replay = null, mc = null, mcKey = "", sel = null, lastSent = "", advancing = null;
+let H = null, bc = null, replies = null, invite = null, net = { mode: "manual" }, relayPeers = new Set(), inviting = false, find = "", replay = null, mc = null, mcKey = "", sel = null, lastSent = "", advancing = null;
 const rtc = new Map();
 const newCode = () => Array.from({ length: 4 }, () => "BCDFGHJKLMNPQRSTVWXZ"[Math.floor(Math.random() * 20)]).join("");
 const crewOf = a => a.c || GC;
@@ -80,13 +81,31 @@ let saveT; function save(now) { clearTimeout(saveT); const go = () => { store.se
 function hostBoot() {
   document.title = `${H.title || H.packet.title} · TaskIAP Planning Room ${H.code}`; document.body.classList.toggle("dark", prefs.dark);
   bc = new BroadcastChannel("taskiap-plan-" + H.code);
-  bc.onmessage = e => { const m = e.data; if (m && m.to === "host") hostGot(m); };
+  bc.onmessage = e => { const m = e.data; if (m && m.to === "host") hostGot(m, "this computer"); };
   replies = new BroadcastChannel("taskiap-replies"); replies.onmessage = e => useReply(String(e.data || ""));
-  renderHost(); broadcast(); addEventListener("resize", () => renderHost());
+  renderHost(); broadcast(); addEventListener("resize", () => renderHost()); connectNet();
   let rang = false;
   setInterval(() => { const el = $(".timer"); if (H.timer) { const left = H.timer - Date.now(); if (el) { el.textContent = mmss(left); el.classList.toggle("low", left <= 30000); } if (left <= 0 && !rang) { rang = true; chime(true); announce("Time's up."); } } else { rang = false; if (el) el.textContent = ""; }
     const ag = $(".elapsed"); if (ag && !H.paused) ag.textContent = mmss((H.roundTimes[H.round] || 0) + Date.now() - H.roundStart); }, 500);
 }
+// the ways in, set up as the room opens: the relay on this network if this page is served by it, else the internet
+// mailbox (ntfy.sh, unless switched off), and always this browser and the manual invite
+async function connectNet() {
+  H.topic = H.topic || topicId(); save();
+  const relay = await relayHere(), base = relay ? location.origin + "/relay" : prefs.quick !== false ? NTFY : null;
+  net = relay ? { mode: "lan", base, ips: relay.ips, port: relay.port } : base ? { mode: "internet", base } : { mode: "manual" };
+  if (base) {
+    hostSignals(base, H.topic, { every: relay ? 400 : 1000, onChannel: (pid, dc, pc) => { const x = { pc, dc, pid, via: relay ? "Wi-Fi" : "internet" }; rtc.set("q:" + pid, x);
+      dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } hostGot(m, x.via); }; dc.onopen = () => { lastSent = ""; broadcast(); }; dc.onclose = () => rtc.delete("q:" + pid); } });
+    // on the network, phones that can't connect directly send and hear through the relay itself
+    if (relay) mailbox(base, H.topic + "-up", msgs => { for (const raw of msgs) { let m; try { m = JSON.parse(raw); } catch (e) { continue; } if (m.pid) { relayPeers.add(m.pid); if (m.t === "hello") lastSent = ""; hostGot(m, "Wi-Fi relay"); } } }, { every: 300 });
+  }
+  renderHost();
+}
+const relayPost = m => { if (net.mode === "lan" && relayPeers.size) fetch(`${net.base}/${H.topic}-down`, { method: "POST", body: JSON.stringify(m) }).catch(() => {}); };
+// the link a phone's camera opens to join: on this network, through the internet, or none (the manual invite)
+function joinLink() { if (net.mode === "lan" && net.ips && net.ips.length) return `http://${net.ips[0]}:${net.port}${location.pathname}#q=${H.code}.${H.topic}&via=lan`; if (net.mode === "internet") return `${base()}#q=${H.code}.${H.topic}`; return null; }
+const joinSay = () => net.mode === "lan" ? "Phones on this Wi-Fi: scan to join." : net.mode === "internet" ? "Scan to join from any phone with internet." : "Invite a phone, or open one on this computer.";
 // the plan as it stands: the packet with what the room changed laid over it, worked out
 const actsNow = () => sessionActs(H.packet, replay ? { acts: replay.acts } : H);
 const calNow = () => calendar(H.packet.week, H.packet.holidays);
@@ -100,7 +119,7 @@ function approver(owner, amount) { const by = new Map((H.packet.authorities || [
 function addedCost(a) { const s = H.acts[a.n] || {}, rate = (H.packet.crews || {})[a.c] && H.packet.crews[a.c].rate; if (!rate || s.crewSize == null || !a.k) return 0; return Math.max(0, (s.crewSize * (s.days ?? a.d) - a.k * a.d) * 8 * rate); }
 // the schedule a phone needs, sent once (and again only when it changes, as when a due date moves)
 const phonePacket = () => { const p = H.packet; return { acts: p.acts.map(a => ({ n: a.n, a: a.a, d: a.d, f: a.f, s: a.s, c: a.c, k: a.k, l: a.l, m: a.m, due: a.due, i: a.i, o: a.o })), gates: p.gates, start: p.start, week: p.week, holidays: p.holidays }; };
-function sendPacketAll() { H.pv = (H.pv || 0) + 1; const m = { t: "packet", pv: H.pv, packet: phonePacket() }; bc && bc.postMessage({ to: "all", ...m }); for (const x of rtc.values()) if (x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify(m)); }
+function sendPacketAll() { H.pv = (H.pv || 0) + 1; const m = { t: "packet", pv: H.pv, packet: phonePacket() }; bc && bc.postMessage({ to: "all", ...m }); for (const x of rtc.values()) if (x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify(m)); relayPost({ to: "all", ...m }); }
 function publicState() {
   const w = work(), rows = {}; if (w.rows) for (const [n, r] of w.rows) rows[n] = [r.es, r.ef, r.float, r.critical ? 1 : 0, r.d];   // compact: the phones unpack it
   const p = H.packet, ps = Object.values(H.players).filter(x => x.crew !== WATCH);
@@ -111,16 +130,16 @@ function publicState() {
     cpm: w.rows ? { rows, finish: w.finish, milestones: w.milestones, late: w.late } : { error: w.error } };
 }
 // only what changed goes out: an update identical to the last is not sent again
-let bT; function broadcast() { clearTimeout(bT); bT = setTimeout(() => { const s = publicState(), j = JSON.stringify(s); if (j === lastSent) return; lastSent = j; bc && bc.postMessage({ to: "all", t: "state", s }); for (const x of rtc.values()) if (x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify({ t: "state", s })); live(); }, 40); }
+let bT; function broadcast() { clearTimeout(bT); bT = setTimeout(() => { const s = publicState(), j = JSON.stringify(s); if (j === lastSent) return; lastSent = j; bc && bc.postMessage({ to: "all", t: "state", s }); for (const x of rtc.values()) if (x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify({ t: "state", s })); relayPost({ to: "all", t: "state", s }); live(); }, 40); }
 // Xtrůd sees the room's changes as they happen (this site's storage), not only at the end
 let liveT; function live() { clearTimeout(liveT); liveT = setTimeout(() => { if (H.packet.doc && H.packet.doc !== "demo") store.set("pide.planlive", { ...resultForXtrud(), live: true, round: H.round }); }, 400); }
-function sendTo(pid, m) { bc && bc.postMessage({ ...m, to: pid }); for (const x of rtc.values()) if (x.pid === pid && x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify(m)); }
+function sendTo(pid, m) { bc && bc.postMessage({ ...m, to: pid }); for (const x of rtc.values()) if (x.pid === pid && x.dc && x.dc.readyState === "open") x.dc.send(JSON.stringify(m)); if (relayPeers.has(pid)) relayPost({ ...m, to: pid }); }
 const EDITS = new Set(["set", "constraint", "clear", "promise"]);
 // what a phone asks for. The host checks it (a loop in the links is refused) and everyone sees the result
-function hostGot(m) {
+function hostGot(m, via) {
   const pid = m.pid; if (!pid || replay) return; const P = H.players, act = m.act && H.packet.acts.find(a => a.n === m.act);
   if (m.t === "packet?") { sendTo(pid, { t: "packet", pv: H.pv || 0, packet: phonePacket() }); return; }
-  if (m.t === "hello") { sendTo(pid, { t: "packet", pv: H.pv || 0, packet: phonePacket() }); if (!P[pid]) P[pid] = { name: m.name || "Someone", colour: COLOURS[Object.keys(P).length % COLOURS.length], crew: null, ready: false }; else if (m.name) P[pid].name = m.name; }
+  if (m.t === "hello") { sendTo(pid, { t: "packet", pv: H.pv || 0, packet: phonePacket() }); if (!P[pid]) P[pid] = { name: m.name || "Someone", colour: COLOURS[Object.keys(P).length % COLOURS.length], crew: null, ready: false }; else if (m.name) P[pid].name = m.name; if (via) P[pid].via = via; }
   else if (!P[pid]) return sendTo(pid, { t: "who" });
   else if (EDITS.has(m.t) && (H.paused || H.locked)) { sendTo(pid, { t: "nope", text: H.paused ? "The room is paused" : "Edits are frozen while the room talks it through" }); return; }
   else if (m.t === "pick") { P[pid].crew = m.crew || null; P[pid].ready = false; }
@@ -219,7 +238,7 @@ function drawHost() {
       ${H.round !== "lookback" ? `<div class="viewbar"><span class="seg"><button data-h="v-time" class="${prefs.view === "time" ? "on" : ""}">Timeline</button><button data-h="v-net" class="${prefs.view === "net" ? "on" : ""}">Network</button></span><span class="seg"><button data-h="g-trade" class="${prefs.group === "trade" ? "on" : ""}">By trade</button><button data-h="g-area" class="${prefs.group === "area" ? "on" : ""}">By area</button></span><span class="seg"><button data-h="zoomout" title="Zoom out (-)">−</button><button data-h="fit" title="Fit (0)">Fit</button><button data-h="zoomin" title="Zoom in (+)">+</button></span><button class="btn${prefs.ahead ? " on" : ""}" data-h="ahead" title="Only the next six weeks of work (Last Planner's look-ahead)">Look-ahead</button>${find ? `<span class="findnote">Finding “${esc(find)}” <button data-h="nofind">✕</button></span>` : ""}</div>` : ""}
       ${stage}<svg class="deps" aria-hidden="true"></svg></div>
     <aside class="side">${players.length ? joinMini() : joinPanel()}
-      <div><h3>In the room (${players.length})${bold("checkin") && Object.keys(H.checkin).length ? ` <small class="muted">crew readiness ${(Object.values(H.checkin).reduce((a, b) => a + b, 0) / Object.keys(H.checkin).length).toFixed(1)}/5</small>` : ""}</h3>${!["lobby", "done"].includes(H.round) && ps.length ? `<div class="readybar"><i style="width:${ready / ps.length * 100}%"></i></div>` : ""}<div class="players">${players.length ? players.map(([id, x]) => `<div class="player"><span class="dot" style="background:${x.colour}">${esc(initials(x.name))}</span><span class="nm">${H.hands.includes(id) ? "✋ " : ""}${esc(x.name)}<small>${esc(x.crew || "choosing a trade…")}${holders(w).includes(x.crew) ? " · critical" : ""}</small></span>${!["lobby", "done"].includes(H.round) && x.crew !== WATCH ? `<span class="rd${x.ready ? " on" : ""}">${x.ready ? "ready" : "…"}</span>` : ""}<button class="x" data-h="kick" data-pid="${id}" title="Remove from the room">✕</button></div>`).join("") : `<p class="muted">Nobody yet.</p>`}</div>
+      <div><h3>In the room (${players.length})${bold("checkin") && Object.keys(H.checkin).length ? ` <small class="muted">crew readiness ${(Object.values(H.checkin).reduce((a, b) => a + b, 0) / Object.keys(H.checkin).length).toFixed(1)}/5</small>` : ""}</h3>${!["lobby", "done"].includes(H.round) && ps.length ? `<div class="readybar"><i style="width:${ready / ps.length * 100}%"></i></div>` : ""}<div class="players">${players.length ? players.map(([id, x]) => `<div class="player"><span class="dot" style="background:${x.colour}">${esc(initials(x.name))}</span><span class="nm">${H.hands.includes(id) ? "✋ " : ""}${esc(x.name)}<small>${esc(x.crew || "choosing a trade…")}${x.via ? ` · ${esc(x.via)}` : ""}${holders(w).includes(x.crew) ? " · critical" : ""}</small></span>${!["lobby", "done"].includes(H.round) && x.crew !== WATCH ? `<span class="rd${x.ready ? " on" : ""}">${x.ready ? "ready" : "…"}</span>` : ""}<button class="x" data-h="kick" data-pid="${id}" title="Remove from the room">✕</button></div>`).join("") : `<p class="muted">Nobody yet.</p>`}</div>
         ${H.hands.length ? `<p class="hands">✋ ${H.hands.map(id => esc((H.players[id] || {}).name || "?")).join(", ")} <button class="btn" data-h="hands">Clear</button></p>` : ""}</div>
       ${H.round === "plan" && bold("assistant") ? assistantBox(w) : ""}
       ${w.rows ? checksBox(w) : ""}
@@ -233,8 +252,9 @@ function drawHost() {
   for (const el of document.querySelectorAll(".board [data-card]")) { const b = before.get(el.dataset.card); if (!b) continue; const a = el.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top; if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 450, easing: "cubic-bezier(.2,.7,.2,1)" }); }
   if (w.rows && prefs.view === "time") { clearTimeout(lineT); lineT = setTimeout(() => { critLine(); if (sel) selectCard(sel, false); }, 470); }   // after the cards have glided into place
 }
-function welcome() { const link = invite ? invite.link : here() + "#room=" + H.code; return `<div class="welcome"><div>${qrSVG(link, { ecl: "L", px: 4 })}</div><div><h2>Join the room</h2><p>${invite ? "Scan with your phone's camera, then hold your phone's reply up to this screen." : "Open a phone on this computer, or invite phones from anywhere."}</p><div class="bigcode">${H.code}</div><p class="row"><button class="btn main" data-h="local">Open a phone here</button>${invite ? "" : `<button class="btn" data-h="invite">Invite a phone</button>`}</p></div></div>`; }
+function welcome() { const q = joinLink(), link = q || (invite ? invite.link : here() + "#room=" + H.code); return `<div class="welcome"><div>${qrSVG(link, { ecl: "L", px: 4 })}</div><div><h2>Join the room</h2><p>${q ? joinSay() : invite ? "Scan with your phone's camera, then hold your phone's reply up to this screen." : "Open a phone on this computer, or invite phones from anywhere."}</p><div class="bigcode">${H.code}</div><p class="row"><button class="btn main" data-h="local">Open a phone here</button>${q || invite ? "" : `<button class="btn" data-h="invite">Invite a phone</button>`}</p>${q ? `<p class="muted small">${net.mode === "internet" ? "Phones connect through ntfy.sh, a public relay; the plan itself goes straight from the phone to this screen." : `This computer is serving the room on the network at ${esc(net.ips[0])}.`} <button class="linkish" data-h="ways">Other ways in</button></p>` : ""}</div></div>`; }
 function joinPanel() {
+  const q = joinLink(); if (q && !invite && !inviting) return `<div class="join"><h3>Join on your phone</h3><div title="Scan with your phone's camera">${qrSVG(q, { ecl: "L", px: 3 })}</div><p class="muted" style="margin:4px 0">${joinSay()}</p><div class="bigcode">${H.code}</div><div class="row" style="justify-content:center"><button class="btn" data-h="local">Open a phone here</button><button class="btn" data-h="copyq">Copy the link</button><button class="btn" data-h="ways">Other ways in</button></div></div>`;
   return `<div class="join"><h3>Join on your phone</h3>
     ${invite ? `<div title="Scan with your phone's camera">${qrSVG(invite.link, { ecl: "L", px: 3 })}</div><p class="muted" style="margin:4px 0">Scan to join. Your phone then shows a reply: hold it up to this screen's camera, or send it here.</p>
       <div class="row" style="justify-content:center"><button class="btn" data-h="scan">Scan a reply</button><button class="btn" data-h="paste">Paste a reply</button><button class="btn" data-h="copyinv">Copy the invite</button><button class="btn" data-h="card">Print a join card</button></div>`
@@ -242,7 +262,7 @@ function joinPanel() {
     <p class="muted" style="margin:10px 0 4px">On this computer:</p><div class="bigcode">${H.code}</div><div class="row" style="justify-content:center"><button class="btn" data-h="local">Open a phone here</button><button class="btn" data-h="copylocal">Copy the phone link</button></div></div>`;
 }
 // once people are in, the join panel folds to one line (Q brings the big code back)
-function joinMini() { return `<div class="joinmini"><b>${H.code}</b><button class="btn" data-h="qr" title="The join code, big (Q)">Show the code</button><button class="btn" data-h="local">Phone here</button>${invite ? `<button class="btn" data-h="scan">Scan a reply</button>` : `<button class="btn" data-h="invite">Invite</button>`}</div>`; }
+function joinMini() { return `<div class="joinmini"><b>${H.code}</b><button class="btn" data-h="qr" title="The join code, big (Q)">Show the code</button><button class="btn" data-h="local">Phone here</button>${joinLink() ? "" : invite ? `<button class="btn" data-h="scan">Scan a reply</button>` : `<button class="btn" data-h="invite">Invite</button>`}<span class="netmode" title="How phones join">${net.mode === "lan" ? "Wi-Fi" : net.mode === "internet" ? "Internet" : "Manual"}</span></div>`; }
 function pollBox() { const v = Object.values(H.poll.votes), y = v.filter(Boolean).length, n = v.length - y; return `<div class="poll"><b>${esc(H.poll.q)}</b><div class="pbar"><i class="y" style="flex:${y || 0.0001}">${y ? `Yes ${y}` : ""}</i><i class="n" style="flex:${n || 0.0001}">${n ? `No ${n}` : ""}</i></div><small class="muted">${H.poll.open ? `${v.length} voted · voting is open on the phones` : "voting closed"}</small>${!H.poll.open ? ` <button class="btn" data-h="nopoll">Clear</button>` : ""}</div>`; }
 // the spotlight: one piece of work everyone looks at; with fist of five, the room's confidence in it
 function spotBox() { const n = H.spotlight, f = H.fist && H.fist.n === n ? H.fist : null, v = f ? Object.values(f.votes) : [], avg = v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
@@ -427,14 +447,15 @@ function sinceSheet() { const L = H.log.slice(H.mark); sheet(`<h3>This round's c
 function taktSheet() { const t = takt(H.packet.acts, H); sheet(`<h3>Takt</h3><p class="muted">Each trade's work across areas, and the pace (the median duration) that would even it out. Work longer than the pace needs a bigger crew to keep it.</p>${t.length ? t.map(x => `<h4>${esc(x.crew)}: ${x.takt} days a piece</h4><table class="tbl"><tbody>${x.items.map(i => `<tr><td>${esc(i.n)}</td><td>${esc(i.area)}</td><td>${i.d}d</td><td>${i.needs ? `${i.k} → ${i.needs} people to keep the pace` : "on pace"}</td></tr>`).join("")}</tbody></table>`).join("") : `<p class="muted">No trade works in more than one area.</p>`}`); }
 function boldSheet() { const s = sheet(`<h3>Bold features</h3><p class="muted">Each can be switched off if it's too much for your room. They're remembered in this browser.</p>${BOLD.map(([k, t, d]) => `<label class="c"><input type="checkbox" data-bold="${k}"${bold(k) ? " checked" : ""}><span><b>${t}</b><small>${d}</small></span></label>`).join("")}<label class="c"><input type="checkbox" data-auto${prefs.autoAdvance ? " checked" : ""}><span><b>Auto-advance</b><small>the next round starts when everyone's ready</small></span></label>`);
   s.addEventListener("change", e => { if (e.target.dataset.bold) prefs.bold[e.target.dataset.bold] = e.target.checked; if (e.target.hasAttribute("data-auto")) prefs.autoAdvance = e.target.checked; savePrefs(); renderHost(); broadcast(); }); }
-function qrOverlay() { const link = invite ? invite.link : here() + "#room=" + H.code, o = document.createElement("div"); o.className = "qrover"; o.innerHTML = `<div>${qrSVG(link, { ecl: "L", px: 8 })}<div class="bigcode">${H.code}</div><p>${invite ? "Scan to join, then show your phone's reply to this screen" : "Open the room on this computer's browser with this code"}</p></div>`; o.onclick = () => o.remove(); document.body.appendChild(o); }
+function waysSheet() { sheet(`<h3>Other ways in</h3><p><b>On this computer:</b> open a phone in another window, with the code ${H.code}. <button class="btn" data-h="local">Open a phone here</button></p><p><b>By invite:</b> one phone at a time, with no relay at all: the phone scans the invite, then shows a reply back to this screen. <button class="btn" data-h="invite">Make an invite</button>${invite ? ` <button class="btn" data-h="scan">Scan a reply</button> <button class="btn" data-h="paste">Paste a reply</button>` : ""}</p><p><b>Same Wi-Fi, no internet:</b> run the folder's launcher (or <code>python3 offline/relay.py</code>) on this computer and open the room from it: phones on the Wi-Fi then scan to join.</p><p class="muted">Now: ${net.mode === "lan" ? "the Wi-Fi relay" : net.mode === "internet" ? "internet joining through ntfy.sh" : "manual"}. Internet joining is ${prefs.quick === false ? "off" : "on"}: <button class="btn" data-h="quick">${prefs.quick === false ? "Turn it on" : "Turn it off"}</button></p>`); }
+function qrOverlay() { const link = joinLink() || (invite ? invite.link : here() + "#room=" + H.code), o = document.createElement("div"); o.className = "qrover"; o.innerHTML = `<div>${qrSVG(link, { ecl: "L", px: 8 })}<div class="bigcode">${H.code}</div><p>${joinLink() ? joinSay() : invite ? "Scan to join, then show your phone's reply to this screen" : "Open the room on this computer's browser with this code"}</p></div>`; o.onclick = () => o.remove(); document.body.appendChild(o); }
 function keysSheet() { sheet(`<h3>Keys</h3><table class="tbl"><tbody>${[["Ctrl+K", "everything, by name"], ["N / B", "next round / back"], ["T", "the clock"], ["U / Shift+U", "undo / redo"], ["← → ↑ ↓", "move between cards"], ["Enter", "open the card"], ["Space", "spotlight the card"], ["L", "freeze edits"], ["Q", "the join code, big"], ["P", "presenter mode"], ["I", "invite a phone"], ["/", "find a piece of work"], ["F", "full screen"], ["D", "lights off"], ["S", "chimes"], ["A", "the announcer"], ["+ − 0", "zoom, fit"], ["W", "timeline or network"], ["R", "replay (results)"]].map(([k, t]) => `<tr><td><b>${k}</b></td><td>${t}</td></tr>`).join("")}</tbody></table>`); }
 function joinCard() { const w = window.open("", "_blank"); if (!w || !invite) return; w.document.write(`<!doctype html><title>Join room ${H.code}</title><body style="font-family:system-ui;text-align:center;padding:30px"><h1 style="font-size:40px;margin:0">${esc(H.title || H.packet.title)}</h1><p style="font-size:22px">Scan to join the planning room, then show your phone's reply to the big screen.</p>${qrSVG(invite.link, { ecl: "L", px: 5 })}<p style="font-size:30px;letter-spacing:.2em"><b>${H.code}</b></p><script>setTimeout(()=>print(),300)<\/script></body>`); w.document.close(); }
 async function copy(text, said) { try { await navigator.clipboard.writeText(text); toast(said); } catch (x) { prompt("Copy this:", text); } }
 function exportRoom() { download(JSON.stringify({ taskiapRoom: 1, room: H }, null, 1), `planning-room-${H.code}.json`, "application/json"); toast("Saved: open it from the planning room's start page on any computer"); }
 // the command palette: every action by name
 const COMMANDS = () => [["Next round", "next"], ["Back a round", "back"], ["Clock…", "clockmenu"], ["Stop the clock", "timer"], ["Undo", "undo"], ["Redo", "redo"], ["Nudge the phones that aren't ready", "nudge"], ["Freeze edits", "lock"], ["Pause the room", "pause"], ["Try changes (keep or discard after)", "try"], ["Ask the room a yes-or-no question", "poll"],
-  ["Spotlight the selected card", "spotsel"], ["Clear the spotlight", "unspot"], ["Due dates…", "dues"], ["Non-working days…", "holidays"], ...(bold("takt") ? [["Takt…", "takt"]] : []), ["This round's changes", "since"], ["Show the join code big", "qr"], ["Invite a phone", "invite"], ["Open a phone here", "local"], ["Copy a watch link (phones that only watch)", "watch"],
+  ["Spotlight the selected card", "spotsel"], ["Clear the spotlight", "unspot"], ["Due dates…", "dues"], ["Non-working days…", "holidays"], ...(bold("takt") ? [["Takt…", "takt"]] : []), ["This round's changes", "since"], ["Show the join code big", "qr"], ["Invite a phone", "invite"], ["Open a phone here", "local"], ["Copy a watch link (phones that only watch)", "watch"], ["Other ways in (invite by hand)", "ways"], [prefs.quick === false ? "Turn internet joining on" : "Turn internet joining off", "quick"],
   ["Rename this session", "title"], ["Presenter mode", "present"], ["Timeline", "v-time"], ["Network", "v-net"], ["By trade", "g-trade"], ["By area", "g-area"], ["Fit the board", "fit"], ["Look-ahead", "ahead"], ["Fold every lane", "foldall"], ["Unfold every lane", "unfoldall"],
   ["Results: constraint log (CSV)", "csv"], ["Results: copy a summary", "copy"], ["Results: email a summary", "email"], ["Save the room (file)", "export"], ["Replay the session", "replay"], ["Send it back to Xtrůd", "send"], ["Bold features…", "bold"], ["Keys", "keys"]];
 function palette() {
@@ -451,6 +472,9 @@ function act(h, b) {
   else if (h === "copylocal") copy(here() + "#room=" + H.code, "Phone link copied (it works in this browser)");
   else if (h === "watch") copy(here() + "#room=" + H.code + "&watch", "Watch link copied: phones that open it only watch");
   else if (h === "invite") makeInvite(); else if (h === "card") joinCard(); else if (h === "qr") qrOverlay();
+  else if (h === "copyq") copy(joinLink(), "Join link copied: send it to the phones");
+  else if (h === "ways") waysSheet();
+  else if (h === "quick") { prefs.quick = prefs.quick === false; savePrefs(); toast(prefs.quick ? "Internet joining on" : "Internet joining off: phones join on this computer, on the Wi-Fi relay, or by invite"); connectNet(); }
   else if (h === "copyinv") copy(invite.link, "Invite copied: send it to a phone");
   else if (h === "paste") pasteSheet(); else if (h === "scan") scanReply();
   else if (h === "send") sendBack(); else if (h === "csv") csv(); else if (h === "print") print(); else if (h === "export") exportRoom();
@@ -485,6 +509,7 @@ app.addEventListener("click", e => {
   const card = e.target.closest("[data-card]"); if (card && !e.target.closest("[data-h]")) { selectCard(card.dataset.card, false); cardSheet(card.dataset.card); return; }
   const b = e.target.closest("[data-h]"); if (!b) return; act(b.dataset.h, b);
 });
+document.addEventListener("click", e => { if (!H) return; const b = e.target.closest(".sheet [data-h]"); if (!b) return; b.closest(".sheet").remove(); act(b.dataset.h, b); });   // buttons inside sheets
 // hovering a card shows what it waits for and what waits for it, and a little more about it
 app.addEventListener("mouseover", e => { if (!H) return; const c = e.target.closest(".board [data-card]"); if (!c || c.dataset.card === sel) return; selectCard(c.dataset.card, false); });
 // keyboard: arrows move between cards (in time order), Enter opens one, Space spotlights it
@@ -508,7 +533,7 @@ async function makeInvite() {
   if (inviting) return; inviting = true; renderHost();
   try {
     const slot = rid(), pc = new RTCPeerConnection({ iceServers: ICE }), dc = pc.createDataChannel("plan"), x = { pc, dc, pid: null };
-    dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } x.pid = m.pid || x.pid; hostGot(m); };
+    dc.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (er) { return; } x.pid = m.pid || x.pid; hostGot(m, "invite"); };
     dc.onopen = () => { lastSent = ""; broadcast(); toast("A phone joined"); }; dc.onclose = () => rtc.delete(slot);
     await pc.setLocalDescription(await pc.createOffer()); await iceDone(pc);
     invite = { slot, link: base() + "#join=" + await pack({ c: H.code, s: slot, sdp: pc.localDescription.sdp }) }; rtc.set(slot, x);
@@ -567,6 +592,23 @@ async function startPhoneRTC(s) {
 function phoneTimers() {
   setInterval(() => { const el = $(".ptimer"), S = me.state; if (!el) return; if (S && S.timer) { const left = S.timer - Date.now(); el.textContent = mmss(left); el.classList.toggle("low", left <= 30000); } else el.textContent = ""; }, 500);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && me.name && me.send) me.send({ t: "hello", name: me.name }); });
+}
+// a phone that scanned the room's code: straight to the screen over WebRTC (the mailbox carrying the connection
+// details), or, on the Wi-Fi, through the relay when a direct connection can't be made
+async function startPhoneQuick(q, via) {
+  const [code, topic] = String(q).split("."), lan = via === "lan", base = lan ? location.origin + "/relay" : NTFY;
+  me.pid = phoneId(); me.name = sessionStorage.getItem("taskiap.name") || ""; me.code = code;
+  app.innerHTML = `<div class="phone"><header><span class="who">TaskIAP<small>Room ${esc(code)}</small></span></header><main><h2>Connecting…</h2><p class="say">${lan ? "On this Wi-Fi" : "Through the internet"}: a few seconds.</p></main></div>`;
+  const got = await phoneSignals(base, topic, me.pid, { every: lan ? 400 : 1000, wait: lan ? 6000 : 12000 });
+  if (got) { const dc = got.dc; me.via = lan ? "Wi-Fi, direct" : "internet, direct"; dc.onmessage = x => { try { phoneGot(JSON.parse(x.data)); } catch (er) {} };
+    me.send = m => { const msg = JSON.stringify({ ...m, pid: me.pid }); if (dc.readyState === "open") dc.send(msg); else me.queue.push(msg); };
+    dc.onclose = () => { const m = app.querySelector("main"); if (m) m.insertAdjacentHTML("afterbegin", `<p class="verdict late">The connection dropped. <button class="btn" onclick="location.reload()">Reconnect</button></p>`); };
+  } else if (lan) {   // the relay carries it: phone to screen by posting, screen to phone by polling
+    me.via = "Wi-Fi relay"; me.send = m => fetch(`${base}/${topic}-up`, { method: "POST", body: JSON.stringify({ ...m, pid: me.pid }) }).catch(() => me.queue.push(m));
+    mailbox(base, topic + "-down", msgs => { let state = null; for (const raw of msgs) { let m; try { m = JSON.parse(raw); } catch (e) { continue; } if (m.to !== "all" && m.to !== me.pid) continue; if (m.t === "state") state = m; else phoneGot(m); } if (state) phoneGot(state); }, { every: 400 });
+  } else {
+    app.querySelector("main").innerHTML = `<h2>Couldn't connect</h2><p class="say">This phone couldn't reach room ${esc(code)} directly (some networks block it). Try again, or ask whoever runs the room for an invite (Other ways in).</p><button class="btn main big" onclick="location.reload()" style="width:100%">Try again</button>`; return; }
+  renderPhone(); if (me.name) me.send({ t: "hello", name: me.name }); phoneTimers();
 }
 function carryReply(s) { try { new BroadcastChannel("taskiap-replies").postMessage(base() + "#reply=" + s); } catch (e) {} app.innerHTML = `<div class="landing"><h1>Reply sent</h1><p>It went to the planning room open in this browser. You can close this tab.</p></div>`; }
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
@@ -633,7 +675,7 @@ function renderPhone() {
   const spot = S && S.spotlight && P ? `<div class="spotp"><b>Discussing: ${esc(S.spotlight)}</b>${S.fist && S.fist.n === S.spotlight ? `<div class="meta">How confident are you in it?</div><div class="scale">${[0, 1, 2, 3, 4, 5].map(v => `<button class="${S.fist.votes[me.pid] === v ? "on" : ""}" data-p="fist" data-v="${v}">${v}</button>`).join("")}</div>` : ""}</div>` : "";
   const bars = S && P ? (S.paused ? `<div class="pausep">The room is paused</div>` : "") + (S.locked ? `<div class="lockp">Edits are frozen while the room talks it through</div>` : "") + (S.sandbox ? `<div class="lockp">The room is trying changes: they may be discarded</div>` : "") : "";
   const ready = P && P.ready, hand = S && S.hands && S.hands.includes(me.pid);
-  app.innerHTML = `<div class="phone"><header>${P ? `<span class="dot" style="background:${P.colour}">${esc(initials(P.name))}</span>` : ""}<span class="who">${esc(P ? P.name : "TaskIAP")}<small>${esc(P && P.crew || (S ? S.title : "Planning room"))}${P && P.crew && round !== "lobby" && round !== "done" ? ` · <button class="linkish" data-p="switch">${me.picking ? "done" : "change"}</button>` : ""}</small></span><span class="ptimer"></span><span class="rnd">${esc((ROUNDS.find(r => r[0] === round) || ROUNDS[1])[1])}</span>${S ? `<button class="phelp" data-p="help" aria-label="What to do now">?</button>` : ""}</header><div class="sr" aria-live="polite"></div><main>${bars}${spot}${poll}${body}</main>
+  app.innerHTML = `<div class="phone"><header>${P ? `<span class="dot" style="background:${P.colour}">${esc(initials(P.name))}</span>` : ""}<span class="who">${esc(P ? P.name : "TaskIAP")}<small>${esc(P && P.crew || (S ? S.title : "Planning room"))}${me.via ? ` · ${esc(me.via)}` : ""}${P && P.crew && round !== "lobby" && round !== "done" ? ` · <button class="linkish" data-p="switch">${me.picking ? "done" : "change"}</button>` : ""}</small></span><span class="ptimer"></span><span class="rnd">${esc((ROUNDS.find(r => r[0] === round) || ROUNDS[1])[1])}</span>${S ? `<button class="phelp" data-p="help" aria-label="What to do now">?</button>` : ""}</header><div class="sr" aria-live="polite"></div><main>${bars}${spot}${poll}${body}</main>
     ${P ? `<div class="dock"><span class="reacts">${REACTS.map(r => `<button data-react="${r}" aria-label="React ${r}">${r}</button>`).join("")}<button class="${hand ? "on" : ""}" data-p="hand" aria-label="Raise your hand" title="Raise your hand">✋</button></span>${round !== "lobby" && round !== "done" && P.crew !== WATCH ? `<button class="btn ${ready ? "" : "main"} ready" data-p="ready">${ready ? "Not ready" : "I'm ready"}<small>${S.ready[0]}/${S.ready[1]}</small></button>` : ""}</div>` : ""}</div>`;
   for (const [id, [v, at]] of Object.entries(typed)) { const el = document.getElementById(id); if (el) { el.value = v; if (id === keep) { el.focus(); try { el.setSelectionRange(at, at); } catch (e) {} } } }
   if (keep && document.getElementById(keep) && !typed[keep]) document.getElementById(keep).focus(); scrollTo(0, scroll);
@@ -727,6 +769,7 @@ async function route() {
     if (h.has("pk")) { const p = store.get("taskiap.packet." + h.get("pk"), null); if (!p) throw new Error("the schedule from Xtrůd wasn't found: choose Plan together again"); startHost(p); }
     else if (h.has("p")) startHost(await unpack(h.get("p")));
     else if (h.has("host")) resumeHost(h.get("host"));
+    else if (h.has("q")) await startPhoneQuick(h.get("q"), h.get("via"));
     else if (h.has("room")) startPhone(h.get("room").toUpperCase());
     else if (h.has("join")) await startPhoneRTC(h.get("join"));
     else if (h.has("reply")) carryReply(h.get("reply"));
@@ -736,4 +779,4 @@ async function route() {
 }
 addEventListener("hashchange", () => { if (!H && !me.state) route(); });
 route();
-window.TASKIAP = { get host() { return H; }, get phone() { return me; }, work, nextRound, useReply, makeInvite, resultForXtrud, sendBack, startHost, get chances() { return mc; }, undo, redo, startReplay, sproutText, act, spotlight, selectCard, get prefs() { return prefs; } };
+window.TASKIAP = { get host() { return H; }, get phone() { return me; }, joinLink, work, nextRound, useReply, makeInvite, resultForXtrud, sendBack, startHost, get chances() { return mc; }, undo, redo, startReplay, sproutText, act, spotlight, selectCard, get prefs() { return prefs; } };

@@ -44,7 +44,7 @@ for (const [top, files] of Object.entries(packs)) { const name = top === "(root)
   fs.writeFileSync(path.join(OUT, "data", name + ".js"), `/* the files ${top} reads, for TaskIAP's offline copy */(window.__OFFLINE=window.__OFFLINE||{});Object.assign(window.__OFFLINE,${JSON.stringify(data)});\n`); packList[name] = files; }
 // 4. the manifest
 const files = [...seen].sort().map(p => ({ path: p, size: fs.statSync(path.join(ROOT, p)).size }));
-const own = ["offline/site.js", "offline/shim.js", "offline/xtrud.js", "offline/plan.js", "offline/kernel-wasm.js", ...Object.keys(packList).map(n => `offline/data/${n}.js`)];
+const own = ["offline/site.js", "offline/shim.js", "offline/relay.py", "offline/xtrud.js", "offline/plan.js", "offline/kernel-wasm.js", ...Object.keys(packList).map(n => `offline/data/${n}.js`)];
 const manifest = { built: new Date().toISOString(), bundleHash: hashOf(inputs), bundleInputs: [...inputs].sort(), packHash: hashOf(Object.values(packList).flat()), packs: packList, files, offline: own };
 fs.writeFileSync(path.join(OUT, "manifest.json"), JSON.stringify(manifest, null, 1) + "\n");
 const total = files.reduce((t, f) => t + f.size, 0) + own.reduce((t, f) => t + fs.statSync(path.join(ROOT, f)).size, 0);

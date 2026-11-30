@@ -99,14 +99,18 @@ the browser treats it as a new place.
 What needs the internet, and quietly does without it: the map tiles under a model, fonts (the browser's own are used
 instead), Wikipedia summaries in the Bootcamp, and links out to other sites.
 
-Phones joining a planning room: on this computer, "Open a phone here" works from the file. A phone elsewhere joins
-through taskiap.com, so it needs to reach that site (a phone on its own data plan usually can).
+Phones joining a planning room: on this computer, "Open a phone here" works from the file. Other phones scan the room's
+code: through the internet (ntfy.sh carries the connection details; the plan goes phone to screen), or on the Wi-Fi
+when the folder is served by the relay (below), or with an invite by hand (Other ways in).
 
-If a page doesn't work from the file (a strict browser policy can stop it), serve the folder instead:
+To plan with phones on the same Wi-Fi with no internet, or if a page doesn't work from the file (a strict browser
+policy can stop it), serve the folder instead:
   Windows: double-click "Start TaskIAP (Windows).cmd"
   macOS:   double-click "Start TaskIAP (Mac).command" (right-click > Open the first time)
   Linux:   run ./start-taskiap.sh
 Each starts a small web server for this folder on http://localhost:8642 and opens it; close the window to stop it.
+With Python installed it's the TaskIAP relay: a planning room opened from it shows a code that phones on the same
+Wi-Fi scan to join. Without Python, Windows serves this computer only.
 `;
 export const START_HTML = `<!doctype html><meta charset="utf-8"><title>TaskIAP</title><meta http-equiv="refresh" content="0; url=index.html"><p><a href="index.html">Open TaskIAP</a></p>`;
 export const SERVE_PS1 = `# A small web server for this folder, on http://localhost:8642 (PowerShell, nothing to install). Close the window to stop it.
@@ -122,12 +126,12 @@ while ($listener.IsListening) {
   $ctx.Response.Close()
 }
 `;
-export const SERVE_CMD = `@echo off\r\ncd /d "%~dp0"\r\npowershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0serve.ps1"\r\n`;
+export const SERVE_CMD = `@echo off\r\ncd /d "%~dp0"\r\nrem the relay (phones on the Wi-Fi can join rooms) when Python is here, else a server for this computer only\r\nwhere py >nul 2>nul && (start "" http://localhost:8642/index.html & py -3 offline\\relay.py 8642 & goto :eof)\r\nwhere python >nul 2>nul && (start "" http://localhost:8642/index.html & python offline\\relay.py 8642 & goto :eof)\r\npowershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0serve.ps1"\r\n`;
 export const SERVE_SH = `#!/bin/sh
-# A small web server for this folder on http://localhost:8642; Ctrl+C (or close the window) to stop it.
+# TaskIAP from this folder on http://localhost:8642, and to phones on the same Wi-Fi (the relay); Ctrl+C or close to stop.
 cd "$(dirname "$0")"
 open_it() { (sleep 1; if command -v open >/dev/null; then open "$1"; elif command -v xdg-open >/dev/null; then xdg-open "$1"; fi) & }
-if command -v python3 >/dev/null 2>&1; then open_it http://localhost:8642/index.html; exec python3 -m http.server 8642 --bind 127.0.0.1
+if command -v python3 >/dev/null 2>&1; then open_it http://localhost:8642/index.html; exec python3 offline/relay.py 8642
 elif command -v ruby >/dev/null 2>&1; then open_it http://localhost:8642/index.html; exec ruby -run -e httpd . -p 8642 -b 127.0.0.1
 else echo "No python3 or ruby here: opening the files directly instead."; if command -v open >/dev/null; then open index.html; else xdg-open index.html; fi; fi
 `;

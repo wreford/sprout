@@ -1351,6 +1351,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `and the board drew the critical-path line, shaded weekends, months and where work came in; the gauge switched off; the palette has ${room100.palette} actions; the moved due date goes back to Xtrůd; and commitments make a calendar file`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
+  // joining on the same Wi-Fi: offline/relay.py serves the room; one phone connects directly (WebRTC, signalled through
+  // the relay's mailbox) and one whose browser has no WebRTC falls back to the relay carrying the room's messages
+  { const { spawn } = require("child_process"), port = 8651 + Math.floor(Math.random() * 300), relay = spawn("python3", [path.resolve(__dirname, "../offline/relay.py"), String(port)], { stdio: "ignore" });
+    let lan = null;
+    try { await new Promise(r => setTimeout(r, 900)); const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }), host = await ctx.newPage(); host.on("pageerror", e => pageErrors.push("relay host: " + e.message));
+      await host.goto(`http://localhost:${port}/parametricIDE/plan.html#demo`); await host.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 20000 }); await host.waitForTimeout(1200);
+      const link = await host.evaluate(() => TASKIAP.joinLink && TASKIAP.joinLink()), phone = async (name, crew, noRTC) => { const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); if (noRTC) await c.addInitScript(() => { window.RTCPeerConnection = function () { throw new Error("blocked"); }; });
+        const p = await c.newPage(); p.on("pageerror", e => pageErrors.push("relay phone: " + e.message)); await p.goto(link); await p.waitForSelector("#pName", { timeout: 20000 }); await p.fill("#pName", name); await p.click("#pGo"); await p.waitForSelector(`[data-crew="${crew}"]`, { timeout: 15000 }); await p.click(`[data-crew="${crew}"]`); return p; };
+      const p1 = await phone("Wi", "ironworkers", false), p2 = await phone("Rel", "cladders", true); await host.waitForTimeout(900);
+      const vias = Object.values(await host.evaluate(() => TASKIAP.host.players)).map(x => x.via);
+      await host.click("[data-h=next]"); await p2.waitForSelector('[data-p=days][data-a="walls-on"][data-v="13"]', { timeout: 10000 }); await p2.click('[data-p=days][data-a="walls-on"][data-v="13"]'); await host.waitForTimeout(1200);
+      lan = { link, vias, days: await host.evaluate(() => (TASKIAP.host.acts["walls-on"] || {}).days), v1: await p1.evaluate(() => TASKIAP.phone.via), v2: await p2.evaluate(() => TASKIAP.phone.via) }; await ctx.close();
+    } catch (e) { lan = { error: String(e.message || e).slice(0, 200) }; } finally { relay.kill(); }
+    ok(lan && /^http:\/\/[\d.]+:\d+\/parametricIDE\/plan\.html#q=/.test(lan.link || "") && lan.days === 13 && /relay/.test(lan.v2 || "") && lan.vias.length === 2,
+      `planning room on the same Wi-Fi: the join link points at this computer's network address; two phones joined (${JSON.stringify(lan && lan.vias)}), the one without WebRTC through the relay, and its change reached the screen ${JSON.stringify(lan)}`); }
+
   // the site to take away: the offline bundles are as new as their sources (run tools/offline/build.mjs when not),
   // and the download page builds a zip of the main site that carries them, and none of the experiments
   { const fs = require("fs"), crypto = require("crypto"), root = path.resolve(__dirname, ".."), m = JSON.parse(fs.readFileSync(path.join(root, "offline/manifest.json"), "utf8"));
