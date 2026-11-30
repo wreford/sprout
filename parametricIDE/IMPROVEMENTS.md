@@ -559,3 +559,19 @@ Each is its own commit, so any one can be reverted.
 - **Top bar**: New, Plan together, Share, Export, and ⋯ for the walkthrough, drawing, import, rebuild, revert and help. ⋯ turns amber when the model has been edited.
 - **The CAD ribbon** shows only on Design.
 - **A first visit** opens the warehouse.
+
+## Small pieces, put together your way
+
+### The planning room's screen, in blocks
+The host screen was one template; it is now 21 small blocks placed by a layout (`plan-layout.js`, pure and tested):
+round and verdict · big verdict · finish tiles · room vote · spotlight · view controls · welcome · results · the board ·
+people on site · join · big room code · big clock · who's in the room · the assistant · checks · activity · ready count ·
+room controls · Next.
+- Any block goes in the main area or the side panel, in any order, or is hidden. The board and Next can't be hidden.
+- **Presets**: Standard, Run the room, Wall screen, Board only, Numbers, Panel on the left.
+- **Arrange (E or ⊞)**: each block gets a bar; drag it, or use its arrows (up, down, to the other side, hide). Hidden blocks come back from the bar at the top.
+- **Layout settings**: where each block goes, the panel's side, width and text size, spacing, which parts of the header and which header buttons show.
+- **Share a layout**: copy it as a line of text and paste it into another room.
+
+### Xtrůd, set up your way
+**Customize** (⋯ menu, or Find) sets which buttons sit in the top bar (the rest wait in ⋯), which screens show and in what order, which viewport tools show, when the CAD ribbon shows (on Design, everywhere, or never), and whether the design tree and status bar show. Presets: Simple, Standard, Everything. Kept in this browser (`custom.js`).

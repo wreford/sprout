@@ -1323,6 +1323,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
 
   // the room's screen in blocks: the layout rules (plan-layout.js), then the room drawn under a few of them
+  await page.goto(BASE + "plan.html#demo"); await page.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 15000 });
   const lay = await page.evaluate(async () => { const L = await import("./plan-layout.js"), sl = ms => new Promise(r => setTimeout(r, ms)), out = {};
     const std = L.preset("standard"), all = [...std.main, ...std.side, ...std.hidden].sort().join();
     out.whole = all === L.BLOCKS.map(b => b.id).sort().join() && Object.keys(L.PRESETS).every(k => { const p = L.preset(k); return [...p.main, ...p.side, ...p.hidden].length === L.BLOCKS.length; });
@@ -1340,6 +1341,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     "layouts: every preset places every block once; the board and Next can't be hidden or put where they don't go; moves and drags land in order; a broken layout is mended; a layout goes to text and back");
   ok(lay.wall.code && lay.wall.join && lay.wall.verdict && lay.wall.tools === 2 && lay.left && lay.edit > 12 && lay.hid && lay.back,
     `and on the screen: Wall screen shows the big code and verdict with two header buttons, the panel goes left, arranging gives each block a bar (${lay.edit}), a block hidden from its bar can come back, and Standard is standard again`);
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("taskiap.room.")) localStorage.removeItem(k); }); await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });
   // joining on the same Wi-Fi: offline/relay.py serves the room; one phone connects directly (WebRTC, signalled through
   // the relay's mailbox) and one whose browser has no WebRTC falls back to the relay carrying the room's messages
   { const { spawn } = require("child_process"), port = 8651 + Math.floor(Math.random() * 300), relay = spawn("python3", [path.resolve(__dirname, "../offline/relay.py"), String(port)], { stdio: "ignore" });
