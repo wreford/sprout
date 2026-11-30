@@ -3,6 +3,7 @@
 // FeatureManager tree, the code and the geometry all point at each other.
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, references } from "./cad.js";
 import { zip } from "./zip.js";
+import { planRename, renameSummary } from "./rename.js";
 import { joinFiles, splitText, isFolder, toAce, fromAce, splitModel, joinModel, fileClashes, FILE_LINE } from "./folder.js";
 import { commitMessage, github } from "./git.js";
 import { toUSDA, usdz } from "./usdz.js";
@@ -1837,7 +1838,7 @@ function menuFor(hit) {
     const axis = "xyz"[[0, 1, 2].reduce((m, i) => Math.abs(n[i]) > Math.abs(n[m]) ? i : m, 0)];
     items.push([`Cut a section through here (${axis.toUpperCase()})`, () => sectionThrough(axis, hit.point), ""]);
     if (!view.walk) items.push(["Walk from here", () => walkFrom(hit), "G"]);
-    items.push({ line: true }, ["Copy its name", async () => { try { await navigator.clipboard.writeText(who); toast(`Copied “${who}”`); } catch (e) { prompt("Copy this:", who); } }, ""]);
+    items.push({ line: true }, ["Rename it…", () => renameName(who), ""], ["Copy its name", async () => { try { await navigator.clipboard.writeText(who); toast(`Copied “${who}”`); } catch (e) { prompt("Copy this:", who); } }, ""]);
     items.push(["Download it as an STL", () => { save(new Blob([toSTL([{ mesh: p.mesh, place: mat.move([0, 0, 0]) }])], { type: "model/stl" }), fileWord(p.name) + ".stl"); toast(`${p.name} downloaded as an STL`); }, ""]);
   } else {
     items.push({ head: model.assembly ? model.assembly.name : doc.title, note: "the view" });
@@ -2142,7 +2143,30 @@ async function gitFiles() {
   files.push({ name: `${base}/README.md`, data: `# ${title}\n\nMade in Xtrůd. The model is the Sprout file${modelFiles().length === 1 ? "" : "s"} ${modelFiles().map(f => `\`${f.path}\``).join(", ")}: open ${modelFiles().length === 1 ? "it" : "them as a folder (save as .ace from Xtrůd)"} in Xtrůd. The other files are worked out from it each time it is exported and need not be edited:\n\n${files.slice(modelFiles().length).map(f => `- \`${f.name.slice(base.length + 1)}\``).join("\n")}\n\nTo commit: copy this folder into your repository and run \`git add ${base} && git commit -F ${base}/COMMIT_MESSAGE.txt\`.\n` });
   return { files, message };
 }
+// rename a name everywhere: the list first, then one edit (one Undo); refused loudly when the new name is taken.
+// Undo (Ctrl+Z, or Undo the rename in the code menu) takes the whole rename back while the code is as it left it.
+let lastRename = null;
+function undoRename() {
+  if (!lastRename || editor.code !== lastRename.after) { toast("Nothing to undo: the code has changed since the rename"); return false; }
+  const r = lastRename; lastRename = null; editor.replaceAll(r.before); store.set("pide.code." + doc.id, editor.code); rebuild(); toast(`${r.to} is ${r.from} again`); return true;
+}
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z" && lastRename && editor.code === lastRename.after && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); e.stopPropagation(); undoRename(); }
+}, true);
+function renameName(from, to, yes) {
+  if (!from) { from = prompt("Rename which name?", editor.wordAtCursor() || (selected ? selected.replace(/^\w+:/, "").split("/").pop() : "")); if (!from) return null; }
+  if (!to) { to = prompt(`Rename ${from} to:`, from); if (!to || to === from) return null; }
+  const plan = planRename(editor.code, from, to);
+  if (plan.error) { toast(plan.error); return plan; }
+  if (!(yes || confirm(renameSummary(plan) + "\n\nRename? (one Undo takes it all back)"))) return null;
+  const wasSel = selected; lastRename = { before: editor.code, after: plan.text, from, to }; editor.replaceAll(plan.text); store.set("pide.code." + doc.id, editor.code); rebuild();
+  if (wasSel) select(wasSel.replace(new RegExp(`(^|[:/])${from}$`), `$1${to}`), true);
+  toast(`Renamed ${from} to ${to} on ${plan.changes.length} line${plan.changes.length === 1 ? "" : "s"}${plan.left.length ? `; ${plan.left.length} mention${plan.left.length === 1 ? "" : "s"} in quotes or comments left alone` : ""}`);
+  return plan;
+}
 const codeDo = {
+  rename: () => renameName(),
+  unrename: () => undoRename(),
   copy: async () => { try { await navigator.clipboard.writeText(editor.code); toast("The code is on the clipboard"); } catch (e) { prompt("Copy this:", editor.code); } },
   save: () => { save(new Blob([editor.code], { type: "text/plain" }), fileBase() + ".sp"); toast(`Saved ${fileBase()}.sp`); },
   open: () => $("#codeFile").click(),
@@ -2217,6 +2241,7 @@ window.PIDE = {
   get rebuilds() { return rebuilds; }, get built() { return builtCode === editor.code; }, slider: () => editor.slider,
   get step() { return tour.i; }, steps: WALKTHROUGH.length, openTour, goStep, closeTour, openDoc, rebuild: (fresh = true) => rebuild(fresh), select: selectByName,
   setCode(c) { editor.setCode(c); return rebuild(); },
+  rename: (from, to) => renameName(from, to, true), undoRename,
   setNumber: (line, index, value) => editor.setNumber(line, index, value),
   joint(name, key, value) { (jointValues[name] = jointValues[name] || {})[key] = value; moveJoints(); return solved && solved.values[name]; },
   animate, get animating() { return animating; },

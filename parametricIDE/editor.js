@@ -386,6 +386,16 @@ export function createEditor(opts) {
   addEventListener("resize", sized); if (window.visualViewport) visualViewport.addEventListener("resize", sized);   // a phone's keyboard coming up
   return {
     get code() { return code; }, setCode, goLine, measure,
+    // the whole text replaced at once, keeping the scroll (the rename tool; the browser's own undo is far too slow for
+    // an edit across many lines in a big model, so the app keeps that one step itself)
+    replaceAll(text) {
+      const keep = ta.scrollTop; let a = 0, b = 0; const n = Math.min(code.length, text.length);
+      while (a < n && code[a] === text[a]) a++;
+      while (b < n - a && code[code.length - 1 - b] === text[text.length - 1 - b]) b++;
+      ta.setRangeText(text.slice(a, text.length - b), a, code.length - b, "start"); code = ta.value; ta.scrollTop = keep; paint();
+    },
+    // the name the cursor is on, if any
+    wordAtCursor() { const a = ta.selectionStart, b = ta.selectionEnd; if (b > a) return code.slice(a, b).trim(); const L = code.lastIndexOf("\n", a - 1) + 1; let i = a, j = a; while (i > L && /[\w-]/.test(code[i - 1])) i--; while (j < code.length && /[\w-]/.test(code[j])) j++; return code.slice(i, j); },
     // go to a line and select a number written on it (a dimension clicked in the view), ready to type over
     selectNumber(n, text) {
       goLine(n); const want = String(text).replace(/^[^\d-]+/, ""), lines = code.split("\n"), line = lines[n - 1] || "";

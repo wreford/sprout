@@ -197,6 +197,12 @@ Limits found, and what each asks for:
    back after another's, they go in <area>-2.sp rather than being moved. In the tree a Files folder lists folders
    and files (shut at first) with each file's cells inside, a separate glyph for each; tapping goes to the line.
    "Go to a name" above the tree finds any name at any depth. Two files sharing a name in a folder are a loud lint.
+6. The rename tool (rename.js; code menu, and "Rename it…" on the right-click menu): every use of the name in the code
+   of every file, and the file named after it, listed in full before anything changes. Text in quotes and comments
+   that mentions the name is listed and left alone (it may mean something else); a new name already in use is
+   refused, naming the lines. Applied as one edit; Ctrl+Z (or Undo the rename) takes all of it back while the code is
+   as the rename left it. The browser's own undo was not used: one edit across many lines took 16 s in a model this
+   size. Northshore 1: renaming a package touches 13 lines in 0.35 s, build included.
 
 ## Style
 
