@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T19:22:19.281Z",
- "bundleHash": "c0c548afc500695e",
+ "built": "2026-12-01T19:46:43.277Z",
+ "bundleHash": "5a8f8e13838573db",
  "bundleInputs": [
   "engine/store.js",
   "engine/time.js",
@@ -970,11 +970,11 @@
   },
   {
    "path": "workspace/ai.js",
-   "size": 41371
+   "size": 42051
   },
   {
    "path": "workspace/apps.js",
-   "size": 38978
+   "size": 39048
   },
   {
    "path": "workspace/atlas.js",
@@ -1110,7 +1110,7 @@
   },
   {
    "path": "workspace/sqlapp.js",
-   "size": 29042
+   "size": 34110
   },
   {
    "path": "workspace/time.js",
