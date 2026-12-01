@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T03:32:42.182Z",
+ "built": "2026-12-01T03:45:13.939Z",
  "bundleHash": "9ba8858d95590c3d",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -48,7 +48,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "e4cea620306f15d4",
+ "packHash": "084448eb8f137a96",
  "packs": {
   "root": [
    "journal-search.json"
@@ -189,7 +189,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 89822
+   "size": 89814
   },
   {
    "path": "manifest.webmanifest",
@@ -593,7 +593,7 @@
   },
   {
    "path": "notes/what-the-project-talks-about.html",
-   "size": 20636
+   "size": 20632
   },
   {
    "path": "notes/winter-heat-is-a-line-item.html",
