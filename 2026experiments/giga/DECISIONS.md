@@ -46,7 +46,7 @@ Newest last. Dates DDMMMYYYY.
 
 **Alternatives.** A fixed list of tiers in the code.
 
-**Why.** A new model appears the day it's released; nothing goes stale; the repository carries no model names.
+**Why.** A new model appears the day it's released; nothing goes stale; the code carries no model names or identifiers. (The journal names model families where a post is about them, at the owner's request; the code still doesn't.)
 
 ## 6. The browser's own model uses the same tools (01DEC2026)
 
@@ -314,6 +314,14 @@ A procedure issued after this browser saved its records comes in as issued.
 **Alternatives.** Build the list straight off. A global undo stack across pages.
 
 **Why.** A black hat is cheap before building and dear after: eight ideas died at the table (relative times broke the date rule; a celebration broke GIGA's no-green rule; a bulk turn-down broke decision 3), eight came out better, and three were found already built. Undo tied to the receipt keeps a change and its consequence in one place; a global stack would undo things the person never saw the result of.
+
+## 37. Costing now is worked out, not read off the float (01DEC2026)
+
+**Decided.** An open item is costing when one more day of waiting moves the finish in at least half the runs, worked out with the same dice; its float still sets the free-until date when it isn't. The demo's open items now say when they'll clear and what clearing them takes, and the site offices' cost of a day carries the tower's standby while they aren't open (their own forecast doesn't see the tower's), with that basis written beside it.
+
+**Alternatives.** Read costing from the float (decision 24, as first built). Link the projects' forecasts.
+
+**Why.** The float is worked out on one run's lengths; a later start can move work into or out of a season (cold for the foundations), so an item could read free until September while having cost $1.9M by August. A one-day what-if says what a day of waiting does. Linking projects' forecasts is the honest fix for the offices and the tower, and is left for later; until then the basis says what's in the figure.
 
 ## Next candidates (01DEC2026)
 
