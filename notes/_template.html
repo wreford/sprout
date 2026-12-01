@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
 =============================================================================
-TASKIAP JOURNAL: STYLE GUIDE AND POST TEMPLATE
+TASKIAP FIELD NOTES: STYLE GUIDE AND POST TEMPLATE
 =============================================================================
 Every post is one self-contained page: the site's bar, the post, its topics,
 related posts and the previous/next links, with the page's CSS inline (the
@@ -13,12 +13,11 @@ file to /notes/<slug>.html (slug: lowercase, hyphens, short), then:
      (/notes/img/<slug>.png, 1200 x 630).
   2. Delete the robots noindex line below: it keeps this template out of
      search engines, not your post.
-  3. Set the category in the crumbs and the meta line (Field notes, Reports,
-     Sticky notes), and the date in both places (datetime is YYYY-MM-DD,
-     the text is "22NOV2026").
+  3. Every post is a Field note (there is one type). Set the date in the
+     meta line (datetime is YYYY-MM-DD, the text is "22NOV2026").
   4. Write the body. Delete the example blocks you don't use.
-  5. Add the post to the journal's lists: all.html (and its pages), its
-     category and tag pages, feed.xml and journal-search.json, and set the
+  5. Add the post to the lists, as a card with its drawing: all.html (and
+     its pages), category/field-notes.html (and its pages), its tag pages, feed.xml and journal-search.json, and set the
      previous post's "Next post" link to it.
 
 VOICE: one person writing, in the first person, plainly.
@@ -29,7 +28,10 @@ VOICE: one person writing, in the first person, plainly.
   - Concrete beats abstract: name the month, the number, the trade.
   - Canadian spelling. No byline: posts are anonymous.
 
-DOODLES: one inline SVG sketch per post, after the paragraph it explains.
+DRAWING: every post has one. It goes under the title, in
+  <figure class="postart" aria-hidden="true"><svg class="thumb" viewBox="0 0 360 180">...</svg></figure>,
+  and the same drawing is the post's card picture in the lists and its share image.
+DOODLES: an inline SVG sketch, after the paragraph it explains.
   - <svg class="doodle in" viewBox="0 0 360 180" role="img" aria-label="...">
     The aria-label says what the sketch shows, for people who can't see it.
   - Strokes in currentColor (so they follow dark mode), width 1.5, round
@@ -50,7 +52,7 @@ DOODLES: one inline SVG sketch per post, after the paragraph it explains.
 <title>Post Title In Plain Words · TaskIAP</title>
 <meta name="description" content="One or two plain sentences: what the post says.">
 <link rel="canonical" href="https://taskiap.com/notes/SLUG.html">
-<link rel="alternate" type="application/rss+xml" title="TaskIAP journal" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="TaskIAP field notes" href="/feed.xml">
 <meta property="og:type" content="article"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="Post Title In Plain Words"><meta property="og:description" content="One or two plain sentences: what the post says.">
 <meta property="og:image" content="https://taskiap.com/notes/img/SLUG.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://taskiap.com/notes/SLUG.html">
 <meta name="twitter:card" content="summary_large_image">
@@ -180,14 +182,16 @@ article.post{border-top:0}
 .postnav{border-top:0!important;gap:10px}
 .postnav a{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .postnav a:hover{border-color:var(--hv)}
+.postart{max-width:520px;margin:6px 0 20px;background:var(--soft);border-radius:12px;padding:8px}
 </style>
 </head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html" aria-current="page">Journal</a></nav></header>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html" aria-current="page">Field notes</a></nav></header>
 <main>
-<p class="crumbs"><a href="/all.html">Journal</a> › <a href="/category/field-notes.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
+<p class="crumbs"><a href="/all.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
 <article class="single">
 <div class="meta"><a href="/category/field-notes.html">Field notes</a> · <time datetime="2026-01-01">01JAN2026</time></div><h1>Post Title In Plain Words</h1>
+<figure class="postart" aria-hidden="true"><svg class="thumb" viewBox="0 0 360 180"><path d="M20 150h320" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><text x="180" y="170" font-size="12" fill="currentColor" text-anchor="middle">a short label</text></svg></figure>
 <p>The opening paragraph says the whole idea. Most people read only this.</p>
 <svg class="doodle in" viewBox="0 0 360 120" role="img" aria-label="Example sketch: a line with a pink arrow pointing at the word this"><path d="M40 70Q120 60 200 66T300 62" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M290 52L302 62 288 70" fill="none" pathLength="1" stroke="#d1007a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><text x="330" y="66" font-size="12" fill="#d1007a" text-anchor="middle">this</text></svg>
 <p>Then the detail: the month, the number, the trade, what happened next.</p>
