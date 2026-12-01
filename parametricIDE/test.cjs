@@ -1799,7 +1799,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // the source code viewer: its list matches the files on disk; a file opens with its lines, its imports as links, and
   // a line named in the address marked; search reads every file
   const listCheck = require("child_process").spawnSync(process.execPath, [require("path").join(__dirname, "../tools/source/build.mjs"), "--check"], { encoding: "utf8" });
-  const srcPage = await page.context().newPage(); await srcPage.goto(BASE + "../source/#workspace/forecast.js:20"); await srcPage.waitForSelector("#L20.on", { timeout: 20000 });
+  const srcPage = await browser.newPage(); await srcPage.goto(BASE + "../source/#workspace/forecast.js:20"); await srcPage.waitForSelector("#L20.on", { timeout: 20000 });
   const sv = await srcPage.evaluate(async () => ({ lines: document.querySelectorAll("#code .l").length, imports: document.querySelectorAll("#code a.imp").length, kinds: [...new Set([...document.querySelectorAll("#code span[class^=t-]")].map(s => s.className))].length }));
   await srcPage.goto(BASE + "../source/#search:" + encodeURIComponent("export function inputFor")); await srcPage.waitForFunction(() => /lines? in/.test((document.querySelector("#gs") || {}).innerText || ""), null, { timeout: 60000 });
   sv.found = await srcPage.evaluate(() => [...document.querySelectorAll("#res h3 a")].map(a => a.textContent).join()); await srcPage.close();
