@@ -19,7 +19,7 @@
 .cc-go{padding:9px 16px;font-size:14.5px}.cc-bar .btn:disabled{opacity:.45;cursor:default}
 .cc-pal{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}.cc-pal-h{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-right:4px}
 .cc-pi{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 11px 4px 9px;font-size:12.5px;cursor:pointer;color:var(--ink)}
-.cc-pi:hover{border-color:var(--mut)}.cc-pi i{font-style:normal;color:var(--hv);font-weight:700;width:1.1em;text-align:center}
+.cc-pi:hover{border-color:var(--mut)}.cc-pi .ic{width:16px;height:16px;color:var(--hv)}
 .cc-work{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
 @container cc (min-width:1250px){.cc-work{grid-template-columns:minmax(0,1fr) 300px}.cc-side{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto}}
 .cc-framewrap{min-width:0}

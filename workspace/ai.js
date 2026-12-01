@@ -10,6 +10,7 @@
 // model). The demo's data is fictional; a real project's isn't, so the key and the choice are yours.
 import { db, esc, fdate, pdate, ctx, inProject, titleOf, appOf, linksOf, persist, reindex, toast, index, APPS, appById } from "./core.js";
 import { TODAY } from "./data.js";
+import { sayChange } from "./cells.js";
 import * as T from "../engine/trust.js";
 import { emit } from "../engine/loop.js";
 
@@ -113,7 +114,7 @@ export const RECORD_TOOLS = [
 ];
 // the one tool: a line of CORE's command line (command.js). Reads answer at once; a write becomes a proposal shown as
 // the command itself, so the person can read it, edit it and run it again. (cfg().oldTools brings back the tools above.)
-export const RUN_COMMAND = { name: "run_command", proposes: true, description: "Run one line of CORE's command line: a Sprout expression in the vocabulary given in the system prompt (rfis late, rfi-002, sam actions, action-03 close, query \"select …\"). Reads answer at once. A write (close, answer, move, set, add) becomes a proposal waiting for a person to apply it.", input_schema: { type: "object", properties: { command: { type: "string" } }, required: ["command"] },
+export const RUN_COMMAND = { name: "run_command", proposes: true, description: "Run one line of CORE's command line: a Sprout expression in the vocabulary given in the system prompt (rfis late, 'rfi-002 due, @sam actions, query \"select …\"). Reads answer at once. A write is written as a person would type it, ending with ! ('action-05 due tomorrow!, 'action-03 close!), and becomes a proposal waiting for a person to apply it.", input_schema: { type: "object", properties: { command: { type: "string" } }, required: ["command"] },
   doing: i => `ran ${i.command}`, run: async (i, ad = {}) => { const C = await import("./command.js"), r = await C.run(String(i.command || ""), { dry: ad.dry, by: i.by }); return r.cards.length || !r.errors.length ? { text: r.text, cards: ad.dry ? [] : r.cards } : { error: r.errors.join(" ") }; } };
 
 // ---------------------------------------------------------------- the queue of changes waiting
@@ -304,9 +305,9 @@ const fmt = v => { if (v && typeof v === "object") v = Object.entries(v).filter(
   return v == null || v === "" ? `<span class="mut">empty</span>` : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : esc(String(v).length > 160 ? String(v).slice(0, 159) + "…" : v); };
 const stamp = iso => { const d = new Date(iso); return isNaN(d) ? "" : fdate(d.toISOString().slice(0, 10)) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 export function cardHtml(k) {
-  const def = KINDS[k.kind] || {}, open = def.open ? def.open(k) : null;
+  const def = KINDS[k.kind] || {}, open = def.open ? def.open(k) : null, said = k.command || (k.kind === "update" && k.target && index.has(k.target.id) ? sayChange(k.target.id, k.fields) : "");
   return `<div class="cl-card${k.state === "applied" ? " done" : ""}" data-card="${esc(k.id)}"><p><b>${esc(k.title || k.kind)}</b> <small class="mut">${esc(k.id)} · proposed by ${esc(k.by.label)}${k.at ? ` · ${stamp(k.at)}` : ""}</small></p>
-    ${k.command ? `<p class="small">From the command <button type="button" class="linkish" data-cmd-edit="${esc(k.command)}" title="Put it in the command line, to edit and run again"><code>${esc(k.command)}</code></button></p>` : ""}${def.preview ? `<div class="ai-preview">${def.preview(k)}</div>` : ""}${(k.kind === "update" || k.kind === "add") && k.state !== "applied" && k.state !== "dropped" ? `<div class="ai-whatif" data-whatif="${esc(k.id)}"></div>` : ""}
+    ${said ? `<p class="small">${k.command ? "From the command" : "As a command"} <button type="button" class="linkish" data-cmd-edit="${esc(said)}" title="Put it in the command line, to edit and run again"><code>${esc(said)}</code></button></p>` : ""}${def.preview ? `<div class="ai-preview">${def.preview(k)}</div>` : ""}${(k.kind === "update" || k.kind === "add") && k.state !== "applied" && k.state !== "dropped" ? `<div class="ai-whatif" data-whatif="${esc(k.id)}"></div>` : ""}
     ${Object.keys(k.fields || {}).length ? `<table class="cl-diff"><tbody>${Object.entries(k.fields).map(([f, v]) => `<tr><th>${esc(f)}</th>${k.before && f in k.before ? `<td class="was">${fmt(k.before[f])}</td><td>→</td>` : ""}<td class="now">${fmt(v)}</td></tr>`).join("")}</tbody></table>` : ""}
     ${k.why ? `<p class="small mut">${esc(k.why)}</p>` : ""}${k.problems && k.problems.length ? `<p class="small warnline">${k.problems.map(esc).join("; ")}</p>` : ""}${k.error && k.state !== "applied" ? `<p class="small warnline">${esc(k.error)}</p>` : ""}${k.result && k.state === "applied" ? `<p class="small">${esc(k.result)}</p>` : ""}
     <p class="row">${k.state === "applied" ? `<span class="pill good">Applied by ${esc(k.appliedBy)} · ${stamp(k.appliedAt)}${k.trace ? ` · TRACE ${k.trace}` : ""}</span>${open ? ` <a href="${esc(open)}">Open it</a>` : ""}${def.undo ? ` <button class="linkish" data-undo-card="${esc(k.id)}">Undo</button>` : ""}`

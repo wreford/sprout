@@ -21,7 +21,9 @@ import { forecastApp, fill as fmcFill, mountReceipts, fillWhatIfs } from "./fmc-
 import { holdsKnown } from "./schedule.js";
 import { chaseApp } from "./chase.js";
 import { commandBar } from "./command.js";
+import { icon, appIcon } from "./icons.js";
 import * as FC from "./forecast.js";
+import * as Store from "../engine/store.js";
 // the bigger tools load when they're opened, with their own styles
 const lazy = (file, fn, css) => (host, rec) => { if (css && !document.querySelector(`link[href="${css}"]`)) document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="${css}">`);
   host.innerHTML = `<p class="mut">Loading…</p>`; import(file).then(m => m[fn](host, header(appById[file.slice(2, -3) === "importers" ? "import" : file.slice(2, -3) === "sqlapp" ? "sql" : file.slice(2, -3)]), rec)).catch(e => { host.innerHTML = `<p class="mut">This one didn't load: ${e.message}</p>`; }); };
@@ -34,7 +36,7 @@ const badge = a => a.id === "proposals" ? aiWaiting().length : attentionCount(a.
 const DEFAULT_HIDDEN = ["metrics", "portfolio", "fleet", "modules", "standards", "factors", "assumptions", "decisions", "submittals", "inventory", "permits", "punch", "lessons", "orgs", "contacts", "pipeline", "interactions"];
 let navOpen = false;   // More apps stays open once opened, as the menu redraws
 const hiddenApps = () => new Set(prefs.hidden || DEFAULT_HIDDEN);
-const navLink = (a, cur) => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i aria-hidden="true">${a.icon}</i><span>${esc(a.name)}</span>${n ? `<b title="${a.id === "proposals" ? `${n} waiting for a person` : `${n} flagged by the procedures as needing attention`}">${n}</b>` : ""}</a>`; };
+const navLink = (a, cur) => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i>${appIcon(a)}</i><span>${esc(a.name)}</span>${n ? `<b title="${a.id === "proposals" ? `${n} waiting for a person` : `${n} flagged by the procedures as needing attention`}">${n}</b>` : ""}</a>`; };
 // Basic mode (the first time, and until someone asks for more): the apps most days need, and the pages without their
 // expert controls. Expert mode: every app, every control, the tools. The choice is kept in this browser.
 const BASIC = [["Today", ["home", "proposals"]], ["The plan", ["schedule", "forecast"]], ["Open items", ["actions", "rfi", "requirements", "risks"]]];
@@ -46,12 +48,12 @@ function nav() {
   if (!expert()) { const inBasic = BASIC.some(([, ids]) => ids.includes(cur));
     $("#nav").innerHTML = BASIC.map(([g, ids]) => `<div class="ng"><h4>${esc(g)}</h4>${ids.map(id => appById[id]).filter(Boolean).map(a => navLink(a, cur)).join("")}</div>`).join("") +
       (inBasic ? "" : `<div class="ng"><h4>Also open</h4>${navLink(appById[cur] || appById.home, cur)}</div>`) +
-      `<div class="ng basicmore"><p class="small">${APPS.length} apps in all, the control centre, procedures and the tools are in expert mode.</p><a href="#" data-mode="expert"><i>⇱</i><span>Switch to expert mode</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+      `<div class="ng basicmore"><p class="small">${APPS.length} apps in all, the control centre, procedures and the tools are in expert mode.</p><a href="#" data-mode="expert"><i>${icon("expert")}</i><span>Switch to expert mode</span></a><a href="#" data-help><i>${icon("help")}</i><span>How it works</span></a></div>`;
     $("#sidescope").innerHTML = ""; return; }
   const hidden = hiddenApps(), more = APPS.filter(a => hidden.has(a.id) && a.id !== cur);
   $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g && (!hidden.has(a.id) || a.id === cur)); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("") +
     (more.length ? `<details class="ng moreapps"${navOpen ? " open" : ""}><summary><h4>More apps <small>(${more.length})</small></h4></summary>${GROUPS.map(g => { const as = more.filter(a => a.group === g); return as.length ? `<div class="mg"><h5>${esc(g)}</h5>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("")}</details>` : "") +
-    `<div class="ng"><h4>The tools</h4><a href="../source/" target="source"><i>{}</i><span>Source code</span></a><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>▦</i><span>TaskIAP Interactive Planning</span></a><a href="../pulse/" target="pulse"><i>◉</i><span>PULSE: the field app</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+    `<div class="ng"><h4>The tools</h4><a href="../source/" target="source"><i>${icon("code")}</i><span>Source code</span></a><a href="../parametricIDE/#compound" target="xtrud"><i>${icon("xtrud")}</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>${icon("planning")}</i><span>TaskIAP Interactive Planning</span></a><a href="../pulse/" target="pulse"><i>${icon("pulse")}</i><span>PULSE: the field app</span></a></div><div class="ng"><a href="#" data-customize><i>${icon("customize")}</i><span>Customize</span></a><a href="#" data-help><i>${icon("help")}</i><span>How it works</span></a></div>`;
   const mo = $("#nav .moreapps"); if (mo) mo.ontoggle = () => { navOpen = mo.open; };
   $("#sidescope").innerHTML = cur === "home" || cur === "model" || !modelInView() ? "" : scopeFigure();   // the scope stays in view; once is enough
 }
@@ -89,7 +91,7 @@ function customize() {
       <span class="sep"></span>${[["comfortable", "Roomy"], ["compact", "Compact"]].map(([v, l]) => `<label class="opt"><input type="radio" name="density" value="${v}"${(prefs.density || "comfortable") === v ? " checked" : ""}> ${l}</label>`).join("")}</fieldset>
     <fieldset><legend>Mode</legend><label class="opt"><input type="radio" name="mode" value="basic"${expert() ? "" : " checked"}> Basic: the apps most days need</label><label class="opt"><input type="radio" name="mode" value="expert"${expert() ? " checked" : ""}> Expert: every app, every control, the tools</label></fieldset>
     <label class="row"><span>Start on</span><select name="start">${APPS.map(a => `<option value="${a.id}"${(prefs.start || "home") === a.id ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
-    <fieldset><legend>In the menu <small class="mut">(expert mode)</small></legend><div class="appgrid">${GROUPS.map(g => { const as = APPS.filter(a => a.group === g); return as.length ? `<div><h4>${esc(g)}</h4>${as.map(a => `<label><input type="checkbox" name="show" value="${a.id}"${hidden.has(a.id) ? "" : " checked"}${a.id === "home" ? " disabled" : ""}> ${esc(a.name)}</label>`).join("")}</div>` : ""; }).join("")}</div></fieldset>
+    <fieldset><legend>In the menu <small class="mut">(expert mode)</small></legend><div class="appgrid">${GROUPS.map(g => { const as = APPS.filter(a => a.group === g); return as.length ? `<div><h4>${esc(g)}</h4>${as.map(a => `<label><input type="checkbox" name="show" value="${a.id}"${hidden.has(a.id) ? "" : " checked"}${a.id === "home" ? " disabled" : ""}> ${icon(a.icon)} ${esc(a.name)}</label>`).join("")}</div>` : ""; }).join("")}</div></fieldset>
     <div class="row"><button class="btn main" type="submit">Done</button><button class="btn" type="button" data-reset>Put everything back</button><button class="btn" type="button" data-resetdemo>Reset the demo data</button><button class="btn" type="button" data-welcomeagain>Show the welcome again</button></div></form>`;
   document.body.appendChild(m); m.querySelector("input").focus();
   const f = m.querySelector("form"), live = () => { const fd = new FormData(f); const t = fd.get("theme"); if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; try { t === "auto" ? localStorage.removeItem("taskiap.workspace.theme") : localStorage.setItem("taskiap.workspace.theme", t); } catch (e) {}
@@ -125,6 +127,7 @@ applyMode(); $("#mode").onclick = () => setMode(expert() ? "basic" : "expert");
 document.addEventListener("click", e => { const m = e.target.closest("[data-mode]"); if (m) { e.preventDefault(); setMode(m.dataset.mode); } const ft = e.target.closest("[data-firsttask]"); if (ft) { e.preventDefault(); const a = db.activities.find(x => x.id === "activity-stair"); if (!a) return; setScope(a.project); update(a.id, "slowest", (+a.slowest || 9) + 2, "Tried from the welcome: two days slower"); location.hash = "#/schedule/" + a.id; return; }
   const w = e.target.closest("[data-welcome]"); if (w) { e.preventDefault(); prefs.welcomed = true; savePrefs(); if (w.dataset.welcome === "expert") setMode("expert"); else { const c = document.querySelector(".welcome"); if (c) c.remove(); } } });
 applyLook(); $("#menu").onclick = () => $("#side").classList.toggle("open");
+for (const [b, n] of [["#menu", "menu"], ["#theme", "theme"], [".top [data-customize]", "customize"]]) $(b).innerHTML = icon(n);   // labelled by the button
 $("#reset").onclick = () => { if (confirm("Put the demo back as it was? Your changes in this browser go.")) resetDemo(); };
 $("#reset").hidden = !edited();
 const themeLabel = () => { const d = document.documentElement, dark = d.dataset.theme === "dark" || (!d.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches), b = $("#theme"); b.setAttribute("aria-label", dark ? "Switch to light" : "Switch to dark"); b.title = dark ? "Switch to light" : "Switch to dark"; };
@@ -167,6 +170,13 @@ paletteActions.push(
   { label: "The forecast", sub: "every project's finish and cost as a range", run: () => { location.hash = "#/forecast"; } },
   { label: "What waiting costs", sub: "the cost of not acting", run: () => { location.hash = "#/chase"; } },
   { label: "Show the welcome again", sub: "on Home", run: () => { delete prefs.welcomed; savePrefs(); location.hash = "#/home"; route(); } });
+// SQLite in memory (no private file system, as in a private window): said on every page until dismissed for the session;
+// why (from the store) only in its tooltip, on this screen
+if (!Store.lasting && !(() => { try { return sessionStorage.getItem("taskiap.nopersist.seen"); } catch (e) { return null; } })()) {
+  const n = document.createElement("div"); n.className = "demo nopersist"; n.setAttribute("role", "status"); n.title = `SQLite keeps CORE's records in memory here: ${Store.why}`;
+  n.innerHTML = `<span>Your current browser setup lacks persistence and coordination between tabs. Ensure you save backups often. This may be caused by private browsing mode.</span><button class="btn small" type="button" data-backup>Save a backup</button><button class="linkish" type="button" data-x>Dismiss</button>`;
+  n.onclick = e => { if (e.target.closest("[data-backup]")) import("./sqlapp.js").then(m => m.exportDb()); if (e.target.closest("[data-x]")) { n.remove(); try { sessionStorage.setItem("taskiap.nopersist.seen", "1"); } catch (x) {} } };
+  $("header.top").after(n); }
 // the forecast starts once the page has drawn, so the first screen isn't waiting on it
 (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => FC.start(), { timeout: 1500 });
 // a part of CORE that fails to load says so, once, and the rest carries on

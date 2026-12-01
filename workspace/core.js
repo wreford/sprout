@@ -1,11 +1,12 @@
 // CORE's engine: one set of records for every app, the links between them (both ways), the router, search,
 // and the register screen every tracker shares: headline numbers that filter, a list, and a record that opens to its
-// details, everything it links to and everything that links to it. Edits stay in this browser (localStorage).
+// details, everything it links to and everything that links to it. Edits stay in this browser (SQLite; engine/store.js).
 import * as D from "./data.js";
 import * as S from "../engine/store.js";
 import * as T from "../engine/time.js";
 import { APPS, appById, GROUPS, late, day, today, termOf } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
+import { icon, appIcon } from "./icons.js";
 import { emit } from "../engine/loop.js";
 import { attach, dateOf } from "./complete.js";
 import { me, record as traceRecord } from "../engine/trust.js";
@@ -28,7 +29,9 @@ export const DISCLAIMER = "Demonstration only. Not production software: built to
 // (the WBS comes first, so the project itself, not the WBS element of the same code, answers to "riverside-tower")
 const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model" };
 const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(k === "field-reports" ? D.fieldReports : D[k])]));
-// kept in the engine's store (SQLite; engine/store.js): loaded once here, before any app reads a record
+// kept in the engine's store (SQLite; engine/store.js): loaded once here, before any app reads a record. Without
+// WebAssembly (Lockdown Mode turns it off) there's no SQLite, so CORE says so instead of opening.
+if (typeof WebAssembly !== "object") { document.body.innerHTML = `<main id="main"><p class="demo" role="alert">CORE needs WebAssembly, which this browser has turned off (Lockdown Mode does this). Turn it off for this site, or use another device.</p></main>`; await new Promise(() => {}); }
 // (CORE's own are there once it has kept its list of kinds, meta: before that, the store may hold only what Xtrůd and PULSE wrote)
 const stored = await S.load(), saved = stored && stored.meta ? stored : null, keptKinds = saved && saved.meta[0] && saved.meta[0].list;
 if (saved) { delete saved.meta; for (const k of keptKinds || []) if (!saved[k]) saved[k] = []; }   // a list emptied stays empty
@@ -42,7 +45,7 @@ let due = false;
 export const persist = () => { if (due) return; due = true; queueMicrotask(() => { due = false; const put = [], seen = new Set(), lists = Object.keys(db).filter(k => Array.isArray(db[k]));
   for (const [k, id, r, i] of [["meta", "kinds", { id: "kinds", list: lists }, 0], ...lists.flatMap(k => db[k].map((r, i) => [k, r.id, r, i]))]) { const key = keyOf(k, id), j = JSON.stringify(r); seen.add(key); if (kept.get(key) !== i + " " + j) { kept.set(key, i + " " + j); put.push([k, id, j, i]); } }
   const del = [...kept.keys()].filter(key => !seen.has(key)).map(key => { kept.delete(key); return key.split("\u0000"); });
-  S.write(put, del, db); }); };
+  S.write(put, del); }); };
 export async function resetDemo() { try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} await S.clear(); location.reload(); }
 export const edited = () => !!saved;
 
@@ -136,7 +139,7 @@ export const columnsOf = app => { const tk = (app.fields.find(f => TITLES.includ
   return [tk, ...chosen.filter(k => k !== tk)].filter(Boolean); };
 
 // the ways to see a list, shown as tabs at the top of it
-const VIEW_ICON = { gantt: "▬", list: "☰", board: "▥", calendar: "☷" }, VIEW_NOTE = { gantt: "the plan in time", list: "every record", board: "cards by status", calendar: "by date" };
+const VIEW_ICON = { gantt: "schedule", list: "list", board: "board", calendar: "calendar" },VIEW_NOTE = { gantt: "the plan in time", list: "every record", board: "cards by status", calendar: "by date" };
 export function setView(appId, v) { (filters[appId] = filters[appId] || {}).view = v; }
 // ---------------------------------------------------------------- the register screen
 const filters = {};   // per app: { q, status, owner, kpi }
@@ -144,7 +147,7 @@ const filters = {};   // per app: { q, status, owner, kpi }
 const CODE_OF = { home: "views.js", metrics: "views.js", portfolio: "views.js", wbs: "views.js", model: "views.js", charts3d: "chart3d.js", calendar: "calendar.js", reports: "reports.js", budget: "budget.js", library: "library.js", lab: "lab.js", sops: "sops.js", atlas: "atlas.js", time: "time.js", control: "control.js", import: "importers.js", sql: "sqlapp.js", claude: "claude.js", oauth: "oauth.js", quantities: "civil.js", water: "civil.js", tools: "tools.js", forecast: "fmc-view.js", chase: "chase.js", proposals: "changes.js" };
 export function header(app, extra = "") {
   const code = app.id ? `<a class="pagecode x-only" href="../source/#workspace/${CODE_OF[app.id] || "core.js"}" target="source" title="How this page is written">Code</a>` : "";
-  return `<header class="apphead"><div><h1>${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a>${code}</p></div>${extra}</header>
+  return `<header class="apphead"><div><h1>${app.icon ? appIcon(app) : ""}${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a>${code}</p></div>${extra}</header>
     <p class="demo" role="note"><b>Demonstration only.</b><span class="long"> Not production software: built to show how project information connects. All data is fictional.</span><span class="short"> Not production software; fictional data.</span></p>`;
 }
 // headline tiles are summaries: never green (GIGA ch. 6), whatever tone their caller asks for; red and amber stay
@@ -166,7 +169,7 @@ export function register(app, host, openId) {
   const picker = `<details class="colpick"${F.picking ? " open" : ""}><summary class="btn">Columns</summary><div class="pop">${app.fields.filter(f => f.type !== "links" && f.k !== tk).map(f => `<label><input type="checkbox" data-col="${esc(f.k)}"${cols.some(c => c.k === f.k) ? " checked" : ""}> ${esc(f.label)}</label>`).join("")}<button class="linkish" data-act="cols-reset">As it was</button></div></details>`;
   const views = [...(app.data === "activities" ? [["gantt", "Gantt"]] : []), ["list", "List"], ...(canBoard(app) ? [["board", "Board"]] : []), ...(DATES[app.data] ? [["calendar", "Calendar"]] : [])], want = F.view || (prefs.views || {})[app.id], view = views.some(v => v[0] === want) ? want : views[0][0];
   host.innerHTML = header(app, `<div class="headbtns">${app.data === "activities" ? `<button class="btn" data-planit="">Plan it with the crews</button>` : ""}<button class="btn" data-act="csv">Export CSV</button>${app.paste ? `<button class="btn main" data-act="paste">Paste from a text</button>` : `<button class="btn main" data-act="new">New</button>`}</div>`) +
-    (views.length > 1 ? `<nav class="viewtabs" aria-label="Ways to see ${esc(app.name.toLowerCase())}">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}"><i aria-hidden="true">${VIEW_ICON[v]}</i>${l}<small>${VIEW_NOTE[v]}</small></button>`).join("")}</nav>` : "") +
+    (views.length > 1 ? `<nav class="viewtabs" aria-label="Ways to see ${esc(app.name.toLowerCase())}">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}"><i>${icon(VIEW_ICON[v])}</i>${l}<small>${VIEW_NOTE[v]}</small></button>`).join("")}</nav>` : "") +
     (kpis.length ? tiles(kpis.map((k, i) => [...k.slice(0, 3), null, (F.kpi === i ? "on " : "") + (k[4] || "")])) : "") +
     (app.heat ? heatmap(all) : "") +
     `<div class="toolbar"><input type="search" placeholder="Search ${esc(app.name.toLowerCase())}" value="${esc(F.q || "")}" data-f="q" aria-label="Search">
@@ -252,7 +255,7 @@ function csv(app, rows, cols) {
 const TITLE_KEYS = ["title", "name", "summary"];
 const titleKey = r => TITLE_KEYS.find(k => k in r) || "title";
 const stamp = () => ftime();
-const fieldsFor = x => FIELDS_OF[x.data] || (appById[x.app] || {}).fields || [];
+export const fieldsFor = x => FIELDS_OF[x.data] || (appById[x.app] || {}).fields || [];
 const isEmpty = v => v == null || v === "";
 // why a record exists, when a procedure made it: the chain from what started it, through each procedure step, to it
 // more about a record, from other parts of CORE (FMC's forecast for it, say): each a function (id, record) → html

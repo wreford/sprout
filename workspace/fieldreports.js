@@ -1,4 +1,4 @@
-// Field reports pasted from a text message (decision 55): PULSE's reports as a phone received them (one message or a
+// Field reports pasted from a text message (decision 57): PULSE's reports as a phone received them (one message or a
 // whole thread, with the phone's own lines among them) read by PULSE's own reader (pulse/share.js), each one it can
 // read proposed as a field-reports record, waiting in Changes waiting for a person to apply. Reports already in CORE
 // (the same id, or the same type, time and text), already waiting, or pasted twice are skipped and said so; the lines

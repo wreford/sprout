@@ -9,7 +9,7 @@ async function base() { if (!defaults) defaults = (await import("./data.js")).ac
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
 // the activities as the project has them now: CORE's (as saved, or the demo's own), with the queue on top
 export async function activities() {
-  const acts = (await S.list("activities")) || await base();
+  const acts = (await S.list("activities").catch(() => null)) || await base();   // (no store: the offline copy, opened from files)
   const out = acts.map(a => ({ ...a })), byId = new Map(out.map(a => [a.id, a]));
   const q = read(QUEUE, []); for (const e of Array.isArray(q) ? q : []) { const a = e && byId.get(e.id); if (!a || !e.set || typeof e.set !== "object") continue;
     for (const k of ["start", "finish", "after", "with", "pct"]) if (Object.hasOwn(e.set, k)) a[k] = e.set[k]; }

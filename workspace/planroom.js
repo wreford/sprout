@@ -36,7 +36,7 @@ export async function openRoom(projectId, kind = "schedule") {
 // The work packages (Advanced Work Packaging): each construction work area a lane, each installation work package a
 // note (a construction work package with none yet stands in for its own), in the path of construction; the
 // engineering and procurement packages that feed a package are its gates, passed when they're issued or delivered.
-async function wbsNow() { return (await S.list("wbs")) || (await import("./data.js")).wbs; }
+async function wbsNow() { return (await S.list("wbs").catch(() => null)) || (await import("./data.js")).wbs; }
 // the project a WBS element belongs to, and the phase under the project it sits in
 function climb(byId, id) { let x = byId.get(id), prev = null, n = 0; while (x && x.parent && n++ < 20) { prev = x; x = byId.get(x.parent); } return { project: x ? x.id : null, phase: prev }; }
 export async function plannable() {
