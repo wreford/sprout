@@ -1641,6 +1641,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.kept = JSON.parse(localStorage.getItem("taskiap.workspace.prefs")).mode; return out; });
   ok(fu.basic && fu.apps === 8 && fu.welcome && fu.mode === "Basic" && fu.gone && fu.expert && fu.kept === "expert", `a first visit opens in basic mode with eight apps and a welcome (dismissed with Start here); one click on the mode button shows everything, and it's remembered ${JSON.stringify(fu)}`);
   const ws = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = { apps: 0, noted: 0, empty: [] };
+    // (after the reload above, the forecasts are starting: let them settle, so this walk measures drawing, not start-up)
+    const FC0 = await import("../workspace/forecast.js"); await FC0.idle(60000);
     localStorage.removeItem("taskiap.workspace.v1");
     const ids = [...document.querySelectorAll('#nav a[href^="#/"]')].map(a => a.getAttribute("href").slice(2));
     for (const id of ids) { location.hash = "#/" + id; await sl(120); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
@@ -1788,7 +1790,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const stair = c.db.activities.find(a => a.id === "activity-stair"); const seen = []; const offR = FC.onReceipt(r => { seen.push(r && r.state); if (r && r.state === "working" && /working out/.test((document.querySelector(".fmcreceipt") || {}).innerText || "")) seen.push("shown"); });
     c.update("activity-stair", "slowest", (+stair.slowest || 9) + 6, "suite"); await sl(120); out.working = seen.includes("working");
     await FC.idle(60000); await sl(200); offR(); out.after = ((document.querySelector(".fmcreceipt") || {}).innerText || "").replace(/\s+/g, " ");
-    c.update(c.db.contacts[0].id, "phone", "555-0100", "suite"); await sl(900); out.none = /no change/.test((document.querySelector(".fmcreceipt") || {}).innerText || "");
+    c.update(c.db.contacts[0].id, "phone", "555-0100", "suite"); await sl(900); out.none = /forecast: nothing/.test((document.querySelector(".fmcreceipt") || {}).innerText || "");
     const item = c.db.forecasts.flatMap(f => f.waiting ? f.waiting.items : []).find(i => i.status !== "dark" && c.index.get(i.id)), ix = c.index.get(item.id);
     location.hash = `#/${ix.app}/${item.id}`; await sl(400); out.rfi = /Cost of not acting \(FMC\)/.test((document.querySelector("#drawer .fmcbox") || {}).innerText || "");
     const r = AI.RECORD_TOOLS.find(t => t.name === "propose_update").run({ id: "activity-stair", fields: { start: "2027-05-17", finish: "2027-05-28" }, why: "suite" }); const card = AI.propose({ ...r.card, feature: "core" }, { by: "assistant", label: "a test model" });
