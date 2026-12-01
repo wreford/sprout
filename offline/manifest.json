@@ -1,7 +1,8 @@
 {
- "built": "2026-12-01T20:36:48.347Z",
- "bundleHash": "6bf2b88abc706ff0",
+ "built": "2026-12-01T20:46:02.939Z",
+ "bundleHash": "7aec791cb2d322bc",
  "bundleInputs": [
+  "engine/geo.js",
   "engine/store.js",
   "engine/time.js",
   "parametricIDE/accountability.js",
@@ -646,7 +647,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 524374
+   "size": 526093
   },
   {
    "path": "parametricIDE/bim.js",
@@ -690,7 +691,7 @@
   },
   {
    "path": "parametricIDE/gis.js",
-   "size": 17890
+   "size": 16347
   },
   {
    "path": "parametricIDE/icon.svg",
@@ -1014,11 +1015,11 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 67728
+   "size": 67869
   },
   {
    "path": "workspace/data.js",
-   "size": 141001
+   "size": 142892
   },
   {
    "path": "workspace/fmc-view.js",
@@ -1110,7 +1111,7 @@
   },
   {
    "path": "workspace/sqlapp.js",
-   "size": 29042
+   "size": 33766
   },
   {
    "path": "workspace/time.js",

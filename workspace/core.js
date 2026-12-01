@@ -27,11 +27,12 @@ export const DISCLAIMER = "Demonstration only. Not production software: built to
 const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model" };
 const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(D[k])]));
 // kept in the engine's store (SQLite; engine/store.js): loaded once here, before any app reads a record
-const saved = await S.load(), keptKinds = saved && saved.meta && saved.meta[0] && saved.meta[0].list;
+// (CORE's own are there once it has kept its list of kinds, meta: before that, the store may hold only what Xtrůd and PULSE wrote)
+const stored = await S.load(), saved = stored && stored.meta ? stored : null, keptKinds = saved && saved.meta[0] && saved.meta[0].list;
 if (saved) { delete saved.meta; for (const k of keptKinds || []) if (!saved[k]) saved[k] = []; }   // a list emptied stays empty
 // saved data is taken only where it has the right shape: a list that isn't one is left at the demo's own
 export const db = saved ? Object.assign(fresh(), Object.fromEntries(Object.entries(saved).filter(([k, v]) => !(k in SOURCES) || Array.isArray(v)))) : fresh();
-if (!saved) db["field-reports"] = structuredClone(D.fieldReports);   // PULSE's, which CORE doesn't show yet: the demo's go in with the rest
+if (!saved) db["field-reports"] = [...structuredClone(D.fieldReports), ...((stored && stored["field-reports"]) || [])];   // PULSE's (CORE doesn't show them yet): the demo's go in with the rest
 // persist: what changed since the last time (a record, or its place in its list), record by record, at the end of the current task (so a burst is one write)
 const kept = new Map(), keyOf = (k, id) => k + "\u0000" + id;
 if (saved) for (const [k, v] of Object.entries(db)) if (Array.isArray(v)) v.forEach((r, i) => kept.set(keyOf(k, r.id), i + " " + JSON.stringify(r)));
