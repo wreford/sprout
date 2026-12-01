@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T03:24:34.445Z",
+ "built": "2026-12-01T03:27:14.406Z",
  "bundleHash": "9ba8858d95590c3d",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -48,7 +48,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "35dd3fb9dbabe4d9",
+ "packHash": "e4cea620306f15d4",
  "packs": {
   "root": [
    "journal-search.json"
@@ -61,79 +61,79 @@
   },
   {
    "path": "all-10.html",
-   "size": 37802
+   "size": 37505
   },
   {
    "path": "all-11.html",
-   "size": 19683
+   "size": 22890
   },
   {
    "path": "all-2.html",
-   "size": 38295
+   "size": 39807
   },
   {
    "path": "all-3.html",
-   "size": 45591
+   "size": 43514
   },
   {
    "path": "all-4.html",
-   "size": 43905
+   "size": 44307
   },
   {
    "path": "all-5.html",
-   "size": 43489
+   "size": 38167
   },
   {
    "path": "all-6.html",
-   "size": 39190
+   "size": 46285
   },
   {
    "path": "all-7.html",
-   "size": 41084
+   "size": 38580
   },
   {
    "path": "all-8.html",
-   "size": 40783
+   "size": 40717
   },
   {
    "path": "all-9.html",
-   "size": 41914
+   "size": 42009
   },
   {
    "path": "all.html",
-   "size": 47946
+   "size": 47832
   },
   {
    "path": "category/field-notes-2.html",
-   "size": 42462
+   "size": 43831
   },
   {
    "path": "category/field-notes-3.html",
-   "size": 47110
+   "size": 46640
   },
   {
    "path": "category/field-notes-4.html",
-   "size": 46139
+   "size": 45074
   },
   {
    "path": "category/field-notes-5.html",
-   "size": 43984
+   "size": 44652
   },
   {
    "path": "category/field-notes-6.html",
-   "size": 40875
+   "size": 41467
   },
   {
    "path": "category/field-notes-7.html",
-   "size": 41703
+   "size": 42279
   },
   {
    "path": "category/field-notes-8.html",
-   "size": 32216
+   "size": 34044
   },
   {
    "path": "category/field-notes.html",
-   "size": 46766
+   "size": 45221
   },
   {
    "path": "category/reports.html",
@@ -157,7 +157,7 @@
   },
   {
    "path": "feed.xml",
-   "size": 50278
+   "size": 50738
   },
   {
    "path": "icons/home-180.png",
@@ -181,7 +181,7 @@
   },
   {
    "path": "index.html",
-   "size": 11518
+   "size": 11510
   },
   {
    "path": "journal-search.js",
@@ -189,7 +189,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 87904
+   "size": 89822
   },
   {
    "path": "manifest.webmanifest",
@@ -305,7 +305,7 @@
   },
   {
    "path": "notes/every-date-needs-a-because.html",
-   "size": 20630
+   "size": 20761
   },
   {
    "path": "notes/every-open-item-should-explain-itself.html",
@@ -592,6 +592,10 @@
    "size": 20986
   },
   {
+   "path": "notes/what-the-project-talks-about.html",
+   "size": 20636
+  },
+  {
    "path": "notes/winter-heat-is-a-line-item.html",
    "size": 20761
   },
@@ -861,15 +865,15 @@
   },
   {
    "path": "tag/measuring-2.html",
-   "size": 36212
+   "size": 38486
   },
   {
    "path": "tag/measuring-3.html",
-   "size": 18224
+   "size": 18744
   },
   {
    "path": "tag/measuring.html",
-   "size": 45678
+   "size": 44887
   },
   {
    "path": "tag/people-2.html",
@@ -933,11 +937,11 @@
   },
   {
    "path": "tag/tools-2.html",
-   "size": 14939
+   "size": 18527
   },
   {
    "path": "tag/tools.html",
-   "size": 36326
+   "size": 34751
   },
   {
    "path": "workspace/apps.js",
@@ -993,7 +997,7 @@
   },
   {
    "path": "workspace/lab-more.js",
-   "size": 35317
+   "size": 35503
   },
   {
    "path": "workspace/lab-sim.js",

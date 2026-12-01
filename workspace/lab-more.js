@@ -109,7 +109,8 @@ function busFactor(el) {
 }
 const STOP = new Set("a an and the of to for in on at by with from is are be as it its this that or not no into over under after before each one two three their our we i you per than then so all any new up out off".split(" "));
 function words(el) {
-  const ws = {}; for (const x of index.values()) { if (!x.r.project || !inProject(x.r)) continue; for (const w of String(titleOf(x.r)).toLowerCase().match(/[a-z][a-z'-]{2,}/g) || []) if (!STOP.has(w)) ws[w] = (ws[w] || 0) + 1; }
+  const ws = {}; for (const x of index.values()) { if (!x.r.project || !inProject(x.r)) continue; const t = titleOf(x.r); if (t === x.r.id) continue;   // (a record with no title of its own, a time entry, says nothing)
+    for (const w of String(t).toLowerCase().replace(/\b[a-z]+(?:-[a-z]+)*-[\d.]+\b/g, " ").match(/[a-z][a-z']*(?:-[a-z']+)*/g) || []) if (w.length > 2 && !STOP.has(w)) ws[w] = (ws[w] || 0) + 1; }
   const top = Object.entries(ws).sort((a, b) => b[1] - a[1]).slice(0, 70); if (!top.length) { el.innerHTML = `<p class="mut">No records in view.</p>`; return; }
   const { g, W, H } = canvas(el, 380), mx = top[0][1], placed = [], R = rng(hash(ctx.project)), cols = ["--hv", "--pk", "--ink", "--mut", "--s2"].map(css);
   g.fillStyle = css("--soft"); g.fillRect(0, 0, W, H); g.textBaseline = "middle"; g.textAlign = "center";
