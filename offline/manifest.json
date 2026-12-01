@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T02:43:20.443Z",
+ "built": "2026-12-01T02:51:29.966Z",
  "bundleHash": "b6f06fcd005cf265",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -169,19 +169,19 @@
   },
   {
    "path": "icons/parametricide-180.png",
-   "size": 5172
+   "size": 4513
   },
   {
    "path": "icons/pmp-field-drill-180.png",
-   "size": 3880
+   "size": 3735
   },
   {
    "path": "icons/pmp-field-drill-512.png",
-   "size": 10523
+   "size": 13592
   },
   {
    "path": "index.html",
-   "size": 12979
+   "size": 13435
   },
   {
    "path": "journal-search.js",
@@ -729,7 +729,7 @@
   },
   {
    "path": "parametricIDE/plan.html",
-   "size": 649
+   "size": 757
   },
   {
    "path": "parametricIDE/plan.js",
