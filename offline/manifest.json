@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T18:34:18.781Z",
+ "built": "2026-12-01T18:49:08.409Z",
  "bundleHash": "a1a22f569e955600",
  "bundleInputs": [
   "engine/store.js",
@@ -634,7 +634,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 20151
+   "size": 20022
   },
   {
    "path": "offline/site.js",
@@ -998,7 +998,7 @@
   },
   {
    "path": "workspace/chase.js",
-   "size": 10175
+   "size": 10309
   },
   {
    "path": "workspace/civil.js",
