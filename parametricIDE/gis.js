@@ -42,29 +42,11 @@ export async function mapAround(anchor, metres, px = 1024) {
   return { canvas, metres, zoom, missing, total };
 }
 
-// ---- the local frame and the Earth. A point in the model (x, z in millimetres: +X plan east, -Z plan north) and its
-// latitude and longitude, through the anchor: plan north points to the bearing `turn`. Flat about the anchor, but on
-// the WGS 84 ellipsoid's own radii there (a degree north is shorter at the equator than at the pole, and a degree east
-// shrinks with the latitude): good to centimetres across a site of a few kilometres. One sphere for both would be off
-// by a tenth of a percent, a metre in a kilometre.
-const R = 6378137, RAD = Math.PI / 180, E2 = 0.00669437999014;
-const radii = lat => { const s = Math.sin(lat * RAD), w = Math.sqrt(1 - E2 * s * s); return { north: R * (1 - E2) / (w * w * w), east: R / w * Math.cos(lat * RAD) }; };
-export function geoOf(anchor, x, z) {
-  const t = (anchor.turn || 0) * RAD, e = x / 1000, n = -z / 1000, r = radii(anchor.latitude);
-  const east = e * Math.cos(t) + n * Math.sin(t), north = n * Math.cos(t) - e * Math.sin(t);
-  return [anchor.latitude + north / r.north / RAD, anchor.longitude + east / r.east / RAD];
-}
-export function localOf(anchor, lat, lon) {
-  const t = (anchor.turn || 0) * RAD, r = radii(anchor.latitude), north = (lat - anchor.latitude) * RAD * r.north, east = (lon - anchor.longitude) * RAD * r.east;
-  const e = east * Math.cos(t) - north * Math.sin(t), n = east * Math.sin(t) + north * Math.cos(t);
-  return [e * 1000, -n * 1000];
-}
-// metres between two places on the Earth (haversine, on the Earth's mean radius: within half a percent anywhere)
-export function metresBetween(a, b) {
-  const dl = (b[0] - a[0]) * RAD, dn = (b[1] - a[1]) * RAD, h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.sin(dn / 2) ** 2;
-  return 2 * 6371008.8 * Math.asin(Math.min(1, Math.sqrt(h)));
-}
-// degrees, minutes and seconds, the way a survey writes them
+// ---- the local frame and the Earth: one anchor, local millimetres from it (the maths is the engine's, engine/geo.js,
+// so the store's SQL works out the same site coordinates)
+import { geoOf, localOf, metresBetween } from "../engine/geo.js";
+export { geoOf, localOf, metresBetween };
+const RAD = Math.PI / 180;
 export function dms(deg, pos = "N", neg = "S") {
   // counted in hundredths of a second first, so 59.999″ comes out as the next minute, never as 60.00″
   const h = Math.round(Math.abs(deg) * 360000), d = Math.floor(h / 360000), m = Math.floor(h % 360000 / 6000), s = h % 6000 / 100;

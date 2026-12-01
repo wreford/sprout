@@ -9,7 +9,7 @@ in the source viewer (/source/), which draws this same picture.
    app needs to be correct, and nothing it needs to look right.
    - **The store**: SQLite, in the browser's private file system (OPFS), the source of truth for every record, with a
      log of every write (`changes`) for sync, audit and undo; in memory where there's no OPFS. `engine/store.js`,
-     `engine/store-worker.js`. Decisions 41 and 52.
+     `engine/store-worker.js`. Decisions 41 and 55.
    - **The event loop**: something happened, who listens, why-chains, a depth limit, loop detection. (`engine/loop.js`)
    - **TRACE and permissions**: who did what, signed and chained; who may. (`engine/trust.js`)
    - **Time and the schedule's maths**: dates and working days (`engine/time.js`, the only copy); the critical path
@@ -49,7 +49,8 @@ in the source viewer (/source/), which draws this same picture.
 | Planning room | `parametricIDE/` | an app over the engine |
 | SQL | queries the store itself, read-only; changes are proposed (decision 44) | done |
 | Search | an FTS5 index in the store, kept in step by every write; `search()` ranks records for the search box (decision 46) | done |
-| PULSE's link to CORE | an outbox in localStorage | the store's change log (sync later) |
+| PULSE's link to CORE | an outbox (email, share) and a field-reports record in the store for each report, raw fix kept (decision 52) | the store's change log (sync later) |
+| GIS | one anchor per model in its Sprout; `engine/geo.js` for Xtrůd and the store's SQL functions; site rows, elements and R-trees in the store (decision 52) | QR tags placed by Xtrůd, scanned by PULSE |
 
 ## Next, in order
 

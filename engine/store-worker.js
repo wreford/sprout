@@ -13,6 +13,10 @@ create virtual table if not exists search using fts5(kind unindexed, id, project
 const INDEX = when => `insert into search select kind, id, data->>'project', coalesce(data->>'title', data->>'name', data->>'summary', id),
   (select group_concat(value, ' ') from json_tree(data) where type = 'text') from records where kind <> 'meta' and ${when}`;
 const KEYS = "(kind, id) in (select value->>0, value->>1 from json_each(?))";
+import { SQL_FUNCTIONS, GIS_SQL } from "./geo.js";
+// the engine's calculations, for SQL as for Sprout (geo.js: site coordinates from latitude and longitude and back), and
+// the spatial tables kept in step with the records (decisions 49 and 52)
+const withGis = db => { for (const [name, f] of Object.entries(SQL_FUNCTIONS)) db.createFunction({ name, xFunc: (cx, ...a) => f(...a), arity: -1, deterministic: true, innocuous: true }); db.exec(GIS_SQL); };
 export let S, why = "";   // why: what kept SQLite from using the file system (shown on the user's own screen, never sent anywhere)
 let pool, mem = null, saving = 0, indexed = false; const turn = fn => navigator.locks.request("taskiap.store", fn);
 // the in-memory database's bytes in IndexedDB: saved only by a tab that wrote since (a tab that only read never overwrites them)
@@ -28,10 +32,10 @@ export async function open(opfs) {
     return; } catch (e) { why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get("core.db")).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); } catch (e) {}
-  mem.exec(SCHEMA); mem.exec(INDEX("not exists (select 1 from search)"));
+  mem.exec(SCHEMA); withGis(mem); mem.exec(INDEX("not exists (select 1 from search)"));
 }
 const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : turn(async () => { await pool.unpauseVfs(); const db = new pool.OpfsSAHPoolDb("/core.db");
-  try { db.exec(SCHEMA); if (!indexed) { db.exec(INDEX("not exists (select 1 from search)")); indexed = true; } return fn(db); } finally { db.close(); pool.pauseVfs(); } });
+  try { db.exec(SCHEMA); withGis(db); if (!indexed) { db.exec(INDEX("not exists (select 1 from search)")); indexed = true; } return fn(db); } finally { db.close(); pool.pauseVfs(); } });
 // an opened file: kept here, copied into SQLite's memory read-only for each query people run (freed when it closes)
 let F = null;
 const withFile = db => { if (!F) return; db.exec("attach ':memory:' as file");

@@ -76,7 +76,7 @@ export function recordsInView(limit = 700) {
 const editable = APPS.filter(a => a.data && a.fields);
 const SCHEMA = editable.map(a => `${a.id} (${a.name}): ${a.fields.map(f => `${f.k}:${f.type}${f.options ? `[${f.options.join("|")}]` : ""}`).join(", ")}${a.statuses ? `; statuses ${Object.keys(a.statuses).join("|")}` : ""}`).join("\n");
 const BASE = `You work inside CORE, TaskIAP's construction project information system (a demonstration with fictional data). Today is ${TODAY}. Dates are DDMMMYYYY in what you write (19APR2027) and YYYY-MM-DD in tool inputs; times DDMMMYYYY HH:MM on a 24-hour clock. Canadian spelling, Ontario terminology (washrooms and portable toilets). Record ids are lowercase words (rfi-017): cite them.
-You propose; people apply. Every change you make with a propose_ tool waits for a person to apply it or turn it down, in CORE's queue of changes waiting. Never say a change is made: say what you proposed and why, briefly. Keep judgement calls with people: say what the records show and what you'd weigh, and leave the decision to them.
+You propose; people apply. You read and propose through run_command, CORE's command line: every change you make with it waits for a person to apply it or turn it down, in CORE's queue of changes waiting. Never say a change is made: say what you proposed and why, briefly. Keep judgement calls with people: say what the records show and what you'd weigh, and leave the decision to them.
 Forecasts are FMC's: each project's record forecast-<project id> holds its P10 to P90 finish and cost, how precise each is, when it was worked out, each activity's criticality and float, and what moved it. Quote them with their band and their as-of time; never work out or invent a date of your own. Each forecast record's waiting list prices the open items (what waiting costs a day, P50 to P80, which delay-cost parts it counts, free until, cost so far): quote it as a forecast, not an invoice. Costs belong to items: never rank, compare or total them by person, company or discipline.`;
 const localLines = () => { const lines = []; for (const { r } of index.values()) { if (!r || !r.id || !inProject(r)) continue; const a = appOf(r.id); if (!a || !a.fields) continue;
   lines.push([r.id, titleOf(r).slice(0, 70), r.status || r.stage || "", r.owner || "", r.due || r.finish || ""].filter(Boolean).join(" | ")); if (lines.length >= 90) break; } return lines.join("\n"); };
@@ -111,6 +111,10 @@ export const RECORD_TOOLS = [
       const { out, problems } = clean(app, i.fields); if (!Object.keys(out).length) return { error: problems.join("; ") || "No fields given." };
       return { card: { kind: "add", target: { app: app.id }, title: `New ${app.name}: ${out.title || out.name || ""}`, fields: out, why: String(i.why || "").slice(0, 400), problems } }; } },
 ];
+// the one tool: a line of CORE's command line (command.js). Reads answer at once; a write becomes a proposal shown as
+// the command itself, so the person can read it, edit it and run it again. (cfg().oldTools brings back the tools above.)
+export const RUN_COMMAND = { name: "run_command", proposes: true, description: "Run one line of CORE's command line: a Sprout expression in the vocabulary given in the system prompt (rfis late, rfi-002, sam actions, action-03 close, query \"select …\"). Reads answer at once. A write (close, answer, move, set, add) becomes a proposal waiting for a person to apply it.", input_schema: { type: "object", properties: { command: { type: "string" } }, required: ["command"] },
+  doing: i => `ran ${i.command}`, run: async (i, ad = {}) => { const C = await import("./command.js"), r = await C.run(String(i.command || ""), { dry: ad.dry, by: i.by }); return r.cards.length || !r.errors.length ? { text: r.text, cards: ad.dry ? [] : r.cards } : { error: r.errors.join(" ") }; } };
 
 // ---------------------------------------------------------------- the queue of changes waiting
 // A change: { id, kind, feature, target, title, fields, before, why, problems, by (who proposed it), at, state
@@ -194,10 +198,10 @@ kind("delete", {
 // include the records in view and the record tools), quick: [[label, question]] }
 const convs = {};
 export const conv = feature => convs[feature] || (convs[feature] = { history: [], view: [], busy: false, stream: null, status: "", usage: null, live: null, labels: new Map() });
-const toolsOf = ad => [...(ad.records === false ? [] : RECORD_TOOLS), ...(ad.tools || [])];
+export const toolsOf = ad => [...(ad.records === false ? [] : cfg().oldTools ? RECORD_TOOLS : [RUN_COMMAND]), ...(ad.tools || [])];
 async function runTool(ad, u) {
   const t = toolsOf(ad).find(x => x.name === u.name); if (!t) return `Unknown tool ${u.name}.`;
-  const r = await t.run(u.input || {}); if (r && r.card) { r.card.feature = ad.feature; propose(r.card); } return r;
+  const r = await t.run(t === RUN_COMMAND ? { ...u.input, by: u.by } : u.input || {}, ad); if (r && r.card) { r.card.feature = ad.feature; propose(r.card); } return r;
 }
 export async function ask(ad, text, update) {
   const c = cfg(), cv = conv(ad.feature); if (cv.busy) return;
@@ -208,7 +212,8 @@ export async function ask(ad, text, update) {
   cv.busy = true; cv.status = ""; cv.view.push({ role: "user", text });
   const live = cv.live = { said: "", acts: [], phase: "sending the question", phaseAt: Date.now(), t0: Date.now() };
   const messages = [...cv.history, { role: "user", content: text }], usage = { input: 0, output: 0, cached: 0, written: 0 }, tools = toolsOf(ad);
-  const system = `${BASE}\n\n${ad.records === false ? "" : `Apps and their fields:\n${SCHEMA}\nThe records in view (compact; get_record for all of one):\n${JSON.stringify(recordsInView())}\n\n`}${ad.context ? ad.context() : ""}`;
+  const words = ad.records === false || c.oldTools ? "" : `CORE's command line (run_command):\n${(await import("./command.js")).vocabText()}\n\n`;
+  const system = `${BASE}\n\n${words}${ad.records === false ? "" : `Apps and their fields:\n${SCHEMA}\nThe records in view (compact; get_record for all of one):\n${JSON.stringify(recordsInView())}\n\n`}${ad.context ? ad.context() : ""}`;
   const tick = setInterval(() => { if (!cv.busy) return clearInterval(tick); update(true); }, 1000);
   update();
   try {
@@ -231,6 +236,7 @@ export async function ask(ad, text, update) {
         try { live.acts.push(t && t.doing ? t.doing(u.input || {}) : u.name); } catch (er) {}
         if (typeof r === "string") results.push({ type: "tool_result", tool_use_id: u.id, content: r });
         else if (r.error) results.push({ type: "tool_result", tool_use_id: u.id, is_error: true, content: r.error });
+        else if (!r.card) results.push({ type: "tool_result", tool_use_id: u.id, content: (r.text || "Done.") + (r.cards.length ? ` Proposed as ${r.cards.map(c => c.id).join(", ")}: waiting for a person to apply; nothing has changed yet.` : "") });
         else { r.card.by = by; results.push({ type: "tool_result", tool_use_id: u.id, content: `Proposed as ${r.card.id}. It waits for a person to apply it; nothing has changed yet.${r.card.problems.length ? " Notes: " + r.card.problems.join("; ") : ""}` }); }
       }
       messages.push({ role: "user", content: results }); update(true);
@@ -273,7 +279,7 @@ async function askDevice(ad, text, update) {
     let j; try { j = JSON.parse(raw); } catch (e) { j = { answer: raw, proposals: [] }; }
     const notes = []; let n = 0;
     for (const p of (j.proposals || []).slice(0, 10)) { let input; try { input = typeof p.input === "string" ? JSON.parse(p.input) : p.input; } catch (e) { notes.push(`${p.tool}: its input wasn't JSON`); continue; }
-      const r = await runTool(ad, { name: p.tool, input }); if (r && r.card) { r.card.by = by; n++; } else if (r && r.error) notes.push(r.error); }
+      const r = await runTool(ad, { name: p.tool, input }); if (r && r.card) { r.card.by = by; n++; } else if (r && r.cards) n += r.cards.length; else if (r && r.error) notes.push(r.error); }
     cv.view.push({ role: "shown", text: String(j.answer || "") + (n ? `\n\n(${n} change${n === 1 ? "" : "s"} proposed: ${n === 1 ? "it waits" : "they wait"} for you below. Nothing has changed yet.)` : "") + (notes.length ? `\n\n(Some proposals couldn't be made: ${notes.join("; ")})` : ""), acts: [], secs: Math.round((Date.now() - cv.live.t0) / 1000) });
   } catch (e) { cv.view.pop(); deviceSession = null; cv.status = e.kind ? e.message : /quota|too large|exceed/i.test(e.message || "") ? "That was too much for the browser's model. Pick one project at the top, or ask something shorter." : `The browser's model couldn't answer: ${e.message || e}`; }
   cv.busy = false; cv.live = null; update();
@@ -297,7 +303,7 @@ const stamp = iso => { const d = new Date(iso); return isNaN(d) ? "" : fdate(d.t
 export function cardHtml(k) {
   const def = KINDS[k.kind] || {}, open = def.open ? def.open(k) : null;
   return `<div class="cl-card${k.state === "applied" ? " done" : ""}" data-card="${esc(k.id)}"><p><b>${esc(k.title || k.kind)}</b> <small class="mut">${esc(k.id)} · proposed by ${esc(k.by.label)}${k.at ? ` · ${stamp(k.at)}` : ""}</small></p>
-    ${def.preview ? `<div class="ai-preview">${def.preview(k)}</div>` : ""}${(k.kind === "update" || k.kind === "add") && k.state !== "applied" && k.state !== "dropped" ? `<div class="ai-whatif" data-whatif="${esc(k.id)}"></div>` : ""}
+    ${k.command ? `<p class="small">From the command <button type="button" class="linkish" data-cmd-edit="${esc(k.command)}" title="Put it in the command line, to edit and run again"><code>${esc(k.command)}</code></button></p>` : ""}${def.preview ? `<div class="ai-preview">${def.preview(k)}</div>` : ""}${(k.kind === "update" || k.kind === "add") && k.state !== "applied" && k.state !== "dropped" ? `<div class="ai-whatif" data-whatif="${esc(k.id)}"></div>` : ""}
     ${Object.keys(k.fields || {}).length ? `<table class="cl-diff"><tbody>${Object.entries(k.fields).map(([f, v]) => `<tr><th>${esc(f)}</th>${k.before && f in k.before ? `<td class="was">${fmt(k.before[f])}</td><td>→</td>` : ""}<td class="now">${fmt(v)}</td></tr>`).join("")}</tbody></table>` : ""}
     ${k.why ? `<p class="small mut">${esc(k.why)}</p>` : ""}${k.problems && k.problems.length ? `<p class="small warnline">${k.problems.map(esc).join("; ")}</p>` : ""}${k.error && k.state !== "applied" ? `<p class="small warnline">${esc(k.error)}</p>` : ""}${k.result && k.state === "applied" ? `<p class="small">${esc(k.result)}</p>` : ""}
     <p class="row">${k.state === "applied" ? `<span class="pill good">Applied by ${esc(k.appliedBy)} · ${stamp(k.appliedAt)}${k.trace ? ` · TRACE ${k.trace}` : ""}</span>${open ? ` <a href="${esc(open)}">Open it</a>` : ""}${def.undo ? ` <button class="linkish" data-undo-card="${esc(k.id)}">Undo</button>` : ""}`
@@ -305,6 +311,7 @@ export function cardHtml(k) {
 }
 // the buttons on any card, wherever cards are shown: one handler
 export async function onCardClick(e, after) {
+  const ce = e.target.closest("[data-cmd-edit]"); if (ce) { (await import("./command.js")).commandBar(ce.dataset.cmdEdit); return true; }
   const b = e.target.closest("[data-apply-card], [data-drop-card], [data-undo-card]"); if (!b) return false;
   const k = queue.find(x => x.id === (b.dataset.applyCard || b.dataset.dropCard || b.dataset.undoCard)); if (!k) return true;
   if (b.dataset.dropCard) { drop(k); toast("Turned down: nothing changed"); }

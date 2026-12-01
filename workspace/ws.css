@@ -398,3 +398,18 @@ table.reg tr.on td{background:var(--openbg)}
 .mnotes textarea{width:100%;font:inherit;font-size:15px;line-height:1.55;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);resize:vertical}
 .mnotes [data-msaved]{margin:4px 0 8px}.mlines{list-style:none;padding:0;display:grid;gap:6px;margin:6px 0}.mlines li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
 .minutes .mrec{margin:12px 0 4px;font-size:14px}
+/* the editor that colours what it knows (complete.js): the text drawn again behind a transparent box, which stays the
+   browser's own for typing, selection and undo; colour and underline only, so the two always line up */
+.cx{position:relative}.cx-hl{position:absolute;inset:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;color:var(--ink);border-radius:10px;background:var(--panel)}.cx-hl.one{white-space:pre;background:var(--bg)}
+.cx-in{position:relative;z-index:1;background:transparent!important;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink)}.cx-in::placeholder{color:var(--mut);-webkit-text-fill-color:var(--mut)}
+.cx-id{color:var(--open);text-decoration:underline;text-underline-offset:2px}.cx-unknown{text-decoration:underline wavy var(--warn)}.cx-person{color:var(--s2)}.cx-date{color:var(--warn)}.cx-money,.cx-qty{color:var(--s3)}
+.cx-kw{background:var(--soft);color:var(--pk);border-radius:3px}.cx-word{color:var(--pk)}.cx-str{color:var(--warn)}.cx-num{color:var(--s2)}.cx-op{color:var(--mut)}.cx-ask{color:var(--s2)}.cx-bad{text-decoration:underline wavy var(--bad)}.cx-term{text-decoration:underline dotted var(--mut)}.cx-caret{display:inline-block;width:0}
+.cx-list{position:absolute;z-index:5;margin:0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;min-width:220px;max-width:min(360px,100%);max-height:260px;overflow:auto}
+.cx-list li{display:flex;flex-direction:column;gap:1px;padding:8px 10px;min-height:40px;border-radius:7px;cursor:pointer}.cx-list li small{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cx-list li.on,.cx-list li:hover{background:var(--openbg)}
+.cx-tip{position:absolute;z-index:6;max-width:300px;padding:6px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px #0003;font-size:13px}
+.kind.risk{color:var(--bad)}.kind.rfi{color:var(--s2)}.kind.issue{color:var(--pk)}
+/* the command line (command.js) */
+.pal .in{width:min(760px,100%)}.cmd-out{max-height:45vh;overflow:auto;margin:0 0 10px;display:grid;gap:10px}.cmd-item{border-bottom:1px solid var(--line);padding-bottom:8px}
+.cmd-line code{font-size:13px;color:var(--mut)}.cmd-line code::before{content:"› "}.cmd-text{white-space:pre-wrap;margin:4px 0}.cmd-err{margin:4px 0;color:var(--bad)}.cmd-t td,.cmd-t th{padding:4px 8px}.cmd-hist{margin:4px 0;padding-left:22px}
+.cmd-foot{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center}.pal .cmd-set{display:inline-flex;gap:6px;align-items:center;margin:0}.pal .cmd-set input{width:auto}
+@media (max-width:640px){.pal{padding:0}.pal .in{border-radius:0;min-height:100vh;padding:12px}.cmd-out{max-height:40vh}.cmd-t{font-size:12.5px}}

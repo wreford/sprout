@@ -7,6 +7,7 @@
 // here. Every name, company and number is invented; the regulations cited are real and quoted as a planner would, to
 // be checked against the edition in force. The demo is told as of one day, so its ages and lates hold still.
 export const TODAY = "2027-04-19";
+import { geoOf } from "../engine/geo.js";
 const R = (keys, rows) => rows.map(r => Object.fromEntries(keys.map((k, i) => [k, r[i]]).filter(([, v]) => v !== undefined && v !== null && v !== "")));
 const L = s => s ? s.split(/\s*,\s*/).filter(Boolean) : [];   // links, written "rfi-002, requirement-201"
 
@@ -754,3 +755,19 @@ export const time = (() => {
   return out;
 })();
 expectOn(rfis); expectOn(permits); expectOn(submittals); expectOn(commitments);
+// PULSE's field reports from the site offices, as phones would have sent them (decision 52), invented like the rest:
+// where each GPS fix said it was (from site metres about the anchor #compound has) with how sure it was, and what a
+// person confirmed each is about. By the stair, on the upper office, across the yard.
+export const fieldReports = [
+  ["hazard", "2027-04-18T13:10:00Z", [20, -11, 4], "Ground", "At the foot of the stair", "Loose tread on the bottom step", "stair", 1],
+  ["deficiency", "2027-04-17T15:40:00Z", [28, -8.5, 8], "Ground", "East of the stair", "Guard post not plumb", "", 1],
+  ["as-found", "2027-04-02T11:05:00Z", [21, -12, 5], "Ground", "Stair footing", "Footing pads set on frost", "stair", 1],
+  ["deficiency", "2027-04-16T09:20:00Z", [10, -5.5, 6], "Upper office", "Upper office, north window", "Window seal torn", "upper", 1],
+  ["hazard", "2027-04-15T10:00:00Z", null, "Upper office", "Upper office door", "Door closer missing", "upper-door", 0],
+  ["near-miss", "2027-04-18T08:30:00Z", [60, -40, 10], "Ground", "Laydown across the yard", "Pallet slid off the forks", "", 1],
+  ["deficiency", "2027-04-19T14:00:00Z", [14, -6, 30], "Upper office", "Upper office", "Ceiling tile stained", "", 0],
+].map(([type, at, p, level, location, title, about, photo], i) => {
+  const id = `${type}-demo-${i + 1}`, g = p && geoOf({ latitude: 43.6455, longitude: -79.395 }, p[0] * 1000, -p[1] * 1000);
+  return { id, type, title, project: "riverside-tower-site-offices", at, level, location, by: "PULSE demo", fix: g ? { latitude: +g[0].toFixed(7), longitude: +g[1].toFixed(7), accuracy: p[2], altitude: null, heading: null, time: at } : null,
+    photo: photo ? { name: id + "-original.jpg" } : null, about: about ? [{ model: "compound", element: about, how: p ? "picked near" : "picked from the level's list" }] : [] };
+});

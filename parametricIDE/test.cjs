@@ -2,7 +2,7 @@
 //   NODE_PATH=/opt/node22/lib/node_modules node parametricIDE/test.cjs [shots-directory]
 // Runs the whole walkthrough step by step (the featured model), moves the bracket's hinge, drags a number in the
 // editor and slides one with its slider, exports an STL, opens every example, and fails on any page error.
-const { chromium } = require("playwright");
+const { chromium, devices } = require("playwright");
 const fs = require("fs"), path = require("path");
 const BASE = process.env.PIDE_URL || "http://localhost:8890/parametricIDE/";
 const SHOTS = process.argv[2] || null;
@@ -1684,7 +1684,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const FC0 = await import("../workspace/forecast.js"); await FC0.idle(60000);
     localStorage.setItem("taskiap.store.clear", "1");
     const ids = [...document.querySelectorAll('#nav a[href^="#/"]')].map(a => a.getAttribute("href").slice(2));
-    for (const id of ids) { location.hash = "#/" + id; await sl(120); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
+    for (const id of ids) { location.hash = "#/" + id; await sl(120); for (let i = 0; i < 40 && document.querySelector("main").innerText.length < 200; i++) await sl(100); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
     location.hash = "#/home"; await sl(150); out.attention = [...document.querySelectorAll(".panel:not(.plan) .att li")].map(l => l.querySelector(".chip b").textContent).slice(0, 4).join();
     location.hash = "#/rfi/rfi-002"; await sl(200); const d = document.querySelector("#drawer").innerText; out.links = /requirement-201/.test(d) && /design-package-structural-01/.test(d) && /Linked from/.test(d);
     location.hash = "#/actions"; await sl(150); document.querySelector('[data-act="new"]').click(); await sl(100); const f = document.querySelector(".modal form"); f.title.value = "Check the gate latch after the wind"; f.owner.value = "Marc Tremblay"; f.due.value = "2027-04-22"; f.requestSubmit(); await sl(200);
@@ -1709,13 +1709,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       parts: (code.match(/^  p-\d+ : add/gm) || []).length, cut: Math.round(e.cut), fill: Math.round(e.fill), up: w.Qa > w.Qb, V: Math.round(w.V), rule: w.rule[0], pill }; });
   ok(/#\/library/.test(exp.group) && /#\/quantities/.test(exp.group) && /#\/water/.test(exp.group) && /#\/charts3d/.test(exp.group) && exp.depth === 4 && exp.moved === 2000 && !exp.cycle && exp.parts === 83 && exp.cut > 0 && exp.fill > 0 && exp.up && exp.V > 0 && exp.rule === "warn" && exp.pill,
     `experimental tools: the library's campus is ${exp.depth} levels and ${exp.pieces} pieces, and $1,000 on the stair tower moves it $${exp.moved} (a stair in each compound); an office unit can't take what holds it; the compound builds as ${exp.parts} parts; civil: ${exp.cut} m³ cut, ${exp.fill} m³ fill, ${exp.V} m³ of storage, dewatering flagged for the EASR`);
-  // the lab: forty experiments, each opening without an error and drawing something; the pad layout reads its sizes
+  // the lab: fifty experiments, each opening without an error and drawing something; the pad layout reads its sizes
   // from the component library, and the working-days count skips Ontario's Good Friday
-  const lab20 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), L = await import("../workspace/lab.js"), bad = [];
-    for (const x of L.EXPERIMENTS) { location.hash = "#/lab/" + x.id; await sl(250); const b = document.querySelector(".labbody"); if (!b || /broke/.test(b.innerText) || (!b.querySelector("canvas,svg,.labout b,.labbig") && b.innerText.length < 40)) bad.push(x.id); }
+  const lab20 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), L = await import("../workspace/lab.js"), bad = [], said = {};
+    for (const x of L.EXPERIMENTS) { location.hash = "#/lab/" + x.id; await sl(250); for (let i = 0; i < 80 && /^…$/.test((document.querySelector(".labbody .labbig b") || {}).textContent || ""); i++) await sl(100); const b = document.querySelector(".labbody"); if (b) said[x.id] = b.innerText; if (!b || /broke/.test(b.innerText) || (!b.querySelector("canvas,svg,.labout b,.labbig") && b.innerText.length < 40)) bad.push(x.id); }
     const gf = L.holidays(2027).find(h => h[0] === "Good Friday"); location.hash = "#/home"; await sl(100);
-    return { n: L.EXPERIMENTS.length, bad, gf: new Date(gf[1] * 864e5).toISOString().slice(0, 10), tiers: [...new Set(L.EXPERIMENTS.map(x => x.tier))].join() }; });
-  ok(lab20.n === 40 && !lab20.bad.length && lab20.gf === "2027-03-26" && lab20.tiers === "Plain,Useful,Odd,Beautiful", `the lab: ${lab20.n} experiments (${lab20.tiers}), each draws without breaking ${JSON.stringify(lab20.bad)}; Good Friday 2027 is ${lab20.gf}`);
+    return { n: L.EXPERIMENTS.length, bad, gf: new Date(gf[1] * 864e5).toISOString().slice(0, 10), tiers: [...new Set(L.EXPERIMENTS.map(x => x.tier))].join(), fts: /FTS5/.test(said.lessons), short: /^2 short/m.test(said.toilets), early: /^3 rentals go back/m.test(said.rentals) }; });
+  ok(lab20.n === 50 && !lab20.bad.length && lab20.gf === "2027-03-26" && lab20.tiers === "Plain,Useful,Odd,Beautiful" && lab20.fts && lab20.short && lab20.early,
+    `the lab: ${lab20.n} experiments (${lab20.tiers}), each draws without breaking ${JSON.stringify(lab20.bad)}; Good Friday 2027 is ${lab20.gf}; the last ten read SQLite's full-text search (${lab20.fts}), the model's toilets against the crew (2 short: ${lab20.short}) and the fleet against the schedule (3 back early: ${lab20.early})`);
   // procedures as living documents: each SOP has its full text; a revision issued from an edit keeps the old one,
   // shows what changed, and asks everyone to read it again
   const sopt = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1");
@@ -1861,6 +1862,60 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     document.querySelector("#drawer [data-mmake]").click(); await sl(300); const d = c.db.decisions[0]; out.decision = [d.by, d.on].join("|");
     out.records = document.querySelectorAll("#drawer .mlines .pill").length; localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; await sl(100); return out; });
   ok(mins.kept && mins.back && mins.action === "Sam Okoro|2027-04-22|meeting-12" && mins.decision === "Priya Raman|2027-04-14" && mins.records === 2, `freeform minutes: notes kept, rfi-007 in them links back to the meeting; an Action: line made an action (${mins.action}), a Decision: line a decision (${mins.decision})`);
+  // the minutes and the command line share one engine (complete.js): what a line names, coloured; what could come next
+  const cx = await page.evaluate(async () => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
+    const W = "../workspace/", X = await import(W + "complete.js"), c = await import(W + "core.js"), k = c.known(), out = {};
+    const line = "Action: @sam to answer rfi-002 and rfi-999 by fri, $12k for 30 m";
+    out.spans = X.spans(line, k).map(s => `${s.type}:${line.slice(s.from, s.to)}`).join("|");
+    const first = (t, mode = "notes") => { const r = X.complete(t, t.length, mode === "notes" ? k : { ...c.known("command"), words: () => [] }); return r ? r.items[0].label : ""; };
+    out.rfi = first("Ask about rfi-0"); out.rfiOpen = out.rfi.startsWith("rfi-0") && k.rec(out.rfi).open; out.sa = first("Action: @sa"); out.fri = first("Action: Sam Okoro by fri"); out.ac = first("Notes\nAc");
+    // each kind of line made into a record, with its fields from the line and the meeting
+    localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/meetings/meeting-12"; const ta = await until(() => document.querySelector("#drawer [data-mnotes]"));
+    ta.value = "Risk: Wind on the lift costs $40k @sam\nRFI: Aiko Tanaka to confirm the guard height by next mon\nIssue: @grace says the gate sticks rfi-007"; ta.dispatchEvent(new Event("input")); ta.dispatchEvent(new Event("blur"));
+    for (const want of ["risks", "rfis", "issues"]) { const n = c.db[want].length, b = await until(() => document.querySelector("#drawer [data-mmake]")); b.click(); await until(() => c.db[want].length > n); }
+    const r = c.db.risks.find(x => /Wind on the lift/.test(x.title)), q = c.db.rfis.find(x => /confirm the guard/.test(x.title)), i = c.db.issues.find(x => /gate sticks/.test(x.title));
+    out.risk = r && [r.owner, r.cost, r.status, r.links].join("|"); out.rfiRec = q && [q.to, q.due, q.on, q.status, q.raised].join("|"); out.issue = i && [i.owner, i.raised, i.links].join("|");
+    for (const [kind, x] of [["risks", r], ["rfis", q], ["issues", i]]) if (x) c.db[kind].splice(c.db[kind].indexOf(x), 1); c.persist(); c.reindex();   // (taken out again, for the tests after)
+    localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; return out; });
+  ok(cx.spans === "kw:Action:|person:@sam|id:rfi-002|unknown:rfi-999|date:fri|money:$12k|qty:30 m" && cx.rfiOpen && cx.sa === "Sam Okoro" && cx.fri === "23APR2027" && cx.ac === "Action:",
+    `one engine colours a minutes line (${cx.spans}) and completes rfi-0 to ${cx.rfi}, @sa to ${cx.sa}, fri to ${cx.fri} and Ac at a line's start to ${cx.ac}`);
+  ok(cx.risk === "Sam Okoro|40000|Open|meeting-12" && cx.rfiRec === "Aiko Tanaka|2027-04-26|2027-04-14|Open|Priya Raman" && cx.issue === "Grace Mensah|2027-04-14|meeting-12, rfi-007",
+    `Risk:, RFI: and Issue: lines become records with their fields from the line: ${JSON.stringify({ risk: cx.risk, rfi: cx.rfiRec, issue: cx.issue })}`);
+  // the command line: commands are Sprout, worked out by SproutSQL; reads print, writes wait as proposals until applied
+  const cmd = await page.evaluate(async () => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
+    const W = "../workspace/", C = await import(W + "command.js"), c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import("../engine/trust.js"), out = {};
+    const scope0 = c.ctx.project; T.setMe("Suite runner"); c.setScope("ALL", "#/home"); const r7 = c.db.rfis.find(r => r.id === "rfi-007"), due7 = r7.due; r7.due = "2027-04-12";   // (one RFI made late, for the read)
+    const late = await C.run("rfis late"), want = c.db.rfis.filter(r => c.inProject(r) && c.late(r)).map(r => r.id).join();
+    out.late = (late.blocks[0] || {}).ids; out.lateOk = want.length > 0 && out.late && out.late.join() === want;
+    const a = c.db.actions.find(x => x.id === "action-03"), was = a.status, n0 = T.log.length, w = await C.run("action-03 close");
+    out.proposed = w.cards.length === 1 && AI.queue.some(k => k.id === w.cards[0].id && k.state === "waiting" && k.command === "action-03 close") && a.status === was;
+    const tool = AI.toolsOf({ feature: "test" }).find(t => t.name === "run_command"), viaTool = await tool.run({ command: "action-03 close" }, { feature: "test" });
+    out.same = viaTool.cards.length === 1 && JSON.stringify([viaTool.cards[0].target, viaTool.cards[0].fields, viaTool.cards[0].before]) === JSON.stringify([w.cards[0].target, w.cards[0].fields, w.cards[0].before]) && AI.toolsOf({ feature: "test" }).length === 1;
+    const res = await AI.apply(AI.queue.find(k => k.id === w.cards[0].id)); out.applied = res.ok && a.status === "Done" && T.log.length > n0 && /action-03/.test(T.log[T.log.length - 1].what);
+    const q = await C.run('query "select count(*) from actions"'); out.count = ((q.blocks[0] || {}).rows || { rows: [[]] }).rows[0][0]; out.countOk = out.count === c.db.actions.length;
+    const bad = await C.run("rfis frobnicate ]"); out.bad = bad.errors[0] || ""; out.badOk = bad.errors.length === 1 && !/undefined|TypeError|stack/.test(out.bad);
+    // Ctrl K with nothing typed still finds apps, records and actions
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })); const pal = await until(() => document.querySelector(".pal input[type=text]"));
+    const subs = [...document.querySelectorAll(".pal .pi small")].map(s => s.textContent); out.empty = subs.some(s => s === "app") && subs.some(s => /^action ·/.test(s));
+    pal.value = "rfi-002"; pal.dispatchEvent(new Event("input")); out.record = [...document.querySelectorAll(".pal .pi small")].some(s => /^rfi-002 ·/.test(s.textContent));
+    document.querySelector(".modal.pal").remove(); r7.due = due7; a.status = was; for (const k of AI.waiting()) if (k.command) k.state = "dropped"; c.persist(); c.setScope(scope0, "#/home"); localStorage.setItem("taskiap.store.clear", "1"); return out; });
+  ok(cmd.lateOk && cmd.proposed && cmd.applied && cmd.countOk && cmd.badOk && cmd.same && cmd.empty && cmd.record,
+    `the command line: rfis late prints ${cmd.late}; action-03 close waits as a proposal and changes nothing until applied, then it's Done and in TRACE; run_command, the assistants' one tool, proposes the same; query counts ${cmd.count} actions; a bad command says "${cmd.bad}"; Ctrl K with nothing typed still finds apps, actions and records ${JSON.stringify(cmd)}`);
+  // the command line's words come from the schema and the records: a record's fields complete with their types and
+  // values, a value is checked against its field's type as it's typed, a glossary term finds its records by any name,
+  // and the inspection words say where things come from
+  const cmdWords = await page.evaluate(async () => { const W = "../workspace/", C = await import(W + "command.js"), X = await import(W + "complete.js"), c = await import(W + "core.js"), out = {};
+    const K = C.K;
+    const at = t => X.complete(t, t.length, K);
+    out.fields = ((at("rfi-002 du") || { items: [] }).items[0] || {}).detail || ""; out.inBrackets = ((at("action-05 set [ow") || { items: [] }).items[0] || {}).insert || "";
+    const sp = t => X.spans(t, K).filter(s => s.hint).map(s => `${s.type}:${t.slice(s.from, s.to)}`).join("|");
+    out.typed = sp('action-05 set [due : "blah", owner : sam]') + " / " + sp('action-05 set [due : "fri"]'); out.term = X.spans("Cut the IWPs from the CWP", c.known()).filter(s => s.hint).map(s => s.hint).join("|");
+    const text = async l => (await C.run(l)).text;
+    out.cwp = (await text("work-package")) === (await text("cwp")) && /construction-work-package/.test(await text("cwp"));
+    out.listeners = /procedure-\d+/.test(await text("listeners changed")); out.source = /^1\. /.test(await text("source procedure-07")); out.why = /rfi-002 due is 21APR2027/.test(await text('why [rfi-002, "due"]'));
+    out.help = C.vocab().length > C.VERBS.length && C.vocab().every(([, , e]) => e); return out; });
+  ok(/^date · 21APR2027/.test(cmdWords.fields) && cmdWords.inBrackets === "owner : " && cmdWords.typed === "bad:\"blah\"|person:sam / date:\"fri\"" && /IWP: installation work package\|CWP: construction work package/.test(cmdWords.term) && cmdWords.cwp && cmdWords.listeners && cmdWords.source && cmdWords.why && cmdWords.help,
+    `the command line's words come from the records: rfi-002 du completes to due (${cmdWords.fields}); a value is checked against its field's type as it's typed (${cmdWords.typed}); CWP shows its full form and any of its names finds the same records; listeners, source and why answer ${JSON.stringify(words)}`);
   // what a day of delay costs is worked out when nobody has given it: a project with no figure (here, the site offices
   // with theirs taken away) gets its time-related share of the budget over its working days, with the rule as its basis;
   // saving the form unchanged keeps it worked out; a figure typed in wins
@@ -1885,6 +1940,46 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.index = /main\.search/.test(document.querySelector(".sq-schema").textContent); await run("SELECT id FROM search WHERE search MATCH 'tiebacks' ORDER BY rank"); out.match = document.querySelectorAll(".sq-table tbody tr").length;
     for (const k of AI.waiting("sql")) k.state = "dropped"; location.hash = "#/home"; await sl(100); return out; });
   ok(/^8 rows/.test(sqlT.first) && sqlT.refused && sqlT.waiting === 2 && sqlT.log > 0 && sqlT.index && sqlT.match > 1, `SQL reads CORE's store: the first example gives ${sqlT.first}; a write is refused; two rows of new values became ${sqlT.waiting} proposals, waiting; the change log holds ${sqlT.log} writes; the search index is listed and MATCH finds ${sqlT.match} records`);
+  // PULSE's reports in the store, the model on the Earth beside them (decision 52): on a phone (iPhone 13), CORE keeps
+  // the demo's field reports, an Xtrůd build of the site offices writes its site row and elements, a report sent from
+  // PULSE with a GPS fix lands as a field-reports record with the fix kept raw, the SQL app's three examples answer,
+  // and moving the anchor re-places the reports without touching their fixes
+  { const gctx = await browser.newContext({ ...devices["iPhone 13"], permissions: ["geolocation"], geolocation: { latitude: 43.6455, longitude: -79.395, accuracy: 7 } });
+    gctx.on("weberror", e => pageErrors.push(e.error().message));
+    const cp = await gctx.newPage(); await cp.goto(BASE + "../workspace/?p=riverside-tower-site-offices#/sql"); await cp.waitForSelector(".sq-schema", { timeout: 60000 });
+    const xp = await gctx.newPage(); await xp.goto(BASE + "#compound"); await xp.waitForFunction(() => window.PIDE && PIDE.ready && PIDE.model && PIDE.model.assembly, null, { timeout: 90000 });
+    const built = await xp.evaluate(async () => { await PIDE.toStore(); const St = await import("../engine/store.js"), G = await import("./gis.js"), a = PIDE.model.anchor, aj = JSON.stringify(a);
+      const site = (await St.query("select * from sites where model = 'compound'"))[0], stair = await St.query("select * from elements where model = 'compound' and ifc = 'IfcStair'"), n = (await St.query("select count(*) n from elements_rt where model = 'compound'"))[0].n;
+      let worst = 0; for (const [la, lo] of [[43.6462, -79.3938], [43.6449, -79.3961], [43.6455, -79.395]]) { const r = (await St.query("select site_x(?1, ?2, ?3) x, site_y(?1, ?2, ?3) y, site_lat(site_x(?1, ?2, ?3), site_y(?1, ?2, ?3), ?3) la", [la, lo, aj]))[0], j = G.localOf(a, la, lo);
+        worst = Math.max(worst, Math.abs(r.x - j[0] / 1000), Math.abs(r.y + j[1] / 1000), Math.abs(r.la - la) * 111000); }
+      return { site: site && [site.project, site.latitude, site.longitude, site.storeys].join(" "), stair: stair.map(e => [e.id, e.uniformat, e.storey, e.package].join(" ")).join(), n, els: PIDE.elements().length, worst, here: G.geoOf(a, 19000, 10000) }; });
+    ok(built.site === `riverside-tower-site-offices 43.6455 -79.395 ["Ground","Upper office"]` && built.stair === "stair C2010 Ground stair-and-ramp" && built.n === built.els && built.worst < 0.001,
+      `an Xtrůd build of the site offices writes its site row (${built.site}) and its ${built.n} elements (the stair: ${built.stair}); site_x and site_y match gis.js localOf to ${(built.worst * 1000).toFixed(4)} mm`);
+    await gctx.setGeolocation({ latitude: built.here[0], longitude: built.here[1], accuracy: 7 });
+    const pp = await gctx.newPage(); await pp.goto(BASE + "../pulse/"); await pp.waitForSelector("html[data-ready]");
+    await pp.click('.type[data-type="hazard"]'); await pp.waitForSelector("#geo-status .ok", { state: "attached" }); await pp.click("#btn-next");
+    await pp.fill("#f-what", "Stair guard loose"); await pp.fill("#f-level", "Ground"); await pp.waitForFunction(() => document.querySelectorAll("#f-levels option").length === 2);
+    const opts = await pp.evaluate(() => [...document.querySelectorAll("#f-levels option")].map(o => o.value).join());
+    await pp.click("#btn-next"); await pp.waitForFunction(() => /outbox/.test(document.querySelector("#saved-note").textContent));
+    const sent = await pp.evaluate(async () => { const St = await import("../engine/store.js"); let r = null; for (let i = 0; i < 100 && !r; i++) { r = ((await St.list("field-reports")) || []).find(x => !/demo/.test(x.id)); if (!r) await new Promise(z => setTimeout(z, 100)); }
+      return { r, mail: decodeURIComponent(document.querySelector("#btn-mail").href), count: document.querySelector("#outbox-count").textContent, clock: (await PulseTime.load()).some(s => s.group !== "General"), w: r && (await St.query("select * from report_where where report = ?", [r.id]))[0] }; });
+    ok(sent.r && sent.r.fix.latitude === built.here[0] && sent.r.fix.longitude === built.here[1] && sent.r.fix.accuracy === 7 && sent.r.project === "riverside-tower-site-offices" && sent.r.level === "Ground" && opts === "Ground,Upper office" && Math.abs(sent.w.x - 19) < 0.001 && Math.abs(sent.w.y + 10) < 0.001 && sent.count === "1" && sent.clock && /Ground/.test(sent.mail) && sent.mail.includes(sent.r.id),
+      `a PULSE report (${sent.r && sent.r.id}) lands in the store with its raw fix (${sent.r && [sent.r.fix.latitude.toFixed(6), sent.r.fix.longitude.toFixed(6), "±" + sent.r.fix.accuracy].join(" ")}), project ${sent.r && sent.r.project}, level ${sent.r && sent.r.level} (picked from the model's ${opts}); on site at ${sent.w && [sent.w.x.toFixed(3), sent.w.y.toFixed(3)]} m; still in the outbox (${sent.count}) and in its email; the time clock's work packages load`);
+    const ex = await cp.evaluate(async () => { const { _sql } = await import("../workspace/sqlapp.js"), St = await import("../engine/store.js"), sl = ms => new Promise(r => setTimeout(r, ms)), o = document.querySelector(".sq-out"), out = [];
+      for (const [t, cols] of [["Photos of everything classed as a stair", ["report", "status"]], ["Issues by work package on level 2", ["work_package", "issues", "reports"]], ["Reports within 10 m of the stair this week", ["report", "metres", "status"]]])
+        out.push((await St.query(_sql.EXAMPLES.find(e => e.t === t).sql.replace(/:today/g, "'2027-04-19'"))).map(r => cols.map(c => r[c]).join(" ")).join(", "));
+      o.innerHTML = ""; document.querySelector(`[data-ex="${_sql.EXAMPLES.findIndex(e => /10 m of the stair/.test(e.t))}"]`).click(); for (let i = 0; i < 100 && !o.querySelector(".sq-table"); i++) await sl(100);
+      return { out, ui: o.querySelectorAll(".sq-table tbody tr").length, schema: ["sites", "elements", "field_reports", "report_where", "near", "report_about", "elements_rt", "reports_rt"].every(n => document.querySelector(`.sq-schema [data-table="${n}"]`)) }; });
+    ok(ex.out[0] === "as-found-demo-3 confirmed, hazard-demo-1 confirmed, deficiency-demo-2 maybe" && ex.out[1] === "set-upper 2 deficiency-demo-4,hazard-demo-5, (not linked to an element yet) 1 deficiency-demo-7"
+      && ex.out[2] === "hazard-demo-1 1.8 within, deficiency-demo-7 2.5 maybe, deficiency-demo-2 4 maybe, deficiency-demo-4 6.3 maybe" && ex.ui === 4 && ex.schema,
+      `the SQL app shows the spatial tables and views, and its examples answer on the demo: photos of the stair ${ex.out[0]}; issues on level 2 by work package: ${ex.out[1]}; within 10 m of the stair this week: ${ex.out[2]}`);
+    const moved = await xp.evaluate(async () => { const St = await import("../engine/store.js"), G = await import("./gis.js"), sl = ms => new Promise(r => setTimeout(r, ms)), fix = async () => (await St.query("select data->>'$.fix.latitude' la, data->>'$.fix.longitude' lo from records where id = 'hazard-demo-1'"))[0];
+      const before = await fix(); PIDE.setCode(PIDE.code.replace("location : anchor [43.6455, -79.3950]", "location : anchor [43.6455, -79.3950, turn : 10]"));
+      let w = null; for (let i = 0; i < 100; i++) { w = (await St.query("select w.x, w.y, s.turn from report_where w join sites s using (model) where report = 'hazard-demo-1'"))[0]; if (w && w.turn === 10) break; await sl(100); }
+      const t = (await St.query("select (min_x + max_x) / 2 x from reports_rt where id = 'hazard-demo-1'"))[0], after = await fix(), j = G.localOf(PIDE.model.anchor, after.la, after.lo);
+      return { turn: w.turn, x: w.x, y: w.y, rt: t.x, off: Math.max(Math.abs(w.x - j[0] / 1000), Math.abs(w.y + j[1] / 1000)), same: before.la === after.la && before.lo === after.lo }; });
+    ok(moved.turn === 10 && moved.off < 0.001 && Math.abs(moved.rt - moved.x) < 0.001 && moved.same && Math.abs(moved.x - 20) > 1, `moving the anchor (turned 10°) re-places the reports: hazard-demo-1 now at ${moved.x.toFixed(2)}, ${moved.y.toFixed(2)} m (was 20, -11), the R-tree with it; its raw fix untouched`);
+    await gctx.close(); }
   // full-text search (FTS5 in the store): other forms of a word and accents match, a phrase, NOT, the project in view; an
   // edited record is found by its new words and not its old, a deleted one is gone; nothing typed makes an error; and
   // the search box shows the words found, marked, with the record's own text escaped

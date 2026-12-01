@@ -28,7 +28,8 @@ export async function load() {
   await opened;
   if (localStorage.getItem(CLEAR)) { await clear(); localStorage.removeItem(CLEAR); }
   let rows = await run("all"), s = null; try { s = JSON.parse(localStorage.getItem(OLD)); } catch (e) {}
-  if (!rows.length && s && s.v === 4 && s.db) { await run("write", { put: Object.entries(s.db).flatMap(([k, v]) => Array.isArray(v) ? v.map((r, i) => [k, r.id, JSON.stringify(r), i]) : []) }); rows = await run("all"); }   // kept the old way (localStorage): moved in once
+  if (!rows.length && s && s.v === 4 && s.db) { const lists = Object.keys(s.db).filter(k => Array.isArray(s.db[k]));   // kept the old way (localStorage): moved in once, as CORE's (meta: its list of kinds)
+    await run("write", { put: [["meta", "kinds", JSON.stringify({ id: "kinds", list: lists }), 0], ...lists.flatMap(k => s.db[k].map((r, i) => [k, r.id, JSON.stringify(r), i]))] }); rows = await run("all"); }
   localStorage.removeItem(OLD); if (!rows.length) return null;
   const db = {}; for (const [k, d] of rows) (db[k] = db[k] || []).push(JSON.parse(d)); return db;
 }

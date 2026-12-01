@@ -47,13 +47,13 @@ footer{padding:16px;color:var(--mut);font-size:14px;border-top:1px solid var(--l
 .grep select{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);max-width:96px}
 .sidelinks{margin:0 0 8px}.part .grps{font-size:13px;color:var(--ink);margin-top:6px}
 .exps{columns:3 220px;padding-left:18px;font-size:15px}.exps li{break-inside:avoid;margin:2px 0}
-.arch{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin:8px 0}.arch svg{display:block;min-width:820px;width:100%;height:auto}
-.arch .b{fill:var(--soft);stroke:var(--line);stroke-width:1.5}.arch .b.rec{stroke:var(--hv);stroke-width:2;fill:var(--bg)}.arch .b.dash{stroke-dasharray:6 5;fill:var(--bg)}
+.arch{border:1px solid var(--line);border-radius:12px;background:var(--bg);margin:8px 0;overflow:hidden}.arch svg{display:block;max-width:100%;height:auto}
+.arch .b{fill:var(--soft);stroke:var(--line);stroke-width:1.5}.arch .b.rec{stroke:var(--hv);stroke-width:2;fill:var(--bg)}.arch .b.dash{stroke:var(--mut);stroke-dasharray:6 5;fill:var(--bg)}.arch .b.rt{fill:var(--bg);stroke:var(--mut)}
 .arch a:hover .b,.arch a:focus .b{stroke:var(--hv);stroke-width:2.5}.arch a{outline:none}
-.arch text{fill:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,sans-serif}.arch .t{font-weight:700;font-size:15px}.arch .f{font:11px ui-monospace,Menlo,Consolas,monospace;fill:var(--mut)}.arch .d{font-size:12px}
+.arch text{fill:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,sans-serif}.arch .t{font-weight:700;font-size:var(--t)}.arch .f{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:var(--f);fill:var(--mut)}.arch .d{font-size:var(--d)}
 .arch .lane{font:700 11px "Atkinson Hyperlegible",sans-serif;letter-spacing:1px;fill:var(--mut)}
-.arch .ar line{stroke:var(--mut);stroke-width:1.5}.arch .ahp{fill:var(--mut)}
+.arch .ar line{stroke:var(--mut);stroke-width:1.5}.arch .ahp{fill:var(--mut)}.arch .fr{fill:none;stroke:var(--line);stroke-width:1.5}.arch .fr-ring{stroke:var(--mut)}.arch .fr-core{stroke:var(--hv);stroke-width:2}
+.arch .chip,.arch .lane{paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}.arch .chip{font-size:var(--c);font-weight:700;fill:var(--ink)}
 .archwords{font-size:15px;margin:0 0 14px}.archwords summary{cursor:pointer}
 .grep{flex-wrap:wrap}.grep input{flex:1 1 100%}.grep select{flex:1;max-width:none;padding:5px 6px}
 .tools input[type=checkbox]{width:auto;padding:0}
-.archhint{display:none}@media (max-width:820px){.archhint{display:block}}

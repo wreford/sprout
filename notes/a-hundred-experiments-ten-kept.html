@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Hundred Experiments, Ten Kept · TaskIAP</title>
+<meta name="description" content="I wrote a hundred ideas for CORE's lab and argued against every one until ten were left. The ten are built: two calculators, three planning tools, three odd ones and two pictures, all made from the demo's own records.">
+<link rel="canonical" href="https://taskiap.com/notes/a-hundred-experiments-ten-kept.html">
+<link rel="alternate" type="application/rss+xml" title="TaskIAP field notes" href="/feed.xml">
+<meta property="og:type" content="article"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="A Hundred Experiments, Ten Kept"><meta property="og:description" content="I wrote a hundred ideas for CORE's lab and argued against every one until ten were left. The ten are built: two calculators, three planning tools, three odd ones and two pictures, all made from the demo's own records.">
+<meta property="og:image" content="https://taskiap.com/notes/img/a-hundred-experiments-ten-kept.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://taskiap.com/notes/a-hundred-experiments-ten-kept.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b2f36">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="apple-touch-icon" href="/icons/home-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
+:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
+*{box-sizing:border-box}
+html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+a{color:inherit}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
+.bar .iap{color:#19c6dc;font-weight:inherit}
+@media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
+.bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
+.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
+main{padding:22px 16px 40px}
+.brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
+.sec{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:34px 0 12px}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 10px;font:600 12px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
+button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
+.btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
+:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
+footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.doodle{display:block;width:100%;max-width:600px;height:auto;margin:18px auto 4px;color:var(--ink)}
+.doodle text{font:600 13px "Barlow Condensed",sans-serif}
+.doodle .fl:not([fill]){fill:var(--line)}.doodle .nd.fl{opacity:0}.doodle.in .nd.fl{animation:dfade .6s ease .5s forwards}@media (prefers-reduced-motion:reduce){.doodle .nd.fl{opacity:1}}
+.doodle path:not(.nd){stroke-dasharray:1;stroke-dashoffset:1}.doodle text{opacity:0}
+.doodle.in path:not(.nd){animation:sketch .9s ease forwards}.doodle.in text{animation:dfade .5s ease .8s forwards}
+.doodle.in path:nth-of-type(2){animation-delay:.12s}.doodle.in path:nth-of-type(3){animation-delay:.24s}.doodle.in path:nth-of-type(4){animation-delay:.36s}.doodle.in path:nth-of-type(5){animation-delay:.48s}.doodle.in path:nth-of-type(n+6){animation-delay:.6s}
+@keyframes sketch{to{stroke-dashoffset:0}}@keyframes dfade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.doodle path:not(.nd){stroke-dasharray:none;stroke-dashoffset:0}.doodle text{opacity:1}}
+.sketchbox{border-left:4px solid var(--pk);background:var(--soft);padding:12px 14px;border-radius:0 10px 10px 0;margin:14px 0}.sketchbox p{margin:0 0 .5rem}.sketchbox p:last-child{margin:0}
+.kitlink{font-size:14px;margin:4px 0 8px;padding:8px 12px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0}
+
+.fun{margin:10px 0 0!important}.fun a{font-weight:700;color:#2a2410}
+.find{display:block;width:100%;margin:14px 0 2px;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:17px Atkinson Hyperlegible,sans-serif}.find:focus{outline:none;border-color:var(--hv)}
+#results .hit{padding:12px 0;border-top:1px solid var(--line)}#results .hit a{font:700 21px/1.15 "Barlow Condensed",sans-serif;text-decoration:none}#results .hit a:hover{color:var(--hv)}#results .hit small{display:block;color:var(--mut);font-size:13px;margin-top:2px}#results .hit p{margin:4px 0 0;font-size:15px;color:var(--mut)}#results .count{color:var(--mut);font-size:14px;margin:10px 0 0}
+.crumbs{font-size:14px;color:var(--mut);margin:0 0 10px}.crumbs a{color:var(--mut)}
+.pagehead h1{font-size:44px;margin:4px 0 6px}.pagehead p{margin:0;color:var(--mut);font-size:17px}
+/* browse: categories and topics */
+.browse{margin:16px 0 6px}.browse h2{font:800 13px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:12px 0 6px!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tagchip{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;text-decoration:none;color:var(--ink);background:var(--soft)}
+.tagchip small{color:var(--mut);margin-left:4px}.tagchip:hover{border-color:var(--hv);color:var(--hv)}
+.tagchip[aria-current]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}.tagchip[aria-current] small{color:var(--onhv)}
+/* a post in a list */
+.post{padding:22px 0;border-top:1px solid var(--line)}
+.post .meta{font-size:13.5px;color:var(--mut)}.post .meta a{color:var(--hv);font-weight:700;text-decoration:none}
+.post h2{font-size:30px;margin:4px 0 8px}.post h2 a{text-decoration:none}.post h2 a:hover{color:var(--hv)}
+.post .ex{margin:0 0 8px;font-size:16.5px;line-height:1.5;color:var(--ink)}
+.more{font-weight:700;color:var(--hv);text-decoration:none}.more:hover{text-decoration:underline}
+.tags{margin-top:10px;font-size:14px;color:var(--mut)}.tags a{color:var(--ink)}
+.post.aside .note{background:#ffe769;color:#2a2410;padding:16px 18px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 10px 18px -8px rgba(0,0,0,.35)}
+.post.aside .meta,.post.aside .meta a,.post.aside .tags{color:#6b5d1e}.post.aside .tags a{color:#2a2410}
+.post.aside h2{font:700 22px/1.25 Atkinson Hyperlegible,sans-serif}.post.aside h2 a{color:#2a2410}
+.post.aside .ex{color:#2a2410;font-size:17px}
+.post.longread .card{background:var(--bar);color:#fff;border-left:8px solid #ff4fa8;border-radius:4px;padding:16px 18px}
+.post.longread .meta,.post.longread .tags{color:#c9ced6}.post.longread .meta a{color:#3ad7ea}.post.longread .tags a{color:#fff}
+.post.longread h2 a{color:#fff}.post.longread .ex{color:#e6e9ee}.post.longread .more{color:#3ad7ea}
+/* cards and thumbnails */
+.post.card{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:16px;align-items:start;border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:14px 0;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.post.card:hover{border-color:var(--hv)}
+.post.card h2{font-size:27px;margin:4px 0 6px}
+.post.card .ex{font-size:16px;color:var(--mut);margin:0 0 8px}
+.thumbwrap{display:block;background:var(--soft);border-radius:12px;padding:6px;margin-top:6px}
+.thumb{display:block;width:100%;height:auto;color:var(--ink)}.thumb text{font:600 13px "Barlow Condensed",sans-serif}.thumb .fl:not([fill]){fill:var(--line)}
+@media (max-width:520px){.post.card{grid-template-columns:minmax(0,1fr);gap:0;padding:14px 14px 12px}.post.card .thumbwrap{display:none}.post.card h2{font-size:23px}.post.card .ex{font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+a.mini{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--ink)}a.mini:hover{border-color:var(--hv);color:var(--hv)}
+.post.aside,.post.longread{border-top:0;padding:10px 0}
+.post.aside .note{border-radius:3px;transform:rotate(-.6deg)}.post.aside:nth-of-type(2n) .note{transform:rotate(.7deg)}
+.post.aside .tags a.mini{background:rgba(255,255,255,.45);border-color:rgba(42,36,16,.2);color:#2a2410}
+.post.longread .card{border-radius:16px}.post.longread .tags a.mini{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.post.card,.post.aside,.post.longread{border-top-width:1px}
+article.post{border-top:0}
+/* browse: one scrolling row each, so the posts start higher on a phone */
+.browse .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.browse .tagchip{flex:none}
+@media (min-width:760px){.browse .chips{flex-wrap:wrap;overflow:visible}}
+/* pagination */
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:3px solid var(--ink);padding-top:14px;margin-top:8px;font-size:15px}
+.pagination a{font-weight:700;color:var(--hv);text-decoration:none}.pagination span{color:var(--mut)}
+
+
+.crumbs{display:flex;align-items:center;gap:6px}.printit{margin-left:auto;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font:14px Atkinson Hyperlegible,sans-serif;cursor:pointer}.printit:hover{border-color:var(--hv);color:var(--hv)}
+@media print{@page{margin:.6in}html,body{background:#fff!important;color:#000!important;max-width:none}.bar,.crumbs,.posttags,.related,.postnav,footer{display:none!important}main{padding:0!important}.single h1{font-size:30px}.single p,.single li{font-size:11.5pt!important;line-height:1.45!important}.doodle{max-height:2in;width:auto;margin:6px auto}.doodle path{stroke-dasharray:none!important;stroke-dashoffset:0!important;animation:none!important}.doodle text,.doodle .nd{opacity:1!important;animation:none!important}.single.aside .note{box-shadow:none;border:2px solid #000}a{color:#000;text-decoration:none}.sources a::after{content:" (" attr(href) ")";font-size:9pt}}
+.single .meta{font-size:13.5px;color:var(--mut);margin:0 0 4px}.single .meta a{color:var(--hv);font-weight:700;text-decoration:none}
+.single h1{font-size:42px;margin:4px 0 14px}
+.single p,.single li{font-size:18px;line-height:1.6}.single ul{padding-left:20px}.single li{margin:6px 0}
+.single.aside .note{background:#ffe769;color:#2a2410;padding:22px 22px 24px;margin:10px 0 6px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 14px 26px -10px rgba(0,0,0,.4)}
+.single.aside .meta,.single.aside .meta a{color:#6b5d1e}
+.single.aside h1{font:700 27px/1.2 Atkinson Hyperlegible,sans-serif;color:#2a2410}
+.single.aside p{font-size:19px;line-height:1.45;margin:0}.single.aside p b{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#6b5d1e;margin-bottom:3px}
+.single .sf{font-size:21px;line-height:1.4;color:var(--mut);margin:0 0 10px}
+.single.longread h2{font-size:30px;margin:34px 0 8px}
+.single blockquote{margin:26px 0;padding:4px 0 4px 18px;border-left:6px solid var(--pk);font:700 26px/1.2 "Barlow Condensed",sans-serif}
+.pmp{margin:22px 0 0;padding:10px 14px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0;font-size:15.5px!important}.pmp a{font-weight:700}
+.sources{margin:30px 0 0;padding-top:12px;border-top:1px solid var(--line)}.sources h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}.sources ul{padding-left:18px;margin:0}.sources li{font-size:14.5px!important;line-height:1.45!important;color:var(--mut);margin:5px 0!important}.sources a{color:var(--mut)}
+.posttags{margin:26px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
+.posttags .chips{margin-top:6px}
+.related{margin:26px 0 0}.related h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}
+.related ul{list-style:none;padding:0;margin:0}.related li{border-top:1px solid var(--line);padding:9px 0;font-size:16.5px!important;line-height:1.35!important;margin:0!important}
+.related li a{font-weight:700;text-decoration:none}.related li a:hover{color:var(--hv)}.related li small{display:block;color:var(--mut);font-size:13px}
+.postnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:26px 0 6px;border-top:3px solid var(--ink);padding-top:14px}
+.postnav a{text-decoration:none}.postnav small{display:block;font-size:13px;color:var(--mut)}
+.postnav b{display:block;font:700 18px/1.2 "Barlow Condensed",sans-serif;margin-top:2px}.postnav a:hover b{color:var(--hv)}
+.postnav .next{text-align:right;grid-column:2}
+.single .doodle{background:var(--soft);border-radius:16px;padding:12px;max-width:100%;margin:22px 0}
+.single h1{font-size:44px;letter-spacing:-.2px}
+.single > .meta{display:inline-block;margin-bottom:6px}
+.related ul{display:grid;grid-template-columns:1fr;gap:8px}@media (min-width:640px){.related ul{grid-template-columns:1fr 1fr}}
+.related li{border:1px solid var(--line)!important;border-radius:12px;padding:10px 12px!important}
+.related li:hover{border-color:var(--hv)!important}
+.postnav{border-top:0!important;gap:10px}
+.postnav a{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.postnav a:hover{border-color:var(--hv)}
+.postart{max-width:520px;margin:6px 0 20px;background:var(--soft);border-radius:12px;padding:8px}
+</style>
+</head>
+<body>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html" aria-current="page">Field notes</a></nav></header>
+<main>
+<p class="crumbs"><a href="/all.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
+<article class="single longread">
+<div class="meta"><a href="/category/field-notes.html">Field notes</a> · <time datetime="2026-12-01">01DEC2026</time></div><h1>A Hundred Experiments, Ten Kept</h1>
+<figure class="postart" aria-hidden="true"><svg class="thumb" viewBox="0 0 360 180"><path d="M24 150h312" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M28 139h6v6h-6ZM36 139h6v6h-6ZM44 139h6v6h-6ZM52 139h6v6h-6ZM60 139h6v6h-6ZM68 139h6v6h-6ZM76 139h6v6h-6ZM84 139h6v6h-6ZM92 139h6v6h-6ZM100 139h6v6h-6ZM28 131h6v6h-6ZM36 131h6v6h-6ZM44 131h6v6h-6ZM52 131h6v6h-6ZM60 131h6v6h-6ZM68 131h6v6h-6ZM76 131h6v6h-6ZM84 131h6v6h-6ZM92 131h6v6h-6ZM100 131h6v6h-6ZM28 123h6v6h-6ZM36 123h6v6h-6ZM44 123h6v6h-6ZM52 123h6v6h-6ZM60 123h6v6h-6ZM68 123h6v6h-6ZM76 123h6v6h-6ZM84 123h6v6h-6ZM92 123h6v6h-6ZM100 123h6v6h-6ZM28 115h6v6h-6ZM36 115h6v6h-6ZM44 115h6v6h-6ZM52 115h6v6h-6ZM60 115h6v6h-6ZM68 115h6v6h-6ZM76 115h6v6h-6ZM84 115h6v6h-6ZM92 115h6v6h-6ZM100 115h6v6h-6ZM28 107h6v6h-6ZM36 107h6v6h-6ZM44 107h6v6h-6ZM52 107h6v6h-6ZM60 107h6v6h-6ZM68 107h6v6h-6ZM76 107h6v6h-6ZM84 107h6v6h-6ZM92 107h6v6h-6ZM100 107h6v6h-6ZM28 99h6v6h-6ZM36 99h6v6h-6ZM44 99h6v6h-6ZM52 99h6v6h-6ZM60 99h6v6h-6ZM68 99h6v6h-6ZM76 99h6v6h-6ZM84 99h6v6h-6ZM92 99h6v6h-6ZM100 99h6v6h-6ZM28 91h6v6h-6ZM36 91h6v6h-6ZM44 91h6v6h-6ZM52 91h6v6h-6ZM60 91h6v6h-6ZM68 91h6v6h-6ZM76 91h6v6h-6ZM84 91h6v6h-6ZM92 91h6v6h-6ZM100 91h6v6h-6ZM28 83h6v6h-6ZM36 83h6v6h-6ZM44 83h6v6h-6ZM52 83h6v6h-6ZM60 83h6v6h-6ZM68 83h6v6h-6ZM76 83h6v6h-6ZM84 83h6v6h-6ZM92 83h6v6h-6ZM100 83h6v6h-6ZM28 75h6v6h-6ZM36 75h6v6h-6ZM44 75h6v6h-6ZM52 75h6v6h-6ZM60 75h6v6h-6ZM68 75h6v6h-6ZM76 75h6v6h-6ZM84 75h6v6h-6ZM92 75h6v6h-6ZM100 75h6v6h-6ZM28 67h6v6h-6ZM36 67h6v6h-6ZM44 67h6v6h-6ZM52 67h6v6h-6ZM60 67h6v6h-6ZM68 67h6v6h-6ZM76 67h6v6h-6ZM84 67h6v6h-6ZM92 67h6v6h-6ZM100 67h6v6h-6ZM142 139h6v6h-6ZM150 139h6v6h-6ZM158 139h6v6h-6ZM166 139h6v6h-6ZM174 139h6v6h-6ZM142 131h6v6h-6ZM150 131h6v6h-6ZM158 131h6v6h-6ZM166 131h6v6h-6ZM174 131h6v6h-6ZM142 123h6v6h-6ZM150 123h6v6h-6ZM158 123h6v6h-6ZM166 123h6v6h-6ZM174 123h6v6h-6ZM142 115h6v6h-6ZM150 115h6v6h-6ZM158 115h6v6h-6ZM166 115h6v6h-6ZM174 115h6v6h-6ZM142 107h6v6h-6ZM150 107h6v6h-6ZM158 107h6v6h-6ZM166 107h6v6h-6ZM174 107h6v6h-6ZM142 99h6v6h-6ZM150 99h6v6h-6ZM158 99h6v6h-6ZM166 99h6v6h-6ZM174 99h6v6h-6ZM142 91h6v6h-6ZM150 91h6v6h-6ZM158 91h6v6h-6ZM166 91h6v6h-6ZM174 91h6v6h-6ZM142 83h6v6h-6ZM150 83h6v6h-6ZM158 83h6v6h-6ZM166 83h6v6h-6ZM174 83h6v6h-6ZM218 139h6v6h-6ZM226 139h6v6h-6ZM234 139h6v6h-6ZM242 139h6v6h-6ZM250 139h6v6h-6ZM218 131h6v6h-6ZM226 131h6v6h-6ZM234 131h6v6h-6ZM242 131h6v6h-6ZM250 131h6v6h-6ZM218 123h6v6h-6ZM226 123h6v6h-6ZM234 123h6v6h-6ZM242 123h6v6h-6ZM250 123h6v6h-6ZM218 115h6v6h-6ZM226 115h6v6h-6ZM234 115h6v6h-6ZM242 115h6v6h-6ZM250 115h6v6h-6Z" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1"/><path d="M120 118l8 6l-8 6M196 118l8 6l-8 6M272 118l8 6l-8 6" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M290 139h6v6h-6ZM298 139h6v6h-6ZM306 139h6v6h-6ZM314 139h6v6h-6ZM322 139h6v6h-6ZM290 131h6v6h-6ZM298 131h6v6h-6ZM306 131h6v6h-6ZM314 131h6v6h-6ZM322 131h6v6h-6Z" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2"/><text x="66" y="170" font-size="12" fill="currentColor" text-anchor="middle">100 ideas</text><text x="160" y="170" font-size="12" fill="currentColor" text-anchor="middle">40</text><text x="236" y="170" font-size="12" fill="currentColor" text-anchor="middle">20</text><text x="308" y="170" font-size="12" fill="currentColor" text-anchor="middle">10 built</text></svg></figure>
+<p>I wrote a hundred ideas for CORE's lab and argued against every one until ten were left. The ten are built: two calculators, three planning tools, three odd ones and two pictures, all made from the demo's own records.</p>
+
+<h2>Why a hundred</h2>
+<p>CORE has a lab: experiments that work but aren't finished, kept because they're interesting. It had forty, from a unit converter to the portfolio drawn as a city. A lab fills up with whatever was easiest to build that week, so before adding to it I wrote a hundred ideas in one sitting and made them compete for ten places.</p>
+<p>The brief was narrow on purpose. Each idea had to be something a project team building in Ontario would find useful, revealing, odd or beautiful, and it had to be made from what the demo already holds: its records, the forecast, the Xtrůd model of the site offices, the SQLite database the records now live in, or the graphics card through WebGPU. Nothing that repeats one of the forty.</p>
+
+<h2>Three rounds</h2>
+<p>Every idea got its strongest objection written beside it before anything was built, the same way the seventy-five small improvements were argued with. Then three rounds, each asking a harder question. The whole table, with every objection and why each idea went, is published with the <a href="/source/#2026experiments/giga/EXPERIMENTS-100.md">source code</a>.</p>
+<p>From a hundred to forty: does it read the records and answer something? Sixty went here. Most were repeats of an experiment or an app that already does the job. Some had no record behind them at all. A few were safety numbers, like a crane load chart or an excavation slope, that a page marked as a demonstration has no business giving. And anything that ranked people or trades went, including punch items by trade and who is busiest next week.</p>
+<p>From forty to twenty: is the data there to make it honest? Twenty went here: ideas that would need inputs the demo doesn't hold, such as where each machine stands or what it costs to crash an activity, and ones that would be mistaken for something real. Crane-lift windows for the next two weeks would look like a weather forecast, and the lab's weather is illustrative.</p>
+<p>From twenty to ten: would a site team open it twice, and is it the plainest way to say it? The last ten cuts were the hardest. A picture of the change log beating like a heart was empty on a fresh demo. Search across every word was good, but search is coming to CORE itself, so a lab copy would be thrown away. Risks spreading through the links like ink went because links aren't causes, and the picture would show a contagion that isn't there.</p>
+
+<h2>The ones that died early</h2>
+<p>Some objections were easy to write. A sign counting days since the last incident rewards not reporting one. The mood of the project's notes, scored by their wording, turns into judging the people who wrote them. Records sorted by the hour they were written watches people's hours. None of these needed a second round.</p>
+<p>WebGPU didn't place anything. At the demo's size, 675 records and a few dozen activities, a plain canvas draws every picture well inside a frame, so a shader only adds lines. The one idea with real arithmetic in it, a million forecast runs on the graphics card, would have been a second forecast engine, and the rule now is one of each. It will earn its place when the records are a hundred times bigger.</p>
+
+<h2>The ten</h2>
+<ul>
+<li><b>Holdback and prompt payment</b> (plain): the Construction Act's clocks from an invoice date, 14, 28 and 35 days, and the 10% held on each commitment.</li>
+<li><b>Working days to each milestone</b> (plain): every milestone ahead, counted without weekends and Ontario's nine statutory holidays.</li>
+<li><b>Rentals against the work</b> (useful): each rented trailer's off-hire date against the last day of work where it stands.</li>
+<li><b>Lessons for what's next</b> (useful): the next ten pieces of work searched against every lesson learned, with SQLite's full-text search.</li>
+<li><b>Toilets against the crew curve</b> (useful): the compound model's own rule for toilets, run against the tower's crew month by month.</li>
+<li><b>Critical, how often</b> (odd): a thousand runs of the forecast, and how often each piece of work is the one holding the finish.</li>
+<li><b>The long way round</b> (odd): the shortest chain of links between any two records, starting with the two furthest apart.</li>
+<li><b>The job as a till receipt</b> (odd): every commitment rung up as a line, with the approved changes and the HST.</li>
+<li><b>Thirty years of weather</b> (beautiful): the forecast's thirty years of wind, rain and cold, a ring a year, with the work they stop.</li>
+<li><b>Carbon, settling</b> (beautiful): the embodied carbon of every component, falling grain by grain into piles.</li>
+</ul>
+
+<h2>What they found</h2>
+<p>The point of making them from the records is that they say something about this job, not jobs in general. Three of them did on the first try.</p>
+<p>The demo carries a potential change to rent two more portable toilets for the tower's peak, for eighteen months, at $7,920. Run the model's rule (one toilet for each fifteen workers) against the tower's crew month by month, and the extra two are needed for about four months, not eighteen: about $1,760. The requirement was right. The duration was a guess nobody had checked against the crew curve.</p>
+<p>The three trailers at the site offices go back to the rental company on 31OCT2028. The last work there, removing the compound, runs to 30NOV2028. That's a month without an office, a washroom or a decision about it, and nothing else in CORE puts those two dates side by side.</p>
+<p>The forecast disagrees with the plan about what's critical. Setting the two offices, which the plan marks critical, holds the finish in only one run in seven; the stair, landing and ramp hold it in almost every run. That's the difference between one schedule's critical path and all of them.</p>
+
+<h2>How they're built</h2>
+<p>All ten are in one file, about a hundred and seventy lines, in the lab's existing tiers. Each says what it is, reads the project in view, carries the demonstration notice like everything else in CORE, and stops drawing when you leave it. They were checked on a desktop and on an emulated phone, and the test suite now opens all fifty and fails if any of them breaks. Fewer lines, not cleverer ones: nothing here is hard, which is the reason it's worth having.</p>
+
+<h2>What it adds up to</h2>
+<p>A hundred ideas cost an evening. Ninety of them would have cost a week each to build, keep working and eventually delete. Writing the objection first is cheaper than finding it in use, and the ten that survived are better for having been argued with: the receipt compares the budget before tax, the lessons say which search found them, and the weather says on the page that it's illustrative.</p>
+<div class="posttags">Topics<div class="chips"><a class="tagchip" href="/tag/tools.html">Tools<small>18</small></a><a class="tagchip" href="/tag/quality.html">Quality<small>10</small></a></div></div>
+</article>
+<section class="related"><h2>Related posts</h2><ul><li><a href="/notes/seventy-five-small-things.html">Seventy-Five Small Things, Argued With First</a><small>Field notes · 27NOV2026</small></li><li><a href="/notes/where-the-records-live.html">Where the Records Live</a><small>Field notes · 01DEC2026</small></li><li><a href="/notes/full-monte-carlo.html">Introducing Full Monte Carlo</a><small>Field notes · 25NOV2026</small></li><li><a href="/notes/the-cost-of-not-acting.html">The Cost of Not Acting</a><small>Field notes · 26NOV2026</small></li><li><a href="/notes/keep-a-decision-log.html">Keep a Decision Log</a><small>Field notes · 18MAY2026</small></li><li><a href="/notes/the-assistant-is-optional.html">The Assistant Is Optional, and It Only Proposes</a><small>Field notes · 30NOV2026</small></li></ul></section>
+<nav class="postnav" aria-label="Posts"><a class="prev" href="/notes/journal-driven-development.html"><small>← Previous post</small><b>Journal-Driven Development</b></a></nav>
+</main>
+<footer>© 2026 TaskIAP. All rights reserved. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
+</body>
+</html>
