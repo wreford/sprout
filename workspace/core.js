@@ -6,7 +6,7 @@ import { APPS, appById, GROUPS, late, day, today } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
 import { emit } from "./loop.js";
 import { me, record as traceRecord } from "./trust.js";
-import { ganttView, wireGantt, gstate, activitiesFor, waitingOn, whatItIs, slip, status as actStatus } from "./schedule.js";
+import { ganttView, wireGantt, gstate, activitiesFor, waitingOn, whatItIs, slip, status as actStatus, holdsKnown } from "./schedule.js";
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const money = v => v == null || v === "" ? "—" : (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-CA");
@@ -377,11 +377,11 @@ function removeRecord(x) {
 function inSchedule(x, r) {
   if (x.data === "activities") { const w = waitingOn(r.id), s = slip(r);
     return `<section class="insched"><h3>In the schedule</h3>${r.xtrud ? `<p class="small mut">This is TaskIAP's schedule: Xtrůd shows it against the model (it installs ${esc(r.xtrud)}), and TaskIAP Interactive Planning builds it with the crews.</p>` : ""}<div class="sfacts"><div><small>Dates</small><b>${dshort(r.start)}${r.start !== r.finish ? ` to ${dshort(r.finish)}` : ""}</b><span>${esc(actStatus(r))}${r.pct ? `, ${r.pct}% done` : ""}</span></div><div><small>Against the baseline</small><b class="${s > 0 ? "late" : ""}">${s > 0 ? `${s} days later` : s < 0 ? `${-s} days ahead` : "on it"}</b><span>baseline ${dshort(r.bstart)} to ${dshort(r.bfinish)}</span></div><div><small>Float</small><b>${r.critical ? "critical" : `${r.float || 0} days`}</b><span>${r.critical ? "a day late here is a day late at the end" : "can slip this much"}</span></div></div>
-      ${w.length && r.pct < 100 ? `<p class="small"><b class="late">Waiting on ${w.length}:</b> ${w.map(id => `${chip(id, { title: false })} <small class="mut">${esc(whatItIs(id))}</small>`).join(" ")}</p>` : r.pct < 100 ? `<p class="small mut">Nothing in CORE is holding it up.</p>` : ""}</section>`; }
+      ${holdsKnown() ? "" : `<p class="small mut">Working out what holds work (procedure-07)…</p>`}${w.length && r.pct < 100 ? `<p class="small"><b class="late">Waiting on ${w.length}:</b> ${w.map(id => `${chip(id, { title: false })} <small class="mut">${esc(whatItIs(id))}</small>`).join(" ")}</p>` : r.pct < 100 ? `<p class="small mut">Nothing in CORE is holding it up.</p>` : ""}</section>`; }
   const as = activitiesFor(r.id); if (!as.length) return "";
   const need = r.due || r.need || r.verify || r.forecast, holds = as.filter(a => waitingOn(a.id).includes(r.id));
   return `<section class="insched"><h3>In the schedule</h3>${as.slice(0, 6).map(a => { const tight = need && a.pct < 100 && day(need) > day(a.start); return `<div class="lrow">${chip(a.id)} <small>${dshort(a.start)}${a.start !== a.finish ? `–${dshort(a.finish)}` : ""}${a.critical ? " · critical" : ""}${tight ? ` · <b class="late">needed by ${dshort(a.start)}, due ${dshort(need)}</b>` : ""}</small></div>`; }).join("")}${as.length > 6 ? `<p class="small mut">and ${as.length - 6} more.</p>` : ""}
-    ${holds.length ? `<p class="small"><b class="late">Holding up ${holds.length} activit${holds.length === 1 ? "y" : "ies"}</b> until it's ${x.data === "rfis" ? "answered" : x.data === "submittals" ? "approved" : x.data === "permits" ? "issued" : x.data === "inventory" ? "on site" : "closed"}.</p>` : ""}</section>`;
+    ${holdsKnown() ? "" : `<p class="small mut">Working out what holds work (procedure-07)…</p>`}${holds.length ? `<p class="small"><b class="late">Holding up ${holds.length} activit${holds.length === 1 ? "y" : "ies"}</b> until it's ${x.data === "rfis" ? "answered" : x.data === "submittals" ? "approved" : x.data === "permits" ? "issued" : x.data === "inventory" ? "on site" : "closed"}.</p>` : ""}</section>`;
 }
 // the records the special views own, as the record drawer shows them
 const FIELDS_OF = {

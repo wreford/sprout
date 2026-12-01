@@ -1867,6 +1867,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // opens on the plan; a bar moved on the Gantt moves the activity and says so in its history
   await page.evaluate(() => { localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); location.hash = "#/schedule"; }); await page.reload(); await page.waitForSelector(".gantt2");
   const sch = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {};
+    // what holds work is procedure-07's answer: on a fresh browser, wait for it (a second or so)
+    const SC = await import("../workspace/schedule.js"); for (let i = 0; i < 100 && !SC.holdsKnown(); i++) await sl(100); await sl(300);
     out.bars = document.querySelectorAll(".gantt2 .gbar, .gantt2 .gms").length; out.arrows = document.querySelectorAll(".gantt2 .glinks path[marker-end]").length; out.slips = [...document.querySelectorAll(".gantt2 .gslip")].map(s => s.textContent).join();
     location.hash = "#/schedule/activity-stair"; await sl(200); const d = document.querySelector("#drawer").innerText; out.waits = ["rfi-002", "rfi-004", "requirement-201", "commitment-04"].every(id => d.includes(id)) && /2 days later/.test(d);
     location.hash = "#/rfi/rfi-002"; await sl(200); out.holds = /Holding up 1 activity/.test(document.querySelector("#drawer").innerText);
