@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T21:51:46.986Z",
- "bundleHash": "3f14b1b488d241b8",
+ "built": "2026-12-01T23:01:06.358Z",
+ "bundleHash": "58698d191b8662db",
  "bundleInputs": [
   "engine/geo.js",
   "engine/store.js",
@@ -639,7 +639,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 20162
+   "size": 20181
   },
   {
    "path": "offline/site.js",
@@ -651,7 +651,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 526125
+   "size": 526151
   },
   {
    "path": "parametricIDE/bim.js",

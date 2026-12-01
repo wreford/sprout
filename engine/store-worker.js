@@ -7,9 +7,9 @@
 const SCHEMA = `create table if not exists records(kind text not null, id text not null, pos integer not null, data text not null, primary key(kind, id)) without rowid;
 create table if not exists changes(n integer primary key, at integer not null, kind text not null, id text not null, data text);
 create virtual table if not exists search using fts5(kind unindexed, id, project unindexed, title, body, tokenize = 'porter unicode61 remove_diacritics 2');`;
-// a record's row in the index, for the records that pass a condition; built once for records kept before there was an index
+// a record's row in the index, for the records that pass a condition (not a model's derived rows, model-*); built once for records kept before there was an index
 const INDEX = when => `insert into search select kind, id, data->>'project', coalesce(data->>'title', data->>'name', data->>'summary', id),
-  (select group_concat(value, ' ') from json_tree(data) where type = 'text') from records where kind <> 'meta' and ${when}`;
+  (select group_concat(value, ' ') from json_tree(data) where type = 'text') from records where kind <> 'meta' and kind not like 'model-%' and ${when}`;
 const KEYS = "(kind, id) in (select value->>0, value->>1 from json_each(?))";
 let S, pool, indexed = false; const turn = fn => navigator.locks.request("taskiap.store", fn);
 import { SQL_FUNCTIONS, GIS_SQL } from "./geo.js";
