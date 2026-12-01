@@ -49,8 +49,41 @@ export function sprout(t) {
 let frame = null;
 const cache = new Map(), sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(test, ms = 60000) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (test()) return true; } catch (e) {} await sleep(150); } throw new Error("Xtrůd took too long"); }
-export async function picture(code, { dark = false, said = () => {} } = {}) {
+// ---- the picture drawn here, without Xtrůd: the same blocks in an isometric view on a plain canvas. A phone gets this
+// one (a phone's browser may not let a hidden Xtrůd render at all), and so does any browser where Xtrůd is too slow.
+// boxes: [{ x, y, z, w, h, d, colour }] in millimetres, y up; labels: [{ text, x, y, z, size }]
+export async function drawn(boxes, { dark = false, labels = [], w = 1600, h = 900 } = {}) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), cs = Math.cos(Math.PI / 6), sn = Math.sin(Math.PI / 6);
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, dark ? "#1b1e24" : "#ffffff"); bg.addColorStop(1, dark ? "#2a2f38" : "#eef1f4"); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  if (!boxes.length) return new Promise(r => c.toBlob(b => r(URL.createObjectURL(b))));
+  const P = (x, y, z) => [(x - z) * cs, (x + z) * sn - y], pts = boxes.flatMap(b => [P(b.x, b.y, b.z), P(b.x + b.w, b.y, b.z), P(b.x, b.y, b.z + b.d), P(b.x + b.w, b.y + b.h, b.z + b.d), P(b.x, b.y + b.h, b.z), P(b.x + b.w, b.y + b.h, b.z)]);
+  const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0])), y0 = Math.min(...pts.map(p => p[1])), y1 = Math.max(...pts.map(p => p[1])), s = Math.min(w * 0.84 / (x1 - x0), h * 0.78 / (y1 - y0));
+  const S = (x, y, z) => { const [a, b] = P(x, y, z); return [w / 2 + (a - (x0 + x1) / 2) * s, h * 0.53 + (b - (y0 + y1) / 2) * s]; };
+  const shade = (hex, k) => { const n = parseInt(String(hex || "#9aa5b1").replace("#", "").padEnd(6, "0").slice(0, 6), 16); return `rgb(${Math.round(((n >> 16) & 255) * k)},${Math.round(((n >> 8) & 255) * k)},${Math.round((n & 255) * k)})`; };
+  const flat = b => b.y <= 0 && b.h <= 400 && b.w * b.d > 5e7;
+  const order = boxes.slice().sort((a, b) => flat(b) - flat(a) || (a.x + a.w / 2 + a.z + a.d / 2) - (b.x + b.w / 2 + b.z + b.d / 2) || a.y - b.y);
+  const face = (q, col) => { g.fillStyle = col; g.beginPath(); q.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); g.fill(); g.strokeStyle = "rgba(0,0,0,.12)"; g.lineWidth = 1; g.stroke(); };
+  for (const b of order) { const { x, y, z } = b, X = x + b.w, Y = y + b.h, Z = z + b.d;
+    face([S(X, y, z), S(X, y, Z), S(X, Y, Z), S(X, Y, z)], shade(b.colour, 0.78)); face([S(x, y, Z), S(X, y, Z), S(X, Y, Z), S(x, Y, Z)], shade(b.colour, 0.62)); face([S(x, Y, z), S(X, Y, z), S(X, Y, Z), S(x, Y, Z)], shade(b.colour, 1)); }
+  g.textAlign = "center"; g.fillStyle = dark ? "#eef0f3" : "#1c1f24";
+  for (const l of labels) { const [lx, ly] = S(l.x, l.y, l.z); g.font = `600 ${Math.max(12, Math.min(34, (l.size || 400) * s))}px Helvetica, Arial, sans-serif`; g.fillText(l.text, lx, ly); }
+  return new Promise(r => c.toBlob(b => r(URL.createObjectURL(b)), "image/png"));
+}
+// a table as blocks, laid out as sprout() lays it out
+export function chartBoxes(t) {
+  const max = Math.max(1, ...t.rows.flatMap(r => r.values)), R = t.rows.length, C = t.cols.length, pitch = 1500, bar = 900, unit = 6000 / max, out = [{ x: -700, y: -120, z: -700, w: (C - 1) * pitch + bar + 1400, h: 120, d: (R - 1) * pitch + bar + 1400, colour: "#e3e6ea" }];
+  t.rows.forEach((r, i) => r.values.forEach((v, j) => { if (v > 0) out.push({ x: j * pitch, y: 0, z: (R - 1 - i) * pitch, w: bar, h: v * unit, d: bar, colour: r.colour }); }));
+  return { boxes: out, labels: [{ text: t.title, x: (C - 1) * pitch / 2 + bar / 2, y: 6900, z: 0, size: 520 }] };
+}
+const onPhone = () => matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 700;
+export async function picture(code, { dark = false, said = () => {}, boxes = null, labels = [] } = {}) {
   const key = (dark ? "d" : "l") + code; if (cache.has(key)) return cache.get(key);
+  if (boxes && onPhone()) { const url = await drawn(boxes, { dark, labels, w: 1200, h: 675 }); cache.set(key, url); return url; }
+  if (!boxes) return viaXtrud(code, { dark, said, key });
+  try { return await Promise.race([viaXtrud(code, { dark, said, key }), sleep(25000).then(() => { throw new Error("slow"); })]); }
+  catch (e) { said(""); const url = await drawn(boxes, { dark, labels }); cache.set(key, url); return url; }
+}
+async function viaXtrud(code, { dark, said, key }) {
   try { localStorage.setItem("pide.chart", JSON.stringify({ code, at: Date.now() })); } catch (e) {}
   if (!frame) { said("Starting Xtrůd…"); frame = document.createElement("iframe"); frame.src = "../parametricIDE/?render#chart"; frame.title = "Xtrůd, building the chart"; frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1;
     // in the viewport but unseen: a browser that pauses frames out of sight (an iPhone does) still runs this one

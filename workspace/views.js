@@ -117,7 +117,7 @@ export function charts3d(host) {
     if (!t.rows.length || !t.cols.length) { out.innerHTML = `<p class="mut">Nothing to chart for what's in view.</p>`; return; }
     c3.code = C3.sprout(t); b.disabled = true; out.innerHTML = "";
     const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-    try { const url = await C3.picture(c3.code, { dark, said: s => { said.textContent = s; } }); said.textContent = "";
+    try { const cb = C3.chartBoxes(t), url = await C3.picture(c3.code, { dark, said: s => { said.textContent = s; }, boxes: cb.boxes, labels: cb.labels }); said.textContent = "";
       const fmt = v => t.money ? short$(v) : String(v);
       out.innerHTML = `<figure class="c3fig"><img src="${url}" alt="3D bar chart of ${esc(t.title.toLowerCase())}: ${esc(t.rows.map(r => r.label).join(", "))} across ${esc(t.cols.join(", "))}. The exact values are in the table below."><figcaption><b>${esc(t.title)}</b> · ${t.cols.length > 1 ? `each row runs from ${esc(t.cols[0])} at the back left to ${esc(t.cols[t.cols.length - 1])} at the front right` : esc(t.cols[0])} · ${t.rows.length > 1 ? "rows, nearest first:" : ""} ${t.rows.map(r => `<span class="key"><i style="background:${r.colour}"></i>${esc(r.label)}</span>`).join(" ")}</figcaption></figure>
         <p class="row"><a class="btn" href="${url}" download="taskiap-3d-${c3.set}.png">Save the picture</a> <button class="btn" data-c3="open">Open the chart's model in Xtrůd</button></p>

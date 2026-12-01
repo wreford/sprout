@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T01:21:52.492Z",
+ "built": "2026-12-01T01:34:37.819Z",
  "bundleHash": "3b8b9e1adc72fa5a",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -649,7 +649,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 19211
+   "size": 19212
   },
   {
    "path": "offline/site.js",
@@ -1009,7 +1009,7 @@
   },
   {
    "path": "workspace/chart3d.js",
-   "size": 8088
+   "size": 12180
   },
   {
    "path": "workspace/civil.js",
@@ -1045,7 +1045,7 @@
   },
   {
    "path": "workspace/library.js",
-   "size": 16748
+   "size": 16897
   },
   {
    "path": "workspace/main.js",
@@ -1057,7 +1057,7 @@
   },
   {
    "path": "workspace/reports.js",
-   "size": 26642
+   "size": 26705
   },
   {
    "path": "workspace/schedule-store.js",
@@ -1077,7 +1077,7 @@
   },
   {
    "path": "workspace/views.js",
-   "size": 37075
+   "size": 37134
   },
   {
    "path": "workspace/ws.css",

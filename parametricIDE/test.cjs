@@ -1659,6 +1659,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       parts: (code.match(/^  p-\d+ : add/gm) || []).length, cut: Math.round(e.cut), fill: Math.round(e.fill), up: w.Qa > w.Qb, V: Math.round(w.V), rule: w.rule[0], pill }; });
   ok(/#\/library/.test(exp.group) && /#\/quantities/.test(exp.group) && /#\/water/.test(exp.group) && /#\/charts3d/.test(exp.group) && exp.depth === 4 && exp.moved === 2000 && !exp.cycle && exp.parts === 83 && exp.cut > 0 && exp.fill > 0 && exp.up && exp.V > 0 && exp.rule === "warn" && exp.pill,
     `experimental tools: the library's campus is ${exp.depth} levels and ${exp.pieces} pieces, and $1,000 on the stair tower moves it $${exp.moved} (a stair in each compound); an office unit can't take what holds it; the compound builds as ${exp.parts} parts; civil: ${exp.cut} m³ cut, ${exp.fill} m³ fill, ${exp.V} m³ of storage, dewatering flagged for the EASR`);
+  // the lab: twenty experiments, each opening without an error and drawing something; the pad layout reads its sizes
+  // from the component library, and the working-days count skips Ontario's Good Friday
+  const lab20 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), L = await import("../workspace/lab.js"), bad = [];
+    for (const x of L.EXPERIMENTS) { location.hash = "#/lab/" + x.id; await sl(250); const b = document.querySelector(".labbody"); if (!b || /broke/.test(b.innerText) || (!b.querySelector("canvas,svg,.labout b,.labbig") && b.innerText.length < 40)) bad.push(x.id); }
+    const gf = L.holidays(2027).find(h => h[0] === "Good Friday"); location.hash = "#/home"; await sl(100);
+    return { n: L.EXPERIMENTS.length, bad, gf: new Date(gf[1] * 864e5).toISOString().slice(0, 10), tiers: [...new Set(L.EXPERIMENTS.map(x => x.tier))].join() }; });
+  ok(lab20.n === 20 && !lab20.bad.length && lab20.gf === "2027-03-26" && lab20.tiers === "Plain,Useful,Odd,Beautiful", `the lab: ${lab20.n} experiments (${lab20.tiers}), each draws without breaking ${JSON.stringify(lab20.bad)}; Good Friday 2027 is ${lab20.gf}`);
   // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
   // record deleted and brought back, and a portfolio's project seen by the portfolio and not by another project
   const wsEd = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, D = () => document.querySelector("#drawer");

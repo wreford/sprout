@@ -126,7 +126,7 @@ export function libraryApp(host, header, open) {
     if (t.hasAttribute("data-xtrud")) { C3.openInXtrud(sprout(x.id)); return; }
     if (t.hasAttribute("data-pic")) { const said = host.querySelector("[data-said]"), out = host.querySelector("[data-picout]"); t.disabled = true;
       const dark = document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
-      try { const url = await C3.picture(sprout(x.id), { dark, said: s => { said.textContent = s; } }); said.textContent = "";
+      try { const url = await C3.picture(sprout(x.id), { dark, said: s => { said.textContent = s; }, boxes: placed(x.id).map(p => ({ x: p.at[0], y: p.at[1], z: p.at[2], w: p.size[0], h: p.size[1], d: p.size[2], colour: (item(p.id) || {}).colour })) }); said.textContent = "";
         st.pic = { id: x.id, html: `<figure class="c3fig"><img src="${url}" alt="${esc(x.title)}, built in Xtrůd from the library: ${r.pieces} pieces"><figcaption>${esc(x.title)} · ${r.pieces} pieces, ${r.depth} levels · <a href="${url}" download="taskiap-${nameOf(x.id)}.png">Save the picture</a></figcaption></figure>` };
         out.innerHTML = st.pic.html; } catch (er) { said.textContent = ""; out.innerHTML = `<p class="mut">${esc(er.message || er)}</p>`; }
       t.disabled = false; } };
