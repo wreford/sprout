@@ -1643,22 +1643,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const ws = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = { apps: 0, noted: 0, empty: [] };
     // (after the reload above, the forecasts are starting: let them settle, so this walk measures drawing, not start-up)
     const FC0 = await import("../workspace/forecast.js"); await FC0.idle(60000);
-    localStorage.removeItem("taskiap.workspace.v1");
+    localStorage.setItem("taskiap.store.clear", "1");
     const ids = [...document.querySelectorAll('#nav a[href^="#/"]')].map(a => a.getAttribute("href").slice(2));
     for (const id of ids) { location.hash = "#/" + id; await sl(120); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
     location.hash = "#/home"; await sl(150); out.attention = [...document.querySelectorAll(".panel:not(.plan) .att li")].map(l => l.querySelector(".chip b").textContent).slice(0, 4).join();
     location.hash = "#/rfi/rfi-002"; await sl(200); const d = document.querySelector("#drawer").innerText; out.links = /requirement-201/.test(d) && /design-package-structural-01/.test(d) && /Linked from/.test(d);
     location.hash = "#/actions"; await sl(150); document.querySelector('[data-act="new"]').click(); await sl(100); const f = document.querySelector(".modal form"); f.title.value = "Check the gate latch after the wind"; f.owner.value = "Marc Tremblay"; f.due.value = "2027-04-22"; f.requestSubmit(); await sl(200);
-    out.kept = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.actions.some(a => a.title === "Check the gate latch after the wind");
+    out.kept = (await (await import("../engine/store.js")).kept("actions")).some(a => a.title === "Check the gate latch after the wind");
     document.querySelector("#search").click(); await sl(50); const q = document.querySelector(".pal input"); q.value = "tiebacks"; q.dispatchEvent(new Event("input")); await sl(50); out.found = [...document.querySelectorAll(".pal .pi b")].map(b => b.textContent).join(" | "); document.querySelector(".modal").remove();
     location.hash = "#/model"; await sl(200); const op = window.open; window.open = () => null; document.querySelector('[data-show="Stair and Landing<1>"]').click(); window.open = op; out.focus = JSON.parse(localStorage.getItem("pide.focus") || "{}").names;
-    localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("pide.focus"); return out; });
+    localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("pide.focus"); return out; });
   ok(ws.apps >= 25 && ws.noted === ws.apps && !ws.empty.length && /requirement-101/.test(ws.attention) && ws.links && ws.kept && /Tiebacks under the neighbour/.test(ws.found) && ws.focus && ws.focus[0] === "Stair and Landing<1>",
     `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; rfi-002 links to requirement-201 and is linked from design-package-structural-01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
   // experimental tools, labelled as such: the component library rolls cost, labour and pieces up through assemblies of
   // assemblies (a stair tower's price moves the campus four levels up, and nothing can hold itself); civil quantities
   // and water give cut, fill, peak flows, storage and what Ontario asks of the dewatering
-  const exp = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.civil.v1");
+  const exp = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.civil.v1");
     const group = [...document.querySelectorAll("#nav .ng")].find(g => /Experimental/.test(g.querySelector("h4") ? g.querySelector("h4").textContent : ""));
     const L = await import("../workspace/library.js"), W = await import("../workspace/core.js"), C = await import("../workspace/civil.js");
     const camp = L.roll("assembly-two-tower-campus"), stair = W.db.library.find(x => x.id === "component-stair-tower"); stair.cost += 1000; const after = L.roll("assembly-two-tower-campus").cost; stair.cost -= 1000;
@@ -1679,23 +1679,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(lab20.n === 40 && !lab20.bad.length && lab20.gf === "2027-03-26" && lab20.tiers === "Plain,Useful,Odd,Beautiful", `the lab: ${lab20.n} experiments (${lab20.tiers}), each draws without breaking ${JSON.stringify(lab20.bad)}; Good Friday 2027 is ${lab20.gf}`);
   // procedures as living documents: each SOP has its full text; a revision issued from an edit keeps the old one,
   // shows what changed, and asks everyone to read it again
-  const sopt = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1");
+  const sopt = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1");
     const D = await import("../workspace/sop-docs.js"); location.hash = "#/sops/procedure-04"; await sl(300);
     const steps = document.querySelectorAll(".sopsteps li").length, refs = document.querySelector(".sopref").innerText;
     document.querySelector('[data-edit="checks"]').click(); await sl(100); const f = document.querySelector(".sopedit"); f.text.value += "\nThe signaller has a radio"; f.what.value = "A radio check"; f.requestSubmit(); await sl(200);
-    const s = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.sops.find(x => x.id === "procedure-04"); location.hash = "#/home"; await sl(100); localStorage.removeItem("taskiap.workspace.v1");
+    const s = (await (await import("../engine/store.js")).kept("sops")).find(x => x.id === "procedure-04"); location.hash = "#/home"; await sl(100); localStorage.setItem("taskiap.store.clear", "1");
     return { n: Object.keys(D.SOP_DOCS).length, steps, s188: /s\.188/.test(refs), rev: s.rev, kept: s.versions.length, diff: s.doc.checks.slice(-1)[0] }; });
   ok(sopt.n === 17 && sopt.steps >= 5 && sopt.s188 && sopt.rev === "3" && sopt.kept === 1 && sopt.diff === "The signaller has a radio", `procedures: ${sopt.n} written out; working near power lines has ${sopt.steps} steps and cites s.188; an edit issued revision ${sopt.rev}, keeping the one before`);
   // runnable procedures: a step's Sprout check runs against the records in view (the power-line limit of approach from
   // the voltage), and a check added to a step survives a later edit of the steps' text
-  const runnable = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1");
+  const runnable = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1");
     location.hash = "#/sops/procedure-04"; await sl(400); document.querySelector("[data-runstep]").click(); let said = ""; for (let i = 0; i < 40 && !/Passed|attention/.test(said); i++) { await sl(150); said = (document.querySelector(".sopres") || {}).innerText || ""; }
-    location.hash = "#/home"; await sl(100); localStorage.removeItem("taskiap.workspace.v1"); return said.split("\n")[0]; });
+    location.hash = "#/home"; await sl(100); localStorage.setItem("taskiap.store.clear", "1"); return said.split("\n")[0]; });
   ok(/^Passed: .*at least 3 m from this 27600 V line/.test(runnable), `runnable procedures: the power-line step ran its Sprout check (${runnable})`);
   // one assistant layer: a proposal changes nothing until a person applies it; applied, TRACE keeps who proposed it and
   // who applied it, chained and signed. And CORE's loop: an approved procedure acts on its own, the record it makes
   // keeps why it exists, and a step never sets itself off again nor runs deeper than the limit
-  const layer = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.trace.v1");
+  const layer = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.trace.v1");
     const W = "../workspace/", c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import(W + "trust.js"), L = await import(W + "loop.js"), sr = await import(W + "sop-run.js");
     T.log.length = 0; const was = T.me(); T.setMe("Test Person");
     const r = await AI.RECORD_TOOLS.find(t => t.name === "propose_update").run({ id: "action-03", fields: { status: "Done" }, why: "test" }), k = AI.propose({ ...r.card, feature: "test" }, { by: "assistant", label: "a test model" });
@@ -1705,14 +1705,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     c.updateMany("rfi-002", { status: "Answered" }, "test"); await sl(50); await L.settled();
     const pc = c.db.changes.find(x => x.why && (x.links || "").includes("rfi-002"));
     const g1 = L.guard({ type: "added", why: [{ sop: "a", step: "s" }] }, { sop: "a", step: "s" }), g2 = L.guard({ type: "added", why: [{ sop: "a", step: "1" }, { sop: "b", step: "1" }, { sop: "c", step: "1" }] }, { sop: "d", step: "1" });
-    T.setMe(was); localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100);
+    T.setMe(was); localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; await sl(100);
     return { before, after, undone, proposed: te.proposed.label, applied: te.applied, signed: !!te.sig, chk: chk.ok, pc: pc && pc.why.map(l => l.what).join(" → "), g: [g1.kind, g2.kind].join() }; });
   ok(layer.before !== "Done" && layer.after === "Done" && layer.undone === layer.before && layer.proposed === "a test model" && layer.applied === "Test Person" && layer.signed && layer.chk && /^rfi-002 changed.*procedure-02 rev 2/.test(layer.pc || "") && layer.g === "loop,depth",
     `one assistant layer: a proposal waits (${layer.before}), applied (${layer.after}) and undone; TRACE: proposed by ${layer.proposed}, applied by ${layer.applied}, signed, the chain checks. Procedures: ${layer.pc}; the loop rules stop ${layer.g}`);
   // continuous FMC: same inputs give bit-identical results (on the page and split across workers); an unrelated edit
   // leaves every other activity's draws; the band shrinks as runs add up; rapid edits cancel cleanly with nothing stale
   // shown as current; on a small known network a progress record from PULSE moves the P80 three days and says why
-  const fmcT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.trace.v1");
+  const fmcT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.trace.v1");
     const W = "../workspace/", F = await import(W + "fmc.js"), FC = await import(W + "forecast.js"), P = await import(W + "fmc-pool.js"), c = await import(W + "core.js"), L = await import(W + "loop.js"), T = await import(W + "trust.js"); T.log.length = 0;
     await FC.idle(); const out = {}, eq = (x, y) => x.length === y.length && x.every((v, i) => Object.is(v, y[i]));
     const inp = FC.inputFor("riverside-tower"), C = F.compile(inp), C2 = F.compile(JSON.parse(JSON.stringify(inp))), a = F.merge(C, [F.runRange(C, 0, 3000)]), b = F.merge(C2, [F.runRange(C2, 0, 3000)]);
@@ -1729,13 +1729,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     c.db.activities.push(A("test-coring", "2027-04-12", "2027-04-23", 70, ""), A("test-slab", "2027-04-22", "2027-05-05", 0, "test-coring")); c.reindex(); L.emit({ type: "added", app: "schedule", id: "test-coring", by: "suite" }); await FC.idle();
     localStorage.setItem("taskiap.progress.inbox", JSON.stringify([{ id: "x1", activity: "Test coring", percent: 40, by: "Troy", at: "2027-04-19T14:42:00Z" }])); c.takeProgress(); await sl(100); await FC.idle();
     const m = FC.cellOf("test-net").moves[0]; out.known = { days: m.days80, text: FC.moveText(m), trace: !!m.causes[0].trace };
-    localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.trace.v1"); location.hash = "#/home"; await sl(100); return out; });
+    localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.trace.v1"); location.hash = "#/home"; await sl(100); return out; });
   ok(fmcT.same && fmcT.moved === 0 && fmcT.bands[0] > fmcT.bands[2] && fmcT.bands[1] >= fmcT.bands[2] && fmcT.rapid.stale === 0 && fmcT.rapid.updating && fmcT.rapid.settled && fmcT.rapid.moves === 1 && fmcT.rapid.causes === 4 && fmcT.known.days === 3 && /^\+3 days at P80: progress record on Test coring, Troy/.test(fmcT.known.text) && fmcT.known.trace,
     `continuous FMC: bit-identical on the page and across workers; an unrelated edit moved ${fmcT.moved} other draws; P80 band ${fmcT.bands.join(" → ")} days as runs grow; four rapid edits: nothing stale shown as current, one settled move listing ${fmcT.rapid.causes} causes; ${fmcT.known.text}`);
   // the cost of not acting: an item with float shows $0 and when it starts costing; on a known network a day of waiting
   // costs what a hand calculation says; same inputs, same figures; liquidated damages on and off change figures and
   // labels; a resolved item leaves the list; an item that starts costing makes a procedure propose (never apply) a chase
-  const cow = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.ai.queue");
+  const cow = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.ai.queue");
     const W = "../workspace/", c = await import(W + "core.js"), FC = await import(W + "forecast.js"), L = await import(W + "loop.js"), AI = await import(W + "ai.js"); await FC.idle(60000);
     c.db.projects.push({ id: "test-cow", title: "Test network", forecast: 0, budget: 0, hourRate: 100, delay: { time: { on: true, low: 1000, likely: 1000, high: 1000, per: "working day", basis: "test" }, ld: { on: false, low: 500, likely: 500, high: 500, per: "calendar day", basis: "test" } } });
     const A = (id, s, f, after) => ({ id, project: "test-cow", name: "Test " + id, start: s, finish: f, pct: 0, after, fixed: true, crew: "x", size: 1 });
@@ -1753,13 +1753,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const prop = AI.waiting("sops").find(k => (k.fields.links || "") === "rfi-902"); out.proposed = prop ? [prop.state, prop.by.sop, prop.fields.title].join(" | ") : "none";
     out.applied = c.db.actions.some(a => (a.links || "") === "rfi-902");
     c.update("rfi-901", "status", "Answered", "suite"); await FC.idle(60000); out.resolved = !it("rfi-901");
-    localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.ai.queue"); location.hash = "#/home"; await sl(100); return out; });
+    localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.ai.queue"); location.hash = "#/home"; await sl(100); return out; });
   ok(cow.float === "free,0,2027-05-05,1000" && cow.hand === "1000,1000,6900,chase" && cow.same && cow.on === "1643,site time-related costs + liquidated damages" && cow.off === "1000,site time-related costs" && /^waiting \| procedure-01 \| Escalate rfi-902/.test(cow.proposed) && !cow.applied && cow.resolved,
     `the cost of not acting: an item with float is $0 now, free until 05MAY2027, then $1,000 a day; on the path, $1,000 a day as by hand (net $6,900 after an hour to answer); the same figures again; with liquidated damages ${cow.on.replace(",", " a day, ")}; an item that starts costing: ${cow.proposed}, not applied; answered, it leaves the list`);
   // CORE's own checks live in procedures: Home's "needs attention" and the menu's counts are what the approved
   // procedures' kept-current checks say; an action done drops off; a new revision (not yet approved) takes its checks
   // off Home until its owner approves it again
-  const own = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1");
+  const own = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1");
     const W = "../workspace/", c = await import(W + "core.js"), E = await import(W + "sop-engine.js"), sr = await import(W + "sop-run.js");
     const wait = async () => { await sl(400); for (let i = 0; i < 60 && !E.checksReady(); i++) await sl(100); await sl(400); };
     c.ctx.project = "riverside-tower-site-offices"; E.refreshChecks("suite"); await wait();
@@ -1776,14 +1776,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     p7.versions = [...(p7.versions || []), { rev: p7.rev, doc: structuredClone(d7) }]; const st = d7.steps.find(s => s.title === "Log every constraint"); st.run.code = st.run.code.replace("holds : (((((((((rfi .. sub)", "holds : (((((((((sub .. sub)"); p7.rev = String(+p7.rev + 1);
     E.refreshChecks("suite"); await wait(); out.stillHolds = held().includes("rfi-007");
     await E.approve(p7, p7.owner); await wait(); out.dropped = !held().includes("rfi-007") && !FC.inputFor("riverside-tower").gates.some(g => g.id === "rfi-007");
-    localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100); return out; });
+    localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; await sl(100); return out; });
   ok(own.first === "requirement-101,requirement-201,requirement-203,requirement-301" && own.from === "procedure-16" && own.badge === 3 && own.done && own.badge2 === 2 && own.inForce === 2 && own.newLaw === 1 && own.rfiHolds && own.gate && own.stillHolds && own.dropped,
     `CORE's own checks in procedures: Home leads with ${own.first}; late actions per ${own.from} (menu ${own.badge}, ${own.badge2} once one is done); a new revision waits with the last approved in force (${own.inForce}), approved it takes over (${own.newLaw}); what holds work is procedure-07's: an RFI holds the tower's work and gates FMC, until an approved revision says otherwise`);
   // FMC wherever something is done: a change gets a receipt (working it out, then what it did to the forecast); a change
   // that touches nothing a forecast rests on says so; an activity's drawer gives its forecast finish and criticality,
   // an open item's what waiting on it costs; the Gantt marks each activity's P50 to P80; a proposal says what it would
   // do before it's applied
-  const fx = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.ai.queue");
+  const fx = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.ai.queue");
     const W = "../workspace/", c = await import(W + "core.js"), FC = await import(W + "forecast.js"), AI = await import(W + "ai.js"), out = {};
     c.ctx.project = "riverside-tower-site-offices"; for (let i = 0; i < 150 && !(FC.cellOf("riverside-tower-site-offices") || {}).waiting; i++) await sl(100); await FC.idle(60000);
     location.hash = "#/schedule/activity-stair"; await sl(600); out.drawer = /Finishes by \d\d[A-Z]{3}\d{4} at P50/.test((document.querySelector("#drawer .fmcbox") || {}).innerText || ""); out.marks = document.querySelectorAll(".gantt2 .gfmc").length;
@@ -1795,12 +1795,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     location.hash = `#/${ix.app}/${item.id}`; await sl(400); out.rfi = /Cost of not acting \(FMC\)/.test((document.querySelector("#drawer .fmcbox") || {}).innerText || "");
     const r = AI.RECORD_TOOLS.find(t => t.name === "propose_update").run({ id: "activity-stair", fields: { start: "2027-05-17", finish: "2027-05-28" }, why: "suite" }); const card = AI.propose({ ...r.card, feature: "core" }, { by: "assistant", label: "a test model" });
     location.hash = "#/proposals"; let wi = ""; for (let i = 0; i < 80 && !/If applied/.test(wi); i++) { await sl(150); wi = ((document.querySelector(`[data-whatif="${card.id}"]`) || {}).innerText || "").replace(/\s+/g, " "); } out.whatif = wi;
-    localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.ai.queue"); location.hash = "#/home"; await sl(100); return out; });
+    localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.ai.queue"); location.hash = "#/home"; await sl(100); return out; });
   ok(fx.drawer && fx.marks >= 5 && fx.working && /P80 \d\d[A-Z]{3}\d{4}.*\+\d+ working days?/.test(fx.after) && fx.none && fx.rfi && /If applied.*P80 .*→ .*\+\d+ working days/.test(fx.whatif),
     `FMC wherever something is done ${JSON.stringify({ drawer: fx.drawer, marks: fx.marks, working: fx.working, none: fx.none, rfi: fx.rfi })}: the stair's drawer gives its forecast; ${fx.marks} P50-to-P80 marks on the Gantt; a change's receipt says working, then "${fx.after.slice(0, 120)}"; a contact's phone: no change; an open item's record says what waiting on it costs; a proposal, before it's applied: "${fx.whatif.slice(0, 140)}"`);
   // the 75 improvements, in brief: undo from the receipt takes a change back (and the forecast follows); the search is
   // a command bar; the forecast report writes its five sections; no visible control on the main pages lacks a name
-  const imp = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1");
+  const imp = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1");
     const W = "../workspace/", c = await import(W + "core.js"), FC = await import(W + "forecast.js"), out = {};
     c.ctx.project = "riverside-tower-site-offices"; await FC.idle(60000);
     const a = c.db.activities.find(x => x.id === "activity-stair"), was = a.slowest; c.update("activity-stair", "slowest", (+was || 9) + 4, "suite"); await sl(100); await FC.idle(60000); await sl(200);
@@ -1810,17 +1810,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const unnamed = []; for (const h of ["#/home", "#/forecast", "#/chase", "#/proposals", "#/schedule"]) { location.hash = h; await sl(500);
       for (const el of document.querySelectorAll("button, a[href], input:not([type=hidden]), select, textarea")) { if (el.offsetParent === null || (el.closest("details:not([open])") && !el.closest("summary"))) continue;
         const name = (el.getAttribute("aria-label") || el.getAttribute("title") || el.innerText || el.value || el.placeholder || (el.labels && el.labels[0] && el.labels[0].innerText) || "").trim(); if (!name) unnamed.push(h + " " + el.outerHTML.slice(0, 80)); } }
-    out.unnamed = unnamed; localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100); return out; });
+    out.unnamed = unnamed; localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; await sl(100); return out; });
   ok(imp.undoShown && imp.undone && /Switch to basic mode/.test(imp.palette) && imp.report === 5 && !imp.unnamed.length, `improvements: the receipt's Undo takes a change back; the search finds "${imp.palette.replace(/\s+/g, " ").slice(0, 40)}"; the forecast report writes ${imp.report} sections; unnamed controls on the main pages: ${imp.unnamed.length} ${JSON.stringify(imp.unnamed.slice(0, 3))}`);
   // freeform minutes: notes typed freely are kept; an id in them links both ways; an Action: line becomes an action with
   // its owner and date, a Decision: line a decision by the chair on the meeting's day
-  const mins = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1");
+  const mins = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1");
     const c = await import("../workspace/core.js"); location.hash = "#/meetings/meeting-12"; await sl(400); const ta = document.querySelector("#drawer [data-mnotes]");
     ta.value = "Two weeks more on rfi-007.\nAction: Sam Okoro to issue the lift plan by 22APR2027\nDecision: Rakers are the fallback"; ta.dispatchEvent(new Event("input")); ta.dispatchEvent(new Event("blur")); await sl(300);
     const out = { kept: (c.db.meetings.find(m => m.id === "meeting-12").notes || "").includes("rfi-007"), back: [...(c.backlinks.get("rfi-007") || [])].includes("meeting-12") };
     document.querySelector("#drawer [data-mmake]").click(); await sl(300); const a = c.db.actions[0]; out.action = [a.owner, a.due, a.links].join("|");
     document.querySelector("#drawer [data-mmake]").click(); await sl(300); const d = c.db.decisions[0]; out.decision = [d.by, d.on].join("|");
-    out.records = document.querySelectorAll("#drawer .mlines .pill").length; localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100); return out; });
+    out.records = document.querySelectorAll("#drawer .mlines .pill").length; localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; await sl(100); return out; });
   ok(mins.kept && mins.back && mins.action === "Sam Okoro|2027-04-22|meeting-12" && mins.decision === "Priya Raman|2027-04-14" && mins.records === 2, `freeform minutes: notes kept, rfi-007 in them links back to the meeting; an Action: line made an action (${mins.action}), a Decision: line a decision (${mins.decision})`);
   // the browser's harmless ResizeObserver notice (Safari reports it against the page) raises no "didn't load" notice;
   // a CORE script that really fails still does
@@ -1843,7 +1843,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await srcPage.goto(BASE + "../source/#architecture"); await srcPage.waitForSelector(".arch svg a", { timeout: 20000 });
   Object.assign(sv, await srcPage.evaluate(async () => { const j = await (await fetch("files.json")).json(), paths = new Set(j.files.map(f => f[0]));
     const boxes = [...document.querySelectorAll(".arch svg a")].map(a => a.getAttribute("href").slice(1));
-    return { sections: [...document.querySelectorAll("#tree details.sec > summary")].map(x => x.textContent).join("|"), coreGroups: [...document.querySelectorAll("#tree details.pt")][0].querySelectorAll("details.grp").length,
+    return { sections: [...document.querySelectorAll("#tree details.sec > summary")].map(x => x.textContent).join("|"), coreGroups: [...document.querySelectorAll("#tree details.pt")].find(d => /^CORE \d/.test(d.querySelector("summary").textContent)).querySelectorAll("details.grp").length,
       boxes: boxes.length, missing: boxes.filter(b => !paths.has(b)), arrows: document.querySelectorAll(".arch .ar").length, words: document.querySelectorAll(".archwords li").length, n: j.files.length }; }));
   await srcPage.goto(BASE + "../source/#offline/xtrud.js"); await srcPage.waitForSelector("#showbig", { timeout: 20000 }); await srcPage.click("#showbig"); await srcPage.waitForSelector("#code .l", { timeout: 30000 }); sv.big = true;
   const trackedCode = require("child_process").execFileSync("git", ["ls-files"], { cwd: require("path").join(__dirname, ".."), encoding: "utf8" }).split("\n").filter(p => /\.(js|cjs|mjs|css|html|sp|md)$/.test(p) && !/^sprout3\/Sprout3-for-/.test(p) && p !== "source/files.json");
@@ -1867,7 +1867,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
   // record deleted and brought back, and a portfolio's project seen by the portfolio and not by another project
   const wsEd = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, D = () => document.querySelector("#drawer");
-    localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/rfi/rfi-004"; await sl(250);
+    localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/rfi/rfi-004"; await sl(250);
     D().querySelector('dd[data-edit="status"]').click(); const s = D().querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await sl(150);
     out.status = D().querySelector(".dhead .pill").textContent; out.row = document.querySelector('tr[data-id="rfi-004"]').innerText.includes("Answered");
     const f = D().querySelector("form.addlink"); f.to.value = "risk-13"; f.requestSubmit(); await sl(150); out.linked = !!D().querySelector('[data-unlink="risk-13"]');
@@ -1875,7 +1875,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     location.hash = "#/rfi/rfi-004"; await sl(200); D().querySelector('[data-unlink="risk-13"]').click(); await sl(150); out.unlinked = !D().querySelector('[data-unlink="risk-13"]');
     location.hash = "#/meetings/meeting-13"; await sl(200); const n = D().querySelectorAll(".minutes li").length, m = D().querySelector("form.additem"); m.text.value = "Holding tank alarms to the site office"; m.requestSubmit(); await sl(150); out.minutes = D().querySelectorAll(".minutes li").length - n;
     D().querySelector('[data-dact="delete"]').click(); await sl(150); out.deleted = !document.querySelector('tr[data-id="meeting-13"]'); document.querySelector("#toast .linkish").click(); await sl(200); out.undone = !!document.querySelector('tr[data-id="meeting-13"]');
-    localStorage.removeItem("taskiap.workspace.v1"); return out; });
+    localStorage.setItem("taskiap.store.clear", "1"); return out; });
   ok(wsEd.status === "Answered" && wsEd.row && wsEd.linked && wsEd.back && wsEd.unlinked && wsEd.minutes === 1 && wsEd.deleted && wsEd.undone,
     `and in place: rfi-004's status changed from its record and its row followed; a link to risk-13 added (and seen from risk-13) then taken off; a line added to the minutes; a meeting deleted and undone ${JSON.stringify(wsEd)}`);
   // experimental: a 3D chart made in Xtrůd from the workspace's numbers: the code builds, a picture comes back, the
@@ -1889,12 +1889,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // the three apps agree: a change in Xtrůd's site-offices model (the stair redesigned to 180 mm risers) reaches an open
   // workspace, whose requirement-201 turns Met and says why; the workspace won't move the model's dates itself
   const actx = await browser.newContext({ viewport: { width: 1440, height: 900 } }), xp = await actx.newPage();   // two tabs in one browser, so they share its storage
-  await xp.goto(BASE + "#compound"); await xp.evaluate(() => { localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.fromXtrud"); localStorage.removeItem("pide.code.compound"); }); await xp.reload();
+  await xp.goto(BASE + "#compound"); await xp.evaluate(() => { localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.fromXtrud"); localStorage.removeItem("pide.code.compound"); }); await xp.reload();
   await xp.waitForFunction(() => window.PIDE && PIDE.ready && PIDE.model && PIDE.requirements.length, null, { timeout: 60000 });
   const wsTab = await actx.newPage(); await wsTab.goto(BASE + "../workspace/?p=riverside-tower-site-offices#/requirements/requirement-201"); await wsTab.waitForSelector("#drawer .dhead .pill");
   const loopBefore = await wsTab.evaluate(() => document.querySelector("#drawer .dhead .pill").textContent);
   await xp.evaluate(() => PIDE.setCode(PIDE.code.replace("design-rise : 200", "design-rise : 180"))); await wsTab.waitForFunction(() => document.querySelector("#drawer .dhead .pill").textContent === "Met", null, { timeout: 15000 }).catch(() => {});
-  const agree = await wsTab.evaluate(async () => { const out = { status: document.querySelector("#drawer .dhead .pill").textContent, why: (JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.requirements.find(r => r.id === "requirement-201").log || []).slice(-1).map(l => l.what).join() };
+  const agree = await wsTab.evaluate(async () => { const out = { status: document.querySelector("#drawer .dhead .pill").textContent, why: ((await (await import("../engine/store.js")).kept("requirements")).find(r => r.id === "requirement-201").log || []).slice(-1).map(l => l.what).join() };
     location.hash = "#/schedule/activity-open"; await new Promise(r => setTimeout(r, 200)); out.planLink = !!document.querySelector("#drawer [data-planit]");
     const W = await import("../workspace/core.js"); W.updateMany("activity-open", { start: "2027-05-06", finish: "2027-05-06" }, "test: the site offices open three days later"); return out; });
   // the schedule is TaskIAP's: the workspace moved the opening, and Xtrůd's status bar follows
@@ -1911,9 +1911,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const [rp] = await Promise.all([rctx.waitForEvent("page"), wsp.click(".headbtns [data-planit]")]); await rp.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 20000 });
     const roomTitle = await rp.evaluate(async () => { const p = TASKIAP.host.packet; TASKIAP.host.acts["stair-and-ramp"] = { days: 7 }; TASKIAP.act("send"); await new Promise(r => setTimeout(r, 800)); return p.title + " | " + p.project; });
     await wsp.waitForTimeout(800);
-    const moved = await wsp.evaluate(() => JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.activities.filter(a => (a.log || []).some(l => /Interactive Planning|planning room/.test(l.what))).map(a => a.id + " " + a.finish).join());
+    const moved = await wsp.evaluate(async () => (await (await import("../engine/store.js")).kept("activities")).filter(a => (a.log || []).some(l => /Interactive Planning|planning room/.test(l.what))).map(a => a.id + " " + a.finish).join());
     await rp.evaluate(async () => { const TS = await import("../workspace/schedule-store.js"); TS.change("activity-wash", { start: "2027-04-20", finish: "2027-04-21" }, "moved on Xtrůd's Gantt", "Xtrůd"); }); await wsp.waitForTimeout(600);
-    const fromX = await wsp.evaluate(() => JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.activities.find(a => a.id === "activity-wash").start);
+    const fromX = await wsp.evaluate(async () => (await (await import("../engine/store.js")).kept("activities")).find(a => a.id === "activity-wash").start);
     await rctx.close();
     ok(/Riverside Tower site offices \| riverside-tower-site-offices/.test(roomTitle) && moved === "activity-stair 2027-05-03,activity-inspect 2027-05-04,activity-open 2027-05-05" && fromX === "2027-04-20",
       `one schedule, TaskIAP's: Plan it opened the room on it (${roomTitle}); the stair lengthened and saved there moved ${moved}; a move from Xtrůd landed in it too`); }
@@ -1930,25 +1930,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       `simple by default: a first visit to Xtrůd shows ${simple.tabs}; More holds ${simple.more}, and Requirements opened from there; the walkthrough shows all ${simple.tour} screens, then back to 3 ${JSON.stringify(simple)}`); }
   // the board, the calendar and reports: a card dragged to Done is done; a card added on the board is kept in its
   // list; an item dragged on the calendar moves its date; every report writes itself from the records in view
-  await page.evaluate(() => { localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "project-office-construction"); location.hash = "#/actions"; }); await page.reload(); await page.waitForSelector('[data-view="board"]');
+  await page.evaluate(() => { localStorage.setItem("taskiap.store.clear", "1"); localStorage.setItem("taskiap.workspace.project", "project-office-construction"); location.hash = "#/actions"; }); await page.reload(); await page.waitForSelector('[data-view="board"]');
   const kcr = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, drag = (from, to) => { const dt = new DataTransfer(); from.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: dt })); to.dispatchEvent(new DragEvent("dragover", { bubbles: true, cancelable: true, dataTransfer: dt })); to.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt })); };
     document.querySelector('[data-view="board"]').click(); await sl(150); out.lanes = [...document.querySelectorAll(".lane")].map(l => l.dataset.lane).join();
     drag(document.querySelector('.card[data-id="action-15"]'), document.querySelector('.lane[data-lane="Done"]')); await sl(150); out.moved = !!document.querySelector('.lane[data-lane="Done"] .card[data-id="action-15"]');
     document.querySelector('.lane[data-lane="Open"] [data-addcard]').click(); const f = document.querySelector(".addcard"); f.querySelector("textarea").value = "Book the crane for the Northshore modules"; f.requestSubmit(); await sl(150);
-    out.added = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.actions.some(a => a.title === "Book the crane for the Northshore modules" && a.status === "Open");
+    out.added = (await (await import("../engine/store.js")).kept("actions")).some(a => a.title === "Book the crane for the Northshore modules" && a.status === "Open");
     document.querySelector('[data-view="list"]').click(); await sl(100);
     location.hash = "#/calendar"; await sl(250); out.events = document.querySelectorAll(".cal .month .ev").length; drag(document.querySelector('.cal .month .ev[data-ev="action-17"]'), document.querySelector('.cal .dc[data-day="2027-04-28"]')); await sl(150);
-    out.due = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.actions.find(a => a.id === "action-17").due;
+    out.due = (await (await import("../engine/store.js")).kept("actions")).find(a => a.id === "action-17").due;
     location.hash = "#/reports"; await sl(200); const kinds = {};
     for (const k of ["status", "portfolio", "lookahead", "requirements", "risks", "actions", "register"]) { const s = document.querySelector('.rform select[name="type"]'); s.value = k; s.dispatchEvent(new Event("change", { bubbles: true })); await sl(250); kinds[k] = document.querySelectorAll(".report h2").length; }
     out.reports = kinds; out.demo = /Demonstration only/.test(document.querySelector(".report").innerText);
-    localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); return out; });
+    localStorage.setItem("taskiap.store.clear", "1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); return out; });
   ok(kcr.lanes === "Open,Done" && kcr.moved && kcr.added && kcr.events > 30 && kcr.due === "2027-04-28" && Object.values(kcr.reports).every(n => n >= 1) && kcr.reports.status >= 6 && kcr.demo,
     `board, calendar and reports: an action dragged to Done is done and a card added on the board kept; ${kcr.events} dated items on the calendar, one dragged to April 28; seven reports written (${Object.entries(kcr.reports).map(([k, n]) => k + " " + n).join(", ")} sections) ${JSON.stringify(kcr)}`);
   // the schedule is the plan: the Gantt draws every activity with its logic and baseline; the stair says what it is
   // waiting on (its RFIs, the requirements it fails, its on-hold order…) and rfi-002 says it holds the stair up; home
   // opens on the plan; a bar moved on the Gantt moves the activity and says so in its history
-  await page.evaluate(() => { localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); location.hash = "#/schedule"; }); await page.reload(); await page.waitForSelector(".gantt2");
+  await page.evaluate(() => { localStorage.setItem("taskiap.store.clear", "1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); location.hash = "#/schedule"; }); await page.reload(); await page.waitForSelector(".gantt2");
   const sch = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {};
     // what holds work is procedure-07's answer: on a fresh browser, wait for it (a second or so)
     const SC = await import("../workspace/schedule.js"); for (let i = 0; i < 100 && !SC.holdsKnown(); i++) await sl(100); await sl(300);
@@ -1957,14 +1957,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     location.hash = "#/rfi/rfi-002"; await sl(200); out.holds = /Holding up 1 activity/.test(document.querySelector("#drawer").innerText);
     location.hash = "#/home"; await sl(200); out.plan = /The plan/.test(document.querySelector(".plan").innerText) && !!document.querySelector(".plan .gantt2.mini");
     const W = await import("../workspace/core.js"); W.updateMany("activity-power", { start: "2027-04-26", finish: "2027-05-01" }, "Moved later by 3 days on the Gantt"); await sl(100);
-    out.moved = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.activities.find(a => a.id === "activity-power").log.slice(-1)[0].what;
-    localStorage.removeItem("taskiap.workspace.v1"); return out; });
+    out.moved = (await (await import("../engine/store.js")).kept("activities")).find(a => a.id === "activity-power").log.slice(-1)[0].what;
+    localStorage.setItem("taskiap.store.clear", "1"); return out; });
   ok(sch.bars === 14 && sch.arrows >= 12 && sch.slips === "+3d,+2d,+2d" && sch.waits && sch.holds && sch.plan && /Moved later by 3 days/.test(sch.moved),
     `the schedule is the plan: ${sch.bars} activities on the Gantt with ${sch.arrows} links and their slips against the baseline (${sch.slips}); the stair lists what it waits on and rfi-002 says it holds the stair up; home opens on the plan; a bar moved is logged ${JSON.stringify(sch)}`);
   // the budget builder: Northshore's campus priced as trailers (what the budget carries) and as factory modules (what we
   // want), each line saying how; more people means more toilets (one per 15) and a bigger budget; a factor changed in
   // the library moves the estimate; the 32 offsite modules sit on the board by stage
-  await page.evaluate(() => { localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "northshore-office-campus"); location.hash = "#/budget"; }); await page.reload(); await page.waitForSelector(".bopt");
+  await page.evaluate(() => { localStorage.setItem("taskiap.store.clear", "1"); localStorage.setItem("taskiap.workspace.project", "northshore-office-campus"); location.hash = "#/budget"; }); await page.reload(); await page.waitForSelector(".bopt");
   const bud = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, B = await import("../workspace/budget.js"), W = await import("../workspace/core.js");
     out.cards = [...document.querySelectorAll(".bopt h2")].map(h => h.textContent).join(" | "); out.how = document.querySelectorAll(".blines tbody tr").length;
     const base = { staff: 220, seats: 220, workers: 220, months: 84, start: "2027-07-12", need: "2027-09-01", place: "lake-shore", crew: "mixed", sewer: false, parking: 240, standard: true, stage: "design" };
@@ -1972,7 +1972,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.toilets = [wash(a), wash(b)]; out.more = b.total > a.total; out.winter = B.price("trailers", { ...base, start: "2027-12-06" }).days > a.days;
     W.update("factor-estimator-propane", "value", 2, "test"); await sl(50); out.propane = B.price("trailers", { ...base }).total > a.total;
     location.hash = "#/modules"; await sl(200); out.modules = document.querySelector(".toolbar .count").textContent; document.querySelector('[data-view="board"]').click(); await sl(150); out.lanes = [...document.querySelectorAll(".lane")].map(l => l.dataset.lane + " " + l.querySelectorAll(".card").length).join(", ");
-    localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); return out; });
+    localStorage.setItem("taskiap.store.clear", "1"); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); return out; });
   ok(/Trailers/.test(bud.cards) && /factory modules/.test(bud.cards) && bud.how > 20 && /15 toilets for 220/.test(bud.toilets[0]) && /20 toilets for 300/.test(bud.toilets[1]) && bud.more && bud.winter && bud.propane && /32 of 32/.test(bud.modules) && /Shop drawings 24/.test(bud.lanes) && /Waiting on approval 8/.test(bud.lanes),
     `budget builder: ${bud.cards}, every line saying how (${bud.how}); ${bud.toilets.join(" → ")} as the crew grows; a winter start takes longer; a factor changed in the library moves the estimate; offsite modules on the board: ${bud.lanes} ${JSON.stringify(bud)}`);
   await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 });

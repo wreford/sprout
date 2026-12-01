@@ -345,6 +345,14 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** The owner's direction: better organized, all the source, and a diagram of the architecture. Groups by role read the way the code is meant to be understood (decision 1's engines talking through records shows as a lane); an image would go stale and couldn't link to the files, and an import graph of fifty files is a hairball, not an architecture.
 
+## 41. SQLite is the source of truth for CORE's records (01DEC2026)
+
+**Decided.** CORE's records are kept in SQLite in the browser's private file system (OPFS, the "opfs-sahpool" file system of the official SQLite WebAssembly build, 3.54.1), run in a worker. One row a record (kind, id, its place in its list, its JSON) and a change log (every write, in order). CORE loads every record into memory once when it opens and writes back only what changed, record by record, one transaction a burst. Tabs take the database in turn under a Web Lock, so CORE, Xtrůd and the planning room share it, and hear each other's writes on a BroadcastChannel. Where a browser has no private file system, records stay in localStorage as before, through the same calls. A browser with records kept the old way has them moved in once.
+
+**Alternatives.** Keep localStorage (one JSON blob). sql.js (SQLite in memory) with the whole file saved to IndexedDB after each change. A write-ahead log in IndexedDB as the truth, with SQLite as a view built from it (proposed first). The "opfs" file system with real file locking (needs cross-origin isolation headers, which the site's host can't send).
+
+**Why.** The owner's direction: try SQLite as the truth, and benchmark. The benchmark (the demo's 675 records, then 10 and 100 times as many; Chromium, and Chromium with its CPU slowed four times): one change kept took 2.8 ms in localStorage at the demo's size but 45 ms at 10 times (245 ms slowed), and at 100 times localStorage refused (over its quota). sql.js rewrites the whole file every change: 240 ms at 100 times (690 ms slowed). SQLite in OPFS kept one change in 9 to 13 ms at every size. Loading everything into memory costs 30 ms at the demo's size, 300 ms at 10 times and 2.8 s at 100 times, so at that scale apps will query rather than load everything; opening the database alone stays near 100 ms. Measured in Chromium only (an iPhone's Safari is emulated here, not measured).
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

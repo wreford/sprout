@@ -2,6 +2,7 @@
 // and the register screen every tracker shares: headline numbers that filter, a list, and a record that opens to its
 // details, everything it links to and everything that links to it. Edits stay in this browser (localStorage).
 import * as D from "./data.js";
+import * as S from "../engine/store.js";
 import { APPS, appById, GROUPS, late, day, today } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
 import { emit } from "./loop.js";
@@ -30,14 +31,22 @@ export const DISCLAIMER = "Demonstration only. Not production software: built to
 // records the trackers own, plus the ones the special views own (projects, milestones, WBS, activities, the model)
 // (the WBS comes first, so the project itself, not the WBS element of the same code, answers to "riverside-tower")
 const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model" };
-const KEY = "taskiap.workspace.v1";
 const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(D[k])]));
-let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
+// kept in the engine's store (SQLite; engine/store.js): loaded once here, before any app reads a record
+const saved = await S.load(), keptKinds = saved && saved.meta && saved.meta[0] && saved.meta[0].list;
+if (saved) { delete saved.meta; for (const k of keptKinds || []) if (!saved[k]) saved[k] = []; }   // a list emptied stays empty
 // saved data is taken only where it has the right shape: a list that isn't one is left at the demo's own
-export const db = saved && saved.v === 4 && saved.db && typeof saved.db === "object" ? Object.assign(fresh(), Object.fromEntries(Object.entries(saved.db).filter(([k, v]) => !(k in SOURCES) || Array.isArray(v)))) : fresh();
-export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 4, db })); } catch (e) {} };
-export function resetDemo() { try { localStorage.removeItem(KEY); localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} location.reload(); }
-export const edited = () => !!(saved && saved.v === 4);
+export const db = saved ? Object.assign(fresh(), Object.fromEntries(Object.entries(saved).filter(([k, v]) => !(k in SOURCES) || Array.isArray(v)))) : fresh();
+// persist: what changed since the last time (a record, or its place in its list), record by record, at the end of the current task (so a burst is one write)
+const kept = new Map(), keyOf = (k, id) => k + "\u0000" + id;
+if (saved) for (const [k, v] of Object.entries(db)) if (Array.isArray(v)) v.forEach((r, i) => kept.set(keyOf(k, r.id), i + " " + JSON.stringify(r)));
+let due = false;
+export const persist = () => { if (due) return; due = true; queueMicrotask(() => { due = false; const put = [], seen = new Set(), lists = Object.keys(db).filter(k => Array.isArray(db[k]));
+  for (const [k, id, r, i] of [["meta", "kinds", { id: "kinds", list: lists }, 0], ...lists.flatMap(k => db[k].map((r, i) => [k, r.id, r, i]))]) { const key = keyOf(k, id), j = JSON.stringify(r); seen.add(key); if (kept.get(key) !== i + " " + j) { kept.set(key, i + " " + j); put.push([k, id, j, i]); } }
+  const del = [...kept.keys()].filter(key => !seen.has(key)).map(key => { kept.delete(key); return key.split("\u0000"); });
+  S.write(put, del, db); }); };
+export async function resetDemo() { try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} await S.clear(); location.reload(); }
+export const edited = () => !!saved;
 
 // every record by its id, and what links to what: a record links to the ids in its links, and to any id one of its
 // fields holds (a work package, an organization, the meeting it came from); the reverse is worked out, not stored

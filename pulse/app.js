@@ -831,9 +831,12 @@
     });
   }
 
-  /* ---------- CORE's forecast for an activity (FMC), read from this device's CORE, if it has one ---------- */
+  /* ---------- CORE on this device: its activities and forecasts, read once from the engine's store (CORE need not be open) ---------- */
+  var core = null;
+  import('../engine/store.js').then(function (S) { return Promise.all([S.list('activities'), S.list('forecasts')]); })
+    .then(function (r) { if (r[0]) core = { activities: r[0], forecasts: r[1] || [] }; renderOutbox(); }).catch(function () {});
   function forecastNote(name) {
-    var saved = lsGet('taskiap.workspace.v1', null), db = saved && saved.db; if (!db || !db.activities || !db.forecasts) return '';
+    var db = core; if (!db || !db.activities || !db.forecasts.length) return '';
     var want = String(name || '').trim().toLowerCase(), a = null;
     db.activities.forEach(function (x) { if (!a && (x.id === want || String(x.name).toLowerCase() === want)) a = x; });
     if (!a) db.activities.forEach(function (x) { if (!a && want.length > 3 && String(x.name).toLowerCase().indexOf(want) >= 0) a = x; });
@@ -884,7 +887,7 @@
   }
   var obUrls = [];
   // a progress record and CORE on this phone: waiting in CORE's inbox until CORE next opens, or taken in
-  function coreState(id) { var inbox = lsGet('taskiap.progress.inbox', []), saved = lsGet('taskiap.workspace.v1', null);
+  function coreState(id) { var inbox = lsGet('taskiap.progress.inbox', []), saved = core;
     if (Array.isArray(inbox) && inbox.some(function (x) { return x.id === id; })) return saved ? 'Waiting for CORE to open on this phone (or no activity of that name)' : 'For CORE, when it opens on this phone';
     return saved ? 'Taken into CORE on this phone' : 'Not on this phone\'s CORE'; }
   function renderOutbox() {

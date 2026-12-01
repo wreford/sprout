@@ -750,7 +750,7 @@ let tkActs = null;
 const tkDay = s => Math.floor(Date.parse(s + "T00:00:00Z") / 864e5), tkIso = d => new Date(d * 864e5).toISOString().slice(0, 10);
 const tkProject = () => doc.id === "compound" ? "riverside-tower-site-offices" : null;
 function loadTaskiap() { TS.activities().then(x => { tkActs = x; if (tkProject() && model) { scheduleNow(); } }).catch(() => {}); }
-addEventListener("storage", e => { if (e.key === TS.KEYS.saved || e.key === TS.KEYS.queue) loadTaskiap(); });
+TS.onChange(loadTaskiap);
 // TaskIAP's own views of the schedule (the look-ahead, the Gantt, the list, the calendar), over the model
 function taskiapViews() {
   let box = $("#tkViews"); if (box) { box.remove(); return; }

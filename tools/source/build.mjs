@@ -16,6 +16,7 @@ const REF_MAX = 1000 * 1024;   // a Markdown reference document bigger than this
 const g = (name, about, test) => ({ name, about, test: Array.isArray(test) ? (p => test.includes(p)) : test });
 const SECTIONS = [
   { name: "TaskIAP", about: "The program: CORE, Xtrůd, PULSE, the planning room and Sprout, the language they're written in.", parts: [
+    { dirs: ["engine"], name: "CORE engine", about: "What every app stands on: the store (SQLite in the browser's private file system, the one source of truth for records, with a log of every change)." },
     { dirs: ["workspace"], name: "CORE", about: "The project's records, linked: the apps, the event loop, TRACE, the procedures engine, FMC's forecast service and the assistant.", groups: [
       g("The shell", "The page, the menu and router, the apps as configuration, Home.", ["index.html", "main.js", "ws.css", "apps.js", "views.js"]),
       g("Records", "One set of records for every app, linked both ways, and what fills it.", ["core.js", "data.js", "schedule-store.js", "schedule.js", "library-data.js", "sop-docs.js", "importers.js", "importers.css"]),

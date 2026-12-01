@@ -1,0 +1,48 @@
+// The engine's store: what every app reads CORE's records from and writes them to. SQLite (store-worker.js) when the
+// browser has a private file system; this browser's localStorage, as before, when it doesn't (an old browser, a
+// private window that refuses it). Same calls either way. Tabs hear each other's writes on a BroadcastChannel.
+//   await load()          every record, as { kind: [records] }, or null when nothing is kept yet
+//   write(put, del)       put: [[kind, id, record, pos]], del: [[kind, id]]; in order; idle() resolves when all are kept
+//   await list(kind)      one kind's records as kept, or null
+//   query(sql, bind)      SQL over records(kind, id, data) and changes(n, at, kind, id, data); SQLite only
+//   clear()               forget everything kept (resetting the demo)
+const OLD = "taskiap.workspace.v1", CLEAR = "taskiap.store.clear";
+const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const chan = typeof BroadcastChannel === "function" ? new BroadcastChannel("taskiap.store") : null;
+let worker = null, n = 0, last = Promise.resolve(); const waiting = new Map(), hears = new Set();
+export let kind = "localStorage", version = "";
+const call = (op, arg) => new Promise((ok, no) => { const id = ++n; waiting.set(id, { ok, no }); worker.postMessage({ id, op, arg }); });
+const opened = (async () => {
+  if (typeof Worker !== "function" || !navigator.storage || !navigator.storage.getDirectory || !navigator.locks) return;
+  try { const w = new Worker(new URL("./store-worker.js", import.meta.url), { type: "module" });
+    version = await new Promise((ok, no) => { const t = setTimeout(() => no(new Error("the store didn't start")), 8000); w.onerror = e => { clearTimeout(t); no(e); };
+      w.onmessage = ({ data }) => { if (data.ready) { clearTimeout(t); ok(data.ready); return; } const p = waiting.get(data.id); if (!p) return; waiting.delete(data.id); data.error ? p.no(new Error(data.error)) : p.ok(data.r); }; });
+    worker = w; kind = "SQLite";
+  } catch (e) { worker = null; }
+})();
+export async function load() {
+  await opened;
+  if (localStorage.getItem(CLEAR)) { await clear(); localStorage.removeItem(CLEAR); }
+  if (!worker) { const s = ls.get(OLD); return s && s.v === 4 && s.db ? s.db : null; }
+  const rows = await call("all"); if (!rows.length) { const s = ls.get(OLD); if (!(s && s.v === 4 && s.db)) return null;   // kept the old way: moved in once
+    await call("write", { put: Object.entries(s.db).flatMap(([k, v]) => Array.isArray(v) ? v.map((r, i) => [k, r.id, JSON.stringify(r), i]) : []) }); localStorage.removeItem(OLD); return s.db; }
+  const db = {}; for (const [k, d] of rows) (db[k] = db[k] || []).push(JSON.parse(d)); return db;
+}
+export function write(put = [], del = [], whole = null) {
+  if (!put.length && !del.length) return last;
+  if (!worker) { if (whole) ls.set(OLD, { v: 4, db: whole }); return last; }   // localStorage keeps the whole set, as it always did
+  last = last.then(() => call("write", { put: put.map(([k, id, r, pos]) => [k, id, typeof r === "string" ? r : JSON.stringify(r), pos || 0]), del })).then(() => chan && chan.postMessage({ changed: [...new Set([...put, ...del].map(x => x[0]))] }), e => console.warn("the store didn't keep a change:", e.message));
+  return last;
+}
+export const idle = () => last;
+// one kind's records as kept once the writes now pending are done (what a check reads back)
+export async function kept(k) { await new Promise(r => setTimeout(r)); await last; return list(k); }
+// one kind's records as kept (null when none are), without loading the rest
+export async function list(k) { await opened; if (!worker) { const s = ls.get(OLD); return (s && s.v === 4 && s.db && s.db[k]) || null; }
+  const r = await call("query", { sql: "select data from records where kind=? order by pos", bind: [k] }); return r.length ? r.map(x => JSON.parse(x.data)) : null; }
+export async function query(sql, bind) { await opened; if (!worker) throw new Error("SQL needs SQLite, and this browser is keeping records in localStorage"); return call("query", { sql, bind }); }
+export async function clear() { await opened; localStorage.removeItem(OLD); if (worker) await call("clear"); }
+// forget everything at the next load, without waiting (a page about to reload, a test between steps)
+export const clearSoon = () => { try { localStorage.setItem(CLEAR, "1"); localStorage.removeItem(OLD); } catch (e) {} };
+// another tab wrote: fn(kinds)
+export const heard = fn => { hears.add(fn); if (chan && !chan.onmessage) chan.onmessage = ({ data }) => { for (const f of hears) f(data.changed || []); }; };

@@ -1,7 +1,8 @@
 {
- "built": "2026-12-01T16:41:47.810Z",
- "bundleHash": "f094f9761cdab496",
+ "built": "2026-12-01T17:21:10.036Z",
+ "bundleHash": "823c48cd3c8248ed",
  "bundleInputs": [
+  "engine/store.js",
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
   "parametricIDE/bim.js",
@@ -637,7 +638,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 20425
+   "size": 20446
   },
   {
    "path": "offline/site.js",
@@ -649,7 +650,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 524587
+   "size": 524503
   },
   {
    "path": "parametricIDE/bim.js",
@@ -1025,7 +1026,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 68242
+   "size": 69322
   },
   {
    "path": "workspace/data.js",
@@ -1097,7 +1098,7 @@
   },
   {
    "path": "workspace/planroom.js",
-   "size": 8522
+   "size": 8349
   },
   {
    "path": "workspace/reports.js",
@@ -1105,7 +1106,7 @@
   },
   {
    "path": "workspace/schedule-store.js",
-   "size": 2435
+   "size": 2616
   },
   {
    "path": "workspace/schedule.js",

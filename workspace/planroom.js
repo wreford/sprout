@@ -3,6 +3,7 @@
 // the crews and saves it back here (schedule-store.js). Riverside Tower's site offices also carry what the model
 // knows that a schedule alone doesn't: the gates (permits, deliveries), the crews' limits and rates, the picture.
 import { activities, workdays } from "./schedule-store.js";
+import * as S from "../engine/store.js";
 import { projects } from "./data.js";
 const day = s => Math.floor(Date.parse(s + "T00:00:00Z") / 864e5);   // the day numbers Xtrůd and the room count in
 
@@ -35,10 +36,9 @@ export async function openRoom(projectId, kind = "schedule") {
 // The work packages (Advanced Work Packaging): each construction work area a lane, each installation work package a
 // note (a construction work package with none yet stands in for its own), in the path of construction; the
 // engineering and procurement packages that feed a package are its gates, passed when they're issued or delivered.
-const savedList = name => { try { const s = JSON.parse(localStorage.getItem("taskiap.workspace.v1") || "null"); if (s && s.v === 4 && s.db && Array.isArray(s.db[name])) return s.db[name]; } catch (e) {} return null; };
 const addWork = (d, n) => { let k = 0; while (k < n) { d++; const w = new Date(d * 864e5).getUTCDay(); if (w && w < 6) k++; } return d; };
 const nextWork = d => { while ([0, 6].includes(new Date(d * 864e5).getUTCDay())) d++; return d; };
-async function wbsNow() { return savedList("wbs") || (await import("./data.js")).wbs; }
+async function wbsNow() { return (await S.list("wbs")) || (await import("./data.js")).wbs; }
 // the project a WBS element belongs to, and the phase under the project it sits in
 function climb(byId, id) { let x = byId.get(id), prev = null, n = 0; while (x && x.parent && n++ < 20) { prev = x; x = byId.get(x.parent); } return { project: x ? x.id : null, phase: prev }; }
 export async function plannable() {

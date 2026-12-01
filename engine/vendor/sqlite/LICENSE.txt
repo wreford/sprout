@@ -1,0 +1,4 @@
+SQLite (sqlite3.wasm and the code it was built from) is in the public domain: https://sqlite.org/copyright.html
+The ES module wrapper (index.mjs) is from the npm package @sqlite.org/sqlite-wasm 3.54.1, under the Apache License 2.0:
+https://www.apache.org/licenses/LICENSE-2.0
+Taken unchanged; only index.mjs and sqlite3.wasm are used (the "opfs-sahpool" file system, in a dedicated worker).
