@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T20:22:57.389Z",
+ "built": "2026-12-01T20:22:52.910Z",
  "bundleHash": "6bf2b88abc706ff0",
  "bundleInputs": [
   "engine/store.js",
@@ -62,91 +62,91 @@
   },
   {
    "path": "all-10.html",
-   "size": 40815
+   "size": 40901
   },
   {
    "path": "all-11.html",
-   "size": 45116
+   "size": 45202
   },
   {
    "path": "all-2.html",
-   "size": 49921
+   "size": 50007
   },
   {
    "path": "all-3.html",
-   "size": 42292
+   "size": 42378
   },
   {
    "path": "all-4.html",
-   "size": 54206
+   "size": 54292
   },
   {
    "path": "all-5.html",
-   "size": 47370
+   "size": 47456
   },
   {
    "path": "all-6.html",
-   "size": 51250
+   "size": 51336
   },
   {
    "path": "all-7.html",
-   "size": 44829
+   "size": 44915
   },
   {
    "path": "all-8.html",
-   "size": 45893
+   "size": 45979
   },
   {
    "path": "all-9.html",
-   "size": 52165
+   "size": 52251
   },
   {
    "path": "all.html",
-   "size": 37580
+   "size": 37666
   },
   {
    "path": "category/field-notes-10.html",
-   "size": 36760
+   "size": 36846
   },
   {
    "path": "category/field-notes-11.html",
-   "size": 41044
+   "size": 41130
   },
   {
    "path": "category/field-notes-2.html",
-   "size": 45866
+   "size": 45952
   },
   {
    "path": "category/field-notes-3.html",
-   "size": 38237
+   "size": 38323
   },
   {
    "path": "category/field-notes-4.html",
-   "size": 50151
+   "size": 50237
   },
   {
    "path": "category/field-notes-5.html",
-   "size": 43315
+   "size": 43401
   },
   {
    "path": "category/field-notes-6.html",
-   "size": 47195
+   "size": 47281
   },
   {
    "path": "category/field-notes-7.html",
-   "size": 40774
+   "size": 40860
   },
   {
    "path": "category/field-notes-8.html",
-   "size": 41838
+   "size": 41924
   },
   {
    "path": "category/field-notes-9.html",
-   "size": 48110
+   "size": 48196
   },
   {
    "path": "category/field-notes.html",
-   "size": 33508
+   "size": 33594
   },
   {
    "path": "download.html",
@@ -858,115 +858,115 @@
   },
   {
    "path": "tag/constraints-2.html",
-   "size": 46486
+   "size": 46572
   },
   {
    "path": "tag/constraints-3.html",
-   "size": 40334
+   "size": 40420
   },
   {
    "path": "tag/constraints-4.html",
-   "size": 15588
+   "size": 15674
   },
   {
    "path": "tag/constraints.html",
-   "size": 46279
+   "size": 46365
   },
   {
    "path": "tag/cost.html",
-   "size": 41943
+   "size": 42029
   },
   {
    "path": "tag/history.html",
-   "size": 34457
+   "size": 34543
   },
   {
    "path": "tag/lessons-learned.html",
-   "size": 40688
+   "size": 40774
   },
   {
    "path": "tag/measuring-2.html",
-   "size": 39010
+   "size": 39096
   },
   {
    "path": "tag/measuring-3.html",
-   "size": 22255
+   "size": 22341
   },
   {
    "path": "tag/measuring.html",
-   "size": 43934
+   "size": 44020
   },
   {
    "path": "tag/people-2.html",
-   "size": 44554
+   "size": 44640
   },
   {
    "path": "tag/people-3.html",
-   "size": 48536
+   "size": 48622
   },
   {
    "path": "tag/people-4.html",
-   "size": 28578
+   "size": 28664
   },
   {
    "path": "tag/people.html",
-   "size": 41235
+   "size": 41321
   },
   {
    "path": "tag/quality.html",
-   "size": 38275
+   "size": 38361
   },
   {
    "path": "tag/risk.html",
-   "size": 31472
+   "size": 31558
   },
   {
    "path": "tag/safety.html",
-   "size": 31794
+   "size": 31880
   },
   {
    "path": "tag/scheduling-2.html",
-   "size": 44013
+   "size": 44099
   },
   {
    "path": "tag/scheduling-3.html",
-   "size": 44737
+   "size": 44823
   },
   {
    "path": "tag/scheduling-4.html",
-   "size": 38780
+   "size": 38866
   },
   {
    "path": "tag/scheduling-5.html",
-   "size": 22520
+   "size": 22606
   },
   {
    "path": "tag/scheduling.html",
-   "size": 38245
+   "size": 38331
   },
   {
    "path": "tag/site-work-2.html",
-   "size": 48516
+   "size": 48602
   },
   {
    "path": "tag/site-work-3.html",
-   "size": 43555
+   "size": 43641
   },
   {
    "path": "tag/site-work.html",
-   "size": 51514
+   "size": 51600
   },
   {
    "path": "tag/templates.html",
-   "size": 22949
+   "size": 23035
   },
   {
    "path": "tag/tools-2.html",
-   "size": 29371
+   "size": 29457
   },
   {
    "path": "tag/tools.html",
-   "size": 36252
+   "size": 36338
   },
   {
    "path": "workspace/ai.js",
