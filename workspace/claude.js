@@ -1,101 +1,222 @@
-// Experimental: Claude in CORE. Ask about the records in view, or have it draft a report, an RFI or a risk;
-// anything it proposes to add is shown as a card, and nothing is added until you press Add. It runs in this browser
-// with your own Anthropic API key, through the official SDK (loaded only when this page is opened). The records in
-// view are sent with each question; the demo's data is fictional, but a real project's wouldn't be: that's why the
-// key and the choice are yours.
-import { db, esc, fdate, ctx, inProject, titleOf, appOf, linksOf, persist, reindex, toast, APPS, appById } from "./core.js";
+// Experimental: Claude in CORE. Ask about the records in view, have it draft records, and have it change them: every
+// change comes back as a card showing the record before and after, applied when you say (or straight away, if you
+// switch that on), and each one can be undone. It runs in this browser with your own Anthropic API key, through the
+// official SDK, loaded only when this page is opened. The records in view go with each question; the demo's data is
+// fictional, a real project's wouldn't be: that's why the key and the choice are yours.
+import { db, esc, fdate, pdate, ctx, inProject, titleOf, appOf, linksOf, persist, reindex, toast, index, APPS, appById } from "./core.js";
 import { TODAY } from "./data.js";
 
-const KEY = "taskiap.claude", st = { history: [], busy: false, proposals: [] };
-const cfg = () => { try { return JSON.parse(localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } };
-const saveCfg = (c, remember) => { try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); (remember ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(c)); } catch (e) {} };
 // the official SDK, a pinned version, fetched only when this page is opened
 export const SDK_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.15.0/+esm";
-let SDK = null; const sdk = async () => SDK || (SDK = (await import(SDK_URL)).default);
-const client = async () => { const c = cfg(); if (!c.key) throw new Error("Add your API key first"); const Anthropic = await sdk(); return new Anthropic({ apiKey: c.key, dangerouslyAllowBrowser: true }); };
+const KEY = "taskiap.claude", st = { history: [], busy: false, cards: [], stream: null, status: "", usage: null, undo: [] };
+const cfg = () => { try { return JSON.parse(localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || "{}"); } catch (e) { return {}; } };
+const saveCfg = (c) => { try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); (c.remember ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(c)); } catch (e) {} };
+let SDK = null;
+async function sdk() {
+  if (SDK) return SDK;
+  try { SDK = (await import(SDK_URL)).default; return SDK; }
+  catch (e) { throw Object.assign(new Error("The Anthropic SDK couldn't be loaded from cdn.jsdelivr.net. A firewall, an ad blocker or no connection can stop it; try another network, or allow that site."), { kind: "sdk" }); }
+}
+async function client() { const c = cfg(); if (!c.key) throw Object.assign(new Error("Add your API key first (Your key and model, above)."), { kind: "key" }); const A = await sdk(); return new A({ apiKey: c.key, dangerouslyAllowBrowser: true, maxRetries: 2 }); }
 
-// the records in view, compact: what Claude needs to answer about them, no more
+// what went wrong, said plainly, with what to do about it
+function explain(e) {
+  if (!e) return "Something went wrong.";
+  if (e.kind) return e.message;
+  const s = e.status, m = (e.error && e.error.error && e.error.error.message) || e.message || String(e);
+  if (e.name === "APIUserAbortError" || /abort/i.test(e.name || "")) return "Stopped.";
+  if (s === 401) return "Anthropic didn't accept that API key. Check it was copied whole (it starts sk-ant-), or make a new one at console.anthropic.com.";
+  if (s === 403) return `That key isn't allowed to do this: ${m}`;
+  if (s === 404) return `That model isn't available to your key. Pick another in Your key and model. (${m})`;
+  if (s === 400 && /credit|balance|billing/i.test(m)) return "Your Anthropic account is out of credit. Add some under Billing at console.anthropic.com, then ask again.";
+  if (s === 400) return `Anthropic couldn't take that request: ${m}`;
+  if (s === 413) return "That was too much to send at once. Narrow what's in view (pick one project at the top) and ask again.";
+  if (s === 429) { const ra = e.headers && (e.headers.get ? e.headers.get("retry-after") : e.headers["retry-after"]); return `Too many requests for your key just now. Wait ${ra ? ra + " seconds" : "a minute"} and ask again.`; }
+  if (s === 529 || s === 503) return "Anthropic's API is busy right now. Wait a moment and ask again.";
+  if (s >= 500) return `Anthropic's API had a problem (${s}). Ask again in a moment.`;
+  if (/fetch|network|connection/i.test(e.name + " " + m)) return "Couldn't reach api.anthropic.com from this browser. Check the connection; a work network may block it.";
+  return m;
+}
+
+// the records in view, compact; the full record is one tool call away (get_record)
 function context() {
-  const recs = [...db.activities, ...Object.values(db).filter(Array.isArray).flat()].filter((r, i, a) => r && r.id && a.indexOf(r) === i && inProject(r));
-  const rows = recs.slice(0, 600).map(r => { const app = appOf(r.id), o = { id: r.id, app: app ? app.name : "", title: titleOf(r) };
-    for (const k of ["project", "status", "stage", "owner", "due", "start", "finish", "pct", "critical", "float", "p", "i", "cost", "value", "budget", "court", "need", "have", "source"]) if (r[k] != null && r[k] !== "") o[k] = r[k];
-    const l = linksOf(r); if (l.length) o.links = l.slice(0, 12); return o; });
-  return { today: TODAY, project: ctx.project, count: rows.length, truncated: recs.length > rows.length, records: rows };
+  const seen = new Set(), rows = [];
+  for (const { r } of index.values()) { if (!r || !r.id || seen.has(r.id) || !inProject(r)) continue; seen.add(r.id); const app = appOf(r.id), o = { id: r.id, app: app ? app.id : "", title: titleOf(r) };
+    for (const k of ["project", "status", "stage", "owner", "due", "start", "finish", "pct", "critical", "float", "p", "i", "cost", "value", "budget", "court", "need", "have"]) if (r[k] != null && r[k] !== "") o[k] = r[k];
+    const l = linksOf(r); if (l.length) o.links = l.slice(0, 10); rows.push(o); if (rows.length >= 700) break; }
+  return { today: TODAY, project: ctx.project, count: rows.length, records: rows };
 }
-const SYSTEM = c => `You are working inside CORE, a construction project information system (a demonstration with fictional data). Today is ${TODAY}. Write dates as DDMMMYYYY (19APR2027) and times as DDMMMYYYY HH:MM on a 24-hour clock. Use Canadian spelling and Ontario terminology (washrooms and portable toilets, never "welfare"). Record ids are lowercase words like rfi-017; cite them when you refer to records. Be plain and specific; no hype.
-When the user asks you to draft something that belongs in the records (an RFI, a risk, an action, an issue, a decision), call propose_record once per record; the user sees it as a card and decides whether to add it. Don't claim anything was added.
-The records in view, as JSON:
+const editable = APPS.filter(a => a.data && a.fields);
+const SCHEMA = editable.map(a => `${a.id} (${a.name}): ${a.fields.map(f => `${f.k}:${f.type}${f.options ? `[${f.options.join("|")}]` : ""}`).join(", ")}${a.statuses ? `; statuses ${Object.keys(a.statuses).join("|")}` : ""}`).join("\n");
+const SYSTEM = c => `You work inside CORE, TaskIAP's construction project information system (a demonstration with fictional data). Today is ${TODAY}. Dates are DDMMMYYYY in what you write (19APR2027) and YYYY-MM-DD in tool inputs; times DDMMMYYYY HH:MM on a 24-hour clock. Canadian spelling, Ontario terminology (washrooms and portable toilets). Record ids are lowercase words (rfi-017): cite them.
+You can read any record in full with get_record and search with find_records. You can change data: propose_update changes fields of an existing record; propose_record adds one. Use the field names below, only. Each change is shown to the user, who applies it (or it applies at once if they've allowed that); say what you changed and why, briefly. Don't claim a change is made until a tool result says it was.
+Apps and their fields:
+${SCHEMA}
+The records in view (compact; get_record for all of a record):
 ${JSON.stringify(c)}`;
-const RECORD_APPS = APPS.filter(a => a.data && a.fields && !a.special && ["rfi", "risks", "actions", "issues", "decisions", "assumptions", "lessons", "changes", "safety", "punch"].includes(a.id));
-const TOOLS = [{ name: "propose_record", description: "Propose one new record for the user to review and add. Use the app's own field names.", eager_input_streaming: true,
-  input_schema: { type: "object", properties: { app: { type: "string", enum: RECORD_APPS.map(a => a.id) }, fields: { type: "object", description: "Field values keyed by field name (title, owner, due as YYYY-MM-DD, status, links as comma-separated ids, …)" }, why: { type: "string" } }, required: ["app", "fields"] } }];
-const valid = x => x && typeof x === "object" && RECORD_APPS.some(a => a.id === x.app) && x.fields && typeof x.fields === "object";
+const TOOLS = [
+  { name: "get_record", description: "Read one record in full by its id.", input_schema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
+  { name: "find_records", description: "Find records whose title or text contains the words, optionally in one app and with one status. Returns up to 25.", input_schema: { type: "object", properties: { text: { type: "string" }, app: { type: "string" }, status: { type: "string" } }, required: ["text"] } },
+  { name: "propose_update", description: "Change fields of an existing record. Only the fields given change; an empty string clears a field. The user sees the before and after.", eager_input_streaming: true, input_schema: { type: "object", properties: { id: { type: "string" }, fields: { type: "object" }, why: { type: "string" } }, required: ["id", "fields", "why"] } },
+  { name: "propose_record", description: "Add a new record to an app, with its fields.", eager_input_streaming: true, input_schema: { type: "object", properties: { app: { type: "string", enum: editable.filter(a => !a.special).map(a => a.id) }, fields: { type: "object" }, why: { type: "string" } }, required: ["app", "fields"] } },
+];
 
-async function ask(text, out, redraw) {
-  const c = cfg(), cl = await client(); st.busy = true;
-  for (const el of out.closest("section").querySelectorAll("button, textarea")) el.disabled = true;   // (not a redraw: the answer streams into this page as it is)
-  st.history.push({ role: "user", content: text });
-  const messages = st.history.slice(), shown = document.createElement("div"); shown.className = "cl-msg cl-claude"; out.appendChild(shown);
+// ---- checking and applying what Claude proposes
+function clean(app, fields) {
+  const out = {}, problems = [];
+  for (const [k, v0] of Object.entries(fields || {})) { const f = app.fields.find(x => x.k === k); if (!f) { problems.push(`${k} isn't a field of ${app.name}`); continue; }
+    let v = v0 == null ? "" : v0;
+    if (f.type === "date" && v !== "") { const d = pdate(String(v)); if (!d) { problems.push(`${k}: "${v}" isn't a date`); continue; } v = d; }
+    else if (/^(num|money|pct|pct1)$/.test(f.type) && v !== "") { if (!Number.isFinite(+v)) { problems.push(`${k}: "${v}" isn't a number`); continue; } v = +v; }
+    else if (f.type === "bool") v = v === true || v === "true" || v === "yes";
+    else v = String(v).slice(0, 4000);
+    if ((k === "status" || k === app.statusField) && v && app.statuses && !(v in app.statuses)) problems.push(`${k}: "${v}" isn't one of ${Object.keys(app.statuses).join(", ")} (kept anyway)`);
+    out[k] = v; }
+  return { out, problems };
+}
+function applyCard(card) {
+  if (card.done) return;
+  if (card.kind === "update") { const x = index.get(card.id); if (!x) { card.error = "That record no longer exists."; return; }
+    const before = {}; for (const k of Object.keys(card.fields)) before[k] = x.r[k];
+    for (const [k, v] of Object.entries(card.fields)) { if (v === "" || v == null) delete x.r[k]; else x.r[k] = v; }
+    x.r.log = [...(x.r.log || []), { at: fdate(TODAY), what: `Changed with Claude: ${Object.keys(card.fields).join(", ")}${card.why ? ` (${card.why})` : ""}` }];
+    st.undo.push({ kind: "update", id: card.id, before }); }
+  else { const app = appById[card.app], list = db[app.data], prefix = (list.find(r => /-\d+$/.test(r.id)) || { id: app.id + "-0" }).id.replace(/-[\d.]+$/, "");
+    const n = Math.max(0, ...list.map(r => +(/-(\d+)$/.exec(r.id) || [0, 0])[1])) + 1, id = `${prefix}-${String(n).padStart(3, "0")}`;
+    const r = { id, project: ctx.project === "ALL" ? "" : ctx.project, ...card.fields };
+    if (!r.status && app.statuses && !app.status) r.status = Object.keys(app.statuses).find(s => /Open|Draft|Planned/.test(s)) || Object.keys(app.statuses)[0];
+    r.log = [{ at: fdate(TODAY), what: `Added with Claude${card.why ? `: ${card.why}` : ""}` }]; list.push(r); card.id = id; st.undo.push({ kind: "add", id, data: app.data }); }
+  card.done = true; persist(); reindex();
+}
+function undoLast() { const u = st.undo.pop(); if (!u) return null;
+  if (u.kind === "add") { const list = db[u.data], i = list.findIndex(r => r.id === u.id); if (i >= 0) list.splice(i, 1); }
+  else { const x = index.get(u.id); if (x) { for (const [k, v] of Object.entries(u.before)) { if (v === undefined) delete x.r[k]; else x.r[k] = v; } x.r.log = [...(x.r.log || []), { at: fdate(TODAY), what: "Change with Claude undone" }]; } }
+  const c = st.cards.find(c => c.id === u.id && c.done); if (c) { c.done = false; c.undone = true; }
+  persist(); reindex(); return u.id; }
+
+function runTool(u) {
+  const i = u.input || {};
+  if (u.name === "get_record") { const x = index.get(String(i.id || "")); return x ? JSON.stringify({ app: (appOf(x.r.id) || {}).id, ...x.r }) : `No record ${i.id}.`; }
+  if (u.name === "find_records") { const q = String(i.text || "").toLowerCase(), out = [];
+    for (const { r } of index.values()) { if (!r || !r.id || !inProject(r)) continue; const a = appOf(r.id); if (i.app && (!a || a.id !== i.app)) continue; if (i.status && String(r.status || r.stage || "") !== i.status) continue;
+      if (JSON.stringify(r).toLowerCase().includes(q)) out.push({ id: r.id, app: a ? a.id : "", title: titleOf(r), status: r.status || r.stage || "" }); if (out.length >= 25) break; }
+    return JSON.stringify(out); }
+  if (u.name === "propose_update") { const x = index.get(String(i.id || "")); if (!x) return { error: `No record ${i.id}.` }; const app = appOf(x.r.id); if (!app || !app.fields) return { error: `${i.id} can't be edited here.` };
+    const { out, problems } = clean(app, i.fields); if (!Object.keys(out).length) return { error: problems.join("; ") || "No fields to change." };
+    return { card: { kind: "update", id: x.r.id, app: app.id, fields: out, before: Object.fromEntries(Object.keys(out).map(k => [k, x.r[k]])), why: String(i.why || "").slice(0, 400), problems } }; }
+  if (u.name === "propose_record") { const app = appById[i.app]; if (!app || !app.fields || !app.data) return { error: `${i.app} isn't an app records can be added to.` };
+    const { out, problems } = clean(app, i.fields); if (!Object.keys(out).length) return { error: problems.join("; ") || "No fields given." };
+    return { card: { kind: "add", app: app.id, fields: out, why: String(i.why || "").slice(0, 400), problems } }; }
+  return `Unknown tool ${u.name}.`;
+}
+
+// a little Markdown, and record ids made into links
+function md(s) {
+  const link = t => t.replace(/\b([a-z]+(?:-[a-z0-9]+)*-\d[\w.]*)\b/g, id => { const a = appOf(id); return a ? `<a href="#/${a.id}/${id}">${id}</a>` : id; });
+  const inline = t => link(esc(t)).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  const out = []; let list = null;
+  for (const line of String(s).split("\n")) { const h = /^(#{1,4})\s+(.*)/.exec(line), li = /^\s*(?:[-*•]|\d+\.)\s+(.*)/.exec(line);
+    if (li) { if (!list) { list = []; } list.push(`<li>${inline(li[1])}</li>`); continue; }
+    if (list) { out.push(`<ul>${list.join("")}</ul>`); list = null; }
+    if (h) out.push(`<h4>${inline(h[2])}</h4>`); else if (line.trim()) out.push(`<p>${inline(line)}</p>`); }
+  if (list) out.push(`<ul>${list.join("")}</ul>`); return out.join("");
+}
+
+const LABELS = new Map();   // a quick question shows as its button, not as the whole instruction behind it
+async function ask(text, host, draw) {
+  let cl; try { cl = await client(); } catch (e) { st.status = explain(e); return draw(); }
+  const c = cfg(); if (!c.model) { st.status = "Pick a model first (Your key and model, above)."; return draw(); }
+  st.busy = true; st.status = "Thinking…"; st.history.push({ role: "user", content: text }); draw();
+  let out = host.querySelector(".cl-out"), shown = document.createElement("div"); shown.className = "cl-msg cl-claude"; out.appendChild(shown); let said = "";
+  const regrab = () => { out = host.querySelector(".cl-out"); shown = out && out.querySelector(".cl-claude:last-child") || shown; };   // a redraw replaces the page: find the answer again
+  const messages = st.history.slice(), usage = { input: 0, output: 0, cached: 0 };
   try {
-    for (let turn = 0; turn < 6; turn++) {
-      const stream = cl.messages.stream({ model: c.model, max_tokens: 16000, system: [{ type: "text", text: SYSTEM(context()), cache_control: { type: "ephemeral" } }], tools: TOOLS, messages });
-      stream.on("text", d => { shown.textContent += d; out.scrollTop = out.scrollHeight; });
-      const msg = await stream.finalMessage();
+    for (let turn = 0; turn < 8; turn++) {
+      if (said && !/\n\n$/.test(said)) said += "\n\n";   // each step of the answer on its own lines
+      const stream = st.stream = cl.messages.stream({ model: c.model, max_tokens: 16000, system: [{ type: "text", text: SYSTEM(context()), cache_control: { type: "ephemeral" } }], tools: TOOLS, messages });
+      stream.on("text", d => { said += d; shown.innerHTML = md(said); out.scrollTop = out.scrollHeight; });
+      const msg = await stream.finalMessage(); st.stream = null;
+      usage.input += msg.usage.input_tokens || 0; usage.output += msg.usage.output_tokens || 0; usage.cached += msg.usage.cache_read_input_tokens || 0;
       messages.push({ role: "assistant", content: msg.content });
-      if (msg.stop_reason === "refusal") { shown.textContent += "\n\n(Claude declined this one.)"; break; }
-      const uses = msg.content.filter(b => b.type === "tool_use");
-      if (msg.stop_reason !== "tool_use" || !uses.length) break;
-      if (msg.stop_reason === "max_tokens") break;
-      messages.push({ role: "user", content: uses.map(u => valid(u.input) ? (st.proposals.push({ ...u.input, at: Date.now() }), { type: "tool_result", tool_use_id: u.id, content: "Shown to the user as a card to review; not added yet." }) : { type: "tool_result", tool_use_id: u.id, is_error: true, content: "Invalid input: app must be one of the listed apps and fields an object." }) });
+      if (msg.stop_reason === "refusal") { said += "\n\n(Claude declined to answer this one.)"; break; }
+      if (msg.stop_reason === "max_tokens") { said += "\n\n(The answer was cut off at its length limit. Ask for the rest, or something shorter.)"; break; }
+      const uses = msg.content.filter(b => b.type === "tool_use"); if (msg.stop_reason !== "tool_use" || !uses.length) break;
+      const results = [];
+      for (const u of uses) { const r = runTool(u);
+        if (typeof r === "string") { results.push({ type: "tool_result", tool_use_id: u.id, content: r }); continue; }
+        if (r.error) { results.push({ type: "tool_result", tool_use_id: u.id, is_error: true, content: r.error }); continue; }
+        const card = r.card; st.cards.push(card);
+        if (c.auto) { applyCard(card); results.push({ type: "tool_result", tool_use_id: u.id, content: card.error ? `Not applied: ${card.error}` : `Applied${card.kind === "add" ? ` as ${card.id}` : ""}.${card.problems.length ? " Notes: " + card.problems.join("; ") : ""}` }); }
+        else results.push({ type: "tool_result", tool_use_id: u.id, content: `Shown to the user to apply; not applied yet.${card.problems.length ? " Notes: " + card.problems.join("; ") : ""}` }); }
+      messages.push({ role: "user", content: results });
+      st.status = `Thinking… (${st.cards.filter(x => !x.done).length} change${st.cards.filter(x => !x.done).length === 1 ? "" : "s"} waiting for you)`; shown.innerHTML = md(said) + `<p class="mut small">…</p>`; draw(true); regrab();
     }
-    st.history = messages;
-  } catch (e) { shown.textContent += `\n\n${e.status === 401 ? "That API key wasn't accepted." : e.message || e}`; st.history.pop(); }
-  st.busy = false; redraw(true);
+    st.history = messages; st.status = ""; st.usage = usage;
+  } catch (e) { st.stream = null; st.status = explain(e); if (!said) shown.remove(); st.history = st.history.slice(0, -1); }   // the conversation goes back to how it was before this question
+  shown.innerHTML = md(said || "");
+  st.busy = false; draw(true);
 }
 
-function addProposal(p) {
-  const app = appById[p.app], list = db[app.data], prefix = (list[0] && list[0].id.replace(/-[\d.]+$/, "")) || p.app;
-  const n = Math.max(0, ...list.map(r => +(/-(\d+)$/.exec(r.id) || [0, 0])[1])) + 1, id = `${prefix}-${String(n).padStart(3, "0")}`;
-  const r = { id, project: ctx.project === "ALL" ? "" : ctx.project };
-  for (const f of app.fields) { const v = p.fields[f.k]; if (v == null || v === "") continue; r[f.k] = f.type === "num" || f.type === "money" ? +v || 0 : String(v).slice(0, 2000); }
-  if (!r.status && app.statuses) r.status = Object.keys(app.statuses).find(s => /Open|Draft/.test(s)) || Object.keys(app.statuses)[0];
-  r.log = [{ at: fdate(TODAY), what: "Drafted by Claude in CORE, added by you" }];
-  list.push(r); persist(); reindex(); return id;
-}
+const QUICK = [["What needs attention this week?", "What needs attention this week in what's in view, most important first: late actions, open RFIs holding work, requirements not met, rising risks, work starting with open constraints? Cite ids."],
+  ["Write the weekly status report", "Write this week's status report for what's in view: summary, schedule (critical path, what moved), cost, risks, decisions needed, the next two weeks. Short headed sections; cite ids."],
+  ["Tidy up overdue actions", "Look at the overdue actions in view. For each, propose an update: a realistic new due date, or Done if the records show it's done, with the reason."],
+  ["Draft the missing RFI", "Find the most pressing open question in these records that has no RFI yet, and add one with propose_record."],
+  ["Name the risks nobody wrote down", "Name up to three risks the risk register doesn't have yet, each with cause, effect, likelihood and impact (1 to 5) and a response, and add them with propose_record."]];
 
-const QUICK = [["What needs attention this week?", "Look at what's in view and tell me what needs attention this week, most important first: late actions, open RFIs holding work, requirements not met, risks rising, work starting with open constraints. Cite ids."],
-  ["Write the weekly status report", "Write this week's status report for the project in view: summary, schedule (critical path, what moved), cost, risks, what needs a decision, next two weeks. Short headed sections; cite ids."],
-  ["Draft an RFI", "Find the most pressing open question in these records that has no RFI yet and draft an RFI for it with propose_record."],
-  ["What risks aren't written down?", "Read the records and name up to five risks the risk register doesn't have yet, each with cause, effect and a response; propose each with propose_record."],
-  ["Explain the critical path", "Explain the critical path in view in plain language: what's on it, why, how much float the rest has, and what would move the finish."]];
+async function loadModels(c) {
+  const cl = await client(), models = [];
+  for await (const m of cl.models.list()) models.push({ id: m.id, name: m.display_name || m.id });
+  if (!models.length) throw Object.assign(new Error("Your key has no models listed. Check the key's workspace at console.anthropic.com."), { kind: "models" });
+  c.models = models; if (!c.model || (!models.some(m => m.id === c.model) && !c.typed)) c.model = models[0].id; saveCfg(c); return models.length;
+}
 
 export function claudeApp(host, header) {
-  const draw = (keep) => {
-    const c = cfg();   // read fresh: saving the key and loading the models changes it
-    const out0 = host.querySelector(".cl-out"), saved = out0 ? out0.innerHTML : "";
-    host.innerHTML = header + `<p class="labnote"><b>Experimental.</b> Questions go to Anthropic's API with your own key, from this browser, along with the records in view (${context().count} now). The demo's data is fictional; a real project's isn't, so think before using a real key on real data. Nothing Claude drafts is added unless you press Add.</p>
-      <details class="panel" ${c.key ? "" : "open"}><summary><b>Your key and model</b> <span class="mut small">${c.key ? `key ending ${esc(c.key.slice(-4))}${c.model ? ` · ${esc(c.model)}` : ""}` : "not set"}</span></summary>
+  const draw = keep => {
+    const c = cfg(), out0 = host.querySelector(".cl-out"), saved = keep && out0 ? out0.innerHTML : null, ready = !!(c.key && c.model);
+    const pending = st.cards.filter(x => !x.done && !x.dropped);
+    host.innerHTML = header + `<p class="labnote"><b>Experimental.</b> Questions go to Anthropic's API with your own key, from this browser, with the records in view (${context().count} now). The demo's data is fictional; a real project's isn't, so think before using a real key on real data. Claude can change records: ${c.auto ? "<b>changes apply as soon as Claude makes them</b>, and each can be undone" : "each change waits for you to apply it"}.</p>
+      <details class="panel" ${ready ? "" : "open"}><summary><b>Your key and model</b> <span class="mut small">${c.key ? `key ending ${esc(c.key.slice(-4))}` : "no key yet"}${c.model ? ` · ${esc((c.models || []).find(m => m.id === c.model)?.name || c.model)}` : ""}</span></summary>
         <form class="cform" data-cfg><label class="wide"><span>Anthropic API key</span><input name="key" type="password" autocomplete="off" value="${esc(c.key || "")}" placeholder="sk-ant-…"></label>
-          <label><span>Model</span><select name="model">${c.models ? c.models.map(m => `<option value="${esc(m.id)}"${m.id === c.model ? " selected" : ""}>${esc(m.name)}</option>`).join("") : `<option value="">Load the list first</option>`}</select></label>
+          <label><span>Model ${c.models ? `<small class="mut">(${c.models.length} on your key, newest first)</small>` : ""}</span><input name="model" list="cl-models" value="${esc(c.model || "")}" placeholder="${c.key ? "loads when you save" : "add your key first"}"><datalist id="cl-models">${(c.models || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</datalist></label>
           <label class="opt"><input type="checkbox" name="remember"${c.remember ? " checked" : ""}> Remember on this browser (otherwise until the tab closes)</label>
-          <p class="row wide"><button class="btn main">Save and load the models</button><button class="btn" type="button" data-forget>Forget the key</button></p></form>
-        <p class="small mut">Get a key at console.anthropic.com. It's kept in this browser only and sent only to Anthropic. The model list comes from your key's account, newest first.</p></details>
-      <section class="panel"><div class="row cl-quick">${QUICK.map(([l], i) => `<button class="btn" data-q="${i}"${st.busy || !c.model ? " disabled" : ""}>${esc(l)}</button>`).join("")}</div>
-        <div class="cl-out" aria-live="polite">${keep ? saved : st.history.filter(m => typeof m.content === "string").map(m => `<div class="cl-msg cl-you">${esc(m.content)}</div>`).join("")}</div>
-        <form class="cl-ask" data-ask><textarea name="q" rows="2" placeholder="${c.model ? "Ask about the records in view…" : "Set your key and model first"}"${st.busy || !c.model ? " disabled" : ""}></textarea><button class="btn main"${st.busy || !c.model ? " disabled" : ""}>${st.busy ? "Thinking…" : "Ask"}</button></form></section>
-      ${st.proposals.length ? `<section class="panel"><h2>Drafted for you</h2>${st.proposals.map((p, i) => `<div class="cl-card"><b>${esc(appById[p.app].name)}:</b> ${esc(p.fields.title || p.fields.name || p.fields.summary || "")}<dl>${Object.entries(p.fields).filter(([k]) => k !== "title").map(([k, v]) => `<dt>${esc(k)}</dt><dd>${/^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : esc(String(v))}</dd>`).join("")}</dl>${p.why ? `<p class="small mut">${esc(p.why)}</p>` : ""}<p class="row">${p.added ? `<a class="pill good" href="#/${esc(p.app)}/${esc(p.added)}">Added as ${esc(p.added)}</a>` : `<button class="btn main" data-add="${i}">Add</button><button class="btn" data-drop="${i}">Not this one</button>`}</p></div>`).join("")}</section>` : ""}`;
-    const out = host.querySelector(".cl-out"); out.scrollTop = out.scrollHeight;
+          <label class="opt"><input type="checkbox" name="auto"${c.auto ? " checked" : ""}> Let Claude apply changes without asking (each can still be undone)</label>
+          <p class="row wide"><button class="btn main">Save</button>${c.key ? `<button class="btn" type="button" data-reload>Load the models again</button><button class="btn" type="button" data-forget>Forget the key</button>` : ""}</p></form>
+        <p class="small mut">Get a key at console.anthropic.com, under API keys. It's kept in this browser and sent only to Anthropic. The models are listed from your key's account; the newest is picked for you, and you can type any other model's name.</p></details>
+      ${st.status ? `<p class="cl-status ${st.busy ? "" : "warn"}" role="status">${esc(st.status)}${st.busy ? ` <button class="btn small" data-stop>Stop</button>` : ""}</p>` : ""}
+      <section class="panel"><div class="row cl-quick">${QUICK.map(([l], i) => `<button class="btn" data-q="${i}"${st.busy || !ready ? " disabled" : ""}>${esc(l)}</button>`).join("")}</div>
+        <div class="cl-out" aria-live="polite">${saved ?? st.history.filter(m => typeof m.content === "string" || m.role === "assistant").map(m => m.role === "user" ? `<div class="cl-msg cl-you">${esc(LABELS.get(m.content) || m.content)}</div>` : (t => t ? `<div class="cl-msg cl-claude">${md(t)}</div>` : "")((m.content || []).filter(b => b.type === "text").map(b => b.text).join(""))).join("")}</div>
+        ${!ready ? `<p class="mut">${c.key ? "Save to load the models for your key." : "Add your API key above to start. Try: “Which RFIs are holding work this week?” or “Move action-03 to Friday and say why.”"}</p>` : ""}
+        <form class="cl-ask" data-ask><textarea name="q" rows="2" placeholder="Ask, or ask for a change: “close action-03”, “move the stair to start Monday”"${st.busy || !ready ? " disabled" : ""}></textarea><button class="btn main"${st.busy || !ready ? " disabled" : ""}>${st.busy ? "Working…" : "Ask"}</button></form>
+        <p class="row small mut cl-foot">${st.usage ? `Last answer: ${st.usage.input.toLocaleString("en-CA")} tokens in (${st.usage.cached.toLocaleString("en-CA")} from cache), ${st.usage.output.toLocaleString("en-CA")} out.` : ""}${st.history.length ? ` <button class="linkish" data-clear>Start a new conversation</button>` : ""}${st.undo.length ? ` <button class="linkish" data-undo>Undo the last change</button>` : ""}</p></section>
+      ${st.cards.length ? `<section class="panel"><h2>Changes ${pending.length ? `<small class="mut">${pending.length} waiting</small>` : ""}</h2>${pending.length > 1 ? `<p class="row"><button class="btn main" data-applyall>Apply all ${pending.length}</button></p>` : ""}
+        ${st.cards.map((k, i) => k.dropped ? "" : `<div class="cl-card${k.done ? " done" : ""}"><p><b>${k.kind === "add" ? `New ${esc(appById[k.app].name)}` : `${esc(k.id)}`}</b> ${k.kind === "update" ? esc(titleOf((index.get(k.id) || {}).r || {})) : esc(k.fields.title || k.fields.name || "")}</p>
+          <table class="cl-diff"><tbody>${Object.entries(k.fields).map(([f, v]) => `<tr><th>${esc(f)}</th>${k.kind === "update" ? `<td class="was">${fmt(k.before[f])}</td><td>→</td>` : ""}<td class="now">${fmt(v)}</td></tr>`).join("")}</tbody></table>
+          ${k.why ? `<p class="small mut">${esc(k.why)}</p>` : ""}${k.problems && k.problems.length ? `<p class="small warnline">${k.problems.map(esc).join("; ")}</p>` : ""}${k.error ? `<p class="small warnline">${esc(k.error)}</p>` : ""}
+          <p class="row">${k.done ? `<span class="pill good">Applied${k.kind === "add" ? ` as ${esc(k.id)}` : ""}</span> <a href="#/${esc(k.app)}/${esc(k.id)}">Open it</a>` : `<button class="btn main" data-apply="${i}">Apply</button><button class="btn" data-drop="${i}">Not this one</button>${k.undone ? ` <span class="pill warn">undone</span>` : ""}`}</p></div>`).join("")}</section>` : ""}`;
+    const o = host.querySelector(".cl-out"); if (o) o.scrollTop = o.scrollHeight;
   };
+  const fmt = v => v == null || v === "" ? `<span class="mut">empty</span>` : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : esc(String(v).length > 160 ? String(v).slice(0, 159) + "…" : v);
+  // a key saved before, with no model yet: load the list now, without being asked
+  const c0 = cfg(); if (c0.key && !c0.model && !st.busy) { st.status = "Loading the models for your key…"; loadModels(c0).then(n => { st.status = ""; toast(`${n} models available`); draw(); }).catch(e => { st.status = explain(e); draw(); }); }
   draw();
   host.onsubmit = async e => { e.preventDefault(); const f = e.target, fd = new FormData(f);
-    if (f.hasAttribute("data-cfg")) { const n = { ...cfg(), key: String(fd.get("key") || "").trim(), model: fd.get("model") || cfg().model, remember: !!fd.get("remember") }; saveCfg(n, n.remember);
-      try { const cl = await client(), models = []; for await (const m of cl.models.list()) models.push({ id: m.id, name: m.display_name || m.id }); n.models = models; if (!models.some(m => m.id === n.model)) n.model = models[0] && models[0].id; saveCfg(n, n.remember); toast(`${models.length} models available`); }
-      catch (er) { toast(er.status === 401 ? "That key wasn't accepted" : "Couldn't load the models: " + (er.message || er)); }
+    if (f.hasAttribute("data-cfg")) { const was = cfg(), key = String(fd.get("key") || "").trim(), typed = String(fd.get("model") || "").trim();
+      if (key && !/^sk-ant-/.test(key)) { st.status = "That doesn't look like an Anthropic API key: they start sk-ant-."; return draw(); }
+      const n = { ...was, key, remember: !!fd.get("remember"), auto: !!fd.get("auto"), model: typed || was.model, typed: !!typed && !(was.models || []).some(m => m.id === typed) };
+      if (key !== was.key) { n.models = null; if (!typed || typed === was.model) n.model = ""; }
+      saveCfg(n); if (!key) { st.status = ""; return draw(); }
+      st.status = "Checking the key and loading its models…"; draw();
+      try { const k = await loadModels(n); st.status = ""; toast(`Ready: ${k} models on your key`); } catch (er) { st.status = explain(er) + (n.model || er.status === 401 ? "" : " You can also type a model's name in Model and save."); }
       return draw(); }
-    if (f.hasAttribute("data-ask")) { const q = String(fd.get("q") || "").trim(); if (!q || st.busy) return; const out = host.querySelector(".cl-out"); out.insertAdjacentHTML("beforeend", `<div class="cl-msg cl-you">${esc(q)}</div>`); await ask(q, out, k => draw(k)); } };
+    if (f.hasAttribute("data-ask")) { const q = String(fd.get("q") || "").trim(); if (!q || st.busy) return; await ask(q, host, draw); } };
   host.onclick = async e => { const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.q != null && !st.busy) { const [l, q] = QUICK[+t.dataset.q], out = host.querySelector(".cl-out"); out.insertAdjacentHTML("beforeend", `<div class="cl-msg cl-you">${esc(l)}</div>`); await ask(q, out, k => draw(k)); }
-    if (t.hasAttribute("data-forget")) { saveCfg({}, false); try { sessionStorage.removeItem(KEY); } catch (er) {} toast("Key forgotten"); draw(); }
-    if (t.dataset.add != null) { const p = st.proposals[+t.dataset.add]; p.added = addProposal(p); toast(`Added ${p.added}`); draw(true); }
-    if (t.dataset.drop != null) { st.proposals.splice(+t.dataset.drop, 1); draw(true); } };
+    if (t.dataset.q != null && !st.busy) { const [l, q] = QUICK[+t.dataset.q]; LABELS.set(q, l); return ask(q, host, draw); }
+    if (t.hasAttribute("data-stop")) { if (st.stream) st.stream.abort(); return; }
+    if (t.hasAttribute("data-reload")) { const c = cfg(); st.status = "Loading the models…"; draw(); try { const k = await loadModels(c); st.status = ""; toast(`${k} models`); } catch (er) { st.status = explain(er); } return draw(); }
+    if (t.hasAttribute("data-forget")) { saveCfg({}); try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (er) {} st.status = ""; toast("Key forgotten"); return draw(); }
+    if (t.hasAttribute("data-clear")) { st.history = []; st.usage = null; return draw(); }
+    if (t.hasAttribute("data-undo")) { const id = undoLast(); if (id) toast(`Undone: ${id}`); return draw(true); }
+    if (t.dataset.apply != null) { const k = st.cards[+t.dataset.apply]; applyCard(k); toast(k.error ? k.error : k.kind === "add" ? `Added ${k.id}` : `Changed ${k.id}`); return draw(true); }
+    if (t.hasAttribute("data-applyall")) { let n = 0; for (const k of st.cards) if (!k.done && !k.dropped) { applyCard(k); n++; } toast(`Applied ${n} changes`); return draw(true); }
+    if (t.dataset.drop != null) { st.cards[+t.dataset.drop].dropped = true; return draw(true); } };
 }
