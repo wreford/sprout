@@ -43,7 +43,7 @@ if (mode !== "original") {
 // (SproutSQL is loaded first, as a program using it would be, so the test's own log sink is the one set last)
 if (mode === "through") src = `const __Q = require(${JSON.stringify(path.join(HERE, "sproutsql.js"))}), __db = __Q.open(":memory:");\n` + src.replace(/const val = src => [^\n]*/, `
 const val = src => { __db.write("t.sp", "result : " + src); __db.build("t.sp"); const r = __db.row("t.sp", "result"); __kinds[r.kind] = (__kinds[r.kind] || 0) + 1;
-  if (r.kind === "error") throw new Error(JSON.parse(r.error).message); return r.kind === "code" ? r.value : S.format(__Q.decode(r, {})); };`);
+  if (r.kind === "error") throw new Error(JSON.parse(r.error).message); return r.kind === "code" ? r.value : S.format(__db.decode(r)); };`);
 
 const seen = {}, last = [];
 global.__results = {}; global.__stopped = []; global.__kinds = {};
