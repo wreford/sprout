@@ -1837,7 +1837,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const sv = await srcPage.evaluate(async () => ({ lines: document.querySelectorAll("#code .l").length, imports: document.querySelectorAll("#code a.imp").length, kinds: [...new Set([...document.querySelectorAll("#code span[class^=t-]")].map(s => s.className))].length, summary: !!document.querySelector(".summary"), outline: document.querySelectorAll("#outline option").length }));
   await srcPage.goto(BASE + "../source/#2026experiments/giga/DECISIONS.md"); await srcPage.waitForSelector(".mdpage h3", { timeout: 20000 }); sv.decisions = await srcPage.evaluate(() => document.querySelectorAll(".toc li").length);
   await srcPage.goto(BASE + "../source/#search:" + encodeURIComponent("export function inputFor")); await srcPage.waitForFunction(() => /lines? in/.test((document.querySelector("#gs") || {}).innerText || ""), null, { timeout: 60000 });
-  sv.found = await srcPage.evaluate(() => [...document.querySelectorAll("#res h3 a")].map(a => a.textContent).join()); await srcPage.close();
+  sv.found = await srcPage.evaluate(() => [...document.querySelectorAll("#res h3 a")].map(a => a.textContent).join());
+  // organized and whole: three sections, CORE in its groups, every text file the repository tracks in the list, every
+  // box of the architecture diagram a file that's listed, and a file over 1 MB shown only when asked
+  await srcPage.goto(BASE + "../source/#architecture"); await srcPage.waitForSelector(".arch svg a", { timeout: 20000 });
+  Object.assign(sv, await srcPage.evaluate(async () => { const j = await (await fetch("files.json")).json(), paths = new Set(j.files.map(f => f[0]));
+    const boxes = [...document.querySelectorAll(".arch svg a")].map(a => a.getAttribute("href").slice(1));
+    return { sections: [...document.querySelectorAll("#tree details.sec > summary")].map(x => x.textContent).join("|"), coreGroups: [...document.querySelectorAll("#tree details.pt")][0].querySelectorAll("details.grp").length,
+      boxes: boxes.length, missing: boxes.filter(b => !paths.has(b)), arrows: document.querySelectorAll(".arch .ar").length, words: document.querySelectorAll(".archwords li").length, n: j.files.length }; }));
+  await srcPage.goto(BASE + "../source/#offline/xtrud.js"); await srcPage.waitForSelector("#showbig", { timeout: 20000 }); await srcPage.click("#showbig"); await srcPage.waitForSelector("#code .l", { timeout: 30000 }); sv.big = true;
+  const trackedCode = require("child_process").execFileSync("git", ["ls-files"], { cwd: require("path").join(__dirname, ".."), encoding: "utf8" }).split("\n").filter(p => /\.(js|cjs|mjs|css|html|sp|md)$/.test(p) && !/^sprout3\/Sprout3-for-/.test(p) && p !== "source/files.json");
+  const listedSrc = new Set(require("../source/files.json").files.map(f => f[0])); sv.unlisted = trackedCode.filter(p => !listedSrc.has(p));
+  await srcPage.close();
+  ok(sv.sections === "TaskIAP|The website|Experiments and games" && sv.coreGroups >= 5 && sv.boxes >= 15 && !sv.missing.length && sv.arrows >= 12 && sv.words === sv.arrows && sv.big && !sv.unlisted.length, `the source viewer is organized and whole: ${sv.sections}; CORE in ${sv.coreGroups} groups; ${sv.n} files, every tracked code file listed${sv.unlisted.length ? " except " + sv.unlisted.slice(0, 3) : ""}; the diagram's ${sv.boxes} boxes are all listed files${sv.missing.length ? " except " + sv.missing : ""}, with ${sv.arrows} arrows said in words; a 1.8 MB file opens when asked`);
   ok(listCheck.status === 0 && sv.lines > 100 && sv.imports >= 4 && sv.kinds >= 4 && sv.summary && sv.outline > 10 && sv.decisions > 10 && /workspace\/forecast\.js/.test(sv.found), `the source viewer: ${(listCheck.stdout || "").trim()}; forecast.js opens at line 20 with ${sv.lines} lines and ${sv.imports} imports as links; search finds inputFor in ${sv.found}`);
   // CORE reaching Xtrůd (what Ask Claude uses): a named number in the site offices changed through the bridge rebuilds
   // the model and says which requirement moved; undone, the draft is back as it was

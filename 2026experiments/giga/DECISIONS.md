@@ -337,6 +337,14 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** The owner's direction: minutes should be freeform. People write minutes the way the meeting talks; the structure comes after. A record is still one click away, and a person decides which lines become one, so a half-typed line never becomes an action.
 
+## 40. The source viewer shows every text file, organized, with the architecture drawn (01DEC2026)
+
+**Decided.** /source/ lists every text file git tracks, in three sections: TaskIAP (each part grouped by what its files do: CORE's shell, records, engines, assistant, pages and experiments; Xtrůd's editor, model, cost and time, files, planning room, tests), the website, and the experiments and games, a folder each. Other people's libraries are listed and marked as theirs. A file over 1 MB opens only when asked, and search covers TaskIAP unless the whole site is chosen. The overview opens on a diagram of the architecture: lanes for what you see, the records, the engines, what sits under them and the checks, each box a file, each arrow what passes, and the same said in words. Left out, and counted: pictures, sound, fonts, 3D models, and two large Markdown reference documents.
+
+**Alternatives.** Keep the program-only list in folder order. A diagram drawn once as an image. Generated groups from the import graph.
+
+**Why.** The owner's direction: better organized, all the source, and a diagram of the architecture. Groups by role read the way the code is meant to be understood (decision 1's engines talking through records shows as a lane); an image would go stale and couldn't link to the files, and an import graph of fifty files is a hairball, not an architecture.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

@@ -1,37 +1,92 @@
-// The source viewer's list (source/files.json): every file of the program as published, by part, with its size and
-// line count, so /source/ can show how the program is written. Run it after adding or removing a file:
-//   node tools/source/build.mjs
-// Left out, and said so in the list: other people's libraries (vendor/), generated stress models; skipped silently: installed packages, the offline copy (made by
-// tools/offline from these same files) and very large reference documents.
-import { readdirSync, statSync, readFileSync, writeFileSync } from "node:fs";
-import { join, relative, extname } from "node:path";
+// The source viewer's list (source/files.json): every text file in the repository, organized the way the site is: the
+// TaskIAP program (each part grouped by what its files do), the website around it, and the experiments and games.
+// Run it after adding or removing a file:
+//   node tools/source/build.mjs          (the suite runs it with --check, which changes nothing)
+// It lists what git tracks (and new files not yet added), so installed packages never appear. Every text file is in
+// the list, other people's libraries included and marked as theirs; only pictures, sound, fonts and 3D models (which
+// aren't code) and very large reference documents are left out, and the list says how many.
+import { readFileSync, writeFileSync, statSync, existsSync } from "node:fs";
+import { join, extname, basename } from "node:path";
+import { execFileSync } from "node:child_process";
 const ROOT = new URL("../../", import.meta.url).pathname;
-const PARTS = [
-  ["workspace", "CORE", "The project's records, linked: the apps, the event loop, TRACE, the procedures engine, FMC's forecast service and the assistants."],
-  ["parametricIDE", "Xtrůd and TaskIAP Interactive Planning", "The parametric model (written in Sprout), its drawings, estimate and schedule, the planning room, and the test suite for the whole site."],
-  ["pulse", "PULSE", "The field app: structured reports with their photo and location, and time by scope."],
-  ["sprout3", "Sprout", "The language the models and procedures are written in: the interpreter, its words and its examples."],
-  ["help", "The manual", "One help file a section, collected by the manual."],
-  ["tools", "Build tools", "The offline copy's builder, and this viewer's list."],
-  ["source", "This viewer", "The page you're reading the code in."],
-  ["2026experiments/giga", "Decisions", "Why the code is the way it is: the decisions log, kept next to the whitepaper, and the improvements list.", /\.md$/],
+const TEXT = new Set([".js", ".mjs", ".cjs", ".css", ".html", ".htm", ".md", ".sp", ".json", ".webmanifest", ".svg", ".txt", ".xml", ".py", ".sh", ".jtm", ".csv", ".yml", ".yaml", ".toml", ".glsl", ".frag", ".vert"]);
+const REF_MAX = 1000 * 1024;   // a Markdown reference document bigger than this is left out (said so); big code is listed, shown on request
+
+// one group: a name, what it's for, and which files (names in the part's folder, or a test on the path inside it)
+const g = (name, about, test) => ({ name, about, test: Array.isArray(test) ? (p => test.includes(p)) : test });
+const SECTIONS = [
+  { name: "TaskIAP", about: "The program: CORE, Xtrůd, PULSE, the planning room and Sprout, the language they're written in.", parts: [
+    { dirs: ["workspace"], name: "CORE", about: "The project's records, linked: the apps, the event loop, TRACE, the procedures engine, FMC's forecast service and the assistant.", groups: [
+      g("The shell", "The page, the menu and router, the apps as configuration, Home.", ["index.html", "main.js", "ws.css", "apps.js", "views.js"]),
+      g("Records", "One set of records for every app, linked both ways, and what fills it.", ["core.js", "data.js", "schedule-store.js", "schedule.js", "library-data.js", "sop-docs.js", "importers.js", "importers.css"]),
+      g("Engines", "What runs underneath, talking only through records: the event loop, TRACE, procedures and the forecast.", ["loop.js", "trust.js", "sop-engine.js", "sop-run.js", "forecast.js", "fmc.js", "fmc-pool.js", "whatif.js"]),
+      g("The assistant", "One assistant layer: it proposes; a person applies.", ["ai.js", "claude.js", "changes.js", "xtrud-bridge.js"]),
+      g("Pages", "The apps that aren't plain registers.", ["fmc-view.js", "chase.js", "control.js", "control.css", "calendar.js", "reports.js", "atlas.js", "budget.js", "sops.js", "time.js", "planroom.js"]),
+      g("Experiments", "Marked experimental on the page.", p => true),
+    ] },
+    { dirs: ["parametricIDE"], name: "Xtrůd and the planning room", about: "The parametric model (written in Sprout), its drawings, estimate and schedule; TaskIAP Interactive Planning; and the test suite for the whole site.", groups: [
+      g("The editor and viewport", "The page, the code editor, the 3D view and walking through the model.", ["index.html", "app.js", "editor.js", "view.js", "walk.js", "custom.js", "icons.js", "screens.js", "pide.css", "styles.html", "layers.html", "icon.svg", "logo.svg"]),
+      g("The model", "Sprout to solids: the kernel, ready-made models, parts, rates and requirements.", ["cad.js", "models.js", "sprout-model.js", "parts-library.js", "rates.js", "requirements.js", "bim.js", "gis.js", "quickstart.js"]),
+      g("Cost and time", "The estimate, the schedule, who owns what, and FMC off the page's thread.", ["estimate.js", "estimate-import.js", "schedule.js", "gantt.js", "dates.js", "accountability.js", "fmc-worker.js"]),
+      g("Drawings and files", "Drawings, imports, the model as a folder, its save log, and files for other programs.", ["drawing.js", "imports.js", "outside.js", "folder.js", "zip.js", "usdz.js", "rename.js", "trace.js"]),
+      g("TaskIAP Interactive Planning", "Pull planning on a shared screen, each trade on a phone.", p => /^plan|^qr\.js$|^demo-site-offices\.js$/.test(p)),
+      g("Tests and performance", "Every change runs these before it's published.", p => /^(test|perf)\.cjs$|^perf\/|^stress\//.test(p)),
+      g("Notes", "", p => /\.md$/.test(p)),
+    ] },
+    { dirs: ["pulse"], name: "PULSE", about: "The field app: structured reports with their photo and location, and time by scope." },
+    { dirs: ["sprout3"], name: "Sprout", about: "The language the models and procedures are written in: the interpreter, its words, its tests and examples.", groups: [
+      g("The interpreter", "", ["sprout3.js", "parse.js", "words.js", "stdlib.js", "run3.js", "kernels.js", "registry.js", "libs.js", "net.js", "freeze.js", "eight.js"]),
+      g("Tests and benchmarks", "", p => /test|bench/.test(p) && !p.includes("/")),
+    ] },
+    { dirs: ["help"], name: "The manual", about: "One help file a section, collected by the manual." },
+    { dirs: ["2026experiments/giga"], name: "Decisions and the whitepaper", about: "Why the code is the way it is: GIGA, the whitepaper; the decisions log beside it; the improvements list." },
+  ] },
+  { name: "The website", about: "The pages around the program: the home page, the journal, the offline copy and this viewer.", parts: [
+    { dirs: ["", "xtrud", "assets", "icons"], name: "The site", about: "The home page, the journal's index pages and search, the service worker, shared styles and icons." },
+    { dirs: ["notes"], name: "The journal", about: "Every journal post, one page each." },
+    { dirs: ["offline"], name: "The offline copy", about: "Made by tools/offline from the same files, so the site works with no connection." },
+    { dirs: ["tools"], name: "Build tools", about: "The offline copy's builder, and this viewer's list." },
+    { dirs: ["source"], name: "This viewer", about: "The page you're reading the code in." },
+  ] },
+  { name: "Experiments and games", about: "Everything else on the site, a folder each: earlier experiments, calculators and games.", parts: [] },
 ];
-const CODE = new Set([".js", ".mjs", ".cjs", ".css", ".html", ".md", ".sp", ".json", ".webmanifest", ".svg", ".txt"]);
-const SKIP_DIR = new Set(["node_modules", "vendor", ".git", "stress"]), MAX = 1000 * 1024;
-const files = [], skipped = [];
-function walk(dir) {
-  for (const name of readdirSync(dir).sort()) {
-    const p = join(dir, name), rel = relative(ROOT, p), st = statSync(p);
-    if (st.isDirectory()) { if (SKIP_DIR.has(name)) { if (name === "vendor" || name === "stress") skipped.push({ path: rel + "/", why: name === "vendor" ? "other people's libraries" : "generated stress-test models" }); continue; } walk(p); continue; }   // (installed packages aren't in the repository at all: skipped without a mention)
-    if (!CODE.has(extname(name))) continue;
-    if (name === "files.json" && rel.startsWith("source/")) continue;
-    if (st.size > MAX) { const d = relative(ROOT, dir) + "/", s = skipped.find(x => x.path === d && x.big); if (s) { s.n++; s.why = `${s.n} large reference documents`; } else skipped.push({ path: d, why: "a large reference document", big: true, n: 1 }); continue; }
-    const text = readFileSync(p, "utf8"); files.push({ path: rel, bytes: st.size, lines: text.split("\n").length });
-  }
+
+const git = args => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 }).split("\0").filter(Boolean);
+const tracked = [...new Set([...git(["ls-files", "-z"]), ...git(["ls-files", "-z", "--others", "--exclude-standard"])])].filter(p => existsSync(join(ROOT, p))).sort();
+const isText = p => { const e = extname(p).toLowerCase(); if (TEXT.has(e)) return true; if (e && !/^\.[a-z]+rc$|^\.gitignore$/.test(basename(p))) return false;
+  const b = readFileSync(join(ROOT, p)); return b.length < REF_MAX && !b.subarray(0, 4096).includes(0); };   // no extension (LICENSE, CNAME): text if it has no NUL bytes
+
+// the parts each top-level folder not named above becomes: one an experiment (2026experiments: one a subfolder)
+const named = new Set(SECTIONS.flatMap(s => s.parts.flatMap(p => p.dirs)));
+const exp = SECTIONS[2], titleOf = dir => { for (const f of ["index.html", "README.md"]) { const p = join(ROOT, dir, f); if (existsSync(p)) { const t = readFileSync(p, "utf8"), m = /<title>([^<]*)<\/title>/i.exec(t) || /^#\s+(.+)$/m.exec(t); if (m) return m[1].trim().replace(/\s+/g, " ").slice(0, 120); } } return ""; };
+const tops = new Set(); for (const p of tracked) { const i = p.indexOf("/"); if (i > 0) tops.add(p.slice(0, i)); }
+for (const d of [...tops].sort()) { if (named.has(d)) continue; const t = titleOf(d); exp.parts.push({ dirs: [d], name: d + "/", about: t }); }
+
+// which part a path is in: the longest folder that holds it ("" holds only the files at the top)
+const parts = SECTIONS.flatMap(s => s.parts);
+const partOf = p => { let best = -1, len = -1; parts.forEach((pt, i) => pt.dirs.forEach(d => { const hit = d === "" ? !p.includes("/") : p.startsWith(d + "/"); if (hit && d.length > len) { best = i; len = d.length; } })); return best; };
+
+const files = [], left = { media: 0, refs: [] };
+for (const p of tracked) {
+  if (p === "source/files.json") continue;
+  if (!isText(p)) { left.media++; continue; }
+  const st = statSync(join(ROOT, p)), pi = partOf(p); if (pi < 0) continue;
+  if (/\.md$/.test(p) && st.size > REF_MAX) { left.refs.push(p.slice(0, p.lastIndexOf("/") + 1)); continue; }
+  const pt = parts[pi], d = pt.dirs.find(d => d === "" ? !p.includes("/") : p.startsWith(d + "/")), rel = d ? p.slice(d.length + 1) : p;
+  const lib = /(^|\/)(vendor|node_modules|third_party)\//.test(p);
+  let gi = -1; if (pt.groups && !lib) gi = pt.groups.findIndex(x => x.test(rel));
+  const lines = st.size > 4 * REF_MAX ? 0 : readFileSync(join(ROOT, p), "utf8").split("\n").length;
+  files.push([p, st.size, lines, pi, gi, lib ? 1 : 0]);
 }
-for (const [dir, , , only] of PARTS) { const n = files.length; walk(join(ROOT, dir)); if (only) { const keep = files.splice(n).filter(f => only.test(f.path)); files.push(...keep); } }
-const body = JSON.stringify({ parts: PARTS.map(([dir, name, about]) => ({ dir, name, about })), files, skipped: skipped.map(({ path, why }) => ({ path, why })) }, null, 0) + "\n";
+const refs = [...new Set(left.refs)].map(d => ({ path: d, why: `${left.refs.filter(x => x === d).length} large reference document${left.refs.filter(x => x === d).length === 1 ? "" : "s"} (Markdown, over 1 MB)` }));
+const out = {
+  sections: SECTIONS.map(s => ({ name: s.name, about: s.about, parts: s.parts.map(p => parts.indexOf(p)) })),
+  parts: parts.map(p => ({ dirs: p.dirs, name: p.name, about: p.about, groups: p.groups ? p.groups.map(x => ({ name: x.name, about: x.about })) : null })),
+  files,
+  skipped: [...refs, { path: "", why: `${left.media.toLocaleString("en-CA")} pictures, sounds, fonts, 3D models and other files that aren't text` }],
+};
+const body = JSON.stringify(out) + "\n";
 // --check: say whether the list on disk is current (the test suite runs this), and change nothing
 if (process.argv.includes("--check")) { let was = ""; try { was = readFileSync(join(ROOT, "source/files.json"), "utf8"); } catch (e) {} if (was !== body) { console.log("source/files.json is out of date: run node tools/source/build.mjs"); process.exit(1); } console.log("source/files.json is current"); process.exit(0); }
 writeFileSync(join(ROOT, "source/files.json"), body);
-console.log(`${files.length} files, ${files.reduce((t, f) => t + f.lines, 0).toLocaleString("en-CA")} lines; ${skipped.length} left out`);
+console.log(`${files.length} files, ${files.reduce((t, f) => t + f[2], 0).toLocaleString("en-CA")} lines, in ${parts.length} parts; ${left.media} not text`);

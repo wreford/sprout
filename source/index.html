@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Source code · TaskIAP</title>
-<meta name="description" content="Every file of TaskIAP's program as it's published: CORE, Xtrůd, PULSE, Sprout and the manual, with a search across all of it.">
+<meta name="description" content="Every text file of TaskIAP as it's published: CORE, Xtrůd, PULSE, Sprout, the website and the experiments, organized by what each part does, with an architecture diagram and search.">
 <meta name="theme-color" content="#2b2f36">
 <meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: the source code"><meta property="og:description" content="Every file of the program as published: CORE, Xtrůd, PULSE, Sprout and the manual, with search across all of it."><meta property="og:url" content="https://taskiap.com/source/">
 <link rel="icon" href="/icons/home-180.png">
@@ -17,7 +17,8 @@
 <div class="wrap">
   <aside id="side" aria-label="Files">
     <input id="filter" type="search" placeholder="Find a file" aria-label="Find a file" autocomplete="off">
-    <form id="grep" class="grep"><input name="q" type="search" placeholder="Search all the code" aria-label="Search all the code" autocomplete="off"><button class="btn small">Search</button></form>
+    <form id="grep" class="grep"><input name="q" type="search" placeholder="Search the code" aria-label="Search the code" autocomplete="off"><select name="scope" aria-label="Where to search"><option value="prog">TaskIAP</option><option value="all">Whole site</option></select><button class="btn small">Search</button></form>
+    <p class="small sidelinks"><a href="#">Overview</a> · <a href="#architecture">Architecture</a></p>
     <nav id="tree"></nav>
   </aside>
   <main id="main" tabindex="-1"><p class="mut">Loading the list of files…</p></main>
