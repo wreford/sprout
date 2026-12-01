@@ -4,7 +4,7 @@
 import * as D from "./data.js";
 import * as S from "../engine/store.js";
 import * as T from "../engine/time.js";
-import { APPS, appById, GROUPS, late, day, today } from "./apps.js";
+import { APPS, appById, GROUPS, late, day, today, termOf } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
 import { emit } from "../engine/loop.js";
 import { attach, dateOf } from "./complete.js";
@@ -462,7 +462,7 @@ export const noteLines = r => String(r.notes || "").split("\n").map((l, i) => { 
 export const personWord = p => { const f = p.split(/\s+/)[0].toLowerCase(); return people().filter(q => q.split(/\s+/)[0].toLowerCase() === f).length === 1 ? f : p.toLowerCase().replace(/[^a-z0-9]+/g, "-"); };
 export const personOf = w => { w = String(w || "").toLowerCase(); return people().filter(p => /^[A-Z][a-z]+ [A-Z]/.test(p)).find(p => personWord(p) === w || p.toLowerCase().replace(/[^a-z0-9]+/g, "-") === w) || null; };
 // what the minutes and the command line know, for completing and colouring them (complete.js)
-export const known = (mode = "notes") => ({ mode, today: D.TODAY, ids: () => [...index.keys()], people: () => people().filter(p => /^[A-Z][a-z]+ [A-Z]/.test(p)), person: personOf, wordOf: personWord, open: id => drawer(id),
+export const known = (mode = "notes") => ({ mode, today: D.TODAY, ids: () => [...index.keys()], people: () => people().filter(p => /^[A-Z][a-z]+ [A-Z]/.test(p)), person: personOf, wordOf: personWord, term: termOf, open: id => drawer(id),
   rec: id => { const x = index.get(id); if (!x) return null; const s = statusOf(appById[x.app], x.r); return { title: titleOf(x.r), status: s, open: !!s && !DONE.test(s) }; } });
 const notesHtml = r => { const made = new Set(r.made || []), lines = noteLines(r);
   return `<div class="mnotes"><label class="sr" for="mnotes-${esc(r.id)}">Notes</label><textarea id="mnotes-${esc(r.id)}" data-mnotes spellcheck="true" rows="${Math.min(18, Math.max(6, String(r.notes || "").split("\n").length + 2))}" placeholder="Write the minutes as they happen. Ids like rfi-002 link themselves. Start a line with Action:, Decision:, Risk:, RFI: or Issue: to make it a record (Action: Sam Okoro to issue the lift plan by fri). Tab takes a suggestion.">${esc(r.notes || "")}</textarea>

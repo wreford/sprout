@@ -6,7 +6,8 @@
 //                             selection and undo are the browser's own), a list to pick from, and an id's title on hover
 // k says what CORE knows: { mode: "notes" | "command", today, rec(id) → { title, status, open } | null, ids() → [id],
 // people() → [name], person(word) → name | null, and for the command line wordOf(name) → its word and words(prev) →
-// [[word, what]], the words that can follow prev (null: those that can start); open(id) opens a record }
+// [[word, what]], the words that can follow prev (null: those that can start), field(word, name) and fields(word) the
+// fields of the record or list a word names; term(word) a glossary entry by any of its names; open(id) opens a record }
 import { MON, dayOf, isoOf, weekday, fdate } from "../engine/time.js";
 
 const KW = ["Action", "Decision", "Risk", "RFI", "Issue"];
@@ -37,10 +38,15 @@ export function dateOf(line, today) {
 
 // ---------------------------------------------------------------- spans
 export function spans(text, k) {
-  const out = [], add = (from, to, type, id) => { if (to > from && !out.some(s => from < s.to && to > s.from)) out.push({ from, to, type, ...(id ? { id } : {}) }); };
+  const out = [], add = (from, to, type, id, hint) => { if (to > from && !out.some(s => from < s.to && to > s.from)) out.push({ from, to, type, ...(id ? { id } : {}), ...(hint ? { hint } : {}) }); };
   const each = (re, f) => { re.lastIndex = 0; for (let m; (m = re.exec(text));) { f(m); if (!m[0].length) re.lastIndex++; } };
   if (k.mode === "command") {
     if (/^\s*\?/.test(text)) { add(0, text.length, "ask"); return out; }
+    // fields given values (set, add, where): each value checked against its field's type as it's typed
+    const ctx = (/^\s*([\w-]+)/.exec(text) || [])[1];
+    each(/([A-Za-z][\w-]*)\s*:\s*("(?:[^"\\]|\\.)*"?|-?\d+(?:\.\d+)?|[A-Za-z][\w-]*)/g, m => { const f = k.field && k.field(ctx, m[1]); if (!f) return;
+      const v = m[2].replace(/^"|"$/g, ""), at = m.index + m[0].length - m[2].length, c = check(f, v, m[2][0] === '"', k);
+      add(at, at + m[2].length, c.ok ? c.type : "bad", null, c.hint); });
     each(/"(?:[^"\\]|\\.)*"?/g, m => { add(m.index, m.index + m[0].length, "str"); });
   } else each(/^[ \t]*(Action|Decision|Risk|RFI|Issue|Info)[ \t]*:/gim, m => add(m.index, m.index + m[0].length, "kw"));
   each(ID, m => { const id = m[0].replace(/\.+$/, ""); if (k.rec(id)) add(m.index, m.index + id.length, "id", id); else if (/-\d/.test(id) && !/^\d/.test(id)) add(m.index, m.index + id.length, "unknown", id); });
@@ -48,12 +54,25 @@ export function spans(text, k) {
   each(MONEY, m => add(m.index, m.index + m[0].length, "money")); each(QTY, m => add(m.index, m.index + m[0].length, "qty"));
   for (const p of k.people()) for (let i = text.indexOf(p); i >= 0; i = text.indexOf(p, i + 1)) add(i, i + p.length, "person");
   each(/@[A-Za-z][\w-]*/g, m => { if (k.person(m[0].slice(1))) add(m.index, m.index + m[0].length, "person"); });
+  // a term the glossary knows, by any of its names: its full form on hover
+  each(/\b[A-Za-z][\w-]*\b/g, m => { const t = k.term && (k.mode === "command" || /^[A-Z]{2,4}s?$/.test(m[0])) && k.term(m[0].replace(/(?<=[A-Z])s$/, "")); if (t) add(m.index, m.index + m[0].length, k.mode === "command" ? "word" : "term", null, `${t[0]}: ${t[1]}`); });
   if (k.mode === "command") {
     const known = new Set(k.words(null).map(([w]) => w));
     each(/[A-Za-z][\w-]*/g, m => { const w = m[0]; add(m.index, m.index + w.length, k.person(w) ? "person" : known.has(w) ? "word" : "plain"); });
     each(/-?\d+(?:\.\d+)?/g, m => add(m.index, m.index + m[0].length, "num")); each(/[[\]():,|]/g, m => add(m.index, m.index + 1, "op"));
   }
   return out.sort((a, b) => a.from - b.from);
+}
+
+// a value for a field, checked against the field's type: { ok, type, hint }
+function check(f, v, quoted, k) {
+  const say = (ok, type, hint) => ({ ok, type, hint: `${f.label || f.k}: ${hint}` });
+  if (f.type === "date") { const d = phraseDate(v, k.today); return d ? say(true, "date", fdate(d)) : say(false, "", `a date (19APR2027, fri, next mon, 3 weeks); ${v} isn't one`); }
+  if (/^(num|money|pct|pct1)$/.test(f.type)) return quoted || !Number.isFinite(+v) ? say(false, "", `a number, written without quotes`) : say(true, "num", "a number");
+  if (f.type === "person") { const p = quoted ? (k.people().includes(v) && v) : k.person(v); return p ? say(true, "person", p) : say(false, "", `a person CORE knows (sam, or "Sam Okoro")`); }
+  if (f.options && !f.options.includes(v)) return say(false, "", `one of ${f.options.join(", ")}`);
+  if (f.type === "ref" && !k.rec(v)) return say(false, "", `a record's id; ${v} isn't one`);
+  return say(true, quoted ? "str" : "plain", f.type || "text");
 }
 
 // ---------------------------------------------------------------- completions at the cursor
@@ -74,7 +93,10 @@ export function complete(text, at, k) {
     return word.includes("-") && /^[a-z]/.test(word) ? res(opensFirst(k, k.ids().filter(id => id.startsWith(word) && id !== word)).map(([id, r]) => ({ label: id, insert: id, detail: `${r.title} · ${r.status}` }))) : null;
   }
   // the command line: the words that can follow the one before, ids by prefix, people
-  if (quoted || !word || /^\d/.test(word)) return null;
+  if (quoted || /^\d/.test(word)) return null;
+  const br = /^\s*([\w-]+)\s+(?:[\w-]+\s+)?(?:set|add|where)\s+\[([^\]]*)$/.exec(before);
+  if (br && /(?:^|,)\s*[\w-]*$/.test(br[2]) && k.fields) return res(k.fields(br[1]).filter(f => f.k.startsWith(lc)).map(f => ({ label: f.k, insert: f.k + " : ", detail: `${f.label} · ${f.type || "text"}${f.now != null ? ` · now ${f.now}` : ""}` })));
+  if (!word) return null;
   const prev = (/([\w.-]+)\s+$/.exec(before.slice(0, from)) || [])[1] || null;
   const words = k.words(prev).filter(([w]) => w.startsWith(lc) && w !== lc).map(([w, d]) => ({ label: w, insert: w, detail: d }));
   const ids = prev && k.words(prev).length ? [] : opensFirst(k, k.ids().filter(id => id.startsWith(lc) && id !== lc)).map(([id, r]) => ({ label: id, insert: id, detail: `${r.title} · ${r.status}` }));
@@ -96,7 +118,7 @@ export function attach(el, k) {
   // the text again, coloured, with a mark where the caret is (the list opens under it)
   const paint = () => { const t = el.value, caret = el.selectionEnd ?? t.length; let h = "", i = 0;
     const put = (a, b) => { h += caret >= a && caret < b ? esc(t.slice(a, caret)) + `<span class="cx-caret"></span>` + esc(t.slice(caret, b)) : esc(t.slice(a, b)); };
-    for (const s of spans(t, k)) { put(i, s.from); h += `<span class="cx-t cx-${s.type}"${s.id ? ` data-id="${esc(s.id)}"` : ""}>`; put(s.from, s.to); h += `</span>`; i = s.to; }
+    for (const s of spans(t, k)) { put(i, s.from); h += `<span class="cx-t cx-${s.type}"${s.id ? ` data-id="${esc(s.id)}"` : ""}${s.hint ? ` data-hint="${esc(s.hint).replace(/"/g, "&quot;")}"` : ""}>`; put(s.from, s.to); h += `</span>`; i = s.to; }
     put(i, t.length); inner.innerHTML = h + (caret >= t.length ? `<span class="cx-caret"></span>` : "") + " "; scroll(); };
   const scroll = () => { inner.style.transform = `translate(${-el.scrollLeft}px,${-el.scrollTop}px)`; };
   const close = () => { got = null; list.hidden = true; el.setAttribute("aria-expanded", "false"); el.removeAttribute("aria-activedescendant"); };
@@ -122,9 +144,9 @@ export function attach(el, k) {
   list.addEventListener("pointerdown", e => e.preventDefault()); list.addEventListener("click", e => { const li = e.target.closest("[data-i]"); if (li) pick(+li.dataset.i); });
   // an id under the pointer (or a finger): its title and where it stands; the tip opens it
   let tipT = null;
-  const hover = (e, tap) => { const s = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.classList && x.classList.contains("cx-t") && x.dataset.id && hl.contains(x));
+  const hover = (e, tap) => {   const s = document.elementsFromPoint(e.clientX, e.clientY).find(x => x.classList && x.classList.contains("cx-t") && (x.dataset.id || x.dataset.hint) && hl.contains(x));
     if (!s) { if (!tap) tip.hidden = true; return; } const r = k.rec(s.dataset.id), b = s.getBoundingClientRect(), w = wrap.getBoundingClientRect();
-    tip.innerHTML = r ? `<b>${esc(s.dataset.id)}</b> ${esc(r.title)} <span class="pill ${r.open ? "warn" : "muted"}">${esc(r.status || "")}</span>${k.open ? ` <button type="button" class="linkish" data-open="${esc(s.dataset.id)}">Open</button>` : ""}` : `<b>${esc(s.dataset.id)}</b> isn't a record in CORE`;
+    tip.innerHTML = s.dataset.hint ? esc(s.dataset.hint) : r ? `<b>${esc(s.dataset.id)}</b> ${esc(r.title)} <span class="pill ${r.open ? "warn" : "muted"}">${esc(r.status || "")}</span>${k.open ? ` <button type="button" class="linkish" data-open="${esc(s.dataset.id)}">Open</button>` : ""}` : `<b>${esc(s.dataset.id)}</b> isn't a record in CORE`;
     tip.style.left = Math.max(0, Math.min(b.left - w.left, w.width - 300)) + "px"; tip.style.top = (b.bottom - w.top + 4) + "px"; tip.hidden = false; clearTimeout(tipT); if (tap) tipT = setTimeout(() => { tip.hidden = true; }, 5000); };
   el.addEventListener("mousemove", e => hover(e)); el.addEventListener("mouseleave", () => { tipT = setTimeout(() => { if (!tip.matches(":hover")) tip.hidden = true; }, 300); });
   tip.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b && k.open) k.open(b.dataset.open); });
