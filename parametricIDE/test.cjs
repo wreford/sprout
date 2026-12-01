@@ -1904,7 +1904,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // the command line's words come from the schema and the records: a record's fields complete with their types and
   // values, a value is checked against its field's type as it's typed, a glossary term finds its records by any name,
   // and the inspection words say where things come from
-  const tp = await page.evaluate(async () => { const W = "../workspace/", C = await import(W + "command.js"), X = await import(W + "complete.js"), c = await import(W + "core.js"), out = {};
+  const cmdWords = await page.evaluate(async () => { const W = "../workspace/", C = await import(W + "command.js"), X = await import(W + "complete.js"), c = await import(W + "core.js"), out = {};
     const K = C.K;
     const at = t => X.complete(t, t.length, K);
     out.fields = ((at("rfi-002 du") || { items: [] }).items[0] || {}).detail || ""; out.inBrackets = ((at("action-05 set [ow") || { items: [] }).items[0] || {}).insert || "";
@@ -1914,8 +1914,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.cwp = (await text("work-package")) === (await text("cwp")) && /construction-work-package/.test(await text("cwp"));
     out.listeners = /procedure-\d+/.test(await text("listeners changed")); out.source = /^1\. /.test(await text("source procedure-07")); out.why = /rfi-002 due is 21APR2027/.test(await text('why [rfi-002, "due"]'));
     out.help = C.vocab().length > C.VERBS.length && C.vocab().every(([, , e]) => e); return out; });
-  ok(/^date · 21APR2027/.test(tp.fields) && tp.inBrackets === "owner : " && tp.typed === "bad:\"blah\"|person:sam / date:\"fri\"" && /IWP: installation work package\|CWP: construction work package/.test(tp.term) && tp.cwp && tp.listeners && tp.source && tp.why && tp.help,
-    `the command line's words come from the records: rfi-002 du completes to due (${tp.fields}); a value is checked against its field's type as it's typed (${tp.typed}); CWP shows its full form and any of its names finds the same records; listeners, source and why answer ${JSON.stringify(tp)}`);
+  ok(/^date · 21APR2027/.test(cmdWords.fields) && cmdWords.inBrackets === "owner : " && cmdWords.typed === "bad:\"blah\"|person:sam / date:\"fri\"" && /IWP: installation work package\|CWP: construction work package/.test(cmdWords.term) && cmdWords.cwp && cmdWords.listeners && cmdWords.source && cmdWords.why && cmdWords.help,
+    `the command line's words come from the records: rfi-002 du completes to due (${cmdWords.fields}); a value is checked against its field's type as it's typed (${cmdWords.typed}); CWP shows its full form and any of its names finds the same records; listeners, source and why answer ${JSON.stringify(words)}`);
   // what a day of delay costs is worked out when nobody has given it: a project with no figure (here, the site offices
   // with theirs taken away) gets its time-related share of the budget over its working days, with the rule as its basis;
   // saving the form unchanged keeps it worked out; a figure typed in wins
