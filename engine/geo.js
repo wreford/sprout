@@ -46,17 +46,17 @@ export const GIS_SQL = `
 create virtual table if not exists elements_rt using rtree(rid, min_x, max_x, min_y, max_y, min_z, max_z, +model, +id);
 create virtual table if not exists reports_rt using rtree(rid, min_x, max_x, min_y, max_y, +model, +id);
 create table if not exists report_about(report text not null, model text not null, element text not null, how text, primary key(report, model, element)) without rowid;
-create view if not exists sites as select id model, data->>'project' project, data->>'latitude' latitude, data->>'longitude' longitude, coalesce(data->>'turn', 0) turn, data->'storeys' storeys, data anchor from main.records where kind = 'model-sites';
+create view if not exists sites as select id model, data->>'project' project, data->>'latitude' latitude, data->>'longitude' longitude, coalesce(data->>'turn', 0) turn, data->'storeys' storeys, data anchor from records where kind = 'model-sites';
 create view if not exists elements as select data->>'model' model, data->>'element' id, data->>'part' part, data->>'ifc' ifc, data->>'uniformat' uniformat, data->>'storey' storey, data->>'package' package, data->>'tag' tag,
-  data->'box'->>0 min_x, data->'box'->>1 max_x, data->'box'->>2 min_y, data->'box'->>3 max_y, data->'box'->>4 min_z, data->'box'->>5 max_z from main.records where kind = 'model-elements';
+  data->'box'->>0 min_x, data->'box'->>1 max_x, data->'box'->>2 min_y, data->'box'->>3 max_y, data->'box'->>4 min_z, data->'box'->>5 max_z from records where kind = 'model-elements';
 create view if not exists field_reports as select id, data->>'type' type, data->>'title' title, data->>'project' project, data->>'at' at, data->>'level' level, data->>'location' location,
   coalesce(data->>'$.fix.latitude', data->>'$.photo.latitude') latitude, coalesce(data->>'$.fix.longitude', data->>'$.photo.longitude') longitude,
   case when data->>'$.fix.latitude' is not null then coalesce(data->>'$.fix.accuracy', 10) when data->>'$.photo.latitude' is not null then coalesce(data->>'$.photo.accuracy', 10) end accuracy,
-  case when data->>'$.fix.latitude' is not null then 'gps' when data->>'$.photo.latitude' is not null then 'photo' end position, data->>'$.photo.name' photo, data from main.records where kind = 'field-reports';
-create view if not exists report_where as select r.id report, s.model, site_x(r.latitude, r.longitude, s.anchor) x, site_y(r.latitude, r.longitude, s.anchor) y, r.accuracy from main.field_reports r join main.sites s on s.project = r.project where r.latitude is not null;
-create view if not exists near as select *, case when (report, model, element) in (select report, model, element from main.report_about) then 'confirmed' else 'maybe' end status from (
+  case when data->>'$.fix.latitude' is not null then 'gps' when data->>'$.photo.latitude' is not null then 'photo' end position, data->>'$.photo.name' photo, data from records where kind = 'field-reports';
+create view if not exists report_where as select r.id report, s.model, site_x(r.latitude, r.longitude, s.anchor) x, site_y(r.latitude, r.longitude, s.anchor) y, r.accuracy from field_reports r join sites s on s.project = r.project where r.latitude is not null;
+create view if not exists near as select *, case when (report, model, element) in (select report, model, element from report_about) then 'confirmed' else 'maybe' end status from (
   select t.id report, t.model, e.id element, box_metres((t.min_x + t.max_x) / 2, (t.min_y + t.max_y) / 2, e.min_x, e.max_x, e.min_y, e.max_y) metres, (t.max_x - t.min_x) / 2 accuracy
-  from main.reports_rt t join main.elements_rt e on e.model = t.model and e.max_x >= t.min_x and e.min_x <= t.max_x and e.max_y >= t.min_y and e.min_y <= t.max_y) where metres <= accuracy;
+  from reports_rt t join elements_rt e on e.model = t.model and e.max_x >= t.min_x and e.min_x <= t.max_x and e.max_y >= t.min_y and e.min_y <= t.max_y) where metres <= accuracy;
 -- a record written again is taken out first (so its derived rows go, by the triggers below), then put back in
 create trigger if not exists derived_again before insert on records when new.kind in ('model-elements', 'field-reports', 'model-sites') and exists (select 1 from records where kind = new.kind and id = new.id)
   begin delete from records where kind = new.kind and id = new.id; end;
