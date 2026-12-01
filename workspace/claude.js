@@ -122,8 +122,52 @@ function md(s) {
   if (list) out.push(`<ul>${list.join("")}</ul>`); return out.join("");
 }
 
+
+// ---- the browser's own model: Chrome's built-in one (and Edge's, where it's switched on), through the Prompt API.
+// It runs on this device, so nothing is sent anywhere and no key is needed; it's small, so it gets a short summary of
+// the records in view rather than all of them, and it answers in one piece (as JSON: the answer and any changes).
+const LM = () => (typeof self !== "undefined" && (self.LanguageModel || (self.ai && self.ai.languageModel))) || null;
+export async function localAvailability() { const L = LM(); if (!L) return "missing";
+  try { if (L.availability) return await L.availability({ expectedOutputs: [{ type: "text", languages: ["en"] }] }); const c = await L.capabilities(); return c.available === "readily" ? "available" : c.available === "after-download" ? "downloadable" : "unavailable"; }
+  catch (e) { return "unavailable"; } }
+const LOCAL_SAY = { missing: "This browser has no built-in model. Chrome has one on desktop (Windows, macOS, Linux): use a recent Chrome, and if it still says this, turn on chrome://flags/#prompt-api-for-gemini-nano and restart. Edge has one in its Canary and Dev builds.",
+  unavailable: "This browser has a built-in model, but it can't run here: it needs a computer with enough memory and storage (about 22 GB free), and it isn't offered on phones.",
+  downloadable: "The browser's model isn't on this computer yet. Get it once (a few gigabytes, from the browser's maker); after that it works offline.", downloading: "The browser is downloading its model…", available: "The browser's own model is ready. Questions stay on this computer." };
+function localContext() {
+  const lines = []; for (const { r } of index.values()) { if (!r || !r.id || !inProject(r)) continue; const a = appOf(r.id); if (!a || !a.fields) continue;
+    lines.push([r.id, titleOf(r).slice(0, 70), r.status || r.stage || "", r.owner || "", r.due || r.finish || ""].filter(Boolean).join(" | ")); if (lines.length >= 90) break; }
+  return lines.join("\n");
+}
+const LOCAL_SCHEMA = { type: "object", properties: { answer: { type: "string" }, changes: { type: "array", items: { type: "object", properties: { id: { type: "string" }, field: { type: "string" }, value: { type: "string" }, why: { type: "string" } }, required: ["id", "field", "value"] } } }, required: ["answer", "changes"] };
+let localSession = null;
+async function localSessionFor(onProgress) {
+  if (localSession) return localSession; const L = LM(); if (!L) throw Object.assign(new Error(LOCAL_SAY.missing), { kind: "local" });
+  const system = `You help on a construction project in CORE (a demonstration with fictional data). Today is ${TODAY}. Be brief and plain; Canadian spelling; write dates as DDMMMYYYY. Cite record ids. Answer as JSON with "answer" (your reply) and "changes" (fields to change on existing records, only when the user asks for a change; dates as YYYY-MM-DD; otherwise an empty list).`;
+  const opts = { monitor(m) { m.addEventListener("downloadprogress", e => onProgress && onProgress(e.loaded)); }, expectedOutputs: [{ type: "text", languages: ["en"] }] };
+  localSession = L.availability ? await L.create({ ...opts, initialPrompts: [{ role: "system", content: system }] }) : await L.create({ ...opts, systemPrompt: system });
+  return localSession;
+}
+async function askLocal(text, host, draw) {
+  st.busy = true; st.status = "Thinking, on this computer…"; st.history.push({ role: "user", content: text }); draw();
+  const out = host.querySelector(".cl-out"), shown = document.createElement("div"); shown.className = "cl-msg cl-claude"; out.appendChild(shown);
+  try {
+    const s = await localSessionFor(p => { st.status = `Downloading the browser's model: ${Math.round(p * 100)}%`; draw(true); });
+    const prompt = `The records in view (id | title | status | owner | date):\n${localContext()}\n\nThe user asks: ${text}`;
+    let raw; try { raw = await s.prompt(prompt, { responseConstraint: LOCAL_SCHEMA }); } catch (e) { if (/constraint|schema/i.test(e.message || "")) raw = JSON.stringify({ answer: await s.prompt(prompt), changes: [] }); else throw e; }
+    let j; try { j = JSON.parse(raw); } catch (e) { j = { answer: raw, changes: [] }; }
+    const notes = [];
+    for (const ch of (j.changes || []).slice(0, 10)) { const r = runTool({ name: "propose_update", input: { id: ch.id, fields: { [ch.field]: ch.value }, why: ch.why || "" } });
+      if (r && r.card) { st.cards.push(r.card); if (cfg().auto) applyCard(r.card); } else if (r && r.error) notes.push(r.error); }
+    const waiting = st.cards.filter(k => !k.done && !k.dropped).length;
+    const said = String(j.answer || "") + (waiting && !cfg().auto ? `\n\n(${waiting} change${waiting === 1 ? " is" : "s are"} waiting for you below: nothing has changed yet.)` : "") + (notes.length ? `\n\n(Some changes couldn't be made: ${notes.join("; ")})` : "");
+    shown.innerHTML = md(said); st.history.push({ role: "assistant", content: [{ type: "text", text: said }] }); st.status = ""; st.usage = null;
+  } catch (e) { shown.remove(); st.history.pop(); localSession = null; st.status = e.kind ? e.message : /quota|too large|exceed/i.test(e.message || "") ? "That was too much for the browser's model. Pick one project at the top, or ask something shorter." : `The browser's model couldn't answer: ${e.message || e}`; }
+  st.busy = false; draw(true);
+}
+
 const LABELS = new Map();   // a quick question shows as its button, not as the whole instruction behind it
 async function ask(text, host, draw) {
+  if (cfg().engine === "local") return askLocal(text, host, draw);
   let cl; try { cl = await client(); } catch (e) { st.status = explain(e); return draw(); }
   const c = cfg(); if (!c.model) { st.status = "Pick a model first (Your key and model, above)."; return draw(); }
   st.busy = true; st.status = "Thinking…"; st.history.push({ role: "user", content: text }); draw();
@@ -172,12 +216,14 @@ async function loadModels(c) {
 
 export function claudeApp(host, header) {
   const draw = keep => {
-    const c = cfg(), out0 = host.querySelector(".cl-out"), saved = keep && out0 ? out0.innerHTML : null, ready = !!(c.key && c.model);
+    const c = cfg(), out0 = host.querySelector(".cl-out"), saved = keep && out0 ? out0.innerHTML : null, local = c.engine === "local", ready = local ? /^(available|downloadable)$/.test(st.localAvail || "") : !!(c.key && c.model);
     const pending = st.cards.filter(x => !x.done && !x.dropped);
-    host.innerHTML = header + `<p class="labnote"><b>Experimental.</b> Questions go to Anthropic's API with your own key, from this browser, with the records in view (${context().count} now). The demo's data is fictional; a real project's isn't, so think before using a real key on real data. Claude can change records: ${c.auto ? "<b>changes apply as soon as Claude makes them</b>, and each can be undone" : "each change waits for you to apply it"}.</p>
-      <details class="panel" ${ready ? "" : "open"}><summary><b>Your key and model</b> <span class="mut small">${c.key ? `key ending ${esc(c.key.slice(-4))}` : "no key yet"}${c.model ? ` · ${esc((c.models || []).find(m => m.id === c.model)?.name || c.model)}` : ""}</span></summary>
-        <form class="cform" data-cfg><label class="wide"><span>Anthropic API key</span><input name="key" type="password" autocomplete="off" value="${esc(c.key || "")}" placeholder="sk-ant-…"></label>
-          <label><span>Model ${c.models ? `<small class="mut">(${c.models.length} on your key, newest first)</small>` : ""}</span><input name="model" list="cl-models" value="${esc(c.model || "")}" placeholder="${c.key ? "loads when you save" : "add your key first"}"><datalist id="cl-models">${(c.models || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</datalist></label>
+    host.innerHTML = header + `<p class="labnote"><b>Experimental.</b> ${local ? `Questions go to this browser's own model, on this computer, with a short summary of the records in view: nothing leaves the device.` : `Questions go to Anthropic's API with your own key, from this browser, with the records in view (${context().count} now). The demo's data is fictional; a real project's isn't, so think before using a real key on real data.`} ${local ? "The model" : "Claude"} can change records: ${c.auto ? "<b>changes apply as soon as Claude makes them</b>, and each can be undone" : "each change waits for you to apply it"}.</p>
+      <details class="panel" ${ready && !(local && st.localAvail !== "available") ? "" : "open"}><summary><b>Your key and model</b> <span class="mut small">${local ? "this browser's own model" : c.key ? `key ending ${esc(c.key.slice(-4))}` : "no key yet"}${c.model ? ` · ${esc((c.models || []).find(m => m.id === c.model)?.name || c.model)}` : ""}</span></summary>
+        <form class="cform" data-cfg><fieldset class="wide cl-engine"><legend>Which model answers</legend><label class="opt"><input type="radio" name="engine" value="claude"${local ? "" : " checked"}> Claude, with your Anthropic API key</label><label class="opt"><input type="radio" name="engine" value="local"${local ? " checked" : ""}> This browser's own model, on this computer (nothing is sent; smaller, simpler answers)</label></fieldset>
+          ${local ? `<p class="wide cl-local ${st.localAvail === "available" ? "good" : ""}">${esc(LOCAL_SAY[st.localAvail] || "Checking what this browser has…")}${st.localAvail === "downloadable" ? ` <button class="btn small" type="button" data-getlocal>Get the model</button>` : ""}</p>` : ""}
+          <label class="wide"${local ? " hidden" : ""}><span>Anthropic API key</span><input name="key" type="password" autocomplete="off" value="${esc(c.key || "")}" placeholder="sk-ant-…"></label>
+          <label${local ? " hidden" : ""}><span>Model ${c.models ? `<small class="mut">(${c.models.length} on your key, newest first)</small>` : ""}</span><input name="model" list="cl-models" value="${esc(c.model || "")}" placeholder="${c.key ? "loads when you save" : "add your key first"}"><datalist id="cl-models">${(c.models || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</datalist></label>
           <label class="opt"><input type="checkbox" name="remember"${c.remember ? " checked" : ""}> Remember on this browser (otherwise until the tab closes)</label>
           <label class="opt"><input type="checkbox" name="auto"${c.auto ? " checked" : ""}> Let Claude apply changes without asking (each can still be undone)</label>
           <p class="row wide"><button class="btn main">Save</button>${c.key ? `<button class="btn" type="button" data-reload>Load the models again</button><button class="btn" type="button" data-forget>Forget the key</button>` : ""}</p></form>
@@ -185,7 +231,7 @@ export function claudeApp(host, header) {
       ${st.status ? `<p class="cl-status ${st.busy ? "" : "warn"}" role="status">${esc(st.status)}${st.busy ? ` <button class="btn small" data-stop>Stop</button>` : ""}</p>` : ""}
       <section class="panel"><div class="row cl-quick">${QUICK.map(([l], i) => `<button class="btn" data-q="${i}"${st.busy || !ready ? " disabled" : ""}>${esc(l)}</button>`).join("")}</div>
         <div class="cl-out" aria-live="polite">${saved ?? st.history.filter(m => typeof m.content === "string" || m.role === "assistant").map(m => m.role === "user" ? `<div class="cl-msg cl-you">${esc(LABELS.get(m.content) || m.content)}</div>` : (t => t ? `<div class="cl-msg cl-claude">${md(t)}</div>` : "")((m.content || []).filter(b => b.type === "text").map(b => b.text).join(""))).join("")}</div>
-        ${!ready ? `<p class="mut">${c.key ? "Save to load the models for your key." : "Add your API key above to start. Try: “Which RFIs are holding work this week?” or “Move action-03 to Friday and say why.”"}</p>` : ""}
+        ${!ready ? `<p class="mut">${local ? "Get the browser's model above, or switch to Claude." : c.key ? "Save to load the models for your key." : "Add your API key above to start, or use this browser's own model. Try: “Which RFIs are holding work this week?” or “Move action-03 to Friday and say why.”"}</p>` : ""}
         <form class="cl-ask" data-ask><textarea name="q" rows="2" placeholder="Ask, or ask for a change: “close action-03”, “move the stair to start Monday”"${st.busy || !ready ? " disabled" : ""}></textarea><button class="btn main"${st.busy || !ready ? " disabled" : ""}>${st.busy ? "Working…" : "Ask"}</button></form>
         <p class="row small mut cl-foot">${st.usage ? `Last answer: ${st.usage.input.toLocaleString("en-CA")} tokens in (${st.usage.cached.toLocaleString("en-CA")} from cache), ${st.usage.output.toLocaleString("en-CA")} out.` : ""}${st.history.length ? ` <button class="linkish" data-clear>Start a new conversation</button>` : ""}${st.undo.length ? ` <button class="linkish" data-undo>Undo the last change</button>` : ""}</p></section>
       ${st.cards.length ? `<section class="panel"><h2>Changes ${pending.length ? `<small class="mut">${pending.length} waiting</small>` : ""}</h2>${pending.length > 1 ? `<p class="row"><button class="btn main" data-applyall>Apply all ${pending.length}</button></p>` : ""}
@@ -197,12 +243,14 @@ export function claudeApp(host, header) {
   };
   const fmt = v => v == null || v === "" ? `<span class="mut">empty</span>` : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : esc(String(v).length > 160 ? String(v).slice(0, 159) + "…" : v);
   // a key saved before, with no model yet: load the list now, without being asked
-  const c0 = cfg(); if (c0.key && !c0.model && !st.busy) { st.status = "Loading the models for your key…"; loadModels(c0).then(n => { st.status = ""; toast(`${n} models available`); draw(); }).catch(e => { st.status = explain(e); draw(); }); }
+  const c0 = cfg(); if (c0.engine === "local" && !st.localAvail) localAvailability().then(a => { st.localAvail = a; draw(); });
+  if (c0.engine !== "local" && c0.key && !c0.model && !st.busy) { st.status = "Loading the models for your key…"; loadModels(c0).then(n => { st.status = ""; toast(`${n} models available`); draw(); }).catch(e => { st.status = explain(e); draw(); }); }
   draw();
   host.onsubmit = async e => { e.preventDefault(); const f = e.target, fd = new FormData(f);
     if (f.hasAttribute("data-cfg")) { const was = cfg(), key = String(fd.get("key") || "").trim(), typed = String(fd.get("model") || "").trim();
+      if (fd.get("engine") === "local") { saveCfg({ ...was, engine: "local", remember: !!fd.get("remember"), auto: !!fd.get("auto") }); st.status = ""; st.localAvail = await localAvailability(); return draw(); }
       if (key && !/^sk-ant-/.test(key)) { st.status = "That doesn't look like an Anthropic API key: they start sk-ant-."; return draw(); }
-      const n = { ...was, key, remember: !!fd.get("remember"), auto: !!fd.get("auto"), model: typed || was.model, typed: !!typed && !(was.models || []).some(m => m.id === typed) };
+      const n = { ...was, engine: "claude", key, remember: !!fd.get("remember"), auto: !!fd.get("auto"), model: typed || was.model, typed: !!typed && !(was.models || []).some(m => m.id === typed) };
       if (key !== was.key) { n.models = null; if (!typed || typed === was.model) n.model = ""; }
       saveCfg(n); if (!key) { st.status = ""; return draw(); }
       st.status = "Checking the key and loading its models…"; draw();
@@ -211,6 +259,7 @@ export function claudeApp(host, header) {
     if (f.hasAttribute("data-ask")) { const q = String(fd.get("q") || "").trim(); if (!q || st.busy) return; await ask(q, host, draw); } };
   host.onclick = async e => { const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.q != null && !st.busy) { const [l, q] = QUICK[+t.dataset.q]; LABELS.set(q, l); return ask(q, host, draw); }
+    if (t.hasAttribute("data-getlocal")) { st.status = "Starting the download…"; st.localAvail = "downloading"; draw(); try { await localSessionFor(p => { st.status = `Downloading the browser's model: ${Math.round(p * 100)}%`; draw(); }); st.localAvail = "available"; st.status = ""; toast("The browser's model is ready"); } catch (er) { st.status = `The download didn't finish: ${er.message || er}`; st.localAvail = await localAvailability(); } return draw(); }
     if (t.hasAttribute("data-stop")) { if (st.stream) st.stream.abort(); return; }
     if (t.hasAttribute("data-reload")) { const c = cfg(); st.status = "Loading the models…"; draw(); try { const k = await loadModels(c); st.status = ""; toast(`${k} models`); } catch (er) { st.status = explain(er); } return draw(); }
     if (t.hasAttribute("data-forget")) { saveCfg({}); try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (er) {} st.status = ""; toast("Key forgotten"); return draw(); }

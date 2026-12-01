@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T04:29:01.918Z",
+ "built": "2026-12-01T04:31:15.745Z",
  "bundleHash": "9ba8858d95590c3d",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -945,7 +945,7 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 36885
+   "size": 37111
   },
   {
    "path": "workspace/atlas.js",
@@ -969,7 +969,7 @@
   },
   {
    "path": "workspace/claude.js",
-   "size": 26284
+   "size": 33740
   },
   {
    "path": "workspace/control.js",
@@ -1077,7 +1077,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 58672
+   "size": 58952
   }
  ],
  "offline": [
