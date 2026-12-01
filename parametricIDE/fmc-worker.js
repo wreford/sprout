@@ -3,12 +3,13 @@
 // run differs.
 import { forecast } from "./schedule.js";
 import { costSpread } from "./estimate.js";
-import { runRange } from "../workspace/fmc.js";
+import { runRange, priceGates } from "../workspace/fmc.js";
 
 // batch: CORE's continuous FMC (workspace/fmc.js): a range of runs of a compiled network. The network comes once per
 // job (key); later batches of the same job send only the range.
 let net = null;
 const JOBS = { forecast: ({ input, runs, seed, extra }) => forecast(input, runs, seed, extra), spread: ({ input, runs, seed }) => costSpread(input, runs, seed),
+  price: ({ net: C, comps, runs, n }) => priceGates(C, comps, runs, n),
   batch: ({ key, net: C, from, to }) => { if (C) net = { key, C }; if (!net || net.key !== key) throw new Error("the worker doesn't have that network"); return runRange(net.C, from, to); } };
 onmessage = ({ data }) => {
   const { id, kind } = data;

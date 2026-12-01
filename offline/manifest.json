@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T12:16:10.223Z",
+ "built": "2026-12-01T12:23:34.982Z",
  "bundleHash": "f2092273335b9b03",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -677,7 +677,7 @@
   },
   {
    "path": "parametricIDE/fmc-worker.js",
-   "size": 1416
+   "size": 1500
   },
   {
    "path": "parametricIDE/folder.js",
@@ -997,7 +997,7 @@
   },
   {
    "path": "workspace/chase.js",
-   "size": 9324
+   "size": 9331
   },
   {
    "path": "workspace/civil.js",
@@ -1021,7 +1021,7 @@
   },
   {
    "path": "workspace/fmc-pool.js",
-   "size": 3491
+   "size": 4236
   },
   {
    "path": "workspace/fmc-view.js",
@@ -1029,11 +1029,11 @@
   },
   {
    "path": "workspace/fmc.js",
-   "size": 18869
+   "size": 19205
   },
   {
    "path": "workspace/forecast.js",
-   "size": 18270
+   "size": 18255
   },
   {
    "path": "workspace/importers.js",

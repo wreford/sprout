@@ -149,13 +149,14 @@ function publish(pid, s, C, fp, done) {
 // forecast record (waiting), never ranked by person, company or discipline: costs belong to items.
 async function priceWaiting(pid, C0, input, fp, s, live) {
   const c = cellOf(pid), R = settings.waitRuns, C = { ...C0, trackGates: true }, comps = Object.entries(input.delay).filter(([, x]) => x.on).map(([id, x]) => ({ id, ...x }));
-  const base = F.runRange(C, 0, R), rates = F.delayRates(C.seed, comps, R), prev = new Map(((c.waiting || {}).items || []).map(x => [x.id, x])), items = [];
+  let priced; try { priced = await P.price(C0, comps, R, input.horizon, `${pid}:price:${fp}`); } catch (e) { if (e.cancelled || !live()) return; throw e; }
+  const prev = new Map(((c.waiting || {}).items || []).map(x => [x.id, x])), items = [];
   const succ = new Map(); for (const a of input.acts) for (const p of [...a.after, ...a.with]) (succ.get(p) || succ.set(p, []).get(p)).push(a.id);
   // the path from what it holds to the finish: from each step, the next activity that is most often critical
   const pathFrom = id => { const out = [id], seen = new Set(out); let at = id; for (let k = 0; k < 40; k++) { const nx = (succ.get(at) || []).filter(x => !seen.has(x)).sort((a, b) => ((s.atoms[b] || {}).critical || 0) - ((s.atoms[a] || {}).critical || 0))[0]; if (!nx) break; out.push(nx); seen.add(nx); at = nx; } return out; };
   for (let g = 0; g < C.gates.length; g++) {
-    if (!live()) return; await new Promise(r => setTimeout(r, 0)); if (!live()) return;
-    const id = C.gates[g], gate = input.gates.find(x => x.id === id), w = F.costOfWaiting(C, g, base, rates, input.horizon), a = input.answers.find(x => x.id === id) || {};
+    if (!live()) return;
+    const id = C.gates[g], gate = input.gates.find(x => x.id === id), w = priced[g], a = input.answers.find(x => x.id === id) || {};
     const clear = a.cost || a.hours * input.hourRate, week = w.status === "costing" ? w.perDay.p50 * input.horizon : 0, net = week - clear;
     const held = gate.holds.filter(h => s.atoms[h]), lead = held.sort((x, y) => (s.atoms[y].critical || 0) - (s.atoms[x].critical || 0))[0] || gate.holds[0];
     const verdict = w.status === "costing" ? (net > 0 ? "chase" : "not yet") : w.status;

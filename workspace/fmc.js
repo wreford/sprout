@@ -168,6 +168,8 @@ export function delayRates(seed, comps, runs) {
   for (const c of comps) { const a = hashId("delay:" + c.id); for (let r = 0; r < runs; r++) { const v = tri(+c.low, +c.likely, +c.high, u(seed, a, r, SLOT.share)); if (c.per === "calendar day") cal[r] += v; else wd[r] += v; } }
   return { wd, cal };
 }
+// every gate of a network priced in one go (what a worker is given): the shared base runs, then each gate
+export function priceGates(C, comps, runs, N) { const Ct = { ...C, trackGates: true }, base = runRange(Ct, 0, runs), rates = delayRates(C.seed, comps, runs); return C.gates.map((id, g) => costOfWaiting(Ct, g, base, rates, N)); }
 export const withGate = (C, g, w) => { const GW = Float64Array.from(C.GW); GW[g] = w; return { ...C, GW }; };
 const qOf = (arr, q) => { const s = Float64Array.from(arr).sort(); return s[Math.max(0, Math.min(s.length - 1, Math.floor(q * s.length)))]; };
 const costRun = (C, a, b, rates, r) => { const wds = a.finish[r] - b.finish[r], cal = dayOfWd(a.finish[r]) - dayOfWd(b.finish[r]); return wds * rates.wd[r] + cal * rates.cal[r]; };

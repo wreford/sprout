@@ -22,7 +22,7 @@ function row(it, w, pid) {
     <p class="small"><b>A forecast, not an invoice.</b> FMC worked the schedule out ${w.runs.toLocaleString("en-CA")} times with the same dice twice: ${esc(it.id)} cleared on its expected day (${FC.fd(it.expected)}), and cleared ${days(w.n)} later. The difference in the finish is its doing alone.</p>
     <ul class="small"><li>It holds: ${it.holds.map(h => rec(h) ? chip(h) : esc(h)).join(" ")}</li>
       <li>Path to the finish: ${it.path.map(h => esc((rec(h) || { r: { name: h } }).r.name || h)).join(" → ") || "—"}</li>
-      <li>Float before it moves the finish: ${isFinite(it.free.p50) ? `${it.free.p50} working days (P50; ${it.free.p10} to ${it.free.p90}, P10 to P90)` : "more than the schedule's length"}</li>
+      <li>Float before it moves the finish: ${Number.isFinite(it.free.p50) ? `${it.free.p50} working days (P50; ${it.free.p10} to ${it.free.p90}, P10 to P90)` : "more than the schedule's length"}</li>
       <li>The finish moves ${it.slipPerDay.p50.toFixed(2)} working days per day of waiting (P50; ${it.slipPerDay.p80.toFixed(2)} at P80)${it.verdict === "free" ? ` once its float is used up` : ""}</li>
       <li>A day of delay costs: ${w.components.map(c => `${esc(c.label)}, $${c.low.toLocaleString("en-CA")} to $${c.high.toLocaleString("en-CA")} (likely $${c.likely.toLocaleString("en-CA")}) a ${esc(c.per)}${c.basis ? `: ${esc(c.basis)}` : ""}`).join("; ")}${w.off.length ? `. Not counted: ${esc(w.off.join(", "))}` : ""}</li>
       ${it.due && it.due !== it.expected ? `<li>It was needed by ${FC.fd(it.due)}; still open, it clears today at the earliest.</li>` : ""}
