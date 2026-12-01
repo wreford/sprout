@@ -733,7 +733,7 @@ async function loadSpec(){
  for(const [f,kind] of [["spec.md","md"],["spec.html","html"]]){try{const r=await fetch(f+"?v="+V);if(!r.ok)continue;const t=await r.text();
    if(kind==="md"&&!/^\s*</.test(t))return md(t);const d=new DOMParser().parseFromString(t,"text/html");return d.body.innerHTML}catch(e){}}
  return"<p>The spec couldn't be loaded.</p>"}
-const SPEC_INTRO='<div class="intro"><b>Using this page.</b> Edit the code and the running program picks the change up; live values are kept unless you change their starting value in <code>start</code>. Pause, drag the bar at the bottom to go back up to ten seconds, edit, and play on from that moment. The ACE examples are the Atomic Constraint Engine written in Sprout. Sections 1 to 15 below describe the older Sprout 2.0 baseline; the design decisions at the end define Sprout 3. <a href="#" id="toDecisions">Jump to the design decisions</a></div><hr>';
+const SPEC_INTRO='<div class="intro"><b>Using this page.</b> Edit the code and the running program picks the change up; live values are kept unless you change their starting value in <code>start</code>. Pause, drag the bar at the bottom to go back up to ten seconds, edit, and play on from that moment. The ACE examples are the Atomic Constraint Engine written in Sprout. The spec opens with Sprout 3, the language this page runs; the numbered design decisions behind it follow, and the old Sprout 2.0 spec is kept at the end as history. <a href="#" id="toDecisions">Jump to the design decisions</a></div><hr>';
 // the history of Monte Carlo simulation (sprout3/notes), rendered like the spec
 let historyHTML=null;
 async function openHistory(){openModal("history","Monte Carlo history",'<div class="md"><p>Loading…</p></div>');

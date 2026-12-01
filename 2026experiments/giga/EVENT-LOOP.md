@@ -35,6 +35,13 @@ and CORE's engine it runs on SQLite. A detailed field note follows once it's bui
     CORE; the browser then stops running them.
 12. **Retention.** Events follow the same rule as versions: everything kept for a period, then thinned; never anything
     referenced by a decision, an approval or a signed TRACE entry.
-13. **Privacy.** Which storage a browser uses (SQLite, or localStorage where it can't, as in a private window) stays
+13. **Compiled wiring (decision 49).** Who listens to what, and what each handler raises, is compiled from Sprout when a
+    procedure is saved: cycles are refused then, the worst-case depth of every cascade is known, and handlers are checked
+    against the events they receive. The engine itself stays small and fixed; over time it moves from JavaScript to
+    WebAssembly with the rest of Sprout (decision 50).
+14. **Triggers only enqueue (decision 49).** Every committed change to a record adds its event to the queue by a SQLite
+    trigger, in the same transaction, so no change escapes the loop. Triggers otherwise only keep derived tables in step
+    and enforce append-only; never logic. Remote changes are tagged remote; replays and derived tables add no events.
+15. **Privacy.** Which storage a browser uses (SQLite, or localStorage where it can't, as in a private window) stays
     on that screen. It's never sent anywhere, and the sync server won't record it: storage failures are a known way
     to detect private browsing, and we don't add to it.
