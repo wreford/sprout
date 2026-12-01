@@ -62,7 +62,7 @@ export function planPanel(ps) {
       <div><small>Under way</small><b>${p.now.length} activit${p.now.length === 1 ? "y" : "ies"}</b><span>${p.lateStart.length ? `<span class="late">${p.lateStart.length} should have started</span>` : "none late to start"}</span></div>
       <div><small>Held up, next three weeks</small><b class="${p.held.length ? "late" : ""}">${p.held.length}</b><span>waiting on answers, approvals, materials…</span></div></div>
     ${gantt(p.acts.filter(a => dayOf(a.finish) >= today - 7 && dayOf(a.start) <= today + 35), { from: today - 7, to: today + 35, mini: true })}
-    ${p.held.length ? `<h3>Held up</h3><ul class="att">${p.held.slice(0, 5).map(a => `<li><a class="chip" href="#/schedule/${encodeURIComponent(a.id)}"><b>${esc(a.id)}</b><span>${esc(a.name)}</span></a><small>starts ${dshort(a.start)}; waiting on ${waitingOn(a.id).slice(0, 4).map(id => `<a href="#/${index.get(id).app}/${encodeURIComponent(id)}">${esc(id)}</a>`).join(", ")}${waitingOn(a.id).length > 4 ? "…" : ""}</small></li>`).join("")}</ul>` : ""}</section>`;
+    ${p.held.length ? `<h3>Held up</h3><ul class="att">${p.held.slice(0, 3).map(a => `<li><a class="chip" href="#/schedule/${encodeURIComponent(a.id)}"><b>${esc(a.id)}</b><span>${esc(a.name)}</span></a><small>starts ${dshort(a.start)}; waiting on ${waitingOn(a.id).slice(0, 4).map(id => `<a href="#/${index.get(id).app}/${encodeURIComponent(id)}">${esc(id)}</a>`).join(", ")}${waitingOn(a.id).length > 4 ? "…" : ""}</small></li>`).join("")}</ul>${p.held.length > 3 ? `<a class="more" href="#/schedule">${p.held.length - 3} more held up →</a>` : ""}` : ""}</section>`;
 }
 
 // the Gantt. Rows by project (grouped when there are several), bars from start to finish with the work done filled in,

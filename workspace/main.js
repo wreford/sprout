@@ -12,11 +12,18 @@ const badge = a => { if (!a.data || !db[a.data]) return 0; const rs = db[a.data]
   if (a.id === "requirements") return rs.filter(r => r.status === "Not met" && !/^need-/.test(r.id)).length;
   if (a.id === "risks") return rs.filter(r => r.status !== "Closed" && r.p * r.i >= 15).length;
   return rs.filter(r => late({ ...r, due: r[a.due || "due"] })).length; };
+// the menu, simple at first: the apps most days need; the rest wait under More apps (and Customize changes either)
+const DEFAULT_HIDDEN = ["metrics", "portfolio", "fleet", "modules", "standards", "factors", "assumptions", "decisions", "submittals", "inventory", "permits", "punch", "lessons", "sops", "orgs", "contacts", "pipeline", "interactions"];
+let navOpen = false;   // More apps stays open once opened, as the menu redraws
+const hiddenApps = () => new Set(prefs.hidden || DEFAULT_HIDDEN);
+const navLink = (a, cur) => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i aria-hidden="true">${a.icon}</i><span>${esc(a.name)}</span>${n ? `<b title="${n} need attention">${n}</b>` : ""}</a>`; };
 function nav() {
   const cur = (location.hash.split("/")[1] || "home");
-  const hidden = new Set(prefs.hidden || []);
-  $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g && (!hidden.has(a.id) || a.id === cur)); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i aria-hidden="true">${a.icon}</i><span>${esc(a.name)}</span>${n ? `<b title="${n} need attention">${n}</b>` : ""}</a>`; }).join("")}</div>` : ""; }).join("") +
+  const hidden = hiddenApps(), more = APPS.filter(a => hidden.has(a.id) && a.id !== cur);
+  $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g && (!hidden.has(a.id) || a.id === cur)); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("") +
+    (more.length ? `<details class="ng moreapps"${navOpen ? " open" : ""}><summary><h4>More apps <small>(${more.length})</small></h4></summary>${GROUPS.map(g => { const as = more.filter(a => a.group === g); return as.length ? `<div class="mg"><h5>${esc(g)}</h5>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("")}</details>` : "") +
     `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="../parametricIDE/#plan-compound" target="taskiap-plan"><i>▦</i><span>Planning room</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+  const mo = $("#nav .moreapps"); if (mo) mo.ontoggle = () => { navOpen = mo.open; };
   $("#sidescope").innerHTML = cur === "home" || cur === "model" || !modelInView() ? "" : scopeFigure();   // the scope stays in view; once is enough
 }
 function route() {
@@ -37,7 +44,7 @@ $("#search").onclick = palette;
 // ---------------------------------------------------------------- Customize: the menu, the look, where to start (this browser)
 const applyLook = () => { document.body.classList.toggle("compact", prefs.density === "compact"); };
 function customize() {
-  const hidden = new Set(prefs.hidden || []), theme = document.documentElement.dataset.theme || "auto", m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "Customize");
+  const hidden = hiddenApps(), theme = document.documentElement.dataset.theme || "auto", m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "Customize");
   m.innerHTML = `<form class="in custom"><h2>Customize</h2><p class="small mut">Kept in this browser. Each list's columns are chosen from the list itself (Columns).</p>
     <fieldset><legend>Look</legend>${["auto", "light", "dark"].map(t => `<label class="opt"><input type="radio" name="theme" value="${t}"${theme === t ? " checked" : ""}> ${t === "auto" ? "Like the computer" : t === "light" ? "Light" : "Dark"}</label>`).join("")}
       <span class="sep"></span>${[["comfortable", "Roomy"], ["compact", "Compact"]].map(([v, l]) => `<label class="opt"><input type="radio" name="density" value="${v}"${(prefs.density || "comfortable") === v ? " checked" : ""}> ${l}</label>`).join("")}</fieldset>
