@@ -5,7 +5,8 @@
 //   write(put, del)       put: [[kind, id, record, pos]], del: [[kind, id]]; in order; idle() resolves when all are kept
 //   await list(kind)      one kind's records as kept, or null
 //   query(sql, bind)      SQL over records(kind, id, data) and changes(n, at, kind, id, data)
-//   sql(sql, prelude)     the same, for people: read-only, after a prelude of temporary views; file() the database
+//   sql(sql, prelude)     the same, for people: read-only, after a prelude of temporary views; file() the database;
+//                         attach(bytes) a .sqlite file to read beside it
 //   clear()               forget everything kept (resetting the demo)
 const OLD = "taskiap.workspace.v1", CLEAR = "taskiap.store.clear";
 const chan = typeof BroadcastChannel === "function" ? new BroadcastChannel("taskiap.store") : null;
@@ -40,8 +41,10 @@ export const idle = () => last;
 export async function kept(k) { await new Promise(r => setTimeout(r)); await last; return list(k); }
 // one kind's records as kept (null when none are), without loading the rest
 export async function list(k) { await opened; const r = await run("query", { sql: "select data from records where kind=? order by pos", bind: [k] }); return r.length ? r.map(x => JSON.parse(x.data)) : null; }
-// people's SQL, read-only, after a prelude of temporary views (see store-worker.js); the database file, to save
-export async function sql(sql, prelude = "", pbind) { await opened; return run("sql", { sql, prelude, pbind }); }
+// people's SQL, read-only, after a prelude of temporary views, or a dry run of a write to one list (see store-worker.js);
+// a .sqlite file's bytes to attach read-only as file (null closes it); the database file, to save
+export async function sql(sql, prelude = "", pbind, dry) { await opened; return run("sql", { sql, prelude, pbind, dry }); }
+export async function attach(bytes) { await opened; return run("attach", { bytes }); }
 export async function file() { await opened; await last; return run("file"); }
 export async function query(sql, bind) { await opened; return run("query", { sql, bind }); }
 export async function clear() { await opened; localStorage.removeItem(OLD); await run("clear"); }

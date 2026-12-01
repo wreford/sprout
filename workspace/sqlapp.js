@@ -1,9 +1,11 @@
 // Experimental: CORE as a relational database, queried where its records are kept. CORE's records live in SQLite
 // (engine/store.js); here each list of them is a table, every link is a row in links, and a few views put the lists
 // side by side (records, linked, open_items, late_items). The tables and views are made for each query, over the
-// store itself, and dropped after it. SQL here only reads: a change goes through Changes waiting, so the event loop,
-// the procedures, the forecast and TRACE see it like any other.
-import { db, esc, fdate, toast, linksOf, index, drawer, APPS, persist } from "./core.js";
+// store itself, and dropped after it. SQL here never writes to the store: an UPDATE, INSERT or DELETE on a list runs
+// on a temporary copy of that list, and what it would do is proposed, so the change goes through Changes waiting and
+// the event loop, the procedures, the forecast and TRACE see it like any other. A .sqlite file can be opened beside
+// CORE, read-only, as file.
+import { db, esc, fdate, toast, linksOf, index, drawer, APPS, persist, titleOf } from "./core.js";
 import { TODAY } from "./data.js";
 import * as Store from "../engine/store.js";
 import * as AI from "./ai.js";
@@ -217,6 +219,15 @@ ORDER BY r.collection, r.id;` },
 const PAGE = 100;
 const S = { sql: EXAMPLES[0].sql, ex: 0, res: null, page: 0, sort: null, err: "", plan: null, ran: false };
 let P = null;   // the prelude and what it makes: { sql, bind, meta }
+// the .sqlite file open beside CORE ({ name, size, tables }). Up to 256 MB: the whole file is held in this tab's memory
+// and copied into SQLite's for each query, and past that a tab can run out
+let F = null; const MAX_MB = 256;
+async function openFile(host, root, f) {
+  if (f.size > MAX_MB * 1048576) { toast(`${f.name} is ${Math.round(f.size / 1048576)} MB. I open files up to ${MAX_MB} MB, since the whole file is held in this tab's memory.`); return; }
+  try { F = { name: f.name, size: f.size, tables: await Store.attach(new Uint8Array(await f.arrayBuffer())) }; toast(`${f.name} is open as file, read-only: ${F.tables.length} table${F.tables.length === 1 ? "" : "s"}`); }
+  catch (e) { F = null; toast(`${f.name} didn't open: ${e.message || e}`); }
+  if (root.isConnected) draw(host, root);
+}
 const today = sql => sql.replace(/[:$@]today\b/g, lit(TODAY));
 
 export async function sqlApp(host, header) {
@@ -237,11 +248,12 @@ function draw(host, root) {
   root.innerHTML = `
   <section class="panel sq-intro">
     <p><b>What this is.</b> CORE's records as a relational database: every list a table, every link a row in <code>links</code>, and views that put them side by side. It's the SQLite CORE keeps its records in, in this browser.</p>
-    <p class="mut small">SQL here reads the records as they are now, and only reads. To change records, select their <code>id</code> with the fields and their new values (named as the table names them), then propose them: they wait in Changes waiting for a person to apply.</p>
+    <p class="mut small">SQL here reads the records as they are now, and never writes to them itself. Write an <code>UPDATE</code>, <code>INSERT</code> or <code>DELETE</code> on a list (<code>actions</code>, <code>punch</code>…) and I work it out on a temporary copy, show each record before and after, and offer to propose the changes; a result with an <code>id</code> and new values for its fields can be proposed too. Either way they wait in Changes waiting for a person to apply. Open a .sqlite file to read its tables beside CORE's, as <code>file.</code> and the table's name.</p>
     ${Store.lasting ? "" : `<p class="mut small">This database is in memory in this tab, saved in this browser after each change but not lasting: ${esc(Store.why)}. Export .sqlite keeps a copy.</p>`}
   </section>
   <div class="tiles small sq-tiles">${[["Tables", m.tables.length], ["Views", m.views.length], ["Records", m.records.toLocaleString("en-CA")], ["Links", m.links.toLocaleString("en-CA")]].map(([a, b]) => `<div class="tile"><span>${a}</span><b>${b}</b></div>`).join("")}</div>
-  <div class="sq-bar"><button class="btn" data-sq="export" title="CORE's database file as kept: the records and the log of changes">Export .sqlite</button></div>
+  <div class="sq-bar"><button class="btn" data-sq="export" title="CORE's database file as kept: the records and the log of changes">Export .sqlite</button>
+    ${F ? `<span class="small">${esc(F.name)} is open as <code>file</code>, read-only (${Math.ceil(F.size / 1024)} KB)</span><button class="btn" data-sq="close">Close it</button>` : `<button class="btn" data-sq="open" title="A .sqlite or .db file on this device, up to ${MAX_MB} MB, to query beside CORE without changing either">Open a .sqlite file</button>`}<input type="file" accept=".sqlite,.sqlite3,.db,.db3" hidden></div>
   <div class="sq-grid">
     <div class="sq-mainc">
       <section class="panel sq-editor">
@@ -257,6 +269,7 @@ function draw(host, root) {
       <p class="small mut">Click a name to look at its first 50 rows. Ids in one table point at another by value (nothing is enforced): the arrows say where. Some column names are SQL words (<code>"on"</code>, <code>"to"</code>, <code>"from"</code>): put them in double quotes.</p>
       <h3>Tables</h3>${m.tables.map(t => schemaItem(t, "table")).join("")}
       <h3>Views</h3>${m.views.map(t => schemaItem(t, "view")).join("")}
+      ${F ? `<h3>${esc(F.name)}</h3>${F.tables.map(t => schemaItem({ ...t, name: "file." + (/^[A-Za-z_]\w*$/.test(t.name) ? t.name : q(t.name)) }, "table")).join("")}` : ""}
     </aside>
   </div>`;
   const ta = root.querySelector("textarea"), gut = root.querySelector(".sq-gutter");
@@ -268,7 +281,7 @@ function draw(host, root) {
   const load = sql => { S.sql = ta.value = sql; lines(); run(root, sql); };
   root.onclick = e => {
     const ex = e.target.closest("[data-ex]"); if (ex) { S.ex = +ex.dataset.ex; root.querySelectorAll(".sq-ex").forEach((b, j) => b.classList.toggle("on", j === S.ex)); load(EXAMPLES[S.ex].sql); ta.scrollIntoView({ block: "nearest" }); return; }
-    const t = e.target.closest("[data-table]"); if (t) { e.preventDefault(); load(`SELECT * FROM ${/^[a-z_][a-z0-9_.]*$/i.test(t.dataset.table) ? t.dataset.table : q(t.dataset.table)} LIMIT 50;`); return; }
+    const t = e.target.closest("[data-table]"); if (t) { e.preventDefault(); load(`SELECT * FROM ${t.dataset.table} LIMIT 50;`); return; }   // (names in the list are SQL-ready)
     const sort = e.target.closest("[data-sort]"); if (sort) { const i = +sort.dataset.sort; S.sort = S.sort && S.sort.i === i ? { i, dir: -S.sort.dir } : { i, dir: 1 }; S.page = 0; out(root); return; }
     const pg = e.target.closest("[data-page]"); if (pg) { S.page += +pg.dataset.page; out(root); return; }
     const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); drawer(o.dataset.open); return; }
@@ -280,7 +293,10 @@ function draw(host, root) {
     else if (act === "export") exportDb();
     else if (act === "csv") csv();
     else if (act === "propose") proposeAll();
+    else if (act === "open") root.querySelector("input[type=file]").click();
+    else if (act === "close") Store.attach(null).then(() => { F = null; draw(host, root); });
   };
+  root.querySelector("input[type=file]").onchange = e => e.target.files[0] && openFile(host, root, e.target.files[0]);
   out(root);
 }
 function schemaItem(t, kind) {
@@ -290,12 +306,18 @@ function schemaItem(t, kind) {
 }
 
 // ---------------------------------------------------------------- running a query, and its plan
-const say = e => { const m = String(e.message || e); return /readonly|query_only/i.test(m) ? "SQL here only reads. To change records, select their id with the fields and their new values, then propose them." : m; };
+const ONLY = "Writes go to a list's own table (UPDATE actions …, INSERT INTO rfis …, DELETE FROM punch …) and become proposals for a person to apply. The store (main.records, main.changes), links, the views and an opened file only read.";
+const say = e => { const m = String(e.message || e); return /readonly|query_only|not authorized/i.test(m) ? "That would write somewhere SQL only reads. " + ONLY : m; };
+// a write: UPDATE, INSERT or DELETE (after any comments), and the table it names
+const WRITE = /^(?:\s+|--[^\n]*|\/\*[\s\S]*?\*\/)*(?:update(?:\s+or\s+\w+)?|(?:insert(?:\s+or\s+\w+)?|replace)\s+into|delete\s+from)\s+("[^"]+"|[\w.]+)/i;
 async function run(root, sql) {
   S.err = ""; S.plan = null; S.page = 0; S.sort = null; S.sql = sql;
   if (!sql.trim()) { S.res = null; out(root); return; }
-  const t0 = performance.now();
-  try { const r = await Store.sql(today(sql), P.sql, P.bind); S.res = { cols: r.columns, rows: r.rows, ms: performance.now() - t0, none: !r.columns.length }; }
+  const t0 = performance.now(), w = WRITE.exec(sql), key = w && w[1].replace(/"/g, ""), list = w && P.meta.tables.find(t => t.name === key && t.app);
+  try { if (w && !list) throw new Error(`${key} only reads. ${ONLY}`); await Store.idle();   // (a change just applied is kept first)
+    // a write to a list runs on a temporary copy of it (a table, not a view): what it would do is proposed
+    const r = await (list ? Store.sql(today(sql), P.sql.replace(`CREATE TEMP VIEW ${q(key)} AS`, `CREATE TEMP TABLE ${q(key)} AS`), P.bind, q(key)) : Store.sql(today(sql), P.sql, P.bind));
+    S.res = { ...(list ? changes(key, r) : { cols: r.columns, rows: r.rows, none: !r.columns.length }), ms: performance.now() - t0 }; }
   catch (e) { S.err = say(e); S.res = null; }
   S.ran = true; out(root);
 }
@@ -325,12 +347,30 @@ function cell(v) {
 }
 // the changes a result proposes: rows with an id, and columns named as fields of that record's app whose values differ
 function proposals() {
-  const r = S.res, at = r && r.cols.indexOf("id"); if (!r || at < 0) return [];
+  const r = S.res, at = r && r.cols.indexOf("id"); if (r && r.cards) return r.cards; if (!r || at < 0) return [];
   const tool = AI.RECORD_TOOLS.find(t => t.name === "propose_update"), out = [];
   for (const row of r.rows) { const x = index.get(String(row[at])), app = x && APPS.find(a => a.data === x.data && a.fields); if (!app) continue;
     const fields = {}; r.cols.forEach((c, i) => { if (c !== "id" && app.fields.some(f => f.k === c) && String(row[i] ?? "") !== String(x.r[c] ?? "")) fields[c] = row[i] ?? ""; });
     if (Object.keys(fields).length) { const p = tool.run({ id: x.r.id, fields, why: "Proposed from a query in SQL." }); if (p.card) out.push(p.card); } }
   return out;
+}
+// what a write did to the temporary copy of a list (each row's rowid first; was: rowid and id before), as each
+// record before and after, and the proposals that would do it: changes, new records, deletions
+const norm = v => v == null ? "" : typeof v === "object" ? JSON.stringify(v) : typeof v === "boolean" ? String(+v) : String(v);
+function changes(key, r) {
+  const app = appFor(key), was = new Map(r.was), cols = r.columns.slice(1), why = "Proposed from a write in SQL.", rows = [], cards = [];
+  const fs = o => Object.entries(o).map(([k, v]) => `${k}: ${norm(v) || "empty"}`).join("; ");
+  for (const [n, ...row] of r.rows) {
+    const x = was.has(n) && index.get(String(was.get(n))), v = {}; was.delete(n);
+    cols.forEach((c, i) => { if (c !== "id" && app.fields.some(f => f.k === c) && (x ? norm(row[i]) !== norm(x.r[c]) : row[i] != null)) v[c] = row[i] ?? ""; });
+    if (!Object.keys(v).length) continue;
+    const p = AI.RECORD_TOOLS.find(t => t.name === (x ? "propose_update" : "propose_record")).run(x ? { id: x.r.id, fields: v, why } : { app: app.id, fields: v, why });
+    if (p.card) { cards.push(p.card); rows.push(x ? ["Change", x.r.id, fs(p.card.before), fs(p.card.fields)] : ["New", null, null, fs(p.card.fields)]); }
+  }
+  for (const id of was.values()) { const x = index.get(String(id)); if (!x) continue;
+    cards.push({ kind: "delete", target: { id: x.r.id, app: app.id }, title: `Delete ${x.r.id} ${titleOf(x.r)}`, fields: {}, before: { ...x.r }, why });
+    rows.push(["Delete", x.r.id, titleOf(x.r), "deleted"]); }
+  return { cols: ["change", "id", "before", "after"], rows, cards, list: key };
 }
 function proposeAll() { const cards = proposals(); for (const c of cards) AI.propose({ ...c, feature: "sql" }, { by: "person", label: "a query in SQL" }); toast(`${cards.length} change${cards.length === 1 ? "" : "s"} waiting in Changes waiting, for a person to apply`); }
 function out(root) {
@@ -341,6 +381,7 @@ function out(root) {
   if (r && !S.plan) {
     const rows = sorted(), from = S.page * PAGE, to = Math.min(rows.length, from + PAGE), n = proposals().length;
     h += `<div class="panel sq-res"><div class="sq-reshead"><h2>Result</h2><span class="mut small">${r.none ? "Done, no rows to show" : `${rows.length.toLocaleString("en-CA")} row${rows.length === 1 ? "" : "s"}`} · ${r.ms < 10 ? r.ms.toFixed(1) : Math.round(r.ms)} ms</span><span class="sp"></span>${n ? `<button class="btn small main" data-sq="propose">Propose ${n} change${n === 1 ? "" : "s"}</button>` : ""}${r.cols.length ? `<button class="btn small" data-sq="csv">Export CSV</button>` : ""}</div>`;
+    if (r.list) h += `<p class="small mut">What the write would do, worked out on a temporary copy of <code>${esc(r.list)}</code>: nothing has changed. ${n ? "Propose the changes and they wait in Changes waiting for a person to apply." : "It changes no record."}</p>`;
     if (r.cols.length) {
       h += rows.length ? `<div class="tablewrap sq-tw"><table class="reg sq-table"><thead><tr>${r.cols.map((c, i) => `<th><button data-sort="${i}" aria-label="Sort by ${esc(c)}">${esc(c)}${S.sort && S.sort.i === i ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}</tr></thead><tbody>${rows.slice(from, to).map(row => `<tr>${row.map(cell).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="emptybox">No rows.</div>`;
       if (rows.length > PAGE) h += `<div class="sq-pager"><button class="btn small" data-page="-1"${from === 0 ? " disabled" : ""}>Previous</button><span class="small mut">${(from + 1).toLocaleString("en-CA")}–${to.toLocaleString("en-CA")} of ${rows.length.toLocaleString("en-CA")}</span><button class="btn small" data-page="1"${to >= rows.length ? " disabled" : ""}>Next</button></div>`;

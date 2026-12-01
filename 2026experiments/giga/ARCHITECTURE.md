@@ -9,7 +9,7 @@ in the source viewer (/source/), which draws this same picture.
    app needs to be correct, and nothing it needs to look right.
    - **The store**: SQLite, in the browser's private file system (OPFS), the source of truth for every record, with a
      log of every write (`changes`) for sync, audit and undo; in memory where there's no OPFS. `engine/store.js`,
-     `engine/store-worker.js`. Decisions 41 and 51.
+     `engine/store-worker.js`. Decisions 41 and 52.
    - **The event loop**: something happened, who listens, why-chains, a depth limit, loop detection. (`engine/loop.js`)
    - **TRACE and permissions**: who did what, signed and chained; who may. (`engine/trust.js`)
    - **Time and the schedule's maths**: dates and working days (`engine/time.js`, the only copy); the critical path
