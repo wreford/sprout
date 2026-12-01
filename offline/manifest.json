@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T02:04:25.255Z",
- "bundleHash": "892158b40695cc0d",
+ "built": "2026-12-01T02:14:31.786Z",
+ "bundleHash": "b6f06fcd005cf265",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -941,7 +941,11 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 34579
+   "size": 36831
+  },
+  {
+   "path": "workspace/atlas.js",
+   "size": 9417
   },
   {
    "path": "workspace/budget.js",
@@ -960,12 +964,16 @@
    "size": 21277
   },
   {
+   "path": "workspace/claude.js",
+   "size": 12674
+  },
+  {
    "path": "workspace/core.js",
    "size": 55714
   },
   {
    "path": "workspace/data.js",
-   "size": 134577
+   "size": 135878
   },
   {
    "path": "workspace/index.html",
@@ -997,7 +1005,15 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 15732
+   "size": 16741
+  },
+  {
+   "path": "workspace/oauth.html",
+   "size": 839
+  },
+  {
+   "path": "workspace/oauth.js",
+   "size": 10332
   },
   {
    "path": "workspace/planroom.js",
@@ -1028,6 +1044,14 @@
    "size": 13140
   },
   {
+   "path": "workspace/sqlapp.js",
+   "size": 38373
+  },
+  {
+   "path": "workspace/time.js",
+   "size": 13029
+  },
+  {
    "path": "workspace/tools.js",
    "size": 4842
   },
@@ -1037,7 +1061,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 52563
+   "size": 57026
   }
  ],
  "offline": [

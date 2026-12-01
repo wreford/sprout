@@ -698,3 +698,15 @@ export const headcountMonths = ["2027-04", "2027-06", "2027-08", "2027-10", "202
 export { L };
 
 export { library } from "./library-data.js";
+
+// time against scope: who, on what (a work package or a general code), which day, how many hours. The demo's last week
+// on the site offices and Riverside Tower, so the timesheet opens with something in it.
+export const time = (() => {
+  const out = [], who = [["Marc Tremblay", ["installation-work-package-00.1.03", "general-supervision"]], ["Sam Okoro", ["installation-work-package-00.2.01", "installation-work-package-00.2.02", "general-safety"]],
+    ["Luc Gagnon", ["installation-work-package-00.2.04", "general-meetings"]], ["Jen Walsh", ["installation-work-package-00.3.01", "general-supervision"]]];
+  const days = ["2027-04-12", "2027-04-13", "2027-04-14", "2027-04-15", "2027-04-16"]; let n = 1;
+  for (const [p, scopes] of who) days.forEach((d, i) => { const a = scopes[i % scopes.length], b = scopes[(i + 1) % scopes.length];
+    out.push({ id: `time-${String(n++).padStart(3, "0")}`, project: "riverside-tower-site-offices", person: p, scope: a, date: d, hours: 6 + (i % 2) * 0.5, note: "", status: "Submitted" });
+    out.push({ id: `time-${String(n++).padStart(3, "0")}`, project: "riverside-tower-site-offices", person: p, scope: b, date: d, hours: i === 4 ? 1 : 2, note: i === 2 ? "Toolbox talk and the crane pre-lift meeting" : "", status: "Submitted" }); });
+  return out;
+})();

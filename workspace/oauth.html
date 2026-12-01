@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Signing in · TaskIAP workspace (demo)</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;background:#f3f4f6;color:#1c1f24}@media (prefers-color-scheme:dark){body{background:#16181d;color:#eef0f3}}</style>
+</head><body><p id="said">Finishing the sign-in…</p>
+<script type="module">
+// where the provider sends the browser back: finish the sign-in, then go back to the workspace's sign-in page
+import { finish } from "./oauth.js";
+const r = await finish();
+try { sessionStorage.setItem("taskiap.oauth.result", JSON.stringify(r)); } catch (e) {}
+location.replace("./#/oauth");
+</script></body></html>

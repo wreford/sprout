@@ -130,6 +130,18 @@ export const APPS = [
     columns: ["summary", "org", "kind", "on"], title: r => r.summary },
 ];
 // experimental tools: working, linked to the rest, and still being tried out
+APPS.splice(1, 0,
+  { id: "atlas", name: "Atlas: all the data", group: "Overview", icon: "▧", special: true, blurb: "Everything in the workspace, one level at a time: a map of tiles as big as their records and as pink as what needs attention. Click to go in; the trail goes back out." },
+  { id: "control", name: "Control centre", group: "Overview", icon: "▣", special: true, blurb: "War-room dashboards for the big screen: pick the widgets, arrange them, and put them on a 4K wall. They refresh themselves." });
+APPS.splice(APPS.findIndex(a => a.id === "actions"), 0,
+  { id: "time", name: "Time", group: "Delivery", icon: "◷", special: true, data: "time", blurb: "Hours by scope: say who you are once, tap the work you're on to start the clock, tap the next to switch. The week is a timesheet to check and submit.",
+    fields: [{ k: "person", label: "Person", type: "person" }, { k: "scope", label: "Scope", type: "ref" }, { k: "date", label: "Date", type: "date" }, { k: "hours", label: "Hours", type: "num" }, { k: "note", label: "Note", type: "long" }, { k: "status", label: "Status", type: "status" }], columns: ["person", "scope", "date", "hours", "status"], statuses: T({ good: "Submitted", muted: "Draft" }) },
+  { id: "import", name: "Import data", group: "Delivery", icon: "⇩", special: true, blurb: "Bring records in from a spreadsheet, a schedule, a calendar or another system: CSV, Excel, MS Project, P6, iCalendar, vCard, JSON, BCF and GeoJSON. Map the columns, check the preview, and undo if it's wrong." });
+APPS.push(
+  { id: "sql", name: "SQL (SQLite)", group: "Experimental", icon: "⛁", special: true, blurb: "The workspace as a relational database, in SQLite in this browser: a table for each kind of record and one for every link. Ask it anything in SQL." },
+  { id: "claude", name: "Ask Claude", group: "Experimental", icon: "✳", special: true, blurb: "Ask Claude about the records in view, or have it draft a report, an RFI or a risk for you to add. Your own Anthropic key, from this browser." },
+  { id: "oauth", name: "Sign in (OAuth)", group: "Experimental", icon: "⚿", special: true, blurb: "Sign in to another system from this page: OAuth 2.0 with PKCE, no server in between, tokens kept in this tab." },
+);
 APPS.push(
   { id: "lab", name: "The lab", group: "Experimental", icon: "⚗", special: true, blurb: "Forty experiments, from a unit converter to the portfolio drawn as a city. The whole site is an experiment; these more so." },
   { id: "library", name: "Component library", group: "Experimental", icon: "⬡", special: true, data: "library", blurb: "Components, and assemblies made of components and of other assemblies, as deep as the work goes: a door and cribbing make an office unit, office units and a stair make an office stack, the stack, the washroom block and the perimeter make the standard compound, two compounds make a campus. Cost, labour and the bill of materials roll up through every level, and any assembly builds in Xtrůd.",
