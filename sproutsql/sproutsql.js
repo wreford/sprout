@@ -310,9 +310,13 @@ class Store {
   value(path, name) { const r = this.row(path, name); return r ? decode(r, this.env) : undefined; }
   // why a value is what it is: it, everything it read (recursively), each with its line, its source and the step that last set it
   why(path, name) {
-    return this.all(`with recursive why(name, depth) as (select ?, 0 union select deps.reads, why.depth + 1 from deps join why on deps.reader = why.name where deps.file = ?)
-      select why.name, min(why.depth) as depth, f.line, f.src, f.kind, f.value, f.error, f.step, s.cause, s.who, s.at from why
-      left join fields f on f.file = ? and f.name = why.name left join steps s on s.id = f.step group by why.name order by depth, f.line`, name, path, path);
+    // (each value's latest version is looked up by its key, not through the views, and a long value is cut to its start)
+    return this.all(`with recursive why(name, depth) as (select ?2, 0 union select d.reads, why.depth + 1 from why join dep_versions d on d.file = ?1 and d.reader = why.name and d.reads != ''
+        and d.step = (select max(step) from dep_versions w where w.file = ?1 and w.reader = why.name)),
+      w as (select name, min(depth) as depth from why group by name)
+      select w.name, w.depth, f.line, f.src, f.kind, case when length(f.value) > 200 then substr(f.value, 1, 200) || '…' else f.value end as value, f.error, f.step, s.cause, s.who, s.at
+      from w left join field_versions f on f.file = ?1 and f.name = w.name and f.step = (select max(step) from field_versions x where x.file = ?1 and x.name = w.name)
+      left join steps s on s.id = f.step order by w.depth, f.line`, path, name);
   }
 
   // ---- procedures: a file whose steps : [...] are records, each with do : [| ...] (what it does, its effects carried
