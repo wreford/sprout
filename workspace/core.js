@@ -6,6 +6,7 @@ import * as S from "../engine/store.js";
 import * as T from "../engine/time.js";
 import { APPS, appById, GROUPS, late, day, today, termOf } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
+import { icon } from "./icons.js";
 import { emit } from "../engine/loop.js";
 import { attach, dateOf } from "./complete.js";
 import { me, record as traceRecord } from "../engine/trust.js";
@@ -130,7 +131,7 @@ export const columnsOf = app => { const tk = (app.fields.find(f => TITLES.includ
   return [tk, ...chosen.filter(k => k !== tk)].filter(Boolean); };
 
 // the ways to see a list, shown as tabs at the top of it
-const VIEW_ICON = { gantt: "▬", list: "☰", board: "▥", calendar: "☷" }, VIEW_NOTE = { gantt: "the plan in time", list: "every record", board: "cards by status", calendar: "by date" };
+const VIEW_ICON = { gantt: "schedule", list: "list", board: "board", calendar: "calendar" },VIEW_NOTE = { gantt: "the plan in time", list: "every record", board: "cards by status", calendar: "by date" };
 export function setView(appId, v) { (filters[appId] = filters[appId] || {}).view = v; }
 // ---------------------------------------------------------------- the register screen
 const filters = {};   // per app: { q, status, owner, kpi }
@@ -138,7 +139,7 @@ const filters = {};   // per app: { q, status, owner, kpi }
 const CODE_OF = { home: "views.js", metrics: "views.js", portfolio: "views.js", wbs: "views.js", model: "views.js", charts3d: "chart3d.js", calendar: "calendar.js", reports: "reports.js", budget: "budget.js", library: "library.js", lab: "lab.js", sops: "sops.js", atlas: "atlas.js", time: "time.js", control: "control.js", import: "importers.js", sql: "sqlapp.js", claude: "claude.js", oauth: "oauth.js", quantities: "civil.js", water: "civil.js", tools: "tools.js", forecast: "fmc-view.js", chase: "chase.js", proposals: "changes.js" };
 export function header(app, extra = "") {
   const code = app.id ? `<a class="pagecode x-only" href="../source/#workspace/${CODE_OF[app.id] || "core.js"}" target="source" title="How this page is written">Code</a>` : "";
-  return `<header class="apphead"><div><h1>${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a>${code}</p></div>${extra}</header>
+  return `<header class="apphead"><div><h1>${app.icon ? icon(app.icon) : ""}${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a>${code}</p></div>${extra}</header>
     <p class="demo" role="note"><b>Demonstration only.</b><span class="long"> Not production software: built to show how project information connects. All data is fictional.</span><span class="short"> Not production software; fictional data.</span></p>`;
 }
 // headline tiles are summaries: never green (GIGA ch. 6), whatever tone their caller asks for; red and amber stay
@@ -160,7 +161,7 @@ export function register(app, host, openId) {
   const picker = `<details class="colpick"${F.picking ? " open" : ""}><summary class="btn">Columns</summary><div class="pop">${app.fields.filter(f => f.type !== "links" && f.k !== tk).map(f => `<label><input type="checkbox" data-col="${esc(f.k)}"${cols.some(c => c.k === f.k) ? " checked" : ""}> ${esc(f.label)}</label>`).join("")}<button class="linkish" data-act="cols-reset">As it was</button></div></details>`;
   const views = [...(app.data === "activities" ? [["gantt", "Gantt"]] : []), ["list", "List"], ...(canBoard(app) ? [["board", "Board"]] : []), ...(DATES[app.data] ? [["calendar", "Calendar"]] : [])], want = F.view || (prefs.views || {})[app.id], view = views.some(v => v[0] === want) ? want : views[0][0];
   host.innerHTML = header(app, `<div class="headbtns">${app.data === "activities" ? `<button class="btn" data-planit="">Plan it with the crews</button>` : ""}<button class="btn" data-act="csv">Export CSV</button><button class="btn main" data-act="new">New</button></div>`) +
-    (views.length > 1 ? `<nav class="viewtabs" aria-label="Ways to see ${esc(app.name.toLowerCase())}">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}"><i aria-hidden="true">${VIEW_ICON[v]}</i>${l}<small>${VIEW_NOTE[v]}</small></button>`).join("")}</nav>` : "") +
+    (views.length > 1 ? `<nav class="viewtabs" aria-label="Ways to see ${esc(app.name.toLowerCase())}">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}"><i>${icon(VIEW_ICON[v])}</i>${l}<small>${VIEW_NOTE[v]}</small></button>`).join("")}</nav>` : "") +
     (kpis.length ? tiles(kpis.map((k, i) => [...k.slice(0, 3), null, (F.kpi === i ? "on " : "") + (k[4] || "")])) : "") +
     (app.heat ? heatmap(all) : "") +
     `<div class="toolbar"><input type="search" placeholder="Search ${esc(app.name.toLowerCase())}" value="${esc(F.q || "")}" data-f="q" aria-label="Search">
