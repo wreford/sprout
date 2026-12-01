@@ -1,7 +1,9 @@
 // SproutSQL: Sprout with SQLite as the one source of truth between steps (README.md says why, RESULTS.md what it costs).
 // A step (an edit, a build, a procedure step, a query) is one transaction: everything it changes is committed at its
 // end, or nothing is. Between steps nothing lives outside the database: a program's text is rows in files, every
-// top-level value a row in fields (with what it read, in deps), every change a row in log.
+// field of a file's cell a row in fields (with what it read, in deps), every change a row in log. Like Sprout 3's
+// cells, the store never changes anything in place: a step adds new versions, and files, fields, deps and runs are
+// views of the latest version of each (decision 13's parked idea: an older version is still there to read).
 //   const db = open("model.db", { env, who })   env: names every program sees (a vocabulary), not stored
 //   db.write("model.sp", text); db.build("model.sp"); db.value("model.sp", "rise"); db.why("model.sp", "rise")
 (function (root) {
@@ -14,15 +16,19 @@ let sink = m => console.log("sprout: " + m), heard = null;
 const coreSetLog = S.setLog; coreSetLog(m => { if (heard) heard.push(m); sink(m); }); S.setLog = f => { sink = f; };
 
 const SCHEMA = `
-create table if not exists files(path text primary key, text text not null, revision integer not null);
 create table if not exists steps(id integer primary key, cause text, who text, at text);
-create table if not exists fields(file text, name text, kind text, value, unit text, line integer, col integer, src text, src_hash text, fp text,
-  error text, notes text, step integer, primary key(file, name)) without rowid;
-create table if not exists deps(file text, reader text, reads text, primary key(file, reader, reads)) without rowid;
-create index if not exists deps_reads on deps(file, reads);
 create table if not exists log(id integer primary key, step integer, tbl text, key text, before, after, cause text, who text);
-create table if not exists versions(tbl text primary key, version integer not null);
-create table if not exists runs(id integer primary key, file text, at integer, status text);`;
+create index if not exists log_tbl on log(tbl);
+create table if not exists file_versions(path text, step integer, text text not null, revision integer not null, primary key(path, step)) without rowid;
+create view if not exists files as select * from file_versions v where step = (select max(step) from file_versions w where w.path = v.path);
+create table if not exists field_versions(file text, name text, step integer, kind text, value, unit text, line integer, col integer, src text,
+  src_hash text, fp text, error text, notes text, primary key(file, name, step)) without rowid;
+create view if not exists fields as select * from field_versions v where step = (select max(step) from field_versions w where w.file = v.file and w.name = v.name) and kind != 'removed';
+create table if not exists dep_versions(file text, reader text, step integer, reads text, primary key(file, reader, step, reads)) without rowid;
+create index if not exists dep_versions_reads on dep_versions(file, reads);
+create view if not exists deps as select file, reader, reads from dep_versions d where reads != '' and step = (select max(step) from dep_versions w where w.file = d.file and w.reader = d.reader);
+create table if not exists run_versions(id integer, step integer, file text, at integer, status text, primary key(id, step)) without rowid;
+create view if not exists runs as select * from run_versions v where step = (select max(step) from run_versions w where w.id = v.id);`;
 
 // ---- a 53-bit hash of text (cyrb53), as base-36 text: fingerprints need to be the same in Node and a browser, and quick
 function hash(text) {
@@ -49,23 +55,30 @@ function splitUnits(text) {
   for (const u of units) {
     while (u.lines.length > 1 && !codeOf(u.lines[u.lines.length - 1]).trim()) u.lines.pop();   // comments before the next one
     u.text = u.lines.join("\n");
-    const padded = "\n".repeat(u.line - 1) + u.text;
-    try {
-      const tokens = S.tokenize(padded);
-      u.key = JSON.stringify(tokens, (k, v) => k === "line" ? undefined : v);
-      u.words = wordsOf(tokens);
-      u.names = [];
-      u.unpacked = [];   // names a pattern gives ([a, b] : ...) aren't fields of the program: they are read through one each
-      for (const item of S.parse(padded)) if (item.type === "bind") { const ns = (item.pattern ? leaves(item.pattern) : [item.name]).filter(n => n[0] !== "["); u.names.push(...ns); if (item.pattern) u.unpacked.push(...ns); }
-    } catch (e) {
-      u.error = { message: S.errorText(e), line: e.line || u.line };
-      u.key = u.text; u.words = u.text.split(/[\s[\](),|:"]+/).filter(Boolean);
-      const m = /^([^\s[\](),|:"]+)\s*:/.exec(u.text); u.names = m ? [m[1]] : [];
-    }
-    u.strings = [];
-    try { for (const t of S.tokenize(u.text)) if (t.kind === "str") u.strings.push(t.value); else if (t.kind === "tmpl") u.strings.push(t.parts.filter(p => typeof p === "string").join(" ")); } catch (e) {}
+    const r = readUnit(u.text);
+    Object.assign(u, r, { error: r.error && { message: r.error.message, line: r.error.line - 1 + u.line } });
   }
   return units;
+}
+// what a unit's text says, wherever it stands in the file: kept by its text (like the compiler's own cache, a cache of
+// what code means, never of a value), so a build reads again only the units whose text changed
+const READ = new Map();
+function readUnit(text) {
+  let r = READ.get(text); if (r) return r;
+  r = { names: [], unpacked: [], strings: [] };   // unpacked: names a pattern gives ([a, b] : ...), read through one each
+  try {
+    const tokens = S.tokenize(text);
+    r.key = JSON.stringify(tokens, (k, v) => k === "line" ? undefined : v);
+    r.words = wordsOf(tokens);
+    for (const t of tokens) if (t.kind === "str") r.strings.push(t.value); else if (t.kind === "tmpl") r.strings.push(t.parts.filter(p => typeof p === "string").join(" "));
+    for (const item of S.parse(text)) if (item.type === "bind") { const ns = (item.pattern ? leaves(item.pattern) : [item.name]).filter(n => n[0] !== "["); r.names.push(...ns); if (item.pattern) r.unpacked.push(...ns); }
+  } catch (e) {
+    r.error = { message: S.errorText(e), line: e.line || 1 };
+    r.key = text; r.words = text.split(/[\s[\](),|:"]+/).filter(Boolean);
+    const m = /^([^\s[\](),|:"]+)\s*:/.exec(text); r.names = m ? [m[1]] : [];
+  }
+  if (READ.size > 20000) READ.clear();
+  READ.set(text, r); return r;
 }
 const leaves = pattern => pattern.flatMap(leaf => leaf.pattern ? leaves(leaf.pattern) : [leaf.name]);
 function wordsOf(tokens, out = new Set()) {
@@ -80,18 +93,22 @@ function wordsOf(tokens, out = new Set()) {
 // from the environment (a vocabulary's word, met inside a record) is kept by its name. Code is kept as its source.
 const CODE = new Error("code");
 const isKind = v => v && typeof v === "object" && typeof v.kind === "string" && typeof v.sproutText === "function" && !S.isCell(v);
-function toJSON(v, refs) {
+function toJSON(v, refs, depth = 0) {
   if (typeof v === "number") return Number.isFinite(v) ? v : { $n: String(v) };
   if (typeof v === "string" || typeof v === "boolean") return v;
   const ref = refs.get(v); if (ref !== undefined) return { $ref: ref };
   if (isKind(v)) return { $k: v.kind, t: v.kind === "money" ? v.sproutText().replace(/,/g, "") : v.sproutText() };
-  const data = v instanceof S.ValueCell ? typeof v.sproutText !== "function" : v instanceof S.Cell && !v.takesInput() && v.count() === 0;
-  if (!data) throw CODE;
-  const parts = S.partsOf(v).map(x => toJSON(x, refs)), fields = [...S.fieldsOf(v)];
+  // a cell that takes no input is data: its parts and fields are values (cells don't change, decision 24), worked out
+  // once (51). One with an input, a word written in JavaScript, an endless list or quoted code is code.
+  const data = v instanceof S.ValueCell ? typeof v.sproutText !== "function" : v instanceof S.Cell && !v.takesInput();
+  // code inside a record (a handler, a rule) is kept as its text, and the record marked partial: it can be queried, but a
+  // value that reads it builds it again from its source
+  if (!data) { if (depth && refs.partial) { refs.partial.hit = true; return { $code: S.format(v) }; } throw CODE; }
+  const parts = S.partsOf(v).map(x => toJSON(x, refs, depth + 1)), fields = [...S.fieldsOf(v)];
   if (!fields.length) return parts;
   // (a key that looks like a whole number would be put first by JSON's objects, so such a cell keeps its order as pairs)
-  if (!parts.length && fields.every(([k]) => typeof k === "string" && k[0] !== "$" && !/^\d+$/.test(k))) { const o = {}; for (const [k, x] of fields) o[k] = toJSON(x, refs); return o; }
-  return { $cell: [parts, fields.map(([k, x]) => [toJSON(k, refs), toJSON(x, refs)])] };
+  if (!parts.length && fields.every(([k]) => typeof k === "string" && k[0] !== "$" && !/^\d+$/.test(k))) { const o = {}; for (const [k, x] of fields) o[k] = toJSON(x, refs, depth + 1); return o; }
+  return { $cell: [parts, fields.map(([k, x]) => [toJSON(k, refs, depth + 1), toJSON(x, refs, depth + 1)])] };
 }
 function fromJSON(j, env) {
   if (j === null) return false;
@@ -104,12 +121,20 @@ function fromJSON(j, env) {
   return S.valueCellOf([], new Map(Object.keys(j).map(k => [k, fromJSON(j[k], env)])));
 }
 // a value as a row's kind and value
-function encode(v, refs) {
+// (reading a cell's parts to store them does nothing a step would see: effects are muted while it does)
+function encode(v, refs, code) {
   if (typeof v === "number" && Number.isFinite(v)) return { kind: "number", value: v };
   if (typeof v === "string") return { kind: "text", value: v };
   if (typeof v === "boolean") return { kind: "bool", value: v ? 1 : 0 };
-  try { return { kind: "json", value: JSON.stringify(toJSON(v, refs)) }; }
+  S.internals.muteEffects(true);
+  refs.partial = { hit: false };
+  try { if (code) throw CODE; const value = JSON.stringify(toJSON(v, refs)); return { kind: refs.partial.hit ? "partial" : "json", value }; }
   catch (e) { if (e !== CODE) throw e; return { kind: "code", value: S.format(v) }; }
+  finally { S.internals.muteEffects(false); refs.partial = null; }
+}
+// does a unit name a word that has effects (print, insert...)? Then a cell it makes is code to run, not a list to keep
+function effectful(u, words) {
+  return u.words.some(w => { const d = Object.getOwnPropertyDescriptor(S.globals, w), v = words[w] || (d && d.value); return v instanceof S.Native && v.effect; });
 }
 function decode(row, env) {
   switch (row.kind) {
@@ -168,10 +193,9 @@ class Store {
     finally { this.depth--; }
   }
   log(tbl, key, before, after, cause) { this.run("insert into log(step, tbl, key, before, after, cause, who) values (?, ?, ?, ?, ?, ?, ?)", this.stepId, tbl, key, before, after, cause || null, this.who); }
-  bump(tbl) { this.run("insert into versions values (?, 1) on conflict(tbl) do update set version = version + 1", tbl); }
   insert(tbl, rec) {
     const keys = Object.keys(rec), r = this.run(`insert into "${tbl}"(${keys.map(k => `"${k}"`).join(",")}) values (${keys.map(() => "?").join(",")})`, ...keys.map(k => rec[k]));
-    this.log(tbl, String(r.lastInsertRowid), null, JSON.stringify(Object.fromEntries(keys.map(k => [k, param(rec[k])]))), "insert"); this.bump(tbl);
+    this.log(tbl, String(r.lastInsertRowid), null, JSON.stringify(Object.fromEntries(keys.map(k => [k, param(rec[k])]))), "insert");
   }
   update(tbl, where, set) {
     const w = Object.keys(where).map(k => `"${k}" = ?`).join(" and ") || "1", wv = Object.values(where);
@@ -180,7 +204,6 @@ class Store {
       this.run(`update "${tbl}" set ${Object.keys(set).map(k => `"${k}" = ?`).join(", ")} where rowid = ?`, ...Object.values(set), row);
       this.log(tbl, String(row), JSON.stringify(before), JSON.stringify(this.get(`select * from "${tbl}" where rowid = ?`, row)), "update");
     }
-    this.bump(tbl);
   }
 
   // ---- files: a program's text is the truth of it
@@ -189,7 +212,7 @@ class Store {
       const old = this.get("select text, revision from files where path = ?", path);
       if (old && old.text === text) return old.revision;
       const revision = old ? old.revision + 1 : 1;
-      this.run("insert into files values (?, ?, ?) on conflict(path) do update set text = excluded.text, revision = excluded.revision", path, text, revision);
+      this.run("insert into file_versions values (?, ?, ?, ?)", path, this.stepId, text, revision);
       this.log("files", path, old ? old.text : null, text, cause || "write");
       return revision;
     });
@@ -203,7 +226,8 @@ class Store {
     if (text === null) throw new Error("there is no file " + path);
     const units = splitUnits(text), byName = new Map();
     for (const u of units) for (const n of u.names) { if (byName.has(n)) u.twice = n; else byName.set(n, u); }
-    const versions = new Map(this.all("select tbl, version from versions").map(r => [r.tbl, r.version]));
+    // a table's version is its last change in the log (insert and update log every row they write)
+    const versions = new Map(this.all("select tbl, max(id) as version from log group by tbl").map(r => [r.tbl, r.version]));
     for (const u of units) {
       u.deps = u.words.filter(w => byName.has(w) && !u.names.includes(w)).sort();
       // a value that queries reads the tables its SQL names: their versions are part of its source
@@ -212,15 +236,20 @@ class Store {
     }
     const fps = new Map(), fpOf = u => { if (fps.has(u)) return fps.get(u) || ""; fps.set(u, null); const f = hash(u.srcHash + u.deps.map(d => fpOf(byName.get(d))).join(" ")); fps.set(u, f); return f; };
     const old = new Map(this.all("select name, kind, value, error, src_hash, fp, line from fields where file = ?", path).map(r => [r.name, r]));
-    // what it reads, as rows (the recursive query below and why() walk them)
-    this.run("delete from deps where file = ?", path);
-    for (const u of units) for (const n of u.names) for (const d of u.deps.concat(u.tables.map(t => "table:" + t))) this.run("insert or ignore into deps values (?, ?, ?)", path, n, d);
-    // names gone from the file: their rows go, logged
-    for (const [name, r] of old) if (!byName.has(name)) { this.run("delete from fields where file = ? and name = ?", path, name); this.log("fields", path + ":" + name, rowText(r), null, "removed"); }
     // what must run again: every value whose own source changed, and (recursively) everything that reads one
     const seeds = [...byName].filter(([n, u]) => !old.has(n) || old.get(n).src_hash !== u.srcHash).map(([n]) => n);
-    const dirty = new Set(this.all(`with recursive d(name) as (select value from json_each(?) union select deps.reader from deps join d on deps.reads = d.name where deps.file = ?)
-      select name from d`, JSON.stringify(seeds), path).map(r => r.name).filter(n => byName.has(n)));
+    // what it reads, as rows (the recursive query below and why() walk them): a new version for each value whose source
+    // changed (its source names what it reads); a name gone from the file gets a version that reads nothing, and is removed
+    for (const n of seeds) { const u = byName.get(n), reads = u.deps.concat(u.tables.map(t => "table:" + t)); for (const d of reads.length ? reads : [""]) this.run("insert or ignore into dep_versions values (?, ?, ?, ?)", path, n, step, d); }
+    for (const [name, r] of old) if (!byName.has(name)) {
+      this.run("insert into dep_versions values (?, ?, ?, '')", path, name, step);
+      this.run("insert into field_versions(file, name, step, kind) values (?, ?, ?, 'removed')", path, name, step); this.log("fields", path + ":" + name, rowText(r), null, "removed"); }
+    // (the latest version of each value's reads, taken once into a table of the step's own: walked through the view of
+    // versions, each step of the recursion worked out every latest version again)
+    this.db.exec("create temp table if not exists now_deps(reader text, reads text); delete from now_deps; create index if not exists temp.now_deps_reads on now_deps(reads)");
+    this.run("insert into now_deps select reader, reads from deps where file = ?", path);
+    const dirty = new Set(this.all(`with recursive d(name) as (select value from json_each(?) union select now_deps.reader from now_deps join d on now_deps.reads = d.name)
+      select name from d`, JSON.stringify(seeds)).map(r => r.name).filter(n => byName.has(n)));
     // (the fingerprints say the same: a value whose fingerprint moved is exactly one the query found)
     const moved = [...byName].filter(([n, u]) => !old.has(n) || old.get(n).fp !== fpOf(u)).map(([n]) => n);
     const t1 = now();
@@ -258,25 +287,25 @@ class Store {
           if (b) throw Object.assign(new Error(b === u ? (u.twice ? `${u.twice} is named twice: line ${byName.get(u.twice).line} and line ${u.line}` : u.error.message) : `it reads ${b.names[0] || "a line"} (line ${b.line}), which has an error`), { line: b === u && u.error ? u.error.line : u.line });
           if (loadError) throw loadError;
           const v = program.field((u.unpacked || []).includes(name) ? "read·" + name : name), e0 = now();
-          row = encode(v, this.refs); row.unit = row.kind === "json" ? unitOf(v) : null; row.error = null; encodeMs += now() - e0;
+          row = encode(v, this.refs, effectful(u, this.words)); row.unit = row.kind === "json" ? unitOf(v) : null; row.error = null; encodeMs += now() - e0;
         } catch (e) { row = { kind: "error", value: null, unit: null, error: JSON.stringify({ message: S.errorText(e), line: e.line || u.line, inputs: u.deps }) }; }
         finally { heard = null; }
         const w0 = now(), was = old.get(name), changed = !was || was.kind !== row.kind || was.value !== row.value || was.error !== row.error;
-        this.run(`insert into fields values (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?) on conflict(file, name) do update set kind = excluded.kind, value = excluded.value, unit = excluded.unit,
-          line = excluded.line, src = excluded.src, src_hash = excluded.src_hash, fp = excluded.fp, error = excluded.error, notes = excluded.notes, step = ${changed ? "excluded.step" : "fields.step"}`,
-          path, name, row.kind, row.value, row.unit, u.line, u.text, u.srcHash, fpOf(u), row.error, notes.length ? JSON.stringify(notes) : null, step);
+        this.run("insert into field_versions values (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?)", path, name, step, row.kind, row.value, row.unit, u.line, u.text, u.srcHash, fpOf(u), row.error, notes.length ? JSON.stringify(notes) : null);
         if (changed) this.log("fields", path + ":" + name, was ? rowText(was) : null, rowText(row), was ? "rebuilt" : "built");
         writeMs += now() - w0; stored++; bytes += typeof row.value === "string" ? row.value.length : 8;
       }
-      // values that didn't run again but moved down or up the file keep their rows, at their new lines
-      for (const u of units) for (const n of u.names) if (!dirty.has(n) && old.has(n) && old.get(n).line !== u.line) this.run("update fields set line = ?, src = ? where file = ? and name = ?", u.line, u.text, path, n);
+      // values that didn't run again but moved down or up the file: a new version at the new line, the value as it was
+      for (const u of units) for (const n of u.names) if (!dirty.has(n) && old.has(n) && old.get(n).line !== u.line)
+        this.run(`insert into field_versions select file, name, ?, kind, value, unit, ?, col, ?, src_hash, fp, error, notes from fields where file = ? and name = ?`, step, u.line, u.text, path, n);
       const t4 = now();
       return { units: units.length, values: byName.size, reran: [...dirty], seeds, moved, inProgram: inProgram.size, lent: Object.keys(lent).length, stored, bytes,
-        ms: { plan: t1 - t0, prepare: t2 - t1, run: t4 - t3 - encodeMs - writeMs, encode: encodeMs, write: writeMs, total: t4 - t0 } };
+        ms: { plan: t1 - t0, prepare: t2 - t1, compile: t3 - t2, run: t4 - t3 - encodeMs - writeMs, encode: encodeMs, write: writeMs, total: t4 - t0 } };
     } finally { back(); }
   }
 
-  // ---- reading
+  // ---- reading (at: as of a step, what the file's cell held then, from the versions)
+  at(path, name, step) { return this.get("select * from field_versions where file = ? and name = ? and step <= ? order by step desc limit 1", path, name, step); }
   row(path, name) { return this.get("select * from fields where file = ? and name = ?", path, name); }
   value(path, name) { const r = this.row(path, name); return r ? decode(r, this.env) : undefined; }
   // why a value is what it is: it, everything it read (recursively), each with its line, its source and the step that last set it
@@ -289,19 +318,19 @@ class Store {
   // ---- procedures: a file whose steps : [...] are records, each with do : [| ...] (what it does, its effects carried
   // out as it commits) or until : [| ...] (a test it waits on). Each step is a step here: done, and the run moved on,
   // in one transaction, so a run stopped anywhere carries on from the step it was on.
-  start(path) { return this.step("start " + path, () => Number(this.run("insert into runs(file, at, status) values (?, 1, 'running')", path).lastInsertRowid)); }
+  start(path) { return this.step("start " + path, step => { const id = (this.get("select max(id) as n from run_versions").n || 0) + 1; this.run("insert into run_versions values (?, ?, ?, 1, 'running')", id, step, path); return id; }); }
   advance(runId) {
-    return this.step("run " + runId, () => {
+    return this.step("run " + runId, step => {
       const run = this.get("select * from runs where id = ?", runId);
       if (!run || run.status === "done") return "done";
       const back = lend({ ...this.env, ...this.words });
       try {
         const steps = S.load(this.text(run.file)).field("steps"), count = steps.count();
-        if (run.at > count) { this.run("update runs set status = 'done' where id = ?", runId); return "done"; }
+        if (run.at > count) { this.run("insert into run_versions values (?, ?, ?, ?, 'done')", runId, step, run.file, run.at); return "done"; }
         const s = steps.part(run.at), until = s.field("until"), work = s.field("do");
         if (until !== S.UNSET && until.run(S.BANG) !== true) return "waiting";
         if (work !== S.UNSET) work.run(S.BANG);
-        this.run("update runs set at = at + 1, status = ? where id = ?", run.at + 1 > count ? "done" : "running", runId);
+        this.run("insert into run_versions values (?, ?, ?, ?, ?)", runId, step, run.file, run.at + 1, run.at + 1 > count ? "done" : "running");
         this.log("runs", String(runId), String(run.at), String(run.at + 1), s.field("name") === S.UNSET ? "step" : String(s.field("name")));
         return run.at + 1 > count ? "done" : "next";
       } finally { back(); }
