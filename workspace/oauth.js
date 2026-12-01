@@ -4,7 +4,7 @@
 // single-page app swap the code for a token from the browser (Microsoft Entra ID and Autodesk do, for apps registered
 // as single-page apps); providers that insist on a client secret need a server, and the page says which.
 // Tokens are kept in this tab only (sessionStorage) and shown, never sent anywhere but the provider.
-// (no imports: oauth.html runs this on its own, outside the workspace)
+// (no imports: oauth.html runs this on its own, outside CORE)
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const toast = t => import("./core.js").then(m => m.toast(t));
 

@@ -1,5 +1,5 @@
 // The project control centre: a war room's wall, built from widgets. Each widget reads the same records as the rest of
-// the workspace (db, through what's in view), for the project or portfolio it is set to. Builder mode lays them out on a
+// CORE (db, through what's in view), for the project or portfolio it is set to. Builder mode lays them out on a
 // 12-column grid shaped like the screen (16:9); present mode puts the layout on the big screen, full screen and dark,
 // sized in vmin so it reads from across the room on a 4K wall and still fits a 1080p one. Layouts are kept in this
 // browser (localStorage); three presets come with it.
@@ -19,11 +19,11 @@ const weekStart = () => today - ((dow(today) + 6) % 7);
 const WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 // ---------------------------------------------------------------- what a widget looks at
-// a widget may follow the workspace's selector ("") or look at one project, one portfolio, or everything ("ALL")
+// a widget may follow CORE's selector ("") or look at one project, one portfolio, or everything ("ALL")
 const validScope = s => s === "ALL" || db.portfolios.some(p => p.id === s) || db.projects.some(p => p.id === s);
 function withScope(scope, f) { const was = ctx.project; if (scope && validScope(scope)) ctx.project = scope; try { return f(); } finally { ctx.project = was; } }
 const scopeName = s => { const id = s && validScope(s) ? s : ctx.project; if (id === "ALL") return "Every portfolio"; const x = rec(id); return x ? titleOf(x.r) : id; };
-const scopeOptions = () => `<option value="">Follow the workspace (now ${esc(scopeName(""))})</option><option value="ALL">Every portfolio</option>` +
+const scopeOptions = () => `<option value="">Follow CORE (now ${esc(scopeName(""))})</option><option value="ALL">Every portfolio</option>` +
   db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${esc(pf.id)}">${esc(pf.title)}: the whole portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join("")}</optgroup>`).join("");
 const inView = () => { const c = ctx.project; return c === "ALL" ? db.projects : isPortfolio(c) ? db.projects.filter(p => p.portfolio === c) : db.projects.filter(p => p.id === c); };
 const countable = ps => ps.filter(p => !p.host || !ps.some(q => q.id === p.host));
@@ -257,7 +257,7 @@ const TYPES = {
   drawing: { name: "Drawing", icon: "✦", size: [4, 4], min: [2, 2], render: drawingW, mount: drawingMount, art: true },
   text: { name: "Announcement", icon: "!", size: [4, 2], min: [2, 1], free: true, render: textW },
   lifts: { name: "Lifts and deliveries", icon: "⇡", size: [3, 4], min: [2, 2], render: liftsW, th: ["Days either side of today", 1] },
-  qr: { name: "Scan for the workspace", icon: "▣", size: [2, 2], min: [2, 2], free: true, render: qrW },
+  qr: { name: "Scan for CORE", icon: "▣", size: [2, 2], min: [2, 2], free: true, render: qrW },
 };
 // what the palette offers (the drawings are one widget with three pictures)
 const PALETTE = [["kpi", {}], ["lookahead", {}], ["critical", {}], ["heat", {}], ["rfis", {}], ["actions", {}], ["reqs", {}], ["safety", {}], ["commitments", {}], ["milestones", {}], ["crew", {}], ["weather", {}], ["lifts", {}],
@@ -434,7 +434,7 @@ function drawSide() {
       <label class="cc-chk"><input type="checkbox" data-s="rotate"${sh.rotate ? " checked" : ""}> Rotate through layouts</label>
       <label><span>Every (seconds)</span><input type="number" min="10" max="3600" data-s="secs" value="${sh.secs}"${sh.rotate ? "" : " disabled"}></label>
       <fieldset class="cc-list2"${sh.rotate ? "" : " disabled"}><legend>Layouts in the rotation</legend>${S.layouts.map(x => `<label class="cc-chk"><input type="checkbox" data-s="list" value="${esc(x.id)}"${sh.list.includes(x.id) ? " checked" : ""}> ${esc(x.name)}</label>`).join("")}</fieldset>
-      <p class="cc-note2">Full screen, the workspace's menus hidden, refreshed from the records every ${REFRESH} seconds. Esc or Exit comes back here.</p></section>`;
+      <p class="cc-note2">Full screen, CORE's menus hidden, refreshed from the records every ${REFRESH} seconds. Esc or Exit comes back here.</p></section>`;
   const sc = B.side.querySelector('[data-o="scope"]'); if (sc && w) sc.value = validScope(w.o.scope) ? w.o.scope : "";
 }
 

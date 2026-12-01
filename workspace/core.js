@@ -1,4 +1,4 @@
-// The workspace's engine: one set of records for every app, the links between them (both ways), the router, search,
+// CORE's engine: one set of records for every app, the links between them (both ways), the router, search,
 // and the register screen every tracker shares: headline numbers that filter, a list, and a record that opens to its
 // details, everything it links to and everything that links to it. Edits stay in this browser (localStorage).
 import * as D from "./data.js";
@@ -294,18 +294,18 @@ function startEdit(x, el) {
 // a change, kept: the record, its history, the links both ways, and every screen showing it
 // ---------------------------------------------------------------- what Xtrůd's model says, taken in
 // Whether the site offices' design meets its requirements is the model's to say. Xtrůd hands its results over whenever
-// its model changes; the workspace brings its requirements into line and says what moved. (The dates are TaskIAP's.)
+// its model changes; CORE brings its requirements into line and says what moved. (The dates are TaskIAP's.)
 const XSTATUS = { met: "Met", "not met": "Not met", open: "Open" };
 export function fromXtrud() {
   let x = null; try { x = JSON.parse(localStorage.getItem("taskiap.fromXtrud") || "null"); } catch (e) {}
   if (!x || x.doc !== "compound" || !x.at || x.at <= (db.xtrudAt || 0)) return 0;
-  const said = `${x.source === "room" ? "From the planning room" : "From Xtrůd's model"}, ${ftime(new Date(x.at))}`; let n = 0;
+  const said = `${x.source === "room" ? "From Task Interactive Planning" : "From Xtrůd's model"}, ${ftime(new Date(x.at))}`; let n = 0;
   // (the schedule is TaskIAP's own: Xtrůd only says whether the design meets its requirements)
   for (const q of x.reqs || []) { const r = db.requirements.find(z => z.id === q.id), s = XSTATUS[q.status]; if (!r || !s || r.status === s) continue;
     r.log = [...(r.log || []), { at: stamp(), what: `${said}: ${r.status} → ${s}${q.said ? ` (${q.said})` : ""}` }]; r.status = s; n++; }
   db.xtrudAt = x.at; persist(); reindex(); return n;
 }
-// the schedule's changes made in Xtrůd or the planning room (schedule-store.js), taken in: each recorded in the
+// the schedule's changes made in Xtrůd or Task Interactive Planning (schedule-store.js), taken in: each recorded in the
 // activity's history, then kept here like any other change
 export function takeScheduleChanges() {
   let q = []; try { q = JSON.parse(localStorage.getItem("taskiap.schedule.edits") || "[]"); } catch (e) {}
@@ -350,8 +350,8 @@ function removeRecord(x) {
 // anything else says which activities it bears on, and whether it is holding one up
 function inSchedule(x, r) {
   if (x.data === "activities") { const w = waitingOn(r.id), s = slip(r);
-    return `<section class="insched"><h3>In the schedule</h3>${r.xtrud ? `<p class="small mut">This is TaskIAP's schedule: Xtrůd shows it against the model (it installs ${esc(r.xtrud)}), and the planning room builds it with the crews.</p>` : ""}<div class="sfacts"><div><small>Dates</small><b>${dshort(r.start)}${r.start !== r.finish ? ` to ${dshort(r.finish)}` : ""}</b><span>${esc(actStatus(r))}${r.pct ? `, ${r.pct}% done` : ""}</span></div><div><small>Against the baseline</small><b class="${s > 0 ? "late" : ""}">${s > 0 ? `${s} days later` : s < 0 ? `${-s} days ahead` : "on it"}</b><span>baseline ${dshort(r.bstart)} to ${dshort(r.bfinish)}</span></div><div><small>Float</small><b>${r.critical ? "critical" : `${r.float || 0} days`}</b><span>${r.critical ? "a day late here is a day late at the end" : "can slip this much"}</span></div></div>
-      ${w.length && r.pct < 100 ? `<p class="small"><b class="late">Waiting on ${w.length}:</b> ${w.map(id => `${chip(id, { title: false })} <small class="mut">${esc(whatItIs(id))}</small>`).join(" ")}</p>` : r.pct < 100 ? `<p class="small mut">Nothing in the workspace is holding it up.</p>` : ""}</section>`; }
+    return `<section class="insched"><h3>In the schedule</h3>${r.xtrud ? `<p class="small mut">This is TaskIAP's schedule: Xtrůd shows it against the model (it installs ${esc(r.xtrud)}), and Task Interactive Planning builds it with the crews.</p>` : ""}<div class="sfacts"><div><small>Dates</small><b>${dshort(r.start)}${r.start !== r.finish ? ` to ${dshort(r.finish)}` : ""}</b><span>${esc(actStatus(r))}${r.pct ? `, ${r.pct}% done` : ""}</span></div><div><small>Against the baseline</small><b class="${s > 0 ? "late" : ""}">${s > 0 ? `${s} days later` : s < 0 ? `${-s} days ahead` : "on it"}</b><span>baseline ${dshort(r.bstart)} to ${dshort(r.bfinish)}</span></div><div><small>Float</small><b>${r.critical ? "critical" : `${r.float || 0} days`}</b><span>${r.critical ? "a day late here is a day late at the end" : "can slip this much"}</span></div></div>
+      ${w.length && r.pct < 100 ? `<p class="small"><b class="late">Waiting on ${w.length}:</b> ${w.map(id => `${chip(id, { title: false })} <small class="mut">${esc(whatItIs(id))}</small>`).join(" ")}</p>` : r.pct < 100 ? `<p class="small mut">Nothing in CORE is holding it up.</p>` : ""}</section>`; }
   const as = activitiesFor(r.id); if (!as.length) return "";
   const need = r.due || r.need || r.verify || r.forecast, holds = as.filter(a => waitingOn(a.id).includes(r.id));
   return `<section class="insched"><h3>In the schedule</h3>${as.slice(0, 6).map(a => { const tight = need && a.pct < 100 && day(need) > day(a.start); return `<div class="lrow">${chip(a.id)} <small>${dshort(a.start)}${a.start !== a.finish ? `–${dshort(a.finish)}` : ""}${a.critical ? " · critical" : ""}${tight ? ` · <b class="late">needed by ${dshort(a.start)}, due ${dshort(need)}</b>` : ""}</small></div>`; }).join("")}${as.length > 6 ? `<p class="small mut">and ${as.length - 6} more.</p>` : ""}
@@ -374,7 +374,7 @@ const minutesOf = r => `<section class="minutes"><h3>Minutes</h3><p class="small
 function extraMore(x, r) {
   if (x.data === "components") { const six = [...(backlinks.get(r.id) || [])].filter(l => /^(requirements|rfi|risks|actions|commitments|changes|submittals|issues|inventory)$/.test((index.get(l) || {}).app));
     return `<div class="sixd">${[["3D", r.part, ({ IfcBuildingElementProxy: "building element", IfcSanitaryTerminal: "toilet fixture" })[r.ifc] || r.ifc.replace(/^Ifc/, "").toLowerCase()], ["4D", r.activity ? titleOf(rec(r.activity).r) : "—", r.activity ? `${dshort(rec(r.activity).r.start)} to ${dshort(rec(r.activity).r.finish)}` : ""], ["5D", money(r.cost), "from the model's estimate"], ["6D", `${six.length} record${six.length === 1 ? "" : "s"}`, "requirements, RFIs, risks, actions… (below)"]].map(([d, a, b]) => `<div><small>${d}</small><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div><button class="btn main" data-dact="model" data-names="${esc(r.name)}">Show it in the model</button>`; }
-  if (x.data === "activities" && r.xtrud) return `<p class="row"><a class="btn main" href="#" data-planit="">Plan it in the planning room</a> <a class="btn" href="../parametricIDE/#compound" target="xtrud">Open the model in Xtrůd</a></p>`;
+  if (x.data === "activities" && r.xtrud) return `<p class="row"><a class="btn main" href="#" data-planit="">Plan it in Task Interactive Planning</a> <a class="btn" href="../parametricIDE/#compound" target="xtrud">Open the model in Xtrůd</a></p>`;
   if (x.data === "meetings" && r.kind === "Planning") return `<p class="row"><a class="btn main" href="#" data-planit="">Open the pull plan</a></p>` + minutesOf(r);
   if (x.data === "wbs") { const kids = db.wbs.filter(w => w.parent === r.id); return kids.length ? `<section><h3>Beneath it</h3>${kids.map(k => `<div class="lrow">${chip(k.id)} <span class="pill muted">${esc(k.type)}</span></div>`).join("")}</section>` : ""; }
   if (x.data === "portfolios") { const ps = db.projects.filter(p => p.portfolio === r.id), sh = [...index.values()].filter(v => v.r.project === r.id);
@@ -385,7 +385,7 @@ function extraMore(x, r) {
 export function closeDrawer() { const d = $("#drawer"); if (d) d.hidden = true; document.body.classList.remove("drawer-open"); const h = location.hash.split("/"); if (h.length > 2) history.replaceState(null, "", h.slice(0, 2).join("/")); }
 // look at a portfolio or a project (the selector at the top does the same)
 export function setScope(id, hash) { ctx.project = id; try { localStorage.setItem("taskiap.workspace.project", id); } catch (e) {} const s = $("#project"); if (s) s.value = id; if (hash && location.hash !== hash) location.hash = hash; else window.dispatchEvent(new Event("hashchange")); }
-// the model: Xtrůd opens the site offices and lights these components (the same hand-off the planning room uses)
+// the model: Xtrůd opens the site offices and lights these components (the same hand-off Task Interactive Planning uses)
 export function showInModel(names) {
   try { localStorage.setItem("pide.focus", JSON.stringify({ doc: "compound", names, n: names.length === 1 ? names[0].replace(/<\d+>$/, "") : `${names.length} components`, at: Date.now() })); } catch (e) {}
   open("../parametricIDE/#compound", "xtrud");

@@ -1,4 +1,4 @@
-// Experimental: 3D charts made in Xtrůd. A table of numbers from the workspace becomes Sprout code, one part for each
+// Experimental: 3D charts made in Xtrůd. A table of numbers from CORE becomes Sprout code, one part for each
 // bar, its height its value; Xtrůd builds that model in a hidden frame on this same site and renders a picture of it.
 // The picture is generated each time from the data in view; the model can be opened in Xtrůd and changed like any other.
 import * as D from "./data.js";
@@ -29,7 +29,7 @@ export const DATASETS = {
 export function sprout(t) {
   const max = Math.max(1, ...t.rows.flatMap(r => r.values)), div = t.money ? (max >= 5e6 ? 1e6 : 1e3) : 1, per = t.money ? (div === 1e6 ? "$ million" : "$ thousand") : t.unit.replace(/s$/, "");
   const top = max / div, unit = +(6000 / top).toPrecision(2), R = t.rows.length, C = t.cols.length, q = s => String(s).replace(/"/g, "'");
-  const L = [`-- Experimental: a 3D chart made in Xtrůd from the TaskIAP workspace (fictional demo data).`, `-- ${t.title}. Each bar is a part; its height is its value times unit. Drag a value and its bar follows.`,
+  const L = [`-- Experimental: a 3D chart made in Xtrůd from the TaskIAP CORE (fictional demo data).`, `-- ${t.title}. Each bar is a part; its height is its value times unit. Drag a value and its bar follows.`,
     `-- Columns, left to right: ${t.cols.join(", ")}.`, `-- Rows, front to back: ${t.rows.map(r => r.label).join(", ")}.`,
     `unit : ${unit}${" ".repeat(Math.max(1, 18 - String(unit).length))}-- millimetres of bar for each ${per}`, `bar-size : 900`, `pitch : 1500               -- from one bar to the next`];
   t.rows.forEach((r, i) => r.values.forEach((v, j) => { if (v > 0) L.push(`v-${i + 1}-${j + 1} : ${+(v / div).toFixed(2)}${" ".repeat(8)}-- ${q(r.label)}, ${q(t.cols[j])}`); }));

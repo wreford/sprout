@@ -1,4 +1,4 @@
-// How phones reach a planning room, best first, each falling back to the next:
+// How phones reach a planning session, best first, each falling back to the next:
 //   1. this browser: a BroadcastChannel (the room code is enough)
 //   2. the same Wi-Fi: the TaskIAP relay (offline/relay.py) serving the room on this computer's network address
 //   3. anywhere: WebRTC, its connection details carried by a mailbox (the relay on the network, or ntfy.sh on the

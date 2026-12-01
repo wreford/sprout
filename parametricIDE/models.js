@@ -2161,7 +2161,7 @@ fix-toilets : action-item ["requirement-101: two more toilets for the peak, or c
 
 export const FEATURED = "compound";
 
-// An experiment: a 3D chart built as a model. TaskIAP's workspace writes code like this from its data (chart3d.js) and
+// An experiment: a 3D chart built as a model. CORE writes code like this from its data (chart3d.js) and
 // Xtrůd builds and renders it; each bar is a part, its height a number you can drag. This one is a small example.
 const CHART = `-- Experimental: a 3D chart made in Xtrůd. Each bar is a part; its height is its value times unit.
 -- Rows run back to front, columns left to right. Drag any value or unit and the chart follows.

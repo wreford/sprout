@@ -1,4 +1,4 @@
-// The planning room's analysis, as pure functions: how the plan moved against where it started, what is near the
+// Task Interactive Planning's analysis, as pure functions: how the plan moved against where it started, what is near the
 // critical path, loose ends, crews over their limit and what could move, constraints by the week they are needed,
 // the week's work, takt, free float, and a calendar file of a trade's commitments.
 import { cpm, calendar, crewLoad, dayISO } from "./plan-core.js";

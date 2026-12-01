@@ -271,7 +271,7 @@ Level of development before LOD. Codes an industry reads every day (P50, P80, IF
 
 A first visit gets a small card, Welcome to Xtrůd, with three ways in: the walkthrough, a job of your own (QuickStart)
 and Look around. What's new is for those who have been before: it shows once per release, never on a first visit, and
-never in the hidden frame that takes the workspace's chart pictures (?render).
+never in the hidden frame that takes CORE's chart pictures (?render).
 
 ## The schedule is the plan (the owner, 30 November: "I need everything to be more schedule focused")
 
@@ -448,7 +448,7 @@ needed
 
 Schedule-based CWA/AWP clashes, with ACE: 42 a `schedule` of work packages (CWA and IWP) with dates, life-cycle
 states and the components each installs · 43 a 4D date slider: what is built by that day, planned against actual ·
-44 workspace clashes: two packages working in the same place at the same time · 45 import a P6 schedule (XER or
+44 CORE clashes: two packages working in the same place at the same time · 45 import a P6 schedule (XER or
 CSV) · 46 ACE gates and the critical path coloured on the model
 
 Examples: 47 a gearbox with meshing gears · 48 a robot arm, animated and clickable · 49 a pipe-rack module with
@@ -514,7 +514,7 @@ activity is a package, its cost is the estimate's line, its risk is the register
 Not yet: resource levelling (over-allocation is shown, not moved), redline drawing on viewpoints, ARM's workflow
 (approvals, notifications), Cleopatra's multi-currency.
 
-## Labels: words in the view (30 November, for the workspace's 3D charts)
+## Labels: words in the view (30 November, for CORE's 3D charts)
 
 `title : label ["People on site", [x, y, z], size : 600, colour : #1c1f24, anchor : "bottom"]` puts words in the model
 that always face the eye: a chart's title and axis words, a room's name, a note on site. It is written at the top level
@@ -527,6 +527,6 @@ would vanish into the backdrop is drawn in the ink too); `anchor` says which par
 In the view (view.js, `setLabels`) each label is a sprite with a canvas texture, drawn large with a soft halo in the
 backdrop's tone, over everything (no depth test), so it reads from any side. It can't be clicked or hovered and doesn't
 move the ground or a section, but a fit and a still frame it, so no label is cut off. Labels are in stills and clips
-(the workspace's chart pictures are stills), and are drawn again when the backdrop turns dark or light, a still's own
+(CORE's chart pictures are stills), and are drawn again when the backdrop turns dark or light, a still's own
 backdrop included. Words that aren't text, or a point that isn't one, stop the build on the line; a size, anchor or
 colour that can't be used is a hint on the line, and the label is drawn the plain way.

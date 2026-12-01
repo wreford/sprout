@@ -3,7 +3,7 @@
 // use for them); the records it would make are shown first, with anything doubtful said; then they are made, each one
 // saying where it came from, and the whole import can be taken back. Everything is read in this browser: nothing is
 // sent anywhere. Formats: CSV and TSV (and tables pasted from a spreadsheet), Excel .xlsx, Microsoft Project XML,
-// Primavera P6 XER, iCalendar, vCard, JSON (and the workspace's own records), BCF issues and GeoJSON.
+// Primavera P6 XER, iCalendar, vCard, JSON (and CORE's own records), BCF issues and GeoJSON.
 import { db, persist, reindex, index, esc, fdate, ftime, pdate, money, toast, titleOf, ctx, APPS, appById } from "./core.js";
 
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -193,10 +193,10 @@ function readVcf(text) {
   const pick = (b, k) => { const cs = b.props[k] || []; const pref = cs.find(c => /pref|work/i.test(c.params.TYPE || "") || c.params.PREF); return (pref || cs[0] || { value: "" }).value.replace(/^(mailto|tel):/i, ""); };
   const rows = cards.map(b => { const n = val(b, "N").split(";"); const org = (one(b, "ORG") || { value: "" }).value.split(/(?<!\\);/).map(unesc);
     return { Name: val(b, "FN") || [n[1], n[0]].filter(Boolean).join(" "), Organization: org[0] || "", Role: val(b, "TITLE") || val(b, "ROLE"), Email: pick(b, "EMAIL"), Phone: pick(b, "TEL"), Note: val(b, "NOTE") }; });
-  return { format: "Contacts (vCard .vcf)", tables: [objTable("Contacts", rows, { suggest: "contacts" })], notes: [`${plural(cards.length, "card")}. An organization already in the workspace is linked by its name.`] };
+  return { format: "Contacts (vCard .vcf)", tables: [objTable("Contacts", rows, { suggest: "contacts" })], notes: [`${plural(cards.length, "card")}. An organization already in CORE is linked by its name.`] };
 }
 
-// ---------------------------------------------------------------- JSON, the workspace's own records, and GeoJSON
+// ---------------------------------------------------------------- JSON, CORE's own records, and GeoJSON
 const flat = (o, pre = "") => Object.fromEntries(Object.entries(o || {}).flatMap(([k, v]) => v && typeof v === "object" && !Array.isArray(v) ? Object.entries(flat(v, pre + k + ".")) : [[pre + k, v]]));
 function where(g) {
   if (!g || !g.coordinates) return "";
@@ -223,7 +223,7 @@ function readJson(text) {
   const own = isObj(j) && j.v && isObj(j.db), src = own ? j.db : j;
   const tables = Object.entries(src || {}).filter(([, v]) => Array.isArray(v) && v.some(isObj)).map(([k, v]) => { const a = APPS.find(x => x.data === k && x.fields); return objTable(k, v.filter(isObj), { suggest: a ? a.id : null }); });
   if (!tables.length) throw new Error("It's JSON, but there is no list of records in it.");
-  return { format: own ? "The workspace's own records (JSON)" : "JSON", tables, notes: [own ? "Saved by this workspace: each list goes back to its own app. Ids already in use are given new ones." : tables.length > 1 ? `${plural(tables.length, "list")} of records: choose one below.` : ""].filter(Boolean) };
+  return { format: own ? "CORE's own records (JSON)" : "JSON", tables, notes: [own ? "Saved by CORE: each list goes back to its own app. Ids already in use are given new ones." : tables.length > 1 ? `${plural(tables.length, "list")} of records: choose one below.` : ""].filter(Boolean) };
 }
 
 // ---------------------------------------------------------------- BCF: each topic's markup.bcf, with its comments
@@ -404,7 +404,7 @@ function convert(f, raw, app, tb, ci) {
     return p ? { v: p.id } : { p: ["warn", `Project “${raw}” isn't one here: put in ${S.project}`] }; }
   if (T === "ref") { const id = findRef(raw); return id ? { v: id } : { v: raw, p: f.k === "wbs" ? null : ["note", `${f.label}: “${raw}” isn't a record here: kept as text`] }; }   // (a schedule's own WBS codes are kept as a hint, said once above)
   if (T === "links") { const ids = raw.split(/[,;\s]+/).filter(Boolean), ok = ids.map(i => i.toLowerCase()).filter(i => index.has(i)), no = ids.filter(i => !index.has(i.toLowerCase()));
-    return { v: ok.join(", "), p: no.length ? ["warn", `Links: ${no.slice(0, 3).join(", ")}${no.length > 3 ? "…" : ""} not in the workspace: left off`] : null }; }
+    return { v: ok.join(", "), p: no.length ? ["warn", `Links: ${no.slice(0, 3).join(", ")}${no.length > 3 ? "…" : ""} not in CORE: left off`] : null }; }
   return { v: T === "long" ? raw : raw.replace(/\s*\n\s*/g, " ") };
 }
 
@@ -439,7 +439,7 @@ function plan() {
       if (r.finish < r.start) { probs.push(["warn", `Finishes before it starts: finish set to ${fdate(r.start)}`]); r.finish = r.start; }
       if (r.pct == null) r.pct = 0; r.bstart = r.start; r.bfinish = r.finish; }
     let id; const want = idRaw.toLowerCase();
-    if (idRaw) { if (!validId(want)) probs.push(["warn", `Id “${idRaw}” isn't one the workspace can use: given a new one`]);
+    if (idRaw) { if (!validId(want)) probs.push(["warn", `Id “${idRaw}” isn't one CORE can use: given a new one`]);
       else if (index.has(want)) probs.push(["warn", `Id ${want} is already in use: given a new one`]);
       else if (seen.get(want) !== ri) probs.push(["bad", `Id ${want} is in the file more than once (row ${seen.get(want) + 2} keeps it): given a new one`]);
       else id = want; }

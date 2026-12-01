@@ -1,4 +1,4 @@
-// QR codes (ISO/IEC 18004), byte mode, error correction L or M, versions 1 to 40: a phone joins a planning room by
+// QR codes (ISO/IEC 18004), byte mode, error correction L or M, versions 1 to 40: a phone joins a planning session by
 // pointing its camera at the host's screen. After Nayuki's reference design (public domain in spirit, MIT in letter):
 // Reed–Solomon over GF(256), the blocks interleaved, the function patterns, the mask with the least penalty.
 const ECC = { L: [7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],

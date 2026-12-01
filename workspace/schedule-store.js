@@ -1,12 +1,12 @@
-// The schedule belongs to TaskIAP. Every app reads it here and changes it here: the workspace (which keeps it), Xtrůd
-// (which shows it against the model and can move it), and the planning room (where the crews build it). A change
-// made outside the workspace is queued in this browser's storage; the workspace takes the queue in, records each
+// The schedule belongs to TaskIAP. Every app reads it here and changes it here: CORE (which keeps it), Xtrůd
+// (which shows it against the model and can move it), and Task Interactive Planning (where the crews build it). A change
+// made outside CORE is queued in this browser's storage; CORE takes the queue in, records each
 // change in the activity's history, and keeps it. Reading always sees the queue, so every app agrees at once.
 const KEY = "taskiap.workspace.v1", QUEUE = "taskiap.schedule.edits", V = 4;
 let defaults = null;
 async function base() { if (!defaults) defaults = (await import("./data.js")).activities; return defaults; }
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } };
-// the activities as the project has them now: the workspace's (as saved, or the demo's own), with the queue on top
+// the activities as the project has them now: CORE's (as saved, or the demo's own), with the queue on top
 export async function activities() {
   const saved = read(KEY, null), acts = (saved && saved.v === V && saved.db && saved.db.activities) || await base();
   const out = acts.map(a => ({ ...a })), byId = new Map(out.map(a => [a.id, a]));

@@ -1,4 +1,4 @@
-// The atlas: all the data, with room to breathe. One level at a time: the whole workspace as a map of tiles, each as
+// The atlas: all the data, with room to breathe. One level at a time: the whole CORE as a map of tiles, each as
 // big as the records in it and as pink as the share that needs attention; click a tile to go in (a group, then an app,
 // then its statuses and records), and the trail at the top goes back out. Beside it, the projects against the kinds of
 // record as a grid of dots, and every dated record on one strip of months. Nothing is shown that isn't asked for.

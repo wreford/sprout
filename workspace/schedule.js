@@ -1,4 +1,4 @@
-// The schedule is the plan: everything else in the workspace is something the plan waits on, pays for, or answers to.
+// The schedule is the plan: everything else in CORE is something the plan waits on, pays for, or answers to.
 // This module ties records to the activities they affect, finds what each activity is waiting on (its constraints:
 // open RFIs, submittals not approved, permits not issued, materials not here, requirements not met…), measures the plan
 // against its baseline, and draws the Gantt: bars, baseline, the logic between them, today, and drag to move.

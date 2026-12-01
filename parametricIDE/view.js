@@ -403,7 +403,7 @@ export class Viewport {
         ctx.globalAlpha = 1 / (i + 1); ctx.drawImage(R.domElement, 0, 0);
         onProgress((i + 1) / samples);
         // a breath between samples: a frame where there is one, a short timer where a browser holds frames back (an iPhone
-        // pauses them in a frame that's out of sight, which is where the workspace renders its pictures)
+        // pauses them in a frame that's out of sight, which is where CORE renders its pictures)
         if (i % 2 === 1) await new Promise(r => { requestAnimationFrame(r); setTimeout(r, 40); });
       }
     } finally {

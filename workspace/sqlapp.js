@@ -1,8 +1,8 @@
-// Experimental: the workspace as a relational database. Each time it opens, every list of records becomes a SQLite
+// Experimental: CORE as a relational database. Each time it opens, every list of records becomes a SQLite
 // table (one row a record, one column a field), the links between records become a table of their own, and a few
 // views put the lists side by side (records, linked, open_items, late_items). SQLite runs in this browser (sql.js,
-// WebAssembly). Queries run on that copy, never on the workspace: a change made in SQL stays in the copy unless
-// "Write changes back to the workspace" is chosen, and then only changed fields of records whose list has an app.
+// WebAssembly). Queries run on that copy, never on CORE: a change made in SQL stays in the copy unless
+// "Write changes back to CORE" is chosen, and then only changed fields of records whose list has an app.
 import { db, esc, fdate, ftime, toast, persist, reindex, linksOf, index, drawer, APPS } from "./core.js";
 import { TODAY } from "./data.js";
 
@@ -48,7 +48,7 @@ function build(SQL) {
   const d = new SQL.Database(), meta = { tables: [], views: [], links: 0, records: 0 };
   d.run("PRAGMA foreign_keys = OFF");
   const cols = {};
-  // every list of records in the workspace, each a table
+  // every list of records in CORE, each a table
   const keys = Object.keys(db).filter(k => Array.isArray(db[k]) && db[k].some(r => r && typeof r === "object" && r.id != null) && /^[A-Za-z_][A-Za-z0-9_]*$/.test(k)).sort();
   d.run("BEGIN");
   for (const key of keys) {
@@ -259,8 +259,8 @@ ORDER BY r.collection, r.id;` },
 
 // ---------------------------------------------------------------- the app
 const PAGE = 100;
-const S = { sql: EXAMPLES[0].sql, ex: 0, res: null, page: 0, sort: null, err: "", plan: null, mode: "workspace", importName: "", ran: false };
-let SQL = null, W = null, IMP = null;   // sql.js, the workspace's copy { d, meta, snap }, an imported file { d, meta }
+const S = { sql: EXAMPLES[0].sql, ex: 0, res: null, page: 0, sort: null, err: "", plan: null, mode: "CORE", importName: "", ran: false };
+let SQL = null, W = null, IMP = null;   // sql.js, CORE's copy { d, meta, snap }, an imported file { d, meta }
 const cur = () => S.mode === "import" && IMP ? IMP : W;
 const params = { ":today": TODAY, "$today": TODAY, "@today": TODAY };
 
@@ -280,12 +280,12 @@ function draw(host, root) {
   const c = cur(), m = c.meta, imp = S.mode === "import";
   root.innerHTML = `
   <section class="panel sq-intro">
-    <p><b>What this is.</b> The workspace's records as a relational database: every list a table, every link a row in <code>links</code>, and views that put them side by side. It's SQLite, running in this browser.</p>
-    <p class="mut small">${imp ? `You're querying <b>${esc(S.importName)}</b>, a file you opened. It's read-only and separate from the workspace.` : `Queries run on a copy made when this page opened. Changes you make with UPDATE, INSERT or DELETE stay in the copy unless you write them back.`}</p>
+    <p><b>What this is.</b> CORE's records as a relational database: every list a table, every link a row in <code>links</code>, and views that put them side by side. It's SQLite, running in this browser.</p>
+    <p class="mut small">${imp ? `You're querying <b>${esc(S.importName)}</b>, a file you opened. It's read-only and separate from CORE.` : `Queries run on a copy made when this page opened. Changes you make with UPDATE, INSERT or DELETE stay in the copy unless you write them back.`}</p>
   </section>
   <div class="tiles small sq-tiles">${[["Tables", m.tables.length], ["Views", m.views.length], ["Rows", (imp ? m.tables.reduce((t, x) => t + x.rows, 0) : m.records).toLocaleString("en-CA")], ["Links", imp ? "—" : m.links.toLocaleString("en-CA")]].map(([a, b]) => `<div class="tile"><small>${a}</small><b>${b}</b></div>`).join("")}</div>
   <div class="sq-bar">
-    ${imp ? `<button class="btn" data-sq="back">Back to the workspace copy</button>` : `<button class="btn" data-sq="reload" title="Throw the copy away and make a new one from the workspace">Reload from the workspace</button><button class="btn" data-sq="writeback" title="Changed fields only, after you confirm">Write changes back to the workspace</button>`}
+    ${imp ? `<button class="btn" data-sq="back">Back to CORE copy</button>` : `<button class="btn" data-sq="reload" title="Throw the copy away and make a new one from CORE">Reload from CORE</button><button class="btn" data-sq="writeback" title="Changed fields only, after you confirm">Write changes back to CORE</button>`}
     <span class="sp"></span>
     <button class="btn" data-sq="export">Export .sqlite</button>
     <label class="btn sq-file">Open a .sqlite file<input type="file" accept=".sqlite,.sqlite3,.db,application/x-sqlite3,application/vnd.sqlite3" data-sq="import"></label>
@@ -324,11 +324,11 @@ function draw(host, root) {
     if (act === "run") run(host, root, ta.value);
     else if (act === "plan") plan(root, ta.value);
     else if (act === "clear") { S.sql = ta.value = ""; lines(); S.res = null; S.err = ""; S.plan = null; out(root); ta.focus(); }
-    else if (act === "reload") { rebuild(); S.res = null; S.err = ""; S.plan = null; draw(host, root); toast("A fresh copy of the workspace, " + W.meta.records.toLocaleString("en-CA") + " records"); }
+    else if (act === "reload") { rebuild(); S.res = null; S.err = ""; S.plan = null; draw(host, root); toast("A fresh copy of CORE, " + W.meta.records.toLocaleString("en-CA") + " records"); }
     else if (act === "writeback") writeBack(host, root);
     else if (act === "export") exportDb();
     else if (act === "csv") csv();
-    else if (act === "back") { if (IMP) IMP.d.close(); IMP = null; S.mode = "workspace"; S.importName = ""; S.res = null; S.err = ""; S.plan = null; draw(host, root); }
+    else if (act === "back") { if (IMP) IMP.d.close(); IMP = null; S.mode = "CORE"; S.importName = ""; S.res = null; S.err = ""; S.plan = null; draw(host, root); }
   };
   root.querySelector("input[type=file]").onchange = e => importFile(host, root, e.target.files[0]);
   out(root);
@@ -359,8 +359,8 @@ function run(host, root, sql, quiet) {
   const ms = performance.now() - t0;
   S.res = last ? { ...last, ms, n, changed, wrote } : { cols: [], rows: [], ms, n, changed, wrote, none: true };
   S.ran = true; S.lastReadOnly = !wrote;
-  if (wrote && !S.err && S.mode === "workspace" && !quiet) toast(`${changed} row${changed === 1 ? "" : "s"} changed in the copy. The workspace is as it was until you write the changes back.`);
-  if (wrote && S.mode === "workspace") { const m = W.meta; for (const t of m.tables) { try { t.rows = W.d.exec(`SELECT COUNT(*) FROM ${q(t.name)}`)[0].values[0][0]; } catch (e) {} } }
+  if (wrote && !S.err && S.mode === "CORE" && !quiet) toast(`${changed} row${changed === 1 ? "" : "s"} changed in the copy. CORE is as it was until you write the changes back.`);
+  if (wrote && S.mode === "CORE") { const m = W.meta; for (const t of m.tables) { try { t.rows = W.d.exec(`SELECT COUNT(*) FROM ${q(t.name)}`)[0].values[0][0]; } catch (e) {} } }
   out(root);
 }
 function plan(root, sql) {
@@ -385,7 +385,7 @@ function cell(v) {
   if (v instanceof Uint8Array) return `<td class="mut">[${v.length} bytes]</td>`;
   if (isNum(v)) return `<td class="n">${esc(Number.isInteger(v) ? v : Math.round(v * 1e4) / 1e4)}</td>`;
   const s = String(v);
-  if (S.mode === "workspace" && index.has(s)) return `<td><a href="#" data-open="${esc(s)}" title="Open ${esc(s)} as it is in the workspace">${esc(s)}</a></td>`;
+  if (S.mode === "CORE" && index.has(s)) return `<td><a href="#" data-open="${esc(s)}" title="Open ${esc(s)} as it is in CORE">${esc(s)}</a></td>`;
   const cls = s.length > 40 ? ` class="sq-long"` : "";
   return s.length > 160 ? `<td${cls} title="${esc(s.slice(0, 2000))}">${esc(s.slice(0, 160))}…</td>` : `<td${cls}>${esc(s)}</td>`;
 }
@@ -443,7 +443,7 @@ function csv() {
   toast(`${r.rows.length} row${r.rows.length === 1 ? "" : "s"} saved as CSV`);
 }
 
-// ---------------------------------------------------------------- writing the copy's changes back to the workspace
+// ---------------------------------------------------------------- writing the copy's changes back to CORE
 // Only fields that changed, only in records that were there when the copy was made, only in lists that have an app.
 // Rows added or deleted in SQL, and columns added, stay in the copy: those are made in the apps themselves.
 function diff() {
@@ -472,7 +472,7 @@ function diff() {
   }
   return { changes, skip };
 }
-// a value from SQLite, as the workspace keeps it
+// a value from SQLite, as CORE keeps it
 function back(v, kind, orig) {
   if (v == null || v === "") return undefined;
   if (kind === "bool") return typeof v === "string" ? /^(1|true|yes)$/i.test(v.trim()) : !!v;
@@ -487,10 +487,10 @@ function writeBack(host, root) {
   const { changes, skip } = diff();
   const notes = [skip.added && `${skip.added} row${skip.added === 1 ? "" : "s"} added in SQL`, skip.removed && `${skip.removed} row${skip.removed === 1 ? "" : "s"} deleted in SQL`, skip.noApp && `${skip.noApp} change${skip.noApp === 1 ? "" : "s"} in lists without an app (projects, portfolios, milestones, the model)`, skip.newCols.size && `new columns (${[...skip.newCols].slice(0, 3).join(", ")})`, skip.bad.length && `${skip.bad.length} value${skip.bad.length === 1 ? "" : "s"} that aren't valid JSON`].filter(Boolean);
   const left = notes.length ? `\n\nLeft in the copy, not written back: ${notes.join("; ")}.` : "";
-  if (!changes.length) { toast(notes.length ? `Nothing to write back. Left in the copy: ${notes.join("; ")}.` : "Nothing to write back: the copy matches the workspace."); return; }
+  if (!changes.length) { toast(notes.length ? `Nothing to write back. Left in the copy: ${notes.join("; ")}.` : "Nothing to write back: the copy matches CORE."); return; }
   const recs = new Map(); for (const ch of changes) { if (!recs.has(ch.r)) recs.set(ch.r, []); recs.get(ch.r).push(ch); }
   const sample = changes.slice(0, 6).map(ch => `  ${ch.id}: ${ch.label} ${said(ch.from)} → ${said(ch.to)}`).join("\n") + (changes.length > 6 ? `\n  and ${changes.length - 6} more` : "");
-  if (!confirm(`Write ${changes.length} changed field${changes.length === 1 ? "" : "s"} in ${recs.size} record${recs.size === 1 ? "" : "s"} back to the workspace?\n\n${sample}${left}\n\nEach record's history will say it was changed here.`)) return;
+  if (!confirm(`Write ${changes.length} changed field${changes.length === 1 ? "" : "s"} in ${recs.size} record${recs.size === 1 ? "" : "s"} back to CORE?\n\n${sample}${left}\n\nEach record's history will say it was changed here.`)) return;
   const at = ftime();
   for (const [r, chs] of recs) {
     for (const ch of chs) { if (ch.to === undefined) delete r[ch.k]; else r[ch.k] = ch.to; }
@@ -499,7 +499,7 @@ function writeBack(host, root) {
   persist(); reindex();
   rebuild(); S.res = null; S.plan = null; S.err = "";
   draw(host, root);
-  toast(`${changes.length} field${changes.length === 1 ? "" : "s"} in ${recs.size} record${recs.size === 1 ? "" : "s"} written back to the workspace`);
+  toast(`${changes.length} field${changes.length === 1 ? "" : "s"} in ${recs.size} record${recs.size === 1 ? "" : "s"} written back to CORE`);
 }
 // (for a quick look from the console)
 export const _sql = { EXAMPLES, get db() { return W && W.d; }, get meta() { return W && W.meta; }, diff: () => W && diff() };

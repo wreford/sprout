@@ -162,7 +162,7 @@ const volume = b => b.max.reduce((s, v, i) => s * Math.max(0, v - b.min[i]), 1);
 const meet = (a, b) => ({ min: a.min.map((v, i) => Math.max(v, b.min[i])), max: a.max.map((v, i) => Math.min(v, b.max[i])) });
 const around = list => ({ min: [0, 1, 2].map(i => Math.min(...list.map(b => b.min[i]))), max: [0, 1, 2].map(i => Math.max(...list.map(b => b.max[i]))) });
 
-// workspace clashes: every pair of packages planned for the same days is compared; a pair clashes when the space they
+// CORE clashes: every pair of packages planned for the same days is compared; a pair clashes when the space they
 // share is at least a tenth of the smaller one's workspace. The answer names how many pairs were compared, so
 // "none" can be told from "not looked at".
 export function clashes(pl, boxOf, share = 0.1) {

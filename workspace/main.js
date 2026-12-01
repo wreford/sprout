@@ -1,4 +1,4 @@
-// The workspace shell: the navigation (apps in groups, each with what needs attention in it), the project switcher,
+// CORE shell: the navigation (apps in groups, each with what needs attention in it), the project switcher,
 // search, and the router. #/rfi is the RFI register; #/rfi/rfi-002 the same with that record open.
 import { $, esc, db, ctx, setScope, prefs, savePrefs, header, register, setView, fromXtrud, takeScheduleChanges, toast, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
 import { home, metrics, portfolio, wbsView, model, scopeFigure, modelInView, charts3d } from "./views.js";
@@ -33,18 +33,18 @@ function nav() {
   const hidden = hiddenApps(), more = APPS.filter(a => hidden.has(a.id) && a.id !== cur);
   $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g && (!hidden.has(a.id) || a.id === cur)); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("") +
     (more.length ? `<details class="ng moreapps"${navOpen ? " open" : ""}><summary><h4>More apps <small>(${more.length})</small></h4></summary>${GROUPS.map(g => { const as = more.filter(a => a.group === g); return as.length ? `<div class="mg"><h5>${esc(g)}</h5>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("")}</details>` : "") +
-    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>▦</i><span>Planning room</span></a><a href="../pulse/" target="pulse"><i>◉</i><span>PULSE: the field app</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>▦</i><span>Task Interactive Planning</span></a><a href="../pulse/" target="pulse"><i>◉</i><span>PULSE: the field app</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
   const mo = $("#nav .moreapps"); if (mo) mo.ontoggle = () => { navOpen = mo.open; };
   $("#sidescope").innerHTML = cur === "home" || cur === "model" || !modelInView() ? "" : scopeFigure();   // the scope stays in view; once is enough
 }
-// embedded in Xtrůd or the planning room (?embed=schedule): the schedule's views alone, without the menu and the bar
+// embedded in Xtrůd or Task Interactive Planning (?embed=schedule): the schedule's views alone, without the menu and the bar
 const EMBED = new URLSearchParams(location.search).get("embed"); if (EMBED) document.body.classList.add("embed");
 const OWN_ROUTES = new Set(["lab", "library", "sops"]);   // apps whose #/app/x opens x in the app itself, not the record drawer
 function route() {
   if (EMBED && !/^#\/(schedule|calendar|board)/.test(location.hash)) history.replaceState(null, "", "#/" + (EMBED === "calendar" ? "calendar" : "schedule"));
   if (!location.hash || location.hash === "#" || location.hash === "#/") { history.replaceState(null, "", "#/" + (prefs.start || "home")); }
   const [, id = "home", rec] = location.hash.split("/").map(decodeURIComponent), app = appById[id] || appById.home, host = $("#main");
-  document.title = `${app.name} · TaskIAP workspace (demo)`;
+  document.title = `${app.name} · TaskIAP CORE (demo)`;
   nav(); $("#side").classList.remove("open");
   if (SPECIAL[app.id]) SPECIAL[app.id](host, rec); else register(app, host, rec);
   if (rec && !OWN_ROUTES.has(app.id)) drawer(rec);
@@ -77,16 +77,16 @@ function customize() {
   m.onclick = e => { if (e.target === m) m.remove(); };
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-customize]")) { e.preventDefault(); customize(); } });
-// ---------------------------------------------------------------- how it works: the workspace in one page
+// ---------------------------------------------------------------- how it works: CORE in one page
 function help() {
   const m = document.createElement("div"); m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-label", "How it works");
-  m.innerHTML = `<div class="in help"><h2>How the workspace works</h2><p class="demo small">Demonstration only. Fictional data; changes stay in this browser until you reset the demo.</p>
+  m.innerHTML = `<div class="in help"><h2>How CORE works</h2><p class="demo small">Demonstration only. Fictional data; changes stay in this browser until you reset the demo.</p>
     <h3>One set of records, linked</h3><p>Every RFI, requirement, risk, action, commitment, meeting and work package is one record with an id in words (rfi-002, requirement-201). A record lists what it links to and what links to it; click any id to open it.</p>
     <h3>What's in view</h3><p>The selector at the top shows every portfolio, one portfolio (its projects and what they share), or one project (its own records, what its portfolio shares, and the company's). Every page follows it.</p>
     <h3>Changing things</h3><p>Open a record and click any value to change it; Enter keeps it, Esc puts it back. Add a field, link another record by its id, add a line to a meeting's minutes, or delete it (with Undo). <b>New</b> on a list asks for the title and a few fields.</p>
     <h3>Three ways to see a list</h3><p><b>List</b> (choose its Columns), <b>Board</b> (a list of cards per status: drag a card to move it on, or add one at the foot of a list) and <b>Calendar</b> (drag an item to move its date). The <b>Calendar</b> page shows everything dated at once.</p>
     <h3>Reports</h3><p>A status report, portfolio summary, look-ahead, requirements, risks, actions or any list, written from what's in view. Print it, save it as PDF from the print dialog, download it, or copy its text.</p>
-    <h3>The tools</h3><p><b>Xtrůd</b> is the model (Model shows each component with its time, cost and the records about it). The schedule is kept here; Xtrůd shows it against the model and the <b>planning room</b> builds it with the crews, and both can change it. The Experimental group holds tools still being tried out: the component library, civil quantities and water, field calculators and 3D charts.</p>
+    <h3>The tools</h3><p><b>Xtrůd</b> is the model (Model shows each component with its time, cost and the records about it). The schedule is kept here; Xtrůd shows it against the model and the <b>Task Interactive Planning</b> builds it with the crews, and both can change it. The Experimental group holds tools still being tried out: the component library, civil quantities and water, field calculators and 3D charts.</p>
     <h3>Keys</h3><p><kbd>Ctrl</kbd> <kbd>K</kbd> search everything · <kbd>/</kbd> search this list · <kbd>Esc</kbd> close · <kbd>Enter</kbd> on a row opens it · <kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd> moves a focused card on the board</p>
     <div class="row"><button class="btn main" data-x>Got it</button></div></div>`;
   document.body.appendChild(m); m.querySelector("[data-x]").focus(); m.onclick = e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
@@ -105,14 +105,14 @@ addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches("tr[data-id], .card[data-id]")) e.target.click();
   if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const s = document.querySelector(".toolbar input[type=search]"); if (s) { e.preventDefault(); s.focus(); } }
 });
-// Plan it: the project in view (or the site offices) goes to the planning room, straight from TaskIAP's schedule
+// Plan it: the project in view (or the site offices) goes to Task Interactive Planning, straight from TaskIAP's schedule
 document.addEventListener("click", async e => { const b = e.target.closest("[data-planit]"); if (!b) return; e.preventDefault(); e.stopPropagation();
   const kind = b.dataset.kind || "schedule", has = kind === "awp" ? id => db.wbs.some(w => w.type === "CWA" && w.id && (w.parent || "").startsWith(id + ".")) : id => db.activities.some(a => a.project === id);
   const want = b.dataset.planit || (db.projects.some(p => p.id === ctx.project) && has(ctx.project) ? ctx.project : "riverside-tower-site-offices");
   if (!(await openRoom(want, kind))) toast(kind === "awp" ? "That project has no work areas to plan yet" : "That project has no activities to plan yet"); }, true);
-// the schedule's changes made in Xtrůd or the planning room, taken in on opening and as they happen
-{ const n = takeScheduleChanges(); if (n) setTimeout(() => toast(`${n} schedule change${n === 1 ? "" : "s"} from Xtrůd or the planning room taken in`), 300); }
-addEventListener("storage", e => { if (e.key === "taskiap.schedule.edits" && e.newValue) { const n = takeScheduleChanges(); if (n) { route(); toast(`${n} schedule change${n === 1 ? "" : "s"} from Xtrůd or the planning room taken in`); } } });
+// the schedule's changes made in Xtrůd or Task Interactive Planning, taken in on opening and as they happen
+{ const n = takeScheduleChanges(); if (n) setTimeout(() => toast(`${n} schedule change${n === 1 ? "" : "s"} from Xtrůd or Task Interactive Planning taken in`), 300); }
+addEventListener("storage", e => { if (e.key === "taskiap.schedule.edits" && e.newValue) { const n = takeScheduleChanges(); if (n) { route(); toast(`${n} schedule change${n === 1 ? "" : "s"} from Xtrůd or Task Interactive Planning taken in`); } } });
 // what Xtrůd's model says now: on opening, and whenever it changes in another tab
 { const n = fromXtrud(); route(); if (n) toast(`${n} change${n === 1 ? "" : "s"} from Xtrůd's model brought in`); }
 addEventListener("storage", e => { if (e.key === "taskiap.fromXtrud") { const n = fromXtrud(); if (n) { route(); toast(`${n} change${n === 1 ? "" : "s"} from Xtrůd's model brought in`); } } });

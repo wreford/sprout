@@ -1,4 +1,4 @@
-// Every app in the workspace, as configuration over one register engine (core.js): what it holds, the fields of a
+// Every app in CORE, as configuration over one register engine (core.js): what it holds, the fields of a
 // record, the few columns its list shows, its statuses and what they mean, and the headline numbers that open each
 // list filtered. Special views (home, WBS, the portfolio schedule, metrics, the 6D model) draw themselves (views.js)
 // but read and link the same records. Separate components, one set of records.
@@ -16,7 +16,7 @@ const P = { k: "project", label: "Project", type: "project" }, OWNER = k => ({ k
 
 export const APPS = [
   { id: "home", name: "Home", group: "Overview", icon: "◧", special: true, blurb: "What needs attention today, in the project or portfolio in view." },
-  { id: "schedule", name: "Schedule", group: "Overview", icon: "▬", data: "activities", blurb: "The plan: every activity in view, its logic, its baseline and what it is waiting on. The schedule is kept here: Xtrůd draws it against the model and the planning room builds it with the crews, and every change says who made it.",
+  { id: "schedule", name: "Schedule", group: "Overview", icon: "▬", data: "activities", blurb: "The plan: every activity in view, its logic, its baseline and what it is waiting on. The schedule is kept here: Xtrůd draws it against the model and Task Interactive Planning builds it with the crews, and every change says who made it.",
     fields: [{ k: "name", label: "Activity", type: "text" }, P, { k: "wbs", label: "Work package", type: "ref" }, { k: "start", label: "Start", type: "date" }, { k: "finish", label: "Finish", type: "date" }, { k: "pct", label: "Complete", type: "pct" }, { k: "crew", label: "Crew", type: "text" }, { k: "size", label: "Crew size", type: "num" }, { k: "float", label: "Float (days)", type: "num" }, { k: "critical", label: "Critical", type: "bool" }, OWNER("owner")],
     columns: ["name", "wbs", "start", "finish", "pct", "float", "owner"], title: r => r.name, status: r => r.pct >= 100 ? "Done" : r.pct > 0 ? "In progress" : day(r.start) <= today ? "Late start" : "Not started",
     statuses: T({ good: "Done", open: "In progress", bad: "Late start", muted: "Not started" }),
@@ -131,14 +131,14 @@ export const APPS = [
 ];
 // experimental tools: working, linked to the rest, and still being tried out
 APPS.splice(1, 0,
-  { id: "atlas", name: "Atlas: all the data", group: "Overview", icon: "▧", special: true, blurb: "Everything in the workspace, one level at a time: a map of tiles as big as their records and as pink as what needs attention. Click to go in; the trail goes back out." },
+  { id: "atlas", name: "Atlas: all the data", group: "Overview", icon: "▧", special: true, blurb: "Everything in CORE, one level at a time: a map of tiles as big as their records and as pink as what needs attention. Click to go in; the trail goes back out." },
   { id: "control", name: "Control centre", group: "Overview", icon: "▣", special: true, blurb: "War-room dashboards for the big screen: pick the widgets, arrange them, and put them on a 4K wall. They refresh themselves." });
 APPS.splice(APPS.findIndex(a => a.id === "actions"), 0,
   { id: "time", name: "Time", group: "Delivery", icon: "◷", special: true, data: "time", blurb: "Hours by scope: say who you are once, tap the work you're on to start the clock, tap the next to switch. The week is a timesheet to check and submit. On a phone, PULSE does the same with GPS, and its hours come in here.",
     fields: [{ k: "person", label: "Person", type: "person" }, { k: "scope", label: "Scope", type: "ref" }, { k: "date", label: "Date", type: "date" }, { k: "hours", label: "Hours", type: "num" }, { k: "note", label: "Note", type: "long" }, { k: "status", label: "Status", type: "status" }], columns: ["person", "scope", "date", "hours", "status"], statuses: T({ good: "Submitted", muted: "Draft" }) },
   { id: "import", name: "Import data", group: "Delivery", icon: "⇩", special: true, blurb: "Bring records in from a spreadsheet, a schedule, a calendar or another system: CSV, Excel, MS Project, P6, iCalendar, vCard, JSON, BCF and GeoJSON. Map the columns, check the preview, and undo if it's wrong." });
 APPS.push(
-  { id: "sql", name: "SQL (SQLite)", group: "Experimental", icon: "⛁", special: true, blurb: "The workspace as a relational database, in SQLite in this browser: a table for each kind of record and one for every link. Ask it anything in SQL." },
+  { id: "sql", name: "SQL (SQLite)", group: "Experimental", icon: "⛁", special: true, blurb: "CORE as a relational database, in SQLite in this browser: a table for each kind of record and one for every link. Ask it anything in SQL." },
   { id: "claude", name: "Ask Claude", group: "Experimental", icon: "✳", special: true, blurb: "Ask Claude about the records in view, or have it draft a report, an RFI or a risk for you to add. Your own Anthropic key, from this browser." },
   { id: "oauth", name: "Sign in (OAuth)", group: "Experimental", icon: "⚿", special: true, blurb: "Sign in to another system from this page: OAuth 2.0 with PKCE, no server in between, tokens kept in this tab." },
 );

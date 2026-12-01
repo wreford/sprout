@@ -1,4 +1,4 @@
-// The planning room's screen, as small blocks put together: which go in the main area and which in the side panel, in
+// Task Interactive Planning's screen, as small blocks put together: which go in the main area and which in the side panel, in
 // what order, which are hidden, and how the frame around them looks. Pure functions over a plain object, so a layout
 // can be saved, shared as text, and tested. plan.js draws each block; this decides where it goes.
 

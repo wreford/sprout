@@ -1,4 +1,4 @@
-// Plan it: TaskIAP hands a project's schedule to the planning room, straight from its own activities: each one's
+// Plan it: TaskIAP hands a project's schedule to Task Interactive Planning, straight from its own activities: each one's
 // name, length in working days, what it waits for, its crew, crew size and owner. The room builds the schedule with
 // the crews and saves it back here (schedule-store.js). Riverside Tower's site offices also carry what the model
 // knows that a schedule alone doesn't: the gates (permits, deliveries), the crews' limits and rates, the picture.

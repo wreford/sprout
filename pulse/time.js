@@ -1,7 +1,7 @@
 /* PULSE time: hours by scope, from the phone, with the evidence of where and when.
    Tap the work you're on to clock in, tap the next to switch, tap Stop to clock out. Each clock-in and clock-out takes a
    GPS fix, so a timesheet carries where it was kept as well as when. A day's time goes by Share or email as structured
-   data, like a report, and to the workspace's Time app when it's open on the same device. Plain script, no libraries. */
+   data, like a report, and to CORE's Time app when it's open on the same device. Plain script, no libraries. */
 (function () {
   'use strict';
   var LS_TIME = 'taskiap.pulse.time', LS_RUN = 'taskiap.pulse.running', INBOX = 'taskiap.time.inbox', LS_SET = 'taskiap.capture.settings';
@@ -29,7 +29,7 @@
         function () { res(null); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
     });
   }
-  // the scopes: the workspace's work packages (the demo's own records), and the general codes every job has
+  // the scopes: CORE's work packages (the demo's own records), and the general codes every job has
   function loadScopes() {
     if (scopes) return Promise.resolve(scopes);
     return import('../workspace/data.js').then(function (D) {
@@ -49,7 +49,7 @@
     var e = { id: 'time-' + ymd(start).replace(/-/g, '') + '-' + pad(start.getHours()) + pad(start.getMinutes()) + '-' + Math.random().toString(36).slice(2, 5), person: run.person, scope: run.scope, scopeName: nameOf(run.scope),
       date: ymd(start), start: start.toISOString(), end: end.toISOString(), hours: hours, gpsIn: run.gps || null, gpsOut: gpsOut || null, note: '', sent: false, source: 'PULSE' };
     list.push(e); save(list);
-    // the workspace's Time app takes this in when it next opens on this device
+    // CORE's Time app takes this in when it next opens on this device
     var inbox = get(INBOX, []); inbox.push({ id: e.id, person: e.person, scope: e.scope, date: e.date, hours: e.hours, note: 'From PULSE' + (e.gpsIn ? ', clocked in at ' + e.gpsIn.lat + ', ' + e.gpsIn.lon : '') }); put(INBOX, inbox);
     return e;
   }
@@ -73,7 +73,7 @@
           return '<div class="tm-scope' + (run && run.scope === s.id ? ' on' : '') + '"><button type="button" class="tm-start" data-start="' + esc(s.id) + '"><b>' + esc(s.name) + '</b><small>' + esc(s.id) + '</small></button><span class="tm-adds">' + [1, 2, 4].map(function (h) { return '<button type="button" class="btn small alt" data-add="' + esc(s.id) + '" data-h="' + h + '" aria-label="Add ' + h + ' hours to ' + esc(s.name) + '">+' + h + '</button>'; }).join('') + '</span></div>'; }).join('') + '</div>'; }).join('') +
         '<details class="card"><summary><b>Another piece of work</b></summary><div class="tm-row"><input id="tm-new" placeholder="What it is, e.g. Snow clearing"><button type="button" class="btn small" id="tm-new-add">Add</button></div></details>' +
         '<div class="card"><h2>Today</h2>' + (mine.length ? '<ul class="tm-today">' + mine.map(function (e) { return '<li><span><b>' + hh(e.hours) + ' h</b> ' + esc(e.scopeName || e.scope) + '<small class="fine">' + (e.start ? hm(new Date(e.start)) + '–' + hm(new Date(e.end)) : 'added') + (e.gpsIn ? ' · GPS' : '') + (e.sent ? ' · sent' : '') + '</small></span><button type="button" class="linkish" data-del="' + esc(e.id) + '">Remove</button></li>'; }).join('') + '</ul>' : '<p class="fine">Nothing yet today.</p>') +
-        (mine.length ? '<div class="tm-row"><button type="button" class="btn" id="tm-share">Share today\'s time</button><button type="button" class="btn alt" id="tm-mail">Email it</button></div><p class="fine">Sends a CSV and the structured JSON, with the GPS of every clock-in and clock-out. On this device, the workspace\'s Time app takes it in by itself.</p>' : '') + '</div>' : '');
+        (mine.length ? '<div class="tm-row"><button type="button" class="btn" id="tm-share">Share today\'s time</button><button type="button" class="btn alt" id="tm-mail">Email it</button></div><p class="fine">Sends a CSV and the structured JSON, with the GPS of every clock-in and clock-out. On this device, CORE\'s Time app takes it in by itself.</p>' : '') + '</div>' : '');
     wire(run, who, mine, today);
   }
   function wire(run, who, mine, today) {

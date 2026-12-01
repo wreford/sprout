@@ -285,7 +285,7 @@ Two new screens, two new Sprout words, and four new exports, all from the same m
 
 Create writes one ordinary Sprout file and opens it as a project of its own, kept in this browser under **Your projects** in the model list. It's still there after a reload, and Revert goes back to the file as the wizard wrote it. Nothing is hidden: every choice is a named number or a line you can edit, and every template builds without a warning, so the Schedule, Estimate, Monte Carlo, Risk, Crews, Site and BIM screens have something to show straight away. "Remove this project from the list" in Ctrl+K takes one off.
 
-### TaskIAP planning room: QuickStart feeds it, and it feeds back
+### Task Interactive Planning: QuickStart feeds it, and it feeds back
 **plan.html** is pull planning played like a party game: the schedule on the big screen, each trade on its own phone.
 - **In:** QuickStart's last step has **Create and plan it together**. Any model with a schedule has **Plan together** on the Gantt and in Ctrl+K. The schedule travels as a packet in the room's link: activities, durations with their fastest and slowest, crews, links and lags, milestones and due dates, gates, and the working calendar with its holidays. taskiap.com links to the room, and it has a demo.
 - **The critical path:** the room works on working days, as Xtrůd does, and gives the same dates. That's checked on the warehouse and the three QuickStart schedules: 37 activities and milestones, no difference.
@@ -329,7 +329,7 @@ Create writes one ordinary Sprout file and opens it as a project of its own, kep
 24. Look-ahead: only the next six weeks (Last Planner).
 25. Copy the room's changes as Sprout.
 26. A printable join card: the QR code and the room code.
-27. "Planning rooms for this model" in Ctrl+K reopens the newest.
+27. "planning sessions for this model" in Ctrl+K reopens the newest.
 28. A **solar farm** template: rows of tables on driven piles, tagged inverters, about 0.69 MW by default.
 29. A **bridge** template: abutments, steel girders, a deck and barriers.
 30. People on site week by week, stacked by trade, with every week over a crew's limit named.
@@ -358,7 +358,7 @@ Create writes one ordinary Sprout file and opens it as a project of its own, kep
 
 ### Accountability
 - **One owner for everything**: `owner : "site lead"` on any activity, package or milestone, beside the owners risks already had, and an owner on every action. The Accountability screen lists anything without one.
-- **Authority**: `authority ["site lead", 250000, above : "project manager"]`. Each piece of work's cost and each mitigation's spend is set beside its owner's limit, and the chain of authority says who signs above it. When the planning room adds crew time beyond an owner's limit, Xtrůd names who has to sign before writing it in.
+- **Authority**: `authority ["site lead", 250000, above : "project manager"]`. Each piece of work's cost and each mitigation's spend is set beside its owner's limit, and the chain of authority says who signs above it. When Task Interactive Planning adds crew time beyond an owner's limit, Xtrůd names who has to sign before writing it in.
 - **Stage gates on evidence**: Frame, Choose, Shape, Build and Hand over, each asking one question, with criteria the model answers for itself:
   - a place and a first estimate;
   - ranges on the money and an owner for every risk;
@@ -382,32 +382,32 @@ Create writes one ordinary Sprout file and opens it as a project of its own, kep
 - **The CAD kernel's WebAssembly compiles while the page loads** (preload hints for the big modules too): the kernel is ready about a second sooner, and the first picture comes about 5 to 8% sooner in this test browser. The rest is the browser's own software rendering.
 
 ### TaskIAP's story
-"If you wish to make an apple pie from scratch, you must first invent the universe" (Carl Sagan). The home page, About, and the planning room's landing page now say what happened: to plan a job better, I ended up building simplified parametric CAD, a P6-style scheduler, GIS and estimating, then a planning room to tie them together.
+"If you wish to make an apple pie from scratch, you must first invent the universe" (Carl Sagan). The home page, About, and Task Interactive Planning's landing page now say what happened: to plan a job better, I ended up building simplified parametric CAD, a P6-style scheduler, GIS and estimating, then a planning session to tie them together.
 
 ### TaskIAP to take away
-**download.html** builds the main site as one zip, in the visitor's browser, from the live site: TaskIAP's pages, the journal and its search, the Bootcamp, Xtrůd and the planning room. It's about 3.4 MB. Unzip it, open START HERE.html, and it runs from the folder: no network, install or account, so it can be passed around where taskiap.com is blocked. The games and experiments stay online, and links to them go to taskiap.com.
+**download.html** builds the main site as one zip, in the visitor's browser, from the live site: TaskIAP's pages, the journal and its search, the Bootcamp, Xtrůd and Task Interactive Planning. It's about 3.4 MB. Unzip it, open START HERE.html, and it runs from the folder: no network, install or account, so it can be passed around where taskiap.com is blocked. The games and experiments stay online, and links to them go to taskiap.com.
 - **Working from a file:**
   - Root links become relative, and folder links go to their index.html.
-  - Xtrůd and the planning room run as bundles (browsers won't load modules from files), with the CAD kernel's WebAssembly inside.
+  - Xtrůd and Task Interactive Planning run as bundles (browsers won't load modules from files), with the CAD kernel's WebAssembly inside.
   - A shim answers `fetch()` from packed data (the journal search) and fixes links that pages make as they run.
   - Very big schedules work their Monte Carlo on the page instead of in a worker.
-  - Phones join a planning room through taskiap.com, since they can't reach a file on someone's computer.
+  - Phones join a planning session through taskiap.com, since they can't reach a file on someone's computer.
 - **Launchers** for when a browser policy won't run pages from files: Windows (PowerShell, nothing to install), macOS and Linux, each serving the folder on localhost.
-- **Tests:** checked from `file://` (home, QuickStart, journal search, a note, the Bootcamp, the warehouse, the 300 MW reactor, the planning room with a phone and a QR invite), with no broken link in any of the 176 pages. The suite fails if the offline bundles are older than the code (`node tools/offline/build.mjs`), and checks what the zip carries.
+- **Tests:** checked from `file://` (home, QuickStart, journal search, a note, the Bootcamp, the warehouse, the 300 MW reactor, Task Interactive Planning with a phone and a QR invite), with no broken link in any of the 176 pages. The suite fails if the offline bundles are older than the code (`node tools/offline/build.mjs`), and checks what the zip carries.
 
 ### Owners, simplified
 The accountability features are toned down to what's useful, in plain words.
 - **Xtrůd:**
   - The screen is **Owners**: items without an owner, approval limits (who approves above each owner), actions, and five phase gates (Concept, Design, Planning, Construction, Closeout), each with short checks and a recorded decision.
   - Gone: the owns/does/asked/told matrix, the per-person chart of promises kept, and the "second pair of eyes" note.
-- **Planning room:**
+- **Task Interactive Planning:**
   - Commitments instead of promises (Commit, Not yet).
   - A Review round (done or not done, with percent plan complete).
   - "Critical" instead of "holds the finish", with no pulsing banner.
   - Shorter round instructions, and no awards.
   - The comments written back to the Sprout say "committed in planning", and the Gantt still reads the old wording.
 
-### The planning room: a hundred more
+### Task Interactive Planning: a hundred more
 Bold features each have a switch (⌘ → Bold features…), all on to start, remembered in the browser: the assistant, the gauge, contention heat, fist of five, crew check-in, takt, fog in the pull, confetti, and reactions on cards. Auto-advance is off to start.
 
 **The board (1–20)**
@@ -523,7 +523,7 @@ Bold features each have a switch (⌘ → Bold features…), all on to start, re
 100. The Bold panel.
 
 ### Sprout where it belongs
-What the planning room decides now lives in the model's Sprout instead of comments or one browser's storage, so it travels with the file.
+What Task Interactive Planning decides now lives in the model's Sprout instead of comments or one browser's storage, so it travels with the file.
 - **`committed : "Sam"`** and **`not-committed : "the reason"`** on activities, packages and milestones. The room writes them on the work's own line, and clears a past commitment that wasn't made again. The Gantt marks them; older files with comments still read.
 - **`planning-session ["Room HDZM", 2026-11-30, people : 4, changes : 6, committed : 3, ppc : 0.8]`**: each session on the record, appended when its changes come back. The Owners screen lists them, the Construction gate reads them, and the next room's review takes last time's commitments from the model. So it works on any computer, not only the one that ran the last session.
 - **Copy as Sprout** in the room gives real Sprout, a record of each piece of work's changes plus the session record, ready to paste beside a model.
@@ -536,7 +536,7 @@ What the planning room decides now lives in the model's Sprout instead of commen
 
 ## Joining a room, and a simpler Xtrůd
 
-### Joining the planning room
+### Joining Task Interactive Planning
 Phones reach a room the best way there is, falling back in turn:
 1. **Same browser**: a BroadcastChannel; the room code is enough.
 2. **Same Wi-Fi, no internet**: `offline/relay.py` (the download's launchers start it) serves the site on this computer's network address, with a small mailbox. The join QR points at that address.
@@ -562,7 +562,7 @@ Each is its own commit, so any one can be reverted.
 
 ## Small pieces, put together your way
 
-### The planning room's screen, in blocks
+### Task Interactive Planning's screen, in blocks
 The host screen was one template; it is now 21 small blocks placed by a layout (`plan-layout.js`, pure and tested):
 round and verdict · big verdict · finish tiles · room vote · spotlight · view controls · welcome · results · the board ·
 people on site · join · big room code · big clock · who's in the room · the assistant · checks · activity · ready count ·
@@ -597,7 +597,7 @@ A stacked pair of 40-foot office trailers, a washroom trailer, portable toilets,
 
 Nine areas, each gone through on its own and merged. Each line is one change, done and tested. The principle for the screens: simple first, with the detail a click deeper.
 
-### The planning room: the host screen and the sticky-note wall (64)
+### Task Interactive Planning: the host screen and the sticky-note wall (64)
 
 1. Wall: a sticky-note wall is now the room's first view: each piece of work is a note in the week it starts and the lane of its trade (or area), so the plan reads like a pull plan on a real wall.
 2. Wall: milestones are notes too, with their own pennant shape, in a lane along the top; late milestones turn red, and due dates show as dashed lines.
@@ -664,7 +664,7 @@ Nine areas, each gone through on its own and merged. Each line is one change, do
 63. Layout: a layout pasted from an email (wrapped across lines) still loads.
 64. Tests: the wall (notes on weeks and lanes, a drag two weeks on moves the plan, a drag before a predecessor is held with its reason, a string links two notes, + Note adds 4-day work, a loop is refused, a phone's note, the Sprout, undo); and the host's smaller rules (pause and clock, replay toggle, palette search, one sheet per Escape, lights-off sheets, wrapped layout, last round).
 
-### The planning room: phones, joining and the plan engine (75)
+### Task Interactive Planning: phones, joining and the plan engine (75)
 
 1. CPM: the backward pass honours start-to-finish links (as Xtrůd's schedule does), so the work before an SF link no longer shows float it doesn't have.
 2. CPM: a loop is named by the work in it ("x → z → y → x"), not by every piece walked on the way there.
@@ -896,7 +896,7 @@ Nine areas, each gone through on its own and merged. Each line is one change, do
 17. Dates: isoDay and the P6 date reader return null for days that don't exist (2027-02-30) instead of rolling into March.
 18. Dates: dayText reuses two cached formatters; building a new Intl formatter on every call was about a tenth of a second per Gantt redraw on Northshore.
 19. Standing as recorded is cached per plan and day; on Northshore, asking every package's standing went from 284 ms to 0.1 ms.
-20. Workspace clashes: packages are swept in start order and compared only with those that overlap in time, with the same results and the same ordering.
+20. CORE clashes: packages are swept in start order and compared only with those that overlap in time, with the same results and the same ordering.
 21. P6 XER in: lengths and waits are converted with each calendar's hours per day (a 10-hour day's 40 hours is 4 days, not 5); the wait uses the predecessor's calendar, as P6 does.
 22. P6 XER in: start-on-or-after and finish-on-or-before constraints come in as not-before and due.
 23. P6 XER in: WBS-summary and level-of-effort tasks are left out, since they aren't work.
@@ -946,7 +946,7 @@ Nine areas, each gone through on its own and merged. Each line is one change, do
 67. Forecast worker: a worker that fails or can't start now rejects waiting forecasts instead of leaving them pending forever; postMessage errors are caught.
 68. Forecast worker: it receives a slim copy of the plan (forecastInput), so nothing the page adds to the plan can break the structured clone; drivers and risks stay shared with the estimate.
 69. Forecast worker: jobs are listed by name, and an unknown job is reported instead of being run as a cost spread.
-70. Planning room: if the packet doesn't fit in this browser's storage it goes without its picture, and if it still doesn't fit the user is told, instead of the room opening empty.
+70. Task Interactive Planning: if the packet doesn't fit in this browser's storage it goes without its picture, and if it still doesn't fit the user is told, instead of the room opening empty.
 71. Plan-back dialog: titled with its change count, labelled for screen readers, focuses its main button, and Escape means Not now.
 72. Tests: new end-to-end checks for the engine (calendar both ways, invalid days, due-day float, the problems, the 20,000-long chain, the standing cache), P6 in and out, matching, the drawn Gantt, the keyboard, baseline and drag, and the first view and drill-down. The CPM and crews tests are updated for negative float and one shape per crew.
 
@@ -1160,14 +1160,14 @@ Nine areas, each gone through on its own and merged. Each line is one change, do
 7. Home, About, Download, Bootcamp, Xtrůd: preconnect to fonts.gstatic.com as well as the stylesheet host, so the web fonts start sooner.
 8. About: a description and Open Graph title that say what the page is ("What TaskIAP is." before), and og:type website.
 9. About: the journal, the Bootcamp and the game (Scope Creep, which "the game" left unnamed and unlinked) are links.
-10. About: the privacy paragraph was wrong for the planning room ("Nothing you do on the site is sent anywhere"); it now says plainly what leaves the browser and how.
+10. About: the privacy paragraph was wrong for Task Interactive Planning ("Nothing you do on the site is sent anywhere"); it now says plainly what leaves the browser and how.
 11. About: a link to the Xtrůd walkthrough beside "Read the journal", so the page ends on both ways in.
 12. Download: a file that fails to fetch is retried twice, a moment apart, so one dropped request on a flaky connection doesn't leave a page out of the zip.
 13. Download: when files still couldn't be fetched, the finished message says how many and which, instead of quietly making an incomplete zip.
 14. Download: the button says "Building the zip…" while it works, and the browser asks before the page is left mid-build.
 15. Download: in the downloaded copy (opened from a file) the button used to fail with "Failed to fetch"; it now says this is the copy and links to the live page for the latest.
 16. Download: the size starts at the real figure (about 7 MB, not 20 then 7), the status line is announced to screen readers, and the progress bar has a label; errors say to check the connection and try again.
-17. Download zip: START HERE.html has a language and viewport, and the README is accurate about what a planning room sends.
+17. Download zip: START HERE.html has a language and viewport, and the README is accurate about what a planning session sends.
 18. Journal search: the words go into the address (?q=), so a search can be shared or come back to, and a link with ?q= opens with the results.
 19. Journal search: Esc clears the box and / jumps to it from anywhere on the page; more than 40 hits says only the first 40 are shown.
 20. Journal search: if the index can't load, it says so and leaves the full listing showing, instead of nothing at all.
@@ -1212,11 +1212,11 @@ Nine areas, each gone through on its own and merged. Each line is one change, do
 ### Coordination
 - The site offices no longer freeze: the view draws only on change, lightens itself on a slow device, and the editor skips painting lines out of sight.
 - Right-click: Xtrůd's own menu everywhere, with copy, paste, save a chart as a picture, a table for a spreadsheet.
-- The TaskIAP workspace: the system around the model (see below).
+- The TaskIAP CORE: the system around the model (see below).
 
 ## TaskIAP is the system; Xtrůd is the model
 
-The workspace (/workspace/) is a demonstration of the system around the model: one fictional portfolio, every record
+CORE (/workspace/) is a demonstration of the system around the model: one fictional portfolio, every record
 linked both ways, each app a configuration over one register engine. Not production software; every app says so.
 - **Overview:** Home (what needs attention, ranked), Metrics (EVM, PPC, RFI age, requirements by source, safety, actions, commitments, risk exposure), the portfolio schedule (every project on one timeline, people across projects).
 - **Model (6D):** the site offices' components from Xtrůd (3D), each with the activity that installs it (4D), its cost (5D) and the rest of the project about it (6D): its requirements, RFIs, risks, actions and commitments; the scope picture beside them; Show opens Xtrůd with it lit, and Xtrůd's right-click opens a component's record here.

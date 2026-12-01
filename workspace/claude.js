@@ -1,4 +1,4 @@
-// Experimental: Claude in the workspace. Ask about the records in view, or have it draft a report, an RFI or a risk;
+// Experimental: Claude in CORE. Ask about the records in view, or have it draft a report, an RFI or a risk;
 // anything it proposes to add is shown as a card, and nothing is added until you press Add. It runs in this browser
 // with your own Anthropic API key, through the official SDK (loaded only when this page is opened). The records in
 // view are sent with each question; the demo's data is fictional, but a real project's wouldn't be: that's why the
@@ -22,7 +22,7 @@ function context() {
     const l = linksOf(r); if (l.length) o.links = l.slice(0, 12); return o; });
   return { today: TODAY, project: ctx.project, count: rows.length, truncated: recs.length > rows.length, records: rows };
 }
-const SYSTEM = c => `You are working inside TaskIAP's workspace, a construction project information system (a demonstration with fictional data). Today is ${TODAY}. Write dates as DDMMMYYYY (19APR2027) and times as DDMMMYYYY HH:MM on a 24-hour clock. Use Canadian spelling and Ontario terminology (washrooms and portable toilets, never "welfare"). Record ids are lowercase words like rfi-017; cite them when you refer to records. Be plain and specific; no hype.
+const SYSTEM = c => `You are working inside CORE, a construction project information system (a demonstration with fictional data). Today is ${TODAY}. Write dates as DDMMMYYYY (19APR2027) and times as DDMMMYYYY HH:MM on a 24-hour clock. Use Canadian spelling and Ontario terminology (washrooms and portable toilets, never "welfare"). Record ids are lowercase words like rfi-017; cite them when you refer to records. Be plain and specific; no hype.
 When the user asks you to draft something that belongs in the records (an RFI, a risk, an action, an issue, a decision), call propose_record once per record; the user sees it as a card and decides whether to add it. Don't claim anything was added.
 The records in view, as JSON:
 ${JSON.stringify(c)}`;
@@ -59,7 +59,7 @@ function addProposal(p) {
   const r = { id, project: ctx.project === "ALL" ? "" : ctx.project };
   for (const f of app.fields) { const v = p.fields[f.k]; if (v == null || v === "") continue; r[f.k] = f.type === "num" || f.type === "money" ? +v || 0 : String(v).slice(0, 2000); }
   if (!r.status && app.statuses) r.status = Object.keys(app.statuses).find(s => /Open|Draft/.test(s)) || Object.keys(app.statuses)[0];
-  r.log = [{ at: fdate(TODAY), what: "Drafted by Claude in the workspace, added by you" }];
+  r.log = [{ at: fdate(TODAY), what: "Drafted by Claude in CORE, added by you" }];
   list.push(r); persist(); reindex(); return id;
 }
 
