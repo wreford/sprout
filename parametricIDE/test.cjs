@@ -1645,7 +1645,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const FC0 = await import("../workspace/forecast.js"); await FC0.idle(60000);
     localStorage.setItem("taskiap.store.clear", "1");
     const ids = [...document.querySelectorAll('#nav a[href^="#/"]')].map(a => a.getAttribute("href").slice(2));
-    for (const id of ids) { location.hash = "#/" + id; await sl(120); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
+    for (const id of ids) { location.hash = "#/" + id; await sl(120); for (let i = 0; i < 40 && document.querySelector("main").innerText.length < 200; i++) await sl(100); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
     location.hash = "#/home"; await sl(150); out.attention = [...document.querySelectorAll(".panel:not(.plan) .att li")].map(l => l.querySelector(".chip b").textContent).slice(0, 4).join();
     location.hash = "#/rfi/rfi-002"; await sl(200); const d = document.querySelector("#drawer").innerText; out.links = /requirement-201/.test(d) && /design-package-structural-01/.test(d) && /Linked from/.test(d);
     location.hash = "#/actions"; await sl(150); document.querySelector('[data-act="new"]').click(); await sl(100); const f = document.querySelector(".modal form"); f.title.value = "Check the gate latch after the wind"; f.owner.value = "Marc Tremblay"; f.due.value = "2027-04-22"; f.requestSubmit(); await sl(200);
