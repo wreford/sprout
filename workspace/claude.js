@@ -173,32 +173,44 @@ async function ask(text, host, draw) {
   st.busy = true; st.status = "Thinking…"; st.history.push({ role: "user", content: text }); draw();
   let out = host.querySelector(".cl-out"), shown = document.createElement("div"); shown.className = "cl-msg cl-claude"; out.appendChild(shown); let said = "";
   const regrab = () => { out = host.querySelector(".cl-out"); shown = out && out.querySelector(".cl-claude:last-child") || shown; };   // a redraw replaces the page: find the answer again
-  const messages = st.history.slice(), usage = { input: 0, output: 0, cached: 0 };
+  const messages = st.history.slice(), usage = { input: 0, output: 0, cached: 0, written: 0 };
+  // what it's doing, said as it happens: a model thinks before it writes, and nothing streams while it does
+  const acts = [], t0 = Date.now(); let phase = "sending the question", phaseAt = Date.now();
+  const secs = t => Math.round((Date.now() - t) / 1000);
+  const actLine = () => st.busy ? `<p class="cl-act"><span class="cl-dot"></span>${acts.length ? esc(acts.join(" · ")) + " · " : ""}${esc(phase)}${secs(phaseAt) >= 2 ? ` ${secs(phaseAt)} s` : ""}${secs(t0) > 45 ? ` <span class="mut">(${secs(t0)} s so far: a long question can take a minute or two; Stop is above)</span>` : ""}</p>` : "";
+  const render = () => { if (!shown.isConnected) regrab(); shown.innerHTML = md(said) + actLine(); if (out) out.scrollTop = out.scrollHeight; };
+  const tick = setInterval(() => { if (!st.busy) return clearInterval(tick); render(); }, 1000);
+  const DOING = { get_record: i => `read ${i.id}`, find_records: i => `searched "${i.text}"`, propose_update: i => `proposed a change to ${i.id}`, propose_record: i => `drafted a new ${(appById[i.app] || {}).name || "record"}` };
   try {
     for (let turn = 0; turn < 8; turn++) {
       if (said && !/\n\n$/.test(said)) said += "\n\n";   // each step of the answer on its own lines
       const stream = st.stream = cl.messages.stream({ model: c.model, max_tokens: 16000, system: [{ type: "text", text: SYSTEM(context()), cache_control: { type: "ephemeral" } }], tools: TOOLS, messages });
-      stream.on("text", d => { said += d; shown.innerHTML = md(said); out.scrollTop = out.scrollHeight; });
+      phase = turn ? "thinking about what it found" : "thinking"; phaseAt = Date.now(); render();
+      stream.on("streamEvent", ev => { if (ev.type !== "content_block_start") return; const b = ev.content_block.type; phase = /thinking/.test(b) ? "thinking" : b === "tool_use" ? `looking something up` : "writing"; phaseAt = Date.now(); render(); });
+      stream.on("text", d => { said += d; phase = "writing"; render(); });
       const msg = await stream.finalMessage(); st.stream = null;
-      usage.input += msg.usage.input_tokens || 0; usage.output += msg.usage.output_tokens || 0; usage.cached += msg.usage.cache_read_input_tokens || 0;
+      usage.input += msg.usage.input_tokens || 0; usage.output += msg.usage.output_tokens || 0; usage.cached += msg.usage.cache_read_input_tokens || 0; usage.written += msg.usage.cache_creation_input_tokens || 0;
       messages.push({ role: "assistant", content: msg.content });
       if (msg.stop_reason === "refusal") { said += "\n\n(Claude declined to answer this one.)"; break; }
       if (msg.stop_reason === "max_tokens") { said += "\n\n(The answer was cut off at its length limit. Ask for the rest, or something shorter.)"; break; }
       const uses = msg.content.filter(b => b.type === "tool_use"); if (msg.stop_reason !== "tool_use" || !uses.length) break;
       const results = [];
-      for (const u of uses) { const r = runTool(u);
+      for (const u of uses) { const r = runTool(u); try { acts.push((DOING[u.name] || (() => u.name))(u.input || {})); } catch (er) {}
         if (typeof r === "string") { results.push({ type: "tool_result", tool_use_id: u.id, content: r }); continue; }
         if (r.error) { results.push({ type: "tool_result", tool_use_id: u.id, is_error: true, content: r.error }); continue; }
         const card = r.card; st.cards.push(card);
         if (c.auto) { applyCard(card); results.push({ type: "tool_result", tool_use_id: u.id, content: card.error ? `Not applied: ${card.error}` : `Applied${card.kind === "add" ? ` as ${card.id}` : ""}.${card.problems.length ? " Notes: " + card.problems.join("; ") : ""}` }); }
         else results.push({ type: "tool_result", tool_use_id: u.id, content: `Shown to the user to apply; not applied yet.${card.problems.length ? " Notes: " + card.problems.join("; ") : ""}` }); }
       messages.push({ role: "user", content: results });
-      st.status = `Thinking… (${st.cards.filter(x => !x.done).length} change${st.cards.filter(x => !x.done).length === 1 ? "" : "s"} waiting for you)`; shown.innerHTML = md(said) + `<p class="mut small">…</p>`; draw(true); regrab();
+      { const w = st.cards.filter(x => !x.done && !x.dropped).length; st.status = w ? `Working… (${w} change${w === 1 ? "" : "s"} waiting for you below)` : "Working…"; } draw(true); regrab(); render();
+      if (turn === 7) said += "\n\n(It stopped after eight steps of looking things up. Ask it to carry on, or narrow the question.)";
     }
     st.history = messages; st.status = ""; st.usage = usage;
   } catch (e) { st.stream = null; st.status = explain(e); if (!said) shown.remove(); st.history = st.history.slice(0, -1); }   // the conversation goes back to how it was before this question
-  shown.innerHTML = md(said || "");
-  st.busy = false; draw(true);
+  clearInterval(tick); st.busy = false;
+  if (!shown.isConnected) regrab();
+  if (shown.isConnected) shown.innerHTML = md(said || (acts.length ? "(No written answer: see the changes below.)" : "")) + (acts.length ? `<p class="cl-act done">It ${esc(acts.join(", "))}, in ${secs(t0)} s.</p>` : "");
+  draw(true);
 }
 
 const QUICK = [["What needs attention this week?", "What needs attention this week in what's in view, most important first: late actions, open RFIs holding work, requirements not met, rising risks, work starting with open constraints? Cite ids."],
@@ -233,7 +245,7 @@ export function claudeApp(host, header) {
         <div class="cl-out" aria-live="polite">${saved ?? st.history.filter(m => typeof m.content === "string" || m.role === "assistant").map(m => m.role === "user" ? `<div class="cl-msg cl-you">${esc(LABELS.get(m.content) || m.content)}</div>` : (t => t ? `<div class="cl-msg cl-claude">${md(t)}</div>` : "")((m.content || []).filter(b => b.type === "text").map(b => b.text).join(""))).join("")}</div>
         ${!ready ? `<p class="mut">${local ? "Get the browser's model above, or switch to Claude." : c.key ? "Save to load the models for your key." : "Add your API key above to start, or use this browser's own model. Try: “Which RFIs are holding work this week?” or “Move action-03 to Friday and say why.”"}</p>` : ""}
         <form class="cl-ask" data-ask><textarea name="q" rows="2" placeholder="Ask, or ask for a change: “close action-03”, “move the stair to start Monday”"${st.busy || !ready ? " disabled" : ""}></textarea><button class="btn main"${st.busy || !ready ? " disabled" : ""}>${st.busy ? "Working…" : "Ask"}</button></form>
-        <p class="row small mut cl-foot">${st.usage ? `Last answer: ${st.usage.input.toLocaleString("en-CA")} tokens in (${st.usage.cached.toLocaleString("en-CA")} from cache), ${st.usage.output.toLocaleString("en-CA")} out.` : ""}${st.history.length ? ` <button class="linkish" data-clear>Start a new conversation</button>` : ""}${st.undo.length ? ` <button class="linkish" data-undo>Undo the last change</button>` : ""}</p></section>
+        <p class="row small mut cl-foot">${st.usage ? `Last answer: ${(st.usage.input + st.usage.cached + (st.usage.written || 0)).toLocaleString("en-CA")} tokens read (${st.usage.cached.toLocaleString("en-CA")} of them from the cache), ${st.usage.output.toLocaleString("en-CA")} written, thinking included.` : ""}${st.history.length ? ` <button class="linkish" data-clear>Start a new conversation</button>` : ""}${st.undo.length ? ` <button class="linkish" data-undo>Undo the last change</button>` : ""}</p></section>
       ${st.cards.length ? `<section class="panel"><h2>Changes ${pending.length ? `<small class="mut">${pending.length} waiting</small>` : ""}</h2>${pending.length > 1 ? `<p class="row"><button class="btn main" data-applyall>Apply all ${pending.length}</button></p>` : ""}
         ${st.cards.map((k, i) => k.dropped ? "" : `<div class="cl-card${k.done ? " done" : ""}"><p><b>${k.kind === "add" ? `New ${esc(appById[k.app].name)}` : `${esc(k.id)}`}</b> ${k.kind === "update" ? esc(titleOf((index.get(k.id) || {}).r || {})) : esc(k.fields.title || k.fields.name || "")}</p>
           <table class="cl-diff"><tbody>${Object.entries(k.fields).map(([f, v]) => `<tr><th>${esc(f)}</th>${k.kind === "update" ? `<td class="was">${fmt(k.before[f])}</td><td>→</td>` : ""}<td class="now">${fmt(v)}</td></tr>`).join("")}</tbody></table>

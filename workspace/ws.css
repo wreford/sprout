@@ -334,3 +334,6 @@ table.reg tr.on td{background:var(--openbg)}
 .sopres{margin:6px 0;padding:8px 12px;border-radius:9px;background:var(--soft);font-size:14px}.sopres.good{background:var(--goodbg)}.sopres.bad{background:var(--warnbg)}.sopres details{margin-top:4px}
 .sopautolink{display:block;margin-top:4px}.sopauto{margin:8px 0}.sopauto label{display:grid;gap:3px}.sopauto label span{font-size:12.5px;color:var(--mut);font-weight:700}.sopauto select{max-width:320px}.soprunall{gap:10px;align-items:center;flex-wrap:wrap}
 .cl-engine{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;gap:6px}.cl-engine legend{font-weight:700;font-size:13px;padding:0 4px}.cl-local{padding:8px 12px;border-radius:9px;background:var(--warnbg);margin:0}.cl-local.good{background:var(--goodbg)}
+.cl-act{font-size:13.5px;color:var(--mut);margin:6px 0 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cl-act.done{margin-top:8px}
+.cl-dot{width:9px;height:9px;border-radius:50%;background:var(--hv);animation:clp 1s ease-in-out infinite alternate}@keyframes clp{from{opacity:.25}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.cl-dot{animation:none}}
