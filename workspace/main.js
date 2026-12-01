@@ -1,6 +1,6 @@
 // CORE shell: the navigation (apps in groups, each with what needs attention in it), the project switcher,
 // search, and the router. #/rfi is the RFI register; #/rfi/rfi-002 the same with that record open.
-import { $, esc, db, ctx, setScope, prefs, savePrefs, header, register, setView, fromXtrud, takeScheduleChanges, toast, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
+import { $, esc, db, ctx, setScope, prefs, savePrefs, header, register, setView, fromXtrud, takeScheduleChanges, takeProgress, toast, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
 import { home, metrics, portfolio, wbsView, model, scopeFigure, modelInView, charts3d } from "./views.js";
 import { calendarApp } from "./calendar.js";
 import { openRoom } from "./planroom.js";
@@ -17,11 +17,13 @@ import { changesApp } from "./changes.js";
 import { waiting as aiWaiting, onChange as onAiChange } from "./ai.js";
 import { emit } from "./loop.js";
 import { mountHome } from "./sop-engine.js";
+import { forecastApp, fill as fmcFill } from "./fmc-view.js";
+import * as FC from "./forecast.js";
 // the bigger tools load when they're opened, with their own styles
 const lazy = (file, fn, css) => (host, rec) => { if (css && !document.querySelector(`link[href="${css}"]`)) document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="${css}">`);
   host.innerHTML = `<p class="mut">Loading…</p>`; import(file).then(m => m[fn](host, header(appById[file.slice(2, -3) === "importers" ? "import" : file.slice(2, -3) === "sqlapp" ? "sql" : file.slice(2, -3)]), rec)).catch(e => { host.innerHTML = `<p class="mut">This one didn't load: ${e.message}</p>`; }); };
 
-const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model, calendar: host => calendarApp(host, header(appById.calendar)), reports: host => reportsApp(host, header(appById.reports)), budget: host => budgetApp(host, header(appById.budget)), library: (host, rec) => libraryApp(host, header(appById.library), rec), lab: (host, rec) => labApp(host, header(appById.lab), rec), sops: (host, rec) => sopsApp(host, header(appById.sops), rec), atlas: host => atlasApp(host, header(appById.atlas)), time: host => timeApp(host, header(appById.time)), proposals: host => changesApp(host, header(appById.proposals)), control: lazy("./control.js", "controlApp", "control.css"), import: lazy("./importers.js", "importApp", "importers.css"), sql: lazy("./sqlapp.js", "sqlApp", "sqlapp.css"), claude: lazy("./claude.js", "claudeApp"), oauth: lazy("./oauth.js", "oauthApp"), quantities: host => quantitiesApp(host, header(appById.quantities)), water: host => waterApp(host, header(appById.water)), tools: host => toolsApp(host, header(appById.tools)), charts3d, board: host => { setView("actions", "board"); register(appById.actions, host); } };
+const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model, calendar: host => calendarApp(host, header(appById.calendar)), reports: host => reportsApp(host, header(appById.reports)), budget: host => budgetApp(host, header(appById.budget)), library: (host, rec) => libraryApp(host, header(appById.library), rec), lab: (host, rec) => labApp(host, header(appById.lab), rec), sops: (host, rec) => sopsApp(host, header(appById.sops), rec), atlas: host => atlasApp(host, header(appById.atlas)), time: host => timeApp(host, header(appById.time)), forecast: (host, rec) => forecastApp(host, header(appById.forecast), rec), proposals: host => changesApp(host, header(appById.proposals)), control: lazy("./control.js", "controlApp", "control.css"), import: lazy("./importers.js", "importApp", "importers.css"), sql: lazy("./sqlapp.js", "sqlApp", "sqlapp.css"), claude: lazy("./claude.js", "claudeApp"), oauth: lazy("./oauth.js", "oauthApp"), quantities: host => quantitiesApp(host, header(appById.quantities)), water: host => waterApp(host, header(appById.water)), tools: host => toolsApp(host, header(appById.tools)), charts3d, board: host => { setView("actions", "board"); register(appById.actions, host); } };
 // what needs attention in each app: the count beside its name in the navigation
 const badge = a => { if (a.id === "proposals") return aiWaiting().length; if (!a.data || !db[a.data]) return 0; const rs = db[a.data].filter(inProject);
   if (a.id === "requirements") return rs.filter(r => r.status === "Not met" && !/^need-/.test(r.id)).length;
@@ -43,7 +45,7 @@ function nav() {
 }
 // embedded in Xtrůd or TaskIAP Interactive Planning (?embed=schedule): the schedule's views alone, without the menu and the bar
 const EMBED = new URLSearchParams(location.search).get("embed"); if (EMBED) document.body.classList.add("embed");
-const OWN_ROUTES = new Set(["lab", "library", "sops"]);   // apps whose #/app/x opens x in the app itself, not the record drawer
+const OWN_ROUTES = new Set(["lab", "library", "sops", "forecast"]);   // apps whose #/app/x opens x in the app itself, not the record drawer
 let lastOpened = null;
 function route() {
   if (EMBED && !/^#\/(schedule|calendar|board)/.test(location.hash)) history.replaceState(null, "", "#/" + (EMBED === "calendar" ? "calendar" : "schedule"));
@@ -53,6 +55,7 @@ function route() {
   nav(); $("#side").classList.remove("open");
   if (SPECIAL[app.id]) SPECIAL[app.id](host, rec); else register(app, host, rec);
   if (app.id === "home") mountHome(host);
+  fmcFill(host);
   if (app.id !== lastOpened) { lastOpened = app.id; emit({ type: "opened", app: app.id }); }   // procedures that check something when an app opens
   if (rec && !OWN_ROUTES.has(app.id)) drawer(rec);
   else if (OWN_ROUTES.has(app.id)) { const d = $("#drawer"); if (d) d.hidden = true; document.body.classList.remove("drawer-open"); }   // the app shows it: the address keeps naming it
@@ -107,6 +110,11 @@ try { const t = localStorage.getItem("taskiap.workspace.theme"); if (t) document
 $("#foot").textContent = DISCLAIMER + " © 2026 TaskIAP. All rights reserved.";
 addEventListener("hashchange", route);
 onAiChange(() => nav());   // the count of changes waiting, in the menu
+FC.onChange(() => fmcFill($("#main")));   // every forecast line on the page follows its record
+// progress from PULSE on this device: taken in on opening and as it arrives
+const progress = () => { const r = takeProgress(); if (r.n) toast(`${r.n} progress record${r.n === 1 ? "" : "s"} from PULSE taken in`); if (r.missed && !progress.told) { progress.told = true; toast(`${r.missed} progress record${r.missed === 1 ? "" : "s"} from PULSE matched no activity`); } };
+progress(); addEventListener("storage", e => { if (e.key === "taskiap.progress.inbox" && e.newValue) progress(); });
+FC.start();
 addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette(); return; }
   if (e.key === "Escape") { const m = document.querySelector(".modal"); if (m) { m.remove(); return; } const d = $("#drawer"); if (d && !d.hidden) closeDrawer(); }

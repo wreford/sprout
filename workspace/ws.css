@@ -349,3 +349,9 @@ table.reg tr.on td{background:var(--openbg)}
 .sopapprove{border-radius:10px;padding:8px 12px;margin:10px 0;background:var(--goodbg)}.sopapprove.warn{background:var(--warnbg)}.sopapprove p{margin:4px 0}
 .sopwhen{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;gap:6px;margin:8px 0}.sopwhen legend{font-weight:700;font-size:13px}
 .sopautolast{margin:4px 0 0}.sophome ul{padding-left:0;list-style:none;display:grid;gap:6px}
+/* FMC: forecasts as ranges, each with its band and how current it is */
+.fmccard .fmchead{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.fmccard h2{margin:8px 0 2px}
+.fmcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.fmcgrid>div{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;gap:2px;min-width:0}
+.fmcgrid small{color:var(--mut);font-size:12.5px;text-transform:uppercase;letter-spacing:.5px}.fmcgrid b{font:700 24px/1.1 "Barlow Condensed",sans-serif}.fmcgrid b.mid{font-size:18px}.fmcgrid span{font-size:13px;color:var(--mut)}
+.fmcmoves{padding-left:18px}.fmcmoves>li{margin:6px 0}.fmcmoves ul{margin:2px 0;padding-left:18px;font-size:14px}
+.fmcline{margin:4px 0 8px;font-size:14.5px}.fmcstate{text-transform:none}

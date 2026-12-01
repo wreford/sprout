@@ -57,6 +57,7 @@ export function planPanel(ps) {
   if (!p.acts.length) return `<section class="panel wide plan"><h2>The plan</h2><p class="mut">No activities scheduled for what's in view yet.</p></section>`;
   const fin = p.last, fs = p.finishSlip;
   return `<section class="panel wide plan"><div class="planhead"><h2>The plan</h2><a class="more" href="#/schedule">The schedule →</a></div>
+    ${ps.filter(q => db.activities.some(a => a.project === q.id)).slice(0, 4).map(q => `<p class="fmcline" data-fmc-line="${esc(q.id)}"></p>`).join("")}
     <div class="planfacts"><div><small>Finish</small><b>${dshort(fin.finish)}</b><span class="${fs > 0 ? "late" : "ok"}">${fs > 0 ? `${fs} days later than the baseline` : fs < 0 ? `${-fs} days ahead of the baseline` : "on the baseline"}</span></div>
       <div><small>Next milestone</small><b>${next ? esc(next.title) : "none ahead"}</b><span>${next ? `${dshort(next.date)} · in ${dayOf(next.date) - today} days` : ""}</span></div>
       <div><small>Under way</small><b>${p.now.length} activit${p.now.length === 1 ? "y" : "ies"}</b><span>${p.lateStart.length ? `<span class="late">${p.lateStart.length} should have started</span>` : "none late to start"}</span></div>

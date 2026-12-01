@@ -9,6 +9,7 @@ import { db, ctx, esc, fdate, short$, inProject, isPortfolio, rec, titleOf, late
 import { plan, slip, waitingOn, isMilestone } from "./schedule.js";
 import * as D from "./data.js";
 import * as AI from "./ai.js";
+import * as FC from "./forecast.js";
 
 const KEY = "taskiap.control.v1", COLS = 12, MAXROWS = 16, REFRESH = 60;
 const num = (v, d) => v === "" || v == null || !isFinite(+v) ? d : +v;
@@ -63,6 +64,11 @@ const METRICS = {
     return { v, sub: `${ws.length} crew${ws.length === 1 ? "" : "s"} working · ${fdate(isoOf(today))}`, tone: th && v > th ? "bad" : "open", word: th && v > th ? "Over capacity" : "" }; } },
   ppc: { label: "PPC last week", th: 80, thLabel: "The mark (%)", get(th) { const s = inView().flatMap(p => D.ppc[p.id] || []).sort((a, b) => a[0].localeCompare(b[0])); if (!s.length) return { v: null, text: "—", sub: "No pull plan in view", tone: "open" };
     const [w, f] = s[s.length - 1], v = Math.round(f * 100); return { v, text: v + "%", sub: `Week of ${fdate(w)} · the mark is ${th}%`, tone: v >= th ? "good" : v >= th - 10 ? "warn" : "bad", spark: spark(s.map(x => x[1] * 100), th) }; } },
+  // FMC's forecast, read from its record: the P80 finish with its band and how current it is (a range, never green)
+  forecast: { label: "Forecast finish (P80)", th: 0, thLabel: "Not used", get() { const cs = countable(inView()).map(p => FC.cellOf(p.id)).filter(c => c && c.finish);
+    if (!cs.length) return { v: null, text: "—", sub: "No forecast in view yet", tone: "open" };
+    const c = cs.sort((a, b) => b.finish.p80wd - a.finish.p80wd)[0], m = (c.moves || [])[0];
+    return { v: c.finish.p80wd, text: FC.fd(c.finish.p80), sub: `${FC.band(c.finish.p80band).trim()} · P50 ${FC.fd(c.finish.p50)} · ${FC.asOf(c)}${m ? ` · last moved ${m.days80 > 0 ? "+" : ""}${m.days80} d` : ""}${cs.length > 1 ? ` · the latest of ${cs.length}` : ""}`, tone: c.state === "settled" ? "open" : "warn", word: c.state === "settled" ? "" : "Updating" }; } },
   cpispi: { label: "CPI and SPI", th: 1, thLabel: "The mark (1.00 is on plan)", get(th) { const ev = evmInView(), l = ev[ev.length - 1]; if (!l) return { v: null, text: "—", sub: "No earned value in view", tone: "open" };
     const cpi = l[2] / l[3], spi = l[2] / l[1], t = v => v >= th ? "good" : v >= th * 0.95 ? "warn" : "bad";
     return { dual: [["CPI", cpi.toFixed(2), t(cpi)], ["SPI", spi.toFixed(2), t(spi)]], sub: `Earned ${short$(l[2])} · spent ${short$(l[3])} · planned ${short$(l[1])}` }; } },
@@ -397,6 +403,8 @@ export function controlApp(host, header) {
   // the preview's text is sized from the preview's height, as the wall's is from the screen's
   const ro = new ResizeObserver(() => { if (!root.isConnected) { ro.disconnect(); return; } sizeFrame(); clearTimeout(B.rt); B.rt = setTimeout(() => B && B.root === root && restage(), 160); });
   ro.observe(B.frame);
+  // a forecast tile follows its record as soon as FMC settles or starts updating
+  const offF = FC.onChange(() => { if (!root.isConnected) return offF(); clearTimeout(B.ft); B.ft = setTimeout(() => B && B.root === root && L().widgets.some(w => w.o.metric === "forecast") && restage(), 300); });
   const clock = setInterval(() => { if (!root.isConnected) { clearInterval(clock); return; } const t = B.frame.querySelector(".cc-time"); if (t) t.textContent = clockText(); }, 5000);
 }
 const say = t => { const el = B && B.root.querySelector("[data-live]"); if (el) { el.textContent = ""; setTimeout(() => { el.textContent = t; }, 30); } };

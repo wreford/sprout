@@ -118,3 +118,61 @@ What a rule stopped is kept and shown on the procedure and on Home.
 ## Open: green on the control centre (01DEC2026)
 
 GIGA ch. 6, No Green Anywhere: green for a satisfied constraint, never for a summary; the readiness view says "no known blockers", not "ready". The control centre's tiles, built before this log, show green "On track" for summary numbers. The new procedure panel follows the whitepaper (a met check says so; a summary says "no known issues"). Changing the tiles is the owner's call, not made here.
+
+## 14. FMC runs on every change, not only every morning (01DEC2026)
+
+**Decided.** The forecast is worked out again whenever anything it rests on changes (300 ms after the last change), not on a schedule. A first answer comes after 500 runs; it refines in rounds toward a target (10,000; 4,000 on a phone; adjustable) and stops early once the P80 finish is known to within a working day and the P80 cost to within half a per cent.
+
+**Alternatives.** Once a day, as GIGA ch. 2 describes it ("ten thousand times, every morning"). On request only.
+
+**Why.** The owner's direction. This extends the whitepaper and does not reverse it: every morning is still covered, and a forecast that waits for the morning describes yesterday's project. GIGA ch. 2, Monte Carlo, Honestly: "stale on arrival" is one of the three ways schedule risk analysis fails.
+
+## 15. Common random numbers, by hashing (01DEC2026)
+
+**Decided.** No draw comes from a running random stream. Each is a hash of (the project's seed, the record's id, the run, what's drawn: length, a risk firing, the weather year). The weather year is drawn per run, so every outdoor activity in a run shares it.
+
+**Alternatives.** One seeded stream per run, as Xtrůd's forecast does: deterministic, but adding or reordering one activity shifts every draw after it. A stream per activity: has to be kept and advanced.
+
+**Why.** GIGA ch. 2: "same constraints in, same result out, anyone's machine". Hashing gives that and more: results are bit-identical however the runs are split across workers, and editing one activity leaves every other activity's draws as they were, so a move is caused by the change and not by reshuffled dice. Shared weather is GIGA's own point: "the same storm hits every outdoor task at once; independent dice say otherwise."
+
+## 16. The results are records (01DEC2026)
+
+**Decided.** FMC writes one record a project, `forecast-<project id>`: P10, P50, P80, P90 of the finish and the cost with their bands, each activity's criticality and float (P10, P50, P90), the runs, when, its state (updating, refining, settled), the fingerprint of the inputs, what moved it, and a daily history. Home, the Forecast page, the control centre and the assistants read these records only. FMC reads the schedule, risks and projects, and writes nothing else.
+
+**Alternatives.** Each page asking the engine. A separate results store.
+
+**Why.** The owner's rule: engines talk only through cells. A record is also something the assistants can quote and the search can find, and its fingerprint says exactly which inputs a number came from.
+
+## 17. Never shown as current when it isn't (01DEC2026)
+
+**Decided.** The moment a change touches a project's inputs, its forecast record says "updating" and keeps the last settled answer; a cancelled run publishes nothing. Every forecast on screen carries its band and its time.
+
+**Why.** GIGA ch. 6: green costs someone their name, and so does a number that looks fresh and isn't. The forecast tile in the control centre is never green: it's a range, not a satisfied constraint.
+
+## 18. What moved it: every cause, attribution later (01DEC2026)
+
+**Decided.** When a forecast settles, it's compared with the last settled one; the move is kept with every change since then that touched the project's inputs (what, who, when, and its TRACE entry where it has one). With several changes at once, all are listed; how much each one moved is not worked out yet.
+
+**Alternatives.** Re-running once per change to apportion the move (expensive, and order-dependent).
+
+**Why.** The owner's direction. An honest list beats a confident split that depends on the order changes are taken.
+
+## 19. Progress from PULSE is TRACE testimony (01DEC2026)
+
+**Decided.** A progress record from PULSE (on the same device) sets the activity's percent complete and goes into TRACE as testimony, attributed to whoever reported it. This extends decision 7, which kept manual edits out of TRACE: a progress record is a field declaration, the kind of thing TRACE is for.
+
+**Why.** GIGA ch. 6: PULSE is "that conversation, kept, attributed". And the forecast's "what moved it" can then cite it. The forecast learns about the kind of work, never about the person: no one gets an accuracy score (GIGA ch. 2, Calibration; ch. 7, the union's black hat).
+
+## 20. Workers, sized to the machine; Xtrůd's worker gains a job (01DEC2026)
+
+**Decided.** A pool of web workers (the machine's cores less one, up to 8; up to 2 on a phone), each running Xtrůd's `fmc-worker.js`, which keeps its old jobs and gains a `batch` job (a range of runs of a compiled network, sent once per job). Where workers can't start, the runs go on the page in slices of 250. A GPU engine can stand in later behind the same `batch` call.
+
+**Alternatives.** A new worker file. One worker.
+
+**Why.** One worker file for FMC across the site; existing callers unchanged. Splitting runs across workers is safe because the dice are hashes (decision 15).
+
+## 21. Daily history in the forecast record (01DEC2026)
+
+**Decided.** Once a day the settled P50 and P80 (finish and cost) are kept in the forecast record's history, with the inputs' fingerprint, so forecasts can later be graded against what happened.
+
+**Why.** GIGA ch. 2, Calibration: "a forecast that never checks itself is an opinion with formatting". Grading itself is a later step.

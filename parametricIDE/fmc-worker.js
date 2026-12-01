@@ -3,8 +3,13 @@
 // run differs.
 import { forecast } from "./schedule.js";
 import { costSpread } from "./estimate.js";
+import { runRange } from "../workspace/fmc.js";
 
-const JOBS = { forecast: ({ input, runs, seed, extra }) => forecast(input, runs, seed, extra), spread: ({ input, runs, seed }) => costSpread(input, runs, seed) };
+// batch: CORE's continuous FMC (workspace/fmc.js): a range of runs of a compiled network. The network comes once per
+// job (key); later batches of the same job send only the range.
+let net = null;
+const JOBS = { forecast: ({ input, runs, seed, extra }) => forecast(input, runs, seed, extra), spread: ({ input, runs, seed }) => costSpread(input, runs, seed),
+  batch: ({ key, net: C, from, to }) => { if (C) net = { key, C }; if (!net || net.key !== key) throw new Error("the worker doesn't have that network"); return runRange(net.C, from, to); } };
 onmessage = ({ data }) => {
   const { id, kind } = data;
   // anything but a forecast was a cost spread, as before; a kind it does not know is said so, not guessed at

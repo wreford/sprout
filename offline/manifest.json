@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T06:17:26.512Z",
- "bundleHash": "9ba8858d95590c3d",
+ "built": "2026-12-01T06:30:11.781Z",
+ "bundleHash": "efc588eead540f70",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -48,7 +48,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "9690e625db6907e2",
+ "packHash": "cf07de8a1fbc6f0d",
  "packs": {
   "root": [
    "journal-search.json"
@@ -61,79 +61,79 @@
   },
   {
    "path": "all-10.html",
-   "size": 36742
+   "size": 36297
   },
   {
    "path": "all-11.html",
-   "size": 28687
+   "size": 31712
   },
   {
    "path": "all-2.html",
-   "size": 39955
+   "size": 43180
   },
   {
    "path": "all-3.html",
-   "size": 44644
+   "size": 44180
   },
   {
    "path": "all-4.html",
-   "size": 42474
+   "size": 44935
   },
   {
    "path": "all-5.html",
-   "size": 37551
+   "size": 37404
   },
   {
    "path": "all-6.html",
-   "size": 44588
+   "size": 44561
   },
   {
    "path": "all-7.html",
-   "size": 43318
+   "size": 41396
   },
   {
    "path": "all-8.html",
-   "size": 38346
+   "size": 40569
   },
   {
    "path": "all-9.html",
-   "size": 42495
+   "size": 40390
   },
   {
    "path": "all.html",
-   "size": 44327
+   "size": 40334
   },
   {
    "path": "category/field-notes-2.html",
-   "size": 43831
+   "size": 39786
   },
   {
    "path": "category/field-notes-3.html",
-   "size": 46640
+   "size": 48191
   },
   {
    "path": "category/field-notes-4.html",
-   "size": 45074
+   "size": 42119
   },
   {
    "path": "category/field-notes-5.html",
-   "size": 44652
+   "size": 49641
   },
   {
    "path": "category/field-notes-6.html",
-   "size": 41467
+   "size": 40953
   },
   {
    "path": "category/field-notes-7.html",
-   "size": 42279
+   "size": 42460
   },
   {
    "path": "category/field-notes-8.html",
-   "size": 34044
+   "size": 36964
   },
   {
    "path": "category/field-notes.html",
-   "size": 45221
+   "size": 44925
   },
   {
    "path": "category/reports.html",
@@ -157,7 +157,7 @@
   },
   {
    "path": "feed.xml",
-   "size": 51822
+   "size": 52351
   },
   {
    "path": "icons/home-180.png",
@@ -181,7 +181,7 @@
   },
   {
    "path": "index.html",
-   "size": 11536
+   "size": 11524
   },
   {
    "path": "journal-search.js",
@@ -189,7 +189,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 104871
+   "size": 109682
   },
   {
    "path": "manifest.webmanifest",
@@ -332,6 +332,10 @@
    "size": 20295
   },
   {
+   "path": "notes/full-monte-carlo.html",
+   "size": 23068
+  },
+  {
    "path": "notes/give-every-interface-an-owner.html",
    "size": 19939
   },
@@ -465,7 +469,7 @@
   },
   {
    "path": "notes/report-the-mother-of-all-demos.html",
-   "size": 24284
+   "size": 24403
   },
   {
    "path": "notes/requirements-and-data-loss.html",
@@ -617,7 +621,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 19637
+   "size": 19947
   },
   {
    "path": "offline/site.js",
@@ -669,7 +673,7 @@
   },
   {
    "path": "parametricIDE/fmc-worker.js",
-   "size": 979
+   "size": 1416
   },
   {
    "path": "parametricIDE/folder.js",
@@ -905,7 +909,7 @@
   },
   {
    "path": "tag/risk.html",
-   "size": 27010
+   "size": 28842
   },
   {
    "path": "tag/safety.html",
@@ -913,23 +917,23 @@
   },
   {
    "path": "tag/scheduling-2.html",
-   "size": 45219
+   "size": 44711
   },
   {
    "path": "tag/scheduling-3.html",
-   "size": 34497
+   "size": 34751
   },
   {
    "path": "tag/scheduling-4.html",
-   "size": 31173
+   "size": 31408
   },
   {
    "path": "tag/scheduling-5.html",
-   "size": 15802
+   "size": 18534
   },
   {
    "path": "tag/scheduling.html",
-   "size": 38471
+   "size": 37589
   },
   {
    "path": "tag/site-work-2.html",
@@ -957,11 +961,11 @@
   },
   {
    "path": "workspace/ai.js",
-   "size": 40594
+   "size": 40907
   },
   {
    "path": "workspace/apps.js",
-   "size": 37426
+   "size": 37953
   },
   {
    "path": "workspace/atlas.js",
@@ -993,15 +997,31 @@
   },
   {
    "path": "workspace/control.js",
-   "size": 97021
+   "size": 98205
   },
   {
    "path": "workspace/core.js",
-   "size": 56817
+   "size": 59110
   },
   {
    "path": "workspace/data.js",
-   "size": 135911
+   "size": 137662
+  },
+  {
+   "path": "workspace/fmc-pool.js",
+   "size": 3491
+  },
+  {
+   "path": "workspace/fmc-view.js",
+   "size": 6912
+  },
+  {
+   "path": "workspace/fmc.js",
+   "size": 13719
+  },
+  {
+   "path": "workspace/forecast.js",
+   "size": 12015
   },
   {
    "path": "workspace/importers.js",
@@ -1041,7 +1061,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 17515
+   "size": 18328
   },
   {
    "path": "workspace/oauth.html",
@@ -1065,7 +1085,7 @@
   },
   {
    "path": "workspace/schedule.js",
-   "size": 19822
+   "size": 19975
   },
   {
    "path": "workspace/scope.jpg",
@@ -1109,7 +1129,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 60856
+   "size": 61695
   },
   {
    "path": "workspace/xtrud-bridge.js",

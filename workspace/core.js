@@ -5,7 +5,7 @@ import * as D from "./data.js";
 import { APPS, appById, GROUPS, late, day, today } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
 import { emit } from "./loop.js";
-import { me } from "./trust.js";
+import { me, record as traceRecord } from "./trust.js";
 import { ganttView, wireGantt, gstate, activitiesFor, waitingOn, whatItIs, slip, status as actStatus } from "./schedule.js";
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -311,6 +311,26 @@ export function fromXtrud() {
 }
 // the schedule's changes made in Xtrůd or TaskIAP Interactive Planning (schedule-store.js), taken in: each recorded in the
 // activity's history, then kept here like any other change
+// progress recorded in PULSE (taskiap.progress.inbox): each matched to an activity by its id or name, its percent
+// complete set, the record's history and TRACE saying who reported it and when (field testimony), and CORE's loop told,
+// so the forecast takes it in. One that matches no activity stays in the inbox, and is counted.
+export function takeProgress() {
+  let q = []; try { q = JSON.parse(localStorage.getItem("taskiap.progress.inbox") || "[]"); } catch (e) {}
+  if (!Array.isArray(q) || !q.length) return { n: 0, missed: 0 };
+  const keep = []; let n = 0;
+  for (const e of q) {
+    if (!e || !e.activity || !Number.isFinite(+e.percent)) continue;
+    const want = String(e.activity).trim().toLowerCase(), pct = Math.max(0, Math.min(100, Math.round(+e.percent)));
+    const r = db.activities.find(a => a.id === want) || db.activities.find(a => a.name.toLowerCase() === want) || db.activities.find(a => want.length > 3 && a.name.toLowerCase().includes(want));
+    if (!r) { keep.push(e); continue; }
+    const was = +r.pct || 0, who = String(e.by || "someone on site").slice(0, 60), when = new Date(Date.parse(e.at) || Date.now());
+    r.pct = pct; r.log = [...(r.log || []), { at: ftime(when), what: `Progress record from PULSE: ${was}% → ${pct}%, ${who}${e.location ? `, ${e.location}` : ""}` }]; n++;
+    traceRecord({ kind: "testimony", what: `Progress record on ${r.name} (${r.id}): ${was}% → ${pct}%${e.location ? `, ${e.location}` : ""}`, target: { id: r.id, app: "schedule" }, before: { pct: was }, after: { pct }, proposed: { by: "PULSE", label: `PULSE, ${who}` }, applied: who })
+      .then(te => emit({ type: "changed", app: "schedule", id: r.id, fields: ["pct"], by: who, what: `progress record on ${r.name}`, at: when.toISOString(), trace: te.n }));
+  }
+  try { if (keep.length) localStorage.setItem("taskiap.progress.inbox", JSON.stringify(keep)); else localStorage.removeItem("taskiap.progress.inbox"); } catch (e) {}
+  if (n) { persist(); reindex(); } return { n, missed: keep.length };
+}
 export function takeScheduleChanges() {
   let q = []; try { q = JSON.parse(localStorage.getItem("taskiap.schedule.edits") || "[]"); } catch (e) {}
   if (!Array.isArray(q) || !q.length) { try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} return 0; }
@@ -323,7 +343,9 @@ export function takeScheduleChanges() {
       if (set.start && (set.finish || r.finish) < set.start) continue;
       const diff = Object.keys(set).filter(k => String(r[k] ?? "") !== String(set[k] ?? "")); if (!diff.length) continue;
       const was = Object.fromEntries(diff.map(k => [k, r[k]])), show = (k, v) => v == null ? "—" : k === "start" || k === "finish" ? fdate(v) : v;
-      Object.assign(r, set); r.log = [...(r.log || []), { at: Number.isFinite(e.at) ? ftime(new Date(e.at)) : stamp(), what: `${String(e.from || "Elsewhere").slice(0, 60)}: ${typeof e.said === "string" ? e.said.slice(0, 300) : diff.map(k => `${k} ${show(k, was[k])} → ${show(k, set[k])}`).join("; ")}` }]; n++; } }
+      Object.assign(r, set); const what = typeof e.said === "string" ? e.said.slice(0, 300) : diff.map(k => `${k} ${show(k, was[k])} → ${show(k, set[k])}`).join("; ");
+      r.log = [...(r.log || []), { at: Number.isFinite(e.at) ? ftime(new Date(e.at)) : stamp(), what: `${String(e.from || "Elsewhere").slice(0, 60)}: ${what}` }]; n++;
+      emit({ type: "changed", app: pkg ? "wbs" : "schedule", id: e.id, fields: diff, by: String(e.from || "").slice(0, 60), what: `${e.id}: ${what}`, at: Number.isFinite(e.at) ? new Date(e.at).toISOString() : undefined }); } }
   finally { try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} }
   if (n) { persist(); reindex(); } return n;
 }

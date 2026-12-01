@@ -76,7 +76,8 @@ export function recordsInView(limit = 700) {
 const editable = APPS.filter(a => a.data && a.fields);
 const SCHEMA = editable.map(a => `${a.id} (${a.name}): ${a.fields.map(f => `${f.k}:${f.type}${f.options ? `[${f.options.join("|")}]` : ""}`).join(", ")}${a.statuses ? `; statuses ${Object.keys(a.statuses).join("|")}` : ""}`).join("\n");
 const BASE = `You work inside CORE, TaskIAP's construction project information system (a demonstration with fictional data). Today is ${TODAY}. Dates are DDMMMYYYY in what you write (19APR2027) and YYYY-MM-DD in tool inputs; times DDMMMYYYY HH:MM on a 24-hour clock. Canadian spelling, Ontario terminology (washrooms and portable toilets). Record ids are lowercase words (rfi-017): cite them.
-You propose; people apply. Every change you make with a propose_ tool waits for a person to apply it or turn it down, in CORE's queue of changes waiting. Never say a change is made: say what you proposed and why, briefly. Keep judgement calls with people: say what the records show and what you'd weigh, and leave the decision to them.`;
+You propose; people apply. Every change you make with a propose_ tool waits for a person to apply it or turn it down, in CORE's queue of changes waiting. Never say a change is made: say what you proposed and why, briefly. Keep judgement calls with people: say what the records show and what you'd weigh, and leave the decision to them.
+Forecasts are FMC's: each project's record forecast-<project id> holds its P10 to P90 finish and cost, how precise each is, when it was worked out, each activity's criticality and float, and what moved it. Quote them with their band and their as-of time; never work out or invent a date of your own.`;
 const localLines = () => { const lines = []; for (const { r } of index.values()) { if (!r || !r.id || !inProject(r)) continue; const a = appOf(r.id); if (!a || !a.fields) continue;
   lines.push([r.id, titleOf(r).slice(0, 70), r.status || r.stage || "", r.owner || "", r.due || r.finish || ""].filter(Boolean).join(" | ")); if (lines.length >= 90) break; } return lines.join("\n"); };
 
@@ -143,7 +144,7 @@ export async function apply(k) {
   Object.assign(k, { state: "applied", appliedBy: who, appliedAt: new Date().toISOString(), result: res.said || "", undo: res.undo ?? null }); delete k.error;
   const te = await T.record({ kind: "applied", what: summary(k) + (k.why ? ` (why: ${k.why})` : ""), target: k.target, before: k.before || null, after: k.fields, proposed: k.by, applied: who });
   k.trace = te.n; saveQ(); notify();
-  if (res.event) emit({ ...res.event, by: who, what: `${res.event.id || res.event.app} ${res.event.type}, proposed by ${k.by.label} and applied by ${who}`, why: k.by.sop ? [{ at: k.at, what: `${k.by.sop} rev ${k.by.rev}`, sop: k.by.sop, rev: k.by.rev, step: k.by.step }] : [] });
+  if (res.event) emit({ ...res.event, by: who, trace: te.n, what: `${res.event.id || res.event.app} ${res.event.type}, proposed by ${k.by.label} and applied by ${who}`, why: k.by.sop ? [{ at: k.at, what: `${k.by.sop} rev ${k.by.rev}`, sop: k.by.sop, rev: k.by.rev, step: k.by.step }] : [] });
   return { ok: true, said: res.said };
 }
 export async function undo(k) {

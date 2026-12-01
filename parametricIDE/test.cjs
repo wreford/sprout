@@ -1698,6 +1698,29 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     return { before, after, undone, proposed: te.proposed.label, applied: te.applied, signed: !!te.sig, chk: chk.ok, pc: pc && pc.why.map(l => l.what).join(" → "), g: [g1.kind, g2.kind].join() }; });
   ok(layer.before !== "Done" && layer.after === "Done" && layer.undone === layer.before && layer.proposed === "a test model" && layer.applied === "Test Person" && layer.signed && layer.chk && /^rfi-002 changed.*procedure-02 rev 2/.test(layer.pc || "") && layer.g === "loop,depth",
     `one assistant layer: a proposal waits (${layer.before}), applied (${layer.after}) and undone; TRACE: proposed by ${layer.proposed}, applied by ${layer.applied}, signed, the chain checks. Procedures: ${layer.pc}; the loop rules stop ${layer.g}`);
+  // continuous FMC: same inputs give bit-identical results (on the page and split across workers); an unrelated edit
+  // leaves every other activity's draws; the band shrinks as runs add up; rapid edits cancel cleanly with nothing stale
+  // shown as current; on a small known network a progress record from PULSE moves the P80 three days and says why
+  const fmcT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.trace.v1");
+    const W = "../workspace/", F = await import(W + "fmc.js"), FC = await import(W + "forecast.js"), P = await import(W + "fmc-pool.js"), c = await import(W + "core.js"), L = await import(W + "loop.js"), T = await import(W + "trust.js"); T.log.length = 0;
+    await FC.idle(); const out = {}, eq = (x, y) => x.length === y.length && x.every((v, i) => Object.is(v, y[i]));
+    const inp = FC.inputFor("riverside-tower"), C = F.compile(inp), C2 = F.compile(JSON.parse(JSON.stringify(inp))), a = F.merge(C, [F.runRange(C, 0, 3000)]), b = F.merge(C2, [F.runRange(C2, 0, 3000)]);
+    const w = F.merge(C, await Promise.all([0, 500, 1000, 1500, 2000, 2500].map(x => P.batch(C, "suite", x, x + 500))));
+    out.same = eq(a.finish, b.finish) && eq(a.cost, b.cost) && eq(a.finish, w.finish) && eq(a.cost, w.cost) && eq(a.hist, w.hist);
+    const e2 = JSON.parse(JSON.stringify(inp)); e2.acts.find(x => x.id === "activity-tower").slowest = 400; e2.acts.push({ id: "activity-zz", start: "2027-06-01", finish: "2027-07-01", pct: 0, after: [], with: [] });
+    const D = F.compile(e2); let moved = 0; for (const id of C.ids) if (id !== "activity-tower") for (let r = 0; r < 500; r++) if (F.lengthDraw(C, C.ids.indexOf(id), r) !== F.lengthDraw(D, D.ids.indexOf(id), r)) moved++; out.moved = moved;
+    out.bands = [500, 4000, 32000].map(N => F.summarize(C, F.merge(C, [F.runRange(C, 0, N)])).finish.p80band);
+    const pid = "riverside-tower-site-offices", seen = new Set(); let stale = 0; const iv = setInterval(() => { const x = FC.cellOf(pid); seen.add(x.state); if (x.state === "settled" && x.fp !== FC.fingerprint(FC.inputFor(pid))) stale++; }, 5);
+    const m0 = (FC.cellOf(pid).moves || []).length; for (let k = 1; k <= 4; k++) { c.update("activity-stair", "slowest", 9 + k * 3, "suite " + k); await sl(40); } await FC.idle(); clearInterval(iv);
+    const cell = FC.cellOf(pid); out.rapid = { stale, updating: seen.has("updating"), settled: cell.state === "settled" && cell.fp === FC.fingerprint(FC.inputFor(pid)), moves: (cell.moves || []).length - m0, causes: ((cell.moves || [])[0] || { causes: [] }).causes.length };
+    c.db.projects.push({ id: "test-net", title: "Test network", forecast: 1000, budget: 1000 });
+    const A = (id, s, f, pct, after) => ({ id, project: "test-net", name: "Test " + id.slice(5), start: s, finish: f, pct, after, fixed: true, crew: "x", size: 1 });
+    c.db.activities.push(A("test-coring", "2027-04-12", "2027-04-23", 70, ""), A("test-slab", "2027-04-22", "2027-05-05", 0, "test-coring")); c.reindex(); L.emit({ type: "added", app: "schedule", id: "test-coring", by: "suite" }); await FC.idle();
+    localStorage.setItem("taskiap.progress.inbox", JSON.stringify([{ id: "x1", activity: "Test coring", percent: 40, by: "Troy", at: "2027-04-19T14:42:00Z" }])); c.takeProgress(); await sl(100); await FC.idle();
+    const m = FC.cellOf("test-net").moves[0]; out.known = { days: m.days80, text: FC.moveText(m), trace: !!m.causes[0].trace };
+    localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.trace.v1"); location.hash = "#/home"; await sl(100); return out; });
+  ok(fmcT.same && fmcT.moved === 0 && fmcT.bands[0] > fmcT.bands[2] && fmcT.bands[1] >= fmcT.bands[2] && fmcT.rapid.stale === 0 && fmcT.rapid.updating && fmcT.rapid.settled && fmcT.rapid.moves === 1 && fmcT.rapid.causes === 4 && fmcT.known.days === 3 && /^\+3 days at P80: progress record on Test coring, Troy/.test(fmcT.known.text) && fmcT.known.trace,
+    `continuous FMC: bit-identical on the page and across workers; an unrelated edit moved ${fmcT.moved} other draws; P80 band ${fmcT.bands.join(" → ")} days as runs grow; four rapid edits: nothing stale shown as current, one settled move listing ${fmcT.rapid.causes} causes; ${fmcT.known.text}`);
   // CORE reaching Xtrůd (what Ask Claude uses): a named number in the site offices changed through the bridge rebuilds
   // the model and says which requirement moved; undone, the draft is back as it was
   const bridge = await page.evaluate(async () => { const XB = await import("../workspace/xtrud-bridge.js"), last = localStorage.getItem("pide.lastDoc");

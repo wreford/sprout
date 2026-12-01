@@ -839,6 +839,12 @@
       rememberFields();
       var item = { id: r.id, report: r, stamped: S.stampedBlob || null, original: S.file ? new Blob([S.file], { type: S.file.type || 'image/jpeg' }) : null, originalName: S.file ? S.file.name : null, status: S.status, savedAt: S.savedAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
       S.savedAt = item.savedAt;
+      // progress goes to CORE's schedule on this device too (CORE matches the activity by its name or id); the
+      // record still goes out by email like any other
+      if (r.type === 'progress' && r.fields && r.fields.activity) {
+        var inbox = lsGet('taskiap.progress.inbox', []); if (!Array.isArray(inbox)) inbox = [];
+        if (!inbox.some(function (x) { return x.id === r.id; })) { inbox.push({ id: r.id, activity: r.fields.activity, percent: +r.fields.percent, by: (settings.name || '') + (settings.company ? ', ' + settings.company : ''), at: r.time.capturedUtc, location: r.fields.location || '' }); lsSet('taskiap.progress.inbox', inbox); }
+      }
       return obPut(item).then(function () {
         S.saved = true; S.savedId = r.id;
         $('saved-note').textContent = S.status === 'not sent' ? 'Saved in the outbox on this phone. It stays there until it is sent.' : 'In the outbox, ' + S.status + '.';

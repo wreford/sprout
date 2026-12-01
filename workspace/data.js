@@ -30,6 +30,10 @@ export const projects = R(["id", "title", "client", "kind", "city", "phase", "bu
   ["sunfield-site-trailer", "Sunfield Fourplex site trailer", "Sunfield Fourplex project team", "One office trailer with a washroom, on the lot's front yard", "Guelph", "Operating · removal 28MAY2027", 38000, 36400, "2027-02-22", "2027-05-28", "Luc Gagnon", "good", "Comes off after the deficiency walk; the trailer goes back to the yard for northshore-office-campus's interim offices.", "project-office-construction", "sunfield-fourplex"],
   ["glenridge-site-offices", "Glenridge Library site offices", "Glenridge Library project team (complete)", "Two office trailers, a washroom trailer and a lunchroom trailer, through one winter", "Hamilton", "Closed", 212000, 231700, "2025-09-02", "2026-12-18", "Luc Gagnon", "good", "Closed 9% over: winter propane (change-order-003). Its lessons went into the standard's rev 3 and the propane procedure.", "project-office-construction"],
 ]);
+// the cost of the site carrying on for one more working day (supervision, offices, equipment on hire): what a late
+// finish costs in the forecast, and an early one saves. Illustrative.
+const INDIRECT = { "riverside-tower": 38000, "riverside-tower-site-offices": 650, "lakeview-warehouse": 6200, "sunfield-fourplex": 900, "pipe-rack-pr-12": 2400, "northshore-1": 410000 };
+for (const p of projects) if (INDIRECT[p.id]) p.indirect = INDIRECT[p.id];
 export const milestones = R(["id", "project", "title", "date", "done"], [
   ["milestone-riverside-tower-2", "riverside-tower", "Shoring complete", "2027-08-27"], ["milestone-riverside-tower-3", "riverside-tower", "Podium top", "2028-03-31"],
   ["milestone-riverside-tower-4", "riverside-tower", "Tower top-out", "2028-12-15"], ["milestone-riverside-tower-5", "riverside-tower", "Enclosed", "2029-04-30"], ["milestone-riverside-tower-6", "riverside-tower", "Substantial completion", "2029-11-30"],
@@ -296,6 +300,18 @@ const BASELINE = {
   "activity-pipe-rack-valve": ["2027-05-14", "2027-05-14"], "activity-pipe-rack-install-valve": ["2027-05-17", "2027-05-21"], "activity-pipe-rack-test": ["2027-05-24", "2027-06-04"], "activity-pipe-rack-coat": ["2027-06-07", "2027-07-09"], "activity-pipe-rack-ship": ["2027-07-23", "2027-07-23"],
 };
 for (const a of activities) { if (AFTER[a.id]) a.after = AFTER[a.id]; if (WITH[a.id]) a.with = WITH[a.id]; const b = BASELINE[a.id]; a.bstart = b ? b[0] : a.start; a.bfinish = b ? b[1] : a.finish; }
+// what FMC (the forecast) needs beyond the dates: an activity's range in working days (fastest, slowest; without one
+// it assumes 90% and 140% of the planned length, and says how many it assumed), a fixed length (a rental term), and
+// the weather that stops its kind of work (wind for crane lifts, rain for earthworks and outdoor concrete, cold for
+// pours). Illustrative, like everything here.
+const FMC = {
+  "activity-fence": { fastest: 3, slowest: 6, weather: "rain" }, "activity-wash": { fastest: 2, slowest: 3 }, "activity-lower": { fastest: 1, slowest: 2, weather: "wind" }, "activity-upper": { fastest: 1, slowest: 2, weather: "wind" },
+  "activity-stair": { fastest: 4, slowest: 9 }, "activity-power": { fastest: 3, slowest: 6 }, "activity-inspect": { fastest: 1, slowest: 2 }, "activity-riverside-offices-operate": { fixed: true }, "activity-riverside-offices-remove": { weather: "wind" },
+  "activity-shoring": { weather: "rain" }, "activity-excavate": { weather: "rain" }, "activity-found": { weather: "cold" }, "activity-tower": { weather: "wind, cold" }, "activity-envelope": { weather: "wind" },
+};
+for (const a of activities) Object.assign(a, FMC[a.id] || {});
+// the forecast's results, one record a project, written by FMC and read by everything else
+export const forecasts = [];
 // the site offices, component by component, as Xtrůd's model has them (#compound): 3D (the component), 4D (the activity
 // that installs it), 5D (what it costs, from the model's own estimate); its 6D is the rest of the project about it, the
 // records that link to it. The lifecycle fields (who looks after it, service, carbon, at the end) are kept as plain data.
