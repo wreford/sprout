@@ -43,6 +43,9 @@ tables in step, enforce append-only, and enqueue events: never logic.
   (copy it to the session's scratchpad and set the variables at its top). Under one lock it takes the branch as it is
   now, merges your commit, rebuilds generated files (`offline/`, `source/files.json`), runs the full suite on a clean
   copy, records perf history, and pushes to the branch and main. Never push to the branch outside it.
+- Pinned post: a `<section class="pinned">` block (a div card, not an `<article>`) above the series on page 1 of
+  all.html and category/field-notes.html, and above the latest list on index.html; outside the series, so new posts go
+  beneath it and pagination is unchanged; the All and Field notes counts include it (how to unpin: comment in all.html).
 - Don't overwrite a running bash script in place (bash reads as it goes): write a new file and `mv` it.
 - Tests: serve the repo (`python3 -m http.server <port>`), then in `parametricIDE/`:
   `PIDE_URL=http://localhost:<port>/parametricIDE/ NODE_PATH=/opt/node22/lib/node_modules node test.cjs`
