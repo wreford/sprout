@@ -136,6 +136,8 @@ The page and `bench.html` need a local web server, such as `python3 -m http.serv
 
 ## spec.md
 
+> **Read this first (1 December 2026).** Below is an earlier snapshot of `spec.md`, from about 20 November 2026, kept with the code it describes. Its sections 1 to 15 describe the old language, Sprout 2.0 and Sprout Live (dotted fields, `{ }` records, `:=`, `none`), not Sprout 3. Sprout 3 is defined by the numbered decisions under the heading `Design decisions not yet built` further down, nearly all of which are built. The current `spec.md` opens with Sprout 3 in sections of its own, then the numbered decisions, and moves the Sprout 2.0 text to the end as history.
+
 ````markdown
 # Sprout 2.0 language spec (Sprout Live)
 
