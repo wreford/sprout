@@ -40,7 +40,7 @@ The cutting went in three rounds, each with a harder question:
 |---|---|---|---|
 | 16 | Rentals against the work: each off-hire date against the last day of work where the unit stands | The fleet register has only five rented units on site | **Kept.** Three of the five go back a month before the work they serve ends, which nothing else in CORE shows |
 | 17 | Permits that expire before their work ends | The permits app already sorts by expiry; a second list of the same dates | Cut in round 3: Repeat of a sort |
-| 18 | Lessons for what is next: upcoming work searched against every lesson learned | Word matches are not lessons that apply, and twelve lessons is a small library | **Kept.** With SQLite's full-text search (FTS5, stemmed, ranked by BM25) and a note to drop the matches that don't apply |
+| 18 | Lessons for what is next: upcoming work searched against every lesson learned | Word matches are not lessons that apply, and twelve lessons is a small library | **Kept.** Searching the store's own full-text index (SQLite FTS5, stemmed, ranked by BM25), with a note to drop the matches that don't apply |
 | 19 | Toilets against the crew curve: the model's rule run against the tower's headcount | requirement-101 already says 10 needed and 8 rented | **Kept.** Month by month it shows two more are needed for about four months, not the eighteen potential-change-01 rents them for |
 | 20 | Submittals due against the work they hold | Three weeks out already lists every open item against work starting soon | Cut in round 2: Repeat |
 | 21 | Requirement gap gauge: need against have | The requirements app shows both numbers; a gauge is the same number, rounder | Cut in round 2: Repeat |
@@ -95,7 +95,7 @@ The cutting went in three rounds, each with a harder question:
 
 | # | Idea | Black hat | Verdict |
 |---|---|---|---|
-| 58 | Search every word, with full-text search | Search is coming to CORE itself (decision 41); a lab copy would be thrown away | Cut in round 3: Its FTS5 lives on in Lessons for what is next, where it answers a question the product search will not |
+| 58 | Search every word, with full-text search | Search came to CORE itself while this list was being cut: the store now keeps a full-text index; a lab copy would be a second one | Cut in round 3: Repeat; Lessons for what is next uses the store's index for a question the search box does not ask |
 | 59 | The change log as a heartbeat | In a fresh demo the log is one burst of seeding writes; nothing to watch | Cut in round 3: Empty on arrival |
 | 60 | An undo history explorer | Undo exists, and the log is raw JSON | Cut in round 1: Repeat |
 | 61 | Records by kind, as a pivot made in SQL | The SQL app's examples do it | Cut in round 1: Repeat |
