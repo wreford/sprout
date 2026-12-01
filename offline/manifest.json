@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T19:54:31.008Z",
+ "built": "2026-12-01T20:13:44.670Z",
  "bundleHash": "6bf2b88abc706ff0",
  "bundleInputs": [
   "engine/store.js",
@@ -634,7 +634,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 20165
+   "size": 20130
   },
   {
    "path": "offline/site.js",

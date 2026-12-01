@@ -11,8 +11,9 @@ const [cmd, file, arg] = process.argv.slice(2);
 // everything a store holds, as text: the latest version of each file and value, every version, every change
 export function dump(db) {
   const q = sql => JSON.stringify(db.all(sql));
-  return { files: q("select path, text, revision from files order by path"), fields: q("select file, name, kind, value, line, src_hash, fp, error, step from fields order by file, name"),
-    versions: q("select count(*) as n from field_versions"), log: q("select id, step, tbl, key, before, after, cause, who from log order by id"), deps: q("select * from deps order by file, reader, reads") };
+  return { files: q("select path, text, revision from files order by path"), fields: q("select file, name, kind, value, line, src_hash, error, step from fields order by file, name"),
+    versions: q("select count(*) as n from field_versions"), log: q("select id, step, tbl, key, before, after, cause, who from log order by id"), deps: q("select file, name, reads, asked from fields order by file, name"),
+    values: q("select count(*) as n, sum(length(j)) as bytes from vals") };
 }
 
 if (cmd === "build" || cmd === "dump") {

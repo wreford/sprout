@@ -1,0 +1,40 @@
+# The event loop: rules (design, 01DEC2026)
+
+Agreed with the owner before building. Sprout 3 puts the loop in the language (decision 11: built in, core, there
+even when a program doesn't use it; 33: effects queued and dropped on replay; 34: events are the core). In SproutSQL
+and CORE's engine it runs on SQLite. A detailed field note follows once it's built.
+
+1. **An event is a row.** What happened, to which record or file, when, who or what caused it, and the event that led
+   to it (its cause). Rows are only added, never changed.
+2. **Where events come from.** People (an edit, a proposal applied, a file saved); time (a new day, a date reached);
+   outside (a feed such as weather, an arrival from sync); the system (a build finished, an error, long work reporting
+   back).
+3. **Who listens.** Listeners register for kinds of event: procedures (in Sprout), the forecast, search indexing,
+   rebuilds, notifications. What listens to what is itself a query, so "what happens when an RFI is answered" always
+   has a written answer.
+4. **One event, one step, one transaction.** A step reads a fixed snapshot, works out new values (dependency
+   rebuilding happens inside it), queues its effects and raises any follow-up events; all of it commits together, or
+   none of it does.
+5. **Order.** On one machine, first come, first served. On a shared project the server's order is the truth (its
+   sequence number breaks ties) and each machine replays in that order.
+6. **Limits.** A cascade (reactions to reactions) goes at most 3 deep from the event that started it, CORE's current
+   rule. The same listener raising the same kind of event for the same record twice in one chain is a runaway and
+   stops. A stop is never silent: it shows as an attention item with its chain of causes. Stops are counted; if real
+   work keeps reaching the limit, that's the evidence to raise it.
+7. **Events from other machines** are applied and shown; procedures don't react to them (they already ran where the
+   change was made); rebuilds and search indexing do (those are local and derived). They notify a person only if that
+   person listens for them (follows the record or the kind of event); nobody is notified by default.
+8. **Long work** (FMC, big rebuilds, feeds) runs as an effect in the background and reports back as an event of its
+   own. A page never waits on a cascade: it shows what's done and what's pending.
+9. **Replay** re-runs events in order to rebuild any past state, with effects dropped (decision 33), so nothing is sent
+   or proposed twice.
+10. **Waiting.** A procedure waiting on an approval or a delivery is a listener for that one event, kept as a row; it
+    wakes when the event arrives, on any machine, after any restart.
+11. **Time events.** The morning procedures (what became late, what comes due) run in the browser when CORE first
+    opens on a new day. They move to the server once there is one (SYNC.md), so they run whether or not anyone opens
+    CORE; the browser then stops running them.
+12. **Retention.** Events follow the same rule as versions: everything kept for a period, then thinned; never anything
+    referenced by a decision, an approval or a signed TRACE entry.
+13. **Privacy.** Which storage a browser uses (SQLite, or localStorage where it can't, as in a private window) stays
+    on that screen. It's never sent anywhere, and the sync server won't record it: storage failures are a known way
+    to detect private browsing, and we don't add to it.
