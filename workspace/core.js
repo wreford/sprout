@@ -1,6 +1,6 @@
 // CORE's engine: one set of records for every app, the links between them (both ways), the router, search,
 // and the register screen every tracker shares: headline numbers that filter, a list, and a record that opens to its
-// details, everything it links to and everything that links to it. Edits stay in this browser (localStorage).
+// details, everything it links to and everything that links to it. Edits stay in this browser (SQLite; engine/store.js).
 import * as D from "./data.js";
 import * as S from "../engine/store.js";
 import * as T from "../engine/time.js";
@@ -27,7 +27,9 @@ export const DISCLAIMER = "Demonstration only. Not production software: built to
 // (the WBS comes first, so the project itself, not the WBS element of the same code, answers to "riverside-tower")
 const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model" };
 const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(D[k])]));
-// kept in the engine's store (SQLite; engine/store.js): loaded once here, before any app reads a record
+// kept in the engine's store (SQLite; engine/store.js): loaded once here, before any app reads a record. Without
+// WebAssembly (Lockdown Mode turns it off) there's no SQLite, so CORE says so instead of opening.
+if (typeof WebAssembly !== "object") { document.body.innerHTML = `<main id="main"><p class="demo" role="alert">CORE needs WebAssembly, which this browser has turned off (Lockdown Mode does this). Turn it off for this site, or use another device.</p></main>`; await new Promise(() => {}); }
 // (CORE's own are there once it has kept its list of kinds, meta: before that, the store may hold only what Xtrůd and PULSE wrote)
 const stored = await S.load(), saved = stored && stored.meta ? stored : null, keptKinds = saved && saved.meta[0] && saved.meta[0].list;
 if (saved) { delete saved.meta; for (const k of keptKinds || []) if (!saved[k]) saved[k] = []; }   // a list emptied stays empty
@@ -41,7 +43,7 @@ let due = false;
 export const persist = () => { if (due) return; due = true; queueMicrotask(() => { due = false; const put = [], seen = new Set(), lists = Object.keys(db).filter(k => Array.isArray(db[k]));
   for (const [k, id, r, i] of [["meta", "kinds", { id: "kinds", list: lists }, 0], ...lists.flatMap(k => db[k].map((r, i) => [k, r.id, r, i]))]) { const key = keyOf(k, id), j = JSON.stringify(r); seen.add(key); if (kept.get(key) !== i + " " + j) { kept.set(key, i + " " + j); put.push([k, id, j, i]); } }
   const del = [...kept.keys()].filter(key => !seen.has(key)).map(key => { kept.delete(key); return key.split("\u0000"); });
-  S.write(put, del, db); }); };
+  S.write(put, del); }); };
 export async function resetDemo() { try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} await S.clear(); location.reload(); }
 export const edited = () => !!saved;
 

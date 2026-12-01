@@ -29,7 +29,7 @@ VOICE: one person writing, in the first person, plainly.
   - Canadian spelling. No byline: posts are anonymous.
 
 DRAWING: every post has one. It goes under the title, in
-  <figure class="postart" aria-hidden="true"><svg class="thumb" viewBox="0 0 360 180">...</svg></figure>,
+  ,
   and the same drawing is the post's card picture in the lists and its share image.
 DOODLES: an inline SVG sketch, after the paragraph it explains.
   - <svg class="doodle in" viewBox="0 0 360 180" role="img" aria-label="...">
@@ -182,7 +182,6 @@ article.post{border-top:0}
 .postnav{border-top:0!important;gap:10px}
 .postnav a{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .postnav a:hover{border-color:var(--hv)}
-.postart{max-width:520px;margin:6px 0 20px;background:var(--soft);border-radius:12px;padding:8px}
 </style>
 </head>
 <body>
@@ -191,7 +190,6 @@ article.post{border-top:0}
 <p class="crumbs"><a href="/all.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
 <article class="single">
 <div class="meta"><a href="/category/field-notes.html">Field notes</a> · <time datetime="2026-01-01">01JAN2026</time></div><h1>Post Title In Plain Words</h1>
-<figure class="postart" aria-hidden="true"><svg class="thumb" viewBox="0 0 360 180"><path d="M20 150h320" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><text x="180" y="170" font-size="12" fill="currentColor" text-anchor="middle">a short label</text></svg></figure>
 <p>The opening paragraph says the whole idea. Most people read only this.</p>
 <svg class="doodle in" viewBox="0 0 360 120" role="img" aria-label="Example sketch: a line with a pink arrow pointing at the word this"><path d="M40 70Q120 60 200 66T300 62" fill="none" pathLength="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M290 52L302 62 288 70" fill="none" pathLength="1" stroke="#d1007a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><text x="330" y="66" font-size="12" fill="#d1007a" text-anchor="middle">this</text></svg>
 <p>Then the detail: the month, the number, the trade, what happened next.</p>
