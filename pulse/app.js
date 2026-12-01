@@ -10,88 +10,8 @@
   var LS_OUTBOX = 'taskiap.capture.outbox-fallback';
   var MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
-  /* ---------- record types ---------- */
-  var DISCIPLINES = ['Architectural', 'Structural', 'Civil', 'Mechanical', 'Electrical', 'Plumbing', 'Fire protection', 'Envelope', 'Landscape', 'Other'];
-  var TRADES = ['General', 'Concrete', 'Steel', 'Framing', 'Drywall', 'Painting', 'Flooring', 'Millwork', 'Glazing', 'Roofing', 'Mechanical', 'Electrical', 'Plumbing', 'Sprinkler', 'Site works', 'Other'];
-  function inDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd(d, '-'); }
-  var SEV = [{ v: '1', t: '1', s: 'Minor', c: '#9aa3ad' }, { v: '2', t: '2', s: 'Low', c: '#19c6dc' }, { v: '3', t: '3', s: 'Moderate', c: '#f5b800' }, { v: '4', t: '4', s: 'High', c: '#ff8a3d' }, { v: '5', t: '5', s: 'Critical', c: '#ff4fa8' }];
-  var YN = [{ v: 'no', t: 'No' }, { v: 'yes', t: 'Yes' }];
-
-  var TYPES = [
-    { key: 'rfi', label: 'RFI', hint: 'A question for the design team', c: '#19c6dc',
-      icon: '<path d="M4 5h16v11H9l-5 4z"/><path d="M10 9a2 2 0 1 1 3 1.7c-.6.4-1 .8-1 1.5"/><path d="M12 14.6v.01"/>',
-      fields: [
-        { id: 'question', label: 'Question', type: 'textarea', req: true, ph: 'What needs answering' },
-        { id: 'discipline', label: 'Discipline', type: 'select', options: DISCIPLINES, def: 'Architectural' },
-        { id: 'location', label: 'Location', type: 'text', ph: 'Level 3, gridline C/4', remember: true },
-        { id: 'neededBy', label: 'Answer needed by', type: 'date', def: function () { return inDays(7); } }
-      ] },
-    { key: 'hazard', label: 'Hazard', hint: 'Something that could hurt someone', c: '#ff4fa8',
-      icon: '<path d="M12 3 2 20h20z"/><path d="M12 9v5"/><path d="M12 17v.01"/>',
-      fields: [
-        { id: 'what', label: 'What is the hazard', type: 'textarea', req: true, ph: 'Open edge at stair 2, no guardrail' },
-        { id: 'severity', label: 'Severity', type: 'seg', options: SEV, def: '3' },
-        { id: 'madeSafe', label: 'Made safe?', type: 'seg', options: YN, def: 'no' },
-        { id: 'whoTold', label: 'Who was told', type: 'text', ph: 'Site super, safety rep' },
-        { id: 'location', label: 'Location', type: 'text', remember: true }
-      ] },
-    { key: 'as-found', label: 'As found', hint: 'Conditions before work starts', c: '#8a94a3',
-      icon: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 6 6"/>',
-      fields: [
-        { id: 'description', label: 'What was found', type: 'textarea', req: true },
-        { id: 'location', label: 'Location', type: 'text', remember: true }
-      ] },
-    { key: 'as-left', label: 'As left', hint: 'Conditions when the work is done', c: '#2bb39b',
-      icon: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 12 3.5 3.5L17 9"/>',
-      fields: [
-        { id: 'description', label: 'What was left', type: 'textarea', req: true },
-        { id: 'location', label: 'Location', type: 'text', remember: true }
-      ] },
-    { key: 'deficiency', label: 'Deficiency', hint: 'Punch list item to fix', c: '#ff8a3d',
-      icon: '<path d="M9 3h6v3H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="m10 11 4 4m0-4-4 4"/>',
-      fields: [
-        { id: 'trade', label: 'Trade', type: 'select', options: TRADES, def: 'General' },
-        { id: 'location', label: 'Location', type: 'text', req: true, ph: 'Suite 204, kitchen', remember: true },
-        { id: 'description', label: 'What needs fixing', type: 'textarea', req: true }
-      ] },
-    { key: 'progress', label: 'Progress', hint: 'How far along an activity is', c: '#47b26b',
-      icon: '<path d="M4 20v-6M10 20v-10M16 20V6M3 20h18"/>',
-      fields: [
-        { id: 'activity', label: 'Activity', type: 'text', req: true, ph: 'Level 4 slab formwork' },
-        { id: 'percent', label: 'Percent complete', type: 'range', def: '50' },
-        { id: 'location', label: 'Location', type: 'text', remember: true }
-      ] },
-    { key: 'delivery', label: 'Delivery', hint: 'Material arriving on site', c: '#8b6cff',
-      icon: '<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
-      fields: [
-        { id: 'supplier', label: 'Supplier', type: 'text', req: true },
-        { id: 'po', label: 'PO number', type: 'text', mode: 'text', ph: 'PO-' },
-        { id: 'condition', label: 'Condition', type: 'seg', options: [{ v: 'good', t: 'Good' }, { v: 'damaged', t: 'Damaged' }, { v: 'short', t: 'Short' }, { v: 'wrong', t: 'Wrong item' }], def: 'good' },
-        { id: 'items', label: 'What arrived', type: 'text', ph: '24 sheets 5/8" Type X' }
-      ] },
-    { key: 'near-miss', label: 'Near miss', hint: 'It nearly went wrong', c: '#f5b800',
-      icon: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
-      fields: [
-        { id: 'whatHappened', label: 'What happened', type: 'textarea', req: true },
-        { id: 'couldHave', label: 'What could have happened', type: 'select', options: ['Minor injury', 'Lost-time injury', 'Serious injury', 'Fatality', 'Property damage', 'Environmental release'], def: 'Minor injury' },
-        { id: 'location', label: 'Location', type: 'text', remember: true }
-      ] },
-    { key: 'site-instruction', label: 'Site instruction', hint: 'A direction given on site', c: '#3d7bff',
-      icon: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/>',
-      fields: [
-        { id: 'instruction', label: 'Instruction', type: 'textarea', req: true },
-        { id: 'issuedTo', label: 'Issued to', type: 'text', ph: 'Trade contractor or person' },
-        { id: 'costImpact', label: 'Cost or time impact?', type: 'seg', options: [{ v: 'none', t: 'None' }, { v: 'possible', t: 'Possible' }, { v: 'yes', t: 'Yes' }], def: 'none' }
-      ] },
-    { key: 'inspection', label: 'Inspection', hint: 'Checked against a standard', c: '#0aa3b8',
-      icon: '<path d="M8 3h8v3H8z"/><path d="M6 5H5v16h14V5h-1"/><path d="m9 14 2 2 4-4"/>',
-      fields: [
-        { id: 'item', label: 'What was inspected', type: 'text', req: true, ph: 'Rebar before pour, footing F3' },
-        { id: 'result', label: 'Result', type: 'seg', options: [{ v: 'pass', t: 'Pass' }, { v: 'conditional', t: 'Conditional' }, { v: 'fail', t: 'Fail' }], def: 'pass' },
-        { id: 'inspector', label: 'Inspector', type: 'text' }
-      ] }
-  ];
-  var TYPE = {}; TYPES.forEach(function (t) { TYPE[t.key] = t; });
+  /* ---------- record types: the kinds of report, and the text they are shared as (share.js) ---------- */
+  var TYPES = PulseShare.TYPES, TYPE = PulseShare.TYPE;
 
   /* ---------- small helpers ---------- */
   function $(id) { return document.getElementById(id); }
@@ -302,6 +222,7 @@
       box.appendChild(wrap);
     });
     $('f-project').value = settings.project || '';
+    freeText();
   }
   function readFields() {
     var t = TYPE[S.type], out = {}, labels = {};
@@ -683,26 +604,9 @@
       page: location.href.split('#')[0]
     };
   }
-  function humanText(r) {
-    var L = [];
-    L.push(r.typeLabel + '  ' + r.id);
-    L.push('Project: ' + (r.project || '-') + (r.storey ? ', ' + r.storey : ''));
-    L.push('When: ' + r.time.stamp + ' ' + r.time.utcOffset + (r.time.timeZone ? ' (' + r.time.timeZone + ')' : '') + '  |  ' + r.time.capturedUtc);
-    var by = [r.reportedBy.name, r.reportedBy.company].filter(Boolean).join(', ');
-    if (by) L.push('By: ' + by);
-    if (r.location.latitude != null) {
-      L.push('Where: ' + r.location.latitude.toFixed(5) + ', ' + r.location.longitude.toFixed(5) + ' ±' + len(r.location.accuracy_m) + (r.location.altitude_m != null ? ', altitude ' + len(r.location.altitude_m) : ''));
-      L.push('Map: ' + r.location.mapsUrl);
-    } else L.push('Where: ' + r.location.error);
-    if (r.compass.heading_deg != null) L.push('Heading: ' + Math.round(r.compass.heading_deg) + '° ' + r.compass.cardinal + ' (compass)');
-    L.push('');
-    Object.keys(r.fieldLabels).forEach(function (k) { L.push(k + ': ' + (r.fieldLabels[k] || '-')); });
-    if (r.notes) L.push('Notes: ' + r.notes);
-    return L.join('\n');
-  }
   function mailtoHref(r) {
-    var subj = '[TaskIAP] ' + r.typeLabel + ' ' + r.id + (r.project ? ' — ' + r.project : '');
-    var body = humanText(r) + '\n\n' +
+    var subj = PulseShare.subject(r);
+    var body = PulseShare.body(r) + '\n\n' +
       (r.photo ? 'Photos: ' + r.id + '-stamped.jpg and ' + r.id + '-original' + ext(r.photo.original) + ' (attach them; a mailto link cannot carry attachments).\n\n' : '') +
       '--- report.json ---\n' + JSON.stringify(r, null, 1) + '\n--- end ---\n';
     var to = (settings.to || '').split(/[,;\s]+/).filter(Boolean).map(function (a) { return encodeURIComponent(a).replace(/%40/g, '@'); }).join(',');
@@ -810,9 +714,8 @@
   }
   function doShare() {
     var r = S.report || buildAndRender();
-    var subj = '[TaskIAP] ' + r.typeLabel + ' ' + r.id + (r.project ? ' — ' + r.project : '');
     var pack = shareFiles(r), note = $('share-note');
-    var data = { title: subj, text: subj + '\n\n' + humanText(r) };
+    var data = { title: PulseShare.subject(r), text: PulseShare.text(r) };
     if (pack) {
       data.files = pack.files;
       if (!pack.jsonIncluded) data.text += '\n\n--- report.json ---\n' + JSON.stringify(r);
@@ -835,6 +738,19 @@
   var core = null, places = { projects: [], sites: [] };
   import('../engine/store.js').then(function (S) { return Promise.all([S.list('activities'), S.list('forecasts'), S.list('projects'), S.list('model-sites')]); })
     .then(function (r) { if (r[0]) core = { activities: r[0], forecasts: r[1] || [] }; places = { projects: r[2] || [], sites: r[3] || [] }; levels(); renderOutbox(); }).catch(function () {});
+  // the report's text boxes, written as freely as CORE's minutes: CORE's engine (complete.js) colours ids, people, dates
+  // and Action: or RFI: lines and offers to complete them, from the records on this phone. If it can't load, the plain box.
+  var cx = null;
+  Promise.all([import('../workspace/complete.js'), import('../engine/store.js').then(function (St) { return St.load(); }).catch(function () { return null; })]).then(function (m) {
+    var all = {}, people = {}, d = new Date();
+    Object.keys(m[1] || {}).forEach(function (k) { if (Array.isArray(m[1][k])) m[1][k].forEach(function (r) { if (r && r.id) { all[r.id] = r; [r.owner, r.raised, r.to, r.chair, r.pm].forEach(function (p) { if (/^[A-Z][a-z]+ [A-Z]/.test(p || '')) people[p] = 1; }); } }); });
+    var ps = Object.keys(people).sort();
+    cx = { attach: m[0].attach, k: { mode: 'notes', today: ymd(d, '-'), ids: function () { return Object.keys(all); }, people: function () { return ps; },
+      person: function (w) { w = String(w || '').toLowerCase(); return ps.filter(function (p) { return p.split(' ')[0].toLowerCase() === w; })[0] || null; },
+      rec: function (id) { var r = all[id], s = r && String(r.status || r.stage || ''); return r ? { title: r.title || r.name || r.summary || id, status: s, open: !!s && !/^(Closed|Done|Answered|Validated|Approved|Resolved|Issued|Met)$/.test(s) } : null; } } };
+    freeText();
+  }).catch(function () {});
+  function freeText() { if (cx) document.querySelectorAll('#v-details textarea:not(.cx-in)').forEach(function (t) { cx.attach(t, cx.k); }); }
   // the project as CORE names it (its id), from the name typed; the levels its model has (Xtrůd's storeys), else free text
   function projectOf(t) { t = String(t || '').trim(); var p = places.projects.filter(function (x) { return x.id === t || String(x.title || '').toLowerCase() === t.toLowerCase(); })[0]; return p ? p.id : t; }
   function levels() {
@@ -843,12 +759,10 @@
   }
   // the report in the engine's store too, as a field-reports record (decision 52): the raw facts as they came, the fix
   // and the photo's own position kept as they are; where on site it is gets worked out from them, never stored
+  // (the same record a pasted text message makes in CORE, share.js; here the fix goes in unrounded)
   function toStore(r) {
-    var g = S.geo, x = S.exif && S.exif.GPSDecimal, gps = S.exif && S.exif.GPS || {};
-    var rec = { id: r.id, type: r.type, title: r.title, project: projectOf(r.project), at: r.time.capturedUtc, level: r.storey, location: r.fields.location || '', fields: r.fields, notes: r.notes, by: [r.reportedBy.name, r.reportedBy.company].filter(Boolean).join(', '),
-      fix: g ? { latitude: g.latitude, longitude: g.longitude, accuracy: g.accuracy, altitude: g.altitude, heading: g.heading, time: new Date(g.timestamp).toISOString() } : null,
-      photo: S.file ? { name: S.file.name, latitude: x ? x.latitude : null, longitude: x ? x.longitude : null, altitude: x ? x.altitude_m : null, accuracy: typeof gps.GPSHPositioningError === 'number' ? gps.GPSHPositioningError : null, heading: typeof gps.GPSImgDirection === 'number' ? gps.GPSImgDirection : null } : null,
-      compass: r.compass.heading_deg != null ? r.compass.heading_deg : null, about: [] };
+    var g = S.geo, rec = PulseShare.record(r); rec.project = projectOf(r.project);
+    if (g) rec.fix = { latitude: g.latitude, longitude: g.longitude, accuracy: g.accuracy, altitude: g.altitude, heading: g.heading, time: new Date(g.timestamp).toISOString() };
     return import('../engine/store.js').then(function (St) { return St.list('field-reports').then(function (had) { var was = (had || []).filter(function (h) { return h.id === r.id; })[0]; if (was) rec.about = was.about || []; return St.write([['field-reports', r.id, rec, 0]]); }); }).catch(function () {});
   }
   function forecastNote(name) {

@@ -161,7 +161,7 @@ paletteActions.push(
   { label: "Switch to expert mode", sub: "every app and every control", when: () => !expert(), run: () => setMode("expert") },
   { label: "Switch to basic mode", sub: "the apps most days need", when: () => expert(), run: () => setMode("basic") },
   { label: "Light or dark", sub: "switch the look", run: () => $("#theme").click() },
-  { label: "New record here", sub: "in the list on screen", when: () => { const a = here(); return !!(a.data && a.fields && !a.special); }, run: () => edit(here()) },
+  { label: "New record here", sub: "in the list on screen", when: () => { const a = here(); return !!(a.data && a.fields && !a.special && !a.paste); }, run: () => edit(here()) },
   { label: "This page's code", sub: "in the source code viewer", run: () => { const l = document.querySelector(".pagecode"); window.open(l ? l.href : "../source/", "source"); } },
   { label: "How CORE works", sub: "the help", run: () => help() },
   { label: "The forecast", sub: "every project's finish and cost as a range", run: () => { location.hash = "#/forecast"; } },

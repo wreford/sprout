@@ -188,3 +188,12 @@ h1:focus{outline:none}
 @media (max-width:520px){.home .sub{display:none}}
 @media (max-width:430px){.barbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.barbtn{min-width:48px;justify-content:center}}
 .pulse-name{margin:0 0 10px}@media (min-width:521px){.pulse-name{display:none}}
+/* the report's text, coloured and completed by CORE's engine (workspace/complete.js) once it loads: the text drawn
+   again behind the box, which stays the phone's own for typing, selection and undo */
+.cx{position:relative}.cx-hl{position:absolute;inset:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:break-word;color:var(--ink);background:var(--bg);border-radius:10px}
+.cx-in{position:relative;z-index:1;background:transparent!important;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink)}.cx-in::placeholder{color:var(--mut);-webkit-text-fill-color:var(--mut)}
+.cx-id{color:var(--hv);text-decoration:underline;text-underline-offset:2px}.cx-unknown{text-decoration:underline wavy var(--pk)}.cx-person{color:var(--hv)}.cx-date,.cx-money,.cx-qty{color:var(--pk)}
+.cx-kw{background:var(--pkt);color:var(--pk);border-radius:3px}.cx-term{text-decoration:underline dotted var(--mut)}.cx-caret{display:inline-block;width:0}
+.cx-list{position:absolute;z-index:5;margin:0;padding:4px;list-style:none;background:var(--bg);border:2px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0003;min-width:220px;max-width:100%;max-height:260px;overflow:auto}
+.cx-list li{display:flex;flex-direction:column;gap:1px;padding:10px;min-height:44px;border-radius:7px;cursor:pointer}.cx-list li small{color:var(--mut);font-size:13px}.cx-list li.on{background:var(--hvt)}
+.cx-tip{position:absolute;z-index:6;max-width:300px;padding:6px 10px;background:var(--bg);border:2px solid var(--line);border-radius:8px;font-size:14px}

@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T22:02:04.274Z",
+ "built": "2026-12-01T22:22:57.493Z",
  "bundleHash": "3f14b1b488d241b8",
  "bundleInputs": [
   "engine/geo.js",
@@ -651,7 +651,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 20507
+   "size": 20572
   },
   {
    "path": "offline/site.js",
@@ -987,11 +987,11 @@
   },
   {
    "path": "workspace/ai.js",
-   "size": 44024
+   "size": 44448
   },
   {
    "path": "workspace/apps.js",
-   "size": 40568
+   "size": 42194
   },
   {
    "path": "workspace/atlas.js",
@@ -1007,7 +1007,7 @@
   },
   {
    "path": "workspace/changes.js",
-   "size": 4458
+   "size": 4512
   },
   {
    "path": "workspace/chart3d.js",
@@ -1039,11 +1039,15 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 68792
+   "size": 72103
   },
   {
    "path": "workspace/data.js",
    "size": 142892
+  },
+  {
+   "path": "workspace/fieldreports.js",
+   "size": 6163
   },
   {
    "path": "workspace/fmc-view.js",
@@ -1055,7 +1059,7 @@
   },
   {
    "path": "workspace/importers.js",
-   "size": 83362
+   "size": 83684
   },
   {
    "path": "workspace/index.html",
@@ -1091,7 +1095,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 27697
+   "size": 27709
   },
   {
    "path": "workspace/oauth.html",
@@ -1159,7 +1163,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 70108
+   "size": 70435
   },
   {
    "path": "workspace/xtrud-bridge.js",

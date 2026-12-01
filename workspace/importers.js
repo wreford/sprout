@@ -597,7 +597,7 @@ function startPanel() {
       <b>${S.busy ? `Reading ${esc(S.busy)}…` : "Drop a file here, or choose one"}</b>
       <span>CSV or TSV · Excel (.xlsx) · Microsoft Project (.xml) · Primavera P6 (.xer) · calendar (.ics) · contacts (.vcf) · JSON or GeoJSON · BCF (.bcfzip)</span></label>
     <details class="imp-paste"${S.paste ? " open" : ""}><summary>Or paste it</summary>
-      <p class="small mut">Cells copied from Excel or Google Sheets (with their headings), or the text of a CSV, JSON, calendar or contact file.</p>
+      <p class="small mut">Cells copied from Excel or Google Sheets (with their headings), or the text of a CSV, JSON, calendar or contact file. PULSE reports sent by text message go to Field reports: <button class="linkish" data-act="pulse">Paste from a text</button>.</p>
       <textarea rows="6" data-fk="paste" aria-label="Pasted text" spellcheck="false" placeholder="Paste here">${esc(S.paste)}</textarea>
       <div class="imp-actions"><button class="btn" data-act="paste">Read what's pasted</button>${S.paste ? `<button class="btn" data-act="clearpaste">Clear</button>` : ""}</div></details>
     <div class="imp-samples"><span class="small mut">Or try a sample:</span>${SAMPLES.map(([k, a, b]) => `<button class="btn small" data-sample="${k}" title="A small made-up ${esc(a)} file of ${esc(b)}">${esc(a)}<span class="mut">: ${esc(b)}</span></button>`).join("")}</div></section>`;
@@ -687,7 +687,9 @@ function wire(root) {
       take(await sampleFile(k), true); return; }
     const u = e.target.closest("[data-undo]"); if (u) { undo(u.dataset.undo); return; }
     const a = e.target.closest("[data-act]"); if (!a) return; const act = a.dataset.act;
-    if (act === "paste") { const t = root.querySelector("textarea").value; S.paste = t; if (t.trim()) take(new File([t], "", { type: "text/plain" })); else toast("Paste a table or some text first"); }
+    if (act === "paste") { const t = root.querySelector("textarea").value; S.paste = t; const F = t.trim() && await import("./fieldreports.js");
+      if (F && F.isPulse(t)) F.pasteDialog(t); else if (t.trim()) take(new File([t], "", { type: "text/plain" })); else toast("Paste a table or some text first"); }
+    else if (act === "pulse") (await import("./fieldreports.js")).pasteDialog(S.paste);
     else if (act === "clearpaste") { S.paste = ""; render(); }
     else if (act === "import") doImport();
     else if (act === "again") { S.done = null; render(); }

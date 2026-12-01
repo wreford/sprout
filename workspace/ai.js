@@ -176,8 +176,10 @@ kind("update", {
 });
 kind("add", {
   apply(k, who) { const app = appById[k.target.app], list = db[app.data], prefix = (list.find(r => /-\d+$/.test(r.id)) || { id: app.id + "-0" }).id.replace(/-[\d.]+$/, "");
-    const n = Math.max(0, ...list.map(r => +(/-(\d+)$/.exec(r.id) || [0, 0])[1])) + 1, id = `${prefix}-${String(n).padStart(3, "0")}`;
-    const r = { id, project: ctx.project === "ALL" ? "" : ctx.project, ...k.fields };
+    // (a record that comes with its own id, as a field report does, keeps it, and isn't added twice)
+    if (k.fields.id && index.has(k.fields.id)) return { ok: false, said: `${k.fields.id} is already in CORE.` };
+    const n = Math.max(0, ...list.map(r => +(/-(\d+)$/.exec(r.id) || [0, 0])[1])) + 1, id = k.fields.id || `${prefix}-${String(n).padStart(3, "0")}`;
+    const r = { project: ctx.project === "ALL" ? "" : ctx.project, ...k.fields, id };
     if (!r.status && app.statuses && !app.status) r.status = Object.keys(app.statuses).find(s => /Open|Draft|Planned/.test(s)) || Object.keys(app.statuses)[0];
     r.log = [{ at: fdate(TODAY), what: `Added: proposed by ${k.by.label}, applied by ${who}${k.why ? ` (${k.why})` : ""}` }]; list.push(r); k.target.id = id;
     persist(); reindex(); return { ok: true, said: `Added ${id}`, undo: { id }, event: { type: "added", app: app.id, id } }; },
@@ -298,7 +300,8 @@ export function md(s) {
 }
 
 // ---------------------------------------------------------------- a change, as a card: what it would do, and its buttons
-const fmt = v => v == null || v === "" ? `<span class="mut">empty</span>` : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : esc(String(v).length > 160 ? String(v).slice(0, 159) + "…" : v);
+const fmt = v => { if (v && typeof v === "object") v = Object.entries(v).filter(([, x]) => x != null && x !== "").map(([k, x]) => `${k} ${typeof x === "object" ? JSON.stringify(x) : x}`).join(", ");
+  return v == null || v === "" ? `<span class="mut">empty</span>` : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : esc(String(v).length > 160 ? String(v).slice(0, 159) + "…" : v); };
 const stamp = iso => { const d = new Date(iso); return isNaN(d) ? "" : fdate(d.toISOString().slice(0, 10)) + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
 export function cardHtml(k) {
   const def = KINDS[k.kind] || {}, open = def.open ? def.open(k) : null;

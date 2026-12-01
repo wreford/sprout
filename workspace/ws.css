@@ -412,3 +412,6 @@ table.reg tr.on td{background:var(--openbg)}
 .cmd-line code{font-size:13px;color:var(--mut)}.cmd-line code::before{content:"› "}.cmd-text{white-space:pre-wrap;margin:4px 0}.cmd-err{margin:4px 0;color:var(--bad)}.cmd-t td,.cmd-t th{padding:4px 8px}.cmd-hist{margin:4px 0;padding-left:22px}
 .cmd-foot{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center}.pal .cmd-set{display:inline-flex;gap:6px;align-items:center;margin:0}.pal .cmd-set input{width:auto}
 @media (max-width:640px){.pal{padding:0}.pal .in{border-radius:0;min-height:100vh;padding:12px}.cmd-out{max-height:40vh}.cmd-t{font-size:12.5px}}
+/* field reports pasted from a text (fieldreports.js) */
+.modal .fr-paste{width:min(900px,100%)}.fr-paste h3{margin:14px 0 6px;font-size:16px}.fr-skip,.fr-bad,.fr-unread ul{font-size:14px;margin:4px 0;padding-left:20px}.fr-bad{color:var(--warn)}
+@media (max-width:640px){.fr-paste .reg :is(th,td):nth-child(n+4){display:none}}

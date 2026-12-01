@@ -1881,6 +1881,67 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `one engine colours a minutes line (${cx.spans}) and completes rfi-0 to ${cx.rfi}, @sa to ${cx.sa}, fri to ${cx.fri} and Ac at a line's start to ${cx.ac}`);
   ok(cx.risk === "Sam Okoro|40000|Open|meeting-12" && cx.rfiRec === "Aiko Tanaka|2027-04-26|2027-04-14|Open|Priya Raman" && cx.issue === "Grace Mensah|2027-04-14|meeting-12, rfi-007",
     `Risk:, RFI: and Issue: lines become records with their fields from the line: ${JSON.stringify({ risk: cx.risk, rfi: cx.rfiRec, issue: cx.issue })}`);
+  // field reports (decision 55). On a phone (iPhone 13): PULSE's report text box takes CORE's engine (complete.js), which
+  // colours an Action: line and completes an id from the records on the phone; the report PULSE builds is shared as
+  // PULSE's own share text. In CORE: that text pasted with a phone thread's extra lines, a second report and the first
+  // again becomes two proposals and one skipped; applied, they are field-reports records in the app, in search and in
+  // the drawer with their raw facts, linked to the ids in their text; pasted again, both are skipped; junk is listed,
+  // not imported; the report's Action: and RFI: lines become records, as minutes' do, and its editor colours and completes
+  const frPhone = await browser.newContext({ ...devices["iPhone 13"], permissions: ["geolocation"], geolocation: { latitude: 43.6456123, longitude: -79.3951234, accuracy: 6 } });
+  frPhone.on("weberror", e => pageErrors.push(e.error().message));
+  const cp0 = await frPhone.newPage(); await cp0.goto(BASE + "../workspace/?p=riverside-tower-site-offices#/rfi"); await cp0.waitForSelector(".reg");
+  await cp0.evaluate(async () => { const c = await import("./core.js"), S = await import("../engine/store.js"); c.persist(); await S.idle(); });
+  const pp = await frPhone.newPage(); await pp.goto(BASE + "../pulse/"); await pp.waitForSelector("html[data-ready]");
+  await pp.click('.type[data-type="hazard"]'); await pp.waitForSelector("#geo-status .ok", { state: "attached" }); await pp.click("#btn-next");
+  await pp.waitForSelector("#f-notes.cx-in", { state: "attached", timeout: 20000 });
+  await pp.fill("#f-what", "Stair guard loose at the landing"); await pp.fill("#f-level", "Ground");
+  await pp.tap("#f-notes"); await pp.keyboard.type("Action: Sam Okoro to refix it by fri, see rfi-00");
+  await pp.waitForSelector(".cx-list:not([hidden]) li", { timeout: 10000 });
+  const look = await pp.evaluate(() => ({ kw: !!document.querySelector("#f-notes").parentNode.querySelector(".cx-kw"), first: (document.querySelector(".cx-list:not([hidden]) li b") || {}).textContent }));
+  await pp.tap(".cx-list:not([hidden]) li"); await pp.keyboard.type("\nRFI: Is the guard rated for 0.9 kN?");
+  look.typed = await pp.inputValue("#f-notes");
+  await pp.click("#btn-next"); await pp.waitForFunction(() => /outbox/.test(document.querySelector("#saved-note").textContent));
+  look.text = await pp.evaluate(() => PulseShare.text(JSON.parse(document.querySelector("#json").textContent)));
+  await frPhone.close();
+  ok(look.kw && /^rfi-00\d$/.test(look.first || "") && look.typed === `Action: Sam Okoro to refix it by fri, see ${look.first}\nRFI: Is the guard rated for 0.9 kN?` && look.text.includes("Level: Ground") && /Where: 43\.645612, -79\.395123 ±6\.0 m/.test(look.text),
+    `PULSE on a phone: the report's text box colours an Action: line and completes rfi-00 to ${look.first} (a tap picks it); its share text reads ${JSON.stringify(look.text.split("\n").slice(2, 8))}`);
+  const fr = await page.evaluate(async text => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
+    const c = await import("./core.js"), T = await import("../engine/trust.js"), S = await import("../engine/store.js"), D = await import("./data.js"), out = {}, me = T.me(); T.setMe("Test Person"); c.setScope("riverside-tower-site-offices", "#/field-reports");
+    const id = /hazard-\d{8}-\d{4}(-\d+)?/.exec(text)[0], miss = { id: "near-miss-20270418-0830", type: "near-miss", typeLabel: "Near miss", project: "Riverside Tower site offices", storey: "", units: "imperial", reportedBy: { name: "Ines Ferreira", company: "Halden Build" },
+      fields: { whatHappened: "Pallet slid off the forks by the gate", couldHave: "Minor injury", location: "Laydown" }, fieldLabels: { "What happened": "Pallet slid off the forks by the gate", "What could have happened": "Minor injury", Location: "Laydown" }, notes: "",
+      time: { stamp: "18APR2027 08:30", utcOffset: "UTC-04:00", timeZone: "America/Toronto", capturedUtc: "2027-04-18T12:30:00.000Z" }, location: { latitude: 43.6449, longitude: -79.3961, accuracy_m: 12, mapsUrl: "https://www.google.com/maps?q=43.644900,-79.396100" }, compass: {}, photo: null };
+    const paste = `Ines Ferreira\nToday 9:41 AM\n${text.replace("\n\n", "\n\n\n")}\nDelivered\n\n😀 Thanks\n\n[18/04/2027, 08:31:05] Ines Ferreira: ${PulseShare.text(miss).replace("Map: https", "Map:\nhttps")}\n\nRead 08:40\n\n${text}`;
+    const open = await until(() => document.querySelector('[data-act="paste"]')); open.click(); const dlg = await until(() => document.querySelector(".fr-paste"));
+    const again = async b => { const old = document.querySelector(".fr-paste"); b.click(); return until(() => document.querySelector(".fr-paste") !== old && document.querySelector(".fr-paste")); };
+    const read = t => { const at = document.querySelector(".fr-paste"); at.querySelector("textarea").value = t; return again(at.querySelector('[data-fr="read"]')); };
+    let d = await read(paste); out.rows = [...d.querySelectorAll("[data-fr-id]")].map(r => r.dataset.frId).join(); out.skip = [...d.querySelectorAll("[data-fr-skip]")].map(l => l.textContent).join(); out.unread = (d.querySelector(".fr-unread summary") || {}).textContent;
+    d = await again(d.querySelector('[data-fr="propose"]'));
+    for (const want of [id, miss.id]) { const b = await until(() => document.querySelector(".fr-paste [data-apply-card]")); b.click(); await until(() => c.rec(want)); }
+    const r = c.rec(id) && c.rec(id).r, n = c.rec(miss.id) && c.rec(miss.id).r;
+    out.rec = r && [r.title, r.project, r.level, r.fix.latitude, r.fix.accuracy, r.by].join("|"); out.miss = n && [n.title, n.fix.accuracy, n.fields.couldHave].join("|");
+    out.again = (d = await read(paste), [d.querySelectorAll("[data-fr-id]").length, d.querySelectorAll("[data-fr-skip]").length].join());
+    out.junk = (d = await read("hello there\nlunch at noon?\n\nDelivered"), [d.querySelectorAll("[data-fr-id]").length, (d.querySelector(".fr-unread") || {}).textContent || ""].join("|"));
+    document.querySelector(".modal").remove();
+    location.hash = "#/field-reports"; await until(() => document.querySelector(`.reg tr[data-id="${id}"]`)); out.list = [...document.querySelectorAll(".reg tbody tr")].map(t => t.dataset.id).join();
+    out.search = (await until(async () => ((await S.search("guard landing")) || []).some(h => h.id === id))) && c.rec(id).app === "field-reports";
+    out.links = [...(c.backlinks.get(look_first(text)) || [])].includes(id);
+    location.hash = `#/field-reports/${id}`; const dr = await until(() => document.querySelector(`#drawer [data-mnotes][id="mnotes-${id}"]`));   // (this report's drawer, not the one open before)
+    out.drawer = document.querySelector("#drawer").textContent.includes("±6 m") && !!document.querySelector('#drawer a[href^="geo:43.645612,-79.395123;u=6"]') && /Stair guard loose at the landing/.test(document.querySelector("#drawer").textContent) && !document.querySelector('#drawer [data-edit="fix"]');
+    out.cx = !!document.querySelector("#drawer .cx .cx-kw") && !!document.querySelector("#drawer .cx .cx-id");
+    dr.focus(); dr.value += "\nsee rfi-0"; dr.setSelectionRange(dr.value.length, dr.value.length); dr.dispatchEvent(new Event("input")); out.list2 = !!(await until(() => document.querySelector("#drawer .cx-list:not([hidden]) li")));
+    dr.value = dr.value.replace(/\nsee rfi-0$/, ""); dr.dispatchEvent(new Event("input")); dr.dispatchEvent(new Event("blur")); await until(() => document.querySelector("#drawer [data-mmake]"));
+    for (const want of ["actions", "rfis"]) { const k = c.db[want].length, b = await until(() => document.querySelector("#drawer [data-mmake]")); b.click(); await until(() => c.db[want].length > k); }
+    const a = c.db.actions.find(x => /refix it/.test(x.title)), q = c.db.rfis.find(x => /rated for 0\.9 kN/.test(x.title));
+    out.action = a && [a.owner, a.due, a.links].join("|"); out.rfi = q && [q.status, q.links, q.raised].join("|"); out.back = [...(c.backlinks.get(id) || [])].filter(x => x === (a || {}).id || x === (q || {}).id).length;
+    for (const [kind, x] of [["actions", a], ["rfis", q], ["field-reports", r], ["field-reports", n]]) if (x) c.db[kind].splice(c.db[kind].indexOf(x), 1); c.persist(); c.reindex();   // (taken out again, for the tests after)
+    T.setMe(me); localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; return out;
+    function look_first(t) { return /see (rfi-\d+)/.exec(t)[1]; } }, look.text);
+  ok(fr.rows && fr.rows.split(",").length === 2 && /pasted more than once/.test(fr.skip) && /5 lines/.test(fr.unread || "") && fr.rec === "Stair guard loose at the landing|riverside-tower-site-offices|Ground|43.645612|6|" && fr.miss === "Pallet slid off the forks by the gate|12|Minor injury",
+    `a paste of PULSE's share text with a phone thread's lines, a second report and the first again: proposals ${fr.rows}; skipped: ${fr.skip}; ${fr.unread}; applied: ${fr.rec} and ${fr.miss}`);
+  ok(fr.again === "0,3" && /^0\|.*No PULSE report found/.test(fr.junk) && fr.list.includes(fr.rows) && fr.search && fr.links && fr.drawer,
+    `pasted again, all three are skipped (${fr.again}); junk is listed, not imported (${fr.junk.replace(/\s+/g, " ").slice(0, 80)}); the reports are in the app (${fr.list.split(",").length} rows), in search, linked from the RFI their text names, and the drawer shows the raw fix with its accuracy and a geo: link to it, not editable ${fr.search && fr.links && fr.drawer ? "" : JSON.stringify({ search: fr.search, links: fr.links, drawer: fr.drawer })}`);
+  ok(fr.cx && fr.list2 && /^Sam Okoro\|\d{4}-\d\d-\d\d\|hazard-\d{8}-\d{4}(-\d+)?, rfi-\d+$/.test(fr.action || "") && /^Open\|hazard-/.test(fr.rfi || "") && fr.back === 2,
+    `a field report's text works as minutes do: coloured and completed in the drawer; its Action: line made an action (${fr.action}) and its RFI: line an RFI (${fr.rfi}), both linked back`);
   // the command line: commands are Sprout, worked out by SproutSQL; reads print, writes wait as proposals until applied
   const cmd = await page.evaluate(async () => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
     const W = "../workspace/", C = await import(W + "command.js"), c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import("../engine/trust.js"), out = {};
@@ -1988,8 +2049,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.stem = (await ids("cranes")).includes("permit-04") && (await ids("tieback")).includes("rfi-007"); out.accent = (await ids("xtrud")).includes("design-package-standard-compound");
     out.phrase = (await ids('"east neighbour"')).includes("rfi-007") && !(await ids('"neighbour east"')).includes("rfi-007");
     out.not = (await ids("crane")).includes("permit-04") && !(await ids("crane NOT swing")).includes("permit-04") && (await ids("crane OR tiebacks")).includes("rfi-007");
-    const inView = [...c.db.projects, ...c.db.portfolios].map(p => p.id).filter(p => c.inProject({ project: p })), all = await ids("crane"), mine = await ids("crane", { project: inView });
-    out.project = mine.length > 0 && mine.length < all.length && mine.every(id => !c.rec(id) || c.inProject(c.rec(id).r));   // (a kind with no app, like field reports, isn't in CORE's index)
+    const inView = [...c.db.projects, ...c.db.portfolios].map(p => p.id).filter(p => c.inProject({ project: p })), all = await ids("crane"), mine = await ids("crane", { project: inView, kinds: [...new Set([...c.index.values()].map(v => v.data))] });   // (the kinds in CORE's index, as the search box asks: a model's elements and site rows are Xtrůd's)
+    out.project = mine.length > 0 && mine.length < all.length && mine.every(id => c.inProject(c.rec(id).r));
     c.db.actions.unshift({ id: "action-fts-1", title: "Inspect the quokka enclosure", owner: "Marc Tremblay", status: "Open" }); c.persist(); c.reindex();
     out.added = (await ids("quokka")).includes("action-fts-1");
     c.update("action-fts-1", "title", "Inspect the <i>zeppelin</i> mast", "Renamed"); out.edited = (await ids("zeppelin")).includes("action-fts-1") && !(await ids("quokka")).includes("action-fts-1");
