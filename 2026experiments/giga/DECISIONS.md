@@ -393,15 +393,39 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** One store and one log for everything authored and everything tracked (decision 42): sync, search, history, audit and offline work come once, for models as for records. Keeping the text inside the rows keeps everything that made text the truth (comments, review, the folder export), and SQLite makes it findable and joinable.
 
-## 48. Sprout is always SproutSQL (01DEC2026)
+## 48. WebGPU is assumed; WebAssembly SIMD where it's the better tool (01DEC2026)
 
-**Decided.** The owner: from now on, Sprout means SproutSQL (`sproutsql/`): Sprout 3's language, with SQLite as the source of truth between steps. Wherever CORE or Xtrůd runs Sprout, it loads SproutSQL's copy and, where a program's text or values are kept, keeps them in SQLite. CORE's procedures and what-ifs now load the language from `sproutsql/`, and the command line (decision 49) works each command out as a SproutSQL step. Sprout 3's rules are its numbered design decisions and what `sprout3.js` implements; the Sprout 2 sections at the top of the old spec don't apply.
+**Decided.** For now TaskIAP assumes every browser has WebGPU. Work shaped for a GPU (FMC's runs, sensitivity sweeps, narrowing clash candidates, point clouds) runs there, one body each, with no fallback. WebAssembly SIMD is used where it's the better tool on its own merits (dense, branchy or small work: the critical path, working days in bulk, hashing, encoding, geometry), not as a stand-in for a GPU. The runtime is one consistent hybrid, not a choice of back ends: SQLite for the truth and every query, WebAssembly for dense work, WebGPU for parallel work, JavaScript as thin glue; each kind of work always runs in the same place.
+
+**Alternatives.** A WebAssembly fallback for every GPU kernel, with bit-identical results required of both. Several back ends chosen at run time.
+
+**Why.** The owner: assume WebGPU for now; it's not multiple back ends, it's one consistent hybrid. One body per kernel is fewer lines. The known edge, for now: a browser without WebGPU (an iPhone that can't run iOS 26, an older Android phone, some Linux and Firefox set-ups, locked-down machines) can't run those parts.
+
+## 49. The event loop: the wiring is compiled; triggers only enqueue (01DEC2026)
+
+**Decided.** The loop's engine is small and fixed (the queue in SQLite, a step per event as one transaction, effects at commit, replay). Its wiring is compiled from Sprout: who listens to what and what each handler can raise is known when a procedure is saved, so what follows from an event can be shown before it happens, a cycle between procedures is refused at save time, every cascade's worst-case depth is known, and a handler that reads a field its event doesn't have is an error. The runtime limits (depth 3, runaway detection) stay as the backstop. SQLite triggers may do three things only: keep derived tables in step (current versions, the search index), enforce append-only on versions and logs, and add an event to the loop's queue when a record changes, in the same transaction. Never logic. So nothing changes a record without the loop hearing of it (not raw SQL, a sync arrival, a migration or a bug), and the event calls scattered through CORE's code go. Who made a change, whether it came from another machine, and whether it is a replay travel with the transaction, so the trigger tags remote events and replays add none; writes to derived tables add none.
+
+**Alternatives.** A loop dispatching dynamically, with cycles found only when they run away. Triggers for business rules. Events emitted by app code after each change, as now.
+
+**Why.** The owner: should the loop be compiled (yes, its wiring), and triggers can add to the loop. A cycle found when a procedure is saved costs a correction; found on site, a runaway. A trigger that only enqueues can't hide a rule, and it catches every change.
+
+## 50. Sprout moves from JavaScript to WebAssembly, slowly (01DEC2026)
+
+**Decided.** Sprout compiles to JavaScript today; it moves to WebAssembly a piece at a time, starting where it pays (pure numeric and collection code, then the loop's compiled dispatch, then most of the runtime), with JavaScript left as thin host glue for the page, the network and effects. Each piece moves only with tests showing the same results and a measured gain, and every error still points at its Sprout line.
+
+**Alternatives.** Stay on JavaScript. Rewrite the compiler for WebAssembly in one go.
+
+**Why.** The owner: we can slowly move from JS to wasm; that's what compiled means. Sprout's cells never change, and the compiler already knows which code has effects (decision 32 in Sprout's own list), so pure code can move without touching how programs behave. Moving piece by piece keeps the site working at every step.
+
+## 51. Sprout is always SproutSQL (01DEC2026)
+
+**Decided.** The owner: from now on, Sprout means SproutSQL (`sproutsql/`): Sprout 3's language, with SQLite as the source of truth between steps. Wherever CORE or Xtrůd runs Sprout, it loads SproutSQL's copy and, where a program's text or values are kept, keeps them in SQLite. CORE's procedures and what-ifs now load the language from `sproutsql/`, and the command line (decision 52) works each command out as a SproutSQL step. Sprout 3's rules are its numbered design decisions and what `sprout3.js` implements; the Sprout 2 sections at the top of the old spec don't apply.
 
 **Alternatives.** Keep `sprout3/` as the runtime and SproutSQL as an experiment beside it. Load whichever copy a feature was written against.
 
 **Why.** One of everything (decision 42): two copies of the language loaded into one page would each set `Sprout3`, and the last one loaded would win. Decision 47 already put Sprout's source in SQLite; this makes the runtime the same one everywhere.
 
-## 49. The command line: commands are Sprout, writes are proposals, one tool for assistants (01DEC2026)
+## 52. The command line: commands are Sprout, writes are proposals, one tool for assistants (01DEC2026)
 
 **Decided.** Ctrl K is a command line as well as the search. A command is a Sprout expression, worked out by SproutSQL with CORE's words in reach: every record by its id, each list (rfis, actions…) with open, late and all, each person by a word (sam), and a few verbs (close, answer, move, set, add), plus forecast, query (read-only SQL over the SQL app's tables), help and history. The words are one table in `workspace/command.js`, which help prints. Reads print in place, ids opening the record. A write never writes: it becomes a proposal in Changes waiting, shown with its before and after, and Enter applies it through the same apply, so the loop, the procedures, the forecast, TRACE and undo all see it (a setting applies on Enter for those who want it). Assistants get one tool, run_command, taking a command line: their proposals carry the command, which a person can read, edit and run again. The old record tools stay behind a setting. A line starting with ? is plain English for the model picked in Ask Claude; what it would change comes back as commands to run, and with no model it says so. With nothing typed, Ctrl K finds apps, records and actions as before. The minutes and the command line share one small engine (`workspace/complete.js`) for colouring and completing what CORE knows.
 
