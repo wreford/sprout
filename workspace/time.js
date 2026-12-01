@@ -28,7 +28,13 @@ function book(person, scope, hours, date = TODAY, note = "") {
   persist(); reindex(); return true;
 }
 
+// what PULSE booked on this phone or tablet, taken in once (taskiap.time.inbox)
+function takeInbox() { const inbox = get("taskiap.time.inbox", []); if (!Array.isArray(inbox) || !inbox.length) return 0; let n = 0;
+  for (const e of inbox) { if (!e || typeof e.person !== "string" || typeof e.scope !== "string" || !/^\d{4}-\d\d-\d\d$/.test(e.date || "") || !(e.hours > 0) || db.time.some(t => t.id === e.id)) continue;
+    db.time.push({ id: /^[\w.-]{1,60}$/.test(e.id || "") ? e.id : nextId(), project: ctx.project === "ALL" ? "" : ctx.project, person: e.person.slice(0, 80), scope: e.scope.slice(0, 120), date: e.date, hours: q4(Math.min(24, e.hours)), note: String(e.note || "From PULSE").slice(0, 300), status: "Draft" }); n++; }
+  put("taskiap.time.inbox", null); if (n) { persist(); reindex(); } return n; }
 export function timeApp(host, header) {
+  const took = takeInbox(); if (took) setTimeout(() => toast(`${took} entr${took === 1 ? "y" : "ies"} from PULSE taken in`), 50);
   const me = get(ME, ""), names = [...new Set([...people().filter(p => /^[A-Z][a-z]/.test(p) && /\s/.test(p))])].sort(), run = get(RUN, null), all = scopes();
   const wk = st.week ?? monday(TODAY), days = Array.from({ length: 7 }, (_, i) => iso(wk + i)), mine = db.time.filter(t => t.person === me);
   const today = mine.filter(t => t.date === TODAY), todayH = today.reduce((a, t) => a + t.hours, 0);

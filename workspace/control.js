@@ -64,11 +64,11 @@ const METRICS = {
     const [w, f] = s[s.length - 1], v = Math.round(f * 100); return { v, text: v + "%", sub: `Week of ${fdate(w)} · the mark is ${th}%`, tone: v >= th ? "good" : v >= th - 10 ? "warn" : "bad", spark: spark(s.map(x => x[1] * 100), th) }; } },
   cpispi: { label: "CPI and SPI", th: 1, thLabel: "The mark (1.00 is on plan)", get(th) { const ev = evmInView(), l = ev[ev.length - 1]; if (!l) return { v: null, text: "—", sub: "No earned value in view", tone: "open" };
     const cpi = l[2] / l[3], spi = l[2] / l[1], t = v => v >= th ? "good" : v >= th * 0.95 ? "warn" : "bad";
-    return { dual: [["CPI", cpi.toFixed(2), t(cpi)], ["SPI", spi.toFixed(2), t(spi)]], sub: `Earned ${short$(l[2])} · spent ${short$(l[3])} · planned ${short$(l[1])}`, spark: spark(ev.map(e => e[2] / e[3]), th) }; } },
+    return { dual: [["CPI", cpi.toFixed(2), t(cpi)], ["SPI", spi.toFixed(2), t(spi)]], sub: `Earned ${short$(l[2])} · spent ${short$(l[3])} · planned ${short$(l[1])}` }; } },
 };
 function kpiW(o) {
   const m = METRICS[o.metric] || METRICS.rfis, th = num(o.threshold, m.th), r = m.get(th);
-  if (r.dual) return `<div class="cc-kpi cc-dual">${r.dual.map(([l, t, tn]) => `<div class="cc-kpin ${tn}"><small>${l}</small><b class="cc-num" data-fit-text="w">${t}</b><span class="cc-word">${TONE_WORD[tn]}</span></div>`).join("")}</div><p class="cc-sub">${esc(r.sub)}</p>${r.spark || ""}`;
+  if (r.dual) return `<div class="cc-kpi cc-dual">${r.dual.map(([l, t, tn]) => `<div class="cc-kpin ${tn}"><b class="cc-num" data-fit-text="w">${t}</b><span class="cc-word"><small>${l}</small> ${TONE_WORD[tn]}</span></div>`).join("")}</div><p class="cc-sub">${esc(r.sub)}</p>${r.spark || ""}`;
   const tn = r.tone || (m.up ? upTone(r.v, th) : "open"), word = r.word ?? TONE_WORD[tn];
   return `<div class="cc-kpi ${tn}"><b class="cc-num" data-fit-text="w">${esc(r.text ?? String(r.v))}</b></div><p class="cc-sub">${word ? `<span class="cc-word ${tn}">${esc(word)}</span> ` : ""}${esc(r.sub)}</p>${r.spark || ""}`;
 }
@@ -80,9 +80,10 @@ function lookaheadW(o) {
   if (!rows.length) return empty("Nothing starts or runs in the next three weeks.", "open");
   const row = a => { const a0 = Math.max(s0, day(a.start)), a1 = Math.min(s1, day(a.finish)), cls = a.critical ? "crit" : (a.float || 0) <= th ? "tight" : "", lateStart = a.pct === 0 && day(a.start) < today, ms = isMilestone(a);
     const p0 = ms ? at(a0 + 0.5) : at(a0), p1 = ms ? at(a0 + 0.5) : at(a1 + 1);
-    const label = [a.critical ? "critical" : "", lateStart ? "late start" : "", `${fdate(a.start)}${a.start !== a.finish ? ` to ${fdate(a.finish)}` : ""}`].filter(Boolean).join(" · ");
+    const label = [`${fdate(a.start)}${a.start !== a.finish ? ` to ${fdate(a.finish)}` : ""}`, a.critical ? "critical" : "", lateStart ? "late start" : ""].filter(Boolean).join(" · ");
     // the dates go after the bar, before it, or inside it, wherever there is room
-    const where = p1 <= 52 ? `left:calc(${p1}% + .5em)` : p0 >= 48 ? `right:calc(${100 - p0}% + .5em);text-align:right` : `left:calc(${p0}% + .5em);right:.5em`, inside = p1 > 52 && p0 < 48;
+    const after = 100 - p1, before = p0, inside = Math.max(after, before) < 28 && p1 - p0 > Math.max(after, before);
+    const where = inside ? `left:calc(${p0}% + .4em);max-width:calc(${p1 - p0}% - .8em)` : after >= before ? `left:calc(${p1}% + .5em);max-width:calc(${after}% - .6em)` : `right:calc(${after + (p1 - p0)}% + .5em);max-width:calc(${before}% - .6em);text-align:right`;
     return `<li class="cc-la-r"><span class="cc-la-n"><b>${esc(a.name)}</b></span><span class="cc-la-t">${ms
       ? `<i class="cc-ms ${cls}" style="left:${p0}%" title="milestone"></i>`
       : `<i class="cc-gb ${cls}${lateStart ? " late" : ""}${day(a.start) >= s0 ? " s" : ""}${day(a.finish) <= s1 ? " f" : ""}" style="left:${p0}%;width:${p1 - p0}%">${a.pct ? `<em style="width:${a.pct}%"></em>` : ""}</i>`}<span class="cc-la-x${inside ? " in" : ""}" style="${where}">${esc(label)}</span></span></li>`; };
@@ -109,7 +110,7 @@ function heatW(o) {
   let g = "";
   for (let p = 5; p >= 1; p--) { g += `<span class="cc-hl">${p}</span>`; for (let i = 1; i <= 5; i++) { const n = open.filter(r => r.p === p && r.i === i).length, s = p * i; g += `<span class="cc-hc ${s >= th ? "bad" : s >= Math.min(8, th - 1) ? "warn" : "good"}${n ? "" : " z"}" title="likelihood ${p}, impact ${i}: ${n}">${n || ""}</span>`; } }
   return `<div class="cc-heat"><div class="cc-hm" role="img" aria-label="${open.length} open risks by likelihood and impact; ${high} scoring ${th} or more">${g}<span></span>${[1, 2, 3, 4, 5].map(i => `<span class="cc-hl">${i}</span>`).join("")}</div>
-    <div class="cc-hs"><div><b class="cc-mid">${open.length}</b><small>open risks</small></div><div class="${high ? "bad" : "good"}"><b class="cc-mid">${high}</b><small>high (${th}+)</small></div><div><b class="cc-mid">${short$(exp)}</b><small>exposure</small></div></div></div><p class="cc-note">Likelihood up the side, impact across the foot</p>`;
+    <div class="cc-hs"><div><b class="cc-mid">${open.length}</b><small>open risks</small></div><div class="${high ? "bad" : "good"}"><b class="cc-mid">${high}</b><small>high (${th}+)</small></div><div><b class="cc-mid">${short$(exp)}</b><small>exposure</small></div></div></div><p class="cc-note">Likelihood ↑ · impact →</p>`;
 }
 
 // ---------------------------------------------------------------- open RFIs by age and ball in court
@@ -142,8 +143,8 @@ function reqsW(o) {
   const segs = [["Met", "good"], ["Open", "warn"], ["Revising", "open"], ["Not met", "bad"]].map(([s, t]) => [s, t, rs.filter(r => r.status === s).length]).filter(x => x[2]);
   const met = rs.filter(r => r.status === "Met").length, pct = Math.round(met / rs.length * 100), tn = pct >= th ? "good" : pct >= th - 15 ? "warn" : "bad", C = 2 * Math.PI * 38;
   let off = 0; const arcs = segs.map(([, t, n]) => { const len = n / rs.length * C, a = `<circle r="38" cx="50" cy="50" class="${t}" stroke-dasharray="${Math.max(0, len - 1.2)} ${C}" stroke-dashoffset="${-off}"/>`; off += len; return a; }).join("");
-  return `<div class="cc-donut"><div class="cc-ring"><svg viewBox="0 0 100 100" role="img" aria-label="${met} of ${rs.length} requirements met"><circle r="38" cx="50" cy="50" class="track"/><g transform="rotate(-90 50 50)">${arcs}</g></svg><span class="cc-ringc ${tn}"><b>${pct}%</b><small>met · aim ${th}%</small></span></div>
-    <ul class="cc-legend">${segs.map(([s, t, n]) => `<li><i class="${t}"></i><span>${s}</span><b>${n}</b></li>`).join("")}<li class="cc-of"><span>All</span><b>${rs.length}</b></li></ul></div>`;
+  return `<div class="cc-donut"><div class="cc-ring"><svg viewBox="0 0 100 100" role="img" aria-label="${met} of ${rs.length} requirements met"><circle r="38" cx="50" cy="50" class="track"/><g transform="rotate(-90 50 50)">${arcs}</g></svg><span class="cc-ringc ${tn}"><b>${pct}%</b><small>met</small></span></div>
+    <ul class="cc-legend">${segs.map(([s, t, n]) => `<li><i class="${t}"></i><span>${s}</span><b>${n}</b></li>`).join("")}<li class="cc-of"><span>All · aim ${th}% met</span><b>${rs.length}</b></li></ul></div>`;
 }
 
 // ---------------------------------------------------------------- safety: the leading indicators first
@@ -151,10 +152,10 @@ function safetyW(o) {
   const th = num(o.threshold, 10), rs = mine("safety").filter(r => !r.on || day(r.on) <= today), K = ["Observation", "Near miss", "First aid", "Medical aid", "Lost time"], c = k => rs.filter(r => r.kind === k).length;
   if (!rs.length) return empty("Nothing recorded in view to date.", "open");
   const lead = c("Observation") + c("Near miss"), lag = c("First aid") + c("Medical aid") + c("Lost time"), ratio = lag ? lead / lag : null;
-  const last = rs.filter(r => !/Observation|Near miss/.test(r.kind) && day(r.on) <= today).sort((a, b) => day(b.on) - day(a.on))[0], since = last ? today - day(last.on) : null;
-  return `<div class="cc-two"><div class="good"><b class="cc-mid">${lead}</b><small>leading indicators</small></div><div class="${lag ? "bad" : "good"}"><b class="cc-mid">${lag}</b><small>incidents</small></div><div class="${since == null || since >= 30 ? "good" : "warn"}"><b class="cc-mid">${since == null ? "None" : since}</b><small>${since == null ? "incidents to date" : "days since one"}</small></div></div>
+  const open = rs.filter(r => r.status === "Open").length, last = rs.filter(r => !/Observation|Near miss/.test(r.kind) && day(r.on) <= today).sort((a, b) => day(b.on) - day(a.on))[0], since = last ? today - day(last.on) : null;
+  return `<div class="cc-two"><div class="good"><b class="cc-mid">${lead}</b><small>leading indicators</small></div><div class="${lag ? "bad" : "good"}"><b class="cc-mid">${lag}</b><small>incidents</small></div>${since == null ? `<div class="${open ? "warn" : "good"}"><b class="cc-mid">${open}</b><small>open to close</small></div>` : `<div class="${since >= 30 ? "good" : "warn"}"><b class="cc-mid">${since}</b><small>days since one</small></div>`}</div>
     <div class="cc-kinds">${K.map(k => `<div class="${c(k) ? (/Observation|Near/.test(k) ? "good" : "bad") : ""}"><b>${c(k)}</b><small>${k}</small></div>`).join("")}</div>
-    <p class="cc-note">${ratio == null ? `${lead} leading indicators and no incidents` : `<b>${ratio.toFixed(ratio < 10 ? 1 : 0)} to 1</b> leading to incidents, ${ratio >= th ? "at or above" : "below"} the ${th} to 1 aim`}${last ? ` · last: ${esc(last.kind.toLowerCase())}, ${fdate(last.on)}` : ""} · ${rs.filter(r => r.status === "Open").length} open to close</p>`;
+    <p class="cc-note">${ratio == null ? `${lead} leading indicators and no incidents to date` : `<b>${ratio.toFixed(ratio < 10 ? 1 : 0)} to 1</b> leading to incidents, ${ratio >= th ? "at or above" : "below"} the ${th} to 1 aim`}${last ? ` · last: ${esc(last.kind.toLowerCase())}, ${fdate(last.on)} · ${open} open to close` : ""}</p>`;
 }
 
 // ---------------------------------------------------------------- commitments against budget
@@ -191,8 +192,8 @@ function weatherW(o) {
   const th = num(o.threshold, 30), hrs = WIND.map((v, k) => [6 + k, v]), ok = hrs.map(([, v]) => v < th);
   const runs = []; let s = null; ok.forEach((g, k) => { if (g && s == null) s = k; if ((!g || k === ok.length - 1) && s != null) { runs.push([s, g ? k + 1 : k]); s = null; } });
   const best = runs.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0], max = Math.max(th, ...WIND) * 1.1;
-  return `<p class="cc-sample" role="note">Sample data · not a forecast</p>
-    <div class="cc-wx"><div class="${best ? "good" : "bad"}"><small>Lift window</small><b class="cc-mid" data-fit-text="w">${best ? `${two(6 + best[0])}:00 to ${two(6 + best[1])}:00` : "None today"}</b><span>wind under ${th} km/h${runs.length > 1 ? `, and ${runs.length - 1} more` : ""}</span></div><div class="cc-wx2"><small>Today</small><b class="cc-mid">4 to 11 °C</b><span>Showers after 15:00</span></div></div>
+  return `<p class="cc-sample" role="note" title="Sample data, not a forecast: no weather feed is connected">Sample data</p>
+    <div class="cc-wx"><div class="${best ? "good" : "bad"}"><small>Lift window</small><b class="cc-mid" data-fit-text="w">${best ? `${two(6 + best[0])}:00 to ${two(6 + best[1])}:00` : "None today"}</b><span>wind under ${th} km/h, not a forecast</span></div><div class="cc-wx2"><small>Today</small><b class="cc-mid">4 to 11 °C</b><span>Showers after 15:00</span></div></div>
     <div class="cc-hist cc-wind" role="img" aria-label="Sample hourly wind speeds against the ${th} km/h lift limit"><span class="cc-cap" style="bottom:${th / max * 100}%"><small>${th} km/h</small></span>${hrs.map(([h, v]) => `<span class="cc-col${v >= th ? " over" : ""}"><i style="height:${v / max * 100}%"></i></span>`).join("")}</div>
     <div class="cc-hx cc-hx5"><span>06:00</span><span>12:00</span><span>18:00</span></div>`;
 }
@@ -246,7 +247,7 @@ const TYPES = {
   critical: { name: "Critical path", icon: "➜", size: [4, 3], min: [3, 2], render: criticalW, th: ["Days of slip that count as bad", 1] },
   heat: { name: "Risk heat map", icon: "▦", size: [3, 3], min: [2, 2], render: heatW, th: ["Score that counts as high (likelihood × impact)", 15] },
   rfis: { name: "Open RFIs by age", icon: "↺", size: [4, 3], min: [3, 2], render: rfisW, th: ["Days after which an RFI is old", 14] },
-  actions: { name: "Overdue actions", icon: "→", size: [4, 3], min: [3, 2], render: actionsW, th: ["Days late before it counts", 1] },
+  actions: { name: "Overdue by owner", icon: "→", size: [4, 3], min: [3, 2], render: actionsW, th: ["Days late before it counts", 1] },
   reqs: { name: "Requirements", icon: "✓", size: [3, 3], min: [2, 2], render: reqsW, th: ["Target, percent met", 90] },
   safety: { name: "Safety", icon: "✚", size: [4, 3], min: [3, 2], render: safetyW, th: ["Target ratio, leading indicators to incidents", 10] },
   commitments: { name: "Commitments", icon: "$", size: [5, 3], min: [3, 2], render: commitW, th: ["Percent of budget that counts as over", 100] },
@@ -344,7 +345,8 @@ function fill(el, w) {
 function fitIn(root) {
   for (const el of root.querySelectorAll("[data-fit-text]")) { el.style.fontSize = ""; let fs = parseFloat(getComputedStyle(el).fontSize) || 16;
     const wOnly = el.dataset.fitText === "w";   // (a number's height is set by its box; only its width can spill)
-    for (let k = 0; k < 40 && fs > 9 && (el.scrollWidth > el.clientWidth + 1 || !wOnly && el.scrollHeight > el.clientHeight + 1); k++) { fs *= 0.92; el.style.fontSize = fs + "px"; } }
+    const box = el.parentElement;
+    for (let k = 0; k < 40 && fs > 9 && (el.scrollWidth > el.clientWidth + 1 || (wOnly ? box.scrollHeight > box.clientHeight + 1 : el.scrollHeight > el.clientHeight + 1)); k++) { fs *= 0.92; el.style.fontSize = fs + "px"; } }
   for (const ul of root.querySelectorAll("[data-fit-list]")) {
     const items = [...ul.children]; let more = null, hidden = 0;
     const over = () => ul.scrollHeight > ul.clientHeight + 1;

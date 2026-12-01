@@ -33,7 +33,7 @@ function nav() {
   const hidden = hiddenApps(), more = APPS.filter(a => hidden.has(a.id) && a.id !== cur);
   $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g && (!hidden.has(a.id) || a.id === cur)); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("") +
     (more.length ? `<details class="ng moreapps"${navOpen ? " open" : ""}><summary><h4>More apps <small>(${more.length})</small></h4></summary>${GROUPS.map(g => { const as = more.filter(a => a.group === g); return as.length ? `<div class="mg"><h5>${esc(g)}</h5>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("")}</details>` : "") +
-    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>▦</i><span>Planning room</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>▦</i><span>Planning room</span></a><a href="../pulse/" target="pulse"><i>◉</i><span>PULSE: the field app</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
   const mo = $("#nav .moreapps"); if (mo) mo.ontoggle = () => { navOpen = mo.open; };
   $("#sidescope").innerHTML = cur === "home" || cur === "model" || !modelInView() ? "" : scopeFigure();   // the scope stays in view; once is enough
 }

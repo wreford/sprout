@@ -1,9 +1,9 @@
-/* TaskIAP Site camera. Plain script, no libraries, no build step. */
+/* PULSE: Project/Plant Update Live Sensor Evidence. TaskIAP's field app. Plain script, no libraries, no build step. */
 (function () {
   'use strict';
   var VERSION = '1.0.0';
-  var APP = 'TaskIAP Site camera';
-  var SCHEMA = 'taskiap.capture/1';
+  var APP = 'TaskIAP PULSE';
+  var SCHEMA = 'taskiap.pulse/1';
   var LS_SETTINGS = 'taskiap.capture.settings';
   var LS_HINT = 'taskiap.capture.a2hs-dismissed';
   var LS_LAST = 'taskiap.capture.last';
@@ -184,14 +184,14 @@
   function show(v) {
     if (S.view === 'photo' && v !== 'photo') stopLive();
     S.view = v;
-    ['type', 'photo', 'details', 'send', 'outbox', 'settings'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
+    ['type', 'photo', 'details', 'send', 'outbox', 'settings', 'time'].forEach(function (k) { $('v-' + k).hidden = k !== v; });
     var fi = FLOW.indexOf(v);
     $('steps').hidden = fi < 0;
     document.querySelectorAll('#steps li').forEach(function (li, i) {
       li.classList.toggle('done', i < fi);
       if (i === fi) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
     });
-    ['outbox', 'settings'].forEach(function (k) { if (v === k) $('btn-' + k).setAttribute('aria-current', 'page'); else $('btn-' + k).removeAttribute('aria-current'); });
+    ['outbox', 'settings', 'time'].forEach(function (k) { if (v === k) $('btn-' + k).setAttribute('aria-current', 'page'); else $('btn-' + k).removeAttribute('aria-current'); });
     var back = $('btn-back'), next = $('btn-next');
     $('actbar').hidden = v === 'type';
     back.textContent = fi > 0 ? 'Back' : 'Close';
@@ -203,6 +203,8 @@
     $('a2hs').hidden = !(S.hint && v === 'type');
     if (v === 'outbox') renderOutbox();
     if (v === 'settings') fillSettings();
+    if (v === 'time' && window.PulseTime) PulseTime.render($('v-time'));
+    if (v === 'type' && window.PulseTime) PulseTime.load().then(function () { var b = PulseTime.banner(); $('tm-banner').textContent = b || 'Clock in to the work you\'re on. Where and when go with it.'; $('tm-entry').classList.toggle('on', !!b); });
     window.scrollTo(0, 0);
     var h = document.querySelector('#v-' + v + ' h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
   }
@@ -995,6 +997,8 @@
     }
     $('btn-outbox').addEventListener('click', function () { side('outbox'); });
     $('btn-settings').addEventListener('click', function () { side('settings'); });
+    $('btn-time').addEventListener('click', function () { side('time'); });
+    $('tm-entry').addEventListener('click', function () { side('time'); });
     $('btn-clear-sent').addEventListener('click', function () {
       obAll().then(function (a) { return Promise.all(a.filter(function (x) { return !isOpen(x.status); }).map(function (x) { return obDel(x.id); })); }).then(function () { renderOutbox(); updateCount(); });
     });

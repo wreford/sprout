@@ -169,3 +169,22 @@ pre{max-height:360px;overflow:auto;background:var(--bg);border:1px solid var(--l
 .foot a{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 h1:focus{outline:none}
+/* PULSE: the name and the time clock */
+.pulse-mark{font:800 24px "Barlow Condensed",sans-serif;letter-spacing:2px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.home .sub{font-size:11.5px;letter-spacing:.3px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.tm-entry{display:grid;gap:2px;width:100%;text-align:left;margin:0 0 16px;cursor:pointer;font:inherit;color:inherit;border-color:var(--hv)}
+.tm-entry b{font:800 24px "Barlow Condensed",sans-serif;color:var(--hv)}.tm-entry span{color:var(--mut)}.tm-entry.on{background:var(--hvt)}.tm-entry.on span{color:var(--ink);font-weight:700}
+#v-time .card{margin:0 0 14px}.tm-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.tm-row input{flex:1 1 180px;min-width:0;min-height:48px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.tm-clock.on{border-color:var(--hv);background:var(--hvt)}.tm-big{font:800 64px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--hv);margin:4px 0}
+.tm-stop{background:var(--pk);color:#fff}
+.tm-find{width:100%;min-height:52px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;margin:0 0 6px}
+.tm-g{font:700 13px "Atkinson Hyperlegible",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:16px 0 6px}
+.tm-list{display:grid;gap:8px}.tm-scope{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:4px}
+.tm-scope.on{border-color:var(--hv);background:var(--hvt)}.tm-start{display:grid;gap:2px;text-align:left;border:0;background:none;color:var(--ink);padding:10px;min-height:56px;font:inherit;cursor:pointer;border-radius:10px}
+.tm-start b{font-size:17px}.tm-start small{color:var(--mut);font-size:13px;overflow-wrap:anywhere}.tm-adds{display:flex;gap:4px}.tm-adds .btn{min-height:44px;min-width:44px;padding:4px 8px;font-size:17px;flex:none}
+.tm-today{list-style:none;padding:0;margin:8px 0}.tm-today li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.tm-today small{display:block}
+.linkish{border:0;background:none;color:var(--hv);text-decoration:underline;font:inherit;cursor:pointer;padding:0}
+@media (max-width:380px){.tm-scope{grid-template-columns:1fr}.tm-adds{padding:0 6px 6px}}
+@media (max-width:520px){.home .sub{display:none}}
+@media (max-width:430px){.barbtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.barbtn{min-width:48px;justify-content:center}}
+.pulse-name{margin:0 0 10px}@media (min-width:521px){.pulse-name{display:none}}
