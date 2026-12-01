@@ -666,7 +666,7 @@
       schema: SCHEMA, app: APP, appVersion: VERSION,
       id: S.id, type: S.type, typeLabel: t.label,
       title: t.label + ' ' + S.id,
-      project: ($('f-project').value || '').trim(),
+      project: ($('f-project').value || '').trim(), storey: ($('f-level').value || '').trim(),
       reportedBy: { name: settings.name || null, company: settings.company || null },
       fields: f.values, fieldLabels: labelled,
       notes: ($('f-notes').value || '').trim(),
@@ -686,7 +686,7 @@
   function humanText(r) {
     var L = [];
     L.push(r.typeLabel + '  ' + r.id);
-    L.push('Project: ' + (r.project || '-'));
+    L.push('Project: ' + (r.project || '-') + (r.storey ? ', ' + r.storey : ''));
     L.push('When: ' + r.time.stamp + ' ' + r.time.utcOffset + (r.time.timeZone ? ' (' + r.time.timeZone + ')' : '') + '  |  ' + r.time.capturedUtc);
     var by = [r.reportedBy.name, r.reportedBy.company].filter(Boolean).join(', ');
     if (by) L.push('By: ' + by);
@@ -832,9 +832,25 @@
   }
 
   /* ---------- CORE on this device: its activities and forecasts, read once from the engine's store (CORE need not be open) ---------- */
-  var core = null;
-  import('../engine/store.js').then(function (S) { return Promise.all([S.list('activities'), S.list('forecasts')]); })
-    .then(function (r) { if (r[0]) core = { activities: r[0], forecasts: r[1] || [] }; renderOutbox(); }).catch(function () {});
+  var core = null, places = { projects: [], sites: [] };
+  import('../engine/store.js').then(function (S) { return Promise.all([S.list('activities'), S.list('forecasts'), S.list('projects'), S.list('model-sites')]); })
+    .then(function (r) { if (r[0]) core = { activities: r[0], forecasts: r[1] || [] }; places = { projects: r[2] || [], sites: r[3] || [] }; levels(); renderOutbox(); }).catch(function () {});
+  // the project as CORE names it (its id), from the name typed; the levels its model has (Xtrůd's storeys), else free text
+  function projectOf(t) { t = String(t || '').trim(); var p = places.projects.filter(function (x) { return x.id === t || String(x.title || '').toLowerCase() === t.toLowerCase(); })[0]; return p ? p.id : t; }
+  function levels() {
+    var p = projectOf($('f-project').value || settings.project), l = $('f-levels'); l.innerHTML = '';
+    places.sites.forEach(function (s) { if (s.project === p) (s.storeys || []).forEach(function (t) { if (!l.querySelector('option[value="' + CSS.escape(t) + '"]')) l.appendChild(el('option', { value: t })); }); });
+  }
+  // the report in the engine's store too, as a field-reports record (decision 51): the raw facts as they came, the fix
+  // and the photo's own position kept as they are; where on site it is gets worked out from them, never stored
+  function toStore(r) {
+    var g = S.geo, x = S.exif && S.exif.GPSDecimal, gps = S.exif && S.exif.GPS || {};
+    var rec = { id: r.id, type: r.type, title: r.title, project: projectOf(r.project), at: r.time.capturedUtc, level: r.storey, location: r.fields.location || '', fields: r.fields, notes: r.notes, by: [r.reportedBy.name, r.reportedBy.company].filter(Boolean).join(', '),
+      fix: g ? { latitude: g.latitude, longitude: g.longitude, accuracy: g.accuracy, altitude: g.altitude, heading: g.heading, time: new Date(g.timestamp).toISOString() } : null,
+      photo: S.file ? { name: S.file.name, latitude: x ? x.latitude : null, longitude: x ? x.longitude : null, altitude: x ? x.altitude_m : null, accuracy: typeof gps.GPSHPositioningError === 'number' ? gps.GPSHPositioningError : null, heading: typeof gps.GPSImgDirection === 'number' ? gps.GPSImgDirection : null } : null,
+      compass: r.compass.heading_deg != null ? r.compass.heading_deg : null, about: [] };
+    return import('../engine/store.js').then(function (St) { return St.list('field-reports').then(function (had) { var was = (had || []).filter(function (h) { return h.id === r.id; })[0]; if (was) rec.about = was.about || []; return St.write([['field-reports', r.id, rec, 0]]); }); }).catch(function () {});
+  }
   function forecastNote(name) {
     var db = core; if (!db || !db.activities || !db.forecasts.length) return '';
     var want = String(name || '').trim().toLowerCase(), a = null;
@@ -862,6 +878,7 @@
         if (!inbox.some(function (x) { return x.id === r.id; })) { inbox.push({ id: r.id, activity: r.fields.activity, percent: +r.fields.percent, by: (settings.name || '') + (settings.company ? ', ' + settings.company : ''), at: r.time.capturedUtc, location: r.fields.location || '' }); lsSet('taskiap.progress.inbox', inbox); }
       }
       return obPut(item).then(function () {
+        toStore(r);
         S.saved = true; S.savedId = r.id;
         $('saved-note').textContent = (S.status === 'not sent' ? 'Saved in the outbox on this phone. It stays there until it is sent.' : 'In the outbox, ' + S.status + '.') + (r.type === 'progress' ? forecastNote(r.fields.activity) : '');
         updateCount();
@@ -1038,7 +1055,7 @@
       $('settings-saved').textContent = 'Saved.';
       renderGeo();
     });
-    $('f-project').addEventListener('change', function () { if (S.file) scheduleStamp(); });
+    $('f-project').addEventListener('change', function () { levels(); if (S.file) scheduleStamp(); });
     $('a2hs-close').addEventListener('click', function () { $('a2hs').hidden = true; S.hint = false; lsSet(LS_HINT, true); });
     $('a2hs-install').addEventListener('click', function () {
       if (!deferredPrompt) return;

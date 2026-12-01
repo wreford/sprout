@@ -57,13 +57,15 @@ create view if not exists report_where as select r.id report, s.model, site_x(r.
 create view if not exists near as select *, case when (report, model, element) in (select report, model, element from main.report_about) then 'confirmed' else 'maybe' end status from (
   select t.id report, t.model, e.id element, box_metres((t.min_x + t.max_x) / 2, (t.min_y + t.max_y) / 2, e.min_x, e.max_x, e.min_y, e.max_y) metres, (t.max_x - t.min_x) / 2 accuracy
   from main.reports_rt t join main.elements_rt e on e.model = t.model and e.max_x >= t.min_x and e.min_x <= t.max_x and e.max_y >= t.min_y and e.min_y <= t.max_y) where metres <= accuracy;
-create trigger if not exists elements_in after insert on records ${at("model-elements", `delete from elements_rt where model = new.data->>'model' and id = new.data->>'id';
-  insert into elements_rt(min_x, max_x, min_y, max_y, min_z, max_z, model, id) select b->>0, b->>1, b->>2, b->>3, b->>4, b->>5, new.data->>'model', new.data->>'id' from (select new.data->'box' b);`)}
+-- a record written again is taken out first (so its derived rows go, by the triggers below), then put back in
+create trigger if not exists derived_again before insert on records when new.kind in ('model-elements', 'field-reports', 'model-sites') and exists (select 1 from records where kind = new.kind and id = new.id)
+  begin delete from records where kind = new.kind and id = new.id; end;
+create trigger if not exists elements_in after insert on records ${at("model-elements", `insert into elements_rt(min_x, max_x, min_y, max_y, min_z, max_z, model, id)
+  select b->>0, b->>1, b->>2, b->>3, b->>4, b->>5, new.data->>'model', new.data->>'id' from (select new.data->'box' b);`)}
 create trigger if not exists elements_out after delete on records when old.kind = 'model-elements' begin delete from elements_rt where model = old.data->>'model' and id = old.data->>'id'; end;
-create trigger if not exists reports_in after insert on records ${at("field-reports", `delete from reports_rt where id = new.id; delete from report_about where report = new.id;
-  insert into reports_rt(min_x, max_x, min_y, max_y, model, id) select x - accuracy, x + accuracy, y - accuracy, y + accuracy, model, report from report_where where report = new.id and x is not null;
-  insert or ignore into report_about select new.id, value->>'model', value->>'element', value->>'how' from json_each(new.data, '$.about');`)}
+create trigger if not exists reports_in after insert on records ${at("field-reports", `insert or ignore into report_about select new.id, value->>'model', value->>'element', value->>'how' from json_each(new.data, '$.about');
+  insert into reports_rt(min_x, max_x, min_y, max_y, model, id) select x - accuracy, x + accuracy, y - accuracy, y + accuracy, model, report from report_where where report = new.id and x is not null;`)}
 create trigger if not exists reports_out after delete on records when old.kind = 'field-reports' begin delete from reports_rt where id = old.id; delete from report_about where report = old.id; end;
-create trigger if not exists sites_in after insert on records ${at("model-sites", `delete from reports_rt where model = new.id;
-  insert into reports_rt(min_x, max_x, min_y, max_y, model, id) select x - accuracy, x + accuracy, y - accuracy, y + accuracy, model, report from report_where where model = new.id and x is not null;`)}
-create trigger if not exists sites_out after delete on records when old.kind = 'model-sites' begin delete from reports_rt where model = old.id; end;`;
+create trigger if not exists sites_in after insert on records ${at("model-sites", `insert into reports_rt(min_x, max_x, min_y, max_y, model, id)
+  select x - accuracy, x + accuracy, y - accuracy, y + accuracy, model, report from report_where where model = new.id and x is not null;`)}
+create trigger if not exists sites_out after delete on records when old.kind = 'model-sites' begin delete from reports_rt where model = old.id; end`;

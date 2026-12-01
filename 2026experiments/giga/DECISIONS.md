@@ -417,6 +417,14 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** The owner: we can slowly move from JS to wasm; that's what compiled means. Sprout's cells never change, and the compiler already knows which code has effects (decision 32 in Sprout's own list), so pure code can move without touching how programs behave. Moving piece by piece keeps the site working at every step.
 
+## 51. One stored coordinate; PULSE's reports are records; QR tags next (01DEC2026)
+
+**Decided.** Location is stored once: a model's anchor (latitude, longitude, turn) in its Sprout source; a project without a model gets a one-line Sprout site file with just its anchor. Everything else is derived by the engine and never stored as truth: site coordinates of reports, element positions, distances, what is inside what. The maths is one module, `engine/geo.js`, used by Xtrůd's GIS and registered as SQLite functions in the store (site_x, site_y, site_lat, site_lon, box_metres, metres_between; deterministic). Xtrůd writes each model's site row and elements (box in site metres) to the store after every build, through the store's write path; R-trees of elements and of reports (each grown by its accuracy) and the confirmed links (report_about) are kept in step by triggers (decision 49) and may be dropped. Every PULSE report is also a field-reports record, its raw facts kept as they came: the GPS fix with its accuracy, the photo's own EXIF position and heading, the typed location and level. So correcting an anchor re-places every report. A report near an element is a maybe (inside the accuracy circle) until a person confirms it. Location is personal data: it stays in the record, never in telemetry. QR tags are approved for the next step: Xtrůd places and prints them, PULSE scans them in the app.
+
+**Alternatives.** Store each report's site coordinates, or the elements' latitudes and longitudes. Match reports to elements by proximity automatically. A spatial extension in place of R-trees and a few functions.
+
+**Why.** The owner: one stored coordinate, everything else derived, with the engine's calculations where both SQL and Sprout can use them. A stored derived position goes stale the day the anchor is corrected; a raw fix never does. A GPS fix on a site is good to a few metres, so proximity can only suggest.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
