@@ -503,10 +503,17 @@ export function palette() {
   const m = document.createElement("div"); m.className = "modal pal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Search everything");
   m.innerHTML = `<div class="in"><input type="search" placeholder="Search every record, app and action: an id, a word, a person, “expert”" aria-label="Search records, apps and actions"><div class="palist"></div><p class="small mut">↑ ↓ to move, Enter to open, Esc to close</p></div>`;
   document.body.appendChild(m); const inp = m.querySelector("input"), list = m.querySelector(".palist"); let at = 0, hits = [];
-  const draw = () => { const q = inp.value.trim().toLowerCase(); hits = [...paletteActions.filter(a => !a.when || a.when()).map(a => ({ label: a.label, sub: `action · ${a.sub}`, run: a.run })), ...APPS.map(a => ({ app: a.id, id: "", label: a.name, sub: "app" })), ...[...index.values()].map(({ app, r }) => ({ app, id: r.id, label: titleOf(r), sub: `${r.id} · ${(appById[app] || {}).name || app}` }))].filter(h => !q || (h.label + " " + h.sub).toLowerCase().includes(q)).slice(0, 40);
-    at = Math.min(at, Math.max(0, hits.length - 1)); list.innerHTML = hits.map((h, i) => `<div class="pi${i === at ? " on" : ""}" data-i="${i}"><b>${esc(h.label)}</b><small>${esc(h.sub)}</small></div>`).join("") || `<p class="mut">Nothing found.</p>`; };
+  // apps and actions match as you type; records too, then, where SQLite keeps them, ranked from its index with the words found
+  const recHit = (app, r, snip) => ({ app, id: r.id, label: titleOf(r), sub: `${r.id} · ${(appById[app] || {}).name || app}`, snip });
+  const draw = async () => { const q = inp.value.trim().toLowerCase(), has = h => !q || (h.label + " " + h.sub).toLowerCase().includes(q), asked = inp.value;
+    const fixed = [...paletteActions.filter(a => !a.when || a.when()).map(a => ({ label: a.label, sub: `action · ${a.sub}`, run: a.run })), ...APPS.map(a => ({ app: a.id, id: "", label: a.name, sub: "app" }))];
+    show([...fixed, ...[...index.values()].map(({ app, r }) => recHit(app, r))].filter(has));
+    const found = q && await S.search(q, { kinds: Object.keys(SOURCES) }); if (!found || asked !== inp.value) return; const seen = new Set();
+    show([...fixed.filter(has), ...found.filter(f => index.has(f.id) && !seen.has(f.id) && seen.add(f.id)).map(f => recHit(index.get(f.id).app, index.get(f.id).r, f.snip))]); };
+  const show = hs => { hits = hs.slice(0, 40); at = Math.min(at, Math.max(0, hits.length - 1));
+    list.innerHTML = hits.map((h, i) => `<div class="pi${i === at ? " on" : ""}" data-i="${i}"><span><b>${esc(h.label)}</b>${h.snip ? `<i class="snip">${esc(h.snip).replace(/\u0002/g, "<mark>").replace(/\u0003/g, "</mark>")}</i>` : ""}</span><small>${esc(h.sub)}</small></div>`).join("") || `<p class="mut">Nothing found.</p>`; };
   const go = i => { const h = hits[i]; if (!h) return; m.remove(); if (h.run) return h.run(); location.hash = `#/${h.app}${h.id ? "/" + encodeURIComponent(h.id) : ""}`; };
-  inp.oninput = () => { at = 0; draw(); }; inp.onkeydown = e => { if (e.key === "ArrowDown") { at = Math.min(hits.length - 1, at + 1); draw(); e.preventDefault(); } else if (e.key === "ArrowUp") { at = Math.max(0, at - 1); draw(); e.preventDefault(); } else if (e.key === "Enter") go(at); else if (e.key === "Escape") m.remove(); };
+  inp.oninput = () => { at = 0; draw(); }; inp.onkeydown = e => { if (e.key === "ArrowDown") { at = Math.min(hits.length - 1, at + 1); show(hits); e.preventDefault(); } else if (e.key === "ArrowUp") { at = Math.max(0, at - 1); show(hits); e.preventDefault(); } else if (e.key === "Enter") go(at); else if (e.key === "Escape") m.remove(); };
   list.onclick = e => { const p = e.target.closest("[data-i]"); if (p) go(+p.dataset.i); }; m.onclick = e => { if (e.target === m) m.remove(); };
   draw(); inp.focus();
 }
