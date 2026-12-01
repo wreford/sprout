@@ -10,15 +10,16 @@ import { libraryApp } from "./library.js";
 import { quantitiesApp, waterApp } from "./civil.js";
 import { toolsApp } from "./tools.js";
 import { labApp } from "./lab.js";
+import { sopsApp } from "./sops.js";
 
-const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model, calendar: host => calendarApp(host, header(appById.calendar)), reports: host => reportsApp(host, header(appById.reports)), budget: host => budgetApp(host, header(appById.budget)), library: (host, rec) => libraryApp(host, header(appById.library), rec), lab: (host, rec) => labApp(host, header(appById.lab), rec), quantities: host => quantitiesApp(host, header(appById.quantities)), water: host => waterApp(host, header(appById.water)), tools: host => toolsApp(host, header(appById.tools)), charts3d, board: host => { setView("actions", "board"); register(appById.actions, host); } };
+const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model, calendar: host => calendarApp(host, header(appById.calendar)), reports: host => reportsApp(host, header(appById.reports)), budget: host => budgetApp(host, header(appById.budget)), library: (host, rec) => libraryApp(host, header(appById.library), rec), lab: (host, rec) => labApp(host, header(appById.lab), rec), sops: (host, rec) => sopsApp(host, header(appById.sops), rec), quantities: host => quantitiesApp(host, header(appById.quantities)), water: host => waterApp(host, header(appById.water)), tools: host => toolsApp(host, header(appById.tools)), charts3d, board: host => { setView("actions", "board"); register(appById.actions, host); } };
 // what needs attention in each app: the count beside its name in the navigation
 const badge = a => { if (!a.data || !db[a.data]) return 0; const rs = db[a.data].filter(inProject);
   if (a.id === "requirements") return rs.filter(r => r.status === "Not met" && !/^need-/.test(r.id)).length;
   if (a.id === "risks") return rs.filter(r => r.status !== "Closed" && r.p * r.i >= 15).length;
   return rs.filter(r => late({ ...r, due: r[a.due || "due"] })).length; };
 // the menu, simple at first: the apps most days need; the rest wait under More apps (and Customize changes either)
-const DEFAULT_HIDDEN = ["metrics", "portfolio", "fleet", "modules", "standards", "factors", "assumptions", "decisions", "submittals", "inventory", "permits", "punch", "lessons", "sops", "orgs", "contacts", "pipeline", "interactions"];
+const DEFAULT_HIDDEN = ["metrics", "portfolio", "fleet", "modules", "standards", "factors", "assumptions", "decisions", "submittals", "inventory", "permits", "punch", "lessons", "orgs", "contacts", "pipeline", "interactions"];
 let navOpen = false;   // More apps stays open once opened, as the menu redraws
 const hiddenApps = () => new Set(prefs.hidden || DEFAULT_HIDDEN);
 const navLink = (a, cur) => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i aria-hidden="true">${a.icon}</i><span>${esc(a.name)}</span>${n ? `<b title="${n} need attention">${n}</b>` : ""}</a>`; };
@@ -33,7 +34,7 @@ function nav() {
 }
 // embedded in Xtrůd or the planning room (?embed=schedule): the schedule's views alone, without the menu and the bar
 const EMBED = new URLSearchParams(location.search).get("embed"); if (EMBED) document.body.classList.add("embed");
-const OWN_ROUTES = new Set(["lab", "library"]);   // apps whose #/app/x opens x in the app itself, not the record drawer
+const OWN_ROUTES = new Set(["lab", "library", "sops"]);   // apps whose #/app/x opens x in the app itself, not the record drawer
 function route() {
   if (EMBED && !/^#\/(schedule|calendar|board)/.test(location.hash)) history.replaceState(null, "", "#/" + (EMBED === "calendar" ? "calendar" : "schedule"));
   if (!location.hash || location.hash === "#" || location.hash === "#/") { history.replaceState(null, "", "#/" + (prefs.start || "home")); }
@@ -41,7 +42,9 @@ function route() {
   document.title = `${app.name} · TaskIAP workspace (demo)`;
   nav(); $("#side").classList.remove("open");
   if (SPECIAL[app.id]) SPECIAL[app.id](host, rec); else register(app, host, rec);
-  if (rec && !OWN_ROUTES.has(app.id)) drawer(rec); else closeDrawer();
+  if (rec && !OWN_ROUTES.has(app.id)) drawer(rec);
+  else if (OWN_ROUTES.has(app.id)) { const d = $("#drawer"); if (d) d.hidden = true; document.body.classList.remove("drawer-open"); }   // the app shows it: the address keeps naming it
+  else closeDrawer();
   if (!rec) $("#main").focus({ preventScroll: true }), window.scrollTo(0, 0);
 }
 // the project in view: one project, or the whole portfolio
@@ -99,8 +102,9 @@ addEventListener("keydown", e => {
 });
 // Plan it: the project in view (or the site offices) goes to the planning room, straight from TaskIAP's schedule
 document.addEventListener("click", async e => { const b = e.target.closest("[data-planit]"); if (!b) return; e.preventDefault(); e.stopPropagation();
-  const want = b.dataset.planit || (db.projects.some(p => p.id === ctx.project) && db.activities.some(a => a.project === ctx.project) ? ctx.project : "riverside-tower-site-offices");
-  if (!(await openRoom(want))) toast("That project has no activities to plan yet"); }, true);
+  const kind = b.dataset.kind || "schedule", has = kind === "awp" ? id => db.wbs.some(w => w.type === "CWA" && w.id && (w.parent || "").startsWith(id + ".")) : id => db.activities.some(a => a.project === id);
+  const want = b.dataset.planit || (db.projects.some(p => p.id === ctx.project) && has(ctx.project) ? ctx.project : "riverside-tower-site-offices");
+  if (!(await openRoom(want, kind))) toast(kind === "awp" ? "That project has no work areas to plan yet" : "That project has no activities to plan yet"); }, true);
 // the schedule's changes made in Xtrůd or the planning room, taken in on opening and as they happen
 { const n = takeScheduleChanges(); if (n) setTimeout(() => toast(`${n} schedule change${n === 1 ? "" : "s"} from Xtrůd or the planning room taken in`), 300); }
 addEventListener("storage", e => { if (e.key === "taskiap.schedule.edits" && e.newValue) { const n = takeScheduleChanges(); if (n) { route(); toast(`${n} schedule change${n === 1 ? "" : "s"} from Xtrůd or the planning room taken in`); } } });

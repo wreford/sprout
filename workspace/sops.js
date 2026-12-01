@@ -1,0 +1,93 @@
+// Procedures as living documents. Each SOP is the document itself, not a line in a list: its purpose, scope, roles,
+// steps, checks, records and references, with every revision kept. People use it (tick the checks on the day, and the
+// run is recorded), suggest changes, and acknowledge they've read the current revision; the owner edits it in place
+// and issues a new revision with what changed, and the old ones stay readable with the difference shown. A review
+// date that passes says so, and a review with no change is recorded too.
+import { db, esc, fdate, persist, reindex, toast, people, chip, inProject, linksOf } from "./core.js";
+import { TODAY } from "./data.js";
+import { SOP_DOCS } from "./sop-docs.js";
+import { day, today } from "./apps.js";
+
+const st = { sel: null, edit: null, ver: null };
+const docOf = r => { if (!r.doc && SOP_DOCS[r.id]) r.doc = structuredClone(SOP_DOCS[r.id]); return r.doc || { purpose: "", scope: "", roles: [], steps: [], checks: [], records: [], references: [], changes: [] }; };
+const SECTIONS = [["purpose", "Purpose"], ["scope", "Scope"], ["roles", "Who does what"], ["steps", "Steps"], ["checks", "Checks"], ["records", "Records kept"], ["references", "References"]];
+// each section as plain text to edit, and back: one line for each role, step, check, record or reference
+const toText = (k, v) => k === "roles" || k === "references" ? (v || []).map(([a, b]) => `${a}: ${b}`).join("\n") : k === "steps" ? (v || []).map(s => `${s.title}: ${s.text}${s.record ? ` [record: ${s.record}]` : ""}`).join("\n") : Array.isArray(v) ? v.join("\n") : v || "";
+const fromText = (k, t) => { const lines = t.split("\n").map(l => l.trim()).filter(Boolean), pair = l => { const i = l.indexOf(": "); return i < 0 ? [l, ""] : [l.slice(0, i), l.slice(i + 2)]; };
+  if (k === "roles" || k === "references") return lines.map(pair);
+  if (k === "steps") return lines.map(l => { const m = /\s*\[record: ([^\]]+)\]\s*$/.exec(l), body = m ? l.slice(0, m.index) : l, [title, text] = pair(body); return m ? { title, text, record: m[1] } : { title, text }; });
+  return k === "purpose" || k === "scope" ? t.trim() : lines; };
+const flat = d => SECTIONS.map(([k, l]) => `## ${l}\n${toText(k, d[k])}`).join("\n\n");
+function lineDiff(a, b) { const A = a.split("\n"), B = b.split("\n"), n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = []; let i = 0, j = 0; while (i < n && j < m) { if (A[i] === B[j]) { out.push([" ", A[i]]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) out.push(["-", A[i++]]); else out.push(["+", B[j++]]); }
+  while (i < n) out.push(["-", A[i++]]); while (j < m) out.push(["+", B[j++]]); return out; }
+const stamp = () => fdate(TODAY);
+// the people who can sign: names only (some records' "by" is a date), the procedure's owner first
+const names = r => [...new Set([r.owner, ...people().filter(p => /^[A-Z][a-z]/.test(p) && /\s/.test(p))].filter(Boolean))];
+
+function sectionHtml(k, v, r, editable) {
+  const body = k === "purpose" || k === "scope" ? `<p>${esc(v)}</p>`
+    : k === "roles" ? `<dl class="sopdl">${(v || []).map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`
+    : k === "steps" ? `<ol class="sopsteps">${(v || []).map(s => `<li><b>${esc(s.title)}.</b> ${esc(s.text)}${s.record ? `<small>Record: ${esc(s.record)}</small>` : ""}</li>`).join("")}</ol>`
+    : k === "checks" ? `<ul class="sopchecks">${(v || []).map((c, i) => `<li><label><input type="checkbox" data-check="${i}"> ${esc(c)}</label></li>`).join("")}</ul>${(v || []).length ? `<p class="row"><select data-runby aria-label="Who ran the checks">${names(r).map(p => `<option>${esc(p)}</option>`).join("")}</select><button class="btn" data-run>Record today's run</button></p>` : ""}`
+    : k === "references" ? `<ul class="sopref">${(v || []).map(([a, b]) => `<li><b>${esc(a)}</b>${b ? ` · ${esc(b)}` : ""}</li>`).join("")}</ul>`
+    : `<ul>${(v || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  return `<section class="sopsec" id="sop-${k}"><h3>${esc(SECTIONS.find(s => s[0] === k)[1])}${editable ? ` <button class="linkish small" data-edit="${k}">Edit</button>` : ""}</h3>${body}</section>`;
+}
+
+export function sopsApp(host, header, open) {
+  const list = db.sops.filter(inProject).sort((a, b) => a.id.localeCompare(b.id));
+  if (open && list.some(r => r.id === open)) st.sel = open; if (!list.some(r => r.id === st.sel)) st.sel = (list[0] || {}).id;
+  const r = list.find(x => x.id === st.sel);
+  const due = x => x.review && day(x.review) < today, dueSoon = x => x.review && day(x.review) >= today && day(x.review) <= today + 30;
+  const nav = `<nav class="panel libnav" aria-label="Procedures">${list.map(x => `<button class="lrowbtn${x.id === st.sel ? " on" : ""}" data-pick="${esc(x.id)}"><span>${esc(x.title)}</span><small>${due(x) ? `<span class="pill bad">review overdue</span>` : `rev ${esc(x.rev)}`}</small></button>`).join("")}</nav>`;
+  if (!r) { host.innerHTML = header + `<p class="mut">No procedures in view.</p>`; return; }
+  const d = docOf(r), versions = r.versions || [], acks = r.acks || [], runs = r.runs || [], ideas = (r.ideas || []).filter(i => !i.closed);
+  const readNow = acks.filter(a => a.rev === r.rev), readOld = [...new Set(acks.filter(a => a.rev !== r.rev).map(a => a.who))].filter(w => !readNow.some(a => a.who === w));
+  const old = st.ver != null ? versions.find(v => v.rev === st.ver) : null;
+  host.innerHTML = header + `<div class="lib sop">${nav}<div class="libmain">
+    <article class="panel sopdoc">
+      <p class="mut small">${esc(r.id)} · revision ${esc(r.rev)}, in effect ${fdate(r.effective)} · owner ${esc(r.owner || "—")} · ${esc(r.phase || "")}</p>
+      <h2>${esc(r.title)}</h2>
+      ${due(r) ? `<p class="sopwarn bad">Due for review since ${fdate(r.review)}. <button class="btn" data-reviewed>Reviewed: no change needed</button> or edit it and issue a new revision.</p>` : dueSoon(r) ? `<p class="sopwarn warn">Review due ${fdate(r.review)}.</p>` : `<p class="mut small">Next review ${fdate(r.review)}.</p>`}
+      ${old ? `<div class="sopdiff"><h3>Revision ${esc(old.rev)} → ${esc(r.rev)}: what changed</h3><p class="small mut">${esc(old.what || "")}</p><pre>${lineDiff(flat(old.doc), flat(d)).filter(([t]) => t !== " ").map(([t, l]) => `<span class="${t === "+" ? "add" : "del"}">${t} ${esc(l)}</span>`).join("\n") || "No difference in the text."}</pre><button class="btn" data-ver="">Close</button></div>` : ""}
+      ${st.edit ? `<form class="sopedit" data-editform><h3>Edit: ${esc(SECTIONS.find(s => s[0] === st.edit)[1])}</h3><p class="small mut">${st.edit === "steps" ? "One step a line: Title: what to do [record: what's written down]" : st.edit === "roles" || st.edit === "references" ? "One a line: name: what it means" : st.edit === "purpose" || st.edit === "scope" ? "" : "One a line."}</p>
+        <textarea name="text" rows="${Math.min(18, Math.max(4, toText(st.edit, d[st.edit]).split("\n").length + 2))}">${esc(toText(st.edit, d[st.edit]))}</textarea>
+        <label>What changed and why <input name="what" required placeholder="e.g. signaller added for every lift within 6 m of the line"></label>
+        <p class="row"><button class="btn main">Issue revision ${esc(String(+r.rev + 1 || 2))}</button><button class="btn" type="button" data-cancel>Cancel</button></p></form>` : ""}
+      ${SECTIONS.map(([k]) => sectionHtml(k, d[k], r, !st.edit)).join("")}
+    </article>
+    <section class="panel"><h3>Read and understood</h3>
+      <p>${readNow.length ? readNow.map(a => `<span class="pill good">${esc(a.who)} · ${esc(a.on)}</span>`).join(" ") : `<span class="mut">Nobody has acknowledged revision ${esc(r.rev)} yet.</span>`}${readOld.length ? ` <span class="small mut">Read an older revision: ${readOld.map(esc).join(", ")}.</span>` : ""}</p>
+      <p class="row"><select data-ackby aria-label="Who">${names(r).map(p => `<option>${esc(p)}</option>`).join("")}</select><button class="btn" data-ack>I've read revision ${esc(r.rev)}</button></p></section>
+    <section class="panel"><h3>Suggestions${ideas.length ? ` (${ideas.length})` : ""}</h3>
+      ${ideas.map((i, k) => `<div class="sopidea"><p>${esc(i.text)}</p><p class="small mut">${esc(i.who)} · ${esc(i.on)} <button class="linkish" data-close="${(r.ideas || []).indexOf(i)}">Close it</button></p></div>`).join("") || `<p class="mut small">None open. Anyone who uses the procedure can suggest a change; the owner decides.</p>`}
+      <form class="row" data-idea><select name="who" aria-label="Who">${names(r).map(p => `<option>${esc(p)}</option>`).join("")}</select><input name="text" required placeholder="What should change, and why" class="grow"><button class="btn">Suggest</button></form></section>
+    <section class="panel"><h3>Used</h3>${runs.length ? `<ul class="small">${runs.slice(-8).reverse().map(x => `<li>${esc(x.on)} · ${esc(x.who)}: ${x.done} of ${x.of} checks${x.done < x.of ? ` <span class="pill warn">${x.of - x.done} not done</span>` : ` <span class="pill good">all done</span>`}</li>`).join("")}</ul>` : `<p class="mut small">Not run yet. Tick the checks above on the day and record the run.</p>`}</section>
+    <section class="panel"><h3>Revisions</h3><table class="reg small"><thead><tr><th>Rev</th><th>In effect</th><th>By</th><th>What changed</th><th></th></tr></thead><tbody>
+      ${[...(d.changes || [])].reverse().map(c => `<tr><td>${esc(c.rev)}</td><td>${fdate(c.date)}</td><td>${esc(c.by)}</td><td>${esc(c.what)}</td><td>${versions.some(v => v.rev === prevRev(d, c.rev)) ? `<button class="linkish" data-ver="${esc(prevRev(d, c.rev))}">Show the change</button>` : ""}</td></tr>`).join("")}</tbody></table></section>
+    ${linksOf(r).length ? `<section class="panel"><h3>Linked</h3><div class="lrow">${linksOf(r).map(id => chip(id)).join("")}</div></section>` : ""}
+  </div></div>`;
+
+  const redraw = () => sopsApp(host, header), save = said => { persist(); reindex(); if (said) toast(said); redraw(); };
+  host.onclick = e => { const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.pick) { st.sel = t.dataset.pick; st.edit = null; st.ver = null; history.replaceState(null, "", "#/sops/" + encodeURIComponent(st.sel)); redraw(); host.querySelector(".libmain").scrollIntoView({ block: "nearest" }); return; }
+    if (t.dataset.edit) { st.edit = t.dataset.edit; redraw(); const ta = host.querySelector(".sopedit textarea"); if (ta) ta.focus(); return; }
+    if (t.hasAttribute("data-cancel")) { st.edit = null; redraw(); return; }
+    if (t.dataset.ver != null) { st.ver = t.dataset.ver || null; redraw(); return; }
+    if (t.hasAttribute("data-reviewed")) { const y = new Date(TODAY + "T12:00:00Z"); y.setUTCFullYear(y.getUTCFullYear() + 1); r.review = y.toISOString().slice(0, 10);
+      r.log = [...(r.log || []), { at: stamp(), what: `Reviewed by ${r.owner || "the owner"}: no change needed. Next review ${fdate(r.review)}.` }]; return save("Reviewed; next review in a year"); }
+    if (t.hasAttribute("data-ack")) { const who = host.querySelector("[data-ackby]").value; r.acks = [...(r.acks || []).filter(a => !(a.who === who && a.rev === r.rev)), { who, rev: r.rev, on: stamp() }]; return save(`${who} has read revision ${r.rev}`); }
+    if (t.hasAttribute("data-run")) { const boxes = [...host.querySelectorAll("[data-check]")], done = boxes.filter(b => b.checked).length, who = host.querySelector("[data-runby]").value;
+      r.runs = [...(r.runs || []), { who, on: stamp(), done, of: boxes.length, rev: r.rev }]; return save(`Recorded: ${done} of ${boxes.length} checks`); }
+    if (t.dataset.close != null) { const i = (r.ideas || [])[+t.dataset.close]; if (i) i.closed = stamp(); return save("Suggestion closed"); } };
+  host.onsubmit = e => { e.preventDefault(); const f = e.target, fd = new FormData(f);
+    if (f.hasAttribute("data-idea")) { const text = String(fd.get("text") || "").trim().slice(0, 600); if (!text) return; r.ideas = [...(r.ideas || []), { who: fd.get("who"), text, on: stamp() }]; return save("Suggestion added for the owner"); }
+    if (f.hasAttribute("data-editform")) { const what = String(fd.get("what") || "").trim().slice(0, 300); if (!what) return toast("Say what changed and why");
+      const before = structuredClone(d), next = String(+r.rev + 1 || 2); d[st.edit] = fromText(st.edit, String(fd.get("text") || ""));
+      r.versions = [...(r.versions || []), { rev: r.rev, doc: before, what }]; d.changes = [...(d.changes || []), { rev: next, date: TODAY, by: r.owner || "", what }];
+      r.log = [...(r.log || []), { at: stamp(), what: `Revision ${next} issued: ${what}` }]; r.rev = next; r.effective = TODAY; r.acks = r.acks || []; r.doc = d;
+      st.edit = null; st.ver = before && r.versions.slice(-1)[0].rev; return save(`Revision ${next} issued; everyone who read ${+next - 1} needs to read it again`); } };
+}
+const prevRev = (d, rev) => { const ch = d.changes || [], i = ch.findIndex(c => c.rev === rev); return i > 0 ? ch[i - 1].rev : null; };

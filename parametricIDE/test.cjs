@@ -1659,13 +1659,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       parts: (code.match(/^  p-\d+ : add/gm) || []).length, cut: Math.round(e.cut), fill: Math.round(e.fill), up: w.Qa > w.Qb, V: Math.round(w.V), rule: w.rule[0], pill }; });
   ok(/#\/library/.test(exp.group) && /#\/quantities/.test(exp.group) && /#\/water/.test(exp.group) && /#\/charts3d/.test(exp.group) && exp.depth === 4 && exp.moved === 2000 && !exp.cycle && exp.parts === 83 && exp.cut > 0 && exp.fill > 0 && exp.up && exp.V > 0 && exp.rule === "warn" && exp.pill,
     `experimental tools: the library's campus is ${exp.depth} levels and ${exp.pieces} pieces, and $1,000 on the stair tower moves it $${exp.moved} (a stair in each compound); an office unit can't take what holds it; the compound builds as ${exp.parts} parts; civil: ${exp.cut} m³ cut, ${exp.fill} m³ fill, ${exp.V} m³ of storage, dewatering flagged for the EASR`);
-  // the lab: twenty experiments, each opening without an error and drawing something; the pad layout reads its sizes
+  // the lab: forty experiments, each opening without an error and drawing something; the pad layout reads its sizes
   // from the component library, and the working-days count skips Ontario's Good Friday
   const lab20 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), L = await import("../workspace/lab.js"), bad = [];
     for (const x of L.EXPERIMENTS) { location.hash = "#/lab/" + x.id; await sl(250); const b = document.querySelector(".labbody"); if (!b || /broke/.test(b.innerText) || (!b.querySelector("canvas,svg,.labout b,.labbig") && b.innerText.length < 40)) bad.push(x.id); }
     const gf = L.holidays(2027).find(h => h[0] === "Good Friday"); location.hash = "#/home"; await sl(100);
     return { n: L.EXPERIMENTS.length, bad, gf: new Date(gf[1] * 864e5).toISOString().slice(0, 10), tiers: [...new Set(L.EXPERIMENTS.map(x => x.tier))].join() }; });
-  ok(lab20.n === 20 && !lab20.bad.length && lab20.gf === "2027-03-26" && lab20.tiers === "Plain,Useful,Odd,Beautiful", `the lab: ${lab20.n} experiments (${lab20.tiers}), each draws without breaking ${JSON.stringify(lab20.bad)}; Good Friday 2027 is ${lab20.gf}`);
+  ok(lab20.n === 40 && !lab20.bad.length && lab20.gf === "2027-03-26" && lab20.tiers === "Plain,Useful,Odd,Beautiful", `the lab: ${lab20.n} experiments (${lab20.tiers}), each draws without breaking ${JSON.stringify(lab20.bad)}; Good Friday 2027 is ${lab20.gf}`);
+  // procedures as living documents: each SOP has its full text; a revision issued from an edit keeps the old one,
+  // shows what changed, and asks everyone to read it again
+  const sopt = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1");
+    const D = await import("../workspace/sop-docs.js"); location.hash = "#/sops/procedure-04"; await sl(300);
+    const steps = document.querySelectorAll(".sopsteps li").length, refs = document.querySelector(".sopref").innerText;
+    document.querySelector('[data-edit="checks"]').click(); await sl(100); const f = document.querySelector(".sopedit"); f.text.value += "\nThe signaller has a radio"; f.what.value = "A radio check"; f.requestSubmit(); await sl(200);
+    const s = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.sops.find(x => x.id === "procedure-04"); location.hash = "#/home"; await sl(100); localStorage.removeItem("taskiap.workspace.v1");
+    return { n: Object.keys(D.SOP_DOCS).length, steps, s188: /s\.188/.test(refs), rev: s.rev, kept: s.versions.length, diff: s.doc.checks.slice(-1)[0] }; });
+  ok(sopt.n === 15 && sopt.steps >= 5 && sopt.s188 && sopt.rev === "3" && sopt.kept === 1 && sopt.diff === "The signaller has a radio", `procedures: ${sopt.n} written out; working near power lines has ${sopt.steps} steps and cites s.188; an edit issued revision ${sopt.rev}, keeping the one before`);
   // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
   // record deleted and brought back, and a portfolio's project seen by the portfolio and not by another project
   const wsEd = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, D = () => document.querySelector("#drawer");

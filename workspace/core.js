@@ -313,8 +313,9 @@ export function takeScheduleChanges() {
   // only what a schedule change can carry, each checked: a broken entry is skipped, never allowed to stop the page
   const OK = { start: v => !!pdate(v), finish: v => !!pdate(v), after: v => typeof v === "string", with: v => typeof v === "string", pct: v => typeof v === "number" && v >= 0 && v <= 100 };
   let n = 0;
-  try { for (const e of q) { if (!e || typeof e.id !== "string" || !e.set || typeof e.set !== "object") continue; const r = db.activities.find(a => a.id === e.id); if (!r) continue;
-      const set = Object.fromEntries(Object.entries(e.set).filter(([k, v]) => Object.hasOwn(OK, k) && OK[k](v)).map(([k, v]) => [k, k === "start" || k === "finish" ? pdate(v) : v]));
+  try { for (const e of q) { if (!e || typeof e.id !== "string" || !e.set || typeof e.set !== "object") continue; // an activity, or a work package planned in the room's work-package job (its planned window only)
+      const r = db.activities.find(a => a.id === e.id) || db.wbs.find(w => w.id === e.id && /^(IWP|CWP)$/.test(w.type)); if (!r) continue; const pkg = !db.activities.includes(r);
+      const set = Object.fromEntries(Object.entries(e.set).filter(([k, v]) => Object.hasOwn(OK, k) && OK[k](v) && (!pkg || k === "start" || k === "finish")).map(([k, v]) => [k, k === "start" || k === "finish" ? pdate(v) : v]));
       if (set.start && (set.finish || r.finish) < set.start) continue;
       const diff = Object.keys(set).filter(k => String(r[k] ?? "") !== String(set[k] ?? "")); if (!diff.length) continue;
       const was = Object.fromEntries(diff.map(k => [k, r[k]])), show = (k, v) => v == null ? "—" : k === "start" || k === "finish" ? fdate(v) : v;

@@ -115,7 +115,7 @@ export function libraryApp(host, header, open) {
     const last = (x.parts || []).slice(-1)[0], at = last ? [last.at[0] + 2000, last.at[1], last.at[2] + 2000] : [0, 0, 0];
     (x.parts = x.parts || []).push({ use: u, qty: Math.min(1000, Math.max(1, Math.round(+fd.get("qty") || 1))), at }); save(`Added ${item(u).title}`); };
   host.onclick = async e => { const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.pick) { e.preventDefault(); st.sel = t.dataset.pick; redraw(); host.querySelector(".libmain").scrollIntoView({ block: "nearest" }); return; }
+    if (t.dataset.pick) { e.preventDefault(); st.sel = t.dataset.pick; history.replaceState(null, "", "#/library/" + encodeURIComponent(st.sel)); redraw(); host.querySelector(".libmain").scrollIntoView({ block: "nearest" }); return; }
     if (t.dataset.drop != null) { e.preventDefault(); const p = x.parts.splice(+t.dataset.drop, 1)[0]; save(`Took ${(item(p.use) || {}).title || p.use} out`); return; }
     if (t.dataset.new) { const kind = t.dataset.new, title = (prompt(kind === "Assembly" ? "Name the new assembly" : "Name the new component") || "").trim().slice(0, 120); if (!title) return;
       const slug = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "new", base = (kind === "Assembly" ? "assembly-" : "component-") + slug; let id = base, n = 2; while (item(id)) id = base + "-" + n++;

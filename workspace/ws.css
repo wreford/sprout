@@ -292,3 +292,14 @@ canvas.labcanvas{display:block;border-radius:10px;max-width:100%}
 .labkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut)}.labkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 table.reg tr.on td{background:var(--openbg)}
 .gantt2 .gbar,.gantt2 .gms{-webkit-user-drag:none;user-select:none}
+/* procedures as living documents */
+.sopdoc h2{font-size:26px;margin:4px 0 8px}.sopsec{margin:16px 0 0}.sopsec h3{font-size:18px;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}.sopsec h3 .linkish{font:inherit;font-size:13px}
+.sopdl{display:grid;grid-template-columns:minmax(120px,230px) 1fr;gap:6px 14px;margin:0}.sopdl dt{font-weight:700}.sopdl dd{margin:0}
+.sopsteps{padding-left:22px;display:grid;gap:8px}.sopsteps small{display:block;color:var(--mut);margin-top:2px}.sopchecks{list-style:none;padding:0;display:grid;gap:6px}.sopchecks label{display:flex;gap:8px;align-items:flex-start}
+.sopref li{margin:3px 0}.sopwarn{padding:8px 12px;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sopwarn.bad{background:var(--badbg)}.sopwarn.warn{background:var(--warnbg)}
+.sopedit{border:1px solid var(--hv);border-radius:10px;padding:12px;margin:12px 0;display:grid;gap:8px}.sopedit textarea{width:100%;font:13.5px/1.5 var(--mono,monospace);padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.sopedit input{width:100%;padding:7px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink)}
+.sopdiff{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0}.sopdiff pre{white-space:pre-wrap;font-size:12.5px;max-height:320px;overflow:auto}.sopdiff .add{background:var(--goodbg);display:block}.sopdiff .del{background:var(--badbg);display:block;text-decoration:line-through}
+.sopidea{border-left:3px solid var(--hv);padding:2px 10px;margin:6px 0}.sop form.row{gap:8px;flex-wrap:wrap}.sop form.row .grow,.sop form.row input[name=text]{flex:1 1 220px;min-width:0;padding:7px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink)}
+.sop select{padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);max-width:100%}
+@media (max-width:560px){.sopdl{grid-template-columns:1fr}.sopdl dd{margin-bottom:6px}}

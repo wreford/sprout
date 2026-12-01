@@ -4,6 +4,7 @@
 import { db, esc, fdate, pdate, ctx, inProject, viewIds, toast } from "./core.js";
 import { SIMS } from "./lab-sim.js";
 import { ART } from "./lab-art.js";
+import { MORE } from "./lab-more.js";
 
 // ---------------------------------------------------------------- shared helpers, used by the other lab files too
 export const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888";
@@ -156,6 +157,7 @@ function histogram(el) {
 }
 
 // ---------------------------------------------------------------- the list, plain first
+const TIER_ORDER = ["Plain", "Useful", "Odd", "Beautiful"];
 export const EXPERIMENTS = [
   { id: "units", tier: "Plain", title: "Unit converter", blurb: "Imperial to metric for the things a site measures, and feet, inches and fractions read as typed.", run: units },
   { id: "workdays", tier: "Plain", title: "Working days", blurb: "Count working days forward from a date, skipping weekends and Ontario's statutory holidays.", run: workdays },
@@ -167,13 +169,13 @@ export const EXPERIMENTS = [
   { id: "maturity", tier: "Useful", title: "Concrete maturity", blurb: "A week of temperatures in the concrete, to the strength it has reached.", run: maturity },
   { id: "sun", tier: "Useful", title: "Sun and shadow", blurb: "The sun's path over the site on any day, and the shadow it throws, hour by hour.", run: sun },
   { id: "histogram", tier: "Useful", title: "People on site", blurb: "The schedule in view as a crew histogram: who is on site each working day.", run: histogram },
-  ...SIMS, ...ART,
-];
+  ...SIMS, ...ART, ...MORE,
+].map((x, i) => [x, i]).sort((a, b) => TIER_ORDER.indexOf(a[0].tier) - TIER_ORDER.indexOf(b[0].tier) || a[1] - b[1]).map(([x]) => x);   // plain first, beautiful last
 const TIERS = [["Plain", "Calculators. Boring, and used every day."], ["Useful", "Small tools that answer a planning question."], ["Odd", "Simulations and other ways of looking at the plan."], ["Beautiful", "The project's own records, drawn so they move."]];
 
 export function labApp(host, header, open) {
   const x = EXPERIMENTS.find(e => e.id === open);
-  if (!x) { host.innerHTML = header + `<p class="labnote"><b>The whole site is an experiment.</b> These are more so: they work, but they're half-finished ideas, kept because they're interesting. Twenty of them, plain first.</p>` +
+  if (!x) { host.innerHTML = header + `<p class="labnote"><b>The whole site is an experiment.</b> These are more so: they work, but they're half-finished ideas, kept because they're interesting. ${EXPERIMENTS.length} of them, plain first.</p>` +
     TIERS.map(([t, d]) => `<section class="labtier"><h2>${t}</h2><p class="small mut">${d}</p><div class="labgrid">${EXPERIMENTS.filter(e => e.tier === t).map((e, i) => `<a class="labcard" href="#/lab/${e.id}"><small>${String(EXPERIMENTS.indexOf(e) + 1).padStart(2, "0")}</small><b>${esc(e.title)}</b><span>${esc(e.blurb)}</span></a>`).join("")}</div></section>`).join("");
     return; }
   const i = EXPERIMENTS.indexOf(x), prev = EXPERIMENTS[i - 1], next = EXPERIMENTS[i + 1];
