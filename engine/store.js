@@ -5,7 +5,8 @@
 //   write(put, del)       put: [[kind, id, record, pos]], del: [[kind, id]]; in order; idle() resolves when all are kept
 //   await list(kind)      one kind's records as kept, or null
 //   query(sql, bind)      SQL over records(kind, id, data), changes(n, at, kind, id, data) and search (FTS5); SQLite only
-//   sql(sql, prelude)     the same, for people: read-only, after a prelude of temporary views; file() the database
+//   sql(sql, prelude)     the same, for people: read-only, after a prelude of temporary views; file() the database;
+//                         attach(bytes) a .sqlite file to read beside it
 //   search(q, options)    ranked records matching what a person typed, each { kind, id, title, snip }; null without SQLite
 //   clear()               forget everything kept (resetting the demo)
 const OLD = "taskiap.workspace.v1", CLEAR = "taskiap.store.clear";
@@ -43,8 +44,10 @@ export async function kept(k) { await new Promise(r => setTimeout(r)); await las
 // one kind's records as kept (null when none are), without loading the rest
 export async function list(k) { await opened; if (!worker) { const s = ls.get(OLD); return (s && s.v === 4 && s.db && s.db[k]) || null; }
   const r = await call("query", { sql: "select data from records where kind=? order by pos", bind: [k] }); return r.length ? r.map(x => JSON.parse(x.data)) : null; }
-// people's SQL, read-only, after a prelude of temporary views (see store-worker.js); the database file, to save
-export async function sql(sql, prelude = "", pbind) { await opened; if (!worker) throw new Error(`SQL needs SQLite, and this browser is keeping records in localStorage (${why || "SQLite didn't start"})`); return call("sql", { sql, prelude, pbind }); }
+// people's SQL, read-only, after a prelude of temporary views, or a dry run of a write to one list (see store-worker.js);
+// a .sqlite file's bytes to attach read-only as file (null closes it); the database file, to save
+export async function sql(sql, prelude = "", pbind, dry) { await opened; if (!worker) throw new Error(`SQL needs SQLite, and this browser is keeping records in localStorage (${why || "SQLite didn't start"})`); return call("sql", { sql, prelude, pbind, dry }); }
+export async function attach(bytes) { await opened; if (!worker) throw new Error("SQL needs SQLite"); return call("attach", { bytes }); }
 export async function file() { await opened; if (!worker) throw new Error("this browser is keeping records in localStorage"); await last; return call("file"); }
 export async function query(sql, bind) { await opened; if (!worker) throw new Error("SQL needs SQLite, and this browser is keeping records in localStorage"); return call("query", { sql, bind }); }
 // what a person typed, as an FTS5 query: each word a prefix (cran finds cranes), "quoted phrases" kept, OR and NOT as

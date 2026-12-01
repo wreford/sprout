@@ -425,6 +425,14 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** The owner: we can slowly move from JS to wasm; that's what compiled means. Sprout's cells never change, and the compiler already knows which code has effects (decision 32 in Sprout's own list), so pure code can move without touching how programs behave. Moving piece by piece keeps the site working at every step.
 
+## 51. SQL writes become proposals, and a .sqlite file opens beside CORE (01DEC2026)
+
+**Decided.** An UPDATE, INSERT or DELETE on a list's table (actions, punch…) no longer fails. For that query the list is a temporary table instead of a view, the write runs on it, and SQLite's authorizer refuses any write outside the temporary tables. I compare the table as it ends up with the records, show each one before and after, and offer to propose the changes, new records and deletions to Changes waiting; deleting a record is now a kind of change there (apply removes it and tells the loop; undo puts it back). A write to main.records, main.changes, links, a view or an opened file is refused with a message saying where writes go. Open a .sqlite file picks a .sqlite or .db file on this device and attaches it read-only as file, so a query can join CORE's tables with its tables; they're listed under the file's name, and Close it detaches it. The file is held in the worker's memory and copied into SQLite's, read-only, for each query, up to 256 MB: past that a tab can run out of memory. Export .sqlite is unchanged.
+
+**Alternatives.** Translate each write into a SELECT of the rows it touches with their new values (every form of UPDATE, INSERT and DELETE would need its own translation). Copy the file into the private file system and attach it from there (more code, and a file left behind if the tab closes). Let SQL write to the store again, as before decision 44.
+
+**Why.** The owner wanted both back. AI and SQL propose; people apply: nothing writes to records except through Changes waiting, so the event loop, the procedures, the forecast and TRACE see every change. Running the write itself on a copy gives SQLite's own answer for any write, rather than my guess at it.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
