@@ -1780,7 +1780,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     c.update("activity-stair", "slowest", (+stair.slowest || 9) + 6, "suite"); await sl(120); out.working = seen.includes("working");
     await FC.idle(60000); await sl(200); offR(); out.after = ((document.querySelector(".fmcreceipt") || {}).innerText || "").replace(/\s+/g, " ");
     c.update(c.db.contacts[0].id, "phone", "555-0100", "suite"); await sl(900); out.none = /no change/.test((document.querySelector(".fmcreceipt") || {}).innerText || "");
-    const item = FC.waitingOf("riverside-tower-site-offices").items.find(i => i.status !== "dark"), ix = c.index.get(item.id);
+    const item = c.db.forecasts.flatMap(f => f.waiting ? f.waiting.items : []).find(i => i.status !== "dark" && c.index.get(i.id)), ix = c.index.get(item.id);
     location.hash = `#/${ix.app}/${item.id}`; await sl(400); out.rfi = /Cost of not acting \(FMC\)/.test((document.querySelector("#drawer .fmcbox") || {}).innerText || "");
     const r = AI.RECORD_TOOLS.find(t => t.name === "propose_update").run({ id: "activity-stair", fields: { start: "2027-05-17", finish: "2027-05-28" }, why: "suite" }); const card = AI.propose({ ...r.card, feature: "core" }, { by: "assistant", label: "a test model" });
     location.hash = "#/proposals"; let wi = ""; for (let i = 0; i < 80 && !/If applied/.test(wi); i++) { await sl(150); wi = ((document.querySelector(`[data-whatif="${card.id}"]`) || {}).innerText || "").replace(/\s+/g, " "); } out.whatif = wi;
