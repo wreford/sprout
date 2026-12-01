@@ -14,7 +14,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 (async () => {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-gl=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader"] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
-  await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30f")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
+  await page.addInitScript(() => { try { localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30f")); localStorage.setItem("pide.uiDefault", JSON.stringify("standard")); if (!localStorage.getItem("pide.look")) localStorage.setItem("pide.look", JSON.stringify({ finish: "cad", light: "studio", backdrop: "studio", shadow: false })); } catch (e) {} });   // the What's-new card would sit over the controls
   const pageErrors = [];
   page.on("pageerror", e => pageErrors.push(e.message));
   page.on("console", m => { if (m.type() === "error") pageErrors.push(m.text()); });
@@ -1680,6 +1680,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await actx.close();
   ok(loopBefore === "Not met" && agree.status === "Met" && /From Xtrůd's model/.test(agree.why) && agree.guarded && agree.planLink,
     `the three apps agree: the stair redesigned in Xtrůd turned the open workspace's requirement-201 from ${loopBefore} to ${agree.status} (${agree.why}); the workspace sends the model's dates back to Xtrůd and the planning room rather than change them ${JSON.stringify(agree)}`);
+  // simple by default, nothing taken away: a first visit to Xtrůd gets three screens and the main buttons; every other
+  // screen is one click away under More (and a click there opens it); the walkthrough opens everything while it runs
+  { const sctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }), sp = await sctx.newPage(); await sp.addInitScript(() => localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30f")));
+    await sp.goto(BASE + "#compound"); await sp.waitForFunction(() => window.PIDE && PIDE.ready && PIDE.model, null, { timeout: 60000 });
+    const simple = await sp.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; out.tabs = [...document.querySelectorAll('#screens [role="tab"]')].map(b => b.textContent).join();
+      document.querySelector("#screens .morescreens .more").click(); await sl(50); out.more = [...document.querySelectorAll("#screens .morelist [data-screen]")].map(b => b.textContent).join();
+      document.querySelector('#screens .morelist [data-screen="reqs"]').click(); await sl(300); out.reqs = PIDE.screen === "reqs" && /requirements/i.test(document.querySelector("#screenPane").innerText);
+      PIDE.setScreen("work"); PIDE.openTour(); await sl(300); out.tour = document.querySelectorAll('#screens [role="tab"]').length; PIDE.closeTour(); await sl(100); out.after = document.querySelectorAll('#screens [role="tab"]').length; return out; });
+    await sctx.close();
+    ok(simple.tabs.split(",").length === 3 && /Requirements/.test(simple.more) && /Site/.test(simple.more) && simple.reqs && simple.tour > 3 && simple.after === 3,
+      `simple by default: a first visit to Xtrůd shows ${simple.tabs}; More holds ${simple.more}, and Requirements opened from there; the walkthrough shows all ${simple.tour} screens, then back to 3 ${JSON.stringify(simple)}`); }
   // the board, the calendar and reports: a card dragged to Done is done; a card added on the board is kept in its
   // list; an item dragged on the calendar moves its date; every report writes itself from the records in view
   await page.evaluate(() => { localStorage.removeItem("taskiap.workspace.v1"); localStorage.setItem("taskiap.workspace.project", "project-office-construction"); location.hash = "#/actions"; }); await page.reload(); await page.waitForSelector('[data-view="board"]');

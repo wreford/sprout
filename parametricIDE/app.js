@@ -2023,11 +2023,14 @@ function THREE_BOX(b) { const pos = b.mesh && (b.mesh.pos || b.mesh.positions); 
 const tour = { i: -1, typing: null, opened: {} };
 function openTour() {
   if (doc.id !== "walkthrough") openDoc("walkthrough");
+  // the walkthrough visits every screen: a simple set-up opens up while it runs, and comes back after (not saved)
+  if (!tour.uiWas && ui.screens.length < CU.PRESETS.standard.screens.length) { tour.uiWas = ui; ui = CU.normalize(CU.PRESETS.standard); CU.apply(ui); screensNav(); }
   $("#tour").hidden = false; document.body.classList.add("touring");
   $("#tourDots").innerHTML = WALKTHROUGH.map((s, i) => `<button data-i="${i}" title="${i + 1}. ${esc(s.title)}" aria-label="Step ${i + 1}: ${esc(s.title)}"></button>`).join("");
   return goStep(0, { instant: true });
 }
-function closeTour() { $("#tour").hidden = true; document.body.classList.remove("touring"); tour.i = -1; editor.markFresh(0, 0); }
+function closeTour() { $("#tour").hidden = true; document.body.classList.remove("touring"); tour.i = -1; editor.markFresh(0, 0);
+  if (tour.uiWas) { ui = tour.uiWas; tour.uiWas = null; CU.apply(ui); screensNav(); } }
 // types the difference between the code on screen and the step's code, then rebuilds and points at what it made
 function goStep(i, o = {}) {
   i = Math.max(0, Math.min(WALKTHROUGH.length - 1, i));
@@ -2996,7 +2999,9 @@ $("#palIn").addEventListener("keydown", e => {
 $("#palList").addEventListener("click", e => { const r = e.target.closest("[data-i]"); if (r) runPalette(+r.dataset.i); });
 $("#palette").addEventListener("click", e => { if (e.target.id === "palette") closePalette(); });
 // ===================================================================== your own set-up (custom.js)
-let ui = CU.normalize(store.get("pide.ui", null));
+// a first visit gets the simple set-up (three screens, the main buttons); everything else is in Customize, the menu and
+// Ctrl+K, and "Set-up: standard" or "everything" brings it all out
+let ui = CU.normalize(store.get("pide.ui", null) || (store.get("pide.uiDefault", "simple") === "standard" ? CU.PRESETS.standard : CU.PRESETS.simple));
 function setUI(u, say) { ui = CU.normalize(u); store.set("pide.ui", ui); CU.apply(ui); screensNav(); setTimeout(() => { view.resize(); inset(); }, 30); if (say) toast(say); const p = $("#customize"); if (p && !p.hidden) drawCustomize(); }
 function drawCustomize() { const p = $("#customize"); p.querySelector(".cu-in").innerHTML = CU.sheetHTML(ui, esc); }
 function openCustomize(open = true) {
@@ -3026,7 +3031,9 @@ const SCREENS = [
 const groupOf = name => SCREENS.find(g => g.id === name || (g.subs || []).some(s => s[0] === name)) || SCREENS[0];
 function screensNav() {
   const g = groupOf(screen), shown = [...ui.screens.map(id => SCREENS.find(x => x.id === id)), ...(ui.screens.includes(g.id) ? [] : [g])];   // a hidden screen opened from Find shows while it is open
+  const hidden = SCREENS.filter(x => !shown.includes(x));   // the screens a simple set-up keeps out of the way, one click from here
   $("#screens").innerHTML = shown.map(x => `<button data-screen="${x.id}" role="tab" aria-selected="${x === g}" class="${x === g ? "on" : ""}" title="${x.title}">${x.label}</button>`).join("") +
+    (hidden.length ? `<span class="morescreens"><button class="more" aria-haspopup="true" title="The other screens: ${hidden.map(x => x.label).join(", ")}">More ▾</button><span class="morelist" hidden>${hidden.map(x => `<button data-screen="${x.id}" title="${x.title}">${x.label}</button>`).join("")}<button data-morecustom>Show more screens all the time…</button></span></span>` : "") +
     (g.subs ? `<span class="subs" role="group" aria-label="${g.label} views">${g.subs.map(([id, label, title]) => `<button data-screen="${id}" class="${id === screen ? "on" : ""}" aria-pressed="${id === screen}" title="${title}">${label}</button>`).join("")}</span>` : "");
 }
 let screen = "work";
@@ -3045,7 +3052,9 @@ function setScreen(name = "work") {
   document.body.dataset.ganttByScreen = name === "schedule" ? "1" : "";
   if (full) renderScreen(); setTimeout(() => { view.resize(); inset(); view.fit(false); if (name === "code") editor.measure(); }, 60);
 }
-$("#screens").onclick = e => { const b = e.target.closest("[data-screen]"); if (b) setScreen(b.dataset.screen); };
+$("#screens").onclick = e => { const m = e.target.closest(".morescreens > .more"); if (m) { const l = m.nextElementSibling; l.hidden = !l.hidden; return; }
+  if (e.target.closest("[data-morecustom]")) { openCustomize(); return; } const b = e.target.closest("[data-screen]"); if (b) setScreen(b.dataset.screen); };
+document.addEventListener("click", e => { if (!e.target.closest(".morescreens")) document.querySelectorAll(".morescreens .morelist").forEach(l => l.hidden = true); });
 $("#screens").addEventListener("keydown", e => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; const tabs = [...$("#screens").querySelectorAll('[role="tab"]')], at = tabs.indexOf(document.activeElement); if (at < 0) return;
   e.preventDefault(); const to = tabs[(at + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; setScreen(to.dataset.screen); $(`#screens [role="tab"][data-screen="${to.dataset.screen}"]`)?.focus(); });
 function renderScreen() {
