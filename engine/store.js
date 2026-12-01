@@ -11,15 +11,16 @@ const OLD = "taskiap.workspace.v1", CLEAR = "taskiap.store.clear";
 const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const chan = typeof BroadcastChannel === "function" ? new BroadcastChannel("taskiap.store") : null;
 let worker = null, n = 0, last = Promise.resolve(); const waiting = new Map(), hears = new Set();
-export let kind = "localStorage", version = "";
+export let kind = "localStorage", version = "", why = "";   // why: what kept SQLite from starting, when it didn't
 const call = (op, arg) => new Promise((ok, no) => { const id = ++n; waiting.set(id, { ok, no }); worker.postMessage({ id, op, arg }); });
 const opened = (async () => {
-  if (typeof Worker !== "function" || !navigator.storage || !navigator.storage.getDirectory || !navigator.locks) return;
+  const lacks = [typeof Worker !== "function" && "workers", !(navigator.storage && navigator.storage.getDirectory) && "a private file system (OPFS)", !navigator.locks && "Web Locks"].filter(Boolean);
+  if (lacks.length) { why = `this browser has no ${lacks.join(", no ")}`; return; }
   try { const w = new Worker(new URL("./store-worker.js", import.meta.url), { type: "module" });
-    version = await new Promise((ok, no) => { const t = setTimeout(() => no(new Error("the store didn't start")), 8000); w.onerror = e => { clearTimeout(t); no(e); };
-      w.onmessage = ({ data }) => { if (data.ready) { clearTimeout(t); ok(data.ready); return; } const p = waiting.get(data.id); if (!p) return; waiting.delete(data.id); data.error ? p.no(new Error(data.error)) : p.ok(data.r); }; });
+    version = await new Promise((ok, no) => { const t = setTimeout(() => no(new Error("SQLite didn't start within 20 seconds")), 20000); w.onerror = e => { clearTimeout(t); no(new Error(e.message || "the worker failed to load")); };
+      w.onmessage = ({ data }) => { if (data.failed) { clearTimeout(t); no(new Error(data.failed)); return; } if (data.ready) { clearTimeout(t); ok(data.ready); return; } const p = waiting.get(data.id); if (!p) return; waiting.delete(data.id); data.error ? p.no(new Error(data.error)) : p.ok(data.r); }; });
     worker = w; kind = "SQLite";
-  } catch (e) { worker = null; }
+  } catch (e) { worker = null; why = String((e && e.message) || e); }
 })();
 export async function load() {
   await opened;
@@ -42,7 +43,7 @@ export async function kept(k) { await new Promise(r => setTimeout(r)); await las
 export async function list(k) { await opened; if (!worker) { const s = ls.get(OLD); return (s && s.v === 4 && s.db && s.db[k]) || null; }
   const r = await call("query", { sql: "select data from records where kind=? order by pos", bind: [k] }); return r.length ? r.map(x => JSON.parse(x.data)) : null; }
 // people's SQL, read-only, after a prelude of temporary views (see store-worker.js); the database file, to save
-export async function sql(sql, prelude = "", pbind) { await opened; if (!worker) throw new Error("SQL needs SQLite, and this browser is keeping records in localStorage"); return call("sql", { sql, prelude, pbind }); }
+export async function sql(sql, prelude = "", pbind) { await opened; if (!worker) throw new Error(`SQL needs SQLite, and this browser is keeping records in localStorage (${why || "SQLite didn't start"})`); return call("sql", { sql, prelude, pbind }); }
 export async function file() { await opened; if (!worker) throw new Error("this browser is keeping records in localStorage"); await last; return call("file"); }
 export async function query(sql, bind) { await opened; if (!worker) throw new Error("SQL needs SQLite, and this browser is keeping records in localStorage"); return call("query", { sql, bind }); }
 export async function clear() { await opened; localStorage.removeItem(OLD); if (worker) await call("clear"); }
