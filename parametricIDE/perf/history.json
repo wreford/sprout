@@ -3004,5 +3004,30 @@
    "still 640×360, 8 passes": 1442.4,
    "js heap MB": 39.5
   }
+ },
+ {
+  "date": "2026-12-01T14:03:51.625Z",
+  "commit": "8e26c71e",
+  "env": "headless Chromium, software GL",
+  "metrics": {
+   "load to bike ready": 3070,
+   "rebuild tysbyke": 1267.5,
+   "rebuild house": 31.8,
+   "rebuild fourplex": 94.2,
+   "rebuild rack": 93.8,
+   "rebuild arm": 65.5,
+   "rebuild turbine": 30.2,
+   "rebuild gearbox": 41.8,
+   "rebuild hinge": 29.9,
+   "rebuild bracket": 13.1,
+   "rebuild pulley": 54.8,
+   "rebuild piston": 91.7,
+   "rebuild blank": 6.2,
+   "edit one number (bike)": 75.4,
+   "frame (bike)": 85.5,
+   "drawing sheet (bike)": 1007.3,
+   "still 640×360, 8 passes": 1184.2,
+   "js heap MB": 39.5
+  }
  }
 ]
