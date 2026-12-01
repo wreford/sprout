@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T22:26:42.676Z",
+ "built": "2026-12-01T22:32:21.526Z",
  "bundleHash": "42e483d3678b7b29",
  "bundleInputs": [
   "engine/geo.js",
@@ -987,7 +987,7 @@
   },
   {
    "path": "workspace/ai.js",
-   "size": 44024
+   "size": 44264
   },
   {
    "path": "workspace/apps.js",
@@ -1004,6 +1004,10 @@
   {
    "path": "workspace/calendar.js",
    "size": 9066
+  },
+  {
+   "path": "workspace/cells.js",
+   "size": 28041
   },
   {
    "path": "workspace/changes.js",
@@ -1027,11 +1031,11 @@
   },
   {
    "path": "workspace/command.js",
-   "size": 32536
+   "size": 32817
   },
   {
    "path": "workspace/complete.js",
-   "size": 16594
+   "size": 17224
   },
   {
    "path": "workspace/control.js",
@@ -1039,7 +1043,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 69197
+   "size": 69204
   },
   {
    "path": "workspace/data.js",
@@ -1131,7 +1135,7 @@
   },
   {
    "path": "workspace/sop-run.js",
-   "size": 23762
+   "size": 24150
   },
   {
    "path": "workspace/sops.js",
@@ -1159,7 +1163,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 70281
+   "size": 70296
   },
   {
    "path": "workspace/xtrud-bridge.js",
