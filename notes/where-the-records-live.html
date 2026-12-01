@@ -136,6 +136,7 @@ article.post{border-top:0}
 .postnav{border-top:0!important;gap:10px}
 .postnav a{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .postnav a:hover{border-color:var(--hv)}
+.postart{max-width:520px;margin:6px 0 20px;background:var(--soft);border-radius:12px;padding:8px}
 </style>
 </head>
 <body>
@@ -144,6 +145,7 @@ article.post{border-top:0}
 <p class="crumbs"><a href="/all.html">Journal</a> › <a href="/category/field-notes.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
 <article class="single longread">
 <div class="meta"><a href="/category/field-notes.html">Field notes</a> · <time datetime="2026-12-01">01DEC2026</time></div><h1>Where the Records Live</h1>
+<figure class="postart" aria-hidden="true"><svg class="thumb" viewBox="0 0 360 180"><path d="M20 150h320" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M24 50h56v26h-56ZM24 88h56v26h-56ZM24 124h56v26h-56ZM140 70a40 10 0 1 0 80 0a40 10 0 1 0 -80 0M140 70v70a40 10 0 0 0 80 0v-70M140 95a40 10 0 0 0 80 0M140 118a40 10 0 0 0 80 0M252 70h72M252 84h72M252 98h72M252 112h72M252 126h48" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="2"/><path d="M86 63l46 22M86 101h46M86 137l46 -22M126 96l6 5l-6 5M228 98h16M238 92l6 6l-6 6" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2.5"/><text x="52" y="170" font-size="12" fill="currentColor" text-anchor="middle">apps</text><text x="180" y="170" font-size="12" fill="currentColor" text-anchor="middle">SQLite</text><text x="288" y="170" font-size="12" fill="currentColor" text-anchor="middle">change log</text></svg></figure>
 <p>CORE's records now live in SQLite, in the browser's own private file storage. I measured three ways of keeping them before choosing, and started moving everything every app depends on into one engine, so there is one of each.</p>
 
 <h2>One of everything</h2>
