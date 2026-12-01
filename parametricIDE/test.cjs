@@ -1691,6 +1691,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // the user manual collects the help files: a section for every tool and every CORE app, pictures in the written ones
   const manual = await page.evaluate(async () => { const f = document.createElement("iframe"); f.src = "../help/#core-sops"; f.style.cssText = "width:900px;height:600px;position:fixed;left:-2000px"; document.body.appendChild(f);
     for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 150)); const d = f.contentDocument; if (d && d.querySelectorAll("section.sec").length > 20) break; }
+    for (let i = 0; i < 80 && [...f.contentDocument.images].some(im => !im.complete); i++) await new Promise(r => setTimeout(r, 150)); await f.contentDocument.fonts.ready; await new Promise(r => setTimeout(r, 300));   /* (everything loaded before the frame goes, or the cut-off downloads count as page errors) */
     const d = f.contentDocument, out = { secs: d.querySelectorAll("section.sec").length, written: d.querySelectorAll("section.sec:not(.stub)").length, imgs: d.querySelectorAll("section.sec img").length, rfi: !!d.getElementById("core-rfi") }; f.remove(); return out; });
   ok(manual.secs > 40 && manual.written >= 15 && manual.imgs >= 15 && manual.rfi, `the user manual: ${manual.secs} sections, ${manual.written} with their own help file and ${manual.imgs} pictures`);
   // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
