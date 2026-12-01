@@ -146,7 +146,7 @@ function decode(row, env) {
 }
 const unitOf = v => isKind(v) ? (v.kind === "money" ? "$" : null) : S.isCell(v) && typeof S.fieldsOf(v).get("unit") === "string" ? S.fieldsOf(v).get("unit") : null;
 // a Sprout value as an SQL parameter
-const param = v => typeof v === "boolean" ? (v ? 1 : 0) : typeof v === "number" || typeof v === "string" ? v : v === undefined || v === null ? null : isKind(v) ? v.sproutText() : JSON.stringify(toJSON(v, new Map()));
+const param = v => typeof v === "boolean" ? (v ? 1 : 0) : typeof v === "number" || typeof v === "string" ? v : v === undefined || v === null ? null : ArrayBuffer.isView(v) ? v : isKind(v) ? v.sproutText() : JSON.stringify(toJSON(v, new Map()));
 
 // ---- names lent to every program for one step, and taken back after (a program's own names never leak into the next)
 function lend(names) {
@@ -179,6 +179,12 @@ class Store {
   all(sql, ...p) { return this.prep(sql).all(...p.map(param)); }
   get(sql, ...p) { return this.prep(sql).get(...p.map(param)); }
   run(sql, ...p) { return this.prep(sql).run(...p.map(param)); }
+  // a numeric column as one Float64Array, for the work that stays out of SQLite (typed arrays, wasm SIMD, the GPU)
+  column(sql, ...p) {
+    const s = this.prep(sql), rows = s.setReturnArrays ? (s.setReturnArrays(true), s.all(...p.map(param))) : s.all(...p.map(param)).map(r => Object.values(r));
+    if (s.setReturnArrays) s.setReturnArrays(false);
+    const a = new Float64Array(rows.length); for (let i = 0; i < rows.length; i++) a[i] = rows[i][0]; return a;
+  }
 
   // one step: one transaction. Effects queued while it runs are carried out just before it commits; an error anywhere
   // rolls the whole of it back. A step inside a step is part of the outer one.
@@ -198,12 +204,12 @@ class Store {
     this.log(tbl, String(r.lastInsertRowid), null, JSON.stringify(Object.fromEntries(keys.map(k => [k, param(rec[k])]))), "insert");
   }
   update(tbl, where, set) {
-    const w = Object.keys(where).map(k => `"${k}" = ?`).join(" and ") || "1", wv = Object.values(where);
-    for (const before of this.all(`select rowid as _row, * from "${tbl}" where ${w}`, ...wv)) {
-      const row = before._row; delete before._row;
-      this.run(`update "${tbl}" set ${Object.keys(set).map(k => `"${k}" = ?`).join(", ")} where rowid = ?`, ...Object.values(set), row);
-      this.log(tbl, String(row), JSON.stringify(before), JSON.stringify(this.get(`select * from "${tbl}" where rowid = ?`, row)), "update");
-    }
+    // the rows it changes, before and after, are logged under the where they were found by (a table may have no rowid)
+    const where2 = { ...where, ...Object.fromEntries(Object.keys(set).filter(k => k in where).map(k => [k, set[k]])) };
+    const sel = w => `select * from "${tbl}" where ${Object.keys(w).map(k => `"${k}" = ?`).join(" and ") || "1"}`;
+    const before = this.all(sel(where), ...Object.values(where));
+    this.run(`update "${tbl}" set ${Object.keys(set).map(k => `"${k}" = ?`).join(", ")} where ${Object.keys(where).map(k => `"${k}" = ?`).join(" and ") || "1"}`, ...Object.values(set), ...Object.values(where));
+    if (before.length) this.log(tbl, JSON.stringify(Object.fromEntries(Object.entries(where).map(([k, v]) => [k, param(v)]))), JSON.stringify(before), JSON.stringify(this.all(sel(where2), ...Object.values(where2))), "update");
   }
 
   // ---- files: a program's text is the truth of it
