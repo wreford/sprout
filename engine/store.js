@@ -17,7 +17,7 @@ const opened = (async () => {
   const lacks = [typeof Worker !== "function" && "workers", !(navigator.storage && navigator.storage.getDirectory) && "a private file system (OPFS)", !navigator.locks && "Web Locks"].filter(Boolean);
   if (lacks.length) { why = `this browser has no ${lacks.join(", no ")}`; return; }
   try { const w = new Worker(new URL("./store-worker.js", import.meta.url), { type: "module" });
-    version = await new Promise((ok, no) => { const t = setTimeout(() => no(new Error("SQLite didn't start within 20 seconds")), 20000); w.onerror = e => { clearTimeout(t); no(new Error(e.message || "the worker failed to load")); };
+    version = await new Promise((ok, no) => { const t = setTimeout(() => no(new Error("SQLite didn't start within 20 seconds")), 20000); w.onerror = e => { setTimeout(() => { clearTimeout(t); no(new Error(e.message || "the worker failed to load")); }, 500); };   // (a reason it sent first wins)
       w.onmessage = ({ data }) => { if (data.failed) { clearTimeout(t); no(new Error(data.failed)); return; } if (data.ready) { clearTimeout(t); ok(data.ready); return; } const p = waiting.get(data.id); if (!p) return; waiting.delete(data.id); data.error ? p.no(new Error(data.error)) : p.ok(data.r); }; });
     worker = w; kind = "SQLite";
   } catch (e) { worker = null; why = String((e && e.message) || e); }

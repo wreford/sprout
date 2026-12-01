@@ -3,15 +3,16 @@
 // back to sleep, so any number of tabs (CORE, Xtrůd, the planning room) share one database in turn.
 // Tables: records (one row a record: its JSON, and its place in its list) and changes (every write, in order: what changed and when; the log a
 // later sync, an audit or an undo reads).
-import init from "./vendor/sqlite/index.mjs";
 const SCHEMA = `create table if not exists records(kind text not null, id text not null, pos integer not null, data text not null, primary key(kind, id)) without rowid;
 create table if not exists changes(n integer primary key, at integer not null, kind text not null, id text not null, data text);`;
 let S, pool; const turn = fn => navigator.locks.request("taskiap.store", fn);
 // a start that fails says why, so the page can show it (a phone that falls back to localStorage should say what it lacked)
+// (SQLite is loaded here, not imported at the top, so a browser that can't load it still says why)
 try { if (!navigator.locks) throw new Error("no Web Locks in this worker");
+  const init = (await import("./vendor/sqlite/index.mjs")).default;
   S = await init({ print: () => {}, printErr: () => {} });
   pool = await turn(async () => { const p = await S.installOpfsSAHPoolVfs({ name: "taskiap", initialCapacity: 4 }); p.pauseVfs(); return p; });
-} catch (e) { postMessage({ failed: String((e && e.message) || e) }); throw e; }
+} catch (e) { postMessage({ failed: `${(e && e.name) || "Error"}: ${(e && e.message) || e}` }); }
 const withDb = fn => turn(async () => { await pool.unpauseVfs(); const db = new pool.OpfsSAHPoolDb("/core.db");
   try { db.exec(SCHEMA); return fn(db); } finally { db.close(); pool.pauseVfs(); } });
 const OPS = {
@@ -31,4 +32,4 @@ const OPS = {
 // the database file as kept, to save
 OPS.file = () => turn(async () => { await pool.unpauseVfs(); try { return pool.exportFile("/core.db"); } finally { pool.pauseVfs(); } });
 onmessage = async ({ data: { id, op, arg } }) => { try { postMessage({ id, r: await (op === "file" ? OPS.file() : withDb(db => OPS[op](db, arg))) }); } catch (e) { postMessage({ id, error: String((e && e.message) || e) }); } };
-postMessage({ ready: S.version.libVersion });
+if (pool) postMessage({ ready: S.version.libVersion });
