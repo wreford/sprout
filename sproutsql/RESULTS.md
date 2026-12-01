@@ -1,112 +1,188 @@
 # SproutSQL: results
 
-These were measured in this container (Node 22.23, SQLite 3.54.1, Chromium 158 headless) on 1 December 2026, with
-`node test.js --bench`. A time is one run unless a line says best of several, so expect ±20% between runs. Plain
-Sprout 3 is the same language copy loaded the usual way, with no store: `load` the file, then read every field.
+Measured in this container (Node 22.23, SQLite 3.54.1, Chromium 158 headless) on 1 December 2026, with
+`node test.js --bench`. Other work was running in the container at the same time, so expect ±20% between runs.
+In `bench/model.mjs` each time is now the median of 5, after one run to warm up, and each edit is a text not seen
+before. "Before" is the first round's store (`git show 969309e:sproutsql/sproutsql.js`) run through the same bench
+(`SPROUTSQL=… node bench/model.mjs`), so both columns were measured the same way, on the same day. Plain Sprout 3 is
+the same language copy with no store: `load` the file, then read every field.
 
-**The short version.** Everything works, and every check passes. SQLite as the truth costs about 1.7× on a cold
-build. After a one-number edit, SproutSQL is a little slower than plain Sprout 3 on the demo model (60 ms against
-49 ms) and 3.4× quicker at 10× (83 ms against 285 ms). The time goes on one thing: JSON. The model's assembly is one
-519 KB row, because shared values are written out again everywhere they appear.
+**A correction first.** The first round dropped Sprout 3's built-in event loop (decision 11) together with the game
+layer, and used the procedure runner as a stand-in. That was wrong: the loop is core, and only the game-specific parts
+(drawing, input devices, the frame library for games, sound) were meant to go. Restoring it, kept in SQLite, is
+pending a short design of its rules (who listens to what, ordering, limits, remote events, long work). A draft that
+passes its own tests is on the local branch `sproutsql-loop-draft`, not merged. Nothing about the loop changed here.
 
-## The table
+## The short version
 
-| # | Test | Result | Demo size | 10× |
-|---|---|---|---|---|
-| 1 | Sprout 3's language tests | **passed** | Fork: 399 of 399 reached pass. Through SQLite: 399 of 399 pass, with 3,073 values built, stored and read back from their rows. 28 tests are not reached (the game layer) | — |
-| 2 | Persistence across processes | **passed** | Files, fields, log, deps and versions identical after the process exits and another opens the file. A build in the new process reruns 0 values (29 ms) | identical; 0 rerun (84 ms) |
-| 3 | Site offices model, incremental | **passed** (no geometry) | Cold 104 ms (Sprout 3: 62). After `design-rise : 200 → 180`: 6 of 102 values rerun, 60 ms (Sprout 3: 49) | cold 716 ms (Sprout 3: 362). After the edit: 6 of 1,020 rerun, 83 ms (Sprout 3: 285) |
-| 4 | Why is this value what it is | **passed** | `rise` back to `design-rise`, its line and the step that set it: 7 rows, 0.8 ms. `compound`: 70 rows, 2.3 ms | 1.5 ms; 11.5 ms |
-| 5a | Errors are values | **passed** | One broken line: 2 error rows (the line, and `compound`, which reads it). The other 100 build. Fixing it reruns those 2 (41 ms). A step that fails partway leaves nothing | 2 of 1,020; 55 ms |
-| 5b | A procedure stopped and restarted | **passed** | Killed (SIGKILL) inside its slow step and again while it waited. Each time it carried on from the step it was on, and each step's effects landed once | — |
-| 6 | A column as a typed array | **passed** | 100k rows: row objects 38 ms, arrays into a `Float64Array` 14 ms, the column as one blob 0.4 ms. Sum over the array: JS 0.06 ms, wasm SIMD 0.024 ms, SQLite `sum()` 2.8 ms | 1M: 984 / 310 / 2.3 ms; sum 0.73 / 0.37 / 29 ms |
-| 7 | FMC on WebGPU | **ran, on SwiftShader** (Vulkan on the CPU, not a GPU) | 100k runs: `fmc.js` 114 ms, WGSL 39 ms. float32 against float64: 0 runs differ | 1M runs: 816 ms against 392 ms. 1 run in 1M is a day later (cost +$1,800); P50 and P80 are the same |
-| 8 | What-if on a savepoint | **passed** | 26 ms, against 52 ms to build a copy from nothing, or 51 ms to copy the file and rebuild | 65 ms against 552 or 114 ms |
-| 9 | The constraint-logging procedure in Sprout over SQLite | **passed** | Same 62 holds in the same order all three ways. CORE's way 14.8 ms (3.6 ms again), plain JS 0.4 ms, SproutSQL 12.3 ms (1.3 ms with nothing changed, 4.9 ms after one record changes) | 620 holds; 33 / 1.0 / 15 ms (1.3; 9.8 ms) |
+All seven proposed fixes are in, and every test passes (34 store checks, 399 of 399 language tests through SQLite,
+the browser test). The 519 KB row is gone: the assembly is now 89 rows of its own, and a value shared by many parts
+is stored once. Against plain Sprout 3, SproutSQL is now quicker after an edit (5× at 10×, 3× at the demo size) and
+on a rebuild with nothing changed (as long as the process has built the file before). It is still slower on a
+cold build (1.2× to 1.5×), and slower than the first round on the first build in a new process, because there are now
+three times as many units to read. The database is 4× to 22× smaller, and grows 40× to 100× more slowly.
+
+## Before and after
+
+Demo: 386 lines. 10×: ten copies side by side, 3,860 lines. ms unless marked.
+
+| | Sprout 3 | Before | After | Sprout 3, 10× | Before, 10× | After, 10× |
+|---|---|---|---|---|---|---|
+| Units of dependency (values) | — | 102 | 292 | — | 1,020 | 2,920 |
+| Cold build | 38 (first in process: 54) | 62 | 55 | 327 (403) | 760 | 471 |
+| … of which encode + write | — | 20 | 13 | — | 257 | 104 |
+| … JSON written | — | 560 KB | 74 KB | — | 5.5 MB | 273 KB |
+| Rebuild, nothing changed (same process) | 1.8 (its compile cache) | 2.9 | **1.0** | 11.8 | 30 | **9.3** |
+| Rebuild, nothing changed, database reopened | — | 5.5 | 4.2 | — | 32 | 34 |
+| Rebuild, nothing changed, in a new process (test 2) | — | 27 | 41 | — | 104 | 138 |
+| After `design-rise : 200 → 180` | 38 (the whole file again) | 55 | **12** | 327 | 85 | **62** |
+| … values that ran | all | 6 of 102 (one was the whole assembly) | 23 of 292 | all | 6 of 1,020 | 23 of 2,920 |
+| … bytes written | — | 530 KB | 16 KB | — | 530 KB | 16 KB |
+| An edit whose value doesn't change (`toilets-each : 2 * 2`) | 38 | 2 ran (the assembly too) | 1 ran, 3.4 | 327 | 2 ran | 1 ran, 32 |
+| Database after 1 build | — | 1.41 MB | 0.38 MB | — | 13.8 MB | 2.45 MB |
+| Database after 11 builds (an edit before each) | — | 10.3 MB | 0.47 MB | — | 31.5 MB | 2.90 MB |
+| … grown by, per build | — | 890 KB | 9 KB | — | 1.8 MB | 44 KB |
+| … after pruning (keep 1 day, seen a month on) and vacuum | — | — | 0.34 MB | — | — | 2.26 MB |
+| Fix a broken line (test 5) | — | 42 (2 ran) | 13 (3 ran) | — | 65 | 53 |
+| What-if on a savepoint (test 8) | — | 34 | 15 | — | 72 | 64 |
+| `why("rise")` / `why("compound")` (test 4) | — | 1.1 / 2.9 | 0.4 / 3.0 (260 rows) | — | 1.7 / 14 | 0.6 / 3.7 |
+| Procedure: one record changes (test 9) | — | 3.6, 13 ran | 2.9, 3 ran | — | 8.7, 13 ran | 10.6, 3 ran |
+| A hot column, 1M rows, as a `Float64Array` | — | 314 (rows as arrays) | 3.0 (its blob) | | | |
+| `sproutsql.js` | — | 372 lines | 480 lines | | | |
+
+## What each fix bought
+
+1. **Values kept once, by their hash.** A number, text or true/false stays in its row. Anything else is a node in
+   `vals`, whose parts are inline when they are scalars and `{ "$h": hash }` when not, so a part shared by many
+   (an activity every later activity waits for, a part added in several places) is stored once. A hash is two cyrb53s,
+   106 bits. Cold JSON fell from 560 KB to 74 KB (5.5 MB to 273 KB at 10×) and encode from 17 ms to 8 ms. Since a
+   value already met in a step is known by what it is (a `WeakMap`), a value lent from its row and stored again inside
+   a record costs a lookup, not a walk. **Early cut-off** comes with it: a value that comes out with the same hash is
+   not a new version, and what reads it doesn't run. `toilets-each : 2 * 2` runs one value and stops. The file's text
+   is kept the same way, as pieces (a line at the margin starts one), so an edit adds one piece, not a copy of the file.
+   This, more than anything, is why the database now grows by 9 KB a build rather than 890 KB.
+2. **A block's fields as rows.** A unit written as `name : head` with its fields indented under it is split into a
+   row per field (`compound·r-rise`) and a row for the head, which reads all of them. A field reads its siblings and
+   the file's names. The program for a build has the block as `fields·compound :` with each field that doesn't run
+   lent as one line (`r-fence : compound·r-fence`), and `compound : assembly "Site Offices" fields·compound` after it.
+   After the stair edit, 23 values run: the 4 of the stair's chain (`design-rise`, `steps`, `rise`, `stair-run`), 3 of
+   the stair part's 13 fields and the part, 14 of the compound's 89 fields that read the stair (every requirement that `applies : [stair]`, the activities
+   that install it, the milestones after them) and the compound. Not `compound·r-fence`. The stair's own requirement
+   is a row SQL can read straight: `json_extract(j, '$.have')` on one small node, where the first round needed
+   `json_each` over 519 KB. Three times as many units is also the cost: see below.
+3. **A current table beside each table of versions.** `files`, `fields` and `runs` are real tables, written in the same
+   step as `file_versions`, `field_versions` and `run_versions`. The views over `max(step)` are gone, and so is the
+   temporary table the recursive query needed. `why` walks `fields.reads` (a JSON list per field) and takes 0.4 ms.
+   Field changes are no longer written to `log` as well: their versions are their history (the persistence test's
+   log went from 103 rows to 1).
+4. **A query depends on its answer.** When a value runs, every `query` it makes is kept with it: the SQL, its
+   parameters, a hash of the rows it got, and the versions of the tables it names. A build asks again only the queries
+   whose tables have moved on, and runs a value again only when its answer changed. In the procedure, answering one RFI
+   now runs 3 values (`rfi`, `holds`, `says`) instead of all 13. This is finer than by table or by kind: by the rows a
+   query actually returns. The price is that every query over a changed table is asked again at the next build
+   (10 queries: about 2 ms at 10×, which is why that row did not get quicker at 10×).
+5. **Hot columns as blobs.** A list of 32 or more numbers, or of 32 or more records holding only numbers (Sprout's
+   `NumberList` and `ColumnCell`), is one node holding a `Float64Array`, and comes back as the same kind of list. And
+   `db.hotColumn(table, column)` keeps a numeric column as one blob beside its table, made again once the table has
+   moved on: the first read costs what a read of the rows costs (405 ms at 1M), each one after it 3.0 ms (0.64 ms at
+   100k). The model has no list that big, so this changes nothing in its numbers. It pays only where a column is read
+   more often than it is written.
+6. **Tables a program writes to are versioned.** `insert` and `update` write each row they leave behind to
+   `table@v` as well (with the step, and `insert` or `update`), so a table's history is rows, not JSON in the log. One
+   gap: a row put in by plain SQL has no version until the store writes it.
+7. **Retention.** `db.keep(step, why)` marks a step. `db.prune(days)` deletes every version older than `days` unless
+   it is the current one, or it was in force at a kept step or at the last step of a month (the snapshots). Then it
+   deletes every value no version, event or file piece reaches (a recursive query over `json_tree`). Vacuum to give the
+   space back. The test keeps the first build, makes two more edits, prunes: the kept step's `design-rise` and file
+   text still come back, the current values are untouched, 83 values go, and a build afterwards runs nothing.
+
+## Still worse than Sprout 3, and why
+
+- **A cold build:** 55 against 38 ms (1.5×), and 471 against 327 ms at 10× (1.4×). Against Sprout 3's first load in a
+  process, 55 against 54 and 471 against 403. Running the program is the same work in both. The rest is SproutSQL's
+  own: reading every unit (7 ms; 25 at 10×), hashing and encoding 292 values (8 ms; 70), and writing their rows (5 ms;
+  34). Content addressing made the last two small but not free.
+- **The first build in a new process:** 41 ms against the first round's 27 (138 against 104 at 10×), and the same is
+  true after reopening the database (34 against 32 at 10×). With nothing in memory, every unit is split, tokenised,
+  parsed and hashed again before the store can see that nothing changed, and there are three times as many units now.
+  Sprout 3 has no such case: it has nothing to keep.
+- **An edit at 10× still costs 62 ms, and an edit that changes nothing 32 ms.** Running is 12 ms of it. Planning is
+  32 ms: a new text means splitting and working out the dependencies of all 2,920 units again, although only one
+  unit's text changed. Each unit's meaning is cached by its text, but the plan for the whole file is not reused.
+- **Eight programs instead of one.** Early cut-off needs to know whether a value came out the same before deciding
+  whether its readers run, so the stair edit runs in 8 waves, each its own small program (5 ms of compiling).
+- **Code can't be compared.** A field that is code (a handler, a function) prints as `[cell]` whatever it closes over,
+  so when one runs, what reads it always runs too. The compound holds 5 such fields, so it is partial, and anything
+  that reads the compound builds it again.
+- **Effects:** a unit that names an effect word is kept as code, as before. A heuristic.
+
+## What I'd do next
+
+1. **Keep the plan in the database.** The parse of each unit (its words, names, key) is a function of its text: store
+   it in `vals` by the text's hash. A new process would then read the plan rather than parse 3,860 lines, and an edit
+   would parse one unit. That is the first build in a new process and most of an edit at 10×.
+2. **Refresh a query's table versions when its answer didn't change,** so the next build doesn't ask again.
+3. **Compare code by its source and what it closes over** (the values of the names it reads), so a function whose
+   inputs came out the same stops the rerun too.
+4. **The event loop,** once its rules are agreed. The draft keeps each event as a row and each handler run as one step.
+
+## The tests
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Sprout 3's language tests | **passed**: 399 of 399 on the fork and through SQLite (3,073 values stored and read back), 28 not reached (the game layer) |
+| 2 | Persistence across processes | **passed**: files, fields, log, deps, versions and values identical in a new process; it reruns 0 |
+| 3 | The site offices model, incremental | **passed** (no geometry): the table above; `rise` agrees with plain Sprout 3 |
+| 4 | Why is this value what it is | **passed**: `rise` back to `design-rise`, its line and step: 7 rows, 0.4 ms |
+| 5a | Errors are values | **passed**: one broken line gives 3 error rows (the line, `compound·r-ramp`, `compound`); fixing it runs those 3 |
+| 5b | A procedure stopped and restarted | **passed**: killed inside its slow step and while it waited, it carried on; each step's effects landed once |
+| 6 | A column as a typed array | **passed**: see below |
+| 7 | FMC on WebGPU | **ran, on SwiftShader**: see below |
+| 8 | What-if on a savepoint | **passed**: 15 ms; finds requirement-201 met; leaves nothing behind |
+| 9 | The constraint-logging procedure as query cells | **passed**: the same 62 holds in the same order all three ways |
+| 10 | The second round's fixes | **passed**: one node for the stair in two places; the stair edit runs `compound·r-rise`, not `compound·r-fence`; early cut-off; blobs read back; text at an earlier step; a query's answer as its dependency; `records@v`; the hot column; retention |
 
 ## 1. Sprout 3's language tests
 
-`tests/lang.js` reads `../sprout3/test.js` and runs it three ways, each in its own Node process. It does not copy the
-file. It points the file's `require`s at the copy being tested, and swaps the game layer for a stub that says it is
-gone.
+`tests/lang.js` reads `../sprout3/test.js` and runs it three ways, each in its own Node process, pointing its
+`require`s at the copy being tested and swapping the game layer for a stub.
 
 - **Sprout 3 as it is:** 427 pass, 0 fail.
-- **The fork:** 399 pass, 0 fail, 28 not reached. 27 of the 28 play a game (`makeGame`, kits, keys, rewind, hot-swap,
-  particles). One, `104 [| ...] is code, run later`, is a language test, but it comes after a game in the same block,
-  so the block stops before it.
-- **Through SQLite:** every `val` writes `result : …` to a file, builds it in a step, and formats the value decoded
-  from its row. 399 pass, 0 fail, the same 28 not reached. 3,073 values went through the store: 2,368 numbers,
-  365 JSON, 181 true/false, 155 text and 4 code. A code row is shown as its stored text.
+- **The fork:** 399 pass, 0 fail, 28 not reached. 27 of the 28 play a game. One, `104 [| ...] is code, run later`, is a
+  language test behind a game in its block.
+- **Through SQLite:** every `val` writes `result : …` to a file, builds it in a step, and formats the value read back
+  from its row (now through its nodes). 399 pass, 0 fail. 3,073 values: 2,368 numbers, 365 JSON, 181 true/false,
+  155 text and 4 code.
 
-The SQLite route found three differences, and all three are fixed:
-
-1. **Map keys that look like whole numbers.** `[3, 1, 4, 1] frequencies` came back as `[1 : 2, 3 : 1, 4 : 1]`,
-   because JSON objects put integer keys first. A cell with such keys is now stored as pairs.
-2. **Money over $999.** `$1,234,567.50` didn't parse back from its text (the commas). Money is now stored without
-   them.
-3. **Notes.** What Sprout says while a value is built is kept on that value's row (`notes`). It was no longer reaching
-   the log sink. It now reaches both.
+The first round's three fixes (whole-number map keys as pairs, money without commas, notes on the row and in the log)
+still hold.
 
 ## 2. Persistence
 
-`tests/store.mjs` starts a child process. The child writes and builds the model into a file and prints everything the
-database holds. Then the child exits. A second process opens the file, prints the same, and builds again.
-
-| | Demo | 10× |
-|---|---|---|
-| Build, in its own process | 97.5 ms (the whole process: 306 ms) | 716 ms (1,367 ms) |
-| Read everything back in a new process | 10.6 ms | 98 ms |
-| Build again in the new process | 0 rerun, 29 ms | 0 rerun, 84 ms |
-| Database | 1.4 MB, 103 log rows | 13.8 MB, 1,021 log rows |
-
-Fingerprints hold across sessions: the new process reruns nothing.
-
-## 3. The site offices model (`compound`), incremental
-
-The model is the featured one in `parametricIDE/models.js`, built in Node with Xtrůd's vocabulary and default rates.
-
-**What is not built.** The CAD kernel isn't used. A part is the record its cell writes, as Xtrůd's own Print reads
-one. So the model's numbers, parts (as records), requirements, activities, risks and estimate inputs are built, but
-its geometry is not. Three requirements need a measure of the geometry or the schedule (`gap-between`, `plan-area`,
-`peak-workers`), and they stay open.
-
-After a build, a results step writes a `requirements` table by SQL straight from the stored assembly (`json_each`).
-It finds 27 requirements: 18 met, 3 not met, 3 open, and 3 that need geometry or the schedule. Requirement-201 (risers
-of 180 mm or less) is not met at `design-rise : 200` (have 197.6) and met at 180 (have 172.9).
-
-**Times, in ms.** At the demo size the model is 386 lines and 102 values. At 10× it is ten copies side by side
-(3,860 lines, 1,020 values), with every name suffixed.
-
-| | Sprout 3, demo | SproutSQL, demo | Sprout 3, 10× | SproutSQL, 10× |
+| | Demo, before | Demo, after | 10×, before | 10×, after |
 |---|---|---|---|---|
-| Cold build | 61.6 | 104.4 | 362 | 716 |
-| The same text again | 2.5 (its compile cache) | 4.9 (0 rerun) | 16 | 35 |
-| After reopening the database | — | 5.2 (0 rerun) | — | 34 |
-| After `design-rise : 200 → 180` | 49.3 (the whole file compiled and run again) | 60.2 | 285 | 83 |
+| Build, in its own process (the whole process) | 95 (305) | 115 (449) | 782 (1,382) | 548 (737) |
+| Read everything back in a new process | 9.8 | 1.4 | 118 | 13.5 |
+| Build again in the new process | 0 ran, 27 | 0 ran, 41 | 0 ran, 104 | 0 ran, 138 |
+| Database | 1.41 MB | 0.38 MB | 13.8 MB | 2.47 MB |
 
-**What reran after the edit.** `design-rise`, `steps`, `rise`, `stair-run`, `stairs` and `compound`: 6 of 102, or
-6 of 1,020 at 10×. The recursive query over `deps` found them, and its answer agrees with the fingerprints every time.
-The program that ran held 9 units: the 6, plus 3 blocks of code they read (code is source, so it is compiled again).
-40 values were lent from their rows.
+## 3. The site offices model
 
-**Where a cold build's time goes (demo).** Plan 9.2, compile 18.4, run 24.4, encode to JSON 38.5, write 10.9.
+As before, the CAD kernel isn't used: a part is the record its cell writes. After a build, a results step writes a
+`requirements` table by SQL straight from the field rows (`REQUIREMENTS` in `bench/model.mjs`): 27 requirements. At
+`design-rise : 200`: 17 met, 4 not met, 3 open, 3 that need geometry or the schedule (the first round reported 18 and
+3 because it judged them at 180). Requirement-201 is not met at 200 (197.6) and met at 180 (172.9).
 
-**The cost of storing a value.** Encoding plus writing averages 0.49 ms over a cold build's 102 values (0.22 ms at
-10×). One value dominates: `compound`, a 519 KB row of 549 KB in all. After the edit, storing the 6 values averages
-5.5 ms each, almost all of it `compound`. The next biggest rows are `stairs` at 11 KB and `crane` at 4 KB.
+**Where a cold build's time goes (demo, after).** Plan 6.9, compile 10.6, run 19.9, encode 8.4, write 4.9.
+**After the stair edit:** plan 3.4, compile 5.3 (8 programs), run 3.3, encode 2.1, write 0.6.
 
-**Storage.** The database is 3.4 MB after the four builds in the bench (16.7 MB at 10×). The store only appends, so
-each build of `compound` adds another half megabyte.
-
-**Kinds of row (demo).** 49 numbers, 47 JSON, 5 code (the blocks, such as `site-trailer` and `toilets-for`) and
-1 partial. `compound` is partial: it is a record that holds code (its `on-click` and `when` handlers), so those parts
-are stored as text. The record can be queried, but a value that reads it has to build it again from source.
+**Kinds of row (demo).** 49 numbers, 14 text, 219 JSON, 5 code and 5 partial (the compound, and records that hold a
+handler).
 
 ## 4. "Why is this value what it is"
 
-`db.why(file, name)` is one recursive query. It walks the latest `deps` from a value back to the values it reads, and
-gives each one's line, source, value, and the step (with its cause and who) that last set it. After the edit,
-`why("rise")` gives:
+`db.why(file, name)` is one recursive query over `fields.reads`. After the stair edit, `why("rise")` gives the same
+chain as before:
 
 ```
 rise (line 45) = 172.91666666666666, step 4: build after the stair change
@@ -118,208 +194,81 @@ rise (line 45) = 172.91666666666666, step 4: build after the stair change
       blocking (line 17) = 900, step 2: build compound.sp
 ```
 
-The log row for step 3 holds the edit itself (cause: "the stair redesigned for a 180 mm rise"). `why("rise")` takes
-0.8 ms at the demo size and 1.5 ms at 10×. `why("compound")` returns 70 rows in 2.3 ms and 11.5 ms.
-
-The first version of `why` walked the views and took 93 ms at 10×. Looking up each value's latest version by its key
-fixed that.
+`why("compound")` now returns 260 rows (each field of the compound is a row) in 3.0 ms, 3.7 ms at 10×.
 
 ## 5. Errors, and a procedure that resumes
 
-**A line that doesn't parse.** The bench breaks one line: `ramp-slope : ramp-length / (ramp-rise`.
-
-- That line gets an error row, with its message and line.
-- `compound` reads it, so it gets an error row too, saying that it reads `ramp-slope`, which has an error.
-- The other 100 values build (1,018 at 10×).
-- Fixing the line reruns exactly those 2 values: 41 ms (55 ms at 10×).
-
-Units are split at the left margin, so an unclosed bracket can't swallow the rest of the file.
-
-**A miss is not an error.** Under Sprout 3's decision 28, a miss gives false. The value is stored as false, with what
-Sprout said kept in its `notes`.
-
-**A step that fails partway.** The test runs one step that writes a file, builds it, and has an effect whose insert
-can't land (no such table). Afterwards there is no new file version, no value, no log row and no step row: nothing of
-it was applied.
-
-**A procedure stopped midway.** The procedure is a file whose `steps` are records, each with a `do : [| …]` or an
-`until : [| …]`. Each `advance` is one transaction: it carries out the step's effects and moves the run on together.
-
-1. Step 1 notes the start. A child process ran it.
-2. Step 2 is slow (about two seconds of Sprout). The child was killed with SIGKILL 0.4 s into it. Afterwards the run
-   was still at step 2, and only "started" was in `notes`.
-3. A new process carried on from step 2, finished it, and then waited at step 3 for an approval. It was killed again
-   while it waited.
-4. An approval was inserted, and a third process finished the run.
-
-Each step's effects landed exactly once: `started`, `counted 40000000`, `approved by the project manager`. The run's
-history is 5 versions, one per step.
+A broken line (`ramp-slope : ramp-length / (ramp-rise`) gives an error row on its line; `compound·r-ramp`, which reads
+it, and `compound` get rows saying so; the other 289 build. Fixing it runs exactly those 3. A miss gives false with its
+note on the row. A step that fails partway leaves nothing. The procedure is still the first round's runner
+(`start`/`advance`), killed with SIGKILL inside its slow step and while it waited, carrying on each time, each step's
+effects landing once. It is meant to move onto the event loop once that is restored.
 
 ## 6. Columns as typed arrays
 
-`node:sqlite` has no columnar read. The times below are the best of 7 for fetches and the best of 21 for sums, in ms.
+Best of 7 for fetches, best of 21 for sums, in ms.
 
 | | 100k rows | 1M rows |
 |---|---|---|
-| Rows as objects (`all()`) | 38.2 | 984 |
-| … then copied into a `Float64Array` | 43.1 | 1,025 |
-| Rows as arrays (`setReturnArrays`) into a `Float64Array` (`db.column(sql)`) | 14.0 | 310 |
-| The column kept as one blob, read as a `Float64Array` view | **0.39** | **2.3** |
-| Sum: SQLite `sum(x)` | 2.8 | 28.7 |
-| Sum: JS loop over row objects | 4.2 | 50.9 |
-| Sum: JS loop over the `Float64Array` | 0.061 | 0.73 |
-| Sum: the same loop with four accumulators | 0.415 | 5.1 |
-| Sum: wasm SIMD, `f64x2` (a hand-assembled 90-byte module) | **0.024** (plus 0.02 to copy in) | **0.37** (plus 0.63) |
+| Rows as objects (`all()`) | 40.6 | 1,006 |
+| Rows as arrays into a `Float64Array` (`db.column(sql)`) | 16.1 | 314 |
+| The column kept as one blob, read as a `Float64Array` view | 0.19 | 2.4 |
+| `db.hotColumn` the first time (reads the rows, writes the blob) | 19.3 | 405 |
+| `db.hotColumn` after that | 0.64 | 3.0 |
+| Sum: SQLite `sum(x)` | 2.8 | 28.9 |
+| Sum: JS loop over the `Float64Array` | 0.061 | 0.72 |
+| Sum: wasm SIMD, `f64x2` | 0.031 (plus 0.02 to copy in) | 0.36 (plus 0.61) |
 
-All the sums agree. The `Float64Array` and the blob agree with the rows bit for bit.
+All agree. In V8, four accumulators are still 6× slower than the plain loop.
 
 ## 7. FMC on WebGPU
 
-**Does this Chromium offer WebGPU?** Only to a secure context: `about:blank` and `setContent` get no `navigator.gpu`,
-so `bench/gpu-probe.cjs` serves a page from localhost.
-
-- With no flags, there is `navigator.gpu` but no adapter.
-- With `--enable-unsafe-webgpu`, alone or with `--enable-features=Vulkan`, `--use-webgpu-adapter=swiftshader` or ANGLE
-  on SwiftShader, there is an adapter: vendor `google`, architecture `swiftshader`.
-
-So WebGPU runs, but on Vulkan emulated on the CPU. These numbers are not a GPU's.
-
-**The kernel.** The schedule is the model's own: 11 activities and milestones, their links, and 2 risks, read from the
-built assembly. `engine/fmc.js` compiles it. The WGSL kernel runs one run per thread with FMC's own hashed dice (the
-same fmix, the same seed/atom/run/slot), so run r is the same run in both. A JS copy of the kernel matches
-`fmc.runRange` exactly on every run.
-
-The kernel does less than `runRange`: no float pass backwards, no histograms, no weather. Its times are therefore an
-upper bound on what the GPU would save.
+Unchanged by this round (the store isn't involved), run again: Chromium offers WebGPU only to a secure context, and
+only on SwiftShader, so these are a CPU emulating a GPU.
 
 | | 100k runs | 1M runs |
 |---|---|---|
-| `fmc.runRange` (float64) | 114 ms | 816 ms |
-| WGSL on SwiftShader: dispatch and read back (shader compile 77 ms, once) | 39 ms | 392 ms |
+| `fmc.runRange` (float64) | 91 ms | 844 ms |
+| WGSL on SwiftShader: dispatch and read back (shader compile 75 ms, once) | 47 ms | 428 ms |
 | Runs whose finish differs (float32 against float64) | 0 | 1 (a day later; cost +$1,800) |
 | P50 / P80 finish, mean cost | identical | identical |
 
-The drift is small because lengths are rounded to whole working days. float32 only shows when a triangle draw lands
-within about 1e-6 of a half day.
-
 ## 8. What-if on a savepoint
 
-The what-if is one step:
-
-1. `savepoint`.
-2. Write the model with `design-rise : 180` and build it. Only the 6 affected values rerun.
-3. Compare the requirements against the base. It finds requirement-201 going from not met to met.
-4. `rollback to` the savepoint.
-
-Afterwards, nothing new is in `field_versions`, and the file's text is as it was.
-
-| | Demo | 10× |
-|---|---|---|
-| Savepoint, incremental build, compare, roll back | 26 ms | 65 ms |
-| Build a copy from nothing, in memory | 52 ms | 552 ms |
-| `vacuum into` a copy file, then rebuild incrementally | 51 ms | 114 ms |
-
-All three find the same change.
+Savepoint, write `design-rise : 180`, build (23 values run), compare the requirements by SQL, roll back: 15 ms
+(64 ms at 10×), against 59 ms to build a copy in memory (388 ms) and 32 ms to `vacuum into` a copy and rebuild (74 ms).
+Nothing is left behind. Each step forgets the values it has met, so a savepoint rolled back can't leave the store
+believing a node is there when it isn't.
 
 ## 9. The constraint-logging procedure, querying records directly
 
-The procedure is `procedure-07`, "Log every constraint", in `workspace/sop-run.js`. The records come from
-`workspace/data.js`. In SproutSQL they are loaded into `records(kind, id, pos, data)`, the shape CORE's store keeps,
-through logged inserts.
-
 | | Demo (244 records) | 10× (2,440) |
 |---|---|---|
-| CORE's way: each list made into Sprout values (`toSprout`), then the program run | 14.8 ms (3.6 ms again) | 33.2 ms (21.2 ms) |
-| Plain JS filters | 0.42 ms | 1.04 ms |
-| SproutSQL: query cells, built as a file | 12.3 ms | 15.0 ms |
-| … built again, nothing changed | 1.3 ms (0 rerun) | 1.3 ms |
-| … after one RFI is answered (an `update`, logged) | 4.9 ms (13 rerun) | 9.8 ms (13 rerun) |
-| Loading the records (one logged insert each) | 4.7 ms | 29.5 ms |
-| Holds | 62, identical in content and order all three ways | 620, identical |
-
-The answered RFI drops out of the holds (62 → 61).
-
-**Lines of code.** CORE's procedure is 15 lines of Sprout, and it needs 22 lines of JS in `sop-run.js` to make the
-records into Sprout values (`toSprout`, `derived`, `hostIn`). The SproutSQL procedure is 14 lines and needs nothing
-beyond the store. Each kind's test is a line of SQL written into a query cell:
-`rfi : of ["rfis", "instr([st], 'Open') or instr([st], 'Draft')"]`. Plain JS is 9 lines.
-
-**The catch.** Every query cell reads `records`, so any record change reruns all 13 values. A table is the unit of
-dependency.
-
-## What changed after the correction about Sprout 3
-
-The first cut was built from spec sections 1–15, but already used none of Sprout 2's `:=`, dots or `{ }`. The
-language copy is Sprout 3's own code, and its tests pass. After the correction:
-
-- **The store only appends.** `file_versions`, `field_versions`, `dep_versions` and `run_versions` are only ever
-  inserted into. `files`, `fields`, `deps` and `runs` are views of the latest version of each. A value that a build
-  recomputes gets a new version. One that moves line gets a new version with the same value. A removed name gets a
-  `removed` version. `db.at(file, name, step)` reads a field as it stood at any step (decision 13's parked idea).
-- **Versions come from the log.** A table's version is now its last change in the log, instead of a counter table
-  that was updated in place.
-- **Sprout 3's cells don't change**, so a cell that takes no input is stored as data: its parts are values, worked
-  out once. It is read with effects muted.
-- **What hasn't changed: tables a program writes to.** `update` changes the current row there, and the log holds
-  every version (before and after). Making those versioned too is the next step.
+| CORE's way: records made into Sprout values, then the program | 17.4 ms (2.1 again) | 27.2 ms (13.3) |
+| Plain JS filters | 0.27 ms | 0.91 ms |
+| SproutSQL: query cells, built as a file | 8.5 ms | 19.7 ms |
+| … built again, nothing changed | 0.42 ms (0 ran) | 0.33 ms |
+| … after one RFI is answered (an `update`, versioned) | 2.9 ms (3 ran; before: 13) | 10.6 ms (3 ran; before: 13) |
+| Loading the records (one insert each, each versioned) | 2.5 ms | 19.7 ms |
+| Holds | 62, identical all three ways | 620, identical |
 
 ## What surprised me
 
-- **JSON duplicates shared values, and that is the cost.** The assembly's activities each hold the activities they
-  wait for, which hold theirs, and so on. A part is copied into every place it is added. So `compound` is 519 KB of
-  JSON for a 31 KB program, encoding it is most of an incremental build, and each rebuild appends another copy.
-- **SproutSQL beats plain Sprout 3 after an edit at 10×, and loses at 1×.** Sprout 3 compiles and runs the whole file
-  again for any edit (285 ms at 10×). SproutSQL compiles 9 units and lends 40 values (83 ms). At the demo size the
-  file is small enough that compiling it whole is cheaper than storing one big row.
-- **The views of versions were fine for reading one row, and terrible in recursion.** The recursive `deps` query over
-  the view took 690 ms at 10×, because the latest version was worked out again at each step of the recursion. Taking
-  the latest deps into a table for the step brought it to 2.4 ms.
-- **`json_extract` on a scalar from `json_each` is an error, not a null.** Use `json_extract(doc, r.fullkey || '.x')`.
-- **WebGPU is only offered to a secure context.** The first probe said "no WebGPU" because the page was about:blank.
-- **In V8, four accumulators made the sum 7× slower** than the plain loop. wasm SIMD was 2.5× quicker than plain JS.
-- **The vocabulary has `x`, `y` and `z`**, so a test that read a missing field `y` quietly read the direction instead.
-
-## Where it is slower or worse than plain Sprout 3
-
-- **Cold build:** 1.7× slower (104 ms against 62 ms; 716 ms against 362 ms), mostly JSON encoding.
-- **A build that changes nothing:** 4.9 ms against Sprout 3's 2.5 ms with its compile cache (35 ms against 16 ms at
-  10×). Every unit is split and hashed, and the stored rows are read.
-- **After an edit at the demo size:** 60 ms against 49 ms.
-- **Space:** 3.4 MB for a 31 KB program after four builds, and it only grows, because the store appends.
-- **Partial values:** a record that holds code (the assembly) can't be lent from its row. Anything that reads it
-  builds it again.
-- **The procedure** is 30× slower than plain JS at the demo size (12 ms against 0.4 ms), though quicker than CORE's
-  way (14.8 ms) and almost flat at 10×.
-- **Effects:** a cell whose unit names an effect word (`print`, `insert`…) is kept as code. A deeper effect, a
-  function that prints called inside a list, is stored as the list of its answers. This is a heuristic.
-- **Unnamed expressions:** a top-level expression that names nothing is not kept (there is no row to keep it in).
-
-## What I'd change in the design
-
-1. **Store values by structure, not as text.** Put each distinct sub-value once in a `values` table, keyed by its
-   hash, and have records point at their parts' hashes. This removes the 519 KB duplication and makes each version
-   cheap. It also gives early cutoff for free: fingerprint a value's inputs by their value hashes, so a recomputed
-   value that comes out the same stops the rerun there.
-2. **Make a field that is a cell a file of its own.** The assembly's 89 fields would then be rows with their own deps,
-   and the stair edit would rerun `r-rise`, not the whole assembly.
-3. **Keep a current table beside the versions.** A `current(file, name, step)` index, maintained in the same
-   transaction, would replace the correlated `max(step)` views that recursion can't afford.
-4. **Narrow query dependencies.** A table is too coarse a unit. Use the `kind` a query's SQL fixes, or SQLite's
-   session extension to see which rows a step changed.
-5. **Keep hot columns as blobs.** A column read as one blob is 400× quicker than row objects at 1M rows. Number
-   columns that the hot paths read should be written that way as well as row by row.
-6. **Version the tables a program writes to as well,** to finish making the store append-only.
+- **Splitting the assembly tripled the units, and that, not the values, became the cost.** Once values were small,
+  the time went on reading 292 units, and on the first build in a new process it is now worse than before.
+- **Code compares equal when it isn't.** Early cut-off nearly broke a test: a function whose closed-over value had
+  changed prints the same `[cell]`, so a reader of it would have been skipped. Code now always counts as changed.
+- **A function's queries need to be pinned to the value that called it.** Sprout 3's top-level fields are worked out
+  lazily, one at a time when read, so reading them in dependency order attributes each query to the value that made it,
+  with no separate program per value.
+- **The file's text was the biggest thing left.** With values content-addressed, the next largest growth was the
+  whole text written again on each edit (and twice more in the log). Keeping it as pieces fixed that.
 
 ## What I couldn't do, and why
 
-- **Geometry.** I did not try to run `cad.js` in Node, so the model's three measures of geometry and schedule stay
-  open, and parts are records, not solids.
-- **Xtrůd's own schedule and estimate code** (`schedule.js`'s `plan`, `estimate.js`) were not run. The schedule
-  appears only as FMC's input in test 7, read from the model.
-- **A real GPU.** The container's Chromium has only SwiftShader, so the WebGPU numbers are a CPU emulating one.
-- **Persistence in the browser.** The browser test runs on the wasm build in memory, as the brief asked. OPFS was not
-  tried.
-- **Sprout 3's event loop.** It went with the game layer. The procedure runner stands in for it: each event (each
-  `advance`) is one step, one transaction.
-- **Test 1's 28 game tests.** These are not run (the game layer is gone), and that includes one language test that
-  sits behind a game in its block.
+- **Geometry**, **Xtrůd's own schedule and estimate code**, **a real GPU** and **persistence in the browser (OPFS)**:
+  as in the first round.
+- **Sprout 3's event loop:** removed in the first round by mistake; restoring it waits on the design of its rules.
+- **Test 1's 28 game tests** are not run (the game layer is gone).
+- **`sproutsql.js` got bigger** (372 to 480 lines), not smaller: splitting blocks, nodes and blobs, query answers,
+  versioned tables and retention each cost 10 to 30 lines, and the views they replace were only a few.

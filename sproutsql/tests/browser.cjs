@@ -28,7 +28,7 @@ server.listen(0, async () => {
   page.on("pageerror", e => errors.push(e.message)); page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   await page.goto("http://localhost:" + server.address().port + "/");
   const r = await page.waitForFunction(() => window.result, null, { timeout: 20000 }).then(h => h.jsonValue()).catch(e => ({ failed: e.message }));
-  const good = !errors.length && r.first === 5 && JSON.stringify(r.second) === '["a","b","c","f"]' && r.c === 33 && r.d === "[p : 1, q : [1, 2, x]]" && r.why.join() === "c,b,f,a" && r.versions === 9;
+  const good = !errors.length && r.first === 5 && JSON.stringify(r.second) === '["a","b","c","f"]' && r.c === 33 && r.d === "[p : 1, q : [1, 2, x]]" && r.why.join() === "c,b,f,a" && r.versions === 8;
   console.log((good ? "ok   " : "FAIL ") + "SproutSQL builds in a browser on SQLite " + r.version + " (wasm), in memory, and builds again only what changed", JSON.stringify(r), errors.join(" | "));
   await browser.close(); server.close(); process.exit(good ? 0 : 1);
 });
