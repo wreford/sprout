@@ -18,8 +18,12 @@ export function on(f) { handlers.push(f); }
 
 // an event: { type: "added" | "changed" | "deleted" | "opened" | "daily", app, id, by, what, why: [link, …] }
 // a link in the chain: { at, what, id?, sop?, rev?, step? }
+export const EVENTS = { added: "a record added", changed: "a record changed", deleted: "a record deleted", opened: "an app opened", daily: "a new day" };
+// what an event carries, for the words that read one ('changed by): its fields, their types, and the last of each type
+export const EVENT_FIELDS = [["type", "text", "what happened"], ["app", "text", "the app"], ["id", "ref", "the record"], ["fields", "list", "the fields changed"], ["by", "person", "who"], ["what", "text", "in words"], ["trace", "num", "its TRACE entry"]];
+export const last = {};
 export function emit(ev) {
-  ev.why = Array.isArray(ev.why) ? ev.why : [];
+  last[ev.type] = ev; ev.why = Array.isArray(ev.why) ? ev.why : [];
   queue.push(ev);
   if (!running) drain();
 }

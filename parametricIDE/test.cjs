@@ -1916,6 +1916,29 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.help = C.vocab().length > C.VERBS.length && C.vocab().every(([, , e]) => e); return out; });
   ok(/^date · 21APR2027/.test(cmdWords.fields) && cmdWords.inBrackets === "owner : " && cmdWords.typed === "bad:\"blah\"|person:sam / date:\"fri\"" && /IWP: installation work package\|CWP: construction work package/.test(cmdWords.term) && cmdWords.cwp && cmdWords.listeners && cmdWords.source && cmdWords.why && cmdWords.help,
     `the command line's words come from the records: rfi-002 du completes to due (${cmdWords.fields}); a value is checked against its field's type as it's typed (${cmdWords.typed}); CWP shows its full form and any of its names finds the same records; listeners, source and why answer ${JSON.stringify(words)}`);
+  // the record syntax, a library (cells.js): a quoted word is the record, part or model it names; a field after it reads,
+  // typed; a field, a value and ! proposes, and nothing changes until it's applied; values carry their type
+  const recs = await page.evaluate(async () => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
+    const W = "../workspace/", C = await import(W + "command.js"), X = await import(W + "complete.js"), c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import("../engine/trust.js"), Cells = await import(W + "cells.js"), SR = await import(W + "sop-run.js"), out = {};
+    const scope0 = c.ctx.project; T.setMe("Suite runner"); c.setScope("ALL", "#/home"); const a = c.db.actions.find(x => x.id === "action-05"), due0 = a.due; a.due = "2027-04-30";
+    const n0 = T.log.length, w = await C.run("'action-05 due tomorrow!"), k = w.cards[0];
+    out.proposed = w.cards.length === 1 && k.fields.due === "2027-04-20" && a.due === "2027-04-30" && AI.queue.some(q => q.id === k.id && q.state === "waiting");
+    const res = await AI.apply(AI.queue.find(q => q.id === k.id)); out.applied = res.ok && a.due === "2027-04-20" && T.log.length > n0 && /action-05/.test(T.log[T.log.length - 1].what);
+    const r = await C.run("'action-05 due"); out.read = r.cards.length === 0 && r.text === "20APR2027";
+    const dry = async l => { const x = await C.run(l, { dry: true }); return x.cards.length === 1 ? JSON.stringify(x.cards[0].fields) : x.errors.join() || x.text; };
+    out.verbs = [await dry("'rfi-007 answer \"Use the 1070 guard\"!"), await dry("'activity-stair move +2wd!"), await dry("'action-03 close!"), await dry("'action-05 owner @sam!"), await dry('action-05 set [due : "fri"]')].join(" ");
+    const text = async l => (await C.run(l)).text;
+    out.wd = await text("fri + 3wd"); out.units = await text("180mm = 0.18m"); out.sam = (Cells.valueOf("@sam") || {}).name; out.alias = ((await C.run("'cwp-2.1")).blocks[0] || {}).record; out.mm = await text("'stair rise in mm");
+    const at = t => ((X.complete(t, t.length, C.K) || { items: [] }).items).map(i => i.label);
+    out.done = await until(() => at("'stair ").includes("rise"));
+    out.completes = [at("'rfi-007 ").includes("due") && at("'rfi-007 ").includes("answer"), at("'stair ").includes("rise") && at("'stair ").includes("requirements"), at("fri ").includes("weekday"), at("180mm ").includes("in")].join();
+    out.bad = X.spans("'rfi-007 due 40kN!", C.K).filter(s => s.type === "bad").map(s => s.hint).join();
+    const chk = await SR.runChecks([{ code: "late : 'action-05 due < fri\nok : 180mm = 0.18m\nsays : 'action-05 owner" }]); out.procedure = [chk[0].ok, chk[0].said, chk[0].values.late].join("|");
+    out.card = AI.cardHtml({ id: "p", kind: "update", target: { id: "action-05", app: "actions" }, fields: { due: "2027-04-22" }, before: { due: "2027-04-20" }, by: { label: "a test" } }).includes("'action-05 due 22APR2027!");
+    a.due = due0; for (const q of AI.waiting()) if (q.command) q.state = "dropped"; c.persist(); c.setScope(scope0, "#/home"); localStorage.setItem("taskiap.store.clear", "1"); return out; });
+  ok(recs.proposed && recs.applied && recs.read && recs.verbs === '{"answer":"Use the 1070 guard","status":"Answered"} {"start":"2027-04-27","finish":"2027-05-03"} {"status":"Done"} {"owner":"Sam Okoro"} {"due":"2027-04-23"}'
+    && recs.wd === "28APR2027" && recs.units === "true" && recs.sam === "Sam Okoro" && recs.alias === "construction-work-package-02.1" && recs.mm === "197.62mm" && recs.completes === "true,true,true,true" && /40kN/.test(recs.bad) && recs.procedure === "true|@sam|true" && recs.card,
+    `the record syntax: 'action-05 due tomorrow! proposes 20APR2027 and changes nothing until applied, then TRACE has it; 'action-05 due reads; the verbs propose (${recs.verbs}); fri + 3wd is ${recs.wd}; 180mm = 0.18m; @sam, 'cwp-2.1 and 'stair rise in mm (${recs.mm}) resolve; completion after a record, a part, a date and a quantity; 40kN for a date is flagged; a procedure reads it (${recs.procedure}) ${JSON.stringify(recs)}`);
   // what a day of delay costs is worked out when nobody has given it: a project with no figure (here, the site offices
   // with theirs taken away) gets its time-related share of the budget over its working days, with the rule as its basis;
   // saving the form unchanged keeps it worked out; a figure typed in wins
