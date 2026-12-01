@@ -290,7 +290,7 @@ const stamp = iso => { const d = new Date(iso); return isNaN(d) ? "" : fdate(d.t
 export function cardHtml(k) {
   const def = KINDS[k.kind] || {}, open = def.open ? def.open(k) : null;
   return `<div class="cl-card${k.state === "applied" ? " done" : ""}" data-card="${esc(k.id)}"><p><b>${esc(k.title || k.kind)}</b> <small class="mut">${esc(k.id)} · proposed by ${esc(k.by.label)}${k.at ? ` · ${stamp(k.at)}` : ""}</small></p>
-    ${def.preview ? `<div class="ai-preview">${def.preview(k)}</div>` : ""}
+    ${def.preview ? `<div class="ai-preview">${def.preview(k)}</div>` : ""}${(k.kind === "update" || k.kind === "add") && k.state !== "applied" && k.state !== "dropped" ? `<div class="ai-whatif" data-whatif="${esc(k.id)}"></div>` : ""}
     ${Object.keys(k.fields || {}).length ? `<table class="cl-diff"><tbody>${Object.entries(k.fields).map(([f, v]) => `<tr><th>${esc(f)}</th>${k.before && f in k.before ? `<td class="was">${fmt(k.before[f])}</td><td>→</td>` : ""}<td class="now">${fmt(v)}</td></tr>`).join("")}</tbody></table>` : ""}
     ${k.why ? `<p class="small mut">${esc(k.why)}</p>` : ""}${k.problems && k.problems.length ? `<p class="small warnline">${k.problems.map(esc).join("; ")}</p>` : ""}${k.error && k.state !== "applied" ? `<p class="small warnline">${esc(k.error)}</p>` : ""}${k.result && k.state === "applied" ? `<p class="small">${esc(k.result)}</p>` : ""}
     <p class="row">${k.state === "applied" ? `<span class="pill good">Applied by ${esc(k.appliedBy)} · ${stamp(k.appliedAt)}${k.trace ? ` · TRACE ${k.trace}` : ""}</span>${open ? ` <a href="${esc(open)}">Open it</a>` : ""}${def.undo ? ` <button class="linkish" data-undo-card="${esc(k.id)}">Undo</button>` : ""}`

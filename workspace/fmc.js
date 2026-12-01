@@ -94,11 +94,12 @@ export function compile(input) {
 // one activity's drawn length in a run: the dice for it alone (what the tests check stays put)
 export const lengthDraw = (C, k, r) => tri(C.A[k], C.M[k], C.B[k], u(C.seed, C.atom[k], r, SLOT.length));
 export const BINS = 64;   // float, in working days, 0 to 63 (more counts as 63)
+export const SLIP0 = 16;  // an activity's finish against its plan, in working days: -16 to +47 in the same 64 bins
 
 // ---------------------------------------------------------------- runs from..to-1
 export function runRange(C, from, to) {
   const { n, A, M, B, S0, F0, pct, mask, linkFrom, LQ, LK, succFrom, SQ, SK, atom, seed, rAtom, rChance, rDays, rCost, rOn, wT, w0, doy } = C;
-  const N = to - from, finish = new Float64Array(N), cost = new Float64Array(N), crit = new Uint32Array(n), hist = new Uint32Array(n * BINS), G = C.GW.length, gfree = C.trackGates ? new Float64Array(N * G).fill(Infinity) : null;
+  const N = to - from, finish = new Float64Array(N), cost = new Float64Array(N), crit = new Uint32Array(n), hist = new Uint32Array(n * BINS), fin = new Uint32Array(n * BINS), G = C.GW.length, gfree = C.trackGates ? new Float64Array(N * G).fill(Infinity) : null;
   const st = new Float64Array(n), fi = new Float64Array(n), add = new Float64Array(n), ls = new Float64Array(n), lf = new Float64Array(n), fired = new Uint8Array(rAtom.length);
   const Y = C.weather ? weatherYears() : null;
   for (let r = from; r < to; r++) {
@@ -126,21 +127,21 @@ export function runRange(C, from, to) {
       const d = fi[k] - st[k]; let L = end;
       for (let x = succFrom[k], e = succFrom[k + 1]; x < e; x++) { const s = SQ[x], v = SK[x] === 1 ? ls[s] + d : ls[s] - 1; if (v < L) L = v; }
       lf[k] = L; ls[k] = L - d;
-      if (pct[k] < 100) { const fl = L - fi[k]; if (fl <= 0) crit[k]++; hist[k * BINS + Math.max(0, Math.min(BINS - 1, Math.round(fl)))]++; }
+      if (pct[k] < 100) { const fl = L - fi[k]; if (fl <= 0) crit[k]++; hist[k * BINS + Math.max(0, Math.min(BINS - 1, Math.round(fl)))]++; fin[k * BINS + Math.max(0, Math.min(BINS - 1, fi[k] - F0[k] + SLIP0))]++; }
     }
     cost[r - from] = c + C.perDay * (end - C.planned);
     // each gate's float in this run: how many working days later it could clear without moving the end
     if (gfree) for (let k = 0; k < n; k++) if (pct[k] === 0) for (let x = C.gateFrom[k], e = C.gateFrom[k + 1]; x < e; x++) { const g = C.GI[x], f = ls[k] - (C.GW[g] + 1), at = (r - from) * G + g; if (f < gfree[at]) gfree[at] = Math.max(0, f); }
   }
-  return { from, to, finish, cost, crit, hist, gfree };
+  return { from, to, finish, cost, crit, hist, fin, gfree };
 }
 
 // ---------------------------------------------------------------- putting runs together, and what they say
 // parts: runRange results covering 0..N-1 (any split, any order)
 export function merge(C, parts) {
-  const N = parts.reduce((t, p) => t + (p.to - p.from), 0), finish = new Float64Array(N), cost = new Float64Array(N), crit = new Uint32Array(C.n), hist = new Uint32Array(C.n * BINS);
-  for (const p of parts) { finish.set(p.finish, p.from); cost.set(p.cost, p.from); for (let k = 0; k < C.n; k++) crit[k] += p.crit[k]; for (let x = 0; x < hist.length; x++) hist[x] += p.hist[x]; }
-  return { N, finish, cost, crit, hist };
+  const N = parts.reduce((t, p) => t + (p.to - p.from), 0), finish = new Float64Array(N), cost = new Float64Array(N), crit = new Uint32Array(C.n), hist = new Uint32Array(C.n * BINS), fin = new Uint32Array(C.n * BINS);
+  for (const p of parts) { finish.set(p.finish, p.from); cost.set(p.cost, p.from); for (let k = 0; k < C.n; k++) crit[k] += p.crit[k]; for (let x = 0; x < hist.length; x++) { hist[x] += p.hist[x]; if (p.fin) fin[x] += p.fin[x]; } }
+  return { N, finish, cost, crit, hist, fin };
 }
 const Q = [0.1, 0.5, 0.8, 0.9];
 // a quantile and how sure of it these many runs are: the 95% interval of the order statistic, as plus or minus
@@ -154,7 +155,8 @@ export function summarize(C, m) {
   const atoms = {};
   for (let k = 0; k < C.n; k++) { if (C.pct[k] >= 100) continue; const h = m.hist.subarray(k * BINS, (k + 1) * BINS), tot = h.reduce((t, x) => t + x, 0); if (!tot) continue;
     const fq = q => { let acc = 0; for (let b = 0; b < BINS; b++) { acc += h[b]; if (acc >= q * tot) return b; } return BINS - 1; };
-    atoms[C.ids[k]] = { critical: Math.round(m.crit[k] / m.N * 1000) / 1000, float10: fq(0.1), float50: fq(0.5), float90: fq(0.9) }; }
+    const fh = m.fin.subarray(k * BINS, (k + 1) * BINS), fqq = q => { let acc = 0; for (let b = 0; b < BINS; b++) { acc += fh[b]; if (acc >= q * tot) return b; } return BINS - 1; }, at = b => isoOf(dayOfWd(C.F0[k] + b - SLIP0));
+    atoms[C.ids[k]] = { critical: Math.round(m.crit[k] / m.N * 1000) / 1000, float10: fq(0.1), float50: fq(0.5), float90: fq(0.9), finish50: at(fqq(0.5)), finish80: at(fqq(0.8)), slip50: fqq(0.5) - SLIP0, slip80: fqq(0.8) - SLIP0, beyond: fqq(0.8) === BINS - 1 }; }
   return { runs: m.N, finish: f, cost: c, atoms, onTime: Math.round(sf.filter(x => x <= C.planned).length / m.N * 1000) / 1000, planned: isoOf(dayOfWd(C.planned)) };
 }
 // enough runs: the P80 finish known to within a working day either way, and its cost to within half a per cent

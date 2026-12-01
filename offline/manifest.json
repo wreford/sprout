@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T13:21:29.536Z",
+ "built": "2026-12-01T13:27:23.190Z",
  "bundleHash": "ec7cf4baa014b253",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -969,7 +969,7 @@
   },
   {
    "path": "workspace/ai.js",
-   "size": 41195
+   "size": 41355
   },
   {
    "path": "workspace/apps.js",
@@ -1013,7 +1013,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 59312
+   "size": 59555
   },
   {
    "path": "workspace/data.js",
@@ -1021,19 +1021,19 @@
   },
   {
    "path": "workspace/fmc-pool.js",
-   "size": 4236
+   "size": 4327
   },
   {
    "path": "workspace/fmc-view.js",
-   "size": 6912
+   "size": 14353
   },
   {
    "path": "workspace/fmc.js",
-   "size": 19205
+   "size": 19868
   },
   {
    "path": "workspace/forecast.js",
-   "size": 18499
+   "size": 21042
   },
   {
    "path": "workspace/importers.js",
@@ -1073,7 +1073,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 19218
+   "size": 20276
   },
   {
    "path": "workspace/oauth.html",
@@ -1097,7 +1097,7 @@
   },
   {
    "path": "workspace/schedule.js",
-   "size": 20614
+   "size": 21555
   },
   {
    "path": "workspace/scope.jpg",
@@ -1140,8 +1140,12 @@
    "size": 36927
   },
   {
+   "path": "workspace/whatif.js",
+   "size": 4374
+  },
+  {
    "path": "workspace/ws.css",
-   "size": 62474
+   "size": 63572
   },
   {
    "path": "workspace/xtrud-bridge.js",

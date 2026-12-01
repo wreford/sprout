@@ -831,6 +831,19 @@
     });
   }
 
+  /* ---------- CORE's forecast for an activity (FMC), read from this device's CORE, if it has one ---------- */
+  function forecastNote(name) {
+    var saved = lsGet('taskiap.workspace.v1', null), db = saved && saved.db; if (!db || !db.activities || !db.forecasts) return '';
+    var want = String(name || '').trim().toLowerCase(), a = null;
+    db.activities.forEach(function (x) { if (!a && (x.id === want || String(x.name).toLowerCase() === want)) a = x; });
+    if (!a) db.activities.forEach(function (x) { if (!a && want.length > 3 && String(x.name).toLowerCase().indexOf(want) >= 0) a = x; });
+    if (!a) return ' CORE has no activity called that on this phone, so its forecast can\'t say what this record does.';
+    var c = null; db.forecasts.forEach(function (f) { if (f.project === a.project) c = f; });
+    var at = c && c.atoms && c.atoms[a.id]; if (!at) return '';
+    var M = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'], fd = function (s) { var p = String(s).split('-'); return p[2] + M[+p[1] - 1] + p[0]; }, two = function (n) { return (n < 10 ? '0' : '') + n; },
+      stampOf = function (d) { return two(d.getDate()) + M[d.getMonth()] + d.getFullYear() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()); };
+    return ' CORE\'s forecast (FMC) had ' + a.name + ' finishing by ' + fd(at.finish80) + ' at P80, as of ' + stampOf(new Date(c.asOf)) + '. CORE works it out again with this record when it next opens on this phone, and says what moved.';
+  }
   /* ---------- save to outbox ---------- */
   function saveCurrent() {
     return uniqueId().then(function () {
@@ -847,7 +860,7 @@
       }
       return obPut(item).then(function () {
         S.saved = true; S.savedId = r.id;
-        $('saved-note').textContent = S.status === 'not sent' ? 'Saved in the outbox on this phone. It stays there until it is sent.' : 'In the outbox, ' + S.status + '.';
+        $('saved-note').textContent = (S.status === 'not sent' ? 'Saved in the outbox on this phone. It stays there until it is sent.' : 'In the outbox, ' + S.status + '.') + (r.type === 'progress' ? forecastNote(r.fields.activity) : '');
         updateCount();
       });
     });

@@ -17,7 +17,7 @@ import { changesApp } from "./changes.js";
 import { waiting as aiWaiting, onChange as onAiChange } from "./ai.js";
 import { emit } from "./loop.js";
 import { mountHome, attentionCount, onChecks } from "./sop-engine.js";
-import { forecastApp, fill as fmcFill } from "./fmc-view.js";
+import { forecastApp, fill as fmcFill, mountReceipts, fillWhatIfs } from "./fmc-view.js";
 import { holdsKnown } from "./schedule.js";
 import { chaseApp } from "./chase.js";
 import * as FC from "./forecast.js";
@@ -121,6 +121,13 @@ onChecks(() => { FC.kick("what holds work, as the procedures say, changed"); nav
   else if (first && rid && !OWN_ROUTES.has(cur)) { const d = $("#drawer"); if (d && !d.hidden) drawer(rid); } });
 const HOLD_PAGES = new Set(["schedule", "wbs", "calendar", "board"]);
 FC.onChange(() => fmcFill($("#main")));   // every forecast line on the page follows its record
+mountReceipts();   // each change says what it did to the forecasts
+// a proposal's what-if, wherever proposals are shown (Changes waiting, a feature's ✳ Ask panel)
+new MutationObserver(() => { clearTimeout(fillWhatIfs.t); fillWhatIfs.t = setTimeout(() => fillWhatIfs(document), 120); }).observe(document.body, { childList: true, subtree: true });
+// the schedule's Gantt shows each activity's forecast finish: drawn again when a forecast settles (not mid-drag or mid-edit)
+let pressed = false, ganttT = null; addEventListener("pointerdown", () => { pressed = true; }, true); addEventListener("pointerup", () => { pressed = false; }, true);
+FC.onChange(pid => { const cur = location.hash.split("/")[1]; if (cur !== "schedule") return; const c = FC.cellOf(pid); if (!c || c.state !== "settled") return;
+  clearTimeout(ganttT); ganttT = setTimeout(() => { if (!pressed && !document.activeElement.matches("input, textarea, select") && !document.querySelector(".modal")) { const y = scrollY; route(); scrollTo(0, y); } }, 500); });
 // progress from PULSE on this device: taken in on opening and as it arrives
 const progress = () => { const r = takeProgress(); if (r.n) toast(`${r.n} progress record${r.n === 1 ? "" : "s"} from PULSE taken in`); if (r.missed && !progress.told) { progress.told = true; toast(`${r.missed} progress record${r.missed === 1 ? "" : "s"} from PULSE matched no activity`); } };
 progress(); addEventListener("storage", e => { if (e.key === "taskiap.progress.inbox" && e.newValue) progress(); });

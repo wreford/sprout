@@ -274,6 +274,19 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** With what holds work in a procedure (decision 31), switching off on a new revision would let one unapproved edit wipe every constraint out of the forecast and the schedule. Document control works the other way: the approved revision is the one in force. It also keeps decision 9's rule intact: nothing new runs without its owner's approval.
 
+## 33. Every change shows what it did to the forecast (01DEC2026)
+
+**Decided.** FMC answers wherever something is done in CORE:
+- **After a change**, a receipt: "working it out" at once, then, for each project whose forecast it touched, the P80 and P50 finish and the P80 cost against where they stood, what waiting on open items now costs a day if that moved, and a link to what moved it. A change that touches nothing a forecast rests on says so. Changes made close together share one receipt. It covers edits, drags on the board, calendar and Gantt, proposals applied, progress taken in from PULSE, procedures' actions and the delay-cost settings, because they all go through CORE's loop.
+- **Before a proposal is applied**, a what-if on its card: the change is made to the records for one synchronous moment, what holds work is worked out again by the procedures in force, the inputs are read and the change is taken back; FMC runs both with the same dice. It says when a proposal changes the inputs but not the result.
+- **In a record**: an activity's forecast finish (P50, P80) and how often it's on the longest chain; an open item's cost of not acting; a project's forecast.
+- **On the Gantt**: each activity's P50 to P80 finish, red where it's on the longest chain in most runs.
+- **In PULSE**, after a progress record: CORE's last forecast for that activity, read from the same device.
+
+**Alternatives.** A forecast page only (as before). Toasts with a single number.
+
+**Why.** The owner's direction: almost every action should show its results. GIGA ch. 2: "change one constraint, and every view changes with it". Showing the before and after beside the change is what makes a range worth having. Results are still read from the forecast records (decision 16); the what-if's numbers are worked out and shown, never written back.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

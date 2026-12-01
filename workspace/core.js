@@ -233,6 +233,8 @@ const stamp = () => ftime();
 const fieldsFor = x => FIELDS_OF[x.data] || (appById[x.app] || {}).fields || [];
 const isEmpty = v => v == null || v === "";
 // why a record exists, when a procedure made it: the chain from what started it, through each procedure step, to it
+// more about a record, from other parts of CORE (FMC's forecast for it, say): each a function (id, record) → html
+export const drawerExtras = [];
 export const whyHtml = r => Array.isArray(r.why) && r.why.length ? `<section class="whychain"><h4>Why this exists</h4><ol>${r.why.map(l => `<li>${l.sop ? `<a href="#/sops/${esc(l.sop)}">${esc(l.sop)}</a> rev ${esc(l.rev)}, step “${esc(l.step)}”` : esc(l.what)}${l.at ? ` <small class="mut">${esc(fstamp(l.at))}</small>` : ""}</li>`).join("")}<li><b>${esc(r.id)}</b></li></ol></section>` : "";
 export function drawer(id, focus) {
   if (!index.has(id)) { const c = db.components.find(k => k.name === id || k.part === id); if (c) id = c.id; }
@@ -252,7 +254,7 @@ export function drawer(id, focus) {
     <section><h3>Links to</h3>${out.length ? group(out, true) : `<p class="mut small">Nothing yet.</p>`}
       <form class="addlink"><input name="to" list="allids" placeholder="Link to… type an id or a word" aria-label="Link to another record" autocomplete="off"><button class="btn small">Link</button></form></section>
     ${back.length ? `<section><h3>Linked from</h3>${group(back)}</section>` : ""}
-    ${whyHtml(r)}${(r.log || []).length ? `<details class="hist"><summary>History <small>(${r.log.length})</small></summary>${r.log.slice().reverse().map(l => `<p class="small"><b>${esc(fstamp(l.at))}</b> ${esc(l.what)}</p>`).join("")}</details>` : ""}
+    ${drawerExtras.map(f => { try { return f(id, x) || ""; } catch (e) { return ""; } }).join("")}${whyHtml(r)}${(r.log || []).length ? `<details class="hist"><summary>History <small>(${r.log.length})</small></summary>${r.log.slice().reverse().map(l => `<p class="small"><b>${esc(fstamp(l.at))}</b> ${esc(l.what)}</p>`).join("")}</details>` : ""}
     <div class="dfoot"><a class="btn" href="#/${x.app}">All ${esc((app.name || "").toLowerCase())}</a><button class="btn quiet" data-dact="delete">Delete</button></div>
     <datalist id="allids">${[...index.values()].filter(v => v.r.id !== id).map(v => `<option value="${esc(v.r.id)}">${esc(titleOf(v.r)).slice(0, 70)}</option>`).join("")}</datalist>`;
   d.hidden = false; document.body.classList.add("drawer-open");

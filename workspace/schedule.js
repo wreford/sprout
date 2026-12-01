@@ -14,7 +14,11 @@ export const status = a => a.pct >= 100 ? "Done" : a.pct > 0 ? "In progress" : d
 // what holds work is the law, not the engine: the open records the procedures' checks name as holding work (their
 // `holds`, kept current on the procedure: procedure-07, "Log every constraint", as seeded). CORE only finds which
 // activities each one bears on. Before any check has answered, nothing is said to hold work, and holdsKnown() says so.
-const holdsOf = () => { let known = false; const ids = new Set(); for (const r of db.sops || []) for (const x of Object.values(r.auto || {})) if (x && x.always && Array.isArray(x.holds)) { known = true; for (const id of x.holds) ids.add(id); } return { known, ids }; };
+let holdsOverride = null;   // a what-if (whatif.js): what holds work if a proposal were applied, for one synchronous calculation
+export const setHoldsOverride = ids => { holdsOverride = ids ? new Set(ids) : null; };
+// FMC's forecast for an activity, for the Gantt (set by fmc-view.js, which reads the forecast records)
+let fmcAtom = () => null; export const setFmcAtom = f => { fmcAtom = f; };
+const holdsOf = () => { if (holdsOverride) return { known: true, ids: holdsOverride }; let known = false; const ids = new Set(); for (const r of db.sops || []) for (const x of Object.values(r.auto || {})) if (x && x.always && Array.isArray(x.holds)) { known = true; for (const id of x.holds) ids.add(id); } return { known, ids }; };
 export const holdsKnown = () => holdsOf().known;
 const WHAT = { rfis: "an answer", submittals: "approval", permits: "a permit", inventory: "materials", packages: "design", requirements: "a requirement not met", issues: "an issue", commitments: "a contract", actions: "an action", assumptions: "an assumption to check", wbs: "a constrained work package" };
 
@@ -118,7 +122,8 @@ export function gantt(acts, { from, to, mini = false, zoom } = {}) {
         ${rows.map((r, i) => { if (r.head) return `<div class="gband" style="top:${i * RH}px;height:${RH}px"></div>`; const a = r.a, s = dayOf(a.start), f = dayOf(a.finish), bs = dayOf(a.bstart || a.start), bf = dayOf(a.bfinish || a.finish), sl = slip(a), held = a.pct < 100 && waitingOn(a.id).length, top = i * RH;
           const cls = `${a.critical ? " crit" : ""}${a.pct >= 100 ? " done" : ""}${a.pct < 100 && (f < today || (a.pct === 0 && s < today)) ? " late" : ""}${held ? " held" : ""}`;
           const tip = `${a.name}: ${dshort(a.start)} to ${dshort(a.finish)}${a.pct ? `, ${a.pct}% done` : ""}${a.critical ? ", critical" : `, ${a.float || 0} days of float`}${sl ? `, ${sl > 0 ? sl + " days later than" : -sl + " days ahead of"} the baseline` : ""}${held ? `; waiting on ${waitingOn(a.id).join(", ")}` : ""}`;
-          return (!mini && (bs !== s || bf !== f) ? `<i class="gbase" style="left:${x(bs)};width:${w(bs, bf)};top:${top + RH - 7}px" title="Baseline: ${dshort(a.bstart)} to ${dshort(a.bfinish)}"></i>` : "") +
+          const fa = !mini && a.pct < 100 ? fmcAtom(a) : null, f5 = fa ? dayOf(fa.finish50) : 0, f8 = fa ? dayOf(fa.finish80) : 0;
+          return (fa ? `<i class="gfmc${fa.critical >= 0.5 ? " hot" : ""}" style="left:${x(f5 + 1)};width:${f8 > f5 ? w(f5 + 1, f8) : "2px"};top:${top + RH / 2 - 2}px" title="Forecast (FMC): finishes by ${dshort(fa.finish50)} at P50, by ${dshort(fa.finish80)} at P80${fa.beyond ? " or later" : ""}; critical in ${Math.round(fa.critical * 100)}% of runs"></i>` : "") + (!mini && (bs !== s || bf !== f) ? `<i class="gbase" style="left:${x(bs)};width:${w(bs, bf)};top:${top + RH - 7}px" title="Baseline: ${dshort(a.bstart)} to ${dshort(a.bfinish)}"></i>` : "") +
             (isMilestone(a) ? `<a class="gms${cls}" draggable="false" href="#/schedule/${encodeURIComponent(a.id)}" data-bar="${esc(a.id)}" style="left:${x(s)};top:${top + RH / 2 - 7}px" title="${esc(tip)}"></a>` :
             `<a class="gbar${cls}" draggable="false" href="#/schedule/${encodeURIComponent(a.id)}" data-bar="${esc(a.id)}" style="left:${x(s)};width:${w(s, f)};top:${top + (mini ? 5 : 7)}px;height:${RH - (mini ? 10 : 16)}px" title="${esc(tip)}"><i style="width:${Math.min(100, a.pct || 0)}%"></i>${mini ? "" : `<span>${esc(a.name)}</span>`}</a>`) +
             (!mini && sl > 0 ? `<small class="gslip" style="left:${isMilestone(a) ? X(s) + 12 : X(f + 1) + 4}px;top:${top + 8}px">+${sl}d</small>` : ""); }).join("")}</div></div></div></div>`;

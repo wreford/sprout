@@ -1768,6 +1768,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100); return out; });
   ok(own.first === "requirement-101,requirement-201,requirement-203,requirement-301" && own.from === "procedure-16" && own.badge === 3 && own.done && own.badge2 === 2 && own.inForce === 2 && own.newLaw === 1 && own.rfiHolds && own.gate && own.stillHolds && own.dropped,
     `CORE's own checks in procedures: Home leads with ${own.first}; late actions per ${own.from} (menu ${own.badge}, ${own.badge2} once one is done); a new revision waits with the last approved in force (${own.inForce}), approved it takes over (${own.newLaw}); what holds work is procedure-07's: an RFI holds the tower's work and gates FMC, until an approved revision says otherwise`);
+  // FMC wherever something is done: a change gets a receipt (working it out, then what it did to the forecast); a change
+  // that touches nothing a forecast rests on says so; an activity's drawer gives its forecast finish and criticality,
+  // an open item's what waiting on it costs; the Gantt marks each activity's P50 to P80; a proposal says what it would
+  // do before it's applied
+  const fx = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.ai.queue");
+    const W = "../workspace/", c = await import(W + "core.js"), FC = await import(W + "forecast.js"), AI = await import(W + "ai.js"), out = {};
+    c.ctx.project = "riverside-tower-site-offices"; for (let i = 0; i < 150 && !(FC.cellOf("riverside-tower-site-offices") || {}).waiting; i++) await sl(100); await FC.idle(60000);
+    location.hash = "#/schedule/activity-stair"; await sl(600); out.drawer = /Finishes by \d\d[A-Z]{3}\d{4} at P50/.test((document.querySelector("#drawer .fmcbox") || {}).innerText || ""); out.marks = document.querySelectorAll(".gantt2 .gfmc").length;
+    c.update("activity-stair", "slowest", 14, "suite"); await sl(120); out.working = /working out/.test((document.querySelector(".fmcreceipt") || {}).innerText || "");
+    await FC.idle(60000); await sl(200); out.after = ((document.querySelector(".fmcreceipt") || {}).innerText || "").replace(/\s+/g, " ");
+    c.update(c.db.contacts[0].id, "phone", "555-0100", "suite"); await sl(900); out.none = /no change/.test((document.querySelector(".fmcreceipt") || {}).innerText || "");
+    location.hash = "#/rfi/rfi-002"; await sl(400); out.rfi = /Cost of not acting \(FMC\)/.test((document.querySelector("#drawer .fmcbox") || {}).innerText || "");
+    const r = AI.RECORD_TOOLS.find(t => t.name === "propose_update").run({ id: "activity-power", fields: { start: "2027-05-10", finish: "2027-05-28" }, why: "suite" }); AI.propose({ ...r.card, feature: "core" }, { by: "assistant", label: "a test model" });
+    location.hash = "#/proposals"; let wi = ""; for (let i = 0; i < 80 && !/If applied/.test(wi); i++) { await sl(150); wi = ((document.querySelector(".ai-whatif") || {}).innerText || "").replace(/\s+/g, " "); } out.whatif = wi;
+    localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.ai.queue"); location.hash = "#/home"; await sl(100); return out; });
+  ok(fx.drawer && fx.marks >= 5 && fx.working && /P80 \d\d[A-Z]{3}\d{4}.*\+2 working days/.test(fx.after) && fx.none && fx.rfi && /If applied.*P80 .*→ .*\+\d+ working days/.test(fx.whatif),
+    `FMC wherever something is done: the stair's drawer gives its forecast; ${fx.marks} P50-to-P80 marks on the Gantt; a change's receipt says working, then "${fx.after.slice(0, 120)}"; a contact's phone: no change; rfi-002 says what waiting costs; a proposal, before it's applied: "${fx.whatif.slice(0, 140)}"`);
   // CORE reaching Xtrůd (what Ask Claude uses): a named number in the site offices changed through the bridge rebuilds
   // the model and says which requirement moved; undone, the draft is back as it was
   const bridge = await page.evaluate(async () => { const XB = await import("../workspace/xtrud-bridge.js"), last = localStorage.getItem("pide.lastDoc");

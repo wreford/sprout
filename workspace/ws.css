@@ -360,3 +360,10 @@ table.reg tr.on td{background:var(--openbg)}
 .chaseset{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:6px 12px}.chaseset form{display:grid;gap:8px;margin:8px 0}
 .chasepart{border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:end}.chasepart label{display:grid;gap:2px;font-size:13px}.chasepart input[type=number]{width:7.5em}.chasepart .wide{flex:1 1 220px}.chasepart .wide input{width:100%}
 .chaserow{min-width:0;overflow-wrap:anywhere}.chaserow .chip{max-width:100%;white-space:normal}.chaselist{min-width:0}
+/* FMC wherever something is done: the receipt, a record's forecast, the Gantt's P50 to P80, a proposal's what-if */
+.fmcreceipt{position:fixed;left:16px;bottom:16px;z-index:60;max-width:min(520px,calc(100vw - 32px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--hv);border-radius:12px;padding:10px 34px 10px 14px;box-shadow:0 8px 28px #0003;font-size:14.5px}
+.fmcreceipt p{margin:2px 0}.fmcreceipt .fmcr{margin:6px 0 0}.fmcreceipt .fmcx{position:absolute;right:8px;top:6px;font-size:18px;text-decoration:none}
+.fmcbox{border:1px solid var(--line);border-left:4px solid var(--hv);border-radius:10px;padding:8px 12px;margin:10px 0}.fmcbox h4{margin:0 0 4px}.fmcbox p{margin:2px 0}
+.gfmc{position:absolute;height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--hv) 0 4px,transparent 4px 7px);opacity:.85;pointer-events:auto}.gfmc.hot{background:repeating-linear-gradient(90deg,var(--bad) 0 4px,transparent 4px 7px)}
+.ai-whatif{margin:4px 0}
+@media (max-width:600px){.fmcreceipt{left:8px;right:8px;bottom:8px;max-width:none}}

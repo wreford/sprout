@@ -71,6 +71,7 @@ on(ev => {
   if (!/^(added|changed|deleted)$/.test(ev.type) || ev.app === "forecast") return;
   const cause = { at: ev.at || new Date().toISOString(), what: ev.what || `${ev.id} ${ev.type}${ev.fields ? ` (${ev.fields.join(", ")})` : ""}`, by: ev.by || "", trace: ev.trace || null };
   const pid = ev.project || projectOf(ev.id);
+  receiptOpen(cause);
   for (const p of pid && db.projects.some(x => x.id === pid) ? [pid] : projects()) {
     (pending.get(p) || pending.set(p, []).get(p)).push(cause);
     // what it rests on changed: say so at once, before the runs start (the answer on screen is no longer current)
@@ -85,13 +86,17 @@ let gen = 0, timer = null;
 export function kick(why) { clearTimeout(timer); timer = setTimeout(() => { timer = null; check(why); }, settings.debounce); }
 // which projects' inputs changed since their forecast: those start again; a change that touched nothing they rest on is dropped
 function check(why) {
+  try { checkAll(why); } finally { receiptChecked(); }
+}
+function checkAll(why) {
   for (const pid of projects()) {
     const input = inputFor(pid), fp = fingerprint(input), cell = cellOf(pid), job = jobs.get(pid), causes = pending.get(pid) || []; pending.delete(pid);
-    if (job && job.fp === fp) { job.causes.push(...causes); continue; }                       // already working on exactly this
+    if (job && job.fp === fp) { job.causes.push(...causes); if (causes.length) receiptWaitFor(pid); continue; }                       // already working on exactly this
     if (!job && cell && cell.fp === fp && cell.state === "settled") continue;                   // nothing it rests on changed
     const carried = job ? job.causes : []; if (job) { P.drop(job.key); }                        // a newer change: the run in progress is moot
     const g = ++gen, all = [...carried, ...causes];
     if (!all.length) all.push({ at: new Date().toISOString(), what: why || (cell ? "the inputs differ from the last forecast" : "the first forecast"), by: "", trace: null });
+    receiptWaitFor(pid);
     jobs.set(pid, { gen: g, fp, key: `${pid}:${g}`, causes: all });
     markUpdating(pid);
     run(pid, input, fp, g).catch(e => { if (!e.cancelled) console.error("FMC", pid, e); });
@@ -117,7 +122,7 @@ async function run(pid, input, fp, g) {
     parts.push(...got); N = upto;
     const s = F.summarize(C, F.merge(C, parts)), done = F.settledEnough(s) || N >= settings.target;
     publish(pid, s, C, fp, done);
-    if (done) { await priceWaiting(pid, C, input, fp, s, live); if (live()) jobs.delete(pid); break; }
+    if (done) { await priceWaiting(pid, C, input, fp, s, live); if (live()) { jobs.delete(pid); receiptDone(pid); } break; }
     step = N;   // double the runs each round
   }
 }
@@ -140,6 +145,26 @@ function publish(pid, s, C, fp, done) {
   } else if (s.runs === settings.first) persist();
   notify(pid);
 }
+// ---------------------------------------------------------------- receipts: what a change did to the forecasts
+// Every change (made here, applied from a proposal, taken in from PULSE, made by a procedure) gets a receipt: at once,
+// "working it out"; then, project by project as each forecast settles, what it did: the P80 and P50 finish, the cost,
+// and what waiting on open items costs a day, each against where it stood before. A change that touches nothing a
+// forecast rests on says so. Changes that come within a moment of each other share one receipt.
+const rListeners = new Set(); export const onReceipt = f => { rListeners.add(f); return () => rListeners.delete(f); };
+let receipt = null, rid = 0;
+const rNotify = () => { for (const f of [...rListeners]) { try { f(receipt); } catch (e) {} } };
+const waitSum = w => w ? w.items.filter(i => i.status === "costing").reduce((t, i) => ({ p50: t.p50 + i.perDay.p50, p80: t.p80 + i.perDay.p80 }), { p50: 0, p80: 0 }) : null;
+const snap = c => c && c.settled ? { p50: c.settled.finish.p50, p80: c.settled.finish.p80, p50wd: c.settled.finish.p50wd, p80wd: c.settled.finish.p80wd, cost50: c.settled.cost.p50, cost80: c.settled.cost.p80, band: c.settled.finish.p80band, waiting: waitSum(c.waiting), parts: c.waiting ? partsLabel(c.waiting) : "" } : null;
+function receiptOpen(cause) {
+  if (!receipt || receipt.state === "done") receipt = { id: ++rid, at: Date.now(), causes: [], waiting: new Set(), before: new Map(), results: new Map(), state: "working", checked: false };
+  receipt.causes.push(cause); receipt.checked = false; rNotify();
+}
+function receiptWaitFor(pid) { if (!receipt || receipt.state === "done") return; if (!receipt.before.has(pid)) receipt.before.set(pid, snap(cellOf(pid))); receipt.waiting.add(pid); }
+function receiptChecked() { if (!receipt || receipt.checked) return; receipt.checked = true; if (!receipt.waiting.size) finishReceipt(); else rNotify(); }
+function receiptDone(pid) { if (!receipt || !receipt.waiting.has(pid)) return; receipt.waiting.delete(pid); receipt.results.set(pid, { before: receipt.before.get(pid), after: snap(cellOf(pid)) }); if (!receipt.waiting.size && receipt.checked) finishReceipt(); else rNotify(); }
+function finishReceipt() { receipt.state = "done"; receipt.doneAt = Date.now(); rNotify(); }
+export const currentReceipt = () => receipt;
+
 // ---------------------------------------------------------------- the cost of not acting
 // For each open item holding the project's work: with the same dice, the forecast with it cleared on its expected day
 // against cleared a week later (the horizon), so the finish's move is the item's doing alone; that move per day of

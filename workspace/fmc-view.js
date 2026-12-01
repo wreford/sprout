@@ -46,3 +46,65 @@ export function forecastApp(host, header, open) {
   let t = null; const off = FC.onChange(() => { if (!host.isConnected || !host.querySelector(".fmccard, [data-target]")) return off(); clearTimeout(t); t = setTimeout(draw, 120); });
   host.onchange = e => { if (e.target.matches("[data-target]")) FC.setTarget(e.target.value); };
 }
+
+// ---------------------------------------------------------------- FMC wherever something is done
+import { drawerExtras, index, titleOf as tOf } from "./core.js";
+import { setFmcAtom } from "./schedule.js";
+import * as AI from "./ai.js";
+
+const dd = n => n === 0 ? "no change" : `${n > 0 ? "+" : "−"}${Math.abs(n)} working day${Math.abs(n) === 1 ? "" : "s"}`;
+const dm = n => Math.abs(n) < 50 ? "no change" : `${n > 0 ? "+" : "−"}${FC.money(Math.abs(n))}`;
+const pname = pid => esc((db.projects.find(p => p.id === pid) || { title: pid }).title);
+
+// the Gantt: each activity's P50 to P80 finish
+setFmcAtom(a => { const c = FC.cellOf(a.project); return c && c.atoms ? c.atoms[a.id] || null : null; });
+
+// a record's drawer: what the forecast says about it
+const waitingItem = id => { for (const c of db.forecasts || []) { const it = c.waiting && c.waiting.items.find(x => x.id === id); if (it) return { c, it, w: c.waiting }; } return null; };
+drawerExtras.push((id, x) => {
+  const r = x.r;
+  if (x.data === "activities") { if (r.pct >= 100) return ""; const c = FC.cellOf(r.project), a = c && c.atoms && c.atoms[id];
+    if (!a) return `<section class="fmcbox"><h4>Forecast (FMC)</h4><p class="small mut">Working it out…</p></section>`;
+    return `<section class="fmcbox"><h4>Forecast (FMC) <small class="mut">${esc(FC.asOf(c))}</small></h4><p class="small">Finishes by <b>${FC.fd(a.finish50)}</b> at P50 and <b>${FC.fd(a.finish80)}</b>${a.beyond ? " or later" : ""} at P80 (planned ${FC.fd(r.finish)}). On the longest chain in <b>${Math.round(a.critical * 100)}%</b> of runs; float ${a.float10} · ${a.float50} · ${a.float90} working days (P10 · P50 · P90).</p><p class="small"><a href="#/forecast/${esc(c.id)}">The project's forecast</a></p></section>`; }
+  if (x.data === "projects") return db.activities.some(a => a.project === id) ? `<section class="fmcbox"><h4>Forecast (FMC)</h4><p class="small">${line(id)}</p></section>` : "";
+  const f = waitingItem(id); if (!f) return "";
+  const { it, w, c } = f, parts = `<small class="mut">(${esc(FC.partsLabel(w))})</small>`;
+  const said = it.status === "costing" ? `Waiting on it costs about <b>${FC.dollarRange(it.perDay)} a day</b> ${parts}${it.soFar ? `; it has cost about ${FC.dollarRange(it.soFar)} since ${FC.fd(it.soFar.since)}` : ""}.${it.verdict === "chase" ? " Worth chasing today." : it.reason ? ` ${esc(it.reason)}.` : ""}`
+    : it.status === "free" ? `Costs nothing until <b>${FC.fd(it.freeUntil)}</b>, then about ${FC.dollarRange(it.after)} a day ${parts}.` : it.status === "never" ? "Waiting on it doesn't move the finish." : esc(it.reason || "");
+  return `<section class="fmcbox"><h4>Cost of not acting (FMC) <small class="mut">${esc(FC.asOf(c))}</small></h4><p class="small">${said} <a href="#/chase">Why</a> · a forecast, not an invoice</p></section>`;
+});
+
+// a receipt for each change: working it out, then what it did
+let box = null, hideT = null, hover = false;
+function receiptHtml(r) {
+  const cause = r.causes.slice(-2).map(x => esc(x.what)).join("; ") + (r.causes.length > 2 ? ` and ${r.causes.length - 2} more` : "");
+  if (r.state === "working") return `<p><b>Forecast (FMC)</b> <span class="cl-dot"></span> working out what that does…</p><p class="small mut">${cause}</p>${[...r.waiting].map(p => { const c = FC.cellOf(p); return `<p class="small">${pname(p)}: ${c && c.state === "refining" ? `${c.runs.toLocaleString("en-CA")} runs so far` : "starting"}</p>`; }).join("")}`;
+  if (!r.results.size) return `<p><b>Forecast (FMC)</b>: no change.</p><p class="small mut">${cause}: nothing a forecast rests on moved.</p>`;
+  return `<p><b>Forecast (FMC)</b>, after: <span class="small mut">${cause}</span></p>${[...r.results].map(([p, { before: b, after: a }]) => !a ? "" : `<div class="fmcr"><b>${pname(p)}</b>
+    <p class="small">P80 <b>${FC.fd(a.p80)}</b>${FC.band(a.band)}: ${b ? dd(a.p80wd - b.p80wd) : "first forecast"} · P50 ${FC.fd(a.p50)}${b ? ` (${dd(a.p50wd - b.p50wd)})` : ""} · cost P80 ${FC.money(a.cost80)}${b ? ` (${dm(a.cost80 - b.cost80)})` : ""}${a.waiting && b && b.waiting && FC.dollarRange(a.waiting) !== FC.dollarRange(b.waiting) ? ` · waiting now costs ${FC.dollarRange(a.waiting)} a day (was ${FC.dollarRange(b.waiting)})` : ""} <a href="#/forecast/forecast-${esc(p)}">What moved it</a></p></div>`).join("")}`;
+}
+export function mountReceipts() {
+  if (box) return; box = document.createElement("aside"); box.className = "fmcreceipt"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); box.hidden = true; document.body.appendChild(box);
+  box.onmouseenter = () => { hover = true; clearTimeout(hideT); }; box.onmouseleave = () => { hover = false; schedule(4000); };
+  box.onclick = e => { if (e.target.closest("[data-x]")) { box.hidden = true; } };
+  const schedule = ms => { clearTimeout(hideT); hideT = setTimeout(() => { if (!hover) box.hidden = true; }, ms); };
+  FC.onReceipt(r => { if (!r) return; box.innerHTML = `<button type="button" class="linkish fmcx" data-x aria-label="Close">×</button>` + receiptHtml(r); box.hidden = false; clearTimeout(hideT); if (r.state === "done") schedule(r.results.size ? 14000 : 4000); });
+  FC.onChange(() => { const r = FC.currentReceipt(); if (r && r.state === "working" && !box.hidden) box.innerHTML = `<button type="button" class="linkish fmcx" data-x aria-label="Close">×</button>` + receiptHtml(r); });
+}
+
+// a proposal, before it's applied: what it would do to the forecasts (worked out once for each state of the forecasts)
+const wiCache = new Map();
+export function fillWhatIfs(root = document) {
+  for (const el of root.querySelectorAll("[data-whatif]:not([data-filled])")) {
+    const k = AI.queue.find(q => q.id === el.dataset.whatif); el.dataset.filled = "1"; if (!k) continue;
+    const key = k.id + "|" + (db.forecasts || []).map(c => c.fp).join(",");
+    const show = res => { el.innerHTML = !res || !res.projects ? `<p class="small mut">${esc((res && res.said) || "")}</p>` : !res.projects.length || res.projects.every(p => p.same)
+      ? `<p class="small mut">If applied: no change to any forecast (FMC).</p>`
+      : res.projects.every(p => p.same || (!p.days80 && !p.days50 && Math.abs(p.cost80) < 50)) ? `<p class="small mut">If applied: it changes what ${res.projects.length === 1 ? "the forecast rests" : "the forecasts rest"} on, but not the result (FMC, the same dice, 2,000 runs each).</p>`
+      : `<p class="small"><b>If applied</b> (FMC, the same dice, ${(2000).toLocaleString("en-CA")} runs each): ${res.projects.filter(p => !p.same && (p.days80 || p.days50 || Math.abs(p.cost80) >= 50)).map(p => `${pname(p.pid)}: P80 ${FC.fd(p.before.finish.p80)} → <b>${FC.fd(p.after.finish.p80)}</b> (${dd(p.days80)}), P50 ${dd(p.days50)}, cost P80 ${dm(p.cost80)}`).join("; ")}.</p>`; };
+    if (wiCache.has(key)) { show(wiCache.get(key)); continue; }
+    el.innerHTML = `<p class="small mut"><span class="cl-dot"></span> Working out what it would do to the forecast…</p>`;
+    import("./whatif.js").then(W => W.whatIf(k.kind === "update" ? { kind: "update", id: k.target.id, fields: k.fields } : { kind: "add", app: k.target.app, fields: k.fields, project: ctx.project === "ALL" ? "" : ctx.project }))
+      .then(res => { wiCache.set(key, res); if (el.isConnected) show(res); }).catch(e => { if (el.isConnected) el.innerHTML = `<p class="small mut">The what-if couldn't be worked out: ${esc(e.message || e)}</p>`; });
+  }
+}

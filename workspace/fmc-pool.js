@@ -20,8 +20,8 @@ function send(me, j) { me.job = j; let msg; if (j.task) { msg = { id: j.id, ...j
 // on the page, in slices of 250 runs, giving the page a turn between them
 async function onPage(C, from, to) { const parts = []; for (let a = from; a < to; a += 250) { parts.push(runRange(C, a, Math.min(to, a + 250))); await new Promise(r => setTimeout(r, 0)); }
   if (parts.length === 1) return parts[0];
-  const n = to - from, out = { from, to, finish: new Float64Array(n), cost: new Float64Array(n), crit: new Uint32Array(C.n), hist: new Uint32Array(parts[0].hist.length) };
-  for (const p of parts) { out.finish.set(p.finish, p.from - from); out.cost.set(p.cost, p.from - from); p.crit.forEach((v, k) => { out.crit[k] += v; }); p.hist.forEach((v, k) => { out.hist[k] += v; }); }
+  const n = to - from, out = { from, to, finish: new Float64Array(n), cost: new Float64Array(n), crit: new Uint32Array(C.n), hist: new Uint32Array(parts[0].hist.length), fin: new Uint32Array(parts[0].hist.length) };
+  for (const p of parts) { out.finish.set(p.finish, p.from - from); out.cost.set(p.cost, p.from - from); p.crit.forEach((v, k) => { out.crit[k] += v; }); p.hist.forEach((v, k) => { out.hist[k] += v; }); p.fin.forEach((v, k) => { out.fin[k] += v; }); }
   return out; }
 // one batch: runs from..to of the network C (key names the network: same key, same network)
 export function batch(C, key, from, to) {
