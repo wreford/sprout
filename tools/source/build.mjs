@@ -1,7 +1,7 @@
 // The source viewer's list (source/files.json): every file of the program as published, by part, with its size and
 // line count, so /source/ can show how the program is written. Run it after adding or removing a file:
 //   node tools/source/build.mjs
-// Left out, and said so in the list: other people's libraries (vendor/), installed packages, the offline copy (made by
+// Left out, and said so in the list: other people's libraries (vendor/), generated stress models; skipped silently: installed packages, the offline copy (made by
 // tools/offline from these same files) and very large reference documents.
 import { readdirSync, statSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, extname } from "node:path";
@@ -21,7 +21,7 @@ const files = [], skipped = [];
 function walk(dir) {
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name), rel = relative(ROOT, p), st = statSync(p);
-    if (st.isDirectory()) { if (SKIP_DIR.has(name)) { if (name === "vendor" || name === "stress") skipped.push({ path: rel + "/", why: name === "vendor" ? "other people's libraries" : "generated stress-test models" }); continue; }   // (installed packages aren't in the repository at all) walk(p); continue; }
+    if (st.isDirectory()) { if (SKIP_DIR.has(name)) { if (name === "vendor" || name === "stress") skipped.push({ path: rel + "/", why: name === "vendor" ? "other people's libraries" : "generated stress-test models" }); continue; } walk(p); continue; }   // (installed packages aren't in the repository at all: skipped without a mention)
     if (!CODE.has(extname(name))) continue;
     if (name === "files.json" && rel.startsWith("source/")) continue;
     if (st.size > MAX) { const d = relative(ROOT, dir) + "/", s = skipped.find(x => x.path === d && x.big); if (s) { s.n++; s.why = `${s.n} large reference documents`; } else skipped.push({ path: d, why: "a large reference document", big: true, n: 1 }); continue; }
