@@ -1,7 +1,7 @@
 // TaskIAP Interactive Planning, the core: what travels from Xtrůd to the room (a plan packet), the critical path worked on
 // working days, pulled back from the milestone, and what comes back (the changes, written into the Sprout file).
 // No DOM here: the room (plan.js) and Xtrůd (app.js) both use it, and the tests run it.
-import { fdate } from "../engine/time.js";
+import { fdate, isoOf as dayISO, fdate as dayShort, dayOf as isoDay } from "../engine/time.js";
 
 // ---- packets: JSON, deflated, base64url (short enough for a link or a QR code)
 const b64 = bytes => { let s = ""; for (const b of bytes) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
@@ -56,7 +56,7 @@ export function calendar(week = 5, holidays = []) {
   const at = i => W[i];   // the i-th working day of the window (after index())
   return { works, next, prev, add, between, index, at };
 }
-export { isoOf as dayISO, fdate as dayShort, dayOf as isoDay } from "../engine/time.js";
+export { dayISO, dayShort, isoDay };
 
 // ---- the critical path on working days. acts: [{ n, d, l: [[pred, type, lag]], m, nb }]; gates fix a day; returns
 // for each: es and ef (calendar days), late start and finish against the target (the latest due of a milestone, or the

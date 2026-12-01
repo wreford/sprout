@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T17:30:38.024Z",
- "bundleHash": "dcfcd006a34e8da9",
+ "built": "2026-12-01T17:36:44.064Z",
+ "bundleHash": "5569997a54fa0cdc",
  "bundleInputs": [
   "engine/store.js",
   "engine/time.js",
@@ -638,7 +638,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 20446
+   "size": 20076
   },
   {
    "path": "offline/site.js",
@@ -734,7 +734,7 @@
   },
   {
    "path": "parametricIDE/plan-core.js",
-   "size": 26702
+   "size": 26703
   },
   {
    "path": "parametricIDE/plan-layout.js",
@@ -782,7 +782,7 @@
   },
   {
    "path": "parametricIDE/schedule.js",
-   "size": 43554
+   "size": 43537
   },
   {
    "path": "parametricIDE/screens.js",
@@ -1054,7 +1054,7 @@
   },
   {
    "path": "workspace/lab.js",
-   "size": 24512
+   "size": 24534
   },
   {
    "path": "workspace/library-data.js",
