@@ -16,11 +16,11 @@ import { SOP_DOCS } from "./sop-docs.js";
 import { emit } from "../engine/loop.js";
 import { dayOf } from "../engine/time.js";
 
-// ---- Sprout, loaded once from the language's own folder
+// ---- Sprout, loaded once: Sprout is SproutSQL (its copy of the language, and its store)
 let ready = null;
 export function loadSprout() {
   if (ready) return ready;
-  const files = ["sprout3.js", "words.js", "parse.js", "stdlib.js"], base = new URL("../sprout3/", import.meta.url).href;
+  const files = ["sprout3.js", "words.js", "parse.js", "stdlib.js", "sproutsql.js"], base = new URL("../sproutsql/", import.meta.url).href;
   ready = files.reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement("script"); s.src = base + f; s.onload = ok; s.onerror = () => no(new Error(`Sprout's ${f} didn't load`)); document.head.appendChild(s); })), Promise.resolve())
     .then(() => window.Sprout3).catch(e => { ready = null; throw e; });
   return ready;

@@ -47,7 +47,9 @@ in the source viewer (/source/), which draws this same picture.
 | Save log | two (CORE's TRACE, Xtrůd's `trace.js`) | TRACE over the store's change log |
 | Planning room | `parametricIDE/` | an app over the engine |
 | SQL | queries the store itself, read-only; changes are proposed (decision 44) | done |
-| PULSE's link to CORE | an outbox in localStorage | the store's change log (sync later) |
+| Search | an FTS5 index in the store, kept in step by every write; `search()` ranks records for the search box (decision 46) | done |
+| PULSE's link to CORE | an outbox (email, share) and a field-reports record in the store for each report, raw fix kept (decision 52) | the store's change log (sync later) |
+| GIS | one anchor per model in its Sprout; `engine/geo.js` for Xtrůd and the store's SQL functions; site rows, elements and R-trees in the store (decision 52) | QR tags placed by Xtrůd, scanned by PULSE |
 
 ## Next, in order
 

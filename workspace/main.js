@@ -20,6 +20,7 @@ import { mountHome, attentionCount, onChecks } from "./sop-engine.js";
 import { forecastApp, fill as fmcFill, mountReceipts, fillWhatIfs } from "./fmc-view.js";
 import { holdsKnown } from "./schedule.js";
 import { chaseApp } from "./chase.js";
+import { commandBar } from "./command.js";
 import * as FC from "./forecast.js";
 // the bigger tools load when they're opened, with their own styles
 const lazy = (file, fn, css) => (host, rec) => { if (css && !document.querySelector(`link[href="${css}"]`)) document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="${css}">`);
@@ -78,7 +79,7 @@ function route() {
 $("#project").innerHTML = `<option value="ALL">Every portfolio</option>` + db.portfolios.map(pf => `<optgroup label="${esc(pf.title)}"><option value="${pf.id}">${esc(pf.title)}: the whole portfolio</option>${db.projects.filter(p => p.portfolio === pf.id).map(p => `<option value="${p.id}">${esc(p.title)}</option>`).join("")}</optgroup>`).join("");
 const asked = new URLSearchParams(location.search).get("p"); if (asked && (asked === "ALL" || db.projects.some(p => p.id === asked) || db.portfolios.some(p => p.id === asked))) { ctx.project = asked; try { localStorage.setItem("taskiap.workspace.project", asked); } catch (e) {} }
 $("#project").value = ctx.project; $("#project").onchange = e => setScope(e.target.value);
-$("#search").onclick = palette;
+$("#search").onclick = () => commandBar();
 // ---------------------------------------------------------------- Customize: the menu, the look, where to start (this browser)
 const applyLook = () => { document.body.classList.toggle("compact", prefs.density === "compact"); };
 function customize() {
@@ -115,7 +116,7 @@ function help() {
     <h3>The forecast</h3><p>Every finish is a range worked out thousands of times (FMC): <b>P80</b> is the date it finishes by in four runs out of five. After any change, a card at the foot says what it did to the forecast, and <b>Undo</b> takes the change back. A proposal says what it would do before it's applied.</p>
     <h3>Procedures run CORE</h3><p>What needs attention, the counts in the menu and what holds work come from procedures, each row naming the one that flagged it.</p>
     <h3>How it's written</h3><p>Every file is readable at <a href="../source/" target="source">the source code viewer</a>.</p>
-    <h3>Keys</h3><p><kbd>Ctrl</kbd> <kbd>K</kbd> search everything, apps and actions too · <kbd>?</kbd> this help · <kbd>/</kbd> search this list · <kbd>Esc</kbd> close · <kbd>Enter</kbd> on a row opens it · <kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd> moves a focused card on the board</p>
+    <h3>Keys</h3><p><kbd>Ctrl</kbd> <kbd>K</kbd> the command line: search everything, apps and actions too, or type a command (help lists them) · <kbd>?</kbd> this help · <kbd>/</kbd> search this list · <kbd>Esc</kbd> close · <kbd>Enter</kbd> on a row opens it · <kbd>Alt</kbd> <kbd>←</kbd> <kbd>→</kbd> moves a focused card on the board</p>
     <div class="row"><button class="btn main" data-x>Got it</button></div></div>`;
   document.body.appendChild(m); m.querySelector("[data-x]").focus(); m.onclick = e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
 }
@@ -173,7 +174,7 @@ paletteActions.push(
 addEventListener("error", e => { if (!e.filename || !/workspace\/[^#?]*\.js(\?|$)/.test(e.filename) || /ResizeObserver/.test(e.message || "") || document.querySelector(".coreerr")) return; const n = document.createElement("div"); n.className = "coreerr"; n.setAttribute("role", "alert");
   n.innerHTML = `<b>Part of CORE didn't load</b> (${esc(String(e.filename).split("/").pop())}): ${esc(String(e.message || "an error").replace(/\.+$/, ""))}. The rest still works; reloading may fix it. <button class="linkish" type="button">Dismiss</button>`; n.querySelector("button").onclick = () => n.remove(); document.body.appendChild(n); });
 addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); commandBar(); return; }
   if (e.key === "Escape") { const m = document.querySelector(".modal"); if (m) { m.remove(); return; } const d = $("#drawer"); if (d && !d.hidden) closeDrawer(); }
   if (e.key === "Enter" && e.target.matches("tr[data-id], .card[data-id]")) e.target.click();
   if (e.key === "?" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector(".modal")) { e.preventDefault(); help(); return; }

@@ -14,7 +14,7 @@ const capColour = c => new THREE.Color(SECTION).lerp(c || new THREE.Color(SECTIO
 const calm = () => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
 
 // a non-indexed geometry whose normals are smooth across shallow angles and sharp across creases
-function creasedGeometry(mesh) {
+export function creasedGeometry(mesh) {
   const { pos, tri } = mesh, nt = tri.length / 3, fn = new Float32Array(nt * 3);
   const vtris = new Map();
   for (let t = 0; t < nt; t++) {

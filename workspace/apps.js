@@ -7,6 +7,23 @@ import { dayOf } from "../engine/time.js";
 const day = dayOf, today = day(TODAY);
 export const late = r => r.due && day(r.due) < today && !/^(Closed|Done|Answered|Validated|Approved|Resolved|Issued|Met)$/.test(r.status);
 export const age = r => r.on ? today - day(r.on) : null;
+// The glossary: each term's short form, its full form, its other names, the list it means and, for a kind of record
+// within a list, which ones. The minutes and the command line show the full form over the short one, and any name
+// finds the same records. (A hook: these belong in a glossary kept as records, an app of its own, read the same way.)
+export const GLOSSARY = [
+  ["RFI", "request for information", ["request-for-information"], "rfis"],
+  ["CWA", "construction work area", ["work-area"], "wbs", r => r.type === "CWA"],
+  ["CWP", "construction work package", ["work-package"], "wbs", r => r.type === "CWP"],
+  ["EWP", "engineering work package", ["engineering-package"], "wbs", r => r.type === "EWP"],
+  ["PWP", "procurement work package", ["procurement-package"], "wbs", r => r.type === "PWP"],
+  ["IWP", "installation work package", ["installation-package"], "wbs", r => r.type === "IWP"],
+  ["WBS", "work breakdown structure", ["breakdown"], "wbs"],
+  ["CO", "change order", ["change-order"], "changes", r => r.kind === "Change order"],
+  ["PCO", "potential change order", ["potential-change"], "changes", r => r.kind === "Potential change"],
+  ["PO", "purchase order", ["purchase-order"], "commitments", r => r.kind === "Purchase order"],
+  ["SOP", "standard operating procedure", ["procedure"], "sops"],
+];
+export const termOf = w => { w = String(w || "").toLowerCase(); return GLOSSARY.find(([s, full, also]) => s.toLowerCase() === w || full.replace(/ /g, "-") === w || also.includes(w)) || null; };
 const count = (rs, f) => rs.filter(f).length;
 const short$ = v => v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + "k" : "$" + Math.round(v);
 // a status's tone: good (done), open (in hand), warn (waiting or at risk), bad (failing or late), muted (not started)

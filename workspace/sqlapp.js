@@ -53,10 +53,14 @@ CREATE TEMP VIEW demo AS SELECT ${lit(TODAY)} AS today;\n`;
       links.push([String(r.id), to, L(r.links).includes(to) ? "links" : L(r.after).includes(to) ? "after" : L(r.with).includes(to) ? "with" : REF.find(f => r[f] === to) || "minutes"]); }
   }
   meta.links = links.length;
+  meta.tables.push({ name: "report_about", cols: ["report", "model", "element", "how"].map(name => ({ name, type: "TEXT" })), note: "What a report is about, as people confirmed it (a report's about list). Kept in step with the reports by the store." },
+    ...[["elements_rt", "z"], ["reports_rt", ""]].map(([name, z]) => ({ name, cols: ["rid", "min_x", "max_x", "min_y", "max_y", ...(z ? ["min_z", "max_z"] : []), "model", "id"].map(name => ({ name, type: /^m(in|ax)_/.test(name) ? "REAL" : name === "rid" ? "INTEGER" : "TEXT" })),
+      note: `An R-tree of the ${z ? "elements' boxes" : "reports, each box grown by its accuracy"} in site metres, for finding what is near what quickly. Derived: kept in step by the store, droppable.` })));
   meta.tables.push({ name: "links", cols: ["from_id", "to_id", "via"].map(name => ({ name, type: "TEXT" })), rows: links.length, note: "One row a link: from_id links to to_id. via says how: links (the record's links), after or with (an activity's predecessors), a field holding the other id, or minutes (a meeting's)." },
     { name: "demo", cols: [{ name: "today", type: "TEXT" }], rows: 1, note: `One row: the demo's today, ${TODAY}. Queries can also use :today.` },
     { name: "main.records", cols: ["kind", "id", "pos", "data"].map(name => ({ name, type: name === "pos" ? "INTEGER" : "TEXT" })), rows: meta.records, note: "The store itself: one row a record, its JSON in data. Every table above reads from it." },
-    { name: "main.changes", cols: ["n", "at", "kind", "id", "data"].map(name => ({ name, type: /^(n|at)$/.test(name) ? "INTEGER" : "TEXT" })), note: "The store's log: every write, in order (at is milliseconds since 1970; data is null for a deletion). Named main.changes because changes is the change orders." });
+    { name: "main.changes", cols: ["n", "at", "kind", "id", "data"].map(name => ({ name, type: /^(n|at)$/.test(name) ? "INTEGER" : "TEXT" })), note: "The store's log: every write, in order (at is milliseconds since 1970; data is null for a deletion). Named main.changes because changes is the change orders." },
+    { name: "main.search", cols: ["kind", "id", "project", "title", "body"].map(name => ({ name, type: "TEXT" })), note: "The full-text index of the records (FTS5): a title and every word in each record, stemmed and without accents. Try SELECT id, title FROM search WHERE search MATCH 'crane' ORDER BY rank." });
   // the views: every record in one list, links both ways, what is open and what is late
   const has = (key, c) => cols[key].some(x => x.name === c), pick = (key, ...cs) => { const c = cs.find(x => has(key, x)); return c ? q(c) : "NULL"; };
   const statusExpr = key => key === "activities" ? `CASE WHEN pct >= 100 THEN 'Done' WHEN pct > 0 THEN 'In progress' WHEN start <= (SELECT today FROM demo) THEN 'Late start' ELSE 'Not started' END`
@@ -69,6 +73,13 @@ CREATE TEMP VIEW demo AS SELECT ${lit(TODAY)} AS today;\n`;
     ["open_items", `SELECT * FROM records WHERE collection IN (${ITEMS.filter(k => cols[k]).map(lit).join(", ") || "''"}) AND status IS NOT NULL AND status NOT IN (${DONE.map(lit).join(", ")}, 'Received', 'In the shop')`, "Records in the tracking lists that aren't closed."],
     ["late_items", `SELECT *, CAST(julianday((SELECT today FROM demo)) - julianday(due) AS INTEGER) AS days_late FROM open_items WHERE due < (SELECT today FROM demo)`, "Open items past their date, with how many days late."]]) {
     sql += `CREATE TEMP VIEW ${name} AS ${def};\n`; meta.views.push({ name, note }); }
+  // the model on the Earth and PULSE's field reports (decision 52): kept in the store itself (engine/geo.js), worked out
+  // from the records by the engine; site_x, site_y (latitude, longitude, anchor), site_lat, site_lon (x, y, anchor), box_metres and metres_between work in any query
+  meta.views.push(...[["sites", "Each model's anchor as its Sprout says (Xtrůd writes it at each build): model, project, latitude, longitude, turn, storeys, anchor. The one stored coordinate."],
+    ["elements", "Each model's elements as its last build left them: model, id, part, ifc, uniformat, storey, package, tag, and its box in site metres (min_x … max_z: x east, y north on plan, z up)."],
+    ["field_reports", "PULSE's reports: id, type, title, project, at, level, location (as typed), latitude, longitude and accuracy (the GPS fix, else the photo's own), position (gps or photo), photo, data (all of it, raw)."],
+    ["report_where", "Each report in each model frame of its project, worked out from its fix and the anchor: report, model, x, y, accuracy (metres). Move the anchor and every report moves with it."],
+    ["near", "Report and element pairs where the element is inside the report's accuracy circle: report, model, element, metres, accuracy, status (maybe, until a person confirms it in the report's about)."]].map(([name, note]) => ({ name, note })));
   // where each id-holding column points, worked out from the ids it holds (nothing is enforced)
   const where = new Map(); for (const key of keys) for (const r of db[key]) if (r && r.id != null) { const id = String(r.id); if (!where.has(id)) where.set(id, new Set()); where.get(id).add(key); }
   for (const t of meta.tables) if (cols[t.name]) for (const c of t.cols) {
@@ -213,6 +224,36 @@ FROM records r
 LEFT JOIN linked k ON k.id = r.id
 WHERE k.id IS NULL
 ORDER BY r.collection, r.id;` },
+  { t: "Photos of everything classed as a stair", why: "Field reports with a photo about an element the model classes as a stair (IfcStair, or UniFormat C2010): confirmed by a person, or maybe (the stair is inside the report's accuracy circle).", sql:
+`SELECT e.model, e.id AS element, e.ifc, e.uniformat, f.id AS report, f.type, f.at, f.photo, k.status
+FROM elements e
+JOIN (SELECT report, model, element, 'confirmed' AS status FROM report_about
+      UNION SELECT report, model, element, status FROM near WHERE status = 'maybe') k ON k.model = e.model AND k.element = e.id
+JOIN field_reports f ON f.id = k.report
+WHERE (e.ifc = 'IfcStair' OR e.uniformat LIKE 'C2010%') AND f.photo IS NOT NULL
+ORDER BY k.status, f.at;` },
+  { t: "Issues by work package on level 2", why: "Deficiencies, hazards and near misses on each model's second storey, by the work package that installs the element they are about (as people confirmed it); those not linked to an element yet, by the level typed.", sql:
+`SELECT s.model, s.storeys->>1 AS level, COALESCE(e.package, '(not linked to an element yet)') AS work_package,
+       COUNT(DISTINCT f.id) AS issues, GROUP_CONCAT(DISTINCT f.id) AS reports
+FROM field_reports f
+JOIN sites s ON s.project = f.project
+LEFT JOIN report_about a ON a.report = f.id AND a.model = s.model
+LEFT JOIN elements e ON e.model = a.model AND e.id = a.element
+WHERE f.type IN ('deficiency', 'hazard', 'near-miss') AND COALESCE(e.storey, f.level) = s.storeys->>1
+GROUP BY s.model, work_package
+ORDER BY issues DESC;` },
+  { t: "Reports within 10 m of the stair this week", why: "Field reports of the last seven days within 10 m of the stair on plan, found with the R-trees: within when the whole accuracy circle is, maybe when only part of it is.", sql:
+`WITH d AS (
+  SELECT t.id AS report, e.model, e.id AS element, (t.max_x - t.min_x) / 2 AS accuracy,
+         box_metres((t.min_x + t.max_x) / 2, (t.min_y + t.max_y) / 2, e.min_x, e.max_x, e.min_y, e.max_y) AS metres
+  FROM elements_rt e
+  JOIN reports_rt t ON t.model = e.model AND t.max_x >= e.min_x - 10 AND t.min_x <= e.max_x + 10 AND t.max_y >= e.min_y - 10 AND t.min_y <= e.max_y + 10
+  WHERE (e.model, e.id) IN (SELECT model, id FROM elements WHERE ifc = 'IfcStair'))
+SELECT d.report, f.type, f.at, d.element, ROUND(d.metres, 1) AS metres, ROUND(d.accuracy, 1) AS accuracy,
+       CASE WHEN d.metres + d.accuracy <= 10 THEN 'within' ELSE 'maybe' END AS status
+FROM d JOIN field_reports f ON f.id = d.report
+WHERE d.metres - d.accuracy <= 10 AND f.at >= date(:today, '-6 days') AND f.at < date(:today, '+1 day')
+ORDER BY status DESC, d.metres;` },
 ];
 
 // ---------------------------------------------------------------- the app
@@ -402,5 +443,7 @@ function csv() {
   download(new Blob([[r.cols.map(qv).join(","), ...sorted().map(row => row.map(qv).join(","))].join("\r\n")], { type: "text/csv" }), `taskiap-demo-query-${TODAY}.csv`);
   toast(`${r.rows.length} row${r.rows.length === 1 ? "" : "s"} saved as CSV`);
 }
+// a query for the command line: read only, over the same tables and views
+export async function read(sql) { persist(); await Store.idle(); const p = schema(); return Store.sql(today(sql), p.sql, p.bind); }
 // (for a quick look from the console)
 export const _sql = { EXAMPLES, get meta() { return P && P.meta; }, schema };
