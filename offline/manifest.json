@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T13:07:36.394Z",
+ "built": "2026-12-01T13:14:51.848Z",
  "bundleHash": "ec7cf4baa014b253",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -1073,7 +1073,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 18860
+   "size": 19218
   },
   {
    "path": "workspace/oauth.html",

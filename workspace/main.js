@@ -114,8 +114,12 @@ onAiChange(() => nav());   // the count of changes waiting, in the menu
 let holdsShown = holdsKnown();
 onChecks(() => { FC.kick("what holds work, as the procedures say, changed"); nav();
   // Home follows the checks; any page drawn before the first answer (what holds work) is drawn again once it's in
-  const first = !holdsShown && holdsKnown(); holdsShown = holdsKnown();
-  if (((location.hash.split("/")[1] || "home") === "home" || first) && !document.querySelector(".modal") && !document.activeElement.matches("#drawer input, #drawer textarea, #drawer select")) route(); });
+  const first = !holdsShown && holdsKnown(), [, cur = "home", rid] = location.hash.split("/").map(decodeURIComponent); holdsShown = holdsKnown();
+  if (document.querySelector(".modal") || document.activeElement.matches("#drawer input, #drawer textarea, #drawer select")) return;
+  // only what shows it: Home, and the pages that show what holds work; an open record just redraws itself
+  if (cur === "home" || (first && HOLD_PAGES.has(cur))) route();
+  else if (first && rid && !OWN_ROUTES.has(cur)) { const d = $("#drawer"); if (d && !d.hidden) drawer(rid); } });
+const HOLD_PAGES = new Set(["schedule", "wbs", "calendar", "board"]);
 FC.onChange(() => fmcFill($("#main")));   // every forecast line on the page follows its record
 // progress from PULSE on this device: taken in on opening and as it arrives
 const progress = () => { const r = takeProgress(); if (r.n) toast(`${r.n} progress record${r.n === 1 ? "" : "s"} from PULSE taken in`); if (r.missed && !progress.told) { progress.told = true; toast(`${r.missed} progress record${r.missed === 1 ? "" : "s"} from PULSE matched no activity`); } };
