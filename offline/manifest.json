@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T22:48:08.122Z",
+ "built": "2026-12-01T22:52:52.237Z",
  "bundleHash": "42e483d3678b7b29",
  "bundleInputs": [
   "engine/geo.js",
@@ -1147,7 +1147,7 @@
   },
   {
    "path": "workspace/sqlapp.js",
-   "size": 39798
+   "size": 39981
   },
   {
    "path": "workspace/time.js",
