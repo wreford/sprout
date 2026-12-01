@@ -1849,7 +1849,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // (and undo and redo move between the two), Try it is discarded cleanly, spotlight, freeze, the board's extras, the
   // palette, a bold feature switched off, the due date carried back to Xtrůd, and a calendar file of commitments
   await page.goto(BASE + "plan.html#demo"); await page.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 15000 });
-  const room100 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), H = TASKIAP.host, out = {};
+  const room100 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), H = TASKIAP.host, out = {}; for (const k of ["assistant", "gauge", "heat", "fist", "checkin", "takt", "cardReacts"]) TASKIAP.prefs.bold[k] = true; /* the bold features start off; this test switches them on */
     Object.assign(TASKIAP.prefs, { view: "time", group: "trade", ahead: false, zoom: 1, collapsed: {} }); const ms = H.packet.acts.find(a => a.n === "handover"); ms.dueWas = ms.due; ms.due = ms.es - 6; TASKIAP.act("next"); TASKIAP.act("next"); await sl(700);
     out.late = TASKIAP.work().milestones.find(m => m.n === "handover").late; out.assist = !!document.querySelector(".assist [data-h=applyassist]");
     TASKIAP.act("applyassist"); await sl(200); out.after = TASKIAP.work().milestones.find(m => m.n === "handover").late;
@@ -1857,7 +1857,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     TASKIAP.act("try"); H.acts.cure = { days: 20 }; TASKIAP.act("discard"); out.discarded = !H.acts.cure || H.acts.cure.days == null;
     TASKIAP.spotlight("erect-steel"); TASKIAP.act("lock"); await sl(700); out.spot = !!document.querySelector(".spot") && !!document.querySelector(".card.spot"); out.locked = !!document.querySelector(".lockbar"); TASKIAP.act("lock"); TASKIAP.act("unspot"); TASKIAP.prefs.bold.gauge = true; TASKIAP.act("fit"); await sl(900);   // the gauge is a bold feature, off until asked for   // the critical-path line is drawn after the cards glide in: on a busy machine, later than a frame
     out.board = { crit: document.querySelectorAll("svg.critline path").length, off: document.querySelectorAll(".offdays i").length, months: document.querySelectorAll(".axis .mo").length, ghost: document.querySelectorAll(".ghost").length, gauge: !!document.querySelector(".gauge") };
-    TASKIAP.prefs.bold.gauge = false; TASKIAP.act("fit"); await sl(300); out.gaugeOff = !document.querySelector(".gauge"); delete TASKIAP.prefs.bold.gauge;
+    TASKIAP.prefs.bold.gauge = false; TASKIAP.act("fit"); await sl(300); out.gaugeOff = !document.querySelector(".gauge"); TASKIAP.prefs.bold.gauge = true;
     TASKIAP.act("palette"); await sl(100); out.palette = document.querySelectorAll(".palitem").length; document.querySelector(".sheet").remove();
     out.due = TASKIAP.resultForXtrud().acts.handover && TASKIAP.resultForXtrud().acts.handover.due === ms.due;
     const S = await import("./plan-smart.js"); out.ics = /BEGIN:VEVENT[\s\S]*SUMMARY:erect-steel[\s\S]*END:VCALENDAR/.test(S.ics("Demo", [{ n: "erect-steel", c: "ironworkers", es: 20949, ef: 20966 }]));
