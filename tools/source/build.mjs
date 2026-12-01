@@ -13,6 +13,8 @@ const TEXT = new Set([".js", ".mjs", ".cjs", ".css", ".html", ".htm", ".md", ".s
 const REF_MAX = 1000 * 1024;   // a Markdown reference document bigger than this is left out (said so); big code is listed, shown on request
 
 // one group: a name, what it's for, and which files (names in the part's folder, or a test on the path inside it)
+// Sprout is SproutSQL: the one place that names its folder (the source viewer reads it from the list)
+const SPROUT = "sproutsql";
 const g = (name, about, test) => ({ name, about, test: Array.isArray(test) ? (p => test.includes(p)) : test });
 const SECTIONS = [
   { name: "TaskIAP", about: "The program: CORE, Xtrůd, PULSE, the planning room and Sprout, the language they're written in.", parts: [
@@ -39,9 +41,11 @@ const SECTIONS = [
       g("Notes", "", p => /\.md$/.test(p)),
     ] },
     { dirs: ["pulse"], name: "PULSE", about: "The field app: structured reports with their photo and location, and time by scope." },
-    { dirs: ["sprout3"], name: "Sprout", about: "The language the models and procedures are written in: the interpreter, its words, its tests and examples.", groups: [
-      g("The interpreter", "", ["sprout3.js", "parse.js", "words.js", "stdlib.js", "run3.js", "kernels.js", "registry.js", "libs.js", "net.js", "freeze.js", "eight.js"]),
-      g("Tests and benchmarks", "", p => /test|bench/.test(p) && !p.includes("/")),
+    { dirs: [SPROUT], name: "Sprout", about: "The language the models and procedures are written in, with SQLite as its truth (SproutSQL): the language, the store that keeps source, values and every version as rows, its tests and benchmarks.", groups: [
+      g("The language", "Words, parsing, the standard library and kernels.", ["sprout3.js", "parse.js", "words.js", "stdlib.js", "libs.js", "kernels.js"]),
+      g("The store", "Sprout over SQLite: a step is one transaction; files, fields and runs kept as rows with their versions.", ["sproutsql.js", "sqlite-host.js"]),
+      g("Tests and benchmarks", "", p => /^test|^tests\/|^bench\//.test(p)),
+      g("Notes", "", p => /\.md$/.test(p)),
     ] },
     { dirs: ["help"], name: "The manual", about: "One help file a section, collected by the manual." },
     { dirs: ["2026experiments/giga"], name: "Decisions and the whitepaper", about: "Why the code is the way it is: GIGA, the whitepaper; the decisions log beside it; the improvements list." },
@@ -53,7 +57,12 @@ const SECTIONS = [
     { dirs: ["tools"], name: "Build tools", about: "The offline copy's builder, and this viewer's list." },
     { dirs: ["source"], name: "This viewer", about: "The page you're reading the code in." },
   ] },
-  { name: "Experiments and games", about: "Everything else on the site, a folder each: earlier experiments, calculators and games.", parts: [] },
+  { name: "Experiments and games", about: "Everything else on the site, a folder each: earlier experiments, calculators and games.", parts: [
+    { dirs: ["sprout3"], name: "Sprout 3, the earlier runtime", about: "The runtime the games and experiments still use: the interpreter, its words, its tests and examples. TaskIAP's Sprout is SproutSQL, in the TaskIAP section.", groups: [
+      g("The interpreter", "", ["sprout3.js", "parse.js", "words.js", "stdlib.js", "run3.js", "kernels.js", "registry.js", "libs.js", "net.js", "freeze.js", "eight.js"]),
+      g("Tests and benchmarks", "", p => /test|bench/.test(p) && !p.includes("/")),
+    ] },
+  ] },
 ];
 
 const git = args => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 }).split("\0").filter(Boolean);
