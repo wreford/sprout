@@ -1,10 +1,11 @@
-// Experimental: the lab. Twenty small experiments, from plain calculators to moving pictures made from the project's
+// Experimental: the lab. Fifty small experiments, from plain calculators to moving pictures made from the project's
 // own records. Each is one function that draws into its panel; the ones that move stop when their panel leaves the
 // page. The whole site is an experiment; these more so.
 import { db, esc, fdate, pdate, ctx, inProject, viewIds, toast } from "./core.js";
 import { SIMS } from "./lab-sim.js";
 import { ART } from "./lab-art.js";
 import { MORE } from "./lab-more.js";
+import { TEN } from "./lab-ten.js";
 
 // ---------------------------------------------------------------- shared helpers, used by the other lab files too
 export const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || "#888";
@@ -171,7 +172,7 @@ export const EXPERIMENTS = [
   { id: "maturity", tier: "Useful", title: "Concrete maturity", blurb: "A week of temperatures in the concrete, to the strength it has reached.", run: maturity },
   { id: "sun", tier: "Useful", title: "Sun and shadow", blurb: "The sun's path over the site on any day, and the shadow it throws, hour by hour.", run: sun },
   { id: "histogram", tier: "Useful", title: "People on site", blurb: "The schedule in view as a crew histogram: who is on site each working day.", run: histogram },
-  ...SIMS, ...ART, ...MORE,
+  ...SIMS, ...ART, ...MORE, ...TEN,
 ].map((x, i) => [x, i]).sort((a, b) => TIER_ORDER.indexOf(a[0].tier) - TIER_ORDER.indexOf(b[0].tier) || a[1] - b[1]).map(([x]) => x);   // plain first, beautiful last
 const TIERS = [["Plain", "Calculators. Boring, and used every day."], ["Useful", "Small tools that answer a planning question."], ["Odd", "Simulations and other ways of looking at the plan."], ["Beautiful", "The project's own records, drawn so they move."]];
 
@@ -184,6 +185,7 @@ export function labApp(host, header, open) {
   host.innerHTML = header + `<nav class="labnav"><a href="#/lab">← The lab</a><span>${String(i + 1).padStart(2, "0")} of ${EXPERIMENTS.length} · ${x.tier}</span><span>${prev ? `<a href="#/lab/${prev.id}">‹ ${esc(prev.title)}</a>` : ""}${next ? `<a href="#/lab/${next.id}">${esc(next.title)} ›</a>` : ""}</span></nav>
     <section class="panel labpanel"><h2>${esc(x.title)}</h2><p class="mut">${esc(x.blurb)}</p><div class="labbody"></div></section>`;
   const body = host.querySelector(".labbody");
-  try { x.run(body); } catch (e) { body.innerHTML = `<p class="mut">This one broke: ${esc(e.message)}</p>`; }
+  const broke = e => { body.innerHTML = `<p class="mut">This one broke: ${esc(e.message)}</p>`; };   // (the ones that wait for something break later, if they do)
+  try { const p = x.run(body); if (p && p.catch) p.catch(broke); } catch (e) { broke(e); }
 }
 export { toast, inProject };

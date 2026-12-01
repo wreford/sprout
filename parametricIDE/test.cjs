@@ -1670,13 +1670,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       parts: (code.match(/^  p-\d+ : add/gm) || []).length, cut: Math.round(e.cut), fill: Math.round(e.fill), up: w.Qa > w.Qb, V: Math.round(w.V), rule: w.rule[0], pill }; });
   ok(/#\/library/.test(exp.group) && /#\/quantities/.test(exp.group) && /#\/water/.test(exp.group) && /#\/charts3d/.test(exp.group) && exp.depth === 4 && exp.moved === 2000 && !exp.cycle && exp.parts === 83 && exp.cut > 0 && exp.fill > 0 && exp.up && exp.V > 0 && exp.rule === "warn" && exp.pill,
     `experimental tools: the library's campus is ${exp.depth} levels and ${exp.pieces} pieces, and $1,000 on the stair tower moves it $${exp.moved} (a stair in each compound); an office unit can't take what holds it; the compound builds as ${exp.parts} parts; civil: ${exp.cut} m³ cut, ${exp.fill} m³ fill, ${exp.V} m³ of storage, dewatering flagged for the EASR`);
-  // the lab: forty experiments, each opening without an error and drawing something; the pad layout reads its sizes
+  // the lab: fifty experiments, each opening without an error and drawing something; the pad layout reads its sizes
   // from the component library, and the working-days count skips Ontario's Good Friday
-  const lab20 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), L = await import("../workspace/lab.js"), bad = [];
-    for (const x of L.EXPERIMENTS) { location.hash = "#/lab/" + x.id; await sl(250); const b = document.querySelector(".labbody"); if (!b || /broke/.test(b.innerText) || (!b.querySelector("canvas,svg,.labout b,.labbig") && b.innerText.length < 40)) bad.push(x.id); }
+  const lab20 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), L = await import("../workspace/lab.js"), bad = [], said = {};
+    for (const x of L.EXPERIMENTS) { location.hash = "#/lab/" + x.id; await sl(250); for (let i = 0; i < 80 && /^…$/.test((document.querySelector(".labbody .labbig b") || {}).textContent || ""); i++) await sl(100); const b = document.querySelector(".labbody"); if (b) said[x.id] = b.innerText; if (!b || /broke/.test(b.innerText) || (!b.querySelector("canvas,svg,.labout b,.labbig") && b.innerText.length < 40)) bad.push(x.id); }
     const gf = L.holidays(2027).find(h => h[0] === "Good Friday"); location.hash = "#/home"; await sl(100);
-    return { n: L.EXPERIMENTS.length, bad, gf: new Date(gf[1] * 864e5).toISOString().slice(0, 10), tiers: [...new Set(L.EXPERIMENTS.map(x => x.tier))].join() }; });
-  ok(lab20.n === 40 && !lab20.bad.length && lab20.gf === "2027-03-26" && lab20.tiers === "Plain,Useful,Odd,Beautiful", `the lab: ${lab20.n} experiments (${lab20.tiers}), each draws without breaking ${JSON.stringify(lab20.bad)}; Good Friday 2027 is ${lab20.gf}`);
+    return { n: L.EXPERIMENTS.length, bad, gf: new Date(gf[1] * 864e5).toISOString().slice(0, 10), tiers: [...new Set(L.EXPERIMENTS.map(x => x.tier))].join(), fts: /FTS5/.test(said.lessons), short: /^2 short/m.test(said.toilets), early: /^3 rentals go back/m.test(said.rentals) }; });
+  ok(lab20.n === 50 && !lab20.bad.length && lab20.gf === "2027-03-26" && lab20.tiers === "Plain,Useful,Odd,Beautiful" && lab20.fts && lab20.short && lab20.early,
+    `the lab: ${lab20.n} experiments (${lab20.tiers}), each draws without breaking ${JSON.stringify(lab20.bad)}; Good Friday 2027 is ${lab20.gf}; the last ten read SQLite's full-text search (${lab20.fts}), the model's toilets against the crew (2 short: ${lab20.short}) and the fleet against the schedule (3 back early: ${lab20.early})`);
   // procedures as living documents: each SOP has its full text; a revision issued from an edit keeps the old one,
   // shows what changed, and asks everyone to read it again
   const sopt = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1");
