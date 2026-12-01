@@ -1822,12 +1822,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     document.querySelector("#drawer [data-mmake]").click(); await sl(300); const d = c.db.decisions[0]; out.decision = [d.by, d.on].join("|");
     out.records = document.querySelectorAll("#drawer .mlines .pill").length; localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; await sl(100); return out; });
   ok(mins.kept && mins.back && mins.action === "Sam Okoro|2027-04-22|meeting-12" && mins.decision === "Priya Raman|2027-04-14" && mins.records === 2, `freeform minutes: notes kept, rfi-007 in them links back to the meeting; an Action: line made an action (${mins.action}), a Decision: line a decision (${mins.decision})`);
+  // what a day of delay costs is worked out when nobody has given it: a project with no figure (here, the site offices
+  // with theirs taken away) gets its time-related share of the budget over its working days, with the rule as its basis;
+  // saving the form unchanged keeps it worked out; a figure typed in wins
+  const autoD = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), c = await import("./core.js"), FC = await import("./forecast.js"), out = {};
+    const p = c.db.projects.find(x => x.id === "lakeview-site-office"), was = { delay: p.delay, indirect: p.indirect }; delete p.delay; delete p.indirect;
+    const d = FC.delayOf(p); out.auto = [d.time.low, d.time.likely, d.time.high].join("/"); out.basis = d.time.basis;
+    const scope = c.ctx.project; c.setScope("lakeview-site-office", "#/chase"); await sl(500); const f = document.querySelector('[data-delay="lakeview-site-office"]'); out.note = /Worked out automatically/.test(f.textContent);   // (inside a closed details: not visible text)
+    f.requestSubmit(); await sl(100); out.kept = !!(p.delay && p.delay.time && p.delay.time.auto); for (let i = 0; i < 30 && document.querySelector('[data-delay="lakeview-site-office"]') === f; i++) await sl(100); await sl(200);
+    const f2 = document.querySelector('[data-delay="lakeview-site-office"]'), lk = f2.querySelector('[data-v="time.likely"]'); lk.value = "900"; f2.requestSubmit(); await sl(100); out.mine = FC.delayOf(p).time.likely; out.hand = /Entered by hand/.test(FC.delayOf(p).time.basis);
+    Object.assign(p, was); if (!was.delay) delete p.delay; c.persist(); c.setScope(scope, "#/home"); await sl(150); return out; });
+  ok(autoD.auto === "310/400/500" && /65%/.test(autoD.basis) && /working days/.test(autoD.basis) && autoD.note && autoD.kept && autoD.mine === 900 && autoD.hand, `a day of delay, worked out when not given: the Lakeview site office ${autoD.auto} a working day (${autoD.basis.slice(0, 90)}…); kept automatic when saved unchanged; a typed figure ($${autoD.mine}) wins ${JSON.stringify({ ...autoD, basis: undefined })}`);
   // SQL reads CORE's own store (no copy): the first example answers, a write is refused, and a result with ids and new
   // values becomes proposals in Changes waiting, nothing changed until a person applies them
   const sqlT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; location.hash = "#/sql";
     for (let i = 0; i < 100 && !document.querySelector(".sq-schema"); i++) await sl(100);
     document.querySelector("[data-ex]").click(); await sl(600); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
-    const ta = document.querySelector(".sq-editor textarea"), run = async s => { ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); await sl(500); };
+    const ta = document.querySelector(".sq-editor textarea"), run = async s => { const o = document.querySelector(".sq-out"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !o.innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
     await run("DELETE FROM main.records"); out.refused = /only reads/.test((document.querySelector(".sq-err") || {}).textContent || "");
     await run("SELECT id, 'Done' AS status FROM actions WHERE status = 'Open' LIMIT 2"); document.querySelector('[data-sq="propose"]').click(); await sl(200);
     const AI = await import("./ai.js"), c = await import("./core.js"); out.waiting = AI.waiting("sql").length; out.still = c.db.actions.filter(a => a.status === "Done").length;
