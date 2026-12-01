@@ -10,7 +10,7 @@ import { prefs, savePrefs } from "./core.js";
 import { db, esc, money, short$, dshort, dlong, fmonth, chip, pill, header, tiles, inProject, ctx, rec, titleOf, appById, late, day, today, statusOf, showInModel, backlinks, linksOf, appOf, index, isPortfolio, portfolioOf, projectsIn, setScope } from "./core.js";
 
 const P = () => db.projects.find(p => p.id === ctx.project);   // the project in view, if one is
-const health = h => `<span class="pill ${h === "good" ? "good" : h === "bad" ? "bad" : "warn"}">${h === "good" ? "on track" : h === "bad" ? "at risk" : "watch"}</span>`;
+const health = h => `<span class="pill ${h === "good" ? "open" : h === "bad" ? "bad" : "warn"}">${h === "good" ? "no known issues" : h === "bad" ? "at risk" : "watch"}</span>`;   // a project's health is a summary: never green
 // the projects in view, and whether the standard compound's model is part of what's in view
 const inView = () => { const c = ctx.project; return c === "ALL" ? db.projects : isPortfolio(c) ? db.projects.filter(p => p.portfolio === c) : db.projects.filter(p => p.id === c); };
 // a site-office project is paid for out of its host's budget: when both are in view, count the money once
@@ -94,7 +94,7 @@ const svgLine = (series, { w = 520, h = 170, yfmt = v => v, labels = [] } = {}) 
       return series.map((s, k) => `<polyline class="ln ${s.cls}" points="${s.pts.map((p, i) => `${x(i)},${y(p[1])}`).join(" ")}"/>${s.pts.map((p, i) => `<circle class="dot ${s.cls}" cx="${x(i)}" cy="${y(p[1])}" r="3.5"><title>${esc(s.name)} ${esc(p[0])}: ${yfmt(p[1])}</title></circle>`).join("")}<text class="lab ${s.cls}" x="${x(n - 1) + 8}" y="${at[k] + 4}">${esc(s.name)} ${yfmt(s.pts[n - 1][1])}</text>`).join(""); })()}
     ${series[0].pts.map((p, i) => `<text x="${x(i)}" y="${h - 6}" class="ax" text-anchor="middle">${esc(labels[i] || p[0])}</text>`).join("")}</svg>`;
 };
-const bars = (rows, { fmt = v => v, max } = {}) => { const m = max || Math.max(1, ...rows.map(r => r[1])); return `<div class="hbars">${rows.map(([l, v, cls, href, said]) => `<a class="hb" ${href ? `href="${href}"` : ""} title="${esc(l)}"><span>${esc(l)}</span><i class="${cls || ""}" style="width:${Math.max(1, v / m * 100)}%"></i><b>${esc(said != null ? said : fmt(v))}</b></a>`).join("")}</div>`; };
+const bars = (rows, { fmt = v => v, max } = {}) => { const m = max || Math.max(1, ...rows.map(r => r[1])); return `<div class="hbars">${rows.map(([l, v, cls, href, said]) => `<a class="hb" ${href ? `href="${href}"` : ""} title="${esc(l)}"><span>${esc(l)}</span><i class="${String(cls || "").replace(/\bgood\b/, "")}" style="width:${Math.max(1, v / m * 100)}%"></i><b>${esc(said != null ? said : fmt(v))}</b></a>`).join("")}</div>`; };
 // earned value for what's in view: the project's own, or its projects' added month by month
 function evmInView() {
   const by = {}; for (const p of countable(inView())) for (const [m, pv, ev, ac] of D.evm[p.id] || []) { const x = by[m] = by[m] || [m, 0, 0, 0]; x[1] += pv; x[2] += ev; x[3] += ac; }

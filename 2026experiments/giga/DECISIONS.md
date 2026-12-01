@@ -115,7 +115,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Why.** `changes` is already the commercial change register (potential changes and change orders).
 
-## Open: green on the control centre (01DEC2026), settled by decision 29
+## Open: green on the control centre (01DEC2026), settled by decisions 29 and 38
 
 ## 14. FMC runs on every change, not only every morning (01DEC2026)
 
@@ -322,6 +322,12 @@ A procedure issued after this browser saved its records comes in as issued.
 **Alternatives.** Read costing from the float (decision 24, as first built). Link the projects' forecasts.
 
 **Why.** The float is worked out on one run's lengths; a later start can move work into or out of a season (cold for the foundations), so an item could read free until September while having cost $1.9M by August. A one-day what-if says what a day of waiting does. Linking projects' forecasts is the honest fix for the offices and the tower, and is left for later; until then the basis says what's in the figure.
+
+## 38. No green for a summary, anywhere in CORE (01DEC2026)
+
+**Decided.** The owner said yes: decision 29's rule now holds across CORE, not only the control centre. Headline tiles (Home, every list's counts, metrics, budget) are drawn by one function that never makes a tile green; a project's health that was "on track" now reads "no known issues", in neutral, on Home and in the reports; the plan against its baseline, the portfolio schedule's bars, the atlas and the metrics bars are neutral when nothing is wrong; percent-complete bars are neutral (progress is a measurement, not a verdict). The chart series colour that was the same green as "good" is now violet, so a status colour never doubles as a series colour. Green stays for a satisfied constraint: a record's own status (Done, Met, Answered), a procedure check that passed, an approval in force, TRACE's chain check, and a field calculator's check (enough toilets for the crew).
+
+**Why.** GIGA ch. 6, No Green Anywhere: "green for a satisfied constraint, never green for a summary"; "the readiness view says no known blockers, not ready".
 
 ## Next candidates (01DEC2026)
 

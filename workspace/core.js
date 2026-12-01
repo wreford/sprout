@@ -129,8 +129,9 @@ export function header(app, extra = "") {
   return `<header class="apphead"><div><h1>${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a>${code}</p></div>${extra}</header>
     <p class="demo" role="note"><b>Demonstration only.</b><span class="long"> Not production software: built to show how project information connects. All data is fictional.</span><span class="short"> Not production software; fictional data.</span></p>`;
 }
+// headline tiles are summaries: never green (GIGA ch. 6), whatever tone their caller asks for; red and amber stay
 export function tiles(list) {
-  return `<div class="tiles">${list.map(([label, value, note, , t], i) => `<button class="tile ${t || ""}" data-kpi="${i}"><small>${esc(label)}</small><b>${esc(value)}</b>${note ? `<span>${esc(note)}</span>` : ""}</button>`).join("")}</div>`;
+  return `<div class="tiles">${list.map(([label, value, note, , t], i) => `<button class="tile ${String(t || "").replace(/\bgood\b/, "").trim()}" data-kpi="${i}"><small>${esc(label)}</small><b>${esc(value)}</b>${note ? `<span>${esc(note)}</span>` : ""}</button>`).join("")}</div>`;
 }
 export function register(app, host, openId) {
   const all = scoped(app, db[app.data]), F = filters[app.id] = filters[app.id] || {};

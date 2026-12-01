@@ -27,7 +27,7 @@ export function atlasApp(host, header) {
   else { level = "statuses"; const a = APPS.find(x => x.id === path[1]), rs = all.filter(x => x.app.id === a.id), by = {}; for (const x of rs) { const s = statusOf(a, x.r) || "No status"; (by[s] = by[s] || []).push(x); }
     items = Object.entries(by).map(([s, xs]) => ({ key: s, label: s, v: xs.length, hot: xs.filter(x => needs(a, x.r)).length, tone: tone(a, s) })); }
   const W = 1000, H = 520, tiles = squarify(items, 0, 0, W, H), app = path[1] && APPS.find(x => x.id === path[1]);
-  const fill = t => t.tone ? `var(--${t.tone === "good" ? "s2" : t.tone === "bad" ? "pk" : t.tone === "warn" ? "warn" : t.tone === "open" ? "hv" : "mut"})` : `color-mix(in srgb, var(--pk) ${Math.round(t.hot / Math.max(1, t.v) * 85)}%, var(--hv))`;
+  const fill = t => t.tone ? `var(--${t.tone === "good" ? "hv" : t.tone === "bad" ? "pk" : t.tone === "warn" ? "warn" : t.tone === "open" ? "hv" : "mut"})` : `color-mix(in srgb, var(--pk) ${Math.round(t.hot / Math.max(1, t.v) * 85)}%, var(--hv))`;
   const recsHere = path.length >= 2 ? all.filter(x => x.app.id === path[1] && (path.length < 3 || (statusOf(x.app, x.r) || "No status") === path[2])) : [];
   // projects × groups, and every dated record by month
   const projs = db.projects.filter(p => inProject({ project: p.id })).slice(0, 14), cnt = (p, g) => all.filter(x => x.r.project === p.id && x.app.group === g).length, mx = Math.max(1, ...projs.flatMap(p => GROUPS.map(g => cnt(p, g))));
