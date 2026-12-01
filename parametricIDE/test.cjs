@@ -310,7 +310,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["compound", "warehouse", "gallery", "workbench", "tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["compound", "warehouse", "gallery", "workbench", "tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "worker", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();
@@ -1556,6 +1556,45 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `requirements: 23 on the site offices; not met as drawn: ${reqs.notMet} (10 toilets needed for 140 workers, one for each 15 since 2023; 8 drawn); open: ${reqs.open}; first aid judged on this plan's busiest day, ${reqs.firstAid} on site`);
   ok(reqs.after.toilets === "met" && reqs.after.need === 8 && reqs.after.rise === "met" && reqs.after.steps === 24 && reqs.after.washrooms && reqs.lift.join() === "not met," + reqs.lift[1] && reqs.lift[1] < 3000 && reqs.rest === "met" && reqs.panel === 4 && reqs.screen.bars >= 6 && reqs.screen.tree === 27,
     `and they move with the design: 120 workers need 8 toilets (met, and no washroom added), a 180 mm design rise makes ${reqs.after.steps} steps (met); the lift brings the boom ${reqs.lift[1]} mm from the line at 9 s (not met), clear again at rest; the panel shows ${reqs.panel} in red, the screen ${reqs.screen.tree} in the tree`);
+
+  // the person Walk shows from behind is the worker model: full size in the site offices, scaled down in a small
+  // model, its legs and arms swinging at the hips and shoulders, and a figure of blocks if the worker won't build
+  const figureOf = () => page.evaluate(async () => {
+    const THREE = await import("three"), f = PIDE.view.walk.figure; f.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(f);
+    return { worker: !!f.userData.worker, visible: f.visible, high: b.max.y - b.min.y, scale: PIDE.view.walk.scale, meshes: f.children.length };
+  });
+  await page.evaluate(() => { PIDE.startWalk(); PIDE.walkView(true); });
+  const standing = await figureOf();
+  await page.evaluate(() => { const w = PIDE.view.walk; w.keys.add("w"); w.start0 = w.feet.clone(); });
+  await page.waitForFunction(() => PIDE.view.walk.feet.distanceTo(PIDE.view.walk.start0) > 600, null, { timeout: 30000 }); await shot("walk-worker-walking");
+  const stride = await page.evaluate(() => {
+    const w = PIDE.view.walk, f = w.figure.userData, swings = [];
+    for (let i = 0; i < 12; i++) { w.step(w.last + 40); swings.push([f.legs[0].rotation.x, f.legs[1].rotation.x, f.arms[0].rotation.x]); }
+    w.keys.clear(); w.wantJump = true; w.step(w.last + 40); w.step(w.last + 40); const jump = f.arms.map(a => a.rotation.x);
+    return { range: Math.max(...swings.map(s => s[0])) - Math.min(...swings.map(s => s[0])), opposite: swings.every(s => Math.abs(s[0] + s[1]) < 1e-9 && Math.abs(s[0] + s[2]) < 1e-9), jump };
+  });
+  await page.waitForFunction(() => PIDE.view.walk.onGround, null, { timeout: 30000 }); await shot("walk-worker-behind");
+  await page.evaluate(async () => { PIDE.stopWalk(); PIDE.openDoc("bracket"); for (let i = 0; i < 100 && !(PIDE.model && PIDE.model.parts.length === 1 && /bracket/i.test(PIDE.model.parts[0].name)); i++) await new Promise(r => setTimeout(r, 100)); PIDE.startWalk(); PIDE.walkView(true); });
+  const tiny = await figureOf();
+  const fallback = await page.evaluate(async () => {
+    PIDE.stopWalk(); const W = await import("./walk.js"), kept = W.person.made; W.person.model = "no-such-model"; W.person.made = undefined;
+    PIDE.startWalk(); PIDE.walkView(true); const f = PIDE.view.walk.figure, out = { worker: !!f.userData.worker, legs: f.userData.legs.length, arms: f.userData.arms.length, visible: f.visible };
+    PIDE.stopWalk(); W.person.model = "worker"; W.person.made = kept; return out;
+  });
+  const model = await page.evaluate(async () => {
+    PIDE.openDoc("worker"); for (let i = 0; i < 100 && !(PIDE.model && PIDE.model.assembly && PIDE.model.assembly.name === "Construction Worker"); i++) await new Promise(r => setTimeout(r, 100));
+    const m = PIDE.model, out = { parts: m.parts.map(p => p.name), hinges: m.assembly.mates.filter(x => x.kind === "Hinge").map(x => x.code), comps: m.assembly.comps.length, height: m.values.height, warnings: m.warnings.length };
+    PIDE.openDoc("compound"); for (let i = 0; i < 200 && !(PIDE.model && PIDE.model.assembly && PIDE.model.assembly.name !== "Construction Worker" && PIDE.requirements.length); i++) await new Promise(r => setTimeout(r, 100));
+    return out;
+  });
+  const wears = ["Hard Hat", "High-Visibility Vest", "Reflective Stripes", "Safety Glasses", "Work Shirt", "Work Pants", "Head", "Left Leg", "Right Leg", "Left Arm", "Right Arm", "Left Boot", "Right Boot"];
+  ok(wears.every(n => model.parts.includes(n)) && model.hinges.join() === "left-hip,right-hip,left-shoulder,right-shoulder" && model.comps === 15 && model.height === 1750 && !model.warnings,
+    `the worker model builds: ${model.parts.length} parts (${model.parts.slice(0, 7).join(", ")}, and the legs, boots, arms and gloves), a hinge at each hip and shoulder, ${model.height} mm tall`);
+  ok(standing.worker && standing.visible && standing.scale === 1 && standing.high > 1750 && standing.high < 1850 && stride.range > 0.8 && stride.opposite && stride.jump.every(a => a < -2),
+    `walking the site offices from behind shows the worker, ${Math.round(standing.high)} mm tall to the top of the hard hat; its legs swing through ${stride.range.toFixed(2)} rad as it walks, each against the other and the arm on its side, and its arms go up when it jumps`);
+  ok(tiny.worker && tiny.scale < 0.2 && Math.abs(tiny.high / tiny.scale - standing.high) < 5,
+    `in the small bracket the worker is scaled with the person, ${tiny.high.toFixed(1)} mm tall at ${tiny.scale.toFixed(3)} of full size`);
+  ok(!fallback.worker && fallback.legs === 2 && fallback.arms === 2 && fallback.visible, "a worker that won't build leaves a figure of blocks, with legs and arms to swing");
 
   // right-click everywhere: Xtrůd's own menu in place of the browser's: a chart saves as a picture, a table copies for a
   // spreadsheet, text in a panel copies, and the code has paste; buttons get nothing
