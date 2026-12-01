@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T15:39:01.756Z",
+ "built": "2026-12-01T15:41:59.934Z",
  "bundleHash": "f094f9761cdab496",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -48,7 +48,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "828e1fa021d2acb8",
+ "packHash": "642f7227843dc4bd",
  "packs": {
   "root": [
    "journal-search.json"
@@ -61,83 +61,83 @@
   },
   {
    "path": "all-10.html",
-   "size": 35471
+   "size": 36267
   },
   {
    "path": "all-11.html",
-   "size": 34966
+   "size": 35743
   },
   {
    "path": "all-2.html",
-   "size": 43159
+   "size": 43443
   },
   {
    "path": "all-3.html",
-   "size": 41030
+   "size": 42638
   },
   {
    "path": "all-4.html",
-   "size": 44372
+   "size": 41377
   },
   {
    "path": "all-5.html",
-   "size": 42067
+   "size": 43084
   },
   {
    "path": "all-6.html",
-   "size": 44397
+   "size": 44428
   },
   {
    "path": "all-7.html",
-   "size": 41002
+   "size": 40965
   },
   {
    "path": "all-8.html",
-   "size": 37499
+   "size": 39470
   },
   {
    "path": "all-9.html",
-   "size": 44552
+   "size": 43595
   },
   {
    "path": "all.html",
-   "size": 40469
+   "size": 40001
   },
   {
    "path": "category/field-notes-2.html",
-   "size": 39498
+   "size": 43334
   },
   {
    "path": "category/field-notes-3.html",
-   "size": 46905
+   "size": 45540
   },
   {
    "path": "category/field-notes-4.html",
-   "size": 42525
+   "size": 43541
   },
   {
    "path": "category/field-notes-5.html",
-   "size": 48616
+   "size": 48978
   },
   {
    "path": "category/field-notes-6.html",
-   "size": 41583
+   "size": 41426
   },
   {
    "path": "category/field-notes-7.html",
-   "size": 44014
+   "size": 43566
   },
   {
    "path": "category/field-notes-8.html",
-   "size": 39797
+   "size": 39169
   },
   {
    "path": "category/field-notes-9.html",
-   "size": 15061
+   "size": 18269
   },
   {
    "path": "category/field-notes.html",
-   "size": 43922
+   "size": 40125
   },
   {
    "path": "category/reports.html",
@@ -161,7 +161,7 @@
   },
   {
    "path": "feed.xml",
-   "size": 53414
+   "size": 53964
   },
   {
    "path": "icons/home-180.png",
@@ -185,7 +185,7 @@
   },
   {
    "path": "index.html",
-   "size": 11577
+   "size": 11605
   },
   {
    "path": "journal-search.js",
@@ -193,7 +193,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 118816
+   "size": 122867
   },
   {
    "path": "manifest.webmanifest",
@@ -493,7 +493,7 @@
   },
   {
    "path": "notes/seventy-five-small-things.html",
-   "size": 22403
+   "size": 22550
   },
   {
    "path": "notes/signatures-should-be-easy.html",
@@ -568,6 +568,10 @@
    "size": 22540
   },
   {
+   "path": "notes/the-assistant-is-optional.html",
+   "size": 22243
+  },
+  {
    "path": "notes/the-calendar-fights-back.html",
    "size": 21070
   },
@@ -633,7 +637,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 20348
+   "size": 20425
   },
   {
    "path": "offline/site.js",
@@ -905,19 +909,19 @@
   },
   {
    "path": "tag/people-2.html",
-   "size": 37772
+   "size": 38321
   },
   {
    "path": "tag/people-3.html",
-   "size": 45728
+   "size": 46560
   },
   {
    "path": "tag/people-4.html",
-   "size": 20356
+   "size": 22329
   },
   {
    "path": "tag/people.html",
-   "size": 33933
+   "size": 32607
   },
   {
    "path": "tag/quality.html",
@@ -969,11 +973,11 @@
   },
   {
    "path": "tag/tools-2.html",
-   "size": 23080
+   "size": 25055
   },
   {
    "path": "tag/tools.html",
-   "size": 31714
+   "size": 31766
   },
   {
    "path": "workspace/ai.js",
