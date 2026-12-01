@@ -78,8 +78,15 @@ export function compile(input) {
   const rAtom = new Uint32Array(risks.length), rChance = new Float64Array(risks.length), rDays = new Float64Array(risks.length), rCost = new Float64Array(risks.length), rOn = new Int32Array(risks.length);
   risks.forEach((r, x) => { rAtom[x] = hashId(r.id); rChance[x] = +r.chance || 0; rDays[x] = +r.days || 0; rCost[x] = +r.cost || 0; rOn[x] = r.on != null && byId.has(r.on) ? pos[byId.get(r.on)] : -1; });
   // the calendar days of the working days a run can reach, for the weather (three years from the earliest start)
+  // open items that hold work (an RFI, a submittal, a permit, a delivery…): each is resolved at the end of its expected
+  // day, and nothing it holds can start before the next working day. due: the day it was needed by (for what waiting
+  // has already cost); a gate whose day is past and still open resolves today at the earliest.
+  const gates = (input.gates || []).slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0), G = gates.length, GW = new Float64Array(G), GD = new Float64Array(G), gl = Array.from({ length: n }, () => []);
+  gates.forEach((g, x) => { GD[x] = wdOf(dayOf(g.due || g.date)); GW[x] = Math.max(wdOf(dayOf(g.date)), wT); for (const id of g.holds || []) { const i = byId.get(id); if (i !== undefined) gl[pos[i]].push(x); } });
+  const gateFrom = new Int32Array(n + 1), gi = []; for (let k = 0; k < n; k++) { gateFrom[k] = gi.length; gi.push(...gl[k]); } gateFrom[n] = gi.length;
   const w0 = Math.min(wT, ...Array.from(S0)), span = 800, doy = new Uint16Array(span); for (let x = 0; x < span; x++) doy[x] = doyOf(dayOfWd(w0 + x));
   return { seed, n, ids: order.map(i => acts[i].id), atom, A, M, B, S0, F0, pct, mask, linkFrom, LQ: Int32Array.from(lq), LK: Uint8Array.from(lk), succFrom, SQ: Int32Array.from(sq), SK: Uint8Array.from(sk),
+    gates: gates.map(g => g.id), GW, GD, gateFrom, GI: Int32Array.from(gi), trackGates: false,
     risks: risks.map(r => r.id), rAtom, rChance, rDays, rCost, rOn, wT, w0, doy, base: +((input.cost || {}).base) || 0, perDay: +((input.cost || {}).perDay) || 0,
     planned: input.planned ? wdOf(dayOf(input.planned)) : Math.max(wT, ...Array.from(F0)), assumed, loops, weather: Array.from(mask).some(Boolean) };
 }
@@ -91,7 +98,7 @@ export const BINS = 64;   // float, in working days, 0 to 63 (more counts as 63)
 // ---------------------------------------------------------------- runs from..to-1
 export function runRange(C, from, to) {
   const { n, A, M, B, S0, F0, pct, mask, linkFrom, LQ, LK, succFrom, SQ, SK, atom, seed, rAtom, rChance, rDays, rCost, rOn, wT, w0, doy } = C;
-  const N = to - from, finish = new Float64Array(N), cost = new Float64Array(N), crit = new Uint32Array(n), hist = new Uint32Array(n * BINS);
+  const N = to - from, finish = new Float64Array(N), cost = new Float64Array(N), crit = new Uint32Array(n), hist = new Uint32Array(n * BINS), G = C.GW.length, gfree = C.trackGates ? new Float64Array(N * G).fill(Infinity) : null;
   const st = new Float64Array(n), fi = new Float64Array(n), add = new Float64Array(n), ls = new Float64Array(n), lf = new Float64Array(n), fired = new Uint8Array(rAtom.length);
   const Y = C.weather ? weatherYears() : null;
   for (let r = from; r < to; r++) {
@@ -105,7 +112,8 @@ export function runRange(C, from, to) {
       let len = Math.round(total * (1 - pct[k] / 100) + add[k]); if (M[k] && len < 1) len = 1;
       let s;
       if (pct[k] > 0) s = wT;   // started: the rest of it from today
-      else { s = Math.max(S0[k], wT); for (let x = linkFrom[k], e = linkFrom[k + 1]; x < e; x++) { const q = LQ[x], v = LK[x] === 1 ? st[q] : fi[q] + 1; if (v > s) s = v; } }
+      else { s = Math.max(S0[k], wT); for (let x = linkFrom[k], e = linkFrom[k + 1]; x < e; x++) { const q = LQ[x], v = LK[x] === 1 ? st[q] : fi[q] + 1; if (v > s) s = v; }
+        for (let x = C.gateFrom[k], e = C.gateFrom[k + 1]; x < e; x++) { const v = C.GW[C.GI[x]] + 1; if (v > s) s = v; } }
       let w = s;
       if (year && mask[k] && len) { let left = len, lost = 0; while (left > 0) { const i = w - w0; if (i >= 0 && i < doy.length && (year[doy[i]] & mask[k]) && lost < 2 * len + 5) lost++; else left--; w++; } w -= 1; }
       else w = s + len - 1;
@@ -121,8 +129,10 @@ export function runRange(C, from, to) {
       if (pct[k] < 100) { const fl = L - fi[k]; if (fl <= 0) crit[k]++; hist[k * BINS + Math.max(0, Math.min(BINS - 1, Math.round(fl)))]++; }
     }
     cost[r - from] = c + C.perDay * (end - C.planned);
+    // each gate's float in this run: how many working days later it could clear without moving the end
+    if (gfree) for (let k = 0; k < n; k++) if (pct[k] === 0) for (let x = C.gateFrom[k], e = C.gateFrom[k + 1]; x < e; x++) { const g = C.GI[x], f = ls[k] - (C.GW[g] + 1), at = (r - from) * G + g; if (f < gfree[at]) gfree[at] = Math.max(0, f); }
   }
-  return { from, to, finish, cost, crit, hist };
+  return { from, to, finish, cost, crit, hist, gfree };
 }
 
 // ---------------------------------------------------------------- putting runs together, and what they say
@@ -149,3 +159,45 @@ export function summarize(C, m) {
 }
 // enough runs: the P80 finish known to within a working day either way, and its cost to within half a per cent
 export const settledEnough = (s, minRuns = 2000) => s.runs >= minRuns && s.finish.p80band <= 1 && s.cost.p80band <= Math.max(1, Math.abs(s.cost.p80) * 0.005);
+
+// ---------------------------------------------------------------- the cost of not acting
+// What a day of delay costs, run by run: each component a range (low, likely, high), drawn with its own dice (the same
+// for every item and every comparison), per working day or per calendar day of the finish moving.
+export function delayRates(seed, comps, runs) {
+  const wd = new Float64Array(runs), cal = new Float64Array(runs);
+  for (const c of comps) { const a = hashId("delay:" + c.id); for (let r = 0; r < runs; r++) { const v = tri(+c.low, +c.likely, +c.high, u(seed, a, r, SLOT.share)); if (c.per === "calendar day") cal[r] += v; else wd[r] += v; } }
+  return { wd, cal };
+}
+export const withGate = (C, g, w) => { const GW = Float64Array.from(C.GW); GW[g] = w; return { ...C, GW }; };
+const qOf = (arr, q) => { const s = Float64Array.from(arr).sort(); return s[Math.max(0, Math.min(s.length - 1, Math.floor(q * s.length)))]; };
+const costRun = (C, a, b, rates, r) => { const wds = a.finish[r] - b.finish[r], cal = dayOfWd(a.finish[r]) - dayOfWd(b.finish[r]); return wds * rates.wd[r] + cal * rates.cal[r]; };
+// one gate (an open item): with the same dice, the forecast with it cleared on its expected day against cleared N
+// working days later; how much float it has; when it starts costing and what it costs then; what waiting past the
+// day it was needed has cost so far. base: runRange(C with trackGates, 0, runs), shared by every gate.
+export function costOfWaiting(C, g, base, rates, N = 7) {
+  const runs = base.finish.length, G = C.GW.length, exp = C.GW[g], per = (a, b, n) => { const out = new Float64Array(runs); for (let r = 0; r < runs; r++) out[r] = costRun(C, a, b, rates, r) / n; return out; };
+  const slipPer = (a, b, n) => { const out = new Float64Array(runs); for (let r = 0; r < runs; r++) out[r] = (a.finish[r] - b.finish[r]) / n; return out; };
+  const later = runRange(withGate(C, g, exp + N), 0, runs), now = per(later, base, N), slipNow = slipPer(later, base, N);
+  const free = new Float64Array(runs); for (let r = 0; r < runs; r++) free[r] = base.gfree[r * G + g];
+  const free50 = qOf(free, 0.5), out = { expected: isoOf(dayOfWd(exp)), n: N, perDay: { p50: qOf(now, 0.5), p80: qOf(now, 0.8) }, slipPerDay: { p50: qOf(slipNow, 0.5), p80: qOf(slipNow, 0.8) },
+    free: { p10: qOf(free, 0.1), p50: free50, p90: qOf(free, 0.9) } };
+  if (!isFinite(free50) || free50 > 1000) { out.status = "never"; return out; }
+  if (free50 <= 0) out.status = "costing";
+  else {
+    // free for now: it costs nothing until its float runs out, then this much a day
+    out.status = "free"; out.freeUntil = isoOf(dayOfWd(exp + free50)); out.perDay = { p50: 0, p80: 0 };
+    const A = runRange(withGate(C, g, exp + free50), 0, runs), B = runRange(withGate(C, g, exp + free50 + N), 0, runs), after = per(B, A, N);
+    out.after = { p50: qOf(after, 0.5), p80: qOf(after, 0.8) };
+    if (!(out.after.p80 > 0)) out.status = "never";
+  }
+  // past the day it was needed and still open: what the wait has cost so far, against clearing it on that day
+  const due = C.GD[g];
+  if (due < exp) {
+    const onTime = runRange({ ...withGate(C, g, due), trackGates: true }, 0, runs), so = new Float64Array(runs), fd = new Float64Array(runs);
+    for (let r = 0; r < runs; r++) { so[r] = costRun(C, base, onTime, rates, r); fd[r] = onTime.gfree[r * G + g]; }
+    const f = qOf(fd, 0.5), p50 = qOf(so, 0.5), p80 = qOf(so, 0.8);
+    out.due = isoOf(dayOfWd(due));
+    if (p80 > 0 && isFinite(f)) out.soFar = { p50, p80, since: isoOf(dayOfWd(due + f + 1)) };
+  }
+  return out;
+}

@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T06:36:34.951Z",
- "bundleHash": "efc588eead540f70",
+ "built": "2026-12-01T12:16:10.223Z",
+ "bundleHash": "f2092273335b9b03",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -48,7 +48,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "cf07de8a1fbc6f0d",
+ "packHash": "af07bffa804abc54",
  "packs": {
   "root": [
    "journal-search.json"
@@ -61,95 +61,95 @@
   },
   {
    "path": "all-10.html",
-   "size": 36297
+   "size": 36231
   },
   {
    "path": "all-11.html",
-   "size": 31712
+   "size": 32234
   },
   {
    "path": "all-2.html",
-   "size": 43180
+   "size": 40471
   },
   {
    "path": "all-3.html",
-   "size": 44180
+   "size": 42629
   },
   {
    "path": "all-4.html",
-   "size": 44935
+   "size": 45189
   },
   {
    "path": "all-5.html",
-   "size": 37404
+   "size": 41407
   },
   {
    "path": "all-6.html",
-   "size": 44561
+   "size": 42520
   },
   {
    "path": "all-7.html",
-   "size": 41396
+   "size": 41038
   },
   {
    "path": "all-8.html",
-   "size": 40569
+   "size": 39842
   },
   {
    "path": "all-9.html",
-   "size": 40390
+   "size": 43685
   },
   {
    "path": "all.html",
-   "size": 40334
+   "size": 41593
   },
   {
    "path": "category/field-notes-2.html",
-   "size": 39786
+   "size": 38975
   },
   {
    "path": "category/field-notes-3.html",
-   "size": 48191
+   "size": 47790
   },
   {
    "path": "category/field-notes-4.html",
-   "size": 42119
+   "size": 42969
   },
   {
    "path": "category/field-notes-5.html",
-   "size": 49641
+   "size": 47378
   },
   {
    "path": "category/field-notes-6.html",
-   "size": 40953
+   "size": 41618
   },
   {
    "path": "category/field-notes-7.html",
-   "size": 42460
+   "size": 43640
   },
   {
    "path": "category/field-notes-8.html",
-   "size": 36964
+   "size": 39534
   },
   {
    "path": "category/field-notes.html",
-   "size": 44925
+   "size": 45013
   },
   {
    "path": "category/reports.html",
-   "size": 16431
+   "size": 16432
   },
   {
    "path": "category/sticky-notes-2.html",
-   "size": 17837
+   "size": 17838
   },
   {
    "path": "category/sticky-notes-3.html",
-   "size": 13792
+   "size": 13793
   },
   {
    "path": "category/sticky-notes.html",
-   "size": 19033
+   "size": 19034
   },
   {
    "path": "download.html",
@@ -157,7 +157,7 @@
   },
   {
    "path": "feed.xml",
-   "size": 52351
+   "size": 52871
   },
   {
    "path": "icons/home-180.png",
@@ -181,7 +181,7 @@
   },
   {
    "path": "index.html",
-   "size": 11524
+   "size": 11519
   },
   {
    "path": "journal-search.js",
@@ -189,7 +189,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 109682
+   "size": 114507
   },
   {
    "path": "manifest.webmanifest",
@@ -253,7 +253,7 @@
   },
   {
    "path": "notes/change-orders-cost-more-in-the-field.html",
-   "size": 20671
+   "size": 20672
   },
   {
    "path": "notes/channel-tunnel-met-in-the-middle.html",
@@ -333,7 +333,7 @@
   },
   {
    "path": "notes/full-monte-carlo.html",
-   "size": 23068
+   "size": 23187
   },
   {
    "path": "notes/give-every-interface-an-owner.html",
@@ -349,7 +349,7 @@
   },
   {
    "path": "notes/holdback-is-a-schedule-item.html",
-   "size": 21045
+   "size": 21046
   },
   {
    "path": "notes/home-grown-talent.html",
@@ -365,7 +365,7 @@
   },
   {
    "path": "notes/keep-the-as-built-schedule.html",
-   "size": 22762
+   "size": 22763
   },
   {
    "path": "notes/keep-two-weeks-of-ready-work.html",
@@ -413,7 +413,7 @@
   },
   {
    "path": "notes/one-spine.html",
-   "size": 20356
+   "size": 20357
   },
   {
    "path": "notes/overtime-borrows-from-next-month.html",
@@ -425,7 +425,7 @@
   },
   {
    "path": "notes/paid-by-the-mile.html",
-   "size": 21724
+   "size": 21725
   },
   {
    "path": "notes/people-matter.html",
@@ -453,7 +453,7 @@
   },
   {
    "path": "notes/read-the-laydown-yard.html",
-   "size": 23092
+   "size": 23093
   },
   {
    "path": "notes/report-closeout-takes-a-third.html",
@@ -549,11 +549,11 @@
   },
   {
    "path": "notes/suppliers-are-part-of-your-team.html",
-   "size": 22126
+   "size": 22127
   },
   {
    "path": "notes/sydney-the-podium-came-first.html",
-   "size": 20161
+   "size": 20162
   },
   {
    "path": "notes/ten-minute-huddle.html",
@@ -566,6 +566,10 @@
   {
    "path": "notes/the-cost-of-asking.html",
    "size": 22702
+  },
+  {
+   "path": "notes/the-cost-of-not-acting.html",
+   "size": 23327
   },
   {
    "path": "notes/the-critical-path-is-a-coin-flip.html",
@@ -609,7 +613,7 @@
   },
   {
    "path": "notes/winter-heat-is-a-line-item.html",
-   "size": 20761
+   "size": 20762
   },
   {
    "path": "notes/write-the-site-rules-once.html",
@@ -621,7 +625,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 19947
+   "size": 20143
   },
   {
    "path": "offline/site.js",
@@ -853,119 +857,123 @@
   },
   {
    "path": "tag/constraints-2.html",
-   "size": 46393
+   "size": 44410
   },
   {
    "path": "tag/constraints-3.html",
-   "size": 35304
+   "size": 34907
+  },
+  {
+   "path": "tag/constraints-4.html",
+   "size": 15812
   },
   {
    "path": "tag/constraints.html",
-   "size": 45235
+   "size": 46503
   },
   {
    "path": "tag/cost.html",
-   "size": 40294
+   "size": 42167
   },
   {
    "path": "tag/history.html",
-   "size": 33664
+   "size": 33665
   },
   {
    "path": "tag/lessons-learned.html",
-   "size": 33186
+   "size": 33187
   },
   {
    "path": "tag/measuring-2.html",
-   "size": 38486
+   "size": 38487
   },
   {
    "path": "tag/measuring-3.html",
-   "size": 18744
+   "size": 18745
   },
   {
    "path": "tag/measuring.html",
-   "size": 44887
+   "size": 44888
   },
   {
    "path": "tag/people-2.html",
-   "size": 37771
+   "size": 37772
   },
   {
    "path": "tag/people-3.html",
-   "size": 45727
+   "size": 45728
   },
   {
    "path": "tag/people-4.html",
-   "size": 20355
+   "size": 20356
   },
   {
    "path": "tag/people.html",
-   "size": 33932
+   "size": 33933
   },
   {
    "path": "tag/quality.html",
-   "size": 34803
+   "size": 34804
   },
   {
    "path": "tag/risk.html",
-   "size": 28842
+   "size": 28843
   },
   {
    "path": "tag/safety.html",
-   "size": 32017
+   "size": 32018
   },
   {
    "path": "tag/scheduling-2.html",
-   "size": 44711
+   "size": 39124
   },
   {
    "path": "tag/scheduling-3.html",
-   "size": 34751
+   "size": 39630
   },
   {
    "path": "tag/scheduling-4.html",
-   "size": 31408
+   "size": 33330
   },
   {
    "path": "tag/scheduling-5.html",
-   "size": 18534
+   "size": 19312
   },
   {
    "path": "tag/scheduling.html",
-   "size": 37589
+   "size": 37472
   },
   {
    "path": "tag/site-work-2.html",
-   "size": 47190
+   "size": 47191
   },
   {
    "path": "tag/site-work-3.html",
-   "size": 43778
+   "size": 43779
   },
   {
    "path": "tag/site-work.html",
-   "size": 51737
+   "size": 51738
   },
   {
    "path": "tag/templates.html",
-   "size": 23172
+   "size": 23173
   },
   {
    "path": "tag/tools-2.html",
-   "size": 23079
+   "size": 23080
   },
   {
    "path": "tag/tools.html",
-   "size": 31713
+   "size": 31714
   },
   {
    "path": "workspace/ai.js",
-   "size": 40907
+   "size": 41195
   },
   {
    "path": "workspace/apps.js",
-   "size": 37953
+   "size": 38870
   },
   {
    "path": "workspace/atlas.js",
@@ -988,6 +996,10 @@
    "size": 12166
   },
   {
+   "path": "workspace/chase.js",
+   "size": 9324
+  },
+  {
    "path": "workspace/civil.js",
    "size": 21277
   },
@@ -997,7 +1009,7 @@
   },
   {
    "path": "workspace/control.js",
-   "size": 98205
+   "size": 99338
   },
   {
    "path": "workspace/core.js",
@@ -1005,7 +1017,7 @@
   },
   {
    "path": "workspace/data.js",
-   "size": 137662
+   "size": 139094
   },
   {
    "path": "workspace/fmc-pool.js",
@@ -1017,11 +1029,11 @@
   },
   {
    "path": "workspace/fmc.js",
-   "size": 13719
+   "size": 18869
   },
   {
    "path": "workspace/forecast.js",
-   "size": 12015
+   "size": 18270
   },
   {
    "path": "workspace/importers.js",
@@ -1061,7 +1073,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 18328
+   "size": 18421
   },
   {
    "path": "workspace/oauth.html",
@@ -1085,7 +1097,7 @@
   },
   {
    "path": "workspace/schedule.js",
-   "size": 19975
+   "size": 20576
   },
   {
    "path": "workspace/scope.jpg",
@@ -1097,11 +1109,11 @@
   },
   {
    "path": "workspace/sop-engine.js",
-   "size": 9003
+   "size": 10389
   },
   {
    "path": "workspace/sop-run.js",
-   "size": 14931
+   "size": 15720
   },
   {
    "path": "workspace/sops.js",
@@ -1129,7 +1141,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 61695
+   "size": 62474
   },
   {
    "path": "workspace/xtrud-bridge.js",

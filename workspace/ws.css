@@ -355,3 +355,8 @@ table.reg tr.on td{background:var(--openbg)}
 .fmcgrid small{color:var(--mut);font-size:12.5px;text-transform:uppercase;letter-spacing:.5px}.fmcgrid b{font:700 24px/1.1 "Barlow Condensed",sans-serif}.fmcgrid b.mid{font-size:18px}.fmcgrid span{font-size:13px;color:var(--mut)}
 .fmcmoves{padding-left:18px}.fmcmoves>li{margin:6px 0}.fmcmoves ul{margin:2px 0;padding-left:18px;font-size:14px}
 .fmcline{margin:4px 0 8px;font-size:14.5px}.fmcstate{text-transform:none}
+/* the cost of not acting: items priced, never people */
+.chaselist{padding-left:22px;display:grid;gap:8px}.chaserow>div{margin:2px 0}.chasewhy summary{cursor:pointer;font-size:13.5px;color:var(--hv)}.chasewhy ul{padding-left:18px}
+.chaseset{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:6px 12px}.chaseset form{display:grid;gap:8px;margin:8px 0}
+.chasepart{border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:end}.chasepart label{display:grid;gap:2px;font-size:13px}.chasepart input[type=number]{width:7.5em}.chasepart .wide{flex:1 1 220px}.chasepart .wide input{width:100%}
+.chaserow{min-width:0;overflow-wrap:anywhere}.chaserow .chip{max-width:100%;white-space:normal}.chaselist{min-width:0}

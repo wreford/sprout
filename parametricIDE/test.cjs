@@ -1721,6 +1721,30 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.trace.v1"); location.hash = "#/home"; await sl(100); return out; });
   ok(fmcT.same && fmcT.moved === 0 && fmcT.bands[0] > fmcT.bands[2] && fmcT.bands[1] >= fmcT.bands[2] && fmcT.rapid.stale === 0 && fmcT.rapid.updating && fmcT.rapid.settled && fmcT.rapid.moves === 1 && fmcT.rapid.causes === 4 && fmcT.known.days === 3 && /^\+3 days at P80: progress record on Test coring, Troy/.test(fmcT.known.text) && fmcT.known.trace,
     `continuous FMC: bit-identical on the page and across workers; an unrelated edit moved ${fmcT.moved} other draws; P80 band ${fmcT.bands.join(" → ")} days as runs grow; four rapid edits: nothing stale shown as current, one settled move listing ${fmcT.rapid.causes} causes; ${fmcT.known.text}`);
+  // the cost of not acting: an item with float shows $0 and when it starts costing; on a known network a day of waiting
+  // costs what a hand calculation says; same inputs, same figures; liquidated damages on and off change figures and
+  // labels; a resolved item leaves the list; an item that starts costing makes a procedure propose (never apply) a chase
+  const cow = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.ai.queue");
+    const W = "../workspace/", c = await import(W + "core.js"), FC = await import(W + "forecast.js"), L = await import(W + "loop.js"), AI = await import(W + "ai.js"); await FC.idle(60000);
+    c.db.projects.push({ id: "test-cow", title: "Test network", forecast: 0, budget: 0, hourRate: 100, delay: { time: { on: true, low: 1000, likely: 1000, high: 1000, per: "working day", basis: "test" }, ld: { on: false, low: 500, likely: 500, high: 500, per: "calendar day", basis: "test" } } });
+    const A = (id, s, f, after) => ({ id, project: "test-cow", name: "Test " + id, start: s, finish: f, pct: 0, after, fixed: true, crew: "x", size: 1 });
+    c.db.activities.push(A("test-a", "2027-04-27", "2027-05-03", ""), A("test-b", "2027-05-04", "2027-05-10", "test-a"), A("test-c", "2027-04-21", "2027-04-23", ""));
+    c.db.rfis.push({ id: "rfi-901", project: "test-cow", title: "On the path", status: "Open", on: "2027-04-01", due: "2027-04-26", links: "test-a", answerHours: 1 }, { id: "rfi-902", project: "test-cow", title: "With float", status: "Open", on: "2027-04-01", due: "2027-04-20", links: "test-c" });
+    c.reindex(); L.emit({ type: "added", app: "rfi", id: "rfi-901", by: "suite" }); await FC.idle(60000);
+    const it = id => FC.waitingOf("test-cow").items.find(x => x.id === id), out = {};
+    out.float = [it("rfi-902").status, it("rfi-902").perDay.p50, it("rfi-902").freeUntil, it("rfi-902").after.p50].join();
+    out.hand = [it("rfi-901").perDay.p50, it("rfi-901").perDay.p80, it("rfi-901").net, it("rfi-901").verdict].join();
+    const j = JSON.stringify(FC.waitingOf("test-cow").items), cell = FC.cellOf("test-cow"); cell.fp = "x"; FC.kick(); await FC.idle(60000); out.same = j === JSON.stringify(FC.waitingOf("test-cow").items);
+    const d = JSON.parse(JSON.stringify(c.db.projects.find(x => x.id === "test-cow").delay)); d.ld.on = true; c.update("test-cow", "delay", d, "suite"); await FC.idle(60000);
+    out.on = [Math.round(it("rfi-901").perDay.p50), FC.partsLabel(FC.waitingOf("test-cow"))].join();
+    d.ld.on = false; c.update("test-cow", "delay", d, "suite"); await FC.idle(60000); out.off = [it("rfi-901").perDay.p50, FC.partsLabel(FC.waitingOf("test-cow"))].join();
+    c.update("rfi-902", "due", "2027-05-12", "suite"); await FC.idle(60000); await L.settled(); await sl(200);
+    const prop = AI.waiting("sops").find(k => (k.fields.links || "") === "rfi-902"); out.proposed = prop ? [prop.state, prop.by.sop, prop.fields.title].join(" | ") : "none";
+    out.applied = c.db.actions.some(a => (a.links || "") === "rfi-902");
+    c.update("rfi-901", "status", "Answered", "suite"); await FC.idle(60000); out.resolved = !it("rfi-901");
+    localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.ai.queue"); location.hash = "#/home"; await sl(100); return out; });
+  ok(cow.float === "free,0,2027-05-05,1000" && cow.hand === "1000,1000,6900,chase" && cow.same && cow.on === "1643,site time-related costs + liquidated damages" && cow.off === "1000,site time-related costs" && /^waiting \| procedure-01 \| Escalate rfi-902/.test(cow.proposed) && !cow.applied && cow.resolved,
+    `the cost of not acting: an item with float is $0 now, free until 05MAY2027, then $1,000 a day; on the path, $1,000 a day as by hand (net $6,900 after an hour to answer); the same figures again; with liquidated damages ${cow.on.replace(",", " a day, ")}; an item that starts costing: ${cow.proposed}, not applied; answered, it leaves the list`);
   // CORE reaching Xtrůd (what Ask Claude uses): a named number in the site offices changed through the bridge rebuilds
   // the model and says which requirement moved; undone, the draft is back as it was
   const bridge = await page.evaluate(async () => { const XB = await import("../workspace/xtrud-bridge.js"), last = localStorage.getItem("pide.lastDoc");

@@ -176,3 +176,62 @@ GIGA ch. 6, No Green Anywhere: green for a satisfied constraint, never for a sum
 **Decided.** Once a day the settled P50 and P80 (finish and cost) are kept in the forecast record's history, with the inputs' fingerprint, so forecasts can later be graded against what happened.
 
 **Why.** GIGA ch. 2, Calibration: "a forecast that never checks itself is an opinion with formatting". Grading itself is a later step.
+
+## 22. Open items are gates in FMC (01DEC2026)
+
+**Decided.** Any open record that holds work (whatever its kind: an RFI, a submittal, a permit, a delivery, a design package, a requirement not met, an issue, a commitment on hold, a constrained work package) is a gate in the forecast: what it holds can't start before the working day after it clears. It clears on its own Expected to clear date, or the date it's needed by (an RFI's or submittal's due, a delivery's need, a package's forecast); one past its date and still open clears today at the earliest.
+
+**Alternatives.** Leave constraints out of FMC (as it was), with the schedule's dates assumed to have allowed for them. Model only RFIs.
+
+**Why.** GIGA ch. 2: "every RFI and assumption as the atom it is". The cost of not acting needs it, and the forecast is more honest with it. The forecast moves when gates are added; that's the point.
+
+## 23. An item with no date is dark: never priced, never given a date (01DEC2026)
+
+**Decided.** An open item with no expected date and no needed-by date isn't a gate and isn't priced. It's listed as "can't be priced yet", and the forecast counts it as something it's conditional on.
+
+**Alternatives.** Assume a date (today, or a typical turnaround).
+
+**Why.** GIGA ch. 2, The Dark Atom: "a constraint with no data never finishes… the engine will not invent a date." Holding the work forever would make every forecast infinite, so it's shown as conditional instead, the way the whitepaper says downstream dates should be.
+
+## 24. The cost of not acting, by comparison with the same dice (01DEC2026)
+
+**Decided.** For each gate: the forecast with it cleared on its expected day against cleared N working days later (7 by default), with the same random numbers (decision 15), so the finish's difference is the item's alone. Cost per day of waiting = that move per day × what a day of delay costs, drawn run by run (each part a range), reported as P50 and P80. With float left: $0 now, free until (its expected day plus its P50 float), and what it costs after, worked out the same way from there. Past its needed-by day: what the wait has cost so far against clearing it on that day, and the date it started costing.
+
+**Alternatives.** Criticality × a day's cost (cheap, but it isn't the marginal cost, and it costs float that's still there). A regression across runs.
+
+**Why.** The owner's definition, made exact by common random numbers: two runs with the same dice differ only by the change.
+
+## 25. What a day of delay costs, in parts, with their basis (01DEC2026)
+
+**Decided.** A project setting: site time-related costs (always counted; it's also the per-day cost the forecast's cost uses), liquidated damages (optional) and lost revenue or generation (optional, off by default), each a range per working day or per calendar day, with a basis note. A finish's move in working days is turned into calendar days run by run for the calendar-day parts. Every figure says which parts it counts, and the why view gives each part's range and basis.
+
+**Alternatives.** One number per project.
+
+**Why.** The owner's direction, and the Full Monty point from the FMC journal entry: every assumption on show. Liquidated damages and lost revenue change the answer by an order of magnitude; nobody should have to guess whether they're in it.
+
+## 26. Worth chasing: net value over the horizon (01DEC2026)
+
+**Decided.** The list is ranked by what a week of waiting costs (P50) less what clearing the item takes (its cost, or its hours at the project's hourly rate). An item that costs more to clear than a week of waiting saves is "not worth chasing yet", with both figures as the reason.
+
+**Alternatives.** Rank by cost per day alone.
+
+**Why.** GIGA ch. 2: "the queue of what to fix next, sorted by cost of delay". Netting off what clearing takes keeps a cheap phone call ahead of an expensive study that saves the same.
+
+## 27. Costs attach to items, never people (01DEC2026)
+
+**Decided.** No list, column, sort, total or query of these costs by person, company or discipline, in the page, the tile, or the assistants (they're told not to).
+
+**Why.** GIGA ch. 6, What the System Will Not Do: "It never rates or ranks people… trending is by constraint class, never by individual." The goal is to chase work, not blame people.
+
+## 28. "Starts costing" is an event; procedures propose (01DEC2026)
+
+**Decided.** When an item's status turns to costing, FMC's service says so on CORE's loop (`costing:<app>`). A procedure step can listen for it; a CORE action marked "propose" goes to Changes waiting, proposed by the procedure, never applied on its own. Seeded: procedure-01 proposes an escalation action for an RFI that starts costing. The results are cells: the forecast record's `waiting` list, read by the page, the control centre tile, the assistants and Sprout checks in procedures (`waiting`).
+
+**Alternatives.** Let an approved procedure add the action itself (decision 10 would allow it).
+
+**Why.** The owner's rule for this: procedures propose reminders and escalations; people apply them.
+
+## Later
+
+- Risk responses: an open risk already prices itself in FMC (its chance × its days and cost). What acting on it is worth (the response, against the risk) is a different question, not answered here.
+- Per-change attribution of a forecast's move (decision 18) and of several items' joint cost.

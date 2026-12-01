@@ -38,6 +38,14 @@ function maps() {
 export const activitiesFor = id => (maps().related.get(id) || []).map(a => rec(a).r).sort((a, b) => a.start.localeCompare(b.start));
 export const waitingOn = id => (maps().waits.get(id) || []);
 export const whatItIs = id => WHAT[(index.get(id) || {}).data] || "";
+// the open items holding a project's work, whatever their kind: each with the activities it holds there
+export function openItems(pid) {
+  const by = new Map();
+  for (const [aid, items] of maps().waits) { const a = (index.get(aid) || {}).r; if (!a || a.project !== pid) continue;
+    for (const id of items) { const x = index.get(id); if (!x) continue; const e = by.get(id) || by.set(id, { id, data: x.data, r: x.r, holds: [] }).get(id); e.holds.push(aid); } }
+  return [...by.values()].sort((a, b) => a.id < b.id ? -1 : 1);
+}
+export const isOpenItem = (data, r) => !!(OPEN[data] && OPEN[data](r));
 
 // the plan for what's in view: its finish against the baseline, the next milestone, what's slipping and what's held up
 const projectsInView = () => { const c = ctx.project; return c === "ALL" ? db.projects : isPortfolio(c) ? db.projects.filter(p => p.portfolio === c) : db.projects.filter(p => p.id === c); };

@@ -37,6 +37,8 @@ export function hostFor(S) {
   const acts = db.activities.filter(a => inProject(a) && a.size > 0 && a.start && a.finish); let peak = 0;
   if (acts.length) for (let d = Math.min(...acts.map(a => day(a.start))); d <= Math.max(...acts.map(a => day(a.finish))); d++) peak = Math.max(peak, acts.filter(a => day(a.start) <= d && day(a.finish) >= d).reduce((t, a) => t + a.size, 0));
   host["peak-crew"] = peak;
+  // FMC's cost of not acting, each open item in view with its status and what waiting costs a day (from the forecasts)
+  host.waiting = toSprout(S, (db.forecasts || []).filter(f => f.waiting && inProject({ project: f.project })).flatMap(f => f.waiting.items.map(x => ({ id: x.id, project: f.project, status: x.status, verdict: x.verdict, "per-day": Math.round((x.perDay || {}).p50 || 0), "per-day-80": Math.round((x.perDay || {}).p80 || 0), "free-until": x.freeUntil || "", "so-far": Math.round((x.soFar || {}).p50 || 0) }))));
   // dates either side of today, as text that compares in order (2027-04-05 < 2027-04-19)
   const iso = n => new Date(Date.parse(TODAY + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   Object.assign(host, { "week-ago": iso(-7), "two-weeks-ago": iso(-14), "week-ahead": iso(7), "month-ahead": iso(30) });
@@ -96,9 +98,11 @@ export async function runStep(run, { sop, step, who, confirmHook, why, it }) {
 
 // the first automations, written into the procedures; the rest of each procedure stays words until someone adds more.
 // `when` makes a step run on its own once the owner approves the revision; without it, a step runs when someone asks.
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 export const SEED = {
-  "procedure-01": { "Chase and escalate": { kind: "sprout", when: "opened:rfi", code: `-- open RFIs past the date their answer was needed, and who has the ball
+  "procedure-01": { "Set the needed-by date from the schedule": { kind: "core", action: "add", app: "actions", when: "costing:rfi", propose: true,
+      fields: { title: "Escalate {{id}}: it now moves the finish, about {{perday}} a day", status: "Open", due: "{{today}}" } },
+    "Chase and escalate": { kind: "sprout", when: "opened:rfi", code: `-- open RFIs past the date their answer was needed, and who has the ball
 open : rfis keep [r | r status = "Open"]
 late : open keep [r | r due < today]
 ids : late collect [r | r id]

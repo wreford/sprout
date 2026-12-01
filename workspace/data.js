@@ -34,6 +34,16 @@ export const projects = R(["id", "title", "client", "kind", "city", "phase", "bu
 // finish costs in the forecast, and an early one saves. Illustrative.
 const INDIRECT = { "riverside-tower": 38000, "riverside-tower-site-offices": 650, "lakeview-warehouse": 6200, "sunfield-fourplex": 900, "pipe-rack-pr-12": 2400, "northshore-1": 410000 };
 for (const p of projects) if (INDIRECT[p.id]) p.indirect = INDIRECT[p.id];
+// what a day of delay costs, in parts, each a range with its basis: site time-related costs (always counted), liquidated
+// damages and lost revenue or generation (each counted only when switched on). Illustrative figures.
+const tr = (v, basis) => ({ on: true, low: Math.round(v * 0.8), likely: v, high: Math.round(v * 1.25), per: "working day", basis });
+const DELAY = {
+  "riverside-tower": { ld: { on: true, low: 15000, likely: 15000, high: 15000, per: "calendar day", basis: "Contract: liquidated damages for late substantial performance (illustrative)" }, revenue: { on: false, low: 30000, likely: 42000, high: 55000, per: "calendar day", basis: "Rent lost on 412 suites for each day occupancy is late (illustrative)" } },
+  "northshore-1": { revenue: { on: false, low: 800000, likely: 1100000, high: 1400000, per: "calendar day", basis: "Generation lost while the unit isn't in service: 300 MW at an illustrative price" } },
+  "lakeview-warehouse": { ld: { on: false, low: 5000, likely: 5000, high: 5000, per: "calendar day", basis: "Contract: liquidated damages (illustrative)" } },
+};
+for (const p of projects) if (p.indirect) p.delay = { time: tr(p.indirect, "Site supervision, offices and equipment on hire for one more working day (the project's indirect rate, illustrative)"), ...(DELAY[p.id] || {}) };
+for (const p of projects) p.hourRate = 120;   // an engineer's hour, for what clearing an item takes (illustrative)
 export const milestones = R(["id", "project", "title", "date", "done"], [
   ["milestone-riverside-tower-2", "riverside-tower", "Shoring complete", "2027-08-27"], ["milestone-riverside-tower-3", "riverside-tower", "Podium top", "2028-03-31"],
   ["milestone-riverside-tower-4", "riverside-tower", "Tower top-out", "2028-12-15"], ["milestone-riverside-tower-5", "riverside-tower", "Enclosed", "2029-04-30"], ["milestone-riverside-tower-6", "riverside-tower", "Substantial completion", "2029-11-30"],

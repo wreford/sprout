@@ -69,6 +69,12 @@ const METRICS = {
     if (!cs.length) return { v: null, text: "—", sub: "No forecast in view yet", tone: "open" };
     const c = cs.sort((a, b) => b.finish.p80wd - a.finish.p80wd)[0], m = (c.moves || [])[0];
     return { v: c.finish.p80wd, text: FC.fd(c.finish.p80), sub: `${FC.band(c.finish.p80band).trim()} · P50 ${FC.fd(c.finish.p50)} · ${FC.asOf(c)}${m ? ` · last moved ${m.days80 > 0 ? "+" : ""}${m.days80} d` : ""}${cs.length > 1 ? ` · the latest of ${cs.length}` : ""}`, tone: c.state === "settled" ? "open" : "warn", word: c.state === "settled" ? "" : "Updating" }; } },
+  // the cost of not acting, read from FMC's records: what waiting on the open items moving the finish costs a day
+  chase: { label: "Waiting costs (a day)", th: 0, thLabel: "Not used", get() { const ws = countable(inView()).map(p => FC.waitingOf(p.id)).filter(Boolean);
+    if (!ws.length) return { v: null, text: "—", sub: "Not worked out yet", tone: "open" };
+    const its = ws.flatMap(w => w.items.filter(i => i.verdict === "chase" || i.verdict === "not yet")), p50 = its.reduce((t, i) => t + i.perDay.p50, 0), p80 = its.reduce((t, i) => t + i.perDay.p80, 0), top = its.sort((a, b) => b.net - a.net)[0];
+    const short = v => v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : "$" + Math.round(v / 1000) + "k", w0 = ws[0];
+    return { v: p50, text: its.length ? `${short(p50)}–${short(p80)}` : "$0", sub: `${its.length} item${its.length === 1 ? "" : "s"} moving the finish${top ? ` · most worth chasing: ${top.id}` : ""} · ${FC.partsLabel(w0)} · ${w0.state === "settled" ? `as of ${FC.stamp(w0.asOf)}` : "updating"} · a forecast, not an invoice`, tone: its.length ? "warn" : "open", word: its.length ? "Chase" : "" }; } },
   cpispi: { label: "CPI and SPI", th: 1, thLabel: "The mark (1.00 is on plan)", get(th) { const ev = evmInView(), l = ev[ev.length - 1]; if (!l) return { v: null, text: "—", sub: "No earned value in view", tone: "open" };
     const cpi = l[2] / l[3], spi = l[2] / l[1], t = v => v >= th ? "good" : v >= th * 0.95 ? "warn" : "bad";
     return { dual: [["CPI", cpi.toFixed(2), t(cpi)], ["SPI", spi.toFixed(2), t(spi)]], sub: `Earned ${short$(l[2])} · spent ${short$(l[3])} · planned ${short$(l[1])}` }; } },

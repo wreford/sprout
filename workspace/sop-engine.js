@@ -11,12 +11,13 @@ import { TODAY } from "./data.js";
 import { on, emit, guard, describe, stops } from "./loop.js";
 import * as T from "./trust.js";
 import * as AI from "./ai.js";
+import * as FC from "./forecast.js";
 import { runStep, docOf, only } from "./sop-run.js";
 
-export const WHEN_KINDS = [["", "When someone runs it"], ["daily", "Every day, on its own"], ["opened", "When an app is opened"], ["added", "When a record is added to"], ["changed", "When a record is changed in"]];
+export const WHEN_KINDS = [["", "When someone runs it"], ["daily", "Every day, on its own"], ["opened", "When an app is opened"], ["added", "When a record is added to"], ["changed", "When a record is changed in"], ["costing", "When an open item starts costing (FMC), in"]];
 const matches = (when, ev) => { if (!when) return false; const [t, app] = String(when).split(":"); return t === ev.type && (!app || app === ev.app); };
 export const approved = r => !!(r && r.approved && r.approved.rev === r.rev);
-export const whenText = w => { if (!w) return ""; const [t, app] = String(w).split(":"), a = app ? (appById[app] || {}).name || app : ""; return t === "daily" ? "every day" : t === "opened" ? `when ${a} opens` : t === "added" ? `when a record is added to ${a}` : t === "changed" ? `when a record in ${a} changes` : w; };
+export const whenText = w => { if (!w) return ""; const [t, app] = String(w).split(":"), a = app ? (appById[app] || {}).name || app : ""; return t === "daily" ? "every day" : t === "opened" ? `when ${a} opens` : t === "added" ? `when a record is added to ${a}` : t === "changed" ? `when a record in ${a} changes` : t === "costing" ? `when an open item${a ? ` in ${a}` : ""} starts costing` : w; };
 const AUTO = "CORE, on its own";
 
 // an API hook a procedure wants to call: a person sends it, from the queue
@@ -36,6 +37,16 @@ on(async ev => {
       const it = ev.id && index.get(ev.id) ? index.get(ev.id).r : null;
       if (run.only && !(it && await only(run.only, it))) continue;   // its condition doesn't hold for this record
       const why = ev.why.length ? ev.why : [{ at: new Date().toISOString(), what: describe(ev), id: ev.id }];
+      // a CORE action marked "propose" never writes: it goes into Changes waiting, proposed by the procedure, for a person
+      if (run.kind === "core" && run.propose && run.action !== "open") {
+        const fill = t => String(t || "").replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (m, k) => ({ today: TODAY, id: ev.id || "", it: it ? it.title || it.name || it.id : "", sop: r.id, step: s.title, perday: ev.perDay ? FC.dollarRange(ev.perDay) : "" })[k] ?? m);
+        const fields = Object.fromEntries(Object.entries(run.fields || {}).map(([k, v]) => [k, typeof v === "string" ? fill(v) : v])), app = appById[run.app];
+        if (app) { if (it && it.project && !fields.project) fields.project = it.project; if (!fields.links && ev.id) fields.links = ev.id;
+          AI.propose({ kind: "add", feature: "sops", target: { app: run.app }, title: `${r.id}: ${s.title}: new ${app.name}`, fields, why: `${describe(ev)}. ${r.id} rev ${r.rev} proposes this; a person decides.` },
+            { by: "procedure", sop: r.id, rev: r.rev, step: s.title, label: `${r.id} rev ${r.rev}` });
+          note(r, s, { ok: null, said: "Proposed in Changes waiting: a person applies it or turns it down." }, ev); }
+        continue;
+      }
       if (run.kind === "hook") {
         AI.propose({ kind: "hook", module: "./sop-engine.js", feature: "sops", target: { id: r.id, app: "sops" }, title: `${r.id}: ${s.title}`, step: s.title, hook: run, chain: why,
           fields: { send: `${(run.method || "POST").toUpperCase()} ${run.url}` }, why: `Set off by ${describe(ev)}. ${r.id} rev ${r.rev} says to call this; it's sent only when a person applies it.` },

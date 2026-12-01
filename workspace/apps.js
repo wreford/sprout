@@ -135,6 +135,7 @@ APPS.splice(1, 0,
   { id: "control", name: "Control centre", group: "Overview", icon: "▣", special: true, blurb: "War-room dashboards for the big screen: pick the widgets, arrange them, and put them on a 4K wall. They refresh themselves." });
 APPS.splice(3, 0,
   { id: "forecast", name: "Forecast (FMC)", group: "Overview", icon: "◈", special: true, data: "forecasts", blurb: "Full Monte Carlo: each project's finish and cost as a range, worked out again thousands of times whenever anything it rests on changes. Every number says how precise it is, how current, and what moved it." },
+  { id: "chase", name: "Cost of not acting", group: "Overview", icon: "¤", special: true, blurb: "Every open item holding work, priced: what waiting on it costs a day once it's on the path to the finish, how long it's free, what it has cost so far, and whether it's worth chasing today. A forecast from FMC, not an invoice." },
   { id: "proposals", name: "Changes waiting", group: "Overview", icon: "⇄", special: true, blurb: "Every change an assistant or a procedure has proposed, waiting for a person to apply it or turn it down, and TRACE: the signed record of who proposed each change applied, and who applied it." });
 APPS.splice(APPS.findIndex(a => a.id === "actions"), 0,
   { id: "time", name: "Time", group: "Delivery", icon: "◷", special: true, data: "time", blurb: "Hours by scope: say who you are once, tap the work you're on to start the clock, tap the next to switch. The week is a timesheet to check and submit. On a phone, PULSE does the same with GPS, and its hours come in here.",
@@ -156,3 +157,8 @@ APPS.push(
 );
 export const appById = Object.fromEntries(APPS.map(a => [a.id, a]));
 export { day, today };
+
+// an open item that holds work (whatever its kind) can say when it's expected to clear and what clearing it takes:
+// FMC prices waiting on it from these (see forecast.js)
+for (const a of APPS) if (["rfis", "submittals", "permits", "inventory", "packages", "requirements", "issues", "commitments", "wbs"].includes(a.data) && a.fields && !a.fields.some(f => f.k === "expected"))
+  a.fields.push({ k: "expected", label: "Expected to clear", type: "date" }, { k: "answerHours", label: "Hours to clear it", type: "num" }, { k: "answerCost", label: "Cost to clear it ($)", type: "money" });
