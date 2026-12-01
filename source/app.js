@@ -107,55 +107,105 @@ function tree(filter = "") {
 }
 
 // ---------------------------------------------------------------- the architecture, drawn
-// Each box is a file (click to read it); each arrow says what passes. Lanes from top to bottom: what people see, the
-// records, the engines that run on them, what sits under the engines, and the checks. Other apps on the right.
+// The rings of ARCHITECTURE.md: CORE UI and the apps over the engine's outer ring, which holds the CORE engine; the
+// other apps below it; outside the rings, the language model and the tests. Each box is a file (a dashed one is to come,
+// and links to where it's designed or lives now); each arrow says what passes. One grid of three columns, drawn at the
+// page's own width, so a phone gets the same picture, narrower, read top to bottom, with nothing to scroll sideways.
+const sproutDir = () => ((LIST.parts || []).find(p => p.name === "Sprout") || { dirs: ["sproutsql"] }).dirs[0];   // Sprout's folder, as the list names it
 const ARCH = {
-  lanes: [["What you see", 20, 78], ["Records", 140, 92], ["Engines", 280, 96], ["Underneath", 420, 84], ["Checks", 552, 60]],
-  boxes: [
-    ["shell", 110, 20, 240, 78, "The shell", "workspace/main.js", ["Menu, router, basic and expert modes"]],
-    ["apps", 365, 20, 240, 78, "Apps", "workspace/apps.js", ["Each app is configuration over", "one register (core.js)"]],
-    ["fview", 620, 20, 240, 78, "Forecast pages", "workspace/fmc-view.js", ["The forecast, receipts, what-if,", "the cost of not acting"]],
-    ["rec", 110, 140, 750, 92, "Records", "workspace/core.js", ["One set for every app, linked both ways, kept in", "SQLite in this browser. Engines talk only through records."], "rec"],
-    ["data", 560, 158, 140, 56, "The store: SQLite", "engine/store.js", []],
-    ["sched", 710, 158, 140, 56, "The schedule", "workspace/schedule-store.js", []],
-    ["loop", 110, 280, 142, 96, "Event loop", "engine/loop.js", ["Events, why-chains,", "a depth limit"]],
-    ["sop", 262, 280, 142, 96, "Procedures", "workspace/sop-engine.js", ["SOPs that run: checks,", "holds, proposals"]],
-    ["fc", 414, 280, 142, 96, "Forecast", "workspace/forecast.js", ["Continuous FMC after", "every change"]],
-    ["ai", 566, 280, 142, 96, "Assistant", "workspace/ai.js", ["One picker, one queue;", "it only proposes"]],
-    ["trust", 718, 280, 142, 96, "TRACE", "engine/trust.js", ["Who, what they may do,", "a signed chain"]],
-    ["sprout", 262, 420, 142, 84, "Sprout", "sprout3/sprout3.js", ["The language the", "procedures are in"]],
-    ["pool", 414, 420, 142, 84, "Workers", "engine/fmc-pool.js", ["fmc.js, run in a pool", "off the page"]],
-    ["queue", 566, 420, 142, 84, "Changes waiting", "workspace/changes.js", ["A person applies it,", "or turns it down"]],
-    ["model", 718, 420, 142, 84, "Language model", "workspace/claude.js", ["Anthropic's API (your", "key) or Chrome's own"]],
-    ["tests", 110, 552, 750, 60, "The test suite", "parametricIDE/test.cjs", ["Every page in a real browser, before any change is published"], "dash"],
-    ["pulse", 890, 140, 190, 92, "PULSE", "pulse/app.js", ["The field app on a phone:", "reports, photos, time"]],
-    ["xtrud", 890, 280, 190, 96, "Xtrůd", "parametricIDE/app.js", ["The model, in Sprout:", "requirements, cost, time"]],
-    ["room", 890, 420, 190, 84, "Planning room", "parametricIDE/plan.js", ["Pull planning on a shared", "screen, a phone each"]],
-  ],
-  // [from, to, what passes, both ways]: from/to are box ids; the line runs between their nearest edges
-  arrows: [["shell", "rec", "reads, edits"], ["apps", "rec", "registers"], ["fview", "rec", "reads forecast records"],
-    ["loop", "rec", "events", 1], ["sop", "rec", "checks, proposals", 1], ["fc", "rec", "forecast records", 1], ["ai", "rec", "reads what's in view"], ["trust", "rec", "signs each change", 1],
-    ["sop", "sprout", "runs steps"], ["fc", "pool", "runs"], ["ai", "queue", "proposes"], ["ai", "model", "asks"],
-    ["pulse", "rec", "progress, via its outbox"], ["xtrud", "sched", "the schedule, requirements", 1], ["room", "xtrud", "the plan", 1]],
+  // id: [title, file, what it is, look]: look is rec (the truth), dash (to come) or rt (the runtime)
+  boxes: {
+    shell: ["CORE UI", "workspace/main.js", "The shell that hosts the apps: the menu, Home and what needs attention, the command bar (views.js)"],
+    reg: ["Registers", "workspace/apps.js", "Actions, RFIs, minutes and the rest: each app is configuration over one register"],
+    sched: ["The schedule", "workspace/schedule.js", "Activities, their links and the critical path"],
+    tests: ["The test suite", "parametricIDE/test.cjs", "Every page in a real browser, before any change is published"],
+    sql: ["SQL", "workspace/sqlapp.js", "Queries the store itself; what it would change waits as a proposal"],
+    room: ["Planning room", "parametricIDE/plan.js", "Pull planning on a shared screen, a phone each; opened from CORE (planroom.js)"],
+    model: ["Language model", "workspace/claude.js", "Outside, and optional: Anthropic's API with your key, or the browser's own"],
+    sop: ["Procedures", "workspace/sop-engine.js", "SOPs written in Sprout: checks, holds, proposals (sop-run.js)"],
+    fc: ["Forecast", "workspace/forecast.js", "FMC again after every change, and what-if (whatif.js)"],
+    ai: ["Assistant", "workspace/ai.js", "One picker and one queue (changes.js); it only proposes"],
+    loop: ["Event loop", "engine/loop.js", "Events as rows; one step an event, one transaction; triggers only enqueue"],
+    fmc: ["FMC", "engine/fmc.js", "Full Monte Carlo, run by workers off the page (fmc-pool.js, fmc-worker.js)"],
+    trust: ["TRACE", "engine/trust.js", "Who did what, signed and chained, and who may"],
+    store: ["The store", "engine/store.js", "SQLite in the browser: the one source of truth for every record and for Sprout source, with a log of every change and a full-text search index", "rec"],
+    time: ["Time", "engine/time.js", "Dates and working days: the one copy"],
+    geo: ["Site and elements", "parametricIDE/gis.js", "To come in the engine: the site frame from one stored anchor, the element register, spatial indexes and SQL functions. Now in Xtrůd (gis.js, bim.js)", "dash"],
+    rt: ["One hybrid runtime", "2026experiments/giga/DECISIONS.md", "SQLite for the truth, queries and search · WebAssembly SIMD for dense work · WebGPU for parallel work, such as FMC · JavaScript as glue (decision 48)", "rt"],
+    xtrud: ["Xtrůd", "parametricIDE/app.js", "Authoring the model in Sprout: solids, drawings, BIM, quantities"],
+    pulse: ["PULSE", "pulse/app.js", "Capture on a phone: reports, photos, time"],
+    sync: ["Sync server", "2026experiments/giga/SYNC.md", "To come: one shared copy, feeds such as weather, the morning procedures", "dash"],
+    sprout: ["Sprout", () => sproutDir() + "/README.md", "The language the models and procedures are written in, with SQLite as its truth"],
+  },
+  // id: [name in words, label on a narrow screen, label on a wide one]
+  frames: { apps: ["Apps", "Apps", "Apps · each on the engine"], ring: ["The engine (its outer ring)", "Outer ring", "The engine's outer ring · only proposes"], core: ["CORE engine", "CORE engine", "CORE engine"] },
+  // top to bottom: a row of [box, column, columns]; "gap" leaves room for arrows; [frame, column, columns, depth] opens a
+  // frame and "/frame" closes it
+  grid: [[["shell", 0, 3]], "gap", ["apps", 0, 2, 1], [["reg", 0], ["sched", 1], ["tests", 2]], [["sql", 0], ["room", 1], ["model", 2]], "/apps", "gap",
+    ["ring", 0, 3, 2], [["sop", 0], ["fc", 1], ["ai", 2]], "gap", ["core", 0, 3, 1], [["loop", 0], ["fmc", 1], ["trust", 2]], "gap", [["store", 0, 3]], [["time", 0], ["geo", 1, 2]], [["rt", 0, 3]], "/core", "/ring", "gap",
+    [["xtrud", 0], ["pulse", 1], ["sync", 2]], "gap", [["sprout", 0]]],
+  // [from, to, on the arrow, both ways, in words when it needs more]
+  arrows: [["shell", "apps", "hosts"], ["apps", "ring", "records, events", 1, "records, read and changed only through the engine"], ["ai", "model", "asks, if you choose", 0, "asks, only if you choose one"],
+    ["sop", "loop", "events; proposals", 1, "events in, proposals out"], ["fc", "fmc", "runs", 0, "runs, in workers"], ["ai", "trust", "applied, signed", 0, "proposals, which a person applies and TRACE signs"],
+    ["loop", "store", "events as rows", 1, "events as rows, one step a transaction"], ["trust", "store", "signs each change"],
+    ["xtrud", "core", "schedule, rows", 1, "the schedule both ways; its builds will publish derived rows (elements, the site)"], ["pulse", "core", "reports", 0, "reports, through its outbox for now"],
+    ["sync", "core", "change log", 1, "the store's change log, both ways (to come)"], ["sprout", "xtrud", "models", 0, "models, written in Sprout and kept in the store"]],
 };
 function architecture() {
-  const B = new Map(ARCH.boxes.map(b => [b[0], b]));
-  const edge = (a, b) => { const [, ax, ay, aw, ah] = a, [, bx, by, bw, bh] = b, lo = Math.max(ax, bx) + 12, hi = Math.min(ax + aw, bx + bw) - 12, x = Math.max(lo, Math.min(hi, ax + aw / 2));
-    if (by >= ay + ah) return lo <= hi ? [x, ay + ah, x, by] : [ax + aw / 2, ay + ah, bx + bw / 2, by];   // below: straight down where they overlap, else corner to corner
-    if (ay >= by + bh) return lo <= hi ? [x, ay, x, by + bh] : [ax + aw / 2, ay, bx + bw / 2, by + bh];
-    return bx >= ax + aw ? [ax + aw, ay + ah / 2, bx, by + bh / 2] : [ax, ay + ah / 2, bx + bw, by + bh / 2]; };
-  const box = ([id, x, y, w, h, t, f, d, cls]) => `<a href="#${esc(f)}" aria-label="${esc(t)}: ${esc(f)}"><title>${esc(t)} · ${esc(f)}${d.length ? " · " + esc(d.join(" ")) : ""}</title><rect class="b ${cls || ""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>
-    <text x="${x + 12}" y="${y + 22}" class="t">${esc(t)}</text><text x="${x + 12}" y="${y + 38}" class="f">${esc(f.replace(/^(workspace|engine)\//, ""))}</text>${d.map((l, i) => `<text x="${x + 12}" y="${y + 58 + i * 15}" class="d">${esc(l)}</text>`).join("")}</a>`;
-  const arrow = ([a, b, what, both]) => { const [x1, y1, x2, y2] = edge(B.get(a), B.get(b));
-    return `<g class="ar"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#ah)"${both ? ' marker-start="url(#ah)"' : ""}/><title>${esc(B.get(a)[5])} → ${esc(B.get(b)[5])}: ${esc(what)}</title></g>`; };
-  const words = ARCH.arrows.map(([a, b, what, both]) => `<li><a href="#${esc(B.get(a)[6])}">${esc(B.get(a)[5])}</a> ${both ? "↔" : "→"} <a href="#${esc(B.get(b)[6])}">${esc(B.get(b)[5])}</a>: ${esc(what)}</li>`).join("");
-  return `<p class="small mut">Each box is a file: select it to read it. Arrows show what passes, and a two-headed arrow goes both ways. Everything runs in the browser; the only thing that leaves it is a question to a language model, if you choose one.</p>
-  <p class="small mut archhint">On a narrow screen, the diagram scrolls sideways.</p><div class="arch"><svg viewBox="0 0 1100 625" role="img" aria-labelledby="arch-t"><title id="arch-t">TaskIAP's architecture: pages over one set of records, engines that talk only through the records, and the other apps beside</title>
-    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahp"/></marker></defs>
-    ${ARCH.lanes.map(([n, y, h]) => `<text x="8" y="${y + h / 2 + 4}" class="lane">${esc(n.toUpperCase())}</text>`).join("")}<text x="890" y="130" class="lane">OTHER APPS</text>
-    ${ARCH.arrows.map(arrow).join("")}${ARCH.boxes.map(box).join("")}</svg></div>
-  <details class="archwords"><summary>The diagram in words</summary><ul>${words}</ul></details>`;
+  const name = id => ARCH.boxes[id] ? ARCH.boxes[id][0] : ARCH.frames[id][0], fileOf = id => { const f = ARCH.boxes[id][1]; return typeof f === "function" ? f() : f; };
+  const who = id => ARCH.boxes[id] ? `<a href="#${esc(fileOf(id))}">${esc(name(id))}</a>` : `<b>${esc(name(id))}</b>`;
+  const words = ARCH.arrows.map(([a, b, what, both, more]) => `<li>${who(a)} ${both ? "↔" : "→"} ${who(b)}: ${esc(more || what)}</li>`).join("");
+  return `<p class="small mut">The rings: the CORE engine at the centre, its outer ring around it, the apps and CORE UI over it, and the other apps beside. Each box is a file: select it to read it; a dashed one is to come. Arrows show what passes, and a two-headed arrow goes both ways. Everything runs in the browser; the only thing that leaves it is a question to a language model, if you choose one.</p>
+  <div class="arch" id="arch"></div><details class="archwords"><summary>The diagram in words</summary><ul>${words}</ul></details>`;
 }
+// drawn once the page is there, at its width, and again when that changes (a phone turned) or the fonts arrive
+function drawArch(force) {
+  const el = document.getElementById("arch"); if (!el) return;
+  const W = Math.max(300, Math.min(1100, Math.floor(el.clientWidth))), narrow = W < 640;
+  if (!force && +el.dataset.w === W && el.firstChild) return; el.dataset.w = W;
+  const P = narrow ? 7 : 10, GAP = narrow ? 12 : 20, ROW = narrow ? 8 : 12, ARGAP = narrow ? 30 : 34, LH = 18, x0 = 2 * P + 3;
+  const cw = (W - 2 * x0 - 2 * GAP) / 3, colX = c => x0 + c * (cw + GAP), spanW = n => n * cw + (n - 1) * GAP;
+  const F = narrow ? { t: 13.5, f: 10, d: 11.5, lh: 14.5, pad: 8, c: 10.5 } : { t: 15, f: 11, d: 12.5, lh: 16, pad: 11, c: 11.5 };
+  const SANS = '"Atkinson Hyperlegible",system-ui,sans-serif', ctx = drawArch.ctx = drawArch.ctx || document.createElement("canvas").getContext("2d");
+  const width = (s, font) => { ctx.font = font; return ctx.measureText(s).width; };
+  const wrap = (s, font, max) => { const out = []; let line = ""; for (const w of s.split(" ")) { const t = line ? line + " " + w : w; if (line && width(t, font) > max) { out.push(line); line = w; } else line = t; } return line ? [...out, line] : out; };
+  const fileOf = id => { const f = ARCH.boxes[id][1]; return typeof f === "function" ? f() : f; }, shown = f => narrow ? f.split("/").pop() : f.replace(/^(workspace|engine)\//, "");
+  const R = new Map(), frames = []; let y = 2, sp = 0;
+  for (const r of ARCH.grid) {
+    if (r === "gap") sp = ARGAP;
+    else if (typeof r === "string") { const fr = R.get(r.slice(1)); y += P; fr.h = y - fr.y; sp = ROW; }
+    else if (typeof r[0] === "string") { const [id, c, n, d] = r, fr = { id, x: colX(c) - d * P, y: y + sp, w: spanW(n) + 2 * d * P, frame: 1 }; R.set(id, fr); frames.push(fr); y = fr.y + P + LH; sp = 0; }
+    else { const top = y + sp; let h = 0;
+      for (const [id, c, n = 1] of r) { const [t, , d] = ARCH.boxes[id], w = spanW(n), inner = w - 2 * F.pad, b = { id, x: colX(c), y: top, w, tl: wrap(t, `700 ${F.t}px ${SANS}`, inner), dl: wrap(d, `${F.d}px ${SANS}`, inner) };
+        b.h = 2 * F.pad + b.tl.length * (F.t + 3) + F.f + 6 + b.dl.length * F.lh; h = Math.max(h, b.h); R.set(id, b); }
+      for (const [id] of r) R.get(id).h = h; y = top + h; sp = ROW; }
+  }
+  const H = Math.ceil(y + 2);
+  // an arrow runs straight between the facing edges where they overlap, else centre to centre
+  const edge = (a, b) => { const lo = Math.max(a.x, b.x) + 12, hi = Math.min(a.x + a.w, b.x + b.w) - 12, x = Math.max(lo, Math.min(hi, a.x + a.w / 2));
+    if (b.y >= a.y + a.h) return lo <= hi ? [x, a.y + a.h, x, b.y] : [a.x + a.w / 2, a.y + a.h, b.x + b.w / 2, b.y];
+    if (a.y >= b.y + b.h) return lo <= hi ? [x, a.y, x, b.y + b.h] : [a.x + a.w / 2, a.y, b.x + b.w / 2, b.y + b.h];
+    return b.x >= a.x + a.w ? [a.x + a.w, a.y + a.h / 2, b.x, b.y + b.h / 2] : [a.x, a.y + a.h / 2, b.x + b.w, b.y + b.h / 2]; };
+  const lines = ARCH.arrows.map(([a, b, what, both]) => ({ l: edge(R.get(a), R.get(b)), a, b, what, both }));
+  const name = id => ARCH.boxes[id] ? ARCH.boxes[id][0] : ARCH.frames[id][0];
+  const arrows = lines.map(({ l: [x1, y1, x2, y2], a, b, what, both }) => `<g class="ar"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#ah)"${both ? ' marker-start="url(#ah)"' : ""}/><title>${esc(name(a))} ${both ? "↔" : "→"} ${esc(name(b))}: ${esc(what)}</title></g>`).join("");
+  // what passes, on the line just past where it starts (where it fits)
+  const chips = lines.map(({ l: [x1, y1, x2, y2], what }) => { const fnt = `700 ${F.c}px ${SANS}`, wd = width(what, fnt);
+    if (x1 === x2) return `<text class="chip" x="${x1}" y="${y1 + (y2 > y1 ? 21 : -12)}" text-anchor="middle">${esc(what)}</text>`;
+    return Math.abs(x2 - x1) > wd + 10 ? `<text class="chip" x="${(x1 + x2) / 2}" y="${(y1 + y2) / 2 - 5}" text-anchor="middle">${esc(what)}</text>` : ""; }).join("");
+  // a frame's name at its top left, moved along past any arrow that crosses it
+  const labels = frames.map(fr => { const s = ARCH.frames[fr.id][narrow ? 1 : 2].toUpperCase(), ly = fr.y + P + 11, wd = width(s, `700 11px ${SANS}`) + s.length; let lx = fr.x + 10;
+    for (const { l: [x1, y1, x2, y2] } of [...lines].sort((p, q) => p.l[0] - q.l[0])) if (x1 === x2 && Math.min(y1, y2) < ly && Math.max(y1, y2) > ly - 11 && x1 > lx - 8 && x1 < lx + wd + 8) lx = x1 + 10;
+    return `<text class="lane" x="${lx}" y="${ly}">${esc(s)}</text>`; }).join("");
+  const boxes = Object.keys(ARCH.boxes).map(id => { const b = R.get(id), [t, , d, cls] = ARCH.boxes[id], f = fileOf(id); let ty = b.y + F.pad + F.t;
+    const tl = b.tl.map((s, i) => `<text x="${b.x + F.pad}" y="${ty + i * (F.t + 3)}" class="t">${esc(s)}</text>`).join(""), fy = ty + (b.tl.length - 1) * (F.t + 3) + F.f + 6;
+    return `<a href="#${esc(f)}" aria-label="${esc(t)}: ${esc(f)}"><title>${esc(t)} · ${esc(f)} · ${esc(d)}</title><rect class="b ${cls || ""}" x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="9"/>${tl}<text x="${b.x + F.pad}" y="${fy}" class="f">${esc(shown(f))}</text>${b.dl.map((s, i) => `<text x="${b.x + F.pad}" y="${fy + 4 + (i + 1) * F.lh}" class="d">${esc(s)}</text>`).join("")}</a>`; }).join("");
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="arch-t" style="--t:${F.t}px;--f:${F.f}px;--d:${F.d}px;--c:${F.c}px"><title id="arch-t">TaskIAP's architecture: the CORE engine at the centre, its outer ring around it, the apps and CORE UI over it, Xtrůd, PULSE and the sync server to come below</title>
+    <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ahp"/></marker></defs>
+    ${frames.map(fr => `<rect class="fr fr-${fr.id}" x="${fr.x}" y="${fr.y}" width="${fr.w}" height="${fr.h}" rx="14"/>`).join("")}${arrows}${boxes}${chips}${labels}</svg>`;
+}
+addEventListener("resize", () => { clearTimeout(drawArch.t); drawArch.t = setTimeout(drawArch, 120); });
+if (document.fonts) document.fonts.ready.then(() => drawArch(true));
 
 // ---------------------------------------------------------------- pages: the overview, a file, a search
 function overview() {
@@ -165,14 +215,15 @@ function overview() {
     return `<a class="part" href="#${esc(first ? first.path : "")}"><b>${esc(p.name)}</b><span class="small mut">${esc(p.dirs.filter(Boolean).map(d => d + "/").join(" ") || "the top folder")} · ${stat(fs)}</span><p>${esc(p.about)}</p>${p.groups ? `<p class="grps">${p.groups.filter((g, gi) => fs.some(x => x.group === gi)).map(g => esc(g.name)).join(" · ")}</p>` : ""}</a>`; };
   const [prog, site, exp] = LIST.sections;
   $("#main").innerHTML = `<h1>The source code</h1>${last && byPath.has(last.path) ? `<p class="cont">Continue reading: <a href="#${esc(last.path)}:${last.line || 1}">${esc(last.path)}</a></p>` : ""}
-    <p>Every text file of this site as it's published: ${num(LIST.files.length)} files, ${num(total)} lines. Plain JavaScript, HTML and CSS, with no build step for the apps: what you read here is what your browser runs. The models and the procedures are written in Sprout, the language in <a href="#sprout3/sprout3.js">sprout3</a>.</p>
+    <p>Every text file of this site as it's published: ${num(LIST.files.length)} files, ${num(total)} lines. Plain JavaScript, HTML and CSS, with no build step for the apps: what you read here is what your browser runs. The models and the procedures are written in Sprout, the language in <a href="#${esc(sproutDir())}/README.md">${esc(sproutDir())}/</a>, with SQLite as its truth.</p>
     <h2 id="architecture">How it fits together</h2>${architecture()}
     <h2>${esc(prog.name)}</h2><p class="mut">${esc(prog.about)}</p><div class="parts">${prog.parts.map(card).join("")}</div>
-    <h2>Where to start</h2><ul><li><a href="#workspace/main.js">workspace/main.js</a>: CORE's shell, the menu and the router.</li><li><a href="#workspace/core.js">workspace/core.js</a>: the records, their links, the register and the record drawer.</li><li><a href="#engine/loop.js">engine/loop.js</a> and <a href="#workspace/sop-engine.js">workspace/sop-engine.js</a>: the event loop, and procedures that run.</li><li><a href="#engine/fmc.js">engine/fmc.js</a> and <a href="#workspace/forecast.js">workspace/forecast.js</a>: Full Monte Carlo, and the forecast that never stops.</li><li><a href="#workspace/ai.js">workspace/ai.js</a>: the one assistant layer.</li><li><a href="#parametricIDE/test.cjs">parametricIDE/test.cjs</a>: the test suite every change passes before it's published.</li><li><a href="#2026experiments/giga/DECISIONS.md">2026experiments/giga/DECISIONS.md</a>: every architecture decision, with what else was considered.</li></ul>
+    <h2>Where to start</h2><ul><li><a href="#workspace/main.js">workspace/main.js</a>: CORE's shell, the menu and the router.</li><li><a href="#workspace/core.js">workspace/core.js</a>: the records, their links, the register and the record drawer.</li><li><a href="#engine/loop.js">engine/loop.js</a> and <a href="#workspace/sop-engine.js">workspace/sop-engine.js</a>: the event loop, and procedures that run.</li><li><a href="#engine/fmc.js">engine/fmc.js</a> and <a href="#workspace/forecast.js">workspace/forecast.js</a>: Full Monte Carlo, and the forecast that never stops.</li><li><a href="#workspace/ai.js">workspace/ai.js</a>: the one assistant layer.</li><li><a href="#engine/store.js">engine/store.js</a>: the store, SQLite in the browser, the one source of truth.</li><li><a href="#${esc(sproutDir())}/README.md">${esc(sproutDir())}/</a>: Sprout, the language the models and procedures are written in.</li><li><a href="#parametricIDE/test.cjs">parametricIDE/test.cjs</a>: the test suite every change passes before it's published.</li><li><a href="#2026experiments/giga/DECISIONS.md">2026experiments/giga/DECISIONS.md</a>: every architecture decision, with what else was considered.</li></ul>
     <h2>${esc(site.name)}</h2><p class="mut">${esc(site.about)}</p><div class="parts">${site.parts.map(card).join("")}</div>
     <h2>${esc(exp.name)}</h2><p class="mut">${esc(exp.about)} ${stat(LIST.files.filter(x => exp.parts.includes(x.part)))}.</p>
     <ul class="exps">${exp.parts.map(pi => { const p = LIST.parts[pi], fs = LIST.files.filter(x => x.part === pi); return fs.length ? `<li><a href="#${esc(fs[0].path)}">${esc(p.name)}</a> <span class="small mut">${fs.length}${p.about ? " · " + esc(p.about) : ""}</span></li>` : ""; }).join("")}</ul>
     <h2>Left out</h2><ul class="small">${LIST.skipped.map(s => `<li>${s.path ? `<code>${esc(s.path)}</code>: ` : ""}${esc(s.why)}</li>`).join("")}<li>Other people's libraries are listed, marked <span class="libmark">lib</span> in the file list.</li></ul>`;
+  drawArch();
 }
 async function file(path, line) {
   const meta = byPath.get(path); if (!meta) { $("#main").innerHTML = `<p>There's no file <code>${esc(path)}</code> in the list. <a href="#">All the files</a></p>`; return; }

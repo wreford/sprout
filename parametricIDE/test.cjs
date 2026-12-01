@@ -2,7 +2,7 @@
 //   NODE_PATH=/opt/node22/lib/node_modules node parametricIDE/test.cjs [shots-directory]
 // Runs the whole walkthrough step by step (the featured model), moves the bracket's hinge, drags a number in the
 // editor and slides one with its slider, exports an STL, opens every example, and fails on any page error.
-const { chromium } = require("playwright");
+const { chromium, devices } = require("playwright");
 const fs = require("fs"), path = require("path");
 const BASE = process.env.PIDE_URL || "http://localhost:8890/parametricIDE/";
 const SHOTS = process.argv[2] || null;
@@ -1940,6 +1940,46 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.index = /main\.search/.test(document.querySelector(".sq-schema").textContent); await run("SELECT id FROM search WHERE search MATCH 'tiebacks' ORDER BY rank"); out.match = document.querySelectorAll(".sq-table tbody tr").length;
     for (const k of AI.waiting("sql")) k.state = "dropped"; location.hash = "#/home"; await sl(100); return out; });
   ok(/^8 rows/.test(sqlT.first) && sqlT.refused && sqlT.waiting === 2 && sqlT.log > 0 && sqlT.index && sqlT.match > 1, `SQL reads CORE's store: the first example gives ${sqlT.first}; a write is refused; two rows of new values became ${sqlT.waiting} proposals, waiting; the change log holds ${sqlT.log} writes; the search index is listed and MATCH finds ${sqlT.match} records`);
+  // PULSE's reports in the store, the model on the Earth beside them (decision 52): on a phone (iPhone 13), CORE keeps
+  // the demo's field reports, an Xtrůd build of the site offices writes its site row and elements, a report sent from
+  // PULSE with a GPS fix lands as a field-reports record with the fix kept raw, the SQL app's three examples answer,
+  // and moving the anchor re-places the reports without touching their fixes
+  { const gctx = await browser.newContext({ ...devices["iPhone 13"], permissions: ["geolocation"], geolocation: { latitude: 43.6455, longitude: -79.395, accuracy: 7 } });
+    gctx.on("weberror", e => pageErrors.push(e.error().message));
+    const cp = await gctx.newPage(); await cp.goto(BASE + "../workspace/?p=riverside-tower-site-offices#/sql"); await cp.waitForSelector(".sq-schema", { timeout: 60000 });
+    const xp = await gctx.newPage(); await xp.goto(BASE + "#compound"); await xp.waitForFunction(() => window.PIDE && PIDE.ready && PIDE.model && PIDE.model.assembly, null, { timeout: 90000 });
+    const built = await xp.evaluate(async () => { await PIDE.toStore(); const St = await import("../engine/store.js"), G = await import("./gis.js"), a = PIDE.model.anchor, aj = JSON.stringify(a);
+      const site = (await St.query("select * from sites where model = 'compound'"))[0], stair = await St.query("select * from elements where model = 'compound' and ifc = 'IfcStair'"), n = (await St.query("select count(*) n from elements_rt where model = 'compound'"))[0].n;
+      let worst = 0; for (const [la, lo] of [[43.6462, -79.3938], [43.6449, -79.3961], [43.6455, -79.395]]) { const r = (await St.query("select site_x(?1, ?2, ?3) x, site_y(?1, ?2, ?3) y, site_lat(site_x(?1, ?2, ?3), site_y(?1, ?2, ?3), ?3) la", [la, lo, aj]))[0], j = G.localOf(a, la, lo);
+        worst = Math.max(worst, Math.abs(r.x - j[0] / 1000), Math.abs(r.y + j[1] / 1000), Math.abs(r.la - la) * 111000); }
+      return { site: site && [site.project, site.latitude, site.longitude, site.storeys].join(" "), stair: stair.map(e => [e.id, e.uniformat, e.storey, e.package].join(" ")).join(), n, els: PIDE.elements().length, worst, here: G.geoOf(a, 19000, 10000) }; });
+    ok(built.site === `riverside-tower-site-offices 43.6455 -79.395 ["Ground","Upper office"]` && built.stair === "stair C2010 Ground stair-and-ramp" && built.n === built.els && built.worst < 0.001,
+      `an Xtrůd build of the site offices writes its site row (${built.site}) and its ${built.n} elements (the stair: ${built.stair}); site_x and site_y match gis.js localOf to ${(built.worst * 1000).toFixed(4)} mm`);
+    await gctx.setGeolocation({ latitude: built.here[0], longitude: built.here[1], accuracy: 7 });
+    const pp = await gctx.newPage(); await pp.goto(BASE + "../pulse/"); await pp.waitForSelector("html[data-ready]");
+    await pp.click('.type[data-type="hazard"]'); await pp.waitForSelector("#geo-status .ok", { state: "attached" }); await pp.click("#btn-next");
+    await pp.fill("#f-what", "Stair guard loose"); await pp.fill("#f-level", "Ground"); await pp.waitForFunction(() => document.querySelectorAll("#f-levels option").length === 2);
+    const opts = await pp.evaluate(() => [...document.querySelectorAll("#f-levels option")].map(o => o.value).join());
+    await pp.click("#btn-next"); await pp.waitForFunction(() => /outbox/.test(document.querySelector("#saved-note").textContent));
+    const sent = await pp.evaluate(async () => { const St = await import("../engine/store.js"); let r = null; for (let i = 0; i < 100 && !r; i++) { r = ((await St.list("field-reports")) || []).find(x => !/demo/.test(x.id)); if (!r) await new Promise(z => setTimeout(z, 100)); }
+      return { r, mail: decodeURIComponent(document.querySelector("#btn-mail").href), count: document.querySelector("#outbox-count").textContent, clock: (await PulseTime.load()).some(s => s.group !== "General"), w: r && (await St.query("select * from report_where where report = ?", [r.id]))[0] }; });
+    ok(sent.r && sent.r.fix.latitude === built.here[0] && sent.r.fix.longitude === built.here[1] && sent.r.fix.accuracy === 7 && sent.r.project === "riverside-tower-site-offices" && sent.r.level === "Ground" && opts === "Ground,Upper office" && Math.abs(sent.w.x - 19) < 0.001 && Math.abs(sent.w.y + 10) < 0.001 && sent.count === "1" && sent.clock && /Ground/.test(sent.mail) && sent.mail.includes(sent.r.id),
+      `a PULSE report (${sent.r && sent.r.id}) lands in the store with its raw fix (${sent.r && [sent.r.fix.latitude.toFixed(6), sent.r.fix.longitude.toFixed(6), "±" + sent.r.fix.accuracy].join(" ")}), project ${sent.r && sent.r.project}, level ${sent.r && sent.r.level} (picked from the model's ${opts}); on site at ${sent.w && [sent.w.x.toFixed(3), sent.w.y.toFixed(3)]} m; still in the outbox (${sent.count}) and in its email; the time clock's work packages load`);
+    const ex = await cp.evaluate(async () => { const { _sql } = await import("../workspace/sqlapp.js"), St = await import("../engine/store.js"), sl = ms => new Promise(r => setTimeout(r, ms)), o = document.querySelector(".sq-out"), out = [];
+      for (const [t, cols] of [["Photos of everything classed as a stair", ["report", "status"]], ["Issues by work package on level 2", ["work_package", "issues", "reports"]], ["Reports within 10 m of the stair this week", ["report", "metres", "status"]]])
+        out.push((await St.query(_sql.EXAMPLES.find(e => e.t === t).sql.replace(/:today/g, "'2027-04-19'"))).map(r => cols.map(c => r[c]).join(" ")).join(", "));
+      o.innerHTML = ""; document.querySelector(`[data-ex="${_sql.EXAMPLES.findIndex(e => /10 m of the stair/.test(e.t))}"]`).click(); for (let i = 0; i < 100 && !o.querySelector(".sq-table"); i++) await sl(100);
+      return { out, ui: o.querySelectorAll(".sq-table tbody tr").length, schema: ["sites", "elements", "field_reports", "report_where", "near", "report_about", "elements_rt", "reports_rt"].every(n => document.querySelector(`.sq-schema [data-table="${n}"]`)) }; });
+    ok(ex.out[0] === "as-found-demo-3 confirmed, hazard-demo-1 confirmed, deficiency-demo-2 maybe" && ex.out[1] === "set-upper 2 deficiency-demo-4,hazard-demo-5, (not linked to an element yet) 1 deficiency-demo-7"
+      && ex.out[2] === "hazard-demo-1 1.8 within, deficiency-demo-7 2.5 maybe, deficiency-demo-2 4 maybe, deficiency-demo-4 6.3 maybe" && ex.ui === 4 && ex.schema,
+      `the SQL app shows the spatial tables and views, and its examples answer on the demo: photos of the stair ${ex.out[0]}; issues on level 2 by work package: ${ex.out[1]}; within 10 m of the stair this week: ${ex.out[2]}`);
+    const moved = await xp.evaluate(async () => { const St = await import("../engine/store.js"), G = await import("./gis.js"), sl = ms => new Promise(r => setTimeout(r, ms)), fix = async () => (await St.query("select data->>'$.fix.latitude' la, data->>'$.fix.longitude' lo from records where id = 'hazard-demo-1'"))[0];
+      const before = await fix(); PIDE.setCode(PIDE.code.replace("location : anchor [43.6455, -79.3950]", "location : anchor [43.6455, -79.3950, turn : 10]"));
+      let w = null; for (let i = 0; i < 100; i++) { w = (await St.query("select w.x, w.y, s.turn from report_where w join sites s using (model) where report = 'hazard-demo-1'"))[0]; if (w && w.turn === 10) break; await sl(100); }
+      const t = (await St.query("select (min_x + max_x) / 2 x from reports_rt where id = 'hazard-demo-1'"))[0], after = await fix(), j = G.localOf(PIDE.model.anchor, after.la, after.lo);
+      return { turn: w.turn, x: w.x, y: w.y, rt: t.x, off: Math.max(Math.abs(w.x - j[0] / 1000), Math.abs(w.y + j[1] / 1000)), same: before.la === after.la && before.lo === after.lo }; });
+    ok(moved.turn === 10 && moved.off < 0.001 && Math.abs(moved.rt - moved.x) < 0.001 && moved.same && Math.abs(moved.x - 20) > 1, `moving the anchor (turned 10°) re-places the reports: hazard-demo-1 now at ${moved.x.toFixed(2)}, ${moved.y.toFixed(2)} m (was 20, -11), the R-tree with it; its raw fix untouched`);
+    await gctx.close(); }
   // full-text search (FTS5 in the store): other forms of a word and accents match, a phrase, NOT, the project in view; an
   // edited record is found by its new words and not its old, a deleted one is gone; nothing typed makes an error; and
   // the search box shows the words found, marked, with the record's own text escaped
