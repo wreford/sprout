@@ -128,7 +128,7 @@ const ARCH = {
     loop: ["Event loop", "engine/loop.js", "Events as rows; one step an event, one transaction; triggers only enqueue"],
     fmc: ["FMC", "engine/fmc.js", "Full Monte Carlo, run by workers off the page (fmc-pool.js, fmc-worker.js)"],
     trust: ["TRACE", "engine/trust.js", "Who did what, signed and chained, and who may"],
-    store: ["The store", "engine/store.js", "SQLite in the browser: the one source of truth for every record and for Sprout source, with a log of every change", "rec"],
+    store: ["The store", "engine/store.js", "SQLite in the browser: the one source of truth for every record and for Sprout source, with a log of every change and a full-text search index", "rec"],
     time: ["Time", "engine/time.js", "Dates and working days: the one copy"],
     geo: ["Site and elements", "parametricIDE/gis.js", "To come in the engine: the site frame from one stored anchor, the element register, spatial indexes and SQL functions. Now in Xtrůd (gis.js, bim.js)", "dash"],
     rt: ["One hybrid runtime", "2026experiments/giga/DECISIONS.md", "SQLite for the truth, queries and search · WebAssembly SIMD for dense work · WebGPU for parallel work, such as FMC · JavaScript as glue (decision 48)", "rt"],
