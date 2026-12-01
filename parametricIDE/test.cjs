@@ -1754,11 +1754,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     c.ctx.project = "riverside-tower-site-offices"; E.refreshChecks("suite"); await wait();
     const ids = () => E.attentionInView().map(x => x.id), out = { first: ids().slice(0, 4).join(), from: (E.attentionInView().find(x => x.id === "action-01") || { from: [{}] }).from[0].sop, badge: E.attentionCount("actions") };
     c.update("action-01", "status", "Done", "suite"); await wait(); out.done = !ids().includes("action-01"); out.badge2 = E.attentionCount("actions");
-    const r = c.db.sops.find(s => s.id === "procedure-16"); r.rev = "2"; E.refreshChecks("suite"); await wait(); out.unapproved = !ids().some(id => /^action-/.test(id));
-    await E.approve(r, r.owner); await wait(); out.back = ids().some(id => /^action-/.test(id));
+    // a new revision (the follow-up only past five days) waits for approval: the last approved stays in force; approved, it takes over
+    const r = c.db.sops.find(s => s.id === "procedure-16"), d = sr.docOf(r); r.versions = [...(r.versions || []), { rev: r.rev, doc: structuredClone(d) }];
+    d.steps.find(s => s.title === "Follow up on the due date").run.code = d.steps.find(s => s.title === "Follow up on the due date").run.code.replace("a days-late > 0", "a days-late > 5"); r.rev = "2";
+    E.refreshChecks("suite"); await wait(); out.inForce = E.attentionCount("actions");
+    await E.approve(r, r.owner); await wait(); out.newLaw = E.attentionCount("actions");
+    // what holds work is procedure-07's: a revision that drops RFIs changes nothing until it's approved, then the schedule and FMC follow
+    const S = await import(W + "schedule.js"), FC = await import(W + "forecast.js"), p7 = c.db.sops.find(s => s.id === "procedure-07"), d7 = sr.docOf(p7), held = () => S.openItems("riverside-tower").map(x => x.id);
+    out.rfiHolds = held().includes("rfi-007"); out.gate = FC.inputFor("riverside-tower").gates.some(g => g.id === "rfi-007");
+    p7.versions = [...(p7.versions || []), { rev: p7.rev, doc: structuredClone(d7) }]; const st = d7.steps.find(s => s.title === "Log every constraint"); st.run.code = st.run.code.replace("holds : (((((((((rfi .. sub)", "holds : (((((((((sub .. sub)"); p7.rev = String(+p7.rev + 1);
+    E.refreshChecks("suite"); await wait(); out.stillHolds = held().includes("rfi-007");
+    await E.approve(p7, p7.owner); await wait(); out.dropped = !held().includes("rfi-007") && !FC.inputFor("riverside-tower").gates.some(g => g.id === "rfi-007");
     localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100); return out; });
-  ok(own.first === "requirement-101,requirement-201,requirement-203,requirement-301" && own.from === "procedure-16" && own.badge === 3 && own.done && own.badge2 === 2 && own.unapproved && own.back,
-    `CORE's own checks in procedures: Home leads with ${own.first}; late actions are flagged per ${own.from} (menu count ${own.badge}, ${own.badge2} once one is done); a new revision takes them off Home until its owner approves it`);
+  ok(own.first === "requirement-101,requirement-201,requirement-203,requirement-301" && own.from === "procedure-16" && own.badge === 3 && own.done && own.badge2 === 2 && own.inForce === 2 && own.newLaw === 1 && own.rfiHolds && own.gate && own.stillHolds && own.dropped,
+    `CORE's own checks in procedures: Home leads with ${own.first}; late actions per ${own.from} (menu ${own.badge}, ${own.badge2} once one is done); a new revision waits with the last approved in force (${own.inForce}), approved it takes over (${own.newLaw}); what holds work is procedure-07's: an RFI holds the tower's work and gates FMC, until an approved revision says otherwise`);
   // CORE reaching Xtrůd (what Ask Claude uses): a named number in the site offices changed through the bridge rebuilds
   // the model and says which requirement moved; undone, the draft is back as it was
   const bridge = await page.evaluate(async () => { const XB = await import("../workspace/xtrud-bridge.js"), last = localStorage.getItem("pide.lastDoc");

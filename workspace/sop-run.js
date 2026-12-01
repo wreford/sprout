@@ -72,6 +72,7 @@ export async function runChecks(checks, scope = "ALL") {
       for (const n of names) { const v = cell.field(n); values[n] = v === true || v === false ? v : S.format(v); }
       const att = names.includes("attention") ? plain(S, cell.field("attention")) : null;
       out.push({ ok: "ok" in values ? values.ok === true : null, said: values.says != null ? String(values.says) : "Ran.", values: Object.fromEntries(Object.entries(values).filter(([k]) => k !== "attention").slice(0, 12)),
+        holds: names.includes("holds") ? (x => Array.isArray(x) ? x.map(String) : null)(plain(S, cell.field("holds"))) : null,
         attention: Array.isArray(att) ? att.filter(x => x && x.id).slice(0, 200).map(x => ({ id: String(x.id), why: String(x.why ?? ""), weight: Math.max(1, Math.min(3, +x.weight || 1)) })) : null }); }
     catch (e) { out.push({ ok: false, said: `The program didn't run: ${e.message || e}`, values: {}, attention: null }); }
   }
@@ -142,7 +143,7 @@ held : iwps keep [w | w status = "Constrained"]
 ids : held collect [w | w id]
 says : (held length) .. " of " .. (iwps length) .. " installation work packages are held by constraints"
 ok : held length = 0`;
-export const SEED_VERSION = 4;
+export const SEED_VERSION = 5;
 export const SEED = {
   "procedure-01": { "Set the needed-by date from the schedule": { kind: "core", action: "add", app: "actions", when: "costing:rfi", propose: true,
       fields: { title: "Escalate {{id}}: it now moves the finish, about {{perday}} a day", status: "Open", due: "{{today}}" } },
@@ -183,7 +184,24 @@ low : ppc keep [w | w ppc < mark]
 weeks : low collect [w | w week .. " " .. w ppc .. "%"]
 says : (low length) .. " of " .. (ppc length) .. " weeks under " .. mark .. "%"
 ok : low length = 0` } },
-  "procedure-07": { "Chase the constraints": { kind: "sprout", when: "always", code: `-- materials short and needed within a week, and design packages forecast later than planned: constraints to chase
+  "procedure-07": { "Log every constraint": { kind: "sprout", when: "always", code: `-- what holds work: an open record of these kinds holds the activities it bears on (CORE finds which, through its
+-- links). The forecast (FMC) gates those activities on each one, and the schedule shows them as waiting.
+st : [r | (r has-field "status") [r status] else [""]]
+rfi : rfis keep [r | ((st r) has "Open") or ((st r) has "Draft")]
+sub : submittals keep [r | ((st r) = "Approved") not]
+per : permits keep [r | ((st r) = "Issued") not]
+mat : inventory keep [r | ((r has-field "ordered") and ((r has-field "received") not)) or (((r has-field "received") and (r has-field "ordered")) and (r received < (r ordered)))]
+mat2 : inventory keep [r | (((st r) has "On hold") or ((st r) has "Late")) or ((st r) has "Not ordered")]
+des : packages keep [r | (((st r) has "Issued for construction") or ((st r) has "Issued for tender")) not]
+req1 : requirements keep [r | (st r) has "Not met"]
+req : req1 keep [r | (r id starts-with "need-") not]
+iss : issues keep [r | (st r) = "Open"]
+com : commitments keep [r | ((((st r) has "On hold") or ((st r) has "Late")) or ((st r) has "In tender")) or ((st r) has "Pending")]
+iwp1 : wbs keep [w | (w has-field "type") and (w type = "IWP")]
+iwp : iwp1 keep [w | (st w) = "Constrained"]
+holds : (((((((((rfi .. sub) .. per) .. mat) .. mat2) .. des) .. req) .. iss) .. com) .. iwp) collect [r | r id] distinct
+says : (holds length) .. " open records hold work"` },
+    "Chase the constraints": { kind: "sprout", when: "always", code: `-- materials short and needed within a week, and design packages forecast later than planned: constraints to chase
 short : inventory keep [r | r received < (r ordered)]
 soon : short keep [r | r days-to-need <= 7]
 late : packages keep [p | p forecast > (p planned)]

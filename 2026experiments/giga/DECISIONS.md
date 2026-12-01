@@ -258,7 +258,23 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** GIGA ch. 3: procedures are atoms and "the document runs"; "BASIS is the law… the engine executes what the law permits, and nothing else". What counts as needing attention is policy, so it belongs to a procedure with an owner, a revision history and an approval, not to code nobody signs. Changing it is a revision approved by its owner (decision 9), and a new revision takes its checks off Home until it's approved, so nothing changes what CORE flags without a name on it. The checks are read-only Sprout, kept as cells on the procedure (decision 16's rule: engines talk through cells). The event loop, TRACE, permissions and approval stay in CORE (decision 8).
 
+## 31. What holds work is written in a procedure (01DEC2026)
+
+**Decided.** The rule for which open records hold work (an RFI open or in draft, a submittal not approved, a permit not issued, a delivery short or late, a design package not issued, a requirement not met, an issue open, a commitment on hold, late, in tender or pending, an installation work package constrained) moved out of the schedule's code into procedure-07, "Log every constraint": a kept-current Sprout check whose `holds` names those records. CORE still works out which activities each one bears on, through its links, and FMC gates them (decision 22). The procedure gives the same 62 records the code did. FMC waits for its first answer (a few seconds at most) before forecasting, and works the forecast out again when the answer changes.
+
+**Alternatives.** Leave it in code (the owner left the choice to me). Per-kind rules as separate procedures.
+
+**Why.** GIGA ch. 3, BASIS: "it holds the rules: the procedures, the hold-point definitions… the engine executes what the law permits, and nothing else." What counts as a constraint is a hold-point definition. One check keeps the whole definition in one place, with its owner and its revisions.
+
+## 32. A revision takes effect when it's approved; until then the last approved one stays in force (01DEC2026)
+
+**Decided.** A procedure's automation (kept-current checks and triggered steps) runs from the revision in force: the current one once approved; while a newer revision waits for approval, the last approved revision's steps, as they were. A procedure never approved runs nothing on its own. This changes decision 30, which took a procedure's checks off Home as soon as a new revision was issued.
+
+**Alternatives.** Decision 30's behaviour (switch off until approved).
+
+**Why.** With what holds work in a procedure (decision 31), switching off on a new revision would let one unapproved edit wipe every constraint out of the forecast and the schedule. Document control works the other way: the approved revision is the one in force. It also keeps decision 9's rule intact: nothing new runs without its owner's approval.
+
 ## Next candidates (01DEC2026)
 
-- What holds work (the schedule's list of open constraints, which FMC prices) is the whitepaper's hold-point definitions, and BASIS's by its own words. It's still code. Moving it to a procedure changes the forecast's inputs, so it's left for the owner to confirm.
+- What holds work: done (decision 31).
 - Late, done and overdue for each kind of record (the statuses CORE treats as closed).

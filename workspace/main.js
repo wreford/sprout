@@ -110,7 +110,7 @@ $("#foot").textContent = DISCLAIMER + " © 2026 TaskIAP. All rights reserved.";
 addEventListener("hashchange", route);
 onAiChange(() => nav());   // the count of changes waiting, in the menu
 // the procedures' checks came back with something new: the menu's counts, and Home if it's open
-onChecks(() => { nav(); if ((location.hash.split("/")[1] || "home") === "home" && !document.querySelector(".modal")) route(); });
+onChecks(() => { FC.kick("what holds work, as the procedures say, changed"); nav(); if ((location.hash.split("/")[1] || "home") === "home" && !document.querySelector(".modal")) route(); });
 FC.onChange(() => fmcFill($("#main")));   // every forecast line on the page follows its record
 // progress from PULSE on this device: taken in on opening and as it arrives
 const progress = () => { const r = takeProgress(); if (r.n) toast(`${r.n} progress record${r.n === 1 ? "" : "s"} from PULSE taken in`); if (r.missed && !progress.told) { progress.told = true; toast(`${r.missed} progress record${r.missed === 1 ? "" : "s"} from PULSE matched no activity`); } };

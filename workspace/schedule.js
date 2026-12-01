@@ -11,17 +11,18 @@ export const isMilestone = a => a.start === a.finish && !a.crew;
 export const slip = a => a.bfinish ? dayOf(a.finish) - dayOf(a.bfinish) : 0;
 export const status = a => a.pct >= 100 ? "Done" : a.pct > 0 ? "In progress" : dayOf(a.start) < today ? "Late start" : "Not started";
 
-// what a record waits on is open when…
-const OPEN = { rfis: r => /Open|Draft/.test(r.status), submittals: r => r.status !== "Approved", permits: r => r.status !== "Issued", inventory: r => (r.received || 0) < (r.ordered || 0) || /On hold|Late|Not ordered/.test(r.status),
-  packages: r => !/Issued for construction|Issued for tender/.test(r.status), requirements: r => /Not met/.test(r.status) && !/^need-/.test(r.id), issues: r => r.status === "Open", commitments: r => /On hold|Late|In tender|Pending/.test(r.status),
-  wbs: r => r.type === "IWP" && r.status === "Constrained" };   // (actions and assumptions are responses and beliefs, not constraints)
+// what holds work is the law, not the engine: the open records the procedures' checks name as holding work (their
+// `holds`, kept current on the procedure: procedure-07, "Log every constraint", as seeded). CORE only finds which
+// activities each one bears on. Before any check has answered, nothing is said to hold work, and holdsKnown() says so.
+const holdsOf = () => { let known = false; const ids = new Set(); for (const r of db.sops || []) for (const x of Object.values(r.auto || {})) if (x && x.always && Array.isArray(x.holds)) { known = true; for (const id of x.holds) ids.add(id); } return { known, ids }; };
+export const holdsKnown = () => holdsOf().known;
 const WHAT = { rfis: "an answer", submittals: "approval", permits: "a permit", inventory: "materials", packages: "design", requirements: "a requirement not met", issues: "an issue", commitments: "a contract", actions: "an action", assumptions: "an assumption to check", wbs: "a constrained work package" };
 
 // the activities a record bears on: those it names, those installing the components it names, those inside the work
 // packages it names, and one step further through what it names (an RFI names a requirement that names the stair)
-let cache = null, cacheFor = null;
+let cache = null, cacheFor = null, cacheHolds = null;
 function maps() {
-  if (cacheFor === index) return cache;
+  const H = holdsOf(), hk = [...H.ids].sort().join(","); if (cacheFor === index && cacheHolds === hk) return cache;
   const kids = new Map(); for (const w of db.wbs) if (w.parent) (kids.get(w.parent) || kids.set(w.parent, []).get(w.parent)).push(w.id);
   const byWbs = new Map(); for (const a of db.activities) (byWbs.get(a.wbs) || byWbs.set(a.wbs, []).get(a.wbs)).push(a.id);
   const step = id => { const x = index.get(id); if (!x) return []; if (x.data === "activities") return [id]; if (x.data === "components") return x.r.activity ? [x.r.activity] : [];
@@ -32,8 +33,8 @@ function maps() {
       if (x && x.data === "requirements") for (const id2 of linksOf(x.r)) { const y = index.get(id2); if (y && y.data === "components") step(id2).forEach(a => out.add(a)); } }   // through a requirement to the parts it is about
     out.delete(r.id); return [...out]; };
   const waits = new Map(), related = new Map();
-  for (const { data, r } of index.values()) { if (data === "activities") continue; const as = acts(r); related.set(r.id, as); if (OPEN[data] && OPEN[data](r)) for (const a of as) (waits.get(a) || waits.set(a, []).get(a)).push(r.id); }
-  cache = { related, waits }; cacheFor = index; return cache;
+  for (const { data, r } of index.values()) { if (data === "activities") continue; const as = acts(r); related.set(r.id, as); if (H.ids.has(r.id)) for (const a of as) (waits.get(a) || waits.set(a, []).get(a)).push(r.id); }
+  cache = { related, waits }; cacheFor = index; cacheHolds = hk; return cache;
 }
 export const activitiesFor = id => (maps().related.get(id) || []).map(a => rec(a).r).sort((a, b) => a.start.localeCompare(b.start));
 export const waitingOn = id => (maps().waits.get(id) || []);
@@ -45,7 +46,6 @@ export function openItems(pid) {
     for (const id of items) { const x = index.get(id); if (!x) continue; const e = by.get(id) || by.set(id, { id, data: x.data, r: x.r, holds: [] }).get(id); e.holds.push(aid); } }
   return [...by.values()].sort((a, b) => a.id < b.id ? -1 : 1);
 }
-export const isOpenItem = (data, r) => !!(OPEN[data] && OPEN[data](r));
 
 // the plan for what's in view: its finish against the baseline, the next milestone, what's slipping and what's held up
 const projectsInView = () => { const c = ctx.project; return c === "ALL" ? db.projects : isPortfolio(c) ? db.projects.filter(p => p.portfolio === c) : db.projects.filter(p => p.id === c); };

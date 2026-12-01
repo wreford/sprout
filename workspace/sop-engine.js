@@ -17,6 +17,13 @@ import { runStep, docOf, only, runChecks } from "./sop-run.js";
 export const WHEN_KINDS = [["", "When someone runs it"], ["always", "Kept current: after every change (CORE's own checks)"], ["daily", "Every day, on its own"], ["opened", "When an app is opened"], ["added", "When a record is added to"], ["changed", "When a record is changed in"], ["costing", "When an open item starts costing (FMC), in"]];
 const matches = (when, ev) => { if (!when) return false; const [t, app] = String(when).split(":"); return t === ev.type && (!app || app === ev.app); };
 export const approved = r => !!(r && r.approved && r.approved.rev === r.rev);
+// the steps in force: the current revision's once approved; while a newer revision waits for approval, the last
+// approved revision's (as document control has it: a revision takes effect when it's approved); none if never approved
+export function lawOf(r) {
+  if (!r) return null; const d = docOf(r); if (!r.approved) return null;   // (the seeds, and the demo's approval, go in first)
+  if (r.approved.rev === r.rev) return { rev: r.rev, steps: d.steps || [] };
+  const v = (r.versions || []).find(x => x.rev === r.approved.rev); return v && v.doc ? { rev: v.rev, steps: v.doc.steps || [] } : null;
+}
 export const whenText = w => { if (!w) return ""; const [t, app] = String(w).split(":"), a = app ? (appById[app] || {}).name || app : ""; return t === "always" ? "kept current, after every change" : t === "daily" ? "every day" : t === "opened" ? `when ${a} opens` : t === "added" ? `when a record is added to ${a}` : t === "changed" ? `when a record in ${a} changes` : t === "costing" ? `when an open item${a ? ` in ${a}` : ""} starts costing` : w; };
 const AUTO = "CORE, on its own";
 
@@ -39,10 +46,13 @@ export function refreshChecks(why = "a change") { clearTimeout(checkTimer); chec
 async function runAlways(why) {
   if (checking) { again = true; return; } checking = true;
   try {
-    const steps = []; for (const r of db.sops) { const d = docOf(r); if (!approved(r)) continue; for (const s of d.steps || []) if (s.run && s.run.kind === "sprout" && s.run.when === "always") steps.push({ r, s }); }
+    const steps = []; for (const r of db.sops) { const law = lawOf(r), keep = new Set();
+      if (law) for (const s of law.steps) if (s.run && s.run.kind === "sprout" && s.run.when === "always") { steps.push({ r, s, rev: law.rev }); keep.add(s.title); }
+      // a check no longer in force says nothing: its last answer goes
+      for (const [t, x] of Object.entries(r.auto || {})) if (x.always && !keep.has(t)) { delete r.auto[t]; } }
     const res = await runChecks(steps.map(x => ({ code: x.s.run.code }))), at = new Date().toISOString(); let changed = false;
-    steps.forEach(({ r, s }, k) => { const x = res[k], was = (r.auto || {})[s.title], next = { at, ok: x.ok, said: x.said, values: x.values, attention: x.attention, trigger: why, always: true };
-      if (!was || JSON.stringify([was.ok, was.said, was.attention]) !== JSON.stringify([next.ok, next.said, next.attention])) changed = true; r.auto = { ...(r.auto || {}), [s.title]: next }; });
+    steps.forEach(({ r, s, rev }, k) => { const x = res[k], was = (r.auto || {})[s.title], next = { at, ok: x.ok, said: x.said, values: x.values, attention: x.attention, holds: x.holds, rev, trigger: why, always: true };
+      if (!was || JSON.stringify([was.ok, was.said, was.attention, was.holds, was.rev]) !== JSON.stringify([next.ok, next.said, next.attention, next.holds, next.rev])) changed = true; r.auto = { ...(r.auto || {}), [s.title]: next }; });
     persist(); checksRan = true; if (changed || !shownOnce) { shownOnce = true; for (const f of [...listeners]) { try { f(); } catch (e) {} } }
   } finally { checking = null; if (again) { again = false; refreshChecks(why); } }
 }
@@ -52,7 +62,7 @@ export const checksReady = () => checksRan || db.sops.some(r => Object.values(r.
 // step that flagged it (so Home can say who says so)
 export function attentionInView() {
   const by = new Map();
-  for (const r of db.sops) { if (!approved(r)) continue; for (const [step, x] of Object.entries(r.auto || {})) { if (!x.always || !Array.isArray(x.attention)) continue;
+  for (const r of db.sops) { if (!lawOf(r)) continue; for (const [step, x] of Object.entries(r.auto || {})) { if (!x.always || !Array.isArray(x.attention)) continue;
     for (const a of x.attention) { const rec = index.get(a.id); if (!rec || !inProject(rec.r)) continue; const e = by.get(a.id);
       if (!e) by.set(a.id, { id: a.id, why: a.why, weight: a.weight, r: rec.r, app: rec.app, from: [{ sop: r.id, step }], at: x.at, order: by.size });
       else { e.from.push({ sop: r.id, step }); if (a.weight > e.weight) { e.weight = a.weight; e.why = a.why; } } } } }
@@ -70,10 +80,10 @@ on(async ev => {
   if (ev.type === "opened") { const here = attentionInView().filter(x => x.app === ev.app), by = new Map(); for (const x of here) for (const f of x.from) (by.get(f.sop + "|" + f.step) || by.set(f.sop + "|" + f.step, { ...f, n: 0 }).get(f.sop + "|" + f.step)).n++;
     for (const f of by.values()) { const r = db.sops.find(s => s.id === f.sop), x = r && r.auto[f.step]; if (x) banner(r, { title: f.step }, { ok: x.ok, said: `${x.said} (${f.n} here)` }, ev.app); } }
   for (const r of db.sops) {
-    const d = docOf(r); if (!approved(r)) continue;
-    for (const s of d.steps || []) {
+    const law = lawOf(r); if (!law) continue;
+    for (const s of law.steps) {
       const run = s.run; if (!run || !matches(run.when, ev)) continue;
-      const link = { sop: r.id, rev: r.rev, step: s.title }, g = guard(ev, link);
+      const link = { sop: r.id, rev: law.rev, step: s.title }, g = guard(ev, link);
       if (!g.ok) { note(r, s, { ok: false, said: `Didn't run: ${g.said}.`, stopped: g.kind }, ev); continue; }
       const it = ev.id && index.get(ev.id) ? index.get(ev.id).r : null;
       if (run.only && !(it && await only(run.only, it))) continue;   // its condition doesn't hold for this record
@@ -83,19 +93,19 @@ on(async ev => {
         const fill = t => String(t || "").replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (m, k) => ({ today: TODAY, id: ev.id || "", it: it ? it.title || it.name || it.id : "", sop: r.id, step: s.title, perday: ev.perDay ? FC.dollarRange(ev.perDay) : "" })[k] ?? m);
         const fields = Object.fromEntries(Object.entries(run.fields || {}).map(([k, v]) => [k, typeof v === "string" ? fill(v) : v])), app = appById[run.app];
         if (app) { if (it && it.project && !fields.project) fields.project = it.project; if (!fields.links && ev.id) fields.links = ev.id;
-          AI.propose({ kind: "add", feature: "sops", target: { app: run.app }, title: `${r.id}: ${s.title}: new ${app.name}`, fields, why: `${describe(ev)}. ${r.id} rev ${r.rev} proposes this; a person decides.` },
-            { by: "procedure", sop: r.id, rev: r.rev, step: s.title, label: `${r.id} rev ${r.rev}` });
+          AI.propose({ kind: "add", feature: "sops", target: { app: run.app }, title: `${r.id}: ${s.title}: new ${app.name}`, fields, why: `${describe(ev)}. ${r.id} rev ${law.rev} proposes this; a person decides.` },
+            { by: "procedure", sop: r.id, rev: law.rev, step: s.title, label: `${r.id} rev ${law.rev}` });
           note(r, s, { ok: null, said: "Proposed in Changes waiting: a person applies it or turns it down." }, ev); }
         continue;
       }
       if (run.kind === "hook") {
         AI.propose({ kind: "hook", module: "./sop-engine.js", feature: "sops", target: { id: r.id, app: "sops" }, title: `${r.id}: ${s.title}`, step: s.title, hook: run, chain: why,
-          fields: { send: `${(run.method || "POST").toUpperCase()} ${run.url}` }, why: `Set off by ${describe(ev)}. ${r.id} rev ${r.rev} says to call this; it's sent only when a person applies it.` },
-          { by: "procedure", sop: r.id, rev: r.rev, step: s.title, label: `${r.id} rev ${r.rev}` });
+          fields: { send: `${(run.method || "POST").toUpperCase()} ${run.url}` }, why: `Set off by ${describe(ev)}. ${r.id} rev ${law.rev} says to call this; it's sent only when a person applies it.` },
+          { by: "procedure", sop: r.id, rev: law.rev, step: s.title, label: `${r.id} rev ${law.rev}` });
         note(r, s, { ok: null, said: "Waiting in Changes waiting for a person to send it." }, ev); continue;
       }
       const res = await runStep(run, { sop: r, step: s, who: AUTO, why, it });
-      if (run.kind === "core" && res.id) await T.record({ kind: "automatic", what: `${r.id} rev ${r.rev}, step “${s.title}”, added ${res.id} on its own, set off by ${describe(ev)}`, target: { id: res.id, app: res.app }, after: { id: res.id }, proposed: { by: "procedure", sop: r.id, rev: r.rev, step: s.title, label: `${r.id} rev ${r.rev}` }, applied: `${AUTO} (approved by ${r.approved.by}, ${fdate(r.approved.on)})` });
+      if (run.kind === "core" && res.id) await T.record({ kind: "automatic", what: `${r.id} rev ${law.rev}, step “${s.title}”, added ${res.id} on its own, set off by ${describe(ev)}`, target: { id: res.id, app: res.app }, after: { id: res.id }, proposed: { by: "procedure", sop: r.id, rev: law.rev, step: s.title, label: `${r.id} rev ${law.rev}` }, applied: `${AUTO} (approved by ${r.approved.by}, ${fdate(r.approved.on)})` });
       note(r, s, res, ev);
     }
   }
@@ -117,7 +127,7 @@ function banner(r, s, x, app) {
 }
 // what the procedures found on their own, for Home: what needs attention first
 export function homePanel() {
-  const rows = []; for (const r of db.sops) if (approved(r) && r.auto) for (const [step, x] of Object.entries(r.auto)) rows.push({ r, step, x });
+  const rows = []; for (const r of db.sops) if (lawOf(r) && r.auto) for (const [step, x] of Object.entries(r.auto)) rows.push({ r, step, x });
   if (!rows.length && !stops.length) return "";
   rows.sort((a, b) => (a.x.ok === false ? 0 : 1) - (b.x.ok === false ? 0 : 1) || b.x.at.localeCompare(a.x.at));
   const bad = rows.filter(y => y.x.ok === false).length;

@@ -16,7 +16,7 @@
 import { db, persist, index, titleOf } from "./core.js";
 import { TODAY } from "./data.js";
 import { on, emit } from "./loop.js";
-import { activitiesFor, isMilestone, openItems } from "./schedule.js";
+import { activitiesFor, isMilestone, openItems, holdsKnown } from "./schedule.js";
 import * as F from "./fmc.js";
 import * as P from "./fmc-pool.js";
 
@@ -177,7 +177,9 @@ export const dollarRange = x => { const f = v => "$" + (Math.round(v / 100) * 10
 export const waitingOf = pid => (cellOf(pid) || {}).waiting || null;
 export const partsLabel = w => w ? w.components.map(x => x.label).join(" + ") : "";
 // start: forecasts whose inputs changed while CORE was closed are worked out again; the rest stand as they were
-export function start() { if (start.done) return; start.done = true; for (const c of db.forecasts) if (c.state !== "settled" && c.settled) Object.assign(c, c.settled, { state: "settled" }); kick(); }
+export function start() { if (start.done) return; start.done = true; for (const c of db.forecasts) if (c.state !== "settled" && c.settled) Object.assign(c, c.settled, { state: "settled" });
+  // what holds work comes from the procedures' checks: wait for their first answer (a few seconds at most) before forecasting
+  const t0 = Date.now(), go = () => holdsKnown() || Date.now() - t0 > 6000 ? kick() : setTimeout(go, 100); go(); }
 // for tests: wait until nothing is running or waiting
 export async function idle(ms = 30000) { const t0 = Date.now(); await new Promise(r => setTimeout(r, 20)); while ((timer || jobs.size) && Date.now() - t0 < ms) await new Promise(r => setTimeout(r, 40)); }
 export const busy = () => !!(timer || jobs.size);
