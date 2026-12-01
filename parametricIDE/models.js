@@ -2161,6 +2161,188 @@ fix-toilets : action-item ["requirement-101: two more toilets for the peak, or c
 
 export const FEATURED = "compound";
 
+// A construction worker, the person Walk shows from behind (walk.js builds it once and swings its limbs at the joints)
+const WORKER = `-- A construction worker: a CSA-style hard hat with a brim, a high-visibility vest with reflective stripes, a work
+-- shirt and pants, safety boots, work gloves and safety glasses. Walk uses this model for the person you see from
+-- behind, so the legs and arms are parts of their own that swing at the hips and shoulders. Press play under the
+-- view and the worker walks on the spot.
+-- The worker faces the front: X runs across (the worker's left is +X), Y up, Z forward; sizes in mm. Every size
+-- comes from height, so drag it and the whole person follows.
+height : 1750
+hip-height : height * 0.52             -- the hip joints, where the legs swing
+knee-height : height * 0.28
+ankle-height : height * 0.085          -- the tops of the boots
+waist-height : height * 0.6
+shoulder-height : height * 0.81        -- the shoulder joints, where the arms swing
+neck-height : height * 0.83            -- the tops of the shoulders
+wrist-height : height * 0.475
+torso-width : height * 0.21
+torso-depth : height * 0.13
+hip-apart : height * 0.055             -- each hip joint, out from the middle
+arm-radius : height * 0.026
+shoulder-apart : torso-width / 2 + arm-radius + 2     -- each shoulder joint
+head-radius : height * 0.046           -- half the head's width
+head-tall : height * 0.066             -- half the head's height, chin to crown
+head-middle : height - head-tall
+eye-height : head-middle + (height * 0.004)
+vest-thickness : height * 0.008
+stripe-width : height * 0.028
+
+-- a rounded end: an upright ellipsoid this wide and this tall either side of a height, or with top-only just its upper
+-- half (a dome), lofted through seven twenty-sided rings so that it stays light to draw as the person in Walk
+rounded-end : [wide tall at top-only : false |
+  start : top-only [0] else [-80]
+  loft (range 7 collect [step |
+    turn : step - 1 * (80 - start / 6) + start
+    section [polygon [20, wide * (radians turn cos)], top + (tall * (radians turn sin) + at)]
+  ])
+]
+-- the body's outline seen from above, grown outward by so much: the shirt, and the vest and stripes over it
+body-outline : [grow | round-rect [torso-width + (2 * grow), torso-depth + (2 * grow), torso-depth * 0.4 + grow]]
+
+-- ===== the body: a work shirt over the chest and shoulders, work pants at the hips, and the head
+torso : part "Work Shirt"
+  colour : #34506f
+  chest : extrude [body-outline 0, neck-height - waist-height + 40, on : top + (waist-height - 40)]
+  left-shoulder : connector [[shoulder-apart, shoulder-height, 0], x]
+  right-shoulder : connector [[0 - shoulder-apart, shoulder-height, 0], x]
+
+pants : part "Work Pants"
+  colour : #3e4248
+  seat : extrude [body-outline -5, waist-height - hip-height + 90, on : top + (hip-height - 90)]
+  left-hip : connector [[hip-apart, hip-height, 0], x]
+  right-hip : connector [[0 - hip-apart, hip-height, 0], x]
+
+head : part "Head"
+  colour : #b98563
+  neck : extrude [polygon [20, height * 0.03], head-middle - neck-height + 20, on : top + (neck-height - 20)]
+  skull : rounded-end [head-radius, head-tall, head-middle]
+  nose : block [[-12, eye-height - 45, head-radius - 12], [12, eye-height - 5, head-radius + 14]]
+  ears : extrude [polygon [12, height * 0.014, at : [0, eye-height - 10]], 2 * head-radius + 14, on : side - (head-radius + 7)]
+
+-- ===== what keeps the worker safe: the hard hat (a shell clear of the head on its suspension, a brim all round
+-- that is deeper at the front, and a ridge over the top), safety glasses, and a vest that is seen
+hat-radius : head-radius + (height * 0.012)
+hat-base : eye-height + (height * 0.028)
+hat-rise : height * 0.06
+hard-hat : part "Hard Hat"
+  colour : #f3c316
+  shell : rounded-end [hat-radius, hat-rise, hat-base, top-only : true]
+  brim : extrude [polygon [24, hat-radius + (height * 0.01)] + (polygon [24, hat-radius, at : [0, 0 - (height * 0.035)]]), height * 0.006, on : top + hat-base]
+  ridge : extrude [slot [hat-radius * 1.2, height * 0.018, at : [0, hat-base + hat-rise - 8]], height * 0.014, on : side, centred : true]
+
+safety-glasses : part "Safety Glasses"
+  colour : #2b3138
+  lenses : block [[6 - head-radius, eye-height - 20, head-radius - 22], [head-radius - 6, eye-height + 16, head-radius + 8]]
+  arms : block [[-4 - head-radius, eye-height - 2, -10], [head-radius + 4, eye-height + 8, head-radius - 10]]
+
+vest-bottom : height * 0.55
+vest-top : neck-height + vest-thickness
+vest-front : torso-depth / 2 + vest-thickness
+hi-vis-vest : part "High-Visibility Vest"
+  colour : #ff6b1a
+  body : extrude [body-outline vest-thickness, vest-top - vest-bottom, on : top + vest-bottom]
+  hollow : cut [body-outline 0, neck-height - vest-bottom, on : top + neck-height]
+  neck-hole : cut [polygon [20, height * 0.05], on : top + vest-top]
+  v-neck : cut [poly [[0 - (height * 0.045), vest-top + 1], [height * 0.045, vest-top + 1], [0, vest-top - (height * 0.12)]], torso-depth / 2, on : front + torso-depth]
+
+-- two bands round the vest, and two straps up the front, over the shoulders and down the back
+band : [low | extrude [body-outline (vest-thickness + 3) - (body-outline (vest-thickness - 1)), stripe-width, on : top + low]]
+strap-x : height * 0.06
+reflective-stripes : part "Reflective Stripes"
+  colour : #dfe4ea
+  low-band : band (height * 0.6)
+  high-band : band (height * 0.69)
+  front-strap : block [[strap-x - (stripe-width / 2), height * 0.6, vest-front - 1], [strap-x + (stripe-width / 2), vest-top, vest-front + 3]]
+  over-strap : block [[strap-x - (stripe-width / 2), vest-top - 1, -3 - vest-front], [strap-x + (stripe-width / 2), vest-top + 3, vest-front + 3]]
+  back-strap : block [[strap-x - (stripe-width / 2), height * 0.6, -3 - vest-front], [strap-x + (stripe-width / 2), vest-top, 1 - vest-front]]
+  straps : mirror [[front-strap, over-strap, back-strap], across : side]
+
+-- ===== the limbs, each made at one side (1 is the worker's left, -1 the right) and swinging on its joint
+leg : [name side |
+  part name
+    colour : #3e4248
+    thigh : extrude [polygon [16, height * 0.05], hip-height - knee-height, on : top + knee-height]
+    shin : extrude [polygon [16, height * 0.04], knee-height - ankle-height + 20, on : top + (ankle-height - 20)]
+    to-side : move-body [side * hip-apart, 0, 0]
+    hip : connector [[side * hip-apart, hip-height, 0], x]
+    ankle : connector [[side * hip-apart, ankle-height, 0], y]
+]
+left-leg : leg ["Left Leg", 1]
+right-leg : leg ["Right Leg", -1]
+
+-- safety boots: a shaft to above the ankle and a foot with a long toe
+boot : [name side |
+  part name
+    colour : #6b4426
+    shaft : extrude [polygon [16, height * 0.043], ankle-height + 10]
+    foot : extrude [round-rect [height * 0.068, height * 0.165, height * 0.03, at : [0, 0 - (height * 0.035)]], height * 0.05]
+    to-side : move-body [side * hip-apart, 0, 0]
+    ankle : connector [[side * hip-apart, ankle-height, 0], y]
+]
+left-boot : boot ["Left Boot", 1]
+right-boot : boot ["Right Boot", -1]
+
+arm : [name side |
+  part name
+    colour : #34506f
+    shoulder-ball : rounded-end [arm-radius + 6, arm-radius + 6, shoulder-height]
+    sleeve : extrude [polygon [20, arm-radius], shoulder-height - wrist-height, on : top + wrist-height]
+    cuff : extrude [polygon [20, arm-radius + 3], 30, on : top + wrist-height]
+    to-side : move-body [side * shoulder-apart, 0, 0]
+    shoulder : connector [[side * shoulder-apart, shoulder-height, 0], x]
+    wrist : connector [[side * shoulder-apart, wrist-height, 0], x]
+]
+left-arm : arm ["Left Arm", 1]
+right-arm : arm ["Right Arm", -1]
+
+-- work gloves: a hand, and a thumb toward the front
+glove : [name side |
+  part name
+    colour : #c9a86a
+    hand : extrude [round-rect [height * 0.03, height * 0.055, height * 0.012], height * 0.1, on : top + (wrist-height - (height * 0.1))]
+    thumb : extrude [round-rect [height * 0.014, height * 0.02, 6, at : [0, 0 - (height * 0.03)]], height * 0.04, on : top + (wrist-height - (height * 0.06))]
+    to-side : move-body [side * shoulder-apart, 0, 0]
+    wrist : connector [[side * shoulder-apart, wrist-height, 0], x]
+]
+left-glove : glove ["Left Glove", 1]
+right-glove : glove ["Right Glove", -1]
+
+-- ===== put it together: the body stands still, and each leg and arm swings on a hinge at its hip or shoulder
+worker : assembly "Construction Worker"
+  shirt : add torso
+  trousers : add pants
+  face : add head
+  hat : add hard-hat
+  glasses : add safety-glasses
+  vest : add hi-vis-vest
+  stripes : add reflective-stripes
+  standing : [shirt, trousers, face, hat, glasses, vest, stripes] collect [worn | fixed worn]
+  left-leg : add left-leg
+  right-leg : add right-leg
+  left-boot : add left-boot
+  right-boot : add right-boot
+  left-arm : add left-arm
+  right-arm : add right-arm
+  left-glove : add left-glove
+  right-glove : add right-glove
+  left-hip : hinge [trousers left-hip, left-leg hip, min : -60, max : 60]
+  right-hip : hinge [trousers right-hip, right-leg hip, min : -60, max : 60]
+  left-shoulder : hinge [shirt left-shoulder, left-arm shoulder, min : -170, max : 60]
+  right-shoulder : hinge [shirt right-shoulder, right-arm shoulder, min : -170, max : 60]
+  left-foot : coincident [left-leg ankle, left-boot ankle]
+  right-foot : coincident [right-leg ankle, right-boot ankle]
+  left-hand : coincident [left-arm wrist, left-glove wrist]
+  right-hand : coincident [right-arm wrist, right-glove wrist]
+  -- play: a step a second, each leg swinging with the arm on the other side
+  stride : 25
+  left-step : animate [left-hip, [time | time * 2 * pi sin * stride]]
+  right-step : animate [right-hip, [time | time * 2 * pi sin * (0 - stride)]]
+  left-swing : animate [left-shoulder, [time | time * 2 * pi sin * (0 - stride)]]
+  right-swing : animate [right-shoulder, [time | time * 2 * pi sin * stride]]
+view-front : viewpoint ["Front", [0, height / 2, 0], [0, height / 2, 4000], size : height * 1.2]
+`;
+
 // An experiment: a 3D chart built as a model. CORE writes code like this from its data (chart3d.js) and
 // Xtrůd builds and renders it; each bar is a part, its height a number you can drag. This one is a small example.
 const CHART = `-- Experimental: a 3D chart made in Xtrůd. Each bar is a part; its height is its value times unit.
@@ -2236,6 +2418,7 @@ export const EXAMPLES = [
   { id: "arm", title: "A robot arm, to watch and to drive", code: ARM },
   { id: "turbine", title: "A wind turbine in the wind", code: TURBINE },
   { id: "gearbox", title: "A gearbox, three to one", code: GEARBOX },
+  { id: "worker", title: "A construction worker, the person Walk shows", code: WORKER },
   { id: "hinge", title: "Hinged bracket (finished)", code: bracketAt(13) },
   { id: "bracket", title: "Constrained L-bracket", code: BRACKET },
   { id: "pulley", title: "Flanged pulley", code: PULLEY },

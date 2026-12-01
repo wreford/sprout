@@ -13,6 +13,7 @@ import { GLOSSARY, termOf } from "./apps.js";
 import { docOf } from "./sop-run.js";
 import { whenText, approved } from "./sop-engine.js";
 import * as T from "../engine/trust.js";
+import * as Store from "../engine/store.js";
 
 // ---------------------------------------------------------------- the words
 // Most words aren't written here: they come from what CORE holds, as a type provider's do. Every list is a word because
@@ -218,10 +219,15 @@ export function commandBar(start = "") {
     <p class="small mut cmd-foot"><span class="cmd-hint">↑ earlier commands, ↓ the list, Tab takes a suggestion, Enter runs or opens, Esc closes</span> <label class="cmd-set"><input type="checkbox" data-applyenter${prefs.cmdApply ? " checked" : ""}> Apply changes on Enter</label></p></div>`;
   document.body.appendChild(m); const inp = m.querySelector("input[type=text]"), list = m.querySelector(".palist"), outEl = m.querySelector(".cmd-out"); let at = 0, hits = [], picked = false, hi = history.length;
   const ed = attach(inp, K);
-  const draw = () => { const t = inp.value.trim(), q = t.toLowerCase(), cmd = t && isCommand(t) && /\s/.test(t);
-    hits = cmd ? [] : [...paletteActions.filter(a => !a.when || a.when()).map(a => ({ label: a.label, sub: `action · ${a.sub}`, run: a.run })), ...APPS.map(a => ({ app: a.id, id: "", label: a.name, sub: "app" })), ...[...index.values()].map(({ app, r }) => ({ app, id: r.id, label: titleOf(r), sub: `${r.id} · ${(appById[app] || {}).name || app}` }))].filter(h => !q || (h.label + " " + h.sub).toLowerCase().includes(q)).slice(0, 40);
-    at = Math.min(at, Math.max(0, hits.length - 1)); list.hidden = cmd;
-    list.innerHTML = hits.map((h, i) => `<div class="pi${i === at ? " on" : ""}" role="option" id="pi-${i}" aria-selected="${i === at}" data-i="${i}"><b>${esc(h.label)}</b><small>${esc(h.sub)}</small></div>`).join("") || (t ? `<p class="mut">Nothing found. Enter runs it as a command.</p>` : "");
+  // apps and actions match as you type; records too, then, where SQLite keeps them, ranked by its index with the words found
+  const recHit = (app, r, snip) => ({ app, id: r.id, label: titleOf(r), sub: `${r.id} · ${(appById[app] || {}).name || app}`, snip });
+  const draw = async () => { const t = inp.value.trim(), q = t.toLowerCase(), cmd = t && isCommand(t) && /\s/.test(t), asked = inp.value, has = h => !q || (h.label + " " + h.sub).toLowerCase().includes(q);
+    const fixed = cmd ? [] : [...paletteActions.filter(a => !a.when || a.when()).map(a => ({ label: a.label, sub: `action · ${a.sub}`, run: a.run })), ...APPS.map(a => ({ app: a.id, id: "", label: a.name, sub: "app" }))];
+    show(cmd ? [] : [...fixed, ...[...index.values()].map(({ app, r }) => recHit(app, r))].filter(has), cmd, t);
+    const found = !cmd && q && await Store.search(q, { kinds: [...new Set([...index.values()].map(v => v.data))] }); if (!found || asked !== inp.value) return; const seen = new Set();
+    show([...fixed.filter(has), ...found.filter(f => index.has(f.id) && !seen.has(f.id) && seen.add(f.id)).map(f => recHit(index.get(f.id).app, index.get(f.id).r, f.snip))], cmd, t); };
+  const show = (hs, cmd, t) => { hits = hs.slice(0, 40); at = Math.min(at, Math.max(0, hits.length - 1)); list.hidden = !!cmd;
+    list.innerHTML = hits.map((h, i) => `<div class="pi${i === at ? " on" : ""}" role="option" id="pi-${i}" aria-selected="${i === at}" data-i="${i}"><span><b>${esc(h.label)}</b>${h.snip ? `<i class="snip">${esc(h.snip).replace(/\u0002/g, "<mark>").replace(/\u0003/g, "</mark>")}</i>` : ""}</span><small>${esc(h.sub)}</small></div>`).join("") || (t ? `<p class="mut">Nothing found. Enter runs it as a command.</p>` : "");
     if (!ed.open) { if (hits.length && picked) inp.setAttribute("aria-activedescendant", `pi-${at}`); else inp.removeAttribute("aria-activedescendant"); } };
   const paint = () => { outEl.innerHTML = log.slice(-30).map(itemHtml).join(""); outEl.hidden = !log.length; outEl.scrollTop = outEl.scrollHeight; };
   const go = i => { const h = hits[i]; if (!h) return; m.remove(); if (h.run) return h.run(); location.hash = `#/${h.app}${h.id ? "/" + encodeURIComponent(h.id) : ""}`; };
@@ -237,8 +243,8 @@ export function commandBar(start = "") {
   };
   inp.addEventListener("input", () => { at = 0; picked = false; draw(); });
   inp.addEventListener("keydown", async e => { const t = inp.value.trim();
-    if (e.key === "ArrowDown") { e.preventDefault(); if (hi < history.length) { hi++; inp.value = history[hi] || ""; ed.paint(); draw(); return; } picked = true; at = Math.min(hits.length - 1, at + 1); draw(); }
-    else if (e.key === "ArrowUp") { e.preventDefault(); if (picked && at > 0) { at--; draw(); return; } picked = false; if (hi > 0) { hi--; inp.value = history[hi]; ed.paint(); draw(); } }
+    if (e.key === "ArrowDown") { e.preventDefault(); if (hi < history.length) { hi++; inp.value = history[hi] || ""; ed.paint(); draw(); return; } picked = true; at = Math.min(hits.length - 1, at + 1); show(hits); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (picked && at > 0) { at--; show(hits); return; } picked = false; if (hi > 0) { hi--; inp.value = history[hi]; ed.paint(); draw(); } }
     else if (e.key === "Enter") { e.preventDefault(); const w = waitingHere();
       if (!t && w.length) return applyAll(w); if (!t || (picked && hits[at])) return go(at);
       if (!isCommand(t) && hits.length) return go(at);
