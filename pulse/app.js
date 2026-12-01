@@ -883,6 +883,10 @@
     });
   }
   var obUrls = [];
+  // a progress record and CORE on this phone: waiting in CORE's inbox until CORE next opens, or taken in
+  function coreState(id) { var inbox = lsGet('taskiap.progress.inbox', []), saved = lsGet('taskiap.workspace.v1', null);
+    if (Array.isArray(inbox) && inbox.some(function (x) { return x.id === id; })) return saved ? 'Waiting for CORE to open on this phone (or no activity of that name)' : 'For CORE, when it opens on this phone';
+    return saved ? 'Taken into CORE on this phone' : 'Not on this phone\'s CORE'; }
   function renderOutbox() {
     obUrls.forEach(URL.revokeObjectURL); obUrls = [];
     var ul = $('outbox-list');
@@ -895,7 +899,7 @@
         var img;
         if (it.stamped) { var u = URL.createObjectURL(it.stamped); obUrls.push(u); img = el('img', { src: u, alt: '' }); } else img = el('div', { class: 'noimg' });
         var sent = !isOpen(it.status);
-        var info = el('div', {}, [el('b', { text: r.typeLabel + (r.fieldLabels ? ': ' + firstText(r) : '') }), el('code', { text: r.id }), el('br'), el('span', { class: 'st' + (sent ? ' sent' : ''), text: it.status })]);
+        var info = el('div', {}, [el('b', { text: r.typeLabel + (r.fieldLabels ? ': ' + firstText(r) : '') }), el('code', { text: r.id }), el('br'), el('span', { class: 'st' + (sent ? ' sent' : ''), text: it.status })].concat(r.type === 'progress' ? [el('br'), el('small', { class: 'core', text: coreState(r.id) })] : []));
         var open = el('button', { type: 'button', class: 'btn small', text: 'Open' });
         var mark = el('button', { type: 'button', class: 'btn small alt', text: sent ? 'Mark not sent' : 'Mark sent' });
         var del = el('button', { type: 'button', class: 'btn small alt', text: 'Delete', 'aria-label': 'Delete ' + r.id });

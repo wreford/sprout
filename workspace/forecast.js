@@ -69,7 +69,7 @@ const projectOf = id => { if (!id) return null; if (db.projects.some(p => p.id =
 const hhmm = d => String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
 on(ev => {
   if (!/^(added|changed|deleted)$/.test(ev.type) || ev.app === "forecast") return;
-  const cause = { at: ev.at || new Date().toISOString(), what: ev.what || `${ev.id} ${ev.type}${ev.fields ? ` (${ev.fields.join(", ")})` : ""}`, by: ev.by || "", trace: ev.trace || null };
+  const cause = { at: ev.at || new Date().toISOString(), what: ev.what || `${ev.id} ${ev.type}${ev.fields ? ` (${ev.fields.join(", ")})` : ""}`, by: ev.by || "", trace: ev.trace || null, undo: ev.undo || null };
   const pid = ev.project || projectOf(ev.id);
   receiptOpen(cause);
   for (const p of pid && db.projects.some(x => x.id === pid) ? [pid] : projects()) {
@@ -164,6 +164,9 @@ function receiptChecked() { if (!receipt || receipt.checked) return; receipt.che
 function receiptDone(pid) { if (!receipt || !receipt.waiting.has(pid)) return; receipt.waiting.delete(pid); receipt.results.set(pid, { before: receipt.before.get(pid), after: snap(cellOf(pid)) }); if (!receipt.waiting.size && receipt.checked) finishReceipt(); else rNotify(); }
 function finishReceipt() { receipt.state = "done"; receipt.doneAt = Date.now(); rNotify(); }
 export const currentReceipt = () => receipt;
+// the last receipts (this browser, this visit): each change and what it did
+export const receipts = [];
+onReceipt(r => { if (r && r.state === "done" && !receipts.includes(r)) { receipts.unshift(r); receipts.length = Math.min(receipts.length, 10); } });
 
 // ---------------------------------------------------------------- the cost of not acting
 // For each open item holding the project's work: with the same dice, the forecast with it cleared on its expected day
@@ -215,7 +218,7 @@ export const fd = iso => { if (!iso) return "—"; const [y, m, d] = iso.slice(0
 const localDay = d => `${String(d.getDate()).padStart(2, "0")}${MON[d.getMonth()]}${d.getFullYear()}`;
 // a time: HH:MM today, DDMMMYYYY HH:MM before today
 export const stamp = iso => { if (!iso) return ""; const d = new Date(iso); return localDay(d) === localDay(new Date()) ? hhmm(d) : `${localDay(d)} ${hhmm(d)}`; };
-export const band = (b, unit = "day") => b >= 0.5 ? ` ±${b % 1 ? b.toFixed(1) : b} ${unit}${b === 1 ? "" : "s"}` : " (±under half a day)";
+export const band = (b, unit = "day") => b >= 0.5 ? ` ±${b % 1 ? b.toFixed(1) : b} ${unit}${b === 1 ? "" : "s"}` : " ± under half a day";
 export const money = v => (v < 0 ? "−$" : "$") + (Math.abs(v) >= 1e6 ? (Math.abs(v) / 1e6).toFixed(2) + "M" : Math.round(Math.abs(v) / 1000) + "k");
 export const asOf = c => c.state === "updating" ? `as of ${stamp(c.asOf)}, updating` : c.state === "refining" ? `${c.runs.toLocaleString("en-CA")} runs so far, refining` : `as of ${stamp(c.asOf)}`;
 export const causeText = x => `${x.what}${x.by ? `, ${x.by}` : ""}, ${hhmm(new Date(x.at))}${x.trace ? ` (TRACE ${x.trace})` : ""}`;

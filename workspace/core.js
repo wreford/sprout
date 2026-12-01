@@ -122,8 +122,11 @@ const VIEW_ICON = { gantt: "▬", list: "☰", board: "▥", calendar: "☷" }, 
 export function setView(appId, v) { (filters[appId] = filters[appId] || {}).view = v; }
 // ---------------------------------------------------------------- the register screen
 const filters = {};   // per app: { q, status, owner, kpi }
+// the module that draws each page, for its "Code" link (expert mode): the registers are core.js's, defined in apps.js
+const CODE_OF = { home: "views.js", metrics: "views.js", portfolio: "views.js", wbs: "views.js", model: "views.js", charts3d: "chart3d.js", calendar: "calendar.js", reports: "reports.js", budget: "budget.js", library: "library.js", lab: "lab.js", sops: "sops.js", atlas: "atlas.js", time: "time.js", control: "control.js", import: "importers.js", sql: "sqlapp.js", claude: "claude.js", oauth: "oauth.js", quantities: "civil.js", water: "civil.js", tools: "tools.js", forecast: "fmc-view.js", chase: "chase.js", proposals: "changes.js" };
 export function header(app, extra = "") {
-  return `<header class="apphead"><div><h1>${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a></p></div>${extra}</header>
+  const code = app.id ? `<a class="pagecode x-only" href="../source/#workspace/${CODE_OF[app.id] || "core.js"}" target="source" title="How this page is written">Code</a>` : "";
+  return `<header class="apphead"><div><h1>${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a>${code}</p></div>${extra}</header>
     <p class="demo" role="note"><b>Demonstration only.</b><span class="long"> Not production software: built to show how project information connects. All data is fictional.</span><span class="short"> Not production software; fictional data.</span></p>`;
 }
 export function tiles(list) {
@@ -209,7 +212,7 @@ function boardWire(app, host) {
     const done = () => register(app, host);
     f.querySelector("[data-x]").onclick = done; ta.onkeydown = ev => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); f.requestSubmit(); } else if (ev.key === "Escape") { ev.stopPropagation(); done(); } };
     f.onsubmit = ev => { ev.preventDefault(); const text = ta.value.trim(); if (!text) return done(); const tk = (app.fields.find(z => TITLES.includes(z.k)) || { k: "title" }).k, r = { id: nextId(app), project: ctx.project === "ALL" ? "riverside-tower-site-offices" : ctx.project, [tk]: text, [k]: lane.dataset.lane, log: [{ at: stamp(), what: "Added on the board" }] };
-      if (app.global) delete r.project; db[app.data].unshift(r); persist(); reindex(); emit({ type: "added", app: app.id, id: r.id, by: me() }); register(app, host); toast(`${r.id} added to ${lane.dataset.lane}`); const nf = host.querySelector(`.lane[data-lane="${CSS.escape(lane.dataset.lane)}"] [data-addcard]`); if (nf) nf.click(); }; }, true);
+      if (app.global) delete r.project; db[app.data].unshift(r); persist(); reindex(); emit({ type: "added", app: app.id, id: r.id, by: me(), undo: { kind: "add", data: app.data, id: r.id } }); register(app, host); toast(`${r.id} added to ${lane.dataset.lane}`); const nf = host.querySelector(`.lane[data-lane="${CSS.escape(lane.dataset.lane)}"] [data-addcard]`); if (nf) nf.click(); }; }, true);
 }
 export function heatmap(rs) {
   const open = rs.filter(r => r.status !== "Closed");
@@ -352,14 +355,28 @@ export function takeScheduleChanges() {
   if (n) { persist(); reindex(); } return n;
 }
 // a change made from a list, the board or the calendar: kept and logged like one made on the record, the view redrawn
-export function updateMany(id, kv, said) { const x = index.get(id); if (!x) return; for (const [k, v] of Object.entries(kv)) { if (isEmpty(v)) delete x.r[k]; else x.r[k] = v; }
-  x.r.log = [...(x.r.log || []), { at: stamp(), what: said }]; persist(); reindex(); emit({ type: "changed", app: x.app, id, fields: Object.keys(kv), by: me() }); window.dispatchEvent(new Event("hashchange")); }
-export function update(id, k, v, said) { const x = index.get(id); if (!x) return; const r = x.r; if (isEmpty(v)) delete r[k]; else r[k] = v;
-  r.log = [...(r.log || []), { at: stamp(), what: said }]; persist(); reindex(); emit({ type: "changed", app: x.app, id, fields: [k], by: me() }); window.dispatchEvent(new Event("hashchange")); }
+// what a change can be taken back to (the forecast's receipt offers it): the fields as they were, and as they were set
+const snapshot = (r, ks) => Object.fromEntries(ks.map(k => [k, Object.hasOwn(r, k) ? structuredClone(r[k]) : null]));
+const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// take changes back, newest first, while each record still shows the change (otherwise say why not, and change nothing)
+export function undoChanges(us) {
+  for (const u of us) { if (u.kind === "fields") { const x = index.get(u.id); if (!x) return { ok: false, said: `${u.id} is gone` }; const moved = Object.keys(u.set).filter(k => !same(x.r[k] ?? null, u.set[k])); if (moved.length) return { ok: false, said: `${u.id} has changed since (${moved.join(", ")}): undo it from the record` }; }
+    if (u.kind === "add" && !index.has(u.id)) return { ok: false, said: `${u.id} is already gone` }; if (u.kind === "delete" && index.has(u.r.id)) return { ok: false, said: `${u.r.id} is back already` }; }
+  for (const u of [...us].reverse()) {
+    if (u.kind === "fields") updateMany(u.id, Object.fromEntries(Object.entries(u.was).map(([k, v]) => [k, v ?? ""])), "Undone from the forecast's receipt");
+    else if (u.kind === "add") { const list = db[u.data], i = list.findIndex(r => r.id === u.id); if (i >= 0) { const r = list[i]; list.splice(i, 1); persist(); reindex(); emit({ type: "deleted", app: (appOf(u.id) || {}).id || "", id: u.id, by: me(), what: `${u.id} taken back`, undo: { kind: "delete", data: u.data, at: i, r } }); } }
+    else if (u.kind === "delete") { const list = db[u.data]; list.splice(Math.min(u.at, list.length), 0, u.r); persist(); reindex(); emit({ type: "added", app: "", id: u.r.id, by: me(), what: `${u.r.id} put back`, undo: { kind: "add", data: u.data, id: u.r.id } }); }
+  }
+  window.dispatchEvent(new Event("hashchange")); return { ok: true, said: `Undone: ${us.length} change${us.length === 1 ? "" : "s"}` };
+}
+export function updateMany(id, kv, said) { const x = index.get(id); if (!x) return; const was = snapshot(x.r, Object.keys(kv)); for (const [k, v] of Object.entries(kv)) { if (isEmpty(v)) delete x.r[k]; else x.r[k] = v; }
+  x.r.log = [...(x.r.log || []), { at: stamp(), what: said }]; persist(); reindex(); emit({ type: "changed", app: x.app, id, fields: Object.keys(kv), by: me(), undo: { kind: "fields", id, was, set: snapshot(x.r, Object.keys(kv)) } }); window.dispatchEvent(new Event("hashchange")); }
+export function update(id, k, v, said) { const x = index.get(id); if (!x) return; const r = x.r, was = snapshot(r, [k]); if (isEmpty(v)) delete r[k]; else r[k] = v;
+  r.log = [...(r.log || []), { at: stamp(), what: said }]; persist(); reindex(); emit({ type: "changed", app: x.app, id, fields: [k], by: me(), undo: { kind: "fields", id, was, set: snapshot(r, [k]) } }); window.dispatchEvent(new Event("hashchange")); }
 function setField(x, k, v, said, focus) {
-  const r = x.r; if (isEmpty(v)) delete r[k]; else r[k] = v;
+  const r = x.r, was = snapshot(r, [k]); if (isEmpty(v)) delete r[k]; else r[k] = v;
   r.log = [...(r.log || []), { at: stamp(), what: said }];
-  persist(); reindex(); emit({ type: "changed", app: x.app, id: r.id, fields: [k], by: me() }); refresh(r.id, focus);
+  persist(); reindex(); emit({ type: "changed", app: x.app, id: r.id, fields: [k], by: me(), undo: { kind: "fields", id: r.id, was, set: snapshot(r, [k]) } }); refresh(r.id, focus);
 }
 function refresh(id, focus) {
   const d = $("#drawer"), top = d ? d.scrollTop : 0;
@@ -371,7 +388,7 @@ function refresh(id, focus) {
 function removeRecord(x) {
   const users = x.data === "library" ? db.library.filter(a => (a.parts || []).some(p => p.use === x.r.id)) : [];
   if (users.length) { toast(`${titleOf(x.r)} is used in ${users.map(titleOf).join(", ")}: take it out of ${users.length === 1 ? "that" : "those"} first`); return; }
-  const list = db[x.data], at = list.indexOf(x.r); if (at < 0) return; list.splice(at, 1); persist(); reindex(); emit({ type: "deleted", app: x.app, id: x.r.id, by: me() }); closeDrawer(); window.dispatchEvent(new Event("hashchange"));
+  const list = db[x.data], at = list.indexOf(x.r); if (at < 0) return; list.splice(at, 1); persist(); reindex(); emit({ type: "deleted", app: x.app, id: x.r.id, by: me(), undo: { kind: "delete", data: x.data, at, r: x.r } }); closeDrawer(); window.dispatchEvent(new Event("hashchange"));
   toast(`${x.r.id} deleted`, ["Undo", () => { list.splice(at, 0, x.r); persist(); reindex(); window.dispatchEvent(new Event("hashchange")); drawer(x.r.id); }]);
 }
 // every record's place in the plan: an activity says how it stands against its baseline and what it is waiting on;
@@ -439,18 +456,20 @@ export function edit(app) {
   m.querySelector("form").onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target), next = { ...base };
     for (const f of fields) { if (f.type === "bool") next[f.k] = fd.get(f.k) === "on"; else { const v = String(fd.get(f.k) || "").trim(); if (v !== "") next[f.k] = /money|num|pct/.test(f.type) ? Number(v) : f.type === "date" ? (pdate(v) || v) : v; } }
     next.log = [{ at: stamp(), what: "Added in this browser" }];
-    db[app.data].unshift(next); persist(); reindex(); emit({ type: "added", app: app.id, id: next.id, by: me() }); m.remove(); toast(`${next.id} added`); location.hash = `#/${app.id}/${encodeURIComponent(next.id)}`; };
+    db[app.data].unshift(next); persist(); reindex(); emit({ type: "added", app: app.id, id: next.id, by: me(), undo: { kind: "add", data: app.data, id: next.id } }); m.remove(); toast(`${next.id} added`); location.hash = `#/${app.id}/${encodeURIComponent(next.id)}`; };
 }
 function nextId(app) { const ids = db[app.data].map(r => r.id), m = ids.map(i => /^(.*?)(\d+)$/.exec(i)).filter(Boolean); if (!m.length) return app.id.toUpperCase() + "-1"; const [, pre, n] = m.sort((a, b) => +b[2] - +a[2])[0]; return pre + String(+n + 1).padStart(n.length, "0"); }
 
 // ---------------------------------------------------------------- search everything (Ctrl+K)
+// actions the search can run, besides opening apps and records (main.js adds them): { label, sub, run, when? }
+export const paletteActions = [];
 export function palette() {
   const m = document.createElement("div"); m.className = "modal pal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Search everything");
-  m.innerHTML = `<div class="in"><input type="search" placeholder="Search every record and app: an id, a word, a person" aria-label="Search"><div class="palist"></div><p class="small mut">↑ ↓ to move, Enter to open, Esc to close</p></div>`;
+  m.innerHTML = `<div class="in"><input type="search" placeholder="Search every record, app and action: an id, a word, a person, “expert”" aria-label="Search records, apps and actions"><div class="palist"></div><p class="small mut">↑ ↓ to move, Enter to open, Esc to close</p></div>`;
   document.body.appendChild(m); const inp = m.querySelector("input"), list = m.querySelector(".palist"); let at = 0, hits = [];
-  const draw = () => { const q = inp.value.trim().toLowerCase(); hits = [...APPS.map(a => ({ app: a.id, id: "", label: a.name, sub: "app" })), ...[...index.values()].map(({ app, r }) => ({ app, id: r.id, label: titleOf(r), sub: `${r.id} · ${(appById[app] || {}).name || app}` }))].filter(h => !q || (h.label + " " + h.sub).toLowerCase().includes(q)).slice(0, 40);
+  const draw = () => { const q = inp.value.trim().toLowerCase(); hits = [...paletteActions.filter(a => !a.when || a.when()).map(a => ({ label: a.label, sub: `action · ${a.sub}`, run: a.run })), ...APPS.map(a => ({ app: a.id, id: "", label: a.name, sub: "app" })), ...[...index.values()].map(({ app, r }) => ({ app, id: r.id, label: titleOf(r), sub: `${r.id} · ${(appById[app] || {}).name || app}` }))].filter(h => !q || (h.label + " " + h.sub).toLowerCase().includes(q)).slice(0, 40);
     at = Math.min(at, Math.max(0, hits.length - 1)); list.innerHTML = hits.map((h, i) => `<div class="pi${i === at ? " on" : ""}" data-i="${i}"><b>${esc(h.label)}</b><small>${esc(h.sub)}</small></div>`).join("") || `<p class="mut">Nothing found.</p>`; };
-  const go = i => { const h = hits[i]; if (!h) return; m.remove(); location.hash = `#/${h.app}${h.id ? "/" + encodeURIComponent(h.id) : ""}`; };
+  const go = i => { const h = hits[i]; if (!h) return; m.remove(); if (h.run) return h.run(); location.hash = `#/${h.app}${h.id ? "/" + encodeURIComponent(h.id) : ""}`; };
   inp.oninput = () => { at = 0; draw(); }; inp.onkeydown = e => { if (e.key === "ArrowDown") { at = Math.min(hits.length - 1, at + 1); draw(); e.preventDefault(); } else if (e.key === "ArrowUp") { at = Math.max(0, at - 1); draw(); e.preventDefault(); } else if (e.key === "Enter") go(at); else if (e.key === "Escape") m.remove(); };
   list.onclick = e => { const p = e.target.closest("[data-i]"); if (p) go(+p.dataset.i); }; m.onclick = e => { if (e.target === m) m.remove(); };
   draw(); inp.focus();

@@ -303,6 +303,18 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** The owner's direction: people should see how the program is written. The apps have no build step, so what the viewer shows is what the browser runs.
 
+## 36. Seventy-five improvements, black-hatted first (01DEC2026)
+
+**Decided.** Fifty tiny, twenty medium and five large improvements were each attacked before being built; the list, with every objection and verdict, is IMPROVEMENTS.md beside this log. The ones that change how CORE works:
+- **Undo from the receipt.** Every change made in CORE records what it can be taken back to. The forecast's receipt offers Undo when every change in it can be undone, and only while each record still shows that change; otherwise it says which record moved since and changes nothing. The undo is itself a change, with its own receipt.
+- **Since you last looked.** The last visit's time is kept in this browser; Home lists what changed since then from the records' own histories and the forecasts' moves. Only entries with a real time count, so the demo's dates don't pass for news.
+- **The search is a command bar.** Actions are registered beside the apps and records (switch mode, light or dark, a new record here, this page's code, the help, the forecast, the cost of not acting).
+- **Every page links to its own code** (expert mode), and the source viewer carries this log and the list, because they're why the code is the way it is.
+
+**Alternatives.** Build the list straight off. A global undo stack across pages.
+
+**Why.** A black hat is cheap before building and dear after: eight ideas died at the table (relative times broke the date rule; a celebration broke GIGA's no-green rule; a bulk turn-down broke decision 3), eight came out better, and three were found already built. Undo tied to the receipt keeps a change and its consequence in one place; a global stack would undo things the person never saw the result of.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

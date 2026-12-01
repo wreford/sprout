@@ -5,6 +5,7 @@ import { db, esc, money, short$, dshort, dlong, fmonth, ctx, inProject, rec, tit
 import * as D from "./data.js";
 import * as C3 from "./chart3d.js";
 import { plan, slip, waitingOn } from "./schedule.js";
+import * as FC from "./forecast.js";
 
 const TYPES = {
   status: { label: "Status report", note: "where the project stands: the schedule first, then cost, what needs attention, risks, actions, decisions",
@@ -15,6 +16,8 @@ const TYPES = {
   requirements: { label: "Requirements compliance", note: "met, open and not met, by source, with what's being done about each", sections: [["summary", "Summary"], ["bysource", "By source"], ["notmet", "Not met"], ["open", "Still to verify"], ["library", "The standard requirements being revised"]] },
   risks: { label: "Risk report", note: "open risks by exposure, with their responses", sections: [["summary", "Summary"], ["register", "Open risks"], ["closed", "Closed lately"]] },
   actions: { label: "Actions by owner", note: "everyone's open actions, overdue first", sections: [["byowner", "By owner"], ["done", "Done lately"]] },
+  forecast: { label: "Forecast and the cost of not acting", note: "each project's finish and cost as a range (FMC), what moved it, the work running hot, and what waiting on open items costs a day",
+    sections: [["summary", "The forecast"], ["moves", "What moved it"], ["hot", "Running hot"], ["waiting", "The cost of not acting"], ["basis", "What it rests on"]] },
   register: { label: "Any list, as a table", note: "a register in view, with the columns its list shows", sections: [] },
 };
 const state = { type: "status", off: new Set(["picture"]), app: "rfi", title: "", by: "" };
@@ -106,6 +109,19 @@ const WRITE = {
     let h = "";
     if (on.has("byowner")) h += owners.map(o => { const as = open.filter(a => a.owner === o).sort((a, b) => (a.due || "").localeCompare(b.due || "")); return `<h2>${esc(o)} <small>${plural(as.length, "open action")}${as.filter(late).length ? `, ${as.filter(late).length} overdue` : ""}</small></h2>${table(["Action", "Due", "From"], as.map(a => [`${link(a.id)} ${esc(a.title)}`, `${dshort(a.due)}${late(a) ? ` <b class="late">(${today - day(a.due)} days late)</b>` : ""}`, a.from ? link(a.from) : ""]))}`; }).join("") || `<p class="none">No open actions.</p>`;
     if (on.has("done")) h += `<h2>Done lately</h2>${table(["Action", "Owner"], mine("actions").filter(a => a.status === "Done").map(a => [`${link(a.id)} ${esc(a.title)}`, esc(a.owner)]))}`;
+    return h;
+  },
+  forecast(on) {
+    const ps = inScope().flatMap(p => [p, ...db.projects.filter(q => q.host === p.id)]).filter((p, i, a) => a.indexOf(p) === i && FC.cellOf(p.id) && FC.cellOf(p.id).finish);
+    if (!ps.length) return `<p class="none">No forecast in view yet: open the Forecast page and let it work them out.</p>`;
+    const cells = ps.map(p => [p, FC.cellOf(p.id)]), $r = x => FC.dollarRange(x);
+    let h = "";
+    if (on.has("summary")) h += `<h2>The forecast <small>FMC: ${cells.map(([, c]) => `${c.runs.toLocaleString("en-CA")} runs`).join(", ")}; a range, not a date</small></h2>${table(["Project", "Finish P50", "Finish P80", "P10 to P90", "Planned", "Cost P80", "As of"], cells.map(([p, c]) => [esc(p.title), `${FC.fd(c.finish.p50)}${esc(FC.band(c.finish.p50band))}`, `<b>${FC.fd(c.finish.p80)}</b>${esc(FC.band(c.finish.p80band))}`, `${FC.fd(c.finish.p10)} to ${FC.fd(c.finish.p90)}`, FC.fd(c.planned), `${FC.money(c.cost.p80)} ±${FC.money(c.cost.p80band)}`, esc(FC.asOf(c))]))}<p class="small">P80 is the date each finishes by in four runs out of five; P50 in half of them. Each is worked out again whenever anything it rests on changes.</p>`;
+    if (on.has("moves")) h += `<h2>What moved it</h2>${cells.map(([p, c]) => (c.moves || []).length ? `<h3>${esc(p.title)}</h3><ul>${c.moves.slice(0, 5).map(m => `<li>${m.days80 > 0 ? "+" : ""}${m.days80} working days at P80 (${FC.fd(m.from.p80)} → ${FC.fd(m.to.p80)}), settled ${esc(FC.stamp(m.at))}: ${m.causes.map(x => esc(FC.causeText(x))).join("; ")}</li>`).join("")}</ul>` : "").join("") || `<p class="none">Nothing has moved the forecasts since they were first worked out.</p>`}`;
+    if (on.has("hot")) h += `<h2>Running hot</h2>${cells.map(([p, c]) => { const hot = Object.entries(c.atoms || {}).filter(([, a]) => a.critical >= 0.3).sort((a, b) => b[1].critical - a[1].critical).slice(0, 8); return hot.length ? `<h3>${esc(p.title)}</h3>${table(["Activity", "On the longest chain", "Finishes by (P80)", "Float P50"], hot.map(([id, a]) => [`${link(id)} ${esc(titleOf((rec(id) || { r: {} }).r))}`, `${Math.round(a.critical * 100)}% of runs`, FC.fd(a.finish80), `${a.float50} working days`]))}` : ""; }).join("")}`;
+    if (on.has("waiting")) h += `<h2>The cost of not acting <small>a forecast, not an invoice</small></h2>${cells.map(([p, c]) => { const w = c.waiting; if (!w) return ""; const chase = w.items.filter(i => i.verdict === "chase").sort((a, b) => b.net - a.net), free = w.items.filter(i => i.verdict === "free"), dark = w.items.filter(i => i.verdict === "dark");
+      return `<h3>${esc(p.title)} <small>counts ${esc(FC.partsLabel(w))}</small></h3>${chase.length ? table(["Worth chasing today", "A day of waiting (P50 to P80)", "So far", "Net over a week"], chase.map(i => [`${link(i.id)} ${esc(titleOf((rec(i.id) || { r: {} }).r))}`, $r(i.perDay), i.soFar ? `${$r(i.soFar)} since ${FC.fd(i.soFar.since)}` : "—", FC.money(i.net)])) : `<p class="none">Nothing open is moving the finish today.</p>`}${free.length ? `<p class="small">Free for now: ${free.map(i => `${link(i.id)} until ${FC.fd(i.freeUntil)}, then about ${$r(i.after)} a day`).join("; ")}.</p>` : ""}${dark.length ? `<p class="small">Can't be priced yet (no date): ${dark.map(i => link(i.id)).join(", ")}.</p>` : ""}`; }).join("")}<p class="small">Each figure: the finish's move per day of waiting, worked out with the same dice twice, times what a day of delay costs. Costs belong to items, never to people.</p>`;
+    if (on.has("basis")) h += `<h2>What it rests on</h2><ul>${cells.map(([p, c]) => { const b = c.basis || {}; return `<li><b>${esc(p.title)}</b>: ${b.activities} activities (${b.assumed} with an assumed range), ${b.weather} stopped by weather, ${b.risks} open risks, ${b.gates || 0} open items holding work${b.dark ? `, ${b.dark} with no date (the forecast is conditional on them)` : ""}.</li>`; }).join("")}</ul>`;
     return h;
   },
   register() {

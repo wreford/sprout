@@ -374,3 +374,17 @@ table.reg tr.on td{background:var(--openbg)}
 .basic .x-only,.basic .viewstrip,.basic .homemore,.basic .sophomewrap,.basic .viewtabs,.basic .colpick,.basic .addf,.basic .labnote,.basic .chaseset,.basic .fmccard details,.basic .fmccard .tablewrap,.basic .fmccard h3:has(+ .tablewrap),
 .basic #drawer [data-planit],.basic #drawer a[target=xtrud],.basic .toolbar select[data-f=owner],.basic .attfrom{display:none!important}
 .basic #reset{display:none!important}
+/* the 75 improvements, CSS part */
+.basiconly{display:none}.basic .basiconly{display:block}
+.basic .attfrom{display:inline!important}
+.fmchist{margin:8px 0}.fmchist svg{width:100%;max-width:340px;height:auto;display:block}.fmchist path{fill:none;stroke-width:2}.fmchist .p80{stroke:var(--hv)}.fmchist .p50{stroke:var(--mut);stroke-dasharray:4 3}.fmchist text{font-size:10px;fill:var(--mut)}
+.fmcrlist{border-top:1px solid var(--line);padding:6px 0}
+.chasetotal{font-size:15px;margin:6px 0 10px}
+.glegend{font-size:12.5px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap;margin:6px 0}.glegend i{display:inline-block;width:22px;height:4px;vertical-align:middle;margin-right:6px;background:repeating-linear-gradient(90deg,var(--hv) 0 4px,transparent 4px 7px)}.glegend i.hot{background:repeating-linear-gradient(90deg,var(--bad) 0 4px,transparent 4px 7px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.basic .gtools label.opt{display:none}
+.coreerr{position:fixed;top:64px;right:16px;z-index:70;max-width:420px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:10px 14px;font-size:14px;box-shadow:0 6px 20px #0003}
+.pagecode{font-size:13px;margin-left:8px}
+.sincelooked{border-left:4px solid var(--hv)}.sincelooked summary{cursor:pointer}.sincelooked ul{margin:6px 0;padding-left:18px}
+.firsttask{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--soft)}
+@media print{#side,header.top,.fmcreceipt,.coreerr,.welcome,#drawer,.ai-panel,.fmcx{display:none!important}.mainwrap{margin:0!important}body{background:#fff!important}.panel{break-inside:avoid;box-shadow:none!important}.basic .labnote{display:block!important}}

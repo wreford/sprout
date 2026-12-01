@@ -11,7 +11,7 @@
 h1,h2,h3{font-family:"Barlow Condensed",sans-serif;line-height:1.1}a{color:var(--hv)}
 .bar{display:flex;align-items:center;gap:16px;background:var(--bar);color:#fff;padding:12px 20px;border-bottom:3px solid;border-image:linear-gradient(90deg,#19c6dc,#ff4fa8) 1;position:sticky;top:0;z-index:5}
 .bar a{color:#fff;text-decoration:none;font:800 22px "Barlow Condensed",sans-serif}.bar b{color:#19c6dc}.bar span{font:700 16px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;opacity:.85}
-.bar .sp{flex:1}.bar button{background:none;border:1px solid #ffffff55;color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.bar .sp{flex:1}.bar a.srclink{font:600 14px "Atkinson Hyperlegible",sans-serif;margin-right:10px;opacity:.9}.bar button{background:none;border:1px solid #ffffff55;color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
 .wrap{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1240px;margin:0 auto}
 nav.toc{position:sticky;top:58px;align-self:start;max-height:calc(100vh - 58px);overflow:auto;padding:18px 14px 30px;border-right:1px solid var(--line)}
 .toc input{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:15px;margin-bottom:8px}
@@ -29,14 +29,14 @@ footer{color:var(--mut);font-size:13.5px;padding:20px 32px;border-top:1px solid 
 @media print{html,body{background:#fff;color:#000}.bar,nav.toc,.open,footer button{display:none!important}.wrap{display:block}main{padding:0}section.sec{break-inside:avoid-page}figure{break-inside:avoid}a{color:#000}}
 </style></head>
 <body>
-<header class="bar"><a href="/">Task<b>IAP</b></a><span>User manual</span><span class="sp"></span><button onclick="window.print()">Print or save as PDF</button></header>
+<header class="bar"><a href="/">Task<b>IAP</b></a><span>User manual</span><span class="sp"></span><a href="/source/" class="srclink">Source code</a><button onclick="window.print()">Print or save as PDF</button></header>
 <div class="wrap">
 <nav class="toc" aria-label="Contents"><input type="search" id="find" placeholder="Find in the manual" aria-label="Find in the manual"><div id="toc"></div></nav>
 <main>
 <div class="lead"><h1>User manual</h1><p>How to use TaskIAP, tool by tool. Each section is its own help file, collected here; a section that doesn't have one yet says what the app is for and that more is coming.</p><p class="note">A demonstration on fictional projects, not production software.</p></div>
 <div id="manual"><p>Loading the manual…</p></div>
 </main></div>
-<footer>© 2026 TaskIAP. All rights reserved. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a></footer>
+<footer>© 2026 TaskIAP. All rights reserved. Practice and opinion, not professional, legal or safety advice. <a href="/source/">Source code</a> · <a href="/about.html">About</a></footer>
 <script type="module">
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const conf = await (await fetch("sections.json")).json(), written = new Set(conf.written);

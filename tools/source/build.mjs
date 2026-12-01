@@ -14,6 +14,7 @@ const PARTS = [
   ["help", "The manual", "One help file a section, collected by the manual."],
   ["tools", "Build tools", "The offline copy's builder, and this viewer's list."],
   ["source", "This viewer", "The page you're reading the code in."],
+  ["2026experiments/giga", "Decisions", "Why the code is the way it is: the decisions log, kept next to the whitepaper, and the improvements list.", /\.md$/],
 ];
 const CODE = new Set([".js", ".mjs", ".cjs", ".css", ".html", ".md", ".sp", ".json", ".webmanifest", ".svg", ".txt"]);
 const SKIP_DIR = new Set(["node_modules", "vendor", ".git", "stress"]), MAX = 1000 * 1024;
@@ -28,7 +29,7 @@ function walk(dir) {
     const text = readFileSync(p, "utf8"); files.push({ path: rel, bytes: st.size, lines: text.split("\n").length });
   }
 }
-for (const [dir] of PARTS) walk(join(ROOT, dir));
+for (const [dir, , , only] of PARTS) { const n = files.length; walk(join(ROOT, dir)); if (only) { const keep = files.splice(n).filter(f => only.test(f.path)); files.push(...keep); } }
 const body = JSON.stringify({ parts: PARTS.map(([dir, name, about]) => ({ dir, name, about })), files, skipped: skipped.map(({ path, why }) => ({ path, why })) }, null, 0) + "\n";
 // --check: say whether the list on disk is current (the test suite runs this), and change nothing
 if (process.argv.includes("--check")) { let was = ""; try { was = readFileSync(join(ROOT, "source/files.json"), "utf8"); } catch (e) {} if (was !== body) { console.log("source/files.json is out of date: run node tools/source/build.mjs"); process.exit(1); } console.log("source/files.json is current"); process.exit(0); }
