@@ -1688,6 +1688,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const back = JSON.parse(localStorage.getItem("pide.code.compound") || "null"); localStorage.removeItem("pide.code.compound");
     return { said: res.said, back: !!back && back.includes("design-rise : 200"), last: localStorage.getItem("pide.lastDoc") === last }; });
   ok(/requirement-201 not met → met/.test(bridge.said) && bridge.back && bridge.last, `CORE reaches Xtrůd: ${bridge.said} Undone, and your last model in Xtrůd stays your last`);
+  // the user manual collects the help files: a section for every tool and every CORE app, pictures in the written ones
+  const manual = await page.evaluate(async () => { const f = document.createElement("iframe"); f.src = "../help/#core-sops"; f.style.cssText = "width:900px;height:600px;position:fixed;left:-2000px"; document.body.appendChild(f);
+    for (let i = 0; i < 60; i++) { await new Promise(r => setTimeout(r, 150)); const d = f.contentDocument; if (d && d.querySelectorAll("section.sec").length > 20) break; }
+    const d = f.contentDocument, out = { secs: d.querySelectorAll("section.sec").length, written: d.querySelectorAll("section.sec:not(.stub)").length, imgs: d.querySelectorAll("section.sec img").length, rfi: !!d.getElementById("core-rfi") }; f.remove(); return out; });
+  ok(manual.secs > 40 && manual.written >= 15 && manual.imgs >= 15 && manual.rfi, `the user manual: ${manual.secs} sections, ${manual.written} with their own help file and ${manual.imgs} pictures`);
   // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
   // record deleted and brought back, and a portfolio's project seen by the portfolio and not by another project
   const wsEd = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, D = () => document.querySelector("#drawer");

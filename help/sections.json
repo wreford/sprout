@@ -1,0 +1,11 @@
+{
+  "parts": [
+    { "part": "Start", "sections": [{ "id": "getting-started", "title": "Getting started" }] },
+    { "part": "PULSE", "sections": [{ "id": "pulse", "title": "PULSE: the field app", "open": "/pulse/" }] },
+    { "part": "CORE", "sections": [{ "id": "core", "title": "CORE: finding your way round", "open": "/workspace/" }], "apps": true },
+    { "part": "Xtrůd", "sections": [{ "id": "xtrud", "title": "Xtrůd: the model", "open": "/parametricIDE/" }] },
+    { "part": "TaskIAP Interactive Planning", "sections": [{ "id": "planning", "title": "TaskIAP Interactive Planning", "open": "/parametricIDE/plan.html" }] },
+    { "part": "Bootcamp", "sections": [{ "id": "bootcamp", "title": "Nuclear Construction Management Bootcamp", "open": "/pmp-field-drill/", "blurb": "Free PMP exam practice, every question set on one fictional Ontario nuclear project: 375 questions, a full mock exam, a readiness score. No account; your progress stays on your device." }] }
+  ],
+  "written": ["getting-started", "pulse", "core", "core-schedule", "core-atlas", "core-control", "core-time", "core-sops", "core-claude", "core-import", "core-lab", "core-library", "core-sql", "xtrud", "planning"]
+}

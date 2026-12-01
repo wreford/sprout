@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T04:54:02.840Z",
+ "built": "2026-12-01T05:18:36.323Z",
  "bundleHash": "9ba8858d95590c3d",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -57,7 +57,7 @@
  "files": [
   {
    "path": "about.html",
-   "size": 8922
+   "size": 9029
   },
   {
    "path": "all-10.html",
@@ -181,7 +181,7 @@
   },
   {
    "path": "index.html",
-   "size": 11510
+   "size": 11579
   },
   {
    "path": "journal-search.js",
@@ -977,7 +977,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 55742
+   "size": 55827
   },
   {
    "path": "workspace/data.js",
@@ -1077,7 +1077,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 59320
+   "size": 59381
   },
   {
    "path": "workspace/xtrud-bridge.js",

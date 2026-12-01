@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>User manual · TaskIAP</title>
+<meta name="description" content="How to use TaskIAP: PULSE, CORE, Xtrůd and TaskIAP Interactive Planning, section by section, with pictures.">
+<link rel="icon" href="/icons/home-180.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--soft:#f3f4f6;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--hv:#007a8f;--pk:#d1007a;--bar:#2b2f36}
+@media (prefers-color-scheme:dark){:root{--bg:#16181d;--soft:#1f2228;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--hv:#3ad7ea;--pk:#ff4fa8}}
+*{box-sizing:border-box}html{background:var(--bar)}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;line-height:1.1}a{color:var(--hv)}
+.bar{display:flex;align-items:center;gap:16px;background:var(--bar);color:#fff;padding:12px 20px;border-bottom:3px solid;border-image:linear-gradient(90deg,#19c6dc,#ff4fa8) 1;position:sticky;top:0;z-index:5}
+.bar a{color:#fff;text-decoration:none;font:800 22px "Barlow Condensed",sans-serif}.bar b{color:#19c6dc}.bar span{font:700 16px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;opacity:.85}
+.bar .sp{flex:1}.bar button{background:none;border:1px solid #ffffff55;color:#fff;border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.wrap{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1240px;margin:0 auto}
+nav.toc{position:sticky;top:58px;align-self:start;max-height:calc(100vh - 58px);overflow:auto;padding:18px 14px 30px;border-right:1px solid var(--line)}
+.toc input{width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:15px;margin-bottom:8px}
+.toc h4{font:800 12px "Barlow Condensed",sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:var(--mut);margin:14px 0 4px}.toc a{display:block;text-decoration:none;color:var(--ink);font-size:14.5px;padding:3px 8px;border-radius:6px}
+.toc a:hover,.toc a.on{background:var(--soft);color:var(--hv)}.toc a.stub{color:var(--mut)}.toc a.stub::after{content:" ·";color:var(--mut)}
+main{padding:22px 32px 60px;min-width:0}.lead h1{font-size:46px;margin:6px 0 4px}.lead p{color:var(--mut);margin:0 0 6px}
+.part{margin-top:34px}.part>h2.pt{font-size:15px;letter-spacing:1.6px;text-transform:uppercase;color:var(--pk);border-bottom:3px solid var(--ink);padding-bottom:6px;margin:0}
+section.sec{padding:20px 0 26px;border-bottom:1px solid var(--line);scroll-margin-top:70px}section.sec h2{font-size:32px;margin:0 0 8px}section.sec h3{font-size:22px;margin:18px 0 6px}
+section.sec .open{float:right;font-size:14px;font-weight:700;margin-top:10px}section.sec.stub p.blurb{color:var(--ink)}section.sec .coming{color:var(--mut);font-size:14px}
+figure{margin:16px 0;background:var(--soft);border-radius:14px;padding:10px}figure img{display:block;width:100%;height:auto;border-radius:9px;border:1px solid var(--line)}figure.phone{max-width:340px}
+figcaption{font-size:14px;color:var(--mut);padding:6px 4px 0}li{margin:4px 0}
+.note{font-size:14px;color:var(--mut);border-left:4px solid var(--hv);padding:4px 10px;background:var(--soft);border-radius:0 8px 8px 0}
+footer{color:var(--mut);font-size:13.5px;padding:20px 32px;border-top:1px solid var(--line)}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}nav.toc{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--line)}main{padding:16px}.lead h1{font-size:36px}section.sec .open{float:none;display:block;margin:0 0 6px}}
+@media print{html,body{background:#fff;color:#000}.bar,nav.toc,.open,footer button{display:none!important}.wrap{display:block}main{padding:0}section.sec{break-inside:avoid-page}figure{break-inside:avoid}a{color:#000}}
+</style></head>
+<body>
+<header class="bar"><a href="/">Task<b>IAP</b></a><span>User manual</span><span class="sp"></span><button onclick="window.print()">Print or save as PDF</button></header>
+<div class="wrap">
+<nav class="toc" aria-label="Contents"><input type="search" id="find" placeholder="Find in the manual" aria-label="Find in the manual"><div id="toc"></div></nav>
+<main>
+<div class="lead"><h1>User manual</h1><p>How to use TaskIAP, tool by tool. Each section is its own help file, collected here; a section that doesn't have one yet says what the app is for and that more is coming.</p><p class="note">A demonstration on fictional projects, not production software.</p></div>
+<div id="manual"><p>Loading the manual…</p></div>
+</main></div>
+<footer>© 2026 TaskIAP. All rights reserved. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a></footer>
+<script type="module">
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const conf = await (await fetch("sections.json")).json(), written = new Set(conf.written);
+let APPS = [], GROUPS = [];
+try { ({ APPS, GROUPS } = await import("../workspace/apps.js")); } catch (e) {}
+// every part's sections; CORE's apps each get one, in the menu's order
+const parts = conf.parts.map(p => ({ ...p, sections: [...p.sections, ...(p.apps ? GROUPS.flatMap(g => APPS.filter(a => a.group === g && a.id !== "home").map(a => ({ id: "core-" + a.id, title: a.name, open: `/workspace/#/${a.id}`, blurb: a.blurb, group: g }))) : [])] }));
+const body = async s => written.has(s.id) ? await (await fetch(s.id + ".html")).text() : `<h2>${esc(s.title)}</h2><p class="blurb">${esc(s.blurb || "")}</p><p class="coming">Fuller help for this section is coming.</p>`;
+const html = [];
+for (const p of parts) { html.push(`<div class="part"><h2 class="pt">${esc(p.part)}</h2>`);
+  for (const s of p.sections) html.push(`<section class="sec${written.has(s.id) ? "" : " stub"}" id="${s.id}" data-title="${esc(s.title)}">${s.open ? `<a class="open" href="${s.open}">Open ${esc(s.title.split(":")[0])} →</a>` : ""}${await body(s)}</section>`);
+  html.push(`</div>`); }
+document.getElementById("manual").innerHTML = html.join("");
+document.getElementById("toc").innerHTML = parts.map(p => `<h4>${esc(p.part)}</h4>${p.sections.map(s => `<a href="#${s.id}" class="${written.has(s.id) ? "" : "stub"}" data-id="${s.id}">${esc(s.title)}</a>`).join("")}`).join("");
+// find: sections whose words match stay; the rest step aside
+document.getElementById("find").oninput = e => { const q = e.target.value.trim().toLowerCase();
+  for (const s of document.querySelectorAll("section.sec")) { const hit = !q || s.innerText.toLowerCase().includes(q); s.hidden = !hit; const a = document.querySelector(`.toc a[data-id="${s.id}"]`); if (a) a.hidden = !hit; } };
+// where you are, in the contents
+const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { document.querySelectorAll(".toc a.on").forEach(a => a.classList.remove("on")); const a = document.querySelector(`.toc a[data-id="${en.target.id}"]`); if (a) a.classList.add("on"); } }), { rootMargin: "-80px 0px -70% 0px" });
+document.querySelectorAll("section.sec").forEach(s => io.observe(s));
+if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+</script>
+</body></html>
