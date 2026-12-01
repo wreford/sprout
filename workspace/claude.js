@@ -5,6 +5,7 @@
 // fictional, a real project's wouldn't be: that's why the key and the choice are yours.
 import { db, esc, fdate, pdate, ctx, inProject, titleOf, appOf, linksOf, persist, reindex, toast, index, APPS, appById } from "./core.js";
 import { TODAY } from "./data.js";
+import * as XB from "./xtrud-bridge.js";
 
 // the official SDK, a pinned version, fetched only when this page is opened
 export const SDK_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.15.0/+esm";
@@ -49,12 +50,15 @@ function context() {
 const editable = APPS.filter(a => a.data && a.fields);
 const SCHEMA = editable.map(a => `${a.id} (${a.name}): ${a.fields.map(f => `${f.k}:${f.type}${f.options ? `[${f.options.join("|")}]` : ""}`).join(", ")}${a.statuses ? `; statuses ${Object.keys(a.statuses).join("|")}` : ""}`).join("\n");
 const SYSTEM = c => `You work inside CORE, TaskIAP's construction project information system (a demonstration with fictional data). Today is ${TODAY}. Dates are DDMMMYYYY in what you write (19APR2027) and YYYY-MM-DD in tool inputs; times DDMMMYYYY HH:MM on a 24-hour clock. Canadian spelling, Ontario terminology (washrooms and portable toilets). Record ids are lowercase words (rfi-017): cite them.
-You can read any record in full with get_record and search with find_records. You can change data: propose_update changes fields of an existing record; propose_record adds one. Use the field names below, only. Each change is shown to the user, who applies it (or it applies at once if they've allowed that); say what you changed and why, briefly. Don't claim a change is made until a tool result says it was.
+You can read any record in full with get_record and search with find_records. You can reach Xtrůd, the parametric model: xtrud_models, xtrud_read and xtrud_change_number (the site offices are the model "compound"; its requirement results feed CORE's requirements). You can change data: propose_update changes fields of an existing record; propose_record adds one. Use the field names below, only. Each change is shown to the user, who applies it (or it applies at once if they've allowed that); say what you changed and why, briefly. Don't claim a change is made until a tool result says it was.
 Apps and their fields:
 ${SCHEMA}
 The records in view (compact; get_record for all of a record):
 ${JSON.stringify(c)}`;
 const TOOLS = [
+  { name: "xtrud_models", description: "List Xtrůd's models (parametric models written in Sprout: the site offices compound is `compound`), with whether each has been edited.", input_schema: { type: "object", properties: {} } },
+  { name: "xtrud_read", description: "Read one Xtrůd model as Xtrůd builds it. what: summary (parts, size, mass, checks, numbers, finish, requirements), numbers (every named value), requirements (each with met / not met / open and why), schedule (each package's dates, float, critical), everything (the whole worked-out model as Sprout data, including the estimate), or code (its Sprout source).", input_schema: { type: "object", properties: { model: { type: "string" }, what: { type: "string", enum: ["summary", "numbers", "requirements", "schedule", "everything", "code"] } }, required: ["model"] } },
+  { name: "xtrud_change_number", description: "Change one named number in an Xtrůd model (a line like `design-rise : 200`). The user sees the line before and after; when it's applied, Xtrůd rebuilds the model and the result says what happened to its requirements and its finish.", input_schema: { type: "object", properties: { model: { type: "string" }, name: { type: "string" }, value: { type: "number" }, why: { type: "string" } }, required: ["model", "name", "value", "why"] } },
   { name: "get_record", description: "Read one record in full by its id.", input_schema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
   { name: "find_records", description: "Find records whose title or text contains the words, optionally in one app and with one status. Returns up to 25.", input_schema: { type: "object", properties: { text: { type: "string" }, app: { type: "string" }, status: { type: "string" } }, required: ["text"] } },
   { name: "propose_update", description: "Change fields of an existing record. Only the fields given change; an empty string clears a field. The user sees the before and after.", eager_input_streaming: true, input_schema: { type: "object", properties: { id: { type: "string" }, fields: { type: "object" }, why: { type: "string" } }, required: ["id", "fields", "why"] } },
@@ -74,8 +78,9 @@ function clean(app, fields) {
     out[k] = v; }
   return { out, problems };
 }
-function applyCard(card) {
+async function applyCard(card) {
   if (card.done) return;
+  if (card.kind === "xtrud") { const res = await XB.applyNumber(card); if (!res.ok) { card.error = res.said; return; } card.result = res.said; card.done = true; st.undo.push({ kind: "xtrud", model: card.model, code: res.prev, id: card.model }); return; }
   if (card.kind === "update") { const x = index.get(card.id); if (!x) { card.error = "That record no longer exists."; return; }
     const before = {}; for (const k of Object.keys(card.fields)) before[k] = x.r[k];
     for (const [k, v] of Object.entries(card.fields)) { if (v === "" || v == null) delete x.r[k]; else x.r[k] = v; }
@@ -88,14 +93,18 @@ function applyCard(card) {
     r.log = [{ at: fdate(TODAY), what: `Added with Claude${card.why ? `: ${card.why}` : ""}` }]; list.push(r); card.id = id; st.undo.push({ kind: "add", id, data: app.data }); }
   card.done = true; persist(); reindex();
 }
-function undoLast() { const u = st.undo.pop(); if (!u) return null;
+async function undoLast() { const u = st.undo.pop(); if (!u) return null;
+  if (u.kind === "xtrud") { await XB.undoCode(u.model, u.code); const c = st.cards.find(c => c.kind === "xtrud" && c.model === u.model && c.done); if (c) { c.done = false; c.undone = true; } return u.model; }
   if (u.kind === "add") { const list = db[u.data], i = list.findIndex(r => r.id === u.id); if (i >= 0) list.splice(i, 1); }
   else { const x = index.get(u.id); if (x) { for (const [k, v] of Object.entries(u.before)) { if (v === undefined) delete x.r[k]; else x.r[k] = v; } x.r.log = [...(x.r.log || []), { at: fdate(TODAY), what: "Change with Claude undone" }]; } }
   const c = st.cards.find(c => c.id === u.id && c.done); if (c) { c.done = false; c.undone = true; }
   persist(); reindex(); return u.id; }
 
-function runTool(u) {
+async function runTool(u) {
   const i = u.input || {};
+  if (u.name === "xtrud_models") return JSON.stringify(await XB.models());
+  if (u.name === "xtrud_read") return await XB.read(String(i.model || ""), i.what || "summary");
+  if (u.name === "xtrud_change_number") { const p = await XB.proposeNumber(String(i.model || ""), String(i.name || ""), i.value); if (p.error) return { error: p.error }; return { card: { kind: "xtrud", id: p.model, app: "xtrud", ...p, fields: { [p.name]: p.value }, before: { [p.name]: p.was }, why: String(i.why || "").slice(0, 400), problems: [] } }; }
   if (u.name === "get_record") { const x = index.get(String(i.id || "")); return x ? JSON.stringify({ app: (appOf(x.r.id) || {}).id, ...x.r }) : `No record ${i.id}.`; }
   if (u.name === "find_records") { const q = String(i.text || "").toLowerCase(), out = [];
     for (const { r } of index.values()) { if (!r || !r.id || !inProject(r)) continue; const a = appOf(r.id); if (i.app && (!a || a.id !== i.app)) continue; if (i.status && String(r.status || r.stage || "") !== i.status) continue;
@@ -156,8 +165,8 @@ async function askLocal(text, host, draw) {
     let raw; try { raw = await s.prompt(prompt, { responseConstraint: LOCAL_SCHEMA }); } catch (e) { if (/constraint|schema/i.test(e.message || "")) raw = JSON.stringify({ answer: await s.prompt(prompt), changes: [] }); else throw e; }
     let j; try { j = JSON.parse(raw); } catch (e) { j = { answer: raw, changes: [] }; }
     const notes = [];
-    for (const ch of (j.changes || []).slice(0, 10)) { const r = runTool({ name: "propose_update", input: { id: ch.id, fields: { [ch.field]: ch.value }, why: ch.why || "" } });
-      if (r && r.card) { st.cards.push(r.card); if (cfg().auto) applyCard(r.card); } else if (r && r.error) notes.push(r.error); }
+    for (const ch of (j.changes || []).slice(0, 10)) { const r = await runTool({ name: "propose_update", input: { id: ch.id, fields: { [ch.field]: ch.value }, why: ch.why || "" } });
+      if (r && r.card) { st.cards.push(r.card); if (cfg().auto) await applyCard(r.card); } else if (r && r.error) notes.push(r.error); }
     const waiting = st.cards.filter(k => !k.done && !k.dropped).length;
     const said = String(j.answer || "") + (waiting && !cfg().auto ? `\n\n(${waiting} change${waiting === 1 ? " is" : "s are"} waiting for you below: nothing has changed yet.)` : "") + (notes.length ? `\n\n(Some changes couldn't be made: ${notes.join("; ")})` : "");
     shown.innerHTML = md(said); st.history.push({ role: "assistant", content: [{ type: "text", text: said }] }); st.status = ""; st.usage = null;
@@ -180,7 +189,7 @@ async function ask(text, host, draw) {
   const actLine = () => st.busy ? `<p class="cl-act"><span class="cl-dot"></span>${acts.length ? esc(acts.join(" · ")) + " · " : ""}${esc(phase)}${secs(phaseAt) >= 2 ? ` ${secs(phaseAt)} s` : ""}${secs(t0) > 45 ? ` <span class="mut">(${secs(t0)} s so far: a long question can take a minute or two; Stop is above)</span>` : ""}</p>` : "";
   const render = () => { if (!shown.isConnected) regrab(); shown.innerHTML = md(said) + actLine(); if (out) out.scrollTop = out.scrollHeight; };
   const tick = setInterval(() => { if (!st.busy) return clearInterval(tick); render(); }, 1000);
-  const DOING = { get_record: i => `read ${i.id}`, find_records: i => `searched "${i.text}"`, propose_update: i => `proposed a change to ${i.id}`, propose_record: i => `drafted a new ${(appById[i.app] || {}).name || "record"}` };
+  const DOING = { xtrud_models: () => "listed Xtrůd's models", xtrud_read: i => `read ${i.model}'s ${i.what || "summary"} in Xtrůd`, xtrud_change_number: i => `proposed ${i.name} = ${i.value} in ${i.model}`, get_record: i => `read ${i.id}`, find_records: i => `searched "${i.text}"`, propose_update: i => `proposed a change to ${i.id}`, propose_record: i => `drafted a new ${(appById[i.app] || {}).name || "record"}` };
   try {
     for (let turn = 0; turn < 8; turn++) {
       if (said && !/\n\n$/.test(said)) said += "\n\n";   // each step of the answer on its own lines
@@ -195,11 +204,11 @@ async function ask(text, host, draw) {
       if (msg.stop_reason === "max_tokens") { said += "\n\n(The answer was cut off at its length limit. Ask for the rest, or something shorter.)"; break; }
       const uses = msg.content.filter(b => b.type === "tool_use"); if (msg.stop_reason !== "tool_use" || !uses.length) break;
       const results = [];
-      for (const u of uses) { const r = runTool(u); try { acts.push((DOING[u.name] || (() => u.name))(u.input || {})); } catch (er) {}
+      for (const u of uses) { if (/^xtrud_/.test(u.name)) { phase = "asking Xtrůd"; phaseAt = Date.now(); render(); } let r; try { r = await runTool(u); } catch (er) { r = { error: `Xtrůd: ${er.message || er}` }; } try { acts.push((DOING[u.name] || (() => u.name))(u.input || {})); } catch (er) {}
         if (typeof r === "string") { results.push({ type: "tool_result", tool_use_id: u.id, content: r }); continue; }
         if (r.error) { results.push({ type: "tool_result", tool_use_id: u.id, is_error: true, content: r.error }); continue; }
         const card = r.card; st.cards.push(card);
-        if (c.auto) { applyCard(card); results.push({ type: "tool_result", tool_use_id: u.id, content: card.error ? `Not applied: ${card.error}` : `Applied${card.kind === "add" ? ` as ${card.id}` : ""}.${card.problems.length ? " Notes: " + card.problems.join("; ") : ""}` }); }
+        if (c.auto) { await applyCard(card); results.push({ type: "tool_result", tool_use_id: u.id, content: card.error ? `Not applied: ${card.error}` : `Applied${card.kind === "add" ? ` as ${card.id}` : ""}.${card.result ? " " + card.result : ""}${card.problems.length ? " Notes: " + card.problems.join("; ") : ""}` }); }
         else results.push({ type: "tool_result", tool_use_id: u.id, content: `Shown to the user to apply; not applied yet.${card.problems.length ? " Notes: " + card.problems.join("; ") : ""}` }); }
       messages.push({ role: "user", content: results });
       { const w = st.cards.filter(x => !x.done && !x.dropped).length; st.status = w ? `Working… (${w} change${w === 1 ? "" : "s"} waiting for you below)` : "Working…"; } draw(true); regrab(); render();
@@ -213,7 +222,8 @@ async function ask(text, host, draw) {
   draw(true);
 }
 
-const QUICK = [["What needs attention this week?", "What needs attention this week in what's in view, most important first: late actions, open RFIs holding work, requirements not met, rising risks, work starting with open constraints? Cite ids."],
+const QUICK = [["Fix the model's failing requirements", "Open the site offices model (compound) in Xtrůd, read its requirements, and for each one not met, propose the change to a named number that would meet it, with xtrud_change_number. Say what each change costs or moves."],
+  ["What needs attention this week?", "What needs attention this week in what's in view, most important first: late actions, open RFIs holding work, requirements not met, rising risks, work starting with open constraints? Cite ids."],
   ["Write the weekly status report", "Write this week's status report for what's in view: summary, schedule (critical path, what moved), cost, risks, decisions needed, the next two weeks. Short headed sections; cite ids."],
   ["Tidy up overdue actions", "Look at the overdue actions in view. For each, propose an update: a realistic new due date, or Done if the records show it's done, with the reason."],
   ["Draft the missing RFI", "Find the most pressing open question in these records that has no RFI yet, and add one with propose_record."],
@@ -247,10 +257,10 @@ export function claudeApp(host, header) {
         <form class="cl-ask" data-ask><textarea name="q" rows="2" placeholder="Ask, or ask for a change: “close action-03”, “move the stair to start Monday”"${st.busy || !ready ? " disabled" : ""}></textarea><button class="btn main"${st.busy || !ready ? " disabled" : ""}>${st.busy ? "Working…" : "Ask"}</button></form>
         <p class="row small mut cl-foot">${st.usage ? `Last answer: ${(st.usage.input + st.usage.cached + (st.usage.written || 0)).toLocaleString("en-CA")} tokens read (${st.usage.cached.toLocaleString("en-CA")} of them from the cache), ${st.usage.output.toLocaleString("en-CA")} written, thinking included.` : ""}${st.history.length ? ` <button class="linkish" data-clear>Start a new conversation</button>` : ""}${st.undo.length ? ` <button class="linkish" data-undo>Undo the last change</button>` : ""}</p></section>
       ${st.cards.length ? `<section class="panel"><h2>Changes ${pending.length ? `<small class="mut">${pending.length} waiting</small>` : ""}</h2>${pending.length > 1 ? `<p class="row"><button class="btn main" data-applyall>Apply all ${pending.length}</button></p>` : ""}
-        ${st.cards.map((k, i) => k.dropped ? "" : `<div class="cl-card${k.done ? " done" : ""}"><p><b>${k.kind === "add" ? `New ${esc(appById[k.app].name)}` : `${esc(k.id)}`}</b> ${k.kind === "update" ? esc(titleOf((index.get(k.id) || {}).r || {})) : esc(k.fields.title || k.fields.name || "")}</p>
-          <table class="cl-diff"><tbody>${Object.entries(k.fields).map(([f, v]) => `<tr><th>${esc(f)}</th>${k.kind === "update" ? `<td class="was">${fmt(k.before[f])}</td><td>→</td>` : ""}<td class="now">${fmt(v)}</td></tr>`).join("")}</tbody></table>
-          ${k.why ? `<p class="small mut">${esc(k.why)}</p>` : ""}${k.problems && k.problems.length ? `<p class="small warnline">${k.problems.map(esc).join("; ")}</p>` : ""}${k.error ? `<p class="small warnline">${esc(k.error)}</p>` : ""}
-          <p class="row">${k.done ? `<span class="pill good">Applied${k.kind === "add" ? ` as ${esc(k.id)}` : ""}</span> <a href="#/${esc(k.app)}/${esc(k.id)}">Open it</a>` : `<button class="btn main" data-apply="${i}">Apply</button><button class="btn" data-drop="${i}">Not this one</button>${k.undone ? ` <span class="pill warn">undone</span>` : ""}`}</p></div>`).join("")}</section>` : ""}`;
+        ${st.cards.map((k, i) => k.dropped ? "" : `<div class="cl-card${k.done ? " done" : ""}"><p><b>${k.kind === "xtrud" ? `Xtrůd: ${esc(k.model)}` : k.kind === "add" ? `New ${esc(appById[k.app].name)}` : `${esc(k.id)}`}</b> ${k.kind === "update" ? esc(titleOf((index.get(k.id) || {}).r || {})) : k.kind === "xtrud" ? `<code>${esc(String(k.lineNow).replace(/\s+--.*$/, ""))}</code>` : esc(k.fields.title || k.fields.name || "")}</p>
+          <table class="cl-diff"><tbody>${Object.entries(k.fields).map(([f, v]) => `<tr><th>${esc(f)}</th>${k.kind !== "add" ? `<td class="was">${fmt(k.before[f])}</td><td>→</td>` : ""}<td class="now">${fmt(v)}</td></tr>`).join("")}</tbody></table>
+          ${k.why ? `<p class="small mut">${esc(k.why)}</p>` : ""}${k.problems && k.problems.length ? `<p class="small warnline">${k.problems.map(esc).join("; ")}</p>` : ""}${k.error ? `<p class="small warnline">${esc(k.error)}</p>` : ""}${k.result ? `<p class="small">${esc(k.result)}</p>` : ""}
+          <p class="row">${k.done ? `<span class="pill good">Applied${k.kind === "add" ? ` as ${esc(k.id)}` : ""}</span> ${k.kind === "xtrud" ? `<a href="../parametricIDE/#${esc(k.model)}" target="xtrud">Open it in Xtrůd</a>` : `<a href="#/${esc(k.app)}/${esc(k.id)}">Open it</a>`}` : `<button class="btn main" data-apply="${i}">Apply</button><button class="btn" data-drop="${i}">Not this one</button>${k.undone ? ` <span class="pill warn">undone</span>` : ""}`}</p></div>`).join("")}</section>` : ""}`;
     const o = host.querySelector(".cl-out"); if (o) o.scrollTop = o.scrollHeight;
   };
   const fmt = v => v == null || v === "" ? `<span class="mut">empty</span>` : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : esc(String(v).length > 160 ? String(v).slice(0, 159) + "…" : v);
@@ -276,8 +286,8 @@ export function claudeApp(host, header) {
     if (t.hasAttribute("data-reload")) { const c = cfg(); st.status = "Loading the models…"; draw(); try { const k = await loadModels(c); st.status = ""; toast(`${k} models`); } catch (er) { st.status = explain(er); } return draw(); }
     if (t.hasAttribute("data-forget")) { saveCfg({}); try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (er) {} st.status = ""; toast("Key forgotten"); return draw(); }
     if (t.hasAttribute("data-clear")) { st.history = []; st.usage = null; return draw(); }
-    if (t.hasAttribute("data-undo")) { const id = undoLast(); if (id) toast(`Undone: ${id}`); return draw(true); }
-    if (t.dataset.apply != null) { const k = st.cards[+t.dataset.apply]; applyCard(k); toast(k.error ? k.error : k.kind === "add" ? `Added ${k.id}` : `Changed ${k.id}`); return draw(true); }
-    if (t.hasAttribute("data-applyall")) { let n = 0; for (const k of st.cards) if (!k.done && !k.dropped) { applyCard(k); n++; } toast(`Applied ${n} changes`); return draw(true); }
+    if (t.hasAttribute("data-undo")) { const id = await undoLast(); if (id) toast(`Undone: ${id}`); return draw(true); }
+    if (t.dataset.apply != null) { const k = st.cards[+t.dataset.apply]; if (k.kind === "xtrud") { st.status = `Xtrůd is rebuilding ${k.model}…`; draw(true); } await applyCard(k); st.status = ""; toast(k.error ? k.error : k.kind === "xtrud" ? (k.result || "Changed in Xtrůd").slice(0, 140) : k.kind === "add" ? `Added ${k.id}` : `Changed ${k.id}`); return draw(true); }
+    if (t.hasAttribute("data-applyall")) { let n = 0; for (const k of st.cards) if (!k.done && !k.dropped) { await applyCard(k); n++; } toast(`Applied ${n} changes`); return draw(true); }
     if (t.dataset.drop != null) { st.cards[+t.dataset.drop].dropped = true; return draw(true); } };
 }

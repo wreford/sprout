@@ -1681,6 +1681,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     location.hash = "#/sops/procedure-04"; await sl(400); document.querySelector("[data-runstep]").click(); let said = ""; for (let i = 0; i < 40 && !/Passed|attention/.test(said); i++) { await sl(150); said = (document.querySelector(".sopres") || {}).innerText || ""; }
     location.hash = "#/home"; await sl(100); localStorage.removeItem("taskiap.workspace.v1"); return said.split("\n")[0]; });
   ok(/^Passed: .*at least 3 m from this 27600 V line/.test(runnable), `runnable procedures: the power-line step ran its Sprout check (${runnable})`);
+  // CORE reaching Xtrůd (what Ask Claude uses): a named number in the site offices changed through the bridge rebuilds
+  // the model and says which requirement moved; undone, the draft is back as it was
+  const bridge = await page.evaluate(async () => { const XB = await import("../workspace/xtrud-bridge.js"), last = localStorage.getItem("pide.lastDoc");
+    const card = await XB.proposeNumber("compound", "design-rise", 180), res = await XB.applyNumber(card); await XB.undoCode("compound", res.prev);
+    const back = JSON.parse(localStorage.getItem("pide.code.compound") || "null"); localStorage.removeItem("pide.code.compound");
+    return { said: res.said, back: !!back && back.includes("design-rise : 200"), last: localStorage.getItem("pide.lastDoc") === last }; });
+  ok(/requirement-201 not met → met/.test(bridge.said) && bridge.back && bridge.last, `CORE reaches Xtrůd: ${bridge.said} Undone, and your last model in Xtrůd stays your last`);
   // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
   // record deleted and brought back, and a portfolio's project seen by the portfolio and not by another project
   const wsEd = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, D = () => document.querySelector("#drawer");
