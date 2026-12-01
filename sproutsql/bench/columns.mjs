@@ -8,7 +8,7 @@ const N = +process.argv[2] || 100000;
 const best = (f, n = 7) => { let b = Infinity, r; for (let i = 0; i < n; i++) { const t = performance.now(); r = f(); b = Math.min(b, performance.now() - t); } return [+b.toFixed(3), r]; };
 const db = Q.open(":memory:");
 db.step("load", () => {
-  db.db.exec("create table pts(id integer primary key, x real not null); create table columns(name text primary key, data blob)");
+  db.db.exec("create table pts(id integer primary key, x real not null); create table packed(name text primary key, data blob)");
   const ins = db.db.prepare("insert into pts(x) values (?)"); let s = 7;
   for (let i = 0; i < N; i++) { s = (s * 16807) % 2147483647; ins.run(s / 2147483647 * 100); }
 });
@@ -19,10 +19,13 @@ const [objToArrMs, fromObjs] = best(() => { const a = new Float64Array(objs.leng
 // rows as arrays (node:sqlite's setReturnArrays), straight into the typed array
 const [arrMs, col] = best(() => db.column("select x from pts"));
 // the column kept whole, as one blob: SQLite hands back its bytes and they are the array
-db.step("pack", () => db.run("insert or replace into columns values ('pts.x', ?)", new Uint8Array(col.buffer)));
-const [blobMs, packed] = best(() => { const b = db.get("select data from columns where name = 'pts.x'").data; return new Float64Array(b.buffer, b.byteOffset, b.byteLength / 8); });
-out.fetchMs = { rowObjects: objMs, rowObjectsThenTypedArray: +(objMs + objToArrMs).toFixed(3), returnArraysIntoFloat64Array: arrMs, wholeColumnAsOneBlob: blobMs };
-out.same = col.every((v, i) => v === fromObjs[i] && v === packed[i]);
+db.step("pack", () => db.run("insert or replace into packed values ('pts.x', ?)", new Uint8Array(col.buffer)));
+const [blobMs, packed] = best(() => { const b = db.get("select data from packed where name = 'pts.x'").data; return new Float64Array(b.buffer, b.byteOffset, b.byteLength / 8); });
+// the store's own hot column: kept as a blob beside the table the first time it is asked for, read from it after
+let t = performance.now(); const hot0 = db.hotColumn("pts", "x"); const hotFirstMs = +(performance.now() - t).toFixed(3);
+const [hotMs, hot] = best(() => db.hotColumn("pts", "x"));
+out.fetchMs = { rowObjects: objMs, rowObjectsThenTypedArray: +(objMs + objToArrMs).toFixed(3), returnArraysIntoFloat64Array: arrMs, wholeColumnAsOneBlob: blobMs, hotColumnFirst: hotFirstMs, hotColumnAfter: hotMs };
+out.same = col.every((v, i) => v === fromObjs[i] && v === packed[i] && v === hot[i] && v === hot0[i]);
 // the sum, four ways
 const [sqlMs, sqlSum] = best(() => db.get("select sum(x) as s from pts").s);
 const [jsMs, jsSum] = best(() => { let s = 0; for (let i = 0; i < col.length; i++) s += col[i]; return s; }, 21);
