@@ -1681,6 +1681,23 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     location.hash = "#/sops/procedure-04"; await sl(400); document.querySelector("[data-runstep]").click(); let said = ""; for (let i = 0; i < 40 && !/Passed|attention/.test(said); i++) { await sl(150); said = (document.querySelector(".sopres") || {}).innerText || ""; }
     location.hash = "#/home"; await sl(100); localStorage.removeItem("taskiap.workspace.v1"); return said.split("\n")[0]; });
   ok(/^Passed: .*at least 3 m from this 27600 V line/.test(runnable), `runnable procedures: the power-line step ran its Sprout check (${runnable})`);
+  // one assistant layer: a proposal changes nothing until a person applies it; applied, TRACE keeps who proposed it and
+  // who applied it, chained and signed. And CORE's loop: an approved procedure acts on its own, the record it makes
+  // keeps why it exists, and a step never sets itself off again nor runs deeper than the limit
+  const layer = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.trace.v1");
+    const W = "../workspace/", c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import(W + "trust.js"), L = await import(W + "loop.js"), sr = await import(W + "sop-run.js");
+    T.log.length = 0; const was = T.me(); T.setMe("Test Person");
+    const r = await AI.RECORD_TOOLS.find(t => t.name === "propose_update").run({ id: "action-03", fields: { status: "Done" }, why: "test" }), k = AI.propose({ ...r.card, feature: "test" }, { by: "assistant", label: "a test model" });
+    const before = c.index.get("action-03").r.status, res = await AI.apply(k), after = c.index.get("action-03").r.status, te = T.log[T.log.length - 1], chk = await T.verify();
+    await AI.undo(k); const undone = c.index.get("action-03").r.status; AI.queue.splice(AI.queue.indexOf(k), 1);
+    for (const s of c.db.sops) sr.docOf(s);
+    c.updateMany("rfi-002", { status: "Answered" }, "test"); await sl(50); await L.settled();
+    const pc = c.db.changes.find(x => x.why && (x.links || "").includes("rfi-002"));
+    const g1 = L.guard({ type: "added", why: [{ sop: "a", step: "s" }] }, { sop: "a", step: "s" }), g2 = L.guard({ type: "added", why: [{ sop: "a", step: "1" }, { sop: "b", step: "1" }, { sop: "c", step: "1" }] }, { sop: "d", step: "1" });
+    T.setMe(was); localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100);
+    return { before, after, undone, proposed: te.proposed.label, applied: te.applied, signed: !!te.sig, chk: chk.ok, pc: pc && pc.why.map(l => l.what).join(" → "), g: [g1.kind, g2.kind].join() }; });
+  ok(layer.before !== "Done" && layer.after === "Done" && layer.undone === layer.before && layer.proposed === "a test model" && layer.applied === "Test Person" && layer.signed && layer.chk && /^rfi-002 changed.*procedure-02 rev 2/.test(layer.pc || "") && layer.g === "loop,depth",
+    `one assistant layer: a proposal waits (${layer.before}), applied (${layer.after}) and undone; TRACE: proposed by ${layer.proposed}, applied by ${layer.applied}, signed, the chain checks. Procedures: ${layer.pc}; the loop rules stop ${layer.g}`);
   // CORE reaching Xtrůd (what Ask Claude uses): a named number in the site offices changed through the bridge rebuilds
   // the model and says which requirement moved; undone, the draft is back as it was
   const bridge = await page.evaluate(async () => { const XB = await import("../workspace/xtrud-bridge.js"), last = localStorage.getItem("pide.lastDoc");

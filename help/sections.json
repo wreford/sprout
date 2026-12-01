@@ -7,5 +7,5 @@
     { "part": "TaskIAP Interactive Planning", "sections": [{ "id": "planning", "title": "TaskIAP Interactive Planning", "open": "/parametricIDE/plan.html" }] },
     { "part": "Bootcamp", "sections": [{ "id": "bootcamp", "title": "Nuclear Construction Management Bootcamp", "open": "/pmp-field-drill/", "blurb": "Free PMP exam practice, every question set on one fictional Ontario nuclear project: 375 questions, a full mock exam, a readiness score. No account; your progress stays on your device." }] }
   ],
-  "written": ["getting-started", "pulse", "core", "core-schedule", "core-atlas", "core-control", "core-time", "core-sops", "core-claude", "core-import", "core-lab", "core-library", "core-sql", "xtrud", "planning"]
+  "written": ["getting-started", "pulse", "core", "core-schedule", "core-atlas", "core-control", "core-proposals", "core-time", "core-sops", "core-claude", "core-import", "core-lab", "core-library", "core-sql", "xtrud", "planning"]
 }

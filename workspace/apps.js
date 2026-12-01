@@ -133,6 +133,8 @@ export const APPS = [
 APPS.splice(1, 0,
   { id: "atlas", name: "Atlas: all the data", group: "Overview", icon: "▧", special: true, blurb: "Everything in CORE, one level at a time: a map of tiles as big as their records and as pink as what needs attention. Click to go in; the trail goes back out." },
   { id: "control", name: "Control centre", group: "Overview", icon: "▣", special: true, blurb: "War-room dashboards for the big screen: pick the widgets, arrange them, and put them on a 4K wall. They refresh themselves." });
+APPS.splice(3, 0,
+  { id: "proposals", name: "Changes waiting", group: "Overview", icon: "⇄", special: true, blurb: "Every change an assistant or a procedure has proposed, waiting for a person to apply it or turn it down, and TRACE: the signed record of who proposed each change applied, and who applied it." });
 APPS.splice(APPS.findIndex(a => a.id === "actions"), 0,
   { id: "time", name: "Time", group: "Delivery", icon: "◷", special: true, data: "time", blurb: "Hours by scope: say who you are once, tap the work you're on to start the clock, tap the next to switch. The week is a timesheet to check and submit. On a phone, PULSE does the same with GPS, and its hours come in here.",
     fields: [{ k: "person", label: "Person", type: "person" }, { k: "scope", label: "Scope", type: "ref" }, { k: "date", label: "Date", type: "date" }, { k: "hours", label: "Hours", type: "num" }, { k: "note", label: "Note", type: "long" }, { k: "status", label: "Status", type: "status" }], columns: ["person", "scope", "date", "hours", "status"], statuses: T({ good: "Submitted", muted: "Draft" }) },

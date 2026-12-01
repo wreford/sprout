@@ -4,6 +4,8 @@
 import * as D from "./data.js";
 import { APPS, appById, GROUPS, late, day, today } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
+import { emit } from "./loop.js";
+import { me } from "./trust.js";
 import { ganttView, wireGantt, gstate, activitiesFor, waitingOn, whatItIs, slip, status as actStatus } from "./schedule.js";
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -207,7 +209,7 @@ function boardWire(app, host) {
     const done = () => register(app, host);
     f.querySelector("[data-x]").onclick = done; ta.onkeydown = ev => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); f.requestSubmit(); } else if (ev.key === "Escape") { ev.stopPropagation(); done(); } };
     f.onsubmit = ev => { ev.preventDefault(); const text = ta.value.trim(); if (!text) return done(); const tk = (app.fields.find(z => TITLES.includes(z.k)) || { k: "title" }).k, r = { id: nextId(app), project: ctx.project === "ALL" ? "riverside-tower-site-offices" : ctx.project, [tk]: text, [k]: lane.dataset.lane, log: [{ at: stamp(), what: "Added on the board" }] };
-      if (app.global) delete r.project; db[app.data].unshift(r); persist(); reindex(); register(app, host); toast(`${r.id} added to ${lane.dataset.lane}`); const nf = host.querySelector(`.lane[data-lane="${CSS.escape(lane.dataset.lane)}"] [data-addcard]`); if (nf) nf.click(); }; }, true);
+      if (app.global) delete r.project; db[app.data].unshift(r); persist(); reindex(); emit({ type: "added", app: app.id, id: r.id, by: me() }); register(app, host); toast(`${r.id} added to ${lane.dataset.lane}`); const nf = host.querySelector(`.lane[data-lane="${CSS.escape(lane.dataset.lane)}"] [data-addcard]`); if (nf) nf.click(); }; }, true);
 }
 export function heatmap(rs) {
   const open = rs.filter(r => r.status !== "Closed");
@@ -230,6 +232,8 @@ const titleKey = r => TITLE_KEYS.find(k => k in r) || "title";
 const stamp = () => ftime();
 const fieldsFor = x => FIELDS_OF[x.data] || (appById[x.app] || {}).fields || [];
 const isEmpty = v => v == null || v === "";
+// why a record exists, when a procedure made it: the chain from what started it, through each procedure step, to it
+export const whyHtml = r => Array.isArray(r.why) && r.why.length ? `<section class="whychain"><h4>Why this exists</h4><ol>${r.why.map(l => `<li>${l.sop ? `<a href="#/sops/${esc(l.sop)}">${esc(l.sop)}</a> rev ${esc(l.rev)}, step “${esc(l.step)}”` : esc(l.what)}${l.at ? ` <small class="mut">${esc(fstamp(l.at))}</small>` : ""}</li>`).join("")}<li><b>${esc(r.id)}</b></li></ol></section>` : "";
 export function drawer(id, focus) {
   if (!index.has(id)) { const c = db.components.find(k => k.name === id || k.part === id); if (c) id = c.id; }
   const x = index.get(id); if (!x) { toast(`${id} isn't in this demo`); return; }
@@ -248,7 +252,7 @@ export function drawer(id, focus) {
     <section><h3>Links to</h3>${out.length ? group(out, true) : `<p class="mut small">Nothing yet.</p>`}
       <form class="addlink"><input name="to" list="allids" placeholder="Link to… type an id or a word" aria-label="Link to another record" autocomplete="off"><button class="btn small">Link</button></form></section>
     ${back.length ? `<section><h3>Linked from</h3>${group(back)}</section>` : ""}
-    ${(r.log || []).length ? `<details class="hist"><summary>History <small>(${r.log.length})</small></summary>${r.log.slice().reverse().map(l => `<p class="small"><b>${esc(fstamp(l.at))}</b> ${esc(l.what)}</p>`).join("")}</details>` : ""}
+    ${whyHtml(r)}${(r.log || []).length ? `<details class="hist"><summary>History <small>(${r.log.length})</small></summary>${r.log.slice().reverse().map(l => `<p class="small"><b>${esc(fstamp(l.at))}</b> ${esc(l.what)}</p>`).join("")}</details>` : ""}
     <div class="dfoot"><a class="btn" href="#/${x.app}">All ${esc((app.name || "").toLowerCase())}</a><button class="btn quiet" data-dact="delete">Delete</button></div>
     <datalist id="allids">${[...index.values()].filter(v => v.r.id !== id).map(v => `<option value="${esc(v.r.id)}">${esc(titleOf(v.r)).slice(0, 70)}</option>`).join("")}</datalist>`;
   d.hidden = false; document.body.classList.add("drawer-open");
@@ -325,13 +329,13 @@ export function takeScheduleChanges() {
 }
 // a change made from a list, the board or the calendar: kept and logged like one made on the record, the view redrawn
 export function updateMany(id, kv, said) { const x = index.get(id); if (!x) return; for (const [k, v] of Object.entries(kv)) { if (isEmpty(v)) delete x.r[k]; else x.r[k] = v; }
-  x.r.log = [...(x.r.log || []), { at: stamp(), what: said }]; persist(); reindex(); window.dispatchEvent(new Event("hashchange")); }
+  x.r.log = [...(x.r.log || []), { at: stamp(), what: said }]; persist(); reindex(); emit({ type: "changed", app: x.app, id, fields: Object.keys(kv), by: me() }); window.dispatchEvent(new Event("hashchange")); }
 export function update(id, k, v, said) { const x = index.get(id); if (!x) return; const r = x.r; if (isEmpty(v)) delete r[k]; else r[k] = v;
-  r.log = [...(r.log || []), { at: stamp(), what: said }]; persist(); reindex(); window.dispatchEvent(new Event("hashchange")); }
+  r.log = [...(r.log || []), { at: stamp(), what: said }]; persist(); reindex(); emit({ type: "changed", app: x.app, id, fields: [k], by: me() }); window.dispatchEvent(new Event("hashchange")); }
 function setField(x, k, v, said, focus) {
   const r = x.r; if (isEmpty(v)) delete r[k]; else r[k] = v;
   r.log = [...(r.log || []), { at: stamp(), what: said }];
-  persist(); reindex(); refresh(r.id, focus);
+  persist(); reindex(); emit({ type: "changed", app: x.app, id: r.id, fields: [k], by: me() }); refresh(r.id, focus);
 }
 function refresh(id, focus) {
   const d = $("#drawer"), top = d ? d.scrollTop : 0;
@@ -343,7 +347,7 @@ function refresh(id, focus) {
 function removeRecord(x) {
   const users = x.data === "library" ? db.library.filter(a => (a.parts || []).some(p => p.use === x.r.id)) : [];
   if (users.length) { toast(`${titleOf(x.r)} is used in ${users.map(titleOf).join(", ")}: take it out of ${users.length === 1 ? "that" : "those"} first`); return; }
-  const list = db[x.data], at = list.indexOf(x.r); if (at < 0) return; list.splice(at, 1); persist(); reindex(); closeDrawer(); window.dispatchEvent(new Event("hashchange"));
+  const list = db[x.data], at = list.indexOf(x.r); if (at < 0) return; list.splice(at, 1); persist(); reindex(); emit({ type: "deleted", app: x.app, id: x.r.id, by: me() }); closeDrawer(); window.dispatchEvent(new Event("hashchange"));
   toast(`${x.r.id} deleted`, ["Undo", () => { list.splice(at, 0, x.r); persist(); reindex(); window.dispatchEvent(new Event("hashchange")); drawer(x.r.id); }]);
 }
 // every record's place in the plan: an activity says how it stands against its baseline and what it is waiting on;
@@ -411,7 +415,7 @@ export function edit(app) {
   m.querySelector("form").onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target), next = { ...base };
     for (const f of fields) { if (f.type === "bool") next[f.k] = fd.get(f.k) === "on"; else { const v = String(fd.get(f.k) || "").trim(); if (v !== "") next[f.k] = /money|num|pct/.test(f.type) ? Number(v) : f.type === "date" ? (pdate(v) || v) : v; } }
     next.log = [{ at: stamp(), what: "Added in this browser" }];
-    db[app.data].unshift(next); persist(); reindex(); m.remove(); toast(`${next.id} added`); location.hash = `#/${app.id}/${encodeURIComponent(next.id)}`; };
+    db[app.data].unshift(next); persist(); reindex(); emit({ type: "added", app: app.id, id: next.id, by: me() }); m.remove(); toast(`${next.id} added`); location.hash = `#/${app.id}/${encodeURIComponent(next.id)}`; };
 }
 function nextId(app) { const ids = db[app.data].map(r => r.id), m = ids.map(i => /^(.*?)(\d+)$/.exec(i)).filter(Boolean); if (!m.length) return app.id.toUpperCase() + "-1"; const [, pre, n] = m.sort((a, b) => +b[2] - +a[2])[0]; return pre + String(+n + 1).padStart(n.length, "0"); }
 

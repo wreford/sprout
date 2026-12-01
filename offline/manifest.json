@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T05:46:07.129Z",
+ "built": "2026-12-01T06:11:15.828Z",
  "bundleHash": "9ba8858d95590c3d",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -956,8 +956,12 @@
    "size": 31713
   },
   {
+   "path": "workspace/ai.js",
+   "size": 40594
+  },
+  {
    "path": "workspace/apps.js",
-   "size": 37111
+   "size": 37426
   },
   {
    "path": "workspace/atlas.js",
@@ -972,6 +976,10 @@
    "size": 9083
   },
   {
+   "path": "workspace/changes.js",
+   "size": 4034
+  },
+  {
    "path": "workspace/chart3d.js",
    "size": 12166
   },
@@ -981,15 +989,15 @@
   },
   {
    "path": "workspace/claude.js",
-   "size": 39452
+   "size": 9492
   },
   {
    "path": "workspace/control.js",
-   "size": 74377
+   "size": 97021
   },
   {
    "path": "workspace/core.js",
-   "size": 55827
+   "size": 56817
   },
   {
    "path": "workspace/data.js",
@@ -1028,8 +1036,12 @@
    "size": 16972
   },
   {
+   "path": "workspace/loop.js",
+   "size": 3140
+  },
+  {
    "path": "workspace/main.js",
-   "size": 16919
+   "size": 17515
   },
   {
    "path": "workspace/oauth.html",
@@ -1064,12 +1076,16 @@
    "size": 91147
   },
   {
+   "path": "workspace/sop-engine.js",
+   "size": 9003
+  },
+  {
    "path": "workspace/sop-run.js",
-   "size": 8665
+   "size": 14931
   },
   {
    "path": "workspace/sops.js",
-   "size": 22698
+   "size": 26190
   },
   {
    "path": "workspace/sqlapp.js",
@@ -1084,12 +1100,16 @@
    "size": 4842
   },
   {
+   "path": "workspace/trust.js",
+   "size": 7376
+  },
+  {
    "path": "workspace/views.js",
    "size": 37280
   },
   {
    "path": "workspace/ws.css",
-   "size": 59381
+   "size": 60856
   },
   {
    "path": "workspace/xtrud-bridge.js",

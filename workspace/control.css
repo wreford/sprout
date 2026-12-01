@@ -217,3 +217,13 @@ body.cc-presenting .shell,body.cc-presenting #drawer,body.cc-presenting .skip,bo
 .cc-arthost>:not(canvas){display:none!important}
 .cc-artcap{flex:none;font-size:var(--fs-s);color:var(--c-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cc-light .cc-hc.warn:not(.z),.cc-light .cc-hc.good:not(.z){color:#fff}
+/* the assistant beside the wall: a third column on a wide screen; under the options on a narrower one */
+.cc-ai{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 16px 12px;min-width:0}
+.cc-ai .ai-head h2{font-size:16px}.cc-ai .cl-out{max-height:44vh}
+@container cc (min-width:1250px){.cc-work.with-ai{grid-template-columns:minmax(0,1fr) 340px}.cc-work.with-ai .cc-framewrap{grid-row:span 2}.cc-work.with-ai .cc-ai{grid-column:2}}
+@container cc (min-width:1700px){.cc-work.with-ai{grid-template-columns:minmax(0,1fr) 300px 380px}.cc-work.with-ai .cc-framewrap{grid-row:auto}.cc-work.with-ai .cc-ai{grid-column:3;position:sticky;top:64px;max-height:calc(100vh - 80px);overflow:auto}}
+.cc-askbtn{margin-right:8px}
+/* a proposed tile or wall, drawn small in its card */
+.cc-mini{margin:8px 0;box-shadow:none;--gap:3px;padding:6px 8px;font-size:9px}.cc-mini .cc-stage{grid-template-columns:repeat(var(--cols,12),minmax(0,1fr))}
+.cc-mini .cc-w{overflow:hidden;pointer-events:none}.cc-mini .cc-wh{cursor:default}
+.cc-work.with-ai .cc-ai{order:1}.cc-work.with-ai .cc-side{order:2}

@@ -1,14 +1,19 @@
 // Runnable procedures: a step can carry an action as well as its words, so more of CORE runs from the procedure that
-// governs it, one step at a time. Three kinds:
+// governs it, one step at a time. A step runs when someone presses Run, or, once the procedure's owner has approved the
+// revision, on its own when something happens (its `when`: daily, opened:<app>, added:<app>, changed:<app>; see
+// sop-engine.js). An action can carry a condition (`only`, a Sprout program about `it`, the record that set it off).
+// Three kinds:
 //   sprout: a short Sprout program run in this browser against the records in view (rfis, actions, risks, activities,
 //           wbs and every other list, plus today, project and peak-crew); its named values are shown, `says` is the
 //           headline and `ok` passes or fails the step.
 //   core:   a CORE action: add a record to an app (its fields filled in, {{today}} and the like written in), or open an app.
 //   hook:   a call to another system's API (a webhook in Teams or Slack, a document system, a form): the method, the
 //           address and a body written from the run, with {{…}} filled in. It's shown and confirmed before it's sent.
-import { db, esc, fdate, ctx, inProject, persist, reindex, APPS, appById } from "./core.js";
-import { TODAY } from "./data.js";
+import { db, esc, fdate, ctx, inProject, persist, reindex, index, APPS, appById } from "./core.js";
+import { TODAY, ppc } from "./data.js";
 import { day } from "./apps.js";
+import { SOP_DOCS } from "./sop-docs.js";
+import { emit } from "./loop.js";
 
 // ---- Sprout, loaded once from the language's own folder
 let ready = null;
@@ -31,13 +36,27 @@ export function hostFor(S) {
   // the most people on site on any working day in view, from the schedule's crews (for the washroom and first-aid counts)
   const acts = db.activities.filter(a => inProject(a) && a.size > 0 && a.start && a.finish); let peak = 0;
   if (acts.length) for (let d = Math.min(...acts.map(a => day(a.start))); d <= Math.max(...acts.map(a => day(a.finish))); d++) peak = Math.max(peak, acts.filter(a => day(a.start) <= d && day(a.finish) >= d).reduce((t, a) => t + a.size, 0));
-  host["peak-crew"] = peak; return host;
+  host["peak-crew"] = peak;
+  // dates either side of today, as text that compares in order (2027-04-05 < 2027-04-19)
+  const iso = n => new Date(Date.parse(TODAY + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  Object.assign(host, { "week-ago": iso(-7), "two-weeks-ago": iso(-14), "week-ahead": iso(7), "month-ahead": iso(30) });
+  // the weekly plan's percent complete, a week a row, for the projects in view
+  host.ppc = toSprout(S, Object.entries(ppc).filter(([p]) => inProject({ project: p })).flatMap(([project, ws]) => ws.map(([week, f]) => ({ project, week, ppc: Math.round(f * 100) }))));
+  return host;
+}
+// a short Sprout condition about one record (it): true when its ok is true
+export async function only(code, it) {
+  const S = await loadSprout(), host = hostFor(S); host.it = toSprout(S, { ...it, log: undefined, doc: undefined, why: undefined });
+  try { const cell = S.load(String(code), { host }); return cell.fieldNames().includes("ok") && cell.field("ok") === true; } catch (e) { return false; }
 }
 const fill = (t, vars) => String(t || "").replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (m, k) => vars[k] != null ? String(vars[k]) : m);
 
 // run one step's action; the result says what happened, in words, and whether it passed
-export async function runStep(run, { sop, step, who, confirmHook }) {
-  const vars = { today: TODAY, date: fdate(TODAY), sop: sop.id, title: sop.title, rev: sop.rev, step: step.title, who, project: ctx.project };
+// why: the chain of what set this run off (loop.js); a record it adds keeps that chain, and so does the event it raises
+export async function runStep(run, { sop, step, who, confirmHook, why, it }) {
+  const vars = { today: TODAY, date: fdate(TODAY), sop: sop.id, title: sop.title, rev: sop.rev, step: step.title, who, project: ctx.project, id: it ? it.id : "", it: it ? it.title || it.id : "" };
+  const link = { at: new Date().toISOString(), sop: sop.id, rev: sop.rev, step: step.title, what: `${sop.id} rev ${sop.rev}, step “${step.title}”${who ? `, run by ${who}` : ""}` };
+  const chain = [...(why && why.length ? why : [{ at: link.at, what: `run by ${who || "someone"}` }]), link];
   try {
     if (run.kind === "sprout") {
       const S = await loadSprout(); let printed = []; S.setOut && S.setOut(t => printed.push(String(t)));
@@ -52,8 +71,11 @@ export async function runStep(run, { sop, step, who, confirmHook }) {
       const list = db[app.data], prefix = (list.find(r => /-\d+$/.test(r.id)) || { id: app.id + "-0" }).id.replace(/-[\d.]+$/, ""), n = Math.max(0, ...list.map(r => +(/-(\d+)$/.exec(r.id) || [0, 0])[1])) + 1;
       const r = { id: `${prefix}-${String(n).padStart(3, "0")}`, project: ctx.project === "ALL" ? "" : ctx.project };
       for (const [k, v] of Object.entries(run.fields || {})) r[k] = typeof v === "string" ? fill(v, vars) : v;
-      r.log = [{ at: fdate(TODAY), what: `Added by ${sop.id}, step "${step.title}"${who ? `, run by ${who}` : ""}` }];
-      list.push(r); persist(); reindex(); return { ok: true, said: `Added ${r.id}`, id: r.id, app: app.id };
+      r.log = [{ at: fdate(TODAY), what: `Added by ${sop.id}, step "${step.title}"${who ? `, run by ${who}` : ""}` }]; r.why = chain;
+      if (it && it.project && !r.project) r.project = it.project;
+      list.push(r); persist(); reindex();
+      emit({ type: "added", app: app.id, id: r.id, by: who, why: [...chain, { at: link.at, what: `${r.id} added`, id: r.id }] });
+      return { ok: true, said: `Added ${r.id}`, id: r.id, app: app.id };
     }
     if (run.kind === "hook") {
       const url = fill(run.url, vars), body = run.body ? fill(run.body, vars) : undefined, method = (run.method || "POST").toUpperCase();
@@ -72,34 +94,88 @@ export async function runStep(run, { sop, step, who, confirmHook }) {
   }
 }
 
-// the first automations, written into five procedures; the rest of each procedure stays words until someone adds more
+// the first automations, written into the procedures; the rest of each procedure stays words until someone adds more.
+// `when` makes a step run on its own once the owner approves the revision; without it, a step runs when someone asks.
+export const SEED_VERSION = 2;
 export const SEED = {
-  "procedure-01": { "Chase and escalate": { kind: "sprout", code: `-- open RFIs past the date their answer was needed, and who has the ball
+  "procedure-01": { "Chase and escalate": { kind: "sprout", when: "opened:rfi", code: `-- open RFIs past the date their answer was needed, and who has the ball
 open : rfis keep [r | r status = "Open"]
 late : open keep [r | r due < today]
 ids : late collect [r | r id]
 says : (late length) .. " of " .. (open length) .. " open RFIs are past their date"
 ok : late length = 0` },
     "Write one question per RFI": { kind: "core", action: "add", app: "rfi", fields: { title: "New RFI from the procedure", status: "Draft", on: "{{today}}", question: "" } } },
+  "procedure-02": { "Raise the potential change": { kind: "core", action: "add", app: "changes", when: "changed:rfi", only: `-- an answer that moves cost: raise the potential change (it starts as a draft)
+answered : it status = "Answered"
+costs : it cost = "Yes"
+ok : answered [costs] else [false]`, fields: { title: "Potential change from {{id}}: {{it}}", kind: "Potential change", reason: "The answer to {{id}} moves cost", status: "Draft", raised: "{{today}}", links: "{{id}}" } },
+    "Submit and track": { kind: "sprout", when: "daily", code: `-- potential changes still pending two weeks after they were raised
+pending : changes keep [c | c status = "Pending"]
+stale : pending keep [c | c raised < two-weeks-ago]
+ids : stale collect [c | c id]
+value : stale collect [c | c value] sum
+says : (stale length) .. " potential changes pending more than 14 days, $" .. value
+ok : stale length = 0` } },
+  "procedure-03": { "Set the window and watch the weather": { kind: "sprout", when: "daily", code: `-- lifts in the next seven days: each needs its window, its plan accepted and the wind forecast
+lifts : activities keep [a | a crew = "riggers"]
+coming : lifts keep [a | a start >= today]
+soon : coming keep [a | a start <= week-ahead]
+names : soon collect [a | a name .. " " .. a start]
+says : (soon length) .. " lifts in the next seven days"` } },
   "procedure-04": { "Set the limit of approach": { kind: "sprout", code: `-- the line's voltage, from the utility's written confirmation (step 2)
 volts : 27600
 -- O. Reg. 213/91 s.188: 750 V to 150 kV, 3 m; over 150 kV to 250 kV, 4.5 m; over 250 kV, 6 m
 distance : volts <= 750 [0] else [volts <= 150000 [3] else [volts <= 250000 [4.5] else [6]]]
 says : "Keep every part of the equipment and load at least " .. distance .. " m from this " .. volts .. " V line"
 ok : distance > 0` } },
-  "procedure-07": { "Hold the release review": { kind: "sprout", code: `-- installation work packages, and the ones still held by a constraint
+  "procedure-06": { "Measure PPC and the reasons": { kind: "sprout", when: "daily", code: `-- the weeks the plan's percent complete fell under the mark
+mark : 80
+low : ppc keep [w | w ppc < mark]
+weeks : low collect [w | w week .. " " .. w ppc .. "%"]
+says : (low length) .. " of " .. (ppc length) .. " weeks under " .. mark .. "%"
+ok : low length = 0` } },
+  "procedure-07": { "Hold the release review": { kind: "sprout", when: "opened:wbs", code: `-- installation work packages, and the ones still held by a constraint
 iwps : wbs keep [w | w type = "IWP"]
 held : iwps keep [w | w status = "Constrained"]
 ids : held collect [w | w id]
 says : (held length) .. " of " .. (iwps length) .. " installation work packages are held by constraints"
 ok : held length = 0` } },
+  "procedure-09": { "Track it": { kind: "sprout", when: "daily", code: `-- commitments whose value has gone past their budget line
+over : commitments keep [c | c value > (c budget)]
+ids : over collect [c | c id]
+by : over collect [c | c value - (c budget)] sum
+says : (over length) .. " commitments over their budget, by $" .. by
+ok : over length = 0` } },
+  "procedure-10": { "Hold a session at each milestone": { kind: "hook", when: "changed:schedule", only: `-- a milestone (no duration) just reached 100%
+done : it pct = 100
+milestone : it start = (it finish)
+ok : done [milestone] else [false]`, method: "POST", url: "https://example.com/your-webhook", body: `{"text":"Lessons session due: {{title}} (rev {{rev}}), {{date}}, called by {{who}}"}` } },
+  "procedure-11": { "Walk it before occupancy": { kind: "sprout", when: "opened:requirements", code: `-- the site's requirements not met yet: the compound isn't ready to occupy while any is
+site : requirements keep [r | r project = project]
+notmet : site keep [r | r status = "Not met"]
+ids : notmet collect [r | r id]
+says : (notmet length) .. " of " .. (site length) .. " requirements for this site not met"
+ok : notmet length = 0` } },
+  "procedure-13": { "Plan the off-hire": { kind: "sprout", when: "daily", code: `-- trailers due back within 30 days: plan the off-hire now
+on : fleet keep [t | t until >= today]
+due : on keep [t | t until <= month-ahead]
+ids : due collect [t | t id .. " " .. t until]
+says : (due length) .. " trailers due back in the next 30 days"` } },
   "procedure-14": { "Audit monthly": { kind: "sprout", code: `-- toilets against the peak crew: O. Reg. 213/91 s.29.1, one for each 15 workers or fewer
 needed : peak-crew / 15 ceil
 have : 8
 says : "Peak crew " .. peak-crew .. ". Toilets needed: " .. needed .. ". On site: " .. have
 ok : have >= needed` } },
-  "procedure-10": { "Hold a session at each milestone": { kind: "hook", method: "POST", url: "https://example.com/your-webhook", body: `{"text":"Lessons session due: {{title}} (rev {{rev}}), {{date}}, called by {{who}}"}` } },
 };
-export function seed(sopId, steps) { const s = SEED[sopId]; if (!s) return steps; return steps.map(st => st.run || !s[st.title] ? st : { ...st, run: structuredClone(s[st.title]) }); }
+// put the seeds in: a step with no automation gets its seed; one seeded before gets the seed's trigger if it has none
+export function seed(sopId, steps) { const s = SEED[sopId]; if (!s) return steps;
+  return steps.map(st => { const sd = s[st.title]; if (!sd) return st; if (!st.run) return { ...st, run: structuredClone(sd) };
+    if (sd.when && !("when" in st.run) && st.run.kind === sd.kind) return { ...st, run: { ...st.run, when: sd.when, ...(sd.only ? { only: sd.only } : {}) } }; return st; }); }
+// a procedure's document, with its seeds; a procedure seeded with triggers starts approved by its owner, as the demo was set up
+export const docOf = r => {
+  if (!r.doc && SOP_DOCS[r.id]) r.doc = structuredClone(SOP_DOCS[r.id]);
+  if (r.doc && (r.seeded || (r.seededRuns ? 1 : 0)) < SEED_VERSION) { r.doc.steps = seed(r.id, r.doc.steps || []); r.seeded = SEED_VERSION; delete r.seededRuns;
+    if (!r.approved && r.doc.steps.some(s => s.run && s.run.when)) r.approved = { rev: r.rev, by: r.owner, on: TODAY, demo: true }; }
+  return r.doc || { purpose: "", scope: "", roles: [], steps: [], checks: [], records: [], references: [], changes: [] }; };
 export const KINDS = [["sprout", "Sprout program"], ["core", "CORE action"], ["hook", "API hook"]];
 export { APPS, esc };

@@ -8,6 +8,7 @@ import { ART } from "./lab-art.js";
 import { db, ctx, esc, fdate, short$, inProject, isPortfolio, rec, titleOf, late, day, today, toast } from "./core.js";
 import { plan, slip, waitingOn, isMilestone } from "./schedule.js";
 import * as D from "./data.js";
+import * as AI from "./ai.js";
 
 const KEY = "taskiap.control.v1", COLS = 12, MAXROWS = 16, REFRESH = 60;
 const num = (v, d) => v === "" || v == null || !isFinite(+v) ? d : +v;
@@ -332,7 +333,7 @@ function widgetEl(w, mode, dom = "") {
   const el = document.createElement("section"), hid = `cc-${mode}-${w.id}`, title = titleOfW(w), sc = validScope(w.o.scope) ? w.o.scope : "", own = !TYPES[w.type].free && sc !== dom;
   el.className = `cc-w cc-t-${w.type}`; el.dataset.id = w.id; el.setAttribute("aria-labelledby", hid);
   el.style.gridArea = `${w.y + 1} / ${w.x + 1} / span ${w.h} / span ${w.w}`;
-  el.innerHTML = `<header class="cc-wh"><h2 id="${hid}">${esc(title)}</h2>${own ? `<span class="cc-scope">${esc(scopeName(sc))}</span>` : ""}${mode === "build" ? `<span class="cc-tools"><button type="button" class="cc-tb" data-wact="opts" aria-label="Options for ${esc(title)}" title="Options">⚙</button><button type="button" class="cc-tb" data-wact="remove" aria-label="Remove ${esc(title)}" title="Remove (Delete)">×</button></span>` : ""}</header><div class="cc-body"></div>${mode === "build" ? `<span class="cc-rz" title="Drag to resize" aria-hidden="true"></span>` : ""}`;
+  el.innerHTML = `<header class="cc-wh"><h2 id="${hid}">${esc(title)}</h2>${own ? `<span class="cc-scope">${esc(scopeName(sc))}</span>` : ""}${mode === "build" ? `<span class="cc-tools"><button type="button" class="cc-tb" data-wact="ask" aria-label="Ask about ${esc(title)}" title="Ask about this tile">?</button><button type="button" class="cc-tb" data-wact="opts" aria-label="Options for ${esc(title)}" title="Options">⚙</button><button type="button" class="cc-tb" data-wact="remove" aria-label="Remove ${esc(title)}" title="Remove (Delete)">×</button></span>` : ""}</header><div class="cc-body"></div>${mode === "build" ? `<span class="cc-rz" title="Drag to resize" aria-hidden="true"></span>` : ""}`;
   if (mode === "build") { el.tabIndex = 0; el.setAttribute("aria-roledescription", "widget"); el.setAttribute("aria-describedby", "cc-kbhelp"); }
   return el;
 }
@@ -382,13 +383,14 @@ export function controlApp(host, header) {
       <label class="cc-lsel"><span>Layout</span><select data-k="layout"></select></label>
       <button type="button" class="btn small" data-act="new">New</button><button type="button" class="btn small" data-act="dup">Duplicate</button><button type="button" class="btn small" data-act="del">Delete</button><button type="button" class="btn small" data-act="presets">Restore the presets</button>
       <button type="button" class="btn small" data-act="undo" aria-keyshortcuts="Control+Z">↶ Undo</button>
-      <span class="cc-sp"></span><button type="button" class="btn main cc-go" data-act="show">▶ Put it on the big screen</button></div>
+      <span class="cc-sp"></span><button type="button" class="btn small cc-askbtn" data-act="ai" aria-expanded="false" aria-controls="cc-ai">✳ Ask</button><button type="button" class="btn main cc-go" data-act="show">▶ Put it on the big screen</button></div>
     <div class="cc-pal" role="group" aria-label="Add a widget"><span class="cc-pal-h">Add</span>${PALETTE.map(([t, o], i) => `<button type="button" class="cc-pi" data-add="${i}"><i aria-hidden="true">${TYPES[t].icon}</i>${esc(paletteName(t, o))}</button>`).join("")}</div>
-    <div class="cc-work"><div class="cc-framewrap"><div class="cc-frame cc-${S.show.theme}"></div></div><aside class="cc-side" aria-label="Options"></aside></div>
+    <div class="cc-work"><div class="cc-framewrap"><div class="cc-frame cc-${S.show.theme}"></div></div><aside class="cc-side" aria-label="Options"></aside><aside class="cc-ai" id="cc-ai" hidden></aside></div>
     <p class="cc-help" id="cc-kbhelp">Drag a widget by its title bar to move it, or drag its corner to resize it; drop it on another to swap them. With the keyboard: Tab to a widget, arrows move it, Shift and arrows resize it, Delete removes it, Enter opens its options. Ctrl+Z undoes the last change.</p>
     <p class="sr" aria-live="polite" data-live></p></div>`;
   const root = host.querySelector("[data-cc]");
-  B = { root, frame: root.querySelector(".cc-frame"), side: root.querySelector(".cc-side"), sel: null };
+  B = { root, frame: root.querySelector(".cc-frame"), side: root.querySelector(".cc-side"), sel: null, ai: null };
+  if (aiOpen) toggleAi(true);
   wireBuilder(B);
   drawAll();
   if (!kbBound) { kbBound = true; document.addEventListener("keydown", globalKeys); }
@@ -443,9 +445,10 @@ function wireBuilder(b) {
   r.addEventListener("click", e => {
     const a = e.target.closest("[data-act]"), add = e.target.closest("[data-add]"), wa = e.target.closest("[data-wact]");
     if (add) { const [t, o] = PALETTE[+add.dataset.add]; addWidget(t, o); return; }
-    if (wa) { const id = wa.closest(".cc-w").dataset.id; if (wa.dataset.wact === "remove") removeWidget(id); else select(id, true); return; }
+    if (wa) { const id = wa.closest(".cc-w").dataset.id; if (wa.dataset.wact === "remove") removeWidget(id); else if (wa.dataset.wact === "ask") askAbout(id); else select(id, true); return; }
     if (!a) return; const act = a.dataset.act, l = L();
-    if (act === "show") present(a);
+    if (act === "ai") toggleAi();
+    else if (act === "show") present(a);
     else if (act === "undo") doUndo();
     else if (act === "new") { const name = prompt("Name the new layout", "New layout"); if (!name) return; change(() => { const id = uniqueLayoutId(name); S.layouts.push({ id, name: name.trim().slice(0, 80), rows: 8, widgets: [] }); S.current = id; S.show.list.push(id); }); B.sel = null; drawAll(); say(`New layout ${name}. Add widgets from the list above it.`); }
     else if (act === "dup") { change(() => { const c = JSON.parse(JSON.stringify(l)); c.name = l.name + " (copy)"; c.id = uniqueLayoutId(c.name); S.layouts.push(c); S.current = c.id; }); drawAll(); say(`Duplicated as ${l.name} (copy)`); }
@@ -666,3 +669,146 @@ function qrSvg(text) {
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (M[y][x]) d += `M${x + q} ${y + q}h1v1h-1z`;
   return `<svg viewBox="0 0 ${N + 2 * q} ${N + 2 * q}" shape-rendering="crispEdges" aria-hidden="true"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
 }
+
+// ---------------------------------------------------------------- the control centre's assistant (ai.js does the asking)
+let aiOpen = false;
+function toggleAi(open = !aiOpen) {
+  aiOpen = open; const el = B.root.querySelector(".cc-ai"), btn = B.root.querySelector('[data-act="ai"]');
+  el.hidden = !open; btn.setAttribute("aria-expanded", String(open)); B.root.querySelector(".cc-work").classList.toggle("with-ai", open);
+  if (open && !B.ai) B.ai = AI.mountPanel(el, controlAdapter, { title: "✳ Ask about the wall", intro: "It reads the tiles, says why one is red, explains a trend, and proposes tiles. A tile it makes waits for you to apply it." });
+  if (open) el.querySelector("textarea").focus({ preventScroll: true });
+}
+// the ? on a tile: why it's red, what its trend says, or what it shows
+function askAbout(id) {
+  const w = L().widgets.find(x => x.id === id); if (!w) return; toggleAi(true);
+  const t = readTile(w), q = t.colour === "red" || t.colour === "amber" ? `Why is the tile “${t.title}” (${id}) ${t.colour}?` : trendOf(w) ? `Explain the trend on “${t.title}” (${id}).` : `What does “${t.title}” (${id}) show, and what should we take from it?`;
+  B.ai.ask(q);
+}
+// What it sees: the layout on screen, each tile's readout and colour, and, for one tile, why it's that colour, its trend
+// and the records behind it. What it may propose: a new tile, a change to a tile, a whole new layout. Each arrives as
+// a proposed change with a preview, and waits for a person to apply it; applying it is one step on the builder's undo.
+const COLOUR = { bad: "red", warn: "amber", good: "green", open: "neutral" };
+const textOf = html => { const d = document.createElement("div"); d.innerHTML = html; for (const s of d.querySelectorAll("svg, .cc-key")) s.remove(); return d.textContent.replace(/\s+/g, " ").trim(); };
+function readTile(w) {
+  const t = TYPES[w.type], sc = validScope(w.o.scope) ? w.o.scope : "", base = { id: w.id, type: w.type, kind: t.name, title: titleOfW(w), shows: t.free ? null : scopeName(sc), at: `column ${w.x + 1}, row ${w.y + 1}, ${w.w} × ${w.h}` };
+  if (w.type === "drawing") return { ...base, colour: "neutral", readout: (DRAWINGS[w.o.drawing] || DRAWINGS.city)[1] };
+  if (w.type === "kpi") { const m = METRICS[w.o.metric] || METRICS.rfis, th = num(w.o.threshold, m.th), r = withScope(w.o.scope, () => m.get(th));
+    const tones = r.dual ? r.dual.map(x => x[2]) : [r.tone || (m.up ? upTone(r.v, th) : "open")], tone = tones.includes("bad") ? "bad" : tones.includes("warn") ? "warn" : tones[0];
+    return { ...base, metric: w.o.metric || "rfis", value: r.dual ? r.dual.map(([l, v]) => `${l} ${v}`).join(", ") : r.text ?? r.v, threshold: th, thresholdMeans: m.thLabel, colour: COLOUR[tone] || "neutral", readout: r.sub,
+      rule: m.up ? `Red at ${th} or more; amber from half of that; green below` : w.o.metric === "ppc" ? `Green at ${th}% or more; amber within 10 points; red below` : w.o.metric === "cpispi" ? `Green at ${th} or more; amber within 5%; red below` : w.o.metric === "milestone" ? `Amber when ${th} days away or closer` : w.o.metric === "people" ? (th ? `Red over ${th} people` : "No capacity set: never red") : "" }; }
+  let html = ""; try { html = withScope(w.o.scope, () => t.render(w.o, w)); } catch (e) { return { ...base, colour: "neutral", readout: `It can't draw: ${e.message}` }; }
+  const d = document.createElement("div"); d.innerHTML = html; const bad = d.querySelectorAll(".bad").length, warn = d.querySelectorAll(".warn, .late").length;
+  const th = thOf(w);
+  return { ...base, colour: bad ? "red" : warn ? "amber" : "green", marks: { red: bad, amber: warn }, threshold: th ? num(w.o.threshold, th[1]) : null, thresholdMeans: th ? th[0] : null, readout: textOf(html).slice(0, 1200) };
+}
+// the records behind a tile, and its trend where it has one
+function behind(w) {
+  const k = w.type === "kpi" ? w.o.metric || "rfis" : w.type, r0 = r => ({ id: r.id, title: titleOf(r) });
+  return withScope(w.o.scope, () => {
+    if (k === "rfis") return mine("rfis").filter(r => r.status === "Open").map(r => ({ ...r0(r), raised: r.on, needed: r.due, late: !!late(r), court: r.court || "", ageDays: today - day(r.on) }));
+    if (k === "actions") return mine("actions").filter(r => r.status !== "Done").map(r => ({ ...r0(r), owner: r.owner, due: r.due, daysLate: late(r) ? today - day(r.due) : 0 })).sort((a, b) => b.daysLate - a.daysLate);
+    if (k === "reqs") return mine("requirements").filter(siteReq).filter(r => r.status !== "Met").map(r => ({ ...r0(r), status: r.status, need: r.need, have: r.have }));
+    if (k === "exposure" || k === "heat") return mine("risks").filter(r => r.status !== "Closed").sort((a, b) => b.p * b.i - a.p * a.i).slice(0, 20).map(r => ({ ...r0(r), likelihood: r.p, impact: r.i, score: r.p * r.i, cost: r.cost, trend: r.trend || "" }));
+    if (k === "milestone" || k === "milestones") return plan().ms.slice(0, 10).map(m => ({ id: m.id, title: m.title, date: m.date, daysAway: day(m.date) - today }));
+    if (k === "critical") return plan().critical.map(a => ({ id: a.id, title: a.name, start: a.start, finish: a.finish, slipDays: slip(a), waitingOn: waitingOn(a.id).length }));
+    if (k === "commitments") return mine("commitments").filter(c => !frame(c)).map(c => ({ ...r0(c), budget: c.budget, value: c.value, invoiced: c.invoiced, overBy: Math.max(0, c.value - c.budget), status: c.status })).sort((a, b) => b.overBy - a.overBy).slice(0, 20);
+    if (k === "people" || k === "crew") return working(today).map(a => ({ id: a.id, title: a.name, crew: a.crew, size: a.size }));
+    if (k === "lookahead") return mine("activities").filter(a => a.pct < 100 && day(a.start) <= today + 21 && day(a.finish) >= today - 7).map(a => ({ id: a.id, title: a.name, start: a.start, finish: a.finish, pct: a.pct, float: a.float, critical: !!a.critical, lateStart: a.pct === 0 && day(a.start) < today }));
+    if (k === "safety") return mine("safety").map(r => ({ ...r0(r), kind: r.kind, on: r.on, status: r.status }));
+    if (k === "lifts") return mine("activities").filter(isLift).map(a => ({ id: a.id, title: a.name, start: a.start, finish: a.finish, pct: a.pct }));
+    return [];
+  });
+}
+function trendOf(w) {
+  const k = w.type === "kpi" ? w.o.metric : w.type;
+  return withScope(w.o.scope, () => {
+    if (k === "ppc") return inView().flatMap(p => (D.ppc[p.id] || []).map(([week, f]) => ({ project: p.id, week, ppc: Math.round(f * 100) })));
+    if (k === "cpispi") return evmInView().map(([m, pv, ev, ac]) => ({ month: m, cpi: +(ev / ac).toFixed(2), spi: +(ev / pv).toFixed(2), planned: pv, earned: ev, spent: ac }));
+    if (k === "exposure" || k === "heat") return mine("risks").filter(r => r.status !== "Closed" && r.trend).map(r => ({ id: r.id, trend: r.trend }));
+    return null;
+  });
+}
+const findTile = (id, lid) => { const ls = lid ? S.layouts.filter(l => l.id === lid) : [L(), ...S.layouts.filter(l => l !== L())]; for (const l of ls) { const w = l.widgets.find(x => x.id === id); if (w) return { l, w }; } return null; };
+// a tile as asked for, checked: the type, the number, what it shows, its threshold and size
+function specOf(i, problems) {
+  const type = String(i.type || ""); if (!TYPES[type]) return { error: `There's no tile of type ${type}. The types: ${Object.keys(TYPES).join(", ")}.` };
+  const o = {}, t = TYPES[type];
+  if (type === "kpi") { if (i.metric && !METRICS[i.metric]) return { error: `There's no headline number ${i.metric}. The numbers: ${Object.keys(METRICS).join(", ")}.` }; o.metric = i.metric || "rfis"; }
+  if (type === "drawing") o.drawing = DRAWINGS[i.drawing] ? i.drawing : "city";
+  if (i.scope) { if (validScope(i.scope)) o.scope = i.scope; else problems.push(`${i.scope} isn't a project or portfolio: it follows CORE's selector`); }
+  if (i.threshold != null && i.threshold !== "" && isFinite(+i.threshold)) o.threshold = +i.threshold;
+  if (i.title) o.title = String(i.title).slice(0, 80);
+  if (type === "text") { o.text = String(i.text || "").slice(0, 600); o.tone = ["open", "good", "warn", "bad"].includes(i.tone) ? i.tone : "open"; }
+  const w = Math.max(t.min[0], Math.min(COLS, Math.round(+i.w) || t.size[0])), h = Math.max(t.min[1], Math.min(MAXROWS, Math.round(+i.h) || t.size[1]));
+  return { type, o, w, h };
+}
+const describeSpec = s => ({ tile: TYPES[s.type].name + (s.type === "kpi" ? `: ${METRICS[s.o.metric].label}` : ""), shows: TYPES[s.type].free ? "" : scopeName(s.o.scope || ""), size: `${s.w} × ${s.h}`, ...(s.o.threshold != null ? { threshold: s.o.threshold } : {}), ...(s.o.title ? { title: s.o.title } : {}), ...(s.o.text ? { text: s.o.text } : {}) });
+// where it goes: the first free spot, or new rows at the foot while the screen has room
+function placeFor(l, w, h) { const at = spotFor(l, w, h); if (at) return { ...at, rows: l.rows }; return l.rows + h <= MAXROWS ? { x: 0, y: l.rows, rows: l.rows + h } : null; }
+const newId = (l, type) => `${type}-${Math.max(0, ...l.widgets.filter(w => w.type === type).map(w => +(/-(\d+)$/.exec(w.id) || [0, 0])[1])) + 1}`;
+const fresh0 = () => { if (!(B && B.root.isConnected)) S = load(); };
+const redrawIfOpen = () => { if (B && B.root.isConnected) drawAll(); };
+const ensureCss = () => { if (!document.querySelector('link[href="control.css"]')) document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="control.css">`); };
+const mini = (specs, rows, style = "") => { ensureCss(); return `<div class="cc-frame cc-dark cc-mini" style="--u:3px;${style}"><div class="cc-stage" style="grid-template-rows:repeat(${rows},minmax(0,1fr))">${specs.map(s => { const w = { id: "preview", ...s }; let body = ""; try { body = withScope(s.o.scope, () => TYPES[s.type].render(s.o, w)); } catch (e) { body = ""; }
+  return `<section class="cc-w cc-t-${s.type}" style="grid-area:${s.y + 1} / ${s.x + 1} / span ${s.h} / span ${s.w}"><header class="cc-wh"><h2>${esc(titleOfW(w))}</h2></header><div class="cc-body">${TYPES[s.type].art ? `<p class="cc-note">${esc((DRAWINGS[s.o.drawing] || DRAWINGS.city)[0])}</p>` : body}</div></section>`; }).join("")}</div></div>`; };
+AI.kind("tile", {
+  apply(k) { fresh0(); const l = S.layouts.find(x => x.id === k.target.id); if (!l) return { ok: false, said: `The layout ${k.target.id} is gone.` };
+    const at = placeFor(l, k.spec.w, k.spec.h); if (!at) return { ok: false, said: `${l.name} is full: remove or shrink a tile first.` };
+    const w = { id: newId(l, k.spec.type), type: k.spec.type, x: at.x, y: at.y, w: k.spec.w, h: k.spec.h, o: { ...k.spec.o } };
+    change(() => { l.rows = at.rows; l.widgets.push(w); }); redrawIfOpen(); return { ok: true, said: `${titleOfW(w)} added to ${l.name} at column ${w.x + 1}, row ${w.y + 1}`, undo: { layout: l.id, id: w.id } }; },
+  undo(k, u) { fresh0(); const l = S.layouts.find(x => x.id === u.layout); if (l) change(() => { l.widgets = l.widgets.filter(x => x.id !== u.id); }); redrawIfOpen(); return { ok: true }; },
+  open: () => "#/control", preview: k => mini([{ ...k.spec, x: 0, y: 0, w: 1 }], k.spec.h, `--cols:1;aspect-ratio:${k.spec.w}/${k.spec.h * 0.75};max-width:${Math.min(100, k.spec.w * 12)}%`),
+});
+AI.kind("tile-change", {
+  apply(k) { fresh0(); const l = S.layouts.find(x => x.id === k.target.id), w = l && l.widgets.find(x => x.id === k.tile); if (!w) return { ok: false, said: `${k.tile} isn't on that layout any more.` };
+    const was = JSON.parse(JSON.stringify(w.o)); change(() => { for (const [f, v] of Object.entries(k.set)) { if (v === "" || v == null) delete w.o[f]; else w.o[f] = v; } }); redrawIfOpen(); return { ok: true, said: `${titleOfW(w)} changed`, undo: { layout: l.id, id: w.id, o: was } }; },
+  undo(k, u) { fresh0(); const l = S.layouts.find(x => x.id === u.layout), w = l && l.widgets.find(x => x.id === u.id); if (w) change(() => { w.o = u.o; }); redrawIfOpen(); return { ok: true }; },
+  open: () => "#/control",
+});
+AI.kind("layout", {
+  apply(k) { fresh0(); const id = uniqueLayoutId(k.name); const l = { id, name: k.name, rows: k.rows, widgets: k.specs.map(s => ({ id: "", type: s.type, x: s.x, y: s.y, w: s.w, h: s.h, o: { ...s.o } })) };
+    const n = {}; for (const w of l.widgets) { n[w.type] = (n[w.type] || 0) + 1; w.id = `${w.type}-${n[w.type]}`; }
+    change(() => { S.layouts.push(l); S.show.list.push(id); S.current = id; }); redrawIfOpen(); return { ok: true, said: `Layout ${k.name} added, with ${l.widgets.length} tiles`, undo: { id } }; },
+  undo(k, u) { fresh0(); change(() => { S.layouts = S.layouts.filter(x => x.id !== u.id); S.show.list = S.show.list.filter(x => x !== u.id); if (!S.layouts.some(x => x.id === S.current)) S.current = S.layouts[0].id; }); redrawIfOpen(); return { ok: true }; },
+  open: () => "#/control", preview: k => mini(k.specs, k.rows),
+});
+const TILE_PROPS = { type: { type: "string", enum: Object.keys(TYPES) }, metric: { type: "string", enum: Object.keys(METRICS), description: "for a kpi (headline number) tile" }, scope: { type: "string", description: "a project or portfolio id, or ALL; leave out to follow CORE's selector" }, threshold: { type: "number" }, title: { type: "string" }, text: { type: "string", description: "for an announcement (text) tile" }, tone: { type: "string", enum: ["open", "good", "warn", "bad"], description: "for an announcement" }, drawing: { type: "string", enum: Object.keys(DRAWINGS) }, w: { type: "integer", description: `columns, of ${COLS}` }, h: { type: "integer", description: "rows" } };
+export const controlAdapter = {
+  feature: "control", name: "the control centre", records: true,
+  context: () => { const l = L(); return `You're the control centre's assistant: war-room dashboards for a big screen, built from tiles on a ${COLS}-column grid. The layout on screen now is "${l.name}" (${l.id}, ${l.rows} rows); the others: ${S.layouts.filter(x => x !== l).map(x => `"${x.name}" (${x.id})`).join(", ") || "none"}.
+Its tiles now (id, kind, title, what it shows, colour, readout):
+${l.widgets.map(w => { const t = readTile(w); return `- ${t.id} · ${t.kind} · "${t.title}"${t.shows ? ` · ${t.shows}` : ""} · ${t.colour}${t.value != null ? ` · ${t.value}` : ""} · ${String(t.readout || "").slice(0, 160)}`; }).join("\n")}
+Red means act now, amber watch, green on track. To say why a tile is its colour, read it with tile_detail: its threshold and rule, the records behind it, its trend; then name the records (ids) that make it so and what would turn it back. To explain a trend, read the trend from tile_detail and say what moved and the likely reason from the records. To make a tile, check tile_catalogue, then propose_tile (it waits for a person, with a preview); to change one, propose_tile_change; a whole wall, propose_layout. Keep tiles few and big: it's read from across a room.`; },
+  tools: [
+    { name: "tile_detail", description: "Everything about one tile: its readout, colour and the rule that sets it, its threshold, the records behind it (ids) and its trend where it has one.", input_schema: { type: "object", properties: { tile: { type: "string" }, layout: { type: "string" } }, required: ["tile"] },
+      doing: i => `read ${i.tile}`, run: i => { const f = findTile(String(i.tile || ""), i.layout); if (!f) return { error: `No tile ${i.tile}. The tiles: ${L().widgets.map(w => w.id).join(", ")}` }; return JSON.stringify({ layout: f.l.name, ...readTile(f.w), behind: behind(f.w).slice(0, 30), trend: trendOf(f.w) }); } },
+    { name: "wall_read", description: "Read every tile of a layout (the one on screen if none is named): id, kind, title, what it shows, colour and readout.", input_schema: { type: "object", properties: { layout: { type: "string" } } },
+      doing: i => `read the ${i.layout || "current"} layout`, run: i => { const l = S.layouts.find(x => x.id === i.layout) || L(); return JSON.stringify({ layout: l.name, id: l.id, rows: l.rows, tiles: l.widgets.map(readTile) }); } },
+    { name: "tile_catalogue", description: "The kinds of tile there are (with default sizes and what their threshold means), the headline numbers a kpi tile can show, and the projects and portfolios a tile can show.", input_schema: { type: "object", properties: {} },
+      doing: () => "read the catalogue", run: () => JSON.stringify({ columns: COLS, maxRows: MAXROWS, types: Object.fromEntries(Object.entries(TYPES).map(([k, t]) => [k, { name: t.name, size: t.size, min: t.min, threshold: t.th || null, followsSelector: !t.free }])), metrics: Object.fromEntries(Object.entries(METRICS).map(([k, m]) => [k, { label: m.label, threshold: [m.thLabel, m.th] }])), drawings: Object.fromEntries(Object.entries(DRAWINGS).map(([k, [n]]) => [k, n])), scopes: [{ id: "ALL", title: "Every portfolio" }, ...db.portfolios.map(p => ({ id: p.id, title: p.title, kind: "portfolio" })), ...db.projects.map(p => ({ id: p.id, title: p.title, portfolio: p.portfolio }))] }) },
+    { name: "propose_tile", proposes: true, description: "Propose a new tile on a layout (the one on screen if none is named). It arrives as a proposed change with a preview; a person applies it, and it goes in the first free spot.", input_schema: { type: "object", properties: { layout: { type: "string" }, ...TILE_PROPS, why: { type: "string" } }, required: ["type", "why"] },
+      doing: i => `proposed a ${(TYPES[i.type] || {}).name || "tile"}`, run: i => { const l = S.layouts.find(x => x.id === i.layout) || L(), problems = [], s = specOf(i, problems); if (s.error) return s;
+        if (!placeFor(l, s.w, s.h)) problems.push(`${l.name} has no room for ${s.w} × ${s.h} now`);
+        return { card: { kind: "tile", module: "./control.js", target: { id: l.id, app: "control" }, title: `New tile on ${l.name}: ${titleOfW({ type: s.type, o: s.o })}`, spec: s, fields: describeSpec(s), why: String(i.why || "").slice(0, 400), problems } }; } },
+    { name: "propose_tile_change", proposes: true, description: "Propose changing one tile: its title, the number it shows, what it shows, its threshold, or an announcement's text and tone. Only what's given changes.", input_schema: { type: "object", properties: { tile: { type: "string" }, layout: { type: "string" }, title: { type: "string" }, metric: { type: "string", enum: Object.keys(METRICS) }, scope: { type: "string" }, threshold: { type: "number" }, text: { type: "string" }, tone: { type: "string", enum: ["open", "good", "warn", "bad"] }, why: { type: "string" } }, required: ["tile", "why"] },
+      doing: i => `proposed a change to ${i.tile}`, run: i => { const f = findTile(String(i.tile || ""), i.layout); if (!f) return { error: `No tile ${i.tile}.` }; const set = {}, problems = [];
+        for (const k of ["title", "metric", "scope", "threshold", "text", "tone"]) if (i[k] != null) { if (k === "metric" && (f.w.type !== "kpi" || !METRICS[i[k]])) { problems.push("only a headline number tile has a metric"); continue; } if (k === "scope" && i[k] && !validScope(i[k])) { problems.push(`${i[k]} isn't a project or portfolio`); continue; } set[k] = k === "threshold" ? +i[k] : String(i[k]).slice(0, 600); }
+        if (!Object.keys(set).length) return { error: problems.join("; ") || "Nothing to change." };
+        return { card: { kind: "tile-change", module: "./control.js", target: { id: f.l.id, app: "control" }, tile: f.w.id, title: `${f.l.name}: ${titleOfW(f.w)} (${f.w.id})`, set, fields: set, before: Object.fromEntries(Object.keys(set).map(k => [k, f.w.o[k] ?? (k === "threshold" && thOf(f.w) ? thOf(f.w)[1] : k === "title" ? titleOfW(f.w) : k === "metric" && f.w.type === "kpi" ? "rfis" : null)])), why: String(i.why || "").slice(0, 400), problems } }; } },
+    { name: "propose_layout", proposes: true, description: "Propose a whole new layout (a wall) with its tiles, placed in order on the grid (or where x and y say). It arrives as one proposed change with a preview.", input_schema: { type: "object", properties: { name: { type: "string" }, tiles: { type: "array", items: { type: "object", properties: { ...TILE_PROPS, x: { type: "integer" }, y: { type: "integer" } }, required: ["type"] } }, why: { type: "string" } }, required: ["name", "tiles", "why"] },
+      doing: i => `proposed the layout ${i.name}`, run: i => { const problems = [], l = { rows: 8, widgets: [] }, specs = [];
+        for (const t of (i.tiles || []).slice(0, 24)) { const s = specOf(t, problems); if (s.error) { problems.push(s.error); continue; }
+          let at = Number.isInteger(t.x) && Number.isInteger(t.y) && free(l, { x: t.x, y: t.y, w: s.w, h: s.h }) ? { x: t.x, y: t.y, rows: l.rows } : placeFor(l, s.w, s.h);
+          if (!at && l.rows < MAXROWS) { l.rows = MAXROWS; at = placeFor(l, s.w, s.h); } if (!at) { problems.push(`no room left for ${TYPES[s.type].name}`); continue; }
+          l.rows = Math.max(l.rows, at.rows); const sp = { ...s, x: at.x, y: at.y }; l.widgets.push({ id: "x" + specs.length, ...sp }); specs.push(sp); }
+        if (!specs.length) return { error: problems.join("; ") || "No tiles." };
+        const name = String(i.name || "New layout").slice(0, 80);
+        return { card: { kind: "layout", module: "./control.js", target: { id: name, app: "control" }, title: `New layout: ${name}`, name, rows: l.rows, specs, fields: { tiles: specs.map(s => titleOfW({ type: s.type, o: s.o })).join(", "), rows: l.rows }, why: String(i.why || "").slice(0, 400), problems } }; } },
+  ],
+  quick: [["What should we look at today?", "Read the wall on screen. What should the morning meeting look at today, most urgent first? Name the tiles, and the records behind them."],
+    ["Why is anything red?", "For each red or amber tile on the screen, say why it's that colour (read it with tile_detail), name the records that make it so, and what would turn it green."],
+    ["Explain a trend", () => ({ fill: "Explain the trend on " })],
+    ["Make me a tile that shows…", () => ({ fill: "Make me a tile that shows " })],
+    ["Build a wall for Thursday's safety stand-down", "Propose a new layout for Thursday's safety stand-down at the site offices: the notice, safety, actions overdue, requirements not met, lifts and the weather. Big tiles, readable across a room."]],
+  placeholder: "Ask about the wall: “why is Open RFIs red?”, “make me a tile that shows PPC for Riverside”",
+};
