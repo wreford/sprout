@@ -21,7 +21,7 @@ const files = [], skipped = [];
 function walk(dir) {
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name), rel = relative(ROOT, p), st = statSync(p);
-    if (st.isDirectory()) { if (SKIP_DIR.has(name)) { skipped.push({ path: rel + "/", why: name === "vendor" ? "other people's libraries" : name === "stress" ? "generated stress-test models" : "installed packages" }); continue; } walk(p); continue; }
+    if (st.isDirectory()) { if (SKIP_DIR.has(name)) { if (name === "vendor" || name === "stress") skipped.push({ path: rel + "/", why: name === "vendor" ? "other people's libraries" : "generated stress-test models" }); continue; }   // (installed packages aren't in the repository at all) walk(p); continue; }
     if (!CODE.has(extname(name))) continue;
     if (name === "files.json" && rel.startsWith("source/")) continue;
     if (st.size > MAX) { const d = relative(ROOT, dir) + "/", s = skipped.find(x => x.path === d && x.big); if (s) { s.n++; s.why = `${s.n} large reference documents`; } else skipped.push({ path: d, why: "a large reference document", big: true, n: 1 }); continue; }
