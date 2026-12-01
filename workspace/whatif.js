@@ -7,8 +7,8 @@ import { loadSprout, hostFor } from "./sop-run.js";
 import { lawOf } from "./sop-engine.js";
 import { setHoldsOverride } from "./schedule.js";
 import * as FC from "./forecast.js";
-import * as F from "./fmc.js";
-import * as P from "./fmc-pool.js";
+import * as F from "../engine/fmc.js";
+import * as P from "../engine/fmc-pool.js";
 
 const RUNS = 2000;
 // which projects a record bears on: its own, or (shared by a portfolio, or the company's) every one with a schedule

@@ -6,10 +6,11 @@
 // corrections closed jobs say our estimates need. The schedule is the plan, so each option also says when it is ready.
 import { db, esc, money, short$, dshort, dlong, fdate, pdate, ctx, rec, toast, isPortfolio } from "./core.js";
 import { TODAY } from "./data.js";
+import { dayOf, isoOf } from "../engine/time.js";
 
 const F = id => (rec(id) || { r: { value: 1 } }).r.value;            // a factor's value, from the library (edits there flow here)
 const S = id => (rec(id) || { r: {} }).r;                              // a standard item
-const day = s => Math.round(Date.parse(s + "T12:00:00Z") / 864e5), iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
+const day = dayOf, iso = isoOf;
 const AREA = 67;                                                       // m² in a 3.66 × 18.3 m (12 × 60 ft) trailer or module
 // each site-office project's starting point
 const PRESET = {

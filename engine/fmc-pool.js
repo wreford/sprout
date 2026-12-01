@@ -1,4 +1,4 @@
-// FMC's workers: a pool sized to the machine, each one Xtrůd's fmc-worker.js (which keeps its old jobs and gains
+// FMC's workers: a pool sized to the machine, each one fmc-worker.js (which keeps Xtrůd's old jobs and gains
 // CORE's batches). A network is sent once per job; each batch is a range of runs. Where workers can't start (a page
 // opened from a file, an old browser), the runs are worked on the page in small slices, so it never freezes.
 // The door stays open for a GPU engine: anything with batch(C, key, from, to) can stand in for this pool.
@@ -10,7 +10,7 @@ export const PHONE = mobile;
 const pool = [], idle = [], queue = [];
 let broken = typeof Worker === "undefined" || (typeof location !== "undefined" && location.protocol === "file:"), next = 1;
 function make() {
-  try { const w = new Worker(new URL("../parametricIDE/fmc-worker.js", import.meta.url), { type: "module" }), me = { w, key: null, job: null };
+  try { const w = new Worker(new URL("./fmc-worker.js", import.meta.url), { type: "module" }), me = { w, key: null, job: null };
     w.onmessage = ({ data }) => { const j = me.job; me.job = null; if (j && j.id === data.id) data.error ? j.no(new Error(data.error)) : j.ok(data.result); free(me); };
     w.onerror = e => { e.preventDefault && e.preventDefault(); const j = me.job; me.job = null; broken = true; if (j) j.retry(); };
     return me; } catch (e) { broken = true; return null; }

@@ -8,7 +8,7 @@ import { TODAY } from "./data.js";
 import { day, today } from "./apps.js";
 import { runStep, docOf, KINDS } from "./sop-run.js";
 import { approved, approve, whenText, WHEN_KINDS, refreshChecks } from "./sop-engine.js";
-import { stops, MAX_DEPTH } from "./loop.js";
+import { stops, MAX_DEPTH } from "../engine/loop.js";
 
 const st = { sel: null, edit: null, ver: null, auto: null, results: {} };
 // (the first automations go in once, where a procedure has none of its own yet; see sop-run.js)

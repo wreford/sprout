@@ -15,10 +15,11 @@
 // has one. Once a day the settled P50 and P80 go into the record's history, so the forecast can be graded later.
 import { db, persist, index, titleOf } from "./core.js";
 import { TODAY } from "./data.js";
-import { on, emit } from "./loop.js";
+import { on, emit } from "../engine/loop.js";
 import { activitiesFor, isMilestone, openItems, holdsKnown } from "./schedule.js";
-import * as F from "./fmc.js";
-import * as P from "./fmc-pool.js";
+import * as F from "../engine/fmc.js";
+import * as P from "../engine/fmc-pool.js";
+import { fdate, ftime } from "../engine/time.js";
 
 const CKEY = "taskiap.fmc";
 export const settings = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(CKEY) || "{}") || {}; } catch (e) {} return { target: P.PHONE ? 4000 : 10000, first: 500, debounce: 300, horizon: 7, waitRuns: P.PHONE ? 1000 : 2000, ...s }; })();
@@ -213,9 +214,8 @@ export async function idle(ms = 30000) { const t0 = Date.now(); await new Promis
 export const busy = () => !!(timer || jobs.size);
 
 // ---------------------------------------------------------------- saying it: a value, its band, as of when, what moved it
-const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-export const fd = iso => { if (!iso) return "—"; const [y, m, d] = iso.slice(0, 10).split("-"); return `${d}${MON[+m - 1]}${y}`; };
-const localDay = d => `${String(d.getDate()).padStart(2, "0")}${MON[d.getMonth()]}${d.getFullYear()}`;
+export const fd = iso => fdate(iso ? iso.slice(0, 10) : iso);
+const localDay = d => ftime(d).slice(0, 9);
 // a time: HH:MM today, DDMMMYYYY HH:MM before today
 export const stamp = iso => { if (!iso) return ""; const d = new Date(iso); return localDay(d) === localDay(new Date()) ? hhmm(d) : `${localDay(d)} ${hhmm(d)}`; };
 export const band = (b, unit = "day") => b >= 0.5 ? ` ±${b % 1 ? b.toFixed(1) : b} ${unit}${b === 1 ? "" : "s"}` : " ± under half a day";

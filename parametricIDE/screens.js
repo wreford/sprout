@@ -3,7 +3,7 @@
 // table). Charts follow one style: thin marks, a 2px gap between bars, a quiet grid, a legend for two series or
 // more, the categorical colours in a fixed order (validated for colour-blind separation), hover titles on every mark.
 // Every chart also says in words what it shows (its accessible name), for a screen reader and for a search of the page.
-import { fdate, fmonth } from "./dates.js";
+import { fdate, fmonth } from "../engine/time.js";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
 const INK = "#191919", INK2 = "#666666", GRID = "#e3e6ea", BAD = "#ec4647", OTHER = "#9aa1ad";

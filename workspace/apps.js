@@ -3,7 +3,8 @@
 // list filtered. Special views (home, WBS, the portfolio schedule, metrics, the 6D model) draw themselves (views.js)
 // but read and link the same records. Separate components, one set of records.
 import { TODAY } from "./data.js";
-const day = s => s ? Math.round(Date.parse(s + "T12:00:00Z") / 864e5) : null, today = day(TODAY);
+import { dayOf } from "../engine/time.js";
+const day = dayOf, today = day(TODAY);
 export const late = r => r.due && day(r.due) < today && !/^(Closed|Done|Answered|Validated|Approved|Resolved|Issued|Met)$/.test(r.status);
 export const age = r => r.on ? today - day(r.on) : null;
 const count = (rs, f) => rs.filter(f).length;

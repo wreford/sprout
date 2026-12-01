@@ -5,7 +5,7 @@
 // No server. Phones on this computer join through a BroadcastChannel; phones anywhere join over WebRTC, the invite as
 // a QR code on the big screen and the reply shown back to its camera, or sent as a link. The host keeps the room in
 // this browser's storage, so a refresh does not lose it. The bolder features can each be switched off (the Bold panel).
-import { fdate, fmonth, ftime } from "./dates.js";
+import { fdate, fmonth, ftime, todayNum } from "../engine/time.js";
 import { pack, unpack, cpm, calendar, sessionActs, dayShort, dayISO, chances, bestBuy, crewLoad, autoPull, rangeOf } from "./plan-core.js";
 // a card's range as it stands in the room: the plan's fastest and slowest, or the room's own, or assumed
 const range = (a, s = {}) => rangeOf({ ...a, d: s.days ?? a.d, f: s.fast ?? a.f, s: s.slow ?? a.s });
@@ -65,7 +65,7 @@ const here = () => location.href.split("#")[0], base = () => location.protocol =
 const initials = n => [...String(n || "?").trim().split(/\s+/).map(w => [...w][0] || "").join("")].slice(0, 2).join("").toUpperCase();
 const money = v => v == null ? "" : "$" + Math.round(v).toLocaleString("en-CA");
 const short$ = v => v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + "k" : "$" + Math.round(v);
-const today = () => Math.floor(Date.now() / 864e5);
+const today = todayNum;
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 function iceDone(pc, ms = 3000) { return new Promise(ok => { if (pc.iceGatheringState === "complete") return ok(); const t = setTimeout(ok, ms); pc.addEventListener("icegatheringstatechange", () => { if (pc.iceGatheringState === "complete") { clearTimeout(t); ok(); } }); }); }
 let toastT; function toast(t) { let el = $("#toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3200); }

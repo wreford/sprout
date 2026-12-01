@@ -1,14 +1,14 @@
 {
- "built": "2026-12-01T17:21:10.036Z",
- "bundleHash": "823c48cd3c8248ed",
+ "built": "2026-12-01T17:30:38.024Z",
+ "bundleHash": "dcfcd006a34e8da9",
  "bundleInputs": [
   "engine/store.js",
+  "engine/time.js",
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
   "parametricIDE/bim.js",
   "parametricIDE/cad.js",
   "parametricIDE/custom.js",
-  "parametricIDE/dates.js",
   "parametricIDE/demo-site-offices.js",
   "parametricIDE/drawing.js",
   "parametricIDE/editor.js",
@@ -650,7 +650,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 524503
+   "size": 524374
   },
   {
    "path": "parametricIDE/bim.js",
@@ -663,10 +663,6 @@
   {
    "path": "parametricIDE/custom.js",
    "size": 6754
-  },
-  {
-   "path": "parametricIDE/dates.js",
-   "size": 1262
   },
   {
    "path": "parametricIDE/demo-site-offices.js",
@@ -689,16 +685,12 @@
    "size": 23188
   },
   {
-   "path": "parametricIDE/fmc-worker.js",
-   "size": 1500
-  },
-  {
    "path": "parametricIDE/folder.js",
    "size": 9195
   },
   {
    "path": "parametricIDE/gantt.js",
-   "size": 33812
+   "size": 33819
   },
   {
    "path": "parametricIDE/gis.js",
@@ -742,7 +734,7 @@
   },
   {
    "path": "parametricIDE/plan-core.js",
-   "size": 26819
+   "size": 26702
   },
   {
    "path": "parametricIDE/plan-layout.js",
@@ -766,7 +758,7 @@
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 237567
+   "size": 237556
   },
   {
    "path": "parametricIDE/qr.js",
@@ -790,11 +782,11 @@
   },
   {
    "path": "parametricIDE/schedule.js",
-   "size": 43572
+   "size": 43554
   },
   {
    "path": "parametricIDE/screens.js",
-   "size": 32294
+   "size": 32301
   },
   {
    "path": "parametricIDE/sprout-model.js",
@@ -982,11 +974,11 @@
   },
   {
    "path": "workspace/ai.js",
-   "size": 41355
+   "size": 41371
   },
   {
    "path": "workspace/apps.js",
-   "size": 38938
+   "size": 38922
   },
   {
    "path": "workspace/atlas.js",
@@ -994,15 +986,15 @@
   },
   {
    "path": "workspace/budget.js",
-   "size": 19895
+   "size": 19851
   },
   {
    "path": "workspace/calendar.js",
-   "size": 9083
+   "size": 9066
   },
   {
    "path": "workspace/changes.js",
-   "size": 4450
+   "size": 4458
   },
   {
    "path": "workspace/chart3d.js",
@@ -1026,31 +1018,23 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 69322
+   "size": 67728
   },
   {
    "path": "workspace/data.js",
    "size": 141001
   },
   {
-   "path": "workspace/fmc-pool.js",
-   "size": 4327
-  },
-  {
    "path": "workspace/fmc-view.js",
    "size": 18603
   },
   {
-   "path": "workspace/fmc.js",
-   "size": 20409
-  },
-  {
    "path": "workspace/forecast.js",
-   "size": 21318
+   "size": 21163
   },
   {
    "path": "workspace/importers.js",
-   "size": 83419
+   "size": 83362
   },
   {
    "path": "workspace/index.html",
@@ -1070,7 +1054,7 @@
   },
   {
    "path": "workspace/lab.js",
-   "size": 24564
+   "size": 24512
   },
   {
    "path": "workspace/library-data.js",
@@ -1081,12 +1065,8 @@
    "size": 16972
   },
   {
-   "path": "workspace/loop.js",
-   "size": 3140
-  },
-  {
    "path": "workspace/main.js",
-   "size": 27577
+   "size": 27585
   },
   {
    "path": "workspace/oauth.html",
@@ -1098,7 +1078,7 @@
   },
   {
    "path": "workspace/planroom.js",
-   "size": 8349
+   "size": 7994
   },
   {
    "path": "workspace/reports.js",
@@ -1106,11 +1086,11 @@
   },
   {
    "path": "workspace/schedule-store.js",
-   "size": 2616
+   "size": 2220
   },
   {
    "path": "workspace/schedule.js",
-   "size": 21721
+   "size": 21704
   },
   {
    "path": "workspace/scope.jpg",
@@ -1122,15 +1102,15 @@
   },
   {
    "path": "workspace/sop-engine.js",
-   "size": 15707
+   "size": 15723
   },
   {
    "path": "workspace/sop-run.js",
-   "size": 23723
+   "size": 23712
   },
   {
    "path": "workspace/sops.js",
-   "size": 26427
+   "size": 26435
   },
   {
    "path": "workspace/sqlapp.js",
@@ -1138,23 +1118,19 @@
   },
   {
    "path": "workspace/time.js",
-   "size": 13973
+   "size": 13970
   },
   {
    "path": "workspace/tools.js",
    "size": 4842
   },
   {
-   "path": "workspace/trust.js",
-   "size": 7376
-  },
-  {
    "path": "workspace/views.js",
-   "size": 40786
+   "size": 40592
   },
   {
    "path": "workspace/whatif.js",
-   "size": 4374
+   "size": 4390
   },
   {
    "path": "workspace/ws.css",

@@ -5,8 +5,8 @@
 // sent anywhere. Formats: CSV and TSV (and tables pasted from a spreadsheet), Excel .xlsx, Microsoft Project XML,
 // Primavera P6 XER, iCalendar, vCard, JSON (and CORE's own records), BCF issues and GeoJSON.
 import { db, persist, reindex, index, esc, fdate, ftime, pdate, money, toast, titleOf, ctx, APPS, appById } from "./core.js";
+import { MON } from "../engine/time.js";
 
-const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const HIST = "taskiap.workspace.imports";
 const S = { host: null, header: "", found: null, t: 0, app: null, project: null, map: {}, smap: {}, dmy: true, only: false, err: null, busy: null, done: null, paste: "" };
 

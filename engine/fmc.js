@@ -11,6 +11,8 @@
 // Time is counted in working days (Monday to Friday). An activity's length is drawn from its fastest, likely and
 // slowest (a triangle); work already done is not drawn again; a risk that fires adds its days to the activity it bears
 // on, and its cost; weather that stops an activity's kind of work adds a day for each day lost.
+import { dayOf, isoOf, wdOf, dayOfWd } from "./time.js";
+export { dayOf, isoOf, wdOf, dayOfWd };
 
 // ---------------------------------------------------------------- the dice
 const fmix = h => { h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0; };
@@ -22,10 +24,6 @@ const tri = (a, m, b, x) => { if (b <= a) return m; const c = (m - a) / (b - a);
 
 // ---------------------------------------------------------------- the calendar: working days, Monday to Friday
 // day numbers are days since 01JAN1970 (a Thursday); a weekend day counts as the Monday after it
-export const dayOf = iso => Math.round(Date.parse(iso + "T00:00:00Z") / 864e5);
-export const isoOf = d => new Date(d * 864e5).toISOString().slice(0, 10);
-export const wdOf = d => { const k = d + 3, w = Math.floor(k / 7), r = k - w * 7; return w * 5 + Math.min(r, 5); };
-export const dayOfWd = w => { const k = Math.floor(w / 5), r = w - k * 5; return k * 7 + r - 3; };
 const doyOf = d => { const t = new Date(d * 864e5), y = Date.UTC(t.getUTCFullYear(), 0, 1); return Math.round((t - y) / 864e5); };
 
 // ---------------------------------------------------------------- weather history

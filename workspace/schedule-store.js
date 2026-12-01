@@ -24,6 +24,4 @@ export const clearQueue = () => { try { localStorage.removeItem(QUEUE); } catch 
 export const KEYS = { queue: QUEUE };
 // fn() when CORE keeps a change to the schedule (in any tab) or the queue grows
 export const onChange = fn => { S.heard(kinds => { if (kinds.includes("activities")) fn(); }); addEventListener("storage", e => { if (e.key === QUEUE) fn(); }); };
-// working days (Monday to Friday) from one ISO date to another, both counted
-// (holidays as day numbers, days since 1970, the way Xtrůd and the room count)
-export function workdays(start, finish, holidays = []) { const off = new Set(holidays); let n = 0; for (let d = new Date(start + "T00:00:00Z"); d <= new Date(finish + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + 1)) { const w = d.getUTCDay(); if (w && w < 6 && !off.has(Math.floor(d.getTime() / 864e5))) n++; } return n; }
+export { workdays } from "../engine/time.js";   // (where Xtrůd has always found it)

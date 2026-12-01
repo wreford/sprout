@@ -29,7 +29,8 @@ export function acts() {
   const rs = one.length ? one : db.activities.filter(a => a.project === "riverside-tower-site-offices");
   return rs.length ? rs : db.activities.filter(a => ids.has(a.project));
 }
-export const DAY = 864e5, dnum = s => Math.floor(Date.parse(s + "T00:00:00Z") / DAY), iso = n => new Date(n * DAY).toISOString().slice(0, 10);
+export const DAY = 864e5;
+export { dayOf as dnum, isoOf as iso } from "../engine/time.js";
 export function hash(s) { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function rng(seed) { let s = seed || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1e9) / 1e9; }; }
 

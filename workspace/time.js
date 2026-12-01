@@ -5,6 +5,7 @@
 import { db, esc, fdate, ctx, inProject, persist, reindex, toast, people, short$ } from "./core.js";
 import { TODAY } from "./data.js";
 import { day } from "./apps.js";
+import { isoOf } from "../engine/time.js";
 
 const RUN = "taskiap.time.running", ME = "taskiap.time.me", RATE = 95;   // $95 an hour: the demo's blended crew rate, to turn a budget into hours
 const GENERAL = [["general-supervision", "Supervision"], ["general-safety", "Safety: talks, inspections, orientation"], ["general-meetings", "Meetings and coordination"], ["general-travel", "Travel between sites"], ["general-training", "Training"]];
@@ -12,7 +13,7 @@ const st = { pick: null, q: "", week: null };
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") ?? d; } catch (e) { return d; } };
 const put = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const q4 = h => Math.max(0, Math.round(h * 4) / 4), hh = h => (Math.round(h * 100) / 100).toLocaleString("en-CA");
-const iso = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const iso = isoOf;
 const monday = d => { const n = day(d), w = new Date(n * 864e5).getUTCDay(); return n - ((w + 6) % 7); };
 // the scopes a person can book to: the installation work packages in view (or the construction package, where it has
 // none yet), and the general codes every job has

@@ -118,13 +118,13 @@ const ARCH = {
     ["rec", 110, 140, 750, 92, "Records", "workspace/core.js", ["One set for every app, linked both ways, kept in", "SQLite in this browser. Engines talk only through records."], "rec"],
     ["data", 560, 158, 140, 56, "The store: SQLite", "engine/store.js", []],
     ["sched", 710, 158, 140, 56, "The schedule", "workspace/schedule-store.js", []],
-    ["loop", 110, 280, 142, 96, "Event loop", "workspace/loop.js", ["Events, why-chains,", "a depth limit"]],
+    ["loop", 110, 280, 142, 96, "Event loop", "engine/loop.js", ["Events, why-chains,", "a depth limit"]],
     ["sop", 262, 280, 142, 96, "Procedures", "workspace/sop-engine.js", ["SOPs that run: checks,", "holds, proposals"]],
     ["fc", 414, 280, 142, 96, "Forecast", "workspace/forecast.js", ["Continuous FMC after", "every change"]],
     ["ai", 566, 280, 142, 96, "Assistant", "workspace/ai.js", ["One picker, one queue;", "it only proposes"]],
-    ["trust", 718, 280, 142, 96, "TRACE", "workspace/trust.js", ["Who, what they may do,", "a signed chain"]],
+    ["trust", 718, 280, 142, 96, "TRACE", "engine/trust.js", ["Who, what they may do,", "a signed chain"]],
     ["sprout", 262, 420, 142, 84, "Sprout", "sprout3/sprout3.js", ["The language the", "procedures are in"]],
-    ["pool", 414, 420, 142, 84, "Workers", "workspace/fmc-pool.js", ["fmc.js, run in a pool", "off the page"]],
+    ["pool", 414, 420, 142, 84, "Workers", "engine/fmc-pool.js", ["fmc.js, run in a pool", "off the page"]],
     ["queue", 566, 420, 142, 84, "Changes waiting", "workspace/changes.js", ["A person applies it,", "or turns it down"]],
     ["model", 718, 420, 142, 84, "Language model", "workspace/claude.js", ["Anthropic's API (your", "key) or Chrome's own"]],
     ["tests", 110, 552, 750, 60, "The test suite", "parametricIDE/test.cjs", ["Every page in a real browser, before any change is published"], "dash"],
@@ -145,7 +145,7 @@ function architecture() {
     if (ay >= by + bh) return lo <= hi ? [x, ay, x, by + bh] : [ax + aw / 2, ay, bx + bw / 2, by + bh];
     return bx >= ax + aw ? [ax + aw, ay + ah / 2, bx, by + bh / 2] : [ax, ay + ah / 2, bx + bw, by + bh / 2]; };
   const box = ([id, x, y, w, h, t, f, d, cls]) => `<a href="#${esc(f)}" aria-label="${esc(t)}: ${esc(f)}"><title>${esc(t)} · ${esc(f)}${d.length ? " · " + esc(d.join(" ")) : ""}</title><rect class="b ${cls || ""}" x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/>
-    <text x="${x + 12}" y="${y + 22}" class="t">${esc(t)}</text><text x="${x + 12}" y="${y + 38}" class="f">${esc(f.replace(/^workspace\//, ""))}</text>${d.map((l, i) => `<text x="${x + 12}" y="${y + 58 + i * 15}" class="d">${esc(l)}</text>`).join("")}</a>`;
+    <text x="${x + 12}" y="${y + 22}" class="t">${esc(t)}</text><text x="${x + 12}" y="${y + 38}" class="f">${esc(f.replace(/^(workspace|engine)\//, ""))}</text>${d.map((l, i) => `<text x="${x + 12}" y="${y + 58 + i * 15}" class="d">${esc(l)}</text>`).join("")}</a>`;
   const arrow = ([a, b, what, both]) => { const [x1, y1, x2, y2] = edge(B.get(a), B.get(b));
     return `<g class="ar"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" marker-end="url(#ah)"${both ? ' marker-start="url(#ah)"' : ""}/><title>${esc(B.get(a)[5])} → ${esc(B.get(b)[5])}: ${esc(what)}</title></g>`; };
   const words = ARCH.arrows.map(([a, b, what, both]) => `<li><a href="#${esc(B.get(a)[6])}">${esc(B.get(a)[5])}</a> ${both ? "↔" : "→"} <a href="#${esc(B.get(b)[6])}">${esc(B.get(b)[5])}</a>: ${esc(what)}</li>`).join("");
@@ -168,7 +168,7 @@ function overview() {
     <p>Every text file of this site as it's published: ${num(LIST.files.length)} files, ${num(total)} lines. Plain JavaScript, HTML and CSS, with no build step for the apps: what you read here is what your browser runs. The models and the procedures are written in Sprout, the language in <a href="#sprout3/sprout3.js">sprout3</a>.</p>
     <h2 id="architecture">How it fits together</h2>${architecture()}
     <h2>${esc(prog.name)}</h2><p class="mut">${esc(prog.about)}</p><div class="parts">${prog.parts.map(card).join("")}</div>
-    <h2>Where to start</h2><ul><li><a href="#workspace/main.js">workspace/main.js</a>: CORE's shell, the menu and the router.</li><li><a href="#workspace/core.js">workspace/core.js</a>: the records, their links, the register and the record drawer.</li><li><a href="#workspace/loop.js">workspace/loop.js</a> and <a href="#workspace/sop-engine.js">workspace/sop-engine.js</a>: the event loop, and procedures that run.</li><li><a href="#workspace/fmc.js">workspace/fmc.js</a> and <a href="#workspace/forecast.js">workspace/forecast.js</a>: Full Monte Carlo, and the forecast that never stops.</li><li><a href="#workspace/ai.js">workspace/ai.js</a>: the one assistant layer.</li><li><a href="#parametricIDE/test.cjs">parametricIDE/test.cjs</a>: the test suite every change passes before it's published.</li><li><a href="#2026experiments/giga/DECISIONS.md">2026experiments/giga/DECISIONS.md</a>: every architecture decision, with what else was considered.</li></ul>
+    <h2>Where to start</h2><ul><li><a href="#workspace/main.js">workspace/main.js</a>: CORE's shell, the menu and the router.</li><li><a href="#workspace/core.js">workspace/core.js</a>: the records, their links, the register and the record drawer.</li><li><a href="#engine/loop.js">engine/loop.js</a> and <a href="#workspace/sop-engine.js">workspace/sop-engine.js</a>: the event loop, and procedures that run.</li><li><a href="#engine/fmc.js">engine/fmc.js</a> and <a href="#workspace/forecast.js">workspace/forecast.js</a>: Full Monte Carlo, and the forecast that never stops.</li><li><a href="#workspace/ai.js">workspace/ai.js</a>: the one assistant layer.</li><li><a href="#parametricIDE/test.cjs">parametricIDE/test.cjs</a>: the test suite every change passes before it's published.</li><li><a href="#2026experiments/giga/DECISIONS.md">2026experiments/giga/DECISIONS.md</a>: every architecture decision, with what else was considered.</li></ul>
     <h2>${esc(site.name)}</h2><p class="mut">${esc(site.about)}</p><div class="parts">${site.parts.map(card).join("")}</div>
     <h2>${esc(exp.name)}</h2><p class="mut">${esc(exp.about)} ${stat(LIST.files.filter(x => exp.parts.includes(x.part)))}.</p>
     <ul class="exps">${exp.parts.map(pi => { const p = LIST.parts[pi], fs = LIST.files.filter(x => x.part === pi); return fs.length ? `<li><a href="#${esc(fs[0].path)}">${esc(p.name)}</a> <span class="small mut">${fs.length}${p.about ? " · " + esc(p.about) : ""}</span></li>` : ""; }).join("")}</ul>

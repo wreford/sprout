@@ -3,28 +3,22 @@
 // details, everything it links to and everything that links to it. Edits stay in this browser (localStorage).
 import * as D from "./data.js";
 import * as S from "../engine/store.js";
+import * as T from "../engine/time.js";
 import { APPS, appById, GROUPS, late, day, today } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
-import { emit } from "./loop.js";
-import { me, record as traceRecord } from "./trust.js";
+import { emit } from "../engine/loop.js";
+import { me, record as traceRecord } from "../engine/trust.js";
 import { ganttView, wireGantt, gstate, activitiesFor, waitingOn, whatItIs, slip, status as actStatus, holdsKnown } from "./schedule.js";
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 export const money = v => v == null || v === "" ? "—" : (v < 0 ? "−$" : "$") + Math.abs(Math.round(v)).toLocaleString("en-CA");
 export const short$ = v => v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + "k" : money(v);
 // dates are always DDMMMYYYY (19APR2027), times DDMMMYYYY HH:MM on a 24-hour clock, months MMMYYYY
-const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], two = n => String(n).padStart(2, "0");
-const asDate = s => s instanceof Date ? s : new Date(String(s).length <= 10 ? s + "T12:00:00Z" : String(s).replace(" ", "T") + (/Z|[+-]\d\d:?\d\d$/.test(s) ? "" : "Z"));
 // (a value that isn't a date comes back escaped, since every caller puts the result straight into the page)
-export const fdate = s => { if (!s && s !== 0) return "—"; const d = asDate(s); return isNaN(d) ? esc(String(s)) : two(d.getUTCDate()) + MON[d.getUTCMonth()] + d.getUTCFullYear(); };
-export const fmonth = s => { const d = asDate(String(s).length === 7 ? s + "-15" : s); return MON[d.getUTCMonth()] + d.getUTCFullYear(); };
-export const ftime = (d = new Date()) => two(d.getDate()) + MON[d.getMonth()] + d.getFullYear() + " " + two(d.getHours()) + ":" + two(d.getMinutes());
-// a time written earlier as 2026-11-30 20:11 (local), shown the same way
-export const fstamp = s => { const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(s || "")); return m ? `${m[3]}${MON[+m[2] - 1]}${m[1]} ${m[4]}:${m[5]}` : esc(String(s || "")); };
+export const fdate = s => esc(T.fdate(s)), fstamp = s => esc(T.fstamp(s));
+export const { fmonth, ftime } = T;
 export const dshort = fdate, dlong = fdate;
-// a date typed as 19APR2027 (or 19 Apr 2027, or 2027-04-19) back to the ISO date the records keep; null if it isn't one
-export function pdate(s) { s = String(s || "").trim().toUpperCase(); if (/^\d{4}-\d\d-\d\d$/.test(s)) return s; const m = /^(\d{1,2})[\s-]?([A-Z]{3})[A-Z]*[\s-,]*(\d{4})$/.exec(s); if (!m) return null; const mi = MON.indexOf(m[2]); if (mi < 0) return null;
-  const d = new Date(Date.UTC(+m[3], mi, +m[1])); return d.getUTCMonth() === mi ? d.toISOString().slice(0, 10) : null; }
+export const { pdate } = T;   // a date typed as 19APR2027 (or 19 Apr 2027, or 2027-04-19) back to an ISO date; null if it isn't one
 export const DISCLAIMER = "Demonstration only. Not production software: built to show how project information connects. Every project, company, person and number here is fictional.";
 
 // ---------------------------------------------------------------- the records
@@ -447,8 +441,7 @@ function extraFor(x, r) {
 // a meeting's minutes, written freely: the notes as they're typed (saved as you go), ids linking themselves, and each
 // line that starts Action: or Decision: one click from being a record of its own (an action with its owner and date
 // when the line names them; a decision by the chair, on the meeting's day). The lines made into records are kept below.
-const MON3 = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const dateIn = s => { const m = /\b(\d{4}-\d\d-\d\d)\b/.exec(s) || /\b(\d{1,2})([A-Z]{3})(\d{4})\b/.exec(String(s).toUpperCase()); if (!m) return ""; return m[2] ? `${m[3]}-${String(MON3.indexOf(m[2]) + 1).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}` : m[1]; };
+const { dateIn } = T;
 export const noteLines = r => String(r.notes || "").split("\n").map((l, i) => { const m = /^\s*(action|decision)\s*:\s*(.+)$/i.exec(l); return m ? { i, kind: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), text: m[2].trim() } : null; }).filter(Boolean);
 const notesHtml = r => { const made = new Set(r.made || []), lines = noteLines(r);
   return `<div class="mnotes"><label class="sr" for="mnotes-${esc(r.id)}">Notes</label><textarea id="mnotes-${esc(r.id)}" data-mnotes rows="${Math.min(18, Math.max(6, String(r.notes || "").split("\n").length + 2))}" placeholder="Write the minutes as they happen. Ids like rfi-002 link themselves. Start a line with Action: or Decision: to make it a record (Action: Sam Okoro to issue the lift plan by 22APR2027).">${esc(r.notes || "")}</textarea>

@@ -2,10 +2,10 @@
 // name, length in working days, what it waits for, its crew, crew size and owner. The room builds the schedule with
 // the crews and saves it back here (schedule-store.js). Riverside Tower's site offices also carry what the model
 // knows that a schedule alone doesn't: the gates (permits, deliveries), the crews' limits and rates, the picture.
-import { activities, workdays } from "./schedule-store.js";
+import { activities } from "./schedule-store.js";
+import { dayOf as day, isoOf, addWork, nextWork, workdays } from "../engine/time.js";
 import * as S from "../engine/store.js";
 import { projects } from "./data.js";
-const day = s => Math.floor(Date.parse(s + "T00:00:00Z") / 864e5);   // the day numbers Xtrůd and the room count in
 
 export async function packetFor(projectId) {
   const acts = (await activities()).filter(a => a.project === projectId), p = projects.find(x => x.id === projectId) || { title: projectId };
@@ -36,8 +36,6 @@ export async function openRoom(projectId, kind = "schedule") {
 // The work packages (Advanced Work Packaging): each construction work area a lane, each installation work package a
 // note (a construction work package with none yet stands in for its own), in the path of construction; the
 // engineering and procurement packages that feed a package are its gates, passed when they're issued or delivered.
-const addWork = (d, n) => { let k = 0; while (k < n) { d++; const w = new Date(d * 864e5).getUTCDay(); if (w && w < 6) k++; } return d; };
-const nextWork = d => { while ([0, 6].includes(new Date(d * 864e5).getUTCDay())) d++; return d; };
 async function wbsNow() { return (await S.list("wbs")) || (await import("./data.js")).wbs; }
 // the project a WBS element belongs to, and the phase under the project it sits in
 function climb(byId, id) { let x = byId.get(id), prev = null, n = 0; while (x && x.parent && n++ < 20) { prev = x; x = byId.get(x.parent); } return { project: x ? x.id : null, phase: prev }; }
@@ -67,7 +65,7 @@ export async function awpPacket(projectId) {
     const notes = iwps.length ? iwps : [cwp];
     notes.forEach((x, i) => {
       const on = dated.filter(a => a.wbs === x.id), span = on.length ? [Math.min(...on.map(a => day(a.start))), Math.max(...on.map(a => day(a.finish)))] : null;
-      const d = span ? Math.max(1, workdays(new Date(span[0] * 864e5).toISOString().slice(0, 10), new Date(span[1] * 864e5).toISOString().slice(0, 10))) : Math.max(1, Math.min(x.type === "IWP" ? 30 : 120, Math.round((x.budget || 30000) / 3040)));
+      const d = span ? Math.max(1, workdays(isoOf(span[0]), isoOf(span[1]))) : Math.max(1, Math.min(x.type === "IWP" ? 30 : 120, Math.round((x.budget || 30000) / 3040)));
       const l = []; if (last) l.push([last, "FS", 0]); if (i === 0) for (const f of feeds) l.push([f.id, "FS", 0]);
       const es = span ? span[0] : at, ef = addWork(es, d - 1);
       out.push({ n: x.id, tid: x.id, t: x.name, a: cwa.name, d, c: x.discipline || cwp.discipline || "crew", k: 4, o: x.owner || "", m: false, i: out.length, l, es, ef, due: null, done: /Complete/.test(x.status || ""), f: Math.max(1, Math.round(d * 0.8)), s: Math.round(d * 1.4) + 1, note: x.status === "Constrained" ? x.notes || "Constrained" : "" });

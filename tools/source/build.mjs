@@ -16,11 +16,15 @@ const REF_MAX = 1000 * 1024;   // a Markdown reference document bigger than this
 const g = (name, about, test) => ({ name, about, test: Array.isArray(test) ? (p => test.includes(p)) : test });
 const SECTIONS = [
   { name: "TaskIAP", about: "The program: CORE, Xtrůd, PULSE, the planning room and Sprout, the language they're written in.", parts: [
-    { dirs: ["engine"], name: "CORE engine", about: "What every app stands on: the store (SQLite in the browser's private file system, the one source of truth for records, with a log of every change)." },
+    { dirs: ["engine"], name: "CORE engine", about: "What every app stands on: the store (SQLite, the one source of truth for records, with a log of every change), the event loop, TRACE and permissions, time, and FMC.", groups: [
+      g("The store", "SQLite in the browser's private file system, in a worker; localStorage where there's none.", p => /^store/.test(p)),
+      g("Events and trust", "", ["loop.js", "trust.js"]),
+      g("Time and FMC", "One calendar, one Monte Carlo, and its workers.", ["time.js", "fmc.js", "fmc-pool.js", "fmc-worker.js"]),
+    ] },
     { dirs: ["workspace"], name: "CORE", about: "The project's records, linked: the apps, the event loop, TRACE, the procedures engine, FMC's forecast service and the assistant.", groups: [
       g("The shell", "The page, the menu and router, the apps as configuration, Home.", ["index.html", "main.js", "ws.css", "apps.js", "views.js"]),
       g("Records", "One set of records for every app, linked both ways, and what fills it.", ["core.js", "data.js", "schedule-store.js", "schedule.js", "library-data.js", "sop-docs.js", "importers.js", "importers.css"]),
-      g("Engines", "What runs underneath, talking only through records: the event loop, TRACE, procedures and the forecast.", ["loop.js", "trust.js", "sop-engine.js", "sop-run.js", "forecast.js", "fmc.js", "fmc-pool.js", "whatif.js"]),
+      g("The engine's outer ring", "What runs on the records by itself, always proposing: procedures and the forecast.", ["sop-engine.js", "sop-run.js", "forecast.js", "whatif.js"]),
       g("The assistant", "One assistant layer: it proposes; a person applies.", ["ai.js", "claude.js", "changes.js", "xtrud-bridge.js"]),
       g("Pages", "The apps that aren't plain registers.", ["fmc-view.js", "chase.js", "control.js", "control.css", "calendar.js", "reports.js", "atlas.js", "budget.js", "sops.js", "time.js", "planroom.js"]),
       g("Experiments", "Marked experimental on the page.", p => true),
@@ -28,7 +32,7 @@ const SECTIONS = [
     { dirs: ["parametricIDE"], name: "Xtrůd and the planning room", about: "The parametric model (written in Sprout), its drawings, estimate and schedule; TaskIAP Interactive Planning; and the test suite for the whole site.", groups: [
       g("The editor and viewport", "The page, the code editor, the 3D view and walking through the model.", ["index.html", "app.js", "editor.js", "view.js", "walk.js", "custom.js", "icons.js", "screens.js", "pide.css", "styles.html", "layers.html", "icon.svg", "logo.svg"]),
       g("The model", "Sprout to solids: the kernel, ready-made models, parts, rates and requirements.", ["cad.js", "models.js", "sprout-model.js", "parts-library.js", "rates.js", "requirements.js", "bim.js", "gis.js", "quickstart.js"]),
-      g("Cost and time", "The estimate, the schedule, who owns what, and FMC off the page's thread.", ["estimate.js", "estimate-import.js", "schedule.js", "gantt.js", "dates.js", "accountability.js", "fmc-worker.js"]),
+      g("Cost and time", "The estimate, the schedule and who owns what.", ["estimate.js", "estimate-import.js", "schedule.js", "gantt.js", "dates.js", "accountability.js"]),
       g("Drawings and files", "Drawings, imports, the model as a folder, its save log, and files for other programs.", ["drawing.js", "imports.js", "outside.js", "folder.js", "zip.js", "usdz.js", "rename.js", "trace.js"]),
       g("TaskIAP Interactive Planning", "Pull planning on a shared screen, each trade on a phone.", p => /^plan|^qr\.js$|^demo-site-offices\.js$/.test(p)),
       g("Tests and performance", "Every change runs these before it's published.", p => /^(test|perf)\.cjs$|^perf\/|^stress\//.test(p)),

@@ -3,7 +3,7 @@
 // as a thin bar under the plan. Drawn as SVG text; the page puts it on screen and handles the dragging.
 // Also: the schedule written out for Primavera P6 (an XER file) and as a CSV with P6's column names, which other
 // planning tools read too. Days are counted from 1 January 1970, as schedule.js counts them.
-import { fmonth, fmonthOnly } from "./dates.js";
+import { fmonth, fmonthOnly } from "../engine/time.js";
 import { dayText, dayISO, workdays, workDayAt } from "./schedule.js";
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);

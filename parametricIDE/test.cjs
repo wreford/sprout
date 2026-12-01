@@ -1696,7 +1696,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // who applied it, chained and signed. And CORE's loop: an approved procedure acts on its own, the record it makes
   // keeps why it exists, and a step never sets itself off again nor runs deeper than the limit
   const layer = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.trace.v1");
-    const W = "../workspace/", c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import(W + "trust.js"), L = await import(W + "loop.js"), sr = await import(W + "sop-run.js");
+    const W = "../workspace/", c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import("../engine/trust.js"), L = await import("../engine/loop.js"), sr = await import(W + "sop-run.js");
     T.log.length = 0; const was = T.me(); T.setMe("Test Person");
     const r = await AI.RECORD_TOOLS.find(t => t.name === "propose_update").run({ id: "action-03", fields: { status: "Done" }, why: "test" }), k = AI.propose({ ...r.card, feature: "test" }, { by: "assistant", label: "a test model" });
     const before = c.index.get("action-03").r.status, res = await AI.apply(k), after = c.index.get("action-03").r.status, te = T.log[T.log.length - 1], chk = await T.verify();
@@ -1713,7 +1713,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // leaves every other activity's draws; the band shrinks as runs add up; rapid edits cancel cleanly with nothing stale
   // shown as current; on a small known network a progress record from PULSE moves the P80 three days and says why
   const fmcT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.trace.v1");
-    const W = "../workspace/", F = await import(W + "fmc.js"), FC = await import(W + "forecast.js"), P = await import(W + "fmc-pool.js"), c = await import(W + "core.js"), L = await import(W + "loop.js"), T = await import(W + "trust.js"); T.log.length = 0;
+    const W = "../workspace/", F = await import("../engine/fmc.js"), FC = await import(W + "forecast.js"), P = await import("../engine/fmc-pool.js"), c = await import(W + "core.js"), L = await import("../engine/loop.js"), T = await import("../engine/trust.js"); T.log.length = 0;
     await FC.idle(); const out = {}, eq = (x, y) => x.length === y.length && x.every((v, i) => Object.is(v, y[i]));
     const inp = FC.inputFor("riverside-tower"), C = F.compile(inp), C2 = F.compile(JSON.parse(JSON.stringify(inp))), a = F.merge(C, [F.runRange(C, 0, 3000)]), b = F.merge(C2, [F.runRange(C2, 0, 3000)]);
     const w = F.merge(C, await Promise.all([0, 500, 1000, 1500, 2000, 2500].map(x => P.batch(C, "suite", x, x + 500))));
@@ -1736,7 +1736,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // costs what a hand calculation says; same inputs, same figures; liquidated damages on and off change figures and
   // labels; a resolved item leaves the list; an item that starts costing makes a procedure propose (never apply) a chase
   const cow = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("taskiap.ai.queue");
-    const W = "../workspace/", c = await import(W + "core.js"), FC = await import(W + "forecast.js"), L = await import(W + "loop.js"), AI = await import(W + "ai.js"); await FC.idle(60000);
+    const W = "../workspace/", c = await import(W + "core.js"), FC = await import(W + "forecast.js"), L = await import("../engine/loop.js"), AI = await import(W + "ai.js"); await FC.idle(60000);
     c.db.projects.push({ id: "test-cow", title: "Test network", forecast: 0, budget: 0, hourRate: 100, delay: { time: { on: true, low: 1000, likely: 1000, high: 1000, per: "working day", basis: "test" }, ld: { on: false, low: 500, likely: 500, high: 500, per: "calendar day", basis: "test" } } });
     const A = (id, s, f, after) => ({ id, project: "test-cow", name: "Test " + id, start: s, finish: f, pct: 0, after, fixed: true, crew: "x", size: 1 });
     c.db.activities.push(A("test-a", "2027-04-27", "2027-05-03", ""), A("test-b", "2027-05-04", "2027-05-10", "test-a"), A("test-c", "2027-04-21", "2027-04-23", ""));

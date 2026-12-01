@@ -10,8 +10,8 @@
 // model). The demo's data is fictional; a real project's isn't, so the key and the choice are yours.
 import { db, esc, fdate, pdate, ctx, inProject, titleOf, appOf, linksOf, persist, reindex, toast, index, APPS, appById } from "./core.js";
 import { TODAY } from "./data.js";
-import * as T from "./trust.js";
-import { emit } from "./loop.js";
+import * as T from "../engine/trust.js";
+import { emit } from "../engine/loop.js";
 
 // the official SDK, a pinned version, fetched only when a question is first asked
 export const SDK_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.15.0/+esm";

@@ -5,8 +5,9 @@
 import { db, esc, dshort, dlong, fmonth, rec, titleOf, index, linksOf, backlinks, inProject, ctx, isPortfolio, updateMany, toast } from "./core.js";
 import { day, today, late } from "./apps.js";
 import { TODAY } from "./data.js";
+import { dayOf, isoOf } from "../engine/time.js";
 
-const dayOf = s => day(s), iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
+const iso = isoOf;
 export const isMilestone = a => a.start === a.finish && !a.crew;
 export const slip = a => a.bfinish ? dayOf(a.finish) - dayOf(a.bfinish) : 0;
 export const status = a => a.pct >= 100 ? "Done" : a.pct > 0 ? "In progress" : dayOf(a.start) < today ? "Late start" : "Not started";

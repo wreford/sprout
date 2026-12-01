@@ -13,7 +13,8 @@ import { db, esc, fdate, ctx, inProject, persist, reindex, index, APPS, appById 
 import { TODAY, ppc } from "./data.js";
 import { day } from "./apps.js";
 import { SOP_DOCS } from "./sop-docs.js";
-import { emit } from "./loop.js";
+import { emit } from "../engine/loop.js";
+import { dayOf } from "../engine/time.js";
 
 // ---- Sprout, loaded once from the language's own folder
 let ready = null;
@@ -33,7 +34,7 @@ function toSprout(S, v) {
 // scope: "ALL" to see every project (CORE's own checks, kept for every view), otherwise what's in view
 export function hostFor(S, scope) { const was = ctx.project; if (scope) ctx.project = scope; try { return hostIn(S); } finally { ctx.project = was; } }
 // days between two ISO dates, for checks: how late, how soon
-const daysFrom = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+const daysFrom = (a, b) => dayOf(b) - dayOf(a);
 const derived = r => { const o = { ...r, log: undefined, doc: undefined, versions: undefined, auto: undefined, why: undefined };
   if (typeof r.due === "string" && /^\d{4}-/.test(r.due)) { o["days-late"] = Math.max(0, daysFrom(r.due, TODAY)); o["days-to-due"] = daysFrom(TODAY, r.due); }
   if (typeof r.need === "string" && /^\d{4}-/.test(r.need)) o["days-to-need"] = daysFrom(TODAY, r.need);

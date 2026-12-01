@@ -5,6 +5,7 @@
 import { db, esc, ctx, inProject, rec, titleOf, update, updateMany, statusOf, viewIds, dshort, fdate, fmonth } from "./core.js";
 import { appById, late, day, today } from "./apps.js";   // (not through core.js: core imports this file)
 import { TODAY } from "./data.js";
+import { dayOf, isoOf } from "../engine/time.js";
 
 // for each kind of record, the dates it has: [field, what the date is, editable]
 export const DATES = {
@@ -16,7 +17,7 @@ export const DATES = {
 const KIND = { actions: "Actions", rfis: "RFIs", submittals: "Submittals", meetings: "Meetings", activities: "Schedule", permits: "Permits", assumptions: "Assumptions", inventory: "Materials", sops: "Procedures", fleet: "Trailers", packages: "Design packages", opportunities: "Opportunities", commitments: "Commitments", changes: "Changes", milestones: "Milestones", modules: "Offsite modules" };
 const ON = new Set(["actions", "rfis", "submittals", "meetings", "activities", "permits", "milestones", "assumptions", "inventory"]);   // shown at first; the rest a click away
 const APP_OF = Object.fromEntries(Object.values(appById).filter(a => a.data).map(a => [a.data, a.id]));
-const iso = d => new Date(d * 864e5).toISOString().slice(0, 10), dayOf = s => day(s);
+const iso = isoOf;
 const state = { month: TODAY.slice(0, 7), kinds: null };
 
 // the things on the calendar, for the kinds asked for, in view

@@ -1,7 +1,7 @@
 // Xtrůd: Greenhouse's live-coding editor beside a parametric CAD viewport. Every edit rebuilds the model and
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
-import { fdate, fmonth, fmonthOnly, ftime } from "./dates.js";
+import { fdate, fmonth, fmonthOnly, ftime, dayOf, isoOf, todayNum } from "../engine/time.js";
 import * as TS from "../workspace/schedule-store.js";
 import { setOutside, evalSprout } from "./sprout-model.js";
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, overlaps, references } from "./cad.js";
@@ -236,7 +236,7 @@ let toTaskiapT = 0, toTaskiapKey = "";
 function toTaskiap() { clearTimeout(toTaskiapT); toTaskiapT = setTimeout(() => {
   if (doc.id !== "compound" || /[?&]render\b/.test(location.search) || broken) return;
   let p = null; try { p = planPacket(); } catch (e) {} if (!p) return;
-  const iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
+  const iso = isoOf;
   const out = { doc: "compound", acts: [], reqs: reqRows.filter(r => !r.parent).map(r => ({ id: r.id, status: r.status, said: r.said || "" })) };
   const key = JSON.stringify(out); if (key === toTaskiapKey) return; toTaskiapKey = key;
   store.set("taskiap.fromXtrud", { ...out, at: Date.now() }); }, 900); }
@@ -747,7 +747,7 @@ function schedule() { const t = performance.now(); try { scheduleNow(); } finall
 // the dates, the critical path and the float are TaskIAP's, drawn over the model's own: the Gantt, the status bar,
 // "installed by…" and Watch build all show the project's schedule. A move made here goes to TaskIAP, not the code.
 let tkActs = null;
-const tkDay = s => Math.floor(Date.parse(s + "T00:00:00Z") / 864e5), tkIso = d => new Date(d * 864e5).toISOString().slice(0, 10);
+const tkDay = dayOf, tkIso = isoOf;
 const tkProject = () => doc.id === "compound" ? "riverside-tower-site-offices" : null;
 function loadTaskiap() { TS.activities().then(x => { tkActs = x; if (tkProject() && model) { scheduleNow(); } }).catch(() => {}); }
 TS.onChange(loadTaskiap);
@@ -1000,7 +1000,7 @@ async function perfDump({ heavy = true, save: saveIt = true } = {}) {
 // ---- FMC off the page's thread for large plans (fmc-worker.js); small ones are worked out at once, as before
 let fmc = null, fmcNext = 1; const fmcWaiting = new Map();
 function inWorker(kind, input, runs, seed, extra = null) {
-  if (!fmc) { fmc = new Worker("./fmc-worker.js", { type: "module" }); fmc.onmessage = ({ data }) => { const w = fmcWaiting.get(data.id); fmcWaiting.delete(data.id); if (w) data.error ? w.no(new Error(data.error)) : w.ok(data.result); }; }
+  if (!fmc) { fmc = new Worker("../engine/fmc-worker.js", { type: "module" }); fmc.onmessage = ({ data }) => { const w = fmcWaiting.get(data.id); fmcWaiting.delete(data.id); if (w) data.error ? w.no(new Error(data.error)) : w.ok(data.result); }; }
   // a worker that cannot start (or dies) fails what waits on it, so a forecast is never left pending for good
   if (!fmc.onerror) fmc.onerror = e => { e.preventDefault && e.preventDefault(); const why = new Error(e.message || "the forecast's worker stopped"); for (const w of fmcWaiting.values()) w.no(why); fmcWaiting.clear(); fmc = null; };
   const id = fmcNext++; return new Promise((ok, no) => { fmcWaiting.set(id, { ok, no }); try { fmc.postMessage({ id, kind, input, runs, seed, extra }); } catch (e) { fmcWaiting.delete(id); no(e); } });
@@ -3447,7 +3447,7 @@ function bimScreen(M) {
   return out;
 }
 // ---- owners: phase gates checked against the model, an owner for each item, approval limits, actions (accountability.js)
-const todayDay = () => Math.floor(Date.now() / 864e5);
+const todayDay = todayNum;
 function accountNow() {
   const e = hasPrices() ? estimateOf(model) : null, sp = e ? costSpread(e, 1000) : null, log = store.get("pide.planlog." + doc.id, []), ppcHist = store.get("taskiap.ppc." + doc.id, []);
   const els = model.assembly ? elementsNow() : [], untagged = els.filter(x => EQUIPMENT.test(x.ifc) && !x.tag).length;   // the same equipment the BIM checks ask a tag of

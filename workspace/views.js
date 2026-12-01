@@ -8,6 +8,7 @@ import { attentionInView, checksReady } from "./sop-engine.js";
 const c3 = { set: "people", code: "" };   // the experimental 3D chart: which numbers, and the model last made
 import { prefs, savePrefs } from "./core.js";
 import { db, esc, money, short$, dshort, dlong, fmonth, chip, pill, header, tiles, inProject, ctx, rec, titleOf, appById, late, day, today, statusOf, showInModel, backlinks, linksOf, appOf, index, isPortfolio, portfolioOf, projectsIn, setScope } from "./core.js";
+import { MON, ftime } from "../engine/time.js";
 
 const P = () => db.projects.find(p => p.id === ctx.project);   // the project in view, if one is
 const health = h => `<span class="pill ${h === "good" ? "open" : h === "bad" ? "bad" : "warn"}">${h === "good" ? "no known issues" : h === "bad" ? "at risk" : "watch"}</span>`;   // a project's health is a summary: never green
@@ -40,14 +41,13 @@ const noIssues = () => { const n = db.sops.reduce((t, s) => t + Object.values(s.
 // since you last looked: records changed, proposals applied or waiting, and forecast moves since the last visit (this
 // browser); one line that opens to the list, and nothing on a first visit or when nothing changed
 const seenBefore = (() => { const v = prefs.lastSeen || null; prefs.lastSeen = new Date().toISOString(); savePrefs(); return v; })();
-const MONS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const whenOf = s => { const m = /^(\d\d)([A-Z]{3})(\d{4})(?: (\d\d):(\d\d))?/.exec(String(s || "")); if (!m) return 0; return new Date(+m[3], MONS.indexOf(m[2]), +m[1], +(m[4] || 0), +(m[5] || 0)).getTime(); };
+const whenOf = s => { const m = /^(\d\d)([A-Z]{3})(\d{4})(?: (\d\d):(\d\d))?/.exec(String(s || "")); if (!m) return 0; return new Date(+m[3], MON.indexOf(m[2]), +m[1], +(m[4] || 0), +(m[5] || 0)).getTime(); };
 function sinceLooked() {
   if (!seenBefore) return ""; const t0 = Date.parse(seenBefore), now = Date.now(), items = [];
   for (const { app, r } of index.values()) { if (!inProject(r)) continue; const l = (r.log || []).filter(x => { const t = whenOf(x.at); return t > t0 && t <= now; }); if (l.length) items.push(`<li>${chip(r.id)} <small>${esc(l[l.length - 1].what)}</small></li>`); }
   const moves = (db.forecasts || []).flatMap(c => (c.moves || []).filter(m => Date.parse(m.at) > t0).map(m => `<li><a href="#/forecast/${esc(c.id)}">${esc(c.title)}</a> <small>P80 ${m.days80 > 0 ? "+" : ""}${m.days80} working days</small></li>`));
   if (!items.length && !moves.length) return "";
-  const d = new Date(t0), two = n => String(n).padStart(2, "0"), at = `${two(d.getDate())}${MONS[d.getMonth()]}${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
+  const at = ftime(new Date(t0));
   return `<details class="panel sincelooked"><summary><b>Since you last looked</b> (${at}): ${items.length} record${items.length === 1 ? "" : "s"} changed${moves.length ? `, ${moves.length} forecast move${moves.length === 1 ? "" : "s"}` : ""}</summary><ul>${items.slice(0, 30).join("")}${moves.join("")}</ul>${items.length > 30 ? `<p class="small mut">and ${items.length - 30} more</p>` : ""}</details>`;
 }
 // the first visit: what CORE is, where to start, and that there's more when you want it (shown until dismissed)

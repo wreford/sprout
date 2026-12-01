@@ -4,7 +4,7 @@
 // Applying is one change at a time, on purpose: GIGA's warning is that people sign machine text without reading it.
 import { esc, fdate, toast } from "./core.js";
 import * as AI from "./ai.js";
-import * as T from "./trust.js";
+import * as T from "../engine/trust.js";
 
 const FEATURES = { core: "Ask Claude", control: "Control centre", sops: "Procedures" };
 const when = iso => { const d = new Date(iso); return isNaN(d) ? "" : `${fdate(d.toISOString().slice(0, 10))} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };

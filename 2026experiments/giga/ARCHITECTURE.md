@@ -5,15 +5,15 @@ in the source viewer (/source/), which draws this same picture.
 
 ## The rings
 
-1. **CORE engine** (`engine/`, moving there from `workspace/`): the records and the only way to keep them. Everything an
+1. **CORE engine** (`engine/`): the records and the only way to keep them. Everything an
    app needs to be correct, and nothing it needs to look right.
    - **The store**: SQLite, in the browser's private file system (OPFS), the source of truth for every record, with a
      log of every write (`changes`) for sync, audit and undo. `engine/store.js`, `engine/store-worker.js`. Decision 41.
-   - **The event loop**: something happened, who listens, why-chains, a depth limit, loop detection. (`workspace/loop.js`)
-   - **TRACE and permissions**: who did what, signed and chained; who may. (`workspace/trust.js`)
-   - **Time and the schedule's maths**: dates, working days, the critical path. One of each. (to come: today Xtrůd and
-     the planning room each keep their own)
-   - **FMC**: the Monte Carlo engine and its workers. (`workspace/fmc.js`, `fmc-pool.js`; the worker is still in `parametricIDE/`)
+   - **The event loop**: something happened, who listens, why-chains, a depth limit, loop detection. (`engine/loop.js`)
+   - **TRACE and permissions**: who did what, signed and chained; who may. (`engine/trust.js`)
+   - **Time and the schedule's maths**: dates and working days (`engine/time.js`, the only copy); the critical path
+     (to come: Xtrůd and the planning room each still keep their own)
+   - **FMC**: the Monte Carlo engine and its workers. (`engine/fmc.js`, `fmc-pool.js`, `fmc-worker.js`; the worker still runs Xtrůd's own forecast too)
 2. **The engine's outer ring**: what runs on the records by itself, always proposing, never applying.
    - **Procedures (SOPs)**: written in Sprout, run by the procedures engine, approved by revision. (`sop-engine.js`, `sop-run.js`)
    - **The forecast service**: continuous FMC after every change. (`forecast.js`, `whatif.js`)
@@ -40,10 +40,10 @@ in the source viewer (/source/), which draws this same picture.
 | Piece | Now | Target |
 |---|---|---|
 | Records kept | SQLite (OPFS) via `engine/store.js`; localStorage only where OPFS isn't available | done |
-| Event loop, TRACE | `workspace/` | `engine/` |
-| Dates and working days | four copies (`parametricIDE/dates.js`, `schedule.js`, `plan-core.js`, `workspace/fmc.js`) | one, in `engine/` |
+| Event loop, TRACE | `engine/loop.js`, `engine/trust.js` | done |
+| Dates and working days | `engine/time.js`; the two date modules and about 25 one-line copies are gone | done |
 | Critical path | three (`parametricIDE/schedule.js`, `plan-core.js`, `workspace/fmc.js`) | one, in `engine/` |
-| Monte Carlo | three (`fmc.js`, Xtrůd's `forecast`, the room's `chances`) | `fmc.js`, in `engine/` |
+| Monte Carlo | three (`engine/fmc.js`, Xtrůd's `forecast`, the room's `chances`) | `engine/fmc.js` |
 | Save log | two (CORE's TRACE, Xtrůd's `trace.js`) | TRACE over the store's change log |
 | Planning room | `parametricIDE/` | an app over the engine |
 | PULSE's link to CORE | an outbox in localStorage | the store's change log (sync later) |

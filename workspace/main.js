@@ -15,7 +15,7 @@ import { atlasApp } from "./atlas.js";
 import { timeApp } from "./time.js";
 import { changesApp } from "./changes.js";
 import { waiting as aiWaiting, onChange as onAiChange } from "./ai.js";
-import { emit } from "./loop.js";
+import { emit } from "../engine/loop.js";
 import { mountHome, attentionCount, onChecks } from "./sop-engine.js";
 import { forecastApp, fill as fmcFill, mountReceipts, fillWhatIfs } from "./fmc-view.js";
 import { holdsKnown } from "./schedule.js";

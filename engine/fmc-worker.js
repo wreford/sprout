@@ -1,11 +1,11 @@
 // FMC (the full Monte Carlo) off the page's own thread: the forecast of the finish and the spread of the cost, worked
 // out here so a large plan never stalls the page. The same functions the page uses for small plans; only where they
 // run differs.
-import { forecast } from "./schedule.js";
-import { costSpread } from "./estimate.js";
-import { runRange, priceGates } from "../workspace/fmc.js";
+import { forecast } from "../parametricIDE/schedule.js";
+import { costSpread } from "../parametricIDE/estimate.js";
+import { runRange, priceGates } from "./fmc.js";
 
-// batch: CORE's continuous FMC (workspace/fmc.js): a range of runs of a compiled network. The network comes once per
+// batch: CORE's continuous FMC (fmc.js): a range of runs of a compiled network. The network comes once per
 // job (key); later batches of the same job send only the range.
 let net = null;
 const JOBS = { forecast: ({ input, runs, seed, extra }) => forecast(input, runs, seed, extra), spread: ({ input, runs, seed }) => costSpread(input, runs, seed),

@@ -8,8 +8,8 @@
 //   an API hook never sends on its own: it goes into Changes waiting, proposed by the procedure, for a person to send.
 import { db, esc, fdate, persist, reindex, index, appById, appOf, inProject } from "./core.js";
 import { TODAY, sops as SHIPPED } from "./data.js";
-import { on, emit, guard, describe, stops } from "./loop.js";
-import * as T from "./trust.js";
+import { on, emit, guard, describe, stops } from "../engine/loop.js";
+import * as T from "../engine/trust.js";
 import * as AI from "./ai.js";
 import * as FC from "./forecast.js";
 import { runStep, docOf, only, runChecks } from "./sop-run.js";
