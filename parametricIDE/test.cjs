@@ -310,7 +310,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
   // ------------------------------------------------------------------ every example
   console.log("examples");
-  for (const id of ["compound", "warehouse", "gallery", "workbench", "tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "hinge", "bracket", "pulley", "piston", "blank"]) {
+  for (const id of ["compound", "warehouse", "gallery", "workbench", "tysbyke", "house", "fourplex", "rack", "arm", "turbine", "gearbox", "worker", "hinge", "bracket", "pulley", "piston", "blank"]) {
     await page.evaluate(id => { localStorage.clear(); PIDE.openDoc(id); }, id);
     await page.waitForTimeout(500);
     const s = await state();
@@ -1557,6 +1557,45 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   ok(reqs.after.toilets === "met" && reqs.after.need === 8 && reqs.after.rise === "met" && reqs.after.steps === 24 && reqs.after.washrooms && reqs.lift.join() === "not met," + reqs.lift[1] && reqs.lift[1] < 3000 && reqs.rest === "met" && reqs.panel === 4 && reqs.screen.bars >= 6 && reqs.screen.tree === 27,
     `and they move with the design: 120 workers need 8 toilets (met, and no washroom added), a 180 mm design rise makes ${reqs.after.steps} steps (met); the lift brings the boom ${reqs.lift[1]} mm from the line at 9 s (not met), clear again at rest; the panel shows ${reqs.panel} in red, the screen ${reqs.screen.tree} in the tree`);
 
+  // the person Walk shows from behind is the worker model: full size in the site offices, scaled down in a small
+  // model, its legs and arms swinging at the hips and shoulders, and a figure of blocks if the worker won't build
+  const figureOf = () => page.evaluate(async () => {
+    const THREE = await import("three"), f = PIDE.view.walk.figure; f.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(f);
+    return { worker: !!f.userData.worker, visible: f.visible, high: b.max.y - b.min.y, scale: PIDE.view.walk.scale, meshes: f.children.length };
+  });
+  await page.evaluate(() => { PIDE.startWalk(); PIDE.walkView(true); });
+  const standing = await figureOf();
+  await page.evaluate(() => { const w = PIDE.view.walk; w.keys.add("w"); w.start0 = w.feet.clone(); });
+  await page.waitForFunction(() => PIDE.view.walk.feet.distanceTo(PIDE.view.walk.start0) > 600, null, { timeout: 30000 }); await shot("walk-worker-walking");
+  const stride = await page.evaluate(() => {
+    const w = PIDE.view.walk, f = w.figure.userData, swings = [];
+    for (let i = 0; i < 12; i++) { w.step(w.last + 40); swings.push([f.legs[0].rotation.x, f.legs[1].rotation.x, f.arms[0].rotation.x]); }
+    w.keys.clear(); w.wantJump = true; w.step(w.last + 40); w.step(w.last + 40); const jump = f.arms.map(a => a.rotation.x);
+    return { range: Math.max(...swings.map(s => s[0])) - Math.min(...swings.map(s => s[0])), opposite: swings.every(s => Math.abs(s[0] + s[1]) < 1e-9 && Math.abs(s[0] + s[2]) < 1e-9), jump };
+  });
+  await page.waitForFunction(() => PIDE.view.walk.onGround, null, { timeout: 30000 }); await shot("walk-worker-behind");
+  await page.evaluate(async () => { PIDE.stopWalk(); PIDE.openDoc("bracket"); for (let i = 0; i < 100 && !(PIDE.model && PIDE.model.parts.length === 1 && /bracket/i.test(PIDE.model.parts[0].name)); i++) await new Promise(r => setTimeout(r, 100)); PIDE.startWalk(); PIDE.walkView(true); });
+  const tiny = await figureOf();
+  const fallback = await page.evaluate(async () => {
+    PIDE.stopWalk(); const W = await import("./walk.js"), kept = W.person.made; W.person.model = "no-such-model"; W.person.made = undefined;
+    PIDE.startWalk(); PIDE.walkView(true); const f = PIDE.view.walk.figure, out = { worker: !!f.userData.worker, legs: f.userData.legs.length, arms: f.userData.arms.length, visible: f.visible };
+    PIDE.stopWalk(); W.person.model = "worker"; W.person.made = kept; return out;
+  });
+  const model = await page.evaluate(async () => {
+    PIDE.openDoc("worker"); for (let i = 0; i < 100 && !(PIDE.model && PIDE.model.assembly && PIDE.model.assembly.name === "Construction Worker"); i++) await new Promise(r => setTimeout(r, 100));
+    const m = PIDE.model, out = { parts: m.parts.map(p => p.name), hinges: m.assembly.mates.filter(x => x.kind === "Hinge").map(x => x.code), comps: m.assembly.comps.length, height: m.values.height, warnings: m.warnings.length };
+    PIDE.openDoc("compound"); for (let i = 0; i < 200 && !(PIDE.model && PIDE.model.assembly && PIDE.model.assembly.name !== "Construction Worker" && PIDE.requirements.length); i++) await new Promise(r => setTimeout(r, 100));
+    return out;
+  });
+  const wears = ["Hard Hat", "High-Visibility Vest", "Reflective Stripes", "Safety Glasses", "Work Shirt", "Work Pants", "Head", "Left Leg", "Right Leg", "Left Arm", "Right Arm", "Left Boot", "Right Boot"];
+  ok(wears.every(n => model.parts.includes(n)) && model.hinges.join() === "left-hip,right-hip,left-shoulder,right-shoulder" && model.comps === 15 && model.height === 1750 && !model.warnings,
+    `the worker model builds: ${model.parts.length} parts (${model.parts.slice(0, 7).join(", ")}, and the legs, boots, arms and gloves), a hinge at each hip and shoulder, ${model.height} mm tall`);
+  ok(standing.worker && standing.visible && standing.scale === 1 && standing.high > 1750 && standing.high < 1850 && stride.range > 0.8 && stride.opposite && stride.jump.every(a => a < -2),
+    `walking the site offices from behind shows the worker, ${Math.round(standing.high)} mm tall to the top of the hard hat; its legs swing through ${stride.range.toFixed(2)} rad as it walks, each against the other and the arm on its side, and its arms go up when it jumps`);
+  ok(tiny.worker && tiny.scale < 0.2 && Math.abs(tiny.high / tiny.scale - standing.high) < 5,
+    `in the small bracket the worker is scaled with the person, ${tiny.high.toFixed(1)} mm tall at ${tiny.scale.toFixed(3)} of full size`);
+  ok(!fallback.worker && fallback.legs === 2 && fallback.arms === 2 && fallback.visible, "a worker that won't build leaves a figure of blocks, with legs and arms to swing");
+
   // right-click everywhere: Xtrůd's own menu in place of the browser's: a chart saves as a picture, a table copies for a
   // spreadsheet, text in a panel copies, and the code has paste; buttons get nothing
   const rc = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {};
@@ -1645,7 +1684,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const FC0 = await import("../workspace/forecast.js"); await FC0.idle(60000);
     localStorage.setItem("taskiap.store.clear", "1");
     const ids = [...document.querySelectorAll('#nav a[href^="#/"]')].map(a => a.getAttribute("href").slice(2));
-    for (const id of ids) { location.hash = "#/" + id; await sl(120); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
+    for (const id of ids) { location.hash = "#/" + id; await sl(120); for (let i = 0; i < 40 && document.querySelector("main").innerText.length < 200; i++) await sl(100); out.apps++; if (/Demonstration only/.test(document.querySelector("main").innerText)) out.noted++; if (document.querySelector("main").innerText.length < 200) out.empty.push(id); }
     location.hash = "#/home"; await sl(150); out.attention = [...document.querySelectorAll(".panel:not(.plan) .att li")].map(l => l.querySelector(".chip b").textContent).slice(0, 4).join();
     location.hash = "#/rfi/rfi-002"; await sl(200); const d = document.querySelector("#drawer").innerText; out.links = /requirement-201/.test(d) && /design-package-structural-01/.test(d) && /Linked from/.test(d);
     location.hash = "#/actions"; await sl(150); document.querySelector('[data-act="new"]').click(); await sl(100); const f = document.querySelector(".modal form"); f.title.value = "Check the gate latch after the wind"; f.owner.value = "Marc Tremblay"; f.due.value = "2027-04-22"; f.requestSubmit(); await sl(200);
@@ -1670,13 +1709,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       parts: (code.match(/^  p-\d+ : add/gm) || []).length, cut: Math.round(e.cut), fill: Math.round(e.fill), up: w.Qa > w.Qb, V: Math.round(w.V), rule: w.rule[0], pill }; });
   ok(/#\/library/.test(exp.group) && /#\/quantities/.test(exp.group) && /#\/water/.test(exp.group) && /#\/charts3d/.test(exp.group) && exp.depth === 4 && exp.moved === 2000 && !exp.cycle && exp.parts === 83 && exp.cut > 0 && exp.fill > 0 && exp.up && exp.V > 0 && exp.rule === "warn" && exp.pill,
     `experimental tools: the library's campus is ${exp.depth} levels and ${exp.pieces} pieces, and $1,000 on the stair tower moves it $${exp.moved} (a stair in each compound); an office unit can't take what holds it; the compound builds as ${exp.parts} parts; civil: ${exp.cut} m³ cut, ${exp.fill} m³ fill, ${exp.V} m³ of storage, dewatering flagged for the EASR`);
-  // the lab: forty experiments, each opening without an error and drawing something; the pad layout reads its sizes
+  // the lab: fifty experiments, each opening without an error and drawing something; the pad layout reads its sizes
   // from the component library, and the working-days count skips Ontario's Good Friday
-  const lab20 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), L = await import("../workspace/lab.js"), bad = [];
-    for (const x of L.EXPERIMENTS) { location.hash = "#/lab/" + x.id; await sl(250); const b = document.querySelector(".labbody"); if (!b || /broke/.test(b.innerText) || (!b.querySelector("canvas,svg,.labout b,.labbig") && b.innerText.length < 40)) bad.push(x.id); }
+  const lab20 = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), L = await import("../workspace/lab.js"), bad = [], said = {};
+    for (const x of L.EXPERIMENTS) { location.hash = "#/lab/" + x.id; await sl(250); for (let i = 0; i < 80 && /^…$/.test((document.querySelector(".labbody .labbig b") || {}).textContent || ""); i++) await sl(100); const b = document.querySelector(".labbody"); if (b) said[x.id] = b.innerText; if (!b || /broke/.test(b.innerText) || (!b.querySelector("canvas,svg,.labout b,.labbig") && b.innerText.length < 40)) bad.push(x.id); }
     const gf = L.holidays(2027).find(h => h[0] === "Good Friday"); location.hash = "#/home"; await sl(100);
-    return { n: L.EXPERIMENTS.length, bad, gf: new Date(gf[1] * 864e5).toISOString().slice(0, 10), tiers: [...new Set(L.EXPERIMENTS.map(x => x.tier))].join() }; });
-  ok(lab20.n === 40 && !lab20.bad.length && lab20.gf === "2027-03-26" && lab20.tiers === "Plain,Useful,Odd,Beautiful", `the lab: ${lab20.n} experiments (${lab20.tiers}), each draws without breaking ${JSON.stringify(lab20.bad)}; Good Friday 2027 is ${lab20.gf}`);
+    return { n: L.EXPERIMENTS.length, bad, gf: new Date(gf[1] * 864e5).toISOString().slice(0, 10), tiers: [...new Set(L.EXPERIMENTS.map(x => x.tier))].join(), fts: /FTS5/.test(said.lessons), short: /^2 short/m.test(said.toilets), early: /^3 rentals go back/m.test(said.rentals) }; });
+  ok(lab20.n === 50 && !lab20.bad.length && lab20.gf === "2027-03-26" && lab20.tiers === "Plain,Useful,Odd,Beautiful" && lab20.fts && lab20.short && lab20.early,
+    `the lab: ${lab20.n} experiments (${lab20.tiers}), each draws without breaking ${JSON.stringify(lab20.bad)}; Good Friday 2027 is ${lab20.gf}; the last ten read SQLite's full-text search (${lab20.fts}), the model's toilets against the crew (2 short: ${lab20.short}) and the fleet against the schedule (3 back early: ${lab20.early})`);
   // procedures as living documents: each SOP has its full text; a revision issued from an edit keeps the old one,
   // shows what changed, and asks everyone to read it again
   const sopt = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.setItem("taskiap.store.clear", "1");
@@ -1836,15 +1876,37 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // SQL reads CORE's own store (no copy): the first example answers, a write is refused, and a result with ids and new
   // values becomes proposals in Changes waiting, nothing changed until a person applies them
   const sqlT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; location.hash = "#/sql";
-    for (let i = 0; i < 100 && !document.querySelector(".sq-schema"); i++) await sl(100);
+    for (let i = 0; i < 300 && !document.querySelector("[data-ex]"); i++) await sl(100);   // (behind any writes still being kept)
     document.querySelector("[data-ex]").click(); await sl(600); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
     const ta = document.querySelector(".sq-editor textarea"), run = async s => { const o = document.querySelector(".sq-out"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !o.innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
     await run("DELETE FROM main.records"); out.refused = /only reads/.test((document.querySelector(".sq-err") || {}).textContent || "");
     await run("SELECT id, 'Done' AS status FROM actions WHERE status = 'Open' LIMIT 2"); document.querySelector('[data-sq="propose"]').click(); await sl(200);
     const AI = await import("./ai.js"), c = await import("./core.js"); out.waiting = AI.waiting("sql").length; out.still = c.db.actions.filter(a => a.status === "Done").length;
     await run("SELECT COUNT(*) FROM main.changes"); out.log = +document.querySelector(".sq-table td").textContent;
+    out.index = /main\.search/.test(document.querySelector(".sq-schema").textContent); await run("SELECT id FROM search WHERE search MATCH 'tiebacks' ORDER BY rank"); out.match = document.querySelectorAll(".sq-table tbody tr").length;
     for (const k of AI.waiting("sql")) k.state = "dropped"; location.hash = "#/home"; await sl(100); return out; });
-  ok(/^8 rows/.test(sqlT.first) && sqlT.refused && sqlT.waiting === 2 && sqlT.log > 0, `SQL reads CORE's store: the first example gives ${sqlT.first}; a write is refused; two rows of new values became ${sqlT.waiting} proposals, waiting; the change log holds ${sqlT.log} writes`);
+  ok(/^8 rows/.test(sqlT.first) && sqlT.refused && sqlT.waiting === 2 && sqlT.log > 0 && sqlT.index && sqlT.match > 1, `SQL reads CORE's store: the first example gives ${sqlT.first}; a write is refused; two rows of new values became ${sqlT.waiting} proposals, waiting; the change log holds ${sqlT.log} writes; the search index is listed and MATCH finds ${sqlT.match} records`);
+  // full-text search (FTS5 in the store): other forms of a word and accents match, a phrase, NOT, the project in view; an
+  // edited record is found by its new words and not its old, a deleted one is gone; nothing typed makes an error; and
+  // the search box shows the words found, marked, with the record's own text escaped
+  const ftsT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), S = await import("../engine/store.js"), c = await import("./core.js"), out = {};
+    const ids = async (q, o) => (await S.search(q, o)).map(h => h.id);
+    out.stem = (await ids("cranes")).includes("permit-04") && (await ids("tieback")).includes("rfi-007"); out.accent = (await ids("xtrud")).includes("design-package-standard-compound");
+    out.phrase = (await ids('"east neighbour"')).includes("rfi-007") && !(await ids('"neighbour east"')).includes("rfi-007");
+    out.not = (await ids("crane")).includes("permit-04") && !(await ids("crane NOT swing")).includes("permit-04") && (await ids("crane OR tiebacks")).includes("rfi-007");
+    const inView = [...c.db.projects, ...c.db.portfolios].map(p => p.id).filter(p => c.inProject({ project: p })), all = await ids("crane"), mine = await ids("crane", { project: inView });
+    out.project = mine.length > 0 && mine.length < all.length && mine.every(id => c.inProject(c.rec(id).r));
+    c.db.actions.unshift({ id: "action-fts-1", title: "Inspect the quokka enclosure", owner: "Marc Tremblay", status: "Open" }); c.persist(); c.reindex();
+    out.added = (await ids("quokka")).includes("action-fts-1");
+    c.update("action-fts-1", "title", "Inspect the <i>zeppelin</i> mast", "Renamed"); out.edited = (await ids("zeppelin")).includes("action-fts-1") && !(await ids("quokka")).includes("action-fts-1");
+    document.querySelector("#search").click(); await sl(50); const q = document.querySelector(".pal input"); q.value = "zeppelin"; q.dispatchEvent(new Event("input"));
+    for (let i = 0; i < 60 && !document.querySelector(".pal .snip mark"); i++) await sl(50);
+    out.marked = ((document.querySelector(".pal .snip mark") || {}).textContent || "") + " " + document.querySelectorAll(".pal .snip i").length; document.querySelector(".modal").remove();
+    c.db.actions.splice(c.db.actions.findIndex(a => a.id === "action-fts-1"), 1); c.persist(); c.reindex(); out.deleted = !(await ids("zeppelin")).includes("action-fts-1");
+    out.bad = []; for (const b of ["NOT", "OR OR", '"', "((", "*", "a AND", 'x" NEAR(', "^", "-", "id:", "crane NOT", "'; drop table records; --"]) try { if (!Array.isArray(await S.search(b))) out.bad.push(b); } catch (e) { out.bad.push(b + ": " + e.message); }
+    out.notAsWord = (await ids("NOT")).length > 0; return out; });
+  ok(ftsT.stem && ftsT.accent && ftsT.phrase && ftsT.not && ftsT.project && ftsT.added && ftsT.edited && ftsT.marked === "zeppelin 0" && ftsT.deleted && !ftsT.bad.length && ftsT.notAsWord,
+    `full-text search: cranes finds crane and xtrud finds Xtrůd; a phrase and NOT work; the project in view limits it; an edited record is found by its new words, not its old, and a deleted one is gone; the search box marks ${ftsT.marked.split(" ")[0]} and escapes the rest; nothing typed errors ${JSON.stringify(ftsT)}`);
   // SQL's writes become proposals: an UPDATE shows each record before and after and changes nothing until one is
   // applied; an INSERT proposes a new record; a DELETE is proposed, applied and undone; a write to the store itself is
   // refused. A .sqlite file (here CORE's own, exported) opens beside CORE read-only, joins with actions, and closes
