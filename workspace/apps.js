@@ -11,7 +11,7 @@ const short$ = v => v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? "$"
 // a status's tone: good (done), open (in hand), warn (waiting or at risk), bad (failing or late), muted (not started)
 const T = o => Object.fromEntries(Object.entries(o).flatMap(([tone, list]) => list.split("|").map(s => [s, tone])));
 
-export const GROUPS = ["Overview", "Model", "Shared by the portfolio", "Scope and plan", "Design and engineering", "Delivery", "Commercial", "Safety and quality", "Knowledge", "Relationships"];
+export const GROUPS = ["Overview", "Model", "Shared by the portfolio", "Scope and plan", "Design and engineering", "Delivery", "Commercial", "Safety and quality", "Knowledge", "Relationships", "Experimental"];
 const P = { k: "project", label: "Project", type: "project" }, OWNER = k => ({ k, label: k === "owner" ? "Owner" : "By", type: "person" });
 
 export const APPS = [
@@ -129,5 +129,14 @@ export const APPS = [
     fields: [{ k: "summary", label: "Summary", type: "long" }, { k: "on", label: "On", type: "date" }, { k: "org", label: "Organization", type: "ref" }, { k: "contact", label: "Contact", type: "ref" }, { k: "kind", label: "Kind", type: "select", options: ["Call", "Meeting", "Email", "Site visit"] }, OWNER("by"), { k: "links", label: "Linked", type: "links" }],
     columns: ["summary", "org", "kind", "on"], title: r => r.summary },
 ];
+// experimental tools: working, linked to the rest, and still being tried out
+APPS.push(
+  { id: "library", name: "Component library", group: "Experimental", icon: "⬡", special: true, data: "library", blurb: "Components, and assemblies made of components and of other assemblies, as deep as the work goes: a door and cribbing make an office unit, office units and a stair make an office stack, the stack, the washroom block and the perimeter make the standard compound, two compounds make a campus. Cost, labour and the bill of materials roll up through every level, and any assembly builds in Xtrůd.",
+    fields: [{ k: "title", label: "Name", type: "text" }, { k: "kind", label: "Kind", type: "select", options: ["Component", "Assembly"] }, { k: "category", label: "Category", type: "text" }, { k: "cost", label: "Cost for one job", type: "money" }, { k: "hours", label: "Labour hours", type: "num" }, { k: "basis", label: "Basis", type: "long" }, { k: "notes", label: "Notes", type: "long" }], columns: ["title", "kind", "category", "cost"] },
+  { id: "quantities", name: "Civil: quantities", group: "Experimental", icon: "◢", special: true, blurb: "The earthworks from a grid of survey levels and the finished pad: cut, fill, what comes in or goes out, the trucks, the topsoil, the granular and the trenches for services, priced." },
+  { id: "water", name: "Civil: water", group: "Experimental", icon: "≈", special: true, blurb: "Water management: the storm runoff before and after the work, the storage that holds the difference back, the orifice and the pipe, the dewatering a dig needs and what Ontario asks of it, and the sediment control." },
+  { id: "tools", name: "Field calculators", group: "Experimental", icon: "⊕", special: true, blurb: "Everyday site sums with their rules beside them: a crane lift against its chart, a concrete pour in trucks and hours, and the toilets a crew needs." },
+  { id: "charts3d", name: "3D charts", group: "Experimental", icon: "▟", special: true, blurb: "Numbers in view built as a model in Xtrůd, one part for each bar, and rendered as a picture. The table under it is the exact data." },
+);
 export const appById = Object.fromEntries(APPS.map(a => [a.id, a]));
 export { day, today };

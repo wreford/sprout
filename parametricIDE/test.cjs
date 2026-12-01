@@ -1644,6 +1644,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("pide.focus"); return out; });
   ok(ws.apps >= 25 && ws.noted === ws.apps && !ws.empty.length && /requirement-101/.test(ws.attention) && ws.links && ws.kept && /Tiebacks under the neighbour/.test(ws.found) && ws.focus && ws.focus[0] === "Stair and Landing<1>",
     `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; rfi-002 links to requirement-201 and is linked from design-package-structural-01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
+  // experimental tools, labelled as such: the component library rolls cost, labour and pieces up through assemblies of
+  // assemblies (a stair tower's price moves the campus four levels up, and nothing can hold itself); civil quantities
+  // and water give cut, fill, peak flows, storage and what Ontario asks of the dewatering
+  const exp = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.civil.v1");
+    const group = [...document.querySelectorAll("#nav .ng")].find(g => /Experimental/.test(g.querySelector("h4") ? g.querySelector("h4").textContent : ""));
+    const L = await import("../workspace/library.js"), W = await import("../workspace/core.js"), C = await import("../workspace/civil.js");
+    const camp = L.roll("assembly-two-tower-campus"), stair = W.db.library.find(x => x.id === "component-stair-tower"); stair.cost += 1000; const after = L.roll("assembly-two-tower-campus").cost; stair.cost -= 1000;
+    location.hash = "#/library"; await sl(200); document.querySelector('.libnav [data-pick="assembly-office-unit"]').click(); await sl(100);
+    const offered = [...document.querySelectorAll(".ladd select option")].map(o => o.value);
+    const code = L.sprout("assembly-standard-compound"), e = C.earthworks(), w = C.water();
+    location.hash = "#/water"; await sl(200); const pill = !!document.querySelector("h1 .pill.warn");
+    return { group: group ? [...group.querySelectorAll("a")].map(a => a.getAttribute("href")).join() : "", depth: camp.depth, pieces: camp.pieces, moved: after - camp.cost, cycle: offered.includes("assembly-office-stack") || offered.includes("assembly-office-unit"),
+      parts: (code.match(/^  p-\d+ : add/gm) || []).length, cut: Math.round(e.cut), fill: Math.round(e.fill), up: w.Qa > w.Qb, V: Math.round(w.V), rule: w.rule[0], pill }; });
+  ok(/#\/library/.test(exp.group) && /#\/quantities/.test(exp.group) && /#\/water/.test(exp.group) && /#\/charts3d/.test(exp.group) && exp.depth === 4 && exp.moved === 2000 && !exp.cycle && exp.parts === 83 && exp.cut > 0 && exp.fill > 0 && exp.up && exp.V > 0 && exp.rule === "warn" && exp.pill,
+    `experimental tools: the library's campus is ${exp.depth} levels and ${exp.pieces} pieces, and $1,000 on the stair tower moves it $${exp.moved} (a stair in each compound); an office unit can't take what holds it; the compound builds as ${exp.parts} parts; civil: ${exp.cut} m³ cut, ${exp.fill} m³ fill, ${exp.V} m³ of storage, dewatering flagged for the EASR`);
   // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
   // record deleted and brought back, and a portfolio's project seen by the portfolio and not by another project
   const wsEd = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, D = () => document.querySelector("#drawer");
@@ -1660,7 +1675,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `and in place: rfi-004's status changed from its record and its row followed; a link to risk-13 added (and seen from risk-13) then taken off; a line added to the minutes; a meeting deleted and undone ${JSON.stringify(wsEd)}`);
   // experimental: a 3D chart made in Xtrůd from the workspace's numbers: the code builds, a picture comes back, the
   // exact numbers sit under it, and the hidden Xtrůd leaves the model you last had open as your last one
-  await page.evaluate(() => { localStorage.setItem("pide.lastDoc", JSON.stringify("compound")); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); location.hash = "#/metrics"; }); await page.reload(); await page.waitForSelector('[data-c3="make"]');
+  await page.evaluate(() => { localStorage.setItem("pide.lastDoc", JSON.stringify("compound")); localStorage.setItem("taskiap.workspace.project", "riverside-tower-site-offices"); location.hash = "#/charts3d"; }); await page.reload(); await page.waitForSelector('[data-c3="make"]');
   await page.selectOption('[data-c3="set"]', "reqs"); await page.click('[data-c3="make"]'); await page.waitForSelector(".c3fig img", { timeout: 90000 });
   const c3 = await page.evaluate(async () => { const img = document.querySelector(".c3fig img"); await img.decode(); const C = await import("../workspace/chart3d.js"), t = C.DATASETS.reqs.make(), code = C.sprout(t);
     return { w: img.naturalWidth, h: img.naturalHeight, cells: [...document.querySelectorAll(".c3 table.reg tbody td.n")].map(td => td.textContent).join(), want: t.rows.flatMap(r => r.values).join(), bars: (code.match(/^bar-\d+-\d+ : part/gm) || []).length, last: JSON.parse(localStorage.getItem("pide.lastDoc")) }; });

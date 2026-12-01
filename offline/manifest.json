@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T00:25:45.855Z",
- "bundleHash": "07a85cc6a9eeeae8",
+ "built": "2026-12-01T00:44:00.749Z",
+ "bundleHash": "835ac7aca43fc329",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -44,6 +44,7 @@
   "parametricIDE/walk.js",
   "parametricIDE/zip.js",
   "workspace/data.js",
+  "workspace/library-data.js",
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
@@ -188,7 +189,7 @@
   },
   {
    "path": "index.html",
-   "size": 11706
+   "size": 12218
   },
   {
    "path": "journal-search.js",
@@ -996,7 +997,7 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 31997
+   "size": 34164
   },
   {
    "path": "workspace/budget.js",
@@ -1011,20 +1012,32 @@
    "size": 7534
   },
   {
+   "path": "workspace/civil.js",
+   "size": 20210
+  },
+  {
    "path": "workspace/core.js",
-   "size": 53630
+   "size": 53715
   },
   {
    "path": "workspace/data.js",
-   "size": 134531
+   "size": 134577
   },
   {
    "path": "workspace/index.html",
    "size": 2158
   },
   {
+   "path": "workspace/library-data.js",
+   "size": 9413
+  },
+  {
+   "path": "workspace/library.js",
+   "size": 16426
+  },
+  {
    "path": "workspace/main.js",
-   "size": 14406
+   "size": 14799
   },
   {
    "path": "workspace/planroom.js",
@@ -1047,12 +1060,16 @@
    "size": 37264
   },
   {
+   "path": "workspace/tools.js",
+   "size": 4675
+  },
+  {
    "path": "workspace/views.js",
-   "size": 36989
+   "size": 37075
   },
   {
    "path": "workspace/ws.css",
-   "size": 43902
+   "size": 48825
   }
  ],
  "offline": [

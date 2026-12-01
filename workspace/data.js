@@ -696,3 +696,5 @@ export const headcount = { "riverside-tower": [12, 28, 44, 61, 75, 90, 118, 140,
   "riverside-tower-site-offices": [9, 1, 1, 1, 1, 1, 1, 1, 1, 2], "northshore-office-campus": [2, 3, 16, 22, 3, 2, 2, 2, 2, 2], "lakeview-site-office": [1, 1, 1, 1, 0, 0, 0, 0, 0, 0], "lakeview-expansion-site-office": [0, 0, 0, 0, 1, 1, 1, 1, 0, 0], "sunfield-site-trailer": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0] };
 export const headcountMonths = ["2027-04", "2027-06", "2027-08", "2027-10", "2027-12", "2028-02", "2028-04", "2028-06", "2028-08", "2028-10"];
 export { L };
+
+export { library } from "./library-data.js";

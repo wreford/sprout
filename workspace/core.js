@@ -119,7 +119,7 @@ export function setView(appId, v) { (filters[appId] = filters[appId] || {}).view
 // ---------------------------------------------------------------- the register screen
 const filters = {};   // per app: { q, status, owner, kpi }
 export function header(app, extra = "") {
-  return `<header class="apphead"><div><h1>${esc(app.name)}</h1><p class="blurb">${esc(app.blurb || "")}</p></div>${extra}</header>
+  return `<header class="apphead"><div><h1>${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")}</p></div>${extra}</header>
     <p class="demo" role="note"><b>Demonstration only.</b><span class="long"> Not production software: built to show how project information connects. All data is fictional.</span><span class="short"> Not production software; fictional data.</span></p>`;
 }
 export function tiles(list) {
