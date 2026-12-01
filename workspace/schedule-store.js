@@ -10,14 +10,15 @@ const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || "
 export async function activities() {
   const saved = read(KEY, null), acts = (saved && saved.v === V && saved.db && saved.db.activities) || await base();
   const out = acts.map(a => ({ ...a })), byId = new Map(out.map(a => [a.id, a]));
-  for (const e of read(QUEUE, [])) { const a = byId.get(e.id); if (a) Object.assign(a, e.set); }
+  const q = read(QUEUE, []); for (const e of Array.isArray(q) ? q : []) { const a = e && byId.get(e.id); if (!a || !e.set || typeof e.set !== "object") continue;
+    for (const k of ["start", "finish", "after", "with", "pct"]) if (Object.hasOwn(e.set, k)) a[k] = e.set[k]; }
   return out;
 }
 // a change from Xtrůd or the room: { id, set: { start, finish, after, … }, said, from }
 export function change(id, set, said, from) {
-  const q = read(QUEUE, []); q.push({ id, set, said, from, at: Date.now() }); try { localStorage.setItem(QUEUE, JSON.stringify(q.slice(-500))); } catch (e) {}
+  const q = queued(); q.push({ id, set, said, from, at: Date.now() }); try { localStorage.setItem(QUEUE, JSON.stringify(q.slice(-500))); } catch (e) {}
 }
-export const queued = () => read(QUEUE, []);
+export const queued = () => { const q = read(QUEUE, []); return Array.isArray(q) ? q : []; };
 export const clearQueue = () => { try { localStorage.removeItem(QUEUE); } catch (e) {} };
 export const KEYS = { saved: KEY, queue: QUEUE };
 // working days (Monday to Friday) from one ISO date to another, both counted

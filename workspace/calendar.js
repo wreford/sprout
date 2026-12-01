@@ -2,7 +2,7 @@
 // milestones, activities starting and finishing, permits expiring, assumptions to verify, materials needed. A chip opens
 // its record; drag one to another day and its date moves (and the record says so in its history). On a phone the month
 // becomes a list of days. The same calendar sits behind each list's Calendar view, showing only that list.
-import { db, esc, ctx, inProject, rec, titleOf, update, statusOf, viewIds, dshort, fdate, fmonth } from "./core.js";
+import { db, esc, ctx, inProject, rec, titleOf, update, updateMany, statusOf, viewIds, dshort, fdate, fmonth } from "./core.js";
 import { appById, late, day, today } from "./apps.js";   // (not through core.js: core imports this file)
 import { TODAY } from "./data.js";
 
@@ -52,7 +52,12 @@ export function calendarInto(host, { only, rows } = {}) {
   let drag = null;
   cal.ondragstart = e => { const a = e.target.closest("[data-ev]"); if (!a) return; drag = { id: a.dataset.ev, f: a.dataset.f }; e.dataTransfer.setData("text/plain", a.dataset.ev); e.dataTransfer.effectAllowed = "move"; };
   cal.ondragover = e => { const d = e.target.closest("[data-day]"); if (!d || !drag) return; e.preventDefault(); cal.querySelectorAll(".dc.over").forEach(x => x !== d && x.classList.remove("over")); d.classList.add("over"); };
-  cal.ondrop = e => { const d = e.target.closest("[data-day]"); if (!d || !drag) return; e.preventDefault(); const x = rec(drag.id); if (x && x.r[drag.f] !== d.dataset.day) update(drag.id, drag.f, d.dataset.day, `${drag.f === "on" ? "Held" : drag.f[0].toUpperCase() + drag.f.slice(1)}: ${x.r[drag.f]} → ${d.dataset.day} (on the calendar)`); drag = null; };
+  cal.ondrop = e => { const d = e.target.closest("[data-day]"); if (!d || !drag) return; e.preventDefault(); const x = rec(drag.id), to = d.dataset.day; if (!x || x.r[drag.f] === to) { drag = null; return; }
+    // an activity moves whole: its start and finish together, so its length stays and it never ends before it starts
+    if (x.data === "activities" && x.r.start && x.r.finish && (drag.f === "start" || drag.f === "finish")) { const by = day(to) - day(x.r[drag.f]), mv = s => new Date((day(s) + by) * 864e5).toISOString().slice(0, 10);
+      updateMany(drag.id, { start: mv(x.r.start), finish: mv(x.r.finish) }, `Moved on the calendar: ${fdate(x.r.start)}–${fdate(x.r.finish)} → ${fdate(mv(x.r.start))}–${fdate(mv(x.r.finish))}`); }
+    else update(drag.id, drag.f, to, `${drag.f === "on" ? "Held" : drag.f[0].toUpperCase() + drag.f.slice(1)}: ${fdate(x.r[drag.f])} → ${fdate(to)} (on the calendar)`);
+    drag = null; };
   cal.ondragend = () => { cal.querySelectorAll(".dc.over").forEach(x => x.classList.remove("over")); drag = null; };
 }
 // the Calendar app: everything in view

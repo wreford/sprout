@@ -23,7 +23,7 @@ export function roll(id, memo = new Map(), path = new Set()) {
   path.delete(id); memo.set(id, r); return r;
 }
 // does a's tree use b anywhere (so b can't take a, or it would hold itself)
-const uses = (a, b, seen = new Set()) => { if (a === b) return true; const x = item(a); if (!isA(x) || seen.has(a)) return false; seen.add(a); return (x.parts || []).some(p => uses(p.use, b, seen)); };
+const uses = (a, b, seen = new Set()) => { if (a === b) return true; const x = item(a); if (!x || !x.parts || seen.has(a)) return false; seen.add(a); return (x.parts || []).some(p => uses(p.use, b, seen)); };
 export const usedIn = id => db.library.filter(x => isA(x) && (x.parts || []).some(p => p.use === id));
 
 // every component of an assembly where it sits: its size turned when a run is turned through 90°
@@ -54,13 +54,13 @@ export function sprout(id) {
 }
 
 const hrs = h => (Math.round(h * 10) / 10).toLocaleString("en-CA");
-function tree(id, depth = 0, memo) {
-  const x = item(id); if (!isA(x)) return "";
+function tree(id, depth = 0, memo, path = new Set()) {
+  const x = item(id); if (!isA(x) || path.has(id) || depth > 12) return ""; path = new Set(path).add(id);
   return `<ul class="ltree">${(x.parts || []).map((p, i) => { const c = item(p.use), r = roll(p.use, memo), n = +p.qty || 0, sub = isA(c);
     const row = `<span class="lt-q">${depth === 0 ? `<input type="number" min="0" step="1" value="${n}" data-qty="${i}" aria-label="How many ${esc(c ? c.title : p.use)}">` : `${n} ×`}</span>
       <span class="lt-w"><button class="linkish" data-pick="${esc(p.use)}">${esc(c ? c.title : p.use + " (missing)")}</button>${sub ? ` <small class="pill open">assembly</small>` : ""}</span>
       <span class="lt-n">${money(r.cost * n)}</span><span class="lt-n mut">${hrs(r.hours * n)} h</span>${depth === 0 ? `<button class="x" data-drop="${i}" title="Take it out of this assembly" aria-label="Take ${esc(c ? c.title : p.use)} out">×</button>` : ""}`;
-    return sub ? `<li><details${depth < 1 ? " open" : ""}><summary>${row}</summary>${tree(p.use, depth + 1, memo)}</details></li>` : `<li><div class="lt-row">${row}</div></li>`; }).join("")}</ul>`;
+    return sub ? `<li><details${depth < 1 ? " open" : ""}><summary>${row}</summary>${tree(p.use, depth + 1, memo, path)}</details></li>` : `<li><div class="lt-row">${row}</div></li>`; }).join("")}</ul>`;
 }
 
 export function libraryApp(host, header, open) {
@@ -82,7 +82,7 @@ export function libraryApp(host, header, open) {
     <div class="libmain">${!x ? `<p class="mut">The library is empty.</p>` : `
       <section class="panel"><small class="mut">${esc(x.kind)}${x.category ? " · " + esc(x.category) : ""}</small><h2><input class="ttl" value="${esc(x.title)}" data-f="title" aria-label="Name"></h2>
         ${x.notes || x.basis ? `<p>${esc(x.notes || x.basis)}</p>` : ""}
-        <div class="tiles small"><div class="tile"><small>Cost</small><b>${short$(r.cost)}</b><span>${money(r.cost)}</span></div><div class="tile"><small>Labour</small><b>${hrs(r.hours)} h</b><span>${hrs(r.hours / 8)} crew-days of one</span></div>
+        <div class="tiles small"><div class="tile"><small>Cost</small><b>${short$(r.cost)}</b><span>${money(r.cost)}</span></div><div class="tile"><small>Labour</small><b>${hrs(r.hours)} h</b><span>${hrs(r.hours / 8)} ${r.hours / 8 === 1 ? "day" : "days"} for one person</span></div>
           <div class="tile"><small>Pieces</small><b>${r.pieces}</b><span>${r.bom.size} kinds</span></div><div class="tile"><small>Levels</small><b>${r.depth}</b><span>${r.depth ? "of assembly" : "a component"}</span></div></div>
         ${parents.length ? `<p class="small">Used in ${parents.map(p => `<button class="linkish" data-pick="${esc(p.id)}">${esc(p.title)}</button>`).join(", ")}. A change here moves ${parents.length === 1 ? "it" : "each of them"} and everything above.</p>` : `<p class="small mut">Nothing in the library uses this yet.</p>`}</section>
       ${isA(x) ? `<section class="panel"><h2>What it's made of</h2><p class="small mut">Open a sub-assembly to see inside it; pick any line to go to it. Quantities are this assembly's own.</p>
@@ -93,7 +93,7 @@ export function libraryApp(host, header, open) {
         <label><span>Cost for one job</span><input type="number" min="0" step="10" value="${+x.cost || 0}" data-f="cost"></label><label><span>Labour hours to install</span><input type="number" min="0" step="0.5" value="${+x.hours || 0}" data-f="hours"></label>
         <label><span>Size, mm (length, height, width)</span><input value="${esc((x.size || []).join(", "))}" data-f="size"></label><label><span>Category</span><input value="${esc(x.category || "")}" data-f="category"></label>
         <label class="wide"><span>Basis</span><input value="${esc(x.basis || "")}" data-f="basis"></label></form></section>`}
-      ${bom.length > 1 ? `<details class="panel"><summary><b>Bill of materials</b> <small class="mut">every component, all levels flattened (${bom.length} kinds, ${r.pieces} pieces)</small></summary>
+      ${isA(x) && bom.length ? `<details class="panel"><summary><b>Bill of materials</b> <small class="mut">every component, all levels flattened (${bom.length} kinds, ${r.pieces} pieces)</small></summary>
         <div class="tablewrap"><table class="reg"><thead><tr><th>Component</th><th class="n">How many</th><th class="n">Each</th><th class="n">Cost</th><th class="n">Labour</th></tr></thead><tbody>
         ${bom.map(b => `<tr><td><button class="linkish" data-pick="${esc(b.c.id)}">${esc(b.c.title)}</button></td><td class="n">${b.n}</td><td class="n">${money(b.c.cost)}</td><td class="n">${money(b.c.cost * b.n)}</td><td class="n">${hrs(b.c.hours * b.n)} h</td></tr>`).join("")}
         <tr class="tot"><td><b>Components</b></td><td class="n">${r.pieces}</td><td></td><td class="n"><b>${money(bom.reduce((t, b) => t + b.c.cost * b.n, 0))}</b></td><td class="n">${hrs(bom.reduce((t, b) => t + b.c.hours * b.n, 0))} h</td></tr></tbody></table></div>
@@ -105,20 +105,20 @@ export function libraryApp(host, header, open) {
   const redraw = () => libraryApp(host, header), save = said => { persist(); reindex(); if (said) toast(said); redraw(); };
   const qi = host.querySelector("[data-q]"); if (qi) qi.oninput = e => { st.q = e.target.value; const pos = e.target.selectionStart; redraw(); const n = host.querySelector("[data-q]"); n.focus(); n.setSelectionRange(pos, pos); };
   host.onchange = e => { const t = e.target; if (!x) return;
-    if (t.dataset.qty != null) { x.parts[+t.dataset.qty].qty = Math.max(0, Math.round(+t.value || 0)); return save(); }
+    if (t.dataset.qty != null) { x.parts[+t.dataset.qty].qty = Math.min(1000, Math.max(0, Math.round(+t.value || 0))); return save(); }
     const f = t.dataset.f; if (!f) return;
-    if (f === "size") { const s = t.value.split(/[,×x\s]+/).map(Number).filter(n => n > 0); if (s.length === 3) x.size = s; else return toast("A size is three numbers: length, height, width"); }
+    if (f === "size") { const s = t.value.split(/[,×x\s]+/).map(Number).filter(n => n > 0 && n <= 1e6); if (s.length === 3) x.size = s; else return toast("A size is three numbers: length, height, width"); }
     else x[f] = f === "cost" || f === "hours" ? Math.max(0, +t.value || 0) : t.value.trim() || x[f];
     save(f === "cost" || f === "hours" ? `Changed. ${usedIn(x.id).length ? "Everything that uses it follows." : ""}` : ""); };
   host.onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target), u = fd.get("use"); if (!u || !x) return;
     if (uses(u, x.id)) return toast("That would put the assembly inside itself");
     const last = (x.parts || []).slice(-1)[0], at = last ? [last.at[0] + 2000, last.at[1], last.at[2] + 2000] : [0, 0, 0];
-    (x.parts = x.parts || []).push({ use: u, qty: Math.max(1, +fd.get("qty") || 1), at }); save(`Added ${item(u).title}`); };
+    (x.parts = x.parts || []).push({ use: u, qty: Math.min(1000, Math.max(1, Math.round(+fd.get("qty") || 1))), at }); save(`Added ${item(u).title}`); };
   host.onclick = async e => { const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.pick) { e.preventDefault(); st.sel = t.dataset.pick; redraw(); host.querySelector(".libmain").scrollIntoView({ block: "nearest" }); return; }
     if (t.dataset.drop != null) { e.preventDefault(); const p = x.parts.splice(+t.dataset.drop, 1)[0]; save(`Took ${(item(p.use) || {}).title || p.use} out`); return; }
-    if (t.dataset.new) { const kind = t.dataset.new, title = prompt(kind === "Assembly" ? "Name the new assembly" : "Name the new component"); if (!title) return;
-      const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "new", base = (kind === "Assembly" ? "assembly-" : "component-") + slug; let id = base, n = 2; while (item(id)) id = base + "-" + n++;
+    if (t.dataset.new) { const kind = t.dataset.new, title = (prompt(kind === "Assembly" ? "Name the new assembly" : "Name the new component") || "").trim().slice(0, 120); if (!title) return;
+      const slug = title.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "new", base = (kind === "Assembly" ? "assembly-" : "component-") + slug; let id = base, n = 2; while (item(id)) id = base + "-" + n++;
       db.library.push(kind === "Assembly" ? { id, kind, title, project: "project-office-construction", category: "New", hours: 0, parts: [] } : { id, kind, title, project: "project-office-construction", category: "New", size: [1000, 1000, 1000], colour: "#9aa5b1", cost: 0, hours: 0, unit: "each" });
       st.sel = id; save(`${title} is in the library`); return; }
     if (t.hasAttribute("data-csv")) { const q = v => `"${String(v).replace(/"/g, '""')}"`, rows = [["component", "how many", "each", "cost", "labour hours"], ...bom.map(b => [b.c.title, b.n, b.c.cost, b.c.cost * b.n, b.c.hours * b.n])];

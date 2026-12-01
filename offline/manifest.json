@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T01:08:14.430Z",
- "bundleHash": "2acc1fed9d64380a",
+ "built": "2026-12-01T01:14:25.830Z",
+ "bundleHash": "189b78eba9263334",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -649,7 +649,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 19032
+   "size": 19211
   },
   {
    "path": "offline/site.js",
@@ -661,7 +661,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 522617
+   "size": 523894
   },
   {
    "path": "parametricIDE/bim.js",
@@ -725,7 +725,7 @@
   },
   {
    "path": "parametricIDE/imports.js",
-   "size": 16428
+   "size": 16886
   },
   {
    "path": "parametricIDE/index.html",
@@ -753,7 +753,7 @@
   },
   {
    "path": "parametricIDE/plan-core.js",
-   "size": 26268
+   "size": 26745
   },
   {
    "path": "parametricIDE/plan-layout.js",
@@ -777,7 +777,7 @@
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 235923
+   "size": 236565
   },
   {
    "path": "parametricIDE/qr.js",
@@ -997,15 +997,15 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 34420
+   "size": 34338
   },
   {
    "path": "workspace/budget.js",
-   "size": 19691
+   "size": 19895
   },
   {
    "path": "workspace/calendar.js",
-   "size": 8492
+   "size": 9083
   },
   {
    "path": "workspace/chart3d.js",
@@ -1013,11 +1013,11 @@
   },
   {
    "path": "workspace/civil.js",
-   "size": 20245
+   "size": 21277
   },
   {
    "path": "workspace/core.js",
-   "size": 53769
+   "size": 55459
   },
   {
    "path": "workspace/data.js",
@@ -1045,7 +1045,7 @@
   },
   {
    "path": "workspace/library.js",
-   "size": 16480
+   "size": 16748
   },
   {
    "path": "workspace/main.js",
@@ -1061,11 +1061,11 @@
   },
   {
    "path": "workspace/schedule-store.js",
-   "size": 2240
+   "size": 2460
   },
   {
    "path": "workspace/schedule.js",
-   "size": 19795
+   "size": 19831
   },
   {
    "path": "workspace/scope.jpg",
@@ -1073,7 +1073,7 @@
   },
   {
    "path": "workspace/tools.js",
-   "size": 4670
+   "size": 4842
   },
   {
    "path": "workspace/views.js",
@@ -1081,7 +1081,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 50478
+   "size": 50553
   }
  ],
  "offline": [

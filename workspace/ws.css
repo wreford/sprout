@@ -275,7 +275,7 @@ input.cellin{width:70px;padding:3px 5px;border:1px solid var(--line);border-radi
 /* experimental: field calculators */
 .tools p.big{font-size:15px;margin:12px 0 4px}.tools p.big b{font-size:32px;margin-right:4px}.tools p.big.good b{color:var(--good)}.tools p.big.warn b{color:var(--warn)}.tools p.big.bad b{color:var(--bad)}
 @media (max-width:980px){.lib{grid-template-columns:1fr}.libnav{position:static;max-height:none}}
-@media (max-width:560px){.lt-row,.ltree summary,.lt-head{grid-template-columns:52px minmax(0,1fr) 80px 22px}.lt-row>.lt-n.mut,.ltree summary>.lt-n.mut,.lt-head>span:nth-child(4){display:none}.lt-q input{width:44px}.cfpt input{font-size:12px;padding:3px 1px}}
+@media (max-width:560px){.lt-row,.ltree summary,.lt-head{grid-template-columns:52px minmax(0,1fr) 80px 22px}.ltree .lt-row>.lt-n.mut,.ltree summary>.lt-n.mut,.lt-head>span:nth-child(4){display:none}.lt-q input{width:44px}.cfpt input{font-size:12px;padding:3px 1px}}
 .lt-w{min-width:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.lt-w .linkish{text-align:left}
 .civil p.pill{white-space:normal;display:inline-block;max-width:100%;line-height:1.4;padding:4px 10px;height:auto}
 @media (max-width:980px){.libnav{max-height:300px}}
@@ -291,3 +291,4 @@ canvas.labcanvas{display:block;border-radius:10px;max-width:100%}
 .labsvg{width:100%;height:auto;display:block}.labsvg .ax{stroke:var(--line)}.labsvg .tk{fill:var(--mut);font-size:11px}.labsvg .ln{fill:none;stroke:var(--hv);stroke-width:2}
 .labkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut)}.labkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 table.reg tr.on td{background:var(--openbg)}
+.gantt2 .gbar,.gantt2 .gms{-webkit-user-drag:none;user-select:none}

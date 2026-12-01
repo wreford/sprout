@@ -12,11 +12,12 @@ export const short$ = v => v >= 1e9 ? "$" + (v / 1e9).toFixed(2) + "B" : v >= 1e
 // dates are always DDMMMYYYY (19APR2027), times DDMMMYYYY HH:MM on a 24-hour clock, months MMMYYYY
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"], two = n => String(n).padStart(2, "0");
 const asDate = s => s instanceof Date ? s : new Date(String(s).length <= 10 ? s + "T12:00:00Z" : String(s).replace(" ", "T") + (/Z|[+-]\d\d:?\d\d$/.test(s) ? "" : "Z"));
-export const fdate = s => { if (!s && s !== 0) return "—"; const d = asDate(s); return isNaN(d) ? String(s) : two(d.getUTCDate()) + MON[d.getUTCMonth()] + d.getUTCFullYear(); };
+// (a value that isn't a date comes back escaped, since every caller puts the result straight into the page)
+export const fdate = s => { if (!s && s !== 0) return "—"; const d = asDate(s); return isNaN(d) ? esc(String(s)) : two(d.getUTCDate()) + MON[d.getUTCMonth()] + d.getUTCFullYear(); };
 export const fmonth = s => { const d = asDate(String(s).length === 7 ? s + "-15" : s); return MON[d.getUTCMonth()] + d.getUTCFullYear(); };
 export const ftime = (d = new Date()) => two(d.getDate()) + MON[d.getMonth()] + d.getFullYear() + " " + two(d.getHours()) + ":" + two(d.getMinutes());
 // a time written earlier as 2026-11-30 20:11 (local), shown the same way
-export const fstamp = s => { const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(s || "")); return m ? `${m[3]}${MON[+m[2] - 1]}${m[1]} ${m[4]}:${m[5]}` : String(s || ""); };
+export const fstamp = s => { const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(s || "")); return m ? `${m[3]}${MON[+m[2] - 1]}${m[1]} ${m[4]}:${m[5]}` : esc(String(s || "")); };
 export const dshort = fdate, dlong = fdate;
 // a date typed as 19APR2027 (or 19 Apr 2027, or 2027-04-19) back to the ISO date the records keep; null if it isn't one
 export function pdate(s) { s = String(s || "").trim().toUpperCase(); if (/^\d{4}-\d\d-\d\d$/.test(s)) return s; const m = /^(\d{1,2})[\s-]?([A-Z]{3})[A-Z]*[\s-,]*(\d{4})$/.exec(s); if (!m) return null; const mi = MON.indexOf(m[2]); if (mi < 0) return null;
@@ -30,9 +31,10 @@ const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a
 const KEY = "taskiap.workspace.v1";
 const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(D[k])]));
 let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {}
-export const db = saved && saved.v === 4 ? Object.assign(fresh(), saved.db) : fresh();
+// saved data is taken only where it has the right shape: a list that isn't one is left at the demo's own
+export const db = saved && saved.v === 4 && saved.db && typeof saved.db === "object" ? Object.assign(fresh(), Object.fromEntries(Object.entries(saved.db).filter(([k, v]) => !(k in SOURCES) || Array.isArray(v)))) : fresh();
 export const persist = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 4, db })); } catch (e) {} };
-export function resetDemo() { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }
+export function resetDemo() { try { localStorage.removeItem(KEY); localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} location.reload(); }
 export const edited = () => !!(saved && saved.v === 4);
 
 // every record by its id, and what links to what: a record links to the ids in its links, and to any id one of its
@@ -284,14 +286,15 @@ function startEdit(x, el) {
     done = true;
     if (item != null) { if (nv === v || nv === "") return drawer(r.id); const items = r.items.map((z, i) => i === +item ? [z[0], nv, z[2]] : z); return setField(x, "items", items, `Minutes: a line changed`); }
     if (String(nv) === String(v)) { drawer(r.id, k); return; }
-    setField(x, k, nv, `${f.label}: ${isEmpty(v) ? "—" : v} → ${isEmpty(nv) ? "—" : nv}`, k); };
+    const said = s => isEmpty(s) ? "—" : f.type === "date" ? fdate(s) : s;
+    setField(x, k, nv, `${f.label}: ${said(v)} → ${said(nv)}`, k); };
   inp.onkeydown = e => { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); done = true; drawer(r.id, k); } else if (e.key === "Enter" && f.type !== "long") { e.preventDefault(); keep(); } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) keep(); };
   inp.onblur = keep; if (inp.tagName === "SELECT") inp.onchange = keep;
 }
 // a change, kept: the record, its history, the links both ways, and every screen showing it
 // ---------------------------------------------------------------- what Xtrůd's model says, taken in
-// The site offices' dates and requirement results belong to the model (and, through it, to the planning room). Xtrůd
-// hands them over whenever its model changes; the workspace brings its records into line and says what moved.
+// Whether the site offices' design meets its requirements is the model's to say. Xtrůd hands its results over whenever
+// its model changes; the workspace brings its requirements into line and says what moved. (The dates are TaskIAP's.)
 const XSTATUS = { met: "Met", "not met": "Not met", open: "Open" };
 export function fromXtrud() {
   let x = null; try { x = JSON.parse(localStorage.getItem("taskiap.fromXtrud") || "null"); } catch (e) {}
@@ -305,11 +308,19 @@ export function fromXtrud() {
 // the schedule's changes made in Xtrůd or the planning room (schedule-store.js), taken in: each recorded in the
 // activity's history, then kept here like any other change
 export function takeScheduleChanges() {
-  let q = []; try { q = JSON.parse(localStorage.getItem("taskiap.schedule.edits") || "[]"); } catch (e) {} if (!q.length) return 0;
-  let n = 0; for (const e of q) { const r = db.activities.find(a => a.id === e.id); if (!r) continue; const was = Object.fromEntries(Object.keys(e.set).map(k => [k, r[k]]));
-    const diff = Object.keys(e.set).filter(k => String(was[k] ?? "") !== String(e.set[k] ?? "")); if (!diff.length) continue;
-    Object.assign(r, e.set); r.log = [...(r.log || []), { at: ftime(new Date(e.at)), what: `${e.from || "Elsewhere"}: ${e.said || diff.map(k => `${k} ${was[k] ?? "—"} → ${e.set[k]}`).join("; ")}` }]; n++; }
-  try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} if (n) { persist(); reindex(); } return n;
+  let q = []; try { q = JSON.parse(localStorage.getItem("taskiap.schedule.edits") || "[]"); } catch (e) {}
+  if (!Array.isArray(q) || !q.length) { try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} return 0; }
+  // only what a schedule change can carry, each checked: a broken entry is skipped, never allowed to stop the page
+  const OK = { start: v => !!pdate(v), finish: v => !!pdate(v), after: v => typeof v === "string", with: v => typeof v === "string", pct: v => typeof v === "number" && v >= 0 && v <= 100 };
+  let n = 0;
+  try { for (const e of q) { if (!e || typeof e.id !== "string" || !e.set || typeof e.set !== "object") continue; const r = db.activities.find(a => a.id === e.id); if (!r) continue;
+      const set = Object.fromEntries(Object.entries(e.set).filter(([k, v]) => Object.hasOwn(OK, k) && OK[k](v)).map(([k, v]) => [k, k === "start" || k === "finish" ? pdate(v) : v]));
+      if (set.start && (set.finish || r.finish) < set.start) continue;
+      const diff = Object.keys(set).filter(k => String(r[k] ?? "") !== String(set[k] ?? "")); if (!diff.length) continue;
+      const was = Object.fromEntries(diff.map(k => [k, r[k]])), show = (k, v) => v == null ? "—" : k === "start" || k === "finish" ? fdate(v) : v;
+      Object.assign(r, set); r.log = [...(r.log || []), { at: Number.isFinite(e.at) ? ftime(new Date(e.at)) : stamp(), what: `${String(e.from || "Elsewhere").slice(0, 60)}: ${typeof e.said === "string" ? e.said.slice(0, 300) : diff.map(k => `${k} ${show(k, was[k])} → ${show(k, set[k])}`).join("; ")}` }]; n++; } }
+  finally { try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} }
+  if (n) { persist(); reindex(); } return n;
 }
 // a change made from a list, the board or the calendar: kept and logged like one made on the record, the view redrawn
 export function updateMany(id, kv, said) { const x = index.get(id); if (!x) return; for (const [k, v] of Object.entries(kv)) { if (isEmpty(v)) delete x.r[k]; else x.r[k] = v; }
@@ -329,6 +340,8 @@ function refresh(id, focus) {
 }
 // delete, with a way back
 function removeRecord(x) {
+  const users = x.data === "library" ? db.library.filter(a => (a.parts || []).some(p => p.use === x.r.id)) : [];
+  if (users.length) { toast(`${titleOf(x.r)} is used in ${users.map(titleOf).join(", ")}: take it out of ${users.length === 1 ? "that" : "those"} first`); return; }
   const list = db[x.data], at = list.indexOf(x.r); if (at < 0) return; list.splice(at, 1); persist(); reindex(); closeDrawer(); window.dispatchEvent(new Event("hashchange"));
   toast(`${x.r.id} deleted`, ["Undo", () => { list.splice(at, 0, x.r); persist(); reindex(); window.dispatchEvent(new Event("hashchange")); drawer(x.r.id); }]);
 }

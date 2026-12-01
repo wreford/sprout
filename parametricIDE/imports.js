@@ -29,6 +29,9 @@ export function svgOutlines(text) {
   const doc = new DOMParser().parseFromString(text, "image/svg+xml"), svg = doc.documentElement;
   if (!svg || svg.nodeName.toLowerCase() !== "svg") throw new Error("that is not an SVG file");
   const host = document.createElement("div"); host.style.cssText = "position:absolute;left:-99999px;top:0;width:0;height:0;overflow:hidden";
+  // only shapes go into the page to be measured: no scripts, pictures, links, embedded HTML or event handlers
+  for (const el of [...svg.querySelectorAll("script,image,use,a,foreignObject,iframe,animate,set,animateTransform,animateMotion,style,feImage")]) el.remove();
+  for (const el of [svg, ...svg.querySelectorAll("*")]) for (const at of [...el.attributes]) if (/^on/i.test(at.name) || /^(href|xlink:href)$/i.test(at.name)) el.removeAttribute(at.name);
   host.appendChild(document.importNode(svg, true)); document.body.appendChild(host);
   const out = [], STEPS = 16, num = el => name => parseFloat(el.getAttribute(name)) || 0;
   // an arc of an SVG path, as points: a throwaway path does the geometry

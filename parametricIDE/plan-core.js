@@ -11,9 +11,15 @@ export async function pack(obj) {
   if (typeof CompressionStream !== "undefined") { const out = await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer(); return "z" + b64(new Uint8Array(out)); }
   return "j" + b64(bytes);
 }
+// inflate, but stop at a size no honest packet reaches: a link can't be made to fill the memory
+export async function inflateCapped(bytes, max) {
+  const rd = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await rd.read(); if (done) break; n += value.length; if (n > max) { rd.cancel(); throw new Error("too big to open"); } parts.push(value); }
+  const out = new Uint8Array(n); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out;
+}
 export async function unpack(s) {
   let bytes = unb64(s.slice(1));
-  if (s[0] === "z") bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+  if (s[0] === "z") bytes = await inflateCapped(bytes, 8 << 20);
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 

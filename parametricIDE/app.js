@@ -12,7 +12,7 @@ import { PART_LIBRARIES, libraryCopies, libraryPart, lineDiff, partBlock } from 
 import { sunAt, sunLight, compass, dayOfYear, mapAround, geoOf, utmOf, dms, daylight, hoursText, sunPath, shadowOf, lotLocal, polygonArea, clearance, coveredArea, toGeoJSON, toKML, trueEN, metresBetween, gridOf, insetPolygon, localOf } from "./gis.js";
 import { elementsOf, bimChecks, toIFC, cobieCSV, issuesJSON, EQUIPMENT } from "./bim.js";
 import { readiness, authorityChecks, signer, actionsFor, decisionFlags } from "./accountability.js";
-import { pack as packPlan, packetOf, applyBack as planApplyBack, hashOf } from "./plan-core.js";
+import { pack as packPlan, packetOf, applyBack as planApplyBack, hashOf, inflateCapped } from "./plan-core.js";
 import { TEMPLATES, PLACES, DEFAULTS as QS_DEFAULTS, projectSprout, projectId, nextMonday, canadianHolidays } from "./quickstart.js";
 import { histogram, cdf, scatter, hbars, tornado, stacked, crewLine, columns, dateAxis, lines as lineChart, plan as planSVG, table, tile, section as card, fold, SERIES } from "./screens.js";
 import { readOutside, outsideSprout, kindOf, cellName, FOLDER, EXPORT_LOSSES } from "./outside.js";
@@ -87,8 +87,12 @@ function rebuild(fresh = false) {
   clearTimeout(timer); cancelAnimationFrame(frame); timer = frame = 0; builtCode = editor.code; rebuilds++;
   const t0 = performance.now(), rested = () => { rest = performance.now() + Math.min(250, (performance.now() - t0) / 2); };
   let next; const loads0 = window.Sprout3.loads ? window.Sprout3.loads() : null;
+  // a build that never comes back (code that loops for ever) leaves this mark behind; the next visit sees it and sets
+  // the draft aside rather than hanging again (see hungLastTime)
+  try { localStorage.setItem("pide.building", JSON.stringify(doc.id)); } catch (e) {}
   try { next = run(editor.code, { rollback, fresh: fresh === true }); }
-  catch (e) { fail(e); rested(); return false; }
+  catch (e) { try { localStorage.removeItem("pide.building"); } catch (e2) {} fail(e); rested(); return false; }
+  try { localStorage.removeItem("pide.building"); } catch (e) {}
   const first = !model; model = next;
   fail(null);
   // a joint the code now sets differently forgets where it was dragged to
@@ -4334,6 +4338,10 @@ function openChart() {
 $("#statusText").textContent = "loading the kernel";
 performance.mark("pide:app");   // the boot's steps, for the performance dump: app evaluated, kernel ready, first model built
 loadTaskiap();   // TaskIAP's schedule, ready for the first model that is a TaskIAP project
+// the last build never finished (the tab was closed while it hung): that model's draft is set aside, not run again
+const hungLastTime = (() => { const id = store.get("pide.building", null); if (!id) return null; try { localStorage.removeItem("pide.building"); } catch (e) {}
+  const draft = store.get("pide.code." + id, null); if (draft != null) { store.set("pide.unbuilt." + id, draft); try { localStorage.removeItem("pide.code." + id); } catch (e) {} } return id; })();
+if (hungLastTime) setTimeout(() => toast(`The last version of ${hungLastTime} never finished building, so I opened the original. Your version is kept aside.`), 1500);
 loadKernel().then(() => {
   performance.mark("pide:kernel");
   document.body.classList.add("ready");
@@ -4355,13 +4363,15 @@ addEventListener("storage", e => { if (e.key === "pide.chart" && doc.id === "cha
 const b64url = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const unb64url = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 async function squeeze(text) { return b64url(new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer())); }
-async function unsqueeze(s) { return new Response(new Blob([unb64url(s)]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text(); }
+async function unsqueeze(s) { return new TextDecoder().decode(await inflateCapped(unb64url(s), 4 << 20)); }   // a model is never 4 MB of code: a link that inflates past it is refused
 async function shareLink() {
   const base = location.href.split("#")[0], id = doc.tour ? FEATURED : doc.id, code = editor.code;
   return code === (EXAMPLES.find(d => d.id === id) || {}).code ? `${base}#${id}` : `${base}#${id}/c=${await squeeze(code)}`;
 }
 async function openShared(hash) {
   const [id, packed] = hash.split("/c=");
+  // a shared version that hung this browser last time isn't run again from the same link
+  if (hungLastTime === id) { history.replaceState(null, "", "#" + id); openDoc(id); return; }
   try {
     const code = await unsqueeze(packed);
     store.set("pide.code." + id, code);   // the shared code becomes this browser's draft of the model

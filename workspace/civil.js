@@ -31,7 +31,7 @@ const f1 = v => (Math.round(v * 10) / 10).toLocaleString("en-CA"), f0 = v => Mat
 // ---------------------------------------------------------------- quantities
 export function earthworks(s = S) {
   const E = s.existing, n = E.length, m = E[0].length, g = s.spacing, fall = s.slope / 100;
-  const fin = (i, j) => s.finished - fall * Math.hypot(i * g, j * g) / Math.SQRT2;   // falling from the north-west corner
+  const fin = (i, j) => s.finished - fall * (i + j) * g / Math.SQRT2;   // a plane, falling from the north-west corner to the south-east
   const d = E.map((row, i) => row.map((z, j) => (z - s.topsoil / 1000) - fin(i, j)));   // + is cut (after stripping), − is fill
   let cut = 0, fill = 0; const cells = [];
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) { const c = [d[i][j], d[i + 1][j], d[i][j + 1], d[i + 1][j + 1]], A = g * g;
@@ -57,18 +57,18 @@ export function water(s = S) {
   const q = (C, ii) => C * ii * s.area / 360;   // Q = CiA/360: m³/s, from i in mm/h and A in hectares
   const Qb = q(Cb, i), Qa = q(Ca, i), Qallow = s.allow === "before" ? Qb : q(Math.min(Ca, s.allowC), intensity(2, s.tc));
   // the storage that holds the difference back: the modified rational method, the duration that needs the most
-  let V = 0, Td = s.tc; for (let t = s.tc; t <= 240; t += 5) { const v = (q(Ca, intensity(s.storm, t)) - Qallow) * t * 60; if (v > V) { V = v; Td = t; } }
+  let V = 0, Td = s.tc; for (let t = s.tc; t <= Math.max(240, s.tc + 60); t += 5) { const v = (q(Ca, intensity(s.storm, t)) - Qallow) * t * 60; if (v > V) { V = v; Td = t; } }
   // the orifice that lets out only the allowed flow, under the head the storage gives it: Q = Cd·A·√(2gh), Cd 0.62
   const orifice = Qallow > 0 ? Math.sqrt(4 * (Qallow / (0.62 * Math.sqrt(2 * 9.81 * s.head))) / Math.PI) * 1000 : 0;
   // the pipe that carries the after-flow, flowing full: Manning, n 0.013
   const full = D => (1 / 0.013) * (Math.PI * (D / 1000) ** 2 / 4) * Math.pow(D / 4000, 2 / 3) * Math.sqrt(s.slopePipe / 100);
-  const pipe = PIPES.find(D => full(D) >= Qa) || PIPES[PIPES.length - 1];
+  const pipe = PIPES.find(D => full(D) >= Qa) || null;
   // dewatering: litres a day, against what Ontario asks (O. Reg. 63/16: register on the EASR from 50,000 L a day;
   // more than 400,000 L a day takes a Permit to Take Water)
   const Lday = s.pump * 3600 * s.hours, rule = Lday > 400000 ? ["bad", "More than 400,000 L a day: a Permit to Take Water from the ministry, before pumping starts"] : Lday >= 50000 ? ["warn", "50,000 to 400,000 L a day: register on the Environmental Activity and Sector Registry (O. Reg. 63/16), with a water-taking and discharge plan, before pumping starts"] : ["good", "Under 50,000 L a day: no registration for the taking, but the discharge still needs the municipality's say and sediment control"];
   // sediment: a trap of 125 m³ for each hectare draining to it (the rule of thumb used here), silt fence round the downslope sides
   const trap = s.drain * 125, silt = Math.ceil(Math.sqrt(s.area * 1e4) * 2 / 30) * 30;
-  return { Cb, Ca, i, Qb, Qa, Qallow, V, Td, orifice, pipe, pipeFull: full(pipe), Lday, total: Lday * s.days / 1000, rule, trap, silt };
+  return { Cb, Ca, i, Qb, Qa, Qallow, V, Td, orifice, pipe, pipeFull: pipe ? full(pipe) : 0, Lday, total: Lday * s.days / 1000, rule, trap, silt };
 }
 
 // ---------------------------------------------------------------- the screens
@@ -78,7 +78,7 @@ const sitePara = () => `<p class="small mut">The site: Riverside Tower's site of
 
 export function quantitiesApp(host, header) {
   const e = earthworks(), t = trenches(), R = S.rates, maxAbs = Math.max(0.01, ...e.cells.map(c => Math.abs(c.net)));
-  const costs = [["Strip topsoil", e.strip, "m³", R.topsoil], ["Cut", e.cut, "m³", R.cut], ["Fill, placed and compacted", e.fill, "m³", R.fill], ["Haul away (loose)", e.exportV, "m³", R.haul], ["Bring in fill", e.importV, "m³", R.haul + R.fill],
+  const costs = [["Strip topsoil", e.strip, "m³", R.topsoil], ["Cut", e.cut, "m³", R.cut], ["Fill, placed and compacted", e.fill, "m³", R.fill], ["Haul away (loose)", e.exportV, "m³", R.haul], ["Bring in fill (trucking; placing is in Fill)", e.importV, "m³", R.haul],
     ["Granular A pad", e.gran, "m³", R.granular], ["Geotextile", e.geotextile, "m²", R.geotextile], ["Trenches, dug and backfilled", t.reduce((a, x) => a + x.ex, 0), "m³", R.trench]];
   host.innerHTML = header + `<div class="bb civil"><form class="bform panel" aria-label="The inputs">
       <fieldset><legend>The pad</legend>${num("finished", "Subgrade at the north-west corner (m)", "0.05")}${num("slope", "Fall to the south-east (%)", "0.1")}${num("topsoil", "Topsoil to strip (mm)", "25")}${num("granular", "Granular A (mm)", "25")}</fieldset>
@@ -115,7 +115,7 @@ export function waterApp(host, header) {
       <fieldset><legend>Dewatering</legend>${num("pump", "Pumping (L/s)", "0.5")}${num("hours", "Hours a day", "1")}${num("days", "For how many days", "1")}${num("drain", "Area draining to the sediment trap (ha)", "0.01")}</fieldset>
       ${reset}</form>
     <div class="bout">${sitePara()}
-      <div class="tiles"><div class="tile"><small>Peak flow before</small><b>${f0(w.Qb * 1000)} L/s</b><span>C ${w.Cb.toFixed(2)}, ${S.storm}-year, ${f1(w.i)} mm/h</span></div><div class="tile warn"><small>Peak flow after</small><b>${f0(w.Qa * 1000)} L/s</b><span>C ${w.Ca.toFixed(2)}: ${w.Qb ? "+" + f0((w.Qa / w.Qb - 1) * 100) + "%" : ""}</span></div>
+      <div class="tiles"><div class="tile"><small>Peak flow before</small><b>${f0(w.Qb * 1000)} L/s</b><span>C ${w.Cb.toFixed(2)}, ${S.storm}-year, ${f1(w.i)} mm/h</span></div><div class="tile ${w.Qa > w.Qallow ? "warn" : "good"}"><small>Peak flow after</small><b>${f0(w.Qa * 1000)} L/s</b><span>C ${w.Ca.toFixed(2)}: ${w.Qb ? (w.Qa >= w.Qb ? "+" : "−") + f0(Math.abs(w.Qa / w.Qb - 1) * 100) + "%" : ""}</span></div>
         <div class="tile"><small>Storage to hold it back</small><b>${f0(w.V)} m³</b><span>the ${w.Td}-minute storm needs the most</span></div><div class="tile ${w.rule[0]}"><small>Dewatering</small><b>${f0(w.Lday / 1000)} m³/day</b><span>${f0(w.Lday)} L a day</span></div></div>
       <section class="panel"><h2>Stormwater</h2><table class="reg"><tbody>
         <tr><td>Rainfall, ${S.storm}-year, ${S.tc} minutes</td><td class="n">${f1(w.i)} mm/h</td><td class="small mut">i = A·T<sup>−B</sup>, A ${IDF[S.storm][0]}, B ${IDF[S.storm][1]} (City of Toronto's design rainfall; check the edition in force)</td></tr>
@@ -124,7 +124,7 @@ export function waterApp(host, header) {
         <tr><td>Allowed to leave the site</td><td class="n">${f0(w.Qallow * 1000)} L/s</td><td class="small mut">${S.allow === "before" ? "no more than before the work" : `the 2-year flow at C ${S.allowC}`}</td></tr>
         <tr><td>Storage needed</td><td class="n"><b>${f0(w.V)} m³</b></td><td class="small mut">modified rational method, storms from ${S.tc} to 240 minutes; about ${f1(w.V / (S.area * 1e4) * 1000)} mm deep across the site, or ${f0(w.V / 0.4)} m³ of clear stone at 40% voids: a ${f1(Math.sqrt(w.V / 0.4 / 0.6))} m square, 600 mm deep</td></tr>
         <tr><td>Orifice to let out only that</td><td class="n">${f0(w.orifice)} mm</td><td class="small mut">Q = Cd·A·√(2gh), Cd 0.62, ${S.head} m of head</td></tr>
-        <tr><td>Pipe for the flow after</td><td class="n">${w.pipe} mm</td><td class="small mut">carries ${f0(w.pipeFull * 1000)} L/s full at ${S.slopePipe}% (Manning, n 0.013), the smallest standard size that does</td></tr></tbody></table>
+        <tr><td>Pipe for the flow after</td><td class="n">${w.pipe ? w.pipe + " mm" : "over 900 mm"}</td><td class="small mut">${w.pipe ? `carries ${f0(w.pipeFull * 1000)} L/s full at ${S.slopePipe}% (Manning, n 0.013), the smallest standard size that does` : `no standard size to 900 mm carries ${f0(w.Qa * 1000)} L/s at ${S.slopePipe}%: a bigger pipe, a steeper one, or more storage`}</td></tr></tbody></table>
         <div class="flowbar" role="img" aria-label="Peak flows: before ${f0(w.Qb * 1000)}, after ${f0(w.Qa * 1000)}, allowed ${f0(w.Qallow * 1000)} litres a second">${[["Before", w.Qb, "s1"], ["After", w.Qa, "s3"], ["Allowed", w.Qallow, "s2"]].map(([l, v, c]) => `<div><span>${l}</span><i class="${c}" style="width:${(v / Math.max(w.Qa, w.Qb, w.Qallow) * 100).toFixed(1)}%"></i><b>${f0(v * 1000)} L/s</b></div>`).join("")}</div></section>
       <section class="panel"><h2>Dewatering</h2><p class="pill ${w.rule[0]}">${esc(w.rule[1])}</p>
         <p>${S.pump} L/s for ${S.hours} hours a day is <b>${f0(w.Lday)} L a day</b>, ${f0(w.total)} m³ over ${S.days} days. Discharge to a storm or sanitary sewer needs the municipality's permit under its sewer use by-law, and goes through sediment control first.</p>
@@ -137,12 +137,17 @@ export function waterApp(host, header) {
   wire(host, () => waterApp(host, header));
 }
 
+// what each number may be: a blank or a number out of range keeps the last good value (or is held to the range)
+const LIMITS = { finished: [0, 9000], slope: [0, 10], topsoil: [0, 1000], granular: [0, 2000], bulking: [0, 100], shrink: [0, 60], truck: [1, 40], trucksDay: [1, 500], rates: [0, 1e5],
+  area: [0.001, 1000], tc: [5, 240], allowC: [0.05, 1], head: [0.05, 20], slopePipe: [0.05, 20], pump: [0, 1000], hours: [0, 24], days: [0, 3650], drain: [0.001, 1000] };
+const within = (v, [lo, hi], was) => v === "" || !Number.isFinite(+v) ? was : Math.min(hi, Math.max(lo, +v));
 function wire(host, redraw) {
   host.onchange = e => { const t = e.target;
-    if (t.dataset.k) { const path = t.dataset.k.split("."), last = path.pop(), o = path.reduce((a, p) => a[p], S); o[last] = t.tagName === "SELECT" && isNaN(+t.value) ? t.value : +t.value; }
-    else if (t.dataset.grid) { const [i, j] = t.dataset.grid.split(",").map(Number); S.existing[i][j] = +t.value; }
-    else if (t.dataset.tr) { const [k, f] = t.dataset.tr.split("."); S.trenches[+k][f] = Math.max(0, +t.value); }
-    else if (t.dataset.mix) { const [k, c] = t.dataset.mix.split("."); S[k][c] = Math.max(0, +t.value); }
+    if (t.dataset.k) { const path = t.dataset.k.split("."), last = path.pop(), o = path.reduce((a, p) => a[p], S), lim = LIMITS[path[0] || last] || [-1e9, 1e9];
+      o[last] = t.tagName === "SELECT" && isNaN(+t.value) ? t.value : within(t.value, lim, o[last]); }
+    else if (t.dataset.grid) { const [i, j] = t.dataset.grid.split(",").map(Number); S.existing[i][j] = within(t.value, [0, 9000], S.existing[i][j]); }
+    else if (t.dataset.tr) { const [k, f] = t.dataset.tr.split("."); S.trenches[+k][f] = within(t.value, [0, f === "length" ? 10000 : 20], S.trenches[+k][f]); }
+    else if (t.dataset.mix) { const [k, c] = t.dataset.mix.split("."); S[k][c] = within(t.value, [0, 1], S[k][c]); }
     else return;
     save(); redraw(); };
   host.onclick = e => { if (e.target.closest("[data-civil-reset]")) { S = structuredClone(DEF); save(); redraw(); toast("The demo's numbers are back"); } };
