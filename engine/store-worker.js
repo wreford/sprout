@@ -15,7 +15,7 @@ let S, pool, indexed = false; const turn = fn => navigator.locks.request("taskia
 // a start that fails says why, so the page can show it (a phone that falls back to localStorage should say what it lacked)
 // (SQLite is loaded here, not imported at the top, so a browser that can't load it still says why)
 try { if (!navigator.locks) throw new Error("no Web Locks in this worker");
-  const init = (await import("./vendor/sqlite/index.mjs")).default;
+  const init = (await import("./vendor/sqlite/sqlite3.js")).default;
   S = await init({ print: () => {}, printErr: () => {} });
   pool = await turn(async () => { const p = await S.installOpfsSAHPoolVfs({ name: "taskiap", initialCapacity: 4 }); p.pauseVfs(); return p; });
 } catch (e) { postMessage({ failed: `${(e && e.name) || "Error"}: ${(e && e.message) || e}` }); }
