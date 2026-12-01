@@ -6,7 +6,7 @@ const ROOT = path.join(__dirname, "../.."), TYPES = { ".html": "text/html", ".js
 const PAGE = `<!doctype html><meta charset="utf-8">
 ${["sprout3.js", "words.js", "parse.js", "stdlib.js", "sproutsql.js"].map(f => `<script src="/sproutsql/${f}"></script>`).join("\n")}
 <script type="module">
-import init from "/engine/vendor/sqlite/index.mjs";
+import init from "/engine/vendor/sqlite/sqlite3.js";
 const sqlite3 = await init(), Q = window.SproutSQL;
 const db = new Q.Store(Q.wasm(new sqlite3.oo1.DB(":memory:")));
 db.write("a.sp", "a : 2\\nb : a * 10\\nf : [x | x + a]\\nc : f b\\nd : [p : 1, q : [1, 2, \\"x\\"]]");
