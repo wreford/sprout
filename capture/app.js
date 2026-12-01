@@ -14,7 +14,7 @@
   var DISCIPLINES = ['Architectural', 'Structural', 'Civil', 'Mechanical', 'Electrical', 'Plumbing', 'Fire protection', 'Envelope', 'Landscape', 'Other'];
   var TRADES = ['General', 'Concrete', 'Steel', 'Framing', 'Drywall', 'Painting', 'Flooring', 'Millwork', 'Glazing', 'Roofing', 'Mechanical', 'Electrical', 'Plumbing', 'Sprinkler', 'Site works', 'Other'];
   function inDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return ymd(d, '-'); }
-  var SEV = [{ v: '1', t: '1 Minor', c: '#9aa3ad' }, { v: '2', t: '2 Low', c: '#19c6dc' }, { v: '3', t: '3 Moderate', c: '#f5b800' }, { v: '4', t: '4 High', c: '#ff8a3d' }, { v: '5', t: '5 Critical', c: '#ff4fa8' }];
+  var SEV = [{ v: '1', t: '1', s: 'Minor', c: '#9aa3ad' }, { v: '2', t: '2', s: 'Low', c: '#19c6dc' }, { v: '3', t: '3', s: 'Moderate', c: '#f5b800' }, { v: '4', t: '4', s: 'High', c: '#ff8a3d' }, { v: '5', t: '5', s: 'Critical', c: '#ff4fa8' }];
   var YN = [{ v: 'no', t: 'No' }, { v: 'yes', t: 'Yes' }];
 
   var TYPES = [
@@ -269,7 +269,7 @@
         f.options.forEach(function (o) {
           var inp = el('input', { type: 'radio', name: f.id, value: o.v, id: id + '-' + o.v });
           if (o.v === def) inp.checked = true;
-          var span = el('span', { text: o.t });
+          var span = el('span', { class: o.s ? 'two' : null }, [el('b', { text: o.t })].concat(o.s ? [el('small', { text: o.s })] : []));
           var l = el('label', { for: id + '-' + o.v, style: o.c ? '--sc:' + o.c + ';--onc:#14161a' : null }, [inp, span]);
           wrap.appendChild(l);
         });
@@ -309,7 +309,7 @@
         var c = document.querySelector('input[name="' + f.id + '"]:checked');
         v = c ? c.value : '';
         var o = f.options.filter(function (x) { return x.v === v; })[0];
-        labels[f.id] = { label: f.label, text: o ? o.t : '' };
+        labels[f.id] = { label: f.label, text: o ? o.t + (o.s ? ' ' + o.s : '') : '' };
         if (f.id === 'severity') v = +v;
       } else {
         v = ($('f-' + f.id) || {}).value || '';
@@ -730,7 +730,7 @@
     function grp(t) { m.appendChild(el('div', { class: 'grp', text: t })); }
     function kv(k, v) {
       if (v === null || v === undefined || v === '') return;
-      if (typeof v === 'object') v = JSON.stringify(v);
+      if (typeof v === 'object') v = Array.isArray(v) ? v.join(', ') : Object.keys(v).filter(function (x) { return v[x] !== null && v[x] !== undefined; }).map(function (x) { return x + ': ' + (typeof v[x] === 'object' ? JSON.stringify(v[x]) : v[x]); }).join('; ');
       m.appendChild(el('div', { class: 'kv' }, [el('dt', { text: k }), el('dd', { text: String(v) })]));
     }
     grp('Record');

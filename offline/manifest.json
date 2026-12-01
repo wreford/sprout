@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T02:14:43.607Z",
+ "built": "2026-12-01T02:15:49.469Z",
  "bundleHash": "b6f06fcd005cf265",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -181,7 +181,7 @@
   },
   {
    "path": "index.html",
-   "size": 12510
+   "size": 12834
   },
   {
    "path": "journal-search.js",
