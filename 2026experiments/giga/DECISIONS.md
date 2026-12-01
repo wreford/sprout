@@ -393,6 +393,14 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** Decision 41 says that at a hundred times the demo apps will query rather than load everything; search is the first thing that has to. SQLite already has FTS5, so it costs no new code to download, and keeping it in the write's own transaction means the index can't drift from the records, in any tab. Measured in Chromium on the demo's 676 records: the index takes 620 KB beside the records' 600 KB; one change kept takes 46 ms instead of 20 (in the worker, so the page doesn't wait); a search takes 20 to 25 ms, about 8 of them opening the database. At 10 times (6,751 records, a 5.6 MB index) a change still takes 46 ms and a search 40 to 55 ms. The first visit, when every record is kept for the first time, is about a second longer. A row is found again by its id's words, not by reading every row, which is what keeps a change's cost flat as the records grow.
 
+## 47. Xtrůd models are Sprout, and Sprout is stored in SQLite (01DEC2026)
+
+**Decided.** The owner: Xtrůd models are Sprout; Sprout is stored in SQLite. A model's source is rows in the store (one row a file, each top-level part its own file, every version kept), not text in localStorage or files on a disk; the text in those rows is what is edited, compared, signed and exported, so the whitepaper's text is the truth holds, and the text lives in SQLite. What a build makes from it (parts, numbers, features, requirements, packages, estimate lines, bounding boxes) is written beside it as tables, rebuilt from the source, and queryable with CORE's records. Xtrůd's own save log goes: the store's change log is the history. A folder of .sp files is an export. SproutSQL (sproutsql/) is where this is being proved before Xtrůd moves onto it.
+
+**Alternatives.** Keep the source in localStorage with a queryable copy of the results (option A, proposed first). Make rows of the parsed model the truth and generate the text from them (option B: rejected by its own black hat: it loses comments, diffs and the language's shape).
+
+**Why.** One store and one log for everything authored and everything tracked (decision 42): sync, search, history, audit and offline work come once, for models as for records. Keeping the text inside the rows keeps everything that made text the truth (comments, review, the folder export), and SQLite makes it findable and joinable.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

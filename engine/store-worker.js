@@ -17,7 +17,9 @@ let S, pool, indexed = false; const turn = fn => navigator.locks.request("taskia
 try { if (!navigator.locks) throw new Error("no Web Locks in this worker");
   const init = (await import("./vendor/sqlite/sqlite3.js")).default;
   S = await init({ print: () => {}, printErr: () => {} });
-  pool = await turn(async () => { const p = await S.installOpfsSAHPoolVfs({ name: "taskiap", initialCapacity: 4 }); p.pauseVfs(); return p; });
+  // (preserveOnInitFailure: a failed start must never delete the database, which SQLite's default would do; the wait
+// for the lock has a limit, so a tab frozen while holding it can't hang this one)
+  pool = await navigator.locks.request("taskiap.store", { signal: AbortSignal.timeout(10000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: "taskiap", initialCapacity: 4, preserveOnInitFailure: true }); p.pauseVfs(); return p; });
 } catch (e) { postMessage({ failed: `${(e && e.name) || "Error"}: ${(e && e.message) || e}` }); }
 const withDb = fn => turn(async () => { await pool.unpauseVfs(); const db = new pool.OpfsSAHPoolDb("/core.db");
   try { db.exec(SCHEMA); if (!indexed) { db.exec(INDEX("not exists (select 1 from search)")); indexed = true; } return fn(db); } finally { db.close(); pool.pauseVfs(); } });
