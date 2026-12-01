@@ -6,7 +6,7 @@
 <title>Download · TaskIAP</title>
 <meta name="description" content="The whole of TaskIAP as a folder: open it from a double-click, inside a firewall or with no network.">
 <link rel="canonical" href="https://taskiap.com/download.html">
-<link rel="alternate" type="application/rss+xml" title="TaskIAP journal" href="/feed.xml">
+<link rel="alternate" type="application/rss+xml" title="TaskIAP field notes" href="/feed.xml">
 <meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="Download TaskIAP"><meta property="og:description" content="The whole of TaskIAP as a folder: open it from a double-click, inside a firewall or with no network.">
 <meta property="og:image" content="https://taskiap.com/notes/img/_site.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://taskiap.com/download.html">
 <meta name="twitter:card" content="summary_large_image">
@@ -48,10 +48,10 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 .about ul{padding-left:20px}</style>
 </head>
 <body>
-<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html">Journal</a></nav></header>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html">Field notes</a></nav></header>
 <main class="about">
 <h1>Download the site</h1>
-<p>The site as one zip: CORE, Xtrůd, TaskIAP Interactive Planning, the Bootcamp, and the journal with its search. The games and experiments stay online. Unzip it anywhere, open <b>START HERE.html</b>, and it runs from the folder. You don't need a network, an install or an account, so you can pass it around where taskiap.com is blocked.</p>
+<p>The site as one zip: CORE, Xtrůd, TaskIAP Interactive Planning, the Bootcamp, and the field notes with their search. The games and experiments stay online. Unzip it anywhere, open <b>START HERE.html</b>, and it runs from the folder. You don't need a network, an install or an account, so you can pass it around where taskiap.com is blocked.</p>
 <div class="dl"><button class="btn" id="go">Download the site</button><progress id="bar" max="1" value="0" hidden aria-label="Gathering the site's files"></progress><small id="say" role="status" aria-live="polite">Built in your browser from the live site, so it's always current. About <span id="size">7</span> MB.</small></div>
 <p>What it can't do without the internet: show the map tiles under a model, use the web fonts (your browser's own fonts stand in), fetch Wikipedia summaries in the Bootcamp, or follow links to other sites. Phones joining a planning session from another network open it on taskiap.com and find it through a public relay (ntfy.sh).</p>
 <p>Your work stays in the browser on the computer you use, as it does online. If a strict browser policy stops a page working from the file, the folder has a one-click launcher for Windows, macOS and Linux. It serves the folder on <code>localhost</code> instead.</p>
@@ -75,7 +75,7 @@ async function build() {
   bar.hidden = false; let done = 0; const missed = [];
   const pull = async p => { if (got.has(p)) return; got.set(p, null); try { got.set(p, await get(p)); } catch (e) { got.delete(p); if (want.includes(p)) missed.push(p); } done++; bar.max = Math.max(want.length, got.size); bar.value = done; say(`Gathering ${done} of ${bar.max}: ${p}`); };
   for (let i = 0; i < want.length; i += 8) await Promise.all(want.slice(i, i + 8).map(pull));
-  // pages written since the list was made: follow the journal's links one step further
+  // pages written since the list was made: follow the field notes' links one step further
   const extra = []; for (const [p, b] of got) if (b && /\.html$/.test(p)) for (const q of linksIn(p, dec.decode(b))) if (!has(q) && IN_SCOPE(q) && /^(notes|tag|category)\/|^all(-\d+)?\.html$/.test(q)) extra.push(q);
   for (const p of [...new Set(extra)]) await pull(p);
   say("Making each page work from the folder…");
