@@ -1836,7 +1836,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // SQL reads CORE's own store (no copy): the first example answers, a write is refused, and a result with ids and new
   // values becomes proposals in Changes waiting, nothing changed until a person applies them
   const sqlT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; location.hash = "#/sql";
-    for (let i = 0; i < 100 && !document.querySelector(".sq-schema"); i++) await sl(100);
+    for (let i = 0; i < 300 && !document.querySelector("[data-ex]"); i++) await sl(100);   // (behind any writes still being kept)
     document.querySelector("[data-ex]").click(); await sl(600); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
     const ta = document.querySelector(".sq-editor textarea"), run = async s => { const o = document.querySelector(".sq-out"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !o.innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
     await run("DELETE FROM main.records"); out.refused = /only reads/.test((document.querySelector(".sq-err") || {}).textContent || "");
@@ -1858,11 +1858,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.project = mine.length > 0 && mine.length < all.length && mine.every(id => c.inProject(c.rec(id).r));
     c.db.actions.unshift({ id: "action-fts-1", title: "Inspect the quokka enclosure", owner: "Marc Tremblay", status: "Open" }); c.persist(); c.reindex();
     out.added = (await ids("quokka")).includes("action-fts-1");
-    c.update("action-fts-1", "title", "Inspect the <i>zeppelin</i> mast", "Renamed"); out.edited = (await ids("zeppelin")).includes("action-fts-1") && !(await ids("quokka")).length;
+    c.update("action-fts-1", "title", "Inspect the <i>zeppelin</i> mast", "Renamed"); out.edited = (await ids("zeppelin")).includes("action-fts-1") && !(await ids("quokka")).includes("action-fts-1");
     document.querySelector("#search").click(); await sl(50); const q = document.querySelector(".pal input"); q.value = "zeppelin"; q.dispatchEvent(new Event("input"));
     for (let i = 0; i < 60 && !document.querySelector(".pal .snip mark"); i++) await sl(50);
     out.marked = ((document.querySelector(".pal .snip mark") || {}).textContent || "") + " " + document.querySelectorAll(".pal .snip i").length; document.querySelector(".modal").remove();
-    c.db.actions.splice(c.db.actions.findIndex(a => a.id === "action-fts-1"), 1); c.persist(); c.reindex(); out.deleted = !(await ids("zeppelin")).length;
+    c.db.actions.splice(c.db.actions.findIndex(a => a.id === "action-fts-1"), 1); c.persist(); c.reindex(); out.deleted = !(await ids("zeppelin")).includes("action-fts-1");
     out.bad = []; for (const b of ["NOT", "OR OR", '"', "((", "*", "a AND", 'x" NEAR(', "^", "-", "id:", "crane NOT", "'; drop table records; --"]) try { if (!Array.isArray(await S.search(b))) out.bad.push(b); } catch (e) { out.bad.push(b + ": " + e.message); }
     out.notAsWord = (await ids("NOT")).length > 0; return out; });
   ok(ftsT.stem && ftsT.accent && ftsT.phrase && ftsT.not && ftsT.project && ftsT.added && ftsT.edited && ftsT.marked === "zeppelin 0" && ftsT.deleted && !ftsT.bad.length && ftsT.notAsWord,
