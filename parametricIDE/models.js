@@ -392,7 +392,7 @@ warehouse : assembly "Warehouse"
   slab-pour : activity ["Area A", 10, after : [excavate], installs : [floor], crew : "concrete crew", crew-size : 8, fastest : 8, slowest : 14, owner : "concrete foreman"]
   cure : activity ["Area A", 7, after : [slab-pour], owner : "site lead"]
   erect-steel : activity ["Area A", 15, after : [cure, steel-delivered], installs : cols, crew : "ironworkers", crew-size : 6, fastest : 12, slowest : 22, owner : "steel foreman"]
-  rafters-up : activity ["Area A", 8, after : [starts-with [erect-steel, 5]], installs : rafters, crew : "ironworkers", crew-size : 4, fastest : 7, slowest : 12, owner : "steel foreman"]
+  rafters-up : activity ["Area A", 8, after : [starts-with [erect-steel, 5], finishes-with erect-steel], installs : rafters, crew : "ironworkers", crew-size : 4, fastest : 7, slowest : 12, owner : "steel foreman"]
   walls-on : activity ["Area B", 12, after : [rafters-up], installs : walls, crew : "cladders", crew-size : 6, fastest : 10, slowest : 16, owner : "envelope foreman"]
   roof-on : activity ["Area B", 10, after : [rafters-up], installs : roofs, crew : "cladders", crew-size : 4, fastest : 8, slowest : 15, owner : "envelope foreman"]
   doors-in : activity ["Area B", 4, after : [walls-on], installs : doors, crew : "cladders", crew-size : 2, owner : "envelope foreman"]
@@ -2063,8 +2063,8 @@ compound : assembly "Site Offices"
   -- how it comes apart: the upper office lifts off, the stair steps out, the boom swings clear
   apart : [explode [upper, [0, 5000, 0]], explode [upper-door, [0, 5000, 0]], explode [stair, [5000, 0, 0]], explode [booms, [0, 4000, 0]]]
 
-  -- ===== the plan: the permit, locates and deliveries first, then the work, each activity's dates worked out by CPM
-  -- from what it waits for, done by crews paid by the hour for the days they take, ending when the compound opens.
+  -- ===== the plan: the permit, locates and deliveries first, then the work, each activity's place set by what it
+  -- waits for (CPM, here; TaskIAP's dates are drawn over it), done by crews paid by the hour for the days they take, ending when the compound opens.
   -- This is the work's logic; TaskIAP keeps the dates and Xtrůd draws them over it. What the crews cost, the people on
   -- site that first aid is counted against, and who owns each piece of work all come from it.
   site-permit : permit ["temporary building permit for the stacked offices", 2027-03-26, passed : true]

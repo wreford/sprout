@@ -1183,7 +1183,8 @@ function withDates(line, start, finish) {
 function withLength(line, p, start, finish) {
   let out = line;
   const days = Math.max(1, workdays(finish) - workdays(start - 1)), was = Math.max(1, workdays(p.finish) - workdays(p.start - 1));
-  if (days !== was && !p.milestone) {
+  const moved = finish - start === p.finish - p.start;   // the whole bar dragged: a move, not a new length (weekends crossed don't count)
+  if (days !== was && !p.milestone && !moved) {
     const named = /(\bdays : )(\d+(?:\.\d+)?)/, given = /(activity \[\s*(?:"(?:[^"\\]|\\.)*"|[\w-]+)\s*,\s*)(\d+(?:\.\d+)?)(?=\s*[,\]])/;
     if (named.test(out)) out = out.replace(named, (m, a) => a + days); else if (given.test(out)) out = out.replace(given, (m, a) => a + days); else return null;
   }
@@ -1269,7 +1270,7 @@ function toggleGantt(open = $("#gantt").hidden) {
   view.resize();
 }
 // the width of the Gantt's table on the left: the chart is drawn with it, and a click right of it is on the calendar
-function ganttTable() { return phone() ? 128 : 360; }
+function ganttTable() { return phone() ? 128 : 430; }
 function ganttDay(day) { planAt.day = Math.max(sched.first, Math.min(sched.last, day)); planApply(); planPanel(); }
 // scroll the Gantt so a day (and, given one, a row) is in sight, leaving it where it is when it already is
 function ganttShow(day, row = -1) {
@@ -4374,6 +4375,8 @@ async function openShared(hash) {
   if (hungLastTime === id) { history.replaceState(null, "", "#" + id); openDoc(id); return; }
   try {
     const code = await unsqueeze(packed);
+    // a project made in another browser has no model of that name here: its code opens in the blank model instead
+    if (!EXAMPLES.some(d => d.id === id)) { store.set("pide.code.blank", code); history.replaceState(null, "", "#blank"); openDoc("blank"); toast(`"${id}" was made in another browser, so its shared code is open here in the blank model. Save it as a project to keep it.`); return; }
     store.set("pide.code." + id, code);   // the shared code becomes this browser's draft of the model
     openDoc(id); toast("Opened a shared version. Revert goes back to the original.");
   } catch (e) { openDoc(id); toast("That link's model couldn't be read, so here is the original"); }

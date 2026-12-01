@@ -95,7 +95,7 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
   out.push(`<line x1="0" x2="${width}" y1="${HEAD}" y2="${HEAD}" class="rule"/>`);
   // the table on the left: drawn last, in a layer the page keeps pinned while the calendar scrolls
   const pinned = [`<g class="pinned"><rect x="0" y="0" width="${table}" height="${height}" class="table"/><line x1="${table}" x2="${table}" y1="0" y2="${height}" class="rule"/>`];
-  const wide = table >= 300, cols = wide ? [[8, "Activity"], [table - 186, "Days"], [table - 150, "Start"], [table - 96, "Finish"], [table - 42, "Float"]] : [[8, "Activity"]];
+  const wide = table >= 300, cols = wide ? [[8, "Activity"], [table - 250, "Days"], [table - 212, "Start"], [table - 138, "Finish"], [table - 54, "Float"]] : [[8, "Activity"]];
   pinned.push(`<clipPath id="gn"><rect x="0" y="0" width="${wide ? table - 192 : table - 6}" height="${height}"/></clipPath>`);
   for (const [cx, t] of cols) pinned.push(`<text x="${cx}" y="${HEAD - 6}" class="colhead">${t}</text>`);
   rows.forEach((r, i) => {
@@ -106,7 +106,7 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
     if (r.kind === "area" || r.kind === "cwp") {
       // a work area: its name, how long it spans, and a summary bar from its first start to its last finish
       pinned.push(`<g class="row ${r.kind}" data-name="${esc(r.name)}"><title>${esc(r.kind === "area" ? `${r.label}: ${r.count} package${r.count === 1 ? "" : "s"}, ${dayText(r.start)} to ${dayText(r.finish)}. Click to ${r.folded ? "open it" : "fold it away"}` : r.label)}</title><rect x="0" y="${top}" width="${table}" height="${ROW}" class="band"/><text x="${r.kind === "cwp" ? 20 : 8}" y="${mid + 4}" class="name" clip-path="url(#gn)">${r.kind === "area" ? `<tspan class="fold">${r.folded ? "▸" : "▾"} </tspan>` : ""}${esc(r.label)}<tspan class="area"> ${r.count} package${r.count === 1 ? "" : "s"}</tspan></text>` +
-        (wide ? `<text x="${table - 150}" y="${mid + 4}" class="num">${dayText(r.start, false)}</text><text x="${table - 96}" y="${mid + 4}" class="num">${dayText(r.finish, false)}</text>` : "") + `</g>`);
+        (wide ? `<text x="${table - 212}" y="${mid + 4}" class="num">${dayText(r.start, false)}</text><text x="${table - 138}" y="${mid + 4}" class="num">${dayText(r.finish, false)}</text>` : "") + `</g>`);
       const ax = x(r.start), aw = x(r.finish + 1) - ax;
       out.push(`<path d="M${ax} ${top + 8}h${aw}v${r.kind === "cwp" ? 5 : 8}l-5 -4h${-(aw - 10)}l-5 4z" class="summary ${r.kind}${r.critical ? " critical" : ""}"/>`);
       out.push(`</g>`); return;
@@ -115,7 +115,7 @@ export function chart(pl, { day = null, dayWidth = 18, table = 360, real = false
     const rowTip = r.kind === "gate" ? `${r.name}: ${r.what}, due ${dayText(r.by)}${r.passed ? ", passed" : ""}` : `${r.name} · ${r.area}${r.cwp ? " · " + r.cwp : ""}\n${dayText(r.start)} to ${dayText(r.finish)}`;
     pinned.push(`<g class="row${r.critical ? " critical" : ""}${shown === r.name ? " on" : ""}${criticalOnly && !r.critical && r.kind !== "gate" ? " dim" : ""}" data-name="${esc(r.name)}"><title>${esc(rowTip)}</title><rect x="0" y="${top}" width="${table}" height="${ROW}" class="band"/><text x="8" y="${mid + 4}" class="name" clip-path="url(#gn)">${esc(r.name)}${r.promised === true ? `<tspan class="prom"> ✓</tspan>` : r.promised === false ? `<tspan class="noprom"> ✕</tspan>` : ""}<tspan class="area"> ${esc(r.kind === "gate" ? r.what : r.area)}</tspan></text>` +
       // a milestone takes no time, so its length reads 0, as P6 shows it; float below zero is how late it runs
-      (!wide ? "" : r.kind === "package" ? `<text x="${table - 186}" y="${mid + 4}" class="num">${r.milestone ? 0 : r.days}</text><text x="${table - 150}" y="${mid + 4}" class="num">${dayText(r.start, false)}</text><text x="${table - 96}" y="${mid + 4}" class="num">${dayText(r.finish, false)}</text><text x="${table - 42}" y="${mid + 4}" class="num${r.slack < 0 ? " neg" : r.slack <= 0 ? " zero" : ""}">${r.slack}</text>` : `<text x="${table - 150}" y="${mid + 4}" class="num">${dayText(r.by, false)}</text>`) + `</g>`);
+      (!wide ? "" : r.kind === "package" ? `<text x="${table - 250}" y="${mid + 4}" class="num">${r.milestone ? 0 : r.days}</text><text x="${table - 212}" y="${mid + 4}" class="num">${dayText(r.start, false)}</text><text x="${table - 138}" y="${mid + 4}" class="num">${dayText(r.finish, false)}</text><text x="${table - 54}" y="${mid + 4}" class="num${r.slack < 0 ? " neg" : r.slack <= 0 ? " zero" : ""}">${r.slack}</text>` : `<text x="${table - 212}" y="${mid + 4}" class="num">${dayText(r.by, false)}</text>`) + `</g>`);
     // the baseline kept earlier: a thin bar above the plan's, and how far the plan has moved from it
     const base = baseline && r.kind === "package" ? baseline.get(r.name) : null, slip = base ? r.finish - base.finish : 0;
     if (base) out.push(`<rect x="${x(base.start)}" y="${top + 1}" width="${Math.max(3, x(base.finish + 1) - x(base.start))}" height="3" class="base${slip > 0 ? " slipped" : ""}"><title>${esc(`${r.name}: baseline ${dayText(base.start)} to ${dayText(base.finish)}${slip ? `; finishes ${Math.abs(slip)} day${Math.abs(slip) === 1 ? "" : "s"} ${slip > 0 ? "later" : "earlier"} now` : "; on its baseline"}`)}</title></rect>`);

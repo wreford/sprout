@@ -47,10 +47,12 @@ const SIGNED = /(^|[(\[,:=])$/;
 // starts the number goes with it
 export function numbersIn(line) {
   const out = []; let m;
+  // a date (2027-03-26) is one value, not three numbers: dragging its day past 1 would write "--", a comment
+  const dates = [...line.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].map(d => [d.index, d.index + d[0].length]), inDate = c => dates.some(([a, b]) => c >= a && c < b);
   TOKEN.lastIndex = 0;
   while ((m = TOKEN.exec(line))) {
     if (m[1]) break;
-    if (!m[3] || m[3][0] === "#") continue;
+    if (!m[3] || m[3][0] === "#" || inDate(m.index)) continue;
     let col = m.index, text = m[3];
     const before = line.slice(0, col).trimEnd();
     if (line[col - 1] === "-" && SIGNED.test(before.slice(0, -1).trimEnd())) { col--; text = "-" + text; }

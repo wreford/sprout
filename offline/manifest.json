@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T01:14:25.830Z",
- "bundleHash": "189b78eba9263334",
+ "built": "2026-12-01T01:21:52.492Z",
+ "bundleHash": "3b8b9e1adc72fa5a",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -661,7 +661,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 523894
+   "size": 524440
   },
   {
    "path": "parametricIDE/bim.js",
@@ -689,7 +689,7 @@
   },
   {
    "path": "parametricIDE/editor.js",
-   "size": 36997
+   "size": 37286
   },
   {
    "path": "parametricIDE/estimate-import.js",
@@ -709,7 +709,7 @@
   },
   {
    "path": "parametricIDE/gantt.js",
-   "size": 33809
+   "size": 33812
   },
   {
    "path": "parametricIDE/gis.js",
@@ -737,7 +737,7 @@
   },
   {
    "path": "parametricIDE/models.js",
-   "size": 143334
+   "size": 143392
   },
   {
    "path": "parametricIDE/outside.js",
@@ -753,7 +753,7 @@
   },
   {
    "path": "parametricIDE/plan-core.js",
-   "size": 26745
+   "size": 26812
   },
   {
    "path": "parametricIDE/plan-layout.js",
@@ -777,7 +777,7 @@
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 236565
+   "size": 236590
   },
   {
    "path": "parametricIDE/qr.js",

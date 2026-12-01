@@ -130,7 +130,7 @@ export function chances(acts, gates, start, cal, runs = 400, seed = 7) {
   runs = Math.max(1, Math.round(runs) || 1);
   let x = seed >>> 0 || 1; const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
   // fastest above the likely, or slowest below it (as a hand-typed estimate can be), is read in order, not as NaN
-  const tri = (a, m, b) => { if (a > b) [a, b] = [b, a]; m = Math.min(b, Math.max(a, m)); if (b <= a) return m; const u = rnd(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
+  const tri = (a, m, b) => { if (a > b) [a, b] = [b, a]; a = Math.min(a, m); b = Math.max(b, m); /* a length set outside the short–long range widens it */ if (b <= a) return m; const u = rnd(), c = (m - a) / (b - a); return u < c ? a + Math.sqrt(u * (b - a) * (m - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - m)); };
   // compiled once: the order, each link as (predecessor, kind, lag), each earliest start, all in working-day numbers
   const order = cpm(acts, gates, start, cal).order, by = new Map(acts.map(a => [a.n, a])), ix = new Map(order.map((n, i) => [n, i])), n = order.length;
   const gate = new Map((gates || []).map(g => [g.n, g])), s0 = cal.next(start), base = cal.index(s0);

@@ -62,7 +62,7 @@ const BOLD = [["assistant", "Make-the-date assistant", "proposes the fewest adde
 const rid = () => Math.random().toString(36).slice(2, 10);
 // where phones are sent: this page, or (when it is opened from a file, which a phone cannot reach) the room on taskiap.com
 const here = () => location.href.split("#")[0], base = () => location.protocol === "file:" ? "https://taskiap.com/parametricIDE/plan.html" : here();
-const initials = n => String(n || "?").trim().split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+const initials = n => [...String(n || "?").trim().split(/\s+/).map(w => [...w][0] || "").join("")].slice(0, 2).join("").toUpperCase();
 const money = v => v == null ? "" : "$" + Math.round(v).toLocaleString("en-CA");
 const short$ = v => v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? "$" + Math.round(v / 1e3) + "k" : "$" + Math.round(v);
 const today = () => Math.floor(Date.now() / 864e5);
