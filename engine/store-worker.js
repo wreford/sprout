@@ -12,10 +12,12 @@ create virtual table if not exists search using fts5(kind unindexed, id, project
 const INDEX = when => `insert into search select kind, id, data->>'project', coalesce(data->>'title', data->>'name', data->>'summary', id),
   (select group_concat(value, ' ') from json_tree(data) where type = 'text') from records where kind <> 'meta' and ${when}`;
 const KEYS = "(kind, id) in (select value->>0, value->>1 from json_each(?))";
-const S = await init({ print: () => {}, printErr: () => {} });
-const turn = fn => navigator.locks.request("taskiap.store", fn);
-const pool = await turn(async () => { const p = await S.installOpfsSAHPoolVfs({ name: "taskiap", initialCapacity: 4 }); p.pauseVfs(); return p; });
-let indexed = false;
+let S, pool, indexed = false; const turn = fn => navigator.locks.request("taskiap.store", fn);
+// a start that fails says why, so the page can show it (a phone that falls back to localStorage should say what it lacked)
+try { if (!navigator.locks) throw new Error("no Web Locks in this worker");
+  S = await init({ print: () => {}, printErr: () => {} });
+  pool = await turn(async () => { const p = await S.installOpfsSAHPoolVfs({ name: "taskiap", initialCapacity: 4 }); p.pauseVfs(); return p; });
+} catch (e) { postMessage({ failed: String((e && e.message) || e) }); throw e; }
 const withDb = fn => turn(async () => { await pool.unpauseVfs(); const db = new pool.OpfsSAHPoolDb("/core.db");
   try { db.exec(SCHEMA); if (!indexed) { db.exec(INDEX("not exists (select 1 from search)")); indexed = true; } return fn(db); } finally { db.close(); pool.pauseVfs(); } });
 const OPS = {
