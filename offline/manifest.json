@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T05:38:38.365Z",
+ "built": "2026-12-01T05:40:07.770Z",
  "bundleHash": "9ba8858d95590c3d",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -48,7 +48,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "7f1a1a93eefe7fa6",
+ "packHash": "9690e625db6907e2",
  "packs": {
   "root": [
    "journal-search.json"
@@ -61,47 +61,47 @@
   },
   {
    "path": "all-10.html",
-   "size": 37865
+   "size": 36742
   },
   {
    "path": "all-11.html",
-   "size": 25099
+   "size": 28687
   },
   {
    "path": "all-2.html",
-   "size": 39602
+   "size": 39955
   },
   {
    "path": "all-3.html",
-   "size": 42391
+   "size": 44644
   },
   {
    "path": "all-4.html",
-   "size": 44485
+   "size": 42474
   },
   {
    "path": "all-5.html",
-   "size": 38952
+   "size": 37551
   },
   {
    "path": "all-6.html",
-   "size": 43893
+   "size": 44588
   },
   {
    "path": "all-7.html",
-   "size": 42622
+   "size": 43318
   },
   {
    "path": "all-8.html",
-   "size": 38796
+   "size": 38346
   },
   {
    "path": "all-9.html",
-   "size": 41859
+   "size": 42495
   },
   {
    "path": "all.html",
-   "size": 46813
+   "size": 44327
   },
   {
    "path": "category/field-notes-2.html",
@@ -137,7 +137,7 @@
   },
   {
    "path": "category/reports.html",
-   "size": 15681
+   "size": 16431
   },
   {
    "path": "category/sticky-notes-2.html",
@@ -157,7 +157,7 @@
   },
   {
    "path": "feed.xml",
-   "size": 51284
+   "size": 51822
   },
   {
    "path": "icons/home-180.png",
@@ -181,7 +181,7 @@
   },
   {
    "path": "index.html",
-   "size": 11551
+   "size": 11536
   },
   {
    "path": "journal-search.js",
@@ -189,7 +189,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 99383
+   "size": 104871
   },
   {
    "path": "manifest.webmanifest",
@@ -461,7 +461,11 @@
   },
   {
    "path": "notes/report-the-ideas-under-taskiap.html",
-   "size": 28632
+   "size": 28760
+  },
+  {
+   "path": "notes/report-the-mother-of-all-demos.html",
+   "size": 24284
   },
   {
    "path": "notes/requirements-and-data-loss.html",
@@ -861,7 +865,7 @@
   },
   {
    "path": "tag/history.html",
-   "size": 32921
+   "size": 33664
   },
   {
    "path": "tag/lessons-learned.html",
@@ -945,11 +949,11 @@
   },
   {
    "path": "tag/tools-2.html",
-   "size": 21107
+   "size": 23079
   },
   {
    "path": "tag/tools.html",
-   "size": 32935
+   "size": 31713
   },
   {
    "path": "workspace/apps.js",
