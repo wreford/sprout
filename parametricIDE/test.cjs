@@ -1884,6 +1884,37 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await run("SELECT COUNT(*) FROM main.changes"); out.log = +document.querySelector(".sq-table td").textContent;
     for (const k of AI.waiting("sql")) k.state = "dropped"; location.hash = "#/home"; await sl(100); return out; });
   ok(/^8 rows/.test(sqlT.first) && sqlT.refused && sqlT.waiting === 2 && sqlT.log > 0, `SQL reads CORE's store: the first example gives ${sqlT.first}; a write is refused; two rows of new values became ${sqlT.waiting} proposals, waiting; the change log holds ${sqlT.log} writes`);
+  // SQL's writes become proposals: an UPDATE shows each record before and after and changes nothing until one is
+  // applied; an INSERT proposes a new record; a DELETE is proposed, applied and undone; a write to the store itself is
+  // refused. A .sqlite file (here CORE's own, exported) opens beside CORE read-only, joins with actions, and closes
+  const sqlW = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; location.hash = "#/sql";
+    for (let i = 0; i < 100 && !document.querySelector(".sq-schema"); i++) await sl(100);
+    const AI = await import("./ai.js"), c = await import("./core.js"), T = await import("../engine/trust.js"), Store = await import("../engine/store.js"), me = T.me(); T.setMe("Test Person");
+    const run = async s => { const o = document.querySelector(".sq-out"), ta = document.querySelector(".sq-editor textarea"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !o.innerHTML; i++) await sl(100); };
+    const rows = () => [...document.querySelectorAll(".sq-table tbody tr")].map(tr => [...tr.cells].map(td => td.textContent)), err = () => (document.querySelector(".sq-err") || {}).textContent || "";
+    const propose = () => { const n = AI.waiting("sql").length; document.querySelector('[data-sq="propose"]').click(); return AI.waiting("sql").slice(n); };
+    const kept = async () => (await Store.query("select count(*) n from records where kind = 'actions' and data->>'status' = 'Done'"))[0].n;
+    const sam = c.db.actions.filter(a => a.owner === "Sam Okoro" && a.status !== "Done"), done0 = await kept();
+    await run("UPDATE actions SET status = 'Done' WHERE owner = 'Sam Okoro'"); const u = rows();
+    out.update = [u.length, sam.length, u.every((r, i) => r[0] === "Change" && r[1] === sam[i].id && r[2] === `status: ${sam[i].status}` && r[3] === "status: Done")].join();
+    out.untouched = sam.every(a => a.status !== "Done") && await kept() === done0;
+    const ku = propose(); out.proposed = ku.length; await AI.apply(ku[0]); out.applied = c.index.get(ku[0].target.id).r.status; await AI.undo(ku[0]);
+    await run("INSERT INTO actions (title, owner, due) VALUES ('Check the hoist anchors', 'Sam Okoro', '2027-05-01')"); out.insert = rows().map(r => r.join("|")).join(); const ki = propose(); out.add = ki.map(k => k.kind + ":" + k.fields.title).join();
+    const p = c.db.punch[0], at = 0; await run(`DELETE FROM punch WHERE id = '${p.id}'`); out.del = rows().map(r => r[0] + ":" + r[1]).join() === "Delete:" + p.id;
+    const kd = propose(); out.delKind = kd.map(k => k.kind).join(); const ra = await AI.apply(kd[0]); out.gone = ra.ok && !c.index.has(p.id) && !c.db.punch.includes(p);
+    await AI.undo(kd[0]); out.back = c.db.punch[at] === p && c.index.has(p.id);
+    await run("UPDATE main.records SET data = '{}'"); out.refused = /main\.records only reads/.test(err());
+    await run("UPDATE actions SET title = title; DELETE FROM main.records"); out.refused = out.refused && /only reads/.test(err()) && await kept() === done0;   // (a second statement can't reach the store either)
+    const input = document.querySelector(".sq-bar input[type=file]"), dt = new DataTransfer(); dt.items.add(new File([await Store.file()], "core-copy.sqlite")); input.files = dt.files; input.dispatchEvent(new Event("change"));
+    for (let i = 0; i < 100 && !document.querySelector('[data-table="file.records"]'); i++) await sl(100); out.listed = !!document.querySelector('[data-table="file.records"]');
+    await run("SELECT COUNT(*) FROM actions a JOIN file.records r ON r.kind = 'actions' AND r.id = a.id"); out.joined = [rows()[0] && rows()[0][0], c.db.actions.length].join("/");
+    await run("DELETE FROM file.records"); out.fileRefused = /only reads/.test(err());
+    document.querySelector('[data-sq="close"]').click(); for (let i = 0; i < 100 && document.querySelector('[data-sq="close"]'); i++) await sl(100);
+    await run("SELECT COUNT(*) FROM file.records"); out.closed = /no such table/.test(err());
+    for (const k of AI.waiting("sql")) k.state = "dropped"; T.setMe(me); localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; await sl(100); return out; });
+  ok(/^(\d+),\1,true$/.test(sqlW.update) && !/^0,/.test(sqlW.update) && sqlW.untouched && sqlW.proposed === +sqlW.update.split(",")[0] && sqlW.applied === "Done" && /^New\|null\|null\|title: Check the hoist anchors; owner: Sam Okoro; due: 2027-05-01$/.test(sqlW.insert) && sqlW.add === "add:Check the hoist anchors"
+    && sqlW.del && sqlW.delKind === "delete" && sqlW.gone && sqlW.back && sqlW.refused && sqlW.listed && /^(\d+)\/\1$/.test(sqlW.joined) && sqlW.fileRefused && sqlW.closed,
+    `SQL writes become proposals ${JSON.stringify(sqlW)}: an UPDATE gives each record before and after, nothing changed until applied; an INSERT, a new record; a DELETE applied and undone; main.records refused; a .sqlite file opened, joined with actions (${sqlW.joined}) and closed`);
   // the browser's harmless ResizeObserver notice (Safari reports it against the page) raises no "didn't load" notice;
   // a CORE script that really fails still does
   const roErr = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); document.querySelectorAll(".coreerr").forEach(n => n.remove());

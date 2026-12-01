@@ -417,15 +417,23 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** The owner: we can slowly move from JS to wasm; that's what compiled means. Sprout's cells never change, and the compiler already knows which code has effects (decision 32 in Sprout's own list), so pure code can move without touching how programs behave. Moving piece by piece keeps the site working at every step.
 
-## 51. Sprout is always SproutSQL (01DEC2026)
+## 51. SQL writes become proposals, and a .sqlite file opens beside CORE (01DEC2026)
 
-**Decided.** The owner: from now on, Sprout means SproutSQL (`sproutsql/`): Sprout 3's language, with SQLite as the source of truth between steps. Wherever CORE or Xtrůd runs Sprout, it loads SproutSQL's copy and, where a program's text or values are kept, keeps them in SQLite. CORE's procedures and what-ifs now load the language from `sproutsql/`, and the command line (decision 52) works each command out as a SproutSQL step. Sprout 3's rules are its numbered design decisions and what `sprout3.js` implements; the Sprout 2 sections at the top of the old spec don't apply.
+**Decided.** An UPDATE, INSERT or DELETE on a list's table (actions, punch…) no longer fails. For that query the list is a temporary table instead of a view, the write runs on it, and SQLite's authorizer refuses any write outside the temporary tables. I compare the table as it ends up with the records, show each one before and after, and offer to propose the changes, new records and deletions to Changes waiting; deleting a record is now a kind of change there (apply removes it and tells the loop; undo puts it back). A write to main.records, main.changes, links, a view or an opened file is refused with a message saying where writes go. Open a .sqlite file picks a .sqlite or .db file on this device and attaches it read-only as file, so a query can join CORE's tables with its tables; they're listed under the file's name, and Close it detaches it. The file is held in the worker's memory and copied into SQLite's, read-only, for each query, up to 256 MB: past that a tab can run out of memory. Export .sqlite is unchanged.
+
+**Alternatives.** Translate each write into a SELECT of the rows it touches with their new values (every form of UPDATE, INSERT and DELETE would need its own translation). Copy the file into the private file system and attach it from there (more code, and a file left behind if the tab closes). Let SQL write to the store again, as before decision 44.
+
+**Why.** The owner wanted both back. AI and SQL propose; people apply: nothing writes to records except through Changes waiting, so the event loop, the procedures, the forecast and TRACE see every change. Running the write itself on a copy gives SQLite's own answer for any write, rather than my guess at it.
+
+## 52. Sprout is always SproutSQL (01DEC2026)
+
+**Decided.** The owner: from now on, Sprout means SproutSQL (`sproutsql/`): Sprout 3's language, with SQLite as the source of truth between steps. Wherever CORE or Xtrůd runs Sprout, it loads SproutSQL's copy and, where a program's text or values are kept, keeps them in SQLite. CORE's procedures and what-ifs now load the language from `sproutsql/`, and the command line (decision 53) works each command out as a SproutSQL step. Sprout 3's rules are its numbered design decisions and what `sprout3.js` implements; the Sprout 2 sections at the top of the old spec don't apply.
 
 **Alternatives.** Keep `sprout3/` as the runtime and SproutSQL as an experiment beside it. Load whichever copy a feature was written against.
 
 **Why.** One of everything (decision 42): two copies of the language loaded into one page would each set `Sprout3`, and the last one loaded would win. Decision 47 already put Sprout's source in SQLite; this makes the runtime the same one everywhere.
 
-## 52. The command line: commands are Sprout, writes are proposals, one tool for assistants (01DEC2026)
+## 53. The command line: commands are Sprout, writes are proposals, one tool for assistants (01DEC2026)
 
 **Decided.** Ctrl K is a command line as well as the search. A command is a Sprout expression, worked out by SproutSQL with CORE's words in reach: every record by its id, each list (rfis, actions…) with open, late and all, each person by a word (sam), and a few verbs (close, answer, move, set, add), plus forecast, query (read-only SQL over the SQL app's tables), help and history. The words are one table in `workspace/command.js`, which help prints. Reads print in place, ids opening the record. A write never writes: it becomes a proposal in Changes waiting, shown with its before and after, and Enter applies it through the same apply, so the loop, the procedures, the forecast, TRACE and undo all see it (a setting applies on Enter for those who want it). Assistants get one tool, run_command, taking a command line: their proposals carry the command, which a person can read, edit and run again. The old record tools stay behind a setting. A line starting with ? is plain English for the model picked in Ask Claude; what it would change comes back as commands to run, and with no model it says so. With nothing typed, Ctrl K finds apps, records and actions as before. The minutes and the command line share one small engine (`workspace/complete.js`) for colouring and completing what CORE knows.
 

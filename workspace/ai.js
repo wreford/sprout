@@ -88,7 +88,7 @@ function clean(app, fields) {
     let v = v0 == null ? "" : v0;
     if (f.type === "date" && v !== "") { const d = pdate(String(v)); if (!d) { problems.push(`${k}: "${v}" isn't a date`); continue; } v = d; }
     else if (/^(num|money|pct|pct1)$/.test(f.type) && v !== "") { if (!Number.isFinite(+v)) { problems.push(`${k}: "${v}" isn't a number`); continue; } v = +v; }
-    else if (f.type === "bool") v = v === true || v === "true" || v === "yes";
+    else if (f.type === "bool") v = v === true || v === 1 || v === "true" || v === "yes";
     else v = String(v).slice(0, 4000);
     if ((k === "status" || k === app.statusField) && v && app.statuses && !(v in app.statuses)) problems.push(`${k}: "${v}" isn't one of ${Object.keys(app.statuses).join(", ")} (kept anyway)`);
     out[k] = v; }
@@ -161,7 +161,7 @@ export async function undo(k) {
 }
 export function drop(k) { k.state = "dropped"; k.droppedBy = T.me(); saveQ(); notify(); }
 
-// core records: change one, add one
+// core records: change one, add one, delete one
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 kind("update", {
   apply(k, who) { const x = index.get(k.target.id); if (!x) return { ok: false, said: `${k.target.id} no longer exists.` };
@@ -183,6 +183,13 @@ kind("add", {
     persist(); reindex(); return { ok: true, said: `Added ${id}`, undo: { id }, event: { type: "added", app: app.id, id } }; },
   undo(k, u) { const app = appById[k.target.app], list = db[app.data], i = list.findIndex(r => r.id === (u && u.id)); if (i >= 0) list.splice(i, 1); persist(); reindex(); return { ok: true }; },
   open: k => k.target.id ? `#/${k.target.app}/${k.target.id}` : `#/${k.target.app}`,
+});
+kind("delete", {
+  apply(k) { const x = index.get(k.target.id); if (!x) return { ok: false, said: `${k.target.id} no longer exists.` };
+    const list = db[x.data], at = list.indexOf(x.r); list.splice(at, 1); persist(); reindex();
+    return { ok: true, said: `Deleted ${k.target.id}`, undo: { data: x.data, at, r: x.r }, event: { type: "deleted", app: k.target.app, id: k.target.id } }; },
+  undo(k, u) { if (index.has(k.target.id)) return { ok: false, said: `${k.target.id} is already there.` }; const list = db[u.data]; list.splice(Math.min(u.at, list.length), 0, u.r); persist(); reindex(); return { ok: true }; },
+  open: k => `#/${k.target.app}`,
 });
 
 // ---------------------------------------------------------------- asking: one loop, for every feature
