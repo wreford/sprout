@@ -4,6 +4,7 @@
 import * as D from "./data.js";
 import * as C3 from "./chart3d.js";
 import { planPanel } from "./schedule.js";
+import { attentionInView, checksReady } from "./sop-engine.js";
 const c3 = { set: "people", code: "" };   // the experimental 3D chart: which numbers, and the model last made
 import { db, esc, money, short$, dshort, dlong, fmonth, chip, pill, header, tiles, inProject, ctx, rec, titleOf, appById, late, day, today, statusOf, showInModel, backlinks, linksOf, appOf, index, isPortfolio, portfolioOf, projectsIn, setScope } from "./core.js";
 
@@ -21,19 +22,11 @@ const list = (rows, empty) => rows.length ? `<ul class="att">${rows.join("")}</u
 // ---------------------------------------------------------------- home: the few things that need someone today
 // the ways in, first: the plan, the board, the dates
 const viewStrip = () => `<nav class="viewstrip" aria-label="Views">${[["schedule", "▬", "Schedule", "the Gantt, three weeks ahead"], ["board", "▥", "Action board", "cards by status"], ["calendar", "☷", "Calendar", "everything dated"], ["reports", "⎙", "Reports", "written from the records"]].map(([h, i, l, n]) => `<a href="#/${h}"><i aria-hidden="true">${i}</i><b>${l}</b><small>${n}</small></a>`).join("")}</nav>`;
-function attentionOf() {
-  const mine = k => db[k].filter(inProject);
-  return [
-    ...mine("requirements").filter(r => r.status === "Not met" && !/^need-/.test(r.id)).map(r => [3, "requirements", r, `${r.source}: needs ${r.need}, the design has ${r.have}`]),
-    ...mine("actions").filter(late).map(r => [3, "actions", r, `${r.owner}, due ${dshort(r.due)}: ${today - day(r.due)} days late`]),
-    ...mine("rfis").filter(late).map(r => [2, "rfi", r, `with ${r.court.toLowerCase()} since ${dshort(r.on)}, needed ${dshort(r.due)}`]),
-    ...mine("risks").filter(r => r.status !== "Closed" && r.p * r.i >= 15).map(r => [2, "risks", r, `likelihood ${r.p} × impact ${r.i}, ${short$(r.cost)} if it happens`]),
-    ...mine("wbs").filter(w => w.type === "IWP" && w.status === "Constrained").map(r => [2, "wbs", r, r.notes || "constraints still open"]),
-    ...mine("inventory").filter(r => r.received < r.ordered && day(r.need) <= today + 7).map(r => [1, "inventory", r, `needed ${dshort(r.need)}, ${r.received} of ${r.ordered} ${r.unit} here`]),
-    ...mine("packages").filter(r => day(r.forecast) > day(r.planned)).map(r => [1, "packages", r, `forecast ${dshort(r.forecast)}, planned ${dshort(r.planned)}`]),
-  ].sort((a, b) => b[0] - a[0]);
-}
-const attentionPanel = attention => `<section class="panel wide"><h2>Needs attention</h2><p class="small mut">Each row opens the record; from there, everything it touches.</p>${list(attention.slice(0, 7).map(([w, a, r, why]) => `<li class="w${w}">${chip(r.id)} ${pill(appById[a], r)}${r.project && r.project !== ctx.project ? ` <span class="proj">${esc(r.project)}</span>` : ""}<small>${esc(why)}</small></li>`), "Nothing needs attention.")}${attention.length > 7 ? `<details class="attmore"><summary>${attention.length - 7} more</summary>${list(attention.slice(7).map(([w, a, r, why]) => `<li class="w${w}">${chip(r.id)} ${pill(appById[a], r)}${r.project && r.project !== ctx.project ? ` <span class="proj">${esc(r.project)}</span>` : ""}<small>${esc(why)}</small></li>`), "")}</details>` : ""}</section>`;
+// what needs attention is what the procedures say (their checks kept current, sop-engine.js): each row says which
+// procedure flagged it. Dates and dollars in a check's words are shown the CORE way.
+const say = s => String(s).replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, m => dshort(m)).replace(/\$(\d{4,})\b/g, (m, n) => short$(+n));
+function attentionOf() { return attentionInView().map(x => [x.weight, x.app, x.r, say(x.why), x.from]); }
+const attentionPanel = attention => `<section class="panel wide"><h2>Needs attention</h2><p class="small mut">What the procedures say needs attention${attention.length ? "" : ""}. Each row opens the record; the procedure that flagged it is named beside it.</p>${checksReady() ? "" : `<p class="mut">Working it out…</p>`}${list(attention.slice(0, 7).map(([w, a, r, why, from]) => `<li class="w${w}">${chip(r.id)} ${pill(appById[a], r)}${r.project && r.project !== ctx.project ? ` <span class="proj">${esc(r.project)}</span>` : ""}<small>${esc(why)}${from ? ` <span class="attfrom">· per <a href="#/sops/${esc(from[0].sop)}">${esc(from[0].sop)}</a></span>` : ""}</small></li>`), "Nothing needs attention.")}${attention.length > 7 ? `<details class="attmore"><summary>${attention.length - 7} more</summary>${list(attention.slice(7).map(([w, a, r, why, from]) => `<li class="w${w}">${chip(r.id)} ${pill(appById[a], r)}${r.project && r.project !== ctx.project ? ` <span class="proj">${esc(r.project)}</span>` : ""}<small>${esc(why)}${from ? ` <span class="attfrom">· per <a href="#/sops/${esc(from[0].sop)}">${esc(from[0].sop)}</a></span>` : ""}</small></li>`), "")}</details>` : ""}</section>`;
 const lastMeeting = () => { const m = db.meetings.filter(inProject).sort((a, b) => day(b.on) - day(a.on))[0]; return `<section class="panel"><h2>Last meeting</h2>${m ? `${chip(m.id)}<p class="small mut">${dshort(m.on)} · ${esc(m.chair)}</p><ol class="minis">${m.items.slice(0, 4).map(([k, t]) => `<li><span class="kind ${k.toLowerCase()}">${esc(k)}</span> ${esc(t)}</li>`).join("")}</ol>` : "<p class='mut'>None yet.</p>"}<a class="more" ${go("meetings")}>All meetings →</a></section>`; };
 // what a portfolio's projects share, each a click from its records
 function sharedPanel(pf) {

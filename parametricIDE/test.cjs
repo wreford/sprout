@@ -1674,7 +1674,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     document.querySelector('[data-edit="checks"]').click(); await sl(100); const f = document.querySelector(".sopedit"); f.text.value += "\nThe signaller has a radio"; f.what.value = "A radio check"; f.requestSubmit(); await sl(200);
     const s = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.sops.find(x => x.id === "procedure-04"); location.hash = "#/home"; await sl(100); localStorage.removeItem("taskiap.workspace.v1");
     return { n: Object.keys(D.SOP_DOCS).length, steps, s188: /s\.188/.test(refs), rev: s.rev, kept: s.versions.length, diff: s.doc.checks.slice(-1)[0] }; });
-  ok(sopt.n === 15 && sopt.steps >= 5 && sopt.s188 && sopt.rev === "3" && sopt.kept === 1 && sopt.diff === "The signaller has a radio", `procedures: ${sopt.n} written out; working near power lines has ${sopt.steps} steps and cites s.188; an edit issued revision ${sopt.rev}, keeping the one before`);
+  ok(sopt.n === 17 && sopt.steps >= 5 && sopt.s188 && sopt.rev === "3" && sopt.kept === 1 && sopt.diff === "The signaller has a radio", `procedures: ${sopt.n} written out; working near power lines has ${sopt.steps} steps and cites s.188; an edit issued revision ${sopt.rev}, keeping the one before`);
   // runnable procedures: a step's Sprout check runs against the records in view (the power-line limit of approach from
   // the voltage), and a check added to a step survives a later edit of the steps' text
   const runnable = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1");
@@ -1745,6 +1745,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.ai.queue"); location.hash = "#/home"; await sl(100); return out; });
   ok(cow.float === "free,0,2027-05-05,1000" && cow.hand === "1000,1000,6900,chase" && cow.same && cow.on === "1643,site time-related costs + liquidated damages" && cow.off === "1000,site time-related costs" && /^waiting \| procedure-01 \| Escalate rfi-902/.test(cow.proposed) && !cow.applied && cow.resolved,
     `the cost of not acting: an item with float is $0 now, free until 05MAY2027, then $1,000 a day; on the path, $1,000 a day as by hand (net $6,900 after an hour to answer); the same figures again; with liquidated damages ${cow.on.replace(",", " a day, ")}; an item that starts costing: ${cow.proposed}, not applied; answered, it leaves the list`);
+  // CORE's own checks live in procedures: Home's "needs attention" and the menu's counts are what the approved
+  // procedures' kept-current checks say; an action done drops off; a new revision (not yet approved) takes its checks
+  // off Home until its owner approves it again
+  const own = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1");
+    const W = "../workspace/", c = await import(W + "core.js"), E = await import(W + "sop-engine.js"), sr = await import(W + "sop-run.js");
+    const wait = async () => { await sl(400); for (let i = 0; i < 60 && !E.checksReady(); i++) await sl(100); await sl(400); };
+    c.ctx.project = "riverside-tower-site-offices"; E.refreshChecks("suite"); await wait();
+    const ids = () => E.attentionInView().map(x => x.id), out = { first: ids().slice(0, 4).join(), from: (E.attentionInView().find(x => x.id === "action-01") || { from: [{}] }).from[0].sop, badge: E.attentionCount("actions") };
+    c.update("action-01", "status", "Done", "suite"); await wait(); out.done = !ids().includes("action-01"); out.badge2 = E.attentionCount("actions");
+    const r = c.db.sops.find(s => s.id === "procedure-16"); r.rev = "2"; E.refreshChecks("suite"); await wait(); out.unapproved = !ids().some(id => /^action-/.test(id));
+    await E.approve(r, r.owner); await wait(); out.back = ids().some(id => /^action-/.test(id));
+    localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100); return out; });
+  ok(own.first === "requirement-101,requirement-201,requirement-203,requirement-301" && own.from === "procedure-16" && own.badge === 3 && own.done && own.badge2 === 2 && own.unapproved && own.back,
+    `CORE's own checks in procedures: Home leads with ${own.first}; late actions are flagged per ${own.from} (menu count ${own.badge}, ${own.badge2} once one is done); a new revision takes them off Home until its owner approves it`);
   // CORE reaching Xtrůd (what Ask Claude uses): a named number in the site offices changed through the bridge rebuilds
   // the model and says which requirement moved; undone, the draft is back as it was
   const bridge = await page.evaluate(async () => { const XB = await import("../workspace/xtrud-bridge.js"), last = localStorage.getItem("pide.lastDoc");

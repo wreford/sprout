@@ -7,7 +7,7 @@ import { db, esc, fdate, persist, reindex, toast, people, chip, inProject, links
 import { TODAY } from "./data.js";
 import { day, today } from "./apps.js";
 import { runStep, docOf, KINDS } from "./sop-run.js";
-import { approved, approve, whenText, WHEN_KINDS } from "./sop-engine.js";
+import { approved, approve, whenText, WHEN_KINDS, refreshChecks } from "./sop-engine.js";
 import { stops, MAX_DEPTH } from "./loop.js";
 
 const st = { sel: null, edit: null, ver: null, auto: null, results: {} };
@@ -99,7 +99,7 @@ export function sopsApp(host, header, open) {
     ${linksOf(r).length ? `<section class="panel"><h3>Linked</h3><div class="lrow">${linksOf(r).map(id => chip(id)).join("")}</div></section>` : ""}
   </div></div>`;
 
-  const redraw = () => sopsApp(host, header), save = said => { persist(); reindex(); if (said) toast(said); redraw(); };
+  const redraw = () => sopsApp(host, header), save = said => { persist(); reindex(); refreshChecks("a procedure changed"); if (said) toast(said); redraw(); };
   const who = () => (host.querySelector("[data-runby]") || host.querySelector("[data-ackby]") || {}).value || r.owner || "";
   const confirmHook = h => Promise.resolve(confirm(`Send this to another system?\n\n${h.method} ${h.url}\n\n${(h.body || "").slice(0, 600)}`));
   const runOne = async i => { const s = d.steps[i]; st.results[r.id + ":" + i] = { ok: null, said: "Running…" }; redrawKeep();

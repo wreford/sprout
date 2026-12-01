@@ -30,9 +30,18 @@ function toSprout(S, v) {
   if (v && typeof v === "object") return S.valueCellOf([], new Map(Object.entries(v).filter(([, x]) => x != null && typeof x !== "function").map(([k, x]) => [k, toSprout(S, x)])));
   return v == null ? "" : v;
 }
-export function hostFor(S) {
+// scope: "ALL" to see every project (CORE's own checks, kept for every view), otherwise what's in view
+export function hostFor(S, scope) { const was = ctx.project; if (scope) ctx.project = scope; try { return hostIn(S); } finally { ctx.project = was; } }
+// days between two ISO dates, for checks: how late, how soon
+const daysFrom = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+const derived = r => { const o = { ...r, log: undefined, doc: undefined, versions: undefined, auto: undefined, why: undefined };
+  if (typeof r.due === "string" && /^\d{4}-/.test(r.due)) { o["days-late"] = Math.max(0, daysFrom(r.due, TODAY)); o["days-to-due"] = daysFrom(TODAY, r.due); }
+  if (typeof r.need === "string" && /^\d{4}-/.test(r.need)) o["days-to-need"] = daysFrom(TODAY, r.need);
+  if (r.p != null && r.i != null) o.score = (+r.p || 0) * (+r.i || 0);
+  return o; };
+function hostIn(S) {
   const host = { today: TODAY, project: ctx.project };
-  for (const [k, list] of Object.entries(db)) if (Array.isArray(list) && /^[a-z]+$/.test(k)) host[k] = toSprout(S, list.filter(r => r && inProject(r)).map(r => ({ ...r, log: undefined, doc: undefined, versions: undefined })));
+  for (const [k, list] of Object.entries(db)) if (Array.isArray(list) && /^[a-z]+$/.test(k) && k !== "forecasts" && k !== "sops") host[k] = toSprout(S, list.filter(r => r && inProject(r)).map(derived));
   // the most people on site on any working day in view, from the schedule's crews (for the washroom and first-aid counts)
   const acts = db.activities.filter(a => inProject(a) && a.size > 0 && a.start && a.finish); let peak = 0;
   if (acts.length) for (let d = Math.min(...acts.map(a => day(a.start))); d <= Math.max(...acts.map(a => day(a.finish))); d++) peak = Math.max(peak, acts.filter(a => day(a.start) <= d && day(a.finish) >= d).reduce((t, a) => t + a.size, 0));
@@ -45,6 +54,28 @@ export function hostFor(S) {
   // the weekly plan's percent complete, a week a row, for the projects in view
   host.ppc = toSprout(S, Object.entries(ppc).filter(([p]) => inProject({ project: p })).flatMap(([project, ws]) => ws.map(([week, f]) => ({ project, week, ppc: Math.round(f * 100) }))));
   return host;
+}
+// a Sprout value back into plain data: a list, a record, or a value
+export function plain(S, v, depth = 0) {
+  if (v && typeof v === "object" && typeof v.fieldNames === "function" && depth < 6) { const parts = S.partsOf(v), names = v.fieldNames();
+    if (parts.length && !names.length) return parts.map(x => plain(S, x, depth + 1));
+    const o = {}; for (const n of names) o[n] = plain(S, v.field(n), depth + 1); if (parts.length) o.parts = parts.map(x => plain(S, x, depth + 1)); return o; }
+  return v;
+}
+// many checks at once, with one host (the records as Sprout values are built once): CORE's own checks (kept current)
+// run over every project and are filtered to what's in view where they're shown. Each result: ok, says, its values,
+// and attention (the records it says need attention, each with why and a weight 1 to 3), when it names one.
+export async function runChecks(checks, scope = "ALL") {
+  const S = await loadSprout(), host = hostFor(S, scope), out = [];
+  for (const c of checks) {
+    try { const cell = S.load(String(c.code || ""), { host }), values = {}, names = cell.fieldNames();
+      for (const n of names) { const v = cell.field(n); values[n] = v === true || v === false ? v : S.format(v); }
+      const att = names.includes("attention") ? plain(S, cell.field("attention")) : null;
+      out.push({ ok: "ok" in values ? values.ok === true : null, said: values.says != null ? String(values.says) : "Ran.", values: Object.fromEntries(Object.entries(values).filter(([k]) => k !== "attention").slice(0, 12)),
+        attention: Array.isArray(att) ? att.filter(x => x && x.id).slice(0, 200).map(x => ({ id: String(x.id), why: String(x.why ?? ""), weight: Math.max(1, Math.min(3, +x.weight || 1)) })) : null }); }
+    catch (e) { out.push({ ok: false, said: `The program didn't run: ${e.message || e}`, values: {}, attention: null }); }
+  }
+  return out;
 }
 // a short Sprout condition about one record (it): true when its ok is true
 export async function only(code, it) {
@@ -98,14 +129,28 @@ export async function runStep(run, { sop, step, who, confirmHook, why, it }) {
 
 // the first automations, written into the procedures; the rest of each procedure stays words until someone adds more.
 // `when` makes a step run on its own once the owner approves the revision; without it, a step runs when someone asks.
-export const SEED_VERSION = 3;
-export const SEED = {
-  "procedure-01": { "Set the needed-by date from the schedule": { kind: "core", action: "add", app: "actions", when: "costing:rfi", propose: true,
-      fields: { title: "Escalate {{id}}: it now moves the finish, about {{perday}} a day", status: "Open", due: "{{today}}" } },
-    "Chase and escalate": { kind: "sprout", when: "opened:rfi", code: `-- open RFIs past the date their answer was needed, and who has the ball
+// the seeds these replace, word for word: a step still running one of them gets the new one
+const PREV01 = `-- open RFIs past the date their answer was needed, and who has the ball
 open : rfis keep [r | r status = "Open"]
 late : open keep [r | r due < today]
 ids : late collect [r | r id]
+says : (late length) .. " of " .. (open length) .. " open RFIs are past their date"
+ok : late length = 0`;
+const PREV07 = `-- installation work packages, and the ones still held by a constraint
+iwps : wbs keep [w | w type = "IWP"]
+held : iwps keep [w | w status = "Constrained"]
+ids : held collect [w | w id]
+says : (held length) .. " of " .. (iwps length) .. " installation work packages are held by constraints"
+ok : held length = 0`;
+export const SEED_VERSION = 4;
+export const SEED = {
+  "procedure-01": { "Set the needed-by date from the schedule": { kind: "core", action: "add", app: "actions", when: "costing:rfi", propose: true,
+      fields: { title: "Escalate {{id}}: it now moves the finish, about {{perday}} a day", status: "Open", due: "{{today}}" } },
+    "Chase and escalate": { kind: "sprout", when: "always", prev: [PREV01], code: `-- open RFIs past the date their answer was needed (chased on the due date, escalated at three working days, on the
+-- OAC agenda at ten): each one CORE lists as needing attention, and the count beside RFIs
+open : rfis keep [r | r status = "Open"]
+late : open keep [r | r days-late > 0]
+attention : late collect [r | [id : r id, why : "with " .. (r court) .. " since " .. (r on) .. ", needed " .. (r due) .. ": " .. (r days-late) .. " days late", weight : 2]]
 says : (late length) .. " of " .. (open length) .. " open RFIs are past their date"
 ok : late length = 0` },
     "Write one question per RFI": { kind: "core", action: "add", app: "rfi", fields: { title: "New RFI from the procedure", status: "Draft", on: "{{today}}", question: "" } } },
@@ -138,12 +183,37 @@ low : ppc keep [w | w ppc < mark]
 weeks : low collect [w | w week .. " " .. w ppc .. "%"]
 says : (low length) .. " of " .. (ppc length) .. " weeks under " .. mark .. "%"
 ok : low length = 0` } },
-  "procedure-07": { "Hold the release review": { kind: "sprout", when: "opened:wbs", code: `-- installation work packages, and the ones still held by a constraint
+  "procedure-07": { "Chase the constraints": { kind: "sprout", when: "always", code: `-- materials short and needed within a week, and design packages forecast later than planned: constraints to chase
+short : inventory keep [r | r received < (r ordered)]
+soon : short keep [r | r days-to-need <= 7]
+late : packages keep [p | p forecast > (p planned)]
+attention : (soon collect [r | [id : r id, why : "needed " .. (r need) .. ", " .. (r received) .. " of " .. (r ordered) .. " " .. (r unit) .. " here", weight : 1]]) .. (late collect [p | [id : p id, why : "forecast " .. (p forecast) .. ", planned " .. (p planned), weight : 1]])
+says : (soon length) .. " materials short this week, " .. (late length) .. " design packages late"
+ok : (soon length) + (late length) = 0` },
+    "Hold the release review": { kind: "sprout", when: "always", prev: [PREV07], code: `-- installation work packages still held by a constraint: not released to the field, and listed as needing attention
 iwps : wbs keep [w | w type = "IWP"]
 held : iwps keep [w | w status = "Constrained"]
-ids : held collect [w | w id]
+attention : held collect [w | [id : w id, why : (w has-field "notes") [w notes] else ["constraints still open"], weight : 2]]
 says : (held length) .. " of " .. (iwps length) .. " installation work packages are held by constraints"
 ok : held length = 0` } },
+  "procedure-05": { "Review the flags weekly": { kind: "sprout", when: "always", code: `-- the site's requirements the design doesn't meet yet (a standard's own "need-" lines aside): each needs a decision
+flags : requirements keep [r | r status = "Not met"]
+site : flags keep [r | (r id starts-with "need-") not]
+attention : site collect [r | [id : r id, why : (r source) .. ": needs " .. (r need) .. ", the design has " .. (r have), weight : 3]]
+says : (site length) .. " requirements not met"
+ok : site length = 0` } },
+  "procedure-16": { "Follow up on the due date": { kind: "sprout", when: "always", code: `-- open actions past their due date: each followed up with its owner, and listed as needing attention
+open : actions keep [a | a status = "Open"]
+late : open keep [a | a days-late > 0]
+attention : late collect [a | [id : a id, why : (a owner) .. ", due " .. (a due) .. ": " .. (a days-late) .. " days late", weight : 3]]
+says : (late length) .. " of " .. (open length) .. " open actions are past their date"
+ok : late length = 0` } },
+  "procedure-17": { "Review the register": { kind: "sprout", when: "always", code: `-- open risks scoring 15 or more (likelihood times impact, each 1 to 5): each needs its response reviewed now
+open : risks keep [r | (r status = "Closed") not]
+high : open keep [r | r score >= 15]
+attention : high collect [r | [id : r id, why : "likelihood " .. (r p) .. " × impact " .. (r i) .. ", $" .. (r cost) .. " if it happens", weight : 2]]
+says : (high length) .. " of " .. (open length) .. " open risks score 15 or more"
+ok : high length = 0` } },
   "procedure-09": { "Track it": { kind: "sprout", when: "daily", code: `-- commitments whose value has gone past their budget line
 over : commitments keep [c | c value > (c budget)]
 ids : over collect [c | c id]
@@ -173,8 +243,9 @@ ok : have >= needed` } },
 };
 // put the seeds in: a step with no automation gets its seed; one seeded before gets the seed's trigger if it has none
 export function seed(sopId, steps) { const s = SEED[sopId]; if (!s) return steps;
-  return steps.map(st => { const sd = s[st.title]; if (!sd) return st; if (!st.run) return { ...st, run: structuredClone(sd) };
-    if (sd.when && !("when" in st.run) && st.run.kind === sd.kind) return { ...st, run: { ...st.run, when: sd.when, ...(sd.only ? { only: sd.only } : {}) } }; return st; }); }
+  return steps.map(st => { const sd = s[st.title]; if (!sd) return st; const fresh = () => { const r = structuredClone(sd); delete r.prev; return r; };
+    if (!st.run || (sd.prev && sd.prev.includes(st.run.code))) return { ...st, run: fresh() };
+    if (sd.when && !("when" in st.run) && st.run.kind === sd.kind && !sd.prev) return { ...st, run: { ...st.run, when: sd.when, ...(sd.only ? { only: sd.only } : {}) } }; return st; }); }
 // a procedure's document, with its seeds; a procedure seeded with triggers starts approved by its owner, as the demo was set up
 export const docOf = r => {
   if (!r.doc && SOP_DOCS[r.id]) r.doc = structuredClone(SOP_DOCS[r.id]);

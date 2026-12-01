@@ -16,7 +16,7 @@ import { timeApp } from "./time.js";
 import { changesApp } from "./changes.js";
 import { waiting as aiWaiting, onChange as onAiChange } from "./ai.js";
 import { emit } from "./loop.js";
-import { mountHome } from "./sop-engine.js";
+import { mountHome, attentionCount, onChecks } from "./sop-engine.js";
 import { forecastApp, fill as fmcFill } from "./fmc-view.js";
 import { chaseApp } from "./chase.js";
 import * as FC from "./forecast.js";
@@ -26,10 +26,8 @@ const lazy = (file, fn, css) => (host, rec) => { if (css && !document.querySelec
 
 const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model, calendar: host => calendarApp(host, header(appById.calendar)), reports: host => reportsApp(host, header(appById.reports)), budget: host => budgetApp(host, header(appById.budget)), library: (host, rec) => libraryApp(host, header(appById.library), rec), lab: (host, rec) => labApp(host, header(appById.lab), rec), sops: (host, rec) => sopsApp(host, header(appById.sops), rec), atlas: host => atlasApp(host, header(appById.atlas)), time: host => timeApp(host, header(appById.time)), forecast: (host, rec) => forecastApp(host, header(appById.forecast), rec), chase: host => chaseApp(host, header(appById.chase)), proposals: host => changesApp(host, header(appById.proposals)), control: lazy("./control.js", "controlApp", "control.css"), import: lazy("./importers.js", "importApp", "importers.css"), sql: lazy("./sqlapp.js", "sqlApp", "sqlapp.css"), claude: lazy("./claude.js", "claudeApp"), oauth: lazy("./oauth.js", "oauthApp"), quantities: host => quantitiesApp(host, header(appById.quantities)), water: host => waterApp(host, header(appById.water)), tools: host => toolsApp(host, header(appById.tools)), charts3d, board: host => { setView("actions", "board"); register(appById.actions, host); } };
 // what needs attention in each app: the count beside its name in the navigation
-const badge = a => { if (a.id === "proposals") return aiWaiting().length; if (!a.data || !db[a.data]) return 0; const rs = db[a.data].filter(inProject);
-  if (a.id === "requirements") return rs.filter(r => r.status === "Not met" && !/^need-/.test(r.id)).length;
-  if (a.id === "risks") return rs.filter(r => r.status !== "Closed" && r.p * r.i >= 15).length;
-  return rs.filter(r => late({ ...r, due: r[a.due || "due"] })).length; };
+// the count beside an app: what the procedures say needs attention in it (and, for Changes waiting, what waits)
+const badge = a => a.id === "proposals" ? aiWaiting().length : attentionCount(a.id);
 // the menu, simple at first: the apps most days need; the rest wait under More apps (and Customize changes either)
 const DEFAULT_HIDDEN = ["metrics", "portfolio", "fleet", "modules", "standards", "factors", "assumptions", "decisions", "submittals", "inventory", "permits", "punch", "lessons", "orgs", "contacts", "pipeline", "interactions"];
 let navOpen = false;   // More apps stays open once opened, as the menu redraws
@@ -111,6 +109,8 @@ try { const t = localStorage.getItem("taskiap.workspace.theme"); if (t) document
 $("#foot").textContent = DISCLAIMER + " © 2026 TaskIAP. All rights reserved.";
 addEventListener("hashchange", route);
 onAiChange(() => nav());   // the count of changes waiting, in the menu
+// the procedures' checks came back with something new: the menu's counts, and Home if it's open
+onChecks(() => { nav(); if ((location.hash.split("/")[1] || "home") === "home" && !document.querySelector(".modal")) route(); });
 FC.onChange(() => fmcFill($("#main")));   // every forecast line on the page follows its record
 // progress from PULSE on this device: taken in on opening and as it arrives
 const progress = () => { const r = takeProgress(); if (r.n) toast(`${r.n} progress record${r.n === 1 ? "" : "s"} from PULSE taken in`); if (r.missed && !progress.told) { progress.told = true; toast(`${r.missed} progress record${r.missed === 1 ? "" : "s"} from PULSE matched no activity`); } };

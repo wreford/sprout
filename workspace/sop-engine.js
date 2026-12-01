@@ -6,18 +6,18 @@
 //   a CORE action (add a record) runs, if its condition holds; the record keeps the chain of why it exists, and TRACE
 //     records it as automatic, naming the approval;
 //   an API hook never sends on its own: it goes into Changes waiting, proposed by the procedure, for a person to send.
-import { db, esc, fdate, persist, index, appById } from "./core.js";
-import { TODAY } from "./data.js";
+import { db, esc, fdate, persist, reindex, index, appById, appOf, inProject } from "./core.js";
+import { TODAY, sops as SHIPPED } from "./data.js";
 import { on, emit, guard, describe, stops } from "./loop.js";
 import * as T from "./trust.js";
 import * as AI from "./ai.js";
 import * as FC from "./forecast.js";
-import { runStep, docOf, only } from "./sop-run.js";
+import { runStep, docOf, only, runChecks } from "./sop-run.js";
 
-export const WHEN_KINDS = [["", "When someone runs it"], ["daily", "Every day, on its own"], ["opened", "When an app is opened"], ["added", "When a record is added to"], ["changed", "When a record is changed in"], ["costing", "When an open item starts costing (FMC), in"]];
+export const WHEN_KINDS = [["", "When someone runs it"], ["always", "Kept current: after every change (CORE's own checks)"], ["daily", "Every day, on its own"], ["opened", "When an app is opened"], ["added", "When a record is added to"], ["changed", "When a record is changed in"], ["costing", "When an open item starts costing (FMC), in"]];
 const matches = (when, ev) => { if (!when) return false; const [t, app] = String(when).split(":"); return t === ev.type && (!app || app === ev.app); };
 export const approved = r => !!(r && r.approved && r.approved.rev === r.rev);
-export const whenText = w => { if (!w) return ""; const [t, app] = String(w).split(":"), a = app ? (appById[app] || {}).name || app : ""; return t === "daily" ? "every day" : t === "opened" ? `when ${a} opens` : t === "added" ? `when a record is added to ${a}` : t === "changed" ? `when a record in ${a} changes` : t === "costing" ? `when an open item${a ? ` in ${a}` : ""} starts costing` : w; };
+export const whenText = w => { if (!w) return ""; const [t, app] = String(w).split(":"), a = app ? (appById[app] || {}).name || app : ""; return t === "always" ? "kept current, after every change" : t === "daily" ? "every day" : t === "opened" ? `when ${a} opens` : t === "added" ? `when a record is added to ${a}` : t === "changed" ? `when a record in ${a} changes` : t === "costing" ? `when an open item${a ? ` in ${a}` : ""} starts costing` : w; };
 const AUTO = "CORE, on its own";
 
 // an API hook a procedure wants to call: a person sends it, from the queue
@@ -27,7 +27,48 @@ AI.kind("hook", {
   open: k => `#/sops/${k.target.id}`,
 });
 
+// ---------------------------------------------------------------- CORE's own checks, kept current
+// A Sprout check whose `when` is always is part of how CORE works: what needs attention on Home, the counts beside
+// the apps in the menu, the notes at the top of an app. It runs over every project after any change (a quarter of a
+// second after the last), every day, and when CORE opens; its answer is kept on the procedure, and the pages read that.
+// It only runs while its procedure's current revision is approved, so changing what CORE flags is a revision of a
+// procedure, approved by its owner, like any other.
+const listeners = new Set(); export const onChecks = f => { listeners.add(f); return () => listeners.delete(f); };
+let checkTimer = null, checking = null, again = false;
+export function refreshChecks(why = "a change") { clearTimeout(checkTimer); checkTimer = setTimeout(() => runAlways(why), 250); }
+async function runAlways(why) {
+  if (checking) { again = true; return; } checking = true;
+  try {
+    const steps = []; for (const r of db.sops) { const d = docOf(r); if (!approved(r)) continue; for (const s of d.steps || []) if (s.run && s.run.kind === "sprout" && s.run.when === "always") steps.push({ r, s }); }
+    const res = await runChecks(steps.map(x => ({ code: x.s.run.code }))), at = new Date().toISOString(); let changed = false;
+    steps.forEach(({ r, s }, k) => { const x = res[k], was = (r.auto || {})[s.title], next = { at, ok: x.ok, said: x.said, values: x.values, attention: x.attention, trigger: why, always: true };
+      if (!was || JSON.stringify([was.ok, was.said, was.attention]) !== JSON.stringify([next.ok, next.said, next.attention])) changed = true; r.auto = { ...(r.auto || {}), [s.title]: next }; });
+    persist(); checksRan = true; if (changed || !shownOnce) { shownOnce = true; for (const f of [...listeners]) { try { f(); } catch (e) {} } }
+  } finally { checking = null; if (again) { again = false; refreshChecks(why); } }
+}
+let checksRan = false, shownOnce = false;
+export const checksReady = () => checksRan || db.sops.some(r => Object.values(r.auto || {}).some(x => x.always));
+// what needs attention in view, as the procedures say: each record once, at its highest weight, with every procedure
+// step that flagged it (so Home can say who says so)
+export function attentionInView() {
+  const by = new Map();
+  for (const r of db.sops) { if (!approved(r)) continue; for (const [step, x] of Object.entries(r.auto || {})) { if (!x.always || !Array.isArray(x.attention)) continue;
+    for (const a of x.attention) { const rec = index.get(a.id); if (!rec || !inProject(rec.r)) continue; const e = by.get(a.id);
+      if (!e) by.set(a.id, { id: a.id, why: a.why, weight: a.weight, r: rec.r, app: rec.app, from: [{ sop: r.id, step }], at: x.at, order: by.size });
+      else { e.from.push({ sop: r.id, step }); if (a.weight > e.weight) { e.weight = a.weight; e.why = a.why; } } } } }
+  return [...by.values()].sort((a, b) => b.weight - a.weight || a.order - b.order);   // equal weight: in the order the procedures list them
+}
+// the count beside an app in the menu: the records in it that a procedure says need attention
+export const attentionCount = appId => attentionInView().filter(x => x.app === appId).length;
+// a procedure the company has issued since this browser saved its copy of the records comes in, as issued
+{ let n = 0; for (const s of SHIPPED) if (!db.sops.some(x => x.id === s.id)) { db.sops.push(structuredClone(s)); n++; } if (n) { reindex(); persist(); } }
+setTimeout(() => refreshChecks("CORE opened"), 300);
+
 on(async ev => {
+  if (/^(added|changed|deleted|daily)$/.test(ev.type)) refreshChecks(describe(ev));
+  // an app opening shows what CORE's own checks say about the records in it
+  if (ev.type === "opened") { const here = attentionInView().filter(x => x.app === ev.app), by = new Map(); for (const x of here) for (const f of x.from) (by.get(f.sop + "|" + f.step) || by.set(f.sop + "|" + f.step, { ...f, n: 0 }).get(f.sop + "|" + f.step)).n++;
+    for (const f of by.values()) { const r = db.sops.find(s => s.id === f.sop), x = r && r.auto[f.step]; if (x) banner(r, { title: f.step }, { ok: x.ok, said: `${x.said} (${f.n} here)` }, ev.app); } }
   for (const r of db.sops) {
     const d = docOf(r); if (!approved(r)) continue;
     for (const s of d.steps || []) {
@@ -95,7 +136,7 @@ export function mountHome(host = document.querySelector("#main")) {
 // approve the current revision to run on its own: its owner only, recorded in TRACE
 export async function approve(r, who) {
   const p = T.can(who, "approve", r); if (!p.ok) return p;
-  r.approved = { rev: r.rev, by: who, on: TODAY }; r.log = [...(r.log || []), { at: fdate(TODAY), what: `Revision ${r.rev} approved by ${who} to run on its own` }]; persist();
+  refreshChecks("an approval"); r.approved = { rev: r.rev, by: who, on: TODAY }; r.log = [...(r.log || []), { at: fdate(TODAY), what: `Revision ${r.rev} approved by ${who} to run on its own` }]; persist();
   const steps = (docOf(r).steps || []).filter(s => s.run && s.run.when).map(s => `“${s.title}” ${whenText(s.run.when)}`);
   await T.record({ kind: "approved", what: `${r.id} rev ${r.rev} approved to run on its own: ${steps.join("; ") || "no step has a trigger"}`, target: { id: r.id, app: "sops" }, applied: who, proposed: { by: "person", label: who } });
   return { ok: true, said: `Revision ${r.rev} approved: its triggered steps run on their own` };

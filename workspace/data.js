@@ -559,6 +559,8 @@ export const sops = R(["id", "project", "title", "owner", "rev", "effective", "r
   ["procedure-13", "project-office-construction", "Trailers: call-up, receiving inspection, off-hire", "Omar Haddad", "3", "2026-02-01", "2028-02-01", "All", "commitment-12"],
   ["procedure-14", "project-office-construction", "Washroom servicing: pump-outs, cleaning log, women-only facility, menstrual products", "Grace Mensah", "1", "2027-04-16", "2028-04-16", "Construction", "standard-requirement-02, standard-requirement-03, standard-requirement-04, commitment-13, action-21"],
   ["procedure-15", "project-office-construction", "Relocating a compound: re-cribbing, re-inspection, permit amendment", "Marc Tremblay", "1", "2027-04-16", "2028-04-16", "Construction", "rfi-017, lakeview-expansion-site-office"],
+  ["procedure-16", "", "Actions: agree, follow up, close", "Priya Raman", "1", "2027-04-19", "2028-04-19", "All", ""],
+  ["procedure-17", "", "Risk management: identify, score, respond, review", "Nadia Petrov", "1", "2027-04-19", "2028-04-19", "All", ""],
 ]);
 export const risks = R(["id", "project", "title", "cause", "effect", "owner", "p", "i", "cost", "days", "response", "status", "trend", "links"], [
   ["risk-01", "riverside-tower-site-offices", "The trailers come late", "One rental yard, a busy spring", "The crane waits; the job opens without offices", "Omar Haddad", 2, 3, 12000, 10, "A second yard on standby", "Closed", "down", "commitment-01, lesson-01"],

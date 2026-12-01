@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T12:42:09.913Z",
- "bundleHash": "f2092273335b9b03",
+ "built": "2026-12-01T12:47:41.510Z",
+ "bundleHash": "ec7cf4baa014b253",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -1017,7 +1017,7 @@
   },
   {
    "path": "workspace/data.js",
-   "size": 139094
+   "size": 139350
   },
   {
    "path": "workspace/fmc-pool.js",
@@ -1073,7 +1073,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 18421
+   "size": 18439
   },
   {
    "path": "workspace/oauth.html",
@@ -1105,19 +1105,19 @@
   },
   {
    "path": "workspace/sop-docs.js",
-   "size": 91147
+   "size": 96844
   },
   {
    "path": "workspace/sop-engine.js",
-   "size": 10389
+   "size": 14811
   },
   {
    "path": "workspace/sop-run.js",
-   "size": 15720
+   "size": 22127
   },
   {
    "path": "workspace/sops.js",
-   "size": 26190
+   "size": 26243
   },
   {
    "path": "workspace/sqlapp.js",
@@ -1137,7 +1137,7 @@
   },
   {
    "path": "workspace/views.js",
-   "size": 37280
+   "size": 36927
   },
   {
    "path": "workspace/ws.css",

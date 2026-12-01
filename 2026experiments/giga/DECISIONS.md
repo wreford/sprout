@@ -241,3 +241,24 @@ What a rule stopped is kept and shown on the procedure and on Home.
 **Alternatives.** Keep green for numbers inside their thresholds (as before).
 
 **Why.** GIGA ch. 6, No Green Anywhere: "green for a satisfied constraint, never green for a summary"; "the readiness view says no known blockers, not ready". Other pages in CORE still use green for some summaries (Home's headline tiles, for one); they're next, the same way.
+
+## 30. What CORE flags is written in procedures (01DEC2026)
+
+**Decided.** Home's "needs attention" and the counts beside the apps in the menu are no longer rules in CORE's code. They're Sprout checks in procedures, with a new trigger, `always` (kept current): run over every project a quarter of a second after any change, every day, and when CORE opens, while the procedure's current revision is approved. Each check names its records (`attention`, each with why and a weight); CORE shows the ones in view, says which procedure flagged each, counts them by app for the menu, and notes them at the top of an app when it opens. The rules moved one for one, and give the same records in every scope tested:
+- requirements not met: procedure-05, "Review the flags weekly";
+- actions past their date: procedure-16 (new: Actions), "Follow up on the due date";
+- RFIs past their date: procedure-01, "Chase and escalate";
+- risks scoring 15 or more: procedure-17 (new: Risk management), "Review the register";
+- installation work packages held by constraints: procedure-07, "Hold the release review";
+- materials short within a week, and design packages forecast late: procedure-07, "Chase the constraints".
+
+A procedure issued after this browser saved its records comes in as issued.
+
+**Alternatives.** Keep the rules in code and mirror them in procedures as documentation. Evaluate the checks at each page's draw (slow, and a page would compute what another engine owns).
+
+**Why.** GIGA ch. 3: procedures are atoms and "the document runs"; "BASIS is the law… the engine executes what the law permits, and nothing else". What counts as needing attention is policy, so it belongs to a procedure with an owner, a revision history and an approval, not to code nobody signs. Changing it is a revision approved by its owner (decision 9), and a new revision takes its checks off Home until it's approved, so nothing changes what CORE flags without a name on it. The checks are read-only Sprout, kept as cells on the procedure (decision 16's rule: engines talk through cells). The event loop, TRACE, permissions and approval stay in CORE (decision 8).
+
+## Next candidates (01DEC2026)
+
+- What holds work (the schedule's list of open constraints, which FMC prices) is the whitepaper's hold-point definitions, and BASIS's by its own words. It's still code. Moving it to a procedure changes the forecast's inputs, so it's left for the owner to confirm.
+- Late, done and overdue for each kind of record (the statuses CORE treats as closed).

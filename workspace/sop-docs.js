@@ -639,4 +639,57 @@ export const SOP_DOCS = {
       { rev: "1", date: "2027-04-16", by: "Marc Tremblay", what: "First issue, for the Lakeview trailers' move to the expansion (decision-06, rfi-017): new cribs on a new pad, the permit amended before the move, and a full re-inspection." },
     ],
   },
+  "procedure-16": {
+    purpose: "Make sure every action agreed in a meeting, a review or a walk gets done by someone named, by a date, and that one running late is noticed the day it goes late, not at the next meeting.",
+    scope: "Every action recorded in CORE, on every project: from meetings, inspections, reviews, lessons learned and procedures. It does not cover work in the schedule (that's an activity) or a question to the designer (that's an RFI, procedure-01).",
+    roles: [
+      ["Whoever records the action", "Writes it as one thing to do, names one owner who agreed to it, and sets a due date the owner accepted."],
+      ["Owner", "Does it, or says before the due date that it won't be done and when it will, with the reason."],
+      ["Meeting chair", "Reads out the open actions at the start of each meeting, oldest first, and closes the ones that are done."],
+      ["Project coordinator", "Follows up on the due date, and keeps the action log current."],
+    ],
+    steps: [
+      { title: "Write it as one action", text: "One verb, one thing, one owner: 'Issue the lift plan for the upper office', not 'lift plan stuff'. Link it to what it came from (the meeting, the RFI, the inspection) and what it's for.", record: "Action: title, owner, due, from, links" },
+      { title: "Agree the date with the owner", text: "The owner says when it can be done. A date set for someone who wasn't asked isn't a commitment; record who agreed and when." },
+      { title: "Follow up on the due date", text: "On the due date the coordinator asks the owner: done, or a new date and the reason. CORE lists every open action past its date as needing attention, from this step, until it's closed or moved.", record: "The new date and the reason, in the action's history" },
+      { title: "Escalate what keeps moving", text: "An action moved twice, or more than ten working days late, goes to the next meeting's agenda with the owner's manager. The question is what's in the way, not who's slow." },
+      { title: "Close with evidence", text: "Close it when it's done and the evidence is linked (the issued plan, the photo, the signed form). Done means someone could check it.", record: "Status Done, the evidence linked" },
+    ],
+    checks: [
+      "Does every open action have one owner and a due date the owner agreed to?",
+      "Is any action more than ten working days late without an escalation recorded?",
+      "Were the open actions read out at the start of the last meeting?",
+    ],
+    records: ["The action log in CORE, with each action's history", "Meeting minutes listing the actions read out and closed"],
+    references: [["procedure-01", "Requests for information (a question to the designer is an RFI, not an action)"], ["procedure-10", "Lessons learned (actions from a lesson)"]],
+    changes: [
+      { rev: "1", date: "2027-04-19", by: "Priya Raman", what: "First issue. The follow-up on the due date is automated: CORE lists late actions as needing attention from this procedure." },
+    ],
+  },
+  "procedure-17": {
+    purpose: "Keep the project's risks written down with an owner and a response, and make sure the ones that could hurt most get attention while there's still time to act.",
+    scope: "Every project's risk register in CORE, from bid to close-out: cost, schedule, safety-of-the-work (not personal safety, which has its own procedures), environmental and reputational risks, and opportunities.",
+    roles: [
+      ["Project manager", "Owns the register, chairs the monthly review, and accepts the residual risk."],
+      ["Risk owner", "Keeps one risk current: its likelihood, impact, response and trend; carries out the response."],
+      ["Project controls", "Prices each risk in days and dollars, and checks the forecast (FMC) carries it."],
+    ],
+    steps: [
+      { title: "Write each risk as cause, event, effect", text: "'Because the neighbour hasn't signed the encroachment agreement, the tiebacks may not be allowed, so excavation would need rakers and take longer.' One owner each.", record: "Risk: title, cause, effect, owner" },
+      { title: "Score it", text: "Likelihood 1 to 5 and impact 1 to 5, against the project's scales; the cost and the days if it happens. A score of 15 or more is high." },
+      { title: "Choose a response", text: "Avoid, reduce, transfer or accept, for a threat; exploit or enhance, for an opportunity. Write what will be done, by whom, by when, and the trigger that says the risk is happening.", record: "Response, owner, date" },
+      { title: "Review the register", text: "Monthly, and whenever something changes. CORE lists every open risk scoring 15 or more as needing attention, from this step: each needs its response checked now, not at month end." },
+      { title: "Close or retire it", text: "Close a risk that can no longer happen, with the reason; an issue that has happened moves to the issue log with what it cost.", record: "Status Closed, the reason" },
+    ],
+    checks: [
+      "Does every open risk have an owner, a score, a response and a date?",
+      "Has every risk scoring 15 or more had its response reviewed this month?",
+      "Is every risk with days or cost carried in the forecast?",
+    ],
+    records: ["The risk register in CORE, with each risk's history", "The monthly review's minutes"],
+    references: [["ISO 31000", "Risk management: guidelines"], ["procedure-02", "Change management (a risk that happens may become a change)"]],
+    changes: [
+      { rev: "1", date: "2027-04-19", by: "Nadia Petrov", what: "First issue. The review of high risks is automated: CORE lists open risks scoring 15 or more as needing attention from this procedure." },
+    ],
+  },
 };
