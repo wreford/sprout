@@ -275,13 +275,12 @@ export async function sqlApp(host, header) {
   host.innerHTML = header + `<div class="sqlapp"><p class="sq-loading mut">Opening CORE's database…</p></div>`;
   for (const k of ["onclick", "onchange", "oninput", "onkeydown"]) host[k] = null;
   const root = host.querySelector(".sqlapp");
-  persist(); await Store.idle();   // everything in view is kept, so the store holds what CORE shows
-  P = schema();
-  try { const r = await Store.sql(P.meta.views.map(v => `SELECT ${lit(v.name)}, COUNT(*) FROM ${v.name}`).join(" UNION ALL "), P.sql, P.bind); for (const [name, n] of r.rows) P.meta.views.find(v => v.name === name).rows = n; }
-  catch (e) { root.innerHTML = `<div class="sq-err" role="alert"><b>CORE's database didn't answer.</b> ${esc(e.message || e)}</div>`; return; }
-  if (!root.isConnected) return;   // another app opened meanwhile
-  draw(host, root);
-  if (S.ran) run(root, S.sql);
+  P = schema(); draw(host, root);   // drawn at once; the views' row counts follow once the store has caught up
+  persist(); await Store.idle();   // everything in view is kept, so the store holds what CORE shows (queries wait for this too)
+  try { const r = await Store.sql(P.meta.views.map(v => `SELECT ${lit(v.name)}, COUNT(*) FROM ${v.name}`).join(" UNION ALL "), P.sql, P.bind);
+    for (const [name, n] of r.rows) { P.meta.views.find(v => v.name === name).rows = n; const el = root.querySelector(`[data-table="${name}"] + small`); if (el) el.textContent = `view · ${n.toLocaleString("en-CA")} row${n === 1 ? "" : "s"}`; } }
+  catch (e) { const o = root.querySelector(".sq-out"); if (o) o.innerHTML = `<div class="sq-err" role="alert"><b>CORE's database didn't answer.</b> ${esc(e.message || e)}</div>`; return; }
+  if (S.ran && root.isConnected) run(root, S.sql);
 }
 
 function draw(host, root) {
