@@ -1631,6 +1631,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // records link both ways (an RFI to its requirement, the design package back to it); home ranks what needs attention;
   // a record added is kept; search finds any record; the 6D view hands a component to Xtrůd
   await page.goto(BASE + "../workspace/"); await page.waitForSelector("#nav a");
+  // a first visit: basic mode (eight apps, the expert controls hidden) and a welcome; expert mode shows everything.
+  // The rest of the suite reads every control, so it runs in expert mode.
+  const firstUse = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.prefs"); location.hash = "#/home"; location.reload(); return null; }).catch(() => null);
+  await page.waitForSelector("#nav a"); await page.waitForTimeout(600);
+  const fu = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = { basic: document.body.classList.contains("basic"), apps: document.querySelectorAll("#nav .ng:not(.basicmore) a").length, welcome: !!document.querySelector(".welcome"), mode: document.querySelector("#mode").textContent };
+    document.querySelector('[data-welcome="ok"]').click(); await sl(100); out.gone = !document.querySelector(".welcome");
+    document.querySelector("#mode").click(); await sl(400); out.expert = !document.body.classList.contains("basic") && document.querySelectorAll("#nav a").length > 40;
+    out.kept = JSON.parse(localStorage.getItem("taskiap.workspace.prefs")).mode; return out; });
+  ok(fu.basic && fu.apps === 8 && fu.welcome && fu.mode === "Basic" && fu.gone && fu.expert && fu.kept === "expert", `a first visit opens in basic mode with eight apps and a welcome (dismissed with Start here); one click on the mode button shows everything, and it's remembered ${JSON.stringify(fu)}`);
   const ws = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = { apps: 0, noted: 0, empty: [] };
     localStorage.removeItem("taskiap.workspace.v1");
     const ids = [...document.querySelectorAll('#nav a[href^="#/"]')].map(a => a.getAttribute("href").slice(2));
@@ -1787,6 +1796,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.removeItem("taskiap.workspace.v1"); localStorage.removeItem("taskiap.ai.queue"); location.hash = "#/home"; await sl(100); return out; });
   ok(fx.drawer && fx.marks >= 5 && fx.working && /P80 \d\d[A-Z]{3}\d{4}.*\+\d+ working days?/.test(fx.after) && fx.none && fx.rfi && /If applied.*P80 .*→ .*\+\d+ working days/.test(fx.whatif),
     `FMC wherever something is done ${JSON.stringify({ drawer: fx.drawer, marks: fx.marks, working: fx.working, none: fx.none, rfi: fx.rfi })}: the stair's drawer gives its forecast; ${fx.marks} P50-to-P80 marks on the Gantt; a change's receipt says working, then "${fx.after.slice(0, 120)}"; a contact's phone: no change; an open item's record says what waiting on it costs; a proposal, before it's applied: "${fx.whatif.slice(0, 140)}"`);
+  // the source code viewer: its list matches the files on disk; a file opens with its lines, its imports as links, and
+  // a line named in the address marked; search reads every file
+  const listCheck = require("child_process").spawnSync(process.execPath, [require("path").join(__dirname, "../tools/source/build.mjs"), "--check"], { encoding: "utf8" });
+  const srcPage = await page.context().newPage(); await srcPage.goto(BASE + "../source/#workspace/forecast.js:20"); await srcPage.waitForSelector("#L20.on", { timeout: 20000 });
+  const sv = await srcPage.evaluate(async () => ({ lines: document.querySelectorAll("#code .l").length, imports: document.querySelectorAll("#code a.imp").length, kinds: [...new Set([...document.querySelectorAll("#code span[class^=t-]")].map(s => s.className))].length }));
+  await srcPage.goto(BASE + "../source/#search:" + encodeURIComponent("export function inputFor")); await srcPage.waitForFunction(() => /lines? in/.test((document.querySelector("#gs") || {}).innerText || ""), null, { timeout: 60000 });
+  sv.found = await srcPage.evaluate(() => [...document.querySelectorAll("#res h3 a")].map(a => a.textContent).join()); await srcPage.close();
+  ok(listCheck.status === 0 && sv.lines > 100 && sv.imports >= 4 && sv.kinds >= 4 && /workspace\/forecast\.js/.test(sv.found), `the source viewer: ${(listCheck.stdout || "").trim()}; forecast.js opens at line 20 with ${sv.lines} lines and ${sv.imports} imports as links; search finds inputFor in ${sv.found}`);
   // CORE reaching Xtrůd (what Ask Claude uses): a named number in the site offices changed through the bridge rebuilds
   // the model and says which requirement moved; undone, the draft is back as it was
   const bridge = await page.evaluate(async () => { const XB = await import("../workspace/xtrud-bridge.js"), last = localStorage.getItem("pide.lastDoc");

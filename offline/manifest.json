@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T14:04:03.495Z",
+ "built": "2026-12-01T14:10:04.359Z",
  "bundleHash": "ec7cf4baa014b253",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -181,7 +181,7 @@
   },
   {
    "path": "index.html",
-   "size": 11519
+   "size": 11557
   },
   {
    "path": "journal-search.js",
@@ -1025,7 +1025,7 @@
   },
   {
    "path": "workspace/fmc-view.js",
-   "size": 14353
+   "size": 14395
   },
   {
    "path": "workspace/fmc.js",
@@ -1041,7 +1041,7 @@
   },
   {
    "path": "workspace/index.html",
-   "size": 2393
+   "size": 2538
   },
   {
    "path": "workspace/lab-art.js",
@@ -1073,7 +1073,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 20276
+   "size": 23012
   },
   {
    "path": "workspace/oauth.html",
@@ -1097,7 +1097,7 @@
   },
   {
    "path": "workspace/schedule.js",
-   "size": 21555
+   "size": 21563
   },
   {
    "path": "workspace/scope.jpg",
@@ -1137,7 +1137,7 @@
   },
   {
    "path": "workspace/views.js",
-   "size": 36927
+   "size": 37939
   },
   {
    "path": "workspace/whatif.js",
@@ -1145,7 +1145,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 63572
+   "size": 64483
   },
   {
    "path": "workspace/xtrud-bridge.js",

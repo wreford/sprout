@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Source code · TaskIAP</title>
+<meta name="description" content="Every file of TaskIAP's program as it's published: CORE, Xtrůd, PULSE, Sprout and the manual, with a search across all of it.">
+<meta name="theme-color" content="#2b2f36">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><button class="treebtn" id="treebtn" aria-controls="side" aria-expanded="false">Files</button><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/all.html">Journal</a><a href="/source/" aria-current="page">Source</a></nav></header>
+<div class="wrap">
+  <aside id="side" aria-label="Files">
+    <input id="filter" type="search" placeholder="Find a file" aria-label="Find a file" autocomplete="off">
+    <form id="grep" class="grep"><input name="q" type="search" placeholder="Search all the code" aria-label="Search all the code" autocomplete="off"><button class="btn small">Search</button></form>
+    <nav id="tree"></nav>
+  </aside>
+  <main id="main" tabindex="-1"><p class="mut">Loading the list of files…</p></main>
+</div>
+<footer>© 2026 TaskIAP. All rights reserved. The code as published on this site; read it, learn from it. <a href="/about.html">About</a></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

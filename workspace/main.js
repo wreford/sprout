@@ -34,12 +34,23 @@ const DEFAULT_HIDDEN = ["metrics", "portfolio", "fleet", "modules", "standards",
 let navOpen = false;   // More apps stays open once opened, as the menu redraws
 const hiddenApps = () => new Set(prefs.hidden || DEFAULT_HIDDEN);
 const navLink = (a, cur) => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i aria-hidden="true">${a.icon}</i><span>${esc(a.name)}</span>${n ? `<b title="${n} need attention">${n}</b>` : ""}</a>`; };
+// Basic mode (the first time, and until someone asks for more): the apps most days need, and the pages without their
+// expert controls. Expert mode: every app, every control, the tools. The choice is kept in this browser.
+const BASIC = [["Today", ["home", "proposals"]], ["The plan", ["schedule", "forecast"]], ["Open items", ["actions", "rfi", "requirements", "risks"]]];
+const expert = () => prefs.mode === "expert";
+function applyMode() { document.body.classList.toggle("basic", !expert()); const b = $("#mode"); if (b) { b.textContent = expert() ? "Expert" : "Basic"; b.setAttribute("aria-pressed", String(expert())); b.title = expert() ? "Expert mode: every app and every control. Click for basic mode." : "Basic mode: the apps most days need. Click for expert mode: everything."; } }
+export function setMode(m) { prefs.mode = m; savePrefs(); applyMode(); nav(); route(); toast(m === "expert" ? "Expert mode: every app, every control and the tools" : "Basic mode: the apps most days need"); }
 function nav() {
   const cur = (location.hash.split("/")[1] || "home");
+  if (!expert()) { const inBasic = BASIC.some(([, ids]) => ids.includes(cur));
+    $("#nav").innerHTML = BASIC.map(([g, ids]) => `<div class="ng"><h4>${esc(g)}</h4>${ids.map(id => appById[id]).filter(Boolean).map(a => navLink(a, cur)).join("")}</div>`).join("") +
+      (inBasic ? "" : `<div class="ng"><h4>Open now</h4>${navLink(appById[cur] || appById.home, cur)}</div>`) +
+      `<div class="ng basicmore"><p class="small">${APPS.length} apps in all, the control centre, procedures and the tools are in expert mode.</p><a href="#" data-mode="expert"><i>⇱</i><span>Switch to expert mode</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+    $("#sidescope").innerHTML = ""; return; }
   const hidden = hiddenApps(), more = APPS.filter(a => hidden.has(a.id) && a.id !== cur);
   $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g && (!hidden.has(a.id) || a.id === cur)); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("") +
     (more.length ? `<details class="ng moreapps"${navOpen ? " open" : ""}><summary><h4>More apps <small>(${more.length})</small></h4></summary>${GROUPS.map(g => { const as = more.filter(a => a.group === g); return as.length ? `<div class="mg"><h5>${esc(g)}</h5>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("")}</details>` : "") +
-    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>▦</i><span>TaskIAP Interactive Planning</span></a><a href="../pulse/" target="pulse"><i>◉</i><span>PULSE: the field app</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+    `<div class="ng"><h4>The tools</h4><a href="../source/" target="source"><i>{}</i><span>Source code</span></a><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>▦</i><span>TaskIAP Interactive Planning</span></a><a href="../pulse/" target="pulse"><i>◉</i><span>PULSE: the field app</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
   const mo = $("#nav .moreapps"); if (mo) mo.ontoggle = () => { navOpen = mo.open; };
   $("#sidescope").innerHTML = cur === "home" || cur === "model" || !modelInView() ? "" : scopeFigure();   // the scope stays in view; once is enough
 }
@@ -75,11 +86,13 @@ function customize() {
   m.innerHTML = `<form class="in custom"><h2>Customize</h2><p class="small mut">Kept in this browser. Each list's columns are chosen from the list itself (Columns).</p>
     <fieldset><legend>Look</legend>${["auto", "light", "dark"].map(t => `<label class="opt"><input type="radio" name="theme" value="${t}"${theme === t ? " checked" : ""}> ${t === "auto" ? "Like the computer" : t === "light" ? "Light" : "Dark"}</label>`).join("")}
       <span class="sep"></span>${[["comfortable", "Roomy"], ["compact", "Compact"]].map(([v, l]) => `<label class="opt"><input type="radio" name="density" value="${v}"${(prefs.density || "comfortable") === v ? " checked" : ""}> ${l}</label>`).join("")}</fieldset>
+    <fieldset><legend>Mode</legend><label class="opt"><input type="radio" name="mode" value="basic"${expert() ? "" : " checked"}> Basic: the apps most days need</label><label class="opt"><input type="radio" name="mode" value="expert"${expert() ? " checked" : ""}> Expert: every app, every control, the tools</label></fieldset>
     <label class="row"><span>Start on</span><select name="start">${APPS.map(a => `<option value="${a.id}"${(prefs.start || "home") === a.id ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
-    <fieldset><legend>In the menu</legend><div class="appgrid">${GROUPS.map(g => { const as = APPS.filter(a => a.group === g); return as.length ? `<div><h4>${esc(g)}</h4>${as.map(a => `<label><input type="checkbox" name="show" value="${a.id}"${hidden.has(a.id) ? "" : " checked"}${a.id === "home" ? " disabled" : ""}> ${esc(a.name)}</label>`).join("")}</div>` : ""; }).join("")}</div></fieldset>
+    <fieldset><legend>In the menu <small class="mut">(expert mode)</small></legend><div class="appgrid">${GROUPS.map(g => { const as = APPS.filter(a => a.group === g); return as.length ? `<div><h4>${esc(g)}</h4>${as.map(a => `<label><input type="checkbox" name="show" value="${a.id}"${hidden.has(a.id) ? "" : " checked"}${a.id === "home" ? " disabled" : ""}> ${esc(a.name)}</label>`).join("")}</div>` : ""; }).join("")}</div></fieldset>
     <div class="row"><button class="btn main" type="submit">Done</button><button class="btn" type="button" data-reset>Put everything back</button><button class="btn" type="button" data-resetdemo>Reset the demo data</button></div></form>`;
   document.body.appendChild(m); m.querySelector("input").focus();
   const f = m.querySelector("form"), live = () => { const fd = new FormData(f); const t = fd.get("theme"); if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; try { t === "auto" ? localStorage.removeItem("taskiap.workspace.theme") : localStorage.setItem("taskiap.workspace.theme", t); } catch (e) {}
+    if (fd.get("mode") && fd.get("mode") !== prefs.mode) { prefs.mode = fd.get("mode"); applyMode(); route(); }
     prefs.density = fd.get("density"); prefs.start = fd.get("start"); prefs.hidden = APPS.filter(a => a.id !== "home" && !fd.getAll("show").includes(a.id)).map(a => a.id); savePrefs(); applyLook(); nav(); };
   f.onchange = live; f.onsubmit = e => { e.preventDefault(); live(); m.remove(); };
   m.querySelector("[data-reset]").onclick = () => { for (const k of Object.keys(prefs)) delete prefs[k]; savePrefs(); delete document.documentElement.dataset.theme; try { localStorage.removeItem("taskiap.workspace.theme"); } catch (e) {} applyLook(); m.remove(); route(); };
@@ -102,6 +115,8 @@ function help() {
   document.body.appendChild(m); m.querySelector("[data-x]").focus(); m.onclick = e => { if (e.target === m || e.target.closest("[data-x]")) m.remove(); };
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-help]")) { e.preventDefault(); help(); } });
+applyMode(); $("#mode").onclick = () => setMode(expert() ? "basic" : "expert");
+document.addEventListener("click", e => { const m = e.target.closest("[data-mode]"); if (m) { e.preventDefault(); setMode(m.dataset.mode); } const w = e.target.closest("[data-welcome]"); if (w) { e.preventDefault(); prefs.welcomed = true; savePrefs(); if (w.dataset.welcome === "expert") setMode("expert"); else { const c = document.querySelector(".welcome"); if (c) c.remove(); } } });
 applyLook(); $("#menu").onclick = () => $("#side").classList.toggle("open");
 $("#reset").onclick = () => { if (confirm("Put the demo back as it was? Your changes in this browser go.")) resetDemo(); };
 $("#reset").hidden = !edited();

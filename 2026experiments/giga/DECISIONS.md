@@ -287,6 +287,22 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** The owner's direction: almost every action should show its results. GIGA ch. 2: "change one constraint, and every view changes with it". Showing the before and after beside the change is what makes a range worth having. Results are still read from the forecast records (decision 16); the what-if's numbers are worked out and shown, never written back.
 
+## 34. Basic mode first; expert mode for everything (01DEC2026)
+
+**Decided.** CORE opens in basic mode: eight apps in three groups (today: Home, Changes waiting; the plan: the schedule, the forecast; open items: actions, RFIs, requirements, risks), the pages without their expert controls (other views of a list, its columns, add a field, the planning and model buttons on a record, the forecast's settings, history and workings, the delay-cost settings, page notes), and a welcome on the first visit. One button switches to expert mode: every app, the control centre, procedures, the tools and every control, as before. The mode is kept in the browser. Expert-only markup carries a class (`x-only`) so a page can say what's expert in one word; a page opened by a link still opens in basic mode.
+
+**Alternatives.** One mode with more hidden under "More". A guided tour.
+
+**Why.** The owner's direction: a first use shouldn't overwhelm. GIGA's LENS: "a lens holds nothing; it focuses what is already there". Nothing is removed, only kept out of the way until asked for. The test suite runs in expert mode, plus a test of the first visit.
+
+## 35. The source code is published, readable in place (01DEC2026)
+
+**Decided.** /source/ shows every file of the program as published (CORE, Xtrůd and the planning room, PULSE, Sprout, the manual, the build tools), coloured, with line numbers, imports as links, a line named in the address, and a search across all of it. Its list (source/files.json) is made by tools/source/build.mjs; the suite fails if the list is out of date. Other people's libraries, installed packages, generated stress-test models and the large reference documents are left out, and the page says so.
+
+**Alternatives.** Link to the repository host. A zip.
+
+**Why.** The owner's direction: people should see how the program is written. The apps have no build step, so what the viewer shows is what the browser runs.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

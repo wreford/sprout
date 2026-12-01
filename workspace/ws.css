@@ -367,3 +367,10 @@ table.reg tr.on td{background:var(--openbg)}
 .gfmc{position:absolute;height:4px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--hv) 0 4px,transparent 4px 7px);opacity:.85;pointer-events:auto}.gfmc.hot{background:repeating-linear-gradient(90deg,var(--bad) 0 4px,transparent 4px 7px)}
 .ai-whatif{margin:4px 0}
 @media (max-width:600px){.fmcreceipt{left:8px;right:8px;bottom:8px;max-width:none}}
+/* basic mode: the apps most days need, the pages without their expert controls (main.js; body.basic) */
+.modebtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;font:600 13px inherit;cursor:pointer}.modebtn[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv,#fff)}
+.basicmore p{margin:6px 10px;color:var(--mut)}
+.welcome{border-left:4px solid var(--hv)}.welcome ol{padding-left:20px}.welcome li{margin:4px 0}
+.basic .x-only,.basic .viewstrip,.basic .homemore,.basic .sophomewrap,.basic .viewtabs,.basic .colpick,.basic .addf,.basic .labnote,.basic .chaseset,.basic .fmccard details,.basic .fmccard .tablewrap,.basic .fmccard h3:has(+ .tablewrap),
+.basic #drawer [data-planit],.basic #drawer a[target=xtrud],.basic .toolbar select[data-f=owner],.basic .attfrom{display:none!important}
+.basic #reset{display:none!important}

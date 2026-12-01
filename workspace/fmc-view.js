@@ -22,7 +22,7 @@ function card(p) {
   if (!c || !c.finish) return `<section class="panel fmccard"><h2>${esc(p.title)}</h2><p class="mut">Working out the first forecast…</p></section>`;
   const f = c.finish, k = c.cost, b = c.basis || {}, hot = Object.entries(c.atoms || {}).sort((x, y) => y[1].critical - x[1].critical || x[1].float50 - y[1].float50).slice(0, 8);
   return `<section class="panel fmccard" id="${esc(c.id)}"><div class="fmchead"><h2>${esc(p.title)}</h2>${pill(c)}</div>
-    <p class="small mut">${esc(FC.asOf(c))} · ${c.runs.toLocaleString("en-CA")} runs${c.state === "settled" && c.runs < c.target ? ` (stopped early: precise enough)` : ""} · inputs ${esc(c.fp)}</p>
+    <p class="small mut">${esc(FC.asOf(c))} · ${c.runs.toLocaleString("en-CA")} runs${c.state === "settled" && c.runs < c.target ? ` (stopped early: precise enough)` : ""}<span class="x-only"> · inputs ${esc(c.fp)}</span></p>
     <div class="fmcgrid">
       <div><small>Finish, P80</small><b>${FC.fd(f.p80)}</b><span>${esc(FC.band(f.p80band))}</span></div>
       <div><small>Finish, P50</small><b>${FC.fd(f.p50)}</b><span>${esc(FC.band(f.p50band))}</span></div>
@@ -38,7 +38,7 @@ export function forecastApp(host, header, open) {
   const draw = () => {
     const ps = inView().filter(p => db.activities.some(a => a.project === p.id));
     host.innerHTML = header + `<p class="labnote">Full Monte Carlo: every project's schedule and cost worked out thousands of times, again whenever anything it rests on changes. A first answer comes in about a second and refines until the P80 is known to within a working day. Every number says how precise it is and how current; while a change is being worked out, the last settled answer stays, marked <b>updating</b>.</p>
-      <p class="row small">Runs to aim for <input type="number" min="1000" max="100000" step="1000" value="${FC.settings.target}" data-target aria-label="Runs to aim for" style="width:7em"> <span class="mut">(fewer on a phone; it stops sooner once precise enough)</span></p>
+      <p class="row small x-only">Runs to aim for <input type="number" min="1000" max="100000" step="1000" value="${FC.settings.target}" data-target aria-label="Runs to aim for" style="width:7em"> <span class="mut">(fewer on a phone; it stops sooner once precise enough)</span></p>
       ${ps.map(card).join("") || `<p class="mut">No project in view has a schedule.</p>`}`;
     if (open) { const el = host.querySelector("#" + CSS.escape(open)); if (el) el.scrollIntoView({ block: "start" }); open = null; }
   };
@@ -65,7 +65,7 @@ drawerExtras.push((id, x) => {
   const r = x.r;
   if (x.data === "activities") { if (r.pct >= 100) return ""; const c = FC.cellOf(r.project), a = c && c.atoms && c.atoms[id];
     if (!a) return `<section class="fmcbox"><h4>Forecast (FMC)</h4><p class="small mut">Working it out…</p></section>`;
-    return `<section class="fmcbox"><h4>Forecast (FMC) <small class="mut">${esc(FC.asOf(c))}</small></h4><p class="small">Finishes by <b>${FC.fd(a.finish50)}</b> at P50 and <b>${FC.fd(a.finish80)}</b>${a.beyond ? " or later" : ""} at P80 (planned ${FC.fd(r.finish)}). On the longest chain in <b>${Math.round(a.critical * 100)}%</b> of runs; float ${a.float10} · ${a.float50} · ${a.float90} working days (P10 · P50 · P90).</p><p class="small"><a href="#/forecast/${esc(c.id)}">The project's forecast</a></p></section>`; }
+    return `<section class="fmcbox"><h4>Forecast (FMC) <small class="mut">${esc(FC.asOf(c))}</small></h4><p class="small">Finishes by <b>${FC.fd(a.finish50)}</b> at P50 and <b>${FC.fd(a.finish80)}</b>${a.beyond ? " or later" : ""} at P80 (planned ${FC.fd(r.finish)}). On the longest chain in <b>${Math.round(a.critical * 100)}%</b> of runs; float ${a.float10} · ${a.float50} · ${a.float90} working days (P10 · P50 · P90).</p><p class="small x-only"><a href="#/forecast/${esc(c.id)}">The project's forecast</a></p></section>`; }
   if (x.data === "projects") return db.activities.some(a => a.project === id) ? `<section class="fmcbox"><h4>Forecast (FMC)</h4><p class="small">${line(id)}</p></section>` : "";
   const f = waitingItem(id); if (!f) return "";
   const { it, w, c } = f, parts = `<small class="mut">(${esc(FC.partsLabel(w))})</small>`;
