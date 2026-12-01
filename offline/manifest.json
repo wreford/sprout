@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T17:36:44.064Z",
+ "built": "2026-12-01T17:45:43.572Z",
  "bundleHash": "5569997a54fa0cdc",
  "bundleInputs": [
   "engine/store.js",
@@ -49,7 +49,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "cfaf170872ad4579",
+ "packHash": "ff842e52134cb04f",
  "packs": {
   "root": [
    "journal-search.json"
@@ -62,83 +62,83 @@
   },
   {
    "path": "all-10.html",
-   "size": 36267
+   "size": 36547
   },
   {
    "path": "all-11.html",
-   "size": 35743
+   "size": 38131
   },
   {
    "path": "all-2.html",
-   "size": 43443
+   "size": 46518
   },
   {
    "path": "all-3.html",
-   "size": 42638
+   "size": 39400
   },
   {
    "path": "all-4.html",
-   "size": 41377
+   "size": 44196
   },
   {
    "path": "all-5.html",
-   "size": 43084
+   "size": 42575
   },
   {
    "path": "all-6.html",
-   "size": 44428
+   "size": 45069
   },
   {
    "path": "all-7.html",
-   "size": 40965
+   "size": 39774
   },
   {
    "path": "all-8.html",
-   "size": 39470
+   "size": 41750
   },
   {
    "path": "all-9.html",
-   "size": 43595
+   "size": 43059
   },
   {
    "path": "all.html",
-   "size": 40001
+   "size": 35843
   },
   {
    "path": "category/field-notes-2.html",
-   "size": 43334
+   "size": 43720
   },
   {
    "path": "category/field-notes-3.html",
-   "size": 45540
+   "size": 45112
   },
   {
    "path": "category/field-notes-4.html",
-   "size": 43541
+   "size": 44271
   },
   {
    "path": "category/field-notes-5.html",
-   "size": 48978
+   "size": 47019
   },
   {
    "path": "category/field-notes-6.html",
-   "size": 41426
+   "size": 42679
   },
   {
    "path": "category/field-notes-7.html",
-   "size": 43566
+   "size": 44881
   },
   {
    "path": "category/field-notes-8.html",
-   "size": 39169
+   "size": 38932
   },
   {
    "path": "category/field-notes-9.html",
-   "size": 18269
+   "size": 20478
   },
   {
    "path": "category/field-notes.html",
-   "size": 40125
+   "size": 38707
   },
   {
    "path": "category/reports.html",
@@ -162,7 +162,7 @@
   },
   {
    "path": "feed.xml",
-   "size": 53964
+   "size": 54475
   },
   {
    "path": "icons/home-180.png",
@@ -194,7 +194,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 123099
+   "size": 127977
   },
   {
    "path": "manifest.webmanifest",
@@ -570,7 +570,7 @@
   },
   {
    "path": "notes/the-assistant-is-optional.html",
-   "size": 22243
+   "size": 22362
   },
   {
    "path": "notes/the-calendar-fights-back.html",
@@ -625,6 +625,10 @@
    "size": 20760
   },
   {
+   "path": "notes/where-the-records-live.html",
+   "size": 23204
+  },
+  {
    "path": "notes/winter-heat-is-a-line-item.html",
    "size": 20762
   },
@@ -638,7 +642,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 20076
+   "size": 20150
   },
   {
    "path": "offline/site.js",
@@ -890,15 +894,15 @@
   },
   {
    "path": "tag/measuring-2.html",
-   "size": 38487
+   "size": 39234
   },
   {
    "path": "tag/measuring-3.html",
-   "size": 18745
+   "size": 20579
   },
   {
    "path": "tag/measuring.html",
-   "size": 44888
+   "size": 44158
   },
   {
    "path": "tag/people-2.html",
@@ -966,11 +970,11 @@
   },
   {
    "path": "tag/tools-2.html",
-   "size": 25055
+   "size": 29595
   },
   {
    "path": "tag/tools.html",
-   "size": 31766
+   "size": 29077
   },
   {
    "path": "workspace/ai.js",

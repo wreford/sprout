@@ -47,3 +47,12 @@ in the source viewer (/source/), which draws this same picture.
 | Save log | two (CORE's TRACE, Xtrůd's `trace.js`) | TRACE over the store's change log |
 | Planning room | `parametricIDE/` | an app over the engine |
 | PULSE's link to CORE | an outbox in localStorage | the store's change log (sync later) |
+
+## Next, in order
+
+1. **One critical path**: `engine/` gets one forward and backward pass (finish-to-start, start-to-start, finish-to-finish, lags, gates, a calendar); Xtrůd's `plan`, the room's `cpm` and FMC's compile use it. Numbers must match today's to the day; the suite pins them.
+2. **One Monte Carlo**: `engine/fmc.js` learns what Xtrůd's forecast does that it doesn't (drivers, link types, costing a run from an estimate), then Xtrůd's `forecast` and the room's `chances` call it. Their numbers will move (a different random stream); the decision records by how much.
+3. **One log**: TRACE signs the store's change log; Xtrůd's save log (`trace.js`) becomes a view of it.
+4. **The planning room** leaves `parametricIDE/` as an app over the engine.
+
+Each step is published on its own, with the full suite, and must remove more lines than it adds.

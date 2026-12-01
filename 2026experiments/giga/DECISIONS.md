@@ -353,6 +353,22 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** The owner's direction: try SQLite as the truth, and benchmark. The benchmark (the demo's 675 records, then 10 and 100 times as many; Chromium, and Chromium with its CPU slowed four times): one change kept took 2.8 ms in localStorage at the demo's size but 45 ms at 10 times (245 ms slowed), and at 100 times localStorage refused (over its quota). sql.js rewrites the whole file every change: 240 ms at 100 times (690 ms slowed). SQLite in OPFS kept one change in 9 to 13 ms at every size. Loading everything into memory costs 30 ms at the demo's size, 300 ms at 10 times and 2.8 s at 100 times, so at that scale apps will query rather than load everything; opening the database alone stays near 100 ms. Measured in Chromium only (an iPhone's Safari is emulated here, not measured).
 
+## 42. The rings: the engine, its outer ring, apps, CORE UI, Xtrůd, PULSE (01DEC2026)
+
+**Decided.** TaskIAP is built in rings (ARCHITECTURE.md). The CORE engine holds the records and the only way to keep them (the store, the event loop, TRACE and permissions, time and the schedule's maths, FMC). Its outer ring runs on the records by itself and only proposes (procedures, the forecast service, the assistant's queue). Apps (actions, minutes, RFIs, the schedule…) are full-featured on the engine and a few shared pieces, never on each other or the shell, and aren't standalone pages. CORE UI is the shell that hosts them. Xtrůd is the model and only the model, and assumes the engine is there. PULSE stands alone on a phone, reads the engine's store on the same device to tag a report against real activities, and syncs later (by hand for now). One of everything: one store, one loop, one TRACE, one calendar, one critical path, one Monte Carlo.
+
+**Alternatives.** Standalone apps with their own stores, sharing a file format (discussed first). A kit extracted from CORE for apps to import. Leave Xtrůd's schedule, log and calendar where they are.
+
+**Why.** The owner's direction: don't duplicate core functionality; more of Xtrůd belongs in the engine than is there; SOPs are the engine's outer ring; apps full-featured without the rest of the UI. A count of the duplicates agreed: three schedule engines, two save logs, four ways to turn a date into a day number.
+
+## 43. The engine has its own folder, and one module for time (01DEC2026)
+
+**Decided.** `engine/` holds the store, the event loop, TRACE, FMC with its pool and worker, and `time.js`, the one module for dates: day numbers both ways, working days, writing a date, a month or a moment, and reading one back. Xtrůd's date module and about 25 one-line copies across CORE, Xtrůd and the planning room are gone; the names Xtrůd's code already used still work, pointing at `time.js`.
+
+**Alternatives.** Leave the engine's files in `workspace/` and only rename. Move everything at once, Monte Carlo and critical path included.
+
+**Why.** A folder makes the ring visible: what's in `engine/` must not reach into an app. Time went first because its copies were identical in behaviour, so merging them changed no answer anywhere; the three Monte Carlos and critical paths aren't identical (Xtrůd's forecast costs each run from its estimate and reads start-to-start and finish-to-finish links that CORE's doesn't), so merging them changes numbers, and that's its own step with its own decision.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
