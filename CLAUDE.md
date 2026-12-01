@@ -4,11 +4,11 @@ TaskIAP (taskiap.com): construction project software and a field-notes site, bui
 These notes are what a new session needs before touching anything. Keep them short and true; fix them when they drift.
 
 ## Read before deciding anything
-- `2026experiments/giga/index.html`: GIGA, the construction theory (the whitepaper). Ask the owner before reversing
-  anything it settles.
-- `2026experiments/giga/DECISIONS.md`: every architecture decision with alternatives and why. Add one for every new
+- `whitepaper/index.html`: the construction theory (the whitepaper). Ask the owner before reversing anything it
+  settles.
+- `docs/DECISIONS.md`: every architecture decision with alternatives and why. Add one for every new
   decision, before "## Next candidates", next free number (agents working in parallel: renumber after merging).
-- `ARCHITECTURE.md` (the rings and where things stand), `EVENT-LOOP.md` (agreed rules), `SYNC.md` (the future server).
+- In `docs/`: `ARCHITECTURE.md` (the rings and where things stand), `EVENT-LOOP.md` (agreed rules), `SYNC.md` (the future server).
 - Sprout: the language is `sproutsql/` (Sprout with SQLite as its truth; the owner's decision: Sprout is always
   SproutSQL). `sprout3/` is the old runtime the games and experiments still use. In `sprout3/spec.md`, Part 1 is Sprout 3
   and the numbered decisions follow; the Sprout 2.0 part at the end is history. Check a language rule in the code
@@ -29,7 +29,7 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Engines talk only through records. One of everything (one store, loop, calendar, critical path, Monte Carlo).
 - Fewer lines, not cleverer ones. KISS. Talk through big changes before building ("talk before going balls to the
   wall"); work in the background and keep chatting.
-- Canadian spelling; Ontario terminology; dates DDMMMYYYY, times DDMMMYYYY HH:MM (24-hour); ids are lowercase words.
+- Canadian spelling (math, never maths); Ontario terminology; dates DDMMMYYYY, times DDMMMYYYY HH:MM (24-hour); ids are lowercase words.
 - Acronyms first (RFI, CWP, BIM…), the full term on hover from one glossary; don't spell them out in text.
 - No green for a summary; green only for a satisfied constraint. Never rank people.
 - Every workspace app carries the demonstration disclaimer. Copyright line: "© 2026 TaskIAP. All rights reserved."

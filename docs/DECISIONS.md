@@ -1,6 +1,6 @@
 # Decisions
 
-The architecture decisions behind TaskIAP, kept next to the whitepaper (GIGA, `index.html` in this folder). Each says what
+The architecture decisions behind TaskIAP, read against the whitepaper (`whitepaper/index.html`). Each says what
 was decided, what else was weighed, and why. Where the whitepaper already settles something, the decision follows it and
 says so. A decision that would reverse the whitepaper is not made here: it goes to the owner first.
 
@@ -22,7 +22,7 @@ Newest last. Dates DDMMMYYYY.
 
 **Alternatives.** Apply at once with an undo (what Ask Claude did). Trust levels per feature.
 
-**Why.** GIGA ch. 3, Three Registers: the machine draft is a separate register, tracked, "because machine editorialism must be visible", and the signature is the accountable object. And "keep automation away from judgment calls". An undo after the fact puts the change in the record before anyone has read it.
+**Why.** The whitepaper, ch. 3, Three Registers: the machine draft is a separate register, tracked, "because machine editorialism must be visible", and the signature is the accountable object. And "keep automation away from judgment calls". An undo after the fact puts the change in the record before anyone has read it.
 
 ## 3. One change at a time; no "apply all" (01DEC2026)
 
@@ -62,7 +62,7 @@ Newest last. Dates DDMMMYYYY.
 
 **Alternatives.** Sign every edit. Keep the log on a server.
 
-**Why.** GIGA ch. 6: TRACE is attributed, signed testimony; what it has to carry is where a person's name stands behind something someone else proposed. The honest limit, stated in the app: the signature names the browser, not the person; the name is typed. A server is a later step. An automatic action is recorded under the approval that allowed it, so a person still stands behind it.
+**Why.** The whitepaper, ch. 6: TRACE is attributed, signed testimony; what it has to carry is where a person's name stands behind something someone else proposed. The honest limit, stated in the app: the signature names the browser, not the person; the name is typed. A server is a later step. An automatic action is recorded under the approval that allowed it, so a person still stands behind it.
 
 ## 8. The event loop stays in CORE (01DEC2026)
 
@@ -75,7 +75,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Alternatives.** Procedures that call each other directly. No limit. A time-based limit (debounce).
 
-**Why.** The owner's direction: the loop, TRACE, permissions and approval stay in CORE. And the theory's own rule on cycles: requires is a DAG and cycles are rejected; a procedure that sets itself off is a cycle. "Every date has a why, and the why has a name" (GIGA ch. 2) holds for records too.
+**Why.** The owner's direction: the loop, TRACE, permissions and approval stay in CORE. And the theory's own rule on cycles: requires is a DAG and cycles are rejected; a procedure that sets itself off is a cycle. "Every date has a why, and the why has a name" (the whitepaper, ch. 2) holds for records too.
 
 ## 9. A procedure runs on its own only when its owner approves the revision (01DEC2026)
 
@@ -83,7 +83,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Alternatives.** Any issued revision runs. A separate approver role.
 
-**Why.** BASIS (GIGA ch. 3) holds "who may sign what"; a changed automation is a new thing to approve. The owner is the smallest honest authority the data has today.
+**Why.** BASIS (the whitepaper, ch. 3) holds "who may sign what"; a changed automation is a new thing to approve. The owner is the smallest honest authority the data has today.
 
 ## 10. What a step may do on its own (01DEC2026)
 
@@ -91,7 +91,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Alternatives.** Hooks send on their own. Every action waits for a person.
 
-**Why.** GIGA ch. 3, What Does Not Execute: "execute the wrapper, leave the core alone." Adding a record is reversible and recorded; a call to another system can't be taken back.
+**Why.** The whitepaper, ch. 3, What Does Not Execute: "execute the wrapper, leave the core alone." Adding a record is reversible and recorded; a call to another system can't be taken back.
 
 ## 11. Who may do what, in one place (01DEC2026)
 
@@ -121,9 +121,9 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Decided.** The forecast is worked out again whenever anything it rests on changes (300 ms after the last change), not on a schedule. A first answer comes after 500 runs; it refines in rounds toward a target (10,000; 4,000 on a phone; adjustable) and stops early once the P80 finish is known to within a working day and the P80 cost to within half a per cent.
 
-**Alternatives.** Once a day, as GIGA ch. 2 describes it ("ten thousand times, every morning"). On request only.
+**Alternatives.** Once a day, as the whitepaper describes it in ch. 2 ("ten thousand times, every morning"). On request only.
 
-**Why.** The owner's direction. This extends the whitepaper and does not reverse it: every morning is still covered, and a forecast that waits for the morning describes yesterday's project. GIGA ch. 2, Monte Carlo, Honestly: "stale on arrival" is one of the three ways schedule risk analysis fails.
+**Why.** The owner's direction. This extends the whitepaper and does not reverse it: every morning is still covered, and a forecast that waits for the morning describes yesterday's project. The whitepaper, ch. 2, Monte Carlo, Honestly: "stale on arrival" is one of the three ways schedule risk analysis fails.
 
 ## 15. Common random numbers, by hashing (01DEC2026)
 
@@ -131,7 +131,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Alternatives.** One seeded stream per run, as Xtrůd's forecast does: deterministic, but adding or reordering one activity shifts every draw after it. A stream per activity: has to be kept and advanced.
 
-**Why.** GIGA ch. 2: "same constraints in, same result out, anyone's machine". Hashing gives that and more: results are bit-identical however the runs are split across workers, and editing one activity leaves every other activity's draws as they were, so a move is caused by the change and not by reshuffled dice. Shared weather is GIGA's own point: "the same storm hits every outdoor task at once; independent dice say otherwise."
+**Why.** The whitepaper, ch. 2: "same constraints in, same result out, anyone's machine". Hashing gives that and more: results are bit-identical however the runs are split across workers, and editing one activity leaves every other activity's draws as they were, so a move is caused by the change and not by reshuffled dice. Shared weather is the whitepaper's own point: "the same storm hits every outdoor task at once; independent dice say otherwise."
 
 ## 16. The results are records (01DEC2026)
 
@@ -145,7 +145,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Decided.** The moment a change touches a project's inputs, its forecast record says "updating" and keeps the last settled answer; a cancelled run publishes nothing. Every forecast on screen carries its band and its time.
 
-**Why.** GIGA ch. 6: green costs someone their name, and so does a number that looks fresh and isn't. The forecast tile in the control centre is never green: it's a range, not a satisfied constraint.
+**Why.** The whitepaper, ch. 6: green costs someone their name, and so does a number that looks fresh and isn't. The forecast tile in the control centre is never green: it's a range, not a satisfied constraint.
 
 ## 18. What moved it: every cause, attribution later (01DEC2026)
 
@@ -159,7 +159,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Decided.** A progress record from PULSE (on the same device) sets the activity's percent complete and goes into TRACE as testimony, attributed to whoever reported it. This extends decision 7, which kept manual edits out of TRACE: a progress record is a field declaration, the kind of thing TRACE is for.
 
-**Why.** GIGA ch. 6: PULSE is "that conversation, kept, attributed". And the forecast's "what moved it" can then cite it. The forecast learns about the kind of work, never about the person: no one gets an accuracy score (GIGA ch. 2, Calibration; ch. 7, the union's black hat).
+**Why.** The whitepaper, ch. 6: PULSE is "that conversation, kept, attributed". And the forecast's "what moved it" can then cite it. The forecast learns about the kind of work, never about the person: no one gets an accuracy score (the whitepaper, ch. 2, Calibration; ch. 7, the union's black hat).
 
 ## 20. Workers, sized to the machine; Xtrůd's worker gains a job (01DEC2026)
 
@@ -173,7 +173,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Decided.** Once a day the settled P50 and P80 (finish and cost) are kept in the forecast record's history, with the inputs' fingerprint, so forecasts can later be graded against what happened.
 
-**Why.** GIGA ch. 2, Calibration: "a forecast that never checks itself is an opinion with formatting". Grading itself is a later step.
+**Why.** The whitepaper, ch. 2, Calibration: "a forecast that never checks itself is an opinion with formatting". Grading itself is a later step.
 
 ## 22. Open items are gates in FMC (01DEC2026)
 
@@ -181,7 +181,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Alternatives.** Leave constraints out of FMC (as it was), with the schedule's dates assumed to have allowed for them. Model only RFIs.
 
-**Why.** GIGA ch. 2: "every RFI and assumption as the atom it is". The cost of not acting needs it, and the forecast is more honest with it. The forecast moves when gates are added; that's the point.
+**Why.** The whitepaper, ch. 2: "every RFI and assumption as the atom it is". The cost of not acting needs it, and the forecast is more honest with it. The forecast moves when gates are added; that's the point.
 
 ## 23. An item with no date is dark: never priced, never given a date (01DEC2026)
 
@@ -189,7 +189,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Alternatives.** Assume a date (today, or a typical turnaround).
 
-**Why.** GIGA ch. 2, The Dark Atom: "a constraint with no data never finishes… the engine will not invent a date." Holding the work forever would make every forecast infinite, so it's shown as conditional instead, the way the whitepaper says downstream dates should be.
+**Why.** The whitepaper, ch. 2, The Dark Atom: "a constraint with no data never finishes… the engine will not invent a date." Holding the work forever would make every forecast infinite, so it's shown as conditional instead, the way the whitepaper says downstream dates should be.
 
 ## 24. The cost of not acting, by comparison with the same dice (01DEC2026)
 
@@ -213,13 +213,13 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Alternatives.** Rank by cost per day alone.
 
-**Why.** GIGA ch. 2: "the queue of what to fix next, sorted by cost of delay". Netting off what clearing takes keeps a cheap phone call ahead of an expensive study that saves the same.
+**Why.** The whitepaper, ch. 2: "the queue of what to fix next, sorted by cost of delay". Netting off what clearing takes keeps a cheap phone call ahead of an expensive study that saves the same.
 
 ## 27. Costs attach to items, never people (01DEC2026)
 
 **Decided.** No list, column, sort, total or query of these costs by person, company or discipline, in the page, the tile, or the assistants (they're told not to).
 
-**Why.** GIGA ch. 6, What the System Will Not Do: "It never rates or ranks people… trending is by constraint class, never by individual." The goal is to chase work, not blame people.
+**Why.** The whitepaper, ch. 6, What the System Will Not Do: "It never rates or ranks people… trending is by constraint class, never by individual." The goal is to chase work, not blame people.
 
 ## 28. "Starts costing" is an event; procedures propose (01DEC2026)
 
@@ -240,7 +240,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Alternatives.** Keep green for numbers inside their thresholds (as before).
 
-**Why.** GIGA ch. 6, No Green Anywhere: "green for a satisfied constraint, never green for a summary"; "the readiness view says no known blockers, not ready". Other pages in CORE still use green for some summaries (Home's headline tiles, for one); they're next, the same way.
+**Why.** The whitepaper, ch. 6, No Green Anywhere: "green for a satisfied constraint, never green for a summary"; "the readiness view says no known blockers, not ready". Other pages in CORE still use green for some summaries (Home's headline tiles, for one); they're next, the same way.
 
 ## 30. What CORE flags is written in procedures (01DEC2026)
 
@@ -256,7 +256,7 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Alternatives.** Keep the rules in code and mirror them in procedures as documentation. Evaluate the checks at each page's draw (slow, and a page would compute what another engine owns).
 
-**Why.** GIGA ch. 3: procedures are atoms and "the document runs"; "BASIS is the law… the engine executes what the law permits, and nothing else". What counts as needing attention is policy, so it belongs to a procedure with an owner, a revision history and an approval, not to code nobody signs. Changing it is a revision approved by its owner (decision 9), and a new revision takes its checks off Home until it's approved, so nothing changes what CORE flags without a name on it. The checks are read-only Sprout, kept as cells on the procedure (decision 16's rule: engines talk through cells). The event loop, TRACE, permissions and approval stay in CORE (decision 8).
+**Why.** The whitepaper, ch. 3: procedures are atoms and "the document runs"; "BASIS is the law… the engine executes what the law permits, and nothing else". What counts as needing attention is policy, so it belongs to a procedure with an owner, a revision history and an approval, not to code nobody signs. Changing it is a revision approved by its owner (decision 9), and a new revision takes its checks off Home until it's approved, so nothing changes what CORE flags without a name on it. The checks are read-only Sprout, kept as cells on the procedure (decision 16's rule: engines talk through cells). The event loop, TRACE, permissions and approval stay in CORE (decision 8).
 
 ## 31. What holds work is written in a procedure (01DEC2026)
 
@@ -264,7 +264,7 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Alternatives.** Leave it in code (the owner left the choice to me). Per-kind rules as separate procedures.
 
-**Why.** GIGA ch. 3, BASIS: "it holds the rules: the procedures, the hold-point definitions… the engine executes what the law permits, and nothing else." What counts as a constraint is a hold-point definition. One check keeps the whole definition in one place, with its owner and its revisions.
+**Why.** The whitepaper, ch. 3, BASIS: "it holds the rules: the procedures, the hold-point definitions… the engine executes what the law permits, and nothing else." What counts as a constraint is a hold-point definition. One check keeps the whole definition in one place, with its owner and its revisions.
 
 ## 32. A revision takes effect when it's approved; until then the last approved one stays in force (01DEC2026)
 
@@ -285,7 +285,7 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Alternatives.** A forecast page only (as before). Toasts with a single number.
 
-**Why.** The owner's direction: almost every action should show its results. GIGA ch. 2: "change one constraint, and every view changes with it". Showing the before and after beside the change is what makes a range worth having. Results are still read from the forecast records (decision 16); the what-if's numbers are worked out and shown, never written back.
+**Why.** The owner's direction: almost every action should show its results. The whitepaper, ch. 2: "change one constraint, and every view changes with it". Showing the before and after beside the change is what makes a range worth having. Results are still read from the forecast records (decision 16); the what-if's numbers are worked out and shown, never written back.
 
 ## 34. Basic mode first; expert mode for everything (01DEC2026)
 
@@ -293,7 +293,7 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Alternatives.** One mode with more hidden under "More". A guided tour.
 
-**Why.** The owner's direction: a first use shouldn't overwhelm. GIGA's LENS: "a lens holds nothing; it focuses what is already there". Nothing is removed, only kept out of the way until asked for. The test suite runs in expert mode, plus a test of the first visit.
+**Why.** The owner's direction: a first use shouldn't overwhelm. The whitepaper's LENS: "a lens holds nothing; it focuses what is already there". Nothing is removed, only kept out of the way until asked for. The test suite runs in expert mode, plus a test of the first visit.
 
 ## 35. The source code is published, readable in place (01DEC2026)
 
@@ -313,7 +313,7 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Alternatives.** Build the list straight off. A global undo stack across pages.
 
-**Why.** A black hat is cheap before building and dear after: eight ideas died at the table (relative times broke the date rule; a celebration broke GIGA's no-green rule; a bulk turn-down broke decision 3), eight came out better, and three were found already built. Undo tied to the receipt keeps a change and its consequence in one place; a global stack would undo things the person never saw the result of.
+**Why.** A black hat is cheap before building and dear after: eight ideas died at the table (relative times broke the date rule; a celebration broke the whitepaper's no-green rule; a bulk turn-down broke decision 3), eight came out better, and three were found already built. Undo tied to the receipt keeps a change and its consequence in one place; a global stack would undo things the person never saw the result of.
 
 ## 37. Costing now is worked out, not read off the float (01DEC2026)
 
@@ -327,7 +327,7 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Decided.** The owner said yes: decision 29's rule now holds across CORE, not only the control centre. Headline tiles (Home, every list's counts, metrics, budget) are drawn by one function that never makes a tile green; a project's health that was "on track" now reads "no known issues", in neutral, on Home and in the reports; the plan against its baseline, the portfolio schedule's bars, the atlas and the metrics bars are neutral when nothing is wrong; percent-complete bars are neutral (progress is a measurement, not a verdict). The chart series colour that was the same green as "good" is now violet, so a status colour never doubles as a series colour. Green stays for a satisfied constraint: a record's own status (Done, Met, Answered), a procedure check that passed, an approval in force, TRACE's chain check, and a field calculator's check (enough toilets for the crew).
 
-**Why.** GIGA ch. 6, No Green Anywhere: "green for a satisfied constraint, never green for a summary"; "the readiness view says no known blockers, not ready".
+**Why.** The whitepaper, ch. 6, No Green Anywhere: "green for a satisfied constraint, never green for a summary"; "the readiness view says no known blockers, not ready".
 
 ## 39. Minutes are written freely; records are one click away (01DEC2026)
 
@@ -355,7 +355,7 @@ A procedure issued after this browser saved its records comes in as issued.
 
 ## 42. The rings: the engine, its outer ring, apps, CORE UI, Xtrůd, PULSE (01DEC2026)
 
-**Decided.** TaskIAP is built in rings (ARCHITECTURE.md). The CORE engine holds the records and the only way to keep them (the store, the event loop, TRACE and permissions, time and the schedule's maths, FMC). Its outer ring runs on the records by itself and only proposes (procedures, the forecast service, the assistant's queue). Apps (actions, minutes, RFIs, the schedule…) are full-featured on the engine and a few shared pieces, never on each other or the shell, and aren't standalone pages. CORE UI is the shell that hosts them. Xtrůd is the model and only the model, and assumes the engine is there. PULSE stands alone on a phone, reads the engine's store on the same device to tag a report against real activities, and syncs later (by hand for now). One of everything: one store, one loop, one TRACE, one calendar, one critical path, one Monte Carlo.
+**Decided.** TaskIAP is built in rings (ARCHITECTURE.md). The CORE engine holds the records and the only way to keep them (the store, the event loop, TRACE and permissions, time and the schedule's math, FMC). Its outer ring runs on the records by itself and only proposes (procedures, the forecast service, the assistant's queue). Apps (actions, minutes, RFIs, the schedule…) are full-featured on the engine and a few shared pieces, never on each other or the shell, and aren't standalone pages. CORE UI is the shell that hosts them. Xtrůd is the model and only the model, and assumes the engine is there. PULSE stands alone on a phone, reads the engine's store on the same device to tag a report against real activities, and syncs later (by hand for now). One of everything: one store, one loop, one TRACE, one calendar, one critical path, one Monte Carlo.
 
 **Alternatives.** Standalone apps with their own stores, sharing a file format (discussed first). A kit extracted from CORE for apps to import. Leave Xtrůd's schedule, log and calendar where they are.
 
@@ -435,7 +435,7 @@ A procedure issued after this browser saved its records comes in as issued.
 
 ## 52. One stored coordinate; PULSE's reports are records; QR tags next (01DEC2026)
 
-**Decided.** Location is stored once: a model's anchor (latitude, longitude, turn) in its Sprout source; a project without a model gets a one-line Sprout site file with just its anchor. Everything else is derived by the engine and never stored as truth: site coordinates of reports, element positions, distances, what is inside what. The maths is one module, `engine/geo.js`, used by Xtrůd's GIS and registered as SQLite functions in the store (site_x, site_y, site_lat, site_lon, box_metres, metres_between; deterministic). Xtrůd writes each model's site row and elements (box in site metres) to the store after every build, through the store's write path; R-trees of elements and of reports (each grown by its accuracy) and the confirmed links (report_about) are kept in step by triggers (decision 49) and may be dropped. Every PULSE report is also a field-reports record, its raw facts kept as they came: the GPS fix with its accuracy, the photo's own EXIF position and heading, the typed location and level. So correcting an anchor re-places every report. A report near an element is a maybe (inside the accuracy circle) until a person confirms it. Location is personal data: it stays in the record, never in telemetry. QR tags are approved for the next step: Xtrůd places and prints them, PULSE scans them in the app.
+**Decided.** Location is stored once: a model's anchor (latitude, longitude, turn) in its Sprout source; a project without a model gets a one-line Sprout site file with just its anchor. Everything else is derived by the engine and never stored as truth: site coordinates of reports, element positions, distances, what is inside what. The math is one module, `engine/geo.js`, used by Xtrůd's GIS and registered as SQLite functions in the store (site_x, site_y, site_lat, site_lon, box_metres, metres_between; deterministic). Xtrůd writes each model's site row and elements (box in site metres) to the store after every build, through the store's write path; R-trees of elements and of reports (each grown by its accuracy) and the confirmed links (report_about) are kept in step by triggers (decision 49) and may be dropped. Every PULSE report is also a field-reports record, its raw facts kept as they came: the GPS fix with its accuracy, the photo's own EXIF position and heading, the typed location and level. So correcting an anchor re-places every report. A report near an element is a maybe (inside the accuracy circle) until a person confirms it. Location is personal data: it stays in the record, never in telemetry. QR tags are approved for the next step: Xtrůd places and prints them, PULSE scans them in the app.
 
 **Alternatives.** Store each report's site coordinates, or the elements' latitudes and longitudes. Match reports to elements by proximity automatically. A spatial extension in place of R-trees and a few functions.
 

@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T22:26:42.676Z",
+ "built": "2026-12-01T23:01:04.084Z",
  "bundleHash": "42e483d3678b7b29",
  "bundleInputs": [
   "engine/geo.js",
@@ -50,7 +50,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "468a850aa45d0c4b",
+ "packHash": "4ce5d5bdfa2036dc",
  "packs": {
   "root": [
    "journal-search.json"
@@ -59,7 +59,7 @@
  "files": [
   {
    "path": "about.html",
-   "size": 9033
+   "size": 9036
   },
   {
    "path": "all-10.html",
@@ -195,7 +195,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 141875
+   "size": 141869
   },
   {
    "path": "manifest.webmanifest",
@@ -211,7 +211,7 @@
   },
   {
    "path": "notes/a-hundred-experiments-ten-kept.html",
-   "size": 29071
+   "size": 29055
   },
   {
    "path": "notes/a-near-miss-is-a-free-lesson.html",
@@ -371,7 +371,7 @@
   },
   {
    "path": "notes/journal-driven-development.html",
-   "size": 26526
+   "size": 26494
   },
   {
    "path": "notes/keep-a-decision-log.html",
@@ -503,7 +503,7 @@
   },
   {
    "path": "notes/seventy-five-small-things.html",
-   "size": 23911
+   "size": 23895
   },
   {
    "path": "notes/signatures-should-be-easy.html",
@@ -635,7 +635,7 @@
   },
   {
    "path": "notes/where-the-records-live.html",
-   "size": 24447
+   "size": 24431
   },
   {
    "path": "notes/winter-heat-is-a-line-item.html",
@@ -1007,7 +1007,7 @@
   },
   {
    "path": "workspace/changes.js",
-   "size": 4458
+   "size": 4468
   },
   {
    "path": "workspace/chart3d.js",
@@ -1015,7 +1015,7 @@
   },
   {
    "path": "workspace/chase.js",
-   "size": 10309
+   "size": 10320
   },
   {
    "path": "workspace/civil.js",
@@ -1035,11 +1035,11 @@
   },
   {
    "path": "workspace/control.js",
-   "size": 99831
+   "size": 99842
   },
   {
    "path": "workspace/core.js",
-   "size": 69197
+   "size": 69208
   },
   {
    "path": "workspace/data.js",
@@ -1075,7 +1075,7 @@
   },
   {
    "path": "workspace/lab-ten.js",
-   "size": 25725
+   "size": 25709
   },
   {
    "path": "workspace/lab.js",
@@ -1151,7 +1151,7 @@
   },
   {
    "path": "workspace/views.js",
-   "size": 40592
+   "size": 40600
   },
   {
    "path": "workspace/whatif.js",
@@ -1159,7 +1159,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 70281
+   "size": 70292
   },
   {
    "path": "workspace/xtrud-bridge.js",

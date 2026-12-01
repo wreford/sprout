@@ -20,7 +20,7 @@ it; "Dropped" means not built, and why; "Already there" means checking first fou
 | 8 | Changes waiting's empty text fits basic mode | None | Do |
 | 9 | The tab title counts changes waiting | Title noise | Do: only on that page |
 | 10 | Screen readers hear how urgent an attention row is | Colour-only urgency already fails some people | Do |
-| 11 | "No known issues" (with how many checks ran) instead of "Nothing needs attention" | Longer | Do: GIGA ch. 6, never "ready" |
+| 11 | "No known issues" (with how many checks ran) instead of "Nothing needs attention" | Longer | Do: the whitepaper, ch. 6, never "ready" |
 | 12 | "How CORE works" covers modes, the forecast, receipts and the source | Longer help | Do |
 | 13 | ? opens How CORE works | Collides with typing | Do: not inside a field |
 | 14 | Customize can show the welcome again | Rarely used | Do: costs one button |

@@ -1,4 +1,4 @@
-// The lab's last ten, kept from a hundred ideas by arguing against every one (2026experiments/giga/EXPERIMENTS-100.md).
+// The lab's last ten, kept from a hundred ideas by arguing against every one (docs/EXPERIMENTS-100.md).
 // Each reads the demo's own records, and some the forecast's engine, the Xtrůd model or SQLite. The ones that wait
 // for something say so first, and give up quietly if their panel has gone; the ones that move stop when it has.
 import { db, esc, fdate, fmonth, pdate, ctx, inProject, viewIds, index, linksOf, backlinks, titleOf, appOf, money } from "./core.js";

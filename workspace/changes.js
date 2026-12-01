@@ -1,7 +1,7 @@
 // Changes waiting: the one queue. Every change an assistant proposes (in any feature) and every change a procedure
 // wants to make that needs a person (an API hook, say) waits here until someone applies it or turns it down. Below it,
 // TRACE: the signed record of every change applied this way and every procedure approval, with a check of the chain.
-// Applying is one change at a time, on purpose: GIGA's warning is that people sign machine text without reading it.
+// Applying is one change at a time, on purpose: the whitepaper's warning is that people sign machine text without reading it.
 import { esc, fdate, toast } from "./core.js";
 import * as AI from "./ai.js";
 import * as T from "../engine/trust.js";

@@ -1,7 +1,7 @@
 // The cost of not acting: every open item holding a project's work, priced by what waiting on it costs a day, from
 // FMC's forecast records (forecast.js does the work; this page only reads the records and edits the project's
 // settings). Ranked by what clearing it saves less what clearing it takes. Costs belong to items: there is no column,
-// grouping or sort by person, company or discipline, and there won't be (GIGA ch. 6: the system never ranks people).
+// grouping or sort by person, company or discipline, and there won't be (the whitepaper, ch. 6: the system never ranks people).
 import { db, esc, ctx, isPortfolio, chip, rec, titleOf, update, toast } from "./core.js";
 import * as FC from "./forecast.js";
 
