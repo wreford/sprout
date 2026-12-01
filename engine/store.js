@@ -15,7 +15,7 @@ let worker = null, n = 0, last = Promise.resolve(); const waiting = new Map(), h
 export let kind = "localStorage", version = "", why = "";   // why: what kept SQLite from starting, when it didn't
 const call = (op, arg) => new Promise((ok, no) => { const id = ++n; waiting.set(id, { ok, no }); worker.postMessage({ id, op, arg }); });
 const opened = (async () => {
-  const lacks = [typeof Worker !== "function" && "workers", !(navigator.storage && navigator.storage.getDirectory) && "a private file system (OPFS)", !navigator.locks && "Web Locks"].filter(Boolean);
+  const lacks = [typeof Worker !== "function" && "workers", !(navigator.storage && navigator.storage.getDirectory) && "a private file system (OPFS)", !navigator.locks && "Web Locks", typeof WebAssembly !== "object" && "WebAssembly (Lockdown Mode turns it off)"].filter(Boolean);
   if (lacks.length) { why = `this browser has no ${lacks.join(", no ")}`; return; }
   try { const w = new Worker(new URL("./store-worker.js", import.meta.url), { type: "module" });
     version = await new Promise((ok, no) => { const t = setTimeout(() => no(new Error("SQLite didn't start within 20 seconds")), 20000); w.onerror = e => { setTimeout(() => { clearTimeout(t); no(new Error(e.message || "the worker failed to load")); }, 500); };   // (a reason it sent first wins)
