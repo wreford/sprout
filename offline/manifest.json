@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T02:27:00.617Z",
+ "built": "2026-12-01T02:27:16.741Z",
  "bundleHash": "b6f06fcd005cf265",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -605,7 +605,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 18787
+   "size": 18911
   },
   {
    "path": "offline/site.js",
