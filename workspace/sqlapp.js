@@ -1,28 +1,15 @@
-// Experimental: CORE as a relational database. Each time it opens, every list of records becomes a SQLite
-// table (one row a record, one column a field), the links between records become a table of their own, and a few
-// views put the lists side by side (records, linked, open_items, late_items). SQLite runs in this browser (sql.js,
-// WebAssembly). Queries run on that copy, never on CORE: a change made in SQL stays in the copy unless
-// "Write changes back to CORE" is chosen, and then only changed fields of records whose list has an app.
-import { db, esc, fdate, ftime, toast, persist, reindex, linksOf, index, drawer, APPS } from "./core.js";
+// Experimental: CORE as a relational database, queried where its records are kept. CORE's records live in SQLite
+// (engine/store.js); here each list of them is a table, every link is a row in links, and a few views put the lists
+// side by side (records, linked, open_items, late_items). The tables and views are made for each query, over the
+// store itself, and dropped after it. SQL here only reads: a change goes through Changes waiting, so the event loop,
+// the procedures, the forecast and TRACE see it like any other.
+import { db, esc, fdate, toast, linksOf, index, drawer, APPS, persist } from "./core.js";
 import { TODAY } from "./data.js";
+import * as Store from "../engine/store.js";
+import * as AI from "./ai.js";
 
-// ---------------------------------------------------------------- SQLite, loaded once
-const VENDOR = new URL("../sprout3/vendor/sqljs/", import.meta.url).href;
-let SQLP = null;
-function loadSQL() {
-  if (SQLP) return SQLP;
-  SQLP = new Promise((ok, no) => {
-    const go = () => window.initSqlJs({ locateFile: f => VENDOR + f }).then(ok, no);
-    if (window.initSqlJs) return go();
-    const s = document.createElement("script"); s.src = VENDOR + "sql-wasm.js"; s.async = true;
-    s.onload = go; s.onerror = () => no(new Error("Couldn't load sql.js from " + VENDOR));
-    document.head.appendChild(s);
-  }).catch(e => { SQLP = null; throw e; });
-  return SQLP;
-}
-
-// ---------------------------------------------------------------- building the copy
-// fields that hold another record's id (the same list core.js follows for links), and the project field
+// ---------------------------------------------------------------- the tables and views, made for each query
+// fields that hold another record's id (the same list core.js follows for links)
 const REF = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner", "standard", "set", "factory"];
 const DONE = ["Closed", "Done", "Answered", "Validated", "Approved", "Resolved", "Issued", "Met"];
 const ITEMS = ["rfis", "actions", "issues", "risks", "submittals", "assumptions", "requirements", "changes", "safety", "punch", "permits", "inventory"];
@@ -42,87 +29,56 @@ function kindOf(vals, field) {
   return "mixed";
 }
 const SQLTYPE = { int: "INTEGER", real: "REAL", bool: "INTEGER", json: "TEXT", text: "TEXT", mixed: "TEXT" };
-const toSql = (v, kind) => v == null ? null : typeof v === "boolean" ? (v ? 1 : 0) : typeof v === "object" ? JSON.stringify(v) : kind === "text" || kind === "mixed" ? (typeof v === "number" ? v : String(v)) : v;
 
-function build(SQL) {
-  const d = new SQL.Database(), meta = { tables: [], views: [], links: 0, records: 0 };
-  d.run("PRAGMA foreign_keys = OFF");
-  const cols = {};
-  // every list of records in CORE, each a table
+// the prelude every query runs after: one view a list (each field a column, read from the record's JSON), the links
+// as a table (bound as JSON), the demo's today, and the views over them
+function schema() {
+  const meta = { tables: [], views: [], links: 0, records: 0 }, cols = {}, links = [], seen = new Set();
   const keys = Object.keys(db).filter(k => Array.isArray(db[k]) && db[k].some(r => r && typeof r === "object" && r.id != null) && /^[A-Za-z_][A-Za-z0-9_]*$/.test(k)).sort();
-  d.run("BEGIN");
+  let sql = `CREATE TEMP TABLE links AS SELECT value->>0 AS from_id, value->>1 AS to_id, value->>2 AS via FROM json_each(?);
+CREATE INDEX temp.links_from ON links (from_id); CREATE INDEX temp.links_to ON links (to_id);
+CREATE TEMP VIEW demo AS SELECT ${lit(TODAY)} AS today;\n`;
   for (const key of keys) {
-    const app = appFor(key), rs = db[key].filter(r => r && typeof r === "object" && r.id != null);
-    const order = ["id"], seen = new Set(["id"]);
-    const add = k => { const lk = k.toLowerCase(); if (!seen.has(lk)) { seen.add(lk); order.push(k); } };
+    const app = appFor(key), rs = db[key].filter(r => r && typeof r === "object" && r.id != null), order = ["id"], got = new Set(["id"]);
+    const add = k => { if (!got.has(k.toLowerCase())) { got.add(k.toLowerCase()); order.push(k); } };
     for (const f of (app ? app.fields : [])) add(f.k);
     for (const r of rs) for (const k of Object.keys(r)) add(k);
     const fieldOf = k => app && app.fields.find(f => f.k === k);
-    const cs = order.map(k => { const kind = k === "id" ? "text" : kindOf(rs.map(r => r[k]), fieldOf(k)), f = fieldOf(k);
-      return { name: k, kind, type: SQLTYPE[kind], label: f ? f.label : "", ftype: f ? f.type : "" }; });
-    d.run(`CREATE TABLE ${q(key)} (${cs.map(c => `${q(c.name)} ${c.type}${c.name === "id" ? " PRIMARY KEY" : ""}`).join(", ")})`);
-    const ins = d.prepare(`INSERT OR IGNORE INTO ${q(key)} VALUES (${cs.map(() => "?").join(", ")})`);
-    let dupes = 0;
-    for (const r of rs) { ins.run(cs.map(c => c.name === "id" ? String(r.id) : toSql(r[c.name], c.kind))); if (!d.getRowsModified()) dupes++; }
-    ins.free();
-    cols[key] = cs;
-    meta.tables.push({ name: key, collection: true, app: app ? app.id : "", appName: app ? app.name : "", cols: cs, rows: rs.length - dupes, dupes });
-    meta.records += rs.length - dupes;
+    cols[key] = order.map(k => { const f = fieldOf(k), kind = k === "id" ? "text" : kindOf(rs.map(r => r[k]), f); return { name: k, kind, type: SQLTYPE[kind], label: f ? f.label : "", ftype: f ? f.type : "" }; });
+    sql += `CREATE TEMP VIEW ${q(key)} AS SELECT ${cols[key].map(c => `data->${lit("$." + q(c.name))} AS ${q(c.name)}`.replace("->", c.kind === "json" ? "->" : "->>")).join(", ")} FROM main.records WHERE kind = ${lit(key)} ORDER BY pos;\n`;
+    meta.tables.push({ name: key, app: app ? app.id : "", appName: app ? app.name : "", cols: cols[key], rows: rs.length }); meta.records += rs.length;
+    for (const r of rs) for (const to of linksOf(r)) { const k = r.id + "\u0000" + to; if (seen.has(k)) continue; seen.add(k);
+      links.push([String(r.id), to, L(r.links).includes(to) ? "links" : L(r.after).includes(to) ? "after" : L(r.with).includes(to) ? "with" : REF.find(f => r[f] === to) || "minutes"]); }
   }
-  // the links: every link a record makes (its links, its predecessors, a field holding another id, a line of minutes)
-  d.run(`CREATE TABLE links (from_id TEXT NOT NULL, to_id TEXT NOT NULL, via TEXT)`);
-  const li = d.prepare(`INSERT INTO links VALUES (?, ?, ?)`), done = new Set();
-  for (const key of keys) for (const r of db[key]) {
-    if (!r || r.id == null) continue;
-    for (const to of linksOf(r)) {
-      const k = r.id + "\u0000" + to; if (done.has(k)) continue; done.add(k);
-      const via = L(r.links).includes(to) ? "links" : L(r.after).includes(to) ? "after" : L(r.with).includes(to) ? "with" : REF.find(f => r[f] === to) || "minutes";
-      li.run([String(r.id), to, via]); meta.links++;
-    }
-  }
-  li.free();
-  d.run(`CREATE INDEX links_from ON links (from_id)`); d.run(`CREATE INDEX links_to ON links (to_id)`);
-  d.run(`CREATE TABLE demo (today TEXT)`); d.run(`INSERT INTO demo VALUES (?)`, [TODAY]);
-  d.run("COMMIT");
-  meta.tables.push({ name: "links", cols: [["from_id", "TEXT"], ["to_id", "TEXT"], ["via", "TEXT"]].map(([name, type]) => ({ name, type })), rows: meta.links, note: "One row a link: from_id links to to_id. via says how: links (the record's links), after (a predecessor), a field's name (wbs, vendor, parent…), or minutes." });
-  meta.tables.push({ name: "demo", cols: [{ name: "today", type: "TEXT" }], rows: 1, note: `One row: the demo's today, ${TODAY}. Queries can also use :today.` });
-
+  meta.links = links.length;
+  meta.tables.push({ name: "links", cols: ["from_id", "to_id", "via"].map(name => ({ name, type: "TEXT" })), rows: links.length, note: "One row a link: from_id links to to_id. via says how: links (the record's links), after or with (an activity's predecessors), a field holding the other id, or minutes (a meeting's)." },
+    { name: "demo", cols: [{ name: "today", type: "TEXT" }], rows: 1, note: `One row: the demo's today, ${TODAY}. Queries can also use :today.` },
+    { name: "main.records", cols: ["kind", "id", "pos", "data"].map(name => ({ name, type: name === "pos" ? "INTEGER" : "TEXT" })), rows: meta.records, note: "The store itself: one row a record, its JSON in data. Every table above reads from it." },
+    { name: "main.changes", cols: ["n", "at", "kind", "id", "data"].map(name => ({ name, type: /^(n|at)$/.test(name) ? "INTEGER" : "TEXT" })), note: "The store's log: every write, in order (at is milliseconds since 1970; data is null for a deletion). Named main.changes because changes is the change orders." });
   // the views: every record in one list, links both ways, what is open and what is late
-  const has = (key, c) => cols[key].some(x => x.name === c);
-  const pick = (key, ...cs) => { const c = cs.find(x => has(key, x)); return c ? q(c) : "NULL"; };
+  const has = (key, c) => cols[key].some(x => x.name === c), pick = (key, ...cs) => { const c = cs.find(x => has(key, x)); return c ? q(c) : "NULL"; };
   const statusExpr = key => key === "activities" ? `CASE WHEN pct >= 100 THEN 'Done' WHEN pct > 0 THEN 'In progress' WHEN start <= (SELECT today FROM demo) THEN 'Late start' ELSE 'Not started' END`
     : key === "sops" ? `CASE WHEN review < (SELECT today FROM demo) THEN 'Review overdue' ELSE 'Current' END` : pick(key, "status", "stage");
   const dueExpr = key => { const a = appFor(key), k = (a && a.due) || "due"; return has(key, k) ? q(k) : "NULL"; };
-  const ownerExpr = key => key === "fleet" ? "NULL" : pick(key, "owner", "raised", "by", "chair", "pm");
-  const sel = key => `SELECT id, ${lit(key)} AS collection, ${pick(key, "title", "name", "summary", "id")} AS title, ${pick(key, "project")} AS project, ${statusExpr(key)} AS status, ${ownerExpr(key)} AS owner, ${dueExpr(key)} AS due FROM ${q(key)}`;
-  const V = [
-    ["records", `CREATE VIEW records AS ${keys.map(sel).join("\nUNION ALL ")}`, "Every record in one list: id, collection (its table), title, project, status (as its app works it out), owner, due."],
-    ["linked", `CREATE VIEW linked AS SELECT from_id AS id, to_id AS other_id, 'links to' AS direction, via FROM links UNION ALL SELECT to_id, from_id, 'linked from', via FROM links`, "The links both ways: every record (id) with each record it links to or is linked from (other_id)."],
-    ["open_items", `CREATE VIEW open_items AS SELECT * FROM records WHERE collection IN (${ITEMS.filter(k => cols[k]).map(lit).join(", ") || "''"}) AND status IS NOT NULL AND status NOT IN (${DONE.map(lit).join(", ")}, 'Received', 'In the standard')`, "Records in the trackers (RFIs, actions, issues, risks, submittals, assumptions, requirements, changes, safety, punch, permits, inventory) not yet closed, done, answered or met."],
-    ["late_items", `CREATE VIEW late_items AS SELECT *, CAST(julianday((SELECT today FROM demo)) - julianday(due) AS INTEGER) AS days_late FROM open_items WHERE due < (SELECT today FROM demo)`, "Open items past their date, with how many days late."],
-  ];
-  for (const [name, sql, note] of V) { d.run(sql); meta.views.push({ name, note }); }
-  for (const v of meta.views) { const r = d.exec(`SELECT COUNT(*) FROM ${q(v.name)}`); v.rows = r[0].values[0][0]; v.cols = d.exec(`PRAGMA table_info(${q(v.name)})`)[0].values.map(x => ({ name: x[1], type: x[2] || "" })); }
-
+  const sel = key => `SELECT id, ${lit(key)} AS collection, ${pick(key, "title", "name", "summary", "id")} AS title, ${pick(key, "project")} AS project, ${statusExpr(key)} AS status, ${key === "fleet" ? "NULL" : pick(key, "owner", "raised", "by", "chair", "pm")} AS owner, ${dueExpr(key)} AS due FROM ${q(key)}`;
+  for (const [name, def, note] of [
+    ["records", keys.map(sel).join("\nUNION ALL "), "Every record in one list: id, collection (its table), title, project, status (as its app works it out), owner, due."],
+    ["linked", `SELECT from_id AS id, to_id AS other_id, 'links to' AS direction, via FROM links UNION ALL SELECT to_id, from_id, 'linked from', via FROM links`, "The links both ways: every record (id) with each record it links to or is linked from (other_id)."],
+    ["open_items", `SELECT * FROM records WHERE collection IN (${ITEMS.filter(k => cols[k]).map(lit).join(", ") || "''"}) AND status IS NOT NULL AND status NOT IN (${DONE.map(lit).join(", ")}, 'Received', 'In the shop')`, "Records in the tracking lists that aren't closed."],
+    ["late_items", `SELECT *, CAST(julianday((SELECT today FROM demo)) - julianday(due) AS INTEGER) AS days_late FROM open_items WHERE due < (SELECT today FROM demo)`, "Open items past their date, with how many days late."]]) {
+    sql += `CREATE TEMP VIEW ${name} AS ${def};\n`; meta.views.push({ name, note }); }
   // where each id-holding column points, worked out from the ids it holds (nothing is enforced)
   const where = new Map(); for (const key of keys) for (const r of db[key]) if (r && r.id != null) { const id = String(r.id); if (!where.has(id)) where.set(id, new Set()); where.get(id).add(key); }
-  for (const t of meta.tables) if (t.collection) for (const c of t.cols) {
+  for (const t of meta.tables) if (cols[t.name]) for (const c of t.cols) {
     if (c.name === "id") continue;
-    const refish = REF.includes(c.name) || c.ftype === "ref" || c.ftype === "project" || c.ftype === "links" || c.name === "after" || c.name === "with";
-    if (c.ftype === "person") c.note = "a person's name";
-    if (c.ftype === "date") c.note = "date, ISO (YYYY-MM-DD)";
-    if (c.kind === "json") c.note = "JSON";
-    if (c.kind === "bool") c.note = "1 yes, 0 no";
+    const many = c.ftype === "links" || ["links", "after", "with"].includes(c.name), refish = many || REF.includes(c.name) || c.ftype === "ref" || c.ftype === "project";
+    c.note = c.ftype === "person" ? "a person's name" : c.ftype === "date" ? "date, ISO (YYYY-MM-DD)" : c.kind === "json" ? "JSON" : c.kind === "bool" ? "1 yes, 0 no" : "";
     if (!refish) continue;
-    const n = new Map(); for (const r of db[t.name]) for (const v of (c.ftype === "links" || c.name === "links" || c.name === "after" || c.name === "with" ? L(r[c.name]) : r[c.name] ? [String(r[c.name])] : [])) for (const k of where.get(v) || []) n.set(k, (n.get(k) || 0) + 1);
+    const n = new Map(); for (const r of db[t.name]) for (const v of (many ? L(r[c.name]) : r[c.name] ? [String(r[c.name])] : [])) for (const k of where.get(v) || []) n.set(k, (n.get(k) || 0) + 1);
     const targets = [...n.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k);
-    if (targets.length) c.ref = c.name === "links" || c.ftype === "links" || c.name === "after" || c.name === "with" ? `ids, comma-separated: ${targets.slice(0, 4).join(", ")}${targets.length > 4 ? "…" : ""} (see links)` : `→ ${targets.slice(0, 3).map(k => k + ".id").join(" or ")}`;
-    else if (c.ftype === "person") c.ref = "";
+    if (targets.length) c.ref = many ? `ids, comma-separated: ${targets.slice(0, 4).join(", ")}${targets.length > 4 ? "…" : ""} (see links)` : `→ ${targets.join(", ")}`;
   }
-  // what the copy started as, to see later what has changed
-  const snap = {};
-  for (const t of meta.tables) if (t.collection) { const r = d.exec(`SELECT * FROM ${q(t.name)}`)[0]; const m = new Map(); if (r) for (const row of r.values) m.set(row[0], Object.fromEntries(r.columns.map((c, i) => [c, row[i]]))); snap[t.name] = m; }
-  return { d, meta, snap };
+  return { sql, bind: [JSON.stringify(links)], meta };
 }
 
 // ---------------------------------------------------------------- the saved examples
@@ -259,37 +215,32 @@ ORDER BY r.collection, r.id;` },
 
 // ---------------------------------------------------------------- the app
 const PAGE = 100;
-const S = { sql: EXAMPLES[0].sql, ex: 0, res: null, page: 0, sort: null, err: "", plan: null, mode: "CORE", importName: "", ran: false };
-let SQL = null, W = null, IMP = null;   // sql.js, CORE's copy { d, meta, snap }, an imported file { d, meta }
-const cur = () => S.mode === "import" && IMP ? IMP : W;
-const params = { ":today": TODAY, "$today": TODAY, "@today": TODAY };
+const S = { sql: EXAMPLES[0].sql, ex: 0, res: null, page: 0, sort: null, err: "", plan: null, ran: false };
+let P = null;   // the prelude and what it makes: { sql, bind, meta }
+const today = sql => sql.replace(/[:$@]today\b/g, lit(TODAY));
 
 export async function sqlApp(host, header) {
-  host.innerHTML = header + `<div class="sqlapp"><p class="sq-loading mut">Starting SQLite in this browser…</p></div>`;
+  host.innerHTML = header + `<div class="sqlapp"><p class="sq-loading mut">Opening CORE's database…</p></div>`;
   for (const k of ["onclick", "onchange", "oninput", "onkeydown"]) host[k] = null;
   const root = host.querySelector(".sqlapp");
-  try { SQL = await loadSQL(); } catch (e) { root.innerHTML = `<div class="sq-err" role="alert"><b>SQLite didn't start.</b> ${esc(e.message || e)}</div>`; return; }
-  if (!root.isConnected) return;   // another app opened while SQLite loaded
-  rebuild();
+  persist(); await Store.idle();   // everything in view is kept, so the store holds what CORE shows
+  P = schema();
+  try { const r = await Store.sql(P.meta.views.map(v => `SELECT ${lit(v.name)}, COUNT(*) FROM ${v.name}`).join(" UNION ALL "), P.sql, P.bind); for (const [name, n] of r.rows) P.meta.views.find(v => v.name === name).rows = n; }
+  catch (e) { root.innerHTML = `<div class="sq-err" role="alert"><b>SQL needs CORE's records in SQLite.</b> ${esc(e.message || e)}</div>`; return; }
+  if (!root.isConnected) return;   // another app opened meanwhile
   draw(host, root);
-  if (S.ran && S.lastReadOnly) run(host, root, S.sql, true);
+  if (S.ran) run(root, S.sql);
 }
-function rebuild() { if (W) W.d.close(); W = build(SQL); }
 
 function draw(host, root) {
-  const c = cur(), m = c.meta, imp = S.mode === "import";
+  const m = P.meta;
   root.innerHTML = `
   <section class="panel sq-intro">
-    <p><b>What this is.</b> CORE's records as a relational database: every list a table, every link a row in <code>links</code>, and views that put them side by side. It's SQLite, running in this browser.</p>
-    <p class="mut small">${imp ? `You're querying <b>${esc(S.importName)}</b>, a file you opened. It's read-only and separate from CORE.` : `Queries run on a copy made when this page opened. Changes you make with UPDATE, INSERT or DELETE stay in the copy unless you write them back.`}</p>
+    <p><b>What this is.</b> CORE's records as a relational database: every list a table, every link a row in <code>links</code>, and views that put them side by side. It's the SQLite CORE keeps its records in, in this browser.</p>
+    <p class="mut small">SQL here reads the records as they are now, and only reads. To change records, select their <code>id</code> with the fields and their new values (named as the table names them), then propose them: they wait in Changes waiting for a person to apply.</p>
   </section>
-  <div class="tiles small sq-tiles">${[["Tables", m.tables.length], ["Views", m.views.length], ["Rows", (imp ? m.tables.reduce((t, x) => t + x.rows, 0) : m.records).toLocaleString("en-CA")], ["Links", imp ? "—" : m.links.toLocaleString("en-CA")]].map(([a, b]) => `<div class="tile"><small>${a}</small><b>${b}</b></div>`).join("")}</div>
-  <div class="sq-bar">
-    ${imp ? `<button class="btn" data-sq="back">Back to CORE copy</button>` : `<button class="btn" data-sq="reload" title="Throw the copy away and make a new one from CORE">Reload from CORE</button><button class="btn" data-sq="writeback" title="Changed fields only, after you confirm">Write changes back to CORE</button>`}
-    <span class="sp"></span>
-    <button class="btn" data-sq="export">Export .sqlite</button>
-    <label class="btn sq-file">Open a .sqlite file<input type="file" accept=".sqlite,.sqlite3,.db,application/x-sqlite3,application/vnd.sqlite3" data-sq="import"></label>
-  </div>
+  <div class="tiles small sq-tiles">${[["Tables", m.tables.length], ["Views", m.views.length], ["Records", m.records.toLocaleString("en-CA")], ["Links", m.links.toLocaleString("en-CA")]].map(([a, b]) => `<div class="tile"><span>${a}</span><b>${b}</b></div>`).join("")}</div>
+  <div class="sq-bar"><button class="btn" data-sq="export" title="CORE's database file as kept: the records and the log of changes">Export .sqlite</button></div>
   <div class="sq-grid">
     <div class="sq-mainc">
       <section class="panel sq-editor">
@@ -302,75 +253,57 @@ function draw(host, root) {
         <ol>${EXAMPLES.map((e, i) => `<li><button class="sq-ex${S.ex === i ? " on" : ""}" data-ex="${i}"><b>${esc(e.t)}</b><span>${esc(e.why)}</span></button></li>`).join("")}</ol></section>
     </div>
     <aside class="panel sq-schema" aria-label="Schema"><h2>Schema</h2>
-      <p class="small mut">Click a name to look at its first 50 rows. ${imp ? "" : `Ids in one table point at another by value (nothing is enforced): the arrows say where. Some column names are SQL words (<code>"on"</code>, <code>"to"</code>, <code>"from"</code>, <code>"set"</code>, <code>"at"</code>): put them in double quotes.`}</p>
+      <p class="small mut">Click a name to look at its first 50 rows. Ids in one table point at another by value (nothing is enforced): the arrows say where. Some column names are SQL words (<code>"on"</code>, <code>"to"</code>, <code>"from"</code>): put them in double quotes.</p>
       <h3>Tables</h3>${m.tables.map(t => schemaItem(t, "table")).join("")}
-      ${m.views.length ? `<h3>Views</h3>${m.views.map(t => schemaItem(t, "view")).join("")}` : ""}
+      <h3>Views</h3>${m.views.map(t => schemaItem(t, "view")).join("")}
     </aside>
   </div>`;
   const ta = root.querySelector("textarea"), gut = root.querySelector(".sq-gutter");
-  const lines = () => { const n = ta.value.split("\n").length; gut.textContent = Array.from({ length: n }, (_, i) => i + 1).join("\n"); gut.scrollTop = ta.scrollTop; };
+  const lines = () => { gut.textContent = Array.from({ length: ta.value.split("\n").length }, (_, i) => i + 1).join("\n"); gut.scrollTop = ta.scrollTop; };
   ta.value = S.sql; lines();
   ta.oninput = () => { S.sql = ta.value; lines(); };
   ta.onscroll = () => { gut.scrollTop = ta.scrollTop; };
-  ta.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(host, root, ta.value); } };
+  ta.onkeydown = e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(root, ta.value); } };
+  const load = sql => { S.sql = ta.value = sql; lines(); run(root, sql); };
   root.onclick = e => {
-    const ex = e.target.closest("[data-ex]"); if (ex) { const i = +ex.dataset.ex; S.ex = i; S.sql = ta.value = EXAMPLES[i].sql; lines(); root.querySelectorAll(".sq-ex").forEach((b, j) => b.classList.toggle("on", j === i)); run(host, root, S.sql); ta.scrollIntoView({ block: "nearest" }); return; }
-    const t = e.target.closest("[data-table]"); if (t) { e.preventDefault(); S.sql = ta.value = `SELECT * FROM ${/^[a-z_][a-z0-9_]*$/i.test(t.dataset.table) ? t.dataset.table : q(t.dataset.table)} LIMIT 50;`; lines(); run(host, root, S.sql); return; }
+    const ex = e.target.closest("[data-ex]"); if (ex) { S.ex = +ex.dataset.ex; root.querySelectorAll(".sq-ex").forEach((b, j) => b.classList.toggle("on", j === S.ex)); load(EXAMPLES[S.ex].sql); ta.scrollIntoView({ block: "nearest" }); return; }
+    const t = e.target.closest("[data-table]"); if (t) { e.preventDefault(); load(`SELECT * FROM ${/^[a-z_][a-z0-9_.]*$/i.test(t.dataset.table) ? t.dataset.table : q(t.dataset.table)} LIMIT 50;`); return; }
     const sort = e.target.closest("[data-sort]"); if (sort) { const i = +sort.dataset.sort; S.sort = S.sort && S.sort.i === i ? { i, dir: -S.sort.dir } : { i, dir: 1 }; S.page = 0; out(root); return; }
     const pg = e.target.closest("[data-page]"); if (pg) { S.page += +pg.dataset.page; out(root); return; }
     const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); drawer(o.dataset.open); return; }
     const b = e.target.closest("button[data-sq]"); if (!b) return;
     const act = b.dataset.sq;
-    if (act === "run") run(host, root, ta.value);
+    if (act === "run") run(root, ta.value);
     else if (act === "plan") plan(root, ta.value);
     else if (act === "clear") { S.sql = ta.value = ""; lines(); S.res = null; S.err = ""; S.plan = null; out(root); ta.focus(); }
-    else if (act === "reload") { rebuild(); S.res = null; S.err = ""; S.plan = null; draw(host, root); toast("A fresh copy of CORE, " + W.meta.records.toLocaleString("en-CA") + " records"); }
-    else if (act === "writeback") writeBack(host, root);
     else if (act === "export") exportDb();
     else if (act === "csv") csv();
-    else if (act === "back") { if (IMP) IMP.d.close(); IMP = null; S.mode = "CORE"; S.importName = ""; S.res = null; S.err = ""; S.plan = null; draw(host, root); }
+    else if (act === "propose") proposeAll();
   };
-  root.querySelector("input[type=file]").onchange = e => importFile(host, root, e.target.files[0]);
   out(root);
 }
 function schemaItem(t, kind) {
-  return `<details class="sq-t"><summary><a href="#" data-table="${esc(t.name)}">${esc(t.name)}</a> <small class="mut">${kind === "view" ? "view · " : ""}${(t.rows || 0).toLocaleString("en-CA")} row${t.rows === 1 ? "" : "s"}${t.appName ? ` · ${esc(t.appName)}` : ""}</small></summary>
-    ${t.note ? `<p class="small mut">${esc(t.note)}</p>` : ""}${t.dupes ? `<p class="small late">${t.dupes} record${t.dupes === 1 ? "" : "s"} with an id already used in this list left out.</p>` : ""}
+  return `<details class="sq-t"><summary><a href="#" data-table="${esc(t.name)}">${esc(t.name)}</a> <small class="mut">${kind === "view" ? "view · " : ""}${t.rows == null ? "" : `${t.rows.toLocaleString("en-CA")} row${t.rows === 1 ? "" : "s"}`}${t.appName ? ` · ${esc(t.appName)}` : ""}</small></summary>
+    ${t.note ? `<p class="small mut">${esc(t.note)}</p>` : ""}
     <ul>${(t.cols || []).map(c => `<li><code>${esc(c.name)}</code> <small>${esc(c.type || "")}</small>${c.label && c.label.toLowerCase() !== c.name.toLowerCase() ? ` <small class="mut">${esc(c.label)}</small>` : ""}${c.ref ? ` <small class="sq-ref">${esc(c.ref)}</small>` : c.note ? ` <small class="mut">${esc(c.note)}</small>` : ""}</li>`).join("")}</ul></details>`;
 }
 
-// ---------------------------------------------------------------- running a query
-function run(host, root, sql, quiet) {
-  const c = cur(); S.err = ""; S.plan = null; S.page = 0; S.sort = null; S.sql = sql;
+// ---------------------------------------------------------------- running a query, and its plan
+const say = e => { const m = String(e.message || e); return /readonly|query_only/i.test(m) ? "SQL here only reads. To change records, select their id with the fields and their new values, then propose them." : m; };
+async function run(root, sql) {
+  S.err = ""; S.plan = null; S.page = 0; S.sort = null; S.sql = sql;
   if (!sql.trim()) { S.res = null; out(root); return; }
-  const t0 = performance.now(); let last = null, changed = 0, n = 0, wrote = false;
-  try {
-    for (const st of c.d.iterateStatements(sql)) {
-      try {
-        n++; st.bind(params);
-        const cols = st.getColumnNames(), rows = [];
-        while (st.step()) { rows.push(st.get()); if (rows.length > 200000) break; }
-        if (cols.length) last = { cols, rows };
-        const text = st.getSQL();
-        if (!/^\s*(select|with|explain|pragma|values)\b/i.test(text)) { wrote = true; changed += c.d.getRowsModified(); }
-      } finally { st.free(); }
-    }
-  } catch (e) { S.err = String(e.message || e); }
-  const ms = performance.now() - t0;
-  S.res = last ? { ...last, ms, n, changed, wrote } : { cols: [], rows: [], ms, n, changed, wrote, none: true };
-  S.ran = true; S.lastReadOnly = !wrote;
-  if (wrote && !S.err && S.mode === "CORE" && !quiet) toast(`${changed} row${changed === 1 ? "" : "s"} changed in the copy. CORE is as it was until you write the changes back.`);
-  if (wrote && S.mode === "CORE") { const m = W.meta; for (const t of m.tables) { try { t.rows = W.d.exec(`SELECT COUNT(*) FROM ${q(t.name)}`)[0].values[0][0]; } catch (e) {} } }
-  out(root);
+  const t0 = performance.now();
+  try { const r = await Store.sql(today(sql), P.sql, P.bind); S.res = { cols: r.columns, rows: r.rows, ms: performance.now() - t0, none: !r.columns.length }; }
+  catch (e) { S.err = say(e); S.res = null; }
+  S.ran = true; out(root);
 }
-function plan(root, sql) {
-  const c = cur(); S.err = ""; S.plan = null;
-  try {
-    const texts = []; for (const st of c.d.iterateStatements(sql)) { texts.push(st.getSQL()); st.free(); }
-    const lastSql = texts.filter(s => s.trim()).pop(); if (!lastSql) return;
-    const st = c.d.prepare("EXPLAIN QUERY PLAN " + lastSql); st.bind(params); const rows = []; while (st.step()) rows.push(st.get()); st.free();
-    const depth = new Map([[0, -1]]); S.plan = rows.map(([id, parent, , detail]) => { const dp = (depth.get(parent) ?? -1) + 1; depth.set(id, dp); return { dp, detail }; });
-  } catch (e) { S.err = String(e.message || e); }
+async function plan(root, sql) {
+  S.err = ""; S.plan = null;
+  const last = sql.split(";").map(s => s.trim()).filter(Boolean).pop(); if (!last) return;
+  try { const r = await Store.sql("EXPLAIN QUERY PLAN " + today(last), P.sql, P.bind), depth = new Map([[0, -1]]);
+    S.plan = r.rows.map(([id, parent, , detail]) => { const dp = (depth.get(parent) ?? -1) + 1; depth.set(id, dp); return { dp, detail }; }); }
+  catch (e) { S.err = say(e); }
   out(root);
 }
 const isNum = v => typeof v === "number";
@@ -385,121 +318,48 @@ function cell(v) {
   if (v instanceof Uint8Array) return `<td class="mut">[${v.length} bytes]</td>`;
   if (isNum(v)) return `<td class="n">${esc(Number.isInteger(v) ? v : Math.round(v * 1e4) / 1e4)}</td>`;
   const s = String(v);
-  if (S.mode === "CORE" && index.has(s)) return `<td><a href="#" data-open="${esc(s)}" title="Open ${esc(s)} as it is in CORE">${esc(s)}</a></td>`;
+  if (index.has(s)) return `<td><a href="#" data-open="${esc(s)}" title="Open ${esc(s)}">${esc(s)}</a></td>`;
   const cls = s.length > 40 ? ` class="sq-long"` : "";
   return s.length > 160 ? `<td${cls} title="${esc(s.slice(0, 2000))}">${esc(s.slice(0, 160))}…</td>` : `<td${cls}>${esc(s)}</td>`;
 }
+// the changes a result proposes: rows with an id, and columns named as fields of that record's app whose values differ
+function proposals() {
+  const r = S.res, at = r && r.cols.indexOf("id"); if (!r || at < 0) return [];
+  const tool = AI.RECORD_TOOLS.find(t => t.name === "propose_update"), out = [];
+  for (const row of r.rows) { const x = index.get(String(row[at])), app = x && APPS.find(a => a.data === x.data && a.fields); if (!app) continue;
+    const fields = {}; r.cols.forEach((c, i) => { if (c !== "id" && app.fields.some(f => f.k === c) && String(row[i] ?? "") !== String(x.r[c] ?? "")) fields[c] = row[i] ?? ""; });
+    if (Object.keys(fields).length) { const p = tool.run({ id: x.r.id, fields, why: "Proposed from a query in SQL." }); if (p.card) out.push(p.card); } }
+  return out;
+}
+function proposeAll() { const cards = proposals(); for (const c of cards) AI.propose({ ...c, feature: "sql" }, { by: "person", label: "a query in SQL" }); toast(`${cards.length} change${cards.length === 1 ? "" : "s"} waiting in Changes waiting, for a person to apply`); }
 function out(root) {
   const el = root.querySelector(".sq-out"); if (!el) return;
-  const r = S.res;
-  let h = "";
+  const r = S.res; let h = "";
   if (S.err) h += `<div class="sq-err" role="alert"><b>SQLite says:</b> ${esc(S.err)}</div>`;
   if (S.plan) h += `<div class="panel sq-plan"><h2>Query plan</h2><p class="small mut">How SQLite means to run the last statement: SCAN reads a whole table, SEARCH uses an index or the primary key.</p><ul>${S.plan.map(p => `<li style="margin-left:${p.dp * 18}px"><code>${esc(p.detail)}</code></li>`).join("")}</ul></div>`;
   if (r && !S.plan) {
-    const rows = sorted(), from = S.page * PAGE, to = Math.min(rows.length, from + PAGE);
-    const meta = `${r.none ? (r.wrote ? `${r.changed} row${r.changed === 1 ? "" : "s"} changed` : "Done, no rows to show") : `${rows.length.toLocaleString("en-CA")} row${rows.length === 1 ? "" : "s"}`} · ${r.ms < 10 ? r.ms.toFixed(1) : Math.round(r.ms)} ms${r.n > 1 ? ` · ${r.n} statements` : ""}`;
-    h += `<div class="panel sq-res"><div class="sq-reshead"><h2>Result</h2><span class="mut small">${meta}</span><span class="sp"></span>${r.cols.length ? `<button class="btn small" data-sq="csv">Export CSV</button>` : ""}</div>`;
+    const rows = sorted(), from = S.page * PAGE, to = Math.min(rows.length, from + PAGE), n = proposals().length;
+    h += `<div class="panel sq-res"><div class="sq-reshead"><h2>Result</h2><span class="mut small">${r.none ? "Done, no rows to show" : `${rows.length.toLocaleString("en-CA")} row${rows.length === 1 ? "" : "s"}`} · ${r.ms < 10 ? r.ms.toFixed(1) : Math.round(r.ms)} ms</span><span class="sp"></span>${n ? `<button class="btn small main" data-sq="propose">Propose ${n} change${n === 1 ? "" : "s"}</button>` : ""}${r.cols.length ? `<button class="btn small" data-sq="csv">Export CSV</button>` : ""}</div>`;
     if (r.cols.length) {
-      h += rows.length ? `<div class="tablewrap sq-tw"><table class="reg sq-table"><thead><tr>${r.cols.map((c, i) => `<th><button data-sort="${i}" aria-label="Sort by ${esc(c)}">${esc(c)}${S.sort && S.sort.i === i ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}</tr></thead><tbody>${rows.slice(from, to).map(row => `<tr>${row.map(cell).join("")}</tr>`).join("")}</tbody></table></div>`
-        : `<div class="emptybox">No rows.</div>`;
+      h += rows.length ? `<div class="tablewrap sq-tw"><table class="reg sq-table"><thead><tr>${r.cols.map((c, i) => `<th><button data-sort="${i}" aria-label="Sort by ${esc(c)}">${esc(c)}${S.sort && S.sort.i === i ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`).join("")}</tr></thead><tbody>${rows.slice(from, to).map(row => `<tr>${row.map(cell).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="emptybox">No rows.</div>`;
       if (rows.length > PAGE) h += `<div class="sq-pager"><button class="btn small" data-page="-1"${from === 0 ? " disabled" : ""}>Previous</button><span class="small mut">${(from + 1).toLocaleString("en-CA")}–${to.toLocaleString("en-CA")} of ${rows.length.toLocaleString("en-CA")}</span><button class="btn small" data-page="1"${to >= rows.length ? " disabled" : ""}>Next</button></div>`;
     }
     h += `</div>`;
   }
-  if (!h) h = `<p class="small mut sq-hint">Run a query, or pick an example below.</p>`;
-  el.innerHTML = h;
+  el.innerHTML = h || `<p class="small mut sq-hint">Run a query, or pick an example below.</p>`;
 }
 
-// ---------------------------------------------------------------- files: the database out, a database in, a result as CSV
+// ---------------------------------------------------------------- files: the database out, a result as CSV
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-function exportDb() {
-  const c = cur(), bytes = c.d.export();
-  if (S.mode === "import") c.d.run("PRAGMA query_only = ON");   // (exporting reopens the database, which forgets its pragmas)
-  download(new Blob([bytes], { type: "application/vnd.sqlite3" }), S.mode === "import" ? S.importName : `taskiap-demo-workspace-${TODAY}.sqlite`);
-  toast(`The database saved as a .sqlite file (${Math.round(bytes.length / 1024)} KB)`);
-}
-async function importFile(host, root, f) {
-  if (!f) return;
-  try {
-    const d = new SQL.Database(new Uint8Array(await f.arrayBuffer()));
-    const names = d.exec(`SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY type, name`);
-    const meta = { tables: [], views: [], links: 0, records: 0 };
-    for (const [name, type] of (names[0] ? names[0].values : [])) {
-      const cols = d.exec(`PRAGMA table_info(${q(name)})`)[0]; let rows = 0; try { rows = d.exec(`SELECT COUNT(*) FROM ${q(name)}`)[0].values[0][0]; } catch (e) {}
-      (type === "view" ? meta.views : meta.tables).push({ name, rows, cols: cols ? cols.values.map(x => ({ name: x[1], type: x[2] })) : [] });
-    }
-    d.run("PRAGMA query_only = ON");
-    if (IMP) IMP.d.close();
-    IMP = { d, meta }; S.mode = "import"; S.importName = f.name; S.res = null; S.err = ""; S.plan = null;
-    const first = meta.tables[0] || meta.views[0]; S.sql = first ? `SELECT * FROM ${q(first.name)} LIMIT 50;` : "SELECT name, type FROM sqlite_master;";
-    draw(host, root); toast(`${f.name} opened: ${meta.tables.length} tables, read-only`);
-  } catch (e) { S.err = `That file didn't open as a SQLite database (${e.message || e}).`; out(root); }
+async function exportDb() {
+  try { const bytes = await Store.file(); download(new Blob([bytes], { type: "application/vnd.sqlite3" }), `taskiap-demo-core-${TODAY}.sqlite`); toast(`CORE's database saved as a .sqlite file (${Math.round(bytes.length / 1024)} KB)`); }
+  catch (e) { toast(`It didn't save: ${e.message || e}`); }
 }
 function csv() {
   const r = S.res; if (!r || !r.cols.length) return;
   const qv = v => { if (v == null) return ""; const s = v instanceof Uint8Array ? `[${v.length} bytes]` : String(v); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-  const text = [r.cols.map(qv).join(","), ...sorted().map(row => row.map(qv).join(","))].join("\r\n");
-  download(new Blob([text], { type: "text/csv" }), `taskiap-demo-query-${TODAY}.csv`);
+  download(new Blob([[r.cols.map(qv).join(","), ...sorted().map(row => row.map(qv).join(","))].join("\r\n")], { type: "text/csv" }), `taskiap-demo-query-${TODAY}.csv`);
   toast(`${r.rows.length} row${r.rows.length === 1 ? "" : "s"} saved as CSV`);
 }
-
-// ---------------------------------------------------------------- writing the copy's changes back to CORE
-// Only fields that changed, only in records that were there when the copy was made, only in lists that have an app.
-// Rows added or deleted in SQL, and columns added, stay in the copy: those are made in the apps themselves.
-function diff() {
-  const changes = [], skip = { added: 0, removed: 0, noApp: 0, newCols: new Set(), bad: [] };
-  for (const t of W.meta.tables) {
-    if (!t.collection) continue;
-    let res; try { res = W.d.exec(`SELECT * FROM ${q(t.name)}`)[0]; } catch (e) { continue; }   // (a table dropped in the copy is left alone)
-    const now = new Map(); if (res) for (const row of res.values) now.set(row[res.columns.indexOf("id")], Object.fromEntries(res.columns.map((c, i) => [c, row[i]])));
-    const was = W.snap[t.name], kinds = Object.fromEntries(t.cols.map(c => [c.name, c.kind]));
-    if (res) for (const c of res.columns) if (!(c in kinds)) skip.newCols.add(t.name + "." + c);
-    for (const id of now.keys()) if (!was.has(id)) skip.added++;
-    for (const id of was.keys()) if (!now.has(id)) skip.removed++;
-    for (const [id, row] of now) {
-      const old = was.get(id); if (!old) continue;
-      for (const c of t.cols) {
-        if (c.name === "id" || !(c.name in row)) continue;
-        const a = old[c.name], b = row[c.name];
-        if (a === b || (a instanceof Uint8Array && b instanceof Uint8Array && a.join() === b.join())) continue;
-        if (!t.app) { skip.noApp++; continue; }
-        const r = db[t.name].find(x => x && String(x.id) === id); if (!r) continue;
-        const v = back(b, c.kind, r[c.name]);
-        if (v && v.bad) { skip.bad.push(`${id}.${c.name}`); continue; }
-        changes.push({ table: t.name, id, k: c.name, label: c.label || c.name, from: r[c.name], to: v, r });
-      }
-    }
-  }
-  return { changes, skip };
-}
-// a value from SQLite, as CORE keeps it
-function back(v, kind, orig) {
-  if (v == null || v === "") return undefined;
-  if (kind === "bool") return typeof v === "string" ? /^(1|true|yes)$/i.test(v.trim()) : !!v;
-  if (kind === "int" || kind === "real") { const n = Number(v); return Number.isFinite(n) ? n : String(v); }
-  if (kind === "json" || (orig != null && typeof orig === "object")) { try { return JSON.parse(String(v)); } catch (e) { return { bad: true }; } }
-  if (kind === "mixed" && typeof orig === "number" && v !== "" && Number.isFinite(Number(v))) return Number(v);
-  if (kind === "mixed" && typeof orig === "boolean") return !!v;
-  return kind === "mixed" && typeof v === "number" ? v : String(v);
-}
-const said = v => v == null || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v).slice(0, 60) : String(v).slice(0, 60);
-function writeBack(host, root) {
-  const { changes, skip } = diff();
-  const notes = [skip.added && `${skip.added} row${skip.added === 1 ? "" : "s"} added in SQL`, skip.removed && `${skip.removed} row${skip.removed === 1 ? "" : "s"} deleted in SQL`, skip.noApp && `${skip.noApp} change${skip.noApp === 1 ? "" : "s"} in lists without an app (projects, portfolios, milestones, the model)`, skip.newCols.size && `new columns (${[...skip.newCols].slice(0, 3).join(", ")})`, skip.bad.length && `${skip.bad.length} value${skip.bad.length === 1 ? "" : "s"} that aren't valid JSON`].filter(Boolean);
-  const left = notes.length ? `\n\nLeft in the copy, not written back: ${notes.join("; ")}.` : "";
-  if (!changes.length) { toast(notes.length ? `Nothing to write back. Left in the copy: ${notes.join("; ")}.` : "Nothing to write back: the copy matches CORE."); return; }
-  const recs = new Map(); for (const ch of changes) { if (!recs.has(ch.r)) recs.set(ch.r, []); recs.get(ch.r).push(ch); }
-  const sample = changes.slice(0, 6).map(ch => `  ${ch.id}: ${ch.label} ${said(ch.from)} → ${said(ch.to)}`).join("\n") + (changes.length > 6 ? `\n  and ${changes.length - 6} more` : "");
-  if (!confirm(`Write ${changes.length} changed field${changes.length === 1 ? "" : "s"} in ${recs.size} record${recs.size === 1 ? "" : "s"} back to CORE?\n\n${sample}${left}\n\nEach record's history will say it was changed here.`)) return;
-  const at = ftime();
-  for (const [r, chs] of recs) {
-    for (const ch of chs) { if (ch.to === undefined) delete r[ch.k]; else r[ch.k] = ch.to; }
-    if (!chs.some(ch => ch.k === "log")) r.log = [...(Array.isArray(r.log) ? r.log : []), { at, what: `Changed in SQL (experimental): ${chs.map(ch => `${ch.label} ${said(ch.from)} → ${said(ch.to)}`).join("; ")}` }];
-  }
-  persist(); reindex();
-  rebuild(); S.res = null; S.plan = null; S.err = "";
-  draw(host, root);
-  toast(`${changes.length} field${changes.length === 1 ? "" : "s"} in ${recs.size} record${recs.size === 1 ? "" : "s"} written back to CORE`);
-}
 // (for a quick look from the console)
-export const _sql = { EXAMPLES, get db() { return W && W.d; }, get meta() { return W && W.meta; }, diff: () => W && diff() };
+export const _sql = { EXAMPLES, get meta() { return P && P.meta; }, schema };

@@ -9,9 +9,6 @@
 .sq-tiles .tile{cursor:default}
 .sq-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
 .sq-bar .sp{flex:1}
-.sq-file{position:relative;overflow:hidden}
-.sq-file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
-.sq-file:focus-within{outline:2px solid var(--focus);outline-offset:2px}
 
 .sq-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:14px;align-items:start}
 .sq-mainc{min-width:0}

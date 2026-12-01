@@ -20,6 +20,12 @@ const OPS = {
     return put.length + del.length; }),
   clear: db => db.exec("delete from records; delete from changes;"),
   query: (db, { sql, bind }) => db.selectObjects(sql, bind),
+  // read-only SQL for people: a prelude first (temporary views, a links table bound to pbind), then the query with
+  // writing switched off; the last statement that returned rows is the result
+  sql: (db, { prelude, pbind, sql }) => { if (prelude) db.exec({ sql: prelude, bind: pbind }); db.exec("pragma query_only = 1");
+    let st = null, out = { columns: [], rows: [] }; db.exec({ sql, rowMode: "array", callback: (row, s) => { if (s !== st) { st = s; out = { columns: s.getColumnNames(), rows: [] }; } if (out.rows.length < 200000) out.rows.push(row); } }); return out; },
 };
-onmessage = async ({ data: { id, op, arg } }) => { try { postMessage({ id, r: await withDb(db => OPS[op](db, arg)) }); } catch (e) { postMessage({ id, error: String((e && e.message) || e) }); } };
+// the database file as kept, to save
+OPS.file = () => turn(async () => { await pool.unpauseVfs(); try { return pool.exportFile("/core.db"); } finally { pool.pauseVfs(); } });
+onmessage = async ({ data: { id, op, arg } }) => { try { postMessage({ id, r: await (op === "file" ? OPS.file() : withDb(db => OPS[op](db, arg))) }); } catch (e) { postMessage({ id, error: String((e && e.message) || e) }); } };
 postMessage({ ready: S.version.libVersion });

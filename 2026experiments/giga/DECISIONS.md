@@ -369,6 +369,14 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** A folder makes the ring visible: what's in `engine/` must not reach into an app. Time went first because its copies were identical in behaviour, so merging them changed no answer anywhere; the three Monte Carlos and critical paths aren't identical (Xtrůd's forecast costs each run from its estimate and reads start-to-start and finish-to-finish links that CORE's doesn't), so merging them changes numbers, and that's its own step with its own decision.
 
+## 44. SQL reads the store itself, and proposes what it would change (01DEC2026)
+
+**Decided.** The SQL app no longer keeps its own copy of CORE in a second SQLite (sql.js). It queries the store CORE keeps its records in: before each query, every list becomes a temporary view over the store's rows (each field a column, read from the record's JSON), the links a temporary table, and the four views (records, linked, open_items, late_items) as before; the store's own table and its change log are there too (main.records, main.changes). Queries only read. A result with an id column and columns named as fields offers to propose those values as changes, which wait in Changes waiting like any other. Reload from CORE, Write changes back and Open a .sqlite file are gone; Export .sqlite saves CORE's database file as kept.
+
+**Alternatives.** Keep the copy (decision 41 made it a second database holding the same records). Let SQL write to the store directly.
+
+**Why.** One of everything (decision 42): two SQLite engines holding the same records is the duplication the rings were meant to end, and a copy can go stale while you look at it. Writing straight to the store would skip the event loop, the procedures, the forecast and TRACE; proposing keeps people applying changes. All fourteen examples return the same rows as before. The app went from 505 lines to 365, and the page no longer loads sql.js.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

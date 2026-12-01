@@ -46,6 +46,7 @@ in the source viewer (/source/), which draws this same picture.
 | Monte Carlo | three (`engine/fmc.js`, Xtrůd's `forecast`, the room's `chances`) | `engine/fmc.js` |
 | Save log | two (CORE's TRACE, Xtrůd's `trace.js`) | TRACE over the store's change log |
 | Planning room | `parametricIDE/` | an app over the engine |
+| SQL | queries the store itself, read-only; changes are proposed (decision 44) | done |
 | PULSE's link to CORE | an outbox in localStorage | the store's change log (sync later) |
 
 ## Next, in order
