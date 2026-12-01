@@ -3454,5 +3454,80 @@
    "still 640×360, 8 passes": 1274.7,
    "js heap MB": 39.5
   }
+ },
+ {
+  "date": "2026-12-01T20:01:14.862Z",
+  "commit": "e588cd55",
+  "env": "headless Chromium, software GL",
+  "metrics": {
+   "load to bike ready": 2782,
+   "rebuild tysbyke": 1138.2,
+   "rebuild house": 29.4,
+   "rebuild fourplex": 83,
+   "rebuild rack": 106.5,
+   "rebuild arm": 59.2,
+   "rebuild turbine": 29.9,
+   "rebuild gearbox": 42.1,
+   "rebuild hinge": 36.1,
+   "rebuild bracket": 15.4,
+   "rebuild pulley": 53.8,
+   "rebuild piston": 71.8,
+   "rebuild blank": 5.7,
+   "edit one number (bike)": 79,
+   "frame (bike)": 87.3,
+   "drawing sheet (bike)": 1025.1,
+   "still 640×360, 8 passes": 1309.4,
+   "js heap MB": 39.6
+  }
+ },
+ {
+  "date": "2026-12-01T20:08:20.182Z",
+  "commit": "89ddead6",
+  "env": "headless Chromium, software GL",
+  "metrics": {
+   "load to bike ready": 2731,
+   "rebuild tysbyke": 1204.8,
+   "rebuild house": 33.8,
+   "rebuild fourplex": 76.1,
+   "rebuild rack": 94.6,
+   "rebuild arm": 50.5,
+   "rebuild turbine": 29.2,
+   "rebuild gearbox": 40.4,
+   "rebuild hinge": 37.8,
+   "rebuild bracket": 14.5,
+   "rebuild pulley": 58.6,
+   "rebuild piston": 84.3,
+   "rebuild blank": 6,
+   "edit one number (bike)": 75.6,
+   "frame (bike)": 87.7,
+   "drawing sheet (bike)": 1012.9,
+   "still 640×360, 8 passes": 1209.8,
+   "js heap MB": 39.6
+  }
+ },
+ {
+  "date": "2026-12-01T20:22:43.423Z",
+  "commit": "4ad24397",
+  "env": "headless Chromium, software GL",
+  "metrics": {
+   "load to bike ready": 2706,
+   "rebuild tysbyke": 1163.9,
+   "rebuild house": 30.9,
+   "rebuild fourplex": 73.9,
+   "rebuild rack": 100.5,
+   "rebuild arm": 54.1,
+   "rebuild turbine": 29.8,
+   "rebuild gearbox": 40.6,
+   "rebuild hinge": 32.9,
+   "rebuild bracket": 11.6,
+   "rebuild pulley": 47.4,
+   "rebuild piston": 96.8,
+   "rebuild blank": 8.4,
+   "edit one number (bike)": 84.3,
+   "frame (bike)": 92.5,
+   "drawing sheet (bike)": 1110,
+   "still 640×360, 8 passes": 1210.8,
+   "js heap MB": 39.6
+  }
  }
 ]
