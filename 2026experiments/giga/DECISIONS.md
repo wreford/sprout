@@ -385,6 +385,14 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** The owner: it should be automatic by default, with standard, clearly written assumptions and no language model. A zero made every item look free to wait on, which is worse than a stated estimate. One share fitted the site offices badly (their budget is mostly rental, so 9% gave $100 a day against the $650 the demo carries); split by whether a project hosts others, the rule gives $740. Figures that run on rules can be checked by anyone; a model's can't.
 
+## 47. Xtrůd models are Sprout, and Sprout is stored in SQLite (01DEC2026)
+
+**Decided.** The owner: Xtrůd models are Sprout; Sprout is stored in SQLite. A model's source is rows in the store (one row a file, each top-level part its own file, every version kept), not text in localStorage or files on a disk; the text in those rows is what is edited, compared, signed and exported, so the whitepaper's text is the truth holds, and the text lives in SQLite. What a build makes from it (parts, numbers, features, requirements, packages, estimate lines, bounding boxes) is written beside it as tables, rebuilt from the source, and queryable with CORE's records. Xtrůd's own save log goes: the store's change log is the history. A folder of .sp files is an export. SproutSQL (sproutsql/) is where this is being proved before Xtrůd moves onto it.
+
+**Alternatives.** Keep the source in localStorage with a queryable copy of the results (option A, proposed first). Make rows of the parsed model the truth and generate the text from them (option B: rejected by its own black hat: it loses comments, diffs and the language's shape).
+
+**Why.** One store and one log for everything authored and everything tracked (decision 42): sync, search, history, audit and offline work come once, for models as for records. Keeping the text inside the rows keeps everything that made text the truth (comments, review, the folder export), and SQLite makes it findable and joinable.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
