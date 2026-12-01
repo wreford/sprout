@@ -68,7 +68,8 @@ export function chaseApp(host, header) {
     let rate = +p.hourRate || 0;
     for (const el of f.querySelectorAll("[data-v]")) { const [id, k] = el.dataset.v.split("."); if (id === "hourRate") { rate = Math.max(0, +el.value || 0); continue; } d[id][k] = k === "per" || k === "basis" ? el.value : Math.max(0, +el.value || 0); }
     for (const x of Object.values(d)) { x.low = Math.min(x.low, x.likely); x.high = Math.max(x.high, x.likely); }
-    const auto = FC.autoTime(p); if (d.time.auto && auto && ["low", "likely", "high", "per", "basis"].every(k => d.time[k] === auto[k])) d.time = { auto: true }; else delete d.time.auto;   // left as worked out: keep working it out
+    const auto = FC.autoTime(p); if (d.time.auto && auto && ["low", "likely", "high", "per", "basis"].every(k => d.time[k] === auto[k])) d.time = { auto: true };
+    else { if (auto && d.time.basis === auto.basis) d.time.basis = `Entered by hand (worked out, it was $${auto.likely} a working day)`; delete d.time.auto; }   // left as worked out: keep working it out
     update(p.id, "delay", d, "What a day of delay costs: changed"); if (rate !== (+p.hourRate || 0)) update(p.id, "hourRate", rate, "An engineer's hour: changed");
     toast("Saved: the costs are being worked out again"); };
 }
