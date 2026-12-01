@@ -16,7 +16,7 @@ const P = { k: "project", label: "Project", type: "project" }, OWNER = k => ({ k
 
 export const APPS = [
   { id: "home", name: "Home", group: "Overview", icon: "◧", special: true, blurb: "What needs attention today, in the project or portfolio in view." },
-  { id: "schedule", name: "Schedule", group: "Overview", icon: "▬", data: "activities", blurb: "The plan: every activity in view, its logic, its baseline and what it is waiting on. Riverside Tower's site offices come from Xtrůd's CPM and are planned with the crews in the planning room.",
+  { id: "schedule", name: "Schedule", group: "Overview", icon: "▬", data: "activities", blurb: "The plan: every activity in view, its logic, its baseline and what it is waiting on. The schedule is kept here: Xtrůd draws it against the model and the planning room builds it with the crews, and every change says who made it.",
     fields: [{ k: "name", label: "Activity", type: "text" }, P, { k: "wbs", label: "Work package", type: "ref" }, { k: "start", label: "Start", type: "date" }, { k: "finish", label: "Finish", type: "date" }, { k: "pct", label: "Complete", type: "pct" }, { k: "crew", label: "Crew", type: "text" }, { k: "size", label: "Crew size", type: "num" }, { k: "float", label: "Float (days)", type: "num" }, { k: "critical", label: "Critical", type: "bool" }, OWNER("owner")],
     columns: ["name", "wbs", "start", "finish", "pct", "float", "owner"], title: r => r.name, status: r => r.pct >= 100 ? "Done" : r.pct > 0 ? "In progress" : day(r.start) <= today ? "Late start" : "Not started",
     statuses: T({ good: "Done", open: "In progress", bad: "Late start", muted: "Not started" }),

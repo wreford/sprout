@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T00:50:14.157Z",
- "bundleHash": "835ac7aca43fc329",
+ "built": "2026-12-01T00:57:13.719Z",
+ "bundleHash": "17815fa8259216bc",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -57,7 +57,7 @@
  "files": [
   {
    "path": "about.html",
-   "size": 8291
+   "size": 8440
   },
   {
    "path": "all-10.html",
@@ -161,7 +161,7 @@
   },
   {
    "path": "download.html",
-   "size": 12197
+   "size": 12243
   },
   {
    "path": "feed.xml",
@@ -189,7 +189,7 @@
   },
   {
    "path": "index.html",
-   "size": 12218
+   "size": 12385
   },
   {
    "path": "journal-search.js",
@@ -661,7 +661,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 522416
+   "size": 522617
   },
   {
    "path": "parametricIDE/bim.js",
@@ -729,7 +729,7 @@
   },
   {
    "path": "parametricIDE/index.html",
-   "size": 31811
+   "size": 31821
   },
   {
    "path": "parametricIDE/layers.html",
@@ -737,7 +737,7 @@
   },
   {
    "path": "parametricIDE/models.js",
-   "size": 143300
+   "size": 143334
   },
   {
    "path": "parametricIDE/outside.js",
@@ -773,11 +773,11 @@
   },
   {
    "path": "parametricIDE/plan.html",
-   "size": 616
+   "size": 649
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 235777
+   "size": 235923
   },
   {
    "path": "parametricIDE/qr.js",
@@ -785,7 +785,7 @@
   },
   {
    "path": "parametricIDE/quickstart.js",
-   "size": 33433
+   "size": 33432
   },
   {
    "path": "parametricIDE/rates.js",
@@ -805,7 +805,7 @@
   },
   {
    "path": "parametricIDE/screens.js",
-   "size": 32312
+   "size": 32294
   },
   {
    "path": "parametricIDE/sprout-model.js",
@@ -997,11 +997,11 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 34164
+   "size": 34201
   },
   {
    "path": "workspace/budget.js",
-   "size": 19624
+   "size": 19691
   },
   {
    "path": "workspace/calendar.js",
@@ -1029,7 +1029,7 @@
   },
   {
    "path": "workspace/library-data.js",
-   "size": 9413
+   "size": 9435
   },
   {
    "path": "workspace/library.js",
@@ -1037,7 +1037,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 14799
+   "size": 14945
   },
   {
    "path": "workspace/planroom.js",
@@ -1061,7 +1061,7 @@
   },
   {
    "path": "workspace/tools.js",
-   "size": 4675
+   "size": 4670
   },
   {
    "path": "workspace/views.js",

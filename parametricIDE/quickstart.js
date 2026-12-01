@@ -291,7 +291,7 @@ function machined(o, add) {
     `  pocket : cut [rect [length / 2, width / 2], thick / 2, on : top + thick]`,
     `  mount : hole [[[inset - (length / 2), inset - (width / 2)], [length / 2 - inset, inset - (width / 2)], [length / 2 - inset, width / 2 - inset], [inset - (length / 2), width / 2 - inset]], bolt-hole, on : top + thick]`,
     `  edges : fillet ["|Y", 4]`);
-  if (o.estimate) add(`  price : per-kilogram [9, density : 2700, low : 7, high : 12, source : "6061 aluminium, machined"]`);
+  if (o.estimate) add(`  price : per-kilogram [9, density : 2700, low : 7, high : 12, source : "6061 aluminum, machined"]`);
 }
 
 function money(o, add, contingency) {

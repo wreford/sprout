@@ -276,7 +276,7 @@ never in the hidden frame that takes the workspace's chart pictures (?render).
 ## The schedule is the plan (the owner, 30 November: "I need everything to be more schedule focused")
 
 The schedule is not a report on the model: it is the plan, and the model is what it builds. So it is never more than a
-click away. On the Design screen the status bar carries a chip, Finish May 3, 2027 · 5 critical (red when work is
+click away. On the Design screen the status bar carries a chip, Finish 03MAY2027 · 5 critical (red when work is
 behind), and a click on it opens the Gantt under the model (J does the same; the Schedule screen is one click from any
 screen). A component says which activity installs it and when, critical or not: in the status bar when it is selected,
 and in the tip when the pointer is over it. The site offices, the featured model, open with their Gantt under the model
@@ -307,7 +307,8 @@ garden. Canadian spellings stay: colour, metre, centre, behaviour, storey.
   space it offers the views, walking, Play and export. A middle click turns the view about the point clicked.
 - The Gantt chart (Gantt in the Schedule panel, or J): the packages in build order on a calendar under the model,
   finish-to-start links drawn, the critical path dark, gates as diamonds, weekends shaded, what was recorded as a thin
-  bar. Drag a bar (or its right end) and the dates are written into the code; click the calendar to see the model on
+  bar. Drag a bar (or its right end) and, in a model of your own, the dates are written into the code; in a TaskIAP
+  project the move goes to TaskIAP's schedule. Click the calendar to see the model on
   that day. It saves for Primavera P6 (an XER with activities, actuals and links) and as a CSV with P6's columns,
   which other planning tools read; the XER reads back in through Import P6. When parts are priced, the chart ends in
   an S-curve: the money spent by each day, each package's priced components spread over its working days.

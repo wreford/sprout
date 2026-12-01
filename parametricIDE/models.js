@@ -1774,9 +1774,9 @@ gearbox : assembly "Gearbox"
 // The best model we have: the walkthrough builds this one, section by section. Change this line when a better one comes.
 const COMPOUND = `-- Site offices for a tower job: the whole of Xtrůd in one model, held to the codes that govern it.
 -- Two office trailers stacked, a washroom trailer and portable toilets, a stair, a barrier-free ramp, a fence, propane,
--- and a crane setting the top office beside a live power line. It is a model, a plan, an estimate and a set of
--- requirements all at once, and the schedule is the plan: each activity installs components, so the Gantt (J) and
--- the model are one, and a day on it shows the compound as it stands that day. The status bar says when it finishes.
+-- and a crane setting the top office beside a live power line. It is a model, an estimate and a set of requirements
+-- at once. Its schedule is TaskIAP's: each activity below installs components, Xtrůd draws TaskIAP's dates over them
+-- on the Gantt (J), and a day on it shows the compound as it stands that day. The status bar says when it finishes.
 -- The acts, codes and standards that govern it are written in as requirements, each with its clause: the
 -- Requirements panel (R) weighs every one against the design and flags the ones it doesn't meet. It never adds a
 -- washroom to make a number come out right. A person decides.
@@ -1803,7 +1803,7 @@ fence-height : 1830          -- 6-foot hoarding round the compound
 
 -- ---- the rules as code: the acts' and codes' own tables, written once in Sprout, so what leans on them moves with the design
 -- Clauses are quoted as a planner would; check each against the edition in force before relying on it.
--- O. Reg. 213/91 s.29.1 (as amended by O. Reg. 61/23, in force July 1, 2023): one toilet for each 15 workers or fewer
+-- O. Reg. 213/91 s.29.1 (as amended by O. Reg. 61/23, in force 01JUL2023): one toilet for each 15 workers or fewer
 toilets-for : [workers | workers / 15 ceil]
 -- Reg. 1101: a worker trained in first aid on each shift once there are more than five
 first-aiders-for : [workers | workers > 5 [1] else [0]]
@@ -2065,8 +2065,8 @@ compound : assembly "Site Offices"
 
   -- ===== the plan: the permit, locates and deliveries first, then the work, each activity's dates worked out by CPM
   -- from what it waits for, done by crews paid by the hour for the days they take, ending when the compound opens.
-  -- This is the schedule, and the schedule is the plan: what the crews cost, the people on site that first aid
-  -- is counted against, and who owns each piece of work all come from it.
+  -- This is the work's logic; TaskIAP keeps the dates and Xtrůd draws them over it. What the crews cost, the people on
+  -- site that first aid is counted against, and who owns each piece of work all come from it.
   site-permit : permit ["temporary building permit for the stacked offices", 2027-03-26, passed : true]
   locates : access ["utility locates, and the hydro line marked", 2027-03-31, passed : true]
   trailers-here : procurement-package ["the three trailers delivered", 2027-04-16]

@@ -1,4 +1,6 @@
-# Sprout 2.0 language spec (Sprout Live)
+# Sprout language spec: Sprout 2.0 and the decisions behind Sprout 3
+
+Sections 1–15 describe Sprout 2.0 as Sprout Live runs it. Sprout 3 (`sprout3.js`) is built from the numbered design decisions later in this file; where they differ from sections 1–15, the decisions win.
 
 This spec describes Sprout 2.0 as compiled and run by Sprout Live, at taskiap.com/sproutlive/.
 

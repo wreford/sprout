@@ -2179,7 +2179,7 @@ function qsDraw() {
         `<label class="c"><input type="checkbox" data-k="holidays"${o.holidays ? " checked" : ""}><span>Statutory holidays in the calendar<small>no work on ${hol.map(([n, d]) => `${n} (${d})`).join(", ")}…</small></span></label>`; }
   } else {
     const part = t === "part", ck = (k, title, note, off) => off ? "" : `<label class="c"><input type="checkbox" data-k="${k}"${o[k] ? " checked" : ""}><span>${esc(title)}<small>${esc(note)}</small></span></label>`;
-    h = ck("estimate", "Prices and an estimate", part ? "a rate per kilogram of aluminium" : "a rate on every part, crews by the hour, contingency and fee") +
+    h = ck("estimate", "Prices and an estimate", part ? "a rate per kilogram of aluminum" : "a rate on every part, crews by the hour, contingency and fee") +
       ck("schedule", "A schedule", "activities with their fastest and slowest, linked into a critical path, each installing what it builds", part || t === "blank") +
       ck("risks", "Risks", "two risks with owners, one with a mitigation the forecast uses", part || t === "blank" || !o.schedule) +
       ck("storeys", "Storeys", "for the BIM screen, IFC and COBie", part || t === "blank") +
@@ -2247,7 +2247,7 @@ function saveSp() { save(new Blob([editor.code], { type: "text/plain" }), fileBa
 // the rooms in this browser that planned this model, newest first, each reopened where it was
 function roomsFor() {
   const rooms = Object.keys(localStorage).filter(k => k.startsWith("taskiap.room.")).map(k => store.get(k, null)).filter(r => r && r.packet && r.packet.doc === doc.id).sort((a, b) => b.made - a.made);
-  if (!rooms.length) { toast("No planning rooms for this model in this browser yet: Plan together starts one"); return; }
+  if (!rooms.length) { toast("No planning rooms for this model in this browser yet: the Planning room button starts one"); return; }
   const r = rooms[0]; window.open("plan.html#host=" + r.code, "taskiap-plan"); toast(`Reopened room ${r.code}${rooms.length > 1 ? ` (the newest of ${rooms.length})` : ""}`);
 }
 // the project: its own entry in the model list, its file as written, opened
@@ -3485,7 +3485,7 @@ function ownersScreen(M) {
     return [d.stage, d.verdict, { html: `${esc(d.by || "—")}${fl.length ? `<small class="muted" style="display:block">${esc(fl.join("; "))}</small>` : ""}` }, d.on != null ? ownDay(d.on) : "", d.why || ""]; })), "Each decision line in the model, newest first.");
   const ss = model.sessions || [];   // planning-session records in the model
   out += drill("sessions", "Planning sessions", ss.length ? `${ss.length} on the record` : "none yet", (ss.length ? table(["Day", "Room", "People", "Changes", "Committed", "PPC"], ss.slice().reverse().map(x => [x.day != null ? ownDay(x.day) : "", x.room, String(x.people), String(x.changes), String(x.committed), x.ppc != null ? Math.round(x.ppc * 100) + "%" : "—"])) : `<p class="snote">None yet. Each session's record is written into the model when its changes come back.</p>`) +
-    (sched ? `<div class="bar2"><button class="main" data-act="plan">Plan together</button></div>` : ""));
+    (sched ? `<div class="bar2"><button class="main" data-act="plan">Planning room</button></div>` : ""));
   return out;
 }
 // a decision on the record, written into the model as Sprout (one undo step)
@@ -3714,7 +3714,7 @@ function help() {
   <h4>Questions</h4>
   <div class="faq">
   <details><summary>Where do I start?</summary><p>Take the <a href="#" data-help="tour">walkthrough</a>: it types a whole model in, a section at a time, and says what each part does. Then change a number and watch everything follow. For a job of your own, <b>New</b> asks what, how big, where and when, and writes the model for you.</p></details>
-  <details><summary>Where is the schedule?</summary><p>The schedule is the plan, and it is in the code: each <code>activity</code> says what it installs, how long it takes and what it waits for, and its dates are worked out from that. The status bar says when the plan finishes and how many activities are critical; click it, press <kbd>J</kbd>, or open the <b>Schedule</b> screen for the Gantt chart. Click a day on it to see the model as it stands then. Point at a component to see which activity installs it, and when.</p></details>
+  <details><summary>Where is the schedule?</summary><p>For a TaskIAP project, such as the site offices, the schedule is TaskIAP's: Xtrůd draws its dates over the model, and a bar moved here moves it in TaskIAP. For a model of your own, the schedule is in the code: each <code>activity</code> says what it installs, how long it takes and what it waits for, and its dates are worked out from that. The status bar says when the plan finishes and how many activities are critical; click it, press <kbd>J</kbd>, or open the <b>Schedule</b> screen for the Gantt chart. Click a day on it to see the model as it stands then. Point at a component to see which activity installs it, and when.</p></details>
   <details><summary>Where is my work kept?</summary><p>In this browser, on this computer, as you type: nothing goes to a server and there is no account. <kbd>Ctrl+S</kbd> also keeps a version in History. To move a model to another computer, save it as a <code>.sp</code> file from the code's ⋯ menu, or copy a Share link (the code travels inside the link). Clearing the browser's site data clears your models too.</p></details>
   <details><summary>How do I get back to the model as it came?</summary><p>⋯ then <b>Revert</b>. Your edits to that model are dropped, so save a copy first if you want them.</p></details>
   <details><summary>What units does it use?</summary><p>Millimetres for sizes, degrees for angles you type (Sprout's <code>sin</code> and <code>cos</code> take radians), working days for durations, and whatever currency the model names with <code>currency</code>.</p></details>
@@ -4265,15 +4265,15 @@ function whatsNew(force = false) {
     const ways = [["Take the walkthrough", "the site offices typed in a section at a time, with a word on each: about five minutes", () => { card.hidden = true; history.replaceState(null, "", "#walkthrough"); openTour(); }],
       ["Start a job of your own", "a few questions, and the first model is written for you", () => { card.hidden = true; openQuickStart(); }],
       ["Look around", phone() ? "drag to turn the model, tap a part to find its code, change a number and watch it follow" : "drag to turn the model, click a part to find its code, change a number and watch it follow. F1 for help", () => { card.hidden = true; }]];
-    card.innerHTML = `<div class="nh"><b>Welcome to Xtrůd</b><button aria-label="Close">✕</button></div><p class="nl">A model, its schedule, its cost and the codes it must meet, written as one program.${doc && doc.id === "compound" ? " This one is site offices for a tower job." : ""}</p>` + ways.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
+    card.innerHTML = `<div class="nh"><b>Three ways in</b><button aria-label="Close">✕</button></div><p class="nl">A model, its schedule, its cost and the codes it must meet, written as one program.${doc && doc.id === "compound" ? " This one is site offices for a tower job." : ""}</p>` + ways.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
     card.classList.add("welcome"); card.hidden = false; card.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.i !== undefined) ways[+b.dataset.i][2](); else card.hidden = true; };
     return;
   }
-  const items = [["Held to the codes", "site offices for a tower job, with 20 requirements from OHSA, the Building Code, AODA and the Fire Code weighed against the design: the ones not met flagged, never fixed behind your back", go("compound", () => toggleReqs(true))],
+  const items = [["Held to the codes", "site offices for a tower job, with 23 requirements from the OHSA, the Building Code, the AODA, the Fire Code, the electrical code and the owner's site standard weighed against the design: the ones not met flagged, never fixed behind your back", go("compound", () => toggleReqs(true))],
     ["The walkthrough, new", "the site offices typed in section by section: parts, an assembly, Play, the plan, the requirements, the estimate, who decides", () => { card.hidden = true; history.replaceState(null, "", "#walkthrough"); openTour(); }],
     ["Build it yourself", "click a face, then Boss, Cut or Hole: it builds as you type; right-click for more", go("workbench", () => toast("Click a face, then Extruded Boss"))],
     ["One engine", "activities CPM dates for you; crews cost what their days cost; time, cost and risk in the same forecast runs; a risk register with a heat map", go("northshore", () => toggleEstimate(true))],
-    ["Inspect anything", "Ctrl+I on a name, or type an expression: its value, fields, who uses it, and what the schedule and estimate say of it", go("northshore", () => inspect("hot-functional-test"))],
+    ["Inspect a name", "Ctrl+I on a name, or type an expression: its value, fields, who uses it, and what the schedule and estimate say of it", go("northshore", () => inspect("hot-functional-test"))],
     ["Feature gallery", "the 20 features used most in SolidWorks and Inventor, one part each, shell, sweep, rib, draft and thread among them", go("gallery", () => view.fit())],
     ["A 300 MW reactor", "Northshore 1: 296 components, 303 packages, 35 files; try the Gantt and Watch build", go("northshore", () => toggleGantt(true))],
     ["Plan it", "activities as boxes filling up, the path of construction, P80, earned value", go("fourplex", () => { toggleGantt(true); planAt.day = sched.first + 40; planAt.path = true; $("#ganttPath").classList.add("on"); planApply(); planPanel(); })],
@@ -4281,7 +4281,7 @@ function whatsNew(force = false) {
     ["What it costs", "prices in Sprout, quantities off the model, a baseline", go("fourplex", () => toggleEstimate(true))],
     ["In your room", "on an iPhone or iPad, at life size (AR Quick Look); elsewhere the USDZ file to send to one", () => { card.hidden = true; realAR(); }],
     ["Walk in it", "a person in the model, with gravity; V to see yourself, F to fly", go("house", startWalk)],
-    ["Find anything", "Ctrl+K: any name in the model, or > and a command; the tree from the keyboard; 100 smaller things made easier", () => { card.hidden = true; $("#treeJump").focus(); $("#treeJump").value = ">"; $("#treeJump").dispatchEvent(new Event("input")); }]];
+    ["Find a name or a command", "Ctrl+K: any name in the model, or > and a command; the tree from the keyboard", () => { card.hidden = true; $("#treeJump").focus(); $("#treeJump").value = ">"; $("#treeJump").dispatchEvent(new Event("input")); }]];
   card.innerHTML = `<div class="nh"><b>New in Xtrůd</b><button aria-label="Close">✕</button></div>` + items.map(([t, d], i) => `<button class="ni" data-i="${i}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`).join("");
   card.classList.remove("welcome"); card.hidden = false; card.onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.i !== undefined) items[+b.dataset.i][2](); else card.hidden = true; };
   clearTimeout(whatsNew.t); const away = () => { whatsNew.t = setTimeout(() => { if (card.matches(":hover") || card.contains(document.activeElement)) away(); else card.hidden = true; }, 30000); }; away();

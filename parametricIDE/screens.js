@@ -21,7 +21,7 @@ const sortNum = a => Float64Array.from(a).sort();
 const pct = (s, q) => s[Math.min(s.length - 1, Math.floor(q * s.length))];
 
 // days on an axis: the first of each month (or every two, three, six or twelve), named with the year when the axis
-// runs past one year, so "Jan 21" is never mistaken for a day in the wrong year
+// runs past one year, so month ticks carry the year (JAN2021)
 export function dateAxis(lo, hi, n = 6) {
   const d = x => new Date(x * 864e5), months = (d(hi).getUTCFullYear() - d(lo).getUTCFullYear()) * 12 + d(hi).getUTCMonth() - d(lo).getUTCMonth();
   const step = [1, 2, 3, 6, 12, 24, 60].find(k => months / k <= n) || 120, ticks = [];
