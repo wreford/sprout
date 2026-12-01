@@ -186,7 +186,11 @@ export function costOfWaiting(C, g, base, rates, N = 7) {
   const free50 = qOf(free, 0.5), out = { expected: isoOf(dayOfWd(exp)), n: N, perDay: { p50: qOf(now, 0.5), p80: qOf(now, 0.8) }, slipPerDay: { p50: qOf(slipNow, 0.5), p80: qOf(slipNow, 0.8) },
     free: { p10: qOf(free, 0.1), p50: free50, p90: qOf(free, 0.9) } };
   if (!isFinite(free50) || free50 > 1000) { out.status = "never"; return out; }
-  if (free50 <= 0) out.status = "costing";
+  // costing now: one more day of waiting moves the finish in at least half the runs (worked out, not read off the float:
+  // a later start can also move work into or out of a season, which the float alone doesn't see)
+  const one = runRange(withGate(C, g, exp + 1), 0, runs); let moved = 0; for (let r = 0; r < runs; r++) if (one.finish[r] > base.finish[r]) moved++;
+  out.movesNow = moved / runs;
+  if (free50 <= 0 || moved * 2 >= runs) { out.status = "costing"; if (!(out.perDay.p50 > 0)) { const d1 = per(one, base, 1); out.perDay = { p50: qOf(d1, 0.5), p80: qOf(d1, 0.8) }; } }
   else {
     // free for now: it costs nothing until its float runs out, then this much a day
     out.status = "free"; out.freeUntil = isoOf(dayOfWd(exp + free50)); out.perDay = { p50: 0, p80: 0 };

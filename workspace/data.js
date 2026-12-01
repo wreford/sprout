@@ -43,6 +43,9 @@ const DELAY = {
   "lakeview-warehouse": { ld: { on: false, low: 5000, likely: 5000, high: 5000, per: "calendar day", basis: "Contract: liquidated damages (illustrative)" } },
 };
 for (const p of projects) if (p.indirect) p.delay = { time: tr(p.indirect, "Site supervision, offices and equipment on hire for one more working day (the project's indirect rate, illustrative)"), ...(DELAY[p.id] || {}) };
+// the site offices late hold the tower: its shoring crew and crane on standby until they open (the offices' own forecast
+// doesn't see the tower's, so the standby is in their cost of a day, with its basis)
+{ const so = projects.find(p => p.id === "riverside-tower-site-offices"); if (so) so.delay.time = { on: true, low: 14000, likely: 18000, high: 23000, per: "working day", basis: "The offices' own costs ($650 a day) and the tower's shoring crew and crane on standby while the offices aren't open (illustrative)" }; }
 for (const p of projects) p.hourRate = 120;   // an engineer's hour, for what clearing an item takes (illustrative)
 export const milestones = R(["id", "project", "title", "date", "done"], [
   ["milestone-riverside-tower-2", "riverside-tower", "Shoring complete", "2027-08-27"], ["milestone-riverside-tower-3", "riverside-tower", "Podium top", "2028-03-31"],
@@ -320,6 +323,18 @@ const FMC = {
   "activity-shoring": { weather: "rain" }, "activity-excavate": { weather: "rain" }, "activity-found": { weather: "cold" }, "activity-tower": { weather: "wind, cold" }, "activity-envelope": { weather: "wind" },
 };
 for (const a of activities) Object.assign(a, FMC[a.id] || {});
+// what the open items' owners have said about when they'll clear, and what clearing them takes: the cost of not acting
+// prices waiting on them from these (forecast.js). Illustrative, like everything here.
+const EXPECT = {
+  "rfi-007": { expected: "2027-08-13", answerHours: 6, note: "no agreement yet: the neighbour's board meets in August; rakers are the fallback" },
+  "permit-03": { expected: "2027-05-14", answerCost: 1500, note: "the city's review is running three weeks; an expediter could shorten it" },
+  "rfi-002": { expected: "2027-05-04", answerHours: 1, note: "the designer's answer has slipped to next week" },
+  "rfi-004": { expected: "2027-04-26", answerHours: 2 },
+  "submittal-01": { expected: "2027-04-28", answerHours: 3 },
+  "rfi-010": { expected: "2027-06-04", answerHours: 2 },
+  "commitment-09": { expected: "2028-02-15", answerCost: 4000, note: "award after the second tender round" },
+};
+const expectOn = list => { for (const r of list) if (EXPECT[r.id]) { const { note, ...x } = EXPECT[r.id]; Object.assign(r, x); } };
 // the forecast's results, one record a project, written by FMC and read by everything else
 export const forecasts = [];
 // the site offices, component by component, as Xtrůd's model has them (#compound): 3D (the component), 4D (the activity
@@ -738,3 +753,4 @@ export const time = (() => {
     out.push({ id: `time-${String(n++).padStart(3, "0")}`, project: "riverside-tower-site-offices", person: p, scope: b, date: d, hours: i === 4 ? 1 : 2, note: i === 2 ? "Toolbox talk and the crane pre-lift meeting" : "", status: "Submitted" }); });
   return out;
 })();
+expectOn(rfis); expectOn(permits); expectOn(submittals); expectOn(commitments);
