@@ -4,7 +4,7 @@ create virtual table if not exists elements_rt using rtree(rid, min_x, max_x, mi
 create virtual table if not exists reports_rt using rtree(rid, min_x, max_x, min_y, max_y, +model, +id);
 create table if not exists report_about(report text not null, model text not null, element text not null, how text, primary key(report, model, element)) without rowid;
 create view if not exists sites as select id model, data->>'project' project, data->>'latitude' latitude, data->>'longitude' longitude, coalesce(data->>'turn', 0) turn, data->'storeys' storeys, data anchor from main.records where kind = 'model-sites';
-create view if not exists elements as select data->>'model' model, data->>'id' id, data->>'part' part, data->>'ifc' ifc, data->>'uniformat' uniformat, data->>'storey' storey, data->>'package' package, data->>'tag' tag,
+create view if not exists elements as select data->>'model' model, data->>'element' id, data->>'part' part, data->>'ifc' ifc, data->>'uniformat' uniformat, data->>'storey' storey, data->>'package' package, data->>'tag' tag,
   data->'box'->>0 min_x, data->'box'->>1 max_x, data->'box'->>2 min_y, data->'box'->>3 max_y, data->'box'->>4 min_z, data->'box'->>5 max_z from main.records where kind = 'model-elements';
 create view if not exists field_reports as select id, data->>'type' type, data->>'title' title, data->>'project' project, data->>'at' at, data->>'level' level, data->>'location' location,
   coalesce(data->>'$.fix.latitude', data->>'$.photo.latitude') latitude, coalesce(data->>'$.fix.longitude', data->>'$.photo.longitude') longitude,
@@ -18,8 +18,8 @@ create view if not exists near as select *, case when (report, model, element) i
 create trigger if not exists derived_again before insert on records when new.kind in ('model-elements', 'field-reports', 'model-sites') and exists (select 1 from records where kind = new.kind and id = new.id)
   begin delete from records where kind = new.kind and id = new.id; end;
 create trigger if not exists elements_in after insert on records ${yn("model-elements",`insert into elements_rt(min_x, max_x, min_y, max_y, min_z, max_z, model, id)
-  select b->>0, b->>1, b->>2, b->>3, b->>4, b->>5, new.data->>'model', new.data->>'id' from (select new.data->'box' b);`)}
-create trigger if not exists elements_out after delete on records when old.kind = 'model-elements' begin delete from elements_rt where model = old.data->>'model' and id = old.data->>'id'; end;
+  select b->>0, b->>1, b->>2, b->>3, b->>4, b->>5, new.data->>'model', new.data->>'element' from (select new.data->'box' b);`)}
+create trigger if not exists elements_out after delete on records when old.kind = 'model-elements' begin delete from elements_rt where model = old.data->>'model' and id = old.data->>'element'; end;
 create trigger if not exists reports_in after insert on records ${yn("field-reports",`insert or ignore into report_about select new.id, value->>'model', value->>'element', value->>'how' from json_each(new.data, '$.about');
   insert into reports_rt(min_x, max_x, min_y, max_y, model, id) select x - accuracy, x + accuracy, y - accuracy, y + accuracy, model, report from report_where where report = new.id and x is not null;`)}
 create trigger if not exists reports_out after delete on records when old.kind = 'field-reports' begin delete from reports_rt where id = old.id; delete from report_about where report = old.id; end;

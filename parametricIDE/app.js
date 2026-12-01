@@ -3942,7 +3942,7 @@ const gis = { map: false, sun: false, date: new Date(new Date().getFullYear(), 5
 const anchorOf = () => model && model.anchor;
 function gisLight() { const a = anchorOf(); if (!a || !gis.sun) return null; const s = sunAt(a.latitude, dayOfYear(gis.date), gis.hour), l = sunLight(a, s); return { ...l, colour: s.up < 8 ? "#ffb070" : null, strength: s.up < 0 ? 0.25 : null, shadows: true }; }
 function gisAfterBuild() { const a = anchorOf(); if (gis.map && a) gisMap(); else if (!a && view.map) { view.setMap(null); $("#mapCredit").hidden = true; } if (!$("#site").hidden) sitePanel(); toStoreSoon(); }
-// the model in the engine's store, for SQL and PULSE (decision 51): its site row (the anchor, as its Sprout says) and its
+// the model in the engine's store, for SQL and PULSE (decision 52): its site row (the anchor, as its Sprout says) and its
 // elements, each box in site metres (x east, y north on plan, z up). Derived: rebuilt from the source after each
 // build, only what changed written, what this build no longer has taken out.
 let toStoreT = 0; const toStoreSoon = () => { clearTimeout(toStoreT); toStoreT = setTimeout(toStore, 800); };

@@ -34,7 +34,7 @@ export const SQL_FUNCTIONS = {
   // metres from a point to a box, on plan (0 inside it)
   box_metres: sure((x, y, x0, x1, y0, y1) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1))),
 };
-// The store's spatial tables (decision 51). The truth is records: a model's site row (model-sites: its anchor, written
+// The store's spatial tables (decision 52). The truth is records: a model's site row (model-sites: its anchor, written
 // by Xtrůd from the Sprout source), its elements (model-elements: box in site metres, x east and y north on plan, z
 // up; rebuilt by every build) and PULSE's field reports (field-reports: the raw fix and the photo's own position,
 // never overwritten). The rest is derived and kept in step by triggers (decision 49): an R-tree of elements, one of

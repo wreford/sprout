@@ -841,7 +841,7 @@
     var p = projectOf($('f-project').value || settings.project), l = $('f-levels'); l.innerHTML = '';
     places.sites.forEach(function (s) { if (s.project === p) (s.storeys || []).forEach(function (t) { if (!l.querySelector('option[value="' + CSS.escape(t) + '"]')) l.appendChild(el('option', { value: t })); }); });
   }
-  // the report in the engine's store too, as a field-reports record (decision 51): the raw facts as they came, the fix
+  // the report in the engine's store too, as a field-reports record (decision 52): the raw facts as they came, the fix
   // and the photo's own position kept as they are; where on site it is gets worked out from them, never stored
   function toStore(r) {
     var g = S.geo, x = S.exif && S.exif.GPSDecimal, gps = S.exif && S.exif.GPS || {};
