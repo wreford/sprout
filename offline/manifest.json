@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T21:51:46.986Z",
+ "built": "2026-12-01T21:51:51.539Z",
  "bundleHash": "3f14b1b488d241b8",
  "bundleInputs": [
   "engine/geo.js",
@@ -639,7 +639,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 20162
+   "size": 20181
   },
   {
    "path": "offline/site.js",
