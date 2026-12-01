@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T21:07:02.928Z",
+ "built": "2026-12-01T22:15:30.593Z",
  "bundleHash": "38c5528a5689db25",
  "bundleInputs": [
   "engine/store.js",
@@ -846,7 +846,7 @@
   },
   {
    "path": "robots.txt",
-   "size": 42
+   "size": 65
   },
   {
    "path": "sprout3/sprout3.js",
@@ -1034,7 +1034,7 @@
   },
   {
    "path": "workspace/index.html",
-   "size": 2538
+   "size": 2499
   },
   {
    "path": "workspace/lab-art.js",

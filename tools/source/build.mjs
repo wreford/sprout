@@ -1,5 +1,6 @@
 // The source viewer's list (source/files.json): every text file in the repository, organized the way the site is: the
-// TaskIAP program (each part grouped by what its files do), the website around it, and the experiments and games.
+// TaskIAP program (each part grouped by what its files do) and the website around it. The games and experiments
+// (tools/hidden.mjs) are left out.
 // Run it after adding or removing a file:
 //   node tools/source/build.mjs          (the suite runs it with --check, which changes nothing)
 // It lists what git tracks (and new files not yet added), so installed packages never appear. Every text file is in
@@ -8,6 +9,7 @@
 import { readFileSync, writeFileSync, statSync, existsSync } from "node:fs";
 import { join, extname, basename } from "node:path";
 import { execFileSync } from "node:child_process";
+import { HIDDEN } from "../hidden.mjs";
 const ROOT = new URL("../../", import.meta.url).pathname;
 const TEXT = new Set([".js", ".mjs", ".cjs", ".css", ".html", ".htm", ".md", ".sp", ".json", ".webmanifest", ".svg", ".txt", ".xml", ".py", ".sh", ".jtm", ".csv", ".yml", ".yaml", ".toml", ".glsl", ".frag", ".vert"]);
 const REF_MAX = 1000 * 1024;   // a Markdown reference document bigger than this is left out (said so); big code is listed, shown on request
@@ -53,7 +55,7 @@ const SECTIONS = [
     { dirs: ["tools"], name: "Build tools", about: "The offline copy's builder, and this viewer's list." },
     { dirs: ["source"], name: "This viewer", about: "The page you're reading the code in." },
   ] },
-  { name: "Experiments and games", about: "Everything else on the site, a folder each: earlier experiments, calculators and games.", parts: [] },
+  { name: "Also on the site", about: "Every other folder, one part each: the Bootcamp, ACE, the field notes' category and tag pages, the kit.", parts: [] },
 ];
 
 const git = args => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 }).split("\0").filter(Boolean);
@@ -61,11 +63,11 @@ const tracked = [...new Set([...git(["ls-files", "-z"]), ...git(["ls-files", "-z
 const isText = p => { const e = extname(p).toLowerCase(); if (TEXT.has(e)) return true; if (e && !/^\.[a-z]+rc$|^\.gitignore$/.test(basename(p))) return false;
   const b = readFileSync(join(ROOT, p)); return b.length < REF_MAX && !b.subarray(0, 4096).includes(0); };   // no extension (LICENSE, CNAME): text if it has no NUL bytes
 
-// the parts each top-level folder not named above becomes: one an experiment (2026experiments: one a subfolder)
+// the parts each top-level folder not named above becomes, one each; the hidden folders (games, experiments) become none
 const named = new Set(SECTIONS.flatMap(s => s.parts.flatMap(p => p.dirs)));
 const exp = SECTIONS[2], titleOf = dir => { for (const f of ["index.html", "README.md"]) { const p = join(ROOT, dir, f); if (existsSync(p)) { const t = readFileSync(p, "utf8"), m = /<title>([^<]*)<\/title>/i.exec(t) || /^#\s+(.+)$/m.exec(t); if (m) return m[1].trim().replace(/\s+/g, " ").slice(0, 120); } } return ""; };
 const tops = new Set(); for (const p of tracked) { const i = p.indexOf("/"); if (i > 0) tops.add(p.slice(0, i)); }
-for (const d of [...tops].sort()) { if (named.has(d)) continue; const t = titleOf(d); exp.parts.push({ dirs: [d], name: d + "/", about: t }); }
+for (const d of [...tops].sort()) { if (named.has(d) || HIDDEN.includes(d)) continue; const t = titleOf(d); exp.parts.push({ dirs: [d], name: d + "/", about: t }); }
 
 // which part a path is in: the longest folder that holds it ("" holds only the files at the top)
 const parts = SECTIONS.flatMap(s => s.parts);

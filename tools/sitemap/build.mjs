@@ -1,24 +1,17 @@
 // The search engines' view of the site: sitemap.xml, robots.txt and the noindex tag on the experiments.
 // Run it after adding a page, a post or a folder:
 //   node tools/sitemap/build.mjs          (the suite runs it with --check, which changes nothing)
-// One list below says which folders are experiments and games. Those folders are disallowed in robots.txt and every
-// HTML page in them carries <meta name="robots" content="noindex">, so a crawler that still reaches one drops it. Every
-// other page goes in the sitemap unless it already says noindex or is a redirect (a "Moved" page with a refresh).
+// tools/hidden.mjs says which folders are experiments and games. Every HTML page in them carries
+// <meta name="robots" content="noindex">, which is what removes a page from an index. robots.txt does not disallow
+// them: a crawler that may not fetch a page never sees its noindex tag, and a list of disallowed folders is itself a
+// map of what is hidden. Every other page goes in the sitemap unless it says noindex or is a redirect (a "Moved" page).
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
+import { HIDDEN } from "../hidden.mjs";
 const ROOT = new URL("../../", import.meta.url).pathname;
 const SITE = "https://taskiap.com";
 const CHECK = process.argv.includes("--check");
 
-// Folders that are not TaskIAP: games, toys, old copies, the family's things. Hidden from search, still served.
-const HIDDEN = [
-  "2026experiments", "acre", "backrooms", "backseat", "basketball-legends", "bedroom", "blade-beach", "blended-zebra",
-  "blendlab", "blueberries", "brick-snap", "capture", "comet-lance", "cookietycoon", "crate-cove", "decawordle",
-  "experiments", "fathom", "fizz-jar", "french", "fuzzbleed", "headstrong", "hoops", "kestrel", "labyrinth",
-  "lantern-keep", "lily-and-chester", "lucky", "mathamagician", "mercenary", "octet", "openra", "orbit-garden",
-  "overrun", "palm-city-8", "science", "scope-creep", "silvereye", "sprig", "sprout3", "sproutlive", "sproutsql",
-  "squirm", "starlane", "still", "tide-machine", "whowouldwin", "xtrud", "zebraremix",
-];
 // Folders whose pages are not pages: code, data, fonts, icons, the offline copy's parts.
 const NOT_PAGES = new Set(["assets", "engine", "icons", "kit", "offline", "tools", "node_modules", ".git"]);
 
@@ -68,8 +61,8 @@ const sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://w
   urls.map((u) => `<url><loc>${esc(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ""}</url>`).join("\n") +
   "\n</urlset>\n";
 
-// 3. robots.txt: the hidden folders, then where the sitemap is
-const robots = "User-agent: *\n" + HIDDEN.map((d) => `Disallow: /${d}/`).join("\n") + `\n\nSitemap: ${SITE}/sitemap.xml\n`;
+// 3. robots.txt: everything may be crawled (the noindex tags do the hiding); where the sitemap is
+const robots = `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`;
 
 for (const [name, text] of [["sitemap.xml", sitemap], ["robots.txt", robots]]) {
   const path = join(ROOT, name);

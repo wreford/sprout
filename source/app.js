@@ -1,5 +1,5 @@
 // The source viewer: every text file of the site as published (the list is tools/source/build.mjs's), read in place,
-// organized as the site is: the TaskIAP program (each part grouped by what its files do), the website, the experiments.
+// organized as the site is: the TaskIAP program (each part grouped by what its files do) and the website around it.
 // The address names the file and line (#workspace/forecast.js:120). Code is coloured by a small tokenizer per kind
 // of file; an import of another file is a link to it. Search reads every file once and finds the lines.
 const $ = s => document.querySelector(s);
