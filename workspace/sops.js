@@ -3,13 +3,15 @@
 // run is recorded), suggest changes, and acknowledge they've read the current revision; the owner edits it in place
 // and issues a new revision with what changed, and the old ones stay readable with the difference shown. A review
 // date that passes says so, and a review with no change is recorded too.
-import { db, esc, fdate, persist, reindex, toast, people, chip, inProject, linksOf } from "./core.js";
+import { db, esc, fdate, persist, reindex, toast, people, chip, inProject, linksOf, APPS, appById } from "./core.js";
 import { TODAY } from "./data.js";
 import { SOP_DOCS } from "./sop-docs.js";
 import { day, today } from "./apps.js";
+import { runStep, seed, KINDS } from "./sop-run.js";
 
-const st = { sel: null, edit: null, ver: null };
-const docOf = r => { if (!r.doc && SOP_DOCS[r.id]) r.doc = structuredClone(SOP_DOCS[r.id]); return r.doc || { purpose: "", scope: "", roles: [], steps: [], checks: [], records: [], references: [], changes: [] }; };
+const st = { sel: null, edit: null, ver: null, auto: null, results: {} };
+// (the first automations go in once, where a procedure has none of its own yet; see sop-run.js)
+const docOf = r => { if (!r.doc && SOP_DOCS[r.id]) r.doc = structuredClone(SOP_DOCS[r.id]); if (r.doc && !r.seededRuns) { r.doc.steps = seed(r.id, r.doc.steps || []); r.seededRuns = true; } return r.doc || { purpose: "", scope: "", roles: [], steps: [], checks: [], records: [], references: [], changes: [] }; };
 const SECTIONS = [["purpose", "Purpose"], ["scope", "Scope"], ["roles", "Who does what"], ["steps", "Steps"], ["checks", "Checks"], ["records", "Records kept"], ["references", "References"]];
 // each section as plain text to edit, and back: one line for each role, step, check, record or reference
 const toText = (k, v) => k === "roles" || k === "references" ? (v || []).map(([a, b]) => `${a}: ${b}`).join("\n") : k === "steps" ? (v || []).map(s => `${s.title}: ${s.text}${s.record ? ` [record: ${s.record}]` : ""}`).join("\n") : Array.isArray(v) ? v.join("\n") : v || "";
@@ -26,10 +28,32 @@ const stamp = () => fdate(TODAY);
 // the people who can sign: names only (some records' "by" is a date), the procedure's owner first
 const names = r => [...new Set([r.owner, ...people().filter(p => /^[A-Z][a-z]/.test(p) && /\s/.test(p))].filter(Boolean))];
 
+const KIND = Object.fromEntries(KINDS);
+const resultHtml = res => !res ? "" : `<div class="sopres ${res.ok === true ? "good" : res.ok === false ? "bad" : ""}" role="status"><b>${res.ok === true ? "Passed" : res.ok === false ? "Needs attention" : "Done"}:</b> ${esc(res.said)}${res.id ? ` <a href="#/${esc(res.app)}/${esc(res.id)}">Open ${esc(res.id)}</a>` : ""}${res.values && Object.keys(res.values).length ? `<details><summary>Every value</summary><dl class="sopdl">${Object.entries(res.values).map(([k, v]) => `<dt>${esc(k)}</dt><dd><code>${esc(String(v).slice(0, 600))}</code></dd>`).join("")}</dl></details>` : ""}</div>`;
+function stepsHtml(steps, r, editable) {
+  const autos = steps.filter(s => s.run && s.run.kind === "sprout").length;   // (only the checks run together: an action or a hook runs when asked, on its own)
+  return `${autos ? `<p class="row soprunall"><button class="btn main" data-runall>Run the checks (${autos})</button><span class="small mut">The Sprout checks, against the records in view. Actions and hooks run one at a time, from their own Run; hooks ask before they send.</span></p>` : ""}<ol class="sopsteps">${steps.map((s, i) => `<li><b>${esc(s.title)}.</b> ${esc(s.text)}${s.record ? `<small>Record: ${esc(s.record)}</small>` : ""}
+    ${s.run ? `<div class="soprun"><span class="pill open">${esc(KIND[s.run.kind] || s.run.kind)}</span> <button class="btn small" data-runstep="${i}">Run</button>${editable ? ` <button class="linkish small" data-auto="${i}">Change</button>` : ""}${s.run.kind === "sprout" ? `<details><summary class="small">The program</summary><pre class="sopcode">${esc(s.run.code)}</pre></details>` : s.run.kind === "hook" ? `<span class="small mut"> ${esc(s.run.method || "POST")} ${esc(s.run.url)}</span>` : `<span class="small mut"> ${s.run.action === "open" ? "open" : "add to"} ${esc((appById[s.run.app] || {}).name || s.run.app)}</span>`}</div>` : editable ? `<button class="linkish small sopautolink" data-auto="${i}">Automate this step</button>` : ""}
+    ${resultHtml(st.results[r.id + ":" + i])}${st.auto === i ? autoForm(s, i) : ""}</li>`).join("")}</ol>`;
+}
+function autoForm(s, i) {
+  const run = s.run || { kind: "sprout", code: "-- the records in view are here: rfis, actions, risks, activities, wbs, requirements, permits, inventory, time…\n-- plus today, project and peak-crew. Name the answer says; ok passes or fails the step.\nopen : actions keep [a | a status = \"Open\"]\nsays : (open length) .. \" open actions\"\nok : open length < 10" };
+  return `<form class="sopedit sopauto" data-autoform="${i}"><h4>Automate: ${esc(s.title)}</h4>
+    <label><span>Kind</span><select name="kind">${KINDS.map(([k, l]) => `<option value="${k}"${run.kind === k ? " selected" : ""}>${l}</option>`).join("")}</select></label>
+    <div data-k="sprout"${run.kind === "sprout" ? "" : " hidden"}><label><span>Sprout program</span><textarea name="code" rows="8" spellcheck="false">${esc(run.code || "")}</textarea></label><p class="small mut">Lists: <code>rfis</code>, <code>actions</code>, <code>risks</code>, <code>activities</code>, <code>wbs</code> and every other kind of record; <code>today</code>, <code>project</code>, <code>peak-crew</code>. Words: <code>keep</code>, <code>collect</code>, <code>length</code>, <code>sum</code>; join text with <code>..</code>.</p></div>
+    <div data-k="core"${run.kind === "core" ? "" : " hidden"}><label><span>Action</span><select name="action"><option value="add"${run.action !== "open" ? " selected" : ""}>Add a record to</option><option value="open"${run.action === "open" ? " selected" : ""}>Open</option></select></label>
+      <label><span>App</span><select name="app">${APPS.filter(a => a.data && a.fields).map(a => `<option value="${a.id}"${run.app === a.id ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
+      <label><span>Fields (JSON; {{today}}, {{who}}, {{sop}}, {{step}} are filled in)</span><textarea name="fields" rows="3" spellcheck="false">${esc(JSON.stringify(run.fields || { title: "", status: "Open", due: "{{today}}" }))}</textarea></label></div>
+    <div data-k="hook"${run.kind === "hook" ? "" : " hidden"}><label><span>Method</span><select name="method">${["POST", "PUT", "GET"].map(m => `<option${(run.method || "POST") === m ? " selected" : ""}>${m}</option>`).join("")}</select></label>
+      <label><span>Address (https)</span><input name="url" value="${esc(run.url || "")}" placeholder="https://… (a Teams, Slack or form webhook)"></label>
+      <label><span>Body ({{title}}, {{rev}}, {{step}}, {{who}}, {{date}} are filled in)</span><textarea name="body" rows="3" spellcheck="false">${esc(run.body || '{"text":"{{title}}: {{step}}, {{date}}, by {{who}}"}')}</textarea></label></div>
+    <label><span>What changed and why</span><input name="what" required placeholder="e.g. step ${i + 1} checks the open RFIs itself"></label>
+    <p class="row"><button class="btn main">Save as a new revision</button><button class="btn" type="button" data-autocancel>Cancel</button>${s.run ? `<button class="btn" type="button" data-autoremove="${i}">Take the automation off</button>` : ""}</p></form>`;
+}
 function sectionHtml(k, v, r, editable) {
   const body = k === "purpose" || k === "scope" ? `<p>${esc(v)}</p>`
     : k === "roles" ? `<dl class="sopdl">${(v || []).map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join("")}</dl>`
-    : k === "steps" ? `<ol class="sopsteps">${(v || []).map(s => `<li><b>${esc(s.title)}.</b> ${esc(s.text)}${s.record ? `<small>Record: ${esc(s.record)}</small>` : ""}</li>`).join("")}</ol>`
+    : k === "steps" ? stepsHtml(v || [], r, editable)
     : k === "checks" ? `<ul class="sopchecks">${(v || []).map((c, i) => `<li><label><input type="checkbox" data-check="${i}"> ${esc(c)}</label></li>`).join("")}</ul>${(v || []).length ? `<p class="row"><select data-runby aria-label="Who ran the checks">${names(r).map(p => `<option>${esc(p)}</option>`).join("")}</select><button class="btn" data-run>Record today's run</button></p>` : ""}`
     : k === "references" ? `<ul class="sopref">${(v || []).map(([a, b]) => `<li><b>${esc(a)}</b>${b ? ` · ${esc(b)}` : ""}</li>`).join("")}</ul>`
     : `<ul>${(v || []).map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
@@ -64,14 +88,27 @@ export function sopsApp(host, header, open) {
     <section class="panel"><h3>Suggestions${ideas.length ? ` (${ideas.length})` : ""}</h3>
       ${ideas.map((i, k) => `<div class="sopidea"><p>${esc(i.text)}</p><p class="small mut">${esc(i.who)} · ${esc(i.on)} <button class="linkish" data-close="${(r.ideas || []).indexOf(i)}">Close it</button></p></div>`).join("") || `<p class="mut small">None open. Anyone who uses the procedure can suggest a change; the owner decides.</p>`}
       <form class="row" data-idea><select name="who" aria-label="Who">${names(r).map(p => `<option>${esc(p)}</option>`).join("")}</select><input name="text" required placeholder="What should change, and why" class="grow"><button class="btn">Suggest</button></form></section>
-    <section class="panel"><h3>Used</h3>${runs.length ? `<ul class="small">${runs.slice(-8).reverse().map(x => `<li>${esc(x.on)} · ${esc(x.who)}: ${x.done} of ${x.of} checks${x.done < x.of ? ` <span class="pill warn">${x.of - x.done} not done</span>` : ` <span class="pill good">all done</span>`}</li>`).join("")}</ul>` : `<p class="mut small">Not run yet. Tick the checks above on the day and record the run.</p>`}</section>
+    <section class="panel"><h3>Used</h3>${runs.length ? `<ul class="small">${runs.slice(-8).reverse().map(x => `<li>${esc(x.on)} · ${esc(x.who)}: ${x.steps ? `${x.steps.length} automated step${x.steps.length === 1 ? "" : "s"} run` : `${x.done} of ${x.of} checks`}${x.done < x.of ? ` <span class="pill warn">${x.of - x.done} ${x.steps ? "need attention" : "not done"}</span>` : ` <span class="pill good">${x.steps ? "all passed" : "all done"}</span>`}${x.steps ? `<ul>${x.steps.map(s => `<li>${esc(s.step)}: ${esc(s.said)}</li>`).join("")}</ul>` : ""}</li>`).join("")}</ul>` : `<p class="mut small">Not run yet. Tick the checks above on the day and record the run.</p>`}</section>
     <section class="panel"><h3>Revisions</h3><table class="reg small"><thead><tr><th>Rev</th><th>In effect</th><th>By</th><th>What changed</th><th></th></tr></thead><tbody>
       ${[...(d.changes || [])].reverse().map(c => `<tr><td>${esc(c.rev)}</td><td>${fdate(c.date)}</td><td>${esc(c.by)}</td><td>${esc(c.what)}</td><td>${versions.some(v => v.rev === prevRev(d, c.rev)) ? `<button class="linkish" data-ver="${esc(prevRev(d, c.rev))}">Show the change</button>` : ""}</td></tr>`).join("")}</tbody></table></section>
     ${linksOf(r).length ? `<section class="panel"><h3>Linked</h3><div class="lrow">${linksOf(r).map(id => chip(id)).join("")}</div></section>` : ""}
   </div></div>`;
 
   const redraw = () => sopsApp(host, header), save = said => { persist(); reindex(); if (said) toast(said); redraw(); };
-  host.onclick = e => { const t = e.target.closest("button"); if (!t) return;
+  const who = () => (host.querySelector("[data-runby]") || host.querySelector("[data-ackby]") || {}).value || r.owner || "";
+  const confirmHook = h => Promise.resolve(confirm(`Send this to another system?\n\n${h.method} ${h.url}\n\n${(h.body || "").slice(0, 600)}`));
+  const runOne = async i => { const s = d.steps[i]; st.results[r.id + ":" + i] = { ok: null, said: "Running…" }; redrawKeep();
+    const res = await runStep(s.run, { sop: r, step: s, who: who(), confirmHook }); st.results[r.id + ":" + i] = res; return res; };
+  const record = (results) => { r.runs = [...(r.runs || []), { who: who(), on: stamp(), rev: r.rev, done: results.filter(x => x.ok !== false).length, of: results.length, steps: results }]; persist(); };
+  function redrawKeep() { const y = window.scrollY; redraw(); window.scrollTo(0, y); }
+  host.onchange = e => { const f = e.target.closest("[data-autoform]"); if (f && e.target.name === "kind") for (const el of f.querySelectorAll("[data-k]")) el.hidden = el.dataset.k !== e.target.value; };
+  host.onclick = async e => { const t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.runstep != null) { const i = +t.dataset.runstep, res = await runOne(i); record([{ step: d.steps[i].title, ok: res.ok, said: res.said }]); redrawKeep(); return; }
+    if (t.hasAttribute("data-runall")) { const out = []; for (let i = 0; i < d.steps.length; i++) if (d.steps[i].run && d.steps[i].run.kind === "sprout") { const res = await runOne(i); out.push({ step: d.steps[i].title, ok: res.ok, said: res.said }); }
+      record(out); toast(`${out.filter(x => x.ok === true).length} passed, ${out.filter(x => x.ok === false).length} need attention`); redrawKeep(); return; }
+    if (t.dataset.auto != null) { st.auto = +t.dataset.auto; redrawKeep(); return; }
+    if (t.hasAttribute("data-autocancel")) { st.auto = null; redrawKeep(); return; }
+    if (t.dataset.autoremove != null) { const what = prompt("Why take the automation off this step?"); if (!what) return; const i = +t.dataset.autoremove; issue(`Step ${i + 1} (${d.steps[i].title}): automation taken off. ${what}`, () => { delete d.steps[i].run; }); st.auto = null; return; }
     if (t.dataset.pick) { st.sel = t.dataset.pick; st.edit = null; st.ver = null; history.replaceState(null, "", "#/sops/" + encodeURIComponent(st.sel)); redraw(); host.querySelector(".libmain").scrollIntoView({ block: "nearest" }); return; }
     if (t.dataset.edit) { st.edit = t.dataset.edit; redraw(); const ta = host.querySelector(".sopedit textarea"); if (ta) ta.focus(); return; }
     if (t.hasAttribute("data-cancel")) { st.edit = null; redraw(); return; }
@@ -82,10 +119,21 @@ export function sopsApp(host, header, open) {
     if (t.hasAttribute("data-run")) { const boxes = [...host.querySelectorAll("[data-check]")], done = boxes.filter(b => b.checked).length, who = host.querySelector("[data-runby]").value;
       r.runs = [...(r.runs || []), { who, on: stamp(), done, of: boxes.length, rev: r.rev }]; return save(`Recorded: ${done} of ${boxes.length} checks`); }
     if (t.dataset.close != null) { const i = (r.ideas || [])[+t.dataset.close]; if (i) i.closed = stamp(); return save("Suggestion closed"); } };
+  // a change to the procedure, as a new revision: the old one kept, the change logged
+  function issue(what, change) { const before = structuredClone(d), next = String(+r.rev + 1 || 2); change();
+    r.versions = [...(r.versions || []), { rev: r.rev, doc: before, what }]; d.changes = [...(d.changes || []), { rev: next, date: TODAY, by: r.owner || "", what }];
+    r.log = [...(r.log || []), { at: stamp(), what: `Revision ${next} issued: ${what}` }]; r.rev = next; r.effective = TODAY; r.doc = d; st.ver = before && r.versions.slice(-1)[0].rev; save(`Revision ${next} issued`); }
   host.onsubmit = e => { e.preventDefault(); const f = e.target, fd = new FormData(f);
+    if (f.hasAttribute("data-autoform")) { const i = +f.dataset.autoform, kind = fd.get("kind"), what = String(fd.get("what") || "").trim(); if (!what) return toast("Say what changed and why");
+      let run;
+      if (kind === "sprout") { const code = String(fd.get("code") || "").trim(); if (!code) return toast("Write the program first"); run = { kind, code }; }
+      else if (kind === "core") { let fields = {}; try { fields = JSON.parse(String(fd.get("fields") || "{}")); if (!fields || typeof fields !== "object" || Array.isArray(fields)) throw 0; } catch (er) { return toast("The fields must be JSON, like {\"title\": \"…\"}"); } run = { kind, action: fd.get("action"), app: fd.get("app"), fields }; }
+      else { const url = String(fd.get("url") || "").trim(); if (!/^https:\/\//.test(url)) return toast("A hook's address must start with https://"); run = { kind, method: fd.get("method"), url, body: String(fd.get("body") || "") }; }
+      st.auto = null; issue(`Step ${i + 1} (${d.steps[i].title}): ${d.steps[i].run ? "automation changed" : "automated"}. ${what}`, () => { d.steps[i].run = run; }); return; }
     if (f.hasAttribute("data-idea")) { const text = String(fd.get("text") || "").trim().slice(0, 600); if (!text) return; r.ideas = [...(r.ideas || []), { who: fd.get("who"), text, on: stamp() }]; return save("Suggestion added for the owner"); }
     if (f.hasAttribute("data-editform")) { const what = String(fd.get("what") || "").trim().slice(0, 300); if (!what) return toast("Say what changed and why");
       const before = structuredClone(d), next = String(+r.rev + 1 || 2); d[st.edit] = fromText(st.edit, String(fd.get("text") || ""));
+      if (st.edit === "steps") d.steps = d.steps.map(s => { const was = (before.steps || []).find(b => b.title === s.title); return was && was.run ? { ...s, run: was.run } : s; });   // a step keeps its automation
       r.versions = [...(r.versions || []), { rev: r.rev, doc: before, what }]; d.changes = [...(d.changes || []), { rev: next, date: TODAY, by: r.owner || "", what }];
       r.log = [...(r.log || []), { at: stamp(), what: `Revision ${next} issued: ${what}` }]; r.rev = next; r.effective = TODAY; r.acks = r.acks || []; r.doc = d;
       st.edit = null; st.ver = before && r.versions.slice(-1)[0].rev; return save(`Revision ${next} issued; everyone who read ${+next - 1} needs to read it again`); } };

@@ -96,7 +96,7 @@ ok : held length = 0` } },
   "procedure-14": { "Audit monthly": { kind: "sprout", code: `-- toilets against the peak crew: O. Reg. 213/91 s.29.1, one for each 15 workers or fewer
 needed : peak-crew / 15 ceil
 have : 8
-says : "Peak crew " .. peak-crew .. ": " .. needed .. " toilets needed, " .. have .. " on site"
+says : "Peak crew " .. peak-crew .. ". Toilets needed: " .. needed .. ". On site: " .. have
 ok : have >= needed` } },
   "procedure-10": { "Hold a session at each milestone": { kind: "hook", method: "POST", url: "https://example.com/your-webhook", body: `{"text":"Lessons session due: {{title}} (rev {{rev}}), {{date}}, called by {{who}}"}` } },
 };

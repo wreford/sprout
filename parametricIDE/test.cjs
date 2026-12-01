@@ -1675,6 +1675,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const s = JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.sops.find(x => x.id === "procedure-04"); location.hash = "#/home"; await sl(100); localStorage.removeItem("taskiap.workspace.v1");
     return { n: Object.keys(D.SOP_DOCS).length, steps, s188: /s\.188/.test(refs), rev: s.rev, kept: s.versions.length, diff: s.doc.checks.slice(-1)[0] }; });
   ok(sopt.n === 15 && sopt.steps >= 5 && sopt.s188 && sopt.rev === "3" && sopt.kept === 1 && sopt.diff === "The signaller has a radio", `procedures: ${sopt.n} written out; working near power lines has ${sopt.steps} steps and cites s.188; an edit issued revision ${sopt.rev}, keeping the one before`);
+  // runnable procedures: a step's Sprout check runs against the records in view (the power-line limit of approach from
+  // the voltage), and a check added to a step survives a later edit of the steps' text
+  const runnable = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1");
+    location.hash = "#/sops/procedure-04"; await sl(400); document.querySelector("[data-runstep]").click(); let said = ""; for (let i = 0; i < 40 && !/Passed|attention/.test(said); i++) { await sl(150); said = (document.querySelector(".sopres") || {}).innerText || ""; }
+    location.hash = "#/home"; await sl(100); localStorage.removeItem("taskiap.workspace.v1"); return said.split("\n")[0]; });
+  ok(/^Passed: .*at least 3 m from this 27600 V line/.test(runnable), `runnable procedures: the power-line step ran its Sprout check (${runnable})`);
   // editing in place: a status changed from the record, a link added and taken off, a line added to the minutes, a
   // record deleted and brought back, and a portfolio's project seen by the portfolio and not by another project
   const wsEd = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}, D = () => document.querySelector("#drawer");
