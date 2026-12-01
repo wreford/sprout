@@ -41,9 +41,30 @@ offline and merging later is wanted. Hosting is chosen later; nothing here may d
   anything that passes a verified email on.
 - The static site stays where it is (Porkbun now). The sync server is a separate address.
 
+## The server's own work
+
+The server is one more participant in the log: it writes records the way a browser does, under its own name in TRACE
+(for example: server, weather feed), and nothing reaches the records another way.
+
+- **Facts, not judgements.** What it fetches from outside goes in as an observation, with its source and when it was
+  fetched. Anything that follows from it (a lift slips a day) is a proposal, for a person.
+- **Time-triggered procedures run here** (each morning: what became late, what comes due), whether or not anyone has
+  CORE open. Procedures set off by an edit still run only in the browser where the edit was made, so nothing runs twice.
+- **Feeds, first to last:** weather from Environment and Climate Change Canada (observations for the site log, the
+  7-day forecast for next week's outdoor work, climate history to replace FMC's illustrative weather years with each
+  site's real ones); Ontario and federal statutory holidays; daylight hours; Statistics Canada's building construction
+  price indexes; exchange rates. Later: permit status where a city publishes it; a morning email digest.
+- **Rules for every feed:** a record says its source and when it was fetched; a feed that stops shows as stale (weather
+  as of three days ago), never quietly old; running a feed twice changes nothing; someone else's data carries their
+  attribution.
+- **Before there's a server**, the browser can fetch weather itself when CORE opens, if the source allows browsers to
+  call it directly (to check); the server takes the feed over when it exists.
+- Host-neutral: all it needs is a scheduled job (a Cloudflare cron trigger, or cron on any small host).
+
 ## Order
 
 1. The merge rules and a reference server, tested locally: two simulated browsers, edits made offline, merged, the
    conflicts checked.
 2. Persistent storage and versioned record shapes in the store (so a browser's copy can be upgraded in place).
 3. A host, when the owner picks one.
+4. The server's own work: weather first.
