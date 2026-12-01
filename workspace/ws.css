@@ -393,3 +393,7 @@ table.reg tr.on td{background:var(--openbg)}
    baseline and the portfolio's bars are neutral when nothing is wrong. Green stays for a satisfied constraint: a
    record's own status (Done, Met, Answered), a check that passed, an approval in force, TRACE's chain check. */
 .tile.good b{color:inherit}
+/* freeform minutes: write freely; ids link themselves; Action: and Decision: lines become records */
+.mnotes textarea{width:100%;font:inherit;font-size:15px;line-height:1.55;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);resize:vertical}
+.mnotes [data-msaved]{margin:4px 0 8px}.mlines{list-style:none;padding:0;display:grid;gap:6px;margin:6px 0}.mlines li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.minutes .mrec{margin:12px 0 4px;font-size:14px}

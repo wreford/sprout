@@ -50,10 +50,14 @@ export function reindex() {
 }
 function addBack(to, from) { if (to === from || !index.has(to)) return; if (!backlinks.has(to)) backlinks.set(to, new Set()); backlinks.get(to).add(from); }
 const REF_FIELDS = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner", "standard", "set", "factory"];
+// record ids in free text (a meeting's notes): the words shaped like ids that name a record
+const ID_RE = /\b[a-z]+(?:-[a-z0-9.]+)*-\d[\w.]*\b/g;
+export const idsIn = text => [...new Set(String(text || "").match(ID_RE) || [])].filter(id => index.has(id));
 export function linksOf(r) {
   const out = new Set([...D.L(r.links), ...D.L(r.after), ...D.L(r.with)]);   // (an activity's predecessors are links too)
   for (const f of REF_FIELDS) if (r[f] && index.has(r[f])) out.add(r[f]);
   for (const it of r.items || []) for (const id of D.L(it[2])) out.add(id);
+  if (typeof r.notes === "string") for (const id of idsIn(r.notes)) out.add(id);   // ids written in a meeting's notes link themselves
   return [...out].filter(id => id !== r.id && index.has(id));
 }
 reindex();
@@ -272,6 +276,22 @@ export function drawer(id, focus) {
   d.onkeydown = e => { const ed = e.target.closest(".ed"); if (e.key === "Enter" && ed && e.target === ed) { e.preventDefault(); startEdit(x, ed); } };
   d.querySelector("form.addlink").onsubmit = e => { e.preventDefault(); const v = e.target.to.value.trim(), to = index.has(v) ? v : (v.match(/^\S+/) || [""])[0];
     if (!index.has(to)) { toast(`No record with the id “${v}”`); return; } if (to === id || own.includes(to)) { toast(`Already linked to ${to}`); return; } setField(x, "links", [...own, to].join(", "), `Linked to ${to}`); };
+  // the meeting's notes: saved as they're typed (quietly), told to CORE once when the writing stops (leaving the box)
+  const mn = d.querySelector("[data-mnotes]");
+  if (mn) { let t = null, was = r.notes || "";
+    const keep = () => { r.notes = mn.value; persist(); const s = d.querySelector("[data-msaved]"); if (s) s.textContent = `Saved ${ftime(new Date()).slice(-5)}.`; };
+    mn.oninput = () => { clearTimeout(t); t = setTimeout(keep, 500); };
+    mn.onblur = () => { clearTimeout(t); keep(); if ((r.notes || "") === was) return; const before = was; was = r.notes; r.log = [...(r.log || []), { at: stamp(), what: "Minutes written" }]; persist(); reindex();
+      emit({ type: "changed", app: x.app, id: r.id, fields: ["notes"], by: me(), what: `${r.id}: minutes written`, undo: { kind: "fields", id: r.id, was: { notes: before }, set: { notes: r.notes } } }); refresh(r.id); }; }
+  d.querySelectorAll("[data-mmake]").forEach(b => b.onclick = () => { const line = noteLines(r).find(l => l.i === +b.dataset.mmake); if (!line) return;
+    const app = line.kind === "Action" ? appById.actions : appById.decisions, list = db[app.data], who = people().find(p => line.text.includes(p)) || (line.kind === "Decision" ? r.chair : "");
+    const rec2 = { id: nextId(app), project: r.project, title: line.text.replace(/\s+by\s+\d.*$|\s+by\s+\d{1,2}[A-Z]{3}\d{4}.*$/i, "").slice(0, 200), links: [r.id, ...idsIn(line.text)].join(", "), log: [{ at: stamp(), what: `From the minutes of ${r.id}` }] };
+    if (line.kind === "Action") Object.assign(rec2, { owner: who, due: dateIn(line.text) || "", status: "Open", from: r.id }); else Object.assign(rec2, { by: who, on: r.on, why: `Decided at ${r.title}` });
+    for (const k of Object.keys(rec2)) if (rec2[k] === "") delete rec2[k];
+    list.unshift(rec2); r.made = [...(r.made || []), line.kind + ":" + line.text]; r.items = [...(r.items || []), [line.kind, line.text, rec2.id]];
+    r.log = [...(r.log || []), { at: stamp(), what: `${line.kind} made a record: ${rec2.id}` }]; persist(); reindex();
+    emit({ type: "added", app: app.id, id: rec2.id, by: me(), what: `${rec2.id} from the minutes of ${r.id}`, undo: { kind: "add", data: app.data, id: rec2.id } });
+    toast(`${rec2.id} added from the minutes`); refresh(r.id); });
   const add = d.querySelector("form.additem"); if (add) add.onsubmit = e => { e.preventDefault(); const f = e.target, text = f.text.value.trim(); if (!text) return; setField(x, "items", [...(r.items || []), [f.kind.value, text, f.links.value.trim()]], `Minutes: ${f.kind.value.toLowerCase()} added`); };
   const at = focus && d.querySelector(`[data-edit="${focus}"]`); (at || d.querySelector(".x")).focus({ preventScroll: true });
 }
@@ -415,8 +435,19 @@ function extraFor(x, r) {
   if (x.data === "meetings") return minutesOf(r);
   return extraMore(x, r);
 }
-const minutesOf = r => `<section class="minutes"><h3>Minutes</h3><p class="small mut">${esc(r.attendees || "")}</p><ol>${(r.items || []).map(([kind, text, links], i) => `<li><span class="kind ${kind.toLowerCase()}">${esc(kind)}</span> <span class="ed" data-item="${i}" tabindex="0" title="Click to change">${esc(text)}</span> ${D.L(links).map(id => chip(id, { title: false })).join(" ")}<button class="unlink" data-delitem="${i}" aria-label="Take this line off the minutes" title="Take this line off">×</button></li>`).join("")}</ol>
-  <form class="additem"><select name="kind" aria-label="Kind"><option>Info</option><option>Decision</option><option>Action</option></select><input name="text" placeholder="Add a line to the minutes" aria-label="Line"><input name="links" placeholder="ids it's about" aria-label="Links" list="allids" class="short"><button class="btn small">Add</button></form></section>`;
+// a meeting's minutes, written freely: the notes as they're typed (saved as you go), ids linking themselves, and each
+// line that starts Action: or Decision: one click from being a record of its own (an action with its owner and date
+// when the line names them; a decision by the chair, on the meeting's day). The lines made into records are kept below.
+const MON3 = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+const dateIn = s => { const m = /\b(\d{4}-\d\d-\d\d)\b/.exec(s) || /\b(\d{1,2})([A-Z]{3})(\d{4})\b/.exec(String(s).toUpperCase()); if (!m) return ""; return m[2] ? `${m[3]}-${String(MON3.indexOf(m[2]) + 1).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}` : m[1]; };
+export const noteLines = r => String(r.notes || "").split("\n").map((l, i) => { const m = /^\s*(action|decision)\s*:\s*(.+)$/i.exec(l); return m ? { i, kind: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), text: m[2].trim() } : null; }).filter(Boolean);
+const notesHtml = r => { const made = new Set(r.made || []), lines = noteLines(r);
+  return `<div class="mnotes"><label class="sr" for="mnotes-${esc(r.id)}">Notes</label><textarea id="mnotes-${esc(r.id)}" data-mnotes rows="${Math.min(18, Math.max(6, String(r.notes || "").split("\n").length + 2))}" placeholder="Write the minutes as they happen. Ids like rfi-002 link themselves. Start a line with Action: or Decision: to make it a record (Action: Sam Okoro to issue the lift plan by 22APR2027).">${esc(r.notes || "")}</textarea>
+    <p class="small mut" data-msaved>Saved as you type, in this browser.</p>
+    ${lines.length ? `<ul class="mlines">${lines.map(x => `<li><span class="kind ${x.kind.toLowerCase()}">${x.kind}</span> ${esc(x.text)} ${made.has(x.kind + ":" + x.text) ? `<span class="pill open">a record</span>` : `<button class="btn small" data-mmake="${x.i}">Make it ${x.kind === "Action" ? "an action" : "a decision"}</button>`}</li>`).join("")}</ul>` : ""}
+    ${idsIn(r.notes).length ? `<p class="small">Linked from the notes: ${idsIn(r.notes).map(id => chip(id, { title: false })).join(" ")}</p>` : ""}</div>`; };
+const minutesOf = r => `<section class="minutes"><h3>Minutes</h3><p class="small mut">${esc(r.attendees || "")}</p>${notesHtml(r)}${(r.items || []).length ? `<h4 class="mrec">Kept as records</h4>` : ""}<ol>${(r.items || []).map(([kind, text, links], i) => `<li><span class="kind ${kind.toLowerCase()}">${esc(kind)}</span> <span class="ed" data-item="${i}" tabindex="0" title="Click to change">${esc(text)}</span> ${D.L(links).map(id => chip(id, { title: false })).join(" ")}<button class="unlink" data-delitem="${i}" aria-label="Take this line off the minutes" title="Take this line off">×</button></li>`).join("")}</ol>
+  <details class="x-only"><summary class="small">Add a line by hand</summary><form class="additem"><select name="kind" aria-label="Kind"><option>Info</option><option>Decision</option><option>Action</option></select><input name="text" placeholder="Add a line to the minutes" aria-label="Line"><input name="links" placeholder="ids it's about" aria-label="Links" list="allids" class="short"><button class="btn small">Add</button></form></details></section>`;
 function extraMore(x, r) {
   if (x.data === "components") { const six = [...(backlinks.get(r.id) || [])].filter(l => /^(requirements|rfi|risks|actions|commitments|changes|submittals|issues|inventory)$/.test((index.get(l) || {}).app));
     return `<div class="sixd">${[["3D", r.part, ({ IfcBuildingElementProxy: "building element", IfcSanitaryTerminal: "toilet fixture" })[r.ifc] || r.ifc.replace(/^Ifc/, "").toLowerCase()], ["4D", r.activity ? titleOf(rec(r.activity).r) : "—", r.activity ? `${dshort(rec(r.activity).r.start)} to ${dshort(rec(r.activity).r.finish)}` : ""], ["5D", money(r.cost), "from the model's estimate"], ["6D", `${six.length} record${six.length === 1 ? "" : "s"}`, "requirements, RFIs, risks, actions… (below)"]].map(([d, a, b]) => `<div><small>${d}</small><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div><button class="btn main" data-dact="model" data-names="${esc(r.name)}">Show it in the model</button>`; }

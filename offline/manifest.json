@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T16:09:11.059Z",
+ "built": "2026-12-01T16:11:29.163Z",
  "bundleHash": "f094f9761cdab496",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -48,7 +48,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "642f7227843dc4bd",
+ "packHash": "cfaf170872ad4579",
  "packs": {
   "root": [
    "journal-search.json"
@@ -193,7 +193,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 122867
+   "size": 123099
   },
   {
    "path": "manifest.webmanifest",
@@ -345,7 +345,7 @@
   },
   {
    "path": "notes/green-costs-a-name.html",
-   "size": 21314
+   "size": 22038
   },
   {
    "path": "notes/half-load-season.html",
@@ -985,7 +985,7 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 38870
+   "size": 38938
   },
   {
    "path": "workspace/atlas.js",
@@ -1025,7 +1025,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 63290
+   "size": 68242
   },
   {
    "path": "workspace/data.js",
@@ -1157,7 +1157,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 66605
+   "size": 67142
   },
   {
    "path": "workspace/xtrud-bridge.js",

@@ -329,6 +329,14 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** GIGA ch. 6, No Green Anywhere: "green for a satisfied constraint, never green for a summary"; "the readiness view says no known blockers, not ready".
 
+## 39. Minutes are written freely; records are one click away (01DEC2026)
+
+**Decided.** A meeting's minutes are a notes field typed freely as the meeting goes, saved as typed and told to CORE's loop once, when the writing stops. Record ids in the notes link themselves, both ways. A line that starts Action: or Decision: gets a button that makes it a record of its own (an action with its owner and due date when the line names a known person and a date; a decision by the chair on the meeting's day), linked to the meeting and listed under the notes as kept. The structured line form stays, folded away, in expert mode.
+
+**Alternatives.** Keep the line-by-line form (kind, text, ids). Turn every Action: line into a record as it's typed.
+
+**Why.** The owner's direction: minutes should be freeform. People write minutes the way the meeting talks; the structure comes after. A record is still one click away, and a person decides which lines become one, so a half-typed line never becomes an action.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

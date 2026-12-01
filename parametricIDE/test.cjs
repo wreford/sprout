@@ -1812,6 +1812,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const name = (el.getAttribute("aria-label") || el.getAttribute("title") || el.innerText || el.value || el.placeholder || (el.labels && el.labels[0] && el.labels[0].innerText) || "").trim(); if (!name) unnamed.push(h + " " + el.outerHTML.slice(0, 80)); } }
     out.unnamed = unnamed; localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100); return out; });
   ok(imp.undoShown && imp.undone && /Switch to basic mode/.test(imp.palette) && imp.report === 5 && !imp.unnamed.length, `improvements: the receipt's Undo takes a change back; the search finds "${imp.palette.replace(/\s+/g, " ").slice(0, 40)}"; the forecast report writes ${imp.report} sections; unnamed controls on the main pages: ${imp.unnamed.length} ${JSON.stringify(imp.unnamed.slice(0, 3))}`);
+  // freeform minutes: notes typed freely are kept; an id in them links both ways; an Action: line becomes an action with
+  // its owner and date, a Decision: line a decision by the chair on the meeting's day
+  const mins = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); localStorage.removeItem("taskiap.workspace.v1");
+    const c = await import("../workspace/core.js"); location.hash = "#/meetings/meeting-12"; await sl(400); const ta = document.querySelector("#drawer [data-mnotes]");
+    ta.value = "Two weeks more on rfi-007.\nAction: Sam Okoro to issue the lift plan by 22APR2027\nDecision: Rakers are the fallback"; ta.dispatchEvent(new Event("input")); ta.dispatchEvent(new Event("blur")); await sl(300);
+    const out = { kept: (c.db.meetings.find(m => m.id === "meeting-12").notes || "").includes("rfi-007"), back: [...(c.backlinks.get("rfi-007") || [])].includes("meeting-12") };
+    document.querySelector("#drawer [data-mmake]").click(); await sl(300); const a = c.db.actions[0]; out.action = [a.owner, a.due, a.links].join("|");
+    document.querySelector("#drawer [data-mmake]").click(); await sl(300); const d = c.db.decisions[0]; out.decision = [d.by, d.on].join("|");
+    out.records = document.querySelectorAll("#drawer .mlines .pill").length; localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100); return out; });
+  ok(mins.kept && mins.back && mins.action === "Sam Okoro|2027-04-22|meeting-12" && mins.decision === "Priya Raman|2027-04-14" && mins.records === 2, `freeform minutes: notes kept, rfi-007 in them links back to the meeting; an Action: line made an action (${mins.action}), a Decision: line a decision (${mins.decision})`);
   // the source code viewer: its list matches the files on disk; a file opens with its lines, its imports as links, and
   // a line named in the address marked; search reads every file
   const listCheck = require("child_process").spawnSync(process.execPath, [require("path").join(__dirname, "../tools/source/build.mjs"), "--check"], { encoding: "utf8" });
