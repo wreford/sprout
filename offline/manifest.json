@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T21:35:36.458Z",
+ "built": "2026-12-01T21:40:41.977Z",
  "bundleHash": "38c5528a5689db25",
  "bundleInputs": [
   "engine/store.js",
@@ -634,7 +634,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 20022
+   "size": 20145
   },
   {
    "path": "offline/site.js",
@@ -974,7 +974,7 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 39048
+   "size": 40568
   },
   {
    "path": "workspace/atlas.js",
@@ -1010,11 +1010,11 @@
   },
   {
    "path": "workspace/command.js",
-   "size": 24539
+   "size": 31679
   },
   {
    "path": "workspace/complete.js",
-   "size": 14084
+   "size": 16594
   },
   {
    "path": "workspace/control.js",
@@ -1022,7 +1022,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 68409
+   "size": 68431
   },
   {
    "path": "workspace/data.js",
@@ -1138,7 +1138,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 69853
+   "size": 69965
   },
   {
    "path": "workspace/xtrud-bridge.js",
