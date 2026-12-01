@@ -31,7 +31,7 @@ function row(it, w, pid) {
 }
 function settings(p) {
   const d = FC.delayOf(p), part = (id, x) => `<fieldset class="chasepart"><legend><label><input type="checkbox" data-on="${id}"${x.on ? " checked" : ""}${id === "time" ? " disabled" : ""}> ${esc(FC.DELAY_PARTS[id])}${id === "time" ? " (always counted)" : ""}</label></legend>
-    <label>Low <input type="number" min="0" step="100" data-v="${id}.low" value="${x.low}"></label><label>Likely <input type="number" min="0" step="100" data-v="${id}.likely" value="${x.likely}"></label><label>High <input type="number" min="0" step="100" data-v="${id}.high" value="${x.high}"></label>
+    <label>Low <input type="number" min="0" step="any" data-v="${id}.low" value="${x.low}"></label><label>Likely <input type="number" min="0" step="any" data-v="${id}.likely" value="${x.likely}"></label><label>High <input type="number" min="0" step="any" data-v="${id}.high" value="${x.high}"></label>
     <label>Per <select data-v="${id}.per">${["working day", "calendar day"].map(o => `<option${x.per === o ? " selected" : ""}>${o}</option>`).join("")}</select></label>
     <label class="wide">Basis <input data-v="${id}.basis" value="${esc(x.basis || "")}" placeholder="Where the figure comes from"></label>${x.auto ? `<p class="small mut wide">Worked out automatically, and again whenever the budget or the plan changes. Change any figure to use your own.</p>` : ""}</fieldset>`;
   const blank = { on: false, low: 0, likely: 0, high: 0, per: "calendar day", basis: "" };
