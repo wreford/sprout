@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T05:30:34.247Z",
+ "built": "2026-12-01T05:32:41.459Z",
  "bundleHash": "9ba8858d95590c3d",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -48,7 +48,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "084448eb8f137a96",
+ "packHash": "7f1a1a93eefe7fa6",
  "packs": {
   "root": [
    "journal-search.json"
@@ -61,47 +61,47 @@
   },
   {
    "path": "all-10.html",
-   "size": 37505
+   "size": 37865
   },
   {
    "path": "all-11.html",
-   "size": 22890
+   "size": 25099
   },
   {
    "path": "all-2.html",
-   "size": 39807
+   "size": 39602
   },
   {
    "path": "all-3.html",
-   "size": 43514
+   "size": 42391
   },
   {
    "path": "all-4.html",
-   "size": 44307
+   "size": 44485
   },
   {
    "path": "all-5.html",
-   "size": 38167
+   "size": 38952
   },
   {
    "path": "all-6.html",
-   "size": 46285
+   "size": 43893
   },
   {
    "path": "all-7.html",
-   "size": 38580
+   "size": 42622
   },
   {
    "path": "all-8.html",
-   "size": 40717
+   "size": 38796
   },
   {
    "path": "all-9.html",
-   "size": 42009
+   "size": 41859
   },
   {
    "path": "all.html",
-   "size": 47832
+   "size": 46813
   },
   {
    "path": "category/field-notes-2.html",
@@ -137,7 +137,7 @@
   },
   {
    "path": "category/reports.html",
-   "size": 14919
+   "size": 15681
   },
   {
    "path": "category/sticky-notes-2.html",
@@ -157,7 +157,7 @@
   },
   {
    "path": "feed.xml",
-   "size": 50738
+   "size": 51284
   },
   {
    "path": "icons/home-180.png",
@@ -181,7 +181,7 @@
   },
   {
    "path": "index.html",
-   "size": 11579
+   "size": 11551
   },
   {
    "path": "journal-search.js",
@@ -189,7 +189,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 89814
+   "size": 99383
   },
   {
    "path": "manifest.webmanifest",
@@ -460,6 +460,10 @@
    "size": 22434
   },
   {
+   "path": "notes/report-the-ideas-under-taskiap.html",
+   "size": 28632
+  },
+  {
    "path": "notes/requirements-and-data-loss.html",
    "size": 20768
   },
@@ -593,7 +597,7 @@
   },
   {
    "path": "notes/what-the-project-talks-about.html",
-   "size": 20632
+   "size": 20760
   },
   {
    "path": "notes/winter-heat-is-a-line-item.html",
@@ -905,19 +909,23 @@
   },
   {
    "path": "tag/scheduling-2.html",
-   "size": 44715
+   "size": 45219
   },
   {
    "path": "tag/scheduling-3.html",
-   "size": 34122
+   "size": 34497
   },
   {
    "path": "tag/scheduling-4.html",
-   "size": 32002
+   "size": 31173
+  },
+  {
+   "path": "tag/scheduling-5.html",
+   "size": 15802
   },
   {
    "path": "tag/scheduling.html",
-   "size": 40779
+   "size": 38471
   },
   {
    "path": "tag/site-work-2.html",
@@ -937,11 +945,11 @@
   },
   {
    "path": "tag/tools-2.html",
-   "size": 18527
+   "size": 21107
   },
   {
    "path": "tag/tools.html",
-   "size": 34751
+   "size": 32935
   },
   {
    "path": "workspace/apps.js",
