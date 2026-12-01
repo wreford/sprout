@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T20:30:06.409Z",
- "bundleHash": "9c61288971ac10db",
+ "built": "2026-12-01T20:36:48.347Z",
+ "bundleHash": "6bf2b88abc706ff0",
  "bundleInputs": [
   "engine/store.js",
   "engine/time.js",
@@ -62,91 +62,91 @@
   },
   {
    "path": "all-10.html",
-   "size": 40901
+   "size": 40815
   },
   {
    "path": "all-11.html",
-   "size": 45202
+   "size": 45116
   },
   {
    "path": "all-2.html",
-   "size": 50007
+   "size": 49921
   },
   {
    "path": "all-3.html",
-   "size": 42378
+   "size": 42292
   },
   {
    "path": "all-4.html",
-   "size": 54292
+   "size": 54206
   },
   {
    "path": "all-5.html",
-   "size": 47456
+   "size": 47370
   },
   {
    "path": "all-6.html",
-   "size": 51336
+   "size": 51250
   },
   {
    "path": "all-7.html",
-   "size": 44915
+   "size": 44829
   },
   {
    "path": "all-8.html",
-   "size": 45979
+   "size": 45893
   },
   {
    "path": "all-9.html",
-   "size": 52251
+   "size": 52165
   },
   {
    "path": "all.html",
-   "size": 37666
+   "size": 37580
   },
   {
    "path": "category/field-notes-10.html",
-   "size": 36846
+   "size": 36760
   },
   {
    "path": "category/field-notes-11.html",
-   "size": 41130
+   "size": 41044
   },
   {
    "path": "category/field-notes-2.html",
-   "size": 45952
+   "size": 45866
   },
   {
    "path": "category/field-notes-3.html",
-   "size": 38323
+   "size": 38237
   },
   {
    "path": "category/field-notes-4.html",
-   "size": 50237
+   "size": 50151
   },
   {
    "path": "category/field-notes-5.html",
-   "size": 43401
+   "size": 43315
   },
   {
    "path": "category/field-notes-6.html",
-   "size": 47281
+   "size": 47195
   },
   {
    "path": "category/field-notes-7.html",
-   "size": 40860
+   "size": 40774
   },
   {
    "path": "category/field-notes-8.html",
-   "size": 41924
+   "size": 41838
   },
   {
    "path": "category/field-notes-9.html",
-   "size": 48196
+   "size": 48110
   },
   {
    "path": "category/field-notes.html",
-   "size": 33594
+   "size": 33508
   },
   {
    "path": "download.html",
@@ -858,115 +858,115 @@
   },
   {
    "path": "tag/constraints-2.html",
-   "size": 46572
+   "size": 46486
   },
   {
    "path": "tag/constraints-3.html",
-   "size": 40420
+   "size": 40334
   },
   {
    "path": "tag/constraints-4.html",
-   "size": 15674
+   "size": 15588
   },
   {
    "path": "tag/constraints.html",
-   "size": 46365
+   "size": 46279
   },
   {
    "path": "tag/cost.html",
-   "size": 42029
+   "size": 41943
   },
   {
    "path": "tag/history.html",
-   "size": 34543
+   "size": 34457
   },
   {
    "path": "tag/lessons-learned.html",
-   "size": 40774
+   "size": 40688
   },
   {
    "path": "tag/measuring-2.html",
-   "size": 39096
+   "size": 39010
   },
   {
    "path": "tag/measuring-3.html",
-   "size": 22341
+   "size": 22255
   },
   {
    "path": "tag/measuring.html",
-   "size": 44020
+   "size": 43934
   },
   {
    "path": "tag/people-2.html",
-   "size": 44640
+   "size": 44554
   },
   {
    "path": "tag/people-3.html",
-   "size": 48622
+   "size": 48536
   },
   {
    "path": "tag/people-4.html",
-   "size": 28664
+   "size": 28578
   },
   {
    "path": "tag/people.html",
-   "size": 41321
+   "size": 41235
   },
   {
    "path": "tag/quality.html",
-   "size": 38361
+   "size": 38275
   },
   {
    "path": "tag/risk.html",
-   "size": 31558
+   "size": 31472
   },
   {
    "path": "tag/safety.html",
-   "size": 31880
+   "size": 31794
   },
   {
    "path": "tag/scheduling-2.html",
-   "size": 44099
+   "size": 44013
   },
   {
    "path": "tag/scheduling-3.html",
-   "size": 44823
+   "size": 44737
   },
   {
    "path": "tag/scheduling-4.html",
-   "size": 38866
+   "size": 38780
   },
   {
    "path": "tag/scheduling-5.html",
-   "size": 22606
+   "size": 22520
   },
   {
    "path": "tag/scheduling.html",
-   "size": 38331
+   "size": 38245
   },
   {
    "path": "tag/site-work-2.html",
-   "size": 48602
+   "size": 48516
   },
   {
    "path": "tag/site-work-3.html",
-   "size": 43641
+   "size": 43555
   },
   {
    "path": "tag/site-work.html",
-   "size": 51600
+   "size": 51514
   },
   {
    "path": "tag/templates.html",
-   "size": 23035
+   "size": 22949
   },
   {
    "path": "tag/tools-2.html",
-   "size": 29457
+   "size": 29371
   },
   {
    "path": "tag/tools.html",
-   "size": 36338
+   "size": 36252
   },
   {
    "path": "workspace/ai.js",
@@ -1014,7 +1014,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 68133
+   "size": 67728
   },
   {
    "path": "workspace/data.js",
@@ -1062,7 +1062,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 28708
+   "size": 27585
   },
   {
    "path": "workspace/oauth.html",
@@ -1074,7 +1074,7 @@
   },
   {
    "path": "workspace/planroom.js",
-   "size": 8012
+   "size": 7994
   },
   {
    "path": "workspace/reports.js",
@@ -1082,7 +1082,7 @@
   },
   {
    "path": "workspace/schedule-store.js",
-   "size": 2291
+   "size": 2220
   },
   {
    "path": "workspace/schedule.js",
@@ -1110,7 +1110,7 @@
   },
   {
    "path": "workspace/sqlapp.js",
-   "size": 29244
+   "size": 29042
   },
   {
    "path": "workspace/time.js",
@@ -1130,7 +1130,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 67315
+   "size": 67142
   },
   {
    "path": "workspace/xtrud-bridge.js",

@@ -1,84 +1,107 @@
-# Sprout language spec: Sprout 2.0 and the decisions behind Sprout 3
+# Sprout 3 language spec
 
-Sections 1–15 describe Sprout 2.0 as Sprout Live runs it. Sprout 3 (`sprout3.js`) is built from the numbered design decisions later in this file; where they differ from sections 1–15, the decisions win.
+Sprout 3 is the language that `sprout3.js` compiles and runs, on taskiap.com/sprout3/ and in Node. This file has three parts:
 
-This spec describes Sprout 2.0 as compiled and run by Sprout Live, at taskiap.com/sproutlive/.
+- **Part 1, Sprout 3 (sections 1 to 13):** the language as it is built, checked against `sprout3.js`, `live3.js` and the tests. Start here. Its examples have been run through the compiler, and a comment after a line gives what it printed.
+- **Part 2, Design decisions:** the numbered decisions, the record of why Sprout 3 is as it is. Code comments and other documents cite them by number (decision 33, decision 101). Later decisions override earlier ones and say so.
+- **Part 3, History:** the spec of Sprout 2.0 and Sprout Live, an older and different language, kept for the record. Its dotted fields (`p.x`), `{ }` records, `:=`, `none` and top level are not Sprout 3.
 
-- **The language:** `sprout2.js` compiles Sprout to JavaScript and holds its runtime.
-- **The game layer:** `live.js` runs a Sprout program as a game and swaps in new code while it runs.
-- **The page:** `index.html` is the editor, the game words and the rewind bar.
-
-Sprout Live started from the compiler in `2026experiments/pm-tools/sprout2-ide.html` and adds to it. Anything marked **(Live)** in this spec exists only in Sprout Live. The 11 example programs in the original IDE give the same output in both.
-
-This file holds everything in one place:
-- the spec (sections 1–15)
-- the Sprout programs (Appendix A)
-- `sprout2.js` (Appendix B)
-- `live.js` (Appendix C)
-
-The example programs in Appendix A are:
-- `tour.sp`: the language, one feature per line.
-- `sprout.sp`: the finished demo game.
-- `bounce.sp` and `blank.sp`: the two starter games.
+The implementation is the authority. Where a decision says one thing and the code does another, Part 1 describes what the code does, and section 13 lists the gaps.
 
 ---
 
-## 1. The idea in one paragraph
+# Part 1: Sprout 3
 
-A Sprout program is a list of statements. A statement either names a value (`x : 10`), changes one (`x := 11`), or is an expression that does something (`x print`).
+## 1. The idea
 
-Expressions are read **left to right with no operator precedence**:
-- A name followed by values calls it (`circle 10 20 5 "#fff"`).
-- A value followed by a word sends that word to it (`xs length`).
-- A true or false value followed by a pair of blocks picks one (`x > 0 ["yes", "no"]`).
+A Sprout program is a cell: a list of items in brackets, some of them named. Everything is a value, and everything happens by sending one value to another, strictly left to right:
 
-Square brackets make blocks, which are both functions and the bodies of loops and choices.
+- `p x` sends the word `x` to `p`, which gives its field `x`.
+- `double 21` sends 21 to the cell `double`, which runs with it.
+- `2 + 3` sends `+` to 2, then 3 to what that gave.
+- `x > 0 ["big"]` sends a cell to a boolean, which runs it when it is `true`.
+
+Cells never change. A changed record is a new record (`ball with [y : 60]`), a name is bound once, and a game's state moves forward through the event loop: `update` takes the game and gives back the next one. There is no `none`: `false` is the one value that means no.
+
+```
+p : [x : 1, y : 2]
+double : [n | n * 2]
+
+p x print                               -- 1
+double (p y) print                      -- 4
+p with [y : 5] print                    -- [x : 1, y : 5]
+p x > 0 ["right"] else ["left"] print   -- right
+```
+
+To run a file in Node: `node sprout3/run3.js file.sp`. `sprout3/examples/tour.sp` is the language one feature per line.
 
 ---
 
 ## 2. Text
 
-### 2.1 Separators
-- Spaces and tabs separate terms.
-- A **new line** ends a statement, and so does a **comma**.
-- Inside `[ ]`, the choice between the two matters: see 6.2. **(Live)**
+### 2.1 Lines, commas and indents
+- A new line or a comma ends an item. Inside brackets the two mean the same.
+- `-- note` is a comment to the end of the line. It is the only kind of comment.
+- **An indent opens a cell** (decision 59). A line indented further than the line above starts a cell, sent as the next term of that line, and the cell closes when the indent comes back out:
 
-### 2.2 Comments
-- `-- note` runs to the end of the line. It is the only kind of comment.
-- `'` is an ordinary character, so `don't` is one word.
+  ```
+  start :
+    score : 0
+    lives : 3
+  ```
 
-### 2.3 Numbers
-- A number matches `-?digits(.digits)?`, for example `3`, `0.25`, `-5`.
-- A `-` written directly against digits belongs to the number.
-  - `x -1` means "x given -1".
-  - Write `x - 1` to subtract.
+  binds `start` to `[score : 0, lives : 3]`.
+- If the line above ends with `[`, `(` or `|`, that bracket is already open, so the indented lines are its items and no extra cell is made (decision 70). This is how a cell with inputs is written over several lines:
 
-### 2.4 Strings
-- Strings go in double quotes: `"hello"`.
-- Escapes: `\n` new line, `\t` tab, `\\` backslash, `\"` quote. Any other `\c` gives `c`.
-- **Templates (Live):** `"{score} drops"` puts a value into the string.
-  - Any one expression can go inside the braces: `"x is {x * 2}"`, `"at {p.x}, {p.y}"`.
-  - Write `\{` for a plain brace.
-  - A template compiles to `"" ++ (score str) ++ " drops"`.
+  ```
+  play : [g |
+    s : g score
+    s + 1
+  ]
+  play [score : 4] print   -- 5
+  ```
+- A line whose indent lines up with no line above is an error. A tab counts as two spaces.
 
-### 2.5 Words
-A word is any run of characters except spaces, new lines and `[ ] ( ) { } " , | :`. So:
+### 2.2 Numbers
+- `3`, `0.25`, `-5`. Numbers are 64-bit floating point.
+- A `-` written against digits belongs to the number, so `3 + -2` is 1. Write `x - 1` to subtract.
+- Write `0.5`, not `.5`.
+- Printing rounds to ten decimal places, so `0.1 + 0.2 print` shows 0.3.
 
-- Names can hold hyphens and symbols: `touch-x`, `max-val`, `ready?`.
-- Operators are words too: `+ - * / % < > <= >= != = ++ and or`.
-- **Operators need spaces round them.** `x+1` is one word, a name that doesn't exist.
-- **Dotted words (Live):** `p.x` reads field `x` of `p`. `a.b.c` reads through every level.
+### 2.3 Text
+- Text goes in double quotes: `"hello"`.
+- Escapes: `\n` new line, `\t` tab, `\\` backslash, `\"` quote, `\[` a plain bracket. Any other `\c` gives `c`.
+- **Square brackets put a value into text** (decision 81): `"score: [r score]"`. Parentheses are plain text, so SQL and CSS need no escapes: `"plain (brackets)"`.
+- The brackets can't hold another quoted text (decision 109). Name that text on a line of its own first, and put the name in.
+
+### 2.4 Words
+- A word is any run of characters other than spaces, tabs and `[ ] ( ) , | : "`. So `touch-x`, `ready?` and `don't` are names.
+- Operators are words too, so **they need spaces round them**: `x+1` is one word, a name that doesn't exist.
+- A `!` at the end of a word is split off: `hello!` is `hello !` (decision 67), so a name can't end in `!`.
+- A dot is an ordinary character. `p.x` is one word that Sprout doesn't know, and the note it logs says to write `p x`.
+
+### 2.5 Literals
+Values that are more than numbers and text are written as they are (decision 100): a date `2026-11-20`, a time `9:30`, money `$19.99`, a pair `640x480`, a url `https://taskiap.com/`, an email `ada@example.com`, a colour `#ff8800`, a percent `15%` (the number 0.15) and a quoted word `'move`. Each must end where a word would, so `2026 - 11` is still a subtraction. Each kind does the arithmetic that makes sense for it:
+
+```
+2026-11-20 + 10 print         -- 2026-11-30
+$0.10 + $0.20 = $0.30 print   -- true
+640x480 area print            -- 307200
+```
 
 ### 2.6 Punctuation
-| | |
+
+| Written | Means |
 |---|---|
-| `[ ]` | a block or a list |
-| `( )` | a group |
-| `{ }` | a record **(Live)** |
-| `,` | separates items |
-| `\|` | ends a block's input names |
-| `:` | names a value |
-| `:=` | changes a value |
+| `[ ]` | a cell |
+| `( )` | a group, worked out where it stands |
+| `,` or a new line | the end of an item |
+| `:` | binds a name |
+| `\|` | ends a cell's input names |
+| `"` | text |
+| `--` | a comment |
+
+There are no braces, no `:=` and no dot.
 
 ---
 
@@ -86,408 +109,367 @@ A word is any run of characters except spaces, new lines and `[ ] ( ) { } " , | 
 
 | Kind | Written | Notes |
 |---|---|---|
-| number | `3`, `0.5`, `-2` | 64-bit floating point |
-| string | `"hi"` | |
-| true / false | `true`, `false` | The only values a choice accepts. Numbers are not true or false. |
-| none | `none` | What you get from a missing item, a choice with no branch taken, or a loop. |
-| record | `{x : 1, y : 2}` | **(Live)** The same thing as a map with string keys. |
-| map | `map` | An empty map; fill it with `m "key" := value`. |
-| cell | `[1, 2, 3]`, `[_ * 2]` | The only kind of block or list. Parts count from 1. See 6.2. |
+| number | `3`, `-0.5`, `15%` | 64-bit floating point |
+| text | `"hi"` | |
+| boolean | `true`, `false` | Only booleans pick a branch. `false` is the one falsy value. |
+| cell | `[1, 2]`, `[x : 1]`, `[n \| n * 2]` | Lists, records, functions, modules and whole programs are all cells. |
+| `!` | `!` | The value that means no input (decision 58). |
+| `any` | `any` | The catch-all case in `match` and `cond`. |
+| literals | `2026-11-20`, `$5`, `3x4`, `'move` | Dates, times, money, pairs, urls, emails, colours and words (section 2.5). |
+| host words | `circle`, `print`, `range` | Cells the host writes in JavaScript. |
+
+**`false` stands for nothing** (decision 21). A missing field, a missing part, an input that wasn't given, a branch not taken and a send nobody understands all give `false`.
+
+Every value answers `kind`. For `3`, `"hi"`, `true`, `[1, 2]`, `[n | n]` and `2026-11-20` it gives number, text, true or false, list, cell and date.
 
 ---
 
-## 4. Statements
+## 4. Cells
+
+### 4.1 Parts and fields
+A cell holds items. An item that binds a name (`x : 1`) is a **field**; any other item is a **part**. Parts count from 1.
 
 ```
-name : expr          -- makes a field
-name := expr         -- changes a field
-target key := expr   -- stores into a list, record or map
+xs : [3, 1, 4]
+xs @ 2 print          -- 1
+xs @ 5 print          -- false
+xs length print       -- 3
+p : [x : 1, y : 2]
+p x print             -- 1
+p "x" print           -- 1
+p z else 0 print      -- 0
 ```
 
-Some examples of storing:
-- `xs @ 2 := 9` changes the second part of a cell.
-- `m "a" := 1` stores into a map.
-- `p.x := 5` changes a record field, and `a.b.c := 7` changes a nested one.
+- `@` reads a part, of a cell or of text (`"abc" @ 2` is b). `first`, `last` and `length` read the ends and the size.
+- A field is read by sending its name, as a word (`p x`) or as text (`p "x"`).
+- Reading a field that isn't there logs a note and gives `false`. Right before `else`, the miss is quiet (decision 83).
+- A number sent to a list is not an index: `xs 2` runs the list, which gives its last part, 4. Use `@`.
 
-At the top of a program, `:` makes a field the whole program can see. Inside a block, `:` makes a name local to that block.
+### 4.2 Cells with inputs
+A cell runs when it is sent a value: it works out its items in order and gives its last part (or `false` if it has none). Its inputs are named before a `|`:
 
-**Rule of thumb:** use `:` only for new names and `:=` to change any name that already exists. Reusing an outer name with `:` inside a block behaves differently in different kinds of block.
+```
+double : [n | n * 2]
+double 21 print            -- 42
+add : [x : 1, y : 2 | x + y]
+add [10] print             -- 12
+add [y : 5] print          -- 6
+add ! print                -- 3
+[_ * 2] 21 print           -- 42
+```
+
+- **One name takes the whole value** it is sent, cell or not (decisions 18, 19).
+- **Several names unpack the cell they are sent**, by position (`add [3, 4]`) or by name (`add [y : 4, x : 3]`) (decision 15).
+- **An input that isn't given is `false`**, or its default if it has one (`[x y : 0 | ...]`) (decisions 20, 21). A missing value, and an extra one, each get a lint (decisions 16, 17).
+- **`!` runs a cell with every input at its default** (decisions 58, 69). `add !` and `add!` are the same.
+- **One value per send.** There is no currying: several values travel as one cell, as in `circle [x, y, 10, "#fff"]` (decisions 14, 68).
+- **`_` is the input of a cell that names none**, and belongs to the nearest cell around it (decision 56). In a cell inside a cell, name the input instead.
+- **`[| ...]` is code with no inputs:** it runs when it is run, never when it is made (decision 104).
+- A call in the last position of a cell runs in flat stack, so recursion that ends with the call is a loop (decision 160).
+
+### 4.3 Worked out once, on first read
+A field is worked out the first time it is read, and then kept (decision 51). Running a cell is always fresh. Loading a program doesn't run it: reading one field works out only what that field needs, and running the program works out every item in order.
+
+```
+c : [a : "made" print, b : 1]
+"after c" print     -- after c
+c a                 -- made
+c a                 -- (nothing: a was kept)
+```
+
+### 4.4 One rule for every cell
+A cell's fields can always be read, and its body runs when it is sent a value (decision 75). A record is a cell with no body, a function is a cell with no fields, and a cell can be both:
+
+```
+[n | doc : "doubles", n * 2] doc print   -- doubles
+[n | doc : "doubles", n * 2] 21 print    -- 42
+```
+
+In a cell that takes input, a binding that uses the input is a local of that run, not a field that can be read from outside.
+
+### 4.5 Methods: `left` and `right`
+A field whose cell mentions `left` is a **method** (decisions 36 to 38, 52). Reading it binds `left` to the value it was read from; it runs straight away if it takes no input, and otherwise waits for its input, `right`. Methods come into a value through `with` (decision 39), and operators are methods too, so a cell can have its own `+`:
+
+```
+shape : [area : [left width * (left height)]]
+r : shape with [width : 3, height : 4]
+r area print        -- 12
+
+vector : [+ : [right | left with [x : left x + (right x), y : left y + (right y)]]]
+a : vector with [x : 1, y : 2]
+b : vector with [x : 10, y : 20]
+(a + b) x print     -- 11
+```
+
+Any other cell in a field is a value and comes back as itself, so `game update` gives the cell, ready to pass around.
+
+### 4.6 `with` and `..`
+`with` and `..` are one operation with two names (decision 45). Fields merge, and the right side wins a clash; the right cell's parts go after the left's. On text, `..` joins (decision 41).
+
+```
+ball : [x : 1, y : 2]
+ball with [y : 60] print     -- [x : 1, y : 60]
+[x : 1] .. [y : 2] print     -- [x : 1, y : 2]
+[1, 2] .. [3] print          -- [1, 2, 3]
+"n=" .. 4 print              -- n=4
+```
+
+There is no `append`: `drops .. [d]` adds `d` on the end (decision 43).
+
+### 4.7 Equality
+`=` compares contents and never runs a body (decisions 22, 23, 72).
+
+```
+[1, 2] = [1, 2] print       -- true
+[1 + 1] = [2] print         -- true
+[random] = [random] print   -- false
+make : [x | [x + 1]]
+(make 1) = (make 1) print   -- true
+(make 1) = (make 2) print   -- false
+```
+
+A cell that takes no input compares by its worked-out parts and fields. A cell that takes input compares by its code and the values it captured.
 
 ---
 
-## 5. Expressions
+## 5. Names and binding
 
-### 5.1 Terms
-A term is one of these:
-- a number
-- a string
-- a word
-- a dotted word
-- `( ... )`
-- `[ ... ]`
-- `{ ... }`
+- **`name : value` binds a name** as a field of the cell it is written in. A file is a cell, so a program's names are its file cell's fields (decision 10). There is no separate top level.
+- **A name is bound once** (decision 13). A second `x :` in the same cell stops the load, naming the line of the first.
+- **No `:=`, and nothing changes in place** (decision 12). To change something, make a new value and give it a new name: `next : state with [n : state n + 1]`.
+- **Bound before use** (decision 25). A name must be bound above where it is used. The one exception is a cell's own name inside its body, so `fib` can call `fib`. There is no mutual recursion.
+- **Lookup goes outward:** the innermost cell first, then each cell around it, then the globals (host words, the prelude, the library modules). A program's own names come first.
+- **A group of several lines has names of its own.** In `( a : n + 1, a * 2 )`, `a` is local to the group.
+- **Destructuring** (decision 101). A pattern in square brackets unpacks a value, as an input or as a binding. Each name reads the field of that name if there is one, else the part at its position:
 
-A statement is a chain of terms, read left to right.
-
-### 5.2 Operators: left to right, no precedence
-```
-2 + 3 * 4        -- 20
-2 + (3 * 4)      -- 14
-H - 40 - height  -- (H - 40) - height
-```
-
-| Operator | Meaning |
-|---|---|
-| `+ - * / %` | Arithmetic. `%` is the remainder. |
-| `< > <= >= !=` | Comparisons; each gives `true` or `false`. |
-| `=` | Equal. Numbers and strings compare by value. Lists and records are equal only if they are the same one. |
-| `++` | Joins: `"n=" ++ 4` is `"n=4"`. |
-| `a and b` **(Live)** | true if both are true. `b` is only worked out when `a` is true. |
-| `a or b` **(Live)** | true if either is true. `b` is only worked out when `a` is false. |
-
-Comparisons also run left to right, so put brackets round each side: `(a > 1) and (b < 2)`.
-
-### 5.3 Postfix words
-These apply to **everything to their left**:
-
-```
-x str            -- text form of any value: 3, [1, 2], {x : 1}
-xs length        -- items in a list, or characters in a string
-xs first         -- the first item
-xs second        -- the second item
-xs last          -- the last item
-n sqrt           -- also floor, round, ceil, abs, sin, cos, tan, log
-b not            -- (Live) flips true and false
-x print          -- shows x and gives x back
-```
-
-So `sum / n floor` is `(sum / n) floor`.
-
-### 5.4 Calls and lookups
-`f a b c` gives the values after `f` to `f`, until an operator or a postfix word ends the chain.
-
-What happens depends on what `f` is:
-
-| `f` is | `f x` does |
-|---|---|
-| a cell | Runs it with `x` as its input, even when `x` is a number. Extra values go to whatever it returns. With too few values, you get a cell that waits for the rest (`add-ten : add 10`). **(Live fix)** |
-| a record or map | Gives the value at key `x`, or `none`. |
-| `true` / `false` with a block | Picks a branch (see 7). |
-| anything else | Gives `none`. |
-
-To run a block that takes no input, give it any value: `reset none`.
-
-Each argument is a single term, so put calculations in brackets:
-```
-circle (x + 9) top 9 "#5cc85c"
-```
-
-A call ends at an operator, so its result can be used directly:
-```
-dist d.x d.y x top < 24     -- (dist d.x d.y x top) < 24
-```
-
-### 5.5 Groups
-`( ... )` groups an expression. A group holding several lines runs them in order and gives the last one's value. That is how a branch does several things:
-
-```
-hit [(
-  score := score + 1
-  beep 880 0.06
-)]
-```
-
-### 5.6 Special names
-| Name | Value |
-|---|---|
-| `true`, `false`, `none` | constants |
-| `pi` | π |
-| `random` | a fresh number from 0 up to 1 |
-| `time` | milliseconds since 1970 |
-| `map` | a fresh empty map |
-| `range n` | the list `[1, 2, …, n]` |
-| `list n` | a list of n zeros |
+  ```
+  [x, y] : [10, 20]
+  x + y print                    -- 30
+  [name, age : 0] : [name : "Ada"]
+  name .. " " .. age print       -- Ada 0
+  [first, ..others] : [1, 2, 3]
+  others print                   -- [2, 3]
+  sum : [[a, b] | a + b]
+  sum [3, 4] print               -- 7
+  [w, h] : 640x480
+  ```
 
 ---
 
-## 6. Blocks
+## 6. Sends and evaluation order
 
-### 6.1 Inputs
-| Written | Inputs |
+**A chain is worked out strictly left to right, one send at a time** (decision 9): `a b c` is `(a b) c`. There is no precedence, so `2 + 3 * 4` is 20 and `2 + (3 * 4)` is 14.
+
+**What a term after a value does:**
+
+| The term | What happens |
 |---|---|
-| `[ ... ]` with no `_` | none |
-| `[ ... _ ... ]` | one: `_` |
-| `[a, b \| ... ]` or `[a b \| ... ]` | named inputs |
-| `[\| ... ]` | always none, even if every line is a call |
+| an operator: `+ - * / % < > <= >= = != .. with @` | It takes the next one term as its right side. |
+| `and`, `or`, `else` | They take the next term, and work it out only when it is needed. |
+| any other word | If the value has a field of that name, the field (decision 2). Else, if the value's kind has a method of that name (`length`, `sort`, `abs`, `str`), the method. Else the word is a name in scope, and its value is sent to the value. |
+| anything else: a number, text, a cell, a group | It is sent to the value. |
 
-A block's value is the value of its last statement. Blocks capture the names around them (closures):
+**What a value does with what it is sent:**
 
-```
-adder : [n | [_ + n]]
-add5 : adder 5
-add5 10 print          -- 15
-```
+| The value | Sent `v` |
+|---|---|
+| a cell | Runs with `v` as its input. Text that names one of its fields reads that field. |
+| `true` | Given a cell, runs it and gives what it gives. |
+| `false` | Given a cell, gives `false`. |
+| a host word | Runs with `v`. |
+| anything else | Logs that it doesn't know `v`, and gives `false` (decisions 27, 28). |
 
-### 6.2 Cells only (Live)
-There is one kind of `[ ... ]`: a cell. Its parts are its steps, separated by commas or new lines.
-
-- **Lazy.** A cell's parts are worked out each time it runs or a part is read, never when it is made. So `[random, 5] @ 1` gives a fresh number on every read. Use `( )` to work something out now.
-- **Run, a cell gives its last part.** `[5]` gives 5, and `[3, 1, 4]` gives 4.
-- **A value sent to a cell is its input.** `double 1` runs `double` with 1, and `xs 2` runs `xs`. Numbers are never indexes.
-- **`@` reads a part.** `xs @ 2` is the second part, and `xs @ 2 := 9` changes it. `@` works on every cell, and on strings (`"abc" @ 2` is `"b"`).
-- Only a cell made of values, like `[1, 2]` or the result of `append`, `collect` or `keep`, can have a part changed.
-- Reading a part that uses `_` works it out with no input, so `double @ 1` is an error.
-- Because parts are lazy, a record written inside a cell, as in `[{x : 1}]`, is a fresh record on every read. Changes to it are lost. Build such lists with `append`.
-
-### 6.3 Recursion
-A block can call itself by its field name:
-- When the self-call is the last thing it does, the compiler turns it into a loop, so it doesn't use up the stack.
-- Other calls in last position are run one after another rather than nested.
-
-`memoize` after a block remembers each answer (`pure` means the same):
-```
-fib : [n | n <= 1 [n, (fib (n - 1)) + (fib (n - 2))]] memoize
-```
+Some consequences:
+- `a x + r x` is `((a x) + r) x`, because word sends don't bind tighter than operators. Write `a x + (r x)`.
+- An argument that is a calculation goes in brackets: `double (p y)`, `fib (n - 1)`.
+- `x > 3 and x < 10` is `((x > 3) and x) < 10`, because `and` takes only the next term. Put a comparison on the right of `and` or `or` in brackets: `x > 3 and (x < 10)`.
+- A word after a value that is a name in scope, not a field, sends that name's value: with `key : "y"`, `p key` is `p "y"`, which is 2.
+- When a word is both a field of the value and a name in scope, the field wins, and a lint says so once (decision 73).
+- `1 + 2 print` prints 3: `print` is sent to everything on its left.
 
 ---
 
 ## 7. Choices
 
-```
-test [then, else]      -- only the chosen branch runs
-test [then]            -- runs then when test is true; otherwise gives none
-```
-
-- `test` must be `true` or `false`. Any other value picks neither branch, and you get `none`.
-- To do several things in a branch, wrap them in `( )` (see 5.5).
-
-Choices nest:
-```
-n = 0 ["zero", n > 0 ["positive", "negative"]]
-```
-
-Choices combine with `and`, `or` and `not`:
-```
-near and (b.y > top) [( height := height - 30, shake 12 )]
-restart (over and tapped)
-```
-
----
-
-## 8. Loops
-
-```
-5 times [ ... ]                    -- _ counts 1 to 5
-5 times [i | ... ]                 -- or name it
-xs each [ ... ]                    -- _ is each item
-xs each [d | ... ]                 -- or name it
-xs collect [_ * 2]                 -- a new list of the results
-xs fold 0 [total, x | total + x]   -- carries a value through the list
-while [k < 100] [k := k * 2]       -- the test is a block too
-```
-
-- `times`, `each` and `while` give `none`.
-- Inside a loop body, `:=` changes fields outside it, and `xs @ 2 := v` or `d.x := v` store into what they name.
-- **Runaway loops (Live):** Sprout Live stops a loop that runs more than 2,000,000 times, or longer than 60 ms in one frame. You get the error "A loop kept going too long".
+- **A boolean given a cell runs the whole cell** when it is `true`; `false` gives `false` (decision 62). Only booleans choose: `lives ["playing"]`, with `lives` at 3, sends the cell to 3, which doesn't know it (decision 26). Write `(lives > 0) [...]` or `lives > 0 [...]`.
+- **`else` gives the right side when the left is `false`** (decision 46). A cell on the right is run.
+  ```
+  x : 0
+  x > 0 ["yes"] else ["no"] print   -- no
+  ```
+- **The catch:** `else` is a plain method that sees one value, so when the branch itself gives `false`, the `else` runs too (decision 74). The compiler lints a branch that ends in `false` or in a test before `else`. To keep a `false` answer, use `cond`.
+  ```
+  true [false] else ["the else ran too"] print   -- the else ran too
+  ```
+- **An indented block under a test is one branch**, of any length:
+  ```
+  hit : true
+  hit
+    "ouch" print    -- ouch
+    "again" print   -- again
+  ```
+- **`and` and `or` take booleans only**, and work out their right side only when it is needed. `not` is sent after a boolean: `t not`. Anything else given to them logs a note.
+- **`cond` and `match`** choose among many (decisions 35, 77, 84, 119). Only the chosen answer is worked out, and a `false` answer is kept:
+  ```
+  match ["red", ["red", 1, "green", 2, any, 0]] print           -- 1
+  n : 7
+  cond [n < 0, "negative", n = 0, "zero", any, "positive"] print  -- positive
+  ```
 
 ---
 
-## 9. Lists, records and maps
+## 8. Library control structures
 
-### Lists
-| Write | To |
-|---|---|
-| `xs @ 1` | read the first part |
-| `xs @ 2 := 9` | change a part |
-| `xs append v` | make a **new** cell with `v` added (the old one is unchanged) |
-| `xs length`, `first`, `second`, `last` | read size and ends |
-| `xs collect [...]`, `xs fold s [a, b \| ...]` | transform |
-| `keep xs [test]` | keep only the items that pass (a game word, see 11) |
+Every control structure is a method or a library cell, not syntax (decision 94). The compiler's fast versions of them give the same answers.
 
-Storing past the end leaves `none` parts. Use `append` to grow a cell.
+| Word | Kind | Does |
+|---|---|---|
+| `xs each f` | method | runs `f` with every item, in order, and gives the list of what it gave. A line that only draws builds no list. |
+| `xs collect f` | method | the older name for `each` |
+| `xs keep f` | method | the items whose test gives `true` |
+| `xs fold [start, f]` | method | carries a value through the list: `f` takes the total and the item |
+| `n times f` | method | runs `f` with 1 to `n`, for effects; gives `false` |
+| `xs spork f` | method | the same list as `collect`, worked out ahead and in parallel where it can be (decisions 47, 91, 93) |
+| `xs sort` | method | numbers from least to most, or text in order |
+| `range n` | host cell | the list 1 to `n` |
+| `match`, `cond`, `take`, `every`, `wave`, `frame`, `clamp`, `toward`, `dist`, `rgb`, `rgba` | prelude cells, written in Sprout | |
 
-### Records (Live)
-- Make one with `{x : 1, y : 2}`. The field values are any expressions: `{x : rand 20 (W - 20), y : -10}`.
-- Read with `p.x`, and inside a loop with `_.x`.
-- Change with `p.x := 5`.
-- Records nest: `a.b.c` reads and `a.b.c := 1` writes.
-- `p "x"` is the same as `p.x`, because a record is a map.
+```
+xs : [1, 2, 3, 4]
+xs keep [n | n even] print            -- [2, 4]
+xs each [n | n * 10] print            -- [10, 20, 30, 40]
+xs fold [0, [t n | t + n]] print      -- 10
+[3, 1, 2] sort print                  -- [1, 2, 3]
+take [xs, 2] print                    -- [1, 2]
+3 times [i | i print]                 -- 1, 2 and 3, on three lines
+```
 
-### Maps
-- `m : map` makes an empty map.
-- `m "k" := v` stores, and `m "k"` reads (`none` if missing).
+Methods chain left to right: `g drops .. new collect fall keep alive` (decision 55).
+
+Beyond these:
+- **The standard words** (`words.js`, decision 99) add Clojure's list words (`reverse`, `distinct`, `sum`, `group-by`, `zip`...), record words (`keys`, `select`, `update-in`...), Lua's text words (`split`, `trim`, `slice`...), number words (`pow`, `even`, `to`...), endless lists (`iterate`, `cycle`), HyperTalk's chunks (`word 2`, `line 3`, decision 137), reflection (`messages`, `responds-to`, decision 140) and Ruby's `then` and `tap` (decision 141).
+- **The standard library** is a set of modules, each a global cell whose fields are its words, written in Sprout in `lib/` (decisions 105, 111, 112): `vec size 3x4` is 5, `format commas 1234567` is 1,234,567. `library.html` lists every word with a checked example.
+- **Wrapped libraries** (`chroma`, `simplex`, `mathjs`, `date-fns`, `fuse`, `nlp`, `tone`, `turf`, `zzfx`) load when a program names one (decisions 106, 113).
+- There is no `while`, no `append` and no `memoize`. Repeat with `range`, `times`, `each` or recursion.
 
 ---
 
-## 10. Grammar
+## 9. Effects and the event loop
+
+### 9.1 Effects
+- **Effects come only from the host** (decision 32). Host words that act on the world are marked as effects: `print`, the drawing words (`clear`, `rect`, `circle`, `line`, `text` and the rest), the sounds (`beep`, `shake`, `sound`, `hiss`, `buzz`) and `db run` (decision 78). A cell that sends to one, directly or through other cells, has effects; every other cell is pure.
+- **Effects are queued** while a game's `update` runs, and carried out after it returns. On a replay they are dropped (decision 33).
+- **Outside a game, effects happen as they are reached.** A program that only prints runs straight through, top to bottom.
+- An effect word gives `false` (and `print` gives the value it printed), which matters before `else` (section 7).
+
+### 9.2 A game
+A game is a file with three fields (decision 53):
+- `start`: the state the game begins in, and begins again in on a restart. It must be a record.
+- `update`: a cell that takes the game and gives the next one.
+- `draw`: a cell that takes the game and calls drawing words. Drawing words make a draw list; nothing is drawn until `draw` returns.
 
 ```
-program  = { statement sep } ;
-sep      = newline | "," ;
-statement= chain [ ( ":" | ":=" ) chain ] ;
-chain    = term { term } ;
-term     = number | string | word | dotted
-         | "(" { statement sep } ")"
-         | "[" [ names "|" ] { statement sep } "]"
-         | "{" { word ":" chain sep } "}" ;
-names    = { word [ "," ] } ;
-dotted   = word "." word { "." word } ;
-```
-
-The parser builds each chain as nested sends: `a b c` is `((a b) c)`. The code generator then works out what each send means: a call, an operator, a postfix word, a lookup, a choice or a loop. There is no fixed meaning at parse time.
-
----
-
-## 11. The game layer (Sprout Live)
-
-### 11.1 Shape of a game
-```
--- fields: the game's state
-x : W / 2
-score : 0
-
-update : [dt |
-  -- runs every frame; dt is seconds since the last one (at most 0.05)
+start : [taps : 0, y : 0]
+update : [g |
+  i : g input
+  i tapped
+    beep [880, 0.06]
+  g with
+    taps : i tapped [g taps + 1] else [g taps]
+    y : g y + (g dt * 60)
 ]
-
-draw : [
-  -- paints the screen every frame, after update
+draw : [g |
+  clear "#000"
+  circle [180, g y, 10, "#fff"]
+  text ["[g taps] taps", 180, 40, 20, "#fff"]
 ]
 ```
 
-Either block can be left out. The screen is 360 × 480. `x` goes right, `y` goes down, and `0 0` is the top-left corner.
+### 9.3 The loop
+The game layer, `live3.js`, runs the loop (decisions 11, 34):
+- **Events go in one at a time:** `down`, `move` and `up` for a touch or the mouse, and `tick` once a frame. The prelude cell `frame`, written in Sprout, turns them into one call of `update` per tick.
+- **Each tick lays `dt`, `clock` and `input` over the state** before `update` sees it. `dt` is the seconds since the last tick and `clock` the seconds since the game began.
+- **`g input`** has `touching`, `tapped` (true on the tick after a touch begins), `touch-x`, `touch-y`, and records of keys: `held`, `pressed` and `released` (decision 121), `held-for` and `repeated` (decision 126). `i held "left"` is true while the left key is down. A game for two also has `input2` (decision 107).
+- **Outside reads are recorded** (decision 54). The random numbers each tick uses are kept and played back on a replay, so the replayed tick comes out the same. `noise [a, b]` is pure, so it needs no recording (decision 87).
+- **Rewind** is going back to a saved state: the last 600 ticks are kept, and since cells never change, a saved frame is just its state.
+- **Hot-swap** (decision 49): new code builds a new file cell, then each field of the live state keeps its value unless its starting value in `start` changed (compared with `=`). `update` and `draw` always take the new code.
+- `every [seconds, g clock, g dt]` is true on the ticks where a beat lands, and `wave [seconds, g clock]` swings between -1 and 1. Both are pure (decision 50).
 
-### 11.2 Inputs
-| Word | Value |
-|---|---|
-| `touch-x`, `touch-y` | the finger or mouse position, in game units |
-| `touching` | `true` while pressed |
-| `tapped` | `true` on the frame of a tap, or when Space or Enter is pressed |
-| `key "left"` | `true` while that key is held. Names: `"left"`, `"right"`, `"up"`, `"down"`, `"space"`, `"enter"`, or a letter. |
-| `clock` | seconds since the game started |
-
-### 11.3 Drawing
-Colours are any CSS colour string: `"#ffe066"`, `"rgba(0,0,0,0.5)"`, `"tomato"`.
-
-| Word | Draws |
-|---|---|
-| `clear colour` | fills the screen |
-| `rect x y w h colour` | a box, from its top-left corner |
-| `circle x y r colour` | a circle around x, y |
-| `line x1 y1 x2 y2 colour` | a line, 3 px wide with round ends |
-| `text words x y size colour` | bold text centred on x, y; `size` in px |
-
-### 11.4 Helpers
-| Word | Does |
-|---|---|
-| `rand a b` | a random number from a up to b |
-| `dist x1 y1 x2 y2` | distance between two points |
-| `clamp v lo hi` | keeps v between lo and hi |
-| `keep xs [test]` | a new list of the items whose test is `true` |
-| `toward a b amt` **(Live)** | `a + (b - a) * amt`. Used every frame, it follows smoothly. |
-| `mix c1 c2 t` **(Live)** | a colour t of the way from c1 to c2. Takes `#rgb`, `#rrggbb` or `rgb(…)`. |
-| `wave secs` **(Live)** | swings smoothly between -1 and 1, one full swing every `secs` seconds, on the game clock (a sine wave that starts at 0) |
-| `every secs [ ... ]` **(Live)** | runs the block on a beat; at most 4 times in one frame |
-| `shake amount` **(Live)** | shakes the screen; it settles within about a second |
-| `beep pitch secs` | a short square-wave note. 440 is A. At most 6 per frame. |
-| `restart yes` | starts the game over when `yes` is `true` |
-| `x print` | shows x over the top of the game for 4 seconds |
+The page adds the screen, sounds, SQLite in the browser and WebGPU drawing (decision 90), 3D words (decisions 108, 110), two players over WebRTC (decision 107), and the SPROUT·8 consoles (decision 113 and after). None of these change the language.
 
 ---
 
-## 12. Live coding rules (Sprout Live)
+## 10. Errors
 
-**When new code runs.**
-- In the Code tab, the program is recompiled 300 ms after you stop typing.
-- In Tweak, it's recompiled on every step of a number drag or colour pick.
-- The Watch demo only recompiles when the brackets balance.
+Sprout keeps running past mistakes wherever it can.
 
-**What is kept when new code swaps in.** Each top-level field is checked:
-- **It keeps its current value** if its starting value is the same as before. Starting values are compared by value for numbers, strings, true/false/none, lists and records.
-  - So editing `update` keeps the score and every falling drop.
-  - `x : W / 2` keeps its value too, because it still starts at 180.
-- **It takes the new value** if you change its starting value. Change `height : 40` to `height : 90` and the sprout jumps to 90.
-- **Blocks always take the new code.**
-- **`every` beats** are tied to their block's code. Editing one block restarts only its beat.
-- **`clock`** carries on.
-
-**Errors never stop the game.**
-- **A typo:** the last working version keeps running. The red bar names the line, and tapping it jumps there.
-- **An error while running** (an unknown word, a runaway loop): the game swaps back to the last working version and names the line.
-- Sprout-style messages replace JavaScript ones. For example, `"boop" isn't a word Sprout knows yet`.
-
-**Rewind.**
-- The last 600 frames (10 seconds) are saved, as a full copy of the game state each frame.
-- Press ⏸ to pause, then drag the rewind bar to any saved moment.
-- Code changed while paused takes effect from that moment. ▶ plays on from there with the new code, and the frames after it are dropped.
-
-**Live values.**
-- In Code and Tweak, each top-level field shows its current value in grey.
-- Numbers and list sizes also show a small graph of the last ~5 seconds.
-- A value is hidden when it matches what's written.
-
-**Sharing.** The Share button makes a link ending in `#sp=` plus the source in URL-safe base64. Opening the link loads the code.
-
-**Restart.** ↺ builds the program again from fresh starting values, and clears the rewind history.
+- **Mistakes in the text stop the load** and name the line: a bracket that doesn't close, an indent that lines up with nothing, something other than a name before `:`, a name bound twice. The message says what to write instead.
+- **Everything else logs a note and gives `false`** (decision 28): an unknown word, a missing field, a send nobody understands, an operator given the wrong kind of value. The program carries on. The same note at the same line is shown at most three times.
+  ```
+  p : [x : 1]
+  p q     -- logs: [x : 1] doesn't know q (did you mean x?)
+  ```
+- **Notes suggest a fix** (decisions 85, 160): the nearest name or field for a typo, and the Sprout way for a word from another language (`if`, `return`, `null`, `p.x`, `.5`).
+- **Lints** start with `lint:` and point at likely mistakes without changing anything: a missing or extra input, a branch that gives `false` before `else`, a field that shadows a name, an operator at the end of a line.
+- **Running out of stack** is said in Sprout's words, with the way to write the recursion as a loop.
 
 ---
 
-## 13. How it compiles
+## 11. Files, modules and code as data
 
-- Each top-level statement becomes one line of JavaScript.
-  - Names become `v_<name>`, with symbols spelled as hex: `touch-x` becomes `v_touch_2dx`.
-  - `_` becomes `IT`.
-- A cell is a JavaScript function. A cell of values carries its parts as an array of thunks with an unused slot 0; a code cell builds its parts only when `@` asks for them.
-- `true` and `false` are two runtime objects, and `none` is a symbol.
-- Records and maps are JavaScript `Map`s.
-- Game words are passed in as functions. The runtime's `AR(fn, n)` records how many inputs a function takes.
-
-Sprout Live adds three things on top of the compiled code:
-- It wraps each top-level `let` in `__keep(...)`, which carries old values across a swap.
-- It wraps each `while(` in a loop guard.
-- It adds `get`, `set`, `save` and `load` so the page can read, copy and rewind the state.
+- **A file is a cell** (decision 10). Loading it gives the file cell. A program that prints is run, which works out every item in order. A game is read for its `start`, `update` and `draw`.
+- **Globals** every file can use: the host's words, the prelude, the standard words (as methods of each kind) and the library modules.
+- **Each published game freezes its own copy of Sprout** (decision 114), so later changes can't break it.
+- **Code as data** (decision 102): `quote [move 10, turn 90]` gives the code as a value, a list you can read and build, and `eval` runs code. `quote [move 10, turn 90] length` is 2, and `eval quote [1 + 2]` is 3.
+- **Parse rules** (decision 103, `parse.js`): Rebol's parse dialect, with rules that are ordinary Sprout values.
+- **Scripts** (decision 104): `script [| ... yield ...]` is a coroutine that stays a value, so a game can keep one in its state and rewind it.
+- **Files as scope are not built.** Decisions 63 to 66 (the files beside a file are names in scope, and a folder is a cell) are not in the runtime: a program sees only itself and the globals.
 
 ---
 
-## 14. Known limits
+## 12. How it compiles
 
-- **Reserved words.** `and`, `or` and `not` are now reserved. A program can still define its own and call them before their inputs (`and true false`), as the original "Closures & HOF" example does.
-- **Equality.** `=` on two lists or records only says whether they are the same one, not whether they have equal contents.
-- **One-item cells.** `[x]` is a cell whose one part is `x`; it gives `x` when run and `x` from `@ 1`. Only `[] append x` can have its part changed.
-- **`m "k" := v` on a cell** is an error; it only works on maps and records.
-- **Zero-input blocks** are called by giving them any value, for example `reset none`.
-- **`print` shows full precision**, for example `0.30000000000000004`. Use `round` or `floor` before printing.
-- **Tweak** can't drag numbers inside `{ }` in a template.
-
----
-
-## 15. Changes Sprout Live made to the Sprout 2.0 compiler
-
-These are marked in `sprout2.js` with "Sprout Live fix N" or "Sprout Live addition X".
-
-### Fixes
-1. `:=` inside a choice branch now runs; it used to be dropped.
-2. `[| ... ]` is always a block.
-3. In `each` and `collect` bodies, `:=` changes the outer field and `xs @ 2 := v` stores into the cell.
-4. `each` and `collect` finish a last call that was left pending.
-5. A named loop item (`xs each [d | ...]`) is set in every kind of loop.
-6. `a.b.c` reads every level.
-7. A block given fewer values than it takes waits for the rest.
-
-### Additions
-- **A.** A new line is a new step and a comma is a new item.
-- **B.** Records `{x : 1}`.
-- **C.** Dotted fields `d.x`.
-- **D.** String templates `"{x}"`.
-- **E.** `and`, `or`, `not`.
-- **F.** Cells only: no separate lists. Cells are lazy, a value sent to a cell is its input, `@` reads and changes parts, and `_` is the only input name.
+- **Tokens.** `tokenize` reads the source line by line. Indents become brackets (decisions 59, 70), and the literals of decision 100 are read where a word could start.
+- **Tree.** The parser builds chains, cells (with their input names and patterns), groups and bindings. A chain is a flat list of terms; what each send means is decided by the code generator, not the grammar.
+- **JavaScript.** `CodeGen` turns the file cell into one JavaScript function.
+  - Each cell literal becomes `makeCell`: its shape (fields, parts, inputs), one thunk per item for reads (worked out once, decision 51), a run function, its defaults and the values it captured. A cell that is the program, or a module of names, runs by working out its slots in order, so its code is written once (decision 160).
+  - A cell of simple values becomes a plain record or list straight away (`makeRecord`, `makeList`).
+  - Names are JavaScript constants captured by closures. Since nothing is rebound, that is the same as filling names in when a cell is made (decision 24).
+  - Operators compile to fast paths for two numbers, and otherwise send the operator to the value, so a cell's own `+` works.
+  - A boolean given a cell literal is compiled inline as a JavaScript choice, and `cond` given its list in place as a chain of choices (decision 119).
+  - A call in tail position gives back a tail call that the caller's loop runs, so the stack stays flat.
+- **Runtime.** A cell from a literal (`Cell`), a cell of worked-out values (`ValueCell`), `range` (`RangeCell`), lists of number records in columns (`ColumnCell`, decision 82) and lists of numbers (`NumberList`); one prototype of methods for each kind of value; the globals; and the prelude, compiled on the first load.
+- **Libraries plug in** through hooks and can only make things faster or add words, never change an answer (decision 96). `kernels.js` works cells out ahead, fuses chains of `collect`, `keep` and `fold` into one loop (decision 95) and runs spork kernels on WebAssembly SIMD (decision 91); `gpu-spork.js` adds the GPU (decision 93); `words.js`, `parse.js`, `stdlib.js` and `libs.js` add words, literals and modules. `SPROUT3_CORE_ONLY=1` runs without `kernels.js`, with the same answers.
+- **Tests.** `node sprout3/test.js` checks the language (both with and without the fast paths), `node sprout3/game-tests.js` the games, and `parametricIDE/test.cjs` runs the whole site's suite.
 
 ---
 
+## 13. Not yet built, or built differently from the decisions
+
+The decisions in Part 2 that the code doesn't follow, as of 1 December 2026. Each carries a **Status** note where it stands.
+
+- **Decision 7, ( ) is eager inside [ ]:** not so. A field is worked out once, the first time it is read (decision 51), whether or not it is in parentheses; `( )` only groups.
+- **Decision 11, the loop is core:** the loop is in the game layer, `live3.js`, not in `sprout3.js`. A program that isn't a game has no loop: it runs straight through, and its effects happen as they are reached. `sprout3.js` holds only the effect queue the loop uses.
+- **Decision 27, prototypes can be extended:** unhandled sends do log and give `false` (decision 28), but a program can't add methods to numbers, text or booleans. Libraries do that in JavaScript (decision 99). A cell's own fields can still define methods and operators (decisions 36, 37).
+- **Decision 30, control structures written in Sprout:** `each`, `collect`, `keep`, `fold`, `times`, `spork` and `sort` are methods written in JavaScript in the core (decision 94 says so). `match`, `cond`, `take`, `every`, `wave` and `frame` are written in Sprout. `while` is not shipped.
+- **Decision 32, effects worked out by the compiler:** host words carry an effect mark, which lints and the speed library use (a cell that calls a host word is never worked out ahead), but there is no whole-program analysis, and there is no `memoize`.
+- **Decision 34, events:** the events are `tick`, `down`, `move` and `up`. Keys arrive in each tick's `held` record (with `pressed`, `released` and `repeated` worked out from it), not as events of their own. There are no spork-result events and no error events.
+- **Decision 40, extending a built-in by shadowing:** not built. There is no `number` name, so `number : number with [...]` logs that `number` is unknown.
+- **Decision 47, effectful spork:** spork over a pure cell is built (decisions 91, 93). Spork over an effectful cell, reporting back as events, is not.
+- **Decision 48, effect failures as error events:** not built. A host word that fails logs a note and gives `false`, like any other miss.
+- **Decisions 63 to 66, files and folders as scope:** not built (section 11).
+- **Decision 109, text inside a template's brackets:** a `"` inside `[ ]` in text ends the text; the load stops and says to name the inner text first.
+- **Decision 158:** `each` giving its list, and a line's unused `each` building none, are built. `drop` given a cell is not: `drop` takes a number only, and a cell gets a note. The `~( )` thunk and the other proposals in 158 are not built.
+- **Decisions without entries:** numbers 134, 135, 149 and 151 to 157 have no entry in Part 2. Code comments cite 134 for the SPROUT·256 handheld (written up as 139), 149 for `each` giving its list (written up in 158), and 155 for the field fix written up as 159.
+- **Stale comments in the code:** the first line of `sprout3.js` says it is built from decisions 1 to 69, and its comment on earlier fields cites decision 155 for what Part 2 calls 159. The code was not changed by this documentation pass.
 
 ---
 
-## Design decisions not yet built
+# Part 2: Design decisions
+
+The numbered decisions are the record of why Sprout 3 is as it is. They are kept as they were written, under the headings they were written under: later decisions override earlier ones and say so, and code comments cite them by number. Decisions 1 to 50 were first listed as not yet built; nearly all of them now are. A decision that isn't built, or that the code does differently, carries a **Status** note, and section 13 lists them together.
+
+## Design decisions
 
 1. **No dot.** `p.x` goes. A field is read by sending a message to the cell, the same way as any call or method.
 2. **How a word after a cell is read.** In `p x`, the word `x` is first looked up as a field of `p`, including what `p` gets from its prototype and mixins. If `p` has no such field, `x` is a name: looked up locally, then outward, and its value is sent to `p`.
@@ -495,11 +477,11 @@ These are marked in `sprout2.js` with "Sprout Live fix N" or "Sprout Live additi
 4. **No `{ }`.** Records go. A cell with named fields takes their place: `[x : 1, y : 2]`.
 5. **(Refined by 81.) Templates use `[ ]`.** `"[score] drops"` puts a value into a string. Write `\[` for a plain bracket.
 6. **(Dropped by 81.) Template timing follows the brackets.** `"(score) drops"` puts the value in once, when the string is made. `"[score] drops"` is lazy and works it out on every read. Write `\(` and `\[` for plain brackets.
-7. **Timing spreads inward.** Everything inside `[ ]` is lazy and everything inside `( )` is eager, all the way down, until the other bracket switches it. In `[x : W / 2, y : (rand 0 9)]`, `x` is worked out on each read and `y` once, when the cell is made.
+7. **Timing spreads inward.** Everything inside `[ ]` is lazy and everything inside `( )` is eager, all the way down, until the other bracket switches it. In `[x : W / 2, y : (rand 0 9)]`, `x` is worked out on each read and `y` once, when the cell is made. **Status:** differs. A field is worked out once, the first time it is read (decision 51), whether or not it is in `( )`; parentheses only group. See section 13.
 8. **`( )` is a group.** It works out what is inside straight away and gives the last value: `2 + (3 * 4)` is 14. Only `[ ]` makes a cell that keeps fields.
 9. **Strictly left to right, like Smalltalk.** Every chain is worked out from left to right, one send at a time, with no precedence and no other order. Word sends do not bind tighter than operators (unlike Smalltalk): `a x + r x` is `((a x) + r) x`.
 10. **No top level.** A file is a cell. Its names are that cell's fields, like any other cell's.
-11. **The event loop is built in.** It is core, there even when a program doesn't use it, so other features can build on it: errors and spork among them. A program's state moves from event to event through the loop, the way `update` gives back a new game each frame.
+11. **The event loop is built in.** It is core, there even when a program doesn't use it, so other features can build on it: errors and spork among them. A program's state moves from event to event through the loop, the way `update` gives back a new game each frame. **Status:** partly built. The loop is in the game layer, `live3.js`; a program that isn't a game runs straight through. See section 13.
 12. **Cells are immutable.** No `:=`, and no changing a part or field in place. New values come from building new cells (`with`, `..`, `collect`), and state moves through the event loop.
 13. **No rebinding, for now.** A name is bound once in a cell. A second `p :` in the same cell is an error. (Parked idea: shadowing as versioned fields, with rewind as reading older versions of the file cell.)
 14. **No currying.** A cell that needs several values takes one cell holding them: `circle [x, y, 10, "#fff"]`. Each send gives exactly one value.
@@ -515,14 +497,14 @@ These are marked in `sprout2.js` with "Sprout Live fix N" or "Sprout Live additi
 24. **Names are filled in when a cell is made.** A cell doesn't keep a link to where it was made: each outside name in it is replaced by that name's value. With `make : [x | [x + 1]]`, `make 1` gives `[1 + 1]` and `make 2` gives `[2 + 1]`, so they are not equal (decision 23). A cell's own input names are not filled in.
 25. **Bound before use, Pascal-style.** A name must be bound above where it is used. The one exception is a cell's own name inside its body, so `fib` can call `fib`. No forward declarations and no mutual recursion.
 26. **Booleans are booleans.** Only `true` and `false` pick a branch. `lives ["playing", "game over"]` with `lives` at 3 is not a choice; it is an ordinary send of a cell to 3. Write `(lives > 0) [...]`.
-27. **Unhandled sends go to method-missing.** Every value has a prototype (numbers, strings, booleans and cells each have one). A send that finds no field and no body goes to the prototype's method-missing, which decides what happens. Prototypes can be extended, so a number could be taught to handle a cell.
+27. **Unhandled sends go to method-missing.** Every value has a prototype (numbers, strings, booleans and cells each have one). A send that finds no field and no body goes to the prototype's method-missing, which decides what happens. Prototypes can be extended, so a number could be taught to handle a cell. **Status:** partly built. Unhandled sends log and give false (decision 28), but a program can't extend the built-in prototypes; libraries extend them in JavaScript (decision 99).
 28. **Built-in method-missing logs and gives `false`.** An unhandled send logs an error naming the value and the message, then gives `false`, so the program carries on.
 29. **`times` stays, for doing things.** `5 times [circle [(_ * 40), 100, 10, "#fff"]]` runs its body five times, with `_` counting 1 to 5. It changes nothing; it is for effects such as drawing, sound and printing.
-30. **Control structures are written in Sprout.** `times`, `each`, `collect`, `fold`, `while` and the like are library cells built from recursion and choices, not core syntax. Whether the library ships `while` is left open; anyone can write one.
+30. **Control structures are written in Sprout.** `times`, `each`, `collect`, `fold`, `while` and the like are library cells built from recursion and choices, not core syntax. Whether the library ships `while` is left open; anyone can write one. **Status:** superseded by decision 94. The collection words are methods written in JavaScript, and `while` is not shipped.
 31. **`with` merges two cells into a new one (parts rule superseded by 45).** `ball with [y : 60]` copies `ball` with `y` changed; fields on the right win, numbered parts merge by position, and `..` adds parts on the end. The same word composes behaviour: `button with clickable with draggable`.
-32. **Effects come only from the host (for now).** The host registers its effect cells (`beep`, `shake`, `circle`, `print` and so on). A cell that sends to one, directly or through other cells, is effectful; every other cell is pure. The compiler works this out, with no marking syntax, and uses it for spork routing and `memoize`.
+32. **Effects come only from the host (for now).** The host registers its effect cells (`beep`, `shake`, `circle`, `print` and so on). A cell that sends to one, directly or through other cells, is effectful; every other cell is pure. The compiler works this out, with no marking syntax, and uses it for spork routing and `memoize`. **Status:** partly built. Host words carry an effect mark, used by lints and the speed library; there is no whole-program analysis and no `memoize`.
 33. **Effects are queued.** `beep [880, 0.06]` inside `update` adds to that frame's queue; the loop carries out the queue after `update` returns. On rewind or replay the loop drops queued effects. Spork and errors use the same queue: forking work is an effect, and a result or failure comes back as an event.
-34. **Events are the core; frames are a library cell.** The loop hands `update` one event at a time (`tick`, `down`, `move`, `up`, keys, spork results, errors). The library cell `frame`, written in Sprout, gathers the events between ticks into one input cell and calls a frame-style `update` once per tick, so games can still read `g input touching`.
+34. **Events are the core; frames are a library cell.** The loop hands `update` one event at a time (`tick`, `down`, `move`, `up`, keys, spork results, errors). The library cell `frame`, written in Sprout, gathers the events between ticks into one input cell and calls a frame-style `update` once per tick, so games can still read `g input touching`. **Status:** partly built. The events are `tick`, `down`, `move` and `up`; keys arrive in each tick's `held` record, and there are no spork-result or error events.
 35. **`match` is a library cell.** `match [value, [key, result, key, result, ..., any, fallback]]` compares the value with each key using `=` and gives the first matching result; only that result is worked out, because the cases cell is lazy. Written in Sprout:
     ```
     match : [v cases |
@@ -542,15 +524,15 @@ These are marked in `sprout2.js` with "Sprout Live fix N" or "Sprout Live additi
     ```
 38. **A field runs on read only if its cell takes no input.** `rect area` runs `area : [left w * (left h)]` and gives the number. A cell that takes an input (named, `_` or `right`) is handed back waiting: `game update` is the cell, ready to pass around, and `game update e` runs it.
 39. **Methods come in through `with`.** `p : vector with [x : 1, y : 2]` gives `p` the `+` from `vector`. Since cells never change, copying and linking look the same to a program, so the runtime is free to share instead of copy.
-40. **Built-ins are extended by shadowing in scope.** A file binds `number : number with [...]`; inside that file and the cells it contains, numbers use the extended prototype, and everywhere else is untouched. The `number` on the right is the outer one, so this is not a rebinding (decision 13).
+40. **Built-ins are extended by shadowing in scope.** A file binds `number : number with [...]`; inside that file and the cells it contains, numbers use the extended prototype, and everywhere else is untouched. The `number` on the right is the outer one, so this is not a rebinding (decision 13). **Status:** not built. There is no `number` name to extend.
 41. **`..` joins, as in Lua.** `"n=" .. 4` is `"n=4"`. It replaces `++`. Templates stay for building text with values in it.
 42. **`..` joins cells too.** `[1, 2] .. [3]` is `[1, 2, 3]`: the parts of the right cell go after the parts of the left.
 43. **No `append`.** `drops .. [d]` adds `d` on the end.
 44. **`..` merges fields like `with` (superseded by 45).** `[x : 1] .. [y : 2]` is `[x : 1, y : 2]`, and the right wins on a clash. The two differ only on parts: `..` puts the right cell's parts after the left's, while `with` lays them over the left's by position.
 45. **`with` and `..` are one operation with two names.** Fields merge with the right side winning, and the right cell's parts go after the left's (no overlay by position). Use whichever reads better: `"a" .. "b"`, `drops .. [d]`, `ball with [y : 60]`, `button with clickable`.
 46. **`else` gives a fallback.** `p name else "anon"` gives `p name` unless it is `false`, and then `"anon"`. The right side is only worked out when needed. `and`, `or` and `not` stay booleans-only.
-47. **Spork: pure work returns, effectful work reports back.** `xs spork [f]` over a pure cell is a parallel `collect`: it gives the results straight away, and the compiler picks cores or GPU. Spork over an effectful cell is queued as an effect (decision 33); each result or failure comes back to `update` as an event, keyed by its position.
-48. **Effect failures come back as error events, and the program keeps going.** A failed effect (a fetch, a spork task) is logged and arrives at `update` as an error event naming what failed. `update` may react or ignore it; nothing stops. The aim throughout is to keep running past errors.
+47. **Spork: pure work returns, effectful work reports back.** `xs spork [f]` over a pure cell is a parallel `collect`: it gives the results straight away, and the compiler picks cores or GPU. Spork over an effectful cell is queued as an effect (decision 33); each result or failure comes back to `update` as an event, keyed by its position. **Status:** the pure half is built (decisions 91, 93); spork over an effectful cell is not.
+48. **Effect failures come back as error events, and the program keeps going.** A failed effect (a fetch, a spork task) is logged and arrives at `update` as an error event naming what failed. `update` may react or ignore it; nothing stops. The aim throughout is to keep running past errors. **Status:** not built. A host word that fails logs a note and gives false.
 49. **Hot-swap keeps today's rule.** New code builds a fresh file cell, then the live state is laid over it field by field: a field keeps its live value unless its starting value in the code changed (compared with `=`, which never runs anything), and cells that are code always take the new version.
 50. **`every` and `wave` are pure library cells.** `every [0.3, g clock, g dt]` is `true` on frames where a 0.3-second beat lands; `wave [3, g clock]` swings between -1 and 1. Neither keeps hidden state, so rewind and hot-swap need nothing special. `shake` and `beep` are effects (decision 33).
 
@@ -575,10 +557,10 @@ These are marked in `sprout2.js` with "Sprout Live fix N" or "Sprout Live additi
     ]
     ```
 62. **A boolean given a cell runs the whole cell; `else` is the other branch.** `true c` runs `c` and gives its value; `false c` gives `false`. `else` (decision 46) then supplies the other branch, and if given a cell it runs it: `x > 0 ["yes"] else ["no"]`, or `else "no"` with a plain value. An indented block under a test is one branch of any length. This replaces the two-part `[then, else]` choice, so there is one rule for booleans. Catch: if the then-branch itself gives `false`, the `else` runs too. Both are library cells.
-63. **A file sees its directory.** Every other file in the same directory is a name in scope: with `physics.sp` beside it, a file writes `physics gravity`. The directory is the next scope out after the file cell, so normal lookup (decision 2) reaches it; there is no import.
-64. **A folder is a cell.** Its files and subfolders are its fields: `ui button` reaches `ui/button.sp`, and `ui forms date` reaches `ui/forms/date.sp`.
-65. **Lookup stops at the file's own directory.** Names are not searched for in parent folders. Past the directory come only the built-ins the host provides.
-66. **Code outside the folder is copied in.** To use `physics` from a parent folder, copy the file into this folder. Every folder is self-contained, with nothing reached from outside it.
+63. **A file sees its directory.** Every other file in the same directory is a name in scope: with `physics.sp` beside it, a file writes `physics gravity`. The directory is the next scope out after the file cell, so normal lookup (decision 2) reaches it; there is no import. **Status:** not built.
+64. **A folder is a cell.** Its files and subfolders are its fields: `ui button` reaches `ui/button.sp`, and `ui forms date` reaches `ui/forms/date.sp`. **Status:** not built.
+65. **Lookup stops at the file's own directory.** Names are not searched for in parent folders. Past the directory come only the built-ins the host provides. **Status:** not built.
+66. **Code outside the folder is copied in.** To use `physics` from a parent folder, copy the file into this folder. Every folder is self-contained, with nothing reached from outside it. **Status:** not built.
 67. **`!` can attach to the word before it, and the style guide prefers that.** `hello!` is `hello !`, and `game reset!` is `game reset !`. The tokenizer splits a trailing `!` off as its own word, so names cannot end in `!`.
 68. **One argument only, confirmed.** Cells do not use their arity to gather several values from a chain. Several values always travel as one argument cell: `circle [d x, d y, 6, "#2f7fe0"]`. (Explored and rejected: with no dot, every field-read argument would need parentheses, defaults blur where arguments end, and too few values would leave a waiting cell.)
 69. **`!` fills every input with its default.** Sent `!`, a cell runs with each input set to its default: `add : [x : 1, y : 2 | x + y]` gives 3 from `add !`. An input with no default, `_` included, is `false` (decision 20).
@@ -703,7 +685,7 @@ These are marked in `sprout2.js` with "Sprout Live fix N" or "Sprout Live additi
 
 What Sprout already does. A block `[...]` is a cell: compiled code together with the names it can see, not source text, so it is already a packaged computation. `!` is the value that means "no input" (decision 58), and a cell sent it runs with its inputs at their defaults (decision 69). So `[1 + 2]!` is 3, and `[[5 * 5]]!` is `[25]`: the block answers another block, and that one is not run. One-level evaluation, exactly as the notes describe it, is how `!` has always worked. Parentheses compute in place: `(1 + 2)` is 3 wherever it stands. Forwarding a block (storing it, passing it to a cell) never runs it.
 
-Built from the notes. `each` gives the list of its results, so collecting is implied (`[1, 2, 3] each [n | n * 10]` is [10, 20, 30]); `collect` stays as the older name for the same thing. `keep` retains the items a cell matches, and `drop` given a cell discards them (`[1, 2, 3, 4] drop [n | n even]` is [1, 3]); `drop` given a number still drops that many from the front. Where an `each` stands as a statement whose answer nobody uses (a drawing loop), the compiler need not build the list, so describing the operation costs nothing. (Being built in the core-words batch, decision 149; this entry is updated when it lands.)
+Built from the notes. `each` gives the list of its results, so collecting is implied (`[1, 2, 3] each [n | n * 10]` is [10, 20, 30]); `collect` stays as the older name for the same thing. `keep` retains the items a cell matches, and `drop` given a cell discards them (`[1, 2, 3, 4] drop [n | n even]` is [1, 3]); `drop` given a number still drops that many from the front. Where an `each` stands as a statement whose answer nobody uses (a drawing loop), the compiler need not build the list, so describing the operation costs nothing. (Being built in the core-words batch, decision 149; this entry is updated when it lands.) **Status (1 December 2026):** `each` giving its list, and an unused `each` building none, are built; `drop` given a cell is not, since `drop` takes a number only. The proposals below are not built.
 
 Proposed, for the owner to settle (grammar, so not built):
 - `~(expr)` makes a memoized thunk: the expression is worked out at most once, the first time the value is consumed (sent a message, compared, drawn, printed), and forwarding it never forces it. Forcing gives the value one level deep, like `!`: if the value is a block, that block is not run. `!` sent to a thunk forces it. An error inside a thunk is reported where it is forced, naming where it was made.
@@ -723,3 +705,491 @@ Proposed, for the owner to settle (grammar, so not built):
 - Errors say where and what to write instead: an indent names the indents it could line up with; what can't go before `:` or `|` says why; a `]` inside `( )` names the open bracket; a name bound twice gives the first line. A word another language uses (`if`, `return`, `null`, `p.x`, `1/3`, `.5`, `max`, `toUpperCase`) gets the Sprout way. An operator a value lacks is one message, not two; a `false` that doesn't know something says where false usually comes from; text in a message is in quotes. `S.errorText` puts running out of stack in Sprout's words. An operator ending a line is a lint.
 - Text compares only with text (`"a" < 3` is a miss, not a quiet false), and has `<=` and `>=`. Numbers have `asin`, `acos`, `log10`, `log2` and `trunc`. `csv` reads and writes quoted values. Library words given the wrong kind of value finish instead of going round for ever.
 - The game layer: a start that isn't a record is said once and kept by a hot-swap; rewinding or replaying past the saved frames, and a `draw` that isn't a cell, say so.
+
+---
+
+# Part 3: History
+
+## History: Sprout 2.0 and Sprout Live (superseded)
+
+**Superseded.** This part describes the old language, Sprout 2.0 as Sprout Live ran it, not Sprout 3: its dotted fields, `{ }` records, `:=`, `none`, top level and game words are gone. For the language as it is, read Part 1, sections 1 to 13, at the top of this file.
+
+This spec describes Sprout 2.0 as compiled and run by Sprout Live, at taskiap.com/sproutlive/.
+
+- **The language:** `sprout2.js` compiles Sprout to JavaScript and holds its runtime.
+- **The game layer:** `live.js` runs a Sprout program as a game and swaps in new code while it runs.
+- **The page:** `index.html` is the editor, the game words and the rewind bar.
+
+Sprout Live started from the compiler in `2026experiments/pm-tools/sprout2-ide.html` and adds to it. Anything marked **(Live)** in this spec exists only in Sprout Live. The 11 example programs in the original IDE give the same output in both.
+
+The original Sprout Live file held everything in one place (only the spec is kept here):
+- the spec (sections 1–15)
+- the Sprout programs (Appendix A)
+- `sprout2.js` (Appendix B)
+- `live.js` (Appendix C)
+
+The example programs in Appendix A are:
+- `tour.sp`: the language, one feature per line.
+- `sprout.sp`: the finished demo game.
+- `bounce.sp` and `blank.sp`: the two starter games.
+
+---
+
+### 1. The idea in one paragraph (Sprout 2.0)
+
+A Sprout program is a list of statements. A statement either names a value (`x : 10`), changes one (`x := 11`), or is an expression that does something (`x print`).
+
+Expressions are read **left to right with no operator precedence**:
+- A name followed by values calls it (`circle 10 20 5 "#fff"`).
+- A value followed by a word sends that word to it (`xs length`).
+- A true or false value followed by a pair of blocks picks one (`x > 0 ["yes", "no"]`).
+
+Square brackets make blocks, which are both functions and the bodies of loops and choices.
+
+---
+
+### 2. Text (Sprout 2.0)
+
+#### 2.1 Separators
+- Spaces and tabs separate terms.
+- A **new line** ends a statement, and so does a **comma**.
+- Inside `[ ]`, the choice between the two matters: see 6.2. **(Live)**
+
+#### 2.2 Comments
+- `-- note` runs to the end of the line. It is the only kind of comment.
+- `'` is an ordinary character, so `don't` is one word.
+
+#### 2.3 Numbers
+- A number matches `-?digits(.digits)?`, for example `3`, `0.25`, `-5`.
+- A `-` written directly against digits belongs to the number.
+  - `x -1` means "x given -1".
+  - Write `x - 1` to subtract.
+
+#### 2.4 Strings
+- Strings go in double quotes: `"hello"`.
+- Escapes: `\n` new line, `\t` tab, `\\` backslash, `\"` quote. Any other `\c` gives `c`.
+- **Templates (Live):** `"{score} drops"` puts a value into the string.
+  - Any one expression can go inside the braces: `"x is {x * 2}"`, `"at {p.x}, {p.y}"`.
+  - Write `\{` for a plain brace.
+  - A template compiles to `"" ++ (score str) ++ " drops"`.
+
+#### 2.5 Words
+A word is any run of characters except spaces, new lines and `[ ] ( ) { } " , | :`. So:
+
+- Names can hold hyphens and symbols: `touch-x`, `max-val`, `ready?`.
+- Operators are words too: `+ - * / % < > <= >= != = ++ and or`.
+- **Operators need spaces round them.** `x+1` is one word, a name that doesn't exist.
+- **Dotted words (Live):** `p.x` reads field `x` of `p`. `a.b.c` reads through every level.
+
+#### 2.6 Punctuation
+| | |
+|---|---|
+| `[ ]` | a block or a list |
+| `( )` | a group |
+| `{ }` | a record **(Live)** |
+| `,` | separates items |
+| `\|` | ends a block's input names |
+| `:` | names a value |
+| `:=` | changes a value |
+
+---
+
+### 3. Values (Sprout 2.0)
+
+| Kind | Written | Notes |
+|---|---|---|
+| number | `3`, `0.5`, `-2` | 64-bit floating point |
+| string | `"hi"` | |
+| true / false | `true`, `false` | The only values a choice accepts. Numbers are not true or false. |
+| none | `none` | What you get from a missing item, a choice with no branch taken, or a loop. |
+| record | `{x : 1, y : 2}` | **(Live)** The same thing as a map with string keys. |
+| map | `map` | An empty map; fill it with `m "key" := value`. |
+| cell | `[1, 2, 3]`, `[_ * 2]` | The only kind of block or list. Parts count from 1. See 6.2. |
+
+---
+
+### 4. Statements (Sprout 2.0)
+
+```
+name : expr          -- makes a field
+name := expr         -- changes a field
+target key := expr   -- stores into a list, record or map
+```
+
+Some examples of storing:
+- `xs @ 2 := 9` changes the second part of a cell.
+- `m "a" := 1` stores into a map.
+- `p.x := 5` changes a record field, and `a.b.c := 7` changes a nested one.
+
+At the top of a program, `:` makes a field the whole program can see. Inside a block, `:` makes a name local to that block.
+
+**Rule of thumb:** use `:` only for new names and `:=` to change any name that already exists. Reusing an outer name with `:` inside a block behaves differently in different kinds of block.
+
+---
+
+### 5. Expressions (Sprout 2.0)
+
+#### 5.1 Terms
+A term is one of these:
+- a number
+- a string
+- a word
+- a dotted word
+- `( ... )`
+- `[ ... ]`
+- `{ ... }`
+
+A statement is a chain of terms, read left to right.
+
+#### 5.2 Operators: left to right, no precedence
+```
+2 + 3 * 4        -- 20
+2 + (3 * 4)      -- 14
+H - 40 - height  -- (H - 40) - height
+```
+
+| Operator | Meaning |
+|---|---|
+| `+ - * / %` | Arithmetic. `%` is the remainder. |
+| `< > <= >= !=` | Comparisons; each gives `true` or `false`. |
+| `=` | Equal. Numbers and strings compare by value. Lists and records are equal only if they are the same one. |
+| `++` | Joins: `"n=" ++ 4` is `"n=4"`. |
+| `a and b` **(Live)** | true if both are true. `b` is only worked out when `a` is true. |
+| `a or b` **(Live)** | true if either is true. `b` is only worked out when `a` is false. |
+
+Comparisons also run left to right, so put brackets round each side: `(a > 1) and (b < 2)`.
+
+#### 5.3 Postfix words
+These apply to **everything to their left**:
+
+```
+x str            -- text form of any value: 3, [1, 2], {x : 1}
+xs length        -- items in a list, or characters in a string
+xs first         -- the first item
+xs second        -- the second item
+xs last          -- the last item
+n sqrt           -- also floor, round, ceil, abs, sin, cos, tan, log
+b not            -- (Live) flips true and false
+x print          -- shows x and gives x back
+```
+
+So `sum / n floor` is `(sum / n) floor`.
+
+#### 5.4 Calls and lookups
+`f a b c` gives the values after `f` to `f`, until an operator or a postfix word ends the chain.
+
+What happens depends on what `f` is:
+
+| `f` is | `f x` does |
+|---|---|
+| a cell | Runs it with `x` as its input, even when `x` is a number. Extra values go to whatever it returns. With too few values, you get a cell that waits for the rest (`add-ten : add 10`). **(Live fix)** |
+| a record or map | Gives the value at key `x`, or `none`. |
+| `true` / `false` with a block | Picks a branch (see 7). |
+| anything else | Gives `none`. |
+
+To run a block that takes no input, give it any value: `reset none`.
+
+Each argument is a single term, so put calculations in brackets:
+```
+circle (x + 9) top 9 "#5cc85c"
+```
+
+A call ends at an operator, so its result can be used directly:
+```
+dist d.x d.y x top < 24     -- (dist d.x d.y x top) < 24
+```
+
+#### 5.5 Groups
+`( ... )` groups an expression. A group holding several lines runs them in order and gives the last one's value. That is how a branch does several things:
+
+```
+hit [(
+  score := score + 1
+  beep 880 0.06
+)]
+```
+
+#### 5.6 Special names
+| Name | Value |
+|---|---|
+| `true`, `false`, `none` | constants |
+| `pi` | π |
+| `random` | a fresh number from 0 up to 1 |
+| `time` | milliseconds since 1970 |
+| `map` | a fresh empty map |
+| `range n` | the list `[1, 2, …, n]` |
+| `list n` | a list of n zeros |
+
+---
+
+### 6. Blocks (Sprout 2.0)
+
+#### 6.1 Inputs
+| Written | Inputs |
+|---|---|
+| `[ ... ]` with no `_` | none |
+| `[ ... _ ... ]` | one: `_` |
+| `[a, b \| ... ]` or `[a b \| ... ]` | named inputs |
+| `[\| ... ]` | always none, even if every line is a call |
+
+A block's value is the value of its last statement. Blocks capture the names around them (closures):
+
+```
+adder : [n | [_ + n]]
+add5 : adder 5
+add5 10 print          -- 15
+```
+
+#### 6.2 Cells only (Live)
+There is one kind of `[ ... ]`: a cell. Its parts are its steps, separated by commas or new lines.
+
+- **Lazy.** A cell's parts are worked out each time it runs or a part is read, never when it is made. So `[random, 5] @ 1` gives a fresh number on every read. Use `( )` to work something out now.
+- **Run, a cell gives its last part.** `[5]` gives 5, and `[3, 1, 4]` gives 4.
+- **A value sent to a cell is its input.** `double 1` runs `double` with 1, and `xs 2` runs `xs`. Numbers are never indexes.
+- **`@` reads a part.** `xs @ 2` is the second part, and `xs @ 2 := 9` changes it. `@` works on every cell, and on strings (`"abc" @ 2` is `"b"`).
+- Only a cell made of values, like `[1, 2]` or the result of `append`, `collect` or `keep`, can have a part changed.
+- Reading a part that uses `_` works it out with no input, so `double @ 1` is an error.
+- Because parts are lazy, a record written inside a cell, as in `[{x : 1}]`, is a fresh record on every read. Changes to it are lost. Build such lists with `append`.
+
+#### 6.3 Recursion
+A block can call itself by its field name:
+- When the self-call is the last thing it does, the compiler turns it into a loop, so it doesn't use up the stack.
+- Other calls in last position are run one after another rather than nested.
+
+`memoize` after a block remembers each answer (`pure` means the same):
+```
+fib : [n | n <= 1 [n, (fib (n - 1)) + (fib (n - 2))]] memoize
+```
+
+---
+
+### 7. Choices (Sprout 2.0)
+
+```
+test [then, else]      -- only the chosen branch runs
+test [then]            -- runs then when test is true; otherwise gives none
+```
+
+- `test` must be `true` or `false`. Any other value picks neither branch, and you get `none`.
+- To do several things in a branch, wrap them in `( )` (see 5.5).
+
+Choices nest:
+```
+n = 0 ["zero", n > 0 ["positive", "negative"]]
+```
+
+Choices combine with `and`, `or` and `not`:
+```
+near and (b.y > top) [( height := height - 30, shake 12 )]
+restart (over and tapped)
+```
+
+---
+
+### 8. Loops (Sprout 2.0)
+
+```
+5 times [ ... ]                    -- _ counts 1 to 5
+5 times [i | ... ]                 -- or name it
+xs each [ ... ]                    -- _ is each item
+xs each [d | ... ]                 -- or name it
+xs collect [_ * 2]                 -- a new list of the results
+xs fold 0 [total, x | total + x]   -- carries a value through the list
+while [k < 100] [k := k * 2]       -- the test is a block too
+```
+
+- `times`, `each` and `while` give `none`.
+- Inside a loop body, `:=` changes fields outside it, and `xs @ 2 := v` or `d.x := v` store into what they name.
+- **Runaway loops (Live):** Sprout Live stops a loop that runs more than 2,000,000 times, or longer than 60 ms in one frame. You get the error "A loop kept going too long".
+
+---
+
+### 9. Lists, records and maps (Sprout 2.0)
+
+#### Lists
+| Write | To |
+|---|---|
+| `xs @ 1` | read the first part |
+| `xs @ 2 := 9` | change a part |
+| `xs append v` | make a **new** cell with `v` added (the old one is unchanged) |
+| `xs length`, `first`, `second`, `last` | read size and ends |
+| `xs collect [...]`, `xs fold s [a, b \| ...]` | transform |
+| `keep xs [test]` | keep only the items that pass (a game word, see 11) |
+
+Storing past the end leaves `none` parts. Use `append` to grow a cell.
+
+#### Records (Live)
+- Make one with `{x : 1, y : 2}`. The field values are any expressions: `{x : rand 20 (W - 20), y : -10}`.
+- Read with `p.x`, and inside a loop with `_.x`.
+- Change with `p.x := 5`.
+- Records nest: `a.b.c` reads and `a.b.c := 1` writes.
+- `p "x"` is the same as `p.x`, because a record is a map.
+
+#### Maps
+- `m : map` makes an empty map.
+- `m "k" := v` stores, and `m "k"` reads (`none` if missing).
+
+---
+
+### 10. Grammar (Sprout 2.0)
+
+```
+program  = { statement sep } ;
+sep      = newline | "," ;
+statement= chain [ ( ":" | ":=" ) chain ] ;
+chain    = term { term } ;
+term     = number | string | word | dotted
+         | "(" { statement sep } ")"
+         | "[" [ names "|" ] { statement sep } "]"
+         | "{" { word ":" chain sep } "}" ;
+names    = { word [ "," ] } ;
+dotted   = word "." word { "." word } ;
+```
+
+The parser builds each chain as nested sends: `a b c` is `((a b) c)`. The code generator then works out what each send means: a call, an operator, a postfix word, a lookup, a choice or a loop. There is no fixed meaning at parse time.
+
+---
+
+### 11. The game layer (Sprout Live)
+
+#### 11.1 Shape of a game
+```
+-- fields: the game's state
+x : W / 2
+score : 0
+
+update : [dt |
+  -- runs every frame; dt is seconds since the last one (at most 0.05)
+]
+
+draw : [
+  -- paints the screen every frame, after update
+]
+```
+
+Either block can be left out. The screen is 360 × 480. `x` goes right, `y` goes down, and `0 0` is the top-left corner.
+
+#### 11.2 Inputs
+| Word | Value |
+|---|---|
+| `touch-x`, `touch-y` | the finger or mouse position, in game units |
+| `touching` | `true` while pressed |
+| `tapped` | `true` on the frame of a tap, or when Space or Enter is pressed |
+| `key "left"` | `true` while that key is held. Names: `"left"`, `"right"`, `"up"`, `"down"`, `"space"`, `"enter"`, or a letter. |
+| `clock` | seconds since the game started |
+
+#### 11.3 Drawing
+Colours are any CSS colour string: `"#ffe066"`, `"rgba(0,0,0,0.5)"`, `"tomato"`.
+
+| Word | Draws |
+|---|---|
+| `clear colour` | fills the screen |
+| `rect x y w h colour` | a box, from its top-left corner |
+| `circle x y r colour` | a circle around x, y |
+| `line x1 y1 x2 y2 colour` | a line, 3 px wide with round ends |
+| `text words x y size colour` | bold text centred on x, y; `size` in px |
+
+#### 11.4 Helpers
+| Word | Does |
+|---|---|
+| `rand a b` | a random number from a up to b |
+| `dist x1 y1 x2 y2` | distance between two points |
+| `clamp v lo hi` | keeps v between lo and hi |
+| `keep xs [test]` | a new list of the items whose test is `true` |
+| `toward a b amt` **(Live)** | `a + (b - a) * amt`. Used every frame, it follows smoothly. |
+| `mix c1 c2 t` **(Live)** | a colour t of the way from c1 to c2. Takes `#rgb`, `#rrggbb` or `rgb(…)`. |
+| `wave secs` **(Live)** | swings smoothly between -1 and 1, one full swing every `secs` seconds, on the game clock (a sine wave that starts at 0) |
+| `every secs [ ... ]` **(Live)** | runs the block on a beat; at most 4 times in one frame |
+| `shake amount` **(Live)** | shakes the screen; it settles within about a second |
+| `beep pitch secs` | a short square-wave note. 440 is A. At most 6 per frame. |
+| `restart yes` | starts the game over when `yes` is `true` |
+| `x print` | shows x over the top of the game for 4 seconds |
+
+---
+
+### 12. Live coding rules (Sprout Live)
+
+**When new code runs.**
+- In the Code tab, the program is recompiled 300 ms after you stop typing.
+- In Tweak, it's recompiled on every step of a number drag or colour pick.
+- The Watch demo only recompiles when the brackets balance.
+
+**What is kept when new code swaps in.** Each top-level field is checked:
+- **It keeps its current value** if its starting value is the same as before. Starting values are compared by value for numbers, strings, true/false/none, lists and records.
+  - So editing `update` keeps the score and every falling drop.
+  - `x : W / 2` keeps its value too, because it still starts at 180.
+- **It takes the new value** if you change its starting value. Change `height : 40` to `height : 90` and the sprout jumps to 90.
+- **Blocks always take the new code.**
+- **`every` beats** are tied to their block's code. Editing one block restarts only its beat.
+- **`clock`** carries on.
+
+**Errors never stop the game.**
+- **A typo:** the last working version keeps running. The red bar names the line, and tapping it jumps there.
+- **An error while running** (an unknown word, a runaway loop): the game swaps back to the last working version and names the line.
+- Sprout-style messages replace JavaScript ones. For example, `"boop" isn't a word Sprout knows yet`.
+
+**Rewind.**
+- The last 600 frames (10 seconds) are saved, as a full copy of the game state each frame.
+- Press ⏸ to pause, then drag the rewind bar to any saved moment.
+- Code changed while paused takes effect from that moment. ▶ plays on from there with the new code, and the frames after it are dropped.
+
+**Live values.**
+- In Code and Tweak, each top-level field shows its current value in grey.
+- Numbers and list sizes also show a small graph of the last ~5 seconds.
+- A value is hidden when it matches what's written.
+
+**Sharing.** The Share button makes a link ending in `#sp=` plus the source in URL-safe base64. Opening the link loads the code.
+
+**Restart.** ↺ builds the program again from fresh starting values, and clears the rewind history.
+
+---
+
+### 13. How it compiles (Sprout 2.0)
+
+- Each top-level statement becomes one line of JavaScript.
+  - Names become `v_<name>`, with symbols spelled as hex: `touch-x` becomes `v_touch_2dx`.
+  - `_` becomes `IT`.
+- A cell is a JavaScript function. A cell of values carries its parts as an array of thunks with an unused slot 0; a code cell builds its parts only when `@` asks for them.
+- `true` and `false` are two runtime objects, and `none` is a symbol.
+- Records and maps are JavaScript `Map`s.
+- Game words are passed in as functions. The runtime's `AR(fn, n)` records how many inputs a function takes.
+
+Sprout Live adds three things on top of the compiled code:
+- It wraps each top-level `let` in `__keep(...)`, which carries old values across a swap.
+- It wraps each `while(` in a loop guard.
+- It adds `get`, `set`, `save` and `load` so the page can read, copy and rewind the state.
+
+---
+
+### 14. Known limits (Sprout 2.0)
+
+- **Reserved words.** `and`, `or` and `not` are now reserved. A program can still define its own and call them before their inputs (`and true false`), as the original "Closures & HOF" example does.
+- **Equality.** `=` on two lists or records only says whether they are the same one, not whether they have equal contents.
+- **One-item cells.** `[x]` is a cell whose one part is `x`; it gives `x` when run and `x` from `@ 1`. Only `[] append x` can have its part changed.
+- **`m "k" := v` on a cell** is an error; it only works on maps and records.
+- **Zero-input blocks** are called by giving them any value, for example `reset none`.
+- **`print` shows full precision**, for example `0.30000000000000004`. Use `round` or `floor` before printing.
+- **Tweak** can't drag numbers inside `{ }` in a template.
+
+---
+
+### 15. Changes Sprout Live made to the Sprout 2.0 compiler
+
+These are marked in `sprout2.js` with "Sprout Live fix N" or "Sprout Live addition X".
+
+#### Fixes
+1. `:=` inside a choice branch now runs; it used to be dropped.
+2. `[| ... ]` is always a block.
+3. In `each` and `collect` bodies, `:=` changes the outer field and `xs @ 2 := v` stores into the cell.
+4. `each` and `collect` finish a last call that was left pending.
+5. A named loop item (`xs each [d | ...]`) is set in every kind of loop.
+6. `a.b.c` reads every level.
+7. A block given fewer values than it takes waits for the rest.
+
+#### Additions
+- **A.** A new line is a new step and a comma is a new item.
+- **B.** Records `{x : 1}`.
+- **C.** Dotted fields `d.x`.
+- **D.** String templates `"{x}"`.
+- **E.** `and`, `or`, `not`.
+- **F.** Cells only: no separate lists. Cells are lazy, a value sent to a cell is its input, `@` reads and changes parts, and `_` is the only input name.
