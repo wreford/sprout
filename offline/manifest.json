@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T22:15:30.593Z",
+ "built": "2026-12-01T22:39:44.161Z",
  "bundleHash": "38c5528a5689db25",
  "bundleInputs": [
   "engine/store.js",
@@ -49,7 +49,7 @@
   "workspace/planroom.js",
   "workspace/schedule-store.js"
  ],
- "packHash": "892866a13f07079a",
+ "packHash": "fa329387e42c6109",
  "packs": {
   "root": [
    "journal-search.json"
@@ -62,91 +62,55 @@
   },
   {
    "path": "all-10.html",
-   "size": 40815
+   "size": 45341
   },
   {
    "path": "all-11.html",
-   "size": 45116
+   "size": 25150
   },
   {
    "path": "all-2.html",
-   "size": 49921
+   "size": 47813
   },
   {
    "path": "all-3.html",
-   "size": 49004
+   "size": 52535
   },
   {
    "path": "all-4.html",
-   "size": 53038
+   "size": 47475
   },
   {
    "path": "all-5.html",
-   "size": 45275
+   "size": 50220
   },
   {
    "path": "all-6.html",
-   "size": 47533
+   "size": 46633
   },
   {
    "path": "all-7.html",
-   "size": 46226
+   "size": 44429
   },
   {
    "path": "all-8.html",
-   "size": 45089
+   "size": 46875
   },
   {
    "path": "all-9.html",
-   "size": 51840
+   "size": 48433
   },
   {
    "path": "all.html",
-   "size": 37580
+   "size": 49762
   },
   {
-   "path": "category/field-notes-10.html",
-   "size": 36760
-  },
-  {
-   "path": "category/field-notes-11.html",
-   "size": 41044
-  },
-  {
-   "path": "category/field-notes-2.html",
-   "size": 45866
-  },
-  {
-   "path": "category/field-notes-3.html",
-   "size": 44949
-  },
-  {
-   "path": "category/field-notes-4.html",
-   "size": 48983
-  },
-  {
-   "path": "category/field-notes-5.html",
-   "size": 41220
-  },
-  {
-   "path": "category/field-notes-6.html",
-   "size": 43478
-  },
-  {
-   "path": "category/field-notes-7.html",
-   "size": 42171
-  },
-  {
-   "path": "category/field-notes-8.html",
-   "size": 41034
-  },
-  {
-   "path": "category/field-notes-9.html",
-   "size": 47785
+   "path": "category/building-taskiap.html",
+   "size": 26366
   },
   {
    "path": "category/field-notes.html",
-   "size": 33508
+   "size": 365
   },
   {
    "path": "download.html",
@@ -154,7 +118,7 @@
   },
   {
    "path": "feed.xml",
-   "size": 54914
+   "size": 54938
   },
   {
    "path": "icons/home-180.png",
@@ -178,7 +142,7 @@
   },
   {
    "path": "index.html",
-   "size": 11600
+   "size": 11609
   },
   {
    "path": "journal-search.js",
@@ -186,7 +150,7 @@
   },
   {
    "path": "journal-search.json",
-   "size": 127975
+   "size": 135814
   },
   {
    "path": "manifest.webmanifest",
@@ -198,443 +162,443 @@
   },
   {
    "path": "notes/a-crane-is-a-predecessor.html",
-   "size": 24030
+   "size": 23942
   },
   {
    "path": "notes/a-near-miss-is-a-free-lesson.html",
-   "size": 22829
+   "size": 22842
   },
   {
    "path": "notes/a-thousand-papercuts.html",
-   "size": 21653
+   "size": 21478
   },
   {
    "path": "notes/a-video-is-worth.html",
-   "size": 20337
+   "size": 20209
   },
   {
    "path": "notes/activities-have-ranges.html",
-   "size": 21850
-  },
-  {
-   "path": "notes/ask-what-if-before-the-meeting-ends.html",
-   "size": 25393
-  },
-  {
-   "path": "notes/assumed-true-until-checked.html",
-   "size": 23638
-  },
-  {
-   "path": "notes/bad-news-latency.html",
-   "size": 27161
-  },
-  {
-   "path": "notes/baselines-rot.html",
-   "size": 21388
-  },
-  {
-   "path": "notes/big-dig-one-wrong-epoxy.html",
-   "size": 21859
-  },
-  {
-   "path": "notes/book-shutdowns-early.html",
-   "size": 22685
-  },
-  {
-   "path": "notes/brooklyn-bridge-bad-wire-enough-margin.html",
-   "size": 22058
-  },
-  {
-   "path": "notes/build-a-mockup-of-the-hard-detail.html",
-   "size": 29089
-  },
-  {
-   "path": "notes/change-orders-cost-more-in-the-field.html",
-   "size": 21948
-  },
-  {
-   "path": "notes/channel-tunnel-met-in-the-middle.html",
-   "size": 22752
-  },
-  {
-   "path": "notes/clear-expectations-include-tolerances.html",
-   "size": 23035
-  },
-  {
-   "path": "notes/clear-holds-in-batches.html",
-   "size": 23988
-  },
-  {
-   "path": "notes/count-drawing-revisions.html",
-   "size": 24568
-  },
-  {
-   "path": "notes/count-the-crane-picks.html",
-   "size": 22952
-  },
-  {
-   "path": "notes/count-the-handoffs.html",
-   "size": 27323
-  },
-  {
-   "path": "notes/crossrail-the-tunnels-were-easy.html",
-   "size": 22139
-  },
-  {
-   "path": "notes/delegation-made-easy.html",
-   "size": 20791
-  },
-  {
-   "path": "notes/diff-the-plan.html",
-   "size": 24495
-  },
-  {
-   "path": "notes/done-should-be-calculated.html",
-   "size": 23074
-  },
-  {
-   "path": "notes/embrace-the-weirdos.html",
-   "size": 20337
-  },
-  {
-   "path": "notes/empire-state-was-a-logistics-job.html",
-   "size": 24237
-  },
-  {
-   "path": "notes/every-date-needs-a-because.html",
-   "size": 22455
-  },
-  {
-   "path": "notes/every-open-item-should-explain-itself.html",
-   "size": 24913
-  },
-  {
-   "path": "notes/everyone-can-stop-work.html",
-   "size": 23443
-  },
-  {
-   "path": "notes/everyone-needs-a-desk-and-a-locker.html",
-   "size": 20094
-  },
-  {
-   "path": "notes/everything-is-a-constraint.html",
-   "size": 28336
-  },
-  {
-   "path": "notes/everything-on-site-expires.html",
-   "size": 23956
-  },
-  {
-   "path": "notes/float-is-never-accurate.html",
-   "size": 21772
-  },
-  {
-   "path": "notes/full-monte-carlo.html",
-   "size": 24271
-  },
-  {
-   "path": "notes/give-every-interface-an-owner.html",
-   "size": 21148
-  },
-  {
-   "path": "notes/green-costs-a-name.html",
-   "size": 24577
-  },
-  {
-   "path": "notes/half-load-season.html",
-   "size": 22499
-  },
-  {
-   "path": "notes/holdback-is-a-schedule-item.html",
-   "size": 23209
-  },
-  {
-   "path": "notes/home-grown-talent.html",
-   "size": 21475
-  },
-  {
-   "path": "notes/hoover-dam-and-the-cooling-pipes.html",
-   "size": 22721
-  },
-  {
-   "path": "notes/keep-a-decision-log.html",
-   "size": 22395
-  },
-  {
-   "path": "notes/keep-the-as-built-schedule.html",
-   "size": 25831
-  },
-  {
-   "path": "notes/keep-two-weeks-of-ready-work.html",
-   "size": 29862
-  },
-  {
-   "path": "notes/lags-hide-reasons.html",
-   "size": 24000
-  },
-  {
-   "path": "notes/look-further-than-your-longest-lead-time.html",
-   "size": 24356
-  },
-  {
-   "path": "notes/measure-time-to-tools.html",
-   "size": 29900
-  },
-  {
-   "path": "notes/merge-the-contractors-plans.html",
-   "size": 22480
-  },
-  {
-   "path": "notes/milestones-arent-all-equal.html",
-   "size": 23690
-  },
-  {
-   "path": "notes/more-people-can-make-it-slower.html",
-   "size": 32546
-  },
-  {
-   "path": "notes/most-people-are-redeemable.html",
-   "size": 21298
-  },
-  {
-   "path": "notes/night-shift-needs-its-own-boss.html",
-   "size": 24030
-  },
-  {
-   "path": "notes/nobody-reads-the-schedule.html",
-   "size": 22430
-  },
-  {
-   "path": "notes/not-everything-is-a-nuclear-valve.html",
-   "size": 23350
-  },
-  {
-   "path": "notes/one-spine.html",
-   "size": 21880
-  },
-  {
-   "path": "notes/overtime-borrows-from-next-month.html",
-   "size": 22945
-  },
-  {
-   "path": "notes/owners-remember-the-first-week.html",
-   "size": 22065
-  },
-  {
-   "path": "notes/paid-by-the-mile.html",
-   "size": 24321
-  },
-  {
-   "path": "notes/people-matter.html",
-   "size": 32009
-  },
-  {
-   "path": "notes/photograph-everything-before-its-covered.html",
-   "size": 22821
-  },
-  {
-   "path": "notes/plan-mobilization.html",
-   "size": 23646
-  },
-  {
-   "path": "notes/price-every-risk-in-days.html",
-   "size": 22058
-  },
-  {
-   "path": "notes/programmable-procedures.html",
-   "size": 22607
-  },
-  {
-   "path": "notes/put-the-owners-decisions-on-the-schedule.html",
-   "size": 23157
-  },
-  {
-   "path": "notes/read-the-laydown-yard.html",
-   "size": 27185
-  },
-  {
-   "path": "notes/report-closeout-takes-a-third.html",
-   "size": 23784
-  },
-  {
-   "path": "notes/report-lessons-that-change-the-next-job.html",
-   "size": 24284
-  },
-  {
-   "path": "notes/report-the-ideas-under-taskiap.html",
-   "size": 29748
-  },
-  {
-   "path": "notes/report-the-mother-of-all-demos.html",
-   "size": 25409
-  },
-  {
-   "path": "notes/requirements-and-data-loss.html",
-   "size": 22490
-  },
-  {
-   "path": "notes/roadmaps-and-visio.html",
-   "size": 19679
-  },
-  {
-   "path": "notes/schedule-scaffold-and-access.html",
-   "size": 23248
-  },
-  {
-   "path": "notes/sci-cci.html",
-   "size": 22690
-  },
-  {
-   "path": "notes/seventy-five-small-things.html",
-   "size": 23909
-  },
-  {
-   "path": "notes/signatures-should-be-easy.html",
-   "size": 21305
-  },
-  {
-   "path": "notes/small-jobs-teach-faster.html",
-   "size": 23543
-  },
-  {
-   "path": "notes/sticky-cheapest-schedule-fix.html",
-   "size": 20055
-  },
-  {
-   "path": "notes/sticky-first-day-on-site.html",
-   "size": 20039
-  },
-  {
-   "path": "notes/sticky-float-owner.html",
-   "size": 19764
-  },
-  {
-   "path": "notes/sticky-foremen-whole-schedule.html",
    "size": 21701
   },
   {
+   "path": "notes/ask-what-if-before-the-meeting-ends.html",
+   "size": 25665
+  },
+  {
+   "path": "notes/assumed-true-until-checked.html",
+   "size": 23530
+  },
+  {
+   "path": "notes/bad-news-latency.html",
+   "size": 27041
+  },
+  {
+   "path": "notes/baselines-rot.html",
+   "size": 21228
+  },
+  {
+   "path": "notes/big-dig-one-wrong-epoxy.html",
+   "size": 22192
+  },
+  {
+   "path": "notes/book-shutdowns-early.html",
+   "size": 22925
+  },
+  {
+   "path": "notes/brooklyn-bridge-bad-wire-enough-margin.html",
+   "size": 22209
+  },
+  {
+   "path": "notes/build-a-mockup-of-the-hard-detail.html",
+   "size": 29249
+  },
+  {
+   "path": "notes/change-orders-cost-more-in-the-field.html",
+   "size": 21926
+  },
+  {
+   "path": "notes/channel-tunnel-met-in-the-middle.html",
+   "size": 22907
+  },
+  {
+   "path": "notes/clear-expectations-include-tolerances.html",
+   "size": 22933
+  },
+  {
+   "path": "notes/clear-holds-in-batches.html",
+   "size": 24153
+  },
+  {
+   "path": "notes/count-drawing-revisions.html",
+   "size": 24595
+  },
+  {
+   "path": "notes/count-the-crane-picks.html",
+   "size": 23091
+  },
+  {
+   "path": "notes/count-the-handoffs.html",
+   "size": 27180
+  },
+  {
+   "path": "notes/crossrail-the-tunnels-were-easy.html",
+   "size": 22399
+  },
+  {
+   "path": "notes/delegation-made-easy.html",
+   "size": 20730
+  },
+  {
+   "path": "notes/diff-the-plan.html",
+   "size": 24333
+  },
+  {
+   "path": "notes/done-should-be-calculated.html",
+   "size": 22987
+  },
+  {
+   "path": "notes/embrace-the-weirdos.html",
+   "size": 20515
+  },
+  {
+   "path": "notes/empire-state-was-a-logistics-job.html",
+   "size": 24228
+  },
+  {
+   "path": "notes/every-date-needs-a-because.html",
+   "size": 22580
+  },
+  {
+   "path": "notes/every-open-item-should-explain-itself.html",
+   "size": 24792
+  },
+  {
+   "path": "notes/everyone-can-stop-work.html",
+   "size": 23720
+  },
+  {
+   "path": "notes/everyone-needs-a-desk-and-a-locker.html",
+   "size": 20402
+  },
+  {
+   "path": "notes/everything-is-a-constraint.html",
+   "size": 28226
+  },
+  {
+   "path": "notes/everything-on-site-expires.html",
+   "size": 23822
+  },
+  {
+   "path": "notes/float-is-never-accurate.html",
+   "size": 21631
+  },
+  {
+   "path": "notes/full-monte-carlo.html",
+   "size": 23161
+  },
+  {
+   "path": "notes/give-every-interface-an-owner.html",
+   "size": 21423
+  },
+  {
+   "path": "notes/green-costs-a-name.html",
+   "size": 23854
+  },
+  {
+   "path": "notes/half-load-season.html",
+   "size": 22728
+  },
+  {
+   "path": "notes/holdback-is-a-schedule-item.html",
+   "size": 23441
+  },
+  {
+   "path": "notes/home-grown-talent.html",
+   "size": 21441
+  },
+  {
+   "path": "notes/hoover-dam-and-the-cooling-pipes.html",
+   "size": 22837
+  },
+  {
+   "path": "notes/keep-a-decision-log.html",
+   "size": 22652
+  },
+  {
+   "path": "notes/keep-the-as-built-schedule.html",
+   "size": 25702
+  },
+  {
+   "path": "notes/keep-two-weeks-of-ready-work.html",
+   "size": 30015
+  },
+  {
+   "path": "notes/lags-hide-reasons.html",
+   "size": 24112
+  },
+  {
+   "path": "notes/look-further-than-your-longest-lead-time.html",
+   "size": 24234
+  },
+  {
+   "path": "notes/measure-time-to-tools.html",
+   "size": 29815
+  },
+  {
+   "path": "notes/merge-the-contractors-plans.html",
+   "size": 22624
+  },
+  {
+   "path": "notes/milestones-arent-all-equal.html",
+   "size": 23564
+  },
+  {
+   "path": "notes/more-people-can-make-it-slower.html",
+   "size": 32648
+  },
+  {
+   "path": "notes/most-people-are-redeemable.html",
+   "size": 21206
+  },
+  {
+   "path": "notes/night-shift-needs-its-own-boss.html",
+   "size": 24189
+  },
+  {
+   "path": "notes/nobody-reads-the-schedule.html",
+   "size": 22340
+  },
+  {
+   "path": "notes/not-everything-is-a-nuclear-valve.html",
+   "size": 23366
+  },
+  {
+   "path": "notes/one-spine.html",
+   "size": 21889
+  },
+  {
+   "path": "notes/overtime-borrows-from-next-month.html",
+   "size": 23120
+  },
+  {
+   "path": "notes/owners-remember-the-first-week.html",
+   "size": 22096
+  },
+  {
+   "path": "notes/paid-by-the-mile.html",
+   "size": 24630
+  },
+  {
+   "path": "notes/people-matter.html",
+   "size": 31913
+  },
+  {
+   "path": "notes/photograph-everything-before-its-covered.html",
+   "size": 22697
+  },
+  {
+   "path": "notes/plan-mobilization.html",
+   "size": 23938
+  },
+  {
+   "path": "notes/price-every-risk-in-days.html",
+   "size": 21923
+  },
+  {
+   "path": "notes/programmable-procedures.html",
+   "size": 22464
+  },
+  {
+   "path": "notes/put-the-owners-decisions-on-the-schedule.html",
+   "size": 23013
+  },
+  {
+   "path": "notes/read-the-laydown-yard.html",
+   "size": 27198
+  },
+  {
+   "path": "notes/report-closeout-takes-a-third.html",
+   "size": 23690
+  },
+  {
+   "path": "notes/report-lessons-that-change-the-next-job.html",
+   "size": 24141
+  },
+  {
+   "path": "notes/report-the-ideas-under-taskiap.html",
+   "size": 29718
+  },
+  {
+   "path": "notes/report-the-mother-of-all-demos.html",
+   "size": 25444
+  },
+  {
+   "path": "notes/requirements-and-data-loss.html",
+   "size": 22402
+  },
+  {
+   "path": "notes/roadmaps-and-visio.html",
+   "size": 19808
+  },
+  {
+   "path": "notes/schedule-scaffold-and-access.html",
+   "size": 23518
+  },
+  {
+   "path": "notes/sci-cci.html",
+   "size": 22539
+  },
+  {
+   "path": "notes/seventy-five-small-things.html",
+   "size": 23401
+  },
+  {
+   "path": "notes/signatures-should-be-easy.html",
+   "size": 21158
+  },
+  {
+   "path": "notes/small-jobs-teach-faster.html",
+   "size": 23849
+  },
+  {
+   "path": "notes/sticky-cheapest-schedule-fix.html",
+   "size": 20334
+  },
+  {
+   "path": "notes/sticky-first-day-on-site.html",
+   "size": 20392
+  },
+  {
+   "path": "notes/sticky-float-owner.html",
+   "size": 19932
+  },
+  {
+   "path": "notes/sticky-foremen-whole-schedule.html",
+   "size": 21708
+  },
+  {
    "path": "notes/sticky-meeting-length.html",
-   "size": 19949
+   "size": 20249
   },
   {
    "path": "notes/sticky-pm-on-site.html",
-   "size": 20270
+   "size": 20476
   },
   {
    "path": "notes/sticky-pretty-gantt.html",
-   "size": 20324
+   "size": 20476
   },
   {
    "path": "notes/sticky-status-report-first-page.html",
-   "size": 19759
+   "size": 20025
   },
   {
    "path": "notes/sticky-tell-owner-early.html",
-   "size": 19736
+   "size": 20048
   },
   {
    "path": "notes/sticky-toolbox-talk.html",
-   "size": 20057
+   "size": 20371
   },
   {
    "path": "notes/sticky-weather-day.html",
-   "size": 19796
+   "size": 20071
   },
   {
    "path": "notes/sticky-who-runs-lessons.html",
-   "size": 21546
+   "size": 21838
   },
   {
    "path": "notes/stky-cubed.html",
-   "size": 23753
+   "size": 23637
   },
   {
    "path": "notes/suppliers-are-part-of-your-team.html",
-   "size": 25136
+   "size": 25033
   },
   {
    "path": "notes/sydney-the-podium-came-first.html",
-   "size": 21202
+   "size": 21469
   },
   {
    "path": "notes/ten-minute-huddle.html",
-   "size": 26502
+   "size": 26743
   },
   {
    "path": "notes/the-assistant-is-optional.html",
-   "size": 23617
+   "size": 23201
   },
   {
    "path": "notes/the-calendar-fights-back.html",
-   "size": 23083
+   "size": 22979
   },
   {
    "path": "notes/the-cost-of-asking.html",
-   "size": 25640
+   "size": 25493
   },
   {
    "path": "notes/the-cost-of-not-acting.html",
-   "size": 24537
+   "size": 23868
   },
   {
    "path": "notes/the-critical-path-is-a-coin-flip.html",
-   "size": 22613
+   "size": 22480
   },
   {
    "path": "notes/the-first-floor-is-the-slowest.html",
-   "size": 21187
+   "size": 21179
   },
   {
    "path": "notes/the-morning-question.html",
-   "size": 22471
+   "size": 22351
   },
   {
    "path": "notes/the-utility-is-always-late.html",
-   "size": 21852
+   "size": 21802
   },
   {
    "path": "notes/the-welder-is-on-vacation.html",
-   "size": 23444
+   "size": 23343
   },
   {
    "path": "notes/timesheet-extortion.html",
-   "size": 21311
+   "size": 21181
   },
   {
    "path": "notes/track-rework-hours.html",
-   "size": 23842
+   "size": 24129
   },
   {
    "path": "notes/unknown-unknowns.html",
-   "size": 20429
+   "size": 20539
   },
   {
    "path": "notes/weather-is-a-bitch.html",
-   "size": 22963
+   "size": 22864
   },
   {
    "path": "notes/what-the-project-talks-about.html",
-   "size": 22092
+   "size": 22341
   },
   {
    "path": "notes/where-the-records-live.html",
-   "size": 24320
+   "size": 23817
   },
   {
    "path": "notes/winter-heat-is-a-line-item.html",
-   "size": 22628
+   "size": 22914
   },
   {
    "path": "notes/write-the-site-rules-once.html",
-   "size": 24111
+   "size": 23969
   },
   {
    "path": "notes/write-the-story-once.html",
-   "size": 24637
+   "size": 24464
   },
   {
    "path": "offline/manifest.json",
-   "size": 20022
+   "size": 20093
   },
   {
    "path": "offline/site.js",
@@ -858,115 +822,115 @@
   },
   {
    "path": "tag/constraints-2.html",
-   "size": 45318
+   "size": 45420
   },
   {
    "path": "tag/constraints-3.html",
-   "size": 40810
+   "size": 40912
   },
   {
    "path": "tag/constraints-4.html",
-   "size": 15588
+   "size": 15690
   },
   {
    "path": "tag/constraints.html",
-   "size": 46971
+   "size": 47083
   },
   {
    "path": "tag/cost.html",
-   "size": 41943
+   "size": 42055
   },
   {
    "path": "tag/history.html",
-   "size": 34457
+   "size": 34567
   },
   {
    "path": "tag/lessons-learned.html",
-   "size": 40688
+   "size": 40800
   },
   {
    "path": "tag/measuring-2.html",
-   "size": 38417
+   "size": 38528
   },
   {
    "path": "tag/measuring-3.html",
-   "size": 22255
+   "size": 22360
   },
   {
    "path": "tag/measuring.html",
-   "size": 44527
+   "size": 44647
   },
   {
    "path": "tag/people-2.html",
-   "size": 45797
+   "size": 45899
   },
   {
    "path": "tag/people-3.html",
-   "size": 46823
+   "size": 46925
   },
   {
    "path": "tag/people-4.html",
-   "size": 28578
+   "size": 28680
   },
   {
    "path": "tag/people.html",
-   "size": 41705
+   "size": 41817
   },
   {
    "path": "tag/quality.html",
-   "size": 38275
+   "size": 38387
   },
   {
    "path": "tag/risk.html",
-   "size": 31472
+   "size": 31584
   },
   {
    "path": "tag/safety.html",
-   "size": 31794
+   "size": 31896
   },
   {
    "path": "tag/scheduling-2.html",
-   "size": 45522
+   "size": 45633
   },
   {
    "path": "tag/scheduling-3.html",
-   "size": 39605
+   "size": 39716
   },
   {
    "path": "tag/scheduling-4.html",
-   "size": 39061
+   "size": 39172
   },
   {
    "path": "tag/scheduling-5.html",
-   "size": 22520
+   "size": 22624
   },
   {
    "path": "tag/scheduling.html",
-   "size": 41587
+   "size": 41728
   },
   {
    "path": "tag/site-work-2.html",
-   "size": 48573
+   "size": 48675
   },
   {
    "path": "tag/site-work-3.html",
-   "size": 43740
+   "size": 43842
   },
   {
    "path": "tag/site-work.html",
-   "size": 51272
+   "size": 51374
   },
   {
    "path": "tag/templates.html",
-   "size": 22949
+   "size": 23051
   },
   {
    "path": "tag/tools-2.html",
-   "size": 27166
+   "size": 27273
   },
   {
    "path": "tag/tools.html",
-   "size": 38457
+   "size": 38597
   },
   {
    "path": "workspace/ai.js",
