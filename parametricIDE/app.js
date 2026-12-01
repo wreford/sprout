@@ -2,6 +2,7 @@
 // keeps the view, the selection and the joint positions; numbers drag; each line shows the feature it made; the
 // FeatureManager tree, the code and the geometry all point at each other.
 import { fdate, fmonth, fmonthOnly, ftime } from "./dates.js";
+import * as TS from "../workspace/schedule-store.js";
 import { setOutside, evalSprout } from "./sprout-model.js";
 import { loadKernel, run, solveAssembly, toSTL, toOBJ, fmt, mat, overlap, overlaps, references } from "./cad.js";
 import { zip } from "./zip.js";
@@ -232,7 +233,7 @@ function toTaskiap() { clearTimeout(toTaskiapT); toTaskiapT = setTimeout(() => {
   if (doc.id !== "compound" || /[?&]render\b/.test(location.search) || broken) return;
   let p = null; try { p = planPacket(); } catch (e) {} if (!p) return;
   const iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
-  const out = { doc: "compound", acts: p.acts.filter(a => a.es != null).map(a => ({ n: a.n, start: iso(a.es), finish: iso(a.ef != null ? a.ef : a.es) })), reqs: reqRows.filter(r => !r.parent).map(r => ({ id: r.id, status: r.status, said: r.said || "" })) };
+  const out = { doc: "compound", acts: [], reqs: reqRows.filter(r => !r.parent).map(r => ({ id: r.id, status: r.status, said: r.said || "" })) };
   const key = JSON.stringify(out); if (key === toTaskiapKey) return; toTaskiapKey = key;
   store.set("taskiap.fromXtrud", { ...out, at: Date.now() }); }, 900); }
 function checkRequirements(rebuilt = true) {
@@ -738,8 +739,32 @@ function installedBy(compName) {
   return `installed by ${r.name}, ${dayText(r.start, false)}${r.finish !== r.start ? ` to ${dayText(r.finish, false)}` : ""}${r.critical ? ", critical" : ""}`;
 }
 function schedule() { const t = performance.now(); try { scheduleNow(); } finally { perfLast.schedule = performance.now() - t; } }
+// ---- the schedule is TaskIAP's. A model says what each activity installs; for a TaskIAP project (the site offices)
+// the dates, the critical path and the float are TaskIAP's, drawn over the model's own: the Gantt, the status bar,
+// "installed by…" and Watch build all show the project's schedule. A move made here goes to TaskIAP, not the code.
+let tkActs = null;
+const tkDay = s => Math.floor(Date.parse(s + "T00:00:00Z") / 864e5), tkIso = d => new Date(d * 864e5).toISOString().slice(0, 10);
+const tkProject = () => doc.id === "compound" ? "riverside-tower-site-offices" : null;
+function loadTaskiap() { TS.activities().then(x => { tkActs = x; if (tkProject() && model) { scheduleNow(); } }).catch(() => {}); }
+addEventListener("storage", e => { if (e.key === TS.KEYS.saved || e.key === TS.KEYS.queue) loadTaskiap(); });
+// TaskIAP's own views of the schedule (the look-ahead, the Gantt, the list, the calendar), over the model
+function taskiapViews() {
+  let box = $("#tkViews"); if (box) { box.remove(); return; }
+  box = document.createElement("div"); box.id = "tkViews"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "TaskIAP's schedule");
+  box.innerHTML = `<div class="tkhead"><b>TaskIAP's schedule</b><span class="muted">the project's plan; Xtrůd draws it against the model</span><a href="../workspace/?p=${tkProject()}#/schedule" target="taskiap">Open the workspace</a><button aria-label="Close">✕</button></div><iframe src="../workspace/?embed=schedule&p=${tkProject()}#/schedule" title="TaskIAP's schedule"></iframe>`;
+  document.body.appendChild(box); box.querySelector("button").onclick = () => box.remove();
+}
+function fromTaskiap(s) {
+  if (!tkProject() || !tkActs) return; let any = false;
+  for (const r of s.rows) { const t = tkActs.find(a => a.xtrud === r.name && a.project === tkProject()); if (!t) continue;
+    r.start = tkDay(t.start); r.finish = tkDay(t.finish); r.critical = !!t.critical; r.slack = t.float || 0; r.taskiap = t.id; any = true; }
+  if (any) { s.first = Math.min(...s.rows.map(r => r.start)); s.last = Math.max(...s.rows.map(r => r.finish)); s.owner = "TaskIAP"; }
+}
+document.addEventListener("click", e => { if (e.target.closest("#ganttTaskiap")) taskiapViews(); });
 function scheduleNow() {
   sched = model && model.assembly ? plan(model.assembly) : null;
+  if (sched) fromTaskiap(sched);
+  { const b = $("#ganttTaskiap"); if (b) b.hidden = !tkProject(); }
   if (sched) for (const r of sched.rows) { if (r.committed) r.promised = true; else if (r.notCommitted) r.promised = false; }   // committed : on the work (from the planning room)
   if (sched) { const L = editor.code.split("\n"); for (const r of sched.rows) { if (!r.line || r.promised != null) continue; for (let i = r.line - 2; i >= 0 && /^\s*--/.test(L[i]); i--) { if (/^\s*-- (committed|promised) in planning/.test(L[i])) { r.promised = true; break; } if (/^\s*-- not (committed|promised) in planning/.test(L[i])) { r.promised = false; break; } } } }   // the room's promises, marked on the Gantt
   if (sched) { sched.limits = crewLimits(); for (const o of crewLoad(sched, sched.limits)) sched.problems.push({ kind: "crew", a: o.crew, b: null, line: 0, text: `${o.crew}: up to ${o.peak} on site on ${o.days} working day${o.days === 1 ? "" : "s"} (from ${dayText(o.first, false)}), and there are ${o.limit}` }); }
@@ -1307,7 +1332,9 @@ $("#ganttBody").addEventListener("pointermove", e => {
 $("#ganttBody").addEventListener("pointerup", () => {
   const d = gantt.drag; gantt.drag = null; if (!d) return;
   if (!d.moved) { planShow(d.name); return; }
-  const start = d.end ? d.start : d.start + d.moved, finish = Math.max(start, d.finish + d.moved);
+  const start = d.end ? d.start : d.start + d.moved, finish = Math.max(start, d.finish + d.moved), row = sched && sched.by.get(d.name);
+  if (row && row.taskiap) { TS.change(row.taskiap, { start: tkIso(start), finish: tkIso(finish) }, `moved on Xtrůd's Gantt to ${dayText(start, false)}–${dayText(finish, false)}`, "Xtrůd"); loadTaskiap();
+    toast(`${d.name} now ${dayText(start, false)} to ${dayText(finish, false)}, in TaskIAP's schedule`); return; }
   if (moveDates(d.name, start, finish)) {
     // CPM has the last word on an activity's dates: say where it really went when that is not where it was dropped
     const q = sched && sched.by.get(d.name), held = q && q.computed && (q.start !== start || q.finish !== finish);
@@ -3277,6 +3304,7 @@ function planPacket() {
 }
 // the room opens on the same site, so the packet goes through this browser's storage (no long link, room for the picture)
 async function openPlanRoom() {
+  if (tkProject()) { const { openRoom } = await import("../workspace/planroom.js"); if (await openRoom(tkProject())) { toast("The planning room is open on TaskIAP's schedule"); return; } }
   const w = window.open("", "taskiap-plan"), p = planPacket();
   if (!p) { if (w) w.close(); toast("Planning together needs a schedule: activities with durations and what they wait for (QuickStart writes one)"); return; }
   const id = Date.now().toString(36);
@@ -4305,6 +4333,7 @@ function openChart() {
 // ===================================================================== start
 $("#statusText").textContent = "loading the kernel";
 performance.mark("pide:app");   // the boot's steps, for the performance dump: app evaluated, kernel ready, first model built
+loadTaskiap();   // TaskIAP's schedule, ready for the first model that is a TaskIAP project
 loadKernel().then(() => {
   performance.mark("pide:kernel");
   document.body.classList.add("ready");

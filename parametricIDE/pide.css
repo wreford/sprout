@@ -795,3 +795,8 @@ body.scr-notdesign:not(.ribbon-always) #cmd,body.ribbon-off #cmd{display:none}
 /* the screens a simple set-up keeps out of the way: one click, under More */
 .morescreens{position:relative;display:inline-block}.morescreens .morelist{position:absolute;z-index:40;top:calc(100% + 4px);left:0;min-width:190px;display:grid;padding:6px;border-radius:10px;background:var(--panel,#1f2228);border:1px solid var(--line,#30343c);box-shadow:0 10px 30px #0006}
 .morescreens .morelist[hidden]{display:none}.morescreens .morelist button{text-align:left;padding:7px 10px;border-radius:6px;background:none;border:0;color:inherit;cursor:pointer;white-space:nowrap}.morescreens .morelist button:hover{background:#ffffff14}.morescreens .morelist [data-morecustom]{border-top:1px solid var(--line,#30343c);border-radius:0;margin-top:4px;padding-top:9px;opacity:.8}
+/* TaskIAP's views of the schedule, over the model */
+#tkViews{position:fixed;inset:6vh 4vw;z-index:90;display:flex;flex-direction:column;background:#16181d;border:1px solid #30343c;border-radius:14px;box-shadow:0 20px 60px #000a;overflow:hidden}
+#tkViews .tkhead{display:flex;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid #30343c}#tkViews .tkhead .muted{flex:1;font-size:13px}#tkViews .tkhead a{color:#3ad7ea}#tkViews .tkhead button{background:none;border:0;color:inherit;font-size:18px;cursor:pointer}
+#tkViews iframe{flex:1;border:0;background:#fff;width:100%}
+@media (max-width:700px){#tkViews{inset:0;border-radius:0}}

@@ -39,7 +39,7 @@ const SAY = {
   pull: "Working back from the milestone: how long each piece of work takes, what it waits for, and what's in the way.",
   plan: "Red is the critical path: it sets the finish. The star marks where one more person saves the most time.",
   promise: "What the room commits to becomes the schedule. Commit to each piece of work, or say why not.",
-  done: "The schedule as the room built it. Save it and it is the project's schedule: the workspace and the model in Xtrůd take it up.",
+  done: "The schedule as the room built it. Save it into TaskIAP's schedule: the workspace and Xtrůd show it from there.",
 };
 const HELP = {
   lookback: "Mark each commitment from last time done or not done. If not, pick the reason: it's how the plan gets better.",
@@ -324,7 +324,7 @@ const BLOCK = {
   ready: ({ ps, ready }) => !["lobby", "done"].includes(H.round) && ps.length ? `<p class="readyline muted">${ready} of ${ps.length} ready${prefs.autoAdvance ? " · auto-advance on" : ""}</p>` : "",
   tools: ({ ri }) => `<div class="row"><button class="btn" data-h="timer" title="${H.timer || H.timerLeft ? "Stop the clock (T)" : "A three-minute clock (T)"}">${H.timer || H.timerLeft ? "Stop the clock" : "Clock"}</button><button class="btn" data-h="clockmenu" title="Clock presets">Set the clock…</button>${ri > 0 ? `<button class="btn" data-h="back" title="Back a round (B)">Back</button>` : ""}<button class="btn" data-h="undo" title="${H.undo.length ? `Undo (U): ${H.undo.length} to take back` : "Nothing to undo"}"${H.undo.length ? "" : " disabled"}>Undo</button><button class="btn" data-h="redo" title="${H.redo.length ? `Redo (Shift+U): ${H.redo.length} to put back` : "Nothing to redo"}"${H.redo.length ? "" : " disabled"}>Redo</button><button class="btn" data-h="nudge" title="Buzz the phones that aren't ready">Nudge</button><button class="btn${H.locked ? " on" : ""}" data-h="lock" aria-pressed="${!!H.locked}" title="Freeze edits while the room talks (L)">${H.locked ? "Unfreeze" : "Freeze"}</button><button class="btn${H.paused ? " on" : ""}" data-h="pause" aria-pressed="${!!H.paused}">${H.paused ? "Resume" : "Pause"}</button><button class="btn${H.sandbox ? " on" : ""}" data-h="try" aria-pressed="${!!H.sandbox}" title="Try changes, then keep or discard them">Try it</button><button class="btn" data-h="poll">${H.poll && H.poll.open ? "Close the vote" : "Ask the room"}</button><button class="btn" data-h="palette">More…</button></div>`.replace('<div class="row">', '<div class="row toolrow">'),
   details: ctx => detailsBox(ctx),
-  next: ({ order, ri }) => `<div class="next">${H.round !== "done" ? `<button class="btn main big" data-h="next">${H.round === "lookback" ? "Next: Join" : H.round === "lobby" ? "Start" : H.round === "promise" ? "Results" : "Next: " + order[ri + 1][1]}</button>` : `<button class="btn main big" data-h="send">Save as the project's schedule</button><p class="muted sendnote">The dates, commitments and constraints go into the project: the workspace's schedule and the model in Xtrůd.</p>`}</div>`,
+  next: ({ order, ri }) => `<div class="next">${H.round !== "done" ? `<button class="btn main big" data-h="next">${H.round === "lookback" ? "Next: Join" : H.round === "lobby" ? "Start" : H.round === "promise" ? "Results" : "Next: " + order[ri + 1][1]}</button>` : `<button class="btn main big" data-h="send">Save as the project's schedule</button><p class="muted sendnote">The dates go into TaskIAP's schedule, which the workspace and Xtrůd both show.</p>`}</div>`,
 };
 function blockWrap(id, ctx, editing) {
   let html = ""; try { html = BLOCK[id](ctx); } catch (e) { html = `<p class="verdict late">${esc(LAY.blockInfo(id).label)} couldn't be drawn: ${esc(e.message)}</p>`; }
@@ -788,13 +788,16 @@ function resultForXtrud() {
 }
 function sendBack() {
   const r = resultForXtrud();
-  if (H.packet.doc === "demo") { toast("This is the demo room: open the site offices, or a project in Xtrůd, to plan a real schedule"); return; }
-  store.set("pide.planback", r); rememberPromises();   // the model takes the changes in (Xtrůd writes them into its code)
-  // the site offices are a TaskIAP project: the workspace takes the room's dates straight away, Xtrůd or not
-  if (H.packet.doc === "compound") { const w = work(), iso = d => new Date(d * 864e5).toISOString().slice(0, 10);
-    if (w && w.rows) store.set("taskiap.fromXtrud", { doc: "compound", source: "room", at: Date.now(), acts: Object.entries(w.rows).filter(([, x]) => x && x.es != null).map(([n, x]) => ({ n, start: iso(x.es), finish: iso(x.ef != null ? x.ef : x.es) })), reqs: [] }); }
-  const fresh = Object.values(r.acts).filter(x => x.added).length;
-  toast(`Saved: it's the project's schedule now.${H.packet.doc === "compound" ? " The workspace has its dates;" : ""} the model in Xtrůd takes the changes in when it's open.${fresh ? ` ${fresh} new note${fresh === 1 ? "" : "s"} from the wall go${fresh === 1 ? "es" : ""} in as new work.` : ""}`);
+  if (H.packet.doc === "demo") { toast("This is the demo room: open a project's schedule from TaskIAP to plan a real one"); return; }
+  rememberPromises();
+  // the schedule is TaskIAP's: each piece of work the room moved or resized goes into it (the workspace records it)
+  if (H.packet.project) { const w = work(), iso = d => new Date(d * 864e5).toISOString().slice(0, 10); let n = 0;
+    import("../workspace/schedule-store.js").then(TS => { for (const a of H.packet.acts) { const x = w.rows && (w.rows.get ? w.rows.get(a.n) : w.rows[a.n]); if (!a.tid || !x || x.es == null) continue; const start = iso(x.es), finish = iso(x.ef != null ? x.ef : x.es);
+        if (start !== iso(a.es) || finish !== iso(a.ef)) { TS.change(a.tid, { start, finish }, `planned in room ${H.code}: ${dayShort(a.es)}–${dayShort(a.ef)} → ${dayShort(x.es)}–${dayShort(x.ef != null ? x.ef : x.es)}`, "The planning room"); n++; } }
+      toast(n ? `Saved: ${n} piece${n === 1 ? "" : "s"} of work moved in TaskIAP's schedule. The workspace and Xtrůd show it.` : "Saved: TaskIAP's schedule already has these dates"); });
+    return; }
+  store.set("pide.planback", r);   // a model of Xtrůd's own (not a TaskIAP project): its code takes the changes in
+  toast("Saved: Xtrůd writes the changes into the model when it's open");
 }
 function csv() { const rows = [["work", "what", "kind", "who clears it", "clear by", "raised by", "status"]]; for (const [n, s] of Object.entries(H.acts)) for (const c of s.constraints || []) rows.push([n, c.what, c.kind, c.owner, c.by != null ? dayISO(c.by) : "", c.from, c.cleared ? "cleared" : "open"]);
   download(rows.map(r => r.map(v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(",")).join("\n") + "\n", `constraints-room-${H.code}.csv`, "text/csv"); }
@@ -857,7 +860,7 @@ function cardSheet(n) { const a = H.packet.acts.find(x => x.n === n); if (!a) re
 // the TaskIAP workspace's records that point at it, its components or its work package, each a link there
 const WS_APP = { activities: "schedule", wbs: "wbs", components: "model", requirements: "requirements", rfis: "rfi", risks: "risks", actions: "actions", commitments: "commitments", changes: "changes", submittals: "submittals", issues: "issues", inventory: "inventory" };
 async function taskiapLinks(n) {
-  if (H.packet.doc !== "compound") return ""; let D; try { D = await import("../workspace/data.js"); } catch (e) { return ""; }
+  if (H.packet.doc !== "compound" && !H.packet.project) return ""; let D; try { D = await import("../workspace/data.js"); } catch (e) { return ""; }
   const act = D.activities.find(a => a.xtrud === n); if (!act) return "";
   const comps = D.components.filter(c => c.activity === act.id).map(c => c.id), keys = new Set([act.id, act.wbs, ...comps]), seen = new Set(), out = [];
   const add = (k, r) => { if (!seen.has(r.id)) { seen.add(r.id); out.push([WS_APP[k], r]); } };

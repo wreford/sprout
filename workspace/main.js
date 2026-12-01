@@ -1,8 +1,9 @@
 // The workspace shell: the navigation (apps in groups, each with what needs attention in it), the project switcher,
 // search, and the router. #/rfi is the RFI register; #/rfi/rfi-002 the same with that record open.
-import { $, esc, db, ctx, setScope, prefs, savePrefs, header, register, setView, fromXtrud, toast, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
+import { $, esc, db, ctx, setScope, prefs, savePrefs, header, register, setView, fromXtrud, takeScheduleChanges, toast, drawer, closeDrawer, palette, resetDemo, edited, inProject, late, statusOf, APPS, appById, GROUPS, DISCLAIMER } from "./core.js";
 import { home, metrics, portfolio, wbsView, model, scopeFigure, modelInView } from "./views.js";
 import { calendarApp } from "./calendar.js";
+import { openRoom } from "./planroom.js";
 import { reportsApp } from "./reports.js";
 import { budgetApp } from "./budget.js";
 
@@ -22,11 +23,14 @@ function nav() {
   const hidden = hiddenApps(), more = APPS.filter(a => hidden.has(a.id) && a.id !== cur);
   $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g && (!hidden.has(a.id) || a.id === cur)); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("") +
     (more.length ? `<details class="ng moreapps"${navOpen ? " open" : ""}><summary><h4>More apps <small>(${more.length})</small></h4></summary>${GROUPS.map(g => { const as = more.filter(a => a.group === g); return as.length ? `<div class="mg"><h5>${esc(g)}</h5>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("")}</details>` : "") +
-    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="../parametricIDE/#plan-compound" target="taskiap-plan"><i>▦</i><span>Planning room</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+    `<div class="ng"><h4>The tools</h4><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>▦</i><span>Planning room</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
   const mo = $("#nav .moreapps"); if (mo) mo.ontoggle = () => { navOpen = mo.open; };
   $("#sidescope").innerHTML = cur === "home" || cur === "model" || !modelInView() ? "" : scopeFigure();   // the scope stays in view; once is enough
 }
+// embedded in Xtrůd or the planning room (?embed=schedule): the schedule's views alone, without the menu and the bar
+const EMBED = new URLSearchParams(location.search).get("embed"); if (EMBED) document.body.classList.add("embed");
 function route() {
+  if (EMBED && !/^#\/(schedule|calendar|board)/.test(location.hash)) history.replaceState(null, "", "#/" + (EMBED === "calendar" ? "calendar" : "schedule"));
   if (!location.hash || location.hash === "#" || location.hash === "#/") { history.replaceState(null, "", "#/" + (prefs.start || "home")); }
   const [, id = "home", rec] = location.hash.split("/").map(decodeURIComponent), app = appById[id] || appById.home, host = $("#main");
   document.title = `${app.name} · TaskIAP workspace (demo)`;
@@ -88,6 +92,13 @@ addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches("tr[data-id], .card[data-id]")) e.target.click();
   if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { const s = document.querySelector(".toolbar input[type=search]"); if (s) { e.preventDefault(); s.focus(); } }
 });
+// Plan it: the project in view (or the site offices) goes to the planning room, straight from TaskIAP's schedule
+document.addEventListener("click", async e => { const b = e.target.closest("[data-planit]"); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const want = b.dataset.planit || (db.projects.some(p => p.id === ctx.project) && db.activities.some(a => a.project === ctx.project) ? ctx.project : "riverside-tower-site-offices");
+  if (!(await openRoom(want))) toast("That project has no activities to plan yet"); }, true);
+// the schedule's changes made in Xtrůd or the planning room, taken in on opening and as they happen
+{ const n = takeScheduleChanges(); if (n) setTimeout(() => toast(`${n} schedule change${n === 1 ? "" : "s"} from Xtrůd or the planning room taken in`), 300); }
+addEventListener("storage", e => { if (e.key === "taskiap.schedule.edits" && e.newValue) { const n = takeScheduleChanges(); if (n) { route(); toast(`${n} schedule change${n === 1 ? "" : "s"} from Xtrůd or the planning room taken in`); } } });
 // what Xtrůd's model says now: on opening, and whenever it changes in another tab
 { const n = fromXtrud(); route(); if (n) toast(`${n} change${n === 1 ? "" : "s"} from Xtrůd's model brought in`); }
 addEventListener("storage", e => { if (e.key === "taskiap.fromXtrud") { const n = fromXtrud(); if (n) { route(); toast(`${n} change${n === 1 ? "" : "s"} from Xtrůd's model brought in`); } } });

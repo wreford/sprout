@@ -123,7 +123,7 @@ export function wireGantt(host) {
   g.addEventListener("pointerdown", e => { const b = e.target.closest("[data-bar]"); if (!b || e.button !== 0) return; const a = rec(b.dataset.bar).r; d = { b, id: b.dataset.bar, x: e.clientX, left: parseFloat(b.style.left), s: dayOf(a.start), moved: 0 }; b.setPointerCapture(e.pointerId); });
   g.addEventListener("pointermove", e => { if (!d) return; const dx = e.clientX - d.x; if (Math.abs(dx) < 4) return; const days = dayAt(sc.X(d.s) + dx) - d.s; d.moved = 1; d.days = days; d.b.style.left = Math.round(sc.X(d.s + days)) + "px"; d.b.classList.add("dragging"); });
   g.addEventListener("pointerup", e => { if (!d) return; const { id, days, moved } = d; d.b.classList.remove("dragging"); d = null; if (!moved) return; e.preventDefault();
-    const a = rec(id).r; if (days && a.xtrud) { toast("These dates come from Xtrůd's model: move them there or in the planning room", ["Plan it", () => open("../parametricIDE/#plan-compound", "taskiap-plan")]); window.dispatchEvent(new Event("hashchange")); return; }
+    const a = rec(id).r;
     if (days) updateMany(id, { start: iso(dayOf(a.start) + days), finish: iso(dayOf(a.finish) + days) }, `Moved ${days > 0 ? "later" : "earlier"} by ${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} on the Gantt: ${dshort(a.start)}–${dshort(a.finish)} → ${dshort(iso(dayOf(a.start) + days))}–${dshort(iso(dayOf(a.finish) + days))}`); else window.dispatchEvent(new Event("hashchange"));
     host.dataset.justDragged = "1"; setTimeout(() => delete host.dataset.justDragged, 50); });
   g.addEventListener("click", e => { if (host.dataset.justDragged && e.target.closest("[data-bar]")) e.preventDefault(); }, true);

@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T00:10:55.519Z",
- "bundleHash": "027c352c13812053",
+ "built": "2026-12-01T00:19:25.579Z",
+ "bundleHash": "07a85cc6a9eeeae8",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -43,7 +43,9 @@
   "parametricIDE/view.js",
   "parametricIDE/walk.js",
   "parametricIDE/zip.js",
-  "workspace/data.js"
+  "workspace/data.js",
+  "workspace/planroom.js",
+  "workspace/schedule-store.js"
  ],
  "packHash": "65d2e50b6d623ef5",
  "packs": {
@@ -658,7 +660,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 519493
+   "size": 522416
   },
   {
    "path": "parametricIDE/bim.js",
@@ -726,7 +728,7 @@
   },
   {
    "path": "parametricIDE/index.html",
-   "size": 31647
+   "size": 31811
   },
   {
    "path": "parametricIDE/layers.html",
@@ -746,7 +748,7 @@
   },
   {
    "path": "parametricIDE/pide.css",
-   "size": 91605
+   "size": 92253
   },
   {
    "path": "parametricIDE/plan-core.js",
@@ -774,7 +776,7 @@
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 235623
+   "size": 235777
   },
   {
    "path": "parametricIDE/qr.js",
@@ -1010,7 +1012,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 53321
+   "size": 53630
   },
   {
    "path": "workspace/data.js",
@@ -1022,15 +1024,23 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 12941
+   "size": 14406
+  },
+  {
+   "path": "workspace/planroom.js",
+   "size": 3412
   },
   {
    "path": "workspace/reports.js",
    "size": 26642
   },
   {
+   "path": "workspace/schedule-store.js",
+   "size": 2240
+  },
+  {
    "path": "workspace/schedule.js",
-   "size": 20039
+   "size": 19795
   },
   {
    "path": "workspace/scope.jpg",
@@ -1038,11 +1048,11 @@
   },
   {
    "path": "workspace/views.js",
-   "size": 37063
+   "size": 36989
   },
   {
    "path": "workspace/ws.css",
-   "size": 43434
+   "size": 43902
   }
  ],
  "offline": [

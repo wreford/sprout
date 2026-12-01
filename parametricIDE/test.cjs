@@ -1675,11 +1675,28 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const loopBefore = await wsTab.evaluate(() => document.querySelector("#drawer .dhead .pill").textContent);
   await xp.evaluate(() => PIDE.setCode(PIDE.code.replace("design-rise : 200", "design-rise : 180"))); await wsTab.waitForFunction(() => document.querySelector("#drawer .dhead .pill").textContent === "Met", null, { timeout: 15000 }).catch(() => {});
   const agree = await wsTab.evaluate(async () => { const out = { status: document.querySelector("#drawer .dhead .pill").textContent, why: (JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.requirements.find(r => r.id === "requirement-201").log || []).slice(-1).map(l => l.what).join() };
-    location.hash = "#/schedule/activity-stair"; await new Promise(r => setTimeout(r, 200)); document.querySelector('#drawer dd[data-edit="start"]').click(); await new Promise(r => setTimeout(r, 100)); out.guarded = !document.querySelector('#drawer dd[data-edit="start"] input') && /come from Xtrůd/.test(document.querySelector("#toast").textContent);
-    out.planLink = !!document.querySelector('#drawer a[href="../parametricIDE/#plan-compound"][target="taskiap-plan"]'); localStorage.removeItem("taskiap.workspace.v1"); return out; });
+    location.hash = "#/schedule/activity-open"; await new Promise(r => setTimeout(r, 200)); out.planLink = !!document.querySelector("#drawer [data-planit]");
+    const W = await import("../workspace/core.js"); W.updateMany("activity-open", { start: "2027-05-06", finish: "2027-05-06" }, "test: the site offices open three days later"); return out; });
+  // the schedule is TaskIAP's: the workspace moved the opening, and Xtrůd's status bar follows
+  await xp.waitForFunction(() => /06MAY2027/.test(document.querySelector("#sbPlan").textContent), null, { timeout: 8000 }).catch(() => {});
+  agree.guarded = await xp.evaluate(() => /Finish 06MAY2027/.test(document.querySelector("#sbPlan").textContent));
   await actx.close();
   ok(loopBefore === "Not met" && agree.status === "Met" && /From Xtrůd's model/.test(agree.why) && agree.guarded && agree.planLink,
-    `the three apps agree: the stair redesigned in Xtrůd turned the open workspace's requirement-201 from ${loopBefore} to ${agree.status} (${agree.why}); the workspace sends the model's dates back to Xtrůd and the planning room rather than change them ${JSON.stringify(agree)}`);
+    `the three apps agree: the stair redesigned in Xtrůd turned the open workspace's requirement-201 from ${loopBefore} to ${agree.status} (${agree.why}); the schedule is TaskIAP's: the opening moved in the workspace, and Xtrůd's finish followed ${JSON.stringify(agree)}`);
+  // the schedule is TaskIAP's, and every app works on it: Plan it opens the room on TaskIAP's schedule; the stair
+  // lengthened there and saved moves the stair, the inspection and the opening in the workspace (and nothing else); a
+  // move made on Xtrůd's Gantt goes into TaskIAP's schedule too
+  { const rctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }), wsp = await rctx.newPage();
+    await wsp.goto(BASE + "../workspace/?p=riverside-tower-site-offices#/schedule"); await wsp.evaluate(() => localStorage.clear()); await wsp.reload(); await wsp.waitForSelector(".headbtns [data-planit]");
+    const [rp] = await Promise.all([rctx.waitForEvent("page"), wsp.click(".headbtns [data-planit]")]); await rp.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 20000 });
+    const roomTitle = await rp.evaluate(async () => { const p = TASKIAP.host.packet; TASKIAP.host.acts["stair-and-ramp"] = { days: 7 }; TASKIAP.act("send"); await new Promise(r => setTimeout(r, 800)); return p.title + " | " + p.project; });
+    await wsp.waitForTimeout(800);
+    const moved = await wsp.evaluate(() => JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.activities.filter(a => (a.log || []).some(l => /planning room/.test(l.what))).map(a => a.id + " " + a.finish).join());
+    await rp.evaluate(async () => { const TS = await import("../workspace/schedule-store.js"); TS.change("activity-wash", { start: "2027-04-20", finish: "2027-04-21" }, "moved on Xtrůd's Gantt", "Xtrůd"); }); await wsp.waitForTimeout(600);
+    const fromX = await wsp.evaluate(() => JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.activities.find(a => a.id === "activity-wash").start);
+    await rctx.close();
+    ok(/Riverside Tower site offices \| riverside-tower-site-offices/.test(roomTitle) && moved === "activity-stair 2027-05-03,activity-inspect 2027-05-04,activity-open 2027-05-05" && fromX === "2027-04-20",
+      `one schedule, TaskIAP's: Plan it opened the room on it (${roomTitle}); the stair lengthened and saved there moved ${moved}; a move from Xtrůd landed in it too`); }
   // simple by default, nothing taken away: a first visit to Xtrůd gets three screens and the main buttons; every other
   // screen is one click away under More (and a click there opens it); the walkthrough opens everything while it runs
   { const sctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }), sp = await sctx.newPage(); await sp.addInitScript(() => localStorage.setItem("pide.seen.new", JSON.stringify("2026-11-30f")));

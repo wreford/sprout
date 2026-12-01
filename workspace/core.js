@@ -139,7 +139,7 @@ export function register(app, host, openId) {
   const cols = ck.map(k => app.fields.find(f => f.k === k)).filter(Boolean), tk = cols[0] && cols[0].k;
   const picker = `<details class="colpick"${F.picking ? " open" : ""}><summary class="btn">Columns</summary><div class="pop">${app.fields.filter(f => f.type !== "links" && f.k !== tk).map(f => `<label><input type="checkbox" data-col="${esc(f.k)}"${cols.some(c => c.k === f.k) ? " checked" : ""}> ${esc(f.label)}</label>`).join("")}<button class="linkish" data-act="cols-reset">As it was</button></div></details>`;
   const views = [...(app.data === "activities" ? [["gantt", "Gantt"]] : []), ["list", "List"], ...(canBoard(app) ? [["board", "Board"]] : []), ...(DATES[app.data] ? [["calendar", "Calendar"]] : [])], want = F.view || (prefs.views || {})[app.id], view = views.some(v => v[0] === want) ? want : views[0][0];
-  host.innerHTML = header(app, `<div class="headbtns"><button class="btn" data-act="csv">Export CSV</button><button class="btn main" data-act="new">New</button></div>`) +
+  host.innerHTML = header(app, `<div class="headbtns">${app.data === "activities" ? `<button class="btn" data-planit="">Plan it with the crews</button>` : ""}<button class="btn" data-act="csv">Export CSV</button><button class="btn main" data-act="new">New</button></div>`) +
     (views.length > 1 ? `<nav class="viewtabs" aria-label="Ways to see ${esc(app.name.toLowerCase())}">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}"><i aria-hidden="true">${VIEW_ICON[v]}</i>${l}<small>${VIEW_NOTE[v]}</small></button>`).join("")}</nav>` : "") +
     (kpis.length ? tiles(kpis.map((k, i) => [...k.slice(0, 3), null, (F.kpi === i ? "on " : "") + (k[4] || "")])) : "") +
     (app.heat ? heatmap(all) : "") +
@@ -267,7 +267,6 @@ export function drawer(id, focus) {
 function startEdit(x, el) {
   const r = x.r, k = el.dataset.edit, item = el.dataset.item, f = item != null ? { k: "items", label: "Minutes", type: "text" } : TITLE_KEYS.includes(k) ? { k, label: "Title", type: "text" } : fieldsFor(x).find(z => z.k === k), app = appById[x.app] || {};
   if (!f) return;
-  if (x.data === "activities" && r.xtrud && (k === "start" || k === "finish")) { toast("These dates come from Xtrůd's model: change them there or in the planning room", ["Open Xtrůd", () => open("../parametricIDE/#compound", "xtrud")]); drawer(r.id); return; }
   const v = item != null ? r.items[+item][1] : r[k] == null ? "" : r[k];
   if (f.type === "bool") { setField(x, k, !v, `${f.label}: ${v ? "Yes → No" : "No → Yes"}`, k); return; }
   const opts = f.type === "status" ? Object.keys(app.statuses || {}) : f.options;
@@ -298,13 +297,20 @@ export function fromXtrud() {
   let x = null; try { x = JSON.parse(localStorage.getItem("taskiap.fromXtrud") || "null"); } catch (e) {}
   if (!x || x.doc !== "compound" || !x.at || x.at <= (db.xtrudAt || 0)) return 0;
   const said = `${x.source === "room" ? "From the planning room" : "From Xtrůd's model"}, ${ftime(new Date(x.at))}`; let n = 0;
-  for (const a of x.acts || []) { const r = db.activities.find(q => q.xtrud === a.n); if (!r || (r.start === a.start && r.finish === a.finish)) continue;
-    r.log = [...(r.log || []), { at: stamp(), what: `${said}: ${fdate(r.start)}–${fdate(r.finish)} → ${fdate(a.start)}–${fdate(a.finish)}` }]; r.start = a.start; r.finish = a.finish; n++; }
+  // (the schedule is TaskIAP's own: Xtrůd only says whether the design meets its requirements)
   for (const q of x.reqs || []) { const r = db.requirements.find(z => z.id === q.id), s = XSTATUS[q.status]; if (!r || !s || r.status === s) continue;
     r.log = [...(r.log || []), { at: stamp(), what: `${said}: ${r.status} → ${s}${q.said ? ` (${q.said})` : ""}` }]; r.status = s; n++; }
   db.xtrudAt = x.at; persist(); reindex(); return n;
 }
-export const fromModel = r => !!(r && r.xtrud);   // an activity whose dates the model sets
+// the schedule's changes made in Xtrůd or the planning room (schedule-store.js), taken in: each recorded in the
+// activity's history, then kept here like any other change
+export function takeScheduleChanges() {
+  let q = []; try { q = JSON.parse(localStorage.getItem("taskiap.schedule.edits") || "[]"); } catch (e) {} if (!q.length) return 0;
+  let n = 0; for (const e of q) { const r = db.activities.find(a => a.id === e.id); if (!r) continue; const was = Object.fromEntries(Object.keys(e.set).map(k => [k, r[k]]));
+    const diff = Object.keys(e.set).filter(k => String(was[k] ?? "") !== String(e.set[k] ?? "")); if (!diff.length) continue;
+    Object.assign(r, e.set); r.log = [...(r.log || []), { at: ftime(new Date(e.at)), what: `${e.from || "Elsewhere"}: ${e.said || diff.map(k => `${k} ${was[k] ?? "—"} → ${e.set[k]}`).join("; ")}` }]; n++; }
+  try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} if (n) { persist(); reindex(); } return n;
+}
 // a change made from a list, the board or the calendar: kept and logged like one made on the record, the view redrawn
 export function updateMany(id, kv, said) { const x = index.get(id); if (!x) return; for (const [k, v] of Object.entries(kv)) { if (isEmpty(v)) delete x.r[k]; else x.r[k] = v; }
   x.r.log = [...(x.r.log || []), { at: stamp(), what: said }]; persist(); reindex(); window.dispatchEvent(new Event("hashchange")); }
@@ -330,7 +336,7 @@ function removeRecord(x) {
 // anything else says which activities it bears on, and whether it is holding one up
 function inSchedule(x, r) {
   if (x.data === "activities") { const w = waitingOn(r.id), s = slip(r);
-    return `<section class="insched"><h3>In the schedule</h3>${r.xtrud ? `<p class="small mut">Its dates come from Xtrůd's model and the planning room, and follow them here. <a href="../parametricIDE/#compound" target="xtrud">Open the model</a> · <a href="../parametricIDE/#plan-compound" target="taskiap-plan">Plan it</a></p>` : ""}<div class="sfacts"><div><small>Dates</small><b>${dshort(r.start)}${r.start !== r.finish ? ` to ${dshort(r.finish)}` : ""}</b><span>${esc(actStatus(r))}${r.pct ? `, ${r.pct}% done` : ""}</span></div><div><small>Against the baseline</small><b class="${s > 0 ? "late" : ""}">${s > 0 ? `${s} days later` : s < 0 ? `${-s} days ahead` : "on it"}</b><span>baseline ${dshort(r.bstart)} to ${dshort(r.bfinish)}</span></div><div><small>Float</small><b>${r.critical ? "critical" : `${r.float || 0} days`}</b><span>${r.critical ? "a day late here is a day late at the end" : "can slip this much"}</span></div></div>
+    return `<section class="insched"><h3>In the schedule</h3>${r.xtrud ? `<p class="small mut">This is TaskIAP's schedule: Xtrůd shows it against the model (it installs ${esc(r.xtrud)}), and the planning room builds it with the crews.</p>` : ""}<div class="sfacts"><div><small>Dates</small><b>${dshort(r.start)}${r.start !== r.finish ? ` to ${dshort(r.finish)}` : ""}</b><span>${esc(actStatus(r))}${r.pct ? `, ${r.pct}% done` : ""}</span></div><div><small>Against the baseline</small><b class="${s > 0 ? "late" : ""}">${s > 0 ? `${s} days later` : s < 0 ? `${-s} days ahead` : "on it"}</b><span>baseline ${dshort(r.bstart)} to ${dshort(r.bfinish)}</span></div><div><small>Float</small><b>${r.critical ? "critical" : `${r.float || 0} days`}</b><span>${r.critical ? "a day late here is a day late at the end" : "can slip this much"}</span></div></div>
       ${w.length && r.pct < 100 ? `<p class="small"><b class="late">Waiting on ${w.length}:</b> ${w.map(id => `${chip(id, { title: false })} <small class="mut">${esc(whatItIs(id))}</small>`).join(" ")}</p>` : r.pct < 100 ? `<p class="small mut">Nothing in the workspace is holding it up.</p>` : ""}</section>`; }
   const as = activitiesFor(r.id); if (!as.length) return "";
   const need = r.due || r.need || r.verify || r.forecast, holds = as.filter(a => waitingOn(a.id).includes(r.id));
@@ -354,8 +360,8 @@ const minutesOf = r => `<section class="minutes"><h3>Minutes</h3><p class="small
 function extraMore(x, r) {
   if (x.data === "components") { const six = [...(backlinks.get(r.id) || [])].filter(l => /^(requirements|rfi|risks|actions|commitments|changes|submittals|issues|inventory)$/.test((index.get(l) || {}).app));
     return `<div class="sixd">${[["3D", r.part, ({ IfcBuildingElementProxy: "building element", IfcSanitaryTerminal: "toilet fixture" })[r.ifc] || r.ifc.replace(/^Ifc/, "").toLowerCase()], ["4D", r.activity ? titleOf(rec(r.activity).r) : "—", r.activity ? `${dshort(rec(r.activity).r.start)} to ${dshort(rec(r.activity).r.finish)}` : ""], ["5D", money(r.cost), "from the model's estimate"], ["6D", `${six.length} record${six.length === 1 ? "" : "s"}`, "requirements, RFIs, risks, actions… (below)"]].map(([d, a, b]) => `<div><small>${d}</small><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")}</div><button class="btn main" data-dact="model" data-names="${esc(r.name)}">Show it in the model</button>`; }
-  if (x.data === "activities" && r.xtrud) return `<p class="row"><a class="btn main" href="../parametricIDE/#plan-compound" target="taskiap-plan">Plan it in the planning room</a> <a class="btn" href="../parametricIDE/#compound" target="xtrud">Open the model in Xtrůd</a></p>`;
-  if (x.data === "meetings" && r.kind === "Planning") return `<p class="row"><a class="btn main" href="../parametricIDE/#plan-compound" target="taskiap-plan">Open the pull plan</a></p>` + minutesOf(r);
+  if (x.data === "activities" && r.xtrud) return `<p class="row"><a class="btn main" href="#" data-planit="">Plan it in the planning room</a> <a class="btn" href="../parametricIDE/#compound" target="xtrud">Open the model in Xtrůd</a></p>`;
+  if (x.data === "meetings" && r.kind === "Planning") return `<p class="row"><a class="btn main" href="#" data-planit="">Open the pull plan</a></p>` + minutesOf(r);
   if (x.data === "wbs") { const kids = db.wbs.filter(w => w.parent === r.id); return kids.length ? `<section><h3>Beneath it</h3>${kids.map(k => `<div class="lrow">${chip(k.id)} <span class="pill muted">${esc(k.type)}</span></div>`).join("")}</section>` : ""; }
   if (x.data === "portfolios") { const ps = db.projects.filter(p => p.portfolio === r.id), sh = [...index.values()].filter(v => v.r.project === r.id);
     return `<div class="tiles small">${[["Projects", String(ps.length)], ["Budget", short$(ps.reduce((t, p) => t + p.budget, 0))], ["Shared records", String(sh.length)]].map(([a, b]) => `<div class="tile"><small>${a}</small><b>${b}</b></div>`).join("")}</div><button class="btn main" data-dact="scope" data-id="${esc(r.id)}">Look at this portfolio</button>`; }
