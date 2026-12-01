@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T00:57:13.719Z",
- "bundleHash": "17815fa8259216bc",
+ "built": "2026-12-01T01:08:14.430Z",
+ "bundleHash": "2acc1fed9d64380a",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -57,7 +57,7 @@
  "files": [
   {
    "path": "about.html",
-   "size": 8440
+   "size": 8647
   },
   {
    "path": "all-10.html",
@@ -189,7 +189,7 @@
   },
   {
    "path": "index.html",
-   "size": 12385
+   "size": 12502
   },
   {
    "path": "journal-search.js",
@@ -841,7 +841,7 @@
   },
   {
    "path": "parametricIDE/view.js",
-   "size": 90368
+   "size": 90692
   },
   {
    "path": "parametricIDE/walk.js",
@@ -997,7 +997,7 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 34201
+   "size": 34420
   },
   {
    "path": "workspace/budget.js",
@@ -1009,15 +1009,15 @@
   },
   {
    "path": "workspace/chart3d.js",
-   "size": 7534
+   "size": 8088
   },
   {
    "path": "workspace/civil.js",
-   "size": 20210
+   "size": 20245
   },
   {
    "path": "workspace/core.js",
-   "size": 53715
+   "size": 53769
   },
   {
    "path": "workspace/data.js",
@@ -1028,16 +1028,28 @@
    "size": 2158
   },
   {
+   "path": "workspace/lab-art.js",
+   "size": 22185
+  },
+  {
+   "path": "workspace/lab-sim.js",
+   "size": 18145
+  },
+  {
+   "path": "workspace/lab.js",
+   "size": 24278
+  },
+  {
    "path": "workspace/library-data.js",
    "size": 9435
   },
   {
    "path": "workspace/library.js",
-   "size": 16426
+   "size": 16480
   },
   {
    "path": "workspace/main.js",
-   "size": 14945
+   "size": 15200
   },
   {
    "path": "workspace/planroom.js",
@@ -1069,7 +1081,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 48825
+   "size": 50478
   }
  ],
  "offline": [

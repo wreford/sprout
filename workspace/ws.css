@@ -279,3 +279,15 @@ input.cellin{width:70px;padding:3px 5px;border:1px solid var(--line);border-radi
 .lt-w{min-width:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.lt-w .linkish{text-align:left}
 .civil p.pill{white-space:normal;display:inline-block;max-width:100%;line-height:1.4;padding:4px 10px;height:auto}
 @media (max-width:980px){.libnav{max-height:300px}}
+/* experimental: the lab */
+.labnote{background:var(--openbg);color:var(--ink);border-left:4px solid var(--hv);padding:10px 14px;border-radius:8px;margin:0 0 16px}
+.labtier{margin-bottom:18px}.labtier h2{font-size:22px;margin:0}.labgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:8px}
+.labcard{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);text-decoration:none}.labcard:hover{border-color:var(--hv)}
+.labcard small{color:var(--mut);font-variant-numeric:tabular-nums}.labcard b{font-size:15.5px}.labcard span{font-size:13px;color:var(--mut)}
+.labnav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:14px}.labnav span{display:flex;gap:14px;color:var(--mut)}
+.labpanel{min-width:0}.labbody{display:grid;gap:10px;min-width:0}.labform{margin-bottom:4px}.labout{min-width:0}
+.labbig{font-size:15px;margin:4px 0}.labbig b{font-size:28px;margin-right:6px;font-variant-numeric:tabular-nums}.labbig.good b{color:var(--good)}.labbig.warn b{color:var(--warn)}.labbig.bad b{color:var(--bad)}
+canvas.labcanvas{display:block;border-radius:10px;max-width:100%}
+.labsvg{width:100%;height:auto;display:block}.labsvg .ax{stroke:var(--line)}.labsvg .tk{fill:var(--mut);font-size:11px}.labsvg .ln{fill:none;stroke:var(--hv);stroke-width:2}
+.labkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut)}.labkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+table.reg tr.on td{background:var(--openbg)}

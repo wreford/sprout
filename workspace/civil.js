@@ -24,6 +24,7 @@ const COEF = { roof: [0.90, "Roofs (trailers)"], asphalt: [0.90, "Asphalt, concr
 const IDF = { 2: [21.8, 0.78], 5: [32.0, 0.79], 10: [38.7, 0.80], 25: [45.2, 0.80], 50: [53.5, 0.80], 100: [59.7, 0.80] };
 const PIPES = [200, 250, 300, 375, 450, 525, 600, 675, 750, 900];
 let S = (() => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); return v ? { ...structuredClone(DEF), ...v } : structuredClone(DEF); } catch (e) { return structuredClone(DEF); } })();
+export const civilState = () => S;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const f1 = v => (Math.round(v * 10) / 10).toLocaleString("en-CA"), f0 = v => Math.round(v).toLocaleString("en-CA"), f3 = v => (Math.round(v * 1000) / 1000).toLocaleString("en-CA");
 

@@ -9,8 +9,9 @@ import { budgetApp } from "./budget.js";
 import { libraryApp } from "./library.js";
 import { quantitiesApp, waterApp } from "./civil.js";
 import { toolsApp } from "./tools.js";
+import { labApp } from "./lab.js";
 
-const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model, calendar: host => calendarApp(host, header(appById.calendar)), reports: host => reportsApp(host, header(appById.reports)), budget: host => budgetApp(host, header(appById.budget)), library: host => libraryApp(host, header(appById.library)), quantities: host => quantitiesApp(host, header(appById.quantities)), water: host => waterApp(host, header(appById.water)), tools: host => toolsApp(host, header(appById.tools)), charts3d, board: host => { setView("actions", "board"); register(appById.actions, host); } };
+const SPECIAL = { home, metrics, portfolio, wbs: wbsView, model, calendar: host => calendarApp(host, header(appById.calendar)), reports: host => reportsApp(host, header(appById.reports)), budget: host => budgetApp(host, header(appById.budget)), library: (host, rec) => libraryApp(host, header(appById.library), rec), lab: (host, rec) => labApp(host, header(appById.lab), rec), quantities: host => quantitiesApp(host, header(appById.quantities)), water: host => waterApp(host, header(appById.water)), tools: host => toolsApp(host, header(appById.tools)), charts3d, board: host => { setView("actions", "board"); register(appById.actions, host); } };
 // what needs attention in each app: the count beside its name in the navigation
 const badge = a => { if (!a.data || !db[a.data]) return 0; const rs = db[a.data].filter(inProject);
   if (a.id === "requirements") return rs.filter(r => r.status === "Not met" && !/^need-/.test(r.id)).length;
@@ -32,6 +33,7 @@ function nav() {
 }
 // embedded in Xtrůd or the planning room (?embed=schedule): the schedule's views alone, without the menu and the bar
 const EMBED = new URLSearchParams(location.search).get("embed"); if (EMBED) document.body.classList.add("embed");
+const OWN_ROUTES = new Set(["lab", "library"]);   // apps whose #/app/x opens x in the app itself, not the record drawer
 function route() {
   if (EMBED && !/^#\/(schedule|calendar|board)/.test(location.hash)) history.replaceState(null, "", "#/" + (EMBED === "calendar" ? "calendar" : "schedule"));
   if (!location.hash || location.hash === "#" || location.hash === "#/") { history.replaceState(null, "", "#/" + (prefs.start || "home")); }
@@ -39,7 +41,7 @@ function route() {
   document.title = `${app.name} · TaskIAP workspace (demo)`;
   nav(); $("#side").classList.remove("open");
   if (SPECIAL[app.id]) SPECIAL[app.id](host, rec); else register(app, host, rec);
-  if (rec) drawer(rec); else closeDrawer();
+  if (rec && !OWN_ROUTES.has(app.id)) drawer(rec); else closeDrawer();
   if (!rec) $("#main").focus({ preventScroll: true }), window.scrollTo(0, 0);
 }
 // the project in view: one project, or the whole portfolio

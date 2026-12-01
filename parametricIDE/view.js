@@ -388,7 +388,7 @@ export class Viewport {
     if (!shadow) this.ground.visible = false;
     this.driver = () => {};   // hold the main loop's camera still; this loop renders
     const out = document.createElement("canvas"); out.width = w; out.height = h; const ctx = out.getContext("2d");
-    const sh = this.sun.shadow; sh.mapSize.set(4096, 4096); if (sh.map) { sh.map.dispose(); sh.map = null; }
+    const sh = this.sun.shadow, small = Math.max(w, h) <= 1400; sh.mapSize.set(small ? 2048 : 4096, small ? 2048 : 4096); if (sh.map) { sh.map.dispose(); sh.map = null; }
     this._placeGround();
     const c = this.camera, base = { l: c.left, r: c.right, t: c.top, b: c.bottom }, sunAt = this.sun.position.clone(), keyAt = this.key.position.clone();
     const spread = sunAt.distanceTo(this.sun.target.position) * 0.12, px = (base.r - base.l) / w, py = (base.t - base.b) / h;
@@ -402,7 +402,9 @@ export class Viewport {
         const R = this.renderer; R.setViewport(0, 0, w, h); R.clear(); R.render(this.scene, c);
         ctx.globalAlpha = 1 / (i + 1); ctx.drawImage(R.domElement, 0, 0);
         onProgress((i + 1) / samples);
-        if (i % 2 === 1) await new Promise(requestAnimationFrame);
+        // a breath between samples: a frame where there is one, a short timer where a browser holds frames back (an iPhone
+        // pauses them in a frame that's out of sight, which is where the workspace renders its pictures)
+        if (i % 2 === 1) await new Promise(r => { requestAnimationFrame(r); setTimeout(r, 40); });
       }
     } finally {
       c.left = base.l; c.right = base.r; c.top = base.t; c.bottom = base.b; c.updateProjectionMatrix();

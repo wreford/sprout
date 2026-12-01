@@ -53,7 +53,8 @@ export async function picture(code, { dark = false, said = () => {} } = {}) {
   const key = (dark ? "d" : "l") + code; if (cache.has(key)) return cache.get(key);
   try { localStorage.setItem("pide.chart", JSON.stringify({ code, at: Date.now() })); } catch (e) {}
   if (!frame) { said("Starting Xtrůd…"); frame = document.createElement("iframe"); frame.src = "../parametricIDE/?render#chart"; frame.title = "Xtrůd, building the chart"; frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1;
-    frame.style.cssText = "position:fixed;left:-12000px;top:0;width:1200px;height:800px;border:0"; document.body.appendChild(frame); }
+    // in the viewport but unseen: a browser that pauses frames out of sight (an iPhone does) still runs this one
+    frame.style.cssText = "position:fixed;left:0;top:0;width:600px;height:400px;border:0;opacity:0;pointer-events:none;z-index:-1"; document.body.appendChild(frame); }
   const W = () => frame.contentWindow, P = () => W().PIDE;
   await until(() => P() && P().ready && P().model);
   said("Xtrůd is building the model…");
@@ -61,7 +62,10 @@ export async function picture(code, { dark = false, said = () => {} } = {}) {
   await until(() => P().built && P().model && P().code === code);
   if (P().broken) throw new Error("The chart's code didn't build: " + (P().broken.message || P().broken));
   said("Rendering the picture…"); P().view.view("iso"); await sleep(900);
-  const blob = await P().view.still({ w: 1600, h: 900, samples: 16, backdrop: dark ? "dark" : "white", vignette: false });
+  // a phone gets a smaller picture with fewer samples: the same image, within its memory, in seconds rather than minutes
+  const phone = matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 700;
+  const blob = await Promise.race([P().view.still({ w: phone ? 1200 : 1600, h: phone ? 675 : 900, samples: phone ? 8 : 16, backdrop: dark ? "dark" : "white", vignette: false }),
+    sleep(90000).then(() => { throw new Error("The picture took too long in this browser. Open it in Xtrůd instead."); })]);
   const url = URL.createObjectURL(blob); cache.set(key, url); return url;
 }
 // the model itself, opened in Xtrůd to change

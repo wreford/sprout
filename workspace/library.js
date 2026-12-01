@@ -7,7 +7,7 @@ import { db, esc, money, short$, persist, reindex, toast } from "./core.js";
 import * as C3 from "./chart3d.js";
 
 const st = { sel: "assembly-standard-compound", q: "", pic: null };
-const item = id => db.library.find(x => x.id === id);
+export const item = id => db.library.find(x => x.id === id);
 const isA = x => x && x.kind === "Assembly";
 const nameOf = id => (id || "").replace(/^(component|assembly)-/, "");
 
@@ -63,7 +63,8 @@ function tree(id, depth = 0, memo) {
     return sub ? `<li><details${depth < 1 ? " open" : ""}><summary>${row}</summary>${tree(p.use, depth + 1, memo)}</details></li>` : `<li><div class="lt-row">${row}</div></li>`; }).join("")}</ul>`;
 }
 
-export function libraryApp(host, header) {
+export function libraryApp(host, header, open) {
+  if (open && item(open)) st.sel = open;
   if (!item(st.sel)) st.sel = (db.library[0] || {}).id;
   const memo = new Map(), x = item(st.sel), r = x ? roll(x.id, memo) : null;
   const match = y => !st.q || (y.title + " " + (y.category || "")).toLowerCase().includes(st.q.toLowerCase());
