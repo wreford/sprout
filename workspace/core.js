@@ -7,6 +7,7 @@ import * as T from "../engine/time.js";
 import { APPS, appById, GROUPS, late, day, today } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
 import { emit } from "../engine/loop.js";
+import { attach, dateOf } from "./complete.js";
 import { me, record as traceRecord } from "../engine/trust.js";
 import { ganttView, wireGantt, gstate, activitiesFor, waitingOn, whatItIs, slip, status as actStatus, holdsKnown } from "./schedule.js";
 export const $ = s => document.querySelector(s);
@@ -55,7 +56,7 @@ function addBack(to, from) { if (to === from || !index.has(to)) return; if (!bac
 const REF_FIELDS = ["parent", "wbs", "activity", "vendor", "org", "contact", "from", "cwp", "pwp", "po", "firm", "authority", "portfolio", "host", "at", "owner", "standard", "set", "factory"];
 // record ids in free text (a meeting's notes): the words shaped like ids that name a record
 const ID_RE = /\b[a-z]+(?:-[a-z0-9.]+)*-\d[\w.]*\b/g;
-export const idsIn = text => [...new Set(String(text || "").match(ID_RE) || [])].filter(id => index.has(id));
+export const idsIn = text => [...new Set((String(text || "").match(ID_RE) || []).map(id => id.replace(/\.+$/, "")))].filter(id => index.has(id));
 export function linksOf(r) {
   const out = new Set([...D.L(r.links), ...D.L(r.after), ...D.L(r.with)]);   // (an activity's predecessors are links too)
   for (const f of REF_FIELDS) if (r[f] && index.has(r[f])) out.add(r[f]);
@@ -286,10 +287,13 @@ export function drawer(id, focus) {
     mn.oninput = () => { clearTimeout(t); t = setTimeout(keep, 500); };
     mn.onblur = () => { clearTimeout(t); keep(); if ((r.notes || "") === was) return; const before = was; was = r.notes; r.log = [...(r.log || []), { at: stamp(), what: "Minutes written" }]; persist(); reindex();
       emit({ type: "changed", app: x.app, id: r.id, fields: ["notes"], by: me(), what: `${r.id}: minutes written`, undo: { kind: "fields", id: r.id, was: { notes: before }, set: { notes: r.notes } } }); refresh(r.id); }; }
+  if (mn) attach(mn, known());
+  // a line made a record: its title, owner, date and links from the line, the rest from the meeting (LINES)
   d.querySelectorAll("[data-mmake]").forEach(b => b.onclick = () => { const line = noteLines(r).find(l => l.i === +b.dataset.mmake); if (!line) return;
-    const app = line.kind === "Action" ? appById.actions : appById.decisions, list = db[app.data], who = people().find(p => line.text.includes(p)) || (line.kind === "Decision" ? r.chair : "");
-    const rec2 = { id: nextId(app), project: r.project, title: line.text.replace(/\s+by\s+\d.*$|\s+by\s+\d{1,2}[A-Z]{3}\d{4}.*$/i, "").slice(0, 200), links: [r.id, ...idsIn(line.text)].join(", "), log: [{ at: stamp(), what: `From the minutes of ${r.id}` }] };
-    if (line.kind === "Action") Object.assign(rec2, { owner: who, due: dateIn(line.text) || "", status: "Open", from: r.id }); else Object.assign(rec2, { by: who, on: r.on, why: `Decided at ${r.title}` });
+    const L = LINES[line.kind], app = appById[L.app], list = db[app.data], at = dateOf(line.text, D.TODAY), mention = /@([A-Za-z][\w-]*)/.exec(line.text);
+    const who = people().find(p => line.text.includes(p)) || (mention && personOf(mention[1])) || (L.chair ? r.chair : "");
+    const title = line.text.replace(at ? new RegExp(`\\s+(?:by\\s+)?${at.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`, "i") : /$^/, "").replace(/@([A-Za-z][\w-]*)/g, (s, w) => personOf(w) || s);
+    const rec2 = { id: nextId(app), project: r.project, title: title.slice(0, 200), links: [r.id, ...idsIn(line.text)].join(", "), [L.who]: who, ...(L.date ? { [L.date]: at ? at.iso : "" } : {}), ...L.more(r, line.text), log: [{ at: stamp(), what: `From the minutes of ${r.id}` }] };
     for (const k of Object.keys(rec2)) if (rec2[k] === "") delete rec2[k];
     list.unshift(rec2); r.made = [...(r.made || []), line.kind + ":" + line.text]; r.items = [...(r.items || []), [line.kind, line.text, rec2.id]];
     r.log = [...(r.log || []), { at: stamp(), what: `${line.kind} made a record: ${rec2.id}` }]; persist(); reindex();
@@ -441,12 +445,29 @@ function extraFor(x, r) {
 // a meeting's minutes, written freely: the notes as they're typed (saved as you go), ids linking themselves, and each
 // line that starts Action: or Decision: one click from being a record of its own (an action with its owner and date
 // when the line names them; a decision by the chair, on the meeting's day). The lines made into records are kept below.
-const { dateIn } = T;
-export const noteLines = r => String(r.notes || "").split("\n").map((l, i) => { const m = /^\s*(action|decision)\s*:\s*(.+)$/i.exec(l); return m ? { i, kind: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), text: m[2].trim() } : null; }).filter(Boolean);
+// Each kind of line makes its own record: the app, the field the person it names goes in (the chair, for a decision
+// that names nobody), the field its date goes in, and the rest, from the meeting and the line.
+const DONE = /^(Closed|Done|Answered|Validated|Approved|Resolved|Issued|Met)$/;
+const cash = t => { const m = /\$\s?(\d[\d,]*(?:\.\d+)?)\s?([kmb])?\b/i.exec(t); return m ? Math.round(+m[1].replace(/,/g, "") * ({ k: 1e3, m: 1e6, b: 1e9 }[(m[2] || "").toLowerCase()] || 1)) : ""; };
+export const LINES = {
+  Action: { app: "actions", a: "an action", who: "owner", date: "due", more: m => ({ status: "Open", from: m.id }) },
+  Decision: { app: "decisions", a: "a decision", who: "by", chair: true, more: m => ({ on: m.on, why: `Decided at ${m.title}` }) },
+  Risk: { app: "risks", a: "a risk", who: "owner", more: (m, t) => ({ status: "Open", cost: cash(t) }) },
+  RFI: { app: "rfi", a: "an RFI", who: "to", date: "due", more: (m, t) => ({ status: "Open", on: m.on, raised: m.chair || "", question: t }) },
+  Issue: { app: "issues", a: "an issue", who: "owner", more: m => ({ status: "Open", raised: m.on }) },
+};
+const LINE_RE = /^\s*(action|decision|risk|rfi|issue)\s*:\s*(.+)$/i, kindOf = w => Object.keys(LINES).find(k => k.toLowerCase() === w.toLowerCase());
+export const noteLines = r => String(r.notes || "").split("\n").map((l, i) => { const m = LINE_RE.exec(l); return m ? { i, kind: kindOf(m[1]), text: m[2].trim() } : null; }).filter(Boolean);
+// the people CORE knows, each with a word to call them by: the first name when only one person has it, or the whole name
+export const personWord = p => { const f = p.split(/\s+/)[0].toLowerCase(); return people().filter(q => q.split(/\s+/)[0].toLowerCase() === f).length === 1 ? f : p.toLowerCase().replace(/[^a-z0-9]+/g, "-"); };
+export const personOf = w => { w = String(w || "").toLowerCase(); return people().filter(p => /^[A-Z][a-z]+ [A-Z]/.test(p)).find(p => personWord(p) === w || p.toLowerCase().replace(/[^a-z0-9]+/g, "-") === w) || null; };
+// what the minutes and the command line know, for completing and colouring them (complete.js)
+export const known = (mode = "notes") => ({ mode, today: D.TODAY, ids: () => [...index.keys()], people: () => people().filter(p => /^[A-Z][a-z]+ [A-Z]/.test(p)), person: personOf, wordOf: personWord, open: id => drawer(id),
+  rec: id => { const x = index.get(id); if (!x) return null; const s = statusOf(appById[x.app], x.r); return { title: titleOf(x.r), status: s, open: !!s && !DONE.test(s) }; } });
 const notesHtml = r => { const made = new Set(r.made || []), lines = noteLines(r);
-  return `<div class="mnotes"><label class="sr" for="mnotes-${esc(r.id)}">Notes</label><textarea id="mnotes-${esc(r.id)}" data-mnotes rows="${Math.min(18, Math.max(6, String(r.notes || "").split("\n").length + 2))}" placeholder="Write the minutes as they happen. Ids like rfi-002 link themselves. Start a line with Action: or Decision: to make it a record (Action: Sam Okoro to issue the lift plan by 22APR2027).">${esc(r.notes || "")}</textarea>
+  return `<div class="mnotes"><label class="sr" for="mnotes-${esc(r.id)}">Notes</label><textarea id="mnotes-${esc(r.id)}" data-mnotes spellcheck="true" rows="${Math.min(18, Math.max(6, String(r.notes || "").split("\n").length + 2))}" placeholder="Write the minutes as they happen. Ids like rfi-002 link themselves. Start a line with Action:, Decision:, Risk:, RFI: or Issue: to make it a record (Action: Sam Okoro to issue the lift plan by fri). Tab takes a suggestion.">${esc(r.notes || "")}</textarea>
     <p class="small mut" data-msaved>Saved as you type, in this browser.</p>
-    ${lines.length ? `<ul class="mlines">${lines.map(x => `<li><span class="kind ${x.kind.toLowerCase()}">${x.kind}</span> ${esc(x.text)} ${made.has(x.kind + ":" + x.text) ? `<span class="pill open">a record</span>` : `<button class="btn small" data-mmake="${x.i}">Make it ${x.kind === "Action" ? "an action" : "a decision"}</button>`}</li>`).join("")}</ul>` : ""}
+    ${lines.length ? `<ul class="mlines">${lines.map(x => `<li><span class="kind ${x.kind.toLowerCase()}">${x.kind}</span> ${esc(x.text)} ${made.has(x.kind + ":" + x.text) ? `<span class="pill open">a record</span>` : `<button class="btn small" data-mmake="${x.i}">Make it ${LINES[x.kind].a}</button>`}</li>`).join("")}</ul>` : ""}
     ${idsIn(r.notes).length ? `<p class="small">Linked from the notes: ${idsIn(r.notes).map(id => chip(id, { title: false })).join(" ")}</p>` : ""}</div>`; };
 const minutesOf = r => `<section class="minutes"><h3>Minutes</h3><p class="small mut">${esc(r.attendees || "")}</p>${notesHtml(r)}${(r.items || []).length ? `<h4 class="mrec">Kept as records</h4>` : ""}<ol>${(r.items || []).map(([kind, text, links], i) => `<li><span class="kind ${kind.toLowerCase()}">${esc(kind)}</span> <span class="ed" data-item="${i}" tabindex="0" title="Click to change">${esc(text)}</span> ${D.L(links).map(id => chip(id, { title: false })).join(" ")}<button class="unlink" data-delitem="${i}" aria-label="Take this line off the minutes" title="Take this line off">×</button></li>`).join("")}</ol>
   <details class="x-only"><summary class="small">Add a line by hand</summary><form class="additem"><select name="kind" aria-label="Kind"><option>Info</option><option>Decision</option><option>Action</option></select><input name="text" placeholder="Add a line to the minutes" aria-label="Line"><input name="links" placeholder="ids it's about" aria-label="Links" list="allids" class="short"><button class="btn small">Add</button></form></details></section>`;
@@ -494,20 +515,10 @@ export function edit(app) {
 }
 function nextId(app) { const ids = db[app.data].map(r => r.id), m = ids.map(i => /^(.*?)(\d+)$/.exec(i)).filter(Boolean); if (!m.length) return app.id.toUpperCase() + "-1"; const [, pre, n] = m.sort((a, b) => +b[2] - +a[2])[0]; return pre + String(+n + 1).padStart(n.length, "0"); }
 
-// ---------------------------------------------------------------- search everything (Ctrl+K)
+// ---------------------------------------------------------------- search everything (Ctrl+K): the command line (command.js)
 // actions the search can run, besides opening apps and records (main.js adds them): { label, sub, run, when? }
 export const paletteActions = [];
-export function palette() {
-  const m = document.createElement("div"); m.className = "modal pal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Search everything");
-  m.innerHTML = `<div class="in"><input type="search" placeholder="Search every record, app and action: an id, a word, a person, “expert”" aria-label="Search records, apps and actions"><div class="palist"></div><p class="small mut">↑ ↓ to move, Enter to open, Esc to close</p></div>`;
-  document.body.appendChild(m); const inp = m.querySelector("input"), list = m.querySelector(".palist"); let at = 0, hits = [];
-  const draw = () => { const q = inp.value.trim().toLowerCase(); hits = [...paletteActions.filter(a => !a.when || a.when()).map(a => ({ label: a.label, sub: `action · ${a.sub}`, run: a.run })), ...APPS.map(a => ({ app: a.id, id: "", label: a.name, sub: "app" })), ...[...index.values()].map(({ app, r }) => ({ app, id: r.id, label: titleOf(r), sub: `${r.id} · ${(appById[app] || {}).name || app}` }))].filter(h => !q || (h.label + " " + h.sub).toLowerCase().includes(q)).slice(0, 40);
-    at = Math.min(at, Math.max(0, hits.length - 1)); list.innerHTML = hits.map((h, i) => `<div class="pi${i === at ? " on" : ""}" data-i="${i}"><b>${esc(h.label)}</b><small>${esc(h.sub)}</small></div>`).join("") || `<p class="mut">Nothing found.</p>`; };
-  const go = i => { const h = hits[i]; if (!h) return; m.remove(); if (h.run) return h.run(); location.hash = `#/${h.app}${h.id ? "/" + encodeURIComponent(h.id) : ""}`; };
-  inp.oninput = () => { at = 0; draw(); }; inp.onkeydown = e => { if (e.key === "ArrowDown") { at = Math.min(hits.length - 1, at + 1); draw(); e.preventDefault(); } else if (e.key === "ArrowUp") { at = Math.max(0, at - 1); draw(); e.preventDefault(); } else if (e.key === "Enter") go(at); else if (e.key === "Escape") m.remove(); };
-  list.onclick = e => { const p = e.target.closest("[data-i]"); if (p) go(+p.dataset.i); }; m.onclick = e => { if (e.target === m) m.remove(); };
-  draw(); inp.focus();
-}
+export const palette = start => import("./command.js").then(m => m.commandBar(start));
 let tT; export function toast(t, action) { let el = $("#toast"); if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
   el.textContent = t; if (action) { const b = document.createElement("button"); b.className = "linkish"; b.textContent = action[0]; b.onclick = () => { el.classList.remove("on"); action[1](); }; el.append(" ", b); }
   el.classList.add("on"); clearTimeout(tT); tT = setTimeout(() => el.classList.remove("on"), action ? 6000 : 2600); }

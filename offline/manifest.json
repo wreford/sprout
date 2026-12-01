@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T20:09:59.467Z",
+ "built": "2026-12-01T20:22:26.492Z",
  "bundleHash": "6bf2b88abc706ff0",
  "bundleInputs": [
   "engine/store.js",
@@ -970,7 +970,7 @@
   },
   {
    "path": "workspace/ai.js",
-   "size": 41371
+   "size": 43344
   },
   {
    "path": "workspace/apps.js",
@@ -1009,12 +1009,20 @@
    "size": 9817
   },
   {
+   "path": "workspace/command.js",
+   "size": 24539
+  },
+  {
+   "path": "workspace/complete.js",
+   "size": 14084
+  },
+  {
    "path": "workspace/control.js",
    "size": 99831
   },
   {
    "path": "workspace/core.js",
-   "size": 67728
+   "size": 68409
   },
   {
    "path": "workspace/data.js",
@@ -1062,7 +1070,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 27585
+   "size": 27697
   },
   {
    "path": "workspace/oauth.html",
@@ -1102,7 +1110,7 @@
   },
   {
    "path": "workspace/sop-run.js",
-   "size": 23712
+   "size": 23762
   },
   {
    "path": "workspace/sops.js",
@@ -1110,7 +1118,7 @@
   },
   {
    "path": "workspace/sqlapp.js",
-   "size": 29042
+   "size": 29249
   },
   {
    "path": "workspace/time.js",
@@ -1130,7 +1138,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 67142
+   "size": 69853
   },
   {
    "path": "workspace/xtrud-bridge.js",

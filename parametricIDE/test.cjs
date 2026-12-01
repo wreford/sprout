@@ -1822,6 +1822,45 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     document.querySelector("#drawer [data-mmake]").click(); await sl(300); const d = c.db.decisions[0]; out.decision = [d.by, d.on].join("|");
     out.records = document.querySelectorAll("#drawer .mlines .pill").length; localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; await sl(100); return out; });
   ok(mins.kept && mins.back && mins.action === "Sam Okoro|2027-04-22|meeting-12" && mins.decision === "Priya Raman|2027-04-14" && mins.records === 2, `freeform minutes: notes kept, rfi-007 in them links back to the meeting; an Action: line made an action (${mins.action}), a Decision: line a decision (${mins.decision})`);
+  // the minutes and the command line share one engine (complete.js): what a line names, coloured; what could come next
+  const cx = await page.evaluate(async () => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
+    const W = "../workspace/", X = await import(W + "complete.js"), c = await import(W + "core.js"), k = c.known(), out = {};
+    const line = "Action: @sam to answer rfi-002 and rfi-999 by fri, $12k for 30 m";
+    out.spans = X.spans(line, k).map(s => `${s.type}:${line.slice(s.from, s.to)}`).join("|");
+    const first = (t, mode = "notes") => { const r = X.complete(t, t.length, mode === "notes" ? k : { ...c.known("command"), words: () => [] }); return r ? r.items[0].label : ""; };
+    out.rfi = first("Ask about rfi-0"); out.rfiOpen = out.rfi.startsWith("rfi-0") && k.rec(out.rfi).open; out.sa = first("Action: @sa"); out.fri = first("Action: Sam Okoro by fri"); out.ac = first("Notes\nAc");
+    // each kind of line made into a record, with its fields from the line and the meeting
+    localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/meetings/meeting-12"; const ta = await until(() => document.querySelector("#drawer [data-mnotes]"));
+    ta.value = "Risk: Wind on the lift costs $40k @sam\nRFI: Aiko Tanaka to confirm the guard height by next mon\nIssue: @grace says the gate sticks rfi-007"; ta.dispatchEvent(new Event("input")); ta.dispatchEvent(new Event("blur"));
+    for (const want of ["risks", "rfis", "issues"]) { const n = c.db[want].length, b = await until(() => document.querySelector("#drawer [data-mmake]")); b.click(); await until(() => c.db[want].length > n); }
+    const r = c.db.risks.find(x => /Wind on the lift/.test(x.title)), q = c.db.rfis.find(x => /confirm the guard/.test(x.title)), i = c.db.issues.find(x => /gate sticks/.test(x.title));
+    out.risk = r && [r.owner, r.cost, r.status, r.links].join("|"); out.rfiRec = q && [q.to, q.due, q.on, q.status, q.raised].join("|"); out.issue = i && [i.owner, i.raised, i.links].join("|");
+    for (const [kind, x] of [["risks", r], ["rfis", q], ["issues", i]]) if (x) c.db[kind].splice(c.db[kind].indexOf(x), 1); c.persist(); c.reindex();   // (taken out again, for the tests after)
+    localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; return out; });
+  ok(cx.spans === "kw:Action:|person:@sam|id:rfi-002|unknown:rfi-999|date:fri|money:$12k|qty:30 m" && cx.rfiOpen && cx.sa === "Sam Okoro" && cx.fri === "23APR2027" && cx.ac === "Action:",
+    `one engine colours a minutes line (${cx.spans}) and completes rfi-0 to ${cx.rfi}, @sa to ${cx.sa}, fri to ${cx.fri} and Ac at a line's start to ${cx.ac}`);
+  ok(cx.risk === "Sam Okoro|40000|Open|meeting-12" && cx.rfiRec === "Aiko Tanaka|2027-04-26|2027-04-14|Open|Priya Raman" && cx.issue === "Grace Mensah|2027-04-14|meeting-12, rfi-007",
+    `Risk:, RFI: and Issue: lines become records with their fields from the line: ${JSON.stringify({ risk: cx.risk, rfi: cx.rfiRec, issue: cx.issue })}`);
+  // the command line: commands are Sprout, worked out by SproutSQL; reads print, writes wait as proposals until applied
+  const cmd = await page.evaluate(async () => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
+    const W = "../workspace/", C = await import(W + "command.js"), c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import("../engine/trust.js"), out = {};
+    const scope0 = c.ctx.project; T.setMe("Suite runner"); c.setScope("ALL", "#/home"); const r7 = c.db.rfis.find(r => r.id === "rfi-007"), due7 = r7.due; r7.due = "2027-04-12";   // (one RFI made late, for the read)
+    const late = await C.run("rfis late"), want = c.db.rfis.filter(r => c.inProject(r) && c.late(r)).map(r => r.id).join();
+    out.late = (late.blocks[0] || {}).ids; out.lateOk = want.length > 0 && out.late && out.late.join() === want;
+    const a = c.db.actions.find(x => x.id === "action-03"), was = a.status, n0 = T.log.length, w = await C.run("action-03 close");
+    out.proposed = w.cards.length === 1 && AI.queue.some(k => k.id === w.cards[0].id && k.state === "waiting" && k.command === "action-03 close") && a.status === was;
+    const tool = AI.toolsOf({ feature: "test" }).find(t => t.name === "run_command"), viaTool = await tool.run({ command: "action-03 close" }, { feature: "test" });
+    out.same = viaTool.cards.length === 1 && JSON.stringify([viaTool.cards[0].target, viaTool.cards[0].fields, viaTool.cards[0].before]) === JSON.stringify([w.cards[0].target, w.cards[0].fields, w.cards[0].before]) && AI.toolsOf({ feature: "test" }).length === 1;
+    const res = await AI.apply(AI.queue.find(k => k.id === w.cards[0].id)); out.applied = res.ok && a.status === "Done" && T.log.length > n0 && /action-03/.test(T.log[T.log.length - 1].what);
+    const q = await C.run('query "select count(*) from actions"'); out.count = ((q.blocks[0] || {}).rows || { rows: [[]] }).rows[0][0]; out.countOk = out.count === c.db.actions.length;
+    const bad = await C.run("rfis frobnicate ]"); out.bad = bad.errors[0] || ""; out.badOk = bad.errors.length === 1 && !/undefined|TypeError|stack/.test(out.bad);
+    // Ctrl K with nothing typed still finds apps, records and actions
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true })); const pal = await until(() => document.querySelector(".pal input[type=text]"));
+    const subs = [...document.querySelectorAll(".pal .pi small")].map(s => s.textContent); out.empty = subs.some(s => s === "app") && subs.some(s => /^action ·/.test(s));
+    pal.value = "rfi-002"; pal.dispatchEvent(new Event("input")); out.record = [...document.querySelectorAll(".pal .pi small")].some(s => /^rfi-002 ·/.test(s.textContent));
+    document.querySelector(".modal.pal").remove(); r7.due = due7; a.status = was; for (const k of AI.waiting()) if (k.command) k.state = "dropped"; c.persist(); c.setScope(scope0, "#/home"); localStorage.setItem("taskiap.store.clear", "1"); return out; });
+  ok(cmd.lateOk && cmd.proposed && cmd.applied && cmd.countOk && cmd.badOk && cmd.same && cmd.empty && cmd.record,
+    `the command line: rfis late prints ${cmd.late}; action-03 close waits as a proposal and changes nothing until applied, then it's Done and in TRACE; run_command, the assistants' one tool, proposes the same; query counts ${cmd.count} actions; a bad command says "${cmd.bad}"; Ctrl K with nothing typed still finds apps, actions and records ${JSON.stringify(cmd)}`);
   // what a day of delay costs is worked out when nobody has given it: a project with no figure (here, the site offices
   // with theirs taken away) gets its time-related share of the budget over its working days, with the rule as its basis;
   // saving the form unchanged keeps it worked out; a figure typed in wins

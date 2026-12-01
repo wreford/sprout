@@ -361,5 +361,7 @@ function csv() {
   download(new Blob([[r.cols.map(qv).join(","), ...sorted().map(row => row.map(qv).join(","))].join("\r\n")], { type: "text/csv" }), `taskiap-demo-query-${TODAY}.csv`);
   toast(`${r.rows.length} row${r.rows.length === 1 ? "" : "s"} saved as CSV`);
 }
+// a query for the command line: read only, over the same tables and views
+export async function read(sql) { persist(); await Store.idle(); const p = schema(); return Store.sql(today(sql), p.sql, p.bind); }
 // (for a quick look from the console)
 export const _sql = { EXAMPLES, get meta() { return P && P.meta; }, schema };

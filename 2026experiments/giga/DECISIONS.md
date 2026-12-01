@@ -393,6 +393,22 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** One store and one log for everything authored and everything tracked (decision 42): sync, search, history, audit and offline work come once, for models as for records. Keeping the text inside the rows keeps everything that made text the truth (comments, review, the folder export), and SQLite makes it findable and joinable.
 
+## 48. Sprout is always SproutSQL (01DEC2026)
+
+**Decided.** The owner: from now on, Sprout means SproutSQL (`sproutsql/`): Sprout 3's language, with SQLite as the source of truth between steps. Wherever CORE or Xtrůd runs Sprout, it loads SproutSQL's copy and, where a program's text or values are kept, keeps them in SQLite. CORE's procedures and what-ifs now load the language from `sproutsql/`, and the command line (decision 49) works each command out as a SproutSQL step. Sprout 3's rules are its numbered design decisions and what `sprout3.js` implements; the Sprout 2 sections at the top of the old spec don't apply.
+
+**Alternatives.** Keep `sprout3/` as the runtime and SproutSQL as an experiment beside it. Load whichever copy a feature was written against.
+
+**Why.** One of everything (decision 42): two copies of the language loaded into one page would each set `Sprout3`, and the last one loaded would win. Decision 47 already put Sprout's source in SQLite; this makes the runtime the same one everywhere.
+
+## 49. The command line: commands are Sprout, writes are proposals, one tool for assistants (01DEC2026)
+
+**Decided.** Ctrl K is a command line as well as the search. A command is a Sprout expression, worked out by SproutSQL with CORE's words in reach: every record by its id, each list (rfis, actions…) with open, late and all, each person by a word (sam), and a few verbs (close, answer, move, set, add), plus forecast, query (read-only SQL over the SQL app's tables), help and history. The words are one table in `workspace/command.js`, which help prints. Reads print in place, ids opening the record. A write never writes: it becomes a proposal in Changes waiting, shown with its before and after, and Enter applies it through the same apply, so the loop, the procedures, the forecast, TRACE and undo all see it (a setting applies on Enter for those who want it). Assistants get one tool, run_command, taking a command line: their proposals carry the command, which a person can read, edit and run again. The old record tools stay behind a setting. A line starting with ? is plain English for the model picked in Ask Claude; what it would change comes back as commands to run, and with no model it says so. With nothing typed, Ctrl K finds apps, records and actions as before. The minutes and the command line share one small engine (`workspace/complete.js`) for colouring and completing what CORE knows.
+
+**Alternatives.** A command language of its own (another parser, another set of rules to learn). Commands that write directly. Keeping the assistants' structured tools (propose_update, propose_record) as their only way to act.
+
+**Why.** Sprout is already the language of models, procedures and checks; one language means one set of rules, and the same words work in all of them. Proposals keep a person applying every change, as everywhere else in CORE. A command is something a person can read; a JSON tool call isn't, so an assistant's proposal written as a command is one a person can check, change and repeat.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
