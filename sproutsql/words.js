@@ -178,7 +178,7 @@ const TEXT_WORDS = {
 const padNumber = (a, widthAndChar, how) => { const [width, char] = argumentsOf(widthAndChar, 2); return String(a)[how](wholeNumber(width, how === "padStart" ? "pad-left" : "pad-right"), typeof char === "string" ? char : " "); };
 const NUMBER_WORDS = {
   pow: one((a, b) => Math.pow(a, I.requireNumber(b, "pow"))), exp: none(Math.exp), atan: none(Math.atan), sign: none(Math.sign),
-  // the rest of the usual maths: the angle whose sine or cosine a number is, logarithms in tens and twos, and the whole
+  // the rest of the usual math: the angle whose sine or cosine a number is, logarithms in tens and twos, and the whole
   // part toward 0 (floor goes down, so -2.5 floor is -3 and -2.5 trunc is -2)
   asin: none(Math.asin), acos: none(Math.acos), log10: none(Math.log10), log2: none(Math.log2), trunc: none(Math.trunc),
   // y atan2 x: the angle of the point (x, y); n fixed 2: the number as text with 2 places

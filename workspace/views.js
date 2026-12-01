@@ -9,6 +9,7 @@ const c3 = { set: "people", code: "" };   // the experimental 3D chart: which nu
 import { prefs, savePrefs } from "./core.js";
 import { db, esc, money, short$, dshort, dlong, fmonth, chip, pill, header, tiles, inProject, ctx, rec, titleOf, appById, late, day, today, statusOf, showInModel, backlinks, linksOf, appOf, index, isPortfolio, portfolioOf, projectsIn, setScope } from "./core.js";
 import { MON, ftime } from "../engine/time.js";
+import { icon } from "./icons.js";
 
 const P = () => db.projects.find(p => p.id === ctx.project);   // the project in view, if one is
 const health = h => `<span class="pill ${h === "good" ? "open" : h === "bad" ? "bad" : "warn"}">${h === "good" ? "no known issues" : h === "bad" ? "at risk" : "watch"}</span>`;   // a project's health is a summary: never green
@@ -23,7 +24,7 @@ const list = (rows, empty) => rows.length ? `<ul class="att">${rows.join("")}</u
 
 // ---------------------------------------------------------------- home: the few things that need someone today
 // the ways in, first: the plan, the board, the dates
-const viewStrip = () => `<nav class="viewstrip" aria-label="Views">${[["schedule", "▬", "Schedule", "the Gantt, three weeks ahead"], ["board", "▥", "Action board", "cards by status"], ["calendar", "☷", "Calendar", "everything dated"], ["reports", "⎙", "Reports", "written from the records"]].map(([h, i, l, n]) => `<a href="#/${h}"><i aria-hidden="true">${i}</i><b>${l}</b><small>${n}</small></a>`).join("")}</nav>`;
+const viewStrip = () => `<nav class="viewstrip" aria-label="Views">${[["schedule", "the Gantt, three weeks ahead"], ["board", "cards by status"], ["calendar", "everything dated"], ["reports", "written from the records"]].map(([h, n]) => `<a href="#/${h}"><i>${icon(appById[h].icon)}</i><b>${esc(appById[h].name)}</b><small>${n}</small></a>`).join("")}</nav>`;
 // what needs attention is what the procedures say (their checks kept current, sop-engine.js): each row says which
 // procedure flagged it. Dates and dollars in a check's words are shown the CORE way.
 const say = s => String(s).replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, m => dshort(m)).replace(/\$(\d{4,})\b/g, (m, n) => short$(+n));

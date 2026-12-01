@@ -55,12 +55,9 @@ async function lessons(el) {
   const terms = a => [...new Set(`${a.name} ${a.weather || ""}`.toLowerCase().match(/[a-z]{3,}/g) || [])].filter(w => !STOP.has(w));
   if (!next.length) { el.innerHTML = `<p class="mut">No work ahead in view.</p>`; return; }
   waiting(el, "asking SQLite"); let hits = [], how;
-  try { const S = await import("../engine/store.js"), r = await S.sql("select q.aid, ft.id, -bm25(ft) as score from q join ft on ft match q.terms order by q.n, bm25(ft)",
-      `create virtual table temp.ft using fts5(id unindexed, words, tokenize = 'porter');
-       insert into temp.ft select id, concat_ws(' ', data->>'title', data->>'happened', data->>'learned') from main.records where kind = 'lessons';
-       create temp table q as select key as n, value->>0 as aid, value->>1 as terms from json_each(?);`, [JSON.stringify(next.map(a => [a.id, terms(a).map(w => `"${w}"`).join(" OR ")]).filter(x => x[1]))]);
-    if (!r.rows.length && !(await S.query("select 1 from records where kind = 'lessons' limit 1")).length) throw new Error("no lessons kept");
-    hits = r.rows.map(([aid, id, score]) => ({ aid, id, score })); how = "SQLite's full-text search (FTS5, its words stemmed, ranked by BM25)";
+  try { const S = await import("../engine/store.js");   // (the store's own full-text index: one of each)
+    for (const a of next) { if (!terms(a).length) continue; const r = await S.search(terms(a).join(" OR "), { kinds: ["lessons"], limit: 2 }); if (!r) throw new Error("no SQLite"); hits.push(...r.map(x => ({ aid: a.id, id: x.id }))); }
+    if (!hits.length) throw new Error("nothing found"); how = "the store's own full-text index (SQLite's FTS5: its words stemmed, ranked by BM25)";
   } catch (e) { how = `matching words here, because SQLite didn't answer (${esc(e.message)})`;
     for (const a of next) { const ws = terms(a).map(w => w.replace(/s$/, "")); for (const l of lsn) { const t = `${l.title} ${l.happened} ${l.learned}`.toLowerCase(), score = ws.filter(w => t.includes(w)).length; if (score) hits.push({ aid: a.id, id: l.id, score }); } }
     hits.sort((x, y) => y.score - x.score); }

@@ -275,13 +275,11 @@ export async function sqlApp(host, header) {
   host.innerHTML = header + `<div class="sqlapp"><p class="sq-loading mut">Opening CORE's database…</p></div>`;
   for (const k of ["onclick", "onchange", "oninput", "onkeydown"]) host[k] = null;
   const root = host.querySelector(".sqlapp");
-  persist(); await Store.idle();   // everything in view is kept, so the store holds what CORE shows
-  P = schema();
-  try { const r = await Store.sql(P.meta.views.map(v => `SELECT ${lit(v.name)}, COUNT(*) FROM ${v.name}`).join(" UNION ALL "), P.sql, P.bind); for (const [name, n] of r.rows) P.meta.views.find(v => v.name === name).rows = n; }
-  catch (e) { root.innerHTML = `<div class="sq-err" role="alert"><b>SQL needs CORE's records in SQLite.</b> ${esc(e.message || e)}</div>`; return; }
-  if (!root.isConnected) return;   // another app opened meanwhile
-  draw(host, root);
-  if (S.ran) run(root, S.sql);
+  P = schema(); draw(host, root); if (S.ran) run(root, S.sql);   // drawn at once (queries wait for the store); the views' row counts follow
+  persist(); await Store.idle();   // everything in view is kept, so the store holds what CORE shows (queries wait for this too)
+  try { const r = await Store.sql(P.meta.views.map(v => `SELECT ${lit(v.name)}, COUNT(*) FROM ${v.name}`).join(" UNION ALL "), P.sql, P.bind);
+    for (const [name, n] of r.rows) { P.meta.views.find(v => v.name === name).rows = n; const el = root.querySelector(`[data-table="${name}"] + small`); if (el) el.textContent = `view · ${n.toLocaleString("en-CA")} row${n === 1 ? "" : "s"}`; } }
+  catch (e) { const o = root.querySelector(".sq-out"); if (o) o.innerHTML = `<div class="sq-err" role="alert"><b>CORE's database didn't answer.</b> ${esc(e.message || e)}</div>`; return; }
 }
 
 function draw(host, root) {
@@ -290,6 +288,7 @@ function draw(host, root) {
   <section class="panel sq-intro">
     <p><b>What this is.</b> CORE's records as a relational database: every list a table, every link a row in <code>links</code>, and views that put them side by side. It's the SQLite CORE keeps its records in, in this browser.</p>
     <p class="mut small">SQL here reads the records as they are now, and never writes to them itself. Write an <code>UPDATE</code>, <code>INSERT</code> or <code>DELETE</code> on a list (<code>actions</code>, <code>punch</code>…) and I work it out on a temporary copy, show each record before and after, and offer to propose the changes; a result with an <code>id</code> and new values for its fields can be proposed too. Either way they wait in Changes waiting for a person to apply. Open a .sqlite file to read its tables beside CORE's, as <code>file.</code> and the table's name.</p>
+    ${Store.lasting ? "" : `<p class="mut small">This database is in memory in this tab, saved in this browser after each change but not lasting: ${esc(Store.why)}. Export .sqlite keeps a copy.</p>`}
   </section>
   <div class="tiles small sq-tiles">${[["Tables", m.tables.length], ["Views", m.views.length], ["Records", m.records.toLocaleString("en-CA")], ["Links", m.links.toLocaleString("en-CA")]].map(([a, b]) => `<div class="tile"><span>${a}</span><b>${b}</b></div>`).join("")}</div>
   <div class="sq-bar"><button class="btn" data-sq="export" title="CORE's database file as kept: the records and the log of changes">Export .sqlite</button>
@@ -350,15 +349,16 @@ const ONLY = "Writes go to a list's own table (UPDATE actions …, INSERT INTO r
 const say = e => { const m = String(e.message || e); return /readonly|query_only|not authorized/i.test(m) ? "That would write somewhere SQL only reads. " + ONLY : m; };
 // a write: UPDATE, INSERT or DELETE (after any comments), and the table it names
 const WRITE = /^(?:\s+|--[^\n]*|\/\*[\s\S]*?\*\/)*(?:update(?:\s+or\s+\w+)?|(?:insert(?:\s+or\s+\w+)?|replace)\s+into|delete\s+from)\s+("[^"]+"|[\w.]+)/i;
+let latest = 0;   // only the latest query's answer is shown: a slower earlier one never lands on top of it
 async function run(root, sql) {
-  S.err = ""; S.plan = null; S.page = 0; S.sort = null; S.sql = sql;
+  const me = ++latest; S.err = ""; S.plan = null; S.page = 0; S.sort = null; S.sql = sql;
   if (!sql.trim()) { S.res = null; out(root); return; }
   const t0 = performance.now(), w = WRITE.exec(sql), key = w && w[1].replace(/"/g, ""), list = w && P.meta.tables.find(t => t.name === key && t.app);
   try { if (w && !list) throw new Error(`${key} only reads. ${ONLY}`); await Store.idle();   // (a change just applied is kept first)
     // a write to a list runs on a temporary copy of it (a table, not a view): what it would do is proposed
     const r = await (list ? Store.sql(today(sql), P.sql.replace(`CREATE TEMP VIEW ${q(key)} AS`, `CREATE TEMP TABLE ${q(key)} AS`), P.bind, q(key)) : Store.sql(today(sql), P.sql, P.bind));
-    S.res = { ...(list ? changes(key, r) : { cols: r.columns, rows: r.rows, none: !r.columns.length }), ms: performance.now() - t0 }; }
-  catch (e) { S.err = say(e); S.res = null; }
+    if (me !== latest) return; S.res = { ...(list ? changes(key, r) : { cols: r.columns, rows: r.rows, none: !r.columns.length }), ms: performance.now() - t0 }; }
+  catch (e) { if (me !== latest) return; S.err = say(e); S.res = null; }
   S.ran = true; out(root);
 }
 async function plan(root, sql) {
@@ -433,7 +433,7 @@ function out(root) {
 
 // ---------------------------------------------------------------- files: the database out, a result as CSV
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-async function exportDb() {
+export async function exportDb() {
   try { const bytes = await Store.file(); download(new Blob([bytes], { type: "application/vnd.sqlite3" }), `taskiap-demo-core-${TODAY}.sqlite`); toast(`CORE's database saved as a .sqlite file (${Math.round(bytes.length / 1024)} KB)`); }
   catch (e) { toast(`It didn't save: ${e.message || e}`); }
 }
@@ -443,5 +443,7 @@ function csv() {
   download(new Blob([[r.cols.map(qv).join(","), ...sorted().map(row => row.map(qv).join(","))].join("\r\n")], { type: "text/csv" }), `taskiap-demo-query-${TODAY}.csv`);
   toast(`${r.rows.length} row${r.rows.length === 1 ? "" : "s"} saved as CSV`);
 }
+// a query for the command line: read only, over the same tables and views
+export async function read(sql) { persist(); await Store.idle(); const p = schema(); return Store.sql(today(sql), p.sql, p.bind); }
 // (for a quick look from the console)
 export const _sql = { EXAMPLES, get meta() { return P && P.meta; }, schema };
