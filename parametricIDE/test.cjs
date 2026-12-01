@@ -1989,7 +1989,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.phrase = (await ids('"east neighbour"')).includes("rfi-007") && !(await ids('"neighbour east"')).includes("rfi-007");
     out.not = (await ids("crane")).includes("permit-04") && !(await ids("crane NOT swing")).includes("permit-04") && (await ids("crane OR tiebacks")).includes("rfi-007");
     const inView = [...c.db.projects, ...c.db.portfolios].map(p => p.id).filter(p => c.inProject({ project: p })), all = await ids("crane"), mine = await ids("crane", { project: inView });
-    out.project = mine.length > 0 && mine.length < all.length && mine.every(id => c.inProject(c.rec(id).r));
+    out.project = mine.length > 0 && mine.length < all.length && mine.every(id => !c.rec(id) || c.inProject(c.rec(id).r));   // (a kind with no app, like field reports, isn't in CORE's index)
     c.db.actions.unshift({ id: "action-fts-1", title: "Inspect the quokka enclosure", owner: "Marc Tremblay", status: "Open" }); c.persist(); c.reindex();
     out.added = (await ids("quokka")).includes("action-fts-1");
     c.update("action-fts-1", "title", "Inspect the <i>zeppelin</i> mast", "Renamed"); out.edited = (await ids("zeppelin")).includes("action-fts-1") && !(await ids("quokka")).includes("action-fts-1");
