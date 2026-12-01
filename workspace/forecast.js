@@ -19,7 +19,7 @@ import { on, emit } from "../engine/loop.js";
 import { activitiesFor, isMilestone, openItems, holdsKnown } from "./schedule.js";
 import * as F from "../engine/fmc.js";
 import * as P from "../engine/fmc-pool.js";
-import { fdate, ftime } from "../engine/time.js";
+import { fdate, ftime, workdays } from "../engine/time.js";
 
 const CKEY = "taskiap.fmc";
 export const settings = (() => { let s = {}; try { s = JSON.parse(localStorage.getItem(CKEY) || "{}") || {}; } catch (e) {} return { target: P.PHONE ? 4000 : 10000, first: 500, debounce: 300, horizon: 7, waitRuns: P.PHONE ? 1000 : 2000, ...s }; })();
@@ -31,8 +31,23 @@ const list = v => String(v || "").split(/,\s*/).filter(Boolean);
 const DUE = { rfis: "due", submittals: "due", inventory: "need", packages: "forecast", issues: "due", permits: "expected" };
 // what a day of delay costs, in parts (each a range with its basis); time-related costs are always counted
 export const DELAY_PARTS = { time: "site time-related costs", ld: "liquidated damages", revenue: "lost revenue or generation" };
+// Unless someone has given the time-related cost, it's worked out by rule from the project's own records, and says so:
+// the share of its budget that runs with time, spread evenly over its working days (its own start to finish).
+//   building or plant: its general conditions (supervision, site offices, equipment on hire), 6%, 9% and 12%
+//   temporary facilities serving another project (it has a host): mostly rental, which runs by the day, 50%, 65% and 80%
+// A standard assumption, written out in the figure's basis, to be replaced by the project's own.
+export const TIME_SHARE = { works: [0.06, 0.09, 0.12], temporary: [0.5, 0.65, 0.8] };
+export function autoTime(p) {
+  const acts = db.activities.filter(a => a.project === p.id), base = +p.forecast || +p.budget || 0; if (!base || !acts.length) return null;
+  const s = p.start || acts.reduce((m, a) => a.start < m ? a.start : m, acts[0].start), f = p.finish || acts.reduce((m, a) => a.finish > m ? a.finish : m, acts[0].finish), wd = workdays(s, f); if (!wd) return null;
+  const temp = !!p.host, sh = TIME_SHARE[temp ? "temporary" : "works"], r = x => Math.max(10, Math.round(base * x / wd / 10) * 10), pc = sh.map(x => Math.round(x * 100) + "%");
+  return { on: true, auto: true, low: r(sh[0]), likely: r(sh[1]), high: r(sh[2]), per: "working day",
+    basis: `Worked out: ${temp ? "temporary facilities, mostly rental that runs by the day, taken as" : "general conditions (supervision, site offices, equipment on hire) taken as"} ${pc[0]}, ${pc[1]} and ${pc[2]} of the budget ($${Math.round(base).toLocaleString("en-CA")}), spread over ${wd} working days (${fdate(s)} to ${fdate(f)}). A standard assumption, not this project's figure.` };
+}
+const given = t => t && !t.auto && (+t.low || +t.likely || +t.high);   // a figure someone gave (zeros with no figure count as not given)
 export function delayOf(p) { const d = JSON.parse(JSON.stringify(p.delay || {}));
-  if (!d.time) d.time = { on: true, low: +p.indirect || 0, likely: +p.indirect || 0, high: +p.indirect || 0, per: "working day", basis: p.indirect ? "The project's indirect rate" : "Not set: no time-related cost yet" };
+  if (!given(d.time)) d.time = +p.indirect ? { on: true, low: +p.indirect, likely: +p.indirect, high: +p.indirect, per: "working day", basis: "The project's indirect rate" }
+    : autoTime(p) || { on: true, low: 0, likely: 0, high: 0, per: "working day", basis: "Not set: no budget or schedule to work it out from" };
   d.time.on = true; return d; }
 
 // ---------------------------------------------------------------- what a project's forecast rests on

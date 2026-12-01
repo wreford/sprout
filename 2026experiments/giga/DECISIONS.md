@@ -377,6 +377,14 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** One of everything (decision 42): two SQLite engines holding the same records is the duplication the rings were meant to end, and a copy can go stale while you look at it. Writing straight to the store would skip the event loop, the procedures, the forecast and TRACE; proposing keeps people applying changes. All fourteen examples return the same rows as before. The app went from 505 lines to 365, and the page no longer loads sql.js.
 
+## 45. What a day of delay costs is worked out when nobody has given it (01DEC2026)
+
+**Decided.** A project's site time-related cost per working day, when no person has given one, is worked out by a written rule from its own records: the share of its budget that runs with time, spread evenly over its working days from its own start to its finish. Building or plant: its general conditions (supervision, site offices, equipment on hire) at 6%, 9% and 12% (low, likely, high). Temporary facilities serving another project (it has a host): mostly rental, at 50%, 65% and 80%. The figure's basis says the rule and the numbers it used, and that it's a standard assumption. It's worked out again when the budget or the dates change, until someone types a figure, which then wins. Liquidated damages and lost revenue stay off until a person switches them on: those come from a contract, not a rule.
+
+**Alternatives.** Leave it at zero until someone fills it in (as it was). One share for every project. Ask the assistant for a figure.
+
+**Why.** The owner: it should be automatic by default, with standard, clearly written assumptions and no language model. A zero made every item look free to wait on, which is worse than a stated estimate. One share fitted the site offices badly (their budget is mostly rental, so 9% gave $100 a day against the $650 the demo carries); split by whether a project hosts others, the rule gives $740. Figures that run on rules can be checked by anyone; a model's can't.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
