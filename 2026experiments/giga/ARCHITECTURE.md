@@ -8,7 +8,8 @@ in the source viewer (/source/), which draws this same picture.
 1. **CORE engine** (`engine/`): the records and the only way to keep them. Everything an
    app needs to be correct, and nothing it needs to look right.
    - **The store**: SQLite, in the browser's private file system (OPFS), the source of truth for every record, with a
-     log of every write (`changes`) for sync, audit and undo. `engine/store.js`, `engine/store-worker.js`. Decision 41.
+     log of every write (`changes`) for sync, audit and undo; in memory where there's no OPFS. `engine/store.js`,
+     `engine/store-worker.js`. Decisions 41 and 48.
    - **The event loop**: something happened, who listens, why-chains, a depth limit, loop detection. (`engine/loop.js`)
    - **TRACE and permissions**: who did what, signed and chained; who may. (`engine/trust.js`)
    - **Time and the schedule's maths**: dates and working days (`engine/time.js`, the only copy); the critical path
@@ -39,7 +40,7 @@ in the source viewer (/source/), which draws this same picture.
 
 | Piece | Now | Target |
 |---|---|---|
-| Records kept | SQLite (OPFS) via `engine/store.js`; localStorage only where OPFS isn't available | done |
+| Records kept | SQLite via `engine/store.js`, the only engine: in OPFS, or in memory (saved to IndexedDB, with a banner that says so) where OPFS isn't available; without WebAssembly CORE says it can't open | done |
 | Event loop, TRACE | `engine/loop.js`, `engine/trust.js` | done |
 | Dates and working days | `engine/time.js`; the two date modules and about 25 one-line copies are gone | done |
 | Critical path | three (`parametricIDE/schedule.js`, `plan-core.js`, `workspace/fmc.js`) | one, in `engine/` |

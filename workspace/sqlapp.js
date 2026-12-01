@@ -226,7 +226,7 @@ export async function sqlApp(host, header) {
   persist(); await Store.idle();   // everything in view is kept, so the store holds what CORE shows
   P = schema();
   try { const r = await Store.sql(P.meta.views.map(v => `SELECT ${lit(v.name)}, COUNT(*) FROM ${v.name}`).join(" UNION ALL "), P.sql, P.bind); for (const [name, n] of r.rows) P.meta.views.find(v => v.name === name).rows = n; }
-  catch (e) { root.innerHTML = `<div class="sq-err" role="alert"><b>SQL needs CORE's records in SQLite.</b> ${esc(e.message || e)}</div>`; return; }
+  catch (e) { root.innerHTML = `<div class="sq-err" role="alert"><b>CORE's database didn't answer.</b> ${esc(e.message || e)}</div>`; return; }
   if (!root.isConnected) return;   // another app opened meanwhile
   draw(host, root);
   if (S.ran) run(root, S.sql);
@@ -238,6 +238,7 @@ function draw(host, root) {
   <section class="panel sq-intro">
     <p><b>What this is.</b> CORE's records as a relational database: every list a table, every link a row in <code>links</code>, and views that put them side by side. It's the SQLite CORE keeps its records in, in this browser.</p>
     <p class="mut small">SQL here reads the records as they are now, and only reads. To change records, select their <code>id</code> with the fields and their new values (named as the table names them), then propose them: they wait in Changes waiting for a person to apply.</p>
+    ${Store.lasting ? "" : `<p class="mut small">This database is in memory in this tab, saved in this browser after each change but not lasting: ${esc(Store.why)}. Export .sqlite keeps a copy.</p>`}
   </section>
   <div class="tiles small sq-tiles">${[["Tables", m.tables.length], ["Views", m.views.length], ["Records", m.records.toLocaleString("en-CA")], ["Links", m.links.toLocaleString("en-CA")]].map(([a, b]) => `<div class="tile"><span>${a}</span><b>${b}</b></div>`).join("")}</div>
   <div class="sq-bar"><button class="btn" data-sq="export" title="CORE's database file as kept: the records and the log of changes">Export .sqlite</button></div>
@@ -351,7 +352,7 @@ function out(root) {
 
 // ---------------------------------------------------------------- files: the database out, a result as CSV
 function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-async function exportDb() {
+export async function exportDb() {
   try { const bytes = await Store.file(); download(new Blob([bytes], { type: "application/vnd.sqlite3" }), `taskiap-demo-core-${TODAY}.sqlite`); toast(`CORE's database saved as a .sqlite file (${Math.round(bytes.length / 1024)} KB)`); }
   catch (e) { toast(`It didn't save: ${e.message || e}`); }
 }

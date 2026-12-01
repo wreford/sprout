@@ -393,6 +393,14 @@ A procedure issued after this browser saved its records comes in as issued.
 
 **Why.** One store and one log for everything authored and everything tracked (decision 42): sync, search, history, audit and offline work come once, for models as for records. Keeping the text inside the rows keeps everything that made text the truth (comments, review, the folder export), and SQLite makes it findable and joinable.
 
+## 48. SQLite is the only engine for CORE's records, in memory where there's no file system (01DEC2026)
+
+**Decided.** The localStorage path is gone. Where a browser has no private file system (Safari's private browsing, an old browser), the same SQLite runs with the database in memory: in the worker, or on the page only where a worker can't start. Same schema, same calls, SQL and everything else working. A second after each write, and as the page is hidden, the database's bytes are saved to IndexedDB, and restored at the next start, so a reload keeps work; closing a private window wipes them, as the browser intends. Each tab has its own copy. A banner on every CORE page says so (Your current browser setup lacks persistence and coordination between tabs. Ensure you save backups often. This may be caused by private browsing mode.) with Save a backup, the same .sqlite file as SQL's Export, and can be dismissed for the session; why SQLite couldn't use the file system is in its tooltip and on the SQL page, on that screen only (EVENT-LOOP.md, rule 13). Without WebAssembly (Lockdown Mode turns it off) there's no engine at all, and CORE says so instead of opening. Records kept the old way (`taskiap.workspace.v1`) are moved in once and the key removed.
+
+**Alternatives.** Keep localStorage as the fallback (decision 41: a second code path, with no SQL, search or versions). sql.js in memory. Coordinate the in-memory tabs (a leader tab holding the database for the others).
+
+**Why.** The owner's direction: one engine everywhere, so every feature works the same in a private window, and say plainly when nothing lasts rather than quietly keeping less. The page side of the store got shorter (53 lines to 51) and the SQL app lost its SQL needs SQLite error; the worker grew by the memory mode and its snapshot (37 lines to 51). Coordination would be a second database protocol for a rare case; the banner already says there's none.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

@@ -1,52 +1,50 @@
-// The engine's store: what every app reads CORE's records from and writes them to. SQLite (store-worker.js) when the
-// browser has a private file system; this browser's localStorage, as before, when it doesn't (an old browser, a
-// private window that refuses it). Same calls either way. Tabs hear each other's writes on a BroadcastChannel.
+// The engine's store: what every app reads CORE's records from and writes them to. SQLite (store-worker.js) in a worker,
+// in the browser's private file system, or in memory where it has none or a worker can't start (lasting is then false:
+// each tab has its own copy, saved to IndexedDB). Tabs hear each other's writes on a BroadcastChannel.
 //   await load()          every record, as { kind: [records] }, or null when nothing is kept yet
 //   write(put, del)       put: [[kind, id, record, pos]], del: [[kind, id]]; in order; idle() resolves when all are kept
 //   await list(kind)      one kind's records as kept, or null
-//   query(sql, bind)      SQL over records(kind, id, data) and changes(n, at, kind, id, data); SQLite only
+//   query(sql, bind)      SQL over records(kind, id, data) and changes(n, at, kind, id, data)
 //   sql(sql, prelude)     the same, for people: read-only, after a prelude of temporary views; file() the database
 //   clear()               forget everything kept (resetting the demo)
 const OLD = "taskiap.workspace.v1", CLEAR = "taskiap.store.clear";
-const ls = { get: k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 const chan = typeof BroadcastChannel === "function" ? new BroadcastChannel("taskiap.store") : null;
-let worker = null, n = 0, last = Promise.resolve(); const waiting = new Map(), hears = new Set();
-export let kind = "localStorage", version = "", why = "";   // why: what kept SQLite from starting, when it didn't
-const call = (op, arg) => new Promise((ok, no) => { const id = ++n; waiting.set(id, { ok, no }); worker.postMessage({ id, op, arg }); });
+let run = null, n = 0, last = Promise.resolve(); const waiting = new Map(), hears = new Set();
+export let version = "", why = "", lasting = true;   // why: what kept SQLite from using the file system (on this screen only)
 const opened = (async () => {
-  const lacks = [typeof Worker !== "function" && "workers", !(navigator.storage && navigator.storage.getDirectory) && "a private file system (OPFS)", !navigator.locks && "Web Locks", typeof WebAssembly !== "object" && "WebAssembly (Lockdown Mode turns it off)"].filter(Boolean);
-  if (lacks.length) { why = `this browser has no ${lacks.join(", no ")}`; return; }
   try { const w = new Worker(new URL("./store-worker.js", import.meta.url), { type: "module" });
-    version = await new Promise((ok, no) => { const t = setTimeout(() => no(new Error("SQLite didn't start within 20 seconds")), 20000); w.onerror = e => { setTimeout(() => { clearTimeout(t); no(new Error(e.message || "the worker failed to load")); }, 500); };   // (a reason it sent first wins)
-      w.onmessage = ({ data }) => { if (data.failed) { clearTimeout(t); no(new Error(data.failed)); return; } if (data.ready) { clearTimeout(t); ok(data.ready); return; } const p = waiting.get(data.id); if (!p) return; waiting.delete(data.id); data.error ? p.no(new Error(data.error)) : p.ok(data.r); }; });
-    worker = w; kind = "SQLite";
-  } catch (e) { worker = null; why = String((e && e.message) || e); }
+    run = (op, arg) => new Promise((ok, no) => { const id = ++n; waiting.set(id, { ok, no }); w.postMessage({ id, op, arg }); });
+    w.onmessage = ({ data }) => { const p = waiting.get(data.id); if (!p) return; waiting.delete(data.id); data.error ? p.no(new Error(data.error)) : p.ok(data.r); };
+    [version, why] = await new Promise((ok, no) => { setTimeout(() => no(new Error("SQLite didn't start within 20 seconds")), 20000); w.onerror = e => no(new Error(e.message || "the worker failed to load"));
+      run("open", !!(navigator.storage && navigator.storage.getDirectory)).then(ok, no); });   // (the file system, where this page has one)
+  } catch (e) { const E = await import(new URL("./store-worker.js", import.meta.url).href); await E.open(false); version = E.S.version.libVersion; why = `SQLite runs on this page: a worker couldn't start (${e.message || e})`; run = E.run; }
+  lasting = !why;   // in memory: kept as the page is hidden or closed, too
+  if (!lasting) for (const ev of ["pagehide", "visibilitychange"]) addEventListener(ev, () => document.visibilityState === "hidden" && run("save"));
 })();
+opened.catch(() => {});   // (no WebAssembly: CORE says so; the other apps read nothing)
 export async function load() {
   await opened;
   if (localStorage.getItem(CLEAR)) { await clear(); localStorage.removeItem(CLEAR); }
-  if (!worker) { const s = ls.get(OLD); return s && s.v === 4 && s.db ? s.db : null; }
-  const rows = await call("all"); if (!rows.length) { const s = ls.get(OLD); if (!(s && s.v === 4 && s.db)) return null;   // kept the old way: moved in once
-    await call("write", { put: Object.entries(s.db).flatMap(([k, v]) => Array.isArray(v) ? v.map((r, i) => [k, r.id, JSON.stringify(r), i]) : []) }); localStorage.removeItem(OLD); return s.db; }
+  let rows = await run("all"), s = null; try { s = JSON.parse(localStorage.getItem(OLD)); } catch (e) {}
+  if (!rows.length && s && s.v === 4 && s.db) { await run("write", { put: Object.entries(s.db).flatMap(([k, v]) => Array.isArray(v) ? v.map((r, i) => [k, r.id, JSON.stringify(r), i]) : []) }); rows = await run("all"); }   // kept the old way (localStorage): moved in once
+  localStorage.removeItem(OLD); if (!rows.length) return null;
   const db = {}; for (const [k, d] of rows) (db[k] = db[k] || []).push(JSON.parse(d)); return db;
 }
-export function write(put = [], del = [], whole = null) {
+export function write(put = [], del = []) {
   if (!put.length && !del.length) return last;
-  if (!worker) { if (whole) ls.set(OLD, { v: 4, db: whole }); return last; }   // localStorage keeps the whole set, as it always did
-  last = last.then(() => call("write", { put: put.map(([k, id, r, pos]) => [k, id, typeof r === "string" ? r : JSON.stringify(r), pos || 0]), del })).then(() => chan && chan.postMessage({ changed: [...new Set([...put, ...del].map(x => x[0]))] }), e => console.warn("the store didn't keep a change:", e.message));
+  last = last.then(() => opened).then(() => run("write", { put: put.map(([k, id, r, pos]) => [k, id, typeof r === "string" ? r : JSON.stringify(r), pos || 0]), del })).then(() => chan && chan.postMessage({ changed: [...new Set([...put, ...del].map(x => x[0]))] }), e => console.warn("the store didn't keep a change:", e.message));
   return last;
 }
 export const idle = () => last;
 // one kind's records as kept once the writes now pending are done (what a check reads back)
 export async function kept(k) { await new Promise(r => setTimeout(r)); await last; return list(k); }
 // one kind's records as kept (null when none are), without loading the rest
-export async function list(k) { await opened; if (!worker) { const s = ls.get(OLD); return (s && s.v === 4 && s.db && s.db[k]) || null; }
-  const r = await call("query", { sql: "select data from records where kind=? order by pos", bind: [k] }); return r.length ? r.map(x => JSON.parse(x.data)) : null; }
+export async function list(k) { await opened; const r = await run("query", { sql: "select data from records where kind=? order by pos", bind: [k] }); return r.length ? r.map(x => JSON.parse(x.data)) : null; }
 // people's SQL, read-only, after a prelude of temporary views (see store-worker.js); the database file, to save
-export async function sql(sql, prelude = "", pbind) { await opened; if (!worker) throw new Error(`SQL needs SQLite, and this browser is keeping records in localStorage (${why || "SQLite didn't start"})`); return call("sql", { sql, prelude, pbind }); }
-export async function file() { await opened; if (!worker) throw new Error("this browser is keeping records in localStorage"); await last; return call("file"); }
-export async function query(sql, bind) { await opened; if (!worker) throw new Error("SQL needs SQLite, and this browser is keeping records in localStorage"); return call("query", { sql, bind }); }
-export async function clear() { await opened; localStorage.removeItem(OLD); if (worker) await call("clear"); }
+export async function sql(sql, prelude = "", pbind) { await opened; return run("sql", { sql, prelude, pbind }); }
+export async function file() { await opened; await last; return run("file"); }
+export async function query(sql, bind) { await opened; return run("query", { sql, bind }); }
+export async function clear() { await opened; localStorage.removeItem(OLD); await run("clear"); }
 // forget everything at the next load, without waiting (a page about to reload, a test between steps)
 export const clearSoon = () => { try { localStorage.setItem(CLEAR, "1"); localStorage.removeItem(OLD); } catch (e) {} };
 // another tab wrote: fn(kinds)

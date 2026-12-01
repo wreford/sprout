@@ -35,6 +35,7 @@ and CORE's engine it runs on SQLite. A detailed field note follows once it's bui
     CORE; the browser then stops running them.
 12. **Retention.** Events follow the same rule as versions: everything kept for a period, then thinned; never anything
     referenced by a decision, an approval or a signed TRACE entry.
-13. **Privacy.** Which storage a browser uses (SQLite, or localStorage where it can't, as in a private window) stays
-    on that screen. It's never sent anywhere, and the sync server won't record it: storage failures are a known way
-    to detect private browsing, and we don't add to it.
+13. **Privacy.** Where SQLite keeps the records (the private file system, or memory where it can't, as in a private
+    window) is said plainly on that screen, with the reason in the banner's tooltip and the SQL page: the owner's
+    choice, so people know to save backups. It's never sent anywhere, and the sync server won't record it: storage
+    failures are a known way to detect private browsing, and we don't add to it.

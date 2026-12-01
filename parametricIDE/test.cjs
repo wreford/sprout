@@ -1845,6 +1845,33 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await run("SELECT COUNT(*) FROM main.changes"); out.log = +document.querySelector(".sq-table td").textContent;
     for (const k of AI.waiting("sql")) k.state = "dropped"; location.hash = "#/home"; await sl(100); return out; });
   ok(/^8 rows/.test(sqlT.first) && sqlT.refused && sqlT.waiting === 2 && sqlT.log > 0, `SQL reads CORE's store: the first example gives ${sqlT.first}; a write is refused; two rows of new values became ${sqlT.waiting} proposals, waiting; the change log holds ${sqlT.log} writes`);
+  // no private file system (as in a private window): the same SQLite in memory, a banner that says so, SQL working, an
+  // edit kept across a reload (the database saved to IndexedDB), Save a backup downloading it; records kept the old way
+  // (localStorage) moved in once and the old key gone. No WebAssembly (Lockdown Mode): CORE says so instead of opening.
+  { const mctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true }), mp = await mctx.newPage(); mp.on("pageerror", e => pageErrors.push("in memory: " + e.message));
+    await mctx.addInitScript(() => { delete StorageManager.prototype.getDirectory; });
+    await mp.goto(BASE + "../workspace/ws.css"); await mp.evaluate(() => localStorage.setItem("taskiap.workspace.v1", JSON.stringify({ v: 4, db: { actions: [{ id: "action-old", title: "Kept the old way", status: "Open" }] } })));
+    await mp.goto(BASE + "../workspace/#/home"); await mp.waitForSelector(".nopersist", { timeout: 30000 });
+    const m = await mp.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), c = await import("./core.js"), S = await import("../engine/store.js");
+      const out = { banner: document.querySelector(".nopersist span").textContent, why: document.querySelector(".nopersist").title, lasting: S.lasting, moved: c.db.actions.map(a => a.title).join(), oldKey: localStorage.getItem("taskiap.workspace.v1") };
+      c.db.actions[0].title = "Edited in memory"; c.persist(); await S.idle();
+      const snap = () => new Promise(ok => { const o = indexedDB.open("taskiap.store"); o.onerror = () => ok(false); o.onsuccess = () => { const q = o.result.transaction("snap").objectStore("snap").get("core.db"); q.onsuccess = () => { o.result.close(); ok(!!q.result && new TextDecoder("latin1").decode(q.result).includes("Edited in memory")); }; }; });
+      for (let i = 0; i < 100 && !out.saved; i++) { await sl(100); out.saved = await snap(); }   // (a second after the write)
+      location.hash = "#/sql"; for (let i = 0; i < 100 && !document.querySelector(".sq-schema"); i++) await sl(100);
+      const ta = document.querySelector(".sq-editor textarea"); ta.value = "SELECT title FROM actions"; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click();
+      for (let i = 0; i < 100 && !document.querySelector(".sq-table td, .sq-err"); i++) await sl(100); out.sql = document.querySelector(".sq-table td, .sq-err").textContent; out.said = /in memory in this tab/.test(document.querySelector(".sq-intro").textContent); return out; });
+    await mp.reload(); await mp.waitForSelector(".nopersist", { timeout: 30000 });
+    m.after = await mp.evaluate(async () => (await import("./core.js")).db.actions[0].title);
+    const [dl] = await Promise.all([mp.waitForEvent("download"), mp.click(".nopersist [data-backup]")]);
+    m.file = dl.suggestedFilename(); m.head = require("fs").readFileSync(await dl.path()).subarray(0, 15).toString();
+    await mp.click(".nopersist [data-x]"); m.dismissed = !(await mp.$(".nopersist")); await mctx.close();
+    ok(m.banner === "Your current browser setup lacks persistence and coordination between tabs. Ensure you save backups often. This may be caused by private browsing mode." && !m.lasting && /OPFS/.test(m.why) && m.dismissed,
+      `no private file system: SQLite in memory, and a banner on CORE's pages says so (why, in its tooltip: ${m.why.slice(44)}); dismissed for the session`);
+    ok(m.moved === "Kept the old way" && m.oldKey === null && m.saved && m.after === "Edited in memory" && m.sql === "Edited in memory" && m.said && /\.sqlite$/.test(m.file) && m.head === "SQLite format 3",
+      `in memory: records kept the old way moved in once, the old key gone; an edit saved to IndexedDB a second later and there after a reload; SQL reads it; Save a backup downloads ${m.file} ${JSON.stringify({ ...m, banner: undefined, why: undefined })}`);
+    const wctx = await browser.newContext(), wp = await wctx.newPage(); await wctx.addInitScript(() => { delete globalThis.WebAssembly; });
+    await wp.goto(BASE + "../workspace/#/home"); const lock = await (await wp.waitForSelector("main [role=alert]")).textContent(); await wctx.close();
+    ok(lock === "CORE needs WebAssembly, which this browser has turned off (Lockdown Mode does this). Turn it off for this site, or use another device.", `no WebAssembly: CORE says so instead of opening (${lock.slice(0, 40)}…)`); }
   // the browser's harmless ResizeObserver notice (Safari reports it against the page) raises no "didn't load" notice;
   // a CORE script that really fails still does
   const roErr = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); document.querySelectorAll(".coreerr").forEach(n => n.remove());

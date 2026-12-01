@@ -21,6 +21,7 @@ import { forecastApp, fill as fmcFill, mountReceipts, fillWhatIfs } from "./fmc-
 import { holdsKnown } from "./schedule.js";
 import { chaseApp } from "./chase.js";
 import * as FC from "./forecast.js";
+import * as Store from "../engine/store.js";
 // the bigger tools load when they're opened, with their own styles
 const lazy = (file, fn, css) => (host, rec) => { if (css && !document.querySelector(`link[href="${css}"]`)) document.head.insertAdjacentHTML("beforeend", `<link rel="stylesheet" href="${css}">`);
   host.innerHTML = `<p class="mut">Loading…</p>`; import(file).then(m => m[fn](host, header(appById[file.slice(2, -3) === "importers" ? "import" : file.slice(2, -3) === "sqlapp" ? "sql" : file.slice(2, -3)]), rec)).catch(e => { host.innerHTML = `<p class="mut">This one didn't load: ${e.message}</p>`; }); };
@@ -166,6 +167,13 @@ paletteActions.push(
   { label: "The forecast", sub: "every project's finish and cost as a range", run: () => { location.hash = "#/forecast"; } },
   { label: "What waiting costs", sub: "the cost of not acting", run: () => { location.hash = "#/chase"; } },
   { label: "Show the welcome again", sub: "on Home", run: () => { delete prefs.welcomed; savePrefs(); location.hash = "#/home"; route(); } });
+// SQLite in memory (no private file system, as in a private window): said on every page until dismissed for the session;
+// why (from the store) only in its tooltip, on this screen
+if (!Store.lasting && !(() => { try { return sessionStorage.getItem("taskiap.nopersist.seen"); } catch (e) { return null; } })()) {
+  const n = document.createElement("div"); n.className = "demo nopersist"; n.setAttribute("role", "status"); n.title = `SQLite keeps CORE's records in memory here: ${Store.why}`;
+  n.innerHTML = `<span>Your current browser setup lacks persistence and coordination between tabs. Ensure you save backups often. This may be caused by private browsing mode.</span><button class="btn small" type="button" data-backup>Save a backup</button><button class="linkish" type="button" data-x>Dismiss</button>`;
+  n.onclick = e => { if (e.target.closest("[data-backup]")) import("./sqlapp.js").then(m => m.exportDb()); if (e.target.closest("[data-x]")) { n.remove(); try { sessionStorage.setItem("taskiap.nopersist.seen", "1"); } catch (x) {} } };
+  $("header.top").after(n); }
 // the forecast starts once the page has drawn, so the first screen isn't waiting on it
 (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => FC.start(), { timeout: 1500 });
 // a part of CORE that fails to load says so, once, and the rest carries on
