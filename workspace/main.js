@@ -21,7 +21,7 @@ import { forecastApp, fill as fmcFill, mountReceipts, fillWhatIfs } from "./fmc-
 import { holdsKnown } from "./schedule.js";
 import { chaseApp } from "./chase.js";
 import { commandBar } from "./command.js";
-import { icon } from "./icons.js";
+import { icon, appIcon } from "./icons.js";
 import * as FC from "./forecast.js";
 import * as Store from "../engine/store.js";
 // the bigger tools load when they're opened, with their own styles
@@ -36,7 +36,7 @@ const badge = a => a.id === "proposals" ? aiWaiting().length : attentionCount(a.
 const DEFAULT_HIDDEN = ["metrics", "portfolio", "fleet", "modules", "standards", "factors", "assumptions", "decisions", "submittals", "inventory", "permits", "punch", "lessons", "orgs", "contacts", "pipeline", "interactions"];
 let navOpen = false;   // More apps stays open once opened, as the menu redraws
 const hiddenApps = () => new Set(prefs.hidden || DEFAULT_HIDDEN);
-const navLink = (a, cur) => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i>${icon(a.icon)}</i><span>${esc(a.name)}</span>${n ? `<b title="${a.id === "proposals" ? `${n} waiting for a person` : `${n} flagged by the procedures as needing attention`}">${n}</b>` : ""}</a>`; };
+const navLink = (a, cur) => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i>${appIcon(a)}</i><span>${esc(a.name)}</span>${n ? `<b title="${a.id === "proposals" ? `${n} waiting for a person` : `${n} flagged by the procedures as needing attention`}">${n}</b>` : ""}</a>`; };
 // Basic mode (the first time, and until someone asks for more): the apps most days need, and the pages without their
 // expert controls. Expert mode: every app, every control, the tools. The choice is kept in this browser.
 const BASIC = [["Today", ["home", "proposals"]], ["The plan", ["schedule", "forecast"]], ["Open items", ["actions", "rfi", "requirements", "risks"]]];

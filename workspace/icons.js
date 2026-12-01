@@ -90,3 +90,5 @@ export const ICONS = {
 const A = 'fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"';
 export const icon = (name, label) => { const [s, f] = ICONS[name] || ICONS.list;
   return `<svg class="ic" viewBox="0 0 24 24" width="20" height="20" ${A} ${label ? `role="img" aria-label="${String(label).replace(/[&"<]/g, c => `&#${c.charCodeAt(0)};`)}"` : 'aria-hidden="true"'} focusable="false"><path d="${s}"/>${f ? `<path d="${f}" fill="currentColor" stroke="none"/>` : ""}</svg>`; };
+// an app's icon in its colour: the brand cyan, or grey and faded when the app is experimental
+export const appIcon = a => icon(a.icon).replace('class="ic"', `class="ic ${a.group === "Experimental" ? "exp" : "app"}"`);

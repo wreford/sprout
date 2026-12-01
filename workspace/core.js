@@ -6,7 +6,7 @@ import * as S from "../engine/store.js";
 import * as T from "../engine/time.js";
 import { APPS, appById, GROUPS, late, day, today, termOf } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
-import { icon } from "./icons.js";
+import { icon, appIcon } from "./icons.js";
 import { emit } from "../engine/loop.js";
 import { attach, dateOf } from "./complete.js";
 import { me, record as traceRecord } from "../engine/trust.js";
@@ -139,7 +139,7 @@ const filters = {};   // per app: { q, status, owner, kpi }
 const CODE_OF = { home: "views.js", metrics: "views.js", portfolio: "views.js", wbs: "views.js", model: "views.js", charts3d: "chart3d.js", calendar: "calendar.js", reports: "reports.js", budget: "budget.js", library: "library.js", lab: "lab.js", sops: "sops.js", atlas: "atlas.js", time: "time.js", control: "control.js", import: "importers.js", sql: "sqlapp.js", claude: "claude.js", oauth: "oauth.js", quantities: "civil.js", water: "civil.js", tools: "tools.js", forecast: "fmc-view.js", chase: "chase.js", proposals: "changes.js" };
 export function header(app, extra = "") {
   const code = app.id ? `<a class="pagecode x-only" href="../source/#workspace/${CODE_OF[app.id] || "core.js"}" target="source" title="How this page is written">Code</a>` : "";
-  return `<header class="apphead"><div><h1>${app.icon ? icon(app.icon) : ""}${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a>${code}</p></div>${extra}</header>
+  return `<header class="apphead"><div><h1>${app.icon ? appIcon(app) : ""}${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a>${code}</p></div>${extra}</header>
     <p class="demo" role="note"><b>Demonstration only.</b><span class="long"> Not production software: built to show how project information connects. All data is fictional.</span><span class="short"> Not production software; fictional data.</span></p>`;
 }
 // headline tiles are summaries: never green (GIGA ch. 6), whatever tone their caller asks for; red and amber stay

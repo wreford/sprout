@@ -414,3 +414,4 @@ table.reg tr.on td{background:var(--openbg)}
 .cmd-line code{font-size:13px;color:var(--mut)}.cmd-line code::before{content:"› "}.cmd-text{white-space:pre-wrap;margin:4px 0}.cmd-err{margin:4px 0;color:var(--bad)}.cmd-t td,.cmd-t th{padding:4px 8px}.cmd-hist{margin:4px 0;padding-left:22px}
 .cmd-foot{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center}.pal .cmd-set{display:inline-flex;gap:6px;align-items:center;margin:0}.pal .cmd-set input{width:auto}
 @media (max-width:640px){.pal{padding:0}.pal .in{border-radius:0;min-height:100vh;padding:12px}.cmd-out{max-height:40vh}.cmd-t{font-size:12.5px}}
+.ic.app{color:var(--hv)}.ic.exp{color:var(--mut);opacity:.65}
