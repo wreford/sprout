@@ -1,5 +1,5 @@
 // The schedule belongs to TaskIAP. Every app reads it here and changes it here: CORE (which keeps it), Xtrůd
-// (which shows it against the model and can move it), and Task Interactive Planning (where the crews build it). A change
+// (which shows it against the model and can move it), and TaskIAP Interactive Planning (where the crews build it). A change
 // made outside CORE is queued in this browser's storage; CORE takes the queue in, records each
 // change in the activity's history, and keeps it. Reading always sees the queue, so every app agrees at once.
 const KEY = "taskiap.workspace.v1", QUEUE = "taskiap.schedule.edits", V = 4;

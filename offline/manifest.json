@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T03:17:39.606Z",
- "bundleHash": "2d98a8e515870a7f",
+ "built": "2026-12-01T03:18:43.853Z",
+ "bundleHash": "9ba8858d95590c3d",
  "bundleInputs": [
   "parametricIDE/accountability.js",
   "parametricIDE/app.js",
@@ -57,7 +57,7 @@
  "files": [
   {
    "path": "about.html",
-   "size": 8910
+   "size": 8922
   },
   {
    "path": "all-10.html",
@@ -153,7 +153,7 @@
   },
   {
    "path": "download.html",
-   "size": 12269
+   "size": 12272
   },
   {
    "path": "feed.xml",
@@ -181,7 +181,7 @@
   },
   {
    "path": "index.html",
-   "size": 11496
+   "size": 11518
   },
   {
    "path": "journal-search.js",
@@ -193,7 +193,7 @@
   },
   {
    "path": "manifest.webmanifest",
-   "size": 473
+   "size": 476
   },
   {
    "path": "map.html",
@@ -617,7 +617,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 524533
+   "size": 524587
   },
   {
    "path": "parametricIDE/bim.js",
@@ -633,11 +633,11 @@
   },
   {
    "path": "parametricIDE/dates.js",
-   "size": 1259
+   "size": 1262
   },
   {
    "path": "parametricIDE/demo-site-offices.js",
-   "size": 5502
+   "size": 5505
   },
   {
    "path": "parametricIDE/drawing.js",
@@ -685,7 +685,7 @@
   },
   {
    "path": "parametricIDE/index.html",
-   "size": 31864
+   "size": 31882
   },
   {
    "path": "parametricIDE/layers.html",
@@ -709,11 +709,11 @@
   },
   {
    "path": "parametricIDE/plan-core.js",
-   "size": 26816
+   "size": 26819
   },
   {
    "path": "parametricIDE/plan-layout.js",
-   "size": 10326
+   "size": 10329
   },
   {
    "path": "parametricIDE/plan-net.js",
@@ -721,19 +721,19 @@
   },
   {
    "path": "parametricIDE/plan-smart.js",
-   "size": 8756
+   "size": 8759
   },
   {
    "path": "parametricIDE/plan.css",
-   "size": 63435
+   "size": 63582
   },
   {
    "path": "parametricIDE/plan.html",
-   "size": 777
+   "size": 783
   },
   {
    "path": "parametricIDE/plan.js",
-   "size": 237488
+   "size": 237567
   },
   {
    "path": "parametricIDE/qr.js",
@@ -765,7 +765,7 @@
   },
   {
    "path": "parametricIDE/sprout-model.js",
-   "size": 111086
+   "size": 111089
   },
   {
    "path": "parametricIDE/stress/northshore-model.js",
@@ -941,7 +941,7 @@
   },
   {
    "path": "workspace/apps.js",
-   "size": 36882
+   "size": 36885
   },
   {
    "path": "workspace/atlas.js",
@@ -973,11 +973,11 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 55727
+   "size": 55742
   },
   {
    "path": "workspace/data.js",
-   "size": 135902
+   "size": 135911
   },
   {
    "path": "workspace/importers.js",
@@ -985,7 +985,7 @@
   },
   {
    "path": "workspace/index.html",
-   "size": 2215
+   "size": 2393
   },
   {
    "path": "workspace/lab-art.js",
@@ -1013,7 +1013,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 16898
+   "size": 16919
   },
   {
    "path": "workspace/oauth.html",
@@ -1025,7 +1025,7 @@
   },
   {
    "path": "workspace/planroom.js",
-   "size": 8519
+   "size": 8522
   },
   {
    "path": "workspace/reports.js",
@@ -1033,7 +1033,7 @@
   },
   {
    "path": "workspace/schedule-store.js",
-   "size": 2432
+   "size": 2435
   },
   {
    "path": "workspace/schedule.js",
@@ -1065,11 +1065,11 @@
   },
   {
    "path": "workspace/views.js",
-   "size": 37274
+   "size": 37280
   },
   {
    "path": "workspace/ws.css",
-   "size": 57026
+   "size": 57121
   }
  ],
  "offline": [

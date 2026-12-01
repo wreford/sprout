@@ -325,3 +325,4 @@ table.reg tr.on td{background:var(--openbg)}
 .cl-ask{display:grid;grid-template-columns:1fr auto;gap:8px}.cl-ask textarea{font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-width:0}
 .cl-card{border:1px solid var(--hv);border-radius:12px;padding:10px 14px;margin:8px 0}.cl-card dl{display:grid;grid-template-columns:120px 1fr;gap:2px 10px;font-size:13.5px;margin:6px 0}.cl-card dt{color:var(--mut)}.cl-card dd{margin:0}
 .oa-out{white-space:pre-wrap;font-size:12.5px;max-height:320px;overflow:auto;background:var(--soft);border-radius:8px;padding:8px}
+.brand .brandic{width:28px;height:28px;border-radius:7px;vertical-align:-5px;margin-right:8px}

@@ -539,3 +539,4 @@ body.dark .outcome{background:#22252b;color:#eceef0}body.dark .outcome .oc.late 
 .landing .jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:18px 0}.landing .jobs section{background:var(--panel,#fff);border:1px solid var(--line,#e3e6ea);border-radius:14px;padding:16px 18px}
 .landing .jobs h2{font:800 24px var(--head);margin:0 0 4px}.landing .jobs p{font-size:15px}.landing .jobs .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.landing .jobs select{flex:1 1 180px;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line,#ccd);font:inherit;background:var(--panel,#fff);color:inherit}
 .landing .small{font-size:14.5px}.landing .linkish{border:0;background:none;padding:0;color:var(--hv,#007a8f);text-decoration:underline;cursor:pointer;font:inherit}
+.host header .brand{white-space:nowrap}.host header .brand .full{display:none}@media (min-width:1600px){.host header .brand .full{display:inline}}

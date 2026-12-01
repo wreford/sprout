@@ -489,7 +489,7 @@ $("#treeJump").addEventListener("keydown", e => {
 $("#treeJump").addEventListener("change", e => { if (e.target.value && /^[\w-]+$/.test(e.target.value)) jumpTo(e.target.value); });
 // commands by name, for ">" in Go to a name (Ctrl+K): the panels and tools, as a palette
 const COMMANDS = () => [
-  ["Customize Xtrůd: buttons, screens, tools", () => openCustomize()], ["Set-up: simple", () => setUI(CU.PRESETS.simple, "Set-up: Simple")], ["Set-up: standard", () => setUI(CU.PRESETS.standard, "Set-up: Standard")], ["Set-up: everything", () => setUI(CU.PRESETS.everything, "Set-up: Everything")], ["Screen: design (code and model)", () => setScreen("work")], ["Screen: code only", () => setScreen("code")], ["Screen: model only", () => setScreen("model")], ["Screen: cost", () => setScreen("cost")], ["Screen: requirements", () => setScreen("reqs")], ["Requirements (R)", () => toggleReqs()], ["Screen: owners", () => setScreen("owners")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (Task Interactive Planning)", () => openPlanRoom()], ["Open this project in TaskIAP (CORE)", () => window.open(doc.id === "compound" ? "../workspace/?p=riverside-tower-site-offices#/home" : "../workspace/", "taskiap")], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["planning sessions for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: owners", () => setScreen("owners")], ["Record a phase decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
+  ["Customize Xtrůd: buttons, screens, tools", () => openCustomize()], ["Set-up: simple", () => setUI(CU.PRESETS.simple, "Set-up: Simple")], ["Set-up: standard", () => setUI(CU.PRESETS.standard, "Set-up: Standard")], ["Set-up: everything", () => setUI(CU.PRESETS.everything, "Set-up: Everything")], ["Screen: design (code and model)", () => setScreen("work")], ["Screen: code only", () => setScreen("code")], ["Screen: model only", () => setScreen("model")], ["Screen: cost", () => setScreen("cost")], ["Screen: requirements", () => setScreen("reqs")], ["Requirements (R)", () => toggleReqs()], ["Screen: owners", () => setScreen("owners")], ["Screen: schedule", () => setScreen("schedule")], ["Screen: estimate", () => setScreen("estimate")], ["Screen: Monte Carlo", () => setScreen("montecarlo")], ["Screen: risk", () => setScreen("risk")], ["Screen: crews", () => setScreen("crews")], ["Screen: clashes", () => setScreen("clashes")], ["New project (QuickStart)", () => openQuickStart()], ["Plan it together (TaskIAP Interactive Planning)", () => openPlanRoom()], ["Open this project in TaskIAP (CORE)", () => window.open(doc.id === "compound" ? "../workspace/?p=riverside-tower-site-offices#/home" : "../workspace/", "taskiap")], ["Remove this project from the list", () => removeProject()], ["Rename this project", () => renameProject()], ["Duplicate this project", () => duplicateProject()], ["Save this model's file (.sp)", () => saveSp()], ["planning sessions for this model", () => roomsFor()], ["Screen: site (GIS)", () => setScreen("site")], ["Screen: BIM", () => setScreen("bim")], ["Screen: owners", () => setScreen("owners")], ["Record a phase decision", () => recordDecision()], ["Export IFC4 (BIM)", () => bimExport.ifc()], ["Export GeoJSON footprints", () => bimExport.geojson()], ["Export KML for Google Earth", () => bimExport.kml()], ["Export COBie sheets", () => bimExport.cobie()],
   ["Estimate", () => toggleEstimate(true)], ["Gantt chart", () => toggleGantt(true)], ["Plan (build order on a day)", () => togglePlan(true)],
   ["Inspector", () => inspect(editor.wordAtCursor() || "3 * 4")], ["History", () => toggleHistory(true)], ["Library parts", () => toggleLibrary(true)], ["Site (map and sun)", () => toggleSite(true)],
   ["Performance report", () => perfDump()], ["Clash test", () => { toggleInspect(true); $("#clashBtn").onclick(); }], ["Walk in it", () => startWalk()],
@@ -769,7 +769,7 @@ function scheduleNow() {
   sched = model && model.assembly ? plan(model.assembly) : null;
   if (sched) fromTaskiap(sched);
   { const b = $("#ganttTaskiap"); if (b) b.hidden = !tkProject(); }
-  if (sched) for (const r of sched.rows) { if (r.committed) r.promised = true; else if (r.notCommitted) r.promised = false; }   // committed : on the work (from Task Interactive Planning)
+  if (sched) for (const r of sched.rows) { if (r.committed) r.promised = true; else if (r.notCommitted) r.promised = false; }   // committed : on the work (from TaskIAP Interactive Planning)
   if (sched) { const L = editor.code.split("\n"); for (const r of sched.rows) { if (!r.line || r.promised != null) continue; for (let i = r.line - 2; i >= 0 && /^\s*--/.test(L[i]); i--) { if (/^\s*-- (committed|promised) in planning/.test(L[i])) { r.promised = true; break; } if (/^\s*-- not (committed|promised) in planning/.test(L[i])) { r.promised = false; break; } } } }   // the room's promises, marked on the Gantt
   if (sched) { sched.limits = crewLimits(); for (const o of crewLoad(sched, sched.limits)) sched.problems.push({ kind: "crew", a: o.crew, b: null, line: 0, text: `${o.crew}: up to ${o.peak} on site on ${o.days} working day${o.days === 1 ? "" : "s"} (from ${dayText(o.first, false)}), and there are ${o.limit}` }); }
   $("#vPlan").hidden = !sched; planChip();
@@ -2252,7 +2252,7 @@ function saveSp() { save(new Blob([editor.code], { type: "text/plain" }), fileBa
 // the rooms in this browser that planned this model, newest first, each reopened where it was
 function roomsFor() {
   const rooms = Object.keys(localStorage).filter(k => k.startsWith("taskiap.room.")).map(k => store.get(k, null)).filter(r => r && r.packet && r.packet.doc === doc.id).sort((a, b) => b.made - a.made);
-  if (!rooms.length) { toast("No planning sessions for this model in this browser yet: the Task Interactive Planning button starts one"); return; }
+  if (!rooms.length) { toast("No planning sessions for this model in this browser yet: the TaskIAP Interactive Planning button starts one"); return; }
   const r = rooms[0]; window.open("plan.html#host=" + r.code, "taskiap-plan"); toast(`Reopened room ${r.code}${rooms.length > 1 ? ` (the newest of ${rooms.length})` : ""}`);
 }
 // the project: its own entry in the model list, its file as written, opened
@@ -3291,7 +3291,7 @@ function clashesScreen() {
   out += card("Every clash", list.length ? `<table class="stable"><thead><tr><th>Status</th><th>Between</th><th>Overlap</th><th>Why (approved)</th></tr></thead><tbody>${list.slice().sort((a, b) => b.v - a.v).map(h => `<tr class="go" data-clash="${esc(h.key)}"><td>${esc(h.status)}</td><td>${esc(h.key)}</td><td class="n">${fmt(h.v / 1000, 1)} cm³</td><td>${esc(((model.assembly.approved || []).find(x => [x.a, x.b].includes(h.a.comp.name) && [x.a, x.b].includes(h.b.comp.name)) || {}).why || "")}</td></tr>`).join("")}</tbody></table>` : `<p class="empty">No clashes.</p>`);
   return out;
 }
-// ---- TaskIAP: plan it together. The schedule goes to Task Interactive Planning (plan.html) as a packet in its link; the
+// ---- TaskIAP: plan it together. The schedule goes to TaskIAP Interactive Planning (plan.html) as a packet in its link; the
 // room's changes come back through this browser's storage (same site), and are shown before they are written in
 // the packet: the schedule, plus what the room shows on its cards (the components each piece installs, its cost and
 // risks), the phase the project is at, and a picture of the model
@@ -3309,7 +3309,7 @@ function planPacket() {
 }
 // the room opens on the same site, so the packet goes through this browser's storage (no long link, room for the picture)
 async function openPlanRoom() {
-  if (tkProject()) { const { openRoom } = await import("../workspace/planroom.js"); if (await openRoom(tkProject())) { toast("Task Interactive Planning is open on TaskIAP's schedule"); return; } }
+  if (tkProject()) { const { openRoom } = await import("../workspace/planroom.js"); if (await openRoom(tkProject())) { toast("TaskIAP Interactive Planning is open on TaskIAP's schedule"); return; } }
   const w = window.open("", "taskiap-plan"), p = planPacket();
   if (!p) { if (w) w.close(); toast("Planning together needs a schedule: activities with durations and what they wait for (QuickStart writes one)"); return; }
   const id = Date.now().toString(36);
@@ -3318,9 +3318,9 @@ async function openPlanRoom() {
   // that does not fit, rather than the room opening on nothing
   store.set("taskiap.packet." + id, p);
   if (localStorage.getItem("taskiap.packet." + id) === null && p.image) { p.image = null; store.set("taskiap.packet." + id, p); }
-  if (localStorage.getItem("taskiap.packet." + id) === null) { if (w) w.close(); toast("The schedule is too big to hand to Task Interactive Planning in this browser's storage: clear some saved models and try again"); return; }
+  if (localStorage.getItem("taskiap.packet." + id) === null) { if (w) w.close(); toast("The schedule is too big to hand to TaskIAP Interactive Planning in this browser's storage: clear some saved models and try again"); return; }
   store.set("taskiap.plan.last", { ...p, image: null });
-  const url = "plan.html#pk=" + id; if (w) { w.location.href = url; toast("Task Interactive Planning is open in a new tab: put it on the big screen, and the phones join it"); } else location.href = url;
+  const url = "plan.html#pk=" + id; if (w) { w.location.href = url; toast("TaskIAP Interactive Planning is open in a new tab: put it on the big screen, and the phones join it"); } else location.href = url;
 }
 // the room asks to see a piece of work in the model: its components lit and the view on them
 function planFocus() {
@@ -3339,17 +3339,17 @@ function planBackOffer() {
   const drift = r.hash && p.hash && hashOf(editor.code) !== p.hash, rates = (model.estimate && model.estimate.crewRates) || {}, signs = [];
   for (const [n, a] of Object.entries(r.acts || {})) { const o = p.acts.find(x => x.n === n); if (!o || a.crewSize == null || !o.c || !rates[o.c]) continue; const extra = (a.crewSize * (a.days ?? o.d) - o.k * o.d) * 8 * rates[o.c].rate; if (extra <= 0) continue;
     const who = signer(model, o.o, extra); if (who.who !== o.o) signs.push(`${n}: ${money(extra, (model.estimate || {}).currency || "$")} more crew time, needs approval from ${who.who || "above every limit set"}`); }
-  box.innerHTML = `<h3 id="pbHead">From Task Interactive Planning: ${changes.length} change${changes.length === 1 ? "" : "s"}</h3>${drift ? `<p class="warnline">The model has changed since the room opened. The changes are matched by the work's name, so check them.</p>` : ""}${signs.map(t => `<p class="warnline">${esc(t)}</p>`).join("")}<p class="muted">${esc(r.room || "")} · ${r.players ? r.players + (r.players === 1 ? " person · " : " people · ") : ""}${esc(r.when || "")}</p><ul>${changes.slice(0, 40).map(c => `<li><b>${esc(c.name)}</b> ${esc(c.what)}: ${c.from !== "" ? `${esc(String(c.from))} → ` : ""}${esc(String(c.to))}</li>`).join("")}</ul>${changes.length > 40 ? `<p class="muted">and ${changes.length - 40} more</p>` : ""}<div class="row"><button class="main" id="pbApply">Write them into the model</button><button id="pbLater">Not now</button><button id="pbDrop">Throw them away</button></div>`;
+  box.innerHTML = `<h3 id="pbHead">From TaskIAP Interactive Planning: ${changes.length} change${changes.length === 1 ? "" : "s"}</h3>${drift ? `<p class="warnline">The model has changed since the room opened. The changes are matched by the work's name, so check them.</p>` : ""}${signs.map(t => `<p class="warnline">${esc(t)}</p>`).join("")}<p class="muted">${esc(r.room || "")} · ${r.players ? r.players + (r.players === 1 ? " person · " : " people · ") : ""}${esc(r.when || "")}</p><ul>${changes.slice(0, 40).map(c => `<li><b>${esc(c.name)}</b> ${esc(c.what)}: ${c.from !== "" ? `${esc(String(c.from))} → ` : ""}${esc(String(c.to))}</li>`).join("")}</ul>${changes.length > 40 ? `<p class="muted">and ${changes.length - 40} more</p>` : ""}<div class="row"><button class="main" id="pbApply">Write them into the model</button><button id="pbLater">Not now</button><button id="pbDrop">Throw them away</button></div>`;
   document.body.appendChild(box);
-  $("#pbApply").onclick = () => { const before = sched ? forecast(sched, 2000, 1) : null, out = planApplyBack(editor.code, r, p); undoPoint("Task Interactive Planning"); editor.setCode(out.code); store.set("pide.code." + doc.id, editor.code); rebuild(); store.set("pide.planback", null); store.set("pide.planlive", null); box.remove(); $("#planLive") && $("#planLive").remove(); traceNow(`Task Interactive Planning: ${out.changes.length} changes`);
+  $("#pbApply").onclick = () => { const before = sched ? forecast(sched, 2000, 1) : null, out = planApplyBack(editor.code, r, p); undoPoint("TaskIAP Interactive Planning"); editor.setCode(out.code); store.set("pide.code." + doc.id, editor.code); rebuild(); store.set("pide.planback", null); store.set("pide.planlive", null); box.remove(); $("#planLive") && $("#planLive").remove(); traceNow(`TaskIAP Interactive Planning: ${out.changes.length} changes`);
     const after = sched ? forecast(sched, 2000, 1) : null, moved = before && after ? ` The forecast: P50 ${dayText(before.p50, false)} → ${dayText(after.p50, false)}, P80 ${dayText(before.p80, false)} → ${dayText(after.p80, false)}.` : "";
     const log = store.get("pide.planlog." + doc.id, []); log.push({ when: r.when, room: r.room, changes: out.changes.length, p80: after && after.p80, was: before && before.p80 }); store.set("pide.planlog." + doc.id, log.slice(-20));
-    toast(`Task Interactive Planning's schedule is in the model: ${out.changes.length} change${out.changes.length === 1 ? "" : "s"}.${moved} Ctrl+Z takes them out`); };
+    toast(`TaskIAP Interactive Planning's schedule is in the model: ${out.changes.length} change${out.changes.length === 1 ? "" : "s"}.${moved} Ctrl+Z takes them out`); };
   $("#pbLater").onclick = () => box.remove(); $("#pbDrop").onclick = () => { store.set("pide.planback", null); box.remove(); };
   // the room's schedule is the project's schedule: written in at once (Ctrl+Z takes it out), unless the model changed
   // while the room was planning, when a person looks first
-  if (!drift) { $("#pbApply").onclick(); if (!box.isConnected) document.body.appendChild(box); box.querySelector("#pbHead").textContent = `Task Interactive Planning's schedule is in the model: ${changes.length} change${changes.length === 1 ? "" : "s"}`;
-    $("#pbApply").textContent = "OK"; $("#pbApply").onclick = () => box.remove(); $("#pbLater").textContent = "Undo"; $("#pbLater").onclick = () => { stepUndo(true); box.remove(); toast("Task Interactive Planning's changes are taken out; they wait if you want them again"); }; $("#pbDrop").hidden = true; }
+  if (!drift) { $("#pbApply").onclick(); if (!box.isConnected) document.body.appendChild(box); box.querySelector("#pbHead").textContent = `TaskIAP Interactive Planning's schedule is in the model: ${changes.length} change${changes.length === 1 ? "" : "s"}`;
+    $("#pbApply").textContent = "OK"; $("#pbApply").onclick = () => box.remove(); $("#pbLater").textContent = "Undo"; $("#pbLater").onclick = () => { stepUndo(true); box.remove(); toast("TaskIAP Interactive Planning's changes are taken out; they wait if you want them again"); }; $("#pbDrop").hidden = true; }
   // from the keyboard: it takes the focus on its first button, and Esc is Not now (the changes wait, as they do then)
   box.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); box.remove(); } });
   $("#pbApply").focus({ preventScroll: true });
@@ -3361,7 +3361,7 @@ function planLive() {
   if (!r || r.doc !== doc.id || !p || p.doc !== doc.id) { if (pill) pill.remove(); return; }
   const n = planApplyBack(editor.code, r, p).changes.length;
   if (!pill) { pill = document.createElement("button"); pill.id = "planLive"; document.body.appendChild(pill); pill.onclick = () => { store.set("pide.planback", { ...r, live: false }); planBackOffer(); }; }
-  pill.textContent = `${r.room} is planning · ${n} change${n === 1 ? "" : "s"} so far${r.round ? " · " + r.round : ""}`; pill.title = "Live from Task Interactive Planning: click to see them and write them in now";
+  pill.textContent = `${r.room} is planning · ${n} change${n === 1 ? "" : "s"} so far${r.round ? " · " + r.round : ""}`; pill.title = "Live from TaskIAP Interactive Planning: click to see them and write them in now";
 }
 addEventListener("focus", () => setTimeout(planBackOffer, 200));
 // ---- GIS and BIM. Every component as a building element (bim.js), and the model on the Earth (gis.js)
@@ -3490,7 +3490,7 @@ function ownersScreen(M) {
     return [d.stage, d.verdict, { html: `${esc(d.by || "—")}${fl.length ? `<small class="muted" style="display:block">${esc(fl.join("; "))}</small>` : ""}` }, d.on != null ? ownDay(d.on) : "", d.why || ""]; })), "Each decision line in the model, newest first.");
   const ss = model.sessions || [];   // planning-session records in the model
   out += drill("sessions", "Planning sessions", ss.length ? `${ss.length} on the record` : "none yet", (ss.length ? table(["Day", "Room", "People", "Changes", "Committed", "PPC"], ss.slice().reverse().map(x => [x.day != null ? ownDay(x.day) : "", x.room, String(x.people), String(x.changes), String(x.committed), x.ppc != null ? Math.round(x.ppc * 100) + "%" : "—"])) : `<p class="snote">None yet. Each session's record is written into the model when its changes come back.</p>`) +
-    (sched ? `<div class="bar2"><button class="main" data-act="plan">Task Interactive Planning</button></div>` : ""));
+    (sched ? `<div class="bar2"><button class="main" data-act="plan">TaskIAP Interactive Planning</button></div>` : ""));
   return out;
 }
 // a decision on the record, written into the model as Sprout (one undo step)
@@ -3754,7 +3754,7 @@ function help() {
   <tr><td><code>title : label ["People on site", [1950, 3900, 1200], size : 480, colour : #1c1f24, anchor : "bottom"]</code></td><td>Words floating in the view, always facing you, at the top level or in an assembly: where they stand in mm (Y up), the height of the letters in mm (300 if left out), a colour (the view's ink if left out), and which part sits on the point: <code>"centre"</code>, <code>"left"</code>, <code>"right"</code>, <code>"top"</code> or <code>"bottom"</code>. They are in pictures and can't be clicked</td></tr>
   <tr><td><code>location : anchor [48.79, -87.1, turn : 20]</code></td><td>Where the model is on Earth: the map under it and the sun over it (the Site panel)</td></tr>
   <tr><td><code>lot : site-boundary [[[48.791, -87.101], [48.791, -87.098], [48.789, -87.098]], setback : 6000]</code></td><td>The lot, corner by corner in latitude and longitude, and how far in the building must keep (the Site screen checks every footprint)</td></tr>
-  <tr><td><code>erect : activity ["Area A", 15, owner : "steel foreman", committed : "Sam"]</code></td><td>Who owns the work, and a commitment made in Task Interactive Planning (or <code>not-committed : "the reason"</code>)</td></tr>
+  <tr><td><code>erect : activity ["Area A", 15, owner : "steel foreman", committed : "Sam"]</code></td><td>Who owns the work, and a commitment made in TaskIAP Interactive Planning (or <code>not-committed : "the reason"</code>)</td></tr>
   <tr><td><code>s1 : planning-session ["Room HDZM", 2026-11-30, people : 4, changes : 6, ppc : 0.8]</code></td><td>A planning session on the record: written by the room, read by the Owners screen and the next session's review</td></tr>
   <tr><td><code>2026-11-20 workdays-to 2026-12-04</code>, <code>d week-start</code>, <code>xs share [x | test]</code></td><td>Working days between dates, the Monday of a week, and the share of a list that passes a test</td></tr>
   <tr><td><code>level-2 : storey ["Level 2", 4200]</code></td><td>A storey and the height of its floor: each component is on the storey its bottom sits on (the BIM screen, IFC and COBie)</td></tr>
@@ -4320,10 +4320,10 @@ window.PIDE = {
   openCustomize, setUI, toggleReqs, get requirements() { return reqRows; }, checkRequirements, setTime, play, rewind, get clock() { return { ...clock, length: clockLength(), motions: motions().map(m => m.code) }; },
 };
 
-// ---- from CORE, "plan it": the site offices' model as it stands now goes to Task Interactive Planning, so the
+// ---- from CORE, "plan it": the site offices' model as it stands now goes to TaskIAP Interactive Planning, so the
 // room always plans the live schedule (not a copy). This tab is the room's own (named taskiap-plan), so it becomes the room.
 function planCompound() {
-  openDoc("compound"); toast("Handing the site offices' schedule to Task Interactive Planning…");
+  openDoc("compound"); toast("Handing the site offices' schedule to TaskIAP Interactive Planning…");
   const go = (n = 0) => model && !broken && builtCode === editor.code ? openPlanRoom() : n < 100 ? setTimeout(() => go(n + 1), 200) : toast("The model didn't build, so there's no schedule to plan");
   setTimeout(go, 300);
 }

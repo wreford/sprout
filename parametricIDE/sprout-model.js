@@ -283,7 +283,7 @@ decision : [stage verdict by : false on : false why : false | [decision : stage,
 -- an action: one owner, a day it is due, done or not
 action-item : [what owner : false due : false done : false | [action-item : what, owner : owner, due : due, done : done]]
 -- a planning session on the record: the room, the day, how many took part, the changes it made, the work committed,
--- and the percent of last session's commitments done (written by Task Interactive Planning when its changes go back)
+-- and the percent of last session's commitments done (written by TaskIAP Interactive Planning when its changes go back)
 planning-session : [room day people : 0 changes : 0 committed : 0 ppc : false | [planning-session : room, day : day, people : people, changes : changes, committed : committed, ppc : ppc]]
 allowance : [what amount low : false high : false source : false | [allowance : what, amount : amount, low : low, high : high, source : source]]
 -- any rate or allowance can be a range: low and high, the given amount being the likely one (a plain number is low and

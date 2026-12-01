@@ -1,4 +1,4 @@
-// Task Interactive Planning, the core: what travels from Xtrůd to the room (a plan packet), the critical path worked on
+// TaskIAP Interactive Planning, the core: what travels from Xtrůd to the room (a plan packet), the critical path worked on
 // working days, pulled back from the milestone, and what comes back (the changes, written into the Sprout file).
 // No DOM here: the room (plan.js) and Xtrůd (app.js) both use it, and the tests run it.
 import { fdate } from "./dates.js";

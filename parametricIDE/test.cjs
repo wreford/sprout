@@ -1722,7 +1722,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const [rp] = await Promise.all([rctx.waitForEvent("page"), wsp.click(".headbtns [data-planit]")]); await rp.waitForFunction(() => window.TASKIAP && TASKIAP.host, null, { timeout: 20000 });
     const roomTitle = await rp.evaluate(async () => { const p = TASKIAP.host.packet; TASKIAP.host.acts["stair-and-ramp"] = { days: 7 }; TASKIAP.act("send"); await new Promise(r => setTimeout(r, 800)); return p.title + " | " + p.project; });
     await wsp.waitForTimeout(800);
-    const moved = await wsp.evaluate(() => JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.activities.filter(a => (a.log || []).some(l => /Task Interactive Planning|planning room/.test(l.what))).map(a => a.id + " " + a.finish).join());
+    const moved = await wsp.evaluate(() => JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.activities.filter(a => (a.log || []).some(l => /Interactive Planning|planning room/.test(l.what))).map(a => a.id + " " + a.finish).join());
     await rp.evaluate(async () => { const TS = await import("../workspace/schedule-store.js"); TS.change("activity-wash", { start: "2027-04-20", finish: "2027-04-21" }, "moved on Xtrůd's Gantt", "Xtrůd"); }); await wsp.waitForTimeout(600);
     const fromX = await wsp.evaluate(() => JSON.parse(localStorage.getItem("taskiap.workspace.v1")).db.activities.find(a => a.id === "activity-wash").start);
     await rctx.close();
