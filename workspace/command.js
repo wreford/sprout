@@ -10,6 +10,7 @@ import { TODAY } from "./data.js";
 import { dayOf, isoOf, weekday } from "../engine/time.js";
 import { cellOf } from "./forecast.js";
 import { GLOSSARY, termOf } from "./apps.js";
+import { icon } from "./icons.js";
 import { docOf } from "./sop-run.js";
 import { whenText, approved } from "./sop-engine.js";
 import * as T from "../engine/trust.js";
@@ -227,7 +228,7 @@ export function commandBar(start = "") {
     const found = !cmd && q && await Store.search(q, { kinds: [...new Set([...index.values()].map(v => v.data))] }); if (!found || asked !== inp.value) return; const seen = new Set();
     show([...fixed.filter(has), ...found.filter(f => index.has(f.id) && !seen.has(f.id) && seen.add(f.id)).map(f => recHit(index.get(f.id).app, index.get(f.id).r, f.snip))], cmd, t); };
   const show = (hs, cmd, t) => { hits = hs.slice(0, 40); at = Math.min(at, Math.max(0, hits.length - 1)); list.hidden = !!cmd;
-    list.innerHTML = hits.map((h, i) => `<div class="pi${i === at ? " on" : ""}" role="option" id="pi-${i}" aria-selected="${i === at}" data-i="${i}"><span><b>${esc(h.label)}</b>${h.snip ? `<i class="snip">${esc(h.snip).replace(/\u0002/g, "<mark>").replace(/\u0003/g, "</mark>")}</i>` : ""}</span><small>${esc(h.sub)}</small></div>`).join("") || (t ? `<p class="mut">Nothing found. Enter runs it as a command.</p>` : "");
+    list.innerHTML = hits.map((h, i) => `<div class="pi${i === at ? " on" : ""}" role="option" id="pi-${i}" aria-selected="${i === at}" data-i="${i}">${h.app && appById[h.app] ? icon(appById[h.app].icon) : `<svg class="ic" aria-hidden="true"></svg>`}<span><b>${esc(h.label)}</b>${h.snip ? `<i class="snip">${esc(h.snip).replace(/\u0002/g, "<mark>").replace(/\u0003/g, "</mark>")}</i>` : ""}</span><small>${esc(h.sub)}</small></div>`).join("") || (t ? `<p class="mut">Nothing found. Enter runs it as a command.</p>` : "");
     if (!ed.open) { if (hits.length && picked) inp.setAttribute("aria-activedescendant", `pi-${at}`); else inp.removeAttribute("aria-activedescendant"); } };
   const paint = () => { outEl.innerHTML = log.slice(-30).map(itemHtml).join(""); outEl.hidden = !log.length; outEl.scrollTop = outEl.scrollHeight; };
   const go = i => { const h = hits[i]; if (!h) return; m.remove(); if (h.run) return h.run(); location.hash = `#/${h.app}${h.id ? "/" + encodeURIComponent(h.id) : ""}`; };

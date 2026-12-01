@@ -1694,6 +1694,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("pide.focus"); return out; });
   ok(ws.apps >= 25 && ws.noted === ws.apps && !ws.empty.length && /requirement-101/.test(ws.attention) && ws.links && ws.kept && /Tiebacks under the neighbour/.test(ws.found) && ws.focus && ws.focus[0] === "Stair and Landing<1>",
     `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; rfi-002 links to requirement-201 and is linked from design-package-structural-01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
+  // every app has its own drawn icon (icons.js), none an emoji: the menu, Home's views, the page headers and the command
+  // bar draw them, at desktop and iPhone 13 widths, at their size from the start (no icon, nor the line it sits on, moves
+  // once drawn; the page's own shifts as it fills in are another matter) and without errors
+  for (const [wide, opts] of [["desktop", { viewport: { width: 1440, height: 900 } }], ["iPhone 13", devices["iPhone 13"]]]) {
+    const ic = await browser.newContext(opts), ip = await ic.newPage(), errs = []; ip.on("pageerror", e => errs.push(e.message));
+    await ip.addInitScript(() => { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ mode: "expert", welcomed: true }));
+      window.__shifts = []; new PerformanceObserver(l => { for (const e of l.getEntries()) for (const s of e.sources || []) if (s.node && s.node.matches && s.node.matches("svg.ic, svg.ic *, #nav a, #nav a i, .viewstrip a, .viewstrip i, .apphead h1, .pal .pi, .viewtabs button")) window.__shifts.push(s.node.className || s.node.nodeName); }).observe({ type: "layout-shift", buffered: true }); });
+    await ip.goto(BASE + "../workspace/#/home"); await ip.waitForSelector("#nav a"); await ip.waitForSelector(".viewstrip");
+    const r = await ip.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), { ICONS } = await import("../workspace/icons.js"), { APPS } = await import("../workspace/apps.js"), emoji = /\p{Extended_Pictographic}/u;
+      if (getComputedStyle(document.querySelector("#menu")).display !== "none") { document.querySelector("#menu").click(); await sl(300); }
+      const links = [...document.querySelectorAll("#nav a")], sizes = new Set(links.map(a => { const b = a.querySelector("i svg.ic").getBoundingClientRect(); return b.width + "x" + b.height; }));
+      const out = { unknown: APPS.filter(a => !ICONS[a.icon]).map(a => a.id), same: APPS.length - new Set(APPS.map(a => a.icon)).size, emoji: links.filter(a => emoji.test(a.textContent) || a.querySelector("i").textContent.trim()).map(a => a.textContent),
+        drawn: links.every(a => a.querySelector("i svg.ic[aria-hidden=true] path")), sizes: [...sizes], strip: document.querySelectorAll(".viewstrip svg.ic").length };
+      location.hash = "#/rfi"; await sl(300); out.head = !!document.querySelector(".apphead h1 svg.ic[aria-hidden=true]") && document.querySelector(".apphead h1").textContent.trim() === "RFIs";
+      document.querySelector("#search").click(); await sl(200); out.bar = document.querySelectorAll(".pal .pi svg.ic path").length; out.barEmoji = emoji.test(document.querySelector(".pal .palist").textContent); document.querySelector(".modal").remove();
+      await sl(300); out.shifts = window.__shifts; return out; });
+    ok(!r.unknown.length && !r.same && !r.emoji.length && r.drawn && r.sizes.join() === "18x18" && r.strip === 4 && r.head && r.bar > 20 && !r.barEmoji && !r.shifts.length && !errs.length,
+      `${wide}: every app's icon is a drawn one of its own (${JSON.stringify(r.unknown)}, ${r.same} shared), none an emoji in the menu (${JSON.stringify(r.emoji)}) or the command bar; menu icons ${r.sizes}, Home's views ${r.strip}, the header's, ${r.bar} in the command bar; shifts ${JSON.stringify(r.shifts)}; errors ${JSON.stringify(errs)}`);
+    await ic.close(); }
   // experimental tools, labelled as such: the component library rolls cost, labour and pieces up through assemblies of
   // assemblies (a stair tower's price moves the campus four levels up, and nothing can hold itself); civil quantities
   // and water give cut, fill, peak flows, storage and what Ontario asks of the dewatering
