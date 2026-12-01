@@ -4,9 +4,10 @@
 //   await load()          every record, as { kind: [records] }, or null when nothing is kept yet
 //   write(put, del)       put: [[kind, id, record, pos]], del: [[kind, id]]; in order; idle() resolves when all are kept
 //   await list(kind)      one kind's records as kept, or null
-//   query(sql, bind)      SQL over records(kind, id, data) and changes(n, at, kind, id, data)
+//   query(sql, bind)      SQL over records(kind, id, data), changes(n, at, kind, id, data) and search (FTS5)
 //   sql(sql, prelude)     the same, for people: read-only, after a prelude of temporary views; file() the database;
 //                         attach(bytes) a .sqlite file to read beside it
+//   search(q, options)    ranked records matching what a person typed, each { kind, id, title, snip }
 //   clear()               forget everything kept (resetting the demo)
 const OLD = "taskiap.workspace.v1", CLEAR = "taskiap.store.clear";
 const chan = typeof BroadcastChannel === "function" ? new BroadcastChannel("taskiap.store") : null;
@@ -47,6 +48,14 @@ export async function sql(sql, prelude = "", pbind, dry) { await opened; return 
 export async function attach(bytes) { await opened; return run("attach", { bytes }); }
 export async function file() { await opened; await last; return run("file"); }
 export async function query(sql, bind) { await opened; return run("query", { sql, bind }); }
+// what a person typed, as an FTS5 query: each word a prefix (cran finds cranes), "quoted phrases" kept, OR and NOT as
+// typed; plain, every word is a term (what a query FTS5 refuses, like NOT on its own, falls back to)
+const fts = (q, plain) => (String(q).match(/"[^"]*"?|[^\s"]+/g) || []).map(w => [w, w.replace(/"/g, "").trim()]).filter(([w, t]) => t)
+  .map(([w, t]) => !plain && /^(OR|NOT)$/.test(w) ? w : `"${t}"` + (!plain && w[0] === '"' ? "" : "*")).join(" ");
+// options: project (an id or a list: records with no project count too), kinds (a list), limit
+export async function search(q, { project, kinds, limit = 40 } = {}) { await opened; await last; if (!fts(q, true)) return [];
+  const arg = { kinds: kinds ? JSON.stringify(kinds) : null, project: project ? JSON.stringify([].concat(project)) : null, limit };
+  return run("search", { ...arg, q: fts(q) }).catch(() => run("search", { ...arg, q: fts(q, true) })).catch(() => []); }
 export async function clear() { await opened; localStorage.removeItem(OLD); await run("clear"); }
 // forget everything at the next load, without waiting (a page about to reload, a test between steps)
 export const clearSoon = () => { try { localStorage.setItem(CLEAR, "1"); localStorage.removeItem(OLD); } catch (e) {} };

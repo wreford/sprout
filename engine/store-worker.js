@@ -4,11 +4,17 @@
 // room) share one database in turn. Where it hasn't (a private window, an old browser): the same database in memory, its
 // bytes saved to IndexedDB a second after each write and restored at the next start; each tab then has its own copy.
 // Tables: records (one row a record: its JSON, and its place in its list) and changes (every write, in order: what changed and when; the log a
-// later sync, an audit or an undo reads).
+// later sync, an audit or an undo reads); search, a full-text index of the records (FTS5: a title and every string in
+// the record, stemmed and without accents, so cranes finds crane and xtrud finds Xtrůd), kept in step by every write.
 const SCHEMA = `create table if not exists records(kind text not null, id text not null, pos integer not null, data text not null, primary key(kind, id)) without rowid;
-create table if not exists changes(n integer primary key, at integer not null, kind text not null, id text not null, data text);`;
+create table if not exists changes(n integer primary key, at integer not null, kind text not null, id text not null, data text);
+create virtual table if not exists search using fts5(kind unindexed, id, project unindexed, title, body, tokenize = 'porter unicode61 remove_diacritics 2');`;
+// a record's row in the index, for the records that pass a condition; built once for records kept before there was an index
+const INDEX = when => `insert into search select kind, id, data->>'project', coalesce(data->>'title', data->>'name', data->>'summary', id),
+  (select group_concat(value, ' ') from json_tree(data) where type = 'text') from records where kind <> 'meta' and ${when}`;
+const KEYS = "(kind, id) in (select value->>0, value->>1 from json_each(?))";
 export let S, why = "";   // why: what kept SQLite from using the file system (shown on the user's own screen, never sent anywhere)
-let pool, mem = null, saving = 0; const turn = fn => navigator.locks.request("taskiap.store", fn);
+let pool, mem = null, saving = 0, indexed = false; const turn = fn => navigator.locks.request("taskiap.store", fn);
 // the in-memory database's bytes in IndexedDB: saved only by a tab that wrote since (a tab that only read never overwrites them)
 const snap = (fn, mode = "readonly") => new Promise((ok, no) => { const o = indexedDB.open("taskiap.store", 1); o.onupgradeneeded = () => o.result.createObjectStore("snap"); o.onerror = () => no(o.error);
   o.onsuccess = () => { const t = o.result.transaction("snap", mode), q = fn(t.objectStore("snap")); t.oncomplete = () => { o.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { o.result.close(); no(t.error); }; }; });
@@ -22,10 +28,10 @@ export async function open(opfs) {
     return; } catch (e) { why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get("core.db")).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); } catch (e) {}
-  mem.exec(SCHEMA);
+  mem.exec(SCHEMA); mem.exec(INDEX("not exists (select 1 from search)"));
 }
 const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : turn(async () => { await pool.unpauseVfs(); const db = new pool.OpfsSAHPoolDb("/core.db");
-  try { db.exec(SCHEMA); return fn(db); } finally { db.close(); pool.pauseVfs(); } });
+  try { db.exec(SCHEMA); if (!indexed) { db.exec(INDEX("not exists (select 1 from search)")); indexed = true; } return fn(db); } finally { db.close(); pool.pauseVfs(); } });
 // an opened file: kept here, copied into SQLite's memory read-only for each query people run (freed when it closes)
 let F = null;
 const withFile = db => { if (!F) return; db.exec("attach ':memory:' as file");
@@ -39,8 +45,17 @@ const OPS = {
   write: (db, { put = [], del = [] }) => db.transaction(() => { const at = Date.now();
     for (const [k, id, d, pos] of put) { db.exec({ sql: "insert or replace into records values(?,?,?,?)", bind: [k, id, pos || 0, d] }); db.exec({ sql: "insert into changes(at,kind,id,data) values(?,?,?,?)", bind: [at, k, id, d] }); }
     for (const [k, id] of del) { db.exec({ sql: "delete from records where kind=? and id=?", bind: [k, id] }); db.exec({ sql: "insert into changes(at,kind,id,data) values(?,?,?,null)", bind: [at, k, id] }); }
+    // the index in step: these records' rows found through the index by their ids' words (unless an id has none), then made again
+    const ids = [...put, ...del].map(([, id]) => String(id)), keys = JSON.stringify([...put, ...del].map(([k, id]) => [k, id])), byWords = ids.every(id => /[\p{L}\p{N}]/u.test(id));
+    db.exec({ sql: `delete from search where ${byWords ? "search match ? and" : ""} ${KEYS}`, bind: byWords ? [`id: (${ids.map(id => `"${id.replace(/"/g, '""')}"`).join(" OR ")})`, keys] : [keys] });
+    db.exec({ sql: INDEX(KEYS), bind: [keys] });
     return put.length + del.length; }),
-  clear: db => db.exec("delete from records; delete from changes;"),
+  clear: db => db.exec("delete from records; delete from changes; delete from search;"),
+  // ranked hits (the id and title count ten times the rest), each with a snippet whose matched words sit between \u0002 and \u0003;
+  // limited to some kinds, and to records with no project or one of the projects given, when asked
+  search: (db, { q, kinds, project, limit }) => db.selectObjects(`select kind, id, title, snippet(search, 4, char(2), char(3), '…', 12) snip from search
+    where search match $q and ($k is null or kind in (select value from json_each($k))) and ($p is null or coalesce(project, '') = '' or project in (select value from json_each($p)))
+    order by bm25(search, 0, 10, 0, 10, 1) limit $n`, { $q: q, $k: kinds, $p: project, $n: limit }),
   query: (db, { sql, bind }) => db.selectObjects(sql, bind),
   // SQL for people: an opened file attached read-only as file, a prelude (temporary views, a links table bound to
   // pbind), then the query with writing switched off; the last statement that returned rows is the result. With dry

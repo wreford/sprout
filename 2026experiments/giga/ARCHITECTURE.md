@@ -48,6 +48,7 @@ in the source viewer (/source/), which draws this same picture.
 | Save log | two (CORE's TRACE, Xtrůd's `trace.js`) | TRACE over the store's change log |
 | Planning room | `parametricIDE/` | an app over the engine |
 | SQL | queries the store itself, read-only; changes are proposed (decision 44) | done |
+| Search | an FTS5 index in the store, kept in step by every write; `search()` ranks records for the search box (decision 46) | done |
 | PULSE's link to CORE | an outbox in localStorage | the store's change log (sync later) |
 
 ## Next, in order

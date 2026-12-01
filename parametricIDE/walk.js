@@ -1,9 +1,12 @@
 // Walk: go inside the model as a person. A camera at eye height, gravity, jumping, and walls that stop you; floors,
 // stairs and roofs you can stand on are whatever the model is made of. The person is sized to the model: a person in a
-// house is 1.7 m tall, and in a gearbox is small enough to stand between the teeth.
+// house is 1.75 m tall, and in a gearbox is small enough to stand between the teeth.
 // Keys: W A S D or the arrows to walk, Shift to run, Space to jump, the mouse (or a drag) to look. On a touch screen a
 // stick on the left walks and a drag on the right looks. The view's own loop calls step(); nothing here owns the page.
 import * as THREE from "three";
+import { run, solveAssembly, mat } from "./cad.js";
+import { EXAMPLES } from "./models.js";
+import { creasedGeometry } from "./view.js";
 
 const down = new THREE.Vector3(0, -1, 0);
 
@@ -27,7 +30,7 @@ export class Walker {
     this.start = { feet: this.feet.clone(), yaw: this.yaw, pitch: this.pitch };   // where Home brings you back to
     this.vy = 0; this.onGround = true; this.keys = new Set(); this.stick = { x: 0, y: 0 }; this.last = 0; this.wantJump = false;
     this.ray = new THREE.Raycaster();
-    // seen from behind: a blocky figure that walks, runs and jumps, and a camera that follows it (V switches)
+    // seen from behind: a construction worker that walks, runs and jumps, and a camera that follows it (V switches)
     this.third = false; this.facing = this.yaw + Math.PI; this.phase = 0; this.figure = figure(s); this.figure.visible = false;   // it faces into the model, away from the camera
   }
   setThird(on) { this.third = !!on; this.figure.visible = this.third; }
@@ -97,15 +100,49 @@ export class Walker {
   }
 }
 
-// a person made of blocks, standing on its feet at the origin, facing +Z; s is the person's scale (1: 1.7 m tall)
+// The person seen from behind is the worker model (models.js), built once, the first time someone walks. What moves as
+// one is one geometry, coloured by vertex: the body, and each leg and arm with what a turn of its hinge carries (a boot,
+// a glove), measured from that joint. Five things to draw, not fifteen. null if it does not build: then it is blocks.
+export const person = { model: "worker", made: undefined };
+function worker() {
+  if (person.made !== undefined) return person.made;
+  person.made = null;
+  try {
+    const m = run(EXAMPLES.find(e => e.id === person.model).code, { fresh: true }), a = m.assembly, rest = solveAssembly(a).place;
+    const merged = (comps, at = [0, 0, 0]) => {
+      const out = { position: [], normal: [], color: [] };
+      for (const c of comps) {
+        const p = m.parts[m.partOf.get(c.part)]; if (!p.mesh) continue;
+        const g = creasedGeometry(p.mesh).applyMatrix4(new THREE.Matrix4().makeTranslation(-at[0], -at[1], -at[2]).multiply(new THREE.Matrix4().fromArray(rest.get(c)))), col = new THREE.Color(p.color || "#b7c2cf");
+        for (const k of ["position", "normal"]) for (const v of g.attributes[k].array) out[k].push(v);
+        for (let i = 0; i < g.attributes.position.count; i++) out.color.push(col.r, col.g, col.b);
+      }
+      const g = new THREE.BufferGeometry(); for (const k in out) g.setAttribute(k, new THREE.Float32BufferAttribute(out[k], 3)); return g;
+    };
+    const limbs = ["right-hip", "left-hip", "right-shoulder", "left-shoulder"].map(code => {
+      const j = a.mates.find(x => x.code === code), turned = solveAssembly(a, { [j.name]: { angle: 30 } }).place, at = mat.point(rest.get(j.a.comp), j.a.c.at);
+      const comps = a.comps.filter(c => turned.get(c).some((v, i) => Math.abs(v - rest.get(c)[i]) > 1e-6));
+      return { at, comps, geo: merged(comps, at) };
+    });
+    person.made = { scale: 1750 / (m.values.height || 1750), body: merged(a.comps.filter(c => !limbs.some(l => l.comps.includes(c)))), limbs, mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }) };
+  } catch (e) {}
+  return person.made;
+}
+
+// the person, standing on its feet at the origin, facing +Z; s is its scale (1: 1.75 m tall). Its legs and arms
+// (right, then left) turn about X at the hips and shoulders to swing.
 function figure(s) {
-  const g = new THREE.Group(), mat = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 }), box = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w * s, h * s, d * s), mat(c));
-  const limb = (w, h, d, c, x, y) => { const pivot = new THREE.Group(); pivot.position.set(x * s, y * s, 0); const m = box(w, h, d, c); m.position.y = -h * s / 2; pivot.add(m); g.add(pivot); return pivot; };
-  const legs = [limb(170, 800, 200, 0x3a3a3a, -100, 800), limb(170, 800, 200, 0x3a3a3a, 100, 800)];
-  const torso = box(420, 600, 240, 0xd0d0d0); torso.position.y = 1100 * s; g.add(torso);
-  const arms = [limb(130, 560, 160, 0xd0d0d0, -285, 1370), limb(130, 560, 160, 0xd0d0d0, 285, 1370)];
-  const head = box(260, 260, 260, 0xf0f0f0); head.position.y = 1550 * s; g.add(head);
-  const eyes = box(160, 30, 10, 0x222222); eyes.position.set(0, 1575 * s, 132 * s); g.add(eyes);
-  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  g.userData = { legs, arms }; return g;
+  const w = worker(); if (!w) return blocks(s);
+  const g = new THREE.Group(), body = new THREE.Mesh(w.body, w.mat); body.scale.setScalar(s * w.scale); g.add(body);
+  const limbs = w.limbs.map(l => { const p = new THREE.Mesh(l.geo, w.mat); p.position.fromArray(l.at); body.add(p); return p; });
+  g.traverse(o => { o.castShadow = true; });
+  g.userData = { legs: limbs.slice(0, 2), arms: limbs.slice(2), worker: true }; return g;
+}
+
+// a person made of blocks, for when the worker won't build (1: 1.7 m tall)
+function blocks(s) {
+  const g = new THREE.Group(), box = (w, h, d, c, y = h / 2) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w * s, h * s, d * s), new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 })); m.position.y = y * s; m.castShadow = true; return m; };
+  const limb = (w, h, d, c, x, y) => { const pivot = new THREE.Group(); pivot.position.set(x * s, y * s, 0); pivot.add(box(w, h, d, c, -h / 2)); g.add(pivot); return pivot; };
+  g.add(box(420, 600, 240, 0xd0d0d0, 1100), box(260, 260, 260, 0xf0f0f0, 1550));
+  g.userData = { legs: [limb(170, 800, 200, 0x3a3a3a, -100, 800), limb(170, 800, 200, 0x3a3a3a, 100, 800)], arms: [limb(130, 560, 160, 0xd0d0d0, -285, 1370), limb(130, 560, 160, 0xd0d0d0, 285, 1370)] }; return g;
 }
