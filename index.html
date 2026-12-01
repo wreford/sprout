@@ -56,7 +56,7 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 .part p{font-size:15.5px;line-height:1.5;color:var(--mut);margin:0 0 12px}
 .part .go{margin-top:auto;display:flex;flex-direction:column;gap:4px;font-size:15px}
 .go a{color:var(--hv);font-weight:700;text-decoration:none}.go a:hover{text-decoration:underline}
-.part .brand{min-height:16px}.part .ic{width:56px;height:56px;border-radius:13px;margin:8px 0 6px;display:block}
+.part .brand{min-height:16px}.hero+.parts{margin-top:24px}.part .ic{width:56px;height:56px;border-radius:13px;margin:8px 0 6px;display:block}
 .feature{border:2px solid var(--line);border-radius:14px;padding:18px;margin-top:12px;background:var(--bg)}
 .fhead{display:flex;align-items:center;gap:14px;margin:6px 0 12px}.fhead img{width:64px;height:64px;border-radius:14px;flex:none}
 .feature h2{font-size:30px;line-height:1.05;margin:0}
@@ -75,34 +75,20 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <section class="hero">
 <span class="brand">TaskIAP · planning tools for construction</span>
 <h1>A project's records, its model and its schedule, linked</h1>
-<p>TaskIAP keeps a project's requirements, RFIs, risks, commitments, work packages, meetings and schedule in one place, each linked to the others and to the parts of the model they concern. Xtrůd is the parametric model, and it shows the schedule against it. Task Interactive Planning is where the crews build the schedule, on their phones. All three work on the same schedule.</p>
-<p>I build these to make large projects easier to reason about. They are free to use.</p>
-<div class="acts"><a class="btn" href="/workspace/">Open CORE →</a><a class="btn alt" href="/parametricIDE/#walkthrough">Walk through a model in Xtrůd</a></div>
-<p class="note">CORE is a demonstration on a fictional portfolio, not production software. Blocked at work? <a href="/download.html">Download the site</a> and run it from a folder.</p>
+<p>Free tools I build to make large projects easier to reason about.</p>
+<div class="acts"><a class="btn" href="/workspace/">Open CORE →</a><a class="btn alt" href="/parametricIDE/#walkthrough">Walk through a model</a></div>
+<p class="note">A demonstration on fictional projects, not production software. <a href="/download.html">Download the site</a> to run it from a folder.</p>
 </section>
-<h2 class="sec">The three parts</h2>
 <div class="parts">
-<section class="part"><span class="brand">On site · the field app</span><img class="ic" src="/icons/pulse-180.png" alt="" width="56" height="56"><h3><a href="/pulse/">PULSE</a></h3><p>Project/Plant Update Live Sensor Evidence. On a phone: clock in to the work you're on, and record an RFI, hazard, deficiency, as found or as left with a photo, GPS, heading and time. It sends structured data by email or share, and keeps it until it's sent. Add it to the Home Screen.</p><div class="go"><a href="/pulse/">Open PULSE →</a></div></section>
-<section class="part"><span class="brand">Records</span><img class="ic" src="/icons/home-180.png" alt="" width="56" height="56"><h3><a href="/workspace/">CORE</a></h3><p class="exp"><b class="iap">C</b>ommon <b class="iap">O</b>perational <b class="iap">R</b>eality <b class="iap">E</b>nvironment</p><p>The schedule, RFIs, requirements, risks, commitments, work packages and meetings, each linked to the others, with a <a href="/6d.html">6D view of the model</a>.</p><div class="go"><a href="/workspace/">Open CORE →</a><a href="/6d.html">What 6D means</a></div></section>
-<section class="part"><span class="brand">New · <time datetime="2026-11-30">30NOV2026</time></span><img class="ic" src="/icons/parametricide-180.png" alt="" width="56" height="56"><h3><a href="/parametricIDE/">Xtrůd</a></h3><p>Parametric CAD where the model is code. The same file holds the estimate and the requirements, so a changed dimension moves the cost, and the schedule is drawn against the model.</p><div class="go"><a href="/parametricIDE/#walkthrough">Walk through a model →</a><a href="/parametricIDE/#quickstart">Start a project</a></div></section>
-<section class="part"><span class="brand">Planning: the project and its work packages</span><img class="ic" src="/icons/planroom-180.png" alt="" width="56" height="56"><h3><a href="/parametricIDE/plan.html">Task <b class="iap">I</b>nter<b class="iap">a</b>ctive <b class="iap">P</b>lanning</a></h3><p>The crews plan together on their phones, around one screen. What they commit to goes into the project's schedule.</p><div class="go"><a href="/parametricIDE/plan.html#demo">Try the demo room →</a></div></section>
-
-<section class="part"><span class="brand">Experimental</span><img class="ic" src="/icons/lab-180.png" alt="" width="56" height="56"><h3><a href="/workspace/#/lab">The lab</a></h3><p>Everything on this site is an experiment. These are more so: forty of them in the lab, from a unit converter to the portfolio drawn as a city, plus a component library of assemblies built from assemblies, civil quantities and water, and field calculators.</p><div class="go"><a href="/workspace/#/lab">Open the lab →</a><a href="/workspace/#/library">Component library</a><a href="/workspace/#/quantities">Civil: quantities</a><a href="/workspace/#/water">Civil: water</a></div></section>
+<section class="part"><img class="ic" src="/icons/pulse-180.png" alt="" width="56" height="56"><h3><a href="/pulse/">PULSE</a></h3><p>The field app: time, photos and site reports from a phone, with GPS.</p><div class="go"><a href="/pulse/">Open PULSE →</a></div></section>
+<section class="part"><img class="ic" src="/icons/home-180.png" alt="" width="56" height="56"><h3><a href="/workspace/">CORE</a></h3><p>The schedule, RFIs, risks and every other record, linked to each other and to the model.</p><div class="go"><a href="/workspace/">Open CORE →</a></div></section>
+<section class="part"><img class="ic" src="/icons/parametricide-180.png" alt="" width="56" height="56"><h3><a href="/parametricIDE/">Xtrůd</a></h3><p>Parametric CAD where the model is code, with its cost and its codes.</p><div class="go"><a href="/parametricIDE/#walkthrough">Walk through a model →</a></div></section>
+<section class="part"><img class="ic" src="/icons/planroom-180.png" alt="" width="56" height="56"><h3><a href="/parametricIDE/plan.html">Task <b class="iap">I</b>nter<b class="iap">a</b>ctive <b class="iap">P</b>lanning</a></h3><p>The crews plan the project and its work packages together, on their phones.</p><div class="go"><a href="/parametricIDE/plan.html#demo">Try it →</a></div></section>
+<section class="part"><img class="ic" src="/icons/lab-180.png" alt="" width="56" height="56"><h3><a href="/workspace/#/lab">The lab</a></h3><p>Forty experiments, from a unit converter to the portfolio drawn as a city.</p><div class="go"><a href="/workspace/#/lab">Open the lab →</a></div></section>
+<section class="part"><img class="ic" src="/icons/pmp-field-drill-180.png" alt="" width="56" height="56"><h3><a href="/pmp-field-drill/">Bootcamp</a></h3><p>Free PMP exam practice on one fictional Ontario nuclear project.</p><div class="go"><a href="/pmp-field-drill/">Start →</a></div></section>
 </div>
-<section class="feature">
-<span class="brand">Free PMP exam prep</span>
-<div class="fhead"><img src="/icons/pmp-field-drill-180.png" alt="" width="64" height="64"><h2>Nuclear Construction Management Bootcamp</h2></div>
-<p>PMP exam practice, with every question set on one fictional Ontario nuclear project.</p>
-<ul class="facts">
-<li>375 questions: People, Process and Business Environment, plus construction, nuclear and Ontario safety</li>
-<li>A full mock exam: 180 questions in 240 minutes, the same as the PMP exam since July 2026</li>
-<li>A readiness score and a countdown to your exam date</li>
-<li>No account. Works offline. Your progress stays on your device.</li>
-</ul>
-<div class="acts"><a class="btn" href="/pmp-field-drill/">Start the Bootcamp →</a><a class="btn alt" href="/pmp-field-drill/pmp-field-drill.html" download="nuclear-construction-management-bootcamp.html">Download (one file)</a></div>
-</section>
 <!--latest--><section class="latest"><h2 class="sec">Latest from the journal</h2><a href="/notes/every-date-needs-a-because.html"><b>Write Down Why Each Date Is What It Is</b><small>Field notes · 22NOV2026</small></a><a href="/notes/empire-state-was-a-logistics-job.html"><b>Empire State Building: Deliveries by the Hour</b><small>Field notes · 22NOV2026</small></a><a href="/notes/measure-time-to-tools.html"><b>Measure How Long Crews Wait Before Starting</b><small>Field notes · 15NOV2026</small></a><a class="all" href="/all.html">All posts →</a></section><!--/latest-->
 </main>
-<footer>TaskIAP. Practice and opinion, not professional, legal or safety advice. Everything here is an experiment. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
+<footer>© 2026 TaskIAP. All rights reserved. Practice and opinion, not professional, legal or safety advice. Everything here is an experiment. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
 </body>
 </html>

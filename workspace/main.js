@@ -97,7 +97,7 @@ $("#reset").onclick = () => { if (confirm("Put the demo back as it was? Your cha
 $("#reset").hidden = !edited();
 $("#theme").onclick = () => { const d = document.documentElement, dark = d.dataset.theme === "dark" || (!d.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches); d.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("taskiap.workspace.theme", d.dataset.theme); } catch (e) {} };
 try { const t = localStorage.getItem("taskiap.workspace.theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-$("#foot").textContent = DISCLAIMER;
+$("#foot").textContent = DISCLAIMER + " © 2026 TaskIAP. All rights reserved.";
 addEventListener("hashchange", route);
 addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette(); return; }
