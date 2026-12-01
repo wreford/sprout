@@ -5,9 +5,11 @@
 // With nothing typed, it is the search it always was: apps, records and actions.
 import { db, ctx, esc, index, titleOf, appById, APPS, inProject, statusOf, late, people, personOf, personWord, known, drawer, toast, paletteActions, chip, fdate, prefs, savePrefs, linksOf } from "./core.js";
 import * as AI from "./ai.js";
-import { attach, phraseDate } from "./complete.js";
+import { attach } from "./complete.js";
 import { TODAY } from "./data.js";
-import { dayOf, isoOf, weekday } from "../engine/time.js";
+import { isoOf } from "../engine/time.js";
+import { EVENTS } from "../engine/loop.js";
+import * as Cells from "./cells.js";
 import { cellOf } from "./forecast.js";
 import { GLOSSARY, termOf } from "./apps.js";
 import { docOf } from "./sop-run.js";
@@ -30,12 +32,20 @@ export const KINDS = [
   ["event", "added, changed, deleted, opened, daily: listeners says which procedure steps run on one", () => "listeners changed"],
   ["procedure", "a procedure is a record; source shows its steps", () => `source ${some("sops").id}`],
   ["term", "a glossary term by any of its names (CWP, work-package): the records it means", () => "cwp"],
+  // the record syntax (cells.js): a quoted word is the thing it names, typed; a field, a value and ! proposes
+  ["'record", "a record by its id or an alias ('cwp-2.1): a field after it reads, typed", () => `'${some("actions").id} due`],
+  ["'record field value!", "proposes setting the field; without the ending, nothing changes. Enter applies", () => `'${some("actions").id} due tomorrow!`],
+  ["'part", "a part of an Xtrůd model: its numbers in their units, its requirements, its record", () => "'stair rise in mm"],
+  ["'model", "an Xtrůd model: its named numbers, parts and requirements", () => "'compound parts"],
+  ["date", "today, tomorrow, fri, next mon, +3wd, -2wd, end of month, 19APR2027: on working days", () => "fri + 3wd"],
+  ["quantity", "a number in a unit (180mm, 2.5m, 40kN, 3h, 12%) or money ($15k): 180mm = 0.18m", () => "2.5m in mm"],
+  ["@person", "a person by a word: their open items", () => `@${personWord(some("actions").owner || "Sam Okoro")} actions`],
 ];
 export const VERBS = [
-  ["close", "proposes closing a record", "action-03 close"],
-  ["answer", "proposes an RFI's answer", "rfi-007 answer \u201cUse the 1070 guard\u201d"],
-  ["move", "proposes moving an activity by working days", "activity-stair move 2"],
-  ["set", "proposes changing fields, each checked against its type as you type", "action-05 set [due : \u201cfri\u201d]"],
+  ["close", "proposes closing a record", "'action-03 close!"],
+  ["answer", "proposes an RFI's answer", "'rfi-007 answer \u201cUse the 1070 guard\u201d!"],
+  ["move", "proposes moving an activity by working days", "'activity-stair move +2wd!"],
+  ["set", "proposes changing fields, each checked against its type as you type (without the quote and the ending, it proposes at once, as before)", "'action-05 set [due : fri, owner : @sam]!"],
   ["add", "proposes a new record in a list", "actions add [title : \u201cBook the crane\u201d, owner : sam]"],
   ["why", "where a value comes from: what made the record, and each change to it or to one field", "why [rfi-002, \u201cdue\u201d]"],
   ["history", "a record's changes and TRACE entries; alone, the commands run here", "history rfi-002"],
@@ -48,7 +58,7 @@ export const VERBS = [
 ];
 export const vocab = () => [...KINDS.map(([w, d, e]) => [w, d, e()]), ...VERBS];
 export const VOCAB = VERBS;   // (the hand-written part)
-export const vocabText = () => vocab().map(([w, d, e]) => `${w}: ${d}. Example: ${e.replace(/[\u201c\u201d]/g, '"')}`).join("\n") + "\nIt is Sprout: words are sent left to right with no precedence (rfis late length), text is in double quotes, a record is [name : value, …] and a list's keep takes a cell: actions open keep [a | a owner = \"Sam Okoro\"].";
+export const vocabText = () => vocab().map(([w, d, e]) => `${w}: ${d}. Example: ${e.replace(/[\u201c\u201d]/g, '"')}`).join("\n") + "\nA quoted word is the record, part, model or person it names; a field after it reads; a field, a value and ! proposes the change ('action-05 due tomorrow!, 'action-05 owner @sam!); write proposals that way. It is Sprout: words are sent left to right with no precedence (rfis late length), text is in double quotes, a record is [name : value, …] and a list's keep takes a cell: actions open keep [a | a owner = \"Sam Okoro\"].";
 
 // ---------------------------------------------------------------- the runtime: Sprout and SQLite, loaded on first use
 let rt = null;
@@ -58,8 +68,7 @@ const runtime = () => rt || (rt = (async () => {
   return { S, Q: window.SproutSQL, db: new sqlite3.oo1.DB(":memory:") };
 })().catch(e => { rt = null; throw e; }));
 
-const DONE = { actions: "Done", rfis: "Closed", issues: "Resolved", risks: "Closed", assumptions: "Validated", submittals: "Approved", permits: "Issued", punch: "Closed", safety: "Closed", changes: "Approved", requirements: "Met" };
-const isDone = s => /^(Closed|Done|Answered|Validated|Approved|Resolved|Issued|Met|Set)$/.test(s);
+const { isDone } = Cells;
 const lists = () => APPS.filter(a => a.data && a.fields && Array.isArray(db[a.data]));
 const appOfList = k => lists().find(a => a.data === k);
 const inView = app => db[app.data].filter(r => app.global || inProject(r));
@@ -67,26 +76,30 @@ const lateOf = (app, r) => late({ ...r, due: r[app.due || "due"], status: status
 const named = p => p && /^[A-Z][a-z]+ [A-Z]/.test(p);
 // a project by a word: its id, or one word of it (tower: riverside-tower, the first that has it)
 const projectWords = () => { const m = new Map(); for (const p of db.projects) { m.set(p.id, p.id); for (const w of p.id.split("-")) if (!m.has(w) && w.length > 2) m.set(w, p.id); } return m; };
-const shift = (iso, n) => { let d = dayOf(iso); for (let k = 0, s = Math.sign(n); k < Math.abs(n);) { d += s; if (weekday(d) % 6) k++; } return isoOf(d); };
 
 // what the command line suggests after a word, and to start with (complete.js asks): from the schema and the records
 const showVal = v => v == null || v === "" ? "empty" : /^\d{4}-\d\d-\d\d$/.test(String(v)) ? fdate(v) : String(v).slice(0, 40);
 const listOf = w => appOfList(w) || (termOf(w) && appOfList(termOf(w)[3]));
-const fieldsFor = w => { const x = index.get(w), app = x ? appById[x.app] : listOf(w); return app && app.fields ? app.fields.filter(f => f.type !== "status" || !app.status).map(f => ({ ...f, now: x ? showVal(x.r[f.k]) : null })) : []; };
-const EVENTS = { added: "a record added", changed: "a record changed", deleted: "a record deleted", opened: "an app opened", daily: "a new day" };
-function wordsAfter(prev) {
-  const x = prev && index.get(prev), app = x && appById[x.app];
-  if (x) return [...fieldsFor(prev).map(f => [f.k, `${f.type || "text"} · ${f.now}`]), ["links", "what it links to"], ["close", "propose closing it"], ...(x.data === "rfis" ? [["answer", "propose its answer"]] : []), ...(x.data === "activities" ? [["move", "propose moving it, working days"]] : []), ["set", "propose changing fields"], ["open", "open it"]];
+// the fields of what a word names (a record, by id or alias, or a list): each with its type and, for a record, its value
+const fieldsFor = w => { const id = Cells.idOf(w), c = id && Cells.cellOf(id), app = !c && listOf(String(w).replace(/^'/, ""));
+  return c ? c.fields.filter(f => !f.ro).map(f => ({ ...f, now: showVal(f.read()) })) : app && app.fields ? app.fields.filter(f => f.type !== "status" || !app.status) : []; };
+function wordsAfter(prev, before) {
+  prev = prev && prev.replace(/^['@]/, ""); const id = prev && Cells.idOf(prev);
+  // after a cell's field, the values it could take (after 'action-05 due: tomorrow, fri, +3wd…)
+  const c2 = before && !id && Cells.typeCell(before.replace(/^['@]/, "")), f2 = c2 && c2.fields.find(f => f.k === prev && !f.ro);
+  if (f2) return Cells.valuesFor(f2);
+  if (id) return [...Cells.wordsOf(Cells.cellOf(id)), ["open", "open it"]];
   if (prev && listOf(prev)) return [["open", "not closed"], ["late", "past their date"], ["all", "every one in view"], ["where", "those whose fields match"], ["add", "propose a new one"], ["length", "how many"], ...fieldsFor(prev).map(f => [f.k, `sort by ${f.label} · ${f.type || "text"}`])];
-  if (prev && personOf(prev)) return [["actions", "their open actions"], ["rfis", "their open RFIs"], ["late", "theirs, past their date"], ["all", "everything of theirs"]];
   if (prev === "forecast") return [...projectWords().keys()].map(w => [w, "project"]);
   if (prev === "listeners") return Object.entries(EVENTS);
   if (prev === "source") return db.sops.map(r => [r.id, r.title]);
-  if (prev) return [];
+  if (prev) { const c = Cells.typeCell(prev); return c ? Cells.wordsOf(c) : []; }
   return [...VERBS.filter(([w]) => !/^(close|answer|move|set|add|\?)$/.test(w)).map(([w, d]) => [w, d]), ["today", fdate(TODAY)], ...lists().map(a => [a.data, a.name]),
     ...GLOSSARY.flatMap(([sh, full, also]) => [sh.toLowerCase(), ...also].map(w => [w, `${sh}: ${full}`])), ...Object.entries(EVENTS), ...people().filter(named).map(p => [personWord(p), p])];
 }
-export const K = { ...known("command"), words: wordsAfter, fields: fieldsFor, field: (w, k) => fieldsFor(w).find(f => f.k === k) || null };
+const base = known("command");
+export const K = { ...base, words: wordsAfter, fields: fieldsFor, field: (w, k) => fieldsFor(w).find(f => f.k === k) || null, rec: w => base.rec(Cells.idOf(w) || w),
+  date: w => { const d = Cells.dayWord(w.replace(/ /g, "-")); return d != null ? isoOf(d) : /^[+-]?\d+wd$/.test(w) ? "+wd" : null; }, qty: Cells.qtyWord };
 
 // ---------------------------------------------------------------- the vocabulary, as Sprout values
 // Records, lists and people are values that carry their own words (Sprout's way for a library's kinds, decision 96);
@@ -100,18 +113,15 @@ function vocabulary(S, out) {
   const miss = said => { out.errors.push(said); return false; };
   const propose = (tool, input) => { const r = AI.RECORD_TOOLS.find(t => t.name === tool).run(input); if (r.error) return miss(r.error);
     S.effect(() => out.cards.push(r.card)); out.quiet = true; return `proposed: ${r.card.title}`; };
-  // fields as written in a command, as the app keeps them: a date phrase its date, a person's word their name, a record its id
-  const fieldsOf = (app, rec) => Object.fromEntries([...S.fieldsOf(rec)].map(([k, v]) => { const f = app.fields.find(z => z.k === k); let p = plainOf(v);
-    if (f && f.type === "date" && typeof p === "string") p = phraseDate(p, TODAY) || p; if (f && f.type === "person" && typeof p === "string") p = personOf(p) || p; return [k, p]; }));
+  // fields as written in a command, as the app keeps them: a date its date, a person their name, a record its id
+  const fieldsOf = (app, rec) => Object.fromEntries([...S.fieldsOf(rec)].map(([k, v]) => [k, Cells.plainFor(app.fields.find(z => z.k === k) || { k }, v)]));
   // records: each field (a relation gives the record it names), and the verbs
   for (const [id, x] of index) env[id] = kind(id, () => { const r = x.r, app = appById[x.app] || {}, ks = new Set([...(app.fields || []).map(f => f.k), ...Object.keys(r)].filter(k => !/^(log|why|doc|versions|auto|made|items|notes)$/.test(k)));
-    const set = fields => app.fields ? propose("propose_update", { id, fields }) : miss(`${id} can't be changed from here`);
+    const set = fields => app.fields ? propose("propose_update", { id, fields }) : miss(`${id} can't be changed from here`), verb = (v, a) => { const ch = Cells.VERBS[v][2](x, app, a); return typeof ch === "string" ? miss(ch) : set(ch); };
     return { ...Object.fromEntries([...ks].map(k => [k, M0(() => val(r[k]))])), title: M0(() => titleOf(r)), status: M0(() => statusOf(app, r) || false), links: M0(() => list(linksOf(r))),
       open: M0(() => { S.effect(() => out.opens.push(id)); out.quiet = true; return id; }),
-      close: M0(() => x.data === "activities" ? set({ pct: 100 }) : set({ [app.statusField || "status"]: DONE[x.data] || Object.keys(app.statuses || {}).find(isDone) || "Closed" })),
-      answer: M1((me, a) => x.data === "rfis" ? set({ answer: String(plainOf(a)), status: "Answered" }) : miss(`only an RFI takes an answer, and ${id} isn't one`)),
-      move: M1((me, n) => x.data !== "activities" || typeof n !== "number" ? miss(`move takes an activity and a number of working days, as in activity-stair move 2`) : set({ start: shift(r.start, n), finish: shift(r.finish, n) })),
-      set: M1((me, rec) => S.isCell(rec) ? set(fieldsOf(app, rec)) : miss(`set takes the fields in brackets, as in ${id} set [due : "fri"]`)) }; });
+      close: M0(() => verb("close")), answer: M1((me, a) => x.data === "rfis" ? verb("answer", String(plainOf(a))) : miss(`only an RFI takes an answer, and ${id} isn't one`)),
+      move: M1((me, n) => x.data === "activities" ? verb("move", n) : miss(`only an activity moves, and ${id} isn't one`)), set: M1((me, rec) => verb("set", rec)) }; });
   // kinds: a list for each table (and for each glossary term, by any of its names); its fields sort it, where filters it
   const kindOf = (name, app, only = () => true) => kind(name, () => { const all = () => inView(app).filter(only), ids = rs => list(rs.map(r => r.id));
     const by = k => (a, b) => String(a[k] ?? "\uffff").localeCompare(String(b[k] ?? "\uffff"), "en-CA", { numeric: true });
@@ -123,10 +133,7 @@ function vocabulary(S, out) {
   for (const app of lists()) env[app.data] = kindOf(app.data, app);
   for (const [sh, full, also, k, only] of GLOSSARY) { const app = appOfList(k); if (app) for (const w of [sh.toLowerCase(), full.replace(/ /g, "-"), ...also]) if (!env[w]) env[w] = Object.assign(kindOf(w, app, only), { items: () => inView(app).filter(only || (() => true)).map(r => r.id) }); }
   // people
-  for (const p of people().filter(named)) { const mine = () => [...index.values()].filter(({ r }) => [r.owner, r.to, r.by].includes(p) && inProject(r));
-    const open = () => mine().filter(({ app, r }) => !isDone(statusOf(appById[app], r)));
-    env[personWord(p)] = Object.assign(kind(personWord(p), () => ({ all: M0(() => list(mine().map(({ r }) => r.id))), actions: M0(() => list(open().filter(v => v.data === "actions").map(v => v.r.id))), rfis: M0(() => list(open().filter(v => v.data === "rfis").map(v => v.r.id))),
-      late: M0(() => list(open().filter(v => appById[v.app] && lateOf(appById[v.app], v.r)).map(v => v.r.id))), name: M0(() => p) })), { person: p, items: () => open().map(v => v.r.id) }); }
+  for (const p of people().filter(named)) env[personWord(p)] = Cells.person(p);
   // events, and the procedure steps that listen for each
   const steps = type => db.sops.flatMap(r => (docOf(r).steps || []).filter(s => s.run && s.run.when && String(s.run.when).split(":")[0] === type).map(s => `${r.id} rev ${r.rev}, step \u201c${s.title}\u201d: ${whenText(s.run.when)}${approved(r) ? "" : " (not approved to run on its own)"}`));
   for (const [e, what] of Object.entries(EVENTS)) env[e] = Object.assign(kind(e, () => ({})), { show: () => `${e}: ${what}. ${steps(e).length} procedure step${steps(e).length === 1 ? "" : "s"} listen: listeners ${e}` });
@@ -145,6 +152,7 @@ function vocabulary(S, out) {
     return !c || !c.finish ? `${t}: not worked out yet` : `${t}: finish P50 ${fdate(c.finish.p50)}, P80 ${fdate(c.finish.p80)}; cost P50 $${Math.round(c.cost.p50).toLocaleString("en-CA")}, P80 $${Math.round(c.cost.p80).toLocaleString("en-CA")}${c.state === "settled" ? "" : ` (${c.state})`}`; };
   env.forecast = Object.assign(kind("forecast", () => Object.fromEntries([...projectWords()].map(([w, pid]) => [w, M0(() => fc(pid))]))), { show: () => fc(db.projects.some(p => p.id === ctx.project) ? ctx.project : "riverside-tower-site-offices") });
   env.help = kind("help", () => ({})); env.today = TODAY;
+  Cells.proposeWith(ch => propose("propose_update", { id: ch.id, fields: ch.fields }));
   env.query = new S.Native("query", a => { const sql = String(plainOf(a)); out.quiet = true; S.effect(() => out.pending.push(import("./sqlapp.js").then(m => m.read(sql)).then(r => out.blocks.push({ rows: r }), e => out.errors.push(`SQLite says: ${e.message || e}`)))); return sql; }, true);
   return env;
 }
@@ -161,11 +169,11 @@ export async function run(line, { dry = false, by } = {}) {
   line = String(line || "").trim(); const out = { line, blocks: [], cards: [], errors: [], opens: [], pending: [], printed: [], quiet: false, value: undefined };
   if (!line) return done(out);
   let R; try { R = await runtime(); } catch (e) { out.errors.push(`The command line couldn't start Sprout here: ${e.message || e}`); return done(out); }
-  const { S, Q } = R, said = [];
+  const { S, Q } = R, said = []; await Cells.prepare(); const src = Cells.phrases(line);
   S.setLog(m => said.push(m)); S.setOut(t => out.printed.push(t));
-  try { const env = vocabulary(S, out), store = new Q.Store(Q.wasm(R.db), { env, who: "the command line" });
+  try { const env0 = vocabulary(S, out), env = { ...env0, ...Cells.wordsIn(src, env0) }, store = new Q.Store(Q.wasm(R.db), { env, who: "the command line" });
     store.words = { query: env.query };   // CORE's query reads CORE's records; the command's own database isn't written to
-    const f = `command-${++n}.sp`; store.write(f, "it : " + line); store.build(f); const row = store.row(f, "it");
+    const f = `command-${++n}.sp`; store.write(f, "it : " + src); store.build(f); const row = store.row(f, "it");
     out.value = row && row.kind !== "code" ? store.decode(row) : undefined; if (row && row.error) said.push(row.error);
   } catch (e) { said.push(S.errorText ? S.errorText(e) : e.message); }
   finally { S.setLog(m => console.log("sprout: " + m)); S.setOut(t => console.log(t)); }
@@ -178,10 +186,11 @@ export async function run(line, { dry = false, by } = {}) {
 function done(out, S) {
   const v = out.value, recs = ids => out.blocks.push({ ids });
   if (!out.quiet && !out.errors.length && v !== undefined) {
-    if (v && v.core === "help") out.blocks.push({ help: true }); else if (v && v.name === "history" && !v.core) out.blocks.push({ history: history.slice(-20) });
+    if (Cells.ours(v)) { const b = Cells.block(v); out.blocks.push(b); if (b.cmd) out.suggested = [b.cmd]; }
+    else if (v && v.core === "help") out.blocks.push({ help: true }); else if (v && v.name === "history" && !v.core) out.blocks.push({ history: history.slice(-20) });
     else if (v && v.show) out.blocks.push({ text: v.show() }); else if (v && v.items) recs(v.items());
     else if (v && v.core && appOfList(v.core)) recs(inView(appOfList(v.core)).map(r => r.id)); else if (v && v.core && index.has(v.core)) out.blocks.push({ record: v.core });
-    else if (S && S.isCell(v) && !S.fieldsOf(v).size && S.partsOf(v).every(x => x && x.core && index.has(x.core))) recs(S.partsOf(v).map(x => x.core));
+    else if (S && S.isCell(v) && !S.fieldsOf(v).size && S.partsOf(v).length && S.partsOf(v).every(x => x && index.has(x.core || x.name))) recs(S.partsOf(v).map(x => x.core || x.name));
     else out.blocks.push({ text: typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) ? fdate(v) : S ? S.format(v) : String(v) });
   }
   for (const t of out.printed) out.blocks.unshift({ text: t });
@@ -209,7 +218,7 @@ const itemHtml = o => `<div class="cmd-item"><p class="cmd-line"><code>${esc(o.l
 
 // ---------------------------------------------------------------- the bar
 const log = [];   // this visit's commands and what they gave
-const isCommand = t => { const w = (/^[^\s[\]"]+/.exec(t) || [""])[0]; return /^[?["(\d-]/.test(t) || index.has(w) || wordsAfter(null).some(([x]) => x === w) || !!personOf(w); };
+const isCommand = t => { const w = (/^[^\s[\]"]+/.exec(t) || [""])[0]; return /^[?["(\d'@$+-]/.test(t) || index.has(w) || wordsAfter(null).some(([x]) => x === w) || !!personOf(w); };
 export function commandBar(start = "") {
   document.querySelectorAll(".modal.pal").forEach(m => m.remove());
   const m = document.createElement("div"); m.className = "modal pal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-label", "Command line and search");
@@ -256,7 +265,7 @@ export function commandBar(start = "") {
     if (await AI.onCardClick(e, paint)) return;
     const c = e.target.closest("[data-cmd]"); if (c) { inp.value = c.dataset.cmd; ed.paint(); draw(); inp.focus(); return; }
     if (e.target.closest("a.chip, a[href^='#/']")) m.remove(); });
-  paint(); if (start) inp.value = start; draw(); ed.paint(); inp.focus();
+  runtime().catch(() => {}); paint(); if (start) inp.value = start; draw(); ed.paint(); inp.focus();
   return m;
 }
 

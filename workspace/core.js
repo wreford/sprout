@@ -244,7 +244,7 @@ function csv(app, rows, cols) {
 const TITLE_KEYS = ["title", "name", "summary"];
 const titleKey = r => TITLE_KEYS.find(k => k in r) || "title";
 const stamp = () => ftime();
-const fieldsFor = x => FIELDS_OF[x.data] || (appById[x.app] || {}).fields || [];
+export const fieldsFor = x => FIELDS_OF[x.data] || (appById[x.app] || {}).fields || [];
 const isEmpty = v => v == null || v === "";
 // why a record exists, when a procedure made it: the chain from what started it, through each procedure step, to it
 // more about a record, from other parts of CORE (FMC's forecast for it, say): each a function (id, record) → html

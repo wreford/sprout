@@ -22,9 +22,11 @@ export function loadSprout() {
   if (ready) return ready;
   const files = ["sprout3.js", "words.js", "parse.js", "stdlib.js", "sproutsql.js"], base = new URL("../sproutsql/", import.meta.url).href;
   ready = files.reduce((p, f) => p.then(() => new Promise((ok, no) => { const s = document.createElement("script"); s.src = base + f; s.onload = ok; s.onerror = () => no(new Error(`Sprout's ${f} didn't load`)); document.head.appendChild(s); })), Promise.resolve())
-    .then(() => window.Sprout3).catch(e => { ready = null; throw e; });
+    .then(() => import("./cells.js")).then(C => { C.install(window.Sprout3); return C.prepare(); }).then(() => window.Sprout3).catch(e => { ready = null; throw e; });
   return ready;
 }
+// a procedure's Sprout, loaded with the record syntax (cells.js): its phrases joined (next mon), its values typed ('action-05, fri, 180mm)
+const load = async (S, code, host) => { const C = await import("./cells.js"), src = C.phrases(String(code || "")); return S.load(src, { host: { ...host, ...C.wordsIn(src, host) } }); };
 // the records in view as Sprout values: each list a list of records, each record a cell of its fields
 function toSprout(S, v) {
   if (Array.isArray(v)) return S.valueCellOf(v.map(x => toSprout(S, x)), new Map());
@@ -69,7 +71,7 @@ export function plain(S, v, depth = 0) {
 export async function runChecks(checks, scope = "ALL") {
   const S = await loadSprout(), host = hostFor(S, scope), out = [];
   for (const c of checks) {
-    try { const cell = S.load(String(c.code || ""), { host }), values = {}, names = cell.fieldNames();
+    try { const cell = await load(S, c.code, host), values = {}, names = cell.fieldNames();
       for (const n of names) { const v = cell.field(n); values[n] = v === true || v === false ? v : S.format(v); }
       const att = names.includes("attention") ? plain(S, cell.field("attention")) : null;
       out.push({ ok: "ok" in values ? values.ok === true : null, said: values.says != null ? String(values.says) : "Ran.", values: Object.fromEntries(Object.entries(values).filter(([k]) => k !== "attention").slice(0, 12)),
@@ -82,7 +84,7 @@ export async function runChecks(checks, scope = "ALL") {
 // a short Sprout condition about one record (it): true when its ok is true
 export async function only(code, it) {
   const S = await loadSprout(), host = hostFor(S); host.it = toSprout(S, { ...it, log: undefined, doc: undefined, why: undefined });
-  try { const cell = S.load(String(code), { host }); return cell.fieldNames().includes("ok") && cell.field("ok") === true; } catch (e) { return false; }
+  try { const cell = await load(S, code, host); return cell.fieldNames().includes("ok") && cell.field("ok") === true; } catch (e) { return false; }
 }
 const fill = (t, vars) => String(t || "").replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (m, k) => vars[k] != null ? String(vars[k]) : m);
 
@@ -95,7 +97,7 @@ export async function runStep(run, { sop, step, who, confirmHook, why, it }) {
   try {
     if (run.kind === "sprout") {
       const S = await loadSprout(); let printed = []; S.setOut && S.setOut(t => printed.push(String(t)));
-      const cell = S.load(String(run.code || ""), { host: hostFor(S) }), values = {};
+      const cell = await load(S, run.code, hostFor(S)), values = {};
       for (const n of cell.fieldNames()) { const v = cell.field(n); values[n] = S.format(v); if (v === true || v === false) values[n] = v; }
       const ok = "ok" in values ? values.ok === true : null, says = values.says != null ? String(values.says) : printed.join(" ") || "Ran.";
       return { ok, said: says, values };
