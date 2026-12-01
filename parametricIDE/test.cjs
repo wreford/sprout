@@ -1843,8 +1843,30 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await run("SELECT id, 'Done' AS status FROM actions WHERE status = 'Open' LIMIT 2"); document.querySelector('[data-sq="propose"]').click(); await sl(200);
     const AI = await import("./ai.js"), c = await import("./core.js"); out.waiting = AI.waiting("sql").length; out.still = c.db.actions.filter(a => a.status === "Done").length;
     await run("SELECT COUNT(*) FROM main.changes"); out.log = +document.querySelector(".sq-table td").textContent;
+    out.index = /main\.search/.test(document.querySelector(".sq-schema").innerText); await run("SELECT id FROM search WHERE search MATCH 'tiebacks' ORDER BY rank"); out.match = document.querySelectorAll(".sq-table tbody tr").length;
     for (const k of AI.waiting("sql")) k.state = "dropped"; location.hash = "#/home"; await sl(100); return out; });
-  ok(/^8 rows/.test(sqlT.first) && sqlT.refused && sqlT.waiting === 2 && sqlT.log > 0, `SQL reads CORE's store: the first example gives ${sqlT.first}; a write is refused; two rows of new values became ${sqlT.waiting} proposals, waiting; the change log holds ${sqlT.log} writes`);
+  ok(/^8 rows/.test(sqlT.first) && sqlT.refused && sqlT.waiting === 2 && sqlT.log > 0 && sqlT.index && sqlT.match > 1, `SQL reads CORE's store: the first example gives ${sqlT.first}; a write is refused; two rows of new values became ${sqlT.waiting} proposals, waiting; the change log holds ${sqlT.log} writes; the search index is listed and MATCH finds ${sqlT.match} records`);
+  // full-text search (FTS5 in the store): other forms of a word and accents match, a phrase, NOT, the project in view; an
+  // edited record is found by its new words and not its old, a deleted one is gone; nothing typed makes an error; and
+  // the search box shows the words found, marked, with the record's own text escaped
+  const ftsT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), S = await import("../engine/store.js"), c = await import("./core.js"), out = {};
+    const ids = async (q, o) => (await S.search(q, o)).map(h => h.id);
+    out.stem = (await ids("cranes")).includes("permit-04") && (await ids("tieback")).includes("rfi-007"); out.accent = (await ids("xtrud")).includes("design-package-standard-compound");
+    out.phrase = (await ids('"east neighbour"')).includes("rfi-007") && !(await ids('"neighbour east"')).includes("rfi-007");
+    out.not = (await ids("crane")).includes("permit-04") && !(await ids("crane NOT swing")).includes("permit-04") && (await ids("crane OR tiebacks")).includes("rfi-007");
+    const inView = [...c.db.projects, ...c.db.portfolios].map(p => p.id).filter(p => c.inProject({ project: p })), all = await ids("crane"), mine = await ids("crane", { project: inView });
+    out.project = mine.length > 0 && mine.length < all.length && mine.every(id => c.inProject(c.rec(id).r));
+    c.db.actions.unshift({ id: "action-fts-1", title: "Inspect the quokka enclosure", owner: "Marc Tremblay", status: "Open" }); c.persist(); c.reindex();
+    out.added = (await ids("quokka")).includes("action-fts-1");
+    c.update("action-fts-1", "title", "Inspect the <i>zeppelin</i> mast", "Renamed"); out.edited = (await ids("zeppelin")).includes("action-fts-1") && !(await ids("quokka")).length;
+    document.querySelector("#search").click(); await sl(50); const q = document.querySelector(".pal input"); q.value = "zeppelin"; q.dispatchEvent(new Event("input"));
+    for (let i = 0; i < 60 && !document.querySelector(".pal .snip mark"); i++) await sl(50);
+    out.marked = ((document.querySelector(".pal .snip mark") || {}).textContent || "") + " " + document.querySelectorAll(".pal .snip i").length; document.querySelector(".modal").remove();
+    c.db.actions.splice(c.db.actions.findIndex(a => a.id === "action-fts-1"), 1); c.persist(); c.reindex(); out.deleted = !(await ids("zeppelin")).length;
+    out.bad = []; for (const b of ["NOT", "OR OR", '"', "((", "*", "a AND", 'x" NEAR(', "^", "-", "id:", "crane NOT", "'; drop table records; --"]) try { if (!Array.isArray(await S.search(b))) out.bad.push(b); } catch (e) { out.bad.push(b + ": " + e.message); }
+    out.notAsWord = (await ids("NOT")).length > 0; return out; });
+  ok(ftsT.stem && ftsT.accent && ftsT.phrase && ftsT.not && ftsT.project && ftsT.added && ftsT.edited && ftsT.marked === "zeppelin 0" && ftsT.deleted && !ftsT.bad.length && ftsT.notAsWord,
+    `full-text search: cranes finds crane and xtrud finds Xtrůd; a phrase and NOT work; the project in view limits it; an edited record is found by its new words, not its old, and a deleted one is gone; the search box marks ${ftsT.marked.split(" ")[0]} and escapes the rest; nothing typed errors ${JSON.stringify(ftsT)}`);
   // the browser's harmless ResizeObserver notice (Safari reports it against the page) raises no "didn't load" notice;
   // a CORE script that really fails still does
   const roErr = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); document.querySelectorAll(".coreerr").forEach(n => n.remove());
