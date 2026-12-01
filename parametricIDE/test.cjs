@@ -1822,6 +1822,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     document.querySelector("#drawer [data-mmake]").click(); await sl(300); const d = c.db.decisions[0]; out.decision = [d.by, d.on].join("|");
     out.records = document.querySelectorAll("#drawer .mlines .pill").length; localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; await sl(100); return out; });
   ok(mins.kept && mins.back && mins.action === "Sam Okoro|2027-04-22|meeting-12" && mins.decision === "Priya Raman|2027-04-14" && mins.records === 2, `freeform minutes: notes kept, rfi-007 in them links back to the meeting; an Action: line made an action (${mins.action}), a Decision: line a decision (${mins.decision})`);
+  // what a day of delay costs is worked out when nobody has given it: a project with no figure (here, the site offices
+  // with theirs taken away) gets its time-related share of the budget over its working days, with the rule as its basis;
+  // saving the form unchanged keeps it worked out; a figure typed in wins
+  const autoD = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), c = await import("./core.js"), FC = await import("./forecast.js"), out = {};
+    const p = c.db.projects.find(x => x.id === "lakeview-site-office"), was = { delay: p.delay, indirect: p.indirect }; delete p.delay; delete p.indirect;
+    const d = FC.delayOf(p); out.auto = [d.time.low, d.time.likely, d.time.high].join("/"); out.basis = d.time.basis;
+    location.hash = "#/chase"; await sl(400); const f = document.querySelector('[data-delay="lakeview-site-office"]'); out.note = /Worked out automatically/.test(f.innerText);
+    f.requestSubmit(); await sl(100); out.kept = !!(p.delay && p.delay.time && p.delay.time.auto);
+    const f2 = document.querySelector('[data-delay="lakeview-site-office"]'), lk = f2.querySelector('[data-v="time.likely"]'); lk.value = "900"; f2.requestSubmit(); await sl(100); out.mine = FC.delayOf(p).time.likely;
+    Object.assign(p, was); if (!was.delay) delete p.delay; c.persist(); location.hash = "#/home"; await sl(100); return out; });
+  ok(autoD.auto === "310/400/500" && /65%/.test(autoD.basis) && /working days/.test(autoD.basis) && autoD.note && autoD.kept && autoD.mine === 900, `a day of delay, worked out when not given: the Lakeview site office ${autoD.auto} a working day (${autoD.basis.slice(0, 90)}…); kept automatic when saved unchanged; a typed figure ($${autoD.mine}) wins`);
   // SQL reads CORE's own store (no copy): the first example answers, a write is refused, and a result with ids and new
   // values becomes proposals in Changes waiting, nothing changed until a person applies them
   const sqlT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; location.hash = "#/sql";

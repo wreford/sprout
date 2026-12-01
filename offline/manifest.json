@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T18:03:23.618Z",
+ "built": "2026-12-01T18:05:20.509Z",
  "bundleHash": "a1a22f569e955600",
  "bundleInputs": [
   "engine/store.js",
@@ -1006,7 +1006,7 @@
   },
   {
    "path": "workspace/chase.js",
-   "size": 9783
+   "size": 10175
   },
   {
    "path": "workspace/civil.js",
@@ -1034,7 +1034,7 @@
   },
   {
    "path": "workspace/forecast.js",
-   "size": 21163
+   "size": 23113
   },
   {
    "path": "workspace/importers.js",
