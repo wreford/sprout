@@ -17,6 +17,12 @@ try { if (!navigator.locks) throw new Error("no Web Locks in this worker");
 } catch (e) { postMessage({ failed: `${(e && e.name) || "Error"}: ${(e && e.message) || e}` }); }
 const withDb = fn => turn(async () => { await pool.unpauseVfs(); const db = new pool.OpfsSAHPoolDb("/core.db");
   try { db.exec(SCHEMA); return fn(db); } finally { db.close(); pool.pauseVfs(); } });
+// an opened file: kept here, copied into SQLite's memory read-only for each query people run (freed when it closes)
+let F = null;
+const withFile = db => { if (!F) return; db.exec("attach ':memory:' as file");
+  if (S.capi.sqlite3_deserialize(db.pointer, "file", S.wasm.allocFromTypedArray(F), F.length, F.length, 1 | 4)) throw new Error("SQLite couldn't open the file"); };   // free on close | read-only
+const read = (db, sql) => { let st = null, out = { columns: [], rows: [] };
+  db.exec({ sql, rowMode: "array", callback: (row, s) => { if (s !== st) { st = s; out = { columns: s.getColumnNames(), rows: [] }; } if (out.rows.length < 200000) out.rows.push(row); } }); return out; };
 const OPS = {
   all: db => db.selectArrays("select kind, data from records order by kind, pos"),
   // put: [[kind, id, json, pos]] (pos: its place in its list); del: [[kind, id]]; each written and logged in one transaction
@@ -26,10 +32,21 @@ const OPS = {
     return put.length + del.length; }),
   clear: db => db.exec("delete from records; delete from changes;"),
   query: (db, { sql, bind }) => db.selectObjects(sql, bind),
-  // read-only SQL for people: a prelude first (temporary views, a links table bound to pbind), then the query with
-  // writing switched off; the last statement that returned rows is the result
-  sql: (db, { prelude, pbind, sql }) => { if (prelude) db.exec({ sql: prelude, bind: pbind }); db.exec("pragma query_only = 1");
-    let st = null, out = { columns: [], rows: [] }; db.exec({ sql, rowMode: "array", callback: (row, s) => { if (s !== st) { st = s; out = { columns: s.getColumnNames(), rows: [] }; } if (out.rows.length < 200000) out.rows.push(row); } }); return out; },
+  // SQL for people: an opened file attached read-only as file, a prelude (temporary views, a links table bound to
+  // pbind), then the query with writing switched off; the last statement that returned rows is the result. With dry
+  // (a list the prelude made a temporary table), the query may write to temporary tables and nothing else (the
+  // authorizer refuses the rest); that table as it ends up comes back, with was (each row's rowid and id before)
+  sql: (db, { prelude, pbind, sql, dry }) => { withFile(db); if (prelude) db.exec({ sql: prelude, bind: pbind });
+    if (!dry) { db.exec("pragma query_only = 1"); return read(db, sql); }
+    const was = db.selectArrays(`select rowid, id from temp.${dry}`);
+    S.capi.sqlite3_set_authorizer(db.pointer, (_, op, t, c, at) => op === 24 || [9, 18, 23].includes(op) && at !== "temp" ? 1 : 0, 0);   // attach; delete, insert, update
+    try { db.exec(sql); } finally { S.capi.sqlite3_set_authorizer(db.pointer, 0, 0); }
+    return { ...read(db, `select rowid, * from temp.${dry}`), was }; },
+  // a file (its bytes) to attach read-only as file to people's SQL from now on, or none (null); its tables
+  attach: (db, { bytes }) => { F = bytes || null; if (!F) return [];
+    try { withFile(db); return db.selectArrays("select name from file.sqlite_schema where type in ('table', 'view') and name not like 'sqlite!_%' escape '!' order by name").map(([name]) =>
+      ({ name, cols: db.selectObjects("select name, type from pragma_table_info(?, 'file')", [name]), rows: db.selectValue(`select count(*) from file."${name.replace(/"/g, '""')}"`) })); }
+    catch (e) { F = null; throw e; } },
 };
 // the database file as kept, to save
 OPS.file = () => turn(async () => { await pool.unpauseVfs(); try { return pool.exportFile("/core.db"); } finally { pool.pauseVfs(); } });
