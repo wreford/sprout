@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T20:22:58.062Z",
- "bundleHash": "acb0b5483eae89f9",
+ "built": "2026-12-01T20:22:52.910Z",
+ "bundleHash": "6bf2b88abc706ff0",
  "bundleInputs": [
   "engine/store.js",
   "engine/time.js",
@@ -1014,7 +1014,7 @@
   },
   {
    "path": "workspace/core.js",
-   "size": 68469
+   "size": 67728
   },
   {
    "path": "workspace/data.js",
@@ -1110,7 +1110,7 @@
   },
   {
    "path": "workspace/sqlapp.js",
-   "size": 29354
+   "size": 29042
   },
   {
    "path": "workspace/time.js",
@@ -1130,7 +1130,7 @@
   },
   {
    "path": "workspace/ws.css",
-   "size": 67285
+   "size": 67142
   },
   {
    "path": "workspace/xtrud-bridge.js",
