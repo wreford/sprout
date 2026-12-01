@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T21:49:02.106Z",
- "bundleHash": "3f85aa334062b4e6",
+ "built": "2026-12-01T21:49:06.435Z",
+ "bundleHash": "c8c71b596084779a",
  "bundleInputs": [
   "engine/store.js",
   "engine/time.js",
@@ -714,7 +714,7 @@
   },
   {
    "path": "parametricIDE/models.js",
-   "size": 143377
+   "size": 153418
   },
   {
    "path": "parametricIDE/outside.js",
@@ -818,11 +818,11 @@
   },
   {
    "path": "parametricIDE/view.js",
-   "size": 90683
+   "size": 90690
   },
   {
    "path": "parametricIDE/walk.js",
-   "size": 9783
+   "size": 12366
   },
   {
    "path": "parametricIDE/zip.js",
