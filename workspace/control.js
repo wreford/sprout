@@ -39,10 +39,13 @@ const crewOn = n => dow(n) === 0 || dow(n) === 6 ? 0 : working(n).reduce((t, a) 
 function evmInView() { const by = {}; for (const p of countable(inView())) for (const [m, pv, ev, ac] of D.evm[p.id] || []) { const x = by[m] = by[m] || [m, 0, 0, 0]; x[1] += pv; x[2] += ev; x[3] += ac; } return Object.values(by).sort((a, b) => a[0].localeCompare(b[0])); }
 
 // ---------------------------------------------------------------- small pieces every widget uses
+// No green for a summary (GIGA ch. 6, No Green Anywhere): a number that crosses no threshold is neutral and says "no
+// known issues", never "on track". Green is kept for a satisfied constraint (a requirement met) and for an announcement
+// a person marks as good news.
 const TONE_WORD = { good: "On track", warn: "Watch", bad: "Act now", open: "" };
 const tag = (t, word) => `<span class="cc-tag ${t}">${esc(word)}</span>`;
-const empty = (text, t = "good") => `<p class="cc-empty ${t}">${esc(text)}</p>`;
-const upTone = (v, th) => v >= th ? "bad" : v > 0 && v >= th / 2 ? "warn" : "good";
+const empty = (text, t = "open") => `<p class="cc-empty ${t}">${esc(text)}</p>`;
+const upTone = (v, th) => v >= th ? "bad" : v > 0 && v >= th / 2 ? "warn" : "open";
 const spark = (vs, mark) => { if (vs.length < 2) return ""; const lo = Math.min(...vs, mark ?? Infinity), hi = Math.max(...vs, mark ?? -Infinity), y = v => 28 - (v - lo) / (hi - lo || 1) * 24, x = i => 2 + i * 96 / (vs.length - 1);
   return `<svg class="cc-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">${mark != null ? `<line x1="0" x2="100" y1="${y(mark)}" y2="${y(mark)}" class="mk"/>` : ""}<polyline points="${vs.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/><circle cx="${x(vs.length - 1)}" cy="${y(vs[vs.length - 1])}" r="2.4"/></svg>`; };
 // a horizontal bar row: label, a bar made of parts, the value
@@ -63,7 +66,7 @@ const METRICS = {
   people: { label: "On site today", th: 0, thLabel: "Site capacity (0 for none)", get(th) { const ws = dow(today) % 6 ? working(today) : [], v = crewOn(today);
     return { v, sub: `${ws.length} crew${ws.length === 1 ? "" : "s"} working · ${fdate(isoOf(today))}`, tone: th && v > th ? "bad" : "open", word: th && v > th ? "Over capacity" : "" }; } },
   ppc: { label: "PPC last week", th: 80, thLabel: "The mark (%)", get(th) { const s = inView().flatMap(p => D.ppc[p.id] || []).sort((a, b) => a[0].localeCompare(b[0])); if (!s.length) return { v: null, text: "—", sub: "No pull plan in view", tone: "open" };
-    const [w, f] = s[s.length - 1], v = Math.round(f * 100); return { v, text: v + "%", sub: `Week of ${fdate(w)} · the mark is ${th}%`, tone: v >= th ? "good" : v >= th - 10 ? "warn" : "bad", spark: spark(s.map(x => x[1] * 100), th) }; } },
+    const [w, f] = s[s.length - 1], v = Math.round(f * 100); return { v, text: v + "%", sub: `Week of ${fdate(w)} · the mark is ${th}%`, tone: v >= th ? "open" : v >= th - 10 ? "warn" : "bad", spark: spark(s.map(x => x[1] * 100), th) }; } },
   // FMC's forecast, read from its record: the P80 finish with its band and how current it is (a range, never green)
   forecast: { label: "Forecast finish (P80)", th: 0, thLabel: "Not used", get() { const cs = countable(inView()).map(p => FC.cellOf(p.id)).filter(c => c && c.finish);
     if (!cs.length) return { v: null, text: "—", sub: "No forecast in view yet", tone: "open" };
@@ -76,13 +79,13 @@ const METRICS = {
     const short = v => v >= 1e6 ? "$" + (v / 1e6).toFixed(1) + "M" : "$" + Math.round(v / 1000) + "k", w0 = ws[0];
     return { v: p50, text: its.length ? `${short(p50)}–${short(p80)}` : "$0", sub: `${its.length} item${its.length === 1 ? "" : "s"} moving the finish${top ? ` · most worth chasing: ${top.id}` : ""} · ${FC.partsLabel(w0)} · ${w0.state === "settled" ? `as of ${FC.stamp(w0.asOf)}` : "updating"} · a forecast, not an invoice`, tone: its.length ? "warn" : "open", word: its.length ? "Chase" : "" }; } },
   cpispi: { label: "CPI and SPI", th: 1, thLabel: "The mark (1.00 is on plan)", get(th) { const ev = evmInView(), l = ev[ev.length - 1]; if (!l) return { v: null, text: "—", sub: "No earned value in view", tone: "open" };
-    const cpi = l[2] / l[3], spi = l[2] / l[1], t = v => v >= th ? "good" : v >= th * 0.95 ? "warn" : "bad";
+    const cpi = l[2] / l[3], spi = l[2] / l[1], t = v => v >= th ? "open" : v >= th * 0.95 ? "warn" : "bad";
     return { dual: [["CPI", cpi.toFixed(2), t(cpi)], ["SPI", spi.toFixed(2), t(spi)]], sub: `Earned ${short$(l[2])} · spent ${short$(l[3])} · planned ${short$(l[1])}` }; } },
 };
 function kpiW(o) {
   const m = METRICS[o.metric] || METRICS.rfis, th = num(o.threshold, m.th), r = m.get(th);
   if (r.dual) return `<div class="cc-kpi cc-dual">${r.dual.map(([l, t, tn]) => `<div class="cc-kpin ${tn}"><b class="cc-num" data-fit-text="w">${t}</b><span class="cc-word"><small>${l}</small> ${TONE_WORD[tn]}</span></div>`).join("")}</div><p class="cc-sub">${esc(r.sub)}</p>${r.spark || ""}`;
-  const tn = r.tone || (m.up ? upTone(r.v, th) : "open"), word = r.word ?? TONE_WORD[tn];
+  const tn = r.tone || (m.up ? upTone(r.v, th) : "open"), word = r.word ?? (tn === "open" && (m.up || o.metric === "ppc") ? "No known issues" : TONE_WORD[tn]);
   return `<div class="cc-kpi ${tn}"><b class="cc-num" data-fit-text="w">${esc(r.text ?? String(r.v))}</b></div><p class="cc-sub">${word ? `<span class="cc-word ${tn}">${esc(word)}</span> ` : ""}${esc(r.sub)}</p>${r.spark || ""}`;
 }
 
@@ -110,9 +113,9 @@ function criticalW(o) {
   const th = num(o.threshold, 1), p = plan(), rs = p.critical.slice().sort((a, b) => day(a.start) - day(b.start));
   if (!rs.length) return empty("Nothing on the critical path is left to do.");
   const fs = p.finishSlip;
-  return `<p class="cc-lead"><b>${rs.length}</b> to do · finish <b>${p.last ? fdate(p.last.finish) : "—"}</b> ${fs > 0 ? tag("bad", `${fs} days late`) : tag("good", fs < 0 ? `${-fs} days early` : "on the baseline")}</p>
+  return `<p class="cc-lead"><b>${rs.length}</b> to do · finish <b>${p.last ? fdate(p.last.finish) : "—"}</b> ${fs > 0 ? tag("bad", `${fs} days late`) : tag("open", fs < 0 ? `${-fs} days early` : "on the baseline")}</p>
     <ul class="cc-list" data-fit-list>${rs.map(a => { const s = slip(a), w = waitingOn(a.id).length; return `<li class="cc-row"><span class="cc-main"><b>${esc(a.name)}</b><small>${fdate(a.start)}${a.start !== a.finish ? ` to ${fdate(a.finish)}` : ""}${a.owner ? ` · ${esc(a.owner)}` : ""}</small></span>
-      <span class="cc-tags">${s >= th && s > 0 ? tag("bad", `+${s} d`) : s > 0 ? tag("warn", `+${s} d`) : tag("good", "On time")}${w ? tag("warn", `Waiting on ${w}`) : ""}</span></li>`; }).join("")}</ul>`;
+      <span class="cc-tags">${s >= th && s > 0 ? tag("bad", `+${s} d`) : s > 0 ? tag("warn", `+${s} d`) : tag("open", "No slip")}${w ? tag("warn", `Waiting on ${w}`) : ""}</span></li>`; }).join("")}</ul>`;
 }
 
 // ---------------------------------------------------------------- the risk heat map
@@ -121,9 +124,9 @@ function heatW(o) {
   if (!open.length) return empty("No open risks in view.");
   const exp = open.reduce((t, r) => t + r.cost * r.p / 5, 0), high = open.filter(r => r.p * r.i >= th).length;
   let g = "";
-  for (let p = 5; p >= 1; p--) { g += `<span class="cc-hl">${p}</span>`; for (let i = 1; i <= 5; i++) { const n = open.filter(r => r.p === p && r.i === i).length, s = p * i; g += `<span class="cc-hc ${s >= th ? "bad" : s >= Math.min(8, th - 1) ? "warn" : "good"}${n ? "" : " z"}" title="likelihood ${p}, impact ${i}: ${n}">${n || ""}</span>`; } }
+  for (let p = 5; p >= 1; p--) { g += `<span class="cc-hl">${p}</span>`; for (let i = 1; i <= 5; i++) { const n = open.filter(r => r.p === p && r.i === i).length, s = p * i; g += `<span class="cc-hc ${s >= th ? "bad" : s >= Math.min(8, th - 1) ? "warn" : "open"}${n ? "" : " z"}" title="likelihood ${p}, impact ${i}: ${n}">${n || ""}</span>`; } }
   return `<div class="cc-heat"><div class="cc-hm" role="img" aria-label="${open.length} open risks by likelihood and impact; ${high} scoring ${th} or more">${g}<span></span>${[1, 2, 3, 4, 5].map(i => `<span class="cc-hl">${i}</span>`).join("")}</div>
-    <div class="cc-hs"><div><b class="cc-mid">${open.length}</b><small>open risks</small></div><div class="${high ? "bad" : "good"}"><b class="cc-mid">${high}</b><small>high (${th}+)</small></div><div><b class="cc-mid">${short$(exp)}</b><small>exposure</small></div></div></div><p class="cc-note">Likelihood ↑ · impact →</p>`;
+    <div class="cc-hs"><div><b class="cc-mid">${open.length}</b><small>open risks</small></div><div class="${high ? "bad" : "open"}"><b class="cc-mid">${high}</b><small>high (${th}+)</small></div><div><b class="cc-mid">${short$(exp)}</b><small>exposure</small></div></div></div><p class="cc-note">Likelihood ↑ · impact →</p>`;
 }
 
 // ---------------------------------------------------------------- open RFIs by age and ball in court
@@ -134,9 +137,9 @@ function rfisW(o) {
   const rows = courts.map(c => { const rs = open.filter(r => (r.court || "—") === c); return [c, rs.filter(r => age(r) <= 7).length, rs.filter(r => age(r) > 7 && age(r) <= th).length, rs.filter(r => age(r) > th).length, rs.length, Math.max(...rs.map(age))]; });
   const max = Math.max(...rows.map(r => r[4])), old = open.slice().sort((a, b) => age(b) - age(a))[0], od = open.filter(late).length;
   return `<p class="cc-lead"><b>${open.length}</b> open · ${od ? `<b class="bad">${od}</b> past the date needed` : "none past the date needed"}</p>
-    <ul class="cc-list cc-hbs" data-fit-list>${rows.map(([c, a, b, d, n, mx]) => hbar(c === "—" ? "Nobody" : c, [[a, "good"], [b, "warn"], [d, "bad"]], max, n, `oldest ${mx} days`)).join("")}</ul>
+    <ul class="cc-list cc-hbs" data-fit-list>${rows.map(([c, a, b, d, n, mx]) => hbar(c === "—" ? "Nobody" : c, [[a, "open"], [b, "warn"], [d, "bad"]], max, n, `oldest ${mx} days`)).join("")}</ul>
     <p class="cc-note">Oldest: <b>${esc(old.id)}</b> ${esc(old.title)}, ${age(old)} days</p>
-    <p class="cc-key"><span><i class="good"></i>7 days or less</span><span><i class="warn"></i>8 to ${th} days</span><span><i class="bad"></i>Over ${th} days</span></p>`;
+    <p class="cc-key"><span><i class="open"></i>7 days or less</span><span><i class="warn"></i>8 to ${th} days</span><span><i class="bad"></i>Over ${th} days</span></p>`;
 }
 
 // ---------------------------------------------------------------- overdue actions by owner
@@ -154,7 +157,7 @@ function reqsW(o) {
   const th = num(o.threshold, 90), rs = mine("requirements").filter(siteReq);
   if (!rs.length) return empty("No site requirements in view.", "open");
   const segs = [["Met", "good"], ["Open", "warn"], ["Revising", "open"], ["Not met", "bad"]].map(([s, t]) => [s, t, rs.filter(r => r.status === s).length]).filter(x => x[2]);
-  const met = rs.filter(r => r.status === "Met").length, pct = Math.round(met / rs.length * 100), tn = pct >= th ? "good" : pct >= th - 15 ? "warn" : "bad", C = 2 * Math.PI * 38;
+  const met = rs.filter(r => r.status === "Met").length, pct = Math.round(met / rs.length * 100), tn = pct >= th ? "open" : pct >= th - 15 ? "warn" : "bad", C = 2 * Math.PI * 38;
   let off = 0; const arcs = segs.map(([, t, n]) => { const len = n / rs.length * C, a = `<circle r="38" cx="50" cy="50" class="${t}" stroke-dasharray="${Math.max(0, len - 1.2)} ${C}" stroke-dashoffset="${-off}"/>`; off += len; return a; }).join("");
   return `<div class="cc-donut"><div class="cc-ring"><svg viewBox="0 0 100 100" role="img" aria-label="${met} of ${rs.length} requirements met"><circle r="38" cx="50" cy="50" class="track"/><g transform="rotate(-90 50 50)">${arcs}</g></svg><span class="cc-ringc ${tn}"><b>${pct}%</b><small>met</small></span></div>
     <ul class="cc-legend">${segs.map(([s, t, n]) => `<li><i class="${t}"></i><span>${s}</span><b>${n}</b></li>`).join("")}<li class="cc-of"><span>All · aim ${th}% met</span><b>${rs.length}</b></li></ul></div>`;
@@ -166,8 +169,8 @@ function safetyW(o) {
   if (!rs.length) return empty("Nothing recorded in view to date.", "open");
   const lead = c("Observation") + c("Near miss"), lag = c("First aid") + c("Medical aid") + c("Lost time"), ratio = lag ? lead / lag : null;
   const open = rs.filter(r => r.status === "Open").length, last = rs.filter(r => !/Observation|Near miss/.test(r.kind) && day(r.on) <= today).sort((a, b) => day(b.on) - day(a.on))[0], since = last ? today - day(last.on) : null;
-  return `<div class="cc-two"><div class="good"><b class="cc-mid">${lead}</b><small>leading indicators</small></div><div class="${lag ? "bad" : "good"}"><b class="cc-mid">${lag}</b><small>incidents</small></div>${since == null ? `<div class="${open ? "warn" : "good"}"><b class="cc-mid">${open}</b><small>open to close</small></div>` : `<div class="${since >= 30 ? "good" : "warn"}"><b class="cc-mid">${since}</b><small>days since one</small></div>`}</div>
-    <div class="cc-kinds">${K.map(k => `<div class="${c(k) ? (/Observation|Near/.test(k) ? "good" : "bad") : ""}"><b>${c(k)}</b><small>${k}</small></div>`).join("")}</div>
+  return `<div class="cc-two"><div class="open"><b class="cc-mid">${lead}</b><small>leading indicators</small></div><div class="${lag ? "bad" : "open"}"><b class="cc-mid">${lag}</b><small>incidents</small></div>${since == null ? `<div class="${open ? "warn" : "good"}"><b class="cc-mid">${open}</b><small>open to close</small></div>` : `<div class="${since >= 30 ? "good" : "warn"}"><b class="cc-mid">${since}</b><small>days since one</small></div>`}</div>
+    <div class="cc-kinds">${K.map(k => `<div class="${c(k) ? (/Observation|Near/.test(k) ? "open" : "bad") : ""}"><b>${c(k)}</b><small>${k}</small></div>`).join("")}</div>
     <p class="cc-note">${ratio == null ? `${lead} leading indicators and no incidents to date` : `<b>${ratio.toFixed(ratio < 10 ? 1 : 0)} to 1</b> leading to incidents, ${ratio >= th ? "at or above" : "below"} the ${th} to 1 aim`}${last ? ` · last: ${esc(last.kind.toLowerCase())}, ${fdate(last.on)} · ${open} open to close` : ""}</p>`;
 }
 
@@ -206,7 +209,7 @@ function weatherW(o) {
   const runs = []; let s = null; ok.forEach((g, k) => { if (g && s == null) s = k; if ((!g || k === ok.length - 1) && s != null) { runs.push([s, g ? k + 1 : k]); s = null; } });
   const best = runs.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0], max = Math.max(th, ...WIND) * 1.1;
   return `<p class="cc-sample" role="note" title="Sample data, not a forecast: no weather feed is connected">Sample data</p>
-    <div class="cc-wx"><div class="${best ? "good" : "bad"}"><small>Lift window</small><b class="cc-mid" data-fit-text="w">${best ? `${two(6 + best[0])}:00 to ${two(6 + best[1])}:00` : "None today"}</b><span>wind under ${th} km/h, not a forecast</span></div><div class="cc-wx2"><small>Today</small><b class="cc-mid">4 to 11 °C</b><span>Showers after 15:00</span></div></div>
+    <div class="cc-wx"><div class="${best ? "open" : "bad"}"><small>Lift window</small><b class="cc-mid" data-fit-text="w">${best ? `${two(6 + best[0])}:00 to ${two(6 + best[1])}:00` : "None today"}</b><span>wind under ${th} km/h, not a forecast</span></div><div class="cc-wx2"><small>Today</small><b class="cc-mid">4 to 11 °C</b><span>Showers after 15:00</span></div></div>
     <div class="cc-hist cc-wind" role="img" aria-label="Sample hourly wind speeds against the ${th} km/h lift limit"><span class="cc-cap" style="bottom:${th / max * 100}%"><small>${th} km/h</small></span>${hrs.map(([h, v]) => `<span class="cc-col${v >= th ? " over" : ""}"><i style="height:${v / max * 100}%"></i></span>`).join("")}</div>
     <div class="cc-hx cc-hx5"><span>06:00</span><span>12:00</span><span>18:00</span></div>`;
 }
@@ -227,7 +230,7 @@ function liftsW(o) {
     for (const a of acts) { const s = day(a.start), f = day(a.finish);
       if (isLift(a) && s <= n && f >= n) { items.push(["Lift", "pk", a.name, `${a.crew || "crew"}${a.size ? `, ${a.size}` : ""} · ${a.owner || ""}`]); lifts++; }
       else if (s === n) items.push(["Starts", "open", a.name, `${a.crew || "no crew"}${a.size ? `, ${a.size}` : ""} · ${a.owner || ""}`]);
-      else if (f === n && a.start !== a.finish) items.push(["Finishes", "good", a.name, `${a.pct || 0}% done · ${a.owner || ""}`]); }
+      else if (f === n && a.start !== a.finish) items.push(["Finishes", "open", a.name, `${a.pct || 0}% done · ${a.owner || ""}`]); }
     for (const r of inv) if (r.need && day(r.need) === n && (r.received || 0) < (r.ordered || 0)) items.push(["Delivery", "warn", r.title, `${r.ordered - (r.received || 0)} ${r.unit} · ${r.status}`]);
     any += items.length;
     out.push(`<li class="cc-dh${n === today ? " now" : ""}"><b>${name(n)}</b> ${fdate(isoOf(n))}</li>` + (items.length ? items.map(([w, t, a, b]) => `<li class="cc-row cc-lift"><span class="cc-tag ${t}">${w}</span><span class="cc-main"><b>${esc(a)}</b><small>${esc(b)}</small></span></li>`).join("") : `<li class="cc-row cc-none"><small>Nothing booked</small></li>`));
@@ -713,7 +716,7 @@ function readTile(w) {
   let html = ""; try { html = withScope(w.o.scope, () => t.render(w.o, w)); } catch (e) { return { ...base, colour: "neutral", readout: `It can't draw: ${e.message}` }; }
   const d = document.createElement("div"); d.innerHTML = html; const bad = d.querySelectorAll(".bad").length, warn = d.querySelectorAll(".warn, .late").length;
   const th = thOf(w);
-  return { ...base, colour: bad ? "red" : warn ? "amber" : "green", marks: { red: bad, amber: warn }, threshold: th ? num(w.o.threshold, th[1]) : null, thresholdMeans: th ? th[0] : null, readout: textOf(html).slice(0, 1200) };
+  return { ...base, colour: bad ? "red" : warn ? "amber" : "neutral", marks: { red: bad, amber: warn }, threshold: th ? num(w.o.threshold, th[1]) : null, thresholdMeans: th ? th[0] : null, readout: textOf(html).slice(0, 1200) };
 }
 // the records behind a tile, and its trend where it has one
 function behind(w) {
@@ -792,7 +795,7 @@ export const controlAdapter = {
   context: () => { const l = L(); return `You're the control centre's assistant: war-room dashboards for a big screen, built from tiles on a ${COLS}-column grid. The layout on screen now is "${l.name}" (${l.id}, ${l.rows} rows); the others: ${S.layouts.filter(x => x !== l).map(x => `"${x.name}" (${x.id})`).join(", ") || "none"}.
 Its tiles now (id, kind, title, what it shows, colour, readout):
 ${l.widgets.map(w => { const t = readTile(w); return `- ${t.id} · ${t.kind} · "${t.title}"${t.shows ? ` · ${t.shows}` : ""} · ${t.colour}${t.value != null ? ` · ${t.value}` : ""} · ${String(t.readout || "").slice(0, 160)}`; }).join("\n")}
-Red means act now, amber watch, green on track. To say why a tile is its colour, read it with tile_detail: its threshold and rule, the records behind it, its trend; then name the records (ids) that make it so and what would turn it back. To explain a trend, read the trend from tile_detail and say what moved and the likely reason from the records. To make a tile, check tile_catalogue, then propose_tile (it waits for a person, with a preview); to change one, propose_tile_change; a whole wall, propose_layout. Keep tiles few and big: it's read from across a room.`; },
+Red means act now, amber watch; neutral means no known issues. Nothing is green for a summary (green is kept for a satisfied constraint, such as a requirement met), so never call a tile "on track". To say why a tile is its colour, read it with tile_detail: its threshold and rule, the records behind it, its trend; then name the records (ids) that make it so and what would turn it back. To explain a trend, read the trend from tile_detail and say what moved and the likely reason from the records. To make a tile, check tile_catalogue, then propose_tile (it waits for a person, with a preview); to change one, propose_tile_change; a whole wall, propose_layout. Keep tiles few and big: it's read from across a room.`; },
   tools: [
     { name: "tile_detail", description: "Everything about one tile: its readout, colour and the rule that sets it, its threshold, the records behind it (ids) and its trend where it has one.", input_schema: { type: "object", properties: { tile: { type: "string" }, layout: { type: "string" } }, required: ["tile"] },
       doing: i => `read ${i.tile}`, run: i => { const f = findTile(String(i.tile || ""), i.layout); if (!f) return { error: `No tile ${i.tile}. The tiles: ${L().widgets.map(w => w.id).join(", ")}` }; return JSON.stringify({ layout: f.l.name, ...readTile(f.w), behind: behind(f.w).slice(0, 30), trend: trendOf(f.w) }); } },

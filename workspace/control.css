@@ -227,3 +227,6 @@ body.cc-presenting .shell,body.cc-presenting #drawer,body.cc-presenting .skip,bo
 .cc-mini{margin:8px 0;box-shadow:none;--gap:3px;padding:6px 8px;font-size:9px}.cc-mini .cc-stage{grid-template-columns:repeat(var(--cols,12),minmax(0,1fr))}
 .cc-mini .cc-w{overflow:hidden;pointer-events:none}.cc-mini .cc-wh{cursor:default}
 .cc-work.with-ai .cc-ai{order:1}.cc-work.with-ai .cc-side{order:2}
+/* neutral: no known issues (a summary is never green) */
+.cc-hc.open{background:transparent;color:var(--c-cy)}.cc-hb-t i.open{background:var(--c-cy)}.cc-key i.open{background:var(--c-cy)}.cc-kinds .open{border-top-color:var(--c-cy)}.cc-kinds .open b{color:var(--c-cy)}
+.cc-word.open,.cc-kpi.open .cc-word{color:var(--c-cy)}.cc-wx .open b{color:var(--c-cy)}

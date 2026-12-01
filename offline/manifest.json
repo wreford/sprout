@@ -1,5 +1,5 @@
 {
- "built": "2026-12-01T12:30:12.907Z",
+ "built": "2026-12-01T12:35:32.590Z",
  "bundleHash": "f2092273335b9b03",
  "bundleInputs": [
   "parametricIDE/accountability.js",
@@ -1009,7 +1009,7 @@
   },
   {
    "path": "workspace/control.js",
-   "size": 99338
+   "size": 99831
   },
   {
    "path": "workspace/core.js",

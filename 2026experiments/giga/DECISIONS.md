@@ -115,9 +115,7 @@ What a rule stopped is kept and shown on the procedure and on Home.
 
 **Why.** `changes` is already the commercial change register (potential changes and change orders).
 
-## Open: green on the control centre (01DEC2026)
-
-GIGA ch. 6, No Green Anywhere: green for a satisfied constraint, never for a summary; the readiness view says "no known blockers", not "ready". The control centre's tiles, built before this log, show green "On track" for summary numbers. The new procedure panel follows the whitepaper (a met check says so; a summary says "no known issues"). Changing the tiles is the owner's call, not made here.
+## Open: green on the control centre (01DEC2026), settled by decision 29
 
 ## 14. FMC runs on every change, not only every morning (01DEC2026)
 
@@ -235,3 +233,11 @@ GIGA ch. 6, No Green Anywhere: green for a satisfied constraint, never for a sum
 
 - Risk responses: an open risk already prices itself in FMC (its chance × its days and cost). What acting on it is worth (the response, against the risk) is a different question, not answered here.
 - Per-change attribution of a forecast's move (decision 18) and of several items' joint cost.
+
+## 29. No green for a summary on the control centre (01DEC2026)
+
+**Decided.** The owner said yes: the control centre's tiles no longer show green for a summary. A headline number under its threshold, PPC at or over its mark, CPI and SPI at or over 1.00, the critical path on its baseline, an activity with no slip, the low cells of the risk heat map, RFIs a week old or less, the safety counts, the lift window and "nothing open" are now neutral, and a headline number says "no known issues" instead of "on track". Green stays for a satisfied constraint (requirements met, counted in the requirements tile) and for an announcement a person marks as good news. The control centre's assistant reads a quiet tile as neutral and is told never to call one "on track".
+
+**Alternatives.** Keep green for numbers inside their thresholds (as before).
+
+**Why.** GIGA ch. 6, No Green Anywhere: "green for a satisfied constraint, never green for a summary"; "the readiness view says no known blockers, not ready". Other pages in CORE still use green for some summaries (Home's headline tiles, for one); they're next, the same way.
