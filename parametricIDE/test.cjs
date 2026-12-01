@@ -1822,6 +1822,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     document.querySelector("#drawer [data-mmake]").click(); await sl(300); const d = c.db.decisions[0]; out.decision = [d.by, d.on].join("|");
     out.records = document.querySelectorAll("#drawer .mlines .pill").length; localStorage.removeItem("taskiap.workspace.v1"); location.hash = "#/home"; await sl(100); return out; });
   ok(mins.kept && mins.back && mins.action === "Sam Okoro|2027-04-22|meeting-12" && mins.decision === "Priya Raman|2027-04-14" && mins.records === 2, `freeform minutes: notes kept, rfi-007 in them links back to the meeting; an Action: line made an action (${mins.action}), a Decision: line a decision (${mins.decision})`);
+  // the browser's harmless ResizeObserver notice (Safari reports it against the page) raises no "didn't load" notice;
+  // a CORE script that really fails still does
+  const roErr = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)); document.querySelectorAll(".coreerr").forEach(n => n.remove());
+    dispatchEvent(new ErrorEvent("error", { message: "ResizeObserver loop completed with undelivered notifications.", filename: location.origin + "/workspace/#/control" })); await sl(50);
+    const ro = !!document.querySelector(".coreerr");
+    dispatchEvent(new ErrorEvent("error", { message: "x is not defined", filename: location.origin + "/workspace/control.js" })); await sl(50);
+    const n = document.querySelector(".coreerr"), real = n ? n.textContent : ""; document.querySelectorAll(".coreerr").forEach(m => m.remove()); return { ro, real }; });
+  ok(!roErr.ro && /control\.js\): x is not defined\. The rest/.test(roErr.real), `ResizeObserver notice ignored; a real script error still noticed (${roErr.real.slice(0, 60)})`);
   // the source code viewer: its list matches the files on disk; a file opens with its lines, its imports as links, and
   // a line named in the address marked; search reads every file
   const listCheck = require("child_process").spawnSync(process.execPath, [require("path").join(__dirname, "../tools/source/build.mjs"), "--check"], { encoding: "utf8" });

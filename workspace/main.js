@@ -169,8 +169,9 @@ paletteActions.push(
 // the forecast starts once the page has drawn, so the first screen isn't waiting on it
 (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => FC.start(), { timeout: 1500 });
 // a part of CORE that fails to load says so, once, and the rest carries on
-addEventListener("error", e => { if (!e.filename || !/workspace\//.test(e.filename) || document.querySelector(".coreerr")) return; const n = document.createElement("div"); n.className = "coreerr"; n.setAttribute("role", "alert");
-  n.innerHTML = `<b>Part of CORE didn't load</b> (${esc(String(e.filename).split("/").pop())}): ${esc(e.message || "an error")}. The rest still works; reloading may fix it. <button class="linkish" type="button">Dismiss</button>`; n.querySelector("button").onclick = () => n.remove(); document.body.appendChild(n); });
+// Only a CORE script that failed counts; the browser's harmless ResizeObserver notice (Safari reports it against the page) doesn't
+addEventListener("error", e => { if (!e.filename || !/workspace\/[^#?]*\.js(\?|$)/.test(e.filename) || /ResizeObserver/.test(e.message || "") || document.querySelector(".coreerr")) return; const n = document.createElement("div"); n.className = "coreerr"; n.setAttribute("role", "alert");
+  n.innerHTML = `<b>Part of CORE didn't load</b> (${esc(String(e.filename).split("/").pop())}): ${esc(String(e.message || "an error").replace(/\.+$/, ""))}. The rest still works; reloading may fix it. <button class="linkish" type="button">Dismiss</button>`; n.querySelector("button").onclick = () => n.remove(); document.body.appendChild(n); });
 addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette(); return; }
   if (e.key === "Escape") { const m = document.querySelector(".modal"); if (m) { m.remove(); return; } const d = $("#drawer"); if (d && !d.hidden) closeDrawer(); }
