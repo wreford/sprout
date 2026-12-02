@@ -2034,7 +2034,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // values becomes proposals in Changes waiting, nothing changed until a person applies them
   const sqlT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; location.hash = "#/sql";
     for (let i = 0; i < 300 && !document.querySelector("[data-ex]"); i++) await sl(100);   // (behind any writes still being kept)
-    document.querySelector("[data-ex]").click(); await sl(600); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
+    document.querySelector("[data-ex]").click(); for (let i = 0; i < 300 && !document.querySelector(".sq-reshead .small, .sq-err"); i++) await sl(100); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
     const ta = document.querySelector(".sq-editor textarea"), run = async s => { const o = document.querySelector(".sq-out"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !o.innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
     await run("DELETE FROM main.records"); out.refused = /only reads/.test((document.querySelector(".sq-err") || {}).textContent || "");
     await run("SELECT id, 'Done' AS status FROM actions WHERE status = 'Open' LIMIT 2"); document.querySelector('[data-sq="propose"]').click(); await sl(200);
