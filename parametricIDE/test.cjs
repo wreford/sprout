@@ -1694,6 +1694,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("pide.focus"); return out; });
   ok(ws.apps >= 25 && ws.noted === ws.apps && !ws.empty.length && /requirement-101/.test(ws.attention) && ws.links && ws.kept && /Tiebacks under the neighbour/.test(ws.found) && ws.focus && ws.focus[0] === "Stair and Landing<1>",
     `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; rfi-002 links to requirement-201 and is linked from design-package-structural-01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
+  // every app has its own drawn icon (icons.js), none an emoji: the menu, Home's views, the page headers and the command
+  // bar draw them, at desktop and iPhone 13 widths, at their size from the start (no icon, nor the line it sits on, moves
+  // once drawn; the page's own shifts as it fills in are another matter) and without errors
+  for (const [wide, opts] of [["desktop", { viewport: { width: 1440, height: 900 } }], ["iPhone 13", devices["iPhone 13"]]]) {
+    const ic = await browser.newContext(opts), ip = await ic.newPage(), errs = []; ip.on("pageerror", e => errs.push(e.message));
+    await ip.addInitScript(() => { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ mode: "expert", welcomed: true }));
+      window.__shifts = []; new PerformanceObserver(l => { for (const e of l.getEntries()) for (const s of e.sources || []) if (s.node && s.node.matches && s.node.matches("svg.ic, svg.ic *, #nav a, #nav a i, .viewstrip a, .viewstrip i, .apphead h1, .pal .pi, .viewtabs button")) window.__shifts.push(s.node.className || s.node.nodeName); }).observe({ type: "layout-shift", buffered: true }); });
+    await ip.goto(BASE + "../workspace/#/home"); await ip.waitForSelector("#nav a"); await ip.waitForSelector(".viewstrip");
+    const r = await ip.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), { ICONS } = await import("../workspace/icons.js"), { APPS } = await import("../workspace/apps.js"), emoji = /\p{Extended_Pictographic}/u;
+      if (getComputedStyle(document.querySelector("#menu")).display !== "none") { document.querySelector("#menu").click(); await sl(300); }
+      const links = [...document.querySelectorAll("#nav a")], sizes = new Set(links.map(a => { const b = a.querySelector("i svg.ic").getBoundingClientRect(); return b.width + "x" + b.height; }));
+      const out = { unknown: APPS.filter(a => !ICONS[a.icon]).map(a => a.id), same: APPS.length - new Set(APPS.map(a => a.icon)).size, emoji: links.filter(a => emoji.test(a.textContent) || a.querySelector("i").textContent.trim()).map(a => a.textContent),
+        drawn: links.every(a => a.querySelector("i svg.ic[aria-hidden=true] path")), sizes: [...sizes], strip: document.querySelectorAll(".viewstrip svg.ic").length };
+      location.hash = "#/rfi"; await sl(300); out.head = !!document.querySelector(".apphead h1 svg.ic[aria-hidden=true]") && document.querySelector(".apphead h1").textContent.trim() === "RFIs";
+      document.querySelector("#search").click(); await sl(200); out.bar = document.querySelectorAll(".pal .pi svg.ic path").length; out.barEmoji = emoji.test(document.querySelector(".pal .palist").textContent); document.querySelector(".modal").remove();
+      await sl(300); out.shifts = window.__shifts; return out; });
+    ok(!r.unknown.length && !r.same && !r.emoji.length && r.drawn && r.sizes.join() === "18x18" && r.strip === 4 && r.head && r.bar > 20 && !r.barEmoji && !r.shifts.length && !errs.length,
+      `${wide}: every app's icon is a drawn one of its own (${JSON.stringify(r.unknown)}, ${r.same} shared), none an emoji in the menu (${JSON.stringify(r.emoji)}) or the command bar; menu icons ${r.sizes}, Home's views ${r.strip}, the header's, ${r.bar} in the command bar; shifts ${JSON.stringify(r.shifts)}; errors ${JSON.stringify(errs)}`);
+    await ic.close(); }
   // experimental tools, labelled as such: the component library rolls cost, labour and pieces up through assemblies of
   // assemblies (a stair tower's price moves the campus four levels up, and nothing can hold itself); civil quantities
   // and water give cut, fill, peak flows, storage and what Ontario asks of the dewatering
@@ -1781,8 +1800,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const A = (id, s, f, after) => ({ id, project: "test-cow", name: "Test " + id, start: s, finish: f, pct: 0, after, fixed: true, crew: "x", size: 1 });
     c.db.activities.push(A("test-a", "2027-04-27", "2027-05-03", ""), A("test-b", "2027-05-04", "2027-05-10", "test-a"), A("test-c", "2027-04-21", "2027-04-23", ""));
     c.db.rfis.push({ id: "rfi-901", project: "test-cow", title: "On the path", status: "Open", on: "2027-04-01", due: "2027-04-26", links: "test-a", answerHours: 1 }, { id: "rfi-902", project: "test-cow", title: "With float", status: "Open", on: "2027-04-01", due: "2027-04-20", links: "test-c" });
-    c.reindex(); L.emit({ type: "added", app: "rfi", id: "rfi-901", by: "suite" }); await FC.idle(60000);
-    const it = id => FC.waitingOf("test-cow").items.find(x => x.id === id), out = {};
+    c.reindex(); L.emit({ type: "added", app: "rfi", id: "rfi-901", by: "suite" }); L.emit({ type: "added", app: "rfi", id: "rfi-902", by: "suite" }); await FC.idle(60000);
+    const it = id => ((FC.waitingOf("test-cow") || {}).items || []).find(x => x.id === id), out = {};
+    for (let i = 0; i < 120 && !(it("rfi-901") && it("rfi-902")); i++) { await sl(500); await FC.idle(60000); }
     out.float = [it("rfi-902").status, it("rfi-902").perDay.p50, it("rfi-902").freeUntil, it("rfi-902").after.p50].join();
     out.hand = [it("rfi-901").perDay.p50, it("rfi-901").perDay.p80, it("rfi-901").net, it("rfi-901").verdict].join();
     const j = JSON.stringify(FC.waitingOf("test-cow").items), cell = FC.cellOf("test-cow"); cell.fp = "x"; FC.kick(); await FC.idle(60000); out.same = j === JSON.stringify(FC.waitingOf("test-cow").items);
@@ -1916,6 +1936,29 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.help = C.vocab().length > C.VERBS.length && C.vocab().every(([, , e]) => e); return out; });
   ok(/^date · 21APR2027/.test(cmdWords.fields) && cmdWords.inBrackets === "owner : " && cmdWords.typed === "bad:\"blah\"|person:sam / date:\"fri\"" && /IWP: installation work package\|CWP: construction work package/.test(cmdWords.term) && cmdWords.cwp && cmdWords.listeners && cmdWords.source && cmdWords.why && cmdWords.help,
     `the command line's words come from the records: rfi-002 du completes to due (${cmdWords.fields}); a value is checked against its field's type as it's typed (${cmdWords.typed}); CWP shows its full form and any of its names finds the same records; listeners, source and why answer ${JSON.stringify(words)}`);
+  // the record syntax, a library (cells.js): a quoted word is the record, part or model it names; a field after it reads,
+  // typed; a field, a value and ! proposes, and nothing changes until it's applied; values carry their type
+  const recs = await page.evaluate(async () => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
+    const W = "../workspace/", C = await import(W + "command.js"), X = await import(W + "complete.js"), c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import("../engine/trust.js"), Cells = await import(W + "cells.js"), SR = await import(W + "sop-run.js"), out = {};
+    const scope0 = c.ctx.project; T.setMe("Suite runner"); c.setScope("ALL", "#/home"); const a = c.db.actions.find(x => x.id === "action-05"), due0 = a.due; a.due = "2027-04-30";
+    const n0 = T.log.length, w = await C.run("'action-05 due tomorrow!"), k = w.cards[0];
+    out.proposed = w.cards.length === 1 && k.fields.due === "2027-04-20" && a.due === "2027-04-30" && AI.queue.some(q => q.id === k.id && q.state === "waiting");
+    const res = await AI.apply(AI.queue.find(q => q.id === k.id)); out.applied = res.ok && a.due === "2027-04-20" && T.log.length > n0 && /action-05/.test(T.log[T.log.length - 1].what);
+    const r = await C.run("'action-05 due"); out.read = r.cards.length === 0 && r.text === "20APR2027";
+    const dry = async l => { const x = await C.run(l, { dry: true }); return x.cards.length === 1 ? JSON.stringify(x.cards[0].fields) : x.errors.join() || x.text; };
+    out.verbs = [await dry("'rfi-007 answer \"Use the 1070 guard\"!"), await dry("'activity-stair move +2wd!"), await dry("'action-03 close!"), await dry("'action-05 owner @sam!"), await dry('action-05 set [due : "fri"]')].join(" ");
+    const text = async l => (await C.run(l)).text;
+    out.wd = await text("fri + 3wd"); out.units = await text("180mm = 0.18m"); out.sam = (Cells.valueOf("@sam") || {}).name; out.alias = ((await C.run("'cwp-2.1")).blocks[0] || {}).record; out.mm = await text("'stair rise in mm");
+    const at = t => ((X.complete(t, t.length, C.K) || { items: [] }).items).map(i => i.label);
+    out.done = await until(() => at("'stair ").includes("rise"));
+    out.completes = [at("'rfi-007 ").includes("due") && at("'rfi-007 ").includes("answer"), at("'stair ").includes("rise") && at("'stair ").includes("requirements"), at("fri ").includes("weekday"), at("180mm ").includes("in")].join();
+    out.bad = X.spans("'rfi-007 due 40kN!", C.K).filter(s => s.type === "bad").map(s => s.hint).join();
+    const chk = await SR.runChecks([{ code: "late : 'action-05 due < fri\nok : 180mm = 0.18m\nsays : 'action-05 owner" }]); out.procedure = [chk[0].ok, chk[0].said, chk[0].values.late].join("|");
+    out.card = AI.cardHtml({ id: "p", kind: "update", target: { id: "action-05", app: "actions" }, fields: { due: "2027-04-22" }, before: { due: "2027-04-20" }, by: { label: "a test" } }).includes("'action-05 due 22APR2027!");
+    a.due = due0; for (const q of AI.waiting()) if (q.command) q.state = "dropped"; c.persist(); c.setScope(scope0, "#/home"); localStorage.setItem("taskiap.store.clear", "1"); return out; });
+  ok(recs.proposed && recs.applied && recs.read && recs.verbs === '{"answer":"Use the 1070 guard","status":"Answered"} {"start":"2027-04-27","finish":"2027-05-03"} {"status":"Done"} {"owner":"Sam Okoro"} {"due":"2027-04-23"}'
+    && recs.wd === "28APR2027" && recs.units === "true" && recs.sam === "Sam Okoro" && recs.alias === "construction-work-package-02.1" && recs.mm === "197.62mm" && recs.completes === "true,true,true,true" && /40kN/.test(recs.bad) && recs.procedure === "true|@sam|true" && recs.card,
+    `the record syntax: 'action-05 due tomorrow! proposes 20APR2027 and changes nothing until applied, then TRACE has it; 'action-05 due reads; the verbs propose (${recs.verbs}); fri + 3wd is ${recs.wd}; 180mm = 0.18m; @sam, 'cwp-2.1 and 'stair rise in mm (${recs.mm}) resolve; completion after a record, a part, a date and a quantity; 40kN for a date is flagged; a procedure reads it (${recs.procedure}) ${JSON.stringify(recs)}`);
   // what a day of delay costs is worked out when nobody has given it: a project with no figure (here, the site offices
   // with theirs taken away) gets its time-related share of the budget over its working days, with the rule as its basis;
   // saving the form unchanged keeps it worked out; a figure typed in wins
@@ -1931,8 +1974,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // values becomes proposals in Changes waiting, nothing changed until a person applies them
   const sqlT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; location.hash = "#/sql";
     for (let i = 0; i < 300 && !document.querySelector("[data-ex]"); i++) await sl(100);   // (behind any writes still being kept)
-    document.querySelector("[data-ex]").click(); await sl(600); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
-    const ta = document.querySelector(".sq-editor textarea"), run = async s => { const o = document.querySelector(".sq-out"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !o.innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
+    document.querySelector("[data-ex]").click(); for (let i = 0; i < 300 && !document.querySelector(".sq-reshead .small, .sq-err"); i++) await sl(100); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
+    const run = async s => { for (let i = 0; i < 100 && !document.querySelector(".sq-out"); i++) await sl(100); const o = document.querySelector(".sq-out"), ta = document.querySelector(".sq-editor textarea"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !(document.querySelector(".sq-out") || {}).innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
     await run("DELETE FROM main.records"); out.refused = /only reads/.test((document.querySelector(".sq-err") || {}).textContent || "");
     await run("SELECT id, 'Done' AS status FROM actions WHERE status = 'Open' LIMIT 2"); document.querySelector('[data-sq="propose"]').click(); await sl(200);
     const AI = await import("./ai.js"), c = await import("./core.js"); out.waiting = AI.waiting("sql").length; out.still = c.db.actions.filter(a => a.status === "Done").length;

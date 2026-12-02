@@ -42,7 +42,7 @@ export async function mapAround(anchor, metres, px = 1024) {
   return { canvas, metres, zoom, missing, total };
 }
 
-// ---- the local frame and the Earth: one anchor, local millimetres from it (the maths is the engine's, engine/geo.js,
+// ---- the local frame and the Earth: one anchor, local millimetres from it (the math is the engine's, engine/geo.js,
 // so the store's SQL works out the same site coordinates)
 import { geoOf, localOf, metresBetween } from "../engine/geo.js";
 export { geoOf, localOf, metresBetween };

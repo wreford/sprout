@@ -275,13 +275,11 @@ export async function sqlApp(host, header) {
   host.innerHTML = header + `<div class="sqlapp"><p class="sq-loading mut">Opening CORE's database…</p></div>`;
   for (const k of ["onclick", "onchange", "oninput", "onkeydown"]) host[k] = null;
   const root = host.querySelector(".sqlapp");
-  persist(); await Store.idle();   // everything in view is kept, so the store holds what CORE shows
-  P = schema();
-  try { const r = await Store.sql(P.meta.views.map(v => `SELECT ${lit(v.name)}, COUNT(*) FROM ${v.name}`).join(" UNION ALL "), P.sql, P.bind); for (const [name, n] of r.rows) P.meta.views.find(v => v.name === name).rows = n; }
-  catch (e) { root.innerHTML = `<div class="sq-err" role="alert"><b>CORE's database didn't answer.</b> ${esc(e.message || e)}</div>`; return; }
-  if (!root.isConnected) return;   // another app opened meanwhile
-  draw(host, root);
-  if (S.ran) run(root, S.sql);
+  P = schema(); draw(host, root); if (S.ran) run(root, S.sql);   // drawn at once (queries wait for the store); the views' row counts follow
+  persist(); await Store.idle();   // everything in view is kept, so the store holds what CORE shows (queries wait for this too)
+  try { const r = await Store.sql(P.meta.views.map(v => `SELECT ${lit(v.name)}, COUNT(*) FROM ${v.name}`).join(" UNION ALL "), P.sql, P.bind);
+    for (const [name, n] of r.rows) { P.meta.views.find(v => v.name === name).rows = n; const el = root.querySelector(`[data-table="${name}"] + small`); if (el) el.textContent = `view · ${n.toLocaleString("en-CA")} row${n === 1 ? "" : "s"}`; } }
+  catch (e) { const o = root.querySelector(".sq-out"); if (o) o.innerHTML = `<div class="sq-err" role="alert"><b>CORE's database didn't answer.</b> ${esc(e.message || e)}</div>`; return; }
 }
 
 function draw(host, root) {
@@ -351,15 +349,16 @@ const ONLY = "Writes go to a list's own table (UPDATE actions …, INSERT INTO r
 const say = e => { const m = String(e.message || e); return /readonly|query_only|not authorized/i.test(m) ? "That would write somewhere SQL only reads. " + ONLY : m; };
 // a write: UPDATE, INSERT or DELETE (after any comments), and the table it names
 const WRITE = /^(?:\s+|--[^\n]*|\/\*[\s\S]*?\*\/)*(?:update(?:\s+or\s+\w+)?|(?:insert(?:\s+or\s+\w+)?|replace)\s+into|delete\s+from)\s+("[^"]+"|[\w.]+)/i;
+let latest = 0;   // only the latest query's answer is shown: a slower earlier one never lands on top of it
 async function run(root, sql) {
-  S.err = ""; S.plan = null; S.page = 0; S.sort = null; S.sql = sql;
+  const me = ++latest; S.err = ""; S.plan = null; S.page = 0; S.sort = null; S.sql = sql;
   if (!sql.trim()) { S.res = null; out(root); return; }
   const t0 = performance.now(), w = WRITE.exec(sql), key = w && w[1].replace(/"/g, ""), list = w && P.meta.tables.find(t => t.name === key && t.app);
   try { if (w && !list) throw new Error(`${key} only reads. ${ONLY}`); await Store.idle();   // (a change just applied is kept first)
     // a write to a list runs on a temporary copy of it (a table, not a view): what it would do is proposed
     const r = await (list ? Store.sql(today(sql), P.sql.replace(`CREATE TEMP VIEW ${q(key)} AS`, `CREATE TEMP TABLE ${q(key)} AS`), P.bind, q(key)) : Store.sql(today(sql), P.sql, P.bind));
-    S.res = { ...(list ? changes(key, r) : { cols: r.columns, rows: r.rows, none: !r.columns.length }), ms: performance.now() - t0 }; }
-  catch (e) { S.err = say(e); S.res = null; }
+    if (me !== latest) return; S.res = { ...(list ? changes(key, r) : { cols: r.columns, rows: r.rows, none: !r.columns.length }), ms: performance.now() - t0 }; }
+  catch (e) { if (me !== latest) return; S.err = say(e); S.res = null; }
   S.ran = true; out(root);
 }
 async function plan(root, sql) {
