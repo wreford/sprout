@@ -50,11 +50,11 @@ const SECTIONS = [
     { dirs: ["help"], name: "The manual", about: "One help file a section, collected by the manual." },
     { dirs: ["2026experiments/giga"], name: "Decisions and the whitepaper", about: "Why the code is the way it is: GIGA, the whitepaper; the decisions log beside it; the improvements list." },
   ] },
-  { name: "The website", about: "The pages around the program: the home page, the field notes, the offline copy and this viewer.", parts: [
+  { name: "The website", about: "The pages around the program: the home page, the field notes, the single-file download and this viewer.", parts: [
     { dirs: ["", "xtrud", "assets", "icons"], name: "The site", about: "The home page, the field notes' index pages and search, the service worker, shared styles and icons." },
     { dirs: ["notes"], name: "Field notes", about: "Every post, one page each." },
-    { dirs: ["offline"], name: "The offline copy", about: "Made by tools/offline from the same files, so the site works with no connection." },
-    { dirs: ["tools"], name: "Build tools", about: "The offline copy's builder, and this viewer's list." },
+    { dirs: ["offline"], name: "The site as one file", about: "How the download page packs the site into one HTML file that opens with no connection, and the relay for planning rooms on the Wi-Fi." },
+    { dirs: ["tools"], name: "Build tools", about: "The single-file download's list of files, and this viewer's list." },
     { dirs: ["source"], name: "This viewer", about: "The page you're reading the code in." },
   ] },
   { name: "Experiments and games", about: "Everything else on the site, a folder each: earlier experiments, calculators and games.", parts: [

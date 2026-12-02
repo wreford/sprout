@@ -2082,7 +2082,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const boxes = [...document.querySelectorAll(".arch svg a")].map(a => a.getAttribute("href").slice(1));
     return { sections: [...document.querySelectorAll("#tree details.sec > summary")].map(x => x.textContent).join("|"), coreGroups: [...document.querySelectorAll("#tree details.pt")].find(d => /^CORE \d/.test(d.querySelector("summary").textContent)).querySelectorAll("details.grp").length,
       boxes: boxes.length, missing: boxes.filter(b => !paths.has(b)), arrows: document.querySelectorAll(".arch .ar").length, words: document.querySelectorAll(".archwords li").length, n: j.files.length }; }));
-  await srcPage.goto(BASE + "../source/#offline/xtrud.js"); await srcPage.waitForSelector("#showbig", { timeout: 20000 }); await srcPage.click("#showbig"); await srcPage.waitForSelector("#code .l", { timeout: 30000 }); sv.big = true;
+  await srcPage.goto(BASE + "../source/#hoops/index.html"); await srcPage.waitForSelector("#showbig", { timeout: 20000 }); await srcPage.click("#showbig"); await srcPage.waitForSelector("#code .l", { timeout: 30000 }); sv.big = true;
   const trackedCode = require("child_process").execFileSync("git", ["ls-files"], { cwd: require("path").join(__dirname, ".."), encoding: "utf8" }).split("\n").filter(p => /\.(js|cjs|mjs|css|html|sp|md)$/.test(p) && !/^sprout3\/Sprout3-for-/.test(p) && p !== "source/files.json");
   const listedSrc = new Set(require("../source/files.json").files.map(f => f[0])); sv.unlisted = trackedCode.filter(p => !listedSrc.has(p));
   await srcPage.close();
@@ -2438,18 +2438,41 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(lan && /^http:\/\/[\d.]+:\d+\/parametricIDE\/plan\.html#q=/.test(lan.link || "") && lan.days === 13 && /relay/.test(lan.v2 || "") && lan.vias.length === 2,
       `planning room on the same Wi-Fi: the join link points at this computer's network address; two phones joined (${JSON.stringify(lan && lan.vias)}), the one without WebRTC through the relay, and its change reached the screen ${JSON.stringify(lan)}`); }
 
-  // the site to take away: the offline bundles are as new as their sources (run tools/offline/build.mjs when not),
-  // and the download page builds a zip of the main site that carries them, and none of the experiments
-  { const fs = require("fs"), crypto = require("crypto"), root = path.resolve(__dirname, ".."), m = JSON.parse(fs.readFileSync(path.join(root, "offline/manifest.json"), "utf8"));
-    const h = crypto.createHash("sha256"); for (const f of [...m.bundleInputs].sort()) { h.update(f); h.update(fs.readFileSync(path.join(root, f))); }
-    ok(h.digest("hex").slice(0, 16) === m.bundleHash, "offline: Xtrůd's and the planning room's offline bundles are built from the code as it is (if not: node tools/offline/build.mjs)");
+  // the site to take away: the download page builds the main site as one HTML file from the live files; opened from
+  // file:// with the network blocked, CORE (records, an edit kept across a reload, search), Xtrůd, the planning room,
+  // PULSE and the field notes (their links followed inside the file) work, with no page errors
+  { const fs = require("fs"), root = path.resolve(__dirname, ".."), m = JSON.parse(fs.readFileSync(path.join(root, "offline/manifest.json"), "utf8"));
+    ok(m.files.every(f => fs.existsSync(path.join(root, f))) && ["workspace/index.html", "engine/vendor/sqlite/sqlite3.wasm", "parametricIDE/plan.html", "pulse/index.html", "all.html", "journal-search.json"].every(f => m.files.includes(f)) && !m.files.some(f => /^(fizz-jar|ace|silvereye|mercenary|2026experiments|experiments)\//.test(f)),
+      `offline: the single file's list (${m.files.length} files) has the apps, SQLite and the field notes, and none of the experiments (if a file is missing: node tools/offline/build.mjs)`);
     await page.goto(BASE + "../download.html"); await page.waitForFunction(() => window.TASKIAP_BUILD, null, { timeout: 15000 });
-    const z = await page.evaluate(async () => { const blob = await TASKIAP_BUILD(), u = new Uint8Array(await blob.arrayBuffer()), names = []; const dv = new DataView(u.buffer);
-      for (let i = u.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { let at = dv.getUint32(i + 16, true); const n = dv.getUint16(i + 10, true); for (let k = 0; k < n; k++) { const ln = dv.getUint16(at + 28, true), ex = dv.getUint16(at + 30, true), cm = dv.getUint16(at + 32, true); names.push(new TextDecoder().decode(u.subarray(at + 46, at + 46 + ln))); at += 46 + ln + ex + cm; } break; }
-      return { mb: blob.size / 1e6, names }; });
-    const has = n => z.names.includes("TaskIAP/" + n);
-    ok(z.mb > 1.5 && z.mb < 12 && has("START HERE.html") && has("index.html") && has("parametricIDE/index.html") && has("parametricIDE/plan.html") && has("offline/xtrud.js") && has("offline/kernel-wasm.js") && has("pmp-field-drill/index.html") && has("all.html") && has("journal-search.json") && has("Start TaskIAP (Windows).cmd") && !z.names.some(n => /^TaskIAP\/(fizz-jar|ace|silvereye|mercenary|2026experiments|experiments)\//.test(n)),
-      `offline: the download is the main site in one zip (${z.names.length} files, ${z.mb.toFixed(1)} MB): the journal, the Bootcamp, Xtrůd and the planning room with their bundles, launchers, and none of the experiments`);
+    const file = path.join(require("os").tmpdir(), `TaskIAP-test-${process.pid}.html`); fs.writeFileSync(file, await page.evaluate(async () => (await TASKIAP_BUILD()).text()));
+    const fctx = await browser.newContext({ viewport: { width: 1440, height: 900 } }), fp = await fctx.newPage(), net = [], errs = [], f = { mb: +(fs.statSync(file).size / 1e6).toFixed(2) };
+    await fctx.route(/^(https?|wss?):/, r => { net.push(r.request().url()); r.abort(); });
+    fp.on("pageerror", e => errs.push(e.message)); fp.on("console", c => { if (c.type() === "error") errs.push(c.text()); });
+    const open = async (q, ready) => { await fp.goto("file://" + file + q); await fp.waitForFunction(ready, null, { timeout: 60000 }); };
+    try {
+      await open("", () => /TaskIAP from a file/.test(document.body.textContent) && document.querySelector("a[href*='workspace']")); f.home = await fp.title();
+      await open("?open=workspace/index.html#/home", () => document.querySelector(".nopersist"));
+      Object.assign(f, await fp.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), c = await import(TASKIAP_ROOT + "workspace/core.js"), S = await import(TASKIAP_ROOT + "engine/store.js");
+        const out = { records: Object.values(c.db).filter(Array.isArray).reduce((t, l) => t + l.length, 0), lasting: S.lasting, why: S.why };
+        c.db.actions[0].title = "Edited in the file"; c.persist(); await S.idle();
+        const snap = () => new Promise(ok => { const o = indexedDB.open("taskiap.store"); o.onerror = () => ok(false); o.onsuccess = () => { const q = o.result.transaction("snap").objectStore("snap").get("core.db"); q.onsuccess = () => { o.result.close(); ok(!!q.result && new TextDecoder("latin1").decode(q.result).includes("Edited in the file")); }; }; });
+        for (let i = 0; i < 100 && !out.saved; i++) { await sl(100); out.saved = await snap(); }
+        document.querySelector("#search").click(); await sl(50); const q = document.querySelector(".pal input"); q.value = "tiebacks"; q.dispatchEvent(new Event("input")); await sl(300);
+        out.found = [...document.querySelectorAll(".pal .pi b")].map(b => b.textContent).join(" | "); document.querySelector(".modal").remove(); return out; }));
+      await fp.reload(); await fp.waitForSelector(".nopersist", { timeout: 60000 }); f.after = await fp.evaluate(async () => (await import(TASKIAP_ROOT + "workspace/core.js")).db.actions[0].title);
+      await open("?open=parametricIDE/index.html#compound", () => window.PIDE && PIDE.ready && PIDE.model && PIDE.model.parts.length > 3); f.xtrud = await fp.evaluate(() => PIDE.model.parts.length);
+      await open("?open=parametricIDE/plan.html#demo", () => window.TASKIAP && TASKIAP.host); f.plan = await fp.title();
+      await open("?open=pulse/index.html", () => document.documentElement.dataset.ready !== undefined); f.pulse = await fp.title();
+      await open("?open=all.html", () => document.querySelector("a[href*='notes/']")); await Promise.all([fp.waitForNavigation(), fp.click("main a[href*='notes/']")]);
+      await fp.waitForFunction(() => document.querySelector("h1")); f.note = await fp.evaluate(() => [new URLSearchParams(location.search).get("open"), document.querySelector("h1").textContent.slice(0, 40)]);
+    } catch (e) { f.error = String(e.message || e).slice(0, 300); }
+    await fctx.close(); fs.unlinkSync(file);
+    ok(!f.error && f.mb > 2 && f.mb < 10 && /TaskIAP/.test(f.home) && f.records > 100 && !f.lasting && f.saved && f.after === "Edited in the file" && /tieback/i.test(f.found) && f.xtrud > 3 && /plan|Planning/i.test(f.plan) && /PULSE/i.test(f.pulse) && /^notes\//.test(f.note[0]),
+      `offline: the site as one file (${f.mb} MB), opened from file://: CORE shows ${f.records} records, SQLite in memory with its banner, an edit kept across a reload, search finds the tiebacks; Xtrůd builds the site offices (${f.xtrud} parts), the planning room and PULSE open, a field note opens from the list inside the file ${JSON.stringify(f)}`);
+    // (the one thing that asks: the planning room's mailbox for phones joining over the internet, ntfy.sh, which does without)
+    const asked = net.filter(u => !/^https:\/\/ntfy\.sh\//.test(u)), failed = errs.filter(e => !/^Failed to load resource: net::ERR_FAILED$/.test(e));
+    ok(!asked.length && !failed.length, `offline: nothing but the planning room's mailbox asked the network (${net.length} blocked), and no page errors ${JSON.stringify({ net: net.slice(0, 5), errs: errs.slice(0, 5) })}`);
     await page.goto(BASE + "#blank"); await page.waitForFunction(() => window.PIDE && PIDE.ready, null, { timeout: 60000 }); }
 
   // ------------------------------------------------------------------ the CAD core: mistakes said on their lines

@@ -385,15 +385,12 @@ Create writes one ordinary Sprout file and opens it as a project of its own, kep
 "If you wish to make an apple pie from scratch, you must first invent the universe" (Carl Sagan). The home page, About, and TaskIAP Interactive Planning's landing page now say what happened: to plan a job better, I ended up building simplified parametric CAD, a P6-style scheduler, GIS and estimating, then a planning session to tie them together.
 
 ### TaskIAP to take away
-**download.html** builds the main site as one zip, in the visitor's browser, from the live site: TaskIAP's pages, the journal and its search, the Bootcamp, Xtrůd and TaskIAP Interactive Planning. It's about 3.4 MB. Unzip it, open START HERE.html, and it runs from the folder: no network, install or account, so it can be passed around where taskiap.com is blocked. The games and experiments stay online, and links to them go to taskiap.com.
-- **Working from a file:**
-  - Root links become relative, and folder links go to their index.html.
-  - Xtrůd and TaskIAP Interactive Planning run as bundles (browsers won't load modules from files), with the CAD kernel's WebAssembly inside.
-  - A shim answers `fetch()` from packed data (the journal search) and fixes links that pages make as they run.
-  - Very big schedules work their Monte Carlo on the page instead of in a worker.
-  - Phones join a planning session through taskiap.com, since they can't reach a file on someone's computer.
-- **Launchers** for when a browser policy won't run pages from files: Windows (PowerShell, nothing to install), macOS and Linux, each serving the folder on localhost.
-- **Tests:** checked from `file://` (home, QuickStart, journal search, a note, the Bootcamp, the warehouse, the 300 MW reactor, TaskIAP Interactive Planning with a phone and a QR invite), with no broken link in any of the 176 pages. The suite fails if the offline bundles are older than the code (`node tools/offline/build.mjs`), and checks what the zip carries.
+**download.html** builds the main site as one HTML file (about 4.6 MB), in the visitor's browser, from the live site: TaskIAP's pages, the field notes and their search, the Bootcamp, CORE, Xtrůd, TaskIAP Interactive Planning and PULSE. Double-click it and it opens: no network, install or account, so it can be emailed or passed around where taskiap.com is blocked. The games and experiments stay online. (It replaced a zip of the site as a folder: a zip is hard to share.)
+- **How it opens** (`offline/single.js`): every file is in one gzipped archive inside the page, unpacked with the browser's own DecompressionStream. Each page is written into the window with a `<base>` in a made-up folder named after the file; its scripts, styles and pictures become blob: URLs, `fetch()` answers from the archive, and links, history and frames go back to the file's own address (`TaskIAP.html?open=workspace/index.html#/rfi`).
+- **Modules as they are:** each module imports the others by its full address in the made-up folder, and an import map turns those into blob: URLs; `import.meta.url` is the module's place there, so SQLite finds its wasm. `tools/offline/build.mjs` lists the files and the size.
+- **SQLite from a file:** workers of modules can't start, so CORE's store runs SQLite on the page, in memory, saved to IndexedDB a second after each change, with its banner. The Monte Carlo of very big schedules works on the page.
+- **Same Wi-Fi with no internet:** the relay (`python3 offline/relay.py`) serves the site from a copy of its source.
+- **Tests:** the file is built by the download page, then opened from `file://` with the network blocked.
 
 ### Owners, simplified
 The accountability features are toned down to what's useful, in plain words.
