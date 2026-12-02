@@ -17,7 +17,7 @@ const DAY_RE = "(?:sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r
 const PHRASE = new RegExp(`\\b(?:today|tomorrow|(?:next |this )?${DAY_RE}|(?:in )?\\d+ (?:days?|weeks?|months?))\\b`, "gi");
 const DATE = /\b\d{1,2}(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\d{4}\b|\b\d{4}-\d\d-\d\d\b/gi;
 const MONEY = /\$\s?\d[\d,]*(?:\.\d+)?(?:\s?[kmb]\b)?/gi;
-const QTY = /\b\d+(?:\.\d+)?\s?(?:mm|cm|km|m²|m2|m³|m3|m|kg|kN|kPa|MPa|tonnes?|t|L|hours?|hrs?|h)\b|\b\d+(?:\.\d+)?%/g;
+const QTY = /\b\d+(?:\.\d+)?\s?(?:mm|cm|km|m²|m2|m³|m3|m|kg|kN|kPa|MPa|tonnes?|t|L|hours?|hrs?|h|wd)\b|\b\d+(?:\.\d+)?%/g;
 
 // a phrase (fri, next mon, 3 weeks, tomorrow) as an ISO date, counted from today; a written date as itself; else null
 export function phraseDate(s, today) {
@@ -42,11 +42,13 @@ export function spans(text, k) {
   const each = (re, f) => { re.lastIndex = 0; for (let m; (m = re.exec(text));) { f(m); if (!m[0].length) re.lastIndex++; } };
   if (k.mode === "command") {
     if (/^\s*\?/.test(text)) { add(0, text.length, "ask"); return out; }
-    // fields given values (set, add, where): each value checked against its field's type as it's typed
-    const ctx = (/^\s*([\w-]+)/.exec(text) || [])[1];
-    each(/([A-Za-z][\w-]*)\s*:\s*("(?:[^"\\]|\\.)*"?|-?\d+(?:\.\d+)?|[A-Za-z][\w-]*)/g, m => { const f = k.field && k.field(ctx, m[1]); if (!f) return;
-      const v = m[2].replace(/^"|"$/g, ""), at = m.index + m[0].length - m[2].length, c = check(f, v, m[2][0] === '"', k);
-      add(at, at + m[2].length, c.ok ? c.type : "bad", null, c.hint); });
+    // fields given values (set, add, where, and 'record field value): each value checked against its field's type as it's typed
+    const ctx = (/^\s*'?([\w.-]+)/.exec(text) || [])[1], VAL = `("(?:[^"\\\\]|\\\\.)*"?|(?:next|this) [a-z]+|end of [a-z]+|[@'$+-]?[\\w.²³-]+)`;
+    const typed = (rec, name, m) => { const f = k.field && k.field(rec, name); if (!f) return;
+      const raw = m[m.length - 1].replace(/!$/, ""), v = raw.replace(/^"|"$/g, ""), at = m.index + m[0].length - m[m.length - 1].length, c = check(f, v, raw[0] === '"', k);
+      add(at, at + raw.length, c.ok ? c.type : "bad", null, c.hint); };
+    each(new RegExp(`'([\\w.-]+) ([a-z][\\w-]*) ${VAL}`, "g"), m => typed(m[1], m[2], m));
+    each(new RegExp(`([A-Za-z][\\w-]*)\\s*:\\s*${VAL}`, "g"), m => typed(ctx, m[1], m));
     each(/"(?:[^"\\]|\\.)*"?/g, m => { add(m.index, m.index + m[0].length, "str"); });
   } else each(/^[ \t]*(Action|Decision|Risk|RFI|Issue|Info)[ \t]*:/gim, m => add(m.index, m.index + m[0].length, "kw"));
   each(ID, m => { const id = m[0].replace(/\.+$/, ""); if (k.rec(id)) add(m.index, m.index + id.length, "id", id); else if (/-\d/.test(id) && !/^\d/.test(id)) add(m.index, m.index + id.length, "unknown", id); });
@@ -67,11 +69,11 @@ export function spans(text, k) {
 // a value for a field, checked against the field's type: { ok, type, hint }
 function check(f, v, quoted, k) {
   const say = (ok, type, hint) => ({ ok, type, hint: `${f.label || f.k}: ${hint}` });
-  if (f.type === "date") { const d = phraseDate(v, k.today); return d ? say(true, "date", fdate(d)) : say(false, "", `a date (19APR2027, fri, next mon, 3 weeks); ${v} isn't one`); }
-  if (/^(num|money|pct|pct1)$/.test(f.type)) return quoted || !Number.isFinite(+v) ? say(false, "", `a number, written without quotes`) : say(true, "num", "a number");
-  if (f.type === "person") { const p = quoted ? (k.people().includes(v) && v) : k.person(v); return p ? say(true, "person", p) : say(false, "", `a person CORE knows (sam, or "Sam Okoro")`); }
+  if (f.type === "date") { const d = k.date ? k.date(v) : phraseDate(v, k.today); return d ? say(true, "date", d === "+wd" ? `${v}: working days from today` : fdate(d)) : say(false, "", `a date (19APR2027, tomorrow, fri, next mon, +3wd); ${v} isn't one`); }
+  if (/^(num|money|pct|pct1)$/.test(f.type)) return quoted || !(Number.isFinite(+v) || (k.qty && k.qty(v))) ? say(false, "", `a number or a quantity, written without quotes`) : say(true, "num", "a number");
+  if (f.type === "person") { const p = quoted ? (k.people().includes(v) && v) : k.person(v.replace(/^@/, "")); return p ? say(true, "person", p) : say(false, "", `a person CORE knows (@sam, or "Sam Okoro")`); }
   if (f.options && !f.options.includes(v)) return say(false, "", `one of ${f.options.join(", ")}`);
-  if (f.type === "ref" && !k.rec(v)) return say(false, "", `a record's id; ${v} isn't one`);
+  if (f.type === "ref" && !k.rec(v.replace(/^'/, ""))) return say(false, "", `a record's id; ${v} isn't one`);
   return say(true, quoted ? "str" : "plain", f.type || "text");
 }
 
@@ -80,7 +82,7 @@ const opensFirst = (k, ids) => ids.map(id => [id, k.rec(id)]).sort((a, b) => (b[
 export function complete(text, at, k) {
   const before = text.slice(0, at), line = before.slice(before.lastIndexOf("\n") + 1), word = (/[@\w.-]*$/.exec(before) || [""])[0], from = at - word.length;
   const after = (/^[\w.-]*/.exec(text.slice(at)) || [""])[0], to = at + after.length, lc = word.toLowerCase();
-  const res = items => items.length ? { from, to, items: items.slice(0, 8) } : null;
+  const res = items => items.length ? { from, to, items: items.slice(0, 12) } : null;
   // a date phrase just typed: the date it means (inside quotes, in the command line)
   const ph = new RegExp(`(?:^|[\\s"])((?:next |this )?${DAY_RE}|today|tomorrow|(?:in )?\\d+ (?:days?|weeks?|months?))$`, "i").exec(before);
   const quoted = (before.match(/"/g) || []).length % 2 === 1;
@@ -94,12 +96,13 @@ export function complete(text, at, k) {
   }
   // the command line: the words that can follow the one before, ids by prefix, people
   if (quoted || /^\d/.test(word)) return null;
-  const br = /^\s*([\w-]+)\s+(?:[\w-]+\s+)?(?:set|add|where)\s+\[([^\]]*)$/.exec(before);
+  const br = /^\s*'?([\w.-]+)\s+(?:[\w-]+\s+)?(?:set|add|where)\s+\[([^\]]*)$/.exec(before);
   if (br && /(?:^|,)\s*[\w-]*$/.test(br[2]) && k.fields) return res(k.fields(br[1]).filter(f => f.k.startsWith(lc)).map(f => ({ label: f.k, insert: f.k + " : ", detail: `${f.label} · ${f.type || "text"}${f.now != null ? ` · now ${f.now}` : ""}` })));
-  if (!word) return null;
-  const prev = (/([\w.-]+)\s+$/.exec(before.slice(0, from)) || [])[1] || null;
-  const words = k.words(prev).filter(([w]) => w.startsWith(lc) && w !== lc).map(([w, d]) => ({ label: w, insert: w, detail: d }));
-  const ids = prev && k.words(prev).length ? [] : opensFirst(k, k.ids().filter(id => id.startsWith(lc) && id !== lc)).map(([id, r]) => ({ label: id, insert: id, detail: `${r.title} · ${r.status}` }));
+  // (after a space, what can follow the word before: a record's verbs and fields, a date's words)
+  const two = /(?:([@'$+\w.-]+)\s+)?([@'$+\w.-]+)\s+$/.exec(before.slice(0, from)) || [], prev = two[2] || null;
+  if (!word && (!prev || /!$/.test(prev))) return null;
+  const words = k.words(prev, two[1]).filter(([w]) => w.startsWith(lc) && w !== lc).map(([w, d]) => ({ label: w, insert: w, detail: d }));
+  const ids = !word || (prev && k.words(prev).length) ? [] : opensFirst(k, k.ids().filter(id => id.startsWith(lc) && id !== lc)).map(([id, r]) => ({ label: id, insert: id, detail: `${r.title} · ${r.status}` }));
   return res(word.includes("-") ? [...ids, ...words] : [...words, ...ids]);
 }
 

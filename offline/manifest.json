@@ -1,5 +1,5 @@
 {
- "bytes": 4576444,
+ "bytes": 4609840,
  "files": [
   "about.html",
   "all-10.html",
@@ -225,6 +225,7 @@
   "pulse/icons/icon.svg",
   "pulse/index.html",
   "pulse/manifest.webmanifest",
+  "pulse/share.js",
   "pulse/time.js",
   "sprout3/sprout3.js",
   "sprout3/words.js",
@@ -266,6 +267,7 @@
   "workspace/atlas.js",
   "workspace/budget.js",
   "workspace/calendar.js",
+  "workspace/cells.js",
   "workspace/changes.js",
   "workspace/chart3d.js",
   "workspace/chase.js",
@@ -276,8 +278,10 @@
   "workspace/control.js",
   "workspace/core.js",
   "workspace/data.js",
+  "workspace/fieldreports.js",
   "workspace/fmc-view.js",
   "workspace/forecast.js",
+  "workspace/icons.js",
   "workspace/importers.js",
   "workspace/index.html",
   "workspace/lab-art.js",

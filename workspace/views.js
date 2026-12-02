@@ -9,6 +9,7 @@ const c3 = { set: "people", code: "" };   // the experimental 3D chart: which nu
 import { prefs, savePrefs } from "./core.js";
 import { db, esc, money, short$, dshort, dlong, fmonth, chip, pill, header, tiles, inProject, ctx, rec, titleOf, appById, late, day, today, statusOf, showInModel, backlinks, linksOf, appOf, index, isPortfolio, portfolioOf, projectsIn, setScope } from "./core.js";
 import { MON, ftime } from "../engine/time.js";
+import { icon } from "./icons.js";
 
 const P = () => db.projects.find(p => p.id === ctx.project);   // the project in view, if one is
 const health = h => `<span class="pill ${h === "good" ? "open" : h === "bad" ? "bad" : "warn"}">${h === "good" ? "no known issues" : h === "bad" ? "at risk" : "watch"}</span>`;   // a project's health is a summary: never green
@@ -23,7 +24,7 @@ const list = (rows, empty) => rows.length ? `<ul class="att">${rows.join("")}</u
 
 // ---------------------------------------------------------------- home: the few things that need someone today
 // the ways in, first: the plan, the board, the dates
-const viewStrip = () => `<nav class="viewstrip" aria-label="Views">${[["schedule", "▬", "Schedule", "the Gantt, three weeks ahead"], ["board", "▥", "Action board", "cards by status"], ["calendar", "☷", "Calendar", "everything dated"], ["reports", "⎙", "Reports", "written from the records"]].map(([h, i, l, n]) => `<a href="#/${h}"><i aria-hidden="true">${i}</i><b>${l}</b><small>${n}</small></a>`).join("")}</nav>`;
+const viewStrip = () => `<nav class="viewstrip" aria-label="Views">${[["schedule", "the Gantt, three weeks ahead"], ["board", "cards by status"], ["calendar", "everything dated"], ["reports", "written from the records"]].map(([h, n]) => `<a href="#/${h}"><i>${icon(appById[h].icon)}</i><b>${esc(appById[h].name)}</b><small>${n}</small></a>`).join("")}</nav>`;
 // what needs attention is what the procedures say (their checks kept current, sop-engine.js): each row says which
 // procedure flagged it. Dates and dollars in a check's words are shown the CORE way.
 const say = s => String(s).replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, m => dshort(m)).replace(/\$(\d{4,})\b/g, (m, n) => short$(+n));
@@ -36,7 +37,7 @@ function sharedPanel(pf) {
   return `<section class="panel"><h2>Shared by ${esc(pf.title)}</h2><p class="small">${esc(pf.shared)}</p><div class="sharedlist">${rows.map(([app, label, rs]) => `<a ${go(app)}><b>${rs.length}</b><span>${esc(label)}</span><small>${rs.slice(0, 3).map(r => esc(r.id)).join(", ")}${rs.length > 3 ? "…" : ""}</small></a>`).join("")}</div></section>`;
 }
 const projectsPanel = (ps, title = "Projects") => `<section class="panel"><h2>${esc(title)}</h2>${ps.map(q => `<div class="lrow"><a href="#/home" data-scope="${esc(q.id)}"><b>${esc(q.id)}</b> ${esc(q.title)}</a> ${health(q.health)} <small class="mut">${esc(q.phase)}</small></div>`).join("")}<a class="more" ${go("portfolio")}>The portfolio schedule →</a></section>`;
-// nothing flagged: say so the GIGA way (no known issues, never "all clear"), and how many checks looked
+// nothing flagged: say so the whitepaper's way (no known issues, never "all clear"), and how many checks looked
 const noIssues = () => { const n = db.sops.reduce((t, s) => t + Object.values(s.auto || {}).filter(x => x.always && Array.isArray(x.attention)).length, 0); return n ? `No known issues: ${n} procedure check${n === 1 ? "" : "s"}, kept current, flag nothing here.` : "No procedure checks have answered yet."; };
 // since you last looked: records changed, proposals applied or waiting, and forecast moves since the last visit (this
 // browser); one line that opens to the list, and nothing on a first visit or when nothing changed

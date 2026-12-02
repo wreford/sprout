@@ -6,9 +6,11 @@ import * as S from "../engine/store.js";
 import * as T from "../engine/time.js";
 import { APPS, appById, GROUPS, late, day, today, termOf } from "./apps.js";
 import { calendarInto, DATES } from "./calendar.js";
+import { icon, appIcon } from "./icons.js";
 import { emit } from "../engine/loop.js";
 import { attach, dateOf } from "./complete.js";
 import { me, record as traceRecord } from "../engine/trust.js";
+import "../pulse/share.js";   // PULSE's report types and share format (PulseShare): a field report's own labels
 import { ganttView, wireGantt, gstate, activitiesFor, waitingOn, whatItIs, slip, status as actStatus, holdsKnown } from "./schedule.js";
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -26,7 +28,7 @@ export const DISCLAIMER = "Demonstration only. Not production software: built to
 // records the trackers own, plus the ones the special views own (projects, milestones, WBS, activities, the model)
 // (the WBS comes first, so the project itself, not the WBS element of the same code, answers to "riverside-tower")
 const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model" };
-const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(D[k])]));
+const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(k === "field-reports" ? D.fieldReports : D[k])]));
 // kept in the engine's store (SQLite; engine/store.js): loaded once here, before any app reads a record. Without
 // WebAssembly (Lockdown Mode turns it off) there's no SQLite, so CORE says so instead of opening.
 if (typeof WebAssembly !== "object") { document.body.innerHTML = `<main id="main"><p class="demo" role="alert">CORE needs WebAssembly, which this browser has turned off (Lockdown Mode does this). Turn it off for this site, or use another device.</p></main>`; await new Promise(() => {}); }
@@ -35,7 +37,7 @@ const stored = await S.load(), saved = stored && stored.meta ? stored : null, ke
 if (saved) { delete saved.meta; for (const k of keptKinds || []) if (!saved[k]) saved[k] = []; }   // a list emptied stays empty
 // saved data is taken only where it has the right shape: a list that isn't one is left at the demo's own
 export const db = saved ? Object.assign(fresh(), Object.fromEntries(Object.entries(saved).filter(([k, v]) => !(k in SOURCES) || Array.isArray(v)))) : fresh();
-if (!saved) db["field-reports"] = [...structuredClone(D.fieldReports), ...((stored && stored["field-reports"]) || [])];   // PULSE's (CORE doesn't show them yet): the demo's go in with the rest
+if (!saved && stored && stored["field-reports"]) db["field-reports"].push(...stored["field-reports"].filter(r => !db["field-reports"].some(d => d.id === r.id)));   // PULSE's, written before CORE kept anything: in with the demo's
 // persist: what changed since the last time (a record, or its place in its list), record by record, at the end of the current task (so a burst is one write)
 const kept = new Map(), keyOf = (k, id) => k + "\u0000" + id;
 if (saved) for (const [k, v] of Object.entries(db)) if (Array.isArray(v)) v.forEach((r, i) => kept.set(keyOf(k, r.id), i + " " + JSON.stringify(r)));
@@ -61,11 +63,15 @@ const REF_FIELDS = ["parent", "wbs", "activity", "vendor", "org", "contact", "fr
 // record ids in free text (a meeting's notes): the words shaped like ids that name a record
 const ID_RE = /\b[a-z]+(?:-[a-z0-9.]+)*-\d[\w.]*\b/g;
 export const idsIn = text => [...new Set((String(text || "").match(ID_RE) || []).map(id => id.replace(/\.+$/, "")))].filter(id => index.has(id));
+// an activity by its id or name (a progress record from PULSE names one as it was typed)
+export const activityNamed = name => { const want = String(name || "").trim().toLowerCase(); return db.activities.find(a => a.id === want) || db.activities.find(a => a.name.toLowerCase() === want) || db.activities.find(a => want.length > 3 && a.name.toLowerCase().includes(want)); };
 export function linksOf(r) {
   const out = new Set([...D.L(r.links), ...D.L(r.after), ...D.L(r.with)]);   // (an activity's predecessors are links too)
   for (const f of REF_FIELDS) if (r[f] && index.has(r[f])) out.add(r[f]);
   for (const it of r.items || []) for (const id of D.L(it[2])) out.add(id);
-  if (typeof r.notes === "string") for (const id of idsIn(r.notes)) out.add(id);   // ids written in a meeting's notes link themselves
+  // ids written in a meeting's notes, or anywhere in a field report's text, link themselves; a progress report, its activity
+  for (const t of [r.notes, r.text, ...(r.fields && typeof r.fields === "object" ? Object.values(r.fields) : [])]) if (typeof t === "string") for (const id of idsIn(t)) out.add(id);
+  if (r.type === "progress" && r.fields) { const a = activityNamed(r.fields.activity); if (a) out.add(a.id); }
   return [...out].filter(id => id !== r.id && index.has(id));
 }
 reindex();
@@ -119,6 +125,9 @@ export function show(f, r, wide) {
   if (f.type === "project") return isPortfolio(v) ? `<span class="proj shared" title="Shared across ${esc(titleOf(rec(v).r))}">${esc(v)} · shared</span>` : index.has(v) ? `<span class="proj">${esc(v)}</span>` : esc(v);
   if (f.type === "long") return wide ? `<span class="longtext">${esc(v)}</span>` : esc(String(v).slice(0, 90));
   if (f.type === "num") return Number(v).toLocaleString("en-CA");
+  if (f.type === "stamp") return esc(ftime(new Date(v)));
+  // a position as it came (a GPS fix, a photo's own), with how sure it is; the link is worked out from it (geo:, RFC 5870)
+  if (f.type === "place") return v.latitude == null ? esc(v.name || "") : `${v.name ? esc(v.name) + ", its own position " : ""}<a href="geo:${+v.latitude},${+v.longitude}${v.accuracy != null ? `;u=${+v.accuracy}` : ""}" title="Open this position in this device's maps">${(+v.latitude).toFixed(6)}, ${(+v.longitude).toFixed(6)}</a> ±${v.accuracy != null ? +(+v.accuracy).toFixed(1) + " m" : "? m"}`;
   return esc(v);
 }
 
@@ -130,7 +139,7 @@ export const columnsOf = app => { const tk = (app.fields.find(f => TITLES.includ
   return [tk, ...chosen.filter(k => k !== tk)].filter(Boolean); };
 
 // the ways to see a list, shown as tabs at the top of it
-const VIEW_ICON = { gantt: "▬", list: "☰", board: "▥", calendar: "☷" }, VIEW_NOTE = { gantt: "the plan in time", list: "every record", board: "cards by status", calendar: "by date" };
+const VIEW_ICON = { gantt: "schedule", list: "list", board: "board", calendar: "calendar" },VIEW_NOTE = { gantt: "the plan in time", list: "every record", board: "cards by status", calendar: "by date" };
 export function setView(appId, v) { (filters[appId] = filters[appId] || {}).view = v; }
 // ---------------------------------------------------------------- the register screen
 const filters = {};   // per app: { q, status, owner, kpi }
@@ -138,10 +147,10 @@ const filters = {};   // per app: { q, status, owner, kpi }
 const CODE_OF = { home: "views.js", metrics: "views.js", portfolio: "views.js", wbs: "views.js", model: "views.js", charts3d: "chart3d.js", calendar: "calendar.js", reports: "reports.js", budget: "budget.js", library: "library.js", lab: "lab.js", sops: "sops.js", atlas: "atlas.js", time: "time.js", control: "control.js", import: "importers.js", sql: "sqlapp.js", claude: "claude.js", oauth: "oauth.js", quantities: "civil.js", water: "civil.js", tools: "tools.js", forecast: "fmc-view.js", chase: "chase.js", proposals: "changes.js" };
 export function header(app, extra = "") {
   const code = app.id ? `<a class="pagecode x-only" href="../source/#workspace/${CODE_OF[app.id] || "core.js"}" target="source" title="How this page is written">Code</a>` : "";
-  return `<header class="apphead"><div><h1>${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a>${code}</p></div>${extra}</header>
+  return `<header class="apphead"><div><h1>${app.icon ? appIcon(app) : ""}${esc(app.name)}${app.group === "Experimental" ? ` <span class="pill warn" title="The whole site is an experiment; this more so">Experimental</span>` : ""}</h1><p class="blurb">${esc(app.blurb || "")} <a class="helplink" href="/help/#core-${esc(app.id)}" target="taskiap-help">Help</a>${code}</p></div>${extra}</header>
     <p class="demo" role="note"><b>Demonstration only.</b><span class="long"> Not production software: built to show how project information connects. All data is fictional.</span><span class="short"> Not production software; fictional data.</span></p>`;
 }
-// headline tiles are summaries: never green (GIGA ch. 6), whatever tone their caller asks for; red and amber stay
+// headline tiles are summaries: never green (the whitepaper, ch. 6), whatever tone their caller asks for; red and amber stay
 export function tiles(list) {
   return `<div class="tiles">${list.map(([label, value, note, , t], i) => `<button class="tile ${String(t || "").replace(/\bgood\b/, "").trim()}" data-kpi="${i}"><small>${esc(label)}</small><b>${esc(value)}</b>${note ? `<span>${esc(note)}</span>` : ""}</button>`).join("")}</div>`;
 }
@@ -159,8 +168,8 @@ export function register(app, host, openId) {
   const cols = ck.map(k => app.fields.find(f => f.k === k)).filter(Boolean), tk = cols[0] && cols[0].k;
   const picker = `<details class="colpick"${F.picking ? " open" : ""}><summary class="btn">Columns</summary><div class="pop">${app.fields.filter(f => f.type !== "links" && f.k !== tk).map(f => `<label><input type="checkbox" data-col="${esc(f.k)}"${cols.some(c => c.k === f.k) ? " checked" : ""}> ${esc(f.label)}</label>`).join("")}<button class="linkish" data-act="cols-reset">As it was</button></div></details>`;
   const views = [...(app.data === "activities" ? [["gantt", "Gantt"]] : []), ["list", "List"], ...(canBoard(app) ? [["board", "Board"]] : []), ...(DATES[app.data] ? [["calendar", "Calendar"]] : [])], want = F.view || (prefs.views || {})[app.id], view = views.some(v => v[0] === want) ? want : views[0][0];
-  host.innerHTML = header(app, `<div class="headbtns">${app.data === "activities" ? `<button class="btn" data-planit="">Plan it with the crews</button>` : ""}<button class="btn" data-act="csv">Export CSV</button><button class="btn main" data-act="new">New</button></div>`) +
-    (views.length > 1 ? `<nav class="viewtabs" aria-label="Ways to see ${esc(app.name.toLowerCase())}">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}"><i aria-hidden="true">${VIEW_ICON[v]}</i>${l}<small>${VIEW_NOTE[v]}</small></button>`).join("")}</nav>` : "") +
+  host.innerHTML = header(app, `<div class="headbtns">${app.data === "activities" ? `<button class="btn" data-planit="">Plan it with the crews</button>` : ""}<button class="btn" data-act="csv">Export CSV</button>${app.paste ? `<button class="btn main" data-act="paste">Paste from a text</button>` : `<button class="btn main" data-act="new">New</button>`}</div>`) +
+    (views.length > 1 ? `<nav class="viewtabs" aria-label="Ways to see ${esc(app.name.toLowerCase())}">${views.map(([v, l]) => `<button data-view="${v}" class="${view === v ? "on" : ""}" aria-pressed="${view === v}"><i>${icon(VIEW_ICON[v])}</i>${l}<small>${VIEW_NOTE[v]}</small></button>`).join("")}</nav>` : "") +
     (kpis.length ? tiles(kpis.map((k, i) => [...k.slice(0, 3), null, (F.kpi === i ? "on " : "") + (k[4] || "")])) : "") +
     (app.heat ? heatmap(all) : "") +
     `<div class="toolbar"><input type="search" placeholder="Search ${esc(app.name.toLowerCase())}" value="${esc(F.q || "")}" data-f="q" aria-label="Search">
@@ -176,7 +185,7 @@ export function register(app, host, openId) {
     const k = e.target.closest("[data-kpi]"); if (k) { F.kpi = F.kpi === +k.dataset.kpi ? null : +k.dataset.kpi; register(app, host); return; }
     const v = e.target.closest("[data-view]"); if (v) { F.view = v.dataset.view; prefs.views = { ...(prefs.views || {}), [app.id]: F.view }; savePrefs(); register(app, host); return; }
     if (e.target.closest(".lane .addcard, .lane [data-addcard], .cal")) return;
-    const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "csv") csv(app, rows, cols); else if (a.dataset.act === "new") edit(app); else if (a.dataset.act === "clear") { filters[app.id] = { view: F.view }; register(app, host); } else if (a.dataset.act === "cols-reset") { if (prefs.cols) delete prefs.cols[app.id]; savePrefs(); register(app, host); } return; }
+    const a = e.target.closest("[data-act]"); if (a) { if (a.dataset.act === "csv") csv(app, rows, cols); else if (a.dataset.act === "new") edit(app); else if (a.dataset.act === "paste") import("./fieldreports.js").then(m => m.pasteDialog()); else if (a.dataset.act === "clear") { filters[app.id] = { view: F.view }; register(app, host); } else if (a.dataset.act === "cols-reset") { if (prefs.cols) delete prefs.cols[app.id]; savePrefs(); register(app, host); } return; }
     const gz = e.target.closest("[data-gz]"); if (gz) { gstate.zoom = gz.dataset.gz === "auto" ? null : gz.dataset.gz; register(app, host); return; }
     if (e.target.closest("[data-gg]")) { gstate.group = e.target.closest("[data-gg]").checked; register(app, host); return; }
     if (e.target.closest(".gantt2")) return;
@@ -246,7 +255,7 @@ function csv(app, rows, cols) {
 const TITLE_KEYS = ["title", "name", "summary"];
 const titleKey = r => TITLE_KEYS.find(k => k in r) || "title";
 const stamp = () => ftime();
-const fieldsFor = x => FIELDS_OF[x.data] || (appById[x.app] || {}).fields || [];
+export const fieldsFor = x => FIELDS_OF[x.data] || (appById[x.app] || {}).fields || [];
 const isEmpty = v => v == null || v === "";
 // why a record exists, when a procedure made it: the chain from what started it, through each procedure step, to it
 // more about a record, from other parts of CORE (FMC's forecast for it, say): each a function (id, record) → html
@@ -256,8 +265,8 @@ export function drawer(id, focus) {
   if (!index.has(id)) { const c = db.components.find(k => k.name === id || k.part === id); if (c) id = c.id; }
   const x = index.get(id); if (!x) { toast(`${id} isn't in this demo`); return; }
   const app = appById[x.app] || {}, r = x.r, tk = titleKey(r);
-  const all = fieldsFor(x).filter(f => f.type !== "links" && !TITLE_KEYS.includes(f.k)), worked = f => f.type === "status" && app.status;
-  const shown = all.filter(f => !isEmpty(r[f.k]) || worked(f)), empty = all.filter(f => !shown.includes(f));
+  const all = fieldsFor(x).filter(f => f.type !== "links" && !TITLE_KEYS.includes(f.k)), worked = f => f.type === "status" && app.status, fixed = f => f.ro || worked(f);
+  const shown = all.filter(f => !isEmpty(r[f.k]) || worked(f)), empty = all.filter(f => !shown.includes(f) && !f.ro);
   const own = D.L(r.links), out = linksOf(r), back = [...(backlinks.get(id) || [])].filter(b => !out.includes(b));
   const group = (ids, removable) => { const by = {}; for (const i of ids) { const a = appOf(i); (by[a ? a.name : "Other"] = by[a ? a.name : "Other"] || []).push(i); } return Object.entries(by).map(([n, is]) => `<div class="lgroup"><h4>${esc(n)}</h4>${is.map(i => `<div class="lrow">${chip(i)} ${pill(appOf(i), rec(i).r)}${removable && own.includes(i) ? `<button class="unlink" data-unlink="${esc(i)}" aria-label="Take off the link to ${esc(i)}" title="Take off this link">×</button>` : ""}</div>`).join("")}</div>`).join(""); };
   let d = $("#drawer"); if (!d) { d = document.createElement("aside"); d.id = "drawer"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "false"); document.body.appendChild(d); }
@@ -265,7 +274,7 @@ export function drawer(id, focus) {
     <p class="demo small">Demonstration only. Fictional data; changes stay in this browser.</p>
     ${extraFor(x, r)}
     ${inSchedule(x, r)}
-    <dl class="fields">${shown.map(f => worked(f) ? `<dt>${esc(f.label)}</dt><dd title="Worked out from the other fields">${show(f, r, true)}</dd>` : `<dt>${esc(f.label)}</dt><dd class="ed" data-edit="${esc(f.k)}" tabindex="0" title="Click to change">${show(f, r, true)}</dd>`).join("")}</dl>
+    <dl class="fields">${shown.map(f => fixed(f) ? `<dt>${esc(f.label)}</dt><dd title="${f.ro ? "As it came from the field: kept, never changed" : "Worked out from the other fields"}">${show(f, r, true)}</dd>` : `<dt>${esc(f.label)}</dt><dd class="ed" data-edit="${esc(f.k)}" tabindex="0" title="Click to change">${show(f, r, true)}</dd>`).join("")}</dl>
     ${empty.length ? `<details class="addf"><summary>Add a field <small>(${empty.length})</small></summary>${empty.map(f => `<button class="btn small" data-addf="${esc(f.k)}">${esc(f.label)}</button>`).join("")}</details>` : ""}
     <section><h3>Links to</h3>${out.length ? group(out, true) : `<p class="mut small">Nothing yet.</p>`}
       <form class="addlink"><input name="to" list="allids" placeholder="Link to… type an id or a word" aria-label="Link to another record" autocomplete="off"><button class="btn small">Link</button></form></section>
@@ -286,23 +295,25 @@ export function drawer(id, focus) {
     if (!index.has(to)) { toast(`No record with the id “${v}”`); return; } if (to === id || own.includes(to)) { toast(`Already linked to ${to}`); return; } setField(x, "links", [...own, to].join(", "), `Linked to ${to}`); };
   // the meeting's notes: saved as they're typed (quietly), told to CORE once when the writing stops (leaving the box)
   const mn = d.querySelector("[data-mnotes]");
-  if (mn) { let t = null, was = r.notes || "";
-    const keep = () => { r.notes = mn.value; persist(); const s = d.querySelector("[data-msaved]"); if (s) s.textContent = `Saved ${ftime(new Date()).slice(-5)}.`; };
+  if (mn) { const fk = FREE[x.data]; let t = null, was = freeText(x.data, r);
+    const keep = () => { r[fk] = mn.value; persist(); const s = d.querySelector("[data-msaved]"); if (s) s.textContent = `Saved ${ftime(new Date()).slice(-5)}.`; };
     mn.oninput = () => { clearTimeout(t); t = setTimeout(keep, 500); };
-    mn.onblur = () => { clearTimeout(t); keep(); if ((r.notes || "") === was) return; const before = was; was = r.notes; r.log = [...(r.log || []), { at: stamp(), what: "Minutes written" }]; persist(); reindex();
-      emit({ type: "changed", app: x.app, id: r.id, fields: ["notes"], by: me(), what: `${r.id}: minutes written`, undo: { kind: "fields", id: r.id, was: { notes: before }, set: { notes: r.notes } } }); refresh(r.id); }; }
+    mn.onblur = () => { clearTimeout(t); keep(); if (mn.value === was) return; const before = was, said = x.data === "meetings" ? "minutes" : "report text"; was = mn.value; r.log = [...(r.log || []), { at: stamp(), what: `${said[0].toUpperCase() + said.slice(1)} written` }]; persist(); reindex();
+      emit({ type: "changed", app: x.app, id: r.id, fields: [fk], by: me(), what: `${r.id}: ${said} written`, undo: { kind: "fields", id: r.id, was: { [fk]: before }, set: { [fk]: r[fk] } } }); refresh(r.id); }; }
   if (mn) attach(mn, known());
-  // a line made a record: its title, owner, date and links from the line, the rest from the meeting (LINES)
-  d.querySelectorAll("[data-mmake]").forEach(b => b.onclick = () => { const line = noteLines(r).find(l => l.i === +b.dataset.mmake); if (!line) return;
+  // a line made a record: its title, owner, date and links from the line, the rest from the meeting (LINES), or from
+  // the field report as if it were one (its day, and whoever reported it in the chair)
+  d.querySelectorAll("[data-mmake]").forEach(b => b.onclick = () => { const line = noteLines(freeText(x.data, r)).find(l => l.i === +b.dataset.mmake); if (!line) return;
+    const m = x.data === "meetings" ? r : { ...r, on: String(r.at || "").slice(0, 10), chair: r.by, title: `field report ${r.id}` }, from = x.data === "meetings" ? "the minutes of" : "field report";
     const L = LINES[line.kind], app = appById[L.app], list = db[app.data], at = dateOf(line.text, D.TODAY), mention = /@([A-Za-z][\w-]*)/.exec(line.text);
-    const who = people().find(p => line.text.includes(p)) || (mention && personOf(mention[1])) || (L.chair ? r.chair : "");
+    const who = people().find(p => line.text.includes(p)) || (mention && personOf(mention[1])) || (L.chair ? m.chair : "");
     const title = line.text.replace(at ? new RegExp(`\\s+(?:by\\s+)?${at.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}.*$`, "i") : /$^/, "").replace(/@([A-Za-z][\w-]*)/g, (s, w) => personOf(w) || s);
-    const rec2 = { id: nextId(app), project: r.project, title: title.slice(0, 200), links: [r.id, ...idsIn(line.text)].join(", "), [L.who]: who, ...(L.date ? { [L.date]: at ? at.iso : "" } : {}), ...L.more(r, line.text), log: [{ at: stamp(), what: `From the minutes of ${r.id}` }] };
+    const rec2 = { id: nextId(app), project: r.project, title: title.slice(0, 200), links: [r.id, ...idsIn(line.text)].join(", "), [L.who]: who, ...(L.date ? { [L.date]: at ? at.iso : "" } : {}), ...L.more(m, line.text), log: [{ at: stamp(), what: `From ${from} ${r.id}` }] };
     for (const k of Object.keys(rec2)) if (rec2[k] === "") delete rec2[k];
     list.unshift(rec2); r.made = [...(r.made || []), line.kind + ":" + line.text]; r.items = [...(r.items || []), [line.kind, line.text, rec2.id]];
     r.log = [...(r.log || []), { at: stamp(), what: `${line.kind} made a record: ${rec2.id}` }]; persist(); reindex();
-    emit({ type: "added", app: app.id, id: rec2.id, by: me(), what: `${rec2.id} from the minutes of ${r.id}`, undo: { kind: "add", data: app.data, id: rec2.id } });
-    toast(`${rec2.id} added from the minutes`); refresh(r.id); });
+    emit({ type: "added", app: app.id, id: rec2.id, by: me(), what: `${rec2.id} from ${from} ${r.id}`, undo: { kind: "add", data: app.data, id: rec2.id } });
+    toast(`${rec2.id} added from ${from.replace(/ of$/, "")}`); refresh(r.id); });
   const add = d.querySelector("form.additem"); if (add) add.onsubmit = e => { e.preventDefault(); const f = e.target, text = f.text.value.trim(); if (!text) return; setField(x, "items", [...(r.items || []), [f.kind.value, text, f.links.value.trim()]], `Minutes: ${f.kind.value.toLowerCase()} added`); };
   const at = focus && d.querySelector(`[data-edit="${focus}"]`); (at || d.querySelector(".x")).focus({ preventScroll: true });
 }
@@ -357,8 +368,7 @@ export function takeProgress() {
   const keep = []; let n = 0;
   for (const e of q) {
     if (!e || !e.activity || !Number.isFinite(+e.percent)) continue;
-    const want = String(e.activity).trim().toLowerCase(), pct = Math.max(0, Math.min(100, Math.round(+e.percent)));
-    const r = db.activities.find(a => a.id === want) || db.activities.find(a => a.name.toLowerCase() === want) || db.activities.find(a => want.length > 3 && a.name.toLowerCase().includes(want));
+    const pct = Math.max(0, Math.min(100, Math.round(+e.percent))), r = activityNamed(e.activity);
     if (!r) { keep.push(e); continue; }
     const was = +r.pct || 0, who = String(e.by || "someone on site").slice(0, 60), when = new Date(Date.parse(e.at) || Date.now());
     r.pct = pct; r.log = [...(r.log || []), { at: ftime(when), what: `Progress record from PULSE: ${was}% → ${pct}%, ${who}${e.location ? `, ${e.location}` : ""}` }]; n++;
@@ -444,6 +454,7 @@ const FIELDS_OF = {
 // what a record shows above its fields: a meeting its minutes, a component its 6D card, a WBS element its children
 function extraFor(x, r) {
   if (x.data === "meetings") return minutesOf(r);
+  if (x.data === "field-reports") return reportOf(r);
   return extraMore(x, r);
 }
 // a meeting's minutes, written freely: the notes as they're typed (saved as you go), ids linking themselves, and each
@@ -461,18 +472,25 @@ export const LINES = {
   Issue: { app: "issues", a: "an issue", who: "owner", more: m => ({ status: "Open", raised: m.on }) },
 };
 const LINE_RE = /^\s*(action|decision|risk|rfi|issue)\s*:\s*(.+)$/i, kindOf = w => Object.keys(LINES).find(k => k.toLowerCase() === w.toLowerCase());
-export const noteLines = r => String(r.notes || "").split("\n").map((l, i) => { const m = LINE_RE.exec(l); return m ? { i, kind: kindOf(m[1]), text: m[2].trim() } : null; }).filter(Boolean);
+export const noteLines = text => String(text || "").split("\n").map((l, i) => { const m = LINE_RE.exec(l); return m ? { i, kind: kindOf(m[1]), text: m[2].trim() } : null; }).filter(Boolean);
 // the people CORE knows, each with a word to call them by: the first name when only one person has it, or the whole name
 export const personWord = p => { const f = p.split(/\s+/)[0].toLowerCase(); return people().filter(q => q.split(/\s+/)[0].toLowerCase() === f).length === 1 ? f : p.toLowerCase().replace(/[^a-z0-9]+/g, "-"); };
 export const personOf = w => { w = String(w || "").toLowerCase(); return people().filter(p => /^[A-Z][a-z]+ [A-Z]/.test(p)).find(p => personWord(p) === w || p.toLowerCase().replace(/[^a-z0-9]+/g, "-") === w) || null; };
 // what the minutes and the command line know, for completing and colouring them (complete.js)
 export const known = (mode = "notes") => ({ mode, today: D.TODAY, ids: () => [...index.keys()], people: () => people().filter(p => /^[A-Z][a-z]+ [A-Z]/.test(p)), person: personOf, wordOf: personWord, term: termOf, open: id => drawer(id),
   rec: id => { const x = index.get(id); if (!x) return null; const s = statusOf(appById[x.app], x.r); return { title: titleOf(x.r), status: s, open: !!s && !DONE.test(s) }; } });
-const notesHtml = r => { const made = new Set(r.made || []), lines = noteLines(r);
-  return `<div class="mnotes"><label class="sr" for="mnotes-${esc(r.id)}">Notes</label><textarea id="mnotes-${esc(r.id)}" data-mnotes spellcheck="true" rows="${Math.min(18, Math.max(6, String(r.notes || "").split("\n").length + 2))}" placeholder="Write the minutes as they happen. Ids like rfi-002 link themselves. Start a line with Action:, Decision:, Risk:, RFI: or Issue: to make it a record (Action: Sam Okoro to issue the lift plan by fri). Tab takes a suggestion.">${esc(r.notes || "")}</textarea>
+// the text a person writes freely on a record: a meeting's minutes, or a field report's text (until someone writes on
+// it, what the report said: its main field and its notes, which stay as they came)
+const FREE = { meetings: "notes", "field-reports": "text" };
+export const freeText = (data, r) => data === "field-reports" && r.text == null ? [r.title, r.notes].filter(Boolean).join("\n") : r[FREE[data]] || "";
+const notesHtml = (r, data = "meetings") => { const made = new Set(r.made || []), text = freeText(data, r), lines = noteLines(text);
+  return `<div class="mnotes"><label class="sr" for="mnotes-${esc(r.id)}">${data === "meetings" ? "Notes" : "The report's text"}</label><textarea id="mnotes-${esc(r.id)}" data-mnotes spellcheck="true" rows="${Math.min(18, Math.max(data === "meetings" ? 6 : 3, text.split("\n").length + 2))}" placeholder="${data === "meetings" ? "Write the minutes as they happen" : "Write on the report"}. Ids like rfi-002 link themselves. Start a line with Action:, Decision:, Risk:, RFI: or Issue: to make it a record (Action: Sam Okoro to issue the lift plan by fri). Tab takes a suggestion.">${esc(text)}</textarea>
     <p class="small mut" data-msaved>Saved as you type, in this browser.</p>
     ${lines.length ? `<ul class="mlines">${lines.map(x => `<li><span class="kind ${x.kind.toLowerCase()}">${x.kind}</span> ${esc(x.text)} ${made.has(x.kind + ":" + x.text) ? `<span class="pill open">a record</span>` : `<button class="btn small" data-mmake="${x.i}">Make it ${LINES[x.kind].a}</button>`}</li>`).join("")}</ul>` : ""}
-    ${idsIn(r.notes).length ? `<p class="small">Linked from the notes: ${idsIn(r.notes).map(id => chip(id, { title: false })).join(" ")}</p>` : ""}</div>`; };
+    ${idsIn(text).length ? `<p class="small">Linked from the ${data === "meetings" ? "notes" : "text"}: ${idsIn(text).map(id => chip(id, { title: false })).join(" ")}</p>` : ""}</div>`; };
+// a field report: its text, written on freely like minutes, and what it said as it came from PULSE (never changed here)
+const reportOf = r => { const t = globalThis.PulseShare && PulseShare.TYPE[r.type], label = k => ((t && t.fields.find(f => f.id === k)) || { label: k }).label, said = Object.entries(r.fields || {}).filter(([, v]) => !isEmpty(v));
+  return `<section class="minutes"><h3>The report's text</h3>${notesHtml(r, "field-reports")}</section>${said.length ? `<section><h3>As reported${t ? ` <small class="mut">${esc(t.label)}</small>` : ""}</h3><dl class="fields">${said.map(([k, v]) => `<dt>${esc(label(k))}</dt><dd title="As it came from the field: kept, never changed">${esc(v)}</dd>`).join("")}</dl></section>` : ""}`; };
 const minutesOf = r => `<section class="minutes"><h3>Minutes</h3><p class="small mut">${esc(r.attendees || "")}</p>${notesHtml(r)}${(r.items || []).length ? `<h4 class="mrec">Kept as records</h4>` : ""}<ol>${(r.items || []).map(([kind, text, links], i) => `<li><span class="kind ${kind.toLowerCase()}">${esc(kind)}</span> <span class="ed" data-item="${i}" tabindex="0" title="Click to change">${esc(text)}</span> ${D.L(links).map(id => chip(id, { title: false })).join(" ")}<button class="unlink" data-delitem="${i}" aria-label="Take this line off the minutes" title="Take this line off">×</button></li>`).join("")}</ol>
   <details class="x-only"><summary class="small">Add a line by hand</summary><form class="additem"><select name="kind" aria-label="Kind"><option>Info</option><option>Decision</option><option>Action</option></select><input name="text" placeholder="Add a line to the minutes" aria-label="Line"><input name="links" placeholder="ids it's about" aria-label="Links" list="allids" class="short"><button class="btn small">Add</button></form></details></section>`;
 function extraMore(x, r) {

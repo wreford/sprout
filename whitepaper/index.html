@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   ============================================================================
-  GIGA — ONE MAN'S THOUGHTS ON MANAGING MASSIVE PROJECTS
+  ONE MAN'S THOUGHTS ON MANAGING MASSIVE PROJECTS
   Self-playing HD presentation · one file · zero dependencies · synthetic data
   ----------------------------------------------------------------------------
   ARCHITECTURE
@@ -27,30 +27,12 @@
 <head>
 <meta name="robots" content="noindex, nofollow">
 <meta charset="UTF-8">
-<script>
-/* crash-loop guard — runs before the document parses so even a crash during
-   first paint counts. Two failed boots in a row = SAFE mode. */
-window.__SAFE=false;
-try{
-  var __bb=+(sessionStorage.getItem('giga-boot')||0);
-  if(__bb>=2){window.__SAFE=true;document.documentElement.className+=' safe';}
-  sessionStorage.setItem('giga-boot',String(__bb+1));
-  addEventListener('load',function(){setTimeout(function(){
-    try{sessionStorage.setItem('giga-boot','0');}catch(e){}},4000);});
-}catch(e){}
-window.__DPRCAP=window.__SAFE?1.2:2;
-window.__LITE=true;
-</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, user-scalable=no">
-<title>GIGA · Phone Edition</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>One Man's Thoughts On Managing Massive Projects</title>
 <meta name="theme-color" content="#070B10">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="GIGA">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Massive Projects">
+<link rel="apple-touch-icon" href="phone/icon-180.png">
+<link rel="icon" href="phone/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -220,9 +202,7 @@ h2::before{content:"";position:absolute;top:0;left:1px;width:44px;height:3px;bac
 .st.sat{text-shadow:0 0 14px rgba(62,155,107,.5)}
 canvas.demo{background:linear-gradient(180deg,#080D13 0%,#0B1219 60%,#0E161E 100%)}
 
-/* ── CUT FOR PHONE ── the fixed 1920×1080 stage + the rotate-your-phone-90° hack; the original responsive styles below/above take over
-   (inner comment markers below are spaced with ∕ so this block comment survives)
-∕* v4 — HD 1920×1080 stage *∕
+/* v4 — HD 1920×1080 stage */
 body{background:#04070A}
 #viewport{position:fixed;inset:0;overflow:hidden}
 #sheet{position:absolute;left:50% !important;top:50% !important;
@@ -276,11 +256,8 @@ li .d{font-size:20px}
 #nav{position:absolute;right:22px;bottom:70px}
 #nav button{width:54px;height:54px;font-size:24px}
 @media (max-width:640px){#titleblock{grid-template-columns:1fr auto}}
-── END CUT ── */
 
-/* ── CUT FOR PHONE ── keyboard TUI styling — a desktop affectation; there is no j/k on a thumb
-   (inner comment markers below are spaced with ∕ so this block comment survives)
-∕* TUI navigation *∕
+/* TUI navigation */
 #tui{position:absolute;left:22px;bottom:70px;font-family:var(--mono);font-size:15px;
   color:var(--dim);background:rgba(13,20,27,.92);border:1px solid var(--line);
   padding:8px 14px;letter-spacing:.04em;max-width:1100px;pointer-events:none}
@@ -293,15 +270,12 @@ li .d{font-size:20px}
 #tuihelp table{border-collapse:collapse;font-size:20px}
 #tuihelp td{padding:8px 26px 8px 0;border-bottom:1px solid var(--line);color:var(--dim)}
 #tuihelp td:first-child{color:var(--amber);white-space:nowrap}
-── END CUT ── */
 
 /* v5 polish */
 #tb-doc b{color:var(--dim);font-weight:400}
 #stamp{position:absolute;right:26px;top:64px;font-family:var(--mono);font-size:12px;
   color:var(--dim);letter-spacing:.22em;border:1px solid var(--line);padding:4px 10px;
   opacity:.55;pointer-events:none}
-/* ── CUT FOR PHONE ── provenance chips + presenter notes — inside-baseball for the person running the room, noise for a phone reader
-   (inner comment markers below are spaced with ∕ so this block comment survives)
 .provchip{position:absolute;right:26px;bottom:70px;font-family:var(--mono);font-size:13px;
   letter-spacing:.14em;padding:5px 12px;border:1px solid var(--line);color:var(--dim);display:none}
 body.review .provchip{display:block}
@@ -313,26 +287,22 @@ body.review .provchip{display:block}
   padding:20px 26px;font-family:var(--mono);font-size:17px;line-height:1.7;color:var(--ink);max-width:1200px}
 #notes.open{display:block}
 #notes .nl{color:var(--amber);font-size:13px;letter-spacing:.18em;margin-bottom:8px}
-── END CUT ── */
 .receipt{font-family:var(--mono);font-size:22px;border:1px solid var(--line);
   padding:26px 34px;max-width:760px;line-height:2.0}
 .receipt .rrow{display:flex;justify-content:space-between;gap:40px;border-bottom:1px dashed var(--line)}
 .receipt .rrow:last-child{border-bottom:none}
 .receipt b{color:var(--amber);font-weight:500}
-/* ── CUT FOR PHONE ── print stylesheet — nobody prints from a phone
-   (inner comment markers below are spaced with ∕ so this block comment survives)
 @media print{
   body{background:#fff}
   #viewport{position:static;overflow:visible}
   #sheet{position:static;width:auto;height:auto;transform:none!important;border:none;background:#fff;color:#111}
-  #topbar,#sched,#nav,#tui,#tuihelp,#notes,#stamp,.provchip{display:none!important}
+  #topbar,#sched,#nav,#tui,#tuihelp,#notes,#stamp,.provchip,#ticker,#trwPanel,#moreCue{display:none!important}
   .slide{position:static;opacity:1!important;pointer-events:auto;page-break-after:always;color:#111;padding:40px}
   .slide::before,.slide::after{display:none}
   canvas{display:none!important}
   h1,h2,h3,.punch,.big{color:#111}
   #titleblock{color:#555;border-top:1px solid #ccc}
 }
-── END CUT ── */
 
 /* fault toast — any runtime error names itself on stage */
 #fault{position:absolute;left:22px;top:70px;display:none;z-index:40;max-width:1300px;
@@ -363,54 +333,9 @@ canvas.demo{border:none;background:transparent;
 #sched .seg.float:hover{opacity:.9}
 #sched .ph{box-shadow:0 0 10px 2px rgba(255,173,51,.55);background:var(--amber)}
 .imClock{position:relative}
-
-/* ───────────── PHONE EDITION PASS ───────────── */
-#sheet{inset:0;border:none}
-#topbar{padding:8px 10px;font-size:10px;padding-top:calc(8px + env(safe-area-inset-top))}
-#titleblock{padding-bottom:env(safe-area-inset-bottom)}
-#titleblock>div{padding:6px 8px}
-.slide{padding:20px 16px 76px}
-#nav{right:12px;bottom:60px}
-#nav button{width:46px;height:46px;font-size:20px;border-radius:10px;
-  background:rgba(13,20,27,.9)}
-#sched{height:16px}
-.hist .yr{font-size:clamp(90px,32vw,220px)}
-#stamp{top:auto;bottom:118px;right:12px;font-size:9px;letter-spacing:.12em;padding:3px 7px}
-#fault{left:10px;right:10px;top:52px;font-size:12px;max-width:none}
-.receipt{font-size:15px;padding:16px 18px;line-height:1.9;max-width:100%}
-.reg input{width:100%}
-.bh-hat svg{width:104px}
-.demoBtns button,.ctl{padding:9px 12px;font-size:12px;letter-spacing:.04em}
-h1{font-size:clamp(56px,20vw,96px)}
-.chapcard .n{font-size:clamp(90px,32vw,180px)}
-.chapcard h2{font-size:clamp(34px,9vw,60px)}
-p,li{max-width:none}
-#ambient{width:100%;height:100%}
-.slide{padding-bottom:170px}
-.demoBtns button,.ctl{min-height:44px}
-#sched .seg{position:relative}
-#sched .seg::after{content:"";position:absolute;left:-3px;right:-3px;top:-14px;bottom:-8px}
-#sched .seg.float{min-width:10px}
-#trwPanel{bottom:150px;font-size:13px;padding:12px 14px}
-p,li{font-size:16.5px;line-height:1.6}
-#moreCue{bottom:150px}
-#stamp{opacity:.3}
-#nav{bottom:110px}
-#moreCue{bottom:190px}
-#trwPanel{bottom:190px}
-#stamp{left:12px;right:auto;top:auto;bottom:112px}
-#tickerTxt{font-size:12px}
-#coach{position:absolute;left:50%;transform:translateX(-50%);bottom:220px;z-index:12;
-  display:none;background:rgba(13,20,27,.94);border:1px solid var(--line);
-  padding:10px 16px;font-family:var(--mono);font-size:12px;color:var(--ink);
-  letter-spacing:.06em;white-space:nowrap;pointer-events:none}
-#coach.show{display:block;animation:coachIn .4s ease}
-canvas.demo{-webkit-mask-image:none!important;mask-image:none!important}
-.punch{animation:none!important;text-shadow:0 0 14px rgba(255,173,51,.22)}
-#tickerTxt{will-change:auto}
-.safe *,.safe *::before,.safe *::after{animation:none!important;transition:none!important}
-.safe #ambient{display:none}
-@keyframes coachIn{from{opacity:0;transform:translate(-50%,8px)}}
+#phoneLink{display:none;color:var(--blue);border:1px solid var(--blue);padding:4px 10px;
+  text-decoration:none;font-family:var(--mono);font-size:11px;letter-spacing:.08em}
+@media (max-width:740px){#phoneLink{display:inline-block}}
 .chapcard .tag{background:none;padding:0;letter-spacing:.02em;color:var(--dim)}
 #trwPanel{position:absolute;left:12px;right:12px;bottom:96px;z-index:18;display:none;
   background:rgba(13,20,27,.97);border:1px solid var(--line);border-left:3px solid var(--blue);
@@ -493,31 +418,28 @@ body[data-dir="b"] .slide.on>*:not(style){animation-name:riseB}
 <div id="viewport">
 <div id="sheet">
   <div id="topbar">
-    <span class="ch" id="tb-ch">GIGA</span><!-- CUT FOR PHONE: persistent legend — the title sheet already explains the bar -->
-    <!-- CUT FOR PHONE: late-start banner (paired with the simulator above) -->
-    <span id="ctlbar">
-      <button class="ctl" id="btnSpeed" title="toggle auto-play">▶ AUTO-PLAY</button>
-      <!-- CUT FOR PHONE: the late-start simulator — a stage trick for the live room, too out there as a public button
-<button class="ctl" id="btnLate" title="simulate a late start">+6 MIN LATE START
-END CUT -->
+    <span class="ch" id="tb-ch">CH 1</span><span id="legend" style="color:var(--dim)">SCHEDULE BAR ▾ GREY = CONTENT · AMBER = FLOAT</span>
+    <span id="latebanner">LATE START −6:00 · ABSORBED BY INTERMISSION FLOAT · END HOLDS</span>
+    <a id="phoneLink" href="phone/">📱 PHONE EDITION</a><span id="ctlbar">
+      <button class="ctl" id="btnSpeed" title="cycle playback mode">MODE: MANUAL ▸</button>
+      <button class="ctl" id="btnLate" title="simulate a late start">+6 MIN LATE START</button>
       <button class="ctl" id="trwBtn" title="margin notes">REVIEW</button>
-      <button class="ctl" id="btnPause" style="display:none">PAUSE</button>
+      <button class="ctl" id="btnPause">PAUSE</button>
     </span>
   </div>
   <canvas id="ambient" width="1920" height="1080" aria-hidden="true"></canvas>
   <div id="stage"></div>
   <div id="fault"></div>
   <div id="moreCue">▾ MORE</div>
-  <div id="coach">◂ swipe ▸ &nbsp;·&nbsp; tap right side to advance</div>
   <div id="trwPanel"><div class="th">REVIEW · MARGIN NOTES</div>
   <div id="trwBody"></div></div>
-  <!-- CUT FOR PHONE: presenter-notes panel -->
-  <!-- CUT FOR PHONE: provenance chip (review mode) -->
+  <div id="notes"><div class="nl">NARRATION DRAFT</div><div id="notesBody"></div></div>
+  <div class="provchip" id="provchip"></div>
   <div id="ticker"><span id="tickerTxt"></span></div>
   <div id="sched"><div class="ph"></div></div>
   <div id="titleblock">
-    <div id="tb-title">GIGA</div>
-    <div id="tb-doc">GIGA-PRES-001 · PHONE · <b id="tb-docn">S001</b></div>
+    <div id="tb-title">ONE MAN'S THOUGHTS ON MANAGING MASSIVE PROJECTS</div>
+    <div id="tb-doc">PRES-001 · REV 12 · <b id="tb-docn">S001</b></div>
     <div id="tb-sheet">SHEET 1 OF 116</div>
     <div id="tb-end">RUNTIME — · REMAINING —</div>
   </div>
@@ -525,10 +447,7 @@ END CUT -->
   <button id="prev" aria-label="previous slide">‹</button>
   <button id="next" aria-label="next slide">›</button>
 </div>
-<!-- CUT FOR PHONE: the TUI status line — keyboard-only
-<div id="tui" aria-live="polite">
-END CUT -->
-<!-- CUT FOR PHONE: keyboard help panel — see the desktop deck at /giga/ for the full TUI
+<div id="tui" aria-live="polite"></div>
 <div id="tuihelp" role="dialog" aria-label="keyboard help">
   <h2>KEYBOARD</h2>
   <table>
@@ -541,24 +460,21 @@ END CUT -->
   <tr><td>p</td><td>pause / resume</td></tr>
   <tr><td>f</td><td>fullscreen</td></tr>
   <tr><td>v</td><td>narration for this sheet</td></tr>
+  <tr><td>t</td><td>review margin notes</td></tr>
   <tr><td>x</td><td>export full narration script (ElevenLabs-ready .txt)</td></tr>
   <tr><td>r</td><td>review mode — provenance chips (record · sourced · proposal)</td></tr>
   <tr><td>? · esc</td><td>this panel · close</td></tr>
   </table>
 </div>
-END CUT -->
 </div>
 </div>
 
 <script>
 /* ============================================================
-   GIGA self-playing presentation.
+   The whitepaper: a self-playing presentation.
    The schedule is derived, not stored: content durations are
    fixed; intermissions are the float; end time holds.
    ============================================================ */
-
-/* SAFE mode is decided by the head sentinel before the document parses */
-let SAFE=!!window.__SAFE;
 
 let TOTAL = 0;                   // derived below: content plus float — never stored
 let   late  = 0;                 // late-start seconds consumed from float
@@ -604,7 +520,7 @@ add("CH 1 · OPENING",90,`<div class="hero" style="min-height:70vh;display:flex;
   <canvas data-demo="lattice"></canvas>
   <div class="fg">
   <div class="kicker">A PRESENTATION · A DEMONSTRATION · A WORKING THEORY</div>
-  <h1>GIGA</h1><h3>One Man's Thoughts On Managing Massive Projects</h3>
+  <h1>Managing Massive Projects</h1><h3>One Man's Thoughts</h3>
   <p class="punch">We're doing things right. There's room for improvement.</p>
   <p class="sub">This runs a little over four hours and ends on the derived schedule, to the second. The bar below this deck is the schedule — the amber segments are the float.</p>
   </div></div>`,'lattice');
@@ -1287,7 +1203,6 @@ add("CH 9 · GLOSSARY",160,`<h2>Every Acronym, Spelled Out</h2>
   <p class="sub">Names earn their letters or they go. The ledger, in full:</p>
   <table class="tbl">
   <tr><th>NAME</th><th>IN FULL</th><th>WHY IT MAKES SENSE</th></tr>
-  <tr><td>GIGA</td><td>not initials — giga-</td><td>gigawatts of clean energy; a gigadollar of efficiency. The scale is the subject.</td></tr>
   <tr><td>ACT</td><td>Atomic Constraint Theory</td><td>atom: the smallest record that still means something. Constraint: the one thing every blocker has in common. Theory: because it has to be breakable — see "What Can't Be an Atom."</td></tr>
   <tr><td>ACE</td><td>Atomic Constraint Engine</td><td>the machine that runs ACT — and the card that plays in any suit, which is the job description.</td></tr>
   <tr><td>FMC</td><td>Full Monte Carlo</td><td>full: every constraint, every unit, no sampling shortcuts. Monte Carlo: the casino method — ask the dice ten thousand times.</td></tr>
@@ -1339,7 +1254,6 @@ add("CH 9 · COLOPHON",90,`<h2>Receipt</h2>
 function ambientBoot(){
   const c=document.getElementById('ambient'); if(!c) return;
   const g=c.getContext('2d');
-  if(window.__LITE){c.width=640;c.height=360;g.setTransform(640/1920,0,0,360/1080,0,0);}
   const r=mulberry(11), N=22, pts=[];
   for(let i=0;i<N;i++)pts.push({x:r()*1920,y:r()*1080,vx:(r()-0.5)*0.22,vy:(r()-0.5)*0.22});
   function frame(){
@@ -1433,7 +1347,6 @@ function show(i){
       old.querySelectorAll('canvas').forEach(c2=>{c2.width=1;c2.height=1;});}
   } else if(cur>=0) document.getElementById('s'+cur).classList.remove('on');
   cur=i; slideStart=nowS(); slideAcc=0; SEEN.add(i);
-  try{localStorage.setItem('giga-pocket-pos',JSON.stringify({cur:i,seen:[...SEEN]}));}catch(e){}
   const el=document.getElementById('s'+i);
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   document.getElementById('tb-ch').textContent=S[i].ch+(CHPOS[i]?' · '+CHPOS[i]:'');
@@ -2682,266 +2595,12 @@ DEMOS.register=el=>{
 document.getElementById('next').onclick=()=>show(Math.min(cur+1,S.length-1));
 document.getElementById('prev').onclick=()=>show(Math.max(cur-1,0));
 
-/* PHONE — swipe navigation */
-let swX=null,swY=null,swT=0;
-stage.addEventListener('touchstart',e=>{swX=e.touches[0].clientX;swY=e.touches[0].clientY;swT=Date.now();},{passive:true});
-stage.addEventListener('touchend',e=>{
-  if(swX===null)return;
-  const dx=e.changedTouches[0].clientX-swX, dy=e.changedTouches[0].clientY-swY;
-  swX=null;
-  const dt2=Date.now()-swT;
-  if(dt2<700 && Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.6){
-    if(dx<0)show(Math.min(cur+1,S.length-1)); else show(Math.max(cur-1,0));
-  } else if(dt2<350 && Math.abs(dx)<10 && Math.abs(dy)<10){
-    if(!e.target.closest('button,a,input,select,textarea,.reg,.demoBtns,#trwPanel,.tocRow,.pframe'))
-      (e.changedTouches[0].clientX>innerWidth*0.35)
-        ? show(Math.min(cur+1,S.length-1))
-        : show(Math.max(cur-1,0));
-  }
-},{passive:true});
-
 
 /* ============================================================
    NARRATION — full script, keyed by sheet content.
    Press v for this sheet · press x to export the whole script
    as an ElevenLabs-ready text file. [BEAT] = demo carries it.
    ============================================================ */
-/* ── CUT FOR PHONE ── the full narration script, ElevenLabs export, presenter direction notes and provenance
-   tagging — authoring/performance tooling for the room, not for a reader on a phone. Kept verbatim below.
-   (inner comment markers spaced with ∕ so this block survives)
-const NARR_CH={
- 1:"Chapter one. The problem. Not a new one — you lived it this morning.",
- 2:"Chapter two. The engine. Where dates come from, and where they should come from.",
- 3:"Chapter three. Procedures are atoms. The law of the project, made queryable.",
- 4:"Chapter four. STKY cubed. What kills the project, and where a person has to be standing.",
- 5:"Chapter five. The fifty systems. And the one question none of them owns.",
- 6:"Chapter six. Data doctrine. Structured, not maximal.",
- 7:"Chapter seven. The devices. Ten thousand phones, one policy decided first.",
- 8:"Chapter eight. Scale. One number, and what it buys.",
- 9:"Chapter nine. The fog light. What this is for.",
-};
-const NARR=[
-["GIGA</h1>","We're doing things right. There's room for improvement. Everything you'll see today is an extension of work this room already does well — and this presentation will end at the derived time on the title block, to the second. [BEAT]"],
-["Who's Presenting","This session is pre-recorded and self-playing, so the arguments arrive at the pace they were written. The engine behind everything on screen runs live at task-eye-ay-pee dot com slash ace. One HTML file. Save the page and you own it."],
-["The Problem You Already Have","To make one decision, a qualified person pulls up sixteen systems, seven procedures, four drawings, two emails, and a Teams message. The information exists. Assembly costs forty minutes. So people either don't do it — or decide without it. [PAUSE 2s] And the record can't tell you which."],
-["Anatomy of the Forty","Find the work package, and the revision you're actually on. The governing procedure, then the one it references. The permit — different system, different login. Who's qualified and on shift. What else is in the area. The email where this was discussed. And confirm nothing changed since Tuesday — which you can't. None of these steps is wrong. The cost is the assembly, and the assembly leaves no trace."],
-["The Question","Can everything be a constraint? The permit is a constraint. The hold point is a constraint. The isolation two buses away is a constraint. Each one has an owner, and a condition that closes it. Nothing else is required for the whole argument that follows."],
-["Same Object at Every Scale","The Nuclear Safety and Control Act constrains the REGDOC. The REGDOC constrains the management system. The management system constrains the procedure. The procedure constrains the work package. The work package constrains a person's afternoon. Same object at every scale. No special cases."],
-["What This Is","A working theory and a demonstration of it. Not a product. Not a pitch. In nineteen sixty-eight, Doug Engelbart demoed the mouse by moving it. Same rule here — everything claimed on screen is running on screen. Take ten percent. Your AWP still stands."],
-["Why Bother","Gigawatts of clean energy. On a program this size, one to two percent of efficiency is a gigadollar — not from working harder, but from making the decision that already gets made, forty minutes faster, with the record intact. And continual improvement isn't an initiative here. The management system already requires it."],
-["The Building Survived","The Empire State Building went up in about four hundred and ten days. It remains the reference for what construction can do when the flow is right. What didn't survive is why. The building stands; the decisions that built it are gone. This deck is about keeping the reasoning without slowing the steel."],
-["The Plant Rising","[BEAT 40s — the plant carries this] Watch the band on the right. That's not one schedule — it's ten thousand runs of the same constraints. Now: plus six months, regulatory hold. [PAUSE 1s] One click. The curve bends, the histogram shifts, and nothing was typed into a schedule. That's the weekly conversation, done in one click."],
-["The Zoom","[BEAT — silence through the zoom itself] Month sixty. One room. It's a light fixture. The fixture is nothing. The isolation isn't. The hazard is two buses away — invisible from where the worker stands. Same model. No transition. [PAUSE 2s] The zoom is the argument."],
-["What You Just Saw","That constraint carried knowledge the worker cannot see from where he stands. That is a constraint's entire job. When the chain is invisible, risk-important and critical steps can be lost in the fog. The chain should be visible."],
-["The Readiness View","Four satisfied constraints — each with a name, a time, a document, a revision. And one open, with an owner. The screen does not say ready. It says everything declared has been checked, by a named person, at a known time. Whether it's ready is still a qualified professional's call."],
-["The Chart That Ate","Henry Gantt drew bars so shipyard managers could see a plan that lived somewhere else. The bars were a picture of the reasoning — never the reasoning itself. A century later, the picture won. Every chart in this deck is a picture of a model you can query. That's the whole difference."],
-["Born Derived","The critical path method wasn't written by hand. Kelley and Walker computed it — a dependency network fed to a mainframe, dates falling out as answers. The schedule was born as a derived result. Somewhere between nineteen fifty-seven and now, the industry started storing the answers and throwing away the network. Nothing in this chapter is new physics. It's the original physics, given back its computer."],
-["Where Dates Come From","P6 stores dates. It cannot show its work. Every date on this project is the output of constraints — someone worked those out, typed the answer in, and the reasoning evaporated. The demo ran it the other way: hold the constraints, derive the dates. We call that engine ACE. P6 stays the schedule of record. ACE is what you run before you touch it."],
-["The Names","ACE — the atomic constraint engine. The engine from the last sheet. ACT — the theory under it: everything is a constraint. FMC — full Monte Carlo, the engine run thousands of times. More names exist. They show up when the screen needs them. These three come back all day."],
-["ACT — Atomic","Everything is a constraint. Not can-be-modeled-as. Is. A constraint is small: a condition, an owner, a closure trigger, a timestamp, a revision. Scheduling is fuzzy because reality is fuzzy — a constraint doesn't hide that. It carries it."],
-["The Atom<","Seven fields. Two links: contains is the tree, requires is what must come first. One derive step. No cycles — ever. The engine refuses to save a graph that would deadlock. Everything for the rest of the day is this record, worn seventy-two ways."],
-["Five Ways a Thing","The kind field answers one question: who declares it done? A leaf — somebody flips it. A gate — clears when its waits clear. A rollup — done when its children are done. Verified — the work and a witness signature. Two locks. And trivial — born done. Five. Not four. Not seven."],
-["ACE — Atomic","ACE takes the constraints as they stand and derives what follows. Seeded and deterministic: same constraints in, same answer out, on anyone's machine. [PAUSE 1s] And one refusal that matters: a constraint with no data never finishes. The engine will not invent a date."],
-["The Dark Atom","A dark atom is a constraint everyone knows exists — with no estimate, no owner response, no basis. The engine carries it forward as unfinished. Forever, if necessary. Everything downstream inherits the honesty. A dark atom on screen is not a failure of the system. It's the system refusing to lie."],
-["Why touch what works","[BEAT — the scheduler speaks first, full strength] P6 stays. It remains the schedule of record and the contractual artifact. ACE runs before you touch it — it's where the dates come from, not where they live. PMI stays with it — the Body of Knowledge sets practice, not mechanism; it has never once said where a date must come from. And the concession, on the record: the board still gets a date. The engine just won't pretend it derived one."],
-["FMC — Full","Every constraint carries its uncertainty. Run the engine thousands of times and the answer isn't a date — it's a shape. Float is a histogram. Margin is the shape. And the queue of what to fix next falls out of the model, sorted by cost of delay."],
-["The Curve the Shipyards","Liberty ships went from months to weeks, hull after hull, because repetition graded the process and the process listened. Calibration is that curve, kept on purpose — per class of work, with the forecast grading itself."],
-["Own Scorecard","Every estimate is checked against what actually happened. Bias belongs to the work type, not the person — nobody gets a personal accuracy score; the distribution for that class of work narrows. A forecast that never checks itself is an opinion with formatting."],
-["Flex</h2>","A flex package still has constraints — a crew, a zone, material on the shelf. What makes flex flex is the shape: capacity constraints, not sequence constraints. Requires can point at a predicate — any idle civil crew — so its gates fire on availability. That's why flex absorbs variance."],
-["Replay</h2>","[BEAT — let the first run land] Same constraints in, same result out, anyone's machine. Run it again. [PAUSE 1s] Identical hash. That's the audit story: P6 can show what it said. It cannot show why, and it cannot prove nobody changed a date. This can."],
-["Procedures Are Atoms","A procedure isn't a document with constraints described in it. It is a set of constraints — the document is one rendering. Preconditions are constraints. The named authority is a constraint. The hold point is a constraint that blocks until satisfied. Procedures were always atoms. They were just written down as prose."],
-["The Chain, Traversed","[BEAT — the chain lights both ways] From the Act, down through the REGDOC, the management system, the procedure, the work package — to a person's Tuesday afternoon. And back up. Same object, every scale."],
-["A Citation Is Not","Procedures reference each other by document number today. You read the number, open SharePoint, search, guess the revision. A reference should be a link. Click the clause — every implementing procedure. Click the hold point — the authority. Click the authority — who's actually assigned today. A citation is not a system."],
-["The Regulator Answer","Show me you satisfy this clause. Click it. Every implementing procedure, every hold point, every record produced — the actual chain, not a binder that claims it. Assembly that takes a person weeks per audit becomes a query. Compliance stops being a document you assemble and becomes a property you demonstrate."],
-["Executable Procedures","A hold point, six fields. The hold point. Its preconditions. The authority — a name, not an inbox. Verification — concurrent or independent, and which. The outcome, with reason. The evidence. Any field empty, the procedure isn't finished. Paper says the sign-off is required. This says it's blocked, on what, and who's holding it — now."],
-["What Does Not Execute","Judgement cores stay human, permanently. Emergency improvisation. Policy. Human relations. Craft. Execute the wrapper — leave the core alone. But every non-executable procedure still has an executable wrapper: notification accounting, review currency, qualification currency, witnessed hold points."],
-["Different Implementation","This does not replace the management system. It replaces the implementation of it — the forms, the routing, the SharePoint. N two-eighty-six says what the system must satisfy. It does not dictate mechanism. Same system, same commitments, same standard. Queryable instead of filed."],
-["BASIS — The Law","BASIS holds the rules — the procedures, the hold-point definitions, who may sign what. BASIS is the law. ACE is the physics. The engine executes what the law permits, and nothing else. At turnover the B changes meaning: Baseline Authority. Same letters. New life."],
-["Where's my record","[BEAT — quality speaks] Everything is recorded. Inputs are immutable and versioned — replay the engine against the constraint set as it stood and get the same dates. Views are derived. Evidence never is. The concession: everything you file today, you still file."],
-["Three Registers","Three registers per document. The view — derived, current, disposable. The machine draft — tracked, because machine editorialism must be visible. And TRACE — signed human testimony, trusted, because a person put their name on it. Track machine editorialism. Trust human editorialism. The signature is the accountable."],
-["Planned Revision","Every document carries its own revision trigger — next gate, next milestone, yearly, when system X comes online. Documents stop going quietly stale. Currency becomes a constraint: visible, owned, and overdue in public. Including this deck."],
-["STKY³</h2>","STKY comes from safety's shift to what seriously injures and kills — stop spending attention on paper cuts. That discipline stays sacred and untouched. Said once, out loud, so nobody has to raise it: what kills people is not what this chapter is about. This extends the idea to what kills the project. The first one always wins."],
-["The Third Axis","Probability. Severity. And reversibility. [BEAT — the cube extrudes] The same dollar loss can bleed over three years with a dozen intervention points — or turn permanent in one afternoon, with one signature. In the corner, probability stops mattering."],
-["Not a Risk Matrix","This doesn't tell you what to worry about. It tells you where a person has to be standing. It's critical-step identification — the discipline ops already applies before touching a valve — extended upstream. Where it already lives, it works. The ask: are the uncovered areas considered decisions, or accidents of which department wrote the procedure?"],
-["Archaeology","On the flat matrix, archaeology is the biggest red dot on the register — and it locates no control. The cube demotes the delay: painful, but reversible. And it promotes what wasn't on the register: mobilizing equipment into an uncleared area. Low probability. Extreme severity. Zero reversibility. And it names the control — concurrent clearance verification at the gate. Not a month-end report."],
-["Where the Corners Are","Critical lifts. Concrete discharge into a form carrying a design deviation — reversible until the pour starts. Long-lead purchase orders — forgings and steam generators are a two-year door. Regulatory submissions — correctable, never un-sayable. First fill, first criticality, one-way lineups — where concurrent verification is already law. That's the proof the method works."],
-["re-scoring three hundred","[BEAT — risk speaks] Severity is the size of the outcome. Reversibility is when the door shuts. The axis doesn't change the number — it locates the intervention window. The concession: nobody re-scores three hundred. Ask the question of what already scores high. Twenty items. One workshop."],
-["The Limit — Stated","Paper cuts aggregate. Fifteen minutes of tool time across ten thousand workers is the whole AWP productivity case, and no instance of it is fatal. STKY cubed doesn't mean stop preventing paper cuts. It means stop letting them consume the attention fatal risk needs. And the atoms answer the aggregate for free: every blocker is already recorded. Trend by class. Give recurring classes an owner. That loop, with evidence, is continual improvement discharged."],
-["Alberta</h2>","WorkFace Planning came out of the oil sands — foremen starved of ready work while the site drowned in unready work. COAA standardized it. CII's research grew it into Advanced Work Packaging — the biggest productivity idea this industry has ratified in a generation. The creed at the bottom of it: one crew, about a week, released only constraint-free."],
-["AWP, Properly","The hierarchy: the CWA, cut from the plot plan. CWPs and EWPs, aligned so drawings arrive shaped like the build. And the IWP a crew actually holds. The release rule that makes it work: an IWP does not release until it is constraint-free. Everything here completes AWP. Nothing here competes with it."],
-["The Missing Object","AWP's release rule says constraint-free — and then never makes the constraint a first-class object. It lives in checklists and a planner's memory. The most important word in the framework has no schema. [BEAT — read the table] And note the first row: the CWA gets the named owner AWP never assigned. Second time you've heard that today. On purpose. This is the ten percent AWP was waiting for."],
-["The Trailer Wall","Goldratt taught a generation that the constraint governs the system — then spent forty years as a poster in the site trailer. Everyone agrees with the poster. And fair is fair — P6 can pin a constraint to an activity. What it cannot say is whose it is, what closes it, or when it quietly stopped being true. This is the theory taken off the trailer wall and made the data instead."],
-["Five Costumes","Schedule. Work breakdown. Materials. RFI log. Risk register. Five systems, five databases, five versions of the truth. They are one thing wearing five costumes — every one a query on the same graph. The engine is small. The rest is discipline: refusing to add a second primitive when someone waves a whiteboard at you."],
-["The Fifty Systems","Maximo, SAP, P6, the rest — each stays authoritative in its domain. ACE reads them. It replaces none of them. What nobody owns today: what's blocking this work package. That question has no system, and it's the most expensive orphan on the project."],
-["fifty-first system","[BEAT — IT speaks, then the register answers live] That objection is an entry in the register. Watch it get queried in front of you. And the success criterion, out loud: if this becomes one more place people type things, it has failed."],
-["Replace Your CDE","End-state: the CDE becomes a list of URLs with an authorization step — each document an atom tracking its own access. Phase one coexists with the contractual CDE, same strangler pattern as P6. And access is derived from assignment to the work, not stored grants. Too many people have access they don't need, and too many lack access they do. Both are the same problem: grants are stored, not derived."],
-["Email Is Transport","Email is transport, not record. The job jar is a query, never a list — a list is stale the moment it's printed. Advisory zones are exclusive only by declared exception."],
-["Six A.M.","Triage is a query, not a meeting. Red — on the critical path, not ready. Amber — one hop off, constraint floating. Blue — new, no parent yet. Green — satisfied, no attention needed. [PAUSE 1s] Nothing gets its colour stored anywhere. Colours are derived, and green is a satisfied constraint. Never a summary."],
-["The Machines Before","Brunelleschi won Florence's dome without complete drawings. What he had was method — the hoist, the herringbone courses, the sequence. He built the machines before the masonry, because the how was the design. BIM is the drawings he didn't need. Constraints are the method he did. Hold both. Never confuse which one builds the dome."],
-["BIM</h2>","Not a BIM replacement — there are no models yet to replace. STAGE models the work in the plant, not the plant. Crude on purpose. Parametric constraints are the part BIM structurally can't do: BIM holds a coordinate someone decided. Constraints solve where things have to be before anyone has decided. BIM will come, and should."],
-["Windows of Certainty","The one thing this session asks you to give up: the single date. A date is a lie of precision — the histogram was always there; someone collapsed it before you saw it. Commit to windows, narrower as constraints close. Contracts still ask for dates. The PM signs the date, and the signature is recorded against the window it collapsed. The gap between them is accepted risk — on the record, with a name."],
-["Structured, Not Maximal","Every project already captures everything — terabytes nothing can query. An attic, not a dataset. Capture here is structured at the moment of creation: constraint, authority, timestamp, revision, attribution. [PAUSE 1s] Chapter one asked whether the forty minutes ever happened — and the record couldn't tell you which. [PAUSE 1s] This record can."],
-["The Last Planner","Lean construction named a truth every site already knew: the only plan that matters is the one the foreman commits to this week. Everything above it is intent. PULSE is that conversation — kept, attributed, and feeding the model instead of evaporating at the whiteboard."],
-["PULSE — Field","Field capture, narrative first. Record the intangibles and the why — then make it easy to create the atoms that supplement it. Narratives roll up: the supervisor report, the pour log. The story and the data are the same capture, not two forms."],
-["Site Vernacular","The two-year door. Watch form twelve-B. Crane calls it at forty. The site already compresses risk, sequence, and priority into its own language — and no system captures it. Narrative-first keeps the vernacular attached to the atoms it describes. What a crew names, it watches. Site vernacular is a free signal channel. Stop throwing it away."],
-["TRACE — Signed","Testimony recorded with attribution, context, evidence. Proficiencies are signed testimony, not credentials — a person with authority attesting: I watched this person do this work. On the record. TRACE is what makes any green defensible: who declared it, when, against which revision, on what evidence."],
-["No Green Anywhere","Green is the colour of someone having stopped looking. There is no green in this deck except one place, and you've already seen it: a satisfied constraint. Never a summary. A project cannot be green, because nobody can verify a project. The readiness view says no known blockers — not ready. [PAUSE 1s] Green costs someone their name."],
-["Masons' Marks","Medieval masons cut a personal mark into their stones — attribution for pay, for quality, for pride. Eight hundred years later you can walk a cathedral and know whose hands did what. The record outlived the men, the guild, and the language they spoke. That's the entire theory of testimony, carved in the material. Green costs someone their name. The masons knew."],
-["Exactly What Stands","After the Apollo 1 fire, NASA rebuilt how it knew what was built. Modern configuration management descends from that reckoning: at any moment, know exactly what stands, exactly as built, exactly why it differs from the drawing. Turnover is that discipline made cheap — because the record was structured the day the work happened."],
-["Turnover — the Best","Begin with the end in mind — AWP's own phrase — but work backwards from turnover. Construction-driven planning. Operations-driven recording. The turnover package becomes a query, not a truckload of binders. Year one, something behaves oddly — ask why it was built that way and get the actual answer, with names. Remember your last turnover."],
-["Will Not Do","The system routes, records, and surfaces. It never rates or ranks people. Time-to-clear by person is one query away — and it is the query that kills this system's credibility. It will not exist. Trending is by constraint class. Never by individual."],
-["ACT — Second Pass","Second pass. Everything since chapter two has been the same seven fields wearing different jackets. A hold point — a constraint carrying an authority. The corner of the cube — a constraint carrying reversibility. A triage colour — a derived state. A CWA owner — a constraint carrying a name. You've been looking at one object all day. That was the hypothesis."],
-["The Devices","Ten thousand phones. Roughly eight million in hardware inside a sixty to eighty million dollar program — the program is the cost; the phones are a rounding error. The device is the badge. Your hours, entered by you, paid right, on the record. And connectivity is a critical-path predecessor. It gets scheduled like one."],
-["Location Policy","Location policy is decided before the first device ships — not patched after the first grievance. Labour relations consultation. Judged awards are safe. Counted metrics are dangerous. And catering stays."],
-["how fast my members","[BEAT — the union rep speaks] The system routes, records, and surfaces. It never rates or ranks people. The per-person query will not exist — trending is by constraint class only. And the concession: location policy is decided with labour relations at the table, before anything ships. [PAUSE 1s] And catering stays."],
-["ten thousand phones. On a licensed","[BEAT — cyber speaks] Site-issued. MDM-managed. No personal devices. No cameras in protected areas. Capture limited to laydown and balance of plant. Data stays internal. The device policy lands on your desk before anything ships."],
-["The Fleet We Already","This industry has built fleets before — dozens of units, overlapping, in a couple of decades. The units are still running. The reasoning largely retired with the people. Calibration and attributed chains are how the next fleet keeps what the first one lost — unit two inherits unit one's corrected distributions on day one. The knowledge should retire richer than the people who made it."],
-["ACE — Second Pass","Second pass. Count the appearances: the readiness view. The replay. The regulator's click. Six a.m. triage. The turnover query. And the clock in the title block — deriving this presentation's end time since the first sheet. One engine, seven appearances. What's left is scale."],
-["atoms</h3>","[BEAT — say nothing until the counter stops] Three billion atoms. Full replay: forty-one seconds. One machine. A browser. [PAUSE 2s]"],
-["What That Means","Three billion atoms is not this project — it's the fleet. Every constraint on every unit, replayed in seconds. Nineteen fifty-seven computed one critical path on a mainframe that filled a room. This computes a fleet's distribution on the machine in your pocket. Same physics. Sixty-nine years of computer."],
-["How This Got Built","Several hundred small applications shipped this year — this presentation is one of them. Can you build this yourself? No. Emphatically. It's a specification, not a product. The demo's job is to make ten people want it to exist."],
-["LENS — Where","LENS is where a nuclear professional goes to make a decision without assembling it themselves. The failure was never missing information — it's that assembly costs forty minutes. A lens holds nothing. It focuses what is already there."],
-["The Fog Light","You saw it two hours ago — on the worker's hat, in that room. [PAUSE 1s] It does not clear the fog. The seven hundred procedures and the parallel work are real. It lets a qualified person see far enough ahead to keep moving safely. It is useless without a qualified person behind it."],
-["No Known Blockers","The system never says ready. It attests: everything declared has been checked, by a named person, at a known time. It cannot attest that nothing was missed. That's your job — and this keeps your job in the loop, permanently. Green costs someone their name. Third time you've heard that today. Last time."],
-["What Can't Be an Atom","Eight rounds of trying to break it. Relationships. Raw numbers. Moments. Trust between two people. Assumptions. The absence of a thing. The engine itself. And finally: not-an-atom. Every one turns out to be an atom describing an atom-shaped thing. The recursion terminates. One primitive is enough."],
-["This Session Was","The schedule you just lived through was derived, not stored. Content durations were fixed. Intermissions were the float. A late start would have been absorbed and the end would have held. The title block was telling the truth the whole time. If you doubt the model works — you were inside a working one. And it ended on time."],
-["This Deck, As Atoms","One more derive. Every sheet you've watched is an atom in this file — and here is the file, running the engine on itself, live. Green sheets are the ones you satisfied by watching them. [BEAT] The engine deriving this view is the one the deck has been arguing for."],
-["Monday</h2>","Three things that cost nothing and need no software. Name an owner for every CWA — one line in the org chart. Ask the reversibility question of your top twenty severity risks — one workshop. Audit one procedure's hold points against the six fields — one afternoon. If those three land, everything else in this deck is those three, scaled. And notice: all three are AWP moves. You already ratified the framework that asks for them."],
-["The Close","Gigawatts of clean energy. We aren't doing this for no reason. One to two percent on a hundred billion is a gigadollar. Take ten percent — your AWP still stands. [PAUSE 1s] This ends on the derived schedule, to the second. [PAUSE 1s] And it did."],
-["Questions</h2>","The Teams channel is open all week. Every question is answered in writing, to everyone, by Friday — and then it becomes an entry in the register, which keeps working after this room empties."],
-["Receipt","[BEAT — read the numbers off the screen, live] The float remaining is different every run. That's the point. Save this page and you own the deck. [PAUSE 2s] House lights."],
-];
-function narrFor(i){
-  if(S[i].demo==='im') return "Intermission. The clock is the derived float — questions to the Teams channel, and the next chapter is on the screen. [AMBIENT — no narration]";
-  const card=S[i].html.match(/chapcard"><div class="n">0(\d)/);
-  if(card) return NARR_CH[+card[1]]||"";
-  const hay=S[i].html;
-  for(const [k,v] of NARR) if(hay.includes(k)) return v;
-  return "[No narration authored for this sheet yet.]";
-}
-function exportNarration(){
-  let out="GIGA — NARRATION SCRIPT · REV 12 · "+S.length+" SHEETS\n";
-  out+="Format: one block per sheet. [BEAT]/[PAUSE ns] are direction — strip or keep for ElevenLabs pacing.\n";
-  out+="=".repeat(76)+"\n\n";
-  S.forEach((s,i)=>{
-    out+="=".repeat(76)+"\n";
-    out+="SHEET "+String(i+1).padStart(3,'0')+" · "+s.ch+" · "+Math.round(durOf(i))+"s\n";
-    out+="=".repeat(76)+"\n";
-    out+=narrFor(i).replace(/\s+/g,' ').trim()+"\n\n";
-  });
-  try{
-    const blob=new Blob([out],{type:'text/plain'});
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);
-    a.download='giga-narration.txt';
-    document.body.appendChild(a);a.click();a.remove();
-    tuiStatus('NARRATION EXPORTED — <b>giga-narration.txt</b> ('+Math.round(out.length/1024)+' KB)');
-  }catch(e){
-    document.getElementById('notesBody').textContent=out.slice(0,4000)+'…';
-    document.getElementById('notes').classList.add('open');
-  }
-}
-
-∕* ---------- provenance + narration ---------- *∕
-const PROP_T=['WINDOWS','WHAT THAT MEANS','MONDAY','MEANING','HISTORY','AWP, PROPERLY','MISSING OBJECT','SECOND PASS','VERNACULAR','RECEIPT'];
-const SRC_T=['THE ATOM','FIVE KINDS','FLEX','FIVE COSTUMES','LIMIT TEST','SIX A.M.'];
-function provFor(i){
-  const key=(S[i].ch+' '+S[i].html.slice(0,120)).toUpperCase();
-  if(PROP_T.some(x=>key.includes(x))) return ['prop','PROPOSAL — UNRATIFIED'];
-  if(SRC_T.some(x=>key.includes(x)))  return ['src','SOURCED — TASKIAP.COM/ACE'];
-  return ['rec','RECORD — RATIFIED BASIS'];
-}
-const NOTES=[
- ['GIGA</h1>','Open flat. No welcome, no thanks-for-coming. First line lands on the posture sentence, then silence for two beats while the lattice drifts.'],
- ['Sixteen systems','Read the inventory slowly — one item per breath. The room is doing the arithmetic on their own mornings. The last line is the thesis of the day; let it sit.'],
- ['The Plant Rising','Say nothing for the first forty seconds — the plant and the month counter carry it. Narrate only the click: quote-plus-six-months-regulatory-hold-unquote. One click. Watch the band.'],
- ['The Zoom','Total silence through the zoom itself. Resume speaking only when the fixture glow appears. The line about the worker not seeing the hazard is delivered over the chain lighting up — timed to the last node.'],
- ['SCHEDULER','Black hat speaks first, uninterrupted, full strength. The concession is read verbatim off the screen — the room needs to see you give ground on purpose.'],
- ['The Dark Atom','This is the trust beat of chapter two. Slow down. The engine refusing to invent a date is the single most quotable claim in the deck — say it once, plainly, and move.'],
- ['Archaeology','Everyone in the room knows this register entry. Name it before the cube does. The control line lands as relief, not criticism.'],
- ['UNION','Do not rush the catering line. It is doing more work than it looks like.'],
- ['3,000,000,000','Nothing is said until the counter stops. Then the replay-time line, then next slide. The restraint IS the credibility.'],
- ['Fog Light','Call back to the headlamp on the worker in the zoom — they saw it two hours ago. It does not clear the fog. Pause. It lets a qualified person keep moving safely.'],
- ['Receipt','Read the float-remaining number off the screen live — it is different every run, and that is the point. Last line, house lights.'],
- ['Born Derived','Land 1957 hard, then the turn: the industry started storing the answers and throwing away the network. This is the intellectual spine of the whole deck — the claim is restoration, not invention.'],
- ['Missing Object','This is the AWP room-winner. Read the table left column first, top to bottom, then the right column. The last row is the CWA-owner deviation, restated on purpose — second appearance, and it should feel familiar.'],
- ['Second Pass','Deliberate repetition. Say the phrase second pass out loud — the room was promised these concepts would return, and naming the return is what makes it structure instead of redundancy.'],
- ['This record can','The inversion beat. Chapter one ended on the record cannot tell you which — same sentence shape, flipped. Give it a beat of silence before and after; anyone taking notes will catch it.'],
- ['Trailer Wall','Half the room has The Goal on a shelf. Let them enjoy recognizing it before the turn: nobody schedule can point at the constraint.'],
-];
-function noteFor(i){
-  const html=S[i].html;
-  for(const [k,v] of NOTES) if(html.includes(k)||S[i].ch.includes(k)) return v;
-  return null;
-}
-let notesOpen=false;
-function refreshNotes(){
-  const p=document.getElementById('notes');
-  if(!notesOpen){p.classList.remove('open');return;}
-  const n=narrFor(cur), d=noteFor(cur);
-  document.getElementById('notesBody').textContent=n+(d?('\n\nDIRECTION — '+d):'');
-  p.classList.add('open');
-}
-
-
-── END CUT ── */
-/* ── CUT FOR PHONE ── the whole keyboard layer: j/k, goto, /find, review mode, narration keys, fullscreen.
-   Navigation on the phone is swipe, the arrows, and the schedule bar.
-∕* ---------- TUI keyboard layer ---------- *∕
-const tui=document.getElementById('tui'), tuihelp=document.getElementById('tuihelp');
-let gotoBuf='', findBuf='', findMode=false, matches=[], matchIdx=-1;
-const slideText=S.map(s=>(s.ch+' '+s.html.replace(/<[^>]+>/g,' ')).toLowerCase());
-function tuiStatus(extra){
-  const base=`<span class="stat">SHEET ${cur+1}/${S.length}</span> · <b>j/k</b> next/prev · <b>g/G</b> ends · <b>№⏎</b> goto · <b>/</b> find · <b>m</b> mode · <b>?</b> help`;
-  tui.innerHTML= extra!=null ? extra : base;
-}
-function runFind(){
-  matches=[]; const q=findBuf.toLowerCase();
-  if(q) slideText.forEach((tx,i)=>{if(tx.includes(q))matches.push(i);});
-  matchIdx=matches.length?0:-1;
-  if(matchIdx>=0) show(matches[0]);
-  tuiStatus(matches.length?`FIND "<b>${findBuf}</b>" — ${matches.length} sheets · <b>n/N</b> cycle`:`FIND "<b>${findBuf}</b>" — no match`);
-}
-document.addEventListener('keydown',e=>{
-  if(e.target.tagName==='INPUT')return;
-  if(findMode){
-    if(e.key==='Enter'){findMode=false;runFind();}
-    else if(e.key==='Escape'){findMode=false;findBuf='';tuiStatus();}
-    else if(e.key==='Backspace'){findBuf=findBuf.slice(0,-1);tuiStatus(`FIND: <b>${findBuf}</b>▌`);}
-    else if(e.key.length===1){findBuf+=e.key;tuiStatus(`FIND: <b>${findBuf}</b>▌`);}
-    e.preventDefault();return;
-  }
-  if(e.key==='?'){tuihelp.classList.toggle('open');e.preventDefault();return;}
-  if(e.key==='Escape'){tuihelp.classList.remove('open');gotoBuf='';tuiStatus();return;}
-  if(/^[0-9]$/.test(e.key)){gotoBuf+=e.key;tuiStatus(`GOTO: <b>${gotoBuf}</b>▌ ⏎`);return;}
-  if(e.key==='Enter'&&gotoBuf){show(clamp(parseInt(gotoBuf,10)-1,0,S.length-1));gotoBuf='';tuiStatus();return;}
-  if(e.key==='/'){findMode=true;findBuf='';tuiStatus('FIND: <b></b>▌');e.preventDefault();return;}
-  if(e.key==='n'&&matches.length){matchIdx=(matchIdx+1)%matches.length;show(matches[matchIdx]);tuiStatus();return;}
-  if(e.key==='N'&&matches.length){matchIdx=(matchIdx-1+matches.length)%matches.length;show(matches[matchIdx]);tuiStatus();return;}
-  gotoBuf='';
-  switch(e.key){
-    case 'ArrowRight': case ' ': case 'j': case 'l':
-      e.preventDefault();show(Math.min(cur+1,S.length-1));break;
-    case 'ArrowLeft': case 'k': case 'h':
-      show(Math.max(cur-1,0));break;
-    case 'PageDown': show(Math.min(cur+1,S.length-1));break;
-    case 'PageUp': show(Math.max(cur-1,0));break;
-    case 'g': case 'Home': show(0);break;
-    case 'G': case 'End': show(S.length-1);break;
-    case 'm': bs.onclick();break;
-    case 'p': togglePause();break;
-    case 'r': document.body.classList.toggle('review');
-      {const p=provFor(cur),chip=document.getElementById('provchip');
-       chip.textContent=p[1];chip.className='provchip '+p[0];}break;
-    case 'v': notesOpen=!notesOpen; refreshNotes(); break;
-    case 'x': exportNarration(); break;
-    case 'f': document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();break;
-  }
-});
-
-── END CUT ── */
-
-/* ---------- narration (restored for the ticker) ---------- */
 const NARR_CH={
  1:"Chapter one. The problem. Not a new one — you lived it this morning.",
  2:"Chapter two. The engine. Where dates come from, and where they should come from.",
@@ -2965,7 +2624,7 @@ const NARR=[
 ["describing our SRA","The planner is right to object. The answer: your SRA rolls invented numbers on activities once a year, after the argument. FMC rolls the constraints' own data every morning, before it. And the concession, on the record: a resource-loaded schedule that holds for a full quarter earns this chapter a steak dinner."],
 ["Bolts Onto AWP","AWP runs in three planning stages, and the atoms change none of them — they give each stage its missing record. Construction work areas become owned atoms. Package alignment becomes a link that flags its own slips. And release becomes a gate that opens itself when the last constraint closes, with a name on every one. The WorkFace Planner stops chasing status and starts clearing constraints — the job the framework meant them to have."],
 ["Every Acronym, Spelled Out","The ledger of names, in full. Atomic Constraint Theory, because the atom is the smallest record that still means something. Full Monte Carlo, because the dice get asked ten thousand times. Stuff That Kills You, cubed — the third axis is reversibility. And the rule of the ledger: a name that needs this table twice gets retired."],
-["GIGA</h1>","We're doing things right. There's room for improvement. Everything you'll see today is an extension of work this room already does well — and this presentation will end at the derived time on the title block, to the second. [BEAT]"],
+["Managing Massive Projects</h1>","We're doing things right. There's room for improvement. Everything you'll see today is an extension of work this room already does well — and this presentation will end at the derived time on the title block, to the second. [BEAT]"],
 ["Who's Presenting","This session is pre-recorded and self-playing, so the arguments arrive at the pace they were written. The engine behind everything on screen runs live at task-eye-ay-pee dot com slash ace. One HTML file. Save the page and you own it."],
 ["The Problem You Already Have","To make one decision, a qualified person pulls up sixteen systems, seven procedures, four drawings, two emails, and a Teams message. The information exists. Assembly costs forty minutes. So people either don't do it — or decide without it. [PAUSE 2s] And the record can't tell you which."],
 ["Anatomy of the Forty","Find the work package, and the revision you're actually on. The governing procedure, then the one it references. The permit — different system, different login. Who's qualified and on shift. What else is in the area. The email where this was discussed. And confirm nothing changed since Tuesday — which you can't. None of these steps is wrong. The cost is the assembly, and the assembly leaves no trace."],
@@ -3065,6 +2724,122 @@ function narrFor(i){
   for(const [k,v] of NARR) if(hay.includes(k)) return v;
   return "[No narration authored for this sheet yet.]";
 }
+function exportNarration(){
+  let out="MANAGING MASSIVE PROJECTS — NARRATION SCRIPT · REV 12 · "+S.length+" SHEETS\n";
+  out+="Format: one block per sheet. [BEAT]/[PAUSE ns] are direction — strip or keep for ElevenLabs pacing.\n";
+  out+="=".repeat(76)+"\n\n";
+  S.forEach((s,i)=>{
+    out+="=".repeat(76)+"\n";
+    out+="SHEET "+String(i+1).padStart(3,'0')+" · "+s.ch+" · "+Math.round(durOf(i))+"s\n";
+    out+="=".repeat(76)+"\n";
+    out+=narrFor(i).replace(/\s+/g,' ').trim()+"\n\n";
+  });
+  try{
+    const blob=new Blob([out],{type:'text/plain'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='whitepaper-narration.txt';
+    document.body.appendChild(a);a.click();a.remove();
+    tuiStatus('NARRATION EXPORTED — <b>whitepaper-narration.txt</b> ('+Math.round(out.length/1024)+' KB)');
+  }catch(e){
+    document.getElementById('notesBody').textContent=out.slice(0,4000)+'…';
+    document.getElementById('notes').classList.add('open');
+  }
+}
+
+/* ---------- provenance + narration ---------- */
+const PROP_T=['ONE SPINE','WINDOWS','WHAT THAT MEANS','MONDAY','MEANING','HISTORY','AWP, PROPERLY','MISSING OBJECT','SECOND PASS','VERNACULAR','RECEIPT'];
+const SRC_T=['THE ATOM','FIVE KINDS','FLEX','FIVE COSTUMES','LIMIT TEST','SIX A.M.'];
+function provFor(i){
+  const key=(S[i].ch+' '+S[i].html.slice(0,120)).toUpperCase();
+  if(PROP_T.some(x=>key.includes(x))) return ['prop','PROPOSAL — UNRATIFIED'];
+  if(SRC_T.some(x=>key.includes(x)))  return ['src','SOURCED — TASKIAP.COM/ACE'];
+  return ['rec','RECORD — RATIFIED BASIS'];
+}
+const NOTES=[
+ ['Managing Massive Projects</h1>','Open flat. No welcome, no thanks-for-coming. First line lands on the posture sentence, then silence for two beats while the lattice drifts.'],
+ ['Sixteen systems','Read the inventory slowly — one item per breath. The room is doing the arithmetic on their own mornings. The last line is the thesis of the day; let it sit.'],
+ ['The Plant Rising','Say nothing for the first forty seconds — the plant and the month counter carry it. Narrate only the click: quote-plus-six-months-regulatory-hold-unquote. One click. Watch the band.'],
+ ['The Zoom','Total silence through the zoom itself. Resume speaking only when the fixture glow appears. The line about the worker not seeing the hazard is delivered over the chain lighting up — timed to the last node.'],
+ ['SCHEDULER','Black hat speaks first, uninterrupted, full strength. The concession is read verbatim off the screen — the room needs to see you give ground on purpose.'],
+ ['The Dark Atom','This is the trust beat of chapter two. Slow down. The engine refusing to invent a date is the single most quotable claim in the deck — say it once, plainly, and move.'],
+ ['Archaeology','Everyone in the room knows this register entry. Name it before the cube does. The control line lands as relief, not criticism.'],
+ ['UNION','Do not rush the catering line. It is doing more work than it looks like.'],
+ ['3,000,000,000','Nothing is said until the counter stops. Then the replay-time line, then next slide. The restraint IS the credibility.'],
+ ['Fog Light','Call back to the headlamp on the worker in the zoom — they saw it two hours ago. It does not clear the fog. Pause. It lets a qualified person keep moving safely.'],
+ ['Receipt','Read the float-remaining number off the screen live — it is different every run, and that is the point. Last line, house lights.'],
+ ['Born Derived','Land 1957 hard, then the turn: the industry started storing the answers and throwing away the network. This is the intellectual spine of the whole deck — the claim is restoration, not invention.'],
+ ['Missing Object','This is the AWP room-winner. Read the table left column first, top to bottom, then the right column. The last row is the CWA-owner deviation, restated on purpose — second appearance, and it should feel familiar.'],
+ ['Second Pass','Deliberate repetition. Say the phrase second pass out loud — the room was promised these concepts would return, and naming the return is what makes it structure instead of redundancy.'],
+ ['This record can','The inversion beat. Chapter one ended on the record cannot tell you which — same sentence shape, flipped. Give it a beat of silence before and after; anyone taking notes will catch it.'],
+ ['Trailer Wall','Half the room has The Goal on a shelf. Let them enjoy recognizing it before the turn: nobody schedule can point at the constraint.'],
+];
+function noteFor(i){
+  const html=S[i].html;
+  for(const [k,v] of NOTES) if(html.includes(k)||S[i].ch.includes(k)) return v;
+  return null;
+}
+let notesOpen=false;
+function refreshNotes(){
+  const p=document.getElementById('notes');
+  if(!notesOpen){p.classList.remove('open');return;}
+  const n=narrFor(cur), d=noteFor(cur);
+  document.getElementById('notesBody').textContent=n+(d?('\n\nDIRECTION — '+d):'');
+  p.classList.add('open');
+}
+
+/* ---------- TUI keyboard layer ---------- */
+const tui=document.getElementById('tui'), tuihelp=document.getElementById('tuihelp');
+let gotoBuf='', findBuf='', findMode=false, matches=[], matchIdx=-1;
+const slideText=S.map(s=>(s.ch+' '+s.html.replace(/<[^>]+>/g,' ')).toLowerCase());
+function tuiStatus(extra){
+  const base=`<span class="stat">SHEET ${cur+1}/${S.length}</span> · <b>j/k</b> next/prev · <b>g/G</b> ends · <b>№⏎</b> goto · <b>/</b> find · <b>m</b> mode · <b>?</b> help`;
+  tui.innerHTML= extra!=null ? extra : base;
+}
+function runFind(){
+  matches=[]; const q=findBuf.toLowerCase();
+  if(q) slideText.forEach((tx,i)=>{if(tx.includes(q))matches.push(i);});
+  matchIdx=matches.length?0:-1;
+  if(matchIdx>=0) show(matches[0]);
+  tuiStatus(matches.length?`FIND "<b>${findBuf}</b>" — ${matches.length} sheets · <b>n/N</b> cycle`:`FIND "<b>${findBuf}</b>" — no match`);
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(findMode){
+    if(e.key==='Enter'){findMode=false;runFind();}
+    else if(e.key==='Escape'){findMode=false;findBuf='';tuiStatus();}
+    else if(e.key==='Backspace'){findBuf=findBuf.slice(0,-1);tuiStatus(`FIND: <b>${findBuf}</b>▌`);}
+    else if(e.key.length===1){findBuf+=e.key;tuiStatus(`FIND: <b>${findBuf}</b>▌`);}
+    e.preventDefault();return;
+  }
+  if(e.key==='?'){tuihelp.classList.toggle('open');e.preventDefault();return;}
+  if(e.key==='Escape'){tuihelp.classList.remove('open');gotoBuf='';tuiStatus();return;}
+  if(/^[0-9]$/.test(e.key)){gotoBuf+=e.key;tuiStatus(`GOTO: <b>${gotoBuf}</b>▌ ⏎`);return;}
+  if(e.key==='Enter'&&gotoBuf){show(clamp(parseInt(gotoBuf,10)-1,0,S.length-1));gotoBuf='';tuiStatus();return;}
+  if(e.key==='/'){findMode=true;findBuf='';tuiStatus('FIND: <b></b>▌');e.preventDefault();return;}
+  if(e.key==='n'&&matches.length){matchIdx=(matchIdx+1)%matches.length;show(matches[matchIdx]);tuiStatus();return;}
+  if(e.key==='N'&&matches.length){matchIdx=(matchIdx-1+matches.length)%matches.length;show(matches[matchIdx]);tuiStatus();return;}
+  gotoBuf='';
+  switch(e.key){
+    case 'ArrowRight': case ' ': case 'j': case 'l':
+      e.preventDefault();show(Math.min(cur+1,S.length-1));break;
+    case 'ArrowLeft': case 'k': case 'h':
+      show(Math.max(cur-1,0));break;
+    case 'PageDown': show(Math.min(cur+1,S.length-1));break;
+    case 'PageUp': show(Math.max(cur-1,0));break;
+    case 'g': case 'Home': show(0);break;
+    case 'G': case 'End': show(S.length-1);break;
+    case 'm': bs.onclick();break;
+    case 'p': togglePause();break;
+    case 'r': document.body.classList.toggle('review');
+      {const p=provFor(cur),chip=document.getElementById('provchip');
+       chip.textContent=p[1];chip.className='provchip '+p[0];}break;
+    case 't': document.getElementById('trwBtn').onclick(); break;
+    case 'v': notesOpen=!notesOpen; refreshNotes(); break;
+    case 'x': exportNarration(); break;
+    case 'f': document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();break;
+  }
+});
 
 /* ---------- TRW margin notes ---------- */
 const TRW_IM="Fine. Break.";
@@ -3090,7 +2865,7 @@ const TRW_NOTES=[
 ["describing our SRA","The steak clause is accepted."],
 ["Bolts Onto AWP","Show this one to a WorkFace Planner first."],
 ["Every Acronym, Spelled Out","Better. Still too many."],
-["GIGA</h1>","Four hours is too long. Give me a twenty-minute version."],
+["Managing Massive Projects</h1>","Four hours is too long. Give me a twenty-minute version."],
 ["Who's Presenting","Pre-recorded means no follow-up questions. Not great."],
 ["The Problem You Already Have","Agree. Put a dollar figure on the forty minutes."],
 ["Anatomy of the Forty","Accurate. It usually ends with a phone call to me."],
@@ -3200,7 +2975,7 @@ const INSIGHTS=[
 ["Bolts Onto AWP","CII defines AWP in three planning stages; the constraint record is what survives the handoffs between them"],
 ["Why touch what works","PMBOK defines practices and vocabulary, not mechanisms — a derived schedule satisfies it as well as a typed one"],
 ["Every Acronym, Spelled Out","a glossary is an API contract for language: a term that needs re-explaining downstream has failed"],
-["GIGA</h1>","the whole deck is one HTML file; the schedule bar is computed from the same durations that drive the clock"],
+["Managing Massive Projects</h1>","the whole deck is one HTML file; the schedule bar is computed from the same durations that drive the clock"],
 ["The Problem You Already Have","forty minutes at a loaded rate is roughly a hundred dollars per decision — a thousand decisions a week is a crew you cannot see"],
 ["Anatomy of the Forty","every step is a different login; single sign-on fixes the passwords, not the assembly"],
 ["Same Object at Every Scale","one schema means one API, one audit, one training course — recursion is the compression"],
@@ -3309,32 +3084,28 @@ document.getElementById('trwBtn').onclick=()=>{trwOpen=!trwOpen;
   document.getElementById('trwBtn').classList.toggle('onstate',trwOpen);refreshTRW();};
 
 const bs=document.getElementById('btnSpeed');
-/* CUT FOR PHONE — the 40× preview mode is an authoring tool; on a phone it just strobes.
-   Two modes remain: tap/swipe at your pace, or auto-play at room speed. */
 bs.onclick=()=>{rebase();
-  mode = mode==='manual' ? 'room' : 'manual';
-  speed = 1;
-  bs.textContent = mode==='manual' ? '▶ AUTO-PLAY' : '✋ MANUAL';
-  document.getElementById('btnPause').style.display=mode==='manual'?'none':'';
+  mode = mode==='manual' ? 'preview' : mode==='preview' ? 'room' : 'manual';
+  speed = mode==='preview'?40:1;
+  bs.textContent = mode==='manual' ? 'MODE: MANUAL ▸'
+                 : mode==='preview' ? 'MODE: PREVIEW 40×'
+                 : 'MODE: ROOM 1×';
   bs.classList.toggle('onstate',mode!=='manual');
   slideStart=nowS(); slideAcc=0;
 };
-/* ── CUT FOR PHONE ── late-start simulator handler
 document.getElementById('btnLate').onclick=function(){
   if(late)return;
   late=360;
   this.textContent='FLOAT CONSUMED −6:00';this.disabled=true;
   document.getElementById('latebanner').style.display='inline';
 };
-── END CUT ── */
 function togglePause(){rebase();paused=!paused;
   document.getElementById('btnPause').textContent=paused?'RESUME':'PAUSE';
   document.getElementById('btnPause').classList.toggle('onstate',paused);}
 document.getElementById('btnPause').onclick=togglePause;
 
 
-/* ── CUT FOR PHONE ── the HD stage scaler and its portrait 90° rotation — the phone edition reflows instead
-∕* ---- HD stage scaling ---- *∕
+/* ---- HD stage scaling ---- */
 function fitStage(){
   const sheet=document.getElementById('sheet');
   const portrait=innerHeight>innerWidth && innerWidth<900;
@@ -3349,32 +3120,14 @@ function fitStage(){
   window.STAGE_SCALE=sc;
 }
 addEventListener('resize',fitStage);fitStage();
-── END CUT ── */
-if(!SAFE) ambientBoot(); else {const a2=document.getElementById('ambient'); if(a2)a2.style.display='none';}
+ambientBoot();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{
   const el=document.getElementById('s'+cur);if(el)fitSheet(el);});
 
-window.GIGA={sheets:S,show,
+window.DECK={sheets:S,show,narrFor,exportNarration,
   schedule:()=>({total:TOTAL,content:contentTotal,floatEach:imDur(),late}),
   seen:SEEN};
-let startAt=0;
-try{const sv=JSON.parse(localStorage.getItem('giga-pocket-pos')||'null');
-  if(sv&&sv.cur>0&&sv.cur<S.length){startAt=sv.cur;(sv.seen||[]).forEach(k=>SEEN.add(k));}}catch(e){}
-show(startAt); tick();
-try{
-  if(!localStorage.getItem('giga-pocket-coached')&&startAt===0){
-    document.getElementById('coach').classList.add('show');
-    const done=()=>{document.getElementById('coach').classList.remove('show');
-      try{localStorage.setItem('giga-pocket-coached','1');}catch(e){}};
-    setTimeout(done,7000);
-    stage.addEventListener('touchend',done,{once:true});
-  }
-}catch(e){}
-
-/* PHONE — installable: Add to Home Screen gives an app icon, standalone launch, offline playback */
-if('serviceWorker' in navigator){
-  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
-}
+show(0); tick(); tuiStatus();
 </script>
 </body>
 </html>

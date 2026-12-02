@@ -10,6 +10,7 @@ import { plan, slip, waitingOn, isMilestone } from "./schedule.js";
 import * as D from "./data.js";
 import * as AI from "./ai.js";
 import * as FC from "./forecast.js";
+import { icon } from "./icons.js";
 
 const KEY = "taskiap.control.v1", COLS = 12, MAXROWS = 16, REFRESH = 60;
 const num = (v, d) => v === "" || v == null || !isFinite(+v) ? d : +v;
@@ -39,7 +40,7 @@ const crewOn = n => dow(n) === 0 || dow(n) === 6 ? 0 : working(n).reduce((t, a) 
 function evmInView() { const by = {}; for (const p of countable(inView())) for (const [m, pv, ev, ac] of D.evm[p.id] || []) { const x = by[m] = by[m] || [m, 0, 0, 0]; x[1] += pv; x[2] += ev; x[3] += ac; } return Object.values(by).sort((a, b) => a[0].localeCompare(b[0])); }
 
 // ---------------------------------------------------------------- small pieces every widget uses
-// No green for a summary (GIGA ch. 6, No Green Anywhere): a number that crosses no threshold is neutral and says "no
+// No green for a summary (the whitepaper, ch. 6, No Green Anywhere): a number that crosses no threshold is neutral and says "no
 // known issues", never "on track". Green is kept for a satisfied constraint (a requirement met) and for an announcement
 // a person marks as good news.
 const TONE_WORD = { good: "On track", warn: "Watch", bad: "Act now", open: "" };
@@ -258,22 +259,22 @@ function drawingMount(body, o) {
 
 // ---------------------------------------------------------------- the widgets
 const TYPES = {
-  kpi: { name: "Headline number", icon: "#", size: [2, 2], min: [2, 1], render: kpiW },
-  lookahead: { name: "Three-week look-ahead", icon: "▬", size: [6, 4], min: [4, 2], render: lookaheadW, th: ["Days of float that count as tight", 2] },
-  critical: { name: "Critical path", icon: "➜", size: [4, 3], min: [3, 2], render: criticalW, th: ["Days of slip that count as bad", 1] },
-  heat: { name: "Risk heat map", icon: "▦", size: [3, 3], min: [2, 2], render: heatW, th: ["Score that counts as high (likelihood × impact)", 15] },
-  rfis: { name: "Open RFIs by age", icon: "↺", size: [4, 3], min: [3, 2], render: rfisW, th: ["Days after which an RFI is old", 14] },
-  actions: { name: "Overdue by owner", icon: "→", size: [4, 3], min: [3, 2], render: actionsW, th: ["Days late before it counts", 1] },
-  reqs: { name: "Requirements", icon: "✓", size: [3, 3], min: [2, 2], render: reqsW, th: ["Target, percent met", 90] },
-  safety: { name: "Safety", icon: "✚", size: [4, 3], min: [3, 2], render: safetyW, th: ["Target ratio, leading indicators to incidents", 10] },
-  commitments: { name: "Commitments", icon: "$", size: [5, 3], min: [3, 2], render: commitW, th: ["Percent of budget that counts as over", 100] },
-  milestones: { name: "Milestones", icon: "◆", size: [3, 3], min: [2, 2], render: milestonesW, th: ["Days ahead that count as close", 14] },
-  crew: { name: "Crew histogram", icon: "▮", size: [4, 2], min: [3, 2], render: crewW, th: ["Site capacity, people (0 for none)", 0] },
-  weather: { name: "Weather and lifts", icon: "☁", size: [2, 4], min: [2, 2], free: true, render: weatherW, th: ["Wind limit for lifts, km/h", 30] },
-  drawing: { name: "Drawing", icon: "✦", size: [4, 4], min: [2, 2], render: drawingW, mount: drawingMount, art: true },
-  text: { name: "Announcement", icon: "!", size: [4, 2], min: [2, 1], free: true, render: textW },
-  lifts: { name: "Lifts and deliveries", icon: "⇡", size: [3, 4], min: [2, 2], render: liftsW, th: ["Days either side of today", 1] },
-  qr: { name: "Scan for CORE", icon: "▣", size: [2, 2], min: [2, 2], free: true, render: qrW },
+  kpi: { name: "Headline number", icon: "metrics", size: [2, 2], min: [2, 1], render: kpiW },
+  lookahead: { name: "Three-week look-ahead", icon: "schedule", size: [6, 4], min: [4, 2], render: lookaheadW, th: ["Days of float that count as tight", 2] },
+  critical: { name: "Critical path", icon: "critical", size: [4, 3], min: [3, 2], render: criticalW, th: ["Days of slip that count as bad", 1] },
+  heat: { name: "Risk heat map", icon: "risks", size: [3, 3], min: [2, 2], render: heatW, th: ["Score that counts as high (likelihood × impact)", 15] },
+  rfis: { name: "Open RFIs by age", icon: "rfi", size: [4, 3], min: [3, 2], render: rfisW, th: ["Days after which an RFI is old", 14] },
+  actions: { name: "Overdue by owner", icon: "actions", size: [4, 3], min: [3, 2], render: actionsW, th: ["Days late before it counts", 1] },
+  reqs: { name: "Requirements", icon: "requirements", size: [3, 3], min: [2, 2], render: reqsW, th: ["Target, percent met", 90] },
+  safety: { name: "Safety", icon: "safety", size: [4, 3], min: [3, 2], render: safetyW, th: ["Target ratio, leading indicators to incidents", 10] },
+  commitments: { name: "Commitments", icon: "commitments", size: [5, 3], min: [3, 2], render: commitW, th: ["Percent of budget that counts as over", 100] },
+  milestones: { name: "Milestones", icon: "milestone", size: [3, 3], min: [2, 2], render: milestonesW, th: ["Days ahead that count as close", 14] },
+  crew: { name: "Crew histogram", icon: "crew", size: [4, 2], min: [3, 2], render: crewW, th: ["Site capacity, people (0 for none)", 0] },
+  weather: { name: "Weather and lifts", icon: "weather", size: [2, 4], min: [2, 2], free: true, render: weatherW, th: ["Wind limit for lifts, km/h", 30] },
+  drawing: { name: "Drawing", icon: "drawing", size: [4, 4], min: [2, 2], render: drawingW, mount: drawingMount, art: true },
+  text: { name: "Announcement", icon: "announce", size: [4, 2], min: [2, 1], free: true, render: textW },
+  lifts: { name: "Lifts and deliveries", icon: "lifts", size: [3, 4], min: [2, 2], render: liftsW, th: ["Days either side of today", 1] },
+  qr: { name: "Scan for CORE", icon: "qr", size: [2, 2], min: [2, 2], free: true, render: qrW },
 };
 // what the palette offers (the drawings are one widget with three pictures)
 const PALETTE = [["kpi", {}], ["lookahead", {}], ["critical", {}], ["heat", {}], ["rfis", {}], ["actions", {}], ["reqs", {}], ["safety", {}], ["commitments", {}], ["milestones", {}], ["crew", {}], ["weather", {}], ["lifts", {}],
@@ -399,7 +400,7 @@ export function controlApp(host, header) {
       <button type="button" class="btn small" data-act="new">New</button><button type="button" class="btn small" data-act="dup">Duplicate</button><button type="button" class="btn small" data-act="del">Delete</button><button type="button" class="btn small" data-act="presets">Restore the presets</button>
       <button type="button" class="btn small" data-act="undo" aria-keyshortcuts="Control+Z">↶ Undo</button>
       <span class="cc-sp"></span><button type="button" class="btn small cc-askbtn" data-act="ai" aria-expanded="false" aria-controls="cc-ai">✳ Ask</button><button type="button" class="btn main cc-go" data-act="show">▶ Put it on the big screen</button></div>
-    <div class="cc-pal" role="group" aria-label="Add a widget"><span class="cc-pal-h">Add</span>${PALETTE.map(([t, o], i) => `<button type="button" class="cc-pi" data-add="${i}"><i aria-hidden="true">${TYPES[t].icon}</i>${esc(paletteName(t, o))}</button>`).join("")}</div>
+    <div class="cc-pal" role="group" aria-label="Add a widget"><span class="cc-pal-h">Add</span>${PALETTE.map(([t, o], i) => `<button type="button" class="cc-pi" data-add="${i}">${icon(TYPES[t].icon)}${esc(paletteName(t, o))}</button>`).join("")}</div>
     <div class="cc-work"><div class="cc-framewrap"><div class="cc-frame cc-${S.show.theme}"></div></div><aside class="cc-side" aria-label="Options"></aside><aside class="cc-ai" id="cc-ai" hidden></aside></div>
     <p class="cc-help" id="cc-kbhelp">Drag a widget by its title bar to move it, or drag its corner to resize it; drop it on another to swap them. With the keyboard: Tab to a widget, arrows move it, Shift and arrows resize it, Delete removes it, Enter opens its options. Ctrl+Z undoes the last change.</p>
     <p class="sr" aria-live="polite" data-live></p></div>`;

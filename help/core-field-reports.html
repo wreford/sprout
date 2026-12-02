@@ -1,0 +1,29 @@
+<h2>Field reports</h2>
+<p>Every report made in PULSE on site: RFIs, hazards, as found and as left, deficiencies, progress, deliveries, near misses, site instructions and inspections. Each one says who made it, when, the level and location they typed, and where the phone was, with how sure the GPS was.</p>
+<figure><img src="img/core-field-reports.jpg" alt="The Field reports app: a list of reports with their type, time, level, location and GPS fix"><figcaption>Field reports, with the GPS fix each one came with.</figcaption></figure>
+<h3>A report</h3>
+<p>Open one to see it. What came from the field is shown as it came and can't be changed here: the time, who made it, the level and location, the GPS fix and its accuracy, the photo and the photo's own position, and the report's own fields under <b>As reported</b>. The position is a link: it opens in the device's own maps, with the accuracy. The position stays in the record and goes nowhere else.</p>
+<p>The report's text is written on freely, like a meeting's minutes. Ids like rfi-002 link themselves both ways; ids, people, dates and amounts are coloured as you type, and suggestions come up (Tab or Enter takes one). Start a line with <b>Action:</b>, <b>Decision:</b>, <b>Risk:</b>, <b>RFI:</b> or <b>Issue:</b> and it's one click from a record of its own, filled in from the line and the report: the report's day, and whoever made it standing in for the chair. A progress report links to its activity.</p>
+<h3>Paste from a text</h3>
+<p>Reports often arrive by text message. Copy one message, or a whole thread, and choose <b>Paste from a text</b> (here, or in <a href="#core-import">Import data</a>). The names, times, Delivered lines and emoji the phone adds are fine, and so are curly quotes, wrapped lines and extra blank lines.</p>
+<ol><li>Paste, then <b>Read it</b>. Each report it can read is listed with its time, position, project and level.</li>
+<li>Reports already in CORE (the same id, or the same type, time and text), already waiting, or pasted twice are skipped, with the reason. The lines that belong to no report are listed too, so nothing is quietly dropped.</li>
+<li><b>Propose</b> puts them in <a href="#core-proposals">Changes waiting</a>. Nothing is added until a person applies each one.</li></ol>
+<p>The text PULSE shares looks like this, and every line of it comes back:</p>
+<pre>[TaskIAP] Hazard hazard-20261201-0930 — Riverside Tower site offices
+
+Hazard  hazard-20261201-0930
+Project: Riverside Tower site offices
+Level: Ground
+When: 01DEC2026 09:30 UTC-05:00 (America/Toronto)  |  2026-12-01T14:30:00.000Z
+By: Ines Ferreira, Halden Build
+Where: 43.645612, -79.395123 ±6.5 m, altitude 85 m
+Map: https://www.google.com/maps?q=43.645612,-79.395123
+Photo: IMG_0042.jpg, its own GPS 43.645610, -79.395120 ±5.0 m
+
+What is the hazard: Stair guard loose at the landing
+Severity: 4 High
+Made safe?: No
+Location: Stair, east side
+Notes: Action: Sam Okoro to refix the guard by fri</pre>
+<p>A line straight after a report, with no blank line between, is read as part of it. When the phone shared the report's JSON as well, that is read instead, so nothing is rounded.</p>

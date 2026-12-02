@@ -21,6 +21,7 @@ import { forecastApp, fill as fmcFill, mountReceipts, fillWhatIfs } from "./fmc-
 import { holdsKnown } from "./schedule.js";
 import { chaseApp } from "./chase.js";
 import { commandBar } from "./command.js";
+import { icon, appIcon } from "./icons.js";
 import * as FC from "./forecast.js";
 import * as Store from "../engine/store.js";
 // the bigger tools load when they're opened, with their own styles
@@ -35,24 +36,24 @@ const badge = a => a.id === "proposals" ? aiWaiting().length : attentionCount(a.
 const DEFAULT_HIDDEN = ["metrics", "portfolio", "fleet", "modules", "standards", "factors", "assumptions", "decisions", "submittals", "inventory", "permits", "punch", "lessons", "orgs", "contacts", "pipeline", "interactions"];
 let navOpen = false;   // More apps stays open once opened, as the menu redraws
 const hiddenApps = () => new Set(prefs.hidden || DEFAULT_HIDDEN);
-const navLink = (a, cur) => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i aria-hidden="true">${a.icon}</i><span>${esc(a.name)}</span>${n ? `<b title="${a.id === "proposals" ? `${n} waiting for a person` : `${n} flagged by the procedures as needing attention`}">${n}</b>` : ""}</a>`; };
+const navLink = (a, cur) => { const n = badge(a); return `<a href="#/${a.id}" class="${cur === a.id ? "on" : ""}"${cur === a.id ? ' aria-current="page"' : ""}><i>${appIcon(a)}</i><span>${esc(a.name)}</span>${n ? `<b title="${a.id === "proposals" ? `${n} waiting for a person` : `${n} flagged by the procedures as needing attention`}">${n}</b>` : ""}</a>`; };
 // Basic mode (the first time, and until someone asks for more): the apps most days need, and the pages without their
 // expert controls. Expert mode: every app, every control, the tools. The choice is kept in this browser.
 const BASIC = [["Today", ["home", "proposals"]], ["The plan", ["schedule", "forecast"]], ["Open items", ["actions", "rfi", "requirements", "risks"]]];
 const expert = () => prefs.mode === "expert";
 function applyMode() { document.body.classList.toggle("basic", !expert()); const b = $("#mode"); if (b) { b.textContent = expert() ? "Expert" : "Basic"; b.setAttribute("aria-pressed", String(expert())); b.title = expert() ? "Expert mode: every app and every control. Click for basic mode." : "Basic mode: the apps most days need. Click for expert mode: everything."; } }
-export function setMode(m) { prefs.mode = m; savePrefs(); applyMode(); nav(); route(); toast(m === "expert" ? "Expert mode: every app, every control and the tools" : "Basic mode: the apps most days need"); }
+export function setMode(m) { prefs.mode = m; savePrefs(); applyMode(); nav(); shown = ""; route(); toast(m === "expert" ? "Expert mode: every app, every control and the tools" : "Basic mode: the apps most days need"); }
 function nav() {
   const cur = (location.hash.split("/")[1] || "home");
   if (!expert()) { const inBasic = BASIC.some(([, ids]) => ids.includes(cur));
     $("#nav").innerHTML = BASIC.map(([g, ids]) => `<div class="ng"><h4>${esc(g)}</h4>${ids.map(id => appById[id]).filter(Boolean).map(a => navLink(a, cur)).join("")}</div>`).join("") +
       (inBasic ? "" : `<div class="ng"><h4>Also open</h4>${navLink(appById[cur] || appById.home, cur)}</div>`) +
-      `<div class="ng basicmore"><p class="small">${APPS.length} apps in all, the control centre, procedures and the tools are in expert mode.</p><a href="#" data-mode="expert"><i>⇱</i><span>Switch to expert mode</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+      `<div class="ng basicmore"><p class="small">${APPS.length} apps in all, the control centre, procedures and the tools are in expert mode.</p><a href="#" data-mode="expert"><i>${icon("expert")}</i><span>Switch to expert mode</span></a><a href="#" data-help><i>${icon("help")}</i><span>How it works</span></a></div>`;
     $("#sidescope").innerHTML = ""; return; }
   const hidden = hiddenApps(), more = APPS.filter(a => hidden.has(a.id) && a.id !== cur);
   $("#nav").innerHTML = GROUPS.map(g => { const as = APPS.filter(a => a.group === g && (!hidden.has(a.id) || a.id === cur)); return as.length ? `<div class="ng"><h4>${esc(g)}</h4>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("") +
     (more.length ? `<details class="ng moreapps"${navOpen ? " open" : ""}><summary><h4>More apps <small>(${more.length})</small></h4></summary>${GROUPS.map(g => { const as = more.filter(a => a.group === g); return as.length ? `<div class="mg"><h5>${esc(g)}</h5>${as.map(a => navLink(a, cur)).join("")}</div>` : ""; }).join("")}</details>` : "") +
-    `<div class="ng"><h4>The tools</h4><a href="../source/" target="source"><i>{}</i><span>Source code</span></a><a href="../parametricIDE/#compound" target="xtrud"><i>◆</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>▦</i><span>TaskIAP Interactive Planning</span></a><a href="../pulse/" target="pulse"><i>◉</i><span>PULSE: the field app</span></a></div><div class="ng"><a href="#" data-customize><i>⚙</i><span>Customize</span></a><a href="#" data-help><i>?</i><span>How it works</span></a></div>`;
+    `<div class="ng"><h4>The tools</h4><a href="../source/" target="source"><i>${icon("code")}</i><span>Source code</span></a><a href="../parametricIDE/#compound" target="xtrud"><i>${icon("xtrud")}</i><span>Xtrůd: the model</span></a><a href="#" data-planit=""><i>${icon("planning")}</i><span>TaskIAP Interactive Planning</span></a><a href="../pulse/" target="pulse"><i>${icon("pulse")}</i><span>PULSE: the field app</span></a></div><div class="ng"><a href="#" data-customize><i>${icon("customize")}</i><span>Customize</span></a><a href="#" data-help><i>${icon("help")}</i><span>How it works</span></a></div>`;
   const mo = $("#nav .moreapps"); if (mo) mo.ontoggle = () => { navOpen = mo.open; };
   $("#sidescope").innerHTML = cur === "home" || cur === "model" || !modelInView() ? "" : scopeFigure();   // the scope stays in view; once is enough
 }
@@ -60,7 +61,12 @@ function nav() {
 const EMBED = new URLSearchParams(location.search).get("embed"); if (EMBED) document.body.classList.add("embed");
 const OWN_ROUTES = new Set(["lab", "library", "sops", "forecast"]);   // apps whose #/app/x opens x in the app itself, not the record drawer
 let lastOpened = null;
+// pages that keep their own content up to date: a record changing elsewhere doesn't redraw them (that would throw away
+// a query being typed); only going to them does
+const STEADY = new Set(["sql", "lab", "tools", "import", "oauth", "claude", "quantities", "water"]);
+let shown = "";
 function route() {
+  const h = location.hash; if (h === shown && STEADY.has((h.split("/")[1] || "")) && $("#main").childElementCount) return; shown = h;
   if (EMBED && !/^#\/(schedule|calendar|board)/.test(location.hash)) history.replaceState(null, "", "#/" + (EMBED === "calendar" ? "calendar" : "schedule"));
   if (!location.hash || location.hash === "#" || location.hash === "#/") { history.replaceState(null, "", "#/" + (prefs.start || "home")); }
   const [, id = "home", rec] = location.hash.split("/").map(decodeURIComponent), app = appById[id] || appById.home, host = $("#main");
@@ -90,7 +96,7 @@ function customize() {
       <span class="sep"></span>${[["comfortable", "Roomy"], ["compact", "Compact"]].map(([v, l]) => `<label class="opt"><input type="radio" name="density" value="${v}"${(prefs.density || "comfortable") === v ? " checked" : ""}> ${l}</label>`).join("")}</fieldset>
     <fieldset><legend>Mode</legend><label class="opt"><input type="radio" name="mode" value="basic"${expert() ? "" : " checked"}> Basic: the apps most days need</label><label class="opt"><input type="radio" name="mode" value="expert"${expert() ? " checked" : ""}> Expert: every app, every control, the tools</label></fieldset>
     <label class="row"><span>Start on</span><select name="start">${APPS.map(a => `<option value="${a.id}"${(prefs.start || "home") === a.id ? " selected" : ""}>${esc(a.name)}</option>`).join("")}</select></label>
-    <fieldset><legend>In the menu <small class="mut">(expert mode)</small></legend><div class="appgrid">${GROUPS.map(g => { const as = APPS.filter(a => a.group === g); return as.length ? `<div><h4>${esc(g)}</h4>${as.map(a => `<label><input type="checkbox" name="show" value="${a.id}"${hidden.has(a.id) ? "" : " checked"}${a.id === "home" ? " disabled" : ""}> ${esc(a.name)}</label>`).join("")}</div>` : ""; }).join("")}</div></fieldset>
+    <fieldset><legend>In the menu <small class="mut">(expert mode)</small></legend><div class="appgrid">${GROUPS.map(g => { const as = APPS.filter(a => a.group === g); return as.length ? `<div><h4>${esc(g)}</h4>${as.map(a => `<label><input type="checkbox" name="show" value="${a.id}"${hidden.has(a.id) ? "" : " checked"}${a.id === "home" ? " disabled" : ""}> ${icon(a.icon)} ${esc(a.name)}</label>`).join("")}</div>` : ""; }).join("")}</div></fieldset>
     <div class="row"><button class="btn main" type="submit">Done</button><button class="btn" type="button" data-reset>Put everything back</button><button class="btn" type="button" data-resetdemo>Reset the demo data</button><button class="btn" type="button" data-welcomeagain>Show the welcome again</button></div></form>`;
   document.body.appendChild(m); m.querySelector("input").focus();
   const f = m.querySelector("form"), live = () => { const fd = new FormData(f); const t = fd.get("theme"); if (t === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; try { t === "auto" ? localStorage.removeItem("taskiap.workspace.theme") : localStorage.setItem("taskiap.workspace.theme", t); } catch (e) {}
@@ -126,6 +132,7 @@ applyMode(); $("#mode").onclick = () => setMode(expert() ? "basic" : "expert");
 document.addEventListener("click", e => { const m = e.target.closest("[data-mode]"); if (m) { e.preventDefault(); setMode(m.dataset.mode); } const ft = e.target.closest("[data-firsttask]"); if (ft) { e.preventDefault(); const a = db.activities.find(x => x.id === "activity-stair"); if (!a) return; setScope(a.project); update(a.id, "slowest", (+a.slowest || 9) + 2, "Tried from the welcome: two days slower"); location.hash = "#/schedule/" + a.id; return; }
   const w = e.target.closest("[data-welcome]"); if (w) { e.preventDefault(); prefs.welcomed = true; savePrefs(); if (w.dataset.welcome === "expert") setMode("expert"); else { const c = document.querySelector(".welcome"); if (c) c.remove(); } } });
 applyLook(); $("#menu").onclick = () => $("#side").classList.toggle("open");
+for (const [b, n] of [["#menu", "menu"], ["#theme", "theme"], [".top [data-customize]", "customize"]]) $(b).innerHTML = icon(n);   // labelled by the button
 $("#reset").onclick = () => { if (confirm("Put the demo back as it was? Your changes in this browser go.")) resetDemo(); };
 $("#reset").hidden = !edited();
 const themeLabel = () => { const d = document.documentElement, dark = d.dataset.theme === "dark" || (!d.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches), b = $("#theme"); b.setAttribute("aria-label", dark ? "Switch to light" : "Switch to dark"); b.title = dark ? "Switch to light" : "Switch to dark"; };
@@ -162,7 +169,7 @@ paletteActions.push(
   { label: "Switch to expert mode", sub: "every app and every control", when: () => !expert(), run: () => setMode("expert") },
   { label: "Switch to basic mode", sub: "the apps most days need", when: () => expert(), run: () => setMode("basic") },
   { label: "Light or dark", sub: "switch the look", run: () => $("#theme").click() },
-  { label: "New record here", sub: "in the list on screen", when: () => { const a = here(); return !!(a.data && a.fields && !a.special); }, run: () => edit(here()) },
+  { label: "New record here", sub: "in the list on screen", when: () => { const a = here(); return !!(a.data && a.fields && !a.special && !a.paste); }, run: () => edit(here()) },
   { label: "This page's code", sub: "in the source code viewer", run: () => { const l = document.querySelector(".pagecode"); window.open(l ? l.href : "../source/", "source"); } },
   { label: "How CORE works", sub: "the help", run: () => help() },
   { label: "The forecast", sub: "every project's finish and cost as a range", run: () => { location.hash = "#/forecast"; } },

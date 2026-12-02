@@ -1694,6 +1694,25 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     localStorage.setItem("taskiap.store.clear", "1"); localStorage.removeItem("pide.focus"); return out; });
   ok(ws.apps >= 25 && ws.noted === ws.apps && !ws.empty.length && /requirement-101/.test(ws.attention) && ws.links && ws.kept && /Tiebacks under the neighbour/.test(ws.found) && ws.focus && ws.focus[0] === "Stair and Landing<1>",
     `the TaskIAP workspace: ${ws.apps} apps, each with the demonstration notice; home leads with ${ws.attention}; rfi-002 links to requirement-201 and is linked from design-package-structural-01; a new action is kept; search finds the tiebacks; Show hands the stair to Xtrůd ${JSON.stringify(ws.empty)}`);
+  // every app has its own drawn icon (icons.js), none an emoji: the menu, Home's views, the page headers and the command
+  // bar draw them, at desktop and iPhone 13 widths, at their size from the start (no icon, nor the line it sits on, moves
+  // once drawn; the page's own shifts as it fills in are another matter) and without errors
+  for (const [wide, opts] of [["desktop", { viewport: { width: 1440, height: 900 } }], ["iPhone 13", devices["iPhone 13"]]]) {
+    const ic = await browser.newContext(opts), ip = await ic.newPage(), errs = []; ip.on("pageerror", e => errs.push(e.message));
+    await ip.addInitScript(() => { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ mode: "expert", welcomed: true }));
+      window.__shifts = []; new PerformanceObserver(l => { for (const e of l.getEntries()) for (const s of e.sources || []) if (s.node && s.node.matches && s.node.matches("svg.ic, svg.ic *")) window.__shifts.push(s.node.className || s.node.nodeName); }).observe({ type: "layout-shift", buffered: true }); });
+    await ip.goto(BASE + "../workspace/#/home"); await ip.waitForSelector("#nav a"); await ip.waitForSelector(".viewstrip");
+    const r = await ip.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), { ICONS } = await import("../workspace/icons.js"), { APPS } = await import("../workspace/apps.js"), emoji = /\p{Extended_Pictographic}/u;
+      if (getComputedStyle(document.querySelector("#menu")).display !== "none") { document.querySelector("#menu").click(); await sl(300); }
+      const links = [...document.querySelectorAll("#nav a")], sizes = new Set(links.map(a => { const b = a.querySelector("i svg.ic").getBoundingClientRect(); return b.width + "x" + b.height; }));
+      const out = { unknown: APPS.filter(a => !ICONS[a.icon]).map(a => a.id), same: APPS.length - new Set(APPS.map(a => a.icon)).size, emoji: links.filter(a => emoji.test(a.textContent) || a.querySelector("i").textContent.trim()).map(a => a.textContent),
+        drawn: links.every(a => a.querySelector("i svg.ic[aria-hidden=true] path")), sizes: [...sizes], strip: document.querySelectorAll(".viewstrip svg.ic").length };
+      location.hash = "#/rfi"; await sl(300); out.head = !!document.querySelector(".apphead h1 svg.ic[aria-hidden=true]") && document.querySelector(".apphead h1").textContent.trim() === "RFIs";
+      document.querySelector("#search").click(); await sl(200); out.bar = document.querySelectorAll(".pal .pi svg.ic path").length; out.barEmoji = emoji.test(document.querySelector(".pal .palist").textContent); document.querySelector(".modal").remove();
+      await sl(300); out.shifts = window.__shifts; return out; });
+    ok(!r.unknown.length && !r.same && !r.emoji.length && r.drawn && r.sizes.join() === "18x18" && r.strip === 4 && r.head && r.bar > 20 && !r.barEmoji && !r.shifts.length && !errs.length,
+      `${wide}: every app's icon is a drawn one of its own (${JSON.stringify(r.unknown)}, ${r.same} shared), none an emoji in the menu (${JSON.stringify(r.emoji)}) or the command bar; menu icons ${r.sizes}, Home's views ${r.strip}, the header's, ${r.bar} in the command bar; shifts ${JSON.stringify(r.shifts)}; errors ${JSON.stringify(errs)}`);
+    await ic.close(); }
   // experimental tools, labelled as such: the component library rolls cost, labour and pieces up through assemblies of
   // assemblies (a stair tower's price moves the campus four levels up, and nothing can hold itself); civil quantities
   // and water give cut, fill, peak flows, storage and what Ontario asks of the dewatering
@@ -1781,8 +1800,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const A = (id, s, f, after) => ({ id, project: "test-cow", name: "Test " + id, start: s, finish: f, pct: 0, after, fixed: true, crew: "x", size: 1 });
     c.db.activities.push(A("test-a", "2027-04-27", "2027-05-03", ""), A("test-b", "2027-05-04", "2027-05-10", "test-a"), A("test-c", "2027-04-21", "2027-04-23", ""));
     c.db.rfis.push({ id: "rfi-901", project: "test-cow", title: "On the path", status: "Open", on: "2027-04-01", due: "2027-04-26", links: "test-a", answerHours: 1 }, { id: "rfi-902", project: "test-cow", title: "With float", status: "Open", on: "2027-04-01", due: "2027-04-20", links: "test-c" });
-    c.reindex(); L.emit({ type: "added", app: "rfi", id: "rfi-901", by: "suite" }); await FC.idle(60000);
-    const it = id => FC.waitingOf("test-cow").items.find(x => x.id === id), out = {};
+    c.reindex(); L.emit({ type: "added", app: "rfi", id: "rfi-901", by: "suite" }); L.emit({ type: "added", app: "rfi", id: "rfi-902", by: "suite" }); await FC.idle(60000);
+    const it = id => ((FC.waitingOf("test-cow") || {}).items || []).find(x => x.id === id), out = {};
+    for (let i = 0; i < 120 && !(it("rfi-901") && it("rfi-902")); i++) { await sl(500); await FC.idle(60000); }
     out.float = [it("rfi-902").status, it("rfi-902").perDay.p50, it("rfi-902").freeUntil, it("rfi-902").after.p50].join();
     out.hand = [it("rfi-901").perDay.p50, it("rfi-901").perDay.p80, it("rfi-901").net, it("rfi-901").verdict].join();
     const j = JSON.stringify(FC.waitingOf("test-cow").items), cell = FC.cellOf("test-cow"); cell.fp = "x"; FC.kick(); await FC.idle(60000); out.same = j === JSON.stringify(FC.waitingOf("test-cow").items);
@@ -1881,6 +1901,67 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     `one engine colours a minutes line (${cx.spans}) and completes rfi-0 to ${cx.rfi}, @sa to ${cx.sa}, fri to ${cx.fri} and Ac at a line's start to ${cx.ac}`);
   ok(cx.risk === "Sam Okoro|40000|Open|meeting-12" && cx.rfiRec === "Aiko Tanaka|2027-04-26|2027-04-14|Open|Priya Raman" && cx.issue === "Grace Mensah|2027-04-14|meeting-12, rfi-007",
     `Risk:, RFI: and Issue: lines become records with their fields from the line: ${JSON.stringify({ risk: cx.risk, rfi: cx.rfiRec, issue: cx.issue })}`);
+  // field reports (decision 57). On a phone (iPhone 13): PULSE's report text box takes CORE's engine (complete.js), which
+  // colours an Action: line and completes an id from the records on the phone; the report PULSE builds is shared as
+  // PULSE's own share text. In CORE: that text pasted with a phone thread's extra lines, a second report and the first
+  // again becomes two proposals and one skipped; applied, they are field-reports records in the app, in search and in
+  // the drawer with their raw facts, linked to the ids in their text; pasted again, both are skipped; junk is listed,
+  // not imported; the report's Action: and RFI: lines become records, as minutes' do, and its editor colours and completes
+  const frPhone = await browser.newContext({ ...devices["iPhone 13"], permissions: ["geolocation"], geolocation: { latitude: 43.6456123, longitude: -79.3951234, accuracy: 6 } });
+  frPhone.on("weberror", e => pageErrors.push(e.error().message));
+  const cp0 = await frPhone.newPage(); await cp0.goto(BASE + "../workspace/?p=riverside-tower-site-offices#/rfi"); await cp0.waitForSelector(".reg");
+  await cp0.evaluate(async () => { const c = await import("./core.js"), S = await import("../engine/store.js"); c.persist(); await S.idle(); });
+  const pp = await frPhone.newPage(); await pp.goto(BASE + "../pulse/"); await pp.waitForSelector("html[data-ready]");
+  await pp.click('.type[data-type="hazard"]'); await pp.waitForSelector("#geo-status .ok", { state: "attached" }); await pp.click("#btn-next");
+  await pp.waitForSelector("#f-notes.cx-in", { state: "attached", timeout: 20000 });
+  await pp.fill("#f-what", "Stair guard loose at the landing"); await pp.fill("#f-level", "Ground");
+  await pp.tap("#f-notes"); await pp.keyboard.type("Action: Sam Okoro to refix it by fri, see rfi-00");
+  await pp.waitForSelector(".cx-list:not([hidden]) li", { timeout: 10000 });
+  const look = await pp.evaluate(() => ({ kw: !!document.querySelector("#f-notes").parentNode.querySelector(".cx-kw"), first: (document.querySelector(".cx-list:not([hidden]) li b") || {}).textContent }));
+  await pp.tap(".cx-list:not([hidden]) li"); await pp.keyboard.type("\nRFI: Is the guard rated for 0.9 kN?");
+  look.typed = await pp.inputValue("#f-notes");
+  await pp.click("#btn-next"); await pp.waitForFunction(() => /outbox/.test(document.querySelector("#saved-note").textContent));
+  look.text = await pp.evaluate(() => PulseShare.text(JSON.parse(document.querySelector("#json").textContent)));
+  await frPhone.close();
+  ok(look.kw && /^rfi-00\d$/.test(look.first || "") && look.typed === `Action: Sam Okoro to refix it by fri, see ${look.first}\nRFI: Is the guard rated for 0.9 kN?` && look.text.includes("Level: Ground") && /Where: 43\.645612, -79\.395123 ±6\.0 m/.test(look.text),
+    `PULSE on a phone: the report's text box colours an Action: line and completes rfi-00 to ${look.first} (a tap picks it); its share text reads ${JSON.stringify(look.text.split("\n").slice(2, 8))}`);
+  const fr = await page.evaluate(async text => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
+    const c = await import("./core.js"), T = await import("../engine/trust.js"), S = await import("../engine/store.js"), D = await import("./data.js"), out = {}, me = T.me(); T.setMe("Test Person"); c.setScope("riverside-tower-site-offices", "#/field-reports");
+    const id = /hazard-\d{8}-\d{4}(-\d+)?/.exec(text)[0], miss = { id: "near-miss-20270418-0830", type: "near-miss", typeLabel: "Near miss", project: "Riverside Tower site offices", storey: "", units: "imperial", reportedBy: { name: "Ines Ferreira", company: "Halden Build" },
+      fields: { whatHappened: "Pallet slid off the forks by the gate", couldHave: "Minor injury", location: "Laydown" }, fieldLabels: { "What happened": "Pallet slid off the forks by the gate", "What could have happened": "Minor injury", Location: "Laydown" }, notes: "",
+      time: { stamp: "18APR2027 08:30", utcOffset: "UTC-04:00", timeZone: "America/Toronto", capturedUtc: "2027-04-18T12:30:00.000Z" }, location: { latitude: 43.6449, longitude: -79.3961, accuracy_m: 12, mapsUrl: "https://www.google.com/maps?q=43.644900,-79.396100" }, compass: {}, photo: null };
+    const paste = `Ines Ferreira\nToday 9:41 AM\n${text.replace("\n\n", "\n\n\n")}\nDelivered\n\n😀 Thanks\n\n[18/04/2027, 08:31:05] Ines Ferreira: ${PulseShare.text(miss).replace("Map: https", "Map:\nhttps")}\n\nRead 08:40\n\n${text}`;
+    const open = await until(() => document.querySelector('[data-act="paste"]')); open.click(); const dlg = await until(() => document.querySelector(".fr-paste"));
+    const again = async b => { const old = document.querySelector(".fr-paste"); b.click(); return until(() => document.querySelector(".fr-paste") !== old && document.querySelector(".fr-paste")); };
+    const read = t => { const at = document.querySelector(".fr-paste"); at.querySelector("textarea").value = t; return again(at.querySelector('[data-fr="read"]')); };
+    let d = await read(paste); out.rows = [...d.querySelectorAll("[data-fr-id]")].map(r => r.dataset.frId).join(); out.skip = [...d.querySelectorAll("[data-fr-skip]")].map(l => l.textContent).join(); out.unread = (d.querySelector(".fr-unread summary") || {}).textContent;
+    d = await again(d.querySelector('[data-fr="propose"]'));
+    for (const want of [id, miss.id]) { const b = await until(() => document.querySelector(".fr-paste [data-apply-card]")); b.click(); await until(() => c.rec(want)); }
+    const r = c.rec(id) && c.rec(id).r, n = c.rec(miss.id) && c.rec(miss.id).r;
+    out.rec = r && [r.title, r.project, r.level, r.fix.latitude, r.fix.accuracy, r.by].join("|"); out.miss = n && [n.title, n.fix.accuracy, n.fields.couldHave].join("|");
+    out.again = (d = await read(paste), [d.querySelectorAll("[data-fr-id]").length, d.querySelectorAll("[data-fr-skip]").length].join());
+    out.junk = (d = await read("hello there\nlunch at noon?\n\nDelivered"), [d.querySelectorAll("[data-fr-id]").length, (d.querySelector(".fr-unread") || {}).textContent || ""].join("|"));
+    document.querySelector(".modal").remove();
+    location.hash = "#/field-reports"; await until(() => document.querySelector(`.reg tr[data-id="${id}"]`)); out.list = [...document.querySelectorAll(".reg tbody tr")].map(t => t.dataset.id).join();
+    out.search = (await until(async () => ((await S.search("guard landing")) || []).some(h => h.id === id))) && c.rec(id).app === "field-reports";
+    out.links = [...(c.backlinks.get(look_first(text)) || [])].includes(id);
+    location.hash = `#/field-reports/${id}`; const dr = await until(() => document.querySelector(`#drawer [data-mnotes][id="mnotes-${id}"]`));   // (this report's drawer, not the one open before)
+    out.drawer = document.querySelector("#drawer").textContent.includes("±6 m") && !!document.querySelector('#drawer a[href^="geo:43.645612,-79.395123;u=6"]') && /Stair guard loose at the landing/.test(document.querySelector("#drawer").textContent) && !document.querySelector('#drawer [data-edit="fix"]');
+    out.cx = !!document.querySelector("#drawer .cx .cx-kw") && !!document.querySelector("#drawer .cx .cx-id");
+    dr.focus(); dr.value += "\nsee rfi-0"; dr.setSelectionRange(dr.value.length, dr.value.length); dr.dispatchEvent(new Event("input")); out.list2 = !!(await until(() => document.querySelector("#drawer .cx-list:not([hidden]) li")));
+    dr.value = dr.value.replace(/\nsee rfi-0$/, ""); dr.dispatchEvent(new Event("input")); dr.dispatchEvent(new Event("blur")); await until(() => document.querySelector("#drawer [data-mmake]"));
+    for (const want of ["actions", "rfis"]) { const k = c.db[want].length, b = await until(() => document.querySelector("#drawer [data-mmake]")); b.click(); await until(() => c.db[want].length > k); }
+    const a = c.db.actions.find(x => /refix it/.test(x.title)), q = c.db.rfis.find(x => /rated for 0\.9 kN/.test(x.title));
+    out.action = a && [a.owner, a.due, a.links].join("|"); out.rfi = q && [q.status, q.links, q.raised].join("|"); out.back = [...(c.backlinks.get(id) || [])].filter(x => x === (a || {}).id || x === (q || {}).id).length;
+    for (const [kind, x] of [["actions", a], ["rfis", q], ["field-reports", r], ["field-reports", n]]) if (x) c.db[kind].splice(c.db[kind].indexOf(x), 1); c.persist(); c.reindex();   // (taken out again, for the tests after)
+    T.setMe(me); localStorage.setItem("taskiap.store.clear", "1"); location.hash = "#/home"; return out;
+    function look_first(t) { return /see (rfi-\d+)/.exec(t)[1]; } }, look.text);
+  ok(fr.rows && fr.rows.split(",").length === 2 && /pasted more than once/.test(fr.skip) && /5 lines/.test(fr.unread || "") && fr.rec === "Stair guard loose at the landing|riverside-tower-site-offices|Ground|43.645612|6|" && fr.miss === "Pallet slid off the forks by the gate|12|Minor injury",
+    `a paste of PULSE's share text with a phone thread's lines, a second report and the first again: proposals ${fr.rows}; skipped: ${fr.skip}; ${fr.unread}; applied: ${fr.rec} and ${fr.miss}`);
+  ok(fr.again === "0,3" && /^0\|.*No PULSE report found/.test(fr.junk) && fr.list.includes(fr.rows) && fr.search && fr.links && fr.drawer,
+    `pasted again, all three are skipped (${fr.again}); junk is listed, not imported (${fr.junk.replace(/\s+/g, " ").slice(0, 80)}); the reports are in the app (${fr.list.split(",").length} rows), in search, linked from the RFI their text names, and the drawer shows the raw fix with its accuracy and a geo: link to it, not editable ${fr.search && fr.links && fr.drawer ? "" : JSON.stringify({ search: fr.search, links: fr.links, drawer: fr.drawer })}`);
+  ok(fr.cx && fr.list2 && /^Sam Okoro\|\d{4}-\d\d-\d\d\|hazard-\d{8}-\d{4}(-\d+)?, rfi-\d+$/.test(fr.action || "") && /^Open\|hazard-/.test(fr.rfi || "") && fr.back === 2,
+    `a field report's text works as minutes do: coloured and completed in the drawer; its Action: line made an action (${fr.action}) and its RFI: line an RFI (${fr.rfi}), both linked back`);
   // the command line: commands are Sprout, worked out by SproutSQL; reads print, writes wait as proposals until applied
   const cmd = await page.evaluate(async () => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
     const W = "../workspace/", C = await import(W + "command.js"), c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import("../engine/trust.js"), out = {};
@@ -1916,6 +1997,29 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.help = C.vocab().length > C.VERBS.length && C.vocab().every(([, , e]) => e); return out; });
   ok(/^date · 21APR2027/.test(cmdWords.fields) && cmdWords.inBrackets === "owner : " && cmdWords.typed === "bad:\"blah\"|person:sam / date:\"fri\"" && /IWP: installation work package\|CWP: construction work package/.test(cmdWords.term) && cmdWords.cwp && cmdWords.listeners && cmdWords.source && cmdWords.why && cmdWords.help,
     `the command line's words come from the records: rfi-002 du completes to due (${cmdWords.fields}); a value is checked against its field's type as it's typed (${cmdWords.typed}); CWP shows its full form and any of its names finds the same records; listeners, source and why answer ${JSON.stringify(words)}`);
+  // the record syntax, a library (cells.js): a quoted word is the record, part or model it names; a field after it reads,
+  // typed; a field, a value and ! proposes, and nothing changes until it's applied; values carry their type
+  const recs = await page.evaluate(async () => { const until = async (f, ms = 20000) => { for (const t = Date.now(); Date.now() - t < ms;) { const v = await f(); if (v) return v; await new Promise(r => setTimeout(r, 25)); } return null; };
+    const W = "../workspace/", C = await import(W + "command.js"), X = await import(W + "complete.js"), c = await import(W + "core.js"), AI = await import(W + "ai.js"), T = await import("../engine/trust.js"), Cells = await import(W + "cells.js"), SR = await import(W + "sop-run.js"), out = {};
+    const scope0 = c.ctx.project; T.setMe("Suite runner"); c.setScope("ALL", "#/home"); const a = c.db.actions.find(x => x.id === "action-05"), due0 = a.due; a.due = "2027-04-30";
+    const n0 = T.log.length, w = await C.run("'action-05 due tomorrow!"), k = w.cards[0];
+    out.proposed = w.cards.length === 1 && k.fields.due === "2027-04-20" && a.due === "2027-04-30" && AI.queue.some(q => q.id === k.id && q.state === "waiting");
+    const res = await AI.apply(AI.queue.find(q => q.id === k.id)); out.applied = res.ok && a.due === "2027-04-20" && T.log.length > n0 && /action-05/.test(T.log[T.log.length - 1].what);
+    const r = await C.run("'action-05 due"); out.read = r.cards.length === 0 && r.text === "20APR2027";
+    const dry = async l => { const x = await C.run(l, { dry: true }); return x.cards.length === 1 ? JSON.stringify(x.cards[0].fields) : x.errors.join() || x.text; };
+    out.verbs = [await dry("'rfi-007 answer \"Use the 1070 guard\"!"), await dry("'activity-stair move +2wd!"), await dry("'action-03 close!"), await dry("'action-05 owner @sam!"), await dry('action-05 set [due : "fri"]')].join(" ");
+    const text = async l => (await C.run(l)).text;
+    out.wd = await text("fri + 3wd"); out.units = await text("180mm = 0.18m"); out.sam = (Cells.valueOf("@sam") || {}).name; out.alias = ((await C.run("'cwp-2.1")).blocks[0] || {}).record; out.mm = await text("'stair rise in mm");
+    const at = t => ((X.complete(t, t.length, C.K) || { items: [] }).items).map(i => i.label);
+    out.done = await until(() => at("'stair ").includes("rise"));
+    out.completes = [at("'rfi-007 ").includes("due") && at("'rfi-007 ").includes("answer"), at("'stair ").includes("rise") && at("'stair ").includes("requirements"), at("fri ").includes("weekday"), at("180mm ").includes("in")].join();
+    out.bad = X.spans("'rfi-007 due 40kN!", C.K).filter(s => s.type === "bad").map(s => s.hint).join();
+    const chk = await SR.runChecks([{ code: "late : 'action-05 due < fri\nok : 180mm = 0.18m\nsays : 'action-05 owner" }]); out.procedure = [chk[0].ok, chk[0].said, chk[0].values.late].join("|");
+    out.card = AI.cardHtml({ id: "p", kind: "update", target: { id: "action-05", app: "actions" }, fields: { due: "2027-04-22" }, before: { due: "2027-04-20" }, by: { label: "a test" } }).includes("'action-05 due 22APR2027!");
+    a.due = due0; for (const q of AI.waiting()) if (q.command) q.state = "dropped"; c.persist(); c.setScope(scope0, "#/home"); localStorage.setItem("taskiap.store.clear", "1"); return out; });
+  ok(recs.proposed && recs.applied && recs.read && recs.verbs === '{"answer":"Use the 1070 guard","status":"Answered"} {"start":"2027-04-27","finish":"2027-05-03"} {"status":"Done"} {"owner":"Sam Okoro"} {"due":"2027-04-23"}'
+    && recs.wd === "28APR2027" && recs.units === "true" && recs.sam === "Sam Okoro" && recs.alias === "construction-work-package-02.1" && recs.mm === "197.62mm" && recs.completes === "true,true,true,true" && /40kN/.test(recs.bad) && recs.procedure === "true|@sam|true" && recs.card,
+    `the record syntax: 'action-05 due tomorrow! proposes 20APR2027 and changes nothing until applied, then TRACE has it; 'action-05 due reads; the verbs propose (${recs.verbs}); fri + 3wd is ${recs.wd}; 180mm = 0.18m; @sam, 'cwp-2.1 and 'stair rise in mm (${recs.mm}) resolve; completion after a record, a part, a date and a quantity; 40kN for a date is flagged; a procedure reads it (${recs.procedure}) ${JSON.stringify(recs)}`);
   // what a day of delay costs is worked out when nobody has given it: a project with no figure (here, the site offices
   // with theirs taken away) gets its time-related share of the budget over its working days, with the rule as its basis;
   // saving the form unchanged keeps it worked out; a figure typed in wins
@@ -1931,8 +2035,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // values becomes proposals in Changes waiting, nothing changed until a person applies them
   const sqlT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; location.hash = "#/sql";
     for (let i = 0; i < 300 && !document.querySelector("[data-ex]"); i++) await sl(100);   // (behind any writes still being kept)
-    document.querySelector("[data-ex]").click(); await sl(600); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
-    const ta = document.querySelector(".sq-editor textarea"), run = async s => { const o = document.querySelector(".sq-out"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !o.innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
+    document.querySelector("[data-ex]").click(); for (let i = 0; i < 300 && !document.querySelector(".sq-reshead .small, .sq-err"); i++) await sl(100); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
+    const run = async s => { for (let i = 0; i < 100 && !document.querySelector(".sq-out"); i++) await sl(100); const o = document.querySelector(".sq-out"), ta = document.querySelector(".sq-editor textarea"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !(document.querySelector(".sq-out") || {}).innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
     await run("DELETE FROM main.records"); out.refused = /only reads/.test((document.querySelector(".sq-err") || {}).textContent || "");
     await run("SELECT id, 'Done' AS status FROM actions WHERE status = 'Open' LIMIT 2"); document.querySelector('[data-sq="propose"]').click(); await sl(200);
     const AI = await import("./ai.js"), c = await import("./core.js"); out.waiting = AI.waiting("sql").length; out.still = c.db.actions.filter(a => a.status === "Done").length;
@@ -1988,8 +2092,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     out.stem = (await ids("cranes")).includes("permit-04") && (await ids("tieback")).includes("rfi-007"); out.accent = (await ids("xtrud")).includes("design-package-standard-compound");
     out.phrase = (await ids('"east neighbour"')).includes("rfi-007") && !(await ids('"neighbour east"')).includes("rfi-007");
     out.not = (await ids("crane")).includes("permit-04") && !(await ids("crane NOT swing")).includes("permit-04") && (await ids("crane OR tiebacks")).includes("rfi-007");
-    const inView = [...c.db.projects, ...c.db.portfolios].map(p => p.id).filter(p => c.inProject({ project: p })), all = await ids("crane"), mine = await ids("crane", { project: inView });
-    out.project = mine.length > 0 && mine.length < all.length && mine.every(id => !c.rec(id) || c.inProject(c.rec(id).r));   // (a kind with no app, like field reports, isn't in CORE's index)
+    const inView = [...c.db.projects, ...c.db.portfolios].map(p => p.id).filter(p => c.inProject({ project: p })), all = await ids("crane"), mine = await ids("crane", { project: inView, kinds: [...new Set([...c.index.values()].map(v => v.data))] });   // (the kinds in CORE's index, as the search box asks: a model's elements and site rows are Xtrůd's)
+    out.project = mine.length > 0 && mine.length < all.length && mine.every(id => c.inProject(c.rec(id).r));
     c.db.actions.unshift({ id: "action-fts-1", title: "Inspect the quokka enclosure", owner: "Marc Tremblay", status: "Open" }); c.persist(); c.reindex();
     out.added = (await ids("quokka")).includes("action-fts-1");
     c.update("action-fts-1", "title", "Inspect the <i>zeppelin</i> mast", "Renamed"); out.edited = (await ids("zeppelin")).includes("action-fts-1") && !(await ids("quokka")).includes("action-fts-1");
@@ -2072,7 +2176,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const listCheck = require("child_process").spawnSync(process.execPath, [require("path").join(__dirname, "../tools/source/build.mjs"), "--check"], { encoding: "utf8" });
   const srcPage = await browser.newPage(); await srcPage.goto(BASE + "../source/#workspace/forecast.js:20"); await srcPage.waitForSelector("#L20.on", { timeout: 20000 });
   const sv = await srcPage.evaluate(async () => ({ lines: document.querySelectorAll("#code .l").length, imports: document.querySelectorAll("#code a.imp").length, kinds: [...new Set([...document.querySelectorAll("#code span[class^=t-]")].map(s => s.className))].length, summary: !!document.querySelector(".summary"), outline: document.querySelectorAll("#outline option").length }));
-  await srcPage.goto(BASE + "../source/#2026experiments/giga/DECISIONS.md"); await srcPage.waitForSelector(".mdpage h3", { timeout: 20000 }); sv.decisions = await srcPage.evaluate(() => document.querySelectorAll(".toc li").length);
+  await srcPage.goto(BASE + "../source/#docs/DECISIONS.md"); await srcPage.waitForSelector(".mdpage h3", { timeout: 20000 }); sv.decisions = await srcPage.evaluate(() => document.querySelectorAll(".toc li").length);
   await srcPage.goto(BASE + "../source/#search:" + encodeURIComponent("export function inputFor")); await srcPage.waitForFunction(() => /lines? in/.test((document.querySelector("#gs") || {}).innerText || ""), null, { timeout: 60000 });
   sv.found = await srcPage.evaluate(() => [...document.querySelectorAll("#res h3 a")].map(a => a.textContent).join());
   // organized and whole: three sections, CORE in its groups, every text file the repository tracks in the list, every

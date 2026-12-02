@@ -618,7 +618,7 @@ ok("solve", val("[x | x * x] solve [2, from : 0, to : 10]").startsWith("1.41421"
   ok("misses: text compares with text, and has <= and >=", val('"b" <= "c"') === "true" && val('"b" >= "c"') === "false" && /isn't text/.test(said('result : "a" < 3')));
   ok("misses: an operator ending a line is a lint", /\+ ends the line with nothing on its right/.test(said("result : 1 +")));
 }
-// standard words: the rest of the usual maths, and words that no longer stop a program
+// standard words: the rest of the usual math, and words that no longer stop a program
 {
   ok("words: asin, acos, log10, log2 and trunc", val("1 asin * 2") === val("pi") && val("1 acos") === "0" && val("1000 log10") === "3" && val("8 log2") === "3" && val("-2.5 trunc") === "-2" && val("-2.5 floor") === "-3");
   ok("words: to with an endless end gives false, not a hang", val("1 to (1 / 0)") === "false");
