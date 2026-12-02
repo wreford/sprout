@@ -1,5 +1,5 @@
 {
- "built": "2026-12-02T02:56:32.797Z",
+ "built": "2026-12-02T02:58:36.135Z",
  "bundleHash": "93a19f2b5d8273a1",
  "bundleInputs": [
   "engine/geo.js",
@@ -1103,7 +1103,7 @@
   },
   {
    "path": "workspace/main.js",
-   "size": 29148
+   "size": 29580
   },
   {
    "path": "workspace/oauth.html",
