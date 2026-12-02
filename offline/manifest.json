@@ -1,6 +1,6 @@
 {
- "built": "2026-12-01T23:00:38.715Z",
- "bundleHash": "42e483d3678b7b29",
+ "built": "2026-12-02T02:45:55.160Z",
+ "bundleHash": "93a19f2b5d8273a1",
  "bundleInputs": [
   "engine/geo.js",
   "engine/store.js",
@@ -651,7 +651,7 @@
   },
   {
    "path": "offline/manifest.json",
-   "size": 21326
+   "size": 20625
   },
   {
    "path": "offline/site.js",
@@ -663,7 +663,7 @@
   },
   {
    "path": "parametricIDE/app.js",
-   "size": 526125
+   "size": 526151
   },
   {
    "path": "parametricIDE/bim.js",
@@ -707,7 +707,7 @@
   },
   {
    "path": "parametricIDE/gis.js",
-   "size": 16347
+   "size": 16346
   },
   {
    "path": "parametricIDE/icon.svg",
@@ -871,7 +871,7 @@
   },
   {
    "path": "sprout3/words.js",
-   "size": 55975
+   "size": 55974
   },
   {
    "path": "tag/constraints-2.html",

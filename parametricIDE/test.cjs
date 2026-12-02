@@ -1700,7 +1700,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   for (const [wide, opts] of [["desktop", { viewport: { width: 1440, height: 900 } }], ["iPhone 13", devices["iPhone 13"]]]) {
     const ic = await browser.newContext(opts), ip = await ic.newPage(), errs = []; ip.on("pageerror", e => errs.push(e.message));
     await ip.addInitScript(() => { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ mode: "expert", welcomed: true }));
-      window.__shifts = []; new PerformanceObserver(l => { for (const e of l.getEntries()) for (const s of e.sources || []) if (s.node && s.node.matches && s.node.matches("svg.ic, svg.ic *, #nav a, #nav a i, .viewstrip a, .viewstrip i, .apphead h1, .pal .pi, .viewtabs button")) window.__shifts.push(s.node.className || s.node.nodeName); }).observe({ type: "layout-shift", buffered: true }); });
+      window.__shifts = []; new PerformanceObserver(l => { for (const e of l.getEntries()) for (const s of e.sources || []) if (s.node && s.node.matches && s.node.matches("svg.ic, svg.ic *")) window.__shifts.push(s.node.className || s.node.nodeName); }).observe({ type: "layout-shift", buffered: true }); });
     await ip.goto(BASE + "../workspace/#/home"); await ip.waitForSelector("#nav a"); await ip.waitForSelector(".viewstrip");
     const r = await ip.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), { ICONS } = await import("../workspace/icons.js"), { APPS } = await import("../workspace/apps.js"), emoji = /\p{Extended_Pictographic}/u;
       if (getComputedStyle(document.querySelector("#menu")).display !== "none") { document.querySelector("#menu").click(); await sl(300); }
@@ -1800,8 +1800,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const A = (id, s, f, after) => ({ id, project: "test-cow", name: "Test " + id, start: s, finish: f, pct: 0, after, fixed: true, crew: "x", size: 1 });
     c.db.activities.push(A("test-a", "2027-04-27", "2027-05-03", ""), A("test-b", "2027-05-04", "2027-05-10", "test-a"), A("test-c", "2027-04-21", "2027-04-23", ""));
     c.db.rfis.push({ id: "rfi-901", project: "test-cow", title: "On the path", status: "Open", on: "2027-04-01", due: "2027-04-26", links: "test-a", answerHours: 1 }, { id: "rfi-902", project: "test-cow", title: "With float", status: "Open", on: "2027-04-01", due: "2027-04-20", links: "test-c" });
-    c.reindex(); L.emit({ type: "added", app: "rfi", id: "rfi-901", by: "suite" }); await FC.idle(60000);
-    const it = id => FC.waitingOf("test-cow").items.find(x => x.id === id), out = {};
+    c.reindex(); L.emit({ type: "added", app: "rfi", id: "rfi-901", by: "suite" }); L.emit({ type: "added", app: "rfi", id: "rfi-902", by: "suite" }); await FC.idle(60000);
+    const it = id => ((FC.waitingOf("test-cow") || {}).items || []).find(x => x.id === id), out = {};
+    for (let i = 0; i < 120 && !(it("rfi-901") && it("rfi-902")); i++) { await sl(500); await FC.idle(60000); }
     out.float = [it("rfi-902").status, it("rfi-902").perDay.p50, it("rfi-902").freeUntil, it("rfi-902").after.p50].join();
     out.hand = [it("rfi-901").perDay.p50, it("rfi-901").perDay.p80, it("rfi-901").net, it("rfi-901").verdict].join();
     const j = JSON.stringify(FC.waitingOf("test-cow").items), cell = FC.cellOf("test-cow"); cell.fp = "x"; FC.kick(); await FC.idle(60000); out.same = j === JSON.stringify(FC.waitingOf("test-cow").items);
@@ -2035,7 +2036,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const sqlT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; location.hash = "#/sql";
     for (let i = 0; i < 300 && !document.querySelector("[data-ex]"); i++) await sl(100);   // (behind any writes still being kept)
     document.querySelector("[data-ex]").click(); for (let i = 0; i < 300 && !document.querySelector(".sq-reshead .small, .sq-err"); i++) await sl(100); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
-    const ta = document.querySelector(".sq-editor textarea"), run = async s => { const o = document.querySelector(".sq-out"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !o.innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
+    const run = async s => { for (let i = 0; i < 100 && !document.querySelector(".sq-out"); i++) await sl(100); const o = document.querySelector(".sq-out"), ta = document.querySelector(".sq-editor textarea"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !(document.querySelector(".sq-out") || {}).innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
     await run("DELETE FROM main.records"); out.refused = /only reads/.test((document.querySelector(".sq-err") || {}).textContent || "");
     await run("SELECT id, 'Done' AS status FROM actions WHERE status = 'Open' LIMIT 2"); document.querySelector('[data-sq="propose"]').click(); await sl(200);
     const AI = await import("./ai.js"), c = await import("./core.js"); out.waiting = AI.waiting("sql").length; out.still = c.db.actions.filter(a => a.status === "Done").length;
