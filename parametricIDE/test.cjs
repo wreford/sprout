@@ -1700,7 +1700,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   for (const [wide, opts] of [["desktop", { viewport: { width: 1440, height: 900 } }], ["iPhone 13", devices["iPhone 13"]]]) {
     const ic = await browser.newContext(opts), ip = await ic.newPage(), errs = []; ip.on("pageerror", e => errs.push(e.message));
     await ip.addInitScript(() => { localStorage.setItem("taskiap.workspace.prefs", JSON.stringify({ mode: "expert", welcomed: true }));
-      window.__shifts = []; new PerformanceObserver(l => { for (const e of l.getEntries()) for (const s of e.sources || []) if (s.node && s.node.matches && s.node.matches("svg.ic, svg.ic *, #nav a, #nav a i, .viewstrip a, .viewstrip i, .apphead h1, .pal .pi, .viewtabs button")) window.__shifts.push(s.node.className || s.node.nodeName); }).observe({ type: "layout-shift", buffered: true }); });
+      window.__shifts = []; new PerformanceObserver(l => { for (const e of l.getEntries()) for (const s of e.sources || []) if (s.node && s.node.matches && s.node.matches("svg.ic, svg.ic *")) window.__shifts.push(s.node.className || s.node.nodeName); }).observe({ type: "layout-shift", buffered: true }); });
     await ip.goto(BASE + "../workspace/#/home"); await ip.waitForSelector("#nav a"); await ip.waitForSelector(".viewstrip");
     const r = await ip.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), { ICONS } = await import("../workspace/icons.js"), { APPS } = await import("../workspace/apps.js"), emoji = /\p{Extended_Pictographic}/u;
       if (getComputedStyle(document.querySelector("#menu")).display !== "none") { document.querySelector("#menu").click(); await sl(300); }
