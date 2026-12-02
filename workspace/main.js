@@ -42,7 +42,7 @@ const navLink = (a, cur) => { const n = badge(a); return `<a href="#/${a.id}" cl
 const BASIC = [["Today", ["home", "proposals"]], ["The plan", ["schedule", "forecast"]], ["Open items", ["actions", "rfi", "requirements", "risks"]]];
 const expert = () => prefs.mode === "expert";
 function applyMode() { document.body.classList.toggle("basic", !expert()); const b = $("#mode"); if (b) { b.textContent = expert() ? "Expert" : "Basic"; b.setAttribute("aria-pressed", String(expert())); b.title = expert() ? "Expert mode: every app and every control. Click for basic mode." : "Basic mode: the apps most days need. Click for expert mode: everything."; } }
-export function setMode(m) { prefs.mode = m; savePrefs(); applyMode(); nav(); route(); toast(m === "expert" ? "Expert mode: every app, every control and the tools" : "Basic mode: the apps most days need"); }
+export function setMode(m) { prefs.mode = m; savePrefs(); applyMode(); nav(); shown = ""; route(); toast(m === "expert" ? "Expert mode: every app, every control and the tools" : "Basic mode: the apps most days need"); }
 function nav() {
   const cur = (location.hash.split("/")[1] || "home");
   if (!expert()) { const inBasic = BASIC.some(([, ids]) => ids.includes(cur));
@@ -61,7 +61,12 @@ function nav() {
 const EMBED = new URLSearchParams(location.search).get("embed"); if (EMBED) document.body.classList.add("embed");
 const OWN_ROUTES = new Set(["lab", "library", "sops", "forecast"]);   // apps whose #/app/x opens x in the app itself, not the record drawer
 let lastOpened = null;
+// pages that keep their own content up to date: a record changing elsewhere doesn't redraw them (that would throw away
+// a query being typed); only going to them does
+const STEADY = new Set(["sql", "lab", "tools", "import", "oauth", "claude", "quantities", "water"]);
+let shown = "";
 function route() {
+  const h = location.hash; if (h === shown && STEADY.has((h.split("/")[1] || "")) && $("#main").childElementCount) return; shown = h;
   if (EMBED && !/^#\/(schedule|calendar|board)/.test(location.hash)) history.replaceState(null, "", "#/" + (EMBED === "calendar" ? "calendar" : "schedule"));
   if (!location.hash || location.hash === "#" || location.hash === "#/") { history.replaceState(null, "", "#/" + (prefs.start || "home")); }
   const [, id = "home", rec] = location.hash.split("/").map(decodeURIComponent), app = appById[id] || appById.home, host = $("#main");
