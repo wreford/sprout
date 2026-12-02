@@ -2176,7 +2176,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   const listCheck = require("child_process").spawnSync(process.execPath, [require("path").join(__dirname, "../tools/source/build.mjs"), "--check"], { encoding: "utf8" });
   const srcPage = await browser.newPage(); await srcPage.goto(BASE + "../source/#workspace/forecast.js:20"); await srcPage.waitForSelector("#L20.on", { timeout: 20000 });
   const sv = await srcPage.evaluate(async () => ({ lines: document.querySelectorAll("#code .l").length, imports: document.querySelectorAll("#code a.imp").length, kinds: [...new Set([...document.querySelectorAll("#code span[class^=t-]")].map(s => s.className))].length, summary: !!document.querySelector(".summary"), outline: document.querySelectorAll("#outline option").length }));
-  await srcPage.goto(BASE + "../source/#2026experiments/giga/DECISIONS.md"); await srcPage.waitForSelector(".mdpage h3", { timeout: 20000 }); sv.decisions = await srcPage.evaluate(() => document.querySelectorAll(".toc li").length);
+  await srcPage.goto(BASE + "../source/#docs/DECISIONS.md"); await srcPage.waitForSelector(".mdpage h3", { timeout: 20000 }); sv.decisions = await srcPage.evaluate(() => document.querySelectorAll(".toc li").length);
   await srcPage.goto(BASE + "../source/#search:" + encodeURIComponent("export function inputFor")); await srcPage.waitForFunction(() => /lines? in/.test((document.querySelector("#gs") || {}).innerText || ""), null, { timeout: 60000 });
   sv.found = await srcPage.evaluate(() => [...document.querySelectorAll("#res h3 a")].map(a => a.textContent).join());
   // organized and whole: three sections, CORE in its groups, every text file the repository tracks in the list, every

@@ -2,7 +2,7 @@
 // and TRACE, the signed record of every change that someone other than the person typing proposed (an assistant or a
 // procedure) and every procedure approval.
 //
-// TRACE (Testimony Recorded with Attribution, Context, Evidence; GIGA ch. 6). Each entry says what changed, on which
+// TRACE (Testimony Recorded with Attribution, Context, Evidence; the whitepaper, ch. 6). Each entry says what changed, on which
 // record, before and after; who proposed it (which assistant and model, or which procedure, revision and step) and who
 // applied it; when. Entries form a chain: each carries the SHA-256 fingerprint of the one before, so changing or
 // removing one breaks every one after it. Each is signed with a key made in this browser and kept in it (the private

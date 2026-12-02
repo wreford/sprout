@@ -1,4 +1,4 @@
-const CACHE='giga-phone-v1';
+const CACHE='whitepaper-phone-v1';
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE)
     .then(c=>c.addAll(['./','icon-180.png','icon-512.png']))

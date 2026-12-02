@@ -48,7 +48,7 @@ const SECTIONS = [
       g("Notes", "", p => /\.md$/.test(p)),
     ] },
     { dirs: ["help"], name: "The manual", about: "One help file a section, collected by the manual." },
-    { dirs: ["2026experiments/giga"], name: "Decisions and the whitepaper", about: "Why the code is the way it is: GIGA, the whitepaper; the decisions log beside it; the improvements list." },
+    { dirs: ["docs", "whitepaper"], name: "Decisions and the whitepaper", about: "Why the code is the way it is: the whitepaper; the decisions log beside it, with the design notes and the improvements list." },
   ] },
   { name: "The website", about: "The pages around the program: the home page, the field notes, the offline copy and this viewer.", parts: [
     { dirs: ["", "xtrud", "assets", "icons"], name: "The site", about: "The home page, the field notes' index pages and search, the service worker, shared styles and icons." },

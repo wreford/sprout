@@ -12,7 +12,7 @@ in the source viewer (/source/), which draws this same picture.
      `engine/store-worker.js`. Decisions 41 and 55.
    - **The event loop**: something happened, who listens, why-chains, a depth limit, loop detection. (`engine/loop.js`)
    - **TRACE and permissions**: who did what, signed and chained; who may. (`engine/trust.js`)
-   - **Time and the schedule's maths**: dates and working days (`engine/time.js`, the only copy); the critical path
+   - **Time and the schedule's math**: dates and working days (`engine/time.js`, the only copy); the critical path
      (to come: Xtrůd and the planning room each still keep their own)
    - **FMC**: the Monte Carlo engine and its workers. (`engine/fmc.js`, `fmc-pool.js`, `fmc-worker.js`; the worker still runs Xtrůd's own forecast too)
 2. **The engine's outer ring**: what runs on the records by itself, always proposing, never applying.

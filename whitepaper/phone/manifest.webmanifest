@@ -1,6 +1,6 @@
 {
-  "name": "GIGA — One Man's Thoughts On Managing Massive Projects",
-  "short_name": "GIGA",
+  "name": "One Man's Thoughts On Managing Massive Projects",
+  "short_name": "Massive Projects",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

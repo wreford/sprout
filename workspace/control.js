@@ -40,7 +40,7 @@ const crewOn = n => dow(n) === 0 || dow(n) === 6 ? 0 : working(n).reduce((t, a) 
 function evmInView() { const by = {}; for (const p of countable(inView())) for (const [m, pv, ev, ac] of D.evm[p.id] || []) { const x = by[m] = by[m] || [m, 0, 0, 0]; x[1] += pv; x[2] += ev; x[3] += ac; } return Object.values(by).sort((a, b) => a[0].localeCompare(b[0])); }
 
 // ---------------------------------------------------------------- small pieces every widget uses
-// No green for a summary (GIGA ch. 6, No Green Anywhere): a number that crosses no threshold is neutral and says "no
+// No green for a summary (the whitepaper, ch. 6, No Green Anywhere): a number that crosses no threshold is neutral and says "no
 // known issues", never "on track". Green is kept for a satisfied constraint (a requirement met) and for an announcement
 // a person marks as good news.
 const TONE_WORD = { good: "On track", warn: "Watch", bad: "Act now", open: "" };

@@ -391,7 +391,7 @@ table.reg tr.on td{background:var(--openbg)}
 .firsttask{margin-top:8px;padding:8px 12px;border-radius:10px;background:var(--soft)}
 @media print{#side,header.top,.fmcreceipt,.coreerr,.welcome,#drawer,.ai-panel,.fmcx{display:none!important}.mainwrap{margin:0!important}body{background:#fff!important}.panel{break-inside:avoid;box-shadow:none!important}.basic .labnote{display:block!important}}
 
-/* no green for a summary, anywhere in CORE (GIGA ch. 6): a headline tile, a project's health, the plan against its
+/* no green for a summary, anywhere in CORE (the whitepaper, ch. 6): a headline tile, a project's health, the plan against its
    baseline and the portfolio's bars are neutral when nothing is wrong. Green stays for a satisfied constraint: a
    record's own status (Done, Met, Answered), a check that passed, an approval in force, TRACE's chain check. */
 .tile.good b{color:inherit}
