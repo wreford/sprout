@@ -499,7 +499,10 @@ off, and TRACE records each change against the procedure, its approved version (
 it. An edited procedure doesn't run until its new version is approved. AI still proposes into Changes waiting, unless a
 person delegates to it: a grant that names what it may apply (kinds of record, fields, projects, limits such as an
 amount), until when, and who granted it; kept as a record, revocable at any time, none by default. A change applied
-under a grant is marked with the grant and the model family in TRACE, and undoes like any other. Replaces the
+under a grant is marked with the grant and the model family in TRACE, and undoes like any other. TRACE records how
+as well as who: the whole chain from the person who started it, each hop with its own authority, for example
+`john → procedure-x (v 3f2a, approved by sam) → procedure-y (v 91c0, approved by sam) → opus (grant g-12, by john)`.
+The chain is the event's why-chain (each event names the one that caused it), so it costs no extra bookkeeping. Replaces the
 procedures half of decision 28 and the standing rule that procedures only propose.
 
 **Alternatives.** Procedures only propose (as before: every run needs a person's click). Procedures apply only with a
