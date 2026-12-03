@@ -1,0 +1,162 @@
+# Proposal: Sprout's core, on one page (03DEC2026)
+
+**Status: proposal, for the owner to read.** Agreed with the owner in conversation on 03DEC2026, point by point;
+nothing here is built in `sproutsql/` yet. A draft evaluator (218 lines, 53 tests passing) was written outside the
+repository to test whether the ideas hang together; it predates some of the decisions below and will be redone
+against this page. Where this differs from `sprout3/spec.md` Part 1, this wins once agreed.
+
+## The aim
+
+Sprout's core fits on one page: a slow, obviously correct evaluator, about 100 lines, that is the definition of the
+language. Everything else is library (written in Sprout) or optimizer (any size, allowed to cheat, required to give
+exactly the page's answers: every test runs through both, and a fuzzer compares them; when they disagree, the page
+wins). If something won't fit on the page, it isn't core.
+
+## The model
+
+- **A cell is fields and parts.** A field is a canned response: the answer the cell gives when sent that name. Fields
+  and parts are cells. Parts count from 1.
+- **Everything is a cell,** numbers and text included.
+- **A cell's identity is its content.** Equal cells are the same cell.
+- **Cells never change.** A changed thing is a new cell.
+- **Behaviour is structure.** A cell does what its fields do. There is no prototype chain and no delegation.
+- **Nesting is scope.** Looking up a name goes from this cell, to the cell around it, out to the file (a cell), then
+  the globals.
+- **A run is a cell.** Running a cell with inputs makes a new cell whose fields are its inputs and its bindings. There
+  are no local variables.
+
+## Reading text
+
+| Written | Means |
+|---|---|
+| `[ ]` | a cell |
+| `( )` | a group: one chain, worked out where it stands; no bindings inside |
+| `,` or a new line | ends an item |
+| `:` | binds: a name (or, if agreed, a path of names) on the left, the rest of the item on the right |
+| `\|` | ends a cell's input names |
+| `"…"` | text; `{ }` inside puts in the value of one chain, `\{` writes a brace |
+| `--` | a comment to the end of the line |
+
+- **Lines.** Inside a bracket you opened, a new line is a comma and indentation means nothing. Outside brackets, a
+  line indented further than the one above opens a cell, sent as the last term of that line, closing when the indent
+  comes back. A line ending in an operator or a comma carries on.
+- **Numbers:** `3`, `0.25`, `-5` (a `-` against digits belongs to the number).
+- **No other literals.** Units, percent, dates, times and money are sends, or text sent a word: `200 mm`, `15 %`,
+  `"2026-11-20" date`, `"9:30" time`. The compiler works those out once, when the program loads.
+- **One pass, left to right, no backtracking.** `:` and `|` reinterpret the words before them as a name or as inputs.
+
+## Items
+
+- **An item is a binding or a part.** A binding is a declaration, not an expression: it has no value and can't sit
+  inside a chain. Only parts have values. `(x : 5)` is an error; `[x : 5]` is a cell with that field.
+- **A cell run gives its last part** (bindings skipped), or `false` if it has none.
+- **Everything in a cell is worked out when first read**, and kept. Running a cell reads its items in order, so
+  effects happen in the order written.
+- **Names are bound once, and before use.** A second binding of a name in the same cell stops the load. A cell that
+  takes input may use its own name inside its body, for recursion.
+
+## Sends
+
+- **`x y`:** if `x` has a field `y`, the result is that field's response. Otherwise `y` is looked up lexically and its
+  value is sent to `x` as its input. If `x` can't take it, that's an error event.
+- **`x "y"`:** if `x` has a field `y`, that field; otherwise the text is sent as input (so `print "hi"` prints).
+- **Strictly left to right, no precedence.** `2 + 3 * 4` is 20. An argument that's a calculation goes in brackets:
+  `fact (n - 1)`, `2 m + (30 cm)`.
+- **Operators** (`+ - * / < > <= >= = != .. @`) are fields too, and take the next one term.
+- **Left decides.** In `a + b`, `a`'s `+` answers. A plain number doesn't know lengths; the units library gives the
+  `number` in its scope a `*` that does.
+- **Methods.** A field whose cell mentions `left` binds `left` to the cell it was read from; if it takes input, that
+  input is `right`.
+
+## Inputs
+
+- `[a b | body]`. One name takes the whole value sent; several names unpack the cell sent, by position or by field
+  name. A missing input is `false` or its default (`[x y : 0 | …]`). `_` is the input of a cell that names none.
+- **Inputs are eager by default.** `~` marks a lazy one: `[c ~body | …]`. Reading a lazy input works it out once;
+  reading one part of a lazy cell works out only that part. Inside the body, `~body` is the code itself, not its value;
+  code that is one word answers `name`.
+- **Inputs are the one way to unpack.** No bracket patterns.
+
+## Primitives
+
+- **`..` puts things together:** lists append parts, cells merge fields (the right side wins), text joins.
+- **`@` indexes parts from 1;** past the end gives `false`.
+- **Every cell knows its part count** (stored when it is made), so a stored `false` is just a value, never the end.
+- **`=` compares content.**
+
+## Kinds
+
+- A kind (`number`, `text`, `cell`, `length`…) is a cell in scope. A value is made from the kind in scope **where it
+  is made**, and carries that kind's fields wherever it goes; an operation's result takes the kind of its left side.
+- **Extending a kind** is composing it in a scope: `number : number .. [m : [length left]]`. Numbers made in that scope
+  know `m`; numbers made elsewhere don't. Nothing changes behaviour at a distance.
+- **`true` and `false` are library cells.** A boolean sent a cell picks a part: `true` part 1, `false` part 2.
+
+## Errors and the loop
+
+- **Mistakes in the text stop the load,** naming the line: a bracket that doesn't close, an indent that lines up with
+  nothing, something other than a name before `:`, a name bound twice.
+- **Every other mistake is an error event** carrying its message and its Sprout line. The default handler logs a note
+  and gives `false`; a host rebinds it (a model stops; a game carries on). No message ever shows JavaScript.
+- **The core holds the loop's skeleton:** a queue, one step per event, listeners. Everything else about the loop is
+  EVENT-LOOP.md, run by the server in the worker (PROPOSAL-ARCHITECTURE.md).
+- **The one effect in the core is `print`.** Other effects are host words, marked as effects.
+
+## The library (Sprout, on the page's primitives)
+
+- **Choices:** `if (test)` then two branches (`if` gives its test; the boolean picks the part); a boolean sent a cell
+  directly; `value match` with keys and results in pairs and `any` as the catch-all; `true match` for several
+  conditions. Only the chosen part is worked out.
+  ```
+  status : true match
+    a done, "closed"
+    a due < today, "late"
+    any, "open"
+  ```
+- **Logic:** `and`, `or` (right side lazy), `not`, `isn't` (`a isn't done`).
+- **Lists:** `each`, `keep`, `fold`, `times`, `last`, `drop`, `count`, `sort`.
+- **Units** (after Frink): a table of units; every quantity carries its dimension; `3.6 m * 2.4 m` is an area.
+  `%` is the number's percent; remainder is `mod`.
+- **Dates, times, money** as kinds made from text.
+- **Every mini-language** in the library has a manual page with its grammar, examples that run, and tests.
+
+## Gone
+
+`with` (use `..`), `propose` (the host proposes changed copies of CORE's cells), quoted words, the record syntax,
+`else`, `cond`, `choose`, prototype chains, `first`, `rest`, rest and bracket patterns, local variables, `( )` with
+names, `'…'` strings, square-bracket interpolation, literal kinds in the lexer, `%` as remainder, `collect` (use
+`each`).
+
+## Underneath (the optimizer; invisible to programs)
+
+- **Two tiers.** Tier 0 compiles the edited unit only, on every keystroke. Tier 1 compiles hot code in a worker when
+  the loop's measurements say so, and swaps it in between steps; a wrong guess falls back to tier 0. Which tier ran is
+  never part of a result, so replay is exact.
+- **Tier 1 unboxes** (a run's cell is built only if something looks at it), resolves names to slots at compile time,
+  gives cells of the same fields one shared shape, flattens composed cells into one loop, lays same-shaped lists out as
+  columns, and reuses a value in place when it can prove nothing else sees it. Each kernel then runs as tight JS, WASM
+  SIMD or WebGPU, chosen once by measurement.
+- **Code by content.** Each unit is stored under the hash of what it does (names replaced by the hashes of what they
+  name). Compiled code, profiles, test results and pure results are cached by hash in SQLite, across files and
+  projects. Duplicates, dependents and dead code are queries. Renaming is free; a library is pinned by hash.
+- **Typed memory** (PROPOSAL-ARCHITECTURE.md, Values): numbers and same-shaped cells in typed arrays now; everything
+  in one typed heap, inside SQLite's memory, as the runtime moves to WebAssembly.
+- **Budgets,** in the suite's performance history: keystroke to values under 16 ms at 1,000 lines, under 50 ms at
+  10,000; faster than plain-looking JS on the work models and procedures do.
+- **Versions** are a date and time.
+
+## Measured on 03DEC2026 (today's Sprout, before any of this)
+
+Against the same code in plain JS, warm: fused list chains 0.05 times JS's time; a range fold 1.1×; records 2.6×;
+`with` copies 2.9×; fib 3.5×; tail recursion with two inputs 94×; reading a field by text in a big cell 139×. Loading
+1,000 lines takes 24 ms. An edit to a 1,000-line program reruns 11 values in 7.8 ms, 74% of it re-planning the whole
+file. The fixes found are small (a map for big cells, loops for tail calls, one cell literal emitted once instead of
+twice, re-planning only what changed).
+
+## Open questions for the owner
+
+1. **Paths on the left of `:`** (`pigeon foot-length : 6 m`, building nested cells while defining)? I'd allow it.
+2. **A cell's own name inside a plain binding:** in `x : [y : x]`, the inner `x` is the outer one (the new one doesn't
+   exist yet), while a cell with inputs may call itself. State it so, or forbid the first?
+3. **More than two ways:** is `true match` enough, with `if` nested only for two?
+4. **The library's first list:** which words make the beta, and which wait?
