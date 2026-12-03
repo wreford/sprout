@@ -483,6 +483,14 @@ Paste from a text (in the app, and in Import when the paste is PULSE's) reads on
 
 **Why.** One owner for the format means the writer and the reader can't drift apart. Proposals, not a direct import: a pasted thread is the least checked input CORE takes, and a report is testimony with a name on it (decision 19), so a person applies each one. A progress report pasted in links to its activity but doesn't move its percent complete: that stays with PULSE on the same device (decision 19) until sync. Location is personal data: it stays in the record; the geo: link is worked out on the page and goes nowhere unless someone opens it.
 
+## 58. The download is one HTML file, built in the visitor's browser (02DEC2026)
+
+**Decided.** The download page packs the main site into one HTML file (about 4.6 MB): every file in one gzipped archive inside the page, unpacked with the browser's own DecompressionStream by a small runtime (`offline/single.js`). Each page is written into the window with a `<base>` in a made-up folder named after the file; scripts, styles and pictures become blob: URLs, `fetch()` answers from the archive, modules import each other by full address through an import map, and links and history go back to the file's own address. The file is built from the live site when someone downloads it, so nothing big is committed. The zip, its launchers, the folder shim and the bundles are gone.
+
+**Alternatives.** Keep the zip (hard to share: the owner's reason for the change). Commit a built file (about 5 MB more in the repository on every push that touches the site). Bundle each app with esbuild (CORE waits for its records at the top of a module; esbuild's bundles deadlock on that in a cycle). One file per app (the whole site already fits an email attachment).
+
+**Why.** A file opens with a double-click and goes in an email or a chat. Serving the apps' own modules unchanged keeps one copy of the code: the file runs what the site runs. From a file a worker of modules can't start, so CORE's store runs SQLite on the page, in memory with its IndexedDB copy and its banner (decision 55).
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
