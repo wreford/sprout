@@ -25,7 +25,8 @@ coordinate per site (the model's anchor); everything spatial is derived by the e
 tables in step, enforce append-only, and enqueue events: never logic.
 
 ## Standing rules (from the owner)
-- People apply; AI and procedures propose. Nothing writes records except through Changes waiting / the loop.
+- AI proposes; people apply: by hand, through procedures they approved, or through AI they delegated to (a scoped,
+  recorded grant; decision 58). Nothing writes records except through the loop, and TRACE names the person behind each change.
 - Engines talk only through records. One of everything (one store, loop, calendar, critical path, Monte Carlo).
 - Fewer lines, not cleverer ones. KISS. Talk through big changes before building ("talk before going balls to the
   wall"); work in the background and keep chatting.
