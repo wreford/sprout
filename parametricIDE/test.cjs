@@ -2705,6 +2705,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   await phone.goto(BASE + "layers.html"); await phone.waitForSelector("ol.ideas li");
   const layers = await phone.evaluate(() => ({ ideas: document.querySelectorAll("ol.ideas li").length, built: document.querySelectorAll("ol.ideas .st.built").length, lost: [...document.querySelectorAll("a.ref")].filter(a => !document.querySelector(a.hash)).length, fits: document.documentElement.scrollWidth <= document.documentElement.clientWidth }));
   ok(layers.ideas === 50 && layers.built >= 9 && !layers.lost && layers.fits, `layers page: ${layers.ideas} ideas, ${layers.built} built, every link lands, fits a phone`);
+  // the performance tests (perf/): the table finishes, the direct path reads back what it wrote, every timing row has a number
+  { const pp = await browser.newPage(); pp.on("pageerror", e => pageErrors.push("perf: " + e.message)); await pp.goto(BASE + "../perf/"); await pp.waitForSelector("#t[data-done]", { timeout: 120000 });
+    const pf = await pp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;
+      return { check: rows.some(r => /reads back what it wrote/.test(tx(r)) && /passed/.test(tx(r)) && !r.classList.contains("bad")), times: rows.filter(r => r.dataset.kind === "time").map(r => r.cells[1].textContent), bad: rows.filter(r => r.classList.contains("bad")).map(tx) }; });
+    ok(pf.check && pf.times.length >= 10 && pf.times.every(t => /^[\d,.]+$/.test(t)) && !pf.bad.length, `performance tests: the direct path reads back what it wrote; ${pf.times.length} timing rows, each with a number${pf.bad.length ? "; failed: " + pf.bad.join(" | ") : ""}`); await pp.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");

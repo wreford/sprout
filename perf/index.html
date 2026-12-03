@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Performance tests · TaskIAP</title>
+<meta name="description" content="SQLite in a worker, timed on this device: today's JSON path against values read and written in place in SQLite's own memory.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2b2f36">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="apple-touch-icon" href="/icons/home-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
+:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
+*{box-sizing:border-box}
+html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+a{color:inherit}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
+.bar .iap{color:#19c6dc;font-weight:inherit}
+@media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
+.bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
+.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
+main{padding:22px 16px 40px}
+.brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
+.btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
+:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+h1{font-size:40px;margin:4px 0 10px}main p{max-width:62ch;margin:0 0 12px}.dev{color:var(--mut);font-size:14px;word-break:break-word}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.5px;color:var(--mut)}td small{display:block;color:var(--mut);font-size:12.5px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.cap td:first-child{color:var(--mut)}tr.bad td,tr.bad small{color:var(--pk);font-weight:700}textarea{width:100%;height:220px;font:12px ui-monospace,monospace}
+</style>
+</head>
+<body>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html">Field notes</a></nav></header>
+<main>
+<span class="brand">Experiment</span>
+<h1>Performance tests</h1>
+<p>SQLite runs in a worker on this device and stores 10,000 small records two ways: as JSON text, as the store does today, and directly, as fixed bytes written and read in place in SQLite's own WebAssembly memory. The direct path is an experiment, not how TaskIAP stores records today.</p>
+<p>The numbers are indicative: they depend on the device, the browser and what else it's doing. Each time is the median of several runs.</p>
+<p class="dev" id="dev"></p>
+<div class="acts"><button class="btn" id="again" disabled>Run again</button><button class="btn alt" id="copy" disabled>Copy as text</button></div>
+<p id="status" role="status">Starting…</p>
+<div class="wrap"><table id="t"><thead><tr><th>Test</th><th>Median ms</th><th>µs each</th><th>Per second</th></tr></thead><tbody></tbody></table></div>
+<textarea id="text" hidden readonly></textarea>
+</main>
+<footer>© 2026 TaskIAP. All rights reserved. Everything here is an experiment. <a href="/">Home</a> · <a href="/source/#perf/perf-worker.js">Source code</a></footer>
+<script src="perf.js"></script>
+</body>
+</html>
