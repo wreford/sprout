@@ -491,6 +491,24 @@ Paste from a text (in the app, and in Import when the paste is PULSE's) reads on
 
 **Why.** A file opens with a double-click and goes in an email or a chat. Serving the apps' own modules unchanged keeps one copy of the code: the file runs what the site runs. From a file a worker of modules can't start, so CORE's store runs SQLite on the page, in memory with its IndexedDB copy and its banner (decision 55).
 
+## 58. Procedures apply; AI proposes unless a person delegates (03DEC2026)
+
+**Decided.** The owner: procedures aren't AI, and we can even delegate to AI. A procedure is a person's decision,
+written down and approved: an approved version applies its changes directly, in the step of the event that set it
+off, and TRACE records each change against the procedure, its approved version (by hash) and the person who approved
+it. An edited procedure doesn't run until its new version is approved. AI still proposes into Changes waiting, unless a
+person delegates to it: a grant that names what it may apply (kinds of record, fields, projects, limits such as an
+amount), until when, and who granted it; kept as a record, revocable at any time, none by default. A change applied
+under a grant is marked with the grant and the model family in TRACE, and undoes like any other. Replaces the
+procedures half of decision 28 and the standing rule that procedures only propose.
+
+**Alternatives.** Procedures only propose (as before: every run needs a person's click). Procedures apply only with a
+per-procedure permission to add records (the old automatic adds, kept as an exception). AI never applies.
+
+**Why.** A procedure is deterministic and can be read before it runs; approving it is the decision, so making a person
+click its every result adds clicks, not judgment. AI is a guess, so it proposes by default; a person who trusts it for
+a narrow job can say so, on the record, and take it back. Either way TRACE names the person behind each change.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

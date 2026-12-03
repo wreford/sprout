@@ -32,7 +32,8 @@ in the source viewer (/source/), which draws this same picture.
 ## Rules that hold everywhere
 
 - Engines talk only through records. An app never reaches into another app.
-- AI and procedures propose; people apply. TRACE keeps which.
+- AI proposes; people apply: by hand, through procedures they approved, or through AI they delegated to (decision
+  58). TRACE names the person behind each change.
 - One of everything: one store, one loop, one TRACE, one calendar, one critical path, one Monte Carlo.
 - Fewer lines, not cleverer ones: a move that adds code to remove duplication must remove more than it adds.
 
