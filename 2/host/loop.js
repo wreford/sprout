@@ -3,7 +3,7 @@
 // event, runs it, carries out its effects (held until the run finishes cleanly), adds the events they cause and marks its
 // own done, in one transaction; if anything fails, nothing is kept and the event stays. Every change to the store goes
 // through an effect in a turn: triggers add the event each change causes, in the same transaction, pointing at its cause.
-import * as S from '../sprout/core.js';
+import * as S from '../sprout/compile.js';
 
 export const SCHEMA = `
 create table if not exists code(hash text primary key, source text not null) without rowid;
@@ -48,13 +48,16 @@ export function makeLoop(db, o) {
       if (!r) return null;
       return L.restart({ ...r, ev, reruns: 0 });
     },
-    restart: r => Object.assign(r, { gen: S.calling(r.fn, r.msg, o.up), held: [], log: [], reads: new Map(), was: r.was ?? {}, pin: version(), pos: 0 }),
-    // a step of the loop: the run goes on until it finishes, waits, or its time is up (then it pauses before a step). True when done with.
+    restart: r => Object.assign(r, { run: null, held: [], log: [], reads: new Map(), was: r.was ?? {}, pin: version(), pos: 0 }),
+    // a step of the loop: the run goes on until it finishes, waits, or its time is up (then it pauses between its own
+    // steps, one level deep: a step that sends a message runs to its end). True when done with.
     step(r, budget = Infinity) {
-      const end = performance.now() + budget, was = S.hooks.pause; current = r; S.hooks.pause = () => performance.now() > end;
-      try { for (let x = r.gen.next(); ; ) { if (x.done) return L.commit(r, x.value); if (x.value === S.STEP) return false; x = r.gen.next(answer(r, x.value)) } }
+      const end = performance.now() + budget, was = S.hooks.effect; current = r; S.hooks.effect = e => answer(r, e);
+      try { if (!r.fn?.fn) return L.commit(r, S.call(r.fn, r.msg, o.up));   // a host's word: at once
+        r.run ??= S.openCall(r.fn, r.msg, o.up);
+        return S.deep(() => S.advance(r.run, () => performance.now() < end)) ? L.commit(r, r.run.result) : false }
       catch (e) { if (e instanceof Waiting) return L.commit(r, undefined, e.e); return failed(r, e) }
-      finally { current = null; S.hooks.pause = was }
+      finally { current = null; S.hooks.effect = was }
     },
     commit(r, result, wait) {
       // the safety rule: no check for a run that read nothing, wrote nothing, or only added; else what it read must be as it was
@@ -81,7 +84,7 @@ export function makeLoop(db, o) {
         return S.list(rows.map(x => { if (r) r.was[kind + '/' + x.id] ??= x.v; return value(x.value) })) }, { now: true }),
       was: S.word('was', rec => { const kind = S.get(rec, 'kind', o.up), id = S.get(rec, 'id', o.up), v = current?.was[kind + '/' + id];
         return v ? value(db.selectValue('select value from records where v = ?', [v])) : rec }, { now: true }),
-      wait: S.word('wait', function* (l, m) { return yield { effect: 'wait', cell: m } }),
+      wait: S.word('wait', (l, m) => S.effect({ effect: 'wait', cell: m })),
     },
     store: (kind, id, v) => db.exec({ sql: 'insert into records(kind, id, value) values (?, ?, ?)', bind: [kind, id, VALUE + S.show(v, 1, 1)] }),   // only inside a turn's carry
     exists: (kind, id, pin) => !!db.selectValue('select 1 from records where kind = ? and id = ? and v <= ?', [kind, id, pin]),

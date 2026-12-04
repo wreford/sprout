@@ -20,7 +20,7 @@ tr.bad td, tr.bad small { color: var(--bad); font-weight: 700; } .wrap { overflo
 <p>Six pieces of real work, timed on this device: each in Sprout 2.0 (compiled), in 1.0's Sprout and in plain JavaScript, at the same sizes, with a check that all three give the same answer. A tap or a keystroke is a response: its turn should finish within about 100 ms. Each of the first three is one turn, so its time is also its longest turn. Times are the middle of five runs. Nothing is sent anywhere.</p>
 <p><button class="v-button" id="again">Run again</button> <span id="state" class="experiment"></span></p>
 <div class="wrap"><table id="t"><thead><tr><th>Work</th><th class="n">ms</th></tr></thead><tbody></tbody></table></div>
-<p class="experiment">Start-up is measured on the first run only after the page opens; Run again finds everything already loaded. The editor today still runs on the referee (the slow, step-by-step evaluator); it moves to the compiled code in a later piece.</p>
+<p class="experiment">Start-up is measured on the first run only after the page opens; Run again finds everything already loaded. The editor runs on the compiled code; the referee (the slow, step-by-step evaluator) is kept only for the tests.</p>
 <h2>Strategies side by side</h2>
 <p>The compiler can do each thing it handles more than one way (a run's names as plain variables or looked up in its cell, a branch worked out in place or sent, a list word in plain JavaScript or in the library's Sprout). Here the same 2.0 work runs under different sets of these, side by side; every set must give the same answer. Pick a set for the last column and compare.</p>
 <div id="pick" class="wrap"></div>
@@ -74,14 +74,14 @@ async function editor() {   // the editor itself, opened cold in a frame (its wo
   try {
     const b = await until(() => f.contentDocument?.body?.dataset.stages && f.contentDocument.body), total = performance.now() - t, s = JSON.parse(b.dataset.stages);
     add('6. The editor opened cold, 2.0', total, 1, 'from opening to its first draw on the screen');
-    add('   its page and worker loaded', total - s.sqlite - s.sprout - s.draw, 1, 'the page, its worker and the referee fetched and started');
+    add('   its page and worker loaded', total - s.sqlite - s.sprout - s.draw, 1, 'the page, its worker and the compiled engine fetched and started');
     add('   SQLite ready', s.sqlite, 1, 'in the worker, on the private file system when the browser allows it');
-    add('   Sprout ready', s.sprout, 1, 'the library and the view words read, on the referee');
+    add('   Sprout ready', s.sprout, 1, 'the library and the view words read and compiled');
     add('   first draw', s.draw, 1, 'its pages checked, the editor run and drawn');
     const d = f.contentDocument; d.querySelector('.v-card .v-code-view').click(); await until(() => d.querySelector('.v-card.focus textarea') && d.body.dataset.idle === '1');
     const ta = d.querySelector('.v-card.focus textarea'), views = +d.body.dataset.views, k = performance.now(); ta.value += ' '; ta.dispatchEvent(new Event('input'));
     await until(() => +d.body.dataset.views > views && d.body.dataset.idle === '1'); const ms = performance.now() - k;
-    add('1. The editor as it is: a keystroke to its page redrawn', ms, 1, `its own page, not the 200 lines, on the referee; ${ms <= 100 ? 'within' : 'over'} the 100 ms a response has`);
+    add('1. The editor as it is: a keystroke to its page redrawn', ms, 1, `its own page, not the 200 lines; ${ms <= 100 ? 'within' : 'over'} the 100 ms a response has`);
   } catch (e) { add('6. The editor opened cold', 0, 1, `not measured: ${e.message}`, 'note') }
   f.remove();
 }

@@ -3,7 +3,7 @@
 // kept in SQLite as versions, only ever added. One app page runs here (the editor); its update and draw are Sprout.
 // A turn (one event) is all or nothing: the effects its run sends (`page save`) get their results at once and are held,
 // then carried out in one transaction when the run finishes cleanly; if anything fails, nothing is kept.
-import * as S from '../sprout/core.js';
+import * as S from '../sprout/compile.js';
 import { SCHEMA as LOOP, makeLoop, hash } from './loop.js';
 const BUDGET = 250;   // EVENT-LOOP.md rule 16: a run past this is stopped, and is an error event
 let db, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0;
@@ -39,10 +39,10 @@ const requiresOf = src => { try { return S.load(src).items.find(i => i.name === 
 // ---- Running Sprout: within the budget, errors caught (an error stops the run), each effect given its result
 const standIn = () => true;   // in a check or a preview, effects are not carried out: each gives true
 function quietly(fn) {
-  const was = deadline, pause = S.hooks.pause; deadline = Math.min(was, performance.now() + BUDGET);
-  S.hooks.pause = () => { if (performance.now() > deadline) S.fail(`this took longer than ${BUDGET} ms, so it was stopped`); return false };
-  try { return [fn(), []] } catch (e) { if (!(e instanceof S.Fail)) throw e; return [undefined, [e]] } finally { deadline = was; S.hooks.pause = pause }
+  const was = deadline; deadline = Math.min(was, performance.now() + BUDGET);
+  try { return [S.deep(fn), []] } catch (e) { if (!(e instanceof S.Fail)) throw e; return [undefined, [e]] } finally { deadline = was }
 }
+S.hooks.late = () => { if (performance.now() > deadline) S.fail(`this took longer than ${BUDGET} ms, so it was stopped`) };   // asked now and then from a long run
 const field = (c, n) => S.isCell(c) && c.f.has(n) ? S.get(c, n, up) : undefined;
 const cellJS = o => S.fromJS(o);
 
@@ -83,8 +83,8 @@ function check(src) {
   S.hooks.step = it => { if (it.u === u) last = it.line };
   const ran = name => cells.some(c => c.name === name && dirty.has(c)), byItem = new Map(cells.map(c => [c.it, c]));
   const [, errors] = quietly(() => {
-    let g; [s, g] = S.start(d, up, { keepGoing: true, seed: it => { const c = byItem.get(it); return c && !dirty.has(c) ? prev.get(c.key).value : undefined } });
-    S.drive(g, standIn);
+    const r = S.openFile(d, up, { keepGoing: true, seed: it => { const c = byItem.get(it); return c && !dirty.has(c) ? prev.get(c.key).value : undefined } }); s = r.s;
+    S.hooks.effect = standIn; S.advance(r);
     const page = { f: s.names }, start = field(page, 'start'), draw = field(page, 'draw'), tests = field(page, 'tests');
     if (start !== undefined && draw && (ran('start') || ran('draw'))) { const [, e] = quietly(() => S.toJS(S.call(draw, start, up, standIn)));   // the whole view, worked out
       for (const x of e) s.errors.push([its.find(it => it.name === 'draw'), x]) }
@@ -109,7 +109,7 @@ function check(src) {
   const bad = new Set(cells.filter(c => c.errors.length)), waits = c => [...new Set([...bad].filter(b => b !== c && c.uses.map(String).includes(b.name)).map(b => b.name))];
   for (let grew = true; grew;) { grew = false; for (const c of cells) if (!bad.has(c) && waits(c).length) { bad.add(c); grew = true } }
   for (const c of cells) if (c.errors.length && waits(c).length) c.errors = [];
-  const page = { f: s?.names || new Map() }, kind = page.f.get('kind')?.v;
+  const page = s ? { f: s.names } : S.fields({}), kind = page.f.get('kind')?.v;
   const fine = n => page.f.has(n) && cells.some(c => c.name === n) && !cells.some(c => c.name === n && (c.errors.length || bad.has(c)));
   const r = cellJS({ loads: true, ok: !errs.length, errors: errs, words: [...new Set([...[...names].map(String), ...NAMES])], seq, kind: typeof kind === 'string' ? kind : '',
     runs: kind === 'app' && ['start', 'update', 'draw'].every(fine),   // an app whose start, update and draw are fine can run
@@ -120,7 +120,7 @@ function check(src) {
 }
 
 // ---- The host's words: check and guard (for the editor), read (a page from the store), and two effects: save and swap
-const effect = name => S.word(name, function* (c) { return yield { effect: name, cell: c } }, { now: true });
+const effect = name => S.word(name, c => S.effect({ effect: name, cell: c }), { now: true });
 const host = {
   check: S.word('check', (l, m, t) => typeof m === 'string' ? check(m) : S.fail('check takes a page\'s source', t)),
   // guard [f, x]: f sent x with its errors kept apart, and its effects not carried out (the editor runs other pages this way)
@@ -150,7 +150,7 @@ const effects = {
       if (n) n.why ? (r.later ??= []).push({ on: 'swap-failed', message: n.why }) : app.code = n }, adds: () => true },
   notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(S.toJS(e.cell))] }), adds: () => true },
 };
-const seed = S.word('seed', function* (l, m) { return yield { effect: 'save', cell: m } });   // a shipped page, saved through the same door
+const seed = S.word('seed', (l, m) => S.effect({ effect: 'save', cell: m }));   // a shipped page, saved through the same door
 function route(ev) {   // the run an event starts: a person's event goes to the app's update; the rest to who listens
   const data = JSON.parse(ev.data);
   if (ev.kind === 'ui') return app && { fn: app.code.update, msg: S.list([state, cellJS(data)]), page: app.name, hash: hash(app.code.source), word: 'update' };

@@ -114,19 +114,19 @@ const quiet = console.error, warn = console.warn; console.error = console.warn =
 const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {}, wasmBinary: readFileSync(new URL('../../engine/vendor/sqlite/sqlite3.wasm', import.meta.url)) });
 console.error = quiet; console.warn = warn;
 const LP = await import('../host/loop.js');
-function world(pages = {}) {   // a store in memory, a loop over it, and pages that listen to events (kind → [source, word])
+function world(pages = {}) {   // the compiled code: a store in memory, a loop over it, and pages that listen to events (kind → [source, word])
   const db = new sq.oo1.DB(':memory:'); db.exec(LP.SCHEMA);
-  const mine = S.fields({}), sc = S.scope(mine, up), w = { db, results: [], fails: [] };
-  const effects = { save: { carry: e => w.loop.store(String(S.get(e.cell, 'kind', sc)), String(S.get(e.cell, 'id', sc)), e.cell), adds: (e, r) => !w.loop.exists(String(S.get(e.cell, 'kind', sc)), String(S.get(e.cell, 'id', sc)), r.pin) },
-    notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(S.toJS(e.cell))] }), adds: () => true } };
+  const mine = C.fields({}), sc = C.scope(mine, cup), w = { db, results: [], fails: [] };
+  const effects = { save: { carry: e => w.loop.store(String(C.get(e.cell, 'kind', sc)), String(C.get(e.cell, 'id', sc)), e.cell), adds: (e, r) => !w.loop.exists(String(C.get(e.cell, 'kind', sc)), String(C.get(e.cell, 'id', sc)), r.pin) },
+    notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(C.toJS(e.cell))] }), adds: () => true } };
   w.loop = LP.makeLoop(db, { up: sc, effects, who: 'unknown',
     route(ev) { const p = pages[ev.kind]; if (!p) return null; db.exec({ sql: 'insert or ignore into code values (?, ?)', bind: [LP.hash(p[0]), p[0]] });
-      const page = S.exec(S.load(p[0]), sc).cell; return { fn: S.get(page, p[1], sc), msg: S.fromJS(JSON.parse(ev.data)), page: ev.kind, hash: LP.hash(p[0]), word: p[1] } },
-    done: (ev, v) => w.results.push(S.show(v, 1)), failed: (ev, e) => w.fails.push(e.message) });
-  for (const [k, f] of Object.entries({ ...w.loop.words, save: S.word('save', function* (c) { return yield { effect: 'save', cell: c } }, { now: true }), notify: S.word('notify', function* (c) { return yield { effect: 'notify', cell: c } }, { now: true }) }))
-    if (k === 'wait') S.define(mine, k, f);
-  S.define(mine, 'literal-cell', S.join.host(lib.f.get('literal-cell').v, S.fields({ save: S.word('save', function* (c) { return yield { effect: 'save', cell: c } }, { now: true }), notify: S.word('notify', function* (c) { return yield { effect: 'notify', cell: c } }, { now: true }), was: w.loop.words.was })));
-  S.define(mine, 'literal-text', S.join.host(lib.f.get('literal-text').v, S.fields({ records: w.loop.words.records })));
+      const page = C.exec(C.load(p[0]), sc).cell; return { fn: C.get(page, p[1], sc), msg: C.fromJS(JSON.parse(ev.data)), page: ev.kind, hash: LP.hash(p[0]), word: p[1] } },
+    done: (ev, v) => w.results.push(C.show(v, 1)), failed: (ev, e) => w.fails.push(e.message) });
+  for (const [k, f] of Object.entries({ ...w.loop.words, save: C.word('save', c => C.effect({ effect: 'save', cell: c }), { now: true }), notify: C.word('notify', c => C.effect({ effect: 'notify', cell: c }), { now: true }) }))
+    if (k === 'wait') C.define(mine, k, f);
+  C.define(mine, 'literal-cell', C.join.host(clib.f.get('literal-cell').v, C.fields({ save: C.word('save', c => C.effect({ effect: 'save', cell: c }), { now: true }), notify: C.word('notify', c => C.effect({ effect: 'notify', cell: c }), { now: true }), was: w.loop.words.was })));
+  C.define(mine, 'literal-text', C.join.host(clib.f.get('literal-text').v, C.fields({ records: w.loop.words.records })));
   w.run = (budget = Infinity, between = () => {}) => { for (let ev; (ev = w.loop.next());) { const r = w.loop.begin(ev); if (!r) { db.exec({ sql: `update events set state = 'done' where id = ?`, bind: [ev.id] }); continue } while (!w.loop.step(r, budget)) between(r) } };
   w.q = sql => db.selectValues(sql).join();
   return w;
@@ -152,20 +152,20 @@ extra.push(['a woken run that fresh reads take another way before its wait is an
   const w = world({ go: [`go : [m | n : "rfi" records #count, if (n = 0) [[kind : "rfi", id : "9"] save, 0], wait [for : "approval"], n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'] });
   w.loop.push('go', {}); w.run(); w.loop.push('seed', {}); w.run(); w.loop.push('approval', {}); w.run();
   return w.fails.at(-1) }, 'after the wait this run sent wait [for : "approval"] where it had sent save: what it read now took it another way']);
-extra.push(['a run can pause between any two steps, in turns: the result is the same', () => {
+extra.push(['a run can pause between its own steps, in turns: the result is the same', () => {
   const src = 'go : [m | xs : 30 times [i | i * 3], ys : xs each [x | x mod 7], ys fold [0, [a b | a + b]]]';
   const a = world({ go: [src, 'go'] }), b = world({ go: [src, 'go'] }); let pauses = 0;
-  a.loop.push('go', {}); a.run(); b.loop.push('go', {}); S.hooks.pause = () => true; try { b.run(0, () => pauses++) } finally { S.hooks.pause = null }
-  return [a.results.join() === b.results.join(), pauses > 100].join() }, 'true,true']);
+  a.loop.push('go', {}); a.run(); b.loop.push('go', {}); b.run(0, () => pauses++)
+  return [a.results.join() === b.results.join(), pauses].join() }, 'true,2']);
 extra.push(['the safety rule: a paused run that read a kind changed meanwhile, and changes things, is run again whole', () => {
   const w = world({ go: [`go : [m | n : "rfi" records #count, [kind : "count", id : "rfis", n : n] save, n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'], zero: ['go : [m | [kind : "count", id : "rfis", n : 0] save, true]', 'go'] });
-  w.loop.push('zero', {}); w.run(); w.loop.push('go', {}); const ev = w.loop.next(), r = w.loop.begin(ev); S.hooks.pause = () => true;
-  try { w.loop.step(r, 0); w.loop.step(r, 0) } finally { S.hooks.pause = null }   // part way: then another turn adds an rfi
+  w.loop.push('zero', {}); w.run(); w.loop.push('go', {}); const ev = w.loop.next(), r = w.loop.begin(ev);
+  w.loop.step(r, 0); w.loop.step(r, 0)   // part way: then another turn adds an rfi
   w.loop.push('seed', {}); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed'"); w.loop.step(w.loop.begin(e2));
   while (!w.loop.step(r)); return [r.reruns, w.results.at(-1)].join() }, '1,1']);
 extra.push(['… but a run that only adds, or reads nothing, is not checked', () => {
   const w = world({ go: [`go : [m | n : "rfi" records #count, [kind : "log", id : "a{n}", n : n] save, n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'] });
-  w.loop.push('go', {}); const r = w.loop.begin(w.loop.next()); S.hooks.pause = () => true; try { w.loop.step(r, 0) } finally { S.hooks.pause = null }
+  w.loop.push('go', {}); const r = w.loop.begin(w.loop.next()); w.loop.step(r, 0)
   w.loop.push('seed', {}); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed'"); w.loop.step(w.loop.begin(e2));
   while (!w.loop.step(r)); return [r.reruns, w.results.at(-1)].join() }, '0,0']);
 extra.push(['a cascade of events more than 3 deep fails its turn (EVENT-LOOP rule 6)', () => {
@@ -179,6 +179,11 @@ extra.push(['one door: records are only ever added, and pages reach the store on
   return [refused, go('sql "drop table records"'), go('db')].join(' | ') }, 'true | stopped: line 1: unknown name sql | stopped: line 1: unknown name db']);
 globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};   // the worker's scope (its words) for the pages
 const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'));
+// the host's words for the pages, on the referee (the worker runs compiled code): check gives the worker's check, as values
+const sview = S.scope(S.exec(S.load(readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), 'view'), up).cell, up);
+const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.fromJS(C.toJS(W.check(m))); S.define(r, 'page', S.fields({})); return r }),
+  guard: S.word('guard', (l, m) => { try { const r = S.fields({ ok: true, errors: S.list([]) }); S.define(r, 'value', S.call(m.f.get(1).v, m.f.get(2).v, sview)); return r } catch (e) { return S.fromJS({ ok: false, errors: [e.message] }) } }),
+  'literal-cell': S.join.host(lib.f.get('literal-cell').v, S.fields(Object.fromEntries(['save', 'swap', 'notify'].map(w => [w, S.word(w, function* (c) { return yield { effect: w, cell: c } }, { now: true })])))) }), sview);
 // the pause fuzzer: random programs and the pages, each run alone and run interleaved with another, a step at a time
 function program(rand, n) {   // a random program: sums, cells, copies with :=, functions, each and fold, match, held inputs
   const out = ['v0 : 1'], vs = ['v0'], pick = () => vs[Math.floor(rand() * vs.length)];
@@ -235,15 +240,15 @@ extra.push(['the compiled pause fuzzer on the example pages: paused between ever
 const clibOf = E => E === S ? lib : clib;
 extra.push(['the compiled pause fuzzer on the editor page: paused between every step, the same cell as the referee\'s', () => {
   const src = readFileSync(new URL('../editor/editor.sp', import.meta.url), 'utf8'), vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8');
-  const ref = S.show(S.exec(S.load(src), W.scopeUp(), { effect: () => true }).cell, 1, 1);
+  const ref = S.show(S.exec(S.load(src), sref, { effect: () => true }).cell, 1, 1);
   const cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);   // the host's words, here: check gives the referee's check, as values
-  const words = C.fields({ check: C.word('check', (l, m) => { const r = C.fromJS(S.toJS(W.check(m))); C.define(r, 'page', C.fields({})); return r }),
+  const words = C.fields({ check: C.word('check', (l, m) => { const r = C.fromJS(C.toJS(W.check(m))); C.define(r, 'page', C.fields({})); return r }),
     guard: C.word('guard', (l, m) => { try { const r = C.fields({ ok: true, errors: C.list([]) }); C.define(r, 'value', C.call(m.f.get(1).v, m.f.get(2).v, cv)); return r } catch (e) { return C.fromJS({ ok: false, errors: [e.message] }) } }) });
   const was = C.hooks.effect; C.hooks.effect = () => true;
   try { const r = C.openFile(C.load(src), C.scope(words, cv)); let steps = 0; while (!C.advance(r, () => false)) steps++; return [C.show({ f: r.s.names }, 1, 1) === ref, steps > 20].join() } finally { C.hooks.effect = was } }, 'true,true']);
 extra.push(['the pause fuzzer on the pages: each page file paused before every step gives the same cell', () => {
   return ['../editor/pages/counter.sp', '../editor/pages/punch-list.sp', '../editor/editor.sp'].map(f => { const src = readFileSync(new URL(f, import.meta.url), 'utf8');
-    const run = pause => { S.hooks.pause = pause; try { return S.show(S.exec(S.load(src), W.scopeUp(), { effect: () => true }).cell, 1, 1) } finally { S.hooks.pause = null } };
+    const run = pause => { S.hooks.pause = pause; try { return S.show(S.exec(S.load(src), sref, { effect: () => true }).cell, 1, 1) } finally { S.hooks.pause = null } };
     return run(null) === run(() => true) }).join() }, 'true,true,true']);
 for (const [name, src, want, bare] of tests) { const got = go(src, bare), gotC = goC(src, bare); ran++;
   if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) }

@@ -2,7 +2,7 @@
 // cells. One step a line; a cell on one line when it fits in 100 characters, else indented under the line it ends (in
 // brackets where it can't end one); match's key and result pairs on one line; two spaces an indent; fields in the order
 // written (a #field, a note, stays where it was put, with no blank line between it and the step after it).
-import { load } from './core.js';
+import { load } from './read.js';
 const W = 100, ESC = { '\\': '\\\\', '"': '\\"', '{': '\\{', '}': '\\}' };
 const quote = s => '"' + s.replace(/[\\"{}]/g, c => ESC[c]).replace(/\n/g, s.length > 60 ? '\n' : '\\n') + '"';
 export function format(src) {

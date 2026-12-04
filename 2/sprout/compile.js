@@ -5,7 +5,7 @@
 // the top (2/host). A send in tail position doesn't count toward the depth limit.
 import { Fail, fail, load } from './read.js';
 export { Fail, fail, load };
-export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null };   // effect: a host's handler for effects
+export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null, late: null };   // late: asked now and then, from a long run (a host's time limit)   // effect: a host's handler for effects
 export const LIMIT = 400;
 // a cell's fields in memory: the numbered ones (1 to n, no gap) in an array, the named ones in a Map, made only when there
 // are some. Copies share the array: a cell made by adding past the end of another (x .. [item]) adds to the same array
@@ -299,8 +299,10 @@ function next(v, t, s, X, tail, pre) {   // pre: the message's value, when it is
 }
 // a call: a new cell (a run) holds the message's names and the body's steps; it gives its last value. A send in tail
 // position comes back as a Tail and is made here, in a loop, without going deeper.
+let calls = 0;
 function call(v, m, t, sc) {
   for (let depth = deeper(sc.depth, t); ;) {
+    if (++calls > 1023) { calls = 0; hooks.late?.() }
     const r = run(v.fn, v.env, m, v, t, sc, depth); if (!(r instanceof Tail)) return r;
     ({ fn: v, m, at: t } = r);
   }
@@ -458,7 +460,7 @@ export function advance(r, more = () => true) {   // the run's steps while more(
   }
   r.result = r.call && !r.tailed ? close(r.s, r.s.last, { line: 0 }) : r.s.last; return true;
 }
-const deep = f => { try { return f() } catch (e) { if (e instanceof RangeError) fail(`this goes deeper than ${LIMIT} calls (a recursion that never ends?)`, { line: 1 }); throw e } };   // JavaScript's stack ran out first: the same error
+export const deep = f => { try { return f() } catch (e) { if (e instanceof RangeError) fail(`this goes deeper than ${LIMIT} calls (a recursion that never ends?)`, { line: 1 }); throw e } };   // JavaScript's stack ran out first: the same error
 export function exec(d, up = G, o = {}) {
   const was = hooks.effect; if (o.effect) hooks.effect = o.effect;
   try { const r = openFile(d, up, o); deep(() => advance(r)); return { cell: { f: r.s.names }, last: r.s.last, errors: r.s.errors, scope: r.s } } finally { hooks.effect = was }
