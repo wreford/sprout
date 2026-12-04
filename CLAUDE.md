@@ -3,6 +3,10 @@
 TaskIAP (taskiap.com): construction project software and a field-notes site, built by its owner with an AI assistant.
 These notes are what a new session needs before touching anything. Keep them short and true; fix them when they drift.
 
+## The aim (the owner, 04DEC2026)
+Ten people, with some help from language models, able to run a giga project. So: very manageable data, calculations on
+an enormous scale, and everything easy for language models and people to reason about.
+
 ## Read before deciding anything
 - `whitepaper/index.html`: the construction theory (the whitepaper). Ask the owner before reversing anything it
   settles.
