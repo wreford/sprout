@@ -30,37 +30,41 @@ function text(src, i, t) {   // "…{chain}…" from the quote at i: [end, piece
   }
   return [j, segs];
 }
-function tokens(src, u, line = 1) {
+// Lines, inside brackets or not: a line indented further than the line above opens a cell, the line's last term, unless
+// the line above ends with a comma, an open bracket, | or an operator (then it carries on). The same indent starts a new
+// item; a smaller one closes cells back to the line it lines up with. Each bracket keeps its own indents.
+function tokens(src, u, line = 1, notes = []) {
   const out = [], open = [], push = (k, v) => out.push({ k, v, line, u, col: i - src.lastIndexOf('\n', i - 1) - 1 }); let i = 0, m;
-  const skipBlank = () => { while ((m = at(blank, src, i)) !== null) { i += m.length; line++ } };
-  skipBlank(); const ind = [at(indent, src, i).length];
+  const note = c => { const k = c.indexOf('--'); if (k >= 0) notes.push({ line, text: c.slice(k).trimEnd() }) };
+  const skipBlank = () => { while ((m = at(blank, src, i)) !== null) { note(m); i += m.length; line++ } };
+  skipBlank(); let here = at(indent, src, i).length; const frames = [[{ n: here }]];
+  const close = () => { for (const e of frames.pop().reverse()) if (e.block) push(']') };
   while (i < src.length) {
     if (src[i] === '\n') {
       i++; line++; skipBlank();
-      const n = at(indent, src, i).length, last = out.at(-1)?.k;
-      if (i + n >= src.length || last === 'op' || last === ',') continue;   // the end, or the line carries on
-      if (open.length) { if (open.at(-1).c === '[') push(','); continue }   // inside [ ] a new line is a comma; in ( ) a space
-      if (n > ind.at(-1)) { ind.push(n); push('['); out.at(-1).col = 1e9; continue }             // indented further: a cell, the line's last term
-      while (n < ind.at(-1)) { ind.pop(); push(']') }
-      if (n !== ind.at(-1)) stop({ line, u }, 'this indent lines up with no line above');
+      const n = here = at(indent, src, i).length, last = out.at(-1)?.k, st = frames.at(-1);
+      if (i + n >= src.length || '])'.includes(src[i + n])) continue;   // the end, or a closing bracket ends its own lines
+      if (last === 'op' || ',[(|'.includes(last)) { if (n > st.at(-1).n) st.push({ n }); continue }   // the item carries on
+      if (n > st.at(-1).n) { st.push({ n, block: true }); push('['); out.at(-1).col = 1e9; continue }
+      while (n < st.at(-1).n && st.length > 1) if (st.pop().block) push(']');
+      if (n !== st.at(-1).n) stop({ line, u }, 'this indent lines up with no line above');
       push(','); continue;
     }
-    if ((m = at(space, src, i))) { i += m.length; continue }
+    if ((m = at(space, src, i))) { note(m); i += m.length; continue }
     if (src[i] === '"') { const [e, segs] = text(src, i, { line, u }); push(segs.length > 1 ? 'i' : 's', segs.length > 1 ? segs : segs[0]);
       line += src.slice(i, e).split('\n').length - 1; i = e + 1; continue }
     const r = RX.find(([, rx]) => at(rx, src, i)); if (!r) stop({ line, u }, `can't read ${src[i]}`);
     m = at(r[1], src, i); i += m.length;
     if (r[0] === 'n') push('n', +m); else if (r[0] === 'w') push(OPS.has(m) ? 'op' : 'w', m);
-    else { if ('[('.includes(m)) open.push({ c: m, line });
-      if ('])'.includes(m) && open.pop()?.c !== (m === ']' ? '[' : '(')) stop({ line, u }, `this ${m} matches nothing`); push(m) }
+    else { if ('[('.includes(m)) { open.push({ c: m, line }); frames.push([{ n: here }]) }
+      if ('])'.includes(m)) { if (open.pop()?.c !== (m === ']' ? '[' : '(')) stop({ line, u }, `this ${m} matches nothing`); close() } push(m) }
   }
   if (open.length) stop({ line: open.at(-1).line, u }, `a ${open.at(-1).c} is never closed`);
-  while (ind.length > 1) { ind.pop(); push(']') }
-  return out;
+  close(); return out;
 }
 
 // ---- Tokens to cells. One pass, left to right; only ':' and '|' look back at the words before them. ----
-export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0 }, d = cell(p); if (p.i <= p.t.length) stop(p.t[p.i - 1], 'this ] matches nothing'); return d }
+export function load(src, name = '') { const notes = [], p = { t: tokens(src, { name }, 1, notes), i: 0 }, d = cell(p); d.notes = notes; if (p.i <= p.t.length) stop(p.t[p.i - 1], 'this ] matches nothing'); return d }
 const check = ts => ts.forEach((t, k) => t.op && (!k || !ts[k + 1] || ts[k + 1].op) && stop(t, `${t.op} needs one term on each side`));
 function cell(p) {
   const d = { inputs: [], items: [] }; let raw = [], cur = [], lhs = null, bar = false;
@@ -86,7 +90,7 @@ const inputs = (d, it) => (it.lhs || it.chain).forEach((x, k, ws) => {
 function bind([n, ...rest], chain, at, before = []) {   // a path on the left: x y z : v means x : x .. [y : (x y) .. [z : v]]
   const { line, u, col } = at; if (!rest.length) { if (chain.length === 1 && chain[0].c) chain[0].c.field = true; return { name: n, chain, line, u, col } }
   const path = [...before, n], read = { g: path.map(w => ({ w, line, u })), line, u };
-  return { name: n, line, u, chain: [read, { op: '..', line, u }, { c: finish({ inputs: [], items: [bind(rest, chain, at, path)] }), line, u }] };
+  return { name: n, line, u, col, path: before.length ? undefined : [n, ...rest], value: chain, chain: [read, { op: '..', line, u }, { c: finish({ inputs: [], items: [bind(rest, chain, at, path)] }), line, u }] };
 }
 function term(p, t) {
   const { line, u, col } = t;
@@ -121,16 +125,18 @@ const isCell = v => !!v?.names, done = (name, val, idx = -1) => ({ name, idx, do
 const scope = up => ({ names: new Map(), parts: [], up });
 const add = (s, f) => { const a = s.names.get(f.name); a ? a.push(f) : s.names.set(f.name, [f]); return f };
 // a name read where `L` points (a cell, and how far down it: `at`): the nearest binding above, in this cell, then out.
-// A binding's own name inside its value means the one before it, unless inside a cell that takes input (run later:
-// recursion), from where every binding above is in reach, its own included.
+// A binding's own name inside its value means the one before it. Inside a cell that takes input (a function: its body
+// runs later) every binding of the cells around it is in reach, its own and those below it included (the nearest above,
+// else the first below), so functions can call each other.
 function find(L, n, ok) {
   let below = null;
-  for (let incl = false; L; L = L.s.up) { incl ||= L.incl; const a = L.s.names.get(n);
-    if (a) for (let i = a.length - 1; i >= 0; i--) { const f = a[i]; if (f.idx < L.at || (f.idx === L.at && incl)) { if (!ok || ok(f)) return { f } } else below ??= f } }
+  for (let fn = false; L; L = L.s.up) { fn ||= L.incl; const a = L.s.names.get(n); if (!a) continue;
+    for (let i = a.length - 1; i >= 0; i--) { const f = a[i]; if ((f.idx < L.at || (f.idx === L.at && fn)) && (!ok || ok(f))) return { f } }
+    const later = a.find(f => f.idx >= L.at && (!ok || ok(f))); if (later && fn) return { f: later }; below ??= later }
   return { below };
 }
 const G = scope(null), top = s => ({ s, at: Infinity, incl: true });
-const kind = (env, n) => { const { f } = find(env, n, f => { if (f.busy) return false; const v = force(f); return isCell(v) && !v.fn && !v.host }); return f ? force(f) : G.names.get(n)[0].val };   // a kind is a cell in scope
+const kind = (env, n) => { const { f } = find(env, 'literal-' + n, f => !f.busy); return f ? force(f) : G.names.get('literal-' + n)[0].val };   // literal-number…: kinds are cells in scope
 const lex = (env, b) => { const { f } = find(env, String(b)); return f && !f.busy ? force(f) : G.names.get(String(b))[0].val };
 const num = (env, n) => ({ k: kind(env, 'number'), n }), txt = (env, s) => ({ k: kind(env, 'text'), s });
 const list = (env, vs) => ({ k: kind(env, 'cell'), names: new Map(), parts: vs.map(v => done(null, v)) });
@@ -157,6 +163,7 @@ function value(t, env) {
     const ex = (f.link.item || { chain: [] }).chain, v = { k: kind(env, 'code'), names: new Map(), parts: [] };
     if (ex.length === 1 && ex[0].w) add(v, done('name', txt(env, ex[0].w))); return v }
   if (t.w) { const { f, below } = find(env, t.w);
+    if (f?.busy) return fail(env, `${t.w} on line ${f.item?.line} needs its own value here, on line ${t.line}: a loop`, t);
     return f ? force(f) : fail(env, below ? `${t.w} is bound below, on line ${below.item?.line}: bind it before it is used` : `unknown word ${t.w}`, t) }
   if (t.g) return chain(t.g, env);
   if (t.parts) return txt(env, t.parts.map((s, k) => k % 2 ? show(chain(s, env)) : s).join(''));
@@ -230,25 +237,30 @@ const compare = (ok, f) => Object.fromEntries(Object.entries(f).map(([o, g]) => 
 const equal = { '=': word(true, (l, a, env) => lex(env, same(l, force(a)))), '!=': word(true, (l, a, env) => lex(env, !same(l, force(a)))) };
 const math = { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => a / b };
 const order = cmp => ({ '<': (a, b) => cmp(a, b) < 0, '>': (a, b) => cmp(a, b) > 0, '<=': (a, b) => cmp(a, b) <= 0, '>=': (a, b) => cmp(a, b) >= 0 });
+// .. is one word, the one way to put things together: text joins (showing what's on the right), lists append, cells merge
+// (the right side wins). A kind is a cell, so literal-text .. [shout : …] merges.
+const join = word(true, (l, a, env, t) => { if (l.s !== undefined) return { k: l.k, s: l.s + show(force(a)) };
+  const r = arg(a, isCell, l, env, t, '..'); if (!r) return lex(env, false);
+  const v = { ...(r.fn || r.host ? r : l), k: l.k, b: l.b, names: new Map(l.names), parts: [...l.parts, ...r.parts] };
+  for (const [n, fs] of r.names) v.names.set(n, [...(v.names.get(n) || []), ...fs]); return v });
 const kinds = {
   number: { ...equal, ...compare(isNum, order((a, b) => a.n - b.n)), floor: word(false, l => ({ k: l.k, n: Math.floor(l.n) })),
     ...Object.fromEntries(Object.entries(math).map(([o, g]) => [o, word(true, (l, a, env, t) => { const r = arg(a, isNum, l, env, t, o); return r ? { k: l.k, n: g(l.n, r.n) } : lex(env, false) })])) },
   text: { ...equal, ...compare(isText, order((a, b) => a.s < b.s ? -1 : a.s > b.s ? 1 : 0)), size: word(false, (l, _, env) => num(env, l.s.length)),
-    '..': word(true, (l, a, env, t) => l.s === undefined ? kinds.cell['..'].host(l, a, env, t) : { k: l.k, s: l.s + show(force(a)) }),   // the kind itself merges as a cell
+    '..': join,
     split: word(true, (l, a, env, t) => { const r = arg(a, isText, l, env, t, 'split'); return r ? list(env, l.s.split(r.s).map(s => ({ k: l.k, s }))) : lex(env, false) }) },
   cell: { ...equal, count: word(false, (l, _, env) => num(env, l.parts.length)), has: word(true, (l, a, env) => lex(env, !!l.names.get(force(a).s))),
     '@': word(true, (l, a, env, t) => { const r = arg(a, isNum, l, env, t, '@'), f = r && l.parts[r.n - 1]; return f ? force(f) : lex(env, false) }),
-    '..': word(true, (l, a, env, t) => { const r = arg(a, isCell, l, env, t, '..'); if (!r) return lex(env, false);   // lists append, cells merge (right wins)
-      const v = { ...(r.fn || r.host ? r : l), k: l.k, b: l.b, names: new Map(l.names), parts: [...l.parts, ...r.parts] };
-      for (const [n, fs] of r.names) v.names.set(n, [...(v.names.get(n) || []), ...fs]); return v }),
+    '..': join,
     join: word(true, (l, a, env, t) => { const r = arg(a, isText, l, env, t, 'join'); return r ? txt(env, l.parts.map(f => show(force(f))).join(r.s)) : lex(env, false) }) },
   code: { ...equal },
 };
-for (const n in kinds) add(G, done(n, kindOf(kinds[n])));
-for (const n in kinds) G.names.get(n)[0].val.k = G.names.get('cell')[0].val;   // a kind is a cell, so it knows .. and =
+const K = n => G.names.get('literal-' + n)[0].val;
+for (const n in kinds) add(G, done('literal-' + n, kindOf(kinds[n])));
+for (const n in kinds) K(n).k = K('cell');   // a kind is a cell, so it knows .. and =
 // true and false: a boolean sent a cell gives one of its parts (true the first, false the second); only that one is worked out
 for (const b of [true, false]) add(G, done(String(b), { ...word(true, (l, a, env, t) => { const c = force(a);
-  return isCell(c) ? (c.parts[b ? 0 : 1] ? force(c.parts[b ? 0 : 1]) : lex(env, false)) : fail(env, `${b} picks a part of a cell: send it [this, that]`, t) }, false), b, k: G.names.get('cell')[0].val }));
+  return isCell(c) ? (c.parts[b ? 0 : 1] ? force(c.parts[b ? 0 : 1]) : lex(env, false)) : fail(env, `${b} picks a part of a cell: send it [this, that]`, t) }, false), b, k: K('cell') }));
 add(G, done('print', word(true, (l, a) => { const v = force(a); hooks.log(show(v)); return v }, false)));   // the one effect in the core
 
 // ---- For hosts: run a file in a scope; work within a time budget; values to and from JavaScript. ----
