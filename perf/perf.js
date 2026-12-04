@@ -1,6 +1,6 @@
 // The performance tests' page: starts the worker (perf-worker.js), shows its rows as they come, then times messages
 // between the page and the worker, and tries a SharedWorker. The table can be copied as plain text.
-const $ = s => document.querySelector(s), N = 10000, rows = [];
+const $ = s => document.querySelector(s), N = 100000, rows = [];
 const MON = "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC", p2 = n => String(n).padStart(2, "0");
 const stamp = d => `${p2(d.getDate())}${MON.substr(d.getMonth() * 3, 3)}${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
 const num = (v, d = 2) => Number.isFinite(v) ? v.toLocaleString("en-CA", { minimumFractionDigits: d, maximumFractionDigits: d }) : "";
@@ -10,9 +10,11 @@ const cells = ([what, ms, n, note, kind]) => kind !== "time" || !Number.isFinite
 function add(r) { rows.push(r); const tr = $("#t tbody").insertRow(); tr.className = r[4] + (r[4] === "check" && !r[5] ? " bad" : "");
   tr.dataset.kind = r[4]; const c = cells(r), td = tr.insertCell(); td.textContent = c[0];   // the notes go under the test's name, so the table fits a phone
   if (c[4]) td.appendChild(document.createElement("small")).textContent = c[4]; for (const v of c.slice(1, 4)) { const n = tr.insertCell(); n.textContent = v; n.className = "n"; } }
-const median = a => [...a].sort((p, q) => p - q)[a.length >> 1], p95 = a => [...a].sort((p, q) => p - q)[Math.floor(a.length * 0.95)];
+const median = a => [...a].sort((p, q) => p - q)[a.length >> 1];
 const ask = (w, msg, transfer = []) => new Promise(ok => { w.onmessage = e => ok(e.data); w.postMessage(msg, transfer); });
 const timed = async (k, fn) => { const t = []; for (let i = 0; i < k; i++) { const s = performance.now(); await fn(); t.push(performance.now() - s); } return t; };
+// one span of at least 50 ms (Safari's clock steps in whole ms): k round trips, k doubling
+const span = async fn => { for (let k = 1; ; k *= 2) { const s = performance.now(); for (let i = 0; i < k; i++) await fn(); const ms = performance.now() - s; if (ms >= 50) return [ms, k]; } };
 let w = null;
 async function run() {
   $("#again").disabled = $("#copy").disabled = true; $("#t").removeAttribute("data-done"); $("#t tbody").textContent = ""; rows.length = 0; $("#text").hidden = true;
@@ -21,12 +23,13 @@ async function run() {
   try { w = new Worker("perf-worker.js", { type: "module" });
     await new Promise((ok, no) => { w.onerror = e => no(new Error(e.message || "the worker didn't start")); w.onmessage = ({ data }) => { if (data.row) add(data.row); if (data.done) ok(); }; w.postMessage({ op: "run" }); });
     $("#status").textContent = "Timing messages…";
-    const ping = await timed(200, () => ask(w, { op: "ping" }));
-    add(["Page ↔ worker round trip, 200 pings", median(ping), 1, `p95 ${num(p95(ping))} ms, mean ${num(ping.reduce((a, b) => a + b) / ping.length, 3)} ms (finer than the timer step)`, "time"]);
+    const [pm, pk] = await span(() => ask(w, { op: "ping" }));
+    add(["Page ↔ worker round trip", pm, pk, `${pk.toLocaleString("en-CA")} pings in one span`, "time"]);
     const batch = Array.from({ length: N }, (_, i) => ({ x: i * 0.5, y: i * 1.25, z: i % 97, cost: i * 3.75, qty: i % 13 + 1, start: 1.79e12 + i * 6e4, name: "item-" + i }));
-    add([`Structured clone, ${N.toLocaleString("en-CA")} records there and back`, median(await timed(9, () => ask(w, { op: "echo", data: batch }))), N, "an array of objects, copied both ways", "time"]);
+    add([`Structured clone, ${N.toLocaleString("en-CA")} records there and back`, median(await timed(3, () => ask(w, { op: "echo", data: batch }))), N, "an array of objects, copied both ways", "time"]);
     let buf = new ArrayBuffer(N * 64);
-    add([`Transfer, one ArrayBuffer of ${N.toLocaleString("en-CA")} × 64 bytes there and back`, median(await timed(9, async () => { buf = await ask(w, { op: "echo", data: buf }, [buf]); })), 1, "moved, not copied (the direct layout's size)", "time"]);
+    const [tm, tk] = await span(async () => { buf = await ask(w, { op: "echo", data: buf }, [buf]); });
+    add([`Transfer, one ArrayBuffer of ${N.toLocaleString("en-CA")} × 64 bytes there and back`, tm, tk, `moved, not copied (the direct layout's size); ${tk.toLocaleString("en-CA")} in one span`, "time"]);
   } catch (e) { add(["Worker", NaN, 0, "FAILED: " + (e.message || e), "check", false]); }
   if (typeof SharedWorker !== "function") add(["SharedWorker", 0, 0, "no: not in this browser", "cap", false]);
   else try { const s = new SharedWorker("perf-worker.js", { type: "module", name: "perf-" + Date.now() }), t0 = performance.now();
@@ -36,7 +39,7 @@ async function run() {
   $("#status").textContent = `Finished: ${rows.length} rows.`; $("#t").dataset.done = "1"; $("#again").disabled = $("#copy").disabled = false;
 }
 // the table as plain text, columns lined up, to paste anywhere
-function asText() { const head = ["Test", "Median ms", "µs each", "Per second", "Notes"], all = [head, ...rows.map(cells)];
+function asText() { const head = ["Test", "ms", "µs each", "Per second", "Notes"], all = [head, ...rows.map(cells)];
   const wide = head.map((_, i) => Math.max(...all.map(r => r[i].length)));
   return [$("#dev").textContent, "", ...all.map(r => r.map((c, i) => i && i < 4 ? c.padStart(wide[i]) : i === 4 ? c : c.padEnd(wide[i])).join("  ").trimEnd())].join("\n") + "\n"; }
 $("#again").onclick = run;
