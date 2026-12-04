@@ -17,6 +17,7 @@ tr.bad td, tr.bad small { color: var(--bad); font-weight: 700; } .wrap { overflo
 <div class="page">
 <div class="top"><a href="./">TaskIAP 2.0</a><span>Pausable runs, measured</span></div>
 <h1>Pausable runs, measured</h1>
+<p class="experiment">An experiment: this prototype does not follow section 2 of the review (docs/REVIEW-SPROUT-2.md: effects written where they happen, a turn all or nothing, a wait ends the turn). It is kept to measure pausing, not as the design.</p>
 <p>Sprout 2.0's runs are pausable by default: the loop works out a run's items in order and may pause between any two when a step has used its 16 ms, so the page never freezes. This page times the same long run worked out at once and in 16 ms steps on this device, then a change made in the middle of a run. Nothing is sent anywhere.</p>
 <p><button class="v-button" id="again">Run again</button> <span id="state" class="experiment"></span></p>
 <div class="wrap"><table id="t"><thead><tr><th>Test</th><th class="n">ms</th><th class="n">µs each</th><th class="n">Per second</th></tr></thead><tbody></tbody></table></div>
@@ -63,8 +64,9 @@ async function suite(name, src, n) {
   add(`${name} (b): longest step`, b.longest, 1, 'the most the page waited at a time');
   t = performance.now(); let up = 0; const end = t + 1e9; for (let i = 0; i < n; i++) up += performance.now() < end;   // the check, alone, once an item
   add(`${name} (c): the clock check between items`, performance.now() - t, up, 'what a run spends asking whether its step is up, once an item');
-  const m = await measure(d, 16, true), reworked = m.r.reworked.reduce((x, y) => x + y, 0);
-  add(`${name} (d): a change in the middle of a run, the rework`, m.r.reworkMs || 0, Math.max(1, reworked), `the store changed after the first step: ${reworked.toLocaleString('en-CA')} items worked out again (${m.r.reworks} rework), then it committed; µs each is per item reworked`);
+  const m = await measure(d, i => i % Math.ceil(n / 10) !== 0, true),   // about ten steps, so there is a middle to change things in
+    reworked = m.r.reworked.reduce((x, y) => x + y, 0);
+  add(`${name} (d): a change in the middle of a run, the rework`, m.r.reworkMs || 0, Math.max(1, reworked), `the run in about ten steps, the store changed after the first: ${reworked.toLocaleString('en-CA')} items worked out again (${m.r.reworks} rework), then it committed; µs each is per item reworked`);
   add(`${name}: sliced and at once give the same answer and work orders`, 0, 1, a.answer === b.answer && a.orders === b.orders ? 'passed' : `failed: ${a.answer.slice(0, 40)} / ${b.answer.slice(0, 40)}`, 'check', a.answer === b.answer && a.orders === b.orders);
   const after = fresh(); after.write('rate', 4); const r = L.begin(d, scope, after); L.step(r, Infinity); const ok = S.show(r.s.result) === m.answer && m.answer !== a.answer;
   add(`${name}: after the change, the answer is the one a run begun on the new value gives`, 0, 1, ok ? 'passed' : 'failed', 'check', ok);

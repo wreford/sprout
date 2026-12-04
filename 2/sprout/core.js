@@ -1,15 +1,10 @@
 // Sprout's core: the reference evaluator, on one page. This page is the definition of the language (NOTES.md lists the
 // rules it had to settle); anything faster must give the same answers. Slow on purpose, and meant to be read.
 
-// ---- The loop's skeleton: a queue, one step per event, one listener for each kind (a host may rebind it). A mistake
-// while running is an error event: by default it logs a note, and the mistaken expression gives false.
+// ---- A mistake while running is an error event, handled by on.error (a host may rebind it): by default it logs a note,
+// and the mistaken expression gives false.
 export const hooks = { log: s => console.log(s), watch: null, step: null };
 export const on = { error: e => { hooks.log('note: ' + e.message) } };
-const queue = []; let draining = false;
-export function emit(name, data) {
-  queue.push([name, data]); if (draining) return; draining = true;
-  try { while (queue.length) { const [n, d] = queue.shift(); on[n]?.(d) } } finally { draining = false }
-}
 
 // ---- Text to tokens: numbers, words, texts, punctuation. Lines and indents are settled here. ----
 const where = t => `${t.u?.name ? t.u.name + ' ' : ''}line ${t.line}`;

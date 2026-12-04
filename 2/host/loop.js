@@ -1,3 +1,5 @@
+// AN EXPERIMENT: this prototype does not follow docs/REVIEW-SPROUT-2.md section 2 (effects written where they happen, a
+// turn all or nothing, a wait ends the turn). It is kept to measure pausing, not as the design.
 // The loop's runs, pausable by default (the owner, 04DEC2026). A run's items are worked out in order and kept; between any
 // two the loop may pause it when the step's time is up (EVENT-LOOP rule 16: 16 ms) and go on in a later step. Item code is
 // unchanged; the cost is a clock check between items. A run reads the store as of the version it began on (pinned); its

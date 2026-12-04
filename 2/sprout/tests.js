@@ -1,5 +1,5 @@
 // Sprout's rules, one small program each, with what it should print. Run: node 2/sprout/tests.js
-import { load, exec, show, hooks, on, within, top, define } from './core.js';
+import { load, exec, show, hooks, on, within, top, define, toJS, get } from './core.js';
 import { readFileSync } from 'node:fs';
 import { format } from './format.js';
 
@@ -72,7 +72,7 @@ const tests = [
   ['~x is lazy: worked out once, when read', 'twice : [~x | x + x]\ntwice (print 5)', '5 | 10'],
   ['~x never read is never worked out', 'skip : [~x | 0]\nskip (print 1)', '0'],
   ['~x in the body is its code; one word answers name', 'f : [~x | (~x) name]\nf hello', 'hello'],
-  ['isn\'t uses the code', 'a : [done : true]\n[a isn\'t done, a isn\'t open]', 'note: lib line 46: [done : true] has no field open | [false, true]'],
+  ['isn\'t uses the code', 'a : [done : true]\n[a isn\'t done, a isn\'t open]', `note: lib line ${readFileSync(new URL('./lib.sp', import.meta.url), 'utf8').split('\n').findIndex(l => l.includes("isn't : ")) + 1}: [done : true] has no field open | [false, true]`],
   ['lazy parts of a cell sent in place', 'when : [c ~then | if (c) [then, 0]]\nwhen [1 > 2, print "no"]', '0'],
   // cells are worked out when read
   ['a cell\'s items wait to be read', 'c : [print 1, print 2]\nc @ 2', '2 | 2'],
@@ -108,6 +108,8 @@ const tests = [
   ['times', '3 times [_ * _]', '[1, 4, 9]'],
   ['a long list doesn\'t go deep', '(3000 times [_]) fold [0, [a b | a + b]]', '4501500'],
   ['sort', '[[3, 1, 2] sort [a b | a < b], ["pear", "fig", "apple"] sort [a b | a < b], [] sort [a b | a < b]]', '[[1, 2, 3], ["apple", "fig", "pear"], []]'],
+  ['sort 2,000 numbers without going deep', 'xs : (2000 times [_ * 7 mod 1999]) sort [a b | a < b]\n[xs count, xs take 4, xs last]', '[2000, [0, 1, 2, 3], 1998]'],
+  ['sort keeps equal ones in the order they came', '[[k : 1, n : "a"], [k : 0, n : "b"], [k : 1, n : "c"], [k : 0, n : "d"]] sort [a b | a k < (b k)] each [_ n]', '["b", "d", "a", "c"]'],
   ['lists made by the library know the library\'s words', '[1, 2, 3] each [_ + 1] keep [_ > 2] count', '2'],
   ['percent and mod are sends', '[15 %, 17 mod 5, -7 mod 3]', '[0.15, 2, 2]'],
   ['units: 3.6 m * 2.4 m is an area', 'a : 3.6 m * 2.4 m\nl : 2 m + (30 cm)\n[a amount, a power, l amount, l power]', '[8.64, 2, 2.3, 1]'],
@@ -138,7 +140,6 @@ for (const f of ['lib.sp', '../host/view.sp', '../editor/editor.sp', '../editor/
 }
 extra.push(['format: indents, pairs, paths, texts, and #fields where they were written', () => format('#why-f : "f"\nf : [x | x match [1, "one", any, "a \\"quote\\" {x}"]]\np q : 2\n#last : 1'),
   '#why-f : "f"\nf :\n  x |\n  x match\n    1, "one"\n    any, "a \\"quote\\" {x}"\n\np q : 2\n#last : 1\n']);
-for (const [name, f, want] of extra) { const got = f(); if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
 // ---- runs, pausable by default (2/host/loop.js): sliced at any item boundary, a run gives what it gives at once
 const L = await import('../host/loop.js');
 const seeded = n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648;
@@ -168,7 +169,7 @@ extra.push(['runs: sliced at random item boundaries, the same answers and work o
 extra.push(['runs: a change during a sliced run reworks only what depends on it, and the answer is right', () => {
   const src = 'a : get "r0"\nb : a * 2\nc : 10\nd : c + 1\ne : b + d\ne', store = store3();
   const x = runIt(src, i => i < 1 || i === 3, store, (r, st) => r.steps === 1 && st.write('r0', 100));   // after a, r0 changes
-  return [x.answer, x.r.reworks, x.r.reworked.join(), x.r.todo.length].join() }, '211,1,3,0']);
+  return [x.answer, x.r.reworks, x.r.reworked.join(), x.r.todo.length].join() }, '211,1,4,0']);   // a, b, e and the last line, which reads e
 extra.push(['runs: the retry cap: after two reworks the rest is worked out at once', () => {
   const src = 'a : get "r0"\nb : a * 2\nc : 5\nd : c + 1\nb + d';
   const x = runIt(src, () => false, store3(), (r, st) => st.write('r0', r.steps));   // a write after every step
@@ -181,6 +182,16 @@ extra.push(['runs: reads are pinned: a value read late sees the version the run 
   const store = store3(), r = L.begin(load('a : 1\nb : 2\nlate : get "r0"\nlate'), loopScope(store), store); let early = null;
   L.step(r, () => false); store.write('r0', 99); L.step(r, () => false); L.step(r, () => false); early = show(r.s.slots[2].val);
   const pinned = L.oldestPin(); while (!L.step(r, () => false)); return [early, show(r.s.result), pinned, L.oldestPin()].join() }, '10,99,3,Infinity']);
+// the notebook (2/host/worker.js's check): after a field bound again, an edit reruns every cell that reads it
+globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};
+const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'));
+extra.push(['notebook: x : 1, x : x + 1, y : x * 10; the first edited to x : 5 gives 5, 6, 60', () => {
+  const vals = r => toJS(get(r, 'cells')).map(c => c.out.s ?? '').join(',');
+  const a = vals(W.check('x : 1\nx : x + 1\ny : x * 10')), b = vals(W.check('x : 5\nx : x + 1\ny : x * 10'));
+  return [a, b].join(' then ') }, ',2,20 then ,6,60']);
+let ran = 0;   // every test pushed above runs here, after the last one is pushed
+for (const [name, f, want] of extra) { const got = f(); ran++; if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
 const n = tests.length + extra.length;
+if (ran !== extra.length) { failed++; console.log(`FAIL only ${ran} of ${extra.length} extra tests ran`) }
 console.log(failed ? `${failed} failed of ${n}` : `all ${n} passed`);
 process.exitCode = failed ? 1 : 0;

@@ -33,13 +33,18 @@ literal-cell : literal-cell .. [
   last : [left @ (left count)]
   take : [n | xs : left, spread [1, n, [i | [xs @ i]]]]
   drop : [n | xs : left, spread [n + 1, xs count, [i | [xs @ i]]]]
-  #sort-is-stable : "sort [a b | a < b]: a merge sort (stable)"
+  #sort-is-stable : "sort [a b | a < b]: a merge sort (stable); its merge splits in halves, so a long cell never goes deep"
   sort : [less |
-    merge : [a b |
-      go : [i j | if (i > (a count)) [b drop (j - 1), if (j > (b count)) [a drop (i - 1),
-        if (less [b @ j, a @ i]) [[b @ j] .. (go [i, j + 1]), [a @ i] .. (go [i + 1, j])]]]]
-      go [1, 1]
+    #before : "how many of xs (sorted) come before m: those less than m; an equal one keeps its place after m"
+    before : [xs m | go : [lo hi | mid : (lo + hi) / 2 floor, if (lo >= hi) [lo, if (less [xs @ (mid + 1), m]) [go [mid + 1, hi], go [lo, mid]]]], go [0, xs count]]
+    #split : "a's middle m, with what comes before it from both sides merged, then what comes after"
+    split : [a b |
+      half : (a count + 1) / 2 floor
+      m : a @ half
+      j : before [b, m]
+      (merge [a take (half - 1), b take j]) .. [m] .. (merge [a drop half, b drop j])
     ]
+    merge : [a b | if (a count = 0) [b, split [a, b]]]
     go : [xs | half : xs count / 2 floor, if (xs count < 2) [xs, merge [go (xs take half), go (xs drop half)]]]
     go left
   ]
