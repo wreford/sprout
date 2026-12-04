@@ -20,8 +20,8 @@ const opened = (async () => {
     [version, why] = await new Promise((ok, no) => { setTimeout(() => no(new Error("SQLite didn't start within 20 seconds")), 20000); w.onerror = e => no(new Error(e.message || "the worker failed to load"));
       run("open", !!(navigator.storage && navigator.storage.getDirectory)).then(ok, no); });   // (the file system, where this page has one)
   } catch (e) { const E = await import(new URL("./store-worker.js", import.meta.url).href); await E.open(false); version = E.S.version.libVersion; why = `SQLite runs on this page: a worker couldn't start (${e.message || e})`; run = E.run; }
-  lasting = !why;   // in memory: kept as the page is hidden or closed, too
-  if (!lasting) for (const ev of ["pagehide", "visibilitychange"]) addEventListener(ev, () => document.visibilityState === "hidden" && run("save"));
+  lasting = !why;   // as the page is hidden or closed: in memory, kept; on OPFS, the database let go for other tabs
+  for (const ev of ["pagehide", "visibilitychange"]) addEventListener(ev, () => document.visibilityState === "hidden" && run("save"));
 })();
 opened.catch(() => {});   // (no WebAssembly: CORE says so; the other apps read nothing)
 export async function load() {
