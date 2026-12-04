@@ -13,7 +13,7 @@ const num = n => n.toLocaleString("en-CA");
 
 // ---------------------------------------------------------------- colouring
 const KEYS = new Set("await async break case catch class const continue debugger default delete do else export extends finally for from function if import in instanceof let new of return static super switch this throw try typeof var void while with yield true false null undefined".split(" "));
-const kindOf = p => { const e = p.slice(p.lastIndexOf(".") + 1); return /^(js|mjs|cjs)$/.test(e) ? "js" : e === "css" ? "css" : /^(html|svg)$/.test(e) ? "html" : e === "sp" ? "sp" : /^(json|webmanifest)$/.test(e) ? "json" : e === "md" ? "md" : "txt"; };
+const kindOf = p => { const e = p.slice(p.lastIndexOf(".") + 1); return /^(js|mjs|cjs)$/.test(e) ? "js" : e === "css" ? "css" : /^(html|svg)$/.test(e) ? "html" : e === "sp" ? "sp" : /^(json|webmanifest)$/.test(e) ? "json" : e === "md" ? "md" : /^(c|h)$/.test(e) ? "c" : "txt"; };
 function tokens(src, kind) {
   const out = [], push = (c, t) => { if (t) out.push([c, t]); };
   const rules = {
@@ -22,6 +22,7 @@ function tokens(src, kind) {
     html: [["t-com", /<!--[\s\S]*?-->/y], ["tag", /<\/?[A-Za-z][^>]*>/y]],
     sp: [["t-com", /--[^\n]*/y], ["t-str", /"(?:\\.|[^\\"\n])*"/y], ["t-num", /\b\d+(?:\.\d+)?\b/y], ["t-def", /^[ \t]*[A-Za-z][\w-]*(?=\s*:)/my]],
     json: [["t-str", /"(?:\\.|[^\\"])*"/y], ["t-num", /-?\b\d+(?:\.\d+)?(?:e[+-]?\d+)?\b/iy], ["t-key", /\b(?:true|false|null)\b/y]],
+    c: [["t-com", /\/\/[^\n]*|\/\*[\s\S]*?\*\//y], ["t-key", /^[ \t]*#\s*\w+/my], ["t-str", /'(?:\\.|[^\\'\n])*'|"(?:\\.|[^\\"\n])*"/y], ["t-num", /\b(?:0x[\da-f]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)[uUlLfF]*\b/iy], ["id", /[A-Za-z_]\w*/y]],
     md: [["t-def", /^#{1,6} [^\n]*/my], ["t-str", /`[^`\n]+`/y], ["t-com", /^```[\s\S]*?^```/my]],
   }[kind];
   if (!rules) return [["", src]];
@@ -52,11 +53,11 @@ function render(src, path) {
 }
 
 // ---------------------------------------------------------------- what a file says about itself
-const LANG = { js: "JavaScript", css: "CSS", html: "HTML", sp: "Sprout", json: "JSON", md: "Markdown", txt: "Text" };
+const LANG = { js: "JavaScript", css: "CSS", html: "HTML", sp: "Sprout", json: "JSON", md: "Markdown", c: "C", txt: "Text" };
 // its opening comment, as its summary (none, if it doesn't open with one)
 function summaryOf(src, kind) {
   const s = src.replace(/^\uFEFF/, "").replace(/^#!.*\n/, ""), lines = [];
-  if (kind === "js" || kind === "css") { if (/^\s*\/\*/.test(s)) return (/^\s*\/\*([\s\S]*?)\*\//.exec(s) || [, ""])[1].replace(/^\s*\*\s?/gm, "").trim(); for (const l of s.split("\n")) { const m = /^\s*\/\/\s?(.*)$/.exec(l); if (!m) break; lines.push(m[1]); } }
+  if (kind === "js" || kind === "css" || kind === "c") { if (/^\s*\/\*/.test(s)) return (/^\s*\/\*([\s\S]*?)\*\//.exec(s) || [, ""])[1].replace(/^\s*\*\s?/gm, "").trim(); for (const l of s.split("\n")) { const m = /^\s*\/\/\s?(.*)$/.exec(l); if (!m) break; lines.push(m[1]); } }
   else if (kind === "sp") for (const l of s.split("\n")) { const m = /^\s*--\s?(.*)$/.exec(l); if (!m) break; lines.push(m[1]); }
   else if (kind === "html") { const m = /<meta name="description" content="([^"]*)"/.exec(s); if (m) lines.push(m[1]); }
   return lines.join(" ").replace(/\s+/g, " ").trim();

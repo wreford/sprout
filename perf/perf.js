@@ -18,7 +18,7 @@ const span = async fn => { for (let k = 1; ; k *= 2) { const s = performance.now
 let w = null, live = false;
 const stream = msg => new Promise((ok, no) => { w.onerror = e => no(new Error(e.message || "the worker didn't start")); w.onmessage = ({ data }) => { if (data.row) add(data.row); if (data.done) ok(); }; w.postMessage(msg); });
 async function run() {
-  $("#again").disabled = $("#copy").disabled = true; $("#t").removeAttribute("data-done"); $("#t tbody").textContent = ""; rows.length = 0; $("#text").hidden = true;
+  $("#again").disabled = $("#copy").disabled = true; $("#t").removeAttribute("data-done"); $("#t tbody").textContent = ""; $("#charts").textContent = ""; rows.length = 0; $("#text").hidden = true;
   $("#dev").textContent = `${navigator.userAgent.replace(/^Mozilla\/5\.0 /, "")} · ${stamp(new Date())}`;
   if (w) w.terminate(); live = false; $("#status").textContent = "Running in a worker…";
   try { w = new Worker("perf-worker.js", { type: "module" });
@@ -41,12 +41,19 @@ async function run() {
   const small = /[?&]mc=small\b/.test(location.search);
   if (live) try { $("#status").textContent = `Monte Carlo on ${small ? "5,000" : "50,000"} constraints: running, up to about 30 s…`; await stream({ op: "mc", small }); }
   catch (e) { add(["Monte Carlo", NaN, 0, "FAILED: " + (e.message || e), "check", false]); }
+  // then C and WebAssembly against JS (perf/wasm-bench.js), in a worker of its own
+  if (live) try { $("#status").textContent = "C and WebAssembly against JavaScript…"; w.terminate(); w = new Worker("wasm-bench.js", { type: "module" }); await stream({ small }); }
+  catch (e) { add(["C and WebAssembly", NaN, 0, "FAILED: " + (e.message || e), "check", false]); }
+  await draw();
   $("#status").textContent = `Finished: ${rows.length} rows.`; $("#t").dataset.done = "1"; $("#again").disabled = $("#copy").disabled = false;
 }
 // the table as plain text, columns lined up, to paste anywhere
 function asText() { const head = ["Test", "ms", "µs each", "Per second", "Notes"], all = [head, ...rows.map(cells)];
   const wide = head.map((_, i) => Math.max(...all.map(r => r[i].length)));
   return [$("#dev").textContent, "", ...all.map(r => r.map((c, i) => i && i < 4 ? c.padStart(wide[i]) : i === 4 ? c : c.padEnd(wide[i])).join("  ").trimEnd())].join("\n") + "\n"; }
+// the charts (perf/charts.js), drawn from the same rows; again when the page's width changes
+const draw = async () => { try { (await import("./charts.js")).drawCharts($("#charts"), rows); } catch (e) { $("#charts").textContent = "The charts didn't draw: " + (e.message || e); } };
+let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide && $("#t").dataset.done) { wide = innerWidth; draw(); } });
 $("#again").onclick = run;
 $("#copy").onclick = async () => { const t = asText(); try { await navigator.clipboard.writeText(t); $("#status").textContent = "Copied as text."; }
   catch (e) { const a = $("#text"); a.value = t; a.hidden = false; a.select(); $("#status").textContent = "Couldn't copy: the text is below, selected."; } };

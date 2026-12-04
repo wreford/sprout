@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, statSync, existsSync } from "node:fs";
 import { join, extname, basename } from "node:path";
 import { execFileSync } from "node:child_process";
 const ROOT = new URL("../../", import.meta.url).pathname;
-const TEXT = new Set([".js", ".mjs", ".cjs", ".css", ".html", ".htm", ".md", ".sp", ".json", ".webmanifest", ".svg", ".txt", ".xml", ".py", ".sh", ".jtm", ".csv", ".yml", ".yaml", ".toml", ".glsl", ".frag", ".vert"]);
+const TEXT = new Set([".js", ".mjs", ".cjs", ".css", ".html", ".htm", ".md", ".sp", ".json", ".webmanifest", ".svg", ".txt", ".xml", ".py", ".sh", ".jtm", ".csv", ".yml", ".yaml", ".toml", ".glsl", ".frag", ".vert", ".c", ".h"]);
 const REF_MAX = 1000 * 1024;   // a Markdown reference document bigger than this is left out (said so); big code is listed, shown on request
 
 // one group: a name, what it's for, and which files (names in the part's folder, or a test on the path inside it)
@@ -54,7 +54,7 @@ const SECTIONS = [
     { dirs: ["", "xtrud", "assets", "icons"], name: "The site", about: "The home page, the field notes' index pages and search, the service worker, shared styles and icons." },
     { dirs: ["notes"], name: "Field notes", about: "Every post, one page each." },
     { dirs: ["offline"], name: "The site as one file", about: "How the download page packs the site into one HTML file that opens with no connection, and the relay for planning rooms on the Wi-Fi." },
-    { dirs: ["tools"], name: "Build tools", about: "The single-file download's list of files, and this viewer's list." },
+    { dirs: ["tools"], name: "Build tools", about: "The single-file download's list of files, this viewer's list, publishing, and the WebAssembly built from C (tools/wasm: the engine's kernels and our own SQLite build, with SQLite's amalgamation marked as theirs)." },
     { dirs: ["source"], name: "This viewer", about: "The page you're reading the code in." },
   ] },
   { name: "Experiments and games", about: "Everything else on the site, a folder each: earlier experiments, calculators and games.", parts: [
