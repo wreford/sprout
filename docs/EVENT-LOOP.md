@@ -46,3 +46,11 @@ and CORE's engine it runs on SQLite. A detailed field note follows once it's bui
     window) is said plainly on that screen, with the reason in the banner's tooltip and the SQL page: the owner's
     choice, so people know to save backups. It's never sent anywhere, and the sync server won't record it: storage
     failures are a known way to detect private browsing, and we don't add to it.
+16. **A time budget per step (proposed 04DEC2026).** A step should finish in 16 ms, so the page can redraw every frame;
+    a step that takes longer is recorded and shows in the loop's measurements. A step that passes 250 ms is stopped
+    and rolled back (one step is one transaction, so nothing is half done) and becomes an error event naming the page
+    and the line: work that long belongs in the background as long work (rule 8). Compiled Sprout checks the clock on
+    each pass of a loop or a recursion, so the check costs almost nothing. Games and other work done every frame keep
+    their state in memory between ticks and save it every few seconds or when the page is hidden, not every tick.
+    These numbers are defaults in Sprout's standard library, like every other limit in this list: a page can set its
+    own in its requirements.
