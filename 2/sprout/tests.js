@@ -1,0 +1,122 @@
+// Sprout's rules, one small program each, with what it should print. Run: node 2/sprout/tests.js
+import { load, exec, show, hooks, on, within, top } from './core.js';
+import { readFileSync } from 'node:fs';
+
+let out = []; hooks.log = s => out.push(s);
+const lib = exec(load(readFileSync(new URL('./lib.sp', import.meta.url), 'utf8'), 'lib'));
+if (out.length) { console.log('the library has a mistake:\n' + out.join('\n')); process.exit(1) }
+const go = (src, bare) => { out = [];
+  try { const s = exec(load(src), bare ? undefined : lib), v = show(s.result); return [...out, v].join(' | ') }
+  catch (e) { return [...out, 'stopped: ' + e.message].join(' | ') } };
+
+const tests = [
+  // reading text
+  ['left to right, no precedence', '2 + 3 * 4', '20'],
+  ['an operator takes one term', '10 - 2 - 3', '5'],
+  ['a - against digits is the number', '3 - -5', '8'],
+  ['brackets for a calculation', '2 * (3 + 4)', '14'],
+  ['an operator at the end of a line carries on', '1 + 2 +\n3', '6'],
+  ['inside [ ] a new line is a comma', 'xs : [1, 2\n  3\n  4]\nxs', '[1, 2, 3, 4]'],
+  ['indented lines open a cell', 'wall :\n  height : 3\n  width : 2\nwall width', '2'],
+  ['an indented cell is the line\'s last term', 'f : [c | c a + (c b)]\nf\n  a : 1\n  b : 2', '3'],
+  ['an indent that lines up with nothing', 'x : 1\n    y : 2\n  z : 3', 'stopped: line 3: this indent lines up with no line above'],
+  ['a bracket never closed', 'x : [1, 2\ny : 3', 'stopped: line 1: a [ is never closed'],
+  ['a bracket that matches nothing', 'x : 1]', 'stopped: line 1: this ] matches nothing'],
+  ['only names before :', '3 : 4', 'stopped: line 1: only names may stand before :'],
+  ['comments', 'x : 2 -- two\n-- a whole line\nx * 3', '6'],
+  ['a function written with indents', 'fact :\n  n |\n  if (n < 2)\n    1\n    n * (fact (n - 1))\nfact 5', '120'],
+  // items
+  ['a run gives its last part, bindings skipped', 'a : 1\n2\n3\nz : 9', '3'],
+  ['no parts gives false', 'a : 1', 'false', true],
+  ['a binding is not a value', 'y : (x : 5)', 'stopped: line 1: a binding is not a value: write [x : 5], not (x : 5)'],
+  ['[x : 5] is a cell with that field', '[x : 5] x', '5'],
+  ['effects happen in the order written', 'a : print 1\nprint 2\nb : print 3', '1 | 2 | 3 | 2'],
+  // names
+  ['a name can be bound again: each use sees the nearest above', 'a : 1\nb : a\na : 2\n[b, a]', '[1, 2]'],
+  ['a field read from outside is the last binding', 'c : [a : 1, a : 2]\nc a', '2'],
+  ['x : x .. […] means the x before', 'x : [a : 1]\nx : x .. [b : 2]\n[x a, x b]', '[1, 2]'],
+  ['inside x : [y : x], x is the one before', 'x : 1\nx : [y : x]\nx y', '1'],
+  ['a function may call itself', 'f : [n | if (n = 0) [0, n + (f (n - 1))]]\nf 4', '10'],
+  ['a name bound below is not in reach', 'print y\ny : 1', 'note: line 1: y is bound below, on line 2: bind it before it is used | false | false'],
+  ['no mutual recursion: a function sees only what is above it', 'f : [n | g n]\ng : [n | n]\nf 1', 'note: line 1: g is bound below, on line 2: bind it before it is used | note: line 1: false picks a part of a cell: send it [this, that] | false'],
+  ['unknown word', 'print zz', 'note: line 1: unknown word zz | false | false'],
+  ['a path on the left: x y : 5 means x : x .. [y : 5]', 'x : [a : 1]\nx b : 2\nx a + (x b)', '3'],
+  ['a deeper path', 'p : [foot : [length : 6]]\np foot width : 3\n[p foot length, p foot width]', '[6, 3]'],
+  ['nesting is scope', 'a : 1\nc : [b : a + 1, d : [e : b + a]]\nc d e', '3'],
+  ['a run is a cell: no local variables, its bindings are its fields', 'f : [n | double : n * 2, double + 1]\nf 4', '9'],
+  // sends
+  ['x y: the field wins over the name', 'y : 1\nc : [y : 2]\nc y', '2'],
+  ['x y: else y\'s value is sent to x', 'y : 3\nf : [n | n * 2]\nf y', '6'],
+  ['x "y": a field by its text', 'c : [size : 4]\nc "size"', '4'],
+  ['x "y": else the text is sent', 'f : [t | t .. "!"]\nf "hi"', 'hi!'],
+  ['_ is the input of a cell that names none', '[_ * 2] 21', '42'],
+  ['a function is sent its input even when it shares a name with a list word', 'f : [n | n]\ncount : 3\nf count', '3'],
+  ['nothing takes the send', '5 6', 'note: line 1: 5 takes no input | false'],
+  ['no such field', 'print (3 foo)', 'note: line 1: 3 has no field foo | false | false'],
+  ['an operator on the wrong kind', '1 + "a"', 'note: line 1: + can\'t take 1 and "a" | false'],
+  // inputs
+  ['several names unpack by position', 'f : [a b | a - b]\nf [10, 3]', '7'],
+  ['… or by field name, then the next part', 'f : [a b | a - b]\nf [b : 3, 10]', '7'],
+  ['a missing input is false or its default', 'f : [x y : 10 | x - y]\ng : [a b | b]\n[f [1], f [5, 2], g [1]]', '[-9, 3, false]'],
+  ['inputs are eager', 'skip : [x | 0]\nskip (print 1)', '1 | 0'],
+  ['~x is lazy: worked out once, when read', 'twice : [~x | x + x]\ntwice (print 5)', '5 | 10'],
+  ['~x never read is never worked out', 'skip : [~x | 0]\nskip (print 1)', '0'],
+  ['~x in the body is its code; one word answers name', 'f : [~x | (~x) name]\nf hello', 'hello'],
+  ['isn\'t uses the code', 'a : [done : true]\n[a isn\'t done, a isn\'t open]', 'note: lib line 52: [done : true] has no field open | [false, true]'],
+  ['lazy parts of a cell sent in place', 'when : [c ~then | if (c) [then, 0]]\nwhen [1 > 2, print "no"]', '0'],
+  // cells are worked out when read
+  ['a cell\'s items wait to be read', 'c : [print 1, print 2]\nc @ 2', '2 | 2'],
+  ['every cell knows its part count', '[[1, false, 3] count, [] count, [false] @ 1]', '[3, 0, false]'],
+  ['@ indexes from 1; past the end is false', '[[10, 20] @ 1, [10, 20] @ 3]', '[10, false]'],
+  ['.. appends lists, merges cells (right wins), joins text', '[[1] .. [2, 3], [a : 1, b : 2] .. [b : 3] b, "ab" .. "cd"]', '[[1, 2, 3], 3, "abcd"]'],
+  ['identity is content', '[[1, [a : 2]] = [1, [a : 2]], [a : 1] != [a : 2]]', '[true, true]'],
+  // kinds
+  ['a method: left is the value it was read from', 'number : number .. [squared : [left * left]]\n5 squared', '25'],
+  ['a method that takes input: right', 'number : number .. [plus : [left + right]]\n3 plus 4', '7'],
+  ['a kind is fixed where the value is made', 'inner : [number : number .. [twice : [left * 2]], v : 4]\n[inner v twice, 5 twice]', 'note: line 2: 5 has no field twice | [8, false]'],
+  ['an operation\'s result takes its left side\'s kind', 'k : [number : number .. [twice : [left * 2]], v : 4 + 1]\nk v twice', '10'],
+  ['left decides', 'number : number .. [+ : [r | "plus"]]\n[1 + 2, 1 - 2]', '["plus", -1]'],
+  ['a cell mentioning left inside a method is data, not another method', 'number : number .. [pair : [[left, left * 2]]]\n3 pair', '[3, 6]'],
+  ['a kind is a cell: a name bound to something else is passed over', 'f : [text | "x" .. text]\nf "y"', 'xy'],
+  ['a field name may be an operator', 'v : [* : [r | r * 10]]\nv * 3', '30'],
+  // booleans and choices
+  ['a boolean sent a cell picks a part; only that part runs', '[true [1, print "no"], false [print "no", 2]]', '[1, 2]'],
+  ['if: two branches on indented lines', 'x : 5\nif (x > 2)\n  "big"\n  "small"', 'big'],
+  ['and, or: the right side is lazy', '[1 > 2 and (print "no"), 1 < 2 or (print "no"), 1 < 2 and (2 < 3)]', '[false, true, true]'],
+  ['not', '[not true, not (1 > 2)]', '[false, true]'],
+  ['match: key, result pairs; any is the catch-all', 'f :\n  x |\n  x match\n    1, "one"\n    2, "two"\n    any, "many"\n[f 1, f 2, f 7]', '["one", "two", "many"]'],
+  ['match on text, with indented lines', 's : "close"\ns match\n  "open", 1\n  "close", 2', '2'],
+  ['true match for several conditions', 'grade :\n  n |\n  true match\n    n > 89, "A"\n    n > 79, "B"\n    any, "C"\n[grade 95, grade 85, grade 10]', '["A", "B", "C"]'],
+  ['match works out only the chosen result', '2 match [1, print "no", 2, "yes"]', 'yes'],
+  ['match with nothing matching gives false', '3 match [1, "one"]', 'false'],
+  // the library's lists, numbers, text
+  ['lists', 'xs : [1, 2, 3, 4]\n[xs each [_ * 2], xs keep [_ > 2], xs fold [0, [a b | a + b]], xs drop 1, xs last, xs take 2]', '[[2, 4, 6, 8], [3, 4], 10, [2, 3, 4], 4, [1, 2]]'],
+  ['fold keeps order', '["a", "b", "c"] fold ["", [a b | a .. b]]', 'abc'],
+  ['times', '3 times [_ * _]', '[1, 4, 9]'],
+  ['a long list doesn\'t go deep', '(3000 times [_]) fold [0, [a b | a + b]]', '4501500'],
+  ['sort', '[[3, 1, 2] sort [a b | a < b], ["pear", "fig", "apple"] sort [a b | a < b], [] sort [a b | a < b]]', '[[1, 2, 3], ["apple", "fig", "pear"], []]'],
+  ['lists made by the library know the library\'s words', '[1, 2, 3] each [_ + 1] keep [_ > 2] count', '2'],
+  ['percent and mod are sends', '[15 %, 17 mod 5, -7 mod 3]', '[0.15, 2, 2]'],
+  ['units: 3.6 m * 2.4 m is an area', 'a : 3.6 m * 2.4 m\nl : 2 m + (30 cm)\n[a amount, a power, l amount, l power]', '[8.64, 2, 2.3, 1]'],
+  ['text: lines, words, split, join, size', 't : "a b\\nc"\n[t lines count, t words, "x,y" split ",", ["a", "b"] join "-", t size]', '[2, ["a", "b\nc"], ["x", "y"], "a-b", 5]'],
+  ['interpolation; \\{ writes a brace; square brackets in text are plain', 'p : [x : 7]\n"score {p x}, set \\{1\\} [a] {"in" .. "ner"}"', 'score 7, set {1} [a] inner'],
+  ['a quote inside text', '"say \\"hi\\""', 'say "hi"'],
+  // errors
+  ['endless recursion is an error event', 'f : [n | f n]\nf 1', 'note: line 1: this goes too deep (a recursion that never ends?) | false'],
+  ['a cycle in a definition', 'x : [a : 1, b : c, c : b] c', 'note: line 1: c is bound below, on line 1: bind it before it is used | false'],
+];
+
+let failed = 0;
+for (const [name, src, want, bare] of tests) { const got = go(src, bare); if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
+const extra = [
+  // a host may rebind the error handler, here to stop the run
+  ['a rebound error handler', () => { const was = on.error; on.error = e => { throw new Error(e.message) };
+    try { return go('print 1\nprint (3 foo)\nprint 2') } finally { on.error = was } }, '1 | stopped: line 2: 3 has no field foo'],
+  // a step past its time budget is stopped: an error event, not a hung page
+  ['the time budget', () => { out = []; const d = load('fib : [n | if (n < 2) [n, fib (n - 1) + (fib (n - 2))]]\nfib 40');
+    const t = Date.now(), v = within(50, () => exec(d, lib).result, top(lib)); return [...out, show(v), Date.now() - t < 1000].join(' | ') }, 'note: line 1: this took longer than 50 ms, so it was stopped | false | true'],
+];
+for (const [name, f, want] of extra) { const got = f(); if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
+const n = tests.length + extra.length;
+console.log(failed ? `${failed} failed of ${n}` : `all ${n} passed`);
+process.exitCode = failed ? 1 : 0;

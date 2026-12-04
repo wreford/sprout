@@ -1,0 +1,86 @@
+-- Sprout's standard library, written in Sprout on the core's few words. A program runs inside this file's cell, so it
+-- sees every name here; each name sees only what is bound above it, so the order below matters.
+
+-- ---- Booleans. The core's true and false pick a part of a cell sent to them (true the first, false the second).
+-- and, or: the right side is lazy, worked out only when it decides the answer.
+true : true .. [and : [~b | b], or : [~b | left]]
+false : false .. [and : [~b | left], or : [~b | b]]
+not : [x | x [false, true]]
+
+-- if gives its test, and the boolean picks a branch: if (n < 2) [1, n * 2], or the two branches on indented lines.
+if : [x | x]
+
+-- ---- match: value match [key, result, key, result, …] gives the result after the first key equal to the value; any
+-- matches everything. Only that result is worked out; false when nothing matches. true match takes conditions as keys.
+any : [anything : "any"]
+match : [pairs |
+  v : left
+  go : [i | if (i > (pairs count)) [false, if (pairs @ i = any or (pairs @ i = v)) [pairs @ (i + 1), go (i + 2)]]]
+  go 1
+]
+true : true .. [match : match]
+false : false .. [match : match]
+
+-- ---- Lists. spread [a, b, f, e]: the lists f gives for each number from a to b, appended to e (an empty list of the
+-- kind wanted); split in halves, so a long list never goes deep.
+spread : [a b f e |
+  mid : (a + b) / 2 floor
+  if (a > b) [e, if (a = b) [e .. (f a), (spread [a, mid, f, e]) .. (spread [mid + 1, b, f, e])]]
+]
+cell : cell .. [
+  match : match
+  each : [f | spread [1, left count, [i | [f (left @ i)]], []]]
+  keep : [f | spread [1, left count, [i | v : left @ i, if (f v) [[v], []]], []]]
+  fold : [start f |
+    xs : left
+    go : [acc a b | mid : (a + b) / 2 floor, if (a > b) [acc, if (a = b) [f [acc, xs @ a], go [go [acc, a, mid], mid + 1, b]]]]
+    go [start, 1, xs count]
+  ]
+  last : [left @ (left count)]
+  take : [n | xs : left, spread [1, n, [i | [xs @ i]], []]]
+  drop : [n | xs : left, spread [n + 1, xs count, [i | [xs @ i]], []]]
+  -- sort [a b | a < b]: a merge sort (stable)
+  sort : [less |
+    merge : [a b |
+      go : [i j | if (i > (a count)) [b drop (j - 1), if (j > (b count)) [a drop (i - 1),
+        if (less [b @ j, a @ i]) [[b @ j] .. (go [i, j + 1]), [a @ i] .. (go [i + 1, j])]]]]
+      go [1, 1]
+    ]
+    go : [xs | half : xs count / 2 floor, if (xs count < 2) [xs, merge [go (xs take half), go (xs drop half)]]]
+    go left
+  ]
+  isn't : [~f | not (left (~f name))]
+  is-empty : [left count = 0]
+]
+
+-- ---- Numbers. % is a number's percent; mod is the remainder (its sign follows the divisor). n times f is the list
+-- [f 1, …, f n]. A small example of units (after Frink): a quantity is an amount and its power of metres; sending a unit
+-- multiplies by it, so 3.6 m * 2.4 m (read left to right: (3.6 m * 2.4) m) is an area.
+quantity : [v p |
+  [
+    amount : v, power : p
+    * : [r | quantity [v * (r amount), p + (r power)]]
+    + : [r | if (r power = p) [quantity [v + (r amount), p], "can't add {r amount} to {v}: their units differ"]]
+    m : quantity [v, p + 1]
+    cm : quantity [v / 100, p + 1]
+    mm : quantity [v / 1000, p + 1]
+  ]
+]
+number : number .. [
+  match : match
+  % : [left / 100]
+  mod : [n | left - (n * (left / n floor))]
+  times : [f | spread [1, left, [i | [f i]], []]]
+  amount : [left], power : 0
+  m : [quantity [left, 1]], cm : [quantity [left / 100, 1]], mm : [quantity [left / 1000, 1]]
+  max : [n | if (left > n) [left, n]]
+  min : [n | if (left < n) [left, n]]
+]
+
+-- ---- Text: its lines and words.
+text : text .. [
+  match : match
+  lines : [left split "\n"]
+  words : [left split " " keep [w | w != ""]]
+  is-empty : [left size = 0]
+]
