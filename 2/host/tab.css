@@ -1,9 +1,10 @@
 /* The host's views: light and dark, a phone first. Code is a text area over its own colouring, the same font and size. */
 :root { --bg: #fbfaf7; --fg: #1d1c1a; --muted: #6d6a63; --line: #dcd8cf; --card: #fff; --code: #f4f2ec; --accent: #2457c5; --on: #fff;
-  --bad: #b3261e; --badbg: #fbe9e7; --str: #9a4b00; --num: #2457c5; --name: #7b2fa8; --word: #a3195b; color-scheme: light; }
+  --bad: #b3261e; --badbg: #fbe9e7; --str: #7a5a2e; --num: #2f5aa8; --name: #1d1c1a; --word: #6a4a9c; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { --bg: #151514; --fg: #ebe8e1; --muted: #9c988f; --line: #3a3934; --card: #1e1e1c; --code: #1b1b19;
-  --accent: #7da4ff; --on: #111; --bad: #ff8a80; --badbg: #3b1e1c; --str: #f0b070; --num: #8db4ff; --name: #d7a3f5; --word: #ff8fbf; color-scheme: dark; } }
+  --accent: #7da4ff; --on: #111; --bad: #ff8a80; --badbg: #3b1e1c; --str: #cdb48f; --num: #9fb6e6; --name: #ebe8e1; --word: #b9a6e0; color-scheme: dark; } }
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone otherwise enlarges text in wide blocks */
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
 .page { max-width: 1280px; margin: 0 auto; padding: 12px 16px 32px; }
 .top { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 14px; color: var(--muted); }
@@ -26,9 +27,9 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
   padding: 6px 12px; min-height: 38px; cursor: pointer; }
 .v-button.on { background: var(--accent); color: var(--on); border-color: var(--accent); }
 .v-frame { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; background: var(--card); }
-.v-code-edit, .v-code-view { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--code); margin: 0; }
-.code-in { position: relative; display: inline-block; min-width: 100%; vertical-align: top; }
-.code-hl, .code-ta, .v-code-view { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; tab-size: 2; white-space: pre; }
+.v-code-edit, .v-code-view { border: 1px solid var(--line); border-radius: 8px; background: var(--code); margin: 0; }
+.code-in { position: relative; }
+.code-hl, .code-ta, .v-code-view { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; }   /* long lines wrap, the same in the text area and its colouring */
 .code-hl, .code-ta { margin: 0; padding: 8px 12px 8px 3.4em; letter-spacing: 0; }
 .v-code-view { padding: 8px 12px 8px 3.4em; }
 .code-ta { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: none; overflow: hidden; background: transparent;
@@ -38,8 +39,13 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
 .ln { position: relative; min-height: 1.5em; }
 .ln::before { content: attr(data-n); position: absolute; left: -3.1em; width: 2.4em; text-align: right; color: var(--muted); font-size: 12px; }
 .ln.bad { background: var(--badbg); }
+.val, .err { position: absolute; right: 0; top: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 0 6px 0 10px; background: var(--code); pointer-events: none; }   /* beside the line, never in it: the text area and its colouring wrap the same */
 .val { color: var(--muted); }
 .err { color: var(--bad); }
 .code-hl i, .v-code-view i { font-style: normal; }
-i.c { color: var(--muted); font-style: normal; } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); font-weight: 600; }
+i.c { color: var(--muted); font-style: normal; } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); }
 i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weight: inherit; color: var(--fg); }
+@media (max-width: 760px) { .val, .err { display: none; } }   /* no room beside the line on a phone: errors mark the line, their words show below */
+.code-errs p { margin: 6px 0 0; color: var(--bad); font-size: 14px; }
+@media (min-width: 761px) { .code-errs { display: none; } }   /* on a wide screen the words sit beside the line */
