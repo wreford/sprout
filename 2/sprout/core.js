@@ -31,7 +31,7 @@ function text(src, i, t) {   // "…{chain}…" from the quote at i: [end, piece
   return [j, segs];
 }
 function tokens(src, u, line = 1) {
-  const out = [], open = [], push = (k, v) => out.push({ k, v, line, u }); let i = 0, m;
+  const out = [], open = [], push = (k, v) => out.push({ k, v, line, u, col: i - src.lastIndexOf('\n', i - 1) - 1 }); let i = 0, m;
   const skipBlank = () => { while ((m = at(blank, src, i)) !== null) { i += m.length; line++ } };
   skipBlank(); const ind = [at(indent, src, i).length];
   while (i < src.length) {
@@ -40,7 +40,7 @@ function tokens(src, u, line = 1) {
       const n = at(indent, src, i).length, last = out.at(-1)?.k;
       if (i + n >= src.length || last === 'op' || last === ',') continue;   // the end, or the line carries on
       if (open.length) { if (open.at(-1).c === '[') push(','); continue }   // inside [ ] a new line is a comma; in ( ) a space
-      if (n > ind.at(-1)) { ind.push(n); push('['); continue }             // indented further: a cell, the line's last term
+      if (n > ind.at(-1)) { ind.push(n); push('['); out.at(-1).col = 1e9; continue }             // indented further: a cell, the line's last term
       while (n < ind.at(-1)) { ind.pop(); push(']') }
       if (n !== ind.at(-1)) stop({ line, u }, 'this indent lines up with no line above');
       push(','); continue;
@@ -64,7 +64,7 @@ export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 
 const check = ts => ts.forEach((t, k) => t.op && (!k || !ts[k + 1] || ts[k + 1].op) && stop(t, `${t.op} needs one term on each side`));
 function cell(p) {
   const d = { inputs: [], items: [] }; let raw = [], cur = [], lhs = null, bar = false;
-  const end = () => { const f = (lhs || cur)[0]; if (f) { if (lhs && !cur.length) stop(f, 'nothing after :'); raw.push({ lhs, chain: cur, line: f.line, u: f.u }) } cur = []; lhs = null };
+  const end = () => { const f = (lhs || cur)[0]; if (f) { if (lhs && !cur.length) stop(f, 'nothing after :'); raw.push({ lhs, chain: cur, line: f.line, u: f.u, col: f.col }) } cur = []; lhs = null };
   for (let t; (t = p.t[p.i++]) && t.k !== ']';) {
     if (t.k === ',') end();
     else if (t.k === ':') { if (lhs || !cur.length || !cur.every(x => x.w || (cur.length === 1 && x.op))) stop(t, 'only names may stand before :'); lhs = cur; cur = [] }
@@ -84,15 +84,15 @@ const inputs = (d, it) => (it.lhs || it.chain).forEach((x, k, ws) => {
   d.inputs.push({ name: x.w, lazy: x.lazy, dflt: it.lhs && k === ws.length - 1 ? (check(it.chain), it.chain) : null });
 });
 function bind([n, ...rest], chain, at, before = []) {   // a path on the left: x y z : v means x : x .. [y : (x y) .. [z : v]]
-  const { line, u } = at; if (!rest.length) { if (chain.length === 1 && chain[0].c) chain[0].c.field = true; return { name: n, chain, line, u } }
+  const { line, u, col } = at; if (!rest.length) { if (chain.length === 1 && chain[0].c) chain[0].c.field = true; return { name: n, chain, line, u, col } }
   const path = [...before, n], read = { g: path.map(w => ({ w, line, u })), line, u };
   return { name: n, line, u, chain: [read, { op: '..', line, u }, { c: finish({ inputs: [], items: [bind(rest, chain, at, path)] }), line, u }] };
 }
 function term(p, t) {
-  const { line, u } = t;
-  if (t.k === 'w' || t.k === 'op' || t.k === 'n' || t.k === 's') return { [t.k]: t.v, line, u };
+  const { line, u, col } = t;
+  if (t.k === 'w' || t.k === 'op' || t.k === 'n' || t.k === 's') return { [t.k]: t.v, line, u, col };
   if (t.k === '~') { const n = p.t[p.i++]; if (n?.k !== 'w') stop(t, '~ goes before a name'); return { w: n.v, lazy: true, line, u } }
-  if (t.k === '[') return { c: cell(p), line, u };
+  if (t.k === '[') return { c: cell(p), line, u, col };
   if (t.k === 'i') return { parts: t.v.map((s, k) => k % 2 ? inner(s, t) : s), line, u };
   if (t.k === '(') { const g = []; for (let x; (x = p.t[p.i++]).k !== ')';) { if (':,|'.includes(x.k)) stop(x, x.k === ':' ?
     'a binding is not a value: write [x : 5], not (x : 5)' : '( ) holds one chain'); g.push(term(p, x)) } if (!g.length) stop(t, '( ) is empty'); check(g); return { g, line, u } }
@@ -130,7 +130,7 @@ function find(L, n, ok) {
   return { below };
 }
 const G = scope(null), top = s => ({ s, at: Infinity, incl: true });
-const kind = (env, n) => { const { f } = find(env, n, f => !f.busy && isCell(force(f))); return f ? force(f) : G.names.get(n)[0].val };   // a kind is a cell in scope
+const kind = (env, n) => { const { f } = find(env, n, f => { if (f.busy) return false; const v = force(f); return isCell(v) && !v.fn && !v.host }); return f ? force(f) : G.names.get(n)[0].val };   // a kind is a cell in scope
 const lex = (env, b) => { const { f } = find(env, String(b)); return f && !f.busy ? force(f) : G.names.get(String(b))[0].val };
 const num = (env, n) => ({ k: kind(env, 'number'), n }), txt = (env, s) => ({ k: kind(env, 'text'), s });
 const list = (env, vs) => ({ k: kind(env, 'cell'), names: new Map(), parts: vs.map(v => done(null, v)) });
@@ -175,7 +175,7 @@ function read(v, f, t, env) {   // a field read: a method gets left (the value i
   return m;
 }
 const call = (m, a, env, t) => m.host ? m.host(m.left, a, env, t) : run(m.fn, m.up, a, m.left).result;
-const brief = v => show(v, true, { room: 40 });
+const brief = v => { const t = show(v, true, { room: 40 }); return t.length > 60 ? t.slice(0, 59) + '…' : t };
 function send(v, t, env) {   // x y: x's field y if it has one; else y's value goes to x as its input
   const name = t.w && !t.lazy ? t.w : t.s, f = name !== undefined && fieldOf(v, name);
   if (f) return read(v, f, t, env);
@@ -190,7 +190,7 @@ function operate(v, t, rt, env) {   // an operator is a field too, and takes the
 }
 // run a cell that takes input: a new cell, its inputs and then every item worked out in order; it gives its last part
 export function run(d, up, a, left) {
-  const s = scope(up), ins = d.inputs;
+  const s = { k: kind(up, 'cell'), ...scope(up) }, ins = d.inputs;   // a run is a cell
   if (left !== undefined) add(s, done('left', left));
   if (!ins.length && a) { const v = force(a); add(s, done('_', v)); add(s, done('right', v)) }
   let given = [a]; if (ins.length > 1 && a) {   // several names unpack the cell sent: by field name, else the next part
@@ -236,7 +236,7 @@ const kinds = {
   text: { ...equal, ...compare(isText, order((a, b) => a.s < b.s ? -1 : a.s > b.s ? 1 : 0)), size: word(false, (l, _, env) => num(env, l.s.length)),
     '..': word(true, (l, a, env, t) => l.s === undefined ? kinds.cell['..'].host(l, a, env, t) : { k: l.k, s: l.s + show(force(a)) }),   // the kind itself merges as a cell
     split: word(true, (l, a, env, t) => { const r = arg(a, isText, l, env, t, 'split'); return r ? list(env, l.s.split(r.s).map(s => ({ k: l.k, s }))) : lex(env, false) }) },
-  cell: { ...equal, count: word(false, (l, _, env) => num(env, l.parts.length)),
+  cell: { ...equal, count: word(false, (l, _, env) => num(env, l.parts.length)), has: word(true, (l, a, env) => lex(env, !!l.names.get(force(a).s))),
     '@': word(true, (l, a, env, t) => { const r = arg(a, isNum, l, env, t, '@'), f = r && l.parts[r.n - 1]; return f ? force(f) : lex(env, false) }),
     '..': word(true, (l, a, env, t) => { const r = arg(a, isCell, l, env, t, '..'); if (!r) return lex(env, false);   // lists append, cells merge (right wins)
       const v = { ...(r.fn || r.host ? r : l), k: l.k, b: l.b, names: new Map(l.names), parts: [...l.parts, ...r.parts] };

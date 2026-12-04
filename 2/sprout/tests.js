@@ -66,6 +66,7 @@ const tests = [
   ['lazy parts of a cell sent in place', 'when : [c ~then | if (c) [then, 0]]\nwhen [1 > 2, print "no"]', '0'],
   // cells are worked out when read
   ['a cell\'s items wait to be read', 'c : [print 1, print 2]\nc @ 2', '2 | 2'],
+  ['has: whether a cell has a field', '[[a : 1] has "a", [a : 1] has "b"]', '[true, false]'],
   ['every cell knows its part count', '[[1, false, 3] count, [] count, [false] @ 1]', '[3, 0, false]'],
   ['@ indexes from 1; past the end is false', '[[10, 20] @ 1, [10, 20] @ 3]', '[10, false]'],
   ['.. appends lists, merges cells (right wins), joins text', '[[1] .. [2, 3], [a : 1, b : 2] .. [b : 3] b, "ab" .. "cd"]', '[[1, 2, 3], 3, "abcd"]'],
