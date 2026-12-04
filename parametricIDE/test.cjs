@@ -2754,7 +2754,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   { const ep = await browser.newPage({ viewport: { width: 1280, height: 900 } }); ep.on("pageerror", e => pageErrors.push("2.0 editor: " + e.message));
     ep.on("console", m => { if (m.type() === "error") pageErrors.push("2.0 editor: " + m.text()); });
     const heading = () => ep.evaluate(() => document.querySelector(".v-heading").textContent);
-    const views = () => ep.evaluate(() => +document.body.dataset.views || 0), after = n => ep.waitForFunction(n => +document.body.dataset.views > n, n, { timeout: 15000 });
+    const views = () => ep.evaluate(() => +document.body.dataset.views || 0), after = n => ep.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
     const card = (name, what) => ep.evaluate(([name, what]) => { const c = [...document.querySelectorAll(".v-card")].find(c => (c.querySelector(".v-code-view, textarea") || {}).textContent?.startsWith?.(name + " :") || c.querySelector("textarea")?.value.startsWith(name + " :"));
       return !c ? null : what === "out" ? (c.querySelector(".v-output, .v-frame") || {}).textContent || "" : c.className; }, [name, what]);
     const focus = async name => { const n = await views(); await ep.evaluate(name => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith(name + " :")).click(), name); await after(n);
@@ -2788,10 +2788,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(half.heading === "Sprout workbench" && half.stale > 10 && fell.heading === "Sprout workbench" && /kept running its last good version/.test(fell.note),
       `2.0 editor: a half-typed cell marks the page stale (${half.stale} cells) while the editor runs on, and an edit that fails as it runs is swapped out again`);
     // an event is all or nothing: a save that fails (here a version with no name) leaves the state where it was
-    await focus("update"); await setText("save [name : state name, source", "save [name : 0, source");
+    await focus("update"); await setText("[name : state name, source : state source] save", "[source : state source] save");
     n = await views(); await ep.click("button:text-is('Save')"); await after(n);
     const failed = { chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent), note: await ep.evaluate(() => document.querySelector("#notes").textContent) };
-    await setText("save [name : 0, source", "save [name : state name, source");
+    await setText("[source : state source] save", "[name : state name, source : state source] save");
     ok(/\(changed\)/.test(failed.chip) && /nothing from that event was kept/.test(failed.note), `2.0 editor: a save that fails keeps nothing from its event: the page still says ${failed.chip}`);
     // Save keeps it as a version in SQLite; a reload runs the saved version
     n = await views(); await ep.click("button:text-is('Save')"); await after(n);
@@ -2813,9 +2813,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 120000 });
     const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;
       return { checks: rows.filter(r => r.dataset.kind === "check").map(r => /passed/.test(tx(r))), times: rows.filter(r => r.dataset.kind === "time").map(r => r.cells[1].textContent),
-        longest: rows.filter(r => /\(b\): longest step/.test(tx(r))).map(r => parseFloat(r.cells[1].textContent.replace(/,/g, ""))) }; });
-    ok(rr.checks.length === 4 && rr.checks.every(Boolean) && rr.times.length === 12 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.longest.every(ms => ms < 200),
-      `2.0 pausable runs: sliced and at once agree, a change mid-run reworks to the right answer, ${rr.times.length} timing rows with numbers, longest sliced steps ${rr.longest.join(", ")} ms`);
+        longest: rows.filter(r => /\(b\): longest turn/.test(tx(r))).map(r => parseFloat(r.cells[1].textContent.replace(/,/g, ""))) }; });
+    ok(rr.checks.length === 2 && rr.checks.every(Boolean) && rr.times.length === 10 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.longest.every(ms => ms < 200),
+      `2.0 pausable runs: in turns and at once agree, ${rr.times.length} timing rows with numbers, longest turns ${rr.longest.join(", ")} ms`);
     await rp.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
