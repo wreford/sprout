@@ -85,11 +85,11 @@ async function editor() {   // the editor itself, opened cold in a frame (its wo
   } catch (e) { add('6. The editor opened cold', 0, 1, `not measured: ${e.message}`, 'note') }
   f.remove();
 }
-async function sideBySide() {   // the shipped set, two other ways to write runs, and the set picked
+async function sideBySide() {   // the shipped set, fields and sends looked for, runs written the other way, and the set picked
   $('#side').dataset.done = ''; H ??= await import('./sprout/harness.js');
   if (!$('#pick').children.length) $('#pick').innerHTML = Object.entries(C.STRATEGIES).map(([k, ways]) => `<label>${k} <select data-k="${k}">${Object.entries(ways).map(([w, about]) => `<option value="${w}" title="${about}"${H.DEFAULT[k] === w ? ' selected' : ''}>${w}</option>`).join('')}</select></label> `).join('');
   const picked = Object.fromEntries([...document.querySelectorAll('#pick select')].map(x => [x.dataset.k, x.value]));
-  const sets = [H.DEFAULT, { ...H.DEFAULT, run: 'written' }, { ...H.DEFAULT, run: 'steps' }, { ...H.DEFAULT, ...picked }];
+  const sets = [H.DEFAULT, { ...H.DEFAULT, field: 'look', send: 'look' }, { ...H.DEFAULT, run: 'written' }, { ...H.DEFAULT, ...picked }];
   const r = await W.side({ C, up2, sq, effects, small, sets, under: H.underAsync, label: H.label });
   $('#side thead').innerHTML = `<tr><th>Work, ms</th>${r.labels.map(l => `<th class="n">${l}</th>`).join('')}<th>Same answer</th></tr>`;
   $('#side tbody').innerHTML = r.rows.map(x => `<tr data-kind="side" class="${x.same ? '' : 'bad'}"><td>${x.what}</td>${x.times.map(ms => `<td class="n">${num(ms)}</td>`).join('')}<td>${x.same ? 'passed' : 'failed'}</td></tr>`).join('');
