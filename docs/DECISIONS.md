@@ -736,6 +736,34 @@ one pot with no record of what drew on it.
 **Why.** A query beats a search through hundreds of pages, a change of flags is an exact change order, and on a giga
 project the money has to be traceable from the document that authorized it to the work and the risk that spent it.
 
+## 72. SCOPE is an app; scope and the WBS are one thing, built from tags, with no breakdown structure (04DEC2026)
+
+**Decided.** The owner: a scope app is required, because huge contracts have to be traced back to requirements,
+authorized funding and who does what, and the project scope documents have to live somewhere. Its name is SCOPE (the
+owner's; the backronym is open). SCOPE owns the documents as records (contracts, scope statements, requirements and
+funding authorizations, split into clauses, every revision kept, the PDF attached as the original), the traces
+(requirement to clause to model item to activity to cost line to payment; authorization to release to the packages it
+unlocks; risk or issue to scope and the contingency that paid), who is responsible for each clause and package along
+the contract chain, and the work no other app does (clause review with the assistant's proposals, the gap report,
+change orders, releases and approvals). The flags stay on the model, so the other apps read scope without copying it.
+
+The owner: scope and the WBS are the same kind of thing, influenced by MasterFormat and Uniformat but using neither;
+one tree plus tags, unless tags only works. Tags only (the owner: NoBS, no breakdown structure). Two rules make it
+work (mine): money and quantities live only on the smallest items and every total is derived; a tag used for totals
+takes exactly one value per item, enforced by the store, and can be required. Tags with many values only filter.
+Nesting lives in a tag's values (area: north, then podium, then level 2). Each tag has its own list of allowed values,
+kept in SCOPE. A breakdown is any single-value tag shown as a tree; the WBS sent to P6 or EcoSys is whichever one
+that system needs. Moving an item is changing a tag, one recorded change. The gap report lists items missing a
+required tag. Example (the owner's): every concrete pour in 2032, filtered, checked for scope, funding and package
+boundaries, and put out for tender as a frozen version.
+
+**Alternatives.** Scope with no app of its own (pages inside CORE only). One main tree plus tags. A standard
+classification (MasterFormat, Uniformat) as the tree.
+
+**Why.** The contracts and documents need a home and an owner on the project. Tags give several breakdowns at once
+that each add up exactly once, so nobody fights over which breakdown is the main one, and one kind of record is less to
+build and reason about than a tree and tags.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
