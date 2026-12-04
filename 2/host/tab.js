@@ -3,8 +3,9 @@
 // here. Code is typed into a native text area (the phone's own keyboard, selection and undo), over its colouring.
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const WORDS = new Set(['if', 'match', 'any', 'and', 'or', 'not', 'true', 'false', 'left', 'right', 'save', 'read', 'swap', 'check', 'guard', 'print']);
-const TOKEN = /(--.*$)|("(?:[^"\\]|\\.)*"?)|(-?\b\d+(?:\.\d+)?\b)|([^\s[\]():,|"~{}]+)|([[\]()|~])/g, OPS = /^(\+|-|\*|\/|<|>|<=|>=|=|!=|\.\.|@)$/;
+const TOKEN = /(#[^\s[\]():,|"~{}]*)|("(?:[^"\\]|\\.)*"?)|(-?\b\d+(?:\.\d+)?\b)|([^\s[\]():,|"~{}]+)|([[\]()|~])/g, OPS = /^(\+|-|\*|\/|<|>|<=|>=|=|!=|\.\.|@)$/;
 export function colour(line) {   // one line of Sprout, in colour: the same characters, so the text area above lines up
+  if (/^\s*#\S* :/.test(line)) return `<i class="c">${esc(line)}</i>`;   // a #name field: a note, by convention
   let out = '', at = 0, m; TOKEN.lastIndex = 0;
   while ((m = TOKEN.exec(line))) {
     const [t, com, str, num, word, punct] = m; out += esc(line.slice(at, m.index)); at = TOKEN.lastIndex;
@@ -47,7 +48,7 @@ function patch(el, n) {
 function make(el, tag) {
   if (tag === 'button') el.onclick = () => send(eventFor(el, el._on));
   if (tag !== 'code-edit') return;
-  el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="soft" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-errs" role="status"></div>';
+  el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-errs" role="status"></div>';
   const ta = el.querySelector('textarea'), paint = () => { const h = lines(ta.value, 1, el._n.values, el._n.errors); if (el._h !== h) el.querySelector('pre').innerHTML = el._h = h;
     el.querySelector('.code-errs').innerHTML = [...new Set((el._n.errors || []).map(e => `<p>Line ${e.line}: ${esc(String(e.message).replace(/^line \d+: /, ''))}</p>`))].join('') };
   el._paint = paint;
