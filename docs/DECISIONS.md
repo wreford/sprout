@@ -539,8 +539,9 @@ through a Map; a cell's call to itself in tail position with one value per input
 call of its own, so a cell made in a step keeps that step's inputs); and a cell given to a method that takes a value,
 or a cell of parts ending in one plain term, is written once, not twice. `fastPaths(false)` turns these shortcuts off,
 and `tests/optimize.js` runs 24 hand-written and 200 random programs both ways and requires the same answers, prints
-and log. A direct call for `f x`, constant folding, compile-time field reads and a shared subexpression were tried or
-measured and dropped.
+and log. A direct call for `f x` is built but off unless asked for (`directCalls(true)`, or `SPROUT3_INLINE=1`);
+constant folding, compile-time field reads and a shared subexpression are written up, not built, on the shelf in
+`sproutsql/RESULTS.md`, for when real code needs them.
 
 **Alternatives.** Keep every shortcut that wins a benchmark (more code, more ways to differ). Leave the outliers (a
 lookup 139 times slower than a Map, generated code growing 3× per level of nesting).

@@ -307,21 +307,36 @@ numbers are indicative, not exact (other work was running; repeated runs of the 
 - Still to look at: with `kernels.js` loaded, compiling deep nesting still doubles per level (10 ms at depth 7,
   22 ms at depth 9; 1 ms without it), so something in the library's analysis repeats work.
 
-**Tried and dropped.** The owner's rule: keep a speed-up only if it is about 2× on real code (the models, the
-procedures, the library's list walks) or makes the code shorter.
+**Optimizations on the shelf.** The owner's rule: switch a speed-up on only if it is about 2× on real code (the
+models, the procedures, the library's list walks) or makes the code shorter. These are kept for the day real code
+needs them.
 
-- *f x straight to f* (a word given to a cell of one input with no fields, skipping the field and method checks):
-  77 ms to 13 ms on a million calls without kernels, and it is used (90 times in the models, 91 in the library, 16
-  in the procedures), but the site offices model and procedure-07 were no faster within the noise. Dropped.
-- *Constant folding*, *field reads resolved at compile time* and *a repeated subexpression worked out once*: their
-  best case, a loop of a million steps without kernels, was at most 1.5× (literal arithmetic 9.9 ms against 6.6 ms
-  for no work at all), and a model works each constant field out once anyway. With kernels.js the same loops are
-  already fused to about plain JS speed. Not built.
+- *f x straight to f* (built, off by default: `directCalls(true)`, or `SPROUT3_INLINE=1` in Node). A word given to
+  a cell of one input and no fields of its own, where the word isn't a method of cells, is sent straight to the
+  cell, skipping the checks for a field or method of that name. Safe because names are bound once, so `f` is that
+  cell literal, and a cell's fields are fixed where it is written. 77 ms to 13 ms on a million calls without kernels;
+  used 90 times in the models, 91 in the library, 16 in the procedures, but the site offices model and
+  procedure-07 were no faster within the noise. Worth switching on when a procedure or library word calls small
+  cells inside a loop that kernels.js can't fuse.
+- *Constant folding* (not built). A field whose chain uses only literals and other constant fields, with
+  arithmetic or text operators, is worked out at compile time and written as its value. Safe because names are bound
+  once and before use, and these operators have no effects. Measured best case: a loop of a million steps adding
+  `60 * 60 * 24`, 9.9 ms against 6.6 ms for adding a number (1.5×, without kernels; kernels already fuse it), and a
+  model works each constant field out once anyway. Worth it if models grow loops over literal arithmetic that
+  kernels can't fuse.
+- *Field reads resolved at compile time* (not built). `p w`, where `p` names a record literal, becomes a read of
+  slot k of p, with no lookup. Safe because a record's shape is fixed by its `:` fields and cells are immutable (a
+  field with left would still be bound). Measured: a million reads, 15.7 ms (record) and 21.8 ms (cell) against
+  6.6 ms for no read; real models read each field once, and the inline cache already makes a repeated read cheap.
+  Worth it if a hot loop reads a constant record's fields.
+- *A repeated subexpression worked out once* (not built). `(n * 3 + 1) * (n * 3 + 1)` computes `n * 3 + 1` once.
+  Safe in a chain of pure operators on names, which can't change between the two. Measured: 8.5 ms for a million
+  steps, a few percent above the same work written once. Worth it only for heavy numeric code written by hand.
 
-**Tests.** `tests/optimize.js` (run by `node test.js`) runs 24 hand-written programs and 200 made at random from a
+**Tests.** `tests/optimize.js` (run by `node test.js`) runs 32 hand-written programs and 200 made at random from a
 small grammar (numbers, names, arithmetic, small cells, loops, folds, records, tests, text, prints), each in a Node
-of its own with the fast paths on and off (`fastPaths(false)` now turns the compiler's shortcuts off too), and
-requires the same fields, printed lines and log both ways: 228 checks, all passing with and without kernels.js. The
+of its own with the fast paths off, on, and on with the shelf switched on (`fastPaths(false)` now turns the
+compiler's shortcuts off too), and requires the same fields, printed lines and log every way: 470 checks, all passing with and without kernels.js. The
 edge cases: prints in order, a part read without running the rest, misses on their lines, a field named like a
 method holding true or false, fewer values than inputs, a default input, a cell made in a loop step, two cells
 calling each other, a million steps in flat stack. It also checks that each shortcut is taken where it should be.

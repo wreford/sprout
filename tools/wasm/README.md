@@ -6,3 +6,11 @@
 - `sqlite.c`: our SQLite build's in-memory VFS and TaskIAP's SQL functions in C. Its compile options are in `build.sh`.
 - `vendor/sqlite3.c`, `vendor/sqlite3.h`: SQLite's amalgamation, 3.54.1, public domain, from the npm package better-sqlite3 13.2.0 (`deps/sqlite3/`). Not ours.
 - `test.mjs`: every kernel against the JS it mirrors, to the bit, and our SQLite against the official build (`node tools/wasm/test.mjs`; the suite runs it). Decision 62 says what's kept and why.
+
+## On the shelf
+
+Still in `kernels.c`, built, and checked to the bit by `test.mjs`; no app loads them yet (decision 62).
+- Working days (`wd_of`, `day_of_wd`, `add_work`): 2 to 3 times JS on a million days; worth loading when a calendar works on whole columns at once (a schedule of many thousands of activities rebuilt as one step). `add_work`'s one-step formula could also go into time.js.
+- The triangle (`tri`): slower than JS alone; it pays inside the forward pass, and would alone only with SIMD over many draws.
+- Metres between (`metres_between`): no faster here, since sine and arcsine call back into JS; in our SQLite (native libm) it is 4.8 times the official build, so load it there.
+- The direct-layout reader (`sum_field`, and `field()` in our SQLite): 17 times the official build as an SQL function; worth loading if records move to the direct layout.

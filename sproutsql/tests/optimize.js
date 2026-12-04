@@ -1,7 +1,7 @@
 // The compiler's shortcuts give the same answers as the plain way: node tests/optimize.js
-// Every program here runs twice, each time in a Node of its own (so lints and misses are counted the same way): once
-// with fast paths on, once with them off (Sprout's fastPaths(false)), and the answers, the printed lines and the log
-// must match. The hand-written programs cover the edge cases; 200 more are made at random from a small grammar.
+// Every program here runs three times, each time in a Node of its own (so lints and misses are counted the same way):
+// with fast paths off (Sprout's fastPaths(false)), on (the default), and on with the shortcuts kept on the shelf
+// (directCalls(true)); the answers, the printed lines and the log must match. The hand-written programs cover the edge cases; 200 more are made at random from a small grammar.
 const path = require("path"), { execFileSync } = require("child_process");
 const S = require(path.join(__dirname, "../sprout3.js"));
 
@@ -33,6 +33,15 @@ const CASES = {
   "parts: a cell last": `p : [print "c", [x | x + 1]]\nr : (p !) 4`,
   "parts: a name last": `k : 7\np : [print "d", k]\nr : p !`,
   "parts: a miss in a part keeps its line": `p : [nope, 1]\nr : p !`,
+  // on the shelf, off by default: f x, where f is a cell of one input and no fields, gives f x straight away
+  "call: a word": `h : [x | x * 2 + 1]\nn : 4\nr : h n`,
+  "call: text": `h : [x | x .. "!"]\nw : "hi"\nr : h w`,
+  "call: a cell with a field of the same name (not shortened)": `h : [x | n : 100\n  x + 1]\nn : 4\nr : h n`,
+  "call: a method's name": `h : [x | x]\nfirst : 5\nr : h first`,
+  "call: shadowed by a local name": `h : [x | x * 2]\nr : [h | h n] [n : 3]`,
+  "call: a miss inside reports its line": `h : [x | x + nope]\nn : 1\nr : h n`,
+  "call: last in a loop": `step : [n | n - 1]\ncount : [n | n < 1 ["done"] else [count (step n)]]\nr : count 5000`,
+  "call: lazy input not forced": `h : [x | 1]\nslow : [print "forced", 2]\nr : h slow`,
 };
 
 // the random programs: numbers, names worked out earlier, arithmetic, small cells and calls, loops, folds, records,
@@ -67,7 +76,7 @@ for (let i = 1; i <= RANDOM; i++) programs["random " + i] = program(i * 7919);
 
 if (process.argv[2] === "run") {
   // one side: every program's fields, prints and log, as JSON
-  S.fastPaths(process.argv[3] === "on");
+  S.fastPaths(process.argv[3] !== "off"); S.directCalls(process.argv[3] === "shelf");
   const out = {};
   for (const [name, src] of Object.entries(programs)) {
     const said = []; S.setLog(m => said.push("log " + m)); S.setOut(m => said.push("out " + m));
@@ -80,18 +89,23 @@ if (process.argv[2] === "run") {
 }
 
 let pass = 0, fail = 0;
-const ok = (name, cond, detail) => { if (cond) pass++; else fail++; if (!cond || !name.startsWith("random")) console.log((cond ? "ok   " : "FAIL ") + name + (cond || detail === undefined ? "" : "  " + JSON.stringify(detail))); };
+const ok = (name, cond, detail) => { if (cond) pass++; else fail++; if (!cond || !/random/.test(name)) console.log((cond ? "ok   " : "FAIL ") + name + (cond || detail === undefined ? "" : "  " + JSON.stringify(detail))); };
 const side = on => JSON.parse(execFileSync(process.execPath, [__filename, "run", on], { maxBuffer: 1 << 26 }).toString());
-const on = side("on"), off = side("off");
-for (const name of Object.keys(programs)) ok(name, JSON.stringify(on[name]) === JSON.stringify(off[name]), { on: on[name], off: off[name] });
-console.log(`ok   ${RANDOM} random programs, the same both ways (${Object.keys(programs).filter(n => n.startsWith("random") && JSON.stringify(on[n]) === JSON.stringify(off[n])).length} of ${RANDOM})`);
+const off = side("off"), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+for (const mode of ["on", "shelf"]) {
+  const on = side(mode);
+  for (const name of Object.keys(programs)) ok(mode + ": " + name, same(on[name], off[name]), { [mode]: on[name], off: off[name] });
+  console.log(`ok   ${mode}: ${RANDOM} random programs, the same as off (${Object.keys(programs).filter(n => n.startsWith("random") && same(on[n], off[n])).length} of ${RANDOM})`);
+}
 
 // and the shortcuts are taken: what each one should leave in the code it writes
-const code = (src, fast) => { S.fastPaths(fast); try { return S.compile(src, new Set(Object.keys(S.globals))).code; } finally { S.fastPaths(true); } };
+const code = (src, fast, shelf) => { S.fastPaths(fast); S.directCalls(!!shelf); try { return S.compile(src, new Set(Object.keys(S.globals))).code; } finally { S.fastPaths(true); S.directCalls(false); } };
 ok("shortcut taken: a loop goes round in place", /LOOP/.test(code(CASES["loop: sum of squares"], true)) && !/LOOP/.test(code(CASES["loop: sum of squares"], false)));
 ok("shortcut not taken: fewer values than inputs", !/LOOP/.test(code(CASES["loop: fewer values than inputs (not a loop)"], true)));
 const nest = d => { let body = "1"; for (let k = d; k >= 1; k--) body = `xs fold [0, [t${k} a${k} | t${k} + (${body})]]`; return `xs : [1, 2, 3]\nr : ${body}`; };
 ok("shortcut taken: nested code grows by a constant, not 3x a level", code(nest(6), true).length - code(nest(5), true).length < 1000 && code(nest(6), false).length > 2 * code(nest(5), false).length, [5, 6].map(d => code(nest(d), true).length));
+ok("shelf, taken when asked: f x calls f straight away", !/sendWordCached/.test(code(CASES["call: a word"], true, true)) && /sendWordCached/.test(code(CASES["call: a word"], true)));
+ok("shelf, not taken: f has a field", /sendWordCached/.test(code(CASES["call: a cell with a field of the same name (not shortened)"], true, true)));
 // a record of more than 8 fields finds its fields through a Map: every one, one added by with, and one it hasn't
 { const keys = Array.from({ length: 20 }, (_, i) => "k" + i), src = `d : [${keys.map((k, i) => k + " : " + i).join(", ")}]\ne : d with [extra : 99]\nr : [d k7, d "k19", e extra, e k3, d nope else "none"]`;
   S.setLog(() => {}); ok("a record of 20 fields finds each field by its name", S.format(S.load(src).field("r")) === "[7, 19, 99, 3, none]", S.format(S.load(src).field("r"))); }

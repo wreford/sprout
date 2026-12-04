@@ -425,6 +425,12 @@ class CodeGen {
         }
         const found = this.lookup(word);
         const lexical = found ? "()=>" + this.referenceCode(found) : (this.globals.has(word) ? "()=>" + this.globalCode(word) : "null");
+        // on the shelf, off unless asked for (directCalls, or SPROUT3_INLINE=1; decision 61): f x, where f names a cell
+        // literal of one input and no fields, and x isn't a method of cells, gives f x without asking f for a field named x
+        const head = directCallsOn && fastPathsOn && i === 1 && terms[0].type === "word" && this.lookup(terms[0].value);
+        if (head && head.ast && head.ast.names.length === 1 && !head.ast.items.some(item => item.type === "bind") && lexical !== "null" && !(word in CELL_METHODS)) {
+          code = (tail && isLast && !run ? "tailSend(" : "send(") + code + "," + lexical.slice(4) + ")"; continue;
+        }
         // a field read right before else is allowed to miss: else is the program saying so, so the miss isn't logged (decision 83)
         const quiet = terms[i + 1] && terms[i + 1].type === "word" && terms[i + 1].value === "else" && terms[i + 2] && !this.lookup("else");
         // flags: 1, a miss is quiet (else follows); 2, the name in scope is a global, not one the program binds, so a field
@@ -942,7 +948,7 @@ class NumberList extends ValueCell {
   part(k) { return Number.isInteger(k) && k >= 1 && k <= this.numbers.length ? this.numbers[k - 1] : false; }
   run() { return this.numbers.length ? this.numbers[this.numbers.length - 1] : false; }
 }
-let COLUMN_MIN_LENGTH = 32, fastPathsOn = true;
+let COLUMN_MIN_LENGTH = 32, fastPathsOn = true, directCallsOn = typeof process !== "undefined" && !!(process.env || {}).SPROUT3_INLINE;
 const COLUMNS_CACHE = new WeakMap();
 // the columns for a list, if it is one: a list already in columns, or 32 or more records of one shape holding only numbers
 function asColumns(list) {
@@ -1447,7 +1453,7 @@ function load(src, options) {
   // the same program with the same names in reach compiles to the same code: kept, so loading it again (a rebuild with
   // nothing changed, a panel reading the model) skips parsing, generating and the JavaScript engine's own compile.
   // Only the compiled function is kept; every load still runs it afresh, so no value is shared between loads.
-  const globals = globalNames(), key = src + "\u0000" + fastPathsOn + [...globals].join(" ");
+  const globals = globalNames(), key = src + "\u0000" + fastPathsOn + directCallsOn + [...globals].join(" ");
   let compiled = COMPILED.get(key); const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
   if (compiled) { COMPILED.delete(key); COMPILED.set(key, compiled); LOADS.cached++; }   // most recently used last
   else {
@@ -1473,7 +1479,7 @@ function errorText(error) {
 }
 const api = { errorText, loads:() => ({ ...LOADS, kept: COMPILED.size }), lexLiteral, tokenize, parse, compile, load, format: formatValue, equal: valuesEqual, merge, isCell, Cell, ValueCell, Native, globals: GLOBALS, BANG, ANY, SproutError, PRELUDE,
   // fast paths on or off: columns (decision 82), the compiler's shortcuts and whatever libraries add; the answers are the same either way
-  ColumnCell, NumberList, fastPaths: on => { COLUMN_MIN_LENGTH = on ? 32 : Infinity; fastPathsOn = !!on; },
+  ColumnCell, NumberList, fastPaths: on => { COLUMN_MIN_LENGTH = on ? 32 : Infinity; fastPathsOn = !!on; }, directCalls: on => { directCallsOn = !!on; },
   // libraries: what they can see of the core, and how they plug in (decision 96)
   install, internals: null,
   // every word Sprout knows right now: the globals and every kind's methods (for highlighting, completion, docs)
