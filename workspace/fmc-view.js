@@ -55,7 +55,7 @@ export function forecastApp(host, header, open) {
     if (open) { const el = host.querySelector("#" + CSS.escape(open)); if (el) el.scrollIntoView({ block: "start" }); open = null; }
   };
   draw();
-  let t = null; const off = FC.onChange(() => { if (!host.isConnected || !host.querySelector(".fmccard, [data-target]")) return off(); clearTimeout(t); t = setTimeout(draw, 120); });
+  const page = location.hash.split("/")[1]; let t = null; const off = FC.onChange(() => { if (!host.isConnected || location.hash.split("/")[1] !== page || !host.querySelector(".fmccard, [data-target]")) return off(); clearTimeout(t); t = setTimeout(() => location.hash.split("/")[1] === page && draw(), 120); });
   host.onchange = e => { if (e.target.matches("[data-target]")) FC.setTarget(e.target.value); };
 }
 

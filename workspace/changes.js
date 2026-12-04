@@ -23,7 +23,7 @@ export function changesApp(host, header) {
         <p class="row"><button class="btn" data-verify>Check the chain</button>${checked ? ` <span class="pill ${checked.ok ? "good" : "bad"}">${esc(checked.said)}</span>` : ""}</p>
         ${T.log.length ? `<div class="tablewrap"><table class="reg"><thead><tr><th>#</th><th>When</th><th>What</th><th>Proposed by</th><th>Applied by</th><th title="The first characters of the key of the browser that signed it: the signature names a browser, not a person">Browser</th></tr></thead><tbody>${T.log.slice(-60).reverse().map(e => `<tr><td>${e.n}</td><td>${when(e.at)}</td><td>${e.kind === "undone" ? "<b>Undone.</b> " : e.kind === "approved" ? "<b>Approved.</b> " : e.kind === "automatic" ? "<b>Automatic.</b> " : ""}${esc(e.what)}</td><td>${esc(e.proposed ? e.proposed.label || e.proposed.by : "")}</td><td>${esc(e.applied || "")}</td><td><code>${esc(T.keyId(e))}</code></td></tr>`).join("")}</tbody></table></div>` : `<p class="mut">Nothing recorded yet.</p>`}</section>`;
   };
-  const off = AI.onChange(() => { if (!host.isConnected || !host.querySelector("[data-verify]")) return off(); draw(); });
+  const page = location.hash.split("/")[1], off = AI.onChange(() => { if (!host.isConnected || location.hash.split("/")[1] !== page || !host.querySelector("[data-verify]")) return off(); draw(); });
   draw();
   host.onclick = async e => {
     if (await AI.onCardClick(e, draw)) return;
