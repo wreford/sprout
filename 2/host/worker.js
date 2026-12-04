@@ -2,6 +2,7 @@
 // and the loop; the tab only draws the views it's sent and sends back what people press and type. Pages' source is
 // kept in SQLite as versions, only ever added. One app page runs here (the editor); its update and draw are Sprout.
 import * as S from '../sprout/core.js';
+import * as L from './loop.js';
 const BUDGET = 250;   // EVENT-LOOP.md rule 16: a step past this is stopped, and is an error event
 let db, where = 'file', why = '', env, view, NAMES = [], app = null, state, busy = false, made = [], notes = [];
 const events = [], say = m => postMessage(m);
@@ -9,7 +10,14 @@ const events = [], say = m => postMessage(m);
 // ---- SQLite: the official build, its file pool in this worker (kept open); in memory where there's none (a private window)
 const SCHEMA = `create table if not exists versions(name text not null, n integer not null, at text not null, origin text not null, source text not null, primary key (name, n)) without rowid;
 create trigger if not exists kept1 before update on versions begin select raise(abort, 'versions are only ever added'); end;
-create trigger if not exists kept2 before delete on versions begin select raise(abort, 'versions are only ever added'); end;`;
+create trigger if not exists kept2 before delete on versions begin select raise(abort, 'versions are only ever added'); end;
+create table if not exists records(v integer primary key, k text not null, value text not null);
+create trigger if not exists kept3 before update on records begin select raise(abort, 'records are only ever added'); end;`;
+// the loop's store: records as versions (v, the store's version, only ever grows); a run reads as of the version it began on
+const store = { version: () => db.selectValue('select coalesce(max(v), 0) from records'),
+  read: (k, at = 1e18) => { const x = db.selectValue('select value from records where k = ? and v <= ? order by v desc limit 1', [k, at]); return x === undefined ? undefined : JSON.parse(x) },
+  changed: (k, since) => !!db.selectValue('select 1 from records where k = ? and v > ?', [k, since]),
+  write: (k, x) => { db.exec({ sql: 'insert into records(k, value) values (?, ?)', bind: [k, JSON.stringify(x)] }); return store.version() } };
 async function open() {
   const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {} });
   try { const pool = await Promise.race([sq.installOpfsSAHPoolVfs({ name: 'taskiap-2', preserveOnInitFailure: true }),
@@ -138,11 +146,16 @@ export async function prepare(text) {   // the scope pages run in: the library, 
   const lib = S.exec(S.load(await text(new URL('../sprout/lib.sp', import.meta.url)), 'lib'));
   view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), lib);
   for (const n in host) S.define(view, n, host[n]);
+  const w = L.loopWords(store, view); for (const n in w) S.define(view, n, w[n]);   // get, put, at-once
   NAMES = [...view.names.keys(), ...lib.names.keys()].filter(n => n[0] !== '#' && n !== 'left');   // for completion
 }
 export { check };
 onmessage = async ({ data }) => {
   if (data.event) { events.push(data.event); return drain() }
+  if (data.run) {   // a program run as the loop runs it: a step at a time, events handled between steps
+    const r = L.begin(S.load(data.run), view, store), t = performance.now(); let longest = 0;
+    await L.finish(r, 16, () => new Promise(ok => setTimeout(ok)), ms => { longest = Math.max(longest, ms) });
+    return say({ ran: { result: S.show(r.s.result, 1, { room: 200 }), steps: r.steps, reworks: r.reworks, ms: performance.now() - t } }) }
   if (!data.boot) return;
   const b = data.boot, text = async u => (await fetch(u, { cache: 'no-cache' })).text();
   try {

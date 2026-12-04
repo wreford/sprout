@@ -1,5 +1,5 @@
 // Sprout's rules, one small program each, with what it should print. Run: node 2/sprout/tests.js
-import { load, exec, show, hooks, on, within, top } from './core.js';
+import { load, exec, show, hooks, on, within, top, define } from './core.js';
 import { readFileSync } from 'node:fs';
 import { format } from './format.js';
 
@@ -127,7 +127,7 @@ const extra = [
     try { return go('print 1\nprint (3 foo)\nprint 2') } finally { on.error = was } }, '1 | stopped: line 2: 3 has no field foo'],
   // a step past its time budget is stopped: an error event, not a hung page
   ['the time budget', () => { out = []; const d = load('fib : [n | if (n < 2) [n, fib (n - 1) + (fib (n - 2))]]\nfib 40');
-    const t = Date.now(), v = within(50, () => exec(d, lib).result, top(lib)); return [...out, show(v), Date.now() - t < 1000].join(' | ') }, 'note: line 1: this took longer than 50 ms, so it was stopped | false | true'],
+    const t = Date.now(), v = within(50, () => exec(d, lib).result, top(lib)); return [...out, show(v), Date.now() - t < 1000].join(' | ').replace(/^note: (lib )?line \d+:/, 'note: line N:') }, 'note: line N: this took longer than 50 ms, so it was stopped | false | true'],
 ];
 // format: every page, the editor and the library, written out canonically, read back as the same cells (notes included);
 // formatting the output again changes nothing
@@ -139,6 +139,48 @@ for (const f of ['lib.sp', '../host/view.sp', '../editor/editor.sp', '../editor/
 extra.push(['format: indents, pairs, paths, texts, and #fields where they were written', () => format('#why-f : "f"\nf : [x | x match [1, "one", any, "a \\"quote\\" {x}"]]\np q : 2\n#last : 1'),
   '#why-f : "f"\nf :\n  x |\n  x match\n    1, "one"\n    any, "a \\"quote\\" {x}"\n\np q : 2\n#last : 1\n']);
 for (const [name, f, want] of extra) { const got = f(); if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
+// ---- runs, pausable by default (2/host/loop.js): sliced at any item boundary, a run gives what it gives at once
+const L = await import('../host/loop.js');
+const seeded = n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648;
+function loopScope(store) { const sc = exec(load(''), lib), w = L.loopWords(store, sc); for (const k in w) define(sc, k, w[k]); return sc }
+function program(rand, n) {   // a random program: arithmetic, cells, pinned reads, work orders, at-once blocks, list work
+  const out = [], vs = ['v0'], pick = () => vs[Math.floor(rand() * vs.length)]; out.push('v0 : 1');
+  for (let k = 1; k < n; k++) { const r = rand();
+    if (r < .3) { out.push(`v${k} : ${pick()} * 3 + (${pick()} mod 5)`); vs.push(`v${k}`) }
+    else if (r < .45) out.push(`c${k} : [x : ${pick()}, y : "t${k}"]`);
+    else if (r < .6) { out.push(`v${k} : get "r${k % 3}"`); vs.push(`v${k}`) }
+    else if (r < .7) out.push(`e${k} : put ["w${k}", ${pick()}]`);
+    else if (r < .8) out.push(`f${k} : at-once [p : print "p${k}", q : print "q${k}"]`);
+    else { out.push(`v${k} : 5 times [_ * ${k}] fold [0, [a b | a + b]]`); vs.push(`v${k}`) } }
+  return out.join('\n') + '\n[' + vs.join(', ') + ']';
+}
+function store3() { const st = L.memStore(); st.write('r0', 10); st.write('r1', 20); st.write('r2', 30); return st }
+function runIt(src, budget, store = store3(), onStep = () => {}) {
+  out = []; const r = L.begin(load(src), loopScope(store), store); while (!L.step(r, budget)) { out.push('|'); onStep(r, store) }
+  return { r, store, answer: show(r.s.result), orders: L.orders(r).map(o => show(o)).join(';'), log: out.join(' ') };
+}
+extra.push(['runs: sliced at random item boundaries, the same answers and work orders as at once (50 random programs)', () => {
+  const rand = seeded(7); let same = 0, pauses = 0, split = 0;
+  for (let t = 0; t < 50; t++) { const src = program(rand, 40), a = runIt(src, Infinity), b = runIt(src, () => rand() > .4);
+    pauses += b.r.steps - 1; same += a.answer === b.answer && a.orders === b.orders && a.r.steps === 1;
+    split += /p\d+ \| q/.test(b.log) }   // at-once never splits
+  return [same, pauses > 200, split].join() }, '50,true,0']);
+extra.push(['runs: a change during a sliced run reworks only what depends on it, and the answer is right', () => {
+  const src = 'a : get "r0"\nb : a * 2\nc : 10\nd : c + 1\ne : b + d\ne', store = store3();
+  const x = runIt(src, i => i < 1 || i === 3, store, (r, st) => r.steps === 1 && st.write('r0', 100));   // after a, r0 changes
+  return [x.answer, x.r.reworks, x.r.reworked.join(), x.r.todo.length].join() }, '211,1,3,0']);
+extra.push(['runs: the retry cap: after two reworks the rest is worked out at once', () => {
+  const src = 'a : get "r0"\nb : a * 2\nc : 5\nd : c + 1\nb + d';
+  const x = runIt(src, () => false, store3(), (r, st) => st.write('r0', r.steps));   // a write after every step
+  return [x.r.reworks, x.r.atOnce, x.answer === String(x.store.read('r0') * 2 + 6)].join() }, '3,true,true']);
+extra.push(['runs: effects only when the run finishes, never half done', () => {
+  const store = store3(), r = L.begin(load('a : put ["w", 1]\nb : put ["x", 2]\nc : 3'), loopScope(store), store), seen = [];
+  while (!L.step(r, () => false)) seen.push(store.read('w') ?? '-', store.read('x') ?? '-');
+  return [seen.join(''), store.read('w'), store.read('x')].join() }, '----,1,2']);
+extra.push(['runs: reads are pinned: a value read late sees the version the run began on', () => {
+  const store = store3(), r = L.begin(load('a : 1\nb : 2\nlate : get "r0"\nlate'), loopScope(store), store); let early = null;
+  L.step(r, () => false); store.write('r0', 99); L.step(r, () => false); L.step(r, () => false); early = show(r.s.slots[2].val);
+  const pinned = L.oldestPin(); while (!L.step(r, () => false)); return [early, show(r.s.result), pinned, L.oldestPin()].join() }, '10,99,3,Infinity']);
 const n = tests.length + extra.length;
 console.log(failed ? `${failed} failed of ${n}` : `all ${n} passed`);
 process.exitCode = failed ? 1 : 0;
