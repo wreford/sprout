@@ -691,11 +691,31 @@ recorded now and enforced at the one door when permissions are built (permission
 in a private thread means nobody else can read it in TaskIAP; it doesn't take it out of the company's records (legal
 holds and retention can still apply), and the app says so plainly.
 
+When a thread is started, its list is pre-filled (from the record or project it's on, or the people in it) and shown for checking before the first message (owner, 04DEC2026).
+
 **Alternatives.** By count (yourself, two people private, three or more public to the project). By what a thread is
 about (inheriting a record's or project's visibility), with a restricted switch.
 
 **Why.** Counting puts sensitive talk (a dispute, a safety incident naming a worker, HR, a claim) in public by default;
 an explicit list of roles and people is predictable and fits regulated projects, where need to know is the rule.
+
+## 70. A knowledge base summarized from the threads, scrubbed, and never more visible than its sources (04DEC2026)
+
+**Decided.** The owner: an assistant summary that exports a clean knowledge base, scrubbed of noise and of things like
+calling the boss names. The threads stay exactly as they were; the knowledge base is derived from them, each entry a new
+record citing the messages it came from. Kept: decisions and why, what was tried and what worked, lessons, how-tos.
+Scrubbed: noise (logistics, thanks, back-and-forth), remarks about people, personal information (names in an incident,
+health, HR) and anything its readers may not see. An entry is never more visible than the strictest thread it draws on,
+unless a person approves a cleaned version for a wider audience. The assistant drafts; a person approves before an entry
+is published, unless they delegated (decision 59). The scrub cleans the export and never watches people: no record of who
+swore, no tone scores, no flagging individuals (never rank people).
+
+**Alternatives.** Exporting threads as they are. Editing the threads themselves. Summaries visible to everyone on the
+project.
+
+**Why.** The owner's aim for TaskIAP: very manageable data, calculations on an enormous scale, and things that are easy
+for language models, and people, to reason about. A clean, cited, access-safe knowledge base is that for what people
+said; rewriting threads would break legal holds and trust, and watching people would end honest talk.
 
 ## Next candidates (01DEC2026)
 
