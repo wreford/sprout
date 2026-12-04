@@ -4,6 +4,7 @@ import * as S from './core.js';   // the referee: the evaluator every compiled r
 import * as C from './compile.js';
 import { readFileSync } from 'node:fs';
 import { format } from './format.js';
+import * as H from './harness.js';
 
 let out = []; S.hooks.log = s => out.push(s);
 const libText = readFileSync(new URL('./lib.sp', import.meta.url), 'utf8');
@@ -248,6 +249,13 @@ for (const [name, src, want, bare] of tests) { const got = go(src, bare), gotC =
   if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) }
   else if (gotC !== want) { failed++; console.log(`FAIL (compiled) ${name}\n  want: ${want}\n  got:  ${gotC}`) } }
 for (const [name, f, want] of extra) { let got; try { got = f() } catch (e) { got = 'threw: ' + e.message } ran++; if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
+// the strategies: every program, and every test of the compiled code, again under each set (node tests.js all: every combination)
+extra.push(['every set of strategies gives the referee\'s answers', () => { let bad = '', k = 0;
+  for (const set of H.sets(process.argv[2] !== 'all').slice(1)) { k++; H.under(set, () => {
+    for (const [name, src, want, bare] of tests) { const got = goC(src, bare); if (got !== want) bad ||= `${H.label(set)}: ${name}: ${got}` }
+    for (const [name, f, want] of extra.filter(x => /compiled|faster underneath/.test(x[0]))) { let got; try { got = f() } catch (e) { got = 'threw: ' + e.message } if (got !== want) bad ||= `${H.label(set)}: ${name}: ${got}` } }) }
+  return bad || `${k} sets` }, `${H.sets(process.argv[2] !== 'all').length - 1} sets`]);
+{ const [name, f, want] = extra.at(-1); const got = f(); ran++; if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
 const n = tests.length + extra.length;
 if (ran !== n) { failed++; console.log(`FAIL only ${ran} of ${n} tests ran`) }
 console.log(failed ? `${failed} failed of ${n} (${ran} ran)` : `all ${n} passed (${ran} ran)`);
