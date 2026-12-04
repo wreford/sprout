@@ -72,6 +72,8 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 ### Joining
 `..` adds the right side's numbered run after the left's; named fields merge and the right side wins. The profiler should watch `..`: how often, the size of each side, and cells built by joining onto themselves repeatedly.
 
+| A method with `:=` changes and a final value: its changes go back to the name or path the message came through, and the line's value is the method's final value (`rfi close-with-note "…"` closes `rfi` and gives the text). (Owner, 04DEC2026, after the session.) | Both are wanted; the change is never lost. |
+
 ## 2. Effects and pausing (Owner)
 
 | Decision | Why |
