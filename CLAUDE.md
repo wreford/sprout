@@ -36,6 +36,9 @@ tables in step, enforce append-only, and enqueue events: never logic.
 - Every workspace app carries the demonstration disclaimer. Copyright line: "© 2026 TaskIAP. All rights reserved."
 - No AI model identifiers in code, comments or commits (family names only in a post when the owner asks).
 - The owner's email and personal details stay private. No real client project data in this public repo.
+- No copyleft: dependencies and anything ported in are MIT, Apache 2.0, BSD or public domain only (never GPL, LGPL, AGPL
+  or MPL, so not web-ifc, IfcOpenShell, OpenSCAD or Blender code). Learn from them and exchange files with them; keep
+  attribution for what's ported.
 - Field notes: first person, plain, not cringey; no word "ACE"; no straight double quotes or exclamation marks in prose;
   no buzzwords; humour at most once a paragraph, never at people, trades or clients. One pinned post sits on top.
 
