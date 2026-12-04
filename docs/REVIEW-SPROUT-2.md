@@ -85,7 +85,7 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 
 ## 3. Proposed, not yet ruled on
 
-- **Names.** "Request" for the record a run hands the loop, "answer" for what comes back. "Turn" for the loop's unit, since "step" is taken; `EVENT-LOOP.md` would need the rename.
+- ~~**Names.** "Request", "answer", "turn".~~ Settled (owner, 04DEC2026): no new words for effects. An *effect* is a message to the world (`rfi save`, `wait [for : rfi]`), handled by the loop; the run carries on with its *result*. Step, turn and transaction are in the words section.
 - **Waking a run** by running it again from the top: effects already done are answered from the log, reads are fresh. A paused run is then stored as its code hash plus that log, with no frames. If fresh data means the run would never have reached the wait, that is an error at that line.
 - **Pausing is safe without any check** for runs that read nothing, runs that write nothing, and runs whose effects only add. For the rest: pin reads by version number, check at commit with a change counter per kind, and rerun whole on a conflict. This is the same "still valid against head?" check that proposals, approvals and sync already need.
 - **A pause fuzzer.** Count chains, not milliseconds, to decide where a run may pause; force a pause at each boundary in tests and compare with the uninterrupted answer.
