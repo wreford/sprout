@@ -1,5 +1,5 @@
 {
- "bytes": 4620512,
+ "bytes": 4626680,
  "files": [
   "about.html",
   "all-10.html",
@@ -187,6 +187,7 @@
   "parametricIDE/models.js",
   "parametricIDE/outside.js",
   "parametricIDE/parts-library.js",
+  "parametricIDE/perf-big.js",
   "parametricIDE/pide.css",
   "parametricIDE/plan-core.js",
   "parametricIDE/plan-layout.js",
