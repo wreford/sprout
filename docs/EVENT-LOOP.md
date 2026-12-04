@@ -46,14 +46,12 @@ and CORE's engine it runs on SQLite. A detailed field note follows once it's bui
     window) is said plainly on that screen, with the reason in the banner's tooltip and the SQL page: the owner's
     choice, so people know to save backups. It's never sent anywhere, and the sync server won't record it: storage
     failures are a known way to detect private browsing, and we don't add to it.
-16. **A time budget per step (proposed 04DEC2026).** A step should finish in 16 ms, so the page can redraw every frame;
-    a step that takes longer is recorded and shows in the loop's measurements. A step that passes 250 ms is stopped
-    and rolled back (one step is one transaction, so nothing is half done) and becomes an error event naming the page
-    and the line: work that long belongs in the background as long work (rule 8). Compiled Sprout checks the clock on
-    each pass of a loop or a recursion, so the check costs almost nothing. Games and other work done every frame keep
-    their state in memory between ticks and save it every few seconds or when the page is hidden, not every tick.
-    These numbers are defaults in Sprout's standard library, like every other limit in this list: a page can set its
-    own in its requirements.
+16. **Time budgets (the owner agreed 04DEC2026; replaces a flat 16 ms).** Two budgets, both standard-library defaults
+    a page can set in its requirements. *Response:* a turn caused by a tap or a keystroke should finish within about
+    100 ms, which people feel as instant (the work runs in a worker, so the page keeps drawing meanwhile). *Frame:* only
+    for work that moves under a finger (dragging, scrubbing, orbiting), the frame time of the screen it's on (16.7 ms at
+    60 Hz, 8.3 ms at 120 Hz). A turn over its budget is recorded and shows in the loop's measurements; long work belongs
+    in the background, sliced between the steps of the cell the loop started (one level deep).
 17. **Derived, without waste (proposed 04DEC2026).** Everything that can be derived is, and each step recomputes as
     little as it simply can. Only what is downstream of the change is marked (the wiring is known before anything
     runs). A value worked out again that comes out the same stops there: nothing past it runs again. A derived value
