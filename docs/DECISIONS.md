@@ -717,6 +717,25 @@ project.
 for language models, and people, to reason about. A clean, cited, access-safe knowledge base is that for what people
 said; rewriting threads would break legal holds and trust, and watching people would end honest talk.
 
+## 71. Scope lives as flags on the model, traced both ways to the scope documents, the risks and the contingency (04DEC2026)
+
+**Decided.** The owner: scope is defined not through a pile of PDF files but through flags on scope, and it's a two-way
+thing with the scope documents. Things in the model (elements, packages, activities, cost lines) carry scope as fields:
+in scope, which funding release, which phase, which package, which approval. Each scope item cites where it came from:
+a clause of a scope document (with the document's revision), a risk that turned into real work, an issue, or a change.
+The model is derived from the scope documents (the assistant can propose scope items from a document's clauses, each
+citing its clause, for a person to apply), and scope documents can be generated back from the model. Gap analysis is a
+set of queries: clauses with nothing in the model; scope in the model with no source; scope defined further than the
+documents say; risks that became scope; and which issues were paid from known contingency (allowances tied to
+identified risks) or from unknown contingency (the reserve), item by item. Funding releases are a scope flag plus a
+cash ceiling per period; FMC holds back unfunded scope and prices the wait. Everything is traceable.
+
+**Alternatives.** Scope kept in documents only. Scope in the model with no link back to the documents. Contingency as
+one pot with no record of what drew on it.
+
+**Why.** A query beats a search through hundreds of pages, a change of flags is an exact change order, and on a giga
+project the money has to be traceable from the document that authorized it to the work and the risk that spent it.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
