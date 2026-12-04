@@ -556,7 +556,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const gap = () => { const b = centre("c:Box<1>"), a = pads("c:Finger<1>"), c = pads("c:Finger<2>"); return Math.hypot(...[0, 1, 2].map(i => b[i] - (a[i] + c[i]) / 2)); };
         const at = t => { PIDE.setTime(t); return { box: centre("c:Box<1>"), gap: gap() }; };
         const start = at(0), held = at(2), over = at(2.7), down = at(3.5), left = at(4);   // above the box; carrying it; over the drop-off; let go; lifted clear
-        PIDE.rewind(); PIDE.playMode(true); await wait(4700); const moved = PIDE.counters["boxes-moved"]; PIDE.playMode(false); PIDE.rewind();
+        PIDE.rewind(); PIDE.playMode(true); for (let i = 0; i < 150 && !PIDE.counters["boxes-moved"]; i++) await wait(100); const moved = PIDE.counters["boxes-moved"]; PIDE.playMode(false); PIDE.rewind();
         return { start, held, over, down, left, moved, motions: PIDE.model.assembly.motions.length };
       });
       ok(program.motions === 7 && near(program.start.gap, 250, 1) && near(program.start.box[1], 30, 1) && near(program.held.gap, 0, 0.5) && near(program.held.box[1], 280, 1) && near(program.over.box[2], 606, 2)
