@@ -343,6 +343,11 @@ owner. P: proposed (by the assistant; not yet agreed). O: open question.
 - D: a time budget per step, with its defaults in the standard library, overridable (EVENT-LOOP rule 16).
 - D: derived, without waste: recompute only what changed, unless the complexity isn't worth it (rule 17; wording P).
 - D: everything is pausable and the loop is the only scheduler (direction; to be written as a rule).
+- D: nothing pauses or yields implicitly: code pauses only where it says yield (or a word that yields, such as wait);
+  no automatic slicing of long work (rule 16 stays: over budget, rolled back). Reasons: the same pause points on every
+  device (replay and stored runs don't depend on speed), code between yields runs as one, pauses are marked like effects.
+- P: stale reads: a resumed run keeps what it read; reading again is on purpose; the compiler marks a value read above a
+  yield and used below it (question 2).
 - D: a paused run pins the code it started with, by hash; new runs use the new version (question 1).
 - O: stale reads, authority at resume, timeouts (questions 2 to 4).
 - O: a second tab: in memory today, or one tab leading.
