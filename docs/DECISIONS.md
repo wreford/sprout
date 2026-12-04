@@ -612,6 +612,22 @@ instead of its JSON (smaller, but a collision would skip a write).
 **Why.** Measured with /perf/'s big model test (11,064 parts): 33,204 draw calls became 27, and on the owner's iPhone
 orbit was 7 frames a second. Reading every row back after each build was most of the store's cost when little changed.
 
+## 65. The schedule app is PATH: Plan, Assess, Track, Hedge; risk belongs to the schedule (04DEC2026)
+
+**Decided.** The owner: TaskIAP 2.0's schedule app is called PATH, short for Plan, Assess, Track, Hedge, its four parts.
+Plan: activities, their logic, durations as ranges, calendars. Assess: FMC, the odds of the finish (P50, P80), what is
+most often critical, what drives the P80. Track: progress from the field (PULSE), actuals against the plan, slip.
+Hedge: risk responses, buffers, what-ifs and the cost of waiting. Risk is tied to the schedule, not kept in a separate
+register: a risk hits the activities (or cost lines) it would move, and FMC carries it into the odds. PATH is one app
+among the giga-project apps, reading and writing through the engine like the rest; FMC itself stays one, in the engine.
+
+**Alternatives.** A plain name (Gantt, Schedule). Other names (TIDE, ODDS, ADVENT, CADENCE). Other words for the four
+parts (Pull, Align; Phase, Allocate, Hold; Heal). A risk register as its own app beside the schedule.
+
+**Why.** The owner: Hedge, because risk should be tied to the schedule. A risk only matters for what it moves; kept apart
+from the schedule it becomes a list nobody prices. PATH names the critical path and the path to the finish, and its four
+words cover the whole loop: make the plan, know its odds, see what happened, act on the risk.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
