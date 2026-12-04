@@ -1,5 +1,10 @@
 # Proposal: Sprout's core, on one page (03DEC2026, brought up to date 04DEC2026)
 
+> **Superseded where they differ by [REVIEW-SPROUT-2.md](REVIEW-SPROUT-2.md)** (an independent review and a design session
+> with the owner, 04DEC2026). Treat every "decided" in this file's log as unverified until the owner confirms it: the
+> log overstates (for example, "a line after an operator carries on" was mine, not the owner's). Nothing in the review
+> is built yet; the owner wants the design talked through before the code changes.
+
 **Status: proposal, for the owner to read.** Each rule's standing is in the decisions log at the end: decided by the
 owner, proposed (not yet agreed), or an open question. Talked through with the owner on 03 and 04DEC2026, and
 built as an experiment in `2/sprout/` (04DEC2026: `core.js`, the reference evaluator; `lib.sp`; `format.js`; their tests;

@@ -1,0 +1,115 @@
+# Sprout 2.0: review handoff (04DEC2026)
+
+From an independent review of `wreford/sprout`, branch `claude/deploy-taskiap-porkbun-2fHtN`, followed by a design session with the owner. Read against `docs/PROPOSAL-SPROUT-CORE.md`, `docs/EVENT-LOOP.md`, `docs/PROPOSAL-ARCHITECTURE.md`, `2/sprout/core.js`, `2/sprout/lib.sp`, `2/sprout/NOTES.md`, `2/host/worker.js`, `2/host/tab.js`, `2/editor/editor.sp`.
+
+Three standings are used below. **Owner**: he said it. **Proposed**: the reviewer suggested it and the owner has not ruled. **Found**: observed by running the code.
+
+## 0. Before anything else
+
+- **The decisions log overstates.** The owner did not recognise "a line after an operator carries on" as his, though the log marks it D. Treat every D in the log as unverified until he confirms it. Where this note and the log disagree, this note is newer.
+- **Words.** The owner's words are *cell*, *field*, *method*, *message*. A *step* is one line being run in order, nothing else. Do not use "part", "list", "operator" or "work order". There is no list kind: a cell with numbered fields is a cell.
+- **Nothing here is built.** No file in the repo was changed. The owner wants design talked through before code is rewritten.
+
+## 1. Language decisions (Owner)
+
+### Cells and names
+| Decision | Why |
+|---|---|
+| Fields and parts are one thing. An unnamed item is a field named by the next number: `[1 : 1] = [1]`. | One idea, not two. |
+| `#count` exists on every cell, as data. It runs from 1 to the first gap; an unnamed item takes `#count` + 1. There is no `count` word by default. | A record's own `count` field then clashes with nothing, and the library has a count no data can hide. |
+| `#` marks data about a cell. Never put `#` on something you call. | `people #count` as a call and `ants #drop` read badly. |
+| `1` and `"1"` are different names. Text is never a field name: `rfi "status"` sends the text. | The word `x` is not the text `"x"`. |
+| `@` is removed. No `index` word. | A cell sent a number gives that field (`crews 2`), so neither is needed. Where a field must be chosen at run time, pass a cell that reads it (`[rfi \| rfi due]`). |
+| `#` notes are real fields. `=` and the hash include them. | LLMs read notes and act on them, so a note is behaviour. The core needs no special case for `#` apart from `#count`. |
+
+### Sending
+| Decision | Why |
+|---|---|
+| Strictly left to right. A bare name stands for its value. | Predictable; no marks needed to get a value. |
+| `x y`: x's field `y` if it has one, otherwise `y`'s value is sent to x. The field wins. `x (y)` always sends the value. | If scope won, `status : rfi status` would break every later `rfi status`. |
+| `crews i` with `i : 2` is the same as `crews 2`. | Follows from names standing for their values. |
+| There are no operators. `+`, `<`, `..` are ordinary names. | Removes the operator list, the separate run path and the load check from `core.js`. A line now carries on only after a comma, an open bracket or `\|`. |
+| Every cell takes exactly one message. No unnamed input: `_` and `right` are removed. `[\|]` is `[]`. | Single arity is easier to reason about; "does this take input?" is answered by looking for `\|`. |
+| Several input names unpack one cell, by name or position. A missing input with no default is an error. | Still one message. Silent `false` hid mistakes. |
+
+### Declaring and changing
+| Decision | Why |
+|---|---|
+| `:` makes a new name; an error if it exists. `:=` changes an existing name; an error if it doesn't. Neither is an expression; everything else is. | The writer states intent, so a typo is caught both ways. Replaces "names can be bound again". |
+| `rfi status := "closed"`, not `rfi .. [status : "closed"]`. | Readable. |
+| `:=` needs a strong manual page on rebinding versus mutation (`original : rfi`, then `rfi status := "closed"`, and `original` is still open). | People will read `:=` as mutation. The owner accepts that, given the page. |
+
+### Running, holding, laziness
+| Decision | Why |
+|---|---|
+| `( … )` is `[ … ]!`. Round brackets run when reached, may hold several steps including `:` and `:=`, and give the last value. | The owner's long-standing definition. Round brackets were never precedence; they mean "work this out now". |
+| `!` is postfix: "give me this cell's value". No space needed. | Defines round brackets; rarely written. |
+| A cell with `\|` is called with its message and gives its last value (`double 5` is 10). A cell without `\|` is data and gives itself. | Separates functions from data by something visible. Accepted as "holds, I think". |
+| A plain field is worked out when its cell is made. Copies carry the value. | "`cost` isn't lazy": with `quantity : 40`, `rate : 125`, `cost : quantity * rate`, a copy with quantity 50 still has cost 5,000. |
+| A lazy field is `~name : …`. It is worked out when asked, inside the cell that was asked, with no mark at the call. | Same mark, same place, same meaning as a lazy input. `~cost` gives 6,250 in the copy. |
+| `~` on inputs stays. In a body, `~x` passes the input on still held. | Lets a library word see what was written. Removes the code cell, `literal-code` and the `name` lookup. |
+| A cell handed to a `~` input stays unmade; only the field that gets picked is worked out. | `if` and `match` keep working with eager fields. |
+| `action not done` is the wanted spelling for negation. | Built from a held input passed on. `isn't` can go. |
+
+### Methods and the cell that got the message
+| Decision | Why |
+|---|---|
+| No `self` and no `left`. | "Self" inside a nested cell reads as that inner cell. |
+| A method runs inside the cell that got the message; its names are that cell's fields. `close : [status := "closed"]`. | Found by running: naming the outer cell directly works on the original, so a copy's changes are lost. |
+| A method that changes is recognised by `:=` on a name it doesn't own, and gives back the changed cell. | Keeps it distinct from a field that merely holds a cell (`location : [x : 120, y : 45]`). |
+| Where a kind needs the whole value, the kind supplies the word: `number`, `text`, `cell`. `~mm : quantity [number, 0.001]`. | Named for what it is. Keeps `200 mm` with no mark. |
+| Plain numbers, texts and cells get their words from where they are used, not where they were made. | Found: `1 + other` knew a page's `m` and `other + 1` didn't. A stored or synced number is then just a number. |
+
+### Errors
+| Decision | Why |
+|---|---|
+| Asking for a field that isn't there is an error. | A wrong name is nearly always a mistake. |
+| An error stops the run and goes into the event loop as an event. Handlers decide what happens. | Found: `if (rfi duee < 5) ["late", "on time"]` answered "on time". |
+| Sprout code can raise one with `fail "…"`. | Units mismatches currently hand back a text. |
+| `match` with no match and no `any`, or an odd number of items, is an error. | Library choice delegated to the reviewer. Found: one missing result silently shifted every later pair. |
+
+### Joining
+`..` adds the right side's numbered run after the left's; named fields merge and the right side wins. The profiler should watch `..`: how often, the size of each side, and cells built by joining onto themselves repeatedly.
+
+## 2. Effects and pausing (Owner)
+
+| Decision | Why |
+|---|---|
+| Everything is pausable. | Sound in the language: nothing changes, so a pause has nothing to disturb. |
+| Effects are written where they happen, cell first: `rfi save`, `rfi owner notify`. The run pauses and the loop answers. No `[state : …, do : […]]`. | The `do` list is ugly, and an effect left out of it silently never happens. |
+| A turn (everything the loop does for one event) is all or nothing. Effects are held until it finishes cleanly. | Keeps "one event, one transaction". |
+| A wait ends the turn. The run carries on in a new turn. | A save before a three-day approval must not be held for three days. |
+| After a wait, anything from the store is current. A word such as `was` gives the old copy. | Otherwise a save after the wait puts stale values back. |
+
+## 3. Proposed, not yet ruled on
+
+- **Names.** "Request" for the record a run hands the loop, "answer" for what comes back. "Turn" for the loop's unit, since "step" is taken; `EVENT-LOOP.md` would need the rename.
+- **Waking a run** by running it again from the top: effects already done are answered from the log, reads are fresh. A paused run is then stored as its code hash plus that log, with no frames. If fresh data means the run would never have reached the wait, that is an error at that line.
+- **Pausing is safe without any check** for runs that read nothing, runs that write nothing, and runs whose effects only add. For the rest: pin reads by version number, check at commit with a change counter per kind, and rerun whole on a conflict. This is the same "still valid against head?" check that proposals, approvals and sync already need.
+- **A pause fuzzer.** Count chains, not milliseconds, to decide where a run may pause; force a pause at each boundary in tests and compare with the uninterrupted answer.
+- **Values as fixed bytes, stored by hash.** The reviewer first argued against this and withdrew it. Identity is content, so canonical bytes are needed for the hash anyway; they make `=` a hash compare, give functions content identity, and make the "came out the same" cutoff in rule 17 cheap. Keep typed-array views to one place, free each turn's arena at commit, and put a layout version under the hash.
+- **Defined by the language, not JavaScript:** function equality (by content) and the recursion depth limit.
+
+## 4. Found by running (defects in the branch today)
+
+1. **Notebook shows wrong values after a rebinding.** `x : 1`, `x : x + 1`, `y : x * 10`; edit the first to `x : 5`; cells 2 and 3 still show 2 and 20. `check` keys cells by name and a cell excludes its own name from its inputs.
+2. **`sort` goes too deep.** Sorting 2,000 numbers fails with "goes too deep" in Node. The merge recurses once per item.
+3. **`each` does not run effects.** `[1, 2] each [x | print x]` prints nothing, because the result's items are never worked out. Eager fields (section 1) should fix this; confirm.
+4. **A record with a `count` field breaks the library.** `[count : 40, 7, 8, 9] each …` ran 40 times. Fixed by `#count`.
+5. **Quantities.** `2 m = (2 m)` is false (functions compare by identity). A quantity's `m` field makes it infinitely deep, so it cannot be shown whole, hashed or stored.
+6. **`emit` and its queue in `core.js` are unused** by anything in `2/`.
+7. **`step` in `worker.js` advances state, then carries out effects.** A failed save leaves state ahead of the store.
+8. **No precedence fails silently.** `1 < 2 or 5 < 4` gives `false`. With no operators this cannot be a core rule; it would be an editor or formatter check on the maths names.
+
+## 5. Not discussed with the owner (from the review; host side)
+
+- **Authority.** A grant is checked at the start of a run, not at each effect. Approval should bind to the exact effects shown. A page that can save pages can write one with wider `requires`. A waiting run that wakes "on any machine" can be carried out twice.
+- **Rule 17 at 50,000 constraints.** A query over a kind depends on every record of that kind; project finish is a fold over all of them; coalescing hides a status that flips and flips back. Recompute whole, keyed by store version, until measurements say otherwise.
+- **Tabs and workers.** A second tab waits 4 seconds, then works in memory and loses its edits. A frozen leader would keep its lock; opening the file under the lock per turn, as `perf/perf-worker.js` does, avoids a leader. If the worker is killed, `state` and the event queue are lost and `tab.js` waits forever: there is no `onerror` or restart.
+- **Start-up.** Boot is strictly sequential and every fetch is `no-cache`. Get a per-stage breakdown on the phone, then run SQLite init and the fetches in parallel.
+
+## 6. Open edges the reviewer can see in section 1
+
+- How `not` (and any method that takes an input) names the cell that got the message; `cell` is the likely word.
+- Whether a cell may contain both `:=` changes and a final value, and what it then gives back.
+- A field meant to hold a function as plain data, in a model where a cell with `|` is called.
