@@ -11,7 +11,7 @@ does what is written until the owner says otherwise. Most important first.
 
 ## Questions: the core
 
-1. **Where a change can go.** `:=` (and a method's change coming back) reaches the names of the cell it's written in,
+1. **Decided (owner, 04DEC2026): as written, an error; see the review.** **Where a change can go.** `:=` (and a method's change coming back) reaches the names of the cell it's written in,
    of round brackets and cells being made around it, up to the function run it's in, and, in a method, the fields of the
    cell that got the message. It never reaches a name outside a function: `f : [x | rfi close]` with `rfi` outside `f`
    is an error ("rfi isn't a name of this cell"). Should a function's change go back to a name outside it?
