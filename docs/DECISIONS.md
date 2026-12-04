@@ -646,6 +646,26 @@ Separate estimate and schedule tools joined by exports.
 the interfaces. 1.0 showed the cost of not doing so (three critical paths, two Monte Carlos, the engine importing
 cost code from Xtrůd). A cost tied to the model can be explained and forecast; a floating one can only be typed in.
 
+## 67. PULSE is the chat, with the field built in; one box for talking, commands and the assistant (04DEC2026)
+
+**Decided.** The owner: PULSE and the chat become one app, PULSE. Its heart is a chat: threads on a project, an area or
+any record. One box does three things, told apart by a leading mark so a message never runs by accident: plain text is
+talk to people (`@sam`); a line starting with `/` is a command (Sprout, the command line of decision 54; a write shows
+its before and after and applies only when a person says so); a line starting with `?` asks the assistant, which answers
+with commands a person can read and apply (AI proposes; people apply, unless they delegated, decision 59). A message can
+carry where it was sent from: the GPS fix with its accuracy, a photo with its own position and heading, a scanned QR tag,
+the level and room, all kept as they came (decision 52). The assistant turns a field message into proposed records (an
+issue placed on the model near the photo, an RFI, an action). Things that need required fields (time, inspections,
+hold-point sign-offs) are cards in the chat. Every message, command, result and proposal is a record, so the thread is
+the trail; offline, messages wait on the phone and go when there is signal.
+
+**Alternatives.** A separate chat app (named RADIO: requests, actions, decisions, issues, orders; UHOH and SIGNAL also
+considered; SIGNAL is an existing messenger). PULSE as forms only. Telling commands from talk by reading the text
+(less predictable).
+
+**Why.** The owner liked it, a lot. Field people already report by texting (decision 57 reads pasted text threads); one
+app with one habit beats two apps and a form people skip. A leading mark keeps it predictable.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
