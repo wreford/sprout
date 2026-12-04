@@ -127,6 +127,57 @@ wins). If something won't fit on the page, it isn't core.
 names, `'…'` strings, square-bracket interpolation, literal kinds in the lexer, `%` as remainder, `collect` (use
 `each`).
 
+## Effects as data (proposed 04DEC2026; the owner: probably, black-hat it and document it well)
+
+**The idea in plain words.** A page's `update` never does anything to the world. It only says what should happen. It
+gives back the new state and a list of things to do (`do`); the loop checks that list against the page's `requires`
+and carries it out when the step commits. Effect words such as `save` and `notify` don't act: they build a small cell
+that describes the action, like a work order written up but not yet done.
+
+```
+-- the effect happens inside update (today's way)
+"close", (save (e item .. [status : "closed"])) then [state]
+
+-- effects as data: update hands back a work order; the loop does the work
+"close", [state : state, do : [save (e item .. [status : "closed"])]]
+```
+
+`save x` gives `[effect : "save", cell : x, line : 14]`. Nothing has been saved yet.
+
+**What it buys.**
+- `update` is pure, so a test checks "closing gives this work order" without saving anything.
+- Replay just ignores `do` (decision 33, made visible).
+- Proposals are work orders not yet carried out: an AI's page returns the same `do`, and the loop puts it in Changes
+  waiting instead of doing it. Delegation (decision 59) is the loop deciding whose work orders run directly. No
+  separate proposal mechanism.
+- The tab can run `update` for instant feedback and ignore `do`; only the worker carries work orders out.
+- TRACE keeps what a page meant to do beside what was done.
+
+**Black hat.**
+1. **A work order built and dropped does nothing, silently.** Writing `save x` on a line of its own inside `update`,
+   and not returning it in `do`, saves nothing. This is the biggest trap. Answer: building an effect and dropping it
+   is an error event at that line ("this save is never carried out: put it in do").
+2. **You can't use an effect's result in the same step.** Save a new RFI, then link it: the link needs the RFI's id,
+   which doesn't exist until the work order runs. Answer: ids are chosen in `update` (they're lowercase words, not
+   numbers the database hands out), so both work orders can name the RFI. Results that only the world can give (a
+   fetch, a reply) come back as the next event, as in Elm.
+3. **Straight-line waiting gets harder.** "Ask, wait for the approval, then close" turns into a state machine with
+   several events, which is harder to read than three lines. Answer: keep `wait` as written (durable waiting); the
+   compiler turns a waiting body into state plus work orders underneath, as `script` and `yield` do today (decision 104).
+4. **Wordier.** Every branch hands back `[state : …, do : […]]`. Answer: a branch that gives just a state means no work
+   orders; `do` only appears where something happens.
+5. **Plain programs and the command line.** If `print` only builds a work order, does a script that prints still
+   print? Answer: outside a page's `update`, the host carries out each line's work orders as soon as the line is worked
+   out, so a script reads as it does today. Inside `update`, nothing happens until the step commits.
+6. **Errors point at the loop, not the line.** A save that fails runs after `update` has returned. Answer: every work
+   order carries the line that built it (above), and its failure is an error event at that line.
+7. **Prior art says it works, and where it hurts.** Elm (commands) and re-frame (effect maps) both do this; the common
+   complaints are 2, 3 and 4. Redux bolted effects on afterwards (thunks, sagas) and was worse for it.
+
+**Verdict.** Adopt it for pages, with the answers above: dropped work orders are errors, ids chosen in `update`,
+`wait` kept as written, `do` only where needed, scripts and the command line carry out work orders line by line, and
+every work order carries its line. Not decided until the owner says so.
+
 ## Underneath (the optimizer; invisible to programs)
 
 - **Two tiers.** Tier 0 compiles the edited unit only, on every keystroke. Tier 1 compiles hot code in a worker when
