@@ -87,6 +87,8 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 
 | Permissions are built later, but nothing may box them in (owner, 04DEC2026). So from the start: one door (every change to the store is an effect in a turn, the host's own code included); every turn records who, which page and its hash, the approval or grant behind it, and the causing event; effects stay inspectable until the turn ends; `requires` is parsed and stored, not yet enforced; no ambient power (pages reach SQL or JS only through declared host words). | A check can then be added at the one door later, against facts already recorded. |
 
+| Sprout 2.0 is compiled to JavaScript, never interpreted (owner, 04DEC2026). The earlier evaluator survives only as a test referee. Slicing is one level deep: the loop may pause only between the steps of the cell it started; a step that sends a message to another cell finishes before any pause. A wait can still happen anywhere: it ends the turn and the run starts again from the top. Decided by Claude on delegation, the compiler's details: lazy `~` fields compile as delayed values; the language's depth limit stays, tail sends not counting; equality compares structure; compiled code is cached by content hash in SQLite; only `lib.sp` is rewritten (no JS ports of 1.0's words); the referee lives with the tests. | Live coding needs a fast compiler; pausing needs no saved stack when a wait reruns from the top. |
+
 ## 3. Proposed, not yet ruled on
 
 - ~~**Names.** "Request", "answer", "turn".~~ Settled (owner, 04DEC2026): no new words for effects. An *effect* is a message to the world (`rfi save`, `wait [for : rfi]`), handled by the loop; the run carries on with its *result*. Step, turn and transaction are in the words section.
