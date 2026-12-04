@@ -49,7 +49,7 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 | A lazy field is `~name : …`. It is worked out when asked, inside the cell that was asked, with no mark at the call. | Same mark, same place, same meaning as a lazy input. `~cost` gives 6,250 in the copy. |
 | `~` on inputs stays. In a body, `~x` passes the input on still held. | Lets a library word see what was written. Removes the code cell, `literal-code` and the `name` lookup. |
 | A cell handed to a `~` input stays unmade; only the field that gets picked is worked out. | `if` and `match` keep working with eager fields. |
-| `action not done` is the wanted spelling for negation. | Built from a held input passed on. `isn't` can go. |
+| ~~`action not done` is the wanted spelling for negation.~~ Replaced (owner, 04DEC2026, after the session): there is no `not`. Conditions use the kind's own positive words (`action open`, `rfi answered`, `activity late`), and where the other case is needed the boolean picks the second field of the cell sent to it. `isn't` is gone. | A method needing the whole receiver plus an input is infix in disguise. So a method sees the receiver's fields as names and its own input, never the receiver as a whole: no `cell`, `self` or `left`. |
 
 ### Methods and the cell that got the message
 | Decision | Why |
