@@ -556,7 +556,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const gap = () => { const b = centre("c:Box<1>"), a = pads("c:Finger<1>"), c = pads("c:Finger<2>"); return Math.hypot(...[0, 1, 2].map(i => b[i] - (a[i] + c[i]) / 2)); };
         const at = t => { PIDE.setTime(t); return { box: centre("c:Box<1>"), gap: gap() }; };
         const start = at(0), held = at(2), over = at(2.7), down = at(3.5), left = at(4);   // above the box; carrying it; over the drop-off; let go; lifted clear
-        PIDE.rewind(); PIDE.playMode(true); await wait(4700); const moved = PIDE.counters["boxes-moved"]; PIDE.playMode(false); PIDE.rewind();
+        PIDE.rewind(); PIDE.playMode(true); for (let i = 0; i < 150 && !PIDE.counters["boxes-moved"]; i++) await wait(100); const moved = PIDE.counters["boxes-moved"]; PIDE.playMode(false); PIDE.rewind();
         return { start, held, over, down, left, moved, motions: PIDE.model.assembly.motions.length };
       });
       ok(program.motions === 7 && near(program.start.gap, 250, 1) && near(program.start.box[1], 30, 1) && near(program.held.gap, 0, 0.5) && near(program.held.box[1], 280, 1) && near(program.over.box[2], 606, 2)
@@ -2034,9 +2034,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
   // SQL reads CORE's own store (no copy): the first example answers, a write is refused, and a result with ids and new
   // values becomes proposals in Changes waiting, nothing changed until a person applies them
   const sqlT = await page.evaluate(async () => { const sl = ms => new Promise(r => setTimeout(r, ms)), out = {}; location.hash = "#/sql";
-    for (let i = 0; i < 300 && !document.querySelector("[data-ex]"); i++) await sl(100);   // (behind any writes still being kept)
+    for (let i = 0; i < 300 && !document.querySelector("[data-ex]"); i++) { if (location.hash !== "#/sql") location.hash = "#/sql"; await sl(100); }   // (behind any writes still being kept; a late redraw from the test before can take the page elsewhere)
     document.querySelector("[data-ex]").click(); for (let i = 0; i < 300 && !document.querySelector(".sq-reshead .small, .sq-err"); i++) await sl(100); out.first = (document.querySelector(".sq-reshead .small") || {}).textContent || (document.querySelector(".sq-err") || {}).textContent;
-    const run = async s => { for (let i = 0; i < 100 && !document.querySelector(".sq-out"); i++) await sl(100); const o = document.querySelector(".sq-out"), ta = document.querySelector(".sq-editor textarea"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !(document.querySelector(".sq-out") || {}).innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
+    const run = async s => { for (let i = 0; i < 100 && !document.querySelector(".sq-out"); i++) { if (location.hash !== "#/sql") location.hash = "#/sql"; await sl(100); } const o = document.querySelector(".sq-out"); if (!o) throw new Error("the SQL page never showed (at " + location.hash + ")"); const ta = document.querySelector(".sq-editor textarea"); o.innerHTML = ""; ta.value = s; ta.dispatchEvent(new Event("input")); document.querySelector('[data-sq="run"]').click(); for (let i = 0; i < 100 && !(document.querySelector(".sq-out") || {}).innerHTML; i++) await sl(100); };   // (waits for the result, however long the machine takes)
     await run("DELETE FROM main.records"); out.refused = /only reads/.test((document.querySelector(".sq-err") || {}).textContent || "");
     await run("SELECT id, 'Done' AS status FROM actions WHERE status = 'Open' LIMIT 2"); document.querySelector('[data-sq="propose"]').click(); await sl(200);
     const AI = await import("./ai.js"), c = await import("./core.js"); out.waiting = AI.waiting("sql").length; out.still = c.db.actions.filter(a => a.status === "Done").length;

@@ -93,8 +93,9 @@ const OPS = {
       ({ name, cols: db.selectObjects("select name, type from pragma_table_info(?, 'file')", [name]), rows: db.selectValue(`select count(*) from file."${name.replace(/"/g, '""')}"`) })); }
     catch (e) { F = null; throw e; } finally { unfile(db); } },
 };
-// an operation; in memory, a write is saved a second later (save: now, as the page is hidden)
-export const run = async (op, arg) => { if (op === "save") return save(); const r = await withDb(db => OPS[op](db, arg));
+// an operation; in memory, a write is saved a second later (save: the page is hidden: saved now in memory, and on OPFS
+// the database let go as soon as no operation is in hand, so a tab frozen in the background never sits on the lock)
+export const run = async (op, arg) => { if (op === "save") { asked = true; letGo(); return save(); } const r = await withDb(db => OPS[op](db, arg));
   if (mem && (op === "write" || op === "clear")) { clearTimeout(saving); saving = setTimeout(save, 1000); } return r; };
 if (typeof WorkerGlobalScope === "function" && self instanceof WorkerGlobalScope)
   onmessage = async ({ data: { id, op, arg } }) => { try { postMessage({ id, r: op === "open" ? (await open(arg), [S.version.libVersion, why]) : await run(op, arg) }); } catch (e) { postMessage({ id, error: `${e && e.name && e.name !== "Error" ? e.name + ": " : ""}${(e && e.message) || e}` }); } };
