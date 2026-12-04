@@ -2,9 +2,10 @@
 // today's (a record as JSON text); the direct path is the experiment in docs/PROPOSAL-ARCHITECTURE.md (values as fixed
 // bytes in SQLite's own WebAssembly memory, bound in place with SQLITE_STATIC and read in place through a view over
 // sqlite3_column_blob). Both go through SQLite's C functions; more rows go through its JS API, as the store does, and
-// through a thin wrapper over the C functions. Then today's store as it opens per operation, and a file on this site.
+// through a thin wrapper over the C functions. Then the store, as it was (opened per operation) and as it is, and a file on this site.
 import { SQL_FUNCTIONS, GIS_SQL } from "../engine/geo.js";
 import { scale } from "./fmc-scale.js";
+import { sprout } from "./sprout-bench.js";
 const N = 100000, RUNS = 3, MIN = 50, SLOT = 64;   // a record: 6 numbers (48 bytes), the text's length (4) and its bytes (≤ 12)
 const rec = i => ({ x: i * 0.5, y: i * 1.25, z: i % 97, cost: i * 3.75, qty: i % 13 + 1, start: 1.79e12 + i * 6e4, name: "item-" + i });
 const F = ["x", "y", "z", "cost", "qty", "start"], enc = new TextEncoder(), dec = new TextDecoder(), K = n => n.toLocaleString("en-CA");
@@ -86,20 +87,25 @@ function suite(db, runs, where, objs, n) {
   out.push(checked("Views made again after memory grows", ok, `${(before / 2 ** 20).toFixed(0)} MB → ${(S.wasm.memory.buffer.byteLength / 2 ** 20).toFixed(0)} MB, old view ${old.u8.byteLength ? "still there" : "emptied"}`));
   return out;
 }
-// today's store (engine/store-worker.js): per operation it takes a lock, wakes the file pool, opens the database, runs
-// its schema and its SQL functions, does the work in a transaction, closes and puts the pool back to sleep. (Copied:
+// the store (engine/store-worker.js) until 04DEC2026: per operation it took a lock, woke the file pool, opened the
+// database, ran its schema and its SQL functions, did the work in a transaction, closed and put the pool back to sleep.
+// Now the first operation does all that and the database stays open, its writes' statements prepared once. (Copied:
 // its schema; its write without the search index's upkeep.)
 const SCHEMA = `create table if not exists records(kind text not null, id text not null, pos integer not null, data text not null, primary key(kind, id)) without rowid;
 create table if not exists changes(n integer primary key, at integer not null, kind text not null, id text not null, data text);
 create virtual table if not exists search using fts5(kind unindexed, id, project unindexed, title, body, tokenize = 'porter unicode61 remove_diacritics 2');`;
 const withGis = db => { for (const [name, f] of Object.entries(SQL_FUNCTIONS)) db.createFunction({ name, xFunc: (cx, ...a) => f(...a), arity: -1, deterministic: true, innocuous: true }); db.exec(GIS_SQL); };
-const smallWrite = (db, i) => db.transaction(() => { const d = JSON.stringify(rec(i)), id = "rec-" + (i % 50);
-  db.exec({ sql: "insert or replace into records values(?,?,?,?)", bind: ["perf", id, i, d] }); db.exec({ sql: "insert into changes(at,kind,id,data) values(?,?,?,?)", bind: [Date.now(), "perf", id, d] }); });
+const W = ["insert or replace into records values(?,?,?,?)", "insert into changes(at,kind,id,data) values(?,?,?,?)"];
+const smallWrite = (db, i, st) => db.transaction(() => { const d = JSON.stringify(rec(i)), id = "rec-" + (i % 50), a = [["perf", id, i, d], [Date.now(), "perf", id, d]];
+  W.forEach((sql, j) => st ? st[j].bind(a[j]).stepReset() : db.exec({ sql, bind: a[j] })); });
 async function store(pool) {
-  const perOp = i => navigator.locks.request("taskiap.perf", async () => { await pool.unpauseVfs(); const db = new pool.OpfsSAHPoolDb("/store.db");
-    try { db.exec(SCHEMA); withGis(db); smallWrite(db, i); } finally { db.close(); pool.pauseVfs(); } });
+  const opened = fn => navigator.locks.request("taskiap.perf", async () => { await pool.unpauseVfs(); const db = new pool.OpfsSAHPoolDb("/store.db");
+    try { db.exec(SCHEMA); withGis(db); fn(db); } finally { db.close(); pool.pauseVfs(); } });
+  const perOp = i => opened(db => smallWrite(db, i));
   await perOp(0);   // once first, so the file and its tables exist before the timing
-  const [ms, k] = await aspan(each(perOp)), out = [["Today's store, opened per operation (OPFS)", ms, k, `lock, wake, open, schema, functions, one small write, close, sleep; ${K(k)} in one span`, "time"]];
+  const [ms, k] = await aspan(each(perOp)), out = [["The store until 04DEC2026, opened per operation (OPFS)", ms, k, `lock, wake, open, schema, functions, one small write, close, sleep; ${K(k)} in one span`, "time"]];
+  const [ms1, k1] = await aspan(k => opened(db => { const st = W.map(sql => db.prepare(sql)); for (let i = 0; i < k; i++) smallWrite(db, i, st); }));
+  out.push(["The store now, opened at the first write and kept open (OPFS)", ms1, k1, `the same open once, then each write a transaction with statements prepared once; ${K(k1)} in one span`, "time"]);
   await pool.unpauseVfs(); const db = new pool.OpfsSAHPoolDb("/store.db"); withGis(db);   // its triggers need the functions
   try { const [ms2, k2] = span(k => { for (let i = 0; i < k; i++) smallWrite(db, i); }); out.push(["The same write, database kept open (OPFS)", ms2, k2, `${K(k2)} in one span`, "time"]); } finally { db.close(); }
   return out;
@@ -155,9 +161,11 @@ async function run() {
 }
 const tick = () => { let a = performance.now(), b; while ((b = performance.now()) === a); return +(b - a).toFixed(3); };
 // messages: run (the rows, one at a time, then done), mc (the Monte Carlo at scale, perf/fmc-scale.js; small: a tenth),
+// sprout (Sprout's benchmarks, perf/sprout-bench.js; small: a tenth of the sizes),
 // ping, echo (a value sent back: cloned, or an ArrayBuffer transferred)
 const answer = (port, { op, data, small }) => op === "run" ? run().catch(e => port.postMessage({ row: ["Worker", NaN, 0, "FAILED: " + (e.message || e), "check", false], done: true }))
   : op === "mc" ? part("Monte Carlo", () => scale(small, send)).then(() => port.postMessage({ done: true }))
+  : op === "sprout" ? part("Sprout", () => sprout(small, send)).then(() => port.postMessage({ done: true }))
   : port.postMessage(op === "echo" ? data : 0, data instanceof ArrayBuffer ? [data] : []);
 self.onmessage = e => answer(self, e.data);
 self.onconnect = e => { const port = e.ports[0]; port.onmessage = m => answer(port, m.data); };   // as a SharedWorker

@@ -1,8 +1,7 @@
 // The engine's store: SQLite, the one source of truth for CORE's records, run in a worker (or on the page, where a worker
-// can't start). In the browser's private file system (OPFS) when it has one: every operation takes a Web Lock, wakes the
-// file pool, works in one transaction and puts the pool back to sleep, so any number of tabs (CORE, Xtrůd, the planning
-// room) share one database in turn. Where it hasn't (a private window, an old browser): the same database in memory, its
-// bytes saved to IndexedDB a second after each write and restored at the next start; each tab then has its own copy.
+// can't start). In the browser's private file system (OPFS) when it has one: tabs (CORE, Xtrůd, the planning room) share
+// one database in turn under a Web Lock (see take, below). Where it hasn't (a private window, an old browser): the same
+// database in memory, its bytes saved to IndexedDB a second after each write and restored at the next start; each tab then has its own copy.
 // Tables: records (one row a record: its JSON, and its place in its list) and changes (every write, in order: what changed and when; the log a
 // later sync, an audit or an undo reads); search, a full-text index of the records (FTS5: a title and every string in
 // the record, stemmed and without accents, so cranes finds crane and xtrud finds Xtrůd), kept in step by every write.
@@ -18,7 +17,7 @@ import { SQL_FUNCTIONS, GIS_SQL } from "./geo.js";
 // the spatial tables kept in step with the records (decisions 49 and 52)
 const withGis = db => { for (const [name, f] of Object.entries(SQL_FUNCTIONS)) db.createFunction({ name, xFunc: (cx, ...a) => f(...a), arity: -1, deterministic: true, innocuous: true }); db.exec(GIS_SQL); };
 export let S, why = "";   // why: what kept SQLite from using the file system (shown on the user's own screen, never sent anywhere)
-let pool, mem = null, saving = 0, indexed = false; const turn = fn => navigator.locks.request("taskiap.store", fn);
+let pool, mem = null, saving = 0, turns = null, P = {};
 // the in-memory database's bytes in IndexedDB: saved only by a tab that wrote since (a tab that only read never overwrites them)
 const snap = (fn, mode = "readonly") => new Promise((ok, no) => { const o = indexedDB.open("taskiap.store", 1); o.onupgradeneeded = () => o.result.createObjectStore("snap"); o.onerror = () => no(o.error);
   o.onsuccess = () => { const t = o.result.transaction("snap", mode), q = fn(t.objectStore("snap")); t.oncomplete = () => { o.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { o.result.close(); no(t.error); }; }; });
@@ -29,13 +28,26 @@ export async function open(opfs) {
   S = await (await import("./vendor/sqlite/sqlite3.js")).default({ print: () => {}, printErr: () => {} });
   try { if (!opfs) throw new Error("this browser has no private file system (OPFS)"); if (!navigator.locks) throw new Error("this browser has no Web Locks");
     pool = await navigator.locks.request("taskiap.store", { signal: AbortSignal.timeout(10000) }, async () => { const p = await S.installOpfsSAHPoolVfs({ name: "taskiap", initialCapacity: 4, preserveOnInitFailure: true }); p.pauseVfs(); return p; });
-    return; } catch (e) { why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
+    turns = new BroadcastChannel("taskiap.store.turn"); turns.onmessage = () => { asked = true; letGo(); }; return; } catch (e) { why = `${e.name && e.name !== "Error" ? e.name + ": " : ""}${e.message || e}`; }
   mem = new S.oo1.DB(":memory:"); const b = await snap(s => s.get("core.db")).catch(() => null);
   if (b) try { mem.checkRc(S.capi.sqlite3_deserialize(mem.pointer, "main", S.wasm.allocFromTypedArray(b), b.length, b.length, S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | S.capi.SQLITE_DESERIALIZE_RESIZEABLE)); } catch (e) {}
-  mem.exec(SCHEMA); withGis(mem); mem.exec(INDEX("not exists (select 1 from search)"));
+  ready(mem);
 }
-const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : turn(async () => { await pool.unpauseVfs(); const db = new pool.OpfsSAHPoolDb("/core.db");
-  try { db.exec(SCHEMA); withGis(db); if (!indexed) { db.exec(INDEX("not exists (select 1 from search)")); indexed = true; } return fn(db); } finally { db.close(); pool.pauseVfs(); } });
+// once a database is open: its schema, functions and index, and the writes' statements prepared (finalized as it closes)
+const HOT = { put: "insert or replace into records values(?,?,?,?)", log: "insert into changes(at,kind,id,data) values(?,?,?,?)", del: "delete from records where kind=? and id=?",
+  unfind: `delete from search where search match ? and ${KEYS}`, unkey: `delete from search where ${KEYS}`, find: INDEX(KEYS) };
+const ready = db => { db.exec(SCHEMA); withGis(db); db.exec(INDEX("not exists (select 1 from search)")); for (const k in HOT) P[k] = db.prepare(HOT[k]); };
+const step = (k, ...a) => { try { P[k].bind(a).step(); } finally { P[k].reset(); } };
+// OPFS: the first operation takes the lock (asking the tab that has it, on a channel), wakes the file pool and opens the
+// database; it stays open for the next ones. This tab lets go (closes, puts the pool to sleep, frees the lock) a quarter
+// second after its last operation, or as soon as none is in hand (busy) once another tab has asked.
+let held = null, now = null, idle = 0, asked = false, busy = 0;
+const letGo = () => { const s = now; if (busy || !s) return; now = held = null; asked = false; clearTimeout(idle); s.db.close(); pool.pauseVfs(); s.done(); };
+const take = () => held || (turns.postMessage(0), held = new Promise((ok, no) => navigator.locks.request("taskiap.store", () => new Promise(async done => { let db = null;
+  try { await pool.unpauseVfs(); db = new pool.OpfsSAHPoolDb("/core.db"); ready(db); ok(now = { db, done }); }
+  catch (e) { held = null; try { if (db) db.close(); pool.pauseVfs(); } catch (x) {} done(); no(e); } }))));
+const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : (busy++, take()).then(({ db }) => fn(db))
+  .finally(() => { busy--; clearTimeout(idle); if (asked) letGo(); else idle = setTimeout(letGo, 250); });
 // an opened file: kept here, copied into SQLite's memory read-only for each query people run (freed when it closes)
 let F = null;
 const withFile = db => { if (!F) return; db.exec("attach ':memory:' as file");
@@ -47,12 +59,12 @@ const OPS = {
   all: db => db.selectArrays("select kind, data from records order by kind, pos"),
   // put: [[kind, id, json, pos]] (pos: its place in its list); del: [[kind, id]]; each written and logged in one transaction
   write: (db, { put = [], del = [] }) => db.transaction(() => { const at = Date.now();
-    for (const [k, id, d, pos] of put) { db.exec({ sql: "insert or replace into records values(?,?,?,?)", bind: [k, id, pos || 0, d] }); db.exec({ sql: "insert into changes(at,kind,id,data) values(?,?,?,?)", bind: [at, k, id, d] }); }
-    for (const [k, id] of del) { db.exec({ sql: "delete from records where kind=? and id=?", bind: [k, id] }); db.exec({ sql: "insert into changes(at,kind,id,data) values(?,?,?,null)", bind: [at, k, id] }); }
+    for (const [k, id, d, pos] of put) { step("put", k, id, pos || 0, d); step("log", at, k, id, d); }
+    for (const [k, id] of del) { step("del", k, id); step("log", at, k, id, null); }
     // the index in step: these records' rows found through the index by their ids' words (unless an id has none), then made again
     const ids = [...put, ...del].map(([, id]) => String(id)), keys = JSON.stringify([...put, ...del].map(([k, id]) => [k, id])), byWords = ids.every(id => /[\p{L}\p{N}]/u.test(id));
-    db.exec({ sql: `delete from search where ${byWords ? "search match ? and" : ""} ${KEYS}`, bind: byWords ? [`id: (${ids.map(id => `"${id.replace(/"/g, '""')}"`).join(" OR ")})`, keys] : [keys] });
-    db.exec({ sql: INDEX(KEYS), bind: [keys] });
+    if (byWords) step("unfind", `id: (${ids.map(id => `"${id.replace(/"/g, '""')}"`).join(" OR ")})`, keys); else step("unkey", keys);
+    step("find", keys);
     return put.length + del.length; }),
   clear: db => db.exec("delete from records; delete from changes; delete from search;"),
   // ranked hits (the id and title count ten times the rest), each with a snippet whose matched words sit between \u0002 and \u0003;
@@ -73,16 +85,17 @@ const OPS = {
     try { db.exec(sql); } finally { S.capi.sqlite3_set_authorizer(db.pointer, 0, 0); }
     return { ...read(db, `select rowid, * from temp.${dry}`), was }; }
     finally { db.exec("pragma query_only = 0; rollback to q; release q"); unfile(db); } },
+  // the database file as kept, to save
+  file: db => mem ? S.capi.sqlite3_js_db_export(mem) : pool.exportFile("/core.db"),
   // a file (its bytes) to attach read-only as file to people's SQL from now on, or none (null); its tables
   attach: (db, { bytes }) => { F = bytes || null; if (!F) return [];
     try { withFile(db); return db.selectArrays("select name from file.sqlite_schema where type in ('table', 'view') and name not like 'sqlite!_%' escape '!' order by name").map(([name]) =>
       ({ name, cols: db.selectObjects("select name, type from pragma_table_info(?, 'file')", [name]), rows: db.selectValue(`select count(*) from file."${name.replace(/"/g, '""')}"`) })); }
     catch (e) { F = null; throw e; } finally { unfile(db); } },
 };
-// the database file as kept, to save
-OPS.file = () => mem ? S.capi.sqlite3_js_db_export(mem) : turn(async () => { await pool.unpauseVfs(); try { return pool.exportFile("/core.db"); } finally { pool.pauseVfs(); } });
-// an operation; in memory, a write is saved a second later (save: now, as the page is hidden)
-export const run = async (op, arg) => { if (op === "save") return save(); const r = await (op === "file" ? OPS.file() : withDb(db => OPS[op](db, arg)));
+// an operation; in memory, a write is saved a second later (save: the page is hidden: saved now in memory, and on OPFS
+// the database let go as soon as no operation is in hand, so a tab frozen in the background never sits on the lock)
+export const run = async (op, arg) => { if (op === "save") { asked = true; letGo(); return save(); } const r = await withDb(db => OPS[op](db, arg));
   if (mem && (op === "write" || op === "clear")) { clearTimeout(saving); saving = setTimeout(save, 1000); } return r; };
 if (typeof WorkerGlobalScope === "function" && self instanceof WorkerGlobalScope)
   onmessage = async ({ data: { id, op, arg } }) => { try { postMessage({ id, r: op === "open" ? (await open(arg), [S.version.libVersion, why]) : await run(op, arg) }); } catch (e) { postMessage({ id, error: `${e && e.name && e.name !== "Error" ? e.name + ": " : ""}${(e && e.message) || e}` }); } };

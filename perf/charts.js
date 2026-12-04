@@ -1,7 +1,7 @@
 // The performance page's charts: small horizontal bars, one chart for each piece of work done more than one way,
 // drawn as SVG from the table's own rows (the table stays, and is what "Copy as text" copies). A bar is the time for
 // one item (or one batch, where the ways time different counts); shorter is faster. One colour: the bars are the ways,
-// named beside them. Rows named "work: way" chart themselves; the page's older rows are matched here.
+// named beside them. Rows named "work: way" chart themselves; the page's older rows and Sprout's pairs are matched here.
 const SAME = [
   ["Write 100,000 records, one transaction", [["JSON", /^JSON write, [\d,]+ in one transaction$/], ["Direct", /^Direct write, [\d,]+ in one transaction$/], ["JS API, JSON", /^JS API: JSON write/], ["Thin wrapper, JSON", /^Thin wrapper: JSON write/]]],
   ["Read 100,000 records", [["JSON", /^JSON read$/], ["Direct", /^Direct read$/], ["JS API, JSON", /^JS API: JSON read/], ["Thin wrapper, JSON", /^Thin wrapper: JSON read/]]],
@@ -24,7 +24,9 @@ export function chartsOf(rows) {
     const fwd = bars.find(b => /^Forward pass, ([\d,]+)/.test(b[2][0])), js = bars.find(b => b[0] === "JS");
     const ok = !fwd || !js || fwd[2][0].match(/^Forward pass, ([\d,]+)/)[1] === (js[2][0].match(/([\d,]+) constraints/) || [])[1];
     if (bars.length > 1 && ok) { out.push([title, ways.some(w => w[2] > 1) ? "a batch" : "each", bars]); bars.forEach(b => used.add(b[2])); } }
-  const by = new Map(); for (const r of t.filter(r => !used.has(r))) { const m = /^(.+): ([^:]+)$/.exec(r[0]); if (m && !/^(JS API|Thin wrapper)$/.test(m[1])) (by.get(m[1]) || by.set(m[1], []).get(m[1])).push([m[2], r[1] / r[2], r]); }
+  // Sprout's benchmarks (perf/sprout-bench.js): each "Sprout: work" row with the plain JS row under it
+  t.forEach((r, i) => { const m = /^Sprout: (.+)$/.exec(r[0]), j = t[i + 1]; if (m && j && /^\s*the same in plain JS/.test(j[0])) { out.push([m[1], "each", [["Sprout", r[1] / r[2], r], ["Plain JS", j[1] / j[2], j]]]); used.add(r).add(j); } });
+  const by = new Map(); for (const r of t.filter(r => !used.has(r))) { const m = /^(.+): ([^:]+)$/.exec(r[0]); if (m && !/^(JS API|Thin wrapper|Sprout)$/.test(m[1])) (by.get(m[1]) || by.set(m[1], []).get(m[1])).push([m[2], r[1] / r[2], r]); }
   for (const [title, bars] of by) if (bars.length > 1) out.push([title, "each", bars]);
   return out;
 }

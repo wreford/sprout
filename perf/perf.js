@@ -37,6 +37,9 @@ async function run() {
     await Promise.race([ask(s.port, { op: "ping" }), new Promise((_, no) => setTimeout(() => no(new Error("no answer in 3 s")), 3000))]);
     add(["SharedWorker", 0, 0, `yes: started and answered in ${num(performance.now() - t0, 0)} ms`, "cap", true]); s.port.close(); }
   catch (e) { add(["SharedWorker", 0, 0, "no: " + (e.message || e), "cap", false]); }
+  // Sprout's benchmarks, in the worker (?sprout=small: a tenth of the sizes, for the test suite)
+  if (live) try { $("#status").textContent = "Sprout's benchmarks: running, a few seconds…"; await stream({ op: "sprout", small: /[?&]sprout=small\b/.test(location.search) }); }
+  catch (e) { add(["Sprout", NaN, 0, "FAILED: " + (e.message || e), "check", false]); }
   // last, the Monte Carlo at scale (?mc=small: a tenth of it, for the test suite's software GPU)
   const small = /[?&]mc=small\b/.test(location.search);
   if (live) try { $("#status").textContent = `Monte Carlo on ${small ? "5,000" : "50,000"} constraints: running, up to about 30 s…`; await stream({ op: "mc", small }); }
