@@ -512,6 +512,44 @@ per-procedure permission to add records (the old automatic adds, kept as an exce
 click its every result adds clicks, not judgment. AI is a guess, so it proposes by default; a person who trusts it for
 a narrow job can say so, on the record, and take it back. Either way TRACE names the person behind each change.
 
+## 60. The store stays open while a tab is using it (04DEC2026)
+
+**Decided.** The store's worker keeps the database open between operations instead of opening it for each one. The
+first operation takes the Web Lock (saying so on a BroadcastChannel, `taskiap.store.turn`), wakes the file pool, opens
+the database, runs its schema, registers its SQL functions and prepares the writes' statements (the record, the change
+log row, the search index's upkeep). The tab lets go (closes, puts the pool to sleep, frees the lock) a quarter second
+after its last operation, or as soon as none is in hand once another tab has asked. The next operation opens it again.
+Rare paths (people's SQL, an attached file, the authorizer) still use SQLite's own JS calls. In memory (a private
+window) the database was already kept open; its writes use the same prepared statements.
+
+**Alternatives.** Open per operation (as before: safe, but each small write paid for the lock, the wake, the open, the
+schema and the functions). Hold the lock as long as the tab is open (another tab would wait for ever). Only an idle
+timeout, with no asking (another tab would wait while this one stays busy). A leader tab serving the others (a second
+protocol).
+
+**Why.** Measured on the owner's iPhone (03DEC2026, /perf/): a small write took 2.5 to 3.1 ms opened per operation and
+0.39 to 0.43 ms with the database kept open; statements prepared once and reused were about 1.5 times faster than
+SQLite's JS calls preparing them each time. The lock still keeps tabs safe; asking keeps a busy tab from starving
+another, and the short idle keeps a tab frozen in the background from holding the database for long.
+
+## 61. Sprout's compiler keeps a speed-up only if real code gains (04DEC2026)
+
+**Decided.** Three measured outliers are fixed in `sproutsql/sprout3.js`: a record of more than 8 fields finds a field
+through a Map; a cell's call to itself in tail position with one value per input runs as a loop (each step still a
+call of its own, so a cell made in a step keeps that step's inputs); and a cell given to a method that takes a value,
+or a cell of parts ending in one plain term, is written once, not twice. `fastPaths(false)` turns these shortcuts off,
+and `tests/optimize.js` runs 24 hand-written and 200 random programs both ways and requires the same answers, prints
+and log. A direct call for `f x`, constant folding, compile-time field reads and a shared subexpression were tried or
+measured and dropped.
+
+**Alternatives.** Keep every shortcut that wins a benchmark (more code, more ways to differ). Leave the outliers (a
+lookup 139 times slower than a Map, generated code growing 3× per level of nesting).
+
+**Why.** The owner's rule: correctness first, then size, simplicity and speed; keep a speed-up only if it is about 2×
+on real code (the models, the procedures, the library's walks) or makes the code shorter. The direct call was 6× on a
+million calls but no faster on the site offices model or procedure-07; the others were 1.5× at best in a tight loop.
+Numbers in `sproutsql/RESULTS.md`.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

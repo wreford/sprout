@@ -46,6 +46,9 @@ async function run() {
   } catch (e) { add(["Worker", NaN, 0, "FAILED: " + (e.message || e), "check", false]); }
   $("#status").textContent = "wa-sqlite: running in a worker…"; const b = new Worker("wa-bench.js?load=wa", { type: "module" });
   try { await stream({ op: "run" }, b); } catch (e) { add(["wa-sqlite", NaN, 0, "FAILED: " + (e.message || e), "check", false]); } finally { b.terminate(); }
+  // Sprout's benchmarks, in the worker (?sprout=small: a tenth of the sizes, for the test suite)
+  if (live) try { $("#status").textContent = "Sprout's benchmarks: running, a few seconds…"; await stream({ op: "sprout", small: /[?&]sprout=small\b/.test(location.search) }); }
+  catch (e) { add(["Sprout", NaN, 0, "FAILED: " + (e.message || e), "check", false]); }
   // last, the Monte Carlo at scale (?mc=small: a tenth of it, for the test suite's software GPU)
   const small = /[?&]mc=small\b/.test(location.search);
   if (live) try { $("#status").textContent = `Monte Carlo on ${small ? "5,000" : "50,000"} constraints: running, up to about 30 s…`; await stream({ op: "mc", small }); }
