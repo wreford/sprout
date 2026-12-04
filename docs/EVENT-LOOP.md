@@ -54,3 +54,11 @@ and CORE's engine it runs on SQLite. A detailed field note follows once it's bui
     their state in memory between ticks and save it every few seconds or when the page is hidden, not every tick.
     These numbers are defaults in Sprout's standard library, like every other limit in this list: a page can set its
     own in its requirements.
+17. **Derived, without waste (proposed 04DEC2026).** Everything that can be derived is, and each step recomputes as
+    little as it simply can. Only what is downstream of the change is marked (the wiring is known before anything
+    runs). A value worked out again that comes out the same stops there: nothing past it runs again. A derived value
+    nobody is showing and no procedure is waiting on is only marked stale, and worked out when it's read. Several
+    events in one step mark once and recompute once. The unit is a field, not a page or a model. Where working
+    something out whole is cheap (a critical path of 50,000 constraints takes milliseconds), it is worked out whole:
+    finer incremental code only where the whole would break the step's time budget (rule 16). The loop counts values
+    worked out again that came out the same, so waste shows where a finer graph would pay.
