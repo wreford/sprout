@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
-:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
+:root{color-scheme:light dark;--s1:#257de0;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--s1:#338ced;--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
+:root[data-theme=dark]{--s1:#338ced;--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
 *{box-sizing:border-box}
 html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
 body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
@@ -39,7 +39,13 @@ h1{font-size:40px;margin:4px 0 10px}main p{max-width:62ch;margin:0 0 12px}.dev{c
 .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.5px;color:var(--mut)}td small{display:block;color:var(--mut);font-size:12.5px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-tr.cap td:first-child{color:var(--mut)}h2{font-size:28px;margin:28px 0 8px}#xframe iframe{display:block;width:100%;height:min(70vh,560px);border:1px solid var(--line);border-radius:12px}tr.bad td,tr.bad small{color:var(--pk);font-weight:700}textarea{width:100%;height:220px;font:12px ui-monospace,monospace}
+tr.cap td:first-child{color:var(--mut)}tr.bad td,tr.bad small{color:var(--pk);font-weight:700}textarea{width:100%;height:220px;font:12px ui-monospace,monospace}
+.charts{position:relative;display:grid;gap:4px 24px;margin:8px 0 18px}@media (min-width:640px){.charts{grid-template-columns:1fr 1fr}}
+.charts figure{margin:0;min-width:0}.charts figcaption{font:700 17px "Barlow Condensed",sans-serif;margin:10px 0 4px}.charts figcaption small{display:block;font:13px Atkinson Hyperlegible,system-ui,sans-serif;color:var(--mut)}
+.charts svg{display:block;overflow:visible;font-size:13px}.charts .way{fill:var(--ink)}.charts .val{fill:var(--mut);font-variant-numeric:tabular-nums}.charts .bar{fill:var(--s1)}.charts .axis{stroke:var(--line)}
+.charts .mark{outline:none}.charts .mark:hover .bar,.charts .mark:focus-visible .bar{filter:brightness(1.18)}.charts .mark:focus-visible .way{text-decoration:underline}
+.tip{position:absolute;z-index:3;max-width:260px;padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);box-shadow:0 4px 16px rgba(0,0,0,.18);font-size:13px;pointer-events:none}.tip b{display:block;font-size:15px}.tip span,.tip small{display:block}.tip small{color:var(--mut)}
+h2{font-size:28px;margin:28px 0 8px}#xframe iframe{display:block;width:100%;height:min(70vh,560px);border:1px solid var(--line);border-radius:12px}
 </style>
 </head>
 <body>
@@ -50,11 +56,16 @@ tr.cap td:first-child{color:var(--mut)}h2{font-size:28px;margin:28px 0 8px}#xfra
 <p>SQLite runs in a worker on this device and stores 100,000 small records two ways: as JSON text, as the store does today, and directly, as fixed bytes written and read in place in SQLite's own WebAssembly memory. The direct path is an experiment, not how TaskIAP stores records today.</p>
 <p>The numbers are indicative: they depend on the device, the browser and what else it's doing. Each time is the median of three runs, or one span of at least 50 ms for the quick ones (Safari's clock steps in whole milliseconds); µs each comes from the total.</p>
 <p>The last rows fetch a small SQLite file from this site. One 4 KB range request is what each page would cost a reader that queries the file in place, fetching only the pages a query touches; that reader isn't built, so here the file is fetched whole and opened in memory.</p>
+<p>The first rows time how long a worker takes from being made to its first answer: an empty one, a SharedWorker, and one that answers only once SQLite is ready. Each dedicated worker starts five times, fresh each time: the first start is cold, and the time shown is the median of the other four. A SharedWorker lives as long as the page, so only its first, cold start is timed.</p>
+<p>The wa-sqlite rows run the same JSON rows on a second SQLite: wa-sqlite, an independent WebAssembly build by Roy Hashimoto (MIT licence), its synchronous build, on OPFS through its OPFSCoopSyncVFS. Each reads back what it wrote, so the answers can be checked against the records.</p>
 <p>The Sprout rows time small programs in Sprout, the language our models and procedures are written in, each against the same algorithm in plain JS on this device, and every answer is checked against JS’s; then loading (compiling) a generated program of about 1,000 lines. Sprout turns a program into JS, so the ratio is what the language costs over writing the JS by hand.</p>
 <p>The Monte Carlo rows come last: a schedule of 50,000 constraints and about 100,000 links, one forward pass per iteration, in plain JS and on the GPU. The network is synthetic, made up from a seed; this measures our engine's speed on this device, and there's no published P6 benchmark to compare it with.</p>
+<p>Then C and WebAssembly against JavaScript: the engine's small kernels (working days, the Monte Carlo's dice and its forward pass, the site's geometry, a field summed over records in the direct layout) written again in C and built to WebAssembly, plain and with SIMD, each timed against the JS it mirrors on the same inputs, and its answers checked to the bit. The last of them run over SQLite's own memory, reading records where SQLite put them.</p>
+<p>The charts are drawn from the table's rows: for each piece of work done more than one way, the time for one item; shorter is faster. Hover or tab to a bar for its numbers.</p>
 <p class="dev" id="dev"></p>
 <div class="acts"><button class="btn" id="again" disabled>Run again</button><button class="btn alt" id="copy" disabled>Copy as text</button></div>
 <p id="status" role="status">Starting…</p>
+<div class="charts" id="charts"></div>
 <div class="wrap"><table id="t"><thead><tr><th>Test</th><th>ms</th><th>µs each</th><th>Per second</th></tr></thead><tbody></tbody></table></div>
 <textarea id="text" hidden readonly></textarea>
 <h2>Xtrůd's big model</h2>
@@ -63,7 +74,7 @@ tr.cap td:first-child{color:var(--mut)}h2{font-size:28px;margin:28px 0 8px}#xfra
 <p id="xstatus" role="status"></p>
 <div id="xframe"></div>
 </main>
-<footer>© 2026 TaskIAP. All rights reserved. Everything here is an experiment. <a href="/">Home</a> · <a href="/source/#perf/perf-worker.js">Source code</a></footer>
+<footer>© 2026 TaskIAP. All rights reserved. Everything here is an experiment. <a href="/">Home</a> · <a href="/source/#perf/perf-worker.js">Source code</a> · <a href="/source/#perf/wa-bench.js">wa-sqlite rows</a></footer>
 <script src="perf.js"></script>
 <script src="xtrud.js"></script>
 </body>
