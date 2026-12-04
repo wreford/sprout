@@ -1,15 +1,19 @@
 // Sprout's rules, one small program each, with what it should print. Run: node 2/sprout/tests.js
 // Every test registered below runs; the runner counts them and fails if any didn't.
-import * as S from './core.js';
+import * as S from './core.js';   // the referee: the evaluator every compiled result is checked against
+import * as C from './compile.js';
 import { readFileSync } from 'node:fs';
 import { format } from './format.js';
 
 let out = []; S.hooks.log = s => out.push(s);
 const libText = readFileSync(new URL('./lib.sp', import.meta.url), 'utf8');
 const lib = S.exec(S.load(libText, 'lib')).cell, up = S.scope(lib);
-const go = (src, bare) => { out = [];
-  try { const r = S.exec(S.load(src), bare ? undefined : up); return [...out, S.show(r.last)].join(' | ') }
+C.hooks.log = s => out.push(s);
+const clib = C.exec(C.load(libText, 'lib')).cell, cup = C.scope(clib);
+const run = (E, scope) => (src, bare) => { out = [];
+  try { const r = E.exec(E.load(src), bare ? undefined : scope); return [...out, E.show(r.last)].join(' | ') }
   catch (e) { if (!(e instanceof S.Fail)) throw e; return [...out, 'stopped: ' + e.message].join(' | ') } };
+const go = run(S, up), goC = run(C, cup);   // every program: the referee, then the compiled code
 const libLine = w => libText.split('\n').findIndex(l => l.includes(w)) + 1;
 
 const tests = [
@@ -80,7 +84,7 @@ const tests = [
   ['.. adds the right\'s numbered run after the left\'s; named fields merge, the right wins', '[[1, 2] .. [3], [a : 1, 1] .. [a : 2, 9], "a" .. 5]', '[[1, 2, 3], [1, 9, a : 2], "a5"]'],
   // ---- defined by the language
   ['functions are equal by content', '[[x | x] = [x | x], [x | x] = [y | y]]', '[true, false]'],
-  ['the recursion depth limit', 'f : [n | f n]\nf 1', 'stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)'],
+  ['the recursion depth limit', 'f : [n | 1 + (f n)]\nf 1', 'stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)'],
   // ---- the library
   ['lists of things in cells: each, keep, fold, take, drop, times', 'xs : [1, 2, 3, 4]\n[xs each [x | x * 2], xs keep [x | x > 2], xs fold [0, [a b | a + b]], xs take 2, xs drop 3, 3 times [i | i * i]]', '[[2, 4, 6, 8], [3, 4], 10, [1, 2], [4], [1, 4, 9]]'],
   ['each works out its fields, so its effects happen (review, section 4, 3)', '[1, 2] each [x | print x]\n"done"', '1 | 2 | done'],
@@ -197,11 +201,39 @@ extra.push(['the pause fuzzer: 60 random programs, paused before every step and 
   let rand = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(7), same = 0;
   for (let t = 0; t < 30; t++) { const a = program(rand, 25), b = program(rand, 25), [x, y] = together(a, b); same += (x === alone(a)) + (y === alone(b)) }
   return same }, 60]);
+function togetherC(a, b) {   // compiled: two runs, a step of one then a step of the other (pausing only between the steps of the cell begun)
+  const ra = C.openFile(C.load(a), cup), rb = C.openFile(C.load(b), cup); let da = false, db = false;
+  while (!da || !db) { if (!da) da = C.advance(ra, () => false); if (!db) db = C.advance(rb, () => false) }
+  return [C.show(ra.s.last, 1), C.show(rb.s.last, 1)];
+}
+extra.push(['the compiled pause fuzzer: 60 random programs, paused between every step and interleaved two by two, give the referee\'s results', () => {
+  let rand = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(11), same = 0;
+  for (let t = 0; t < 30; t++) { const a = program(rand, 25), b = program(rand, 25), [x, y] = togetherC(a, b); same += (x === alone(a)) + (y === alone(b)) }
+  return same }, 60]);
+extra.push(['the compiled pause fuzzer on the example pages: paused between every step, the same cell as the referee\'s', () => {
+  const vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), fx = { now: true };
+  const sv = S.scope(S.exec(S.load(vt, 'view'), up).cell, up), cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);
+  const withSave = (E, sc, w) => { const c = E.fields({ 'literal-cell': E.join.host(E.get(clibOf(E), 'literal-cell') ?? 0, E.fields({ save: w })) }); return E.scope(c, sc) };
+  const ss = withSave(S, sv, S.word('save', function* (c) { return yield { effect: 'save', cell: c } }, fx)), cs = withSave(C, cv, C.word('save', c => C.effect({ effect: 'save', cell: c }), fx));
+  return ['../editor/pages/counter.sp', '../editor/pages/punch-list.sp'].map(f => { const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+    const ref = S.show(S.exec(S.load(src), ss, { effect: () => true }).cell, 1, 1), was = C.hooks.effect; C.hooks.effect = () => true;
+    try { const r = C.openFile(C.load(src), cs); while (!C.advance(r, () => false)); return C.show({ f: r.s.names }, 1, 1) === ref } finally { C.hooks.effect = was } }).join() }, 'true,true']);
+const clibOf = E => E === S ? lib : clib;
+extra.push(['the compiled pause fuzzer on the editor page: paused between every step, the same cell as the referee\'s', () => {
+  const src = readFileSync(new URL('../editor/editor.sp', import.meta.url), 'utf8'), vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8');
+  const ref = S.show(S.exec(S.load(src), W.scopeUp(), { effect: () => true }).cell, 1, 1);
+  const cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);   // the host's words, here: check gives the referee's check, as values
+  const words = C.fields({ check: C.word('check', (l, m) => { const r = C.fromJS(S.toJS(W.check(m))); C.define(r, 'page', C.fields({})); return r }),
+    guard: C.word('guard', (l, m) => { try { const r = C.fields({ ok: true, errors: C.list([]) }); C.define(r, 'value', C.call(m.f.get(1).v, m.f.get(2).v, cv)); return r } catch (e) { return C.fromJS({ ok: false, errors: [e.message] }) } }) });
+  const was = C.hooks.effect; C.hooks.effect = () => true;
+  try { const r = C.openFile(C.load(src), C.scope(words, cv)); let steps = 0; while (!C.advance(r, () => false)) steps++; return [C.show({ f: r.s.names }, 1, 1) === ref, steps > 20].join() } finally { C.hooks.effect = was } }, 'true,true']);
 extra.push(['the pause fuzzer on the pages: each page file paused before every step gives the same cell', () => {
   return ['../editor/pages/counter.sp', '../editor/pages/punch-list.sp', '../editor/editor.sp'].map(f => { const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     const run = pause => { S.hooks.pause = pause; try { return S.show(S.exec(S.load(src), W.scopeUp(), { effect: () => true }).cell, 1, 1) } finally { S.hooks.pause = null } };
     return run(null) === run(() => true) }).join() }, 'true,true,true']);
-for (const [name, src, want, bare] of tests) { const got = go(src, bare); ran++; if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
+for (const [name, src, want, bare] of tests) { const got = go(src, bare), gotC = goC(src, bare); ran++;
+  if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) }
+  else if (gotC !== want) { failed++; console.log(`FAIL (compiled) ${name}\n  want: ${want}\n  got:  ${gotC}`) } }
 for (const [name, f, want] of extra) { let got; try { got = f() } catch (e) { got = 'threw: ' + e.message } ran++; if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
 const n = tests.length + extra.length;
 if (ran !== n) { failed++; console.log(`FAIL only ${ran} of ${n} tests ran`) }

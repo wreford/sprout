@@ -1,0 +1,102 @@
+// Sprout's reader: text to cells (numbers, words, texts, punctuation; lines and indents; the steps of each cell). Shared
+// by the compiler (compile.js) and the referee the tests check it against.
+export class Fail extends Error {}   // an error stops the run; the host turns it into an event
+const where = t => `${t?.u?.name ? t.u.name + ' ' : ''}line ${t?.line ?? '?'}`;
+export const fail = (msg, t) => { throw Object.assign(new Fail(t ? `${where(t)}: ${msg}` : msg), { line: t?.line, unit: t?.u }) };
+
+// ---- Text to tokens: numbers, words, texts, punctuation. Lines and indents are settled here. ----
+const RX = [['n', /-?\d+(\.\d+)?/y], ['w', /[^\s[\]():,|"~{}]+/y], ['p', /:=|[[\]():,|~]/y]];
+const blank = /[ \t\r]*\n/y, space = /[ \t\r]+/y, indent = /[ \t]*/y, ESC = { '{': '{', '}': '}', '"': '"', '\\': '\\', n: '\n' };
+const at = (rx, s, i) => { rx.lastIndex = i; return rx.exec(s)?.[0] ?? null };
+function text(src, i, t) {   // "…{step}…" from the quote at i: [end, pieces]; the odd pieces are Sprout
+  const segs = ['']; let j = i + 1;
+  for (; src[j] !== '"'; j++) {
+    if (j >= src.length) fail('a " is never closed', t);
+    if (src[j] === '\\' && ESC[src[j + 1]]) segs[segs.length - 1] += ESC[src[++j]];
+    else if (src[j] === '{') { let d = 1, e = j + 1;   // count braces to the matching one, skipping texts inside
+      for (; d; e++) { if (e >= src.length) fail('a { is never closed', t); if (src[e] === '"') e = text(src, e, t)[0]; else d += src[e] === '{' ? 1 : src[e] === '}' ? -1 : 0 }
+      segs.push(src.slice(j + 1, e - 1), ''); j = e - 1 }
+    else segs[segs.length - 1] += src[j];
+  }
+  return [j, segs];
+}
+// Lines, inside brackets or not: a line indented further than the line above opens a cell, the line's last term, unless
+// the line above ends with a comma, an open bracket or | (then it carries on). The same indent starts a new step; a smaller
+// one closes cells back to the line it lines up with. Each bracket keeps its own indents.
+function tokens(src, u, line = 1) {
+  const out = [], open = [], push = (k, v, at = i, end = i) => out.push({ k, v, line, u, at, end, col: at - src.lastIndexOf('\n', at - 1) - 1 }); let i = 0, m;
+  const skipBlank = () => { while ((m = at(blank, src, i)) !== null) { i += m.length; line++ } };
+  skipBlank(); let here = at(indent, src, i).length; const frames = [[{ n: here }]];
+  const close = () => { for (const e of frames.pop().reverse()) if (e.block) { push(']'); out.at(-1).ind = true } };
+  while (i < src.length) {
+    if (src[i] === '\n') {
+      i++; line++; skipBlank();
+      const n = here = at(indent, src, i).length, last = out.at(-1)?.k, st = frames.at(-1);
+      if (i + n >= src.length || '])'.includes(src[i + n])) continue;   // the end, or a closing bracket ends its own lines
+      if (',[(|'.includes(last ?? '-')) { if (n > st.at(-1).n) st.push({ n }); continue }   // the step carries on
+      if (n > st.at(-1).n) { st.push({ n, block: true }); push('['); Object.assign(out.at(-1), { col: 1e9, ind: true }); continue }
+      while (n < st.at(-1).n && st.length > 1) if (st.pop().block) push(']');
+      if (n !== st.at(-1).n) fail('this indent lines up with no line above', { line, u });
+      push(','); continue;
+    }
+    if ((m = at(space, src, i))) { i += m.length; continue }
+    if (src[i] === '"') { const [e, segs] = text(src, i, { line, u }); push(segs.length > 1 ? 'i' : 's', segs.length > 1 ? segs : segs[0], i, e + 1);
+      line += src.slice(i, e).split('\n').length - 1; i = e + 1; continue }
+    const r = RX.find(([, rx]) => at(rx, src, i)); if (!r) fail(`can't read ${src[i]}`, { line, u });
+    m = at(r[1], src, i); const s = i; i += m.length;
+    if (r[0] === 'n') push('n', +m, s);
+    else if (r[0] === 'w') { if (m === '!') push('!', m, s); else if (m.endsWith('!') && m !== '!=') { push('w', m.slice(0, -1), s, i - 1); push('!', '!', i - 1) } else push('w', m, s) }
+    else { if ('[('.includes(m)) { open.push({ c: m, line }); frames.push([{ n: here }]) }
+      if ('])'.includes(m)) { if (open.pop()?.c !== (m === ']' ? '[' : '(')) fail(`this ${m} matches nothing`, { line, u }); close() } push(m, m, s) }
+  }
+  if (open.length) fail(`a ${open.at(-1).c} is never closed`, { line: open.at(-1).line, u });
+  close(); return out;
+}
+
+// ---- Tokens to cells. One pass, left to right; only ':', ':=' and '|' look back at the words before them. ----
+export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0, src }, d = cell(p, null); if (p.i <= p.t.length) fail('this ] matches nothing', p.t[p.i - 1]); return d }
+function cell(p, open) {   // the steps up to the matching ] or )
+  const d = { inputs: [], items: [] }; let raw = [], cur = [], lhs = null, op = null, bar = false, t;
+  const end = () => { const f = (lhs || cur)[0]; if (f) { if (lhs && !cur.length) fail(`nothing after ${op}`, f); raw.push({ lhs, op, chain: cur, line: f.line, u: f.u, col: f.col, at: f.at }) } cur = []; lhs = op = null };
+  for (; (t = p.t[p.i++]) && t.k !== ']' && t.k !== ')';) {
+    if (t.k === ',') end();
+    else if (t.k === ':' || t.k === ':=') { if (lhs || !cur.length) fail(`only names may stand before ${t.k}`, t); lhs = cur; op = t.k; cur = [] }
+    else if (t.k === '|') { end(); if (bar) fail('a cell has one |', t); bar = true; raw.forEach(it => inputs(d, it)); raw = [] }
+    else if (t.k === '!') { if (!cur.length) fail('! goes after a value', t); const b = cur.pop(); cur.push({ bang: b, line: b.line, u: t.u, col: b.col, at: b.at, end: t.end }) }
+    else cur.push(parse(p, t));
+  }
+  end(); const last = p.t[p.i - 2];
+  for (const it of raw) d.items.push(step(it, p, last));
+  d.text = '[' + p.src.slice(open && !open.ind ? open.end : open ? open.at : 0, t ? t.at : p.src.length).trim().replace(/\s+/g, ' ') + ']';
+  const own = new Set();   // a cell without | that changes a name it doesn't own is a method: it runs when sent, inside the cell that got it
+  d.method = !d.inputs.length && d.items.some(it => { if (it.name !== undefined) own.add(it.name); return it.change && !own.has(it.change[0]) });
+  return d;
+}
+function step(it, p, last) {
+  const s = { chain: it.chain, line: it.line, u: it.u, col: it.col, text: it.chain.length ? p.src.slice(it.chain[0].at ?? it.at, it.chain.at(-1).end ?? last?.end).trim() : '' };
+  if (!it.lhs) return s;
+  const x = it.lhs[0], name = x.w ?? x.n;
+  if (it.op === ':') { if (it.lhs.length > 1 || name === undefined) fail(': makes one name: to change a field, write cell field := …', it);
+    if (name === '#count') fail('#count is worked out by the core', it); return { ...s, name, lazy: !!x.held } }
+  if (x.w === undefined || it.lhs.some(y => y.held || (y.w ?? y.n) === undefined)) fail('only a name, and the fields to one, may stand before :=', it);
+  return { ...s, change: it.lhs.map(y => y.w ?? y.n) };
+}
+const inputs = (d, it) => (it.lhs || it.chain).forEach((x, k, ws) => {
+  if (x.w === undefined || it.op === ':=') fail('only names may stand before |', x);
+  d.inputs.push({ name: x.w, held: !!x.held, dflt: it.lhs && k === ws.length - 1 ? it.chain : null });
+});
+function parse(p, t) {
+  const { line, u, col, at, end } = t, here = { line, u, col, at, end };
+  if (t.k === 'w') return { w: t.v, ...here };
+  if (t.k === 'n') return { n: t.v, ...here };
+  if (t.k === 's') return { s: t.v, ...here };
+  if (t.k === '~') { const n = p.t[p.i++]; if (n?.k !== 'w') fail('~ goes before a name', t); return { w: n.v, held: true, ...here, end: n.end } }
+  if (t.k === '[' || t.k === '(') { const c = cell(p, t); return { c, run: t.k === '(', ...here, end: p.t[p.i - 1]?.end } }
+  if (t.k === 'i') return { parts: t.v.map((s, k) => k % 2 ? inner(s, t) : s), ...here };
+  fail(`${t.k} can't start a step`, t);
+}
+function inner(src, t) {   // the one step inside { } in a text
+  const d = cell({ t: tokens(src, t.u, t.line), i: 0, src }, null);
+  if (d.items.length !== 1 || d.items[0].name !== undefined || d.items[0].change || d.inputs.length) fail('put one step inside { } in a text', t);
+  return d.items[0].chain;
+}
