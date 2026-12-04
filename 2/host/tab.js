@@ -37,7 +37,7 @@ function patch(el, n) {
   if (tag === 'pane') el.dataset.name = n.name;
   if (['heading', 'label', 'chip', 'button'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
   if (tag === 'para') { const h = String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join(''); if (el.innerHTML !== h) el.innerHTML = h }
-  if (tag === 'code-view') { const h = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors); if (el._h !== h) el.innerHTML = el._h = h }
+  if (tag === 'code-view') { const h = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1); if (el._h !== h) el.innerHTML = el._h = h }
   if (tag === 'code-edit') edit(el, n);
   if (['column', 'row', 'split', 'pane', 'frame'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
     kids.forEach((k, i) => { const c = have[i]; const m = patch(c, k); if (!c) el.appendChild(m) });

@@ -2749,6 +2749,46 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const xt = await pp.evaluate(() => [...document.querySelectorAll("#t tbody tr")].filter(r => /^Xtrůd big model/.test(r.cells[0].textContent)).map(r => [r.dataset.kind, r.cells[1].textContent, r.cells[0].textContent]));
     const xtimes = xt.filter(r => r[0] === "time");
     ok(xtimes.length === 8 && xtimes.every(r => /^[\d,.]+$/.test(r[1])) && xt.some(r => /58 parts/.test(r[2])), `performance tests: Xtrůd's big model test (small) gives ${xtimes.length} timing rows of 8, each with a number, and the tower's size${xt.some(r => r[0] === "check") ? "; " + xt.map(r => r[2]).join(" | ") : ""}`); await pp.close(); }
+  // ------------------------------------------------------------------ TaskIAP 2.0: the Sprout editor edits a page, and itself
+  console.log("sprout 2.0 editor");
+  { const ep = await browser.newPage({ viewport: { width: 1280, height: 900 } }); ep.on("pageerror", e => pageErrors.push("2.0 editor: " + e.message));
+    ep.on("console", m => { if (m.type() === "error") pageErrors.push("2.0 editor: " + m.text()); });
+    const ta = ".v-code-edit textarea", text = () => ep.evaluate(() => document.querySelector(".v-code-edit textarea").value), heading = () => ep.evaluate(() => document.querySelector(".v-heading").textContent);
+    const views = () => ep.evaluate(() => +document.body.dataset.views || 0), after = n => ep.waitForFunction(n => +document.body.dataset.views > n, n, { timeout: 15000 });
+    const value = l => ep.evaluate(l => (document.querySelector(`.code-hl .ln[data-n="${l}"] .val`) || { textContent: "" }).textContent.trim(), l);
+    const setText = (from, to) => ep.evaluate(([from, to]) => { const t = document.querySelector(".v-code-edit textarea"); t.value = t.value.replace(from, to); t.dispatchEvent(new Event("input")); }, [from, to]);
+    await ep.goto(BASE + "../2/editor/"); await ep.waitForFunction(() => (document.querySelector(".v-code-edit textarea") || {}).value?.includes('title : "Counter"'), null, { timeout: 30000 });
+    // typing into a page changes its live value, and the preview running beside it
+    const line = (await text()).split("\n").findIndex(l => l.startsWith("start :")) + 1, before = await value(line), at = (await text()).indexOf("[count : 0]") + 9;
+    await ep.focus(ta); await ep.evaluate(at => document.querySelector(".v-code-edit textarea").setSelectionRange(at, at + 1), at);
+    let n = await views(); await ep.keyboard.type("7"); await after(n);
+    const typed = { value: await value(line), preview: await ep.evaluate(() => (document.querySelector(".v-frame h2") || {}).textContent) };
+    ok(before === "[count : 0]" && typed.value === "[count : 7]" && typed.preview === "Count: 7", `2.0 editor: typing 7 into the counter's start changes its live value (${before} to ${typed.value}) and its preview (${typed.preview})`);
+    // the editor's own page: a new title takes effect without a reload
+    n = await views(); await ep.click("button:text-is('editor')"); await after(n);
+    await ep.waitForFunction(() => document.querySelector(".v-code-edit textarea").value.startsWith('title : "Sprout editor"'));
+    const was = await heading();
+    await ep.evaluate(() => { const t = document.querySelector(".v-code-edit textarea"), i = t.value.indexOf('editor"'); t.focus(); t.setSelectionRange(i, i + 6); });
+    await ep.keyboard.type("workbench"); await ep.waitForFunction(() => document.querySelector(".v-heading").textContent === "Sprout workbench", null, { timeout: 15000 }).catch(() => {});
+    const swapped = await heading();
+    ok(was === "Sprout editor" && swapped === "Sprout workbench", `2.0 editor: changing the editor's own title swaps it in live (${was} to ${swapped})`);
+    // a broken edit doesn't stop it: half typed, its mistake shows on its line and the last good version runs; one that
+    // only fails once it runs (here with a saved version) is swapped out again, and said so
+    n = await views(); await setText("save, swap]", "save, swap"); await after(n);
+    const half = { heading: await heading(), bad: await ep.evaluate(() => (document.querySelector(".code-hl .bad") || {}).textContent || "") };
+    n = await views(); await setText("save, swap\n", "save, swap]\n"); await after(n);
+    n = await views(); await setText("  column\n    row [heading title", "  column\n    if (s opens > 1) [s nope, nothing]\n    row [heading title"); await after(n);
+    const fell = { heading: await heading(), note: await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" ")) };
+    n = await views(); await setText("    if (s opens > 1) [s nope, nothing]\n", ""); await after(n);
+    ok(half.heading === "Sprout workbench" && /^requires : \[check.*a \[ is never closed/.test(half.bad) && fell.heading === "Sprout workbench" && /kept running its last good version/.test(fell.note),
+      `2.0 editor: a half-typed line shows its mistake (${half.bad.slice(0, 60)}) while the editor runs on, and an edit that fails as it runs is swapped out again`);
+    // Save keeps it as a version in SQLite; a reload runs the saved version
+    n = await views(); await ep.click("button:text-is('Save')"); await after(n);
+    const saved = await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" "));
+    await ep.reload(); await ep.waitForFunction(() => +document.body.dataset.views >= 1, null, { timeout: 30000 });
+    const back = { heading: await heading(), running: await ep.evaluate(() => document.body.dataset.running) };
+    ok(/saved editor as version 2/.test(saved) && back.heading === "Sprout workbench" && back.running === "editor 2", `2.0 editor: Save keeps version 2, and after a reload the saved editor runs (${back.heading}, ${back.running})`);
+    await ep.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");
