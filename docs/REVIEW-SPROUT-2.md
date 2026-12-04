@@ -7,7 +7,7 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 ## 0. Before anything else
 
 - **The decisions log overstates.** The owner did not recognise "a line after an operator carries on" as his, though the log marks it D. Treat every D in the log as unverified until he confirms it. Where this note and the log disagree, this note is newer.
-- **Words.** The owner's words are *cell*, *field*, *method*, *message*. A *step* is one line being run in order, nothing else. Do not use "part", "list", "operator" or "work order". There is no list kind: a cell with numbered fields is a cell.
+- **Words.** The owner's words are *cell*, *field*, *method*, *message*. A *step* is one compound expression: anything between commas or new lines (owner, 04DEC2026: "each cell is a list of steps"), run in order; nothing else. Do not use "part", "list", "operator" or "work order". There is no list kind: a cell with numbered fields is a cell.
 - **Nothing here is built.** No file in the repo was changed. The owner wants design talked through before code is rewritten.
 
 ## 1. Language decisions (Owner)
