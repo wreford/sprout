@@ -36,7 +36,7 @@ footer{color:var(--mut);font-size:13.5px;padding:20px 32px;border-top:1px solid 
 <div class="lead"><h1>User manual</h1><p>How to use TaskIAP, tool by tool. Each section is its own help file, collected here; a section that doesn't have one yet says what the app is for and that more is coming.</p><p class="note">A demonstration on fictional projects, not production software.</p></div>
 <div id="manual"><p>Loading the manual…</p></div>
 </main></div>
-<footer>© 2026 TaskIAP. All rights reserved. Practice and opinion, not professional, legal or safety advice. <a href="/source/">Source code</a> · <a href="/about.html">About</a></footer>
+<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/source/">Source code</a> · <a href="/about.html">About</a></footer>
 <script type="module">
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const conf = await (await fetch("sections.json")).json(), written = new Set(conf.written);

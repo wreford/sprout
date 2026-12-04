@@ -320,7 +320,7 @@ Three separate ways back exist:
 
 - Every app page carries `Demonstration only.` with a long form (Not production software: built to show how project
   information connects. All data is fictional.) and a short one on narrow screens. The drawer, New modal, help, reports
-  and the footer carry it too. The footer adds `© 2026 TaskIAP. All rights reserved.`, Source code and Manual links.
+  and the footer carry it too. The footer adds `© 2026 TaskIAP. Released under the MIT licence.`, Source code and Manual links.
 - Tests: T-walk (every app), T-kcr (reports).
 
 ### 2.16 Settings (Customize and the top bar)
