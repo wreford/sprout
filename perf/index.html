@@ -39,7 +39,7 @@ h1{font-size:40px;margin:4px 0 10px}main p{max-width:62ch;margin:0 0 12px}.dev{c
 .wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.5px;color:var(--mut)}td small{display:block;color:var(--mut);font-size:12.5px}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-tr.cap td:first-child{color:var(--mut)}tr.bad td,tr.bad small{color:var(--pk);font-weight:700}textarea{width:100%;height:220px;font:12px ui-monospace,monospace}
+tr.cap td:first-child{color:var(--mut)}h2{font-size:28px;margin:28px 0 8px}#xframe iframe{display:block;width:100%;height:min(70vh,560px);border:1px solid var(--line);border-radius:12px}tr.bad td,tr.bad small{color:var(--pk);font-weight:700}textarea{width:100%;height:220px;font:12px ui-monospace,monospace}
 </style>
 </head>
 <body>
@@ -57,8 +57,14 @@ tr.cap td:first-child{color:var(--mut)}tr.bad td,tr.bad small{color:var(--pk);fo
 <p id="status" role="status">Starting…</p>
 <div class="wrap"><table id="t"><thead><tr><th>Test</th><th>ms</th><th>µs each</th><th>Per second</th></tr></thead><tbody></tbody></table></div>
 <textarea id="text" hidden readonly></textarea>
+<h2>Xtrůd's big model</h2>
+<p>A tower of about 11,000 steel parts, written in Sprout like Xtrůd's other models and made up by repetition, not a real building. It opens Xtrůd below and times compiling it, building it, the first frame, three seconds of orbiting, a click on a part, one number edited, and the model's element rows written to the store and taken out again. It is heavy, so it runs only when you ask; its rows join the table.</p>
+<div class="acts"><button class="btn" id="xtrud">Run Xtrůd's big model test</button></div>
+<p id="xstatus" role="status"></p>
+<div id="xframe"></div>
 </main>
 <footer>© 2026 TaskIAP. All rights reserved. Everything here is an experiment. <a href="/">Home</a> · <a href="/source/#perf/perf-worker.js">Source code</a></footer>
 <script src="perf.js"></script>
+<script src="xtrud.js"></script>
 </body>
 </html>

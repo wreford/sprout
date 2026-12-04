@@ -4274,7 +4274,7 @@ let toastT = 0;
 const NEW = "2026-11-30f";
 function whatsNew(force = false) {
   // a hidden frame taking a picture (CORE's charts) shows no card, and leaves the visit unrecorded
-  if (!force && /[?&]render\b/.test(location.search)) return;
+  if (!force && /[?&](render\b|perf=)/.test(location.search)) return;
   const seen = store.get("pide.seen.new", "");
   if (!force && seen === NEW) return; store.set("pide.seen.new", NEW);
   const card = $("#whatsNew"), go = (id, then) => () => { card.hidden = true; if (doc.id !== id) openDoc(id); setTimeout(then, 900); };
@@ -4360,14 +4360,14 @@ if (hungLastTime) setTimeout(() => toast(`The last version of ${hungLastTime} ne
 loadKernel().then(() => {
   performance.mark("pide:kernel");
   document.body.classList.add("ready");
-  const id = location.hash.slice(1);
-  if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "compound")); setTimeout(() => openQuickStart(), 300); } else if (id === "chart") openChart(); else if (id === "plan-compound") planCompound(); else openDoc(id || store.get("pide.lastDoc", "compound"));
+  const id = location.hash.slice(1), perf = /[?&]perf=(big|small)\b/.exec(location.search);   // the performance page's big model test (perf-big.js)
+  if (perf) import("./perf-big.js").then(m => m.run(perf[1])); else if (id.includes("/c=")) openShared(id); else if (id === "walkthrough") openTour(); else if (id === "quickstart") { openDoc(store.get("pide.lastDoc", "compound")); setTimeout(() => openQuickStart(), 300); } else if (id === "chart") openChart(); else if (id === "plan-compound") planCompound(); else openDoc(id || store.get("pide.lastDoc", "compound"));
   // the schedule is the plan: the site offices open with their Gantt under the model, on a screen with room for both
   // (not on a first visit, when the welcome card has the room)
   if (doc && doc.id === "compound" && !phone() && !/[?&]render\b/.test(location.search) && store.get("pide.seen.new", "")) setTimeout(() => { if (sched && $("#tour").hidden && screen === "work" && $("#gantt").hidden) { toggleGantt(true); requestAnimationFrame(() => view.fit(false)); } }, 500);
   setTimeout(planBackOffer, 800);
   window.PIDE.ready = true; performance.mark("pide:ready"); setTimeout(whatsNew, 900);
-  CU.apply(ui); screensNav(); { const sc = store.get("pide.screen", "work"); if (sc !== "work") setTimeout(() => setScreen(sc), 300); }
+  CU.apply(ui); screensNav(); { const sc = store.get("pide.screen", "work"); if (sc !== "work" && !perf) setTimeout(() => setScreen(sc), 300); }
 }).catch(e => { fail(e); errors.push(String(e)); });
 addEventListener("hashchange", () => { const id = location.hash.slice(1); if (id.includes("/c=")) openShared(id); else if (id === "chart") openChart(); else if (id === "plan-compound") planCompound(); else if (id && id !== doc.id) id === "walkthrough" ? openTour() : openDoc(id); });
 // a chart handed over while Xtrůd is already open on it (CORE's "Open the chart's model in Xtrůd")
