@@ -178,6 +178,18 @@ that describes the action, like a work order written up but not yet done.
 `wait` kept as written, `do` only where needed, scripts and the command line carry out work orders line by line, and
 every work order carries its line. Not decided until the owner says so.
 
+## What we optimize, and how we weigh it (the owner, 04DEC2026)
+
+- **Only what the apps and the language actually use.** A slow case nobody's code reaches is not a problem, however bad
+  its benchmark looks. Use is measured, not guessed: the loop's counts, the real models and procedures, the library's
+  own words. A messy fix for an unused case is never made.
+- **Then, in order:** correctness first; then code size, download size, simplicity and performance, weighed together.
+  A piece of C, WebAssembly or a compiler trick stays only if it's about 2× faster on something people feel (an
+  interaction, a step, a rebuild, the 50,000-constraint scale) or it removes code; a gain under about 1.5× loses to
+  simplicity. On a phone, download size counts: our own SQLite build must not be meaningfully bigger than the official
+  one.
+- **Everything compiled stays readable** in the source viewer, our C and SQLite's own source alike.
+
 ## Underneath (the optimizer; invisible to programs)
 
 - **Two tiers.** Tier 0 compiles the edited unit only, on every keystroke. Tier 1 compiles hot code in a worker when
