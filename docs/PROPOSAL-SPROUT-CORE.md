@@ -35,13 +35,17 @@ wins). If something won't fit on the page, it isn't core.
 | `:` | binds: a name (or, if agreed, a path of names) on the left, the rest of the item on the right |
 | `\|` | ends a cell's input names |
 | `"…"` | text; `{ }` inside puts in the value of one chain, `\{` writes a brace |
-| `--` | a comment to the end of the line |
 
 - **Lines** (the owner, 04DEC2026). Inside brackets or not, a line indented further than the line above opens a cell,
   sent as the last term of that line, unless the line above ends with a comma, an open bracket `[ (`, `|` or an
   operator: then the new line carries on the item (`[1,` then `  2]` is a flat list; `total : 1 + 2 +` then `  3` is
   6). The same indent starts a new item; a smaller one closes cells back to the line it lines up with; an indent that
   lines up with nothing stops the load.
+- **No comments** (the owner, 04DEC2026). Notes are data: a field whose name starts with `#` is metadata about the
+  cell it's written in (`#type : "procedure"`, `#version`, `#author`, `#note : "…"`, `#why-cache : "…"` just above the
+  line it explains), read with plain sends. A run never works out a `#` field, so wrapping code in one turns it off
+  (it must still read as Sprout). A code hash and a compiler's cache skip `#` fields; the formatter keeps them where
+  they were written; the reading view shows them in place.
 - **Numbers:** `3`, `0.25`, `-5` (a `-` against digits belongs to the number).
 - **No other literals.** Units, percent, dates, times and money are sends, or text sent a word: `200 mm`, `15 %`,
   `"2026-11-20" date`, `"9:30" time`. The compiler works those out once, when the program loads.
@@ -97,7 +101,7 @@ wins). If something won't fit on the page, it isn't core.
 - **Extending a kind** is composing it in a scope: `literal-number : literal-number .. [m : [length left]]`. Numbers
   made in that scope know `m`; numbers made elsewhere don't. Nothing changes behaviour at a distance.
 - **Canonical text.** Sprout text is the export format: `format` writes any source in one canonical layout (one item a
-  line, a cell on one line when it fits, match's pairs two a line, comments kept), and reading it back gives the same
+  line, a cell on one line when it fits, match's pairs two a line, fields in the order written), and reading it back gives the same
   cells.
 - **`true` and `false` are library cells.** A boolean sent a cell picks a part: `true` part 1, `false` part 2.
 
@@ -134,7 +138,7 @@ wins). If something won't fit on the page, it isn't core.
 `with` (use `..`), `propose` (the host proposes changed copies of CORE's cells), quoted words, the record syntax,
 `else`, `cond`, `choose`, prototype chains, `first`, `rest`, rest and bracket patterns, local variables, `( )` with
 names, `'…'` strings, square-bracket interpolation, literal kinds in the lexer, `%` as remainder, `collect` (use
-`each`).
+`each`), `--` comments (use `#` fields).
 
 ## Effects as data (proposed 04DEC2026; the owner: probably, black-hat it and document it well)
 

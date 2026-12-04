@@ -9,23 +9,21 @@ start :
   self : "editor", name : "", source : "", saved : "", version : 0, at : "", opens : 0
   pages : [], pane : "source", result : false, good : false, preview : false, note : ""
 
--- ---- helpers: a page's source, checked again, and the page run beside it if it is an app
-
--- the preview's state, kept while the page's start stays the same
+#preview-kept : "the preview's state, kept while the page's start stays the same"
 preview-of :
   old page |
   if (old != false and (old start = (page start)))
     old
     [start : page start, state : page start]
 
--- a new source: checked (each line's value, every error), the last good check kept, the preview carried on
+#look-checks : "a new source: checked (each line's value, every error), the last good check kept, the preview carried on"
 look :
   s source |
   r : check source
   runs : r loads and (r page has "kind") and (r page kind = "app") and (s name != (s self))
   s .. [source : source, result : r, good : if (r loads) [r, s good], preview : if (runs) [preview-of [s preview, r page], false]]
 
--- an edit; when the page is this editor and it runs, the editor swaps to it at once
+#edit-swaps-itself : "an edit; when the page is this editor and it runs, the editor swaps to it at once"
 edit :
   s source |
   t : look [s, source]
@@ -33,7 +31,7 @@ edit :
     [state : t, do : [swap [name : t name, source : source]]]
     t
 
--- an event inside the preview goes to the page's own update; its work orders are left undone (a preview changes nothing)
+#poke-the-preview : "an event inside the preview goes to the page's own update; its work orders are left undone (a preview changes nothing)"
 poke :
   s e |
   p : s preview
@@ -58,16 +56,15 @@ update :
     "swap-failed", state .. [note : "the editor kept running its last good version: {event message}"]
     any, state
 
--- ---- views
-
 tab : [s n t | button [t, [on : "pane", pane : n]] .. [active : s pane = n]]
 
--- one section of the page, shown by what it is: the title and about as prose, kind and requires as words, the rest as code
+#section-by-shape : "one section of the page, shown by what it is: the title and about as prose, kind and requires as words, notes (#fields) where they are written, the rest as code"
 section :
   r sec |
   page : r page
   sec shape match
     "title", heading (page title)
+    "note", column [label (sec name), para (sec note) .. [class : "note"]]
     "prose", column [label (sec name), para (page (sec name))]
     "words", row ([label (sec name)] .. (sec words each [w | chip w]) .. [chip (sec runs)])
     any, column [row [label (sec name), chip "runs in the {sec runs}"], code-view [text : sec text, line : sec line, values : sec values]]

@@ -51,9 +51,10 @@ function check(src) {
   const shown = [...values].map(([l, o]) => [l, quietly(() => S.show(o.v, 1, { room: 80 }))[0]]).sort((a, b) => a[0] - b[0]);
   Object.assign(S.hooks, was);
   const lines = src.split('\n'), items = d.items.filter(it => it.name);
-  const sections = items.map((it, k) => { const end = (items[k + 1]?.line || lines.length + 1) - 1, [shape, runs] = SHAPE[it.name] || ['code', 'worker, when used'];
+  const sections = items.map((it, k) => { const end = (items[k + 1]?.line || lines.length + 1) - 1, [shape, runs] = it.name[0] === '#' ? ['note', 'never: a note'] : SHAPE[it.name] || ['code', 'worker, when used'];
     const text = lines.slice(it.line - 1, end).join('\n').trimEnd(), values = shown.filter(([l]) => l >= it.line && l <= end);
-    return { name: it.name, line: it.line, shape, runs, text, values, words: text.replace(/^[^:]*:/, '').match(/[a-z][\w-]*/g) || [] } });
+    const note = it.chain.length === 1 && it.chain[0].s !== undefined ? it.chain[0].s : text.replace(/^[^:]*:\s*/, '');   // a #field: its text, else its source (never run)
+    return { name: it.name, line: it.line, note, shape, runs, text, values, words: text.replace(/^[^:]*:/, '').match(/[a-z][\w-]*/g) || [] } });
   const r = js({ loads: true, ok: !errors.length, errors: errors.map(e => ({ line: e.unit === u ? e.line : last, message: e.message })), values: shown, sections });
   S.define(r, 'page', page || js(false)); return r;
 }

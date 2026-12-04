@@ -24,9 +24,17 @@ that neither says, most important first. Each is a question; the code does what 
   bracket ends them.
 - **Canonical text** (`format.js`): Sprout text is the export format. `format` writes one item a line, a cell on one
   line when it fits in 100 characters, else indented under the line it ends (in brackets after an operator, or where a
-  cell stands alone), match's pairs two a line, paths as written, comments each on its own line above the item they
-  were beside. Reading the output gives the same cells; formatting it again changes nothing (tested on every page, the
+  cell stands alone), match's pairs two a line, paths as written, fields in the order written (a `#` field stays where
+  it was put). Reading the output gives the same cells; formatting it again changes nothing (tested on every page, the
   editor and the library).
+- **No comment syntax; notes are data.** `--` means nothing special (it's a word like any other). A field whose name
+  starts with `#` is metadata about the cell it's written in, by convention: `#type : "procedure"`, `#version`,
+  `#author`, `#note : "…"`, or `#why-cache : "…"` written just above the line it explains. They're plain fields read
+  with plain sends (`stair #type`). A run never works out a `#` field (it's only read when asked for), so wrapping code
+  in one turns it off; it must still read as Sprout. Tools honour the convention: a code hash or a compiler's cache
+  skips `#` fields (none is built yet), the formatter keeps them where they were written, and the editor's reading
+  view shows them in place as notes. The library, the view words, the example pages and the editor carry their notes
+  this way.
 
 ## Rules invented, most important first
 
