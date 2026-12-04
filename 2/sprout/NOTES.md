@@ -119,3 +119,11 @@ are lazy, shown as code): tested. 1, 2, 6, 7 were fixed before the rewrite and s
 
 The generators cost: `fib 20` about 60 ms (the evaluator before the rewrite: about 30 ms); 1,000 numbers through `each`
 and `fold` about 45 ms; sorting 300 numbers about 240 ms. Plain names, literals and fields skip the generators.
+
+## Compiled code cached in SQLite: shelved (04DEC2026)
+
+Decided (compiled code kept by the hash of its source and the compiler's version), then shelved after measuring: making
+the code is a small part of start-up. In Node, a cold start of the editor (the library, the view words, the editor page
+checked) took 39 ms, of which writing the JavaScript and turning it into functions was 6.7 ms; the rest is JavaScript
+warming up. In Chromium (the cloud machine), the editor's first draw was 271–316 ms, most of it SQLite opening, the
+shipped pages saved and fetched, and the first check. Worth another look if a phone shows code-making taking longer.

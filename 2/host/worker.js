@@ -150,11 +150,11 @@ const effects = {
       if (n) n.why ? (r.later ??= []).push({ on: 'swap-failed', message: n.why }) : app.code = n }, adds: () => true },
   notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(S.toJS(e.cell))] }), adds: () => true },
 };
-const seed = S.word('seed', (l, m) => S.effect({ effect: 'save', cell: m }));   // a shipped page, saved through the same door
+const seed = S.word('seed', (l, m) => { const ps = S.get(m, 'pages', up); for (let k = 1; k <= S.count(ps.f); k++) S.effect({ effect: 'save', cell: ps.f.get(k).v }); return true });   // the shipped pages, saved through the same door
 function route(ev) {   // the run an event starts: a person's event goes to the app's update; the rest to who listens
   const data = JSON.parse(ev.data);
   if (ev.kind === 'ui') return app && { fn: app.code.update, msg: S.list([state, cellJS(data)]), page: app.name, hash: hash(app.code.source), word: 'update' };
-  if (ev.kind === 'seed') return { fn: seed, msg: cellJS(data), page: data.name, hash: hash(data.source), word: 'seed' };
+  if (ev.kind === 'seed') return { fn: seed, msg: cellJS(data), page: data.pages.map(p => p.name).join(' '), hash: hash(data.pages.map(p => p.source).join('\n')), word: 'seed' };
   const l = db.selectObject('select page, word from listeners where kind = ?', [ev.kind]), v = l && latest(l.page), c = v && code(l.page, v.source);
   return c && !c.why ? { fn: S.get(c.page, l.word, up), msg: cellJS(data), page: l.page, hash: hash(v.source), word: l.word } : null;
 }
@@ -200,13 +200,16 @@ export { check }; export const scopeUp = () => up;
 onmessage = async ({ data }) => {
   if (data.event) { loop.push('ui', data.event, { retries: 0 }); return pump() }
   if (!data.boot) return;
-  const b = data.boot, text = async u => (await fetch(u, { cache: 'no-cache' })).text();
+  const b = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.text())); return got.get(u) };
   t0 = performance.now();
+  for (const u of [new URL('../sprout/lib.sp', import.meta.url), new URL('./view.sp', import.meta.url), ...Object.values(b.pages)]) text(u).catch(() => {});   // fetched while SQLite opens
   try {
     await open(); lap('sqlite');
     await prepare(text); lap('sprout');
-    for (const [name, url] of Object.entries(b.pages)) { const src = await text(url), l = latest(name);   // shipped pages: a newer one is added unless edited, through a turn
-      if (!l || (l.origin === 'shipped' && l.source !== src)) loop.push('seed', { name, source: src, origin: 'shipped' }, { retries: 0 }) }
+    const seeds = [];   // shipped pages: a newer one is added unless edited, all in one turn
+    for (const [name, url] of Object.entries(b.pages)) { const src = await text(url), l = latest(name);
+      if (!l || (l.origin === 'shipped' && l.source !== src)) seeds.push({ name, source: src, origin: 'shipped' }) }
+    if (seeds.length) loop.push('seed', { pages: seeds }, { retries: 0 });
     pump();
     // the app: the newest version of its page that runs (with ?shipped, the one shipped), else older ones, else the shipped file
     const tries = b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]);
