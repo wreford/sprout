@@ -551,7 +551,32 @@ on real code (the models, the procedures, the library's walks) or makes the code
 million calls but no faster on the site offices model or procedure-07; the others were 1.5× at best in a tight loop.
 Numbers in `sproutsql/RESULTS.md`.
 
-## 62. Sprout 2.0 starts as a reference evaluator, and its editor is a Sprout page (04DEC2026)
+## 62. C and WebAssembly where it pays: the forward pass with SIMD, and SQL functions in C in our own SQLite (04DEC2026)
+
+**Tried.** The engine's small kernels written again in C and built with clang to WebAssembly (tools/wasm/): working
+days (time.js), FMC's draws, triangle and forward pass (fmc.js), the site geometry (geo.js) and a field read from the
+direct layout; and our own SQLite build from SQLite's amalgamation, in memory only, with geo.js's SQL functions in C.
+Every answer is checked against the JS to the bit (the SQL ones against the official build within 1e-12: the C
+library's sine is not V8's). The perf page times them side by side. Nothing in the apps uses them yet.
+
+**Alternatives.** Emscripten (its download host is blocked here; plain clang needs nothing else). Porting whole engine
+files. Leaving it all in JS.
+
+**Why, and what to keep.** Correctness first; then a piece stays only if it is about twice as fast on something
+people feel, or removes real JS, and only if real code calls it (the owner's rule). Measured in Chromium (perf page,
+04DEC2026): the forward pass over 50,000 constraints is 2.0 times JS's speed in C and 3.0 times with SIMD (two
+iterations side by side), so it is kept. Today only the Monte Carlo at scale (perf/fmc-scale.js) calls it; fmc.js's runRange
+adds risks, gates, weather and the backward pass, and is the next thing to port. The geo SQL functions in C,
+in our own SQLite, are 5 to 22 times the official build with JS callbacks (one call into JS a row; part of the 22 is
+reading the anchor once a statement), so they are kept, for the store's views and triggers (report_where, near).
+Working days are 2 to 3 times JS's speed on a million days, which nobody does at once: they stay JS; addWork's gain
+(70 to 98 times) is a one-step formula JS can have too. The draws alone are 3 to 5 times faster, but they are inside
+the forward pass, which keeps them. The triangle alone and metres between in the kernels are slower than JS (sine,
+cosine and arcsine called back into JS), and the direct-layout reader isn't used by any app: dropped. Our SQLite is
+786 KB (348 KB gzipped) against the official 879 KB (407 KB) with FTS5, R-tree and JSON, but has no OPFS VFS yet,
+so the store can't use it until it has one.
+
+## 63. Sprout 2.0 starts as a reference evaluator, and its editor is a Sprout page (04DEC2026)
 
 **Decided (an experiment, at taskiap.com/2/).** The language in `docs/PROPOSAL-SPROUT-CORE.md`, with the decisions made
 in conversation since (names can be bound again, `count`, `..` as the one way to join, cells worked out when read),

@@ -168,4 +168,3 @@ const answer = (port, { op, data, small }) => op === "run" ? run().catch(e => po
   : op === "sprout" ? part("Sprout", () => sprout(small, send)).then(() => port.postMessage({ done: true }))
   : port.postMessage(op === "echo" ? data : 0, data instanceof ArrayBuffer ? [data] : []);
 self.onmessage = e => answer(self, e.data);
-self.onconnect = e => { const port = e.ports[0]; port.onmessage = m => answer(port, m.data); };   // as a SharedWorker
