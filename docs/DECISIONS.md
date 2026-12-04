@@ -491,7 +491,7 @@ Paste from a text (in the app, and in Import when the paste is PULSE's) reads on
 
 **Why.** A file opens with a double-click and goes in an email or a chat. Serving the apps' own modules unchanged keeps one copy of the code: the file runs what the site runs. From a file a worker of modules can't start, so CORE's store runs SQLite on the page, in memory with its IndexedDB copy and its banner (decision 55).
 
-## 58. Procedures apply; AI proposes unless a person delegates (03DEC2026)
+## 59. Procedures apply; AI proposes unless a person delegates (03DEC2026)
 
 **Decided.** The owner: procedures aren't AI, and we can even delegate to AI. A procedure is a person's decision,
 written down and approved: an approved version applies its changes directly, in the step of the event that set it

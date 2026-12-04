@@ -19,14 +19,14 @@ These notes are what a new session needs before touching anything. Keep them sho
 One consistent hybrid runtime: SQLite is the source of truth for everything (records, Sprout source, derived results,
 the change log; append-only versions), WebAssembly SIMD for dense work, WebGPU (assumed present) for parallel work,
 JavaScript as thin glue, moving slowly to WebAssembly. Rings: CORE engine (`engine/`: store, loop, TRACE, time, FMC,
-geo/BIM) → outer ring (procedures, forecast, assistant queue; they only propose) → apps → CORE UI (`workspace/`).
+geo/BIM) → outer ring (procedures, which apply once approved; the forecast and the assistant queue, which propose) → apps → CORE UI (`workspace/`).
 Xtrůd (`parametricIDE/`) authors models and publishes derived rows; PULSE (`pulse/`) captures in the field. One stored
 coordinate per site (the model's anchor); everything spatial is derived by the engine. Triggers may only keep derived
 tables in step, enforce append-only, and enqueue events: never logic.
 
 ## Standing rules (from the owner)
 - AI proposes; people apply: by hand, through procedures they approved, or through AI they delegated to (a scoped,
-  recorded grant; decision 58). Nothing writes records except through the loop, and TRACE names the person behind each change.
+  recorded grant; decision 59). Nothing writes records except through the loop, and TRACE names the person behind each change.
 - Engines talk only through records. One of everything (one store, loop, calendar, critical path, Monte Carlo).
 - Fewer lines, not cleverer ones. KISS. Talk through big changes before building ("talk before going balls to the
   wall"); work in the background and keep chatting.
