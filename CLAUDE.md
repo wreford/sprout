@@ -6,6 +6,7 @@ These notes are what a new session needs before touching anything. Keep them sho
 ## The aim (the owner, 04DEC2026)
 Ten people, with some help from language models, able to run a giga project. So: very manageable data, calculations on
 an enormous scale, and everything easy for language models and people to reason about.
+FMC is the core of it, because a project needs to know when to do what and how much money to spend on it.
 
 ## Read before deciding anything
 - `whitepaper/index.html`: the construction theory (the whitepaper). Ask the owner before reversing anything it
