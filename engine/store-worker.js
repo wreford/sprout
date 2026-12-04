@@ -62,9 +62,9 @@ const OPS = {
     for (const [k, id, d, pos] of put) { step("put", k, id, pos || 0, d); step("log", at, k, id, d); }
     for (const [k, id] of del) { step("del", k, id); step("log", at, k, id, null); }
     // the index in step: these records' rows found through the index by their ids' words (unless an id has none), then made again
-    const ids = [...put, ...del].map(([, id]) => String(id)), keys = JSON.stringify([...put, ...del].map(([k, id]) => [k, id])), byWords = ids.every(id => /[\p{L}\p{N}]/u.test(id));
-    if (byWords) step("unfind", `id: (${ids.map(id => `"${id.replace(/"/g, '""')}"`).join(" OR ")})`, keys); else step("unkey", keys);
-    step("find", keys);
+    // (a model's derived rows, model-*, are never in the index, so they skip this: a big model writes thousands at once)
+    const kept = [...put, ...del].filter(([k]) => !String(k).startsWith("model-")), ids = kept.map(([, id]) => String(id)), keys = JSON.stringify(kept.map(([k, id]) => [k, id])), byWords = ids.every(id => /[\p{L}\p{N}]/u.test(id));
+    if (kept.length) { if (byWords) step("unfind", `id: (${ids.map(id => `"${id.replace(/"/g, '""')}"`).join(" OR ")})`, keys); else step("unkey", keys); step("find", keys); }
     return put.length + del.length; }),
   clear: db => db.exec("delete from records; delete from changes; delete from search;"),
   // ranked hits (the id and title count ten times the rest), each with a snippet whose matched words sit between \u0002 and \u0003;

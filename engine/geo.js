@@ -60,9 +60,17 @@ create view if not exists near as select *, case when (report, model, element) i
 -- a record written again is taken out first (so its derived rows go, by the triggers below), then put back in
 create trigger if not exists derived_again before insert on records when new.kind in ('model-elements', 'field-reports', 'model-sites') and exists (select 1 from records where kind = new.kind and id = new.id)
   begin delete from records where kind = new.kind and id = new.id; end;
-create trigger if not exists elements_in after insert on records ${at("model-elements", `insert into elements_rt(min_x, max_x, min_y, max_y, min_z, max_z, model, id)
-  select b->>0, b->>1, b->>2, b->>3, b->>4, b->>5, new.data->>'model', new.data->>'element' from (select new.data->'box' b);`)}
-create trigger if not exists elements_out after delete on records when old.kind = 'model-elements' begin delete from elements_rt where model = old.data->>'model' and id = old.data->>'element'; end;
+-- an element's R-tree row is found by its key (an R-tree can't index its other columns, so a search by model and id
+-- read the whole tree for every row taken out: minutes for a model of 10,000 parts)
+create table if not exists elements_key(model text not null, id text not null, rid integer not null, primary key(model, id)) without rowid;
+insert or ignore into elements_key select model, id, rid from elements_rt;
+drop trigger if exists elements_in; drop trigger if exists elements_out;
+create trigger elements_in after insert on records ${at("model-elements", `insert into elements_rt(min_x, max_x, min_y, max_y, min_z, max_z, model, id)
+  select b->>0, b->>1, b->>2, b->>3, b->>4, b->>5, new.data->>'model', new.data->>'element' from (select new.data->'box' b);
+  insert or replace into elements_key values(new.data->>'model', new.data->>'element', last_insert_rowid());`)}
+create trigger elements_out after delete on records when old.kind = 'model-elements' begin
+  delete from elements_rt where rid = (select rid from elements_key where model = old.data->>'model' and id = old.data->>'element');
+  delete from elements_key where model = old.data->>'model' and id = old.data->>'element'; end;
 create trigger if not exists reports_in after insert on records ${at("field-reports", `insert or ignore into report_about select new.id, value->>'model', value->>'element', value->>'how' from json_each(new.data, '$.about');
   insert into reports_rt(min_x, max_x, min_y, max_y, model, id) select x - accuracy, x + accuracy, y - accuracy, y + accuracy, model, report from report_where where report = new.id and x is not null;`)}
 create trigger if not exists reports_out after delete on records when old.kind = 'field-reports' begin delete from reports_rt where id = old.id; delete from report_about where report = old.id; end;
