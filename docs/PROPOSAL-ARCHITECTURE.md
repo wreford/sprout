@@ -103,6 +103,25 @@ last good one. Games and anything animated draw from the worker (`OffscreenCanva
 dragging stay on the page and send one message on commit. Budget: a keystroke to new values on screen in under 16 ms
 for a 1,000-line model, under 50 ms at 10,000 lines, measured in the suite.
 
+## Features that span apps (04DEC2026, talked through with the owner)
+
+A feature more than one app needs is an engine service with a declared interface: the kinds it reads, the one kind
+it writes. Apps author its inputs and show its outputs; the workflow over its outputs belongs to the people who do it.
+If two apps would both compute something, neither does: the engine does, once.
+
+- **Phasing (4D):** element rows from Xtrůd and element-to-activity links authored in Schedule give each element its
+  lifespan; the model on any date is a query.
+- **FMC:** reads constraints, cost lines and rates, risk events (to be defined), weather years and phasing; writes
+  `forecast`. Schedule, Commercial, the cost of not acting, Home and Xtrůd read it and never compute their own.
+- **Clashes, two kinds, both writing `clash` records with their fidelity:**
+  - *Detailed*, in Xtrůd, part of the solver: exact solids to the millimetre, from the geometry kernel.
+  - *Low fidelity, for AWP*: envelopes in space and time (crews' work areas, crane swings, laydown, access, exclusion
+    zones). The owner: hard conflicts first; congestion can be derived from the same data later. First way: SQLite's
+    R-tree in four dimensions (x, y, z, time), so one query finds every overlap. Later, when irregular shapes or
+    congestion need it: a small C library of voxels at several sizes, as bitsets per time slot.
+  - What counts as a clash is written by each project as procedure SOPs (clearances, crane swing, access), with hard
+    overlap as the standard library's default rule. Reviewing clashes is an app.
+
 ## To check before relying on it
 
 1. SharedWorker on iPhone Safari (back since Safari 16; test it).
