@@ -41,7 +41,7 @@ function check(src) {
   const u = d.items[0]?.u, values = new Map(), was = { ...S.hooks }; let last = 1, page = null;
   S.hooks.watch = (f, v) => { const o = values.get(f.item.line);   // the leftmost item on a line gives its value
     const one = f.item.chain.length === 1 && (f.item.chain[0].n !== undefined || f.item.chain[0].s !== undefined);   // not a literal: it says itself
-    if (f.item.u === u && f.idx !== undefined && !one && !v.fn && !v.host && (!o || f.item.col <= o.col)) values.set(f.item.line, { v, col: f.item.col }) };
+    if (f.item.u === u && f.idx !== undefined && !one && (v.b !== undefined || !(v.fn || v.host)) && (!o || f.item.col <= o.col)) values.set(f.item.line, { v, col: f.item.col }) };
   S.hooks.step = t => { if (t.u === u) last = t.line };
   const [, errors] = quietly(() => {
     page = S.exec(d, view); const start = S.get(page, 'start'), draw = S.get(page, 'draw'), tests = S.get(page, 'tests');

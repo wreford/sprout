@@ -551,6 +551,23 @@ on real code (the models, the procedures, the library's walks) or makes the code
 million calls but no faster on the site offices model or procedure-07; the others were 1.5× at best in a tight loop.
 Numbers in `sproutsql/RESULTS.md`.
 
+## 62. Sprout 2.0 starts as a reference evaluator, and its editor is a Sprout page (04DEC2026)
+
+**Decided (an experiment, at taskiap.com/2/).** The language in `docs/PROPOSAL-SPROUT-CORE.md`, with the decisions made
+in conversation since (names can be bound again, `count`, `..` as the one way to join, cells worked out when read),
+is built as one small evaluator, `2/sprout/core.js`: the definition, slow and readable. The library is Sprout
+(`2/sprout/lib.sp`). A host (`2/host/`) runs Sprout, the loop and SQLite in a dedicated worker per tab, and the tab
+only draws the views it's sent. The editor (`2/editor/editor.sp`) is a page of kind app: it edits pages, itself
+included, and a change to itself runs at once, with the last good version kept when a change fails. Pages' source
+is kept in SQLite as versions, only ever added. Effects are data: `save` builds a work order that `update` hands back
+in `do`, and the loop carries it out. Nothing in 1.0 changes. The rules the code had to invent are in
+`2/sprout/NOTES.md`, as questions for the owner.
+
+**Alternatives.** Build 2.0 inside `sproutsql/` (it would change what 1.0 runs on); a shared worker for all tabs
+(unreliable on iPhone, measured by the owner); the editor in JavaScript with Sprout only for the pages (no dogfood).
+
+**Why.** The owner's top priority: a language small enough to fit on a page, proved by writing its own editor in it.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
