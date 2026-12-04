@@ -2814,9 +2814,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;
       return { checks: rows.filter(r => r.dataset.kind === "check").map(r => /passed/.test(tx(r))), times: rows.filter(r => r.dataset.kind === "time").map(r => r.cells[1].textContent),
         responses: rows.filter(r => /^[123]\. .*, 2\.0/.test(tx(r))).map(r => parseFloat(r.cells[1].textContent.replace(/,/g, ""))),
-        side: [...document.querySelectorAll("#side tbody tr")].map(r => r.cells[r.cells.length - 1].textContent) }; });
-    ok(rr.checks.length === 6 && rr.checks.every(Boolean) && rr.times.length === 27 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.responses.length === 3 && rr.side.length === 5 && rr.side.every(x => x === "passed"),
-      `2.0 real work: the same answer in all three for ${rr.checks.length} pieces of work, and under ${rr.side.length ? "every" : "no"} set of strategies side by side, ${rr.times.length} timing rows with numbers, responses ${rr.responses.join(", ")} ms`);
+        side: [...document.querySelectorAll("#side tbody tr")].map(r => r.cells[r.cells.length - 1].textContent),
+        wasm: [...document.querySelectorAll("#wasm tbody tr")].map(r => r.dataset.kind + ":" + r.cells[0].textContent) }; });
+    ok(rr.checks.length === 6 && rr.checks.every(Boolean) && rr.times.length === 27 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.responses.length === 3 && rr.side.length === 5 && rr.side.every(x => x === "passed") && rr.wasm.filter(x => /^has:.*yes$/.test(x)).length === 7 && rr.wasm.filter(x => /^check:.*passed$/.test(x)).length === 2,
+      `2.0 real work: the same answer in all three for ${rr.checks.length} pieces of work, and under ${rr.side.length ? "every" : "no"} set of strategies side by side, WebAssembly GC, tail calls, exceptions and string built-ins here (${rr.wasm.length} rows), ${rr.times.length} timing rows with numbers, responses ${rr.responses.join(", ")} ms`);
     await rp.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();

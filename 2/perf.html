@@ -26,6 +26,9 @@ tr.bad td, tr.bad small { color: var(--bad); font-weight: 700; } .wrap { overflo
 <div id="pick" class="wrap"></div>
 <p><button class="v-button" id="compare">Compare</button></p>
 <div class="wrap"><table id="side"><thead></thead><tbody></tbody></table></div>
+<h2>WebAssembly in this browser</h2>
+<p>Whether Sprout could be compiled to WebAssembly written on the fly, here in the page: what this browser's WebAssembly has (each checked with a small module written byte by byte, no toolchain), and a few thousand small structs and an array made and walked, against the same in plain JavaScript.</p>
+<div class="wrap"><table id="wasm"><thead><tr><th>WebAssembly</th><th class="n">ms</th></tr></thead><tbody></tbody></table></div>
 <div id="draw"></div>
 <footer>© 2026 TaskIAP. All rights reserved.</footer>
 </div>
@@ -92,6 +95,12 @@ async function sideBySide() {   // the shipped set, two other ways to write runs
   $('#side tbody').innerHTML = r.rows.map(x => `<tr data-kind="side" class="${x.same ? '' : 'bad'}"><td>${x.what}</td>${x.times.map(ms => `<td class="n">${num(ms)}</td>`).join('')}<td>${x.same ? 'passed' : 'failed'}</td></tr>`).join('');
   $('#side').dataset.done = 1;
 }
+async function wasm() {
+  $('#wasm tbody').innerHTML = ''; const { probe } = await import('./wasm-probe.js');
+  await probe((what, ms, note, kind, pass = true) => { const tr = $('#wasm tbody').insertRow(); tr.dataset.kind = kind; tr.className = kind === 'check' && !pass ? 'bad' : '';
+    const td = tr.insertCell(); td.textContent = what; if (note) td.appendChild(document.createElement('small')).textContent = note;
+    const c = tr.insertCell(); c.className = 'n'; c.textContent = kind === 'time' ? ms.toLocaleString('en-CA', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '' });
+}
 $('#compare').onclick = () => sideBySide().catch(e => { $('#side tbody').innerHTML = `<tr class="bad"><td>${e.message}</td></tr>` });
 async function go() {
   $('#t tbody').innerHTML = ''; delete $('#t').dataset.done; $('#state').textContent = 'running…';
@@ -102,6 +111,7 @@ async function go() {
     for (const r of rows) add(...r);
     await editor();
     await sideBySide();
+    await wasm();
   } catch (e) { add('The measuring stopped', 0, 1, e.message || String(e), 'check', false) }
   $('#t').dataset.done = 1; $('#state').textContent = `done, ${new Date().toLocaleTimeString('en-CA', { hour12: false })}`;
 }
