@@ -101,3 +101,24 @@ about 35 ms; sorting 300 numbers, about 75 ms. No caching: answers are worked ou
     browser since.
 23. **A second tab** can't open the database file while the first has it (one connection to the file pool), so it
     works in memory and says so.
+
+## The notebook (2/editor, 2/host; 04DEC2026)
+
+24. **A cell is a top-level item** of a page: a binding, a part or a `#` note. Its text runs from its first line to the
+    line before the next item; the blank lines after it belong to it (its gap), so the page's source is its cells' texts
+    and gaps joined, and the editor edits, adds, deletes and moves cells as a list. A cell whose edit turns into two items
+    becomes two cells.
+25. **Reactive.** A cell's inputs are the page's names its code mentions (at any depth), other than its own. A cell
+    runs again when its text changed or any cell it uses (all the way up) ran again; any other cell keeps its value
+    from the last check (the run is seeded with it). When the page's set of names changes (a cell added, removed or
+    renamed), every cell runs again. `draw` given `start`, and the tests, run only when their cells do.
+26. **Stale.** A cell is stale when a cell it uses (all the way up) has a mistake; it says which. While the worker works,
+    the tab fades the cell being typed in and every cell downstream of it. When the page doesn't read at all (a bracket
+    left open), every cell is stale and the editor keeps the last cells that read.
+27. **Outputs** (described by the host, shown by the tab): a number, a true or false, or a quantity (an amount and a power
+    of metres) plainly; text as text; a list of two or more cells with the same fields, and no parts, as a table; any
+    other cell as a tree (open when it has six entries or fewer), three levels deep and 50 entries at most; a function
+    as the names of its inputs. A cell that is only a literal shows no output (it says itself). An app page's preview
+    runs in its `draw` cell.
+28. **The phone's key bar** shows on touch screens while a cell is being edited: `[ ] ( ) : | .. { } "` and an indent,
+    and up to six names that start with the word before the caret (the page's names and the library's).

@@ -2749,46 +2749,60 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const xt = await pp.evaluate(() => [...document.querySelectorAll("#t tbody tr")].filter(r => /^Xtrůd big model/.test(r.cells[0].textContent)).map(r => [r.dataset.kind, r.cells[1].textContent, r.cells[0].textContent]));
     const xtimes = xt.filter(r => r[0] === "time");
     ok(xtimes.length === 8 && xtimes.every(r => /^[\d,.]+$/.test(r[1])) && xt.some(r => /58 parts/.test(r[2])), `performance tests: Xtrůd's big model test (small) gives ${xtimes.length} timing rows of 8, each with a number, and the tower's size${xt.some(r => r[0] === "check") ? "; " + xt.map(r => r[2]).join(" | ") : ""}`); await pp.close(); }
-  // ------------------------------------------------------------------ TaskIAP 2.0: the Sprout editor edits a page, and itself
+  // ------------------------------------------------------------------ TaskIAP 2.0: the Sprout editor, a notebook that edits pages, and itself
   console.log("sprout 2.0 editor");
   { const ep = await browser.newPage({ viewport: { width: 1280, height: 900 } }); ep.on("pageerror", e => pageErrors.push("2.0 editor: " + e.message));
     ep.on("console", m => { if (m.type() === "error") pageErrors.push("2.0 editor: " + m.text()); });
-    const ta = ".v-code-edit textarea", text = () => ep.evaluate(() => document.querySelector(".v-code-edit textarea").value), heading = () => ep.evaluate(() => document.querySelector(".v-heading").textContent);
+    const heading = () => ep.evaluate(() => document.querySelector(".v-heading").textContent);
     const views = () => ep.evaluate(() => +document.body.dataset.views || 0), after = n => ep.waitForFunction(n => +document.body.dataset.views > n, n, { timeout: 15000 });
-    const value = l => ep.evaluate(l => (document.querySelector(`.code-hl .ln[data-n="${l}"] .val`) || { textContent: "" }).textContent.trim(), l);
-    const setText = (from, to) => ep.evaluate(([from, to]) => { const t = document.querySelector(".v-code-edit textarea"); t.value = t.value.replace(from, to); t.dispatchEvent(new Event("input")); }, [from, to]);
-    await ep.goto(BASE + "../2/editor/"); await ep.waitForFunction(() => (document.querySelector(".v-code-edit textarea") || {}).value?.includes('title : "Counter"'), null, { timeout: 30000 });
-    // typing into a page changes its live value, and the preview running beside it
-    const line = (await text()).split("\n").findIndex(l => l.startsWith("start :")) + 1, before = await value(line), at = (await text()).indexOf("[count : 0]") + 9;
-    await ep.focus(ta); await ep.evaluate(at => document.querySelector(".v-code-edit textarea").setSelectionRange(at, at + 1), at);
-    let n = await views(); await ep.keyboard.type("7"); await after(n);
-    const typed = { value: await value(line), preview: await ep.evaluate(() => (document.querySelector(".v-frame h2") || {}).textContent) };
-    ok(before === "[count : 0]" && typed.value === "[count : 7]" && typed.preview === "Count: 7", `2.0 editor: typing 7 into the counter's start changes its live value (${before} to ${typed.value}) and its preview (${typed.preview})`);
+    const card = (name, what) => ep.evaluate(([name, what]) => { const c = [...document.querySelectorAll(".v-card")].find(c => (c.querySelector(".v-code-view, textarea") || {}).textContent?.startsWith?.(name + " :") || c.querySelector("textarea")?.value.startsWith(name + " :"));
+      return !c ? null : what === "out" ? (c.querySelector(".v-output, .v-frame") || {}).textContent || "" : c.className; }, [name, what]);
+    const focus = async name => { const n = await views(); await ep.evaluate(name => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith(name + " :")).click(), name); await after(n);
+      await ep.waitForFunction(name => (document.querySelector(".v-card.focus textarea") || {}).value?.startsWith(name + " :"), name, { timeout: 15000 }); };
+    const setText = async (from, to) => { const n = await views(); await ep.evaluate(([from, to]) => { const t = document.querySelector(".v-card.focus textarea"); t.value = t.value.replace(from, to); t.dispatchEvent(new Event("input")); }, [from, to]); await after(n); };
+    await ep.goto(BASE + "../2/editor/"); await ep.waitForFunction(() => document.querySelectorAll(".v-card").length > 5, null, { timeout: 30000 });
+    // each field of the counter is a cell with its value under it; typing into start changes its value and about's, and only theirs run
+    const before = { start: await card("start", "out"), about: await card("about", "out") };
+    await focus("start"); await ep.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf("0"); t.focus(); t.setSelectionRange(i, i + 1); });
+    let n = await views(); await ep.keyboard.type("7"); await after(n); await ep.waitForTimeout(100);
+    const typed = { start: await card("start", "out"), about: await card("about", "out"), aboutRan: /pulse/.test(await card("about")), updateRan: /pulse/.test(await card("update")), preview: await card("draw", "out") };
+    ok(/count\s*0/.test(before.start) && /starts at 0/.test(before.about) && /count\s*7/.test(typed.start) && /starts at 7/.test(typed.about) && typed.aboutRan && !typed.updateRan && /Count: 7/.test(typed.preview),
+      `2.0 editor: typing 7 into the counter's start cell changes its value and the about cell that uses it (${typed.about.slice(0, 40)}…), which run again while update doesn't, and the preview in the draw cell (${typed.preview.slice(0, 8)})`);
+    // a mistake shows in its cell, and the cells that use it say they're stale
+    await setText("[count : 7]", "[count : 7 foo]");
+    const bad = { start: await card("start"), about: await card("about"), words: await ep.evaluate(() => document.querySelector(".v-card.focus").textContent) };
+    await setText("[count : 7 foo]", "[count : 7]");
+    ok(/error/.test(bad.start) && /stale/.test(bad.about) && /has no field foo/.test(bad.words), "2.0 editor: a mistake shows in its cell in plain words, and a cell that uses it shows as stale");
     // the editor's own page: a new title takes effect without a reload
-    n = await views(); await ep.click("button:text-is('editor')"); await after(n);
-    await ep.waitForFunction(() => document.querySelector(".v-code-edit textarea").value.startsWith('title : "Sprout editor"'));
-    const was = await heading();
-    await ep.evaluate(() => { const t = document.querySelector(".v-code-edit textarea"), i = t.value.indexOf('editor"'); t.focus(); t.setSelectionRange(i, i + 6); });
-    await ep.keyboard.type("workbench"); await ep.waitForFunction(() => document.querySelector(".v-heading").textContent === "Sprout workbench", null, { timeout: 15000 }).catch(() => {});
+    n = await views(); await ep.click("button:text-is('editor')"); await after(n); await ep.waitForFunction(() => document.querySelectorAll(".v-card").length > 10);
+    const was = await heading(); await focus("title"); await setText('"Sprout editor"', '"Sprout workbench"');
+    await ep.waitForFunction(() => document.querySelector(".v-heading").textContent === "Sprout workbench", null, { timeout: 15000 }).catch(() => {});
     const swapped = await heading();
-    ok(was === "Sprout editor" && swapped === "Sprout workbench", `2.0 editor: changing the editor's own title swaps it in live (${was} to ${swapped})`);
-    // a broken edit doesn't stop it: half typed, its mistake shows on its line and the last good version runs; one that
-    // only fails once it runs (here with a saved version) is swapped out again, and said so
-    n = await views(); await setText("save, swap]", "save, swap"); await after(n);
-    const half = { heading: await heading(), bad: await ep.evaluate(() => (document.querySelector(".code-hl .bad") || {}).textContent || "") };
-    n = await views(); await setText("save, swap\n", "save, swap]\n"); await after(n);
-    n = await views(); await setText("  column\n    row [heading title", "  column\n    if (s opens > 1) [s nope, nothing]\n    row [heading title"); await after(n);
+    ok(was === "Sprout editor" && swapped === "Sprout workbench", `2.0 editor: changing the editor's own title cell swaps it in live (${was} to ${swapped})`);
+    // a half-typed cell leaves the editor running; one that fails only as it runs is swapped out again, and said so
+    await setText('"Sprout workbench"', '"Sprout workbench'); const half = { heading: await heading(), stale: await ep.evaluate(() => document.querySelectorAll(".v-card.stale").length) };
+    await setText('"Sprout workbench', '"Sprout workbench"');
+    await focus("draw"); await setText("  column\n", "  column\n    if (s opens > 1) [s nope, nothing]\n");
     const fell = { heading: await heading(), note: await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" ")) };
-    n = await views(); await setText("    if (s opens > 1) [s nope, nothing]\n", ""); await after(n);
-    ok(half.heading === "Sprout workbench" && /^requires : \[check.*a \[ is never closed/.test(half.bad) && fell.heading === "Sprout workbench" && /kept running its last good version/.test(fell.note),
-      `2.0 editor: a half-typed line shows its mistake (${half.bad.slice(0, 60)}) while the editor runs on, and an edit that fails as it runs is swapped out again`);
+    await setText("    if (s opens > 1) [s nope, nothing]\n", "");
+    ok(half.heading === "Sprout workbench" && half.stale > 10 && fell.heading === "Sprout workbench" && /kept running its last good version/.test(fell.note),
+      `2.0 editor: a half-typed cell marks the page stale (${half.stale} cells) while the editor runs on, and an edit that fails as it runs is swapped out again`);
     // Save keeps it as a version in SQLite; a reload runs the saved version
     n = await views(); await ep.click("button:text-is('Save')"); await after(n);
     const saved = await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" "));
     await ep.reload(); await ep.waitForFunction(() => +document.body.dataset.views >= 1, null, { timeout: 30000 });
     const back = { heading: await heading(), running: await ep.evaluate(() => document.body.dataset.running) };
     ok(/saved editor as version 2/.test(saved) && back.heading === "Sprout workbench" && back.running === "editor 2", `2.0 editor: Save keeps version 2, and after a reload the saved editor runs (${back.heading}, ${back.running})`);
-    await ep.close(); }
+    await ep.close();
+    // on a phone: cells one under another, no sideways page scroll, and a key bar with Sprout's punctuation and names that fit
+    const pp = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); pp.on("pageerror", e => pageErrors.push("2.0 editor phone: " + e.message));
+    await pp.goto(BASE + "../2/editor/"); await pp.waitForFunction(() => document.querySelectorAll(".v-card").length > 5, null, { timeout: 30000 });
+    const m = await pp.evaluate(() => +document.body.dataset.views); await pp.evaluate(() => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith("about :")).click());
+    await pp.waitForFunction(m => +document.body.dataset.views > m && document.querySelector(".v-card.focus textarea"), m);
+    await pp.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf("{start count}") + 4; t.focus(); t.setSelectionRange(i, i); }); await pp.waitForTimeout(100);
+    const kb = await pp.evaluate(() => { const b = document.querySelector(".keybar"); return { shown: !!b && !b.hidden, keys: b ? [...b.querySelectorAll(".keys button")].map(x => x.textContent).join(" ") : "", chips: b ? [...b.querySelectorAll(".chips button")].map(x => x.textContent) : [], wide: document.documentElement.scrollWidth <= innerWidth }; });
+    ok(kb.shown && /\[ \] \( \) : \| \.\. \{ \} " indent/.test(kb.keys) && kb.chips.includes("start") && kb.wide, `2.0 editor on a phone: a key bar (${kb.keys}) with names that fit (${kb.chips.join(", ")}), and no sideways page scroll`);
+    await pp.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");

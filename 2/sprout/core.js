@@ -195,7 +195,7 @@ function operate(v, t, rt, env) {   // an operator is a field too, and takes the
   return m && takes(m) ? call(m, thunk(rt, env), env, t) : fail(env, `${t.op} doesn't work on ${brief(v)}`, t);
 }
 // run a cell that takes input: a new cell, its inputs and then every item worked out in order; it gives its last part
-export function run(d, up, a, left) {
+export function run(d, up, a, left, seed) {   // seed (for hosts): a top-level item's value, kept from an earlier run
   const s = { k: kind(up, 'cell'), ...scope(up) }, ins = d.inputs;   // a run is a cell
   if (left !== undefined) add(s, done('left', left));
   if (!ins.length && a) { const v = force(a); add(s, done('_', v)); add(s, done('right', v)) }
@@ -205,7 +205,8 @@ export function run(d, up, a, left) {
   }
   ins.forEach((x, k) => { const g = given[k] ?? (x.dflt ? { item: { chain: x.dflt, line: x.dflt[0].line }, env: { s, at: -1, incl: false } } : done(x.name, lex(up, false)));
     add(s, x.lazy ? { name: x.name, idx: -1, lazy: true, link: g } : done(x.name, force(g))) });
-  const slots = d.items.map((it, i) => { const f = { name: it.name, idx: i, item: it, env: { s, at: i, incl: false } }; it.name ? add(s, f) : s.parts.push(f); return f });
+  const slots = s.slots = d.items.map((it, i) => { const f = { name: it.name, idx: i, item: it, env: { s, at: i, incl: false } }, v = seed?.(it);
+    if (v !== undefined) Object.assign(f, { done: true, val: v }); it.name ? add(s, f) : s.parts.push(f); return f });
   slots.forEach(f => f.name?.[0] === '#' || force(f));   // a #name field is a note, by convention: read only when asked for
   s.result = s.parts.length ? force(s.parts.at(-1)) : lex(top(s), false);
   return s;
@@ -269,7 +270,7 @@ export function within(ms, fn, env = top(G)) {   // a step that runs past its bu
   try { return fn() } catch (e) { if (e instanceof Stop && was === Infinity) return fail(env, `this took longer than ${ms} ms, so it was stopped`);
     if (e instanceof RangeError) return fail(env, 'this goes too deep (a recursion that never ends?)'); throw e } finally { deadline = was }
 }
-export const exec = (d, up = G) => { let s = null; const v = within(Infinity, () => (s = run(d, top(up))).result); return s || Object.assign(scope(top(up)), { result: v }) };
+export const exec = (d, up = G, seed) => { let s = null; const v = within(Infinity, () => (s = run(d, top(up), null, undefined, seed)).result); return s || Object.assign(scope(top(up)), { result: v }) };
 export const define = (s, name, v) => add(s, done(name, v, -Infinity));
 export const get = (v, name) => { const f = isCell(v) && fieldOf(v, name); return f ? read(v, f, here, top(G)) : undefined };
 export const apply = (fn, v, env) => takes(fn) ? call(fn, done(null, v), env, here) : fail(env, `${brief(fn)} takes no input`);
