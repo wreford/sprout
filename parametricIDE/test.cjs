@@ -2787,6 +2787,12 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await setText("    if (s opens > 1) [s nope, nothing]\n", "");
     ok(half.heading === "Sprout workbench" && half.stale > 10 && fell.heading === "Sprout workbench" && /kept running its last good version/.test(fell.note),
       `2.0 editor: a half-typed cell marks the page stale (${half.stale} cells) while the editor runs on, and an edit that fails as it runs is swapped out again`);
+    // an event is all or nothing: a save that fails (here a version with no name) leaves the state where it was
+    await focus("update"); await setText("save [name : state name, source", "save [name : 0, source");
+    n = await views(); await ep.click("button:text-is('Save')"); await after(n);
+    const failed = { chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent), note: await ep.evaluate(() => document.querySelector("#notes").textContent) };
+    await setText("save [name : 0, source", "save [name : state name, source");
+    ok(/\(changed\)/.test(failed.chip) && /nothing from that event was kept/.test(failed.note), `2.0 editor: a save that fails keeps nothing from its event: the page still says ${failed.chip}`);
     // Save keeps it as a version in SQLite; a reload runs the saved version
     n = await views(); await ep.click("button:text-is('Save')"); await after(n);
     const saved = await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" "));

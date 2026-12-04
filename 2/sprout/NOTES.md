@@ -108,7 +108,8 @@ about 35 ms; sorting 300 numbers, about 75 ms. No caching: answers are worked ou
     line before the next item; the blank lines after it belong to it (its gap), so the page's source is its cells' texts
     and gaps joined, and the editor edits, adds, deletes and moves cells as a list. A cell whose edit turns into two items
     becomes two cells.
-25. **Reactive.** A cell's inputs are the page's names its code mentions (at any depth), other than its own. A cell
+25. **Reactive.** A cell's inputs are the page's names its code mentions (at any depth), its own included: in
+    `x : x + 1` the `x` on the right is the field above, so editing `x : 1` reruns it (fixed 04DEC2026). A cell
     runs again when its text changed or any cell it uses (all the way up) ran again; any other cell keeps its value
     from the last check (the run is seeded with it). When the page's set of names changes (a cell added, removed or
     renamed), every cell runs again. `draw` given `start`, and the tests, run only when their cells do.
@@ -124,6 +125,10 @@ about 35 ms; sorting 300 numbers, about 75 ms. No caching: answers are worked ou
     and up to six names that start with the word before the caret (the page's names and the library's).
 
 ## Runs, pausable by default (the owner, 04DEC2026; 2/host/loop.js)
+
+**An experiment.** Rules 29 to 34 describe a prototype that does not follow section 2 of `docs/REVIEW-SPROUT-2.md`
+(effects written where they happen, a turn all or nothing, a wait ends the turn). It is kept to measure pausing, not as
+the design.
 
 29. **Slicing.** The core opens a run (its cell, its inputs, its items, none worked out) and works its items in order
     while the host allows (`open`, `go`); everything else is the loop's, in `2/host/loop.js`. The loop checks the clock
@@ -145,3 +150,16 @@ about 35 ms; sorting 300 numbers, about 75 ms. No caching: answers are worked ou
     meanwhile), then the run commits. Known limit: a read made inside a lazy cell built by one item but first read by
     a later one is charged to the later item.
 34. **Measured** in `2/perf.html` (linked from the 2.0 page), rows as /perf/ writes them; `?small` runs a tenth.
+
+## Fixed after the review (04DEC2026)
+
+- **`sort`** merges by splitting in halves (the first side's middle, and a binary search for where it goes in the
+  second), so its depth grows with the log of the length: 2,000 numbers sort; equal ones keep their order.
+- **One event is all or nothing** in the worker: the effects `update` asks for run inside one SQLite transaction, and the
+  state moves, and the events they answer with are queued, only when every one of them succeeds. Otherwise nothing is
+  kept, and a note says why.
+- **The notebook after a rebinding**: see rule 25.
+- **`emit` and its queue are gone** from `core.js` (5 lines): nothing in `2/` used them. Errors still go to `on.error`.
+- **The test runner** in `tests.js` ran the tests added after its loop never; it now runs every test, and says so if any
+  is skipped. The five run tests and the notebook test now run (one expectation was corrected: the rework also redoes
+  the run's last line, which reads `e`).

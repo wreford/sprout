@@ -65,7 +65,7 @@ function check(src) {
   const u = d.items[0]?.u, lines = src.split('\n'), its = d.items, names = new Set(its.map(it => it.name).filter(Boolean)), key = [...names].sort().join(' ');
   const prev = key === memoNames ? memo : new Map(); memoNames = key;   // a cell added, removed or renamed: everything runs again
   const cells = its.map((it, k) => { const next = its[k + 1]?.line ?? lines.length + 1; let end = next - 1; while (end > it.line && !lines[end - 1].trim()) end--;
-    const text = lines.slice(it.line - 1, end).join('\n'), uses = [...words(it.chain, new Set())].filter(w => names.has(w) && w !== it.name);
+    const text = lines.slice(it.line - 1, end).join('\n'), uses = [...words(it.chain, new Set())].filter(w => names.has(w));   // its own name too: in x : x + 1 that's the x above
     return { it, name: it.name ?? '', line: it.line, end, text, gap: k + 1 < its.length ? '\n'.repeat(next - end) : '\n', uses, note: (it.name ?? '')[0] === '#', key: (it.name ?? '') + '\0' + text } });
   const dirty = new Set(cells.filter(c => !prev.has(c.key)));   // changed, and every cell downstream of a change
   for (let grew = true; grew;) { grew = false; for (const c of cells) if (!dirty.has(c) && c.uses.some(n => [...dirty].some(x => x.name === n))) { dirty.add(c); grew = true } }
@@ -94,10 +94,10 @@ function check(src) {
     fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line }); c.ran = dirty.has(c);
   }
   memo = fresh; seq++;
-  const bad = new Set(cells.filter(c => c.errors.length).map(c => c.name)), waits = c => c.uses.filter(n => bad.has(n));   // stale: it uses a cell with a mistake
-  for (let grew = true; grew;) { grew = false; for (const c of cells) if (!bad.has(c.name) && waits(c).length) { bad.add(c.name); grew = true } }
+  const bad = new Set(cells.filter(c => c.errors.length)), waits = c => [...new Set([...bad].filter(b => b !== c && c.uses.includes(b.name)).map(b => b.name))];   // stale: it uses a cell with a mistake
+  for (let grew = true; grew;) { grew = false; for (const c of cells) if (!bad.has(c) && waits(c).length) { bad.add(c); grew = true } }
   const r = js({ loads: true, ok: !errors.length, errors: errs, words: [...new Set([...names, ...NAMES])], seq, cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses,
-    note: c.note, gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '', ran: c.ran, errors: c.errors, values: c.values, out: c.out, status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c.name) ? 'stale' : 'fresh', why: waits(c).join(', ') })) });
+    note: c.note, gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '', ran: c.ran, errors: c.errors, values: c.values, out: c.out, status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c) ? 'stale' : 'fresh', why: waits(c).join(', ') })) });
   S.define(r, 'page', page || js(false)); return r;
 }
 const run = (src, fn) => quietly(() => { const p = S.exec(S.load(src), view); return fn ? fn(p) : p });
@@ -112,22 +112,23 @@ function code(name, source) {   // a page's source made runnable, or the reason 
   const c = { name, source, page: p, update: S.get(p, 'update'), draw: S.get(p, 'draw'), start: S.get(p, 'start'), requires: S.get(p, 'requires') };
   return errs.length ? { why: errs[0].message } : !c.update || !c.draw ? { why: 'an app needs an update and a draw' } : c;
 }
-function step(ev) {   // one event: update gives the new state and its work orders; the loop carries them out
+function step(ev) {   // one event, all or nothing: the state moves only if every effect update asked for was carried out
   made = []; const [out, errs] = quietly(() => S.apply(app.code.update, S.list(top(), [state, js(ev)]), top()));
   if (errs.length) return fall(errs, () => step(ev));
-  const wrapped = out.names?.has('state'), orders = wrapped ? S.get(out, 'do')?.parts.map(S.force) || [] : [];
-  state = wrapped ? S.get(out, 'state') : out;
-  for (const o of made) if (!orders.includes(o)) note(`line ${S.get(o, 'line').n}: this ${S.get(o, 'effect').s} is never carried out: put it in do`);
-  for (const o of orders) carry(o);
+  const wrapped = out.names?.has('state'), effects = wrapped ? S.get(out, 'do')?.parts.map(S.force) || [] : [], later = [], was = app.code;
+  for (const o of made) if (!effects.includes(o)) note(`line ${S.get(o, 'line').n}: this ${S.get(o, 'effect').s} is never carried out: put it in do`);
+  try { db.exec('begin'); for (const o of effects) carry(o, later); db.exec('commit') }
+  catch (e) { try { db.exec('rollback') } catch (x) {} app.code = was; return note(`nothing from that event was kept: ${e.message}`) }
+  state = wrapped ? S.get(out, 'state') : out; events.push(...later);
 }
-function carry(o) {   // a work order, carried out: what only the world can answer comes back as the next event
+function carry(o, later) {   // an effect, carried out (or a reason thrown): what only the world can answer comes back as the next event
   const kind = S.get(o, 'effect')?.s, c = S.get(o, 'cell'), line = S.get(o, 'line')?.n;
-  if (!kind) return note('do holds something that is not a work order');
-  if (!app.code.requires?.parts.some(f => S.force(f) === EFFECTS[kind])) return note(`line ${line}: this page doesn't require ${kind}`);
-  if (kind === 'read') { const v = latest(c.s); return events.push(v ? { on: 'opened', name: c.s, source: v.source, version: v.n, at: v.at } : { on: 'missing', name: c.s }) }
+  if (!kind) throw new Error('do holds something that is not an effect');
+  if (!app.code.requires?.parts.some(f => S.force(f) === EFFECTS[kind])) throw new Error(`line ${line}: this page doesn't require ${kind}`);
+  if (kind === 'read') { const v = latest(c.s); return later.push(v ? { on: 'opened', name: c.s, source: v.source, version: v.n, at: v.at } : { on: 'missing', name: c.s }) }
   const name = S.get(c, 'name').s, source = S.get(c, 'source').s;
-  if (kind === 'save') { const v = add(name, source); events.push({ on: 'saved', name, version: v.n, at: v.at, pages: names() }) }
-  if (kind === 'swap' && name === app.name) { const n = code(name, source); n.why ? events.push({ on: 'swap-failed', message: n.why }) : app.code = n }
+  if (kind === 'save') { const v = add(name, source); later.push({ on: 'saved', name, version: v.n, at: v.at, pages: names() }) }
+  if (kind === 'swap' && name === app.name) { const n = code(name, source); n.why ? later.push({ on: 'swap-failed', message: n.why }) : app.code = n }
 }
 function fall(errs, again) {   // a step or a draw failed: if new code did it, go back to the last good code and try again
   if (app.code === app.good) return errs.forEach(e => note(e.message));
