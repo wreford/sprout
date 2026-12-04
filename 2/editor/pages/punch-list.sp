@@ -9,7 +9,7 @@ start :
     [id : "lamp-7", what : "Lamp out, corridor 7", trade : "electrical", due : "2026-11-28", done : true]
 about : "The items left to finish on one site: {start items count} items, {(start items keep [i | not (i done)]) count} still open. Closing one hands back a work order to save it; in the editor's preview, work orders aren't carried out."
 
--- an item's status on a day: closed, late or open
+#status-rule : "an item's status on a day: closed, late or open"
 status :
   item day |
   true match
@@ -17,7 +17,7 @@ status :
     item due < day, "late"
     any, "open"
 
--- closing an item: the new state, and a work order to save the closed item
+#close-hands-back-a-work-order : "closing an item: the new state, and a work order to save the closed item"
 close :
   s id |
   closed : s items keep [i | i id = id] @ 1 .. [done : true]

@@ -1,16 +1,14 @@
 // format: Sprout source to its canonical text (Sprout text is the export format). Reading what it writes gives the same
 // cells. One item a line; a cell on one line when it fits in 100 characters, else indented under the line it ends
-// (in brackets where an indent can't be used); match's key and result pairs on one line; two spaces an indent; comments
-// kept, each on its own line above the item it was beside.
+// (in brackets where an indent can't be used); match's key and result pairs on one line; two spaces an indent; fields in the
+// order written (a #field, a note, stays where it was put, with no blank line between it and the item after it).
 import { load } from './core.js';
 const W = 100, ESC = { '\\': '\\\\', '"': '\\"', '{': '\\{', '}': '\\}' };
 const quote = s => '"' + s.replace(/[\\"{}]/g, c => ESC[c]).replace(/\n/g, s.length > 60 ? '\n' : '\\n') + '"';
 export function format(src) {
-  const d = load(src), notes = d.notes; let trying = 0;   // while trying a cell on one line, comments stay where they are
-  const lead = (line, pad) => { if (trying) return ''; let o = ''; while (notes.length && notes[0].line <= line) o += pad + notes.shift().text + '\n'; return o };
+  const d = load(src);
   const ins = c => c.inputs.map((x, k) => (x.lazy ? '~' : '') + x.name + (x.dflt ? ' : ' + chain(x.dflt, '') + (k < c.inputs.length - 1 ? ',' : '') : '')).join(' ');
-  const inline = c => { trying++; try { return inline1(c) } finally { trying-- } };
-  const inline1 = c => { const t = `[${c.inputs.length ? ins(c) + ' |' + (c.items.length ? ' ' : '') : ''}${c.items.map(it => item(it, '')).join(', ')}]`; return t.includes('\n') ? null : t };
+  const inline = c => { const t = `[${c.inputs.length ? ins(c) + ' |' + (c.items.length ? ' ' : '') : ''}${c.items.map(it => item(it, '')).join(', ')}]`; return t.includes('\n') ? null : t };
   function term(t, pad) {
     if (t.w !== undefined) return (t.lazy ? '~' : '') + t.w;
     if (t.op !== undefined) return t.op;
@@ -36,12 +34,14 @@ export function format(src) {
     return name + ' :' + (v[0] === '\n' ? '' : ' ') + v;
   }
   function block(c, pad, pairs) {   // a cell's items, one a line (match's pairs two a line)
-    let o = '';
-    for (let k = 0; k < c.items.length; k++) { const it = c.items[k], two = pairs && !it.name && c.items[k + 1] && !c.items[k + 1].name;
-      o += lead(it.line, pad) + pad + item(it, pad) + (two ? ', ' + item(c.items[++k], pad) : '') + '\n'; }
+    let o = ''; const its = c.items;
+    for (let k = 0; k < its.length; k++) { const it = its[k], two = pairs && !it.name && its[k + 1] && !its[k + 1].name;
+      o += pad + item(it, pad) + (two ? ', ' + item(its[++k], pad) : '') + '\n'; }
     return o;
   }
-  let o = '', prev = false;
-  for (const it of d.items) { const c = lead(it.line, ''), t = item(it, ''), tall = t.includes('\n'); o += (o && (tall || prev || c) ? '\n' : '') + c + t + '\n'; prev = tall }   // a blank line around a tall item
-  return o + notes.map(n => n.text + '\n').join('');
+  let o = '', prev = false; const its = d.items;
+  for (let k = 0; k < its.length; k++) {   // a blank line around a tall item (a #field and the item after it count as one)
+    let t = item(its[k], ''); while (its[k].name?.[0] === '#' && its[k + 1]) t += '\n' + item(its[++k], '');
+    const tall = t.includes('\n'); o += (o && (tall || prev) ? '\n' : '') + t + '\n'; prev = tall }
+  return o;
 }

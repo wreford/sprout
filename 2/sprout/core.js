@@ -16,7 +16,7 @@ const where = t => `${t.u?.name ? t.u.name + ' ' : ''}line ${t.line}`;
 const stop = (t, msg) => { throw Object.assign(new Error(`${where(t)}: ${msg}`), { line: t.line, unit: t.u }) };   // stops the load
 const OPS = new Set(['+', '-', '*', '/', '<', '>', '<=', '>=', '=', '!=', '..', '@']);
 const RX = [['n', /-?\d+(\.\d+)?/y], ['w', /[^\s[\]():,|"~{}]+/y], ['p', /[[\]():,|~]/y]];
-const blank = /[ \t\r]*(--[^\n]*)?\n/y, space = /[ \t\r]+|--[^\n]*/y, indent = /[ \t]*/y, ESC = { '{': '{', '}': '}', '"': '"', '\\': '\\', n: '\n' };
+const blank = /[ \t\r]*\n/y, space = /[ \t\r]+/y, indent = /[ \t]*/y, ESC = { '{': '{', '}': '}', '"': '"', '\\': '\\', n: '\n' };
 const at = (rx, s, i) => { rx.lastIndex = i; return rx.exec(s)?.[0] ?? null };
 function text(src, i, t) {   // "…{chain}…" from the quote at i: [end, pieces]; the odd pieces are Sprout
   const segs = ['']; let j = i + 1;
@@ -33,10 +33,9 @@ function text(src, i, t) {   // "…{chain}…" from the quote at i: [end, piece
 // Lines, inside brackets or not: a line indented further than the line above opens a cell, the line's last term, unless
 // the line above ends with a comma, an open bracket, | or an operator (then it carries on). The same indent starts a new
 // item; a smaller one closes cells back to the line it lines up with. Each bracket keeps its own indents.
-function tokens(src, u, line = 1, notes = []) {
+function tokens(src, u, line = 1) {
   const out = [], open = [], push = (k, v) => out.push({ k, v, line, u, col: i - src.lastIndexOf('\n', i - 1) - 1 }); let i = 0, m;
-  const note = c => { const k = c.indexOf('--'); if (k >= 0) notes.push({ line, text: c.slice(k).trimEnd() }) };
-  const skipBlank = () => { while ((m = at(blank, src, i)) !== null) { note(m); i += m.length; line++ } };
+  const skipBlank = () => { while ((m = at(blank, src, i)) !== null) { i += m.length; line++ } };
   skipBlank(); let here = at(indent, src, i).length; const frames = [[{ n: here }]];
   const close = () => { for (const e of frames.pop().reverse()) if (e.block) push(']') };
   while (i < src.length) {
@@ -50,7 +49,7 @@ function tokens(src, u, line = 1, notes = []) {
       if (n !== st.at(-1).n) stop({ line, u }, 'this indent lines up with no line above');
       push(','); continue;
     }
-    if ((m = at(space, src, i))) { note(m); i += m.length; continue }
+    if ((m = at(space, src, i))) { i += m.length; continue }
     if (src[i] === '"') { const [e, segs] = text(src, i, { line, u }); push(segs.length > 1 ? 'i' : 's', segs.length > 1 ? segs : segs[0]);
       line += src.slice(i, e).split('\n').length - 1; i = e + 1; continue }
     const r = RX.find(([, rx]) => at(rx, src, i)); if (!r) stop({ line, u }, `can't read ${src[i]}`);
@@ -64,7 +63,7 @@ function tokens(src, u, line = 1, notes = []) {
 }
 
 // ---- Tokens to cells. One pass, left to right; only ':' and '|' look back at the words before them. ----
-export function load(src, name = '') { const notes = [], p = { t: tokens(src, { name }, 1, notes), i: 0 }, d = cell(p); d.notes = notes; if (p.i <= p.t.length) stop(p.t[p.i - 1], 'this ] matches nothing'); return d }
+export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0 }, d = cell(p); if (p.i <= p.t.length) stop(p.t[p.i - 1], 'this ] matches nothing'); return d }
 const check = ts => ts.forEach((t, k) => t.op && (!k || !ts[k + 1] || ts[k + 1].op) && stop(t, `${t.op} needs one term on each side`));
 function cell(p) {
   const d = { inputs: [], items: [] }; let raw = [], cur = [], lhs = null, bar = false;
@@ -207,7 +206,7 @@ export function run(d, up, a, left) {
   ins.forEach((x, k) => { const g = given[k] ?? (x.dflt ? { item: { chain: x.dflt, line: x.dflt[0].line }, env: { s, at: -1, incl: false } } : done(x.name, lex(up, false)));
     add(s, x.lazy ? { name: x.name, idx: -1, lazy: true, link: g } : done(x.name, force(g))) });
   const slots = d.items.map((it, i) => { const f = { name: it.name, idx: i, item: it, env: { s, at: i, incl: false } }; it.name ? add(s, f) : s.parts.push(f); return f });
-  slots.forEach(force);
+  slots.forEach(f => f.name?.[0] === '#' || force(f));   // a #name field is a note, by convention: read only when asked for
   s.result = s.parts.length ? force(s.parts.at(-1)) : lex(top(s), false);
   return s;
 }

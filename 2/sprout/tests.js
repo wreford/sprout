@@ -28,7 +28,10 @@ const tests = [
   ['a bracket never closed', 'x : [1, 2\ny : 3', 'stopped: line 1: a [ is never closed'],
   ['a bracket that matches nothing', 'x : 1]', 'stopped: line 1: this ] matches nothing'],
   ['only names before :', '3 : 4', 'stopped: line 1: only names may stand before :'],
-  ['comments', 'x : 2 -- two\n-- a whole line\nx * 3', '6'],
+  ['no comment syntax: -- is just a word', 'x : 2 -- two\nx * 3', 'note: line 1: 2 has no field -- | note: line 1: unknown word two | note: line 2: * doesn\'t work on false | false'],
+  ['#fields are notes about their cell, read with plain sends', 'stair :\n  #type : "stair"\n  #why-180 : [note : "the code\'s limit", by : "ab"]\n  rise : 180\n[stair rise, stair #type, stair #why-180 note]', '[180, "stair", "the code\'s limit"]'],
+  ['a #name field is never read unless asked for: commenting out', '#old : [print "never"]\n#older : print "never"\nf : [n | #why : print "no", n + 1]\nprint (f 1)', '2 | 2'],
+  ['a #name field must still read as Sprout', '#old : [1, 2\nx : 1', 'stopped: line 1: a [ is never closed'],
   ['a function written with indents', 'fact :\n  n |\n  if (n < 2)\n    1\n    n * (fact (n - 1))\nfact 5', '120'],
   // items
   ['a run gives its last part, bindings skipped', 'a : 1\n2\n3\nz : 9', '3'],
@@ -69,7 +72,7 @@ const tests = [
   ['~x is lazy: worked out once, when read', 'twice : [~x | x + x]\ntwice (print 5)', '5 | 10'],
   ['~x never read is never worked out', 'skip : [~x | 0]\nskip (print 1)', '0'],
   ['~x in the body is its code; one word answers name', 'f : [~x | (~x) name]\nf hello', 'hello'],
-  ['isn\'t uses the code', 'a : [done : true]\n[a isn\'t done, a isn\'t open]', 'note: lib line 51: [done : true] has no field open | [false, true]'],
+  ['isn\'t uses the code', 'a : [done : true]\n[a isn\'t done, a isn\'t open]', 'note: lib line 46: [done : true] has no field open | [false, true]'],
   ['lazy parts of a cell sent in place', 'when : [c ~then | if (c) [then, 0]]\nwhen [1 > 2, print "no"]', '0'],
   // cells are worked out when read
   ['a cell\'s items wait to be read', 'c : [print 1, print 2]\nc @ 2', '2 | 2'],
@@ -126,15 +129,15 @@ const extra = [
   ['the time budget', () => { out = []; const d = load('fib : [n | if (n < 2) [n, fib (n - 1) + (fib (n - 2))]]\nfib 40');
     const t = Date.now(), v = within(50, () => exec(d, lib).result, top(lib)); return [...out, show(v), Date.now() - t < 1000].join(' | ') }, 'note: line 1: this took longer than 50 ms, so it was stopped | false | true'],
 ];
-// format: every page, the editor and the library, written out canonically, read back as the same cells (comments kept);
+// format: every page, the editor and the library, written out canonically, read back as the same cells (notes included);
 // formatting the output again changes nothing
-const shape = d => JSON.stringify(d, (k, v) => ['line', 'u', 'col', 'notes', 'path', 'value', 'field', 'takes', 'method'].includes(k) ? undefined : v);
+const shape = d => JSON.stringify(d, (k, v) => ['line', 'u', 'col', 'path', 'value', 'field', 'takes', 'method'].includes(k) ? undefined : v);
 for (const f of ['lib.sp', '../host/view.sp', '../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp']) {
-  const src = readFileSync(new URL(f, import.meta.url), 'utf8'), out = format(src), comments = t => load(t).notes.length;
-  extra.push([`format reads back the same: ${f}`, () => [shape(load(out)) === shape(load(src)), format(out) === out, comments(out) === comments(src)].join(), 'true,true,true']);
+  const src = readFileSync(new URL(f, import.meta.url), 'utf8'), out = format(src), notes = t => (t.match(/^\s*#\S* :/gm) || []).length;
+  extra.push([`format reads back the same: ${f}`, () => [shape(load(out)) === shape(load(src)), format(out) === out, notes(out) === notes(src)].join(), 'true,true,true']);
 }
-extra.push(['format: indents, pairs, paths and texts', () => format('f : [x | x match [1, "one", any, "a \\"quote\\" {x}"]] -- f\np q : 2'),
-  '-- f\nf :\n  x |\n  x match\n    1, "one"\n    any, "a \\"quote\\" {x}"\n\np q : 2\n']);
+extra.push(['format: indents, pairs, paths, texts, and #fields where they were written', () => format('#why-f : "f"\nf : [x | x match [1, "one", any, "a \\"quote\\" {x}"]]\np q : 2\n#last : 1'),
+  '#why-f : "f"\nf :\n  x |\n  x match\n    1, "one"\n    any, "a \\"quote\\" {x}"\n\np q : 2\n#last : 1\n']);
 for (const [name, f, want] of extra) { const got = f(); if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
 const n = tests.length + extra.length;
 console.log(failed ? `${failed} failed of ${n}` : `all ${n} passed`);
