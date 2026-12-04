@@ -1,0 +1,45 @@
+/* The host's views: light and dark, a phone first. Code is a text area over its own colouring, the same font and size. */
+:root { --bg: #fbfaf7; --fg: #1d1c1a; --muted: #6d6a63; --line: #dcd8cf; --card: #fff; --code: #f4f2ec; --accent: #2457c5; --on: #fff;
+  --bad: #b3261e; --badbg: #fbe9e7; --str: #9a4b00; --num: #2457c5; --name: #7b2fa8; --word: #a3195b; color-scheme: light; }
+@media (prefers-color-scheme: dark) { :root { --bg: #151514; --fg: #ebe8e1; --muted: #9c988f; --line: #3a3934; --card: #1e1e1c; --code: #1b1b19;
+  --accent: #7da4ff; --on: #111; --bad: #ff8a80; --badbg: #3b1e1c; --str: #f0b070; --num: #8db4ff; --name: #d7a3f5; --word: #ff8fbf; color-scheme: dark; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+.page { max-width: 1280px; margin: 0 auto; padding: 12px 16px 32px; }
+.top { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 14px; color: var(--muted); }
+.top a { color: var(--accent); }
+.experiment, #banner { font-size: 14px; color: var(--muted); margin: 4px 0 12px; }
+#banner { color: var(--bad); }
+footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
+#notes p { color: var(--bad); font-size: 14px; margin: 6px 0 0; }
+.v-column { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.v-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.v-split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.v-pane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.tabs { display: none; }
+@media (max-width: 760px) { .v-split { display: block; } .v-pane:not(.on) { display: none; } .tabs { display: flex; } }
+.v-heading { font-size: 1.3rem; margin: 0; }
+.v-para p { margin: 0 0 .5em; max-width: 70ch; }
+.v-label { font-weight: 600; font-size: 14px; }
+.v-chip { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+.v-button { font: inherit; font-size: 15px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+  padding: 6px 12px; min-height: 38px; cursor: pointer; }
+.v-button.on { background: var(--accent); color: var(--on); border-color: var(--accent); }
+.v-frame { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; background: var(--card); }
+.v-code-edit, .v-code-view { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--code); margin: 0; }
+.code-in { position: relative; display: inline-block; min-width: 100%; vertical-align: top; }
+.code-hl, .code-ta, .v-code-view { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; tab-size: 2; white-space: pre; }
+.code-hl, .code-ta { margin: 0; padding: 8px 12px 8px 3.4em; letter-spacing: 0; }
+.v-code-view { padding: 8px 12px 8px 3.4em; }
+.code-ta { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: none; overflow: hidden; background: transparent;
+  color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--fg); }
+.code-ta::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+@media (pointer: coarse) { .code-hl, .code-ta, .v-code-view { font-size: 16px; } }   /* 16 px: iPhone doesn't zoom into it */
+.ln { position: relative; min-height: 1.5em; }
+.ln::before { content: attr(data-n); position: absolute; left: -3.1em; width: 2.4em; text-align: right; color: var(--muted); font-size: 12px; }
+.ln.bad { background: var(--badbg); }
+.val { color: var(--muted); font-style: italic; }
+.err { color: var(--bad); }
+.code-hl i, .v-code-view i { font-style: normal; }
+i.c { color: var(--muted); font-style: italic; } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); font-weight: 600; }
+i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weight: inherit; color: var(--fg); }

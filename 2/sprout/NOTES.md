@@ -53,7 +53,7 @@ that neither says, most important first. Each is a question; the code does what 
 
 ## What the library does with only the core's words
 
-The core's words are the operators, `count`, `@`, `..`, `=`, `floor`, `size`, `split`, `join` and `print`; everything else
+The core's words are the operators, `count`, `has`, `@`, `..`, `=`, `floor`, `size`, `split`, `join` and `print`; everything else
 is `lib.sp`: `and or not if match any`, `each keep fold times last take drop sort isn't is-empty`, `% mod max min`, text
 `lines words`, and units. Lists are built by `spread`, which splits a range in halves so 3,000 parts are 12 calls deep,
 not 3,000. `sort` is a merge sort whose merge still goes as deep as the list is long.
@@ -62,3 +62,27 @@ not 3,000. `sort` is a merge sort whose merge still goes as deep as the list is 
 
 The library loads in about 6 ms. `fib 20` (21,891 calls) takes about 30 ms; 1,000 parts through `each` and `fold`,
 about 35 ms; sorting 300 numbers, about 75 ms. No caching: answers are worked out every time.
+
+## Rules the host and the editor settled (2/host, 2/editor)
+
+17. **A page is a file of sections** (fields): title, kind, requires, start, about, update, draw, tests, and any
+    helpers. Each section sees only those above it, so `about`'s live values come after `start`, and helpers come
+    before `update`. Where each section runs is shown beside it (a simple version: everything runs in the worker).
+18. **update's answer** is the new state, or a cell with a field `state` (and `do`, its work orders). A state that is
+    itself a cell with a field called `state` would be read the second way.
+19. **Work orders.** `save`, `read` and `swap` build `[effect, cell, line]`. A work order built during `update` and not
+    in `do` is a note (`this save is never carried out: put it in do`). A work order whose effect the page doesn't
+    list in `requires` isn't carried out. What only the world can answer (`read`, and a save's version number) comes
+    back as the next event.
+20. **The host's words** for pages: `check` (a source loaded and run, its draw given its start, its tests run: values,
+    errors, sections) and `guard` (a function run with its errors kept apart, for running another page inside the
+    editor). Both are pure, not effects.
+21. **A view is worked out whole** when it's drawn, so a mistake anywhere in it counts as the draw's.
+22. **The last good code.** The host keeps the code that last finished a step and a draw. When newer code fails at
+    either, it goes back to that code, redoes the step and sends `swap-failed`. At start it runs the newest saved
+    version of the editor that loads and draws, else an older one, else the shipped file (`?shipped` runs the
+    shipped file).
+23. **Shipped pages** are added as a version when the shipped file changes, unless the page has been edited in this
+    browser since.
+24. **A second tab** can't open the database file while the first has it (one connection to the file pool), so it
+    works in memory and says so.
