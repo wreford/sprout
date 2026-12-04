@@ -38,6 +38,7 @@ function host(sc, x) { if (x.top === sc && x.ep === defines) return x.hit; const
 const look = (s, t) => t.site ? lk(s, t.site) : find(s, t.w);
 // before a file runs, each cell written in it learns its place: its names, and whether it is a run
 function prepare(d, up) {
+  d.fast = FAST[d.text];   // a library word with a faster version underneath (only while its text is the library's own)
   const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || d.items.some(i => i.lazy), up };   // a run, or a cell with ~ fields (worked out in the cell asked, or for a kind word's value)
   for (const x of d.inputs) if (x.dflt) placed(x.dflt, f);
   for (const it of d.items) placed(it.chain, f);
@@ -201,7 +202,9 @@ function call(v, m, t, sc) {
   }
 }
 function run(d, env, m, callee, t, sc, depth = deeper(sc.depth, t)) {
-  const s = open(d, env, m, callee, t, sc, depth), last = steps(d, s, !s.hold);
+  const s = open(d, env, m, callee, t, sc, depth);
+  if (d.fast) { const r = d.fast(s, d); if (r !== SLOW) return r }
+  const last = steps(d, s, !s.hold);
   return last instanceof Tail ? last : close(s, last, t);
 }
 function open(d, env, m, callee, t, sc, depth) {   // a run's cell, its message unpacked; its steps not yet worked out
@@ -236,6 +239,44 @@ const R = {
   head(s, t) { const [f, o] = look(s, t); if (!f) fail(`unknown name ${t.w}`, t); return 'v' in f ? f.v : f.h ?? read(f, o, t, s.depth) },   // a held input stays held as a receiver
   plain(v, w, s) { if (v?.t || (isCell(v) && v.f.has(w))) return false; const kc = kindCell(v, s); return kc.f.get(w)?.v === CORE[kindOf(v)]?.[w] && CORE[kindOf(v)]?.[w] !== undefined },
   op(w, a, b, t) { if (w === '=') return same(a, b); if (w === '!=') return !same(a, b); if (typeof b !== typeof a) fail(`${w} takes a ${typeof a === 'number' ? 'number' : 'text'}, not ${brief(b)}`, t); return OPS[w](a, b) },
+};
+
+// ---- the library's words for cells and numbers, faster underneath: each result made once, never grown by .. a field at a
+// time. They give the Sprout definitions' results (lib.sp; tests.js checks them against the referee on random inputs): the
+// same messages to the same cells in the same order, so the same effects; every send goes through the term the definition
+// sends it from, so an error has the same line. Anything out of the ordinary, before any message is sent, runs the definition.
+const SLOW = {}, ok = f => !!(f?.fn || f?.host) && !f.recv;
+function termOf(d, is, i) {   // the term at place i of the first chain in d that is() picks: what the definition sends from
+  let hit; const chains = c => { for (const it of c.items) { look(it.chain); if (hit) return } }, look = ts => {
+    if (!hit && is(ts)) hit = ts[i]; for (const t of ts) { if (hit) return; if (t.c) chains(t.c); if (t.chain) look(t.chain); if (t.bang) look([t.bang]) } };
+  chains(d); return hit;
+}
+const word0 = w => ts => ts[0]?.w === w, at1 = (c, i, s) => read(c.f.get(i), { names: c.f, depth: s.depth });
+const yes = (r, d, s, env) => typeof r === 'boolean' ? r : send(r, { t: d.pick ??= termOf(d, ts => ts[0]?.w === 'if' && ts[2]?.c, 2), env: { names: env ?? NONE, up: s, depth: s.depth, through: true } }, d.pick, s);   // what if makes of anything but true or false
+const FAST = {
+  '[f | spread [1, cell #count, [i | [f (cell i)]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1);
+    if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, at1(c, i, s), T, s)); return list(out) },
+  '[f | spread [1, cell #count, [i | v : cell i, if (f v) [[v], []]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1);
+    if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) { const v = at1(c, i, s); if (yes(send(f, v, T, s), d, s, new Map([['v', { v }]]))) out.push(v) } return list(out) },
+  '[start f | go : [acc a b | mid : (a + b) / 2 floor, if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]] go [start, 1, cell #count]]'(s, d) {
+    const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1); let acc = s.names.get('start').v;
+    if (!ok(f)) return SLOW; for (let i = 1; i <= n; i++) acc = send(f, list([acc, at1(c, i, s)]), T, s); return acc },
+  '[n | spread [1, n, [i | [cell i]]]]'(s, d) { const n = s.names.get('n').v, c = s.whole[1], T = d.T ??= termOf(d, word0('cell'), 1);
+    if (!Number.isInteger(n)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(c, i, T, s)); return list(out) },
+  '[n | spread [n + 1, cell #count, [i | [cell i]]]]'(s, d) { const n = s.names.get('n').v, c = s.whole[1], T = d.T ??= termOf(d, word0('cell'), 1);
+    if (!Number.isInteger(n)) return SLOW; const out = []; for (let i = n + 1; i <= count(c.f); i++) out.push(send(c, i, T, s)); return list(out) },
+  '[f | spread [1, number, [i | [f i]]]]'(s, d) { const f = s.names.get('f').v, n = s.whole[1], T = d.T ??= termOf(d, word0('f'), 1);
+    if (!ok(f) || !Number.isFinite(n)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, i, T, s)); return list(out) },
+  // sort: the definition's own merge sort, step for step, so less is asked the same questions in the same order
+  '[less | #before : "how many of xs (sorted) come before m: those less than m; an equal one keeps its place after m" before : [xs m | go : [lo hi | mid : (lo + hi) / 2 floor, if (lo >= hi) [lo, if (less [xs (mid + 1), m]) [go [mid + 1, hi], go [lo, mid]]]], go [0, xs #count]] #split : "a\'s middle m, with what comes before it from both sides merged, then what comes after" split : [a b | half : (a #count + 1) / 2 floor m : a half j : before [b, m] (merge [a take (half - 1), b take j]) .. [m] .. (merge [a drop half, b drop j]) ] merge : [a b | if (a #count = 0) [b, split [a, b]]] go : [xs | half : xs #count / 2 floor, if (xs #count < 2) [xs, merge [go (xs take half), go (xs drop half)]]] go cell]'(s, d) {
+    const less = s.names.get('less').v, c = s.whole[1], T = d.T ??= termOf(d, word0('less'), 1); if (!ok(less)) return SLOW;
+    d.pick ??= termOf(d, ts => ts[0]?.w === 'if' && ts[1]?.c?.items?.[0]?.chain?.[0]?.w === 'less', 2);
+    const lt = (x, y) => yes(send(less, list([x, y]), T, s), d, s);
+    const before = (xs, m) => { let lo = 0, hi = xs.length; for (;;) { const mid = Math.floor((lo + hi) / 2); if (lo >= hi) return lo; if (lt(xs[mid], m)) lo = mid + 1; else hi = mid } };
+    const split = (a, b) => { const half = Math.floor((a.length + 1) / 2), m = a[half - 1], j = before(b, m); const left = merge(a.slice(0, half - 1), b.slice(0, j)); return [...left, m, ...merge(a.slice(half), b.slice(j))] };
+    const merge = (a, b) => a.length === 0 ? b : split(a, b);
+    const go = xs => { const half = Math.floor(xs.length / 2); return xs.length < 2 ? xs : merge(go(xs.slice(0, half)), go(xs.slice(half))) };
+    return list(go(Array.from({ length: count(c.f) }, (_, i) => at1(c, i + 1, s)))) },
 };
 
 // ---- canonical text, = (by structure) and the core's words
