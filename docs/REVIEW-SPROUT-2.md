@@ -58,6 +58,7 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 | A method runs inside the cell that got the message; its names are that cell's fields. `close : [status := "closed"]`. | Found by running: naming the outer cell directly works on the original, so a copy's changes are lost. |
 | A method that changes is recognised by `:=` on a name it doesn't own, and gives back the changed cell. | Keeps it distinct from a field that merely holds a cell (`location : [x : 120, y : 45]`). |
 | A changed cell goes back to the name or path the message came through, in the context where the line was written: `rfi close` is `rfi := rfi close`; `project rfis 3 close` is `project rfis 3 := …`. Through no name (a function's result) the changed cell is just the value; kept by nothing, it's the "change never kept" error. (Owner, 04DEC2026, after the session.) | Cells carry the context they were written in, so the name is known; nothing is silently lost, and it still isn't mutation (`original : rfi` stays open). |
+| A method with `:=` changes and a final value: its changes go back to the name or path the message came through, and the line's value is the method's final value (`rfi close-with-note "…"` closes `rfi` and gives the text). (Owner, 04DEC2026, after the session.) | Both are wanted; the change is never lost. |
 | Where a kind needs the whole value, the kind supplies the word: `number`, `text`, `cell`. `~mm : quantity [number, 0.001]`. | Named for what it is. Keeps `200 mm` with no mark. |
 | Plain numbers, texts and cells get their words from where they are used, not where they were made. | Found: `1 + other` knew a page's `m` and `other + 1` didn't. A stored or synced number is then just a number. |
 
@@ -71,8 +72,6 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 
 ### Joining
 `..` adds the right side's numbered run after the left's; named fields merge and the right side wins. The profiler should watch `..`: how often, the size of each side, and cells built by joining onto themselves repeatedly.
-
-| A method with `:=` changes and a final value: its changes go back to the name or path the message came through, and the line's value is the method's final value (`rfi close-with-note "…"` closes `rfi` and gives the text). (Owner, 04DEC2026, after the session.) | Both are wanted; the change is never lost. |
 
 ## 2. Effects and pausing (Owner)
 
