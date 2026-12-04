@@ -1,7 +1,7 @@
 # Sprout 2.0: notes and questions for the owner
 
 `core.js` is the reference evaluator (the definition), `lib.sp` the standard library in Sprout, `format.js` the
-canonical text, `tests.js` one small program per decision (`node 2/sprout/tests.js`; it counts what ran). Since
+canonical text, `tests.js` one small program per decision (`node 2/sprout/tests.js`; it counts what ran), and `2/host/loop.js` the loop in SQLite. Since
 04DEC2026 they follow `docs/REVIEW-SPROUT-2.md`: its Owner decisions and the ones decided on his delegation. Nothing
 still Proposed or left open there is built. Values stay canonical Sprout text (`show`, with named fields in order) until
 values as bytes are taken up.
@@ -61,22 +61,52 @@ does what is written until the owner says otherwise. Most important first.
 20. **`read`** is a text word that reads a page from the store (`"counter" read`): a read, not an effect.
 21. **A page's preview runs** when its `start`, `update` and `draw` cells are fine (no mistake, not stale).
 
+## Questions: the loop (2/host/loop.js; the owner: SQLite is the loop's memory and scheduler, the host only a pump)
+
+22. **One door, and where it isn't yet.** Every change to the store (records, pages' versions, code, `requires`) is an
+    effect carried out in a turn; the host seeds its shipped pages through a turn too. Writes outside a turn are the
+    queue's own: an event pushed from outside (a person, a timer, the host), an event marked done because no one listens
+    to it, a failed turn's tries counted, and the turns table. Is that the door's edge?
+23. **Retries.** A failed turn leaves its event waiting, its tries counted; an event is tried again up to `retries`
+    (2 by default), and a person's event (`ui`) only once, so a click isn't repeated later. When new code made a person's
+    event fail, the editor's last good code gets it once more.
+24. **Waits.** `wait [for : "approval"]` ends the turn (its effects carried out, the run kept as its code's hash, the
+    word, its message and the log of its effects' results); the first event of that kind wakes it, run again from the
+    top: effects already done get their results from the log, reads are fresh, and the wait's result is the event's data.
+    Sending a different effect before the wait than last time is an error. Is "the first event of that kind" right?
+25. **Reads and `was`.** `"rfi" records` reads a kind's records as of the store version the run began on (each once,
+    latest version); `rec was` gives the version first read, before any wait. A record is a cell with `kind` and `id`
+    fields, stored as canonical text with `sprout-value 1` in front.
+26. **The safety rule.** A run that read nothing, saved nothing, or only added (a record with an id not there when it
+    began) commits without a check; otherwise each kind it read must have the same change count. If not, it runs again
+    whole, in turns; the third time at once (nothing can change meanwhile). A page's new version counts as a change, not
+    an add.
+27. **Cascades.** A turn whose effects cause an event more than 3 deep from the first fails (rule 6); `causes(id)` gives
+    an event's chain of causes. Runaways (the same listener raising the same kind for the same record twice) aren't
+    checked yet.
+28. **Who and what.** Each turn records `unknown` for the person, the page and its code hash, an empty grant, and its
+    event. `requires` is stored with each page version and not enforced. Pages reach the store only through their words
+    (`records`, `was`, `save`, `notify`, `wait`, `read`).
+29. **The app's state** (the editor's) is held in the worker's memory, not stored: a reload starts it again. Should an
+    app's state be a record?
+30. **Hashes** are FNV-1a in two lanes (16 hex digits), enough to name code, not to trust it.
+
 ## The notebook (2/editor, 2/host)
 
-22. **A cell is a top-level step** of a page: a field, a value, a change (`:=`) or a `#` note. Its text runs from its
+31. **A cell is a top-level step** of a page: a field, a value, a change (`:=`) or a `#` note. Its text runs from its
     first line to the line before the next step; the blank lines after it belong to it (its gap), so the page's source is
     its cells' texts and gaps joined, and the editor edits, adds, deletes and moves cells. A cell whose edit turns into
     two steps becomes two cells.
-23. **Reactive.** A cell's inputs are the page's names its code mentions (at any depth), its own included. A cell runs
+32. **Reactive.** A cell's inputs are the page's names its code mentions (at any depth), its own included. A cell runs
     again when its text changed or any cell it uses (all the way up) ran again; any other cell keeps its value from the
     last check. When the page's set of names changes, every cell runs again. `draw` given `start`, and the tests, run only
     when their cells do.
-24. **Stale.** A cell is stale when a cell it uses (all the way up) has a mistake; a mistake it has because of that one
+33. **Stale.** A cell is stale when a cell it uses (all the way up) has a mistake; a mistake it has because of that one
     isn't shown as its own. While the worker works, the tab fades the cell being typed in and every cell downstream.
-25. **Outputs:** a number, true or false, or a quantity plainly; text as text; two or more cells with the same named
+34. **Outputs:** a number, true or false, or a quantity plainly; text as text; two or more cells with the same named
     fields and no numbered ones, as a table; any other cell as a tree (three levels, 50 entries); a function as the names
     of its inputs. A cell that is only a literal shows no output. An app page's preview runs in its `draw` cell.
-26. **The phone's key bar** shows on touch screens while a cell is being edited: `[ ] ( ) : | .. { } "`, an indent, and
+35. **The phone's key bar** shows on touch screens while a cell is being edited: `[ ] ( ) : | .. { } "`, an indent, and
     up to six names that start with the word before the caret.
 
 ## Defects from the review's section 4, as of the rewrite
