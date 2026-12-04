@@ -7,13 +7,32 @@ import { Fail, fail, load } from './read.js';
 export { Fail, fail, load };
 export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null };   // effect: a host's handler for effects
 export const LIMIT = 400;
-export const isCell = v => v instanceof Object && v.f instanceof Map;
-export const count = f => { let n = 0; while (f.has(n + 1)) n++; return n };   // #count: from 1 to the first gap
+// a cell's fields in memory: the numbered ones (1 to n, no gap) in an array, the named ones in a Map, made only when there
+// are some. Copies share the array: a cell made by adding past the end of another (x .. [item]) adds to the same array
+// when nothing has added past that end yet, so the older cell, which reads only its own n, never sees it. Changing a
+// numbered field a copy shares copies the array first. Answers, = and the canonical text are the same as with one Map.
+export class Fields {
+  constructor(a = [], n = a.length, m = null) { this.a = a; this.n = n; this.m = m }
+  get(k) { return typeof k === 'number' && k >= 1 && k <= this.n && k % 1 === 0 ? this.a[k - 1] : this.m?.get(k) }
+  has(k) { return this.get(k) !== undefined }
+  set(k, x) {
+    if (typeof k === 'number' && k % 1 === 0 && k >= 1 && k <= this.n + 1) {
+      if (k <= this.n || this.a.length !== this.n) this.a = this.a.slice(0, this.n);   // shared: copied before it changes
+      this.a[k - 1] = x; if (k > this.n) { this.n++; this.m?.delete(k); for (let j; this.m?.has(j = this.n + 1);) { this.a.push(this.m.get(j)); this.m.delete(j); this.n++ } } return this }
+    (this.m ??= new Map()).set(k, x); return this;
+  }
+  copy() { return new Fields(this.a, this.n, this.m && new Map(this.m)) }
+  get size() { return this.n + (this.m ? this.m.size : 0) }
+  *keys() { for (let i = 1; i <= this.n; i++) yield i; if (this.m) yield* this.m.keys() }
+  *[Symbol.iterator]() { for (let i = 1; i <= this.n; i++) yield [i, this.a[i - 1]]; if (this.m) yield* this.m }
+}
+export const isCell = v => v instanceof Object && v.f instanceof Fields;
+export const count = f => f.n;   // #count: from 1 to the first gap
 const kindOf = v => typeof v === 'number' ? 'number' : typeof v === 'string' ? 'text' : typeof v === 'boolean' ? 'boolean' : 'cell';
 class Changed { constructor(cell, value) { this.cell = cell; this.value = value } }   // a method's changed cell, and its final value
 class Tail { constructor(fn, m, at) { this.fn = fn; this.m = m; this.at = at } }   // a send in tail position, made by the run that holds it
-export const G = { names: new Map(), up: null, depth: 0 };
-const NONE = new Map();   // the names of a place that never has any (a picked field's, a held field's): no Map made for it
+export const G = { names: new Fields(), up: null, depth: 0 };
+const NONE = new Fields();   // the names of a place that never has any (a picked field's, a held field's): no Map made for it
 // a place's names: its own; in a run, then the fields of the cell its message was sent to (hold), or a kind word's value (whole)
 function at(s, n) {
   let f = s.names.get(n); if (f) return [f, s];
@@ -116,7 +135,7 @@ function force(h) { if (!('v' in h)) h.v = runChain(h.t.chain || chainOf(h.t), h
 function make(d, sc) {   // a [ ] written as a value: a cell with | (sent a message), a method, or a cell whose plain fields are worked out now
   if (d.inputs.length) return { fn: d, env: sc };
   if (d.method) return { m: d, env: sc };
-  const s = { names: new Map(), up: sc, depth: sc.depth, through: true }; steps(d, s); return { f: s.names };   // a change made in it goes back out
+  const s = { names: new Fields(), up: sc, depth: sc.depth, through: true }; steps(d, s); return { f: s.names };   // a change made in it goes back out
 }
 function bang(v, t, sc) {   // x! : a cell's value, its last numbered field; a cell with |, sent no message
   if (v?.t) v = force(v);
@@ -144,13 +163,13 @@ function assign(s, path, v, t) {
     let f = x.names.get(path[0]);
     if (f) { setName(x.names, path[0], { v: path.length > 1 ? setIn(read(f, x, t), path.slice(1), v, t, x.depth) : v }); return }
     if (x.hold && (f = x.hold.cell.f.get(path[0]))) { const h = x.hold, nv = path.length > 1 ? setIn(read(f, { names: h.cell.f, depth: x.depth }, t), path.slice(1), v, t, x.depth) : v;
-      h.cell = { f: new Map(h.cell.f).set(path[0], { v: nv }) }; h.changed = true; return }   // a changed copy of the cell the message was sent to
+      h.cell = { f: h.cell.f.copy().set(path[0], { v: nv }) }; h.changed = true; return }   // a changed copy of the cell the message was sent to
   }
   fail(`${path[0]} isn't a name of this cell: := changes a name that exists here (: makes a new one)`, t);
 }
 function setIn(c, [k, ...rest], v, t, depth) {
   if (!isCell(c) || !c.f.has(k)) fail(`${brief(c)} has no field ${k} to change`, t);
-  return { f: new Map(c.f).set(k, { v: rest.length ? setIn(read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth) : v }) };
+  return { f: c.f.copy().set(k, { v: rest.length ? setIn(read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth) : v }) };
 }
 const holds = v => typeof v === 'boolean' || !!(v?.fn?.inputs.some(x => x.held) || v?.host?.held);   // takes its message unworked
 const LIT = { number: 'literal-number', text: 'literal-text', boolean: 'literal-boolean', cell: 'literal-cell' }, kindCell = (v, sc) => kindIn(sc, LIT[kindOf(v)]);
@@ -175,7 +194,7 @@ function getField(v, x, t, sc) {
     if (w?.m) return run(w.m, w.env, undefined, { recv: v }, t, sc);
     return w }
   const word = x.kind, f = x.f;   // a kind's word: the value itself goes by the kind's name (number, text, boolean, cell)
-  if (f.lazy) return runChain(f.lazy.chain, { names: new Map([[word, { v }]]), up: f.env, depth: deeper(sc.depth, t) });
+  if (f.lazy) return runChain(f.lazy.chain, { names: new Fields().set(word, { v }), up: f.env, depth: deeper(sc.depth, t) });
   const w = f.v;
   if (w?.fn) return { ...w, whole: [word, v] };
   if (w?.host) return w.now ? w.host(v, undefined, t, sc) : { ...w, recv: v };
@@ -202,7 +221,7 @@ function next(v, t, s, X, tail) {
   if (v?.t) {   // a held cell: #count and a number pick from it without working the rest out
     const lit = v.t.c && !v.t.run && !v.t.c.inputs.length;
     if (lit && t.w === '#count') { if (X) X.p = null; return v.t.c.items.filter(it => it.name === undefined && !it.change).length }
-    const k = lit && !(t.w !== undefined && field({ f: new Map() }, t.w, s)) ? runChain(chainOf(t), s) : undefined;
+    const k = lit && !(t.w !== undefined && field({ f: NONE }, t.w, s)) ? runChain(chainOf(t), s) : undefined;
     if (typeof k === 'number') { if (X) X.p = null; return pick(v, k, t, s, tail) }
     v = force(v); if (k !== undefined) { if (X) X.p = null; return send(v, k, t, s, tail) } }
   const x = t.w !== undefined && !t.held ? field(v, t.w, s) : null; let r;
@@ -238,7 +257,7 @@ function run(d, env, m, callee, t, sc, depth = deeper(sc.depth, t)) {
   return last instanceof Tail ? last : close(s, last, t);
 }
 function open(d, env, m, callee, t, sc, depth) {   // a run's cell, its message unpacked; its steps not yet worked out
-  const s = { names: new Map(), up: env, depth, hold: callee.recv ? { cell: callee.recv, changed: false } : null, whole: callee.whole ?? null, kup: null };
+  const s = { names: new Fields(), up: env, depth, hold: callee.recv ? { cell: callee.recv, changed: false } : null, whole: callee.whole ?? null, kup: null };
   if (!s.hold && (d.plain ??= ![...d.inputs, ...d.items].some(x => String(x.name).startsWith('literal-')))) s.kup = env.kup ?? env;   // no kind word made here: kinds are found further out
   unpack(d, m, s, t); return s;
 }
@@ -265,7 +284,7 @@ function unpack(d, m, s, t) {   // one name takes the message; several take the 
 const R = {
   force, next, bang, make, OPS, run1: (ts, s) => runChain(ts, s),
   bang1: (v, t, sc) => v?.fn ? call(v, undefined, t, sc) : v,   // ( x ) is [x]!: x, and a cell with | sent no message
-  round(t, sc) { const s = { names: new Map(), up: sc, through: true, depth: sc.depth }; steps(t.c, s); return bang({ f: s.names }, t, sc) },   // ( … ) is [ … ]!
+  round(t, sc) { const s = { names: new Fields(), up: sc, through: true, depth: sc.depth }; steps(t.c, s); return bang({ f: s.names }, t, sc) },   // ( … ) is [ … ]!
   parts(t, s) { let o = ''; for (const [k, p] of t.parts.entries()) o += k % 2 ? show(runChain(p, s)) : p; return o },
   Tail, fail, setName, assign, NONE, deeper, hooks,
   mine(s, w, t) { const f = s.names.get(w); return 'v' in f ? f.v : read(f, s, t, s.depth) },   // a name this run bound already
@@ -292,7 +311,7 @@ const FAST = {
   '[f | spread [1, cell #count, [i | [f (cell i)]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1);
     if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, at1(c, i, s), T, s)); return list(out) },
   '[f | spread [1, cell #count, [i | v : cell i, if (f v) [[v], []]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1);
-    if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) { const v = at1(c, i, s); if (yes(send(f, v, T, s), d, s, new Map([['v', { v }]]))) out.push(v) } return list(out) },
+    if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) { const v = at1(c, i, s); if (yes(send(f, v, T, s), d, s, new Fields().set('v', { v }))) out.push(v) } return list(out) },
   '[start f | go : [acc a b | mid : (a + b) / 2 floor, if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]] go [start, 1, cell #count]]'(s, d) {
     const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1); let acc = s.names.get('start').v;
     if (!ok(f)) return SLOW; for (let i = 1; i <= n; i++) acc = send(f, list([acc, at1(c, i, s)]), T, s); return acc },
@@ -346,11 +365,11 @@ const cellOf = (m, t, w) => isCell(m) && !m.fn ? m : fail(`${w} takes a cell, no
 const cmp = (w, ok, f) => word(w, (l, m, t) => f(l, ok(m, t, w)));
 const eq = { '=': word('=', (l, m) => same(l, m)), '!=': word('!=', (l, m) => !same(l, m)) };
 const order = ok => Object.fromEntries([['<', (a, b) => a < b], ['>', (a, b) => a > b], ['<=', (a, b) => a <= b], ['>=', (a, b) => a >= b]].map(([w, f]) => [w, cmp(w, ok, f)]));
-export const fields = o => ({ f: new Map(Object.entries(o).map(([k, v]) => [k, { v }])) });
-export const list = vs => ({ f: new Map(vs.map((v, i) => [i + 1, { v }])) });
+export const fields = o => { const f = new Fields(); for (const k in o) f.set(k, { v: o[k] }); return { f } };
+export const list = vs => ({ f: new Fields(vs.map(v => ({ v }))) });
 export const join = word('..', (l, m, t) => {   // the right side's numbered run after the left's; named fields merge, the right side wins
   if (typeof l === 'string') return l + show(m);
-  const r = cellOf(m, t, '..'), n = count(l.f), k = count(r.f), f = new Map(l.f);
+  const r = cellOf(m, t, '..'), n = count(l.f), k = count(r.f), f = l.f.copy();   // shares l's numbered fields, and adds past their end
   for (const [key, x] of r.f) f.set(typeof key === 'number' && key >= 1 && key <= k ? n + key : key, x); return { f };
 });
 const CORE = {
@@ -364,8 +383,8 @@ for (const [k, v] of Object.entries({ true: true, false: false, print: word('pri
 export const effect = e => hooks.effect ? hooks.effect(e) : fail(`${e.effect}: there is no loop here to carry out effects`);
 
 // ---- for hosts: a run the loop started, opened and then worked out a step at a time (one level deep); the other ways in
-export function openFile(d, up = G, o = {}) { if (!d.ctx) { prepare(d, null); d.ctx = true } return { d, s: { names: new Map(), up, depth: 0, keepGoing: o.keepGoing, errors: [], seed: o.seed, long: true }, i: 0 } }
-export function openCall(fn, m, up = G) { const sc = { names: new Map(), up, depth: 0 }, depth = deeper(0); return { d: fn.fn, s: open(fn.fn, fn.env, m, fn, { line: 0 }, sc, depth), i: 0, call: fn } }
+export function openFile(d, up = G, o = {}) { if (!d.ctx) { prepare(d, null); d.ctx = true } return { d, s: { names: new Fields(), up, depth: 0, keepGoing: o.keepGoing, errors: [], seed: o.seed, long: true }, i: 0 } }
+export function openCall(fn, m, up = G) { const sc = { names: new Fields(), up, depth: 0 }, depth = deeper(0); return { d: fn.fn, s: open(fn.fn, fn.env, m, fn, { line: 0 }, sc, depth), i: 0, call: fn } }
 export function advance(r, more = () => true) {   // the run's steps while more() says so (at least one); true once it has its result
   const n = r.d.items.length;
   for (let first = true; r.i < n; first = false) {
@@ -382,7 +401,7 @@ export function exec(d, up = G, o = {}) {
 }
 export const scope = (c, up = G) => ({ names: c.f, up, depth: 0, long: true });
 export const get = (c, name, up = G) => { const sc = scope(c, up), x = field(c, name, sc); return x ? getField(c, x, null, sc) : undefined };
-export const call1 = (fn, m, up = G, fx) => { const was = hooks.effect; if (fx) hooks.effect = fx; try { return send(fn, m, { line: 0 }, { names: new Map(), up, depth: 0 }) } finally { hooks.effect = was } };
+export const call1 = (fn, m, up = G, fx) => { const was = hooks.effect; if (fx) hooks.effect = fx; try { return send(fn, m, { line: 0 }, { names: new Fields(), up, depth: 0 }) } finally { hooks.effect = was } };
 export { call1 as call };
 export const define = (c, name, v) => { defines++; setName(c.f, name, { v }) };
 export function toJS(v) {
