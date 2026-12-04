@@ -138,7 +138,7 @@ $("#reset").hidden = !edited();
 const themeLabel = () => { const d = document.documentElement, dark = d.dataset.theme === "dark" || (!d.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches), b = $("#theme"); b.setAttribute("aria-label", dark ? "Switch to light" : "Switch to dark"); b.title = dark ? "Switch to light" : "Switch to dark"; };
 $("#theme").onclick = () => { const d = document.documentElement, dark = d.dataset.theme === "dark" || (!d.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches); d.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("taskiap.workspace.theme", d.dataset.theme); } catch (e) {} themeLabel(); };
 try { const t = localStorage.getItem("taskiap.workspace.theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
-$("#foot").innerHTML = esc(DISCLAIMER) + " © 2026 TaskIAP. All rights reserved. <a href=\"../source/\" target=\"source\">Source code</a> · <a href=\"../help/\" target=\"help\">Manual</a>";
+$("#foot").innerHTML = esc(DISCLAIMER) + " © 2026 TaskIAP. Released under the MIT licence. <a href=\"../source/\" target=\"source\">Source code</a> · <a href=\"../help/\" target=\"help\">Manual</a>";
 themeLabel();
 addEventListener("hashchange", route);
 onAiChange(() => nav());   // the count of changes waiting, in the menu
