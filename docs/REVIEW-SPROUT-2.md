@@ -114,4 +114,6 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 
 - How `not` (and any method that takes an input) names the cell that got the message; `cell` is the likely word.
 - Whether a cell may contain both `:=` changes and a final value, and what it then gives back.
-- A field meant to hold a function as plain data, in a model where a cell with `|` is called.
+- ~~A field meant to hold a function as plain data, in a model where a cell with `|` is called.~~ Settled (owner, 04DEC2026): a function runs only when sent a message; a name gives its value (the function itself); **square brackets hold, round brackets run**. To hand a function over, write `[action | checks late action]` (or the name); `(checks late)` runs it with no message, an error.
+- ~~How `not` names the cell that got the message.~~ Settled: no `not`, and a method never names the whole receiver (section 1).
+- ~~A cell with both `:=` changes and a final value.~~ Settled: the changes go back to the name, the line gives the final value (section 1).
