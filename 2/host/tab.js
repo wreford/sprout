@@ -114,6 +114,7 @@ export function start(boot, place = document.querySelector('#app')) {
   worker.onmessage = ({ data }) => {
     if (data.broken) console.error(data.broken);
     if (data.failed) { root.textContent = 'This page could not start: ' + data.failed; return }
+    if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
     if (data.view) { last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last) }
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }

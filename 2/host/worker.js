@@ -8,6 +8,7 @@ import { SCHEMA as LOOP, makeLoop, hash } from './loop.js';
 const BUDGET = 250;   // EVENT-LOOP.md rule 16: a run past this is stopped, and is an error event
 let db, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0;
 const say = m => postMessage(m);
+let t0 = 0, stages = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/perf.html
 
 // ---- SQLite: the official build, its file pool in this worker (kept open); in memory where there's none (a private window)
 const SCHEMA = `create table if not exists versions(name text not null, n integer not null, at text not null, origin text not null, source text not null, primary key (name, n)) without rowid;
@@ -182,7 +183,8 @@ function draw(t0) {
   const [v, errs] = quietly(() => S.toJS(S.call(app.code.draw, state, up, standIn)));
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
-  app.good = app.code; say({ view: v, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0 }); notes = [];
+  const first = stages && (lap('draw'), stages); stages = null;
+  app.good = app.code; say({ view: v, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0 }); notes = [];
 }
 
 export async function prepare(text) {   // the scope pages run in: the library, the view words, the host's words
@@ -199,9 +201,10 @@ onmessage = async ({ data }) => {
   if (data.event) { loop.push('ui', data.event, { retries: 0 }); return pump() }
   if (!data.boot) return;
   const b = data.boot, text = async u => (await fetch(u, { cache: 'no-cache' })).text();
+  t0 = performance.now();
   try {
-    await open();
-    await prepare(text);
+    await open(); lap('sqlite');
+    await prepare(text); lap('sprout');
     for (const [name, url] of Object.entries(b.pages)) { const src = await text(url), l = latest(name);   // shipped pages: a newer one is added unless edited, through a turn
       if (!l || (l.origin === 'shipped' && l.source !== src)) loop.push('seed', { name, source: src, origin: 'shipped' }, { retries: 0 }) }
     pump();
