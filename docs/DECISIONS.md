@@ -628,6 +628,24 @@ parts (Pull, Align; Phase, Allocate, Hold; Heal). A risk register as its own app
 from the schedule it becomes a list nobody prices. PATH names the critical path and the path to the finish, and its four
 words cover the whole loop: make the plan, know its odds, see what happened, act on the risk.
 
+## 66. One model, many applications; every cost belongs to something in the model (04DEC2026)
+
+**Decided.** The owner: one model, many applications. A project has one model: its elements, activities, cost lines,
+risks, procedures and records, kept in SQLite. Each application authors its own part of it and reads the rest: Xtrůd the
+geometry, PATH the schedule and its risks, estimating the costs, PULSE what happened, Home the summary; FMC, in the
+engine, joins time, cost and risk. No application keeps its own copy of another's part. In the estimate, every cost
+belongs to something in the model: a cost per working day to an activity (it follows the duration), a quantity cost to
+the elements it measures (it follows the model), a fixed cost (insurance, a bond, a fee) to the project or a package.
+Nothing floats, so every figure traces back to something real, and when the model changes the estimate follows. FMC
+costs every line in every run with that run's durations, dates, rates and risks, so time and cost come out together.
+
+**Alternatives.** One large application holding everything (simpler at first). Estimate lines that may stand alone.
+Separate estimate and schedule tools joined by exports.
+
+**Why.** The owner: one mega app would be easier but too big, and many applications over one model force us to define
+the interfaces. 1.0 showed the cost of not doing so (three critical paths, two Monte Carlos, the engine importing
+cost code from Xtrůd). A cost tied to the model can be explained and forecast; a floating one can only be typed in.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
