@@ -47,6 +47,12 @@ const SECTIONS = [
       g("Tests and benchmarks", "", p => /^test|^tests\/|^bench\//.test(p)),
       g("Notes", "", p => /\.md$/.test(p)),
     ] },
+    { dirs: ["2"], name: "TaskIAP 2.0 (an experiment)", about: "Sprout 2.0 and the pieces 2.0 is built from: the language as one small reference evaluator, a host (SQLite and the loop in a worker, the page only draws), and an editor written in Sprout that edits itself.", groups: [
+      g("The language", "The reference evaluator (the definition), the standard library in Sprout, its tests and notes.", p => /^sprout\//.test(p)),
+      g("The host", "A worker that runs Sprout, the loop and SQLite; the page draws what it's sent.", p => /^host\//.test(p)),
+      g("The editor", "A Sprout page that edits pages, itself included, and example pages.", p => /^editor\//.test(p)),
+      g("The page", "", p => true),
+    ] },
     { dirs: ["help"], name: "The manual", about: "One help file a section, collected by the manual." },
     { dirs: ["docs", "whitepaper"], name: "Decisions and the whitepaper", about: "Why the code is the way it is: the whitepaper; the decisions log beside it, with the design notes and the improvements list." },
   ] },
