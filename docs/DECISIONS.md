@@ -766,6 +766,18 @@ classification (MasterFormat, Uniformat) as the tree.
 that each add up exactly once, so nobody fights over which breakdown is the main one, and one kind of record is less to
 build and reason about than a tree and tags.
 
+## 73. PMI's practices and terms are kept; its documents become records or views of records (04DEC2026)
+
+**Decided.** The owner: document how we incorporate PMI and improve on it. docs/PMI.md does, sorting PMI's
+documents into those kept as records, those generated as views, and those broken (the sorting is mine). Matching the
+whitepaper, PMBOK sets practice and vocabulary, not mechanism. The stakeholder power/interest grid is dropped under
+the standing rule never to rank people. Replacing the subsidiary management plans with approved procedures is open.
+
+**Alternatives.** Follow PMI's documents as written. Ignore PMI.
+
+**Why.** Clients and PMPs expect PMI's practices and terms, and documents kept by hand drift apart; one set of
+records with generated views can't disagree with itself.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
