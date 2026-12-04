@@ -47,8 +47,9 @@ function patch(el, n) {
 function make(el, tag) {
   if (tag === 'button') el.onclick = () => send(eventFor(el, el._on));
   if (tag !== 'code-edit') return;
-  el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div>';
-  const ta = el.querySelector('textarea'), paint = () => { const h = lines(ta.value, 1, el._n.values, el._n.errors); if (el._h !== h) el.querySelector('pre').innerHTML = el._h = h };
+  el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="soft" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-errs" role="status"></div>';
+  const ta = el.querySelector('textarea'), paint = () => { const h = lines(ta.value, 1, el._n.values, el._n.errors); if (el._h !== h) el.querySelector('pre').innerHTML = el._h = h;
+    el.querySelector('.code-errs').innerHTML = [...new Set((el._n.errors || []).map(e => `<p>Line ${e.line}: ${esc(String(e.message).replace(/^line \d+: /, ''))}</p>`))].join('') };
   el._paint = paint;
   ta.addEventListener('input', () => { paint(); send(eventFor(el, { ...el._n.on, text: ta.value })) });
   ta.addEventListener('keydown', e => {
