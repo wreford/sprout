@@ -320,7 +320,8 @@ export function start(d, up = G, o = {}) { const s = { names: new Map(), up, dep
 export function exec(d, up = G, o = {}) { const [s, g] = start(d, up, o); const last = drive(g, o.effect); return { cell: { f: s.names }, last, errors: s.errors, scope: s } }
 export const scope = (c, up = G) => ({ names: c.f, up, depth: 0 });
 export const get = (c, name, up = G) => { const sc = scope(c, up), x = field(c, name, sc); return x ? drive(getField(c, x, null, sc)) : undefined };
-export const call = (fn, m, up = G, effect) => drive(send(fn, m, { line: 0 }, { names: new Map(), up, depth: 0 }), effect);
+export const calling = (fn, m, up = G) => send(fn, m, { line: 0 }, { names: new Map(), up, depth: 0 });   // a call a host can pause
+export const call = (fn, m, up = G, effect) => drive(calling(fn, m, up), effect);
 export const define = (c, name, v) => c.f.set(name, { v });
 export function toJS(v) {
   if (!isCell(v)) return typeof v === 'object' ? null : v;

@@ -4,28 +4,36 @@
 // A turn (one event) is all or nothing: the effects its run sends (`page save`) get their results at once and are held,
 // then carried out in one transaction when the run finishes cleanly; if anything fails, nothing is kept.
 import * as S from '../sprout/core.js';
+import { SCHEMA as LOOP, makeLoop, hash } from './loop.js';
 const BUDGET = 250;   // EVENT-LOOP.md rule 16: a run past this is stopped, and is an error event
-let db, where = 'file', why = '', up, NAMES = [], app = null, state, busy = false, notes = [], deadline = Infinity;
-const events = [], say = m => postMessage(m);
+let db, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0;
+const say = m => postMessage(m);
 
 // ---- SQLite: the official build, its file pool in this worker (kept open); in memory where there's none (a private window)
 const SCHEMA = `create table if not exists versions(name text not null, n integer not null, at text not null, origin text not null, source text not null, primary key (name, n)) without rowid;
 create trigger if not exists kept1 before update on versions begin select raise(abort, 'versions are only ever added'); end;
-create trigger if not exists kept2 before delete on versions begin select raise(abort, 'versions are only ever added'); end;`;
+create trigger if not exists kept2 before delete on versions begin select raise(abort, 'versions are only ever added'); end;
+create trigger if not exists version_added after insert on versions begin
+  insert into events(kind, data, cause, depth) select 'changed', json_object('kind', 'page', 'id', new.name, 'v', new.n), event, depth + 1 from now;
+end;`;
 async function open() {
   const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {} });
   try { const pool = await Promise.race([sq.installOpfsSAHPoolVfs({ name: 'taskiap-2', preserveOnInitFailure: true }),
       new Promise((_, no) => setTimeout(() => no(new Error('the private file system did not respond (is another tab using it?)')), 4000))]);
     db = new pool.OpfsSAHPoolDb('/pages.db') }
   catch (e) { db = new sq.oo1.DB(':memory:'); where = 'memory'; why = e.message || String(e) }
-  db.exec(SCHEMA);
+  db.exec(LOOP); db.exec(SCHEMA);
 }
 const M = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '), two = n => String(n).padStart(2, '0');
 const stamp = (d = new Date()) => `${two(d.getDate())}${M[d.getMonth()]}${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
 const latest = name => db.selectObject('select n, at, origin, source from versions where name = ? order by n desc limit 1', [name]);
 const names = () => db.selectValues('select distinct name from versions order by name');
-function add(name, source, origin = 'edited') { const n = (latest(name)?.n || 0) + 1, at = stamp();
-  db.exec({ sql: 'insert into versions values (?, ?, ?, ?, ?)', bind: [name, n, at, origin, source] }); return { n, at } }
+function add(name, source, origin = 'edited') {   // only inside a turn's carry: one door
+  const n = (latest(name)?.n || 0) + 1, at = stamp(), h = hash(source);
+  db.exec({ sql: 'insert into versions values (?, ?, ?, ?, ?)', bind: [name, n, at, origin, source] });
+  db.exec({ sql: 'insert or ignore into code values (?, ?)', bind: [h, source] });
+  for (const e of requiresOf(source)) db.exec({ sql: 'insert into requires values (?, ?, ?)', bind: [name, h, e] }); return { n, at } }
+const requiresOf = src => { try { return S.load(src).items.find(i => i.name === 'requires')?.chain[0]?.c?.items.map(i => i.chain[0]?.s).filter(x => typeof x === 'string') ?? [] } catch (e) { return [] } };   // stored, not enforced
 
 // ---- Running Sprout: within the budget, errors caught (an error stops the run), each effect given its result
 const standIn = () => true;   // in a check or a preview, effects are not carried out: each gives true
@@ -118,8 +126,8 @@ const host = {
   guard: S.word('guard', (l, m) => { const [v, errs] = quietly(() => S.call(m.f.get(1).v, m.f.get(2).v, up, standIn));
     const r = cellJS({ ok: !errs.length, errors: errs.map(e => plain(e.message)) }); if (v !== undefined) S.define(r, 'value', v); return r }),
 };
-const textWords = { read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }) };
-const cellWords = { save: effect('save'), swap: effect('swap') };
+const textWords = () => ({ records: loop.words.records, read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }) });
+const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: effect('notify'), was: loop.words.was });
 
 // ---- The app: its code (the latest saved version that runs), its state, and its last good code to fall back to
 function code(name, source) {   // a page's source made runnable, or the reason it can't be
@@ -128,35 +136,52 @@ function code(name, source) {   // a page's source made runnable, or the reason 
   const c = { name, source, page: p, update: field(p, 'update'), draw: field(p, 'draw'), start: field(p, 'start'), requires: S.toJS(field(p, 'requires') ?? []) };
   return !c.update || !c.draw ? { why: 'an app needs an update and a draw' } : c;
 }
-function turn(ev) {   // one event: the run's effects answered at once and held; carried out together when it finishes, or none
-  const held = [], was = app.code, version = {};
-  const answer = e => { if (!app.code.requires.includes(e.effect)) S.fail(`this page doesn't require ${e.effect}`);
-    held.push(e); if (e.effect !== 'save') return true;
-    const name = S.get(e.cell, 'name', up); if (typeof name !== 'string') return cellJS({ version: 0, at: '', pages: names() });   // the store will refuse it
-    const n = (version[name] ??= latest(name)?.n || 0) + 1; version[name] = n;
-    return cellJS({ version: n, at: stamp(), pages: [...new Set([...names(), name])].sort() }) };
-  const [out, errs] = quietly(() => S.call(app.code.update, S.list([state, cellJS(ev)]), up, answer));
-  if (errs.length) return fall(errs, () => turn(ev));
-  const later = [];
-  try { db.exec('begin'); for (const e of held) carry(e, later); db.exec('commit') }
-  catch (x) { try { db.exec('rollback') } catch (y) {} app.code = was; return note(`nothing from that event was kept: ${x.message}`) }
-  state = out; events.push(...later);
+// the loop's effects: save (a page's new version, or a record), swap (this editor runs a new version), notify (an event)
+const isPage = c => S.isCell(c) && c.f.has('source');
+const effects = {
+  save: { result(e, r) { if (!isPage(e.cell)) return true;
+      const name = S.get(e.cell, 'name', up); if (typeof name !== 'string') return cellJS({ version: 0, at: '', pages: names() });   // the store will refuse it
+      r.versions ??= {}; const n = r.versions[name] = (r.versions[name] ?? latest(name)?.n ?? 0) + 1; return cellJS({ version: n, at: stamp(), pages: [...new Set([...names(), name])].sort() }) },
+    carry(e, r) { if (isPage(e.cell)) return add(S.get(e.cell, 'name', up), S.get(e.cell, 'source', up), e.cell.f.has('origin') ? S.get(e.cell, 'origin', up) : 'edited');
+      const kind = S.get(e.cell, 'kind', up), id = S.get(e.cell, 'id', up); loop.store(String(kind), String(id), e.cell) },
+    adds: (e, r) => !isPage(e.cell) && !loop.exists(String(S.get(e.cell, 'kind', up)), String(S.get(e.cell, 'id', up)), r.pin) },
+  swap: { carry(e, r) { const name = S.get(e.cell, 'name', up), n = name === app?.name && code(name, S.get(e.cell, 'source', up));
+      if (n) n.why ? (r.later ??= []).push({ on: 'swap-failed', message: n.why }) : app.code = n }, adds: () => true },
+  notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(S.toJS(e.cell))] }), adds: () => true },
+};
+const seed = S.word('seed', function* (l, m) { return yield { effect: 'save', cell: m } });   // a shipped page, saved through the same door
+function route(ev) {   // the run an event starts: a person's event goes to the app's update; the rest to who listens
+  const data = JSON.parse(ev.data);
+  if (ev.kind === 'ui') return app && { fn: app.code.update, msg: S.list([state, cellJS(data)]), page: app.name, hash: hash(app.code.source), word: 'update' };
+  if (ev.kind === 'seed') return { fn: seed, msg: cellJS(data), page: data.name, hash: hash(data.source), word: 'seed' };
+  const l = db.selectObject('select page, word from listeners where kind = ?', [ev.kind]), v = l && latest(l.page), c = v && code(l.page, v.source);
+  return c && !c.why ? { fn: S.get(c.page, l.word, up), msg: cellJS(data), page: l.page, hash: hash(v.source), word: l.word } : null;
 }
-function carry(e, later) {   // an effect, carried out (or a reason thrown)
-  const name = S.get(e.cell, 'name', up), source = S.get(e.cell, 'source', up);
-  if (e.effect === 'save') add(name, source);
-  if (e.effect === 'swap' && name === app.name) { const n = code(name, source); n.why ? later.push({ on: 'swap-failed', message: n.why }) : app.code = n }
+// the pump: it wakes on a message or a timer, asks SQLite what's next, runs that turn (pausing a long run between steps so
+// the page is answered), commits, and goes again; then it draws
+function pump() {
+  clearTimeout(timer); const t0 = performance.now();
+  try {
+    for (;;) {
+      if (!live) { const ev = loop.next(); if (!ev) break; live = loop.begin(ev);
+        if (!live) { db.exec({ sql: `update events set state = 'done' where id = ?`, bind: [ev.id] }); continue } }   // no one listens to it
+      if (!loop.step(live, 16)) { timer = setTimeout(pump); break }
+      live = null;
+    }
+  } catch (e) { live = null; say({ notes: [`the host failed: ${e.message}`], broken: e.stack }) }
+  if (app) draw(t0);
+  const due = loop.nextDue(); if (!live && due !== null) timer = setTimeout(pump, Math.max(0, due - Date.now()));
 }
-function fall(errs, again) {   // a turn or a draw failed: if new code did it, go back to the last good code and try again
-  if (app.code === app.good) return errs.forEach(e => note(e.message));
-  events.push({ on: 'swap-failed', message: plain(errs[0].message) }); app.code = app.good; again();
-}
+const loopOptions = () => ({ up, effects, route, who: 'unknown',
+  done(ev, result, r) { if (ev.kind === 'ui') state = result; for (const e of r.later || []) loop.push('ui', e, { retries: 0 }) },
+  failed(ev, e) { if (ev.kind === 'ui' && app.code !== app.good) {   // new code failed: back to the last good code, and the event again
+      app.code = app.good; db.exec({ sql: 'update events set retries = retries + 1 where id = ?', bind: [ev.id] }); return loop.push('ui', { on: 'swap-failed', message: plain(e.message) }, { retries: 0, priority: 1 }) }
+    note(`nothing from that event was kept: ${plain(e.message)}`) } });
 const note = m => { notes = [...notes, m].slice(-5) };
-function drain() { if (busy) return; busy = true; try { loop() } catch (e) { say({ notes: [`the host failed: ${e.message}`], broken: e.stack }) } finally { busy = false } }
-function loop() { const t = performance.now(); while (events.length) turn(events.shift()); draw(t) }
 function draw(t0) {
   const [v, errs] = quietly(() => S.toJS(S.call(app.code.draw, state, up, standIn)));
-  if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] } return fall(errs, loop) }
+  if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
+    app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
   app.good = app.code; say({ view: v, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0 }); notes = [];
 }
 
@@ -164,25 +189,27 @@ export async function prepare(text) {   // the scope pages run in: the library, 
   const lib = S.exec(S.load(await text(new URL('../sprout/lib.sp', import.meta.url)), 'lib')).cell;
   const view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), S.scope(lib)).cell;
   const mine = S.fields(host), kinds = (k, w) => S.join.host(lib.f.get(k).v, S.fields(w));
-  S.define(mine, 'literal-text', kinds('literal-text', textWords)); S.define(mine, 'literal-cell', kinds('literal-cell', cellWords));
   up = S.scope(mine, S.scope(view, S.scope(lib)));
+  loop = makeLoop(db, loopOptions()); S.define(mine, 'wait', loop.words.wait);
+  S.define(mine, 'literal-text', kinds('literal-text', textWords())); S.define(mine, 'literal-cell', kinds('literal-cell', cellWords()));
   NAMES = [...view.f.keys(), ...lib.f.keys(), ...mine.f.keys()].filter(n => typeof n === 'string' && n[0] !== '#' && !n.startsWith('literal-'));   // for completion
 }
 export { check }; export const scopeUp = () => up;
 onmessage = async ({ data }) => {
-  if (data.event) { events.push(data.event); return drain() }
+  if (data.event) { loop.push('ui', data.event, { retries: 0 }); return pump() }
   if (!data.boot) return;
   const b = data.boot, text = async u => (await fetch(u, { cache: 'no-cache' })).text();
   try {
     await open();
     await prepare(text);
-    for (const [name, url] of Object.entries(b.pages)) { const src = await text(url), l = latest(name);   // shipped pages: a newer one is added unless edited
-      if (!l || (l.origin === 'shipped' && l.source !== src)) add(name, src, 'shipped') }
+    for (const [name, url] of Object.entries(b.pages)) { const src = await text(url), l = latest(name);   // shipped pages: a newer one is added unless edited, through a turn
+      if (!l || (l.origin === 'shipped' && l.source !== src)) loop.push('seed', { name, source: src, origin: 'shipped' }, { retries: 0 }) }
+    pump();
     // the app: the newest version of its page that runs (with ?shipped, the one shipped), else older ones, else the shipped file
     const tries = b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]);
     for (const t of [...tries, { n: 0, source: await text(b.pages[b.app]) }]) { const c = code(b.app, t.source);
       if (!c.why && !quietly(() => S.toJS(S.call(c.draw, c.start, up, standIn)))[1].length) { app = { name: b.app, version: t.n, code: c, good: c }; break }
       note(`version ${t.n || 'shipped'} of ${b.app} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
-    state = app.code.start; events.push({ on: 'begin', self: b.app, pages: names(), where }); drain();
+    state = app.code.start; loop.push('ui', { on: 'begin', self: b.app, pages: names(), where }, { retries: 0 }); pump();
   } catch (e) { say({ failed: e.message || String(e) }) }
 };

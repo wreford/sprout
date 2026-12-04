@@ -32,6 +32,7 @@ const tests = [
   ['after a name like + the next line is not a continuation', 'total : 1 + 2 +\n  3\ntotal', 'stopped: line 2: + takes a number, not [3]'],
   ['one message: _ and right are gone', '[_ * 2] 21', 'stopped: line 1: unknown name _'],
   ['[|] is []', '[|] = []', 'true'],
+  ['no self, no left: a method names fields, never the whole receiver', '[[a : 1, m : [self]] m, [a : 1, m : [left]] m]', 'stopped: line 1: unknown name self'],
   ['several names unpack one cell, by name or position', 'f : [a b | a - b]\n[f [10, 3], f [b : 3, a : 10]]', '[7, 7]'],
   ['a missing input is an error', 'f : [a b | a - b]\nf [1]', 'stopped: line 2: b is missing: send a cell with it'],
   ['a default stands in for a missing input', 'f : [a b : 10 | a - b]\nf [1]', '-9'],
@@ -103,6 +104,103 @@ for (const f of ['lib.sp', '../host/view.sp', '../editor/editor.sp', '../editor/
   extra.push([`format reads back the same: ${f}`, () => { const o = format(src); return [shape(S.load(o)) === shape(S.load(src)), format(o) === o].join() }, 'true,true']);
 }
 
+// ---- the loop in SQLite (2/host/loop.js): turns, effects held to the end, waits, pausing, the safety rule, cascades
+const quiet = console.error, warn = console.warn; console.error = console.warn = () => {};   // SQLite says it has no OPFS in Node
+const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {}, wasmBinary: readFileSync(new URL('../../engine/vendor/sqlite/sqlite3.wasm', import.meta.url)) });
+console.error = quiet; console.warn = warn;
+const LP = await import('../host/loop.js');
+function world(pages = {}) {   // a store in memory, a loop over it, and pages that listen to events (kind → [source, word])
+  const db = new sq.oo1.DB(':memory:'); db.exec(LP.SCHEMA);
+  const mine = S.fields({}), sc = S.scope(mine, up), w = { db, results: [], fails: [] };
+  const effects = { save: { carry: e => w.loop.store(String(S.get(e.cell, 'kind', sc)), String(S.get(e.cell, 'id', sc)), e.cell), adds: (e, r) => !w.loop.exists(String(S.get(e.cell, 'kind', sc)), String(S.get(e.cell, 'id', sc)), r.pin) },
+    notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(S.toJS(e.cell))] }), adds: () => true } };
+  w.loop = LP.makeLoop(db, { up: sc, effects, who: 'unknown',
+    route(ev) { const p = pages[ev.kind]; if (!p) return null; db.exec({ sql: 'insert or ignore into code values (?, ?)', bind: [LP.hash(p[0]), p[0]] });
+      const page = S.exec(S.load(p[0]), sc).cell; return { fn: S.get(page, p[1], sc), msg: S.fromJS(JSON.parse(ev.data)), page: ev.kind, hash: LP.hash(p[0]), word: p[1] } },
+    done: (ev, v) => w.results.push(S.show(v, 1)), failed: (ev, e) => w.fails.push(e.message) });
+  for (const [k, f] of Object.entries({ ...w.loop.words, save: S.word('save', function* (c) { return yield { effect: 'save', cell: c } }, { now: true }), notify: S.word('notify', function* (c) { return yield { effect: 'notify', cell: c } }, { now: true }) }))
+    if (k === 'wait') S.define(mine, k, f);
+  S.define(mine, 'literal-cell', S.join.host(lib.f.get('literal-cell').v, S.fields({ save: S.word('save', function* (c) { return yield { effect: 'save', cell: c } }, { now: true }), notify: S.word('notify', function* (c) { return yield { effect: 'notify', cell: c } }, { now: true }), was: w.loop.words.was })));
+  S.define(mine, 'literal-text', S.join.host(lib.f.get('literal-text').v, S.fields({ records: w.loop.words.records })));
+  w.run = (budget = Infinity, between = () => {}) => { for (let ev; (ev = w.loop.next());) { const r = w.loop.begin(ev); if (!r) { db.exec({ sql: `update events set state = 'done' where id = ?`, bind: [ev.id] }); continue } while (!w.loop.step(r, budget)) between(r) } };
+  w.q = sql => db.selectValues(sql).join();
+  return w;
+}
+const RFI = '[kind : "rfi", id : "1", status : "open"]';
+extra.push(['a turn is all or nothing: effects are held until the run finishes, and a failed turn leaves its event in place', () => {
+  const w = world({ go: [`go : [m | ${RFI} save, fail "late"]`, 'go'] }); w.loop.push('go', {}, { retries: 0 }); w.run();
+  return [w.q('select count(*) from records'), w.q("select state || ' ' || tries from events where kind = 'go'"), w.fails[0]].join(' | ') }, '0 | waiting 1 | line 1: late']);
+extra.push(['a turn that finishes: its effect carried out, its event done, the event it causes pointing at it, and who and what recorded', () => {
+  const w = world({ go: [`go : [m | ${RFI} save, "ok"]`, 'go'] }); w.loop.push('go', {}); w.run();
+  return [w.results.join(), w.q('select count(*) from records'), w.q("select kind || ':' || state || ':' || coalesce(cause, '-') || ':' || depth from events order by id"), w.q("select who || ' ' || page || ' ' || length(hash) || ' ' || coalesce(grant_by, 'no grant') from turns")].join(' | ') },
+  '"ok" | 1 | go:done:-:0,changed:done:1:1 | unknown go 16 no grant']);
+extra.push(['a wait ends the turn and its transaction; its event wakes the run, run again from the top with done effects given from its log', () => {
+  const w = world({ go: [`go : [m | ${RFI} save, got : wait [for : "approval"], [kind : "rfi", id : "2", by : got who] save, got who]`, 'go'] });
+  w.loop.push('go', {}); w.run(); const before = [w.q('select count(*) from records'), w.q("select state from waits"), w.q("select count(*) from code")].join(' ');
+  w.loop.push('approval', { who: 'ann' }); w.run();
+  return [before, w.q('select count(*) from records'), w.q("select state from waits"), w.results.join()].join(' | ') }, '1 waiting 1 | 2 | done | "ann"']);
+extra.push(['after a wait, reads are current; was gives the copy read before it', () => {
+  const w = world({ go: [`go : [m | r : "rfi" records 1, got : wait [for : "approval"], now : "rfi" records 1, [r status, now status, r was status]]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'], close: [`go : [m | [kind : "rfi", id : "1", status : "closed"] save, true]`, 'go'] });
+  w.loop.push('seed', {}); w.run(); w.loop.push('go', {}); w.run(); w.loop.push('close', {}); w.run(); w.loop.push('approval', {}); w.run();
+  return w.results.at(-1) }, '["closed", "closed", "open"]']);
+extra.push(['a woken run that fresh reads take another way before its wait is an error at that line', () => {
+  const w = world({ go: [`go : [m | n : "rfi" records #count, if (n = 0) [[kind : "rfi", id : "9"] save, 0], wait [for : "approval"], n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'] });
+  w.loop.push('go', {}); w.run(); w.loop.push('seed', {}); w.run(); w.loop.push('approval', {}); w.run();
+  return w.fails.at(-1) }, 'after the wait this run sent wait [for : "approval"] where it had sent save: what it read now took it another way']);
+extra.push(['a run can pause between any two steps, in turns: the result is the same', () => {
+  const src = 'go : [m | xs : 30 times [i | i * 3], ys : xs each [x | x mod 7], ys fold [0, [a b | a + b]]]';
+  const a = world({ go: [src, 'go'] }), b = world({ go: [src, 'go'] }); let pauses = 0;
+  a.loop.push('go', {}); a.run(); b.loop.push('go', {}); S.hooks.pause = () => true; try { b.run(0, () => pauses++) } finally { S.hooks.pause = null }
+  return [a.results.join() === b.results.join(), pauses > 100].join() }, 'true,true']);
+extra.push(['the safety rule: a paused run that read a kind changed meanwhile, and changes things, is run again whole', () => {
+  const w = world({ go: [`go : [m | n : "rfi" records #count, [kind : "count", id : "rfis", n : n] save, n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'], zero: ['go : [m | [kind : "count", id : "rfis", n : 0] save, true]', 'go'] });
+  w.loop.push('zero', {}); w.run(); w.loop.push('go', {}); const ev = w.loop.next(), r = w.loop.begin(ev); S.hooks.pause = () => true;
+  try { w.loop.step(r, 0); w.loop.step(r, 0) } finally { S.hooks.pause = null }   // part way: then another turn adds an rfi
+  w.loop.push('seed', {}); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed'"); w.loop.step(w.loop.begin(e2));
+  while (!w.loop.step(r)); return [r.reruns, w.results.at(-1)].join() }, '1,1']);
+extra.push(['… but a run that only adds, or reads nothing, is not checked', () => {
+  const w = world({ go: [`go : [m | n : "rfi" records #count, [kind : "log", id : "a{n}", n : n] save, n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'] });
+  w.loop.push('go', {}); const r = w.loop.begin(w.loop.next()); S.hooks.pause = () => true; try { w.loop.step(r, 0) } finally { S.hooks.pause = null }
+  w.loop.push('seed', {}); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed'"); w.loop.step(w.loop.begin(e2));
+  while (!w.loop.step(r)); return [r.reruns, w.results.at(-1)].join() }, '0,0']);
+extra.push(['a cascade of events more than 3 deep fails its turn (EVENT-LOOP rule 6)', () => {
+  const w = world({ go: ['go : [m | [kind : "ping", id : "{m kind}{m v}"] notify, true]', 'go'], notify: ['go : [m | [kind : "x", id : "{m id}"] notify, true]', 'go'] });
+  w.loop.push('go', { kind: 'k', v: 1 }); w.run(); return [w.q("select max(depth) from events where state = 'done'"), w.q("select max(depth) from events"), w.fails.some(f => /more than 3 deep/.test(f))].join() }, '2,3,true']);
+extra.push(['what runs next: a due time in the future waits; then priority, due time, arrival', () => {
+  const w = world(); w.loop.push('later', {}, { due: Date.now() + 60000 }); w.loop.push('a', {}); w.loop.push('b', {}, { priority: 1 });
+  return [w.loop.next().kind, w.db.selectValue("select count(*) from events where state = 'waiting'")].join() }, 'b,3']);
+extra.push(['one door: records are only ever added, and pages reach the store only through their words', () => {
+  const w = world(); let refused = ''; try { w.db.exec("insert into records(kind, id, value) values ('a', 'b', 'c')"); w.db.exec("update records set value = 'd'") } catch (e) { refused = /only ever added/.test(e.message) }
+  return [refused, go('sql "drop table records"'), go('db')].join(' | ') }, 'true | stopped: line 1: unknown name sql | stopped: line 1: unknown name db']);
+globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};   // the worker's scope (its words) for the pages
+const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'));
+// the pause fuzzer: random programs and the pages, each run alone and run interleaved with another, a step at a time
+function program(rand, n) {   // a random program: sums, cells, copies with :=, functions, each and fold, match, held inputs
+  const out = ['v0 : 1'], vs = ['v0'], pick = () => vs[Math.floor(rand() * vs.length)];
+  for (let k = 1; k < n; k++) { const r = rand();
+    if (r < .3) out.push(`v${k} : ${pick()} * 3 + (${pick()} mod 5)`);
+    else if (r < .45) out.push(`v${k} : [x : ${pick()}, y : "t{${pick()}}"] x`);
+    else if (r < .6) out.push(`v${k} : (c : [n : ${pick()}, bump : [n := n + 1]], c bump, c n)`);
+    else if (r < .75) out.push(`v${k} : ${pick()} match [1, 10, 2, 20, any, ${pick()}]`);
+    else if (r < .85) out.push(`v${k} : if (${pick()} > 5) [${pick()}, ${pick()} + 1]`);
+    else out.push(`v${k} : 5 times [i | i * ${k}] fold [0, [a b | a + b]]`);
+    vs.push(`v${k}`) }
+  return out.join('\n') + '\n[' + vs.join(', ') + ']';
+}
+const alone = src => S.show(S.exec(S.load(src), up).last, 1);
+function together(a, b) {   // two runs, a step of one then a step of the other, to the end
+  const [, ga] = S.start(S.load(a), up), [, gb] = S.start(S.load(b), up); let ra = {}, rb = {}; S.hooks.pause = () => true;
+  try { while (!ra.done || !rb.done) { if (!ra.done) ra = ga.next(); if (!rb.done) rb = gb.next() } } finally { S.hooks.pause = null }
+  return [S.show(ra.value, 1), S.show(rb.value, 1)];
+}
+extra.push(['the pause fuzzer: 60 random programs, paused before every step and interleaved two by two, give the results they give alone', () => {
+  let rand = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(7), same = 0;
+  for (let t = 0; t < 30; t++) { const a = program(rand, 25), b = program(rand, 25), [x, y] = together(a, b); same += (x === alone(a)) + (y === alone(b)) }
+  return same }, 60]);
+extra.push(['the pause fuzzer on the pages: each page file paused before every step gives the same cell', () => {
+  return ['../editor/pages/counter.sp', '../editor/pages/punch-list.sp', '../editor/editor.sp'].map(f => { const src = readFileSync(new URL(f, import.meta.url), 'utf8');
+    const run = pause => { S.hooks.pause = pause; try { return S.show(S.exec(S.load(src), W.scopeUp(), { effect: () => true }).cell, 1, 1) } finally { S.hooks.pause = null } };
+    return run(null) === run(() => true) }).join() }, 'true,true,true']);
 for (const [name, src, want, bare] of tests) { const got = go(src, bare); ran++; if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
 for (const [name, f, want] of extra) { let got; try { got = f() } catch (e) { got = 'threw: ' + e.message } ran++; if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
 const n = tests.length + extra.length;
