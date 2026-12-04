@@ -2802,7 +2802,15 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await pp.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf("{start count}") + 4; t.focus(); t.setSelectionRange(i, i); }); await pp.waitForTimeout(100);
     const kb = await pp.evaluate(() => { const b = document.querySelector(".keybar"); return { shown: !!b && !b.hidden, keys: b ? [...b.querySelectorAll(".keys button")].map(x => x.textContent).join(" ") : "", chips: b ? [...b.querySelectorAll(".chips button")].map(x => x.textContent) : [], wide: document.documentElement.scrollWidth <= innerWidth }; });
     ok(kb.shown && /\[ \] \( \) : \| \.\. \{ \} " indent/.test(kb.keys) && kb.chips.includes("start") && kb.wide, `2.0 editor on a phone: a key bar (${kb.keys}) with names that fit (${kb.chips.join(", ")}), and no sideways page scroll`);
-    await pp.close(); }
+    await pp.close();
+    // pausable runs, measured (2/perf.html, small sizes here): every check passes, every timing row has a number, and a sliced step stays short
+    const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 120000 });
+    const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;
+      return { checks: rows.filter(r => r.dataset.kind === "check").map(r => /passed/.test(tx(r))), times: rows.filter(r => r.dataset.kind === "time").map(r => r.cells[1].textContent),
+        longest: rows.filter(r => /\(b\): longest step/.test(tx(r))).map(r => parseFloat(r.cells[1].textContent.replace(/,/g, ""))) }; });
+    ok(rr.checks.length === 4 && rr.checks.every(Boolean) && rr.times.length === 12 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.longest.every(ms => ms < 200),
+      `2.0 pausable runs: sliced and at once agree, a change mid-run reworks to the right answer, ${rr.times.length} timing rows with numbers, longest sliced steps ${rr.longest.join(", ")} ms`);
+    await rp.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
   console.log(failures ? `\n${failures} failed` : "\nall passed");

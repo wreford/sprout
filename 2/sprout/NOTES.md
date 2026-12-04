@@ -122,3 +122,26 @@ about 35 ms; sorting 300 numbers, about 75 ms. No caching: answers are worked ou
     runs in its `draw` cell.
 28. **The phone's key bar** shows on touch screens while a cell is being edited: `[ ] ( ) : | .. { } "` and an indent,
     and up to six names that start with the word before the caret (the page's names and the library's).
+
+## Runs, pausable by default (the owner, 04DEC2026; 2/host/loop.js)
+
+29. **Slicing.** The core opens a run (its cell, its inputs, its items, none worked out) and works its items in order
+    while the host allows (`open`, `go`); everything else is the loop's, in `2/host/loop.js`. The loop checks the clock
+    between a run's top-level items and pauses when the step's 16 ms are used; at least one item runs a step. An item is
+    never split: what it calls runs to the end, and a long item makes a long step (the step can't be shorter than its
+    longest item). Waiting for the world stays explicit.
+30. **`at-once`** is a loop word: `stats : at-once [a : …, b : …]` works out the whole cell (every field and part, all
+    the way down) within its item, so nothing in it waits for a later step; written as one item, it can't be divided.
+    A whole run can be made at-once by the host (`r.atOnce`).
+31. **Pinned reads.** `get key` reads the loop's store as of the version the run began on, and records which item read
+    which key. Outside a run it reads the latest. The store is append-only (`memStore` in memory; `records` in the
+    worker's SQLite, with a growing version), so the versions a run began on stay readable until it finishes
+    (`oldestPin` says which, for a store that thins old versions one day).
+32. **Effects at the end.** A run's work orders are the values of its items that are work orders (or lists of them),
+    in item order; `put [key, value]` is one. They're carried out only when the run finishes and commits.
+33. **Conflicts.** At the end, if a key the run read has changed since its pin, the items that read it and every item
+    that uses them (by the names in their code, all the way down; functions reach names below them) are worked out again,
+    with a new pin, sliced like the first pass; after two reworks, a third is done at once (nothing can change
+    meanwhile), then the run commits. Known limit: a read made inside a lazy cell built by one item but first read by
+    a later one is charged to the later item.
+34. **Measured** in `2/perf.html` (linked from the 2.0 page), rows as /perf/ writes them; `?small` runs a tenth.

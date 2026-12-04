@@ -195,21 +195,27 @@ function operate(v, t, rt, env) {   // an operator is a field too, and takes the
   return m && takes(m) ? call(m, thunk(rt, env), env, t) : fail(env, `${t.op} doesn't work on ${brief(v)}`, t);
 }
 // run a cell that takes input: a new cell, its inputs and then every item worked out in order; it gives its last part
-export function run(d, up, a, left, seed) {   // seed (for hosts): a top-level item's value, kept from an earlier run
-  const s = { k: kind(up, 'cell'), ...scope(up) }, ins = d.inputs;   // a run is a cell
+export const run = (d, up, a, left, seed) => { const s = open(d, up, a, left, seed); go(s); return s };
+// a run opened: its cell, its inputs and its items, none worked out yet (seed, for hosts: an item's value kept from before)
+export function open(d, up, a, left, seed) {
+  const s = { k: kind(up, 'cell'), ...scope(up), next: 0 }, ins = d.inputs;   // a run is a cell
   if (left !== undefined) add(s, done('left', left));
   if (!ins.length && a) { const v = force(a); add(s, done('_', v)); add(s, done('right', v)) }
   let given = [a]; if (ins.length > 1 && a) {   // several names unpack the cell sent: by field name, else the next part
-    const v = force(a); if (!isCell(v)) return { result: fail(up, `this takes ${ins.length} inputs: send it a cell`) };
+    const v = force(a); if (!isCell(v)) return { slots: [], next: 0, result: fail(up, `this takes ${ins.length} inputs: send it a cell`) };
     let k = 0; given = ins.map(x => fieldOf({ names: v.names }, x.name) ?? v.parts[k++]);
   }
   ins.forEach((x, k) => { const g = given[k] ?? (x.dflt ? { item: { chain: x.dflt, line: x.dflt[0].line }, env: { s, at: -1, incl: false } } : done(x.name, lex(up, false)));
     add(s, x.lazy ? { name: x.name, idx: -1, lazy: true, link: g } : done(x.name, force(g))) });
   const slots = s.slots = d.items.map((it, i) => { const f = { name: it.name, idx: i, item: it, env: { s, at: i, incl: false } }, v = seed?.(it);
     if (v !== undefined) Object.assign(f, { done: true, val: v }); it.name ? add(s, f) : s.parts.push(f); return f });
-  slots.forEach(f => f.name?.[0] === '#' || force(f));   // a #name field is a note, by convention: read only when asked for
-  s.result = s.parts.length ? force(s.parts.at(-1)) : lex(top(s), false);
   return s;
+}
+// a run's items worked out in order, each kept, while more() allows: a host may stop between any two items and go on
+// later (a #name field is a note, by convention: read only when asked for). True once the run has its result.
+export function go(s, more) {
+  while (s.next < s.slots.length) { if (more && !more(s.next)) return false; const f = s.slots[s.next++]; f.name?.[0] === '#' || force(f) }
+  s.result ??= s.parts.length ? force(s.parts.at(-1)) : lex(top(s), false); return true;
 }
 // identity is content: equal numbers, equal texts, cells with the same fields and parts (a function: only itself)
 function same(a, b) {
