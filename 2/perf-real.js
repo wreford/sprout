@@ -111,3 +111,28 @@ export async function measure({ C, up2, S1, sq, add, effects, small }) {
     add('   the same in 1.0', m1, 1, ''); add('   the same in plain JavaScript', mj, 1, '');
     same('5. The critical path', String(v2), String(v1), String(vj)) }
 }
+
+// ---- the same 2.0 workloads under different sets of compiler strategies, side by side (2/perf.html): each set's time
+// and answer for each; the answers must agree. under(set, f) runs f with set's strategies (2/sprout/harness.js).
+export async function side({ C, up2, sq, effects, small, sets, under, label }) {
+  const db = new sq.oo1.DB(':memory:'); db.exec('create table records(v integer primary key, kind text, id text, value text)');
+  const store = (kind, id, value) => db.exec({ sql: 'insert into records(kind, id, value) values (?, ?, ?)', bind: [kind, id, value] });
+  const turn = (fx, carry) => { const held = []; effects.on = e => (held.push(e), true); try { const r = fx(); db.exec('begin'); for (const e of held) carry(e); db.exec('commit'); return r } finally { effects.on = null } };
+  const n1 = small ? 5 : 20, page2 = a => Array.from({ length: n1 }, (_, i) => block2(i + 1, i ? i + 1 : a)).join('\n');
+  const data2 = items(100), ev = C.fromJS({ on: 'close', id: 'i-50' }), state2 = C.fromJS({ today: '2026-12-04', items: data2 });
+  const acts3 = C.fromJS(actions(small ? 200 : 1000)), acts5 = C.fromJS(activities(small ? 200 : 1000));
+  const work = [   // [what, a run giving its answer as text]
+    ['1. A keystroke in the notebook', () => i => C.show(C.exec(C.load(page2(7 + i)), up2).cell, 1, 1)],
+    ['2. A tap on the punch list', () => { const p = C.exec(C.load(punch2), up2).cell, update = C.get(p, 'update', up2), draw = C.get(p, 'draw', up2);
+      return () => JSON.stringify(turn(() => C.toJS(C.call(draw, C.call(update, C.list([state2, ev]), up2), up2)), e => store('punch', String(C.get(e.cell, 'id', up2)), C.show(e.cell, 1, 1)))) }],
+    ['3. The procedure over actions', () => { const go = C.get(C.exec(C.load(late2), up2).cell, 'go', up2);
+      return () => String(turn(() => C.call(go, C.list([acts3, '2026-12-04']), up2), e => store('notice', String(C.get(e.cell, 'about', up2)), C.show(e.cell, 1, 1)))) }],
+    ['4. The stair', () => i => C.show(C.exec(C.load(stair2(3000 + 10 * i)), up2).last)],
+    ['5. The critical path', () => { const go = C.get(C.exec(C.load(cpm2), up2).cell, 'go', up2); return () => C.show(C.call(go, acts5, up2)) }],
+  ];
+  const rows = [];
+  for (const [what, make] of work) { const row = { what, times: [], answers: [] };
+    for (const set of sets) { const [ms, v] = await under(set, async () => { const f = make(); return median(i => f(Math.max(0, i))) }); row.times.push(ms); row.answers.push(v) }
+    row.same = row.answers.every(a => a === row.answers[0]); rows.push(row) }
+  return { labels: sets.map(label), rows };
+}

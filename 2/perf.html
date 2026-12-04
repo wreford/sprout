@@ -21,6 +21,11 @@ tr.bad td, tr.bad small { color: var(--bad); font-weight: 700; } .wrap { overflo
 <p><button class="v-button" id="again">Run again</button> <span id="state" class="experiment"></span></p>
 <div class="wrap"><table id="t"><thead><tr><th>Work</th><th class="n">ms</th></tr></thead><tbody></tbody></table></div>
 <p class="experiment">Start-up is measured on the first run only after the page opens; Run again finds everything already loaded. The editor today still runs on the referee (the slow, step-by-step evaluator); it moves to the compiled code in a later piece.</p>
+<h2>Strategies side by side</h2>
+<p>The compiler can do each thing it handles more than one way (a run's names as plain variables or looked up in its cell, a branch worked out in place or sent, a list word in plain JavaScript or in the library's Sprout). Here the same 2.0 work runs under different sets of these, side by side; every set must give the same answer. Pick a set for the last column and compare.</p>
+<div id="pick" class="wrap"></div>
+<p><button class="v-button" id="compare">Compare</button></p>
+<div class="wrap"><table id="side"><thead></thead><tbody></tbody></table></div>
 <div id="draw"></div>
 <footer>© 2026 TaskIAP. All rights reserved.</footer>
 </div>
@@ -38,7 +43,7 @@ const TAGS = { column: 'div', row: 'div', heading: 'h2', label: 'span', chip: 's
 function element(n) { const el = document.createElement(TAGS[n.tag] || 'span'); el.className = 'v-' + n.tag; if (n.text !== undefined) el.textContent = n.text; for (const k of n.$ || []) el.appendChild(element(k)); return el }
 const drawn = n => { const place = $('#draw'); place.replaceChildren(element(n)); return place.offsetHeight + place.querySelectorAll('.v-row').length };   // laid out, as a first draw would be
 const text = async u => (await fetch(u, { cache: 'no-cache' })).text();
-let C, S1, sq, up2;
+let C, S1, sq, up2, H;
 const effects = { on: null };
 async function startUp() {   // 6: each stage once, cold on the first run
   const data = W.items(100), state = { today: '2026-12-04', items: data };
@@ -77,6 +82,17 @@ async function editor() {   // the editor itself, opened cold in a frame (its wo
   } catch (e) { add('6. The editor opened cold', 0, 1, `not measured: ${e.message}`, 'note') }
   f.remove();
 }
+async function sideBySide() {   // the shipped set, two other ways to write runs, and the set picked
+  $('#side').dataset.done = ''; H ??= await import('./sprout/harness.js');
+  if (!$('#pick').children.length) $('#pick').innerHTML = Object.entries(C.STRATEGIES).map(([k, ways]) => `<label>${k} <select data-k="${k}">${Object.entries(ways).map(([w, about]) => `<option value="${w}" title="${about}"${H.DEFAULT[k] === w ? ' selected' : ''}>${w}</option>`).join('')}</select></label> `).join('');
+  const picked = Object.fromEntries([...document.querySelectorAll('#pick select')].map(x => [x.dataset.k, x.value]));
+  const sets = [H.DEFAULT, { ...H.DEFAULT, run: 'written' }, { ...H.DEFAULT, run: 'steps' }, { ...H.DEFAULT, ...picked }];
+  const r = await W.side({ C, up2, sq, effects, small, sets, under: H.underAsync, label: H.label });
+  $('#side thead').innerHTML = `<tr><th>Work, ms</th>${r.labels.map(l => `<th class="n">${l}</th>`).join('')}<th>Same answer</th></tr>`;
+  $('#side tbody').innerHTML = r.rows.map(x => `<tr data-kind="side" class="${x.same ? '' : 'bad'}"><td>${x.what}</td>${x.times.map(ms => `<td class="n">${num(ms)}</td>`).join('')}<td>${x.same ? 'passed' : 'failed'}</td></tr>`).join('');
+  $('#side').dataset.done = 1;
+}
+$('#compare').onclick = () => sideBySide().catch(e => { $('#side tbody').innerHTML = `<tr class="bad"><td>${e.message}</td></tr>` });
 async function go() {
   $('#t tbody').innerHTML = ''; delete $('#t').dataset.done; $('#state').textContent = 'running…';
   try {
@@ -85,6 +101,7 @@ async function go() {
     await W.measure({ C, up2, S1, sq, effects, small, add });
     for (const r of rows) add(...r);
     await editor();
+    await sideBySide();
   } catch (e) { add('The measuring stopped', 0, 1, e.message || String(e), 'check', false) }
   $('#t').dataset.done = 1; $('#state').textContent = `done, ${new Date().toLocaleTimeString('en-CA', { hour12: false })}`;
 }
