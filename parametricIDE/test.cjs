@@ -2809,13 +2809,13 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const kb = await pp.evaluate(() => { const b = document.querySelector(".keybar"); return { shown: !!b && !b.hidden, keys: b ? [...b.querySelectorAll(".keys button")].map(x => x.textContent).join(" ") : "", chips: b ? [...b.querySelectorAll(".chips button")].map(x => x.textContent) : [], wide: document.documentElement.scrollWidth <= innerWidth }; });
     ok(kb.shown && /\[ \] \( \) : \| \.\. \{ \} " indent/.test(kb.keys) && kb.chips.includes("start") && kb.wide, `2.0 editor on a phone: a key bar (${kb.keys}) with names that fit (${kb.chips.join(", ")}), and no sideways page scroll`);
     await pp.close();
-    // pausable runs, measured (2/perf.html, small sizes here): every check passes, every timing row has a number, and a sliced step stays short
-    const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 120000 });
+    // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
+    const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
     const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;
       return { checks: rows.filter(r => r.dataset.kind === "check").map(r => /passed/.test(tx(r))), times: rows.filter(r => r.dataset.kind === "time").map(r => r.cells[1].textContent),
-        longest: rows.filter(r => /\(b\): longest turn/.test(tx(r))).map(r => parseFloat(r.cells[1].textContent.replace(/,/g, ""))) }; });
-    ok(rr.checks.length === 4 && rr.checks.every(Boolean) && rr.times.length === 12 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.longest.every(ms => ms < 200),
-      `2.0 pausable runs: in turns and at once agree, a change while a run is paused runs it again to the right result, ${rr.times.length} timing rows with numbers, longest turns ${rr.longest.join(", ")} ms`);
+        responses: rows.filter(r => /^[123]\. .*, 2\.0/.test(tx(r))).map(r => parseFloat(r.cells[1].textContent.replace(/,/g, ""))) }; });
+    ok(rr.checks.length === 6 && rr.checks.every(Boolean) && rr.times.length === 27 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.responses.length === 3,
+      `2.0 real work: the same answer in all three for ${rr.checks.length} pieces of work, ${rr.times.length} timing rows with numbers, responses ${rr.responses.join(", ")} ms`);
     await rp.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
   await browser.close();
