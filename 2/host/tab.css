@@ -27,20 +27,18 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
   padding: 6px 12px; min-height: 38px; cursor: pointer; }
 .v-button.on { background: var(--accent); color: var(--on); border-color: var(--accent); }
 .v-frame { border: 1px dashed var(--line); border-radius: 10px; padding: 12px; background: var(--card); }
-.v-code-edit, .v-code-view { border: 1px solid var(--line); border-radius: 8px; background: var(--code); margin: 0; }
-.code-in { position: relative; }
-.code-hl, .code-ta, .v-code-view { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; tab-size: 2; white-space: pre-wrap; overflow-wrap: anywhere; }   /* long lines wrap, the same in the text area and its colouring */
+.v-code-edit, .v-code-view { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--code); margin: 0; }
+.code-in { position: relative; display: inline-block; min-width: 100%; vertical-align: top; }
+.code-hl, .code-ta, .v-code-view { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; tab-size: 2; white-space: pre; }   /* no wrapping: a long line scrolls sideways */
 .code-hl, .code-ta { margin: 0; padding: 8px 12px 8px 3.4em; letter-spacing: 0; }
 .v-code-view { padding: 8px 12px 8px 3.4em; }
 .code-ta { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; border: 0; outline: none; overflow: hidden; background: transparent;
   color: transparent; -webkit-text-fill-color: transparent; caret-color: var(--fg); }
 .code-ta::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-@media (pointer: coarse) { .code-hl, .code-ta, .v-code-view { font-size: 16px; } }   /* 16 px: iPhone doesn't zoom into it */
+@media (pointer: coarse) { .code-hl, .code-ta, .v-code-view { font-size: 13.5px; } }   /* small enough for real lines on a phone (the page stops iPhone zooming into the text box)*/
 .ln { position: relative; min-height: 1.5em; }
 .ln::before { content: attr(data-n); position: absolute; left: -3.1em; width: 2.4em; text-align: right; color: var(--muted); font-size: 12px; }
 .ln.bad { background: var(--badbg); }
-.val, .err { position: absolute; right: 0; top: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  padding: 0 6px 0 10px; background: var(--code); pointer-events: none; }   /* beside the line, never in it: the text area and its colouring wrap the same */
 .val { color: var(--muted); }
 .err { color: var(--bad); }
 .code-hl i, .v-code-view i { font-style: normal; }
@@ -49,3 +47,4 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 @media (max-width: 760px) { .val, .err { display: none; } }   /* no room beside the line on a phone: errors mark the line, their words show below */
 .code-errs p { margin: 6px 0 0; color: var(--bad); font-size: 14px; }
 @media (min-width: 761px) { .code-errs { display: none; } }   /* on a wide screen the words sit beside the line */
+.v-para.note p { color: var(--muted); font-size: 14px; margin: 0; }
