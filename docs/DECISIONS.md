@@ -754,7 +754,9 @@ takes exactly one value per item, enforced by the store, and can be required. Ta
 Nesting lives in a tag's values (area: north, then podium, then level 2). Each tag has its own list of allowed values,
 kept in SCOPE. A breakdown is any single-value tag shown as a tree; the WBS sent to P6 or EcoSys is whichever one
 that system needs. Moving an item is changing a tag, one recorded change. The gap report lists items missing a
-required tag. Example (the owner's): every concrete pour in 2032, filtered, checked for scope, funding and package
+required tag. Tagline (mine, the owner agreed): Most projects run a WBS, OBS, RBS and CBS. We run NoBS. It is
+literally true: work, organization, risk and cost breakdowns are all single-value tags. NoBS goes in the glossary as
+no breakdown structure. Example (the owner's): every concrete pour in 2032, filtered, checked for scope, funding and package
 boundaries, and put out for tender as a frozen version.
 
 **Alternatives.** Scope with no app of its own (pages inside CORE only). One main tree plus tags. A standard
