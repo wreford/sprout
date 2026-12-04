@@ -682,6 +682,21 @@ a setting and a migration, not a rewrite. Each provider does only what its contr
 against a stand-in; and if our provider and the real system can both sit behind one contract, the contract is right.
 The danger is scope: a stand-in that grows into a clone is years of work, hence one rule, only what the contract needs.
 
+## 69. Every conversation has an explicit access list of roles and people (04DEC2026)
+
+**Decided.** The owner: each conversation in PULSE has explicit access, by role and by person. A thread carries its
+access list (roles such as superintendent, commercial or a contractor's package team, and named people), shown on the
+thread itself, so who can read it is never a guess. Nothing becomes public by the number of people in it. The list is
+recorded now and enforced at the one door when permissions are built (permissions later, without boxing them in). Being
+in a private thread means nobody else can read it in TaskIAP; it doesn't take it out of the company's records (legal
+holds and retention can still apply), and the app says so plainly.
+
+**Alternatives.** By count (yourself, two people private, three or more public to the project). By what a thread is
+about (inheriting a record's or project's visibility), with a restricted switch.
+
+**Why.** Counting puts sensitive talk (a dispute, a safety incident naming a worker, HR, a claim) in public by default;
+an explicit list of roles and people is predictable and fits regulated projects, where need to know is the rule.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
