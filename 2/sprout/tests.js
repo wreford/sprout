@@ -1,6 +1,7 @@
 // Sprout's rules, one small program each, with what it should print. Run: node 2/sprout/tests.js
 import { load, exec, show, hooks, on, within, top } from './core.js';
 import { readFileSync } from 'node:fs';
+import { format } from './format.js';
 
 let out = []; hooks.log = s => out.push(s);
 const lib = exec(load(readFileSync(new URL('./lib.sp', import.meta.url), 'utf8'), 'lib'));
@@ -16,7 +17,11 @@ const tests = [
   ['a - against digits is the number', '3 - -5', '8'],
   ['brackets for a calculation', '2 * (3 + 4)', '14'],
   ['an operator at the end of a line carries on', '1 + 2 +\n3', '6'],
-  ['inside [ ] a new line is a comma', 'xs : [1, 2\n  3\n  4]\nxs', '[1, 2, 3, 4]'],
+  ['after a comma the item carries on: a flat list', 'xs : [1,\n  2,\n  3]\nxs', '[1, 2, 3]'],
+  ['inside [ ], the same indent starts a new item', 'xs : [\n  1\n  2\n]\nxs', '[1, 2]'],
+  ['after an operator the line carries on', 'total : 1 + 2 +\n  3\ntotal', '6'],
+  ['indentation means the same inside brackets', 'f : [x | x match\n    1, "one"\n    any, "many"]\n[f 1, f 2]', '["one", "many"]'],
+  ['an indent that lines up with nothing, inside brackets', 'f : [x |\n    x + 1\n  x]', 'stopped: line 3: this indent lines up with no line above'],
   ['indented lines open a cell', 'wall :\n  height : 3\n  width : 2\nwall width', '2'],
   ['an indented cell is the line\'s last term', 'f : [c | c a + (c b)]\nf\n  a : 1\n  b : 2', '3'],
   ['an indent that lines up with nothing', 'x : 1\n    y : 2\n  z : 3', 'stopped: line 3: this indent lines up with no line above'],
@@ -38,7 +43,9 @@ const tests = [
   ['inside x : [y : x], x is the one before', 'x : 1\nx : [y : x]\nx y', '1'],
   ['a function may call itself', 'f : [n | if (n = 0) [0, n + (f (n - 1))]]\nf 4', '10'],
   ['a name bound below is not in reach', 'print y\ny : 1', 'note: line 1: y is bound below, on line 2: bind it before it is used | false | false'],
-  ['no mutual recursion: a function sees only what is above it', 'f : [n | g n]\ng : [n | n]\nf 1', 'note: line 1: g is bound below, on line 2: bind it before it is used | note: line 1: false picks a part of a cell: send it [this, that] | false'],
+  ['functions may call each other', 'even : [n | if (n = 0) [true, odd (n - 1)]]\nodd : [n | if (n = 0) [false, even (n - 1)]]\n[even 10, odd 7, even 3]', '[true, true, false]'],
+  ['a function may use a name bound below it', 'f : [n | g n + 1]\ng : [n | n * 2]\nf 3', '7'],
+  ['a value that needs itself, through a function, is an error naming both lines', 'f : [n | a + n]\na : f 1\na', 'note: line 1: a on line 2 needs its own value here, on line 1: a loop | note: line 1: + doesn\'t work on false | false'],
   ['unknown word', 'print zz', 'note: line 1: unknown word zz | false | false'],
   ['a path on the left: x y : 5 means x : x .. [y : 5]', 'x : [a : 1]\nx b : 2\nx a + (x b)', '3'],
   ['a deeper path', 'p : [foot : [length : 6]]\np foot width : 3\n[p foot length, p foot width]', '[6, 3]'],
@@ -62,7 +69,7 @@ const tests = [
   ['~x is lazy: worked out once, when read', 'twice : [~x | x + x]\ntwice (print 5)', '5 | 10'],
   ['~x never read is never worked out', 'skip : [~x | 0]\nskip (print 1)', '0'],
   ['~x in the body is its code; one word answers name', 'f : [~x | (~x) name]\nf hello', 'hello'],
-  ['isn\'t uses the code', 'a : [done : true]\n[a isn\'t done, a isn\'t open]', 'note: lib line 52: [done : true] has no field open | [false, true]'],
+  ['isn\'t uses the code', 'a : [done : true]\n[a isn\'t done, a isn\'t open]', 'note: lib line 51: [done : true] has no field open | [false, true]'],
   ['lazy parts of a cell sent in place', 'when : [c ~then | if (c) [then, 0]]\nwhen [1 > 2, print "no"]', '0'],
   // cells are worked out when read
   ['a cell\'s items wait to be read', 'c : [print 1, print 2]\nc @ 2', '2 | 2'],
@@ -72,13 +79,15 @@ const tests = [
   ['.. appends lists, merges cells (right wins), joins text', '[[1] .. [2, 3], [a : 1, b : 2] .. [b : 3] b, "ab" .. "cd"]', '[[1, 2, 3], 3, "abcd"]'],
   ['identity is content', '[[1, [a : 2]] = [1, [a : 2]], [a : 1] != [a : 2]]', '[true, true]'],
   // kinds
-  ['a method: left is the value it was read from', 'number : number .. [squared : [left * left]]\n5 squared', '25'],
-  ['a method that takes input: right', 'number : number .. [plus : [left + right]]\n3 plus 4', '7'],
-  ['a kind is fixed where the value is made', 'inner : [number : number .. [twice : [left * 2]], v : 4]\n[inner v twice, 5 twice]', 'note: line 2: 5 has no field twice | [8, false]'],
-  ['an operation\'s result takes its left side\'s kind', 'k : [number : number .. [twice : [left * 2]], v : 4 + 1]\nk v twice', '10'],
-  ['left decides', 'number : number .. [+ : [r | "plus"]]\n[1 + 2, 1 - 2]', '["plus", -1]'],
-  ['a cell mentioning left inside a method is data, not another method', 'number : number .. [pair : [[left, left * 2]]]\n3 pair', '[3, 6]'],
-  ['a kind is a cell: a name bound to something else is passed over', 'f : [text | "x" .. text]\nf "y"', 'xy'],
+  ['a method: left is the value it was read from', 'literal-number : literal-number .. [squared : [left * left]]\n5 squared', '25'],
+  ['a method that takes input: right', 'literal-number : literal-number .. [plus : [left + right]]\n3 plus 4', '7'],
+  ['a kind is fixed where the value is made', 'inner : [literal-number : literal-number .. [twice : [left * 2]], v : 4]\n[inner v twice, 5 twice]', 'note: line 2: 5 has no field twice | [8, false]'],
+  ['an operation\'s result takes its left side\'s kind', 'k : [literal-number : literal-number .. [twice : [left * 2]], v : 4 + 1]\nk v twice', '10'],
+  ['left decides', 'literal-number : literal-number .. [+ : [r | "plus"]]\n[1 + 2, 1 - 2]', '["plus", -1]'],
+  ['a cell mentioning left inside a method is data, not another method', 'literal-number : literal-number .. [pair : [[left, left * 2]]]\n3 pair', '[3, 6]'],
+  ['extending a kind has its own word: literal-text', 'literal-text : literal-text .. [shout : [left .. "!"]]\n"hi" shout', 'hi!'],
+  ['text .. always joins', 'text : "a"\n[text .. "b", "a" .. "b" .. 3]', '["ab", "ab3"]'],
+  ['a kind extended inside a cell stays inside it', 'c : [literal-text : literal-text .. [shout : [left .. "!"]], v : "in" shout]\n[c v, "out" shout]', 'note: line 2: "out" has no field shout | ["in!", false]'],
   ['a field name may be an operator', 'v : [* : [r | r * 10]]\nv * 3', '30'],
   // booleans and choices
   ['a boolean sent a cell picks a part; only that part runs', '[true [1, print "no"], false [print "no", 2]]', '[1, 2]'],
@@ -117,6 +126,15 @@ const extra = [
   ['the time budget', () => { out = []; const d = load('fib : [n | if (n < 2) [n, fib (n - 1) + (fib (n - 2))]]\nfib 40');
     const t = Date.now(), v = within(50, () => exec(d, lib).result, top(lib)); return [...out, show(v), Date.now() - t < 1000].join(' | ') }, 'note: line 1: this took longer than 50 ms, so it was stopped | false | true'],
 ];
+// format: every page, the editor and the library, written out canonically, read back as the same cells (comments kept);
+// formatting the output again changes nothing
+const shape = d => JSON.stringify(d, (k, v) => ['line', 'u', 'col', 'notes', 'path', 'value', 'field', 'takes', 'method'].includes(k) ? undefined : v);
+for (const f of ['lib.sp', '../host/view.sp', '../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp']) {
+  const src = readFileSync(new URL(f, import.meta.url), 'utf8'), out = format(src), comments = t => load(t).notes.length;
+  extra.push([`format reads back the same: ${f}`, () => [shape(load(out)) === shape(load(src)), format(out) === out, comments(out) === comments(src)].join(), 'true,true,true']);
+}
+extra.push(['format: indents, pairs, paths and texts', () => format('f : [x | x match [1, "one", any, "a \\"quote\\" {x}"]] -- f\np q : 2'),
+  '-- f\nf :\n  x |\n  x match\n    1, "one"\n    any, "a \\"quote\\" {x}"\n\np q : 2\n']);
 for (const [name, f, want] of extra) { const got = f(); if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
 const n = tests.length + extra.length;
 console.log(failed ? `${failed} failed of ${n}` : `all ${n} passed`);

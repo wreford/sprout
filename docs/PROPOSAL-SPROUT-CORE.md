@@ -1,9 +1,9 @@
 # Proposal: Sprout's core, on one page (03DEC2026)
 
-**Status: proposal, for the owner to read.** Agreed with the owner in conversation on 03DEC2026, point by point;
-nothing here is built in `sproutsql/` yet. A draft evaluator (218 lines, 53 tests passing) was written outside the
-repository to test whether the ideas hang together; it predates some of the decisions below and will be redone
-against this page. Where this differs from `sprout3/spec.md` Part 1, this wins once agreed.
+**Status: proposal, for the owner to read.** Agreed with the owner in conversation on 03DEC2026, point by point, and
+built as an experiment in `2/sprout/` (04DEC2026: `core.js`, the reference evaluator; `lib.sp`; `format.js`; their tests;
+`NOTES.md` lists the rules the code had to invent). Nothing here is built in `sproutsql/`. Where this differs from
+`sprout3/spec.md` Part 1, this wins once agreed.
 
 ## The aim
 
@@ -37,9 +37,11 @@ wins). If something won't fit on the page, it isn't core.
 | `"…"` | text; `{ }` inside puts in the value of one chain, `\{` writes a brace |
 | `--` | a comment to the end of the line |
 
-- **Lines.** Inside a bracket you opened, a new line is a comma and indentation means nothing. Outside brackets, a
-  line indented further than the one above opens a cell, sent as the last term of that line, closing when the indent
-  comes back. A line ending in an operator or a comma carries on.
+- **Lines** (the owner, 04DEC2026). Inside brackets or not, a line indented further than the line above opens a cell,
+  sent as the last term of that line, unless the line above ends with a comma, an open bracket `[ (`, `|` or an
+  operator: then the new line carries on the item (`[1,` then `  2]` is a flat list; `total : 1 + 2 +` then `  3` is
+  6). The same indent starts a new item; a smaller one closes cells back to the line it lines up with; an indent that
+  lines up with nothing stops the load.
 - **Numbers:** `3`, `0.25`, `-5` (a `-` against digits belongs to the number).
 - **No other literals.** Units, percent, dates, times and money are sends, or text sent a word: `200 mm`, `15 %`,
   `"2026-11-20" date`, `"9:30" time`. The compiler works those out once, when the program loads.
@@ -52,8 +54,10 @@ wins). If something won't fit on the page, it isn't core.
 - **A cell run gives its last part** (bindings skipped), or `false` if it has none.
 - **Everything in a cell is worked out when first read**, and kept. Running a cell reads its items in order, so
   effects happen in the order written.
-- **Names are bound once, and before use.** A second binding of a name in the same cell stops the load. A cell that
-  takes input may use its own name inside its body, for recursion.
+- **Names can be bound again; plain values before use** (the owner, 04DEC2026). Each use sees the nearest binding
+  above it; inside a binding's own value, its name means the one before it (`x : x .. [y : 5]`). The body of a cell
+  that takes input runs later, so it may use any binding of the cells around it, before or after it, its own included:
+  functions can call each other. A value that needs itself through a function is an error naming both lines.
 
 ## Sends
 
@@ -79,17 +83,22 @@ wins). If something won't fit on the page, it isn't core.
 
 ## Primitives
 
-- **`..` puts things together:** lists append parts, cells merge fields (the right side wins), text joins.
+- **`..` puts things together,** one word for every value: lists append parts, cells merge fields (the right side
+  wins), a text joins whatever is on its right.
 - **`@` indexes parts from 1;** past the end gives `false`.
 - **Every cell knows its part count** (stored when it is made), so a stored `false` is just a value, never the end.
 - **`=` compares content.**
 
 ## Kinds
 
-- A kind (`number`, `text`, `cell`, `length`…) is a cell in scope. A value is made from the kind in scope **where it
-  is made**, and carries that kind's fields wherever it goes; an operation's result takes the kind of its left side.
-- **Extending a kind** is composing it in a scope: `number : number .. [m : [length left]]`. Numbers made in that scope
-  know `m`; numbers made elsewhere don't. Nothing changes behaviour at a distance.
+- A kind is a cell in scope, named `literal-number`, `literal-text`, `literal-cell` (and `literal-code`) (the owner,
+  04DEC2026), so `text` and `number` stay ordinary names. A value is made from the kind in scope **where it is made**,
+  and carries that kind's fields wherever it goes; an operation's result takes the kind of its left side.
+- **Extending a kind** is composing it in a scope: `literal-number : literal-number .. [m : [length left]]`. Numbers
+  made in that scope know `m`; numbers made elsewhere don't. Nothing changes behaviour at a distance.
+- **Canonical text.** Sprout text is the export format: `format` writes any source in one canonical layout (one item a
+  line, a cell on one line when it fits, match's pairs two a line, comments kept), and reading it back gives the same
+  cells.
 - **`true` and `false` are library cells.** A boolean sent a cell picks a part: `true` part 1, `false` part 2.
 
 ## Errors and the loop
@@ -218,8 +227,9 @@ twice, re-planning only what changed).
 
 ## Open questions for the owner
 
-1. **Paths on the left of `:`** (`pigeon foot-length : 6 m`, building nested cells while defining)? I'd allow it.
-2. **A cell's own name inside a plain binding:** in `x : [y : x]`, the inner `x` is the outer one (the new one doesn't
-   exist yet), while a cell with inputs may call itself. State it so, or forbid the first?
+1. **Paths on the left of `:`** (`pigeon foot-length : 6 m`, building nested cells while defining)? Decided: allowed;
+   `x y : 5` means `x : x .. [y : 5]`.
+2. **A cell's own name inside a plain binding:** decided: the inner `x` in `x : [y : x]` is the outer one; a function's
+   body reaches every binding around it, so functions may call each other (04DEC2026).
 3. **More than two ways:** is `true match` enough, with `if` nested only for two?
 4. **The library's first list:** which words make the beta, and which wait?
