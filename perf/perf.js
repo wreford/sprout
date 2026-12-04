@@ -1,5 +1,6 @@
-// The performance tests' page: starts the worker (perf-worker.js), shows its rows as they come, then times messages
-// between the page and the worker, and tries a SharedWorker. The table can be copied as plain text.
+// The performance tests' page: times how long workers take to start, starts the worker (perf-worker.js), shows its rows
+// as they come, times messages between the page and the worker, then runs wa-sqlite (wa-bench.js). The table can be
+// copied as plain text.
 const $ = s => document.querySelector(s), N = 100000, rows = [];
 const MON = "JANFEBMARAPRMAYJUNJULAUGSEPOCTNOVDEC", p2 = n => String(n).padStart(2, "0");
 const stamp = d => `${p2(d.getDate())}${MON.substr(d.getMonth() * 3, 3)}${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
@@ -16,11 +17,22 @@ const timed = async (k, fn) => { const t = []; for (let i = 0; i < k; i++) { con
 // one span of at least 50 ms (Safari's clock steps in whole ms): k round trips, k doubling
 const span = async fn => { for (let k = 1; ; k *= 2) { const s = performance.now(); for (let i = 0; i < k; i++) await fn(); const ms = performance.now() - s; if (ms >= 50) return [ms, k]; } };
 let w = null, live = false;
-const stream = msg => new Promise((ok, no) => { w.onerror = e => no(new Error(e.message || "the worker didn't start")); w.onmessage = ({ data }) => { if (data.row) add(data.row); if (data.done) ok(); }; w.postMessage(msg); });
+const stream = (msg, x = w) => new Promise((ok, no) => { x.onerror = e => no(new Error(e.message || "the worker didn't start")); x.onmessage = ({ data }) => { if (data.row) add(data.row); if (data.done) ok(); }; x.postMessage(msg); });
+const first = x => Promise.race([new Promise((ok, no) => { x.onerror = e => no(new Error(e.message || "didn't start")); ask(x, { op: "ping" }).then(ok); }), new Promise((_, no) => setTimeout(() => no(new Error("no answer in 10 s")), 10000))]);
+// worker start-up, from new to the first answer (wa-bench.js for each): first, before any other worker, so the first
+// start of each kind is cold; a dedicated worker five times, fresh each time; a SharedWorker once (it lives as long as the page)
+async function startup() {
+  const kinds = [["Dedicated Worker", ""], ["SharedWorker"], ["Dedicated Worker, SQLite (official build) ready", "?load=official"], ["Dedicated Worker, wa-sqlite ready", "?load=wa"]];
+  for (const [what, q] of kinds) try { if (q == null) { if (typeof SharedWorker !== "function") { add([what, 0, 0, "no: not in this browser", "cap", false]); continue; }
+      const t0 = performance.now(), s = new SharedWorker("wa-bench.js", { type: "module", name: "perf-" + Date.now() }); await first(s.port); s.port.close();
+      add([what + ", start to first answer", performance.now() - t0, 1, "its first (cold) start only, in this page", "time"]); continue; }
+    const t = []; for (let i = 0; i < 5; i++) { const t0 = performance.now(), d = new Worker("wa-bench.js" + q, { type: "module" }); try { await first(d); t.push(performance.now() - t0); } finally { d.terminate(); } }
+    add([what + ", start to first answer", median(t.slice(1)), 1, `first (cold) ${num(t[0], 1)} ms, then the median of 4 more: ${t.slice(1).map(v => num(v, 1)).join(", ")} ms`, "time"]); }
+  catch (e) { add([what, NaN, 0, "FAILED: " + (e.message || e), "check", false]); } }
 async function run() {
   $("#again").disabled = $("#copy").disabled = true; $("#t").removeAttribute("data-done"); $("#t tbody").textContent = ""; rows.length = 0; $("#text").hidden = true;
   $("#dev").textContent = `${navigator.userAgent.replace(/^Mozilla\/5\.0 /, "")} · ${stamp(new Date())}`;
-  if (w) w.terminate(); live = false; $("#status").textContent = "Running in a worker…";
+  if (w) w.terminate(); live = false; $("#status").textContent = "Timing worker start-up…"; await startup(); $("#status").textContent = "Running in a worker…";
   try { w = new Worker("perf-worker.js", { type: "module" });
     await stream({ op: "run" }); live = true;
     $("#status").textContent = "Timing messages…";
@@ -32,11 +44,8 @@ async function run() {
     const [tm, tk] = await span(async () => { buf = await ask(w, { op: "echo", data: buf }, [buf]); });
     add([`Transfer, one ArrayBuffer of ${N.toLocaleString("en-CA")} × 64 bytes there and back`, tm, tk, `moved, not copied (the direct layout's size); ${tk.toLocaleString("en-CA")} in one span`, "time"]);
   } catch (e) { add(["Worker", NaN, 0, "FAILED: " + (e.message || e), "check", false]); }
-  if (typeof SharedWorker !== "function") add(["SharedWorker", 0, 0, "no: not in this browser", "cap", false]);
-  else try { const s = new SharedWorker("perf-worker.js", { type: "module", name: "perf-" + Date.now() }), t0 = performance.now();
-    await Promise.race([ask(s.port, { op: "ping" }), new Promise((_, no) => setTimeout(() => no(new Error("no answer in 3 s")), 3000))]);
-    add(["SharedWorker", 0, 0, `yes: started and answered in ${num(performance.now() - t0, 0)} ms`, "cap", true]); s.port.close(); }
-  catch (e) { add(["SharedWorker", 0, 0, "no: " + (e.message || e), "cap", false]); }
+  $("#status").textContent = "wa-sqlite: running in a worker…"; const b = new Worker("wa-bench.js?load=wa", { type: "module" });
+  try { await stream({ op: "run" }, b); } catch (e) { add(["wa-sqlite", NaN, 0, "FAILED: " + (e.message || e), "check", false]); } finally { b.terminate(); }
   // last, the Monte Carlo at scale (?mc=small: a tenth of it, for the test suite's software GPU)
   const small = /[?&]mc=small\b/.test(location.search);
   if (live) try { $("#status").textContent = `Monte Carlo on ${small ? "5,000" : "50,000"} constraints: running, up to about 30 s…`; await stream({ op: "mc", small }); }

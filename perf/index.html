@@ -50,6 +50,8 @@ tr.cap td:first-child{color:var(--mut)}tr.bad td,tr.bad small{color:var(--pk);fo
 <p>SQLite runs in a worker on this device and stores 100,000 small records two ways: as JSON text, as the store does today, and directly, as fixed bytes written and read in place in SQLite's own WebAssembly memory. The direct path is an experiment, not how TaskIAP stores records today.</p>
 <p>The numbers are indicative: they depend on the device, the browser and what else it's doing. Each time is the median of three runs, or one span of at least 50 ms for the quick ones (Safari's clock steps in whole milliseconds); µs each comes from the total.</p>
 <p>The last rows fetch a small SQLite file from this site. One 4 KB range request is what each page would cost a reader that queries the file in place, fetching only the pages a query touches; that reader isn't built, so here the file is fetched whole and opened in memory.</p>
+<p>The first rows time how long a worker takes from being made to its first answer: an empty one, a SharedWorker, and one that answers only once SQLite is ready. Each dedicated worker starts five times, fresh each time: the first start is cold, and the time shown is the median of the other four. A SharedWorker lives as long as the page, so only its first, cold start is timed.</p>
+<p>The wa-sqlite rows run the same JSON rows on a second SQLite: wa-sqlite, an independent WebAssembly build by Roy Hashimoto (MIT licence), its synchronous build, on OPFS through its OPFSCoopSyncVFS. Each reads back what it wrote, so the answers can be checked against the records.</p>
 <p>The Monte Carlo rows come last: a schedule of 50,000 constraints and about 100,000 links, one forward pass per iteration, in plain JS and on the GPU. The network is synthetic, made up from a seed; this measures our engine's speed on this device, and there's no published P6 benchmark to compare it with.</p>
 <p class="dev" id="dev"></p>
 <div class="acts"><button class="btn" id="again" disabled>Run again</button><button class="btn alt" id="copy" disabled>Copy as text</button></div>
@@ -57,7 +59,7 @@ tr.cap td:first-child{color:var(--mut)}tr.bad td,tr.bad small{color:var(--pk);fo
 <div class="wrap"><table id="t"><thead><tr><th>Test</th><th>ms</th><th>µs each</th><th>Per second</th></tr></thead><tbody></tbody></table></div>
 <textarea id="text" hidden readonly></textarea>
 </main>
-<footer>© 2026 TaskIAP. All rights reserved. Everything here is an experiment. <a href="/">Home</a> · <a href="/source/#perf/perf-worker.js">Source code</a></footer>
+<footer>© 2026 TaskIAP. All rights reserved. Everything here is an experiment. <a href="/">Home</a> · <a href="/source/#perf/perf-worker.js">Source code</a> · <a href="/source/#perf/wa-bench.js">wa-sqlite rows</a></footer>
 <script src="perf.js"></script>
 </body>
 </html>
