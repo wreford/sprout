@@ -15,13 +15,14 @@ const ask = (w, msg, transfer = []) => new Promise(ok => { w.onmessage = e => ok
 const timed = async (k, fn) => { const t = []; for (let i = 0; i < k; i++) { const s = performance.now(); await fn(); t.push(performance.now() - s); } return t; };
 // one span of at least 50 ms (Safari's clock steps in whole ms): k round trips, k doubling
 const span = async fn => { for (let k = 1; ; k *= 2) { const s = performance.now(); for (let i = 0; i < k; i++) await fn(); const ms = performance.now() - s; if (ms >= 50) return [ms, k]; } };
-let w = null;
+let w = null, live = false;
+const stream = msg => new Promise((ok, no) => { w.onerror = e => no(new Error(e.message || "the worker didn't start")); w.onmessage = ({ data }) => { if (data.row) add(data.row); if (data.done) ok(); }; w.postMessage(msg); });
 async function run() {
   $("#again").disabled = $("#copy").disabled = true; $("#t").removeAttribute("data-done"); $("#t tbody").textContent = ""; rows.length = 0; $("#text").hidden = true;
   $("#dev").textContent = `${navigator.userAgent.replace(/^Mozilla\/5\.0 /, "")} · ${stamp(new Date())}`;
-  if (w) w.terminate(); $("#status").textContent = "Running in a worker…";
+  if (w) w.terminate(); live = false; $("#status").textContent = "Running in a worker…";
   try { w = new Worker("perf-worker.js", { type: "module" });
-    await new Promise((ok, no) => { w.onerror = e => no(new Error(e.message || "the worker didn't start")); w.onmessage = ({ data }) => { if (data.row) add(data.row); if (data.done) ok(); }; w.postMessage({ op: "run" }); });
+    await stream({ op: "run" }); live = true;
     $("#status").textContent = "Timing messages…";
     const [pm, pk] = await span(() => ask(w, { op: "ping" }));
     add(["Page ↔ worker round trip", pm, pk, `${pk.toLocaleString("en-CA")} pings in one span`, "time"]);
@@ -36,6 +37,10 @@ async function run() {
     await Promise.race([ask(s.port, { op: "ping" }), new Promise((_, no) => setTimeout(() => no(new Error("no answer in 3 s")), 3000))]);
     add(["SharedWorker", 0, 0, `yes: started and answered in ${num(performance.now() - t0, 0)} ms`, "cap", true]); s.port.close(); }
   catch (e) { add(["SharedWorker", 0, 0, "no: " + (e.message || e), "cap", false]); }
+  // last, the Monte Carlo at scale (?mc=small: a tenth of it, for the test suite's software GPU)
+  const small = /[?&]mc=small\b/.test(location.search);
+  if (live) try { $("#status").textContent = `Monte Carlo on ${small ? "5,000" : "50,000"} constraints: running, up to about 30 s…`; await stream({ op: "mc", small }); }
+  catch (e) { add(["Monte Carlo", NaN, 0, "FAILED: " + (e.message || e), "check", false]); }
   $("#status").textContent = `Finished: ${rows.length} rows.`; $("#t").dataset.done = "1"; $("#again").disabled = $("#copy").disabled = false;
 }
 // the table as plain text, columns lined up, to paste anywhere

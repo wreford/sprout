@@ -4,6 +4,7 @@
 // sqlite3_column_blob). Both go through SQLite's C functions; more rows go through its JS API, as the store does, and
 // through a thin wrapper over the C functions. Then today's store as it opens per operation, and a file on this site.
 import { SQL_FUNCTIONS, GIS_SQL } from "../engine/geo.js";
+import { scale } from "./fmc-scale.js";
 const N = 100000, RUNS = 3, MIN = 50, SLOT = 64;   // a record: 6 numbers (48 bytes), the text's length (4) and its bytes (≤ 12)
 const rec = i => ({ x: i * 0.5, y: i * 1.25, z: i % 97, cost: i * 3.75, qty: i % 13 + 1, start: 1.79e12 + i * 6e4, name: "item-" + i });
 const F = ["x", "y", "z", "cost", "qty", "start"], enc = new TextEncoder(), dec = new TextDecoder(), K = n => n.toLocaleString("en-CA");
@@ -153,8 +154,10 @@ async function run() {
   postMessage({ done: true });
 }
 const tick = () => { let a = performance.now(), b; while ((b = performance.now()) === a); return +(b - a).toFixed(3); };
-// messages: run (the rows, one at a time, then done), ping, echo (a value sent back: cloned, or an ArrayBuffer transferred)
-const answer = (port, { op, data }) => op === "run" ? run().catch(e => port.postMessage({ row: ["Worker", NaN, 0, "FAILED: " + (e.message || e), "check", false], done: true }))
+// messages: run (the rows, one at a time, then done), mc (the Monte Carlo at scale, perf/fmc-scale.js; small: a tenth),
+// ping, echo (a value sent back: cloned, or an ArrayBuffer transferred)
+const answer = (port, { op, data, small }) => op === "run" ? run().catch(e => port.postMessage({ row: ["Worker", NaN, 0, "FAILED: " + (e.message || e), "check", false], done: true }))
+  : op === "mc" ? part("Monte Carlo", () => scale(small, send)).then(() => port.postMessage({ done: true }))
   : port.postMessage(op === "echo" ? data : 0, data instanceof ArrayBuffer ? [data] : []);
 self.onmessage = e => answer(self, e.data);
 self.onconnect = e => { const port = e.ports[0]; port.onmessage = m => answer(port, m.data); };   // as a SharedWorker

@@ -20,7 +20,7 @@ export const hashId = s => { let h = 0x811c9dc5; s = String(s); for (let i = 0; 
 // a uniform number in (0, 1): seed, record, run, slot
 export const u = (seed, atom, run, slot) => { let h = fmix((seed + 0x9e3779b9) | 0); h = fmix(h ^ atom); h = fmix(h ^ Math.imul(run + 1, 0x27d4eb2d)); h = fmix(h ^ Math.imul(slot + 1, 0x165667b1)); return (h + 0.5) / 4294967296; };
 export const SLOT = { length: 0, fires: 1, share: 2, year: 3 };
-const tri = (a, m, b, x) => { if (b <= a) return m; const c = (m - a) / (b - a); return x < c ? a + Math.sqrt(x * (b - a) * (m - a)) : b - Math.sqrt((1 - x) * (b - a) * (b - m)); };
+export const tri = (a, m, b, x) => { if (b <= a) return m; const c = (m - a) / (b - a); return x < c ? a + Math.sqrt(x * (b - a) * (m - a)) : b - Math.sqrt((1 - x) * (b - a) * (b - m)); };
 
 // ---------------------------------------------------------------- the calendar: working days, Monday to Friday
 // day numbers are days since 01JAN1970 (a Thursday); a weekend day counts as the Monday after it
