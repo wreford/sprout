@@ -17,3 +17,7 @@ code-view : [c | [tag : "code-view"] .. c]
 #frame-events : "another page's view: its events come back inside on"
 frame : [on v | [tag : "frame", on : on, v]]
 nothing : [tag : "nothing"]
+#card-fields : "name, uses (the names it reads), status, pulse, focus, on: one cell of a notebook"
+card : [c | [tag : "card"] .. c]
+#output-shape : "a value as the host describes it: a number, text, a table or a tree"
+output : [o | [tag : "output", out : o]]

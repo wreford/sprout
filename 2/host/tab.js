@@ -28,7 +28,7 @@ function send(event) {
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', frame: 'div', nothing: 'span' };
+const TAGS = { card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', frame: 'div', nothing: 'span' };
 function patch(el, n) {
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
   const tag = TAGS[n.tag] ? n.tag : 'nothing';
@@ -40,19 +40,24 @@ function patch(el, n) {
   if (tag === 'para') { const h = String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join(''); if (el.innerHTML !== h) el.innerHTML = h }
   if (tag === 'code-view') { const h = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1); if (el._h !== h) el.innerHTML = el._h = h }
   if (tag === 'code-edit') edit(el, n);
-  if (['column', 'row', 'split', 'pane', 'frame'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
+  if (tag === 'output') { const h = output(n.out); if (el._h !== h) el.innerHTML = el._h = h }
+  if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;
+    if (n.pulse && el._pulse !== n.pulse) { el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse') } el._pulse = n.pulse }
+  if (['card', 'column', 'row', 'split', 'pane', 'frame'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
     kids.forEach((k, i) => { const c = have[i]; const m = patch(c, k); if (!c) el.appendChild(m) });
     for (let i = kids.length; i < have.length; i++) have[i].remove() }
   return el;
 }
 function make(el, tag) {
   if (tag === 'button') el.onclick = () => send(eventFor(el, el._on));
+  if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
   if (tag !== 'code-edit') return;
   el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-errs" role="status"></div>';
-  const ta = el.querySelector('textarea'), paint = () => { const h = lines(ta.value, 1, el._n.values, el._n.errors); if (el._h !== h) el.querySelector('pre').innerHTML = el._h = h;
+  const ta = el.querySelector('textarea'), paint = () => { const h = lines(ta.value, el._n.line || 1, el._n.values, el._n.errors); if (el._h !== h) el.querySelector('pre').innerHTML = el._h = h;
     el.querySelector('.code-errs').innerHTML = [...new Set((el._n.errors || []).map(e => `<p>Line ${e.line}: ${esc(String(e.message).replace(/^line \d+: /, ''))}</p>`))].join('') };
   el._paint = paint;
-  ta.addEventListener('input', () => { paint(); send(eventFor(el, { ...el._n.on, text: ta.value })) });
+  ta.addEventListener('input', () => { paint(); stale(el); bar(ta); send(eventFor(el, { ...el._n.on, text: ta.value })) });
+  for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => bar(ta)); ta.addEventListener('blur', () => setTimeout(() => bar(null), 150));
   ta.addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (el._n.save) send(eventFor(el, el._n.save)) }
     const indent = e.key === 'Tab' ? '  ' : e.key === 'Enter' && !e.isComposing ? '\n' + ta.value.slice(ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1).match(/^ */)[0] : null;
@@ -64,6 +69,42 @@ function edit(el, n) {   // the text area keeps what's typed; the worker's copy 
   const ta = el.querySelector('textarea'); el._n = n;
   if (el._key !== n.key) { el._key = n.key; ta.value = String(n.text ?? ''); }
   el._paint();
+}
+
+// ---- a value, shown by what it is: a number or text plainly, a list of like cells as a table, any other cell as a tree
+function output(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return '';
+  if (o.t === 'num') return `<span class="out-num">${esc(o.s)}</span>`;
+  if (o.t === 'text') return `<div class="out-text">${esc(o.s)}</div>`;
+  if (o.t === 'fn') return `<span class="out-fn">${esc(o.s)}</span>`;
+  const more = o.more ? `<p class="out-more">and ${o.more} more</p>` : '';
+  if (o.t === 'table') return `<div class="out-wide"><table class="out-table"><tr>${(o.cols || []).map(c => `<th>${esc(c)}</th>`).join('')}</tr>${(o.rows || []).map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table></div>${more}`;
+  const fields = o.fields || [], parts = o.parts || [], n = fields.length + parts.length;
+  if (!n) return '<span class="out-num">[ ]</span>';
+  const rows = [...fields.map(([k, v]) => `<li><b>${esc(k)}</b> ${output(v)}</li>`), ...parts.map((v, i) => `<li><b>${i + 1}</b> ${output(v)}</li>`)].join('');
+  return `<details class="out-tree"${n <= 6 ? ' open' : ''}><summary>${fields.length ? fields.length + (fields.length === 1 ? ' field' : ' fields') : ''}${fields.length && parts.length ? ', ' : ''}${parts.length ? parts.length + (parts.length === 1 ? ' part' : ' parts') : ''}</summary><ul>${rows}</ul>${more}</details>`;
+}
+// ---- while the worker works, the card being typed in and every card that uses it (all the way down) shows as stale
+function stale(el) {
+  const card = el.closest('.v-card'); if (!card) return; const all = [...root.querySelectorAll('.v-card')], gone = new Set([card._name]);
+  card.classList.add('stale');
+  for (let grew = true; grew;) { grew = false; for (const c of all) if (!gone.has(c._name) && c._uses.some(n => gone.has(n))) { gone.add(c._name); c.classList.add('stale'); grew = true } }
+}
+// ---- on a touch screen, a bar above the keyboard: Sprout's punctuation, an indent, and the names in scope that fit the word being typed
+const KEYS = ['[', ']', '(', ')', ':', '|', '..', '{', '}', '"', 'Tab'];
+let keybar = null;
+function bar(ta) {
+  if (!matchMedia('(pointer: coarse)').matches) return;
+  if (!keybar) { keybar = document.createElement('div'); keybar.className = 'keybar'; document.body.appendChild(keybar);
+    keybar.addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b || !keybar._ta) return; e.preventDefault(); const t = keybar._ta;
+      const put = b.dataset.k === 'Tab' ? '  ' : b.dataset.rest ?? b.dataset.k; t.setRangeText(put, t.selectionStart, t.selectionEnd, 'end'); t.dispatchEvent(new Event('input')) });
+    const place = () => { const v = visualViewport; keybar.style.bottom = Math.max(0, innerHeight - v.height - v.offsetTop) + 'px' };
+    visualViewport?.addEventListener('resize', place); visualViewport?.addEventListener('scroll', place); keybar._place = place;
+    document.addEventListener('selectionchange', () => { if (keybar._ta && document.activeElement === keybar._ta) bar(keybar._ta) }) }
+  keybar._ta = ta; keybar.hidden = !ta; if (!ta) return; keybar._place?.();
+  const word = ta.value.slice(0, ta.selectionStart).match(/[^\s[\]():,|"~{}]*$/)[0], el = ta.closest('.v-code-edit');
+  const fits = word ? (el?._n?.words || []).filter(w => w.startsWith(word) && w !== word).slice(0, 6) : [];
+  keybar.innerHTML = `<div class="chips">${fits.map(w => `<button data-rest="${esc(w.slice(word.length))}">${esc(w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
 }
 
 export function start(boot, place = document.querySelector('#app')) {

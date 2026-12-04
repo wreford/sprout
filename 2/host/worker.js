@@ -3,7 +3,7 @@
 // kept in SQLite as versions, only ever added. One app page runs here (the editor); its update and draw are Sprout.
 import * as S from '../sprout/core.js';
 const BUDGET = 250;   // EVENT-LOOP.md rule 16: a step past this is stopped, and is an error event
-let db, where = 'file', why = '', env, view, app = null, state, busy = false, made = [], notes = [];
+let db, where = 'file', why = '', env, view, NAMES = [], app = null, state, busy = false, made = [], notes = [];
 const events = [], say = m => postMessage(m);
 
 // ---- SQLite: the official build, its file pool in this worker (kept open); in memory where there's none (a private window)
@@ -33,29 +33,63 @@ function quietly(fn, apart) {   // run fn with its error events collected, not p
   const errors = [], was = S.on.error, m = made; S.on.error = e => { errors.push(e) };
   try { return [S.within(BUDGET, fn, top()), errors] } finally { S.on.error = was; if (apart) made = m }
 }
-const SHAPE = { title: ['title', 'text'], about: ['prose', 'text'], kind: ['words', 'read by the host'], requires: ['words', 'checked by the loop'],
-  start: ['code', 'worker, once'], update: ['code', 'worker, each event'], draw: ['code', 'worker; the tab shows what it gives'], tests: ['code', 'worker, at each edit'] };
-// check: a page's source, loaded and run, its draw given its start, its tests run: each line's value, every error, its sections
+// check: a page's source as cells (each top-level item, notes included): its text, the names it uses, its value as an
+// output to show, its live values and its mistakes, and whether it's stale (it waits for a cell with a mistake). Reactive:
+// a cell whose text and whose inputs (the cells it uses, all the way up) are as last time keeps its value and isn't run.
+let memo = new Map(), memoNames = '', seq = 0;
+const plain = m => String(m).replace(/^(\S+ )?line \d+: /, '');
+const words = (ts, out) => { for (const t of ts) { if (t.w) out.add(t.w); if (t.g) words(t.g, out); if (t.parts) t.parts.forEach((p, k) => k % 2 && words(p, out));
+  if (t.c) { t.c.items.forEach(it => words(it.chain, out)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, out)) } } return out };
+function describe(v, depth = 0) {   // a value as an output: a number, text, a table (a list of cells with the same fields), a tree
+  const show = x => S.show(x, 1, { room: 60 }), get = n => S.force(v.names.get(n).at(-1));
+  if (v.n !== undefined || v.b !== undefined) return { t: 'num', s: show(v) };
+  if (v.s !== undefined) return { t: 'text', s: v.s };
+  if (v.fn || v.host) return { t: 'fn', s: v.fn?.inputs.length ? `a function of ${v.fn.inputs.map(x => x.name).join(', ')}` : 'a function' };
+  if (v.names.has('amount') && v.names.has('power')) { const p = get('power').n; return { t: 'num', s: show(get('amount')) + (p ? ' m' + ({ 1: '', 2: '²', 3: '³' }[p] ?? '^' + p) : '') } }
+  const fields = [...v.names.keys()].filter(n => n[0] !== '#'), parts = v.parts.slice(0, 50).map(S.force), cols = parts[0]?.names ? [...parts[0].names.keys()] : [];
+  if (!fields.length && parts.length > 1 && cols.length && parts.every(p => p.names && !p.fn && !p.host && p.b === undefined && !p.parts.length && p.names.size === cols.length && cols.every(c => p.names.has(c))))
+    return { t: 'table', cols, rows: parts.map(p => cols.map(c => { const x = S.force(p.names.get(c).at(-1)); return x.s ?? show(x) })), more: v.parts.length - parts.length };
+  if (depth > 2) return { t: 'num', s: show(v) };
+  return { t: 'tree', fields: fields.slice(0, 50).map(n => [n, describe(get(n), depth + 1)]), parts: parts.map(p => describe(p, depth + 1)), more: v.parts.length - parts.length };
+}
 function check(src) {
-  let d; try { d = S.load(src) } catch (e) { const r = js({ loads: false, ok: false, errors: [{ line: e.line, message: e.message }], values: [], sections: [] }); S.define(r, 'page', js(false)); return r }
-  const u = d.items[0]?.u, values = new Map(), was = { ...S.hooks }; let last = 1, page = null;
-  S.hooks.watch = (f, v) => { const o = values.get(f.item.line);   // the leftmost item on a line gives its value
-    const one = f.item.chain.length === 1 && (f.item.chain[0].n !== undefined || f.item.chain[0].s !== undefined);   // not a literal: it says itself
+  let d; try { d = S.load(src) } catch (e) { const r = js({ loads: false, ok: false, errors: [{ line: e.line, message: plain(e.message) }], cells: [], words: NAMES }); S.define(r, 'page', js(false)); return r }
+  const u = d.items[0]?.u, lines = src.split('\n'), its = d.items, names = new Set(its.map(it => it.name).filter(Boolean)), key = [...names].sort().join(' ');
+  const prev = key === memoNames ? memo : new Map(); memoNames = key;   // a cell added, removed or renamed: everything runs again
+  const cells = its.map((it, k) => { const next = its[k + 1]?.line ?? lines.length + 1; let end = next - 1; while (end > it.line && !lines[end - 1].trim()) end--;
+    const text = lines.slice(it.line - 1, end).join('\n'), uses = [...words(it.chain, new Set())].filter(w => names.has(w) && w !== it.name);
+    return { it, name: it.name ?? '', line: it.line, end, text, gap: k + 1 < its.length ? '\n'.repeat(next - end) : '\n', uses, note: (it.name ?? '')[0] === '#', key: (it.name ?? '') + '\0' + text } });
+  const dirty = new Set(cells.filter(c => !prev.has(c.key)));   // changed, and every cell downstream of a change
+  for (let grew = true; grew;) { grew = false; for (const c of cells) if (!dirty.has(c) && c.uses.some(n => [...dirty].some(x => x.name === n))) { dirty.add(c); grew = true } }
+  const values = new Map(), was = { ...S.hooks }; let last = 1, page = null;
+  S.hooks.watch = (f, v) => { const o = values.get(f.item.line);   // the leftmost item on a line gives its value; not a literal (it says itself)
+    const one = f.item.chain.length === 1 && (f.item.chain[0].n !== undefined || f.item.chain[0].s !== undefined);
     if (f.item.u === u && f.idx !== undefined && !one && (v.b !== undefined || !(v.fn || v.host)) && (!o || f.item.col <= o.col)) values.set(f.item.line, { v, col: f.item.col }) };
   S.hooks.step = t => { if (t.u === u) last = t.line };
+  const ran = name => cells.some(c => c.name === name && dirty.has(c));
   const [, errors] = quietly(() => {
-    page = S.exec(d, view); const start = S.get(page, 'start'), draw = S.get(page, 'draw'), tests = S.get(page, 'tests');
-    if (start !== undefined && draw) S.toJS(S.apply(draw, start, top()));   // the whole view, worked out
-    for (const f of tests?.parts || []) { const v = S.force(f); if (v.b !== true) S.fail(top(), `this test gives ${S.show(v, 1, { room: 60 })}`, f.item) }
+    page = S.exec(d, view, it => { const c = cells.find(c => c.it === it); return c && !dirty.has(c) ? prev.get(c.key).value : undefined });
+    const start = S.get(page, 'start'), draw = S.get(page, 'draw'), tests = S.get(page, 'tests');
+    if (start !== undefined && draw && (ran('start') || ran('draw'))) S.toJS(S.apply(draw, start, top()));   // the whole view, worked out
+    if (ran('tests')) for (const f of tests?.parts || []) { const v = S.force(f); if (v.b !== true) S.fail(top(), `this test gives ${S.show(v, 1, { room: 60 })}`, f.item) }
   }, true);
-  const shown = [...values].map(([l, o]) => [l, quietly(() => S.show(o.v, 1, { room: 80 }))[0]]).sort((a, b) => a[0] - b[0]);
   Object.assign(S.hooks, was);
-  const lines = src.split('\n'), items = d.items.filter(it => it.name);
-  const sections = items.map((it, k) => { const end = (items[k + 1]?.line || lines.length + 1) - 1, [shape, runs] = it.name[0] === '#' ? ['note', 'never: a note'] : SHAPE[it.name] || ['code', 'worker, when used'];
-    const text = lines.slice(it.line - 1, end).join('\n').trimEnd(), values = shown.filter(([l]) => l >= it.line && l <= end);
-    const note = it.chain.length === 1 && it.chain[0].s !== undefined ? it.chain[0].s : text.replace(/^[^:]*:\s*/, '');   // a #field: its text, else its source (never run)
-    return { name: it.name, line: it.line, note, shape, runs, text, values, words: text.replace(/^[^:]*:/, '').match(/[a-z][\w-]*/g) || [] } });
-  const r = js({ loads: true, ok: !errors.length, errors: errors.map(e => ({ line: e.unit === u ? e.line : last, message: e.message })), values: shown, sections });
+  const errs = errors.map(e => ({ line: e.unit === u ? e.line : last, message: plain(e.message) })), fresh = new Map();
+  for (const [k, c] of cells.entries()) {
+    const old = prev.get(c.key), mine = dirty.has(c) || !old;
+    c.errors = mine ? errs.filter(e => e.line >= c.line && e.line <= c.end) : old.errors.map(e => ({ ...e, line: e.line - old.line + c.line }));
+    c.values = mine ? [...values].filter(([l]) => l >= c.line && l <= c.end).map(([l, o]) => [l, quietly(() => S.show(o.v, 1, { room: 80 }))[0]])
+      : old.values.map(([l, v]) => [l - old.line + c.line, v]);
+    c.value = c.note ? null : mine ? page?.slots?.[k]?.val : old.value;
+    const said = c.it.chain.length === 1 && (c.it.chain[0].s !== undefined || c.it.chain[0].n !== undefined);   // a literal says itself
+    c.out = mine ? (c.note || said || c.value == null ? false : quietly(() => { try { return describe(c.value) } catch (e) { return { t: 'num', s: '…' } } })[0]) : old.out;
+    fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line }); c.ran = dirty.has(c);
+  }
+  memo = fresh; seq++;
+  const bad = new Set(cells.filter(c => c.errors.length).map(c => c.name)), waits = c => c.uses.filter(n => bad.has(n));   // stale: it uses a cell with a mistake
+  for (let grew = true; grew;) { grew = false; for (const c of cells) if (!bad.has(c.name) && waits(c).length) { bad.add(c.name); grew = true } }
+  const r = js({ loads: true, ok: !errors.length, errors: errs, words: [...new Set([...names, ...NAMES])], seq, cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses,
+    note: c.note, gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '', ran: c.ran, errors: c.errors, values: c.values, out: c.out, status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c.name) ? 'stale' : 'fresh', why: waits(c).join(', ') })) });
   S.define(r, 'page', page || js(false)); return r;
 }
 const run = (src, fn) => quietly(() => { const p = S.exec(S.load(src), view); return fn ? fn(p) : p });
@@ -104,6 +138,7 @@ export async function prepare(text) {   // the scope pages run in: the library, 
   const lib = S.exec(S.load(await text(new URL('../sprout/lib.sp', import.meta.url)), 'lib'));
   view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), lib);
   for (const n in host) S.define(view, n, host[n]);
+  NAMES = [...view.names.keys(), ...lib.names.keys()].filter(n => n[0] !== '#' && n !== 'left');   // for completion
 }
 export { check };
 onmessage = async ({ data }) => {

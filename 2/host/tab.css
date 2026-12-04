@@ -48,3 +48,38 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .code-errs p { margin: 6px 0 0; color: var(--bad); font-size: 14px; }
 @media (min-width: 761px) { .code-errs { display: none; } }   /* on a wide screen the words sit beside the line */
 .v-para.note p { color: var(--muted); font-size: 14px; margin: 0; }
+/* the notebook: a card a cell, its value under its code; the one being edited outlined; stale cells faded; a cell that just ran pulses once */
+.cells { gap: 12px; }
+.v-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.v-card.focus { border-color: var(--accent); cursor: auto; }
+.v-card.note { background: transparent; border-style: dashed; }
+.v-card.error { border-left: 3px solid var(--bad); }
+.v-card.stale > :not(.v-row) { opacity: .45; }
+.v-card.stale .v-chip { color: var(--bad); }
+.v-card.pulse { animation: pulse .7s ease-out; }
+@keyframes pulse { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .v-card.pulse { animation: none; } }
+.v-card .v-code-view, .v-card .v-code-edit { border: 0; border-radius: 8px; }
+.v-para.fault p { color: var(--bad); font-size: 14px; margin: 0; }
+.v-nothing { display: none; }
+.tools .v-button { min-height: 44px; }
+.v-output { min-width: 0; font-size: 15px; }
+.out-num { font: 15px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.out-fn, .out-more { color: var(--muted); font-size: 14px; margin: 0; }
+.out-text { white-space: pre-wrap; max-width: 70ch; }
+.out-wide { overflow-x: auto; }
+.out-table { border-collapse: collapse; font-size: 14px; }
+.out-table th, .out-table td { text-align: left; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.out-table th { color: var(--muted); font-weight: 600; }
+.out-tree summary { color: var(--muted); font-size: 14px; cursor: pointer; min-height: 32px; }
+.out-tree ul { list-style: none; margin: 0; padding-left: 14px; border-left: 1px solid var(--line); }
+.out-tree li b { font-weight: 600; margin-right: 6px; }
+/* the key bar above a phone's keyboard */
+.keybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; background: var(--card); border-top: 1px solid var(--line); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); }
+.keybar .keys, .keybar .chips { display: flex; gap: 4px; overflow-x: auto; }
+.keybar .chips:empty { display: none; }
+.keybar .chips { margin-bottom: 4px; }
+.keybar button { font: 16px ui-monospace, "SF Mono", Menlo, monospace; min-width: 40px; min-height: 40px; padding: 0 8px; color: var(--fg); background: var(--code); border: 1px solid var(--line); border-radius: 8px; }
+.keybar .chips button { font-size: 14px; color: var(--accent); }
+.keybar[hidden] { display: none; }
+@media (pointer: coarse) { body:has(.keybar:not([hidden])) .page { padding-bottom: 120px; } }
