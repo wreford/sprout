@@ -35,10 +35,10 @@ function lk(s, x) {
   }
 }
 function host(sc, x) { if (x.top === sc && x.ep === defines) return x.hit; const r = find(sc, x.key); if (r.length) Object.assign(x, { top: sc, ep: defines, hit: r }); return r }   // the host's names, kept per place
-const look = (s, t) => t.site ? lk(s, t.site) : find(s, t.w);
+const look = (s, t) => t.own ? [s.names.get(t.w), s] : t.site ? lk(s, t.site) : find(s, t.w);
 // before a file runs, each cell written in it learns its place: its names, and whether it is a run
 function prepare(d, up) {
-  d.fast = FAST[d.text];   // a library word with a faster version underneath (only while its text is the library's own)
+  d.fast = FAST[d.text]; d.same = d.text === '[x | x]';   // same: a cell that gives its message back, as if does   // a library word with a faster version underneath (only while its text is the library's own)
   const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || d.items.some(i => i.lazy), up };   // a run, or a cell with ~ fields (worked out in the cell asked, or for a kind word's value)
   for (const x of d.inputs) if (x.dflt) placed(x.dflt, f);
   for (const it of d.items) placed(it.chain, f);
@@ -58,19 +58,48 @@ const OPS = { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, 
 const code = new WeakMap();
 const single = c => !c.inputs.length && c.items.length === 1 && c.items[0].name === undefined && !c.items[0].change;   // ( one step ): worked out in place
 function compile(ts) {   // strictly left to right; a plain sum or comparison is worked out straight, when the word in scope is the core's
-  const K = [], k = t => (K.push(t), `K[${K.length - 1}]`), q = JSON.stringify;
+  const K = [], fn = new Function('R', 'K', 's', 'tail', `let v, X;\n${chainSrc(ts, K, 'tail')};\nreturn v?.t ? R.force(v) : v`); return (s, tail) => fn(R, K, s, tail);
+}
+function chainSrc(ts, K, tl, z = 0) {   // a chain as statements that leave its value in v (X: the path a change goes back to); z: how deep in branches
+  const k = t => (K.push(t), `K[${K.length - 1}]`), q = JSON.stringify, v = 'v' + (z || ''), X = 'X' + (z || '');
   if (ts.ctx) for (const t of ts) if (t.w !== undefined) t.site ??= resolve(t.ctx ?? ts.ctx, t.w);
   const one = t => t.n !== undefined ? String(t.n) : t.s !== undefined ? q(t.s) : t.bang ? `R.bang(${one(t.bang)}, ${k(t)}, s)` : t.parts ? `R.parts(${k(t)}, s)`
-    : t.chain ? `R.run1(${k(t)}.chain, s)` : t.c ? (t.run ? (single(t.c) ? `R.bang1(R.run1(${k(t)}.c.items[0].chain, s), K[${K.length - 1}], s)` : `R.round(${k(t)}, s)`) : `R.make(${k(t)}.c, s)`) : `R.name(s, ${k(t)})`;
+    : t.chain ? `R.run1(${k(t)}.chain, s)` : t.c ? (t.run ? (single(t.c) ? `R.bang1(R.run1(${k(t)}.c.items[0].chain, s), K[${K.length - 1}], s)` : `R.round(${k(t)}, s)`) : `R.make(${k(t)}.c, s)`)
+    : t.own ? `R.mine(s, ${q(t.w)}, ${k(t)})` : `R.name(s, ${k(t)})`;
   const f = ts[0], path = ts.length > 1 && f.w !== undefined && !f.held;
-  let body = `let v = ${path ? `R.head(s, ${k(f)})` : one(f)}, X = ${path ? `{ p: [${q(f.w)}] }` : 'null'}`;
+  let body = `${v} = ${path ? (f.own ? `R.mineHead(s, ${q(f.w)}, ${k(f)})` : `R.head(s, ${k(f)})`) : one(f)}; ${X} = ${path ? `{ p: [${q(f.w)}] }` : 'null'}`;
   for (let i = 1; i < ts.length; i++) {
-    const t = ts[i], n = ts[i + 1], last = i === ts.length - 1 ? ', tail' : '';
+    const t = ts[i], n = ts[i + 1], last = i === ts.length - 1 ? `, ${tl}` : '';
+    if (i === 1 && path && t.c && t.run && n && i + 1 === ts.length - 1 && branches(n)) {   // if (test) [a, b]: when if is the library's (it gives its message back), the field true or false picks is worked out here
+      const pick = b => `{ const s${z + 1} = s; { const s = { names: R.NONE, up: s${z + 1}, depth: s${z + 1}.depth, through: true }; let v${z + 1}, X${z + 1}; ${chainSrc(n.c.items[b].chain, K, tl, z + 1)}; ${v} = v${z + 1}?.t ? R.force(v${z + 1}) : v${z + 1} } }`;
+      body += `;\nif (${v}?.fn?.same && !R.hooks.step) { R.deeper(s.depth, ${k(t)}); ${v} = ${one(t)}; ${X} = null;
+  if (${v} === true) ${pick(0)} else if (${v} === false) ${pick(1)} else ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${tl}) }
+else { ${v} = R.next(${v}, ${k(t)}, s, ${X}); ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${tl}) }`; i++; continue }
     if (t.w !== undefined && !t.held && n && (OPS[t.w] || t.w === '=' || t.w === '!=') && (n.n !== undefined || n.s !== undefined || (n.w !== undefined && !n.held))) {
-      body += `;\nif (R.plain(v, ${q(t.w)}, s)) { v = R.op(${q(t.w)}, v, ${one(n)}, ${k(n)}); if (X) X.p = null } else { v = R.next(v, ${k(t)}, s, X); v = R.next(v, ${k(n)}, s, X${i + 1 === ts.length - 1 ? ', tail' : ''}) }`; i++; continue }
-    body += `;\nv = R.next(v, ${k(t)}, s, X${last})`;
+      body += `;\nif (R.plain(${v}, ${q(t.w)}, s)) { ${v} = R.op(${q(t.w)}, ${v}, ${one(n)}, ${k(n)}); if (${X}) ${X}.p = null } else { ${v} = R.next(${v}, ${k(t)}, s, ${X}); ${v} = R.next(${v}, ${k(n)}, s, ${X}${i + 1 === ts.length - 1 ? `, ${tl}` : ''}) }`; i++; continue }
+    body += `;\n${v} = R.next(${v}, ${k(t)}, s, ${X}${last})`;
   }
-  const fn = new Function('R', 'K', 's', 'tail', body + ';\nreturn v?.t ? R.force(v) : v'); return (s, tail) => fn(R, K, s, tail);
+  return body;
+}
+const branches = t => t.c && !t.run && !t.c.inputs.length && t.c.items.length === 2 && t.c.items.every(it => it.name === undefined && !it.change);   // [a, b], written in place
+// ---- a run written out whole: its steps one after another in one function, and the names its own steps bound earlier
+// (and its inputs) read straight from its cell. Only while nothing watches steps (a host's step and watch hooks).
+function own(ts, seen) {   // the terms of a chain in this same place that name something already bound here
+  for (const t of ts) { if (t.w !== undefined && !t.held && seen.has(t.w)) t.own = true; if (t.bang) own([t.bang], seen); if (t.chain) own(t.chain, seen);
+    if (t.parts) t.parts.forEach((p, k) => k % 2 && own(p, seen)); if (t.c && t.run && single(t.c)) own(t.c.items[0].chain, seen) }
+}
+function written(d) {
+  const K = [], q = JSON.stringify, seen = new Set(d.inputs.map(x => x.name)); let src = 'let v, X, n = 0, last;';
+  d.items.forEach((it, i) => {
+    own(it.chain, seen); K.push(it); const at = `K[${K.length - 1}]`, ch = tl => `${chainSrc(it.chain, K, tl)};\nif (v?.t) v = R.force(v)`;
+    if (it.change) src += `\n{ ${ch('false')}; R.assign(s, ${q(it.change)}, v, ${at}) }`;
+    else if (it.name !== undefined) {
+      if (seen.has(it.name)) src += `\nR.fail(${q(`${it.name} is a name here already: write ${it.name} := … to change it`)}, ${at});`;
+      else src += it.lazy ? `\nR.setName(s.names, ${q(it.name)}, { lazy: ${at}, env: s.up });` : `\n{ ${ch('false')}; R.setName(s.names, ${q(it.name)}, { v }) }`;
+      seen.add(it.name) }
+    else src += `\n{ ${ch(i === d.items.length - 1 ? 'tail' : 'false')}; if (v instanceof R.Tail) return v; s.names.set(++n, { v }); last = v }`;
+  });
+  const fn = new Function('R', 'K', 's', 'tail', src + '\nreturn last'); return (s, tail) => fn(R, K, s, tail);
 }
 const chainOf = t => t.one ??= Object.assign([t], { ctx: t.ctx });
 const runChain = (ts, s, tail) => (code.get(ts) || (code.set(ts, compile(ts)), code.get(ts)))(s, tail);
@@ -124,9 +153,10 @@ function setIn(c, [k, ...rest], v, t, depth) {
   return { f: new Map(c.f).set(k, { v: rest.length ? setIn(read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth) : v }) };
 }
 const holds = v => typeof v === 'boolean' || !!(v?.fn?.inputs.some(x => x.held) || v?.host?.held);   // takes its message unworked
-const kindCell = (v, sc) => kindIn(sc, 'literal-' + kindOf(v));
+const LIT = { number: 'literal-number', text: 'literal-text', boolean: 'literal-boolean', cell: 'literal-cell' }, kindCell = (v, sc) => kindIn(sc, LIT[kindOf(v)]);
 function kindIn(sc, k) {   // a value's kind: the literal- cell in reach where it's used; a file's or a library's scope keeps what it found
   for (let s = sc; s; s = s.up) {
+    while (s.kup) s = s.kup;   // runs that can't hold a kind word, skipped
     if (s.kinds?.e === epoch && k in s.kinds) return s.kinds[k];
     const [f] = at(s, k) ?? []; if (f) return 'v' in f ? f.v : G.names.get(k).v;
     if (s.long) { const v = s.up ? kindIn(s.up, k) : G.names.get(k).v; if (s.kinds?.e !== epoch) s.kinds = { e: epoch }; return s.kinds[k] = v }
@@ -204,11 +234,13 @@ function call(v, m, t, sc) {
 function run(d, env, m, callee, t, sc, depth = deeper(sc.depth, t)) {
   const s = open(d, env, m, callee, t, sc, depth);
   if (d.fast) { const r = d.fast(s, d); if (r !== SLOW) return r }
-  const last = steps(d, s, !s.hold);
+  const last = d.inputs.length && !hooks.step && !hooks.watch ? (d.gen ??= written(d))(s, !s.hold) : steps(d, s, !s.hold);
   return last instanceof Tail ? last : close(s, last, t);
 }
 function open(d, env, m, callee, t, sc, depth) {   // a run's cell, its message unpacked; its steps not yet worked out
-  const s = { names: new Map(), up: env, depth, hold: callee.recv ? { cell: callee.recv, changed: false } : null, whole: callee.whole ?? null }; unpack(d, m, s, t); return s;
+  const s = { names: new Map(), up: env, depth, hold: callee.recv ? { cell: callee.recv, changed: false } : null, whole: callee.whole ?? null, kup: null };
+  if (!s.hold && (d.plain ??= ![...d.inputs, ...d.items].some(x => String(x.name).startsWith('literal-')))) s.kup = env.kup ?? env;   // no kind word made here: kinds are found further out
+  unpack(d, m, s, t); return s;
 }
 function close(s, last, t) {
   if (s.hold?.changed) return new Changed(s.hold.cell, last);
@@ -235,6 +267,9 @@ const R = {
   bang1: (v, t, sc) => v?.fn ? call(v, undefined, t, sc) : v,   // ( x ) is [x]!: x, and a cell with | sent no message
   round(t, sc) { const s = { names: new Map(), up: sc, through: true, depth: sc.depth }; steps(t.c, s); return bang({ f: s.names }, t, sc) },   // ( … ) is [ … ]!
   parts(t, s) { let o = ''; for (const [k, p] of t.parts.entries()) o += k % 2 ? show(runChain(p, s)) : p; return o },
+  Tail, fail, setName, assign, NONE, deeper, hooks,
+  mine(s, w, t) { const f = s.names.get(w); return 'v' in f ? f.v : read(f, s, t, s.depth) },   // a name this run bound already
+  mineHead(s, w, t) { const f = s.names.get(w); return 'v' in f ? f.v : f.h ?? read(f, s, t, s.depth) },
   name(s, t) { const [f, o] = look(s, t); if (!f) fail(`unknown name ${t.w}`, t); if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); return 'v' in f ? f.v : read(f, o, t, s.depth) },
   head(s, t) { const [f, o] = look(s, t); if (!f) fail(`unknown name ${t.w}`, t); return 'v' in f ? f.v : f.h ?? read(f, o, t, s.depth) },   // a held input stays held as a receiver
   plain(v, w, s) { if (v?.t || (isCell(v) && v.f.has(w))) return false; const kc = kindCell(v, s); return kc.f.get(w)?.v === CORE[kindOf(v)]?.[w] && CORE[kindOf(v)]?.[w] !== undefined },
