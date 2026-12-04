@@ -9,8 +9,8 @@ const rec = i => ({ x: i * 0.5, y: i * 1.25, z: i % 97, cost: i * 3.75, qty: i %
 const F = ["x", "y", "z", "cost", "qty", "start"], enc = new TextEncoder(), dec = new TextDecoder(), K = n => n.toLocaleString("en-CA");
 const median = a => [...a].sort((p, q) => p - q)[a.length >> 1];
 const time = (runs, fn) => { const t = []; for (let r = 0; r < runs; r++) { const s = performance.now(); fn(); t.push(performance.now() - s); } return median(t); };
-// one span long enough to time with a coarse clock (Safari's steps in whole ms): k items, k doubling until it takes MIN ms
-const span = fn => { for (let k = 1; ; k *= 2) { const s = performance.now(); fn(k); const ms = performance.now() - s; if (ms >= MIN) return [ms, k]; } };
+// one span long enough to time with a coarse clock (Safari's steps in whole ms): k items, k doubling until it takes MIN ms (or reaches most, the records there are)
+const span = (fn, most = Infinity) => { for (let k = 1; ; k = Math.min(k * 2, most)) { const s = performance.now(); fn(k); const ms = performance.now() - s; if (ms >= MIN || k >= most) return [ms, k]; } };
 const aspan = async fn => { for (let k = 1; ; k *= 2) { const s = performance.now(); await fn(k); const ms = performance.now() - s; if (ms >= MIN) return [ms, k]; } };
 const each = op => async k => { for (let i = 0; i < k; i++) await op(i); };
 let S, X, H = null;
@@ -66,7 +66,7 @@ function suite(db, runs, where, objs, n) {
   t(`Direct write, ${K(n)} in one transaction`, n, w(directWrite, n, false), "fields into SQLite's memory, bound in place");
   t("Direct read", n, () => directRead(db), "fields read in place (text decoded)");
   if (where) return out;
-  for (const [name, write] of [["JSON", jsonWrite], ["Direct", directWrite]]) { const [ms, k] = span(k => { fresh(db); write(db, objs, k, true); });
+  for (const [name, write] of [["JSON", jsonWrite], ["Direct", directWrite]]) { const [ms, k] = span(k => { fresh(db); write(db, objs, k, true); }, objs.length);
     out.push([`${name} write, a transaction each`, ms, k, `${K(k)} in one span`, "time"]); }
   t(`JS API: JSON write, ${K(n)}`, n, () => { fresh(db); const st = db.prepare("insert into t(v) values(?)"); db.exec("begin"); for (const o of objs) { st.bind(1, JSON.stringify(o)); st.step(); st.reset(); } db.exec("commit"); st.finalize(); }, "SQLite's own JS API, a prepared statement");
   t("JS API: JSON read", n, () => { let s = 0; db.exec({ sql: "select v from t order by id", rowMode: 0, callback: v => { s += JSON.parse(v).x; } }); }, "exec with a callback (as the store)");
