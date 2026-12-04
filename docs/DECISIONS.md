@@ -593,6 +593,25 @@ in `do`, and the loop carries it out. Nothing in 1.0 changes. The rules the code
 
 **Why.** The owner's top priority: a language small enough to fit on a page, proved by writing its own editor in it.
 
+## 64. Xtrůd draws repeated parts as instances, and writes only the element rows that changed (04DEC2026)
+
+**Decided.** In `parametricIDE/view.js`, the components made from one part's mesh are drawn as one three.js
+InstancedMesh for their faces, one for their cut faces in a section, and one instanced LineSegments for their edges,
+each instance with its own matrix and colour. Every body keeps its own objects: picking, the walker, drawings and every
+per-part look still use them. Just before each drawing, a body that looks plain (shown, solid, not lit, its own
+material) goes into its group and its own objects are hidden for that drawing only; a body hovered, tinted,
+see-through, hidden or shown by build replay is simply left out of the group and draws itself. In `app.js`, toStore
+keeps what it last wrote for each model (each row's JSON) and sends only the rows that differ, and deletions; the first
+build of a model after a load, or after another tab wrote model rows, reads the rows from the store as before.
+
+**Alternatives.** BatchedMesh (one draw for different shapes, but its per-instance colour and visibility need their own
+upkeep, and it has no edges). Rewriting the bodies as instances throughout (picking, highlights, section, drawings and
+the walker would all change). Merging edges into one world-space line set (rebuilt on every move). A hash of each row
+instead of its JSON (smaller, but a collision would skip a write).
+
+**Why.** Measured with /perf/'s big model test (11,064 parts): 33,204 draw calls became 27, and on the owner's iPhone
+orbit was 7 frames a second. Reading every row back after each build was most of the store's cost when little changed.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

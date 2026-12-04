@@ -2744,11 +2744,11 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // Sprout's benchmarks, a tenth of the sizes here (?sprout=small): nine kernels, the load and first run, and every answer equals JS's
     ok(pf.sprout === 11 && pf.same, `performance tests: ${pf.sprout} Sprout rows of 11 (nine kernels against plain JS, a program loaded and run), and every Sprout answer equals JS's`);
     ok(pf.check && pf.times.length >= 10 && pf.times.every(t => /^[\d,.]+$/.test(t)) && !pf.bad.length, `performance tests: the direct path and the thin wrapper read back what they wrote, demo.sqlite has every row; ${pf.times.length} timing rows, each with a number${pf.bad.length ? "; failed: " + pf.bad.join(" | ") : ""}`);
-    // Xtrůd's big model test, on its button, the small tower here (?xtrud=small): eight timing rows, each with a number, and its size
+    // Xtrůd's big model test, on its button, the small tower here (?xtrud=small): nine timing rows, each with a number, and its size
     await pp.click("#xtrud"); await pp.waitForSelector("#xtrud[data-done]", { timeout: 120000 });
     const xt = await pp.evaluate(() => [...document.querySelectorAll("#t tbody tr")].filter(r => /^Xtrůd big model/.test(r.cells[0].textContent)).map(r => [r.dataset.kind, r.cells[1].textContent, r.cells[0].textContent]));
     const xtimes = xt.filter(r => r[0] === "time");
-    ok(xtimes.length === 8 && xtimes.every(r => /^[\d,.]+$/.test(r[1])) && xt.some(r => /58 parts/.test(r[2])), `performance tests: Xtrůd's big model test (small) gives ${xtimes.length} timing rows of 8, each with a number, and the tower's size${xt.some(r => r[0] === "check") ? "; " + xt.map(r => r[2]).join(" | ") : ""}`); await pp.close(); }
+    ok(xtimes.length === 9 && xtimes.every(r => /^[\d,.]+$/.test(r[1])) && xt.some(r => /58 parts/.test(r[2])), `performance tests: Xtrůd's big model test (small) gives ${xtimes.length} timing rows of 9, each with a number, and the tower's size${xt.some(r => r[0] === "check") ? "; " + xt.map(r => r[2]).join(" | ") : ""}`); await pp.close(); }
   // ------------------------------------------------------------------ TaskIAP 2.0: the Sprout editor, a notebook that edits pages, and itself
   console.log("sprout 2.0 editor");
   { const ep = await browser.newPage({ viewport: { width: 1280, height: 900 } }); ep.on("pageerror", e => pageErrors.push("2.0 editor: " + e.message));
