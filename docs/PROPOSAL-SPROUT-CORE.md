@@ -267,9 +267,8 @@ budget is paused and carried on next step rather than rolled back. Open: see que
 
 ## Open questions for the owner
 
-1. **Code changing under a paused run.** A run pauses for weeks; its page is edited (live, by hot-swap). Proposed: a
-   paused run pins the code it started with, by hash; new runs use the new version; the editor lists runs still on an
-   old version, to let finish or cancel.
+1. **Code changing under a paused run. Decided by the owner (04DEC2026):** a paused run pins the code it started with,
+   by hash; new runs use the new version; the editor lists runs still on an old version, to let finish or cancel.
 2. **Stale reads after a resume.** Proposed: a resumed run keeps what it read and must read again for anything current;
    the reading view marks values read before a pause.
 3. **Authority at resume.** Proposed: a run's grant or approval is checked again when it resumes, not only when it
@@ -344,7 +343,8 @@ owner. P: proposed (by the assistant; not yet agreed). O: open question.
 - D: a time budget per step, with its defaults in the standard library, overridable (EVENT-LOOP rule 16).
 - D: derived, without waste: recompute only what changed, unless the complexity isn't worth it (rule 17; wording P).
 - D: everything is pausable and the loop is the only scheduler (direction; to be written as a rule).
-- O: pinning code under paused runs, stale reads, authority at resume, timeouts (questions 1 to 4).
+- D: a paused run pins the code it started with, by hash; new runs use the new version (question 1).
+- O: stale reads, authority at resume, timeouts (questions 2 to 4).
 - O: a second tab: in memory today, or one tab leading.
 - D: features that span apps are engine services with declared interfaces; FMC covers time, cost and risk.
 - O: risk events (their own kind, or fields on what they affect).

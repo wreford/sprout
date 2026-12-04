@@ -572,7 +572,7 @@ reading the anchor once a statement), so they are kept, for the store's views an
 Working days are 2 to 3 times JS's speed on a million days, which nobody does at once: they stay JS; addWork's gain
 (70 to 98 times) is a one-step formula JS can have too. The draws alone are 3 to 5 times faster, but they are inside
 the forward pass, which keeps them. The triangle alone and metres between in the kernels are slower than JS (sine,
-cosine and arcsine called back into JS), and the direct-layout reader isn't used by any app: dropped. Our SQLite is
+cosine and arcsine called back into JS), and the direct-layout reader isn't used by any app: shelved, not dropped (the owner: keep them for later; tools/wasm/README.md, On the shelf). Our SQLite is
 786 KB (348 KB gzipped) against the official 879 KB (407 KB) with FTS5, R-tree and JSON, but has no OPFS VFS yet,
 so the store can't use it until it has one.
 
