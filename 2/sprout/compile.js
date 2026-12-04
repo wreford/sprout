@@ -13,6 +13,7 @@ const kindOf = v => typeof v === 'number' ? 'number' : typeof v === 'string' ? '
 class Changed { constructor(cell, value) { this.cell = cell; this.value = value } }   // a method's changed cell, and its final value
 class Tail { constructor(fn, m, at) { this.fn = fn; this.m = m; this.at = at } }   // a send in tail position, made by the run that holds it
 export const G = { names: new Map(), up: null, depth: 0 };
+const NONE = new Map();   // the names of a place that never has any (a picked field's, a held field's): no Map made for it
 // a place's names: its own; in a run, then the fields of the cell its message was sent to (hold), or a kind word's value (whole)
 function at(s, n) {
   let f = s.names.get(n); if (f) return [f, s];
@@ -160,7 +161,7 @@ function send(v, m, t, sc, tail) {
 }
 function pick(m, k, t, sc, tail) {   // a held [a, b] gives one field and works out only that one
   if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) { let n = 0;
-    for (const it of m.t.c.items) if (it.name === undefined && !it.change && ++n === k) return runChain(it.chain, { names: new Map(), up: m.env, depth: sc.depth, through: true }, tail);
+    for (const it of m.t.c.items) if (it.name === undefined && !it.change && ++n === k) return runChain(it.chain, { names: NONE, up: m.env, depth: sc.depth, through: true }, tail);
     fail(`${k === 1 ? 'true' : 'false'} picks field ${k}, and this cell has ${n}`, t) }
   const c = m?.t ? force(m) : m; if (!isCell(c) || !c.f.has(k)) fail(`true and false pick a field of the cell sent to them: send [this, that]`, t);
   return read(c.f.get(k), { names: c.f, depth: sc.depth }, t);
@@ -217,7 +218,7 @@ function unpack(d, m, s, t) {   // one name takes the message; several take the 
   else if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) {   // a [ ] written in place: its fields stay unworked until used
     const named = new Map(), pos = []; for (const it of m.t.c.items) (it.name !== undefined ? named.set(it.name, it) : pos.push(it));
     let k = 0; given = ins.map(x => { const it = named.get(x.name) ?? pos[k++], c = it?.chain;
-      return !it ? undefined : c.length === 1 && c[0].held ? (find(m.env, c[0].w)[0]?.h ?? fail(`~${c[0].w}: ${c[0].w} isn't a held input`, c[0])) : { t: { chain: c }, env: { names: new Map(), up: m.env, depth: m.env.depth, through: true } } });   // ~x passes x on, still held
+      return !it ? undefined : c.length === 1 && c[0].held ? (find(m.env, c[0].w)[0]?.h ?? fail(`~${c[0].w}: ${c[0].w} isn't a held input`, c[0])) : { t: { chain: c }, env: { names: NONE, up: m.env, depth: m.env.depth, through: true } } });   // ~x passes x on, still held
   } else { const c = m?.t ? force(m) : m; if (m !== undefined && !isCell(c)) fail(`this takes ${ins.map(x => x.name).join(', ')}: send it a cell`, t);
     let k = 1; given = []; for (const x of ins) { const f = c?.f.get(x.name) ?? c?.f.get(k++); given.push(f && { v: read(f, { names: c.f, depth: s.depth }, t) }) } }
   for (const [k, x] of ins.entries()) {
