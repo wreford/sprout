@@ -61,7 +61,7 @@ export function chaseApp(host, header) {
       ${ps.map(project).join("") || `<p class="mut">No project in view has a schedule.</p>`}`;
   };
   draw();
-  let t = null; const off = FC.onChange(() => { if (!host.isConnected || !host.querySelector(".chaseproj, .labnote")) return off(); if (host.querySelector("details.chaseset[open], details.chasewhy[open]") && host.contains(document.activeElement) && document.activeElement.matches("input, select")) return; clearTimeout(t); t = setTimeout(draw, 150); });
+  const page = location.hash.split("/")[1]; let t = null; const off = FC.onChange(() => { if (!host.isConnected || location.hash.split("/")[1] !== page || !host.querySelector(".chaseproj, .labnote")) return off(); if (host.querySelector("details.chaseset[open], details.chasewhy[open]") && host.contains(document.activeElement) && document.activeElement.matches("input, select")) return; clearTimeout(t); t = setTimeout(() => location.hash.split("/")[1] === page && draw(), 150); });
   host.onsubmit = e => { const f = e.target.closest("[data-delay]"); if (!f) return; e.preventDefault(); const p = db.projects.find(x => x.id === f.dataset.delay); if (!p) return;
     const d = FC.delayOf(p); for (const id of ["ld", "revenue"]) d[id] = d[id] || { on: false, low: 0, likely: 0, high: 0, per: "calendar day", basis: "" };
     for (const el of f.querySelectorAll("[data-on]")) if (el.dataset.on !== "time") d[el.dataset.on].on = el.checked;
