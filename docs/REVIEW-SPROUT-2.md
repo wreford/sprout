@@ -85,6 +85,8 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 
 | SQLite is the loop's memory and scheduler; the host is only a pump. In SQLite: the queue (rows added by triggers in the change's own transaction), "what next" as one query, time events as rows with a due time, the registry of listeners, waiting runs (code hash + log), every event pointing at its cause. A turn takes the event, runs, writes its effects and follow-up events and marks it done in one transaction. The pump wakes on a message or a timer, asks what's next, runs the turn, commits. (Owner, 04DEC2026.) | The hard parts of most apps are the database, workflow, permissions and sync; keeping the first two in one place makes the other two queries over the same tables. |
 
+| Permissions are built later, but nothing may box them in (owner, 04DEC2026). So from the start: one door (every change to the store is an effect in a turn, the host's own code included); every turn records who, which page and its hash, the approval or grant behind it, and the causing event; effects stay inspectable until the turn ends; `requires` is parsed and stored, not yet enforced; no ambient power (pages reach SQL or JS only through declared host words). | A check can then be added at the one door later, against facts already recorded. |
+
 ## 3. Proposed, not yet ruled on
 
 - ~~**Names.** "Request", "answer", "turn".~~ Settled (owner, 04DEC2026): no new words for effects. An *effect* is a message to the world (`rfi save`, `wait [for : rfi]`), handled by the loop; the run carries on with its *result*. Step, turn and transaction are in the words section.
