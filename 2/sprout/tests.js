@@ -210,6 +210,19 @@ extra.push(['the compiled pause fuzzer: 60 random programs, paused between every
   let rand = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(11), same = 0;
   for (let t = 0; t < 30; t++) { const a = program(rand, 25), b = program(rand, 25), [x, y] = togetherC(a, b); same += (x === alone(a)) + (y === alone(b)) }
   return same }, 60]);
+// the library's words faster underneath (compile.js) against their Sprout definitions (the referee runs lib.sp): random
+// inputs, with prints (effects), errors raised partway, answers that aren't true or false, and words sent the wrong thing
+function wordProgram(rand) {
+  const r = n => Math.floor(rand() * n), xs = '[' + Array.from({ length: r(12) }, () => r(9) - 2).join(', ') + ']', k = r(6), say = rand() < .5;
+  const f = rand() < .1 ? '7' : `[x | ${say ? `print x, ` : ''}${rand() < .15 ? `if (x = ${k}) [fail "no {x}", 0], ` : ''}x * 2]`;
+  const test = rand() < .1 ? '[x | x]' : `[x | ${say ? 'print x, ' : ''}x > ${k - 2}]`, less = rand() < .1 ? '[a b | 1]' : `[a b | ${say ? 'print [a, b], ' : ''}a < b]`;
+  return [`${xs} each ${f}`, `${xs} keep ${test}`, `${xs} fold [0, [a b | ${say ? 'print a, ' : ''}a + b]]`, `${xs} take ${r(14)}`, `${xs} drop ${r(5)}`, `${xs} sort ${less}`, `${r(8)} times ${f}`,
+    `[${Array.from({ length: r(8) }, () => `[k : ${r(3)}, n : "${'abcdefgh'[r(8)]}"]`).join(', ')}] sort [a b | a k < (b k)] each [e | e n]`][r(8)];
+}
+extra.push(['the library\'s words, faster underneath, give their Sprout definitions\' results: 400 random programs, prints and errors included', () => {
+  const rand = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(5); let same = 0, errors = 0, differ = '';
+  for (let t = 0; t < 400; t++) { const p = wordProgram(rand), a = go(p), b = goC(p); if (a === b) same++; else differ ||= `${p}\n    referee:  ${a}\n    compiled: ${b}`; if (/stopped/.test(a)) errors++ }
+  return differ || `${same} same, ${errors} of them errors` }, '400 same, 43 of them errors']);
 extra.push(['the compiled pause fuzzer on the example pages: paused between every step, the same cell as the referee\'s', () => {
   const vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), fx = { now: true };
   const sv = S.scope(S.exec(S.load(vt, 'view'), up).cell, up), cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);
