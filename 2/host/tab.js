@@ -22,6 +22,7 @@ const lines = (text, from, values, errors) => { const val = new Map(values || []
 // ---- the worker, and what's sent to it: an edit waits while another is being worked out; the newest one goes next
 let worker, waiting = false, held = null, root, last = null;
 function send(event) {
+  document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
   if (waiting && event.text !== undefined) { held = event; return }
   waiting = true; worker.postMessage({ event });
 }
@@ -118,7 +119,7 @@ export function start(boot, place = document.querySelector('#app')) {
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
-    waiting = false; if (held) { const h = held; held = null; send(h) }
+    waiting = false; if (held) { const h = held; held = null; send(h) } else document.body.dataset.idle = '1';
   };
   const p = new URLSearchParams(location.search);
   worker.postMessage({ boot: { ...boot, shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, location.href).href])) } });

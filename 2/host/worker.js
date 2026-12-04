@@ -1,27 +1,21 @@
 // The host's worker, one per tab (a dedicated worker: on iPhone a shared one isn't reliable). It holds SQLite, Sprout
 // and the loop; the tab only draws the views it's sent and sends back what people press and type. Pages' source is
 // kept in SQLite as versions, only ever added. One app page runs here (the editor); its update and draw are Sprout.
+// A turn (one event) is all or nothing: the effects its run sends (`page save`) get their results at once and are held,
+// then carried out in one transaction when the run finishes cleanly; if anything fails, nothing is kept.
 import * as S from '../sprout/core.js';
-import * as L from './loop.js';
-const BUDGET = 250;   // EVENT-LOOP.md rule 16: a step past this is stopped, and is an error event
-let db, where = 'file', why = '', env, view, NAMES = [], app = null, state, busy = false, made = [], notes = [];
+const BUDGET = 250;   // EVENT-LOOP.md rule 16: a run past this is stopped, and is an error event
+let db, where = 'file', why = '', up, NAMES = [], app = null, state, busy = false, notes = [], deadline = Infinity;
 const events = [], say = m => postMessage(m);
 
 // ---- SQLite: the official build, its file pool in this worker (kept open); in memory where there's none (a private window)
 const SCHEMA = `create table if not exists versions(name text not null, n integer not null, at text not null, origin text not null, source text not null, primary key (name, n)) without rowid;
 create trigger if not exists kept1 before update on versions begin select raise(abort, 'versions are only ever added'); end;
-create trigger if not exists kept2 before delete on versions begin select raise(abort, 'versions are only ever added'); end;
-create table if not exists records(v integer primary key, k text not null, value text not null);
-create trigger if not exists kept3 before update on records begin select raise(abort, 'records are only ever added'); end;`;
-// the loop's store: records as versions (v, the store's version, only ever grows); a run reads as of the version it began on
-const store = { version: () => db.selectValue('select coalesce(max(v), 0) from records'),
-  read: (k, at = 1e18) => { const x = db.selectValue('select value from records where k = ? and v <= ? order by v desc limit 1', [k, at]); return x === undefined ? undefined : JSON.parse(x) },
-  changed: (k, since) => !!db.selectValue('select 1 from records where k = ? and v > ?', [k, since]),
-  write: (k, x) => { db.exec({ sql: 'insert into records(k, value) values (?, ?)', bind: [k, JSON.stringify(x)] }); return store.version() } };
+create trigger if not exists kept2 before delete on versions begin select raise(abort, 'versions are only ever added'); end;`;
 async function open() {
   const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {} });
   try { const pool = await Promise.race([sq.installOpfsSAHPoolVfs({ name: 'taskiap-2', preserveOnInitFailure: true }),
-      new Promise((_, no) => setTimeout(() => no(new Error('the private file system did not answer (is another tab using it?)')), 4000))]);
+      new Promise((_, no) => setTimeout(() => no(new Error('the private file system did not respond (is another tab using it?)')), 4000))]);
     db = new pool.OpfsSAHPoolDb('/pages.db') }
   catch (e) { db = new sq.oo1.DB(':memory:'); where = 'memory'; why = e.message || String(e) }
   db.exec(SCHEMA);
@@ -33,130 +27,150 @@ const names = () => db.selectValues('select distinct name from versions order by
 function add(name, source, origin = 'edited') { const n = (latest(name)?.n || 0) + 1, at = stamp();
   db.exec({ sql: 'insert into versions values (?, ?, ?, ?, ?)', bind: [name, n, at, origin, source] }); return { n, at } }
 
-// ---- Sprout: the library, the view words and the host's words, in one scope that every page runs inside
-const top = () => S.top(view), js = x => S.fromJS(x, top());
-const effect = name => S.word(true, (l, a, e, t) => { const v = S.force(a), o = js({ effect: name, line: t.line }); S.define(o, 'cell', v); made.push(o); return o }, false);
-const EFFECTS = { save: effect('save'), read: effect('read'), swap: effect('swap') };
-function quietly(fn, apart) {   // run fn with its error events collected, not passed on (apart: its work orders too)
-  const errors = [], was = S.on.error, m = made; S.on.error = e => { errors.push(e) };
-  try { return [S.within(BUDGET, fn, top()), errors] } finally { S.on.error = was; if (apart) made = m }
+// ---- Running Sprout: within the budget, errors caught (an error stops the run), each effect given its result
+const standIn = () => true;   // in a check or a preview, effects are not carried out: each gives true
+function quietly(fn) {
+  const was = deadline, pause = S.hooks.pause; deadline = Math.min(was, performance.now() + BUDGET);
+  S.hooks.pause = () => { if (performance.now() > deadline) S.fail(`this took longer than ${BUDGET} ms, so it was stopped`); return false };
+  try { return [fn(), []] } catch (e) { if (!(e instanceof S.Fail)) throw e; return [undefined, [e]] } finally { deadline = was; S.hooks.pause = pause }
 }
-// check: a page's source as cells (each top-level item, notes included): its text, the names it uses, its value as an
+const field = (c, n) => S.isCell(c) && c.f.has(n) ? S.get(c, n, up) : undefined;
+const cellJS = o => S.fromJS(o);
+
+// check: a page's source as cells (each top-level step, notes included): its text, the names it uses, its value as an
 // output to show, its live values and its mistakes, and whether it's stale (it waits for a cell with a mistake). Reactive:
 // a cell whose text and whose inputs (the cells it uses, all the way up) are as last time keeps its value and isn't run.
 let memo = new Map(), memoNames = '', seq = 0;
 const plain = m => String(m).replace(/^(\S+ )?line \d+: /, '');
-const words = (ts, out) => { for (const t of ts) { if (t.w) out.add(t.w); if (t.g) words(t.g, out); if (t.parts) t.parts.forEach((p, k) => k % 2 && words(p, out));
-  if (t.c) { t.c.items.forEach(it => words(it.chain, out)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, out)) } } return out };
-function describe(v, depth = 0) {   // a value as an output: a number, text, a table (a list of cells with the same fields), a tree
-  const show = x => S.show(x, 1, { room: 60 }), get = n => S.force(v.names.get(n).at(-1));
-  if (v.n !== undefined || v.b !== undefined) return { t: 'num', s: show(v) };
-  if (v.s !== undefined) return { t: 'text', s: v.s };
-  if (v.fn || v.host) return { t: 'fn', s: v.fn?.inputs.length ? `a function of ${v.fn.inputs.map(x => x.name).join(', ')}` : 'a function' };
-  if (v.names.has('amount') && v.names.has('power')) { const p = get('power').n; return { t: 'num', s: show(get('amount')) + (p ? ' m' + ({ 1: '', 2: '²', 3: '³' }[p] ?? '^' + p) : '') } }
-  const fields = [...v.names.keys()].filter(n => n[0] !== '#'), parts = v.parts.slice(0, 50).map(S.force), cols = parts[0]?.names ? [...parts[0].names.keys()] : [];
-  if (!fields.length && parts.length > 1 && cols.length && parts.every(p => p.names && !p.fn && !p.host && p.b === undefined && !p.parts.length && p.names.size === cols.length && cols.every(c => p.names.has(c))))
-    return { t: 'table', cols, rows: parts.map(p => cols.map(c => { const x = S.force(p.names.get(c).at(-1)); return x.s ?? show(x) })), more: v.parts.length - parts.length };
+const words = (ts, out) => { for (const t of ts) { if (t.w !== undefined) out.add(t.w); if (t.chain) words(t.chain, out); if (t.bang) words([t.bang], out);
+  if (t.parts) t.parts.forEach((p, k) => k % 2 && words(p, out)); if (t.c) { t.c.items.forEach(it => words(it.chain, out)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, out)) } } return out };
+function describe(v, depth = 0) {   // a value as an output: a number, text, a table (cells with the same fields), a tree
+  const show = x => { const s = S.show(x, 1); return s.length > 80 ? s.slice(0, 79) + '…' : s };
+  if (typeof v !== 'object' || v === null) return typeof v === 'string' ? { t: 'text', s: v } : { t: 'num', s: show(v) };
+  if (v.fn || v.m || v.host) return { t: 'fn', s: v.fn?.inputs.length ? `a function of ${v.fn.inputs.map(x => x.name).join(', ')}` : v.m ? 'a method' : 'a function' };
+  const f = v.f, n = S.count(f), val = k => f.get(k), out = s => 'v' in s ? describe(s.v, depth + 1) : { t: 'fn', s: 'worked out when asked' };
+  if (val('#kind')?.v === 'quantity') { const p = val('power').v; return { t: 'num', s: show(val('amount').v) + (p ? ' m' + ({ 1: '', 2: '²', 3: '³' }[p] ?? '^' + p) : '') } }
+  const named = [...f.keys()].filter(k => !(typeof k === 'number' && k <= n) && String(k)[0] !== '#'), parts = Array.from({ length: Math.min(n, 50) }, (_, i) => val(i + 1).v);
+  const cols = S.isCell(parts[0]) ? [...parts[0].f.keys()] : [];
+  if (!named.length && n > 1 && cols.length && parts.every(p => S.isCell(p) && !S.count(p.f) && p.f.size === cols.length && cols.every(c => p.f.has(c))))
+    return { t: 'table', cols: cols.map(String), rows: parts.map(p => cols.map(c => { const s = p.f.get(c); return !('v' in s) ? '…' : typeof s.v === 'string' ? s.v : show(s.v) })), more: n - parts.length };
   if (depth > 2) return { t: 'num', s: show(v) };
-  return { t: 'tree', fields: fields.slice(0, 50).map(n => [n, describe(get(n), depth + 1)]), parts: parts.map(p => describe(p, depth + 1)), more: v.parts.length - parts.length };
+  return { t: 'tree', fields: named.slice(0, 50).map(k => [String(k), out(val(k))]), parts: parts.map(p => describe(p, depth + 1)), more: n - parts.length };
 }
 function check(src) {
-  let d; try { d = S.load(src) } catch (e) { const r = js({ loads: false, ok: false, errors: [{ line: e.line, message: plain(e.message) }], cells: [], words: NAMES }); S.define(r, 'page', js(false)); return r }
-  const u = d.items[0]?.u, lines = src.split('\n'), its = d.items, names = new Set(its.map(it => it.name).filter(Boolean)), key = [...names].sort().join(' ');
+  let d; try { d = S.load(src) } catch (e) { const r = cellJS({ loads: false, ok: false, errors: [{ line: e.line, message: plain(e.message) }], cells: [], words: NAMES, kind: '' }); S.define(r, 'page', false); return r }
+  const u = d.items[0]?.u, lines = src.split('\n'), its = d.items, nameOf = it => it.name ?? it.change?.[0] ?? '';
+  const names = new Set(its.map(nameOf).filter(n => n !== '')), key = [...names].map(String).sort().join(' ');
   const prev = key === memoNames ? memo : new Map(); memoNames = key;   // a cell added, removed or renamed: everything runs again
   const cells = its.map((it, k) => { const next = its[k + 1]?.line ?? lines.length + 1; let end = next - 1; while (end > it.line && !lines[end - 1].trim()) end--;
-    const text = lines.slice(it.line - 1, end).join('\n'), uses = [...words(it.chain, new Set())].filter(w => names.has(w));   // its own name too: in x : x + 1 that's the x above
-    return { it, name: it.name ?? '', line: it.line, end, text, gap: k + 1 < its.length ? '\n'.repeat(next - end) : '\n', uses, note: (it.name ?? '')[0] === '#', key: (it.name ?? '') + '\0' + text } });
+    const text = lines.slice(it.line - 1, end).join('\n'), uses = [...words(it.chain, new Set())].filter(w => names.has(w));   // its own name too: in x := x + 1 that's the x above
+    return { it, name: String(nameOf(it)), line: it.line, end, text, gap: k + 1 < its.length ? '\n'.repeat(next - end) : '\n', uses, note: String(it.name ?? '')[0] === '#', key: String(nameOf(it)) + '\0' + text } });
   const dirty = new Set(cells.filter(c => !prev.has(c.key)));   // changed, and every cell downstream of a change
-  for (let grew = true; grew;) { grew = false; for (const c of cells) if (!dirty.has(c) && c.uses.some(n => [...dirty].some(x => x.name === n))) { dirty.add(c); grew = true } }
-  const values = new Map(), was = { ...S.hooks }; let last = 1, page = null;
-  S.hooks.watch = (f, v) => { const o = values.get(f.item.line);   // the leftmost item on a line gives its value; not a literal (it says itself)
-    const one = f.item.chain.length === 1 && (f.item.chain[0].n !== undefined || f.item.chain[0].s !== undefined);
-    if (f.item.u === u && f.idx !== undefined && !one && (v.b !== undefined || !(v.fn || v.host)) && (!o || f.item.col <= o.col)) values.set(f.item.line, { v, col: f.item.col }) };
-  S.hooks.step = t => { if (t.u === u) last = t.line };
-  const ran = name => cells.some(c => c.name === name && dirty.has(c));
+  for (let grew = true; grew;) { grew = false; for (const c of cells) if (!dirty.has(c) && c.uses.some(n => [...dirty].some(x => x.name === String(n)))) { dirty.add(c); grew = true } }
+  const values = new Map(), mine = new Map(), was = { ...S.hooks }; let last = 1, s = null;
+  S.hooks.watch = (it, v, sc) => { if (sc === s) mine.set(it, v); if (it.u !== u || v?.fn || v?.host || v?.m) return;   // the leftmost step on a line gives its value
+    const o = values.get(it.line), one = it.chain.length === 1 && (it.chain[0].n !== undefined || it.chain[0].s !== undefined);   // not a literal: it says itself
+    if (!one && (!o || it.col <= o.col)) values.set(it.line, { v, col: it.col }) };
+  S.hooks.step = it => { if (it.u === u) last = it.line };
+  const ran = name => cells.some(c => c.name === name && dirty.has(c)), byItem = new Map(cells.map(c => [c.it, c]));
   const [, errors] = quietly(() => {
-    page = S.exec(d, view, it => { const c = cells.find(c => c.it === it); return c && !dirty.has(c) ? prev.get(c.key).value : undefined });
-    const start = S.get(page, 'start'), draw = S.get(page, 'draw'), tests = S.get(page, 'tests');
-    if (start !== undefined && draw && (ran('start') || ran('draw'))) S.toJS(S.apply(draw, start, top()));   // the whole view, worked out
-    if (ran('tests')) for (const f of tests?.parts || []) { const v = S.force(f); if (v.b !== true) S.fail(top(), `this test gives ${S.show(v, 1, { room: 60 })}`, f.item) }
-  }, true);
+    let g; [s, g] = S.start(d, up, { keepGoing: true, seed: it => { const c = byItem.get(it); return c && !dirty.has(c) ? prev.get(c.key).value : undefined } });
+    S.drive(g, standIn);
+    const page = { f: s.names }, start = field(page, 'start'), draw = field(page, 'draw'), tests = field(page, 'tests');
+    if (start !== undefined && draw && (ran('start') || ran('draw'))) { const [, e] = quietly(() => S.toJS(S.call(draw, start, up, standIn)));   // the whole view, worked out
+      for (const x of e) s.errors.push([its.find(it => it.name === 'draw'), x]) }
+    if (ran('tests') && S.isCell(tests)) { const t = its.find(it => it.name === 'tests'), steps = t?.chain.at(-1).c?.items.filter(i => i.name === undefined) || [];
+      for (let k = 1; k <= S.count(tests.f); k++) if (tests.f.get(k).v !== true) s.errors.push([steps[k - 1] || t, Object.assign(new S.Fail(`this test gives ${S.show(tests.f.get(k).v, 1)}`), { line: (steps[k - 1] || t).line, unit: u })]) }
+  });
   Object.assign(S.hooks, was);
-  const errs = errors.map(e => ({ line: e.unit === u ? e.line : last, message: plain(e.message) })), fresh = new Map();
-  for (const [k, c] of cells.entries()) {
-    const old = prev.get(c.key), mine = dirty.has(c) || !old;
-    c.errors = mine ? errs.filter(e => e.line >= c.line && e.line <= c.end) : old.errors.map(e => ({ ...e, line: e.line - old.line + c.line }));
-    c.values = mine ? [...values].filter(([l]) => l >= c.line && l <= c.end).map(([l, o]) => [l, quietly(() => S.show(o.v, 1, { room: 80 }))[0]])
+  const errs = [...(s?.errors || []).map(([it, e]) => ({ line: e.unit === u && e.line ? e.line : it?.line ?? last, message: plain(e.message) })), ...errors.map(e => ({ line: e.unit === u ? e.line : last, message: plain(e.message) }))];
+  const fresh = new Map();
+  for (const c of cells) {
+    const old = prev.get(c.key), new_ = dirty.has(c) || !old;
+    c.errors = new_ ? errs.filter(e => e.line >= c.line && e.line <= c.end) : old.errors.map(e => ({ ...e, line: e.line - old.line + c.line }));
+    c.values = new_ ? [...values].filter(([l]) => l >= c.line && l <= c.end).map(([l, o]) => [l, describe(o.v).s ?? S.show(o.v, 1).slice(0, 80)])
       : old.values.map(([l, v]) => [l - old.line + c.line, v]);
-    c.value = c.note ? null : mine ? page?.slots?.[k]?.val : old.value;
+    c.value = c.note || c.it.lazy || c.it.change ? undefined : new_ ? mine.get(c.it) : old.value;
     const said = c.it.chain.length === 1 && (c.it.chain[0].s !== undefined || c.it.chain[0].n !== undefined);   // a literal says itself
-    c.out = mine ? (c.note || said || c.value == null ? false : quietly(() => { try { return describe(c.value) } catch (e) { return { t: 'num', s: '…' } } })[0]) : old.out;
+    c.out = new_ ? (c.note || said || c.value === undefined ? false : (() => { try { return describe(c.value) } catch (e) { return { t: 'num', s: '…' } } })()) : old.out;
     fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line }); c.ran = dirty.has(c);
   }
   memo = fresh; seq++;
-  const bad = new Set(cells.filter(c => c.errors.length)), waits = c => [...new Set([...bad].filter(b => b !== c && c.uses.includes(b.name)).map(b => b.name))];   // stale: it uses a cell with a mistake
+  // stale: it uses a cell with a mistake (its own mistake, if any, comes from that one)
+  const bad = new Set(cells.filter(c => c.errors.length)), waits = c => [...new Set([...bad].filter(b => b !== c && c.uses.map(String).includes(b.name)).map(b => b.name))];
   for (let grew = true; grew;) { grew = false; for (const c of cells) if (!bad.has(c) && waits(c).length) { bad.add(c); grew = true } }
-  const r = js({ loads: true, ok: !errors.length, errors: errs, words: [...new Set([...names, ...NAMES])], seq, cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses,
-    note: c.note, gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '', ran: c.ran, errors: c.errors, values: c.values, out: c.out, status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c) ? 'stale' : 'fresh', why: waits(c).join(', ') })) });
-  S.define(r, 'page', page || js(false)); return r;
+  for (const c of cells) if (c.errors.length && waits(c).length) c.errors = [];
+  const page = { f: s?.names || new Map() }, kind = page.f.get('kind')?.v;
+  const fine = n => page.f.has(n) && cells.some(c => c.name === n) && !cells.some(c => c.name === n && (c.errors.length || bad.has(c)));
+  const r = cellJS({ loads: true, ok: !errs.length, errors: errs, words: [...new Set([...[...names].map(String), ...NAMES])], seq, kind: typeof kind === 'string' ? kind : '',
+    runs: kind === 'app' && ['start', 'update', 'draw'].every(fine),   // an app whose start, update and draw are fine can run
+    cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses.map(String), note: c.note, ran: c.ran, errors: c.errors, values: c.values, out: c.out,
+      gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '',
+      status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c) ? 'stale' : 'fresh', why: waits(c).join(', ') })) });
+  S.define(r, 'page', page); return r;
 }
-const run = (src, fn) => quietly(() => { const p = S.exec(S.load(src), view); return fn ? fn(p) : p });
-const host = { check: S.word(true, (l, a) => check(S.force(a).s), false), ...EFFECTS,
-  // guard [f, x]: f sent x with its errors kept apart (the editor runs other pages this way): [value, ok, errors]
-  guard: S.word(true, (l, a) => { const c = S.force(a), [v, errs] = quietly(() => S.apply(S.force(c.parts[0]), S.force(c.parts[1]), top()), true);
-    const r = js({ ok: !errs.length, errors: errs.map(e => e.message) }); S.define(r, 'value', v); return r }, false) };
+
+// ---- The host's words: check and guard (for the editor), read (a page from the store), and two effects: save and swap
+const effect = name => S.word(name, function* (c) { return yield { effect: name, cell: c } }, { now: true });
+const host = {
+  check: S.word('check', (l, m, t) => typeof m === 'string' ? check(m) : S.fail('check takes a page\'s source', t)),
+  // guard [f, x]: f sent x with its errors kept apart, and its effects not carried out (the editor runs other pages this way)
+  guard: S.word('guard', (l, m) => { const [v, errs] = quietly(() => S.call(m.f.get(1).v, m.f.get(2).v, up, standIn));
+    const r = cellJS({ ok: !errs.length, errors: errs.map(e => plain(e.message)) }); if (v !== undefined) S.define(r, 'value', v); return r }),
+};
+const textWords = { read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }) };
+const cellWords = { save: effect('save'), swap: effect('swap') };
 
 // ---- The app: its code (the latest saved version that runs), its state, and its last good code to fall back to
 function code(name, source) {   // a page's source made runnable, or the reason it can't be
-  let p, errs; try { [p, errs] = run(source) } catch (e) { return { why: e.message } }
-  const c = { name, source, page: p, update: S.get(p, 'update'), draw: S.get(p, 'draw'), start: S.get(p, 'start'), requires: S.get(p, 'requires') };
-  return errs.length ? { why: errs[0].message } : !c.update || !c.draw ? { why: 'an app needs an update and a draw' } : c;
+  let d; try { d = S.load(source) } catch (e) { return { why: e.message } }
+  const [p, errs] = quietly(() => S.exec(d, up, { effect: standIn }).cell); if (errs.length) return { why: errs[0].message };
+  const c = { name, source, page: p, update: field(p, 'update'), draw: field(p, 'draw'), start: field(p, 'start'), requires: S.toJS(field(p, 'requires') ?? []) };
+  return !c.update || !c.draw ? { why: 'an app needs an update and a draw' } : c;
 }
-function step(ev) {   // one event, all or nothing: the state moves only if every effect update asked for was carried out
-  made = []; const [out, errs] = quietly(() => S.apply(app.code.update, S.list(top(), [state, js(ev)]), top()));
-  if (errs.length) return fall(errs, () => step(ev));
-  const wrapped = out.names?.has('state'), effects = wrapped ? S.get(out, 'do')?.parts.map(S.force) || [] : [], later = [], was = app.code;
-  for (const o of made) if (!effects.includes(o)) note(`line ${S.get(o, 'line').n}: this ${S.get(o, 'effect').s} is never carried out: put it in do`);
-  try { db.exec('begin'); for (const o of effects) carry(o, later); db.exec('commit') }
-  catch (e) { try { db.exec('rollback') } catch (x) {} app.code = was; return note(`nothing from that event was kept: ${e.message}`) }
-  state = wrapped ? S.get(out, 'state') : out; events.push(...later);
+function turn(ev) {   // one event: the run's effects answered at once and held; carried out together when it finishes, or none
+  const held = [], was = app.code, version = {};
+  const answer = e => { if (!app.code.requires.includes(e.effect)) S.fail(`this page doesn't require ${e.effect}`);
+    held.push(e); if (e.effect !== 'save') return true;
+    const name = S.get(e.cell, 'name', up); if (typeof name !== 'string') return cellJS({ version: 0, at: '', pages: names() });   // the store will refuse it
+    const n = (version[name] ??= latest(name)?.n || 0) + 1; version[name] = n;
+    return cellJS({ version: n, at: stamp(), pages: [...new Set([...names(), name])].sort() }) };
+  const [out, errs] = quietly(() => S.call(app.code.update, S.list([state, cellJS(ev)]), up, answer));
+  if (errs.length) return fall(errs, () => turn(ev));
+  const later = [];
+  try { db.exec('begin'); for (const e of held) carry(e, later); db.exec('commit') }
+  catch (x) { try { db.exec('rollback') } catch (y) {} app.code = was; return note(`nothing from that event was kept: ${x.message}`) }
+  state = out; events.push(...later);
 }
-function carry(o, later) {   // an effect, carried out (or a reason thrown): what only the world can answer comes back as the next event
-  const kind = S.get(o, 'effect')?.s, c = S.get(o, 'cell'), line = S.get(o, 'line')?.n;
-  if (!kind) throw new Error('do holds something that is not an effect');
-  if (!app.code.requires?.parts.some(f => S.force(f) === EFFECTS[kind])) throw new Error(`line ${line}: this page doesn't require ${kind}`);
-  if (kind === 'read') { const v = latest(c.s); return later.push(v ? { on: 'opened', name: c.s, source: v.source, version: v.n, at: v.at } : { on: 'missing', name: c.s }) }
-  const name = S.get(c, 'name').s, source = S.get(c, 'source').s;
-  if (kind === 'save') { const v = add(name, source); later.push({ on: 'saved', name, version: v.n, at: v.at, pages: names() }) }
-  if (kind === 'swap' && name === app.name) { const n = code(name, source); n.why ? later.push({ on: 'swap-failed', message: n.why }) : app.code = n }
+function carry(e, later) {   // an effect, carried out (or a reason thrown)
+  const name = S.get(e.cell, 'name', up), source = S.get(e.cell, 'source', up);
+  if (e.effect === 'save') add(name, source);
+  if (e.effect === 'swap' && name === app.name) { const n = code(name, source); n.why ? later.push({ on: 'swap-failed', message: n.why }) : app.code = n }
 }
-function fall(errs, again) {   // a step or a draw failed: if new code did it, go back to the last good code and try again
+function fall(errs, again) {   // a turn or a draw failed: if new code did it, go back to the last good code and try again
   if (app.code === app.good) return errs.forEach(e => note(e.message));
-  events.push({ on: 'swap-failed', message: errs[0].message }); app.code = app.good; again();
+  events.push({ on: 'swap-failed', message: plain(errs[0].message) }); app.code = app.good; again();
 }
 const note = m => { notes = [...notes, m].slice(-5) };
 function drain() { if (busy) return; busy = true; try { loop() } catch (e) { say({ notes: [`the host failed: ${e.message}`], broken: e.stack }) } finally { busy = false } }
-function loop() { const t = performance.now(); while (events.length) step(events.shift()); draw(t) }
+function loop() { const t = performance.now(); while (events.length) turn(events.shift()); draw(t) }
 function draw(t0) {
-  const [v, errs] = quietly(() => S.toJS(S.apply(app.code.draw, state, top())));
+  const [v, errs] = quietly(() => S.toJS(S.call(app.code.draw, state, up, standIn)));
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] } return fall(errs, loop) }
   app.good = app.code; say({ view: v, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0 }); notes = [];
 }
 
 export async function prepare(text) {   // the scope pages run in: the library, the view words, the host's words
-  const lib = S.exec(S.load(await text(new URL('../sprout/lib.sp', import.meta.url)), 'lib'));
-  view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), lib);
-  for (const n in host) S.define(view, n, host[n]);
-  const w = L.loopWords(store, view); for (const n in w) S.define(view, n, w[n]);   // get, put, at-once
-  NAMES = [...view.names.keys(), ...lib.names.keys()].filter(n => n[0] !== '#' && n !== 'left');   // for completion
+  const lib = S.exec(S.load(await text(new URL('../sprout/lib.sp', import.meta.url)), 'lib')).cell;
+  const view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), S.scope(lib)).cell;
+  const mine = S.fields(host), kinds = (k, w) => S.join.host(lib.f.get(k).v, S.fields(w));
+  S.define(mine, 'literal-text', kinds('literal-text', textWords)); S.define(mine, 'literal-cell', kinds('literal-cell', cellWords));
+  up = S.scope(mine, S.scope(view, S.scope(lib)));
+  NAMES = [...view.f.keys(), ...lib.f.keys(), ...mine.f.keys()].filter(n => typeof n === 'string' && n[0] !== '#' && !n.startsWith('literal-'));   // for completion
 }
-export { check };
+export { check }; export const scopeUp = () => up;
 onmessage = async ({ data }) => {
   if (data.event) { events.push(data.event); return drain() }
-  if (data.run) {   // a program run as the loop runs it: a step at a time, events handled between steps
-    const r = L.begin(S.load(data.run), view, store), t = performance.now(); let longest = 0;
-    await L.finish(r, 16, () => new Promise(ok => setTimeout(ok)), ms => { longest = Math.max(longest, ms) });
-    return say({ ran: { result: S.show(r.s.result, 1, { room: 200 }), steps: r.steps, reworks: r.reworks, ms: performance.now() - t } }) }
   if (!data.boot) return;
   const b = data.boot, text = async u => (await fetch(u, { cache: 'no-cache' })).text();
   try {
@@ -167,7 +181,7 @@ onmessage = async ({ data }) => {
     // the app: the newest version of its page that runs (with ?shipped, the one shipped), else older ones, else the shipped file
     const tries = b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]);
     for (const t of [...tries, { n: 0, source: await text(b.pages[b.app]) }]) { const c = code(b.app, t.source);
-      if (!c.why && !quietly(() => S.toJS(S.apply(c.draw, c.start, top())))[1].length) { app = { name: b.app, version: t.n, code: c, good: c }; break }
+      if (!c.why && !quietly(() => S.toJS(S.call(c.draw, c.start, up, standIn)))[1].length) { app = { name: b.app, version: t.n, code: c, good: c }; break }
       note(`version ${t.n || 'shipped'} of ${b.app} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
     state = app.code.start; events.push({ on: 'begin', self: b.app, pages: names(), where }); drain();
   } catch (e) { say({ failed: e.message || String(e) }) }

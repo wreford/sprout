@@ -7,8 +7,8 @@ about : "A number you add to and take from. It starts at {start count}: change s
 update :
   state event |
   event match
-    "add", state .. [count : state count + 1]
-    "take", state .. [count : state count - 1]
+    "add", (state count := state count + 1, state)
+    "take", (state count := state count - 1, state)
     any, state
 
 draw :

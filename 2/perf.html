@@ -17,69 +17,51 @@ tr.bad td, tr.bad small { color: var(--bad); font-weight: 700; } .wrap { overflo
 <div class="page">
 <div class="top"><a href="./">TaskIAP 2.0</a><span>Pausable runs, measured</span></div>
 <h1>Pausable runs, measured</h1>
-<p class="experiment">An experiment: this prototype does not follow section 2 of the review (docs/REVIEW-SPROUT-2.md: effects written where they happen, a turn all or nothing, a wait ends the turn). It is kept to measure pausing, not as the design.</p>
-<p>Sprout 2.0's runs are pausable by default: the loop works out a run's items in order and may pause between any two when a step has used its 16 ms, so the page never freezes. This page times the same long run worked out at once and in 16 ms steps on this device, then a change made in the middle of a run. Nothing is sent anywhere.</p>
+<p>Sprout 2.0's runs are pausable: before any step a run can stop, and go on in a later turn, so the page never freezes. This page times the same long run worked out at once and in turns of 16 ms on this device. Nothing is sent anywhere.</p>
 <p><button class="v-button" id="again">Run again</button> <span id="state" class="experiment"></span></p>
 <div class="wrap"><table id="t"><thead><tr><th>Test</th><th class="n">ms</th><th class="n">µs each</th><th class="n">Per second</th></tr></thead><tbody></tbody></table></div>
 <footer>© 2026 TaskIAP. All rights reserved.</footer>
 </div>
 <script type="module">
 import * as S from './sprout/core.js';
-import * as L from './host/loop.js';
 const $ = q => document.querySelector(q), small = location.search.includes('small'), num = (v, d = 2) => v.toLocaleString('en-CA', { minimumFractionDigits: d, maximumFractionDigits: d });
 function add(what, ms, n, note, kind = 'time', pass = true) {   // a row as /perf/ writes them: what, ms, µs each, per second; a check has only its words
   const tr = $('#t tbody').insertRow(); tr.dataset.kind = kind; tr.className = kind === 'check' && !pass ? 'bad' : '';
   const td = tr.insertCell(); td.textContent = what; if (note) td.appendChild(document.createElement('small')).textContent = note;
   for (const v of kind === 'time' ? [num(ms), num(ms * 1000 / n), ms > 0 ? num(n / ms * 1000, 0) : ''] : ['', '', '']) { const c = tr.insertCell(); c.className = 'n'; c.textContent = v }
 }
-// the long run: 50,000 items of everyday work (sums, small cells, a read of the store every 100 items and what uses it, a work
-// order every 1,000); the heavy mix: 1,000 items that each fold a list of 50
-function light(n) {
-  const out = ['v0 : 1']; let v = 0, h = 0;
-  for (let k = 1; k < n; k++) {
-    if (k % 100 === 0) out.push(`g${k} : get "rate"`);
-    else if (k % 100 === 1 && k > 100) { out.push(`h${k} : g${k - 1} * 2 + v${v}`); h = k }
-    else if (k % 1000 === 999) out.push(`p${k} : put ["total-${k}", v${v}]`);
-    else if (k % 10 === 0) out.push(`c${k} : [a : ${k}, b : "x"] .. [c : v${v}]`);
-    else { out.push(`v${k} : v${v} + (${k} mod 7)`); v = k }
-  }
-  return out.join('\n') + `\n[v${v}, h${h}]`;
-}
-const heavy = n => Array.from({ length: n }, (_, k) => k % 100 === 50 ? `g${k} : get "rate"` : `w${k} : 50 times [_ * ${k}] fold [0, [a b | a + b]]`).join('\n') + '\n[g50, w1]';
+// the long run: 50,000 steps of everyday work (sums and small cells); the heavy mix: 1,000 steps that each fold 50 numbers
+function light(n) { const out = ['v0 : 1']; let v = 0;
+  for (let k = 1; k < n; k++) if (k % 10 === 0) out.push(`c${k} : [a : ${k}, b : "x"] .. [c : v${v}]`); else { out.push(`v${k} : v${v} + (${k} mod 7)`); v = k }
+  return out.join('\n') + `\nv${v}` }
+const heavy = n => Array.from({ length: n }, (_, k) => `w${k} : 50 times [i | i * ${k}] fold [0, [a b | a + b]]`).join('\n') + '\nw1';
 const tick = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => ok(); c.port2.postMessage(0) });
-let scope;
-function fresh() { const st = L.memStore(); st.write('rate', 3); return st }
-async function measure(d, budget, mid) {   // one run: busy time (the steps), the longest step, the steps, start to finish
-  const store = fresh(), r = L.begin(d, scope, store), t0 = performance.now(); let busy = 0, longest = 0;
-  await L.finish(r, budget, async () => { if (mid && r.steps === 1) store.write('rate', 4); await tick() }, ms => { busy += ms; longest = Math.max(longest, ms) });
-  return { r, busy, longest, wall: performance.now() - t0, answer: S.show(r.s.result), orders: L.orders(r).map(o => S.show(o)).join(';') };
+let up;
+async function measure(d, budget) {   // a run in turns: busy time (the turns), the longest turn, how many turns, start to finish
+  const [s, g] = S.start(d, up), t0 = performance.now(); let busy = 0, longest = 0, turns = 0, checks = 0, end = 0, r;
+  S.hooks.pause = () => { checks++; return performance.now() > end };
+  try { for (;;) { const t = performance.now(); end = t + budget; turns++; r = g.next(); while (!r.done && r.value !== S.STEP) r = g.next();
+      const ms = performance.now() - t; busy += ms; longest = Math.max(longest, ms); if (r.done) break; await tick() } } finally { S.hooks.pause = null }
+  return { busy, longest, turns, checks, wall: performance.now() - t0, answer: S.show(r.value, 1) };
 }
 const median = async (k, f) => { const all = []; for (let i = 0; i < k; i++) all.push(await f()); return all.sort((a, b) => a.busy - b.busy)[k >> 1] };
 async function suite(name, src, n) {
-  let t = performance.now(); const d = S.load(src); add(`${name}: load ${n.toLocaleString('en-CA')} items`, performance.now() - t, n);
+  let t = performance.now(); const d = S.load(src); add(`${name}: load ${n.toLocaleString('en-CA')} steps`, performance.now() - t, n);
   await measure(d, Infinity);   // once to warm up, not counted
   const a = await median(3, () => measure(d, Infinity)), b = await median(3, () => measure(d, 16));
-  add(`${name} (a): at once`, a.busy, n, `one step, so the longest step is the whole run: ${num(a.longest)} ms`);
-  add(`${name} (b): in 16 ms steps, busy time`, b.busy, n, `${b.r.steps} steps; ${num((b.busy - a.busy) / a.busy * 100, 1)} % over at once; ${num(b.wall)} ms from start to finish`);
-  add(`${name} (b): longest step`, b.longest, 1, 'the most the page waited at a time');
-  t = performance.now(); let up = 0; const end = t + 1e9; for (let i = 0; i < n; i++) up += performance.now() < end;   // the check, alone, once an item
-  add(`${name} (c): the clock check between items`, performance.now() - t, up, 'what a run spends asking whether its step is up, once an item');
-  const m = await measure(d, i => i % Math.ceil(n / 10) !== 0, true),   // about ten steps, so there is a middle to change things in
-    reworked = m.r.reworked.reduce((x, y) => x + y, 0);
-  add(`${name} (d): a change in the middle of a run, the rework`, m.r.reworkMs || 0, Math.max(1, reworked), `the run in about ten steps, the store changed after the first: ${reworked.toLocaleString('en-CA')} items worked out again (${m.r.reworks} rework), then it committed; µs each is per item reworked`);
-  add(`${name}: sliced and at once give the same answer and work orders`, 0, 1, a.answer === b.answer && a.orders === b.orders ? 'passed' : `failed: ${a.answer.slice(0, 40)} / ${b.answer.slice(0, 40)}`, 'check', a.answer === b.answer && a.orders === b.orders);
-  const after = fresh(); after.write('rate', 4); const r = L.begin(d, scope, after); L.step(r, Infinity); const ok = S.show(r.s.result) === m.answer && m.answer !== a.answer;
-  add(`${name}: after the change, the answer is the one a run begun on the new value gives`, 0, 1, ok ? 'passed' : 'failed', 'check', ok);
+  add(`${name} (a): at once`, a.busy, n, `one turn, so the longest turn is the whole run: ${num(a.longest)} ms`);
+  add(`${name} (b): in turns of 16 ms, busy time`, b.busy, n, `${b.turns} turns; ${num((b.busy - a.busy) / a.busy * 100, 1)} % over at once; ${num(b.wall)} ms from start to finish`);
+  add(`${name} (b): longest turn`, b.longest, 1, 'the most the page waited at a time');
+  t = performance.now(); let k = 0; const end = t + 1e9; for (let i = 0; i < b.checks; i++) k += performance.now() < end;   // the check, alone, once a step
+  add(`${name} (c): the clock check before each step`, performance.now() - t, Math.max(1, k), `what a run spends asking whether its turn is up: ${b.checks.toLocaleString('en-CA')} checks`);
+  add(`${name}: in turns and at once give the same result`, 0, 1, a.answer === b.answer ? 'passed' : `failed: ${a.answer.slice(0, 40)} / ${b.answer.slice(0, 40)}`, 'check', a.answer === b.answer);
 }
 async function go() {
   $('#t tbody').innerHTML = ''; delete $('#t').dataset.done; $('#state').textContent = 'running…';
-  const text = async u => (await fetch(u, { cache: 'no-cache' })).text(), lib = S.exec(S.load(await text('sprout/lib.sp'), 'lib'));
-  scope = S.exec(S.load(''), lib); const w = L.loopWords({ read: () => 3 }, scope); for (const k in w) S.define(scope, k, w[k]);
+  const lib = S.exec(S.load(await (await fetch('sprout/lib.sp', { cache: 'no-cache' })).text(), 'lib')).cell; up = S.scope(lib);
   const n = small ? 5000 : 50000, h = small ? 100 : 1000;
-  await suite('Everyday work', light(n), n); await suite('Heavy items', heavy(h), h);
+  await suite('Everyday work', light(n), n); await suite('Heavy steps', heavy(h), h);
   $('#t').dataset.done = 1; $('#state').textContent = `done, ${new Date().toLocaleTimeString('en-CA', { hour12: false })}`;
 }
 $('#again').onclick = go; go();
 </script>
-</body>
-</html>
