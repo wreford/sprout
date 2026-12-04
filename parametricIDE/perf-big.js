@@ -76,10 +76,12 @@ export async function run(size) {
     t = T(); P.setCode(code.replace("beam-depth : 450", "beam-depth : 500")); const edit = T() - t;
     row(["Xtrůd big model, one number edited, rebuilt", edit, parts, `beam-depth 450 to 500: ${P.model.reused || 0} of ${P.model.parts.length} part shapes kept, the rest made again`, "time"]);
     // the element rows to the store: the tower is given a place on Earth (until then Xtrůd publishes none), and its rows are
-    // written before Xtrůd's own write 800 ms after the build, which then finds nothing changed. Then they are taken out.
-    // (Writing them again after an edit is left out: the store's search index makes that take minutes for 11,000 rows.)
-    P.setCode(P.code + "location : anchor [43.6500, -79.3800, turn : 0]\n"); t = T(); await P.toStore(); const rows = (await mine()).length;
+    // written before Xtrůd's own write 800 ms after the build, which then finds nothing changed. Then one number edited
+    // again (a storey more): only the rows that changed are written. Then they are all taken out.
+    P.setCode(P.code + "location : anchor [43.6500, -79.3800, turn : 0]\n"); t = T(); await P.toStore(); let rows = (await mine()).length;
     row(["Xtrůd big model, element rows to the store", T() - t, rows, `${(rows - 1).toLocaleString("en-CA")} model-elements rows and the site's, to SQLite in a worker`, "time"]);
+    await settled(); P.setCode(P.code.replace(/levels : (\d+)/, (x, n) => "levels : " + (+n + 1))); t = T(); const sent = await P.toStore(); rows = (await mine()).length;
+    row(["Xtrůd big model, one number edited, rows to the store", T() - t, sent, `levels one more: ${(sent || 0).toLocaleString("en-CA")} rows written of ${rows.toLocaleString("en-CA")}, only those that changed`, "time"]);
     await settled(); t = T(); await Store.write([], (await mine()).map(r => [r.kind, r.id]));
     row(["Xtrůd big model, element rows taken out", T() - t, rows, "the test's rows deleted from the store again, the search index kept in step", "time"]);
   } catch (e) { row(["Xtrůd big model", NaN, 0, "FAILED: " + (e.message || e), "check", false]); }

@@ -3944,16 +3944,21 @@ function gisLight() { const a = anchorOf(); if (!a || !gis.sun) return null; con
 function gisAfterBuild() { const a = anchorOf(); if (gis.map && a) gisMap(); else if (!a && view.map) { view.setMap(null); $("#mapCredit").hidden = true; } if (!$("#site").hidden) sitePanel(); toStoreSoon(); }
 // the model in the engine's store, for SQL and PULSE (decision 52): its site row (the anchor, as its Sprout says) and its
 // elements, each box in site metres (x east, y north on plan, z up), once it is anchored. Derived: rebuilt from the
-// source after each build, only what changed written, what this build no longer has taken out.
+// source after each build, only what changed written, what this build no longer has taken out. What was last written
+// is kept here per model (each row's JSON), so a rebuild compares with it and doesn't read 11,000 rows back; the first
+// build of a model after a load, or after another tab wrote rows, reads them from the store instead.
 let toStoreT = 0; const toStoreSoon = () => { clearTimeout(toStoreT); toStoreT = setTimeout(toStore, 800); };
+const stored = new Map(); Store.heard(kinds => { if (kinds.some(k => k.startsWith("model-"))) stored.clear(); });
 async function toStore() {
   if (!model) return; const id = doc.id, a = anchorOf(), project = tkProject() || id, m = v => Math.round(v) / 1000, want = new Map();
   if (a) want.set("model-sites\0" + id, { id, model: id, project, title: doc.title, latitude: a.latitude, longitude: a.longitude, turn: a.turn || 0, storeys: (model.storeys || []).map(s => s.title) });
   for (const e of a && model.assembly ? elementsNow() : []) want.set(`model-elements\0${id}/${e.name}`, { id: `${id}/${e.name}`, model: id, element: e.name, project, part: e.part, ifc: e.ifc, uniformat: e.uniformat, storey: e.storey, package: e.package, tag: e.tag,
     box: [m(e.box.min[0]), m(e.box.max[0]), m(-e.box.max[2]), m(-e.box.min[2]), m(e.box.min[1]), m(e.box.max[1])] });
-  const had = await Store.query("select kind, id, data from records where (kind = 'model-elements' and data->>'model' = ?1) or (kind = 'model-sites' and id = ?1)", [id]).catch(() => null); if (!had || id !== doc.id) return;
-  const was = new Map(had.map(r => [r.kind + "\0" + r.id, r.data])), put = [...want].map(([k, d]) => [...k.split("\0"), JSON.stringify(d), 0]).filter(([k, i, j]) => was.get(k + "\0" + i) !== j);
-  await Store.write(put, [...was.keys()].filter(k => !want.has(k)).map(k => k.split("\0")));
+  let was = stored.get(id);
+  if (!was) { const had = await Store.query("select kind, id, data from records where (kind = 'model-elements' and data->>'model' = ?1) or (kind = 'model-sites' and id = ?1)", [id]).catch(() => null); if (!had || id !== doc.id) return; was = new Map(had.map(r => [r.kind + "\0" + r.id, r.data])); }
+  const now = new Map([...want].map(([k, d]) => [k, JSON.stringify(d)])), put = [...now].filter(([k, j]) => was.get(k) !== j).map(([k, j]) => [...k.split("\0"), j, 0]);
+  const del = [...was.keys()].filter(k => !now.has(k)).map(k => k.split("\0"));
+  stored.set(id, now); await Store.write(put, del); return put.length + del.length;
 }
 async function gisMap(force = false) {
   const a = anchorOf(); if (!a) return; const bb = view.box(); if (bb.isEmpty()) return;

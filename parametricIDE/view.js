@@ -179,6 +179,8 @@ export class Viewport {
     this.scene.add(this.ground);
     this.world = new THREE.Group(); this.overlay = new THREE.Group(); this.sketches = new THREE.Group(); this.onion = new THREE.Group();
     this.scene.add(this.world, this.sketches, this.overlay, this.onion);
+    this.batch = new THREE.Group(); this.world.add(this.batch); this.groups = []; this.unhide = [];
+    this.scene.onBeforeRender = () => this._batch(); this.scene.onAfterRender = () => { for (const o of this.unhide) o.visible = true; };
     this.grid = new THREE.GridHelper(400, 40, 0x9a9a9a, 0xc8c8c8); this.grid.material.transparent = true; this.grid.material.opacity = 0.55; this.grid.material.depthWrite = false; this.scene.add(this.grid);
     this.origin = this._originMark(); this.scene.add(this.origin);
     this._triad();
@@ -627,6 +629,53 @@ export class Viewport {
     });
     this.setStyle(this.style); this._groundDirty = true; this._applySection(); this._sizeGrid();
     if (this.look.finish === "blueprint") for (const b of this.bodies) b.edges.material.color.setHex(PRINT.edge);
+  }
+  // ---- repeated parts drawn together: the components made from one part's mesh are drawn as one instanced mesh (their
+  // faces, their cut faces and their edges, each with its own colour), not one draw each (a tower of 11,000 parts was
+  // 33,000 draws). Each body keeps its own objects for picking and for every look the page gives it; just before each
+  // drawing, a body that looks plain (shown, solid, not lit, its own material) is drawn by its group and its own objects
+  // are hidden for that drawing, so anything that changes one body's look simply takes it out of the group.
+  _regroup() {
+    for (const g of this.groups) for (const o of [g.shell, g.cap, g.edges]) { this.batch.remove(o); o.dispatchEvent({ type: "dispose" }); }
+    const by = new Map(); for (const b of this.bodies) by.has(b.mesh) ? by.get(b.mesh).push(b) : by.set(b.mesh, [b]);
+    const mats = this.batchMats || (this.batchMats = [null, new THREE.MeshBasicMaterial({ side: THREE.BackSide }), new THREE.LineBasicMaterial()]);
+    const each = (o, n) => Object.assign(o, { instanceMatrix: o.instanceMatrix || new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16), instanceColor: new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3), count: 0, frustumCulled: false, raycast() {} });
+    this.groups = [...by.values()].filter(l => l.length > 1).map(bodies => {
+      const geo = this._shared(bodies[0].mesh), n = bodies.length;
+      const shell = each(new THREE.InstancedMesh(geo.shell, mats[0], n), n), cap = each(new THREE.InstancedMesh(geo.shell, mats[1], n), n);
+      // three.js instances meshes only; a line drawn with an instance's matrix and colour is the same shader, so the edges
+      // are a LineSegments that says it is instanced
+      const edges = each(Object.assign(new THREE.LineSegments(geo.edges, mats[2]), { isInstancedMesh: true, morphTexture: null }), n);
+      shell.castShadow = true; this.batch.add(shell, cap, edges);
+      return { bodies, shell, cap, edges };
+    });
+    this.groupsOf = this.bodies;
+  }
+  _batch() {
+    for (const o of this.unhide) o.visible = true;   // (a drawing that failed never put them back)
+    this.unhide = []; if (this.groupsOf !== this.bodies) this._regroup(); if (!this.groups.length) return;
+    const mats = this.batchMats, planes = this.sectionPlane ? [this.sectionPlane] : [];
+    if (!mats[0] || mats[0].userData.finish !== this.look.finish) { if (mats[0]) mats[0].dispose(); mats[0] = surface(new THREE.Color(1, 1, 1), this.look.finish); mats[0].color.setRGB(1, 1, 1); mats[0].userData.finish = this.look.finish; for (const g of this.groups) g.shell.material = mats[0]; }
+    for (const m of mats) m.clippingPlanes = planes;
+    const side = planes.length ? THREE.FrontSide : THREE.DoubleSide; if (mats[0].side !== side) { mats[0].side = side; mats[0].needsUpdate = true; }
+    // one body into a group's next free instance: its matrix and colour, and its own object hidden for this drawing
+    const put = (to, obj, b, colour) => {
+      const i = to.count++, M = to.instanceMatrix, C = to.instanceColor, m = b.obj.matrix.elements, c = [colour.r, colour.g, colour.b];
+      for (let k = 0; k < 16; k++) if (M.array[i * 16 + k] !== Math.fround(m[k])) { M.array.set(m, i * 16); M.needsUpdate = true; break; }
+      for (let k = 0; k < 3; k++) if (C.array[i * 3 + k] !== Math.fround(c[k])) { C.array.set(c, i * 3); C.needsUpdate = true; break; }
+      obj.visible = false; this.unhide.push(obj);
+    };
+    for (const g of this.groups) {
+      for (const o of [g.shell, g.cap, g.edges]) o.count = 0;
+      g.shell.receiveShadow = !!this.selfShadow;
+      for (const b of g.bodies) {
+        if (!b.obj.visible) continue;
+        const m = b.mat, e = b.edges.material;
+        if (b.shell.visible && b.shell.material === m && m.type === mats[0].type && !m.transparent && !(m.emissive && m.emissive.r + m.emissive.g + m.emissive.b > 0)) put(g.shell, b.shell, b, m.color);
+        if (b.cap && b.cap.visible) put(g.cap, b.cap, b, b.cap.material.color);
+        if (b.edges.visible && !e.transparent) put(g.edges, b.edges, b, e.color);
+      }
+    }
   }
   // ---- labels: words that float in the model and always face the eye (the word label). Each is drawn once onto a
   // canvas, large, with a soft halo of the backdrop's opposite so it reads on light and dark alike, and shown as a
