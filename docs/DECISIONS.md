@@ -512,6 +512,26 @@ per-procedure permission to add records (the old automatic adds, kept as an exce
 click its every result adds clicks, not judgment. AI is a guess, so it proposes by default; a person who trusts it for
 a narrow job can say so, on the record, and take it back. Either way TRACE names the person behind each change.
 
+## 60. The store stays open while a tab is using it (04DEC2026)
+
+**Decided.** The store's worker keeps the database open between operations instead of opening it for each one. The
+first operation takes the Web Lock (saying so on a BroadcastChannel, `taskiap.store.turn`), wakes the file pool, opens
+the database, runs its schema, registers its SQL functions and prepares the writes' statements (the record, the change
+log row, the search index's upkeep). The tab lets go (closes, puts the pool to sleep, frees the lock) a quarter second
+after its last operation, or as soon as none is in hand once another tab has asked. The next operation opens it again.
+Rare paths (people's SQL, an attached file, the authorizer) still use SQLite's own JS calls. In memory (a private
+window) the database was already kept open; its writes use the same prepared statements.
+
+**Alternatives.** Open per operation (as before: safe, but each small write paid for the lock, the wake, the open, the
+schema and the functions). Hold the lock as long as the tab is open (another tab would wait for ever). Only an idle
+timeout, with no asking (another tab would wait while this one stays busy). A leader tab serving the others (a second
+protocol).
+
+**Why.** Measured on the owner's iPhone (03DEC2026, /perf/): a small write took 2.5 to 3.1 ms opened per operation and
+0.39 to 0.43 ms with the database kept open; statements prepared once and reused were about 1.5 times faster than
+SQLite's JS calls preparing them each time. The lock still keeps tabs safe; asking keeps a busy tab from starving
+another, and the short idle keeps a tab frozen in the background from holding the database for long.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
