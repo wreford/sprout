@@ -287,6 +287,11 @@ class CodeGen {
     const descriptor = Object.getOwnPropertyDescriptor(GLOBALS, term.value);
     return !!descriptor && !descriptor.get && typeof descriptor.value !== "boolean";
   }
+  // a word just sent that is a method taking a value (xs fold, 3 times): what it gives waits for that value, so isn't
+  // true or false (and if it were, sending the cell gives the same answer as running it inline: only slower)
+  methodTakingOne(term) {
+    return fastPathsOn && term.type === "word" && !this.lookup(term.value) && [NUMBER_METHODS, TEXT_METHODS, CELL_METHODS].some(methods => methods[term.value] && methods[term.value].takesArgument);
+  }
   // a global that is a plain value (host words, W, H, range) is read once at load; getters (random, prelude) each time
   globalCode(name) {
     const descriptor = Object.getOwnPropertyDescriptor(GLOBALS, name);
@@ -372,6 +377,12 @@ class CodeGen {
     // (decision 119), so an answer can call its own cell again, and the sounds of the answers not chosen don't happen
     const lazyCond = terms[0].type === "word" && terms[0].value === "cond" && terms.length > 1 && terms[1].type === "cell" && !terms[1].names.length
       && terms[1].items.length > 0 && terms[1].items.every(item => item.type === "chain") && !this.lookup("cond");
+    // a cell's call to itself in tail position, with one value per input: its inputs are set again and its loop goes round
+    const loop = fastPathsOn && tail && terms.length === 2 && terms[0].type === "word" && this.frames[this.frames.length - 1].loop;
+    if (loop && terms[1].type === "cell" && isSimpleList(terms[1]) && terms[1].items.length === loop.inputs.length && (this.lookup(terms[0].value) || {}).ast === loop.cell) {
+      loop.used = true;
+      return "(" + terms[1].items.map((item, k) => loop.inputs[k] + "=" + this.genChain(item)).join(",") + ",LOOP)";
+    }
     let code = quoting ? this.quotedConstant(terms[1]) : lazyCond ? this.condCode(terms[1].items, tail && terms.length === 2) : this.genTerm(terms[0], true), run = null;
     for (let i = quoting || lazyCond ? 2 : 1; i < terms.length; i++) {
       // a library may make a run of steps (collect, keep, fold...) into one loop, tried first (loop fusion, decision 95):
@@ -425,7 +436,7 @@ class CodeGen {
         // loop above, as f (n) or f [n] are, and a loop written that way runs in flat stack
         const flags = (quiet ? 1 : 0) | ((!found && lexical !== "null") || fromGlobal || (found && found.quietClash) ? 2 : 0) | (tail && isLast && !run && lexical !== "null" ? 4 : 0);
         code = "sendWordCached(" + code + "," + JSON.stringify(word) + "," + lexical + "," + (term.line || 0) + "," + this.inlineCache() + (flags ? "," + flags : "") + ")";
-      } else if (term.type === "cell" && !term.names.length && i === 1 && this.certainlyNotBool(terms[0])) {
+      } else if (term.type === "cell" && !term.names.length && (i === 1 ? this.certainlyNotBool(terms[0]) : this.methodTakingOne(terms[i - 1]))) {
         code = (tail && isLast ? "tailSend(" : "send(") + code + "," + this.genCell(term) + ")";
       } else if (term.type === "cell" && !term.names.length) {
         // a boolean given a cell runs it (decision 62): the body is inlined; any other value is sent the cell
@@ -520,7 +531,7 @@ class CodeGen {
   genInlineExpr(cell, tail) {
     const activationName = "i" + (uniqueNumber++);
     const shape = { names: [], usesIt: false, usesLeft: false };
-    const frame = { names: new Map(), activation: activationName, itJS: "false", leftJS: "undefined", shape: shape, owner: false, captured: new Map() };
+    const frame = { names: new Map(), activation: activationName, itJS: "false", leftJS: "undefined", shape: shape, owner: false, captured: new Map(), loop: tail ? this.frames[this.frames.length - 1].loop : null };
     this.frames.push(frame);
     const made = this.withTemps(() => this.genRunBody(cell, frame, activationName, tail));
     this.frames.pop();
@@ -568,12 +579,17 @@ class CodeGen {
     const activation = "a" + shapeNumber;
     // run: inputs arrive as plain arguments (left, it, then each name)
     const paramNames = cell.names.map((input, position) => activation + "_" + position);
-    const runFrame = { names: new Map(), activation, itJS: activation + "_it", leftJS: activation + "_L", shape: shape, owner: !!ownerOfLeft, captured: new Map() };
+    // a cell of several inputs that may loop (see genChain): not one that reads left or unpacks an input
+    const loop = cell.names.length > 1 && !cell.names.some(input => input.pattern) && !mentions(cell, new Set(["left"])) ? { cell, inputs: paramNames.map(name => "n" + name), used: false } : null;
+    const runFrame = { names: new Map(), activation, itJS: activation + "_it", leftJS: activation + "_L", shape: shape, owner: !!ownerOfLeft, captured: new Map(), loop };
     cell.names.forEach((input, position) => { runFrame.names.set(input.name, { type: "js", js: paramNames[position] }); if (input.pattern) this.bindPattern(runFrame.names, input.pattern, paramNames[position]); });
     // A cell that takes no input and is mostly names (the program itself, a module of cells) is run by working out
     // its slots in order, the same steps in the same order: its code is written once, not once to run and again to
     // read, which halved the code for every program and quartered it for a module inside one
-    const runFromSlots = !cell.names.length && cell.items.length > 0 && (cell.program || cell.items.every(item => item.type === "bind")) && !usesOwnInput(cell);
+    // So is a cell of parts only whose last part is one plain term (a value, a name, a cell), which can't be a call in tail position
+    const last = cell.items[cell.items.length - 1];
+    const runFromSlots = !cell.names.length && cell.items.length > 0 && !usesOwnInput(cell) && (cell.program || cell.items.every(item => item.type === "bind")
+      || (fastPathsOn && cell.items.every(item => item.type === "chain") && last.terms.length === 1 && last.terms[0].type !== "group"));
     let runBody = "";
     if (!runFromSlots) {
       this.frames.push(runFrame);
@@ -614,7 +630,10 @@ class CodeGen {
       slotsJS = "(" + activation + ")=>[" + slotCodes.join(",") + "]";
     }
     if (takes || !captured) { const runCaptures = [...runFrame.captured.values()].map(r => this.referenceCode(r)); captured = captured ? [...new Set(captured.concat(runCaptures))] : runCaptures; }
-    const runJS = runFromSlots ? "null" : "(" + [activation + "_L", activation + "_it"].concat(paramNames).join(",") + ")=>{" + runBody + "}";
+    // a cell that loops runs its body as a step, given fresh inputs each time round (so a cell made in one step keeps its own)
+    const runJS = runFromSlots ? "null" : loop && loop.used
+      ? "(" + [activation + "_L", activation + "_it"].concat(loop.inputs).join(",") + ")=>{let r;const step=(" + paramNames.join(",") + ")=>{" + runBody + "};while((r=step(" + loop.inputs.join(",") + "))===LOOP);return r;}"
+      : "(" + [activation + "_L", activation + "_it"].concat(paramNames).join(",") + ")=>{" + runBody + "}";
     // a library may add a faster way to run this cell, worked out ahead (spork's kernel, decision 91)
     const fasterForm = LIBRARIES.cell ? LIBRARIES.cell(this, cell) : null;
     return "makeCell(SHAPES[" + shapeNumber + "]," + slotsJS + "," + runJS + ",[" + defaultMakers.join(",") + "],()=>[" + captured.join(",") + "]" + (fasterForm ? "," + fasterForm : "") + ")";
@@ -826,7 +845,9 @@ class Cell {
     if (arg === BANG || arg === undefined) return nameCount ? this.call(this.defaults()) : this.runCode(left, false);
     if (nameCount === 0) return this.runCode(left, arg);
     if (nameCount === 1) return this.runCode(left, false, arg); // one name takes the whole value (decision 19)
-    // several names: unpack the argument cell by position, then by name (decision 15)
+    // several names: a plain list with one part per name is the inputs as they are (a loop's step, sq [n - 1, t])
+    if (arg instanceof ValueCell && arg.constructor === ValueCell && arg.fieldShape === NO_FIELDS && arg.parts.length === nameCount) return this.call(arg.parts);
+    // otherwise unpack the argument cell by position, then by name (decision 15)
     const inputs = this.defaults();
     if (isCell(arg)) {
       const partCount = arg.count();
@@ -861,8 +882,13 @@ function lint(msg) { if (!lintsShown.has(msg)) { lintsShown.add(msg); logMessage
 
 // FieldShape: the field names of a kind of record, shared by every record with the same names (like a JS hidden class)
 class FieldShape {
-  constructor(keys) { this.keys = keys; this.extensions = new Map(); }
-  index(key) { const keys = this.keys; for (let i = 0; i < keys.length; i++) if (keys[i] === key) return i; return -1; }
+  constructor(keys) { this.keys = keys; this.extensions = new Map(); this.byKey = null; }
+  // a scan for a few keys; past 8, a Map made the first time it is asked (a 1,000-key lookup was 25 times slower)
+  index(key) {
+    const keys = this.keys;
+    if (keys.length > 8) { if (!this.byKey) this.byKey = new Map(keys.map((k, i) => [k, i])); const i = this.byKey.get(key); return i === undefined ? -1 : i; }
+    for (let i = 0; i < keys.length; i++) if (keys[i] === key) return i; return -1;
+  }
   add(key) { let extended = this.extensions.get(key); if (!extended) { extended = new FieldShape(this.keys.concat([key])); this.extensions.set(key, extended); } return extended; }
 }
 const NO_FIELDS = new FieldShape([]);
@@ -963,6 +989,7 @@ function fieldsOf(cell) { if (cell instanceof ValueCell) return cell.fields || n
 class Native { constructor(name, fn, effect) { this.name = name; this.fn = fn; this.effect = !!effect; } }
 // WaitingMethod: a prototype method that has its left side and waits for its right side
 class WaitingMethod { constructor(fn, left) { this.fn = fn; this.left = left; } }
+const LOOP = {}; // a step's answer when its cell goes round again
 class TailCall { constructor(cell, argument) { this.cell = cell; this.argument = argument; } }
 function finishTailCalls(result) { while (result instanceof TailCall) result = result.cell.runOneStep(result.argument); return result; }
 // tailSend: a send in tail position. A cell is not called here; its caller's loop calls it.
@@ -1402,7 +1429,7 @@ function unpackRest(value, position) { return isCell(value) ? makeList(partsOf(v
 const literal = (form, text, line) => logMiss("a " + form + " needs the standard words (words.js)", line);
 const quoted = () => logMiss("quote needs the standard words (words.js)");
 const RUNTIME = { quoted, unpack, unpackOr, unpackRest, literal, BANG, ANY, GLOBALS, makeCell, sendWord, send, runCell, joinText, unknownWord, logMiss, withFields,
-  ADD, SUB, MUL, DIV, MOD, LT, GT, LE, GE, EQ, NE, concat, withCell, partAt, makeRecord, makeList, requireBool, notUnderstood, tailSend, sendWordCached, shapeFor, eachForEffect };
+  ADD, SUB, MUL, DIV, MOD, LT, GT, LE, GE, EQ, NE, concat, withCell, partAt, makeRecord, makeList, requireBool, notUnderstood, tailSend, sendWordCached, shapeFor, eachForEffect, LOOP };
 let preludeCell = null;
 function globalNames(extra) { const names = new Set(Object.keys(GLOBALS)); if (extra) for (const name of extra) names.add(name); return names; }
 
@@ -1420,7 +1447,7 @@ function load(src, options) {
   // the same program with the same names in reach compiles to the same code: kept, so loading it again (a rebuild with
   // nothing changed, a panel reading the model) skips parsing, generating and the JavaScript engine's own compile.
   // Only the compiled function is kept; every load still runs it afresh, so no value is shared between loads.
-  const globals = globalNames(), key = src + "\u0000" + [...globals].join(" ");
+  const globals = globalNames(), key = src + "\u0000" + fastPathsOn + [...globals].join(" ");
   let compiled = COMPILED.get(key); const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
   if (compiled) { COMPILED.delete(key); COMPILED.set(key, compiled); LOADS.cached++; }   // most recently used last
   else {
@@ -1445,7 +1472,7 @@ function errorText(error) {
   return message;
 }
 const api = { errorText, loads:() => ({ ...LOADS, kept: COMPILED.size }), lexLiteral, tokenize, parse, compile, load, format: formatValue, equal: valuesEqual, merge, isCell, Cell, ValueCell, Native, globals: GLOBALS, BANG, ANY, SproutError, PRELUDE,
-  // fast paths on or off: columns (decision 82) and whatever libraries add; the answers are the same either way
+  // fast paths on or off: columns (decision 82), the compiler's shortcuts and whatever libraries add; the answers are the same either way
   ColumnCell, NumberList, fastPaths: on => { COLUMN_MIN_LENGTH = on ? 32 : Infinity; fastPathsOn = !!on; },
   // libraries: what they can see of the core, and how they plug in (decision 96)
   install, internals: null,

@@ -99,7 +99,7 @@ const editStep = db.get("select max(id) as n from steps").n; db.build("compound.
 spin : [n acc | n = 0 [acc] else [spin [n - 1, acc + 1]]]
 steps : [
   [name : "note the start", do : [| insert ["notes", [text : "started"]]]]
-  [name : "count, slowly", do : [| insert ["notes", [text : "counted [spin [40000000, 0]]"]]]]
+  [name : "count, slowly", do : [| insert ["notes", [text : "counted [spin [600000000, 0]]"]]]]
   [name : "wait for the approval", until : [| (query "select count(*) as n from approvals" first n) > 0]]
   [name : "log it", do : [| insert ["notes", [text : "approved by " .. (query "select by from approvals" first by)]]]]
 ]`);
@@ -115,10 +115,10 @@ steps : [
   ok("5 stopped inside the slow step: the run is still on it, and nothing of it landed", a.sig === "SIGKILL" && at().at === 2 && JSON.stringify(notes()) === '["started"]', { at: at(), notes: notes() });
   // started again: it does the slow step, then waits; stopped while it waits
   const b = await runUntil(o => /waiting\n/.test(o), 200);
-  ok("5 started again, it carried on from step 2 and stopped waiting at step 3", b.sig === "SIGKILL" && at().at === 3 && JSON.stringify(notes()) === '["started","counted 40000000"]', { at: at(), notes: notes() });
+  ok("5 started again, it carried on from step 2 and stopped waiting at step 3", b.sig === "SIGKILL" && at().at === 3 && JSON.stringify(notes()) === '["started","counted 600000000"]', { at: at(), notes: notes() });
   pdb.step("approve", () => pdb.insert("approvals", { by: "the project manager" }));
   let t = performance.now(); const c = await runUntil(() => false, 0); const lastMs = ms(t);
-  ok("5 approved and started a third time, it finished, each step's effects once", c.sig === null && at().status === "done" && JSON.stringify(notes()) === '["started","counted 40000000","approved by the project manager"]', { at: at(), notes: notes() });
+  ok("5 approved and started a third time, it finished, each step's effects once", c.sig === null && at().status === "done" && JSON.stringify(notes()) === '["started","counted 600000000","approved by the project manager"]', { at: at(), notes: notes() });
   ok("5 the run's history is versions, one a step", pdb.all("select at from run_versions where id = ? order by step", id).map(r => r.at).join() === "1,2,3,4,5");
   numbers.procedure = { stops: 2, lastProcessMs: lastMs, runVersions: pdb.get("select count(*) as n from run_versions").n };
 }

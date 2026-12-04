@@ -532,6 +532,24 @@ protocol).
 SQLite's JS calls preparing them each time. The lock still keeps tabs safe; asking keeps a busy tab from starving
 another, and the short idle keeps a tab frozen in the background from holding the database for long.
 
+## 61. Sprout's compiler keeps a speed-up only if real code gains (04DEC2026)
+
+**Decided.** Three measured outliers are fixed in `sproutsql/sprout3.js`: a record of more than 8 fields finds a field
+through a Map; a cell's call to itself in tail position with one value per input runs as a loop (each step still a
+call of its own, so a cell made in a step keeps that step's inputs); and a cell given to a method that takes a value,
+or a cell of parts ending in one plain term, is written once, not twice. `fastPaths(false)` turns these shortcuts off,
+and `tests/optimize.js` runs 24 hand-written and 200 random programs both ways and requires the same answers, prints
+and log. A direct call for `f x`, constant folding, compile-time field reads and a shared subexpression were tried or
+measured and dropped.
+
+**Alternatives.** Keep every shortcut that wins a benchmark (more code, more ways to differ). Leave the outliers (a
+lookup 139 times slower than a Map, generated code growing 3× per level of nesting).
+
+**Why.** The owner's rule: correctness first, then size, simplicity and speed; keep a speed-up only if it is about 2×
+on real code (the models, the procedures, the library's walks) or makes the code shorter. The direct call was 6× on a
+million calls but no faster on the site offices model or procedure-07; the others were 1.5× at best in a tight loop.
+Numbers in `sproutsql/RESULTS.md`.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
