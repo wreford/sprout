@@ -38,8 +38,8 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
 .ln { position: relative; min-height: 1.5em; }
 .ln::before { content: attr(data-n); position: absolute; left: -3.1em; width: 2.4em; text-align: right; color: var(--muted); font-size: 12px; }
 .ln.bad { background: var(--badbg); }
-.val { color: var(--muted); font-style: italic; }
+.val { color: var(--muted); }
 .err { color: var(--bad); }
 .code-hl i, .v-code-view i { font-style: normal; }
-i.c { color: var(--muted); font-style: italic; } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); font-weight: 600; }
+i.c { color: var(--muted); font-style: normal; } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); font-weight: 600; }
 i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weight: inherit; color: var(--fg); }
