@@ -42,8 +42,10 @@ export const STRATEGIES = {
   words: { sprout: "each, keep, fold, take, drop, sort, times: the library's Sprout", js: 'each, keep, fold, take, drop, sort, times: plain JavaScript underneath' },
   join: { copy: 'x .. [item]: the cell copied', shared: 'x .. [item]: added past the end of a shared array' },
   kinds: { walk: "a kind's words: looked for in every place out from here", skip: "a kind's words: places that can't hold one skipped" },
+  field: { look: "x y: y looked for as x's field, else its value sent to x", slot: "x y: x's own field y read straight, after a quick check (else looked for)" },
+  send: { look: 'f [a, b]: the message worked out and sent through the general send', direct: 'f [a, b]: when f is a cell with |, the message worked out here and f called straight' },
 };
-export const use = { run: 'vars', branch: 'inline', sum: 'inline', words: 'js', join: 'shared', kinds: 'skip' };
+export const use = { run: 'vars', branch: 'inline', sum: 'inline', words: 'js', join: 'shared', kinds: 'skip', field: 'slot', send: 'direct' };
 let E = 0;   // the code made so far is for this choice
 export function choose(o) { for (const k in o) if (!STRATEGIES[k]?.[o[k]]) throw new Error(`no strategy ${k}: ${o[k]}`); Object.assign(use, o); E++; code = new WeakMap() }
 const NONE = new Fields();   // the names of a place that never has any (a picked field's, a held field's): no Map made for it
@@ -71,7 +73,7 @@ function host(sc, x) { if (x.top === sc && x.ep === defines) return x.hit; const
 const look = (s, t) => t.own ? [s.names.get(t.w), s] : t.site ? lk(s, t.site) : find(s, t.w);
 // before a file runs, each cell written in it learns its place: its names, and whether it is a run
 function prepare(d, up) {
-  d.fast = FAST[d.text]; d.same = d.text === '[x | x]';   // same: a cell that gives its message back, as if does   // a library word with a faster version underneath (only while its text is the library's own)
+  d.holds = d.inputs.some(x => x.held); d.fast = FAST[d.text]; d.same = d.text === '[x | x]';   // same: a cell that gives its message back, as if does   // a library word with a faster version underneath (only while its text is the library's own)
   const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || d.items.some(i => i.lazy), up };   // a run, or a cell with ~ fields (worked out in the cell asked, or for a kind word's value)
   for (const x of d.inputs) if (x.dflt) placed(x.dflt, f);
   for (const it of d.items) placed(it.chain, f);
@@ -109,12 +111,17 @@ function chainSrc(ts, K, tl, z = 0, o = null) {   // o: a run written with plain
   for (let i = 1; i < ts.length; i++) {
     const t = ts[i], n = ts[i + 1], last = i === ts.length - 1 ? `, ${tl}` : '';
     if (use.branch === 'inline' && i === 1 && path && t.c && t.run && n && i + 1 === ts.length - 1 && branches(n)) {   // if (test) [a, b]: when if is the library's (it gives its message back), the field true or false picks is worked out here
-      const pick = b => `{ const s${z + 1} = s; { const s = { names: R.NONE, up: s${z + 1}, depth: s${z + 1}.depth, through: true }; let v${z + 1}, X${z + 1}; ${chainSrc(n.c.items[b].chain, K, tl, z + 1, o && { ...o, off: o.off + 1 })}; ${v} = v${z + 1}?.t ? R.force(v${z + 1}) : v${z + 1} } }`;
+      const pick = b => `{ const s${z + 1} = s; { const s = { names: R.NONE, up: s${z + 1}, depth: s${z + 1}.depth, through: true${use.kinds === 'skip' ? `, kup: s${z + 1}` : ''} }; let v${z + 1}, X${z + 1}; ${chainSrc(n.c.items[b].chain, K, tl, z + 1, o && { ...o, off: o.off + 1 })}; ${v} = v${z + 1}?.t ? R.force(v${z + 1}) : v${z + 1} } }`;
       body += `;\nif (${v}?.fn?.same && !R.hooks.step) { R.deeper(s.depth, ${k(t)}); ${v} = ${one(t)}; ${X} = null;
   if (${v} === true) ${pick(0)} else if (${v} === false) ${pick(1)} else ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${tl}) }
 else { ${v} = R.next(${v}, ${k(t)}, s, ${X}); ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${tl}) }`; i++; continue }
     if (use.sum === 'inline' && t.w !== undefined && !t.held && n && (OPS[t.w] || t.w === '=' || t.w === '!=') && (n.n !== undefined || n.s !== undefined || (n.w !== undefined && !n.held))) {
       body += `;\nif (R.plain(${v}, ${q(t.w)}, s)) { ${v} = R.op(${q(t.w)}, ${v}, ${one(n)}, ${k(n)}); if (${X}) ${X}.p = null } else { ${v} = R.next(${v}, ${k(t)}, s, ${X}, false${msg(t)}); ${v} = R.next(${v}, ${k(n)}, s, ${X}, ${i + 1 === ts.length - 1 ? tl : 'false'}${msg(n)}) }`; i++; continue }
+    if (use.field === 'slot' && t.w !== undefined && !t.held && !jv(t)) {   // x's own plain field, read straight; anything else looked for as before
+      body += `;\n{ const f = ${v} instanceof Object && ${v}.f instanceof R.Fields ? ${v}.f.get(${q(t.w)}) : undefined;
+  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { ${v} = f.v; if (${X}?.p) ${X}.p.push(${q(t.w)}) } else ${v} = R.next(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'}) }`; continue }
+    if (use.send === 'direct' && t.w === undefined && !t.held && (t.c || t.chain || t.n !== undefined || t.s !== undefined || t.parts)) {   // f [a, b]: a cell with | (not a method, not taking its message held) called straight
+      body += `;\nif (${v}?.fn && !${v}.recv && !${v}.whole && !${v}.fn.holds) { ${v} = R.direct(${v}, ${one(t)}, ${k(t)}, s, ${last ? tl : 'false'}); ${X} = null } else ${v} = R.next(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'})`; continue }
     body += `;\n${v} = R.next(${v}, ${k(t)}, s, ${X}, ${last ? tl : 'false'}${msg(t)})`;
   }
   return body;
@@ -339,7 +346,8 @@ const R = {
   bang1: (v, t, sc) => v?.fn ? call(v, undefined, t, sc) : v,   // ( x ) is [x]!: x, and a cell with | sent no message
   round(t, sc) { const s = { names: new Fields(), up: sc, through: true, depth: sc.depth }; steps(t.c, s); return bang({ f: s.names }, t, sc) },   // ( … ) is [ … ]!
   parts(t, s) { let o = ''; for (const [k, p] of t.parts.entries()) o += k % 2 ? show(runChain(p, s)) : p; return o },
-  Tail, fail, setName, assign, NONE, deeper, hooks, show, gather, close,
+  Tail, fail, setName, assign, NONE, deeper, hooks, show, gather, close, Fields,
+  direct: (v, m, t, s, tail) => tail ? new Tail(v, m, t) : call(v, m, t, s),
   missing: (w, n, t) => fail(`${w} is missing: send ${n > 1 ? 'a cell with it' : 'it'}`, t),
   vscope(d, env, callee, depth) { const hold = callee.recv ? { cell: callee.recv, changed: false } : null;
     return new VarScope(env, depth, hold, callee.whole ?? null, use.kinds === 'skip' && !hold && (d.plain ??= ![...d.inputs, ...d.items].some(x => String(x.name).startsWith('literal-'))) ? env.kup ?? env : null) },
