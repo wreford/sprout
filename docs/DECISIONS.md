@@ -666,6 +666,22 @@ considered; SIGNAL is an existing messenger). PULSE as forms only. Telling comma
 **Why.** The owner liked it, a lot. Field people already report by texting (decision 57 reads pasted text threads); one
 app with one habit beats two apps and a form people skip. A leading mark keeps it predictable.
 
+## 68. Every contract has a small built-in provider; legacy systems plug in behind the same contract (04DEC2026)
+
+**Decided.** The owner: yes. TaskIAP is about fifty applications over one model (decision 66), each a contract per kind
+of record (its fields, its behaviours, its events, which application authors it). Every contract gets a small built-in
+provider of our own: documents with revisions and stable links (in place of SharePoint), budgets, commitments and
+actuals as plain records (EcoSys), assets and work orders (Maximo), PATH for the schedule (P6), Home and the wall screen
+for reports (Power BI), threads in PULSE (Teams). A company with the real system connects it behind the same contract
+with a connector, read-only first; which system holds the record is chosen per kind and per project, and changing it is
+a setting and a migration, not a rewrite. Each provider does only what its contract needs and stops there.
+
+**Alternatives.** Connectors only (nothing works without the legacy systems). Full clones of the legacy systems.
+
+**Why.** Demos and pilots without anyone's licences; a small company needs nothing else; connectors can be tested
+against a stand-in; and if our provider and the real system can both sit behind one contract, the contract is right.
+The danger is scope: a stand-in that grows into a clone is years of work, hence one rule, only what the contract needs.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
