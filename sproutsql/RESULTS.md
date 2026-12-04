@@ -272,3 +272,56 @@ believing a node is there when it isn't.
 - **Test 1's 28 game tests** are not run (the game layer is gone).
 - **`sproutsql.js` got bigger** (372 to 480 lines), not smaller: splitting blocks, nodes and blobs, query answers,
   versioned tables and retention each cost 10 to 30 lines, and the views they replace were only a few.
+
+## 04DEC2026: three speed outliers in the compiler, and what else was tried
+
+A benchmark on 03DEC2026 found three places where Sprout was far slower than it should be. All three are fixed in
+`sprout3.js`, with every answer the same. Measured on a shared cloud machine, median of 9 after 3 warm-ups, so the
+numbers are indicative, not exact (other work was running; repeated runs of the real model moved by ±25%).
+
+| | Before | After | Plain JS |
+|---|---|---|---|
+| Text-key lookup, 1e5 reads of a 1,000-field record | 111 ms | 4.5 ms | 0.8 ms |
+| Tail recursion with two inputs, 1e6 steps | 51.5 ms | 5.0 ms | 0.5 ms |
+| Generated JS, folds nested 7 deep | 737 KB | 2.2 KB | |
+| Compile, folds nested 7 deep | 87 ms | 10 ms | |
+| Generated JS, the 10,908-line compile benchmark | 2.01 MB | 1.65 MB | |
+| Generated JS, all 20 Xtrůd models | 1.49 MB | 1.44 MB | |
+| The site offices model, loaded and every field read (no kernels) | 44 to 76 ms | 49 to 76 ms | |
+| Procedure-07 over 10× the records, run again (no kernels) | 23 to 68 ms | 23 to 41 ms | |
+
+- **Lookup:** a record's shape scanned its keys one by one. Past 8 keys it now makes a Map the first time it is asked.
+  Real records often have more than 8 fields (CORE's records, a model's parts), but on the model and the procedure
+  the change is inside the noise: their reads mostly hit the inline cache, which skips the lookup.
+- **Tail recursion:** a cell that calls itself in tail position with one value per input (`sq [n - 1, t + n]`) now
+  runs as a loop: the call sets the next inputs and the step goes round, with no list or tail call built. Each step
+  is still a call of its own, so a cell made in one step keeps that step's inputs. Any other call with a plain list
+  of one value per input skips unpacking it. Today's models don't recurse (they use range and collect); 11 cells in
+  the standard library do (graph walk, gcd, Bézier, grid search), and the store's procedure test does.
+- **Nested code:** a cell sent to `xs fold` was written twice (once inline, in case `xs fold` gave true or false,
+  and once as a cell); a known method that takes a value can't give either, so it is written once. A cell of parts
+  only whose last part is one plain term is run from its slots, so its code is written once, not twice. Code that
+  grew 3× per level of nesting now grows by a constant; on the real models it is 3% smaller.
+- One test changed: the store's slow procedure step counted to 40,000,000 to take about a second, and now finishes
+  in a tenth of that, so it counts to 600,000,000.
+- Still to look at: with `kernels.js` loaded, compiling deep nesting still doubles per level (10 ms at depth 7,
+  22 ms at depth 9; 1 ms without it), so something in the library's analysis repeats work.
+
+**Tried and dropped.** The owner's rule: keep a speed-up only if it is about 2× on real code (the models, the
+procedures, the library's list walks) or makes the code shorter.
+
+- *f x straight to f* (a word given to a cell of one input with no fields, skipping the field and method checks):
+  77 ms to 13 ms on a million calls without kernels, and it is used (90 times in the models, 91 in the library, 16
+  in the procedures), but the site offices model and procedure-07 were no faster within the noise. Dropped.
+- *Constant folding*, *field reads resolved at compile time* and *a repeated subexpression worked out once*: their
+  best case, a loop of a million steps without kernels, was at most 1.5× (literal arithmetic 9.9 ms against 6.6 ms
+  for no work at all), and a model works each constant field out once anyway. With kernels.js the same loops are
+  already fused to about plain JS speed. Not built.
+
+**Tests.** `tests/optimize.js` (run by `node test.js`) runs 24 hand-written programs and 200 made at random from a
+small grammar (numbers, names, arithmetic, small cells, loops, folds, records, tests, text, prints), each in a Node
+of its own with the fast paths on and off (`fastPaths(false)` now turns the compiler's shortcuts off too), and
+requires the same fields, printed lines and log both ways: 228 checks, all passing with and without kernels.js. The
+edge cases: prints in order, a part read without running the rest, misses on their lines, a field named like a
+method holding true or false, fewer values than inputs, a default input, a cell made in a loop step, two cells
+calling each other, a million steps in flat stack. It also checks that each shortcut is taken where it should be.
