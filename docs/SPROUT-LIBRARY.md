@@ -42,6 +42,10 @@ rings 2 and 3; ring 4 comes only when a page names it.
 - A word's note is `#word`, beside the word or at the top of its file (count's is `#count-word`, since `#count` is the
   core's), and ends with `Example: step gives value`, the value as Sprout shows it. `node 2/sprout/tests.js` runs every
   example on both engines and fails a word without one.
+- Rule 6, at the writer's line (05DEC2026): the loader marks the library's files; where a step of the writer's sends to
+  a library word and the word fails inside, the message names the writer's line and the word (`line 3: take: [1, 2]
+  has only 2 items`), with the word's example when the message is the core's rather than the word's own (`fold: 0 takes
+  no message (as in [1, 2, 3, 4] fold [0, [a b | a + b]])`). Both engines do it the same way (`across` in `read.js`).
 
 ## Catalogue (proposed)
 **1. Standard.** Cells: `each`, `keep`, `fold`, `sort`, `take`, `drop`, `get`, `has`, `without`, `fields`, `unique`,

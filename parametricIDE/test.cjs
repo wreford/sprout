@@ -2768,6 +2768,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const typed = { start: await card("start", "out"), about: await card("about", "out"), aboutRan: /pulse/.test(await card("about")), updateRan: /pulse/.test(await card("update")), preview: await card("draw", "out") };
     ok(/count\s*0/.test(before.start) && /starts at 0/.test(before.about) && /count\s*7/.test(typed.start) && /starts at 7/.test(typed.about) && typed.aboutRan && !typed.updateRan && /Count: 7/.test(typed.preview),
       `2.0 editor: typing 7 into the counter's start cell changes its value and the about cell that uses it (${typed.about.slice(0, 40)}…), which run again while update doesn't, and the preview in the draw cell (${typed.preview.slice(0, 8)})`);
+    // completion: part of a word offers the names in reach, each with its note's example (the text put back after)
+    const offered = await ep.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), was = t.value; t.focus(); t.value = was + " fo"; t.setSelectionRange(t.value.length, t.value.length); t.dispatchEvent(new Event("keyup"));
+      const got = [...document.querySelectorAll(".v-card.focus .code-hints button")].map(b => b.textContent); t.value = was; t.dispatchEvent(new Event("keyup")); return got; });
+    ok(offered.some(x => /^fold .*fold \[0, .* gives 10$/.test(x)), `2.0 editor: typing fo offers ${offered.join("; ")}`);
     // a mistake shows in its cell, and the cells that use it say they're stale
     await setText("[count : 7]", "[count : 7 foo]");
     const bad = { start: await card("start"), about: await card("about"), words: await ep.evaluate(() => document.querySelector(".v-card.focus").textContent) };

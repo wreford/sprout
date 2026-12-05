@@ -4,7 +4,7 @@
 // The evaluator is written as generators: before each step (one compound expression) it yields, so a host can pause a run
 // between any two steps and go on later; an effect (`rfi save`) is yielded to the host, which gives back its result.
 export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null };   // pause: may the run stop before this step?
-import { Fail, fail, load } from './read.js';
+import { Fail, fail, load, across, noField, unknown, missing, near } from './read.js';
 export { Fail, fail, load };
 
 // ---- Values: a number, a text, true or false; a cell { f: fields } (a field is { v }, or { lazy, env } worked out when
@@ -32,7 +32,7 @@ function* term(t, sc) {
   if (t.chain) return yield* chain(t.chain, sc);
   if (t.bang) return yield* bang(yield* term(t.bang, sc), t, sc);
   if (t.parts) { let s = ''; for (const [k, p] of t.parts.entries()) s += k % 2 ? show(yield* chain(p, sc)) : p; return s }
-  if (t.w !== undefined) { const [f, s] = find(sc, t.w); if (!f) fail(`unknown name ${t.w}`, t); if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); return yield* read(f, s, t, sc.depth) }
+  if (t.w !== undefined) { const [f, s] = find(sc, t.w); if (!f) fail(unknown(t.w, inReach(sc)), t); if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); return yield* read(f, s, t, sc.depth) }
   if (t.run) { const s = { names: new Map(), up: sc, through: true, depth: sc.depth }; yield* steps(t.c, s); return yield* bang({ f: s.names }, t, sc) }   // ( … ) is [ … ]!
   return yield* make(t.c, sc);
 }
@@ -64,7 +64,7 @@ function* steps(d, s) {
   return last;
 }
 // x := v, or a path (rfi status := v): in this cell, through round brackets, or in the cell a method got its message as
-function* assign(s, path, v, t) {
+function* assign(s, path, v, t, back) {   // back: a method's change going back through a name (no := written)
   for (let x = s; x; x = x.through ? x.up : !x.holder && x.up?.holder ? x.up : null) {
     const f = x.names.get(path[0]); if (!f) continue;
     const nv = path.length > 1 ? yield* setIn(yield* read(f, x, t), path.slice(1), v, t, x.depth, s) : v;
@@ -72,7 +72,7 @@ function* assign(s, path, v, t) {
     else x.names.set(path[0], { v: nv });
     return;
   }
-  fail(`${path[0]} isn't a name of this cell: := changes a name that exists here (: makes a new one)`, t);
+  fail(back ? `${t.w ?? 'this'} changes ${path[0]}, which is made outside this cell: a cell that takes a message never changes a name made outside it, so change ${path[0]} where it is made` : `${path[0]} isn't a name of this cell: := changes a name that exists here (: makes a new one)${(n => n ? `; did you mean ${n}?` : '')(near(path[0], inReach(s)))}`, t);
 }
 function* setIn(c, [k, ...rest], v, t, depth, sc) {   // a step of the path that isn't a field: the number its name holds, as in reading
   if (isCell(c) && !c.f.has(k) && typeof k === 'string') { const [f, fs] = find(sc, k); const n = f && (yield* read(f, fs, t)); if (typeof n === 'number' && c.f.has(n)) k = n }
@@ -97,12 +97,12 @@ function* chain(ts, sc) {
     const x = t.w !== undefined && !t.held ? field(v, t.w, sc) : null; let r;
     if (x) { r = x.own && 'v' in x.f && !x.f.v?.fn && !x.f.v?.m && !x.f.v?.host ? x.f.v : x.kind && x.f.v?.host && !x.f.v.now ? { ...x.f.v, recv: v } : yield* getField(v, x, t, sc); if (!(r instanceof Changed)) { if (!(x.own && r?.recv === v)) path = path && x.own && !x.f.lazy ? [...path, t.w] : null; v = r; continue } }
     else {
-      if (t.w !== undefined && !t.held && !find(sc, t.w)[0]) fail(`${brief(v)} has no field ${t.w}`, t);
+      if (t.w !== undefined && !t.held && !find(sc, t.w)[0]) fail(v?.fn || v?.host ? unknown(t.w, inReach(sc)) : nofield(v, t.w, sc), t);   // a word waiting for its message: the name is what's wrong
       let m; if (t.held) { const [f] = find(sc, t.w); if (!f?.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); m = holds(v) ? f.h : yield* force(f.h) }
       else if (holds(v)) m = { t, env: sc }; else { m = plain(t, sc); if (m === NO) m = yield* term(t, sc) }
       if (v?.host) { r = v.host(v.recv, m, t, sc); if (r?.next) r = yield* r } else r = yield* send(v, m, t, sc); if (!(r instanceof Changed)) { path = path && isCell(v) && typeof m === 'number' ? [...path, m] : null; v = r; continue }
     }
-    if (path) { yield* assign(sc, path, r.cell, t); v = r.value !== undefined ? r.value : r.cell }   // the change goes back where it came from
+    if (path) { yield* assign(sc, path, r.cell, t, true); v = r.value !== undefined ? r.value : r.cell }   // the change goes back where it came from
     else if (r.value !== undefined) fail('this change is never kept: send the message through a name', t);
     else v = r.cell;
     if (r.value !== undefined) path = null;
@@ -123,7 +123,8 @@ function* getField(v, x, t, sc) {
     if (w?.m) return yield* run(w.m, w.env, undefined, { recv: v }, t, sc);
     return w }
   const word = x.kind, f = x.f;   // a kind's word: the value itself goes by the kind's name (number, text, boolean, cell)
-  if (f.lazy) return yield* chain(f.lazy.chain, { names: new Map([[word, { v }]]), up: f.env, depth: deeper(sc.depth, t) });
+  if (f.lazy) { const go = chain(f.lazy.chain, { names: new Map([[word, { v }]]), up: f.env, depth: deeper(sc.depth, t) });
+    if (!f.lazy.u?.lib || !t?.u || t.u.lib) return yield* go; try { return yield* go } catch (e) { throw across(e, { word: t.w, example: f.lazy.example }, t) } }
   const w = f.v;
   if (w?.fn) return { ...w, whole: [word, v] };
   if (w?.host) { if (!w.now) return { ...w, recv: v }; const r = w.host(v, undefined, t, sc); return r?.next ? yield* r : r }
@@ -135,19 +136,23 @@ function* send(v, m, t, sc) {
   if (v?.host) { const r = v.host(v.recv, m, t, sc); return r?.next ? yield* r : r }
   if (v?.m) fail('a method runs when it is sent to its cell: write cell method', t);
   if (isCell(v)) { if (typeof m === 'number') { const f = v.f.get(m); if (!f) fail(`${brief(v)} has no field ${m}`, t); return yield* read(f, { names: v.f, depth: sc.depth }, t) }
-    fail(t.w !== undefined ? `${brief(v)} has no field ${t.w}` : `a cell is sent a number, to give that field; ${brief(v)} was sent ${brief(m)}`, t) }
-  fail(t.w !== undefined ? `${brief(v)} has no field ${t.w}` : `${brief(v)} takes no message`, t);
+    fail(t.w !== undefined ? nofield(v, t.w, sc) : typeof m === 'string' && v.f.has(m) ? `${brief(v)} was sent the text ${brief(m)}: a text never names a field; write ${m}, without quotes` : `a cell is sent a number, to give that field; ${brief(v)} was sent ${brief(m)}`, t) }
+  fail(t.w !== undefined ? nofield(v, t.w, sc) : `${brief(v)} takes no message`, t);
 }
 function* pick(m, k, t, sc) {   // a held [a, b] gives one field and works out only that one
   if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) { let n = 0;
     for (const it of m.t.c.items) if (it.name === undefined && !it.change && ++n === k) return yield* chain(it.chain, { names: new Map(), up: m.env, depth: sc.depth, through: true });
-    fail(`${k === 1 ? 'true' : 'false'} picks field ${k}, and this cell has ${n}`, t) }
+    fail(`${k === 1 ? 'true' : 'false'} picks field ${k}, and this cell has ${n}: give it [when true, when false]`, t) }
   const c = m?.t ? yield* force(m) : m; if (!isCell(c) || !c.f.has(k)) fail(`true and false pick a field of the cell sent to them: send [this, that]`, t);
   return yield* read(c.f.get(k), { names: c.f, depth: sc.depth }, t);
 }
 // a call: a new cell (a run) holds the message's names and the body's steps; it gives its last value. Run as a method, its
 // names are the receiving cell's fields; a change to one makes a changed copy, given back as Changed.
 function* run(d, env, m, callee, t, sc) {
+  if (d.u?.lib && t?.u && !t.u.lib) { try { return yield* run1(d, env, m, callee, t, sc) } catch (e) { throw across(e, d, t) } }   // the writer's step sends to the library
+  return yield* run1(d, env, m, callee, t, sc);
+}
+function* run1(d, env, m, callee, t, sc) {
   let up = env, holder = null;
   if (callee.recv) { holder = { cell: callee.recv, changed: false }; up = { names: callee.recv.f, up: env, holder, depth: sc.depth } }
   else if (callee.whole) up = { names: new Map([[callee.whole[0], { v: callee.whole[1] }]]), up: env };
@@ -169,7 +174,7 @@ function* unpack(d, m, s, t) {   // one name takes the message; several take the
     let k = 1; given = []; for (const x of ins) { const f = c?.f.get(x.name) ?? c?.f.get(k++); given.push(f && { v: yield* read(f, { names: c.f, depth: s.depth }, t) }) } }
   for (const [k, x] of ins.entries()) {
     let h = given[k];
-    if (!h) { if (!x.dflt) fail(`${x.name} is missing: send ${ins.length > 1 ? 'a cell with it' : 'it'}`, t); h = { t: { chain: x.dflt }, env: s } }
+    if (!h) { if (!x.dflt) fail(missing(d, x.name, m), t); h = { t: { chain: x.dflt }, env: s } }
     s.names.set(x.name, x.held ? { h } : { v: yield* force(h) });
   }
 }
@@ -189,6 +194,8 @@ export function show(v, inner, canon) {   // a value as Sprout text; canon: name
   return `[${[...Array.from({ length: n }, (_, i) => show(v.f.get(i + 1).v ?? v.f.get(i + 1).lazy?.text, 1, canon)), ...keys.map(k => one(k, v.f.get(k)))].join(', ')}]`;
 }
 const brief = v => { const s = show(v, 1); return s.length > 60 ? s.slice(0, 59) + '…' : s };
+const nofield = (v, w, sc) => noField(brief(v), v, w, [...(isCell(v) ? v.f.keys() : []), ...kindCell(v, sc).f.keys()], kindCell(0, sc).f.has(w));
+function inReach(sc) { const out = []; for (let s = sc; s; s = s.up) out.push(...s.names.keys()); return out }   // the names an unknown one may have meant
 export const same = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' ? show(a) === show(b) : typeof a === 'object' && typeof b === 'object' && show(a, 1, 1) === show(b, 1, 1));   // identity is content (numbers to 15 digits; functions: their text)
 export const word = (name, fn, o = {}) => ({ host: fn, name, ...o });
 const num = (m, t, w) => typeof m === 'number' ? m : fail(`${w} takes a number, not ${brief(m)}`, t);
@@ -225,7 +232,7 @@ function fromPairs(l, t) {   // the other way: each [key, value] a field; a key 
 }
 export const list = vs => ({ f: new Map(vs.map((v, i) => [i + 1, { v }])) });
 for (const k in kinds) G.names.set('literal-' + k, { v: fields(kinds[k]) });
-for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t)) })) G.names.set(k, { v });
+for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t, true)) })) G.names.set(k, { v });
 
 // ---- For hosts: run a file (a cell made from its steps) to the end, answering effects; values to and from JavaScript ----
 export function drive(g, effect = e => fail(`${e.effect}: there is no loop here to carry out effects`)) {

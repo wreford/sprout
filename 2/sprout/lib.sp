@@ -49,8 +49,8 @@ literal-cell : literal-cell .. [
   ~fields : cell pairs each [k v | k]
   #without : "without name: a copy without that field. Example: [a : 1, b : 2] without \"a\" gives [b : 2]"
   without : [name | cell pairs keep [k v | k != name] from-pairs]
-  #take : "take n: the first n items. Example: [1, 2, 3] take 2 gives [1, 2]"
-  take : [n | spread [1, n, [i | [cell i]]]]
+  #take : "take n: the first n items, or all of them when there are fewer (rule 6: forgiving at the edges). Example: [1, 2, 3] take 5 gives [1, 2, 3]"
+  take : [n | spread [1, n min (cell #count), [i | [cell i]]]]
   #drop : "drop n: the items after the first n. Example: [1, 2, 3] drop 2 gives [3]"
   drop : [n | spread [n + 1, cell #count, [i | [cell i]]]]
   #sort : "sort [a b | a < b]: a merge sort; equal ones keep their order; its merge splits in halves, so a long cell never goes deep. Example: [3, 1, 2] sort [a b | a < b] gives [1, 2, 3]"

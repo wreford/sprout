@@ -57,7 +57,7 @@ const words = (ts, out) => { for (const t of ts) { if (t.w !== undefined) out.ad
 function describe(v, depth = 0) {   // a value as an output: a number, text, a table (cells with the same fields), a tree
   const show = x => { const s = S.show(x, 1); return s.length > 80 ? s.slice(0, 79) + '…' : s };
   if (typeof v !== 'object' || v === null) return typeof v === 'string' ? { t: 'text', s: v } : { t: 'num', s: show(v) };
-  if (v.fn || v.m || v.host) return { t: 'fn', s: v.fn?.inputs.length ? `a function of ${v.fn.inputs.map(x => x.name).join(', ')}` : v.m ? 'a method' : 'a function' };
+  if (v.fn || v.m || v.host) return { t: 'fn', s: v.fn?.inputs.length ? `a cell that takes ${v.fn.inputs.map(x => x.name).join(', ')}` : v.m ? 'a method' : 'a word of the host' };
   const f = v.f, n = S.count(f), val = k => f.get(k), out = s => 'v' in s ? describe(s.v, depth + 1) : { t: 'fn', s: 'worked out when asked' };
   if (val('#kind')?.v === 'quantity') { const p = val('power').v; return { t: 'num', s: show(val('amount').v) + (p ? ' m' + ({ 1: '', 2: '²', 3: '³' }[p] ?? '^' + p) : '') } }
   const named = [...f.keys()].filter(k => !(typeof k === 'number' && k <= n) && String(k)[0] !== '#'), parts = Array.from({ length: Math.min(n, 50) }, (_, i) => val(i + 1).v);
@@ -66,6 +66,16 @@ function describe(v, depth = 0) {   // a value as an output: a number, text, a t
     return { t: 'table', cols: cols.map(String), rows: parts.map(p => cols.map(c => { const s = p.f.get(c); return !('v' in s) ? '…' : typeof s.v === 'string' ? s.v : show(s.v) })), more: n - parts.length };
   if (depth > 2) return { t: 'num', s: show(v) };
   return { t: 'tree', fields: named.slice(0, 50).map(k => [String(k), out(val(k))]), parts: parts.map(p => describe(p, depth + 1)), more: n - parts.length };
+}
+// a line's values: its steps' that sit least deep (a line with two steps shows both; a step inside a [ ] on the line, none)
+const brief = v => { const s = describe(v).s ?? S.show(v, 1); return s.length > 60 ? s.slice(0, 59) + '…' : s };
+function onLines(values, deep, from, to) {
+  const at = new Map(); for (const [it, v] of values) if (it.line >= from && it.line <= to) (at.get(it.line) ?? at.set(it.line, []).get(it.line)).push([it, v]);
+  return [...at].map(([l, xs]) => { const d = Math.min(...xs.map(([it]) => deep.get(it))); return [l, xs.filter(([it]) => deep.get(it) === d).sort((a, b) => a[0].col - b[0].col).map(([, v]) => brief(v)).join('   ')] });
+}
+function depths(d, n = 0, out = new Map()) {   // how deep in [ ] each step is written
+  const terms = (ts, n) => { for (const t of ts) { if (t.c) depths(t.c, n + 1, out); if (t.chain) terms(t.chain, n); if (t.bang) terms([t.bang], n); if (t.parts) t.parts.forEach((p, k) => k % 2 && terms(p, n)) } };
+  for (const it of d.items) { out.set(it, n); terms(it.chain, n) } for (const x of d.inputs) if (x.dflt) terms(x.dflt, n); return out;
 }
 function check(src) {
   let d; try { d = S.load(src) } catch (e) { const r = cellJS({ loads: false, ok: false, errors: [{ line: e.line, message: plain(e.message) }], cells: [], words: NAMES, kind: '' }); S.define(r, 'page', false); return r }
@@ -77,10 +87,9 @@ function check(src) {
     return { it, name: String(nameOf(it)), line: it.line, end, text, gap: k + 1 < its.length ? '\n'.repeat(next - end) : '\n', uses, note: String(it.name ?? '')[0] === '#', key: String(nameOf(it)) + '\0' + text } });
   const dirty = new Set(cells.filter(c => !prev.has(c.key)));   // changed, and every cell downstream of a change
   for (let grew = true; grew;) { grew = false; for (const c of cells) if (!dirty.has(c) && c.uses.some(n => [...dirty].some(x => x.name === String(n)))) { dirty.add(c); grew = true } }
-  const values = new Map(), mine = new Map(), was = { ...S.hooks }; let last = 1, s = null;
-  S.hooks.watch = (it, v, sc) => { if (sc === s) mine.set(it, v); if (it.u !== u || v?.fn || v?.host || v?.m) return;   // the leftmost step on a line gives its value
-    const o = values.get(it.line), one = it.chain.length === 1 && (it.chain[0].n !== undefined || it.chain[0].s !== undefined);   // not a literal: it says itself
-    if (!one && (!o || it.col <= o.col)) values.set(it.line, { v, col: it.col }) };
+  const values = new Map(), deep = depths(d), mine = new Map(), was = { ...S.hooks }; let last = 1, s = null;
+  S.hooks.watch = (it, v, sc) => { if (sc === s) mine.set(it, v); if (it.u !== u || v?.fn || v?.host || v?.m) return;   // every step's value, the last time it ran
+    if (!(it.chain.length === 1 && (it.chain[0].n !== undefined || it.chain[0].s !== undefined))) values.set(it, v) };   // not a literal: it says itself
   S.hooks.step = it => { if (it.u === u) last = it.line };
   const ran = name => cells.some(c => c.name === name && dirty.has(c)), byItem = new Map(cells.map(c => [c.it, c]));
   const [, errors] = quietly(() => {
@@ -98,7 +107,7 @@ function check(src) {
   for (const c of cells) {
     const old = prev.get(c.key), new_ = dirty.has(c) || !old;
     c.errors = new_ ? errs.filter(e => e.line >= c.line && e.line <= c.end) : old.errors.map(e => ({ ...e, line: e.line - old.line + c.line }));
-    c.values = new_ ? [...values].filter(([l]) => l >= c.line && l <= c.end).map(([l, o]) => [l, describe(o.v).s ?? S.show(o.v, 1).slice(0, 80)])
+    c.values = new_ ? onLines(values, deep, c.line, c.end)
       : old.values.map(([l, v]) => [l - old.line + c.line, v]);
     c.value = c.note || c.it.lazy || c.it.change ? undefined : new_ ? mine.get(c.it) : old.value;
     const said = c.it.chain.length === 1 && (c.it.chain[0].s !== undefined || c.it.chain[0].n !== undefined);   // a literal says itself
@@ -112,7 +121,7 @@ function check(src) {
   for (const c of cells) if (c.errors.length && waits(c).length) c.errors = [];
   const page = s ? { f: s.names } : S.fields({}), kind = page.f.get('kind')?.v;
   const fine = n => page.f.has(n) && cells.some(c => c.name === n) && !cells.some(c => c.name === n && (c.errors.length || bad.has(c)));
-  const r = cellJS({ loads: true, ok: !errs.length, errors: errs, words: [...new Set([...[...names].map(String), ...NAMES])], seq, kind: typeof kind === 'string' ? kind : '',
+  const r = cellJS({ loads: true, ok: !errs.length, errors: errs, words: [...[...names].filter(n => typeof n === 'string').map(n => inReach(n, page.f.get(n))), ...NAMES], seq, kind: typeof kind === 'string' ? kind : '',
     runs: kind === 'app' && ['start', 'update', 'draw'].every(fine),   // an app whose start, update and draw are fine can run
     cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses.map(String), note: c.note, ran: c.ran, errors: c.errors, values: c.values, out: c.out,
       gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '',
@@ -120,6 +129,22 @@ function check(src) {
   S.define(r, 'page', page); return r;
 }
 
+// completion: a name in reach, what it is (a word's note's example, or a cell's value now), and for a cell its kind and fields;
+// of: the kind a kind word belongs to ('' for a plain name)
+const hintOf = note => { const m = / Example: (.*)$/.exec(note); return m ? m[1] : note.length > 90 ? note.slice(0, 89) + '…' : note };
+const KIND = v => typeof v === 'number' ? 'number' : typeof v === 'string' ? 'text' : typeof v === 'boolean' ? 'boolean' : S.isCell(v) ? 'cell' : '';
+function inReach(w, f) {
+  const v = f && 'v' in f ? f.v : undefined, k = KIND(v), fields = k === 'cell' ? [...v.f.keys()].filter(x => typeof x === 'string' && x[0] !== '#').slice(0, 40) : [];
+  return { w, of: '', hint: v === undefined ? '' : k ? brief(v) : describe(v).s, kind: k, fields };
+}
+function wordsOf(cells) {   // the rings', the view's and the host's names and kind words, each with its note's example
+  const all = new Map(), add = (w, of, hint) => { const k = of + ' ' + w, o = all.get(k); if (!o) all.set(k, { w, of, hint, kind: '', fields: [] }); else if (!o.hint) o.hint = hint };
+  const note = (c, w) => { const f = c.f.get('#' + (w === 'count' ? 'count-word' : w)); return typeof f?.v === 'string' ? hintOf(f.v) : '' };
+  for (const c of cells) for (const k of c.f.keys()) { if (typeof k !== 'string' || k[0] === '#') continue;
+    if (!k.startsWith('literal-')) { add(k, '', note(c, k)); continue }
+    const kc = c.f.get(k).v; for (const w of kc.f.keys()) if (typeof w === 'string' && w[0] !== '#') add(w, k.slice(8), note(kc, w)) }
+  return [...all.values()];
+}
 // ---- The host's words: check and guard (for the editor), read (a page from the store), and two effects: save and swap
 const effect = name => S.word(name, c => S.effect({ effect: name, cell: c }), { now: true });
 const host = {
@@ -195,7 +220,7 @@ export async function prepare(text) {   // the scope pages run in: the library, 
   up = S.scope(mine, S.scope(view, L.up));
   loop = makeLoop(db, loopOptions()); S.define(mine, 'wait', loop.words.wait);
   S.define(mine, 'literal-text', kinds('literal-text', textWords())); S.define(mine, 'literal-cell', kinds('literal-cell', cellWords()));
-  NAMES = [...new Set([...view.f.keys(), ...L.cells.flatMap(c => [...c.f.keys()]), ...mine.f.keys()])].filter(n => typeof n === 'string' && n[0] !== '#' && !n.startsWith('literal-'));   // for completion
+  NAMES = wordsOf([...L.cells, view, mine]);   // for completion
 }
 export { check }; export const scopeUp = () => up;
 onmessage = async ({ data }) => {
