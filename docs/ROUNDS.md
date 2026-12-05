@@ -5,6 +5,28 @@ improvement, an architecture improvement, testing, a CORE improvement, and an ap
 Every choice below is the assistant's unless marked; each round is published only after the full suite passes. The
 owner can stop or redirect at any round.
 
+## The re-plan after round 8 (05DEC2026)
+The owner, looking at taskiap.com (1.0): we are so far behind. 1.0 has about 52 workspace apps, Xtrůd, PULSE, the
+schedule with FMC and Monte Carlo, forecast, GIS, the SQL console, import and the assistant; 2.0 had six list apps. The
+owner agreed to the assistant's re-plan, adding: quality over quantity.
+1. One store: 2.0 apps read and write 1.0's record kinds in 1.0's SQLite store (one of everything), so 2.0 starts with
+   1.0's whole demonstration project and both show the same project while 2.0 catches up.
+2. The core first: the schedule, FMC and Monte Carlo come into 2.0 next (host words over 1.0's engine first, Sprout
+   where fast enough), then forecast, then the model; simple lists later.
+3. 1.0 parity is the bar: an app's first revision in 2.0 does at least what 1.0's does (docs/spec/ lists it), ported,
+   not reinvented, and better where it can be.
+4. 1.0's apps first, then the new ones (SCOPE, QUOTE and the rest of the fifty).
+5. One app at a time (quality over quantity): the assistant had proposed three apps a round in parallel; dropped for
+   the owner's quality first. A round takes as long as the app needs to reach parity, not 25 minutes.
+
+## The aim for every round
+The owner, after round 9's design: keep going; simple architecture, improved language, improved everything from 1.0.
+
+## Questions every round asks itself
+The owner: ask yourself questions each run. Every round's entry ends with a Reflection answering: What did I learn?
+Which library should we update next, and with what? Is the editor better now, and what was still painful? What was
+awkward or surprising in Sprout? What did I almost copy instead of share? What does 1.0 still do better here?
+
 ## How a round works
 The owner: shorter rounds; each app has 10 revisions, but not all at once: go through each app ten times, growing the
 architecture as we go. So ten passes over the fifty apps (pass 1 is every app's revision 1, in the order below, then
@@ -106,6 +128,28 @@ SQLite through the loop, with the demonstration disclaimer and the copyright lin
    phone, open the app from the list, do its main action, reload, find it saved.
 5. Add a line to `2/apps/index.html`. The shell `2/apps/app.html?name=<name>` runs it, with the demonstration notice
    and the copyright line.
+
+## Reflection on rounds 1 to 8 (the assistant's, 05DEC2026)
+- **What I learned.** Sprout is not the slow part of a keystroke any more: the check is about 5 ms and the update
+  about 8; the commit to SQLite on OPFS is about 28. Real phones keep old databases, so the shape of the tables needs a
+  number (round 3, the owner's iPhone). Sharing came naturally once a second app needed something (dates, late,
+  revisions, folds, the made-up project). Tests that wait on a screen are fragile: two flaky ones came from reading a
+  half-drawn page. And I let 2.0 grow its own store beside 1.0's, which breaks one of everything; it should have been
+  caught in round 1 (round 9 fixes it).
+- **Which library next.** Ring 3's working calendar, ported from 1.0's engine (one calendar): days open, late and due
+  dates should count working days, and the schedule and FMC (next) need it. Then ring 2's money (Canadian dollars,
+  additions and credits), which change orders wrote for itself and QUOTE will need.
+- **Is the editor better.** Yes: errors at the writer's line with fixes, every step's value, completion with examples,
+  each cell's time, records as a grid, what a value came from, history and changes in sentences; a keystroke on 200
+  lines went from 95 to 122 ms to 57 to 66. But no app was written in the editor: the agents edited files. Until apps
+  are built in it, the editor isn't proven. From round 10, a part of each app is written in the editor.
+- **What was awkward in Sprout.** `and` and `or` need brackets on their right side; text boxes give texts, so numbers
+  need `number`; `none` shows as `[#none : true]`; a cell's history needs records only ever added, which 1.0 stores
+  differently.
+- **What I almost copied.** The made-up project, the first open, dates and late chips: each was moved on the second
+  use, as the rule says, but only because the rule was written down.
+- **What 1.0 still does better.** Nearly everything about the project: a whole demonstration project with linked
+  records, TRACE on every change, search, dashboards, the schedule and FMC, the model, PULSE.
 
 ## Rounds
 
@@ -323,3 +367,25 @@ The first of RFI's ten revisions (the owner, mid-round: shorter rounds, ten revi
   change orders total adds credits into pending and approved (a net figure); some owners want additions and credits
   apart. A renamed cell reads as one taken out and one added. "signed" not tried on a real phone.
 - Next revision: a change's history (who priced, submitted and decided it, from the records' TRACE) and the change orders log as one page to send.
+
+### Round 9: one store, design (05DEC2026)
+- **Architecture.** Decision 80 (proposed): 2.0's worker opens 1.0's store through `engine/store-worker.js` (one
+  opener, its lock, pause and private-window copy), its pump runs under the lock, 1.0's `records` and `changes` are
+  the records and the log, 2.0 keeps only its loop's tables and pages' versions beside them, `changes` gains `by` and
+  `turn` for TRACE, records are saved as `"rfis" save r`, one demonstration seeded by whichever opens first, today is
+  the demonstration's 19APR2027, and the old `pages.db`'s page versions are copied in and the file kept. The field map
+  for all six apps is in the decision. Nothing built: stopped before step 3, as asked, because seven choices aren't
+  clearly best.
+- **Open questions.** Decision 80's seven: submittal revisions as one record or one a revision; events for 1.0's own
+  writes and the demo reset deleting the log; one project or all; CORE redrawing on 2.0's writes now or next; the old
+  2.0 records; punch level and area; made-up people as 1.0's organizations and contacts now.
+- **Reflection.** Learned: 1.0's store has quietly solved what 2.0 would have had to (tabs, private windows, search,
+  GIS), and 1.0 writes nothing until its first edit, so a second writer would have had its work laid over by CORE's
+  in-memory demo; one seed is the fix. Library next: ring 2's `numbered` needs a width (1.0's ids are action-22 and
+  rfi-018), and a word for the next id after the highest, not after the count. Editor: unchanged this round; the
+  painful part ahead is that `versions` and `read` read SQLite at once, which won't hold once the database is only open
+  under a lock. Awkward in Sprout: a record with no field (1.0 leaves empty ones out) fails on `r answer`, and JSON's
+  null comes back as false. Almost copied: CORE's demonstration seed into the worker, instead of moving `fresh()` to one
+  module both import. 1.0 still does better: its records link to each other (links, from, court, the project), it
+  keeps every project, and its meetings hold their items and notes as one record written freely.
+- Next: the owner's answers, then build decision 80 (step 3) with the site-suite test of an RFI changed in each.
