@@ -9,4 +9,4 @@ export function sets(alone = true) {
   return Object.entries(C.STRATEGIES).reduce((all, [k, ways]) => all.flatMap(s => Object.keys(ways).map(w => ({ ...s, [k]: w }))), [{}]);
 }
 export function under(set, f) { const was = { ...C.use }; C.choose(set); try { return f() } finally { C.choose(was) } }   // f's work done with set's strategies
-export async function underAsync(set, f) { const was = { ...C.use }; C.choose(set); try { return await f() } finally { C.choose(was) } }
+export async function underAsync(set, f) { if (set.numbers === 'wasm') await import('./wasm.js'); const was = { ...C.use }; C.choose(set); try { return await f() } finally { C.choose(was) } }

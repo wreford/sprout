@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { format } from './format.js';
 import * as H from './harness.js';
 import { library } from './rings.js';
+const WA = await import('./wasm.js');   // the numbers strategy wasm: loaded first, so every set can choose it
 
 let out = []; S.hooks.log = s => out.push(s);
 const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
@@ -288,6 +289,42 @@ extra.push(['the pause fuzzer on the pages: each page file paused before every s
   return ['../editor/pages/counter.sp', '../editor/pages/punch-list.sp', '../editor/editor.sp'].map(f => { const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     const run = pause => { S.hooks.pause = pause; try { return S.show(S.exec(S.load(src), sref, { effect: () => true }).cell, 1, 1) } finally { S.hooks.pause = null } };
     return run(null) === run(() => true) }).join() }, 'true,true,true']);
+// the numbers strategy wasm (wasm.js): random numeric programs, and the real work, each a cell a page's step sends its
+// message to; the referee's results, with how many ran in WebAssembly, stopped there (done again in JavaScript) or were
+// declined (outside the subset)
+function numProgram(rand) {
+  const r = n => Math.floor(rand() * n), pick = a => a[r(a.length)], nums = ['xs'], ns = ['n'], wild = rand() < .3;   // wild: with pieces outside the subset (=, text, keep)
+  const lit = () => pick(['0', '1', '2', '3', '-1', '0.5', '7', '-2.25', '10', '0.1']);
+  const num = (d = 0) => { const a = () => d > 2 ? pick([lit(), pick(ns)]) : num(d + 1);
+    return pick([lit, () => pick(ns), () => pick(ns), () => `(${a()} ${pick(['+', '-', '*', '/'])} ${a()})`, () => `(${a()} ${pick(['max', 'min', 'mod'])} ${a()})`, () => `(${a()} floor)`,
+      () => `(${pick(nums)} #count)`, () => `(${pick(nums)} count)`, () => `(${pick(nums)} last)`, () => `(${pick(nums)} ${pick(['1', '2', '4', pick(ns), '1.5'])})`,
+      () => `(${pick(nums)} fold [${a()}, [a b | a ${pick(['+', 'max', '*'])} b]])`, () => `if (${a()} ${pick(['<', '>', '<=', '>='])} ${a()}) [${a()}, ${a()}]`,
+      () => `((${a()}) ${pick(['=', '!='])} (${a()}) match [true, 1, any, 2])`, () => `("t{${a()}}" count)`].slice(0, wild ? 14 : 12))() };
+  const list = (d = 0) => pick([() => pick(nums), () => `(${r(6)} times [i | i ${pick(['+', '*', '-'])} ${num(2)}])`, () => `(${pick(nums)} each [x | x ${pick(['*', '+', 'mod'])} ${num(2)}])`,
+    () => `(${pick(nums)} .. [${num(2)}, ${num(2)}])`, () => `(${pick(nums)} .. ${d > 1 ? pick(nums) : list(d + 1)})`, () => `[${num(2)}]`, () => '[]',
+    () => `(${pick(nums)} fold [[], [acc x | acc .. [x ${pick(['+', '*'])} ${num(2)}]]])`, () => `(${pick(nums)} keep [x | x > 1])`].slice(0, wild ? 9 : 8))();
+  const steps = [];
+  for (let k = 1; k < 2 + r(5); k++) { if (rand() < .5) { steps.push(`l${k} : ${list()}`); nums.push(`l${k}`) } else { steps.push(`v${k} : ${num()}`); ns.push(`v${k}`) } }
+  steps.push(rand() < .5 ? list() : num());
+  const xs = '[' + Array.from({ length: r(8) }, () => pick(['1', '2', '3', '0.5', '-4', '9', '2.5'])).join(', ') + ']';
+  return `go : [xs n |\n  ${steps.join('\n  ')}\n]\ngo [${xs}, ${pick(['2', '3', '0', '1.5', '-1'])}]`;
+}
+const inWasm = f => { const was = { ...WA.stats }; const got = H.under({ ...H.DEFAULT, numbers: 'wasm' }, f); return [got, ['ran', 'trapped', 'declined'].map(k => WA.stats[k] - was[k])] };
+extra.push(['the numbers strategy wasm gives the referee\'s results: 300 random numeric programs, errors included', () => {
+  const rand = (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 })(21);
+  let same = 0, differ = '', errors = 0; const tally = [0, 0, 0];
+  for (let t = 0; t < 300; t++) { const p = numProgram(rand), a = go(p), [b, k] = inWasm(() => goC(p)); k.forEach((x, j) => tally[j] += x);
+    if (a === b) same++; else differ ||= `${p}\n    referee: ${a}\n    wasm:    ${b}`; if (/stopped/.test(a)) errors++ }
+  return differ || `${same} same, ${errors} of them errors; ${tally[0]} ran in WebAssembly, ${tally[1]} stopped there, ${tally[2]} declined` }, '300 same, 125 of them errors; 96 ran in WebAssembly, 51 stopped there, 70 declined']);
+const W5 = await import('../perf-real.js'), works = [
+  ['the forward pass, 200 activities', W5.cpm2, 'acts', JSON.stringify(W5.activities(200)).replace(/"(\w+)":/g, '$1 : ').replace(/[{}]/g, m => m === '{' ? '[' : ']')],
+  ['02\'s forward pass, inside a cell', read('../experiments/02-critical-path.sp').split('\n#forward')[0].replace('n : 2000', 'n : 200') + '\ngo : [ps | ef : activities fold [[], [acc a | acc .. [(max-of [a preds each [p | acc p], 0]) + (a dur)]]], ef fold [0, [m x | m max x]]]\ngo 1'],
+  ['11\'s Monte Carlo, 20 runs', read('../experiments/11-monte-carlo.sp').split('\nruns :')[0] + '\ngo : [runs | runs times [r | one-run r] fold [0, [s x | s + x]]]\ngo 20'],
+  ['a sum over 2,000 numbers', 'go : [xs | xs fold [0, [a b | a + b]]]', 'xs', `[${Array.from({ length: 2000 }, (_, i) => (i * 7919 % 1000) / 8).join(', ')}]`],
+];
+extra.push(['the numbers strategy wasm gives the referee\'s results on the forward pass, 02, 11 and a sum, each in WebAssembly', () => works.map(([what, src, name, data]) => {
+  const p = name ? `${src}\n${name} : ${data}\ngo ${name}` : src, a = go(p), [b, k] = inWasm(() => goC(p));
+  return a === b && k[0] === 1 ? 'same' : `${what}: ${a.slice(0, 40)} · ${b.slice(0, 40)} · ${k}` }).join(), 'same,same,same,same']);
 for (const [name, src, want, bare] of tests) { const got = go(src, bare), gotC = goC(src, bare); ran++;
   if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) }
   else if (gotC !== want) { failed++; console.log(`FAIL (compiled) ${name}\n  want: ${want}\n  got:  ${gotC}`) } }
