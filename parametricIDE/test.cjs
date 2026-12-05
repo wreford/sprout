@@ -2794,9 +2794,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // an event is all or nothing: a save that fails (here a version with no name) leaves the state where it was
     await focus("update"); await setText("[name : state name, source : state source] save", "[source : state source] save");
     n = await views(); await ep.click("button:text-is('Save')"); await after(n);
-    const failed = { chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent), note: await ep.evaluate(() => document.querySelector("#notes").textContent) };
+    const failed = { chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent), note: await ep.evaluate(() => document.querySelector("#notes").textContent), paras: await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" ")) };
     await setText("[source : state source] save", "[name : state name, source : state source] save");
-    ok(/\(changed\)/.test(failed.chip) && /nothing from that event was kept/.test(failed.note), `2.0 editor: a save that fails keeps nothing from its event: the page still says ${failed.chip}`);
+    ok(/\(changed\)/.test(failed.chip) && /nothing from that event was kept/.test(failed.note) && /Not saved yet: title changed from "Sprout editor" to "Sprout workbench"; the cell update changed/.test(failed.paras), `2.0 editor: a save that fails keeps nothing from its event: the page still says ${failed.chip}`);
     // Save keeps it as a version in SQLite; a reload runs the saved version
     n = await views(); await ep.click("button:text-is('Save')"); await after(n);
     const saved = await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" "));
@@ -2806,9 +2806,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // history from SQLite: History lists the editor's versions, newest first; pressing version 1 opens it (the shipped title), the running editor untouched
     n = await views(); await ep.click("button:text-is('editor')"); await after(n);
     n = await views(); await ep.click("button:text-is('History')"); await after(n);
-    const hist = await ep.evaluate(() => [...document.querySelectorAll(".history button")].map(b => b.textContent.replace(/,.*,/, ",")));
+    const hist = await ep.evaluate(() => [...document.querySelectorAll(".history button")].map(b => b.textContent.replace(/,.*,/, ","))), said = await ep.evaluate(() => [...document.querySelectorAll(".history .v-para")].map(p => p.textContent).join(" / "));
     n = await views(); await ep.click(".history button:has-text('version 1,')"); await after(n);
     const old = { chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent), shipped: await ep.evaluate(() => [...document.querySelectorAll(".v-code-view")].some(v => /^title : "Sprout editor"/.test(v.textContent))), heading: await heading() };
+    ok(said === 'title changed from "Sprout editor" to "Sprout workbench"', `2.0 editor: History says what each version changed, in sentences (version 2: ${said})`);
     ok(hist.join(" / ") === "version 2, edited / version 1, shipped" && old.chip === "editor, version 1" && old.shipped && old.heading === "Sprout workbench",
       `2.0 editor: History lists the page's versions from SQLite (${hist.join(" / ")}), and one opens as it was (${old.chip}) while the saved editor keeps running`);
     await ep.close();
@@ -2889,15 +2890,35 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const dfirst = await ap.evaluate(() => ({ notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
       n = await aviews(); await ap.click("button:has-text('Start the report')"); await aafter(n);
       n = await aviews(); await ap.click("button:text-is('rain')"); await aafter(n);
+      n = await aviews(); await ap.locator(".v-row", { hasText: "Arrived" }).locator("button:text-is('Fenwick Drywall')").click(); await aafter(n);   // a trade is added as it arrives
       const dheads = ap.locator(".v-row", { hasText: "Fenwick Drywall" }).locator("input"); n = await aviews(); await dheads.fill("8"); await dheads.press("Enter"); await aafter(n);
       n = await aviews(); await ap.fill("input[aria-label='What was done today']", "Taping level 2 corridor"); await ap.press("input[aria-label='What was done today']", "Enter"); await aafter(n);
       n = await aviews(); await ap.click("button:text-is('Submit')"); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => /04DEC2026: 15 on site/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const dkept = await ap.evaluate(() => ({ text: document.body.innerText, inputs: document.querySelectorAll(".box input").length, submit: !!document.querySelector("button") && [...document.querySelectorAll("button")].some(b => b.textContent === "Submit") }));
+      n = await aviews(); await ap.fill("input[aria-label=\"Why it's corrected\"]", "Fenwick had 9"); await ap.press("input[aria-label=\"Why it's corrected\"]", "Enter"); await aafter(n);
       n = await aviews(); await ap.click("button:text-is('Correct')"); await aafter(n);
-      const dfixed = await ap.evaluate(() => /Version 1/.test(document.body.innerText) && /Version 0 submitted \d\d[A-Z]{3}\d{4}/.test(document.body.innerText));
+      const dfixed = await ap.evaluate(() => /Version 1/.test(document.body.innerText) && /Corrected: Fenwick had 9/.test(document.body.innerText) && /Version 0 submitted \d\d[A-Z]{3}\d{4}/.test(document.body.innerText));
       ok(dfirst.notice && dfirst.wide && /05DEC2026: 8 on site, submitted/.test(dkept.text) && /Weather: rain/.test(dkept.text) && /Taping level 2 corridor/.test(dkept.text) && dkept.inputs === 0 && !dkept.submit && dfixed,
         `2.0 apps: the daily site report opens from the list on a phone with the notice, no sideways scroll; today's started, filled in and submitted is read-only after a reload (${(dkept.text.match(/Saturday 05DEC2026: [^\n]*/) || [""])[0]}), and Correct makes version 1 with version 0 kept (${dfixed})`);
+      // change orders: open it from the list, raise a potential change, price it (a credit), submit it, the owner approves it as CO-002, reload, find it and the totals
+      await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Change orders')");
+      await ap.waitForFunction(() => /pc-005/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const cfirst = await ap.evaluate(() => ({ notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth, top: /\$4,850\.00 approved/.test(document.body.innerText) }));
+      n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n); const cform = ap.locator(".box", { hasText: "New potential change" });
+      n = await aviews(); await ap.fill("input[aria-label='What changes']", "Ceiling drop at the duct clash"); await ap.press("input[aria-label='What changes']", "Enter"); await aafter(n);
+      n = await aviews(); await cform.locator("button:text-is('RFI')").click(); await aafter(n);
+      n = await aviews(); await cform.locator("button:text-is('rfi-003')").click(); await aafter(n);
+      n = await aviews(); await ap.click("button:text-is('Raise')"); await aafter(n);
+      const cbox = () => ap.locator(".box", { hasText: "pc-006" });
+      for (const [hint, text] of [["Cost $", "-950.5"], ["Schedule days", "0"], ["Basis of the price", "Kestrel Mechanical's credit"]]) { n = await aviews(); await cbox().locator(`input[aria-label='${hint}']`).fill(text); await cbox().locator(`input[aria-label='${hint}']`).press("Enter"); await aafter(n); }
+      n = await aviews(); await cbox().locator("button:text-is('Price')").click(); await aafter(n);
+      n = await aviews(); await cbox().locator("button:text-is('Submit')").click(); await aafter(n);
+      n = await aviews(); await cbox().locator("button:text-is('approved')").click(); await aafter(n);
+      await ap.reload(); await ap.waitForFunction(() => /pc-006/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const ckept = await cbox().innerText().catch(() => ""), ctop = await ap.evaluate(() => (document.body.innerText.match(/[-$\d,.]+ approved/) || [""])[0]);
+      ok(cfirst.notice && cfirst.wide && cfirst.top && /CO-002 \(pc-006\) Ceiling drop at the duct clash/.test(ckept) && /RFI rfi-003/.test(ckept) && /-\$950\.50, 0 schedule days/.test(ckept) && ctop === "$3,899.50 approved",
+        `2.0 apps: change orders opens from the list on a phone with the notice, no sideways scroll; a change raised from an RFI, priced as a credit, submitted and approved is CO-002 after a reload (${ckept.split("\n")[0]}), the approved total ${ctop}`);
       await ap.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
