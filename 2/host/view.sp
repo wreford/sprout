@@ -17,6 +17,10 @@ code-view : [c | [tag : "code-view"] .. c]
 #frame-events : "another page's view: its events come back inside on"
 frame : [on v | [tag : "frame", on : on, v]]
 nothing : [tag : "nothing"]
+#text-box-fields : "text, on, hint (what it's for), kind (\"date\" for a date, kept as 2026-12-05): a line people type into; on comes back with text when they're done"
+text-box : [c | [tag : "text-box"] .. c]
+#box-kids : "an app's record or form, framed: its kids one under another"
+box : [kids | [tag : "column", class : "box"] .. kids]
 #card-fields : "name, uses (the names it reads), status, pulse, focus, on: one cell of a notebook"
 card : [c | [tag : "card"] .. c]
 #output-shape : "a value as the host describes it: a number, text, a table or a tree"

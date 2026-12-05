@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>App · TaskIAP 2.0</title>
+<meta name="description" content="A TaskIAP 2.0 app: a Sprout page run by the 2.0 host.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">Apps</a></div>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
+<p id="banner" hidden>This browser can't keep records for this page (a private window, or another tab has them open), so changes last only until this tab closes.</p>
+<div id="app"></div>
+<div id="notes" role="status"></div>
+<footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+<script type="module">
+// one shell for every app: ?name=rfi runs 2/apps/rfi.sp (a lowercase word), the way the editor runs its pages
+import { start } from '../host/tab.js';
+const name = new URLSearchParams(location.search).get('name') || '';
+if (/^[a-z][a-z0-9-]*$/.test(name)) { start({ app: name, pages: { [name]: `${name}.sp` } }) }
+else document.querySelector('#app').textContent = 'No app by that name: see the list of apps.';
+</script>
+</body>
+</html>

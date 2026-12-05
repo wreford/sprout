@@ -7,7 +7,7 @@ requires : ["save", "swap"]
 
 start :
   self : "editor", name : "", source : "", saved : "", version : 0, at : "", opens : 0
-  pages : [], cells : [], focus : 0, result : false, good : false, preview : false, note : ""
+  pages : [], cells : [], drawn : [], focus : 0, result : false, good : false, preview : false, note : ""
 
 #cells-are-the-truth : "the cells (each with its text, and the blank lines after it) make the source; an edit changes one cell"
 join-cells : [cs | (cs each [c | c text .. (c gap)]) join ""]
@@ -63,7 +63,7 @@ move :
 
 update :
   state event |
-  event on match
+  next : event on match
     "begin", opened [state .. [self : event self, pages : event pages], "counter" read]
     "open", opened [state, event name read]
     "focus", state .. [focus : event at, opens : state opens + 1]
@@ -75,6 +75,7 @@ update :
     "preview", poke [state, event event]
     "swap-failed", state .. [note : "the editor kept running its last good version: {event message}"]
     any, state
+  kept-cards next
 
 #a-cell-says : "what a cell's chip says: nothing when it's fresh"
 says :
@@ -107,6 +108,18 @@ card-of :
     head, if (focused or (c note = false)) [code, nothing], shown, if (focused) [tools, nothing]
   ]
 
+#cards-drawn-once : "each card's view is kept in the state with what it was drawn from (its place, its cell, whether the page reads, whether a card is open); after an event only the cards whose cell or place changed, or that ran, are drawn again, and the open card and the draw cell's preview always"
+kept-cards :
+  s |
+  broken : s result != false and (s result loads = false)
+  old : s drawn
+  s .. [drawn : (s cells count) times [i |
+    c : s cells i
+    k : [i, c, broken, s focus = 0]
+    fixed : s focus != i and (c name != "draw") and (c ran = false) and (i <= (old count)) and (old i key = k)
+    if (fixed) [old i, [key : k, view : card-of [s, i, c, broken]]]
+  ]]
+
 draw :
   s |
   changed : s source != (s saved)
@@ -116,7 +129,7 @@ draw :
     row ((s pages each [n | button [n, [on : "open", name : n]] .. [active : n = (s name)]]) .. [button ["Save", [on : "save"]] .. [active : changed]])
     if (s name = (s self)) [para "This is the editor itself: a change that runs takes effect here as you type.", nothing]
     if (s note = "") [nothing, para (s note)]
-    column ((s cells count) times [i | card-of [s, i, s cells i, broken]]) .. [class : "cells"]
+    column (s drawn each [d | d view]) .. [class : "cells"]
     row [button ["Add a cell", [on : "add", at : s cells count]]]
 
 tests :
@@ -125,3 +138,4 @@ tests :
   edit-cell [[[text : "a"], [text : "b"]], 2, "c"] 2 text = "c"
   swap-cells [[1, 2, 3], 1, 2] = [2, 1, 3]
   draw start tag = "column"
+  (kept-cards (look [start .. [name : "counter"], [[text : "a : 1", gap : "\n"], [text : "b : a", gap : "\n"]]])) drawn count = 2

@@ -20,30 +20,34 @@ const lines = (text, from, values, errors) => { const val = new Map(values || []
     return `<div class="ln${e ? ' bad' : ''}" data-n="${n}">${colour(l)}${e ? `<span class="err">  ${esc(e.replace(/^line \d+: /, ''))}</span>` : v !== undefined ? `<span class="val">  ${esc(v)}</span>` : ''}</div>` }).join('') + '\n' };
 
 // ---- the worker, and what's sent to it: an edit waits while another is being worked out; the newest one goes next
-let worker, waiting = false, held = null, root, last = null;
-function send(event) {
+let worker, waiting = false, held = [], root, last = null;
+const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
+function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
-  if (waiting && event.text !== undefined) { held = event; return }
+  if (waiting) { if (same(held.at(-1), event)) held[held.length - 1] = event; else held.push(event); return }
   waiting = true; worker.postMessage({ event });
 }
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', frame: 'div', nothing: 'span' };
+const TAGS = { 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', frame: 'div', nothing: 'span' };
 function patch(el, n) {
+  if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
   const tag = TAGS[n.tag] ? n.tag : 'nothing';
   if (!el || el._tag !== tag) { const fresh = document.createElement(TAGS[tag]); fresh._tag = tag; fresh.className = 'v-' + tag; if (el) el.replaceWith(fresh); el = fresh; make(el, tag) }
-  el.classList.toggle('on', n.active === true); if (n.class) el.classList.add(n.class);
+  el.className = `v-${tag}${n.active === true ? ' on' : ''}${n.class ? ' ' + n.class : ''}`;
   el.title = n.hint || ''; el._on = n.on; if (tag === 'frame') el._frame = n.on;
   if (tag === 'pane') el.dataset.name = n.name;
   if (['heading', 'label', 'chip', 'button'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
   if (tag === 'para') { const h = String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join(''); if (el.innerHTML !== h) el.innerHTML = h }
   if (tag === 'code-view') { const k = JSON.stringify([n.text, n.line, n.values, n.errors]); if (el._k !== k) { el._k = k; el.innerHTML = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1) } }   // coloured again only when it changed
   if (tag === 'code-edit') edit(el, n);
+  if (tag === 'text-box') { el.type = n.kind === 'date' ? 'date' : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || '');
+    if (document.activeElement !== el && el.value !== String(n.text ?? '')) el.value = n.text ?? '' }   // what's being typed is never replaced
   if (tag === 'output') { const h = output(n.out); if (el._h !== h) el.innerHTML = el._h = h }
   if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;
-    if (n.pulse && el._pulse !== n.pulse) { el.classList.remove('pulse'); void el.offsetWidth; el.classList.add('pulse') } el._pulse = n.pulse }
+    if (n.pulse && el._pulse !== n.pulse) el._beat = !el._beat; if (n.pulse) el.classList.add(el._beat ? 'pulse' : 'pulse2'); el._pulse = n.pulse }   // a new name restarts it: no layout forced
   if (['card', 'column', 'row', 'split', 'pane', 'frame'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
     kids.forEach((k, i) => { const c = have[i]; const m = patch(c, k); if (!c) el.appendChild(m) });
     for (let i = kids.length; i < have.length; i++) have[i].remove() }
@@ -51,6 +55,7 @@ function patch(el, n) {
 }
 function make(el, tag) {
   if (tag === 'button') el.onclick = () => send(eventFor(el, el._on));
+  if (tag === 'text-box') el.onchange = () => send(eventFor(el, { ...el._on, text: el.value }));
   if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
   if (tag !== 'code-edit') return;
   el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-hints"></div><div class="code-errs" role="status"></div>';
@@ -143,7 +148,7 @@ export function start(boot, place = document.querySelector('#app')) {
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
-    waiting = false; if (held) { const h = held; held = null; send(h) } else document.body.dataset.idle = '1';
+    waiting = false; if (held.length) send(held.shift()); else if (!data.busy) document.body.dataset.idle = '1';
   };
   const p = new URLSearchParams(location.search);
   worker.postMessage({ boot: { ...boot, shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, location.href).href])) } });

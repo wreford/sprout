@@ -6,6 +6,8 @@ if : [x | x]
 #match : "value match [key, result, key, result, …] gives the result after the first key equal to the value; any matches everything; only that result is worked out. No match without any, or an odd number of items, is an error. Example: 2 match [1, 10, 2, 20] gives 20"
 #any : "the key in match that matches everything. Example: 7 match [1, 10, any, 20] gives 20"
 any : [#any : true]
+#none : "what a word gives where there is nothing to give (get on a field that isn't there); test for it with = none. Example: [a : 1] get \"b\" = none gives true"
+none : [#none : true]
 #match-in : "match-in [value, pairs]: what each kind's match is made of. Example: match-in [2, [1, 10, 2, 20]] gives 20"
 match-in : [v ~pairs |
   n : pairs #count
@@ -49,6 +51,17 @@ literal-cell : literal-cell .. [
   ~fields : cell pairs each [k v | k]
   #without : "without name: a copy without that field. Example: [a : 1, b : 2] without \"a\" gives [b : 2]"
   without : [name | cell pairs keep [k v | k != name] from-pairs]
+  #get : "get name: the field of that name (a text, or a number for a numbered one), or none when there is no such field (rule 6: forgiving at the edges). Example: [[a : 1] get \"a\", [4, 5] get 2, [a : 1] get \"b\"] gives [1, 5, [#none : true]]"
+  get : [name | found : cell pairs keep [k v | k = name], if (found #count > 0) [found 1 2, none]]
+  #unique : "each item once, in the order first seen. Example: [1, 2, 1, 3, 2] unique gives [1, 2, 3]"
+  ~unique : cell fold [[], [seen x | if (seen keep [s | s = x] #count > 0) [seen, seen .. [x]]]]
+  #keyed : "index-by, count-by and sum-by give one field per key, in the order keys first appear; a key is a text that reads as a name, or a whole number from 1 (as from-pairs takes)"
+  #index-by : "index-by f: one field per key f gives, holding the item with that key (the last, if there are several). Example: [[id : \"a\", n : 1], [id : \"b\", n : 2]] index-by [r | r id] b n gives 2"
+  index-by : [f | ks : cell each f, ks unique each [k | [k, (spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]) last]] from-pairs]
+  #count-by : "count-by f: one field per key f gives, holding how many items have it. Example: [1, 2, 3, 4, 5] count-by [x | x mod 2 match [0, \"even\", any, \"odd\"]] gives [odd : 3, even : 2]"
+  count-by : [f | ks : cell each f, ks unique each [k | [k, ks keep [x | x = k] #count]] from-pairs]
+  #sum-by : "sum-by [key, amount]: one field per key, holding the total of amount over the items with that key. Example: [[t : \"a\", n : 2], [t : \"b\", n : 1], [t : \"a\", n : 3]] sum-by [[r | r t], [r | r n]] gives [a : 5, b : 1]"
+  sum-by : [key amount | ks : cell each key, ks unique each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[amount (cell i)], []]]] fold [0, [a b | a + b]]]] from-pairs]
   #take : "take n: the first n items, or all of them when there are fewer (rule 6: forgiving at the edges). Example: [1, 2, 3] take 5 gives [1, 2, 3]"
   take : [n | spread [1, n min (cell #count), [i | [cell i]]]]
   #drop : "drop n: the items after the first n. Example: [1, 2, 3] drop 2 gives [3]"
