@@ -90,7 +90,11 @@ function check(src) {
   const values = new Map(), deep = depths(d), mine = new Map(), was = { ...S.hooks }; let last = 1, s = null;
   S.hooks.watch = (it, v, sc) => { if (sc === s) mine.set(it, v); if (it.u !== u || v?.fn || v?.host || v?.m) return;   // every step's value, the last time it ran
     if (!(it.chain.length === 1 && (it.chain[0].n !== undefined || it.chain[0].s !== undefined))) values.set(it, v) };   // not a literal: it says itself
-  S.hooks.step = it => { if (it.u === u) last = it.line };
+  // the profiler: the time from one of the page's steps to the next goes to the cell that step is written in (the library
+  // words it sends to included), so each cell that ran says how long its own code took
+  const at = new Int32Array(lines.length + 2).fill(-1), spent = new Float64Array(cells.length); let t0 = performance.now(), on = -1;
+  cells.forEach((c, k) => { for (let l = c.line; l <= c.end; l++) at[l] = k });
+  S.hooks.step = it => { if (it.u !== u) return; last = it.line; const t = performance.now(); if (on >= 0) spent[on] += t - t0; t0 = t; on = at[it.line] };
   const ran = name => cells.some(c => c.name === name && dirty.has(c)), byItem = new Map(cells.map(c => [c.it, c]));
   const [, errors] = quietly(() => {
     const r = S.openFile(d, up, { keepGoing: true, seed: it => { const c = byItem.get(it); return c && !dirty.has(c) ? prev.get(c.key).value : undefined } }); s = r.s;
@@ -104,15 +108,18 @@ function check(src) {
   Object.assign(S.hooks, was);
   const errs = [...(s?.errors || []).map(([it, e]) => ({ line: e.unit === u && e.line ? e.line : it?.line ?? last, message: plain(e.message) })), ...errors.map(e => ({ line: e.unit === u ? e.line : last, message: plain(e.message) }))];
   const fresh = new Map();
+  if (on >= 0) spent[on] += performance.now() - t0;
+  cells.forEach((c, k) => { c.ms = Math.round(spent[k]) });
   for (const c of cells) {
     const old = prev.get(c.key), new_ = dirty.has(c) || !old;
+    if (!new_) c.ms = old.ms;
     c.errors = new_ ? errs.filter(e => e.line >= c.line && e.line <= c.end) : old.errors.map(e => ({ ...e, line: e.line - old.line + c.line }));
     c.values = new_ ? onLines(values, deep, c.line, c.end)
       : old.values.map(([l, v]) => [l - old.line + c.line, v]);
     c.value = c.note || c.it.lazy || c.it.change ? undefined : new_ ? mine.get(c.it) : old.value;
     const said = c.it.chain.length === 1 && (c.it.chain[0].s !== undefined || c.it.chain[0].n !== undefined);   // a literal says itself
     c.out = new_ ? (c.note || said || c.value === undefined ? false : (() => { try { return describe(c.value) } catch (e) { return { t: 'num', s: '…' } } })()) : old.out;
-    fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line }); c.ran = dirty.has(c);
+    fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line, ms: c.ms }); c.ran = dirty.has(c);
   }
   memo = fresh; seq++;
   // stale: it uses a cell with a mistake (its own mistake, if any, comes from that one)
@@ -123,7 +130,7 @@ function check(src) {
   const fine = n => page.f.has(n) && cells.some(c => c.name === n) && !cells.some(c => c.name === n && (c.errors.length || bad.has(c)));
   const r = cellJS({ loads: true, ok: !errs.length, errors: errs, words: [...[...names].filter(n => typeof n === 'string').map(n => inReach(n, page.f.get(n))), ...NAMES], seq, kind: typeof kind === 'string' ? kind : '',
     runs: kind === 'app' && ['start', 'update', 'draw'].every(fine),   // an app whose start, update and draw are fine can run
-    cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses.map(String), note: c.note, ran: c.ran, errors: c.errors, values: c.values, out: c.out,
+    cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses.map(String), note: c.note, ran: c.ran, ms: c.ms, errors: c.errors, values: c.values, out: c.out,
       gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '',
       status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c) ? 'stale' : 'fresh', why: waits(c).join(', ') })) });
   S.define(r, 'page', page); return r;

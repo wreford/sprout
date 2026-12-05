@@ -88,7 +88,9 @@ SQLite through the loop, with the demonstration disclaimer and the copyright lin
    `"kind" records` to read the latest of each. The host's first event is `[on : "begin", today : "2026-12-05", …]`;
    the app reads its records there and saves its made-up ones when there are none. Synthetic data only.
 3. Dates are kept as 2026-12-05 (they sort as text) and shown DDMMMYYYY; late is marked with a chip of class "late",
-   never green.
+   never green. The shared words (round 4): ring 2's `ddmmmyyyy`, `day-number`, `days-to`, `numbered` (ids like
+   rfi-005) on texts; ring 3's `is-late [record, today]` and `made-up` (the made-up project's us, consultants and
+   people); the view's `due-chip [date, late]` and `late-chip late`. Use these; add to them rather than write your own.
 4. Tests: every step of the `tests` cell must give true; `node 2/sprout/tests.js` runs it on both engines for every
    file in `2/apps/`. Test the update by sending it events (`(update [start .. [rfis : samples], [on : "close", id :
    "rfi-001"]]) rfis 1 status = "closed"`). Add one site-suite test (`parametricIDE/test.cjs`, beside the RFI one): on a
@@ -174,3 +176,28 @@ The first of RFI's ten revisions (the owner, mid-round: shorter rounds, ten revi
   timed out once waiting for the schedule's Plan button (CORE, untouched here) and passed on the next two runs: flaky.
   Old rows set aside are kept but not moved into the new shape; whether to migrate them is open.
 - Next revision: RFI numbers that matter at a glance: how many with each consultant and the oldest open.
+
+### Round 4: Meeting minutes, revision 1 (05DEC2026)
+- **Library (what moved).** RFI's date words went to ring 2 as words on texts (`2/sprout/ext.sp`): `"2026-12-05"
+  ddmmmyyyy` gives 05DEC2026, `day-number`, `"2026-12-03" days-to "2027-01-08"` gives 36, `digits`, and `"rfi" numbered
+  5` gives rfi-005; plain words on texts, not a date kind, as dates are already kept as texts that sort (the simplest).
+  To ring 3 (`batteries.sp`): `is-late [record, today]` and `made-up` (us, the four consultants, six people at them).
+  To the view words (`2/host/view.sp`): `due-chip [date, late]` and `late-chip late`. RFI now uses all of them (its
+  consultants are `made-up consultants`); its own date, late and id code is gone (`2/apps/rfi.sp` 175 → 156 lines,
+  22 tests; the three date checks are now notes' examples). Each word has a note ending in an example (6 more: 48 in all).
+- **App: Meeting minutes** (`2/apps/minutes.sp`). Two made-up weekly meetings; the latest is shown, any can be picked,
+  and a new one made (title, date). Attendees are pressed on or off from the made-up people (name, company). Items
+  discussed and action items (what, who from the attendees, due) are added; an action can be marked done; an open
+  action past due is marked late, with counts of open and late at the top. Three record kinds: `meeting`,
+  `minute-item`, `action` (kept its own kind for the Action items app, #12). One column on a phone; 15 tests; the site
+  suite opens it from the list on a phone, adds an item, reloads and finds it saved. Linked from `2/apps/index.html`.
+- **IDE** (slice B: the profiler on every cell). Each cell that runs says how long its own code took, as a quiet chip
+  "3 ms" when it's 1 ms or more: the check gives the time from one of the page's steps to the next to the cell that step
+  is written in, library words included (`2/host/worker.js` `check`, `2/editor/editor.sp` `card-of`). A kept cell keeps
+  its last time. Picked as the next undone piece of slice B; building minutes showed nothing missing in the editor.
+- **Open questions.** `made-up` (demonstration data) sits in ring 3 so every app can share it: a library is an odd home
+  for data; a shared made-up project page, or `company` and `person` records (Contacts, #28), may be better. The
+  first-open step (`kept-or`: read a kind's records, or save the made-up ones) can't move into a ring, as `save` and
+  `records` are the host's; it could become a host word. A text that only shows (05DEC2026) is written bare after
+  "gives" in a note's example, as the suite compares shown values.
+- Next revision: an action item's history and who changed it, and the meeting's minutes as one page to read or send.

@@ -2831,6 +2831,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(held === "rfi-003" && found === "rfi-005", `2.0 apps: the RFI log filtered by who holds it (${held}) and searched (${found})`);
       ok(first.late >= 1 && first.notice && first.wide && /Stair 2 nosing/.test(kept) && /due 12DEC2026/.test(kept) && /To Brant Structural/.test(kept),
         `2.0 apps: RFIs opens from the list on a phone with the notice, late ones marked (${first.late}), no sideways scroll; an RFI raised and sent is still there after a reload (${kept.split("\n")[0]})`);
+      // meeting minutes: open it from the list, add an item to the latest meeting, reload, find it saved
+      await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Meeting minutes')");
+      await ap.waitForFunction(() => /item-003/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const mfirst = await ap.evaluate(() => ({ late: document.querySelectorAll(".v-chip.late").length, notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
+      n = await aviews(); await ap.fill("input[aria-label='An item discussed']", "Hoarding along the north lane"); await ap.press("input[aria-label='An item discussed']", "Enter"); await aafter(n);
+      n = await aviews(); await ap.click("button:text-is('Add item')"); await aafter(n);
+      await ap.reload(); await ap.waitForFunction(() => /item-003/.test(document.body.innerText), null, { timeout: 30000 });
+      const mkept = await ap.evaluate(() => (document.body.innerText.match(/item-004: [^\n]*/) || [""])[0]);
+      ok(mfirst.late >= 1 && mfirst.notice && mfirst.wide && mkept === "item-004: Hoarding along the north lane",
+        `2.0 apps: meeting minutes opens from the list on a phone with the notice, late actions marked (${mfirst.late}), no sideways scroll; an item added is still there after a reload (${mkept})`);
       await ap.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
