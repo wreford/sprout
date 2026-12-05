@@ -215,15 +215,16 @@ function steps(d, s, tail) { s.last = undefined; for (let i = 0; i < d.items.len
 function assign(s, path, v, t) {
   for (let x = s; x; x = x.through ? x.up : null) {
     let f = x.names.get(path[0]);
-    if (f) { setName(x.names, path[0], { v: path.length > 1 ? setIn(read(f, x, t), path.slice(1), v, t, x.depth) : v }); return }
-    if (x.hold && (f = x.hold.cell.f.get(path[0]))) { const h = x.hold, nv = path.length > 1 ? setIn(read(f, { names: h.cell.f, depth: x.depth }, t), path.slice(1), v, t, x.depth) : v;
+    if (f) { setName(x.names, path[0], { v: path.length > 1 ? setIn(read(f, x, t), path.slice(1), v, t, x.depth, s) : v }); return }
+    if (x.hold && (f = x.hold.cell.f.get(path[0]))) { const h = x.hold, nv = path.length > 1 ? setIn(read(f, { names: h.cell.f, depth: x.depth }, t), path.slice(1), v, t, x.depth, s) : v;
       h.cell = { f: h.cell.f.copy().set(path[0], { v: nv }) }; h.changed = true; return }   // a changed copy of the cell the message was sent to
   }
   fail(`${path[0]} isn't a name of this cell: := changes a name that exists here (: makes a new one)`, t);
 }
-function setIn(c, [k, ...rest], v, t, depth) {
+function setIn(c, [k, ...rest], v, t, depth, sc) {   // a step of the path that isn't a field: the number its name holds, as in reading
+  if (isCell(c) && !c.f.has(k) && typeof k === 'string') { const [f, fs] = find(sc, k); const n = f && read(f, fs, t); if (typeof n === 'number' && c.f.has(n)) k = n }
   if (!isCell(c) || !c.f.has(k)) fail(`${brief(c)} has no field ${k} to change`, t);
-  return { f: c.f.copy().set(k, { v: rest.length ? setIn(read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth) : v }) };
+  return { f: c.f.copy().set(k, { v: rest.length ? setIn(read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth, sc) : v }) };
 }
 const holds = v => typeof v === 'boolean' || !!(v?.fn?.inputs.some(x => x.held) || v?.host?.held);   // takes its message unworked
 const LIT = { number: 'literal-number', text: 'literal-text', boolean: 'literal-boolean', cell: 'literal-cell' }, kindCell = (v, sc) => kindIn(sc, LIT[kindOf(v)]);
