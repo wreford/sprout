@@ -19,6 +19,11 @@ owner agreed to the assistant's re-plan, adding: quality over quantity.
 5. One app at a time (quality over quantity): the assistant had proposed three apps a round in parallel; dropped for
    the owner's quality first. A round takes as long as the app needs to reach parity, not 25 minutes.
 
+## Questions every round asks itself
+The owner: ask yourself questions each run. Every round's entry ends with a Reflection answering: What did I learn?
+Which library should we update next, and with what? Is the editor better now, and what was still painful? What was
+awkward or surprising in Sprout? What did I almost copy instead of share? What does 1.0 still do better here?
+
 ## How a round works
 The owner: shorter rounds; each app has 10 revisions, but not all at once: go through each app ten times, growing the
 architecture as we go. So ten passes over the fifty apps (pass 1 is every app's revision 1, in the order below, then
@@ -120,6 +125,28 @@ SQLite through the loop, with the demonstration disclaimer and the copyright lin
    phone, open the app from the list, do its main action, reload, find it saved.
 5. Add a line to `2/apps/index.html`. The shell `2/apps/app.html?name=<name>` runs it, with the demonstration notice
    and the copyright line.
+
+## Reflection on rounds 1 to 8 (the assistant's, 05DEC2026)
+- **What I learned.** Sprout is not the slow part of a keystroke any more: the check is about 5 ms and the update
+  about 8; the commit to SQLite on OPFS is about 28. Real phones keep old databases, so the shape of the tables needs a
+  number (round 3, the owner's iPhone). Sharing came naturally once a second app needed something (dates, late,
+  revisions, folds, the made-up project). Tests that wait on a screen are fragile: two flaky ones came from reading a
+  half-drawn page. And I let 2.0 grow its own store beside 1.0's, which breaks one of everything; it should have been
+  caught in round 1 (round 9 fixes it).
+- **Which library next.** Ring 3's working calendar, ported from 1.0's engine (one calendar): days open, late and due
+  dates should count working days, and the schedule and FMC (next) need it. Then ring 2's money (Canadian dollars,
+  additions and credits), which change orders wrote for itself and QUOTE will need.
+- **Is the editor better.** Yes: errors at the writer's line with fixes, every step's value, completion with examples,
+  each cell's time, records as a grid, what a value came from, history and changes in sentences; a keystroke on 200
+  lines went from 95 to 122 ms to 57 to 66. But no app was written in the editor: the agents edited files. Until apps
+  are built in it, the editor isn't proven. From round 10, a part of each app is written in the editor.
+- **What was awkward in Sprout.** `and` and `or` need brackets on their right side; text boxes give texts, so numbers
+  need `number`; `none` shows as `[#none : true]`; a cell's history needs records only ever added, which 1.0 stores
+  differently.
+- **What I almost copied.** The made-up project, the first open, dates and late chips: each was moved on the second
+  use, as the rule says, but only because the rule was written down.
+- **What 1.0 still does better.** Nearly everything about the project: a whole demonstration project with linked
+  records, TRACE on every change, search, dashboards, the schedule and FMC, the model, PULSE.
 
 ## Rounds
 
