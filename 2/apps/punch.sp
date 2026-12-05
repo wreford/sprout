@@ -15,7 +15,7 @@ samples :
   [kind : "punch", id : "punch-004", what : "Nail pops on the east wall", level : "Level 3", area : "Suites", trade : "Fenwick Drywall", raised : "2026-12-01", due : "2026-12-08", status : "done"]
 
 start :
-  today : "2026-12-05", items : [], draft : [what : "", level : "", area : "", trade : "", due : ""], note : "", trade : "all", level : "all", area : "all"
+  today : "2026-12-05", items : [], draft : [what : "", level : "", area : "", trade : "", due : ""], note : "", trade : "all", level : "all", area : "all", open : ""
 
 #first-open : "the first time, the made-up items are saved; after that the saved ones are read back"
 opened : [s today | s .. [today : today, items : "punch" records-or samples]]
@@ -26,7 +26,7 @@ add-item :
   d : s draft
   if (d what words count = 0 or (d level = "") or (d area = "") or (d trade = "") or (d due = ""))
     s .. [note : "An item needs what, the level, the area, the trade and a due date."]
-    (i : [kind : "punch", id : "punch" numbered (s items count + 1)] .. d .. [raised : s today, status : "open"], i save, s .. [items : s items .. [i], draft : start draft, note : "{i id} added."])
+    (i : [kind : "punch", id : "punch" numbered (s items count + 1)] .. d .. [raised : s today, status : "open"], i save, s .. [items : s items .. [i], draft : start draft, note : "{i id} added.", open : ""])
 
 #a-change-is-saved : "an item's status changed: saved where it happens, and the state holds the new one"
 set-status :
@@ -34,6 +34,9 @@ set-status :
   i : (s items keep [x | x id = id]) 1 .. [status : to]
   i save
   s .. [items : held [s items, i], note : ""]
+
+#ball-in-court : "who has to act next: the trade while it's open, us to check it once the trade says it's done (so it still counts as open), nobody once checked"
+ball : [i | i status match ["open", i trade, "done", "us", any, ""]]
 
 #what-is-shown : "the items the trade, level and area chosen let through"
 shown : [s | s items keep [i | (s trade = "all" or (i trade = (s trade))) and (s level = "all" or (i level = (s level))) and (s area = "all" or (i area = (s area)))]]
@@ -53,6 +56,7 @@ update :
     "trade", state .. [trade : event is]
     "level", state .. [level : event is]
     "area", state .. [area : event is]
+    "open", state .. [open : event is]
     any, state
 
 #the-form : "a new item: what's wrong, its level, area and trade picked from the made-up project's, and a due date"
@@ -65,7 +69,7 @@ new-item :
     choices ["Level", made-up levels, d level, [on : "pick", part : "level"]]
     choices ["Area", made-up areas, d area, [on : "pick", part : "area"]]
     choices ["Trade", trades, d trade, [on : "pick", part : "trade"]]
-    row [label "Due", text-box [text : d due, on : [on : "draft", part : "due"], hint : "Due date", kind : "date"], button ["Add", [on : "add"]]]
+    row [label "Due", text-box [text : d due, on : [on : "draft", part : "due"], hint : "Due date", kind : "date"], button ["Add item", [on : "add"]]]
 
 #the-filters : "by trade, level and area; the one in use is lit"
 filters :
@@ -80,7 +84,7 @@ item-box :
   s i |
   late : is-late [i, s today]
   box
-    row [label "{i id} {i what}", chip (i status), due-chip [i due, late], late-chip late]
+    row [label "{i id} {i what}", chip (i status), due-chip [i due, late], late-chip late, ball-chip (ball i)]
     para "{i level}, {i area}; {i trade} ({work-of (i trade)})" .. [class : "quiet"]
     i status match
       "open", row [button ["Done", [on : "set", id : i id, to : "done"]]]
@@ -89,13 +93,12 @@ item-box :
 
 draw :
   s |
-  open : s items keep [i | i status = "open"]
+  open : s items keep [i | ball i != ""]
   late : s items keep [i | is-late [i, s today]]
   column
     counts [title, "{open count} open", late count, s today]
     if (s note = "") [nothing, para (s note)]
-    new-item s
-    filters s
+    folds [s open, new-item s, filters-set [s, start, ["trade", "level", "area"]], filters s]
     (seen : shown s, if (seen count < (s items count)) [para "{seen count} of {s items count} shown" .. [class : "quiet"], nothing])
     column ((in-order (shown s)) each [i | item-box [s, i]])
 
@@ -114,4 +117,6 @@ tests :
   shown (update [start .. [items : samples], [on : "trade", is : "Fenwick Drywall"]]) each [i | i id] = ["punch-004"]
   shown (update [start .. [items : samples], [on : "level", is : "Level 2"]]) each [i | i id] = ["punch-002", "punch-003"]
   shown (start .. [items : samples, level : "Level 2", area : "Corridor"]) each [i | i id] = ["punch-003"]
+  samples each [i | ball i] = ["Stillwater Doors", "Copperline Painting", "", "us"]
+  (draw (start .. [items : samples])) 1 2 text = "3 open"
   draw (start .. [items : samples]) tag = "column"
