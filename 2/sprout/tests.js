@@ -152,7 +152,7 @@ console.error = quiet; console.warn = warn;
 const LP = await import('../host/loop.js');
 function world(pages = {}, db = new sq.oo1.DB(':memory:')) {   // the compiled code: a store (in memory unless given), a loop over it, and pages that listen to events (kind → [source, word])
   LP.ready(db, LP.SCHEMA);
-  const mine = C.fields({}), sc = C.scope(mine, cup), w = { db, results: [], fails: [] };
+  const mine = C.fields({ 'made-up': C.exec(C.load(readFileSync(new URL('../apps/made-up.sp', import.meta.url), 'utf8'), 'made-up'), cup).cell }), sc = C.scope(mine, cup), w = { db, results: [], fails: [] };
   const effects = { save: { carry: e => w.loop.store(String(C.get(e.cell, 'kind', sc)), String(C.get(e.cell, 'id', sc)), e.cell), adds: (e, r) => !w.loop.exists(String(C.get(e.cell, 'kind', sc)), String(C.get(e.cell, 'id', sc)), r.pin) },
     notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(C.toJS(e.cell))] }), adds: () => true } };
   w.loop = LP.makeLoop(db, { up: sc, effects, who: 'unknown',
@@ -319,7 +319,8 @@ extra.push(['the compiled pause fuzzer on the editor page: paused between every 
 // and checks it was saved
 const appScope = (E, lib, L) => { const v = E.scope(E.exec(E.load(read('../host/view.sp'), 'view'), lib).cell, lib);
   const save = E === S ? S.word('save', function* (c) { return yield { effect: 'save', cell: c } }, { now: true }) : C.word('save', c => C.effect({ effect: 'save', cell: c }), { now: true });
-  return E.scope(E.fields({ 'literal-cell': E.join.host(L.kind('literal-cell'), E.fields({ save })) }), v) };
+  const made = E.exec(E.load(read('../apps/made-up.sp'), 'made-up'), lib).cell;   // the made-up project, as the host reads it
+  return E.scope(E.fields({ 'made-up': made, 'literal-cell': E.join.host(L.kind('literal-cell'), E.fields({ save })) }), v) };
 const appTests = (E, sc, src) => { const page = E.exec(E.load(src), sc, { effect: () => true }).cell, t = E.get(page, 'tests', sc);
   if (!E.isCell(t) || !E.count(t.f)) return 'no tests cell'; const bad = []; for (let k = 1; k <= E.count(t.f); k++) if (t.f.get(k).v !== true) bad.push(`step ${k} gives ${E.show(t.f.get(k).v, 1)}`);
   return bad.length ? bad.join('; ') : `${E.count(t.f)} true` };

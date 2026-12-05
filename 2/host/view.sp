@@ -29,3 +29,7 @@ output : [o | [tag : "output", out : o]]
 due-chip : [iso late | chip "due {iso ddmmmyyyy}" .. [class : if (late) ["late", ""]]]
 #late-chip : "a chip saying late (red) when late is true; nothing otherwise"
 late-chip : [late | if (late) [chip "late" .. [class : "late"], nothing]]
+#choices-fields : "choices [name, options, chosen, on]: a label, then a button for each option with the chosen one lit; pressing one sends on with is : the option (an app's filter)"
+choices : [name options chosen on | row ([label name] .. (options each [x | button [x, on .. [is : x]] .. [active : chosen = x]]))]
+#counts-fields : "counts [title, open, late, today]: an app's top line: its heading, a chip saying what's open, how many are late (red when any), and today shown DDMMMYYYY"
+counts : [t open late today | row [heading t, chip open, chip "{late} late" .. [class : if (late > 0) ["late", ""]], chip "today {today ddmmmyyyy}"]]

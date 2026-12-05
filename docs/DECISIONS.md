@@ -871,6 +871,22 @@ keeps that open). Delete and start again (loses people's data).
 
 **Why.** `create table if not exists` skips a table of the wrong shape, and the error shows only when a turn writes.
 
+## 79. The made-up project is one page every app reads; an app's first open is one host word (05DEC2026)
+
+**Decided (the assistant's, round 5 of fifty).** The demonstration's made-up project (us, the consultants, the trades,
+the people at each, the levels and areas) is one Sprout page, `2/apps/made-up.sp`, with its own tests cell; the host
+reads it when it starts and gives it to every page as `made-up` (`made-up trades`, `made-up levels`). Ring 3 keeps only
+words. An app's first open is the host's text word `records-or`: `"punch" records-or samples` gives the kind's records,
+or, when there are none, saves the made-up ones and gives them back.
+
+**Alternatives.** Records of kind `company` and `person` saved on every app's first open: each app would save the same
+records (the store refuses a second copy, but the reads race), and they belong to Contacts (#28), where people can edit
+them; worth it then, with this page as their samples. Keeping it in ring 3 (a library is for words, not data).
+`records-or` written in Sprout in a ring (it can't be: `records` and `save` are the host's).
+
+**Why.** One file, read once, nothing to keep in step; every app reads the same names, and swapping in records later
+changes only what `made-up` is.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
