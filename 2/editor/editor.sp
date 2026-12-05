@@ -98,7 +98,7 @@ card-of :
     if (c note) [nothing, code-view [text : c text, line : c line, values : if (s focus = 0) [c values, []]]]
   shown : true match
     c note, para (c gist) .. [class : "note"]
-    status = "error", column (c errors each [e | para "Line {e line}: {e message}" .. [class : "fault"]])
+    status = "error" and (focused = false), column (c errors each [e | para "Line {e line}: {e message}" .. [class : "fault"]])
     c name = "draw" and (s preview != false), frame [[on : "preview"], (guard [s result page draw, s preview state]) value]
     c out = false, nothing
     any, output (c out)
