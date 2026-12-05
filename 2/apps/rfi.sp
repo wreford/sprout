@@ -1,6 +1,6 @@
 title : "RFIs"
 kind : "app"
-about : "The RFIs of one site: raise one, send it to the consultant who can answer it, record the answer, close it. Every change is saved as a record where it happens. Dates read DDMMMYYYY; an open RFI past its due date is marked late. The project, the consultants and the RFIs are made up."
+about : "The RFIs of one site: raise one, send it to the consultant who can answer it, record the answer, close it. Every change is saved as a record where it happens. Dates read DDMMMYYYY; an open RFI past its due date is marked late. Each says who has to act next (the ball in court) and an open one how many days it has been open. The project, the consultants and the RFIs are made up."
 requires : ["save"]
 
 consultants : ["Lakeshore Architects", "Brant Structural", "Kestrel Mechanical", "Ridgeway Electrical"]
@@ -23,6 +23,21 @@ shown-date :
 
 #late-rule : "late: still open, and its due date has passed"
 is-late : [r today | r status = "open" and (r due < today)]
+
+#days-are-counted : "a date's day number (days since a fixed day long ago), so two dates can be taken one from the other; the year is counted from March, so a leap day falls at a year's end"
+day-number :
+  iso |
+  p : iso split "-" each [t | t split "" fold [0, [n d | n * 10 + (d match ["0", 0, "1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6, "7", 7, "8", 8, "9", 9])]]]
+  y : p 1 - (if (p 2 <= 2) [1, 0])
+  y * 365 + (y / 4 floor) - (y / 100 floor) + (y / 400 floor) + ((153 * (p 2 + (if (p 2 > 2) [-3, 9])) + 2) / 5 floor) + (p 3) - 1
+
+#days-open : "an open RFI's days since it was raised"
+days-open : [r today | day-number today - (day-number (r raised))]
+
+days-said : [n | if (n = 1) ["1 day open", "{n} days open"]]
+
+#ball-in-court : "who has to act next: us to send it or close it, the consultant to answer it; nobody once it's closed"
+ball : [r | r status match ["open", if (r to = "") ["us", r to], "answered", "us", any, ""]]
 
 #ids-run-on : "rfi-001, rfi-002, …: one more than there are"
 next-id : [rfis | n : rfis count + 1, "rfi-" .. (if (n < 10) ["00", if (n < 100) ["0", ""]]) .. n]
@@ -89,7 +104,7 @@ rfi-box :
   late : is-late [r, s today]
   typed : s answers get (r id)
   box
-    row [label "{r id} {r subject}", chip (r status), chip "due {shown-date (r due)}" .. [class : if (late) ["late", ""]], if (late) [chip "late" .. [class : "late"], nothing]]
+    row [label "{r id} {r subject}", chip (r status), chip "due {shown-date (r due)}" .. [class : if (late) ["late", ""]], if (late) [chip "late" .. [class : "late"], nothing], if (ball r = "") [nothing, chip "with {ball r}"], if (r status = "open") [chip (days-said (days-open [r, s today])), nothing]]
     para (r question)
     if (r to = "") [para "Not sent to anyone yet." .. [class : "quiet"], para "To {r to}, raised {shown-date (r raised)}" .. [class : "quiet"]]
     r status match
@@ -113,6 +128,11 @@ tests :
   is-late [samples 2, "2026-12-05"]
   is-late [samples 3, "2026-12-05"] = false
   is-late [samples 1, "2026-12-05"] = false
+  days-open [samples 2, "2026-12-05"] = 15
+  day-number "2027-01-08" - (day-number "2026-12-03") = 36
+  day-number "2028-03-01" - (day-number "2028-02-28") = 2
+  samples each [r | ball r] = ["us", "Lakeshore Architects", "Kestrel Mechanical", "us"]
+  ball ((update [start .. [rfis : samples], [on : "close", id : "rfi-001"]]) rfis 1) = ""
   next-id samples = "rfi-005"
   (update [start .. [rfis : samples], [on : "raise"]]) note = "An RFI needs a subject and a due date."
   (update [start .. [rfis : samples, draft : [subject : "Stair 2 nosing", question : "Which nosing profile?", due : "2026-12-12"]], [on : "raise"]]) rfis last id = "rfi-005"
