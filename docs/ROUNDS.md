@@ -5,6 +5,20 @@ improvement, an architecture improvement, testing, a CORE improvement, and an ap
 Every choice below is the assistant's unless marked; each round is published only after the full suite passes. The
 owner can stop or redirect at any round.
 
+## The re-plan after round 8 (05DEC2026)
+The owner, looking at taskiap.com (1.0): we are so far behind. 1.0 has about 52 workspace apps, Xtrůd, PULSE, the
+schedule with FMC and Monte Carlo, forecast, GIS, the SQL console, import and the assistant; 2.0 had six list apps. The
+owner agreed to the assistant's re-plan, adding: quality over quantity.
+1. One store: 2.0 apps read and write 1.0's record kinds in 1.0's SQLite store (one of everything), so 2.0 starts with
+   1.0's whole demonstration project and both show the same project while 2.0 catches up.
+2. The core first: the schedule, FMC and Monte Carlo come into 2.0 next (host words over 1.0's engine first, Sprout
+   where fast enough), then forecast, then the model; simple lists later.
+3. 1.0 parity is the bar: an app's first revision in 2.0 does at least what 1.0's does (docs/spec/ lists it), ported,
+   not reinvented, and better where it can be.
+4. 1.0's apps first, then the new ones (SCOPE, QUOTE and the rest of the fifty).
+5. One app at a time (quality over quantity): the assistant had proposed three apps a round in parallel; dropped for
+   the owner's quality first. A round takes as long as the app needs to reach parity, not 25 minutes.
+
 ## How a round works
 The owner: shorter rounds; each app has 10 revisions, but not all at once: go through each app ten times, growing the
 architecture as we go. So ten passes over the fifty apps (pass 1 is every app's revision 1, in the order below, then
