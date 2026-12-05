@@ -2820,15 +2820,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('Apps')"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3, null, { timeout: 30000 });
       const first = await ap.evaluate(() => ({ late: document.querySelectorAll(".box .v-chip.late").length, notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
+      const firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']") }));
+      let n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n);
       await ap.fill("input[aria-label=Subject]", "Stair 2 nosing"); await ap.fill("input[aria-label=Question]", "Which nosing profile?"); await ap.fill("input[type=date]", "2026-12-12");
-      let n = await aviews(); await ap.click("button:text-is('Raise')"); await aafter(n);
+      n = await aviews(); await ap.click("button:text-is('Raise')"); await aafter(n);
       const made = await ap.locator(".box", { hasText: "rfi-005" }); n = await aviews(); await made.locator("button:text-is('Brant Structural')").click(); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll(".box").length > 4, null, { timeout: 30000 });
       const kept = await ap.locator(".box", { hasText: "rfi-005" }).innerText().catch(() => "");
       const filters = ap.locator(".box", { has: ap.locator("input[aria-label='Search the RFIs']") }), ids = () => ap.evaluate(() => [...document.querySelectorAll(".box")].map(b => b.innerText.match(/^rfi-\d+/)?.[0]).filter(Boolean).join(" "));
-      n = await aviews(); await filters.locator("button:text-is('Kestrel Mechanical')").click(); await aafter(n); const held = await ids();
+      n = await aviews(); await ap.click("button:text-is('Filter')"); await aafter(n);
+      n = await aviews(); await filters.locator("button:text-is('Kestrel Mechanical')").click(); await aafter(n); const held = await ids(), filterSays = await ap.evaluate(() => [...document.querySelectorAll("button")].map(b => b.textContent).find(t => /^Filter/.test(t)));
       n = await aviews(); await filters.locator("button:text-is('anyone')").click(); await aafter(n); n = await aviews(); await ap.fill("input[aria-label='Search the RFIs']", "NOSING"); await ap.press("input[aria-label='Search the RFIs']", "Enter"); await aafter(n); const found = await ids();
-      ok(held === "rfi-003" && found === "rfi-005", `2.0 apps: the RFI log filtered by who holds it (${held}) and searched (${found})`);
+      ok(held === "rfi-003" && found === "rfi-005" && filterSays === "Filter (1)", `2.0 apps: the RFI log filtered by who holds it (${held}, the button says ${filterSays}) and searched (${found})`);
+      ok(firstScreen.boxes >= 4 && !firstScreen.form && !firstScreen.filter, `2.0 apps: on a phone RFIs' first screen is the counts and the RFIs; the form and the filters fold behind Add and Filter (${firstScreen.boxes} boxes)`);
       ok(first.late >= 1 && first.notice && first.wide && /Stair 2 nosing/.test(kept) && /due 12DEC2026/.test(kept) && /To Brant Structural/.test(kept),
         `2.0 apps: RFIs opens from the list on a phone with the notice, late ones marked (${first.late}), no sideways scroll; an RFI raised and sent is still there after a reload (${kept.split("\n")[0]})`);
       // meeting minutes: open it from the list, add an item to the latest meeting, reload, find it saved
@@ -2845,16 +2849,32 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Punch list')");
       await ap.waitForFunction(() => /punch-004/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const pfirst = await ap.evaluate(() => ({ late: document.querySelectorAll(".box .v-chip.late").length, notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
-      const pform = ap.locator(".box", { hasText: "New item" });
+      n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n); const pform = ap.locator(".box", { hasText: "New item" });
       n = await aviews(); await ap.fill("input[aria-label=\"What's wrong\"]", "Caulk the tub surround"); await ap.press("input[aria-label=\"What's wrong\"]", "Enter"); await aafter(n);
       for (const b of ["Level 3", "Suites", "Fenwick Drywall"]) { n = await aviews(); await pform.locator(`button:text-is('${b}')`).click(); await aafter(n); }
-      await ap.fill("input[type=date]", "2026-12-12"); n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n);
+      await ap.fill("input[type=date]", "2026-12-12"); n = await aviews(); await ap.click("button:text-is('Add item')"); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => /punch-004/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const pkept = await ap.locator(".box", { hasText: "punch-005" }).innerText().catch(() => "");
+      n = await aviews(); await ap.click("button:text-is('Filter')"); await aafter(n);
       const pfilters = ap.locator(".box", { has: ap.locator("button:text-is('all')") }); n = await aviews(); await pfilters.locator("button:text-is('Fenwick Drywall')").click(); await aafter(n);
       const pids = await ap.evaluate(() => [...document.querySelectorAll(".box")].map(b => b.innerText.match(/^punch-\d+/)?.[0]).filter(Boolean).join(" "));
       ok(pfirst.late >= 1 && pfirst.notice && pfirst.wide && /Caulk the tub surround/.test(pkept) && /Level 3, Suites; Fenwick Drywall/.test(pkept) && /due 12DEC2026/.test(pkept) && pids === "punch-005 punch-004",
         `2.0 apps: punch list opens from the list on a phone with the notice, late items marked (${pfirst.late}), no sideways scroll; an item added is still there after a reload (${pkept.split("\n")[0]}), and shown by trade (${pids})`);
+      // submittals: open it from the list, submit one, the consultant asks for a revision, resubmit it as rev 1, reload, find both revisions
+      await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Submittals')");
+      await ap.waitForFunction(() => /submittal-004/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const sfirst = await ap.evaluate(() => ({ late: document.querySelectorAll(".box .v-chip.late").length, notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
+      n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n); const sform = ap.locator(".box", { hasText: "New submittal" });
+      for (const [hint, text] of [["Spec section", "07 92 00"], ["What it is", "Joint sealants, product data"]]) { n = await aviews(); await ap.fill(`input[aria-label='${hint}']`, text); await ap.press(`input[aria-label='${hint}']`, "Enter"); await aafter(n); }
+      for (const b of ["Fenwick Drywall", "Lakeshore Architects"]) { n = await aviews(); await sform.locator(`button:text-is('${b}')`).click(); await aafter(n); }
+      await sform.locator("input[type=date]").fill("2026-12-19"); n = await aviews(); await ap.click("button:text-is('Submit')"); await aafter(n);
+      const sbox = () => ap.locator(".box", { hasText: "submittal-005" });
+      n = await aviews(); await sbox().locator("button:text-is('revise and resubmit')").click(); await aafter(n);
+      await sbox().locator("input[type=date]").fill("2026-12-23"); n = await aviews(); await sbox().locator("button:text-is('Resubmit')").click(); await aafter(n);
+      await ap.reload(); await ap.waitForFunction(() => /submittal-005/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const skept = await sbox().innerText().catch(() => "");
+      ok(sfirst.late >= 1 && sfirst.notice && sfirst.wide && /submittal-005 rev 1/.test(skept) && /rev 0: revise and resubmit, \d\d[A-Z]{3}\d{4}/.test(skept) && /due 23DEC2026/.test(skept) && /with Lakeshore Architects/.test(skept),
+        `2.0 apps: submittals opens from the list on a phone with the notice, late ones marked (${sfirst.late}), no sideways scroll; one submitted, sent back and resubmitted is rev 1 after a reload, rev 0's result beneath (${skept.split("\n").slice(0, 2).join(" / ")})`);
       await ap.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });

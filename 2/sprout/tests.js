@@ -226,7 +226,13 @@ extra.push(['one door: records are only ever added, and pages reach the store on
   const w = world(); let refused = ''; try { w.db.exec("insert into records(kind, id, value) values ('a', 'b', 'c')"); w.db.exec("update records set value = 'd'") } catch (e) { refused = /only ever added/.test(e.message) }
   return [refused, go('sql "drop table records"'), go('db')].join(' | ') }, 'true | stopped: line 1: unknown name sql | stopped: line 1: unknown name db']);
 globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};   // the worker's scope (its words) for the pages
-const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'));
+const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), new sq.oo1.DB(':memory:'));   // the worker's scope on a database in memory
+// an app's first open on the worker's own scope (its words records, records-or and save, and the made-up page), through
+// the real loop on SQLite in memory: its begin event saves its made-up records once, and a second open reads them back
+for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
+  const a = n(), one = await W.opened(name, src, '2026-12-05'), b = n(), two = await W.opened(name, src, '2026-12-05'), c = n();
+  extra.push([`the app ${name}: its begin event, through the real loop, saves its made-up records once, and a second open reads them back`, () =>
+    [b - a > 0, c === b, one === two].join(), 'true,true,true']); }
 // the host's words for the pages, on the referee (the worker runs compiled code): check gives the worker's check, as values
 const sview = S.scope(S.exec(S.load(readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), 'view'), up).cell, up);
 const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.fromJS(C.toJS(W.check(m))); S.define(r, 'page', S.fields({})); return r }),

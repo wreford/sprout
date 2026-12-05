@@ -119,8 +119,11 @@ function check(src) {
     c.value = c.note || c.it.lazy || c.it.change ? undefined : new_ ? mine.get(c.it) : old.value;
     const said = c.it.chain.length === 1 && (c.it.chain[0].s !== undefined || c.it.chain[0].n !== undefined);   // a literal says itself
     c.out = new_ ? (c.note || said || c.value === undefined ? false : (() => { try { return describe(c.value) } catch (e) { return { t: 'num', s: '…' } } })()) : old.out;
-    fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line, ms: c.ms }); c.ran = dirty.has(c);
+    c.said = new_ ? (c.value === undefined || c.value?.fn || c.value?.host || c.value?.m ? undefined : (() => { try { return brief(c.value) } catch (e) { return '…' } })()) : old.said;   // its value in a line, for why
+    fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line, ms: c.ms, said: c.said }); c.ran = dirty.has(c);
   }
+  // why: the cells a cell's value was worked out from, each with its value now (its own name, as in x := x + 1, left out)
+  const said = new Map(cells.map(c => [c.name, c.said])), from = c => [...new Set(c.uses.map(String))].filter(n => n !== c.name && said.get(n) !== undefined).map(n => [n, said.get(n)]);
   memo = fresh; seq++;
   // stale: it uses a cell with a mistake (its own mistake, if any, comes from that one)
   const bad = new Set(cells.filter(c => c.errors.length)), waits = c => [...new Set([...bad].filter(b => b !== c && c.uses.map(String).includes(b.name)).map(b => b.name))];
@@ -132,7 +135,7 @@ function check(src) {
     runs: kind === 'app' && ['start', 'update', 'draw'].every(fine),   // an app whose start, update and draw are fine can run
     cells: cells.map(c => ({ name: c.name, line: c.line, text: c.text, gap: c.gap, uses: c.uses.map(String), note: c.note, ran: c.ran, ms: c.ms, errors: c.errors, values: c.values, out: c.out,
       gist: c.note ? (c.it.chain.length === 1 && c.it.chain[0].s !== undefined ? c.it.chain[0].s : c.text.replace(/^[^:]*:\s*/, '')) : '',
-      status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c) ? 'stale' : 'fresh', why: waits(c).join(', ') })) });
+      status: c.note ? 'note' : c.errors.length ? 'error' : bad.has(c) ? 'stale' : 'fresh', why: waits(c).join(', '), from: from(c) })) });
   S.define(r, 'page', page); return r;
 }
 
@@ -235,7 +238,8 @@ function draw(t0) {
   app.good = app.code; drawnAt = now; say({ view: v, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live });   // busy: a turn is paused part way, more is coming notes = [];
 }
 
-export async function prepare(text) {   // the scope pages run in: the library, the view words, the host's words
+export async function prepare(text, given) {   // the scope pages run in: the library, the view words, the host's words (given: a database, for tests.js)
+  if (given) ready(db = given, LOOP + '\n' + SCHEMA);
   const src = {}; for (const f of files()) src[f] = await text(new URL('../sprout/' + f, import.meta.url));
   const L = library(S, f => src[f]), view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), L.up).cell;
   const made = S.exec(S.load(await text(new URL('../apps/made-up.sp', import.meta.url)), 'made-up'), L.up).cell;   // the made-up project every app shares
@@ -245,7 +249,16 @@ export async function prepare(text) {   // the scope pages run in: the library, 
   S.define(mine, 'literal-text', kinds('literal-text', textWords())); S.define(mine, 'literal-cell', kinds('literal-cell', cellWords()));
   NAMES = wordsOf([...L.cells, view, mine]);   // for completion
 }
-export { check }; export const scopeUp = () => up;
+// an app opened: its code (the first of tries that runs, else its shipped source), its start state, and the begin event
+function openApp(name, tries, today) {
+  for (const t of tries) { const c = code(name, t.source);
+    if (!c.why && !quietly(() => S.toJS(S.call(c.draw, c.start, up, standIn)))[1].length) { app = { name, version: t.n, code: c, good: c }; break }
+    note(`version ${t.n || 'shipped'} of ${name} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
+  state = app.code.start; loop.push('ui', { on: 'begin', self: name, pages: names(), where, today }, { retries: 0 }); pump();
+}
+// for tests.js: open an app on the given database through the real loop, and give back its state
+export async function opened(name, source, today) { openApp(name, [{ n: 0, source }], today); while (live) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored: canonical text
+export { check }; export const scopeUp = () => up, store = () => db;
 onmessage = async ({ data }) => {
   if (data.event) { loop.push('ui', data.event, { retries: 0, now: !live }); return pump() }
   if (!data.boot) return;
@@ -262,9 +275,6 @@ onmessage = async ({ data }) => {
     pump();
     // the app: the newest version of its page that runs (with ?shipped, the one shipped), else older ones, else the shipped file
     const tries = b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]);
-    for (const t of [...tries, { n: 0, source: await text(b.pages[b.app]) }]) { const c = code(b.app, t.source);
-      if (!c.why && !quietly(() => S.toJS(S.call(c.draw, c.start, up, standIn)))[1].length) { app = { name: b.app, version: t.n, code: c, good: c }; break }
-      note(`version ${t.n || 'shipped'} of ${b.app} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
-    state = app.code.start; const d = new Date(); loop.push('ui', { on: 'begin', self: b.app, pages: names(), where, today: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` }, { retries: 0 }); pump();   // today, as 2026-12-05 (it sorts as text)
+    const d = new Date(); openApp(b.app, [...tries, { n: 0, source: await text(b.pages[b.app]) }], `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`);   // today, as 2026-12-05 (it sorts as text)
   } catch (e) { say({ failed: e.message || String(e) }) }
 };

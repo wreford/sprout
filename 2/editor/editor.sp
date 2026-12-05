@@ -41,7 +41,7 @@ apply :
 opened :
   s p |
   r : check (p source)
-  one : [name : "", text : p source, gap : "\n", line : 1, uses : [], note : false, gist : "", ran : false, ms : 0, errors : r errors, values : [], out : false, status : "error", why : ""]
+  one : [name : "", text : p source, gap : "\n", line : 1, uses : [], note : false, gist : "", ran : false, ms : 0, errors : r errors, values : [], out : false, status : "error", why : "", from : []]
   look [s .. [name : p name, saved : p source, version : p version, at : p at, opens : s opens + 1, focus : 0, preview : false, note : ""], if (r loads) [r cells, [one]]]
 
 saved : [s v | s .. [saved : s source, version : v version, at : v at, pages : v pages, note : "saved {s name} as version {v version}, {v at}"]]
@@ -105,9 +105,11 @@ card-of :
     c name = "draw" and (s preview != false), frame [[on : "preview"], (guard [s result page draw, s preview state]) value]
     c out = false, nothing
     any, output (c out)
+  #why-this-value : "the open card says what its value was worked out from: each cell it reads, with that cell's value now"
+  why : if (focused and (c from count > 0)) [column ([label "Worked out from"] .. (c from each [p | para "{p 1}: {p 2}" .. [class : "quiet"]])) .. [class : "why"], nothing]
   tools : row [button ["Up", [on : "move", at : i, by : -1]], button ["Down", [on : "move", at : i, by : 1]], button ["Delete", [on : "delete", at : i]], button ["Add below", [on : "add", at : i]], button ["Done", [on : "focus", at : 0]]] .. [class : "tools"]
   card [name : c name, uses : c uses, status : status, pulse : if (c ran and (broken = false)) [s result seq, 0], focus : focused, on : [on : "focus", at : i]] .. [
-    head, if (focused or (c note = false)) [code, nothing], shown, if (focused) [tools, nothing]
+    head, if (focused or (c note = false)) [code, nothing], shown, why, if (focused) [tools, nothing]
   ]
 
 #cards-drawn-once : "each card's view is kept in the state with what it was drawn from (its place, its cell, whether the page reads, whether a card is open); after an event only the cards whose cell or place changed, or that ran, are drawn again, and the open card and the draw cell's preview always"

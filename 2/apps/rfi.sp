@@ -14,7 +14,7 @@ samples :
   [kind : "rfi", id : "rfi-004", subject : "Panel LP-2 location", question : "The room for LP-2 shrank in the last revision. Can the panel move to the corridor wall?", to : "", raised : "2026-12-03", due : "2027-01-08", status : "open", answer : ""]
 
 start :
-  today : "2026-12-05", rfis : [], draft : [subject : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone"
+  today : "2026-12-05", rfis : [], draft : [subject : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone", open : ""
 
 #days-open : "an open RFI's days since it was raised"
 days-open : [r today | r raised days-to today]
@@ -46,7 +46,7 @@ raise :
   d : s draft
   if (d subject words count = 0 or (d due = ""))
     s .. [note : "An RFI needs a subject and a due date."]
-    (r : [kind : "rfi", id : next-id (s rfis), subject : d subject, question : d question, to : "", raised : s today, due : d due, status : "open", answer : ""], r save, s .. [rfis : s rfis .. [r], draft : start draft, note : "{r id} raised."])
+    (r : [kind : "rfi", id : next-id (s rfis), subject : d subject, question : d question, to : "", raised : s today, due : d due, status : "open", answer : ""], r save, s .. [rfis : s rfis .. [r], draft : start draft, note : "{r id} raised.", open : ""])
 
 #a-change-is-saved : "an RFI changed by f: saved where it happens, and the state holds the new one"
 change :
@@ -78,6 +78,7 @@ update :
     "find", state .. [find : event text]
     "status", state .. [status : event is]
     "held", state .. [held : event is]
+    "open", state .. [open : event is]
     any, state
 
 #open-first : "open ones first, then answered, then closed; each by its due date"
@@ -107,7 +108,7 @@ rfi-box :
   late : is-late [r, s today]
   typed : s answers get (r id)
   box
-    row [label "{r id} {r subject}", chip (r status), due-chip [r due, late], late-chip late, if (ball r = "") [nothing, chip "with {ball r}"], if (r status = "open") [chip (days-said (days-open [r, s today])), nothing]]
+    row [label "{r id} {r subject}", chip (r status), due-chip [r due, late], late-chip late, ball-chip (ball r), if (r status = "open") [chip (days-said (days-open [r, s today])), nothing]]
     para (r question)
     if (r to = "") [para "Not sent to anyone yet." .. [class : "quiet"], para "To {r to}, raised {r raised ddmmmyyyy}" .. [class : "quiet"]]
     r status match
@@ -122,8 +123,7 @@ draw :
   column
     counts [title, "{open count} open", late count, s today]
     if (s note = "") [nothing, para (s note)]
-    new-rfi s
-    filters s
+    folds [s open, new-rfi s, filters-set [s, start, ["find", "status", "held"]], filters s]
     (seen : shown s, if (seen count < (s rfis count)) [para "{seen count} of {s rfis count} shown" .. [class : "quiet"], nothing])
     column ((in-order (shown s)) each [r | rfi-box [s, r]])
 
@@ -150,4 +150,6 @@ tests :
   shown (update [start .. [rfis : samples], [on : "status", is : "answered"]]) each [r | r id] = ["rfi-001"]
   shown (update [start .. [rfis : samples], [on : "held", is : "us"]]) each [r | r id] = ["rfi-001", "rfi-004"]
   shown (start .. [rfis : samples, status : "open", held : "us"]) each [r | r id] = ["rfi-004"]
+  filters-set [start .. [find : "duct", held : "us"], start, ["find", "status", "held"]] = 2
+  (update [start, [on : "open", is : "add"]]) open = "add"
   draw (start .. [rfis : samples]) tag = "column"
