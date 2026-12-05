@@ -209,8 +209,20 @@ const kinds = {
   text: { ...eq, ...order(txt), '..': join, size: word('size', l => l.length, { now: true }),
     split: word('split', (l, m, t) => list(l.split(txt(m, t, 'split')))) },
   boolean: { ...eq },
-  cell: { ...eq, '..': join, join: word('join', (l, m, t) => Array.from({ length: count(l.f) }, (_, i) => show(l.f.get(i + 1).v)).join(txt(m, t, 'join'))) },
+  cell: { ...eq, '..': join, join: word('join', (l, m, t) => Array.from({ length: count(l.f) }, (_, i) => show(l.f.get(i + 1).v)).join(txt(m, t, 'join'))),
+    pairs: word('pairs', (l, m, t) => list(order1(l.f).map(k => list([k, drive(read(l.f.get(k), { names: l.f, depth: 0 }, t))]))), { now: true }),
+    'from-pairs': word('from-pairs', (l, m, t) => fromPairs(l, t), { now: true }) },
 };
+const asName = k => typeof k === 'string' && /^[^\s[\]():,|"~{}]+$/.test(k) && !/^-?\d/.test(k);   // a text that reads back as a name
+// pairs: a cell's fields as [key, value]: the numbered ones in order, then the rest in name order (as = and the hash see them)
+const order1 = f => { const n = count(f), rest = [...f.keys()].filter(k => !(typeof k === 'number' && k >= 1 && k <= n)).sort((a, b) => String(a) < String(b) ? -1 : 1); return [...Array.from({ length: n }, (_, i) => i + 1), ...rest] };
+function fromPairs(l, t) {   // the other way: each [key, value] a field; a key is a text that reads as a name, or a whole number from 1
+  const f = new Map();
+  for (let i = 1; i <= count(l.f); i++) { const p = l.f.get(i).v, k = isCell(p) && count(p.f) === 2 ? p.f.get(1).v : fail(`from-pairs takes [key, value] pairs, not ${brief(p)}`, t);
+    if (!asName(k) && !(Number.isInteger(k) && k >= 1)) fail(`from-pairs: ${brief(k)} can't name a field (a text that reads as a name, or a whole number from 1)`, t);
+    if (f.has(k)) fail(`from-pairs: ${brief(k)} is there twice`, t); f.set(k, { v: p.f.get(2).v }) }
+  return { f };
+}
 export const list = vs => ({ f: new Map(vs.map((v, i) => [i + 1, { v }])) });
 for (const k in kinds) G.names.set('literal-' + k, { v: fields(kinds[k]) });
 for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t)) })) G.names.set(k, { v });

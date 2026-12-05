@@ -231,6 +231,27 @@ extra.push(['the library\'s words, faster underneath, give their Sprout definiti
   const rand = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(5); let same = 0, errors = 0, differ = '';
   for (let t = 0; t < 400; t++) { const p = wordProgram(rand), a = go(p), b = goC(p); if (a === b) same++; else differ ||= `${p}\n    referee:  ${a}\n    compiled: ${b}`; if (/stopped/.test(a)) errors++ }
   return differ || `${same} same, ${errors} of them errors` }, '400 same, 43 of them errors']);
+// has, without, group: random cells and keys, prints and errors included, the fast versions against the definitions (random
+// numbers by mulberry32: the simple generator above cycles within a few programs here)
+function pairsProgram(rand) {
+  const r = n => Math.floor(rand() * n), name = () => ['"a"', '"b"', '"c"', '1', '2', '"x y"', 'true'][r(7)];
+  const rec = () => '[' + [...new Set(Array.from({ length: r(4) }, () => 'abc'[r(3)]))].map(k => `${k} : ${r(3)}`).join(', ') + (rand() < .3 ? (r(2) ? ', ' : '') + r(9) : '') + ']';
+  const xs = '[' + Array.from({ length: r(8) }, rec).join(', ') + ']', say = rand() < .5;
+  const key = rand() < .2 ? '[i | [1]]' : rand() < .2 ? '[i | "x y"]' : `[i | ${say ? 'print i, ' : ''}${rand() < .4 ? 'if (i has "a") [fail "no a", 0], ' : ''}if (i has "b") [i b, "none"]]`;
+  return [`${rec()} has ${name()}`, `${rec()} without ${name()}`, `${xs} group ${key}`, `${xs} group ${key} pairs each [k v | [k, v #count]]`, `${rec()} fields`][r(5)];
+}
+extra.push(['has, without and group, faster underneath, give their Sprout definitions\' results: 300 random programs, prints and errors included', () => {
+  const rand = (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 })(9); let same = 0, errors = 0, differ = '';
+  for (let t = 0; t < 300; t++) { const p = pairsProgram(rand), a = go(p), b = goC(p); if (a === b) same++; else differ ||= `${p}\n    referee:  ${a}\n    compiled: ${b}`; if (/stopped/.test(a)) errors++ }
+  return differ || `${same} same, ${errors} of them errors` }, '300 same, 65 of them errors']);
+tests.push(
+  ['pairs: numbered fields in order, then the rest by name', '[4, 5, x : 1, b : 2] pairs', '[[1, 4], [2, 5], ["b", 2], ["x", 1]]'],
+  ['from-pairs: back to a cell; a key must read as a name', '[["status", "open"]] from-pairs status', 'open'],
+  ['from-pairs: a text that can\'t be a name is an error', '[["a b", 1]] from-pairs', 'stopped: line 1: from-pairs: "a b" can\'t name a field (a text that reads as a name, or a whole number from 1)'],
+  ['for k v in pairs, the Sprout way', 'rfi : [status : "open", due : 5]\nrfi pairs each [k v | "{k} is {v}"]', '["due is 5", "status is open"]'],
+  ['has, fields, without', 'r : [a : 1, b : 2]\n[r has "a", r has "c", r fields, r without "a"]', '[true, false, ["a", "b"], [b : 2]]'],
+  ['group: one field per key, in the order keys first appear', '[[k : "n", v : 1], [k : "s", v : 2], [k : "n", v : 3]] group [i | i k] pairs each [k v | [k, v each [i | i v]]]', '[["n", [1, 3]], ["s", [2]]]'],
+);
 extra.push(['the compiled pause fuzzer on the example pages: paused between every step, the same cell as the referee\'s', () => {
   const vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), fx = { now: true };
   const sv = S.scope(S.exec(S.load(vt, 'view'), up).cell, up), cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);
