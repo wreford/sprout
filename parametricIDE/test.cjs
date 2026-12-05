@@ -2803,6 +2803,14 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await ep.reload(); await ep.waitForFunction(() => +document.body.dataset.views >= 1, null, { timeout: 30000 });
     const back = { heading: await heading(), running: await ep.evaluate(() => document.body.dataset.running) };
     ok(/saved editor as version 2/.test(saved) && back.heading === "Sprout workbench" && back.running === "editor 2", `2.0 editor: Save keeps version 2, and after a reload the saved editor runs (${back.heading}, ${back.running})`);
+    // history from SQLite: History lists the editor's versions, newest first; pressing version 1 opens it (the shipped title), the running editor untouched
+    n = await views(); await ep.click("button:text-is('editor')"); await after(n);
+    n = await views(); await ep.click("button:text-is('History')"); await after(n);
+    const hist = await ep.evaluate(() => [...document.querySelectorAll(".history button")].map(b => b.textContent.replace(/,.*,/, ",")));
+    n = await views(); await ep.click(".history button:has-text('version 1,')"); await after(n);
+    const old = { chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent), shipped: await ep.evaluate(() => [...document.querySelectorAll(".v-code-view")].some(v => /^title : "Sprout editor"/.test(v.textContent))), heading: await heading() };
+    ok(hist.join(" / ") === "version 2, edited / version 1, shipped" && old.chip === "editor, version 1" && old.shipped && old.heading === "Sprout workbench",
+      `2.0 editor: History lists the page's versions from SQLite (${hist.join(" / ")}), and one opens as it was (${old.chip}) while the saved editor keeps running`);
     await ep.close();
     // on a phone: cells one under another, no sideways page scroll, and a key bar with Sprout's punctuation and names that fit
     const pp = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); pp.on("pageerror", e => pageErrors.push("2.0 editor phone: " + e.message));
@@ -2875,6 +2883,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const skept = await sbox().innerText().catch(() => "");
       ok(sfirst.late >= 1 && sfirst.notice && sfirst.wide && /submittal-005 rev 1/.test(skept) && /rev 0: revise and resubmit, \d\d[A-Z]{3}\d{4}/.test(skept) && /due 23DEC2026/.test(skept) && /with Lakeshore Architects/.test(skept),
         `2.0 apps: submittals opens from the list on a phone with the notice, late ones marked (${sfirst.late}), no sideways scroll; one submitted, sent back and resubmitted is rev 1 after a reload, rev 0's result beneath (${skept.split("\n").slice(0, 2).join(" / ")})`);
+      // daily site report: open it from the list, start today's, fill it in (weather, a crew, work done), submit it, reload, find it read-only; Correct makes version 1
+      await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Daily site report')");
+      await ap.waitForFunction(() => /04DEC2026: 15 on site/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const dfirst = await ap.evaluate(() => ({ notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
+      n = await aviews(); await ap.click("button:has-text('Start the report')"); await aafter(n);
+      n = await aviews(); await ap.click("button:text-is('rain')"); await aafter(n);
+      const dheads = ap.locator(".v-row", { hasText: "Fenwick Drywall" }).locator("input"); n = await aviews(); await dheads.fill("8"); await dheads.press("Enter"); await aafter(n);
+      n = await aviews(); await ap.fill("input[aria-label='What was done today']", "Taping level 2 corridor"); await ap.press("input[aria-label='What was done today']", "Enter"); await aafter(n);
+      n = await aviews(); await ap.click("button:text-is('Submit')"); await aafter(n);
+      await ap.reload(); await ap.waitForFunction(() => /04DEC2026: 15 on site/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const dkept = await ap.evaluate(() => ({ text: document.body.innerText, inputs: document.querySelectorAll(".box input").length, submit: !!document.querySelector("button") && [...document.querySelectorAll("button")].some(b => b.textContent === "Submit") }));
+      n = await aviews(); await ap.click("button:text-is('Correct')"); await aafter(n);
+      const dfixed = await ap.evaluate(() => /Version 1/.test(document.body.innerText) && /Version 0 submitted \d\d[A-Z]{3}\d{4}/.test(document.body.innerText));
+      ok(dfirst.notice && dfirst.wide && /05DEC2026: 8 on site, submitted/.test(dkept.text) && /Weather: rain/.test(dkept.text) && /Taping level 2 corridor/.test(dkept.text) && dkept.inputs === 0 && !dkept.submit && dfixed,
+        `2.0 apps: the daily site report opens from the list on a phone with the notice, no sideways scroll; today's started, filled in and submitted is read-only after a reload (${(dkept.text.match(/Saturday 05DEC2026: [^\n]*/) || [""])[0]}), and Correct makes version 1 with version 0 kept (${dfixed})`);
       await ap.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });

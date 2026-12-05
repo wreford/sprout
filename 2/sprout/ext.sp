@@ -47,6 +47,8 @@ literal-text : literal-text .. [
   ~day-number : (p : text split "-" each [t | t digits], y : p 1 - (if (p 2 <= 2) [1, 0]), y * 365 + (y / 4 floor) - (y / 100 floor) + (y / 400 floor) + ((153 * (p 2 + (if (p 2 > 2) [-3, 9])) + 2) / 5 floor) + (p 3) - 1)
   #days-to : "days-to date: the days from this date to that one (calendar days; less than 0 when that one comes first). Example: \"2026-12-03\" days-to \"2027-01-08\" gives 36"
   days-to : [d | d day-number - (text day-number)]
+  #weekday : "the day of the week a date falls on. Example: \"2026-12-05\" weekday gives Saturday"
+  ~weekday : ["Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday"] (text day-number mod 7 + 1)
   #ddmmmyyyy : "the date as it's shown: day, month in capitals, year; a text that isn't a date comes back as it is. Example: \"2026-12-05\" ddmmmyyyy gives 05DEC2026"
   ~ddmmmyyyy : (p : text split "-", if (p count < 3) [text, (m : p 2 match ["01", "JAN", "02", "FEB", "03", "MAR", "04", "APR", "05", "MAY", "06", "JUN", "07", "JUL", "08", "AUG", "09", "SEP", "10", "OCT", "11", "NOV", "12", "DEC", any, "?"], "{p 3}{m}{p 1}")])
   #numbered : "numbered n: an id from a word and a number, three digits at least, so ids sort as texts up to 999. Example: \"rfi\" numbered 5 gives rfi-005"

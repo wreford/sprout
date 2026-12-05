@@ -7,7 +7,7 @@ requires : ["save", "swap"]
 
 start :
   self : "editor", name : "", source : "", saved : "", version : 0, at : "", opens : 0
-  pages : [], cells : [], drawn : [], focus : 0, result : false, good : false, preview : false, note : ""
+  pages : [], cells : [], drawn : [], focus : 0, result : false, good : false, preview : false, note : "", history : []
 
 #cells-are-the-truth : "the cells (each with its text, and the blank lines after it) make the source; an edit changes one cell"
 join-cells : [cs | (cs each [c | c text .. (c gap)]) join ""]
@@ -44,6 +44,9 @@ opened :
   one : [name : "", text : p source, gap : "\n", line : 1, uses : [], note : false, gist : "", ran : false, ms : 0, errors : r errors, values : [], out : false, status : "error", why : "", from : []]
   look [s .. [name : p name, saved : p source, version : p version, at : p at, opens : s opens + 1, focus : 0, preview : false, note : ""], if (r loads) [r cells, [one]]]
 
+#history-from-sqlite : "the page's earlier versions (kept in SQLite, only ever added): History lists them, newest first; pressing one opens it, and its draw cell runs it; Save makes it the latest again"
+history : [s | if (s history count > 0) [s .. [history : []], s .. [history : s name versions]]]
+old-version : [s n | (v : (s history keep [x | x version = n]) 1, (opened [s .. [history : []], v]) .. [note : "version {n} of {s name}, {v at}, {v origin}: Save makes it the latest"])]
 saved : [s v | s .. [saved : s source, version : v version, at : v at, pages : v pages, note : "saved {s name} as version {v version}, {v at}"]]
 edit-cell : [cs i t | (cs count) times [k | if (k = i) [(cs k) .. [text : t], cs k]]]
 swap-cells : [cs i j | (cs count) times [k | if (k = i) [cs j, if (k = j) [cs i, cs k]]]]
@@ -65,7 +68,9 @@ update :
   state event |
   next : event on match
     "begin", opened [state .. [self : event self, pages : event pages], "counter" read]
-    "open", opened [state, event name read]
+    "open", opened [state .. [history : []], event name read]
+    "history", history state
+    "version", old-version [state, event n]
     "focus", state .. [focus : event at, opens : state opens + 1]
     "edit", apply [state, edit-cell [state cells, event at, event text]]
     "move", move [state, event at, event by]
@@ -129,7 +134,8 @@ draw :
   changed : s source != (s saved)
   broken : s result != false and (s result loads = false)
   column
-    row [heading title, chip "{s name}, version {s version}{if (changed) [" (changed)", ""]}"]
+    row [heading title, chip "{s name}, version {s version}{if (changed) [" (changed)", ""]}", button ["History", [on : "history"]] .. [active : s history count > 0]]
+    if (s history count = 0) [nothing, column (s history each [v | button ["version {v version}, {v at}, {v origin}", [on : "version", n : v version]] .. [active : v version = (s version)]]) .. [class : "history"]]
     row ((s pages each [n | button [n, [on : "open", name : n]] .. [active : n = (s name)]]) .. [button ["Save", [on : "save"]] .. [active : changed]])
     if (s name = (s self)) [para "This is the editor itself: a change that runs takes effect here as you type.", nothing]
     if (s note = "") [nothing, para (s note)]
@@ -142,4 +148,5 @@ tests :
   edit-cell [[[text : "a"], [text : "b"]], 2, "c"] 2 text = "c"
   swap-cells [[1, 2, 3], 1, 2] = [2, 1, 3]
   draw start tag = "column"
+  (t : old-version [start .. [name : "counter", history : [[name : "counter", source : "title : 2", version : 1, at : "04DEC2026 09:00", origin : "shipped"]]], 1], [t version, t history, t note]) = [1, [], "version 1 of counter, 04DEC2026 09:00, shipped: Save makes it the latest"]
   (kept-cards (look [start .. [name : "counter"], [[text : "a : 1", gap : "\n"], [text : "b : a", gap : "\n"]]])) drawn count = 2
