@@ -46,7 +46,7 @@ Worked 16, partly 4 (12, 14, 19, 20), no 0. The compiled code and the referee ag
    `[spent : spent k, over : spent k > 150]` stops: "200 has no field k".
 4. **Round brackets call a cell with inputs read from a field** (04; NOTES 7). With `tags : [area : [l | l area]]`,
    `f (tags area)` stops with "l is missing: send it", which says nothing about the brackets.
-5. **Cells can't be asked about their fields.** No word asks whether a field is there, lists the fields or removes one,
+5. **Fixed 05DEC2026: `pairs`, `from-pairs`, and `has`, `fields`, `without`, `group` in the library.** **Cells couldn't be asked about their fields.** No word asks whether a field is there, lists the fields or removes one,
    and a text never names a field. So totals by any tag, required tags and the difference between two versions each
    need a reader cell per tag (04, 05, 14); a change order leaves a helper field behind. The workaround for a missing
    field is `([system : ""] .. item) system`.

@@ -374,6 +374,7 @@ function termOf(d, is, i) {   // the term at place i of the first chain in d tha
 }
 const word0 = w => ts => ts[0]?.w === w, at1 = (c, i, s) => read(c.f.get(i), { names: c.f, depth: s.depth });
 const yes = (r, d, s, env) => typeof r === 'boolean' ? r : send(r, { t: d.pick ??= termOf(d, ts => ts[0]?.w === 'if' && ts[2]?.c, 2), env: { names: env ?? NONE, up: s, depth: s.depth, through: true } }, d.pick, s);   // what if makes of anything but true or false
+const lazyIn = c => { for (const [, x] of c.f) if (x.lazy) return true; return false };
 const FAST = {
   '[f | spread [1, cell #count, [i | [f (cell i)]]]]'(s, d) { const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, word0('f'), 1);
     if (!ok(f)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, at1(c, i, s), T, s)); return list(out) },
@@ -388,6 +389,15 @@ const FAST = {
     if (!Number.isInteger(n)) return SLOW; const out = []; for (let i = n + 1; i <= count(c.f); i++) out.push(send(c, i, T, s)); return list(out) },
   '[f | spread [1, number, [i | [f i]]]]'(s, d) { const f = s.names.get('f').v, n = s.whole[1], T = d.T ??= termOf(d, word0('f'), 1);
     if (!ok(f) || !Number.isFinite(n)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, i, T, s)); return list(out) },
+  // has, without, group: on the core's pairs and from-pairs in lib.sp; a cell with a lazy field runs the definition (pairs works it out)
+  '[name | cell pairs keep [k v | k = name] #count > 0]'(s) { const c = s.whole[1]; if (lazyIn(c)) return SLOW; return c.f.has(s.names.get('name').v) },
+  '[name | cell pairs keep [k v | k != name] from-pairs]'(s) { const c = s.whole[1], name = s.names.get('name').v; if (lazyIn(c)) return SLOW;
+    const f = new Fields(); for (const k of order1(c.f)) if (k !== name) f.set(k, { v: c.f.get(k).v }); return { f } },
+  '[f | ks : cell each f ids : ks fold [[], [seen k | if (seen keep [s | s = k] #count > 0) [seen, seen .. [k]]]] ids each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]]] from-pairs]'(s, d) {
+    const f = s.names.get('f').v, c = s.whole[1], n = count(c.f), T = d.T ??= termOf(d, ts => ts[0]?.w === 'cell' && ts[1]?.w === 'each', 2); if (!ok(f)) return SLOW;
+    const groups = new Map(), sameKey = k => typeof k === 'number' ? 'n' + show(k) : typeof k === 'string' ? 's' + k : typeof k === 'boolean' ? 'b' + k : 'o' + show(k, 1, 1);
+    for (let i = 1; i <= n; i++) { const v = at1(c, i, s), k = send(f, v, T, s), key = sameKey(k); (groups.get(key) ?? groups.set(key, [k, []]).get(key))[1].push(v) }
+    return fromPairs(list([...groups.values()].map(([k, vs]) => list([k, list(vs)]))), d.FP ??= termOf(d, ts => ts[0]?.w === 'ids' && ts[1]?.w === 'each', 3)) },
   // sort: the definition's own merge sort, step for step, so less is asked the same questions in the same order
   '[less | #before : "how many of xs (sorted) come before m: those less than m; an equal one keeps its place after m" before : [xs m | go : [lo hi | mid : (lo + hi) / 2 floor, if (lo >= hi) [lo, if (less [xs (mid + 1), m]) [go [mid + 1, hi], go [lo, mid]]]], go [0, xs #count]] #split : "a\'s middle m, with what comes before it from both sides merged, then what comes after" split : [a b | half : (a #count + 1) / 2 floor m : a half j : before [b, m] (merge [a take (half - 1), b take j]) .. [m] .. (merge [a drop half, b drop j]) ] merge : [a b | if (a #count = 0) [b, split [a, b]]] go : [xs | half : xs #count / 2 floor, if (xs #count < 2) [xs, merge [go (xs take half), go (xs drop half)]]] go cell]'(s, d) {
     const less = s.names.get('less').v, c = s.whole[1], T = d.T ??= termOf(d, word0('less'), 1); if (!ok(less)) return SLOW;
@@ -439,11 +449,23 @@ export const join = word('..', (l, m, t) => {   // the right side's numbered run
   const r = cellOf(m, t, '..'), n = count(l.f), k = count(r.f), f = use.join === 'shared' ? l.f.copy() : new Fields(l.f.a.slice(0, l.f.n), l.f.n, l.f.m && new Map(l.f.m));   // shares l's numbered fields, and adds past their end
   for (const [key, x] of r.f) f.set(typeof key === 'number' && key >= 1 && key <= k ? n + key : key, x); return { f };
 });
+const asName = k => typeof k === 'string' && /^[^\s[\]():,|"~{}]+$/.test(k) && !/^-?\d/.test(k);   // a text that reads back as a name
+// pairs: a cell's fields as [key, value]: the numbered ones in order, then the rest in name order (as = and the hash see them)
+const order1 = f => { const n = count(f), rest = [...f.keys()].filter(k => !(typeof k === 'number' && k >= 1 && k <= n)).sort((a, b) => String(a) < String(b) ? -1 : 1); return [...Array.from({ length: n }, (_, i) => i + 1), ...rest] };
+function fromPairs(l, t) {   // the other way: each [key, value] a field; a key is a text that reads as a name, or a whole number from 1
+  const f = new Fields();
+  for (let i = 1; i <= count(l.f); i++) { const p = l.f.get(i).v, k = isCell(p) && count(p.f) === 2 ? p.f.get(1).v : fail(`from-pairs takes [key, value] pairs, not ${brief(p)}`, t);
+    if (!asName(k) && !(Number.isInteger(k) && k >= 1)) fail(`from-pairs: ${brief(k)} can't name a field (a text that reads as a name, or a whole number from 1)`, t);
+    if (f.has(k)) fail(`from-pairs: ${brief(k)} is there twice`, t); f.set(k, { v: p.f.get(2).v }) }
+  return { f };
+}
 const CORE = {
   number: { ...eq, ...order(num), ...Object.fromEntries(['+', '-', '*', '/'].map(w => [w, cmp(w, num, OPS[w])])), floor: word('floor', l => Math.floor(l), { now: true }) },
   text: { ...eq, ...order(txt), '..': join, size: word('size', l => l.length, { now: true }), split: word('split', (l, m, t) => list(l.split(txt(m, t, 'split')))) },
   boolean: { ...eq },
-  cell: { ...eq, '..': join, join: word('join', (l, m, t) => Array.from({ length: count(l.f) }, (_, i) => show(l.f.get(i + 1).v)).join(txt(m, t, 'join'))) },
+  cell: { ...eq, '..': join, join: word('join', (l, m, t) => Array.from({ length: count(l.f) }, (_, i) => show(l.f.get(i + 1).v)).join(txt(m, t, 'join'))),
+    pairs: word('pairs', (l, m, t) => list(order1(l.f).map(k => list([k, read(l.f.get(k), { names: l.f, depth: 0 }, t)]))), { now: true }),
+    'from-pairs': word('from-pairs', (l, m, t) => fromPairs(l, t), { now: true }) },
 };
 for (const k in CORE) G.names.set('literal-' + k, { v: fields(CORE[k]) });
 for (const [k, v] of Object.entries({ true: true, false: false, print: word('print', (l, m) => (hooks.log(show(m)), m)), fail: word('fail', (l, m, t) => fail(show(m), t)) })) G.names.set(k, { v });

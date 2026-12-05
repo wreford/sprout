@@ -32,6 +32,16 @@ literal-cell : literal-cell .. [
   ]
   ~last : cell (cell #count)
   ~is-empty : cell #count = 0
+  #fields-by-name : "On the core's pairs and from-pairs, a cell's fields named by texts: has, fields, without, group. A text names a field only through these."
+  has : [name | cell pairs keep [k v | k = name] #count > 0]
+  ~fields : cell pairs each [k v | k]
+  without : [name | cell pairs keep [k v | k != name] from-pairs]
+  #group-once : "group f: f is sent each item once, in order; one field per key, in the order keys first appear, holding the items with that key"
+  group : [f |
+    ks : cell each f
+    ids : ks fold [[], [seen k | if (seen keep [s | s = k] #count > 0) [seen, seen .. [k]]]]
+    ids each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]]] from-pairs
+  ]
   take : [n | spread [1, n, [i | [cell i]]]]
   drop : [n | spread [n + 1, cell #count, [i | [cell i]]]]
   #sort-is-stable : "sort [a b | a < b]: a merge sort; equal ones keep their order; its merge splits in halves, so a long cell never goes deep"
