@@ -778,6 +778,37 @@ the standing rule never to rank people. Replacing the subsidiary management plan
 **Why.** Clients and PMPs expect PMI's practices and terms, and documents kept by hand drift apart; one set of
 records with generated views can't disagree with itself.
 
+## 74. QUOTE estimates: every cost line tied to its dates, risk run in FMC's one Monte Carlo, and the basis of estimate generated (05DEC2026)
+
+**Decided.** The owner: the estimating app has to help produce a basis of estimate, be very auditable, and tie into
+the schedule and the full Monte Carlo for risk; you can't build an estimate without knowing your dates. Its name is
+QUOTE (the owner's choice from names I offered): Quantities, Unit rates, Odds, Time, Escalation, shown on hover from
+the glossary.
+
+The shape (mine, from the owner's requirements):
+- Dates. A cost line belongs to model items and to the activities that build them; move the schedule and the
+  estimate moves. Escalation by year, labour rates by agreement period, time-related indirects and seasonal costs
+  (winter heat and hoarding) all come from the dates. Cash flow per period falls out, and SCOPE's funding releases
+  are checked against it.
+- Risk. QUOTE supplies uncertainty on quantities, rates and productivity; PATH supplies duration uncertainty; the risk
+  register supplies risk events tied to activities. FMC runs cost and schedule together in its one Monte Carlo, so a
+  delay costs money in the same run, and gives the joint confidence (P50, P80) and the contingency, known and unknown
+  (decision 71).
+- Audit. Each line cites its quantity source (model item and version), rate source (quote, database or past project,
+  with dates), productivity, crew, escalation index and assumptions; totals by any tag (NoBS, decision 72); any past
+  estimate rebuilds exactly from append-only records; TRACE names who changed what; a comparison of two versions
+  explains every dollar as quantity, rate, scope or time.
+- Basis of estimate, generated from the records: scope included and excluded (SCOPE), the schedule version it rests
+  on, method, sources, assumptions, exclusions, allowances, escalation, risk results, contingency, and the estimate
+  class and accuracy range (AACE's class terms, not its text). The assistant drafts the narrative; a person signs it.
+- Contract: QUOTE writes cost lines and rate records; it reads model items, scope tags and the schedule; FMC owns
+  the math for time and risk.
+
+**Alternatives.** Names: TAKEOFF, PROOF, PRICE, BASIS, METRE, LEDGER and others. An estimate apart from the
+schedule, with risk as a percentage added at the end.
+
+**Why.** Cost depends on when; an estimate without dates and joint risk is a guess with decimals.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
