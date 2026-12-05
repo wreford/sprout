@@ -37,7 +37,7 @@ document.getElementById('copy').onclick = async () => {
   const d = new Date(), p = n => String(n).padStart(2, '0'), when = `${p(d.getDate())}${d.toLocaleString('en', { month: 'short' }).toUpperCase()}${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
   const parts = [`${navigator.userAgent} · ${when}`];
   for (const t of document.querySelectorAll('table')) {
-    const rows = [...t.rows].map(r => [...r.cells].map(c => c.textContent.trim().replace(/\s+/g, ' '))).filter(r => r.some(Boolean)); if (rows.length < 2) continue;
+    const rows = [...t.rows].map(r => [...r.cells].map(c => c.innerText.trim().split(/\s*\n\s*/).join(' — ').replace(/\s+/g, ' '))).filter(r => r.some(Boolean)); if (rows.length < 2) continue;
     const w = rows[0].map((_, i) => Math.max(...rows.map(r => (r[i] ?? '').length)));
     parts.push(rows.map(r => r.map((c, i) => i === r.length - 1 ? c : c.padEnd(w[i])).join('  ')).join('\n'));
   }
