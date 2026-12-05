@@ -18,7 +18,8 @@ tr.bad td, tr.bad small { color: var(--bad); font-weight: 700; } .wrap { overflo
 <div class="top"><a href="./">TaskIAP 2.0</a><span>Real work, measured</span></div>
 <h1>Real work, measured</h1>
 <p>Six pieces of real work, timed on this device: each in Sprout 2.0 (compiled), in 1.0's Sprout and in plain JavaScript, at the same sizes, with a check that all three give the same answer. A tap or a keystroke is a response: its turn should finish within about 100 ms. Each of the first three is one turn, so its time is also its longest turn. Times are the middle of five runs. Nothing is sent anywhere.</p>
-<p><button class="v-button" id="again">Run again</button> <span id="state" class="experiment"></span></p>
+<p><button class="v-button" id="again">Run again</button> <button class="v-button" id="copy">Copy as text</button> <span id="state" class="experiment"></span></p>
+<pre id="text" hidden style="white-space:pre;overflow-x:auto;font-size:12px"></pre>
 <div class="wrap"><table id="t"><thead><tr><th>Work</th><th class="n">ms</th></tr></thead><tbody></tbody></table></div>
 <p class="experiment">Start-up is measured on the first run only after the page opens; Run again finds everything already loaded. The editor runs on the compiled code; the referee (the slow, step-by-step evaluator) is kept only for the tests.</p>
 <h2>Strategies side by side</h2>
@@ -30,6 +31,21 @@ tr.bad td, tr.bad small { color: var(--bad); font-weight: 700; } .wrap { overflo
 <p>Whether Sprout could be compiled to WebAssembly written on the fly, here in the page: what this browser's WebAssembly has (each checked with a small module written byte by byte, no toolchain), and a few thousand small structs and an array made and walked, against the same in plain JavaScript.</p>
 <div class="wrap"><table id="wasm"><thead><tr><th>WebAssembly</th><th class="n">ms</th></tr></thead><tbody></tbody></table></div>
 <div id="draw"></div>
+<script>
+// Copy as text: every table on the page, columns lined up, headed by this browser and the time, to paste anywhere
+document.getElementById('copy').onclick = async () => {
+  const d = new Date(), p = n => String(n).padStart(2, '0'), when = `${p(d.getDate())}${d.toLocaleString('en', { month: 'short' }).toUpperCase()}${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  const parts = [`${navigator.userAgent} · ${when}`];
+  for (const t of document.querySelectorAll('table')) {
+    const rows = [...t.rows].map(r => [...r.cells].map(c => c.textContent.trim().replace(/\s+/g, ' '))).filter(r => r.some(Boolean)); if (rows.length < 2) continue;
+    const w = rows[0].map((_, i) => Math.max(...rows.map(r => (r[i] ?? '').length)));
+    parts.push(rows.map(r => r.map((c, i) => i === r.length - 1 ? c : c.padEnd(w[i])).join('  ')).join('\n'));
+  }
+  const text = parts.join('\n\n'), pre = document.getElementById('text');
+  try { await navigator.clipboard.writeText(text); document.getElementById('state').textContent = 'Copied as text.' }
+  catch { pre.textContent = text; pre.hidden = false; document.getElementById('state').textContent = 'Copying was refused: select the text below.' }
+};
+</script>
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
 <script type="module">
