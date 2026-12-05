@@ -43,7 +43,7 @@ function patch(el, n) {
   if (tag === 'para') { const h = String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join(''); if (el.innerHTML !== h) el.innerHTML = h }
   if (tag === 'code-view') { const k = JSON.stringify([n.text, n.line, n.values, n.errors]); if (el._k !== k) { el._k = k; el.innerHTML = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1) } }   // coloured again only when it changed
   if (tag === 'code-edit') edit(el, n);
-  if (tag === 'text-box') { el.type = n.kind === 'date' ? 'date' : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || '');
+  if (tag === 'text-box') { el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || '');
     if (document.activeElement !== el && el.value !== String(n.text ?? '')) el.value = n.text ?? '' }   // what's being typed is never replaced
   if (tag === 'output') { const h = output(n.out); if (el._h !== h) el.innerHTML = el._h = h }
   if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;

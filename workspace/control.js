@@ -55,8 +55,8 @@ const hbar = (label, parts, max, value, note = "") => `<li class="cc-hb"><span c
 // ---------------------------------------------------------------- the headline numbers a tile can show
 const METRICS = {
   rfis: { label: "Open RFIs", th: 5, thLabel: "Bad at this many open", up: true, get() { const rs = mine("rfis"), open = rs.filter(r => r.status === "Open"), od = rs.filter(late), avg = open.length ? Math.round(open.reduce((t, r) => t + (today - day(r.on)), 0) / open.length) : 0;
-    return { v: open.length, sub: `${od.length} overdue · average age ${avg} days` }; } },
-  actions: { label: "Overdue actions", th: 3, thLabel: "Bad at this many overdue", up: true, get() { const rs = mine("actions"), od = rs.filter(late);
+    return { v: open.length, sub: `${od.length} late · average age ${avg} days` }; } },
+  actions: { label: "Late actions", th: 3, thLabel: "Bad at this many late", up: true, get() { const rs = mine("actions"), od = rs.filter(late);
     return { v: od.length, sub: od.length ? `${rs.filter(r => r.status === "Open").length} open · oldest ${Math.max(...od.map(r => today - day(r.due)))} days late` : `${rs.filter(r => r.status === "Open").length} open, none late` }; } },
   reqs: { label: "Reqs not met", th: 1, thLabel: "Bad at this many not met", up: true, get() { const rs = mine("requirements").filter(siteReq), c = s => rs.filter(r => r.status === s).length;
     return { v: c("Not met"), sub: `${c("Met")} of ${rs.length} met · ${c("Open")} still to verify` }; } },
@@ -143,13 +143,13 @@ function rfisW(o) {
     <p class="cc-key"><span><i class="open"></i>7 days or less</span><span><i class="warn"></i>8 to ${th} days</span><span><i class="bad"></i>Over ${th} days</span></p>`;
 }
 
-// ---------------------------------------------------------------- overdue actions by owner
+// ---------------------------------------------------------------- late actions by owner
 function actionsW(o) {
   const th = Math.max(1, num(o.threshold, 1)), od = mine("actions").filter(r => late(r) && today - day(r.due) >= th);
-  if (!od.length) return empty(th > 1 ? `No action more than ${th - 1} days late.` : "No overdue actions.");
+  if (!od.length) return empty(th > 1 ? `No action more than ${th - 1} days late.` : "No late actions.");
   const by = {}; for (const r of od) (by[r.owner || "Nobody"] = by[r.owner || "Nobody"] || []).push(r);
   const rows = Object.entries(by).map(([w, rs]) => [w, rs.length, Math.max(...rs.map(r => today - day(r.due)))]).sort((a, b) => b[1] - a[1] || b[2] - a[2]), max = Math.max(...rows.map(r => r[1]));
-  return `<p class="cc-lead"><b class="bad">${od.length}</b> overdue across <b>${rows.length}</b> ${rows.length === 1 ? "person" : "people"}</p>
+  return `<p class="cc-lead"><b class="bad">${od.length}</b> late across <b>${rows.length}</b> ${rows.length === 1 ? "person" : "people"}</p>
     <ul class="cc-list cc-hbs" data-fit-list>${rows.map(([w, n, d]) => hbar(w, [[n, d >= 7 ? "bad" : "warn"]], max, n, `oldest ${d} days late`)).join("")}</ul>`;
 }
 
@@ -264,7 +264,7 @@ const TYPES = {
   critical: { name: "Critical path", icon: "critical", size: [4, 3], min: [3, 2], render: criticalW, th: ["Days of slip that count as bad", 1] },
   heat: { name: "Risk heat map", icon: "risks", size: [3, 3], min: [2, 2], render: heatW, th: ["Score that counts as high (likelihood × impact)", 15] },
   rfis: { name: "Open RFIs by age", icon: "rfi", size: [4, 3], min: [3, 2], render: rfisW, th: ["Days after which an RFI is old", 14] },
-  actions: { name: "Overdue by owner", icon: "actions", size: [4, 3], min: [3, 2], render: actionsW, th: ["Days late before it counts", 1] },
+  actions: { name: "Late by owner", icon: "actions", size: [4, 3], min: [3, 2], render: actionsW, th: ["Days late before it counts", 1] },
   reqs: { name: "Requirements", icon: "requirements", size: [3, 3], min: [2, 2], render: reqsW, th: ["Target, percent met", 90] },
   safety: { name: "Safety", icon: "safety", size: [4, 3], min: [3, 2], render: safetyW, th: ["Target ratio, leading indicators to incidents", 10] },
   commitments: { name: "Commitments", icon: "commitments", size: [5, 3], min: [3, 2], render: commitW, th: ["Percent of budget that counts as over", 100] },
@@ -827,6 +827,6 @@ Red means act now, amber watch; neutral means no known issues. Nothing is green 
     ["Why is anything red?", "For each red or amber tile on the screen, say why it's that colour (read it with tile_detail), name the records that make it so, and what would turn it green."],
     ["Explain a trend", () => ({ fill: "Explain the trend on " })],
     ["Make me a tile that shows…", () => ({ fill: "Make me a tile that shows " })],
-    ["Build a wall for Thursday's safety stand-down", "Propose a new layout for Thursday's safety stand-down at the site offices: the notice, safety, actions overdue, requirements not met, lifts and the weather. Big tiles, readable across a room."]],
+    ["Build a wall for Thursday's safety stand-down", "Propose a new layout for Thursday's safety stand-down at the site offices: the notice, safety, late actions, requirements not met, lifts and the weather. Big tiles, readable across a room."]],
   placeholder: "Ask about the wall: “why is Open RFIs red?”, “make me a tile that shows PPC for Riverside”",
 };

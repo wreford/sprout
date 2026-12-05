@@ -166,7 +166,9 @@ const host = {
 // "kind" records-or made: a kind's records, or, when there are none yet (an app's first open), made saved and given back
 const recordsOr = S.word('records-or', (kind, made) => { const kept = loop.words.records.host(kind); if (S.count(kept.f)) return kept;
   for (let k = 1; k <= S.count(made.f); k++) S.effect({ effect: 'save', cell: made.f.get(k).v }); return made });
-const textWords = () => ({ records: loop.words.records, 'records-or': recordsOr, read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }) });
+const textWords = () => ({ records: loop.words.records, 'records-or': recordsOr, read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }),
+  // "rfi" versions: every version of a page kept in SQLite, newest first, each as read gives it (name, source, version, at) and who made it (origin)
+  versions: S.word('versions', name => cellJS(db.selectObjects('select n as version, at, origin, source from versions where name = ? order by n desc', [name]).map(v => ({ name, ...v }))), { now: true }) });
 const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: effect('notify'), was: loop.words.was });
 
 // ---- The app: its code (the latest saved version that runs), its state, and its last good code to fall back to
