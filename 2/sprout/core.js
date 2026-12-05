@@ -67,16 +67,17 @@ function* steps(d, s) {
 function* assign(s, path, v, t) {
   for (let x = s; x; x = x.through ? x.up : !x.holder && x.up?.holder ? x.up : null) {
     const f = x.names.get(path[0]); if (!f) continue;
-    const nv = path.length > 1 ? yield* setIn(yield* read(f, x, t), path.slice(1), v, t, x.depth) : v;
+    const nv = path.length > 1 ? yield* setIn(yield* read(f, x, t), path.slice(1), v, t, x.depth, s) : v;
     if (x.holder) { const f = new Map(x.names).set(path[0], { v: nv }); x.names = f; x.holder.cell = { f }; x.holder.changed = true }   // a changed copy
     else x.names.set(path[0], { v: nv });
     return;
   }
   fail(`${path[0]} isn't a name of this cell: := changes a name that exists here (: makes a new one)`, t);
 }
-function* setIn(c, [k, ...rest], v, t, depth) {
+function* setIn(c, [k, ...rest], v, t, depth, sc) {   // a step of the path that isn't a field: the number its name holds, as in reading
+  if (isCell(c) && !c.f.has(k) && typeof k === 'string') { const [f, fs] = find(sc, k); const n = f && (yield* read(f, fs, t)); if (typeof n === 'number' && c.f.has(n)) k = n }
   if (!isCell(c) || !c.f.has(k)) fail(`${brief(c)} has no field ${k} to change`, t);
-  return { f: new Map(c.f).set(k, { v: rest.length ? yield* setIn(yield* read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth) : v }) };
+  return { f: new Map(c.f).set(k, { v: rest.length ? yield* setIn(yield* read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth, sc) : v }) };
 }
 // strictly left to right: x y is x's field y if it has one (its own, else its kind's, from where it's used), else y's value
 // sent to x. A method's changed cell goes back to the name or path the message came through; the line gives its final value.

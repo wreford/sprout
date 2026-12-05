@@ -45,7 +45,7 @@ does what is written until the owner says otherwise. Most important first.
 12. **Depth.** 400 calls (lazy fields count). Is that the number?
 13. **`#` notes run.** A `#` field is a real field, so it's worked out when its cell is made: wrapping code in a `#` field
     no longer turns it off. How should code be turned off now?
-14. **Paths only with `:=`.** `rfi due : 5` is an error; to add a field, `rfi := rfi .. [due : 5]`.
+14. **Partly decided (owner, 05DEC2026): `:=` along a path follows a name's number, as reading does; see the review.** **Paths only with `:=`.** `rfi due : 5` is an error; to add a field, `rfi := rfi .. [due : 5]`.
 15. **`..` on text** shows what's on its right (`"a" .. 5` is `"a5"`).
 16. **Pausing costs nothing unless asked.** The evaluator is written as generators, so a run can stop before any step
     (inside a call too) and go on later; it yields only when the host's `hooks.pause` says so (each turn's clock, or

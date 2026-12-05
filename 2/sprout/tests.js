@@ -47,6 +47,8 @@ const tests = [
   ['a name inside a cell may be one outside it', 'x : 1\nc : [x : 2]\n[x, c x]', '[1, 2]'],
   [':= with a path changes a copy, and original stays', 'rfi : [status : "open"]\noriginal : rfi\nrfi status := "closed"\n[original status, rfi status]', '["open", "closed"]'],
   [':= to a field that isn\'t there is an error', 'rfi : [status : "open"]\nrfi due := 5', 'stopped: line 2: [status : "open"] has no field due to change'],
+  [':= along a path follows a name\'s number, as reading does', 'xs : [[s : 1], [s : 1]]\np : 2\nxs p s := 9\nxs', '[[s : 1], [s : 9]]'],
+  [':= along a path: a field of that name comes first', 'xs : [p : [s : 1], 2 : [s : 1]]\np : 2\nxs p s := 9\n[xs p s, xs 2 s]', '[9, 1]'],
   // ---- running, holding, laziness
   ['( … ) is [ … ]!: it runs, may hold : and :=, and gives its last value', '(a : 1, a := a + 1, a * 10)', '20'],
   ['! is postfix: a cell\'s value', 'x : [4, 5]\n[x!, [1, 2]!]', '[5, 2]'],

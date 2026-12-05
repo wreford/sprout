@@ -35,7 +35,7 @@ Worked 16, partly 4 (12, 14, 19, 20), no 0. The compiled code and the referee ag
 
 ## Top 10 findings, most surprising first
 
-1. **`:=` along a path doesn't follow a name's value, though reading and methods do** (19; NOTES 14). With
+1. **Fixed 05DEC2026 (the owner ruled; both engines, two tests).** **`:=` along a path didn't follow a name's value, though reading and methods did** (19; NOTES 14). With
    `xs : [[s : 1, set : [v | s := v]], [s : 1, set : [v | s := v]]]` and `p : 2`: `xs p s` reads field 2,
    `xs p set 9` changes field 2, but `xs p s := 9` fails ("has no field p to change"). Nothing can change a place chosen
    at run time (an activity's early finish by id) except a method on the element or rebuilding with `each`.
