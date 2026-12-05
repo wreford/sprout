@@ -15,7 +15,7 @@ const checked = (what, ok, note) => [what, 0, 1, `${ok ? "passed" : "FAILED"}: $
 const cap = (what, yes, note) => [what, 0, 0, `${yes ? "yes" : "no"}: ${note}`, "cap", !!yes];
 let M, Q;   // wa-sqlite's module (its C functions as M._sqlite3_…) and its JS API
 async function wa() { const [{ default: factory }, api] = await Promise.all([import("./vendor/wa-sqlite/wa-sqlite.js"), import("./vendor/wa-sqlite/sqlite-api.js")]); M = await factory(); Q = api.Factory(M); }
-const ready = load === "official" ? import("../engine/vendor/sqlite/sqlite3.js").then(m => m.default({ print: () => {}, printErr: () => {} })) : load === "wa" ? wa() : Promise.resolve();
+const ready = load === "official" ? import("../engine/vendor/sqlite/sqlite3.js").then(m => m.default({ print: () => {}, printErr: () => {} })) : load === "ours" ? import("../engine/sqlite-taskiap.js").then(m => m.default()) : load === "wa" ? wa() : Promise.resolve();
 // the C functions, thinly: text into SQLite's memory, a statement prepared, SQL run, a result code checked
 const check = (db, rc, want) => { if (rc !== want) throw new Error(`wa-sqlite said ${rc}: ${M.UTF8ToString(M._sqlite3_errmsg(db))}`); };
 const cstr = s => { const n = M.lengthBytesUTF8(s) + 1, a = M._sqlite3_malloc(n); M.stringToUTF8(s, a, n); return a; };

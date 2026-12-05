@@ -22,7 +22,7 @@ const first = x => Promise.race([new Promise((ok, no) => { x.onerror = e => no(n
 // worker start-up, from new to the first answer (wa-bench.js for each): first, before any other worker, so the first
 // start of each kind is cold; a dedicated worker five times, fresh each time; a SharedWorker once (it lives as long as the page)
 async function startup() {
-  const kinds = [["Dedicated Worker", ""], ["SharedWorker"], ["Dedicated Worker, SQLite (official build) ready", "?load=official"], ["Dedicated Worker, wa-sqlite ready", "?load=wa"]];
+  const kinds = [["Dedicated Worker", ""], ["SharedWorker"], ["Dedicated Worker, SQLite (official build) ready", "?load=official"], ["Dedicated Worker, wa-sqlite ready", "?load=wa"], ["Dedicated Worker, our SQLite build ready", "?load=ours"]];
   for (const [what, q] of kinds) try { if (q == null) { if (typeof SharedWorker !== "function") { add([what, 0, 0, "no: not in this browser", "cap", false]); continue; }
       const t0 = performance.now(), s = new SharedWorker("wa-bench.js", { type: "module", name: "perf-" + Date.now() }); await first(s.port); s.port.close();
       add([what + ", start to first answer", performance.now() - t0, 1, "its first (cold) start only, in this page", "time"]); continue; }
