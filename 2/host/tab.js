@@ -1,6 +1,8 @@
 // The host's tab: it starts the worker, draws the views the worker sends (patching the page's elements in place, so a
 // text box being typed into is never replaced), and sends back the `on` of what's pressed or typed into. No Sprout runs
 // here. Code is typed into a native text area (the phone's own keyboard, selection and undo), over its colouring.
+import { me } from '../../engine/trust.js';   // who is using it: the name CORE asks for, kept with each change (TRACE)
+const PICKED = 'taskiap.workspace.project';   // the project in view, CORE's and 2.0's alike
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const WORDS = new Set(['if', 'match', 'any', 'and', 'or', 'not', 'true', 'false', 'left', 'right', 'save', 'read', 'swap', 'check', 'guard', 'print']);
 const TOKEN = /(#[^\s[\]():,|"~{}]*)|("(?:[^"\\]|\\.)*"?)|(-?\b\d+(?:\.\d+)?\b)|([^\s[\]():,|"~{}]+)|([[\]()|~])/g, OPS = /^(\+|-|\*|\/|<|>|<=|>=|=|!=|\.\.|@)$/;
@@ -25,12 +27,13 @@ const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.st
 function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
   if (waiting) { if (same(held.at(-1), event)) held[held.length - 1] = event; else held.push(event); return }
+  if (event?.on === 'project' && event.is) try { localStorage.setItem(PICKED, event.is) } catch (e) {}   // the same pick next time, in CORE too
   waiting = true; worker.postMessage({ event });
 }
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', frame: 'div', nothing: 'span' };
+const TAGS = { pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', frame: 'div', nothing: 'span' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -47,6 +50,8 @@ function patch(el, n) {
   // numeric pads have none), so it's the plain keyboard; the page reads the text with number
   if (tag === 'text-box') { el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || '');
     if (document.activeElement !== el && el.value !== String(n.text ?? '')) el.value = n.text ?? '' }   // what's being typed is never replaced
+  if (tag === 'pick') { const h = (n.options || []).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (el._h !== h) el.innerHTML = el._h = h;
+    el.setAttribute('aria-label', n.hint || ''); if (el.value !== String(n.chosen ?? '')) el.value = n.chosen ?? '' }
   if (tag === 'output') { const h = output(n.out); if (el._h !== h) el.innerHTML = el._h = h }
   if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;
     if (n.pulse && el._pulse !== n.pulse) el._beat = !el._beat; if (n.pulse) el.classList.add(el._beat ? 'pulse' : 'pulse2'); el._pulse = n.pulse }   // a new name restarts it: no layout forced
@@ -58,6 +63,7 @@ function patch(el, n) {
 function make(el, tag) {
   if (tag === 'button') el.onclick = () => send(eventFor(el, el._on));
   if (tag === 'text-box') el.onchange = () => send(eventFor(el, { ...el._on, text: el.value }));
+  if (tag === 'pick') el.onchange = () => send(eventFor(el, { ...el._on, is: el.value }));
   if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
   if (tag !== 'code-edit') return;
   el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-hints"></div><div class="code-errs" role="status"></div>';
@@ -152,6 +158,7 @@ export function start(boot, place = document.querySelector('#app')) {
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
     waiting = false; if (held.length) send(held.shift()); else if (!data.busy) document.body.dataset.idle = '1';
   };
-  const p = new URLSearchParams(location.search);
-  worker.postMessage({ boot: { ...boot, shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, location.href).href])) } });
+  const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
+  for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1 }));   // the store let go for other tabs (decision 60)
+  worker.postMessage({ boot: { ...boot, who: me(), project: kept(PICKED) || '', shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, location.href).href])) } });
 }

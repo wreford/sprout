@@ -1,31 +1,53 @@
-// The host's worker, one per tab (a dedicated worker: on iPhone a shared one isn't reliable). It holds SQLite, Sprout
-// and the loop; the tab only draws the views it's sent and sends back what people press and type. Pages' source is
-// kept in SQLite as versions, only ever added. One app page runs here (the editor); its update and draw are Sprout.
-// A turn (one event) is all or nothing: the effects its run sends (`page save`) get their results at once and are held,
-// then carried out in one transaction when the run finishes cleanly; if anything fails, nothing is kept.
+// The host's worker, one per tab (a dedicated worker: on iPhone a shared one isn't reliable). It holds Sprout and the
+// loop, over 1.0's store (decision 80): the same SQLite database CORE, Xtrůd and PULSE use, opened by the engine's own
+// store-worker.js, taken in turn with the other tabs under its Web Lock (in memory, saved to IndexedDB, where there's no
+// private file system). The tab only draws the views it's sent and sends back what people press and type. Pages' source
+// is kept in SQLite as versions, only ever added; records are CORE's, in CORE's kinds. One app page runs here; its
+// update and draw are Sprout. A turn (one event) is all or nothing: the effects its run sends (`"rfis" save r`, `page
+// save`) get their results at once and are held, then carried out in one transaction when the run finishes cleanly.
 import * as S from '../sprout/compile.js';
+import * as E from '../../engine/store-worker.js';
 import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
 import { library, files } from '../sprout/rings.js';
 import { changes } from './changes.js';
+import { seedRows, PROJECT } from '../../workspace/demo.js';
+import { APPS } from '../../workspace/apps.js';
+import { TODAY } from '../../workspace/data.js';
 const BUDGET = 250;   // EVENT-LOOP.md rule 16: a run past this is stopped, and is an error event
-let db, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0;
+let db, given = null, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0, inbox = [], boot = {};
 const say = m => postMessage(m);
 let t0 = 0, stages = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/perf.html
 
-// ---- SQLite: the official build, its file pool in this worker (kept open); in memory where there's none (a private window)
+// ---- SQLite: the store, opened by the engine (store-worker.js); what 2.0 keeps beside CORE's tables: pages' versions
 const SCHEMA = `create table if not exists versions(name text not null, n integer not null, at text not null, origin text not null, source text not null, primary key (name, n)) without rowid;
 create trigger if not exists kept1 before update on versions begin select raise(abort, 'versions are only ever added'); end;
 create trigger if not exists kept2 before delete on versions begin select raise(abort, 'versions are only ever added'); end;
 create trigger if not exists version_added after insert on versions begin
   insert into events(kind, data, cause, depth) select 'changed', json_object('kind', 'page', 'id', new.name, 'v', new.n), event, depth + 1 from now;
 end;`;
-async function open() {
-  const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {} });
-  try { const pool = await Promise.race([sq.installOpfsSAHPoolVfs({ name: 'taskiap-2', preserveOnInitFailure: true }),
-      new Promise((_, no) => setTimeout(() => no(new Error('the private file system did not respond (is another tab using it?)')), 4000))]);
-    db = new pool.OpfsSAHPoolDb('/pages.db') }
-  catch (e) { db = new sq.oo1.DB(':memory:'); where = 'memory'; why = e.message || String(e) }
-  ready(db, LOOP + '\n' + SCHEMA);   // an older version's tables are set aside, not lost (loop.js)
+async function open() { await E.open(!!self.navigator?.storage?.getDirectory); if (E.why) { where = 'memory'; why = E.why } }
+// fn(db) with the store held: the store opens it again after another tab has had it (a new handle each time: its 2.0 tables
+// made if they aren't there, an older version's set aside, not lost, loop.js); given: a database of the tests' own
+const use = fn => given ? Promise.resolve().then(() => fn(given)) : E.withDb(d => { if (d !== db) { db = d; ready(d, LOOP + '\n' + SCHEMA); loop?.use(d) } return fn(d) });
+// the record kinds' fields, as CORE lists them for each app (a page reads every one; "" where a record has none)
+const FIELDS = Object.fromEntries(APPS.filter(a => a.data && a.fields).map(a => [a.data, ['id', ...a.fields.map(f => f.k)]]));
+// the demonstration, written once when nothing is kept yet (as CORE would; workspace/demo.js), as one event
+const seedDemo = () => { if (db.selectValue("select 1 from records where kind = 'meta'")) return;
+  const had = db.selectValues("select data from records where kind = 'field-reports'").map(t => JSON.parse(t));
+  E.write(db, { put: seedRows({ 'field-reports': had }).map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true }); E.wrote() };
+// The pages 2.0 kept in its own database before 05DEC2026 (pool taskiap-2, /pages.db): their versions copied in, once,
+// when this store has none; the old file is left where it is, never deleted, and its made-up records stay in it
+async function movePages() {
+  if (given || where !== 'file' || await use(d => d.selectValue('select 1 from versions limit 1'))) return;
+  let rows = [], codes = [];
+  try { const pool = await Promise.race([E.S.installOpfsSAHPoolVfs({ name: 'taskiap-2', preserveOnInitFailure: true }), new Promise((_, no) => setTimeout(() => no(new Error('no answer')), 2000))]);
+    try { const b = pool.exportFile('/pages.db'), m = new E.S.oo1.DB(':memory:');
+      m.checkRc(E.S.capi.sqlite3_deserialize(m.pointer, 'main', E.S.wasm.allocFromTypedArray(b), b.length, b.length, E.S.capi.SQLITE_DESERIALIZE_FREEONCLOSE | E.S.capi.SQLITE_DESERIALIZE_RESIZEABLE));
+      try { rows = m.selectArrays('select name, n, at, origin, source from versions order by name, n'); codes = m.selectArrays('select hash, source from code') } finally { m.close() } }
+    finally { pool.pauseVfs() } }
+  catch (e) { return }   // no old file (or it couldn't be read): nothing to move
+  if (rows.length) await use(d => d.transaction(() => { for (const v of rows) d.exec({ sql: 'insert or ignore into versions values (?, ?, ?, ?, ?)', bind: v });
+    for (const c of codes) d.exec({ sql: 'insert or ignore into code values (?, ?)', bind: c }) }));
 }
 const M = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '), two = n => String(n).padStart(2, '0');
 const stamp = (d = new Date()) => `${two(d.getDate())}${M[d.getMonth()]}${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
@@ -164,16 +186,22 @@ const host = {
   guard: S.word('guard', (l, m) => { const [v, errs] = quietly(() => S.call(m.f.get(1).v, m.f.get(2).v, up, standIn));
     const r = cellJS({ ok: !errs.length, errors: errs.map(e => plain(e.message)) }); if (v !== undefined) S.define(r, 'value', v); return r }),
 };
-// "kind" records-or made: a kind's records, or, when there are none yet (an app's first open), made saved and given back
+// "daily" records-or made: a kind's records, or, when there are none yet (an app's first open), made saved and given
+// back (only for what CORE's demonstration lacks)
 const recordsOr = S.word('records-or', (kind, made) => { const kept = loop.words.records.host(kind); if (S.count(kept.f)) return kept;
-  for (let k = 1; k <= S.count(made.f); k++) S.effect({ effect: 'save', cell: made.f.get(k).v }); return made });
-const textWords = () => ({ records: loop.words.records, 'records-or': recordsOr,
+  for (let k = 1; k <= S.count(made.f); k++) S.effect({ effect: 'save', cell: made.f.get(k).v, kind }); return made });
+// "riverside-tower" view-of: what a page needs to show the records CORE shows with that project in view (ring 3's in-view):
+// the project (ALL, a portfolio or a project), and the projects and portfolios
+const viewWord = S.word('view-of', p => S.fields({ project: p, projects: loop.words.records.host('projects'), portfolios: loop.words.records.host('portfolios') }), { now: true });
+// "rfis" save r: a record of that kind kept, as CORE keeps it (CORE's records carry no kind field; some have one of their own)
+const saveAs = S.word('save', (kind, r) => S.effect({ effect: 'save', cell: r, kind }));
+const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord,
   // saved changes-to source: what an edit changed, as sentences (changes.js)
   'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }),
   // "rfi" versions: every version of a page kept in SQLite, newest first, each as read gives it (name, source, version, at),
   // who made it (origin) and what changed from the version before it, as sentences (changes.js)
   versions: S.word('versions', name => cellJS(db.selectObjects('select n as version, at, origin, source from versions where name = ? order by n desc', [name]).map((v, i, vs) => ({ name, ...v, changes: vs[i + 1] ? changes(vs[i + 1].source, v.source) : [] }))), { now: true }) });
-const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: effect('notify'), was: loop.words.was });
+const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: effect('notify') });
 
 // ---- The app: its code (the latest saved version that runs), its state, and its last good code to fall back to
 function code(name, source) {   // a page's source made runnable, or the reason it can't be
@@ -182,20 +210,22 @@ function code(name, source) {   // a page's source made runnable, or the reason 
   const c = { name, source, page: p, update: field(p, 'update'), draw: field(p, 'draw'), start: field(p, 'start'), requires: S.toJS(field(p, 'requires') ?? []) };
   return !c.update || !c.draw ? { why: 'an app needs an update and a draw' } : c;
 }
-// the loop's effects: save (a page's new version, or a record), swap (this editor runs a new version), notify (an event)
+// the loop's effects: save (a record, "rfis" save r, or a page's new version), swap (this editor runs a new version), notify (an event)
 const isPage = c => S.isCell(c) && c.f.has('source');
 const effects = {
-  save: { result(e, r) { if (!isPage(e.cell)) return true;
+  save: { result(e, r) { if (e.kind) return S.isCell(e.cell) && S.get(e.cell, 'id', up) !== undefined || S.fail(`a record is saved with its id: "${e.kind}" save [id : …]`);
+      if (!isPage(e.cell)) S.fail('a record is saved with its kind: "rfis" save r (a page: [name : …, source : …] save)');
       const name = S.get(e.cell, 'name', up); if (typeof name !== 'string') return cellJS({ version: 0, at: '', pages: names() });   // the store will refuse it
       r.versions ??= {}; const n = r.versions[name] = (r.versions[name] ?? latest(name)?.n ?? 0) + 1; return cellJS({ version: n, at: stamp(), pages: [...new Set([...names(), name])].sort() }) },
-    carry(e, r) { if (isPage(e.cell)) return add(S.get(e.cell, 'name', up), S.get(e.cell, 'source', up), e.cell.f.has('origin') ? S.get(e.cell, 'origin', up) : 'edited');
-      const kind = S.get(e.cell, 'kind', up), id = S.get(e.cell, 'id', up); loop.store(String(kind), String(id), e.cell) },
-    adds: (e, r) => !isPage(e.cell) && !loop.exists(String(S.get(e.cell, 'kind', up)), String(S.get(e.cell, 'id', up)), r.pin) },
+    carry(e, r) { if (!e.kind) return add(S.get(e.cell, 'name', up), S.get(e.cell, 'source', up), e.cell.f.has('origin') ? S.get(e.cell, 'origin', up) : 'edited');
+      loop.store(String(e.kind), e.cell, r); (r.kinds ??= new Set()).add(String(e.kind)) },
+    adds: e => !!e.kind && !loop.exists(String(e.kind), String(S.get(e.cell, 'id', up))) },
   swap: { carry(e, r) { const name = S.get(e.cell, 'name', up), n = name === app?.name && code(name, S.get(e.cell, 'source', up));
       if (n) n.why ? (r.later ??= []).push({ on: 'swap-failed', message: n.why }) : app.code = n }, adds: () => true },
   notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(S.toJS(e.cell))] }), adds: () => true },
 };
 const seed = S.word('seed', (l, m) => { const ps = S.get(m, 'pages', up); for (let k = 1; k <= S.count(ps.f); k++) S.effect({ effect: 'save', cell: ps.f.get(k).v }); return true });   // the shipped pages, saved through the same door
+const heard = typeof BroadcastChannel === 'function' ? new BroadcastChannel('taskiap.store') : null; heard?.unref?.();   // CORE's tabs hear which kinds were written, as from its own store.js
 function route(ev) {   // the run an event starts: a person's event goes to the app's update; the rest to who listens
   const data = JSON.parse(ev.data);
   if (ev.kind === 'ui') return app && { fn: app.code.update, msg: S.list([state, cellJS(data)]), page: app.name, hash: hash(app.code.source), word: 'update' };
@@ -205,8 +235,9 @@ function route(ev) {   // the run an event starts: a person's event goes to the 
 }
 // the pump: it wakes on a message or a timer, asks SQLite what's next, runs that turn (pausing a long run between steps so
 // the page is answered), commits, and goes again; then it draws
-function pump() {
-  clearTimeout(timer); const t0 = performance.now();
+function pump() { clearTimeout(timer); return use(pumpNow).catch(e => say({ notes: [`the host failed: ${e.message}`], broken: e.stack })) }
+function pumpNow() {
+  const t0 = performance.now(); for (const e of inbox.splice(0)) loop.push('ui', e, { retries: 0, now: !live });   // what the tab sent while another tab had the store
   try {
     for (;;) {
       if (!live) { const ev = loop.next(); if (!ev) break; live = loop.begin(ev);
@@ -218,8 +249,9 @@ function pump() {
   if (app) draw(t0);
   const due = loop.nextDue(); if (!live && due !== null) timer = setTimeout(pump, Math.max(0, due - Date.now()));
 }
-const loopOptions = () => ({ up, effects, route, who: 'unknown',
-  done(ev, result, r) { if (ev.kind === 'ui') state = result; for (const e of r.later || []) loop.push('ui', e, { retries: 0 }) },
+const loopOptions = () => ({ up, effects, route, who: 'unknown', fields: k => FIELDS[k],
+  done(ev, result, r) { if (ev.kind === 'ui') state = result; for (const e of r.later || []) loop.push('ui', e, { retries: 0 });
+    if (r.held.length) E.wrote(); if (r.kinds) heard?.postMessage({ changed: [...r.kinds] }) },
   failed(ev, e) { if (ev.kind === 'ui' && app.code !== app.good) {   // new code failed: back to the last good code, and the event again
       app.code = app.good; db.exec({ sql: 'update events set retries = retries + 1 where id = ?', bind: [ev.id] }); return loop.push('ui', { on: 'swap-failed', message: plain(e.message) }, { retries: 0, priority: 1 }) }
     note(`nothing from that event was kept: ${plain(e.message)}`) } });
@@ -244,8 +276,8 @@ function draw(t0) {
   app.good = app.code; drawnAt = now; say({ view: v, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live });   // busy: a turn is paused part way, more is coming notes = [];
 }
 
-export async function prepare(text, given) {   // the scope pages run in: the library, the view words, the host's words (given: a database, for tests.js)
-  if (given) ready(db = given, LOOP + '\n' + SCHEMA);
+export async function prepare(text, mine_) {   // the scope pages run in: the library, the view words, the host's words (mine_: a database of tests.js's own)
+  if (mine_) { given = db = mine_; E.ready(db); ready(db, LOOP + '\n' + SCHEMA) }
   const src = {}; for (const f of files()) src[f] = await text(new URL('../sprout/' + f, import.meta.url));
   const L = library(S, f => src[f]), view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), L.up).cell;
   const made = S.exec(S.load(await text(new URL('../apps/made-up.sp', import.meta.url)), 'made-up'), L.up).cell;   // the made-up project every app shares
@@ -260,27 +292,32 @@ function openApp(name, tries, today) {
   for (const t of tries) { const c = code(name, t.source);
     if (!c.why && !quietly(() => S.toJS(S.call(c.draw, c.start, up, standIn)))[1].length) { app = { name, version: t.n, code: c, good: c }; break }
     note(`version ${t.n || 'shipped'} of ${name} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
-  state = app.code.start; loop.push('ui', { on: 'begin', self: name, pages: names(), where, today }, { retries: 0 }); pump();
+  // the begin event: today (the demonstration's, so late means what it means in CORE), the project CORE has in view, who
+  if (!app) throw new Error(notes.join('; '));
+  state = app.code.start; inbox.push({ on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '' }); return pump();
 }
 // for tests.js: open an app on the given database through the real loop, and give back its state
-export async function opened(name, source, today) { openApp(name, [{ n: 0, source }], today); while (live) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored: canonical text
+export async function opened(name, source, today) { await openApp(name, [{ n: 0, source }], today); while (live || inbox.length) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored: canonical text
 export { check }; export const scopeUp = () => up, store = () => db;
 onmessage = async ({ data }) => {
-  if (data.event) { loop.push('ui', data.event, { retries: 0, now: !live }); return pump() }
+  if (data.event) { inbox.push(data.event); return pump() }
+  if (data.hidden) return E.run('save');   // the tab was hidden: the store let go at once (and in memory, its copy saved)
   if (!data.boot) return;
-  const b = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.text())); return got.get(u) };
+  const b = boot = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.text())); return got.get(u) };
   t0 = performance.now();
   for (const u of [...files().map(f => new URL('../sprout/' + f, import.meta.url)), new URL('./view.sp', import.meta.url), new URL('../apps/made-up.sp', import.meta.url), ...Object.values(b.pages)]) text(u).catch(() => {});   // fetched while SQLite opens
   try {
     await open(); lap('sqlite');
     await prepare(text); lap('sprout');
-    const seeds = [];   // shipped pages: a newer one is added unless edited, all in one turn
-    for (const [name, url] of Object.entries(b.pages)) { const src = await text(url), l = latest(name);
-      if (!l || (l.origin === 'shipped' && l.source !== src)) seeds.push({ name, source: src, origin: 'shipped' }) }
-    if (seeds.length) loop.push('seed', { pages: seeds }, { retries: 0 });
-    pump();
+    await movePages();
+    const shipped = Object.fromEntries(await Promise.all(Object.entries(b.pages).map(async ([name, url]) => [name, await text(url)])));
+    // the demonstration if nothing is kept yet; shipped pages: a newer one is added unless edited, all in one turn;
     // the app: the newest version of its page that runs (with ?shipped, the one shipped), else older ones, else the shipped file
-    const tries = b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]);
-    const d = new Date(); openApp(b.app, [...tries, { n: 0, source: await text(b.pages[b.app]) }], `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`);   // today, as 2026-12-05 (it sorts as text)
+    const tries = await use(() => { seedDemo(); const seeds = [];
+      for (const [name, src] of Object.entries(shipped)) { const l = latest(name); if (!l || (l.origin === 'shipped' && l.source !== src)) seeds.push({ name, source: src, origin: 'shipped' }) }
+      if (seeds.length) loop.push('seed', { pages: seeds }, { retries: 0 });
+      boot.pages = [...new Set([...names(), ...seeds.map(p => p.name)])].sort();
+      return b.shipped ? [] : db.selectObjects('select n, source from versions where name = ? order by n desc', [b.app]) });
+    openApp(b.app, [...tries, { n: 0, source: shipped[b.app] }], TODAY);   // today: the demonstration's, as 2027-04-19 (it sorts as text)
   } catch (e) { say({ failed: e.message || String(e) }) }
 };

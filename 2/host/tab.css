@@ -28,6 +28,7 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
 .v-button.on { background: var(--accent); color: var(--on); border-color: var(--accent); }
 .v-text-box { font: inherit; font-size: 16px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 40px; min-width: 0; flex: 1 1 12em; }
 .v-column > .v-text-box { flex: none; }   /* in a column it takes its own height */
+.v-pick { font: inherit; font-size: 16px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 40px; min-width: 0; max-width: 100%; flex: 1 1 12em; }
 .v-column.box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; gap: 8px; }   /* an app's record or form */
 .v-chip.late { color: var(--bad); border-color: var(--bad); }   /* past its due date and still open */
 .v-para.quiet p { color: var(--muted); font-size: 14px; margin: 0; }

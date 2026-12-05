@@ -47,8 +47,8 @@ pass 2, and so on). RFI had revisions 1 to 3 before this was said; it waits for 
    next round. Each round adds its entry below, ending with the next revision of that app in one line.
 
 ## Where 2.0 apps live
-`2/apps/<name>.sp`: a Sprout page (title, kind, requires, start, update, draw), run by the 2.0 host, its records in
-SQLite through the loop, with the demonstration disclaimer and the copyright line. Synthetic data only.
+`2/apps/<name>.sp`: a Sprout page (title, kind, requires, start, update, draw), run by the 2.0 host, its records
+CORE's, in the one SQLite store, through the loop, with the demonstration disclaimer and the copyright line. Synthetic data only.
 
 ## The fifty apps (the assistant's order: the daily paperwork first, then the money, then the rest)
 1. RFI
@@ -106,16 +106,22 @@ SQLite through the loop, with the demonstration disclaimer and the copyright lin
 1. Write `2/apps/<name>.sp`, one Sprout page: `title`, `kind : "app"`, `requires`, `start` (the state), `update`
    (`[state event | event on match [...]]`, giving the next state), `draw` (`[s | ...]`, giving views from
    `2/host/view.sp`: column, row, box, heading, para, label, chip, button, text-box) and `tests`.
-2. Records: `r save` inside update (an effect, carried out when the turn commits; records are only ever added) and
-   `"kind" records` to read the latest of each. The host's first event is `[on : "begin", today : "2026-12-05", …]`;
-   the app reads its records there and saves its made-up ones when there are none, in one line: `"rfi" records-or
-   samples` (the host's word, round 5). Synthetic data only: the made-up project (us, consultants, trades, people,
-   levels, areas) is `2/apps/made-up.sp`, given to every page as `made-up` (decision 79).
+2. Records are CORE's, in CORE's kinds and field names, in the one store (decision 80): `"rfis" records` reads a kind
+   (every field CORE lists for it, "" where empty), `"rfis" save r` keeps one (an effect, carried out when the turn
+   commits; the change log keeps every version, with who), `"submittals" history` gives every version from the log. The
+   host's first event is `[on : "begin", today : "2027-04-19", project : …, who : …]` (the demonstration's today, the
+   project CORE has in view, who is using it); the app reads its records there and `e project view-of` for the project
+   in view, shows `in-view [records, s view]` (ring 3: CORE's rule) with `project-pick (s view)` to switch, and gives a new
+   record `project-for (s view)` and the id `"rfi" next-id (ids)` (CORE's numbering carried on). People and firms are
+   CORE's `contacts` and `orgs`. Only what CORE lacks is made up: `2/apps/made-up.sp` (levels, areas, the weather) and a
+   kind of 2.0's own seeded once with `"daily" records-or samples`. A tests cell uses a few of CORE's records copied in
+   as `examples`.
 3. A number typed into a box is kept as the text typed and read with ring 1's `number` (`"-4.5" number` gives -4.5; not
    a number gives `none`); the box's kind is "number" for a count, "signed" for one that may be less than 0.
    Dates are kept as 2026-12-05 (they sort as text) and shown DDMMMYYYY; late is marked with a chip of class "late",
    never green. The shared words: ring 2's `ddmmmyyyy`, `day-number`, `days-to`, `numbered` (ids like rfi-005) on
-   texts, and `weekday` (Saturday); ring 3's `is-late [record, today]`, `latest-revisions records` and `earlier-revisions
+   texts, and `weekday` (Saturday); ring 3's `is-late [record, today]` (CORE's rule), `revisions-before [versions, r]` (a
+   record's earlier revisions from the log), `latest-revisions records` and `earlier-revisions
    [records, r]` (a record kept as revisions of one number: rev 0, 1, 2) and `held [records, r]` (a changed record in its place, or a new one at
    the end); the view's `due-chip [date, late]`, `late-chip late`, `counts [title, open, late, today]` (the top line)
    and `choices [name, options, chosen, on]` (a filter's row of buttons), `folds [open, form, set, filters]` (the form
@@ -123,8 +129,8 @@ SQLite through the loop, with the demonstration disclaimer and the copyright lin
    keeps `open`, the update `"open", state .. [open : event is]`) and `ball-chip who` (who has to act next). Use these;
    add to them rather than write your own.
 4. Tests: every step of the `tests` cell must give true; `node 2/sprout/tests.js` runs it on both engines for every
-   file in `2/apps/`. Test the update by sending it events (`(update [start .. [rfis : samples], [on : "close", id :
-   "rfi-001"]]) rfis 1 status = "closed"`). Add one site-suite test (`parametricIDE/test.cjs`, beside the RFI one): on a
+   file in `2/apps/`. Test the update by sending it events (`(update [start .. [rfis : examples], [on : "close", id :
+   "rfi-003"]]) rfis 2 status = "Closed"`). Add one site-suite test (`parametricIDE/test.cjs`, beside the RFI one): on a
    phone, open the app from the list, do its main action, reload, find it saved.
 5. Add a line to `2/apps/index.html`. The shell `2/apps/app.html?name=<name>` runs it, with the demonstration notice
    and the copyright line.
@@ -368,24 +374,49 @@ The first of RFI's ten revisions (the owner, mid-round: shorter rounds, ten revi
   apart. A renamed cell reads as one taken out and one added. "signed" not tried on a real phone.
 - Next revision: a change's history (who priced, submitted and decided it, from the records' TRACE) and the change orders log as one page to send.
 
-### Round 9: one store, design (05DEC2026)
-- **Architecture.** Decision 80 (proposed): 2.0's worker opens 1.0's store through `engine/store-worker.js` (one
-  opener, its lock, pause and private-window copy), its pump runs under the lock, 1.0's `records` and `changes` are
-  the records and the log, 2.0 keeps only its loop's tables and pages' versions beside them, `changes` gains `by` and
-  `turn` for TRACE, records are saved as `"rfis" save r`, one demonstration seeded by whichever opens first, today is
-  the demonstration's 19APR2027, and the old `pages.db`'s page versions are copied in and the file kept. The field map
-  for all six apps is in the decision. Nothing built: stopped before step 3, as asked, because seven choices aren't
-  clearly best.
-- **Open questions.** Decision 80's seven: submittal revisions as one record or one a revision; events for 1.0's own
-  writes and the demo reset deleting the log; one project or all; CORE redrawing on 2.0's writes now or next; the old
-  2.0 records; punch level and area; made-up people as 1.0's organizations and contacts now.
-- **Reflection.** Learned: 1.0's store has quietly solved what 2.0 would have had to (tabs, private windows, search,
-  GIS), and 1.0 writes nothing until its first edit, so a second writer would have had its work laid over by CORE's
-  in-memory demo; one seed is the fix. Library next: ring 2's `numbered` needs a width (1.0's ids are action-22 and
-  rfi-018), and a word for the next id after the highest, not after the count. Editor: unchanged this round; the
-  painful part ahead is that `versions` and `read` read SQLite at once, which won't hold once the database is only open
-  under a lock. Awkward in Sprout: a record with no field (1.0 leaves empty ones out) fails on `r answer`, and JSON's
-  null comes back as false. Almost copied: CORE's demonstration seed into the worker, instead of moving `fresh()` to one
-  module both import. 1.0 still does better: its records link to each other (links, from, court, the project), it
-  keeps every project, and its meetings hold their items and notes as one record written freely.
-- Next: the owner's answers, then build decision 80 (step 3) with the site-suite test of an RFI changed in each.
+### Round 9: one store (05DEC2026)
+The re-plan's first item, decision 80 (the design, then the assistant's answers to its seven questions, then built).
+- **Architecture.** 2.0 has no database of its own: its worker opens 1.0's store through `engine/store-worker.js`
+  (one opener: CORE's Web Lock, its pause between uses, its private-window copy), the pump runs turns while it holds the
+  store, and what the tab sends meanwhile waits in the worker (`2/host/worker.js`, `loop.js`). CORE's `records` and
+  `changes` are the records and the log; the queue (`events`, `now`) moved into the engine's schema; `changes` gains
+  `who` and `turn` (TRACE: who, and for a 2.0 change the turn, page and version that made it). Every change queues an
+  event, CORE's too; the demonstration's first writing is one `seeded` event. CORE's demonstration moved to
+  `workspace/demo.js`, written once by whichever opens first (CORE now writes it at its first open, so neither lays its
+  copy over the other's changes; Reset shows once anything changed after it). The old 2.0 database's page versions are
+  copied in once; its file is kept. CORE redrawing when 2.0 writes (and the other way) is next round's: a reload shows it.
+- **The six apps** read and write CORE's kinds with CORE's field names (`rfis`, `meetings` and `actions`, `punch`,
+  `submittals`, `changes`; the daily report stays `daily`, CORE has none), on the demonstration's 19APR2027 and the
+  project CORE has in view, with a drop-down to switch (kept for CORE too); people and firms are CORE's contacts and
+  organizations; their made-up samples are gone (the made-up page keeps levels, areas and the weather, 18 → 15 lines).
+  Minutes write items as lines of CORE's meeting and actions as CORE's action log, from the meeting; a submittal is
+  one record, its earlier revisions read from the change log; an approved change becomes CORE's Change order. Each
+  tests cell uses a few of CORE's records copied in (`examples`). RFI 155 lines, minutes 151, punch 127, submittals
+  160, daily 180, change orders 143.
+- **Library and view (what moved or grew).** Ring 2: `numbered [n, width]` and `next-id ids` (CORE's numbering carried
+  on: rfi-019, action-23, potential-change-06). Ring 3: `is-late` is CORE's rule (one list of statuses that end a
+  record, beside CORE's), `in-view [records, view]` (CORE's project rule), `project-for view`, `revisions-before
+  [versions, r]`. View: `pick` (a drop-down, tag pick) and `project-pick`. Host: `"rfis" save r`, `"rfis" was r`,
+  `"submittals" history`, `"…" view-of`; the cell word `save` is for pages only. CORE: punch gains level, area, raised,
+  due and Done; submittals rev, reviewer, submitted, reviewed, Approved as noted and Rejected; changes cause, basis,
+  submitted, decided and Priced (`workspace/apps.js`).
+- **Testing.** `tests.js`: the loop's tests on CORE's tables (the log refuses an update; an older 2.0 table set aside),
+  the demonstration written once as one event, every app's first open reading CORE's records through the real loop;
+  201 in all. Site suite: every app's phone test on CORE's records, and a new one: rfi-004 answered in CORE shows in
+  2.0's RFI app, closed there shows in CORE, both open at once, the log saying which made each change.
+- **IDE.** No editor change this round (the re-plan's one-store item took it); its pages now live in the one store,
+  and `versions` and `read` run only inside a turn, while the store is held.
+- **Open questions.** CORE's own writes now queue events that only a 2.0 page marks done (nothing listens to them yet);
+  if no 2.0 page opens they wait. A 2.0 app's state holds every record of its kinds (all projects); fine at the
+  demonstration's size, a query by project at a giga project's. The private-window path is CORE's and was not tried
+  here with a 2.0 page. Daily reports keep a record a revision (2.0's shape) until CORE has a daily report.
+- **Reflection.** Learned: sharing 1.0's store was mostly deleting 2.0 code; the hard parts were who seeds the
+  demonstration and that CORE writes its whole in-memory copy on its first edit. Library next: ring 3's revisions words
+  should all read the log (`latest-revisions` and `earlier-revisions` serve only the daily report now), and a money word
+  (`dollars`) when QUOTE needs it. Editor: unchanged; still painful that a page's own made-up test data has to be copied
+  in. Awkward in Sprout: a word with two inputs on a text must not be marked `now`, or `"rfis" save r` sends r to the
+  result; a record missing a field fails on `r answer`, so the host fills CORE's fields. Almost copied: the project
+  rule into each app and CORE's demonstration seed into the worker; both are now one place. 1.0 still does better:
+  links shown both ways, the record drawer, every list live as other tabs change it, and RFIs' cost and schedule
+  impact.
+- Next revision: CORE and 2.0 redraw on each other's writes (the store's channel), then the schedule (re-plan item 2).

@@ -51,6 +51,11 @@ literal-text : literal-text .. [
   ~weekday : ["Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday"] (text day-number mod 7 + 1)
   #ddmmmyyyy : "the date as it's shown: day, month in capitals, year; a text that isn't a date comes back as it is. Example: \"2026-12-05\" ddmmmyyyy gives 05DEC2026"
   ~ddmmmyyyy : (p : text split "-", if (p count < 3) [text, (m : p 2 match ["01", "JAN", "02", "FEB", "03", "MAR", "04", "APR", "05", "MAY", "06", "JUN", "07", "JUL", "08", "AUG", "09", "SEP", "10", "OCT", "11", "NOV", "12", "DEC", any, "?"], "{p 3}{m}{p 1}")])
-  #numbered : "numbered n: an id from a word and a number, three digits at least, so ids sort as texts up to 999. Example: \"rfi\" numbered 5 gives rfi-005"
-  numbered : [n | text .. "-" .. (if (n < 10) ["00", if (n < 100) ["0", ""]]) .. n]
+  #numbered : "numbered [n, width]: an id from a word and a number, width digits at least (3 unless given), so ids sort as texts. Example: [\"rfi\" numbered [5], \"action\" numbered [23, 2]] gives [\"rfi-005\", \"action-23\"]"
+  numbered : [n width : 3 | d : "{n}", text .. "-" .. ((width - (d count)) max 0 times [i | "0"] fold ["", [a z | a .. z]]) .. d]
+  #next-id : "next-id ids: the id after the highest one of this word's among ids (word-digits), at the width they're written (3 when there are none), so CORE's numbering carries on. Example: [\"action\" next-id [\"action-07\", \"action-22\", \"rfi-030\"], \"potential-change\" next-id [\"potential-change-05\", \"change-order-004\"], \"rfi\" next-id []] gives [\"action-23\", \"potential-change-06\", \"rfi-001\"]"
+  next-id : [ids |
+    mine : ids keep [i | p : i split "-", p count > 1 and ((p take (p count - 1)) join "-" = text)] each [i | i split "-" last]
+    text numbered [mine fold [0, [m x | m max (x digits)]] + 1, if (mine count = 0) [3, mine fold [0, [w x | w max (x count)]]]]
+  ]
 ]

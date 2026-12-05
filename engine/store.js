@@ -2,13 +2,15 @@
 // in the browser's private file system, or in memory where it has none or a worker can't start (lasting is then false:
 // each tab has its own copy, saved to IndexedDB). Tabs hear each other's writes on a BroadcastChannel.
 //   await load()          every record, as { kind: [records] }, or null when nothing is kept yet
-//   write(put, del)       put: [[kind, id, record, pos]], del: [[kind, id]]; in order; idle() resolves when all are kept
+//   write(put, del)       put: [[kind, id, record, pos]], del: [[kind, id]]; in order; idle() resolves when all are kept;
+//                         the log names the person CORE knows (trust.js); seed(put): the demonstration, written once
 //   await list(kind)      one kind's records as kept, or null
 //   query(sql, bind)      SQL over records(kind, id, data), changes(n, at, kind, id, data) and search (FTS5)
 //   sql(sql, prelude)     the same, for people: read-only, after a prelude of temporary views; file() the database;
 //                         attach(bytes) a .sqlite file to read beside it
 //   search(q, options)    ranked records matching what a person typed, each { kind, id, title, snip }
 //   clear()               forget everything kept (resetting the demo)
+import { me } from "./trust.js";
 const OLD = "taskiap.workspace.v1", CLEAR = "taskiap.store.clear";
 const chan = typeof BroadcastChannel === "function" ? new BroadcastChannel("taskiap.store") : null;
 let run = null, n = 0, last = Promise.resolve(); const waiting = new Map(), hears = new Set();
@@ -33,12 +35,14 @@ export async function load() {
   localStorage.removeItem(OLD); if (!rows.length) return null;
   const db = {}; for (const [k, d] of rows) (db[k] = db[k] || []).push(JSON.parse(d)); return db;
 }
-export function write(put = [], del = []) {
+export function write(put = [], del = [], seed = false) {
   if (!put.length && !del.length) return last;
-  last = last.then(() => opened).then(() => run("write", { put: put.map(([k, id, r, pos]) => [k, id, typeof r === "string" ? r : JSON.stringify(r), pos || 0]), del })).then(() => chan && chan.postMessage({ changed: [...new Set([...put, ...del].map(x => x[0]))] }), e => console.warn("the store didn't keep a change:", e.message));
+  last = last.then(() => opened).then(() => run("write", { put: put.map(([k, id, r, pos]) => [k, id, typeof r === "string" ? r : JSON.stringify(r), pos || 0]), del, who: me() || null, seed })).then(() => chan && chan.postMessage({ changed: [...new Set([...put, ...del].map(x => x[0]))] }), e => console.warn("the store didn't keep a change:", e.message));
   return last;
 }
 export const idle = () => last;
+// the demonstration (workspace/demo.js), written in one transaction and heard as one event, when nothing is kept yet
+export const seed = put => write(put, [], true);
 // one kind's records as kept once the writes now pending are done (what a check reads back)
 export async function kept(k) { await new Promise(r => setTimeout(r)); await last; return list(k); }
 // one kind's records as kept (null when none are), without loading the rest

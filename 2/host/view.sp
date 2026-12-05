@@ -37,3 +37,7 @@ counts : [t open late today | row [heading t, chip open, chip "{late} late" .. [
 folds : [open form set filters | column [row [button ["Add", [on : "open", is : if (open = "add") ["", "add"]]] .. [active : open = "add"], button [if (set = 0) ["Filter", "Filter ({set})"], [on : "open", is : if (open = "filter") ["", "filter"]]] .. [active : open = "filter"]], open match ["add", form, "filter", filters, any, nothing]]]
 #ball-chip : "ball-chip who: a chip saying who has to act next (the ball in court), as with Brant Structural; nothing when nobody has to"
 ball-chip : [who | if (who = "") [nothing, chip "with {who}"]]
+#pick-fields : "pick [name, options, chosen, on]: a label and a drop-down of options, each [value, what it says], the chosen one showing; choosing one sends on with is : its value"
+pick : [name options chosen on | row [label name, [tag : "pick", options : options, chosen : chosen, on : on, hint : name]]]
+#project-pick : "project-pick view: which project is in view (as the host's view-of gives it), CORE's choice: everything, a portfolio or a project; choosing one sends [on : \"project\", is : its id], and the tab keeps it for CORE too"
+project-pick : [v | pick ["Project", [["ALL", "Everything"]] .. (v portfolios each [p | [p id, p title]]) .. (v projects each [p | [p id, p title]]), v project, [on : "project"]]]

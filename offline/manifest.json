@@ -1,5 +1,5 @@
 {
- "bytes": 4630112,
+ "bytes": 4632940,
  "files": [
   "about.html",
   "all-10.html",
@@ -280,6 +280,7 @@
   "workspace/control.js",
   "workspace/core.js",
   "workspace/data.js",
+  "workspace/demo.js",
   "workspace/fieldreports.js",
   "workspace/fmc-view.js",
   "workspace/forecast.js",

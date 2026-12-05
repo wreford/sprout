@@ -150,43 +150,43 @@ for (const f of ['lib.sp', 'ext.sp', 'batteries.sp', '../host/view.sp', '../edit
 const quiet = console.error, warn = console.warn; console.error = console.warn = () => {};   // SQLite says it has no OPFS in Node
 const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {}, wasmBinary: readFileSync(new URL('../../engine/vendor/sqlite/sqlite3.wasm', import.meta.url)) });
 console.error = quiet; console.warn = warn;
-const LP = await import('../host/loop.js');
-function world(pages = {}, db = new sq.oo1.DB(':memory:')) {   // the compiled code: a store (in memory unless given), a loop over it, and pages that listen to events (kind → [source, word])
-  LP.ready(db, LP.SCHEMA);
+const LP = await import('../host/loop.js'), E = await import('../../engine/store-worker.js');
+function world(pages = {}, db = new sq.oo1.DB(':memory:')) {   // the compiled code: a store (1.0's, in memory unless given), a loop over it, and pages that listen to events (kind → [source, word])
+  E.ready(db); LP.ready(db, LP.SCHEMA);
   const mine = C.fields({ 'made-up': C.exec(C.load(readFileSync(new URL('../apps/made-up.sp', import.meta.url), 'utf8'), 'made-up'), cup).cell }), sc = C.scope(mine, cup), w = { db, results: [], fails: [] };
-  const effects = { save: { carry: e => w.loop.store(String(C.get(e.cell, 'kind', sc)), String(C.get(e.cell, 'id', sc)), e.cell), adds: (e, r) => !w.loop.exists(String(C.get(e.cell, 'kind', sc)), String(C.get(e.cell, 'id', sc)), r.pin) },
+  const effects = { save: { carry: (e, r) => w.loop.store(e.kind, e.cell, r), adds: e => !w.loop.exists(e.kind, String(C.get(e.cell, 'id', sc))) },
     notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(C.toJS(e.cell))] }), adds: () => true } };
-  w.loop = LP.makeLoop(db, { up: sc, effects, who: 'unknown',
+  w.loop = LP.makeLoop(db, { up: sc, effects, who: 'unknown', fields: () => [],
     route(ev) { const p = pages[ev.kind]; if (!p) return null; db.exec({ sql: 'insert or ignore into code values (?, ?)', bind: [LP.hash(p[0]), p[0]] });
       const page = C.exec(C.load(p[0]), sc).cell; return { fn: C.get(page, p[1], sc), msg: C.fromJS(JSON.parse(ev.data)), page: ev.kind, hash: LP.hash(p[0]), word: p[1] } },
     done: (ev, v) => w.results.push(C.show(v, 1)), failed: (ev, e) => w.fails.push(e.message) });
   for (const [k, f] of Object.entries({ ...w.loop.words, save: C.word('save', c => C.effect({ effect: 'save', cell: c }), { now: true }), notify: C.word('notify', c => C.effect({ effect: 'notify', cell: c }), { now: true }) }))
     if (k === 'wait') C.define(mine, k, f);
-  C.define(mine, 'literal-cell', C.join.host(CL.kind('literal-cell'), C.fields({ save: C.word('save', c => C.effect({ effect: 'save', cell: c }), { now: true }), notify: C.word('notify', c => C.effect({ effect: 'notify', cell: c }), { now: true }), was: w.loop.words.was })));
-  C.define(mine, 'literal-text', C.join.host(CL.kind('literal-text'), C.fields({ records: w.loop.words.records })));
+  C.define(mine, 'literal-cell', C.join.host(CL.kind('literal-cell'), C.fields({ notify: C.word('notify', c => C.effect({ effect: 'notify', cell: c }), { now: true }) })));
+  C.define(mine, 'literal-text', C.join.host(CL.kind('literal-text'), C.fields({ records: w.loop.words.records, was: w.loop.words.was, save: C.word('save', (kind, c) => C.effect({ effect: 'save', cell: c, kind })) })));
   w.run = (budget = Infinity, between = () => {}) => { for (let ev; (ev = w.loop.next());) { const r = w.loop.begin(ev); if (!r) { db.exec({ sql: `update events set state = 'done' where id = ?`, bind: [ev.id] }); continue } while (!w.loop.step(r, budget)) between(r) } };
   w.q = sql => db.selectValues(sql).join();
   return w;
 }
-const RFI = '[kind : "rfi", id : "1", status : "open"]';
+const RFI = '"rfis" save [id : "1", status : "Open"]';
 extra.push(['a turn is all or nothing: effects are held until the run finishes, and a failed turn leaves its event in place', () => {
-  const w = world({ go: [`go : [m | ${RFI} save, fail "late"]`, 'go'] }); w.loop.push('go', {}, { retries: 0 }); w.run();
+  const w = world({ go: [`go : [m | ${RFI}, fail "late"]`, 'go'] }); w.loop.push('go', {}, { retries: 0 }); w.run();
   return [w.q('select count(*) from records'), w.q("select state || ' ' || tries from events where kind = 'go'"), w.fails[0]].join(' | ') }, '0 | waiting 1 | line 1: late']);
 extra.push(['a turn that finishes: its effect carried out, its event done, the event it causes pointing at it, and who and what recorded', () => {
-  const w = world({ go: [`go : [m | ${RFI} save, "ok"]`, 'go'] }); w.loop.push('go', {}); w.run();
+  const w = world({ go: [`go : [m | ${RFI}, "ok"]`, 'go'] }); w.loop.push('go', {}); w.run();
   return [w.results.join(), w.q('select count(*) from records'), w.q("select kind || ':' || state || ':' || coalesce(cause, '-') || ':' || depth from events order by id"), w.q("select who || ' ' || page || ' ' || length(hash) || ' ' || coalesce(grant_by, 'no grant') from turns")].join(' | ') },
   '"ok" | 1 | go:done:-:0,changed:done:1:1 | unknown go 16 no grant']);
 extra.push(['a wait ends the turn and its transaction; its event wakes the run, run again from the top with done effects given from its log', () => {
-  const w = world({ go: [`go : [m | ${RFI} save, got : wait [for : "approval"], [kind : "rfi", id : "2", by : got who] save, got who]`, 'go'] });
+  const w = world({ go: [`go : [m | ${RFI}, got : wait [for : "approval"], "rfis" save [id : "2", by : got who], got who]`, 'go'] });
   w.loop.push('go', {}); w.run(); const before = [w.q('select count(*) from records'), w.q("select state from waits"), w.q("select count(*) from code")].join(' ');
   w.loop.push('approval', { who: 'ann' }); w.run();
   return [before, w.q('select count(*) from records'), w.q("select state from waits"), w.results.join()].join(' | ') }, '1 waiting 1 | 2 | done | "ann"']);
 extra.push(['after a wait, reads are current; was gives the copy read before it', () => {
-  const w = world({ go: [`go : [m | r : "rfi" records 1, got : wait [for : "approval"], now : "rfi" records 1, [r status, now status, r was status]]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'], close: [`go : [m | [kind : "rfi", id : "1", status : "closed"] save, true]`, 'go'] });
+  const w = world({ go: [`go : [m | r : "rfis" records 1, got : wait [for : "approval"], now : "rfis" records 1, [r status, now status, ("rfis" was r) status]]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'], close: [`go : [m | "rfis" save [id : "1", status : "Closed"], true]`, 'go'] });
   w.loop.push('seed', {}); w.run(); w.loop.push('go', {}); w.run(); w.loop.push('close', {}); w.run(); w.loop.push('approval', {}); w.run();
-  return w.results.at(-1) }, '["closed", "closed", "open"]']);
+  return w.results.at(-1) }, '["Closed", "Closed", "Open"]']);
 extra.push(['a woken run that fresh reads take another way before its wait is an error at that line', () => {
-  const w = world({ go: [`go : [m | n : "rfi" records count, if (n = 0) [[kind : "rfi", id : "9"] save, 0], wait [for : "approval"], n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'] });
+  const w = world({ go: [`go : [m | n : "rfis" records count, if (n = 0) ["rfis" save [id : "9"], 0], wait [for : "approval"], n]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'] });
   w.loop.push('go', {}); w.run(); w.loop.push('seed', {}); w.run(); w.loop.push('approval', {}); w.run();
   return w.fails.at(-1) }, 'after the wait this run sent wait [for : "approval"] where it had sent save: what it read now took it another way']);
 extra.push(['a run can pause between its own steps, in turns: the result is the same', () => {
@@ -195,13 +195,13 @@ extra.push(['a run can pause between its own steps, in turns: the result is the 
   a.loop.push('go', {}); a.run(); b.loop.push('go', {}); b.run(0, () => pauses++)
   return [a.results.join() === b.results.join(), pauses].join() }, 'true,2']);
 extra.push(['the safety rule: a paused run that read a kind changed meanwhile, and changes things, is run again whole', () => {
-  const w = world({ go: [`go : [m | n : "rfi" records count, [kind : "count", id : "rfis", n : n] save, n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'], zero: ['go : [m | [kind : "count", id : "rfis", n : 0] save, true]', 'go'] });
+  const w = world({ go: [`go : [m | n : "rfis" records count, "counts" save [id : "rfis", n : n], n]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'], zero: ['go : [m | "counts" save [id : "rfis", n : 0], true]', 'go'] });
   w.loop.push('zero', {}); w.run(); w.loop.push('go', {}); const ev = w.loop.next(), r = w.loop.begin(ev);
   w.loop.step(r, 0); w.loop.step(r, 0)   // part way: then another turn adds an rfi
   w.loop.push('seed', {}); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed'"); w.loop.step(w.loop.begin(e2));
   while (!w.loop.step(r)); return [r.reruns, w.results.at(-1)].join() }, '1,1']);
 extra.push(['… but a run that only adds, or reads nothing, is not checked', () => {
-  const w = world({ go: [`go : [m | n : "rfi" records count, [kind : "log", id : "a{n}", n : n] save, n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'] });
+  const w = world({ go: [`go : [m | n : "rfis" records count, "log" save [id : "a{n}", n : n], n]`, 'go'], seed: [`go : [m | ${RFI}, true]`, 'go'] });
   w.loop.push('go', {}); const r = w.loop.begin(w.loop.next()); w.loop.step(r, 0)
   w.loop.push('seed', {}); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed'"); w.loop.step(w.loop.begin(e2));
   while (!w.loop.step(r)); return [r.reruns, w.results.at(-1)].join() }, '0,0']);
@@ -209,39 +209,47 @@ extra.push(['a cascade of events more than 3 deep fails its turn (EVENT-LOOP rul
   const w = world({ go: ['go : [m | [kind : "ping", id : "{m kind}{m v}"] notify, true]', 'go'], notify: ['go : [m | [kind : "x", id : "{m id}"] notify, true]', 'go'] });
   w.loop.push('go', { kind: 'k', v: 1 }); w.run(); return [w.q("select max(depth) from events where state = 'done'"), w.q("select max(depth) from events"), w.fails.some(f => /more than 3 deep/.test(f))].join() }, '2,3,true']);
 extra.push(['a person\'s event with nothing ahead is written in its turn\'s one transaction: no row before, one done row and its turn after; a failed one is kept as a row', () => {
-  const w = world({ go: [`go : [m | ${RFI} save, "ok"]`, 'go'], bad: ['go : [m | fail "no"]', 'go'] }); w.loop.push('go', {}, { now: true }); const before = w.q('select count(*) from events');
+  const w = world({ go: [`go : [m | ${RFI}, "ok"]`, 'go'], bad: ['go : [m | fail "no"]', 'go'] }); w.loop.push('go', {}, { now: true }); const before = w.q('select count(*) from events');
   w.run(); const after = [w.q("select kind || ':' || state || ':' || coalesce(cause, '-') from events order by id"), w.q('select event from turns')].join(' ');
   w.loop.push('bad', {}, { retries: 0, now: true }); w.run(); w.loop.push('x', {}); w.loop.push('y', {}, { now: true });
   return [before, after, w.q("select state || ' ' || tries from events where kind = 'bad'"), w.q("select kind from events where state = 'waiting' and tries = 0 order by id")].join(' | ') },
   '0 | go:done:-,changed:done:1 1 | waiting 1 | x,y']);
-extra.push(['a database with an older shape (records before 04DEC2026): its table set aside with its rows, the current one made, and the RFI app raises one', () => {
-  const db = new sq.oo1.DB(':memory:'); db.exec("create table records(v integer primary key, k text not null, value text not null); create trigger kept3 before update on records begin select raise(abort, 'no'); end; insert into records(k, value) values ('a', 'old')");
-  const rfi = read('../apps/rfi.sp').split('\ntests :')[0] + '\ngo : [m | s : update [start .. [draft : [subject : "Stair 2 nosing", question : "", due : "2026-12-12"]], [on : "raise"]], s note]';
+extra.push(['a database with an older shape (the loop\'s waits before 05DEC2026): its table set aside with its rows, the current one made, and the RFI app raises one in CORE\'s kind', () => {
+  const db = new sq.oo1.DB(':memory:'); db.exec("create table waits(id integer primary key, kind text not null); insert into waits(kind) values ('old')");
+  const rfi = read('../apps/rfi.sp').split('\ntests :')[0] + '\ngo : [m | s : update [start .. [draft : [title : "Stair 2 nosing", question : "", due : "2027-04-26"]], [on : "raise"]], s note]';
   const w = world({ go: [rfi, 'go'] }, db); w.loop.push('go', {}, { now: true }); w.run(); LP.ready(db, LP.SCHEMA);
-  return [w.fails.join() || w.results.join(), w.q("select kind || ' ' || id from records"), w.q('select value from records_before_shape_1'), w.q("select name from sqlite_master where type = 'trigger' order by name"), w.q('pragma user_version')].join(' | ') },
-  '"rfi-001 raised." | rfi rfi-001 | old | record_added,records_kept,records_kept2 | 1']);
+  return [w.fails.join() || w.results.join(), w.q("select kind || ' ' || id || ' ' || data from records"), w.q("select kind || ' ' || id || ' ' || coalesce(who, '-') || ' ' || turn from changes"), w.q('select kind from waits_before_shape_2'), w.q('pragma user_version')].join(' | ') },
+  '"rfi-001 raised." | rfis rfi-001 {"id":"rfi-001","title":"Stair 2 nosing","on":"2027-04-19","due":"2027-04-26","status":"Draft","court":"Contractor"} | rfis rfi-001 unknown 1 | old | 2']);
 extra.push(['what runs next: a due time in the future waits; then priority, due time, arrival', () => {
   const w = world(); w.loop.push('later', {}, { due: Date.now() + 60000 }); w.loop.push('a', {}); w.loop.push('b', {}, { priority: 1 });
   return [w.loop.next().kind, w.db.selectValue("select count(*) from events where state = 'waiting'")].join() }, 'b,3']);
-extra.push(['one door: records are only ever added, and pages reach the store only through their words', () => {
-  const w = world(); let refused = ''; try { w.db.exec("insert into records(kind, id, value) values ('a', 'b', 'c')"); w.db.exec("update records set value = 'd'") } catch (e) { refused = /only ever added/.test(e.message) }
+extra.push(['one door: the change log is only ever added to, and pages reach the store only through their words', () => {
+  const w = world(); let refused = ''; try { E.keep(w.db, [['a', 'b', '{}', 0]]); w.db.exec("update changes set data = 'd'") } catch (e) { refused = /only ever added/.test(e.message) }
   return [refused, go('sql "drop table records"'), go('db')].join(' | ') }, 'true | stopped: line 1: unknown name sql | stopped: line 1: unknown name db']);
 extra.push(['the editor\'s History says what changed from the version before, in sentences (2/host/changes.js)', () => {
   return changes('title : "A"\nstart :\n  count : 0, step : 1\nupdate : [s e | s]\n#n : "x"\n', 'title : "B"\nstart :\n  count : 5, step : 1, top : 9\nupdate : [s e | s .. [count : 1]]\nclose : [s | s]\n').join('; ') },
   'title changed from "A" to "B"; start count changed from 0 to 5; start gained top; the cell update changed; a cell close was added; the note #n was taken out']);
 globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};   // the worker's scope (its words) for the pages
 const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), new sq.oo1.DB(':memory:'));   // the worker's scope on a database in memory
-// an app's first open on the worker's own scope (its words records, records-or and save, and the made-up page), through
-// the real loop on SQLite in memory: its begin event saves its made-up records once, and a second open reads them back
+// CORE's demonstration in that store, written as CORE writes it the first time (one transaction, one event)
+const { seedRows } = await import('../../workspace/demo.js');
+E.write(W.store(), { put: seedRows(null).map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true });
+{ const d = W.store(), n = d.selectValue('select count(*) from changes'), got = [n > 500, E.write(d, { put: [['rfis', 'rfi-001', '{}', 0]], seed: true }), d.selectValue('select count(*) from changes') === n, d.selectValues('select kind from events').join()].join();
+  extra.push(['the demonstration is written once, as one event, seeded; a second seed writes nothing', () => got, 'true,0,true,seeded']) }
+// an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
+// real loop on SQLite in memory: its begin event reads CORE's records (the daily report, which CORE lacks, saves its
+// made-up days once), and a second open reads the same
+const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16' };
 for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
-  const a = n(), one = await W.opened(name, src, '2026-12-05'), b = n(), two = await W.opened(name, src, '2026-12-05'), c = n();
-  extra.push([`the app ${name}: its begin event, through the real loop, saves its made-up records once, and a second open reads them back`, () =>
-    [b - a > 0, c === b, one === two].join(), 'true,true,true']); }
+  let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
+  extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
+    [one.includes(`"${SHOWS[name]}`), b >= a, c === b, one === two].join(), 'true,true,true,true']); }
 // the host's words for the pages, on the referee (the worker runs compiled code): check gives the worker's check, as values
 const sview = S.scope(S.exec(S.load(readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), 'view'), up).cell, up);
 const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.fromJS(C.toJS(W.check(m))); S.define(r, 'page', S.fields({})); return r }),
   guard: S.word('guard', (l, m) => { try { const r = S.fields({ ok: true, errors: S.list([]) }); S.define(r, 'value', S.call(m.f.get(1).v, m.f.get(2).v, sview)); return r } catch (e) { return S.fromJS({ ok: false, errors: [e.message] }) } }),
-  'literal-cell': S.join.host(SL.kind('literal-cell'), S.fields(Object.fromEntries(['save', 'swap', 'notify'].map(w => [w, S.word(w, function* (c) { return yield { effect: w, cell: c } }, { now: true })])))) }), sview);
+  'literal-cell': S.join.host(SL.kind('literal-cell'), S.fields(Object.fromEntries(['save', 'swap', 'notify'].map(w => [w, S.word(w, function* (c) { return yield { effect: w, cell: c } }, { now: true })])))),
+  'literal-text': S.join.host(SL.kind('literal-text'), S.fields({ save: S.word('save', function* (k, c) { return yield { effect: 'save', cell: c, kind: k } }) })) }), sview);
 // the pause fuzzer: random programs and the pages, each run alone and run interleaved with another, a step at a time
 function program(rand, n) {   // a random program: sums, cells, copies with :=, functions, each and fold, match, held inputs
   const out = ['v0 : 1'], vs = ['v0'], pick = () => vs[Math.floor(rand() * vs.length)];
@@ -309,10 +317,10 @@ tests.push(
   ['group: one field per key, in the order keys first appear', '[[k : "n", v : 1], [k : "s", v : 2], [k : "n", v : 3]] group [i | i k] pairs each [k v | [k, v each [i | i v]]]', '[["n", [1, 3]], ["s", [2]]]'],
 );
 extra.push(['the compiled pause fuzzer on the example pages: paused between every step, the same cell as the referee\'s', () => {
-  const vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), fx = { now: true };
+  const vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8');
   const sv = S.scope(S.exec(S.load(vt, 'view'), up).cell, up), cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);
-  const withSave = (E, sc, w) => { const c = E.fields({ 'literal-cell': E.join.host((E === S ? SL : CL).kind('literal-cell'), E.fields({ save: w })) }); return E.scope(c, sc) };
-  const ss = withSave(S, sv, S.word('save', function* (c) { return yield { effect: 'save', cell: c } }, fx)), cs = withSave(C, cv, C.word('save', c => C.effect({ effect: 'save', cell: c }), fx));
+  const withSave = (E, sc, w) => { const c = E.fields({ 'literal-text': E.join.host((E === S ? SL : CL).kind('literal-text'), E.fields({ save: w })) }); return E.scope(c, sc) };
+  const ss = withSave(S, sv, S.word('save', function* (k, c) { return yield { effect: 'save', cell: c, kind: k } })), cs = withSave(C, cv, C.word('save', (k, c) => C.effect({ effect: 'save', cell: c, kind: k })));
   return ['../editor/pages/counter.sp', '../editor/pages/punch-list.sp'].map(f => { const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     const ref = S.show(S.exec(S.load(src), ss, { effect: () => true }).cell, 1, 1), was = C.hooks.effect; C.hooks.effect = () => true;
     try { const r = C.openFile(C.load(src), cs); while (!C.advance(r, () => false)); return C.show({ f: r.s.names }, 1, 1) === ref } finally { C.hooks.effect = was } }).join() }, 'true,true']);
@@ -328,9 +336,9 @@ extra.push(['the compiled pause fuzzer on the editor page: paused between every 
 // words and save as the host has them (its effects not carried out); the site suite then opens it, does its main action
 // and checks it was saved
 const appScope = (E, lib, L) => { const v = E.scope(E.exec(E.load(read('../host/view.sp'), 'view'), lib).cell, lib);
-  const save = E === S ? S.word('save', function* (c) { return yield { effect: 'save', cell: c } }, { now: true }) : C.word('save', c => C.effect({ effect: 'save', cell: c }), { now: true });
+  const save = E === S ? S.word('save', function* (k, c) { return yield { effect: 'save', cell: c, kind: k } }) : C.word('save', (k, c) => C.effect({ effect: 'save', cell: c, kind: k }));
   const made = E.exec(E.load(read('../apps/made-up.sp'), 'made-up'), lib).cell;   // the made-up project, as the host reads it
-  return E.scope(E.fields({ 'made-up': made, 'literal-cell': E.join.host(L.kind('literal-cell'), E.fields({ save })) }), v) };
+  return E.scope(E.fields({ 'made-up': made, 'literal-text': E.join.host(L.kind('literal-text'), E.fields({ save })) }), v) };
 const appTests = (E, sc, src) => { const page = E.exec(E.load(src), sc, { effect: () => true }).cell, t = E.get(page, 'tests', sc);
   if (!E.isCell(t) || !E.count(t.f)) return 'no tests cell'; const bad = []; for (let k = 1; k <= E.count(t.f); k++) if (t.f.get(k).v !== true) bad.push(`step ${k} gives ${E.show(t.f.get(k).v, 1)}`);
   return bad.length ? bad.join('; ') : `${E.count(t.f)} true` };

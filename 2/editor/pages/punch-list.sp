@@ -21,7 +21,7 @@ status :
 close :
   s id |
   closed : (s items keep [i | i id = id]) 1 .. [done : true]
-  closed save
+  "punch-list" save closed
   s items := s items each [i | if (i id = id) [closed, i]]
   s
 

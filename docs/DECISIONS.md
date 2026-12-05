@@ -889,53 +889,61 @@ changes only what `made-up` is.
 
 ## 80. One store: 2.0 runs on 1.0's SQLite store, and 2.0's apps keep 1.0's record kinds (05DEC2026)
 
-**Proposed (the assistant's, round 9; the re-plan's first item; waiting for the owner on the questions at the end
-before it's built).** 2.0 stops having a database of its own. Its worker opens 1.0's store, the one database every
-other part already shares, and 2.0's apps read and write 1.0's kinds with 1.0's field names, so 2.0 opens on 1.0's
-whole demonstration project and a change made in either shows in the other.
+**Decided (the assistant's, round 9, the re-plan's first item; the seven questions it raised were answered by the
+assistant, as the owner asked it to make good choices, and the owner may overturn any of them: see the end).** 2.0 has
+no database of its own. Its worker opens 1.0's store, the one database every other part already shares, and 2.0's apps
+read and write 1.0's kinds with 1.0's field names, so 2.0 opens on 1.0's whole demonstration project and a change made
+in either shows in the other (a reload shows it for now).
 1. **One opener.** 2.0's worker opens the store through `engine/store-worker.js` itself (pool `taskiap`, `/core.db`,
    Web Lock `taskiap.store`, the pool paused between uses, a tab that wants it asking on `taskiap.store.turn`, decision
-   60; in memory with the IndexedDB copy and its banner where there's no OPFS, decision 55). `store-worker.js` gives
-   2.0 its `withDb` and the body of its write (record, log row, search index) without a transaction of its own, so a
-   2.0 turn writes inside its one transaction; it answers messages only when it is the worker's own script.
-   2.0's `open` (pool `taskiap-2`, a 4 s race) goes.
+   60; in memory with the IndexedDB copy and its banner where there's no OPFS, decision 55). `store-worker.js` exports
+   `withDb`, `keep` (the record, its log row and the search index, inside a transaction already open, so a 2.0 turn
+   writes in its one transaction), `write`, `ready` and `wrote` (the in-memory copy saved a second later); its prepared
+   statements are kept per open database. It answers messages only when it is the worker's own script. 2.0's `open`
+   (pool `taskiap-2`, a 4 s race) is gone; a hidden 2.0 tab lets the store go at once, as CORE's does.
 2. **The pump runs under the lock.** The pump takes the store, runs turns while it holds it, and lets it go as 1.0's
-   operations do (a quarter second idle, or at once when asked). What the tab sends meanwhile waits in the worker. A
-   turn paused between its steps can lose the store to another tab; the loop's safety rule then runs it again if what
-   it read has changed.
-3. **1.0's tables are the records.** `records(kind, id, pos, data)` is the current state and `changes(n, at, kind, id,
-   data)` the log (every version, only added): records only ever added holds in `changes`, and `records` is derived
-   from it. 2.0's own `records(v, …)` and its per-kind `changes` counter go. Beside 1.0's tables 2.0 keeps only what
-   1.0 has no table for: `events`, `turns`, `waits`, `listeners`, `requires`, `now`, `code` and `versions` (pages'
-   source, decision 47). `"rfis" records` reads `records` of that kind in 1.0's order (`pos`); the safety rule's
-   counter is the kind's last `changes.n`; `was` reads the `changes` row it noted. One index, derived: `changes(kind,
-   id, n)`.
-4. **Triggers.** After a row is added to `changes`: an event `changed` (kind, id, n) is queued, from `now`, so only in a
-   2.0 turn for now (question 2). Before an update of `changes`: refused. A delete stays allowed, for 1.0's reset of
-   the demo (question 2).
-5. **TRACE.** `changes` gains `by` (the person) and `turn` (the 2.0 turn that wrote it, whose row says how: the page,
-   its version's hash, a grant; empty for 1.0's writes). 1.0's `store.write` passes the name CORE already asks for
-   (`trust.me()`); the 2.0 tab passes the same name to its worker, which puts it on every turn.
+   operations do. What the tab sends meanwhile waits in the worker (its inbox). A turn paused between its steps can
+   lose the store to another tab; the loop's safety rule then runs it again if what it read has changed.
+3. **1.0's tables are the records.** `records(kind, id, pos, data)` is the current state and `changes` the log (every
+   version, only added): records only ever added holds in `changes`, and `records` is derived from it. 2.0's own
+   `records(v, …)` and its per-kind counter are gone. The queue (`events`, `now`) moved into the engine's schema (it is
+   the one loop's); beside 1.0's tables 2.0 keeps only `turns`, `waits`, `listeners`, `requires`, `code` and `versions`
+   (pages' source, decision 47; shape 2 in `pragma user_version`). `"rfis" records` reads that kind in 1.0's order
+   (`pos`); `"submittals" history` reads every version of a kind from the log, oldest first; the safety rule's counter
+   is the kind's last `changes.n`; `"rfis" was r` gives the record as the run first read it. One index, derived:
+   `changes(kind, id, n)`.
+4. **Triggers.** Every row added to `changes` queues an event `changed` (kind, id, n), 1.0's writes too (EVENT-LOOP.md
+   rule 14), pointing at the 2.0 turn's event when there is one. The demonstration's first writing is one transaction and
+   one event, `seeded`, not 700 (`now` holds a row with depth -1 meanwhile). Updating `changes` is refused; deleting from
+   it is allowed only for the demonstration's reset, the one exception to only ever added (demonstration data only).
+5. **TRACE.** `changes` gains `who` (the person) and `turn` (the 2.0 turn that wrote it, whose row says how: the page,
+   its version's hash, a grant; empty for 1.0's writes). 1.0's `store.write` passes the name CORE asks for
+   (`trust.me()`); the 2.0 tab passes the same name to its worker, which puts it on every turn and every log row.
 6. **Values.** A record is JSON in `records.data`, 1.0's format; Sprout text stays for pages' source. 1.0 leaves an
    empty field out (`R()` in `data.js`): read in 2.0, every field 1.0's app lists for the kind (`workspace/apps.js`
-   `fields`) is there, "" when left out, so `r answer` works; saved, an empty one is left out again, and none too.
-   Fields 2.0 doesn't know (links, project, the log) ride along untouched, since an app changes a record with `..`.
+   `fields`) is there, "" when left out (JSON's null is "" too), so `r answer` works; saved, an empty one (or none) is
+   left out again. A kind CORE doesn't list (the daily report) is kept as it is. Fields 2.0 doesn't show (links, the
+   drawer's log) ride along untouched, since an app changes a record with `..`.
 7. **Saving names the kind.** 1.0's records carry no kind field, and changes, meetings and safety use `kind` for their
-   own, so a record is saved with the text word `"rfis" save r` (as it is read, `"rfis" records`); the cell word `save`
-   is for pages only. A new record goes at the end of its list (the next `pos`); a changed one keeps its place.
-8. **One demonstration.** CORE's `fresh()` and its kinds (`SOURCES`) move from `core.js` to one module both CORE and 2.0's
-   worker import. Whichever opens first and finds no `meta` row writes the whole demonstration, `meta` included, in one
-   transaction (what CORE's first edit writes now), so CORE never later lays its in-memory demo over 2.0's edits. 2.0's
-   made-up records go; the made-up page stays only for what 1.0 lacks (the daily report).
-9. **Today and the project.** The begin event's today is the demonstration's (`TODAY`, 19APR2027), so late means the same
-   in both. A 2.0 app shows the project CORE has in view (the same saved choice, riverside-tower-site-offices by
-   default) by 1.0's rule: its own records, its portfolio's shared ones and the company's (question 3).
+   own, so a record is saved with the text word `"rfis" save r`, as it is read; the cell word `save` is for pages only. A
+   new record goes at the end of its list (the next `pos`); a changed one keeps its place.
+8. **One demonstration.** CORE's `fresh()` and its kinds (`SOURCES`) moved from `core.js` to `workspace/demo.js`, which
+   CORE and 2.0's worker both import. Whichever opens first and finds no `meta` row writes the whole demonstration, `meta`
+   last, in one transaction (a second writer finds it there and writes nothing), so CORE never lays its in-memory demo
+   over 2.0's edits. CORE's Reset button shows once anything changed after it (`edited()`). 2.0's made-up records are
+   gone; the made-up page keeps only what 1.0 lacks (levels, areas, the weather's words), and the daily report its days.
+9. **Today and the project.** The begin event's today is the demonstration's (`TODAY`, 19APR2027), so late means what it
+   means in CORE (ring 3's `is-late` is CORE's rule now, the same statuses ending it). A 2.0 app shows the project CORE
+   has in view (`taskiap.workspace.project`, `PROJECT` in demo.js by default) by CORE's rule (ring 3's `in-view`, from
+   the host's `view-of`), with a drop-down to switch (the view's `pick` and `project-pick`); the tab keeps the pick, so
+   CORE opens on it too. A new record belongs to the project in view (`project-for`).
 10. **Tabs hear each other.** After a turn that wrote records the worker says which kinds on `taskiap.store`, as 1.0's
-    `store.write` does; 2.0 sends its app `[on : "changed", kinds : […]]` when it hears 1.0, and CORE reloads the kinds
-    it hears instead of only the schedule's (question 4).
-11. **Nobody's work lost.** The first time 2.0 opens `core.db`, the page versions in the old `taskiap-2` pool's
-    `/pages.db` (and their `code` rows) are copied into `core.db`'s `versions`, marked done by a row, and the old file is
-    left where it is, never deleted (question 5).
+    `store.write` does. Redrawing on what another tab wrote (CORE on 2.0's, 2.0 on CORE's) is the next round's.
+11. **Nobody's work lost.** The first time 2.0 opens `core.db` (it holds no page versions yet), the page versions in the
+    old `taskiap-2` pool's `/pages.db` and their `code` rows are copied in; the old file is left where it is, never
+    deleted, and its made-up records stay in it.
+12. **Ids.** New ids carry on CORE's numbering: ring 2's `next-id` gives the id after the highest of a word's ids, at
+    the width they're written (rfi-019, action-23, punch-08, potential-change-06), and `numbered` takes a width.
 
 **Alternatives.** 1.0 moves onto 2.0's store (versions as Sprout text): every 1.0 reader (the SQL console, search, GIS,
 PULSE, Xtrůd, procedures) changes, and 1.0 is the bar. Two files attached under one lock: still two stores, two pools
@@ -948,45 +956,41 @@ SharedWorker serving both: unreliable on iPhone.
 log; 2.0 gets them by using it, and its own opener goes. Reading and writing 1.0's kinds is what lets 2.0 start with the
 whole demonstration and be measured against 1.0 app by app.
 
-**The field map (2.0's name → 1.0's).** 1.0's names win; fields only 2.0 has are added to the record (and to 1.0's app's
-`fields`, so CORE's drawer shows them). New ids continue 1.0's numbering at its width (rfi-019, action-23, meeting-19).
+**The field map (2.0's name → 1.0's).** 1.0's names win; fields only 2.0 has are added to the record and to 1.0's app's
+`fields`, so CORE's drawer shows them.
 - **RFI** (`rfi` → `rfis`): subject → title; question, answer, due same; raised (a date) → on (1.0's `raised` is the
-  person who raised it: the name given); to (a consultant firm) → to (a person: 1.0's contacts at consultants); status
-  open, answered, closed → Open, Answered, Closed, and 1.0's Draft; the worked-out ball → 1.0's stored court
-  (Contractor, Designer, Owner, —): sent → Designer, answered → Contractor, closed → —; the With filter goes by court.
-  1.0's project, discipline, cost, days and links ride along.
+  person who raised it: the name given); to (a consultant firm) → to (a person: whom RFIs went to, and 1.0's contacts at
+  consultants); status open, answered, closed → Open, Answered, Closed, and 1.0's Draft (raised, not sent); the
+  worked-out ball → 1.0's stored court (Contractor, Designer, Owner, —): raised → Contractor, sent → Designer, answered
+  → Contractor, closed → —; the filter goes by court. 1.0's project, discipline, cost, days and links ride along.
 - **Minutes** (`meeting`, `minute-item`, `action` → `meetings`, `actions`): title same; date → on; attendees (a list of
-  names) → attendees (one text, names joined by ", "; read back split there); a minute item → a line of the meeting's
-  `items` (["Info", text, links]), no record of its own; an action: what → title, who → owner, due same, open, done →
-  Open, Done, meeting → from, and its meeting gains the line ["Action", title, its id], as CORE does. 1.0's kind (OAC,
-  Design review…), chair, status (Draft, Issued) and notes ride along.
-- **Punch list** (`punch` → `punch`): what → title; level and area → location (one text, "Level 2, Stair 2"; question
-  6); trade same (a text); status open, done, checked → Open, Done (new: the trade says it's fixed), Closed; raised and
-  due added (1.0 has neither, and late needs a due date).
-- **Submittals** (`submittal` → `submittals`): a revision a record → one record a submittal with `rev`, its earlier
-  revisions being its earlier rows in `changes` (question 1); what → title; section → spec; trade (a firm's name) → from
-  (an organization's id, its name shown); due same; status and result → one status: Submitted, Approved, Approved as
-  noted (new), Revise and resubmit, Rejected (new), and 1.0's Not yet due, Waiting on design, Under review; reviewer,
-  submitted and reviewed added.
-- **Change orders** (`change` → `changes`): pc-001 → potential-change-06 on; what → title; cost → value; days same;
-  raised same (a date in both); status potential, priced, submitted, approved, rejected → Draft, Priced (new), Pending,
-  Approved, Rejected; approval sets 1.0's kind to Change order (the id stays, as potential-change-05's does) and the
-  CO-001 number goes; the RFI it came from → links; cause, basis, submitted and decided added.
+  names) → attendees (one text, names joined by ", "); a minute item → an Info line of the meeting's `items`, no record
+  of its own; an action: what → title, who → owner, due same, open, done → Open, Done, meeting → from, and its meeting
+  gains the line ["Action", title, its id], as CORE does. A new meeting is a Draft chaired by whoever made it, and can be
+  issued. 1.0's kind, chair, status and notes ride along.
+- **Punch list** (`punch` → `punch`): what → title; level and area kept, and CORE's location written from them ("Upper
+  · Stair"); trade same (a text: the trades on the list and CORE's subcontractors); status open, done, checked → Open,
+  Done (new: the trade says it's fixed), Closed; raised and due added (late needs a due date).
+- **Submittals** (`submittal` → `submittals`): a record a revision → one record a submittal with `rev` (none in CORE's
+  demonstration is rev 0), its earlier revisions its earlier versions in the log (`history`, ring 3's
+  `revisions-before`); what → title; section → spec; trade (a firm's name) → from (an organization's id, its name
+  shown); due same; status and result → one status: Submitted, Approved, Approved as noted (new), Revise and resubmit,
+  Rejected (new), and 1.0's Not yet due, Waiting on design, Under review; reviewer, submitted and reviewed added.
+- **Change orders** (`change` → `changes`): pc-001 → potential-change-06 on; what → title; cost → value; days and
+  raised same; status potential, priced, submitted, approved, rejected → Draft, Priced (new), Pending, Approved,
+  Rejected; approval sets 1.0's kind to Change order (the id stays, as potential-change-05's does) and the CO-001
+  number is gone; the RFI it came from → links and reason; cause, basis, submitted and decided added.
 - **Daily site report** (`daily`): 1.0 has none (field reports are PULSE's single observations), so it stays a kind of
-  2.0's in the one store, on 1.0's project, its trades 1.0's organizations, its made-up days moved to the
+  2.0's in the one store, on the project in view, its firms 1.0's subcontractors and suppliers, its made-up days in the
   demonstration's week.
-- **Who** (the made-up page's us, consultants, trades and people) → 1.0's `orgs` (by type) and `contacts` (question 7).
+- **Who** (the made-up page's us, consultants, trades and people) → 1.0's `orgs` (by type) and `contacts`.
 
-**Questions for the owner (why this isn't built yet).**
-1. Submittal revisions: one record with its revisions in the log (1.0's shape; 2.0's "earlier revisions" then reads
-   the log), or a record a revision (submittal-01-r1) in 1.0's kind (CORE would list each revision as a row)?
-2. Should 1.0's own writes queue events too (EVENT-LOOP.md rule 14 says every change does; CORE's first save writes
-   about 700 at once), and may the demo's reset still delete the log?
-3. A 2.0 app shows one project (CORE's choice) or every project?
-4. CORE hearing 2.0's writes and redrawing: in this round, or next (until then a reload shows them)?
-5. The old 2.0 database's records (the made-up samples and anything typed on them): left in the old file, or moved?
-6. Punch location: 1.0's one text, or 2.0's level and area kept as fields beside it (filters by level need them)?
-7. The made-up people become 1.0's organizations and contacts now, or when Contacts (#28) comes?
+**The assistant's answers to its questions (the owner may overturn any).** 1. Submittal revisions: CORE's shape, one
+record, earlier revisions from the log. 2. CORE's own writes queue events too, except the demonstration's seed (one
+event); the reset may still delete the log, the one exception. 3. A 2.0 app shows the project CORE has in view, with a
+way to switch. 4. CORE redrawing on 2.0's writes: next round; a reload is enough now. 5. The old 2.0 database's records
+stay in the old file; only page versions are copied; the file is never deleted. 6. Punch: level and area kept beside
+CORE's location, written from them. 7. The made-up people and firms are CORE's organizations and contacts now.
 
 ## Next candidates (01DEC2026)
 

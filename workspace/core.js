@@ -2,6 +2,7 @@
 // and the register screen every tracker shares: headline numbers that filter, a list, and a record that opens to its
 // details, everything it links to and everything that links to it. Edits stay in this browser (SQLite; engine/store.js).
 import * as D from "./data.js";
+import { SOURCES, fresh, seedRows, PROJECT } from "./demo.js";
 import * as S from "../engine/store.js";
 import * as T from "../engine/time.js";
 import { APPS, appById, GROUPS, late, day, today, termOf } from "./apps.js";
@@ -25,15 +26,15 @@ export const { pdate } = T;   // a date typed as 19APR2027 (or 19 Apr 2027, or 2
 export const DISCLAIMER = "Demonstration only. Not production software: built to show how project information connects. Every project, company, person and number here is fictional.";
 
 // ---------------------------------------------------------------- the records
-// records the trackers own, plus the ones the special views own (projects, milestones, WBS, activities, the model)
-// (the WBS comes first, so the project itself, not the WBS element of the same code, answers to "riverside-tower")
-const SOURCES = { wbs: "wbs", ...Object.fromEntries(APPS.filter(a => a.data && a.data !== "wbs").map(a => [a.data, a.id])), portfolios: "portfolio", projects: "portfolio", milestones: "portfolio", components: "model" };
-const fresh = () => Object.fromEntries(Object.keys(SOURCES).map(k => [k, structuredClone(k === "field-reports" ? D.fieldReports : D[k])]));
 // kept in the engine's store (SQLite; engine/store.js): loaded once here, before any app reads a record. Without
 // WebAssembly (Lockdown Mode turns it off) there's no SQLite, so CORE says so instead of opening.
 if (typeof WebAssembly !== "object") { document.body.innerHTML = `<main id="main"><p class="demo" role="alert">CORE needs WebAssembly, which this browser has turned off (Lockdown Mode does this). Turn it off for this site, or use another device.</p></main>`; await new Promise(() => {}); }
 // (CORE's own are there once it has kept its list of kinds, meta: before that, the store may hold only what Xtrůd and PULSE wrote)
-const stored = await S.load(), saved = stored && stored.meta ? stored : null, keptKinds = saved && saved.meta[0] && saved.meta[0].list;
+// Nothing kept yet: the demonstration is written first (demo.js), as a 2.0 page would; edited: changed since it was
+let stored = await S.load();
+if (!stored || !stored.meta) { await S.seed(seedRows(stored)); stored = await S.load(); }
+const saved = stored && stored.meta ? stored : null, keptKinds = saved && saved.meta[0] && saved.meta[0].list;
+const touched = saved ? !!(await S.query("select exists(select 1 from changes where n > (select min(n) from changes where kind = 'meta')) e").catch(() => [{ e: 1 }]))[0].e : false;
 if (saved) { delete saved.meta; for (const k of keptKinds || []) if (!saved[k]) saved[k] = []; }   // a list emptied stays empty
 // saved data is taken only where it has the right shape: a list that isn't one is left at the demo's own
 export const db = saved ? Object.assign(fresh(), Object.fromEntries(Object.entries(saved).filter(([k, v]) => !(k in SOURCES) || Array.isArray(v)))) : fresh();
@@ -47,7 +48,7 @@ export const persist = () => { if (due) return; due = true; queueMicrotask(() =>
   const del = [...kept.keys()].filter(key => !seen.has(key)).map(key => { kept.delete(key); return key.split("\u0000"); });
   S.write(put, del); }); };
 export async function resetDemo() { try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} await S.clear(); location.reload(); }
-export const edited = () => !!saved;
+export const edited = () => touched;
 
 // every record by its id, and what links to what: a record links to the ids in its links, and to any id one of its
 // fields holds (a work package, an organization, the meeting it came from); the reverse is worked out, not stored
@@ -86,7 +87,7 @@ export const isPortfolio = id => db.portfolios.some(p => p.id === id);
 export const portfolioOf = id => isPortfolio(id) ? id : ((db.projects.find(p => p.id === id) || {}).portfolio || "");
 export const projectsIn = pf => db.projects.filter(p => pf === "ALL" || p.portfolio === pf).map(p => p.id);
 const saved0 = (() => { try { return localStorage.getItem("taskiap.workspace.project"); } catch (e) { return null; } })();
-export const ctx = { project: saved0 && (saved0 === "ALL" || index.has(saved0)) ? saved0 : "riverside-tower-site-offices" };
+export const ctx = { project: saved0 && (saved0 === "ALL" || index.has(saved0)) ? saved0 : PROJECT };
 export function inProject(r) {
   const c = ctx.project;
   if (c === "ALL" || !r.project || r.project === c) return true;

@@ -41,7 +41,7 @@ in the source viewer (/source/), which draws this same picture.
 
 | Piece | Now | Target |
 |---|---|---|
-| Records kept | SQLite via `engine/store.js`, the only engine: in OPFS, or in memory (saved to IndexedDB, with a banner that says so) where OPFS isn't available; without WebAssembly CORE says it can't open | done |
+| Records kept | SQLite via `engine/store.js`, the only engine: in OPFS, or in memory (saved to IndexedDB, with a banner that says so) where OPFS isn't available; without WebAssembly CORE says it can't open. 2.0's pages use the same store and CORE's kinds (decision 80) | done |
 | Event loop, TRACE | `engine/loop.js`, `engine/trust.js` | done |
 | Dates and working days | `engine/time.js`; the two date modules and about 25 one-line copies are gone | done |
 | Critical path | three (`parametricIDE/schedule.js`, `plan-core.js`, `workspace/fmc.js`) | one, in `engine/` |
