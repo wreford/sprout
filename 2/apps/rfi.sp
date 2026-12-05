@@ -1,6 +1,6 @@
 title : "RFIs"
 kind : "app"
-about : "The RFIs of one site: raise one, send it to the consultant who can answer it, record the answer, close it. Every change is saved as a record where it happens. Dates read DDMMMYYYY; an open RFI past its due date is marked late. Each says who has to act next (the ball in court) and an open one how many days it has been open. The project, the consultants and the RFIs are made up."
+about : "The RFIs of one site: raise one, send it to the consultant who can answer it, record the answer, close it. Every change is saved as a record where it happens. Dates read DDMMMYYYY; an open RFI past its due date is marked late. Each says who has to act next (the ball in court) and an open one how many days it has been open. The log can be searched, and shown by status and by who holds it. The project, the consultants and the RFIs are made up."
 requires : ["save"]
 
 consultants : ["Lakeshore Architects", "Brant Structural", "Kestrel Mechanical", "Ridgeway Electrical"]
@@ -13,7 +13,7 @@ samples :
   [kind : "rfi", id : "rfi-004", subject : "Panel LP-2 location", question : "The room for LP-2 shrank in the last revision. Can the panel move to the corridor wall?", to : "", raised : "2026-12-03", due : "2027-01-08", status : "open", answer : ""]
 
 start :
-  today : "2026-12-05", rfis : [], draft : [subject : "", question : "", due : ""], answers : [], note : ""
+  today : "2026-12-05", rfis : [], draft : [subject : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone"
 
 #dates-read-ddmmmyyyy : "a date is kept as 2026-12-05 (so it sorts as text) and shown as 05DEC2026"
 shown-date :
@@ -38,6 +38,16 @@ days-said : [n | if (n = 1) ["1 day open", "{n} days open"]]
 
 #ball-in-court : "who has to act next: us to send it or close it, the consultant to answer it; nobody once it's closed"
 ball : [r | r status match ["open", if (r to = "") ["us", r to], "answered", "us", any, ""]]
+
+#search-ignores-case : "the text with its capitals made small, so a search for duct finds Duct"
+capitals : (26 times [i | ["ABCDEFGHIJKLMNOPQRSTUVWXYZ" split "" i, "abcdefghijklmnopqrstuvwxyz" split "" i]]) from-pairs
+small-letters : [t | t split "" fold ["", [a c | l : capitals get c, a .. (if (l = none) [c, l])]]]
+
+#found-by : "an RFI is found by a search when its id, subject, question, consultant or answer holds the words typed, in that order"
+is-found : [r find | find words count = 0 or ((small-letters "{r id} {r subject} {r question} {r to} {r answer}" split (small-letters (find words fold ["", [a w | if (a = "") [w, a .. " " .. w]]]))) count > 1)]
+
+#what-is-shown : "the RFIs the search, the status and who holds it let through"
+shown : [s | s rfis keep [r | is-found [r, s find] and (s status = "all" or (r status = (s status))) and (s held = "anyone" or (ball r = (s held)))]]
 
 #ids-run-on : "rfi-001, rfi-002, …: one more than there are"
 next-id : [rfis | n : rfis count + 1, "rfi-" .. (if (n < 10) ["00", if (n < 100) ["0", ""]]) .. n]
@@ -83,6 +93,9 @@ update :
     "answer-text", state .. [answers : state answers .. ([[event id, event text]] from-pairs)]
     "answer", give-answer [state, event id]
     "close", close-rfi [state, event id]
+    "find", state .. [find : event text]
+    "status", state .. [status : event is]
+    "held", state .. [held : event is]
     any, state
 
 #open-first : "open ones first, then answered, then closed; each by its due date"
@@ -97,6 +110,14 @@ new-rfi :
     text-box [text : s draft subject, on : [on : "draft", part : "subject"], hint : "Subject"]
     text-box [text : s draft question, on : [on : "draft", part : "question"], hint : "Question"]
     row [label "Due", text-box [text : s draft due, on : [on : "draft", part : "due"], hint : "Due date", kind : "date"], button ["Raise", [on : "raise"]]]
+
+#the-filters : "a search box, then a row of statuses and a row of who holds it; the one in use is lit"
+filters :
+  s |
+  box
+    text-box [text : s find, on : [on : "find"], hint : "Search the RFIs"]
+    row ([label "Status"] .. (["all", "open", "answered", "closed"] each [x | button [x, [on : "status", is : x]] .. [active : s status = x]]))
+    row ([label "With"] .. (["anyone", "us"] .. consultants each [x | button [x, [on : "held", is : x]] .. [active : s held = x]]))
 
 #one-rfi : "an RFI as a box: its id, subject and state; its question and answer; what can be done next"
 rfi-box :
@@ -120,7 +141,9 @@ draw :
     row [heading title, chip "{open count} open", chip "{late count} late" .. [class : if (late count > 0) ["late", ""]], chip "today {shown-date (s today)}"]
     if (s note = "") [nothing, para (s note)]
     new-rfi s
-    column ((in-order (s rfis)) each [r | rfi-box [s, r]])
+    filters s
+    (seen : shown s, if (seen count < (s rfis count)) [para "{seen count} of {s rfis count} shown" .. [class : "quiet"], nothing])
+    column ((in-order (shown s)) each [r | rfi-box [s, r]])
 
 #tests-run-the-update : "each step a check of the update, from a state with the made-up RFIs: create, send, answer, close, and a late one marked"
 tests :
@@ -141,4 +164,11 @@ tests :
   (update [start .. [rfis : samples, answers : [rfi-002 : "Set 9."]], [on : "answer", id : "rfi-002"]]) rfis 2 status = "answered"
   (update [start .. [rfis : samples], [on : "close", id : "rfi-001"]]) rfis 1 status = "closed"
   in-order samples each [r | r id] = ["rfi-002", "rfi-003", "rfi-004", "rfi-001"]
+  small-letters "Duct B2-14" = "duct b2-14"
+  is-found [samples 3, "duct  CLASH"]
+  is-found [samples 3, "duct beam"] = false
+  shown (start .. [rfis : samples, find : "kestrel"]) each [r | r id] = ["rfi-003"]
+  shown (update [start .. [rfis : samples], [on : "status", is : "answered"]]) each [r | r id] = ["rfi-001"]
+  shown (update [start .. [rfis : samples], [on : "held", is : "us"]]) each [r | r id] = ["rfi-001", "rfi-004"]
+  shown (start .. [rfis : samples, status : "open", held : "us"]) each [r | r id] = ["rfi-004"]
   draw (start .. [rfis : samples]) tag = "column"

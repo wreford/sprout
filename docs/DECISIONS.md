@@ -843,6 +843,34 @@ Sprout cells (two languages for one app). Seeding records from the host (an effe
 **Why.** One door for records, one place for the notice, and an app is a single file a person or a language model can
 read whole.
 
+## 77. A person's event is written in its own turn's transaction: one commit a keystroke, not two (05DEC2026)
+
+**Decided (the assistant's, round 3 of fifty).** A keystroke or tap from the tab, when nothing waits ahead of it, is
+held in the loop rather than written at once; its turn's one transaction writes the event (as done), its effects, the
+events they cause and the turn row together (EVENT-LOOP.md rule 4: one event, one step, one transaction). If the turn
+fails, the event is written then with its try spent, so a failure is still a row. Anything with something ahead of it,
+a due time or from the host goes in as a row at once, as before. The statements a turn uses are prepared once. What a
+turn means is unchanged, and turns are not batched (that would be the owner's call).
+
+**Alternatives.** Batch several editing turns in one commit (changes what a turn is). Write the event first, as before
+(two commits to OPFS, about 18 ms more a keystroke). A journal mode that skips syncs (loses all or nothing on a crash).
+
+**Why.** On the 207-card notebook, software Chromium, the event's own commit was about 18 ms of a 74–83 ms keystroke.
+The cost: a keystroke whose turn is cut off by a crash part way is not in the log (as if it never arrived).
+
+## 78. The 2.0 tables' shape has a number; an older shape is set aside, never deleted (05DEC2026)
+
+**Decided (the assistant's, round 3, asked for by the coordinator after the owner's iPhone failed).** `SHAPE` in
+`2/host/loop.js` is kept in `pragma user_version`. When a database's number differs, every table the loop and the
+worker make is compared column by column with the wanted one; one that differs is renamed `<table>_before_shape_<n>`
+with its rows, and made again; triggers are dropped and made again (logic, not data). A change of shape is then one
+number more.
+
+**Alternatives.** Migrate old rows into the new shape (worth it only for data people still need; the set-aside table
+keeps that open). Delete and start again (loses people's data).
+
+**Why.** `create table if not exists` skips a table of the wrong shape, and the error shows only when a turn writes.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

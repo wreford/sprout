@@ -150,8 +150,8 @@ const quiet = console.error, warn = console.warn; console.error = console.warn =
 const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {}, wasmBinary: readFileSync(new URL('../../engine/vendor/sqlite/sqlite3.wasm', import.meta.url)) });
 console.error = quiet; console.warn = warn;
 const LP = await import('../host/loop.js');
-function world(pages = {}) {   // the compiled code: a store in memory, a loop over it, and pages that listen to events (kind → [source, word])
-  const db = new sq.oo1.DB(':memory:'); db.exec(LP.SCHEMA);
+function world(pages = {}, db = new sq.oo1.DB(':memory:')) {   // the compiled code: a store (in memory unless given), a loop over it, and pages that listen to events (kind → [source, word])
+  LP.ready(db, LP.SCHEMA);
   const mine = C.fields({}), sc = C.scope(mine, cup), w = { db, results: [], fails: [] };
   const effects = { save: { carry: e => w.loop.store(String(C.get(e.cell, 'kind', sc)), String(C.get(e.cell, 'id', sc)), e.cell), adds: (e, r) => !w.loop.exists(String(C.get(e.cell, 'kind', sc)), String(C.get(e.cell, 'id', sc)), r.pin) },
     notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(C.toJS(e.cell))] }), adds: () => true } };
@@ -207,6 +207,18 @@ extra.push(['… but a run that only adds, or reads nothing, is not checked', ()
 extra.push(['a cascade of events more than 3 deep fails its turn (EVENT-LOOP rule 6)', () => {
   const w = world({ go: ['go : [m | [kind : "ping", id : "{m kind}{m v}"] notify, true]', 'go'], notify: ['go : [m | [kind : "x", id : "{m id}"] notify, true]', 'go'] });
   w.loop.push('go', { kind: 'k', v: 1 }); w.run(); return [w.q("select max(depth) from events where state = 'done'"), w.q("select max(depth) from events"), w.fails.some(f => /more than 3 deep/.test(f))].join() }, '2,3,true']);
+extra.push(['a person\'s event with nothing ahead is written in its turn\'s one transaction: no row before, one done row and its turn after; a failed one is kept as a row', () => {
+  const w = world({ go: [`go : [m | ${RFI} save, "ok"]`, 'go'], bad: ['go : [m | fail "no"]', 'go'] }); w.loop.push('go', {}, { now: true }); const before = w.q('select count(*) from events');
+  w.run(); const after = [w.q("select kind || ':' || state || ':' || coalesce(cause, '-') from events order by id"), w.q('select event from turns')].join(' ');
+  w.loop.push('bad', {}, { retries: 0, now: true }); w.run(); w.loop.push('x', {}); w.loop.push('y', {}, { now: true });
+  return [before, after, w.q("select state || ' ' || tries from events where kind = 'bad'"), w.q("select kind from events where state = 'waiting' and tries = 0 order by id")].join(' | ') },
+  '0 | go:done:-,changed:done:1 1 | waiting 1 | x,y']);
+extra.push(['a database with an older shape (records before 04DEC2026): its table set aside with its rows, the current one made, and the RFI app raises one', () => {
+  const db = new sq.oo1.DB(':memory:'); db.exec("create table records(v integer primary key, k text not null, value text not null); create trigger kept3 before update on records begin select raise(abort, 'no'); end; insert into records(k, value) values ('a', 'old')");
+  const rfi = read('../apps/rfi.sp').split('\ntests :')[0] + '\ngo : [m | s : update [start .. [draft : [subject : "Stair 2 nosing", question : "", due : "2026-12-12"]], [on : "raise"]], s note]';
+  const w = world({ go: [rfi, 'go'] }, db); w.loop.push('go', {}, { now: true }); w.run(); LP.ready(db, LP.SCHEMA);
+  return [w.fails.join() || w.results.join(), w.q("select kind || ' ' || id from records"), w.q('select value from records_before_shape_1'), w.q("select name from sqlite_master where type = 'trigger' order by name"), w.q('pragma user_version')].join(' | ') },
+  '"rfi-001 raised." | rfi rfi-001 | old | record_added,records_kept,records_kept2 | 1']);
 extra.push(['what runs next: a due time in the future waits; then priority, due time, arrival', () => {
   const w = world(); w.loop.push('later', {}, { due: Date.now() + 60000 }); w.loop.push('a', {}); w.loop.push('b', {}, { priority: 1 });
   return [w.loop.next().kind, w.db.selectValue("select count(*) from events where state = 'waiting'")].join() }, 'b,3']);

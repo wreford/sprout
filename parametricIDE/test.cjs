@@ -2825,6 +2825,10 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const made = await ap.locator(".box", { hasText: "rfi-005" }); n = await aviews(); await made.locator("button:text-is('Brant Structural')").click(); await aafter(n);
       await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll(".box").length > 4, null, { timeout: 30000 });
       const kept = await ap.locator(".box", { hasText: "rfi-005" }).innerText().catch(() => "");
+      const filters = ap.locator(".box", { has: ap.locator("input[aria-label='Search the RFIs']") }), ids = () => ap.evaluate(() => [...document.querySelectorAll(".box")].map(b => b.innerText.match(/^rfi-\d+/)?.[0]).filter(Boolean).join(" "));
+      n = await aviews(); await filters.locator("button:text-is('Kestrel Mechanical')").click(); await aafter(n); const held = await ids();
+      n = await aviews(); await filters.locator("button:text-is('anyone')").click(); await aafter(n); n = await aviews(); await ap.fill("input[aria-label='Search the RFIs']", "NOSING"); await ap.press("input[aria-label='Search the RFIs']", "Enter"); await aafter(n); const found = await ids();
+      ok(held === "rfi-003" && found === "rfi-005", `2.0 apps: the RFI log filtered by who holds it (${held}) and searched (${found})`);
       ok(first.late >= 1 && first.notice && first.wide && /Stair 2 nosing/.test(kept) && /due 12DEC2026/.test(kept) && /To Brant Structural/.test(kept),
         `2.0 apps: RFIs opens from the list on a phone with the notice, late ones marked (${first.late}), no sideways scroll; an RFI raised and sent is still there after a reload (${kept.split("\n")[0]})`);
       await ap.close(); }
