@@ -50,3 +50,19 @@ The owner asked for more ideas and said to save them. Also the assistant's; its 
     examples as the built-in app it replaces, so decision 68's contracts become runnable.
 20. **Changes read as sentences.** "due moved from 03MAR2027 to 10MAR2027 by Jo, from RFI 42", not a diff: TRACE
     readable by anyone on site.
+
+## Five crazier (05DEC2026)
+The owner asked for five crazy ones and said to save them. The assistant's.
+
+21. **The whole project is one value.** Model, schedule, cost, scope and documents in one cell, its hash the project's
+    identity: companies exchange a project as a hash plus changes, and a signed contract is a signed hash.
+22. **Sprout on the site's sensors.** Compiled to WebAssembly, the same language runs on concrete maturity loggers,
+    crane load cells and gate counters; readings arrive as records, and a cold-weather pour's procedure runs where the
+    concrete is.
+23. **Run the project as a game.** Each crew, crane and delivery is a small cell with its own habits; the project plays
+    out day by day, and congestion, crane conflicts and laydown fights show up in the replay before they happen.
+24. **Find the deal both sides can live with.** Each party writes its limits in Sprout (dates, cash ceilings, crews,
+    penalties); the system finds the schedules and prices that satisfy both, or proves there are none. It never ranks
+    anyone.
+25. **The library grows from use.** The profiler and the assistant notice patterns repeated across pages and propose
+    new library words with examples; a person approves each one.
