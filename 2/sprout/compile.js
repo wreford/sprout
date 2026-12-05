@@ -389,7 +389,7 @@ const FAST = {
     if (!Number.isInteger(n)) return SLOW; const out = []; for (let i = n + 1; i <= count(c.f); i++) out.push(send(c, i, T, s)); return list(out) },
   '[f | spread [1, number, [i | [f i]]]]'(s, d) { const f = s.names.get('f').v, n = s.whole[1], T = d.T ??= termOf(d, word0('f'), 1);
     if (!ok(f) || !Number.isFinite(n)) return SLOW; const out = []; for (let i = 1; i <= n; i++) out.push(send(f, i, T, s)); return list(out) },
-  // has, without, group: on the core's pairs and from-pairs in lib.sp; a cell with a lazy field runs the definition (pairs works it out)
+  // has, without (lib.sp), group (ext.sp): on the core's pairs and from-pairs; a cell with a lazy field runs the definition (pairs works it out)
   '[name | cell pairs keep [k v | k = name] #count > 0]'(s) { const c = s.whole[1]; if (lazyIn(c)) return SLOW; return c.f.has(s.names.get('name').v) },
   '[name | cell pairs keep [k v | k != name] from-pairs]'(s) { const c = s.whole[1], name = s.names.get('name').v; if (lazyIn(c)) return SLOW;
     const f = new Fields(); for (const k of order1(c.f)) if (k !== name) f.set(k, { v: c.f.get(k).v }); return { f } },
@@ -461,7 +461,7 @@ function fromPairs(l, t) {   // the other way: each [key, value] a field; a key 
 }
 const CORE = {
   number: { ...eq, ...order(num), ...Object.fromEntries(['+', '-', '*', '/'].map(w => [w, cmp(w, num, OPS[w])])), floor: word('floor', l => Math.floor(l), { now: true }) },
-  text: { ...eq, ...order(txt), '..': join, size: word('size', l => l.length, { now: true }), split: word('split', (l, m, t) => list(l.split(txt(m, t, 'split')))) },
+  text: { ...eq, ...order(txt), '..': join, count: word('count', l => l.length, { now: true }), split: word('split', (l, m, t) => list(l.split(txt(m, t, 'split')))) },
   boolean: { ...eq },
   cell: { ...eq, '..': join, join: word('join', (l, m, t) => Array.from({ length: count(l.f) }, (_, i) => show(l.f.get(i + 1).v)).join(txt(m, t, 'join'))),
     pairs: word('pairs', (l, m, t) => list(order1(l.f).map(k => list([k, read(l.f.get(k), { names: l.f, depth: 0 }, t)]))), { now: true }),

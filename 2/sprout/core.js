@@ -206,7 +206,7 @@ export const join = word('..', (l, m, t) => {   // the right side's numbered run
 const kinds = {
   number: { ...eq, ...order(num), ...Object.fromEntries([['+', (a, b) => a + b], ['-', (a, b) => a - b], ['*', (a, b) => a * b], ['/', (a, b) => a / b]].map(([w, f]) => [w, cmp(w, num, f)])),
     floor: word('floor', l => Math.floor(l), { now: true }) },
-  text: { ...eq, ...order(txt), '..': join, size: word('size', l => l.length, { now: true }),
+  text: { ...eq, ...order(txt), '..': join, count: word('count', l => l.length, { now: true }),
     split: word('split', (l, m, t) => list(l.split(txt(m, t, 'split')))) },
   boolean: { ...eq },
   cell: { ...eq, '..': join, join: word('join', (l, m, t) => Array.from({ length: count(l.f) }, (_, i) => show(l.f.get(i + 1).v)).join(txt(m, t, 'join'))),

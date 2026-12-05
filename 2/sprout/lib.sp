@@ -1,10 +1,12 @@
-#note : "Sprout's standard library, written in Sprout on the core's few words. A page runs inside this file's cell, so it sees every name here. A kind's words are extended by making its cell again: literal-number : literal-number .. [ … ]; inside a kind's word, the value itself goes by the kind's name (number, text, boolean, cell)."
+#note : "Sprout's standard library (ring 1), written in Sprout on the core's few words. Ring 2 (ext.sp) runs inside this file's cell, and pages inside the top ring's, so they see every name here. A kind's words are extended by making its cell again: literal-number : literal-number .. [ … ]; inside a kind's word, the value itself goes by the kind's name (number, text, boolean, cell). Each word's #note ends with an example and what it gives, and the suite runs every one."
 
-#if-branches : "if gives its test, and true picks the first field of the cell sent to it, false the second; only that one is worked out: if (n < 2) [1, n * 2]"
+#if : "if gives its test, and true picks the first field of the cell sent to it, false the second; only that one is worked out. Example: if (2 < 3) [10, 20] gives 10"
 if : [x | x]
 
-#match-pairs : "value match [key, result, key, result, …] gives the result after the first key equal to the value; any matches everything; only that result is worked out. No match without any, or an odd number of items, is an error."
+#match : "value match [key, result, key, result, …] gives the result after the first key equal to the value; any matches everything; only that result is worked out. No match without any, or an odd number of items, is an error. Example: 2 match [1, 10, 2, 20] gives 20"
+#any : "the key in match that matches everything. Example: 7 match [1, 10, any, 20] gives 20"
 any : [#any : true]
+#match-in : "match-in [value, pairs]: what each kind's match is made of. Example: match-in [2, [1, 10, 2, 20]] gives 20"
 match-in : [v ~pairs |
   n : pairs #count
   if (n / 2 floor * 2 != n) [fail "match takes keys and results in pairs: this has {n} items", 0]
@@ -12,39 +14,46 @@ match-in : [v ~pairs |
   go 1
 ]
 
-#booleans : "and, or: the right side is held, worked out only when it decides the result"
 literal-boolean : literal-boolean .. [
+  #and : "the right side is held, worked out only when the left is true. Example: 1 < 2 and (2 < 3) gives true"
   and : [~b | if (boolean) [b, false]]
+  #or : "the right side is held, worked out only when the left is false. Example: 1 > 2 or (2 < 3) gives true"
   or : [~b | if (boolean) [true, b]]
   match : [~pairs | match-in [boolean, ~pairs]]
 ]
 
-#spread-in-halves : "spread [a, b, f]: the cells f gives for each number from a to b, joined; split in halves, so a long cell never goes deep"
+#spread : "spread [a, b, f]: the cells f gives for each number from a to b, joined; split in halves, so a long cell never goes deep. Example: spread [1, 3, [i | [i * 10]]] gives [10, 20, 30]"
 spread : [a b f | mid : (a + b) / 2 floor, if (a > b) [[], if (a = b) [f a, (spread [a, mid, f]) .. (spread [mid + 1, b, f])]]]
 
 literal-cell : literal-cell .. [
   match : [~pairs | match-in [cell, ~pairs]]
+  #each : "each f: f sent each item in order, the results in a cell. Example: [1, 2, 3] each [x | x * 2] gives [2, 4, 6]"
   each : [f | spread [1, cell #count, [i | [f (cell i)]]]]
+  #keep : "keep f: the items f says true to, in order. Example: [1, 2, 3, 4] keep [x | x > 2] gives [3, 4]"
   keep : [f | spread [1, cell #count, [i | v : cell i, if (f v) [[v], []]]]]
+  #fold : "fold [start, f]: f sent [so-far, item] for each item in order, starting from start. Example: [1, 2, 3, 4] fold [0, [a b | a + b]] gives 10"
   fold : [start f |
     go : [acc a b | mid : (a + b) / 2 floor, if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]]
     go [start, 1, cell #count]
   ]
+  #count-word : "how many numbered items, from 1 to the first gap; the core's #count is underneath (so this note is #count-word). Example: [4, 5, 6] count gives 3"
+  ~count : cell #count
+  #last : "the last numbered item. Example: [1, 2, 3] last gives 3"
   ~last : cell (cell #count)
+  #is-empty : "true when there are no numbered items. Example: [[] is-empty, [1] is-empty] gives [true, false]"
   ~is-empty : cell #count = 0
   #fields-by-name : "On the core's pairs and from-pairs, a cell's fields named by texts: has, fields, without, group. A text names a field only through these."
+  #has : "has name: true when the cell has a field of that name. Example: [a : 1] has \"a\" gives true"
   has : [name | cell pairs keep [k v | k = name] #count > 0]
+  #fields : "the names of the cell's fields: numbered ones in order, then the rest by name. Example: [a : 1, b : 2] fields gives [\"a\", \"b\"]"
   ~fields : cell pairs each [k v | k]
+  #without : "without name: a copy without that field. Example: [a : 1, b : 2] without \"a\" gives [b : 2]"
   without : [name | cell pairs keep [k v | k != name] from-pairs]
-  #group-once : "group f: f is sent each item once, in order; one field per key, in the order keys first appear, holding the items with that key"
-  group : [f |
-    ks : cell each f
-    ids : ks fold [[], [seen k | if (seen keep [s | s = k] #count > 0) [seen, seen .. [k]]]]
-    ids each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]]] from-pairs
-  ]
+  #take : "take n: the first n items. Example: [1, 2, 3] take 2 gives [1, 2]"
   take : [n | spread [1, n, [i | [cell i]]]]
+  #drop : "drop n: the items after the first n. Example: [1, 2, 3] drop 2 gives [3]"
   drop : [n | spread [n + 1, cell #count, [i | [cell i]]]]
-  #sort-is-stable : "sort [a b | a < b]: a merge sort; equal ones keep their order; its merge splits in halves, so a long cell never goes deep"
+  #sort : "sort [a b | a < b]: a merge sort; equal ones keep their order; its merge splits in halves, so a long cell never goes deep. Example: [3, 1, 2] sort [a b | a < b] gives [1, 2, 3]"
   sort : [less |
     #before : "how many of xs (sorted) come before m: those less than m; an equal one keeps its place after m"
     before : [xs m | go : [lo hi | mid : (lo + hi) / 2 floor, if (lo >= hi) [lo, if (less [xs (mid + 1), m]) [go [mid + 1, hi], go [lo, mid]]]], go [0, xs #count]]
@@ -61,39 +70,26 @@ literal-cell : literal-cell .. [
   ]
 ]
 
-#units : "A small example of units (after Frink): a quantity is an amount in metres and its power (1 a length, 2 an area). Sending a unit multiplies by it, so 3.6 m * 2.4 m (read left to right: (3.6 m * 2.4) m) is an area. Adding different powers is an error."
-measure : [amount power |
-  [
-    #kind : "quantity"
-    amount : amount
-    power : power
-    ~m : measure [amount, power + 1]
-    ~cm : measure [amount / 100, power + 1]
-    ~mm : measure [amount / 1000, power + 1]
-    * : [b | measure [amount * (b amount), power + (b power)]]
-    + : [b | if (b power = power) [measure [amount + (b amount), power], fail "can't add {b amount} (power {b power}) to {amount} (power {power})"]]
-  ]
-]
-quantity : [number scale | measure [number * scale, 1]]
-
-#number-words : "% is a number's percent; mod is the remainder (its sign follows the divisor); n times f is [f 1, …, f n]; units make quantities"
 literal-number : literal-number .. [
   match : [~pairs | match-in [number, ~pairs]]
+  #% : "a number's percent. Example: 15 % gives 0.15"
   ~% : number / 100
+  #mod : "mod n: the remainder; its sign follows the divisor. Example: [17 mod 5, -1 mod 5] gives [2, 4]"
   mod : [n | number - (n * (number / n floor))]
+  #times : "n times f: [f 1, …, f n]. Example: 3 times [i | i * i] gives [1, 4, 9]"
   times : [f | spread [1, number, [i | [f i]]]]
+  #max : "the larger of the two. Example: 3 max 5 gives 5"
   max : [n | if (number > n) [number, n]]
+  #min : "the smaller of the two. Example: 3 min 5 gives 3"
   min : [n | if (number < n) [number, n]]
-  ~amount : number
-  power : 0
-  ~m : quantity [number, 1]
-  ~cm : quantity [number, 0.01]
-  ~mm : quantity [number, 0.001]
 ]
 
 literal-text : literal-text .. [
   match : [~pairs | match-in [text, ~pairs]]
+  #lines : "the text split at each new line. Example: \"a\\nb\" lines gives [\"a\", \"b\"]"
   ~lines : text split "\n"
+  #words : "the text split at spaces, blanks dropped. Example: \" a  b \" words gives [\"a\", \"b\"]"
   ~words : text split " " keep [w | w != ""]
-  ~is-empty : text size = 0
+  #is-empty : "true for the text with nothing in it. Example: [\"\" is-empty, \"a\" is-empty] gives [true, false]"
+  ~is-empty : text count = 0
 ]

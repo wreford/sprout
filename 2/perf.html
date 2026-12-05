@@ -67,9 +67,10 @@ const effects = { on: null };
 async function startUp() {   // 6: each stage once, cold on the first run
   const data = W.items(100), state = { today: '2026-12-04', items: data };
   let t = performance.now(); C = await import('./sprout/compile.js');
-  const lib = C.exec(C.load(await text('sprout/lib.sp'), 'lib')).cell, view = C.exec(C.load(await text('host/view.sp'), 'view'), C.scope(lib)).cell;
+  const { library, files } = await import('./sprout/rings.js'), src = {}; for (const f of files()) src[f] = await text('sprout/' + f);
+  const L = library(C, f => src[f]), view = C.exec(C.load(await text('host/view.sp'), 'view'), L.up).cell;
   const fx = name => C.word(name, c => effects.on ? effects.on({ effect: name, cell: c }) : C.fail(`${name}: no turn here`), { now: true });
-  up2 = C.scope(C.fields({ 'literal-cell': C.join.host(lib.f.get('literal-cell').v, C.fields({ save: fx('save'), notify: fx('notify') })) }), C.scope(view, C.scope(lib)));
+  up2 = C.scope(C.fields({ 'literal-cell': C.join.host(L.kind('literal-cell'), C.fields({ save: fx('save'), notify: fx('notify') })) }), C.scope(view, L.up));
   add('6. Start-up, 2.0: Sprout loaded', performance.now() - t, 1, 'the compiled engine fetched, the library and the view words read and compiled');
   t = performance.now(); for (const f of ['sprout3.js', 'words.js', 'parse.js', 'stdlib.js', 'kernels.js']) await import(`../sproutsql/${f}`); S1 = globalThis.Sprout3; S1.setLog(() => {});
   add('   1.0: Sprout loaded', performance.now() - t, 1, 'its five files fetched and run, as /perf/ loads them');

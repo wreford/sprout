@@ -18,7 +18,7 @@ money : [x |
   "$" .. (go n)
 ]
 #and-join : "a, b, c and d"
-and-join : [xs | n : xs #count, if (n < 2) [xs join "", (xs take (n - 1) join ", ") .. " and " .. (xs last)]]
+and-join : [xs | n : xs count, if (n < 2) [xs join "", (xs take (n - 1) join ", ") .. " and " .. (xs last)]]
 e : estimate
 indirect : e direct * (e indirect-percent %)
 subtotal : e direct + indirect

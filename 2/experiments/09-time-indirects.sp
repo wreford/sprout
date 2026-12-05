@@ -17,7 +17,7 @@ overheads : [
   [what : "temporary heat", rate : 18000, in : ["envelope", "fit-out"]]
   [what : "commissioning agent", rate : 15000, in : ["commission"]]
 ]
-has : [xs v | (xs keep [x | x = v]) #count > 0]
+has : [xs v | (xs keep [x | x = v]) count > 0]
 cost : [s |
   ps : s phases
   each-item : overheads each [o | m : (ps keep [p | has [o in, p name]]) fold [0, [t p | t + (p months)]], [what : o what, months : m, cost : m * (o rate)]]

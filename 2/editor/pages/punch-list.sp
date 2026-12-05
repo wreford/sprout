@@ -7,7 +7,7 @@ start :
     [id : "door-12", what : "Door 12 closer squeaks", trade : "doors", due : "2026-12-01", done : false]
     [id : "paint-3", what : "Touch up paint, stair 3", trade : "painting", due : "2026-12-10", done : false]
     [id : "lamp-7", what : "Lamp out, corridor 7", trade : "electrical", due : "2026-11-28", done : true]
-about : "The items left to finish on one site: {start items #count} items, {(start items keep [i | i done = false]) #count} still open. Closing one saves it, where it happens; in the editor's preview, effects aren't carried out."
+about : "The items left to finish on one site: {start items count} items, {(start items keep [i | i done = false]) count} still open. Closing one saves it, where it happens; in the editor's preview, effects aren't carried out."
 
 #status-rule : "an item's status on a day: closed, late or open"
 status :
