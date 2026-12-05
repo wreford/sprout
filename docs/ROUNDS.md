@@ -19,6 +19,9 @@ owner agreed to the assistant's re-plan, adding: quality over quantity.
 5. One app at a time (quality over quantity): the assistant had proposed three apps a round in parallel; dropped for
    the owner's quality first. A round takes as long as the app needs to reach parity, not 25 minutes.
 
+## The aim for every round
+The owner, after round 9's design: keep going; simple architecture, improved language, improved everything from 1.0.
+
 ## Questions every round asks itself
 The owner: ask yourself questions each run. Every round's entry ends with a Reflection answering: What did I learn?
 Which library should we update next, and with what? Is the editor better now, and what was still painful? What was
