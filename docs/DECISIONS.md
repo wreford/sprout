@@ -809,6 +809,22 @@ schedule, with risk as a percentage added at the end.
 
 **Why.** Cost depends on when; an estimate without dates and joint risk is a guess with decimals.
 
+## 75. Sprout's library is four rings, each using only what is below and beside it, under nine rules (05DEC2026)
+
+**Decided.** The owner: a standard ring (always available), an extended ring and a batteries-included ring (usually
+available), and a fourth ring of specialty things other libraries rarely have; each ring uses only what is below it
+and beside it; Python should wish it had a library this consistent and Ruby one this comprehensive. The owner accepted
+the assistant's nine rules (a word is a message to its thing; one word, one meaning on every kind, so `count`
+everywhere; verbs give changed copies, nouns give parts, questions start with is- or has-; nothing changes in place;
+several inputs in one cell in a fixed order; forgiving at the edges, errors at the writer's line; every word's note
+carries an example that runs as a test; every word defined in Sprout, faster versions held to it; quantities, money
+and dates are kinds). docs/SPROUT-LIBRARY.md has the rings, the rules and the proposed catalogue.
+
+**Alternatives.** One library file. Rings that may call upward.
+
+**Why.** Rings keep start-up small and the dependencies one-way; the rules make the library predictable for people
+and language models.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
