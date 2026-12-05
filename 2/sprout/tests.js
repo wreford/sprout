@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { format } from './format.js';
 import * as H from './harness.js';
 import { library } from './rings.js';
+import { changes } from '../host/changes.js';
 const WA = await import('./wasm.js');   // the numbers strategy wasm: loaded first, so every set can choose it
 
 let out = []; S.hooks.log = s => out.push(s);
@@ -225,6 +226,9 @@ extra.push(['what runs next: a due time in the future waits; then priority, due 
 extra.push(['one door: records are only ever added, and pages reach the store only through their words', () => {
   const w = world(); let refused = ''; try { w.db.exec("insert into records(kind, id, value) values ('a', 'b', 'c')"); w.db.exec("update records set value = 'd'") } catch (e) { refused = /only ever added/.test(e.message) }
   return [refused, go('sql "drop table records"'), go('db')].join(' | ') }, 'true | stopped: line 1: unknown name sql | stopped: line 1: unknown name db']);
+extra.push(['the editor\'s History says what changed from the version before, in sentences (2/host/changes.js)', () => {
+  return changes('title : "A"\nstart :\n  count : 0, step : 1\nupdate : [s e | s]\n#n : "x"\n', 'title : "B"\nstart :\n  count : 5, step : 1, top : 9\nupdate : [s e | s .. [count : 1]]\nclose : [s | s]\n').join('; ') },
+  'title changed from "A" to "B"; start count changed from 0 to 5; start gained top; the cell update changed; a cell close was added; the note #n was taken out']);
 globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};   // the worker's scope (its words) for the pages
 const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), new sq.oo1.DB(':memory:'));   // the worker's scope on a database in memory
 // an app's first open on the worker's own scope (its words records, records-or and save, and the made-up page), through

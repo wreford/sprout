@@ -47,6 +47,8 @@ opened :
 #history-from-sqlite : "the page's earlier versions (kept in SQLite, only ever added): History lists them, newest first; pressing one opens it, and its draw cell runs it; Save makes it the latest again"
 history : [s | if (s history count > 0) [s .. [history : []], s .. [history : s name versions]]]
 old-version : [s n | (v : (s history keep [x | x version = n]) 1, (opened [s .. [history : []], v]) .. [note : "version {n} of {s name}, {v at}, {v origin}: Save makes it the latest"])]
+#changes-as-sentences : "said [sentences, lead]: what changed, in plain words (the host's versions gives them for each version, changes-to for an edit not saved yet): the first four, and how many more"
+said : [cs lead | n : cs count, if (n = 0) [nothing, para "{lead}{(cs take 4) join "; "}{if (n > 4) ["; and {n - 4} more", ""]}" .. [class : "quiet"]]]
 saved : [s v | s .. [saved : s source, version : v version, at : v at, pages : v pages, note : "saved {s name} as version {v version}, {v at}"]]
 edit-cell : [cs i t | (cs count) times [k | if (k = i) [(cs k) .. [text : t], cs k]]]
 swap-cells : [cs i j | (cs count) times [k | if (k = i) [cs j, if (k = j) [cs i, cs k]]]]
@@ -135,7 +137,8 @@ draw :
   broken : s result != false and (s result loads = false)
   column
     row [heading title, chip "{s name}, version {s version}{if (changed) [" (changed)", ""]}", button ["History", [on : "history"]] .. [active : s history count > 0]]
-    if (s history count = 0) [nothing, column (s history each [v | button ["version {v version}, {v at}, {v origin}", [on : "version", n : v version]] .. [active : v version = (s version)]]) .. [class : "history"]]
+    if (changed and (s name != "")) [said [s saved changes-to (s source), "Not saved yet: "], nothing]
+    if (s history count = 0) [nothing, column (s history each [v | column [button ["version {v version}, {v at}, {v origin}", [on : "version", n : v version]] .. [active : v version = (s version)], said [v changes, ""]]]) .. [class : "history"]]
     row ((s pages each [n | button [n, [on : "open", name : n]] .. [active : n = (s name)]]) .. [button ["Save", [on : "save"]] .. [active : changed]])
     if (s name = (s self)) [para "This is the editor itself: a change that runs takes effect here as you type.", nothing]
     if (s note = "") [nothing, para (s note)]
@@ -149,4 +152,7 @@ tests :
   swap-cells [[1, 2, 3], 1, 2] = [2, 1, 3]
   draw start tag = "column"
   (t : old-version [start .. [name : "counter", history : [[name : "counter", source : "title : 2", version : 1, at : "04DEC2026 09:00", origin : "shipped"]]], 1], [t version, t history, t note]) = [1, [], "version 1 of counter, 04DEC2026 09:00, shipped: Save makes it the latest"]
+  (said [["start count changed from 0 to 5", "a cell close was added", "b", "c", "d"], ""]) text = "start count changed from 0 to 5; a cell close was added; b; c; and 1 more"
+  (said [["a cell close was added"], "Not saved yet: "]) text = "Not saved yet: a cell close was added"
+  said [[], ""] = nothing
   (kept-cards (look [start .. [name : "counter"], [[text : "a : 1", gap : "\n"], [text : "b : a", gap : "\n"]]])) drawn count = 2

@@ -6,6 +6,7 @@
 import * as S from '../sprout/compile.js';
 import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
 import { library, files } from '../sprout/rings.js';
+import { changes } from './changes.js';
 const BUDGET = 250;   // EVENT-LOOP.md rule 16: a run past this is stopped, and is an error event
 let db, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0;
 const say = m => postMessage(m);
@@ -166,9 +167,12 @@ const host = {
 // "kind" records-or made: a kind's records, or, when there are none yet (an app's first open), made saved and given back
 const recordsOr = S.word('records-or', (kind, made) => { const kept = loop.words.records.host(kind); if (S.count(kept.f)) return kept;
   for (let k = 1; k <= S.count(made.f); k++) S.effect({ effect: 'save', cell: made.f.get(k).v }); return made });
-const textWords = () => ({ records: loop.words.records, 'records-or': recordsOr, read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }),
-  // "rfi" versions: every version of a page kept in SQLite, newest first, each as read gives it (name, source, version, at) and who made it (origin)
-  versions: S.word('versions', name => cellJS(db.selectObjects('select n as version, at, origin, source from versions where name = ? order by n desc', [name]).map(v => ({ name, ...v }))), { now: true }) });
+const textWords = () => ({ records: loop.words.records, 'records-or': recordsOr,
+  // saved changes-to source: what an edit changed, as sentences (changes.js)
+  'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }),
+  // "rfi" versions: every version of a page kept in SQLite, newest first, each as read gives it (name, source, version, at),
+  // who made it (origin) and what changed from the version before it, as sentences (changes.js)
+  versions: S.word('versions', name => cellJS(db.selectObjects('select n as version, at, origin, source from versions where name = ? order by n desc', [name]).map((v, i, vs) => ({ name, ...v, changes: vs[i + 1] ? changes(vs[i + 1].source, v.source) : [] }))), { now: true }) });
 const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: effect('notify'), was: loop.words.was });
 
 // ---- The app: its code (the latest saved version that runs), its state, and its last good code to fall back to

@@ -1,6 +1,6 @@
 title : "Daily site report"
 kind : "app"
-about : "The site's report for each day: the weather (conditions, high and low in °C, precipitation in mm), the crews on site by trade with their head counts, the work done, delays and their causes, and who visited. It's filled in on site through the day and submitted at its end; a submitted report is read-only, and a correction is a new version of it, the earlier ones kept. Every change is saved as a record where it happens. Dates read DDMMMYYYY; a day still in draft after it's over is marked late. The project, the trades and the reports are made up."
+about : "The site's report for each day: the weather (conditions, high and low in °C, precipitation in mm), the crews on site by trade with their head counts (a trade is added when it arrives), the work done, delays and their causes, and who visited. It's filled in on site through the day and submitted at its end; a submitted report is read-only, and a correction is a new version of it, with a short reason, the earlier ones kept. Every change is saved as a record where it happens. Dates read DDMMMYYYY; a day still in draft after it's over is marked late. The project, the trades and the reports are made up."
 requires : ["save"]
 
 #trades-are-shared : "the made-up project's trades, shared by every app (2/apps/made-up.sp)"
@@ -8,28 +8,29 @@ trades : made-up trades
 conditions : ["clear", "cloudy", "rain", "snow", "fog", "wind"]
 causes : ["weather", "late delivery", "waiting on information", "inspection", "equipment", "labour", "other"]
 
-#a-new-report : "a day's first version: every trade on the list with no head count yet, nothing else filled in"
+#a-new-report : "a day's first version: no trade on site yet (each is added as it arrives), nothing filled in"
 blank :
   date |
   n : "daily-{date}"
-  [kind : "daily", id : "{n}-r0", number : n, rev : 0, date : date, conditions : "", high : "", low : "", precip : "", crews : trades each [t | [trade : t name, heads : ""]], work : "", delays : [], visitors : [], status : "draft", submitted : ""]
+  [kind : "daily", id : "{n}-r0", number : n, rev : 0, date : date, conditions : "", high : "", low : "", precip : "", crews : [], work : "", delays : [], visitors : [], status : "draft", submitted : "", reason : ""]
 
 #samples-are-made-up : "three days of a made-up project, saved as records the first time the app opens; Friday's was corrected once"
 samples :
-  (blank "2026-12-02") .. [conditions : "cloudy", high : "3", low : "-2", precip : "0", crews : [[trade : "Fenwick Drywall", heads : "6"], [trade : "Copperline Painting", heads : "0"], [trade : "Stillwater Doors", heads : "2"], [trade : "Brightwire Electric", heads : "4"]], work : "Boarding level 3 suites; door frames set on level 2; level 2 corridor rough-in.", visitors : ["Mira Castellano, Lakeshore Architects"], status : "submitted", submitted : "2026-12-02"]
-  (blank "2026-12-03") .. [conditions : "snow", high : "-1", low : "-6", precip : "8", crews : [[trade : "Fenwick Drywall", heads : "5"], [trade : "Copperline Painting", heads : "0"], [trade : "Stillwater Doors", heads : "0"], [trade : "Brightwire Electric", heads : "4"]], work : "Boarding level 3 suites; level 2 corridor rough-in.", delays : [[what : "Hoist stopped until the deck was cleared of snow", cause : "weather"]], status : "submitted", submitted : "2026-12-03"]
+  (blank "2026-12-02") .. [conditions : "cloudy", high : "3", low : "-2", precip : "0", crews : [[trade : "Fenwick Drywall", heads : "6"], [trade : "Stillwater Doors", heads : "2"], [trade : "Brightwire Electric", heads : "4"]], work : "Boarding level 3 suites; door frames set on level 2; level 2 corridor rough-in.", visitors : ["Mira Castellano, Lakeshore Architects"], status : "submitted", submitted : "2026-12-02"]
+  (blank "2026-12-03") .. [conditions : "snow", high : "-1", low : "-6", precip : "8", crews : [[trade : "Fenwick Drywall", heads : "5"], [trade : "Brightwire Electric", heads : "4"]], work : "Boarding level 3 suites; level 2 corridor rough-in.", delays : [[what : "Hoist stopped until the deck was cleared of snow", cause : "weather"]], status : "submitted", submitted : "2026-12-03"]
   (blank "2026-12-04") .. [conditions : "clear", high : "2", low : "-4", precip : "0", crews : [[trade : "Fenwick Drywall", heads : "6"], [trade : "Copperline Painting", heads : "3"], [trade : "Stillwater Doors", heads : "2"], [trade : "Brightwire Electric", heads : "3"]], work : "Taping level 3 suites; primer in stair 2; hardware on level 1.", delays : [[what : "Door hardware short two closers", cause : "late delivery"]], visitors : ["Owen Brant, Brant Structural"], status : "submitted", submitted : "2026-12-04"]
-  (blank "2026-12-04") .. [id : "daily-2026-12-04-r1", rev : 1, conditions : "clear", high : "2", low : "-4", precip : "0", crews : [[trade : "Fenwick Drywall", heads : "7"], [trade : "Copperline Painting", heads : "3"], [trade : "Stillwater Doors", heads : "2"], [trade : "Brightwire Electric", heads : "3"]], work : "Taping level 3 suites; primer in stair 2; hardware on level 1.", delays : [[what : "Door hardware short two closers", cause : "late delivery"]], visitors : ["Owen Brant, Brant Structural"], status : "submitted", submitted : "2026-12-05"]
+  (blank "2026-12-04") .. [id : "daily-2026-12-04-r1", rev : 1, conditions : "clear", high : "2", low : "-4", precip : "0", crews : [[trade : "Fenwick Drywall", heads : "7"], [trade : "Copperline Painting", heads : "3"], [trade : "Stillwater Doors", heads : "2"], [trade : "Brightwire Electric", heads : "3"]], work : "Taping level 3 suites; primer in stair 2; hardware on level 1.", delays : [[what : "Door hardware short two closers", cause : "late delivery"]], visitors : ["Owen Brant, Brant Structural"], status : "submitted", submitted : "2026-12-05", reason : "Fenwick Drywall had 7 on site, not 6."]
 
 start :
-  today : "2026-12-05", reports : [], at : "2026-12-05", delay : [what : "", cause : ""], visitor : "", note : ""
+  today : "2026-12-05", reports : [], at : "2026-12-05", delay : [what : "", cause : ""], visitor : "", reason : "", note : ""
 
 #first-open : "the first time, the made-up reports are saved; after that the saved ones are read back; today's report is shown"
 opened : [s today | s .. [today : today, at : today, reports : "daily" records-or samples]]
 
 #the-day-shown : "the latest version of the day's report, or none when there's no report for that day yet"
 report : [s | (r : latest-revisions (s reports) keep [x | x date = (s at)], if (r count = 0) [none, r 1])]
-on-site : [r | r crews fold [0, [n c | n + (c heads digits)]]]
+#heads-are-numbers : "a head count is kept as typed; a blank or a text that isn't a number counts as 0"
+on-site : [r | r crews fold [0, [n c | h : c heads number, n + (if (h = none) [0, h])]]]
 late : [s r | is-late [r .. [due : r date], s today, "draft"]]
 
 #start-a-day : "a day's report started, saved where it happens"
@@ -43,6 +44,8 @@ change :
     s .. [note : "A submitted report is read-only; press Correct to make a new version."]
     (n : f r, n save, s .. [reports : held [s reports, n], note : ""])
 
+#arrived : "a trade arrives: it's added to the day's crews, its head count still to come"
+arrive : [r trade | if (r crews keep [c | c trade = trade] count > 0) [r, r .. [crews : r crews .. [[trade : trade, heads : ""]]]]]
 crew : [r trade heads | r .. [crews : r crews each [c | if (c trade = trade) [c .. [heads : heads], c]]]]
 
 add-delay :
@@ -62,13 +65,15 @@ submit :
     s .. [note : "A report needs the weather's conditions and the work done before it's submitted."]
     (t : change [s, [r | r .. [status : "submitted", submitted : s today]]], if (t note = "") [t .. [note : "{r date ddmmmyyyy} submitted."], t])
 
-#a-correction-is-a-new-version : "the next rev of the same day, in draft, the submitted one kept as it was"
+#a-correction-is-a-new-version : "the next rev of the same day, in draft, with the reason given; the submitted one kept as it was"
 correct :
   s |
   r : report s
   if (r = none or (r status = "draft"))
     s
-    (n : r .. [id : "{r number}-r{r rev + 1}", rev : r rev + 1, status : "draft", submitted : ""], n save, s .. [reports : s reports .. [n], note : "Correcting {r date ddmmmyyyy}: version {n rev}."])
+    if (s reason words count = 0)
+      s .. [note : "A correction needs a short reason."]
+      (n : r .. [id : "{r number}-r{r rev + 1}", rev : r rev + 1, status : "draft", submitted : "", reason : s reason], n save, s .. [reports : s reports .. [n], reason : "", note : "Correcting {r date ddmmmyyyy}: version {n rev}."])
 
 update :
   state event |
@@ -78,6 +83,7 @@ update :
     "new", begin-day state
     "weather", change [state, [r | r .. ([[event part, event is]] from-pairs)]]
     "measure", change [state, [r | r .. ([[event part, event text]] from-pairs)]]
+    "arrive", change [state, [r | arrive [r, event is]]]
     "crew", change [state, [r | crew [r, event trade, event text]]]
     "work", change [state, [r | r .. [work : event text]]]
     "delay", state .. [delay : state delay .. ([[event part, if (event part = "cause") [event is, event text]]] from-pairs)]
@@ -85,6 +91,7 @@ update :
     "visitor", state .. [visitor : event text]
     "add-visitor", add-visitor state
     "submit", submit state
+    "reason", state .. [reason : event text]
     "correct", correct state
     any, state
 
@@ -94,7 +101,7 @@ weather :
   if (draft)
     box
       choices ["Weather", conditions, r conditions, [on : "weather", part : "conditions"]]
-      row [text-box [text : r high, on : [on : "measure", part : "high"], hint : "High °C", kind : "number"], text-box [text : r low, on : [on : "measure", part : "low"], hint : "Low °C", kind : "number"], text-box [text : r precip, on : [on : "measure", part : "precip"], hint : "Precipitation mm", kind : "number"]]
+      row [text-box [text : r high, on : [on : "measure", part : "high"], hint : "High °C", kind : "signed"], text-box [text : r low, on : [on : "measure", part : "low"], hint : "Low °C", kind : "signed"], text-box [text : r precip, on : [on : "measure", part : "precip"], hint : "Precipitation mm", kind : "number"]]
     para "Weather: {if (r conditions = "") ["not given", r conditions]}, high {r high} °C, low {r low} °C, {r precip} mm"
 
 crews :
@@ -102,6 +109,7 @@ crews :
   box
     label "Crews on site: {on-site r}"
     column (r crews each [c | if (draft) [row [label (c trade), text-box [text : c heads, on : [on : "crew", trade : c trade], hint : "Head count", kind : "number"]], para "{c trade}: {if (c heads = "") ["0", c heads]}"]])
+    (away : trades each [t | t name] keep [t | r crews keep [c | c trade = t] count = 0], if (draft and (away count > 0)) [choices ["Arrived", away, "", [on : "arrive"]], nothing])
 
 #delays-and-visitors : "each delay with its cause, each visitor; while in draft, a line to add one"
 delays :
@@ -129,8 +137,9 @@ day :
     box [label "Work done", if (draft) [text-box [text : r work, on : [on : "work"], hint : "What was done today"], para (r work)]]
     delays [s, r, draft]
     visitors [s, r, draft]
-    if (draft) [button ["Submit", [on : "submit"]], button ["Correct", [on : "correct"]]]
-    column (earlier-revisions [s reports, r] each [x | para "Version {x rev} submitted {x submitted ddmmmyyyy}" .. [class : "quiet"]])
+    if (r reason = "") [nothing, para "Corrected: {r reason}" .. [class : "quiet"]]
+    if (draft) [button ["Submit", [on : "submit"]], row [text-box [text : s reason, on : [on : "reason"], hint : "Why it's corrected"], button ["Correct", [on : "correct"]]]]
+    column (earlier-revisions [s reports, r] each [x | para "Version {x rev} submitted {x submitted ddmmmyyyy}{if (x reason = "") ["", ": {x reason}"]}" .. [class : "quiet"]])
 
 #the-days : "every day with a report, newest first: its head count and state; pressing one shows it"
 days :
@@ -155,11 +164,13 @@ tests :
   report (start .. [reports : samples]) = none
   (s : start .. [reports : samples, at : "2026-12-04"], [report s rev, earlier-revisions [s reports, report s] count] = [1, 1])
   (s : update [start .. [reports : samples], [on : "new"]], [report s id, report s status, s reports count] = ["daily-2026-12-05-r0", "draft", 5])
-  (s : update [update [start .. [reports : samples], [on : "new"]], [on : "crew", trade : "Fenwick Drywall", text : "8"]], on-site (report s) = 8)
+  (s : [[on : "new"], [on : "arrive", is : "Fenwick Drywall"], [on : "crew", trade : "Fenwick Drywall", text : "8"]] fold [start .. [reports : samples], [t e | update [t, e]]], [on-site (report s), report s crews count] = [8, 1])
   (s : update [update [start .. [reports : samples], [on : "new"]], [on : "submit"]], s note = "A report needs the weather's conditions and the work done before it's submitted.")
   (s : [[on : "new"], [on : "weather", part : "conditions", is : "rain"], [on : "work", text : "Taping level 2."], [on : "delay", part : "what", text : "Crane down"], [on : "delay", part : "cause", is : "equipment"], [on : "add-delay"], [on : "submit"]] fold [start .. [reports : samples], [t e | update [t, e]]], [report s status, report s delays 1 cause, s note] = ["submitted", "equipment", "05DEC2026 submitted."])
   (s : update [start .. [reports : samples, at : "2026-12-03"], [on : "work", text : "changed"]], [report s work, s note] = ["Boarding level 3 suites; level 2 corridor rough-in.", "A submitted report is read-only; press Correct to make a new version."])
-  (s : update [update [start .. [reports : samples, at : "2026-12-03"], [on : "correct"]], [on : "crew", trade : "Stillwater Doors", text : "1"]], [report s rev, report s status, on-site (report s), s reports count] = [1, "draft", 10, 5])
+  (update [start .. [reports : samples, at : "2026-12-03"], [on : "correct"]]) note = "A correction needs a short reason."
+  (s : [[on : "reason", text : "Doors were on site."], [on : "correct"], [on : "arrive", is : "Stillwater Doors"], [on : "crew", trade : "Stillwater Doors", text : "1"]] fold [start .. [reports : samples, at : "2026-12-03"], [t e | update [t, e]]], [report s rev, report s status, report s reason, on-site (report s), s reports count] = [1, "draft", "Doors were on site.", 10, 5])
+  on-site (blank "2026-12-05" .. [crews : [[trade : "a", heads : "x"], [trade : "b", heads : "3"]]]) = 3
   late [start, blank "2026-12-01"]
   late [start, samples 1] = false
   (draw (start .. [reports : samples])) 1 2 text = "0 in draft"

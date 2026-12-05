@@ -50,7 +50,7 @@ rings 2 and 3; ring 4 comes only when a page names it.
 ## Catalogue (proposed)
 **1. Standard.** Cells: `each`, `keep`, `fold`, `sort`, `take`, `drop`, `get`, `has`, `without`, `fields`, `unique`,
 `index-by`, `count-by`, `sum-by`, `top`, `last`, `is-empty`, `count`. Sets: `union`, `both`, `minus`. Text: `trim`,
-`pad`, `replace`, `find`, `starts-with`, `lines`, `words`. Numbers: `round`, `round-to`, `abs`, `max`, `min`, `%`,
+`pad`, `replace`, `find`, `starts-with`, `lines`, `words`, `number` (a text read as a number, or none). Numbers: `round`, `round-to`, `abs`, `max`, `min`, `%`,
 `mod`, `times`. Booleans: `and`, `or`, `match`. `if`, `any`, `none`.
 
 **2. Extended.** `group`. Math and statistics: square root, power, logarithms, trigonometry, mean, median,
