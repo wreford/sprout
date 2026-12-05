@@ -2816,7 +2816,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         responses: rows.filter(r => /^[123]\. .*, 2\.0/.test(tx(r))).map(r => parseFloat(r.cells[1].textContent.replace(/,/g, ""))),
         side: [...document.querySelectorAll("#side tbody tr")].map(r => r.cells[r.cells.length - 1].textContent),
         wasm: [...document.querySelectorAll("#wasm tbody tr")].map(r => r.dataset.kind + ":" + r.cells[0].textContent) }; });
-    ok(rr.checks.length === 6 && rr.checks.every(Boolean) && rr.times.length === 27 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.responses.length === 3 && rr.side.length === 5 && rr.side.every(x => x === "passed") && rr.wasm.filter(x => /^has:.*yes$/.test(x)).length === 7 && rr.wasm.filter(x => /^check:.*passed$/.test(x)).length === 2,
+    ok(rr.checks.length === 6 && rr.checks.every(Boolean) && rr.times.length === 27 && rr.times.every(t => /^[\d,.]+$/.test(t)) && rr.responses.length === 3 && rr.side.length === 5 && rr.side.every(x => x === "passed") && rr.wasm.filter(x => /^has:.*yes$/.test(x)).length === 7 && rr.wasm.filter(x => /^check:/.test(x)).length === 6 && rr.wasm.filter(x => /^check:/.test(x)).every(x => /passed$/.test(x)),   // the probe's 2, and the 4 pieces of number work written as WebAssembly
       `2.0 real work: the same answer in all three for ${rr.checks.length} pieces of work, and under ${rr.side.length ? "every" : "no"} set of strategies side by side, WebAssembly GC, tail calls, exceptions and string built-ins here (${rr.wasm.length} rows), ${rr.times.length} timing rows with numbers, responses ${rr.responses.join(", ")} ms`);
     await rp.close(); }
   ok(pageErrors.length === 0, `no page errors${pageErrors.length ? ": " + pageErrors.join(" | ") : ""}`);
