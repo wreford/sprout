@@ -41,7 +41,7 @@ apply :
 opened :
   s p |
   r : check (p source)
-  one : [name : "", text : p source, gap : "\n", line : 1, uses : [], note : false, gist : "", ran : false, errors : r errors, values : [], out : false, status : "error", why : ""]
+  one : [name : "", text : p source, gap : "\n", line : 1, uses : [], note : false, gist : "", ran : false, ms : 0, errors : r errors, values : [], out : false, status : "error", why : ""]
   look [s .. [name : p name, saved : p source, version : p version, at : p at, opens : s opens + 1, focus : 0, preview : false, note : ""], if (r loads) [r cells, [one]]]
 
 saved : [s v | s .. [saved : s source, version : v version, at : v at, pages : v pages, note : "saved {s name} as version {v version}, {v at}"]]
@@ -93,7 +93,9 @@ card-of :
   s i c broken |
   focused : s focus = i
   status : if (broken) ["stale", c status]
-  head : if (says [c, broken] = "") [nothing, row [chip (says [c, broken])]]
+  #time-taken : "the profiler: how long the cell's own code took when it last ran, when that's 1 ms or more"
+  took : if (broken or (c ms < 1)) [nothing, chip "{c ms} ms" .. [class : "quiet"]]
+  head : if (says [c, broken] = "" and (took = nothing)) [nothing, row [if (says [c, broken] = "") [nothing, chip (says [c, broken])], took]]
   code : if (focused)
     code-edit [text : c text, line : c line, key : "{s name} {s opens}", on : [on : "edit", at : i], save : [on : "save"], values : c values, errors : c errors, words : if (s result = false) [[], s result words]]
     if (c note) [nothing, code-view [text : c text, line : c line, values : if (s focus = 0) [c values, []]]]

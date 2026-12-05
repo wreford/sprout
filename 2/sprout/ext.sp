@@ -38,3 +38,17 @@ literal-cell : literal-cell .. [
     ids each [k | [k, spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]]] from-pairs
   ]
 ]
+
+#dates-are-texts : "A date is kept as a text like 2026-12-05 (year, month, day: so dates sort as texts and compare with < and >), and shown as 05DEC2026. These words read such a text; they don't check it's a real day."
+literal-text : literal-text .. [
+  #digits : "the whole number the text's digits spell; anything that isn't a digit counts as 0. Example: \"0207\" digits gives 207"
+  ~digits : text split "" fold [0, [n d | n * 10 + (d match ["1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6, "7", 7, "8", 8, "9", 9, any, 0])]]
+  #day-number : "a date's day number: days since a fixed day long ago, so two dates can be taken one from the other; the year is counted from March, so a leap day falls at a year's end. Example: \"2028-03-01\" day-number - (\"2028-02-28\" day-number) gives 2"
+  ~day-number : (p : text split "-" each [t | t digits], y : p 1 - (if (p 2 <= 2) [1, 0]), y * 365 + (y / 4 floor) - (y / 100 floor) + (y / 400 floor) + ((153 * (p 2 + (if (p 2 > 2) [-3, 9])) + 2) / 5 floor) + (p 3) - 1)
+  #days-to : "days-to date: the days from this date to that one (calendar days; less than 0 when that one comes first). Example: \"2026-12-03\" days-to \"2027-01-08\" gives 36"
+  days-to : [d | d day-number - (text day-number)]
+  #ddmmmyyyy : "the date as it's shown: day, month in capitals, year; a text that isn't a date comes back as it is. Example: \"2026-12-05\" ddmmmyyyy gives 05DEC2026"
+  ~ddmmmyyyy : (p : text split "-", if (p count < 3) [text, (m : p 2 match ["01", "JAN", "02", "FEB", "03", "MAR", "04", "APR", "05", "MAY", "06", "JUN", "07", "JUL", "08", "AUG", "09", "SEP", "10", "OCT", "11", "NOV", "12", "DEC", any, "?"], "{p 3}{m}{p 1}")])
+  #numbered : "numbered n: an id from a word and a number, three digits at least, so ids sort as texts up to 999. Example: \"rfi\" numbered 5 gives rfi-005"
+  numbered : [n | text .. "-" .. (if (n < 10) ["00", if (n < 100) ["0", ""]]) .. n]
+]

@@ -25,3 +25,7 @@ box : [kids | [tag : "column", class : "box"] .. kids]
 card : [c | [tag : "card"] .. c]
 #output-shape : "a value as the host describes it: a number, text, a table or a tree"
 output : [o | [tag : "output", out : o]]
+#due-chip : "due-chip [date, late]: a chip with the due date shown DDMMMYYYY, marked late (red) when late is true"
+due-chip : [iso late | chip "due {iso ddmmmyyyy}" .. [class : if (late) ["late", ""]]]
+#late-chip : "a chip saying late (red) when late is true; nothing otherwise"
+late-chip : [late | if (late) [chip "late" .. [class : "late"], nothing]]
