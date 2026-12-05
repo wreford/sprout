@@ -289,7 +289,7 @@ function next(v, t, s, X, tail, pre) {   // pre: the message's value, when it is
   else {
     let m;
     if (t.held) { const [f] = look(s, t); if (!f?.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); m = holds(v) ? f.h : force(f.h) }
-    else if (holds(v)) m = { t, env: s };
+    else if (holds(v)) { if (t.w !== undefined && !look(s, t)[0]) fail(v?.fn || v?.host ? unknown(t.w, inReach(s)) : nofield(v, t.w, s), t); m = { t, env: s } }   // as the referee: a name that is nowhere is what's wrong
     else if (pre !== undefined) m = pre;
     else if (t.w !== undefined) { const [f, o] = look(s, t); if (!f) fail(v?.fn || v?.host ? unknown(t.w, inReach(s)) : nofield(v, t.w, s), t); m = 'v' in f ? f.v : read(f, o, t, s.depth) }
     else m = runChain(chainOf(t), s);

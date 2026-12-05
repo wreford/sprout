@@ -205,12 +205,24 @@ const loopOptions = () => ({ up, effects, route, who: 'unknown',
       app.code = app.good; db.exec({ sql: 'update events set retries = retries + 1 where id = ?', bind: [ev.id] }); return loop.push('ui', { on: 'swap-failed', message: plain(e.message) }, { retries: 0, priority: 1 }) }
     note(`nothing from that event was kept: ${plain(e.message)}`) } });
 const note = m => { notes = [...notes, m].slice(-5) };
+// a view for the tab: a view cell that is the very one drawn last time at the same place (an app keeps views it didn't
+// draw again in its state) goes as { same: 1 }, and the tab keeps its elements
+let drawnAt = new Map();
+function viewOf(v, at, was, now) {
+  if (!S.isCell(v) || !v.f.has('tag')) return S.toJS(v);
+  const keep = (v, at) => { now.set(at, v); for (let k = 1; k <= S.count(v.f); k++) if (S.isCell(v.f.get(k).v)) keep(v.f.get(k).v, at + '/' + k) };
+  if (was.get(at) === v) { keep(v, at); return { same: 1 } }
+  now.set(at, v); const o = {}, n = S.count(v.f);
+  for (const [k, f] of v.f) if (!(typeof k === 'number' && k <= n) && 'v' in f) o[k] = S.toJS(f.v);
+  if (n) o.$ = Array.from({ length: n }, (_, i) => viewOf(v.f.get(i + 1).v, at + '/' + (i + 1), was, now));
+  return o;
+}
 function draw(t0) {
-  const [v, errs] = quietly(() => S.toJS(S.call(app.code.draw, state, up, standIn)));
+  const now = new Map(), [v, errs] = quietly(() => viewOf(S.call(app.code.draw, state, up, standIn), '', drawnAt, now));
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
   const first = stages && (lap('draw'), stages); stages = null;
-  app.good = app.code; say({ view: v, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0 }); notes = [];
+  app.good = app.code; drawnAt = now; say({ view: v, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live });   // busy: a turn is paused part way, more is coming notes = [];
 }
 
 export async function prepare(text) {   // the scope pages run in: the library, the view words, the host's words
@@ -242,6 +254,6 @@ onmessage = async ({ data }) => {
     for (const t of [...tries, { n: 0, source: await text(b.pages[b.app]) }]) { const c = code(b.app, t.source);
       if (!c.why && !quietly(() => S.toJS(S.call(c.draw, c.start, up, standIn)))[1].length) { app = { name: b.app, version: t.n, code: c, good: c }; break }
       note(`version ${t.n || 'shipped'} of ${b.app} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
-    state = app.code.start; loop.push('ui', { on: 'begin', self: b.app, pages: names(), where }, { retries: 0 }); pump();
+    state = app.code.start; const d = new Date(); loop.push('ui', { on: 'begin', self: b.app, pages: names(), where, today: `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` }, { retries: 0 }); pump();   // today, as 2026-12-05 (it sorts as text)
   } catch (e) { say({ failed: e.message || String(e) }) }
 };

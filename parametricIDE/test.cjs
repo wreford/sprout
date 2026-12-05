@@ -2813,6 +2813,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const kb = await pp.evaluate(() => { const b = document.querySelector(".keybar"); return { shown: !!b && !b.hidden, keys: b ? [...b.querySelectorAll(".keys button")].map(x => x.textContent).join(" ") : "", chips: b ? [...b.querySelectorAll(".chips button")].map(x => x.textContent) : [], wide: document.documentElement.scrollWidth <= innerWidth }; });
     ok(kb.shown && /\[ \] \( \) : \| \.\. \{ \} " indent/.test(kb.keys) && kb.chips.includes("start") && kb.wide, `2.0 editor on a phone: a key bar (${kb.keys}) with names that fit (${kb.chips.join(", ")}), and no sideways page scroll`);
     await pp.close();
+    // the apps (2/apps/): each app gets one test like this, on a phone: open it from the list, do its main action, reload, and
+    // find it saved (its Sprout-level checks are its tests cell, run by node 2/sprout/tests.js)
+    { const ap = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); ap.on("pageerror", e => pageErrors.push("2.0 apps: " + e.message));
+      const aviews = () => ap.evaluate(() => +document.body.dataset.views || 0), aafter = n => ap.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
+      await ap.goto(BASE + "../2/"); await ap.click("a:text-is('Apps')"); await ap.click("a:text-is('RFIs')");
+      await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3, null, { timeout: 30000 });
+      const first = await ap.evaluate(() => ({ late: document.querySelectorAll(".box .v-chip.late").length, notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
+      await ap.fill("input[aria-label=Subject]", "Stair 2 nosing"); await ap.fill("input[aria-label=Question]", "Which nosing profile?"); await ap.fill("input[type=date]", "2026-12-12");
+      let n = await aviews(); await ap.click("button:text-is('Raise')"); await aafter(n);
+      const made = await ap.locator(".box", { hasText: "rfi-005" }); n = await aviews(); await made.locator("button:text-is('Brant Structural')").click(); await aafter(n);
+      await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll(".box").length > 4, null, { timeout: 30000 });
+      const kept = await ap.locator(".box", { hasText: "rfi-005" }).innerText().catch(() => "");
+      ok(first.late >= 1 && first.notice && first.wide && /Stair 2 nosing/.test(kept) && /due 12DEC2026/.test(kept) && /To Brant Structural/.test(kept),
+        `2.0 apps: RFIs opens from the list on a phone with the notice, late ones marked (${first.late}), no sideways scroll; an RFI raised and sent is still there after a reload (${kept.split("\n")[0]})`);
+      await ap.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
     const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;

@@ -825,6 +825,24 @@ and dates are kinds). docs/SPROUT-LIBRARY.md has the rings, the rules and the pr
 **Why.** Rings keep start-up small and the dependencies one-way; the rules make the library predictable for people
 and language models.
 
+## 76. A 2.0 app is one Sprout page in 2/apps, run by the editor's host in one shell page (05DEC2026)
+
+**Decided (the assistant's, round 1 of fifty; the owner asked for good choices).** An app is `2/apps/<name>.sp`: title,
+kind "app", requires, start, update (state and event to the next state), draw (state to views) and tests (each step a
+check that gives true). One shell, `2/apps/app.html?name=<name>`, starts the same host the editor uses (Sprout and
+SQLite in a worker; the tab only draws) and carries the demonstration notice and the copyright line, so no app can
+leave them out. Records are saved with `save` (an effect, carried out when the turn commits, only ever added) and read
+back with `"kind" records`; the first `begin` event (which carries today) seeds the made-up records when there are none.
+Every app's tests cell runs in `node 2/sprout/tests.js` on both engines, and the site suite opens each app on a phone,
+does its main action, reloads and finds it saved. The editor and the apps share one database in a browser, so once an
+app has been opened there, the editor lists its page and it can be read and changed in place.
+
+**Alternatives.** One HTML file per app (more copies of the notice and the boot). Apps written in JavaScript around
+Sprout cells (two languages for one app). Seeding records from the host (an effect outside the app's turn).
+
+**Why.** One door for records, one place for the notice, and an app is a single file a person or a language model can
+read whole.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

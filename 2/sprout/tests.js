@@ -2,7 +2,7 @@
 // Every test registered below runs; the runner counts them and fails if any didn't.
 import * as S from './core.js';   // the referee: the evaluator every compiled result is checked against
 import * as C from './compile.js';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { format } from './format.js';
 import * as H from './harness.js';
 import { library } from './rings.js';
@@ -107,6 +107,9 @@ const tests = [
   ['a number written as a text', 'qty : "40"\nqty + 5', 'stopped: line 2: "40" has no field +: "40" is a text; write 40, without quotes'],
   ['a sum written without spaces is one name', 'n : 3\nn-1', 'stopped: line 2: unknown name n-1: a name can hold -, so write n - 1, with spaces'],
   ['a method sent from inside a cell that takes a message can\'t change a name made outside it', 'rfi : [status : "open", close : [status := "closed"]]\nclose-it : [note | rfi close]\nclose-it "done"', 'stopped: line 2: close changes rfi, which is made outside this cell: a cell that takes a message never changes a name made outside it, so change rfi where it is made'],
+  ['after = the next word is a field of the answer: the same error from both engines', '1 = 2 count', 'stopped: line 1: false has no field count'],
+  ['… and after >= (a sum needs round brackets)', 'x : 1\nx >= 0.1 / 2', 'stopped: line 2: true has no field /'],
+  ['… while a name that is there is still sent', 'f : [~x | x]\nn : 3\n[f n, true n]', 'stopped: line 3: true and false pick a field of the cell sent to them: send [this, that]'],
   ['if with one branch, false', 'if (0 > 1) ["big"]', 'stopped: line 1: false picks field 2, and this cell has 1: give it [when true, when false]'],
   // ---- reading text
   ['an indent that lines up with nothing', 'x : 1\n    y : 2\n  z : 3', 'stopped: line 3: this indent lines up with no line above'],
@@ -136,7 +139,8 @@ tests.push(...examples.values());
 // pages, and the results are the same (registered here; phase 2 adds the loop's)
 // format: every page, the editor and the library, written out canonically, read back as the same cells
 const shape = d => JSON.stringify(d, (k, v) => ['line', 'u', 'col', 'at', 'end', 'text', 'method'].includes(k) ? undefined : v);
-for (const f of ['lib.sp', 'ext.sp', 'batteries.sp', '../host/view.sp', '../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp']) {
+const APPS = readdirSync(new URL('../apps/', import.meta.url)).filter(f => f.endsWith('.sp')).map(f => '../apps/' + f);   // every 2.0 app (docs/ROUNDS.md, how an app is made)
+for (const f of ['lib.sp', 'ext.sp', 'batteries.sp', '../host/view.sp', '../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]) {
   const src = readFileSync(new URL(f, import.meta.url), 'utf8');
   extra.push([`format reads back the same: ${f}`, () => { const o = format(src); return [shape(S.load(o)) === shape(S.load(src)), format(o) === o].join() }, 'true,true']);
 }
@@ -298,6 +302,17 @@ extra.push(['the compiled pause fuzzer on the editor page: paused between every 
     guard: C.word('guard', (l, m) => { try { const r = C.fields({ ok: true, errors: C.list([]) }); C.define(r, 'value', C.call(m.f.get(1).v, m.f.get(2).v, cv)); return r } catch (e) { return C.fromJS({ ok: false, errors: [e.message] }) } }) });
   const was = C.hooks.effect; C.hooks.effect = () => true;
   try { const r = C.openFile(C.load(src), C.scope(words, cv)); let steps = 0; while (!C.advance(r, () => false)) steps++; return [C.show({ f: r.s.names }, 1, 1) === ref, steps > 20].join() } finally { C.hooks.effect = was } }, 'true,true']);
+// every app's tests cell (each step a check of its update and draw, true when it holds), on both engines, with the view
+// words and save as the host has them (its effects not carried out); the site suite then opens it, does its main action
+// and checks it was saved
+const appScope = (E, lib, L) => { const v = E.scope(E.exec(E.load(read('../host/view.sp'), 'view'), lib).cell, lib);
+  const save = E === S ? S.word('save', function* (c) { return yield { effect: 'save', cell: c } }, { now: true }) : C.word('save', c => C.effect({ effect: 'save', cell: c }), { now: true });
+  return E.scope(E.fields({ 'literal-cell': E.join.host(L.kind('literal-cell'), E.fields({ save })) }), v) };
+const appTests = (E, sc, src) => { const page = E.exec(E.load(src), sc, { effect: () => true }).cell, t = E.get(page, 'tests', sc);
+  if (!E.isCell(t) || !E.count(t.f)) return 'no tests cell'; const bad = []; for (let k = 1; k <= E.count(t.f); k++) if (t.f.get(k).v !== true) bad.push(`step ${k} gives ${E.show(t.f.get(k).v, 1)}`);
+  return bad.length ? bad.join('; ') : `${E.count(t.f)} true` };
+for (const f of APPS) extra.push([`the app ${f.slice(3)}: every step of its tests cell gives true, on the referee and compiled`, () => { const src = read(f), was = C.hooks.effect; C.hooks.effect = () => true;
+  try { const a = appTests(S, appScope(S, up, SL), src), b = appTests(C, appScope(C, cup, CL), src); return a === b && /^\d+ true$/.test(a) ? 'all true' : `referee: ${a} | compiled: ${b}` } finally { C.hooks.effect = was } }, 'all true']);
 extra.push(['the pause fuzzer on the pages: each page file paused before every step gives the same cell', () => {
   return ['../editor/pages/counter.sp', '../editor/pages/punch-list.sp', '../editor/editor.sp'].map(f => { const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     const run = pause => { S.hooks.pause = pause; try { return S.show(S.exec(S.load(src), sref, { effect: () => true }).cell, 1, 1) } finally { S.hooks.pause = null } };
