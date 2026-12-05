@@ -5,6 +5,7 @@
 - `kernels.c`: the engine's kernels (time.js, fmc.js, geo.js, the perf page's direct layout), no libc, no data, no stack, so they can run over SQLite's own memory.
 - `sqlite.c`: our SQLite build's in-memory VFS and TaskIAP's SQL functions in C. Its compile options are in `build.sh`.
 - `vendor/sqlite3.c`, `vendor/sqlite3.h`: SQLite's amalgamation, 3.54.1, public domain, from the npm package better-sqlite3 13.2.0 (`deps/sqlite3/`). Not ours.
+- `vendor/sqlite3-wasm.c`: SQLite's own C for its browser JS (`ext/wasm/api/` at version-3.54.1, public domain). Not ours. With it `build.sh` also builds `engine/vendor/sqlite/sqlite3-taskiap.wasm`, the store's candidate: the same functions on every connection, run under the official `sqlite3.js` unchanged by `engine/sqlite-taskiap.js`, so opfs-sahpool keeps the files as it does now (each build reads the other's). Not switched on: on Chromium here it starts no faster than the official build and is about as big (403 KB gzipped against 406 KB; the JS, 179 KB, is the same), so the reason to switch would be the C functions, not start-up.
 - `test.mjs`: every kernel against the JS it mirrors, to the bit, and our SQLite against the official build (`node tools/wasm/test.mjs`; the suite runs it). Decision 62 says what's kept and why.
 
 ## On the shelf

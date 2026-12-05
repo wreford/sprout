@@ -7,6 +7,7 @@
 #include <string.h>
 #include "sqlite3.h"
 
+#if !SQLITE_OS_KV   // the store's build (build.sh) has SQLite's own key-value VFS as its default instead, and opfs-sahpool for files
 // ---- the smallest VFS SQLite will start with: nothing opens (databases are in memory, temporary files too)
 static int xOpen(sqlite3_vfs *v, const char *n, sqlite3_file *f, int fl, int *o) { return SQLITE_CANTOPEN; }
 static int xDelete(sqlite3_vfs *v, const char *n, int s) { return SQLITE_OK; }
@@ -20,6 +21,7 @@ static int xGetLastError(sqlite3_vfs *v, int n, char *s) { return 0; }
 static sqlite3_vfs vfs = { 1, sizeof(sqlite3_file), 512, 0, "memory", 0, xOpen, xDelete, xAccess, xFullPathname, 0, 0, 0, 0, xRandomness, xSleep, xCurrentTime, xGetLastError };
 int sqlite3_os_init(void) { return sqlite3_vfs_register(&vfs, 1); }
 int sqlite3_os_end(void) { return SQLITE_OK; }
+#endif
 
 // ---- engine/geo.js, the same arithmetic in the same order. Arguments as JS's +x reads them (a number, numeric text);
 // null in, unreadable or not finite out: null.
@@ -60,3 +62,8 @@ static int which[4] = { 0, 1, 2, 3 };
 int taskiap_functions(sqlite3 *db) { const int f = SQLITE_UTF8 | SQLITE_DETERMINISTIC | SQLITE_INNOCUOUS; const char *names[4] = { "site_x", "site_y", "site_lat", "site_lon" }; int rc = 0;
   for (int i = 0; i < 4; i++) rc |= sqlite3_create_function(db, names[i], -1, f, which + i, site, 0, 0);
   return rc | sqlite3_create_function(db, "metres_between", -1, f, 0, metres, 0, 0) | sqlite3_create_function(db, "box_metres", -1, f, 0, box, 0, 0) | sqlite3_create_function(db, "field", 2, f, 0, field, 0, 0); }
+#if SQLITE_OS_KV   // the store's build: SQLite starts as the module does (that VFS means no start on first use), and every connection gets the functions as it opens
+static int each(sqlite3 *db, char **err, const void *api) { return taskiap_functions(db); }
+int sqlite3_wasm_extra_init(const char *z) { return sqlite3_auto_extension((void (*)(void))each); }
+__attribute__((constructor)) static void start(void) { sqlite3_initialize(); }
+#endif
