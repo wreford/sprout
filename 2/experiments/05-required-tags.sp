@@ -15,7 +15,7 @@ required : [
   [tag : "package", get : [c | c package]]
   [tag : "cost-code", get : [c | c cost-code]]
 ]
-gaps : items each [it | full : blanks .. it, [id : it id, missing : (required keep [r | r get full = ""]) each [r | r tag]]] keep [g | g missing #count > 0]
+gaps : items each [it | full : blanks .. it, [id : it id, missing : (required keep [r | r get full = ""]) each [r | r tag]]] keep [g | g missing count > 0]
 #by-tag : "how many items miss each tag"
-by-tag : required each [r | [tag : r tag, items : (gaps keep [g | (g missing keep [m | m = (r tag)]) #count > 0]) #count]]
-[items #count, gaps #count, by-tag, gaps take 2]
+by-tag : required each [r | [tag : r tag, items : (gaps keep [g | (g missing keep [m | m = (r tag)]) count > 0]) count]]
+[items count, gaps count, by-tag, gaps take 2]

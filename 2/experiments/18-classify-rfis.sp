@@ -14,7 +14,7 @@ class : [r | true match [
 #count-by : "the classes, counted: one keep per class over all 10,000 (no grouping word)"
 names : ["void", "closed", "urgent and late", "open, over 60 days", "awaiting close-out", "open"]
 classes : rfis each class
-counts : names each [n | [class : n, rfis : (classes keep [c | c = n]) #count]]
+counts : names each [n | [class : n, rfis : (classes keep [c | c = n]) count]]
 #status-match : "the same on status alone, with a text's match"
 short : rfis each [r | r status match ["open", 1, "answered", 2, any, 0]] fold [0, [a b | a + b]]
 [counts : counts, total : counts fold [0, [s c | s + (c rfis)]], short : short]

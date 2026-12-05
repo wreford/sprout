@@ -32,6 +32,17 @@ rings 2 and 3; ring 4 comes only when a page names it.
 8. Every word is defined in Sprout. A faster version underneath is optional, held to the Sprout one by a random test.
 9. Quantities, money and dates are kinds, not bare numbers: adding metres to dollars, or days to money, is an error.
 
+## How it is built (05DEC2026, the structure)
+- One loader, `2/sprout/rings.js`: `library(engine, read, specialty)` gives the scope with rings 1 to 3 (both engines,
+  the worker, `2/perf.html`, the tests and the experiments use it). Rings 2 and 3 load at start, not on first use: on
+  first use would need both engines to load a file when a name is missing. Ring 4 for now is a JavaScript-side option:
+  the names of the specialty files, each run inside ring 3's cell.
+- The ring check runs before anything loads: a file may not name a word (a top-level name, or one it adds to a kind)
+  that only a higher ring makes. It reads names, not scopes, so a word a lower ring also uses as a local name passes.
+- A word's note is `#word`, beside the word or at the top of its file (count's is `#count-word`, since `#count` is the
+  core's), and ends with `Example: step gives value`, the value as Sprout shows it. `node 2/sprout/tests.js` runs every
+  example on both engines and fails a word without one.
+
 ## Catalogue (proposed)
 **1. Standard.** Cells: `each`, `keep`, `fold`, `sort`, `take`, `drop`, `get`, `has`, `without`, `fields`, `unique`,
 `index-by`, `count-by`, `sum-by`, `top`, `last`, `is-empty`, `count`. Sets: `union`, `both`, `minus`. Text: `trim`,

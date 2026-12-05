@@ -47,7 +47,7 @@ holidays : [y |
 #is-working : "a weekday that is no holiday; the holidays of each year are worked out once, in years"
 years : [2031, 2032, 2033] each [y | [year : y, days : holidays y]]
 off : years fold [[], [acc y | acc .. (y days)]]
-is-working : [z | w : weekday z, (w > 0 and (w < 6)) and ((off keep [h | h = z]) #count = 0)]
+is-working : [z | w : weekday z, (w > 0 and (w < 6)) and ((off keep [h | h = z]) count = 0)]
 #add-working : "the day n working days after start: the calendar days after it, kept when working, the nth picked (no loop word, so a long enough run of days is made first)"
 add-working : [start n | ((n * 2 + 30) times [i | start + i]) keep is-working n]
 start : day-of [2032, 3, 22]

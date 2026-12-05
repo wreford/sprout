@@ -19,7 +19,7 @@ activities : 600 times [i | [id : "a-{i}", kind : if (i mod 3 = 0) ["pour", "oth
 #package-boundaries : "each zone belongs to one package; a pour whose package isn't its zone's crosses a boundary"
 zone-package : [zone | zone match ["zone-1", "cwp-01", "zone-2", "cwp-01", "zone-3", "cwp-02", "zone-4", "cwp-02", "zone-5", "cwp-03", "zone-6", "cwp-03", "zone-7", "cwp-04", any, "cwp-05"]]
 clauses : 60 times [i | "03 30 00.{i}"]
-in : [xs v | (xs keep [x | x = v]) #count > 0]
+in : [xs v | (xs keep [x | x = v]) count > 0]
 #funding : "pours are funded month by month: 400 m3 a month; a pour beyond the month's ceiling waits"
 ceiling : 400
 in-2032 : activities keep [a | a kind = "pour" and ((date-of (a start)) y = 2032)]
@@ -29,8 +29,8 @@ checked : in-2032 each [a |
   problems : (if (in [clauses, a clause]) [[], ["no scope clause"]]) .. (if (zone-package (a area) = (a package)) [[], ["crosses into {zone-package (a area)}"]]) .. (if (used-before a + (a m3) <= ceiling) [[], ["over the month's funding"]])
   [id : a id, start : show-day (a start), area : a area, package : a package, m3 : a m3, problems : problems]
 ]
-ready : checked keep [c | c problems #count = 0]
+ready : checked keep [c | c problems count = 0]
 #tender : "the tender list: one line a package, with its pours and volume"
 packages : ["cwp-01", "cwp-02", "cwp-03", "cwp-04"]
-tender : packages each [p | ps : ready keep [c | c package = p], "{p}: {ps #count} pours, {ps fold [0, [s c | s + (c m3)]]} m3, first {if (ps #count > 0) [ps 1 start, "none"]}"]
-[pours-2032 : in-2032 #count, ready : ready #count, held : (checked keep [c | c problems #count > 0]) take 3, tender : tender]
+tender : packages each [p | ps : ready keep [c | c package = p], "{p}: {ps count} pours, {ps fold [0, [s c | s + (c m3)]]} m3, first {if (ps count > 0) [ps 1 start, "none"]}"]
+[pours-2032 : in-2032 count, ready : ready count, held : (checked keep [c | c problems count > 0]) take 3, tender : tender]

@@ -11,7 +11,7 @@ ef : activities fold [[], [acc a | acc .. [(max-of [a preds each [p | acc p], 0]
 finish : max-of [ef, 0]
 #successors : "the cell has no successors, so the edges are sorted by where they start and searched (no word finds a run in a sorted cell)"
 edges : activities fold [[], [acc a | acc .. (a preds each [p | [from : p, to : a id]])]] sort [x y | x from < (y from)]
-first-from : [k | go : [lo hi | mid : (lo + hi) / 2 floor, if (lo >= hi) [lo, if (edges (mid + 1) from < k) [go [mid + 1, hi], go [lo, mid]]]], go [0, edges #count]]
+first-from : [k | go : [lo hi | mid : (lo + hi) / 2 floor, if (lo >= hi) [lo, if (edges (mid + 1) from < k) [go [mid + 1, hi], go [lo, mid]]]], go [0, edges count]]
 succs : [k | lo : first-from k, hi : first-from (k + 1), (edges take hi drop lo) each [e | e to]]
 #backward : "late start of each activity, from the last back to the first; rev holds them in reverse, so activity i is rev (n + 1 - i)"
 rev : (n times [i | n + 1 - i]) fold [[], [acc i |
@@ -22,4 +22,4 @@ rev : (n times [i | n + 1 - i]) fold [[], [acc i |
 ls : [i | rev (n + 1 - i)]
 float : activities each [a | ls (a id) - ((ef (a id)) - (a dur))]
 critical : activities keep [a | float (a id) = 0]
-[finish, edges #count, critical #count, critical take 5 each [a | a id], float fold [0, [a b | a max b]]]
+[finish, edges count, critical count, critical take 5 each [a | a id], float fold [0, [a b | a max b]]]

@@ -22,7 +22,7 @@ net : [
 ]
 #one-run : "the forward pass with drawn durations; the network's order is its predecessors' order"
 one-run : [run |
-  ef : net fold [[], [acc a | k : acc #count + 1, start : a preds fold [0, [m p | m max (acc p)]], acc .. [start + (tri [a lo, a mode, a hi, draw [run, k]])]]]
+  ef : net fold [[], [acc a | k : acc count + 1, start : a preds fold [0, [m p | m max (acc p)]], acc .. [start + (tri [a lo, a mode, a hi, draw [run, k]])]]]
   ef last
 ]
 runs : 1000

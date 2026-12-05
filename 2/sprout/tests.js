@@ -5,25 +5,25 @@ import * as C from './compile.js';
 import { readFileSync } from 'node:fs';
 import { format } from './format.js';
 import * as H from './harness.js';
+import { library } from './rings.js';
 
 let out = []; S.hooks.log = s => out.push(s);
-const libText = readFileSync(new URL('./lib.sp', import.meta.url), 'utf8');
-const lib = S.exec(S.load(libText, 'lib')).cell, up = S.scope(lib);
+const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
 C.hooks.log = s => out.push(s);
-const clib = C.exec(C.load(libText, 'lib')).cell, cup = C.scope(clib);
+const SL = library(S, read), CL = library(C, read), up = SL.up, cup = CL.up;   // the library, rings 1 to 3, on each engine
 const run = (E, scope) => (src, bare) => { out = [];
   try { const r = E.exec(E.load(src), bare ? undefined : scope); return [...out, E.show(r.last)].join(' | ') }
   catch (e) { if (!(e instanceof S.Fail)) throw e; return [...out, 'stopped: ' + e.message].join(' | ') } };
 const go = run(S, up), goC = run(C, cup);   // every program: the referee, then the compiled code
-const libLine = w => libText.split('\n').findIndex(l => l.includes(w)) + 1;
+const lineOf = (f, w) => read(f).split('\n').findIndex(l => l.includes(w)) + 1;
 
 const tests = [
   // ---- cells and names
   ['fields and numbered fields are one thing', '[1 : 1] = [1]', 'true'],
   ['#count runs from 1 to the first gap; an unnamed step takes #count + 1', '[[a : 1, 7, 8] #count, [1 : "x", 3 : "z"] #count, [2 : "b", "a"]]', '[2, 1, ["a", "b"]]'],
   ['#count is the core\'s', '[#count : 4]', 'stopped: line 1: #count is worked out by the core'],
-  ['there is no count word', '[1, 2] count', 'stopped: line 1: [1, 2] has no field count'],
-  ['a record\'s own count field clashes with nothing', '[count : 40, 7, 8, 9] each [x | x + 1]', '[8, 9, 10]'],
+  ['count on cells and texts; a record\'s own count field wins', '[[1, 2] count, "abc" count, [count : 40, 7] count]', '[2, 3, 40]'],
+  ['… and the library\'s words use #count, so a record\'s count field clashes with nothing', '[count : 40, 7, 8, 9] each [x | x + 1]', '[8, 9, 10]'],
   ['text is never a field name', '"status" : 1', 'stopped: line 1: : makes one name: to change a field, write cell field := …'],
   ['a cell sent a text is an error', '[status : 1] "status"', 'stopped: line 1: a cell is sent a number, to give that field; [status : 1] was sent "status"'],
   ['there is no @: a cell sent a number gives that field', 'crews : ["a", "b"]\ni : 2\n[crews 2, crews i]', '["b", "b"]'],
@@ -79,8 +79,8 @@ const tests = [
   ['a missing field is an error, and an error stops the run', 'print 1\n[a : 1] b\nprint 2', '1 | stopped: line 2: [a : 1] has no field b'],
   ['Sprout raises one with fail', 'fail "no rate for this"', 'stopped: line 1: no rate for this'],
   ['match: the result after the first key equal; any matches everything; only that result runs', 'f : [x | x match [1, "one", any, print "many"]]\n[f 1]', '["one"]'],
-  ['match with no match and no any is an error', '5 match [1, "a"]', `stopped: lib line ${libLine('nothing matched')}: nothing matched 5, and there is no any`],
-  ['match with an odd number of items is an error', '1 match [1]', `stopped: lib line ${libLine('match takes keys')}: match takes keys and results in pairs: this has 1 items`],
+  ['match with no match and no any is an error', '5 match [1, "a"]', `stopped: lib line ${lineOf('lib.sp', 'nothing matched')}: nothing matched 5, and there is no any`],
+  ['match with an odd number of items is an error', '1 match [1]', `stopped: lib line ${lineOf('lib.sp', 'match takes keys')}: match takes keys and results in pairs: this has 1 items`],
   ['true match for several conditions', 'g : [n | true match [n > 89, "A", n > 79, "B", any, "C"]]\n[g 95, g 85, g 10]', '["A", "B", "C"]'],
   ['and, or: the right side is held', '[1 > 2 and (print "no"), 1 < 2 or (print "no"), 1 < 2 and (2 < 3)]', '[false, true, true]'],
   // ---- joining
@@ -93,7 +93,7 @@ const tests = [
   ['each works out its fields, so its effects happen (review, section 4, 3)', '[1, 2] each [x | print x]\n"done"', '1 | 2 | done'],
   ['sort 2,000 numbers without going deep; equal ones keep their order', 'xs : (2000 times [i | i * 7 mod 1999]) sort [a b | a < b]\n[xs #count, xs take 3, xs last, [[k : 1, n : "a"], [k : 0, n : "b"], [k : 1, n : "c"]] sort [a b | a k < (b k)] each [r | r n]]', '[2000, [0, 1, 2], 1998, ["b", "a", "c"]]'],
   ['a quantity is finite: it can be shown whole (review, section 4, 5)', '2 m', '[#kind : "quantity", amount : 2, power : 1, ~m : measure [amount, power + 1], ~cm : measure [amount / 100, power + 1], ~mm : measure [amount / 1000, power + 1], * : [b | measure [amount * (b amount), power + (b power)]], + : [b | if (b power = power) [measure [amount + (b amount), power], fail "can\'t add {b amount} (power {b power}) to {amount} (power {power})"]]]'],
-  ['adding different powers is an error', '2 m + (3 m * 2 m)', "stopped: lib line " + libLine('+ : [b | if (b power') + ": can't add 6 (power 2) to 2 (power 1)"],
+  ['adding different powers is an error', '2 m + (3 m * 2 m)', "stopped: ext line " + lineOf('ext.sp', '+ : [b | if (b power') + ": can't add 6 (power 2) to 2 (power 1)"],
   // ---- reading text
   ['an indent that lines up with nothing', 'x : 1\n    y : 2\n  z : 3', 'stopped: line 3: this indent lines up with no line above'],
   ['a bracket never closed', 'x : [1, 2\ny : 3', 'stopped: line 1: a [ is never closed'],
@@ -102,11 +102,27 @@ const tests = [
 
 let failed = 0, ran = 0;
 const extra = [];
+// the rings (docs/SPROUT-LIBRARY.md): loading fails when a ring's file names a word made only in a higher ring
+const misread = (f, more) => g => read(g) + (g === f ? more : '');
+const loading = r => { try { library(S, r); return 'loaded' } catch (e) { return e.message } };
+extra.push(['the ring check: a ring may not name a word of a higher ring', () => [loading(misread('lib.sp', '\ntwo : quantity [2, 1]')), loading(misread('lib.sp', '\npairs-of : [xs | xs group [x | x]]')), loading(misread('ext.sp', '\nmid : [1, 2] keep [x | x > 1]'))].join(' | '),
+  'lib.sp names quantity, a word of ext.sp (ring 2): a ring uses only what is below and beside it | lib.sp names group, a word of ext.sp (ring 2): a ring uses only what is below and beside it | loaded']);
+// rule 7: every library word's # note (#word, beside it or at the top of its file; count's is #count-word, since #count
+// is the core's) ends with "Example: step gives value", the value as Sprout shows it. Every example runs, on both engines.
+const noteOf = (d, w) => d.items.find(x => x.name === '#' + (w === 'count' ? 'count-word' : w))?.chain[0]?.s;
+const examples = new Map(), noNote = [];
+for (const f of ['lib.sp', 'ext.sp', 'batteries.sp']) { const d = S.load(read(f)), own = x => x.name !== undefined && x.name[0] !== '#';
+  for (const it of d.items.filter(own)) { const kind = it.name.startsWith('literal-') && it.chain.at(-1)?.c;
+    for (const [c, w] of kind ? kind.items.filter(own).map(x => [kind, x.name]) : [[d, it.name]]) {
+      const note = noteOf(c, w) ?? noteOf(d, w), m = note?.match(/ Example: (.*) gives (.*)$/);
+      if (m) examples.set(note, [`the example in ${f}'s note on ${w}`, m[1], m[2]]); else noNote.push(`${f} ${w}`) } } }
+extra.push(['every library word has a # note ending with an example', () => noNote.join(', ') || 'all have one', 'all have one']);
+tests.push(...examples.values());
 // a run can stop before any step and go on later: the pause fuzzer stops before every one, on random programs and the
 // pages, and the results are the same (registered here; phase 2 adds the loop's)
 // format: every page, the editor and the library, written out canonically, read back as the same cells
 const shape = d => JSON.stringify(d, (k, v) => ['line', 'u', 'col', 'at', 'end', 'text', 'method'].includes(k) ? undefined : v);
-for (const f of ['lib.sp', '../host/view.sp', '../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp']) {
+for (const f of ['lib.sp', 'ext.sp', 'batteries.sp', '../host/view.sp', '../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp']) {
   const src = readFileSync(new URL(f, import.meta.url), 'utf8');
   extra.push([`format reads back the same: ${f}`, () => { const o = format(src); return [shape(S.load(o)) === shape(S.load(src)), format(o) === o].join() }, 'true,true']);
 }
@@ -127,8 +143,8 @@ function world(pages = {}) {   // the compiled code: a store in memory, a loop o
     done: (ev, v) => w.results.push(C.show(v, 1)), failed: (ev, e) => w.fails.push(e.message) });
   for (const [k, f] of Object.entries({ ...w.loop.words, save: C.word('save', c => C.effect({ effect: 'save', cell: c }), { now: true }), notify: C.word('notify', c => C.effect({ effect: 'notify', cell: c }), { now: true }) }))
     if (k === 'wait') C.define(mine, k, f);
-  C.define(mine, 'literal-cell', C.join.host(clib.f.get('literal-cell').v, C.fields({ save: C.word('save', c => C.effect({ effect: 'save', cell: c }), { now: true }), notify: C.word('notify', c => C.effect({ effect: 'notify', cell: c }), { now: true }), was: w.loop.words.was })));
-  C.define(mine, 'literal-text', C.join.host(clib.f.get('literal-text').v, C.fields({ records: w.loop.words.records })));
+  C.define(mine, 'literal-cell', C.join.host(CL.kind('literal-cell'), C.fields({ save: C.word('save', c => C.effect({ effect: 'save', cell: c }), { now: true }), notify: C.word('notify', c => C.effect({ effect: 'notify', cell: c }), { now: true }), was: w.loop.words.was })));
+  C.define(mine, 'literal-text', C.join.host(CL.kind('literal-text'), C.fields({ records: w.loop.words.records })));
   w.run = (budget = Infinity, between = () => {}) => { for (let ev; (ev = w.loop.next());) { const r = w.loop.begin(ev); if (!r) { db.exec({ sql: `update events set state = 'done' where id = ?`, bind: [ev.id] }); continue } while (!w.loop.step(r, budget)) between(r) } };
   w.q = sql => db.selectValues(sql).join();
   return w;
@@ -151,7 +167,7 @@ extra.push(['after a wait, reads are current; was gives the copy read before it'
   w.loop.push('seed', {}); w.run(); w.loop.push('go', {}); w.run(); w.loop.push('close', {}); w.run(); w.loop.push('approval', {}); w.run();
   return w.results.at(-1) }, '["closed", "closed", "open"]']);
 extra.push(['a woken run that fresh reads take another way before its wait is an error at that line', () => {
-  const w = world({ go: [`go : [m | n : "rfi" records #count, if (n = 0) [[kind : "rfi", id : "9"] save, 0], wait [for : "approval"], n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'] });
+  const w = world({ go: [`go : [m | n : "rfi" records count, if (n = 0) [[kind : "rfi", id : "9"] save, 0], wait [for : "approval"], n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'] });
   w.loop.push('go', {}); w.run(); w.loop.push('seed', {}); w.run(); w.loop.push('approval', {}); w.run();
   return w.fails.at(-1) }, 'after the wait this run sent wait [for : "approval"] where it had sent save: what it read now took it another way']);
 extra.push(['a run can pause between its own steps, in turns: the result is the same', () => {
@@ -160,13 +176,13 @@ extra.push(['a run can pause between its own steps, in turns: the result is the 
   a.loop.push('go', {}); a.run(); b.loop.push('go', {}); b.run(0, () => pauses++)
   return [a.results.join() === b.results.join(), pauses].join() }, 'true,2']);
 extra.push(['the safety rule: a paused run that read a kind changed meanwhile, and changes things, is run again whole', () => {
-  const w = world({ go: [`go : [m | n : "rfi" records #count, [kind : "count", id : "rfis", n : n] save, n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'], zero: ['go : [m | [kind : "count", id : "rfis", n : 0] save, true]', 'go'] });
+  const w = world({ go: [`go : [m | n : "rfi" records count, [kind : "count", id : "rfis", n : n] save, n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'], zero: ['go : [m | [kind : "count", id : "rfis", n : 0] save, true]', 'go'] });
   w.loop.push('zero', {}); w.run(); w.loop.push('go', {}); const ev = w.loop.next(), r = w.loop.begin(ev);
   w.loop.step(r, 0); w.loop.step(r, 0)   // part way: then another turn adds an rfi
   w.loop.push('seed', {}); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed'"); w.loop.step(w.loop.begin(e2));
   while (!w.loop.step(r)); return [r.reruns, w.results.at(-1)].join() }, '1,1']);
 extra.push(['… but a run that only adds, or reads nothing, is not checked', () => {
-  const w = world({ go: [`go : [m | n : "rfi" records #count, [kind : "log", id : "a{n}", n : n] save, n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'] });
+  const w = world({ go: [`go : [m | n : "rfi" records count, [kind : "log", id : "a{n}", n : n] save, n]`, 'go'], seed: [`go : [m | ${RFI} save, true]`, 'go'] });
   w.loop.push('go', {}); const r = w.loop.begin(w.loop.next()); w.loop.step(r, 0)
   w.loop.push('seed', {}); const e2 = w.db.selectObject("select id, kind, data, depth from events where kind = 'seed'"); w.loop.step(w.loop.begin(e2));
   while (!w.loop.step(r)); return [r.reruns, w.results.at(-1)].join() }, '0,0']);
@@ -185,7 +201,7 @@ const W = await import('../host/worker.js'); await W.prepare(async u => readFile
 const sview = S.scope(S.exec(S.load(readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), 'view'), up).cell, up);
 const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.fromJS(C.toJS(W.check(m))); S.define(r, 'page', S.fields({})); return r }),
   guard: S.word('guard', (l, m) => { try { const r = S.fields({ ok: true, errors: S.list([]) }); S.define(r, 'value', S.call(m.f.get(1).v, m.f.get(2).v, sview)); return r } catch (e) { return S.fromJS({ ok: false, errors: [e.message] }) } }),
-  'literal-cell': S.join.host(lib.f.get('literal-cell').v, S.fields(Object.fromEntries(['save', 'swap', 'notify'].map(w => [w, S.word(w, function* (c) { return yield { effect: w, cell: c } }, { now: true })])))) }), sview);
+  'literal-cell': S.join.host(SL.kind('literal-cell'), S.fields(Object.fromEntries(['save', 'swap', 'notify'].map(w => [w, S.word(w, function* (c) { return yield { effect: w, cell: c } }, { now: true })])))) }), sview);
 // the pause fuzzer: random programs and the pages, each run alone and run interleaved with another, a step at a time
 function program(rand, n) {   // a random program: sums, cells, copies with :=, functions, each and fold, match, held inputs
   const out = ['v0 : 1'], vs = ['v0'], pick = () => vs[Math.floor(rand() * vs.length)];
@@ -255,12 +271,11 @@ tests.push(
 extra.push(['the compiled pause fuzzer on the example pages: paused between every step, the same cell as the referee\'s', () => {
   const vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), fx = { now: true };
   const sv = S.scope(S.exec(S.load(vt, 'view'), up).cell, up), cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);
-  const withSave = (E, sc, w) => { const c = E.fields({ 'literal-cell': E.join.host(E.get(clibOf(E), 'literal-cell') ?? 0, E.fields({ save: w })) }); return E.scope(c, sc) };
+  const withSave = (E, sc, w) => { const c = E.fields({ 'literal-cell': E.join.host((E === S ? SL : CL).kind('literal-cell'), E.fields({ save: w })) }); return E.scope(c, sc) };
   const ss = withSave(S, sv, S.word('save', function* (c) { return yield { effect: 'save', cell: c } }, fx)), cs = withSave(C, cv, C.word('save', c => C.effect({ effect: 'save', cell: c }), fx));
   return ['../editor/pages/counter.sp', '../editor/pages/punch-list.sp'].map(f => { const src = readFileSync(new URL(f, import.meta.url), 'utf8');
     const ref = S.show(S.exec(S.load(src), ss, { effect: () => true }).cell, 1, 1), was = C.hooks.effect; C.hooks.effect = () => true;
     try { const r = C.openFile(C.load(src), cs); while (!C.advance(r, () => false)); return C.show({ f: r.s.names }, 1, 1) === ref } finally { C.hooks.effect = was } }).join() }, 'true,true']);
-const clibOf = E => E === S ? lib : clib;
 extra.push(['the compiled pause fuzzer on the editor page: paused between every step, the same cell as the referee\'s', () => {
   const src = readFileSync(new URL('../editor/editor.sp', import.meta.url), 'utf8'), vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8');
   const ref = S.show(S.exec(S.load(src), sref, { effect: () => true }).cell, 1, 1);
@@ -286,5 +301,5 @@ extra.push(['every set of strategies gives the referee\'s answers', () => { let 
 { const [name, f, want] = extra.at(-1); const got = f(); ran++; if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) } }
 const n = tests.length + extra.length;
 if (ran !== n) { failed++; console.log(`FAIL only ${ran} of ${n} tests ran`) }
-console.log(failed ? `${failed} failed of ${n} (${ran} ran)` : `all ${n} passed (${ran} ran)`);
+console.log(failed ? `${failed} failed of ${n} (${ran} ran)` : `all ${n} passed (${ran} ran), ${examples.size} of them the examples in the library's notes`);
 process.exitCode = failed ? 1 : 0;

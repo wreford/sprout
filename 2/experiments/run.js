@@ -9,7 +9,7 @@ const here = fileURLToPath(new URL('.', import.meta.url)), me = fileURLToPath(im
 if (process.argv[2] === '--one') {   // a child: node run.js --one S|C file
   const E = await import(process.argv[3] === 'S' ? '../sprout/core.js' : '../sprout/compile.js'), out = [];
   E.hooks.log = s => out.push(s);
-  const lib = readFileSync(new URL('../sprout/lib.sp', import.meta.url), 'utf8'), up = E.scope(E.exec(E.load(lib, 'lib')).cell);
+  const { library } = await import('../sprout/rings.js'), up = library(E, f => readFileSync(new URL('../sprout/' + f, import.meta.url), 'utf8')).up;
   const src = readFileSync(process.argv[4], 'utf8'); let last, ms;
   const t0 = performance.now();
   try { last = E.show(E.exec(E.load(src), up).last, 1) } catch (e) { if (!(e instanceof E.Fail)) throw e; last = 'stopped: ' + e.message }

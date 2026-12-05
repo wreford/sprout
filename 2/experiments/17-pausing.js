@@ -1,8 +1,8 @@
 // 17: 17-pausing.sp run alone, then paused before every step and interleaved with 11-monte-carlo.sp, compiled and through
 // the referee; the results must be the same. Also the longest stretch the compiled run went without a chance to pause.
-import * as S from '../sprout/core.js'; import * as C from '../sprout/compile.js'; import { readFileSync } from 'node:fs';
-const rd = f => readFileSync(new URL(f, import.meta.url), 'utf8'), lib = rd('../sprout/lib.sp'), a = rd('17-pausing.sp'), b = rd('11-monte-carlo.sp');
-const sup = S.scope(S.exec(S.load(lib, 'lib')).cell), cup = C.scope(C.exec(C.load(lib, 'lib')).cell);
+import * as S from '../sprout/core.js'; import * as C from '../sprout/compile.js'; import { readFileSync } from 'node:fs'; import { library } from '../sprout/rings.js';
+const rd = f => readFileSync(new URL(f, import.meta.url), 'utf8'), a = rd('17-pausing.sp'), b = rd('11-monte-carlo.sp');
+const sup = library(S, f => rd('../sprout/' + f)).up, cup = library(C, f => rd('../sprout/' + f)).up;
 const alone = (E, up, src) => E.show(E.exec(E.load(src), up).last, 1);
 let t = performance.now(); const cA = alone(C, cup, a), cB = alone(C, cup, b), tAlone = performance.now() - t;
 // compiled: a step of one, then a step of the other, to the end; the longest time between two chances to pause

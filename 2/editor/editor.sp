@@ -25,7 +25,7 @@ look :
   source : join-cells cs
   r : check source
   runs : r loads and (r runs) and (s name != (s self))
-  split : r loads and (r cells #count != (cs #count))
+  split : r loads and (r cells count != (cs count))
   s .. [
     source : source, result : r, cells : if (r loads) [r cells, cs], good : if (r loads) [r, s good]
     opens : if (split) [s opens + 1, s opens], preview : if (runs) [preview-of [s preview, r page], false]
@@ -45,9 +45,9 @@ opened :
   look [s .. [name : p name, saved : p source, version : p version, at : p at, opens : s opens + 1, focus : 0, preview : false, note : ""], if (r loads) [r cells, [one]]]
 
 saved : [s v | s .. [saved : s source, version : v version, at : v at, pages : v pages, note : "saved {s name} as version {v version}, {v at}"]]
-edit-cell : [cs i t | (cs #count) times [k | if (k = i) [(cs k) .. [text : t], cs k]]]
-swap-cells : [cs i j | (cs #count) times [k | if (k = i) [cs j, if (k = j) [cs i, cs k]]]]
-new-cell : [cs | [name : "", text : "cell-{cs #count + 1} : 0", gap : "\n\n"]]
+edit-cell : [cs i t | (cs count) times [k | if (k = i) [(cs k) .. [text : t], cs k]]]
+swap-cells : [cs i j | (cs count) times [k | if (k = i) [cs j, if (k = j) [cs i, cs k]]]]
+new-cell : [cs | [name : "", text : "cell-{cs count + 1} : 0", gap : "\n\n"]]
 
 #poke-the-preview : "an event inside the preview goes to the page's own update; its effects are not carried out"
 poke :
@@ -59,7 +59,7 @@ poke :
 move :
   s i by |
   j : i + by
-  if (j < 1 or (j > (s cells #count))) [s, apply [s .. [focus : j, opens : s opens + 1], swap-cells [s cells, i, j]]]
+  if (j < 1 or (j > (s cells count))) [s, apply [s .. [focus : j, opens : s opens + 1], swap-cells [s cells, i, j]]]
 
 update :
   state event |
@@ -116,8 +116,8 @@ draw :
     row ((s pages each [n | button [n, [on : "open", name : n]] .. [active : n = (s name)]]) .. [button ["Save", [on : "save"]] .. [active : changed]])
     if (s name = (s self)) [para "This is the editor itself: a change that runs takes effect here as you type.", nothing]
     if (s note = "") [nothing, para (s note)]
-    column ((s cells #count) times [i | card-of [s, i, s cells i, broken]]) .. [class : "cells"]
-    row [button ["Add a cell", [on : "add", at : s cells #count]]]
+    column ((s cells count) times [i | card-of [s, i, s cells i, broken]]) .. [class : "cells"]
+    row [button ["Add a cell", [on : "add", at : s cells count]]]
 
 tests :
   look [start .. [name : "counter"], [[text : "title : 1", gap : "\n"]]] result ok

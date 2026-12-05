@@ -10,7 +10,7 @@ forecast := forecast .. [step [2, forecast last]]
 forecast := forecast .. [step [3, forecast last]]
 forecast := forecast .. [step [4, forecast last]]
 #the-rest : "the other 48 weeks in one step: the compiled loop can't pause inside it (slicing is one level deep)"
-forecast := forecast .. (48 times [k | k + 4] fold [[], [acc w | acc .. [step [w, if (acc #count = 0) [forecast last, acc last]]]]])
+forecast := forecast .. (48 times [k | k + 4] fold [[], [acc w | acc .. [step [w, if (acc count = 0) [forecast last, acc last]]]]])
 #a-big-step : "one step that takes a while: 200,000 draws summed; nothing can pause inside it"
 check : 200000 times [i | i mod 7] fold [0, [a b | a + b]]
-[weeks : forecast #count, last : forecast last, check : check]
+[weeks : forecast count, last : forecast last, check : check]

@@ -111,8 +111,9 @@ does what is written until the owner says otherwise. Most important first.
 
 ## Defects from the review's section 4, as of the rewrite
 
-3. `each` works out its fields, so its effects happen: tested. 4. A record with a `count` field: the library uses
-`#count`, and there is no `count` word: tested. 5. `2 m = (2 m)` is true, and a quantity shows whole (its unit fields
+3. `each` works out its fields, so its effects happen: tested. 4. A record with a `count` field: the library's words use
+`#count`, so the field clashes with nothing; since decision 75 `count` is a word on cells and texts, and a record's own
+`count` field wins over it: tested. 5. `2 m = (2 m)` is true, and a quantity shows whole (its unit fields
 are lazy, shown as code): tested. 1, 2, 6, 7 were fixed before the rewrite and stay fixed.
 
 ## Speed (Node, this machine)

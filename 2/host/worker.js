@@ -5,6 +5,7 @@
 // then carried out in one transaction when the run finishes cleanly; if anything fails, nothing is kept.
 import * as S from '../sprout/compile.js';
 import { SCHEMA as LOOP, makeLoop, hash } from './loop.js';
+import { library, files } from '../sprout/rings.js';
 const BUDGET = 250;   // EVENT-LOOP.md rule 16: a run past this is stopped, and is an error event
 let db, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0;
 const say = m => postMessage(m);
@@ -188,13 +189,13 @@ function draw(t0) {
 }
 
 export async function prepare(text) {   // the scope pages run in: the library, the view words, the host's words
-  const lib = S.exec(S.load(await text(new URL('../sprout/lib.sp', import.meta.url)), 'lib')).cell;
-  const view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), S.scope(lib)).cell;
-  const mine = S.fields(host), kinds = (k, w) => S.join.host(lib.f.get(k).v, S.fields(w));
-  up = S.scope(mine, S.scope(view, S.scope(lib)));
+  const src = {}; for (const f of files()) src[f] = await text(new URL('../sprout/' + f, import.meta.url));
+  const L = library(S, f => src[f]), view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), L.up).cell;
+  const mine = S.fields(host), kinds = (k, w) => S.join.host(L.kind(k), S.fields(w));
+  up = S.scope(mine, S.scope(view, L.up));
   loop = makeLoop(db, loopOptions()); S.define(mine, 'wait', loop.words.wait);
   S.define(mine, 'literal-text', kinds('literal-text', textWords())); S.define(mine, 'literal-cell', kinds('literal-cell', cellWords()));
-  NAMES = [...view.f.keys(), ...lib.f.keys(), ...mine.f.keys()].filter(n => typeof n === 'string' && n[0] !== '#' && !n.startsWith('literal-'));   // for completion
+  NAMES = [...new Set([...view.f.keys(), ...L.cells.flatMap(c => [...c.f.keys()]), ...mine.f.keys()])].filter(n => typeof n === 'string' && n[0] !== '#' && !n.startsWith('literal-'));   // for completion
 }
 export { check }; export const scopeUp = () => up;
 onmessage = async ({ data }) => {
@@ -202,7 +203,7 @@ onmessage = async ({ data }) => {
   if (!data.boot) return;
   const b = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.text())); return got.get(u) };
   t0 = performance.now();
-  for (const u of [new URL('../sprout/lib.sp', import.meta.url), new URL('./view.sp', import.meta.url), ...Object.values(b.pages)]) text(u).catch(() => {});   // fetched while SQLite opens
+  for (const u of [...files().map(f => new URL('../sprout/' + f, import.meta.url)), new URL('./view.sp', import.meta.url), ...Object.values(b.pages)]) text(u).catch(() => {});   // fetched while SQLite opens
   try {
     await open(); lap('sqlite');
     await prepare(text); lap('sprout');

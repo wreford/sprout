@@ -14,8 +14,8 @@ applied : co-17 changes fold [v1, apply-one]
 v2 : applied each [it | ([cost-add : 0] .. it) cost-add match [0, it, any, it .. [cost : it cost + (it cost-add)]]]
 #diff : "no word lists a cell's fields, so the difference is taken over the tags named here"
 tags : [[tag : "area", get : [c | c area]], [tag : "system", get : [c | c system]], [tag : "package", get : [c | c package]], [tag : "cost", get : [c | c cost]]]
-diff : [a b | (a #count) times [k | x : a k, y : b k, [id : x id, changed : (tags keep [t | t get x != (t get y)]) each [t | [tag : t tag, was : t get x, now : t get y]]]] keep [d | d changed #count > 0]]
+diff : [a b | (a count) times [k | x : a k, y : b k, [id : x id, changed : (tags keep [t | t get x != (t get y)]) each [t | [tag : t tag, was : t get x, now : t get y]]]] keep [d | d changed count > 0]]
 d : diff [v1, v2]
 #whole-cell-compare : "= on whole items also sees the stray cost-add field the change order left behind"
-stray : (v2 keep [it | (v1 keep [o | o id = (it id)]) 1 != it]) #count
-[changed-items : d #count, first : d take 2, cost-before : v1 fold [0, [s it | s + (it cost)]], cost-after : v2 fold [0, [s it | s + (it cost)]], differ-by-= : stray]
+stray : (v2 keep [it | (v1 keep [o | o id = (it id)]) 1 != it]) count
+[changed-items : d count, first : d take 2, cost-before : v1 fold [0, [s it | s + (it cost)]], cost-after : v2 fold [0, [s it | s + (it cost)]], differ-by-= : stray]
