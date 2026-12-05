@@ -25,3 +25,28 @@ and 6.
    estimators work in what looks like Excel and leave a readable program behind.
 10. **Holes the assistant fills.** `escalation : ???` with an example under it: the assistant proposes code that passes
     the example and a person applies it. AI proposes, people apply, in the language itself.
+
+## Ten more (05DEC2026)
+The owner asked for more ideas and said to save them. Also the assistant's; its favourites here were 11, 14 and 19.
+
+11. **Visibility travels with data.** A field marked `#visible : [role : "estimator"]` can't flow into anything less
+    visible: the compiler refuses code that would leak it into a public report. Decision 70's rule, never more visible
+    than its sources, enforced by the language.
+12. **Currency and dates in money.** `100 CAD on 01MAR2027 in USD` converts at that day's rate, from a rate record;
+    adding CAD to USD without converting is an error.
+13. **Every turn can be replayed.** Each turn records its inputs and the versions it read, so any error runs again
+    exactly, on another machine, by the assistant, or a year later.
+14. **Programs read as English.** Any procedure renders as plain paragraphs; an approval signs the English and the
+    code's hash together, so what a person approved is exactly what runs.
+15. **Records migrate themselves.** A `#migrate` note on a record kind upgrades old records when they're read: a
+    change of schema is data, with no migration scripts.
+16. **Geometry is values.** `wall : box [3 m, 0.2 m, 3 m]`, `a overlaps b`, `crane reach on 15MAR2028`: Xtrůd's
+    models as plain Sprout values, a clash check in one line.
+17. **Results arrive progressively.** `finish ≈` gives a quick estimate with known error bounds from a sample; the
+    editor shows ≈ until the exact result replaces it.
+18. **The profiler is always on.** Each cell in the editor shows what it cost on its last turn, so slow cells stand
+    out while you write.
+19. **Examples are contracts.** A page's examples are its interface: a connector to a legacy system must pass the same
+    examples as the built-in app it replaces, so decision 68's contracts become runnable.
+20. **Changes read as sentences.** "due moved from 03MAR2027 to 10MAR2027 by Jo, from RFI 42", not a diff: TRACE
+    readable by anyone on site.
