@@ -38,10 +38,7 @@ shown : [s | s rfis keep [r | is-found [r, s find] and (s status = "all" or (r s
 next-id : [rfis | "rfi" numbered (rfis count + 1)]
 
 #first-open : "the first time, the made-up RFIs are saved; after that the saved records are read back"
-opened :
-  s today |
-  kept : "rfi" records
-  s .. [today : today, rfis : if (kept count = 0) [samples each [r | r save, r], kept]]
+opened : [s today | s .. [today : today, rfis : "rfi" records-or samples]]
 
 #raise-one : "a new RFI from the form: it needs a subject and a due date"
 raise :
@@ -56,7 +53,7 @@ change :
   s id f |
   r : f ((s rfis keep [x | x id = id]) 1)
   r save
-  s .. [rfis : s rfis each [x | if (x id = id) [r, x]], note : ""]
+  s .. [rfis : held [s rfis, r], note : ""]
 
 send-to : [s id to | change [s, id, [r | r .. [to : to]]]]
 #answer-needs-words : "the answer typed for that RFI (kept in answers by its id until it's given)"
@@ -101,8 +98,8 @@ filters :
   s |
   box
     text-box [text : s find, on : [on : "find"], hint : "Search the RFIs"]
-    row ([label "Status"] .. (["all", "open", "answered", "closed"] each [x | button [x, [on : "status", is : x]] .. [active : s status = x]]))
-    row ([label "With"] .. (["anyone", "us"] .. consultants each [x | button [x, [on : "held", is : x]] .. [active : s held = x]]))
+    choices ["Status", ["all", "open", "answered", "closed"], s status, [on : "status"]]
+    choices ["With", ["anyone", "us"] .. consultants, s held, [on : "held"]]
 
 #one-rfi : "an RFI as a box: its id, subject and state; its question and answer; what can be done next"
 rfi-box :
@@ -123,7 +120,7 @@ draw :
   open : s rfis keep [r | r status = "open"]
   late : s rfis keep [r | is-late [r, s today]]
   column
-    row [heading title, chip "{open count} open", chip "{late count} late" .. [class : if (late count > 0) ["late", ""]], chip "today {s today ddmmmyyyy}"]
+    counts [title, "{open count} open", late count, s today]
     if (s note = "") [nothing, para (s note)]
     new-rfi s
     filters s

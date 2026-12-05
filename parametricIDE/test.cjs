@@ -2841,6 +2841,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const mkept = await ap.evaluate(() => (document.body.innerText.match(/item-004: [^\n]*/) || [""])[0]);
       ok(mfirst.late >= 1 && mfirst.notice && mfirst.wide && mkept === "item-004: Hoarding along the north lane",
         `2.0 apps: meeting minutes opens from the list on a phone with the notice, late actions marked (${mfirst.late}), no sideways scroll; an item added is still there after a reload (${mkept})`);
+      // punch list: open it from the list, add an item (what, level, area, trade, due), reload, find it saved; then show one trade's
+      await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Punch list')");
+      await ap.waitForFunction(() => /punch-004/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const pfirst = await ap.evaluate(() => ({ late: document.querySelectorAll(".box .v-chip.late").length, notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
+      const pform = ap.locator(".box", { hasText: "New item" });
+      n = await aviews(); await ap.fill("input[aria-label=\"What's wrong\"]", "Caulk the tub surround"); await ap.press("input[aria-label=\"What's wrong\"]", "Enter"); await aafter(n);
+      for (const b of ["Level 3", "Suites", "Fenwick Drywall"]) { n = await aviews(); await pform.locator(`button:text-is('${b}')`).click(); await aafter(n); }
+      await ap.fill("input[type=date]", "2026-12-12"); n = await aviews(); await ap.click("button:text-is('Add')"); await aafter(n);
+      await ap.reload(); await ap.waitForFunction(() => /punch-004/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const pkept = await ap.locator(".box", { hasText: "punch-005" }).innerText().catch(() => "");
+      const pfilters = ap.locator(".box", { has: ap.locator("button:text-is('all')") }); n = await aviews(); await pfilters.locator("button:text-is('Fenwick Drywall')").click(); await aafter(n);
+      const pids = await ap.evaluate(() => [...document.querySelectorAll(".box")].map(b => b.innerText.match(/^punch-\d+/)?.[0]).filter(Boolean).join(" "));
+      ok(pfirst.late >= 1 && pfirst.notice && pfirst.wide && /Caulk the tub surround/.test(pkept) && /Level 3, Suites; Fenwick Drywall/.test(pkept) && /due 12DEC2026/.test(pkept) && pids === "punch-005 punch-004",
+        `2.0 apps: punch list opens from the list on a phone with the notice, late items marked (${pfirst.late}), no sideways scroll; an item added is still there after a reload (${pkept.split("\n")[0]}), and shown by trade (${pids})`);
       await ap.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });

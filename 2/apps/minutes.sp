@@ -17,8 +17,7 @@ start :
   today : "2026-12-05", meetings : [], items : [], actions : [], at : "", draft : [title : "", date : ""], item : "", action : [what : "", who : "", due : ""], note : ""
 
 #first-open : "the first time, the made-up records are saved; after that the saved ones are read back"
-kept-or : [kind made | kept : kind records, if (kept count = 0) [made each [r | r save, r], kept]]
-opened : [s today | s .. [today : today, meetings : kept-or ["meeting", samples meetings], items : kept-or ["minute-item", samples items], actions : kept-or ["action", samples actions]]]
+opened : [s today | s .. [today : today, meetings : "meeting" records-or (samples meetings), items : "minute-item" records-or (samples items), actions : "action" records-or (samples actions)]]
 
 #the-meeting-shown : "the one picked, or else the latest by date"
 meeting :
@@ -30,8 +29,7 @@ meeting :
 put :
   s field r |
   r save
-  old : s get field
-  s .. ([[field, if (old keep [x | x id = (r id)] count > 0) [old each [x | if (x id = (r id)) [r, x]], old .. [r]]]] from-pairs) .. [note : ""]
+  s .. ([[field, held [s get field, r]]] from-pairs) .. [note : ""]
 
 new-meeting :
   s |
@@ -113,7 +111,7 @@ draw :
   open : s actions keep [a | a status = "open"]
   late : s actions keep [a | is-late [a, s today]]
   column
-    row [heading title, chip "{open count} actions open", chip "{late count} late" .. [class : if (late count > 0) ["late", ""]], chip "today {s today ddmmmyyyy}"]
+    counts [title, "{open count} actions open", late count, s today]
     if (s note = "") [nothing, para (s note)]
     meetings-row s
     if (s meetings count = 0) [nothing, meeting-box [s, meeting s]]

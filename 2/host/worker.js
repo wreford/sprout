@@ -61,9 +61,9 @@ function describe(v, depth = 0) {   // a value as an output: a number, text, a t
   const f = v.f, n = S.count(f), val = k => f.get(k), out = s => 'v' in s ? describe(s.v, depth + 1) : { t: 'fn', s: 'worked out when asked' };
   if (val('#kind')?.v === 'quantity') { const p = val('power').v; return { t: 'num', s: show(val('amount').v) + (p ? ' m' + ({ 1: '', 2: '²', 3: '³' }[p] ?? '^' + p) : '') } }
   const named = [...f.keys()].filter(k => !(typeof k === 'number' && k <= n) && String(k)[0] !== '#'), parts = Array.from({ length: Math.min(n, 50) }, (_, i) => val(i + 1).v);
-  const cols = S.isCell(parts[0]) ? [...parts[0].f.keys()] : [];
-  if (!named.length && n > 1 && cols.length && parts.every(p => S.isCell(p) && !S.count(p.f) && p.f.size === cols.length && cols.every(c => p.f.has(c))))
-    return { t: 'table', cols: cols.map(String), rows: parts.map(p => cols.map(c => { const s = p.f.get(c); return !('v' in s) ? '…' : typeof s.v === 'string' ? s.v : show(s.v) })), more: n - parts.length };
+  // records (cells of named fields) as a grid: a column for every field any of them has, blank where one hasn't it
+  if (!named.length && n > 1 && parts.every(p => S.isCell(p) && !S.count(p.f) && p.f.size)) { const cols = [...new Set(parts.flatMap(p => [...p.f.keys()]))].filter(c => String(c)[0] !== '#').slice(0, 30);
+    return { t: 'table', cols: cols.map(String), rows: parts.map(p => cols.map(c => { const s = p.f.get(c); return !s ? '' : !('v' in s) ? '…' : typeof s.v === 'string' ? s.v : show(s.v) })), more: n - parts.length } }
   if (depth > 2) return { t: 'num', s: show(v) };
   return { t: 'tree', fields: named.slice(0, 50).map(k => [String(k), out(val(k))]), parts: parts.map(p => describe(p, depth + 1)), more: n - parts.length };
 }
@@ -160,7 +160,10 @@ const host = {
   guard: S.word('guard', (l, m) => { const [v, errs] = quietly(() => S.call(m.f.get(1).v, m.f.get(2).v, up, standIn));
     const r = cellJS({ ok: !errs.length, errors: errs.map(e => plain(e.message)) }); if (v !== undefined) S.define(r, 'value', v); return r }),
 };
-const textWords = () => ({ records: loop.words.records, read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }) });
+// "kind" records-or made: a kind's records, or, when there are none yet (an app's first open), made saved and given back
+const recordsOr = S.word('records-or', (kind, made) => { const kept = loop.words.records.host(kind); if (S.count(kept.f)) return kept;
+  for (let k = 1; k <= S.count(made.f); k++) S.effect({ effect: 'save', cell: made.f.get(k).v }); return made });
+const textWords = () => ({ records: loop.words.records, 'records-or': recordsOr, read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }) });
 const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: effect('notify'), was: loop.words.was });
 
 // ---- The app: its code (the latest saved version that runs), its state, and its last good code to fall back to
@@ -235,7 +238,8 @@ function draw(t0) {
 export async function prepare(text) {   // the scope pages run in: the library, the view words, the host's words
   const src = {}; for (const f of files()) src[f] = await text(new URL('../sprout/' + f, import.meta.url));
   const L = library(S, f => src[f]), view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), L.up).cell;
-  const mine = S.fields(host), kinds = (k, w) => S.join.host(L.kind(k), S.fields(w));
+  const made = S.exec(S.load(await text(new URL('../apps/made-up.sp', import.meta.url)), 'made-up'), L.up).cell;   // the made-up project every app shares
+  const mine = S.fields({ ...host, 'made-up': made }), kinds = (k, w) => S.join.host(L.kind(k), S.fields(w));
   up = S.scope(mine, S.scope(view, L.up));
   loop = makeLoop(db, loopOptions()); S.define(mine, 'wait', loop.words.wait);
   S.define(mine, 'literal-text', kinds('literal-text', textWords())); S.define(mine, 'literal-cell', kinds('literal-cell', cellWords()));
@@ -247,7 +251,7 @@ onmessage = async ({ data }) => {
   if (!data.boot) return;
   const b = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.text())); return got.get(u) };
   t0 = performance.now();
-  for (const u of [...files().map(f => new URL('../sprout/' + f, import.meta.url)), new URL('./view.sp', import.meta.url), ...Object.values(b.pages)]) text(u).catch(() => {});   // fetched while SQLite opens
+  for (const u of [...files().map(f => new URL('../sprout/' + f, import.meta.url)), new URL('./view.sp', import.meta.url), new URL('../apps/made-up.sp', import.meta.url), ...Object.values(b.pages)]) text(u).catch(() => {});   // fetched while SQLite opens
   try {
     await open(); lap('sqlite');
     await prepare(text); lap('sprout');

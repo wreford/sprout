@@ -3,9 +3,5 @@
 #is-late : "is-late [record, today]: still open, and its due date (kept as 2026-12-05) has passed. Example: is-late [[status : \"open\", due : \"2026-12-01\"], \"2026-12-05\"] gives true"
 is-late : [r today | r status = "open" and (r due < today)]
 
-#made-up : "the made-up project every demonstration app shares: us (the general contractor), the consultants, and the people at each. Synthetic: no real firm or person. Example: made-up consultants 2 gives Brant Structural"
-made-up : [
-  us : "Harbourline Builders"
-  consultants : ["Lakeshore Architects", "Brant Structural", "Kestrel Mechanical", "Ridgeway Electrical"]
-  people : [[name : "Dana Okafor", company : "Harbourline Builders"], [name : "Luc Tremblay", company : "Harbourline Builders"], [name : "Mira Castellano", company : "Lakeshore Architects"], [name : "Owen Brant", company : "Brant Structural"], [name : "Sana Qureshi", company : "Kestrel Mechanical"], [name : "Theo Lindqvist", company : "Ridgeway Electrical"]]
-]
+#held : "held [records, r]: the records with r in the place of the one with its id, or r at the end when none has it (a record changed or added, as the app's state holds it). Example: held [[[id : \"a\", n : 1]], [id : \"a\", n : 2]] 1 n gives 2"
+held : [rs r | if (rs keep [x | x id = (r id)] count > 0) [rs each [x | if (x id = (r id)) [r, x]], rs .. [r]]]
