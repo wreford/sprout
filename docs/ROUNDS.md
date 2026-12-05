@@ -6,14 +6,23 @@ Every choice below is the assistant's unless marked; each round is published onl
 owner can stop or redirect at any round.
 
 ## How a round works
-The owner, after round 1's start: shorter rounds; each app has 10 revisions. So 500 short rounds (50 apps × 10).
-1. One agent does a round in the main checkout in about 25 minutes: one revision of the app, plus one other part in
-   rotation (revision 2 the editor, 3 Sprout 2.0, 4 the library, 5 the architecture, 6 testing, 7 CORE, then 8 to 10
-   round again from the editor). Round 1 did all seven parts at once, to set up the shell.
-2. Small pieces, KISS; at any choice that isn't clearly best it picks the simplest safe option and records the
+The owner: shorter rounds; each app has 10 revisions, but not all at once: go through each app ten times, growing the
+architecture as we go. So ten passes over the fifty apps (pass 1 is every app's revision 1, in the order below, then
+pass 2, and so on). RFI had revisions 1 to 3 before this was said; it waits for pass 4.
+1. One agent does a round in the main checkout in about 25 minutes: the next app's revision, plus one other part in
+   rotation (the editor, Sprout 2.0, the library, the architecture, testing, CORE).
+2. Growing the architecture comes first in every round (the assistant's rule, from the owner's): when the app needs
+   something an earlier app already has, it is moved into the shared place (a library ring, the host's words, the view
+   words, a shell or a record kind) and both apps use it; never copied. When two apps would each write the same thing,
+   the second one moves it. Each round says what it moved.
+3. The IDE grows every round too (the owner: update the IDE as we go, each round). Every round also makes one
+   improvement to the Sprout editor (2/editor/), working through its slices: B (`why` on any value, the profiler on
+   every cell, any cell of records as a grid), C (history from SQLite, changes read as sentences), D (holes the
+   assistant fills), and whatever building the round's app showed was missing or slow in the editor.
+4. Small pieces, KISS; at any choice that isn't clearly best the agent picks the simplest safe option and records the
    question here, marked as the assistant's.
-3. The assistant checks it, runs `node 2/sprout/tests.js` and the site suite, commits and publishes, then starts the
-   next round. Each round adds its entry below, ending with the next revision in one line.
+5. The assistant checks it, runs `node 2/sprout/tests.js` and the site suite, commits and publishes, then starts the
+   next round. Each round adds its entry below, ending with the next revision of that app in one line.
 
 ## Where 2.0 apps live
 `2/apps/<name>.sp`: a Sprout page (title, kind, requires, start, update, draw), run by the 2.0 host, its records in
@@ -140,3 +149,28 @@ The first of RFI's ten revisions (the owner, mid-round: shorter rounds, ten revi
   owner's. `none` showing as `none`: not clearly best (show's text is what = and the stored records use), so left.
   Days open counts calendar days; working days need the one calendar.
 - Next revision: search and filter the log by status and by who holds it.
+
+### Round 3: RFI, revision 3 (05DEC2026)
+- **App: RFI** (`2/apps/rfi.sp`). The log can be searched (id, subject, question, consultant, answer; capitals ignored,
+  as phones capitalize the first letter) and shown by status and by who holds it (anyone, us, each consultant), with
+  "2 of 4 shown" when some are hidden. A search runs on Enter or on leaving the box, as every text box does. 7 more
+  tests (25); the site suite's phone test now filters by who holds it and searches.
+- **Sprout 2.0** (`2/host/loop.js`, `worker.js`; decision 77). The 20–30 ms round 2 found was two commits, not one: the
+  keystroke's event was written in a transaction of its own (about 18 ms) before its turn's (event marked, effects,
+  turn row: already one). Now a person's event with nothing ahead of it is written in its turn's one transaction; a
+  failed turn still leaves it as a row with its try spent. The statements a turn uses are prepared once (no difference
+  measurable on its own). Measured as rounds 1 and 2 (207 cards, 21 keystrokes, three runs each, before and after
+  alternated, software Chromium): keystroke medians 81, 83, 74 ms before and 57, 63, 66 after; the event's own
+  write 17–20 ms before, 1–2 after; the turn's commit alone 26–31 ms in both (OPFS's syncs). One test in `tests.js`.
+- **Fix, asked for mid-round** (`loop.js` `ready`, `worker.js`; decision 78). The owner's iPhone kept the records table
+  from before 04DEC2026 (`records(v, k, value)`), which `create table if not exists` skipped, so the live RFI app failed
+  with "no such column: kind". The tables' shape now has a number in `pragma user_version`; on another number, a table
+  whose columns differ is renamed aside (`records_before_shape_1`, rows kept) and made again, and the triggers are made
+  again, for every table the loop and the worker make. A test opens the old shape and raises an RFI through the loop.
+- **Open questions.** A keystroke whose turn is cut off by a crash part way is now not in the log (as if it never
+  arrived): fine for keystrokes, the owner's call if not. The commit itself (about 28 ms) is now most of the loop's
+  share; going lower means committing editing turns together, the owner's call (round 2). Filters take about a third
+  of a phone's first screen; folding them behind one button may be better. The site suite's Xtrůd-to-schedule test
+  timed out once waiting for the schedule's Plan button (CORE, untouched here) and passed on the next two runs: flaky.
+  Old rows set aside are kept but not moved into the new shape; whether to migrate them is open.
+- Next revision: RFI numbers that matter at a glance: how many with each consultant and the oldest open.

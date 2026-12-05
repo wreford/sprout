@@ -4,7 +4,7 @@
 // A turn (one event) is all or nothing: the effects its run sends (`page save`) get their results at once and are held,
 // then carried out in one transaction when the run finishes cleanly; if anything fails, nothing is kept.
 import * as S from '../sprout/compile.js';
-import { SCHEMA as LOOP, makeLoop, hash } from './loop.js';
+import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
 import { library, files } from '../sprout/rings.js';
 const BUDGET = 250;   // EVENT-LOOP.md rule 16: a run past this is stopped, and is an error event
 let db, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0;
@@ -24,7 +24,7 @@ async function open() {
       new Promise((_, no) => setTimeout(() => no(new Error('the private file system did not respond (is another tab using it?)')), 4000))]);
     db = new pool.OpfsSAHPoolDb('/pages.db') }
   catch (e) { db = new sq.oo1.DB(':memory:'); where = 'memory'; why = e.message || String(e) }
-  db.exec(LOOP); db.exec(SCHEMA);
+  ready(db, LOOP + '\n' + SCHEMA);   // an older version's tables are set aside, not lost (loop.js)
 }
 const M = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '), two = n => String(n).padStart(2, '0');
 const stamp = (d = new Date()) => `${two(d.getDate())}${M[d.getMonth()]}${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
@@ -236,7 +236,7 @@ export async function prepare(text) {   // the scope pages run in: the library, 
 }
 export { check }; export const scopeUp = () => up;
 onmessage = async ({ data }) => {
-  if (data.event) { loop.push('ui', data.event, { retries: 0 }); return pump() }
+  if (data.event) { loop.push('ui', data.event, { retries: 0, now: !live }); return pump() }
   if (!data.boot) return;
   const b = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.text())); return got.get(u) };
   t0 = performance.now();
