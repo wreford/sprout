@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TaskIAP 2.0 log</title>
+<meta name="description" content="A running log of the interesting ideas and changes in TaskIAP 2.0 and Sprout 2.0, newest first.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="host/tab.css">
+<style>.page h2 { margin-top: 28px; } .page li { margin: 6px 0; }</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="./">TaskIAP 2.0</a></div>
+<h1>The 2.0 log</h1>
+<p>The interesting ideas and changes in TaskIAP 2.0 and Sprout 2.0, newest first, a few lines a round. The details are in the repository's docs/ROUNDS.md and docs/DECISIONS.md.</p>
+
+<!-- each round adds its lines at the top of this list of days -->
+<h2>05DEC2026</h2>
+<ul>
+<li><strong>One store with 1.0.</strong> 2.0 had grown its own database beside 1.0's, which broke one of everything. 2.0 now uses 1.0's: its records as current values, its change log only ever added to, and every change naming who made it. Both versions show the same project.</li>
+<li><strong>The plan changed after looking at 1.0.</strong> 2.0 was far behind, so the core comes first: the schedule, FMC and Monte Carlo, then forecast, then the model. Each 2.0 app must do at least what 1.0's does. Quality over quantity.</li>
+<li><strong>Every round asks itself questions.</strong> What did I learn, which library next, is the editor better, what was awkward in Sprout, what did I almost copy, what does 1.0 still do better.</li>
+<li><strong>An old database on a real phone broke a new app.</strong> The tables' shape now has a number; a table in an older shape is set aside, never deleted, and made again.</li>
+<li><strong>Sprout isn't the slow part of a keystroke any more.</strong> Checking a page takes about 5 ms and its update about 8; saving to the phone's file system takes about 28.</li>
+<li><strong>Six apps</strong>: RFIs, meeting minutes, punch list, submittals, daily site report and change orders. Each new app moves what it shares with the earlier ones into the library or the view words, so nothing is copied.</li>
+<li><strong>The editor grew</strong>: errors at your line in plain words with a fix, every step's value as you type, completion with each word's example, each cell's time, records as a grid, what a value was worked out from, and history with changes read as sentences.</li>
+<li><strong>A library in four rings</strong>, each using only what's below it, under nine rules. Every word's note carries an example that runs as a test.</li>
+<li><strong>Sprout written as WebAssembly in the page</strong>: Monte Carlo went from 578 ms to 1.5 ms, close to plain JavaScript.</li>
+<li><strong>Our own SQLite build with OPFS</strong> works, but starts no faster than the official one; it's worth having for its C functions, not start-up.</li>
+<li><strong>Thirty ideas for Sprout</strong> saved for later: uncertain numbers as a kind, why on any value, scenarios as forks, visibility that travels with data.</li>
+</ul>
+
+<h2>04DEC2026</h2>
+<ul>
+<li><strong>Sprout 2.0 is compiled, never interpreted</strong>, with a referee that checks every result in the tests.</li>
+<li><strong>SCOPE, QUOTE and NoBS.</strong> Scope is flags on the model, traced both ways to the documents; the WBS, OBS, RBS and CBS are all tags. Most projects run a WBS, OBS, RBS and CBS. We run NoBS.</li>
+<li><strong>Pausable by default</strong>, a turn all or nothing, and SQLite as the loop's memory.</li>
+</ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
+</div>
+</body>
+</html>
