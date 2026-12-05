@@ -2,7 +2,37 @@
 // by the compiler (compile.js) and the referee the tests check it against.
 export class Fail extends Error {}   // an error stops the run; the host turns it into an event
 const where = t => `${t?.u?.name ? t.u.name + ' ' : ''}line ${t?.line ?? '?'}`;
-export const fail = (msg, t) => { throw Object.assign(new Fail(t ? `${where(t)}: ${msg}` : msg), { line: t?.line, unit: t?.u }) };
+export const fail = (msg, t, said) => { throw Object.assign(new Fail(t ? `${where(t)}: ${msg}` : msg), { line: t?.line, unit: t?.u, msg, said }) };   // said: by fail in Sprout
+
+// ---- Messages in plain words, the same from both engines. A library word that fails names the writer's line and the word
+// (across: where a step of the writer's sends to the library), with the word's example when the message isn't the word's own.
+export function across(e, d, t) {
+  if (!(e instanceof Fail) || !e.unit?.lib) return e;
+  const msg = `${d.word && !e.msg.startsWith(d.word + ' ') ? d.word + ': ' : ''}${e.msg}${!e.said && d.example ? ` (as in ${d.example})` : ''}`;
+  return Object.assign(new Fail(`${where(t)}: ${msg}`), { line: t.line, unit: t.u, msg, said: e.said });
+}
+const apart = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: n + 1 }, (_, j) => j);   // edits between two names
+  for (let i = 1; i <= m; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= n; j++) { const q = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q } } return d[n] };
+export function near(w, names) {   // the name w was most likely meant to be: one or two letters off (one for short names)
+  let best = null, k = w.length < 5 ? 1 : 2; if (w.length < 3) return null;
+  for (const n of [...new Set(names)].filter(n => typeof n === 'string' && n !== w && /^[a-z]/i.test(n) && !n.startsWith('literal-')).sort()) { const x = apart(w, n); if (x <= k && (best === null || x < k)) { best = n; k = x } }
+  return best;
+}
+const NUMBER = /^-?\d+(\.\d+)?$/;
+// x has no field w: a number written as a text, or a near miss among the fields and the kind's words
+export const noField = (shown, v, w, names, numberHas) => `${shown} has no field ${w}${typeof v === 'string' && NUMBER.test(v) && numberHas ? `: "${v}" is a text; write ${v}, without quotes` : (n => n ? `: did you mean ${n}?` : '')(near(String(w), names))}`;
+// an unknown name: a sum written without spaces (n-1 is one name), or a near miss among the names in reach
+export function unknown(w, names) {
+  const m = /^([^\d+*/-][^+*/]*?)([-+*/])(.+)$/.exec(w), all = [...names];
+  if (m && all.includes(m[1]) && (NUMBER.test(m[3]) || all.includes(m[3]))) return `unknown name ${w}: a name can hold ${m[2]}, so write ${m[1]} ${m[2]} ${m[3]}, with spaces`;
+  const n = near(w, all); return `unknown name ${w}${n ? `: did you mean ${n}?` : ''}`;
+}
+// an input missing: what the cell takes, and how to send it
+export function missing(d, name, sent) {
+  const who = d.word ?? 'this cell', ins = d.inputs.map(x => x.name);
+  if (sent === undefined) return `${who} takes ${ins.length > 1 ? `[${ins.join(', ')}]` : ins[0]} and was sent nothing: send it one (${who} …); round brackets run a cell as it stands`;
+  return ins.length > 1 ? `${name} is missing: ${who} takes [${ins.join(', ')}]` : `${name} is missing: send it`;
+}
 
 // ---- Text to tokens: numbers, words, texts, punctuation. Lines and indents are settled here. ----
 const RX = [['n', /-?\d+(\.\d+)?/y], ['w', /[^\s[\]():,|"~{}]+/y], ['p', /:=|[[\]():,|~]/y]];
@@ -56,7 +86,7 @@ function tokens(src, u, line = 1) {
 // ---- Tokens to cells. One pass, left to right; only ':', ':=' and '|' look back at the words before them. ----
 export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0, src }, d = cell(p, null); if (p.i <= p.t.length) fail('this ] matches nothing', p.t[p.i - 1]); return d }
 function cell(p, open) {   // the steps up to the matching ] or )
-  const d = { inputs: [], items: [] }; let raw = [], cur = [], lhs = null, op = null, bar = false, t;
+  const d = { inputs: [], items: [], u: p.t[0]?.u }; let raw = [], cur = [], lhs = null, op = null, bar = false, t;
   const end = () => { const f = (lhs || cur)[0]; if (f) { if (lhs && !cur.length) fail(`nothing after ${op}`, f); raw.push({ lhs, op, chain: cur, line: f.line, u: f.u, col: f.col, at: f.at }) } cur = []; lhs = op = null };
   for (; (t = p.t[p.i++]) && t.k !== ']' && t.k !== ')';) {
     if (t.k === ',') end();
@@ -77,7 +107,9 @@ function step(it, p, last) {
   if (!it.lhs) return s;
   const x = it.lhs[0], name = x.w ?? x.n;
   if (it.op === ':') { if (it.lhs.length > 1 || name === undefined) fail(': makes one name: to change a field, write cell field := …', it);
-    if (name === '#count') fail('#count is worked out by the core', it); return { ...s, name, lazy: !!x.held } }
+    if (name === '#count') fail('#count is worked out by the core', it);
+    if (it.chain.length === 1 && it.chain[0].c && !it.chain[0].run) it.chain[0].c.word = String(name);   // a cell knows the name it was made as
+    return { ...s, name, lazy: !!x.held } }
   if (x.w === undefined || it.lhs.some(y => y.held || (y.w ?? y.n) === undefined)) fail('only a name, and the fields to one, may stand before :=', it);
   return { ...s, change: it.lhs.map(y => y.w ?? y.n) };
 }

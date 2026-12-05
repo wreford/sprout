@@ -26,13 +26,21 @@ export function check(texts) {   // texts: [[file, text], …], in ring order; s
     if (above && !found.some(b => b.r <= a.r && b.made.has(w))) fail(`${a.f} names ${w}, a word of ${above.f} (ring ${above.r}): a ring uses only what is below and beside it`);
   }
 }
+// a library file, marked as one (so an error in it is told at the writer's line), each word given its note's example
+function marked(d) {
+  if (d.u) d.u.lib = true;
+  const one = c => { for (const it of c.items) { const m = typeof it.chain[0]?.s === 'string' && / Example: (.*) gives /.exec(it.chain[0].s), w = it.name === '#count-word' ? 'count' : String(it.name).slice(1);
+    const x = m && it.name[0] === '#' && c.items.find(y => y.name === w); if (x) (x.chain.length === 1 && x.chain[0].c ? x.chain[0].c : x).example = m[1] } };
+  one(d); for (const it of d.items) if (String(it.name).startsWith('literal-') && it.chain.at(-1)?.c) one(it.chain.at(-1).c);
+  return d;
+}
 // the library on an engine (core.js or compile.js): the scope pages run in, each ring's cell (top first), and kind(k), the
 // top ring's literal-k for a host to add its own words to
 export function library(E, read, specialty = []) {
   const texts = files(specialty).map(f => [f, read(f)]); check(texts);
   const [lib, ext, bat, ...spec] = texts.map(([f, src]) => [unit(f), src]), cells = [];
   let up = E.G;
-  for (const [name, src] of [lib, ext, bat]) { const c = E.exec(E.load(src, name), up).cell; cells.unshift(c); up = E.scope(c, up) }
-  const r3 = up; for (const [name, src] of spec) { const c = E.exec(E.load(src, name), r3).cell; cells.unshift(c); up = E.scope(c, up) }
+  for (const [name, src] of [lib, ext, bat]) { const c = E.exec(marked(E.load(src, name)), up).cell; cells.unshift(c); up = E.scope(c, up) }
+  const r3 = up; for (const [name, src] of spec) { const c = E.exec(marked(E.load(src, name)), r3).cell; cells.unshift(c); up = E.scope(c, up) }
   return { up, cells, kind: k => cells.find(c => c.f.has(k)).f.get(k).v };
 }

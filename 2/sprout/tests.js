@@ -26,7 +26,7 @@ const tests = [
   ['count on cells and texts; a record\'s own count field wins', '[[1, 2] count, "abc" count, [count : 40, 7] count]', '[2, 3, 40]'],
   ['… and the library\'s words use #count, so a record\'s count field clashes with nothing', '[count : 40, 7, 8, 9] each [x | x + 1]', '[8, 9, 10]'],
   ['text is never a field name', '"status" : 1', 'stopped: line 1: : makes one name: to change a field, write cell field := …'],
-  ['a cell sent a text is an error', '[status : 1] "status"', 'stopped: line 1: a cell is sent a number, to give that field; [status : 1] was sent "status"'],
+  ['a cell sent a text is an error', '[status : 1] "status"', 'stopped: line 1: [status : 1] was sent the text "status": a text never names a field; write status, without quotes'],
   ['there is no @: a cell sent a number gives that field', 'crews : ["a", "b"]\ni : 2\n[crews 2, crews i]', '["b", "b"]'],
   ['@ is just an unknown name', '[1, 2] @ 1', 'stopped: line 1: [1, 2] has no field @'],
   ['# notes are real fields, part of =', '[[a : 1, #note : "x"] = [a : 1], [a : 1, #note : "x"] #note]', '[false, "x"]'],
@@ -40,7 +40,7 @@ const tests = [
   ['[|] is []', '[|] = []', 'true'],
   ['no self, no left: a method names fields, never the whole receiver', '[[a : 1, m : [self]] m, [a : 1, m : [left]] m]', 'stopped: line 1: unknown name self'],
   ['several names unpack one cell, by name or position', 'f : [a b | a - b]\n[f [10, 3], f [b : 3, a : 10]]', '[7, 7]'],
-  ['a missing input is an error', 'f : [a b | a - b]\nf [1]', 'stopped: line 2: b is missing: send a cell with it'],
+  ['a missing input is an error', 'f : [a b | a - b]\nf [1]', 'stopped: line 2: b is missing: f takes [a, b]'],
   ['a default stands in for a missing input', 'f : [a b : 10 | a - b]\nf [1]', '-9'],
   // ---- declaring and changing
   [': makes a new name; an error if it is one already', 'x : 1\nx : 2', 'stopped: line 2: x is a name here already: write x := … to change it'],
@@ -53,7 +53,7 @@ const tests = [
   // ---- running, holding, laziness
   ['( … ) is [ … ]!: it runs, may hold : and :=, and gives its last value', '(a : 1, a := a + 1, a * 10)', '20'],
   ['! is postfix: a cell\'s value', 'x : [4, 5]\n[x!, [1, 2]!]', '[5, 2]'],
-  ['round brackets run: (f) is f with no message, an error', 'f : [x | x]\n(f)', 'stopped: line 2: x is missing: send it'],
+  ['round brackets run: (f) is f with no message, an error', 'f : [x | x]\n(f)', 'stopped: line 2: f takes x and was sent nothing: send it one (f …); round brackets run a cell as it stands'],
   ['a cell with | is called; without | it gives itself; a name gives its value', 'double : [n | n * 2]\nd : [1, 2]\ng : double\n[double 5, d, g 3]', '[10, [1, 2], 6]'],
   ['plain fields are worked out when the cell is made', 'c : [a : print "made"]\n"after"', 'made | after'],
   ['copies carry plain values; ~ fields are worked out in the cell asked', 'c : [quantity : 40, rate : 125, cost : quantity * rate, ~fresh : quantity * rate]\nd : c .. [quantity : 50]\n[d cost, d fresh]', '[5000, 6250]'],
@@ -80,8 +80,8 @@ const tests = [
   ['a missing field is an error, and an error stops the run', 'print 1\n[a : 1] b\nprint 2', '1 | stopped: line 2: [a : 1] has no field b'],
   ['Sprout raises one with fail', 'fail "no rate for this"', 'stopped: line 1: no rate for this'],
   ['match: the result after the first key equal; any matches everything; only that result runs', 'f : [x | x match [1, "one", any, print "many"]]\n[f 1]', '["one"]'],
-  ['match with no match and no any is an error', '5 match [1, "a"]', `stopped: lib line ${lineOf('lib.sp', 'nothing matched')}: nothing matched 5, and there is no any`],
-  ['match with an odd number of items is an error', '1 match [1]', `stopped: lib line ${lineOf('lib.sp', 'match takes keys')}: match takes keys and results in pairs: this has 1 items`],
+  ['match with no match and no any is an error', '5 match [1, "a"]', 'stopped: line 1: match: nothing matched 5, and there is no any'],
+  ['match with an odd number of items is an error', '1 match [1]', 'stopped: line 1: match takes keys and results in pairs: this has 1 items'],
   ['true match for several conditions', 'g : [n | true match [n > 89, "A", n > 79, "B", any, "C"]]\n[g 95, g 85, g 10]', '["A", "B", "C"]'],
   ['and, or: the right side is held', '[1 > 2 and (print "no"), 1 < 2 or (print "no"), 1 < 2 and (2 < 3)]', '[false, true, true]'],
   // ---- joining
@@ -94,7 +94,20 @@ const tests = [
   ['each works out its fields, so its effects happen (review, section 4, 3)', '[1, 2] each [x | print x]\n"done"', '1 | 2 | done'],
   ['sort 2,000 numbers without going deep; equal ones keep their order', 'xs : (2000 times [i | i * 7 mod 1999]) sort [a b | a < b]\n[xs #count, xs take 3, xs last, [[k : 1, n : "a"], [k : 0, n : "b"], [k : 1, n : "c"]] sort [a b | a k < (b k)] each [r | r n]]', '[2000, [0, 1, 2], 1998, ["b", "a", "c"]]'],
   ['a quantity is finite: it can be shown whole (review, section 4, 5)', '2 m', '[#kind : "quantity", amount : 2, power : 1, ~m : measure [amount, power + 1], ~cm : measure [amount / 100, power + 1], ~mm : measure [amount / 1000, power + 1], * : [b | measure [amount * (b amount), power + (b power)]], + : [b | if (b power = power) [measure [amount + (b amount), power], fail "can\'t add {b amount} (power {b power}) to {amount} (power {power})"]]]'],
-  ['adding different powers is an error', '2 m + (3 m * 2 m)', "stopped: ext line " + lineOf('ext.sp', '+ : [b | if (b power') + ": can't add 6 (power 2) to 2 (power 1)"],
+  ['adding different powers is an error', '2 m + (3 m * 2 m)', "stopped: line 1: +: can't add 6 (power 2) to 2 (power 1)"],
+  // ---- errors in plain words, at the writer's line (REPORT.md, finding 7 and the table in 20), the same from both engines
+  ['take forgives at the edge (rule 6): more than there are gives them all', 'xs : [1, 2]\nn : 5\n[xs take n, xs take 1, [] take 3]', '[[1, 2], [1], []]'],
+  ['a library word that fails names the writer\'s line', 'xs : [1, 2]\nn : 5\nn match [1]', 'stopped: line 3: match takes keys and results in pairs: this has 1 items'],
+  ['… from inside a cell that takes a message too, and a core error there carries the word\'s example', 'f : [xs |\n  xs fold [[a b | a + b], 0]]\nf [1, 2]', 'stopped: line 2: fold: 0 takes no message (as in [1, 2, 3, 4] fold [0, [a b | a + b]])'],
+  ['… and a kind word worked out when asked', '[] last', 'stopped: line 1: last: [] has no field 0 (as in [1, 2, 3] last)'],
+  ['… but a mistake in the writer\'s own cell, sent by a library word, stays at its line', '[1, 2] each [x |\n  x foo]', 'stopped: line 2: 1 has no field foo'],
+  ['a near miss of a field: did you mean', 'rfi : [status : "open", due : 5]\nrfi stauts', 'stopped: line 2: [status : "open", due : 5] has no field stauts: did you mean status?'],
+  ['a near miss of a name in reach', 'total : 5\nf : [x | x + totl]\nf 1', 'stopped: line 2: unknown name totl: did you mean total?'],
+  ['… and of a name to change', 'total : 5\ntotl := 6', 'stopped: line 2: totl isn\'t a name of this cell: := changes a name that exists here (: makes a new one); did you mean total?'],
+  ['a number written as a text', 'qty : "40"\nqty + 5', 'stopped: line 2: "40" has no field +: "40" is a text; write 40, without quotes'],
+  ['a sum written without spaces is one name', 'n : 3\nn-1', 'stopped: line 2: unknown name n-1: a name can hold -, so write n - 1, with spaces'],
+  ['a method sent from inside a cell that takes a message can\'t change a name made outside it', 'rfi : [status : "open", close : [status := "closed"]]\nclose-it : [note | rfi close]\nclose-it "done"', 'stopped: line 2: close changes rfi, which is made outside this cell: a cell that takes a message never changes a name made outside it, so change rfi where it is made'],
+  ['if with one branch, false', 'if (0 > 1) ["big"]', 'stopped: line 1: false picks field 2, and this cell has 1: give it [when true, when false]'],
   // ---- reading text
   ['an indent that lines up with nothing', 'x : 1\n    y : 2\n  z : 3', 'stopped: line 3: this indent lines up with no line above'],
   ['a bracket never closed', 'x : [1, 2\ny : 3', 'stopped: line 1: a [ is never closed'],
@@ -247,7 +260,7 @@ function wordProgram(rand) {
 extra.push(['the library\'s words, faster underneath, give their Sprout definitions\' results: 400 random programs, prints and errors included', () => {
   const rand = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(5); let same = 0, errors = 0, differ = '';
   for (let t = 0; t < 400; t++) { const p = wordProgram(rand), a = go(p), b = goC(p); if (a === b) same++; else differ ||= `${p}\n    referee:  ${a}\n    compiled: ${b}`; if (/stopped/.test(a)) errors++ }
-  return differ || `${same} same, ${errors} of them errors` }, '400 same, 43 of them errors']);
+  return differ || `${same} same, ${errors} of them errors` }, '400 same, 18 of them errors']);
 // has, without, group: random cells and keys, prints and errors included, the fast versions against the definitions (random
 // numbers by mulberry32: the simple generator above cycles within a few programs here)
 function pairsProgram(rand) {

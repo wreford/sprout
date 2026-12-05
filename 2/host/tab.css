@@ -44,7 +44,7 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
 .code-hl i, .v-code-view i { font-style: normal; }
 i.c { color: var(--muted); font-style: normal; } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); }
 i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weight: inherit; color: var(--fg); }
-@media (max-width: 760px) { .val, .err { display: none; } }   /* no room beside the line on a phone: errors mark the line, their words show below */
+@media (max-width: 760px) { .err { display: none; } .val { font-size: 12px; } }   /* on a phone: errors mark the line and their words show below; a value sits beside its line, smaller (the code box scrolls sideways to it) */
 .code-errs p { margin: 6px 0 0; color: var(--bad); font-size: 14px; }
 @media (min-width: 761px) { .code-errs { display: none; } }   /* on a wide screen the words sit beside the line */
 .v-para.note p { color: var(--muted); font-size: 14px; margin: 0; }
@@ -82,4 +82,12 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .keybar button { font: 16px ui-monospace, "SF Mono", Menlo, monospace; min-width: 40px; min-height: 40px; padding: 0 8px; color: var(--fg); background: var(--code); border: 1px solid var(--line); border-radius: 8px; }
 .keybar .chips button { font-size: 14px; color: var(--accent); }
 .keybar[hidden] { display: none; }
+.keybar .hint { font: 12px ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted); white-space: pre; overflow: hidden; text-overflow: ellipsis; margin: 0 2px 4px; }
+.keybar .hint:empty { display: none; }
+/* completion on a wide screen: the names that fit, under the code, each with its example or value; Tab takes the first */
+.code-hints { display: flex; flex-direction: column; }
+.code-hints button { display: flex; gap: 10px; align-items: baseline; text-align: left; font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; color: var(--fg); background: none; border: 0; border-top: 1px solid var(--line); padding: 3px 12px; cursor: pointer; white-space: pre; overflow: hidden; }
+.code-hints button b { font-weight: 600; color: var(--accent); }
+.code-hints button span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.code-hints button.first { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 @media (pointer: coarse) { body:has(.keybar:not([hidden])) .page { padding-bottom: 120px; } }

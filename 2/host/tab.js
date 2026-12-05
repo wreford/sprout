@@ -39,7 +39,7 @@ function patch(el, n) {
   if (tag === 'pane') el.dataset.name = n.name;
   if (['heading', 'label', 'chip', 'button'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
   if (tag === 'para') { const h = String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join(''); if (el.innerHTML !== h) el.innerHTML = h }
-  if (tag === 'code-view') { const h = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1); if (el._h !== h) el.innerHTML = el._h = h }
+  if (tag === 'code-view') { const k = JSON.stringify([n.text, n.line, n.values, n.errors]); if (el._k !== k) { el._k = k; el.innerHTML = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1) } }   // coloured again only when it changed
   if (tag === 'code-edit') edit(el, n);
   if (tag === 'output') { const h = output(n.out); if (el._h !== h) el.innerHTML = el._h = h }
   if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;
@@ -53,14 +53,18 @@ function make(el, tag) {
   if (tag === 'button') el.onclick = () => send(eventFor(el, el._on));
   if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
   if (tag !== 'code-edit') return;
-  el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-errs" role="status"></div>';
+  el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-hints"></div><div class="code-errs" role="status"></div>';
   const ta = el.querySelector('textarea'), paint = () => { const h = lines(ta.value, el._n.line || 1, el._n.values, el._n.errors); if (el._h !== h) el.querySelector('pre').innerHTML = el._h = h;
     el.querySelector('.code-errs').innerHTML = [...new Set((el._n.errors || []).map(e => `<p>Line ${e.line}: ${esc(String(e.message).replace(/^line \d+: /, ''))}</p>`))].join('') };
   el._paint = paint;
-  ta.addEventListener('input', () => { paint(); stale(el); bar(ta); send(eventFor(el, { ...el._n.on, text: ta.value })) });
-  for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => bar(ta)); ta.addEventListener('blur', () => setTimeout(() => bar(null), 150));
+  ta.addEventListener('input', () => { paint(); stale(el); bar(ta); hints(el); send(eventFor(el, { ...el._n.on, text: ta.value })) });
+  for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { bar(ta); hints(el) });
+  ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = '' }, 150));
+  el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); put(ta, b.dataset.rest) });
   ta.addEventListener('keydown', e => {
     if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (el._n.save) send(eventFor(el, el._n.save)) }
+    const first = e.key === 'Tab' && !e.shiftKey && suggest(ta, el._n).list[0];   // Tab after part of a word takes the first name offered
+    if (first) { e.preventDefault(); return put(ta, first.rest) }
     const indent = e.key === 'Tab' ? '  ' : e.key === 'Enter' && !e.isComposing ? '\n' + ta.value.slice(ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1).match(/^ */)[0] : null;
     if (indent === null || e.shiftKey || e.altKey) return;
     e.preventDefault(); ta.setRangeText(indent, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
@@ -91,6 +95,25 @@ function stale(el) {
   card.classList.add('stale');
   for (let grew = true; grew;) { grew = false; for (const c of all) if (!gone.has(c._name) && c._uses.some(n => gone.has(n))) { gone.add(c._name); c.classList.add('stale'); grew = true } }
 }
+// ---- completion: as a word is typed, the names in reach that start with it: the cell's own (its inputs and the names it
+// makes), the page's cells, the rings' words, and, after a page cell whose value is known, its fields and its kind's words
+// first. Each shows what it is: a word's note's example, or a cell's value now.
+const NAME = /[^\s[\]():,|"~{}]+/g, put = (ta, s) => { ta.setRangeText(s, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')) };
+function suggest(ta, n) {
+  const before = ta.value.slice(0, ta.selectionStart), word = before.match(/[^\s[\]():,|"~{}]*$/)[0];
+  const line = before.split('\n').pop(), inText = (line.match(/"/g) || []).length % 2 && line.lastIndexOf('{') <= line.lastIndexOf('}');   // in a text, outside its { }
+  if (!word || /^-?\d/.test(word) || inText) return { word, list: [] };
+  const reach = n?.words || [], prev = before.slice(0, before.length - word.length).match(/([^\s[\]():,|"~{}]+)[ \t]+$/)?.[1], of = prev && reach.find(x => x.w === prev && x.kind);
+  const own = new Set(); for (const m of ta.value.matchAll(/([^\s[\]():,|"~{}]+)\s*:(?!=)/g)) own.add(m[1].replace(/^#.*/, ''));
+  for (const m of ta.value.matchAll(/(?:^|\[)([^[\]|\n"]*)\|/gm)) for (const w of m[1].match(NAME) || []) own.add(w);
+  const kinds = reach.filter(x => x.of), list = of ? [...of.fields.map(w => ({ w, hint: `a field of ${prev}` })), ...kinds.filter(x => x.of === of.kind)]
+    : [...[...own].filter(w => w && !/^-?\d/.test(w)).map(w => reach.find(x => x.w === w && !x.of) || { w, hint: 'a name in this cell' }), ...reach.filter(x => !x.of), ...kinds];
+  const seen = new Set(); return { word, list: list.filter(x => x.w.startsWith(word) && x.w !== word && !seen.has(x.w) && seen.add(x.w)).slice(0, 6).map(x => ({ ...x, rest: x.w.slice(word.length) })) };
+}
+function hints(el) {   // on a wide screen, under the code
+  if (matchMedia('(pointer: coarse)').matches) return; const ta = el.querySelector('textarea'), { list } = suggest(ta, el._n), h = el.querySelector('.code-hints');
+  h.innerHTML = list.map((x, i) => `<button data-rest="${esc(x.rest)}"${i ? '' : ' class="first"'}><b>${esc(x.w)}</b> <span>${esc(x.hint || '')}</span></button>`).join('');
+}
 // ---- on a touch screen, a bar above the keyboard: Sprout's punctuation, an indent, and the names in scope that fit the word being typed
 const KEYS = ['[', ']', '(', ')', ':', '|', '..', '{', '}', '"', 'Tab'];
 let keybar = null;
@@ -103,9 +126,9 @@ function bar(ta) {
     visualViewport?.addEventListener('resize', place); visualViewport?.addEventListener('scroll', place); keybar._place = place;
     document.addEventListener('selectionchange', () => { if (keybar._ta && document.activeElement === keybar._ta) bar(keybar._ta) }) }
   keybar._ta = ta; keybar.hidden = !ta; if (!ta) return; keybar._place?.();
-  const word = ta.value.slice(0, ta.selectionStart).match(/[^\s[\]():,|"~{}]*$/)[0], el = ta.closest('.v-code-edit');
-  const fits = word ? (el?._n?.words || []).filter(w => w.startsWith(word) && w !== word).slice(0, 6) : [];
-  keybar.innerHTML = `<div class="chips">${fits.map(w => `<button data-rest="${esc(w.slice(word.length))}">${esc(w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
+  const el = ta.closest('.v-code-edit'), { list } = suggest(ta, el?._n), line = (el?._n?.line || 1) + ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
+  const said = list[0] ? `${list[0].w}: ${list[0].hint || ''}` : (v => v === undefined ? '' : `line ${line}: ${v}`)(new Map(el?._n?.values || []).get(line));   // the first name's example, or the value of the caret's line
+  keybar.innerHTML = `<div class="hint">${esc(said)}</div><div class="chips">${list.map(x => `<button data-rest="${esc(x.rest)}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
 }
 
 export function start(boot, place = document.querySelector('#app')) {
