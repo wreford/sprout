@@ -106,7 +106,7 @@ async function sideBySide() {   // the shipped set, fields and sends looked for,
   $('#side').dataset.done = ''; H ??= await import('./sprout/harness.js');
   if (!$('#pick').children.length) $('#pick').innerHTML = Object.entries(C.STRATEGIES).map(([k, ways]) => `<label>${k} <select data-k="${k}">${Object.entries(ways).map(([w, about]) => `<option value="${w}" title="${about}"${H.DEFAULT[k] === w ? ' selected' : ''}>${w}</option>`).join('')}</select></label> `).join('');
   const picked = Object.fromEntries([...document.querySelectorAll('#pick select')].map(x => [x.dataset.k, x.value]));
-  const sets = [H.DEFAULT, { ...H.DEFAULT, field: 'look', send: 'look' }, { ...H.DEFAULT, run: 'written' }, { ...H.DEFAULT, ...picked }];
+  const sets = [H.DEFAULT, { ...H.DEFAULT, field: 'look', send: 'look' }, { ...H.DEFAULT, run: 'written' }, { ...H.DEFAULT, numbers: 'wasm' }, { ...H.DEFAULT, ...picked }];
   const r = await W.side({ C, up2, sq, effects, small, sets, under: H.underAsync, label: H.label });
   $('#side thead').innerHTML = `<tr><th>Work, ms</th>${r.labels.map(l => `<th class="n">${l}</th>`).join('')}<th>Same answer</th></tr>`;
   $('#side tbody').innerHTML = r.rows.map(x => `<tr data-kind="side" class="${x.same ? '' : 'bad'}"><td>${x.what}</td>${x.times.map(ms => `<td class="n">${num(ms)}</td>`).join('')}<td>${x.same ? 'passed' : 'failed'}</td></tr>`).join('');
@@ -117,6 +117,18 @@ async function wasm() {
   await probe((what, ms, note, kind, pass = true) => { const tr = $('#wasm tbody').insertRow(); tr.dataset.kind = kind; tr.className = kind === 'check' && !pass ? 'bad' : '';
     const td = tr.insertCell(); td.textContent = what; if (note) td.appendChild(document.createElement('small')).textContent = note;
     const c = tr.insertCell(); c.className = 'n'; c.textContent = kind === 'time' ? ms.toLocaleString('en-CA', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '' });
+  // Sprout's number work written as WebAssembly in this page (the numbers: wasm strategy), against 2.0 as shipped and plain JavaScript
+  const names = ['sprout/lib.sp', 'sprout/ext.sp', 'sprout/batteries.sp', 'experiments/02-critical-path.sp', 'experiments/11-monte-carlo.sp'];
+  const got = Object.fromEntries(await Promise.all(names.map(async f => [f, await (await fetch(f)).text()])));
+  const { bench } = await import('./wasm-bench.js'), r = await bench(f => got[f] ?? (() => { throw new Error('not fetched: ' + f) })());
+  const row = (what, ms, note, kind = 'time', pass = true) => { const tr = $('#wasm tbody').insertRow(); tr.dataset.kind = kind; tr.className = kind === 'check' && !pass ? 'bad' : '';
+    const td = tr.insertCell(); td.textContent = what; if (note) td.appendChild(document.createElement('small')).textContent = note;
+    const c = tr.insertCell(); c.className = 'n'; c.textContent = kind === 'time' ? ms.toLocaleString('en-CA', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) : '' };
+  for (const x of r.rows) {
+    row(`${x.what}, 2.0 written as WebAssembly here`, x.ms['numbers: wasm'], `the module ${x.bytes} bytes, written and compiled in ${x.compile.toFixed(1)} ms; the first run ${x.first.toFixed(1)} ms`);
+    row('the same, 2.0 as shipped', x.ms['as shipped']); row('the same in plain JavaScript', x.ms['plain JavaScript']);
+    row(`${x.what}: the same answer`, 0, x.same ? 'passed' : 'differ: ' + x.answers.join(' / '), 'check', x.same);
+  }
 }
 $('#compare').onclick = () => sideBySide().catch(e => { $('#side tbody').innerHTML = `<tr class="bad"><td>${e.message}</td></tr>` });
 async function go() {

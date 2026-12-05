@@ -17,3 +17,12 @@ E=$(printf -- "-Wl,--export=%s " malloc free taskiap_functions sqlite3_initializ
   sqlite3_reset sqlite3_finalize sqlite3_bind_double sqlite3_bind_text sqlite3_bind_blob sqlite3_column_double sqlite3_column_int sqlite3_column_type sqlite3_column_count sqlite3_libversion)
 clang --target=wasm32-wasi -Oz -ffp-contract=off -mbulk-memory -nostartfiles -Ivendor $O sqlite.c vendor/sqlite3.c -Wl,--no-entry,--strip-all,--gc-sections $E -o $OUT/sqlite-taskiap.wasm
 ls -l $OUT/sqlite-taskiap.wasm ../../engine/vendor/sqlite/sqlite3.wasm
+# the store's SQLite: the same amalgamation and functions, under SQLite's own JS (engine/sqlite-taskiap.js). vendor/sqlite3-wasm.c is SQLite's
+# (ext/wasm/api, 3.54.1, public domain): the C its JS expects, including sqlite3.c. SQLite's key-value VFS is the default (in memory, so
+# no OS); opfs-sahpool, in its JS, keeps the files. Every sqlite3_ function is exported, as its JS binds them; memory comes from its JS.
+S="-DSQLITE_OS_KV=1 -DSQLITE_WASM_EXTRA_INIT -DSQLITE_ENABLE_FTS5 -DSQLITE_ENABLE_RTREE -DSQLITE_ENABLE_MATH_FUNCTIONS -DSQLITE_DEFAULT_MEMSTATUS=0 -DSQLITE_MAX_ATTACHED=125
+ -DSQLITE_OMIT_SEH -DSQLITE_OMIT_PROGRESS_CALLBACK -DSQLITE_OMIT_GET_TABLE -DSQLITE_OMIT_TCL_VARIABLE -DSQLITE_OMIT_SHUTDOWN_DIRECTORIES -DSQLITE_MAX_EXPR_DEPTH=0 -DSQLITE_UNTESTABLE"
+clang --target=wasm32-wasi -Oz -ffp-contract=off -mbulk-memory -nostartfiles -Ivendor -fvisibility=hidden '-DSQLITE_API=__attribute__((visibility("default")))' $S sqlite.c vendor/sqlite3-wasm.c \
+  -Wl,--no-entry,--strip-all,--gc-sections,--export-dynamic,--export=malloc,--export=free,--export=realloc,--export=__wasm_call_ctors,--export-table,--growable-table \
+  -Wl,--import-memory,--initial-memory=8388608,--max-memory=2147483648,-z,stack-size=524288 -o ../../engine/vendor/sqlite/sqlite3-taskiap.wasm 2>&1 | { grep -v warning || true; }
+ls -l ../../engine/vendor/sqlite/sqlite3-taskiap.wasm

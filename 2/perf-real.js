@@ -26,7 +26,7 @@ close : [s id | s with [items : s items collect [i | i id = id [i with [done : t
 new : event on = "close" [close [state, event id]] else [state]
 closed : new items keep [i | i id = event id] @ 1
 r : [tag : "column", heading : "Punch list, [new today]", rows : new items collect [i | [tag : "row", status : status [i, new today], what : i what, trade : i trade, button : i done ["-"] else ["Close"]]]]`;
-export { punch2, punch1 };
+export { punch2, punch1, cpm2, activities };
 export const items = n => Array.from({ length: n }, (_, i) => ({ id: `i-${i + 1}`, what: `Item ${i + 1} to finish`, trade: ['doors', 'painting', 'electrical', 'drywall'][i % 4],
   due: `2026-${String(11 + (i % 2)).padStart(2, '0')}-${String(1 + (i * 7) % 28).padStart(2, '0')}`, done: i % 7 === 0 }));
 

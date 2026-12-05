@@ -98,6 +98,10 @@ insert into records values('field-reports', 'r1', 0, '{"project": "p", "fix": {"
 const storeSql = "select (select count(*) from search where search match 'pour'), (select count(*) from elements_rt), (select count(*) from reports_rt), (select round(x, 6) from report_where), (select count(*) from near)";
 for (const db of [off, ours]) { db.exec(store.split(";\n")[0]); db.exec(GIS_SQL); db.exec(store.split(";\n").slice(1).join(";\n")); }
 const sr = ours.rows(storeSql); near(`the store's schema: FTS5, R-trees, JSON, views, triggers (found ${sr[0][0]}, ${sr[0][1]} element, ${sr[0][2]} report at x ${sr[0][3]} m, ${sr[0][4]} near)`, sr, offRows(storeSql));
+// the store's build (sqlite3-taskiap.wasm) under SQLite's own JS: the same schema, its functions in C on every connection
+console.warn = () => {}; const T = await (await import("../../engine/sqlite-taskiap.js")).default(fs.readFileSync(here + "../../engine/vendor/sqlite/sqlite3-taskiap.wasm")); console.warn = warn;
+const sdb = new T.oo1.DB(":memory:"); sdb.exec(store.split(";\n")[0]); sdb.exec(GIS_SQL); sdb.exec(store.split(";\n").slice(1).join(";\n"));
+near(`the store's build under SQLite's JS (${fs.statSync(here + "../../engine/vendor/sqlite/sqlite3-taskiap.wasm").size.toLocaleString("en-CA")} bytes, SQLite ${T.version.libVersion}): the same schema`, sdb.exec({ sql: storeSql, rowMode: "array", returnValue: "resultRows" }), offRows(storeSql)); sdb.close();
 console.log(`${exact.toLocaleString("en-CA")} of ${all.toLocaleString("en-CA")} SQL answers the same to the bit; the largest relative difference ${worst.toExponential(2)} (tolerance 1e-12)`);
 off.close(); ours.close();
 console.log(`\n${compared.toLocaleString("en-CA")} answers and rows compared; kernels to the bit, SQL as above`);

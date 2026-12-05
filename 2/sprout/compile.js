@@ -44,10 +44,13 @@ export const STRATEGIES = {
   kinds: { walk: "a kind's words: looked for in every place out from here", skip: "a kind's words: places that can't hold one skipped" },
   field: { look: "x y: y looked for as x's field, else its value sent to x", slot: "x y: x's own field y read straight, after a quick check (else looked for)" },
   send: { look: 'f [a, b]: the message worked out and sent through the general send', direct: 'f [a, b]: when f is a cell with |, the message worked out here and f called straight' },
+  numbers: { js: 'a run over numbers: JavaScript, as everything else', wasm: 'a run over numbers and cells of numbers that a page starts: written as WebAssembly in the page (wasm.js, loaded first), else JavaScript' },
 };
-export const use = { run: 'vars', branch: 'inline', sum: 'inline', words: 'js', join: 'shared', kinds: 'skip', field: 'slot', send: 'direct' };
+export const use = { run: 'vars', branch: 'inline', sum: 'inline', words: 'js', join: 'shared', kinds: 'skip', field: 'slot', send: 'direct', numbers: 'js' };
+export const ext = { wasm: null };   // wasm.js puts itself here when loaded
 let E = 0;   // the code made so far is for this choice
-export function choose(o) { for (const k in o) if (!STRATEGIES[k]?.[o[k]]) throw new Error(`no strategy ${k}: ${o[k]}`); Object.assign(use, o); E++; code = new WeakMap() }
+export function choose(o) { for (const k in o) if (!STRATEGIES[k]?.[o[k]]) throw new Error(`no strategy ${k}: ${o[k]}`);
+  if (o.numbers === 'wasm' && !ext.wasm) throw new Error('the numbers strategy wasm needs 2/sprout/wasm.js loaded first'); Object.assign(use, o); E++; code = new WeakMap() }
 const NONE = new Fields();   // the names of a place that never has any (a picked field's, a held field's): no Map made for it
 // a place's names: its own; in a run, then the fields of the cell its message was sent to (hold), or a kind word's value (whole)
 function at(s, n) {
@@ -309,6 +312,7 @@ function call(v, m, t, sc) {
   }
 }
 function run(d, env, m, callee, t, sc, depth = deeper(sc.depth, t)) {
+  if (use.numbers === 'wasm' && !hooks.step && !hooks.watch && !callee.whole) { const r = ext.wasm(d, env, m, depth, callee.recv); if (r !== undefined) return r }
   if (use.run === 'vars' && !hooks.step && !hooks.watch && !(d.fast && use.words === 'js') && d.inputs.length) { if (d.varsE !== E) { d.varsE = E; d.vars = vars(d) } if (d.vars) return d.vars(env, m, callee, t, depth) }
   const s = open(d, env, m, callee, t, sc, depth);
   if (d.fast && use.words === 'js') { const r = d.fast(s, d); if (r !== SLOW) return r }
@@ -492,6 +496,7 @@ export const scope = (c, up = G) => ({ names: c.f, up, depth: 0, long: true });
 export const get = (c, name, up = G) => { const sc = scope(c, up), x = field(c, name, sc); return x ? getField(c, x, null, sc) : undefined };
 export const call1 = (fn, m, up = G, fx) => { const was = hooks.effect; if (fx) hooks.effect = fx; try { return send(fn, m, { line: 0 }, { names: new Fields(), up, depth: 0 }) } finally { hooks.effect = was } };
 export { call1 as call };
+export const inside = { find, kindIn, isCell, list, ext, G };   // for wasm.js
 export const define = (c, name, v) => { defines++; setName(c.f, name, { v }) };
 export function toJS(v) {
   if (!isCell(v)) return typeof v === 'object' ? null : v;
