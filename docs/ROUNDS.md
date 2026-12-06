@@ -22,6 +22,12 @@ owner agreed to the assistant's re-plan, adding: quality over quantity.
 ## The aim for every round
 The owner, after round 9's design: keep going; simple architecture, improved language, improved everything from 1.0. And (06DEC2026): no cruft. Each round deletes what it made obsolete and says how many lines it removed.
 
+## UI inspiration
+The owner, 06DEC2026: Trello, Basecamp, Slack and TikTok have decent UI; take inspiration from them. The assistant's
+reading, as shared view words: Trello's boards and a card's back; Basecamp's calm words and one project home of tiles;
+Slack's threads, quick switcher, mentions and reactions; TikTok's one thing at a time on a phone with controls in
+thumb reach. Not their engagement tricks: lists end, nothing is endless, nobody is ranked.
+
 ## Questions every round asks itself
 The owner: ask yourself questions each run. Every round's entry ends with a Reflection answering: What did I learn?
 Which library should we update next, and with what? Is the editor better now, and what was still painful? What was
