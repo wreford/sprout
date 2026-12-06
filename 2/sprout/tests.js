@@ -219,7 +219,7 @@ extra.push(['a database with an older shape (the loop\'s waits before 05DEC2026)
   const rfi = read('../apps/rfi.sp').split('\ntests :')[0] + '\ngo : [m | s : update [start .. [draft : [title : "Stair 2 nosing", question : "", due : "2027-04-26"]], [on : "raise"]], s note]';
   const w = world({ go: [rfi, 'go'] }, db); w.loop.push('go', {}, { now: true }); w.run(); LP.ready(db, LP.SCHEMA);
   return [w.fails.join() || w.results.join(), w.q("select kind || ' ' || id || ' ' || data from records"), w.q("select kind || ' ' || id || ' ' || coalesce(who, '-') || ' ' || turn from changes"), w.q('select kind from waits_before_shape_2'), w.q('pragma user_version')].join(' | ') },
-  '"rfi-001 raised." | rfis rfi-001 {"id":"rfi-001","title":"Stair 2 nosing","on":"2027-04-19","due":"2027-04-26","status":"Draft","court":"Contractor"} | rfis rfi-001 unknown 1 | old | 2']);
+  '"rfi-001 raised." | rfis rfi-001 {"id":"rfi-001","title":"Stair 2 nosing","on":"2027-04-19","due":"2027-04-26","status":"Draft","court":"Contractor","cost":"TBD","days":0} | rfis rfi-001 unknown 1 | old | 2']);
 extra.push(['what runs next: a due time in the future waits; then priority, due time, arrival', () => {
   const w = world(); w.loop.push('later', {}, { due: Date.now() + 60000 }); w.loop.push('a', {}); w.loop.push('b', {}, { priority: 1 });
   return [w.loop.next().kind, w.db.selectValue("select count(*) from events where state = 'waiting'")].join() }, 'b,3']);

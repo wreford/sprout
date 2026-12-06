@@ -41,6 +41,7 @@ export function ready(db, schema) {
 export const fromRecord = (text, fields = []) => { const o = JSON.parse(text, (k, v) => v === null ? '' : v); for (const f of fields) if (!(f in o)) o[f] = ''; return S.fromJS(o) };
 export const toRecord = (cell, fields) => { const o = S.toJS(cell), none = v => v === '' || (v && typeof v === 'object' && v['#none'] === true);
   return JSON.stringify(fields ? Object.fromEntries(Object.entries(o).filter(([, v]) => !none(v))) : o) };
+const two = n => String(n).padStart(2, '0'), logged = at => { const d = new Date(at); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}` };
 export function hash(s) {   // a code's hash (FNV-1a, two lanes)
   let a = 0x811c9dc5, b = 0x9747b28c; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 0x5bd1e995) }
   return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
@@ -114,9 +115,10 @@ export function makeLoop(db, o) {
         const rows = db.selectObjects('select id, data from records where kind = ? order by pos', [kind]);
         return S.list(rows.map(x => { if (r) r.was[kind + '/' + x.id] ??= x.data; return fromRecord(x.data, o.fields?.(kind)) })) }, { now: true }),
       was: S.word('was', (kind, rec) => { const t = current?.was[kind + '/' + S.get(rec, 'id', o.up)]; return t ? fromRecord(t, o.fields?.(kind)) : rec }),
-      // "submittals" history: every version of a kind's records in the log, oldest first (a record's earlier revisions)
+      // "submittals" history: every version of a kind's records in the log, oldest first (a record's earlier revisions), each
+      // with when it was logged (logged: 2027-04-19 14:05, this device's time) and who (logged-by: "" for CORE's seed), for ring 3's history-of
       history: S.word('history', kind => { const r = current; if (r && !r.reads.has(kind)) r.reads.set(kind, counter(kind));
-        return S.list(db.selectValues('select data from changes where kind = ? and data is not null order by n', [kind]).map(t => fromRecord(t, o.fields?.(kind)))) }, { now: true }),
+        return S.list(db.selectObjects('select data, at, who from changes where kind = ? and data is not null order by n', [kind]).map(c => fromRecord(JSON.stringify({ ...JSON.parse(c.data), logged: logged(c.at), 'logged-by': c.who ?? '' }), o.fields?.(kind)))) }, { now: true }),
       wait: S.word('wait', (l, m) => S.effect({ effect: 'wait', cell: m })),
     },
     // a record kept, logged with who and this turn (only inside a turn's carry): a new one at the end of its list, a changed one in its place

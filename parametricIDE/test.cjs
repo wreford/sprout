@@ -2875,6 +2875,18 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(/Answered/.test(seen2) && seen1.pill === "Closed" && /Closed/.test(seen1.row) && /^turn \d+, CORE$/.test(seen1.log),
           `one store: rfi-004 answered in CORE shows in 2.0's RFI app (${seen2.split("\n")[1]}), closed there it shows in CORE (${seen1.pill}), both open at once; the log says which made each (${seen1.log})`);
         await core.close(); }
+      // RFI at 1.0's parity (round 13): an RFI opened on its own (CORE's drawer, for a phone): its links both ways, a field
+      // changed in place, an id linked; after a reload all kept, and its history from the change log says what changed
+      { const openRfi = async id => { const n = await aviews(); await ap.click(`button:text-is('${id}')`); await aafter(n); await ap.waitForSelector("text=Linked from"); };
+        const setBox = async (label, v, button) => { const n = await aviews(); await ap.fill(`input[aria-label='${label}']`, v); if (button) await ap.click(`button:text-is('${button}')`); else await ap.press(`input[aria-label='${label}']`, "Enter"); await aafter(n); };
+        await openRfi("rfi-002"); const panel = await ap.innerText("body");
+        await setBox("Schedule impact (days)", "4"); await setBox("Link to an id", "risk-02", "Link");
+        await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll(".box").length > 4 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        await openRfi("rfi-002"); const again = await ap.innerText("body"), wide = await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        const hist = again.split("History")[1] || "", to = (again.split("Links to")[1] || "").split("Linked from")[0], from = (again.split("Linked from")[1] || "").split("History")[0];
+        ok(/requirement-201/.test(to) && /design-package-structural-01/.test(from) && /\+2 days/.test(panel) && /\+4 days/.test(again) && /risk-02/.test(to) && /Schedule impact \(days\): 2 → 4/.test(hist) && /Linked to risk-02/.test(hist) && /Added/.test(hist) && wide,
+          `2.0 apps: an RFI on its own on a phone: links both ways (to requirement-201, from design-package-structural-01), its schedule impact changed in place and an id linked, kept after a reload, and its history from the change log: ${hist.trim().split("\n").filter(Boolean).slice(0, 2).join(" / ")}`);
+        const n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n); }
       // meeting minutes: open it from the list, add an item to the latest meeting, reload, find it saved as a line of the meeting
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Meeting minutes')");
       await ap.waitForFunction(() => /meeting-15/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });

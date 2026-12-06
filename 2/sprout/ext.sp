@@ -39,8 +39,15 @@ literal-cell : literal-cell .. [
   ]
 ]
 
-#dates-are-texts : "A date is kept as a text like 2026-12-05 (year, month, day: so dates sort as texts and compare with < and >), and shown as 05DEC2026. These words read such a text; they don't check it's a real day."
+#letters : "the 26 letters as pairs, capital and small, for small and capitalized. Example: letters 4 gives [\"D\", \"d\"]"
+letters : 26 times [i | ["ABCDEFGHIJKLMNOPQRSTUVWXYZ" split "" i, "abcdefghijklmnopqrstuvwxyz" split "" i]]
+
+#dates-are-texts :"A date is kept as a text like 2026-12-05 (year, month, day: so dates sort as texts and compare with < and >), and shown as 05DEC2026. These words read such a text; they don't check it's a real day."
 literal-text : literal-text .. [
+  #small : "the text with its capitals made small (A to Z), so a search for duct finds Duct. Example: \"Duct B2-14\" small gives duct b2-14"
+  ~small : (to : letters from-pairs, text split "" fold ["", [a c | l : to get c, a .. (if (l = none) [c, l])]])
+  #capitalized : "the text with its first letter made a capital (a field's name as a label). Example: \"cost impact\" capitalized gives Cost impact"
+  ~capitalized : (to : letters each [p | [p 2, p 1]] from-pairs, cs : text split "", if (cs count = 0) [text, (u : to get (cs 1), (if (u = none) [cs 1, u]) .. ((cs drop 1) join ""))])
   #digits : "the whole number the text's digits spell; anything that isn't a digit counts as 0. Example: \"0207\" digits gives 207"
   ~digits : text split "" fold [0, [n d | n * 10 + (d match ["1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6, "7", 7, "8", 8, "9", 9, any, 0])]]
   #day-number : "a date's day number: days since a fixed day long ago, so two dates can be taken one from the other; the year is counted from March, so a leap day falls at a year's end. Example: \"2028-03-01\" day-number - (\"2028-02-28\" day-number) gives 2"

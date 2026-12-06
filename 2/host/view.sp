@@ -41,3 +41,13 @@ ball-chip : [who | if (who = "") [nothing, chip "with {who}"]]
 pick : [name options chosen on | row [label name, [tag : "pick", options : options, chosen : chosen, on : on, hint : name]]]
 #project-pick : "project-pick view: which project is in view (as the host's view-of gives it), CORE's choice: everything, a portfolio or a project; choosing one sends [on : \"project\", is : its id], and the tab keeps it for CORE too"
 project-pick : [v | pick ["Project", [["ALL", "Everything"]] .. (v portfolios each [p | [p id, p title]]) .. (v projects each [p | [p id, p title]]), v project, [on : "project"]]]
+#said : "said event: what a text box (its text) or a choice or pick (its is) sent, so one update case takes either"
+said : [e | t : e get "text", if (t = none) [e get "is", t]]
+#field-edit-fields : "field-edit [label, value, on, kind]: a record's field changed in place (CORE's drawer): its label, and a text box holding the value as text (none as empty), the label its hint; on comes back with text when it's changed; kind as a text box's"
+field-edit : [l v on kind | row [label l, text-box [text : if (v = none) ["", "{v}"], on : on, hint : l, kind : kind]]]
+#record-line-fields : "record-line [r, on]: one line for a record another names: its id (a button sending on, unless on is nothing), its title (or name) and its status"
+record-line : [r on | t : r get "title", n : r get "name", st : r get "status", row [if (on = nothing) [label (r id), button [r id, on]], label (if (t = none or (t = "")) [if (n = none) ["", n], t]), if (st = none or (st = "")) [nothing, chip st]]]
+#links-both-ways-fields : "links-both-ways [to, from, opens, off]: CORE's every link shown both ways: Links to (the records this one names, ring 3's links-to) and Linked from (those naming it, linked-from), each a record-line; opens r gives the event that opens r here, or nothing; off r the event that takes the link off (a Take off button), or nothing for a link this record doesn't hold itself"
+links-both-ways : [to from opens off | column ([label "Links to"] .. (if (to count = 0) [[para "Nothing yet." .. [class : "quiet"]], to each [x | (record-line [x, opens x]) .. (o : off x, if (o = nothing) [[], [button ["Take off", o]]])]]) .. [label "Linked from"] .. (if (from count = 0) [[para "Nothing links here." .. [class : "quiet"]], from each [x | record-line [x, opens x]]]))]
+#history-view-fields : "history-view entries: ring 3's history-of, newest first, a line each: when, who, and what changed (CORE's drawer's History)"
+history-view : [hs | column ([label "History"] .. (hs each [h | para "{h when}{if (h who = "") ["", ", {h who}"]}: {h what join "; "}" .. [class : "quiet"]]))]
