@@ -61,7 +61,9 @@ weekdays : calendar []
 #ontario : "ontario [from, to]: the calendar with Ontario's statutory holidays in those years. Example: ontario [2026, 2026] add [\"2026-12-24\", 1] gives 2026-12-29"
 ontario : [from to | calendar (to - from + 1 times [i | ontario-holidays (from + i - 1)] fold [[], [a b | a .. b]])]
 
-#network : "network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days), curve (\"pert\"; else triangular), done (a percent), after (the ids it starts after the finish of), with (the ids it starts with) and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today. Example: network [[[id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"] ids gives [\"a\", \"b\"]"
+#levels-pass : "levels-pass [waits, levels]: one pass toward each activity's level (1 more than the highest of those it waits for; 0 for one that waits for none): waits gives, for each, the places of those it waits for (p); one placed before it is read from this pass, the rest from levels. network repeats it until nothing changes, which takes one pass when activities come mostly in order. Example: levels-pass [[[p : [2]], [p : []], [p : [1]]], [0, 0, 0]] gives [1, 0, 2]"
+levels-pass : [ps lv | ps fold [[], [nw x | k : nw count + 1, nw .. [x p fold [0, [m q | m max ((if (q < k) [nw q, lv q]) + 1)]]]]]]
+#network : "network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve (\"pert\"; else triangular), done (a percent), after (the ids it starts after the finish of), with (the ids it starts with) and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today. Example: network [[[id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"] ids gives [\"a\", \"b\"]"
 network : [acts cal today |
   n : acts #count, t : cal index today
   place : n times [i | [acts i id, i]] from-pairs
@@ -70,7 +72,8 @@ network : [acts cal today |
   links : n times [i | a : acts i, (many [a, "after"] each [id | [id, 1]]) .. (many [a, "with"] each [id | [id, 0]]) keep [l | place has (l 1)] each [l | [place get (l 1), i, l 2, lag-of [a, l 1]]]] fold [[], [x y | x .. y]]
   into : links group [l | l 2], from : links group [l | l 1]
   of : [g k | if (g has k) [g get k, []]]
-  level : [lv tries | next : n times [i | of [into, i] fold [0, [m l | m max (lv (l 1) + 1)]]], if (next = lv) [lv, if (tries > n) [fail "network: these activities wait on each other in a loop", level [next, tries + 1]]]]
+  ps : n times [i | [p : of [into, i] each [l | l 1]]]
+  level : [lv tries | next : levels-pass [ps, lv], if (next = lv) [lv, if (tries > n) [fail "network: these activities wait on each other in a loop", level [next, tries + 1]]]]
   lv : level [n times [i | 0], 0]
   order : n times [i | i] sort [x y | lv x < (lv y)]
   new : (n times [k | [order k, k]]) sort [x y | x 1 < (y 1)] each [p | p 2]
@@ -81,7 +84,7 @@ network : [acts cal today |
     today : t
     acts : order each [i |
       a : acts i, s0 : cal index (a start), pct : pct-of a, likely : if (pct >= 100) [a days max 1, a days]
-      low : if (a has "low") [a low min likely, likely], high : if (a has "high") [a high max likely, likely]
+      low : if (a has "low") [a low min likely, likely * 0.9 + 0.5 floor max 1 min likely], high : if (a has "high") [a high max likely, likely * 1.4 + 0.5 floor max likely]
       fixed : pct >= 100, started : pct > 0
       start : if (fixed) [s0, if (started) [s0 min t, s0 max t]]
       ins : if (started) [[], of [into, i]], outs : of [from, i]
@@ -114,16 +117,16 @@ late-starts : [acts days end |
   ]]
   n times [i | back (n + 1 - i)]
 ]
-#schedule : "schedule network: the critical path: each activity's early and late start and finish (dates), its float (the working days it can slip without moving the finish) and whether it's critical (no float), with the finish. Example: schedule (network [[[id : \"a\", start : \"2026-12-07\", days : 3], [id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"c\", start : \"2026-12-07\", days : 1, after : [\"a\"]]], weekdays, \"2026-12-07\"]) activities 3 float gives 1"
+#schedule : "schedule network: the critical path: each activity's early and late start and finish (dates), its float (the working days it can slip without moving the finish) and whether it's critical (no float), with the finish; as working-day numbers too, for drawing (at, an activity's early start, and days, its length; end, the finish; today). Example: schedule (network [[[id : \"a\", start : \"2026-12-07\", days : 3], [id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"c\", start : \"2026-12-07\", days : 1, after : [\"a\"]]], weekdays, \"2026-12-07\"]) activities 3 float gives 1"
 schedule : [net |
   acts : net acts, cal : net calendar
   ds : acts each [a | length [a, a likely]]
   es : early-starts [acts, ds], end : finish-of [es, ds], ls : late-starts [acts, ds, end]
   day : [n | cal date-at n]
   [
-    finish : day end
+    finish : day end, end : end, today : net today
     activities : acts count times [k | f : ls k - (es k), [
-      id : net ids k, start : day (es k), finish : day (es k + (ds k) - 1 max (es k)), late-start : day (ls k), late-finish : day (ls k + (ds k) - 1 max (ls k)), float : f, critical : f <= 0
+      id : net ids k, at : es k, days : ds k, start : day (es k), finish : day (es k + (ds k) - 1 max (es k)), late-start : day (ls k), late-finish : day (ls k + (ds k) - 1 max (ls k)), float : f, critical : f <= 0
     ]]
   ]
 ]
@@ -158,5 +161,5 @@ monte-carlo : [acts runs draw | runs times [r |
   ds : acts count times [k | length [acts k, curve [acts k, draw [r, k]]]]
   finish-of [early-starts [acts, ds], ds]
 ]]
-#forecast : "forecast [network, runs, draw]: when it finishes, run after run: the P50 and P80 finish dates (half the runs, and four in five, finish by them) and each run's finish. Example: forecast [network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], 10, draws 1] p80 gives 2026-12-09"
+#forecast : "forecast [network, runs, draw]: when it finishes, run after run: the P50 and P80 finish dates (half the runs, and four in five, finish by them) and each run's finish. Example: forecast [network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], 10, draws 1] p80 gives 2026-12-10"
 forecast : [net runs draw | fs : monte-carlo [net acts, runs, draw], [p50 : net calendar date-at (fs percentile 0.5), p80 : net calendar date-at (fs percentile 0.8), finishes : fs]]

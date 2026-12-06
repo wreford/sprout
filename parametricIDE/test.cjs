@@ -2975,6 +2975,21 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const tkept = await tbox().innerText().catch(() => ""), tlit = await tbox().locator("button.on").allInnerTexts().catch(() => []);
       ok(tfirst.notice && tfirst.wide && /2 signed/.test(tkept) && /Given by Paul Okafor/.test(tkept) && tlit.join(", ") === "Erin Walsh, Megan Doyle",
         `2.0 apps: toolbox talks opens from the list on a phone with the notice, no sideways scroll; a talk added and signed by two is still signed after a reload (${tkept.split("\n")[0]}; ${tlit.join(", ")})`);
+      // PATH, the schedule: open it from the list, lengthen a critical activity by 5 working days, the finish moves, reload, kept
+      await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('PATH')");
+      await ap.waitForFunction(() => /P80 \d\d[A-Z]{3}\d{4}/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const gfirst = await ap.evaluate(() => ({ notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth,
+        bars: document.querySelectorAll(".v-label.bar").length, today: [...document.querySelectorAll(".v-label.bar")].some(b => b.textContent.includes("│")), green: [...document.querySelectorAll(".v-chip.critical, .v-label.bar.critical")].some(e => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return g > r && g > b }) }));   // critical is never green
+      const gfin = () => ap.evaluate(() => (document.body.innerText.match(/Finish (\d\d[A-Z]{3}\d{4})/) || [])[1]);
+      const gname = await ap.evaluate(() => [...document.querySelectorAll(".box")].find(b => b.querySelector(".v-chip.critical")).querySelector(".v-label").textContent), gbox = () => ap.locator(".box", { hasText: gname });
+      const gf0 = await gfin(), gdays = +(await gbox().locator("button", { hasText: / days$/ }).innerText()).split(" ")[0];
+      n = await aviews(); await gbox().locator("button", { hasText: / days$/ }).click(); await aafter(n);
+      n = await aviews(); await gbox().locator("input[aria-label='Working days']").fill(String(gdays + 5)); await gbox().locator("input[aria-label='Working days']").press("Enter"); await aafter(n);
+      const gf1 = await gfin(), gms = await ap.evaluate(() => +document.body.dataset.ms);
+      await ap.reload(); await ap.waitForFunction(() => /P80 \d\d[A-Z]{3}\d{4}/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const gf2 = await gfin(), gkept = await gbox().locator("button", { hasText: / days$/ }).innerText().catch(() => "");
+      ok(gfirst.notice && gfirst.wide && gfirst.bars > 5 && gfirst.today && !gfirst.green && gf1 !== gf0 && gf2 === gf1 && gkept === `${gdays + 5} days`,
+        `2.0 apps: PATH opens from the list on a phone with the notice, no sideways scroll, ${gfirst.bars} bars with today marked, critical not green; ${gname} from ${gdays} to ${gdays + 5} working days moves the finish from ${gf0} to ${gf1} (${gms} ms in the worker), still ${gf2} and ${gkept} after a reload`);
       await actx.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });

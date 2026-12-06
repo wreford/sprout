@@ -299,6 +299,7 @@ function draw(t0) {
 export async function prepare(text, mine_) {   // the scope pages run in: the library, the view words, the host's words (mine_: a database of tests.js's own)
   if (mine_) { given = db = mine_; E.ready(db); ready(db, LOOP + '\n' + SCHEMA) }
   const src = {}; for (const f of files()) src[f] = await text(new URL('../sprout/' + f, import.meta.url));
+  await import('../sprout/wasm.js'); S.choose({ numbers: 'wasm' });   // runs over numbers (the schedule's passes, Monte Carlo) in WebAssembly
   const L = library(S, f => src[f]), view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), L.up).cell;
   const made = S.exec(S.load(await text(new URL('../apps/made-up.sp', import.meta.url)), 'made-up'), L.up).cell;   // the made-up project every app shares
   const mine = S.fields({ ...host, 'made-up': made }), kinds = (k, w) => S.join.host(L.kind(k), S.fields(w));
