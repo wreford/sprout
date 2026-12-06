@@ -7,7 +7,7 @@
 <meta name="description" content="A running log of the interesting ideas and changes in TaskIAP 2.0 and Sprout 2.0, newest first.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="host/tab.css">
-<style>.page h2 { margin-top: 28px; } .page li { margin: 6px 0; }</style>
+<style>.page h2 { margin-top: 28px; } .page li { margin: 6px 0; } .shots { display: flex; gap: 12px; overflow-x: auto; padding: 4px 0 12px; } .shots figure { margin: 0; flex: 0 0 auto; width: 200px; } .shots img { width: 200px; border: 1px solid var(--line, #ddd); border-radius: 10px; } .shots figcaption { font-size: 13px; margin-top: 4px; }</style>
 </head>
 <body>
 <div class="page">
@@ -17,6 +17,11 @@
 
 <!-- each round adds its lines at the top of this list of days -->
 <h2>06DEC2026</h2>
+<div class="shots">
+<figure><img src="log/06dec2026-rfi.jpg" alt="The RFI app on a phone: counts at the top, then the RFIs" loading="lazy"><figcaption>RFIs on 1.0's demonstration, on a phone</figcaption></figure>
+<figure><img src="log/06dec2026-rfi-record.jpg" alt="One RFI open on its own: status, due date, who has it, days open, its cost and schedule impact" loading="lazy"><figcaption>One RFI on its own: who has it, days open, cost and +3 days</figcaption></figure>
+<figure><img src="log/06dec2026-path.jpg" alt="PATH, the schedule: the finish, P50 and P80, then each activity with a bar" loading="lazy"><figcaption>PATH: the finish, P50 and P80 from 2,000 runs</figcaption></figure>
+</div>
 <ul>
 <li><strong>PATH now hedges, as 1.0's FMC does.</strong> The runs take in the project's risks (each with its chance, its days and its cost, on the activity it bears on) and the open items holding work (nothing they hold starts before they clear), and give the finish and the cost from P10 to P90. Each bar shows where half and four in five of the runs finish that activity, and how often it was critical. Run beside 1.0's engine with the same dice, every run's finish and cost is the same.</li>
 <li><strong>A change answers at once and the odds tighten after.</strong> The first 500 runs come back with the change, in about a tenth of a second; more follow in the background, a slice at a time, until the P80 is known to a working day, so a tap never waits for ten thousand runs. Add a risk in 1.0 and PATH's P80 moves while it's open.</li>
