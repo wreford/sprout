@@ -8,17 +8,21 @@ requires : ["save", "swap", "draft"]
 start :
   self : "editor", today : "", name : "", source : "", saved : "", version : 0, at : "", opens : 0
   pages : [], cells : [], drawn : [], focus : 0, result : false, good : false, preview : false, note : "", history : [], draft : false, drafted : ""
+  live-of : "", live : false, shared : false, console : false
 
 #cells-are-the-truth : "the cells (each with its text, and the blank lines after it) make the source; an edit changes one cell"
 join-cells : [cs | (cs each [c | c text .. (c gap)]) join ""]
 
-#preview-kept : "an app page runs in its draw cell, from its start and the begin event the host gives an app (today, and its records or samples: their saves not carried out); its state is kept while the page's start stays the same"
+#preview-kept : "an app page runs in its draw cell, from its start and the begin event the host gives an app (today, and its records or samples: their saves not carried out); or, opened over the app (Edit), from the app's live state; its state is kept while the page's start stays the same"
 preview-of :
-  old page today |
-  r : if (old != false and (old start = (page start))) [false, guard [page update, [page start, [on : "begin", today : today]]]]
-  if (r = false) [old, [start : page start, state : if (r ok) [r value, page start], fault : if (r ok) ["", r errors 1]]]
+  old page today live |
+  r : true match
+    old != false and (old start = (page start)), false
+    old = false and (live != false), [ok : true, value : live]
+    any, guard [page update, [page start, [on : "begin", today : today]]]
+  if (r = false) [old, [start : page start, state : if (r ok) [r value, page start], fault : if (r ok) ["", r errors 1], line : 0, failed : false]]
 
-#look-checks : "new cells: the source checked (each cell's value and mistakes); the last check that reads is kept"
+#look-checks : "new cells: the source checked (each cell's value and mistakes); the last check that reads is kept, and while the page doesn't read the preview stays (drawn by that check's page), so nothing jumps under the fingers"
 look :
   s cs |
   source : join-cells cs
@@ -27,7 +31,7 @@ look :
   split : r loads and (r cells count != (cs count))
   s .. [
     source : source, result : r, cells : if (r loads) [r cells, cs], good : if (r loads) [r, s good]
-    opens : if (split) [s opens + 1, s opens], preview : if (runs) [preview-of [s preview, r page, s today], false]
+    opens : if (split) [s opens + 1, s opens], preview : if (runs) [preview-of [s preview, r page, s today, if (s name = (s live-of)) [s live, false]], if (r loads) [false, s preview]]
   ]
 
 #swaps-itself : "an edit; when the page is this editor and it runs, the editor swaps to it at once"
@@ -41,7 +45,7 @@ opened :
   s p |
   r : check (p source)
   one : (bare [p source, "\n"]) .. [errors : r errors, status : "error"]
-  look [s .. [name : p name, saved : p source, version : p version, at : p at, opens : s opens + 1, focus : 0, preview : false, note : "", draft : if (p has "draft") [p draft, false], drafted : ""], if (r loads) [r cells, [one]]]
+  look [s .. [name : p name, saved : p source, version : p version, at : p at, opens : s opens + 1, focus : 0, preview : false, note : "", draft : if (p has "draft") [p draft, false], drafted : "", shared : if (p has "shipped") [p shipped, s shared]], if (r loads) [r cells, [one]]]
 
 #drafts-in-sqlite : "edits not saved are kept as a draft in SQLite (iPhone Safari leaves a page without asking): when typing rests, a card closes, cells move, or the page is left; one back where it was saved clears it. The next open offers it: keep or discard"
 drafting :
@@ -68,14 +72,35 @@ typed : [s cs | t : apply [s, cs], if (t result loads and (t result cells count 
 #cards-move-down : "the place, after a card typed into was split into its cells, of the card that was at place at: the cards after the split one move down by its extra cells"
 moved : [s cs t at | if (s focus > 0 and (s focus < at) and (t result loads)) [at + (t cells count) - (cs count), at]]
 #new-page : "a page started from a name (spaces become hyphens): a title cell, nothing saved until Save; a name already kept opens that page"
-new-page : [s n | if (n = "") [s, if (s pages keep [p | p = n] count > 0) [opened [s .. [history : []], n read], (opened [s .. [history : []], [name : n, source : "title : \"{n}\"\n", version : 0, at : ""]]) .. [note : "a new page, {n}: Save keeps it"]]]]
+new-page : [s n | if (n = "") [s, if (s pages keep [p | p = n] count > 0) [opened [s .. [history : []], n read], (opened [s .. [history : []], [name : n, source : "title : \"{n}\"\n", version : 0, at : "", shipped : false]]) .. [note : "a new page, {n}: Save keeps it"]]]]
 
-#poke-the-preview : "an event inside the preview goes to the page's own update; its effects are not carried out; a mistake shows under the preview, where you were looking"
+#poke-the-preview : "an event inside the preview goes to the page's own update; its effects are not carried out; a mistake shows under the preview, where you were looking, with its line to open and the event kept: fix the cell and Run it again (Smalltalk's fix and continue)"
 poke :
   s e |
   p : s preview
   r : guard [s result page update, [p state, e]]
-  if (r ok) [s .. [preview : p .. [state : r value, fault : ""]], s .. [preview : p .. [fault : r errors 1]]]
+  if (r ok) [s .. [preview : p .. [state : r value, fault : "", failed : false]], s .. [preview : p .. [fault : r errors 1, line : r line, failed : e]]]
+#cell-at : "the place of the cell that holds line n"
+cell-at : [s n | (s cells keep [c | c line <= n]) count]
+
+#in-place : "the editor opened over an app (its Edit button): that app's own page, its preview the app's live state (the records it shows now); else the counter"
+begun : [s name | if (name = "") [opened [s, "counter" read], opened [s .. [live-of : name, live : name live], name read]]]
+
+#console : "one step run against the preview's state (named state) and the page's cells, as irb's or Lua's prompt: its value shown as a cell's is (any kind's records too: \"rfis\" records is a grid); a step that would save says so, and is carried out only when Run it is pressed"
+console : [s t | if (s preview = false or (t = "")) [s .. [console : false], s .. [console : (t run-step [page : s result page, state : s preview state, real : false]) .. [text : t, done : false]]]]
+run-it : [s | c : s console, s .. [console : (c text run-step [page : s result page, state : s preview state, real : true]) .. [text : c text, done : true]]]
+console-view :
+  s |
+  c : s console
+  said : if (c = false) [nothing, if (c ok) [output (c out), para (c error) .. [class : "fault"]]]
+  saves : if (c = false or (c effects count = 0)) [nothing, if (c done) [para "Carried out: {c effects join "; "}", row [para "Not carried out: {c effects join "; "}" .. [class : "fault"], button ["Run it", [on : "run-it"]]]]]
+  column [text-box [text : if (c = false) ["", c text], hint : "a step, as state rfis count", kind : "name", on : [on : "console"]], said, saves] .. [class : "console"]
+
+#fault-of : "a preview's mistake: what it was, the line to open, and the event to run again once it's fixed"
+fault-of : [s | p : s preview, if (p fault = "") [nothing, column [para "The preview's last event was not kept: {p fault}" .. [class : "fault"], row [if (p line > 0) [button ["Open line {p line}", [on : "focus", at : cell-at [s, p line]]], nothing], button ["Run it again", [on : "again"]]]]]]
+
+#the-app-live : "over an app: the app as its page draws it now, from its live state, its events going to the page's update (nothing saved), and the console under it"
+app-pane : [s | column [label "{s live-of}, live: a preview, nothing here is saved", frame [[on : "preview"], (guard [s good page draw, s preview state]) value], fault-of s, console-view s]]
 
 move :
   s i by |
@@ -87,7 +112,7 @@ update :
   #leaving-keeps-a-draft : "opening another page keeps this one's edits not saved as its draft first"
   state : if (event on match ["open", true, "new", true, "version", true, any, false]) [drafting [before, "leaving"], before]
   next : event on match
-    "begin", if (event again) [state, opened [state .. [self : event self, pages : event pages, today : event today], "counter" read]]
+    "begin", if (event again) [state, begun [state .. [self : event self, pages : event pages, today : event today], event edit]]
     "open", opened [state .. [history : []], event name read]
     "new", new-page [state, event text words join "-"]
     "history", history state
@@ -99,6 +124,9 @@ update :
     "add", (cs : (state cells take (event at)) .. [new-cell (state cells)] .. (state cells drop (event at)), t : apply [state .. [opens : state opens + 1], cs], t .. [focus : moved [state, cs, t, event at + 1]])
     "save", saved [state, [name : state name, source : state source] save]
     "preview", poke [state, event event]
+    "again", if (state preview = false or (state preview failed = false)) [state, poke [state, state preview failed]]
+    "console", console [state, event text]
+    "run-it", run-it state
     "keep-draft", keep-draft state
     "discard-draft", discard-draft state
     "swap-failed", state .. [note : "the editor kept running its last good version: {event message}"]
@@ -130,12 +158,12 @@ card-of :
   shown : true match
     c note, para (c gist) .. [class : "note"]
     status = "error" and (focused = false), column (c errors each [e | para "Line {e line}: {e message}" .. [class : "fault"]])
-    c name = "draw" and (s preview != false), column [frame [[on : "preview"], (guard [s result page draw, s preview state]) value], if (s preview fault = "") [nothing, para "The preview's last event was not kept: {s preview fault}" .. [class : "fault"]]]
+    c name = "draw" and (s preview != false) and (s live-of != (s name)), column [frame [[on : "preview"], (guard [s good page draw, s preview state]) value], fault-of s]
     c out = false, nothing
     any, output (c out)
   #why-this-value : "the open card says what its value was worked out from: each cell it reads, with that cell's value now"
   why : if (focused and (c from count > 0)) [column ([label "Worked out from"] .. (c from each [p | para "{p 1}: {p 2}" .. [class : "quiet"]])) .. [class : "why"], nothing]
-  tools : row [button ["Up", [on : "move", at : i, by : -1]], button ["Down", [on : "move", at : i, by : 1]], button ["Delete", [on : "delete", at : i]], button ["Add below", [on : "add", at : i]], button ["Done", [on : "focus", at : 0]]] .. [class : "tools"]
+  tools : row [button ["Up", [on : "move", at : i, by : -1]], button ["Down", [on : "move", at : i, by : 1]], button ["Delete", [on : "delete", at : i]], button ["Add below", [on : "add", at : i]], button ["Close", [on : "focus", at : 0]]] .. [class : "tools"]
   card [name : c name, uses : c uses, status : status, pulse : if (c ran and (broken = false)) [s result seq, 0], focus : focused, on : [on : "focus", at : i]] .. [
     head, if (focused or (c note = false)) [code, nothing], shown, why, if (focused) [tools, nothing]
   ]
@@ -156,16 +184,21 @@ draw :
   s |
   changed : s source != (s saved)
   broken : s result != false and (s result loads = false)
-  column
-    row [heading title, chip "{s name}, version {s version}{if (changed) [" (changed)", ""]}", button ["History", [on : "history"]] .. [active : s history count > 0]] .. [unsaved : changed]
+  live : s live-of != "" and (s name = (s live-of)) and (s preview != false)
+  notebook : column
+    row [heading title, chip "{s name}, version {s version}{if (changed) [" (changed)", ""]}", button ["History", [on : "history"]] .. [active : s history count > 0], button ["Save", [on : "save"]] .. [active : changed]] .. [unsaved : changed]
+    #here-be-dragons : "a page that came with the site is everyone's: said plainly, every time it's open"
+    if (s shared) [para "Here be dragons: {s name} is shared. Everyone who opens it gets what you Save; until then your changes are a draft, seen only here." .. [class : "dragons"], nothing]
     if (s draft = false) [nothing, row [para "Draft from {s draft at}: keep or discard", button ["Keep", [on : "keep-draft"]], button ["Discard", [on : "discard-draft"]]] .. [class : "draft"]]
     if (changed and (s name != "")) [said [s saved changes-to (s source), "Not saved yet: "], nothing]
     if (s history count = 0) [nothing, column (s history each [v | column [button ["version {v version}, {v at}, {v origin}", [on : "version", n : v version]] .. [active : v version = (s version)], said [v changes, ""]]]) .. [class : "history"]]
-    row ((s pages each [n | button [n, [on : "open", name : n]] .. [active : n = (s name)]]) .. [text-box [text : "", hint : "a new page's name", kind : "name", on : [on : "new"]], button ["Save", [on : "save"]] .. [active : changed]])
+    if (s live-of != "") [nothing, row ((s pages each [n | button [n, [on : "open", name : n]] .. [active : n = (s name)]]) .. [text-box [text : "", hint : "a new page's name", kind : "name", on : [on : "new"]]])]
     if (s name = (s self)) [para "This is the editor itself: a change that runs takes effect here as you type.", nothing]
     if (s note = "") [nothing, para (s note)]
     column (s drawn each [d | d view]) .. [class : "cells"]
     row [button ["Add a cell", [on : "add", at : s cells count]]]
+    if (live or (s preview = false)) [nothing, console-view s]
+  if (live) [split [pane ["cells", [notebook]] .. [active : true], pane ["app", [app-pane s]] .. [active : true]] .. [class : "live"], notebook]
 
 tests :
   look [start .. [name : "counter"], [[text : "title : 1", gap : "\n"]]] result ok
@@ -181,3 +214,5 @@ tests :
   (drafting [start .. [name : "counter", source : "a", saved : "b"], "rest"]) drafted = "a"
   (drafting [start .. [name : "counter", source : "a", saved : "b"], "edit"]) drafted = ""
   (drafting [start .. [name : "counter", source : "b", saved : "b", drafted : "a"], "focus"]) drafted = ""
+  cell-at [[cells : [[line : 1], [line : 4], [line : 9]]], 5] = 2
+  (preview-of [false, [start : [n : 0]], "", [n : 5]]) state = [n : 5]

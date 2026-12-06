@@ -1071,6 +1071,23 @@ tag drawn by the tab (the tab is being changed by another round; text bars were 
 **Why.** FMC is the core: the forecast must be fast where people use it, in the app, not only in a benchmark that calls
 the runs itself.
 
+## 84. The editor runs over the app, in the same worker, only when Edit is tapped (06DEC2026)
+
+**Decided (the owner: yes to an editor always available; the conditions the assistant's, agreed).** Every app's shell has
+an Edit button. The worker fetches the editor only then, parks the app (code, state, views) and runs the editor as the
+app, on the app's own page, with the parked state as its preview (a host word, `"rfi" live`). Done keeps edits not saved
+as a draft (round 12's) and runs the app again as saved: a new version if Save made one. A page that came with the site
+says it is shared whenever it is open. The console is one host word, `run-step`: a step with `state` and the page's cells
+in reach, its effects listed and given true, or carried out by the editor's turn when the person presses Run it.
+
+**Alternatives.** The editor in a second worker or an iframe (two copies of Sprout and the store's lock shared again);
+the editor always loaded with the app (every start-up pays for it); Done running the draft for this tab (records written
+by code no one saved); a records browser and an inspector as their own panes (the console already shows any value, and
+records as a grid).
+
+**Why.** The editor already is an app, so in place is parking one app and running another: no new protocol, start-up
+unchanged, and nothing reaches anyone else except through Save.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
