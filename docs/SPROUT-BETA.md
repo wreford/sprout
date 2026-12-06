@@ -8,7 +8,7 @@ decides the language questions in part 1, one at a time.
 - [ ] The held-brackets trial kept or dropped, after its speed and memory follow-up (and with it, whether `~` stays).
 - [ ] Every field numbered, or not (decides whether a bare rebind can be a `match` result without brackets).
 - [x] How one page uses another page's names: pages are cells, scope continues outward, effects are names given by the cells around (06DEC2026).
-- [ ] A long text continued with `\` at a line's end, or not.
+- [x] A long text continued with `\` at a line's end: yes (06DEC2026).
 
 ## 2. Library (the assistant's)
 - [ ] `is-in`, `else`, `find`, `sort-by`, `put`, `total`, `until` (docs/SPROUT-IMPROVEMENTS.md), each with a note and
