@@ -242,11 +242,15 @@ E.write(W.store(), { put: seedRows(null).map(([k, id, r, pos]) => [k, id, JSON.s
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
 // real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
 // made-up ones once), and a second open reads the same
-const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power' };
+const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power', pulse: 'contact-01' };
 for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
     [one.includes(`"${SHOWS[name]}`), b >= a, c === b, one === two].join(), 'true,true,true,true']); }
+// round 13's pain: a page naming a cell not written yet still runs as an app; the mistake is only where that cell is used
+{ const src = read('../editor/pages/counter.sp').replace('"take", (', '"half", halved state\n    "take", (').replace('tests :', 'tests :\n  halved [count : 4] = [count : 2]'); let got;
+  try { got = await W.opened('counter', src, '2027-04-19') } catch (e) { got = 'threw: ' + e.message }
+  extra.push(['a page with a cell not written yet (halved) still runs as an app, from its start', () => got, '[count : 0]']) }
 // the host's words for the pages, on the referee (the worker runs compiled code): check gives the worker's check, as values
 const sview = S.scope(S.exec(S.load(readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), 'view'), up).cell, up);
 const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.fromJS(C.toJS(W.check(m))); S.define(r, 'page', S.fields({})); return r }),

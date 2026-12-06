@@ -18,12 +18,20 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
 .v-split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .v-pane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .tabs { display: none; }
-@media (max-width: 760px) { .v-split { display: block; } .v-pane:not(.on) { display: none; } .tabs { display: flex; } }
+/* the editor over an app (Edit): its cells beside the app, live; on a phone the app stays on top (a third of the screen) and the cells scroll under it */
+.top #edit { margin-left: auto; min-height: 32px; padding: 3px 14px; }
+body[data-mode="edit"] .top #edit { background: var(--accent); color: var(--on); border-color: var(--accent); }
+.v-split.live > .v-pane[data-name="app"] { position: sticky; top: 0; max-height: 100vh; overflow: auto; }
+.v-para.dragons p { color: var(--bad); font-size: 14px; margin: 0; }
+.console .v-text-box { font: 14px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (max-width: 760px) { .v-split { display: block; } .v-pane:not(.on) { display: none; } .tabs { display: flex; }
+  .v-split.live { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 12px; }
+  .v-split.live > .v-pane[data-name="app"] { max-height: 36vh; z-index: 2; background: var(--bg); border-bottom: 2px solid var(--accent); padding-bottom: 6px; } }
 .v-heading { font-size: 1.3rem; margin: 0; }
 .v-para p { margin: 0 0 .5em; max-width: 70ch; }
 .v-label { font-weight: 600; font-size: 14px; }
 .v-chip { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
-.v-button { font: inherit; font-size: 15px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+.v-button, .v-ask { font: inherit; font-size: 15px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 12px; min-height: 38px; cursor: pointer; }
 .v-button.on { background: var(--accent); color: var(--on); border-color: var(--accent); }
 .v-text-box { font: inherit; font-size: 16px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 40px; min-width: 0; flex: 1 1 12em; }
@@ -100,3 +108,17 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .code-hints button span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .code-hints button.first { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 @media (pointer: coarse) { body:has(.keybar:not([hidden])) .page { padding-bottom: 120px; } }
+/* PULSE: a chat in one column; mine to the right, the apps' and the assistant's replies quiet; the composer stays at the bottom */
+.v-image { display: block; max-width: 100%; max-height: 60vh; border-radius: 8px; }
+.v-column.box.mine { margin-left: 12%; border-color: var(--accent); }
+.v-column.box.reply { margin-right: 12%; background: var(--code); }
+.v-column.box.record { border-style: dashed; }
+.v-column.box.composer { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -8px 12px var(--bg); }
+.v-chip.unread { background: var(--accent); color: var(--on); border-color: var(--accent); }
+.v-output.report .out-table td, .v-output.report .out-table th { white-space: normal; }
+@media (max-width: 560px) {   /* a report's table: one card a row on a phone */
+  .v-output.report .out-table tr:first-child { display: none; }
+  .v-output.report .out-table, .v-output.report .out-table tbody, .v-output.report .out-table tr, .v-output.report .out-table td { display: block; }
+  .v-output.report .out-table tr { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+  .v-output.report .out-table td { border: 0; padding: 1px 0; }
+  .v-output.report .out-table td::before { content: attr(data-label) ": "; color: var(--muted); } }

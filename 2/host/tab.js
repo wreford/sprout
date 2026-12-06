@@ -21,8 +21,17 @@ const lines = (text, from, values, errors) => { const val = new Map(values || []
   return text.split('\n').map((l, k) => { const n = from + k, e = err.get(n), v = val.get(n);
     return `<div class="ln${e ? ' bad' : ''}" data-n="${n}">${colour(l)}${e ? `<span class="err">  ${esc(e.replace(/^line \d+: /, ''))}</span>` : v !== undefined ? `<span class="val">  ${esc(v)}</span>` : ''}</div>` }).join('') + '\n' };
 
+// ---- what an ask button asks the phone for: a photo (the camera or a picture, made at most 640 px, as a JPEG data
+// address) or the place (latitude, longitude and how sure); "" when it gives none
+function ask(what) {
+  if (what === 'place') return new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok(`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} ±${Math.round(p.coords.accuracy)} m`), () => ok(''), { enableHighAccuracy: true, timeout: 15000 }) : ok(''));
+  return new Promise(ok => { const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+    f.onchange = async () => { const file = f.files[0]; if (!file) return ok(''); const b = await createImageBitmap(file), k = Math.min(1, 640 / Math.max(b.width, b.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(b.width * k), height: Math.round(b.height * k) });
+      c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.7)) };
+    f.click() });
+}
 // ---- the worker, and what's sent to it: an edit waits while another is being worked out; the newest one goes next
-let worker, waiting = false, held = [], root, last = null;
+let worker, waiting = false, held = [], root, last = null, resting = 0;   // resting: typing paused, its rest event not sent yet
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
 function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
@@ -33,14 +42,14 @@ function send(event) {   // events go in the order made; while one is worked out
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', frame: 'div', nothing: 'span' };
+const TAGS = { image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', frame: 'div', nothing: 'span' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
   const tag = TAGS[n.tag] ? n.tag : 'nothing';
   if (!el || el._tag !== tag) { const fresh = document.createElement(TAGS[tag]); fresh._tag = tag; fresh.className = 'v-' + tag; if (el) el.replaceWith(fresh); el = fresh; make(el, tag) }
   el.className = `v-${tag}${n.active === true ? ' on' : ''}${n.class ? ' ' + n.class : ''}`;
-  el.title = n.hint || ''; el._on = n.on; if (tag === 'frame') el._frame = n.on;
+  el.title = n.hint || ''; el._on = n.on; el._n = n; if (tag === 'frame') el._frame = n.on;
   if (tag === 'pane') el.dataset.name = n.name;
   if (n.unsaved !== undefined) document.body.dataset.unsaved = n.unsaved ? '1' : '';   // the editor has edits not saved: leaving the page asks first
   if (['heading', 'label', 'chip', 'button'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
@@ -53,7 +62,9 @@ function patch(el, n) {
     if (document.activeElement !== el && el.value !== String(n.text ?? '')) el.value = n.text ?? '' }   // what's being typed is never replaced
   if (tag === 'pick') { const h = (n.options || []).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (el._h !== h) el.innerHTML = el._h = h;
     el.setAttribute('aria-label', n.hint || ''); if (el.value !== String(n.chosen ?? '')) el.value = n.chosen ?? '' }
-  if (tag === 'output') { const h = output(n.out); if (el._h !== h) el.innerHTML = el._h = h }
+  if (tag === 'image' && el.getAttribute('src') !== String(n.src ?? '')) { el.src = n.src ?? ''; el.alt = n.hint || '' }
+  if (tag === 'ask') { el.textContent = n.text ?? ''; el._ask = n.ask }
+  if (tag === 'output') { const h = output(n.out); if (el._h !== h) { el.innerHTML = el._h = h; if (n.class === 'open') el.querySelector('details')?.setAttribute('open', '') } }   // open: its fields shown at once (the console's inspector)
   if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;
     if (n.pulse && el._pulse !== n.pulse) el._beat = !el._beat; if (n.pulse) el.classList.add(el._beat ? 'pulse' : 'pulse2'); el._pulse = n.pulse }   // a new name restarts it: no layout forced
   if (['card', 'column', 'row', 'split', 'pane', 'frame'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
@@ -63,7 +74,10 @@ function patch(el, n) {
 }
 function make(el, tag) {
   if (tag === 'button') el.onclick = () => send(eventFor(el, el._on));
-  if (tag === 'text-box') el.onchange = () => send(eventFor(el, { ...el._on, text: el.value }));
+  if (tag === 'text-box') { el.onchange = () => send(eventFor(el, { ...el._on, text: el.value }));   // live: each keystroke sent too (completion as you type); enter: Enter sends it
+    el.oninput = () => el._n?.live && send(eventFor(el, { ...el._on, text: el.value }));
+    el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && el._n?.enter) { e.preventDefault(); send(eventFor(el, { ...el._on, text: el.value })); send(eventFor(el, el._n.enter)); el.value = '' } } }   // sent: the box empties, as a chat's does
+  if (tag === 'ask') el.onclick = () => ask(el._ask).then(text => text && send(eventFor(el, { ...el._on, text })));
   if (tag === 'pick') el.onchange = () => send(eventFor(el, { ...el._on, is: el.value }));
   if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
   if (tag !== 'code-edit') return;
@@ -72,7 +86,7 @@ function make(el, tag) {
     el.querySelector('.code-errs').innerHTML = [...new Set((el._n.errors || []).map(e => `<p>Line ${e.line}: ${esc(String(e.message).replace(/^line \d+: /, ''))}</p>`))].join('') };
   el._paint = paint;
   ta.addEventListener('input', () => { paint(); stale(el); bar(ta); hints(el); send(eventFor(el, { ...el._n.on, text: ta.value }));
-    clearTimeout(el._rest); if (el._n.rest) el._rest = setTimeout(() => send(eventFor(el, el._n.rest)), 1500) });   // rest: typing paused a second and a half
+    clearTimeout(el._rest); resting = 0; if (el._n.rest) { resting = el._rest = setTimeout(() => { resting = 0; send(eventFor(el, el._n.rest)) }, 1500) } });   // rest: typing paused a second and a half (until it's sent, the page isn't idle)
   for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { bar(ta); hints(el) });
   ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = '' }, 150));
   el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); put(ta, b.dataset.rest) });
@@ -101,7 +115,7 @@ function output(o) {
   if (o.t === 'text') return `<div class="out-text">${esc(o.s)}</div>`;
   if (o.t === 'fn') return `<span class="out-fn">${esc(o.s)}</span>`;
   const more = o.more ? `<p class="out-more">and ${o.more} more</p>` : '';
-  if (o.t === 'table') return `<div class="out-wide"><table class="out-table"><tr>${(o.cols || []).map(c => `<th>${esc(c)}</th>`).join('')}</tr>${(o.rows || []).map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</table></div>${more}`;
+  if (o.t === 'table') return `<div class="out-wide"><table class="out-table"><tr>${(o.cols || []).map(c => `<th>${esc(c)}</th>`).join('')}</tr>${(o.rows || []).map(r => `<tr>${r.map((x, i) => `<td data-label="${esc(o.cols?.[i] ?? '')}">${esc(x)}</td>`).join('')}</tr>`).join('')}</table></div>${more}`;
   const fields = o.fields || [], parts = o.parts || [], n = fields.length + parts.length;
   if (!n) return '<span class="out-num">[ ]</span>';
   const rows = [...fields.map(([k, v]) => `<li><b>${esc(k)}</b> ${output(v)}</li>`), ...parts.map((v, i) => `<li><b>${i + 1}</b> ${output(v)}</li>`)].join('');
@@ -149,6 +163,8 @@ function bar(ta) {
   keybar.innerHTML = `<div class="hint">${esc(said)}</div><div class="chips">${list.map(x => `<button data-rest="${esc(x.rest)}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
 }
 
+// Edit (an app's shell): the editor over the app, its page in place; Done back to the app, as saved (the worker keeps the rest as a draft)
+export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
 export function start(boot, place = document.querySelector('#app')) {
   root = place;
   addEventListener('beforeunload', e => { if (document.body.dataset.unsaved === '1') { e.preventDefault(); e.returnValue = '' } });
@@ -162,7 +178,7 @@ export function start(boot, place = document.querySelector('#app')) {
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
-    waiting = false; if (held.length) send(held.shift()); else if (!data.busy) document.body.dataset.idle = '1';
+    waiting = false; if (held.length) send(held.shift()); else if (!data.busy && !resting) document.body.dataset.idle = '1';
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first

@@ -1106,6 +1106,60 @@ an event the app asks for is the loop's own rule). Weather now (1.0 draws its ye
 
 **Why.** FMC is the core: a project needs to know when to do what and how much it may cost, with what may go wrong in
 it, and a person needs the answer at once, not after 10,000 runs.
+## 85. PULSE drives the apps through their own pages; messages and reports are records and small values (06DEC2026)
+
+**Decided (the assistant's, round 17, under decisions 66, 67, 69, 70 and 80; the owner may overturn any of it).**
+1. **One model, many interfaces.** A `/` command is found from the app's own page, never listed by hand: the host word
+   `"rfi" app` gives an app's page as it runs (its latest version), PULSE runs its `update` with the begin event it was
+   sent, draws it (once as it opens, once with its Add form open) and reads what a person could press or type with the
+   view word `controls`. An action is a button that isn't a choice (a choice's `on` says `is`); what it needs is the
+   text boxes and choices drawn since the button before it. `/rfi rfi-004 answer "Use a lift"` sends the app's update
+   the very events its own buttons send, in PULSE's turn, so the app's rules (an RFI needs a subject and a date) and its
+   saves are the app's; its `note` is the reply. A page that `requires` `apps` has every app in the list of apps kept
+   (seeded) as it opens, and after its own writes is sent its begin event again, so its cards read what it just did.
+2. **Messages are records** of a kind `messages` in the one store (id, project, thread, who, at, text, kind, photo,
+   place, cites, apply, report, base, reply-to), only ever added: a proposal is settled by a later message, never by
+   changing it. A thread is a record's id or the project's (its channel). Read marks are each person's `seen` record.
+   `at` is the demonstration's day with this device's time.
+3. **Live cards**: an id named in a message shows as round 13's record line; PULSE reads only the kinds the messages
+   name, so round 12's live channel sends it begin again when one changes.
+4. **`?` the assistant** answers by plain rules when no model is connected, and says so on every answer: counts and
+   reports by kind (late, open, closed, by CORE's rule), each record cited; a proposal when a record and one of its
+   app's actions are named, applied (run as the person) or dismissed by a person. 1.0's model path (`workspace/ai.js`)
+   runs in CORE's tab with the key there; joining it to PULSE's worker is the next revision.
+5. **Reports (the owner, mid-round).** A report is one small value, `[kind, where, columns, sort, group, detail]`, run on
+   its kind's records in view; each follow-up (less or more detail, add or remove a column, sort or group by, only
+   someone, someone too with close forms, late or open, back) makes a changed copy with `..`, kept in a new message
+   whose `base` is the last, so back works and every step stays in the thread. The card shows the report in one line,
+   which forms matched, each column as a button that takes it off, the table (one card a row on a phone), Pin and CSV
+   (as text, for now). A personal column (date of birth) shows only to a role that may see it (Human resources here);
+   otherwise the card says why. People are CORE's contacts; three made-up ones (Steve, Stephen, Steven, with dates of
+   birth) were added to the demonstration, which had none.
+
+**Alternatives.** Each app listing its commands in a cell (a second description of what its buttons already say).
+Commands calling the apps' inner cells (raise, give-answer) directly (skips the app's own event handling, and the names
+differ app to app). Messages edited in place for a proposal's state (breaks only ever added). Reports as SQL text (not a
+value a person or a model can change one field of). Every record kind loaded for cards (fine now; not at a giga project).
+
+**Why.** The owner: one model, many applications, and PULSE a first-class interface to all of them. Driving the app's
+own update is the only way a command can't drift from the button; reading the page is what makes a new app's actions
+appear in the chat with no work. Small values changed by copy keep reports easy for people and models to reason about.
+## 86. The editor runs over the app, in the same worker, only when Edit is tapped (06DEC2026)
+
+**Decided (the owner: yes to an editor always available; the conditions the assistant's, agreed).** Every app's shell has
+an Edit button. The worker fetches the editor only then, parks the app (code, state, views) and runs the editor as the
+app, on the app's own page, with the parked state as its preview (a host word, `"rfi" live`). Done keeps edits not saved
+as a draft (round 12's) and runs the app again as saved: a new version if Save made one. A page that came with the site
+says it is shared whenever it is open. The console is one host word, `run-step`: a step with `state` and the page's cells
+in reach, its effects listed and given true, or carried out by the editor's turn when the person presses Run it.
+
+**Alternatives.** The editor in a second worker or an iframe (two copies of Sprout and the store's lock shared again);
+the editor always loaded with the app (every start-up pays for it); Done running the draft for this tab (records written
+by code no one saved); a records browser and an inspector as their own panes (the console already shows any value, and
+records as a grid).
+
+**Why.** The editor already is an app, so in place is parking one app and running another: no new protocol, start-up
+unchanged, and nothing reaches anyone else except through Save.
 
 ## Next candidates (01DEC2026)
 

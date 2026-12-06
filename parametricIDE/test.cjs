@@ -2786,7 +2786,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     // a half-typed cell leaves the editor running; one that fails only as it runs is swapped out again, and said so
     await setText('"Sprout workbench"', '"Sprout workbench'); const half = { heading: await heading(), stale: await ep.evaluate(() => document.querySelectorAll(".v-card.stale").length) };
     await setText('"Sprout workbench', '"Sprout workbench"');
-    await focus("draw"); await setText("  column\n", "  column\n    if (s opens > 1) [s nope, nothing]\n");
+    await focus("draw"); await setText("  notebook : column\n", "  notebook : column\n    if (s opens > 1) [s nope, nothing]\n");
     const fell = { heading: await heading(), note: await ep.evaluate(() => [...document.querySelectorAll(".v-para")].map(p => p.textContent).join(" ")) };
     await setText("    if (s opens > 1) [s nope, nothing]\n", "");
     ok(half.heading === "Sprout workbench" && half.stale > 10 && fell.heading === "Sprout workbench" && /kept running its last good version/.test(fell.note),
@@ -2813,16 +2813,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(hist.join(" / ") === "version 2, edited / version 1, shipped" && old.chip === "editor, version 1" && old.shipped && old.heading === "Sprout workbench",
       `2.0 editor: History lists the page's versions from SQLite (${hist.join(" / ")}), and one opens as it was (${old.chip}) while the saved editor keeps running`);
     // a page from nothing, typed as a person would (round 11): a new page's name, Add below gives a cell whose stand-in is selected and takes the keys, a
-    // note and its cell typed into one card stay one card (no key lost) until Done splits them, and the preview starts from the begin event
+    // note and its cell typed into one card stay one card (no key lost) until Close splits them, and the preview starts from the begin event
     n = await views(); await ep.fill("input[aria-label=\"a new page's name\"]", "scratch talks"); await ep.press("input[aria-label=\"a new page's name\"]", "Enter"); await after(n);
     await focus("title"); n = await views(); await ep.click("button:text-is('Add below')"); await after(n);
     await ep.waitForFunction(() => { const t = document.activeElement; return t?.className === "code-ta" && t.value.slice(t.selectionStart, t.selectionEnd) === "cell-2 : 0" }, null, { timeout: 15000 });
     n = await views(); await ep.keyboard.type('#a-note : "said first"\nlater : 1 + 2', { delay: 5 }); await after(n); await ep.waitForFunction(() => document.body.dataset.idle === "1");
     const one = await ep.evaluate(() => ({ cards: document.querySelectorAll(".v-card").length, text: document.querySelector(".v-card.focus textarea").value }));
-    n = await views(); await ep.click("button:text-is('Done')"); await after(n);
+    n = await views(); await ep.click("button:text-is('Close')"); await after(n);
     const split = await ep.evaluate(() => [...document.querySelectorAll(".v-card")].map(c => c.className.includes("note") ? "note" : (c.querySelector(".v-output") || {}).textContent || ""));
     ok(one.cards === 2 && one.text === '#a-note : "said first"\nlater : 1 + 2' && split.length === 3 && split[1] === "note" && split[2] === "3",
-      `2.0 editor: a new page from a name; a note and its cell typed into one card stay one card while typed (${one.cards} cards) and are split on Done (${split.join(" / ")})`);
+      `2.0 editor: a new page from a name; a note and its cell typed into one card stay one card while typed (${one.cards} cards) and are split on Close (${split.join(" / ")})`);
     // a draft in SQLite (round 12): the counter's start, typed as 7 at the top and never saved, was kept as a draft when
     // another page opened; a reload offers it (iPhone Safari ignores the leave-page question), and Keep brings it back
     await ep.reload(); await ep.waitForFunction(() => /Draft from \d\d[A-Z]{3}\d{4} \d\d:\d\d: keep or discard/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
@@ -2898,6 +2898,64 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(/requirement-201/.test(to) && /design-package-structural-01/.test(from) && /\+2 days/.test(panel) && /\+4 days/.test(again) && /risk-02/.test(to) && /Schedule impact \(days\): 2 → 4/.test(hist) && /Linked to risk-02/.test(hist) && /Added/.test(hist) && wide,
           `2.0 apps: an RFI on its own on a phone: links both ways (to requirement-201, from design-package-structural-01), its schedule impact changed in place and an id linked, kept after a reload, and its history from the change log: ${hist.trim().split("\n").filter(Boolean).slice(0, 2).join(" / ")}`);
         const n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n); }
+      // PULSE (round 17): on a phone, an RFI raised by /rfi raise (the RFI app's own events) appears in the open RFI app
+      // live; a card for rfi-006 changes when it's answered in CORE; ? how many RFIs are late gives the RFI app's number,
+      // citing each; and the owner's four messages build a report, the date of birth refused for a project manager
+      { const pu = await actx.newPage(); pu.on("pageerror", e => pageErrors.push("PULSE: " + e.message));
+        const txt = () => pu.evaluate(() => document.querySelector("#app").innerText);
+        const until = (re, page = pu) => page.waitForFunction(re => new RegExp(re).test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", re, { timeout: 30000 });
+        const say = async (t, re) => { await pu.fill(".composer input", t); await pu.press(".composer input", "Enter"); await until(re) };
+        await pu.goto(BASE + "../2/apps/"); await pu.click("a:text-is('PULSE')"); await pu.waitForSelector(".composer input", { timeout: 30000 });
+        await pu.fill(".composer input", "/rfi "); const hint = await until("/rfi raise \"Subject\"").then(() => true, () => false);
+        await say('/rfi raise "Slab edge at grid C" "Is the edge form to stay?" 2027-04-26', "rfi-0\\d\\d raised");
+        const raised = (await txt()).match(/(rfi-0\d\d) raised/)[1];
+        const inRfi = await until(`${raised}[\\s\\S]*Slab edge at grid C`, ap).then(() => true, () => false);
+        await say("Can someone look at rfi-006 before the pour?", "rfi-006");
+        const card = () => pu.evaluate(() => [...document.querySelectorAll(".box.record")].map(b => b.innerText).find(t => /rfi-006/.test(t)) || "");
+        const before = await card();
+        const core = await actx.newPage(); await core.goto(BASE + "../workspace/#/rfi/rfi-006"); await core.waitForSelector('#drawer dd[data-edit="status"]', { timeout: 30000 });
+        await core.evaluate(async () => { const D = document.querySelector("#drawer"); D.querySelector('dd[data-edit="status"]').click(); const s = D.querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await (await import("../engine/store.js")).idle(); });
+        const liveCard = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Answered/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);
+        await core.close();
+        await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
+        await say("? how many RFIs are late", "RFIs late in view: \\d+");
+        const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/rfi-\d+/g) || []).length;
+        for (const q of ["? show me all resources named Steve", "? less detail", "? add DOB"]) await say(q, `${q.slice(2)}[\\s\\S]*Changed the report|${q.slice(2)}[\\s\\S]*Here is the report`);
+        await say("? show Stephens too", "Stephens too[\\s\\S]*3 found");
+        const report = await txt(), wide = await pu.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        await pu.goto(BASE + "../2/apps/app.html?name=rfi"); await pu.waitForFunction(() => /\d+ late/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        const app = +(await txt()).match(/(\d+) late/)[1];
+        await pu.selectOption("select[aria-label=Project]", "riverside-tower-site-offices"); await pu.waitForFunction(() => localStorage.getItem("taskiap.workspace.project") === "riverside-tower-site-offices" && document.body.dataset.idle === "1");   // the pick back, for the apps after
+        ok(hint && inRfi && /Open|Draft/.test(before) && liveCard && late === app && late > 0 && cited === late && wide,
+          `PULSE on a phone: /rfi raise made ${raised}, shown live in the open RFI app; the card for rfi-006 changed to Answered when CORE answered it; ? how many RFIs are late said ${late} citing ${cited} (the RFI app: ${app}); no sideways scroll`);
+        ok(/first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found/.test(report) && /Matched Steve, Stephen, Steven/.test(report) && /DOB isn't shown: it's personal, and a project manager's role may not see it/.test(report) && /Stephen Osei/.test(report) && !/1979/.test(report),
+          "PULSE: the owner's four messages (all resources named Steve, less detail, add DOB, Stephens too) give the report's rows and columns, the date of birth refused for a project manager");
+        await pu.close(); }
+      // the editor in place (round 15): Edit on RFI on a phone opens its own page over the app, marked as shared; a cell
+      // changed shows in the live preview at once (the app's own records); the console runs a step on the live state and
+      // inspects a value, and a step that would save isn't carried out; Done goes back to the app as saved (a draft for this
+      // editor only, not for another tab), and only Save makes the change everyone's
+      { const heading = () => ap.evaluate(() => document.querySelector("#app .v-heading")?.textContent);
+        const box = async (step) => { const n = await aviews(); await ap.fill(".console input", step); await ap.press(".console input", "Enter"); await aafter(n); return ap.innerText(".console"); };
+        let n = await aviews(); await ap.tap("#edit"); await aafter(n);
+        const opened = { dragons: /Here be dragons: rfi is shared/.test(await ap.innerText("#app")), preview: await ap.evaluate(() => document.querySelector(".v-pane[data-name=app] .v-frame")?.innerText || ""), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth) };
+        n = await aviews(); await ap.evaluate(() => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith("title :")).click()); await aafter(n);
+        await ap.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf('"RFIs"') + 5; t.focus(); t.setSelectionRange(i, i); });
+        n = await aviews(); await ap.keyboard.type(" log"); await aafter(n);
+        const live = await ap.evaluate(() => document.querySelector(".v-pane[data-name=app] .v-frame .v-heading")?.textContent);
+        const counted = await box("state rfis count"), inspected = await box("state rfis 1"), refused = await box('"rfis" save ((state rfis 1) .. [title : "Not this"])');
+        n = await aviews(); await ap.tap("#edit"); await aafter(n); const back = await heading();
+        const other = await actx.newPage(); await other.goto(BASE + "../2/apps/app.html?name=rfi"); await other.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        const elsewhere = { heading: await other.evaluate(() => document.querySelector("#app .v-heading").textContent), notThis: /Not this/.test(await other.innerText("body")) }; await other.close();
+        n = await aviews(); await ap.tap("#edit"); await aafter(n); const offered = /Draft from/.test(await ap.innerText("#app"));
+        n = await aviews(); await ap.click("button:text-is('Keep')"); await aafter(n); n = await aviews(); await ap.click("button:text-is('Save')"); await aafter(n);
+        n = await aviews(); await ap.tap("#edit"); await aafter(n); const saved = await heading();
+        ok(opened.dragons && /RFIs/.test(opened.preview) && /rfi-002/.test(opened.preview) && opened.wide && live === "RFIs log",
+          `2.0 apps: Edit on RFI on a phone opens its own page in place, marked shared, the preview the app's live records, no sideways scroll; a cell changed shows there at once (${live})`);
+        ok(/^\d+/.test(counted.trim()) && /\d+ fields/.test(inspected) && /Not carried out: rfis save/.test(refused) && !elsewhere.notThis,
+          `2.0 apps: the console runs a step on the live state (state rfis count gives ${counted.trim().split("\n")[0]}), inspects a value (${inspected.trim().split("\n")[0]}), and a step that would save isn't carried out`);
+        ok(back === "RFIs" && elsewhere.heading === "RFIs" && offered && saved === "RFIs log",
+          `2.0 apps: Done goes back to the app as saved (${back}), another tab still gets ${elsewhere.heading}; the edit stays a draft, offered on the next Edit, and after Save the app runs it (${saved})`); }
       // meeting minutes: open it from the list, add an item to the latest meeting, reload, find it saved as a line of the meeting
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Meeting minutes')");
       await ap.waitForFunction(() => /meeting-15/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
@@ -2985,7 +3043,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       for (const who of ["Erin Walsh", "Megan Doyle"]) { n = await aviews(); await tbox().locator(`button:text-is('${who}')`).click(); await aafter(n); }
       await ap.reload(); await ap.waitForFunction(() => /Silica dust/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const tkept = await tbox().innerText().catch(() => ""), tlit = await tbox().locator("button.on").allInnerTexts().catch(() => []);
-      ok(tfirst.notice && tfirst.wide && /2 signed/.test(tkept) && /Given by Paul Okafor/.test(tkept) && tlit.join(", ") === "Erin Walsh, Megan Doyle",
+      ok(tfirst.notice && tfirst.wide && /2 of \d+ signed/.test(tkept) && /Given by Paul Okafor/.test(tkept) && tlit.join(", ") === "Erin Walsh, Megan Doyle",
         `2.0 apps: toolbox talks opens from the list on a phone with the notice, no sideways scroll; a talk added and signed by two is still signed after a reload (${tkept.split("\n")[0]}; ${tlit.join(", ")})`);
       // PATH, the schedule: open it from the list, lengthen a critical activity (not a milestone) by 5 working days, the finish moves, reload, kept
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('PATH')");

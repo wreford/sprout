@@ -53,3 +53,14 @@ record-line : [r on | t : r get "title", n : r get "name", st : r get "status", 
 links-both-ways : [to from opens off | column ([label "Links to"] .. (if (to count = 0) [[para "Nothing yet." .. [class : "quiet"]], to each [x | (record-line [x, opens x]) .. (o : off x, if (o = nothing) [[], [button ["Take off", o]]])]]) .. [label "Linked from"] .. (if (from count = 0) [[para "Nothing links here." .. [class : "quiet"]], from each [x | record-line [x, opens x]]]))]
 #history-view-fields : "history-view entries: ring 3's history-of, newest first, a line each: when, who, and what changed (CORE's drawer's History)"
 history-view : [hs | column ([label "History"] .. (hs each [h | para "{h when}{if (h who = "") ["", ", {h who}"]}: {h what join "; "}" .. [class : "quiet"]]))]
+#image : "image [src, alt]: a picture (a photo taken in the field, kept as a data address), fitted to the width"
+image : [src alt | [tag : "image", src : src, hint : alt]]
+#ask-fields : "ask [text, what, on]: a button that asks the phone for something and sends on with text: what \"photo\" (the camera or a picture, made small, as a data address) or \"place\" (where the phone is: latitude, longitude and how sure, ±8 m)"
+ask : [t what on | [tag : "ask", text : t, ask : what, on : on]]
+#controls : "controls view: what a person can press or type into in a view, in the order drawn: each button and text box as [kind, text, on, box] (a text box's text is its hint, box its kind: date, number…), so a page can send another app's update the very events that app's own buttons send (PULSE's / commands). Example: controls (row [text-box [text : \"\", on : [on : \"a\"], hint : \"Answer\"], button [\"Answer\", [on : \"b\"]]]) each [c | c text] gives [\"Answer\", \"Answer\"]"
+controls : [v |
+  t : v get "tag"
+  said : [f | x : v get f, if (x = none) ["", x]]
+  mine : if (t = "button" or (t = "text-box")) [[[kind : t, text : said (if (t = "button") ["text", "hint"]), on : v on, box : said "kind"]], []]
+  if (t = none) [[], mine .. (v count times [i | controls (v i)] fold [[], [a x | a .. x]])]
+]

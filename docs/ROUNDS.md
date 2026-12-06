@@ -789,3 +789,130 @@ The owner: FMC is the core (when to do what and how much money to spend on it). 
   `dollars` (moved to ring 2). 1.0 still does better: the list above, above all weather and what moved the forecast.
 - Next revision: PATH gets weather in the runs, what moved the forecast (the change log's sentences against the P80
   before and after), bars zoomed to the weeks ahead, and a change built in place so it answers within 100 ms.
+
+### Round 17: PULSE, revision 1 (06DEC2026)
+The owner: PULSE is a first-class interface to all the apps; people are used to chat bots; Copilot plus Teams, and it
+needs to be amazing. Mid-round: tidy reports built and refined in the chat. Decision 84.
+- **App: PULSE** (`2/apps/pulse.sp`, 334 lines, linked first in `2/apps/index.html`). One column on a phone: the
+  project's channel (CORE's project in view) and a thread on any record; Threads lists them with unread marks (each
+  person's `seen` record); messages are records of kind `messages`, only ever added, with who and when; mine on the
+  right, the apps' and the assistant's quiet; the composer stays at the bottom with what `/`, `?` and `@` do.
+  `/` runs any app's action through that app's own update (decision 84.1): `/rfi raise "Slab edge at grid C" "Is the
+  edge form to stay?" 2027-04-26` raises rfi-019 by the RFI app's rules, its note the reply; completion offers the apps,
+  then each app's commands with what they need (`/rfi raise "Subject" "Question" "Answer needed by"`, `/rfi rfi-004
+  answer "Answer"`, a record's Send to people), and people after `@`. A record named in a message is a live card
+  (round 13's record line), changing when CORE changes it. `?` answers by plain rules and says so: counts of a kind,
+  late, open or closed, citing each record; a proposal (`? close rfi-003` → `/rfi rfi-003 close`, Apply runs it as the
+  person, Dismiss settles it); else what it can do. Reports: `? show me all resources named Steve`, `? less detail`,
+  `? add DOB`, `? show Stephens too`, each a changed copy of one report value (kind, where, columns, sort, group,
+  detail), the card a plain line ("Contacts where first name is Steve or Stephen or Steven or Stevie · name, company,
+  phone · 3 found", "Matched Steve, Stephen, Steven"), columns as buttons that take them off, Less, More, Back, the
+  table one card a row on a phone, Pin, CSV (as text); the date of birth hidden from a project manager, saying why.
+  A photo (made at most 640 px) and the place (latitude, longitude, ±metres) attach to a message.
+- **Shared, not copied.** View words (`2/host/view.sp`): `controls` (what can be pressed or typed in any view),
+  `image`, `ask`. Ring 2: `starts-with`, and `ddmmmyyyy-time`, moved out of ring 3's `history-of`, which uses it. Host
+  (`2/host/worker.js`, +14): `"rfi" app`, `"2027-04-19" at-now`, every app in the list kept for a page requiring
+  `apps`, and such a page sent begin again after its own writes. Tab (`2/host/tab.js`, +22, the other agents' area,
+  small): the `image` and `ask` tags (camera or picture, and the phone's position), a text box's `live` (each keystroke)
+  and `enter` (Enter sends), a table cell's label for the phone's card layout; `tab.css` +15. Demonstration
+  (`workspace/data.js`): three made-up contacts, Steve Novak, Stephen Osei and Steven Park, with `born`, which CORE's
+  contacts had none of. 476 lines added, 11 removed (334 of them PULSE).
+- **IDE.** The editor `requires` `apps` (`2/editor/editor.sp`, one word, the other agent's file): every app in the list
+  is now a page the editor lists, without running each app first (round 13's pain).
+- **Dogfood.** `settled` (proposal settled) was typed into the editor at iPhone size over the shipped cell, 66 keys in
+  1.8 s, saved as version 2; read back from SQLite it was the file, character for character. Painful: while typing,
+  the card showed "unknown name s" from a part typed (stale, cleared on the next check), and a cell's text box still has
+  no find, so getting to one of 60 cells is scrolling.
+- **Tests.** `node 2/sprout/tests.js`: 247 pass (PULSE's tests cell 13 steps on both engines: ids and kinds read from
+  text, the late count on CORE's rule, the owner's four report messages step by step with the right rows and columns,
+  the date of birth shown to Human resources and refused to a project manager, CSV quoting, unread and threads; its
+  begin through the real loop). Site suite: PULSE on a phone: `/rfi raise` makes the next RFI, shown in the open RFI app
+  live; a card for rfi-006 turns Answered when CORE answers it; `? how many RFIs are late` (everything in view) gives the
+  RFI app's number, citing each; the four report messages, DOB refused; no sideways scroll. Found by it: picking
+  Everything stopped the turn (the channel ALL read as a record's id), and `/rfi` completion put each RFI's Send to
+  people before Raise (commands for no one record now come first). Found in the screenshots (three in 2/log.html): the
+  box kept its text after Enter (it empties now), and the composer was three rows (now two).
+- **What 1.0's PULSE still does better.** Ten report types with their fields and required ones; markup on a photo, its
+  EXIF position and heading, the stamped copy, compass and tilt; the outbox, share sheet, email and download, offline
+  with messages waiting; the field-reports record and progress to the schedule; Time (clock in and out). And 1.0's
+  assistant with a model (ai.js), in CORE's tab.
+- **Open questions.** Should `?` need its mark for report follow-ups (decision 67 says yes; the owner's example wrote
+  them plainly)? Who may see a personal field: roles from where (here a state field, Project manager, and Human
+  resources may see)? A message's time is the demonstration's day with this device's clock. Photos are data addresses
+  in the record and its log (about 40 kB each): a file store next? A page driving other apps runs their begin in its
+  turn (PATH's forecast, about 0.3 s, the first time `/path` is typed).
+- **Reflection.** Learned: an app's page is already a full description of what it can do: its buttons and boxes are
+  the commands, so one model, many interfaces cost a view walk, not a protocol. Library next: ring 3 a `kind-of` id
+  (rfi-004 is one of rfis) and labels per kind from CORE's list, both now in PULSE. Editor: better (apps listed without
+  running them); still painful, finding a cell in a long page. Awkward in Sprout: inside a cell being made, its own
+  field names shadow the outer ones (`[cols : cols each label, rows : … cols …]` read the new cols), which cost a bug;
+  a host word with no message needs `now`. Almost copied: the date and time shown, written in history-of and about to be
+  written again (now ring 2's). 1.0 still does better: the field capture above, and a real model behind the assistant.
+- Next revision: the model path (ai.js's key and model) behind `?`, proposing `/` commands and report changes, and
+  1.0's report types as cards (an RFI, a hazard) with their required fields.
+
+### Round 15: the IDE built into Sprout, always available (06DEC2026)
+The owner: yes to an editor in every app, on the assistant's three conditions (loaded only when asked for; edits are
+drafts, live for the editor only, until saved as a version; "here be dragons" visible). Decision 84.
+- **Edit, in place** (`2/apps/app.html`, `2/host/worker.js`, `2/host/tab.js`, `2/editor/editor.sp`). Every app's shell
+  has an Edit button (a deliberate tap, never a gesture). The worker fetches the editor only then, parks the app (its
+  code, state and views) and runs the editor over it on the app's own page: the preview is the app's live state (the
+  records it shows now, not a copy started again), the cells beside it on a wide screen; on a phone the app stays on
+  top (a third of the screen) and the cells scroll under it. Done keeps edits not saved as a draft and runs the app again
+  as saved: a new version if Save made one (its state kept unless its start changed). The page says plainly, every time
+  it's open, that it's shared: "Here be dragons: rfi is shared. Everyone who opens it gets what you Save; until then your
+  changes are a draft, seen only here." The standalone editor stays for new pages; in place, its page list and new-page
+  box are left out. The card's own Done is now Close (one Done on the screen).
+- **Round 13's pains, fixed.** An app's page opens in the editor whether or not the app has run in this browser (Edit is
+  on the app; the shell seeds its page). A page naming a cell not written yet now runs: its cells are run with
+  `keepGoing`, so the mistake is only where that cell is used (a tests.js check: the counter with an update case and a
+  test calling `halved`, unwritten, opens from its start). Found on the way: `openApp` kept the previous app when none of
+  a page's versions ran (tests.js opened the toolbox talks in place of the counter); it starts from none now.
+- **What was taken from the inspirations, and why.** HyperCard: browse and edit as two modes, Edit a button; user levels
+  not taken (one author level until approval exists; script level is what the console is). Smalltalk: inspect through the
+  console (a value as a cell's output: fields as a tree, records as a grid; `why` was already on every open card), and
+  fix and continue: a preview event that fails is kept, the mistake says its line with Open line N, and Run it again
+  sends the event to the fixed page. Jupyter: already there (each cell's output under it, stale and pulse as run state).
+  NewtonScript's soups: the console's `"rfis" records` is the records browser (any kind, as a grid); no separate browser.
+  irb, Lua, Io: the console, one line, a Sprout step with `state` (the live state) and the page's cells in reach
+  (`run-step`, a host word), on top of the app pane so it's always in reach; a value it gives opens at once (the
+  inspector); a step that would save says so ("Not carried out: rfis save [id : …]") and runs for real only on Run it. Rebol: the editor's own words stay few (Edit, Done, Close, Save, Run it, Run it again).
+- **Dogfood.** Toolbox talks, through its own Edit at phone size (390×844, touch): the `talk-box` cell's chip changed from
+  "2 signed" to "2 of 8 signed" (20 keys typed one at a time), the preview showed it at once on the live talks, Close,
+  Save (version 2), Done: the app shows it. The committed file is the source read back from SQLite, character for
+  character. Painful, and fixed: typing a `{` mid-text made the page stop reading, the preview went away, the whole
+  editor was drawn as another tree and the text area made again, so the caret jumped to the end and the next 15 keys
+  landed after the last line. Now the preview stays while the page doesn't read (drawn by the last page that read), so
+  nothing jumps under the fingers.
+- **Flaky editor test, found and fixed** (the coordinator's ask; its own commit). The two 2.0 editor site tests failing
+  about one run in three were the test reading the page one event behind, not a draft changing a save: typing that
+  paused sent its rest event (round 12's draft) 1.5 s later, and its view was taken by the next step's wait as the
+  answer to its click; every later step then read the view before its own. The tab now isn't idle while a rest is due.
+  Twelve runs of the editor part before: 4 failed; after: 9 of 9 passed, and it passed in three full suites.
+- **Numbers** (software Chromium here; phones emulated). App start-up without Edit, RFI on a phone, reload to the first
+  view idle, median of 7, before and after alternated twice: 841 and 684 ms before, 732 and 715 ms after: the same within
+  the noise, and no request for the editor until Edit is tapped (checked). Edit opening, tap to the editor drawn: RFI 514
+  ms on a phone and 590 ms on a desktop (its 250-line page checked), Toolbox talks 230, 135, 151 ms. A keystroke in edit
+  mode, key to view drawn (Toolbox talks, 20 keys): medians 44 to 61 ms, the worst 64 to 179 ms; the worker's own time
+  for a key in RFI 44 ms.
+- **Tests.** `node 2/sprout/tests.js`: 244 (the unwritten cell; the editor's tests cell: `cell-at`, the preview from the
+  live state). Site suite, a new 2.0 test on a phone: Edit on RFI opens its page in place marked shared, the preview
+  RFI's live records with no sideways scroll; the title cell typed into shows "RFIs log" in the preview at once; the
+  console gives `state rfis count`, inspects `state rfis 1` (its fields), and a save step isn't carried out; Done shows
+  "RFIs" again and another tab gets "RFIs"; the next Edit offers the draft; Keep, Save, Done: the app runs "RFIs log". The
+  site suite: 415 ok, the only failure the expected source/files.json line; Toolbox talks' test now reads "2 of 8 signed".
+- Lines: about 145 added and 35 removed in code and tests (editor.sp 183 → 218, worker.js 344 → 377); nothing made
+  obsolete was left (the in-place editor reuses the editor's own cards, preview and drafts; the apps list's line pointing
+  at the standalone editor now names Edit). Three phone screenshots (iPhone 13) are in 2/log.html's 06DEC2026 strip.
+- **Open questions.** Who may Save a shared page (approval, the next step the owner named)? User levels then: most people
+  browse, some author, few script? Should Done carry the preview's state back (it holds events that weren't saved, so
+  not now)? A tap on a value in the app to inspect it (Smalltalk's way) needs views to say which cell drew them; the
+  console does it by name for now.
+- **Reflection.** Learned: the editor already was an app, so "built in" was parking one app and running another in the
+  same worker: 45 lines of host, no new protocol. Library next: none for this round; ring 3's `one-of` (still) would
+  shorten the editor's update. Is the editor better: yes, it is one tap from any app on the records you're looking at;
+  still painful, long lines on a phone scroll sideways and there is no find. Awkward in Sprout: a host word can't be
+  tested in a page's tests cell (the referee has no host), so the console is tested only in the browser. Almost copied:
+  a second preview for edit mode; the draw card's and the app pane's share `fault-of` and one guard. 1.0 still does
+  better: Xtrůd's editor has find, wrapping and files in and out.
+- Next revision: approval for Save on a shared page (who may make a version everyone gets), and find in the editor.
