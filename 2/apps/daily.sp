@@ -26,7 +26,7 @@ start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], trades : [], reports : [], at : "2027-04-19", delay : [what : "", cause : ""], visitor : "", reason : "", note : ""
 
 #first-open : "the first time, the made-up reports are saved; after that the saved ones are read back; today's report is shown"
-opened : [s e | firms : trades ("orgs" records), s .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := "daily" records-or samples]]
+opened : [s e | firms : trades ("orgs" records), found : "daily" records-or samples, s .. [today := e today, at := e today, view := e project view-of, trades := firms, reports := found]]
 
 #the-day-shown : "the latest version of the day's report, or none when there's no report for that day yet"
 report : [s | (r : latest-revisions (in-view [s reports, s view]) keep [x | x date = (s at)], if (r count = 0) [none, r 1])]

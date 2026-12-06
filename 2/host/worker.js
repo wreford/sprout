@@ -99,7 +99,8 @@ function describe(v, depth = 0) {   // a value as an output: a number, text, a t
   return { t: 'tree', fields: named.slice(0, 50).map(k => [String(k), out(val(k))]), parts: parts.map(p => describe(p, depth + 1)), more: n - parts.length };
 }
 // a line's values: its steps' that sit least deep (a line with two steps shows both; a step inside a [ ] on the line, none)
-const brief = v => { const s = describe(v).s ?? S.show(v, 1); return s.length > 60 ? s.slice(0, 59) + '…' : s };
+const shown = v => { try { return describe(v) } catch (e) { if (!(e instanceof S.Fail)) throw e; return { t: 'num', s: '…' } } };   // a held step that fails shows as … (its mistake is on its own line)
+const brief = v => { const s = shown(v).s ?? S.show(v, 1, 0, 1); return s.length > 60 ? s.slice(0, 59) + '…' : s };
 function onLines(values, deep, from, to) {
   const at = new Map(); for (const [it, v] of values) if (it.line >= from && it.line <= to) (at.get(it.line) ?? at.set(it.line, []).get(it.line)).push([it, v]);
   return [...at].map(([l, xs]) => { const d = Math.min(...xs.map(([it]) => deep.get(it))); return [l, xs.filter(([it]) => deep.get(it) === d).sort((a, b) => a[0].col - b[0].col).map(([, v]) => brief(v)).join('   ')] });
@@ -130,6 +131,7 @@ function check(src) {
   const [, errors] = quietly(() => {
     const r = S.openFile(d, up, { keepGoing: true, seed: it => { const c = byItem.get(it); return c && !dirty.has(c) ? prev.get(c.key).value : undefined } }); s = r.s;
     S.hooks.effect = standIn; S.advance(r);
+    for (const c of cells) { const v = dirty.has(c) && mine.get(c.it); if (S.isCell(v)) { const [, e] = quietly(() => S.show(v, 1, 1)); for (const x of e) s.errors.push([c.it, x]) } }   // every step's value shown: a cell's held steps worked out, so their mistakes show where they are written
     const page = { f: s.names }, start = field(page, 'start'), draw = field(page, 'draw'), tests = field(page, 'tests');
     if (start !== undefined && draw && (ran('start') || ran('draw'))) { const [, e] = quietly(() => S.toJS(S.call(draw, start, up, standIn)));   // the whole view, worked out
       for (const x of e) s.errors.push([its.find(it => it.name === 'draw'), x]) }
@@ -149,7 +151,7 @@ function check(src) {
       : old.values.map(([l, v]) => [l - old.line + c.line, v]);
     c.value = c.note || c.it.lazy || c.it.change ? undefined : new_ ? mine.get(c.it) : old.value;
     const said = c.it.chain.length === 1 && (c.it.chain[0].s !== undefined || c.it.chain[0].n !== undefined);   // a literal says itself
-    c.out = new_ ? (c.note || said || c.value === undefined ? false : (() => { try { return describe(c.value) } catch (e) { return { t: 'num', s: '…' } } })()) : old.out;
+    c.out = new_ ? (c.note || said || c.value === undefined ? false : shown(c.value)) : old.out;
     c.said = new_ ? (c.value === undefined || c.value?.fn || c.value?.host || c.value?.m ? undefined : (() => { try { return brief(c.value) } catch (e) { return '…' } })()) : old.said;   // its value in a line, for why
     fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line, ms: c.ms, said: c.said }); c.ran = dirty.has(c);
   }
@@ -176,7 +178,7 @@ const hintOf = note => { const m = / Example: (.*)$/.exec(note); return m ? m[1]
 const KIND = v => typeof v === 'number' ? 'number' : typeof v === 'string' ? 'text' : typeof v === 'boolean' ? 'boolean' : S.isCell(v) ? 'cell' : '';
 function inReach(w, f) {
   const v = f && 'v' in f ? f.v : undefined, k = KIND(v), fields = k === 'cell' ? [...v.f.keys()].filter(x => typeof x === 'string' && x[0] !== '#').slice(0, 40) : [];
-  return { w, of: '', hint: v === undefined ? '' : k ? brief(v) : describe(v).s, kind: k, fields };
+  return { w, of: '', hint: v === undefined ? '' : k ? brief(v) : shown(v).s, kind: k, fields };
 }
 function wordsOf(cells) {   // the rings', the view's and the host's names and kind words, each with its note's example
   const all = new Map(), add = (w, of, hint) => { const k = of + ' ' + w, o = all.get(k); if (!o) all.set(k, { w, of, hint, kind: '', fields: [] }); else if (!o.hint) o.hint = hint };
@@ -223,7 +225,7 @@ const textWords = () => ({ records: loop.words.records, history: loop.words.hist
   'run-step': S.word('run-step', (text, m) => { const g = k => S.get(m, k, up), outer = S.hooks.effect, page = g('page'), sc = S.scope(S.isCell(page) ? page : S.fields({}), up), fx = [];
     const said = e => `${e.kind ? `${e.kind} ` : ''}${e.effect} ${brief(e.cell)}`;
     const [v, errs] = quietly(() => S.call(S.get(S.exec(S.load(`step : [state | ${text}]`), sc, { effect: standIn }).cell, 'step', sc), g('state'), sc, e => { fx.push(said(e)); return g('real') === true ? outer(e) : true }));
-    return cellJS({ ok: !errs.length, out: v === undefined ? false : describe(v), error: errs.length ? plain(errs[0].message) : '', effects: fx }) }),
+    return cellJS({ ok: !errs.length, out: v === undefined ? false : shown(v), error: errs.length ? plain(errs[0].message) : '', effects: fx }) }),
   // "rfi" versions: every version of a page kept in SQLite, newest first, each as read gives it (name, source, version, at),
   // who made it (origin) and what changed from the version before it, as sentences (changes.js)
   versions: S.word('versions', name => cellJS(db.selectObjects('select n as version, at, origin, source from versions where name = ? order by n desc', [name]).map((v, i, vs) => ({ name, ...v, changes: vs[i + 1] ? changes(vs[i + 1].source, v.source) : [] }))), { now: true }) });
@@ -311,8 +313,10 @@ function viewOf(v, at, was, now) {
   if (n) o.$ = Array.from({ length: n }, (_, i) => viewOf(v.f.get(i + 1).v, at + '/' + (i + 1), was, now));
   return o;
 }
+// an effect met while drawing: a step held in [ ] that sends one ran when draw first read it, outside its turn
+const drawing = e => S.fail(`${e.effect} was sent while the page was drawn, so it was not carried out: a step written in [ ] runs when it is first read, and draw read this one. Make it a step of the update's own run, where it runs in its turn, as in found : "daily" records-or samples, then reports := found`);
 function draw(t0) {
-  const now = new Map(), [v, errs] = quietly(() => viewOf(S.call(app.code.draw, state, up, standIn), '', drawnAt, now));
+  const now = new Map(), [v, errs] = quietly(() => viewOf(S.call(app.code.draw, state, up, drawing), '', drawnAt, now));
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
   const first = stages && (lap('draw'), stages); stages = null;
@@ -365,7 +369,7 @@ function openApp(name, tries, today) {
 }
 // for tests.js: open an app on the given database through the real loop, and give back its state
 export async function opened(name, source, today) { await openApp(name, [{ n: 0, source }], today); while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored, once its work in the background is done: canonical text
-export { check }; export const scopeUp = () => up, store = () => db;
+export { check, drawing }; export const scopeUp = () => up, store = () => db;
 onmessage = async ({ data }) => {
   if (data.event) { inbox.push(data.event); return pump() }
   if (data.mode) return toMode(data.mode);

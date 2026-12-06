@@ -311,6 +311,10 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
     [one.includes(`"${SHOWS[name]}`), b >= a, c === b, one === two].join(), 'true,true,true,true']); }
+// the held-brackets trial: an effect first read by draw (a step held in [ ]) is refused, saying where to move it
+{ let said = ''; try { W.drawing({ effect: 'save' }) } catch (e) { said = e.message }
+  extra.push(['an effect met while a page is drawn says it was not carried out, why, and where to write it', () => said,
+    'save was sent while the page was drawn, so it was not carried out: a step written in [ ] runs when it is first read, and draw read this one. Make it a step of the update\'s own run, where it runs in its turn, as in found : "daily" records-or samples, then reports := found']) }
 // round 13's pain: a page naming a cell not written yet still runs as an app; the mistake is only where that cell is used
 { const src = read('../editor/pages/counter.sp').replace('"take", (', '"half", halved state\n    "take", (').replace('tests :', 'tests :\n  halved [count : 4] = [count : 2]'); let got;
   try { got = await W.opened('counter', src, '2027-04-19') } catch (e) { got = 'threw: ' + e.message }

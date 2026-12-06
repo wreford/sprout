@@ -24,8 +24,8 @@ let VER = 0, TURN = 0, FR = null, BIRTH = 0, AT = 0;
 const EFFECT = e => hooks.effect ? hooks.effect(e) : fail(`${e.effect}: there is no loop here to carry out effects`);   // the host's handler: exec and call set hooks.effect while they run
 export const turn = () => ++TURN, made = { straight: 0, held: 0 };   // made: steps of cells worked out when made, and held
 const names = () => Object.assign(new Map(), { b: ++BIRTH });   // a run's names: born now, so a held step worked out later doesn't count them as read
-class Held { constructor(it, env) { this.it = it; this.env = env; this.at = ++AT; this.memo = null } get v() { return memo(this, () => drive(work(this), EFFECT), this.it) } }
-function* work(h) { const it = h.it, v = yield* chain(it.chain, h.env); if (!it.change || it.change.length < 2) return v;   // a change along a path: set in the name's version above
+class Held { constructor(it, env) { this.it = it; this.env = env; this.at = ++AT; this.memo = null } get v() { const v = memo(this, () => drive(work(this), EFFECT), this.it), m = this.memo; if (!m.names.length && !m.held.length) this.env = null; return v } }   // read nothing that can change: its names aren't needed again
+function* work(h) { const it = h.it, v = yield* chain(it.chain, h.env); hooks.watch?.(it, v, h.env); if (!it.change || it.change.length < 2) return v;   // watch: the editor shows a held step's value once worked out; a change along a path: set in the name's version above
   const [f, fs] = find(h.env, it.change[0]); return yield* setIn(yield* read(f, fs, it), it.change.slice(1), v, it, h.env.depth, h.env) }
 function fresh(m) {   // still current: nothing it read has a new version
   if (m.V === VER) return true;

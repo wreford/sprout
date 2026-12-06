@@ -186,8 +186,8 @@ const runChain = (ts, s, tail) => (code.get(ts) || (code.set(ts, compile(ts)), c
 // ---- holding (as the referee): a cell's steps held, worked out when read, kept with the versions of the names they read
 
 export const turn = () => ++TURN, made = { straight: 0, held: 0 }, reworked = { n: 0 };
-class Held { constructor(it, env) { this.it = it; this.env = env; this.at = ++AT; this.memo = null } get v() { return memo(this, () => work(this), this.it) } }
-function work(h) { const it = h.it, v = runChain(it.chain, h.env); if (!it.change || it.change.length < 2) return v;   // a change along a path: set in the name's version above
+class Held { constructor(it, env) { this.it = it; this.env = env; this.at = ++AT; this.memo = null } get v() { const v = memo(this, () => work(this), this.it), m = this.memo; if (!m.names.length && !m.held.length) this.env = null; return v } }   // read nothing that can change: its names aren't needed again
+function work(h) { const it = h.it, v = runChain(it.chain, h.env); hooks.watch?.(it, v, h.env); if (!it.change || it.change.length < 2) return v;   // watch: the editor shows a held step's value once worked out; a change along a path: set in the name's version above
   const [f, fs] = find(h.env, it.change[0]); return setIn(read(f, fs, it), it.change.slice(1), v, it, h.env.depth, h.env) }
 function fresh(m) {   // still current: nothing it read has a new version
   if (m.V === VER) return true;
