@@ -65,6 +65,13 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 .latest{margin-top:8px}.latest a{display:block;padding:11px 0;border-bottom:1px solid var(--line);text-decoration:none}
 .latest b{display:block;font:700 21px/1.15 "Barlow Condensed",sans-serif}.latest a:hover b{color:var(--hv)}
 .latest small{color:var(--mut);font-size:13.5px}.latest a.all{border:0;color:var(--hv);font-weight:700}
+.two{border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:20px;background:var(--bg)}
+.two h2{font-size:26px;margin:0 0 4px}.two h2 a{text-decoration:none}.two h2 a:hover{color:var(--hv)}
+.two .count{font-size:15.5px;color:var(--mut);margin:0 0 8px}
+.two dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;margin:0 0 10px;font-size:15px}
+.two dt,.two dd{margin:0;padding:6px 0;border-bottom:1px solid var(--line)}.two dd{color:var(--mut);text-align:right;padding-left:14px}
+.two .all{color:var(--hv);font-weight:700;text-decoration:none;font-size:15px}.two .all:hover{text-decoration:underline}
+.two+script+.parts{margin-top:24px}
 @media (max-width:640px){.parts{grid-template-columns:1fr}.hero h1{font-size:36px}.part .brand{min-height:0}}
 @media (max-width:420px){.hero h1{font-size:33px}.feature h2{font-size:26px}.fhead img{width:56px;height:56px}.hero .acts .btn{flex:1 1 100%}}
 </style>
@@ -79,6 +86,17 @@ footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px sol
 <div class="acts"><a class="btn" href="/workspace/">Open CORE →</a><a class="btn alt" href="/parametricIDE/#walkthrough">Walk through a model</a></div>
 <p class="note">A demonstration on fictional projects, not production software. <a href="/download.html">Download the site</a> to run it from one file. <a href="/help/">Read the manual</a>.</p>
 </section>
+<section class="two" id="two" hidden><h2><a href="/2/">TaskIAP 2.0</a></h2><p class="count"></p><dl></dl><a class="all" href="/2/#progress">Every feature, 1.0 and 2.0 →</a></section>
+<script>
+// TaskIAP 2.0 against 1.0, from the one list (2/progress.json): the counts in words and its main rows; left out when the site is opened from its one file
+if (location.protocol.startsWith("http")) fetch("/2/progress.json", { cache: "no-cache" }).then(r => r.json()).then(({ rows }) => {
+  const old = rows.filter(r => r.one), started = old.filter(r => r.status !== "not started").length, level = old.filter(r => /^(at 1\.0's level|better than 1\.0)$/.test(r.status)).length;
+  const el = document.getElementById("two"), esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  el.querySelector(".count").textContent = `Being rebuilt beside 1.0: ${started} of 1.0's ${old.length} features started in 2.0, ${level} at 1.0's level.`;
+  el.querySelector("dl").innerHTML = rows.filter(r => r.main).map(r => `<dt>${esc(r.name)}</dt><dd>${esc(r.status)}</dd>`).join("");
+  el.hidden = false;
+}).catch(() => {});
+</script>
 <div class="parts">
 <section class="part"><img class="ic" src="/icons/pulse-180.png" alt="" width="56" height="56"><h3><a href="/pulse/">PULSE</a></h3><p>The field app: time, photos and site reports from a phone, with GPS.</p><div class="go"><a href="/pulse/">Open PULSE →</a></div></section>
 <section class="part"><img class="ic" src="/icons/core-180.png" alt="" width="56" height="56"><h3><a href="/workspace/">CORE</a></h3><p>The schedule, RFIs, risks and every other record, linked to each other and to the model.</p><div class="go"><a href="/workspace/">Open CORE →</a></div></section>
