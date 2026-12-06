@@ -22,6 +22,12 @@ owner agreed to the assistant's re-plan, adding: quality over quantity.
 ## The aim for every round
 The owner, after round 9's design: keep going; simple architecture, improved language, improved everything from 1.0. And (06DEC2026): no cruft. Each round deletes what it made obsolete and says how many lines it removed.
 
+## Error messages
+The owner, 06DEC2026: we need the best error messages ever. Every error a person can see says what went wrong, where
+(the writer's line, the code shown and the spot marked), why, the values involved in short, and a fix, in plain words
+for a person on site and for a language model (the assistant's standard, after Elm and Rust); a test holds every
+message to it.
+
 ## UI inspiration
 The owner, 06DEC2026: Trello, Basecamp, Slack and TikTok have decent UI; take inspiration from them. The assistant's
 reading, as shared view words: Trello's boards and a card's back; Basecamp's calm words and one project home of tiles;
