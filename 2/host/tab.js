@@ -42,7 +42,7 @@ function send(event) {   // events go in the order made; while one is worked out
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span' };
+const TAGS = { image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -51,16 +51,17 @@ function patch(el, n) {
   el.className = `v-${tag}${n.active === true ? ' on' : ''}${n.class ? ' ' + n.class : ''}`;
   el.title = n.hint || ''; el._on = n.on; el._n = n; if (tag === 'frame') el._frame = n.on;
   if (tag === 'pane') el.dataset.name = n.name;
+  if (n.anchor || el.id) el.id = n.anchor || '';   // what a pill jumps to
   if (n.unsaved !== undefined) document.body.dataset.unsaved = n.unsaved ? '1' : '';   // the editor has edits not saved: leaving the page asks first
   if (['heading', 'label', 'chip', 'button'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
-  if (tag === 'para') { const h = String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join(''); if (el.innerHTML !== h) el.innerHTML = h }
+  if (tag === 'para') { const h = prose(n); if (el._h !== h) el.innerHTML = el._h = h }
   if (tag === 'code-view') { const k = JSON.stringify([n.text, n.line, n.values, n.errors]); if (el._k !== k) { el._k = k; el.innerHTML = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1) } }   // coloured again only when it changed
   if (tag === 'code-edit') edit(el, n);
   if (tag === 'blocks') { const k = JSON.stringify([n.tree, n.chosen, n.errors, n.values]); if (el._k !== k) { el._k = k; el.innerHTML = blocksHTML(n) } }
   // kind signed (a temperature, a credit): no inputmode keyboard has a minus key on every phone (iPhone's decimal and
   // numeric pads have none), so it's the plain keyboard; the page reads the text with number
-  if (tag === 'text-box') { el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || ''); el.autocapitalize = n.kind === 'name' ? 'off' : '';   // a name (a page's) is a lowercase word: no capital from the phone
-    if (document.activeElement !== el && el.value !== String(n.text ?? '')) el.value = n.text ?? '' }   // what's being typed is never replaced
+  if (tag === 'text-box' || tag === 'text-area') { if (tag === 'text-box') el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || ''); el.autocapitalize = n.kind === 'name' ? 'off' : '';   // a name (a page's) is a lowercase word: no capital from the phone
+    if (document.activeElement !== el && el.value !== String(n.text ?? '')) { el.value = n.text ?? ''; grow(el) } }   // what's being typed is never replaced
   if (tag === 'pick') { const h = (n.options || []).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (el._h !== h) el.innerHTML = el._h = h;
     el.setAttribute('aria-label', n.hint || ''); if (el.value !== String(n.chosen ?? '')) el.value = n.chosen ?? '' }
   if (tag === 'image' && el.getAttribute('src') !== String(n.src ?? '')) { el.src = n.src ?? ''; el.alt = n.hint || '' }
@@ -70,14 +71,18 @@ function patch(el, n) {
     if (n.pulse && el._pulse !== n.pulse) el._beat = !el._beat; if (n.pulse) el.classList.add(el._beat ? 'pulse' : 'pulse2'); el._pulse = n.pulse }   // a new name restarts it: no layout forced
   if (['card', 'column', 'row', 'split', 'pane', 'frame'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
     kids.forEach((k, i) => { const c = have[i]; const m = patch(c, k); if (!c) el.appendChild(m) });
-    for (let i = kids.length; i < have.length; i++) have[i].remove() }
+    for (let i = kids.length; i < have.length; i++) have[i].remove();
+    if (n.follow !== undefined && (el._follow !== n.follow || kids.length > el._count)) requestAnimationFrame(() => { let p = el; while ((p = p.parentElement) && !/auto|scroll/.test(getComputedStyle(p).overflowY)); (p || document.scrollingElement).scrollTop = 1e9 });   // the newest kept in view: what scrolls it goes to its end
+    el._follow = n.follow; el._count = kids.length }
   return el;
 }
 function make(el, tag) {
-  if (tag === 'button') el.onclick = () => send(eventFor(el, el._on));
-  if (tag === 'text-box') { el.onchange = () => send(eventFor(el, { ...el._on, text: el.value }));   // live: each keystroke sent too (completion as you type); enter: Enter sends it
+  if (tag === 'button') el.onclick = () => el._n.jump ? document.getElementById(el._n.jump)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) : send(eventFor(el, el._on));
+  if (tag === 'para') el.onclick = e => { const b = e.target.closest('.cite'); if (b) send(eventFor(el, el._n.links[+b.dataset.k][1])) };   // an id in the text: its record
+  if (tag === 'text-area') { el.rows = 1; el.addEventListener('input', () => grow(el)) }
+  if (tag === 'text-box' || tag === 'text-area') { el.onchange = () => send(eventFor(el, { ...el._on, text: el.value }));   // live: each keystroke sent too (completion as you type); enter: Enter sends it
     el.oninput = () => el._n?.live && send(eventFor(el, { ...el._on, text: el.value }));
-    el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && el._n?.enter) { e.preventDefault(); send(eventFor(el, { ...el._on, text: el.value })); send(eventFor(el, el._n.enter)); el.value = '' } } }   // sent: the box empties, as a chat's does
+    el.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && el._n?.enter) { e.preventDefault(); send(eventFor(el, { ...el._on, text: el.value })); send(eventFor(el, el._n.enter)); el.value = ''; grow(el); document.body.dataset.working = '1' } } }   // sent: the box empties, as a chat's does, and the page shows it's working until it's answered
   if (tag === 'ask') el.onclick = () => ask(el._ask).then(text => text && send(eventFor(el, { ...el._on, text })));
   if (tag === 'pick') el.onchange = () => send(eventFor(el, { ...el._on, is: el.value }));
   if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
@@ -156,6 +161,12 @@ function blocking(el) {   // a tap on a chip picks it; a row's grip is tapped (i
     addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', cancel) });
 }
 
+// ---- prose: paragraphs, each [word, on] of links a chip in the text (a record's id), each of marks (an @mention) marked
+function prose(n) { const links = n.links || [], marks = n.marks || [];
+  const one = t => { let h = esc(t); for (const m of marks) h = h.split(esc(m)).join(`<mark>${esc(m)}</mark>`);
+    links.forEach(([w], k) => { h = h.replace(new RegExp(`(^|[^\\w-])(${esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?![\\w-])`, 'g'), `$1<button class="cite" data-k="${k}">$2</button>`) }); return h };
+  return String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${one(p)}</p>`).join('') }
+const grow = el => { if (el._tag !== 'text-area') return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px' };   // a text area as tall as what's in it
 // ---- a value, shown by what it is: a number or text plainly, a list of like cells as a table, any other cell as a tree
 function output(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return '';
@@ -226,7 +237,7 @@ export function start(boot, place = document.querySelector('#app')) {
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
-    waiting = false; if (held.length) send(held.shift()); else if (!data.busy && !resting) document.body.dataset.idle = '1';
+    waiting = false; if (held.length) send(held.shift()); else if (!data.busy && !resting) { document.body.dataset.idle = '1'; document.body.dataset.working = '' }
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first

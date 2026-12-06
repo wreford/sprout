@@ -66,3 +66,19 @@ controls : [v |
   mine : if (t = "button" or (t = "text-box")) [[[kind : t, text : said (if (t = "button") ["text", "hint"]), on : v on, box : said "kind"]], []]
   if (t = none) [[], mine .. (v count times [i | controls (v i)] fold [[], [a x | a .. x]])]
 ]
+#conversation : "Slack's and a chat's shapes, for any app that talks (PULSE, a record's thread, a meeting's minutes)"
+#avatar : "avatar name: a round badge of the name's first letters (two at most), the same quiet grey for everyone: who said it, never a rank. Example: avatar \"steve novak\" text gives \"SN\""
+avatar : [n | i : n words take 2 each [w | w capitalized split "" 1] join "", chip (if (i = "") ["·", i]) .. [class : "avatar"]]
+#message-fields : "message [who, time, kids, more]: one message in a conversation: an avatar, who and the time (24-hour) over what was said (its kids, one under another); more true when it follows one by the same person the same day, drawn as part of that turn (no avatar or name; the time shows beside it on a wide screen)"
+message : [who time kids more | row [if (more) [label time .. [class : "gutter"], avatar who], column ((if (more) [[], [row [label who, label time .. [class : "quiet"]] .. [class : "said-by"]]]) .. kids) .. [class : "said"]] .. [class : if (more) ["message more", "message"]]]
+#day-divider : "day-divider date: a thin line across a conversation with the day in its middle, shown DDMMMYYYY. Example: day-divider \"2027-04-19\" text gives \"19APR2027\""
+day-divider : [d | label (d ddmmmyyyy) .. [class : "divider"]]
+#prose-fields : "prose [text, links, marks]: well-set text to read (a blank line starts a paragraph; a new line is kept); each [word, on] in links (a record's id) a small chip in the text that sends its on; each text in marks (an @mention) highlighted"
+prose : [t links marks | [tag : "para", class : "prose", text : t, links : links, marks : marks]]
+#sides-fields : "sides [side, main, beside, open]: a page in up to three parts: a side (channels; a drawer on a phone, shown while open is true), the main part, and beside it another (a thread, a card's back; nothing for none), which goes over the main part on a phone. On a wide screen each scrolls on its own"
+sides : [side main beside open | [tag : "row", class : "sides{if (open) [" open", ""]}{if (beside get "tag" = "nothing") ["", " beside"]}"] .. [column [side] .. [class : "side"], column [main] .. [class : "main"], column [beside] .. [class : "beside"]]]
+#text-area-fields : "text-area [text, on, hint, live, enter]: text-box's fields, for writing more than a line (a message): it grows with what's typed; Enter sends on with the text and then enter, Shift and Enter starts a new line"
+text-area : [c | [tag : "text-area"] .. c]
+#pill : "pill [text, to]: a small button floating at the top of what scrolls; pressing it scrolls to the part drawn with anchor : to (a jump to the first unread)"
+pill : [t to | [tag : "button", class : "pill", text : t, jump : to]]
+#follow : "a column with follow : k keeps its newest (last) part in view: when k changes (another thread) or a part is added (a new message)"
