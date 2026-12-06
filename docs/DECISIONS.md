@@ -1164,7 +1164,7 @@ unchanged, and nothing reaches anyone else except through Save.
 ## 87. The lab reorders the queue: queries and undo before our SQLite build (06DEC2026)
 
 **Decided (the assistant's, from six experiments the owner asked for; the owner may overturn any of it).** The lab
-(`2/experiments/lab/`, one page and one script each, on today's engines unchanged, made-up data) measured three of the
+(`2/lab/`, one page and one script each, on today's engines unchanged, made-up data) measured three of the
 queue's items and three of Sprout's ideas, each to a verdict. Queries instead of loading (keep, sooner): at 10,000 RFIs
 reading the kind into cells takes 122 ms in Chromium, an index a question answers in 1 to 7 ms, the same answers.
 Undo and as-of from the change log (keep, sooner): a few queries over `changes` and its index as they are. Both need
@@ -1274,6 +1274,21 @@ look); cached in the editor's state per page (still a turn per tap and per lette
 (a type system for three sentences).
 
 **Why.** Looking stays instant and only changing goes through the page; one completion, not two.
+
+## 93. 2.0's front page in five parts; the lab in one folder; where 2.0 stands against 1.0 in one file; the docs indexed (06DEC2026)
+
+**Decided (the owner asked; the layout is the assistant's).** `2/index.html` is a front page in five parts (use it,
+build with it, how it works, what's happening, the lab), one line a link. The measuring pages and the lab's
+experiments live in `2/lab/` (`perf.html`, `wasm-bench.js`, `wasm-probe.js` and the six experiments that were in
+`2/experiments/lab/`); `2/perf.html` stays as a page that sends on to `2/lab/perf.html`. The split of features between
+1.0 and 2.0 is one file, `2/progress.json` (a row a feature: its 1.0 place, its 2.0 place, a status in plain words),
+drawn on the front page as a table (cards on a phone); each round updates the rows it touched, and the site suite
+opens every link in it. `docs/README.md` indexes the docs with their status; each round's entry is its own file in
+`docs/rounds/`, with one line in ROUNDS.md's index.
+
+**Alternatives.** The progress written into the page's HTML (a second place to keep true); worked out from the code (no
+honest way to read "at 1.0's level" from code); a Sprout page for it (more than a list needs). `schedule-parity.js`,
+`perf-real.js` and `2/experiments/` stay where they are for now: `2/sprout/tests.js` reads them by path.
 
 ## Next candidates (01DEC2026)
 

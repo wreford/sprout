@@ -4,21 +4,106 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>TaskIAP 2.0</title>
-<meta name="description" content="The experiment where TaskIAP 2.0 and Sprout 2.0 are being built.">
+<meta name="description" content="TaskIAP 2.0 and Sprout 2.0, being built: the apps, the editor, how it works, what's happening and the lab.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="host/tab.css">
+<style>
+.front { max-width: 980px; }
+.front h1 { margin: 8px 0 4px; }
+.front .lede { margin: 0 0 4px; color: var(--muted); }
+.front section { margin-top: 22px; }
+.front h2 { font-size: 1.1rem; margin: 0 0 6px; }
+.front ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.front li { padding: 9px 0; border-bottom: 1px solid var(--line); }
+.front li a { font-weight: 600; text-decoration: none; color: var(--accent); }
+.front li span { display: block; font-size: 14px; color: var(--muted); }
+@media (min-width: 760px) { .sections { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; } }
+.front table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.front th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.front td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.front td a { font-weight: 400; }
+.st { white-space: nowrap; color: var(--accent); }
+.st.not { color: var(--muted); } .st.level { color: var(--fg); font-weight: 600; } .st.only { color: var(--word); }
+@media (max-width: 759px) { .front table, .front tbody, .front tr, .front td { display: block; } .front thead { display: none; }
+  .front tr { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 8px 12px; margin: 0 0 8px; }
+  .front td { border: 0; padding: 1px 0; } .front td:first-child { font-weight: 600; }
+  .front td[data-k] { display: inline-block; margin-right: 16px; } .front td[data-k]::before { content: attr(data-k) ": "; color: var(--muted); } }
+</style>
 </head>
 <body>
-<div class="page">
+<div class="page front">
+<div class="top"><a href="/">TaskIAP</a><span>2.0</span></div>
 <h1>TaskIAP 2.0</h1>
-<p>The experiment where TaskIAP 2.0 and Sprout 2.0 are being built.</p>
-<p><a href="lab/perf.html">Real work, measured</a>: a notebook keystroke, a punch list tap, a procedure, a stair, a critical path and start-up, in 2.0, in 1.0 and in plain JavaScript, timed on this device.</p>
-<p><a href="lab/">The lab</a>: six small experiments (queries instead of loading, records read in place, as-of and undo, a scenario as a fork, uncertain numbers, speaking to PULSE), each measured and ending in a verdict.</p>
-<p><a href="apps/">Apps</a>: TaskIAP 2.0's apps, each a Sprout page with its records in SQLite: RFIs first.</p>
-<p><a href="architecture.html">2.0 architecture</a>: how it fits together now, and a journal of how it changed.</p>
-<p><a href="log.html">The 2.0 log</a>: the interesting ideas and changes, newest first.</p>
-<p><a href="editor/">The Sprout editor</a>: pages written in Sprout, edited live, by an editor that is itself a Sprout page.</p>
+<p class="lede">TaskIAP and Sprout, rebuilt: each app a Sprout page, its records in SQLite in this browser.</p>
+<p class="experiment"><b>Demonstration only.</b> Not production software: built to show how project information connects. Every project, company, person and number here is fictional.</p>
+<div class="sections">
+<section>
+<h2>Use it</h2>
+<ul>
+<li><a href="apps/app.html?name=home">Project home</a><span>One calm page for the project: each app a tile with its few figures.</span></li>
+<li><a href="apps/app.html?name=today">Today</a><span>What needs you today, one thing at a time, for a phone.</span></li>
+<li><a href="apps/app.html?name=pulse">PULSE</a><span>The project's chat, with a thread on every record.</span></li>
+<li><a href="apps/app.html?name=path">PATH</a><span>The schedule: dates, float, the finish from P10 to P90, and what-ifs.</span></li>
+<li><a href="apps/">Apps</a><span>Every app: RFIs, minutes, punch list, submittals, daily reports, change orders and more.</span></li>
+</ul>
+</section>
+<section>
+<h2>Build with it</h2>
+<ul>
+<li><a href="editor/">The Sprout editor</a><span>Pages written in Sprout, edited live, by an editor that is itself a Sprout page.</span></li>
+<li><a href="editor/">Blocks</a><span>Any cell as blocks, each step showing what it gives now: Text ⇄ Blocks on its card.</span></li>
+<li><a href="apps/app.html?name=rfi">Edit over an app</a><span>Edit, at the top of any app, opens its page in the editor beside the app, records live.</span></li>
+</ul>
+</section>
+<section>
+<h2>How it works</h2>
+<ul>
+<li><a href="architecture.html">2.0 architecture</a><span>How it fits together now, and a journal of how it changed.</span></li>
+<li><a href="/source/#docs/REVIEW-SPROUT-2.md">Sprout's rules</a><span>The language as the owner ruled it: cells, fields, methods, messages.</span></li>
+<li><a href="/source/#docs/SPROUT-LIBRARY.md">Sprout's library</a><span>Four rings and nine rules.</span></li>
+<li><a href="/source/#docs/SPROUT-BETA.md">The beta checklist</a><span>What done means for Sprout 2.0.</span></li>
+<li><a href="/source/#docs/README.md">All the docs</a><span>Each with one line and whether it's current.</span></li>
+</ul>
+</section>
+<section>
+<h2>What's happening</h2>
+<ul>
+<li><a href="log.html">The 2.0 log</a><span>The interesting ideas and changes, newest first, with screenshots.</span></li>
+<li><a href="/source/#docs/ROUNDS.md">The rounds</a><span>Fifty apps, ten passes, one round at a time.</span></li>
+<li><a href="/notes/what-1-0-got-right-and-wrong.html">What 1.0 got right and wrong</a><span>A field note: what building 2.0 beside it showed.</span></li>
+<li><a href="/notes/ui-goals.html">What the screens should feel like</a><span>A field note: what 2.0's screens take from Trello, Jupyter, Excel and Slack.</span></li>
+</ul>
+</section>
+<section>
+<h2>The lab</h2>
+<ul>
+<li><a href="lab/">The lab</a><span>Six small experiments, each measured and ending in a verdict.</span></li>
+<li><a href="lab/perf.html">Real work, measured</a><span>A keystroke, a tap, a critical path and start-up, in 2.0, 1.0 and plain JavaScript, on this device.</span></li>
+<li><a href="/source/#2/experiments/REPORT.md">Twenty experiments in Sprout</a><span>Real TaskIAP work as Sprout programs, and what was awkward.</span></li>
+</ul>
+</section>
+</div>
+<section id="progress">
+<h2>From 1.0 to 2.0</h2>
+<p id="counts">Reading the list…</p>
+<table id="features"><thead><tr><th>Feature</th><th>In 1.0</th><th>In 2.0</th><th>Where it stands</th></tr></thead><tbody></tbody></table>
+<p class="experiment">From one file, <a href="/source/#2/progress.json">2/progress.json</a>, which each round keeps true.</p>
+</section>
 <footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
 </div>
+<script>
+// the split of features between 1.0 and 2.0, from 2/progress.json: counts in words, then a row (a card on a phone) each
+(async () => {
+  const { rows } = await (await fetch('progress.json', { cache: 'no-cache' })).json();
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const old = rows.filter(r => r.one), started = old.filter(r => r.status !== 'not started').length;
+  const level = old.filter(r => r.status === "at 1.0's level").length, better = old.filter(r => r.status === 'better than 1.0').length, only = rows.length - old.length;
+  document.getElementById('counts').textContent = `${started} of 1.0's ${old.length} features started in 2.0, ${level} at 1.0's level${better ? `, ${better} better than 1.0` : ''}; ${only} things only 2.0 has.`;
+  const kind = s => s === 'not started' ? 'not' : s === "at 1.0's level" || s === 'better than 1.0' ? 'level' : s === '2.0 only' ? 'only' : '';
+  const place = (u, what) => u ? `<a href="${esc(u)}">${what}</a>` : 'none';
+  document.querySelector('#features tbody').innerHTML = rows.map(r => `<tr><td>${esc(r.name)}</td><td data-k="1.0">${place(r.one, 'open in 1.0')}</td><td data-k="2.0">${place(r.two, 'open in 2.0')}</td><td class="st ${kind(r.status)}">${esc(r.status)}</td></tr>`).join('');
+  document.getElementById('features').dataset.done = 1;
+})();
+</script>
 </body>
 </html>

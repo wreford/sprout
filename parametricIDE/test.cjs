@@ -2888,6 +2888,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const notice = () => ap.evaluate(() => ({ notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth, late: document.querySelectorAll(".box .v-chip.late").length }));
       const idsOf = re => ap.evaluate(re => [...document.querySelectorAll(".box")].map(b => (b.innerText.match(new RegExp(re)) || [])[0]).filter(Boolean).join(" "), re);
       const pickProject = async id => { const n = await aviews(); await ap.selectOption("select[aria-label=Project]", id); await aafter(n); };
+      // the 2.0 front page: its sections, and the split of features between 1.0 and 2.0 (2/progress.json), every link in the table working
+      { await ap.goto(BASE + "../2/"); await ap.waitForSelector("#features[data-done]", { timeout: 20000 });
+        const fp = await ap.evaluate(() => ({ heads: [...document.querySelectorAll(".sections h2")].map(h => h.textContent).join(" · "), counts: document.querySelector("#counts").textContent, rows: document.querySelectorAll("#features tbody tr").length,
+          wide: document.documentElement.scrollWidth <= innerWidth, notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText),
+          links: [...new Set([...document.querySelectorAll("#features a")].map(a => a.href))] }));
+        const apps1 = new Set([...fs.readFileSync(path.join(__dirname, "../workspace/apps.js"), "utf8").matchAll(/\{ id: "([^"]+)"/g)].map(m => m[1])), broken = [];
+        for (const u of fp.links) { const url = new URL(u), r = await ap.request.get(url.origin + url.pathname); if (!r.ok()) broken.push(u + " " + r.status());
+          const app1 = url.pathname === "/workspace/" && url.hash.match(/^#\/([\w-]+)$/), app2 = url.pathname.endsWith("/2/apps/app.html") && url.searchParams.get("name");
+          if (app1 && !apps1.has(app1[1])) broken.push(u + " (no such 1.0 app)"); if (app2 && !fs.existsSync(path.join(__dirname, "../2/apps/" + app2 + ".sp"))) broken.push(u + " (no such 2.0 app)"); }
+        ok(fp.heads === "Use it · Build with it · How it works · What's happening · The lab" && /^\S+ of 1\.0's \d+ features started in 2\.0, \S+ at 1\.0's level/.test(fp.counts) && fp.rows > 60 && fp.links.length > 20 && !broken.length && fp.wide && fp.notice,
+          `2.0's front page: five sections, the 1.0-to-2.0 table (${fp.rows} rows, ${fp.links.length} links, all working${broken.length ? "; broken: " + broken.join(", ") : ""}): ${fp.counts}`); }
       await ap.goto(BASE + "../2/"); await ap.click("a:text-is('Apps')"); await ap.click("a:text-is('RFIs')");
       await ap.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
       const first = await notice(), firstScreen = await ap.evaluate(() => ({ boxes: document.querySelectorAll(".box").length, form: !!document.querySelector("input[aria-label=Subject]"), filter: !!document.querySelector("input[aria-label='Search the RFIs']"), project: document.querySelector("select[aria-label=Project]").value, today: /today 19APR2027/.test(document.body.innerText) }));
