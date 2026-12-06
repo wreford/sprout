@@ -31,7 +31,7 @@ function ask(what) {
     f.click() });
 }
 // ---- the worker, and what's sent to it: an edit waits while another is being worked out; the newest one goes next
-let worker, waiting = false, held = [], root, last = null;
+let worker, waiting = false, held = [], root, last = null, resting = 0;   // resting: typing paused, its rest event not sent yet
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
 function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
@@ -64,7 +64,7 @@ function patch(el, n) {
     el.setAttribute('aria-label', n.hint || ''); if (el.value !== String(n.chosen ?? '')) el.value = n.chosen ?? '' }
   if (tag === 'image' && el.getAttribute('src') !== String(n.src ?? '')) { el.src = n.src ?? ''; el.alt = n.hint || '' }
   if (tag === 'ask') { el.textContent = n.text ?? ''; el._ask = n.ask }
-  if (tag === 'output') { const h = output(n.out); if (el._h !== h) el.innerHTML = el._h = h }
+  if (tag === 'output') { const h = output(n.out); if (el._h !== h) { el.innerHTML = el._h = h; if (n.class === 'open') el.querySelector('details')?.setAttribute('open', '') } }   // open: its fields shown at once (the console's inspector)
   if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;
     if (n.pulse && el._pulse !== n.pulse) el._beat = !el._beat; if (n.pulse) el.classList.add(el._beat ? 'pulse' : 'pulse2'); el._pulse = n.pulse }   // a new name restarts it: no layout forced
   if (['card', 'column', 'row', 'split', 'pane', 'frame'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
@@ -86,7 +86,7 @@ function make(el, tag) {
     el.querySelector('.code-errs').innerHTML = [...new Set((el._n.errors || []).map(e => `<p>Line ${e.line}: ${esc(String(e.message).replace(/^line \d+: /, ''))}</p>`))].join('') };
   el._paint = paint;
   ta.addEventListener('input', () => { paint(); stale(el); bar(ta); hints(el); send(eventFor(el, { ...el._n.on, text: ta.value }));
-    clearTimeout(el._rest); if (el._n.rest) el._rest = setTimeout(() => send(eventFor(el, el._n.rest)), 1500) });   // rest: typing paused a second and a half
+    clearTimeout(el._rest); resting = 0; if (el._n.rest) { resting = el._rest = setTimeout(() => { resting = 0; send(eventFor(el, el._n.rest)) }, 1500) } });   // rest: typing paused a second and a half (until it's sent, the page isn't idle)
   for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { bar(ta); hints(el) });
   ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = '' }, 150));
   el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); put(ta, b.dataset.rest) });
@@ -163,6 +163,8 @@ function bar(ta) {
   keybar.innerHTML = `<div class="hint">${esc(said)}</div><div class="chips">${list.map(x => `<button data-rest="${esc(x.rest)}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
 }
 
+// Edit (an app's shell): the editor over the app, its page in place; Done back to the app, as saved (the worker keeps the rest as a draft)
+export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
 export function start(boot, place = document.querySelector('#app')) {
   root = place;
   addEventListener('beforeunload', e => { if (document.body.dataset.unsaved === '1') { e.preventDefault(); e.returnValue = '' } });
@@ -176,7 +178,7 @@ export function start(boot, place = document.querySelector('#app')) {
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
-    waiting = false; if (held.length) send(held.shift()); else if (!data.busy) document.body.dataset.idle = '1';
+    waiting = false; if (held.length) send(held.shift()); else if (!data.busy && !resting) document.body.dataset.idle = '1';
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first

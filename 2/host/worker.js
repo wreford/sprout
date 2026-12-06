@@ -190,8 +190,9 @@ const effect = name => S.word(name, c => S.effect({ effect: name, cell: c }), { 
 const host = {
   check: S.word('check', (l, m, t) => typeof m === 'string' ? check(m) : S.fail('check takes a page\'s source', t)),
   // guard [f, x]: f sent x with its errors kept apart, and its effects not carried out (the editor runs other pages this way)
+  // (line: where the first mistake is, when it's in the page itself, else 0)
   guard: S.word('guard', (l, m) => { const [v, errs] = quietly(() => S.call(m.f.get(1).v, m.f.get(2).v, up, standIn));
-    const r = cellJS({ ok: !errs.length, errors: errs.map(e => plain(e.message)) }); if (v !== undefined) S.define(r, 'value', v); return r }),
+    const r = cellJS({ ok: !errs.length, errors: errs.map(e => plain(e.message)), line: +(/^line (\d+): /.exec(errs[0]?.message ?? '')?.[1] ?? 0) }); if (v !== undefined) S.define(r, 'value', v); return r }),
 };
 // "daily" records-or made: a kind's records, or, when there are none yet (an app's first open), made saved and given
 // back (only for what CORE's demonstration lacks)
@@ -210,7 +211,15 @@ const apps = new Map(), appWord = S.word('app', name => { const v = latest(name)
 const atNow = S.word('at-now', day => { const d = new Date(); return `${day} ${two(d.getHours())}:${two(d.getMinutes())}` }, { now: true });
 const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow,
   // saved changes-to source: what an edit changed, as sentences (changes.js)
-  'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at, draft: draftOf(name, v) }) : S.fail(`there is no page called ${name}`) }, { now: true }),
+  'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at, draft: draftOf(name, v), shipped: db.selectValue('select origin from versions where name = ? and n = 1', [name]) === 'shipped' }) : S.fail(`there is no page called ${name}`) }, { now: true }),
+  // "rfi" live: the app's state now, while its page is open in the editor over it (Edit); else false
+  live: S.word('live', name => parked?.app.name === name ? parked.state : false, { now: true }),
+  // "state rfis count" run-step [page, state, real]: one step, with state and the page's cells in reach (the console); its value as
+  // a cell's output, its mistake, and the effects it sends: given true and listed, or with real, carried out by this turn
+  'run-step': S.word('run-step', (text, m) => { const g = k => S.get(m, k, up), outer = S.hooks.effect, page = g('page'), sc = S.scope(S.isCell(page) ? page : S.fields({}), up), fx = [];
+    const said = e => `${e.kind ? `${e.kind} ` : ''}${e.effect} ${brief(e.cell)}`;
+    const [v, errs] = quietly(() => S.call(S.get(S.exec(S.load(`step : [state | ${text}]`), sc, { effect: standIn }).cell, 'step', sc), g('state'), sc, e => { fx.push(said(e)); return g('real') === true ? outer(e) : true }));
+    return cellJS({ ok: !errs.length, out: v === undefined ? false : describe(v), error: errs.length ? plain(errs[0].message) : '', effects: fx }) }),
   // "rfi" versions: every version of a page kept in SQLite, newest first, each as read gives it (name, source, version, at),
   // who made it (origin) and what changed from the version before it, as sentences (changes.js)
   versions: S.word('versions', name => cellJS(db.selectObjects('select n as version, at, origin, source from versions where name = ? order by n desc', [name]).map((v, i, vs) => ({ name, ...v, changes: vs[i + 1] ? changes(vs[i + 1].source, v.source) : [] }))), { now: true }) });
@@ -219,7 +228,7 @@ const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: e
 // ---- The app: its code (the latest saved version that runs), its state, and its last good code to fall back to
 function code(name, source) {   // a page's source made runnable, or the reason it can't be
   let d; try { d = S.load(source) } catch (e) { return { why: e.message } }
-  const [p, errs] = quietly(() => S.exec(d, up, { effect: standIn }).cell); if (errs.length) return { why: errs[0].message };
+  const [p, errs] = quietly(() => S.exec(d, up, { effect: standIn, keepGoing: true }).cell); if (errs.length) return { why: errs[0].message };   // keepGoing: a cell that fails (one using a cell not written yet) fails only where it's used
   const c = { name, source, page: p, update: field(p, 'update'), draw: field(p, 'draw'), start: field(p, 'start'), requires: S.toJS(field(p, 'requires') ?? []) };
   return !c.update || !c.draw ? { why: 'an app needs an update and a draw' } : c;
 }
@@ -275,11 +284,11 @@ function pumpNow() {
       live = null; if (later) { later = false; break }   // an app's own work for later: its view is drawn first
     }
   } catch (e) { live = null; say({ notes: [`the host failed: ${e.message}`], broken: e.stack }) }
-  if (app) draw(t0);
+  if (app && !hush) draw(t0);
   const due = loop.nextDue(); if (!live && due !== null) timer = setTimeout(pump, Math.max(0, due - Date.now()));
 }
 const loopOptions = () => ({ up, effects, route, who: 'unknown', fields: k => FIELDS[k],
-  done(ev, result, r) { if (ev.kind === 'ui') { state = result; for (const k of r.reads.keys()) app?.kinds.add(k) } for (const e of r.later || []) loop.push('ui', e, { retries: 0 }); for (const e of r.after || []) { loop.push('ui', e, { retries: 0, priority: -1 }); later = true }
+  done(ev, result, r) { if (parked && r.kinds) parked.wrote = true; if (ev.kind === 'ui') { state = result; for (const k of r.reads.keys()) app?.kinds.add(k) } for (const e of r.later || []) loop.push('ui', e, { retries: 0 }); for (const e of r.after || []) { loop.push('ui', e, { retries: 0, priority: -1 }); later = true }
     if (r.held.length) E.wrote(); if (r.kinds) heard?.postMessage({ changed: [...r.kinds] });
     if (r.kinds && ev.kind === 'ui' && app?.code.requires.includes('apps')) { for (const k of r.kinds) news.add(k); clearTimeout(newsAt); newsAt = setTimeout(again) } },   // a page driving other apps reads what they just wrote
   failed(ev, e) { if (ev.kind === 'ui' && app.code !== app.good) {   // new code failed: back to the last good code, and the event again
@@ -306,6 +315,28 @@ function draw(t0) {
   app.good = app.code; drawnAt = now; say({ view: v, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live });   // busy: a turn is paused part way, more is coming notes = [];
 }
 
+// ---- Edit, in place (round 15): the editor is fetched and run only when Edit is tapped (an app's start-up never pays for it);
+// the app is parked (its code, state and views) and its live state is the editor's preview; Done keeps the edits not saved
+// as a draft and runs the app again, as saved: a new version, if Save made one (its state kept unless its start changed)
+let parked = null, hush = false;
+const settled = async () => { while (live || inbox.length) await new Promise(r => setTimeout(r, 5)) };
+async function toMode(m) {
+  await settled();
+  if (m === 'edit' && app && !parked) {
+    const shipped = await fetch(new URL('../editor/editor.sp', import.meta.url), { cache: 'no-cache' }).then(r => r.text());
+    const [c, n] = await use(() => { for (const v of [latest('editor'), { n: 0, source: shipped }]) { const c = v && code('editor', v.source); if (c && !c.why) return [c, v.n] } return [] });
+    if (!c) return note('the editor could not start');
+    parked = { app, state, drawnAt }; app = { name: 'editor', version: n, code: c, good: c, kinds: new Set() }; state = c.start; drawnAt = new Map();
+    inbox.push(app.begin = { ...parked.app.begin, self: 'editor', pages: await use(names), again: false, edit: parked.app.name }); return pump() }
+  if (m === 'browse' && parked) {
+    inbox.push({ on: 'leaving' }); hush = true; await pump(); await settled(); hush = false;   // not drawn: the app is next
+    const p = parked; parked = null; app = p.app; state = p.state; drawnAt = new Map();
+    const v = await use(() => latest(app.name)), c = v && v.n !== app.version && code(app.name, v.source);
+    if (c && !c.why) { const fresh = S.show(c.start, 1, 1) !== S.show(app.code.start, 1, 1); app.code = app.good = c; app.version = v.n; if (fresh) state = c.start; inbox.push({ ...app.begin, again: !fresh }) }
+    else if (p.wrote) inbox.push({ ...app.begin, again: true });
+    return pump() }
+}
+
 export async function prepare(text, mine_) {   // the scope pages run in: the library, the view words, the host's words (mine_: a database of tests.js's own)
   if (mine_) { given = db = mine_; E.ready(db); ready(db, LOOP + '\n' + SCHEMA) }
   const src = {}; for (const f of files()) src[f] = await text(new URL('../sprout/' + f, import.meta.url));
@@ -320,18 +351,20 @@ export async function prepare(text, mine_) {   // the scope pages run in: the li
 }
 // an app opened: its code (the first of tries that runs, else its shipped source), its start state, and the begin event
 function openApp(name, tries, today) {
+  app = null;   // none of an earlier open's: a page none of whose versions runs is an error, not the last app again
   for (const t of tries) { const c = code(name, t.source);
     if (!c.why && !quietly(() => S.toJS(S.call(c.draw, c.start, up, standIn)))[1].length) { app = { name, version: t.n, code: c, good: c }; break }
     note(`version ${t.n || 'shipped'} of ${name} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
   // the begin event: today (the demonstration's, so late means what it means in CORE), the project CORE has in view, who
   if (!app) throw new Error(notes.join('; '));
-  state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false }); return pump();
+  state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false, edit: '' }); return pump();
 }
 // for tests.js: open an app on the given database through the real loop, and give back its state
 export async function opened(name, source, today) { await openApp(name, [{ n: 0, source }], today); while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored, once its work in the background is done: canonical text
 export { check }; export const scopeUp = () => up, store = () => db;
 onmessage = async ({ data }) => {
   if (data.event) { inbox.push(data.event); return pump() }
+  if (data.mode) return toMode(data.mode);
   if (data.hidden) { if (data.unsaved) { inbox.push({ on: 'leaving' }); await pump() } return E.run('save') }   // (edits not saved: the page keeps a draft first)   // the tab was hidden: the store let go at once (and in memory, its copy saved)
   if (!data.boot) return;
   const b = boot = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.text())); return got.get(u) };

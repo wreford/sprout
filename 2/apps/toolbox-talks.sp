@@ -63,7 +63,7 @@ new-talk :
 talk-box :
   s t |
   box
-    row [label "{t on ddmmmyyyy} {t title}", chip "{t signed count} signed"]
+    row [label "{t on ddmmmyyyy} {t title}", chip "{t signed count} of {s people count} signed"]
     para "Given by {t by}" .. [class : "quiet"]
     row (s people each [p | button [p, [on : "sign", id : t id, who : p]] .. [active : t signed keep [x | x = p] count > 0]])
 

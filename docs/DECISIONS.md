@@ -1144,6 +1144,22 @@ value a person or a model can change one field of). Every record kind loaded for
 **Why.** The owner: one model, many applications, and PULSE a first-class interface to all of them. Driving the app's
 own update is the only way a command can't drift from the button; reading the page is what makes a new app's actions
 appear in the chat with no work. Small values changed by copy keep reports easy for people and models to reason about.
+## 86. The editor runs over the app, in the same worker, only when Edit is tapped (06DEC2026)
+
+**Decided (the owner: yes to an editor always available; the conditions the assistant's, agreed).** Every app's shell has
+an Edit button. The worker fetches the editor only then, parks the app (code, state, views) and runs the editor as the
+app, on the app's own page, with the parked state as its preview (a host word, `"rfi" live`). Done keeps edits not saved
+as a draft (round 12's) and runs the app again as saved: a new version if Save made one. A page that came with the site
+says it is shared whenever it is open. The console is one host word, `run-step`: a step with `state` and the page's cells
+in reach, its effects listed and given true, or carried out by the editor's turn when the person presses Run it.
+
+**Alternatives.** The editor in a second worker or an iframe (two copies of Sprout and the store's lock shared again);
+the editor always loaded with the app (every start-up pays for it); Done running the draft for this tab (records written
+by code no one saved); a records browser and an inspector as their own panes (the console already shows any value, and
+records as a grid).
+
+**Why.** The editor already is an app, so in place is parking one app and running another: no new protocol, start-up
+unchanged, and nothing reaches anyone else except through Save.
 
 ## Next candidates (01DEC2026)
 
