@@ -4,7 +4,7 @@
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
 // the top (2/host). A send in tail position doesn't count toward the depth limit.
 import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName } from './read.js';
-import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, settle, ended, named, mutableOf, slotOf, stepWords, usesAny, turn, made, reworked } from './hold.js';
+import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, settle, ended, named, mutableOf, slotOf, stepWords, usesAny, NOTHING, ABORT, turn, made, reworked } from './hold.js';
 export { turn, made, reworked };
 export { Fail, fail, load };
 export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null, late: null };   // late: asked now and then, from a long run (a host's time limit)   // effect: a host's handler for effects
@@ -28,6 +28,7 @@ export class Fields {
   *keys() { for (let i = 1; i <= this.n; i++) yield i; if (this.m) yield* this.m.keys() }
   *[Symbol.iterator]() { for (let i = 1; i <= this.n; i++) yield [i, this.a[i - 1]]; if (this.m) yield* this.m }
 }
+class Names extends Fields { constructor(mut) { super(); this.run = 1; this.mut = mut; this.dead = false; this.pend = null } }   // a run's names: which can get new versions, and the held steps waiting for it to end
 export const isCell = v => v instanceof Object && v.f instanceof Fields;
 export const count = f => f.n;   // #count: from 1 to the first gap
 const kindOf = v => typeof v === 'number' ? 'number' : typeof v === 'string' ? 'text' : typeof v === 'boolean' ? 'boolean' : 'cell';
@@ -81,10 +82,16 @@ const look = (s, t) => t.own ? [s.names.get(t.w), s] : t.site ? lk(s, t.site) : 
 // before a file runs, each cell written in it learns its place: its names, and whether it is a run
 function prepare(d, up) {
   d.holds = d.inputs.some(x => x.held); d.fast = FAST[d.text]; d.same = d.text === '[x | x]';   // same: a cell that gives its message back, as if does   // a library word with a faster version underneath (only while its text is the library's own)
-  const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: true, up };   // every place may hold names at run time: a run, a cell (its steps are held: worked out in the cell asked, a copy's, or as a kind's or a gene's word), or the right side of .. (its names are the left's too)
+  const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || !!d.joined, up, d };   // a run, or the right side of .. (its names are the left's too); a cell whose step is used as a kind's or a gene's word becomes one when first used so (asWord)
   for (const x of d.inputs) if (x.dflt) placed(x.dflt, f);
   for (const it of d.items) placed(it.chain, f);
 }
+// a cell's step used as a kind's or a gene's word runs with the value's names, or the fields of the cell that answers it,
+// in its cell's place: that place holds names known only at run time, so its code is made again knowing that (once)
+function asWord(it) { const f = it.chain.ctx; if (!f || f.run) return; f.run = true;
+  const cell = c => { c.varsE = c.genE = -1; for (const x of c.inputs) if (x.dflt) chain(x.dflt); for (const i of c.items) chain(i.chain) };
+  const chain = ts => { code.delete(ts); for (const t of ts) { delete t.site; if (t.one) code.delete(t.one); if (t.bang) chain([t.bang]); if (t.chain) chain(t.chain); if (t.parts) t.parts.forEach((p, k) => k % 2 && chain(p)); if (t.c) cell(t.c) } };
+  cell(f.d) }
 function placed(ts, ctx) {
   ts.ctx = ctx;
   const one = t => { t.ctx = ctx; if (t.bang) one(t.bang); if (t.chain) placed(t.chain, ctx); if (t.parts) t.parts.forEach((p, k) => k % 2 && placed(p, ctx));
@@ -156,7 +163,7 @@ function written(d) {
 // ---- a run with its names as plain JavaScript variables (strategy run: vars). Its cell is a small object whose names a
 // closure answers from the variables, and only once they are bound, so a cell made inside it, a branch, a held message
 // or a change sent back finds them as before. Runs with held inputs, defaults, := or ~ fields are written the other way.
-class VarScope { constructor(up, depth, hold, whole, kup) { this.up = up; this.depth = depth; this.hold = hold; this.whole = whole; this.kup = kup; this.fn = null; this.names = this; this.b = born(); this.run = 1; this.mut = null }
+class VarScope { constructor(up, depth, hold, whole, kup) { this.up = up; this.depth = depth; this.hold = hold; this.whole = whole; this.kup = kup; this.fn = null; this.names = this; this.b = born(); this.run = 1; this.mut = null; this.dead = false; this.pend = null }
   get(n) { return this.fn(n) } has(n) { return this.fn(n) !== undefined } set(n, f) { this.fn(n, f); return this } *keys() { for (const n of this.all) if (this.fn(n)) yield n } }
 function vars(d) {
   if (d.inputs.some(x => x.held || x.dflt) || d.items.some(it => it.change || it.lazy)) return null;
@@ -203,10 +210,11 @@ function hold(s, it) {
   const ts = it.chain, t = ts[0]; let kept = null, p;
   if (ts.length === 1 && !(it.change?.length > 1)) {
     if (t.n !== undefined || t.s !== undefined) kept = { v: t.n ?? t.s };
-    else if (t.c && !t.run && (t.c.inputs.length || t.c.method || !usesAny(wordsOf(t.c), s.names))) kept = { v: make(t.c, t.c.inputs.length || t.c.method ? s : s.up) };
+    else if (t.c && !t.run && (t.c.inputs.length || t.c.method || !usesAny(wordsOf(t.c), s.names))) kept = { v: make(t.c, t.c.inputs.length || t.c.method ? s : s.blank ??= blank(s)) };   // blank: in the cell's place, none of its names
     else if (t.w !== undefined && !t.held && !s.names.has(t.w) && (p = plainName(s.up, t.w))) kept = 'name' }
   if (kept === 'name' && p[1].mut && !p[1].mut.has(t.w)) kept = { v: p[0].v };   // a name its run never changes: its value, plain
   let h = null;
+  if (!kept && use.held === 'early' && !it.change && !(s.join ? usesAny(stepWords(it), s.names) : it.reads ??= usesAny(stepWords(it), s.names))) kept = quick(it, s.blank ??= blank(s));   // reads: (made, not joined) the names above it are the same every time   // reads no name of its cell: worked out in the names outside, as a plain value where nothing it read can change
   if (!kept && use.held === 'early') { const old = it.change && s.names.get(it.change[0]); h = new Held(it, s.up, s.names, s.pos, old ? slotOf(old) : s.pos, old || undefined); const r = firm(h); if (r !== h) kept = r }
   const k = place(s, it, kept === 'name' ? null : kept, (pos, slot, prev) => h ?? new Held(it, s.up, s.names, pos, slot, prev));
   if (kept === 'name') named(k, p[0], p[1], t.w);
@@ -216,6 +224,13 @@ function hold(s, it) {
 // its value when nothing it read can change; with its step and the long-lived names outside it (not its run's) when it
 // read names above it in its cell, so a copy that changes one works it out again; else held, letting go of what it read
 // once that is final
+const frames = [];   // quick's frames, one a level, used again
+const blank = s => ({ names: NONE, up: s.up, depth: s.depth, fixed: true, kup: use.kinds === 'skip' ? s.up.kup ?? s.up : null });   // the cell's place with none of its names (kinds found further out)
+function quick(it, sc) {
+  const F = H.FR, was = H.EARLY, fr = frames[frames.n = (frames.n ?? 0) + 1] ??= { box: null }; fr.names = fr.own = fr.held = NOTHING; fr.fx = false; fr.b0 = H.BIRTH; H.FR = fr; H.EARLY = true;
+  try { let v = runChain(it.chain, sc); if (v?.t) v = force(v); if (fr.names !== NOTHING || fr.held !== NOTHING) return null; hooks.watch?.(it, v, sc); made.early++; return { v, slot: 0 } }
+  catch (e) { if (e === ABORT || e instanceof Fail || e instanceof RangeError) return null; throw e } finally { H.FR = F; H.EARLY = was; frames.n-- }
+}
 function firm(h) {
   if (use.held !== 'early' || !early(h)) return h; made.early++; const m = h.memo;
   if (m.names.length || m.held.length) { settle(h); return h }
@@ -231,7 +246,7 @@ function force(h) { if (!('v' in h)) h.v = runChain(h.t.chain || chainOf(h.t), h
 function make(d, sc) {   // a [ ] written as a value: a cell with | (sent a message), a method, or a cell whose steps are held
   if (d.inputs.length) return { fn: d, env: sc };
   if (d.method) return { m: d, env: sc };
-  const s = { names: new Fields(), up: sc, depth: sc.depth, held: true, pos: 0 }; steps(d, s); return s.key === undefined ? { f: s.names } : { f: s.names, last: s.key };   // x! gives its last step
+  const s = { names: new Fields(), up: sc, depth: sc.depth, held: true, fixed: true, pos: 0, kup: use.kinds === 'skip' && (d.plain ??= !d.items.some(x => String(x.name).startsWith('literal-'))) ? sc.kup ?? sc : null }; steps(d, s); return s.key === undefined ? { f: s.names } : { f: s.names, last: s.key };   // x! gives its last step
 }
 function bang(v, t, sc) {   // x! : a cell's value, its last step's (a value step's: its last numbered field); a cell with |, sent no message
   if (v?.t) v = force(v);
@@ -301,11 +316,11 @@ function getField(v, x, t, sc) {
     return w }
   if (gene(v, x)) {   // a gene's word: it runs inside the cell (its fields are names), then the words cells answer, on it, then cell
     const kin = { kc: x.kc, gene: t?.w };
-    const L = lazyOf(x.f); if (L) { const go = () => runChain(L.chain, { names: v.f, up: x.f.env, depth: deeper(sc.depth, t), hold: { cell: v, changed: false, ...kin } });
+    const L = lazyOf(x.f); if (L) { asWord(L); const go = () => runChain(L.chain, { names: v.f, up: x.f.env, depth: deeper(sc.depth, t), hold: { cell: v, changed: false, ...kin } });
       if (!L.u?.lib || !t?.u || t.u.lib) return go(); try { return go() } catch (e) { throw across(e, { word: t.w, example: L.example }, t) } }
     return { ...x.f.v, recv: v, ...kin } }
   const word = x.kind, f = x.f;   // a kind's word: the value itself goes by the kind's name (number, text, boolean, cell)
-  const L = lazyOf(f); if (L) { const go = () => runChain(L.chain, { names: new Fields().set(word, { v }), up: f.env, depth: deeper(sc.depth, t) });
+  const L = lazyOf(f); if (L) { asWord(L); const go = () => runChain(L.chain, { names: new Fields().set(word, { v }), up: f.env, depth: deeper(sc.depth, t) });
     if (!L.u?.lib || !t?.u || t.u.lib) return go(); try { return go() } catch (e) { throw across(e, { word: t.w, example: L.example }, t) } }
   const w = f.v;
   if (w?.fn) return { ...w, whole: [word, v] };
@@ -380,7 +395,7 @@ function run(d, env, m, callee, t, sc, depth = deeper(sc.depth, t)) {
   if (last instanceof Tail) { ended(s.names); return last } return close(s, last, t);
 }
 function open(d, env, m, callee, t, sc, depth) {   // a run's cell, its message unpacked; its steps not yet worked out
-  const s = { names: Object.assign(new Fields(), { run: 1, mut: mutableOf(d) }), up: env, depth, hold: callee.recv ? { cell: callee.recv, changed: false, kc: callee.kc, gene: callee.gene } : null, whole: callee.whole ?? null, kup: null };
+  const s = { names: new Names(mutableOf(d)), up: env, depth, hold: callee.recv ? { cell: callee.recv, changed: false, kc: callee.kc, gene: callee.gene } : null, whole: callee.whole ?? null, kup: null };
   if (use.kinds === 'skip' && !s.hold && (d.plain ??= ![...d.inputs, ...d.items].some(x => String(x.name).startsWith('literal-')))) s.kup = env.kup ?? env;   // no kind word made here: kinds are found further out
   unpack(d, m, s, t); return s;
 }
@@ -412,7 +427,7 @@ function gather(d, m, depth, t) {   // what each input is given: a value, or a h
 const R = {
   force, next, bang, make, OPS, run1: (ts, s) => runChain(ts, s),
   bang1: (v, t, sc) => v?.fn ? call(v, undefined, t, sc) : v,   // ( x ) is [x]!: x, and a cell with | sent no message
-  round(t, sc) { const s = { names: Object.assign(new Fields(), { run: 1, mut: mutableOf(t.c) }), up: sc, through: true, depth: sc.depth }, last = steps(t.c, s), it = t.c.items.at(-1); ended(s.names);   // ( … ) gives its last step's value
+  round(t, sc) { const s = { names: new Names(mutableOf(t.c)), up: sc, through: true, depth: sc.depth }, last = steps(t.c, s), it = t.c.items.at(-1); ended(s.names);   // ( … ) gives its last step's value
     if (last === undefined) fail('this cell gives no value', t); return it.name === undefined && !it.change && last?.fn ? call(last, undefined, t, sc) : last },   // (f): f sent no message
   parts(t, s) { let o = ''; for (const [k, p] of t.parts.entries()) o += k % 2 ? show(runChain(p, s)) : p; return o },
   Tail, fail, setName, ended, assign, NONE, deeper, hooks, show, gather, close, Fields,
@@ -527,7 +542,7 @@ export const join = word('..', function (l, m, t) {
   cellOf(l, t, '..');
   if (!m?.t) return joinCells(l, m, t);
   if (!(m.t.c && !m.t.run && !m.t.c.inputs.length)) return joinCells(l, force(m), t);
-  const s = { names: copied(l), up: m.env, depth: m.env.depth, held: true, join: { of: this?.of }, pos: top(l.f) + 1 }; steps(m.t.c, s); return joinedSteps(l, m.t.c, s);
+  const s = { names: copied(l), up: m.env, depth: m.env.depth, held: true, fixed: true, join: { of: this?.of }, pos: top(l.f) + 1 }; steps(m.t.c, s); return joinedSteps(l, m.t.c, s);
 }); join.host.held = true;   // takes its message held
 const asName = k => typeof k === 'string' && /^[^\s[\]():,|"~{}]+$/.test(k) && !/^-?\d/.test(k);   // a text that reads back as a name
 // pairs: a cell's fields as [key, value]: the numbered ones in order, then the rest in name order (as = and the hash see them)
@@ -552,7 +567,7 @@ for (const [k, v] of Object.entries({ true: true, false: false, print: word('pri
 export const effect = e => { effected(); return hooks.effect ? hooks.effect(e) : fail(`${e.effect}: there is no loop here to carry out effects`) };
 
 // ---- for hosts: a run the loop started, opened and then worked out a step at a time (one level deep); the other ways in
-export function openFile(d, up = G, o = {}) { if (!d.ctx) { prepare(d, null); d.ctx = true } return { d, s: { names: Object.assign(new Fields(), { run: 1, mut: mutableOf(d) }), up, depth: 0, keepGoing: o.keepGoing, errors: [], seed: o.seed, long: true }, i: 0 } }
+export function openFile(d, up = G, o = {}) { if (!d.ctx) { prepare(d, null); d.ctx = true } return { d, s: { names: new Names(mutableOf(d)), up, depth: 0, keepGoing: o.keepGoing, errors: [], seed: o.seed, long: true }, i: 0 } }
 export function openCall(fn, m, up = G) { const sc = { names: new Fields(), up, depth: 0 }, depth = deeper(0); return { d: fn.fn, s: open(fn.fn, fn.env, m, fn, { line: 0 }, sc, depth), i: 0, call: fn } }
 export function advance(r, more = () => true) {   // the run's steps while more() says so (at least one); true once it has its result
   const n = r.d.items.length;

@@ -68,6 +68,13 @@ does what is written until the owner says otherwise. Most important first.
     literal, a `[ ]` that reads no name above it, a plain name outside; the compiler (strategy held: early) works every
     other step out as it is made unless that would fail or send an effect, keeping its meaning held. `each` and `times`
     keep their results as names worked out in the run (`[i | v : f (cell i), [v]]`), so their effects stay in `each`.
+    How the compiler keeps it cheap (the meaning unchanged): a step worked out as its cell is made is kept as a plain
+    value when nothing it read can change, because a run's names are final once it ends and only the names a run
+    changes with `:=` (known when it's compiled) are kept with versions; a step that read names above it keeps its step
+    (code shared by every cell of that definition) and only the outside names its step uses, so a copy that changes a
+    field works out again exactly the fields that read it, in order (a loop that makes is left held, so reading it says
+    so). One gap, the assistant's call: a name changed by a method's change going back (`rfi close`, no `:=` written) is
+    not known when the run is compiled, so a cell made earlier in that run keeps the value it read.
 14. **Partly decided (owner, 05DEC2026): `:=` along a path follows a name's number, as reading does; see the review.** **Paths only with `:=`.** `rfi due : 5` is an error; to add a field, `rfi := rfi .. [due : 5]`.
 15. **`..` on text** shows what's on its right (`"a" .. 5` is `"a5"`).
 16. **Pausing costs nothing unless asked.** The evaluator is written as generators, so a run can stop before any step

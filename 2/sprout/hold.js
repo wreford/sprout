@@ -13,7 +13,7 @@ export const slotOf = f => f.slot ?? f.pos ?? -1;   // where a field's name sits
 // a held step: it (the step), env (the names outside), home (the cell's fields it reads the names above it from), pos (its
 // place), slot (its name's place), prev (for a change, the version it changed). The engine gives work(h).
 export class Hold {
-  constructor(it, env, home, pos, slot, prev) { this.it = it; this.env = env; this.home = home; this.pos = pos; this.slot = slot; this.prev = prev; this.memo = null; this.ok = -1; this.busy = false }
+  constructor(it, env, home, pos, slot, prev) { this.it = it; this.env = env; this.home = home; this.pos = pos; this.slot = slot; this.prev = prev; this.memo = null; this.ok = -1; this.busy = false; this.wait = false }
   get name() { return this.it.name ?? this.it.change?.[0] }
   get v() { const v = memo(this, null, this.it); if (this.env) settle(this); return v }
   scope() { return new View(this) }   // a scope whose names are the cell's above it; fixed: a change never reaches past it
@@ -72,8 +72,8 @@ export function settle(h) {
   m.names = NONE; m.held = NONE; h.env = null;
 }
 export function ended(c) { c.dead = true; const p = c.pend; if (p) { c.pend = null; for (const h of p) { h.wait = false; settle(h) } } }   // a run's names: final
-const NONE = Object.freeze([]), add = (F, k, a, b, c) => { let x = F[k]; if (x === NONE) x = F[k] = []; c === undefined && k === 'held' ? x.push(a, b) : x.push(a, b, c) };   // NONE: one empty list shared, not one each
-export const track = (c, k, f) => { const F = H.FR; if (!F || !c.run || c.b > F.b0) return; if (!c.dead && !(c.mut && !c.mut.has(k))) add(F, 'names', c, k, f) };   // an outside name read while a held step is worked out: only a run's names (a page's too, while it runs) can get a new version; a finished run's, a cell's and the library's are final
+export const NOTHING = Object.freeze([]); const NONE = NOTHING, add = (F, k, a, b, c) => { let x = F[k]; if (x === NONE) x = F[k] = []; c === undefined && k === 'held' ? x.push(a, b) : x.push(a, b, c) };   // NONE: one empty list shared, not one each
+export const track = (c, k, f) => { const F = H.FR; if (F === null || c.run === undefined || c.dead || (c.mut && !c.mut.has(k)) || c.b > F.b0) return; add(F, 'names', c, k, f) };   // an outside name read while a held step is worked out: only a run's names (a page's too, while it runs) can get a new version; a finished run's, a cell's and the library's are final
 // a step held as it is made: its name, place and the version it changes; kept: what the engine made straight away, if anything
 export function place(s, it, kept, mk) {
   const n = it.name ?? it.change?.[0], pos = s.pos++;
