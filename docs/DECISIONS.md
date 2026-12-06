@@ -1019,6 +1019,39 @@ what 1.0's engine (`engine/time.js`, `engine/fmc.js`) gives on the same network:
    number worked out gives back the room it took (before, 100 runs of 1,000 activities grew memory by copying, 3.2 s;
    now 41 ms).
 
+## 82. PATH revision 1, and a library word reaches WebAssembly from anywhere (06DEC2026)
+
+**Decided (the assistant's, round 14; the owner may overturn any of it).**
+1. **The numbers strategy wasm runs a library word wherever it is sent its message** (one with a note's example:
+   `monte-carlo` inside `forecast`, `early-starts` inside `schedule`, the new `levels-pass` inside `network`), not only
+   a run a page's own step starts. A page's inner cells still run in WebAssembly only at depth 1, since one sent its
+   message inside a loop done in JavaScript would copy its message into the module every time; a library word is sent
+   one message for a whole piece of work. Held to the referee: forecast on random networks gives the same P50, P80 and
+   runs, with exactly one more run in WebAssembly than the network alone.
+2. **The 2.0 host chooses the strategy** (`2/host/worker.js`, `prepare`), so apps in the browser get it; the shipped
+   default stays `js`, so the editor's and the tests' other sets are unchanged.
+3. **`network` finds its order by passes** (`levels-pass`, ring 3, numbers only, so WebAssembly runs it), repeated until
+   nothing changes: one pass when activities come mostly in order, as 1.0's data does. Before, it stepped level by level
+   and looked a field up by walking every field (`get`); `get` now has a faster version underneath, as `has` had.
+   1,000 activities: 37 s to 0.9 s in Chromium (1.9 s in Node).
+4. **1.0's assumed range** is `network`'s default: low and high not given are 0.9 and 1.4 times days, rounded, 1 at
+   least (1.0's `compile`); before, no spread.
+5. **No finish-to-finish or start-to-finish links**: 1.0's data and docs/spec/core.md have only after (finish to start)
+   and with (start together), so neither is built until something needs it.
+6. **PATH's runs are 2,000** (1.0 starts with 500 and refines toward 10,000 in the background): a change answers in
+   about 200 ms on a project of 14 activities, and on every demonstration project the P80 from 2,000 runs is within one working day of the one from 10,000.
+   Refining in the background is for when the host can run a turn's work after the view is drawn.
+7. **A bar is text**: the view word `bar` is 40 places of ▇ (its days), ░ (its float) and │ (today), in a monospace
+   label, so no new tag is needed in the tab and it fits a phone. Critical is red (class critical), never green.
+
+**Alternatives.** Compile `forecast` whole as one module (dates and percentile aren't in the subset; the work is all
+in `monte-carlo`). Wasm on by default everywhere (the editor recompiles page cells as you type; not measured). A
+topological sort by depth-first search (needs a changing visited set; Sprout's cells are immutable). Real bars as a new
+tag drawn by the tab (the tab is being changed by another round; text bars were enough to start).
+
+**Why.** FMC is the core: the forecast must be fast where people use it, in the app, not only in a benchmark that calls
+the runs itself.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

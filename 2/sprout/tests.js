@@ -239,7 +239,7 @@ E.write(W.store(), { put: seedRows(null).map(([k, id, r, pos]) => [k, id, JSON.s
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
 // real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
 // made-up ones once), and a second open reads the same
-const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02' };
+const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power' };
 for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
@@ -398,7 +398,16 @@ extra.push(['the schedule\'s core: 30 random networks (lags, start to start, PER
   let same = 0, differ = '', inW = 0;
   for (let t = 0; t < 30; t++) { const p = netProgram(rand), a = go(p), b = goC(p), [c, k] = inWasm(() => goC(p)); inW += k[0];
     if (a === b && b === c && !/stopped/.test(a)) same++; else differ ||= `${p}\n    referee:  ${a}\n    compiled: ${b}\n    wasm:     ${c}` }
-  return differ || `${same} same; ${inW} runs in WebAssembly` }, '30 same; 120 runs in WebAssembly']);
+  return differ || `${same} same; ${inW} runs in WebAssembly` }, '30 same; 287 runs in WebAssembly']);
+// a library word reached from inside another (forecast's monte-carlo, network's levels-pass) runs in WebAssembly too
+extra.push(['forecast runs its Monte Carlo in WebAssembly, inside the library, and gives the referee\'s P50, P80 and runs', () => {
+  const rand = (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 })(5);
+  let same = 0, differ = '';
+  for (let t = 0; t < 10; t++) { const p = netProgram(rand).split('\nds :')[0] + '\nfc : [n | forecast [n, 40, draws 3]]\nfc net';
+    const ran = q => { const was = WA.stats.ran; let b; H.under({ ...H.DEFAULT, numbers: 'wasm' }, () => { b = goC(q) }); return [b, WA.stats.ran - was] };
+    const a = go(p), [b, k] = ran(p), [, k0] = ran(p.replace(/fc net$/, 'net ids'));   // the runs: one more in WebAssembly than the network alone
+    if (a === b && k === k0 + 1 && !/stopped/.test(a)) same++; else differ ||= `${p}\n    referee: ${a}\n    wasm:    ${b} (${k} in WebAssembly, ${k0} without the runs)` }
+  return differ || `${same} same` }, '10 same']);
 // …and against 1.0's engine (2/schedule-parity.js): the calendar, every project of the demo data, random networks, seeded runs
 const SP = await import('../schedule-parity.js'), par = SP.parity(f => read('../' + f), { dates: 300, random: 4, runs: 60, size: 25 }), par2 = await par.more();
 extra.push(['the schedule\'s core gives 1.0\'s engine\'s working days, dates, floats and seeded P50 and P80', () => par.ok && par2.ok ? 'the same' : [...par.text, ...par2.text].join(' | '), 'the same']);
