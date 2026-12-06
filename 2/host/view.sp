@@ -113,3 +113,7 @@ board : [c | [tag : "board", field : c field] .. (sheet c)]
 view-as : [chosen | choices ["Show as", ["list", "grid", "board"], chosen, [on : "as"]]]
 #shown-as : "shown-as [as, list, sheet]: an app's records the way chosen: as a grid or a board of the sheet, else the list view as it is"
 shown-as : [as l c | as match ["grid", grid c, "board", board c, any, l]]
+#prose-box-fields : "prose-box [text, on, hint]: paragraphs people write (a blank line starts the next); on comes back with text when they're done"
+prose-box : [c | [tag : "prose-box"] .. c]
+#live-figures : "live-figures [items, open, on]: a report's live figures, a notebook's cells: each a button saying its label and value; pressing one sends on with is : its key, and under the row opens what it was worked out from (its rule, then each record it counted: the editor's why); pressing it again closes it. An item: key, label, value, rule, from. Example: live-figures [[[key : \"late\", label : \"Late\", value : \"1\", rule : \"past due\", from : [\"rfi-002\"]]], \"late\", [on : \"why\"]] 2 1 3 text gives \"rfi-002\""
+live-figures : [fs open on | column ([row (fs each [f | button ["{f label}: {f value}", on .. [is : f key]] .. [active : f key = open, class : "figure"]])] .. (fs keep [f | f key = open] each [f | column ([label "Worked out from", para (f rule) .. [class : "quiet"]] .. (f from each [x | para x .. [class : "quiet"]])) .. [class : "why"]]))]

@@ -8,7 +8,7 @@ requires : ["save", "swap", "draft", "apps"]
 start :
   self : "editor", today : "", name : "", source : "", saved : "", version : 0, at : "", opens : 0
   pages : [], cells : [], drawn : [], focus : 0, result : false, good : false, preview : false, note : "", history : [], draft : false, drafted : ""
-  live-of : "", live : false, shared : false, console : false, blocks : 0, pick : false, find : "", undo : [], redo : []
+  live-of : "", live : false, shared : false, console : false, blocks : 0, pick : false, find : "", undo : [], redo : [], typing : false
 
 #cells-are-the-truth : "the cells (each with its text, and the blank lines after it) make the source; an edit changes one cell"
 join-cells : [cs | (cs each [c | c text .. (c gap)]) join ""]
@@ -22,11 +22,11 @@ preview-of :
     any, guard [page update, [page start, [on : "begin", today : today]]]
   if (r = false) [old, [start : page start, state : if (r ok) [r value, page start], fault : if (r ok) ["", r errors 1], line : 0, failed : false]]
 
-#look-checks : "new cells: the source checked (each cell's value and mistakes); the last check that reads is kept, and while the page doesn't read the preview stays (drawn by that check's page), so nothing jumps under the fingers"
+#look-checks : "new cells: the source checked (each cell's value and mistakes; while typing, the tests cell waits until typing rests); the last check that reads is kept, and while the page doesn't read the preview stays (drawn by that check's page), so nothing jumps under the fingers"
 look :
   s cs |
   whole : join-cells cs
-  r : check whole
+  r : if (s typing) [check-typed whole, check whole]
   runs : r loads and (r runs) and (s name != (s self))
   split : r loads and (r cells count != (cs count))
   s .. [
@@ -170,7 +170,8 @@ update :
     "history", history state
     "version", old-version [state, event n]
     "focus", (t : apply [state .. [focus := 0, opens := state opens + 1, blocks := 0, pick := false, undo := [], redo := []], state cells], t .. [focus := if (event at = 0) [0, moved [state, state cells, t, event at]]])
-    "edit", typed [state, edit-cell [state cells, event at, event text]]
+    "edit", typed [state .. [typing := true], edit-cell [state cells, event at, event text]]
+    "rest", if (state typing) [typed [state .. [typing := false], state cells], state]
     "move", move [state, event at, event by]
     "delete", apply [state .. [focus := 0, opens := state opens + 1], (state cells take (event at - 1)) .. (state cells drop (event at))]
     "add", (cs : (state cells take (event at)) .. [new-cell (state cells)] .. (state cells drop (event at)), t : apply [state .. [opens := state opens + 1], cs], t .. [focus := moved [state, cs, t, event at + 1]])

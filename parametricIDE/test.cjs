@@ -3198,6 +3198,31 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await ap.waitForFunction(() => /rfi-004/.test(document.querySelector(".finder a.found")?.textContent || ""), null, { timeout: 15000 }); await ap.keyboard.press("Enter");
       const sshown = await ap.waitForFunction(() => /name=rfi&show=rfi-004/.test(location.href) && /All RFIs/.test(document.body.innerText) && /Ramp length/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
       ok(sramp && sapp && sclosed && sshown, `2.0 apps: the quick switcher on a phone finds rfi-004 from "ramp" (its subject) and the Punch list app from "punch" as you type; Escape closes it; Ctrl-K, rfi-004 and Enter open it in the RFI app on its own ${sshown ? "" : JSON.stringify({ sramp, sapp, sclosed, at: await ap.evaluate(() => location.search + " " + document.body.innerText.slice(0, 300)) })}`);
+      // the monthly report (a notebook): open it from the list, a figure opens what it was worked out from, the narrative
+      // written, the assistant's paragraph applied, issued, reload; the issued one keeps its words and figures (frozen)
+      // while an RFI raised in another tab moves the live draft's count at once
+      { const rfig = () => ap.evaluate(() => [...document.querySelectorAll("button.figure")].find(b => b.textContent.startsWith("Open RFIs:"))?.textContent);
+        const rwait = re => ap.waitForFunction(re => new RegExp(re).test(document.body.innerText) && document.body.dataset.idle === "1", re, { timeout: 90000 });
+        await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Monthly report')"); await rwait("Open RFIs: \\d+");
+        const rfirst = await notice(), r0 = await rfig();
+        n = await aviews(); await ap.click("button.figure:has-text('Open RFIs:')"); await aafter(n); const rwhy = await ap.locator(".why").innerText();
+        const rbox = ap.locator("textarea[aria-label='What to tell the owner: Progress against PATH']");
+        await rbox.fill("The offices open on 03MAY2027; the stair waits for its revised design."); await rbox.blur(); await rwait("draft, live");
+        await ap.locator(".box", { hasText: "Cost" }).locator("button:text-is('Propose a paragraph')").click(); await rwait("The assistant proposes");
+        const rcard = await ap.locator(".box.no-print").innerText();
+        await ap.click("button:text-is('Apply')"); await ap.waitForFunction(() => !document.querySelector(".box.no-print") && document.body.dataset.idle === "1");
+        await ap.click("button:has-text('Issue as of')"); await rwait("issued, frozen");
+        await ap.reload(); await rwait("Open RFIs: \\d+");
+        await ap.click("button:has-text('Issued 19APR2027')"); await rwait("issued, frozen");
+        const rissued = { text: await ap.innerText("#app"), boxes: await ap.locator("textarea").count(), fig: await rfig() };
+        const other = await actx.newPage(); await other.goto(BASE + "../2/apps/app.html?name=rfi"); await other.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        let m = await other.evaluate(() => +document.body.dataset.views); await other.click("button:text-is('Add')"); await other.waitForFunction(m => +document.body.dataset.views > m && document.body.dataset.idle === "1", m);
+        await other.fill("input[aria-label=Subject]", "Landing drain"); await other.fill("input[aria-label=Question]", "Where does the landing drain?"); await other.fill("input[type=date]", "2027-04-30");
+        m = await other.evaluate(() => +document.body.dataset.views); await other.click("button:text-is('Raise')"); await other.waitForFunction(m => +document.body.dataset.views > m && document.body.dataset.idle === "1", m); await other.close();
+        await ap.click("button:text-is('Draft')"); const rlive = await ap.waitForFunction(was => { const b = [...document.querySelectorAll("button.figure")].find(b => b.textContent.startsWith("Open RFIs:")); return b && b.textContent !== was && /draft, live/.test(document.body.innerText) }, rissued.fig, { timeout: 30000 }).then(() => true, () => false);
+        const r1 = await rfig();
+        ok(rfirst.notice && rfirst.wide && /Worked out from/.test(rwhy) && /rfi-0\d\d/.test(rwhy) && /^As of 19APR2027, Approved changes: \$[\d,.]+;/m.test(rcard) && /issued, frozen/.test(rissued.text) && /the stair waits for its revised design/.test(rissued.text) && /As of 19APR2027, Approved changes/.test(rissued.text) && rissued.boxes === 0 && rlive && rissued.fig === r0,
+          `2.0 apps: the monthly report opens from the list on a phone with the notice, no sideways scroll; a figure opens what it was worked out from (${rwhy.split("\n").filter(Boolean)[2]}); the narrative written and the assistant's cost paragraph applied, issued, kept frozen after a reload (${rissued.fig}), while an RFI raised in the RFI app moves the live draft to ${r1}`); }
       await actx.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
