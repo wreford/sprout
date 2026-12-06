@@ -384,6 +384,24 @@ const W5 = await import('../perf-real.js'), works = [
 extra.push(['the numbers strategy wasm gives the referee\'s results on the forward pass, 02, 11 and a sum, each in WebAssembly', () => works.map(([what, src, name, data]) => {
   const p = name ? `${src}\n${name} : ${data}\ngo ${name}` : src, a = go(p), [b, k] = inWasm(() => goC(p));
   return a === b && k[0] === 1 ? 'same' : `${what}: ${a.slice(0, 40)} · ${b.slice(0, 40)} · ${k}` }).join(), 'same,same,same,same']);
+// the schedule's core (ring 3): random networks with lags, start to start and PERT, on the referee, compiled (every set of
+// strategies, below) and with the numbers strategy wasm, which runs the forward and backward passes and the runs
+function netProgram(rand) {
+  const n = 3 + Math.floor(rand() * 6), ids = Array.from({ length: n }, (_, i) => `t-${i + 1}`), q = s => `"${s}"`;
+  const acts = ids.map((id, i) => { const earlier = ids.slice(0, i), some = () => earlier.filter(() => rand() < 0.35), after = some(), wth = some().filter(x => !after.includes(x)), lagged = [...after, ...wth].filter(() => rand() < 0.4);
+    const days = rand() < 0.15 ? 0 : 1 + Math.floor(rand() * 8), done = [0, 0, 0, 0, 100, 50][Math.floor(rand() * 6)];
+    return `[id : ${q(id)}, start : ${q(`2027-04-${String(12 + Math.floor(rand() * 14)).padStart(2, '0')}`)}, days : ${days}, low : ${Math.max(0, days - 2)}, high : ${days + Math.floor(rand() * 5)}${rand() < 0.06 ? ', curve : "pert"' : ''}${done ? `, done : ${done}` : ''}, after : [${after.map(q)}], with : [${wth.map(q)}], lag : [${lagged.map(x => `${x} : ${Math.floor(rand() * 4) - 1}`)}]]` });
+  return `acts : [${acts.sort(() => rand() - 0.5).join(', ')}]\nnet : network [acts, weekdays, "2027-04-19"]\nds : net acts each [a | length [a, a likely]]\nes : early-starts [net acts, ds]\nend : finish-of [es, ds]\nls : late-starts [net acts, ds, end]\nd : draws ${1 + Math.floor(rand() * 9)}\nmc : monte-carlo [net acts, 6, d]\n[es, ls, end, mc, schedule net finish]`;
+}
+extra.push(['the schedule\'s core: 30 random networks (lags, start to start, PERT, done and started) give the referee\'s dates, floats and runs, as built and in WebAssembly', () => {
+  const rand = (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 })(33);
+  let same = 0, differ = '', inW = 0;
+  for (let t = 0; t < 30; t++) { const p = netProgram(rand), a = go(p), b = goC(p), [c, k] = inWasm(() => goC(p)); inW += k[0];
+    if (a === b && b === c && !/stopped/.test(a)) same++; else differ ||= `${p}\n    referee:  ${a}\n    compiled: ${b}\n    wasm:     ${c}` }
+  return differ || `${same} same; ${inW} runs in WebAssembly` }, '30 same; 120 runs in WebAssembly']);
+// …and against 1.0's engine (2/schedule-parity.js): the calendar, every project of the demo data, random networks, seeded runs
+const SP = await import('../schedule-parity.js'), par = SP.parity(f => read('../' + f), { dates: 300, random: 4, runs: 60, size: 25 }), par2 = await par.more();
+extra.push(['the schedule\'s core gives 1.0\'s engine\'s working days, dates, floats and seeded P50 and P80', () => par.ok && par2.ok ? 'the same' : [...par.text, ...par2.text].join(' | '), 'the same']);
 for (const [name, src, want, bare] of tests) { const got = go(src, bare), gotC = goC(src, bare); ran++;
   if (got !== want) { failed++; console.log(`FAIL ${name}\n  want: ${want}\n  got:  ${got}`) }
   else if (gotC !== want) { failed++; console.log(`FAIL (compiled) ${name}\n  want: ${want}\n  got:  ${gotC}`) } }

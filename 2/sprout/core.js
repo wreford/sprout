@@ -212,7 +212,7 @@ export const join = word('..', (l, m, t) => {   // the right side's numbered run
 });
 const kinds = {
   number: { ...eq, ...order(num), ...Object.fromEntries([['+', (a, b) => a + b], ['-', (a, b) => a - b], ['*', (a, b) => a * b], ['/', (a, b) => a / b]].map(([w, f]) => [w, cmp(w, num, f)])),
-    floor: word('floor', l => Math.floor(l), { now: true }) },
+    floor: word('floor', l => Math.floor(l), { now: true }), sqrt: word('sqrt', l => Math.sqrt(l), { now: true }) },
   text: { ...eq, ...order(txt), '..': join, count: word('count', l => l.length, { now: true }),
     split: word('split', (l, m, t) => list(l.split(txt(m, t, 'split')))) },
   boolean: { ...eq },

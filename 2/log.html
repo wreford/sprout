@@ -16,6 +16,12 @@
 <p>The interesting ideas and changes in TaskIAP 2.0 and Sprout 2.0, newest first, a few lines a round. The details are in the repository's docs/ROUNDS.md and docs/DECISIONS.md.</p>
 
 <!-- each round adds its lines at the top of this list of days -->
+<h2>06DEC2026</h2>
+<ul>
+<li><strong>The schedule's core is Sprout now</strong>: one working calendar (Ontario's holidays included), the critical path with lags, and Monte Carlo with triangular and PERT lengths. Run beside 1.0's engine on every demonstration project and on forty random networks, it gives the same dates, the same float and, rolling 1.0's own dice, every run's finish the same.</li>
+<li><strong>Ten thousand runs of a 1,000-activity schedule take about a second</strong> in Sprout written as WebAssembly, as long as 1.0's engine takes; compiled to JavaScript alone they'd take about fourteen minutes.</li>
+</ul>
+
 <h2>05DEC2026</h2>
 <ul>
 <li><strong>One store with 1.0.</strong> 2.0 no longer keeps a database of its own: its apps read and write 1.0's records, in 1.0's kinds and field names, in the one database 1.0 already shares between its tabs. An RFI changed in 1.0 shows in 2.0 and the other way round, with both open at once, and every change in the log names who made it and, for a 2.0 change, which step of which page made it. The pages people edited in the old 2.0 database were copied across; the old file is kept.</li>
