@@ -10,6 +10,7 @@ import * as E from '../../engine/store-worker.js';
 import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
 import { library, files } from '../sprout/rings.js';
 import { changes } from './changes.js';
+import { blocks, edit as blockEdit } from '../sprout/blocks.js';
 import { seedRows, PROJECT } from '../../workspace/demo.js';
 import { APPS } from '../../workspace/apps.js';
 import { TODAY } from '../../workspace/data.js';
@@ -212,6 +213,9 @@ const atNow = S.word('at-now', day => { const d = new Date(); return `${day} ${t
 const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow,
   // saved changes-to source: what an edit changed, as sentences (changes.js)
   'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at, draft: draftOf(name, v), shipped: db.selectValue('select origin from versions where name = ? and n = 1', [name]) === 'shipped' }) : S.fail(`there is no page called ${name}`) }, { now: true }),
+  // a cell's text as blocks (blocks.js), or, while it doesn't read, none and the reason; text block-edit e: an edit made with blocks, as the new text
+  blocks: S.word('blocks', t => { try { return cellJS({ ok: true, ...blocks(t) }) } catch (e) { return cellJS({ ok: false, rows: [], names: [], error: plain(e.message) }) } }, { now: true }),
+  'block-edit': S.word('block-edit', (t, e) => cellJS(blockEdit(t, S.toJS(e)))),
   // "rfi" live: the app's state now, while its page is open in the editor over it (Edit); else false
   live: S.word('live', name => parked?.app.name === name ? parked.state : false, { now: true }),
   // "state rfis count" run-step [page, state, real]: one step, with state and the page's cells in reach (the console); its value as

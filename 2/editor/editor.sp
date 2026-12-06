@@ -8,7 +8,7 @@ requires : ["save", "swap", "draft", "apps"]
 start :
   self : "editor", today : "", name : "", source : "", saved : "", version : 0, at : "", opens : 0
   pages : [], cells : [], drawn : [], focus : 0, result : false, good : false, preview : false, note : "", history : [], draft : false, drafted : ""
-  live-of : "", live : false, shared : false, console : false
+  live-of : "", live : false, shared : false, console : false, blocks : 0, pick : false, find : "", undo : [], redo : []
 
 #cells-are-the-truth : "the cells (each with its text, and the blank lines after it) make the source; an edit changes one cell"
 join-cells : [cs | (cs each [c | c text .. (c gap)]) join ""]
@@ -102,6 +102,58 @@ fault-of : [s | p : s preview, if (p fault = "") [nothing, column [para "The pre
 #the-app-live : "over an app: the console on top (always in reach), then the app as its page draws it now, from its live state, its events going to the page's update (nothing saved)"
 app-pane : [s | column [label "{s live-of}, live: a preview, nothing here is saved", console-view s, frame [[on : "preview"], (guard [s good page draw, s preview state]) value], fault-of s]]
 
+#blocks : "a cell as blocks (Text ⇄ Blocks on its card), drawn from the reader's own tree, so blocks and text are one program: the text stays the truth, every character of it in a block or between two, so switching back gives the same text. Sprout's shape is the blocks' shape: the cell a container; each step a row; a send a chip joined to the next; a path (state rfis i status) one joined group; [ ] a held slot, a mouth; ( ) an inline reporter; match's pairs key → result rows; a bind or rebind row its target (:, :=) and its value; a # field a note flag. An edit with blocks (a slot filled from the palette, a row moved, copied or deleted) is written as text, checked by the reader (never a mistake of writing) and runs like a keystroke"
+block :
+  s e |
+  f : if (e act = "typed") [s pick .. [act : "fill", put : s find], e]
+  ~was : s cells (s focus) text
+  #undo-redo : "every edit made with blocks can be taken back (undo) and made again (redo): the cell's text before it is kept"
+  r : f act match ["pick", false, "row", false, "close", false, "undo", false, "redo", false, any, was block-edit f]
+  back : [a b | xs : s get a, if (xs count = 0) [s, (typed [s .. [pick : false, note : ""], edit-cell [s cells, s focus, xs last]]) .. ([[a, xs take (xs count - 1)], [b, (s get b) .. [was]]] from-pairs)]]
+  true match
+    f act = "undo", back ["undo", "redo"]
+    f act = "redo", back ["redo", "undo"]
+    r = false, s .. [pick : if (f act = "close") [false, f], find : "", note : ""]
+    r ok, typed [s .. [pick : false, find : "", note : "", undo : s undo .. [was], redo : []], edit-cell [s cells, s focus, r text]]
+    any, s .. [note : r error]
+
+#palette : "what can fill the tapped slot, in thumb reach, grouped by the thing in hand: after a name whose value is known, its fields and its kind's words first (after state rfis: keep, sort, count…); then the names made in this cell, what's in reach (the page's cells with their values, the rings' words with their note's example) and the other kinds' words; the box finds one as you type a few letters, or puts what's typed (a number, a text in quotes) on Enter. A row's grip, tapped: what the row gives now, run on its own, and delete, copy or close"
+palette :
+  s t c |
+  p : s pick
+  shown : [xs | (xs take 30 each [x | word [x 1, x 2]]) .. (if (xs count > 30) [[para "and {xs count - 30} more: type a few letters to find them" .. [class : "quiet"]], []])]
+  word : [w hint | row [button [w, [on : "block", act : "fill", from : p from, to : p to, put : w]], para hint .. [class : "quiet"]] .. [class : "word"]]
+  fits : [w | s find = "" or (w starts-with (s find))]
+  close : button ["Close", [on : "block", act : "close"]]
+  words : s result words
+  held : if (p has "before" and (p before != "")) [words keep [x | x w = (p before) and (x kind != "")], []]
+  kind : if (held count = 0) ["", held 1 kind]
+  ~first : if (held count = 0) [[], (held 1 fields keep fits each [w | [w, "a field of {p before}"]]) .. (words keep [x | x of = kind and (fits (x w))] each [x | [x w, "{kind}: {x hint}"]])]
+  ~mine : t names keep [w | w != (c name) and (fits w)] each [w | [w, "a name in this cell"]]
+  ~reach : words keep [x | x of = "" and (fits (x w))] each [x | [x w, x hint]]
+  ~kinds : if (s find = "") [[], words keep [x | x of != "" and (x of != kind) and (fits (x w))] each [x | [x w, "{x of}: {x hint}"]]]
+  ran : if (p act != "row" or (s preview = false)) [false, (p text) run-step [page : s result page, state : s preview state, real : false]]
+  gives : if (ran = false) [nothing, if (ran ok) [column [label "Gives now", output (ran out)], para "Run on its own: {ran error}" .. [class : "quiet"]]]
+  if (p act = "row")
+    column [row [label "Row {p row + 1}", button ["Delete row", p .. [act : "delete"]], button ["Copy row", p .. [act : "copy"]], close], gives] .. [class : "palette"]
+    column ([
+      row [label "In place of {p word}", if (p has "whole") [button ["the whole path", [on : "block", act : "pick", from : p whole 1, to : p whole 2, word : p whole 3]], nothing], close]
+      text-box [text : s find, hint : "find a word, or type a value and press Enter", kind : "name", live : true, on : [on : "find"], enter : [on : "block", act : "typed"]]
+      if (s note = "") [nothing, para (s note) .. [class : "fault"]]
+    ] .. (shown (first .. mine .. reach .. kinds))) .. [class : "palette"]
+
+#blocks-of : "the open card's cell as blocks: each row's value now beside it and its mistake under it (lines counted from the cell's first), the chosen slot or row lit, Undo and Redo; the palette under them while something is picked"
+blocks-of :
+  s c |
+  t : c text blocks
+  p : s pick
+  own : [l | l - (c line) + 1]
+  column [
+    if (t ok) [block-view [tree : t, on : [on : "block"], chosen : if (p = false) [[], if (p act = "row") [p rows (p row + 1), [p from, p to]]], values : c values each [v | [own (v 1), v 2]], errors : c errors each [e | [own (e line), e message]]], para "Blocks show a cell that reads: {t error}" .. [class : "fault"]]
+    row [button ["Undo", [on : "block", act : "undo"]] .. [class : if (s undo count = 0) ["quiet", ""]], button ["Redo", [on : "block", act : "redo"]] .. [class : if (s redo count = 0) ["quiet", ""]]] .. [class : "tools"]
+    if (p = false) [if (s note = "") [nothing, para (s note) .. [class : "fault"]], palette [s, t, c]]
+  ]
+
 move :
   s i by |
   j : i + by
@@ -117,7 +169,7 @@ update :
     "new", new-page [state, event text words join "-"]
     "history", history state
     "version", old-version [state, event n]
-    "focus", (t : apply [state .. [focus : 0, opens : state opens + 1], state cells], t .. [focus : if (event at = 0) [0, moved [state, state cells, t, event at]]])
+    "focus", (t : apply [state .. [focus : 0, opens : state opens + 1, blocks : 0, pick : false, undo : [], redo : []], state cells], t .. [focus : if (event at = 0) [0, moved [state, state cells, t, event at]]])
     "edit", typed [state, edit-cell [state cells, event at, event text]]
     "move", move [state, event at, event by]
     "delete", apply [state .. [focus : 0, opens : state opens + 1], (state cells take (event at - 1)) .. (state cells drop (event at))]
@@ -126,6 +178,9 @@ update :
     "preview", poke [state, event event]
     "again", if (state preview = false or (state preview failed = false)) [state, poke [state, state preview failed]]
     "console", console [state, event text]
+    "blocks", state .. [blocks : if (state blocks = (event at)) [0, event at], pick : false, find : "", note : ""]
+    "block", block [state, event]
+    "find", state .. [find : event text]
     "run-it", run-it state
     "keep-draft", keep-draft state
     "discard-draft", discard-draft state
@@ -152,9 +207,9 @@ card-of :
   #time-taken : "the profiler: how long the cell's own code took when it last ran, when that's 1 ms or more"
   took : if (broken or (c ms < 1)) [nothing, chip "{c ms} ms" .. [class : "quiet"]]
   head : if (says [c, broken] = "" and (took = nothing)) [nothing, row [if (says [c, broken] = "") [nothing, chip (says [c, broken])], took]]
-  code : if (focused)
-    code-edit [text : c text, line : c line, key : "{s name} {s opens}", on : [on : "edit", at : i], save : [on : "save"], rest : [on : "rest"], values : c values, errors : c errors, words : if (s result = false) [[], s result words]]
-    if (c note) [nothing, code-view [text : c text, line : c line, values : if (s focus = 0) [c values, []]]]
+  code : if (focused and (s blocks = i))
+    blocks-of [s, c]
+    if (focused) [code-edit [text : c text, line : c line, key : "{s name} {s opens}", on : [on : "edit", at : i], save : [on : "save"], rest : [on : "rest"], values : c values, errors : c errors, words : if (s result = false) [[], s result words]], if (c note) [nothing, code-view [text : c text, line : c line, values : if (s focus = 0) [c values, []]]]]
   shown : true match
     c note, para (c gist) .. [class : "note"]
     status = "error" and (focused = false), column (c errors each [e | para "Line {e line}: {e message}" .. [class : "fault"]])
@@ -163,7 +218,7 @@ card-of :
     any, output (c out)
   #why-this-value : "the open card says what its value was worked out from: each cell it reads, with that cell's value now"
   why : if (focused and (c from count > 0)) [column ([label "Worked out from"] .. (c from each [p | para "{p 1}: {p 2}" .. [class : "quiet"]])) .. [class : "why"], nothing]
-  tools : row [button ["Up", [on : "move", at : i, by : -1]], button ["Down", [on : "move", at : i, by : 1]], button ["Delete", [on : "delete", at : i]], button ["Add below", [on : "add", at : i]], button ["Close", [on : "focus", at : 0]]] .. [class : "tools"]
+  tools : row [button ["Up", [on : "move", at : i, by : -1]], button ["Down", [on : "move", at : i, by : 1]], button ["Delete", [on : "delete", at : i]], button ["Add below", [on : "add", at : i]], button [if (s blocks = i) ["Text", "Blocks"], [on : "blocks", at : i]], button ["Close", [on : "focus", at : 0]]] .. [class : "tools"]
   card [name : c name, uses : c uses, status : status, pulse : if (c ran and (broken = false)) [s result seq, 0], focus : focused, on : [on : "focus", at : i]] .. [
     head, if (focused or (c note = false)) [code, nothing], shown, why, if (focused) [tools, nothing]
   ]
@@ -216,3 +271,6 @@ tests :
   (drafting [start .. [name : "counter", source : "b", saved : "b", drafted : "a"], "focus"]) drafted = ""
   cell-at [[cells : [[line : 1], [line : 4], [line : 9]]], 5] = 2
   (preview-of [false, [start : [n : 0]], "", [n : 5]]) state = [n : 5]
+  (block [start, [on : "block", act : "pick", from : 4, to : 9, word : "count"]]) pick to = 9
+  (block [start .. [pick : [act : "pick"], find : "co"], [on : "block", act : "close"]]) pick = false
+  (block [start .. [note : "x"], [on : "block", act : "undo"]]) note = "x"

@@ -2842,6 +2842,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await pp.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf("{start count}") + 4; t.focus(); t.setSelectionRange(i, i); }); await pp.waitForTimeout(100);
     const kb = await pp.evaluate(() => { const b = document.querySelector(".keybar"); return { shown: !!b && !b.hidden, keys: b ? [...b.querySelectorAll(".keys button")].map(x => x.textContent).join(" ") : "", chips: b ? [...b.querySelectorAll(".chips button")].map(x => x.textContent) : [], wide: document.documentElement.scrollWidth <= innerWidth }; });
     ok(kb.shown && /\[ \] \( \) : \| \.\. \{ \} " indent/.test(kb.keys) && kb.chips.includes("start") && kb.wide, `2.0 editor on a phone: a key bar (${kb.keys}) with names that fit (${kb.chips.join(", ")}), and no sideways page scroll`);
+    // blocks on a phone: the draw cell switched to blocks, heading tapped and filled with para from the palette (found by
+    // typing two letters); the preview shows a para; switched back, the text is what typing the same change gives
+    { const pv = () => pp.evaluate(() => +document.body.dataset.views), pafter = n => pp.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 }), act = async f => { const n = await pv(); await f(); await pafter(n); };
+      await act(() => pp.evaluate(() => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith("draw :")).click()));
+      const typedText = (await pp.evaluate(() => document.querySelector(".v-card.focus textarea").value)).replace('heading "Count', 'para "Count');
+      await act(() => pp.tap(".v-card.focus button:text-is('Blocks')"));
+      const shown = await pp.evaluate(() => ({ rows: document.querySelectorAll(".v-card.focus .bk-row").length, value: !!document.querySelector(".v-card.focus .bk-val"), is: /draw\s*is/.test(document.querySelector(".v-card.focus .v-blocks").innerText) }));
+      await act(() => pp.tap(".v-card.focus .bk-c:text-is('heading')")); await act(() => pp.fill(".palette input", "pa"));
+      const offered = await pp.evaluate(() => [...document.querySelectorAll(".palette .word")].map(w => w.innerText.replace(/\s+/g, " ")).slice(0, 4));
+      await act(() => pp.tap(".palette .word button:text-is('para')"));
+      const preview = await pp.evaluate(() => ({ para: /Count: 0/.test(document.querySelector(".v-card.focus .v-frame .v-para")?.textContent || ""), heading: !!document.querySelector(".v-card.focus .v-frame .v-heading"), wide: document.documentElement.scrollWidth <= innerWidth }));
+      await act(() => pp.tap(".v-card.focus button:text-is('Text')")); const back = await pp.evaluate(() => document.querySelector(".v-card.focus textarea").value);
+      ok(shown.rows >= 6 && shown.value && shown.is && offered.some(w => /^para\b/.test(w)) && preview.para && !preview.heading && preview.wide && back === typedText,
+        `2.0 editor blocks on a phone: draw as ${shown.rows} rows with their values, heading tapped and filled from the palette (${offered.join("; ").slice(0, 80)}…), the preview shows a para, and back to text it's what typing gives`); }
     await pp.close();
     // the apps (2/apps/): each app gets one test like this, on a phone: open it from the list, do its main action, reload, and
     // find it saved (its Sprout-level checks are its tests cell, run by node 2/sprout/tests.js). They show CORE's own
