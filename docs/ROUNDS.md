@@ -50,26 +50,32 @@ lookup on a record with no such field is flagged with a did-you-mean.
 The owner: don't forget these huge improvement opportunities. In order (the assistant's order, agreed):
 1. Genes, found by duck typing (building).
 2. The held-brackets trial: `[ ]! = ( )`, `~( ) = [ ]`, one memo rule with versions, effects at most once a turn.
-3. Our own SQLite build as the store's (its C functions measured 17 to 22 times the official build's on the owner's
-   iPhone; it reads the same files both ways).
-4. Queries instead of loading everything: indexes on the fields that matter (project, status, due, who has the ball);
+3. Queries instead of loading everything: indexes on the fields that matter (project, status, due, who has the ball);
    the cell words over stored records (keep, sort-by, count-by, sum-by, group, find, index-by, unique, totals by tag)
-   with SQL copies held to the Sprout by tests; PULSE's reports as one query each.
-5. Derived data kept by SQLite itself (triggers, allowed for derived tables): links both ways, totals by tag, the
+   with SQL copies held to the Sprout by tests; PULSE's reports as one query each. (Was 4. The lab, 06DEC2026: at
+   10,000 RFIs reading the kind into cells takes 122 ms in Chromium before any work, an indexed question 1 to 7 ms;
+   it needs nothing from our build. Ring 1's sum-by goes over the items once a key: make it one pass.)
+4. Undo and as-of from the change log, for every app at once. (Was 9. The lab: a few queries over the log and its
+   index as they are, 0.1 ms for a record as of a date, 28 ms for a project's open RFIs over 100,000 changes, undo a
+   new change in 2 to 3 ms; order by the log's number, never the device's clock.)
+5. Our own SQLite build as the store's (its C functions measured 17 to 22 times the official build's on the owner's
+   iPhone; it reads the same files both ways).
+6. Derived data kept by SQLite itself (triggers, allowed for derived tables): links both ways, totals by tag, the
    latest revision, a record's history.
-6. C functions for the small hot things: working days (192 times JavaScript's speed), late, who has the ball,
+7. C functions for the small hot things: working days (192 times JavaScript's speed), late, who has the ball,
    DDMMMYYYY, the schedule's forward pass.
-7. Values as fixed bytes, read in place in SQLite's memory by compiled Sprout (direct memory access, measured 3.3 times
-   a copy), genes giving each shape fixed positions.
-8. Timed events (the events table's due column): follow-ups, reminders, the submittal review clock, PULSE's check-in,
+8. Values as fixed bytes, read in place in SQLite's memory by compiled Sprout (direct memory access, measured 3.3 times
+   a copy), genes giving each shape fixed positions. (The lab: 234 bytes an RFI against 1,185 as cells, late counted
+   over 100,000 in 0.28 ms; kept here, as 3 leaves it whole-kind arithmetic.)
+9. Timed events (the events table's due column): follow-ups, reminders, the submittal review clock, PULSE's check-in,
    overnight what-ifs.
-9. Undo and as-of from the change log, for every app at once.
 10. Waits that last weeks (the waits table): approval chains for change orders and submittals.
 11. Search through the store's full-text index.
 12. A page or a project out as one SQLite file, and back in.
 13. Turns replayed exactly, and timed, so the response budget is a query.
 14. Sync through SQLite's sessions (keep it in our build) for docs/SYNC.md's server.
-Each is measured on the owner's phone before and after.
+Each is measured on the owner's phone before and after. The lab's verdicts (2/experiments/lab/, 06DEC2026) moved
+queries and undo ahead of our SQLite build, which neither needs; ideas 1, 6 and 8 were tried there too (decision 87).
 
 ## Questions every round asks itself
 The owner: ask yourself questions each run. Every round's entry ends with a Reflection answering: What did I learn?

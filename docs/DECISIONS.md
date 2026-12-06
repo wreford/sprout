@@ -1161,6 +1161,25 @@ records as a grid).
 **Why.** The editor already is an app, so in place is parking one app and running another: no new protocol, start-up
 unchanged, and nothing reaches anyone else except through Save.
 
+## 87. The lab reorders the queue: queries and undo before our SQLite build (06DEC2026)
+
+**Decided (the assistant's, from six experiments the owner asked for; the owner may overturn any of it).** The lab
+(`2/experiments/lab/`, one page and one script each, on today's engines unchanged, made-up data) measured three of the
+queue's items and three of Sprout's ideas, each to a verdict. Queries instead of loading (keep, sooner): at 10,000 RFIs
+reading the kind into cells takes 122 ms in Chromium, an index a question answers in 1 to 7 ms, the same answers.
+Undo and as-of from the change log (keep, sooner): a few queries over `changes` and its index as they are. Both need
+nothing from our own SQLite build, so they move ahead of it (the queue's 3 and 4). Values as fixed bytes (keep, where it
+is): 234 bytes an RFI against 1,185 as cells, a count over 100,000 in 0.28 ms. Scenarios as forks (keep, idea 6): a copy
+of the store costs about as much as the forecast run on it. Uncertain numbers (change, idea 1): keep the writing, work
+them out through the schedule's runs, not as cells of samples. Speaking to PULSE (keep, idea 8): the text path works;
+the microphone is to be tried on the owner's iPhone.
+
+**Alternatives.** The queue's order as agreed, our build first (both moved items run on the official build today);
+measuring on Node only (Chromium is closer to the phone, though not one).
+
+**Why.** The demonstration already crosses a response's 100 ms at ten thousand RFIs; queries fix that with SQLite as
+it is, and as-of and undo give every app something visible for a few queries.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
