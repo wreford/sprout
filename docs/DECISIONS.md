@@ -1018,6 +1018,25 @@ what 1.0's engine (`engine/time.js`, `engine/fmc.js`) gives on the same network:
 7. **wasm grew two things**: a cell with `|` handed in as an input is written into the module (the draws), and a
    number worked out gives back the room it took (before, 100 runs of 1,000 activities grew memory by copying, 3.2 s;
    now 41 ms).
+## 82. Live both ways on the store's channel; the editor's drafts are rows only ever added (06DEC2026)
+
+**Decided (the assistant's, round 12).** Every write already says which kinds it wrote on the `taskiap.store` channel
+(CORE's store.js, 2.0's worker). Each side has one listener, and a burst (a tenth of a second) is taken as one: CORE reads
+those kinds again from the store into its records, indexes again and redraws the page (waiting while a box is typed in);
+a 2.0 app, when a kind it has read is among them, gets its begin event again, with the project it has in view, so its
+own `opened` reads them anew (the editor ignores a begin marked `again`). The events CORE's own writes queue are done in
+the same transaction when no 2.0 page listens for `changed`, so they no longer pile up. The editor's edits not saved go
+to a table `drafts(name, n, at, base, source)`, only ever added: written when typing rests 1.5 s, a card closes, cells
+move, another page opens, or the tab is hidden; a page's draft is its newest row, if it was made from the version now
+latest and has a source; Discard adds a row with none, Save makes it old.
+
+**Alternatives.** Drafts as versions marked draft (every reader of versions would have to skip them); as a record kind
+(CORE would load them, and every keystroke would go to the change log and the search index); a draft each keystroke
+(megabytes an hour). A new `heard` event every app handles (seven apps changed for what `begin` already does). CORE
+reading only the records that changed (the channel names kinds, not ids; a kind is cheap to read again at this size).
+
+**Why.** Nothing new in the protocol, one place each side, and the apps unchanged; drafts follow the store's rule
+(only ever added) and survive a phone that leaves without asking, losing at most a second and a half of typing.
 
 ## Next candidates (01DEC2026)
 

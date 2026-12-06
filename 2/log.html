@@ -20,8 +20,9 @@
 <ul>
 <li><strong>The schedule's core is Sprout now</strong>: one working calendar (Ontario's holidays included), the critical path with lags, and Monte Carlo with triangular and PERT lengths. Run beside 1.0's engine on every demonstration project and on forty random networks, it gives the same dates, the same float and, rolling 1.0's own dice, every run's finish the same.</li>
 <li><strong>Ten thousand runs of a 1,000-activity schedule take about a second</strong> in Sprout written as WebAssembly, as long as 1.0's engine takes; compiled to JavaScript alone they'd take about fourteen minutes.</li>
+<li><strong>1.0 and 2.0 are live to each other.</strong> Change an RFI in 1.0 and an open 2.0 app shows it within a moment, without a reload; change it in 2.0 and the open 1.0 page follows. Each side listens in one place, takes a burst of changes as one, and redraws only when it reads what changed.</li>
+<li><strong>The editor keeps a draft.</strong> iPhone Safari leaves a page without asking, so edits not saved are now kept in the database as you pause typing, close a card or open another page. The next open says when the draft is from and asks: keep or discard. Drafts, like versions, are only ever added.</li>
 </ul>
-
 <h2>05DEC2026</h2>
 <ul>
 <li><strong>One store with 1.0.</strong> 2.0 no longer keeps a database of its own: its apps read and write 1.0's records, in 1.0's kinds and field names, in the one database 1.0 already shares between its tabs. An RFI changed in 1.0 shows in 2.0 and the other way round, with both open at once, and every change in the log names who made it and, for a 2.0 change, which step of which page made it. The pages people edited in the old 2.0 database were copied across; the old file is kept.</li>

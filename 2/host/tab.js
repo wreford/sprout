@@ -71,7 +71,8 @@ function make(el, tag) {
   const ta = el.querySelector('textarea'), paint = () => { const h = lines(ta.value, el._n.line || 1, el._n.values, el._n.errors); if (el._h !== h) el.querySelector('pre').innerHTML = el._h = h;
     el.querySelector('.code-errs').innerHTML = [...new Set((el._n.errors || []).map(e => `<p>Line ${e.line}: ${esc(String(e.message).replace(/^line \d+: /, ''))}</p>`))].join('') };
   el._paint = paint;
-  ta.addEventListener('input', () => { paint(); stale(el); bar(ta); hints(el); send(eventFor(el, { ...el._n.on, text: ta.value })) });
+  ta.addEventListener('input', () => { paint(); stale(el); bar(ta); hints(el); send(eventFor(el, { ...el._n.on, text: ta.value }));
+    clearTimeout(el._rest); if (el._n.rest) el._rest = setTimeout(() => send(eventFor(el, el._n.rest)), 1500) });   // rest: typing paused a second and a half
   for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { bar(ta); hints(el) });
   ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = '' }, 150));
   el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); put(ta, b.dataset.rest) });
@@ -164,6 +165,6 @@ export function start(boot, place = document.querySelector('#app')) {
     waiting = false; if (held.length) send(held.shift()); else if (!data.busy) document.body.dataset.idle = '1';
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
-  for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1 }));   // the store let go for other tabs (decision 60)
+  for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
   worker.postMessage({ boot: { ...boot, who: me(), project: kept(PICKED) || '', shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, location.href).href])) } });
 }

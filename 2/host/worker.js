@@ -18,10 +18,15 @@ let db, given = null, where = 'file', why = '', up, NAMES = [], app = null, stat
 const say = m => postMessage(m);
 let t0 = 0, stages = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/perf.html
 
-// ---- SQLite: the store, opened by the engine (store-worker.js); what 2.0 keeps beside CORE's tables: pages' versions
+// ---- SQLite: the store, opened by the engine (store-worker.js); what 2.0 keeps beside CORE's tables: pages' versions,
+// and the editor's drafts (edits not saved yet, only ever added: a page's draft is its newest row, if that row was made
+// from the version now latest and holds a source; Discard adds one with none, and Save makes the version it was made from old)
 const SCHEMA = `create table if not exists versions(name text not null, n integer not null, at text not null, origin text not null, source text not null, primary key (name, n)) without rowid;
 create trigger if not exists kept1 before update on versions begin select raise(abort, 'versions are only ever added'); end;
 create trigger if not exists kept2 before delete on versions begin select raise(abort, 'versions are only ever added'); end;
+create table if not exists drafts(name text not null, n integer not null, at text not null, base integer not null, source text, primary key (name, n)) without rowid;
+create trigger if not exists drafts_kept1 before update on drafts begin select raise(abort, 'drafts are only ever added'); end;
+create trigger if not exists drafts_kept2 before delete on drafts begin select raise(abort, 'drafts are only ever added'); end;
 create trigger if not exists version_added after insert on versions begin
   insert into events(kind, data, cause, depth) select 'changed', json_object('kind', 'page', 'id', new.name, 'v', new.n), event, depth + 1 from now;
 end;`;
@@ -52,6 +57,8 @@ async function movePages() {
 const M = 'JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '), two = n => String(n).padStart(2, '0');
 const stamp = (d = new Date()) => `${two(d.getDate())}${M[d.getMonth()]}${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
 const latest = name => db.selectObject('select n, at, origin, source from versions where name = ? order by n desc limit 1', [name]);
+const draftOf = (name, v) => { const d = db.selectObject('select at, base, source from drafts where name = ? order by n desc limit 1', [name]);
+  return d && d.source !== null && d.base === (v?.n ?? 0) && d.source !== v?.source ? { source: d.source, at: d.at } : false };
 const names = () => db.selectValues('select distinct name from versions order by name');
 function add(name, source, origin = 'edited') {   // only inside a turn's carry: one door
   const n = (latest(name)?.n || 0) + 1, at = stamp(), h = hash(source);
@@ -197,11 +204,11 @@ const viewWord = S.word('view-of', p => S.fields({ project: p, projects: loop.wo
 const saveAs = S.word('save', (kind, r) => S.effect({ effect: 'save', cell: r, kind }));
 const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord,
   // saved changes-to source: what an edit changed, as sentences (changes.js)
-  'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at }) : S.fail(`there is no page called ${name}`) }, { now: true }),
+  'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at, draft: draftOf(name, v) }) : S.fail(`there is no page called ${name}`) }, { now: true }),
   // "rfi" versions: every version of a page kept in SQLite, newest first, each as read gives it (name, source, version, at),
   // who made it (origin) and what changed from the version before it, as sentences (changes.js)
   versions: S.word('versions', name => cellJS(db.selectObjects('select n as version, at, origin, source from versions where name = ? order by n desc', [name]).map((v, i, vs) => ({ name, ...v, changes: vs[i + 1] ? changes(vs[i + 1].source, v.source) : [] }))), { now: true }) });
-const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: effect('notify') });
+const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: effect('notify'), draft: effect('draft') });
 
 // ---- The app: its code (the latest saved version that runs), its state, and its last good code to fall back to
 function code(name, source) {   // a page's source made runnable, or the reason it can't be
@@ -222,10 +229,23 @@ const effects = {
     adds: e => !!e.kind && !loop.exists(String(e.kind), String(S.get(e.cell, 'id', up))) },
   swap: { carry(e, r) { const name = S.get(e.cell, 'name', up), n = name === app?.name && code(name, S.get(e.cell, 'source', up));
       if (n) n.why ? (r.later ??= []).push({ on: 'swap-failed', message: n.why }) : app.code = n }, adds: () => true },
+  // [name : …, base : the version it was made from, source : …] draft: an edit not saved yet kept (source "": none)
+  draft: { carry(e) { const g = k => S.get(e.cell, k, up), name = g('name'), src = g('source');
+      db.exec({ sql: 'insert into drafts values (?, (select coalesce(max(n), 0) + 1 from drafts where name = ?), ?, ?, ?)', bind: [name, name, stamp(), g('base'), src === '' ? null : src] }) }, adds: () => true },
   notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(S.toJS(e.cell))] }), adds: () => true },
 };
 const seed = S.word('seed', (l, m) => { const ps = S.get(m, 'pages', up); for (let k = 1; k <= S.count(ps.f); k++) S.effect({ effect: 'save', cell: ps.f.get(k).v }); return true });   // the shipped pages, saved through the same door
-const heard = typeof BroadcastChannel === 'function' ? new BroadcastChannel('taskiap.store') : null; heard?.unref?.();   // CORE's tabs hear which kinds were written, as from its own store.js
+// the store's channel: CORE's tabs hear which kinds a turn wrote, as from its own store.js; and this app hears what CORE
+// (or another tab) wrote: when it's a kind the app has read, the app gets its begin event again (with the project it has
+// in view), so it reads them anew; a burst is one event, a tenth of a second after its last message
+const heard = typeof BroadcastChannel === 'function' ? new BroadcastChannel('taskiap.store') : null; heard?.unref?.();
+let news = new Set(), newsAt = 0;
+if (heard) heard.onmessage = ({ data }) => { for (const k of data?.changed || []) news.add(k); clearTimeout(newsAt); newsAt = setTimeout(again, 100) };
+function again() {
+  const ks = [...news]; news = new Set(); if (!app?.begin || !ks.some(k => app.kinds.has(k))) return;
+  const v = state?.f?.get('view')?.v, p = S.isCell(v) && v.f.get('project')?.v;
+  inbox.push({ ...app.begin, project: typeof p === 'string' ? p : app.begin.project, again: true }); pump();
+}
 function route(ev) {   // the run an event starts: a person's event goes to the app's update; the rest to who listens
   const data = JSON.parse(ev.data);
   if (ev.kind === 'ui') return app && { fn: app.code.update, msg: S.list([state, cellJS(data)]), page: app.name, hash: hash(app.code.source), word: 'update' };
@@ -250,7 +270,7 @@ function pumpNow() {
   const due = loop.nextDue(); if (!live && due !== null) timer = setTimeout(pump, Math.max(0, due - Date.now()));
 }
 const loopOptions = () => ({ up, effects, route, who: 'unknown', fields: k => FIELDS[k],
-  done(ev, result, r) { if (ev.kind === 'ui') state = result; for (const e of r.later || []) loop.push('ui', e, { retries: 0 });
+  done(ev, result, r) { if (ev.kind === 'ui') { state = result; for (const k of r.reads.keys()) app?.kinds.add(k) } for (const e of r.later || []) loop.push('ui', e, { retries: 0 });
     if (r.held.length) E.wrote(); if (r.kinds) heard?.postMessage({ changed: [...r.kinds] }) },
   failed(ev, e) { if (ev.kind === 'ui' && app.code !== app.good) {   // new code failed: back to the last good code, and the event again
       app.code = app.good; db.exec({ sql: 'update events set retries = retries + 1 where id = ?', bind: [ev.id] }); return loop.push('ui', { on: 'swap-failed', message: plain(e.message) }, { retries: 0, priority: 1 }) }
@@ -294,14 +314,14 @@ function openApp(name, tries, today) {
     note(`version ${t.n || 'shipped'} of ${name} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
   // the begin event: today (the demonstration's, so late means what it means in CORE), the project CORE has in view, who
   if (!app) throw new Error(notes.join('; '));
-  state = app.code.start; inbox.push({ on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '' }); return pump();
+  state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false }); return pump();
 }
 // for tests.js: open an app on the given database through the real loop, and give back its state
 export async function opened(name, source, today) { await openApp(name, [{ n: 0, source }], today); while (live || inbox.length) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored: canonical text
 export { check }; export const scopeUp = () => up, store = () => db;
 onmessage = async ({ data }) => {
   if (data.event) { inbox.push(data.event); return pump() }
-  if (data.hidden) return E.run('save');   // the tab was hidden: the store let go at once (and in memory, its copy saved)
+  if (data.hidden) { if (data.unsaved) { inbox.push({ on: 'leaving' }); await pump() } return E.run('save') }   // (edits not saved: the page keeps a draft first)   // the tab was hidden: the store let go at once (and in memory, its copy saved)
   if (!data.boot) return;
   const b = boot = data.boot, got = new Map(), text = u => { u = String(u); if (!got.has(u)) got.set(u, fetch(u, { cache: 'no-cache' }).then(r => r.text())); return got.get(u) };
   t0 = performance.now();

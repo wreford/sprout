@@ -49,6 +49,18 @@ export const persist = () => { if (due) return; due = true; queueMicrotask(() =>
   S.write(put, del); }); };
 export async function resetDemo() { try { localStorage.removeItem("taskiap.schedule.edits"); } catch (e) {} await S.clear(); location.reload(); }
 export const edited = () => touched;
+// live: another tab wrote (a 2.0 app, or CORE in another tab), heard on the store's channel: those kinds are read again
+// from the store and the page drawn again, a burst at once; while a box here is being typed in, the drawing waits for it
+let news = new Set(), newsAt = 0;
+S.heard(kinds => { for (const k of kinds) if (k !== "meta" && (Array.isArray(db[k]) || !k.startsWith("model-"))) news.add(k); clearTimeout(newsAt); newsAt = setTimeout(takeIn, 100); });
+async function takeIn() {
+  const ks = [...news]; news = new Set(); if (!ks.length) return;
+  for (const k of ks) { const rows = (await S.list(k).catch(() => null)) || [], list = db[k] || (db[k] = []); list.splice(0, list.length, ...rows);
+    for (const key of [...kept.keys()]) if (key.startsWith(k + "\u0000")) kept.delete(key);
+    rows.forEach((r, i) => kept.set(keyOf(k, r.id), i + " " + JSON.stringify(r))); }
+  reindex(); redraw();
+}
+const redraw = () => { const a = document.activeElement; if (a && a.matches("input, textarea, select") && a.closest("#main, #drawer")) return a.addEventListener("blur", redraw, { once: true }); window.dispatchEvent(new Event("hashchange")); };
 
 // every record by its id, and what links to what: a record links to the ids in its links, and to any id one of its
 // fields holds (a work package, an organization, the meeting it came from); the reverse is worked out, not stored
