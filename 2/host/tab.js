@@ -22,7 +22,7 @@ const lines = (text, from, values, errors) => { const val = new Map(values || []
     return `<div class="ln${e ? ' bad' : ''}" data-n="${n}">${colour(l)}${e ? `<span class="err">  ${esc(e.replace(/^line \d+: /, ''))}</span>` : v !== undefined ? `<span class="val">  ${esc(v)}</span>` : ''}</div>` }).join('') + '\n' };
 
 // ---- the worker, and what's sent to it: an edit waits while another is being worked out; the newest one goes next
-let worker, waiting = false, held = [], root, last = null;
+let worker, waiting = false, held = [], root, last = null, resting = 0;   // resting: typing paused, its rest event not sent yet
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
 function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
@@ -72,7 +72,7 @@ function make(el, tag) {
     el.querySelector('.code-errs').innerHTML = [...new Set((el._n.errors || []).map(e => `<p>Line ${e.line}: ${esc(String(e.message).replace(/^line \d+: /, ''))}</p>`))].join('') };
   el._paint = paint;
   ta.addEventListener('input', () => { paint(); stale(el); bar(ta); hints(el); send(eventFor(el, { ...el._n.on, text: ta.value }));
-    clearTimeout(el._rest); if (el._n.rest) el._rest = setTimeout(() => send(eventFor(el, el._n.rest)), 1500) });   // rest: typing paused a second and a half
+    clearTimeout(el._rest); resting = 0; if (el._n.rest) { resting = el._rest = setTimeout(() => { resting = 0; send(eventFor(el, el._n.rest)) }, 1500) } });   // rest: typing paused a second and a half (until it's sent, the page isn't idle)
   for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { bar(ta); hints(el) });
   ta.addEventListener('blur', () => setTimeout(() => { bar(null); el.querySelector('.code-hints').innerHTML = '' }, 150));
   el.querySelector('.code-hints').addEventListener('mousedown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); put(ta, b.dataset.rest) });
@@ -162,7 +162,7 @@ export function start(boot, place = document.querySelector('#app')) {
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
-    waiting = false; if (held.length) send(held.shift()); else if (!data.busy) document.body.dataset.idle = '1';
+    waiting = false; if (held.length) send(held.shift()); else if (!data.busy && !resting) document.body.dataset.idle = '1';
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
