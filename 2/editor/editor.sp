@@ -6,18 +6,17 @@ This editor is a page too. Open it from the list and change it: the change runs 
 requires : ["save", "swap"]
 
 start :
-  self : "editor", name : "", source : "", saved : "", version : 0, at : "", opens : 0
+  self : "editor", today : "", name : "", source : "", saved : "", version : 0, at : "", opens : 0
   pages : [], cells : [], drawn : [], focus : 0, result : false, good : false, preview : false, note : "", history : []
 
 #cells-are-the-truth : "the cells (each with its text, and the blank lines after it) make the source; an edit changes one cell"
 join-cells : [cs | (cs each [c | c text .. (c gap)]) join ""]
 
-#preview-kept : "an app page runs in its draw cell; its state is kept while the page's start stays the same"
+#preview-kept : "an app page runs in its draw cell, from its start and the begin event the host gives an app (today, and its records or samples: their saves not carried out); its state is kept while the page's start stays the same"
 preview-of :
-  old page |
-  if (old != false and (old start = (page start)))
-    old
-    [start : page start, state : page start]
+  old page today |
+  r : if (old != false and (old start = (page start))) [false, guard [page update, [page start, [on : "begin", today : today]]]]
+  if (r = false) [old, [start : page start, state : if (r ok) [r value, page start], fault : if (r ok) ["", r errors 1]]]
 
 #look-checks : "new cells: the source checked (each cell's value and mistakes); the last check that reads is kept"
 look :
@@ -28,7 +27,7 @@ look :
   split : r loads and (r cells count != (cs count))
   s .. [
     source : source, result : r, cells : if (r loads) [r cells, cs], good : if (r loads) [r, s good]
-    opens : if (split) [s opens + 1, s opens], preview : if (runs) [preview-of [s preview, r page], false]
+    opens : if (split) [s opens + 1, s opens], preview : if (runs) [preview-of [s preview, r page, s today], false]
   ]
 
 #swaps-itself : "an edit; when the page is this editor and it runs, the editor swaps to it at once"
@@ -41,7 +40,7 @@ apply :
 opened :
   s p |
   r : check (p source)
-  one : [name : "", text : p source, gap : "\n", line : 1, uses : [], note : false, gist : "", ran : false, ms : 0, errors : r errors, values : [], out : false, status : "error", why : "", from : []]
+  one : (bare [p source, "\n"]) .. [errors : r errors, status : "error"]
   look [s .. [name : p name, saved : p source, version : p version, at : p at, opens : s opens + 1, focus : 0, preview : false, note : ""], if (r loads) [r cells, [one]]]
 
 #history-from-sqlite : "the page's earlier versions (kept in SQLite, only ever added): History lists them, newest first; pressing one opens it, and its draw cell runs it; Save makes it the latest again"
@@ -52,14 +51,22 @@ said : [cs lead | n : cs count, if (n = 0) [nothing, para "{lead}{(cs take 4) jo
 saved : [s v | s .. [saved : s source, version : v version, at : v at, pages : v pages, note : "saved {s name} as version {v version}, {v at}"]]
 edit-cell : [cs i t | (cs count) times [k | if (k = i) [(cs k) .. [text : t], cs k]]]
 swap-cells : [cs i j | (cs count) times [k | if (k = i) [cs j, if (k = j) [cs i, cs k]]]]
-new-cell : [cs | [name : "", text : "cell-{cs count + 1} : 0", gap : "\n\n"]]
+#a-bare-card : "a card before its page is checked: its text and the blank lines after it, nothing worked out yet"
+bare : [t gap | [name : "", text : t, gap : gap, line : 1, uses : [], note : false, gist : "", ran : false, ms : 0, errors : [], values : [], out : false, status : "fresh", why : "", from : []]]
+new-cell : [cs | bare ["cell-{cs count + 1} : 0", "\n\n"]]
+#typing-keeps-the-card : "while a card is typed in it stays one card, even when its text has become two cells (a note and its cell) or none; it is split into its cells when it's closed or another is opened, so no keystroke is lost to a card redrawn under the fingers"
+typed : [s cs | t : apply [s, cs], if (t result loads and (t result cells count != (cs count))) [t .. [cells : cs, opens : s opens], t]]
+#cards-move-down : "the place, after a card typed into was split into its cells, of the card that was at place at: the cards after the split one move down by its extra cells"
+moved : [s cs t at | if (s focus > 0 and (s focus < at) and (t result loads)) [at + (t cells count) - (cs count), at]]
+#new-page : "a page started from a name (spaces become hyphens): a title cell, nothing saved until Save; a name already kept opens that page"
+new-page : [s n | if (n = "") [s, if (s pages keep [p | p = n] count > 0) [opened [s .. [history : []], n read], (opened [s .. [history : []], [name : n, source : "title : \"{n}\"\n", version : 0, at : ""]]) .. [note : "a new page, {n}: Save keeps it"]]]]
 
-#poke-the-preview : "an event inside the preview goes to the page's own update; its effects are not carried out"
+#poke-the-preview : "an event inside the preview goes to the page's own update; its effects are not carried out; a mistake shows under the preview, where you were looking"
 poke :
   s e |
   p : s preview
   r : guard [s result page update, [p state, e]]
-  if (r ok) [s .. [preview : p .. [state : r value]], s .. [note : r errors 1]]
+  if (r ok) [s .. [preview : p .. [state : r value, fault : ""]], s .. [preview : p .. [fault : r errors 1]]]
 
 move :
   s i by |
@@ -69,15 +76,16 @@ move :
 update :
   state event |
   next : event on match
-    "begin", opened [state .. [self : event self, pages : event pages], "counter" read]
+    "begin", opened [state .. [self : event self, pages : event pages, today : event today], "counter" read]
     "open", opened [state .. [history : []], event name read]
+    "new", new-page [state, event text words join "-"]
     "history", history state
     "version", old-version [state, event n]
-    "focus", state .. [focus : event at, opens : state opens + 1]
-    "edit", apply [state, edit-cell [state cells, event at, event text]]
+    "focus", (t : apply [state .. [focus : 0, opens : state opens + 1], state cells], t .. [focus : if (event at = 0) [0, moved [state, state cells, t, event at]]])
+    "edit", typed [state, edit-cell [state cells, event at, event text]]
     "move", move [state, event at, event by]
     "delete", apply [state .. [focus : 0, opens : state opens + 1], (state cells take (event at - 1)) .. (state cells drop (event at))]
-    "add", apply [state .. [focus : event at + 1, opens : state opens + 1], (state cells take (event at)) .. [new-cell (state cells)] .. (state cells drop (event at))]
+    "add", (cs : (state cells take (event at)) .. [new-cell (state cells)] .. (state cells drop (event at)), t : apply [state .. [opens : state opens + 1], cs], t .. [focus : moved [state, cs, t, event at + 1]])
     "save", saved [state, [name : state name, source : state source] save]
     "preview", poke [state, event event]
     "swap-failed", state .. [note : "the editor kept running its last good version: {event message}"]
@@ -109,7 +117,7 @@ card-of :
   shown : true match
     c note, para (c gist) .. [class : "note"]
     status = "error" and (focused = false), column (c errors each [e | para "Line {e line}: {e message}" .. [class : "fault"]])
-    c name = "draw" and (s preview != false), frame [[on : "preview"], (guard [s result page draw, s preview state]) value]
+    c name = "draw" and (s preview != false), column [frame [[on : "preview"], (guard [s result page draw, s preview state]) value], if (s preview fault = "") [nothing, para "The preview's last event was not kept: {s preview fault}" .. [class : "fault"]]]
     c out = false, nothing
     any, output (c out)
   #why-this-value : "the open card says what its value was worked out from: each cell it reads, with that cell's value now"
@@ -119,14 +127,14 @@ card-of :
     head, if (focused or (c note = false)) [code, nothing], shown, why, if (focused) [tools, nothing]
   ]
 
-#cards-drawn-once : "each card's view is kept in the state with what it was drawn from (its place, its cell, whether the page reads, whether a card is open); after an event only the cards whose cell or place changed, or that ran, are drawn again, and the open card and the draw cell's preview always"
+#cards-drawn-once : "each card's view is kept in the state with what it was drawn from (its place, its cell, whether the page reads, whether a card is open and whether it is this one); after an event only the cards whose cell or place changed, or that ran, are drawn again, and the open card and the draw cell's preview always"
 kept-cards :
   s |
   broken : s result != false and (s result loads = false)
   old : s drawn
   s .. [drawn : (s cells count) times [i |
     c : s cells i
-    k : [i, c, broken, s focus = 0]
+    k : [i, c, broken, s focus = 0, s focus = i]
     fixed : s focus != i and (c name != "draw") and (c ran = false) and (i <= (old count)) and (old i key = k)
     if (fixed) [old i, [key : k, view : card-of [s, i, c, broken]]]
   ]]
@@ -136,10 +144,10 @@ draw :
   changed : s source != (s saved)
   broken : s result != false and (s result loads = false)
   column
-    row [heading title, chip "{s name}, version {s version}{if (changed) [" (changed)", ""]}", button ["History", [on : "history"]] .. [active : s history count > 0]]
+    row [heading title, chip "{s name}, version {s version}{if (changed) [" (changed)", ""]}", button ["History", [on : "history"]] .. [active : s history count > 0]] .. [unsaved : changed]
     if (changed and (s name != "")) [said [s saved changes-to (s source), "Not saved yet: "], nothing]
     if (s history count = 0) [nothing, column (s history each [v | column [button ["version {v version}, {v at}, {v origin}", [on : "version", n : v version]] .. [active : v version = (s version)], said [v changes, ""]]]) .. [class : "history"]]
-    row ((s pages each [n | button [n, [on : "open", name : n]] .. [active : n = (s name)]]) .. [button ["Save", [on : "save"]] .. [active : changed]])
+    row ((s pages each [n | button [n, [on : "open", name : n]] .. [active : n = (s name)]]) .. [text-box [text : "", hint : "a new page's name", kind : "name", on : [on : "new"]], button ["Save", [on : "save"]] .. [active : changed]])
     if (s name = (s self)) [para "This is the editor itself: a change that runs takes effect here as you type.", nothing]
     if (s note = "") [nothing, para (s note)]
     column (s drawn each [d | d view]) .. [class : "cells"]
