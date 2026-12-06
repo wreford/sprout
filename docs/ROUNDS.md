@@ -1167,4 +1167,29 @@ make it amazing, keeping text and blocks always the same program. (Numbered 18 h
 - **Open questions.** Memory: drop a step's names once nothing could change it (its run finished, no copy can change a
   name above it)? That needs knowing when a run's names are final; measure first. Should a cycle that following a copy
   makes (`[n0 : a, n1 : n0, n0 := n1 + 1]`) say more than "reads itself"?
-- Next: the owner's ruling; if holding stays, a step's names let go once they can't change, measured on PATH's memory.
+- **Not naive (the owner: "held brackets is naive", the implementation, not the idea).** The meaning is unchanged and
+  every random identity and memo test passes on both engines; the compiler now keeps far less. A step it works out as
+  the cell is made is kept as a plain value when nothing it read can change: a run's names are final once it ends, and
+  only the names a run changes with `:=` (known when it's compiled, `mutableOf`) are kept with versions. A step that
+  reads no name of its cell is worked out straight in the cell's place, with no held step made for it. A step that read
+  names above it keeps its step (code shared by every cell of that definition) and only the outside names its step
+  uses; a copy that changes a field works out again exactly the fields that read it, in order (`rebind`), and a loop
+  that makes is left held so reading it says so. A cell's place becomes one of run-time names only when one of its
+  steps is first used as a kind's or a gene's word. PATH's state keeps one held step (the trial kept 14,693). The
+  referee's runs end too, so nothing waits on them (a leak that ran the suite out of memory before).
+- **Before → trial → follows with early → not naive** (Node, medians of five alternated): a 200-line notebook keystroke
+  16.7 → 18.6 → 21.5 → 19.4 ms; an RFI page draw 6.9 → 8.3 → 6.6 → 8.0 ms; PATH's forecast 158 → 193 → 247 → 175 ms.
+  Memory kept: the notebook 394 → 470 → 472 → 413 KB; PATH's state 76 → 490 → 457 → 86 KB (60 to 97 KB between runs).
+  The least disturbed run of 30 to 60, all four in one process: keystroke 7.8 → 8.5 → 7.4 → 8.1 ms; RFI 4.1 → 4.3 →
+  6.9 → 4.9 ms; PATH 111 → 147 → 185 → 135 ms. Chromium (two runs, medians of three): keystroke 8.0/8.5 → 8.7/10.7 →
+  12.0/13.5 → 9.4/10.8 ms; RFI 4.3/4.8 → 5.1/5.9 → 6.0/4.8 → 5.3/5.4 ms; PATH 105/109 → 140/138 → 113/173 → 145/137 ms.
+  Memory is back (within 5% for the notebook, within the noise for PATH); time is not within 5%: 4 to 16% on a
+  keystroke, 16 to 20% on an RFI page, 11 to 21% on PATH in Node, more in Chromium (the machine was shared with other
+  work throughout, so these move by 10 to 30% between runs). What's left is per step: each step of each cell still goes
+  through the holding code (is it held, what did it read, its place) where the old compiler wrote the cell straight.
+  Next: a cell definition compiled once into straight code that makes its values (the owner's first suggestion, not
+  built yet), with the holding code only for the steps that need it.
+- **One gap** (the assistant's call, in NOTES 13a): a name changed by a method's change going back (`rfi close`, no
+  `:=` written) isn't known when the run is compiled, so a cell made earlier in that run keeps what it read; the
+  referee would follow. No test or app has the case.
+- Next: a cell definition compiled once into straight code; then the owner's ruling.
