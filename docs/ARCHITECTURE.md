@@ -1,6 +1,6 @@
 # Architecture (01DEC2026)
 
-How TaskIAP is put together, and where it is going. The decisions behind each part are in DECISIONS.md; the code is
+How TaskIAP (1.0) is put together, and where it is going. For TaskIAP 2.0, see 2/architecture.html (taskiap.com/2/architecture.html), kept up to date every round with a dated journal. The decisions behind each part are in DECISIONS.md; the code is
 in the source viewer (/source/), which draws this same picture.
 
 ## The rings
