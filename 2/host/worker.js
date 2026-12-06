@@ -17,7 +17,7 @@ import { TODAY } from '../../workspace/data.js';
 const RUNAWAY = 5000;   // a run past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
 let views, db, given = null, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0, inbox = [], boot = {};
 const say = m => postMessage(m);
-let t0 = 0, stages = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/perf.html
+let t0 = 0, stages = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/lab/perf.html
 
 // ---- SQLite: the store, opened by the engine (store-worker.js); what 2.0 keeps beside CORE's tables: pages' versions,
 // and the editor's drafts (edits not saved yet, only ever added: a page's draft is its newest row, if that row was made

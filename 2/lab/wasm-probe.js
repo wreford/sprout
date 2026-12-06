@@ -1,6 +1,6 @@
 // What this browser's WebAssembly can do, for compiling Sprout to it on the fly: modules written byte by byte here (no
 // toolchain), checked by WebAssembly.validate, and one that makes a few thousand small structs and an array and walks them,
-// timed against the same in plain JavaScript. Used by 2/perf.html.
+// timed against the same in plain JavaScript. Used by 2/lab/perf.html.
 const leb = n => { const o = []; do { let b = n & 0x7f; n >>>= 7; if (n) b |= 0x80; o.push(b) } while (n); return o };
 const vec = items => [...leb(items.length), ...items.flat()];
 const str = s => vec([...new TextEncoder().encode(s)].map(b => [b]));

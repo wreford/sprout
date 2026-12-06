@@ -1,15 +1,15 @@
 // The numbers strategy wasm (2/sprout/wasm.js) against the shipped strategies and plain JavaScript, on four pieces of
-// number work, each a cell a page's step sends its message to. Node: node 2/wasm-bench.js. A browser: import it and
+// number work, each a cell a page's step sends its message to. Node: node 2/lab/wasm-bench.js. A browser: import it and
 // call bench(read), read(path) giving a file of 2/ as text. Each time is the median of 7, after one to warm up; the
 // module's compile time is measured on its own (written, compiled, instantiated), and in "first run".
-import * as C from './sprout/compile.js';
-import * as H from './sprout/harness.js';
-import * as W5 from './perf-real.js';
-import { library } from './sprout/rings.js';
+import * as C from '../sprout/compile.js';
+import * as H from '../sprout/harness.js';
+import * as W5 from '../perf-real.js';
+import { library } from '../sprout/rings.js';
 
 const median = f => { f(); const ms = []; let v; for (let i = 0; i < 7; i++) { const t = performance.now(); v = f(); ms.push(performance.now() - t) } return [ms.sort((a, b) => a - b)[3], v] };
 export async function bench(read) {
-  const WA = await import('./sprout/wasm.js'), up = library(C, f => read('sprout/' + f)).up;
+  const WA = await import('../sprout/wasm.js'), up = library(C, f => read('sprout/' + f)).up;
   const acts = W5.activities(1000), xs = Array.from({ length: 100000 }, (_, i) => (i * 7919 % 1000) / 8);
   const cp = read('experiments/02-critical-path.sp').split('\n#forward')[0], mc = read('experiments/11-monte-carlo.sp').split('\nruns :')[0];
   const fwdJS = () => { const fin = []; for (const a of acts) { let es = 0; for (const p of a.preds) es = Math.max(es, fin[p - 1]); fin.push(es + a.d) } return Math.max(0, ...fin) };
@@ -40,6 +40,6 @@ export async function bench(read) {
   return { rows, stats: { ...WA.stats } };
 }
 if (typeof process !== 'undefined' && process.argv[1]?.endsWith('wasm-bench.js')) {
-  const { readFileSync } = await import('node:fs'), r = await bench(f => readFileSync(new URL(f, import.meta.url), 'utf8'));
+  const { readFileSync } = await import('node:fs'), r = await bench(f => readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
   for (const x of r.rows) console.log(`${x.what}: ${x.same ? 'same answers' : 'ANSWERS DIFFER ' + x.answers}, ${x.answer}\n  ${Object.entries(x.ms).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(' · ')} ms\n  wasm first run ${x.first.toFixed(2)} ms; module ${x.bytes} bytes, written and compiled in ${x.compile.toFixed(2)} ms`);
 }

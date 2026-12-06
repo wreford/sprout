@@ -3247,8 +3247,8 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(rfirst.notice && rfirst.wide && /Worked out from/.test(rwhy) && /rfi-0\d\d/.test(rwhy) && /^As of 19APR2027, Approved changes: \$[\d,.]+;/m.test(rcard) && /issued, frozen/.test(rissued.text) && /the stair waits for its revised design/.test(rissued.text) && /As of 19APR2027, Approved changes/.test(rissued.text) && rissued.boxes === 0 && rlive && rissued.fig === r0,
           `2.0 apps: the monthly report opens from the list on a phone with the notice, no sideways scroll; a figure opens what it was worked out from (${rwhy.split("\n").filter(Boolean)[2]}); the narrative written and the assistant's cost paragraph applied, issued, kept frozen after a reload (${rissued.fig}), while an RFI raised in the RFI app moves the live draft to ${r1}`); }
       await actx.close(); }
-    // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
-    const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
+    // real work, measured (2/lab/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
+    const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/lab/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
     const rr = await rp.evaluate(() => { const rows = [...document.querySelectorAll("#t tbody tr")], tx = r => r.cells[0].textContent;
       return { checks: rows.filter(r => r.dataset.kind === "check").map(r => /passed/.test(tx(r))), times: rows.filter(r => r.dataset.kind === "time").map(r => r.cells[1].textContent),
         responses: rows.filter(r => /^[123]\. .*, 2\.0/.test(tx(r))).map(r => parseFloat(r.cells[1].textContent.replace(/,/g, ""))),
