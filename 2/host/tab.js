@@ -35,6 +35,7 @@ function ask(what) {
 let worker, waiting = false, held = [], root, last = null, resting = 0;   // resting: typing paused, its rest event not sent yet
 const same = (a, b) => a?.text !== undefined && b?.text !== undefined && JSON.stringify({ ...a, text: 0 }) === JSON.stringify({ ...b, text: 0 });
 function send(event) {   // events go in the order made; while one is worked out, a newer text for the same box replaces the one held
+  if (event?.switch) return worker.postMessage({ find: event.text ?? '' });   // the quick switcher's box: found by the worker, apart from the page's turns
   document.body.dataset.idle = '';   // nothing sent and not yet answered, nothing held: what a test waits for
   if (waiting) { if (same(held.at(-1), event)) held[held.length - 1] = event; else held.push(event); return }
   if (event?.on === 'project' && event.is) try { localStorage.setItem(PICKED, event.is) } catch (e) {}   // the same pick next time, in CORE too
@@ -43,7 +44,7 @@ function send(event) {   // events go in the order made; while one is worked out
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div' };
+const TAGS = { link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -52,6 +53,7 @@ function patch(el, n) {
   el.className = `v-${tag}${n.active === true ? ' on' : ''}${n.class ? ' ' + n.class : ''}`;
   el.title = n.hint || ''; el._on = n.on; el._n = n; if (tag === 'frame') el._frame = n.on;
   if (tag === 'pane') el.dataset.name = n.name;
+  if (tag === 'link') el.href = n.go ?? '';
   if (n.unsaved !== undefined) document.body.dataset.unsaved = n.unsaved ? '1' : '';   // the editor has edits not saved: leaving the page asks first
   if (['heading', 'label', 'chip', 'button'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
   if (tag === 'para') { const h = String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join(''); if (el.innerHTML !== h) el.innerHTML = h }
@@ -70,7 +72,7 @@ function patch(el, n) {
   if (tag === 'output') { const h = output(n.out); if (el._h !== h) { el.innerHTML = el._h = h; if (n.class === 'open') el.querySelector('details')?.setAttribute('open', '') } }   // open: its fields shown at once (the console's inspector)
   if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;
     if (n.pulse && el._pulse !== n.pulse) el._beat = !el._beat; if (n.pulse) el.classList.add(el._beat ? 'pulse' : 'pulse2'); el._pulse = n.pulse }   // a new name restarts it: no layout forced
-  if (['card', 'column', 'row', 'split', 'pane', 'frame'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
+  if (['card', 'column', 'row', 'split', 'pane', 'frame', 'link'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
     kids.forEach((k, i) => { const c = have[i]; const m = patch(c, k); if (!c) el.appendChild(m) });
     for (let i = kids.length; i < have.length; i++) have[i].remove() }
   return el;
@@ -222,16 +224,35 @@ function bar(ta) {
   keybar.innerHTML = `<div class="hint">${esc(said)}</div><div class="chips">${list.map(x => `<button data-rest="${esc(x.rest)}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
 }
 
+// ---- the quick switcher (Slack's), on every page: Ctrl-K or ⌘-K, or Find at the top (a phone's); the worker finds what's
+// typed and the view word switcher draws it here, over the page; Enter opens the first found, arrow keys move, Escape closes
+let finder = null;
+function switcher(open) {
+  if (!finder) { finder = Object.assign(document.createElement('div'), { className: 'finder', hidden: true }); finder.setAttribute('role', 'dialog'); finder.setAttribute('aria-label', 'Find'); document.body.appendChild(finder);
+    finder.addEventListener('click', e => { if (e.target === finder) switcher(false) });
+    finder.addEventListener('keydown', e => { const ls = [...finder.querySelectorAll('a')], k = ls.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); switcher(false) }
+      else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !e.isComposing) { e.preventDefault(); ls[0]?.click() }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const to = e.key === 'ArrowDown' ? k + 1 : k - 1; (to < 0 ? finder.querySelector('input') : ls[Math.min(to, ls.length - 1)])?.focus() } }) }
+  finder.hidden = !open; document.body.dataset.finding = open ? '1' : '';   // (drawn hidden after the page's first view, so its box takes a phone's keyboard at the tap)
+  if (open) { const box = finder.querySelector('input'); if (box) { box.value = ''; box.focus() } worker.postMessage({ find: '' }) }
+}
+function found(v) { if (!v) return; const el = patch(finder.firstElementChild, v); if (!el.parentNode) finder.appendChild(el) }
+
 // Edit (an app's shell): the editor over the app, its page in place; Done back to the app, as saved (the worker keeps the rest as a draft)
 export function mode(m) { document.body.dataset.mode = m; if (m === 'browse') document.body.dataset.unsaved = ''; document.body.dataset.idle = ''; worker.postMessage({ mode: m }) }
 export function start(boot, place = document.querySelector('#app')) {
   root = place;
+  addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !e.shiftKey) { e.preventDefault(); switcher(!!finder?.hidden || !finder) } });
+  const top = document.querySelector('.top'); if (top) top.insertBefore(Object.assign(document.createElement('button'), { id: 'find', className: 'v-button', textContent: 'Find', title: 'Find an app, a record or a person (Ctrl-K or ⌘-K)', onclick: () => switcher(true) }), top.querySelector('#edit'));
   addEventListener('beforeunload', e => { if (document.body.dataset.unsaved === '1') { e.preventDefault(); e.returnValue = '' } });
   worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.broken) console.error(data.broken);
+    if ('found' in data) return found(data.found);
     if (data.failed) { root.textContent = 'This page could not start: ' + data.failed; return }
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
+    if (data.view && !finder) { switcher(false); worker.postMessage({ find: '' }) }
     if (data.view) { last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last) }
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }

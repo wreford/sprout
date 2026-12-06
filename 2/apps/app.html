@@ -18,10 +18,11 @@
 <footer>© 2026 TaskIAP. Released under the MIT licence.</footer>
 </div>
 <script type="module">
-// one shell for every app: ?name=rfi runs 2/apps/rfi.sp (a lowercase word), the way the editor runs its pages
+// one shell for every app: ?name=rfi runs 2/apps/rfi.sp (a lowercase word), the way the editor runs its pages; &show=rfi-004
+// sends it show with that id after its begin (what the quick switcher found)
 import { start, mode } from '../host/tab.js';
-const name = new URLSearchParams(location.search).get('name') || '';
-if (/^[a-z][a-z0-9-]*$/.test(name)) { start({ app: name, pages: { [name]: `${name}.sp` } });
+const p = new URLSearchParams(location.search), name = p.get('name') || '';
+if (/^[a-z][a-z0-9-]*$/.test(name)) { start({ app: name, pages: { [name]: `${name}.sp` }, show: p.get('show') || '' });
   // Edit: a deliberate tap, never a gesture; the editor is loaded only then (an app's start-up never pays for it)
   const b = document.querySelector('#edit'); b.hidden = false; b.onclick = () => { const on = b.textContent === 'Edit'; b.textContent = on ? 'Done' : 'Edit'; mode(on ? 'edit' : 'browse') } }
 else document.querySelector('#app').textContent = 'No app by that name: see the list of apps.';
