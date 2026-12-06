@@ -1,5 +1,5 @@
 {
- "bytes": 5832444,
+ "bytes": 6413168,
  "files": [
   "about.html",
   "all-10.html",
@@ -102,6 +102,10 @@
   "notes/img/syntax-dark.jpg",
   "notes/img/syntax-e.jpg",
   "notes/img/syntax-f.jpg",
+  "notes/img/ui-path.jpg",
+  "notes/img/ui-pulse-commands.jpg",
+  "notes/img/ui-today-end.jpg",
+  "notes/img/ui-today.jpg",
   "notes/journal-driven-development.html",
   "notes/keep-a-decision-log.html",
   "notes/keep-the-as-built-schedule.html",
@@ -168,6 +172,7 @@
   "notes/the-welder-is-on-vacation.html",
   "notes/timesheet-extortion.html",
   "notes/track-rework-hours.html",
+  "notes/ui-goals.html",
   "notes/unknown-unknowns.html",
   "notes/weather-is-a-bitch.html",
   "notes/what-the-project-talks-about.html",
