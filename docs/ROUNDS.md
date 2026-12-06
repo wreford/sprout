@@ -730,7 +730,11 @@ The owner: FMC is the core (when to do what and how much money to spend on it). 
   shared) and `to-the-100`. Weather isn't in (1.0 draws its years with bit operations).
 - **Cost with time, on PATH's bars**: the cost P10 to P90 beside the finish's; each activity's P50 to P80 finish as ▒
   on its bar (view word `bar` grew p50 and p80, and ◆ for a milestone), how often it was critical, and its P50 and P80
-  dates; the open items holding work with what a week's wait costs a day (P50 to P80), or that float covers it.
+  dates; the open items holding work (with the names of what they hold) and what a week's wait costs a day (P50 to
+  P80), or that float covers it. Looked at on an iPhone 13 (2/log/06dec2026-path-hedge.jpg, -spread.jpg, in the log's
+  strip) and fixed what looked wrong: activities not done come first and the done ones after under Done (the first
+  screen was done work), today's mark no longer hides an activity's own place on its bar, "1 day" not "1 days".
+  Still poor: one bar of 40 places over 18 months (the offices' operating stay) leaves a week's work one place wide.
 - **Refining in the background** (round 14's open question): a host effect `[on : …] later` (`2/host/worker.js`, a few
   lines: carried as the app's own event at priority −1, the pump drawing the view before it runs). PATH answers a change
   with 500 runs, then 500 a turn until the P80 is known to a working day and the cost to half a per cent (1.0's
@@ -761,7 +765,9 @@ The owner: FMC is the core (when to do what and how much money to spend on it). 
 - **Removed**: change orders' own `dollars` and its test line (ring 2's now); PATH's `runs : 2000` and the old
   two-figure odds; `forecast`'s own percentiles (now `forecast-said`); the risks record shape that kept WebAssembly out.
 - **Tests.** `node 2/sprout/tests.js`: all 263 pass (PATH's tests cell 10 steps: open items gating, risks and cost, a slice,
-  an item priced, a stale slice let go; 20 new library words, each with its example). Site suite: SITE_RESULT; the new test: PATH refines to
+  an item priced, a stale slice let go; 20 new library words, each with its example). Site suite: all pass but the expected source/files.json line and one of
+  the 2.0 editor's typing tests, which fails now and then on the base branch too (the same three, run alone three times
+  there: two runs had a failure); the new test: PATH refines to
   10,000 runs with each activity's spread on its bar, and a risk added in CORE's risks app moves its P80 live.
 - **What 1.0's FMC still does that PATH doesn't**: weather years in the runs; requirements through the model's parts
   to activities (bears-on is one step); what moved the forecast (with TRACE) and its daily history; the forecast as a
@@ -781,5 +787,5 @@ The owner: FMC is the core (when to do what and how much money to spend on it). 
   Sprout: a record field can't share a name with a step it uses (`at : at (…)`, `sch : sch` resolve to themselves), a
   line after `[x |` must be the whole body, and a continued line can't start with `=`. Almost copied: change orders'
   `dollars` (moved to ring 2). 1.0 still does better: the list above, above all weather and what moved the forecast.
-- Next revision: PATH gets weather in the runs and what moved the forecast (the change log's sentences against the P80
-  before and after), and a change built in place so it answers within 100 ms.
+- Next revision: PATH gets weather in the runs, what moved the forecast (the change log's sentences against the P80
+  before and after), bars zoomed to the weeks ahead, and a change built in place so it answers within 100 ms.

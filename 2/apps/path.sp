@@ -134,15 +134,15 @@ waiting :
   s |
   p : s plan
   said : [i | x : p priced keep [y | y id = (i id)], if (x count = 0) ["", if (x 1 dark) [" No date: it can't be priced.", if (x 1 p80 <= 0) [" Free for now: its float covers a week.", " Waiting costs {x 1 p50 to-the-100} to {x 1 p80 to-the-100} a day."]]]]
-  if (p items count = 0) [nothing, box ([label "Open items holding work"] .. (p items each [i | para "{i id} holds {i holds join ", "}{if (i date = "") ["", ", clears {i date ddmmmyyyy}"]}.{said i}"]))]
+  if (p items count = 0) [nothing, box ([label "Open items holding work"] .. (p items each [i | para "{i id} holds {i holds each [h | (p acts keep [a | a id = h]) 1 name] join ", "}{if (i date = "") ["", ", clears {i date ddmmmyyyy}"]}.{said i}"]))]
 
-#one-activity : "an activity: its name, critical (red) or its float, how often the runs made it critical, its bar, its dates and P50 to P80 finish, and its working days as a button that opens a box to change them (a milestone has none)"
+#one-activity : "an activity (those not done first, earliest first, so a phone's first screen is what's ahead; the done ones after): its name, critical (red) or its float, how often the runs made it critical, its bar, its dates and P50 to P80 finish, and its working days as a button that opens a box to change them (a milestone has none)"
 act-box :
   s r |
   box
     row [label (r name), if (r pct >= 100) [chip "done", if (r critical) [chip "critical" .. [class : "critical"], chip "float {r float}"]], if (r odds = none or (r pct >= 100)) [nothing, chip "critical in {r odds critical * 100 + 0.5 floor}% of runs"]]
     bar [r from, r to, r slack, r p50, r p80, r now, r critical and (r pct < 100)]
-    row [label "{r start ddmmmyyyy} to {r finish ddmmmyyyy}", if (r length = 0) [chip "milestone", button ["{r length} days", [on : "pick", is : r id]] .. [active : s sel = (r id)]], chip "{r pct}% done"]
+    row [label "{r start ddmmmyyyy} to {r finish ddmmmyyyy}", if (r length = 0) [chip "milestone", button ["{r length} day{if (r length = 1) ["", "s"]}", [on : "pick", is : r id]] .. [active : s sel = (r id)]], chip "{r pct}% done"]
     if (r odds = none or (r pct >= 100)) [nothing, para "P50 {r odds p50 ddmmmyyyy}, P80 {r odds p80 ddmmmyyyy}{if (r odds beyond) [" or later", ""]}" .. [class : "quiet"]]
     if (s sel = (r id)) [row [label "Working days", text-box [text : "{r length}", on : [on : "days", id : r id], hint : "Working days", kind : "number"]], nothing]
 
@@ -155,7 +155,8 @@ draw :
     if (s note = "") [nothing, para (s note)]
     if (p rows count = 0) [para "No activities with this project in view.", odds s]
     waiting s
-    column (p rows each [r | act-box [s, r]])
+    column (p rows keep [r | r pct < 100] each [r | act-box [s, r]])
+    (done : p rows keep [r | r pct >= 100], if (done count = 0) [nothing, column ([label "Done"] .. (done each [r | act-box [s, r]]))])
 
 #tests-run-the-update : "each step a check, from a state with three of CORE's activities, a risk, an RFI holding the last and its project, and a few runs: days, the network with the RFI's day, the dates and float, the forecast with cost, a slice in the background, the open item priced, a change kept, one refused, the draw"
 tests :
