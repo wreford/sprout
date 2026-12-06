@@ -23,6 +23,12 @@ decides the language questions in part 1, one at a time.
 - [ ] Every event a page's own controls can send is handled by its update, checked at load (from Elm; the owner: yes if
       cheap); a button nobody handles is a load error with a plain fix. Measured: the check must add little to a page's load.
 
+- [ ] Literal forms in the library (dates, money), token-sized, with their errors.
+- [ ] Supervisors with the library's restart defaults.
+- [ ] Waiting with a pattern, indexed, measured with 10,000 open waits.
+- [ ] `ask` words for conversations; `message` for held sends.
+- [ ] The core rules on one page, the referee's definition.
+
 ## 4. Errors (the owner: the best error messages ever)
 - [ ] One catalogue of every error kind; each has a mistaken program the suite runs on both engines.
 - [ ] Every message: what, where (line and column, the step shown with the spot marked), why, the values in short
