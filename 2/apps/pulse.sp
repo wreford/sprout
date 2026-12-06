@@ -45,7 +45,7 @@ threads : [s | ms : in-view [s messages, s view], [channel s] .. ((ms each [m | 
 last-at : [s t | ms : in-thread [s, t], if (ms count = 0) ["", ms last id]]
 thread-title : [s t | r : s records keep [x | x id = t], if (t = (channel s)) [if (t = "ALL") ["Everything", (p : s view projects keep [x | x id = t], if (p count = 0) [t, p 1 title])], if (r count = 0) [t, "{t} {text-of (r 1 get "title")}"]]]
 
-#first-open : "the messages and the reader's marks, the apps in the list of apps (but those that drive the apps, as this one does), the records the messages name (so their cards are live: when one of those kinds changes, this is sent begin again), and the people; the channel of the project in view to start"
+#first-open : "the messages and the reader's marks, the apps in the list of apps (but those that drive the apps, as this one does), the records the messages name (so their cards are live: when one of those kinds changes, this is sent begin again), and the people; opened by another page (the project home), nothing marked seen; the channel of the project in view to start"
 opened :
   s e |
   ms : "messages" records
@@ -54,7 +54,7 @@ opened :
   s1 : s .. [today := e today, who := me, view := e project view-of, begin := e, messages := ms, seen := "seen" records keep [x | x id = (seen-id me)], apps := if (listed = none) [[], listed keep [x | x name app get "kind" = "app" and (drives (x name) = false)]], menu := start menu]
   s2 : if (e get "again" = true and (s thread != "")) [s1, s1 .. [thread := channel s1]]
   s3 : s2 .. [records := named-records s2, people := "contacts" records]
-  if (e get "again" = true) [s3 .. [results := results-for s3], open-thread [s3, channel s3]]
+  if (e get "again" = true or (e get "by" != none)) [s3 .. [results := results-for s3], open-thread [s3, channel s3]]
 #drives-the-apps : "a page that drives the other apps (this one, the project home): it requires apps"
 drives : [name | rs : name app get "requires", rs != none and (rs keep [r | r = "apps"] count > 0)]
 #records-named : "the records the messages in view name (their kinds read, not every record kept)"

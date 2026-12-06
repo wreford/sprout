@@ -226,8 +226,8 @@ const atNow = S.word('at-now', day => { const d = new Date(); return `${day} ${t
 const labelsWord = S.word('field-labels', k => cellJS(Object.fromEntries((APPS.find(a => a.data === k)?.fields || []).map(f => [f.k, f.label]))), { now: true });
 // "rfi" begun-with e: another app's state once its start is sent the begin event e (as itself, not again), the one way a
 // page opens another app (PULSE's and TODAY's commands, the project home's tiles), so it works from what that app's own
-// page works out; none for a page that isn't an app
-const begunWith = S.word('begun-with', (name, e) => { const a = appWord.host(name); return field(a, 'kind') !== 'app' ? a : S.call(field(a, 'update'), S.list([field(a, 'start'), cellJS({ ...S.toJS(e), self: name, again: false })]), up) });
+// page works out (by: the page that opened it, so its start can leave the reader's marks alone); none for a page that isn't an app
+const begunWith = S.word('begun-with', (name, e) => { const a = appWord.host(name); return field(a, 'kind') !== 'app' ? a : S.call(field(a, 'update'), S.list([field(a, 'start'), cellJS({ ...S.toJS(e), self: name, by: S.toJS(e).self ?? '', again: false })]), up) });
 const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow, 'field-labels': labelsWord, 'begun-with': begunWith,
   // saved changes-to source: what an edit changed, as sentences (changes.js)
   'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at, draft: draftOf(name, v), shipped: db.selectValue('select origin from versions where name = ? and n = 1', [name]) === 'shipped' }) : S.fail(`there is no page called ${name}`) }, { now: true }),
