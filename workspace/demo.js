@@ -18,7 +18,7 @@ export function seedRows(stored) {
   const lists = Object.keys(db).filter(k => Array.isArray(db[k]));
   return [...lists.flatMap(k => db[k].map((r, i) => [k, r.id, r, i])), ["meta", "kinds", { id: "kinds", list: lists }, 0]];
 }
-// The demonstration's past, for the change log (decision 88): each record's versions, oldest first, the last one the
+// The demonstration's past, for the change log (decision 94): each record's versions, oldest first, the last one the
 // record as written, each [at, kind, id, json, who], dated 09:00 on a day of the demonstration's own calendar, so a page
 // can be shown as it was on a date. A record of a project's is added on its earliest date (04JAN2027 at the soonest,
 // today at the latest); the rest (the projects themselves, firms, people) and one with no date, on 04JAN2027; an RFI answered or closed was open first, answered by whom it was sent to on

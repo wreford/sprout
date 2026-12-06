@@ -14,13 +14,15 @@ button : [t on | [tag : "button", text : t, on : on]]
 code-edit : [c | [tag : "code-edit"] .. c]
 #code-view-fields : "text, line, values: code shown in colour"
 code-view : [c | [tag : "code-view"] .. c]
-#block-view-fields : "tree (the host's blocks gives it), on, chosen ([at, end] of what's picked), errors (the cell's lines with a mistake): a cell as blocks to tap and drag"
+#block-view-fields : "tree (the host's blocks gives it), on, values and errors (the cell's lines with a value or a mistake), words (what's in reach, for its palette), peeked (what steps it asked about give), note (the last refusal): a cell as blocks to tap, fold, inspect and drag"
 block-view : [c | [tag : "blocks"] .. c]
 #frame-events : "another page's view: its events come back inside on"
 frame : [on v | [tag : "frame", on : on, v]]
 nothing : [tag : "nothing"]
 #text-box-fields : "text, on, hint (what it's for), kind (\"date\" for a date, kept as 2026-12-05; \"number\" for a count, a phone's number keys; \"signed\" for a number that may be less than 0, the plain keyboard, as no phone's number pad is sure to have a minus key): a line people type into; on comes back with text when they're done"
 text-box : [c | [tag : "text-box"] .. c]
+#dock-kids : "controls kept at the bottom of a phone's screen, in thumb reach, as the page scrolls under them (a message being written, Apply and Discard): a box of its kids. Example: dock [button [\"Send\", [on : \"send\"]]] class gives box dock"
+dock : [kids | [tag : "column", class : "box dock"] .. kids]
 #box-kids : "an app's record or form, framed: its kids one under another"
 box : [kids | [tag : "column", class : "box"] .. kids]
 #card-fields : "name, uses (the names it reads), status, pulse, focus, on: one cell of a notebook"
@@ -57,6 +59,12 @@ links-both-ways : [to from opens off | column ([label "Links to"] .. (if (to cou
 history-view : [hs | column ([label "History"] .. (hs each [h | para "{h when}{if (h who = "") ["", ", {h who}"]}: {h what join "; "}" .. [class : "quiet"]]))]
 #image : "image [src, alt]: a picture (a photo taken in the field, kept as a data address), fitted to the width"
 image : [src alt | [tag : "image", src : src, hint : alt]]
+#link-fields : "link [go, kids]: its kids as one thing to tap that opens another page (go: its address), as a link does: a project home's tile, what the quick switcher found"
+link : [go kids | [tag : "link", go : go] .. kids]
+#tile-fields : "tile [title, figures, go]: one tool on a project's home (Basecamp's): its name, then its few figures now, each [value, words] (late : true makes it red), the values right-aligned in figures of one width; the whole tile opens the tool. Example: tile [\"RFIs\", [[4, \"open\"], [1, \"late\", late : true]], \"app.html?name=rfi\"] 3 2 class gives \"figs\""
+tile : [t figs go | link [go, [label t, column (figs fold [[], [a f | c : if (f get "late" = true and (f 1 != 0)) ["late", ""], a .. [label "{f 1}" .. [class : "fig {c}"], label (f 2) .. [class : c]]]]) .. [class : "figs"]]] .. [class : "tile"]]
+#switcher-fields : "switcher [text, found]: the quick switcher, on every page (Slack's; Ctrl-K or ⌘-K, or Find at the top): a box to type into, then what's found as you type, each [what, id, title, go] a line that opens it; Enter opens the first, the arrow keys move between them, Escape closes it"
+switcher : [t found | column ([text-box [text : t, on : [switch : "find"], hint : "Find an app, a record or a person", live : true]] .. (if (found count = 0) [[para (if (t = "") ["Type a few letters.", "Nothing found for {t}."]) .. [class : "quiet"]], found each [x | link [x go, [chip (x what), label (if (x what = "app") [x title, x id]), if (x what = "app" or (x title = "")) [nothing, label (x title) .. [class : "quiet"]]]] .. [class : "found"]]])) .. [class : "switcher"]]
 #ask-fields : "ask [text, what, on]: a button that asks the phone for something and sends on with text: what \"photo\" (the camera or a picture, made small, as a data address) or \"place\" (where the phone is: latitude, longitude and how sure, ±8 m)"
 ask : [t what on | [tag : "ask", text : t, ask : what, on : on]]
 #controls : "controls view: what a person can press or type into in a view, in the order drawn: each button and text box as [kind, text, on, box] (a text box's text is its hint, box its kind: date, number…), so a page can send another app's update the very events that app's own buttons send (PULSE's / commands). Example: controls (row [text-box [text : \"\", on : [on : \"a\"], hint : \"Answer\"], button [\"Answer\", [on : \"b\"]]]) each [c | c text] gives [\"Answer\", \"Answer\"]"
@@ -66,7 +74,7 @@ controls : [v |
   mine : if (t = "button" or (t = "text-box")) [[[kind : t, text : said (if (t = "button") ["text", "hint"]), on : v on, box : said "kind"]], []]
   if (t = none) [[], mine .. (v count times [i | controls (v i)] fold [[], [a x | a .. x]])]
 ]
-#time-bar-fields : "time-bar t: the time machine under every app (decision 88), drawn by the host from the change log, its events the host's. t: back (the date looked back to, or \"\"), open, at and days (the slider's place and its end, in days from first), mine (the last change you made, [] when none: undo, whether it was an undo; when; items, each [id, before, after, who]), since (a date, or \"\" for since you last looked), changes (as mine's items) and more (how many more). Looking back: a band saying so and Now, nothing else to press; else the receipt of your last change with Undo; When opens the slider and a date box (the app as it was then, read-only) and what changed since, in sentences (change-said)"
+#time-bar-fields : "time-bar t: the time machine under every app (decision 94), drawn by the host from the change log, its events the host's. t: back (the date looked back to, or \"\"), open, at and days (the slider's place and its end, in days from first), mine (the last change you made, [] when none: undo, whether it was an undo; when; items, each [id, before, after, who]), since (a date, or \"\" for since you last looked), changes (as mine's items) and more (how many more). Looking back: a band saying so and Now, nothing else to press; else the receipt of your last change with Undo; When opens the slider and a date box (the app as it was then, read-only) and what changed since, in sentences (change-said)"
 time-bar : [t |
   back : t back != ""
   told : [cs | cs each [c | change-said c]]
@@ -75,3 +83,62 @@ time-bar : [t |
   since : column ([choices ["Changed since", ["I last looked", "a date"], if (t since = "") ["I last looked", "a date"], [on : "since"]]] .. (if (t since = "") [[], [text-box [text : t since, on : [on : "since"], hint : "Since", kind : "date"]]]) .. (if (t changes count = 0) [[para "Nothing changed." .. [class : "quiet"]], told (t changes) each [s | para s]]) .. (if (t more > 0) [[para "and {t more} more" .. [class : "quiet"]], []]))
   column ([top] .. (if (t open) [[slider, since], []])) .. [class : if (back) ["time back", "time"]]
 ]
+#commands : "commands [name, page, s0, opens]: what another app can do, found from its own page (decision 85), never listed by hand: the app called name, its page (the host's \"rfi\" app) from s0, its state once begun (the host's \"rfi\" begun-with e), drawn after each list of events in opens ([[]]: its first screen; PULSE adds one with its Add form open); each action a button that isn't a choice (a choice's on says is) nor a record's own number, as [app (name), text, id (the record it's for, or \"\"), on, opens (the events that draw it), needs (the text boxes and choices drawn since the button before it)], each once"
+command-id : [c | i : c on get "id", if (i = none) ["", i]]
+is-choice : [c | c kind = "button" and (c on get "is" != none) and (c on on != "open")]
+is-action : [c | c kind = "button" and (c on get "is" = none) and (c text != (command-id c))]
+is-edge : [c | c kind = "button" and (is-choice c = false)]
+commands : [name a s0 opens |
+  all : opens fold [[], [acc o | cs : controls (a draw (o fold [s0, [st x | a update [st, x]]])), acc .. (cs count times [k | k] keep [k | is-action (cs k)] each [k | j : (k - 1) times [i | i] keep [i | is-edge (cs i)], from : if (j count = 0) [0, j last], [app : name, text : cs k text, id : command-id (cs k), on : cs k on, opens : o, needs : cs take (k - 1) drop from]])]]
+  all fold [[], [kept c | if (kept keep [x | x text = (c text) and (x id = (c id))] count > 0) [kept, kept .. [c]]]]
+]
+#act : "act [page, s0, command, fill]: a command done as a person would at that app: from s0, its page's state once begun (the host's \"rfi\" begun-with e), the events that draw the command, those that fill what it needs (fill: each text box's on with text, each choice's on), then the command's own; the app's state after (its note says what it did). Its saves are the app's own, in this turn"
+act : [a s0 c fill | (c opens .. fill .. [c on]) fold [s0, [st x | a update [st, x]]]]
+#record-view : "record-view [r, labels, today, all]: a record shown the same in every app: its id and title (or name) as a heading; its status, due date (late marked) and who has the ball as chips; then each field that says something under its label (labels: CORE's, as the host's \"rfis\" field-labels gives them; a field with no label isn't shown), dates as 19APR2027; the first four, or every one with all true"
+record-view : [r labels today all |
+  text : [f | v : r get f, if (v = none) ["", "{v}"]]
+  shown : [f | t : text f, if (t count = 10 and (t split "-" count = 3) and ((t split "-" 1) number != none)) [t ddmmmyyyy, t]]
+  top : ["id", "title", "name", "status", "due", "project", "court"]
+  fs : labels fields keep [f | top keep [x | x = f] count = 0 and (text f != "")]
+  late : text "due" != "" and (r is-late today)
+  column ([heading "{r id} {if (text "title" = "") [text "name", text "title"]}", row [if (text "status" = "") [nothing, chip (r status)], if (text "due" = "") [nothing, due-chip [r due, late]], late-chip late, if (text "status" = "") [nothing, ball-chip (r ball)]]] .. ((if (all) [fs, fs take 4]) each [f | column [label (labels get f), para (shown f)] .. [class : "field"]]))
+]
+#swipe-fields : "swipe [left, right, tap, kids]: one thing at a time, the height of a phone's screen (TikTok's, without its tricks): its kids one under another; swiped sideways it sends left or right, tapped anywhere but a button or a box it sends tap (each an event)"
+swipe : [l r t kids | [tag : "column", class : "swipe", left : l, right : r, tap : t] .. kids]
+#thumbs : "thumbs kids: big buttons at the bottom of the screen, where a thumb reaches"
+thumbs : [kids | row kids .. [class : "thumbs"]]
+#sheet-fields : "sheet [records, columns, what, on]: what a grid and a board are drawn from. Each column a cell: field and label (a field changed in place), with kind (\"date\", shown DDMMMYYYY; \"number\", right-aligned) and options (a choice of those) as it needs, or lock : true (shown, never changed); or label and step, a formula (a step over the record, its value shown, never changed). Each record goes as its id and its cells, each [v : the value, s : as shown]. what is [one, many], as [\"RFI\", \"RFIs\"]; on is the app's own event for a field changed in place, sent with id, part (the field) and text"
+sheet : [c |
+  blank : [x | if (x = none) ["", x]]
+  cols : c columns each [k | f : k get "step", o : k get "options", [label : k label, field : blank (k get "field"), kind : blank (k get "kind"), options : if (o = none) [[], o], lock : f != none or (k get "lock" = true)]]
+  rows : c records each [r | [id : r id, cells : c columns each [k | f : k get "step", v : if (f = none) [blank (r get (k field)), f r], [v : v, s : if (k get "kind" = "date" and (v != "")) [v ddmmmyyyy, "{v}"]]]]]
+  [what : c what, on : c on, cols : cols, rows : rows]
+]
+#grid-fields : "grid sheet: records as a spreadsheet (sheet's fields). Tap a cell to change it (the app's own event: its rules apply, it's saved and logged); tap a column's header to sort or filter by it; fill down, paste a block copied from a spreadsheet and copy out; a change to several records is shown first, to apply or cancel. A keyboard works it as a spreadsheet's does: arrows, Enter, Tab, typing replaces"
+grid : [c | [tag : "grid"] .. (sheet c)]
+#board-fields : "board sheet: records as cards in a column for each option of the field named (sheet's fields and field, as \"status\"); drag a card to another column to change it (the app's own event); tap a card for its back, every field, changed in place"
+board : [c | [tag : "board", field : c field] .. (sheet c)]
+#view-as : "view-as chosen: list, grid or board, the one chosen lit; sends [on : \"as\", is : …]"
+view-as : [chosen | choices ["Show as", ["list", "grid", "board"], chosen, [on : "as"]]]
+#shown-as : "shown-as [as, list, sheet]: an app's records the way chosen: as a grid or a board of the sheet, else the list view as it is"
+shown-as : [as l c | as match ["grid", grid c, "board", board c, any, l]]
+#prose-box-fields : "prose-box [text, on, hint]: paragraphs people write (a blank line starts the next); on comes back with text when they're done"
+prose-box : [c | [tag : "prose-box"] .. c]
+#live-figures : "live-figures [items, open, on]: a report's live figures, a notebook's cells: each a button saying its label and value; pressing one sends on with is : its key, and under the row opens what it was worked out from (its rule, then each record it counted: the editor's why); pressing it again closes it. An item: key, label, value, rule, from. Example: live-figures [[[key : \"late\", label : \"Late\", value : \"1\", rule : \"past due\", from : [\"rfi-002\"]]], \"late\", [on : \"why\"]] 2 1 3 text gives \"rfi-002\""
+live-figures : [fs open on | column ([row (fs each [f | button ["{f label}: {f value}", on .. [is : f key]] .. [active : f key = open, class : "figure"]])] .. (fs keep [f | f key = open] each [f | column ([label "Worked out from", para (f rule) .. [class : "quiet"]] .. (f from each [x | para x .. [class : "quiet"]])) .. [class : "why"]]))]
+#conversation : "Slack's and a chat's shapes, for any app that talks (PULSE, a record's thread, a meeting's minutes)"
+#avatar : "avatar name: a round badge of the name's first letters (two at most), the same quiet grey for everyone: who said it, never a rank. Example: avatar \"steve novak\" text gives \"SN\""
+avatar : [n | i : n words take 2 each [w | w capitalized split "" 1] join "", chip (if (i = "") ["·", i]) .. [class : "avatar"]]
+#message-fields : "message [who, time, kids, more]: one message in a conversation: an avatar, who and the time (24-hour) over what was said (its kids, one under another); more true when it follows one by the same person the same day, drawn as part of that turn (no avatar or name; the time shows beside it on a wide screen)"
+message : [who time kids more | row [if (more) [label time .. [class : "gutter"], avatar who], column ((if (more) [[], [row [label who, label time .. [class : "quiet"]] .. [class : "said-by"]]]) .. kids) .. [class : "said"]] .. [class : if (more) ["message more", "message"]]]
+#day-divider : "day-divider date: a thin line across a conversation with the day in its middle, shown DDMMMYYYY. Example: day-divider \"2027-04-19\" text gives \"19APR2027\""
+day-divider : [d | label (d ddmmmyyyy) .. [class : "divider"]]
+#prose-fields : "prose [text, links, marks]: well-set text to read (a blank line starts a paragraph; a new line is kept); each [word, on] in links (a record's id) a small chip in the text that sends its on; each text in marks (an @mention) highlighted"
+prose : [t links marks | [tag : "para", class : "prose", text : t, links : links, marks : marks]]
+#sides-fields : "sides [side, main, beside, open]: a page in up to three parts: a side (channels; a drawer on a phone, shown while open is true), the main part, and beside it another (a thread, a card's back; nothing for none), which goes over the main part on a phone. On a wide screen each scrolls on its own"
+sides : [side main beside open | [tag : "row", class : "sides{if (open) [" open", ""]}{if (beside get "tag" = "nothing") ["", " beside"]}"] .. [column [side] .. [class : "side"], column [main] .. [class : "main"], column [beside] .. [class : "beside"]]]
+#text-area-fields : "text-area [text, on, hint, live, enter]: text-box's fields, for writing more than a line (a message): it grows with what's typed; Enter sends on with the text and then enter, Shift and Enter starts a new line"
+text-area : [c | [tag : "text-area"] .. c]
+#pill : "pill [text, to]: a small button floating at the top of what scrolls; pressing it scrolls to the part drawn with anchor : to (a jump to the first unread)"
+pill : [t to | [tag : "button", class : "pill", text : t, jump : to]]
+#follow : "a column with follow : k keeps its newest (last) part in view: when k changes (another thread) or a part is added (a new message)"

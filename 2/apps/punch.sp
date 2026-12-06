@@ -1,6 +1,6 @@
 title : "Punch list"
 kind : "app"
-about : "The punch list of the project in view, CORE's own (one store, decision 80): what's left to finish or fix, where it is, which trade does it, and by when. The trade marks an item done; we check it and close it. Every change is kept in CORE's records, so CORE shows it too. Where is CORE's location, written from the level and area picked (Upper · Stair), with the level and area kept beside it so the list can be shown by them. Dates read DDMMMYYYY; an item past its due date and not done is marked late. The list can be shown by trade, level and area. The project, trades and items are CORE's demonstration: made up."
+about : "The punch list of the project in view, CORE's own (one store, decision 80): what's left to finish or fix, where it is, which trade does it, and by when. The trade marks an item done; we check it and close it. Every change is kept in CORE's records, so CORE shows it too. Where is CORE's location, written from the level and area picked (Upper · Stair), with the level and area kept beside it so the list can be shown by them. Dates read DDMMMYYYY; an item past its due date and not done is marked late. The list can be shown by trade, level and area, and as a grid (every field changed in place, a block pasted from a spreadsheet) or a board of cards by status. The project, trades and items are CORE's demonstration: made up."
 requires : ["save"]
 
 #examples-for-tests : "three of CORE's demonstration items, as CORE keeps them (every field there, empty ones too), and one added here, for the tests cell; the app reads CORE's own"
@@ -12,7 +12,7 @@ examples :
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "sunfield-fourplex", title : "Sunfield fourplex", portfolio : "capital-projects"]], portfolios : []]
 
 start :
-  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], items : [], trades : [], draft : [title : "", level : "", area : "", trade : "", due : ""], note : "", trade : "all", level : "all", area : "all", open : ""
+  today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], items : [], trades : [], draft : [title : "", level : "", area : "", trade : "", due : ""], note : "", trade : "all", level : "all", area : "all", open : "", as : "list"
 
 #who-does-it : "the trades to pick from: those on the list already, then CORE's subcontractors"
 trades : [items orgs | ((items each [i | i trade]) .. (orgs keep [o | o type = "Subcontractor"] each [o | o name])) keep [t | t != ""] unique]
@@ -28,12 +28,12 @@ add-item :
     (s note := "An item needs what, the level, the area, the trade and a due date.")
     (i : [id : "punch" next-id (s items each [x | x id]), project : project-for (s view), location : "{d level} · {d area}"] .. d .. [raised : s today, status : "Open"], "punch" save i, s .. [items := s items .. [i], draft := start draft, note := "{i id} added.", open := ""])
 
-#a-change-is-saved : "an item's status changed: kept in CORE's records, and the state holds the new one"
-set-status :
-  s id to |
-  i : (s items keep [x | x id = id]) 1 .. [status := to]
-  "punch" save i
-  s .. [items := held [s items, i], note := ""]
+#a-change-is-saved : "an item's field changed (a button, a grid's cell, a card dragged on the board): kept in CORE's records, and the state holds the new one; what's wrong can't be emptied, and the level or area moves the location with it"
+set-field :
+  s id part v |
+  if (part = "title" and (v words count = 0))
+    (s note := "An item needs what's wrong.")
+    (i : (s items keep [x | x id = id]) 1 with [part, v], j : if (part = "level" or (part = "area")) [i .. [location := "{i level} · {i area}"], i], "punch" save j, s .. [items := held [s items, j], note := ""])
 
 #ball-in-court : "who has to act next: the trade while it's open, us to check it once the trade says it's done (so it still counts as open), nobody once closed"
 ball : [i | i status match ["Open", i trade, "Done", "us", any, ""]]
@@ -53,11 +53,12 @@ update :
     "draft", (state draft := state draft with [event part, event text])
     "pick", (state draft := state draft with [event part, event is])
     "add", add-item state
-    "set", set-status [state, event id, event to]
+    "set", set-field [state, event id, event part, said event]
     "trade", (state trade := event is)
     "level", (state level := event is)
     "area", (state area := event is)
     "open", (state open := event is)
+    "as", (state as := event is)
     any, state
 
 #the-form : "a new item: what's wrong, its level and area (the made-up page's), the trade, and a due date"
@@ -88,13 +89,19 @@ item-box :
     row [label "{i id} {i title}", chip (i status), if (i due = "") [nothing, due-chip [i due, late]], late-chip late, ball-chip (ball i)]
     para "{i location}; {i trade}" .. [class : "quiet"]
     i status match
-      "Open", row [button ["Done", [on : "set", id : i id, to : "Done"]]]
-      "Done", row [button ["Checked", [on : "set", id : i id, to : "Closed"]], button ["Not done", [on : "set", id : i id, to : "Open"]]]
+      "Open", row [button ["Done", [on : "set", id : i id, part : "status", is : "Done"]]]
+      "Done", row [button ["Checked", [on : "set", id : i id, part : "status", is : "Closed"]], button ["Not done", [on : "set", id : i id, part : "status", is : "Open"]]]
       any, nothing
+
+#the-columns : "the punch list as a grid and a board: every field changed in place, the location worked out from the level and area, and who has the ball and whether it's late as formulas"
+columns : [s | [[field : "id", label : "Item", lock : true], [field : "title", label : "What's wrong"], [field : "status", label : "Status", options : ["Open", "Done", "Closed"]], [field : "level", label : "Level", options : made-up levels], [field : "area", label : "Area", options : made-up areas], [field : "trade", label : "Trade", options : s trades], [field : "due", label : "Due", kind : "date"], [label : "Ball with", step : [i | ball i]], [label : "Late", step : [i | if (is-late [i, s today]) ["late", ""]]]]]
+#summary : "the punch list of the project in view in a few figures, for the project's home: open, done and waiting to be checked, late"
+summary : [s | mine : in-view [s items, s view], [[mine keep [i | i status = "Open"] count, "open"], [mine keep [i | i status = "Done"] count, "to check"], [mine keep [i | is-late [i, s today]] count, "late", late : true]]]
 
 draw :
   s |
   mine : in-view [s items, s view]
+  seen : shown s
   open : mine keep [i | ball i != ""]
   late : mine keep [i | is-late [i, s today]]
   column
@@ -102,8 +109,9 @@ draw :
     project-pick (s view)
     if (s note = "") [nothing, para (s note)]
     folds [s open, new-item s, filters-set [s, start, ["trade", "level", "area"]], filters s]
-    (seen : shown s, if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing])
-    column ((in-order (shown s)) each [i | item-box [s, i]])
+    if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing]
+    view-as (s as)
+    shown-as [s as, column ((in-order seen) each [i | item-box [s, i]]), [records : in-order seen, columns : columns s, field : "status", what : ["punch item", "punch items"], on : [on : "set"]]]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's items: add, done, checked, reopened, filtered, the project in view, and a late one marked"
 tests :
@@ -113,9 +121,9 @@ tests :
   (update [start .. [items := examples], [on : "add"]]) note = "An item needs what, the level, the area, the trade and a due date."
   (s : update [start .. [items := examples, view := view-for-tests, draft := [title : "Caulk the washroom vanity", level : "Ground", area : "Washroom trailer", trade : "Carpentry", due : "2027-04-26"]], [on : "add"]], [s items last id, s items last status, s items last raised, s items last location, s items last project]) = ["punch-09", "Open", "2027-04-19", "Ground · Washroom trailer", "riverside-tower-site-offices"]
   (update [start, [on : "pick", part : "trade", is : "Keel Shoring"]]) draft trade = "Keel Shoring"
-  (update [start .. [items := examples], [on : "set", id : "punch-05", to : "Done"]]) items 2 status = "Done"
-  (update [start .. [items := examples], [on : "set", id : "punch-06", to : "Closed"]]) items 3 status = "Closed"
-  (update [start .. [items := examples], [on : "set", id : "punch-06", to : "Open"]]) items count = 4
+  (update [start .. [items := examples], [on : "set", id : "punch-05", part : "status", is : "Done"]]) items 2 status = "Done"
+  (update [start .. [items := examples], [on : "set", id : "punch-06", part : "status", is : "Closed"]]) items 3 status = "Closed"
+  (update [start .. [items := examples], [on : "set", id : "punch-06", part : "status", is : "Open"]]) items count = 4
   in-order examples each [i | i id] = ["punch-01", "punch-05", "punch-08", "punch-06"]
   shown (start .. [items := examples, view := view-for-tests]) each [i | i id] = ["punch-05", "punch-06", "punch-08"]
   shown (update [start .. [items := examples, view := view-for-tests], [on : "project", is : "sunfield-fourplex"]]) each [i | i id] = ["punch-01"]
@@ -125,3 +133,7 @@ tests :
   examples each [i | ball i] = ["Carpentry", "Rental (Arcbridge)", "us", "Keel Shoring"]
   (draw (start .. [items := examples])) 1 2 text = "4 open"
   draw (start .. [items := examples]) tag = "column"
+  (update [start .. [items := examples], [on : "set", id : "punch-08", part : "level", text : "Ground"]]) items 4 location = "Ground · Stair"
+  (update [start .. [items := examples], [on : "set", id : "punch-08", part : "title", text : " "]]) note = "An item needs what's wrong."
+  (g : (draw (start .. [items := examples, as := "grid"])) 7, [g tag, g rows count, g cols 1 lock, g cols 8 lock, g rows 3 cells 7 s, g rows 3 cells 8 v, g rows 3 cells 9 s]) = ["grid", 4, true, true, "16APR2027", "Keel Shoring", "late"]
+  (b : (draw (start .. [items := examples, as := "board"])) 7, [b tag, b field, b cols 3 options]) = ["board", "status", ["Open", "Done", "Closed"]]

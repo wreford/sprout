@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speaking to PULSE</title>
+<meta name="description" content="An experiment in TaskIAP 2.0's lab: a spoken sentence turned into PULSE's command and shown back before it applies.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>#out li { margin: 6px 0; overflow-wrap: anywhere; } #said { width: 100%; } #mic.on { background: var(--bad); color: var(--on); border-color: var(--bad); }
+  .back { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 12px 0; } .back code { font-size: 15px; overflow-wrap: anywhere; }</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">The lab</a></div>
+<h1>Speaking to PULSE</h1>
+<p class="experiment">An experiment, with made-up data; a demonstration only. Nothing here changes a record: the command is shown back, and PULSE applies it only when you send it there.</p>
+<p id="about"></p>
+<p><button id="mic" class="v-button">Speak</button> <span id="state" class="experiment"></span></p>
+<p><input id="said" class="v-text-box" placeholder="What was heard (or type it): RFI 4 answer the ramp is a switchback" autocomplete="off"></p>
+<div class="back" id="back"><span class="experiment">Say or type a sentence naming an RFI or a punch item.</span></div>
+<p><button id="apply" class="v-button" disabled>Copy and open PULSE</button></p>
+<h2>The text path's tests</h2>
+<p><button id="run" class="v-button">Run them</button></p>
+<ul id="out"></ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
+</div>
+<script type="module">
+import * as x from './6-speak.js'; import { page } from './lab.js';
+page(x);
+const $ = s => document.querySelector(s), H = await x.hearer(), R = window.SpeechRecognition || window.webkitSpeechRecognition;
+let command = '';
+// what was heard, read back: the command and what it does, or why there's none
+const show = t => { const h = t.trim() ? H.heard(t) : null; command = h?.command || ''; $('#apply').disabled = !command;
+  $('#back').innerHTML = !h ? '<span class="experiment">Say or type a sentence naming an RFI or a punch item.</span>' : command ? '<strong></strong><br><code></code>' : '<span></span>';
+  if (h && command) { $('#back strong').textContent = h.reads; $('#back code').textContent = command } else if (h) $('#back span').textContent = h.why };
+$('#said').oninput = () => show($('#said').value);
+// applying is PULSE's: the command copied, and PULSE opened to paste it and send
+$('#apply').onclick = async () => { try { await navigator.clipboard.writeText(command); $('#state').textContent = 'Copied. Paste it into PULSE and send it.' } catch (e) { $('#state').textContent = 'Copy it by hand: ' + command }
+  window.open('../apps/app.html?name=pulse', '_blank') };
+if (!R) { $('#mic').disabled = true; $('#state').textContent = 'This browser has no speech recognition: type what you would say.' }
+else { let rec = null;
+  $('#mic').onclick = () => { if (rec) { rec.stop(); return }
+    rec = new R(); rec.lang = 'en-CA'; rec.interimResults = true; rec.continuous = false;
+    rec.onresult = e => { $('#said').value = [...e.results].map(r => r[0].transcript).join(' '); show($('#said').value) };
+    rec.onerror = e => { $('#state').textContent = e.error === 'not-allowed' ? 'The microphone was refused (allow it in Settings, Safari, Microphone).' : 'It stopped: ' + e.error };
+    rec.onend = () => { rec = null; $('#mic').classList.remove('on'); $('#mic').textContent = 'Speak' };
+    $('#mic').classList.add('on'); $('#mic').textContent = 'Listening… tap to stop'; $('#state').textContent = ''; rec.start() } }
+</script>
+</body>
+</html>

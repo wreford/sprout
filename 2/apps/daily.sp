@@ -148,6 +148,9 @@ days :
   s |
   column (latest-revisions (in-view [s reports, s view]) sort [a b | a date > (b date)] each [r | button ["{r date weekday} {r date ddmmmyyyy}: {on-site r} on site, {r status}{if (late [s, r]) [", late", ""]}", [on : "day", text : r date]] .. [active : r date = (s at)]])
 
+#summary : "the daily reports of the project in view in a few figures, for the project's home: in draft and late"
+summary : [s | now : latest-revisions (in-view [s reports, s view]), [[now keep [x | x status = "draft"] count, "in draft"], [now keep [x | late [s, x]] count, "late", late : true]]]
+
 draw :
   s |
   now : latest-revisions (in-view [s reports, s view])

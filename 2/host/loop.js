@@ -64,7 +64,7 @@ export function makeLoop(db, o) {
   const counter = kind => sql.counter(kind) ?? 0;
   // as of a moment: the log up to its last change made by then. The log's own number orders it, never the device's
   // clock: the moment's place is just before the first change logged after it, so a change logged later with an earlier
-  // clock (a phone's clock set back) still comes after (2/experiments/lab/, experiment 3)
+  // clock (a phone's clock set back) still comes after (2/lab/, experiment 3)
   const AS_OF = `select c.id, c.data from (select id, max(n) n from changes where kind = ?1 and n <= ?2 group by id) l join changes c on c.n = l.n
     left join records r on r.kind = ?1 and r.id = c.id where c.data is not null order by coalesce(r.pos, 1e9), c.n`;
   let current = null, hand = null;   // hand: a person's event with nothing ahead of it, not yet a row: it becomes one in its turn's transaction

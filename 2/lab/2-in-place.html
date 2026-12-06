@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Records read in place</title>
+<meta name="description" content="An experiment in TaskIAP 2.0's lab, measured on the device that opens it.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="../host/tab.css">
+<style>#out li { margin: 6px 0; overflow-wrap: anywhere; }</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="../">TaskIAP 2.0</a><a href="./">The lab</a></div>
+<h1>Records read in place</h1>
+<p class="experiment">An experiment, with made-up data; a demonstration only. The numbers below are this device's; the lab's page has the verdict.</p>
+<p id="about"></p>
+<p><button id="run" class="v-button">Run it</button></p>
+<ul id="out"></ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
+</div>
+<script type="module">import * as x from './2-in-place.js'; import { page } from './lab.js'; page(x);</script>
+</body>
+</html>

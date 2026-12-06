@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What the Screens Should Feel Like · TaskIAP</title>
+<meta name="description" content="HyperCard, Jupyter, Trello, Excel, Slack and the programs I keep open in a terminal each do one thing better than anything else. What I'm taking from each, what I'm leaving, and a short list of goals to hold every TaskIAP screen against.">
+<link rel="canonical" href="https://taskiap.com/notes/ui-goals.html">
+<link rel="alternate" type="application/rss+xml" title="TaskIAP field notes" href="/feed.xml">
+<meta property="og:type" content="article"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="What the Screens Should Feel Like"><meta property="og:description" content="HyperCard, Jupyter, Trello, Excel, Slack and the programs I keep open in a terminal each do one thing better than anything else. What I'm taking from each, what I'm leaving, and a short list of goals to hold every TaskIAP screen against.">
+<meta property="og:image" content="https://taskiap.com/notes/img/ui-goals.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://taskiap.com/notes/ui-goals.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b2f36">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="apple-touch-icon" href="/icons/home-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
+:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
+*{box-sizing:border-box}
+html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+a{color:inherit}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
+.bar .iap{color:#19c6dc;font-weight:inherit}
+@media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
+.bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
+.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
+main{padding:22px 16px 40px}
+.brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
+.sec{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:34px 0 12px}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 10px;font:600 12px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
+button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
+.btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
+:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
+footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.doodle{display:block;width:100%;max-width:600px;height:auto;margin:18px auto 4px;color:var(--ink)}
+.doodle text{font:600 13px "Barlow Condensed",sans-serif}
+.doodle .fl:not([fill]){fill:var(--line)}.doodle .nd.fl{opacity:0}.doodle.in .nd.fl{animation:dfade .6s ease .5s forwards}@media (prefers-reduced-motion:reduce){.doodle .nd.fl{opacity:1}}
+.doodle path:not(.nd){stroke-dasharray:1;stroke-dashoffset:1}.doodle text{opacity:0}
+.doodle.in path:not(.nd){animation:sketch .9s ease forwards}.doodle.in text{animation:dfade .5s ease .8s forwards}
+.doodle.in path:nth-of-type(2){animation-delay:.12s}.doodle.in path:nth-of-type(3){animation-delay:.24s}.doodle.in path:nth-of-type(4){animation-delay:.36s}.doodle.in path:nth-of-type(5){animation-delay:.48s}.doodle.in path:nth-of-type(n+6){animation-delay:.6s}
+@keyframes sketch{to{stroke-dashoffset:0}}@keyframes dfade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.doodle path:not(.nd){stroke-dasharray:none;stroke-dashoffset:0}.doodle text{opacity:1}}
+.sketchbox{border-left:4px solid var(--pk);background:var(--soft);padding:12px 14px;border-radius:0 10px 10px 0;margin:14px 0}.sketchbox p{margin:0 0 .5rem}.sketchbox p:last-child{margin:0}
+.kitlink{font-size:14px;margin:4px 0 8px;padding:8px 12px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0}
+
+.fun{margin:10px 0 0!important}.fun a{font-weight:700;color:#2a2410}
+.find{display:block;width:100%;margin:14px 0 2px;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:17px Atkinson Hyperlegible,sans-serif}.find:focus{outline:none;border-color:var(--hv)}
+#results .hit{padding:12px 0;border-top:1px solid var(--line)}#results .hit a{font:700 21px/1.15 "Barlow Condensed",sans-serif;text-decoration:none}#results .hit a:hover{color:var(--hv)}#results .hit small{display:block;color:var(--mut);font-size:13px;margin-top:2px}#results .hit p{margin:4px 0 0;font-size:15px;color:var(--mut)}#results .count{color:var(--mut);font-size:14px;margin:10px 0 0}
+.crumbs{font-size:14px;color:var(--mut);margin:0 0 10px}.crumbs a{color:var(--mut)}
+.pagehead h1{font-size:44px;margin:4px 0 6px}.pagehead p{margin:0;color:var(--mut);font-size:17px}
+/* browse: categories and topics */
+.browse{margin:16px 0 6px}.browse h2{font:800 13px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:12px 0 6px!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tagchip{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;text-decoration:none;color:var(--ink);background:var(--soft)}
+.tagchip small{color:var(--mut);margin-left:4px}.tagchip:hover{border-color:var(--hv);color:var(--hv)}
+.tagchip[aria-current]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}.tagchip[aria-current] small{color:var(--onhv)}
+/* a post in a list */
+.post{padding:22px 0;border-top:1px solid var(--line)}
+.post .meta{font-size:13.5px;color:var(--mut)}.post .meta a{color:var(--hv);font-weight:700;text-decoration:none}
+.post h2{font-size:30px;margin:4px 0 8px}.post h2 a{text-decoration:none}.post h2 a:hover{color:var(--hv)}
+.post .ex{margin:0 0 8px;font-size:16.5px;line-height:1.5;color:var(--ink)}
+.more{font-weight:700;color:var(--hv);text-decoration:none}.more:hover{text-decoration:underline}
+.tags{margin-top:10px;font-size:14px;color:var(--mut)}.tags a{color:var(--ink)}
+.post.aside .note{background:#ffe769;color:#2a2410;padding:16px 18px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 10px 18px -8px rgba(0,0,0,.35)}
+.post.aside .meta,.post.aside .meta a,.post.aside .tags{color:#6b5d1e}.post.aside .tags a{color:#2a2410}
+.post.aside h2{font:700 22px/1.25 Atkinson Hyperlegible,sans-serif}.post.aside h2 a{color:#2a2410}
+.post.aside .ex{color:#2a2410;font-size:17px}
+.post.longread .card{background:var(--bar);color:#fff;border-left:8px solid #ff4fa8;border-radius:4px;padding:16px 18px}
+.post.longread .meta,.post.longread .tags{color:#c9ced6}.post.longread .meta a{color:#3ad7ea}.post.longread .tags a{color:#fff}
+.post.longread h2 a{color:#fff}.post.longread .ex{color:#e6e9ee}.post.longread .more{color:#3ad7ea}
+/* cards and thumbnails */
+.post.card{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:16px;align-items:start;border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:14px 0;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.post.card:hover{border-color:var(--hv)}
+.post.card h2{font-size:27px;margin:4px 0 6px}
+.post.card .ex{font-size:16px;color:var(--mut);margin:0 0 8px}
+.thumbwrap{display:block;background:var(--soft);border-radius:12px;padding:6px;margin-top:6px}
+.thumb{display:block;width:100%;height:auto;color:var(--ink)}.thumb text{font:600 13px "Barlow Condensed",sans-serif}.thumb .fl:not([fill]){fill:var(--line)}
+@media (max-width:520px){.post.card{grid-template-columns:minmax(0,1fr);gap:0;padding:14px 14px 12px}.post.card .thumbwrap{display:none}.post.card h2{font-size:23px}.post.card .ex{font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+a.mini{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--ink)}a.mini:hover{border-color:var(--hv);color:var(--hv)}
+.post.aside,.post.longread{border-top:0;padding:10px 0}
+.post.aside .note{border-radius:3px;transform:rotate(-.6deg)}.post.aside:nth-of-type(2n) .note{transform:rotate(.7deg)}
+.post.aside .tags a.mini{background:rgba(255,255,255,.45);border-color:rgba(42,36,16,.2);color:#2a2410}
+.post.longread .card{border-radius:16px}.post.longread .tags a.mini{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.post.card,.post.aside,.post.longread{border-top-width:1px}
+article.post{border-top:0}
+/* browse: one scrolling row each, so the posts start higher on a phone */
+.browse .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.browse .tagchip{flex:none}
+@media (min-width:760px){.browse .chips{flex-wrap:wrap;overflow:visible}}
+/* pagination */
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:3px solid var(--ink);padding-top:14px;margin-top:8px;font-size:15px}
+.pagination a{font-weight:700;color:var(--hv);text-decoration:none}.pagination span{color:var(--mut)}
+
+
+.crumbs{display:flex;align-items:center;gap:6px}.printit{margin-left:auto;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font:14px Atkinson Hyperlegible,sans-serif;cursor:pointer}.printit:hover{border-color:var(--hv);color:var(--hv)}
+@media print{@page{margin:.6in}html,body{background:#fff!important;color:#000!important;max-width:none}.bar,.crumbs,.posttags,.related,.postnav,footer{display:none!important}main{padding:0!important}.single h1{font-size:30px}.single p,.single li{font-size:11.5pt!important;line-height:1.45!important}.doodle{max-height:2in;width:auto;margin:6px auto}.doodle path{stroke-dasharray:none!important;stroke-dashoffset:0!important;animation:none!important}.doodle text,.doodle .nd{opacity:1!important;animation:none!important}.single.aside .note{box-shadow:none;border:2px solid #000}a{color:#000;text-decoration:none}.sources a::after{content:" (" attr(href) ")";font-size:9pt}}
+.single .meta{font-size:13.5px;color:var(--mut);margin:0 0 4px}.single .meta a{color:var(--hv);font-weight:700;text-decoration:none}
+.single h1{font-size:42px;margin:4px 0 14px}
+.single p,.single li{font-size:18px;line-height:1.6}.single ul{padding-left:20px}.single li{margin:6px 0}
+.single.aside .note{background:#ffe769;color:#2a2410;padding:22px 22px 24px;margin:10px 0 6px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 14px 26px -10px rgba(0,0,0,.4)}
+.single.aside .meta,.single.aside .meta a{color:#6b5d1e}
+.single.aside h1{font:700 27px/1.2 Atkinson Hyperlegible,sans-serif;color:#2a2410}
+.single.aside p{font-size:19px;line-height:1.45;margin:0}.single.aside p b{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#6b5d1e;margin-bottom:3px}
+.single .sf{font-size:21px;line-height:1.4;color:var(--mut);margin:0 0 10px}
+.single.longread h2{font-size:30px;margin:34px 0 8px}
+.single blockquote{margin:26px 0;padding:4px 0 4px 18px;border-left:6px solid var(--pk);font:700 26px/1.2 "Barlow Condensed",sans-serif}
+.pmp{margin:22px 0 0;padding:10px 14px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0;font-size:15.5px!important}.pmp a{font-weight:700}
+.sources{margin:30px 0 0;padding-top:12px;border-top:1px solid var(--line)}.sources h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}.sources ul{padding-left:18px;margin:0}.sources li{font-size:14.5px!important;line-height:1.45!important;color:var(--mut);margin:5px 0!important}.sources a{color:var(--mut)}
+.posttags{margin:26px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
+.posttags .chips{margin-top:6px}
+.related{margin:26px 0 0}.related h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}
+.related ul{list-style:none;padding:0;margin:0}.related li{border-top:1px solid var(--line);padding:9px 0;font-size:16.5px!important;line-height:1.35!important;margin:0!important}
+.related li a{font-weight:700;text-decoration:none}.related li a:hover{color:var(--hv)}.related li small{display:block;color:var(--mut);font-size:13px}
+.postnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:26px 0 6px;border-top:3px solid var(--ink);padding-top:14px}
+.postnav a{text-decoration:none}.postnav small{display:block;font-size:13px;color:var(--mut)}
+.postnav b{display:block;font:700 18px/1.2 "Barlow Condensed",sans-serif;margin-top:2px}.postnav a:hover b{color:var(--hv)}
+.postnav .next{text-align:right;grid-column:2}
+.single .doodle{background:var(--soft);border-radius:16px;padding:12px;max-width:100%;margin:22px 0}
+.single h1{font-size:44px;letter-spacing:-.2px}
+.single > .meta{display:inline-block;margin-bottom:6px}
+.related ul{display:grid;grid-template-columns:1fr;gap:8px}@media (min-width:640px){.related ul{grid-template-columns:1fr 1fr}}
+.related li{border:1px solid var(--line)!important;border-radius:12px;padding:10px 12px!important}
+.related li:hover{border-color:var(--hv)!important}
+.postnav{border-top:0!important;gap:10px}
+.postnav a{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.postnav a:hover{border-color:var(--hv)}
+.postart{max-width:520px;margin:6px 0 20px;background:var(--soft);border-radius:12px;padding:8px}
+.single pre{background:var(--soft);border-radius:10px;padding:12px 14px;margin:14px 0;overflow-x:auto;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.single code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--soft);border-radius:4px;padding:1px 4px}.single pre code{font-size:inherit;background:none;padding:0}
+@media (max-width:440px){.single pre{font-size:13.5px;padding:12px}}
+.shot{margin:18px auto;max-width:360px}.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}.shot figcaption{font-size:14px;color:var(--mut);text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html" aria-current="page">Field notes</a></nav></header>
+<main>
+<p class="crumbs"><a href="/all.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
+<article class="single longread">
+<div class="meta"><a href="/category/field-notes.html">Field notes</a> · <time datetime="2026-12-06">06DEC2026</time></div><h1>What the Screens Should Feel Like</h1>
+<figure class="postart" aria-hidden="true"><svg class="thumb" viewBox="0 0 360 180"><path d="M20 150h320" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M44 34h66v108h-66z" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="2"/><path d="M52 50h50v44h-50z" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M52 106h22v12h-22zM80 106h22v12h-22z" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2"/><path d="M150 34h180v96h-180zM150 54h180M150 74h180M150 94h180M150 114h180M200 34v96M260 34v96" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M150 74h180v20h-180z" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2.5"/><text x="77" y="170" font-size="12" fill="currentColor" text-anchor="middle">one thing at a time</text><text x="240" y="170" font-size="12" fill="currentColor" text-anchor="middle">keyboard first</text><text x="240" y="24" font-size="12" fill="#d1007a" text-anchor="middle">under 100 ms</text></svg></figure>
+<p>I want TaskIAP to feel like a tool, not a website. On a phone in the field it should show me the one thing that needs me, with the buttons under my thumb, and then stop. At a desk it should let me go through a hundred records with the keyboard, see them all at once, and change any of them right where I'm looking. Every number should be able to say where it came from, and it should answer fast enough that I never wonder whether it heard me. None of it is new: six pieces of software each do part of it better than anything else.</p>
+
+<h2>HyperCard: browse and edit</h2>
+<p>HyperCard had two ways to be in a stack: browse, where you used it, and edit, where you changed it. The stack you used was the stack you could change, and people who weren't programmers built their own tools in it. I'm taking that. Every TaskIAP 2.0 app has an Edit button that runs the Sprout editor over the app, in place, with its live records as the preview (decision 86).</p>
+<p>I'm leaving the missing trail. A stack changed with no record of who changed what. Here an edit is a draft until Save, and Save makes a new version.</p>
+
+<h2>Jupyter: prose with live values</h2>
+<p>A notebook mixes writing with cells that work things out, each answer right under its cell, so a report can't drift from its numbers. I want our reports to read like that: sentences a person could read out at a meeting, every value in them live. WHAT-IF already does a small version, writing the difference between the real schedule and a what-if as one sentence built from the runs, and the blocks editor shows each cell's value beside it.</p>
+<p>I'm leaving hidden state. Run cell 7 before cell 3 and you get an answer nobody can reproduce. Sprout cells can't change and the loop works everything out in order, so the page I see is the page anyone would see.</p>
+
+<h2>Trello: the board and the back of the card</h2>
+<p>A board of columns is the quickest way I know to show where things stand, and the back of a card is the best idea in it: flip it over and everything about that one thing is there. I want every record to have a back like that. For an RFI: the question, the answer, its PULSE thread, the change it caused.</p>
+<p>I'm leaving dragging a card as the way a status changes. Answered has to mean someone answered, so a status moves through the app's own actions and TRACE names the person behind it. I'm also leaving coloured labels with no words on them, a private code only their author can read.</p>
+
+<h2>Excel: the grid, and a formula anyone can read</h2>
+<p>Excel is probably the most used programming language in construction. The grid is why: everything visible, edit in place, sort or filter by any column, fill down, paste from anywhere, and a formula anyone can click on and read. I want that at a desk for any list of records, with a formula that is a Sprout cell, so what a person reads is what runs.</p>
+<p>I'm leaving the copy. The worst thing about a project spreadsheet is its fifth version in someone's inbox; a grid in TaskIAP is a view of the one store, never a file that leaves it. And colour as data, like the row someone shaded yellow because it meant something to them that Tuesday.</p>
+
+<h2>Slack: threads and the quick switcher</h2>
+<p>A thread keeps the conversation about one thing with that thing, and the quick switcher gets you anywhere by typing a few letters. PULSE has the thread part, on a project, an area or any record, with one box for talk, <code>/</code> commands and <code>?</code> the assistant (decision 67). The switcher is still to come: typing <code>rfi 4</code> or <code>stair</code> from anywhere should land me on it.</p>
+<p>I'm leaving unread counts that turn into pressure, the presence dot that tells everyone who's at their desk, and the channel that scrolls forever. Nobody's activity is on display, and nobody is ranked.</p>
+
+<h2><abbr title="terminal user interface">TUI</abbr>s: keyboard first, dense, instant</h2>
+<p>The programs I keep open in a terminal are the fastest software I use. htop is a dense table that updates as you watch, with its keys listed along the bottom. lazygit puts a panel for each kind of thing on one screen, every action one key, shown. In k9s you type <code>:</code> and the kind of thing you want, then <code>/</code> to filter. Norton Commander did files with two panels and function keys. Keyboard first, keys on screen, dense when it helps, no decoration, instant: that's the desk version of TaskIAP.</p>
+<p>I'm leaving keys you must memorize before you can do anything (vim is wonderful once you know it, which is the whole problem), tiny type, and nothing for a thumb. On a phone the same app is big buttons and one card.</p>
+
+<h2>The goals</h2>
+<p>A list to hold any screen against:</p>
+<ul>
+<li><b>One thing at a time on a phone.</b> One record or decision on screen, its actions in thumb reach.</li>
+<li><b>Keyboard first at a desk.</b> Every action has a key, the keys are on screen, and a switcher reaches any record by typing.</li>
+<li><b>Dense when it helps.</b> At a desk a list of records is a grid, one line each; on a phone, the same records as cards.</li>
+<li><b>Edit where you look.</b> Change a value in the place that shows it, and the app from inside the app.</li>
+<li><b>Every number traceable.</b> Tap a number and see what it came from, down to the records.</li>
+<li><b>Colour only for meaning.</b> Red for late or critical, blue for an action or a selection, green only for a satisfied constraint.</li>
+<li><b>Nothing endless.</b> Every list ends and says how many.</li>
+<li><b>Under 100 ms</b> from a tap or a key to the answer drawn.</li>
+<li><b>Plain words and our formats.</b> Labels over icons, dates as DDMMMYYYY.</li>
+<li><b>Nobody ranked.</b> Records are put in order; people never are.</li>
+</ul>
+
+<h2>Where today's screens stand</h2>
+<p>Some of it is there. TODAY shows one thing that needs me with that app's own buttons, plus Later and Skip, all in reach of a thumb. When I've been through them it says so and stops, with counts by app (decision 89). In PATH and WHAT-IF red means critical and nothing else.</p>
+
+<figure class="shot"><img src="/notes/img/ui-today.jpg" alt="TODAY on a phone: one change order waiting for a decision, with Approved, Rejected, Later and Skip" width="1170" height="1992" loading="lazy"><figcaption>TODAY: one thing, its own actions, in thumb reach.</figcaption></figure>
+<figure class="shot"><img src="/notes/img/ui-today-end.jpg" alt="TODAY at the end of the list: done, later and skipped counts for each app" width="1170" height="1992" loading="lazy"><figcaption>The list ends, and says what happened.</figcaption></figure>
+
+<p>Where they fall short:</p>
+<ul>
+<li><b>PATH isn't dense.</b> Each activity is a tall card, on a desk too. There it should be a grid, one line an activity with its bar. The bars that aren't critical are blue, which is meant for actions and selections.</li>
+<li><b>PULSE's suggestions won't end.</b> Typing <code>/rfi</code> shows a full-width button for each person or role an RFI could go to. Endless on a real job; it should be one command with a choice that narrows as I type.</li>
+<li><b>The desk has almost no keys.</b> The 2.0 shell has <code>Ctrl S</code> to save in the editor and little else: no switcher, no keys shown.</li>
+<li><b>Numbers can't be traced yet.</b> WHAT-IF says the cost P80 goes up $313,400, and I can't tap it to see the runs behind it. The sentence also names one activity twice, which reads like a machine wrote it, because one did.</li>
+<li><b>Not everything is under 100 ms.</b> A keystroke in the editor is 44 to 61 ms at the median, the worst 179. Opening Edit on RFI is about 514 ms, and reading 10,000 RFIs into cells 122 ms before any work, which is why queries moved up the queue (decision 87). All in software Chromium, phones emulated.</li>
+<li><b>One date slips.</b> The blocks editor shows <code>"2027-04-19"</code>, because to Sprout it's text. It should read 19APR2027.</li>
+<li><b>A quarter of the first screen is the disclaimer.</b> Every app carries it, and should. It doesn't need four lines on a phone.</li>
+</ul>
+
+<figure class="shot"><img src="/notes/img/ui-path.jpg" alt="PATH on a phone: the finish with its P50 and P80, then one tall card for each activity" width="1170" height="1992" loading="lazy"><figcaption>PATH: a card for each activity. Fine on a phone, too loose for a desk.</figcaption></figure>
+<figure class="shot"><img src="/notes/img/ui-pulse-commands.jpg" alt="PULSE with /rfi typed: eight full-width suggested commands, most of them one for each person an RFI could be sent to" width="1170" height="1992" loading="lazy"><figcaption>PULSE: a suggestion for each person. On a real job this list won't end.</figcaption></figure>
+
+<p>None of these are big. From here on a screen that fails one of the goals is a bug, the same as a wrong number.</p>
+<div class="posttags">Topics<div class="chips"><a class="tagchip" href="/tag/tools.html">Tools<small>23</small></a></div></div>
+</article>
+<section class="related"><h2>Related posts</h2><ul><li><a href="/notes/syntax-highlighting-experiments.html">Syntax Highlighting Experiments</a><small>Field notes · 06DEC2026</small></li><li><a href="/notes/measured-on-my-phone.html">Measured on My Phone</a><small>Field notes · 03DEC2026</small></li><li><a href="/notes/the-assistant-is-optional.html">The Assistant Is Optional, and It Only Proposes</a><small>Field notes · 30NOV2026</small></li><li><a href="/notes/journal-driven-development.html">Journal-Driven Development</a><small>Field notes · 01DEC2026</small></li></ul></section>
+<nav class="postnav" aria-label="Posts"><a class="prev" href="/notes/syntax-highlighting-experiments.html"><small>← Previous post</small><b>Syntax Highlighting Experiments</b></a><a class="next" href="/notes/what-1-0-got-right-and-wrong.html"><small>Next post →</small><b>What 1.0 Got Right and Wrong</b></a></nav>
+</main>
+<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
+</body>
+</html>
