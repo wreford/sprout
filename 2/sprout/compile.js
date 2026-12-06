@@ -473,7 +473,7 @@ function fromPairs(l, t) {   // the other way: each [key, value] a field; a key 
   return { f };
 }
 const CORE = {
-  number: { ...eq, ...order(num), ...Object.fromEntries(['+', '-', '*', '/'].map(w => [w, cmp(w, num, OPS[w])])), floor: word('floor', l => Math.floor(l), { now: true }) },
+  number: { ...eq, ...order(num), ...Object.fromEntries(['+', '-', '*', '/'].map(w => [w, cmp(w, num, OPS[w])])), floor: word('floor', l => Math.floor(l), { now: true }), sqrt: word('sqrt', l => Math.sqrt(l), { now: true }) },
   text: { ...eq, ...order(txt), '..': join, count: word('count', l => l.length, { now: true }), split: word('split', (l, m, t) => list(l.split(txt(m, t, 'split')))) },
   boolean: { ...eq },
   cell: { ...eq, '..': join, join: word('join', (l, m, t) => Array.from({ length: count(l.f) }, (_, i) => show(l.f.get(i + 1).v)).join(txt(m, t, 'join'))),
