@@ -99,7 +99,13 @@ on(ev => {
 // ---------------------------------------------------------------- the runs
 const jobs = new Map();   // project → { gen, fp, causes }
 let gen = 0, timer = null;
-export function kick(why) { clearTimeout(timer); timer = setTimeout(() => { timer = null; check(why); }, settings.debounce); }
+// what holds work comes from the procedures' checks (sop-engine.js says when one is due or running): a change waits for
+// their answer (6 seconds at most), so a forecast never settles on what held work before it
+let holdsBusy = () => false, heldSince = 0;
+export const holdsFrom = f => { holdsBusy = f; };
+export function kick(why) { clearTimeout(timer); timer = setTimeout(function go() {
+  if (holdsBusy() && Date.now() - (heldSince ||= Date.now()) < 6000) { timer = setTimeout(go, 50); return; }
+  heldSince = 0; timer = null; check(why); }, settings.debounce); }
 // which projects' inputs changed since their forecast: those start again; a change that touched nothing they rest on is dropped
 function check(why) {
   try { checkAll(why); } finally { receiptChecked(); }
