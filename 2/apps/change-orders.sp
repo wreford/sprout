@@ -19,7 +19,7 @@ start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], changes : [], rfis : [], draft : [title : "", cause : "", rfi : ""], price : [id : "", value : "", days : "", basis : ""], note : "", status : "all", open : ""
 
 #first-open : "CORE's changes, the project in view, and its RFIs' numbers, for linking"
-opened : [s e | view : e project view-of, s .. [today : e today, view : view, changes : "changes" records, rfis : in-view ["rfis" records, view] each [r | r id]]]
+opened : [s e | seen : e project view-of, ids : in-view ["rfis" records, seen] each [r | r id], s .. [today := e today, view := seen, changes := "changes" records, rfis := ids]]
 
 total : [cs | cs fold [0, [t c | t + (if (c value = "") [0, c value])]]]
 #pending-means : "pending: not yet approved or rejected (in draft, priced, or with the owner)"
@@ -30,43 +30,43 @@ raise :
   s |
   d : s draft
   if (d title words count = 0 or (d cause = "") or (d cause = "RFI" and (d rfi words count = 0)))
-    s .. [note : "A change needs what it is and its cause (and the RFI's number when an RFI caused it)."]
-    (c : [id : "potential-change" next-id (s changes each [x | x id]), project : project-for (s view), title : d title, kind : "Potential change", reason : if (d cause = "RFI") [d rfi, ""], cause : d cause, value : "", days : "", basis : "", status : "Draft", raised : s today, submitted : "", decided : "", links : if (d cause = "RFI") [d rfi, ""]], "changes" save c, s .. [changes : s changes .. [c], draft : start draft, note : "{c id} raised.", open : ""])
+    s .. [note := "A change needs what it is and its cause (and the RFI's number when an RFI caused it)."]
+    (c : [id : "potential-change" next-id (s changes each [x | x id]), project : project-for (s view), title : d title, kind : "Potential change", reason : if (d cause = "RFI") [d rfi, ""], cause : d cause, value : "", days : "", basis : "", status : "Draft", raised : s today, submitted : "", decided : "", links : if (d cause = "RFI") [d rfi, ""]], "changes" save c, s .. [changes := s changes .. [c], draft := start draft, note := "{c id} raised.", open := ""])
 
 #a-change-is-saved : "a change changed by f: kept in CORE's records, and the state holds the new one"
 change :
   s id f |
   c : f ((s changes keep [x | x id = id]) 1)
   "changes" save c
-  s .. [changes : held [s changes, c], note : ""]
+  s .. [changes := held [s changes, c], note := ""]
 
 #pricing-needs : "a value and the days (numbers, either may be less than 0) and the basis for them"
 price :
   s |
   p : s price
-  value : p value number
-  days : p days number
-  if (value = none or (days = none) or (p basis words count = 0))
-    s .. [note : "A price needs the value in dollars, the schedule days (0 for none) and the basis."]
-    (change [s, p id, [c | c .. [value : value, days : days, basis : p basis, status : "Priced"]]]) .. [price : start price]
+  dollars : p value number
+  span : p days number
+  if (dollars = none or (span = none) or (p basis words count = 0))
+    s .. [note := "A price needs the value in dollars, the schedule days (0 for none) and the basis."]
+    (change [s, p id, [c | c .. [value := dollars, days := span, basis := p basis, status := "Priced"]]]) .. [price := start price]
 
 #approved-is-a-change-order : "an approved change becomes a change order (its id stays, as CORE keeps potential-change-05)"
-decide : [s id result | change [s, id, [c | c .. [status : result, decided : s today, kind : if (result = "Approved") ["Change order", c kind]]]]]
+decide : [s id result | change [s, id, [c | c .. [status := result, decided := s today, kind := if (result = "Approved") ["Change order", c kind]]]]]
 
 update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view : state view .. [project : event is]]
-    "draft", state .. [draft : state draft .. ([[event part, event text]] from-pairs)]
-    "pick", state .. [draft : state draft .. ([[event part, event is]] from-pairs)]
+    "project", state .. [view := state view .. [project := event is]]
+    "draft", state .. [draft := state draft with [event part, event text]]
+    "pick", state .. [draft := state draft with [event part, event is]]
     "raise", raise state
-    "pricing", state .. [price : (if (state price id = (event id)) [state price, start price .. [id : event id]]) .. ([[event part, event text]] from-pairs)]
+    "pricing", state .. [price := (if (state price id = (event id)) [state price, start price .. [id := event id]]) with [event part, event text]]
     "price", price state
-    "submit", change [state, event id, [c | c .. [status : "Pending", submitted : state today]]]
+    "submit", change [state, event id, [c | c .. [status := "Pending", submitted := state today]]]
     "decide", decide [state, event id, event is]
-    "status", state .. [status : event is]
-    "open", state .. [open : event is]
+    "status", state .. [status := event is]
+    "open", state .. [open := event is]
     any, state
 
 #in-order : "pending ones first, in the order they go (draft, priced, with the owner), then approved, then rejected; each by number"
@@ -120,16 +120,16 @@ draw :
 #tests-run-the-update : "each step a check of the update, from a state with CORE's changes: raise, price, send, approve as a change order, reject, the project in view, and the totals"
 tests :
   [total (examples keep [c | c status = "Approved"]), total (examples keep [c | pending c])] = [6400, 876520]
-  (update [start .. [changes : examples], [on : "raise"]]) note = "A change needs what it is and its cause (and the RFI's number when an RFI caused it)."
-  (update [start .. [changes : examples, draft : [title : "Duct dropped", cause : "RFI", rfi : ""]], [on : "raise"]]) note = "A change needs what it is and its cause (and the RFI's number when an RFI caused it)."
-  (s : update [start .. [changes : examples, view : view-for-tests, draft : [title : "Stair nosing changed", cause : "RFI", rfi : "rfi-002"]], [on : "raise"]], [s changes last id, s changes last links, s changes last status, s changes last project, s note]) = ["potential-change-07", "rfi-002", "Draft", "riverside-tower-site-offices", "potential-change-07 raised."]
-  (s : [[on : "pricing", id : "potential-change-06", part : "value", text : "6,400"], [on : "pricing", id : "potential-change-06", part : "days", text : "3"], [on : "pricing", id : "potential-change-06", part : "basis", text : "Patch and form"], [on : "price"]] fold [start .. [changes : examples], [t e | update [t, e]]], s note) = "A price needs the value in dollars, the schedule days (0 for none) and the basis."
-  (s : [[on : "pricing", id : "potential-change-06", part : "value", text : "-950.5"], [on : "pricing", id : "potential-change-06", part : "days", text : "-1"], [on : "pricing", id : "potential-change-06", part : "basis", text : "Patch and form"], [on : "price"]] fold [start .. [changes : examples], [t e | update [t, e]]], [s changes 4 value, s changes 4 days, s changes 4 status, s price id]) = [-950.5, -1, "Priced", ""]
-  (update [start .. [changes : examples .. [examples 4 .. [status : "Priced"]]], [on : "submit", id : "potential-change-06"]]) changes 4 status = "Pending"
-  (s : update [start .. [changes : examples], [on : "decide", id : "potential-change-02", is : "Approved"]], [s changes 2 kind, s changes 2 decided, total (s changes keep [c | c status = "Approved"])]) = ["Change order", "2027-04-19", 25000]
-  (update [start .. [changes : examples], [on : "decide", id : "potential-change-02", is : "Rejected"]]) changes 2 kind = "Potential change"
+  (update [start .. [changes := examples], [on : "raise"]]) note = "A change needs what it is and its cause (and the RFI's number when an RFI caused it)."
+  (update [start .. [changes := examples, draft := [title : "Duct dropped", cause : "RFI", rfi : ""]], [on : "raise"]]) note = "A change needs what it is and its cause (and the RFI's number when an RFI caused it)."
+  (s : update [start .. [changes := examples, view := view-for-tests, draft := [title : "Stair nosing changed", cause : "RFI", rfi : "rfi-002"]], [on : "raise"]], [s changes last id, s changes last links, s changes last status, s changes last project, s note]) = ["potential-change-07", "rfi-002", "Draft", "riverside-tower-site-offices", "potential-change-07 raised."]
+  (s : [[on : "pricing", id : "potential-change-06", part : "value", text : "6,400"], [on : "pricing", id : "potential-change-06", part : "days", text : "3"], [on : "pricing", id : "potential-change-06", part : "basis", text : "Patch and form"], [on : "price"]] fold [start .. [changes := examples], [t e | update [t, e]]], s note) = "A price needs the value in dollars, the schedule days (0 for none) and the basis."
+  (s : [[on : "pricing", id : "potential-change-06", part : "value", text : "-950.5"], [on : "pricing", id : "potential-change-06", part : "days", text : "-1"], [on : "pricing", id : "potential-change-06", part : "basis", text : "Patch and form"], [on : "price"]] fold [start .. [changes := examples], [t e | update [t, e]]], [s changes 4 value, s changes 4 days, s changes 4 status, s price id]) = [-950.5, -1, "Priced", ""]
+  (update [start .. [changes := examples .. [examples 4 .. [status := "Priced"]]], [on : "submit", id : "potential-change-06"]]) changes 4 status = "Pending"
+  (s : update [start .. [changes := examples], [on : "decide", id : "potential-change-02", is : "Approved"]], [s changes 2 kind, s changes 2 decided, total (s changes keep [c | c status = "Approved"])]) = ["Change order", "2027-04-19", 25000]
+  (update [start .. [changes := examples], [on : "decide", id : "potential-change-02", is : "Rejected"]]) changes 2 kind = "Potential change"
   in-order examples each [c | c id] = ["potential-change-03", "potential-change-06", "potential-change-01", "potential-change-02", "change-order-001"]
-  shown (start .. [changes : examples, view : view-for-tests, status : "pending"]) count = 3
-  shown (update [start .. [changes : examples, view : view-for-tests], [on : "project", is : "riverside-tower"]]) each [c | c id] = ["potential-change-03"]
-  (draw (start .. [changes : examples, view : view-for-tests])) 1 2 text = "$6,400.00 approved"
-  (draw (start .. [changes : examples, view : view-for-tests])) 1 3 text = "$26,520.00 pending"
+  shown (start .. [changes := examples, view := view-for-tests, status := "pending"]) count = 3
+  shown (update [start .. [changes := examples, view := view-for-tests], [on : "project", is : "riverside-tower"]]) each [c | c id] = ["potential-change-03"]
+  (draw (start .. [changes := examples, view := view-for-tests])) 1 2 text = "$6,400.00 approved"
+  (draw (start .. [changes := examples, view := view-for-tests])) 1 3 text = "$26,520.00 pending"

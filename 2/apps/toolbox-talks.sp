@@ -19,34 +19,34 @@ start :
 people : [talks orgs contacts | firms : orgs keep [o | o type = "Subcontractor" or (o type = "Supplier")] each [o | o id], ((talks fold [[], [a t | a .. [t by] .. (t signed)]]) .. (contacts keep [c | firms keep [f | f = (c org)] count > 0] each [c | c name])) keep [n | n != ""] unique]
 
 #first-open : "the first time, the made-up talks are saved; after that the saved ones are read back; the project in view and the people"
-opened : [s e | talks : "toolbox-talks" records-or samples, s .. [today : e today, view : e project view-of, talks : talks, people : people [talks, "orgs" records, "contacts" records]]]
+opened : [s e | found : "toolbox-talks" records-or samples, them : people [found, "orgs" records, "contacts" records], s .. [today := e today, view := e project view-of, talks := found, people := them]]
 
 #a-talk-needs : "a topic and who gives it; the date is today unless another is given; its number follows the highest"
 add-talk :
   s |
   d : s draft
   if (d title words count = 0 or (d by = ""))
-    s .. [note : "A talk needs a topic and who gives it."]
-    (t : [id : "toolbox-talk" next-id (s talks each [x | x id]), project : project-for (s view), on : if (d on = "") [s today, d on], title : d title, by : d by, signed : []], "toolbox-talks" save t, s .. [talks : s talks .. [t], draft : start draft, note : "{t id} added.", open : ""])
+    s .. [note := "A talk needs a topic and who gives it."]
+    (t : [id : "toolbox-talk" next-id (s talks each [x | x id]), project : project-for (s view), on : if (d on = "") [s today, d on], title : d title, by : d by, signed : []], "toolbox-talks" save t, s .. [talks := s talks .. [t], draft := start draft, note := "{t id} added.", open := ""])
 
 #signing : "a person who heard the talk signs it; pressing their name again takes the signature off"
 sign :
   s id who |
   t : (s talks keep [x | x id = id]) 1
-  n : t .. [signed : if (t signed keep [p | p = who] count > 0) [t signed keep [p | p != who], t signed .. [who]]]
+  n : t .. [signed := if (t signed keep [p | p = who] count > 0) [t signed keep [p | p != who], t signed .. [who]]]
   "toolbox-talks" save n
-  s .. [talks : held [s talks, n], note : ""]
+  s .. [talks := held [s talks, n], note := ""]
 
 update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view : state view .. [project : event is]]
-    "draft", state .. [draft : state draft .. ([[event part, event text]] from-pairs)]
-    "pick", state .. [draft : state draft .. ([[event part, event is]] from-pairs)]
+    "project", state .. [view := state view .. [project := event is]]
+    "draft", state .. [draft := state draft with [event part, event text]]
+    "pick", state .. [draft := state draft with [event part, event is]]
     "add", add-talk state
     "sign", sign [state, event id, event who]
-    "open", state .. [open : event is]
+    "open", state .. [open := event is]
     any, state
 
 #the-form : "a new talk: its topic, who gives it (one of the people) and its date"
@@ -81,10 +81,10 @@ draw :
 #tests-run-the-update : "each step a check of the update, from a state with the made-up talks: the people, one added, one refused, signing on and off, the project in view"
 tests :
   people [samples, [[id : "o6", type : "Supplier"], [id : "o2", type : "Consultant"]], [[name : "Erin Walsh", org : "o6"], [name : "Aiko Tanaka", org : "o2"], [name : "Paul Okafor", org : "o6"]]] = ["Lina Haddad", "Ben Morrow", "Erin Walsh", "Paul Okafor"]
-  (update [start .. [talks : samples], [on : "add"]]) note = "A talk needs a topic and who gives it."
-  (s : update [start .. [talks : samples, view : view-for-tests, draft : [on : "", title : "Ladders", by : "Lina Haddad"]], [on : "add"]], [s talks last id, s talks last on, s talks last signed, s talks last project]) = ["toolbox-talk-03", "2027-04-19", [], "riverside-tower-site-offices"]
+  (update [start .. [talks := samples], [on : "add"]]) note = "A talk needs a topic and who gives it."
+  (s : update [start .. [talks := samples, view := view-for-tests, draft := [on : "", title : "Ladders", by : "Lina Haddad"]], [on : "add"]], [s talks last id, s talks last on, s talks last signed, s talks last project]) = ["toolbox-talk-03", "2027-04-19", [], "riverside-tower-site-offices"]
   (update [start, [on : "pick", part : "by", is : "Erin Walsh"]]) draft by = "Erin Walsh"
-  (update [start .. [talks : samples], [on : "sign", id : "toolbox-talk-02", who : "Erin Walsh"]]) talks 2 signed = ["Erin Walsh"]
-  (update [start .. [talks : samples], [on : "sign", id : "toolbox-talk-01", who : "Ben Morrow"]]) talks 1 signed = ["Erin Walsh"]
-  (draw (start .. [talks : samples])) 1 2 text = "2 talks"
-  (draw (update [start .. [talks : samples, view : view-for-tests], [on : "project", is : "sunfield-fourplex"]])) 1 2 text = "0 talks"
+  (update [start .. [talks := samples], [on : "sign", id : "toolbox-talk-02", who : "Erin Walsh"]]) talks 2 signed = ["Erin Walsh"]
+  (update [start .. [talks := samples], [on : "sign", id : "toolbox-talk-01", who : "Ben Morrow"]]) talks 1 signed = ["Erin Walsh"]
+  (draw (start .. [talks := samples])) 1 2 text = "2 talks"
+  (draw (update [start .. [talks := samples, view := view-for-tests], [on : "project", is : "sunfield-fourplex"]])) 1 2 text = "0 talks"

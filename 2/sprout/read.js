@@ -35,6 +35,14 @@ export function bareStep(c) { const it = c.items.find(i => i.change || i.name !=
 // (whose fields have no order) stays one. x .. y: y's last step, else x's when y adds only names.
 export const like = (c, f) => c.last === undefined && !c.stored ? { f } : { f, last: c.last, stored: c.stored };
 export const joined = (l, r, n, f) => r.last !== undefined ? { f, last: typeof r.last === 'number' ? n + r.last : r.last } : r.f.has(1) ? { f } : like(l, f);
+// x .. y (the owner: [x, y] is exactly [x] .. [y]): a name y makes that x has already, and a name in two cells already made
+export const already = (it, of, join) => `${it.name} is ${join ? `a field of ${of || 'the cell before ..'}` : 'a name here'} already: to change it, write ${it.name} := ${it.text}`;
+export const inBoth = k => `${k} is in both: change it in the second with ${k} := …, or leave one out`;
+// the cell x .. y makes: y's steps written after x's (in place: run on a copy of x's names), else y's fields after x's
+export const joinedSteps = (l, d, s) => !d.items.length ? like(l, s.names) : s.key !== undefined ? { f: s.names, last: s.key } : { f: s.names };
+// a gene's word (a word joined onto the words cells answer, written outside a literal- cell's own) reading a field the cell lacks
+export const needs = (word, w, cell) => { const fs = [...cell.f.keys()].filter(k => typeof k === 'string' && k[0] !== '#');
+  return `${word ? word + ' ' : 'this word '}needs a ${w} field; this cell has ${fs.length ? fs.slice(0, 10).join(', ') + (fs.length > 10 ? ', …' : '') : 'none'}` };
 export const unordered = 'this record was read from the store, where its fields have no order, so ! has no last step to give: name the field you want (as in rfi status)';
 // an input missing: what the cell takes, and how to send it
 export function missing(d, name, sent) {
@@ -130,6 +138,8 @@ function step(it, p, last) {
   if (it.op === ':') { if (it.lhs.length > 1 || name === undefined) fail(': makes one name: to change a field, write cell field := …', it);
     if (name === '#count') fail('#count is worked out by the core', it);
     if (it.chain.length === 1 && it.chain[0].c && !it.chain[0].run) it.chain[0].c.word = String(name);   // a cell knows the name it was made as
+    const own = String(name).startsWith('literal-') && it.chain.at(-1)?.c && !it.chain.at(-1).run && it.chain.at(-1).c;   // literal-k : … .. [ … ]: the words written in a kind's own cell
+    if (own) for (const w of own.items) { w.whole = true; if (w.chain.length === 1 && w.chain[0].c) w.chain[0].c.whole = true }   // see the value as the kind's name (cell); a gene's words see its fields
     return { ...s, name, lazy: !!x.held } }
   if (x.w === undefined || it.lhs.some(y => y.held || (y.w ?? y.n) === undefined)) fail('only a name, and the fields to one, may stand before :=', it);
   return { ...s, change: it.lhs.map(y => y.w ?? y.n) };

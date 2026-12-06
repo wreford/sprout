@@ -13,7 +13,7 @@ p : 2
 read-it : project packages p items 1 id
 tried : "project packages p items 1 qty := 5 would change a field named p"
 #by-rebuilding : "to change a place chosen at run time, the cells along the path are rebuilt with each"
-set-at : [pr pk it q | pr .. [packages : pr packages each [k | if (k id = "cwp-0{pk}") [k .. [items : k items each [x | if (x id = "it-{pk * 10 + it}") [x .. [qty : q], x]]], k]]]]
+set-at : [pr pk it q | pr .. [packages := pr packages each [k | if (k id = "cwp-0{pk}") [k .. [items := k items each [x | if (x id = "it-{pk * 10 + it}") [x .. [qty := q], x]]], k]]]]
 project := set-at [project, p, 3, 55]
 #by-a-method-at-a-run-time-place : "yet a method sent through the same place does go back to project packages 2 items 4: the message's path follows the numbers it was sent"
 project packages p items 4 set-qty 66

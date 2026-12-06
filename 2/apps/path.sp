@@ -39,8 +39,8 @@ hedged :
   s late |
   mine : in-view [s acts, s view] each [a | a .. [length : days-of a]]
   ids : mine each [a | a id]
-  items : s open each [i | i .. [holds : i holds keep [h | ids keep [x | x = h] count > 0]]] keep [i | i holds count > 0]
-  moved : items each [i | if (late keep [x | x = (i id)] count > 0) [i .. [date : weekdays add [i date, 7]], i]]
+  items : s open each [i | i .. [holds := i holds keep [h | ids keep [x | x = h] count > 0]]] keep [i | i holds count > 0]
+  moved : items each [i | if (late keep [x | x = (i id)] count > 0) [i .. [date := weekdays add [i date, 7]], i]]
   p : s projects keep [x | x id = (s view project)]
   basis : if (p count = 1) [cost-basis [p 1, mine], [base : 0, per-day : 0, planned : s today]]
   [acts : mine, items : items, cost : p count = 1, net : hedge [network-of [mine, s today, moved], risks-in [in-view [s risks, s view], mine], basis]]
@@ -51,8 +51,8 @@ planned :
   h : hedged [s, []]
   g : s gen + 1
   if (h acts count = 0)
-    s .. [gen : g, plan : start plan]
-    (sc : schedule (h net), fc : forecast [h net, s first, draws 7], go : [on : "refine", gen : g] later, s .. [gen : g, plan : [net : h net, sch : sc, acts : h acts, items : h items, cost : h cost, finish : sc finish, fs : fc finishes, cs : fc costs, said : fc, counts : [], slices : 1, settled : false, priced : [], rows : rows-of [h acts, sc, []]]])
+    s .. [gen := g, plan := start plan]
+    (sc : schedule (h net), fc : forecast [h net, s first, draws 7], go : [on : "refine", gen : g] later, s .. [gen := g, plan := [net : h net, sch : sc, acts : h acts, items : h items, cost : h cost, finish : sc finish, fs : fc finishes, cs : fc costs, said : fc, counts : [], slices : 1, settled : false, priced : [], rows : rows-of [h acts, sc, []]]])
 
 #more-runs : "the next slice in the background, a turn each (EVENT-LOOP.md rules 16 and 17): one more slice of runs (its own draws) with each activity's odds counted, until the P80 finish is known to a working day and its cost to half a per cent (2,000 runs at least, as 1.0's FMC) or the target is reached; then what waiting a week on each open item costs a day, one a turn. An event from an older plan is let go."
 refine : [s e | p : s plan, if (e gen != (s gen) or (p said runs = 0)) [s, if (p settled) [if (p priced count < (p items count)) [price s, s], more s]]]
@@ -69,7 +69,7 @@ more :
   f : forecast-said [p net calendar, fs2, cs2]
   done : fs2 count >= (s target) or (fs2 count >= 2000 and (f band <= 1) and (f cost band <= (f cost p80 * 0.005 max 1)))
   go : if (done and (p items count = 0)) [true, [on : "refine", gen : s gen] later]
-  s .. [plan : p .. [fs : fs2, cs : cs2, said : f, counts : all, slices : k, settled : done, rows : rows-of [p acts, p sch, odds-of [all, p net acts, p net calendar]]]]
+  s .. [plan := p .. [fs := fs2, cs := cs2, said := f, counts := all, slices := k, settled := done, rows := rows-of [p acts, p sch, odds-of [all, p net acts, p net calendar]]]]
 
 #cost-of-waiting : "the next open item priced (1.0's cost of not acting): the first 500 runs again, the same draws, with it clearing a week (7 working days) later; each run's finish moved, per day of waiting, times what a day costs, as a P50 and P80 a day; nothing a day while its float lasts. A dark item (no date) can't be priced."
 price :
@@ -79,7 +79,7 @@ price :
   i : todo 1
   per : if (i date = "") [[[at : 0], [at : 0]], (fs : forecast [hedged [s, [i id]] net, s first, draws 7] finishes, s first times [r | fs r - (p fs r) / 7 * (p net cost per-day)] quantiles [0.5, 0.8])]
   go : if (todo count > 1) [[on : "refine", gen : s gen] later, true]
-  s .. [plan : p .. [priced : p priced .. [[id : i id, dark : i date = "", p50 : per 1 at, p80 : per 2 at]]]]
+  s .. [plan := p .. [priced := p priced .. [[id : i id, dark : i date = "", p50 : per 1 at, p80 : per 2 at]]]]
 
 #rows : "each activity of a schedule with what its line shows, earliest first: its bar's places (1 to 40), today's (0 when outside), and, once runs have counted them, how often it was critical and its P50 and P80 finish"
 rows-of :
@@ -97,7 +97,7 @@ rows-of :
   ]
 
 #first-open : "CORE's activities, risks and projects, the open items holding its activities (worked out once here, not at each change), today, and the project in view"
-opened : [s e | acts : "activities" records, planned (s .. [today : e today, view : e project view-of, acts : acts, risks : "risks" records, projects : "projects" records, open : open-items [(holding-kinds each [k | [k, k records]]) from-pairs, acts]])]
+opened : [s e | found : "activities" records, holding : open-items [(holding-kinds each [k | [k, k records]]) from-pairs, found], planned (s .. [today := e today, view := e project view-of, acts := found, risks := "risks" records, projects := "projects" records, open := holding])]
 
 #a-new-length : "an activity's working days changed: its finish moves to match (its start kept), it is saved, and the schedule is worked out again; a number of 1 or more, or nothing changes"
 change-days :
@@ -105,15 +105,15 @@ change-days :
   n : text number
   a : (s acts keep [x | x id = id]) 1
   if (n = none or (n < 1) or (n != (n floor)))
-    s .. [note : "Working days are a whole number, 1 or more."]
-    (b : a .. [finish : weekdays add [a start, n - 1]], "activities" save b, planned (s .. [acts : held [s acts, b], note : "{a name}: {n} working days, finishing {b finish ddmmmyyyy}."]))
+    s .. [note := "Working days are a whole number, 1 or more."]
+    (b : a .. [finish := weekdays add [a start, n - 1]], "activities" save b, planned (s .. [acts := held [s acts, b], note := "{a name}: {n} working days, finishing {b finish ddmmmyyyy}."]))
 
 update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", planned (state .. [view : state view .. [project : event is]])
-    "pick", state .. [sel : if (state sel = (event is)) ["", event is], note : ""]
+    "project", planned (state .. [view := state view .. [project := event is]])
+    "pick", state .. [sel := if (state sel = (event is)) ["", event is], note := ""]
     "days", change-days [state, event id, event text]
     "refine", refine [state, event]
     any, state
@@ -162,11 +162,11 @@ draw :
 tests :
   [days-of (examples 1), days-of (examples 2), days-of (examples 3)] = [6, 2, 3]
   (network-of [examples each [a | a .. [length : days-of a]], "2027-04-19", [[id : "rfi-006", date : "2027-04-26", holds : ["activity-power"]]]]) acts 3 start = (weekdays index "2027-04-27")
-  (s : planned (start .. [acts : examples, view : view-for-tests, first : 20]), [s plan finish, s plan sch activities 3 float, s plan sch activities 3 critical]) = ["2027-04-23", 0, true]
-  (s : planned (start .. [acts : examples, risks : risk-examples, open : open-items [item-examples, examples], projects : project-examples, view : view-for-tests, first : 20]), [s plan finish, s plan cost, s plan said p50 >= "2027-04-29", s plan said cost p50 > 512520]) = ["2027-04-29", true, true, true]
-  (s : planned (start .. [acts : examples, risks : risk-examples, open : open-items [item-examples, examples], projects : project-examples, view : view-for-tests, first : 20, slice : 20, target : 40]), t : refine [s, [gen : 1]], [t plan said runs, t plan settled, t plan rows 3 odds critical, t plan rows 3 p80 > 0]) = [40, true, 1, true]
-  (s : planned (start .. [acts : examples, open : open-items [item-examples, examples], projects : project-examples, view : view-for-tests, first : 20, slice : 20, target : 40]), t : refine [refine [s, [gen : 1]], [gen : 1]], [t plan priced 1 id, t plan priced 1 p50 > 0]) = ["rfi-006", true]
-  (refine [planned (start .. [acts : examples, view : view-for-tests, first : 20]), [gen : 7]]) plan said runs = 20
-  (s : update [planned (start .. [acts : examples, view : view-for-tests, first : 20]), [on : "days", id : "activity-power", text : "5"]], [s acts 3 finish, s plan finish]) = ["2027-04-27", "2027-04-27"]
-  (update [start .. [acts : examples, first : 20], [on : "days", id : "activity-power", text : "x"]]) note = "Working days are a whole number, 1 or more."
-  (draw (planned (start .. [acts : examples, view : view-for-tests, first : 20]))) 1 3 text = "2 critical"
+  (s : planned (start .. [acts := examples, view := view-for-tests, first := 20]), [s plan finish, s plan sch activities 3 float, s plan sch activities 3 critical]) = ["2027-04-23", 0, true]
+  (s : planned (start .. [acts := examples, risks := risk-examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20]), [s plan finish, s plan cost, s plan said p50 >= "2027-04-29", s plan said cost p50 > 512520]) = ["2027-04-29", true, true, true]
+  (s : planned (start .. [acts := examples, risks := risk-examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20, slice := 20, target := 40]), t : refine [s, [gen : 1]], [t plan said runs, t plan settled, t plan rows 3 odds critical, t plan rows 3 p80 > 0]) = [40, true, 1, true]
+  (s : planned (start .. [acts := examples, open := open-items [item-examples, examples], projects := project-examples, view := view-for-tests, first := 20, slice := 20, target := 40]), t : refine [refine [s, [gen : 1]], [gen : 1]], [t plan priced 1 id, t plan priced 1 p50 > 0]) = ["rfi-006", true]
+  (refine [planned (start .. [acts := examples, view := view-for-tests, first := 20]), [gen : 7]]) plan said runs = 20
+  (s : update [planned (start .. [acts := examples, view := view-for-tests, first := 20]), [on : "days", id : "activity-power", text : "5"]], [s acts 3 finish, s plan finish]) = ["2027-04-27", "2027-04-27"]
+  (update [start .. [acts := examples, first := 20], [on : "days", id : "activity-power", text : "x"]]) note = "Working days are a whole number, 1 or more."
+  (draw (planned (start .. [acts := examples, view := view-for-tests, first := 20]))) 1 3 text = "2 critical"

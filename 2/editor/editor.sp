@@ -25,13 +25,13 @@ preview-of :
 #look-checks : "new cells: the source checked (each cell's value and mistakes); the last check that reads is kept, and while the page doesn't read the preview stays (drawn by that check's page), so nothing jumps under the fingers"
 look :
   s cs |
-  source : join-cells cs
-  r : check source
+  whole : join-cells cs
+  r : check whole
   runs : r loads and (r runs) and (s name != (s self))
   split : r loads and (r cells count != (cs count))
   s .. [
-    source : source, result : r, cells : if (r loads) [r cells, cs], good : if (r loads) [r, s good]
-    opens : if (split) [s opens + 1, s opens], preview : if (runs) [preview-of [s preview, r page, s today, if (s name = (s live-of)) [s live, false]], if (r loads) [false, s preview]]
+    source := whole, result := r, cells := if (r loads) [r cells, cs], good := if (r loads) [r, s good]
+    opens := if (split) [s opens + 1, s opens], preview := if (runs) [preview-of [s preview, r page, s today, if (s name = (s live-of)) [s live, false]], if (r loads) [false, s preview]]
   ]
 
 #swaps-itself : "an edit; when the page is this editor and it runs, the editor swaps to it at once"
@@ -44,51 +44,51 @@ apply :
 opened :
   s p |
   r : check (p source)
-  one : (bare [p source, "\n"]) .. [errors : r errors, status : "error"]
-  look [s .. [name : p name, saved : p source, version : p version, at : p at, opens : s opens + 1, focus : 0, preview : false, note : "", draft : if (p has "draft") [p draft, false], drafted : "", shared : if (p has "shipped") [p shipped, s shared]], if (r loads) [r cells, [one]]]
+  one : (bare [p source, "\n"]) .. [errors := r errors, status := "error"]
+  look [s .. [name := p name, saved := p source, version := p version, at := p at, opens := s opens + 1, focus := 0, preview := false, note := "", draft := if (p has "draft") [p draft, false], drafted := "", shared := if (p has "shipped") [p shipped, s shared]], if (r loads) [r cells, [one]]]
 
 #drafts-in-sqlite : "edits not saved are kept as a draft in SQLite (iPhone Safari leaves a page without asking): when typing rests, a card closes, cells move, or the page is left; one back where it was saved clears it. The next open offers it: keep or discard"
 drafting :
   s on |
   due : on match ["rest", true, "focus", true, "add", true, "delete", true, "move", true, "leaving", true, any, false]
   want : if (s source = (s saved)) ["", s source]
-  if (due and (s name != "") and (want != (s drafted))) [([name : s name, base : s version, source : want] draft, s .. [drafted : want]), s]
-keep-draft : [s | d : s draft, (opened [s, [name : s name, source : d source, version : s version, at : s at]]) .. [saved : s saved, drafted : d source, note : "the draft from {d at} kept: Save makes it a version"]]
-discard-draft : [s | ([name : s name, base : s version, source : ""] draft, s .. [draft : false, note : "the draft was discarded"])]
+  if (due and (s name != "") and (want != (s drafted))) [([name : s name, base : s version, source : want] draft, s .. [drafted := want]), s]
+keep-draft : [s | d : s draft, (opened [s, [name : s name, source : d source, version : s version, at : s at]]) .. [saved := s saved, drafted := d source, note := "the draft from {d at} kept: Save makes it a version"]]
+discard-draft : [s | ([name : s name, base : s version, source : ""] draft, s .. [draft := false, note := "the draft was discarded"])]
 
 #history-from-sqlite : "the page's earlier versions (kept in SQLite, only ever added): History lists them, newest first; pressing one opens it, and its draw cell runs it; Save makes it the latest again"
-history : [s | if (s history count > 0) [s .. [history : []], s .. [history : s name versions]]]
-old-version : [s n | (v : (s history keep [x | x version = n]) 1, (opened [s .. [history : []], v]) .. [note : "version {n} of {s name}, {v at}, {v origin}: Save makes it the latest"])]
+history : [s | if (s history count > 0) [s .. [history := []], s .. [history := s name versions]]]
+old-version : [s n | (v : (s history keep [x | x version = n]) 1, (opened [s .. [history := []], v]) .. [note := "version {n} of {s name}, {v at}, {v origin}: Save makes it the latest"])]
 #changes-as-sentences : "said [sentences, lead]: what changed, in plain words (the host's versions gives them for each version, changes-to for an edit not saved yet): the first four, and how many more"
 said : [cs lead | n : cs count, if (n = 0) [nothing, para "{lead}{(cs take 4) join "; "}{if (n > 4) ["; and {n - 4} more", ""]}" .. [class : "quiet"]]]
-saved : [s v | s .. [saved : s source, version : v version, at : v at, pages : v pages, draft : false, drafted : "", note : "saved {s name} as version {v version}, {v at}"]]
-edit-cell : [cs i t | (cs count) times [k | if (k = i) [(cs k) .. [text : t], cs k]]]
+saved : [s v | s .. [saved := s source, version := v version, at := v at, pages := v pages, draft := false, drafted := "", note := "saved {s name} as version {v version}, {v at}"]]
+edit-cell : [cs i t | (cs count) times [k | if (k = i) [(cs k) .. [text := t], cs k]]]
 swap-cells : [cs i j | (cs count) times [k | if (k = i) [cs j, if (k = j) [cs i, cs k]]]]
 #a-bare-card : "a card before its page is checked: its text and the blank lines after it, nothing worked out yet"
 bare : [t gap | [name : "", text : t, gap : gap, line : 1, uses : [], note : false, gist : "", ran : false, ms : 0, errors : [], values : [], out : false, status : "fresh", why : "", from : []]]
 new-cell : [cs | bare ["cell-{cs count + 1} : 0", "\n\n"]]
 #typing-keeps-the-card : "while a card is typed in it stays one card, even when its text has become two cells (a note and its cell) or none; it is split into its cells when it's closed or another is opened, so no keystroke is lost to a card redrawn under the fingers"
-typed : [s cs | t : apply [s, cs], if (t result loads and (t result cells count != (cs count))) [t .. [cells : cs, opens : s opens], t]]
+typed : [s cs | t : apply [s, cs], if (t result loads and (t result cells count != (cs count))) [t .. [cells := cs, opens := s opens], t]]
 #cards-move-down : "the place, after a card typed into was split into its cells, of the card that was at place at: the cards after the split one move down by its extra cells"
 moved : [s cs t at | if (s focus > 0 and (s focus < at) and (t result loads)) [at + (t cells count) - (cs count), at]]
 #new-page : "a page started from a name (spaces become hyphens): a title cell, nothing saved until Save; a name already kept opens that page"
-new-page : [s n | if (n = "") [s, if (s pages keep [p | p = n] count > 0) [opened [s .. [history : []], n read], (opened [s .. [history : []], [name : n, source : "title : \"{n}\"\n", version : 0, at : "", shipped : false]]) .. [note : "a new page, {n}: Save keeps it"]]]]
+new-page : [s n | if (n = "") [s, if (s pages keep [p | p = n] count > 0) [opened [s .. [history := []], n read], (opened [s .. [history := []], [name : n, source : "title : \"{n}\"\n", version : 0, at : "", shipped : false]]) .. [note := "a new page, {n}: Save keeps it"]]]]
 
 #poke-the-preview : "an event inside the preview goes to the page's own update; its effects are not carried out; a mistake shows under the preview, where you were looking, with its line to open and the event kept: fix the cell and Run it again (Smalltalk's fix and continue)"
 poke :
   s e |
   p : s preview
   r : guard [s result page update, [p state, e]]
-  if (r ok) [s .. [preview : p .. [state : r value, fault : "", failed : false]], s .. [preview : p .. [fault : r errors 1, line : r line, failed : e]]]
+  if (r ok) [s .. [preview := p .. [state : r value, fault : "", failed : false]], s .. [preview := p .. [fault : r errors 1, line : r line, failed : e]]]
 #cell-at : "the place of the cell that holds line n"
 cell-at : [s n | (s cells keep [c | c line <= n]) count]
 
 #in-place : "the editor opened over an app (its Edit button): that app's own page, its preview the app's live state (the records it shows now); else the counter"
-begun : [s name | if (name = "") [opened [s, "counter" read], opened [s .. [live-of : name, live : name live], name read]]]
+begun : [s page | if (page = "") [opened [s, "counter" read], opened [s .. [live-of := page, live := page live], page read]]]
 
 #console : "one step run against the preview's state (named state) and the page's cells, as irb's or Lua's prompt: its value shown as a cell's is (any kind's records too: \"rfis\" records is a grid); a step that would save says so, and is carried out only when Run it is pressed"
-console : [s t | if (s preview = false or (t = "")) [s .. [console : false], s .. [console : (t run-step [page : s result page, state : s preview state, real : false]) .. [text : t, done : false]]]]
-run-it : [s | c : s console, s .. [console : (c text run-step [page : s result page, state : s preview state, real : true]) .. [text : c text, done : true]]]
+console : [s t | if (s preview = false or (t = "")) [s .. [console := false], s .. [console := (t run-step [page : s result page, state : s preview state, real : false]) .. [text : t, done : false]]]]
+run-it : [s | c : s console, s .. [console := (c text run-step [page : s result page, state : s preview state, real : true]) .. [text : c text, done : true]]]
 console-view :
   s |
   c : s console
@@ -105,17 +105,17 @@ app-pane : [s | column [label "{s live-of}, live: a preview, nothing here is sav
 #blocks : "a cell as blocks (Text ⇄ Blocks on its card), drawn from the reader's own tree, so blocks and text are one program: the text stays the truth, every character of it in a block or between two, so switching back gives the same text. Sprout's shape is the blocks' shape: the cell a container; each step a row; a send a chip joined to the next; a path (state rfis i status) one joined group; [ ] a held slot, a mouth; ( ) an inline reporter; match's pairs key → result rows; a bind or rebind row its target (:, :=) and its value; a # field a note flag. An edit with blocks (a slot filled from the palette, a row moved, copied or deleted) is written as text, checked by the reader (never a mistake of writing) and runs like a keystroke"
 block :
   s e |
-  f : if (e act = "typed") [s pick .. [act : "fill", put : s find], e]
+  f : if (e act = "typed") [s pick .. [act := "fill", put : s find], e]
   ~was : s cells (s focus) text
   #undo-redo : "every edit made with blocks can be taken back (undo) and made again (redo): the cell's text before it is kept"
   r : f act match ["pick", false, "row", false, "close", false, "undo", false, "redo", false, any, was block-edit f]
-  back : [a b | xs : s get a, if (xs count = 0) [s, (typed [s .. [pick : false, note : ""], edit-cell [s cells, s focus, xs last]]) .. ([[a, xs take (xs count - 1)], [b, (s get b) .. [was]]] from-pairs)]]
+  back : [a b | xs : s get a, if (xs count = 0) [s, (typed [s .. [pick := false, note := ""], edit-cell [s cells, s focus, xs last]]) with [a, xs take (xs count - 1)] with [b, (s get b) .. [was]]]]
   true match
     f act = "undo", back ["undo", "redo"]
     f act = "redo", back ["redo", "undo"]
-    r = false, s .. [pick : if (f act = "close") [false, f], find : "", note : ""]
-    r ok, typed [s .. [pick : false, find : "", note : "", undo : s undo .. [was], redo : []], edit-cell [s cells, s focus, r text]]
-    any, s .. [note : r error]
+    r = false, s .. [pick := if (f act = "close") [false, f], find := "", note := ""]
+    r ok, typed [s .. [pick := false, find := "", note := "", undo := s undo .. [was], redo := []], edit-cell [s cells, s focus, r text]]
+    any, s .. [note := r error]
 
 #palette : "what can fill the tapped slot, in thumb reach, grouped by the thing in hand: after a name whose value is known, its fields and its kind's words first (after state rfis: keep, sort, count…); then the names made in this cell, what's in reach (the page's cells with their values, the rings' words with their note's example) and the other kinds' words; the box finds one as you type a few letters, or puts what's typed (a number, a text in quotes) on Enter. A row's grip, tapped: what the row gives now, run on its own, and delete, copy or close"
 palette :
@@ -135,7 +135,7 @@ palette :
   ran : if (p act != "row" or (s preview = false)) [false, (p text) run-step [page : s result page, state : s preview state, real : false]]
   gives : if (ran = false) [nothing, if (ran ok) [column [label "Gives now", output (ran out)], para "Run on its own: {ran error}" .. [class : "quiet"]]]
   if (p act = "row")
-    column [row [label "Row {p row + 1}", button ["Delete row", p .. [act : "delete"]], button ["Copy row", p .. [act : "copy"]], close], gives] .. [class : "palette"]
+    column [row [label "Row {p row + 1}", button ["Delete row", p .. [act := "delete"]], button ["Copy row", p .. [act := "copy"]], close], gives] .. [class : "palette"]
     column ([
       row [label "In place of {p word}", if (p has "whole") [button ["the whole path", [on : "block", act : "pick", from : p whole 1, to : p whole 2, word : p whole 3]], nothing], close]
       text-box [text : s find, hint : "find a word, or type a value and press Enter", kind : "name", live : true, on : [on : "find"], enter : [on : "block", act : "typed"]]
@@ -157,34 +157,34 @@ blocks-of :
 move :
   s i by |
   j : i + by
-  if (j < 1 or (j > (s cells count))) [s, apply [s .. [focus : j, opens : s opens + 1], swap-cells [s cells, i, j]]]
+  if (j < 1 or (j > (s cells count))) [s, apply [s .. [focus := j, opens := s opens + 1], swap-cells [s cells, i, j]]]
 
 update :
   before event |
   #leaving-keeps-a-draft : "opening another page keeps this one's edits not saved as its draft first"
   state : if (event on match ["open", true, "new", true, "version", true, any, false]) [drafting [before, "leaving"], before]
   next : event on match
-    "begin", if (event again) [state, begun [state .. [self : event self, pages : event pages, today : event today], event edit]]
-    "open", opened [state .. [history : []], event name read]
+    "begin", if (event again) [state, begun [state .. [self := event self, pages := event pages, today := event today], event edit]]
+    "open", opened [state .. [history := []], event name read]
     "new", new-page [state, event text words join "-"]
     "history", history state
     "version", old-version [state, event n]
-    "focus", (t : apply [state .. [focus : 0, opens : state opens + 1, blocks : 0, pick : false, undo : [], redo : []], state cells], t .. [focus : if (event at = 0) [0, moved [state, state cells, t, event at]]])
+    "focus", (t : apply [state .. [focus := 0, opens := state opens + 1, blocks := 0, pick := false, undo := [], redo := []], state cells], t .. [focus := if (event at = 0) [0, moved [state, state cells, t, event at]]])
     "edit", typed [state, edit-cell [state cells, event at, event text]]
     "move", move [state, event at, event by]
-    "delete", apply [state .. [focus : 0, opens : state opens + 1], (state cells take (event at - 1)) .. (state cells drop (event at))]
-    "add", (cs : (state cells take (event at)) .. [new-cell (state cells)] .. (state cells drop (event at)), t : apply [state .. [opens : state opens + 1], cs], t .. [focus : moved [state, cs, t, event at + 1]])
+    "delete", apply [state .. [focus := 0, opens := state opens + 1], (state cells take (event at - 1)) .. (state cells drop (event at))]
+    "add", (cs : (state cells take (event at)) .. [new-cell (state cells)] .. (state cells drop (event at)), t : apply [state .. [opens := state opens + 1], cs], t .. [focus := moved [state, cs, t, event at + 1]])
     "save", saved [state, [name : state name, source : state source] save]
     "preview", poke [state, event event]
     "again", if (state preview = false or (state preview failed = false)) [state, poke [state, state preview failed]]
     "console", console [state, event text]
-    "blocks", state .. [blocks : if (state blocks = (event at)) [0, event at], pick : false, find : "", note : ""]
+    "blocks", state .. [blocks := if (state blocks = (event at)) [0, event at], pick := false, find := "", note := ""]
     "block", block [state, event]
-    "find", state .. [find : event text]
+    "find", state .. [find := event text]
     "run-it", run-it state
     "keep-draft", keep-draft state
     "discard-draft", discard-draft state
-    "swap-failed", state .. [note : "the editor kept running its last good version: {event message}"]
+    "swap-failed", state .. [note := "the editor kept running its last good version: {event message}"]
     any, state
   kept-cards (drafting [next, event on])
 
@@ -228,7 +228,7 @@ kept-cards :
   s |
   broken : s result != false and (s result loads = false)
   old : s drawn
-  s .. [drawn : (s cells count) times [i |
+  s .. [drawn := (s cells count) times [i |
     c : s cells i
     k : [i, c, broken, s focus = 0, s focus = i]
     fixed : s focus != i and (c name != "draw") and (c ran = false) and (i <= (old count)) and (old i key = k)
@@ -256,21 +256,21 @@ draw :
   if (live) [split [pane ["cells", [notebook]] .. [active : true], pane ["app", [app-pane s]] .. [active : true]] .. [class : "live"], notebook]
 
 tests :
-  look [start .. [name : "counter"], [[text : "title : 1", gap : "\n"]]] result ok
+  look [start .. [name := "counter"], [[text : "title : 1", gap : "\n"]]] result ok
   look [start, [[text : "x : (", gap : "\n"]]] result loads = false
   edit-cell [[[text : "a"], [text : "b"]], 2, "c"] 2 text = "c"
   swap-cells [[1, 2, 3], 1, 2] = [2, 1, 3]
   draw start tag = "column"
-  (t : old-version [start .. [name : "counter", history : [[name : "counter", source : "title : 2", version : 1, at : "04DEC2026 09:00", origin : "shipped"]]], 1], [t version, t history, t note]) = [1, [], "version 1 of counter, 04DEC2026 09:00, shipped: Save makes it the latest"]
+  (t : old-version [start .. [name := "counter", history := [[name : "counter", source : "title : 2", version : 1, at : "04DEC2026 09:00", origin : "shipped"]]], 1], [t version, t history, t note]) = [1, [], "version 1 of counter, 04DEC2026 09:00, shipped: Save makes it the latest"]
   (said [["start count changed from 0 to 5", "a cell close was added", "b", "c", "d"], ""]) text = "start count changed from 0 to 5; a cell close was added; b; c; and 1 more"
   (said [["a cell close was added"], "Not saved yet: "]) text = "Not saved yet: a cell close was added"
   said [[], ""] = nothing
-  (kept-cards (look [start .. [name : "counter"], [[text : "a : 1", gap : "\n"], [text : "b : a", gap : "\n"]]])) drawn count = 2
-  (drafting [start .. [name : "counter", source : "a", saved : "b"], "rest"]) drafted = "a"
-  (drafting [start .. [name : "counter", source : "a", saved : "b"], "edit"]) drafted = ""
-  (drafting [start .. [name : "counter", source : "b", saved : "b", drafted : "a"], "focus"]) drafted = ""
+  (kept-cards (look [start .. [name := "counter"], [[text : "a : 1", gap : "\n"], [text : "b : a", gap : "\n"]]])) drawn count = 2
+  (drafting [start .. [name := "counter", source := "a", saved := "b"], "rest"]) drafted = "a"
+  (drafting [start .. [name := "counter", source := "a", saved := "b"], "edit"]) drafted = ""
+  (drafting [start .. [name := "counter", source := "b", saved := "b", drafted := "a"], "focus"]) drafted = ""
   cell-at [[cells : [[line : 1], [line : 4], [line : 9]]], 5] = 2
   (preview-of [false, [start : [n : 0]], "", [n : 5]]) state = [n : 5]
   (block [start, [on : "block", act : "pick", from : 4, to : 9, word : "count"]]) pick to = 9
-  (block [start .. [pick : [act : "pick"], find : "co"], [on : "block", act : "close"]]) pick = false
-  (block [start .. [note : "x"], [on : "block", act : "undo"]]) note = "x"
+  (block [start .. [pick := [act : "pick"], find := "co"], [on : "block", act : "close"]]) pick = false
+  (block [start .. [note := "x"], [on : "block", act : "undo"]]) note = "x"
