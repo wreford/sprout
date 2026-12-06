@@ -14,7 +14,7 @@ button : [t on | [tag : "button", text : t, on : on]]
 code-edit : [c | [tag : "code-edit"] .. c]
 #code-view-fields : "text, line, values: code shown in colour"
 code-view : [c | [tag : "code-view"] .. c]
-#block-view-fields : "tree (the host's blocks gives it), on, chosen ([at, end] of what's picked), errors (the cell's lines with a mistake): a cell as blocks to tap and drag"
+#block-view-fields : "tree (the host's blocks gives it), on, values and errors (the cell's lines with a value or a mistake), words (what's in reach, for its palette), peeked (what steps it asked about give), note (the last refusal): a cell as blocks to tap, fold, inspect and drag"
 block-view : [c | [tag : "blocks"] .. c]
 #frame-events : "another page's view: its events come back inside on"
 frame : [on v | [tag : "frame", on : on, v]]
@@ -113,3 +113,23 @@ board : [c | [tag : "board", field : c field] .. (sheet c)]
 view-as : [chosen | choices ["Show as", ["list", "grid", "board"], chosen, [on : "as"]]]
 #shown-as : "shown-as [as, list, sheet]: an app's records the way chosen: as a grid or a board of the sheet, else the list view as it is"
 shown-as : [as l c | as match ["grid", grid c, "board", board c, any, l]]
+#prose-box-fields : "prose-box [text, on, hint]: paragraphs people write (a blank line starts the next); on comes back with text when they're done"
+prose-box : [c | [tag : "prose-box"] .. c]
+#live-figures : "live-figures [items, open, on]: a report's live figures, a notebook's cells: each a button saying its label and value; pressing one sends on with is : its key, and under the row opens what it was worked out from (its rule, then each record it counted: the editor's why); pressing it again closes it. An item: key, label, value, rule, from. Example: live-figures [[[key : \"late\", label : \"Late\", value : \"1\", rule : \"past due\", from : [\"rfi-002\"]]], \"late\", [on : \"why\"]] 2 1 3 text gives \"rfi-002\""
+live-figures : [fs open on | column ([row (fs each [f | button ["{f label}: {f value}", on .. [is : f key]] .. [active : f key = open, class : "figure"]])] .. (fs keep [f | f key = open] each [f | column ([label "Worked out from", para (f rule) .. [class : "quiet"]] .. (f from each [x | para x .. [class : "quiet"]])) .. [class : "why"]]))]
+#conversation : "Slack's and a chat's shapes, for any app that talks (PULSE, a record's thread, a meeting's minutes)"
+#avatar : "avatar name: a round badge of the name's first letters (two at most), the same quiet grey for everyone: who said it, never a rank. Example: avatar \"steve novak\" text gives \"SN\""
+avatar : [n | i : n words take 2 each [w | w capitalized split "" 1] join "", chip (if (i = "") ["·", i]) .. [class : "avatar"]]
+#message-fields : "message [who, time, kids, more]: one message in a conversation: an avatar, who and the time (24-hour) over what was said (its kids, one under another); more true when it follows one by the same person the same day, drawn as part of that turn (no avatar or name; the time shows beside it on a wide screen)"
+message : [who time kids more | row [if (more) [label time .. [class : "gutter"], avatar who], column ((if (more) [[], [row [label who, label time .. [class : "quiet"]] .. [class : "said-by"]]]) .. kids) .. [class : "said"]] .. [class : if (more) ["message more", "message"]]]
+#day-divider : "day-divider date: a thin line across a conversation with the day in its middle, shown DDMMMYYYY. Example: day-divider \"2027-04-19\" text gives \"19APR2027\""
+day-divider : [d | label (d ddmmmyyyy) .. [class : "divider"]]
+#prose-fields : "prose [text, links, marks]: well-set text to read (a blank line starts a paragraph; a new line is kept); each [word, on] in links (a record's id) a small chip in the text that sends its on; each text in marks (an @mention) highlighted"
+prose : [t links marks | [tag : "para", class : "prose", text : t, links : links, marks : marks]]
+#sides-fields : "sides [side, main, beside, open]: a page in up to three parts: a side (channels; a drawer on a phone, shown while open is true), the main part, and beside it another (a thread, a card's back; nothing for none), which goes over the main part on a phone. On a wide screen each scrolls on its own"
+sides : [side main beside open | [tag : "row", class : "sides{if (open) [" open", ""]}{if (beside get "tag" = "nothing") ["", " beside"]}"] .. [column [side] .. [class : "side"], column [main] .. [class : "main"], column [beside] .. [class : "beside"]]]
+#text-area-fields : "text-area [text, on, hint, live, enter]: text-box's fields, for writing more than a line (a message): it grows with what's typed; Enter sends on with the text and then enter, Shift and Enter starts a new line"
+text-area : [c | [tag : "text-area"] .. c]
+#pill : "pill [text, to]: a small button floating at the top of what scrolls; pressing it scrolls to the part drawn with anchor : to (a jump to the first unread)"
+pill : [t to | [tag : "button", class : "pill", text : t, jump : to]]
+#follow : "a column with follow : k keeps its newest (last) part in view: when k changes (another thread) or a part is added (a new message)"

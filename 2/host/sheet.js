@@ -5,7 +5,7 @@
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const M = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const iso = t => { const m = /^(\d{2})([A-Za-z]{3})(\d{4})$/.exec(t.trim()), k = m && M.indexOf(m[2].toUpperCase()); return m && k >= 0 ? `${m[3]}-${String(k + 1).padStart(2, '0')}-${m[1]}` : t.trim() };   // a date copied out (DDMMMYYYY) pastes back
-const dmy = t => /^\d{4}-\d{2}-\d{2}$/.test(t) ? t.slice(8) + M[+t.slice(5, 7) - 1] + t.slice(0, 4) : t;   // a date, as it's shown
+export const dmy = t => String(t).replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, (d, y, m, n) => M[+m - 1] ? n + M[+m - 1] + y : d);   // dates, as they're shown (DDMMMYYYY)
 const coarse = () => matchMedia('(pointer: coarse)').matches;
 const cmp = (a, b) => typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b), 'en-CA', { numeric: true });
 

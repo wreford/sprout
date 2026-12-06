@@ -2,7 +2,7 @@
 // text box being typed into is never replaced), and sends back the `on` of what's pressed or typed into. No Sprout runs
 // here. Code is typed into a native text area (the phone's own keyboard, selection and undo), over its colouring.
 import { me } from '../../engine/trust.js';   // who is using it: the name CORE asks for, kept with each change (TRACE)
-import { sheet } from './sheet.js';   // the grid and the board
+import { sheet, dmy } from './sheet.js';   // the grid and the board; dates as DDMMMYYYY
 const PICKED = 'taskiap.workspace.project';   // the project in view, CORE's and 2.0's alike
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const WORDS = new Set(['if', 'match', 'any', 'and', 'or', 'not', 'true', 'false', 'left', 'right', 'save', 'read', 'swap', 'check', 'guard', 'print']);
@@ -25,6 +25,7 @@ const lines = (text, from, values, errors) => { const val = new Map(values || []
 // ---- what an ask button asks the phone for: a photo (the camera or a picture, made at most 640 px, as a JPEG data
 // address) or the place (latitude, longitude and how sure); "" when it gives none
 function ask(what) {
+  if (what === 'print') { print(); return Promise.resolve('') }   // the browser's print: a printer, or Save as PDF
   if (what === 'place') return new Promise(ok => navigator.geolocation ? navigator.geolocation.getCurrentPosition(p => ok(`${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)} ±${Math.round(p.coords.accuracy)} m`), () => ok(''), { enableHighAccuracy: true, timeout: 15000 }) : ok(''));
   return new Promise(ok => { const f = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
     f.onchange = async () => { const file = f.files[0]; if (!file) return ok(''); const b = await createImageBitmap(file), k = Math.min(1, 640 / Math.max(b.width, b.height)), c = Object.assign(document.createElement('canvas'), { width: Math.round(b.width * k), height: Math.round(b.height * k) });
@@ -44,7 +45,7 @@ function send(event) {   // events go in the order made; while one is worked out
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div' };
+const TAGS = { link: 'a', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', 'text-area': 'textarea', 'prose-box': 'textarea', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span', grid: 'div', board: 'div' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -54,17 +55,18 @@ function patch(el, n) {
   el.title = n.hint || ''; el._on = n.on; el._n = n; if (tag === 'frame') el._frame = n.on;
   if (tag === 'pane') el.dataset.name = n.name;
   if (tag === 'link') el.href = n.go ?? '';
+  if (n.anchor || el.id) el.id = n.anchor || '';   // what a pill jumps to
   if (n.unsaved !== undefined) document.body.dataset.unsaved = n.unsaved ? '1' : '';   // the editor has edits not saved: leaving the page asks first
   if (['heading', 'label', 'chip', 'button'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
-  if (tag === 'para') { const h = String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join(''); if (el.innerHTML !== h) el.innerHTML = h }
-  if (tag === 'code-view') { const k = JSON.stringify([n.text, n.line, n.values, n.errors]); if (el._k !== k) { el._k = k; el.innerHTML = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1) } }   // coloured again only when it changed
+  if (tag === 'para') { const h = prose(n); if (el._h !== h) el.innerHTML = el._h = h }
+  if (tag === 'code-view') { const k = JSON.stringify([n.text, n.line, n.values, n.errors]); if (el._k !== k) { el._k = k; el.innerHTML = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1); requestAnimationFrame(() => edge(el)) } }   // coloured again only when it changed
   if (tag === 'code-edit') edit(el, n);
   if (tag === 'grid' || tag === 'board') sheet(el, n, tag, on => send(eventFor(el, on)));
-  if (tag === 'blocks') { const k = JSON.stringify([n.tree, n.chosen, n.errors, n.values]); if (el._k !== k) { el._k = k; el.innerHTML = blocksHTML(n) } }
+  if (tag === 'blocks') redraw(el);
   // kind signed (a temperature, a credit): no inputmode keyboard has a minus key on every phone (iPhone's decimal and
   // numeric pads have none), so it's the plain keyboard; the page reads the text with number
-  if (tag === 'text-box') { el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || ''); el.autocapitalize = n.kind === 'name' ? 'off' : '';   // a name (a page's) is a lowercase word: no capital from the phone
-    if (document.activeElement !== el && el.value !== String(n.text ?? '')) el.value = n.text ?? '' }   // what's being typed is never replaced
+  if (tag === 'text-box' || tag === 'text-area' || tag === 'prose-box') { if (tag === 'text-box') el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || ''); el.autocapitalize = n.kind === 'name' ? 'off' : '';   // a name (a page's) is a lowercase word: no capital from the phone
+    if (document.activeElement !== el && el.value !== String(n.text ?? '')) { el.value = n.text ?? ''; grow(el) } }   // what's being typed is never replaced
   if (tag === 'pick') { const h = (n.options || []).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (el._h !== h) el.innerHTML = el._h = h;
     el.setAttribute('aria-label', n.hint || ''); if (el.value !== String(n.chosen ?? '')) el.value = n.chosen ?? '' }
   if (tag === 'image' && el.getAttribute('src') !== String(n.src ?? '')) { el.src = n.src ?? ''; el.alt = n.hint || '' }
@@ -74,24 +76,29 @@ function patch(el, n) {
     if (n.pulse && el._pulse !== n.pulse) el._beat = !el._beat; if (n.pulse) el.classList.add(el._beat ? 'pulse' : 'pulse2'); el._pulse = n.pulse }   // a new name restarts it: no layout forced
   if (['card', 'column', 'row', 'split', 'pane', 'frame', 'link'].includes(tag)) { const kids = n.$ || [], have = [...el.children];
     kids.forEach((k, i) => { const c = have[i]; const m = patch(c, k); if (!c) el.appendChild(m) });
-    for (let i = kids.length; i < have.length; i++) have[i].remove() }
+    for (let i = kids.length; i < have.length; i++) have[i].remove();
+    if (n.follow !== undefined && (el._follow !== n.follow || kids.length > el._count)) requestAnimationFrame(() => { let p = el; while ((p = p.parentElement) && !/auto|scroll/.test(getComputedStyle(p).overflowY)); (p || document.scrollingElement).scrollTop = 1e9 });   // the newest kept in view: what scrolls it goes to its end
+    el._follow = n.follow; el._count = kids.length }
   return el;
 }
 function make(el, tag) {
-  if (tag === 'button') el.onclick = () => send(eventFor(el, el._on));
-  if (tag === 'text-box') { el.onchange = () => send(eventFor(el, { ...el._on, text: el.value }));   // live: each keystroke sent too (completion as you type); enter: Enter sends it
+  if (tag === 'button') el.onclick = () => el._n.jump ? document.getElementById(el._n.jump)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) : send(eventFor(el, el._on));
+  if (tag === 'para') el.onclick = e => { const b = e.target.closest('.cite'); if (b) send(eventFor(el, el._n.links[+b.dataset.k][1])) };   // an id in the text: its record
+  if (tag === 'text-area') { el.rows = 1; el.addEventListener('input', () => grow(el)) }
+  if (tag === 'text-box' || tag === 'text-area' || tag === 'prose-box') { el.onchange = () => send(eventFor(el, { ...el._on, text: el.value }));   // live: each keystroke sent too (completion as you type); enter: Enter sends it
     el.oninput = () => el._n?.live && send(eventFor(el, { ...el._on, text: el.value }));
-    el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && el._n?.enter) { e.preventDefault(); send(eventFor(el, { ...el._on, text: el.value })); send(eventFor(el, el._n.enter)); el.value = '' } } }   // sent: the box empties, as a chat's does
+    el.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && el._n?.enter) { e.preventDefault(); send(eventFor(el, { ...el._on, text: el.value })); send(eventFor(el, el._n.enter)); el.value = ''; grow(el); document.body.dataset.working = '1' } } }   // sent: the box empties, as a chat's does, and the page shows it's working until it's answered
   if (tag === 'ask') el.onclick = () => ask(el._ask).then(text => text && send(eventFor(el, { ...el._on, text })));
   if (tag === 'pick') el.onchange = () => send(eventFor(el, { ...el._on, is: el.value }));
   if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
   if (tag === 'column') swiping(el);
+  if (tag === 'code-view' || tag === 'code-edit') el.addEventListener('scroll', () => edge(el), { passive: true });
   if (tag === 'blocks') return blocking(el);
   if (tag !== 'code-edit') return;
   el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-hints"></div><div class="code-errs" role="status"></div>';
   const ta = el.querySelector('textarea'), paint = () => { const h = lines(ta.value, el._n.line || 1, el._n.values, el._n.errors); if (el._h !== h) el.querySelector('pre').innerHTML = el._h = h;
     el.querySelector('.code-errs').innerHTML = [...new Set((el._n.errors || []).map(e => `<p>Line ${e.line}: ${esc(String(e.message).replace(/^line \d+: /, ''))}</p>`))].join('') };
-  el._paint = paint;
+  el._paint = () => { paint(); edge(el) };
   ta.addEventListener('input', () => { paint(); stale(el); bar(ta); hints(el); send(eventFor(el, { ...el._n.on, text: ta.value }));
     clearTimeout(el._rest); resting = 0; if (el._n.rest) { resting = el._rest = setTimeout(() => { resting = 0; send(eventFor(el, el._n.rest)) }, 1500) } });   // rest: typing paused a second and a half (until it's sent, the page isn't idle)
   for (const e of ['focus', 'click', 'keyup']) ta.addEventListener(e, () => { bar(ta); hints(el) });
@@ -116,67 +123,191 @@ function swiping(el) { let x0 = null, y0 = 0, dx = 0;
   el.addEventListener('pointercancel', () => { x0 = null; el.style.transform = '' });
   el.addEventListener('pointerup', () => { if (x0 === null) return; x0 = null; el.style.transform = '';
     const on = Math.abs(dx) > el.offsetWidth / 4 ? (dx < 0 ? el._n.left : el._n.right) : Math.abs(dx) < 8 ? el._n.tap : null; if (on?.on) send(eventFor(el, on)) }) }
+const edge = el => el.classList.toggle('more', el.scrollWidth - el.scrollLeft - el.clientWidth > 2);   // more of a line past the right edge
 function edit(el, n) {   // the text area keeps what's typed; the worker's copy replaces it only when another page (key) opens
   const ta = el.querySelector('textarea'); el._n = n;
   if (el._key !== n.key) { el._key = n.key; ta.value = String(n.text ?? '');   // a card just opened: its code takes the keys, and a new cell's stand-in text is selected, so typing replaces it
-    setTimeout(() => { if (!ta.isConnected || document.activeElement === ta) return; ta.focus({ preventScroll: true }); if (/^cell-\d+ : 0$/.test(ta.value)) ta.select() }) }
-  el._paint();
+    setTimeout(() => { if (!ta.isConnected || document.activeElement === ta) return; el.closest('.v-card')?.scrollIntoView({ block: 'nearest' }); ta.focus({ preventScroll: true }); if (/^cell-\d+ : 0$/.test(ta.value)) ta.select() }) }
+  el._paint(); if (document.activeElement === ta) bar(ta);   // the page's answer (a mistake, values) reaches the key bar too
 }
 
 // ---- a cell as blocks (blocks.js gives the tree, from the reader's). A row a step: its value now beside it, its mistake
-// under it in plain words, a grip to tap (its tools) or hold and drag (a move); a chip a leaf to tap and fill; a path one
-// joined group; [ ] a mouth, ( ) a rounded reporter; match's pairs key → result; a bind reads "is", a rebind "becomes".
-// No colour for kinds of block: shape and a small label; blue only for what's chosen, red only for a mistake.
-function blocksHTML(n) {
-  const [ca, ce] = n.chosen || [], on = (a, e) => a === ca && e === ce ? ' on' : '', said = new Set();
-  const vals = new Map(n.values || []), errs = new Map((n.errors || []).map(e => [e[0], e[1]]));
-  const leaf = (l, before) => `<button class="bk-c t-${l.t}${on(l.at, l.end)}" data-at="${l.at}" data-end="${l.end}"${before ? ` data-before="${esc(before)}"` : ''}>${esc(l.s)}</button>`;
-  const chip = (c, prev) => c.t === 'path' ? `<span class="bk-path${on(c.$[0].at, c.$.at(-1).end)}" role="group" aria-label="a path" data-at="${c.$[0].at}" data-end="${c.$.at(-1).end}" data-s="${esc(c.$.map((l, k) => (k ? l.glue : '') + l.s).join(''))}">${c.$.map((l, k) => leaf(l, k ? c.$[k - 1].s : '')).join('')}</span>`
+// under it in plain words, a grip to tap (its tools) or hold and drag (a move); a chip a leaf to tap (its palette, and
+// what its path's steps give); a path one joined group; [ ] a mouth, ( ) a rounded reporter; match's pairs key → result;
+// a bind reads "is", a rebind "becomes". In a tall cell, long rows fold to one line (tap to open); a row holding a body
+// (a cell of more than two steps) stays open, its own rows fold. No colour for kinds of
+// block: shape and a small label; blue only for what's chosen, red only for a mistake. Dates show as DDMMMYYYY.
+const field = (o, k) => o.fields?.find(f => f[0] === k)?.[1]?.s;
+const gist = o => !o ? '' : o.t === 'num' || o.t === 'fn' ? o.s : o.t === 'text' ? `"${o.s.length > 40 ? o.s.slice(0, 39) + '…' : o.s}"` : o.t === 'table' ? `${o.rows.length + (o.more || 0)} records`
+  : field(o, 'tag') ? `a ${field(o, 'tag')}${field(o, 'text') !== undefined ? ` "${field(o, 'text').slice(0, 30)}"` : ''}`   // a view: what it draws
+  : [o.fields?.length && `${o.fields.length} fields`, o.parts?.length && `${o.parts.length + (o.more || 0)} parts`].filter(Boolean).join(', ') || '[ ]';
+const data = r => !r.val && r.chips.every(c => ['n', 's', 'kw', 'op'].includes(c.t) || (c.t === 'held' && c.rows.every(data)));   // a row of values only: drawn compact
+function blocksHTML(n, ui) {
+  const vals = new Map(n.values || []), errs = new Map((n.errors || []).map(e => [e[0], e[1]])), said = new Set();
+  let count = 0; const all = rs => rs.forEach(r => { count++; [...r.chips, ...(r.val || [])].forEach(c => c.rows && all(c.rows)) }); all(n.tree.rows);
+  const tall = count > 24;   // a cell taller than a phone screen as blocks: its long rows fold
+  const leaf = (l, before, k) => `<button class="bk-c t-${l.t}" data-at="${l.at}" data-end="${l.end}"${before ? ` data-before="${esc(before)}"` : ''}${k !== undefined ? ` data-k="${k}"` : ''}>${esc(l.t === 's' || l.t === 'n' ? dmy(l.s) : l.s)}</button>`;
+  const chip = (c, prev) => c.t === 'path' ? `<span class="bk-path" role="group" aria-label="a path: ${esc(c.$.map(l => l.s).join(' '))}" data-at="${c.$[0].at}" data-end="${c.$.at(-1).end}" data-s="${esc(c.$.map((l, k) => (k ? l.glue : '') + l.s).join(''))}">${c.$.map((l, k) => leaf(l, k ? c.$[k - 1].s : '', k)).join('')}</span>`
     : c.t === 'bang' ? `<span class="bk-bang">${chips(c.$)}<small>!</small></span>`
     : c.t === 'held' || c.t === 'run' ? mouth(c) : leaf(c, prev?.t === 'w' ? prev.s : prev?.t === 'path' ? prev.$.at(-1).s : '');
   const chips = cs => cs.map((c, k) => chip(c, cs[k - 1])).join('');
   const flat = c => c.rows.every(r => r.chips.every(x => x.t !== 'held' && x.t !== 'run') && !r.val);
   const short = c => !c.ins && flat(c) && (!c.rows.length || c.rows.at(-1).end - c.rows[0].at < 60);
-  const mouth = c => c.t === 'run' ? `<span class="bk-run${c.rows.length > 1 ? ' tall' : ''}" role="group" aria-label="worked out now">${rows(c.rows, true)}</span>`
-    : `<div class="bk-mouth${short(c) ? ' short' : ''}" role="group" aria-label="held${c.ins ? ', takes ' + esc(c.ins) : ''}">${c.ins ? `<small class="bk-l">takes ${esc(c.ins)}</small>` : ''}${c.rows.length ? rows(c.rows, true) : '<small class="bk-l">empty</small>'}</div>`;
-  const row = (r, grip) => { const v = !said.has(r.line) && vals.get(r.line), e = !said.has(r.line) && errs.get(r.line); said.add(r.line);
-    return `<div class="bk-row k-${r.k}${e ? ' bad' : ''}${on(r.at, r.end)}" data-at="${r.at}" data-end="${r.end}" data-s="${esc(r.src)}">${grip ? '<span class="bk-grip" role="button" tabindex="0" aria-label="This row: tap for its tools, hold and drag to move it (Alt and an arrow key on a keyboard)">⋮⋮</span>' : ''}`
-    + (r.k === 'note' ? `<small class="bk-l">note</small>` : '') + (r.target ? `<span class="bk-target">${chips(r.target)}<small>${r.k === 'rebind' ? 'becomes' : 'is'}</small></span>` : '')
-    + chips(r.chips) + (r.val ? `<small class="bk-arrow">→</small>${chips(r.val)}` : '')
-    + (v ? `<span class="bk-val" title="what this row gives now">${esc(v)}</span>` : '') + (e ? `<p class="bk-err" role="alert">${esc(e)}</p>` : '') + '</div>' };
-  const rows = (rs, grip) => `<div class="bk-rows">${rs.map(r => row(r, grip && rs.length > 1)).join('')}</div>`;
+  const label = c => c.ins || !c.rows.length ? `<button class="bk-l bk-hold" data-at="${c.at}" data-end="${c.end}">${esc(c.rows.length ? `takes ${c.ins}` : c.needs)}</button>` : '';
+  const mouth = c => c.t === 'run' ? `<span class="bk-run${c.rows.length > 1 ? ' tall' : ''}" role="group" aria-label="worked out now" data-at="${c.at}" data-end="${c.end}">${rows(c.rows, true)}</span>`
+    : `<div class="bk-mouth${short(c) ? ' short' : ''}${c.rows.length && c.rows.every(data) ? ' data' : ''}" role="group" aria-label="held${c.ins ? ', takes ' + esc(c.ins) : ''}">${label(c)}${c.rows.length ? rows(c.rows, true) : ''}</div>`;
+  const row = (r, grip, deep) => { const v = !said.has(r.line) && vals.get(r.line), e = !said.has(r.line) && errs.get(r.line); said.add(r.line);
+    const fold = tall && deep && r.end - r.at > 48 && !e && ![...r.chips, ...(r.val || [])].some(c => c.rows?.length > 2), shut = fold && !ui.open.has(r.src), v_ = v ? `<span class="bk-val" title="what this row gives now">${esc(dmy(v))}</span>` : '';
+    const head = `<div class="bk-row k-${r.k}${e ? ' bad' : ''}${shut ? ' folded' : ''}" data-at="${r.at}" data-end="${r.end}" data-s="${esc(r.src)}" role="group" aria-label="${esc(`${r.src.split('\n')[0].trim().slice(0, 60)}${v ? `, gives ${dmy(v)}` : ''}`)}">${grip ? '<span class="bk-grip" role="button" tabindex="0" aria-label="This row: tap for its tools, hold and drag to move it (Alt and an arrow key on a keyboard)">⋮⋮</span>' : ''}`;
+    if (shut) return head + `<button class="bk-fold" aria-expanded="false" title="open this row">${esc(dmy(r.src.replace(/\s+/g, ' ')))}</button>${v_}</div>`;
+    return head + (r.k === 'note' ? `<small class="bk-l">note</small>` : '') + (r.target ? `<span class="bk-target">${chips(r.target)}<small>${r.k === 'rebind' ? 'becomes' : 'is'}</small></span>` : '')
+      + chips(r.chips) + (r.val ? `<small class="bk-arrow">→</small>${chips(r.val)}` : '') + v_ + (fold ? '<button class="bk-fold shut" aria-expanded="true" aria-label="fold this row">fold</button>' : '')
+      + (e ? `<p class="bk-err" role="alert">${esc(dmy(e))}</p>` : '') + '</div>' };
+  let depth = 0; const rows = (rs, grip) => { depth++; const h = `<div class="bk-rows">${rs.map(r => row(r, grip && rs.length > 1, depth > 1)).join('')}</div>`; depth--; return h };
   return rows(n.tree.rows, false);
 }
+// what's in reach, the thing in hand first: after a name whose value is known (prev), its fields and its kind's words;
+// else the cell's own names, then the page's cells and the rings' words, then the kinds' words (typing and blocks alike)
+function reachOf(reach, prev, own) {
+  const of = prev && reach.find(x => x.w === prev && x.kind), kinds = reach.filter(x => x.of).map(x => ({ ...x, hint: `${x.of}: ${x.hint}` }));
+  return of ? [...of.fields.map(w => ({ w, hint: `a field of ${prev}` })), ...kinds.filter(x => x.of === of.kind)]
+    : [...own.filter(w => w && !/^-?\d/.test(w)).map(w => reach.find(x => x.w === w && !x.of) || { w, hint: 'a name in this cell' }), ...reach.filter(x => !x.of), ...kinds];
+}
+// the palette: what can fill the slot in hand, drawn here at once (no turn of the page's loop), found by a few letters;
+// beside each word its example or value, and, once the page has run them, what it would give here; above them, what
+// each step of the tapped path gives now, the last one open with its fields (Smalltalk's inspect). A row's grip, tapped:
+// its tools and what it gives now. A word's grip, held, drags it onto any slot.
+const TEMPLATES = [{ w: '[x | x]', hint: 'a cell that takes x and gives it: tap x to change it' }, { w: '[]', hint: 'an empty cell, to fill later' }];
+function palette(el) {
+  const n = el._n, u = el._ui, p = u.pick, pal = el._pal, find = pal.querySelector('.bk-find');
+  el._note.textContent = !p && n.note ? n.note : ''; if (!p) { pal.hidden = true; return }
+  for (const [t, o] of n.peeked || []) el._seen.set(t, o);   // what steps gave, kept until the cell changes: a second tap is instant
+  const peek = t => el._seen.get(bound(el, t)), shown = t => { const o = peek(t); return !o ? '' : o.ok ? gist(o.out) : o.error };
+  const close = '<button class="v-button" data-do="close">Close</button>', top = pal.firstChild, list = pal.lastChild;
+  pal.hidden = false; find.hidden = p.row !== undefined; if (document.activeElement !== find) find.value = u.find;
+  if (p.row !== undefined) { const o = peek(p.text);
+    top.innerHTML = `<div class="bk-head"><span class="v-label">Row ${p.row + 1}</span><button class="v-button" data-do="delete">Delete row</button><button class="v-button" data-do="copy">Copy row</button>${close}</div>`
+      + `<div class="bk-inspect" aria-live="polite"><span class="v-label">Gives now</span>${!o ? '<p class="quiet">working it out…</p>' : o.ok ? `<div class="v-output">${output(o.out)}</div>` : `<p class="quiet">Run on its own: ${esc(o.error)}</p>`}</div>`;
+    list.innerHTML = ''; return top.querySelectorAll('details').forEach(d => d.setAttribute('open', '')) }
+  const reach = n.words || [], kind = reach.find(y => y.w === p.before && y.kind)?.kind, fits = w => !u.find || w.startsWith(u.find), seen = new Set(), own = n.tree.names || [];
+  const was = !kind && reach.find(x => x.w === p.word && !x.of && x.from !== undefined), kin = was ? reach.filter(x => !x.of && x.from === was.from) : [];   // a word's family first (heading: the view's words)
+  const pv = p.steps?.length > 1 && peek(p.steps.at(-2)), of = pv?.ok && { table: 'cell', tree: 'cell', text: 'text', num: 'number' }[pv.out.t];   // in a path, what the step before gives: its fields, then its kind's words
+  const hand = of ? [...(pv.out.t === 'table' ? pv.out.cols : (pv.out.fields || []).map(f => f[0])).map(w => ({ w, hint: `a field of ${p.before}` })), ...reach.filter(x => x.of === of).map(x => ({ ...x, hint: `${x.of}: ${x.hint}` }))] : [];
+  const all = [...(p.held ? TEMPLATES : []), ...hand, ...kin, ...reachOf(reach, p.before, own), ...(kind ? reachOf(reach, '', own) : [])]
+    .filter(x => (!p.held || x.w[0] === '[' || u.find) && (u.find || !x.of || x.of === kind) && fits(x.w) && !seen.has(x.w) && seen.add(x.w));
+  const words = all.slice(0, 30); u.words = words; u.sel = Math.min(u.sel ?? -1, words.length - 1);
+  if (p.previews && words.slice(0, 8).some(x => x.w[0] !== '[' && !(x.w in p.previews))) setTimeout(() => u.pick === p && peekFor(el));   // new words on top (the step before answered): their previews too
+  const steps = (p.steps || []).map((s, k, all) => { const o = peek(s), last = k === all.length - 1;
+    return `<li${last ? ' class="here"' : ''}><code>${esc(s.split(/\s+/).at(-1))}</code> <span class="quiet">${esc(dmy(shown(s) || (o ? '' : '…')))}</span>${last && o?.ok && !['num', 'text', 'fn'].includes(o.out.t) ? `<div class="v-output">${output(o.out)}</div>` : ''}</li>` }).join('');
+  top.innerHTML = `<div class="bk-head"><span class="v-label">In place of <code>${esc(p.word)}</code></span>${p.whole ? '<button class="v-button" data-do="whole">the whole path</button>' : ''}${close}</div>`
+    + (steps ? `<ol class="bk-steps" aria-label="what each step of the path gives now" aria-live="polite">${steps}</ol>` : '');
+  list.innerHTML = (n.note && u.noted ? `<p class="fault">${esc(n.note)}</p>` : '')
+    + `<div class="bk-words" role="listbox" aria-label="what fits here">${words.map((x, i) => { const t = p.previews?.[x.w], g = t !== undefined && peek(t)?.ok && shown(t);
+      return `<div class="word${i === u.sel ? ' sel' : ''}" role="option" aria-selected="${i === u.sel}"><span class="bk-grip" aria-hidden="true">⋮⋮</span><button class="v-button" data-w="${esc(x.w)}" aria-label="${esc(`${x.w}: ${x.hint || ''}${g ? `, gives here ${g}` : ''}`)}">${esc(x.w)}</button><span class="hint">${esc(dmy(x.hint || ''))}</span>${g ? `<span class="bk-val">${esc(dmy(g))}</span>` : ''}</div>` }).join('')}</div>`
+    + (all.length > 30 ? `<p class="quiet">and ${all.length - 30} more: type a few letters to find them</p>` : '');
+  top.querySelectorAll('details').forEach(d => d.setAttribute('open', ''));
+}
+const bound = (el, t) => el._bind ? `${el._bind} : state, ${t}` : t;   // a step of a draw or helper cell: its first input is the page's state
+// what the palette asks the page: each step of the path, and each of the first eight words in place (in a path, after its
+// steps before; else in its row)
+function peekFor(el) {
+  const u = el._ui, p = u.pick; if (!p) return;
+  if (p.row === undefined) { p.previews = {}; for (const x of (u.words || []).slice(0, 8)) if (x.w[0] !== '[' && p.rowText !== undefined) p.previews[x.w] = p.prefix !== undefined ? `${p.prefix} ${x.w}` : p.rowText.slice(0, p.from - p.rowAt) + x.w + p.rowText.slice(p.to - p.rowAt) }
+  const texts = p.row !== undefined ? [p.text] : [...(p.steps || []), ...Object.values(p.previews)];
+  if (texts.length) send(eventFor(el, { ...el._n.on, act: 'peek', texts: [...new Set(texts.map(t => bound(el, t)))] }));
+}
 function blocking(el) {   // a tap on a chip picks it; a row's grip is tapped (its tools) or held and dragged (a move); keys too
-  const spans = r => [...r.parentNode.children].map(x => [+x.dataset.at, +x.dataset.end]), index = r => [...r.parentNode.children].indexOf(r);
-  const tell = (r, to) => send(eventFor(el, to === undefined ? { ...el._n.on, act: 'row', rows: spans(r), row: index(r), text: r.dataset.s } : { ...el._n.on, act: 'move', rows: spans(r), row: index(r), to }));
-  el.addEventListener('click', e => { const c = e.target.closest('.bk-c'); if (!c) return; const p = c.closest('.bk-path');
-    send(eventFor(el, { ...el._n.on, act: 'pick', from: +c.dataset.at, to: +c.dataset.end, word: c.textContent, before: c.dataset.before || '', ...(p && p.children.length > 1 ? { whole: [+p.dataset.at, +p.dataset.end, p.dataset.s] } : {}) })) });
-  el.addEventListener('keydown', e => { const g = e.target.closest('.bk-grip'); if (!g) return; const r = g.parentNode, k = index(r);
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(r) }
-    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const to = k + (e.key === 'ArrowUp' ? -1 : 1); if (to >= 0 && to < r.parentNode.children.length) tell(r, to) } });
-  el.addEventListener('pointerdown', e => {   // held a third of a second, it lifts; a move before that is a scroll, never a drag
-    const g = e.target.closest('.bk-grip'); if (!g) return; const r = g.parentNode, sibs = [...r.parentNode.children], from = index(r), y0 = e.clientY, x0 = e.clientX; let to = from, lifted = false, gone = false;
-    const hold = setTimeout(() => { lifted = true; r.classList.add('dragging'); navigator.vibrate?.(10) }, 300);
-    const mark = () => sibs.forEach((x, i) => { x.classList.toggle('drop-before', to !== from && x !== r && i === (to > from ? to + 1 : to)); x.classList.toggle('drop-after', to !== from && to === sibs.length - 1 && i === to) });
+  el.innerHTML = '<div class="bk-tree" role="group" aria-label="the cell as blocks"></div><p class="fault bk-note" role="status"></p><div class="palette bk-pal" role="dialog" aria-label="the palette" hidden>'
+    + '<div></div><input class="v-text-box bk-find" placeholder="find a word, or type a value" aria-label="find a word, or type a value and press Enter" autocapitalize="off" autocomplete="off" spellcheck="false"><div></div></div>';
+  [el._tree, el._note, el._pal] = el.children; el._ui = { pick: null, find: '', open: new Set() }; el._seen = new Map();
+  const u = el._ui, spans = r => [...r.parentNode.children].map(x => [+x.dataset.at, +x.dataset.end]), index = r => [...r.parentNode.children].indexOf(r);
+  const fire = e => send(eventFor(el, { ...el._n.on, ...e }));
+  const pick = p => { const node = p?.node; delete p?.node; u.pick = p; u.find = ''; u.sel = -1; u.noted = false;
+    el._tree.querySelectorAll('.on').forEach(x => x.classList.remove('on')); node?.classList.add('on');
+    palette(el); peekFor(el); if (p && !matchMedia('(pointer: coarse)').matches) el._pal.querySelector(p.row === undefined ? '.bk-find' : 'button')?.focus({ preventScroll: true }) };
+  const fill = (put, from = u.pick.from, to = u.pick.to) => { u.noted = true; fire({ act: 'fill', from, to, put }) };
+  const leafPick = c => { const p = c.closest('.bk-path'), r = c.closest('.bk-row'), k = +(c.dataset.k ?? -1), at = +c.dataset.at, end = +c.dataset.end, ra = +r.dataset.at;
+    const pre = i => p.dataset.s.slice(0, +p.children[i].dataset.end - +p.dataset.at);
+    const steps = c.classList.contains('t-w') ? (p ? [...p.children].slice(0, k + 1).map((_, i) => pre(i)) : [r.dataset.s.slice(at - ra, end - ra)]) : [];
+    return { node: c, from: at, to: end, word: r.dataset.s.slice(at - ra, end - ra), before: c.dataset.before || '', steps, prefix: p && k > 0 ? pre(k - 1) : undefined, rowText: r.dataset.s, rowAt: ra,
+      ...(p && p.children.length > 1 ? { whole: [+p.dataset.at, +p.dataset.end, p.dataset.s] } : {}) } };
+  const tools = r => pick({ node: r, row: index(r), rows: spans(r), from: +r.dataset.at, to: +r.dataset.end, text: r.dataset.s });
+  el._tree.addEventListener('click', e => { const f = e.target.closest('.bk-fold');
+    if (f) { u.open[f.classList.contains('shut') ? 'delete' : 'add'](f.closest('.bk-row').dataset.s); return draw(el) }
+    const h = e.target.closest('.bk-hold'); if (h) return pick({ node: h, from: +h.dataset.at, to: +h.dataset.end, word: h.textContent, held: true, steps: [] });
+    const c = e.target.closest('.bk-c'); if (c) return pick(leafPick(c));
+    const run = e.target.closest('.bk-run'), r = run?.closest('.bk-row'); if (!run || e.target.closest('.bk-grip')) return;
+    const t = r.dataset.s.slice(+run.dataset.at - +r.dataset.at, +run.dataset.end - +r.dataset.at);   // ( ): the whole reporter, to fill or inspect
+    pick({ node: run, from: +run.dataset.at, to: +run.dataset.end, word: t, steps: [t], rowText: r.dataset.s, rowAt: +r.dataset.at }) });
+  el._pal.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const p = u.pick;
+    if (b.dataset.w !== undefined) return fill(b.dataset.w);
+    const d = b.dataset.do; if (d === 'close') return pick(null);
+    if (d === 'whole') return pick({ node: el._tree.querySelector(`.bk-path[data-at="${p.whole[0]}"]`), from: p.whole[0], to: p.whole[1], word: p.whole[2], steps: p.steps, rowText: p.rowText, rowAt: p.rowAt });
+    if (d === 'delete' || d === 'copy') { u.noted = true; fire({ act: d, rows: p.rows, row: p.row }) } });
+  el._pal.addEventListener('input', e => { u.find = e.target.value.trim(); u.sel = -1; palette(el); clearTimeout(u.wait); u.wait = setTimeout(() => peekFor(el), 150) });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && u.pick) { const at = u.pick.from; pick(null); el._tree.querySelector(`[data-at="${at}"]`)?.focus(); return e.preventDefault() }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.target.closest('input')) { e.preventDefault(); return fire({ act: e.shiftKey ? 'redo' : 'undo' }) }
+    if (e.target.classList.contains('bk-find')) { const n = u.words?.length || 0;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); u.sel = Math.max(-1, Math.min(n - 1, u.sel + (e.key === 'ArrowDown' ? 1 : -1))); palette(el); el._pal.querySelector('.word.sel')?.scrollIntoView({ block: 'nearest' }) }
+      // Enter: the word chosen with the arrows; else what's typed when it's a value (5, "Open", [x | x]) or fits no word; else the first word that fits
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const w = u.words?.[u.sel]?.w ?? (/^[-\d"[]/.test(u.find) || !n ? u.find : u.words[0].w); if (w) fill(w) } return }
+    const g = e.target.closest('.bk-grip'); if (!g || !g.closest('.bk-tree')) return; const r = g.parentNode, k = index(r);
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tools(r) }
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const to = k + (e.key === 'ArrowUp' ? -1 : 1); if (to >= 0 && to < r.parentNode.children.length) { u.noted = true; fire({ act: 'move', rows: spans(r), row: k, to }) } } });
+  // held a third of a second, a row (by its grip) or a palette word (by its grip) lifts and follows the finger; a move
+  // before that is a scroll, never a drag. A row: the rows around it make room as it goes, a line where it will land, and
+  // let go, it settles there; a word: the slot under the finger is lit, and let go there, it fills it
+  el.addEventListener('pointerdown', e => {
+    const g = e.target.closest('.bk-grip'); if (!g) return; const word = g.closest('.word'), r = word || g.parentNode, y0 = e.clientY, x0 = e.clientX;
+    const sibs = word ? [] : [...r.parentNode.children], from = word ? -1 : index(r), box = sibs.map(x => x.getBoundingClientRect()), h = r.offsetHeight + 4;
+    const tall = sibs.length > 1 && box[1].top >= box[0].bottom - 1; let to = from, lifted = false, gone = false, slot = null;
+    const hold = setTimeout(() => { lifted = true; r.classList.add('dragging'); if (tall) r.parentNode.classList.add('moving'); navigator.vibrate?.(10) }, 300);
+    const line = el._line || (el._line = Object.assign(document.createElement('div'), { className: 'bk-drop' }));
+    const mark = () => { if (tall) sibs.forEach((x, i) => { if (x !== r) x.style.transform = from < to && i > from && i <= to ? `translateY(${-h}px)` : to < from && i >= to && i < from ? `translateY(${h}px)` : '' });
+      sibs.forEach((x, i) => { x.classList.toggle('drop-before', !tall && to !== from && x !== r && i === (to > from ? to + 1 : to)); x.classList.toggle('drop-after', !tall && to !== from && to === sibs.length - 1 && i === to) });
+      if (tall && to !== from) { const top = r.parentNode.getBoundingClientRect().top, y = to > from ? box[to].bottom - h + 2 : box[to].top - 2; r.parentNode.appendChild(line); line.style.top = `${y - top}px` } else line.remove() };
     const move = m => { if (!lifted) { if (Math.hypot(m.clientX - x0, m.clientY - y0) > 8) { gone = true; end() } return }
       m.preventDefault(); r.style.transform = `translate(${m.clientX - x0}px, ${m.clientY - y0}px)`;
-      to = sibs.filter(x => x !== r).filter(x => { const b = x.getBoundingClientRect(); return m.clientY > b.bottom || (m.clientY >= b.top && m.clientX > b.left + b.width / 2) }).length; mark() };
-    const end = () => { clearTimeout(hold); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel);
-      r.style.transform = ''; r.classList.remove('dragging'); sibs.forEach(x => x.classList.remove('drop-before', 'drop-after')) };
-    const up = () => { const was = lifted; end(); if (gone) return; if (was && to !== from) tell(r, to); else tell(r) };
+      if (word) { const over = document.elementsFromPoint(m.clientX, m.clientY).find(x => x.matches?.('.bk-tree .bk-c, .bk-tree .bk-hold')); slot?.classList.remove('drop-on'); slot = over; slot?.classList.add('drop-on'); return }
+      to = box.filter((b, i) => i !== from && (m.clientY > b.bottom || (m.clientY >= b.top && m.clientX > b.left + b.width / 2))).length; mark() };
+    const end = keep => { clearTimeout(hold); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel);
+      r.classList.remove('dragging'); slot?.classList.remove('drop-on'); line.remove(); sibs.forEach(x => x.classList.remove('drop-before', 'drop-after'));
+      if (keep) r.style.transform = `translateY(${to > from ? box[to].bottom - box[from].bottom : box[to].top - box[from].top}px)`;   // it settles where it lands; the page's answer redraws them there
+      else { r.style.transform = ''; r.parentNode?.classList.remove('moving'); sibs.forEach(x => { x.style.transform = '' }) } };
+    const up = () => { const was = lifted, at = slot, moved = was && !word && to !== from; end(moved && tall); if (gone) return;
+      const w = word?.querySelector('[data-w]').dataset.w; if (word) return was ? at && fill(w, +at.dataset.at, +at.dataset.end) : fill(w);
+      if (moved) { u.noted = true; fire({ act: 'move', rows: sibs.map(x => [+x.dataset.at, +x.dataset.end]), row: from, to }) } else if (!was) tools(r) };
     const cancel = () => { gone = true; end() };
     addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', cancel) });
 }
 
+function draw(el) {   // the tree drawn again (a fold opened or shut, new values), the pick kept while its slot is still there
+  const n = el._n, u = el._ui, first = n.tree.rows[0]?.chips.find(c => c.t === 'held')?.ins.split(', ')[0];
+  el._bind = first && first !== 'state' ? first : '';
+  el._tree.innerHTML = blocksHTML(n, u);
+  const p = u.pick, at = p && el._tree.querySelector(`[data-at="${p.from}"][data-end="${p.to}"]`); if (p && !at) u.pick = null; else at?.classList.add('on');
+  palette(el);
+}
+function redraw(el) {   // the page answered: a new tree is drawn (and an edit just made closes the palette); else only the palette
+  const n = el._n, u = el._ui, k = JSON.stringify([n.tree, n.errors, n.values]);
+  if (el._k === k) { el._tree.querySelectorAll('[style]').forEach(x => { x.style.transform = '' }); el._tree.querySelector('.moving')?.classList.remove('moving'); return palette(el) }   // a move refused: all back where it was
+  if (el._k !== undefined && u.noted) u.pick = null; el._k = k; el._seen.clear(); draw(el);
+}
+// ---- prose: paragraphs, each [word, on] of links a chip in the text (a record's id), each of marks (an @mention) marked
+function prose(n) { const links = n.links || [], marks = n.marks || [];
+  const one = t => { let h = esc(t); for (const m of marks) h = h.split(esc(m)).join(`<mark>${esc(m)}</mark>`);
+    links.forEach(([w], k) => { h = h.replace(new RegExp(`(^|[^\\w-])(${esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})(?![\\w-])`, 'g'), `$1<button class="cite" data-k="${k}">$2</button>`) }); return h };
+  return String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${one(p)}</p>`).join('') }
+const grow = el => { if (el._tag !== 'text-area') return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px' };   // a text area as tall as what's in it
 // ---- a value, shown by what it is: a number or text plainly, a list of like cells as a table, any other cell as a tree
 function output(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return '';
   if (o.t === 'num') return `<span class="out-num">${esc(o.s)}</span>`;
-  if (o.t === 'text') return `<div class="out-text">${esc(o.s)}</div>`;
+  if (o.t === 'text') return `<div class="out-text">${esc(dmy(o.s))}</div>`;
   if (o.t === 'fn') return `<span class="out-fn">${esc(o.s)}</span>`;
   const more = o.more ? `<p class="out-more">and ${o.more} more</p>` : '';
-  if (o.t === 'table') return `<div class="out-wide"><table class="out-table"><tr>${(o.cols || []).map(c => `<th>${esc(c)}</th>`).join('')}</tr>${(o.rows || []).map(r => `<tr>${r.map((x, i) => `<td data-label="${esc(o.cols?.[i] ?? '')}">${esc(x)}</td>`).join('')}</tr>`).join('')}</table></div>${more}`;
+  if (o.t === 'table') return `<div class="out-wide"><table class="out-table"><tr>${(o.cols || []).map(c => `<th>${esc(c)}</th>`).join('')}</tr>${(o.rows || []).map(r => `<tr>${r.map((x, i) => `<td data-label="${esc(o.cols?.[i] ?? '')}">${esc(dmy(x))}</td>`).join('')}</tr>`).join('')}</table></div>${more}`;
   const fields = o.fields || [], parts = o.parts || [], n = fields.length + parts.length;
   if (!n) return '<span class="out-num">[ ]</span>';
   const rows = [...fields.map(([k, v]) => `<li><b>${esc(k)}</b> ${output(v)}</li>`), ...parts.map((v, i) => `<li><b>${i + 1}</b> ${output(v)}</li>`)].join('');
@@ -220,8 +351,9 @@ function bar(ta) {
     document.addEventListener('selectionchange', () => { if (keybar._ta && document.activeElement === keybar._ta) bar(keybar._ta) }) }
   keybar._ta = ta; keybar.hidden = !ta; if (!ta) return; keybar._place?.();
   const el = ta.closest('.v-code-edit'), { list } = suggest(ta, el?._n), line = (el?._n?.line || 1) + ta.value.slice(0, ta.selectionStart).split('\n').length - 1;
-  const said = list[0] ? `${list[0].w}: ${list[0].hint || ''}` : (v => v === undefined ? '' : `line ${line}: ${v}`)(new Map(el?._n?.values || []).get(line));   // the first name's example, or the value of the caret's line
-  keybar.innerHTML = `<div class="hint">${esc(said)}</div><div class="chips">${list.map(x => `<button data-rest="${esc(x.rest)}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
+  const errs = el?._n?.errors || [], e = errs.find(e => e.line === line) || errs[0];
+  const said = list[0] ? `${list[0].w}: ${list[0].hint || ''}` : e ? `line ${e.line}: ${String(e.message).replace(/^line \d+: /, '')}` : (v => v === undefined ? '' : `line ${line}: ${v}`)(new Map(el?._n?.values || []).get(line));   // the first name's example, else the mistake (the caret's line's first), else the caret's line's value
+  keybar.innerHTML = `<div class="hint${!list[0] && e ? ' bad' : ''}">${esc(said)}</div><div class="chips">${list.map(x => `<button data-rest="${esc(x.rest)}">${esc(x.w)}</button>`).join('')}</div><div class="keys">${KEYS.map(k => `<button data-k="${esc(k)}">${k === 'Tab' ? 'indent' : esc(k)}</button>`).join('')}</div>`;
 }
 
 // ---- the quick switcher (Slack's), on every page: Ctrl-K or ⌘-K, or Find at the top (a phone's); the worker finds what's
@@ -253,12 +385,12 @@ export function start(boot, place = document.querySelector('#app')) {
     if (data.failed) { root.textContent = 'This page could not start: ' + data.failed; return }
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
     if (data.view && !finder) { switcher(false); worker.postMessage({ find: '' }) }
-    if (data.view) { last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last) }
+    if (data.view) { const t0 = performance.now(); last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last); document.body.dataset.drawn = Math.round(performance.now() - t0) }   // the view patched in, ms
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
     const banner = document.querySelector('#banner'); if (banner) { banner.hidden = data.where !== 'memory'; banner.title = data.why || '' }
     document.body.dataset.running = data.running ? `${data.running.name} ${data.running.version}` : '';
     document.body.dataset.views = (+document.body.dataset.views || 0) + 1; if (data.ms !== undefined) document.body.dataset.ms = Math.round(data.ms);
-    waiting = false; if (held.length) send(held.shift()); else if (!data.busy && !resting) document.body.dataset.idle = '1';
+    waiting = false; if (held.length) send(held.shift()); else if (!data.busy && !resting) { document.body.dataset.idle = '1'; document.body.dataset.working = '' }
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first

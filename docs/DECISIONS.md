@@ -1239,6 +1239,42 @@ app would need its own paste case); the board's back as the app's record page (r
 
 **Why.** One line an app, the rules in one place, and what's only looking stays instant on a phone.
 
+## 91. A report is a notebook: figures as small values, live until issued, frozen in the record (06DEC2026)
+
+**Decided (the assistant's, the monthly report's first revision; the owner may overturn any of it).** The monthly
+report (`2/apps/report.sp`) is prose with live figures, after Jupyter. A figure is one small value, `[part, key, label,
+value, rule, from]`: what it says, the rule it follows, and each record it counted, so the view word `live-figures`
+shows any of them one tap from what it was worked out from. The figures are worked out again whenever a kind they read
+changes (the host's begin again). The schedule's figures come from PATH's own page, run in the report's turn (decision
+85), never a copy of its cells. Issuing keeps the figures, the finish and the words in the report's record (a kind of
+2.0's own, `monthly-reports`), so later changes can't alter it; the next report compares its finish with the last
+issued one, and lists what moved from the change log since that issue was logged (before any issue, each finish against
+its baseline). The assistant proposes a paragraph as a card a person applies or dismisses.
+
+**Alternatives.** Figures typed into the prose as `{finish}` holes (nicer to read, but a hole in a text needs an escape
+for `{`, which Sprout's text uses); an issued report as a version of the page (the page is shared code, not a project's
+record); the report's own copy of PATH's network and forecast (two schedules); as-of worked out from the change log
+(its times are the device's clock, not the demonstration's dates: waits for undo and as-of).
+
+**Why.** Every number an owner reads must be traceable and can't change after it's sent; small values make both a
+matter of keeping the value.
+
+## 92. The blocks palette is drawn in the tab; the page only answers what steps give; slot rules in the blocks (06DEC2026)
+
+**Decided (the assistant's; the owner asked for a palette that teaches and opens well under 100 ms).** The palette is
+completion, and completion for typing already lives in the tab (2/host/tab.js): both now use one `reachOf` over the
+words the view carries, so a tap on a chip draws the palette at once with no turn of the page. What the tab can't know,
+what a step gives here, it asks with one editor event, `peek` (texts run on their own against the preview's state with
+`run-step`, nothing carried out); the answers fill in the palette's previews and a path's steps (inspect). An edit is
+still the editor's (`block-edit`, checked by the reader and by `rules` in 2/sprout/blocks.js: a held slot takes a
+cell, `if` keeps [when true, when false], `match` keeps its pairs), so the text stays the one truth.
+
+**Alternatives.** The palette worked out in Sprout on each tap (round 18: 52 to 266 ms, a turn of the whole page for a
+look); cached in the editor's state per page (still a turn per tap and per letter); slot rules as types on the reader
+(a type system for three sentences).
+
+**Why.** Looking stays instant and only changing goes through the page; one completion, not two.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

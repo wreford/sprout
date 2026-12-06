@@ -81,7 +81,7 @@ const cellJS = o => S.fromJS(o);
 // check: a page's source as cells (each top-level step, notes included): its text, the names it uses, its value as an
 // output to show, its live values and its mistakes, and whether it's stale (it waits for a cell with a mistake). Reactive:
 // a cell whose text and whose inputs (the cells it uses, all the way up) are as last time keeps its value and isn't run.
-let memo = new Map(), memoNames = '', seq = 0;
+let memo = new Map(), memoNames = '', seq = 0, owed = false;   // owed: a check while typing left the tests cell to run at rest
 const plain = m => String(m).replace(/^(\S+ )?line \d+: /, '');
 const words = (ts, out) => { for (const t of ts) { if (t.w !== undefined) out.add(t.w); if (t.chain) words(t.chain, out); if (t.bang) words([t.bang], out);
   if (t.parts) t.parts.forEach((p, k) => k % 2 && words(p, out)); if (t.c) { t.c.items.forEach(it => words(it.chain, out)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, out)) } } return out };
@@ -108,7 +108,7 @@ function depths(d, n = 0, out = new Map()) {   // how deep in [ ] each step is w
   const terms = (ts, n) => { for (const t of ts) { if (t.c) depths(t.c, n + 1, out); if (t.chain) terms(t.chain, n); if (t.bang) terms([t.bang], n); if (t.parts) t.parts.forEach((p, k) => k % 2 && terms(p, n)) } };
   for (const it of d.items) { out.set(it, n); terms(it.chain, n) } for (const x of d.inputs) if (x.dflt) terms(x.dflt, n); return out;
 }
-function check(src) {
+function check(src, typing = false) {
   let d; try { d = S.load(src) } catch (e) { const r = cellJS({ loads: false, ok: false, errors: [{ line: e.line, message: plain(e.message) }], cells: [], words: NAMES, kind: '' }); S.define(r, 'page', false); return r }
   const u = d.items[0]?.u, lines = src.split('\n'), its = d.items, nameOf = it => it.name ?? it.change?.[0] ?? '';
   const names = new Set(its.map(nameOf).filter(n => n !== '')), key = [...names].map(String).sort().join(' ');
@@ -118,6 +118,8 @@ function check(src) {
     return { it, name: String(nameOf(it)), line: it.line, end, text, gap: k + 1 < its.length ? '\n'.repeat(next - end) : '\n', uses, note: String(it.name ?? '')[0] === '#', key: String(nameOf(it)) + '\0' + text } });
   const dirty = new Set(cells.filter(c => !prev.has(c.key)));   // changed, and every cell downstream of a change
   for (let grew = true; grew;) { grew = false; for (const c of cells) if (!dirty.has(c) && c.uses.some(n => [...dirty].some(x => x.name === String(n)))) { dirty.add(c); grew = true } }
+  // while typing, the tests cell (downstream of nearly everything, and the slowest) waits: it runs when typing rests
+  const tc = cells.find(c => c.name === 'tests'); if (tc && prev.has(tc.key)) { if (typing && dirty.has(tc)) { dirty.delete(tc); owed = true } else if (!typing && owed) dirty.add(tc) } if (!typing) owed = false;
   const values = new Map(), deep = depths(d), mine = new Map(), was = { ...S.hooks }; let last = 1, s = null;
   S.hooks.watch = (it, v, sc) => { if (sc === s) mine.set(it, v); if (it.u !== u || v?.fn || v?.host || v?.m) return;   // every step's value, the last time it ran
     if (!(it.chain.length === 1 && (it.chain[0].n !== undefined || it.chain[0].s !== undefined))) values.set(it, v) };   // not a literal: it says itself
@@ -138,7 +140,7 @@ function check(src) {
   });
   Object.assign(S.hooks, was);
   const errs = [...(s?.errors || []).map(([it, e]) => ({ line: e.unit === u && e.line ? e.line : it?.line ?? last, message: plain(e.message) })), ...errors.map(e => ({ line: e.unit === u ? e.line : last, message: plain(e.message) }))];
-  const fresh = new Map();
+  const fresh = new Map(), same = cells.every(c => prev.has(c.key));
   if (on >= 0) spent[on] += performance.now() - t0;
   cells.forEach((c, k) => { c.ms = Math.round(spent[k]) });
   for (const c of cells) {
@@ -151,7 +153,8 @@ function check(src) {
     const said = c.it.chain.length === 1 && (c.it.chain[0].s !== undefined || c.it.chain[0].n !== undefined);   // a literal says itself
     c.out = new_ ? (c.note || said || c.value === undefined ? false : (() => { try { return describe(c.value) } catch (e) { return { t: 'num', s: '…' } } })()) : old.out;
     c.said = new_ ? (c.value === undefined || c.value?.fn || c.value?.host || c.value?.m ? undefined : (() => { try { return brief(c.value) } catch (e) { return '…' } })()) : old.said;   // its value in a line, for why
-    fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line, ms: c.ms, said: c.said }); c.ran = dirty.has(c);
+    c.ran = dirty.has(c) || (same && !!old?.ran);   // a check of the same text (typing rested) keeps what ran last
+    fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line, ms: c.ms, said: c.said, ran: c.ran });
   }
   // why: the cells a cell's value was worked out from, each with its value now (its own name, as in x := x + 1, left out)
   const said = new Map(cells.map(c => [c.name, c.said])), from = c => [...new Set(c.uses.map(String))].filter(n => n !== c.name && said.get(n) !== undefined).map(n => [n, said.get(n)]);
@@ -178,10 +181,11 @@ function inReach(w, f) {
   const v = f && 'v' in f ? f.v : undefined, k = KIND(v), fields = k === 'cell' ? [...v.f.keys()].filter(x => typeof x === 'string' && x[0] !== '#').slice(0, 40) : [];
   return { w, of: '', hint: v === undefined ? '' : k ? brief(v) : describe(v).s, kind: k, fields };
 }
-function wordsOf(cells) {   // the rings', the view's and the host's names and kind words, each with its note's example
-  const all = new Map(), add = (w, of, hint) => { const k = of + ' ' + w, o = all.get(k); if (!o) all.set(k, { w, of, hint, kind: '', fields: [] }); else if (!o.hint) o.hint = hint };
+function wordsOf(cells) {   // the rings', the view's and the host's names and kind words, each with its note's example and the place it's from (its family)
+  const all = new Map(), add = (w, of, hint) => { const k = of + ' ' + w, o = all.get(k); if (!o) all.set(k, { w, of, hint, kind: '', fields: [], from }); else if (!o.hint) o.hint = hint };
+  let from = 0;
   const note = (c, w) => { const f = c.f.get('#' + (w === 'count' ? 'count-word' : w)); return typeof f?.v === 'string' ? hintOf(f.v) : '' };
-  for (const c of cells) for (const k of c.f.keys()) { if (typeof k !== 'string' || k[0] === '#') continue;
+  for (const c of cells) for (const k of (from++, c.f.keys())) { if (typeof k !== 'string' || k[0] === '#') continue;
     if (!k.startsWith('literal-')) { add(k, '', note(c, k)); continue }
     const kc = c.f.get(k).v; for (const w of kc.f.keys()) if (typeof w === 'string' && w[0] !== '#') add(w, k.slice(8), note(kc, w)) }
   return [...all.values()];
@@ -197,6 +201,7 @@ const since = S.word('changes-since', (l, n) => { const after = typeof n === 'nu
 const effect = name => S.word(name, c => S.effect({ effect: name, cell: c }), { now: true });
 const host = { 'changes-since': since,
   check: S.word('check', (l, m, t) => typeof m === 'string' ? check(m) : S.fail('check takes a page\'s source', t)),
+  'check-typed': S.word('check-typed', (l, m, t) => typeof m === 'string' ? check(m, true) : S.fail('check-typed takes a page\'s source', t)),   // as check, the tests cell left for when typing rests
   // guard [f, x]: f sent x with its errors kept apart, and its effects not carried out (the editor runs other pages this way)
   // (line: where the first mistake is, when it's in the page itself, else 0)
   guard: S.word('guard', (l, m) => { const [v, errs] = quietly(() => S.call(m.f.get(1).v, m.f.get(2).v, up, standIn));
@@ -221,8 +226,8 @@ const atNow = S.word('at-now', day => { const d = new Date(); return `${day} ${t
 const labelsWord = S.word('field-labels', k => cellJS(Object.fromEntries((APPS.find(a => a.data === k)?.fields || []).map(f => [f.k, f.label]))), { now: true });
 // "rfi" begun-with e: another app's state once its start is sent the begin event e (as itself, not again), the one way a
 // page opens another app (PULSE's and TODAY's commands, the project home's tiles), so it works from what that app's own
-// page works out; none for a page that isn't an app
-const begunWith = S.word('begun-with', (name, e) => { const a = appWord.host(name); return field(a, 'kind') !== 'app' ? a : S.call(field(a, 'update'), S.list([field(a, 'start'), cellJS({ ...S.toJS(e), self: name, again: false })]), up) });
+// page works out (by: the page that opened it, so its start can leave the reader's marks alone); none for a page that isn't an app
+const begunWith = S.word('begun-with', (name, e) => { const a = appWord.host(name); return field(a, 'kind') !== 'app' ? a : S.call(field(a, 'update'), S.list([field(a, 'start'), cellJS({ ...S.toJS(e), self: name, by: S.toJS(e).self ?? '', again: false })]), up) });
 const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow, 'field-labels': labelsWord, 'begun-with': begunWith,
   // saved changes-to source: what an edit changed, as sentences (changes.js)
   'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at, draft: draftOf(name, v), shipped: db.selectValue('select origin from versions where name = ? and n = 1', [name]) === 'shipped' }) : S.fail(`there is no page called ${name}`) }, { now: true }),

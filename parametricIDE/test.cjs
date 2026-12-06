@@ -2842,20 +2842,43 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     await pp.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf("{start count}") + 4; t.focus(); t.setSelectionRange(i, i); }); await pp.waitForTimeout(100);
     const kb = await pp.evaluate(() => { const b = document.querySelector(".keybar"); return { shown: !!b && !b.hidden, keys: b ? [...b.querySelectorAll(".keys button")].map(x => x.textContent).join(" ") : "", chips: b ? [...b.querySelectorAll(".chips button")].map(x => x.textContent) : [], wide: document.documentElement.scrollWidth <= innerWidth }; });
     ok(kb.shown && /\[ \] \( \) : \| \.\. \{ \} " indent/.test(kb.keys) && kb.chips.includes("start") && kb.wide, `2.0 editor on a phone: a key bar (${kb.keys}) with names that fit (${kb.chips.join(", ")}), and no sideways page scroll`);
-    // blocks on a phone: the draw cell switched to blocks, heading tapped and filled with para from the palette (found by
-    // typing two letters); the preview shows a para; switched back, the text is what typing the same change gives
+    // blocks on a phone: the draw cell switched to blocks; heading tapped, and the palette is there at once (drawn by the
+    // host, no turn of the page), the view's words first, each with what it would give here; para put in; the preview
+    // shows a para; switched back, the text is what typing the same change gives
     { const pv = () => pp.evaluate(() => +document.body.dataset.views), pafter = n => pp.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 }), act = async f => { const n = await pv(); await f(); await pafter(n); };
-      await act(() => pp.evaluate(() => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith("draw :")).click()));
+      const opened = name => act(() => pp.evaluate(name => [...document.querySelectorAll(".v-card .v-code-view")].find(v => v.textContent.startsWith(name + " :")).click(), name));
+      await opened("draw");
       const typedText = (await pp.evaluate(() => document.querySelector(".v-card.focus textarea").value)).replace('heading "Count', 'para "Count');
       await act(() => pp.tap(".v-card.focus button:text-is('Blocks')"));
       const shown = await pp.evaluate(() => ({ rows: document.querySelectorAll(".v-card.focus .bk-row").length, value: !!document.querySelector(".v-card.focus .bk-val"), is: /draw\s*is/.test(document.querySelector(".v-card.focus .v-blocks").innerText) }));
-      await act(() => pp.tap(".v-card.focus .bk-c:text-is('heading')")); await act(() => pp.fill(".palette input", "pa"));
-      const offered = await pp.evaluate(() => [...document.querySelectorAll(".palette .word")].map(w => w.innerText.replace(/\s+/g, " ")).slice(0, 4));
+      const open = await pp.evaluate(() => { const t0 = performance.now(); [...document.querySelectorAll(".v-card.focus .bk-c")].find(c => c.textContent === "heading").click(); return { ms: performance.now() - t0, words: document.querySelectorAll(".palette .word").length } });
+      await pp.waitForFunction(() => /a para "Count: 0"/.test(document.querySelector(".palette")?.innerText || ""), null, { timeout: 15000 });
+      const offered = await pp.evaluate(() => [...document.querySelectorAll(".palette .word")].map(w => w.innerText.replace(/[⋮\s]+/g, " ").trim()).slice(0, 6));
       await act(() => pp.tap(".palette .word button:text-is('para')"));
-      const preview = await pp.evaluate(() => ({ para: /Count: 0/.test(document.querySelector(".v-card.focus .v-frame .v-para")?.textContent || ""), heading: !!document.querySelector(".v-card.focus .v-frame .v-heading"), wide: document.documentElement.scrollWidth <= innerWidth }));
+      const preview = await pp.evaluate(() => ({ para: /Count: 0/.test(document.querySelector(".v-card.focus .v-frame .v-para")?.textContent || ""), heading: !!document.querySelector(".v-card.focus .v-frame .v-heading"), wide: document.documentElement.scrollWidth <= innerWidth, closed: document.querySelector(".palette").hidden }));
       await act(() => pp.tap(".v-card.focus button:text-is('Text')")); const back = await pp.evaluate(() => document.querySelector(".v-card.focus textarea").value);
-      ok(shown.rows >= 6 && shown.value && shown.is && offered.some(w => /^para\b/.test(w)) && preview.para && !preview.heading && preview.wide && back === typedText,
-        `2.0 editor blocks on a phone: draw as ${shown.rows} rows with their values, heading tapped and filled from the palette (${offered.join("; ").slice(0, 80)}…), the preview shows a para, and back to text it's what typing gives`); }
+      ok(shown.rows >= 6 && shown.value && shown.is && open.words > 5 && open.ms < 100 && offered.slice(0, 6).some(w => /^para a para "Count: 0"/.test(w)) && preview.para && !preview.heading && preview.wide && preview.closed && back === typedText,
+        `2.0 editor blocks on a phone: draw as ${shown.rows} rows with their values; heading tapped, the palette drawn in ${open.ms.toFixed(1)} ms (${offered.slice(0, 6).join("; ").slice(0, 120)}…); para put in, the preview shows a para, and back to text it's what typing gives`);
+      // a path's steps (Smalltalk's inspect): on punch-list, s items tapped in its draw: what s and s items give now (2
+      // fields; 3 records, as a table with dates DDMMMYYYY), and s's fields offered first, each with its value here
+      await act(() => pp.tap("button:text-is('punch-list')")); await opened("draw"); await act(() => pp.tap(".v-card.focus button:text-is('Blocks')"));
+      await pp.evaluate(() => [...document.querySelectorAll(".v-card.focus .bk-c")].find(c => c.textContent === "items").click());
+      await pp.waitForFunction(() => /3 records/.test(document.querySelector(".bk-steps")?.innerText || "") && /a field of s/.test(document.querySelector(".palette .word")?.innerText || "") && document.querySelector(".palette .word .bk-val"), null, { timeout: 15000 });
+      const steps = await pp.evaluate(() => ({ steps: document.querySelector(".bk-steps").innerText.replace(/\s+/g, " "), first: [...document.querySelectorAll(".palette .word")].slice(0, 2).map(w => w.innerText.replace(/[⋮\s]+/g, " ").trim()) }));
+      ok(/01DEC2026/.test(steps.steps) && !/2026-12-01/.test(steps.steps) && /^today a field of s "04DEC2026"$/.test(steps.first[0]) && /^items a field of s 3 records$/.test(steps.first[1]),
+        `2.0 editor blocks: a path's chip tapped shows what each step gives now (${steps.steps.slice(0, 70)}…, dates as DDMMMYYYY), and the fields of the step before first, each with its value here (${steps.first.join("; ")})`);
+      await act(() => pp.tap(".palette button:text-is('Close')").then(() => pp.tap(".v-card.focus button:text-is('Text')")));
+      // a page that doesn't read while typing: one banner on top with the line, what's wrong and a button to go there; the
+      // card typed in marked, the key bar saying the mistake; no other card shouts (no stale chips) and notes are never dimmed
+      await opened("status");
+      await pp.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"); t.focus(); t.setSelectionRange(t.value.length, t.value.length) });
+      await act(() => pp.keyboard.type(" ("));
+      const broken = await pp.evaluate(() => ({ banner: document.querySelectorAll(".v-row.banner").length, says: document.querySelector(".v-row.banner")?.innerText.replace(/\s+/g, " "), chips: [...document.querySelectorAll(".v-card .v-chip")].filter(c => /stale/.test(c.textContent)).length,
+        notes: document.querySelectorAll(".v-card.note.stale").length, dimmed: document.querySelectorAll(".v-card.stale").length, marked: document.querySelector(".v-card.focus").classList.contains("error"), bar: document.querySelector(".keybar .hint")?.textContent }));
+      await act(() => pp.keyboard.press("Backspace").then(() => pp.keyboard.press("Backspace")));
+      const mended = await pp.evaluate(() => document.querySelectorAll(".v-row.banner").length);
+      ok(broken.banner === 1 && /^Line \d+ doesn't read: .+ Go to line \d+$/.test(broken.says) && broken.chips === 0 && broken.notes === 0 && broken.dimmed > 2 && broken.marked && /^line \d+: /.test(broken.bar) && mended === 0,
+        `2.0 editor: a page that doesn't read says so once (${broken.says}), the card typed in is marked, the key bar says it (${broken.bar}), ${broken.dimmed} other cards only dimmed, no stale chips, notes never dimmed; mended, the banner goes`); }
     await pp.close();
     // the apps (2/apps/): each app gets one test like this, on a phone: open it from the list, do its main action, reload, and
     // find it saved (its Sprout-level checks are its tests cell, run by node 2/sprout/tests.js). They show CORE's own
@@ -2918,9 +2941,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       { const pu = await actx.newPage(); pu.on("pageerror", e => pageErrors.push("PULSE: " + e.message));
         const txt = () => pu.evaluate(() => document.querySelector("#app").innerText);
         const until = (re, page = pu) => page.waitForFunction(re => new RegExp(re).test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", re, { timeout: 30000 });
-        const say = async (t, re) => { await pu.fill(".dock input", t); await pu.press(".dock input", "Enter"); await until(re) };
-        await pu.goto(BASE + "../2/apps/"); await pu.click("a:text-is('PULSE')"); await pu.waitForSelector(".dock input", { timeout: 30000 });
-        await pu.fill(".dock input", "/rfi "); const hint = await until("/rfi raise \"Subject\"").then(() => true, () => false);
+        const say = async (t, re) => { await pu.fill(".composer textarea", t); await pu.press(".composer textarea", "Enter"); await until(re) };
+        await pu.goto(BASE + "../2/apps/"); await pu.click("a:text-is('PULSE')"); await pu.waitForSelector(".composer textarea", { timeout: 30000 });
+        await pu.fill(".composer textarea", "/rfi "); const hint = await until("/rfi raise \"Subject\"").then(() => true, () => false);
         await say('/rfi raise "Slab edge at grid C" "Is the edge form to stay?" 2027-04-26', "rfi-0\\d\\d raised");
         const raised = (await txt()).match(/(rfi-0\d\d) raised/)[1];
         const inRfi = await until(`${raised}[\\s\\S]*Slab edge at grid C`, ap).then(() => true, () => false);
@@ -2931,7 +2954,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await core.evaluate(async () => { const D = document.querySelector("#drawer"); D.querySelector('dd[data-edit="status"]').click(); const s = D.querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await (await import("../engine/store.js")).idle(); });
         const liveCard = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Answered/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);
         await core.close();
-        await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
+        await pu.tap(".top-line .phone"); await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
         await say("? how many RFIs are late", "RFIs late in view: \\d+");
         const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/rfi-\d+/g) || []).length;
         for (const q of ["? show me all resources named Steve", "? less detail", "? add DOB"]) await say(q, `${q.slice(2)}[\\s\\S]*Changed the report|${q.slice(2)}[\\s\\S]*Here is the report`);
@@ -3198,6 +3221,31 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       await ap.waitForFunction(() => /rfi-004/.test(document.querySelector(".finder a.found")?.textContent || ""), null, { timeout: 15000 }); await ap.keyboard.press("Enter");
       const sshown = await ap.waitForFunction(() => /name=rfi&show=rfi-004/.test(location.href) && /All RFIs/.test(document.body.innerText) && /Ramp length/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
       ok(sramp && sapp && sclosed && sshown, `2.0 apps: the quick switcher on a phone finds rfi-004 from "ramp" (its subject) and the Punch list app from "punch" as you type; Escape closes it; Ctrl-K, rfi-004 and Enter open it in the RFI app on its own ${sshown ? "" : JSON.stringify({ sramp, sapp, sclosed, at: await ap.evaluate(() => location.search + " " + document.body.innerText.slice(0, 300)) })}`);
+      // the monthly report (a notebook): open it from the list, a figure opens what it was worked out from, the narrative
+      // written, the assistant's paragraph applied, issued, reload; the issued one keeps its words and figures (frozen)
+      // while an RFI raised in another tab moves the live draft's count at once
+      { const rfig = () => ap.evaluate(() => [...document.querySelectorAll("button.figure")].find(b => b.textContent.startsWith("Open RFIs:"))?.textContent);
+        const rwait = re => ap.waitForFunction(re => new RegExp(re).test(document.body.innerText) && document.body.dataset.idle === "1", re, { timeout: 90000 });
+        await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Monthly report')"); await rwait("Open RFIs: \\d+");
+        const rfirst = await notice(), r0 = await rfig();
+        n = await aviews(); await ap.click("button.figure:has-text('Open RFIs:')"); await aafter(n); const rwhy = await ap.locator(".why").innerText();
+        const rbox = ap.locator("textarea[aria-label='What to tell the owner: Progress against PATH']");
+        await rbox.fill("The offices open on 03MAY2027; the stair waits for its revised design."); await rbox.blur(); await rwait("draft, live");
+        await ap.locator(".box", { hasText: "Cost" }).locator("button:text-is('Propose a paragraph')").click(); await rwait("The assistant proposes");
+        const rcard = await ap.locator(".box.no-print").innerText();
+        await ap.click("button:text-is('Apply')"); await ap.waitForFunction(() => !document.querySelector(".box.no-print") && document.body.dataset.idle === "1");
+        await ap.click("button:has-text('Issue as of')"); await rwait("issued, frozen");
+        await ap.reload(); await rwait("Open RFIs: \\d+");
+        await ap.click("button:has-text('Issued 19APR2027')"); await rwait("issued, frozen");
+        const rissued = { text: await ap.innerText("#app"), boxes: await ap.locator("textarea").count(), fig: await rfig() };
+        const other = await actx.newPage(); await other.goto(BASE + "../2/apps/app.html?name=rfi"); await other.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        let m = await other.evaluate(() => +document.body.dataset.views); await other.click("button:text-is('Add')"); await other.waitForFunction(m => +document.body.dataset.views > m && document.body.dataset.idle === "1", m);
+        await other.fill("input[aria-label=Subject]", "Landing drain"); await other.fill("input[aria-label=Question]", "Where does the landing drain?"); await other.fill("input[type=date]", "2027-04-30");
+        m = await other.evaluate(() => +document.body.dataset.views); await other.click("button:text-is('Raise')"); await other.waitForFunction(m => +document.body.dataset.views > m && document.body.dataset.idle === "1", m); await other.close();
+        await ap.click("button:text-is('Draft')"); const rlive = await ap.waitForFunction(was => { const b = [...document.querySelectorAll("button.figure")].find(b => b.textContent.startsWith("Open RFIs:")); return b && b.textContent !== was && /draft, live/.test(document.body.innerText) }, rissued.fig, { timeout: 30000 }).then(() => true, () => false);
+        const r1 = await rfig();
+        ok(rfirst.notice && rfirst.wide && /Worked out from/.test(rwhy) && /rfi-0\d\d/.test(rwhy) && /^As of 19APR2027, Approved changes: \$[\d,.]+;/m.test(rcard) && /issued, frozen/.test(rissued.text) && /the stair waits for its revised design/.test(rissued.text) && /As of 19APR2027, Approved changes/.test(rissued.text) && rissued.boxes === 0 && rlive && rissued.fig === r0,
+          `2.0 apps: the monthly report opens from the list on a phone with the notice, no sideways scroll; a figure opens what it was worked out from (${rwhy.split("\n").filter(Boolean)[2]}); the narrative written and the assistant's cost paragraph applied, issued, kept frozen after a reload (${rissued.fig}), while an RFI raised in the RFI app moves the live draft to ${r1}`); }
       await actx.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });

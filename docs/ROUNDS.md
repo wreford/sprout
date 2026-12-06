@@ -1227,3 +1227,168 @@ The owner: build some cool shit; TODAY, a feed for a phone, one thing that needs
   query per figure, instantly.
 - Next revision: the home's figures from indexed queries (or derived rows), not every app's begin, so a write costs
   milliseconds.
+
+### Round 23: Monthly report, revision 1 (06DEC2026)
+The owner: build more cool shit; this one the monthly report as a live notebook (Jupyter's way, decision 85's small
+values). Decision 91.
+- **App: Monthly report** (`2/apps/report.sp`, 229 lines, listed in `2/apps/index.html`). One project's report to the
+  owner in six parts (progress against PATH, cost, RFIs and submittals, risks and open items holding work, safety, next
+  month's critical activities), each with its live figures and the writer's words. 18 figures: the finish, P50 and P80
+  and what moved (since the last issued report from the change log, else each activity against its baseline: "Stair,
+  landing and ramp: finish 27APR2027 in the baseline, 29APR2027 now"); approved and pending changes, contingency known
+  (open risks' cost × chance) and unknown (budget × the company's contingency factor, factor-contingency-design); open
+  and late RFIs, average days open, the oldest, open and late submittals; open and high risks, the open items holding
+  work with what a week's wait costs a day; toolbox talks and signatures, safety observations this month; critical
+  activities in the next 22 working days. Each figure is a small value [part, key, label, value, rule, from]; tapped, it
+  shows what it was worked out from (the rule, then each record). The figures are worked out again when a kind they
+  read changes (begin again). PATH's figures come from PATH's own page run in the report's turn (300 runs, each open item
+  priced), never a copy of its cells. The words are the writer's (a box per part, kept as a draft record of 2.0's kind
+  `monthly-reports`); Propose a paragraph gives the assistant's card (plain rules, said so), Apply or Dismiss. As of a
+  date (a date box); Issue keeps the figures, finish and words in the record, frozen; issued reports are listed and read
+  as they were. Print or save as PDF through the browser's print, with a print layout: only the report, the notice and
+  the copyright line, figures as plain text, the words as paragraphs.
+- **Shared, not copied.** View words (`2/host/view.sp`): `live-figures` (a notebook's cells: figures as buttons, the
+  why under them) and `prose-box` (paragraphs typed). Tab (`2/host/tab.js` +4): the prose box as a text area, and
+  `ask`'s `print`; `tab.css` +12 (figures, the why, print). PATH's figures through `"path" app` (PULSE's way). Nothing was
+  copied from PATH: its `planned`, `price` and plan are called as they are.
+- **IDE.** Found by dogfooding: a key typed in the report's `part-box` took 240 ms at the median and up to 2 s, because
+  every keystroke ran the tests cell (downstream of nearly every cell; its 16 steps work the figures out again). Now a
+  check while typing leaves the tests cell as it was (the host word `check-typed`), and the editor checks in full when
+  typing rests (`2/editor/editor.sp`'s `rest`; `2/host/worker.js`, a flag that the tests are owed). The same 65 keys,
+  key to view drawn on a phone (software Chromium): median 239 → 153 ms, worst 2,036 → 669 ms. A tests.js check: the
+  counter's update broken while typing leaves its tests as they were; at rest they run and the mistake shows.
+- **Dogfood.** The empty part of a draft ("Nothing written.") was typed into `part-box` through Edit at iPhone size
+  (65 keys), saved as version 2; the same text is in the file. Painful: the key timing above; and Edit's first tap
+  showed the app again before the editor's cards came (a test must wait for the cards, not the next view).
+- **Tests.** `node 2/sprout/tests.js`: 330 (the report's tests cell, 18 steps on both engines: every figure's value on
+  CORE's records with PATH's figures given, what moved both ways, writing, a proposal applied, issuing frozen while the
+  live figures change, Issue refused with everything in view, a date refused, the card and the issued draw; its begin
+  through the real loop; check-typed). Site suite, a new phone test: open from the list (notice, no sideways scroll), a
+  figure's why lists its RFIs, the narrative written, the cost paragraph proposed and applied, issued, reload: the
+  issued report has its words and figures and no boxes, and an RFI raised in the RFI app moves the live draft's count
+  while the issued one keeps its own (Open RFIs: 4 issued, 5 live). Site suite: 420 ok, the only failure the expected
+  source/files.json line.
+- **Found on the way.** `if (live and card)` (a bare name on `and`'s right) silently never drew the card; written `(card)`
+  it works. The site suite's risk made in CORE's form (likelihood as typed, no impact) stopped the report's begin
+  (`"" * 5`): risks are read through `num` now, and a tests step holds it. The first cut of the rest check cleared the
+  pulse of cells that had just run and split a card still being typed; a check of the same text now keeps what ran
+  last, and rest goes through `typed`, so both editor site tests pass again. The compiler's message for `class :` on a box that has a class was exactly right ("to change it, write
+  class := ...").
+- Lines: about 310 added (report.sp 229, test.cjs 25, decision 20, view, tab, css), 7 changed; nothing removed.
+  Two phone screenshots in 2/log.html's 06DEC2026 strip.
+- **Open questions.** As of from the change log needs the log in the demonstration's dates (its times are this device's
+  clock): wait for undo and as-of? A page requiring `apps` is sent begin again after its own writes, so each paragraph
+  saved works every figure out again (about 1.6 s with PATH): should begin again say which kinds changed? Unknown
+  contingency is the company's factor on the budget; should approved changes draw it down (the owner's contingency
+  or the contractor's)? Who issues (approval, as Save)?
+- **Reflection.** Learned: once a figure is a small value with its rule and records, "traceable" and "frozen" are the
+  same thing: keep the value. Library next: ring 3 a `month-of` and `plural` (both written here; the second app to need
+  them moves them). Editor: better (tests wait for rest); still painful, the 1.6 s begin again when the app writes, and
+  no way to see which cell is slow while typing without the profiler open. Awkward in Sprout: `and` with a bare name on
+  its right reads wrong with no error; a `{` can't be written in a text, so figures can't be holes in the prose.
+  Almost copied: PATH's network and forecast (called through its page instead) and PULSE's `opened-app` line (written
+  in place; a shared word when a third page drives an app). 1.0 still does better: its reports have more types (a
+  portfolio summary, requirements, the look-ahead), choose their sections, and copy as text.
+- Next revision: figures as holes in the writer's prose (`[[finish]]`), the as-of from the change log, and begin again
+  that says which kinds changed so a paragraph saved doesn't run PATH again.
+
+### Round 24: PULSE, revision 2: a chat that reads well (06DEC2026)
+The owner: Trello, Claude, Excel and Slack UIs; this round PULSE as the best of a chat and Slack, in TaskIAP's calm style.
+- **App: PULSE** (`2/apps/pulse.sp`). Channels and record threads in a side list with how many are new (a drawer on a
+  phone, with today and the project pick); a record's thread opens beside the channel on a wide screen and over it on a
+  phone, with Back. Messages in turns (an initials badge, who, the 24-hour time; the next message by the same person the
+  same day joins the turn), a line for each day (DDMMMYYYY), a New line before the first unseen message and a pill that
+  jumps to it (what a reader had seen is kept per thread as it opens; sending clears it). Prose for what's said: ids as
+  small chips in the text that open their thread, @mentions marked; a command as a monospace block; a record's live
+  card once, on the last talk, reply or proposal naming it (not on every mention); the assistant's way of answering
+  beside the time instead of in its name. A proposal is a card with the command and Apply / Dismiss, then Applied or
+  Dismissed. Seen it is a reaction, kept as a message (kind reaction, reply-to the one seen, once a person), counted on a
+  chip; a reaction isn't counted as unread. The box grows as you type; the / and ? and @ hints are a menu above it; / ?
+  Photo Place and Send sit under it; Working shows (after a quarter second) until an Enter-sent message is answered.
+  A report's table keeps its header as it scrolls; CSV shows as a monospace block. Tests cell: three steps more (the
+  page is three parts; avatar and day-divider; a thread in turns with days, New and one turn).
+- **Shared (view words and host, not PULSE's).** `2/host/view.sp`: avatar, message, day-divider, prose, sides,
+  text-area, pill, and a column's follow. `2/host/tab.js`: text-area (a growing text area: Enter sends, Shift and Enter
+  a new line), prose (links as chips, marks), anchor and jump, follow (the newest kept in view by what scrolls it), and
+  body data-working. `2/host/tab.css`: tokens --soft, --tint, --mono, --quick (light and dark), the conversation's styles
+  (each scrolls on its own on a wide screen: the window doesn't), motion (a message slides in 160 ms; the drawer and a
+  thread slide; none with reduced motion). The old mine / reply bubble styles are gone.
+- **Tests.** Site suite: PULSE's selectors moved to `.composer textarea`; on a phone the project pick is in the drawer,
+  so the test taps Threads first. Screenshots: `2/log/06dec2026-pulse-chat-*.jpg` (phone and wide, light and dark).
+  `node 2/sprout/tests.js`: all 326 pass. Site suite: 419 ok, the one expected failure (source/files.json out of date).
+  Lesson: a suite's server must be checked as its own (a port another agent's server held served the old PULSE).
+- **Lines.** In code, 216 added and 61 removed: pulse.sp +85 −39, tab.css +91 −9, tab.js +20 −9, view.sp +16, the test +4 −4.
+- **IDE.** None this round (the round was scoped to PULSE's look); the text-area word is ready for the editor's console.
+- Open questions: should Seen it be offered on the assistant's and the apps' replies too (now only on another
+  person's talk)? Two boxes (channel and thread) like Slack, or one in the pane in front (now one: simpler, no shared
+  draft)?
+- Next revision: the model path joined to PULSE's worker (decision 85, point 4), its answers streaming into the prose.
+
+### Round 25: blocks, revision 2: amazing, measured (06DEC2026)
+The owner: make the blocks editor amazing, best first, measured and honest; mid-round, first: the editor on the daily
+report's page, iPhone dark mode, "Bad design". Decision 92.
+- **"Bad design", fixed first** (`2/editor/editor.sp` `card-of`, `says`, `broken-at`, `draw`; `2/host/tab.js`, `tab.css`).
+  Reproduced on a phone in dark mode: a mistake typed into daily's `change` cell put the same red chip "stale: the page
+  doesn't read yet" on all 48 cards, notes included, and the key bar showed line 46's value; the mistake itself was
+  nowhere. Now one banner on top ("Line 49 doesn't read: … Go to line 49"); the card typed in marked once (red edge, the
+  mistake under its code; when typing, the page read before the edit, so the mistake is in that card wherever the reader
+  noticed it); the key bar says the mistake before a line's value; the other cards only dimmed by their frame (no chip,
+  no opacity, so their words keep AA contrast); notes never dimmed. A stale chip ("waits for x") is no longer red. A
+  mistake in a closed card shows under its line, wrapped (it was hidden on phones). Code lines that go past the right
+  edge fade there. Placeholders use the muted colour (AA). Every token pair measured: 4.6 to 17 in light and dark.
+  Why the live page didn't read: every shipped version of daily since round 7 reads (checked against today's reader and
+  compiler); the screenshot's key bar means a card was being typed in, so it was the edit (or a draft kept in that
+  browser) that didn't read, not the page. A test now checks that every shipped page reads in the editor, with no
+  mistakes. Before and after (iPhone 13, dark): in the scratchpad, `before-card.jpg` and `after-card.jpg`.
+- **A palette that teaches, in the host, at once** (`2/host/tab.js` `palette`, `reachOf`, `peekFor`). The palette was
+  worked out in Sprout on every tap (52 to 266 ms); it's completion, which already lives in the host for typing, so it's
+  drawn there now from the words the view already carries: 6 to 28 ms from the tap (software Chromium, iPhone 13
+  emulated, other suites running). One `reachOf` for typing and blocks. Fits first: in a path, the fields of what the
+  step before gives (s → today, items), then its kind's words; else the tapped word's family (heading → the view's words),
+  then names in the cell, the page's cells and the rings' words; each with its example or value, and, a turn later, what
+  it would give right here with the app's real values (`para` → a para "Count: 0"; `today` → "04DEC2026"); a few
+  letters find; arrows and Enter on a keyboard. The editor's part shrank to one event, `peek` (texts run with
+  `run-step` against the preview's state, nothing carried out); `pick`, `find` and the Sprout palette are gone.
+- **Never a broken program** (`2/sprout/blocks.js` `rules`, `edit`). A held slot takes only a cell; `if`'s cell keeps
+  [when true, when false]; match's cell keeps its pairs; each refusal says what, where and a fix, and nothing changes.
+  An empty held slot says what it needs ("needs a cell to keep", "needs [when true, when false]") and is tappable, with
+  `[x | x]` and `[]` offered; the page keeps running its last good version meanwhile. No shipped page breaks a rule.
+- **Inspect** (Smalltalk). Tap any chip of a path: what each step gives now (s: 2 fields → items: 3 records, the last
+  open with its fields, as a table); tap a ( ) reporter's edge: its value; a row's grip: what the row gives. A draw or
+  helper cell's first input stands for the preview's state, so its paths run.
+- **Height.** In a cell of more than 24 rows, long rows fold to one line (their text and value; tap to open, fold to
+  shut); a row holding a body stays open and its own rows fold; rows of values only draw compact. Toolbox talks' tests
+  cell: 9.1 screens open with the new thumb-sized targets, 0.8 folded (text: a third of one).
+- **Feel.** Chips 40 px and grips 36×44 on a touch screen; hold a grip a third of a second to lift a row: the rows around
+  it slide to make room, a line marks where it lands, and let go it settles there before the page answers (no jump);
+  hold a palette word's grip to drag it onto any slot; Escape closes, Ctrl/Cmd Z undoes, Shift redoes; screen-reader
+  labels on rows (text and value), paths, the palette and its words; dates as DDMMMYYYY in chips, values, the inspector
+  and every table (`sheet.js`'s `dmy`, shared, now replacing every ISO date in a text).
+- **Taps against typing** (iPhone 13 emulated, blocks only, checked equal to the text typing gives): a new case in the
+  punch list's update, `"all-levels", (state level := "all")`: 8 taps and 19 keys = 27 (the card, Blocks, the level
+  pair's grip, Copy row, the copy's key, type `"all-levels"` Enter, `event`, the whole path, type `"all"` Enter) against
+  about 39 typing (the card, a tap to the line's end, Enter, 36 characters). Round 18's: 17 vs ~31, 2 vs ~7, 5 vs ~6
+  stand. The case wasn't kept: nothing sends it yet, and a case nothing sends is cruft.
+- **Timings, honest.** Palette open 6 to 28 ms (was 52 to 266). A block edit from tap to blocks drawn: on the counter
+  and punch-list pages 89 to 216 ms; over the punch app (live records) 98 to 434 ms, the same as a keystroke there (112
+  to 247 ms): the cost is the page's check and preview on each edit, not blocks (the worker's last slice ~35 ms; the
+  view patched in 2 to 5 ms, now in `data-drawn`). Over the 100 ms budget on this software Chromium; see questions.
+- **Tests.** `node 2/sprout/tests.js`: 334, was 331 (the round trip over every cell still exact; slot rules and refusals; no
+  shipped page breaks a rule; every shipped page reads in the editor; the editor's tests cell: peek, the three card
+  states while a page doesn't read). Site suite, on a phone: the palette drawn in under 100 ms with the view's words first
+  and a para's preview; para put in; a path's steps with values, dates DDMMMYYYY and s's fields first; a typed mistake:
+  one banner, the card marked, the key bar, no stale chips, notes not dimmed, mended and gone.
+- Lines: about 320 added, 125 removed (the Sprout palette, `pick` and `find`, the opacity rule, the red stale chip).
+- **IDE.** This round was the IDE.
+- **Open questions.** The reader's message for an unclosed bracket ("this indent lines up with no line above") names a
+  line after the real one and gives no fix: the reader is another round's (`read.js`); worth a better one. A block edit
+  over a live app is 100 to 400 ms: should an edit check only its own cell first and the page after (a stale preview for
+  a moment)? Should a big table in the inspector open folded?
+- **Reflection.** Learned: the palette is completion, so it belonged where completion already was; the page only needed
+  to answer "what does this step give", one event. A slot rule is a sentence over the reader's tree, not a type system.
+  Library next: the view words need notes with examples (the palette shows them bare). Editor better: much, for reading a
+  cell (fold, inspect) and finding the next word; still painful, a new structure is typed, and every edit pays for the
+  whole page. Awkward: `if` with one branch reads naturally and is a mistake. Almost copied: a second date formatter
+  (sheet.js's shared instead). 1.0 still does better: Xtrůd's text editor's speed on a big file.
+- Next revision: an edit that checks its own cell first (under 100 ms over a live app), and new steps from the palette
+  (a row added with a word, not only copied).
