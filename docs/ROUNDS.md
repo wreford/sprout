@@ -1037,8 +1037,9 @@ make it amazing, keeping text and blocks always the same program. (Numbered 18 h
   `literal-` name is made again. The fixed record layout (1,665 against 240 bytes) is left: genes don't need it.
 - **Tests.** `node 2/sprout/tests.js`: 326 (the join's rules and errors, the random join test, eleven on genes: three
   record shapes, one ball, words on the same cell, own field first, missing fields, a page's own gene not answered
-  outside it, two genes giving one word, a gene clashing with a cell word, classic words untouched). Site suite: see the
-  commit. Lines: about 400 added and 345 removed over both commits (the RFI app 13 fewer).
+  outside it, two genes giving one word, a gene clashing with a cell word, classic words untouched). Site suite: all passed but the expected source/files.json line (419 ok); it
+  found three more copies (PULSE's message defaults and box class, 2/perf.html's real work), fixed. Lines: about 400
+  added and 345 removed over the commits (the RFI app 13 fewer).
 - **Open questions.** Should the right side of `..` hide an outer name the left also has (as built), or see only the
   left's fields it changes? Is "written in a literal- cell's own cell" the right line between a kind's words (see the
   value as `cell`) and a gene's (see its fields)? `ranked`'s one order for every status set differs from three apps' own
