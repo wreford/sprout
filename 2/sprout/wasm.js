@@ -31,8 +31,8 @@ const at8 = (p, i) => [...op.get(p), ...op.get(i), ...i32c(3), ...op.shl, ...op.
 const F = { '+': 0xa0, '-': 0xa1, '*': 0xa2, '/': 0xa3, '<': 0x63, '>': 0x64, '<=': 0x65, '>=': 0x66 };
 
 // ---- the library's and the core's words, as found where the run is: the subset takes only these
-const LIB = { max: '[n | if (number > n) [number, n]]', min: '[n | if (number < n) [number, n]]', mod: '[n | number - (n * (number / n floor))]', times: '[f | spread [1, number, [i | [f i]]]]',
-  fold: '[start f | go : [acc a b | mid : (a + b) / 2 floor, if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]] go [start, 1, cell #count]]', each: '[f | spread [1, cell #count, [i | [f (cell i)]]]]' };
+const LIB = { max: '[n | if (number > n) [number, n]]', min: '[n | if (number < n) [number, n]]', mod: '[n | number - (n * (number / n floor))]', times: '[f | spread [1, number, [i | v : f i, [v]]]]',
+  fold: '[start f | go : [acc a b | mid : (a + b) / 2 floor, if (a > b) [acc, if (a = b) [f [acc, cell a], go [go [acc, a, mid], mid + 1, b]]]] go [start, 1, cell #count]]', each: '[f | spread [1, cell #count, [i | v : f (cell i), [v]]]]' };
 const LAZY = { count: 'cell #count', last: 'cell (cell #count)' };
 const core = (k, w) => G.names.get('literal-' + k).v.f.get(w)?.v;
 function wordOf(g, env, kind, w) {   // which of the subset's words w is on this kind, here; null if none (or not the library's own)

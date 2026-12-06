@@ -30,7 +30,7 @@ spread : [a b f | mid : (a + b) / 2 floor, if (a > b) [[], if (a = b) [f a, (spr
 literal-cell : literal-cell .. [
   match : [~pairs | match-in [cell, ~pairs]]
   #each : "each f: f sent each item in order, the results in a cell. Example: [1, 2, 3] each [x | x * 2] gives [2, 4, 6]"
-  each : [f | spread [1, cell #count, [i | [f (cell i)]]]]
+  each : [f | spread [1, cell #count, [i | v : f (cell i), [v]]]]
   #keep : "keep f: the items f says true to, in order. Example: [1, 2, 3, 4] keep [x | x > 2] gives [3, 4]"
   keep : [f | spread [1, cell #count, [i | v : cell i, if (f v) [[v], []]]]]
   #fold : "fold [start, f]: f sent [so-far, item] for each item in order, starting from start. Example: [1, 2, 3, 4] fold [0, [a b | a + b]] gives 10"
@@ -92,7 +92,7 @@ literal-number : literal-number .. [
   #mod : "mod n: the remainder; its sign follows the divisor. Example: [17 mod 5, -1 mod 5] gives [2, 4]"
   mod : [n | number - (n * (number / n floor))]
   #times : "n times f: [f 1, …, f n]. Example: 3 times [i | i * i] gives [1, 4, 9]"
-  times : [f | spread [1, number, [i | [f i]]]]
+  times : [f | spread [1, number, [i | v : f i, [v]]]]
   #max : "the larger of the two. Example: 3 max 5 gives 5"
   max : [n | if (number > n) [number, n]]
   #min : "the smaller of the two. Example: 3 min 5 gives 3"

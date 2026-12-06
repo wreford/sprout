@@ -15,6 +15,7 @@ export function format(src) {
     if (t.n !== undefined) return String(t.n);
     if (t.s !== undefined) return quote(t.s);
     if (t.square) return term({ ...t, run: false, square: false }, pad) + '!';   // [ … ]! written in place
+    if (t.tilde) return '~' + term({ ...t, run: true, tilde: false }, pad);   // ~( … ) written in place
     if (t.bang) return term(t.bang, pad) + '!';
     if (t.parts) return '"' + t.parts.map((p, k) => k % 2 ? '{' + chain(p, pad) + '}' : quote(p).slice(1, -1)).join('') + '"';
     const one = inline(t.c, t.run), [a, b] = open(t); if (one && one.length <= W) return one;

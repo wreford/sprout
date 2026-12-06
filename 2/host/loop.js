@@ -82,7 +82,7 @@ export function makeLoop(db, o) {
     // a step of the loop: the run goes on until it finishes, waits, or its time is up (then it pauses between its own
     // steps, one level deep: a step that sends a message runs to its end). True when done with.
     step(r, budget = Infinity) {
-      const end = performance.now() + budget, was = S.hooks.effect; current = r; S.hooks.effect = e => answer(r, e);
+      const end = performance.now() + budget, was = S.hooks.effect; current = r; S.turn(); S.hooks.effect = e => answer(r, e);   // turn: a held step with an effect runs at most once a turn
       try { if (!r.fn?.fn) return L.commit(r, S.call(r.fn, r.msg, o.up));   // a host's word: at once
         r.run ??= S.openCall(r.fn, r.msg, o.up);
         return S.deep(() => S.advance(r.run, () => performance.now() < end)) ? L.commit(r, r.run.result) : false }

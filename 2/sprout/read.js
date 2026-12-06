@@ -43,7 +43,15 @@ export const joinedSteps = (l, d, s) => !d.items.length ? like(l, s.names) : s.k
 // a gene's word (a word joined onto the words cells answer, written outside a literal- cell's own) reading a field the cell lacks
 export const needs = (word, w, cell) => { const fs = [...cell.f.keys()].filter(k => typeof k === 'string' && k[0] !== '#');
   return `${word ? word + ' ' : 'this word '}needs a ${w} field; this cell has ${fs.length ? fs.slice(0, 10).join(', ') + (fs.length > 10 ? ', …' : '') : 'none'}` };
-export const unordered = 'this record was read from the store, where its fields have no order, so ! has no last step to give: name the field you want (as in rfi status)';
+// := (or a method's change going back, back) to a name that isn't there; or, from a held step (worked out when read), to
+// a name outside its cell, which it may never change
+export const noName = (path, t, back, near, held) => held ? `${back ? `${t.w ?? 'this'} changes ${path[0]}` : `${path.join(' ')} := … changes ${path[0]}`}, a name outside this cell, but a step in [ ] is held (worked out when it is read), so it never changes a name outside it. Make the change a step of its own before the cell, or run it now with ( … ): (${path.join(' ')} := …)`
+  : back ? `${t.w ?? 'this'} changes ${path[0]}, which is made outside this cell: a cell that takes a message never changes a name made outside it, so change ${path[0]} where it is made`
+  : `${path[0]} isn't a name of this cell: := changes a name that exists here (: makes a new one)${near ? `; did you mean ${near}?` : ''}`;
+// a held step read while it is being worked out (square brackets hold: c : [a : c a] reads a through c)
+export const reads = it => it.name !== undefined ? `${it.name} reads itself: working out ${it.name} (${it.text}) needs ${it.name} again, through a name that leads back to it. Give ${it.name} a value that doesn't read it, as in ${it.name} : 0`
+  : `this step reads itself: working out ${it.text} needs its own value again, through a name that leads back to it`;
+export const unordered ='this record was read from the store, where its fields have no order, so ! has no last step to give: name the field you want (as in rfi status)';
 // an input missing: what the cell takes, and how to send it
 export function missing(d, name, sent) {
   const who = d.word ?? 'this cell', ins = d.inputs.map(x => x.name);
@@ -153,7 +161,9 @@ function parse(p, t) {
   if (t.k === 'w') return { w: t.v, ...here };
   if (t.k === 'n') return { n: t.v, ...here };
   if (t.k === 's') return { s: t.v, ...here };
-  if (t.k === '~') { const n = p.t[p.i++]; if (n?.k !== 'w') fail('~ goes before a name', t); return { w: n.v, held: true, ...here, end: n.end } }
+  if (t.k === '~') { const n = p.t[p.i++];   // ~( … ) holds what ( … ) would run: it is [ … ] (the trial: ! and ~ are inverses)
+    if (n?.k === '(') { const c = cell(p, n); return { c, run: false, tilde: true, ...here, end: p.t[p.i - 1]?.end } }
+    if (n?.k !== 'w') fail(`~ goes before a name or round brackets: ~x passes a held input on, ~( … ) holds what ( … ) would run`, t); return { w: n.v, held: true, ...here, end: n.end } }
   if (t.k === '[' || t.k === '(') { const c = cell(p, t); return { c, run: t.k === '(', ...here, end: p.t[p.i - 1]?.end } }
   if (t.k === 'i') return { parts: t.v.map((s, k) => k % 2 ? inner(s, t) : s), ...here };
   fail(`${t.k} can't start a step`, t);

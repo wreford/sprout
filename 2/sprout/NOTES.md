@@ -15,8 +15,9 @@ does what is written until the owner says otherwise. Most important first.
    of round brackets and cells being made around it, up to the function run it's in, and, in a method, the fields of the
    cell that got the message. It never reaches a name outside a function: `f : [x | rfi close]` with `rfi` outside `f`
    is an error ("rfi isn't a name of this cell"). Should a function's change go back to a name outside it?
-2. **A cell being made passes a change back out**, as round brackets do: `[rfi close-with "done", rfi status]` changes
-   `rfi` where the cell is written. Is that wanted, or should only round brackets do it?
+2. **Answered by the held-brackets trial (06DEC2026): only round brackets pass a change out.** A step in `[ ]` is held (worked
+   out when read), so it never changes a name outside its cell: `[rfi close-with "done", rfi status]` says so and shows
+   `(d : rfi close-with "done", [d, rfi status])`. Is that the line the owner wants if the trial stays?
 3. **Decided (owner, 06DEC2026): a field hides an outer name for the fields after it; the error says so; see the review.** **`:` and outer names.** `:` is an error only when the name is in the same cell; a cell may make a name that a cell
    around it has (`x : 1, c : [x : 2]`). Otherwise every record would have to avoid every name in scope.
 4. **What makes a method.** A cell without `|` whose steps change (`:=`) a name it didn't make itself runs when sent,
@@ -53,8 +54,17 @@ does what is written until the owner says otherwise. Most important first.
 11. **Equality.** `=` compares canonical text: numbers to 15 significant digits, named fields in name order, functions by
     their text (not what they captured), lazy fields by their code. Is a function's content its text alone?
 12. **Depth.** 400 calls (lazy fields count). Is that the number?
-13. **`#` notes run.** A `#` field is a real field, so it's worked out when its cell is made: wrapping code in a `#` field
-    no longer turns it off. How should code be turned off now?
+13. **`#` notes are held (the trial).** A `#` field is a real field, worked out when read, like any other: code wrapped in a
+    `#` field runs only if something reads it (showing the cell does). Is that enough to turn code off?
+13a. **Holding, as built (the trial, round 20).** A cell's step is kept with the names above it in its cell (then the names
+    outside), so a copy that changes a field keeps a plain field's value as written (`cost` 5,000) while a `~` field reads
+    the copy's (`fresh` 6,250): should plain fields read the copy's too? That would make `old : x, x := x + 1` in a joined
+    cell give the new x. A name's version is its binding, so `settings font-size := 16` reworks everything that read
+    `settings`, not only what read its `font-size`: finer versions (per field) wait for a measurement. `print` is not an
+    effect, so a held print runs again when a name it read changes; an effect (`save`, `notify`) runs at most once a turn.
+    Made straight away (no one could tell): a literal, a `[ ]`, a name above it in the cell, and a name outside holding a
+    plain value (read now, kept with its version). `each` and `times` keep their results as names worked out in the run
+    (`[i | v : f (cell i), [v]]`), so their effects happen during `each`, as before.
 14. **Partly decided (owner, 05DEC2026): `:=` along a path follows a name's number, as reading does; see the review.** **Paths only with `:=`.** `rfi due : 5` is an error; to add a field, `rfi := rfi .. [due : 5]`.
 15. **`..` on text** shows what's on its right (`"a" .. 5` is `"a5"`).
 16. **Pausing costs nothing unless asked.** The evaluator is written as generators, so a run can stop before any step
