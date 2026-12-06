@@ -1,5 +1,5 @@
 {
- "bytes": 4633868,
+ "bytes": 4641060,
  "files": [
   "about.html",
   "all-10.html",
@@ -100,6 +100,7 @@
   "notes/keep-the-as-built-schedule.html",
   "notes/keep-two-weeks-of-ready-work.html",
   "notes/lags-hide-reasons.html",
+  "notes/left-to-right-bind-and-rebind.html",
   "notes/look-further-than-your-longest-lead-time.html",
   "notes/measure-time-to-tools.html",
   "notes/measured-on-my-phone.html",
