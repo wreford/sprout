@@ -178,10 +178,11 @@ function inReach(w, f) {
   const v = f && 'v' in f ? f.v : undefined, k = KIND(v), fields = k === 'cell' ? [...v.f.keys()].filter(x => typeof x === 'string' && x[0] !== '#').slice(0, 40) : [];
   return { w, of: '', hint: v === undefined ? '' : k ? brief(v) : describe(v).s, kind: k, fields };
 }
-function wordsOf(cells) {   // the rings', the view's and the host's names and kind words, each with its note's example
-  const all = new Map(), add = (w, of, hint) => { const k = of + ' ' + w, o = all.get(k); if (!o) all.set(k, { w, of, hint, kind: '', fields: [] }); else if (!o.hint) o.hint = hint };
+function wordsOf(cells) {   // the rings', the view's and the host's names and kind words, each with its note's example and the place it's from (its family)
+  const all = new Map(), add = (w, of, hint) => { const k = of + ' ' + w, o = all.get(k); if (!o) all.set(k, { w, of, hint, kind: '', fields: [], from }); else if (!o.hint) o.hint = hint };
+  let from = 0;
   const note = (c, w) => { const f = c.f.get('#' + (w === 'count' ? 'count-word' : w)); return typeof f?.v === 'string' ? hintOf(f.v) : '' };
-  for (const c of cells) for (const k of c.f.keys()) { if (typeof k !== 'string' || k[0] === '#') continue;
+  for (const c of cells) for (const k of (from++, c.f.keys())) { if (typeof k !== 'string' || k[0] === '#') continue;
     if (!k.startsWith('literal-')) { add(k, '', note(c, k)); continue }
     const kc = c.f.get(k).v; for (const w of kc.f.keys()) if (typeof w === 'string' && w[0] !== '#') add(w, k.slice(8), note(kc, w)) }
   return [...all.values()];

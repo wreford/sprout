@@ -1239,6 +1239,22 @@ app would need its own paste case); the board's back as the app's record page (r
 
 **Why.** One line an app, the rules in one place, and what's only looking stays instant on a phone.
 
+## 91. The blocks palette is drawn in the tab; the page only answers what steps give; slot rules in the blocks (06DEC2026)
+
+**Decided (the assistant's; the owner asked for a palette that teaches and opens well under 100 ms).** The palette is
+completion, and completion for typing already lives in the tab (2/host/tab.js): both now use one `reachOf` over the
+words the view carries, so a tap on a chip draws the palette at once with no turn of the page. What the tab can't know,
+what a step gives here, it asks with one editor event, `peek` (texts run on their own against the preview's state with
+`run-step`, nothing carried out); the answers fill in the palette's previews and a path's steps (inspect). An edit is
+still the editor's (`block-edit`, checked by the reader and by `rules` in 2/sprout/blocks.js: a held slot takes a
+cell, `if` keeps [when true, when false], `match` keeps its pairs), so the text stays the one truth.
+
+**Alternatives.** The palette worked out in Sprout on each tap (round 18: 52 to 266 ms, a turn of the whole page for a
+look); cached in the editor's state per page (still a turn per tap and per letter); slot rules as types on the reader
+(a type system for three sentences).
+
+**Why.** Looking stays instant and only changing goes through the page; one completion, not two.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

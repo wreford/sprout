@@ -201,6 +201,15 @@ extra.push(['blocks: every cell of every page, to blocks and back, is the same t
     B.edit(u, { act: 'fill', from: at, to: at + 5, put: ' ' }).error, B.edit(u, { act: 'delete', rows: [[0, 3]], row: 0 }).error, B.edit(u, { act: 'copy', rows, row: 7 }).error].join(' | '),
     '[oops can\'t go in place of "add": a [ is never closed, so nothing was changed. Put a name, a number (5) or a text in quotes ("Open"); a bracket must close in the same slot | nothing to put there: pick a word from the list, or type a value (5, "Open", or a name) | a block keeps at least one row: put something in its place instead, or delete the whole cell from its card | there is no row 8 in that block: it has 3']); }
 
+// the slot rules: a held slot takes a cell, if keeps [when true, when false], match keeps its pairs; each refusal says
+// what, where and its fix, and nothing is changed; an empty held slot says what it needs
+{ const v = 'x : if (a) [1, 2]\ny : a match [1, 2, 3, 4]\nz : a keep []';
+  extra.push(['blocks: a slot only takes what fits, and an empty one says what it needs', () => [B.rules(v).length, B.edit(v, { act: 'fill', from: 11, to: 17, put: '5' }).error,
+    B.edit(v, { act: 'delete', rows: [[12, 13], [15, 16]], row: 0 }).error, B.edit(v, { act: 'fill', from: 30, to: 42, put: '[1, 2, 3]' }).error, B.edit(v, { act: 'fill', from: 11, to: 17, put: '[3, 4]' }).ok,
+    B.blocks(v).rows[2].chips.at(-1).needs, B.blocks('w : if (a) []').rows[0].chips.at(-1).needs].join(' | '),
+    `0 | 5 can't go in place of [1, 2]: a held slot takes a cell, so nothing was changed. Write it in [ ], as [r | r status = "Open"] | that delete would break a rule, so nothing was changed: if takes [when true, when false], two steps, and the one on line 1 has 1: put back the step it lost, or use match for more than two | that fill would break a rule, so nothing was changed: match takes pairs, a key and then what it gives, and the one on line 2 has 3 steps, so 3 gives nothing: add what it gives after it, or delete the pair | true | needs a cell to keep | needs [when true, when false]`]);
+  extra.push(['blocks: no shipped page breaks a slot rule', () => ['../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS].flatMap(f => B.rules(read(f))).join(' | ') || 'none', 'none']); }
+
 // ---- the loop in SQLite (2/host/loop.js): turns, effects held to the end, waits, pausing, the safety rule, cascades
 const quiet = console.error, warn = console.warn; console.error = console.warn = () => {};   // SQLite says it has no OPFS in Node
 const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {}, wasmBinary: readFileSync(new URL('../../engine/vendor/sqlite/sqlite3.wasm', import.meta.url)) });
@@ -286,6 +295,10 @@ extra.push(['the editor\'s History says what changed from the version before, in
   'title changed from "A" to "B"; start count changed from 0 to 5; start gained top; the cell update changed; a cell close was added; the note #n was taken out']);
 globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};   // the worker's scope (its words) for the pages
 const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), new sq.oo1.DB(':memory:'));   // the worker's scope on a database in memory
+// every shipped page reads in the editor (the owner's phone once showed a page that didn't): the worker's own check, as the
+// editor opens a page, loads it and finds no mistake, the editor's own tests cell included
+extra.push(['every shipped page reads in the editor, with no mistakes', () => ['../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]
+  .map(f => { const r = C.toJS(W.check(read(f))); return r.loads && r.ok ? '' : `${f}: ${r.errors[0]?.line}: ${r.errors[0]?.message}` }).filter(Boolean).join(' | ') || 'all read', 'all read']);
 // CORE's demonstration in that store, written as CORE writes it the first time (one transaction, one event)
 const { seedRows } = await import('../../workspace/demo.js');
 E.write(W.store(), { put: seedRows(null).map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true });
