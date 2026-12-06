@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TaskIAP 2.0 architecture</title>
+<meta name="description" content="How TaskIAP 2.0 fits together now, and a dated journal of how its architecture changed.">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="stylesheet" href="host/tab.css">
+<style>.page h2 { margin-top: 28px; } .page li { margin: 6px 0; } .page code { white-space: nowrap; }</style>
+</head>
+<body>
+<div class="page">
+<div class="top"><a href="./">TaskIAP 2.0</a></div>
+<h1>2.0 architecture</h1>
+<p>How TaskIAP 2.0 fits together now, kept up to date every round, then a journal of how it changed, newest first. The reasons are in the repository's docs/DECISIONS.md; the plain-words log of everything is <a href="log.html">the 2.0 log</a>.</p>
+
+<h2>How it fits together now (06DEC2026)</h2>
+<ol>
+<li><strong>One store.</strong> 1.0's SQLite store in the browser's private file system, shared by 1.0 and 2.0: <code>records</code> holds each record's current values and <code>changes</code> is the log, only ever added to, naming who made each change and which turn. Tables are numbered by shape, so an older database is set aside, never deleted. One demonstration seed, written once by whichever version opens first. Tabs share it through a lock; in a private window it runs in memory.</li>
+<li><strong>The loop in SQLite, in a worker.</strong> A dedicated worker per tab holds the store and Sprout; the tab only draws. Events, turns and waits are tables: a turn is all or nothing, in one transaction with its event. Budgets are recorded, never enforced by stopping; only a run past 5 s is stopped as one that never ends. Long work, such as refining a forecast, goes in slices between turns.</li>
+<li><strong>Live both ways.</strong> Every write is announced on the store's channel; 1.0 pages and 2.0 apps read the kinds named again and redraw.</li>
+<li><strong>Sprout 2.0, compiled.</strong> Compiled to JavaScript in the page, with a referee that checks it in the tests; number-heavy library words run as WebAssembly written byte by byte in the page, wherever they're called.</li>
+<li><strong>A library in four rings.</strong> Standard (always), extended and batteries included (loaded at start), specialty (asked for). Each ring uses only itself and what's below. Every word's note carries an example that runs as a test. Ring 3 holds the schedule's core: one working calendar, the critical path, Monte Carlo with risks, open items and cost, all matched to 1.0's engine.</li>
+<li><strong>Apps are Sprout pages.</strong> One page per app (<code>title</code>, <code>start</code>, <code>update</code>, <code>draw</code>, <code>tests</code>), run by one shell, on 1.0's record kinds. What two apps need moves to a ring, the view words or the host, never copied. Apps today: RFIs, meeting minutes, punch list, submittals, daily site report, change orders, toolbox talks, PATH and PULSE.</li>
+<li><strong>PULSE drives the apps through their own pages.</strong> A <code>/</code> command is the event the app's own button sends; commands are found from the apps, not listed. Messages are records; a report is one small value changed by each follow-up.</li>
+<li><strong>The editor is in every app.</strong> Loaded only when Edit is tapped, over the running app, with its live state as the preview. Edits are drafts in SQLite until Saved as a version.</li>
+</ol>
+
+<h2>Journal</h2>
+<h3>06DEC2026</h3>
+<ul>
+<li><strong>The editor moved into every app</strong>, loaded only on Edit; the standalone editor stays for new pages.</li>
+<li><strong>PULSE became a first-class interface</strong>: commands found from the apps' pages, so chat has no second copy of any app's logic.</li>
+<li><strong>Hedge in PATH</strong>: risks, open items and cost in the runs; the forecast refines in background slices so a change answers first and tightens after.</li>
+<li><strong>WebAssembly from anywhere</strong>: a library word compiles to WebAssembly wherever it's called, not only when a page calls it directly. Building the network, not Monte Carlo, turned out to be the slow part.</li>
+<li><strong>Live both ways</strong> on the store's channel, and the editor's drafts as rows only ever added.</li>
+<li><strong>The schedule's core moved into Sprout</strong>, ring 3, line for line from 1.0's engine and proven equal on its data.</li>
+<li><strong>Budgets recorded, not enforced.</strong> A 250 ms stop was killing slow starts on real data; only a run past 5 s is stopped now.</li>
+</ul>
+<h3>05DEC2026</h3>
+<ul>
+<li><strong>One store.</strong> 2.0 had grown its own database beside 1.0's; it now uses 1.0's, and most of the change was deleting 2.0 code.</li>
+<li><strong>Tables numbered by shape</strong>, after an old database on a real phone broke a new app.</li>
+<li><strong>A turn and its event in one transaction</strong>, halving a keystroke's commit.</li>
+<li><strong>The app shell</strong>: one Sprout page per app, one shell page, shared view words.</li>
+<li><strong>The library's four rings</strong> and their nine rules.</li>
+</ul>
+<h3>04DEC2026</h3>
+<ul>
+<li><strong>Sprout 2.0 compiled, never interpreted</strong>, the referee kept only for tests; SQLite as the loop's memory; a worker per tab as the server, the tab as client.</li>
+</ul>
+<footer>© 2026 TaskIAP. Released under the MIT licence. <a href="/">TaskIAP</a></footer>
+</div>
+</body>
+</html>
