@@ -4,7 +4,7 @@
 // The evaluator is written as generators: before each step (one compound expression) it yields, so a host can pause a run
 // between any two steps and go on later; an effect (`rfi save`) is yielded to the host, which gives back its result.
 export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null };   // pause: may the run stop before this step?
-import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps } from './read.js';
+import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs } from './read.js';
 export { Fail, fail, load };
 
 // ---- Values: a number, a text, true or false; a cell { f: fields } (a field is { v }, or { lazy, env } worked out when
@@ -32,7 +32,8 @@ function* term(t, sc) {
   if (t.chain) return yield* chain(t.chain, sc);
   if (t.bang) return yield* bang(yield* term(t.bang, sc), t, sc);
   if (t.parts) { let s = ''; for (const [k, p] of t.parts.entries()) s += k % 2 ? show(yield* chain(p, sc)) : p; return s }
-  if (t.w !== undefined) { const [f, s] = find(sc, t.w); if (!f) fail(unknown(t.w, inReach(sc)), t); if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t);
+  if (t.w !== undefined) { const [f, s] = find(sc, t.w); if (!f) { const m = missingIn(sc, t.w); fail(m ?? unknown(t.w, inReach(sc)), t, !!m) } if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t);
+    if (s.self) return yield* getField(s.self.cell, { f, kind: 'cell', kc: s.kc }, t, sc);   // a word of the cells' words, named in a gene's word: on the same cell
     return yield* read(f, s, t, sc.depth) }
   if (t.run) { const s = { names: new Map(), up: sc, through: true, depth: sc.depth }, last = yield* steps(t.c, s), it = t.c.items.at(-1);   // ( … ) gives its last step's value
     if (last === undefined) fail('this cell gives no value', t); return it.name === undefined && !it.change && last?.fn ? yield* run(last.fn, last.env, undefined, last, t, sc) : last }   // (f): f sent no message
@@ -87,7 +88,7 @@ function* setIn(c, [k, ...rest], v, t, depth, sc) {   // a step of the path that
 // strictly left to right: x y is x's field y if it has one (its own, else its kind's, from where it's used), else y's value
 // sent to x. A method's changed cell goes back to the name or path the message came through; the line gives its final value.
 const NO = {}, plain = (t, sc) => { if (t.n !== undefined) return t.n; if (t.s !== undefined) return t.s;   // a literal or a plain name: no generator needed
-  if (t.w !== undefined && !t.held) { const [f] = find(sc, t.w); if (f && 'v' in f) return f.v } return NO };
+  if (t.w !== undefined && !t.held) { const [f, s] = find(sc, t.w); if (f && 'v' in f && !s.self) return f.v } return NO };
 function* chain(ts, sc) {
   let v = plain(ts[0], sc); if (v === NO) { const f = ts.length > 1 && ts[0].w !== undefined && find(sc, ts[0].w)[0]; v = f?.h ?? (yield* term(ts[0], sc)) }   // a held input stays held as a receiver
   let path = ts[0].w !== undefined && !ts[0].held ? [ts[0].w] : null;
@@ -120,6 +121,10 @@ function field(v, name, sc) {
   if (isCell(v)) { if (name === '#count') return { count: true }; const f = v.f.get(name); if (f) return { f, own: true } }
   const kc = kindCell(v, sc), f = kc.f.get(name); return f ? { f, kind: kindOf(v), kc } : null;
 }
+// a gene's word: a word of the cells' words (found where it's used) not written in a literal- cell's own, sent to a cell
+const gene = (v, x) => x.kind === 'cell' && isCell(v) && !x.f.v?.host && !x.f.v?.m && !(x.f.lazy ? x.f.lazy.whole : x.f.v?.fn?.whole) && (!!x.f.lazy || !!x.f.v?.fn);
+const layer = (kc, self, gene, env) => ({ names: kc.f, kc, self, gene, up: { names: new Map([['cell', { get v() { return self.cell } }]]), up: env } });
+function missingIn(sc, w) { for (let s = sc; s; s = s.up) if (s.self) return needs(s.gene, w, s.self.cell) }   // a name a gene's word reads that the cell hasn't
 function* getField(v, x, t, sc) {
   if (x.count) return count(v.f);
   if (x.own) { if (x.f.lazy) return yield* read(x.f, { names: v.f, depth: sc.depth }, t);   // worked out inside the cell that was asked
@@ -127,6 +132,11 @@ function* getField(v, x, t, sc) {
     if (w?.fn || w?.host) return { ...w, recv: v };   // a method: it will run inside v, with v's fields as its names
     if (w?.m) return yield* run(w.m, w.env, undefined, { recv: v }, t, sc);
     return w }
+  if (gene(v, x)) {   // a gene's word: it runs inside the cell (its fields are names), then the words cells answer, on it, then cell
+    const w = x.f.v, kin = { kc: x.kc, gene: t?.w };
+    if (x.f.lazy) { const go = chain(x.f.lazy.chain, { names: v.f, up: layer(x.kc, { cell: v }, t?.w, x.f.env), depth: deeper(sc.depth, t) });
+      if (!x.f.lazy.u?.lib || !t?.u || t.u.lib) return yield* go; try { return yield* go } catch (e) { throw across(e, { word: t.w, example: x.f.lazy.example }, t) } }
+    return { ...w, recv: v, ...kin } }
   const word = x.kind, f = x.f;   // a kind's word: the value itself goes by the kind's name (number, text, boolean, cell)
   if (f.lazy) { const go = chain(f.lazy.chain, { names: new Map([[word, { v }]]), up: f.env, depth: deeper(sc.depth, t) });
     if (!f.lazy.u?.lib || !t?.u || t.u.lib) return yield* go; try { return yield* go } catch (e) { throw across(e, { word: t.w, example: f.lazy.example }, t) } }
@@ -159,7 +169,7 @@ function* run(d, env, m, callee, t, sc) {
 }
 function* run1(d, env, m, callee, t, sc) {
   let up = env, holder = null;
-  if (callee.recv) { holder = { cell: callee.recv, changed: false }; up = { names: callee.recv.f, up: env, holder, depth: sc.depth } }
+  if (callee.recv) { holder = { cell: callee.recv, changed: false }; up = { names: callee.recv.f, up: callee.kc ? layer(callee.kc, holder, callee.gene, env) : env, holder, depth: sc.depth } }
   else if (callee.whole) up = { names: new Map([[callee.whole[0], { v: callee.whole[1] }]]), up: env };
   const s = { names: new Map(), up, depth: deeper(sc.depth, t) };
   yield* unpack(d, m, s, t);

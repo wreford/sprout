@@ -42,6 +42,10 @@ rings 2 and 3; ring 4 comes only when a page names it.
 - A word's note is `#word`, beside the word or at the top of its file (count's is `#count-word`, since `#count` is the
   core's), and ends with `Example: step gives value`, the value as Sprout shows it. `node 2/sprout/tests.js` runs every
   example on both engines and fails a word without one.
+- Genes (owner, 06DEC2026): ring 3 holds three, `dated` (`is-late`, `days-open`, `closed-statuses`), `ball-in-court`
+  (`ball`, the RFI's, punch list's and submittals' made one) and `ranked` (`rank`, `before`), and joins them onto the
+  words every cell answers (`literal-cell : literal-cell .. dated .. ball-in-court .. ranked`). Each gene's note names the
+  fields its words read; each word has its example. A page can join its own the same way, for itself only.
 - Rule 6, at the writer's line (05DEC2026): the loader marks the library's files; where a step of the writer's sends to
   a library word and the word fails inside, the message names the writer's line and the word (`line 3: take: [1, 2]
   has only 2 items`), with the word's example when the message is the core's rather than the word's own (`fold: 0 takes

@@ -23,7 +23,13 @@ does what is written until the owner says otherwise. Most important first.
    inside the cell that got it. A function (with `|`) read from a cell is a method too: its names are that cell's fields,
    then its own message; if it changes one of them, it gives back the changed cell. A field holding a plain cell stays
    data.
-5. **A kind's words see the value, not its fields.** Inside `literal-number`'s words the value is `number` (`text`,
+5. **A kind's words see the value, not its fields; a gene's see its fields.** (Genes: owner, 06DEC2026.) A word written in a
+   `literal-…` cell's own cell (`literal-cell : literal-cell .. [ … ]`) sees the value by the kind's name, below. A word
+   of a gene joined on (`literal-cell : literal-cell .. dated`) runs inside the cell: its fields are names, then the
+   words cells answer (on the same cell), then `cell` (the cell whole, for `cell has "court"`), then the gene's own
+   names. A name it reads that the cell lacks: "is-late needs a due field; this cell has title, status". Where a word is
+   written decides which it is: is that the line, or should a gene's word be marked some other way?
+   Inside `literal-number`'s words the value is `number` (`text`,
    `boolean`, `cell` likewise) and nothing else; a cell's own methods see its fields as names. So a record with a field
    called `f` or `go` never breaks the library. Booleans are a fourth kind (`literal-boolean`, `boolean`): the review
    names three.

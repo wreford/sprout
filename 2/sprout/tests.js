@@ -164,7 +164,8 @@ const noteOf = (d, w) => d.items.find(x => x.name === '#' + (w === 'count' ? 'co
 const examples = new Map(), noNote = [];
 for (const f of ['lib.sp', 'ext.sp', 'batteries.sp']) { const d = S.load(read(f)), own = x => x.name !== undefined && x.name[0] !== '#';
   for (const it of d.items.filter(own)) { const kind = it.name.startsWith('literal-') && it.chain.at(-1)?.c;
-    for (const [c, w] of kind ? kind.items.filter(own).map(x => [kind, x.name]) : [[d, it.name]]) {
+    const genes = it.name.startsWith('literal-') && !kind && it.chain.filter(t => t.w !== undefined && t.w !== '..' && t.w !== it.name).map(t => d.items.find(x => x.name === t.w)?.chain[0]?.c).filter(Boolean);   // literal-cell : literal-cell .. dated .. …: each gene's words
+    for (const [c, w] of kind ? kind.items.filter(own).map(x => [kind, x.name]) : genes.length ? genes.flatMap(g => g.items.filter(own).map(x => [g, x.name])) : [[d, it.name]]) {
       const note = noteOf(c, w) ?? noteOf(d, w), m = note?.match(/ Example: (.*) gives (.*)$/);
       if (m) examples.set(note, [`the example in ${f}'s note on ${w}`, m[1], m[2]]); else noNote.push(`${f} ${w}`) } } }
 extra.push(['every library word has a # note ending with an example', () => noNote.join(', ') || 'all have one', 'all have one']);
@@ -400,6 +401,21 @@ extra.push(['has, without and group, faster underneath, give their Sprout defini
   const rand = (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 })(9); let same = 0, errors = 0, differ = '';
   for (let t = 0; t < 300; t++) { const p = pairsProgram(rand), a = go(p), b = goC(p); if (a === b) same++; else differ ||= `${p}\n    referee:  ${a}\n    compiled: ${b}`; if (/stopped/.test(a)) errors++ }
   return differ || `${same} same, ${errors} of them errors` }, '300 same, 65 of them errors']);
+// genes (the owner, 06DEC2026: composable behaviours found by duck typing): ring 3 joins dated, ball-in-court and ranked
+// onto the words every cell answers; any cell with the fields answers them
+tests.push(
+  ['a gene\'s words work on any cell with the fields: an RFI, a punch item, a submittal', '[[id : "rfi-004", due : "2027-04-12", status : "Open", court : "Designer", to : "Rui Costa"] is-late "2027-04-19", [id : "punch-01", due : "2027-04-20", status : "Open", trade : "Carpentry"] is-late "2027-04-19", [id : "sub-01", due : "2027-04-01", status : "Approved", reviewer : "Aiko Tanaka"] is-late "2027-04-19"]', '[true, false, false]'],
+  ['… one ball for the three: by court for an RFI, by status for a punch item and a submittal', '[[court : "Designer", to : ""] ball, [court : "Owner"] ball, [status : "Open", trade : "Carpentry"] ball, [status : "Done", trade : "Carpentry"] ball, [status : "Submitted", reviewer : "Aiko Tanaka"] ball, [status : "Revise and resubmit", from : "org-05"] ball, [status : "Closed"] ball]', '["the designer", "the owner", "Carpentry", "us", "Aiko Tanaka", "org-05", ""]'],
+  ['… inside a gene\'s word the fields are names, and so are the cells\' other words, on the same cell (rank reads closed-statuses)', '[[status : "Answered"] rank, [status : "Draft"] rank, [status : "Open", due : "a"] before [status : "Open", due : "b"]]', '[3, 2, true]'],
+  ['… and a cell\'s own field comes first', '[ball : "mine", court : "Owner"] ball', 'mine'],
+  ['a gene\'s word reading a field the cell lacks says which it needs and which the cell has', '[id : "rfi-9", title : "Stair nosing", status : "Open"] is-late "2027-04-19"', 'stopped: line 1: is-late needs a due field; this cell has id, title, status'],
+  ['… through another word of the cells too (ball reads trade at an open punch item)', '[id : "punch-9", status : "Open"] ball', 'stopped: line 1: ball needs a trade field; this cell has id, status'],
+  ['a page joins a gene onto its cells\' words; a cell outside that page answers nothing of it', 'loud : [~shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[page [title : "Pour"], [title : "Pour"] has "shout"]', '["Pour!", false]'],
+  ['… there, without it, the word is no field of the cell', 'loud : [~shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[title : "Pour"] shout', 'stopped: line 3: [title : "Pour"] has no field shout: did you mean sort?'],
+  ['two genes giving one word in a scope: the ordinary error of a name in both', 'a : [w : [x | 1]]\nb : [w : [x | 2]]\nliteral-cell : literal-cell .. a .. b', 'stopped: line 3: w is in both: change it in the second with w := …, or leave one out'],
+  ['… and a gene giving a word the cells already answer', 'g : [count : [x | 0]]\nliteral-cell : literal-cell .. g', 'stopped: line 2: count is in both: change it in the second with count := …, or leave one out'],
+  ['words written in literal-cell\'s own cell still see the cell whole, as cell, so a record\'s fields never break them', '[cell : 5, f : 7, 1, 2] each [x | x * 10]', '[10, 20]'],
+);
 tests.push(
   ['pairs: numbered fields in order, then the rest by name', '[4, 5, x : 1, b : 2] pairs', '[[1, 4], [2, 5], ["b", 2], ["x", 1]]'],
   ['from-pairs: back to a cell; a key must read as a name', '[["status", "open"]] from-pairs status', 'open'],

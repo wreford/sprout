@@ -31,7 +31,7 @@ function marked(d) {
   if (d.u) d.u.lib = true;
   const one = c => { for (const it of c.items) { const m = typeof it.chain[0]?.s === 'string' && / Example: (.*) gives /.exec(it.chain[0].s), w = it.name === '#count-word' ? 'count' : String(it.name).slice(1);
     const x = m && it.name[0] === '#' && c.items.find(y => y.name === w); if (x) (x.chain.length === 1 && x.chain[0].c ? x.chain[0].c : x).example = m[1] } };
-  one(d); for (const it of d.items) if (String(it.name).startsWith('literal-') && it.chain.at(-1)?.c) one(it.chain.at(-1).c);
+  one(d); for (const it of d.items) if ((String(it.name).startsWith('literal-') || it.chain.length === 1) && it.chain.at(-1)?.c && !it.chain.at(-1).c.inputs.length) one(it.chain.at(-1).c);   // a kind's own words, and a gene's
   return d;
 }
 // the library on an engine (core.js or compile.js): the scope pages run in, each ring's cell (top first), and kind(k), the

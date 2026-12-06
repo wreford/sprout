@@ -21,6 +21,6 @@ project : [rfis : [original, rfi]]
 project rfis 1 close
 #a-procedure-that-closes-every-answered-rfi : "a step taken by a person-approved procedure, written as a cell sent the RFIs"
 close-answered : [rs | rs each [r | if (r status = "answered") [(r close), r]]]
-batch : [rfi .. [status : "answered", log : []], original]
+batch : [rfi .. [status := "answered", log := []], original]
 closed : close-answered batch
 [original status, rfi status, rfi log, second status, note, project rfis 1 status, closed each [r | r status]]

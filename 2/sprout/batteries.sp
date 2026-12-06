@@ -1,7 +1,31 @@
 #note : "Sprout's batteries-included library (ring 3): construction and project work. It runs inside the extended library's cell (ext.sp), so it sees every name in rings 1 and 2 and nothing above; a page runs inside this file's cell. Its words come as the catalogue is settled (docs/SPROUT-LIBRARY.md), each when a second app needs it. Each word's #note ends with an example and what it gives, and the suite runs every one."
 
-#is-late : "is-late [record, today]: CORE's rule (workspace/apps.js, late): it has a due date (kept as 2026-12-05), the date has passed, and its status isn't one that ends it (Closed, Done, Answered, Validated, Approved, Approved as noted, Rejected, Resolved, Issued, Met). Example: is-late [[status : \"Open\", due : \"2027-04-12\"], \"2027-04-19\"] gives true"
-is-late : [r today | ends : ["Closed", "Done", "Answered", "Validated", "Approved", "Approved as noted", "Rejected", "Resolved", "Issued", "Met"], r due != "" and (r due < today) and (ends keep [e | e = (r status)] count = 0)]
+#genes : "Genes (the owner, 06DEC2026: composable behaviours, not classifications): a gene is a plain cell of words that read the fields they need. This ring joins its genes onto the words every cell answers (literal-cell, at the end of this note's group), so any record with the fields answers them: r is-late today, r ball. Inside a gene's word the cell's fields are names, so are the cells' other words (on the same cell), and the cell itself is cell. A word whose field is missing says which it needs and which the cell has."
+#dated : "a record with a due date and a status (and, for days-open, the date it was raised: on), and CORE's late rule. Reads due, status, on. Example: [due : \"2027-04-12\", status : \"Open\"] is-late \"2027-04-19\" gives true"
+dated : [
+  #closed-statuses : "the statuses that end a record, as CORE's late rule lists them (workspace/apps.js, late). Example: [] closed-statuses count gives 10"
+  closed-statuses : ["Closed", "Done", "Answered", "Validated", "Approved", "Approved as noted", "Rejected", "Resolved", "Issued", "Met"]
+  #is-late : "is-late today: it has a due date (kept as 2026-12-05), the date has passed, and its status isn't one that ends it. Reads due, status. Example: [[due : \"2027-04-12\", status : \"Open\"] is-late \"2027-04-19\", [due : \"2027-04-12\", status : \"Closed\"] is-late \"2027-04-19\", [due : \"\", status : \"Open\"] is-late \"2027-04-19\"] gives [true, false, false]"
+  is-late : [today | due != "" and (due < today) and (closed-statuses keep [e | e = status] count = 0)]
+  #days-open : "days-open today: the days from when it was raised to today. Reads on. Example: [on : \"2027-04-12\"] days-open \"2027-04-19\" gives 7"
+  days-open : [today | on days-to today]
+]
+#ball-in-court : "who has to act next, by the fields a record has (an RFI's, a punch item's, a submittal's ball, made one). Reads court and to (an RFI), else status and, as it needs, trade, reviewer or from. Example: [[court : \"Designer\", to : \"Rui Costa\"] ball, [status : \"Open\", trade : \"Carpentry\"] ball, [status : \"Under review\", reviewer : \"\"] ball] gives [\"Rui Costa\", \"Carpentry\", \"the reviewer\"]"
+ball-in-court : [
+  #ball : "who has the ball: with a court (CORE's ball in court), us for the contractor, the person it went to (else the designer), the owner; else by its status: the trade while a punch item is open, us once it's done, the reviewer while a submittal waits for review, the firm it's from (its id: the page names it) when it's to be submitted or came back, the design team while it waits on design; nobody (\"\") at any other. Example: [[court : \"Contractor\"] ball] gives [\"us\"]"
+  ~ball : if (cell has "court") [court match ["Contractor", "us", "Designer", if (to = "") ["the designer", to], "Owner", "the owner", any, ""], status match ["Open", trade, "Done", "us", "Submitted", if (reviewer = "") ["the reviewer", reviewer], "Under review", if (reviewer = "") ["the reviewer", reviewer], "Revise and resubmit", from, "Rejected", from, "Not yet due", from, "Waiting on design", "the design team", any, ""]]
+]
+#ranked : "records put in order, what needs acting on first: by rank, then by due date. Reads status and due (and closed-statuses, a word of dated). Example: [[id : \"a\", status : \"Closed\", due : \"2027-04-01\"], [id : \"b\", status : \"Draft\", due : \"\"], [id : \"c\", status : \"Open\", due : \"2027-04-09\"], [id : \"d\", status : \"Open\", due : \"2027-04-02\"]] sort [x y | x before y] each [x | x id] gives [\"d\", \"c\", \"b\", \"a\"]"
+ranked : [
+  #rank : "where its status puts it: 1 while someone has to act on it, 2 not started yet (a draft, a submittal not yet due or waiting on design), 3 once its status ends it. Example: [[status : \"Open\"] rank, [status : \"Draft\"] rank, [status : \"Answered\"] rank] gives [1, 2, 3]"
+  ~rank : if (closed-statuses keep [e | e = status] count > 0) [3, status match ["Draft", 2, "Not yet due", 2, "Waiting on design", 2, any, 1]]
+  #before : "before other: true when this one comes first, by rank, then the earlier due date. Example: [status : \"Open\", due : \"2027-04-01\"] before [status : \"Open\", due : \"2027-04-02\"] gives true"
+  before : [other | rank < (other rank) or (rank = (other rank) and (due < (other due)))]
+]
+literal-cell : literal-cell .. dated .. ball-in-court .. ranked
+
+#is-late : "is-late [record, today]: the record's own is-late (the gene dated), for the pages that send it this way until they move to r is-late today. Example: is-late [[status : \"Open\", due : \"2027-04-12\"], \"2027-04-19\"] gives true"
+is-late : [r today | r is-late today]
 
 #in-view : "in-view [records, view]: the records CORE shows with view's project in view (CORE's rule, workspace/core.js inProject): everything for ALL; else a record with no project (the company's), the project's own, and for a project its portfolio's shared ones, for a portfolio its projects'. view is what the host's view-of gives: project, projects, portfolios. Example: in-view [[[id : \"a\", project : \"p\"], [id : \"b\", project : \"q\"], [id : \"c\", project : \"\"], [id : \"d\", project : \"f\"]], [project : \"p\", projects : [[id : \"p\", portfolio : \"f\"], [id : \"q\", portfolio : \"g\"]], portfolios : []]] each [r | r id] gives [\"a\", \"c\", \"d\"]"
 in-view : [rs v |
