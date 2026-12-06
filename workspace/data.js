@@ -86,7 +86,7 @@ export const orgs = R(["id", "name", "type", "city", "relationship", "owner", "n
   ["organization-19", "Lakeshore Township building department", "Authority", "Lake shore, Ontario", "Authority having jurisdiction", "Andre Bouchard", "Site plan, temporary building and sewage system permits for the Northshore campus."],
   ["organization-20", "Waterloo building division", "Authority", "Waterloo", "Authority having jurisdiction", "Marc Tremblay", "Temporary building permits for the Lakeview site offices."],
 ]);
-export const contacts = R(["id", "name", "org", "role", "email", "phone", "last"], [
+export const contacts = R(["id", "name", "org", "role", "email", "phone", "last", "born"], [
   ["contact-01", "Daniel Kim", "organization-01", "Owner's representative", "d.kim@example.com", "416-555-0101", "2027-04-14"],
   ["contact-02", "Aiko Tanaka", "organization-02", "Project architect", "a.tanaka@example.com", "416-555-0102", "2027-04-16"],
   ["contact-03", "Rui Costa", "organization-03", "Engineer of record", "r.costa@example.com", "416-555-0103", "2027-04-16"],
@@ -103,6 +103,9 @@ export const contacts = R(["id", "name", "org", "role", "email", "phone", "last"
   ["contact-14", "Megan Doyle", "organization-17", "Account manager", "m.doyle@example.com", "519-555-0114", "2027-03-18"],
   ["contact-15", "Ravi Shah", "organization-18", "Project engineer", "r.shah@example.com", "519-555-0115", "2027-04-13"],
   ["contact-16", "Plans examiner", "organization-19", "Plans examiner", "building@example.com", "705-555-0116", "2027-04-06"],
+  ["contact-17", "Steve Novak", "organization-05", "Site superintendent", "s.novak@example.com", "905-555-0117", "2027-04-15", "1979-06-02"],
+  ["contact-18", "Stephen Osei", "organization-08", "Foreman", "s.osei@example.com", "416-555-0118", "2027-04-12", "1985-11-20"],
+  ["contact-19", "Steven Park", "organization-06", "Estimator", "s.park@example.com", "905-555-0119", "2027-04-07", "1991-03-14"],
 ]);
 export const opportunities = R(["id", "title", "org", "stage", "value", "chance", "close", "owner", "next"], [
   ["opportunity-01", "Harbourfront school, 3 storeys", "organization-13", "Prequalification", 38000000, 0.25, "2027-07-15", "Helen Brooks", "Submit prequalification by 07MAY2027"],

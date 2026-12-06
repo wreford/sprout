@@ -202,7 +202,13 @@ const recordsOr = S.word('records-or', (kind, made) => { const kept = loop.words
 const viewWord = S.word('view-of', p => S.fields({ project: p, projects: loop.words.records.host('projects'), portfolios: loop.words.records.host('portfolios') }), { now: true });
 // "rfis" save r: a record of that kind kept, as CORE keeps it (CORE's records carry no kind field; some have one of their own)
 const saveAs = S.word('save', (kind, r) => S.effect({ effect: 'save', cell: r, kind }));
-const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord,
+// "rfi" app: another app's page as it runs (its latest version that runs, kept by its hash), so a page driving it (PULSE)
+// sends its update the very events its own buttons send; none for a page that isn't an app
+const apps = new Map(), appWord = S.word('app', name => { const v = latest(name), h = v && hash(v.source);
+  if (!apps.has(h)) { const c = v && code(name, v.source); apps.set(h, c && !c.why && field(c.page, 'kind') === 'app' ? c.page : S.fields({ '#none': true })) } return apps.get(h) }, { now: true });
+// "2027-04-19" at-now: that day with this device's time (a message's when: the demonstration's day, the clock's hour)
+const atNow = S.word('at-now', day => { const d = new Date(); return `${day} ${two(d.getHours())}:${two(d.getMinutes())}` }, { now: true });
+const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow,
   // saved changes-to source: what an edit changed, as sentences (changes.js)
   'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at, draft: draftOf(name, v) }) : S.fail(`there is no page called ${name}`) }, { now: true }),
   // "rfi" versions: every version of a page kept in SQLite, newest first, each as read gives it (name, source, version, at),
@@ -274,7 +280,8 @@ function pumpNow() {
 }
 const loopOptions = () => ({ up, effects, route, who: 'unknown', fields: k => FIELDS[k],
   done(ev, result, r) { if (ev.kind === 'ui') { state = result; for (const k of r.reads.keys()) app?.kinds.add(k) } for (const e of r.later || []) loop.push('ui', e, { retries: 0 }); for (const e of r.after || []) { loop.push('ui', e, { retries: 0, priority: -1 }); later = true }
-    if (r.held.length) E.wrote(); if (r.kinds) heard?.postMessage({ changed: [...r.kinds] }) },
+    if (r.held.length) E.wrote(); if (r.kinds) heard?.postMessage({ changed: [...r.kinds] });
+    if (r.kinds && ev.kind === 'ui' && app?.code.requires.includes('apps')) { for (const k of r.kinds) news.add(k); clearTimeout(newsAt); newsAt = setTimeout(again) } },   // a page driving other apps reads what they just wrote
   failed(ev, e) { if (ev.kind === 'ui' && app.code !== app.good) {   // new code failed: back to the last good code, and the event again
       app.code = app.good; db.exec({ sql: 'update events set retries = retries + 1 where id = ?', bind: [ev.id] }); return loop.push('ui', { on: 'swap-failed', message: plain(e.message) }, { retries: 0, priority: 1 }) }
     note(`nothing from that event was kept: ${plain(e.message)}`) } });
@@ -335,6 +342,9 @@ onmessage = async ({ data }) => {
     await prepare(text); lap('sprout');
     await movePages();
     const shipped = Object.fromEntries(await Promise.all(Object.entries(b.pages).map(async ([name, url]) => [name, await text(url)])));
+    if (requiresOf(shipped[b.app] ?? '').includes('apps')) {   // a page that drives the apps (PULSE): every app in the list of apps, kept too
+      const list = new URL('../apps/index.html', import.meta.url), more = [...(await text(list)).matchAll(/app\.html\?name=([a-z][a-z0-9-]*)/g)].map(m => m[1]).filter(n => !(n in shipped));
+      Object.assign(shipped, Object.fromEntries(await Promise.all(more.map(async n => [n, await text(new URL(`${n}.sp`, list))])))) }
     // the demonstration if nothing is kept yet; shipped pages: a newer one is added unless edited, all in one turn;
     // the app: the newest version of its page that runs (with ?shipped, the one shipped), else older ones, else the shipped file
     const tries = await use(() => { seedDemo(); const seeds = [];

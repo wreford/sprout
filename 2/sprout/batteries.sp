@@ -281,6 +281,6 @@ changed-fields : [a b labels |
 #history-of : "history-of [versions, labels]: a record's history from the change log (the host's history: each version with logged, its date and time, and logged-by, who; logged \"\" for one this page has just kept), newest first, each [when, who, what]: the first version says Added, each later one what changed (changed-fields). Example: history-of [[[id : \"a\", status : \"Open\", logged : \"2027-04-12 09:30\", logged-by : \"\"], [id : \"a\", status : \"Closed\", logged : \"\", logged-by : \"Rui Costa\"]], []] each [h | [h when, h who, h what]] gives [[\"just now\", \"Rui Costa\", [\"Status: Open → Closed\"]], [\"12APR2027 09:30\", \"\", [\"Added\"]]]"
 history-of : [vs labels |
   n : vs count
-  when : [v | p : (if (v get "logged" = none) ["", v logged]) words, if (p count = 0) ["just now", "{p 1 ddmmmyyyy} {if (p count > 1) [p 2, ""]}"]]
+  when : [v | t : if (v get "logged" = none) ["", v logged], if (t words count = 0) ["just now", t ddmmmyyyy-time]]
   (n times [k | i : n + 1 - k, v : vs i, [when : when v, who : if (v get "logged-by" = none) ["", v get "logged-by"], what : if (i = 1) [["Added"], changed-fields [vs (i - 1), v, labels]]]]) keep [h | h what count > 0]
 ]
