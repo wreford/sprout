@@ -49,7 +49,7 @@ lookup on a record with no such field is flagged with a did-you-mean.
 ## The queue: big improvements not to forget (06DEC2026)
 The owner: don't forget these huge improvement opportunities. In order (the assistant's order, agreed):
 1. Genes, found by duck typing (building).
-2. The held-brackets trial: `[ ]! = ( )`, `~( ) = [ ]`, one memo rule with versions, effects at most once a turn.
+2. The held-brackets trial: `[ ]! = ( )`, `~( ) = [ ]`, one memo rule with versions, effects at most once a turn (built on trial, round 20; the owner judges it).
 3. Our own SQLite build as the store's (its C functions measured 17 to 22 times the official build's on the owner's
    iPhone; it reads the same files both ways).
 4. Queries instead of loading everything: indexes on the fields that matter (project, status, due, who has the ball);
@@ -1076,3 +1076,66 @@ make it amazing, keeping text and blocks always the same program. (Numbered 18 h
   `ranked`; it reads dated's `closed-statuses`. 1.0 still does better: its `late` is one line of JavaScript used
   everywhere; 2.0 has that now only for RFIs.
 - Next revision: punch, submittals and change orders on the genes; their ball, rank and in-order deleted.
+
+### Round 20: square brackets always hold, the trial (06DEC2026)
+- **Built, both engines** (`2/sprout/core.js` the referee, `compile.js`). A cell's steps are kept held, each with the
+  names above it in its cell, and worked out when read; `( )` still runs now, `[ … ]!` is `( … )`, `x!` on a kept cell
+  runs every step in order (the steps a later `:=` replaced included), and `~( … )` reads as `[ … ]` (`read.js`, written
+  back by `format.js`). One memo rule for held steps and lazy fields: kept with the versions of the names they read (a
+  name's version is its binding; `:=` and the host's `define` make a new one), worked out again only when one has a new
+  version; a step with an effect at most once a turn (the loop counts turns: `S.turn()`). Held inputs keep "worked out
+  once": they live inside their call, where nothing they read can change. Made straight away where no one could tell: a
+  literal, a `[ ]`, a name above in the cell, and a plain name outside (read now, kept with its version). `each` and
+  `times` keep results as names worked out in the run (`[i | v : f (cell i), [v]]`), so their effects stay in `each`.
+- **New errors** (each tested): a held step that changes a name outside its cell ("x := … changes x, a name outside this
+  cell, but a step in [ ] is held … run it now with ( … ): (x := …)"); a step that reads itself ("a reads itself: working
+  out a (c a) needs a again … as in a : 0"); an effect met while a page is drawn ("save was sent while the page was
+  drawn, so it was not carried out … Make it a step of the update's own run").
+- **What behaves differently, on the real apps.** Every app's tests cell gives true on both engines with no app change;
+  the site suite found one: the daily report saved its made-up reports in a held step, first read by draw (effects not
+  carried out), so they were never saved: now `found : "daily" records-or samples` is a step of its run, and draw refuses
+  an effect instead of swallowing it. Errors that no longer stop a run: 12 of 300 random numeric programs now give a value
+  (their error sat in a field never read); `[_ * 2] 21` now says it has no field 21. Changes inside a cell being made no
+  longer pass out (four tests rewritten, `[c add 2, c n]` to `(d : c add 2, [d, c n])`; no app had one). The editor: a
+  mistake in `[count : 7 foo]` no longer stopped its step, so its check now reads each changed cell whole (the mistake
+  on its own line, as before) and held steps give their line values when worked out; a value that fails to show is `…`,
+  not a failed turn (completion's hints had failed the editor's whole turn).
+- **Speed and memory** (Node on the cloud machine: medians of five, before and after alternated; Chromium headless with
+  software rendering: medians of three). A 200-line notebook keystroke, every value shown: Node 16.1 to 17.9 ms (1.11),
+  Chromium 8.7 to 12.1 (1.39). An RFI page draw (4 RFIs): Node 5.5 to 8.8 ms (1.60), Chromium 5.7 to 7.7 (1.35). PATH's
+  forecast (500 runs, the tests' state): Node 180 to 203 ms (1.13), Chromium 126 to 150 (1.19). Each app's page and tests
+  cell (Node): RFI 99 to 103 ms, punch 19 to 14, submittals 27 to 20, change orders 31 to 21, daily 45 to 31, minutes 25
+  to 18, toolbox talks 12 to 7, PATH 418 to 369, PULSE 89 to 105. Memory kept: the notebook 392 to 467 KB (1.19); PATH's
+  planned state 69 to 520 KB (7.6): 14,693 steps held, 14,644 of them read in the same run anyway, each keeping its names
+  and memo. Made straight away: 64% of all steps the measurements made (541,235 of 841,785), 85% of the notebook's, 61%
+  of PATH's. The suite: 2 min 46 s to 3 min 21 s (the new random tests run under every strategy set too).
+- **The settings case** (a test, both engines): `settings : [font-size : 12, debug : false]`, `theme : [size : settings
+  font-size, double : size * 2, label : "size {settings font-size}", gap : 5 * 2]`; reading the three fields works out 4
+  steps, reading again 0; `settings font-size := 16`; reading again works out 3 (size, double, label; gap kept) and
+  gives 32 and "size 16". No `~` needed: plain fields follow. On 60 random cells, a setting changed reworks exactly the
+  fields that read it, directly or through another, and the values match a cell made afresh.
+- **Reads better:** the settings case above; a derived field that would fail (a missing date) no longer stops a page
+  that never shows it. **Reads worse:** `(d : rfi close-with "done", [d, rfi status])` for `[rfi close-with "done", rfi
+  status]`; `each` has to name its result to keep the effect in place (`v : f (cell i), [v]` for `[f (cell i)]`); an
+  effect in a record's step must move to a step of the run (daily); a mistake shows where it's read unless something
+  reads the cell whole (the editor does).
+- **Judgement (the assistant's).** The memo rule with versions is the win: a setting reaches everything that read it and
+  nothing else is reworked, with read counts to prove it; keep it, and `~( )`. Holding every plain step costs 11 to 60%
+  on the hot paths and 7.6 times the memory where held steps are read in the same turn anyway, and it moves effects to
+  wherever a value is first read (one real bug, found only by the browser suite). Recommendation: keep the trial's
+  meaning only if the compiler's straight-away set grows to take back those steps (chains of plain names, fields and the
+  core's arithmetic, the bulk of PATH's held steps); otherwise go back to plain fields made straight away, with `~` fields
+  following versions. Tests: `node 2/sprout/tests.js` 339 passed (326 before; thirteen more: the three identities on 200 random programs
+  on both engines and every strategy set, the memo rule on 60 random cells, the settings case, once a turn, the draw
+  refusal, eight on holding); site suite 419 ok, only the expected source/files.json line. Lines (code: 2/sprout, 2/host, 2/apps): 255 added, 84 removed, of them tests 71 and 13.
+- **Open questions.** Should plain fields read a copy's changed fields, as `~` fields do (`cost` stays 5,000 in a copy
+  with `quantity := 50`; `fresh` gives 6,250)? A name's version is its binding, so `settings font-size := 16` reworks what
+  read `settings debug` too: versions per field when a measurement asks? `print` isn't an effect, so a held print runs
+  again when what it read changes: should it count as one? Should draw's refusal be a warning in the editor's preview?
+- **Reflection.** Learned: the expensive part of holding isn't the check (the version counter makes it one compare) but
+  keeping every step's names alive; and effects in values are the real hazard: tests in Node passed, a browser reload
+  found the lost save. Library next: grow the compiler's straight-away set, measured on PATH. Editor: it now reads every
+  changed cell whole, so the trial costs it nothing in what it shows. Awkward: a step that changes a name now needs round
+  brackets; surprising: no app had one. Almost copied: a second effect handler for the referee; it uses `hooks.effect`
+  as the compiler does. 1.0 still does better: its values are made once and kept, so its memory is flat.
+- Next: the owner's ruling on the trial; if it stays, plain chains made straight away by the compiler, measured on PATH.

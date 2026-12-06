@@ -25,6 +25,7 @@
 <li><strong>Apps are Sprout pages.</strong> One page per app (<code>title</code>, <code>start</code>, <code>update</code>, <code>draw</code>, <code>tests</code>), run by one shell, on 1.0's record kinds. What two apps need moves to a ring, the view words or the host, never copied. Apps today: RFIs, meeting minutes, punch list, submittals, daily site report, change orders, toolbox talks, PATH and PULSE.</li>
 <li><strong>PULSE drives the apps through their own pages.</strong> A <code>/</code> command is the event the app's own button sends; commands are found from the apps, not listed. Messages are records; a report is one small value changed by each follow-up.</li>
 <li><strong>Behaviour by genes, not kinds.</strong> A gene is a plain cell of words that read the fields they need (<code>dated</code>, <code>ball-in-court</code>, <code>ranked</code>); ring 3 joins them onto the words every cell answers, so any record with the fields answers <code>r is-late today</code>. Records stay plain data. A word is found on the cell's own field, then the words cells answer where it's used, then a name; a missing field says which it needs.</li>
+<li><strong>Held until read (on trial).</strong> What is written in <code>[ ]</code> is worked out when read and kept until a name it read has a new version, so a setting changed with <code>:=</code> reaches everything that read it, and only that; <code>( )</code> runs now, <code>~( )</code> holds.</li>
 <li><strong>Joining is writing.</strong> <code>[x, y]</code> is exactly <code>[x] .. [y]</code>: the right side's steps run after the left's and see its names, so a changed copy says <code>:=</code> (<code>s .. [note := ""]</code>) and a typo is an error, not a new field.</li>
 <li><strong>The editor is in every app.</strong> Loaded only when Edit is tapped, over the running app, with its live state as the preview. Edits are drafts in SQLite until Saved as a version.</li>
 </ol>
@@ -32,7 +33,7 @@
 <h2>Next, in order</h2>
 <ol>
 <li>Genes: behaviours composed onto any cell with the fields they need (duck typing), not classifications.</li>
-<li>Square brackets always hold: <code>[ ]! = ( )</code> and <code>~( ) = [ ]</code>, one memo rule with versions.</li>
+<li>Square brackets always hold: built on trial; the owner judges it on the numbers (docs/ROUNDS.md, round 20).</li>
 <li>Our own SQLite build as the store's, its C functions in every query.</li>
 <li>Queries instead of loading everything; derived data kept by SQLite itself; C functions for dates, late and the forward pass.</li>
 <li>Values as fixed bytes, read in place in SQLite's memory by compiled Sprout.</li>
@@ -42,6 +43,7 @@
 <h2>Journal</h2>
 <h3>06DEC2026</h3>
 <ul>
+<li><strong>Square brackets hold, on trial.</strong> A cell's steps are kept with the names above them and worked out when read; one memo rule for held steps, lazy fields and held inputs: kept with the versions of the names they read (a name's version is its binding), worked out again only when one changes, an effect at most once a turn (the loop now counts turns). Made straight away where no one could tell: 64% of the steps real code makes. Both engines; one app line moved (an effect has to be a step of a run to happen in its turn; draw now refuses one); the cost is memory where held steps are read in the same turn anyway (PATH's forecast, about 7 times).</li>
 <li><strong>Genes, not kinds.</strong> Kinds of record (a field list per kind, <code>#kind</code> on every record, <code>rfis new</code>) were designed and set aside the same day for the owner's genes: behaviour composes by duck typing, nothing is classified first. Three genes in ring 3 replace the RFI app's own ball, rank and days open; the other apps follow. A lookup and the RFI page's draw cost the same as before.</li>
 <li><strong><code>[x, y]</code> is <code>[x] .. [y]</code></strong>: about 620 changed copies across the apps, the editor and the rings rewritten to <code>:=</code>, found by running the suites with a log of each collision.</li>
 <li><strong>The editor moved into every app</strong>, loaded only on Edit; the standalone editor stays for new pages.</li>
