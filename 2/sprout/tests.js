@@ -4,6 +4,7 @@ import * as S from './core.js';   // the referee: the evaluator every compiled r
 import * as C from './compile.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { format } from './format.js';
+import * as B from './blocks.js';
 import * as H from './harness.js';
 import { library } from './rings.js';
 import { changes } from '../host/changes.js';
@@ -145,6 +146,27 @@ for (const f of ['lib.sp', 'ext.sp', 'batteries.sp', '../host/view.sp', '../edit
   const src = readFileSync(new URL(f, import.meta.url), 'utf8');
   extra.push([`format reads back the same: ${f}`, () => { const o = format(src); return [shape(S.load(o)) === shape(S.load(src)), format(o) === o].join() }, 'true,true']);
 }
+// blocks (blocks.js): every cell of every page in 2/apps/ and 2/editor/, as the editor cuts them, to blocks and back is the
+// same text, character for character; and each block has a row for each step the reader made
+const cellsOf = src => { const lines = src.split('\n'), its = S.load(src).items; return its.map((it, k) => { let end = (its[k + 1]?.line ?? lines.length + 1) - 1; while (end > it.line && !lines[end - 1].trim()) end--; return lines.slice(it.line - 1, end).join('\n') }) };
+const stepsIn = d => d.items.length + d.items.reduce((n, it) => n + it.chain.reduce((m, t) => m + (t.c ? stepsIn(t.c) : t.bang?.c ? stepsIn(t.bang.c) : 0), 0), 0);
+const rowsIn = rs => rs.reduce((n, r) => n + (r.k === 'pair' ? 2 : 1) + [...r.chips, ...(r.val || [])].reduce((m, c) => m + (c.rows ? rowsIn(c.rows) : c.t === 'bang' && c.$[0].rows ? rowsIn(c.$[0].rows) : 0), 0), 0);
+extra.push(['blocks: every cell of every page, to blocks and back, is the same text, a row for each step', () => { const bad = []; let n = 0;
+  for (const f of ['../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]) for (const t of cellsOf(read(f))) { n++; const b = B.blocks(t);
+    if (B.text(b) !== t || rowsIn(b.rows) !== stepsIn(S.load(t))) bad.push(`${f}: ${t.slice(0, 40)}`) }
+  return bad.length ? bad.join(' | ') : `${n > 500} the same` }, 'true the same']);
+{ const u = 'update :\n  state event |\n  event match\n    "add", (state count := state count + 1, state)\n    "take", (state count := state count - 1, state)\n    any, state';
+  const m = B.blocks(u).rows[0].chips[0].rows[0].chips[2], rows = m.rows.map(r => [r.at, r.end]), at = u.indexOf('"add"');
+  extra.push(['blocks: match pairs as key → result rows; a rebind row shows its target; a path is one group', () => [m.rows.length, m.rows[0].k, m.rows[0].val[0].rows[0].k, m.rows[0].val[0].rows[0].target[0].$.map(l => l.s).join(' ')].join(), '3,pair,rebind,state count']);
+  extra.push(['blocks: a slot filled, rows moved, copied and deleted, written as text; the rest of the cell keeps its layout', () => [
+    B.edit(u, { act: 'fill', from: at, to: at + 5, put: '"plus"' }).text.split('\n')[3], B.edit(u, { act: 'move', rows, row: 0, to: 1 }).text.split('\n').slice(3).join(' / '),
+    B.edit(u, { act: 'copy', rows, row: 2 }).text.split('\n').length, B.edit(u, { act: 'delete', rows, row: 1 }).text.split('\n').slice(3).join(' / '),
+    ['delete', 'move', 'copy'].map(act => B.edit('x : [a, b, c]', { act, rows: [[5, 6], [8, 9], [11, 12]], row: 2, to: 0 }).text).join(' / ')].join(' | '),
+    '    "plus", (state count := state count + 1, state) |     "take", (state count := state count - 1, state) /     "add", (state count := state count + 1, state) /     any, state | 7 |     "add", (state count := state count + 1, state) /     any, state | x : [a, b] / x : [c, a, b] / x : [a, b, c, c]']);
+  // each mistake a blocks edit can meet says what, where, why and a fix, and nothing is changed
+  extra.push(['blocks: an edit that would not read, or has nothing to put, or no such row, says why and how to fix it', () => [B.edit(u, { act: 'fill', from: at, to: at + 5, put: '[oops' }).error,
+    B.edit(u, { act: 'fill', from: at, to: at + 5, put: ' ' }).error, B.edit(u, { act: 'delete', rows: [[0, 3]], row: 0 }).error, B.edit(u, { act: 'copy', rows, row: 7 }).error].join(' | '),
+    '[oops can\'t go in place of "add": a [ is never closed, so nothing was changed. Put a name, a number (5) or a text in quotes ("Open"); a bracket must close in the same slot | nothing to put there: pick a word from the list, or type a value (5, "Open", or a name) | a block keeps at least one row: put something in its place instead, or delete the whole cell from its card | there is no row 8 in that block: it has 3']); }
 
 // ---- the loop in SQLite (2/host/loop.js): turns, effects held to the end, waits, pausing, the safety rule, cascades
 const quiet = console.error, warn = console.warn; console.error = console.warn = () => {};   // SQLite says it has no OPFS in Node

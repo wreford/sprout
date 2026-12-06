@@ -3,7 +3,7 @@
 // here. Code is typed into a native text area (the phone's own keyboard, selection and undo), over its colouring.
 import { me } from '../../engine/trust.js';   // who is using it: the name CORE asks for, kept with each change (TRACE)
 const PICKED = 'taskiap.workspace.project';   // the project in view, CORE's and 2.0's alike
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const WORDS = new Set(['if', 'match', 'any', 'and', 'or', 'not', 'true', 'false', 'left', 'right', 'save', 'read', 'swap', 'check', 'guard', 'print']);
 const TOKEN = /(#[^\s[\]():,|"~{}]*)|("(?:[^"\\]|\\.)*"?)|(-?\b\d+(?:\.\d+)?\b)|([^\s[\]():,|"~{}]+)|([[\]()|~])/g, OPS = /^(\+|-|\*|\/|<|>|<=|>=|=|!=|\.\.|@)$/;
 export function colour(line) {   // one line of Sprout, in colour: the same characters, so the text area above lines up
@@ -42,7 +42,7 @@ function send(event) {   // events go in the order made; while one is worked out
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', frame: 'div', nothing: 'span' };
+const TAGS = { image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -56,6 +56,7 @@ function patch(el, n) {
   if (tag === 'para') { const h = String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join(''); if (el.innerHTML !== h) el.innerHTML = h }
   if (tag === 'code-view') { const k = JSON.stringify([n.text, n.line, n.values, n.errors]); if (el._k !== k) { el._k = k; el.innerHTML = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1) } }   // coloured again only when it changed
   if (tag === 'code-edit') edit(el, n);
+  if (tag === 'blocks') { const k = JSON.stringify([n.tree, n.chosen, n.errors, n.values]); if (el._k !== k) { el._k = k; el.innerHTML = blocksHTML(n) } }
   // kind signed (a temperature, a credit): no inputmode keyboard has a minus key on every phone (iPhone's decimal and
   // numeric pads have none), so it's the plain keyboard; the page reads the text with number
   if (tag === 'text-box') { el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || ''); el.autocapitalize = n.kind === 'name' ? 'off' : '';   // a name (a page's) is a lowercase word: no capital from the phone
@@ -80,6 +81,7 @@ function make(el, tag) {
   if (tag === 'ask') el.onclick = () => ask(el._ask).then(text => text && send(eventFor(el, { ...el._on, text })));
   if (tag === 'pick') el.onchange = () => send(eventFor(el, { ...el._on, is: el.value }));
   if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
+  if (tag === 'blocks') return blocking(el);
   if (tag !== 'code-edit') return;
   el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-hints"></div><div class="code-errs" role="status"></div>';
   const ta = el.querySelector('textarea'), paint = () => { const h = lines(ta.value, el._n.line || 1, el._n.values, el._n.errors); if (el._h !== h) el.querySelector('pre').innerHTML = el._h = h;
@@ -106,6 +108,52 @@ function edit(el, n) {   // the text area keeps what's typed; the worker's copy 
   if (el._key !== n.key) { el._key = n.key; ta.value = String(n.text ?? '');   // a card just opened: its code takes the keys, and a new cell's stand-in text is selected, so typing replaces it
     setTimeout(() => { if (!ta.isConnected || document.activeElement === ta) return; ta.focus({ preventScroll: true }); if (/^cell-\d+ : 0$/.test(ta.value)) ta.select() }) }
   el._paint();
+}
+
+// ---- a cell as blocks (blocks.js gives the tree, from the reader's). A row a step: its value now beside it, its mistake
+// under it in plain words, a grip to tap (its tools) or hold and drag (a move); a chip a leaf to tap and fill; a path one
+// joined group; [ ] a mouth, ( ) a rounded reporter; match's pairs key → result; a bind reads "is", a rebind "becomes".
+// No colour for kinds of block: shape and a small label; blue only for what's chosen, red only for a mistake.
+function blocksHTML(n) {
+  const [ca, ce] = n.chosen || [], on = (a, e) => a === ca && e === ce ? ' on' : '', said = new Set();
+  const vals = new Map(n.values || []), errs = new Map((n.errors || []).map(e => [e[0], e[1]]));
+  const leaf = (l, before) => `<button class="bk-c t-${l.t}${on(l.at, l.end)}" data-at="${l.at}" data-end="${l.end}"${before ? ` data-before="${esc(before)}"` : ''}>${esc(l.s)}</button>`;
+  const chip = (c, prev) => c.t === 'path' ? `<span class="bk-path${on(c.$[0].at, c.$.at(-1).end)}" role="group" aria-label="a path" data-at="${c.$[0].at}" data-end="${c.$.at(-1).end}" data-s="${esc(c.$.map((l, k) => (k ? l.glue : '') + l.s).join(''))}">${c.$.map((l, k) => leaf(l, k ? c.$[k - 1].s : '')).join('')}</span>`
+    : c.t === 'bang' ? `<span class="bk-bang">${chips(c.$)}<small>!</small></span>`
+    : c.t === 'held' || c.t === 'run' ? mouth(c) : leaf(c, prev?.t === 'w' ? prev.s : prev?.t === 'path' ? prev.$.at(-1).s : '');
+  const chips = cs => cs.map((c, k) => chip(c, cs[k - 1])).join('');
+  const flat = c => c.rows.every(r => r.chips.every(x => x.t !== 'held' && x.t !== 'run') && !r.val);
+  const short = c => !c.ins && flat(c) && (!c.rows.length || c.rows.at(-1).end - c.rows[0].at < 60);
+  const mouth = c => c.t === 'run' ? `<span class="bk-run${c.rows.length > 1 ? ' tall' : ''}" role="group" aria-label="worked out now">${rows(c.rows, true)}</span>`
+    : `<div class="bk-mouth${short(c) ? ' short' : ''}" role="group" aria-label="held${c.ins ? ', takes ' + esc(c.ins) : ''}">${c.ins ? `<small class="bk-l">takes ${esc(c.ins)}</small>` : ''}${c.rows.length ? rows(c.rows, true) : '<small class="bk-l">empty</small>'}</div>`;
+  const row = (r, grip) => { const v = !said.has(r.line) && vals.get(r.line), e = !said.has(r.line) && errs.get(r.line); said.add(r.line);
+    return `<div class="bk-row k-${r.k}${e ? ' bad' : ''}${on(r.at, r.end)}" data-at="${r.at}" data-end="${r.end}" data-s="${esc(r.src)}">${grip ? '<span class="bk-grip" role="button" tabindex="0" aria-label="This row: tap for its tools, hold and drag to move it (Alt and an arrow key on a keyboard)">⋮⋮</span>' : ''}`
+    + (r.k === 'note' ? `<small class="bk-l">note</small>` : '') + (r.target ? `<span class="bk-target">${chips(r.target)}<small>${r.k === 'rebind' ? 'becomes' : 'is'}</small></span>` : '')
+    + chips(r.chips) + (r.val ? `<small class="bk-arrow">→</small>${chips(r.val)}` : '')
+    + (v ? `<span class="bk-val" title="what this row gives now">${esc(v)}</span>` : '') + (e ? `<p class="bk-err" role="alert">${esc(e)}</p>` : '') + '</div>' };
+  const rows = (rs, grip) => `<div class="bk-rows">${rs.map(r => row(r, grip && rs.length > 1)).join('')}</div>`;
+  return rows(n.tree.rows, false);
+}
+function blocking(el) {   // a tap on a chip picks it; a row's grip is tapped (its tools) or held and dragged (a move); keys too
+  const spans = r => [...r.parentNode.children].map(x => [+x.dataset.at, +x.dataset.end]), index = r => [...r.parentNode.children].indexOf(r);
+  const tell = (r, to) => send(eventFor(el, to === undefined ? { ...el._n.on, act: 'row', rows: spans(r), row: index(r), text: r.dataset.s } : { ...el._n.on, act: 'move', rows: spans(r), row: index(r), to }));
+  el.addEventListener('click', e => { const c = e.target.closest('.bk-c'); if (!c) return; const p = c.closest('.bk-path');
+    send(eventFor(el, { ...el._n.on, act: 'pick', from: +c.dataset.at, to: +c.dataset.end, word: c.textContent, before: c.dataset.before || '', ...(p && p.children.length > 1 ? { whole: [+p.dataset.at, +p.dataset.end, p.dataset.s] } : {}) })) });
+  el.addEventListener('keydown', e => { const g = e.target.closest('.bk-grip'); if (!g) return; const r = g.parentNode, k = index(r);
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(r) }
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { e.preventDefault(); const to = k + (e.key === 'ArrowUp' ? -1 : 1); if (to >= 0 && to < r.parentNode.children.length) tell(r, to) } });
+  el.addEventListener('pointerdown', e => {   // held a third of a second, it lifts; a move before that is a scroll, never a drag
+    const g = e.target.closest('.bk-grip'); if (!g) return; const r = g.parentNode, sibs = [...r.parentNode.children], from = index(r), y0 = e.clientY, x0 = e.clientX; let to = from, lifted = false, gone = false;
+    const hold = setTimeout(() => { lifted = true; r.classList.add('dragging'); navigator.vibrate?.(10) }, 300);
+    const mark = () => sibs.forEach((x, i) => { x.classList.toggle('drop-before', to !== from && x !== r && i === (to > from ? to + 1 : to)); x.classList.toggle('drop-after', to !== from && to === sibs.length - 1 && i === to) });
+    const move = m => { if (!lifted) { if (Math.hypot(m.clientX - x0, m.clientY - y0) > 8) { gone = true; end() } return }
+      m.preventDefault(); r.style.transform = `translate(${m.clientX - x0}px, ${m.clientY - y0}px)`;
+      to = sibs.filter(x => x !== r).filter(x => { const b = x.getBoundingClientRect(); return m.clientY > b.bottom || (m.clientY >= b.top && m.clientX > b.left + b.width / 2) }).length; mark() };
+    const end = () => { clearTimeout(hold); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel);
+      r.style.transform = ''; r.classList.remove('dragging'); sibs.forEach(x => x.classList.remove('drop-before', 'drop-after')) };
+    const up = () => { const was = lifted; end(); if (gone) return; if (was && to !== from) tell(r, to); else tell(r) };
+    const cancel = () => { gone = true; end() };
+    addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', cancel) });
 }
 
 // ---- a value, shown by what it is: a number or text plainly, a list of like cells as a table, any other cell as a tree

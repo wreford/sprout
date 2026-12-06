@@ -122,3 +122,40 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
   .v-output.report .out-table tr { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
   .v-output.report .out-table td { border: 0; padding: 1px 0; }
   .v-output.report .out-table td::before { content: attr(data-label) ": "; color: var(--muted); } }
+/* blocks (a cell drawn as blocks): shape and a small label say what a block is, never a colour; blue is what's chosen, red a row with a mistake */
+.v-blocks { font-size: 15px; min-width: 0; }
+.bk-rows { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+.bk-row.bad { border-left: 3px solid var(--bad); }
+.bk-row.on, .bk-path.on, .bk-c.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.bk-row.dragging { position: relative; z-index: 3; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
+.bk-row.k-note { border-style: dashed; background: transparent; }
+.bk-grip { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; min-height: 36px; margin-left: -4px; color: var(--muted); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.bk-c { font: 14px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--fg); background: var(--code); border: 1px solid var(--line); border-radius: 4px; padding: 4px 7px; min-height: 32px; max-width: 100%; overflow-wrap: anywhere; text-align: left; cursor: pointer; }
+.bk-c.t-s, .bk-c.t-n { border-radius: 999px; background: var(--card); }   /* a value: an oval */
+.bk-c.t-op, .bk-c.t-kw { background: transparent; border-color: transparent; color: var(--muted); }
+.bk-path { display: inline-flex; flex-wrap: wrap; max-width: 100%; }   /* a path: its steps joined, one group */
+.bk-path .bk-c { border-radius: 0; margin-left: -1px; }
+.bk-path .bk-c:first-child { border-radius: 4px 0 0 4px; margin-left: 0; } .bk-path .bk-c:last-child { border-radius: 0 4px 4px 0; }
+.bk-target { display: inline-flex; align-items: center; gap: 3px; }
+.bk-target .bk-c { font-weight: 600; background: var(--card); }
+.bk-l, .bk-target small, .bk-arrow, .bk-bang small { font-size: 12px; color: var(--muted); }
+.bk-mouth { flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 2px 0 4px 8px; border-left: 4px solid var(--line); border-bottom: 4px solid var(--line); border-radius: 0 0 0 6px; }   /* [ ]: a held slot, Scratch's mouth */
+.bk-mouth.short { flex: 0 1 auto; }
+.bk-run { display: inline-flex; flex-wrap: wrap; align-items: center; min-width: 0; max-width: 100%; padding: 2px 6px; border: 1px solid var(--muted); border-radius: 14px; }   /* ( ): a reporter, run where it stands */
+.bk-run.tall { flex: 1 1 100%; border-radius: 14px; }
+.bk-run > .bk-rows > .bk-row, .bk-mouth.short > .bk-rows > .bk-row { border: 0; padding: 0; background: transparent; }
+.bk-mouth.short { flex-direction: row; padding: 2px 4px; border: 1px solid var(--line); border-width: 0 0 3px 3px; }
+.bk-mouth.short > .bk-rows { flex-direction: row; flex-wrap: wrap; gap: 2px 8px; }
+.bk-mouth.short .bk-grip, .bk-run .bk-grip { min-width: 18px; margin: 0; }
+.bk-val { margin-left: auto; font: 12px ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* what the row gives now */
+.bk-val::before { content: "= "; }
+.bk-err { flex: 1 1 100%; margin: 2px 0 0; color: var(--bad); font-size: 14px; }
+.bk-row.drop-before { box-shadow: 0 -3px 0 var(--accent); } .bk-row.drop-after { box-shadow: 0 3px 0 var(--accent); }   /* where it will land */
+.bk-row.dragging { cursor: grabbing; }
+.v-button.quiet { color: var(--muted); }
+.v-column.palette { position: sticky; bottom: 0; z-index: 4; max-height: 48vh; overflow-y: auto; background: var(--card); border: 1px solid var(--accent); border-radius: 12px; padding: 8px 10px; gap: 6px; }   /* in thumb reach */
+.palette .word { flex-wrap: nowrap; gap: 8px; }
+.palette .word .v-button { font: 14px ui-monospace, "SF Mono", Menlo, Consolas, monospace; min-height: 36px; padding: 4px 10px; flex: none; }
+.palette .word .v-para { min-width: 0; }
+.palette .word .v-para p { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
