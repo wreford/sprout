@@ -21,13 +21,6 @@ start :
 #first-open : "CORE's changes, the project in view, and its RFIs' numbers, for linking"
 opened : [s e | view : e project view-of, s .. [today : e today, view : view, changes : "changes" records, rfis : in-view ["rfis" records, view] each [r | r id]]]
 
-#dollars : "an amount as dollars in the Canadian format: a comma every three digits and cents, a minus sign first for a credit"
-dollars :
-  n |
-  cents : (n * 100 max (0 - (n * 100))) + 0.5 floor
-  groups : [w | if (w < 1000) ["{w}", (r : w mod 1000, "{groups (w / 1000 floor)},{if (r < 10) ["00", if (r < 100) ["0", ""]]}{r}")]]
-  c : cents mod 100
-  "{if (n < 0) ["-", ""]}${groups (cents / 100 floor)}.{if (c < 10) ["0", ""]}{c}"
 total : [cs | cs fold [0, [t c | t + (if (c value = "") [0, c value])]]]
 #pending-means : "pending: not yet approved or rejected (in draft, priced, or with the owner)"
 pending : [c | c status != "Approved" and (c status != "Rejected")]
@@ -101,7 +94,7 @@ change-box :
   mine : p id = (c id)
   box
     row [label "{c id} {c title}", chip (c status), chip (c kind), if (c cause = "") [nothing, chip (if (c cause = "RFI") ["RFI {c links}", c cause])]]
-    if (c value = "") [para "Not priced yet." .. [class : "quiet"], para "{dollars (c value)}, {if (c days = "") [0, c days]} schedule days{if (c basis = "") ["", ": {c basis}"]}"]
+    if (c value = "") [para "Not priced yet." .. [class : "quiet"], para "{(c value) dollars}, {if (c days = "") [0, c days]} schedule days{if (c basis = "") ["", ": {c basis}"]}"]
     if (c reason = "") [nothing, para "Reason: {c reason}" .. [class : "quiet"]]
     para "Raised {c raised ddmmmyyyy}{if (c submitted = "") ["", ", sent {c submitted ddmmmyyyy}"]}{if (c decided = "") ["", ", {c status} {c decided ddmmmyyyy}"]}" .. [class : "quiet"]
     c status match
@@ -111,7 +104,7 @@ change-box :
       any, nothing
 
 #totals : "the top line: approved, pending and rejected, in dollars, for the project in view"
-totals : [s | mine : in-view [s changes, s view], row [heading title, chip "{dollars (total (mine keep [c | c status = "Approved"]))} approved", chip "{dollars (total (mine keep [c | pending c]))} pending", chip "{dollars (total (mine keep [c | c status = "Rejected"]))} rejected", chip "today {s today ddmmmyyyy}"]]
+totals : [s | mine : in-view [s changes, s view], row [heading title, chip "{total (mine keep [c | c status = "Approved"]) dollars} approved", chip "{total (mine keep [c | pending c]) dollars} pending", chip "{total (mine keep [c | c status = "Rejected"]) dollars} rejected", chip "today {s today ddmmmyyyy}"]]
 
 draw :
   s |
@@ -126,7 +119,6 @@ draw :
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's changes: raise, price, send, approve as a change order, reject, the project in view, and the totals"
 tests :
-  [dollars 4850, dollars 1310.5, dollars -12500, dollars 0, dollars 1234567.891] = ["$4,850.00", "$1,310.50", "-$12,500.00", "$0.00", "$1,234,567.89"]
   [total (examples keep [c | c status = "Approved"]), total (examples keep [c | pending c])] = [6400, 876520]
   (update [start .. [changes : examples], [on : "raise"]]) note = "A change needs what it is and its cause (and the RFI's number when an RFI caused it)."
   (update [start .. [changes : examples, draft : [title : "Duct dropped", cause : "RFI", rfi : ""]], [on : "raise"]]) note = "A change needs what it is and its cause (and the RFI's number when an RFI caused it)."

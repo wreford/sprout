@@ -2987,21 +2987,38 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const tkept = await tbox().innerText().catch(() => ""), tlit = await tbox().locator("button.on").allInnerTexts().catch(() => []);
       ok(tfirst.notice && tfirst.wide && /2 signed/.test(tkept) && /Given by Paul Okafor/.test(tkept) && tlit.join(", ") === "Erin Walsh, Megan Doyle",
         `2.0 apps: toolbox talks opens from the list on a phone with the notice, no sideways scroll; a talk added and signed by two is still signed after a reload (${tkept.split("\n")[0]}; ${tlit.join(", ")})`);
-      // PATH, the schedule: open it from the list, lengthen a critical activity by 5 working days, the finish moves, reload, kept
+      // PATH, the schedule: open it from the list, lengthen a critical activity (not a milestone) by 5 working days, the finish moves, reload, kept
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('PATH')");
       await ap.waitForFunction(() => /P80 \d\d[A-Z]{3}\d{4}/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 60000 });
       const gfirst = await ap.evaluate(() => ({ notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth,
         bars: document.querySelectorAll(".v-label.bar").length, today: [...document.querySelectorAll(".v-label.bar")].some(b => b.textContent.includes("│")), green: [...document.querySelectorAll(".v-chip.critical, .v-label.bar.critical")].some(e => { const [r, g, b] = getComputedStyle(e).color.match(/\d+/g).map(Number); return g > r && g > b }) }));   // critical is never green
       const gfin = () => ap.evaluate(() => (document.body.innerText.match(/Finish (\d\d[A-Z]{3}\d{4})/) || [])[1]);
-      const gname = await ap.evaluate(() => [...document.querySelectorAll(".box")].find(b => b.querySelector(".v-chip.critical")).querySelector(".v-label").textContent), gbox = () => ap.locator(".box", { hasText: gname });
+      const gsettle = () => ap.waitForFunction(() => /[\d,]+ Monte Carlo runs: /.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 60000 }).then(() => true, () => false);
+      await gsettle();
+      const gname = await ap.evaluate(() => [...document.querySelectorAll(".box")].find(b => b.querySelector(".v-chip.critical") && [...b.querySelectorAll("button")].some(x => / days$/.test(x.textContent))).querySelector(".v-label").textContent), gbox = () => ap.locator(".box", { hasText: gname });
       const gf0 = await gfin(), gdays = +(await gbox().locator("button", { hasText: / days$/ }).innerText()).split(" ")[0];
       n = await aviews(); await gbox().locator("button", { hasText: / days$/ }).click(); await aafter(n);
       n = await aviews(); await gbox().locator("input[aria-label='Working days']").fill(String(gdays + 5)); await gbox().locator("input[aria-label='Working days']").press("Enter"); await aafter(n);
-      const gf1 = await gfin(), gms = await ap.evaluate(() => +document.body.dataset.ms);
+      const gms = await ap.evaluate(() => +document.body.dataset.ms), gf1 = await gfin();
       await ap.reload(); await ap.waitForFunction(() => /P80 \d\d[A-Z]{3}\d{4}/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 60000 });
       const gf2 = await gfin(), gkept = await gbox().locator("button", { hasText: / days$/ }).innerText().catch(() => "");
       ok(gfirst.notice && gfirst.wide && gfirst.bars > 5 && gfirst.today && !gfirst.green && gf1 !== gf0 && gf2 === gf1 && gkept === `${gdays + 5} days`,
         `2.0 apps: PATH opens from the list on a phone with the notice, no sideways scroll, ${gfirst.bars} bars with today marked, critical not green; ${gname} from ${gdays} to ${gdays + 5} working days moves the finish from ${gf0} to ${gf1} (${gms} ms in the worker), still ${gf2} and ${gkept} after a reload`);
+      // Hedge, live (round 16): the runs refine in the background until settled, each activity's P50 to P80 on its bar; then
+      // a risk added in CORE's risks app (1.0), likely and 40 days if it happens, moves PATH's P80 while it stays open
+      const gp80 = () => ap.evaluate(() => (document.body.innerText.match(/P80 (\d\d[A-Z]{3}\d{4})/) || [])[1]), grisks = () => ap.evaluate(() => +(document.body.innerText.match(/(\d+) risks that may fire/) || [])[1]);
+      const gsettled = await gsettle();
+      const gruns = await ap.evaluate(() => (document.body.innerText.match(/([\d,]+) Monte Carlo runs/) || [])[1]), gspread = await ap.evaluate(() => [...document.querySelectorAll(".v-label.bar")].some(b => b.textContent.includes("▒")) && /critical in \d+% of runs/.test(document.body.innerText) && /P50 \d\d[A-Z]{3}\d{4}, P80/.test(document.body.innerText));
+      const g80 = await gp80(), gr0 = await grisks();
+      { const core = await actx.newPage(); core.on("pageerror", e => pageErrors.push("CORE beside PATH: " + e.message));
+        await core.goto(BASE + "../workspace/#/risks"); await core.waitForSelector('button[data-act="new"]', { timeout: 30000 }); await core.click('button[data-act="new"]');
+        await core.fill(".modal input[name=title]", "Crane mats sink in the thaw"); await core.fill(".modal input[name=p]", "5"); await core.fill(".modal input[name=cost]", "30000"); await core.click(".modal button[type=submit]");
+        await core.waitForSelector('#drawer [data-addf="days"]', { state: "attached", timeout: 15000 });   // its days, a field it doesn't have yet (the drawer's Add a field)
+        await core.evaluate(async () => { document.querySelector('#drawer [data-addf="days"]').click(); const i = document.querySelector('#drawer dd[data-edit="days"] input'); i.value = "40";
+          i.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" })); await (await import("../engine/store.js")).idle(); });
+        const glive = await ap.waitForFunction(([was, n]) => +(document.body.innerText.match(/(\d+) risks that may fire/) || [])[1] === n + 1 && (document.body.innerText.match(/P80 (\d\d[A-Z]{3}\d{4})/) || [])[1] !== was, [g80, gr0], { timeout: 30000 }).then(() => true, () => false);
+        const g81 = await gp80(); await core.close();
+        ok(gsettled && gspread && glive, `Hedge, live: PATH refines in the background to ${gruns} runs, each activity's P50 to P80 on its bar and how often it's critical; a risk added in CORE's risks app (likely, 40 days if it happens) moves PATH's P80 from ${g80} to ${g81} without a reload (${gr0} risks, then ${await grisks()})`); }
       await actx.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });

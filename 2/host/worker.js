@@ -208,7 +208,7 @@ const textWords = () => ({ records: loop.words.records, history: loop.words.hist
   // "rfi" versions: every version of a page kept in SQLite, newest first, each as read gives it (name, source, version, at),
   // who made it (origin) and what changed from the version before it, as sentences (changes.js)
   versions: S.word('versions', name => cellJS(db.selectObjects('select n as version, at, origin, source from versions where name = ? order by n desc', [name]).map((v, i, vs) => ({ name, ...v, changes: vs[i + 1] ? changes(vs[i + 1].source, v.source) : [] }))), { now: true }) });
-const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: effect('notify'), draft: effect('draft') });
+const cellWords = () => ({ save: effect('save'), swap: effect('swap'), notify: effect('notify'), draft: effect('draft'), later: effect('later') });
 
 // ---- The app: its code (the latest saved version that runs), its state, and its last good code to fall back to
 function code(name, source) {   // a page's source made runnable, or the reason it can't be
@@ -232,6 +232,8 @@ const effects = {
   // [name : …, base : the version it was made from, source : …] draft: an edit not saved yet kept (source "": none)
   draft: { carry(e) { const g = k => S.get(e.cell, k, up), name = g('name'), src = g('source');
       db.exec({ sql: 'insert into drafts values (?, (select coalesce(max(n), 0) + 1 from drafts where name = ?), ?, ?, ?)', bind: [name, name, stamp(), g('base'), src === '' ? null : src] }) }, adds: () => true },
+  // [on : …] later: the app's own event, after this turn's view is drawn and before any later turn of its own (work in the background, a slice a turn: EVENT-LOOP.md rules 16 and 17)
+  later: { carry: (e, r) => (r.after ??= []).push(S.toJS(e.cell)), adds: () => true },
   notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(S.toJS(e.cell))] }), adds: () => true },
 };
 const seed = S.word('seed', (l, m) => { const ps = S.get(m, 'pages', up); for (let k = 1; k <= S.count(ps.f); k++) S.effect({ effect: 'save', cell: ps.f.get(k).v }); return true });   // the shipped pages, saved through the same door
@@ -256,6 +258,7 @@ function route(ev) {   // the run an event starts: a person's event goes to the 
 // the pump: it wakes on a message or a timer, asks SQLite what's next, runs that turn (pausing a long run between steps so
 // the page is answered), commits, and goes again; then it draws
 function pump() { clearTimeout(timer); return use(pumpNow).catch(e => say({ notes: [`the host failed: ${e.message}`], broken: e.stack })) }
+let later = false;
 function pumpNow() {
   const t0 = performance.now(); for (const e of inbox.splice(0)) loop.push('ui', e, { retries: 0, now: !live });   // what the tab sent while another tab had the store
   try {
@@ -263,14 +266,14 @@ function pumpNow() {
       if (!live) { const ev = loop.next(); if (!ev) break; live = loop.begin(ev);
         if (!live) { db.exec({ sql: `update events set state = 'done' where id = ?`, bind: [ev.id] }); continue } }   // no one listens to it
       if (!loop.step(live, 16)) { timer = setTimeout(pump); break }
-      live = null;
+      live = null; if (later) { later = false; break }   // an app's own work for later: its view is drawn first
     }
   } catch (e) { live = null; say({ notes: [`the host failed: ${e.message}`], broken: e.stack }) }
   if (app) draw(t0);
   const due = loop.nextDue(); if (!live && due !== null) timer = setTimeout(pump, Math.max(0, due - Date.now()));
 }
 const loopOptions = () => ({ up, effects, route, who: 'unknown', fields: k => FIELDS[k],
-  done(ev, result, r) { if (ev.kind === 'ui') { state = result; for (const k of r.reads.keys()) app?.kinds.add(k) } for (const e of r.later || []) loop.push('ui', e, { retries: 0 });
+  done(ev, result, r) { if (ev.kind === 'ui') { state = result; for (const k of r.reads.keys()) app?.kinds.add(k) } for (const e of r.later || []) loop.push('ui', e, { retries: 0 }); for (const e of r.after || []) { loop.push('ui', e, { retries: 0, priority: -1 }); later = true }
     if (r.held.length) E.wrote(); if (r.kinds) heard?.postMessage({ changed: [...r.kinds] }) },
   failed(ev, e) { if (ev.kind === 'ui' && app.code !== app.good) {   // new code failed: back to the last good code, and the event again
       app.code = app.good; db.exec({ sql: 'update events set retries = retries + 1 where id = ?', bind: [ev.id] }); return loop.push('ui', { on: 'swap-failed', message: plain(e.message) }, { retries: 0, priority: 1 }) }
@@ -318,7 +321,7 @@ function openApp(name, tries, today) {
   state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false }); return pump();
 }
 // for tests.js: open an app on the given database through the real loop, and give back its state
-export async function opened(name, source, today) { await openApp(name, [{ n: 0, source }], today); while (live || inbox.length) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored: canonical text
+export async function opened(name, source, today) { await openApp(name, [{ n: 0, source }], today); while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored, once its work in the background is done: canonical text
 export { check }; export const scopeUp = () => up, store = () => db;
 onmessage = async ({ data }) => {
   if (data.event) { inbox.push(data.event); return pump() }

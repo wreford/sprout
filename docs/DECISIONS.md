@@ -1071,6 +1071,42 @@ tag drawn by the tab (the tab is being changed by another round; text bars were 
 **Why.** FMC is the core: the forecast must be fast where people use it, in the app, not only in a benchmark that calls
 the runs itself.
 
+## 84. Hedge in PATH: risks, open items and cost in the runs, refined in the background (06DEC2026)
+
+**Decided (the assistant's, round 16; the owner may overturn any of it).**
+1. **What goes into the runs is ring 3, by 1.0's rules** (`2/sprout/batteries.sp`): `risks-in` (open risks with days or
+   cost, `risk-chance` of the likelihood, on the first activity not done each `bears-on`, else on the finish itself),
+   `open-items` (procedure-07's `holds-work` rule over the `holding-kinds`, each clearing on `needed-by`: its Expected to
+   clear, else the day its kind is needed by; none: dark, never given a date), `cost-basis` (base, what a working day
+   later costs, the planned finish; 1.0's `delayOf` and `autoTime`). `bears-on` goes one step (links, from, wbs, cwp,
+   pwp); 1.0's step through a requirement to the model's parts isn't read yet.
+2. **An open item gates; it doesn't draw.** It is a network's `held-until` (not started: no sooner than the working day
+   after it clears, as 1.0's engine), so the critical path shows it too. A risk is drawn: `hedge` puts the risks, in id
+   order, as numbers only (four a risk) and each activity's own; `monte-carlo`, `risk-costs` and `activity-odds` draw
+   risk j at `draw [run, activities + j]`, so 1.0's dice can be handed in and every run compared.
+3. **Numbers only, so WebAssembly runs it**: risks as one cell of numbers, not records (a record handed in, or `=`,
+   sends the whole word back to JavaScript: 500 runs of 14 activities took 364 ms there, 20 ms in WebAssembly). `length` takes the days added; `forecast` gives the P10 to
+   P90 of finish and cost with the P80's band (ring 2's new `quantiles`: 1.0's order statistic); each activity's
+   criticality and finish spread are counts in one cell (`activity-odds`, 65 for each activity: 1.0's 64 bins and one for critical), said by `odds-of`.
+4. **Better than 1.0 in one place**: an activity's float is counted against the finish before the days of risks on the
+   finish itself; 1.0 counts those days as everyone's float, so its last activity seldom looked critical. The parity
+   test compares criticality only where no risk is on the finish.
+5. **Refining is the app's own event after its view**: a host effect `[on : …] later` (2.0 host, a few lines) queues
+   the app an event below a person's (priority −1), and the pump draws the view before running it, so the answer shows
+   first and a tap goes before the next slice. PATH answers a
+   change with 500 runs, then 500 a turn (each about 0.1 s) until 2,000 runs or more give the P80 to a working day and
+   its cost to half a per cent (1.0's `settledEnough`), at most 10,000; then prices each open item, one a turn.
+6. **`sort` of numbers least first has a faster version underneath** (`compile.js`): when the order is `[a b | a < b]`
+   and every item is a number, nothing needs asking; 10,000 finishes sorted in about 30 ms, not 125.
+7. **Money is ring 2's**: `dollars` (moved from change orders), `to-the-100` (a forecast, no cents) and `grouped`.
+
+**Alternatives.** Gates as draws (they are dates; drawing them adds nothing until an item has a range). Risks as
+records (clearer, but out of WebAssembly). A host loop that keeps running a page's word after its view (new protocol;
+an event the app asks for is the loop's own rule). Weather now (1.0 draws its years with bit operations; next).
+
+**Why.** FMC is the core: a project needs to know when to do what and how much it may cost, with what may go wrong in
+it, and a person needs the answer at once, not after 10,000 runs.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

@@ -51,11 +51,22 @@ literal-number : literal-number .. [
   )
   #raised-to : "raised-to y: this number to the power y (0 or more for a base of 0; power is a quantity's). Example: 2 raised-to 0.5 * 1000000 floor gives 1414213"
   raised-to : [y | if (number = 0) [if (y = 0) [1, 0], number ln * y exp]]
+  #grouped : "the whole number with a comma every three digits (the Canadian format). Example: 1234567 grouped gives 1,234,567"
+  ~grouped : (w : number floor, if (w < 1000) ["{w}", (r : w mod 1000, "{w / 1000 floor grouped},{if (r < 10) ["00", if (r < 100) ["0", ""]]}{r}")])
+  #dollars : "the amount as dollars and cents in the Canadian format, a minus sign first for a credit. Example: [4850 dollars, -1310.5 dollars] gives [\"$4,850.00\", \"-$1,310.50\"]"
+  ~dollars : (cents : (number * 100 max (0 - (number * 100))) + 0.5 floor, c : cents mod 100, "{if (number < 0) ["-", ""]}${cents / 100 floor grouped}.{if (c < 10) ["0", ""]}{c}")
+  #to-the-100 : "a forecast amount as dollars to the nearest $100, with no cents (a forecast isn't an invoice; 1.0's way). Example: 512537 to-the-100 gives $512,500"
+  ~to-the-100 : (h : (number max (0 - number)) / 100 + 0.5 floor * 100, "{if (number < 0) ["-", ""]}${h grouped}")
 ]
 
 literal-cell : literal-cell .. [
   #percentile : "percentile q: the item at place q times how many there are (its whole part) plus 1, the items sorted from least (the last, when that's past the end); 1.0's forecast reads its P50 and P80 this way. Example: [5, 1, 4, 2, 3] percentile 0.8 gives 5"
   percentile : [q | s : cell sort [a b | a < b], s ((q * (s count) floor + 1) min (s count))]
+  #quantiles : "quantiles qs: for each q, the percentile (as percentile gives it, the items sorted once) and how sure of it so many items make it: half the width of its 95% interval, as 1.0's forecast works it out (the order statistic's). Example: [5, 1, 4, 2, 3] quantiles [0.8] 1 at gives 5"
+  quantiles : [qs |
+    s : cell sort [a b | a < b], n : s count, item : [i | s (i max 0 min (n - 1) + 1)]
+    qs each [q | h : 1.96 * (n * q * (1 - q) sqrt), [at : item (q * n floor), band : item (0 - (0 - (q * n + h) floor)) - (item (q * n - h floor)) / 2]]
+  ]
   #group : "group f: f is sent each item once, in order; one field per key, in the order keys first appear, holding the items with that key. Example: [1, 2, 3, 4] group [x | x mod 2 match [0, \"even\", any, \"odd\"]] gives [odd : [1, 3], even : [2, 4]]"
   group : [f |
     ks : cell each f
@@ -73,6 +84,8 @@ literal-text : literal-text .. [
   ~small : (to : letters from-pairs, text split "" fold ["", [a c | l : to get c, a .. (if (l = none) [c, l])]])
   #capitalized : "the text with its first letter made a capital (a field's name as a label). Example: \"cost impact\" capitalized gives Cost impact"
   ~capitalized : (to : letters each [p | [p 2, p 1]] from-pairs, cs : text split "", if (cs count = 0) [text, (u : to get (cs 1), (if (u = none) [cs 1, u]) .. ((cs drop 1) join ""))])
+  #includes : "includes part: true when the text has that part in it, anywhere. Example: \"Issued for tender\" includes \"for t\" gives true"
+  includes : [part | text split part count > 1]
   #digits : "the whole number the text's digits spell; anything that isn't a digit counts as 0. Example: \"0207\" digits gives 207"
   ~digits : text split "" fold [0, [n d | n * 10 + (if (d >= "0" and (d <= "9")) [["1", "2", "3", "4", "5", "6", "7", "8", "9"] keep [c | c <= d] count, 0])]]
   #day-number : "a date's day number: days since 01JAN1970, as 1.0's engine counts them (its dayOf), so two dates can be taken one from the other; the year is counted from March, so a leap day falls at a year's end. Example: \"2026-12-05\" day-number gives 20792"

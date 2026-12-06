@@ -251,7 +251,7 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 const sview = S.scope(S.exec(S.load(readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), 'view'), up).cell, up);
 const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.fromJS(C.toJS(W.check(m))); S.define(r, 'page', S.fields({})); return r }),
   guard: S.word('guard', (l, m) => { try { const r = S.fields({ ok: true, errors: S.list([]) }); S.define(r, 'value', S.call(m.f.get(1).v, m.f.get(2).v, sview)); return r } catch (e) { return S.fromJS({ ok: false, errors: [e.message] }) } }),
-  'literal-cell': S.join.host(SL.kind('literal-cell'), S.fields(Object.fromEntries(['save', 'swap', 'notify', 'draft'].map(w => [w, S.word(w, function* (c) { return yield { effect: w, cell: c } }, { now: true })])))),
+  'literal-cell': S.join.host(SL.kind('literal-cell'), S.fields(Object.fromEntries(['save', 'swap', 'notify', 'draft', 'later'].map(w => [w, S.word(w, function* (c) { return yield { effect: w, cell: c } }, { now: true })])))),
   'literal-text': S.join.host(SL.kind('literal-text'), S.fields({ save: S.word('save', function* (k, c) { return yield { effect: 'save', cell: c, kind: k } }) })) }), sview);
 // the pause fuzzer: random programs and the pages, each run alone and run interleaved with another, a step at a time
 function program(rand, n) {   // a random program: sums, cells, copies with :=, functions, each and fold, match, held inputs
@@ -341,8 +341,9 @@ extra.push(['the compiled pause fuzzer on the editor page: paused between every 
 // and checks it was saved
 const appScope = (E, lib, L) => { const v = E.scope(E.exec(E.load(read('../host/view.sp'), 'view'), lib).cell, lib);
   const save = E === S ? S.word('save', function* (k, c) { return yield { effect: 'save', cell: c, kind: k } }) : C.word('save', (k, c) => C.effect({ effect: 'save', cell: c, kind: k }));
+  const later = E === S ? S.word('later', function* (c) { return yield { effect: 'later', cell: c } }, { now: true }) : C.word('later', c => C.effect({ effect: 'later', cell: c }), { now: true });
   const made = E.exec(E.load(read('../apps/made-up.sp'), 'made-up'), lib).cell;   // the made-up project, as the host reads it
-  return E.scope(E.fields({ 'made-up': made, 'literal-text': E.join.host(L.kind('literal-text'), E.fields({ save })) }), v) };
+  return E.scope(E.fields({ 'made-up': made, 'literal-text': E.join.host(L.kind('literal-text'), E.fields({ save })), 'literal-cell': E.join.host(L.kind('literal-cell'), E.fields({ later })) }), v) };
 const appTests = (E, sc, src) => { const page = E.exec(E.load(src), sc, { effect: () => true }).cell, t = E.get(page, 'tests', sc);
   if (!E.isCell(t) || !E.count(t.f)) return 'no tests cell'; const bad = []; for (let k = 1; k <= E.count(t.f); k++) if (t.f.get(k).v !== true) bad.push(`step ${k} gives ${E.show(t.f.get(k).v, 1)}`);
   return bad.length ? bad.join('; ') : `${E.count(t.f)} true` };
@@ -395,7 +396,7 @@ function netProgram(rand) {
   const acts = ids.map((id, i) => { const earlier = ids.slice(0, i), some = () => earlier.filter(() => rand() < 0.35), after = some(), wth = some().filter(x => !after.includes(x)), lagged = [...after, ...wth].filter(() => rand() < 0.4);
     const days = rand() < 0.15 ? 0 : 1 + Math.floor(rand() * 8), done = [0, 0, 0, 0, 100, 50][Math.floor(rand() * 6)];
     return `[id : ${q(id)}, start : ${q(`2027-04-${String(12 + Math.floor(rand() * 14)).padStart(2, '0')}`)}, days : ${days}, low : ${Math.max(0, days - 2)}, high : ${days + Math.floor(rand() * 5)}${rand() < 0.06 ? ', curve : "pert"' : ''}${done ? `, done : ${done}` : ''}, after : [${after.map(q)}], with : [${wth.map(q)}], lag : [${lagged.map(x => `${x} : ${Math.floor(rand() * 4) - 1}`)}]]` });
-  return `acts : [${acts.sort(() => rand() - 0.5).join(', ')}]\nnet : network [acts, weekdays, "2027-04-19"]\nds : net acts each [a | length [a, a likely]]\nes : early-starts [net acts, ds]\nend : finish-of [es, ds]\nls : late-starts [net acts, ds, end]\nd : draws ${1 + Math.floor(rand() * 9)}\nmc : monte-carlo [net acts, 6, d]\n[es, ls, end, mc, schedule net finish]`;
+  return `acts : [${acts.sort(() => rand() - 0.5).join(', ')}]\nnet : network [acts, weekdays, "2027-04-19"]\nds : net acts each [a | length [a, a likely, 0]]\nes : early-starts [net acts, ds]\nend : finish-of [es, ds]\nls : late-starts [net acts, ds, end]\nd : draws ${1 + Math.floor(rand() * 9)}\nmc : monte-carlo [net acts, net risks, 6, d]\n[es, ls, end, mc, schedule net finish]`;
 }
 extra.push(['the schedule\'s core: 30 random networks (lags, start to start, PERT, done and started) give the referee\'s dates, floats and runs, as built and in WebAssembly', () => {
   const rand = (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 })(33);
@@ -403,14 +404,14 @@ extra.push(['the schedule\'s core: 30 random networks (lags, start to start, PER
   for (let t = 0; t < 30; t++) { const p = netProgram(rand), a = go(p), b = goC(p), [c, k] = inWasm(() => goC(p)); inW += k[0];
     if (a === b && b === c && !/stopped/.test(a)) same++; else differ ||= `${p}\n    referee:  ${a}\n    compiled: ${b}\n    wasm:     ${c}` }
   return differ || `${same} same; ${inW} runs in WebAssembly` }, '30 same; 287 runs in WebAssembly']);
-// a library word reached from inside another (forecast's monte-carlo, network's levels-pass) runs in WebAssembly too
+// a library word reached from inside another (forecast's monte-carlo and risk-costs, network's levels-pass) runs in WebAssembly too
 extra.push(['forecast runs its Monte Carlo in WebAssembly, inside the library, and gives the referee\'s P50, P80 and runs', () => {
   const rand = (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 })(5);
   let same = 0, differ = '';
   for (let t = 0; t < 10; t++) { const p = netProgram(rand).split('\nds :')[0] + '\nfc : [n | forecast [n, 40, draws 3]]\nfc net';
     const ran = q => { const was = WA.stats.ran; let b; H.under({ ...H.DEFAULT, numbers: 'wasm' }, () => { b = goC(q) }); return [b, WA.stats.ran - was] };
     const a = go(p), [b, k] = ran(p), [, k0] = ran(p.replace(/fc net$/, 'net ids'));   // the runs: one more in WebAssembly than the network alone
-    if (a === b && k === k0 + 1 && !/stopped/.test(a)) same++; else differ ||= `${p}\n    referee: ${a}\n    wasm:    ${b} (${k} in WebAssembly, ${k0} without the runs)` }
+    if (a === b && k === k0 + 2 && !/stopped/.test(a)) same++; else differ ||= `${p}\n    referee: ${a}\n    wasm:    ${b} (${k} in WebAssembly, ${k0} without the runs and their costs)` }
   return differ || `${same} same` }, '10 same']);
 // …and against 1.0's engine (2/schedule-parity.js): the calendar, every project of the demo data, random networks, seeded runs
 const SP = await import('../schedule-parity.js'), par = SP.parity(f => read('../' + f), { dates: 300, random: 4, runs: 60, size: 25 }), par2 = await par.more();

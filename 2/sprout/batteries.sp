@@ -63,7 +63,7 @@ ontario : [from to | calendar (to - from + 1 times [i | ontario-holidays (from +
 
 #levels-pass : "levels-pass [waits, levels]: one pass toward each activity's level (1 more than the highest of those it waits for; 0 for one that waits for none): waits gives, for each, the places of those it waits for (p); one placed before it is read from this pass, the rest from levels. network repeats it until nothing changes, which takes one pass when activities come mostly in order. Example: levels-pass [[[p : [2]], [p : []], [p : [1]]], [0, 0, 0]] gives [1, 0, 2]"
 levels-pass : [ps lv | ps fold [[], [nw x | k : nw count + 1, nw .. [x p fold [0, [m q | m max ((if (q < k) [nw q, lv q]) + 1)]]]]]]
-#network : "network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve (\"pert\"; else triangular), done (a percent), after (the ids it starts after the finish of), with (the ids it starts with) and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today. Example: network [[[id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"] ids gives [\"a\", \"b\"]"
+#network : "network [activities, calendar, today]: a schedule's activities as numbers, each after what it waits for. An activity: id, start (its planned start, a date), days (working days; 0 a milestone) and, if wanted, low and high (its fastest and slowest, in working days; as 1.0 assumes when not given: 0.9 and 1.4 times days, rounded, 1 at least), curve (\"pert\"; else triangular), done (a percent), held-until (a date: an open item holding it clears that day, so if not started it starts the working day after, as 1.0's engine gates it), after (the ids it starts after the finish of), with (the ids it starts with) and lag (working days, by id: [b : 2]). As in 1.0: one done stays where it was planned, one started runs on from today, the rest start no sooner than their start and today. Example: network [[[id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"] ids gives [\"a\", \"b\"]"
 network : [acts cal today |
   n : acts #count, t : cal index today
   place : n times [i | [acts i id, i]] from-pairs
@@ -86,21 +86,24 @@ network : [acts cal today |
       a : acts i, s0 : cal index (a start), pct : pct-of a, likely : if (pct >= 100) [a days max 1, a days]
       low : if (a has "low") [a low min likely, likely * 0.9 + 0.5 floor max 1 min likely], high : if (a has "high") [a high max likely, likely * 1.4 + 0.5 floor max likely]
       fixed : pct >= 100, started : pct > 0
-      start : if (fixed) [s0, if (started) [s0 min t, s0 max t]]
+      held : if (a has "held-until" and (a get "held-until" != "")) [cal index (a get "held-until") max t + 1, 0]
+      start : if (fixed) [s0, if (started) [s0 min t, s0 max t max held]]
       ins : if (started) [[], of [into, i]], outs : of [from, i]
       [
-        start : start, low : if (fixed) [likely, low], likely : likely, high : if (fixed) [likely, high]
+        start : start, done : if (fixed) [1, 0], low : if (fixed) [likely, low], likely : likely, high : if (fixed) [likely, high]
         shape : if (fixed) [[], if (a has "curve") [a curve match ["pert", pert-table [low, likely, high], any, []], []]]
         left : if (fixed) [1, 1 - (pct / 100)], begun : if (fixed) [0, t - start max 0]
         pred : ins each [l | new (l 1)], pred-fs : ins each [l | l 3], pred-lag : ins each [l | l 4]
-        succ : outs each [l | new (l 2)], succ-fs : outs each [l | l 3], succ-lag : outs each [l | l 4]
+        succ : outs each [l | new (l 2)], succ-fs : outs each [l | l 3], succ-lag : outs each [l | l 4], risks : []
       ]
     ]
+    risks : []
+    cost : [base : 0, per-day : 0, planned : 0]
   ]
 ]
 
-#length : "length [activity, drawn]: the working days an activity of a network takes when its whole length comes out as drawn: what's left of it, rounded to whole days (1 at least, unless a milestone), after the days it has run already (as 1.0's engine). Example: length [[likely : 5, left : 0.5, begun : 2], 4.6] gives 4"
-length : [a d | if (a likely > 0) [a begun + (d * (a left) + 0.5 floor max 1), a begun]]
+#length : "length [activity, drawn, added]: the working days an activity of a network takes when its whole length comes out as drawn and risks that fire add days: what's left of it plus those days, rounded to whole days (1 at least, unless a milestone), after the days it has run already (as 1.0's engine). Example: length [[likely : 5, left : 0.5, begun : 2], 4.6, 3] gives 7"
+length : [a d add | if (a likely > 0) [a begun + (d * (a left) + add + 0.5 floor max 1), a begun + (add + 0.5 floor)]]
 #early-starts : "early-starts [acts, days]: each activity's earliest start, a working-day number: no sooner than its start, nor than what it waits for allows (finish to start: the day after that one's finish, plus the lag; start to start: that one's start, plus the lag). acts as network gives them; days, each one's length. Example: early-starts [[[start : 1, pred : [], pred-fs : [], pred-lag : []], [start : 0, pred : [1], pred-fs : [1], pred-lag : [2]]], [3, 4]] gives [1, 6]"
 early-starts : [acts days | acts fold [[], [ss a |
   ss .. [a pred count times [j | q : a pred j, ss q + (days q * (a pred-fs j)) + (a pred-lag j)] fold [a start, [m x | m max x]]]
@@ -120,7 +123,7 @@ late-starts : [acts days end |
 #schedule : "schedule network: the critical path: each activity's early and late start and finish (dates), its float (the working days it can slip without moving the finish) and whether it's critical (no float), with the finish; as working-day numbers too, for drawing (at, an activity's early start, and days, its length; end, the finish; today). Example: schedule (network [[[id : \"a\", start : \"2026-12-07\", days : 3], [id : \"b\", start : \"2026-12-07\", days : 2, after : [\"a\"]], [id : \"c\", start : \"2026-12-07\", days : 1, after : [\"a\"]]], weekdays, \"2026-12-07\"]) activities 3 float gives 1"
 schedule : [net |
   acts : net acts, cal : net calendar
-  ds : acts each [a | length [a, a likely]]
+  ds : acts each [a | length [a, a likely, 0]]
   es : early-starts [acts, ds], end : finish-of [es, ds], ls : late-starts [acts, ds, end]
   day : [n | cal date-at n]
   [
@@ -156,13 +159,110 @@ draws : [seed | [run k |
   h5 : h4 * h4 + 7 mod p
   h5 + 0.5 / p
 ]]
-#monte-carlo : "monte-carlo [acts, runs, draw]: the finish (a working-day number) of each of so many runs, each activity's length drawn from its curve at draw [run, activity], then the forward pass. Example: monte-carlo [[[start : 0, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, pred : [], pred-fs : [], pred-lag : []]], 2, [r k | r / 4]] gives [3, 4]"
-monte-carlo : [acts runs draw | runs times [r |
-  ds : acts count times [k | length [acts k, curve [acts k, draw [r, k]]]]
-  finish-of [early-starts [acts, ds], ds]
+#risk-chance : "risk-chance likelihood: a risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast). Example: risk-chance 3 gives 0.5"
+risk-chance : [p | p match [1, 0.1, 2, 0.3, 3, 0.5, 4, 0.7, 5, 0.9, any, 0]]
+#hedge : "hedge [network, risks, cost]: the network with what may go wrong and what time costs (Hedge, decision 65). risks: each [id, chance (0 to 1), days, cost, on (an activity's id, or \"\" for the finish itself)], taken in order of id as 1.0's engine takes them, so risk j is drawn at draw [run, activities + j] (one on an activity done adds nothing, as in 1.0); the network keeps them as numbers only, four a risk (chance, days, cost, and on: the activity's place, 0 for the finish), so the numbers strategy wasm runs the runs; cost: [base (the budget or its forecast), per-day (what a working day later costs), planned (the finish planned, a date)]. Example: hedge [network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], [[id : \"r\", chance : 0.5, days : 2, cost : 100, on : \"a\"]], [base : 0, per-day : 0, planned : \"2026-12-09\"]] risks gives [0.5, 2, 100, 1]"
+hedge : [net rs cost |
+  n : net acts count, sorted : rs sort [a b | a id < (b id)]
+  place : (n times [k | [net ids k, k]]) from-pairs
+  on : sorted each [r | if (place has (r on)) [place get (r on), 0]]
+  net .. [
+    acts : n times [k | a : net acts k, a .. [risks : if (a done = 1) [[], (on count times [j | j]) keep [j | on j = k]]]]
+    risks : sorted count times [j | r : sorted j, [r chance, r days, r cost, on j]] fold [[], [a b | a .. b]]
+    cost : [base : cost base, per-day : cost per-day, planned : net calendar index (cost planned)]
+  ]
+]
+#fired : "fired [risks, n, run, draw]: the days each risk adds in that run (risks as hedge keeps them, four numbers a risk): its days when its draw (draw [run, n + j], n the network's activities) comes under its chance, else 0. Example: fired [[0.5, 3, 0, 1, 0.1, 9, 0, 0], 1, 1, [r k | 0.3]] gives [3, 0]"
+fired : [rs n r draw | rs count / 4 times [j | if (draw [r, n + j] < (rs (j * 4 - 3))) [rs (j * 4 - 2), 0]]]
+#run-lengths : "run-lengths [acts, risks, run, draw]: each activity's working days in that run, its curve at its draw with the days of its risks that fire; and one more at the end: the days of the risks on the finish itself that fire. Example: run-lengths [[[start : 0, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, risks : [1]]], [0.5, 3, 0, 1, 0.5, 2, 0, 0], 1, [r k | 0.25]] gives [7, 2]"
+run-lengths : [acts rs r draw |
+  n : acts count, f : fired [rs, n, r, draw]
+  (n times [k | a : acts k, length [a, curve [a, draw [r, k]], a risks fold [0, [s j | s + (f j)]]]]) .. [f count times [j | if (rs (j * 4) < 1) [f j, 0]] fold [0, [s x | s + x]]]
+]
+#monte-carlo : "monte-carlo [acts, risks, runs, draw]: the finish (a working-day number) of each of so many runs, each activity's length drawn from its curve at draw [run, activity] with its risks that fire (run-lengths), then the forward pass, then the days of risks on the finish itself. Example: monte-carlo [[[start : 0, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, risks : [], pred : [], pred-fs : [], pred-lag : []]], [], 2, [r k | r / 4]] gives [3, 4]"
+monte-carlo : [acts rs runs draw | runs times [r |
+  ds : run-lengths [acts, rs, r, draw]
+  finish-of [early-starts [acts, ds], ds] + (ds last)
 ]]
-#forecast : "forecast [network, runs, draw]: when it finishes, run after run: the P50 and P80 finish dates (half the runs, and four in five, finish by them) and each run's finish. Example: forecast [network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], 10, draws 1] p80 gives 2026-12-10"
-forecast : [net runs draw | fs : monte-carlo [net acts, runs, draw], [p50 : net calendar date-at (fs percentile 0.5), p80 : net calendar date-at (fs percentile 0.8), finishes : fs]]
+#risk-costs : "risk-costs [risks, n, runs, draw]: in each run, what the risks that fire cost (the same draws as monte-carlo). Example: risk-costs [[0.5, 3, 100, 0], 1, 2, [r k | r / 4]] gives [100, 0]"
+risk-costs : [rs n runs draw | runs times [r | rs count / 4 times [j | if (draw [r, n + j] < (rs (j * 4 - 3))) [rs (j * 4 - 1), 0]] fold [0, [s x | s + x]]]]
+#activity-odds : "activity-odds [acts, risks, runs, draw]: how each activity fares in the runs (the same draws as monte-carlo), as counts in one cell of numbers, 65 for each activity: the runs it was critical in (no float, against the finish before the days of risks on the finish itself: 1.0 counts those days as everyone's float, so the last activity seldom looked critical), then how many finished 16 or more working days before its early finish in the plan without draws, 15 before, … on it, … 47 or more after (1.0's engine's finish spread). Example: activity-odds [[[start : 0, low : 2, likely : 4, high : 8, shape : [], left : 1, begun : 0, risks : [], pred : [], pred-fs : [], pred-lag : [], succ : [], succ-fs : [], succ-lag : []]], [], 2, [r k | r / 4]] keep [x | x > 0] gives [2, 1, 1]"
+activity-odds : [acts rs runs draw |
+  n : acts count, d0 : n times [k | length [acts k, acts k likely, 0]], e0 : early-starts [acts, d0]
+  runs times [r | r] fold [n * 65 times [i | 0], [h r |
+    ds : run-lengths [acts, rs, r, draw], es : early-starts [acts, ds], ls : late-starts [acts, ds, finish-of [es, ds]]
+    h count times [i | k : i - 1 / 65 floor + 1, b : i - 1 mod 65, v : es k + (ds k) - (e0 k + (d0 k)) + 16 max 0 min 63, h i + (if (b < 1) [if (ls k - (es k) <= 0) [1, 0], if (b - 1 < v) [0, if (b - 1 > v) [0, 1]]])]
+  ]]
+]
+#odds-of : "odds-of [counts, acts, calendar]: what activity-odds counted, said: for each activity, how often it was critical (0 to 1) and the dates by which half and four in five of the runs finished it. Example: odds-of [[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1] .. (47 times [i | 0]), [[start : 0, likely : 1, left : 1, begun : 0, pred : [], pred-fs : [], pred-lag : []]], weekdays] 1 p50 gives 1969-12-29"
+odds-of : [h acts cal |
+  n : acts count, d0 : n times [k | length [acts k, acts k likely, 0]], e0 : early-starts [acts, d0]
+  n times [k |
+    o : k - 1 * 65, runs : 64 times [b | h (o + 1 + b)] fold [0, [s x | s + x]]
+    by : [q | (64 times [b | b]) fold [[0, 0], [m b | c : m 1 + (h (o + 1 + b)), if (m 2 > 0) [m, [c, if (c >= (q * runs)) [b, 0]]]]] 2]
+    day : [q | cal date-at (e0 k + (d0 k) - 1 max (e0 k) + (by q) - 17)]
+    [critical : h (o + 1) / (runs max 1), p50 : day 0.5, p80 : day 0.8, beyond : by 0.8 = 64]
+  ]
+]
+#forecast-said : "forecast-said [calendar, finishes, costs]: what runs say: the P10, P50, P80 and P90 finish (one in ten, half, four in five and nine in ten of the runs finish by them; finishes are working-day numbers), the same for the cost to the dollar, how sure each P80 is (band: plus or minus, the 95% interval's half width, 1.0's), and the runs. Example: forecast-said [weekdays, [1, 2, 3, 4], [10, 20, 30, 40]] cost p80 gives 40"
+forecast-said : [cal fs cs |
+  f : fs quantiles [0.1, 0.5, 0.8, 0.9], m : cs quantiles [0.1, 0.5, 0.8, 0.9], day : [x | cal date-at (x at)], money : [x | x at + 0.5 floor]
+  [
+    p10 : day (f 1), p50 : day (f 2), p80 : day (f 3), p90 : day (f 4), band : f 3 band, runs : fs count
+    cost : [p10 : money (m 1), p50 : money (m 2), p80 : money (m 3), p90 : money (m 4), band : m 3 band]
+  ]
+]
+#forecast : "forecast [network, runs, draw]: when it finishes and what it costs, run after run (the network as hedge gives it, or as network does: no risks, no cost): forecast-said's P10 to P90 of both, with each run's finish (finishes) and cost (costs). Example: forecast [network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], 10, draws 1] p80 gives 2026-12-10"
+forecast : [net runs draw |
+  rs : net risks, c : net cost, fs : monte-carlo [net acts, rs, runs, draw], extra : risk-costs [rs, net acts count, runs, draw]
+  cs : runs times [r | c base + (extra r) + (c per-day * (fs r - (c planned)))]
+  forecast-said [net calendar, fs, cs] .. [finishes : fs, costs : cs]
+]
+
+#hedge-inputs : "What goes into the runs (Hedge): CORE's own records turned into hedge's risks and network's held-until, by 1.0's rules (workspace/forecast.js, workspace/schedule.js and procedure-07, Log every constraint). Weather isn't in yet: 1.0 draws its thirty years with bit operations."
+#bears-on : "bears-on [record, activities]: the activities a record bears on (1.0's rule, one step: the activities it names, those in a work package it names or is, by its links, from, wbs, cwp and pwp; 1.0 also goes through a requirement to the model's parts, which 2.0 doesn't read yet), earliest start first. Example: bears-on [[id : \"rfi-1\", links : \"a, w\"], [[id : \"a\", start : \"2027-04-20\", wbs : \"\"], [id : \"b\", start : \"2027-04-19\", wbs : \"w\"], [id : \"c\", start : \"2027-04-18\", wbs : \"\"]]] each [a | a id] gives [\"b\", \"a\"]"
+bears-on : [r acts |
+  f : [k | v : r get k, if (v = none) ["", "{v}"]]
+  named : (link-ids r) .. (["wbs", "cwp", "pwp"] each f) keep [i | i != ""], packages : named .. [r id]
+  acts keep [a | w : a get "wbs", (named keep [i | i = (a id)] count > 0) or (w != none and (w != "") and (packages keep [i | i = w] count > 0))] sort [x y | x start < (y start)]
+]
+#holds-work : "holds-work [kind, record]: whether an open record of that kind holds the work it bears on, as procedure-07 (Log every constraint) says: an RFI open or in draft, a submittal not approved, a permit not issued, materials ordered and not all here or on hold, late or not ordered, a design package not issued for construction or tender, a requirement not met (not a need), an issue open, a commitment on hold, late, in tender or pending, an installation work package constrained. Example: [holds-work [\"rfis\", [status : \"Open\"]], holds-work [\"submittals\", [status : \"Approved\"]]] gives [true, false]"
+holds-work : [kind r |
+  v : r get "status", s : if (v = none) ["", "{v}"], has-any : [ws | ws keep [w | s includes w] count > 0]
+  n : [f | v : r get f, if (v = none or (v = "")) [none, v]]
+  kind match [
+    "rfis", has-any ["Open", "Draft"], "submittals", s != "Approved", "permits", s != "Issued"
+    "inventory", (n "ordered" != none and (n "received" = none or (n "received" < (n "ordered")))) or (has-any ["On hold", "Late", "Not ordered"])
+    "packages", (has-any ["Issued for construction", "Issued for tender"]) = false
+    "requirements", s includes "Not met" and ((r id split "need-") 1 != ""), "issues", s = "Open"
+    "commitments", has-any ["On hold", "Late", "In tender", "Pending"], "wbs", r get "type" = "IWP" and (s = "Constrained")
+    any, false
+  ]
+]
+#needed-by : "needed-by [kind, record]: the day an open item clears in the runs: its own Expected to clear, else the day it's needed by for its kind (1.0's forecast: an RFI's or a submittal's or an issue's due, materials' need, a design package's forecast, a permit's expected); \"\" when it has neither (a dark item: no date is invented for it). Example: needed-by [\"inventory\", [need : \"2027-04-26\", expected : \"\"]] gives 2027-04-26"
+needed-by : [kind r | e : r get "expected", d : r get (kind match ["rfis", "due", "submittals", "due", "issues", "due", "inventory", "need", "packages", "forecast", "permits", "expected", any, "expected"]), if (e != none and (e != "")) [e, if (d = none) ["", "{d}"]]]
+#open-items : "open-items [kinds, activities]: the open items holding these activities, whatever their kind: kinds is [kind : records, …]; each item [id, kind, date (needed-by), holds (the ids of the activities not done it holds)], by id. Example: open-items [[rfis : [[id : \"rfi-1\", status : \"Open\", due : \"2027-04-22\", links : \"a\"]]], [[id : \"a\", start : \"2027-04-20\", pct : 0, wbs : \"\"]]] 1 holds gives [\"a\"]"
+open-items : [ks acts |
+  open : acts keep [a | a pct = "" or (a pct < 100)]
+  (ks fields each [k | ks get k keep [r | holds-work [k, r]] each [r | [id : r id, kind : k, date : needed-by [k, r], holds : bears-on [r, open] each [a | a id]]]] fold [[], [a b | a .. b]]) keep [i | i holds count > 0] sort [a b | a id < (b id)]
+]
+#risks-in : "risks-in [risks, activities]: CORE's risks as hedge takes them (1.0's forecast): those not closed with days or cost, each with its chance (risk-chance of its likelihood p) on the first activity not done it bears on, or on the finish itself (\"\"). Example: risks-in [[[id : \"risk-1\", p : 3, days : 2, cost : 500, status : \"Open\", links : \"a\"]], [[id : \"a\", start : \"2027-04-20\", pct : 0, wbs : \"\"]]] 1 on gives a"
+risks-in : [rs acts |
+  open : acts keep [a | a pct = "" or (a pct < 100)], num : [v | if (v = "" or (v = none)) [0, v]]
+  rs keep [r | r status != "Closed" and (num (r days) != 0 or (num (r cost) != 0))] each [r | hit : bears-on [r, open], [id : r id, chance : risk-chance (r p), days : num (r days), cost : num (r cost), on : if (hit count > 0) [hit 1 id, ""]]]
+]
+#holding-kinds : "the kinds of record that can hold work (procedure-07's), each read with \"rfis\" records for open-items. Example: holding-kinds 1 gives rfis"
+holding-kinds : ["rfis", "submittals", "permits", "inventory", "packages", "requirements", "issues", "commitments", "wbs"]
+#cost-basis : "cost-basis [project, activities]: what the forecast's cost rests on (1.0's forecast): base, the project's forecast (or its budget); per-day, what a working day later costs: the likely of its time-related cost when someone gave one, else its indirect rate, else worked out by rule: of base, 9% (general conditions) or 65% for temporary facilities serving another project (it has a host), spread over its working days from its start to its finish, to the nearest $10, $10 at least; planned, the latest finish of its activities. Example: cost-basis [[budget : 100000, start : \"2027-04-05\", finish : \"2027-04-30\", host : \"\"], [[finish : \"2027-04-30\"]]] per-day gives 450"
+cost-basis : [p acts |
+  num : [v | if (v = "" or (v = none)) [0, v]], text : [v | if (v = none) ["", v]]
+  given : (d : p get "delay", t : if (d = none or (d = "")) [none, d get "time"], if (t = none) [0, num (t get "likely")])
+  base : if (num (p get "forecast") > 0) [p forecast, num (p get "budget")]
+  last : acts fold ["", [m a | if (a finish > m) [a finish, m]]]
+  from : if (text (p get "start") != "") [p start, acts fold ["9999", [m a | if (a start < m) [a start, m]]]], to : if (text (p get "finish") != "") [p finish, last]
+  wd : weekdays working-days [from, to], share : if (text (p get "host") != "") [0.65, 0.09]
+  [base : base, planned : last, per-day : if (given > 0) [given, if (num (p get "indirect") > 0) [p indirect, if (base = 0 or (wd = 0)) [0, base * share / wd / 10 + 0.5 floor * 10 max 10]]]]
+]
 #record-kinds : "CORE's kinds of record (workspace/apps.js), each read with \"rfis\" records: what a record's links can name. Example: record-kinds 8 gives rfis"
 record-kinds : ["activities", "fleet", "modules", "standards", "factors", "wbs", "requirements", "rfis", "assumptions", "decisions", "packages", "submittals", "time", "actions", "meetings", "issues", "inventory", "permits", "field-reports", "commitments", "changes", "risks", "safety", "punch", "lessons", "sops", "orgs", "contacts", "opportunities", "interactions", "library"]
 #link-ids : "link-ids record: the ids a record names, CORE's way: what it came from, then its links (written \"rfi-002, requirement-201\"), each once. Example: link-ids [from : \"meeting-13\", links : \"rfi-002, requirement-201\"] gives [\"meeting-13\", \"rfi-002\", \"requirement-201\"]"

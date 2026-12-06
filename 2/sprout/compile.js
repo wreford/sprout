@@ -414,6 +414,8 @@ const FAST = {
   // sort: the definition's own merge sort, step for step, so less is asked the same questions in the same order
   '[less | #before : "how many of xs (sorted) come before m: those less than m; an equal one keeps its place after m" before : [xs m | go : [lo hi | mid : (lo + hi) / 2 floor, if (lo >= hi) [lo, if (less [xs (mid + 1), m]) [go [mid + 1, hi], go [lo, mid]]]], go [0, xs #count]] #split : "a\'s middle m, with what comes before it from both sides merged, then what comes after" split : [a b | half : (a #count + 1) / 2 floor m : a half j : before [b, m] (merge [a take (half - 1), b take j]) .. [m] .. (merge [a drop half, b drop j]) ] merge : [a b | if (a #count = 0) [b, split [a, b]]] go : [xs | half : xs #count / 2 floor, if (xs #count < 2) [xs, merge [go (xs take half), go (xs drop half)]]] go cell]'(s, d) {
     const less = s.names.get('less').v, c = s.whole[1], T = d.T ??= termOf(d, word0('less'), 1); if (!ok(less)) return SLOW;
+    if (less.fn?.text === '[a b | a < b]') { const xs = Array.from({ length: count(c.f) }, (_, i) => c.f.get(i + 1)?.v);   // numbers least first: nothing to ask (a forecast's runs)
+      if (xs.every(x => typeof x === 'number' && !Number.isNaN(x))) return list(xs.sort((x, y) => x - y)) }
     d.pick ??= termOf(d, ts => ts[0]?.w === 'if' && ts[1]?.c?.items?.[0]?.chain?.[0]?.w === 'less', 2);
     const lt = (x, y) => yes(send(less, list([x, y]), T, s), d, s);
     const before = (xs, m) => { let lo = 0, hi = xs.length; for (;;) { const mid = Math.floor((lo + hi) / 2); if (lo >= hi) return lo; if (lt(xs[mid], m)) lo = mid + 1; else hi = mid } };
