@@ -184,6 +184,9 @@ rfi-panel :
     box
       history-view (history-of [s log, labels])
 
+#summary : "the RFIs of the project in view in a few figures, for the project's home: open, late, and those with us (the ball in our court)"
+summary : [s | mine : in-view [s rfis, s view], [[mine keep [r | r status = "Open"] count, "open"], [mine keep [r | r is-late (s today)] count, "late", late : true], [mine keep [r | r ball = "us"] count, "with you"]]]
+
 draw :
   s |
   mine : in-view [s rfis, s view]

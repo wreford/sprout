@@ -124,6 +124,9 @@ sub-box :
       "Waiting on design", row [button ["Submitted", [on : "send-in", id : r id]]]
       any, nothing
 
+#summary : "the submittals of the project in view in a few figures, for the project's home: open (someone has the ball) and late"
+summary : [s | mine : in-view [s subs, s view], [[mine keep [r | ball [s, r] != ""] count, "open"], [mine keep [r | is-late [r, s today]] count, "late", late : true]]]
+
 draw :
   s |
   mine : in-view [s subs, s view]

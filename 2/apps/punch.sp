@@ -92,6 +92,9 @@ item-box :
       "Done", row [button ["Checked", [on : "set", id : i id, to : "Closed"]], button ["Not done", [on : "set", id : i id, to : "Open"]]]
       any, nothing
 
+#summary : "the punch list of the project in view in a few figures, for the project's home: open, done and waiting to be checked, late"
+summary : [s | mine : in-view [s items, s view], [[mine keep [i | i status = "Open"] count, "open"], [mine keep [i | i status = "Done"] count, "to check"], [mine keep [i | is-late [i, s today]] count, "late", late : true]]]
+
 draw :
   s |
   mine : in-view [s items, s view]

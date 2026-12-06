@@ -67,6 +67,9 @@ talk-box :
     para "Given by {t by}" .. [class : "quiet"]
     row (s people each [p | button [p, [on : "sign", id : t id, who : p]] .. [active : t signed keep [x | x = p] count > 0]])
 
+#summary : "the toolbox talks of the project in view, for the project's home: how many"
+summary : [s | [[in-view [s talks, s view] count, "talks"]]]
+
 draw :
   s |
   mine : in-view [s talks, s view]

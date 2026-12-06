@@ -106,6 +106,9 @@ change-box :
 #totals : "the top line: approved, pending and rejected, in dollars, for the project in view"
 totals : [s | mine : in-view [s changes, s view], row [heading title, chip "{total (mine keep [c | c status = "Approved"]) dollars} approved", chip "{total (mine keep [c | pending c]) dollars} pending", chip "{total (mine keep [c | c status = "Rejected"]) dollars} rejected", chip "today {s today ddmmmyyyy}"]]
 
+#summary : "the changes of the project in view in a few figures, for the project's home: approved and pending, in dollars"
+summary : [s | mine : in-view [s changes, s view], [[total (mine keep [c | c status = "Approved"]) dollars, "approved"], [total (mine keep [c | pending c]) dollars, "pending"]]]
+
 draw :
   s |
   mine : in-view [s changes, s view]
