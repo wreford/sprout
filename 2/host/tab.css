@@ -61,6 +61,9 @@ body[data-mode="edit"] .top #edit { background: var(--accent); color: var(--on);
 .ln.bad { background: var(--badbg); }
 .val { color: var(--muted); }
 .err { color: var(--bad); }
+.v-code-view .err { display: block; white-space: pre-wrap; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 2px 0 4px; }   /* a mistake's words under its line, wrapped */
+.v-code-view.more, .v-code-edit.more { -webkit-mask-image: linear-gradient(to left, transparent, #000 36px); mask-image: linear-gradient(to left, transparent, #000 36px); }   /* lines go on past the right edge: they fade there (scroll to see them) */
+::placeholder { color: var(--muted); opacity: 1; }
 .code-hl i, .v-code-view i { font-style: normal; }
 i.c { color: var(--muted); font-style: normal; } i.s { color: var(--str); } i.n { color: var(--num); } i.m { color: var(--name); }
 i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weight: inherit; color: var(--fg); }
@@ -74,8 +77,11 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .v-card.focus { border-color: var(--accent); cursor: auto; }
 .v-card.note { background: transparent; border-style: dashed; }
 .v-card.error { border-left: 3px solid var(--bad); }
-.v-card.stale > :not(.v-row) { opacity: .45; }
-.v-card.stale .v-chip { color: var(--bad); }
+.v-card.stale { background: transparent; border-color: color-mix(in srgb, var(--line) 55%, transparent); }   /* dimmed by its frame only: its words keep their contrast, and stale isn't a mistake, so no red */
+.v-card.stale .v-code-view { background: transparent; }
+.v-row.banner { position: sticky; top: 0; z-index: 3; flex-wrap: nowrap; padding: 8px 10px; background: var(--badbg); border: 1px solid var(--bad); border-radius: 10px; }   /* a page that doesn't read: said once, on top */
+.v-split.live .v-row.banner { position: static; }   /* over an app the app keeps the top; the key bar says the mistake while typing */
+.v-row.banner .v-para { flex: 1 1 auto; min-width: 0; } .v-row.banner .v-button { flex: none; }
 .v-card.pulse { animation: pulse .7s ease-out; } .v-card.pulse2 { animation: pulse2 .7s ease-out; }   /* two names: a new pulse starts without a layout */
 @keyframes pulse { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
 @keyframes pulse2 { from { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
@@ -239,11 +245,34 @@ body[data-working="1"] .v-column.composer::before { content: "Working…"; posit
 .bk-row.drop-before { box-shadow: 0 -3px 0 var(--accent); } .bk-row.drop-after { box-shadow: 0 3px 0 var(--accent); }   /* where it will land */
 .bk-row.dragging { cursor: grabbing; }
 .v-button.quiet { color: var(--muted); }
-.v-column.palette { position: sticky; bottom: 0; z-index: 4; max-height: 48vh; overflow-y: auto; background: var(--card); border: 1px solid var(--accent); border-radius: 12px; padding: 8px 10px; gap: 6px; }   /* in thumb reach */
-.palette .word { flex-wrap: nowrap; gap: 8px; }
-.palette .word .v-button { font: 14px ui-monospace, "SF Mono", Menlo, Consolas, monospace; min-height: 36px; padding: 4px 10px; flex: none; }
-.palette .word .v-para { min-width: 0; }
-.palette .word .v-para p { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette { position: sticky; bottom: 0; z-index: 4; display: flex; flex-direction: column; gap: 6px; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; margin-top: 8px; background: var(--card); border: 1px solid var(--accent); border-radius: 12px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); box-shadow: 0 -6px 16px rgba(0, 0, 0, .12); }   /* in thumb reach */
+.palette[hidden] { display: none; }
+.bk-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .bk-head .v-label { margin-right: auto; } .bk-head code { font: 14px ui-monospace, "SF Mono", Menlo, monospace; }
+.bk-find { width: 100%; }
+.bk-steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }   /* what each step of the path gives now */
+.bk-steps li { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; } .bk-steps li::before { content: "→"; color: var(--muted); } .bk-steps li:first-child::before { content: none; }
+.bk-steps code { font: 14px ui-monospace, "SF Mono", Menlo, monospace; } .bk-steps .v-output { flex: 1 1 100%; max-height: 24vh; overflow: auto; }   /* the inspector: the words stay in reach under it */
+.palette .quiet { color: var(--muted); font-size: 14px; margin: 0; }
+.bk-words { display: flex; flex-direction: column; }
+.palette .word { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--line); }
+.palette .word.sel { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
+.palette .word .v-button { font: 15px ui-monospace, "SF Mono", Menlo, Consolas, monospace; min-height: 40px; padding: 4px 12px; flex: none; }
+.palette .word .hint { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette .word .bk-val { flex: 0 1 auto; margin-left: 0; color: var(--fg); }
+.palette .word .bk-grip { min-height: 40px; }
+.bk-note:empty { display: none; } .bk-note { color: var(--bad); font-size: 14px; margin: 6px 0 0; }
+.bk-c.drop-on, .bk-hold.drop-on { outline: 3px solid var(--accent); outline-offset: 1px; }   /* a word dragged from the palette: the slot it would fill */
+.bk-hold { font: 12px system-ui, sans-serif; color: var(--muted); background: transparent; border: 1px dashed var(--line); border-radius: 6px; padding: 2px 8px; min-height: 32px; align-self: flex-start; cursor: pointer; }   /* a mouth's label: tap to fill the whole held slot (an empty one says what it needs) */
+.bk-fold { font: 13px/1.3 ui-monospace, "SF Mono", Menlo, monospace; color: var(--fg); background: transparent; border: 0; padding: 6px 2px; min-height: 36px; flex: 1 1 0; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }   /* a long row folded to one line: tap to open */
+.bk-fold.shut { flex: none; font: 12px system-ui, sans-serif; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; min-height: 28px; }
+.bk-row.folded { flex-wrap: nowrap; }
+.bk-mouth.data .bk-c { padding: 1px 5px; min-height: 26px; font-size: 13px; }   /* rows of values only: compact */
+.bk-mouth.data .bk-row { padding: 1px 4px; }
+.bk-rows { position: relative; }
+.bk-rows.moving > .bk-row:not(.dragging) { transition: transform .15s ease-out; }   /* the rows make room smoothly */
+.bk-drop { position: absolute; left: 0; right: 0; height: 3px; margin-top: -1px; background: var(--accent); border-radius: 2px; pointer-events: none; }   /* where it will land */
+@media (pointer: coarse) { .bk-c { min-height: 40px; padding: 6px 9px; } .bk-grip { min-width: 36px; min-height: 44px; } .bk-mouth.short .bk-grip, .bk-run .bk-grip { min-width: 28px; } }   /* a thumb's targets */
+@media (prefers-reduced-motion: reduce) { .bk-rows.moving > .bk-row { transition: none; } }
 /* TODAY's feed (one thing at a time, for a phone): a card the height of the screen that follows a sideways swipe; its buttons at the bottom, big, in thumb reach */
 .v-column.swipe { min-height: calc(100dvh - 190px); touch-action: pan-y; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; gap: 12px; }
 .v-column.swipe > .thumbs { margin-top: auto; position: sticky; bottom: 0; background: var(--card); padding: 8px 0 env(safe-area-inset-bottom); }
@@ -347,3 +376,4 @@ a.found .v-label.quiet { font-weight: 400; }
   .v-button.figure { border: 0; padding: 0 12px 0 0; min-height: 0; background: none; color: #000; font-size: 10pt; }
   .v-column.box { border: 0; padding: 0; break-inside: avoid; } .v-column.why { border-left: 1px solid #999; }
 }
+.keybar .hint.bad { color: var(--bad); white-space: normal; }

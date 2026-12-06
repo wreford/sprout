@@ -14,7 +14,7 @@ button : [t on | [tag : "button", text : t, on : on]]
 code-edit : [c | [tag : "code-edit"] .. c]
 #code-view-fields : "text, line, values: code shown in colour"
 code-view : [c | [tag : "code-view"] .. c]
-#block-view-fields : "tree (the host's blocks gives it), on, chosen ([at, end] of what's picked), errors (the cell's lines with a mistake): a cell as blocks to tap and drag"
+#block-view-fields : "tree (the host's blocks gives it), on, values and errors (the cell's lines with a value or a mistake), words (what's in reach, for its palette), peeked (what steps it asked about give), note (the last refusal): a cell as blocks to tap, fold, inspect and drag"
 block-view : [c | [tag : "blocks"] .. c]
 #frame-events : "another page's view: its events come back inside on"
 frame : [on v | [tag : "frame", on : on, v]]
