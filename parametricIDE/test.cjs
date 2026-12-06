@@ -3024,6 +3024,38 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const pids = await idsOf("^punch-\\d+");
       ok(pfirst.notice && pfirst.wide && /Stair nosing loose at the landing/.test(pkept) && /Upper · Stair; Keel Shoring/.test(pkept) && /due 16APR2027/.test(pkept) && plate >= 1 && pids === "punch-08",
         `2.0 apps: punch list opens from the list on a phone with the notice, no sideways scroll; an item added is CORE's next number, late, and still there after a reload (${pkept.split("\n")[0]}), and shown by trade (${pids})`);
+      // the grid and the board (view.sp's grid and board), on a phone (punch list) and a desktop (RFIs): a cell edited in
+      // place, three rows pasted from a spreadsheet (shown first, then applied), a card dragged to another column; each a
+      // change through the app's own event, drawn again from what the app kept
+      const sheetTest = async (pg, phone) => {
+        const views = () => pg.evaluate(() => +document.body.dataset.views || 0), after = n => pg.waitForFunction(n => +document.body.dataset.views > n && document.body.dataset.idle === "1", n, { timeout: 15000 });
+        const cell = (r, c) => pg.evaluate(([r, c]) => document.querySelector(`.g tbody tr[data-r="${r}"] td[data-c="${c}"]`)?.textContent, [r, c]), at = 'td[data-c="1"]';
+        let n = await views(); await pg.click("button:text-is('grid')"); await after(n);
+        const first = `.g tbody tr[data-r="0"] ${at}`; if (phone) await pg.tap(first); else { await pg.click(first); await pg.click(first); }
+        n = await views(); await pg.fill(".g-in", "Edited in the grid"); await pg.keyboard.press("Enter"); await after(n); const edited = await cell(0, 1);
+        if (!phone) await pg.click(first); else await pg.tap(first);   // a phone pastes into the cell it opened; a desktop into the cell chosen
+        await pg.evaluate(() => { const d = new DataTransfer(); d.setData("text/plain", "Pasted one\nPasted two\nPasted three\n"); (document.querySelector(".g-in") || document.querySelector(".g-wrap")).dispatchEvent(new ClipboardEvent("paste", { clipboardData: d, bubbles: true, cancelable: true })); });
+        const plan = await pg.innerText(".g-plan"); n = await views(); await pg.click(".g-plan button:text-is('Apply')");
+        await pg.waitForFunction(() => document.body.dataset.idle === "1" && [0, 1, 2].every(r => /^Pasted/.test(document.querySelector(`.g tbody tr[data-r="${r}"] td[data-c="1"]`)?.textContent)), null, { timeout: 15000 }).catch(() => {});
+        const pasted = [await cell(0, 1), await cell(1, 1), await cell(2, 1)].join(", "), wide = await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        n = await views(); await pg.click("button:text-is('board')"); await after(n);
+        const id = await pg.evaluate(() => document.querySelector(".b-lane .b-card")?.dataset.id), card = pg.locator(`.b-card[data-id="${id}"]`); await card.scrollIntoViewIfNeeded(); const a = await card.boundingBox();
+        await pg.mouse.move(a.x + 20, a.y + 20); await pg.mouse.down(); await pg.mouse.move(a.x + 50, a.y + 30, { steps: 4 });
+        const vw = await pg.evaluate(() => innerWidth); await pg.mouse.move(phone ? vw - 4 : a.x + a.width + 60, a.y + 30, { steps: 6 }); await pg.waitForSelector(".b-lane.over", { timeout: 10000 }).catch(() => {});
+        const to = await pg.evaluate(() => document.querySelector(".b-lane.over")?.dataset.lane); n = await views(); await pg.mouse.up(); await after(n).catch(() => {});
+        const landed = await pg.evaluate(id => document.querySelector(`.b-card[data-id="${id}"]`)?.closest(".b-lane").dataset.lane, id);
+        return { edited, plan, pasted, wide, id, to, landed };
+      };
+      { const was = await ap.evaluate(() => localStorage.getItem("taskiap.workspace.project")); let n = await aviews(); await ap.selectOption("select[aria-label=Project]", "ALL"); await aafter(n);
+        n = await aviews(); await ap.locator(".box button:text-is('all')").first().click(); await aafter(n);
+        const s = await sheetTest(ap, true); if (was) { n = await aviews(); await ap.selectOption("select[aria-label=Project]", was); await aafter(n); }
+        ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 punch items/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.wide && s.to && s.landed === s.to,
+          `2.0 apps: the punch list as a grid on a phone: a cell edited in place (${s.edited}), three rows pasted (${s.plan.split("\n")[0]}: ${s.pasted}), no sideways scroll; as a board, ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
+      { const dctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }), dp = await dctx.newPage(); dp.on("pageerror", e => pageErrors.push("2.0 grid: " + e.message));
+        await dp.goto(BASE + "../2/apps/app.html?name=rfi"); await dp.waitForFunction(() => /Show as/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        const s = await sheetTest(dp, false); await dctx.close();
+        ok(s.edited === "Edited in the grid" && /^Paste 3 rows into 3 RFIs/.test(s.plan) && s.pasted === "Pasted one, Pasted two, Pasted three" && s.to && s.landed === s.to,
+          `2.0 apps: the RFIs as a grid on a desktop: a cell edited in place, three rows pasted (${s.plan.split("\n")[0]}), and as a board ${s.id} dragged to ${s.to} lands there (${s.landed})`); }
       // submittals: open it from the list, submit one, the reviewer asks for a revision, resubmit it as rev 1, reload, find rev 1 with rev 0 from the log
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Submittals')");
       await ap.waitForFunction(() => /submittal-04/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });

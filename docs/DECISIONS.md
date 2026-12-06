@@ -1222,6 +1222,22 @@ one big query over every kind (fast, but the rules move out of the records' own 
 **Why.** The owner: one thing at a time on a phone, thumb-reach buttons, no second copy of any logic. Finding actions from
 the apps' pages makes a new app's buttons appear on its cards with no work, and moving the finder into the view words is
 the second app needing it.
+## 90. The grid and the board: one sheet worked out in Sprout, looked at in the tab, changed through the app (06DEC2026)
+
+**Decided (the assistant's; the owner asked for Excel's grid and Trello's board as shared view words).** An app gives
+`grid` or `board` (2/host/view.sp) its records, its columns, a name for them and its own event for a field changed in
+place; `shown-as` picks list, grid or board in one line. A column is a field (with a kind, options or `lock`) or a
+formula: a step over the record, worked out in Sprout and shown read-only. Both are drawn from one sheet (each cell
+its value and its text as shown). Looking is the tab's (2/host/sheet.js): sort, filter, choose cells, flip a card,
+scroll; nothing of it is kept or sent. Every change goes back as the app's own event with id, part and text, so its
+rules, its save and the change log apply as for any other edit; a change to several records at once (a paste, a fill
+down) is shown first and applied as one event a cell. A card's back is the same columns, changed in place the same way.
+
+**Alternatives.** Sort and filter in the app's state (kept and testable in Sprout, but every app would carry the same
+fields and cases, and a tap would wait on the worker); a paste as one event the app takes apart (fewer turns, but every
+app would need its own paste case); the board's back as the app's record page (richer, but not every app has one).
+
+**Why.** One line an app, the rules in one place, and what's only looking stays instant on a phone.
 
 ## Next candidates (01DEC2026)
 

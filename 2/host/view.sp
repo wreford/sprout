@@ -95,3 +95,18 @@ record-view : [r labels today all |
 swipe : [l r t kids | [tag : "column", class : "swipe", left : l, right : r, tap : t] .. kids]
 #thumbs : "thumbs kids: big buttons at the bottom of the screen, where a thumb reaches"
 thumbs : [kids | row kids .. [class : "thumbs"]]
+#sheet-fields : "sheet [records, columns, what, on]: what a grid and a board are drawn from. Each column a cell: field and label (a field changed in place), with kind (\"date\", shown DDMMMYYYY; \"number\", right-aligned) and options (a choice of those) as it needs, or lock : true (shown, never changed); or label and step, a formula (a step over the record, its value shown, never changed). Each record goes as its id and its cells, each [v : the value, s : as shown]. what is [one, many], as [\"RFI\", \"RFIs\"]; on is the app's own event for a field changed in place, sent with id, part (the field) and text"
+sheet : [c |
+  blank : [x | if (x = none) ["", x]]
+  cols : c columns each [k | f : k get "step", o : k get "options", [label : k label, field : blank (k get "field"), kind : blank (k get "kind"), options : if (o = none) [[], o], lock : f != none or (k get "lock" = true)]]
+  rows : c records each [r | [id : r id, cells : c columns each [k | f : k get "step", v : if (f = none) [blank (r get (k field)), f r], [v : v, s : if (k get "kind" = "date" and (v != "")) [v ddmmmyyyy, "{v}"]]]]]
+  [what : c what, on : c on, cols : cols, rows : rows]
+]
+#grid-fields : "grid sheet: records as a spreadsheet (sheet's fields). Tap a cell to change it (the app's own event: its rules apply, it's saved and logged); tap a column's header to sort or filter by it; fill down, paste a block copied from a spreadsheet and copy out; a change to several records is shown first, to apply or cancel. A keyboard works it as a spreadsheet's does: arrows, Enter, Tab, typing replaces"
+grid : [c | [tag : "grid"] .. (sheet c)]
+#board-fields : "board sheet: records as cards in a column for each option of the field named (sheet's fields and field, as \"status\"); drag a card to another column to change it (the app's own event); tap a card for its back, every field, changed in place"
+board : [c | [tag : "board", field : c field] .. (sheet c)]
+#view-as : "view-as chosen: list, grid or board, the one chosen lit; sends [on : \"as\", is : …]"
+view-as : [chosen | choices ["Show as", ["list", "grid", "board"], chosen, [on : "as"]]]
+#shown-as : "shown-as [as, list, sheet]: an app's records the way chosen: as a grid or a board of the sheet, else the list view as it is"
+shown-as : [as l c | as match ["grid", grid c, "board", board c, any, l]]
