@@ -39,13 +39,14 @@ function patch(el, n) {
   el.className = `v-${tag}${n.active === true ? ' on' : ''}${n.class ? ' ' + n.class : ''}`;
   el.title = n.hint || ''; el._on = n.on; if (tag === 'frame') el._frame = n.on;
   if (tag === 'pane') el.dataset.name = n.name;
+  if (n.unsaved !== undefined) document.body.dataset.unsaved = n.unsaved ? '1' : '';   // the editor has edits not saved: leaving the page asks first
   if (['heading', 'label', 'chip', 'button'].includes(tag) && el.textContent !== String(n.text ?? '')) el.textContent = n.text ?? '';
   if (tag === 'para') { const h = String(n.text ?? '').split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join(''); if (el.innerHTML !== h) el.innerHTML = h }
   if (tag === 'code-view') { const k = JSON.stringify([n.text, n.line, n.values, n.errors]); if (el._k !== k) { el._k = k; el.innerHTML = lines(String(n.text ?? ''), n.line || 1, n.values, n.errors).slice(0, -1) } }   // coloured again only when it changed
   if (tag === 'code-edit') edit(el, n);
   // kind signed (a temperature, a credit): no inputmode keyboard has a minus key on every phone (iPhone's decimal and
   // numeric pads have none), so it's the plain keyboard; the page reads the text with number
-  if (tag === 'text-box') { el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || '');
+  if (tag === 'text-box') { el.type = n.kind === 'date' || n.kind === 'number' ? n.kind : 'text'; el.placeholder = n.hint || ''; el.setAttribute('aria-label', n.hint || ''); el.autocapitalize = n.kind === 'name' ? 'off' : '';   // a name (a page's) is a lowercase word: no capital from the phone
     if (document.activeElement !== el && el.value !== String(n.text ?? '')) el.value = n.text ?? '' }   // what's being typed is never replaced
   if (tag === 'output') { const h = output(n.out); if (el._h !== h) el.innerHTML = el._h = h }
   if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;
@@ -72,6 +73,8 @@ function make(el, tag) {
     if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); if (el._n.save) send(eventFor(el, el._n.save)) }
     const first = e.key === 'Tab' && !e.shiftKey && suggest(ta, el._n).list[0];   // Tab after part of a word takes the first name offered
     if (first) { e.preventDefault(); return put(ta, first.rest) }
+    const b = ta.selectionStart, from = ta.value.lastIndexOf('\n', b - 1) + 1;   // Backspace in a line's leading spaces takes one indent (two spaces) back
+    if (e.key === 'Backspace' && b === ta.selectionEnd && b - from >= 2 && /^ +$/.test(ta.value.slice(from, b))) { e.preventDefault(); ta.setRangeText('', b - 2 + (b - from) % 2, b, 'end'); return ta.dispatchEvent(new Event('input')) }
     const indent = e.key === 'Tab' ? '  ' : e.key === 'Enter' && !e.isComposing ? '\n' + ta.value.slice(ta.value.lastIndexOf('\n', ta.selectionStart - 1) + 1).match(/^ */)[0] : null;
     if (indent === null || e.shiftKey || e.altKey) return;
     e.preventDefault(); ta.setRangeText(indent, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
@@ -79,7 +82,8 @@ function make(el, tag) {
 }
 function edit(el, n) {   // the text area keeps what's typed; the worker's copy replaces it only when another page (key) opens
   const ta = el.querySelector('textarea'); el._n = n;
-  if (el._key !== n.key) { el._key = n.key; ta.value = String(n.text ?? ''); }
+  if (el._key !== n.key) { el._key = n.key; ta.value = String(n.text ?? '');   // a card just opened: its code takes the keys, and a new cell's stand-in text is selected, so typing replaces it
+    setTimeout(() => { if (!ta.isConnected || document.activeElement === ta) return; ta.focus({ preventScroll: true }); if (/^cell-\d+ : 0$/.test(ta.value)) ta.select() }) }
   el._paint();
 }
 
@@ -140,6 +144,7 @@ function bar(ta) {
 
 export function start(boot, place = document.querySelector('#app')) {
   root = place;
+  addEventListener('beforeunload', e => { if (document.body.dataset.unsaved === '1') { e.preventDefault(); e.returnValue = '' } });
   worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
   worker.onmessage = ({ data }) => {
     if (data.broken) console.error(data.broken);
