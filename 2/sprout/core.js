@@ -33,7 +33,9 @@ function* term(t, sc) {
   if (t.bang) return yield* bang(yield* term(t.bang, sc), t, sc);
   if (t.parts) { let s = ''; for (const [k, p] of t.parts.entries()) s += k % 2 ? show(yield* chain(p, sc)) : p; return s }
   if (t.w !== undefined) { const [f, s] = find(sc, t.w); if (!f) fail(unknown(t.w, inReach(sc)), t); if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); return yield* read(f, s, t, sc.depth) }
-  if (t.run) { const s = { names: new Map(), up: sc, through: true, depth: sc.depth }; yield* steps(t.c, s); return yield* bang({ f: s.names }, t, sc) }   // ( … ) is [ … ]!
+  if (t.run) { if (bind1(t.c)) return yield* bindIn(sc, t.c.items[0], yield* chain(t.c.items[0].chain, sc));   // (x : v): a name made in the cell around, and v
+    const s = { names: new Map(), up: sc, through: true, depth: sc.depth }, last = yield* steps(t.c, s), it = t.c.items.at(-1);   // ( … ) gives its last step's value
+    if (last === undefined) fail('this cell gives no value', t); return it.name === undefined && !it.change && last?.fn ? yield* run(last.fn, last.env, undefined, last, t, sc) : last }   // (f): f sent no message
   return yield* make(t.c, sc);
 }
 function* make(d, sc) {   // a [ ] written as a value: a function, a method, or a cell whose plain fields are worked out now
@@ -54,23 +56,26 @@ function* steps(d, s) {
     if (hooks.pause?.(it)) yield STEP; hooks.step?.(it);
     try {
       const seeded = s.seed?.(it);
-      if (it.change) { yield* assign(s, it.change, yield* chain(it.chain, s), it); continue }
-      if (it.name !== undefined) { if (s.names.has(it.name)) fail(`${it.name} is a name here already: write ${it.name} := … to change it`, it);
-        const v = it.lazy ? undefined : seeded !== undefined ? seeded : yield* chain(it.chain, s);
-        s.names.set(it.name, it.lazy ? { lazy: it, env: s.up } : { v }); if (!it.lazy) hooks.watch?.(it, v, s); continue }
+      if (it.change) { last = yield* assign(s, it.change, yield* chain(it.chain, s), it); continue }   // a change gives what it changed
+      if (it.name !== undefined) { const v = it.lazy ? undefined : seeded !== undefined ? seeded : yield* chain(it.chain, s);
+        yield* bindIn(s, it, v); if (!it.lazy) { hooks.watch?.(it, v, s); last = v } continue }   // a name made gives its value
       last = seeded !== undefined ? seeded : yield* chain(it.chain, s); s.names.set(count(s.names) + 1, { v: last }); hooks.watch?.(it, last, s);
     } catch (e) { if (!s.keepGoing || !(e instanceof Fail)) throw e; s.errors.push([it, e]) }
   }
   return last;
 }
+function* bindIn(s, it, v) {   // x : v makes x here (a held branch's place gets names of its own) and gives v
+  if (s.names.has(it.name)) fail(`${it.name} is a name here already: write ${it.name} := … to change it`, it);
+  s.names.set(it.name, it.lazy ? { lazy: it, env: s.up } : { v }); return v;
+}
+export const bind1 = c => !c.inputs.length && c.items.length === 1 && c.items[0].name !== undefined && !c.items[0].lazy;   // (x : v): round brackets only around it
 // x := v, or a path (rfi status := v): in this cell, through round brackets, or in the cell a method got its message as
 function* assign(s, path, v, t, back) {   // back: a method's change going back through a name (no := written)
   for (let x = s; x; x = x.through ? x.up : !x.holder && x.up?.holder ? x.up : null) {
     const f = x.names.get(path[0]); if (!f) continue;
     const nv = path.length > 1 ? yield* setIn(yield* read(f, x, t), path.slice(1), v, t, x.depth, s) : v;
-    if (x.holder) { const f = new Map(x.names).set(path[0], { v: nv }); x.names = f; x.holder.cell = { f }; x.holder.changed = true }   // a changed copy
-    else x.names.set(path[0], { v: nv });
-    return;
+    if (x.holder) { const f = new Map(x.names).set(path[0], { v: nv }); x.names = f; x.holder.cell = { f }; x.holder.changed = true; return x.holder.cell }   // a changed copy, given
+    x.names.set(path[0], { v: nv }); return nv;
   }
   fail(back ? `${t.w ?? 'this'} changes ${path[0]}, which is made outside this cell: a cell that takes a message never changes a name made outside it, so change ${path[0]} where it is made` : `${path[0]} isn't a name of this cell: := changes a name that exists here (: makes a new one)${(n => n ? `; did you mean ${n}?` : '')(near(path[0], inReach(s)))}`, t);
 }
@@ -159,7 +164,7 @@ function* run1(d, env, m, callee, t, sc) {
   const s = { names: new Map(), up, depth: deeper(sc.depth, t) };
   yield* unpack(d, m, s, t);
   const last = yield* steps(d, s);
-  if (holder?.changed) return new Changed(holder.cell, last);
+  if (holder?.changed) return new Changed(holder.cell, last === holder.cell ? undefined : last);   // ending in a change to the cell that got it: that cell
   if (last === undefined) fail('this gives no value', t);
   return last;
 }
@@ -169,7 +174,7 @@ function* unpack(d, m, s, t) {   // one name takes the message; several take the
   else if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) {   // a [ ] written in place: its fields stay unworked until used
     const named = new Map(), pos = []; for (const it of m.t.c.items) (it.name !== undefined ? named.set(it.name, it) : pos.push(it));
     let k = 0; given = ins.map(x => { const it = named.get(x.name) ?? pos[k++], c = it?.chain;
-      return !it ? undefined : c.length === 1 && c[0].held ? (find(m.env, c[0].w)[0]?.h ?? fail(`~${c[0].w}: ${c[0].w} isn't a held input`, c[0])) : { t: { chain: c }, env: m.env } });   // ~x passes x on, still held
+      return !it ? undefined : c.length === 1 && c[0].held ? (find(m.env, c[0].w)[0]?.h ?? fail(`~${c[0].w}: ${c[0].w} isn't a held input`, c[0])) : { t: { chain: c }, env: { names: new Map(), up: m.env, depth: m.env.depth, through: true } } });   // ~x passes x on, still held
   } else { const c = m?.t ? yield* force(m) : m; if (m !== undefined && !isCell(c)) fail(`this takes ${ins.map(x => x.name).join(', ')}: send it a cell`, t);
     let k = 1; given = []; for (const x of ins) { const f = c?.f.get(x.name) ?? c?.f.get(k++); given.push(f && { v: yield* read(f, { names: c.f, depth: s.depth }, t) }) } }
   for (const [k, x] of ins.entries()) {

@@ -106,6 +106,10 @@ wins over the word, as a record's own `count` already does.
 
 ## 3. Round brackets that end in a change give the changed name (rule change: the owner decides)
 
+**On trial since 06DEC2026, wider than proposed here** (the owner: "We should try to make : and := an expression"): every
+change gives the name's new value and every `:` its value, not only a change at the end of round brackets. The review's
+section 1 has the meaning; the RFI and punch list apps use it.
+
 **The problem.** An update case has to be one step that gives a value, so `:=` (not an expression, by the owner's
 ruling) can't be used there. Every app writes the change by hand as a copy instead. That is the very form the review
 replaced with `rfi status := "closed"` ("Readable").
