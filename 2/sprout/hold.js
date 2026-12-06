@@ -46,10 +46,11 @@ export function memo(box, go, it) {   // box: a held step (or a lazy name as one
   const fr = { names: [], own: [], held: [], fx: false, b0: H.BIRTH }; H.FR = fr; box.busy = true; reworked.n++; let v;
   try { v = go() } finally { H.FR = F; box.busy = false }
   for (let i = 1; i < fr.own.length; i += 3) if (fr.own[i] instanceof Hold) fr.own[i + 1] = fr.own[i].memo;
-  box.memo = { v, names: fr.names, own: fr.own.length ? fr.own : null, held: fr.held, fx: fr.fx ? H.TURN : -1 }; box.ok = H.VER;
+  box.memo = { v, names: fr.names.length ? fr.names : NONE, own: fr.own.length ? fr.own : null, held: fr.held.length ? fr.held : NONE, fx: fr.fx ? H.TURN : -1 }; box.ok = H.VER;   // NONE: one empty list shared, not one each
   if (F) { F.held.push(box, box.memo); if (fr.fx) F.fx = true }
   return v;
 }
+const NONE = Object.freeze([]);
 export const track = (c, k, f) => { if (H.FR && !(c.b > H.FR.b0)) H.FR.names.push(c, k, f) };   // an outside name read while a held step is worked out
 // a step held as it is made: its name, place and the version it changes; kept: what the engine made straight away, if anything
 export function place(s, it, kept, mk) {

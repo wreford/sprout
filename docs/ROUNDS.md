@@ -1138,4 +1138,33 @@ make it amazing, keeping text and blocks always the same program. (Numbered 18 h
   changed cell whole, so the trial costs it nothing in what it shows. Awkward: a step that changes a name now needs round
   brackets; surprising: no app had one. Almost copied: a second effect handler for the referee; it uses `hooks.effect`
   as the compiler does. 1.0 still does better: its values are made once and kept, so its memory is flat.
-- Next: the owner's ruling on the trial; if it stays, plain chains made straight away by the compiler, measured on PATH.
+- **The owner's answers, built the same day.** (1) Every field follows a copy: a held step is worked out in the cell
+  asked, seeing the names above it in their newest version there, so `order .. [quantity := 50]` gives `cost : quantity *
+  rate` the copy's value with no `~`. A copy that changes a field rebinds the steps below it, sharing their memos, so
+  only what read the changed field is worked out again. One kind of field: `~` on a field is an error with the fix
+  ("~cost : ~ on a field adds nothing now: … Write cost : quantity * 2"); the library's 31 `~` fields lost it (lib, ext,
+  batteries, experiment 18). `~` stays for a name in a run, whose steps run in order (the editor's palette), and for a
+  held input: that could go (a caller writes `f [b]`, the cell reads `b!`), but every `or`, `and` and library word
+  taking one would need brackets at each call. The quantity's `m`, `cm` and `mm` fields would make it endless to show
+  now, and as a gene's words `m` clashed with names in two apps (minutes, PATH): a quantity is now plain data (`[#kind : "quantity",
+  amount : 2, power : 1]`), `*` and `+` a gene (`quantities`), and an area is `3.6 m * (2.4 m)`. The rule is one module,
+  `2/sprout/hold.js`, used by both engines (the earlier copy in each removed). (2) The compiler's new strategy `held:
+  early` (the default; `read` kept, both judged by the referee under every set) works a step out as it is made and keeps
+  it held only where that would fail or send an effect; a short value in an error message is worked out the same way.
+  PATH's state: 38,141 steps made, none left held (the trial held 14,693). (3) `print` is an effect (at most once a
+  turn); versions stay per name: nothing measured asked for finer ones.
+- **Before → trial → every field follows → with early** (Node, medians of five alternated; the machine was about half
+  as fast as for the first measurement, so compare within a row): a 200-line notebook keystroke 30.4 → 42.4 → 51.6 →
+  37.2 ms; an RFI page draw 9.7 → 15.8 → 18.4 → 13.0 ms; PATH's forecast (500 runs) 301 → 611 → 377 → 361 ms. Memory
+  kept: the notebook 394 → 470 → 464 → 475 KB; PATH's state 74 → 530 → 472 → 460 KB. Chromium (headless, software,
+  medians of three): keystroke 15.2 → 16.6 → 20.7 → 16.3 ms; RFI draw 6.7 → 13.5 → 9.8 → 7.2 ms; PATH 143 → 275 → 220 →
+  189 ms. Early takes back most of the time, not the memory: each step keeps what it needs to be worked out again in a
+  copy (its names, the run it was made in), which is the price of every field following a copy.
+- **Tests.** `node 2/sprout/tests.js` 341 passed (the copy test, the `~` error, quantities as data; the memo tests count
+  reworking after a change, since early works first reads out as cells are made; eleven strategy sets). Site suite 418
+  ok; the two expected source-viewer lines (files.json out of date, and the new hold.js not yet in it). The notebook
+  workload (`2/perf-real.js`) lost its `~area`. Lines: 231 added, 192 removed.
+- **Open questions.** Memory: drop a step's names once nothing could change it (its run finished, no copy can change a
+  name above it)? That needs knowing when a run's names are final; measure first. Should a cycle that following a copy
+  makes (`[n0 : a, n1 : n0, n0 := n1 + 1]`) say more than "reads itself"?
+- Next: the owner's ruling; if holding stays, a step's names let go once they can't change, measured on PATH's memory.
