@@ -203,7 +203,7 @@ answer :
           )
 
 #a-message : "a message kept: who, when (the demonstration's day, this device's time), its thread and project; only ever added"
-post : [s m | r : [id : "message" next-id (s messages each [x | x id]), project : project-for (s view), thread : s thread, who : s who, at : s today at-now, text : "", kind : "talk", photo : "", place : "", cites : [], apply : "", report : "", base : "", reply-to : ""] .. m, "messages" save r, s .. [messages := s messages .. [r]]]
+post : [s m | r : m pairs fold [[id : "message" next-id (s messages each [x | x id]), project : project-for (s view), thread : s thread, who : s who, at : s today at-now, text : "", kind : "talk", photo : "", place : "", cites : [], apply : "", report : "", base : "", reply-to : ""], [c p | c with [p 1, p 2]]], "messages" save r, s .. [messages := s messages .. [r]]]
 #read-marks : "what the reader has seen, by thread: a record of theirs, saved as a thread is opened or written in"
 mark-seen : [s t | old : if (s seen count = 0) [[], s seen 1 counts], r : [id : seen-id (s who), who : s who, counts : old with [t, in-thread [s, t] count]], "seen" save r, s .. [seen := [r]]]
 open-thread : [s t | s2 : s .. [thread := t, list := false, csv := ""], s3 : s2 .. [records := named-records s2], mark-seen [s3 .. [results := results-for s3], t]]
@@ -259,7 +259,7 @@ update :
     any, state
 
 #live-card : "a record named in a message, as it is now (round 13's record line): tapping its id opens its thread"
-card : [s id | r : s records keep [x | x id = id], if (r count = 0) [nothing, (x : r 1, box [record-line [x, [on : "thread", id : x id]], row [if (text-of (x get "due") = "") [nothing, due-chip [x due, is-late [x, s today]]], late-chip (is-late [x, s today])]] .. [class : "box record"])]]
+card : [s id | r : s records keep [x | x id = id], if (r count = 0) [nothing, (x : r 1, box [record-line [x, [on : "thread", id : x id]], row [if (text-of (x get "due") = "") [nothing, due-chip [x due, is-late [x, s today]]], late-chip (is-late [x, s today])]] .. [class := "box record"])]]
 #report-card : "a report (an earlier step only as its line; the latest, and a pinned one, in full): its plain line (each column and name a button that changes it), the table (one card a row on a phone), why a column isn't shown, and Pin and CSV"
 report-card :
   s m |
@@ -279,7 +279,7 @@ report-card :
 message-box :
   s m |
   mine : m who = (s who) and (m kind != "reply") and (m kind != "answer") and (m kind != "proposal")
-  box ([row [label (if (m who = "") ["Someone", m who]), label (m at ddmmmyyyy-time) .. [class : "quiet"]], para (m text)] .. (if (m photo = "") [[], [image [m photo, "Photo with {m id}"]]]) .. (if (m place = "") [[], [chip "at {m place}"]]) .. (ids-in (m text) keep [i | i != (s thread)] each [i | card [s, i]]) .. (m cites keep [i | ids-in (m text) keep [j | j = i] count = 0] each [i | card [s, i]]) .. (if (m report = "") [[], [report-card [s, m]]]) .. (if (m apply = "") [[], [if (settled [s, m id]) [chip "settled", row [button ["Apply", [on : "apply", id : m id]], button ["Dismiss", [on : "dismiss", id : m id]]]]]])) .. [class : if (mine) ["box mine", if (m kind = "talk" or (m kind = "command") or (m kind = "question")) ["box", "box reply"]]]
+  box ([row [label (if (m who = "") ["Someone", m who]), label (m at ddmmmyyyy-time) .. [class : "quiet"]], para (m text)] .. (if (m photo = "") [[], [image [m photo, "Photo with {m id}"]]]) .. (if (m place = "") [[], [chip "at {m place}"]]) .. (ids-in (m text) keep [i | i != (s thread)] each [i | card [s, i]]) .. (m cites keep [i | ids-in (m text) keep [j | j = i] count = 0] each [i | card [s, i]]) .. (if (m report = "") [[], [report-card [s, m]]]) .. (if (m apply = "") [[], [if (settled [s, m id]) [chip "settled", row [button ["Apply", [on : "apply", id : m id]], button ["Dismiss", [on : "dismiss", id : m id]]]]]])) .. [class := if (mine) ["box mine", if (m kind = "talk" or (m kind = "command") or (m kind = "question")) ["box", "box reply"]]]
 #hints : "over the box: with nothing typed, / and ? and the photo and place; the apps after /; an app's commands after /rfi (with what each needs; those for no one record first); questions after ?; people after @"
 hints :
   s |

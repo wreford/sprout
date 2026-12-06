@@ -8,7 +8,7 @@ const within = ms => ms <= RESPONSE ? `within the ${RESPONSE} ms a response has`
 
 // ---- 1. a notebook keystroke: a 200-line page, one number changed, every value worked out again
 const block2 = (k, a) => `a-${k} : ${a} mod 50 + 1\nb-${k} : a-${k} * 2 + 3\np-${k} : [w : a-${k}, h : b-${k} / 2, ~area : w * h]
-f-${k} : [x y | if (x > y) ["big", "small"]]\nxs-${k} : 10 times [n | n * a-${k}]\ns-${k} : xs-${k} fold [0, [t n | t + n]]\nr-${k} : p-${k} .. [w : 5]
+f-${k} : [x y | if (x > y) ["big", "small"]]\nxs-${k} : 10 times [n | n * a-${k}]\ns-${k} : xs-${k} fold [0, [t n | t + n]]\nr-${k} : p-${k} .. [w := 5]
 msg-${k} : "area {r-${k} area} and {f-${k} [s-${k}, 10]}"\nc-${k} : true match [s-${k} < 0, "neg", s-${k} = 0, "zero", any, "pos"]\n#about-${k} : "block ${k}: numbers, a cell, a copy, a choice"`;
 const block1 = (k, a) => `a-${k} : ${a} % 50 + 1\nb-${k} : a-${k} * 2 + 3\np-${k} :\n  w : a-${k}\n  h : b-${k} / 2\n  area : [left w * (left h)]
 f-${k} : [x y : 0 | x > y ["big"] else ["small"]]\nxs-${k} : range 10 collect [n | n * a-${k}]\ns-${k} : xs-${k} fold [0, [t n | t + n]]\nr-${k} : p-${k} with [w : 5]
@@ -18,7 +18,7 @@ const notebookJS = (n, first) => Array.from({ length: n }, (_, i) => { const k =
 
 // ---- 2. a punch list tap: the tap, the update, the save carried out in SQLite, the screen described again
 const punch2 = `status : [item day | true match [item done, "closed", item due < day, "late", any, "open"]]
-close : [s id | closed : (s items keep [i | i id = id]) 1 .. [done : true], closed save, s items := s items each [i | if (i id = id) [closed, i]], s]
+close : [s id | closed : (s items keep [i | i id = id]) 1 .. [done := true], closed save, s items := s items each [i | if (i id = id) [closed, i]], s]
 update : [state event | event on match ["close", close [state, event id], any, state]]
 draw : [s | column [heading "Punch list, {s today}", column (s items each [i | row [chip (status [i, s today]), label (i what), chip (i trade), if (i done) [nothing, button ["Close", [on : "close", id : i id]]]]])]]`;
 const punch1 = `status : [item day | item done ["closed"] else [item due < day ["late"] else ["open"]]]
