@@ -211,6 +211,15 @@ extra.push(['blocks: every cell of every page, to blocks and back, is the same t
     B.edit(u, { act: 'fill', from: at, to: at + 5, put: ' ' }).error, B.edit(u, { act: 'delete', rows: [[0, 3]], row: 0 }).error, B.edit(u, { act: 'copy', rows, row: 7 }).error].join(' | '),
     '[oops can\'t go in place of "add": a [ is never closed, so nothing was changed. Put a name, a number (5) or a text in quotes ("Open"); a bracket must close in the same slot | nothing to put there: pick a word from the list, or type a value (5, "Open", or a name) | a block keeps at least one row: put something in its place instead, or delete the whole cell from its card | there is no row 8 in that block: it has 3']); }
 
+// the slot rules: a held slot takes a cell, if keeps [when true, when false], match keeps its pairs; each refusal says
+// what, where and its fix, and nothing is changed; an empty held slot says what it needs
+{ const v = 'x : if (a) [1, 2]\ny : a match [1, 2, 3, 4]\nz : a keep []';
+  extra.push(['blocks: a slot only takes what fits, and an empty one says what it needs', () => [B.rules(v).length, B.edit(v, { act: 'fill', from: 11, to: 17, put: '5' }).error,
+    B.edit(v, { act: 'delete', rows: [[12, 13], [15, 16]], row: 0 }).error, B.edit(v, { act: 'fill', from: 30, to: 42, put: '[1, 2, 3]' }).error, B.edit(v, { act: 'fill', from: 11, to: 17, put: '[3, 4]' }).ok,
+    B.blocks(v).rows[2].chips.at(-1).needs, B.blocks('w : if (a) []').rows[0].chips.at(-1).needs].join(' | '),
+    `0 | 5 can't go in place of [1, 2]: a held slot takes a cell, so nothing was changed. Write it in [ ], as [r | r status = "Open"] | that delete would break a rule, so nothing was changed: if takes [when true, when false], two steps, and the one on line 1 has 1: put back the step it lost, or use match for more than two | that fill would break a rule, so nothing was changed: match takes pairs, a key and then what it gives, and the one on line 2 has 3 steps, so 3 gives nothing: add what it gives after it, or delete the pair | true | needs a cell to keep | needs [when true, when false]`]);
+  extra.push(['blocks: no shipped page breaks a slot rule', () => ['../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS].flatMap(f => B.rules(read(f))).join(' | ') || 'none', 'none']); }
+
 // ---- the loop in SQLite (2/host/loop.js): turns, effects held to the end, waits, pausing, the safety rule, cascades
 const quiet = console.error, warn = console.warn; console.error = console.warn = () => {};   // SQLite says it has no OPFS in Node
 const sq = await (await import('../../engine/vendor/sqlite/sqlite3.js')).default({ print() {}, printErr() {}, wasmBinary: readFileSync(new URL('../../engine/vendor/sqlite/sqlite3.wasm', import.meta.url)) });
@@ -296,6 +305,10 @@ extra.push(['the editor\'s History says what changed from the version before, in
   'title changed from "A" to "B"; start count changed from 0 to 5; start gained top; the cell update changed; a cell close was added; the note #n was taken out']);
 globalThis.onmessage ??= null; globalThis.postMessage ??= () => {};   // the worker's scope (its words) for the pages
 const W = await import('../host/worker.js'); await W.prepare(async u => readFileSync(new URL(u), 'utf8'), new sq.oo1.DB(':memory:'));   // the worker's scope on a database in memory
+// every shipped page reads in the editor (the owner's phone once showed a page that didn't): the worker's own check, as the
+// editor opens a page, loads it and finds no mistake, the editor's own tests cell included
+extra.push(['every shipped page reads in the editor, with no mistakes', () => ['../editor/editor.sp', '../editor/pages/counter.sp', '../editor/pages/punch-list.sp', ...APPS]
+  .map(f => { const r = C.toJS(W.check(read(f))); return r.loads && r.ok ? '' : `${f}: ${r.errors[0]?.line}: ${r.errors[0]?.message}` }).filter(Boolean).join(' | ') || 'all read', 'all read']);
 // CORE's demonstration in that store, written as CORE writes it the first time (one transaction, one event)
 const { seedRows } = await import('../../workspace/demo.js');
 E.write(W.store(), { put: seedRows(null).map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true });
@@ -307,7 +320,7 @@ E.write(W.store(), { put: seedRows(null).map(([k, id, r, pos]) => [k, id, JSON.s
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
 // real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
 // made-up ones once), and a second open reads the same
-const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power', pulse: 'contact-01' };
+const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power', pulse: 'contact-01', today: 'riverside-tower-site-offices', home: 'riverside-tower', report: 'risk-08' };
 for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
@@ -316,13 +329,33 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 { let said = ''; try { W.drawing({ effect: 'save' }) } catch (e) { said = e.message }
   extra.push(['an effect met while a page is drawn says it was not carried out, why, and where to write it', () => said,
     'save was sent while the page was drawn, so it was not carried out: a step written in [ ] runs when it is first read, and draw read this one. Make it a step of the update\'s own run, where it runs in its turn, as in found : "daily" records-or samples, then reports := found']) }
+// WHAT-IF (PATH, round 20): a fork of the project, through the real loop on the store: nothing on it reaches the store
+// until Apply; Apply is one turn (who, and a decision with why) and saves what the same change made by hand saves
+{ const d = W.store(), all = () => d.selectValue('select group_concat(kind || id || data) from records'), rec = id => d.selectValue("select data from records where kind = 'activities' and id = ?", [id]);
+  let got; try {
+    await W.opened('path', read('../apps/path.sp'), '2027-04-19', 'Priya Raman');
+    const n0 = d.selectValue('select max(n) from changes'), was = all(), act = 'activity-power';
+    for (const e of [{ on: 'try' }, { on: 'form', is: 'Working days' }, { on: 'draft', field: 'act', is: act }, { on: 'draft', field: 'n', text: '9' }, { on: 'add-change' },
+      { on: 'form', is: 'Risk' }, { on: 'draft', field: 'n', text: '8' }, { on: 'draft', field: 'cost', text: '9000' }, { on: 'add-change' }, { on: 'form', is: 'Crew' }, { on: 'draft', field: 'crew', is: 'riggers' }, { on: 'draft', field: 'n', text: '2' }, { on: 'add-change' }]) await W.sent(e);
+    const fork = (await W.sent({ on: 'apply' })), untouched = all() === was && d.selectValue('select max(n) from changes') === n0;
+    await W.sent({ on: 'why', text: 'the electricians are short a hand' }); const after = await W.sent({ on: 'apply' }), a = rec(act);
+    const made = d.selectObjects('select kind, who, turn from changes where n > ?', [n0]), turn = made[0]?.turn, dec = JSON.parse(d.selectValue("select data from records where kind = 'decisions' order by pos desc limit 1"));
+    const event = d.selectValue('select e.data from turns t join events e on e.id = t.event where t.id = ?', [turn]);
+    await W.sent({ on: 'days', id: act, text: '4' }); await W.sent({ on: 'days', id: act, text: '9' });
+    got = [fork.forks[0].changes.length, /^Say why first/.test(fork.note), untouched, new Set(made.map(m => m.turn)).size, made.every(m => m.who === 'Priya Raman'), [...new Set(made.map(m => m.kind))].sort().join(' '), dec.why, dec.by, /"apply"/.test(event), after.forks.length, a === rec(act)].join();
+  } catch (e) { got = 'threw: ' + e.message }
+  extra.push(['WHAT-IF: a fork of PATH (working days, a risk, a second crew) leaves the store untouched until Apply; Apply is one turn by its person, with a decision saying why, and saves what the same change by hand saves', () => got, '3,true,true,1,true,activities decisions risks,the electricians are short a hand,Priya Raman,true,0,true']) }
+// while typing, the tests cell waits (a key in the monthly report took up to 2 s with it): a check while typing leaves it as
+// it was; the check at rest runs it, and a test the change broke shows then
+{ const src = read('../editor/pages/counter.sp'), bad = src.replace('+ 1, state)', '+ 2, state)'), ran = r => { const c = C.toJS(r).cells.find(c => c.name === 'tests'); return [c.ran, c.errors.length] };
+  extra.push(['while typing, a check leaves the tests cell for when typing rests; at rest it runs, and both tests the change broke show', () => { W.check(src); return [ran(W.check(bad, true)), ran(W.check(bad))].join() }, 'false,0,true,2']); }
 // round 13's pain: a page naming a cell not written yet still runs as an app; the mistake is only where that cell is used
 { const src = read('../editor/pages/counter.sp').replace('"take", (', '"half", halved state\n    "take", (').replace('tests :', 'tests :\n  halved [count : 4] = [count : 2]'); let got;
   try { got = await W.opened('counter', src, '2027-04-19') } catch (e) { got = 'threw: ' + e.message }
   extra.push(['a page with a cell not written yet (halved) still runs as an app, from its start', () => got, '[count : 0]']) }
 // the host's words for the pages, on the referee (the worker runs compiled code): check gives the worker's check, as values
 const sview = S.scope(S.exec(S.load(readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), 'view'), up).cell, up);
-const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.fromJS(C.toJS(W.check(m))); S.define(r, 'page', S.fields({})); return r }),
+const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.fromJS(C.toJS(W.check(m))); S.define(r, 'page', S.fields({})); return r }), 'check-typed': S.word('check-typed', (l, m) => { const r = S.fromJS(C.toJS(W.check(m, true))); S.define(r, 'page', S.fields({})); return r }),
   guard: S.word('guard', (l, m) => { try { const r = S.fields({ ok: true, errors: S.list([]) }); S.define(r, 'value', S.call(m.f.get(1).v, m.f.get(2).v, sview)); return r } catch (e) { return S.fromJS({ ok: false, errors: [e.message] }) } }),
   'literal-cell': S.join.host(SL.kind('literal-cell'), S.fields(Object.fromEntries(['save', 'swap', 'notify', 'draft', 'later'].map(w => [w, S.word(w, function* (c) { return yield { effect: w, cell: c } }, { now: true })])))),
   'literal-text': S.join.host(SL.kind('literal-text'), S.fields({ save: S.word('save', function* (k, c) { return yield { effect: 'save', cell: c, kind: k } }) })) }), sview);
@@ -423,7 +456,7 @@ tests.push(
   ['… inside a gene\'s word the fields are names, and so are the cells\' other words, on the same cell (rank reads closed-statuses)', '[[status : "Answered"] rank, [status : "Draft"] rank, [status : "Open", due : "a"] before [status : "Open", due : "b"]]', '[3, 2, true]'],
   ['… and a cell\'s own field comes first', '[ball : "mine", court : "Owner"] ball', 'mine'],
   ['a gene\'s word reading a field the cell lacks says which it needs and which the cell has', '[id : "rfi-9", title : "Stair nosing", status : "Open"] is-late "2027-04-19"', 'stopped: line 1: is-late needs a due field; this cell has id, title, status'],
-  ['… through another word of the cells too (ball reads trade at an open punch item)', '[id : "punch-9", status : "Open"] ball', 'stopped: line 1: ball needs a trade field; this cell has id, status'],
+  ['… through another word of the cells too (ball reads reviewer for a submittal waiting on review)', '[id : "submittal-9", status : "Submitted"] ball', 'stopped: line 1: ball needs a reviewer field; this cell has id, status'],
   ['a page joins a gene onto its cells\' words; a cell outside that page answers nothing of it', 'loud : [shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[page [title : "Pour"], [title : "Pour"] has "shout"]', '["Pour!", false]'],
   ['… there, without it, the word is no field of the cell', 'loud : [shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[title : "Pour"] shout', 'stopped: line 3: [title : "Pour"] has no field shout: did you mean sort?'],
   ['two genes giving one word in a scope: the ordinary error of a name in both', 'a : [w : [x | 1]]\nb : [w : [x | 2]]\nliteral-cell : literal-cell .. a .. b', 'stopped: line 3: w is in both: change it in the second with w := …, or leave one out'],
@@ -477,6 +510,17 @@ extra.push(['the memo rule on 60 random cells: a setting changed, the fields tha
       `d : [${fs.join(', ')}]\n[n2, n3, [${all}] = [${all.replace(/c f/g, 'd f')}]]`, want = `[0, ${follow}, true]`, a = counted(S, src), b = counted(C, src);
     if (a === want && b === want) ok++; else differ ||= `${src}\n    want ${want}; referee ${a}; compiled ${b}` }
   return differ || `${ok} kept and followed as they should` }, '60 kept and followed as they should']);
+// a method's change going back (rfi close, no := written) is a new version of the name too: a cell made earlier follows it
+tests.push(['a cell made before a method changes a name it read follows the change, as with :=', 'go : [z | r : [n : 1, bump : [n := n + 1], by : [k | n := n + k]], c : [a : r n * 2, b : a + 1, k : 5], r bump, r by 3, [c a, c b, c k, r n]]\ngo 0', '[10, 11, 5, 5]'],
+  ['… and on a page', 'r : [n : 1, bump : [n := n + 1]]\nc : [a : r n * 2, d : [r n]]\nr bump\n[c a, c d 1]', '[4, 2]']);
+extra.push(['the random cells made before methods change what they read, then read: 100 programs agree, compiled and on the referee', () => {
+  const rand = seeded(9), r = n => Math.floor(rand() * n); let same = 0, differ = '';
+  for (let k = 0; k < 100; k++) {
+    const fs = []; for (let i = 1, n = 1 + r(5); i <= n; i++) fs.push(`f${i} : ${[() => `r n * ${1 + r(3)}`, () => i > 1 ? `f${1 + r(i - 1)} + ${r(5)}` : '7', () => String(r(9)), () => `[r n, ${r(4)}] ${1 + r(2)}`][r(4)]()}`);
+    const sends = Array.from({ length: r(3) }, () => rand() < .5 ? 'r bump' : `r by ${1 + r(4)}`), reads = fs.map((_, i) => `c f${i + 1}`).join(', ');
+    const src = `go : [z | r : [n : ${r(5)}, bump : [n := n + 1], by : [k | n := n + k]], c : [${fs.join(', ')}], ${[...sends, `[${reads}, r n]`].join(', ')}]\ngo 0`, a = go(src), b = goC(src);
+    if (a === b) same++; else differ ||= `${src}\n    referee: ${a}\n    compiled: ${b}` }
+  return differ || `${same} same` }, '100 same']);
 extra.push(['a held step with an effect runs at most once a turn, even when a name it read changes; in the next turn it follows (compiled and on the referee)', () => [S, C].map(E => {
   const sent = [], was = E.hooks.effect; E.hooks.effect = e => (sent.push(E.show(e.cell)), true);
   const ping = E === S ? S.word('ping', function* (l, m) { return yield { effect: 'ping', cell: m } }) : C.word('ping', (l, m) => C.effect({ effect: 'ping', cell: m }));
@@ -495,7 +539,7 @@ extra.push(['the compiled pause fuzzer on the editor page: paused between every 
   const src = readFileSync(new URL('../editor/editor.sp', import.meta.url), 'utf8'), vt = readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8');
   S.hooks.effect = () => true; const ref = S.show(S.exec(S.load(src), sref).cell, 1, 1); S.hooks.effect = null;
   const cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);   // the host's words, here: check gives the referee's check, as values
-  const words = C.fields({ check: C.word('check', (l, m) => { const r = C.fromJS(C.toJS(W.check(m))); C.define(r, 'page', C.fields({})); return r }),
+  const words = C.fields({ check: C.word('check', (l, m) => { const r = C.fromJS(C.toJS(W.check(m))); C.define(r, 'page', C.fields({})); return r }), 'check-typed': C.word('check-typed', (l, m) => { const r = C.fromJS(C.toJS(W.check(m, true))); C.define(r, 'page', C.fields({})); return r }),
     guard: C.word('guard', (l, m) => { try { const r = C.fields({ ok: true, errors: C.list([]) }); C.define(r, 'value', C.call(m.f.get(1).v, m.f.get(2).v, cv)); return r } catch (e) { return C.fromJS({ ok: false, errors: [e.message] }) } }),
     'literal-cell': C.join.host(CL.kind('literal-cell'), C.fields({ draft: C.word('draft', c => C.effect({ effect: 'draft', cell: c }), { now: true }) })) });
   const was = C.hooks.effect; C.hooks.effect = () => true;

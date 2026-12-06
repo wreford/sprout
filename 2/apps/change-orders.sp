@@ -64,7 +64,7 @@ update :
     "pricing", state .. [price := (if (state price id = (event id)) [state price, start price .. [id := event id]]) with [event part, event text]]
     "price", price state
     "submit", change [state, event id, [c | c .. [status := "Pending", submitted := state today]]]
-    "decide", decide [state, event id, event is]
+    "decide", decide [state, event id, event result]
     "status", state .. [status := event is]
     "open", state .. [open := event is]
     any, state
@@ -100,11 +100,14 @@ change-box :
     c status match
       "Draft", column [row [text-box [text : if (mine) [p value, ""], on : [on : "pricing", id : c id, part : "value"], hint : "Value $", kind : "signed"], text-box [text : if (mine) [p days, ""], on : [on : "pricing", id : c id, part : "days"], hint : "Schedule days", kind : "signed"]], row [text-box [text : if (mine) [p basis, ""], on : [on : "pricing", id : c id, part : "basis"], hint : "Basis of the price"], button ["Price", [on : "price"]]]]
       "Priced", row [button ["Send to the owner", [on : "submit", id : c id]]]
-      "Pending", row [label "Owner", button ["Approved", [on : "decide", id : c id, is : "Approved"]], button ["Rejected", [on : "decide", id : c id, is : "Rejected"]]]
+      "Pending", row [label "Owner", button ["Approved", [on : "decide", id : c id, result : "Approved"]], button ["Rejected", [on : "decide", id : c id, result : "Rejected"]]]
       any, nothing
 
 #totals : "the top line: approved, pending and rejected, in dollars, for the project in view"
 totals : [s | mine : in-view [s changes, s view], row [heading title, chip "{total (mine keep [c | c status = "Approved"]) dollars} approved", chip "{total (mine keep [c | pending c]) dollars} pending", chip "{total (mine keep [c | c status = "Rejected"]) dollars} rejected", chip "today {s today ddmmmyyyy}"]]
+
+#summary : "the changes of the project in view in a few figures, for the project's home: approved and pending, in dollars"
+summary : [s | mine : in-view [s changes, s view], [[total (mine keep [c | c status = "Approved"]) dollars, "approved"], [total (mine keep [c | pending c]) dollars, "pending"]]]
 
 draw :
   s |
@@ -126,8 +129,8 @@ tests :
   (s : [[on : "pricing", id : "potential-change-06", part : "value", text : "6,400"], [on : "pricing", id : "potential-change-06", part : "days", text : "3"], [on : "pricing", id : "potential-change-06", part : "basis", text : "Patch and form"], [on : "price"]] fold [start .. [changes := examples], [t e | update [t, e]]], s note) = "A price needs the value in dollars, the schedule days (0 for none) and the basis."
   (s : [[on : "pricing", id : "potential-change-06", part : "value", text : "-950.5"], [on : "pricing", id : "potential-change-06", part : "days", text : "-1"], [on : "pricing", id : "potential-change-06", part : "basis", text : "Patch and form"], [on : "price"]] fold [start .. [changes := examples], [t e | update [t, e]]], [s changes 4 value, s changes 4 days, s changes 4 status, s price id]) = [-950.5, -1, "Priced", ""]
   (update [start .. [changes := examples .. [examples 4 .. [status := "Priced"]]], [on : "submit", id : "potential-change-06"]]) changes 4 status = "Pending"
-  (s : update [start .. [changes := examples], [on : "decide", id : "potential-change-02", is : "Approved"]], [s changes 2 kind, s changes 2 decided, total (s changes keep [c | c status = "Approved"])]) = ["Change order", "2027-04-19", 25000]
-  (update [start .. [changes := examples], [on : "decide", id : "potential-change-02", is : "Rejected"]]) changes 2 kind = "Potential change"
+  (s : update [start .. [changes := examples], [on : "decide", id : "potential-change-02", result : "Approved"]], [s changes 2 kind, s changes 2 decided, total (s changes keep [c | c status = "Approved"])]) = ["Change order", "2027-04-19", 25000]
+  (update [start .. [changes := examples], [on : "decide", id : "potential-change-02", result : "Rejected"]]) changes 2 kind = "Potential change"
   in-order examples each [c | c id] = ["potential-change-03", "potential-change-06", "potential-change-01", "potential-change-02", "change-order-001"]
   shown (start .. [changes := examples, view := view-for-tests, status := "pending"]) count = 3
   shown (update [start .. [changes := examples, view := view-for-tests], [on : "project", is : "riverside-tower"]]) each [c | c id] = ["potential-change-03"]

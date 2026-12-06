@@ -50,26 +50,41 @@ lookup on a record with no such field is flagged with a did-you-mean.
 The owner: don't forget these huge improvement opportunities. In order (the assistant's order, agreed):
 1. Genes, found by duck typing (building).
 2. The held-brackets trial: `[ ]! = ( )`, `~( ) = [ ]`, one memo rule with versions, effects at most once a turn (built on trial, round 20; the owner judges it).
-3. Our own SQLite build as the store's (its C functions measured 17 to 22 times the official build's on the owner's
-   iPhone; it reads the same files both ways).
-4. Queries instead of loading everything: indexes on the fields that matter (project, status, due, who has the ball);
+3. Queries instead of loading everything: indexes on the fields that matter (project, status, due, who has the ball);
    the cell words over stored records (keep, sort-by, count-by, sum-by, group, find, index-by, unique, totals by tag)
-   with SQL copies held to the Sprout by tests; PULSE's reports as one query each.
-5. Derived data kept by SQLite itself (triggers, allowed for derived tables): links both ways, totals by tag, the
+   with SQL copies held to the Sprout by tests; PULSE's reports as one query each. (Was 4. The lab, 06DEC2026: at
+   10,000 RFIs reading the kind into cells takes 122 ms in Chromium before any work, an indexed question 1 to 7 ms;
+   it needs nothing from our build. Ring 1's sum-by goes over the items once a key: make it one pass.)
+4. Undo and as-of from the change log, for every app at once. (Was 9. The lab: a few queries over the log and its
+   index as they are, 0.1 ms for a record as of a date, 28 ms for a project's open RFIs over 100,000 changes, undo a
+   new change in 2 to 3 ms; order by the log's number, never the device's clock.)
+5. Our own SQLite build as the store's (its C functions measured 17 to 22 times the official build's on the owner's
+   iPhone; it reads the same files both ways).
+6. Derived data kept by SQLite itself (triggers, allowed for derived tables): links both ways, totals by tag, the
    latest revision, a record's history.
-6. C functions for the small hot things: working days (192 times JavaScript's speed), late, who has the ball,
+7. C functions for the small hot things: working days (192 times JavaScript's speed), late, who has the ball,
    DDMMMYYYY, the schedule's forward pass.
-7. Values as fixed bytes, read in place in SQLite's memory by compiled Sprout (direct memory access, measured 3.3 times
-   a copy), genes giving each shape fixed positions.
-8. Timed events (the events table's due column): follow-ups, reminders, the submittal review clock, PULSE's check-in,
+8. Values as fixed bytes, read in place in SQLite's memory by compiled Sprout (direct memory access, measured 3.3 times
+   a copy), genes giving each shape fixed positions. (The lab: 234 bytes an RFI against 1,185 as cells, late counted
+   over 100,000 in 0.28 ms; kept here, as 3 leaves it whole-kind arithmetic.)
+9. Timed events (the events table's due column): follow-ups, reminders, the submittal review clock, PULSE's check-in,
    overnight what-ifs.
-9. Undo and as-of from the change log, for every app at once.
 10. Waits that last weeks (the waits table): approval chains for change orders and submittals.
 11. Search through the store's full-text index.
 12. A page or a project out as one SQLite file, and back in.
 13. Turns replayed exactly, and timed, so the response budget is a query.
 14. Sync through SQLite's sessions (keep it in our build) for docs/SYNC.md's server.
-Each is measured on the owner's phone before and after.
+Each is measured on the owner's phone before and after. The lab's verdicts (2/experiments/lab/, 06DEC2026) moved
+queries and undo ahead of our SQLite build, which neither needs; ideas 1, 6 and 8 were tried there too (decision 87).
+
+## The context menu: senders, implementors and more (06DEC2026)
+The owner: yes to Smalltalk's senders and implementors; override the right click and the long press for it, and let
+that override be turned off in settings. The assistant's reading: right click on a desk, long press on a phone, on any
+word, value or thing on screen, in the editor and in apps in edit mode, opens TaskIAP's menu: where it's defined
+(which gene, ring or page), everything that uses it across the project, what it was worked out from (why), inspect,
+and copy. Xtrůd in 1.0 already replaces the browser's menu this way; the same pattern is reused. A setting (a field of
+the person's settings record, like font size) turns the override off and gives back the browser's own menu. In the
+blocks view, where a long press already picks a block up, the menu comes from the block's grip instead.
 
 ## Questions every round asks itself
 The owner: ask yourself questions each run. Every round's entry ends with a Reflection answering: What did I learn?
@@ -178,7 +193,7 @@ CORE's, in the one SQLite store, through the loop, with the demonstration discla
    [records, id]`, `changed-fields [before, after, labels]` and `history-of [versions, labels]` (the host's history now
    gives each version `logged` and `logged-by`), the view's `said event` (a text box's text or a choice's is),
    `field-edit [label, value, on, kind]`, `record-line [r, on]`, `links-both-ways [to, from, opens, off]` and
-   `history-view entries`, `folds [open, form, set, filters]` (the form
+   `history-view entries`, `record-view [r, labels, today, all]` (a record shown one way, labels from the host's `"rfis" field-labels`), `swipe` and `thumbs` (TODAY's card and its buttons), `commands` and `act` (another app's actions, found from its page and done with its own events), `folds [open, form, set, filters]` (the form
    behind Add, the filters behind Filter, with ring 3's `filters-set [state, start, names]` for its count; the state
    keeps `open`, the update `"open", state .. [open : event is]`) and `ball-chip who` (who has to act next). Use these;
    add to them rather than write your own.
@@ -1193,3 +1208,303 @@ make it amazing, keeping text and blocks always the same program. (Numbered 18 h
   `:=` written) isn't known when the run is compiled, so a cell made earlier in that run keeps what it read; the
   referee would follow. No test or app has the case.
 - Next: a cell definition compiled once into straight code; then the owner's ruling.
+### Round 20: PATH, revision 3: WHAT-IF (06DEC2026)
+The owner: build some cool shit; WHAT-IF in PATH (idea 6, scenarios as forks; decision 65's Hedge). Decision 88.
+- **App: WHAT-IF** (`2/apps/path.sp`). Try a what-if makes a named fork; on it a person changes an activity's working
+  days, moves a start (length kept), puts more crews on a crew (its activities not done take their days divided,
+  rounded up: no crew levelling yet), adds a risk (activity, likelihood 1 to 5, days and cost if it happens), or holds
+  an open item longer (working days). Beside the real schedule: finish, P50 and P80, cost P50 and P80, what became
+  critical or stopped being, both sets of bars over one span (the what-if's under the real, edged), and the difference
+  in a sentence ("10 more working days on Operate and service the site offices … move the finish 2 weeks later and the
+  P80 24 days later; the cost P80 goes up $313,400"). Each change can be taken back; several what-ifs kept by name;
+  Apply and Discard docked in thumb reach. Apply (a person, with a why): the changed activities, new risks and held
+  items saved through the app's own saves in one turn (one transaction), plus a decision record (CORE's `decisions`:
+  what, by, on, why, links). Discard drops it. Nothing on a fork is saved before Apply.
+- **The fork** is not the lab's store copy: PATH already holds its records as values that can't change, so a fork is a
+  series of changes applied to them (`forked`), no copy. Both sides run 2,000 runs in the slices PATH's refining draws
+  (draws 7, 8, 9, 10), so they meet the same dice; the real side's runs are kept until the real schedule changes. A
+  real change (by hand, live from CORE, a project switch) works every kept what-if out again.
+- **Moved / shared**: the view word `dock` (controls in thumb reach), PULSE's composer now uses it (its one-off class
+  gone); `with-days` (an activity at a new length) shared by the by-hand change and the fork; `rows-of` takes a span so
+  two schedules draw on one scale (`span-of`); `field-edit` for the form's labelled boxes.
+- **Host** (small, local): the loop logs the person using the app as who (it logged "unknown" for every 2.0 change);
+  `worker.js` gives tests.js `sent` (a person's event through the real loop) and `opened` takes who.
+- **Numbers** (Chromium here, software only, not a phone): adding a change to a what-if answered in 89 to 149 ms in the
+  worker (two schedules and 2 × 2,000 runs); CORE's site offices settle at 10,000 runs in about 5 s as before.
+- **Tests.** `node 2/sprout/tests.js`: all 327 pass; PATH's tests cell grew 8 steps (a fork leaves the real activities
+  and plan alone; the sentence; Apply equals the same change by hand; crews, an open item held and a risk on one fork;
+  a start moved; take back, discard, rename; each new message: working days, crews, a risk, no why, a name taken). A new
+  real-loop test: a fork (working days, a risk, a second crew) leaves every record and the change log untouched until
+  Apply; Apply is one turn, every change by its person, kinds activities, decisions and risks, the decision's why and by,
+  the turn's event the apply; the activity saved equals the one saved by the same change by hand. Site suite: a phone
+  test tries a what-if on a critical activity (10 more working days), reads the sentence and both finishes, checks the
+  what-if bars, the docked Apply and no sideways scroll; reloads (the finish unchanged: nothing reached the store); tries
+  again, applies with a why, and finds the fork's finish kept after a reload. Site suite: all passed but the expected
+  source/files.json line (420 ok; PULSE's tests on the shared dock too).
+- **IDE.** None this round: the owner's spec named WHAT-IF only, and another agent has the engines; no part was typed
+  in the editor (not dogfooded).
+- **Removed**: PULSE's `composer` class (now `dock`), the copy of a new length in `change-days`, `rows-of`'s own span.
+  About 220 lines added, 30 removed (of the added, about 25 are the tests cell's long lines).
+- **Open questions.** Should what-ifs outlive a reload (kept as their own records, proposals, as drafts are), or does
+  "nothing reaches the store" rule that out? Should a second crew mean levelling (two crane lifts at once) rather than
+  faster work, once the schedule levels crews? Apply saves a held item from the records read at begin: should it read
+  them again in its own turn (the loop's safety rule would then catch a change made meanwhile)?
+- **Reflection.** Learned: immutable cells make a fork free; the lab's store copy is the right tool only when a what-if
+  must ask SQL questions. Library next: ring 3's crews (levelling) so a second crane means what a site means by it.
+  Editor: unchanged by me. Awkward in Sprout: a multi-line group in round brackets doesn't take steps on its own lines
+  (`apply` had to be split into `applied`); `with [name, value]` was the way to set a field a record may lack. Almost
+  copied: the new length in two places (now `with-days`) and PULSE's sticky composer (now `dock`). 1.0 still does
+  better: its what-if on a proposal's card runs the procedures in force and says when a change moves the inputs but not
+  the result.
+- Next revision: what-ifs kept as proposals that outlive a reload, bars zoomed to the weeks a what-if changes, and crew
+  levelling so a second crane means two lifts at once.
+### Round 21: TODAY, revision 1 (06DEC2026)
+The owner: build some cool shit; TODAY, a feed for a phone, one thing that needs you at a time. Decision 88.
+- **App: TODAY** (`2/apps/today.sp`, 157 lines, first in `2/apps/index.html`). One card the height of the screen: which
+  app and how many are left, why it's here in one plain line ("Due 09APR2027, 10 days late, with Luc Gagnon"; "Answered,
+  to close, with you"; "P80 finish moved later, from 14NOV2028 to 28NOV2028, since you last looked"), the record as every
+  app can show it, and at the bottom in thumb reach its app's own actions as big buttons (Close, Approved, Rejected, the
+  submittal's four results, an action's Done; the boxes an action needs drawn above them), then Later and Skip. Swipe left
+  skips, right puts it away until the next working day (a `later` record of yours); a tap shows all of it and its history
+  from the change log. It asks the RFIs (with you or late), submittals (waiting on review), punch (done, to check), changes
+  (pending), meeting actions (open, due by today) and PATH (its P80 against your `looked` record). It ends: "That's
+  everything for today", done, later and skipped app by app, and a way back through the skipped ones; nothing loads after.
+  Live: an RFI closed in the open RFI app leaves the open feed (round 12's channel).
+- **Shared, not copied.** Moved from PULSE to the view words (`2/host/view.sp`): `commands` (an app's actions found from
+  its page), `act` (one done, its app's own events) and `begin-as`; PULSE now uses them (21 lines out of it). New view
+  words: `record-view [r, labels, today, all]` (a record shown one way: heading, status, due and late, the ball, fields
+  under their labels), `swipe` and `thumbs`. Host (`worker.js`, +3): `"rfis" field-labels`, CORE's labels from
+  workspace/apps.js (PULSE's own label table is the next to go). Ring 2: `as-id` (a name in an id; PULSE's seen-id uses
+  it). Ring 3: `ball` gives an action item's owner while it's open (it stopped with no trade field). Tab (`tab.js`, +9):
+  a column with `left`, `right` and `tap` follows a sideways drag and sends one (pointer capture, so a drag that leaves
+  the card still lands); `tab.css` +8. Change orders' Approved and Rejected send `result`, not `is` (a button saying `is`
+  is a choice, so PULSE and TODAY couldn't see them). 288 lines added, 31 removed (157 of them TODAY).
+- **IDE.** Not done this round (the app and the shared words took it); the dogfooding was skipped too.
+- **Tests.** `node 2/sprout/tests.js`: TODAY's tests cell, 11 steps on both engines (which of CORE's records need you and
+  the plain line for each kind, Skip, Later's record and the next working day, the forecast's three lines, Seen, a box
+  typed for an action, the card drawn, the end's counts); its begin through the real loop. Site suite, TODAY on a phone:
+  every card swiped through to the end with counts by app, Later kept after a reload, an RFI closed in the RFI app leaving
+  the open feed live, a card tapped open with its history and closed with its app's own Close, shown Closed in the RFI app.
+  `node 2/sprout/tests.js`: all 330 pass; site suite: all pass but the expected line about source/files.json.
+  Found by it: a mouse drag that ended outside the card never let go (pointer capture now), and the end's `later` count
+  was the host's `later` word sent to a cell (renamed `away`). Found in the screenshots: the actions sat under the fold
+  (now in the thumbs row with Later and Skip, which are quieter).
+- **What 1.0 still does better.** Its Home's what-needs-attention covers more kinds (permits, inventory, commitments,
+  holds on work) and the outbox; TODAY's who-is-you is the contractor's side (the ball's "us"), not the person signed in.
+- **Open questions.** Should "waiting on your review" mean the reviewer is you (the person signed in), once people have
+  roles? Is the next working day right for Later on a site that works Saturdays? PATH's P80 is read from PATH's state
+  (`plan said p80`): a host word for "what this app says it is" would hide the field names.
+- **Reflection.** Learned: an app's buttons are a full contract: a feed, a chat and a phone card are three readers of one
+  page. Library next: ring 3 the CORE labels for history-of (it still takes each app's own table). Editor: unchanged this
+  round; still painful, a long page with no find. Awkward in Sprout: a field named `record` read `id` from the cell being
+  made, not from the message (the round-17 shadowing again), and `n later` sent the host's `later` to a cell instead of
+  reading my local. Almost copied: PULSE's command finder (moved instead). 1.0 still does better: the breadth of Home.
+- Next revision: who "you" is from the person signed in (their contact and role), the RFIs sent to them and the
+  submittals they review, and the boxes an action needs (an RFI's answer) tried in the site suite.
+### Round 22: the project home, revision 1, and Find (06DEC2026)
+- **Project home** (`2/apps/home.sp`, first in the list of apps; Basecamp's home). One calm page for the project in view:
+  a tile per app, two across on a phone, each with its few figures now, values right-aligned in tabular figures, late
+  red, nothing green (RFIs 4 open, 0 late, 2 with you; PATH finish 30NOV2028, P80 02MAY2029; change orders $6,400.00
+  approved, $26,520.00 pending); under them what changed since you last looked (from the change log: which record,
+  added, changed or taken out, by whom, when; Seen keeps the reader's mark as a `seen` record), and the project picker.
+  The figures are each app's own: every app page gained a one-line `summary` cell (its state → `[[value, words], …]`),
+  worked out by running that app's begin through the host. Live: the home's turn reads every kind its apps read, so a
+  write anywhere (another tab, CORE) sends it begin again.
+- **Find** (Slack's quick switcher), on every 2.0 page: Ctrl-K or ⌘-K, or Find in the top bar on a phone. The worker
+  finds what's typed among the list of apps and in the store's FTS5 index (people are CORE's contacts there), apart
+  from the page's turns; the view word `switcher` draws it over the page; Enter opens the first, arrows move, Escape
+  closes. A record opens in the first app whose page reads its kind, sent `show` with its id (the RFI app opens it on
+  its own; PULSE, its thread; others land on the app): an id typed in full first, then those an app shows, then the rest.
+- **Moved, not copied.** PULSE's `opened-app` is now the host's `"rfi" begun-with e`, the one way a page opens another
+  app: the home's tiles use it, and, merged with round 21, so do the view words `commands` and `act` (they take the app's
+  begun state; round 21's `begin-as` is gone) and with them PULSE and TODAY;
+  PULSE's `apps-in` is gone: every begin event carries the list of apps from `2/apps/index.html`, the one list (the
+  host already parsed it for PULSE; now the switcher uses it too). The FTS5 query building moved from `engine/store.js`
+  into the store's worker (`search`), so CORE and 2.0 share one. New view words `link` (a real link: a tile, a found
+  record), `tile` and `switcher`; host words `begun-with` and `changes-since`; the shell's `&show=`.
+- **IDE.** Find works in the editor too (every page with the shell's top bar): any app, record or person from the editor.
+  Not dogfooded in the editor this round (written as files; the short round went on the host).
+- **Tests.** `node 2/sprout/tests.js`: 329 (the home's tests cell: tiles, changes said, Seen; its begin through the real
+  loop). Site suite: two phone tests (the home: first in the list, tiles, right-aligned tabular figures, nothing green,
+  an RFI raised in another tab shows at once, Seen kept after a reload; Find: ramp finds rfi-004, punch the Punch list
+  app, Escape, Ctrl-K rfi-004 Enter opens it on its own); all passed but the expected source/files.json line (421 ok).
+  The suite's fuller store found that an id typed in full must come first, whatever the ranking says. Lines: about
+  250 added (61 the home's page), 35 removed.
+- **Open questions** (the assistant's). The home's begin runs every app's begin (about 2 s in the worker on the cloud
+  machine, PATH's 500 runs most of it), again on every write: should summaries become queries (queue item 3) or be
+  kept by the apps as derived rows? Should Find look only at the project in view (as the apps do) or the whole store
+  (as built)? `dollars` shows cents ($6,400.00); is a whole-dollar figure better on a tile?
+- **Reflection.** Learned: an app's page already knew its figures; asking it (`summary`) beats a second copy of each
+  rule on the home, and the loop's read-tracking made the home live for free. Library next: ring 3 `figures`-style
+  helpers once three summaries share a shape (count of keep). Editor: Find helps jump between pages; still painful:
+  editing nine apps' pages for one shared cell is file work, not editor work. Awkward in Sprout: a host word can't be
+  written in Sprout above the rings (begun-with had to be JavaScript, since words are found where they're written).
+  Almost copied: PULSE's opened-app and the app list parser. 1.0 still does better: its dashboard draws from one
+  query per figure, instantly.
+- Next revision: the home's figures from indexed queries (or derived rows), not every app's begin, so a write costs
+  milliseconds.
+
+### Round 23: Monthly report, revision 1 (06DEC2026)
+The owner: build more cool shit; this one the monthly report as a live notebook (Jupyter's way, decision 85's small
+values). Decision 91.
+- **App: Monthly report** (`2/apps/report.sp`, 229 lines, listed in `2/apps/index.html`). One project's report to the
+  owner in six parts (progress against PATH, cost, RFIs and submittals, risks and open items holding work, safety, next
+  month's critical activities), each with its live figures and the writer's words. 18 figures: the finish, P50 and P80
+  and what moved (since the last issued report from the change log, else each activity against its baseline: "Stair,
+  landing and ramp: finish 27APR2027 in the baseline, 29APR2027 now"); approved and pending changes, contingency known
+  (open risks' cost × chance) and unknown (budget × the company's contingency factor, factor-contingency-design); open
+  and late RFIs, average days open, the oldest, open and late submittals; open and high risks, the open items holding
+  work with what a week's wait costs a day; toolbox talks and signatures, safety observations this month; critical
+  activities in the next 22 working days. Each figure is a small value [part, key, label, value, rule, from]; tapped, it
+  shows what it was worked out from (the rule, then each record). The figures are worked out again when a kind they
+  read changes (begin again). PATH's figures come from PATH's own page run in the report's turn (300 runs, each open item
+  priced), never a copy of its cells. The words are the writer's (a box per part, kept as a draft record of 2.0's kind
+  `monthly-reports`); Propose a paragraph gives the assistant's card (plain rules, said so), Apply or Dismiss. As of a
+  date (a date box); Issue keeps the figures, finish and words in the record, frozen; issued reports are listed and read
+  as they were. Print or save as PDF through the browser's print, with a print layout: only the report, the notice and
+  the copyright line, figures as plain text, the words as paragraphs.
+- **Shared, not copied.** View words (`2/host/view.sp`): `live-figures` (a notebook's cells: figures as buttons, the
+  why under them) and `prose-box` (paragraphs typed). Tab (`2/host/tab.js` +4): the prose box as a text area, and
+  `ask`'s `print`; `tab.css` +12 (figures, the why, print). PATH's figures through `"path" app` (PULSE's way). Nothing was
+  copied from PATH: its `planned`, `price` and plan are called as they are.
+- **IDE.** Found by dogfooding: a key typed in the report's `part-box` took 240 ms at the median and up to 2 s, because
+  every keystroke ran the tests cell (downstream of nearly every cell; its 16 steps work the figures out again). Now a
+  check while typing leaves the tests cell as it was (the host word `check-typed`), and the editor checks in full when
+  typing rests (`2/editor/editor.sp`'s `rest`; `2/host/worker.js`, a flag that the tests are owed). The same 65 keys,
+  key to view drawn on a phone (software Chromium): median 239 → 153 ms, worst 2,036 → 669 ms. A tests.js check: the
+  counter's update broken while typing leaves its tests as they were; at rest they run and the mistake shows.
+- **Dogfood.** The empty part of a draft ("Nothing written.") was typed into `part-box` through Edit at iPhone size
+  (65 keys), saved as version 2; the same text is in the file. Painful: the key timing above; and Edit's first tap
+  showed the app again before the editor's cards came (a test must wait for the cards, not the next view).
+- **Tests.** `node 2/sprout/tests.js`: 330 (the report's tests cell, 18 steps on both engines: every figure's value on
+  CORE's records with PATH's figures given, what moved both ways, writing, a proposal applied, issuing frozen while the
+  live figures change, Issue refused with everything in view, a date refused, the card and the issued draw; its begin
+  through the real loop; check-typed). Site suite, a new phone test: open from the list (notice, no sideways scroll), a
+  figure's why lists its RFIs, the narrative written, the cost paragraph proposed and applied, issued, reload: the
+  issued report has its words and figures and no boxes, and an RFI raised in the RFI app moves the live draft's count
+  while the issued one keeps its own (Open RFIs: 4 issued, 5 live). Site suite: 420 ok, the only failure the expected
+  source/files.json line.
+- **Found on the way.** `if (live and card)` (a bare name on `and`'s right) silently never drew the card; written `(card)`
+  it works. The site suite's risk made in CORE's form (likelihood as typed, no impact) stopped the report's begin
+  (`"" * 5`): risks are read through `num` now, and a tests step holds it. The first cut of the rest check cleared the
+  pulse of cells that had just run and split a card still being typed; a check of the same text now keeps what ran
+  last, and rest goes through `typed`, so both editor site tests pass again. The compiler's message for `class :` on a box that has a class was exactly right ("to change it, write
+  class := ...").
+- Lines: about 310 added (report.sp 229, test.cjs 25, decision 20, view, tab, css), 7 changed; nothing removed.
+  Two phone screenshots in 2/log.html's 06DEC2026 strip.
+- **Open questions.** As of from the change log needs the log in the demonstration's dates (its times are this device's
+  clock): wait for undo and as-of? A page requiring `apps` is sent begin again after its own writes, so each paragraph
+  saved works every figure out again (about 1.6 s with PATH): should begin again say which kinds changed? Unknown
+  contingency is the company's factor on the budget; should approved changes draw it down (the owner's contingency
+  or the contractor's)? Who issues (approval, as Save)?
+- **Reflection.** Learned: once a figure is a small value with its rule and records, "traceable" and "frozen" are the
+  same thing: keep the value. Library next: ring 3 a `month-of` and `plural` (both written here; the second app to need
+  them moves them). Editor: better (tests wait for rest); still painful, the 1.6 s begin again when the app writes, and
+  no way to see which cell is slow while typing without the profiler open. Awkward in Sprout: `and` with a bare name on
+  its right reads wrong with no error; a `{` can't be written in a text, so figures can't be holes in the prose.
+  Almost copied: PATH's network and forecast (called through its page instead) and PULSE's `opened-app` line (written
+  in place; a shared word when a third page drives an app). 1.0 still does better: its reports have more types (a
+  portfolio summary, requirements, the look-ahead), choose their sections, and copy as text.
+- Next revision: figures as holes in the writer's prose (`[[finish]]`), the as-of from the change log, and begin again
+  that says which kinds changed so a paragraph saved doesn't run PATH again.
+
+### Round 24: PULSE, revision 2: a chat that reads well (06DEC2026)
+The owner: Trello, Claude, Excel and Slack UIs; this round PULSE as the best of a chat and Slack, in TaskIAP's calm style.
+- **App: PULSE** (`2/apps/pulse.sp`). Channels and record threads in a side list with how many are new (a drawer on a
+  phone, with today and the project pick); a record's thread opens beside the channel on a wide screen and over it on a
+  phone, with Back. Messages in turns (an initials badge, who, the 24-hour time; the next message by the same person the
+  same day joins the turn), a line for each day (DDMMMYYYY), a New line before the first unseen message and a pill that
+  jumps to it (what a reader had seen is kept per thread as it opens; sending clears it). Prose for what's said: ids as
+  small chips in the text that open their thread, @mentions marked; a command as a monospace block; a record's live
+  card once, on the last talk, reply or proposal naming it (not on every mention); the assistant's way of answering
+  beside the time instead of in its name. A proposal is a card with the command and Apply / Dismiss, then Applied or
+  Dismissed. Seen it is a reaction, kept as a message (kind reaction, reply-to the one seen, once a person), counted on a
+  chip; a reaction isn't counted as unread. The box grows as you type; the / and ? and @ hints are a menu above it; / ?
+  Photo Place and Send sit under it; Working shows (after a quarter second) until an Enter-sent message is answered.
+  A report's table keeps its header as it scrolls; CSV shows as a monospace block. Tests cell: three steps more (the
+  page is three parts; avatar and day-divider; a thread in turns with days, New and one turn).
+- **Shared (view words and host, not PULSE's).** `2/host/view.sp`: avatar, message, day-divider, prose, sides,
+  text-area, pill, and a column's follow. `2/host/tab.js`: text-area (a growing text area: Enter sends, Shift and Enter
+  a new line), prose (links as chips, marks), anchor and jump, follow (the newest kept in view by what scrolls it), and
+  body data-working. `2/host/tab.css`: tokens --soft, --tint, --mono, --quick (light and dark), the conversation's styles
+  (each scrolls on its own on a wide screen: the window doesn't), motion (a message slides in 160 ms; the drawer and a
+  thread slide; none with reduced motion). The old mine / reply bubble styles are gone.
+- **Tests.** Site suite: PULSE's selectors moved to `.composer textarea`; on a phone the project pick is in the drawer,
+  so the test taps Threads first. Screenshots: `2/log/06dec2026-pulse-chat-*.jpg` (phone and wide, light and dark).
+  `node 2/sprout/tests.js`: all 326 pass. Site suite: 419 ok, the one expected failure (source/files.json out of date).
+  Lesson: a suite's server must be checked as its own (a port another agent's server held served the old PULSE).
+- **Lines.** In code, 216 added and 61 removed: pulse.sp +85 −39, tab.css +91 −9, tab.js +20 −9, view.sp +16, the test +4 −4.
+- **IDE.** None this round (the round was scoped to PULSE's look); the text-area word is ready for the editor's console.
+- Open questions: should Seen it be offered on the assistant's and the apps' replies too (now only on another
+  person's talk)? Two boxes (channel and thread) like Slack, or one in the pane in front (now one: simpler, no shared
+  draft)?
+- Next revision: the model path joined to PULSE's worker (decision 85, point 4), its answers streaming into the prose.
+
+### Round 25: blocks, revision 2: amazing, measured (06DEC2026)
+The owner: make the blocks editor amazing, best first, measured and honest; mid-round, first: the editor on the daily
+report's page, iPhone dark mode, "Bad design". Decision 92.
+- **"Bad design", fixed first** (`2/editor/editor.sp` `card-of`, `says`, `broken-at`, `draw`; `2/host/tab.js`, `tab.css`).
+  Reproduced on a phone in dark mode: a mistake typed into daily's `change` cell put the same red chip "stale: the page
+  doesn't read yet" on all 48 cards, notes included, and the key bar showed line 46's value; the mistake itself was
+  nowhere. Now one banner on top ("Line 49 doesn't read: … Go to line 49"); the card typed in marked once (red edge, the
+  mistake under its code; when typing, the page read before the edit, so the mistake is in that card wherever the reader
+  noticed it); the key bar says the mistake before a line's value; the other cards only dimmed by their frame (no chip,
+  no opacity, so their words keep AA contrast); notes never dimmed. A stale chip ("waits for x") is no longer red. A
+  mistake in a closed card shows under its line, wrapped (it was hidden on phones). Code lines that go past the right
+  edge fade there. Placeholders use the muted colour (AA). Every token pair measured: 4.6 to 17 in light and dark.
+  Why the live page didn't read: every shipped version of daily since round 7 reads (checked against today's reader and
+  compiler); the screenshot's key bar means a card was being typed in, so it was the edit (or a draft kept in that
+  browser) that didn't read, not the page. A test now checks that every shipped page reads in the editor, with no
+  mistakes. Before and after (iPhone 13, dark): in the scratchpad, `before-card.jpg` and `after-card.jpg`.
+- **A palette that teaches, in the host, at once** (`2/host/tab.js` `palette`, `reachOf`, `peekFor`). The palette was
+  worked out in Sprout on every tap (52 to 266 ms); it's completion, which already lives in the host for typing, so it's
+  drawn there now from the words the view already carries: 6 to 28 ms from the tap (software Chromium, iPhone 13
+  emulated, other suites running). One `reachOf` for typing and blocks. Fits first: in a path, the fields of what the
+  step before gives (s → today, items), then its kind's words; else the tapped word's family (heading → the view's words),
+  then names in the cell, the page's cells and the rings' words; each with its example or value, and, a turn later, what
+  it would give right here with the app's real values (`para` → a para "Count: 0"; `today` → "04DEC2026"); a few
+  letters find; arrows and Enter on a keyboard. The editor's part shrank to one event, `peek` (texts run with
+  `run-step` against the preview's state, nothing carried out); `pick`, `find` and the Sprout palette are gone.
+- **Never a broken program** (`2/sprout/blocks.js` `rules`, `edit`). A held slot takes only a cell; `if`'s cell keeps
+  [when true, when false]; match's cell keeps its pairs; each refusal says what, where and a fix, and nothing changes.
+  An empty held slot says what it needs ("needs a cell to keep", "needs [when true, when false]") and is tappable, with
+  `[x | x]` and `[]` offered; the page keeps running its last good version meanwhile. No shipped page breaks a rule.
+- **Inspect** (Smalltalk). Tap any chip of a path: what each step gives now (s: 2 fields → items: 3 records, the last
+  open with its fields, as a table); tap a ( ) reporter's edge: its value; a row's grip: what the row gives. A draw or
+  helper cell's first input stands for the preview's state, so its paths run.
+- **Height.** In a cell of more than 24 rows, long rows fold to one line (their text and value; tap to open, fold to
+  shut); a row holding a body stays open and its own rows fold; rows of values only draw compact. Toolbox talks' tests
+  cell: 9.1 screens open with the new thumb-sized targets, 0.8 folded (text: a third of one).
+- **Feel.** Chips 40 px and grips 36×44 on a touch screen; hold a grip a third of a second to lift a row: the rows around
+  it slide to make room, a line marks where it lands, and let go it settles there before the page answers (no jump);
+  hold a palette word's grip to drag it onto any slot; Escape closes, Ctrl/Cmd Z undoes, Shift redoes; screen-reader
+  labels on rows (text and value), paths, the palette and its words; dates as DDMMMYYYY in chips, values, the inspector
+  and every table (`sheet.js`'s `dmy`, shared, now replacing every ISO date in a text).
+- **Taps against typing** (iPhone 13 emulated, blocks only, checked equal to the text typing gives): a new case in the
+  punch list's update, `"all-levels", (state level := "all")`: 8 taps and 19 keys = 27 (the card, Blocks, the level
+  pair's grip, Copy row, the copy's key, type `"all-levels"` Enter, `event`, the whole path, type `"all"` Enter) against
+  about 39 typing (the card, a tap to the line's end, Enter, 36 characters). Round 18's: 17 vs ~31, 2 vs ~7, 5 vs ~6
+  stand. The case wasn't kept: nothing sends it yet, and a case nothing sends is cruft.
+- **Timings, honest.** Palette open 6 to 28 ms (was 52 to 266). A block edit from tap to blocks drawn: on the counter
+  and punch-list pages 89 to 216 ms; over the punch app (live records) 98 to 434 ms, the same as a keystroke there (112
+  to 247 ms): the cost is the page's check and preview on each edit, not blocks (the worker's last slice ~35 ms; the
+  view patched in 2 to 5 ms, now in `data-drawn`). Over the 100 ms budget on this software Chromium; see questions.
+- **Tests.** `node 2/sprout/tests.js`: 334, was 331 (the round trip over every cell still exact; slot rules and refusals; no
+  shipped page breaks a rule; every shipped page reads in the editor; the editor's tests cell: peek, the three card
+  states while a page doesn't read). Site suite, on a phone: the palette drawn in under 100 ms with the view's words first
+  and a para's preview; para put in; a path's steps with values, dates DDMMMYYYY and s's fields first; a typed mistake:
+  one banner, the card marked, the key bar, no stale chips, notes not dimmed, mended and gone.
+- Lines: about 320 added, 125 removed (the Sprout palette, `pick` and `find`, the opacity rule, the red stale chip).
+- **IDE.** This round was the IDE.
+- **Open questions.** The reader's message for an unclosed bracket ("this indent lines up with no line above") names a
+  line after the real one and gives no fix: the reader is another round's (`read.js`); worth a better one. A block edit
+  over a live app is 100 to 400 ms: should an edit check only its own cell first and the page after (a stale preview for
+  a moment)? Should a big table in the inspector open folded?
+- **Reflection.** Learned: the palette is completion, so it belonged where completion already was; the page only needed
+  to answer "what does this step give", one event. A slot rule is a sentence over the reader's tree, not a type system.
+  Library next: the view words need notes with examples (the palette shows them bare). Editor better: much, for reading a
+  cell (fold, inspect) and finding the next word; still painful, a new structure is typed, and every edit pays for the
+  whole page. Awkward: `if` with one branch reads naturally and is a mistake. Almost copied: a second date formatter
+  (sheet.js's shared instead). 1.0 still does better: Xtrůd's text editor's speed on a big file.
+- Next revision: an edit that checks its own cell first (under 100 ms over a live app), and new steps from the palette
+  (a row added with a word, not only copied).

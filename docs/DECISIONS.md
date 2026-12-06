@@ -1161,6 +1161,120 @@ records as a grid).
 **Why.** The editor already is an app, so in place is parking one app and running another: no new protocol, start-up
 unchanged, and nothing reaches anyone else except through Save.
 
+## 87. The lab reorders the queue: queries and undo before our SQLite build (06DEC2026)
+
+**Decided (the assistant's, from six experiments the owner asked for; the owner may overturn any of it).** The lab
+(`2/experiments/lab/`, one page and one script each, on today's engines unchanged, made-up data) measured three of the
+queue's items and three of Sprout's ideas, each to a verdict. Queries instead of loading (keep, sooner): at 10,000 RFIs
+reading the kind into cells takes 122 ms in Chromium, an index a question answers in 1 to 7 ms, the same answers.
+Undo and as-of from the change log (keep, sooner): a few queries over `changes` and its index as they are. Both need
+nothing from our own SQLite build, so they move ahead of it (the queue's 3 and 4). Values as fixed bytes (keep, where it
+is): 234 bytes an RFI against 1,185 as cells, a count over 100,000 in 0.28 ms. Scenarios as forks (keep, idea 6): a copy
+of the store costs about as much as the forecast run on it. Uncertain numbers (change, idea 1): keep the writing, work
+them out through the schedule's runs, not as cells of samples. Speaking to PULSE (keep, idea 8): the text path works;
+the microphone is to be tried on the owner's iPhone.
+
+**Alternatives.** The queue's order as agreed, our build first (both moved items run on the official build today);
+measuring on Node only (Chromium is closer to the phone, though not one).
+
+**Why.** The demonstration already crosses a response's 100 ms at ten thousand RFIs; queries fix that with SQLite as
+it is, and as-of and undo give every app something visible for a few queries.
+
+## 88. WHAT-IF: a what-if is a fork in the page's state; Apply is one turn with a decision (06DEC2026)
+
+**Decided (the assistant's, for the owner's WHAT-IF in PATH, idea 6, decision 65's Hedge).** A what-if is a named series
+of changes (an activity's working days, a start moved, a crew's size, a new risk, an open item clearing later) applied
+to copies of the records PATH already holds; cells never change, so the fork costs nothing and the real records can't
+be touched. It is worked out against the real schedule with the same dice (both in slices as PATH's refining draws
+them), and shows both finishes, P50s, P80s and costs, what became or stopped being critical, both sets of bars over one
+span, and the difference in a sentence. Several are kept side by side by name, in the page's state only. Apply, by a
+person, with a why: the changed records go through the app's own saves (the same as the change by hand, held to it by
+a test) in one turn, one transaction, plus a decision (CORE's `decisions`: what, by whom, when, why) linking them; the
+loop now logs the person using the app as who. A second crew divides that crew's activities' working days (rounded up),
+since the schedule doesn't level crews yet.
+
+**Alternatives.** The lab's fork of the store (sqlite3_deserialize, 7 to 11 ms) or a savepoint rolled back: both safe,
+but the app would read its records again from the copy, and a savepoint holds the store's write lock while a person
+thinks. What-ifs kept as records of their own (they'd outlive a reload, but the owner said nothing on a fork reaches the
+store until Applied). Apply with no record of why (TRACE gives who and when, not why).
+
+**Why.** The app already holds the records as values that can't change, so the cheapest safe fork is no copy at all;
+the store copy stays the way for a what-if that must run queries (a whole-store question, an overnight what-if).
+## 89. TODAY: one thing that needs you at a time, with its app's own actions; the feed ends (06DEC2026)
+
+**Decided (the assistant's, round 20, under decisions 66 and 85; the owner may overturn any of it).** TODAY is an app
+(`2/apps/today.sp`) that asks five apps' records what needs you (an RFI with you or late, a submittal waiting on review,
+a punch item done and waiting for your check, a change waiting for a decision, a meeting's action due) and PATH whether its
+P80 finish moved since you last looked. Which records need you is TODAY's own small table, by the records' own words (the
+ball, late, the status); what can be done with one is never TODAY's: its buttons are the app's, found from its page by the
+view word `commands` (moved from PULSE, with `act` to do one, so both use one), an action item's after its meeting is
+opened. A record is shown by one view word, `record-view`, under CORE's labels (the host's `"rfis" field-labels`). Later is
+a record of kind `later` (id later-<record>-<person>, until the next working day); the forecast last looked at is a
+record of kind `looked`. Skip lasts this sitting. The feed ends with counts by app; nothing more loads, and no person is
+ranked (records are put in order by ring 3's `ranked`, as the apps do). PATH's P80 is read from PATH's own state as it
+opens (its first runs, the same each time). Change orders' Approved and Rejected now send `result`, as submittals' do: a
+button whose event says `is` is a choice (decision 85), and these are actions.
+
+**Alternatives.** Each app listing what needs you (fifty copies of one idea, and a second description of the buttons);
+one big query over every kind (fast, but the rules move out of the records' own words); Later as a field on the record
+(changes CORE's record for one person's convenience); an endless feed with new items pulled in (the owner: lists end).
+
+**Why.** The owner: one thing at a time on a phone, thumb-reach buttons, no second copy of any logic. Finding actions from
+the apps' pages makes a new app's buttons appear on its cards with no work, and moving the finder into the view words is
+the second app needing it.
+## 90. The grid and the board: one sheet worked out in Sprout, looked at in the tab, changed through the app (06DEC2026)
+
+**Decided (the assistant's; the owner asked for Excel's grid and Trello's board as shared view words).** An app gives
+`grid` or `board` (2/host/view.sp) its records, its columns, a name for them and its own event for a field changed in
+place; `shown-as` picks list, grid or board in one line. A column is a field (with a kind, options or `lock`) or a
+formula: a step over the record, worked out in Sprout and shown read-only. Both are drawn from one sheet (each cell
+its value and its text as shown). Looking is the tab's (2/host/sheet.js): sort, filter, choose cells, flip a card,
+scroll; nothing of it is kept or sent. Every change goes back as the app's own event with id, part and text, so its
+rules, its save and the change log apply as for any other edit; a change to several records at once (a paste, a fill
+down) is shown first and applied as one event a cell. A card's back is the same columns, changed in place the same way.
+
+**Alternatives.** Sort and filter in the app's state (kept and testable in Sprout, but every app would carry the same
+fields and cases, and a tap would wait on the worker); a paste as one event the app takes apart (fewer turns, but every
+app would need its own paste case); the board's back as the app's record page (richer, but not every app has one).
+
+**Why.** One line an app, the rules in one place, and what's only looking stays instant on a phone.
+
+## 91. A report is a notebook: figures as small values, live until issued, frozen in the record (06DEC2026)
+
+**Decided (the assistant's, the monthly report's first revision; the owner may overturn any of it).** The monthly
+report (`2/apps/report.sp`) is prose with live figures, after Jupyter. A figure is one small value, `[part, key, label,
+value, rule, from]`: what it says, the rule it follows, and each record it counted, so the view word `live-figures`
+shows any of them one tap from what it was worked out from. The figures are worked out again whenever a kind they read
+changes (the host's begin again). The schedule's figures come from PATH's own page, run in the report's turn (decision
+85), never a copy of its cells. Issuing keeps the figures, the finish and the words in the report's record (a kind of
+2.0's own, `monthly-reports`), so later changes can't alter it; the next report compares its finish with the last
+issued one, and lists what moved from the change log since that issue was logged (before any issue, each finish against
+its baseline). The assistant proposes a paragraph as a card a person applies or dismisses.
+
+**Alternatives.** Figures typed into the prose as `{finish}` holes (nicer to read, but a hole in a text needs an escape
+for `{`, which Sprout's text uses); an issued report as a version of the page (the page is shared code, not a project's
+record); the report's own copy of PATH's network and forecast (two schedules); as-of worked out from the change log
+(its times are the device's clock, not the demonstration's dates: waits for undo and as-of).
+
+**Why.** Every number an owner reads must be traceable and can't change after it's sent; small values make both a
+matter of keeping the value.
+
+## 92. The blocks palette is drawn in the tab; the page only answers what steps give; slot rules in the blocks (06DEC2026)
+
+**Decided (the assistant's; the owner asked for a palette that teaches and opens well under 100 ms).** The palette is
+completion, and completion for typing already lives in the tab (2/host/tab.js): both now use one `reachOf` over the
+words the view carries, so a tap on a chip draws the palette at once with no turn of the page. What the tab can't know,
+what a step gives here, it asks with one editor event, `peek` (texts run on their own against the preview's state with
+`run-step`, nothing carried out); the answers fill in the palette's previews and a path's steps (inspect). An edit is
+still the editor's (`block-edit`, checked by the reader and by `rules` in 2/sprout/blocks.js: a held slot takes a
+cell, `if` keeps [when true, when false], `match` keeps its pairs), so the text stays the one truth.
+
+**Alternatives.** The palette worked out in Sprout on each tap (round 18: 52 to 266 ms, a turn of the whole page for a
+look); cached in the editor's state per page (still a turn per tap and per letter); slot rules as types on the reader
+(a type system for three sentences).
+
+**Why.** Looking stays instant and only changing goes through the page; one completion, not two.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

@@ -102,11 +102,22 @@ export function early(h) { const F = H.FR, was = H.EARLY; H.FR = null; H.EARLY =
 export const named = (k, f, c, w) => { k.memo = { v: f.v, names: c.run && !c.dead ? [c, w, f] : NONE, own: null, held: NONE, fx: -1 }; k.ok = H.VER; settle(k) };
 // the names a run (or a page) can give a new version: those it changes with := (round brackets and the cells written in
 // it included, not the cells that take a message, which run on their own). Only reads of these are kept with versions
+// and those it sends a method that changes its receiver (rfi close: rfi gets a new version though no := is written): a
+// method is known when the code that defines it is read, before any run (METHODS, the names they are kept under)
+export const METHODS = new Set();
 export function mutableOf(d) {
-  if (d.mut) return d.mut; const m = new Set();   // (one empty set shared by the many runs that change nothing)
+  if (d.mut && d.mutN === METHODS.size) return d.mut; const m = new Set();   // (one empty set shared by the many runs that change nothing)
   const cell = c => { for (const it of c.items) { if (it.change) m.add(it.change[0]); chain(it.chain) } };
-  const chain = ts => { for (const t of ts) { if (t.chain) chain(t.chain); if (t.bang) chain([t.bang]); if (t.parts) t.parts.forEach((p, k) => k % 2 && chain(p)); if (t.c && !t.c.inputs.length) cell(t.c) } };
-  cell(d); return d.mut = m.size ? m : FIXED;
+  const chain = ts => { if (ts[0]?.w !== undefined && ts.some((t, i) => i > 0 && METHODS.has(t.w))) m.add(ts[0].w);
+    for (const t of ts) { if (t.chain) chain(t.chain); if (t.bang) chain([t.bang]); if (t.parts) t.parts.forEach((p, k) => k % 2 && chain(p)); if (t.c && !t.c.inputs.length) cell(t.c) } };
+  cell(d); d.mutN = METHODS.size; return d.mut = m.size ? m : FIXED;
+}
+// a cell's steps that hold a method changing the cell that gets it: a cell without | that changes a name it doesn't make,
+// or one with | that changes a name that isn't its input or its own (the receiver's field); or a name already one
+export function methodsIn(d) {
+  for (const it of d.items) { const t = it.chain; if (it.name === undefined || t.length !== 1) continue;
+    const c = t[0].c, own = c && new Set([...c.inputs.map(x => x.name), ...c.items.map(i => i.name).filter(n => n !== undefined)]);
+    if (c && !t[0].run && (c.method || (c.inputs.length && [...mutableOf(c)].some(n => !own.has(n)))) || (t[0].w !== undefined && METHODS.has(t[0].w))) METHODS.add(String(it.name)) }
 }
 const FIXED = new Set();
 export const usesAny = (ws, c) => { for (const w of ws) if (c.has(w)) return true; return false };

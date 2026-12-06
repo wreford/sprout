@@ -74,7 +74,11 @@ export function keep(db, put = [], del = [], who = null, turn = null) { const at
   if (kept.length) { if (byWords) step(db, "unfind", `id: (${ids.map(id => `"${id.replace(/"/g, '""')}"`).join(" OR ")})`, keys); else step(db, "unkey", keys); step(db, "find", keys); }
   return put.length + del.length;
 }
-export const write = (db, arg) => OPS.write(db, arg);   // for 2.0's host, holding the database already
+export const write = (db, arg) => OPS.write(db, arg), search = (db, arg) => OPS.search(db, arg);   // for 2.0's host, holding the database already
+// what a person typed, as an FTS5 query: each word a prefix (cran finds cranes; rfi-004 finds it), "quoted phrases" kept, OR
+// and NOT as typed; plain, every word is a term
+const fts = (q, plain) => (String(q).match(/"[^"]*"?|[^\s"]+/g) || []).map(w => [w, w.replace(/"/g, "").trim()]).filter(([w, t]) => t)
+  .map(([w, t]) => !plain && /^(OR|NOT)$/.test(w) ? w : `"${t}"` + (!plain && w[0] === '"' ? "" : "*")).join(" ");
 // an opened file: kept here, copied into SQLite's memory read-only for each query people run (freed when it closes)
 let F = null;
 const withFile = db => { if (!F) return; db.exec("attach ':memory:' as file");
@@ -95,11 +99,13 @@ const OPS = {
     db.exec("insert into now values (null, -1)"); try { keep(db, put, del, who); } finally { db.exec("delete from now"); }
     db.exec({ sql: "insert into events(kind, data) values ('seeded', json_object('records', ?))", bind: [put.length] }); return put.length; }),
   clear: db => db.exec("delete from records; delete from changes; delete from search;"),
-  // ranked hits (the id and title count ten times the rest), each with a snippet whose matched words sit between \u0002 and \u0003;
-  // limited to some kinds, and to records with no project or one of the projects given, when asked
-  search: (db, { q, kinds, project, limit }) => db.selectObjects(`select kind, id, title, snippet(search, 4, char(2), char(3), '…', 12) snip from search
+  // what a person typed (q), ranked (the id and title count ten times the rest), each with a snippet whose matched words sit between
+  // \u0002 and \u0003; limited to some kinds, and to records with no project or one of the projects given, when asked; as an
+  // FTS5 query (fts), else, where FTS5 refuses it (NOT on its own), every word plainly
+  search: (db, { q, kinds, project, limit = 40 }) => { if (!fts(q, true)) return []; const hits = q => db.selectObjects(`select kind, id, title, snippet(search, 4, char(2), char(3), '…', 12) snip from search
     where search match $q and ($k is null or kind in (select value from json_each($k))) and ($p is null or coalesce(project, '') = '' or project in (select value from json_each($p)))
-    order by bm25(search, 0, 10, 0, 10, 1) limit $n`, { $q: q, $k: kinds, $p: project, $n: limit }),
+    order by bm25(search, 0, 10, 0, 10, 1) limit $n`, { $q: q, $k: kinds, $p: project, $n: limit });
+    try { return hits(fts(q)); } catch (e) { try { return hits(fts(q, true)); } catch (x) { return []; } } },
   query: (db, { sql, bind }) => db.selectObjects(sql, bind),
   // SQL for people: an opened file attached read-only as file, a prelude (temporary views, a links table bound to
   // pbind), then the query with writing switched off; the last statement that returned rows is the result. With dry

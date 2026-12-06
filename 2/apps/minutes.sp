@@ -116,6 +116,9 @@ meetings-row :
     row ((in-view [s meetings, s view] sort [a b | a on > (b on)]) each [m | button ["{m on ddmmmyyyy} {m title}", [on : "pick", id : m id]] .. [active : meeting s != none and (m id = (meeting s id))]])
     row [text-box [text : s draft title, on : [on : "draft", part : "title"], hint : "New meeting's title"], text-box [text : s draft on, on : [on : "draft", part : "on"], hint : "Date", kind : "date"], button ["New meeting", [on : "new"]]]
 
+#summary : "the action items of the project in view in a few figures, for the project's home: open and late"
+summary : [s | mine : in-view [s actions, s view], [[mine keep [a | a status = "Open"] count, "actions open"], [mine keep [a | is-late [a, s today]] count, "late", late : true]]]
+
 draw :
   s |
   mine : in-view [s actions, s view]

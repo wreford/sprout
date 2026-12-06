@@ -1,6 +1,6 @@
 title : "RFIs"
 kind : "app"
-about : "The RFIs of the project in view, CORE's own (one store, decision 80): raise one, send it to the person who can answer it, record the answer, close it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its date needed and not answered is marked late, as CORE marks it. Each says who has the ball (CORE's ball in court: us, the designer or the owner) and an open one how many days it has been open. The log can be searched, and shown by status (late ones too) and by who has the ball. Tapping an RFI's number opens it on its own (CORE's drawer, one at a time, for a phone): its next step first, every field changed in place, its cost and schedule impact, its links both ways (an id typed links it; Take off unlinks), and its history from the change log, in sentences. The project, people and RFIs are CORE's demonstration: made up."
+about : "The RFIs of the project in view, CORE's own (one store, decision 80): raise one, send it to the person who can answer it, record the answer, close it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its date needed and not answered is marked late, as CORE marks it. Each says who has the ball (CORE's ball in court: us, the designer or the owner) and an open one how many days it has been open. The log can be searched, and shown by status (late ones too) and by who has the ball. Tapping an RFI's number opens it on its own (CORE's drawer, one at a time, for a phone): its next step first, every field changed in place, its cost and schedule impact, its links both ways (an id typed links it; Take off unlinks), and its history from the change log, in sentences. The log can be shown as a grid (every field changed in place, a block pasted from a spreadsheet) or a board of cards by status. The project, people and RFIs are CORE's demonstration: made up."
 requires : ["save"]
 
 #examples-for-tests : "four of CORE's demonstration RFIs, as CORE keeps them (every field there, empty ones too), for the tests cell; the app reads CORE's own"
@@ -14,7 +14,7 @@ log-for-tests : [(examples 1) .. [status := "Draft", to := "", court := "Contrac
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone", open : "", record : "", others : [], log : [], link : ""
+  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone", open : "", record : "", others : [], log : [], link : "", as : "list"
 
 #who-answers : "who an RFI can go to: the people RFIs have gone to, and the contacts at the consultants (CORE's organizations and contacts)"
 answerers : [rfis orgs contacts | firms : orgs keep [o | o type = "Consultant"] each [o | o id], ((rfis each [r | r to]) .. (contacts keep [c | firms keep [f | f = (c org)] count > 0] each [c | c name])) keep [n | n != ""] unique]
@@ -105,6 +105,7 @@ update :
     "status", (state status := event is)
     "held", (state held := event is)
     "open", (state open := event is)
+    "as", (state as := event is)
     "show", show [state, event id]
     "back", state .. [record := "", others := [], log := [], note := ""]
     "set", set-field [state, event id, event part, said event]
@@ -184,9 +185,15 @@ rfi-panel :
     box
       history-view (history-of [s log, labels])
 
+#the-columns : "the log as a grid and a board: the fields changed in place, as on an RFI's own page, and how long it has been open and whether it's late as formulas"
+columns : [s | [[field : "id", label : "RFI", lock : true], [field : "title", label : labels title], [field : "status", label : labels status, options : ["Draft", "Open", "Answered", "Closed"]], [field : "due", label : labels due, kind : "date"], [field : "court", label : labels court, options : ["Contractor", "Designer", "Owner", "—"]], [field : "to", label : labels to], [field : "discipline", label : labels discipline], [field : "days", label : "Days", kind : "number"], [label : "Days open", step : [r | if (r status = "Open") [r days-open (s today), ""]]], [label : "Late", step : [r | if (r is-late (s today)) ["late", ""]]]]]
+#summary : "the RFIs of the project in view in a few figures, for the project's home: open, late, and those with us (the ball in our court)"
+summary : [s | mine : in-view [s rfis, s view], [[mine keep [r | r status = "Open"] count, "open"], [mine keep [r | r is-late (s today)] count, "late", late : true], [mine keep [r | r ball = "us"] count, "with you"]]]
+
 draw :
   s |
   mine : in-view [s rfis, s view]
+  seen : shown s sort [a b | a before b]
   open : mine keep [r | r status = "Open"]
   late : mine keep [r | r is-late (s today)]
   age : if (open count = 0) [0, (open fold [0, [a r | a + (r days-open (s today))]]) / (open count) + 0.5 floor]
@@ -198,8 +205,9 @@ draw :
       project-pick (s view)
       if (s note = "") [nothing, para (s note)]
       folds [s open, new-rfi s, filters-set [s, start, ["find", "status", "held"]], filters s]
-      (seen : shown s, if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing])
-      column ((shown s sort [a b | a before b]) each [r | rfi-box [s, r]])
+      if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing]
+      view-as (s as)
+      shown-as [s as, column (seen each [r | rfi-box [s, r]]), [records : seen, columns : columns s, field : "status", what : ["RFI", "RFIs"], on : [on : "set"]]]
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's RFIs: raise, send, answer, close, the project in view, and a late one marked"
 tests :
@@ -241,3 +249,5 @@ tests :
   (draw (start .. [rfis := examples, others := others-for-tests, record := "rfi-002"])) 3 1 text = "rfi-002 Stair risers over 180 mm"
   (update [start .. [rfis := examples, record := "rfi-002"], [on : "back"]]) record = ""
   draw (start .. [rfis := examples]) tag = "column"
+  (g : (draw (start .. [rfis := examples, as := "grid"])) 7, [g tag, g what 2, g rows 1 cells 1 s, g rows 1 cells 4 s, g rows 1 cells 8 v, g rows 1 cells 9 v, g rows 1 cells 10 s, g cols 9 lock]) = ["grid", "RFIs", "rfi-004", "15APR2027", 3, 6, "late", true]
+  (b : (draw (start .. [rfis := examples, as := "board"])) 7, [b tag, b field, b cols 3 options, b on on]) = ["board", "status", ["Draft", "Open", "Answered", "Closed"], "set"]

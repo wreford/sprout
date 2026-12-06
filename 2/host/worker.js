@@ -15,7 +15,7 @@ import { seedRows, PROJECT } from '../../workspace/demo.js';
 import { APPS } from '../../workspace/apps.js';
 import { TODAY } from '../../workspace/data.js';
 const RUNAWAY = 5000;   // a run past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
-let db, given = null, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0, inbox = [], boot = {};
+let views, db, given = null, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0, inbox = [], boot = {};
 const say = m => postMessage(m);
 let t0 = 0, stages = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/perf.html
 
@@ -81,7 +81,7 @@ const cellJS = o => S.fromJS(o);
 // check: a page's source as cells (each top-level step, notes included): its text, the names it uses, its value as an
 // output to show, its live values and its mistakes, and whether it's stale (it waits for a cell with a mistake). Reactive:
 // a cell whose text and whose inputs (the cells it uses, all the way up) are as last time keeps its value and isn't run.
-let memo = new Map(), memoNames = '', seq = 0;
+let memo = new Map(), memoNames = '', seq = 0, owed = false;   // owed: a check while typing left the tests cell to run at rest
 const plain = m => String(m).replace(/^(\S+ )?line \d+: /, '');
 const words = (ts, out) => { for (const t of ts) { if (t.w !== undefined) out.add(t.w); if (t.chain) words(t.chain, out); if (t.bang) words([t.bang], out);
   if (t.parts) t.parts.forEach((p, k) => k % 2 && words(p, out)); if (t.c) { t.c.items.forEach(it => words(it.chain, out)); t.c.inputs.forEach(x => x.dflt && words(x.dflt, out)) } } return out };
@@ -109,7 +109,7 @@ function depths(d, n = 0, out = new Map()) {   // how deep in [ ] each step is w
   const terms = (ts, n) => { for (const t of ts) { if (t.c) depths(t.c, n + 1, out); if (t.chain) terms(t.chain, n); if (t.bang) terms([t.bang], n); if (t.parts) t.parts.forEach((p, k) => k % 2 && terms(p, n)) } };
   for (const it of d.items) { out.set(it, n); terms(it.chain, n) } for (const x of d.inputs) if (x.dflt) terms(x.dflt, n); return out;
 }
-function check(src) {
+function check(src, typing = false) {
   let d; try { d = S.load(src) } catch (e) { const r = cellJS({ loads: false, ok: false, errors: [{ line: e.line, message: plain(e.message) }], cells: [], words: NAMES, kind: '' }); S.define(r, 'page', false); return r }
   const u = d.items[0]?.u, lines = src.split('\n'), its = d.items, nameOf = it => it.name ?? it.change?.[0] ?? '';
   const names = new Set(its.map(nameOf).filter(n => n !== '')), key = [...names].map(String).sort().join(' ');
@@ -119,6 +119,8 @@ function check(src) {
     return { it, name: String(nameOf(it)), line: it.line, end, text, gap: k + 1 < its.length ? '\n'.repeat(next - end) : '\n', uses, note: String(it.name ?? '')[0] === '#', key: String(nameOf(it)) + '\0' + text } });
   const dirty = new Set(cells.filter(c => !prev.has(c.key)));   // changed, and every cell downstream of a change
   for (let grew = true; grew;) { grew = false; for (const c of cells) if (!dirty.has(c) && c.uses.some(n => [...dirty].some(x => x.name === String(n)))) { dirty.add(c); grew = true } }
+  // while typing, the tests cell (downstream of nearly everything, and the slowest) waits: it runs when typing rests
+  const tc = cells.find(c => c.name === 'tests'); if (tc && prev.has(tc.key)) { if (typing && dirty.has(tc)) { dirty.delete(tc); owed = true } else if (!typing && owed) dirty.add(tc) } if (!typing) owed = false;
   const values = new Map(), deep = depths(d), mine = new Map(), was = { ...S.hooks }; let last = 1, s = null;
   S.hooks.watch = (it, v, sc) => { if (sc === s) mine.set(it, v); if (it.u !== u || v?.fn || v?.host || v?.m) return;   // every step's value, the last time it ran
     if (!(it.chain.length === 1 && (it.chain[0].n !== undefined || it.chain[0].s !== undefined))) values.set(it, v) };   // not a literal: it says itself
@@ -140,7 +142,7 @@ function check(src) {
   });
   Object.assign(S.hooks, was);
   const errs = [...(s?.errors || []).map(([it, e]) => ({ line: e.unit === u && e.line ? e.line : it?.line ?? last, message: plain(e.message) })), ...errors.map(e => ({ line: e.unit === u ? e.line : last, message: plain(e.message) }))];
-  const fresh = new Map();
+  const fresh = new Map(), same = cells.every(c => prev.has(c.key));
   if (on >= 0) spent[on] += performance.now() - t0;
   cells.forEach((c, k) => { c.ms = Math.round(spent[k]) });
   for (const c of cells) {
@@ -153,7 +155,8 @@ function check(src) {
     const said = c.it.chain.length === 1 && (c.it.chain[0].s !== undefined || c.it.chain[0].n !== undefined);   // a literal says itself
     c.out = new_ ? (c.note || said || c.value === undefined ? false : shown(c.value)) : old.out;
     c.said = new_ ? (c.value === undefined || c.value?.fn || c.value?.host || c.value?.m ? undefined : (() => { try { return brief(c.value) } catch (e) { return '…' } })()) : old.said;   // its value in a line, for why
-    fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line, ms: c.ms, said: c.said }); c.ran = dirty.has(c);
+    c.ran = dirty.has(c) || (same && !!old?.ran);   // a check of the same text (typing rested) keeps what ran last
+    fresh.set(c.key, { value: c.value, errors: c.errors, values: c.values, out: c.out, line: c.line, ms: c.ms, said: c.said, ran: c.ran });
   }
   // why: the cells a cell's value was worked out from, each with its value now (its own name, as in x := x + 1, left out)
   const said = new Map(cells.map(c => [c.name, c.said])), from = c => [...new Set(c.uses.map(String))].filter(n => n !== c.name && said.get(n) !== undefined).map(n => [n, said.get(n)]);
@@ -180,18 +183,27 @@ function inReach(w, f) {
   const v = f && 'v' in f ? f.v : undefined, k = KIND(v), fields = k === 'cell' ? [...v.f.keys()].filter(x => typeof x === 'string' && x[0] !== '#').slice(0, 40) : [];
   return { w, of: '', hint: v === undefined ? '' : k ? brief(v) : shown(v).s, kind: k, fields };
 }
-function wordsOf(cells) {   // the rings', the view's and the host's names and kind words, each with its note's example
-  const all = new Map(), add = (w, of, hint) => { const k = of + ' ' + w, o = all.get(k); if (!o) all.set(k, { w, of, hint, kind: '', fields: [] }); else if (!o.hint) o.hint = hint };
+function wordsOf(cells) {   // the rings', the view's and the host's names and kind words, each with its note's example and the place it's from (its family)
+  const all = new Map(), add = (w, of, hint) => { const k = of + ' ' + w, o = all.get(k); if (!o) all.set(k, { w, of, hint, kind: '', fields: [], from }); else if (!o.hint) o.hint = hint };
+  let from = 0;
   const note = (c, w) => { const f = c.f.get('#' + (w === 'count' ? 'count-word' : w)); return typeof f?.v === 'string' ? hintOf(f.v) : '' };
-  for (const c of cells) for (const k of c.f.keys()) { if (typeof k !== 'string' || k[0] === '#') continue;
+  for (const c of cells) for (const k of (from++, c.f.keys())) { if (typeof k !== 'string' || k[0] === '#') continue;
     if (!k.startsWith('literal-')) { add(k, '', note(c, k)); continue }
     const kc = c.f.get(k).v; for (const w of kc.f.keys()) if (typeof w === 'string' && w[0] !== '#') add(w, k.slice(8), note(kc, w)) }
   return [...all.values()];
 }
+// changes-since n: the change log after its number n, newest first, at most 8, people's changes only (not the
+// demonstration's seed, nor read marks): each [n, at (DDMMMYYYY HH:MM), kind, id, title, project, who, added (its first
+// version), gone (taken out)]; and last, the log's newest number, and more, how many others there are
+const LOGGED = `from changes c where c.n > ? and c.who is not null and c.kind not in ('seen', 'meta')`;
+const since = S.word('changes-since', (l, n) => { const after = typeof n === 'number' ? n : 0, rows = db.selectObjects(`select c.n, c.at, c.kind, c.id, c.data, c.who, not exists (select 1 from changes b where b.kind = c.kind and b.id = c.id and b.n < c.n) added ${LOGGED} order by c.n desc limit 8`, [after]);
+  return cellJS({ last: db.selectValue('select coalesce(max(n), 0) from changes') ?? 0, more: Math.max(0, db.selectValue(`select count(*) ${LOGGED}`, [after]) - rows.length),
+    changes: rows.map(c => { const d = c.data ? JSON.parse(c.data) : {}; return { n: c.n, at: stamp(new Date(c.at)), kind: c.kind, id: c.id, title: String(d.title ?? d.name ?? d.summary ?? ''), project: String(d.project ?? ''), who: c.who, added: !!c.added, gone: !c.data } }) }) });
 // ---- The host's words: check and guard (for the editor), read (a page from the store), and two effects: save and swap
 const effect = name => S.word(name, c => S.effect({ effect: name, cell: c }), { now: true });
-const host = {
+const host = { 'changes-since': since,
   check: S.word('check', (l, m, t) => typeof m === 'string' ? check(m) : S.fail('check takes a page\'s source', t)),
+  'check-typed': S.word('check-typed', (l, m, t) => typeof m === 'string' ? check(m, true) : S.fail('check-typed takes a page\'s source', t)),   // as check, the tests cell left for when typing rests
   // guard [f, x]: f sent x with its errors kept apart, and its effects not carried out (the editor runs other pages this way)
   // (line: where the first mistake is, when it's in the page itself, else 0)
   guard: S.word('guard', (l, m) => { const [v, errs] = quietly(() => S.call(m.f.get(1).v, m.f.get(2).v, up, standIn));
@@ -212,7 +224,13 @@ const apps = new Map(), appWord = S.word('app', name => { const v = latest(name)
   if (!apps.has(h)) { const c = v && code(name, v.source); apps.set(h, c && !c.why && field(c.page, 'kind') === 'app' ? c.page : S.fields({ '#none': true })) } return apps.get(h) }, { now: true });
 // "2027-04-19" at-now: that day with this device's time (a message's when: the demonstration's day, the clock's hour)
 const atNow = S.word('at-now', day => { const d = new Date(); return `${day} ${two(d.getHours())}:${two(d.getMinutes())}` }, { now: true });
-const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow,
+// "rfis" field-labels: CORE's label for each field of that kind, in CORE's order (workspace/apps.js), for the record view
+const labelsWord = S.word('field-labels', k => cellJS(Object.fromEntries((APPS.find(a => a.data === k)?.fields || []).map(f => [f.k, f.label]))), { now: true });
+// "rfi" begun-with e: another app's state once its start is sent the begin event e (as itself, not again), the one way a
+// page opens another app (PULSE's and TODAY's commands, the project home's tiles), so it works from what that app's own
+// page works out (by: the page that opened it, so its start can leave the reader's marks alone); none for a page that isn't an app
+const begunWith = S.word('begun-with', (name, e) => { const a = appWord.host(name); return field(a, 'kind') !== 'app' ? a : S.call(field(a, 'update'), S.list([field(a, 'start'), cellJS({ ...S.toJS(e), self: name, by: S.toJS(e).self ?? '', again: false })]), up) });
+const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow, 'field-labels': labelsWord, 'begun-with': begunWith,
   // saved changes-to source: what an edit changed, as sentences (changes.js)
   'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at, draft: draftOf(name, v), shipped: db.selectValue('select origin from versions where name = ? and n = 1', [name]) === 'shipped' }) : S.fail(`there is no page called ${name}`) }, { now: true }),
   // a cell's text as blocks (blocks.js), or, while it doesn't read, none and the reason; text block-edit e: an edit made with blocks, as the new text
@@ -293,7 +311,7 @@ function pumpNow() {
   if (app && !hush) draw(t0);
   const due = loop.nextDue(); if (!live && due !== null) timer = setTimeout(pump, Math.max(0, due - Date.now()));
 }
-const loopOptions = () => ({ up, effects, route, who: 'unknown', fields: k => FIELDS[k],
+const loopOptions = () => ({ up, effects, route, get who() { return boot.who || 'unknown' }, fields: k => FIELDS[k],   // who: the person using it (TRACE), kept with each turn and change
   done(ev, result, r) { if (parked && r.kinds) parked.wrote = true; if (ev.kind === 'ui') { state = result; for (const k of r.reads.keys()) app?.kinds.add(k) } for (const e of r.later || []) loop.push('ui', e, { retries: 0 }); for (const e of r.after || []) { loop.push('ui', e, { retries: 0, priority: -1 }); later = true }
     if (r.held.length) E.wrote(); if (r.kinds) heard?.postMessage({ changed: [...r.kinds] });
     if (r.kinds && ev.kind === 'ui' && app?.code.requires.includes('apps')) { for (const k of r.kinds) news.add(k); clearTimeout(newsAt); newsAt = setTimeout(again) } },   // a page driving other apps reads what they just wrote
@@ -349,7 +367,7 @@ export async function prepare(text, mine_) {   // the scope pages run in: the li
   if (mine_) { given = db = mine_; E.ready(db); ready(db, LOOP + '\n' + SCHEMA) }
   const src = {}; for (const f of files()) src[f] = await text(new URL('../sprout/' + f, import.meta.url));
   await import('../sprout/wasm.js'); S.choose({ numbers: 'wasm' });   // runs over numbers (the schedule's passes, Monte Carlo) in WebAssembly
-  const L = library(S, f => src[f]), view = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), L.up).cell;
+  const L = library(S, f => src[f]), view = views = S.exec(S.load(await text(new URL('./view.sp', import.meta.url)), 'view'), L.up).cell;
   const made = S.exec(S.load(await text(new URL('../apps/made-up.sp', import.meta.url)), 'made-up'), L.up).cell;   // the made-up project every app shares
   const mine = S.fields({ ...host, 'made-up': made }), kinds = (k, w) => S.join.host(L.kind(k), S.fields(w));
   up = S.scope(mine, S.scope(view, L.up));
@@ -365,13 +383,39 @@ function openApp(name, tries, today) {
     note(`version ${t.n || 'shipped'} of ${name} doesn't run (${c.why || 'its draw fails'}), so an older one runs`) }
   // the begin event: today (the demonstration's, so late means what it means in CORE), the project CORE has in view, who
   if (!app) throw new Error(notes.join('; '));
-  state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false, edit: '' }); return pump();
+  state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false, edit: '', apps: catalogue.filter(a => a.name !== name) });
+  if (boot.show) inbox.push({ on: 'show', id: boot.show });   // a record found (the quick switcher): its app shows it, if it can
+  return pump();
 }
-// for tests.js: open an app on the given database through the real loop, and give back its state
-export async function opened(name, source, today) { await openApp(name, [{ n: 0, source }], today); while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored, once its work in the background is done: canonical text
+// ---- the list of apps (2/apps/index.html, the one list), each { name, title } in its order: every app's begin event has
+// it (less the app itself), the pages that drive the apps fetch each, and the quick switcher finds them
+const LIST = new URL('../apps/index.html', import.meta.url);
+let catalogue = [];
+const listed = html => [...html.matchAll(/<a href="app\.html\?name=([a-z][a-z0-9-]*)">([^<]*)<\/a>/g)].map(m => ({ name: m[1], title: m[2] }));
+// the quick switcher (tab.js, on every page): what's typed found among the apps by name, and among the store's records
+// (people too: CORE's contacts) through its full-text index, by id or words; each found [what, id, title, go], go the
+// address that opens it: an app; a record (those an app shows first) in the first app whose page reads its kind ("rfis" records), sent show with
+// its id, else in PULSE, its thread. Drawn by the view word switcher.
+const at = (name, id) => new URL(`../apps/app.html?name=${name}${id ? '&show=' + encodeURIComponent(id) : ''}`, import.meta.url).href;
+function find(q) {
+  const w = q.trim().toLowerCase(), apps = catalogue.filter(a => !w || a.name.includes(w) || a.title.toLowerCase().includes(w)).map(a => ({ what: 'app', id: a.name, title: a.title, go: at(a.name) }));
+  const records = !w ? [] : use(d => { const shows = new Map();   // each kind an app's page reads, and the first such app
+    for (const a of catalogue) { const src = latest(a.name)?.source ?? ''; if (!requiresOf(src).includes('apps')) for (const [, k] of src.matchAll(/"([a-z][a-z0-9-]*)" records/g)) if (!shows.has(k)) shows.set(k, a.name) }
+    const mine = E.search(d, { q, kinds: JSON.stringify([...shows.keys()]), limit: 12 }), seen = new Set(mine.map(r => r.kind + '/' + r.id));
+    return [...mine, ...E.search(d, { q, limit: 24 }).filter(r => !seen.has(r.kind + '/' + r.id))].sort((a, b) => (b.id === w) - (a.id === w)).slice(0, 12)   // an id typed in full first
+      .map(r => ({ what: r.kind === 'contacts' ? 'person' : r.kind, id: r.id, title: r.title === r.id ? '' : r.title, go: at(shows.get(r.kind) ?? 'pulse', r.id) })) });   // those an app shows first, each as ranked
+  return Promise.resolve(records).then(rs => { const [v, errs] = quietly(() => viewOf(S.call(field(views, 'switcher'), S.list([q, cellJS([...apps.slice(0, w ? 5 : 20), ...rs])]), up), '', new Map(), new Map()));
+    say({ found: errs.length ? null : v }) });
+}
+// for tests.js: open an app on the given database through the real loop (as who), and give back its state; send it a
+// person's event; each once its work in the background is done
+const drained = async () => { while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)) };
+export async function opened(name, source, today, who) { if (who) boot = { ...boot, who }; await openApp(name, [{ n: 0, source }], today); await drained(); return S.show(state, 1, 1) }   // as it's stored: canonical text
+export async function sent(event) { inbox.push(event); await pump(); await drained(); return S.toJS(state) }
 export { check, drawing }; export const scopeUp = () => up, store = () => db;
 onmessage = async ({ data }) => {
   if (data.event) { inbox.push(data.event); return pump() }
+  if (data.find !== undefined) return find(String(data.find)).catch(e => say({ found: null, broken: e.stack }));
   if (data.mode) return toMode(data.mode);
   if (data.hidden) { if (data.unsaved) { inbox.push({ on: 'leaving' }); await pump() } return E.run('save') }   // (edits not saved: the page keeps a draft first)   // the tab was hidden: the store let go at once (and in memory, its copy saved)
   if (!data.boot) return;
@@ -383,9 +427,10 @@ onmessage = async ({ data }) => {
     await prepare(text); lap('sprout');
     await movePages();
     const shipped = Object.fromEntries(await Promise.all(Object.entries(b.pages).map(async ([name, url]) => [name, await text(url)])));
-    if (requiresOf(shipped[b.app] ?? '').includes('apps')) {   // a page that drives the apps (PULSE): every app in the list of apps, kept too
-      const list = new URL('../apps/index.html', import.meta.url), more = [...(await text(list)).matchAll(/app\.html\?name=([a-z][a-z0-9-]*)/g)].map(m => m[1]).filter(n => !(n in shipped));
-      Object.assign(shipped, Object.fromEntries(await Promise.all(more.map(async n => [n, await text(new URL(`${n}.sp`, list))])))) }
+    catalogue = listed(await text(LIST));
+    if (requiresOf(shipped[b.app] ?? '').includes('apps')) {   // a page that drives the apps (PULSE, the project home): every app in the list, kept too
+      const more = catalogue.map(a => a.name).filter(n => !(n in shipped));
+      Object.assign(shipped, Object.fromEntries(await Promise.all(more.map(async n => [n, await text(new URL(`${n}.sp`, LIST))])))) }
     // the demonstration if nothing is kept yet; shipped pages: a newer one is added unless edited, all in one turn;
     // the app: the newest version of its page that runs (with ?shipped, the one shipped), else older ones, else the shipped file
     const tries = await use(() => { seedDemo(); const seeds = [];

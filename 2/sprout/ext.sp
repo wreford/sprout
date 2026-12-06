@@ -78,6 +78,8 @@ literal-text : literal-text .. [
   small : (to : letters from-pairs, text split "" fold ["", [a c | l : to get c, a .. (if (l = none) [c, l])]])
   #capitalized : "the text with its first letter made a capital (a field's name as a label). Example: \"cost impact\" capitalized gives Cost impact"
   capitalized : (to : letters each [p | [p 2, p 1]] from-pairs, cs : text split "", if (cs count = 0) [text, (u : to get (cs 1), (if (u = none) [cs 1, u]) .. ((cs drop 1) join ""))])
+  #as-id : "the text as a word in an id (a person's name in their own record's id): small, its words joined by -; someone for an empty text. Example: [\"Priya Raman\" as-id, \"\" as-id] gives [\"priya-raman\", \"someone\"]"
+  as-id : if (text words count = 0) ["someone", text small words join "-"]
   #includes : "includes part: true when the text has that part in it, anywhere. Example: \"Issued for tender\" includes \"for t\" gives true"
   includes : [part | text split part count > 1]
   #starts-with : "starts-with t: true when the text begins with t (what's typed so far, for completion). Example: [\"/rfi raise\" starts-with \"/rf\", \"rfi\" starts-with \"rfi-\"] gives [true, false]"
