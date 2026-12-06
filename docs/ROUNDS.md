@@ -756,7 +756,10 @@ needs to be amazing. Mid-round: tidy reports built and refined in the chat. Deci
   the date of birth shown to Human resources and refused to a project manager, CSV quoting, unread and threads; its
   begin through the real loop). Site suite: PULSE on a phone: `/rfi raise` makes the next RFI, shown in the open RFI app
   live; a card for rfi-006 turns Answered when CORE answers it; `? how many RFIs are late` (everything in view) gives the
-  RFI app's number, citing each; the four report messages, DOB refused; no sideways scroll.
+  RFI app's number, citing each; the four report messages, DOB refused; no sideways scroll. Found by it: picking
+  Everything stopped the turn (the channel ALL read as a record's id), and `/rfi` completion put each RFI's Send to
+  people before Raise (commands for no one record now come first). Found in the screenshots (three in 2/log.html): the
+  box kept its text after Enter (it empties now), and the composer was three rows (now two).
 - **What 1.0's PULSE still does better.** Ten report types with their fields and required ones; markup on a photo, its
   EXIF position and heading, the stamped copy, compass and tilt; the outbox, share sheet, email and download, offline
   with messages waiting; the field-reports record and progress to the schedule; Time (clock in and out). And 1.0's
