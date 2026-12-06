@@ -3,11 +3,11 @@ kind : "app"
 about : "A page is a notebook: each of its fields is a cell, with its value shown under it. Tap a cell to edit it; the cells that use it run again as you type, and a cell waiting on a mistake says so.
 
 This editor is a page too. Open it from the list and change it: the change runs at once, without a reload. A broken edit doesn't stop it: the last good version keeps running, and the mistake shows in its cell. Save keeps a version in this browser's database."
-requires : ["save", "swap"]
+requires : ["save", "swap", "draft"]
 
 start :
   self : "editor", today : "", name : "", source : "", saved : "", version : 0, at : "", opens : 0
-  pages : [], cells : [], drawn : [], focus : 0, result : false, good : false, preview : false, note : "", history : []
+  pages : [], cells : [], drawn : [], focus : 0, result : false, good : false, preview : false, note : "", history : [], draft : false, drafted : ""
 
 #cells-are-the-truth : "the cells (each with its text, and the blank lines after it) make the source; an edit changes one cell"
 join-cells : [cs | (cs each [c | c text .. (c gap)]) join ""]
@@ -41,14 +41,23 @@ opened :
   s p |
   r : check (p source)
   one : (bare [p source, "\n"]) .. [errors : r errors, status : "error"]
-  look [s .. [name : p name, saved : p source, version : p version, at : p at, opens : s opens + 1, focus : 0, preview : false, note : ""], if (r loads) [r cells, [one]]]
+  look [s .. [name : p name, saved : p source, version : p version, at : p at, opens : s opens + 1, focus : 0, preview : false, note : "", draft : if (p has "draft") [p draft, false], drafted : ""], if (r loads) [r cells, [one]]]
+
+#drafts-in-sqlite : "edits not saved are kept as a draft in SQLite (iPhone Safari leaves a page without asking): when typing rests, a card closes, cells move, or the page is left; one back where it was saved clears it. The next open offers it: keep or discard"
+drafting :
+  s on |
+  due : on match ["rest", true, "focus", true, "add", true, "delete", true, "move", true, "leaving", true, any, false]
+  want : if (s source = (s saved)) ["", s source]
+  if (due and (s name != "") and (want != (s drafted))) [([name : s name, base : s version, source : want] draft, s .. [drafted : want]), s]
+keep-draft : [s | d : s draft, (opened [s, [name : s name, source : d source, version : s version, at : s at]]) .. [saved : s saved, drafted : d source, note : "the draft from {d at} kept: Save makes it a version"]]
+discard-draft : [s | ([name : s name, base : s version, source : ""] draft, s .. [draft : false, note : "the draft was discarded"])]
 
 #history-from-sqlite : "the page's earlier versions (kept in SQLite, only ever added): History lists them, newest first; pressing one opens it, and its draw cell runs it; Save makes it the latest again"
 history : [s | if (s history count > 0) [s .. [history : []], s .. [history : s name versions]]]
 old-version : [s n | (v : (s history keep [x | x version = n]) 1, (opened [s .. [history : []], v]) .. [note : "version {n} of {s name}, {v at}, {v origin}: Save makes it the latest"])]
 #changes-as-sentences : "said [sentences, lead]: what changed, in plain words (the host's versions gives them for each version, changes-to for an edit not saved yet): the first four, and how many more"
 said : [cs lead | n : cs count, if (n = 0) [nothing, para "{lead}{(cs take 4) join "; "}{if (n > 4) ["; and {n - 4} more", ""]}" .. [class : "quiet"]]]
-saved : [s v | s .. [saved : s source, version : v version, at : v at, pages : v pages, note : "saved {s name} as version {v version}, {v at}"]]
+saved : [s v | s .. [saved : s source, version : v version, at : v at, pages : v pages, draft : false, drafted : "", note : "saved {s name} as version {v version}, {v at}"]]
 edit-cell : [cs i t | (cs count) times [k | if (k = i) [(cs k) .. [text : t], cs k]]]
 swap-cells : [cs i j | (cs count) times [k | if (k = i) [cs j, if (k = j) [cs i, cs k]]]]
 #a-bare-card : "a card before its page is checked: its text and the blank lines after it, nothing worked out yet"
@@ -74,9 +83,11 @@ move :
   if (j < 1 or (j > (s cells count))) [s, apply [s .. [focus : j, opens : s opens + 1], swap-cells [s cells, i, j]]]
 
 update :
-  state event |
+  before event |
+  #leaving-keeps-a-draft : "opening another page keeps this one's edits not saved as its draft first"
+  state : if (event on match ["open", true, "new", true, "version", true, any, false]) [drafting [before, "leaving"], before]
   next : event on match
-    "begin", opened [state .. [self : event self, pages : event pages, today : event today], "counter" read]
+    "begin", if (event again) [state, opened [state .. [self : event self, pages : event pages, today : event today], "counter" read]]
     "open", opened [state .. [history : []], event name read]
     "new", new-page [state, event text words join "-"]
     "history", history state
@@ -88,9 +99,11 @@ update :
     "add", (cs : (state cells take (event at)) .. [new-cell (state cells)] .. (state cells drop (event at)), t : apply [state .. [opens : state opens + 1], cs], t .. [focus : moved [state, cs, t, event at + 1]])
     "save", saved [state, [name : state name, source : state source] save]
     "preview", poke [state, event event]
+    "keep-draft", keep-draft state
+    "discard-draft", discard-draft state
     "swap-failed", state .. [note : "the editor kept running its last good version: {event message}"]
     any, state
-  kept-cards next
+  kept-cards (drafting [next, event on])
 
 #a-cell-says : "what a cell's chip says: nothing when it's fresh"
 says :
@@ -112,7 +125,7 @@ card-of :
   took : if (broken or (c ms < 1)) [nothing, chip "{c ms} ms" .. [class : "quiet"]]
   head : if (says [c, broken] = "" and (took = nothing)) [nothing, row [if (says [c, broken] = "") [nothing, chip (says [c, broken])], took]]
   code : if (focused)
-    code-edit [text : c text, line : c line, key : "{s name} {s opens}", on : [on : "edit", at : i], save : [on : "save"], values : c values, errors : c errors, words : if (s result = false) [[], s result words]]
+    code-edit [text : c text, line : c line, key : "{s name} {s opens}", on : [on : "edit", at : i], save : [on : "save"], rest : [on : "rest"], values : c values, errors : c errors, words : if (s result = false) [[], s result words]]
     if (c note) [nothing, code-view [text : c text, line : c line, values : if (s focus = 0) [c values, []]]]
   shown : true match
     c note, para (c gist) .. [class : "note"]
@@ -145,6 +158,7 @@ draw :
   broken : s result != false and (s result loads = false)
   column
     row [heading title, chip "{s name}, version {s version}{if (changed) [" (changed)", ""]}", button ["History", [on : "history"]] .. [active : s history count > 0]] .. [unsaved : changed]
+    if (s draft = false) [nothing, row [para "Draft from {s draft at}: keep or discard", button ["Keep", [on : "keep-draft"]], button ["Discard", [on : "discard-draft"]]] .. [class : "draft"]]
     if (changed and (s name != "")) [said [s saved changes-to (s source), "Not saved yet: "], nothing]
     if (s history count = 0) [nothing, column (s history each [v | column [button ["version {v version}, {v at}, {v origin}", [on : "version", n : v version]] .. [active : v version = (s version)], said [v changes, ""]]]) .. [class : "history"]]
     row ((s pages each [n | button [n, [on : "open", name : n]] .. [active : n = (s name)]]) .. [text-box [text : "", hint : "a new page's name", kind : "name", on : [on : "new"]], button ["Save", [on : "save"]] .. [active : changed]])
@@ -164,3 +178,6 @@ tests :
   (said [["a cell close was added"], "Not saved yet: "]) text = "Not saved yet: a cell close was added"
   said [[], ""] = nothing
   (kept-cards (look [start .. [name : "counter"], [[text : "a : 1", gap : "\n"], [text : "b : a", gap : "\n"]]])) drawn count = 2
+  (drafting [start .. [name : "counter", source : "a", saved : "b"], "rest"]) drafted = "a"
+  (drafting [start .. [name : "counter", source : "a", saved : "b"], "edit"]) drafted = ""
+  (drafting [start .. [name : "counter", source : "b", saved : "b", drafted : "a"], "focus"]) drafted = ""

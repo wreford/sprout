@@ -86,7 +86,11 @@ const OPS = {
   all: db => db.selectArrays("select kind, data from records order by kind, pos"),
   // put: [[kind, id, json, pos]] (pos: its place in its list); del: [[kind, id]]; who: the person; each written and logged in one transaction
   // (seed: the demonstration, written once when there's nothing yet, meta included: one event, seeded, for all of it)
-  write: (db, { put = [], del = [], who = null, seed = false }) => db.transaction(() => { if (!seed) return keep(db, put, del, who);
+  // (the events a write queues are done at once when no 2.0 page listens for changes, so CORE's own writes don't pile up;
+  // an open 2.0 page hears the write on the store's channel instead)
+  write: (db, { put = [], del = [], who = null, seed = false }) => db.transaction(() => { if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
+      if (!db.selectValue("select 1 from sqlite_master where name = 'listeners'") || !db.selectValue("select 1 from listeners where kind = 'changed'")) db.exec({ sql: "update events set state = 'done' where id > ? and kind = 'changed' and state = 'waiting'", bind: [from] });
+      return n; }
     if (db.selectValue("select 1 from records where kind = 'meta'")) return 0;   // another tab wrote it first
     db.exec("insert into now values (null, -1)"); try { keep(db, put, del, who); } finally { db.exec("delete from now"); }
     db.exec({ sql: "insert into events(kind, data) values ('seeded', json_object('records', ?))", bind: [put.length] }); return put.length; }),

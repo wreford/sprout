@@ -2823,6 +2823,16 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     const split = await ep.evaluate(() => [...document.querySelectorAll(".v-card")].map(c => c.className.includes("note") ? "note" : (c.querySelector(".v-output") || {}).textContent || ""));
     ok(one.cards === 2 && one.text === '#a-note : "said first"\nlater : 1 + 2' && split.length === 3 && split[1] === "note" && split[2] === "3",
       `2.0 editor: a new page from a name; a note and its cell typed into one card stay one card while typed (${one.cards} cards) and are split on Done (${split.join(" / ")})`);
+    // a draft in SQLite (round 12): the counter's start, typed as 7 at the top and never saved, was kept as a draft when
+    // another page opened; a reload offers it (iPhone Safari ignores the leave-page question), and Keep brings it back
+    await ep.reload(); await ep.waitForFunction(() => /Draft from \d\d[A-Z]{3}\d{4} \d\d:\d\d: keep or discard/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    const offered2 = { start: await card("start", "out"), chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent) };
+    n = await views(); await ep.click("button:text-is('Keep')"); await after(n);
+    const keptDraft = { start: await card("start", "out"), chip: await ep.evaluate(() => document.querySelector(".v-chip").textContent), offer: /Draft from/.test(await ep.evaluate(() => document.body.innerText)) };
+    n = await views(); await ep.click("button:text-is('Save')"); await after(n); await ep.reload(); await ep.waitForFunction(() => document.querySelectorAll(".v-card").length > 5 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+    const afterSave = { offer: /Draft from/.test(await ep.evaluate(() => document.body.innerText)), start: await card("start", "out") };
+    ok(/count\s*0/.test(offered2.start) && /count\s*7/.test(keptDraft.start) && /\(changed\)/.test(keptDraft.chip) && !keptDraft.offer && !afterSave.offer && /count\s*7/.test(afterSave.start),
+      `2.0 editor: an edit not saved is a draft in SQLite; after a reload it's offered (start ${offered2.start.replace(/\s+/g, " ")}), Keep brings it back (${keptDraft.chip}, start ${keptDraft.start.replace(/\s+/g, " ")}), and Save clears it`);
     await ep.close();
     // on a phone: cells one under another, no sideways page scroll, and a key bar with Sprout's punctuation and names that fit
     const pp = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); pp.on("pageerror", e => pageErrors.push("2.0 editor phone: " + e.message));
@@ -2862,18 +2872,19 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       ok(first.notice && first.wide && /Stair nosing profile/.test(kept) && /due 26APR2027/.test(kept) && /To Rui Costa/.test(kept) && /with Rui Costa/.test(kept),
         `2.0 apps: RFIs opens from the list on a phone with the notice, no sideways scroll; an RFI raised and sent is CORE's next number and still there after a reload (${kept.split("\n")[0]})`);
       // one store (decision 80): an RFI changed in CORE shows in 2.0's RFI app, and one changed there shows in CORE, with
-      // both open at once in two tabs; the change log names who and, for 2.0's, the turn that made it
+      // both open at once in two tabs, live (round 12: neither reloads); the change log names who and, for 2.0's, the turn that made it
       { const core = await actx.newPage(); core.on("pageerror", e => pageErrors.push("CORE beside 2.0: " + e.message));
         await core.goto(BASE + "../workspace/#/rfi/rfi-004"); await core.waitForSelector('#drawer dd[data-edit="status"]', { timeout: 30000 });
         await core.evaluate(async () => { const D = document.querySelector("#drawer"); D.querySelector('dd[data-edit="status"]').click(); const s = D.querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await (await import("../engine/store.js")).idle(); });
-        await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll(".box").length > 4 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        const live2 = await ap.waitForFunction(() => [...document.querySelectorAll(".box")].some(b => /rfi-004/.test(b.innerText) && /Answered/.test(b.innerText)) && document.body.dataset.idle === "1", null, { timeout: 15000 }).then(() => true, () => false);
         const seen2 = await ap.locator(".box", { hasText: "rfi-004" }).innerText().catch(() => "");
         n = await aviews(); await ap.locator(".box", { hasText: "rfi-004" }).locator("button:text-is('Close')").click(); await aafter(n);
-        await core.reload(); await core.waitForSelector('#drawer .dhead .pill', { timeout: 30000 });
+        const live1 = await core.waitForFunction(() => document.querySelector("#drawer .dhead .pill")?.textContent === "Closed" && /Closed/.test(document.querySelector('tr[data-id="rfi-004"]')?.innerText || ""), null, { timeout: 15000 }).then(() => true, () => false);
         const seen1 = await core.evaluate(async () => ({ pill: document.querySelector("#drawer .dhead .pill").textContent, row: (document.querySelector('tr[data-id="rfi-004"]') || {}).innerText || "",
           log: (await (await import("../engine/store.js")).query("select coalesce(who, '') who, turn from changes where kind = 'rfis' and id = 'rfi-004' order by n desc limit 2")).map(r => `${r.turn ? "turn " + r.turn : "CORE"}`).join(", ") }));
-        ok(/Answered/.test(seen2) && seen1.pill === "Closed" && /Closed/.test(seen1.row) && /^turn \d+, CORE$/.test(seen1.log),
-          `one store: rfi-004 answered in CORE shows in 2.0's RFI app (${seen2.split("\n")[1]}), closed there it shows in CORE (${seen1.pill}), both open at once; the log says which made each (${seen1.log})`);
+        const piled = await core.evaluate(async () => (await (await import("../engine/store.js")).query("select count(*) n from events where state = 'waiting' and kind = 'changed'"))[0].n);
+        ok(live2 && live1 && /Answered/.test(seen2) && seen1.pill === "Closed" && /Closed/.test(seen1.row) && /^turn \d+, CORE$/.test(seen1.log) && piled === 0,
+          `one store, live: rfi-004 answered in CORE shows in the open 2.0 RFI app without a reload (${seen2.split("\n")[1]}), closed there it shows in the open CORE tab (${seen1.pill}); the log says which made each (${seen1.log}); no change events left waiting (${piled})`);
         await core.close(); }
       // meeting minutes: open it from the list, add an item to the latest meeting, reload, find it saved as a line of the meeting
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Meeting minutes')");
