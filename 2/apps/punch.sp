@@ -25,7 +25,7 @@ add-item :
   s |
   d : s draft
   if (d title words count = 0 or (d level = "") or (d area = "") or (d trade = "") or (d due = ""))
-    s .. [note : "An item needs what, the level, the area, the trade and a due date."]
+    (s note := "An item needs what, the level, the area, the trade and a due date.")
     (i : [id : "punch" next-id (s items each [x | x id]), project : project-for (s view), location : "{d level} · {d area}"] .. d .. [raised : s today, status : "Open"], "punch" save i, s .. [items : s items .. [i], draft : start draft, note : "{i id} added.", open : ""])
 
 #a-change-is-saved : "an item's status changed: kept in CORE's records, and the state holds the new one"
@@ -49,15 +49,15 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view : state view .. [project : event is]]
-    "draft", state .. [draft : state draft .. ([[event part, event text]] from-pairs)]
-    "pick", state .. [draft : state draft .. ([[event part, event is]] from-pairs)]
+    "project", (state view project := event is)
+    "draft", (state draft := state draft .. ([[event part, event text]] from-pairs))
+    "pick", (state draft := state draft .. ([[event part, event is]] from-pairs))
     "add", add-item state
     "set", set-status [state, event id, event to]
-    "trade", state .. [trade : event is]
-    "level", state .. [level : event is]
-    "area", state .. [area : event is]
-    "open", state .. [open : event is]
+    "trade", (state trade := event is)
+    "level", (state level := event is)
+    "area", (state area := event is)
+    "open", (state open := event is)
     any, state
 
 #the-form : "a new item: what's wrong, its level and area (the made-up page's), the trade, and a due date"

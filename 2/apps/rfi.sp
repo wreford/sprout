@@ -40,7 +40,7 @@ raise :
   s |
   d : s draft
   if (d title words count = 0 or (d due = ""))
-    s .. [note : "An RFI needs a subject and the date an answer is needed by."]
+    (s note := "An RFI needs a subject and the date an answer is needed by.")
     (r : [id : "rfi" next-id (s rfis each [x | x id]), project : project-for (s view), title : d title, question : d question, answer : "", raised : s who, to : "", on : s today, due : d due, status : "Draft", court : "Contractor", discipline : "", cost : "TBD", days : 0, links : ""], "rfis" save r, s .. [rfis : s rfis .. [r], draft : start draft, note : "{r id} raised.", open : ""])
 
 #a-change-is-saved : "an RFI changed by f: kept in CORE's records, and the state holds the new one; when it's the one open on its own, its history gains the change (just now, by who is using it)"
@@ -58,9 +58,9 @@ set-field :
   s id part v |
   days : v number
   if (part = "title" and (v words count = 0))
-    s .. [note : "An RFI needs a subject."]
+    (s note := "An RFI needs a subject.")
     if (part = "days" and (days = none or (days != (days floor))))
-      s .. [note : "The schedule impact is a whole number of days (0 for none)."]
+      (s note := "The schedule impact is a whole number of days (0 for none).")
       change [s, id, [r | r .. ([[part, if (part = "days") [days, v]]] from-pairs)]]
 
 #open-one : "an RFI open on its own: every other kind's records (for its links both ways; its own kind is s rfis) and its versions from the change log, read as it opens"
@@ -75,14 +75,14 @@ add-link :
   t : s link words join " "
   r : (s rfis keep [x | x id = id]) 1
   if ((s others .. (s rfis)) keep [x | x id = t] count = 0 or (t = id))
-    s .. [note : "There is no other record called {t} to link to."]
+    (s note := "There is no other record called {t} to link to.")
     if (link-ids r keep [i | i = t] count > 0)
-      s .. [note : "{id} links to {t} already."]
-      (change [s, id, [x | x .. [links : if (x links = "") [t, "{x links}, {t}"]]]]) .. [link : ""]
+      (s note := "{id} links to {t} already.")
+      (change [s, id, [x | x links := if (x links = "") [t, "{x links}, {t}"]]]) .. [link : ""]
 
 
 #take-off : "a link taken off: the id out of the RFI's own links (what it came from stays)"
-take-off : [s id t | change [s, id, [x | x .. [links : x links split "," each [i | i words join " "] keep [i | i != "" and (i != t)] join ", "]]]]
+take-off : [s id t | change [s, id, [x | x links := x links split "," each [i | i words join " "] keep [i | i != "" and (i != t)] join ", "]]]
 
 send-to : [s id to | change [s, id, [r | r .. [to : to, status : "Open", court : "Designer"]]]]
 #answer-needs-words : "the answer typed for that RFI (kept in answers by its id until it's given); the ball comes back to us"
@@ -90,29 +90,29 @@ give-answer :
   s id |
   text : s answers get id
   if (text = none or (text words count = 0))
-    s .. [note : "Write the answer first."]
+    (s note := "Write the answer first.")
     (change [s, id, [r | r .. [answer : text, status : "Answered", court : "Contractor"]]]) .. [answers : s answers without id]
-close-rfi : [s id | change [s, id, [r | r .. [status : "Closed", court : "—"]]]]
+close-rfi : [s id | change [s, id, [r | r status := "Closed", r court := "—"]]]
 
 update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view : state view .. [project : event is]]
-    "draft", state .. [draft : state draft .. ([[event part, event text]] from-pairs)]
+    "project", (state view project := event is)
+    "draft", (state draft := state draft .. ([[event part, event text]] from-pairs))
     "raise", raise state
     "send", send-to [state, event id, event to]
-    "answer-text", state .. [answers : state answers .. ([[event id, event text]] from-pairs)]
+    "answer-text", (state answers := state answers .. ([[event id, event text]] from-pairs))
     "answer", give-answer [state, event id]
     "close", close-rfi [state, event id]
-    "find", state .. [find : event text]
-    "status", state .. [status : event is]
-    "held", state .. [held : event is]
-    "open", state .. [open : event is]
+    "find", (state find := event text)
+    "status", (state status := event is)
+    "held", (state held := event is)
+    "open", (state open := event is)
     "show", show [state, event id]
     "back", state .. [record : "", others : [], log : [], note : ""]
     "set", set-field [state, event id, event part, said event]
-    "link-text", state .. [link : event text]
+    "link-text", (state link := event text)
     "link", add-link [state, event id]
     "take-off", take-off [state, event id, event link]
     any, state
