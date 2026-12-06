@@ -42,7 +42,8 @@ AI.kind("hook", {
 // procedure, approved by its owner, like any other.
 const listeners = new Set(); export const onChecks = f => { listeners.add(f); return () => listeners.delete(f); };
 let checkTimer = null, checking = null, again = false;
-export function refreshChecks(why = "a change") { clearTimeout(checkTimer); checkTimer = setTimeout(() => runAlways(why), 250); }
+export function refreshChecks(why = "a change") { clearTimeout(checkTimer); checkTimer = setTimeout(() => { checkTimer = null; runAlways(why); }, 250); }
+FC.holdsFrom(() => !!(checkTimer || checking));   // FMC waits for the checks' answer on what holds work
 async function runAlways(why) {
   if (checking) { again = true; return; } checking = true;
   try {
