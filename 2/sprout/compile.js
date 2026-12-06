@@ -3,7 +3,7 @@
 // A run started by the loop can stop between its own steps (one level deep) and go on in a later turn: open() and
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
 // the top (2/host). A send in tail position doesn't count toward the depth limit.
-import { Fail, fail, load, across, noField, unknown, missing, near } from './read.js';
+import { Fail, fail, load, across, noField, unknown, missing, near, picksChange } from './read.js';
 export { Fail, fail, load };
 export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null, late: null };   // late: asked now and then, from a long run (a host's time limit)   // effect: a host's handler for effects
 export const LIMIT = 400;
@@ -274,7 +274,7 @@ function send(v, m, t, sc, tail) {
   fail(t.w !== undefined ? nofield(v, t.w, sc) : `${brief(v)} takes no message`, t);
 }
 function pick(m, k, t, sc, tail) {   // a held [a, b] gives one field and works out only that one
-  if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) { let n = 0;
+  if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) { let n = 0; picksChange(m.t.c);
     for (const it of m.t.c.items) if (it.name === undefined && !it.change && ++n === k) return runChain(it.chain, { names: NONE, up: m.env, depth: sc.depth, through: true }, tail);
     fail(`${k === 1 ? 'true' : 'false'} picks field ${k}, and this cell has ${n}: give it [when true, when false]`, t) }
   const c = m?.t ? force(m) : m; if (!isCell(c) || !c.f.has(k)) fail(`true and false pick a field of the cell sent to them: send [this, that]`, t);
@@ -284,7 +284,7 @@ function pick(m, k, t, sc, tail) {   // a held [a, b] gives one field and works 
 function next(v, t, s, X, tail, pre) {   // pre: the message's value, when it is a name the code already has
   if (v?.t) {   // a held cell: #count and a number pick from it without working the rest out
     const lit = v.t.c && !v.t.run && !v.t.c.inputs.length;
-    if (lit && t.w === '#count') { if (X) X.p = null; return v.t.c.items.filter(it => it.name === undefined && !it.change).length }
+    if (lit && t.w === '#count') { picksChange(v.t.c); if (X) X.p = null; return v.t.c.items.filter(it => it.name === undefined && !it.change).length }
     const k = lit && !(t.w !== undefined && field({ f: NONE }, t.w, s)) ? runChain(chainOf(t), s) : undefined;
     if (typeof k === 'number') { if (X) X.p = null; return pick(v, k, t, s, tail) }
     v = force(v); if (k !== undefined) { if (X) X.p = null; return send(v, k, t, s, tail) } }

@@ -27,6 +27,10 @@ export function unknown(w, names) {
   if (m && all.includes(m[1]) && (NUMBER.test(m[3]) || all.includes(m[3]))) return `unknown name ${w}: a name can hold ${m[2]}, so write ${m[1]} ${m[2]} ${m[3]}, with spaces`;
   const n = near(w, all); return `unknown name ${w}${n ? `: did you mean ${n}?` : ''}`;
 }
+// a change written as a result of if or match: picked, it would never run (only a result is worked out)
+export function picksChange(c) { const it = c.items.find(i => i.change); if (!it) return;
+  const step = `${it.change.join(' ')} := ${it.text}`;
+  fail(`${step} would never run: if and match pick a result from this cell, and a change written bare isn't one; put it in round brackets to make it a result: (${step})`, it) }
 // an input missing: what the cell takes, and how to send it
 export function missing(d, name, sent) {
   const who = d.word ?? 'this cell', ins = d.inputs.map(x => x.name);

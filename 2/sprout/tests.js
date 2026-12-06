@@ -66,6 +66,8 @@ const tests = [
   ['… and through no name the changed cell is still the value', 'make : [x | [n : 1, add : [k | n := n + k]]]\n(make 1) add 2 n', '3'],
   ['(x : v) where x is a name already: the writer\'s line', 'f : [a |\n  (a : 1)]\nf 2', 'stopped: line 2: a is a name here already: write a := … to change it'],
   ['(x := v) where x is no name: the writer\'s line and a near miss', 'f : [n |\n  total : n + 1\n  (totl := total * 2)]\nf 3', 'stopped: line 3: totl isn\'t a name of this cell: := changes a name that exists here (: makes a new one); did you mean total?'],
+  ['a change written bare as a result of match would never run: the writer\'s line and the fix', 'update : [state event |\n  event on match\n    "find", state find := event text\n    any, state]\nupdate [[find : ""], [on : "find", text : "duct"]]', 'stopped: line 3: state find := event text would never run: if and match pick a result from this cell, and a change written bare isn\'t one; put it in round brackets to make it a result: (state find := event text)'],
+  ['… and of if, rather than the unchanged value', 'f : [s | if (s n > 1) [s note := "big", s]]\nf [n : 2, note : ""]', 'stopped: line 1: s note := "big" would never run: if and match pick a result from this cell, and a change written bare isn\'t one; put it in round brackets to make it a result: (s note := "big")'],
   // ---- running, holding, laziness
   ['( … ) runs when reached, may hold : and :=, and gives its last step\'s value', '(a : 1, a := a + 1, a * 10)', '20'],
   ['! is postfix: a cell\'s value', 'x : [4, 5]\n[x!, [1, 2]!]', '[5, 2]'],

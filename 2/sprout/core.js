@@ -4,7 +4,7 @@
 // The evaluator is written as generators: before each step (one compound expression) it yields, so a host can pause a run
 // between any two steps and go on later; an effect (`rfi save`) is yielded to the host, which gives back its result.
 export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null };   // pause: may the run stop before this step?
-import { Fail, fail, load, across, noField, unknown, missing, near } from './read.js';
+import { Fail, fail, load, across, noField, unknown, missing, near, picksChange } from './read.js';
 export { Fail, fail, load };
 
 // ---- Values: a number, a text, true or false; a cell { f: fields } (a field is { v }, or { lazy, env } worked out when
@@ -95,7 +95,7 @@ function* chain(ts, sc) {
     const t = ts[i];
     if (v?.t) {   // a held cell: #count and a number pick from it without working the rest out
       const lit = v.t.c && !v.t.run && !v.t.c.inputs.length;
-      if (lit && t.w === '#count') { v = v.t.c.items.filter(it => it.name === undefined && !it.change).length; path = null; continue }
+      if (lit && t.w === '#count') { picksChange(v.t.c); v = v.t.c.items.filter(it => it.name === undefined && !it.change).length; path = null; continue }
       const k = lit && !(t.w !== undefined && field({ f: new Map() }, t.w, sc)) ? yield* term(t, sc) : undefined;
       if (typeof k === 'number') { v = yield* pick(v, k, t, sc); path = null; continue }
       v = yield* force(v); if (k !== undefined) { v = yield* send(v, k, t, sc); path = null; continue } }
@@ -145,7 +145,7 @@ function* send(v, m, t, sc) {
   fail(t.w !== undefined ? nofield(v, t.w, sc) : `${brief(v)} takes no message`, t);
 }
 function* pick(m, k, t, sc) {   // a held [a, b] gives one field and works out only that one
-  if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) { let n = 0;
+  if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) { let n = 0; picksChange(m.t.c);
     for (const it of m.t.c.items) if (it.name === undefined && !it.change && ++n === k) return yield* chain(it.chain, { names: new Map(), up: m.env, depth: sc.depth, through: true });
     fail(`${k === 1 ? 'true' : 'false'} picks field ${k}, and this cell has ${n}: give it [when true, when false]`, t) }
   const c = m?.t ? yield* force(m) : m; if (!isCell(c) || !c.f.has(k)) fail(`true and false pick a field of the cell sent to them: send [this, that]`, t);
