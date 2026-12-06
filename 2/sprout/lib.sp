@@ -39,16 +39,16 @@ literal-cell : literal-cell .. [
     go [start, 1, cell #count]
   ]
   #count-word : "how many numbered items, from 1 to the first gap; the core's #count is underneath (so this note is #count-word). Example: [4, 5, 6] count gives 3"
-  ~count : cell #count
+  count : cell #count
   #last : "the last numbered item. Example: [1, 2, 3] last gives 3"
-  ~last : cell (cell #count)
+  last : cell (cell #count)
   #is-empty : "true when there are no numbered items. Example: [[] is-empty, [1] is-empty] gives [true, false]"
-  ~is-empty : cell #count = 0
+  is-empty : cell #count = 0
   #fields-by-name : "On the core's pairs and from-pairs, a cell's fields named by texts: has, fields, without, group. A text names a field only through these."
   #has : "has name: true when the cell has a field of that name. Example: [a : 1] has \"a\" gives true"
   has : [name | cell pairs keep [k v | k = name] #count > 0]
   #fields : "the names of the cell's fields: numbered ones in order, then the rest by name. Example: [a : 1, b : 2] fields gives [\"a\", \"b\"]"
-  ~fields : cell pairs each [k v | k]
+  fields : cell pairs each [k v | k]
   #without : "without name: a copy without that field. Example: [a : 1, b : 2] without \"a\" gives [b : 2]"
   without : [name | cell pairs keep [k v | k != name] from-pairs]
   #with : "with [name, value]: a copy with that field changed, or added when there is none (for a field named by a text, as an event's part: write a field you can name as cell .. [name := value]). Example: [[a : 1, b : 2] with [\"a\", 5], [a : 1] with [\"c\", 3]] gives [[a : 5, b : 2], [a : 1, c : 3]]"
@@ -56,7 +56,7 @@ literal-cell : literal-cell .. [
   #get : "get name: the field of that name (a text, or a number for a numbered one), or none when there is no such field (rule 6: forgiving at the edges). Example: [[a : 1] get \"a\", [4, 5] get 2, [a : 1] get \"b\"] gives [1, 5, [#none : true]]"
   get : [name | found : cell pairs keep [k v | k = name], if (found #count > 0) [found 1 2, none]]
   #unique : "each item once, in the order first seen. Example: [1, 2, 1, 3, 2] unique gives [1, 2, 3]"
-  ~unique : cell fold [[], [seen x | if (seen keep [s | s = x] #count > 0) [seen, seen .. [x]]]]
+  unique : cell fold [[], [seen x | if (seen keep [s | s = x] #count > 0) [seen, seen .. [x]]]]
   #keyed : "index-by, count-by and sum-by give one field per key, in the order keys first appear; a key is a text that reads as a name, or a whole number from 1 (as from-pairs takes)"
   #index-by : "index-by f: one field per key f gives, holding the item with that key (the last, if there are several). Example: [[id : \"a\", n : 1], [id : \"b\", n : 2]] index-by [r | r id] b n gives 2"
   index-by : [f | ks : cell each f, ks unique each [k | [k, (spread [1, cell #count, [i | if (ks i = k) [[cell i], []]]]) last]] from-pairs]
@@ -88,7 +88,7 @@ literal-cell : literal-cell .. [
 literal-number : literal-number .. [
   match : [~pairs | match-in [number, ~pairs]]
   #% : "a number's percent. Example: 15 % gives 0.15"
-  ~% : number / 100
+  % : number / 100
   #mod : "mod n: the remainder; its sign follows the divisor. Example: [17 mod 5, -1 mod 5] gives [2, 4]"
   mod : [n | number - (n * (number / n floor))]
   #times : "n times f: [f 1, …, f n]. Example: 3 times [i | i * i] gives [1, 4, 9]"
@@ -102,13 +102,13 @@ literal-number : literal-number .. [
 literal-text : literal-text .. [
   match : [~pairs | match-in [text, ~pairs]]
   #lines : "the text split at each new line. Example: \"a\\nb\" lines gives [\"a\", \"b\"]"
-  ~lines : text split "\n"
+  lines : text split "\n"
   #words : "the text split at spaces, blanks dropped. Example: \" a  b \" words gives [\"a\", \"b\"]"
-  ~words : text split " " keep [w | w != ""]
+  words : text split " " keep [w | w != ""]
   #is-empty : "true for the text with nothing in it. Example: [\"\" is-empty, \"a\" is-empty] gives [true, false]"
-  ~is-empty : text count = 0
+  is-empty : text count = 0
   #number : "the number the text spells: digits, with a minus sign first and one decimal point allowed (a head count, a temperature, a price typed into a box); a text that isn't a number gives none. Example: \"-4.5\" number gives -4.5"
-  ~number : (
+  number : (
     cs : text split ""
     neg : cs #count > 0 and (cs 1 = "-")
     b : if (neg) [spread [2, cs #count, [i | [cs i]]], cs]

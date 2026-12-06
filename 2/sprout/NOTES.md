@@ -52,19 +52,22 @@ does what is written until the owner says otherwise. Most important first.
     value, the changed cell is the line's value. A changed cell given as the value of a step that isn't the last is not
     checked.
 11. **Equality.** `=` compares canonical text: numbers to 15 significant digits, named fields in name order, functions by
-    their text (not what they captured), lazy fields by their code. Is a function's content its text alone?
-12. **Depth.** 400 calls (lazy fields count). Is that the number?
+    their text (not what they captured), held fields by their values. Is a function's content its text alone?
+12. **Depth.** 400 calls (held steps count). Is that the number?
 13. **`#` notes are held (the trial).** A `#` field is a real field, worked out when read, like any other: code wrapped in a
     `#` field runs only if something reads it (showing the cell does). Is that enough to turn code off?
-13a. **Holding, as built (the trial, round 20).** A cell's step is kept with the names above it in its cell (then the names
-    outside), so a copy that changes a field keeps a plain field's value as written (`cost` 5,000) while a `~` field reads
-    the copy's (`fresh` 6,250): should plain fields read the copy's too? That would make `old : x, x := x + 1` in a joined
-    cell give the new x. A name's version is its binding, so `settings font-size := 16` reworks everything that read
-    `settings`, not only what read its `font-size`: finer versions (per field) wait for a measurement. `print` is not an
-    effect, so a held print runs again when a name it read changes; an effect (`save`, `notify`) runs at most once a turn.
-    Made straight away (no one could tell): a literal, a `[ ]`, a name above it in the cell, and a name outside holding a
-    plain value (read now, kept with its version). `each` and `times` keep their results as names worked out in the run
-    (`[i | v : f (cell i), [v]]`), so their effects happen during `each`, as before.
+13a. **Holding, as built (the trial, round 20; owner, 06DEC2026: every field follows a copy).** A cell's step is held and
+    worked out when read, in the cell asked: it sees the names made above it (a copy's newest version of each), its own
+    name as the version before it, then the names outside (`2/sprout/hold.js`, shared by both engines). So `order ..
+    [quantity := 50]` gives `cost : quantity * rate` the copy's value, and `old : x, x := x + 1` in a joined cell gives
+    the new x; a field that this way needs itself is the "reads itself" error. `~` on a field is an error with the fix:
+    there is one kind of field. `~` stays for a name in a run (`[x | ~y : …]`, whose steps run in order) and a held input
+    (`[~b | …]`). The input could go (a caller writes `f [b]` and the cell reads `b!`), but every `or`, `and` and library
+    word taking one would need brackets at each call, so it stays. `print` counts as an effect (at most once a turn). A
+    name's version is its binding: versions per field wait for a measurement that asks (none did). Made straight away: a
+    literal, a `[ ]` that reads no name above it, a plain name outside; the compiler (strategy held: early) works every
+    other step out as it is made unless that would fail or send an effect, keeping its meaning held. `each` and `times`
+    keep their results as names worked out in the run (`[i | v : f (cell i), [v]]`), so their effects stay in `each`.
 14. **Partly decided (owner, 05DEC2026): `:=` along a path follows a name's number, as reading does; see the review.** **Paths only with `:=`.** `rfi due : 5` is an error; to add a field, `rfi := rfi .. [due : 5]`.
 15. **`..` on text** shows what's on its right (`"a" .. 5` is `"a5"`).
 16. **Pausing costs nothing unless asked.** The evaluator is written as generators, so a run can stop before any step
@@ -77,7 +80,7 @@ does what is written until the owner says otherwise. Most important first.
     a text (an event's part) is changed with the library's `with [name, value]`, which also adds it when it isn't there.
     A cell without `|` that changes a name it didn't make is a method, not a cell, so it can't be the left of `..`. Is
     hiding outer names the wanted reading, or should the right side see only the left's fields it changes?
-17. **Units.** `quantity [number, scale]` makes a quantity in metres with a power (`~mm : quantity [number, 0.001]`);
+17. **Units.** `quantity [number, scale]` makes a quantity in metres with a power (`mm : quantity [number, 0.001]`), plain data, its `*` and `+` a gene (`quantities`; its own `m` would make a quantity endless to show, and `m` on every cell clashed with names);
     a plain number has `amount` (itself) and `power` 0, so a quantity times a number works.
 
 ## Questions: the host and the editor

@@ -92,7 +92,8 @@ const tests = [
   ['… a field that reads itself says so', 'c : [a : c a]\nc a', 'stopped: line 1: a reads itself: working out a (c a) needs a again, through a name that leads back to it. Give a a value that doesn\'t read it, as in a : 0'],
   ['… x! runs every step, in order, as ( … ) does', 'c : [print 1, print 2, 3]\nc!', '1 | 2 | 3'],
   ['~( … ) holds what ( … ) would run: it is [ … ]', '[~(1, 2) = [1, 2], ~(a : 1, a + 1)!, (a : 1, a + 1)]', '[true, 2, 2]'],
-  ['copies carry plain values; ~ fields are worked out in the cell asked', 'c : [quantity : 40, rate : 125, cost : quantity * rate, ~fresh : quantity * rate]\nd : c .. [quantity := 50]\n[d cost, d fresh]', '[5000, 6250]'],
+  ['every field follows a copy (owner, 06DEC2026): a field is worked out in the cell asked, with its changes', 'c : [quantity : 40, rate : 125, cost : quantity * rate]\nd : c .. [quantity := 50]\n[c cost, d cost]', '[5000, 6250]'],
+  ['… so ~ on a field adds nothing, and says so', 'c : [quantity : 40, ~cost : quantity * 2]', 'stopped: line 1: ~cost : ~ on a field adds nothing now: every field of a cell is worked out when it is read, and follows a copy\'s changes. Write cost : quantity * 2 (~ still holds a name in a run, [x | ~y : …], and an input, [~b | …])'],
   ['~ inputs are held: worked out once, when read', 'twice : [~x | x + x]\ntwice (print 5)', '5 | 10'],
   ['a held input never read is never worked out', 'skip : [~x | 0]\nskip (print 1)', '0'],
   ['~x passes a held input on, still held', 'skip : [~x | 0]\npass : [~x | skip ~x]\npass (print 1)', '0'],
@@ -107,10 +108,10 @@ const tests = [
   ['a method sees the receiver\'s fields as names, and its own input first', 'c : [a : 1, b : 2, sum : [b | a + b]]\nc sum 10', '11'],
   ['a field holding a cell is not a method', 'p : [location : [x : 120, y : 45]]\np location x', '120'],
   // ---- kinds
-  ['a kind\'s word names the whole value: number', 'literal-number : literal-number .. [~double : number * 2]\n4 double', '8'],
-  ['units: ~mm : quantity [number, 0.001]', '[200 mm amount, (3.6 m * 2.4 m) power, 2 m = (2 m)]', '[0.2, 2, true]'],
-  ['words for plain values come from where they are used', 'k : [literal-number : literal-number .. [~twice : number * 2], f : [x | x twice]]\nk f 5', '10'],
-  ['… and nowhere else', 'k : [literal-number : literal-number .. [~twice : number * 2], v : 4 twice]\n[k v, 5 twice]', 'stopped: line 2: 5 has no field twice'],
+  ['a kind\'s word names the whole value: number', 'literal-number : literal-number .. [double : number * 2]\n4 double', '8'],
+  ['units: mm : quantity [number, 0.001]', '[200 mm amount, (3.6 m * (2.4 m)) power, 2 m = (2 m)]', '[0.2, 2, true]'],
+  ['words for plain values come from where they are used', 'k : [literal-number : literal-number .. [twice : number * 2], f : [x | x twice]]\nk f 5', '10'],
+  ['… and nowhere else', 'k : [literal-number : literal-number .. [twice : number * 2], v : 4 twice]\n[k v, 5 twice]', 'stopped: line 2: 5 has no field twice'],
   ['number, text and cell words in the library', '["a b" words, 15 %, 17 mod 5, [1, 2, 3] last]', '[["a", "b"], 0.15, 2, 3]'],
   // ---- errors
   ['a missing field is an error, and an error stops the run', 'print 1\n[a : 1] b\nprint 2', '1 | stopped: line 2: [a : 1] has no field b'],
@@ -136,8 +137,8 @@ const tests = [
   ['lists of things in cells: each, keep, fold, take, drop, times', 'xs : [1, 2, 3, 4]\n[xs each [x | x * 2], xs keep [x | x > 2], xs fold [0, [a b | a + b]], xs take 2, xs drop 3, 3 times [i | i * i]]', '[[2, 4, 6, 8], [3, 4], 10, [1, 2], [4], [1, 4, 9]]'],
   ['each works out its fields, so its effects happen (review, section 4, 3)', '[1, 2] each [x | print x]\n"done"', '1 | 2 | done'],
   ['sort 2,000 numbers without going deep; equal ones keep their order', 'xs : (2000 times [i | i * 7 mod 1999]) sort [a b | a < b]\n[xs #count, xs take 3, xs last, [[k : 1, n : "a"], [k : 0, n : "b"], [k : 1, n : "c"]] sort [a b | a k < (b k)] each [r | r n]]', '[2000, [0, 1, 2], 1998, ["b", "a", "c"]]'],
-  ['a quantity is finite: it can be shown whole (review, section 4, 5)', '2 m', '[#kind : "quantity", amount : 2, power : 1, ~m : measure [amount, power + 1], ~cm : measure [amount / 100, power + 1], ~mm : measure [amount / 1000, power + 1], * : [b | measure [amount * (b amount), power + (b power)]], + : [b | if (b power = power) [measure [amount + (b amount), power], fail "can\'t add {b amount} (power {b power}) to {amount} (power {power})"]]]'],
-  ['adding different powers is an error', '2 m + (3 m * 2 m)', "stopped: line 1: +: can't add 6 (power 2) to 2 (power 1)"],
+  ['a quantity is finite: plain data, its words a gene (review, section 4, 5)', '2 m', '[#kind : "quantity", amount : 2, power : 1]'],
+  ['adding different powers is an error', '2 m + (3 m * (2 m))', "stopped: line 1: +: can't add 6 (power 2) to 2 (power 1)"],
   // ---- errors in plain words, at the writer's line (REPORT.md, finding 7 and the table in 20), the same from both engines
   ['take forgives at the edge (rule 6): more than there are gives them all', 'xs : [1, 2]\nn : 5\n[xs take n, xs take 1, [] take 3]', '[[1, 2], [1], []]'],
   ['a library word that fails names the writer\'s line', 'xs : [1, 2]\nn : 5\nn match [1]', 'stopped: line 3: match takes keys and results in pairs: this has 1 items'],
@@ -423,8 +424,8 @@ tests.push(
   ['… and a cell\'s own field comes first', '[ball : "mine", court : "Owner"] ball', 'mine'],
   ['a gene\'s word reading a field the cell lacks says which it needs and which the cell has', '[id : "rfi-9", title : "Stair nosing", status : "Open"] is-late "2027-04-19"', 'stopped: line 1: is-late needs a due field; this cell has id, title, status'],
   ['… through another word of the cells too (ball reads trade at an open punch item)', '[id : "punch-9", status : "Open"] ball', 'stopped: line 1: ball needs a trade field; this cell has id, status'],
-  ['a page joins a gene onto its cells\' words; a cell outside that page answers nothing of it', 'loud : [~shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[page [title : "Pour"], [title : "Pour"] has "shout"]', '["Pour!", false]'],
-  ['… there, without it, the word is no field of the cell', 'loud : [~shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[title : "Pour"] shout', 'stopped: line 3: [title : "Pour"] has no field shout: did you mean sort?'],
+  ['a page joins a gene onto its cells\' words; a cell outside that page answers nothing of it', 'loud : [shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[page [title : "Pour"], [title : "Pour"] has "shout"]', '["Pour!", false]'],
+  ['… there, without it, the word is no field of the cell', 'loud : [shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[title : "Pour"] shout', 'stopped: line 3: [title : "Pour"] has no field shout: did you mean sort?'],
   ['two genes giving one word in a scope: the ordinary error of a name in both', 'a : [w : [x | 1]]\nb : [w : [x | 2]]\nliteral-cell : literal-cell .. a .. b', 'stopped: line 3: w is in both: change it in the second with w := …, or leave one out'],
   ['… and a gene giving a word the cells already answer', 'g : [count : [x | 0]]\nliteral-cell : literal-cell .. g', 'stopped: line 2: count is in both: change it in the second with count := …, or leave one out'],
   ['words written in literal-cell\'s own cell still see the cell whole, as cell, so a record\'s fields never break them', '[cell : 5, f : 7, 1, 2] each [x | x * 10]', '[10, 20]'],
@@ -452,7 +453,7 @@ extra.push(['[ ]! is ( ), ~( ) is [ ], ~x is [x]: 200 random programs agree (val
   const rand = seeded(20); let same = 0, errors = 0, prints = 0, differ = '';
   for (let k = 0; k < 200; k++) { const s = heldSteps(rand), e = heldSteps(rand, true);
     const forms = [`x : 7\nv : (${s})\n[v, x]`, `x : 7\nv : [${s}]!\n[v, x]`, `x : 7\nc : [${s}]\nv : c!\n[v, x]`, `x : 7\nc : ~(${s})\nv : c!\n[v, x]`];
-    const fields = [`x : 7\nc : [~f : ${e}]\n[c f, c f]`, `x : 7\nc : [f : ${e}]\n[c f, c f]`];
+    const fields = [`x : 7\ng : [z | ~f : ${e}, [f, f]]\ng 0`, `x : 7\nc : [f : ${e}]\n[c f, c f]`];   // ~f, a lazy name of a run, is a field held: [f]
     const a = forms.map(f => go(f)), b = forms.map(f => goC(f)), fa = fields.map(f => go(f)), fb = fields.map(f => goC(f));
     if ([...a, ...b].every(o => o === a[0]) && [...fa, ...fb].every(o => o === fa[0])) { same++; if (/stopped/.test(a[0])) errors++; if (a[0].includes(' | ')) prints++ }
     else differ ||= `${s} / ${e}\n    ${[...a, ...b, ...fa, ...fb].join('\n    ')}` }
@@ -462,8 +463,8 @@ const counted = (E, src) => { out = []; try { const v = E.show(E.exec(E.load(src
 extra.push(['the memo rule: settings font-size := 16, and everything that read it follows; nothing else is worked out again (compiled and on the referee)', () => {
   const src = 'settings : [font-size : 12, debug : false]\ntheme : [size : settings font-size, double : size * 2, label : "size {settings font-size}", gap : 5 * 2]\n' +
     't0 : tally 0\nn1 : (theme double, theme label, theme gap, tally 0) - t0\nn2 : (theme double, theme label, theme gap, tally 0) - t0 - n1\nsettings font-size := 16\n' +
-    'n3 : (theme double, theme label, theme gap, tally 0) - t0 - n1 - n2\n[n1, n2, n3, theme double, theme label, theme gap]';
-  return [counted(S, src), counted(C, src)].join(' · ') }, '[4, 0, 3, 32, "size 16", 10] · [4, 0, 3, 32, "size 16", 10]']);
+    'n3 : (theme double, theme label, theme gap, tally 0) - t0 - n1 - n2\n[n2, n3, theme double, theme label, theme gap]';   // n1, the first reads, is 0 where the compiler worked them out as it made them
+  return [counted(S, src), counted(C, src)].join(' · ') }, '[0, 3, 32, "size 16", 10] · [0, 3, 32, "size 16", 10]']);
 extra.push(['the memo rule on 60 random cells: a setting changed, the fields that read it (or read one that did) worked out again, the rest kept; values as a cell made afresh (compiled and on the referee)', () => {
   const rand = seeded(7), r = n => Math.floor(rand() * n); let ok = 0, differ = '';
   for (let k = 0; k < 60; k++) {
@@ -471,9 +472,9 @@ extra.push(['the memo rule on 60 random cells: a setting changed, the fields tha
     for (let i = 1; i <= n; i++) { if (rand() < .2) { fs.push(`f${i} : ${r(9)}`); deps.push(null); continue }   // a literal: made straight away, never worked out
       const refs = Array.from({ length: 1 + r(2) }, () => rand() < .5 || i === 1 ? `s${1 + r(3)}` : `f${1 + r(i - 1)}`); fs.push(`f${i} : ${refs.join(' + ')} + ${r(5)}`);
       deps.push(new Set(refs.flatMap(x => x[0] === 's' ? [x] : [...(deps[+x.slice(1) - 1] ?? [])]))) }
-    const ch = `s${1 + r(3)}`, all = Array.from({ length: n }, (_, i) => `c f${i + 1}`).join(', '), held = deps.filter(Boolean).length, follow = deps.filter(d => d?.has(ch)).length;
+    const ch = `s${1 + r(3)}`, all = Array.from({ length: n }, (_, i) => `c f${i + 1}`).join(', '), follow = deps.filter(d => d?.has(ch)).length;
     const src = `s1 : 1\ns2 : 2\ns3 : 3\nc : [${fs.join(', ')}]\nt0 : tally 0\nn1 : (${all}, tally 0) - t0\nn2 : (${all}, tally 0) - t0 - n1\n${ch} := 10\nn3 : (${all}, tally 0) - t0 - n1 - n2\n` +
-      `d : [${fs.join(', ')}]\n[n1, n2, n3, [${all}] = [${all.replace(/c f/g, 'd f')}]]`, want = `[${held}, 0, ${follow}, true]`, a = counted(S, src), b = counted(C, src);
+      `d : [${fs.join(', ')}]\n[n2, n3, [${all}] = [${all.replace(/c f/g, 'd f')}]]`, want = `[0, ${follow}, true]`, a = counted(S, src), b = counted(C, src);
     if (a === want && b === want) ok++; else differ ||= `${src}\n    want ${want}; referee ${a}; compiled ${b}` }
   return differ || `${ok} kept and followed as they should` }, '60 kept and followed as they should']);
 extra.push(['a held step with an effect runs at most once a turn, even when a name it read changes; in the next turn it follows (compiled and on the referee)', () => [S, C].map(E => {

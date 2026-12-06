@@ -124,6 +124,7 @@ function cell(p, open) {   // the steps up to the matching ] or )
   end(); const last = p.t[p.i - 2];
   for (const it of raw) d.items.push(step(it, p, last));
   d.text = '[' + p.src.slice(open && !open.ind ? open.end : open ? open.at : 0, t ? t.at : p.src.length).trim().replace(/\s+/g, ' ') + ']';
+  if (open && open.k !== '(' && !d.inputs.length) for (const it of d.items) if (it.lazy) fail(`~${it.name} : ~ on a field adds nothing now: every field of a cell is worked out when it is read, and follows a copy's changes. Write ${it.name} : ${it.text} (~ still holds a name in a run, [x | ~y : …], and an input, [~b | …])`, it);
   const own = new Set();   // a cell without | that changes a name it doesn't own is a method: it runs when sent, inside the cell that got it
   d.method = !d.inputs.length && d.items.some(it => { if (it.name !== undefined) own.add(it.name); return it.change && !own.has(it.change[0]) });
   return d;

@@ -17,6 +17,7 @@
 // something that isn't finite: the module stops (a trap) and the run is done again in JavaScript, which gives the error
 // with its line. Nothing in the subset has an effect, so running again is safe.
 import * as C from './compile.js';
+import { lazyOf } from './hold.js';
 const { find, kindIn, isCell, list, ext, G } = C.inside;
 
 // ---- bytes
@@ -37,7 +38,7 @@ const LAZY = { count: 'cell #count', last: 'cell (cell #count)' };
 const core = (k, w) => G.names.get('literal-' + k).v.f.get(w)?.v;
 function wordOf(g, env, kind, w) {   // which of the subset's words w is on this kind, here; null if none (or not the library's own)
   const f = kindIn(env, 'literal-' + kind).f.get(w); g.guards.push(() => kindIn(env, 'literal-' + kind).f.get(w) === f); if (!f) return null;
-  if (f.lazy) return LAZY[w] === f.lazy.text ? w : 'other';
+  const L = lazyOf(f); if (L) return LAZY[w] === L.text ? w : 'other';   // a word that is a step (a held field of the kind's cell)
   if (kind === 'number' && (F[w] || w === 'floor' || w === 'sqrt')) return f.v === core('number', w) ? w : 'other';
   if (kind === 'cell' && w === '..') return f.v === C.join ? w : 'other';
   return f.v?.fn && LIB[w] === f.v.fn.text ? w : 'other';

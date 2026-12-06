@@ -1,7 +1,7 @@
 #about : "Lazy inputs, match and any: 10,000 synthetic RFIs classified by status, age and priority. Each RFI has a lazy age, worked out only when a class asks for it."
 today : 2500
 statuses : ["open", "answered", "closed", "void"]
-rfis : 10000 times [i | [id : "rfi-{i}", status : statuses (i * 7 mod 4 + 1), raised : i * 13 mod 2400, priority : if (i mod 9 = 0) ["urgent", "normal"], ~age : today - raised]]
+rfis : 10000 times [i | [id : "rfi-{i}", status : statuses (i * 7 mod 4 + 1), raised : i * 13 mod 2400, priority : if (i mod 9 = 0) ["urgent", "normal"], age : today - raised]]
 #class : "the first test that holds picks the class; each result is worked out only when picked"
 class : [r | true match [
   r status = "void", "void"
