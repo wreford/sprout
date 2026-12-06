@@ -3,7 +3,7 @@
 // A run started by the loop can stop between its own steps (one level deep) and go on in a later turn: open() and
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
 // the top (2/host). A send in tail position doesn't count toward the depth limit.
-import { Fail, fail, load, across, noField, unknown, missing, near, picksChange } from './read.js';
+import { Fail, fail, load, across, noField, unknown, missing, near, bareStep } from './read.js';
 export { Fail, fail, load };
 export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null, late: null };   // late: asked now and then, from a long run (a host's time limit)   // effect: a host's handler for effects
 export const LIMIT = 400;
@@ -77,14 +77,14 @@ const look = (s, t) => t.own ? [s.names.get(t.w), s] : t.site ? lk(s, t.site) : 
 // before a file runs, each cell written in it learns its place: its names, and whether it is a run
 function prepare(d, up) {
   d.holds = d.inputs.some(x => x.held); d.fast = FAST[d.text]; d.same = d.text === '[x | x]';   // same: a cell that gives its message back, as if does   // a library word with a faster version underneath (only while its text is the library's own)
-  const f = { d, names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || d.items.some(i => i.lazy), up };   // a run, or a cell with ~ fields (worked out in the cell asked, or for a kind word's value)
+  const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || d.items.some(i => i.lazy), up };   // a run, or a cell with ~ fields (worked out in the cell asked, or for a kind word's value)
   for (const x of d.inputs) if (x.dflt) placed(x.dflt, f);
   for (const it of d.items) placed(it.chain, f);
 }
 function placed(ts, ctx) {
   ts.ctx = ctx;
   const one = t => { t.ctx = ctx; if (t.bang) one(t.bang); if (t.chain) placed(t.chain, ctx); if (t.parts) t.parts.forEach((p, k) => k % 2 && placed(p, ctx));
-    if (t.c) t.run && single(t.c) ? placed(t.c.items[0].chain, ctx) : t.run && bind1(t.c) ? (placed(t.c.items[0].chain, ctx), ctx.names.add(t.c.items[0].name), ctx.d.inner = true) : prepare(t.c, ctx) };   // (x : v): x is made in the cell around
+    if (t.c) t.run && single(t.c) ? placed(t.c.items[0].chain, ctx) : prepare(t.c, ctx) };
   ts.forEach(one);
 }
 const deeper = (d = 0, t) => d + 1 > LIMIT ? fail(`this goes deeper than ${LIMIT} calls (a recursion that never ends?)`, t) : d + 1;
@@ -95,7 +95,6 @@ const setName = (names, k, f) => { if (typeof k === 'string' && k.startsWith('li
 const OPS = { '+': (a, b) => a + b, '-': (a, b) => a - b, '*': (a, b) => a * b, '/': (a, b) => a / b, '<': (a, b) => a < b, '>': (a, b) => a > b, '<=': (a, b) => a <= b, '>=': (a, b) => a >= b };
 let code = new WeakMap();
 const single = c => !c.inputs.length && c.items.length === 1 && c.items[0].name === undefined && !c.items[0].change;   // ( one step ): worked out in place
-const bind1 = c => !c.inputs.length && c.items.length === 1 && c.items[0].name !== undefined && !c.items[0].lazy;   // (x : v): round brackets only around it
 function compile(ts) {   // strictly left to right; a plain sum or comparison is worked out straight, when the word in scope is the core's
   const K = [], fn = new Function('R', 'K', 's', 'tail', `let v, X;\n${chainSrc(ts, K, 'tail')};\nreturn v?.t ? R.force(v) : v`); return (s, tail) => fn(R, K, s, tail);
 }
@@ -106,7 +105,7 @@ function chainSrc(ts, K, tl, z = 0, o = null) {   // o: a run written with plain
   const inl = ts => `(() => { let v${z + 1}, X${z + 1}; ${chainSrc(ts, K, 'false', z + 1, o)}; return v${z + 1}?.t ? R.force(v${z + 1}) : v${z + 1} })()`;   // a chain in this same place, worked out here
   const one = t => t.n !== undefined ? String(t.n) : t.s !== undefined ? q(t.s) : t.bang ? `R.bang(${one(t.bang)}, ${k(t)}, s)`
     : t.parts ? (o ? `(${t.parts.map((p, i) => i % 2 ? `R.show(${inl(p)})` : q(p)).join(' + ')})` : `R.parts(${k(t)}, s)`)
-    : t.chain ? (o ? inl(t.chain) : `R.run1(${k(t)}.chain, s)`) : t.c ? (t.run ? bind1(t.c) ? `R.bind1(${k(t)}, s)` : (single(t.c) ? `R.bang1(${o ? inl(t.c.items[0].chain) : `R.run1(${k(t)}.c.items[0].chain, s)`}, ${k(t)}, s)` : `R.round(${k(t)}, s)`) : `R.make(${k(t)}.c, s)`)
+    : t.chain ? (o ? inl(t.chain) : `R.run1(${k(t)}.chain, s)`) : t.c ? (t.run ? (single(t.c) ? `R.bang1(${o ? inl(t.c.items[0].chain) : `R.run1(${k(t)}.c.items[0].chain, s)`}, ${k(t)}, s)` : `R.round(${k(t)}, s)`) : `R.make(${k(t)}.c, s)`)
     : jv(t) ?? (t.own ? `R.mine(s, ${q(t.w)}, ${k(t)})` : `R.name(s, ${k(t)})`);
   const msg = t => { const x = t.w !== undefined && jv(t); return x ? `, ${x}` : '' };   // a message that is a bound name: its value, given
   const f = ts[0], path = ts.length > 1 && f.w !== undefined && !f.held;
@@ -156,7 +155,7 @@ function written(d) {
 class VarScope { constructor(up, depth, hold, whole, kup) { this.up = up; this.depth = depth; this.hold = hold; this.whole = whole; this.kup = kup; this.fn = null; this.names = this }
   get(n) { return this.fn(n) } has(n) { return this.fn(n) !== undefined } set(n, f) { this.fn(n, f); return this } *keys() { for (const n of this.all) if (this.fn(n)) yield n } }
 function vars(d) {
-  if (d.inner || d.inputs.some(x => x.held || x.dflt) || d.items.some(it => it.change || it.lazy)) return null;
+  if (d.inputs.some(x => x.held || x.dflt) || d.items.some(it => it.change || it.lazy)) return null;
   const names = new Map(), all = [...d.inputs.map(x => x.name), ...d.items.filter(it => it.name !== undefined).map(it => it.name)];
   if (new Set(all).size !== all.length) return null;
   all.forEach((w, i) => names.set(w, i));
@@ -214,9 +213,8 @@ function step(d, i, s, tail) {
   } catch (e) { if (!s.keepGoing || !(e instanceof Fail)) throw e; s.errors.push([it, e]) }
 }
 function steps(d, s, tail) { s.last = undefined; for (let i = 0; i < d.items.length; i++) { const r = step(d, i, s, tail && i === d.items.length - 1); if (r) return r } return s.last }
-function bindIn(s, it, v) {   // x : v makes x here (a held branch's place gets names of its own) and gives v
+function bindIn(s, it, v) {   // x : v makes x here and gives v
   if (s.names.has(it.name)) fail(`${it.name} is a name here already: write ${it.name} := … to change it`, it);
-  if (s.names === NONE) s.names = new Fields();
   setName(s.names, it.name, it.lazy ? { lazy: it, env: s.up } : { v }); return v;
 }
 // x := v, or a path (rfi status := v): in this cell, through round brackets, or in the cell a method got its message as
@@ -274,7 +272,7 @@ function send(v, m, t, sc, tail) {
   fail(t.w !== undefined ? nofield(v, t.w, sc) : `${brief(v)} takes no message`, t);
 }
 function pick(m, k, t, sc, tail) {   // a held [a, b] gives one field and works out only that one
-  if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) { let n = 0; picksChange(m.t.c);
+  if (m?.t?.c && !m.t.run && !m.t.c.inputs.length) { let n = 0; bareStep(m.t.c);
     for (const it of m.t.c.items) if (it.name === undefined && !it.change && ++n === k) return runChain(it.chain, { names: NONE, up: m.env, depth: sc.depth, through: true }, tail);
     fail(`${k === 1 ? 'true' : 'false'} picks field ${k}, and this cell has ${n}: give it [when true, when false]`, t) }
   const c = m?.t ? force(m) : m; if (!isCell(c) || !c.f.has(k)) fail(`true and false pick a field of the cell sent to them: send [this, that]`, t);
@@ -284,7 +282,7 @@ function pick(m, k, t, sc, tail) {   // a held [a, b] gives one field and works 
 function next(v, t, s, X, tail, pre) {   // pre: the message's value, when it is a name the code already has
   if (v?.t) {   // a held cell: #count and a number pick from it without working the rest out
     const lit = v.t.c && !v.t.run && !v.t.c.inputs.length;
-    if (lit && t.w === '#count') { picksChange(v.t.c); if (X) X.p = null; return v.t.c.items.filter(it => it.name === undefined && !it.change).length }
+    if (lit && t.w === '#count') { bareStep(v.t.c); if (X) X.p = null; return v.t.c.items.filter(it => it.name === undefined && !it.change).length }
     const k = lit && !(t.w !== undefined && field({ f: NONE }, t.w, s)) ? runChain(chainOf(t), s) : undefined;
     if (typeof k === 'number') { if (X) X.p = null; return pick(v, k, t, s, tail) }
     v = force(v); if (k !== undefined) { if (X) X.p = null; return send(v, k, t, s, tail) } }
@@ -327,7 +325,7 @@ function run(d, env, m, callee, t, sc, depth = deeper(sc.depth, t)) {
   if (use.run === 'vars' && !hooks.step && !hooks.watch && !(d.fast && use.words === 'js') && d.inputs.length) { if (d.varsE !== E) { d.varsE = E; d.vars = vars(d) } if (d.vars) return d.vars(env, m, callee, t, depth) }
   const s = open(d, env, m, callee, t, sc, depth);
   if (d.fast && use.words === 'js') { const r = d.fast(s, d); if (r !== SLOW) return r }
-  const last = d.inputs.length && use.run !== 'steps' && !d.inner && !hooks.step && !hooks.watch ? (d.genE === E ? d.gen : (d.genE = E, d.gen = written(d)))(s, !s.hold) : steps(d, s, !s.hold);
+  const last = d.inputs.length && use.run !== 'steps' && !hooks.step && !hooks.watch ? (d.genE === E ? d.gen : (d.genE = E, d.gen = written(d)))(s, !s.hold) : steps(d, s, !s.hold);
   return last instanceof Tail ? last : close(s, last, t);
 }
 function open(d, env, m, callee, t, sc, depth) {   // a run's cell, its message unpacked; its steps not yet worked out
@@ -364,7 +362,6 @@ const R = {
   bang1: (v, t, sc) => v?.fn ? call(v, undefined, t, sc) : v,   // ( x ) is [x]!: x, and a cell with | sent no message
   round(t, sc) { const s = { names: new Fields(), up: sc, through: true, depth: sc.depth }, last = steps(t.c, s), it = t.c.items.at(-1);   // ( … ) gives its last step's value
     if (last === undefined) fail('this cell gives no value', t); return it.name === undefined && !it.change && last?.fn ? call(last, undefined, t, sc) : last },   // (f): f sent no message
-  bind1(t, s) { const it = t.c.items[0]; return bindIn(s, it, runChain(it.chain, s)) },   // (x : v): x made in the cell around, and v
   parts(t, s) { let o = ''; for (const [k, p] of t.parts.entries()) o += k % 2 ? show(runChain(p, s)) : p; return o },
   Tail, fail, setName, assign, NONE, deeper, hooks, show, gather, close, Fields,
   direct: (v, m, t, s, tail) => tail ? new Tail(v, m, t) : call(v, m, t, s),
