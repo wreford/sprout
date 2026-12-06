@@ -162,14 +162,14 @@ draws : [seed | [run k |
 #risk-chance : "risk-chance likelihood: a risk's likelihood (1 to 5, as CORE's risks give it) as its chance in a run: the middle of each fifth (1.0's forecast). Example: risk-chance 3 gives 0.5"
 risk-chance : [p | p match [1, 0.1, 2, 0.3, 3, 0.5, 4, 0.7, 5, 0.9, any, 0]]
 #hedge : "hedge [network, risks, cost]: the network with what may go wrong and what time costs (Hedge, decision 65). risks: each [id, chance (0 to 1), days, cost, on (an activity's id, or \"\" for the finish itself)], taken in order of id as 1.0's engine takes them, so risk j is drawn at draw [run, activities + j] (one on an activity done adds nothing, as in 1.0); the network keeps them as numbers only, four a risk (chance, days, cost, and on: the activity's place, 0 for the finish), so the numbers strategy wasm runs the runs; cost: [base (the budget or its forecast), per-day (what a working day later costs), planned (the finish planned, a date)]. Example: hedge [network [[[id : \"a\", start : \"2026-12-07\", days : 3]], weekdays, \"2026-12-07\"], [[id : \"r\", chance : 0.5, days : 2, cost : 100, on : \"a\"]], [base : 0, per-day : 0, planned : \"2026-12-09\"]] risks gives [0.5, 2, 100, 1]"
-hedge : [net rs cost |
+hedge : [net rs money |
   n : net acts count, sorted : rs sort [a b | a id < (b id)]
   place : (n times [k | [net ids k, k]]) from-pairs
   on : sorted each [r | if (place has (r on)) [place get (r on), 0]]
   net .. [
-    acts : n times [k | a : net acts k, a .. [risks : if (a done = 1) [[], (on count times [j | j]) keep [j | on j = k]]]]
-    risks : sorted count times [j | r : sorted j, [r chance, r days, r cost, on j]] fold [[], [a b | a .. b]]
-    cost : [base : cost base, per-day : cost per-day, planned : net calendar index (cost planned)]
+    acts := n times [k | a : net acts k, a .. [risks := if (a done = 1) [[], (on count times [j | j]) keep [j | on j = k]]]]
+    risks := sorted count times [j | r : sorted j, [r chance, r days, r cost, on j]] fold [[], [a b | a .. b]]
+    cost := [base : money base, per-day : money per-day, planned : net calendar index (money planned)]
   ]
 ]
 #fired : "fired [risks, n, run, draw]: the days each risk adds in that run (risks as hedge keeps them, four numbers a risk): its days when its draw (draw [run, n + j], n the network's activities) comes under its chance, else 0. Example: fired [[0.5, 3, 0, 1, 0.1, 9, 0, 0], 1, 1, [r k | 0.3]] gives [3, 0]"

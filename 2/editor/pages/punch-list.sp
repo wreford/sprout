@@ -20,7 +20,7 @@ status :
 #close-saves-it : "closing an item: it's saved where it happens, and the state has it closed"
 close :
   s id |
-  closed : (s items keep [i | i id = id]) 1 .. [done : true]
+  closed : (s items keep [i | i id = id]) 1 .. [done := true]
   "punch-list" save closed
   s items := s items each [i | if (i id = id) [closed, i]]
   s

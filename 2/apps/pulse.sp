@@ -48,18 +48,18 @@ thread-title : [s t | r : s records keep [x | x id = t], if (t = (channel s)) [i
 opened :
   s e |
   ms : "messages" records
-  who : e who
+  me : e who
   pages : e get "pages"
-  s1 : s .. [today : e today, who : who, view : e project view-of, begin : e, messages : ms, seen : "seen" records keep [x | x id = (seen-id who)], apps : if (pages = none) [[], apps-in pages], menu : start menu]
-  s2 : if (e get "again" = true and (s thread != "")) [s1, s1 .. [thread : channel s1]]
-  s3 : s2 .. [records : named-records s2, people : "contacts" records]
-  s3 .. [results : results-for s3]
+  s1 : s .. [today := e today, who := me, view := e project view-of, begin := e, messages := ms, seen := "seen" records keep [x | x id = (seen-id me)], apps := if (pages = none) [[], apps-in pages], menu := start menu]
+  s2 : if (e get "again" = true and (s thread != "")) [s1, s1 .. [thread := channel s1]]
+  s3 : s2 .. [records := named-records s2, people := "contacts" records]
+  s3 .. [results := results-for s3]
 apps-in : [ps | ps keep [p | p != "pulse" and (p app get "kind" = "app")] each [p | [name : p, title : p app title]]]
 #records-named : "the records the messages in view name (their kinds read, not every record kept)"
 named-records : [s | ids : (in-view [s messages, s view] fold [[s thread], [a m | a .. (ids-in (m text)) .. (m cites)]]) unique, ids each [i | kind-of i] keep [k | k != ""] unique each [k | k records] fold [[], [a x | a .. x]]]
 
 #an-app-run-here : "another app's page opened as itself: its start sent the begin event this page was sent, with the project in view"
-opened-app : [s name | a : name app, a update [a start, s begin .. [self : name, project : s view project, again : false]]]
+opened-app : [s name | a : name app, a update [a start, s begin with ["self", name] with ["project", s view project] with ["again", false]]]
 #an-action : "a button that does something (not a choice of a filter or form, which says is; not an Add or Filter that opens a fold; not a record's own number, which opens it)"
 id-of : [c | i : c on get "id", if (i = none) ["", i]]
 is-choice : [c | c kind = "button" and (c on get "is" != none) and (c on on != "open")]
@@ -146,15 +146,15 @@ follow : [rep ws rs |
   others : rep where keep [c | c field != "first name"]
   had : if (names count = 0) [[], names 1 is]
   too : at "too" + (at "also")
-  if (at "less" > 0) [rep .. [columns : short-set keep [f | rep columns keep [c | c = f] count > 0], detail : "short"],
-  if (at "more" > 0) [rep .. [columns : full-set rs .. (rep columns keep [c | personal keep [p | p = c] count > 0]), detail : "full"],
-  if (at "add" > 0 and (field (w (at "add" + 1)) != "")) [rep .. [columns : rep columns .. [field (w (at "add" + 1))] unique],
-  if ((at "remove" + (at "drop") + (at "without")) > 0) [(f : field (w (at "remove" + (at "drop") + (at "without") + 1)), rep .. [columns : rep columns keep [c | c != f]]),
-  if (at "sort" > 0 and (field (w (at "sort" + 2)) != "")) [rep .. [sort : field (w (at "sort" + 2))],
-  if (at "group" > 0 and (field (w (at "group" + 2)) != "")) [rep .. [group : field (w (at "group" + 2))],
-  if (too > 0) [(n : one-of (w (if (at "show" > 0) [at "show" + 1, too - 1])), rep .. [where : others .. [[field : "first name", is : (had .. (forms-of n)) unique]]]),
-  if (at "only" > 0) [rep .. [where : others .. [[field : "first name", is : [one-of (w (at "only" + 1))]]]],
-  if (ws keep [x | x = "late" or (x = "open") or (x = "closed")] count > 0) [rep .. [where : (rep where keep [c | c field != "state"]) .. [[field : "state", is : ws keep [x | x = "late" or (x = "open") or (x = "closed")] 1]]], none]]]]]]]]]
+  if (at "less" > 0) [rep .. [columns := short-set keep [f | rep columns keep [c | c = f] count > 0], detail := "short"],
+  if (at "more" > 0) [rep .. [columns := full-set rs .. (rep columns keep [c | personal keep [p | p = c] count > 0]), detail := "full"],
+  if (at "add" > 0 and (field (w (at "add" + 1)) != "")) [rep .. [columns := rep columns .. [field (w (at "add" + 1))] unique],
+  if ((at "remove" + (at "drop") + (at "without")) > 0) [(f : field (w (at "remove" + (at "drop") + (at "without") + 1)), rep .. [columns := rep columns keep [c | c != f]]),
+  if (at "sort" > 0 and (field (w (at "sort" + 2)) != "")) [rep .. [sort := field (w (at "sort" + 2))],
+  if (at "group" > 0 and (field (w (at "group" + 2)) != "")) [rep .. [group := field (w (at "group" + 2))],
+  if (too > 0) [(n : one-of (w (if (at "show" > 0) [at "show" + 1, too - 1])), rep .. [where := others .. [[field : "first name", is : (had .. (forms-of n)) unique]]]),
+  if (at "only" > 0) [rep .. [where := others .. [[field : "first name", is : [one-of (w (at "only" + 1))]]]],
+  if (ws keep [x | x = "late" or (x = "open") or (x = "closed")] count > 0) [rep .. [where := (rep where keep [c | c field != "state"]) .. [[field : "state", is : ws keep [x | x = "late" or (x = "open") or (x = "closed")] 1]]], none]]]]]]]]]
 ]
 #a-report-run : "a report over its kind's records (those in view): the rows, the columns shown (a personal one only to a role that may see it, else said why), sorted and grouped, a company's id shown as its name, and the report in one plain line"
 table :
@@ -203,29 +203,29 @@ answer :
           )
 
 #a-message : "a message kept: who, when (the demonstration's day, this device's time), its thread and project; only ever added"
-post : [s m | r : [id : "message" next-id (s messages each [x | x id]), project : project-for (s view), thread : s thread, who : s who, at : s today at-now, text : "", kind : "talk", photo : "", place : "", cites : [], apply : "", report : "", base : "", reply-to : ""] .. m, "messages" save r, s .. [messages : s messages .. [r]]]
+post : [s m | r : [id : "message" next-id (s messages each [x | x id]), project : project-for (s view), thread : s thread, who : s who, at : s today at-now, text : "", kind : "talk", photo : "", place : "", cites : [], apply : "", report : "", base : "", reply-to : ""] .. m, "messages" save r, s .. [messages := s messages .. [r]]]
 #read-marks : "what the reader has seen, by thread: a record of theirs, saved as a thread is opened or written in"
-mark-seen : [s t | old : if (s seen count = 0) [[], s seen 1 counts], r : [id : seen-id (s who), who : s who, counts : old .. ([[t, in-thread [s, t] count]] from-pairs)], "seen" save r, s .. [seen : [r]]]
-open-thread : [s t | s2 : s .. [thread : t, list : false, csv : ""], s3 : s2 .. [records : named-records s2], mark-seen [s3 .. [results : results-for s3], t]]
+mark-seen : [s t | old : if (s seen count = 0) [[], s seen 1 counts], r : [id : seen-id (s who), who : s who, counts : old with [t, in-thread [s, t] count]], "seen" save r, s .. [seen := [r]]]
+open-thread : [s t | s2 : s .. [thread := t, list := false, csv := ""], s3 : s2 .. [records := named-records s2], mark-seen [s3 .. [results := results-for s3], t]]
 #send : "what's typed goes by its first mark: / a command, ? the assistant, else talk (with the photo and place, if any)"
 send :
   s |
   t : s draft words join " "
   c : if (t = "") ["", t split "" 1]
-  s1 : s .. [draft : "", photo : "", place : "", note : ""]
+  s1 : s .. [draft := "", photo := "", place := "", note := ""]
   if (t = "" and (s photo = "") and (s place = ""))
     s
     (
       s2 : c match ["/", (r : run [s1, t], post [post [s1, [text : t, kind : "command"]], [who : r who, text : r text, kind : "reply", cites : r cites]]), "?", (a : answer [s1, t], post [post [s1, [text : t, kind : "question"]], [who : assistant, text : a text, kind : if (a apply = "") ["answer", "proposal"], cites : a cites, apply : a apply, report : a report, base : a base]]), any, post [s1, [text : t, photo : s photo, place : s place]]]
-      s3 : s2 .. [records : named-records s2]
-      mark-seen [s3 .. [results : results-for s3], s thread]
+      s3 : s2 .. [records := named-records s2]
+      mark-seen [s3 .. [results := results-for s3], s thread]
     )
 #apply-or-dismiss : "a proposal applied (its command run as the person who applies it, the reply after it) or dismissed; either is a message after it, so it's settled"
 settle :
   s id yes |
   p : (s messages keep [m | m id = id]) 1
   if (yes)
-    (r : run [s, p apply], s2 : post [post [s, [text : "Applied: {p apply}", kind : "applied", reply-to : id]], [who : r who, text : r text, kind : "reply", cites : r cites]], s2 .. [records : named-records s2])
+    (r : run [s, p apply], s2 : post [post [s, [text : "Applied: {p apply}", kind : "applied", reply-to : id]], [who : r who, text : r text, kind : "reply", cites : r cites]], s2 .. [records := named-records s2])
     post [s, [text : "Dismissed.", kind : "dismissed", reply-to : id]]
 settled : [s id | s messages keep [m | m reply-to = id] count > 0]
 #completion : "while a / is typed, the app named's commands (worked out once, then kept)"
@@ -233,29 +233,29 @@ typing :
   s t |
   ws : t words
   name : if (ws count = 0 or ((t split "" 1) != "/")) ["", ws 1 split "" drop 1 join ""]
-  s2 : s .. [draft : t]
+  s2 : s .. [draft := t]
   if (name = "" or (name = (s menu app)) or (s apps keep [x | x name = name] count = 0) or (ws count < 2 and ((t split "" last) != " ")))
     s2
-    s2 .. [menu : [app : name, commands : commands [s, name]]]
+    s2 .. [menu := [app : name, commands : commands [s, name]]]
 
 update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", (s : state .. [view : state view .. [project : event is]], open-thread [s, channel s])
+    "project", (s : state .. [view := state view .. [project := event is]], open-thread [s, channel s])
     "draft", typing [state, event text]
     "complete", typing [state, event text]
-    "photo", state .. [photo : event text]
-    "place", state .. [place : event text]
-    "unphoto", state .. [photo : "", place : ""]
+    "photo", state .. [photo := event text]
+    "place", state .. [place := event text]
+    "unphoto", state .. [photo := "", place := ""]
     "send", send state
     "thread", open-thread [state, event id]
-    "threads", state .. [list : state list = false]
+    "threads", state .. [list := state list = false]
     "apply", settle [state, event id, true]
     "dismiss", settle [state, event id, false]
-    "csv", state .. [csv : if (state csv = event id) ["", event id]]
+    "csv", state .. [csv := if (state csv = event id) ["", event id]]
     "pin", post [state, [text : "Pinned.", kind : "pin", report : (state messages keep [m | m id = (event id)]) 1 report]]
-    "unfollow", send (state .. [draft : "? {event say}"])
+    "unfollow", send (state .. [draft := "? {event say}"])
     any, state
 
 #live-card : "a record named in a message, as it is now (round 13's record line): tapping its id opens its thread"
@@ -297,7 +297,7 @@ drop-last-word : [d | ws : d words, ws take (ws count - 1) join " "]
 composer :
   s |
   attached : if (s photo = "" and (s place = "")) [nothing, row ((if (s photo = "") [[], [image [s photo, "The photo to send"]]]) .. (if (s place = "") [[], [chip "at {s place}"]]) .. [button ["Take off", [on : "unphoto"]]])]
-  (box [hints s, attached, row [text-box [text : s draft, on : [on : "draft"], hint : "Message, / or ?", live : true, enter : [on : "send"]], button ["Send", [on : "send"]]]]) .. [class : "box composer"]
+  (box [hints s, attached, row [text-box [text : s draft, on : [on : "draft"], hint : "Message, / or ?", live : true, enter : [on : "send"]], button ["Send", [on : "send"]]]]) .. [class := "box composer"]
 
 draw :
   s |
@@ -330,5 +330,5 @@ tests :
   (r4 : follow [follow [follow [new-report [plain "show me all resources named Steve", people-for-tests], plain "less detail", people-for-tests], plain "add DOB", people-for-tests], plain "show Stephens too", people-for-tests], t : table [r4, people-for-tests, orgs-for-tests, "Project manager", "2027-04-19"], [t rows each [r | r 1], t matched, t line]) = [["Steve Novak", "Stephen Osei", "Steven Park"], ["Steve", "Stephen", "Steven"], "Contacts where first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found"]
   follow [new-report [plain "show me all resources named Steve", people-for-tests], plain "what is this", people-for-tests] = none
   csv-of [cols : ["name", "note"], rows : [["A", "say \"hi\""]]] = "\"name\",\"note\"\n\"A\",\"say \"\"hi\"\"\""
-  (s : start .. [messages : [[id : "message-001", thread : "rfi-004", project : "", text : "a"], [id : "message-002", thread : "rfi-004", project : "", text : "b"]], view : view-for-tests], [unread [s, "rfi-004"], threads s]) = [2, ["riverside-tower-site-offices", "rfi-004"]]
-  draw (start .. [view : view-for-tests, thread : "riverside-tower-site-offices"]) tag = "column"
+  (s : start .. [messages := [[id : "message-001", thread : "rfi-004", project : "", text : "a"], [id : "message-002", thread : "rfi-004", project : "", text : "b"]], view := view-for-tests], [unread [s, "rfi-004"], threads s]) = [2, ["riverside-tower-site-offices", "rfi-004"]]
+  draw (start .. [view := view-for-tests, thread := "riverside-tower-site-offices"]) tag = "column"

@@ -54,6 +54,13 @@ does what is written until the owner says otherwise. Most important first.
 16. **Pausing costs nothing unless asked.** The evaluator is written as generators, so a run can stop before any step
     (inside a call too) and go on later; it yields only when the host's `hooks.pause` says so (each turn's clock, or
     always, for the pause fuzzer).
+17a. **Joining (`[x, y]` is `[x] .. [y]`, owner, 06DEC2026).** A cell written in place on the right of `..` runs its steps
+    on a copy of the left's names, so they see them (`s .. [today := e today]` reads `s`'s own `today` if it names `today`;
+    an outer name the left also has is hidden, so `s .. [rfis := rfis]` reads the state's `rfis`: give the outer one
+    another name first). A cell already made on the right adds its fields (a name in both is an error). A field named by
+    a text (an event's part) is changed with the library's `with [name, value]`, which also adds it when it isn't there.
+    A cell without `|` that changes a name it didn't make is a method, not a cell, so it can't be the left of `..`. Is
+    hiding outer names the wanted reading, or should the right side see only the left's fields it changes?
 17. **Units.** `quantity [number, scale]` makes a quantity in metres with a power (`~mm : quantity [number, 0.001]`);
     a plain number has `amount` (itself) and `power` 0, so a quantity times a number works.
 

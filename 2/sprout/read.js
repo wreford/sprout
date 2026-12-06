@@ -35,6 +35,11 @@ export function bareStep(c) { const it = c.items.find(i => i.change || i.name !=
 // (whose fields have no order) stays one. x .. y: y's last step, else x's when y adds only names.
 export const like = (c, f) => c.last === undefined && !c.stored ? { f } : { f, last: c.last, stored: c.stored };
 export const joined = (l, r, n, f) => r.last !== undefined ? { f, last: typeof r.last === 'number' ? n + r.last : r.last } : r.f.has(1) ? { f } : like(l, f);
+// x .. y (the owner: [x, y] is exactly [x] .. [y]): a name y makes that x has already, and a name in two cells already made
+export const already = (it, of, join) => `${it.name} is ${join ? `a field of ${of || 'the cell before ..'}` : 'a name here'} already: to change it, write ${it.name} := ${it.text}`;
+export const inBoth = k => `${k} is in both: change it in the second with ${k} := …, or leave one out`;
+// the cell x .. y makes: y's steps written after x's (in place: run on a copy of x's names), else y's fields after x's
+export const joinedSteps = (l, d, s) => !d.items.length ? like(l, s.names) : s.key !== undefined ? { f: s.names, last: s.key } : { f: s.names };
 export const unordered = 'this record was read from the store, where its fields have no order, so ! has no last step to give: name the field you want (as in rfi status)';
 // an input missing: what the cell takes, and how to send it
 export function missing(d, name, sent) {

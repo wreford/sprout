@@ -68,7 +68,7 @@ Worked 16, partly 4 (12, 14, 19, 20), no 0. The compiled code and the referee ag
 | Mistake | Message | P | L |
 |---|---|---|---|
 | `rfi stauts` | has no field stauts | clear | clear |
-| a name made twice | total is a name here already: write total := … | clear | clear |
+| a name made twice | total is a name here already: to change it, write total := … | clear | clear |
 | `totl := 5` | totl isn't a name of this cell: := changes a name that exists here | clear | clear |
 | missing input | rate is missing: send a cell with it | fair | clear |
 | `"40" + 5` | "40" has no field + | unclear | fair |

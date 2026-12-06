@@ -16,12 +16,12 @@ start :
   today : "2027-04-19", view : [project : "ALL", projects : [], portfolios : []], subs : [], log : [], orgs : [], reviewers : [], draft : [spec : "", title : "", from : "", reviewer : "", due : ""], dues : [], note : "", status : "all", held : "anyone", open : ""
 
 #revisions-count : "CORE's demonstration gives no revision: it's rev 0"
-rev-of : [r | if (r rev = "") [r .. [rev : 0], r]]
+rev-of : [r | if (r rev = "") [r .. [rev := 0], r]]
 #who-reviews : "the contacts at the consultants (CORE's organizations and contacts)"
 reviewers : [orgs contacts | firms : orgs keep [o | o type = "Consultant"] each [o | o id], contacts keep [c | firms keep [f | f = (c org)] count > 0] each [c | c name]]
 
 #first-open : "CORE's submittals and their versions in the log, the project in view, the firms and the reviewers"
-opened : [s e | orgs : "orgs" records, s .. [today : e today, view : e project view-of, subs : "submittals" records each rev-of, log : "submittals" history each rev-of, orgs : orgs, reviewers : reviewers [orgs, "contacts" records]]]
+opened : [s e | firms : "orgs" records, them : reviewers [firms, "contacts" records], s .. [today := e today, view := e project view-of, subs := "submittals" records each rev-of, log := "submittals" history each rev-of, orgs := firms, reviewers := them]]
 
 #firms : "a firm's name from its id (CORE's from field), and the firms that submit (subcontractors and suppliers)"
 name-of : [s id | o : s orgs keep [x | x id = id], if (o count = 0) [id, o 1 name]]
@@ -35,7 +35,8 @@ results : ["Approved", "Approved as noted", "Revise and resubmit", "Rejected"]
 keep-sub :
   s r |
   "submittals" save r
-  s .. [subs : held [s subs, r], log : s log .. [r], note : ""]
+  kept : held [s subs, r]
+  s .. [subs := kept, log := s log .. [r], note := ""]
 
 #a-submittal-needs : "a spec section, what it is, the firm submitting, the reviewer, and when it's due back; its number follows CORE's highest"
 submit :
@@ -43,22 +44,22 @@ submit :
   d : s draft
   firm : trades s keep [o | o name = (d from)]
   if (d spec words count = 0 or (d title words count = 0) or (firm count = 0) or (d reviewer = "") or (d due = ""))
-    s .. [note : "A submittal needs the spec section, what it is, the firm, the reviewer and a due back date."]
-    (r : [id : "submittal" next-id (s subs each [x | x id]), project : project-for (s view), title : d title, from : firm 1 id, spec : d spec, rev : 0, reviewer : d reviewer, submitted : s today, due : d due, reviewed : "", status : "Submitted"], (keep-sub [s, r]) .. [draft : start draft, note : "{r id} submitted.", open : ""])
+    s .. [note := "A submittal needs the spec section, what it is, the firm, the reviewer and a due back date."]
+    (r : [id : "submittal" next-id (s subs each [x | x id]), project : project-for (s view), title : d title, from : firm 1 id, spec : d spec, rev : 0, reviewer : d reviewer, submitted : s today, due : d due, reviewed : "", status : "Submitted"], (keep-sub [s, r]) .. [draft := start draft, note := "{r id} submitted.", open := ""])
 
 #a-review-is-saved : "the reviewer's result on the revision in hand"
-review : [s id result | keep-sub [s, (s subs keep [x | x id = id]) 1 .. [status : result, reviewed : s today]]]
+review : [s id result | keep-sub [s, (s subs keep [x | x id = id]) 1 .. [status := result, reviewed := s today]]]
 #submitted-at-last : "one not yet due, or waiting on design, goes in"
-send-in : [s id | keep-sub [s, (s subs keep [x | x id = id]) 1 .. [status : "Submitted", submitted : s today]]]
+send-in : [s id | keep-sub [s, (s subs keep [x | x id = id]) 1 .. [status := "Submitted", submitted := s today]]]
 
 #resubmit-is-the-next-revision : "the firm sends it again: the same record, its next rev, due back on the date typed (kept in dues by id until then); the one before stays in the log"
 resubmit :
   s id |
-  due : s dues get id
+  back : s dues get id
   r : (s subs keep [x | x id = id]) 1
-  if (due = none or (due = ""))
-    s .. [note : "Give the new revision a due back date first."]
-    (n : r .. [rev : r rev + 1, submitted : s today, due : due, status : "Submitted", reviewed : ""], (keep-sub [s, n]) .. [dues : s dues without id, note : "{id} rev {n rev} submitted."])
+  if (back = none or (back = ""))
+    s .. [note := "Give the new revision a due back date first."]
+    (n : r .. [rev := r rev + 1, submitted := s today, due := back, status := "Submitted", reviewed := ""], (keep-sub [s, n]) .. [dues := s dues without id, note := "{id} rev {n rev} submitted."])
 
 #what-is-shown : "the submittals of the project in view that the status and who holds it let through"
 shown : [s | in-view [s subs, s view] keep [r | (s status = "all" or (r status = (s status))) and (s held = "anyone" or (ball [s, r] = (s held)))]]
@@ -71,17 +72,17 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view : state view .. [project : event is]]
-    "draft", state .. [draft : state draft .. ([[event part, event text]] from-pairs)]
-    "pick", state .. [draft : state draft .. ([[event part, event is]] from-pairs)]
+    "project", state .. [view := state view .. [project := event is]]
+    "draft", state .. [draft := state draft with [event part, event text]]
+    "pick", state .. [draft := state draft with [event part, event is]]
     "submit", submit state
     "review", review [state, event id, event result]
     "send-in", send-in [state, event id]
-    "due", state .. [dues : state dues .. ([[event id, event text]] from-pairs)]
+    "due", state .. [dues := state dues with [event id, event text]]
     "resubmit", resubmit [state, event id]
-    "status", state .. [status : event is]
-    "held", state .. [held : event is]
-    "open", state .. [open : event is]
+    "status", state .. [status := event is]
+    "held", state .. [held := event is]
+    "open", state .. [open := event is]
     any, state
 
 #the-form : "a new submittal: its spec section and what it is, the firm and the reviewer picked from CORE's, and when it's due back"
@@ -138,23 +139,23 @@ draw :
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's submittals: submit, review, resubmit as the next revision with the one before in the log, the project in view, and a late one marked"
 tests :
-  (s : start .. [subs : examples, orgs : orgs-for-tests], examples each [r | ball [s, r]]) = ["Rui Costa", "the reviewer", ""]
-  (s : start .. [subs : examples, orgs : orgs-for-tests], [ball [s, examples 2 .. [status : "Revise and resubmit"]], name-of [s, "organization-09"]]) = ["Talon Crane", "organization-09"]
+  (s : start .. [subs := examples, orgs := orgs-for-tests], examples each [r | ball [s, r]]) = ["Rui Costa", "the reviewer", ""]
+  (s : start .. [subs := examples, orgs := orgs-for-tests], [ball [s, examples 2 .. [status := "Revise and resubmit"]], name-of [s, "organization-09"]]) = ["Talon Crane", "organization-09"]
   rev-of [rev : ""] rev = 0
   is-late [examples 1, "2027-04-19"]
   is-late [examples 3, "2027-04-19"] = false
   reviewers [[[id : "o2", type : "Consultant"], [id : "o5", type : "Supplier"]], [[name : "Aiko Tanaka", org : "o2"], [name : "Victor Silva", org : "o5"]]] = ["Aiko Tanaka"]
-  (update [start .. [subs : examples], [on : "submit"]]) note = "A submittal needs the spec section, what it is, the firm, the reviewer and a due back date."
-  (s : update [start .. [subs : examples, orgs : orgs-for-tests, view : view-for-tests, draft : [spec : "07 92 00", title : "Joint sealants, product data", from : "Talon Crane", reviewer : "Rui Costa", due : "2027-04-30"]], [on : "submit"]], [s subs last id, s subs last from, s subs last rev, ball [s, s subs last], s log count]) = ["submittal-07", "organization-07", 0, "Rui Costa", 1]
-  (s : update [start .. [subs : examples, log : log-for-tests], [on : "review", id : "submittal-03", result : "Revise and resubmit"]], [s subs 1 status, s subs 1 reviewed, s log count]) = ["Revise and resubmit", "2027-04-19", 4]
-  (update [start .. [subs : examples], [on : "resubmit", id : "submittal-03"]]) note = "Give the new revision a due back date first."
-  (s : [[on : "review", id : "submittal-03", result : "Rejected"], [on : "due", id : "submittal-03", text : "2027-04-28"], [on : "resubmit", id : "submittal-03"]] fold [start .. [subs : examples, log : log-for-tests], [t e | update [t, e]]], [s subs 1 rev, s subs 1 status, s subs count, revisions-before [s log, s subs 1] each [x | x status]]) = [2, "Submitted", 3, ["Revise and resubmit", "Rejected"]]
+  (update [start .. [subs := examples], [on : "submit"]]) note = "A submittal needs the spec section, what it is, the firm, the reviewer and a due back date."
+  (s : update [start .. [subs := examples, orgs := orgs-for-tests, view := view-for-tests, draft := [spec : "07 92 00", title : "Joint sealants, product data", from : "Talon Crane", reviewer : "Rui Costa", due : "2027-04-30"]], [on : "submit"]], [s subs last id, s subs last from, s subs last rev, ball [s, s subs last], s log count]) = ["submittal-07", "organization-07", 0, "Rui Costa", 1]
+  (s : update [start .. [subs := examples, log := log-for-tests], [on : "review", id : "submittal-03", result : "Revise and resubmit"]], [s subs 1 status, s subs 1 reviewed, s log count]) = ["Revise and resubmit", "2027-04-19", 4]
+  (update [start .. [subs := examples], [on : "resubmit", id : "submittal-03"]]) note = "Give the new revision a due back date first."
+  (s : [[on : "review", id : "submittal-03", result : "Rejected"], [on : "due", id : "submittal-03", text : "2027-04-28"], [on : "resubmit", id : "submittal-03"]] fold [start .. [subs := examples, log := log-for-tests], [t e | update [t, e]]], [s subs 1 rev, s subs 1 status, s subs count, revisions-before [s log, s subs 1] each [x | x status]]) = [2, "Submitted", 3, ["Revise and resubmit", "Rejected"]]
   revisions-before [log-for-tests, examples 1] each [x | "{x rev} {x status}"] = ["0 Revise and resubmit"]
-  (update [start .. [subs : examples], [on : "send-in", id : "submittal-06"]]) subs 3 status = "Submitted"
+  (update [start .. [subs := examples], [on : "send-in", id : "submittal-06"]]) subs 3 status = "Submitted"
   in-order examples each [r | r id] = ["submittal-03", "submittal-04", "submittal-06"]
-  shown (start .. [subs : examples, view : view-for-tests]) each [r | r id] = ["submittal-03", "submittal-04"]
-  shown (update [start .. [subs : examples, view : view-for-tests], [on : "project", is : "riverside-tower"]]) each [r | r id] = ["submittal-06"]
-  shown (start .. [subs : examples, held : "Rui Costa"]) each [r | r id] = ["submittal-03"]
-  shown (start .. [subs : examples, status : "Not yet due"]) count = 1
-  (draw (start .. [subs : examples, orgs : orgs-for-tests, view : view-for-tests])) 1 2 text = "2 open"
-  draw (start .. [subs : examples]) tag = "column"
+  shown (start .. [subs := examples, view := view-for-tests]) each [r | r id] = ["submittal-03", "submittal-04"]
+  shown (update [start .. [subs := examples, view := view-for-tests], [on : "project", is : "riverside-tower"]]) each [r | r id] = ["submittal-06"]
+  shown (start .. [subs := examples, held := "Rui Costa"]) each [r | r id] = ["submittal-03"]
+  shown (start .. [subs := examples, status := "Not yet due"]) count = 1
+  (draw (start .. [subs := examples, orgs := orgs-for-tests, view := view-for-tests])) 1 2 text = "2 open"
+  draw (start .. [subs := examples]) tag = "column"

@@ -3,7 +3,7 @@
 // A run started by the loop can stop between its own steps (one level deep) and go on in a later turn: open() and
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
 // the top (2/host). A send in tail position doesn't count toward the depth limit.
-import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered } from './read.js';
+import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps } from './read.js';
 export { Fail, fail, load };
 export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null, late: null };   // late: asked now and then, from a long run (a host's time limit)   // effect: a host's handler for effects
 export const LIMIT = 400;
@@ -77,7 +77,7 @@ const look = (s, t) => t.own ? [s.names.get(t.w), s] : t.site ? lk(s, t.site) : 
 // before a file runs, each cell written in it learns its place: its names, and whether it is a run
 function prepare(d, up) {
   d.holds = d.inputs.some(x => x.held); d.fast = FAST[d.text]; d.same = d.text === '[x | x]';   // same: a cell that gives its message back, as if does   // a library word with a faster version underneath (only while its text is the library's own)
-  const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || d.items.some(i => i.lazy), up };   // a run, or a cell with ~ fields (worked out in the cell asked, or for a kind word's value)
+  const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || d.items.some(i => i.lazy) || !!d.joined, up };   // a run, or a cell with ~ fields (worked out in the cell asked, or for a kind word's value), or the right side of .. (its names are the left's too)
   for (const x of d.inputs) if (x.dflt) placed(x.dflt, f);
   for (const it of d.items) placed(it.chain, f);
 }
@@ -85,7 +85,7 @@ function placed(ts, ctx) {
   ts.ctx = ctx;
   const one = t => { t.ctx = ctx; if (t.bang) one(t.bang); if (t.chain) placed(t.chain, ctx); if (t.parts) t.parts.forEach((p, k) => k % 2 && placed(p, ctx));
     if (t.c) t.run && single(t.c) ? placed(t.c.items[0].chain, ctx) : prepare(t.c, ctx) };
-  ts.forEach(one);
+  ts.forEach((t, i) => { if (t.c && !t.run && ts[i - 1]?.w === '..') t.c.joined = true; one(t) });
 }
 const deeper = (d = 0, t) => d + 1 > LIMIT ? fail(`this goes deeper than ${LIMIT} calls (a recursion that never ends?)`, t) : d + 1;
 let epoch = 0;   // a kind made again anywhere: the kinds each scope found are looked for again
@@ -142,7 +142,7 @@ function written(d) {
     own(it.chain, seen); K.push(it); const at = `K[${K.length - 1}]`, ch = tl => `${chainSrc(it.chain, K, tl)};\nif (v?.t) v = R.force(v)`;
     if (it.change) src += `\n{ ${ch('false')}; last = R.assign(s, ${q(it.change)}, v, ${at}) }`;
     else if (it.name !== undefined) {
-      if (seen.has(it.name)) src += `\nR.fail(${q(`${it.name} is a name here already: write ${it.name} := … to change it`)}, ${at});`;
+      if (seen.has(it.name)) src += `\nR.fail(${q(already(it))}, ${at});`;
       else src += it.lazy ? `\nR.setName(s.names, ${q(it.name)}, { lazy: ${at}, env: s.up });` : `\n{ ${ch('false')}; R.setName(s.names, ${q(it.name)}, { v }); last = v }`;
       seen.add(it.name) }
     else src += `\n{ ${ch(i === d.items.length - 1 ? 'tail' : 'false')}; if (v instanceof R.Tail) return v; s.names.set(++n, { v }); last = v }`;
@@ -216,7 +216,7 @@ function step(d, i, s, tail) {
 function steps(d, s, tail) { s.last = s.key = undefined;   // key: the last step's name, when it wasn't a value
   for (let i = 0; i < d.items.length; i++) { const r = step(d, i, s, tail && i === d.items.length - 1); if (r) return r } return s.last }
 function bindIn(s, it, v) {   // x : v makes x here and gives v
-  if (s.names.has(it.name)) fail(`${it.name} is a name here already: write ${it.name} := … to change it`, it);
+  if (s.names.has(it.name)) fail(already(it, s.join?.of, !!s.join), it);
   setName(s.names, it.name, it.lazy ? { lazy: it, env: s.up } : { v }); return v;
 }
 // x := v, or a path (rfi status := v): in this cell, through round brackets, or in the cell a method got its message as
@@ -290,6 +290,7 @@ function next(v, t, s, X, tail, pre) {   // pre: the message's value, when it is
     v = force(v); if (k !== undefined) { if (X) X.p = null; return send(v, k, t, s, tail) } }
   const x = t.w !== undefined && !t.held ? field(v, t.w, s) : null; let r;
   if (x) { r = x.own && 'v' in x.f && !x.f.v?.fn && !x.f.v?.m && !x.f.v?.host ? x.f.v : getField(v, x, t, s);
+    if (r?.host && r.recv === v && X?.p) r.of = X.p.join(' ');   // .. names the cell it changes a copy of, in its errors
     if (!(r instanceof Changed)) { if (X && !(x.own && r?.recv === v)) X.p = X.p && x.own && !x.f.lazy ? [...X.p, t.w] : null; return r } }
   else {
     let m;
@@ -467,11 +468,18 @@ const eq = { '=': word('=', (l, m) => same(l, m)), '!=': word('!=', (l, m) => !s
 const order = ok => Object.fromEntries([['<', (a, b) => a < b], ['>', (a, b) => a > b], ['<=', (a, b) => a <= b], ['>=', (a, b) => a >= b]].map(([w, f]) => [w, cmp(w, ok, f)]));
 export const fields = o => { const f = new Fields(); for (const k in o) f.set(k, { v: o[k] }); return { f } };
 export const list = vs => ({ f: new Fields(vs.map(v => ({ v }))) });
-export const join = word('..', (l, m, t) => {   // the right side's numbered run after the left's; named fields merge, the right side wins
-  if (typeof l === 'string') return l + show(m);
-  const r = cellOf(m, t, '..'), n = count(l.f), k = count(r.f), f = use.join === 'shared' ? l.f.copy() : new Fields(l.f.a.slice(0, l.f.n), l.f.n, l.f.m && new Map(l.f.m));   // shares l's numbered fields, and adds past their end
-  for (const [key, x] of r.f) f.set(typeof key === 'number' && key >= 1 && key <= k ? n + key : key, x); return joined(l, r, n, f);
-});
+// x .. y: [x, y] is exactly [x] .. [y] (as the referee): a cell written in place runs its steps on a copy of x's names; a
+// cell already made adds its fields after x's, a name in both an error
+const copied = l => use.join === 'shared' ? l.f.copy() : new Fields(l.f.a.slice(0, l.f.n), l.f.n, l.f.m && new Map(l.f.m));   // shares l's numbered fields, and adds past their end
+function joinCells(l, m, t) { const r = cellOf(m, t, '..'), n = count(l.f), k = count(r.f), f = copied(l);
+  for (const [key, x] of r.f) { const num = typeof key === 'number' && key >= 1 && key <= k; if (!num && f.has(key)) fail(inBoth(key), t); f.set(num ? n + key : key, x) } return joined(l, r, n, f) }
+export const join = word('..', function (l, m, t) {
+  if (typeof l === 'string') return l + show(m?.t ? force(m) : m);   // a text: what's on the right shown after it
+  cellOf(l, t, '..');
+  if (!m?.t) return joinCells(l, m, t);
+  if (!(m.t.c && !m.t.run && !m.t.c.inputs.length)) return joinCells(l, force(m), t);
+  const s = { names: copied(l), up: m.env, depth: m.env.depth, through: true, join: { of: this?.of } }; steps(m.t.c, s); return joinedSteps(l, m.t.c, s);
+}); join.host.held = true;   // takes its message held
 const asName = k => typeof k === 'string' && /^[^\s[\]():,|"~{}]+$/.test(k) && !/^-?\d/.test(k);   // a text that reads back as a name
 // pairs: a cell's fields as [key, value]: the numbered ones in order, then the rest in name order (as = and the hash see them)
 const order1 = f => { const n = count(f), rest = [...f.keys()].filter(k => !(typeof k === 'number' && k >= 1 && k <= n)).sort((a, b) => String(a) < String(b) ? -1 : 1); return [...Array.from({ length: n }, (_, i) => i + 1), ...rest] };

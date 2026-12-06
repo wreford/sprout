@@ -51,6 +51,8 @@ literal-cell : literal-cell .. [
   ~fields : cell pairs each [k v | k]
   #without : "without name: a copy without that field. Example: [a : 1, b : 2] without \"a\" gives [b : 2]"
   without : [name | cell pairs keep [k v | k != name] from-pairs]
+  #with : "with [name, value]: a copy with that field changed, or added when there is none (for a field named by a text, as an event's part: write a field you can name as cell .. [name := value]). Example: [[a : 1, b : 2] with [\"a\", 5], [a : 1] with [\"c\", 3]] gives [[a : 5, b : 2], [a : 1, c : 3]]"
+  with : [name value | if (cell has name) [cell pairs each [k v | [k, if (k = name) [value, v]]] from-pairs, cell .. ([[name, value]] from-pairs)]]
   #get : "get name: the field of that name (a text, or a number for a numbered one), or none when there is no such field (rule 6: forgiving at the edges). Example: [[a : 1] get \"a\", [4, 5] get 2, [a : 1] get \"b\"] gives [1, 5, [#none : true]]"
   get : [name | found : cell pairs keep [k v | k = name], if (found #count > 0) [found 1 2, none]]
   #unique : "each item once, in the order first seen. Example: [1, 2, 1, 3, 2] unique gives [1, 2, 3]"

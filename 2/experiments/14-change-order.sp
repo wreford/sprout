@@ -8,10 +8,10 @@ co-17 : [
     [where : [it | it area = "level-3" and (it system = "structure")], set : [cost-add : 750]]
   ]
 ]
-#apply : "each change, in order, to the items it picks; cost-add is applied by the change order, since a set can only replace a field"
-apply-one : [items ch | items each [it | if (ch where it) [it .. (ch set), it]]]
+#apply : "each change, in order, to the items it picks; cost-add is applied by the change order, since a set can only change a field (with)"
+apply-one : [items ch | items each [it | if (ch where it) [(ch set) pairs fold [it, [c p | c with [p 1, p 2]]], it]]]
 applied : co-17 changes fold [v1, apply-one]
-v2 : applied each [it | ([cost-add : 0] .. it) cost-add match [0, it, any, it .. [cost : it cost + (it cost-add)]]]
+v2 : applied each [it | add : it get "cost-add", if (add = none or (add = 0)) [it, it .. [cost := it cost + add]]]
 #diff : "no word lists a cell's fields, so the difference is taken over the tags named here"
 tags : [[tag : "area", get : [c | c area]], [tag : "system", get : [c | c system]], [tag : "package", get : [c | c package]], [tag : "cost", get : [c | c cost]]]
 diff : [a b | (a count) times [k | x : a k, y : b k, [id : x id, changed : (tags keep [t | t get x != (t get y)]) each [t | [tag : t tag, was : t get x, now : t get y]]]] keep [d | d changed count > 0]]

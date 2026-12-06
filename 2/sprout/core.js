@@ -4,7 +4,7 @@
 // The evaluator is written as generators: before each step (one compound expression) it yields, so a host can pause a run
 // between any two steps and go on later; an effect (`rfi save`) is yielded to the host, which gives back its result.
 export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null };   // pause: may the run stop before this step?
-import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered } from './read.js';
+import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps } from './read.js';
 export { Fail, fail, load };
 
 // ---- Values: a number, a text, true or false; a cell { f: fields } (a field is { v }, or { lazy, env } worked out when
@@ -32,7 +32,8 @@ function* term(t, sc) {
   if (t.chain) return yield* chain(t.chain, sc);
   if (t.bang) return yield* bang(yield* term(t.bang, sc), t, sc);
   if (t.parts) { let s = ''; for (const [k, p] of t.parts.entries()) s += k % 2 ? show(yield* chain(p, sc)) : p; return s }
-  if (t.w !== undefined) { const [f, s] = find(sc, t.w); if (!f) fail(unknown(t.w, inReach(sc)), t); if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); return yield* read(f, s, t, sc.depth) }
+  if (t.w !== undefined) { const [f, s] = find(sc, t.w); if (!f) fail(unknown(t.w, inReach(sc)), t); if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t);
+    return yield* read(f, s, t, sc.depth) }
   if (t.run) { const s = { names: new Map(), up: sc, through: true, depth: sc.depth }, last = yield* steps(t.c, s), it = t.c.items.at(-1);   // ( … ) gives its last step's value
     if (last === undefined) fail('this cell gives no value', t); return it.name === undefined && !it.change && last?.fn ? yield* run(last.fn, last.env, undefined, last, t, sc) : last }   // (f): f sent no message
   return yield* make(t.c, sc);
@@ -65,7 +66,7 @@ function* steps(d, s) {
   return last;
 }
 function* bindIn(s, it, v) {   // x : v makes x here and gives v
-  if (s.names.has(it.name)) fail(`${it.name} is a name here already: write ${it.name} := … to change it`, it);
+  if (s.names.has(it.name)) fail(already(it, s.join?.of, !!s.join), it);
   s.names.set(it.name, it.lazy ? { lazy: it, env: s.up } : { v }); return v;
 }
 // x := v, or a path (rfi status := v): in this cell, through round brackets, or in the cell a method got its message as
@@ -99,7 +100,7 @@ function* chain(ts, sc) {
       if (typeof k === 'number') { v = yield* pick(v, k, t, sc); path = null; continue }
       v = yield* force(v); if (k !== undefined) { v = yield* send(v, k, t, sc); path = null; continue } }
     const x = t.w !== undefined && !t.held ? field(v, t.w, sc) : null; let r;
-    if (x) { r = x.own && 'v' in x.f && !x.f.v?.fn && !x.f.v?.m && !x.f.v?.host ? x.f.v : x.kind && x.f.v?.host && !x.f.v.now ? { ...x.f.v, recv: v } : yield* getField(v, x, t, sc); if (!(r instanceof Changed)) { if (!(x.own && r?.recv === v)) path = path && x.own && !x.f.lazy ? [...path, t.w] : null; v = r; continue } }
+    if (x) { r = x.own && 'v' in x.f && !x.f.v?.fn && !x.f.v?.m && !x.f.v?.host ? x.f.v : x.kind && x.f.v?.host && !x.f.v.now ? { ...x.f.v, recv: v, of: path?.join(' ') } : yield* getField(v, x, t, sc); if (!(r instanceof Changed)) { if (!(x.own && r?.recv === v)) path = path && x.own && !x.f.lazy ? [...path, t.w] : null; v = r; continue } }
     else {
       if (t.w !== undefined && !t.held && !find(sc, t.w)[0]) fail(v?.fn || v?.host ? unknown(t.w, inReach(sc)) : nofield(v, t.w, sc), t);   // a word waiting for its message: the name is what's wrong
       let m; if (t.held) { const [f] = find(sc, t.w); if (!f?.h) fail(`~${t.w}: ${t.w} isn't a held input`, t); m = holds(v) ? f.h : yield* force(f.h) }
@@ -209,11 +210,17 @@ const cmp = (w, ok, f) => word(w, (l, m, t) => f(l, ok(m, t, w)));
 const eq = { '=': word('=', (l, m) => same(l, m)), '!=': word('!=', (l, m) => !same(l, m)) };
 const order = ok => Object.fromEntries([['<', (a, b) => a < b], ['>', (a, b) => a > b], ['<=', (a, b) => a <= b], ['>=', (a, b) => a >= b]].map(([w, f]) => [w, cmp(w, ok, f)]));
 export const fields = o => ({ f: new Map(Object.entries(o).map(([k, v]) => [k, { v }])) });
-export const join = word('..', (l, m, t) => {   // the right side's numbered run after the left's; named fields merge, the right side wins
-  if (typeof l === 'string') return l + show(m);
-  const r = cellOf(m, t, '..'), n = count(l.f), k = count(r.f), f = new Map(l.f);
-  for (const [key, x] of r.f) f.set(typeof key === 'number' && key >= 1 && key <= k ? n + key : key, x); return joined(l, r, n, f);
-});
+// x .. y: [x, y] is exactly [x] .. [y]. A cell written in place on the right runs its steps after x's, on a copy of x's
+// names (they see them; a name x has already is an error, := changes it); a cell already made adds its fields after x's
+// (a name in both an error). It takes its message held, so a cell written in place is never made on its own.
+function* joinHeld(l, m, t, of) {
+  if (!(m.t.c && !m.t.run && !m.t.c.inputs.length)) return joinCells(l, yield* force(m), t);
+  const s = { names: new Map(l.f), up: m.env, depth: m.env.depth, through: true, join: { of } }; yield* steps(m.t.c, s); return joinedSteps(l, m.t.c, s);
+}
+const joinCells = (l, m, t) => { const r = cellOf(m, t, '..'), n = count(l.f), k = count(r.f), f = new Map(l.f);
+  for (const [key, x] of r.f) { const num = typeof key === 'number' && key >= 1 && key <= k; if (!num && f.has(key)) fail(inBoth(key), t); f.set(num ? n + key : key, x) } return joined(l, r, n, f) };
+export const join = word('..', function (l, m, t) { cellOf(typeof l === 'string' ? {f: new Map()} : l, t, '..'); return typeof l === 'string' ? (m?.t ? (function* () { return l + show(yield* force(m)) })() : l + show(m)) : m?.t ? joinHeld(l, m, t, this?.of) : joinCells(l, m, t) });   // a text: what's on the right shown after it
+join.host.held = true;   // takes its message held
 const kinds = {
   number: { ...eq, ...order(num), ...Object.fromEntries([['+', (a, b) => a + b], ['-', (a, b) => a - b], ['*', (a, b) => a * b], ['/', (a, b) => a / b]].map(([w, f]) => [w, cmp(w, num, f)])),
     floor: word('floor', l => Math.floor(l), { now: true }), sqrt: word('sqrt', l => Math.sqrt(l), { now: true }) },
