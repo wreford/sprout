@@ -1,18 +1,20 @@
 title : "RFIs"
 kind : "app"
-about : "The RFIs of the project in view, CORE's own (one store, decision 80): raise one, send it to the person who can answer it, record the answer, close it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its date needed and not answered is marked late, as CORE marks it. Each says who has the ball (CORE's ball in court: us, the designer or the owner) and an open one how many days it has been open. The log can be searched, and shown by status and by who has the ball. The project, people and RFIs are CORE's demonstration: made up."
+about : "The RFIs of the project in view, CORE's own (one store, decision 80): raise one, send it to the person who can answer it, record the answer, close it. Every change is kept in CORE's records, so CORE shows it too. Dates read DDMMMYYYY; one past its date needed and not answered is marked late, as CORE marks it. Each says who has the ball (CORE's ball in court: us, the designer or the owner) and an open one how many days it has been open. The log can be searched, and shown by status (late ones too) and by who has the ball. Tapping an RFI's number opens it on its own (CORE's drawer, one at a time, for a phone): its next step first, every field changed in place, its cost and schedule impact, its links both ways (an id typed links it; Take off unlinks), and its history from the change log, in sentences. The project, people and RFIs are CORE's demonstration: made up."
 requires : ["save"]
 
 #examples-for-tests : "four of CORE's demonstration RFIs, as CORE keeps them (every field there, empty ones too), for the tests cell; the app reads CORE's own"
 examples :
-  [id : "rfi-002", project : "riverside-tower-site-offices", title : "Stair risers over 180 mm", question : "As drawn the stair rises 198 mm a step; OBC 3.4.6.8 allows 180. Redesign for 24 risers, or justify?", answer : "", discipline : "Structural", raised : "Luc Gagnon", to : "Rui Costa", on : "2027-04-12", due : "2027-04-21", status : "Open", court : "Designer", cost : "Yes", days : 2, links : ""]
+  [id : "rfi-002", project : "riverside-tower-site-offices", title : "Stair risers over 180 mm", question : "As drawn the stair rises 198 mm a step; OBC 3.4.6.8 allows 180. Redesign for 24 risers, or justify?", answer : "", discipline : "Structural", raised : "Luc Gagnon", to : "Rui Costa", on : "2027-04-12", due : "2027-04-21", status : "Open", court : "Designer", cost : "Yes", days : 2, links : "requirement-201, action-01"]
   [id : "rfi-003", project : "riverside-tower-site-offices", title : "Which guard height governs on the landing", question : "Which governs for a two-year temporary structure?", answer : "Design to the stricter: 1070 mm.", discipline : "Structural", raised : "Luc Gagnon", to : "Rui Costa", on : "2027-04-12", due : "2027-04-16", status : "Answered", court : "Contractor", cost : "No", days : 0, links : ""]
-  [id : "rfi-004", project : "riverside-tower-site-offices", title : "Ramp length for 1 in 15 within the pad", question : "Switchback ramp, or a platform lift?", answer : "", discipline : "Architectural", raised : "Priya Raman", to : "Aiko Tanaka", on : "2027-04-13", due : "2027-04-15", status : "Open", court : "Designer", cost : "Yes", days : 3, links : ""]
+  [id : "rfi-004", project : "riverside-tower-site-offices", title : "Ramp length for 1 in 15 within the pad", question : "Switchback ramp, or a platform lift?", answer : "", discipline : "Architectural", raised : "Priya Raman", to : "Aiko Tanaka", on : "2027-04-13", due : "2027-04-15", status : "Open", court : "Designer", cost : "Yes", days : 3, links : "rfi-002"]
   [id : "rfi-008", project : "riverside-tower", title : "Rebar congestion at the core wall coupling beams", question : "Mechanical couplers acceptable?", answer : "", discipline : "Structural", raised : "Marc Tremblay", to : "", on : "2027-04-16", due : "2027-04-30", status : "Draft", court : "Contractor", cost : "TBD", days : 0, links : ""]
+others-for-tests : [[id : "requirement-201", title : "Stair risers no higher than 180 mm", status : "Not met", links : "component-stair, rfi-002, action-01"], [id : "action-01", title : "Redesign the stair for a 180 mm rise", status : "Open", from : "meeting-13", links : "requirement-201, rfi-002"]]
+log-for-tests : [(examples 1) .. [status : "Draft", to : "", court : "Contractor", logged : "2027-04-12 09:30", logged-by : ""], (examples 1) .. [logged : "2027-04-12 10:05", logged-by : "Luc Gagnon"]]
 view-for-tests : [project : "riverside-tower-site-offices", projects : [[id : "riverside-tower-site-offices", title : "Riverside Tower site offices", portfolio : "project-office-construction"], [id : "riverside-tower", title : "Riverside Tower", portfolio : "capital-projects"]], portfolios : []]
 
 start :
-  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone", open : ""
+  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], rfis : [], answerers : [], draft : [title : "", question : "", due : ""], answers : [], note : "", find : "", status : "all", held : "anyone", open : "", record : "", others : [], log : [], link : ""
 
 #who-answers : "who an RFI can go to: the people RFIs have gone to, and the contacts at the consultants (CORE's organizations and contacts)"
 answerers : [rfis orgs contacts | firms : orgs keep [o | o type = "Consultant"] each [o | o id], ((rfis each [r | r to]) .. (contacts keep [c | firms keep [f | f = (c org)] count > 0] each [c | c name])) keep [n | n != ""] unique]
@@ -27,15 +29,11 @@ days-said : [n | if (n = 1) ["1 day open", "{n} days open"]]
 #ball-in-court : "who has to act next, from CORE's ball in court: us (the contractor) to send or close it, the person it went to (the designer), the owner; nobody once closed"
 ball : [r | r court match ["Contractor", "us", "Designer", if (r to = "") ["the designer", r to], "Owner", "the owner", any, ""]]
 
-#search-ignores-case : "the text with its capitals made small, so a search for duct finds Duct"
-capitals : (26 times [i | ["ABCDEFGHIJKLMNOPQRSTUVWXYZ" split "" i, "abcdefghijklmnopqrstuvwxyz" split "" i]]) from-pairs
-small-letters : [t | t split "" fold ["", [a c | l : capitals get c, a .. (if (l = none) [c, l])]]]
-
-#found-by : "an RFI is found by a search when its id, subject, question, the person it went to or its answer holds the words typed, in that order"
-is-found : [r find | find words count = 0 or ((small-letters "{r id} {r title} {r question} {r to} {r answer}" split (small-letters (find words fold ["", [a w | if (a = "") [w, a .. " " .. w]]]))) count > 1)]
+#found-by : "an RFI is found by a search when its id, subject, question, discipline, who raised it, the person it went to or its answer holds the words typed, in that order, capitals or not"
+is-found : [r find | find words count = 0 or (("{r id} {r title} {r question} {r discipline} {r raised} {r to} {r answer}" small split ((find words join " ") small)) count > 1)]
 
 #what-is-shown : "the RFIs of the project in view that the search, the status and who has the ball let through"
-shown : [s | in-view [s rfis, s view] keep [r | is-found [r, s find] and (s status = "all" or (r status = (s status))) and (s held = "anyone" or (r court = (s held)))]]
+shown : [s | in-view [s rfis, s view] keep [r | is-found [r, s find] and (s status = "all" or (r status = (s status)) or (s status = "Late" and (is-late [r, s today]))) and (s held = "anyone" or (r court = (s held)))]]
 
 #raise-one : "a new RFI from the form, in draft until it's sent: it needs a subject and the date an answer is needed by; its number follows CORE's highest"
 raise :
@@ -43,14 +41,48 @@ raise :
   d : s draft
   if (d title words count = 0 or (d due = ""))
     s .. [note : "An RFI needs a subject and the date an answer is needed by."]
-    (r : [id : "rfi" next-id (s rfis each [x | x id]), project : project-for (s view), title : d title, question : d question, answer : "", raised : s who, to : "", on : s today, due : d due, status : "Draft", court : "Contractor"], "rfis" save r, s .. [rfis : s rfis .. [r], draft : start draft, note : "{r id} raised.", open : ""])
+    (r : [id : "rfi" next-id (s rfis each [x | x id]), project : project-for (s view), title : d title, question : d question, answer : "", raised : s who, to : "", on : s today, due : d due, status : "Draft", court : "Contractor", discipline : "", cost : "TBD", days : 0, links : ""], "rfis" save r, s .. [rfis : s rfis .. [r], draft : start draft, note : "{r id} raised.", open : ""])
 
-#a-change-is-saved : "an RFI changed by f: kept in CORE's records, and the state holds the new one"
+#a-change-is-saved : "an RFI changed by f: kept in CORE's records, and the state holds the new one; when it's the one open on its own, its history gains the change (just now, by who is using it)"
 change :
   s id f |
   r : f ((s rfis keep [x | x id = id]) 1)
   "rfis" save r
-  s .. [rfis : held [s rfis, r], note : ""]
+  s .. [rfis : held [s rfis, r], note : "", log : if (s record = id) [s log .. [r .. [logged : "", logged-by : s who]], s log]]
+
+#labels : "CORE's labels for an RFI's fields (workspace/apps.js), for the fields changed in place and the history's sentences"
+labels : [title : "Subject", question : "Question", answer : "Answer", discipline : "Discipline", raised : "Raised by", to : "To", on : "Raised", due : "Answer needed by", status : "Status", court : "Ball in court", cost : "Cost impact", days : "Schedule impact (days)", links : "Linked", expected : "Expected to clear"]
+
+#set-in-place : "a field changed in place, as CORE's drawer does: the subject can't be emptied, and the schedule impact is a whole number of days (CORE keeps it as a number)"
+set-field :
+  s id part v |
+  days : v number
+  if (part = "title" and (v words count = 0))
+    s .. [note : "An RFI needs a subject."]
+    if (part = "days" and (days = none or (days != (days floor))))
+      s .. [note : "The schedule impact is a whole number of days (0 for none)."]
+      change [s, id, [r | r .. ([[part, if (part = "days") [days, v]]] from-pairs)]]
+
+#open-one : "an RFI open on its own: every other kind's records (for its links both ways; its own kind is s rfis) and its versions from the change log, read as it opens"
+show :
+  s id |
+  others : record-kinds keep [k | k != "rfis"] each [k | k records] fold [[], [a x | a .. x]]
+  s .. [record : id, others : others, log : "rfis" history keep [v | v id = id], link : "", note : ""]
+
+#link-one : "an id typed links it (CORE's Link to…): it must be a record CORE has, not this one, and not linked already"
+add-link :
+  s id |
+  t : s link words join " "
+  r : (s rfis keep [x | x id = id]) 1
+  if ((s others .. (s rfis)) keep [x | x id = t] count = 0 or (t = id))
+    s .. [note : "There is no other record called {t} to link to."]
+    if (link-ids r keep [i | i = t] count > 0)
+      s .. [note : "{id} links to {t} already."]
+      (change [s, id, [x | x .. [links : if (x links = "") [t, "{x links}, {t}"]]]]) .. [link : ""]
+
+
+#take-off : "a link taken off: the id out of the RFI's own links (what it came from stays)"
+take-off : [s id t | change [s, id, [x | x .. [links : x links split "," each [i | i words join " "] keep [i | i != "" and (i != t)] join ", "]]]]
 
 send-to : [s id to | change [s, id, [r | r .. [to : to, status : "Open", court : "Designer"]]]]
 #answer-needs-words : "the answer typed for that RFI (kept in answers by its id until it's given); the ball comes back to us"
@@ -77,6 +109,12 @@ update :
     "status", state .. [status : event is]
     "held", state .. [held : event is]
     "open", state .. [open : event is]
+    "show", show [state, event id]
+    "back", state .. [record : "", others : [], log : [], note : ""]
+    "set", set-field [state, event id, event part, said event]
+    "link-text", state .. [link : event text]
+    "link", add-link [state, event id]
+    "take-off", take-off [state, event id, event link]
     any, state
 
 #open-first : "open ones first, then in draft, then answered, then closed; each by its date needed"
@@ -97,36 +135,79 @@ filters :
   s |
   box
     text-box [text : s find, on : [on : "find"], hint : "Search the RFIs"]
-    choices ["Status", ["all", "Draft", "Open", "Answered", "Closed"], s status, [on : "status"]]
+    choices ["Status", ["all", "Draft", "Open", "Late", "Answered", "Closed"], s status, [on : "status"]]
     choices ["Ball with", ["anyone", "Contractor", "Designer", "Owner"], s held, [on : "held"]]
 
-#one-rfi : "an RFI as a box: its id, subject and state; its question and answer; what can be done next"
+#next-step : "what can be done with an RFI next, by its status: send a draft, answer an open one (or send it to someone else), close an answered one"
+next-step :
+  s r |
+  typed : s answers get (r id)
+  r status match
+    "Draft", row ([label "Send to"] .. (s answerers each [c | button [c, [on : "send", id : r id, to : c]]]))
+    "Open", column [row ([label "Send to"] .. (s answerers each [c | button [c, [on : "send", id : r id, to : c]] .. [active : r to = c]])), row [text-box [text : if (typed = none) ["", typed], on : [on : "answer-text", id : r id], hint : "Answer"], button ["Answer", [on : "answer", id : r id]]]]
+    "Answered", column [para "Answer: {r answer}", row [button ["Close", [on : "close", id : r id]]]]
+    any, para "Answer: {r answer}"
+
+#impact : "an RFI's cost and schedule impact as chips (CORE's cost Yes, No or TBD, and days): nothing when it has none"
+impact : [r | [if (r cost = "Yes") [chip "costs", if (r cost = "TBD") [chip "cost TBD", nothing]], if (r days != "" and (r days > 0)) [chip "+{r days} days", nothing]]]
+
+#one-rfi : "an RFI as a box: its number (tapping it opens the RFI on its own), subject and state; its question and answer; what can be done next"
 rfi-box :
   s r |
   late : is-late [r, s today]
-  typed : s answers get (r id)
   box
-    row [label "{r id} {r title}", chip (r status), due-chip [r due, late], late-chip late, ball-chip (ball r), if (r status = "Open") [chip (days-said (days-open [r, s today])), nothing]]
+    row ([button [r id, [on : "show", id : r id]], label (r title), chip (r status), due-chip [r due, late], late-chip late, ball-chip (ball r), if (r status = "Open") [chip (days-said (days-open [r, s today])), nothing]] .. (impact r))
     para (r question)
     if (r to = "") [para "Not sent to anyone yet." .. [class : "quiet"], para "To {r to}, raised {r on ddmmmyyyy}{if (r raised = "") ["", " by {r raised}"]}" .. [class : "quiet"]]
-    r status match
-      "Draft", row ([label "Send to"] .. (s answerers each [c | button [c, [on : "send", id : r id, to : c]]]))
-      "Open", column [row ([label "Send to"] .. (s answerers each [c | button [c, [on : "send", id : r id, to : c]] .. [active : r to = c]])), row [text-box [text : if (typed = none) ["", typed], on : [on : "answer-text", id : r id], hint : "Answer"], button ["Answer", [on : "answer", id : r id]]]]
-      "Answered", column [para "Answer: {r answer}", row [button ["Close", [on : "close", id : r id]]]]
-      any, para "Answer: {r answer}"
+    next-step [s, r]
+
+#one-on-its-own : "an RFI on its own, for a phone: back to the log; its state and next step first; then every field changed in place; its links both ways; its history"
+rfi-panel :
+  s r |
+  late : is-late [r, s today]
+  all : s others .. (s rfis)
+  edit : [part kind | field-edit [labels get part, r get part, [on : "set", id : r id, part : part], kind]]
+  column
+    row [button ["All RFIs", [on : "back"]], chip "today {s today ddmmmyyyy}"]
+    if (s note = "") [nothing, para (s note)]
+    box
+      heading "{r id} {r title}"
+      row ([chip (r status), due-chip [r due, late], late-chip late, ball-chip (ball r), if (r status = "Open") [chip (days-said (days-open [r, s today])), nothing]] .. (impact r))
+      para (r question)
+      next-step [s, r]
+    box
+      label "Fields"
+      edit ["title", "text"]
+      edit ["question", "text"]
+      edit ["discipline", "text"]
+      edit ["due", "date"]
+      choices [labels cost, ["Yes", "No", "TBD"], r cost, [on : "set", id : r id, part : "cost"]]
+      edit ["days", "number"]
+      edit ["expected", "date"]
+      choices [labels court, ["Contractor", "Designer", "Owner", "—"], r court, [on : "set", id : r id, part : "court"]]
+      para "Raised {r on ddmmmyyyy}{if (r raised = "") ["", " by {r raised}"]}{if (r to = "") ["", ", to {r to}"]}" .. [class : "quiet"]
+    box
+      links-both-ways [links-to [all, r], linked-from [all, r id], [x | if (s rfis keep [y | y id = (x id)] count > 0) [[on : "show", id : x id], nothing]], [x | if (r links split "," each [i | i words join " "] keep [i | i = (x id)] count > 0) [[on : "take-off", id : r id, link : x id], nothing]]]
+      row [text-box [text : s link, on : [on : "link-text"], hint : "Link to an id"], button ["Link", [on : "link", id : r id]]]
+    box
+      history-view (history-of [s log, labels])
 
 draw :
   s |
   mine : in-view [s rfis, s view]
   open : mine keep [r | r status = "Open"]
   late : mine keep [r | is-late [r, s today]]
-  column
-    counts [title, "{open count} open", late count, s today]
-    project-pick (s view)
-    if (s note = "") [nothing, para (s note)]
-    folds [s open, new-rfi s, filters-set [s, start, ["find", "status", "held"]], filters s]
-    (seen : shown s, if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing])
-    column ((in-order (shown s)) each [r | rfi-box [s, r]])
+  age : if (open count = 0) [0, (open fold [0, [a r | a + (days-open [r, s today])]]) / (open count) + 0.5 floor]
+  one : s rfis keep [r | r id = (s record)]
+  if (one count > 0)
+    rfi-panel [s, one 1]
+    column
+      counts [title, "{open count} open{if (open count = 0) ["", ", on average {days-said age}"]}", late count, s today]
+      project-pick (s view)
+      if (s note = "") [nothing, para (s note)]
+      folds [s open, new-rfi s, filters-set [s, start, ["find", "status", "held"]], filters s]
+      (seen : shown s, if (seen count < (mine count)) [para "{seen count} of {mine count} shown" .. [class : "quiet"], nothing])
+      column ((in-order (shown s)) each [r | rfi-box [s, r]])
 
 #tests-run-the-update : "each step a check of the update, from a state with CORE's RFIs: raise, send, answer, close, the project in view, and a late one marked"
 tests :
@@ -136,12 +217,12 @@ tests :
   answerers [examples, [[id : "o2", type : "Consultant"], [id : "o5", type : "Supplier"]], [[name : "Aiko Tanaka", org : "o2"], [name : "Victor Silva", org : "o5"], [name : "Ravi Shah", org : "o2"]]] = ["Rui Costa", "Aiko Tanaka", "Ravi Shah"]
   (update [start .. [rfis : examples], [on : "raise"]]) note = "An RFI needs a subject and the date an answer is needed by."
   (s : update [start .. [rfis : examples, view : view-for-tests, who : "Priya Raman", draft : [title : "Stair nosing", question : "Which nosing profile?", due : "2027-04-26"]], [on : "raise"]], [s rfis last id, s rfis last status, s rfis last project, s rfis last raised, s rfis last on]) = ["rfi-009", "Draft", "riverside-tower-site-offices", "Priya Raman", "2027-04-19"]
+  (s : update [start .. [rfis : examples, view : view-for-tests, draft : [title : "Stair nosing", question : "", due : "2027-04-26"]], [on : "raise"]], draw s) tag = "column"
   (s : update [start .. [rfis : examples], [on : "send", id : "rfi-008", to : "Rui Costa"]], [s rfis 4 to, s rfis 4 status, ball (s rfis 4)]) = ["Rui Costa", "Open", "Rui Costa"]
   (update [start .. [rfis : examples], [on : "answer", id : "rfi-002"]]) note = "Write the answer first."
   (s : update [start .. [rfis : examples, answers : [rfi-002 : "Redesign for 24 risers."]], [on : "answer", id : "rfi-002"]], [s rfis 1 status, s rfis 1 court]) = ["Answered", "Contractor"]
   (s : update [start .. [rfis : examples], [on : "close", id : "rfi-003"]], [s rfis 2 status, ball (s rfis 2)]) = ["Closed", ""]
   in-order examples each [r | r id] = ["rfi-004", "rfi-002", "rfi-008", "rfi-003"]
-  small-letters "Duct B2-14" = "duct b2-14"
   is-found [examples 1, "stair  RISERS"]
   is-found [examples 1, "risers stair"] = false
   shown (start .. [rfis : examples, view : view-for-tests]) each [r | r id] = ["rfi-002", "rfi-003", "rfi-004"]
@@ -151,5 +232,20 @@ tests :
   shown (update [start .. [rfis : examples], [on : "held", is : "Contractor"]]) each [r | r id] = ["rfi-003", "rfi-008"]
   filters-set [start .. [find : "duct", held : "Designer"], start, ["find", "status", "held"]] = 2
   (update [start, [on : "open", is : "add"]]) open = "add"
-  (draw (start .. [rfis : examples, view : view-for-tests])) 1 2 text = "2 open"
+  (draw (start .. [rfis : examples, view : view-for-tests])) 1 2 text = "2 open, on average 7 days open"
+  shown (update [start .. [rfis : examples], [on : "status", is : "Late"]]) each [r | r id] = ["rfi-004"]
+  impact (examples 1) each [c | c text] = ["costs", "+2 days"]
+  (s : start .. [rfis : examples, others : others-for-tests], [links-to [s others .. (s rfis), examples 1] each [x | x id], linked-from [s others .. (s rfis), "rfi-002"] each [x | x id]]) = [["requirement-201", "action-01"], ["requirement-201", "action-01", "rfi-004"]]
+  history-of [log-for-tests, labels] each [h | [h when, h who, h what]] = [["12APR2027 10:05", "Luc Gagnon", ["Ball in court: Contractor → Designer", "Status: Draft → Open", "To: — → Rui Costa"]], ["12APR2027 09:30", "", ["Added"]]]
+  (t : update [start .. [rfis : examples, others : others-for-tests, log : log-for-tests, record : "rfi-002", who : "Priya Raman"], [on : "set", id : "rfi-002", part : "days", text : "5"]], [t rfis 1 days, (history-of [t log, labels]) 1 who, (history-of [t log, labels]) 1 what]) = [5, "Priya Raman", ["Schedule impact (days): 2 → 5"]]
+  (update [start .. [rfis : examples], [on : "set", id : "rfi-002", part : "days", text : "two"]]) note = "The schedule impact is a whole number of days (0 for none)."
+  (update [start .. [rfis : examples], [on : "set", id : "rfi-002", part : "title", text : " "]]) note = "An RFI needs a subject."
+  (update [start .. [rfis : examples], [on : "set", id : "rfi-002", part : "cost", is : "No"]]) rfis 1 cost = "No"
+  (update [start .. [rfis : examples, others : others-for-tests, link : "decision-09"], [on : "link", id : "rfi-002"]]) note = "There is no other record called decision-09 to link to."
+  (update [start .. [rfis : examples, others : others-for-tests, link : " action-01 "], [on : "link", id : "rfi-002"]]) note = "rfi-002 links to action-01 already."
+  (update [start .. [rfis : examples, others : others-for-tests, link : "rfi-004"], [on : "link", id : "rfi-002"]]) rfis 1 links = "requirement-201, action-01, rfi-004"
+  (update [start .. [rfis : examples], [on : "take-off", id : "rfi-002", link : "requirement-201"]]) rfis 1 links = "action-01"
+  changed-fields [examples 1, (examples 1) .. [links : "action-01, risk-02"], labels] = ["Linked to risk-02", "Link to requirement-201 taken off"]
+  (draw (start .. [rfis : examples, others : others-for-tests, record : "rfi-002"])) 3 1 text = "rfi-002 Stair risers over 180 mm"
+  (update [start .. [rfis : examples, record : "rfi-002"], [on : "back"]]) record = ""
   draw (start .. [rfis : examples]) tag = "column"
