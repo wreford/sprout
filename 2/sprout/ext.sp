@@ -28,9 +28,34 @@ literal-number : literal-number .. [
   ~cm : quantity [number, 0.01]
   #mm : "millimetres. Example: 200 mm amount gives 0.2"
   ~mm : quantity [number, 0.001]
+  #date : "the date of a day number (days since 01JAN1970), kept as a text like 2026-12-05: day-number the other way (after Howard Hinnant's civil_from_days, public domain). Example: 20792 date gives 2026-12-05"
+  ~date : (
+    z : number + 719468, era : z / 146097 floor, doe : z - (era * 146097)
+    yoe : doe - (doe / 1460 floor) + (doe / 36524 floor) - (doe / 146096 floor) / 365 floor
+    doy : doe - (365 * yoe + (yoe / 4 floor) - (yoe / 100 floor)), mp : 5 * doy + 2 / 153 floor
+    d : doy - (153 * mp + 2 / 5 floor) + 1, m : if (mp < 10) [mp + 3, mp - 9], y : yoe + (era * 400) + (if (m <= 2) [1, 0])
+    "{y}-{if (m < 10) ["0", ""]}{m}-{if (d < 10) ["0", ""]}{d}"
+  )
+  #exp : "e to the power of this number (halved down by ln 2, then a series). Example: 1 exp * 1000000 floor gives 2718281"
+  ~exp : (
+    k : number / 0.6931471805599453 + 0.5 floor, r : number - (k * 0.6931471805599453)
+    s : 18 times [i | i] fold [[1, 1], [t i | [t 1 * r / i, t 2 + (t 1 * r / i)]]] 2
+    (if (k < 0) [0 - k, k]) times [i | if (k < 0) [0.5, 2]] fold [s, [a x | a * x]]
+  )
+  #ln : "the natural logarithm of a number above 0 (halved or doubled into 1 to 2, then a series). Example: 2 ln * 1000000 floor gives 693147"
+  ~ln : (
+    up : [x e | if (x >= 2) [up [x / 2, e + 1], if (x < 1) [up [x * 2, e - 1], [x, e]]]]
+    me : if (number > 0) [up [number, 0], fail "ln of {number}: only of a number above 0"]
+    z : me 1 - 1 / (me 1 + 1)
+    me 2 * 0.6931471805599453 + (22 times [i | i] fold [[z, 0], [a i | [a 1 * z * z, a 2 + (a 1 / (2 * i - 1))]]] 2 * 2)
+  )
+  #raised-to : "raised-to y: this number to the power y (0 or more for a base of 0; power is a quantity's). Example: 2 raised-to 0.5 * 1000000 floor gives 1414213"
+  raised-to : [y | if (number = 0) [if (y = 0) [1, 0], number ln * y exp]]
 ]
 
 literal-cell : literal-cell .. [
+  #percentile : "percentile q: the item at place q times how many there are (its whole part) plus 1, the items sorted from least (the last, when that's past the end); 1.0's forecast reads its P50 and P80 this way. Example: [5, 1, 4, 2, 3] percentile 0.8 gives 5"
+  percentile : [q | s : cell sort [a b | a < b], s ((q * (s count) floor + 1) min (s count))]
   #group : "group f: f is sent each item once, in order; one field per key, in the order keys first appear, holding the items with that key. Example: [1, 2, 3, 4] group [x | x mod 2 match [0, \"even\", any, \"odd\"]] gives [odd : [1, 3], even : [2, 4]]"
   group : [f |
     ks : cell each f
@@ -43,12 +68,12 @@ literal-cell : literal-cell .. [
 literal-text : literal-text .. [
   #digits : "the whole number the text's digits spell; anything that isn't a digit counts as 0. Example: \"0207\" digits gives 207"
   ~digits : text split "" fold [0, [n d | n * 10 + (d match ["1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6, "7", 7, "8", 8, "9", 9, any, 0])]]
-  #day-number : "a date's day number: days since a fixed day long ago, so two dates can be taken one from the other; the year is counted from March, so a leap day falls at a year's end. Example: \"2028-03-01\" day-number - (\"2028-02-28\" day-number) gives 2"
-  ~day-number : (p : text split "-" each [t | t digits], y : p 1 - (if (p 2 <= 2) [1, 0]), y * 365 + (y / 4 floor) - (y / 100 floor) + (y / 400 floor) + ((153 * (p 2 + (if (p 2 > 2) [-3, 9])) + 2) / 5 floor) + (p 3) - 1)
+  #day-number : "a date's day number: days since 01JAN1970, as 1.0's engine counts them (its dayOf), so two dates can be taken one from the other; the year is counted from March, so a leap day falls at a year's end. Example: \"2026-12-05\" day-number gives 20792"
+  ~day-number : (p : text split "-" each [t | t digits], y : p 1 - (if (p 2 <= 2) [1, 0]), y * 365 + (y / 4 floor) - (y / 100 floor) + (y / 400 floor) + ((153 * (p 2 + (if (p 2 > 2) [-3, 9])) + 2) / 5 floor) + (p 3) - 719469)
   #days-to : "days-to date: the days from this date to that one (calendar days; less than 0 when that one comes first). Example: \"2026-12-03\" days-to \"2027-01-08\" gives 36"
   days-to : [d | d day-number - (text day-number)]
   #weekday : "the day of the week a date falls on. Example: \"2026-12-05\" weekday gives Saturday"
-  ~weekday : ["Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday"] (text day-number mod 7 + 1)
+  ~weekday : ["Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday"] (text day-number mod 7 + 1)
   #ddmmmyyyy : "the date as it's shown: day, month in capitals, year; a text that isn't a date comes back as it is. Example: \"2026-12-05\" ddmmmyyyy gives 05DEC2026"
   ~ddmmmyyyy : (p : text split "-", if (p count < 3) [text, (m : p 2 match ["01", "JAN", "02", "FEB", "03", "MAR", "04", "APR", "05", "MAY", "06", "JUN", "07", "JUL", "08", "AUG", "09", "SEP", "10", "OCT", "11", "NOV", "12", "DEC", any, "?"], "{p 3}{m}{p 1}")])
   #numbered : "numbered [n, width]: an id from a word and a number, width digits at least (3 unless given), so ids sort as texts. Example: [\"rfi\" numbered [5], \"action\" numbered [23, 2]] gives [\"rfi-005\", \"action-23\"]"

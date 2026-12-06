@@ -10,7 +10,8 @@
 //   chains   a number written; a name (the run's, an input's, or outside it: a number, true, false, a cell as above, or a
 //            cell with | that is inlined, never itself); ( one step ); [a, b] of numbers; a cell sent a number (its field);
 //            a record's named field; #count; the core's + - * / < > <= >= and floor; the library's max, min, mod, times,
-//            fold, each, count, last and ..; if (test) [a, b]
+//            fold, each, count, last and ..; if (test) [a, b]; sqrt
+//   inputs   as values above, or a cell with | (inlined where it is sent its message, as one found outside)
 // Each word must be the one the library or the core gives (by its text, as compile.js's faster words check); a page's
 // own + or fold is done in JavaScript. A field asked for that isn't there, a number that isn't whole, times sent
 // something that isn't finite: the module stops (a trap) and the run is done again in JavaScript, which gives the error
@@ -25,7 +26,7 @@ const f64c = x => [0x44, ...new Uint8Array(new Float64Array([x]).buffer)], i32c 
 const vec = xs => [...uleb(xs.length), ...xs.flat()], str = s => vec([...new TextEncoder().encode(s)]), section = (id, b) => [id, ...uleb(b.length), ...b];
 const F64 = 0x7c, I32 = 0x7f, HEAD = 4096;   // the header: where each input's numbers are, written by JavaScript before a run
 const op = { get: i => [0x20, ...uleb(i)], set: i => [0x21, ...uleb(i)], tee: i => [0x22, ...uleb(i)], ld: (o = 0) => [0x2b, 3, ...uleb(o)], st: [0x39, 3, 0], ild: (o = 0) => [0x28, 2, ...uleb(o)],
-  top: [0x23, 0], settop: [0x24, 0], ensure: [0x10, 0], trap: [0x00], add: [0x6a], sub: [0x6b], mul: [0x6c], shl: [0x74], ge_u: [0x4f], eq: [0x46], ne: [0x47], f2i: [0xaa], i2f: [0xb7], floor: [0x9c] };
+  top: [0x23, 0], settop: [0x24, 0], ensure: [0x10, 0], trap: [0x00], add: [0x6a], sub: [0x6b], mul: [0x6c], shl: [0x74], ge_u: [0x4f], eq: [0x46], ne: [0x47], f2i: [0xaa], i2f: [0xb7], floor: [0x9c], sqrt: [0x9f] };
 const at8 = (p, i) => [...op.get(p), ...op.get(i), ...i32c(3), ...op.shl, ...op.add];   // p + i * 8
 const F = { '+': 0xa0, '-': 0xa1, '*': 0xa2, '/': 0xa3, '<': 0x63, '>': 0x64, '<=': 0x65, '>=': 0x66 };
 
@@ -37,7 +38,7 @@ const core = (k, w) => G.names.get('literal-' + k).v.f.get(w)?.v;
 function wordOf(g, env, kind, w) {   // which of the subset's words w is on this kind, here; null if none (or not the library's own)
   const f = kindIn(env, 'literal-' + kind).f.get(w); g.guards.push(() => kindIn(env, 'literal-' + kind).f.get(w) === f); if (!f) return null;
   if (f.lazy) return LAZY[w] === f.lazy.text ? w : 'other';
-  if (kind === 'number' && (F[w] || w === 'floor')) return f.v === core('number', w) ? w : 'other';
+  if (kind === 'number' && (F[w] || w === 'floor' || w === 'sqrt')) return f.v === core('number', w) ? w : 'other';
   if (kind === 'cell' && w === '..') return f.v === C.join ? w : 'other';
   return f.v?.fn && LIB[w] === f.v.fn.text ? w : 'other';
 }
@@ -51,6 +52,7 @@ class No extends Error {}
 const no = () => { throw new No() };
 function shapeOf(v) {   // a value's type as a message, from its first record (marshal checks every one)
   if (typeof v === 'number') return 'n'; if (typeof v === 'boolean') return 'b';
+  if (v?.fn && !v.recv && !v.whole) return 'F';
   if (!isCell(v) || v.fn || v.m) return null;
   const f = v.f, n = f.n, named = f.m?.size ?? 0;
   if (!named && (!n || typeof f.a[0].v === 'number')) return 'N';
@@ -106,7 +108,7 @@ class Gen {
     if (k === 'num') {
       if (t.w === undefined || t.held) no();
       const w = wordOf(this, env, 'number', t.w);
-      if (w === 'floor') { set({ t: NUM, c: [...v.c, ...op.floor] }); return i }
+      if (w === 'floor' || w === 'sqrt') { set({ t: NUM, c: [...v.c, ...op[w]] }); return i }
       if (w === 'times') { set(this.loop(v, null, lambda(ts[i + 1], 1), fr, 'times')); return i + 1 }
       if (!(w in F) && !(w in LIB)) no();
       const a = this.term(ts[i + 1], fr); if (a.t !== NUM) no();
@@ -167,7 +169,7 @@ class Gen {
   // xs .. [a, b] (vs) or xs .. ys (r): added past xs's end when nothing has been put there since, else xs copied to the top first
   append(v, vs, r) {
     const s = this.store(NUMS), [P, N] = s.b.L, c = [...v.c, ...s.c], T = vs ? vs.map(() => this.local(F64)) : [];
-    let Q, M; if (vs) vs.forEach((x, j) => c.push(...x.c, ...op.set(T[j]))); else { const q = this.store(NUMS); [Q, M] = q.b.L; c.push(...r.c, ...q.c) }
+    let Q, M; if (vs) vs.forEach((x, j) => c.push(...this.free(x.c), ...op.set(T[j]))); else { const q = this.store(NUMS); [Q, M] = q.b.L; c.push(...r.c, ...q.c) }
     const more = vs ? i32c(vs.length) : op.get(M), bytes = n => [...n, ...i32c(3), ...op.shl];
     c.push(...op.get(P), ...bytes(op.get(N)), ...op.add, ...op.top, ...op.ne, 0x04, 0x40,   // not at the top: copy xs there
       ...op.top, ...bytes(op.get(N)), ...op.add, ...bytes(more), ...op.add, ...op.ensure, ...op.top, ...op.get(P), ...bytes(op.get(N)), 0xfc, 10, 0, 0, ...op.top, ...op.set(P), 0x0b,
@@ -206,8 +208,11 @@ class Gen {
       else if (j === d.items.length - 1) { c.push(...v.c); last = v.t }
       else c.push(...v.c, ...width(v.t).map(() => 0x1a));
     });
-    if (!last || last.k === 'fn') no(); return { t: last, c };
+    if (!last || last.k === 'fn') no(); return { t: last, c: last.k === 'num' || last.k === 'bool' ? this.free(c) : c };
   }
+  // a number or true or false worked out: the room it took is given back (nothing it made can be reached from it), so a
+  // loop of runs, or an item added to a cell at the top, doesn't leave its working behind
+  free(c) { const S = this.local(I32); return [...op.top, ...op.set(S), ...c, ...op.get(S), ...op.settop] }
 }
 const plain = d => !d.method && d.inputs.every(x => !x.held && !x.dflt) && new Set(d.inputs.map(x => x.name)).size === d.inputs.length;
 const literal = t => t?.c && !t.run && !t.c.inputs.length && !t.c.method && t.c.items.every(it => it.name === undefined && !it.change) ? t.c.items.map(it => it.chain) : null;
@@ -225,13 +230,13 @@ function module(g, body, res) {
     ...section(10, vec([code([], ensure), code(groups, [...body, 0x0b])]))]);
 }
 export const stats = { ran: 0, compiled: 0, compileMs: 0, declined: 0, trapped: 0 };
-function build(d, env, recv, shapes) {
+function build(d, env, recv, shapes, fns = []) {
   const t0 = performance.now(), g = new Gen(), fr = { names: new Map(), up: null, env, recv };
-  d.inputs.forEach((x, j) => fr.names.set(x.name, g.slot(shapes[j][0], ['in', j], shapes[j])));
+  d.inputs.forEach((x, j) => fr.names.set(x.name, shapes[j] === 'F' ? { t: { k: 'fn', d: fns[j].fn, env: fns[j].env }, L: [] } : g.slot(shapes[j][0], ['in', j], shapes[j])));
   const r = g.steps(d, fr), res = width(r.t); if (r.t.k === 'rec') no();
   const bytes = module(g, [...g.slots.flatMap(s => s.pro), ...r.c], res);
   const inst = new WebAssembly.Instance(new WebAssembly.Module(bytes)); stats.compiled++; const ms = performance.now() - t0; stats.compileMs += ms;
-  return { env, recv, guards: g.guards, slots: g.slots, t: r.t, x: inst.exports, bytes: bytes.length, ms };
+  return { env, recv, fns: shapes.map((s, j) => s === 'F' ? fns[j] : null), guards: g.guards, slots: g.slots, t: r.t, x: inst.exports, bytes: bytes.length, ms };
 }
 // the message's values written into the module's memory, as each slot says; false when one isn't what its shape says
 export function marshal(e, given) {
@@ -272,8 +277,8 @@ ext.wasm = function (d, env, m, depth, recv) {
   const given = d.inputs.length === 1 ? [m] : gather(d, m); if (!given) return;
   const shapes = given.map(shapeOf); if (shapes.includes(null)) return;
   const key = shapes.join(' '), cache = d.wasm ??= new Map(); let e = cache.get(key);
-  if (!e || e.env !== env || e.recv !== recv || !e.guards.every(f => f())) {
-    try { e = build(d, env, recv, shapes) } catch (x) { if (!(x instanceof No)) throw x; e = { env, recv, no: true, guards: [] }; stats.declined++ }
+  if (!e || e.env !== env || e.recv !== recv || !sameFns(e, given) || !e.guards.every(f => f())) {
+    try { e = build(d, env, recv, shapes, given) } catch (x) { if (!(x instanceof No)) throw x; e = { env, recv, fns: given.map(v => v?.fn ? v : null), no: true, guards: [] }; stats.declined++ }
     cache.set(key, e); if (cache.size > 8) d.wasmNo = true }
   if (e.no || !marshal(e, given)) return;
   let r; try { r = e.x.run() } catch (x) { if (!(x instanceof WebAssembly.RuntimeError)) throw x; stats.trapped++; return }
@@ -281,9 +286,11 @@ ext.wasm = function (d, env, m, depth, recv) {
   if (e.t.k === 'num') return r; if (e.t.k === 'bool') return r === 1;
   const [p, n] = r, D = new Float64Array(e.x.mem.buffer, p, n); return list(Array.from(D));
 };
+// a cell with | given as an input is written into the code: the same definition in the same place, or the code is made again
+const sameFns = (e, given) => (e.fns ?? []).every((f, j) => !f || (given[j]?.fn === f.fn && given[j].env === f.env));
 function gather(d, m) {   // several names take the fields of the cell sent, by name or position (compile.js's gather)
   if (!isCell(m) || m.fn) return null; let k = 1; const out = [];
   for (const x of d.inputs) { const f = m.f.get(x.name) ?? m.f.get(k++); if (!f || !('v' in f)) return null; out.push(f.v) }
   return out;
 }
-export const inspect = (fn, m) => { const given = fn.fn.inputs.length === 1 ? [m] : gather(fn.fn, m); return build(fn.fn, fn.env, fn.recv, given.map(shapeOf)) };   // for measuring: a fresh module, and its compile time
+export const inspect = (fn, m) => { const given = fn.fn.inputs.length === 1 ? [m] : gather(fn.fn, m); return build(fn.fn, fn.env, fn.recv, given.map(shapeOf), given) };   // for measuring: a fresh module, and its compile time
