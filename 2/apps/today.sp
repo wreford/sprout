@@ -1,0 +1,157 @@
+title : "TODAY"
+kind : "app"
+about : "What needs you today, one thing at a time, for a phone: the RFIs with you or late, submittals waiting on review, punch items done and waiting for your check, changes waiting for a decision, PATH's forecast when its P80 finish has moved since you last looked, and a meeting's action items due. Each card shows the record as every app shows it, why it's here in one plain line, and the actions its own app has for it as big buttons at the bottom (found from that app's page, the very events its own buttons send: nothing here decides what an RFI or a submittal does). Later puts it away until tomorrow (a record in the store); Skip passes it for now; swipe left to skip, right for later; tap the card to see all of it and its history. The feed ends: that's everything for today, with what you did, app by app. When something changes elsewhere, it changes here too. The project, people and records are CORE's demonstration: made up."
+requires : ["save", "apps"]
+
+#examples-for-tests : "a few of CORE's records of each kind TODAY asks about (as the store keeps them, trimmed), for the tests cell; the app reads the store's own"
+examples :
+  rfis : [[id : "rfi-002", project : "p", title : "Stair risers over 180 mm", status : "Open", court : "Designer", to : "Rui Costa", due : "2027-04-21"], [id : "rfi-003", project : "p", title : "Which guard height governs", status : "Answered", court : "Contractor", to : "Rui Costa", due : "2027-04-16"], [id : "rfi-004", project : "p", title : "Ramp length for 1 in 15", status : "Open", court : "Designer", to : "Aiko Tanaka", due : "2027-04-15"], [id : "rfi-008", project : "p", title : "Rebar congestion", status : "Draft", court : "Contractor", to : "", due : "2027-04-30"], [id : "rfi-001", project : "p", title : "Trailer pad", status : "Closed", court : "—", to : "Rui Costa", due : "2027-04-02"]]
+  submittals : [[id : "submittal-04", project : "p", title : "Lift plan, upper office", from : "organization-07", reviewer : "", due : "2027-04-20", status : "Under review"], [id : "submittal-02", project : "p", title : "Trailer anchors", from : "organization-06", reviewer : "", due : "2027-04-09", status : "Approved"]]
+  punch : [[id : "punch-03", project : "p", title : "Touch up the ramp rail", trade : "Carpentry", due : "2027-04-18", status : "Done"], [id : "punch-04", project : "p", title : "Seal the door frame", trade : "Glazing", due : "2027-04-22", status : "Open"]]
+  changes : [[id : "potential-change-02", project : "p", title : "Stair to 180 mm risers", status : "Pending", due : ""], [id : "potential-change-01", project : "p", title : "Two more toilets", status : "Draft", due : ""]]
+  actions : [[id : "action-01", project : "p", title : "Redesign the stair", owner : "Rui Costa", due : "2027-04-19", status : "Open", from : "meeting-13"], [id : "action-02", project : "p", title : "Book the walk", owner : "Priya Raman", due : "2027-04-26", status : "Open", from : "meeting-13"]]
+#a-forecast-for-tests : "PATH's forecast as its state says it (finish and P50 to P80, the runs made)"
+forecast-for-tests : [finish : "2028-10-31", said : [p50 : "2028-11-14", p80 : "2028-11-28", runs : 500]]
+
+start :
+  today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], pages : [], cards : [], laters : [], looks : [], skipped : [], acted : [], typed : [], open : "", log : [], note : ""
+
+#what-needs-you : "each kind of record TODAY asks about: its app, which of its records need you (by the record's own words: who has the ball, late, its status) and what it waits for, the start of why it's here"
+asks :
+  [app : "rfi", kind : "rfis", needs : [r t | r ball = "us" or (r is-late t)], lead : [r | r status match ["Draft", "a draft, not sent yet", "Answered", "answered, to close", any, ""]]]
+  [app : "submittals", kind : "submittals", needs : [r t | r status = "Submitted" or (r status = "Under review")], lead : [r | "waiting on review"]]
+  [app : "punch", kind : "punch", needs : [r t | r status = "Done"], lead : [r | "done, waiting for your check"]]
+  [app : "change-orders", kind : "changes", needs : [r t | r status = "Pending"], lead : [r | "waiting for a decision"]]
+  [app : "minutes", kind : "actions", needs : [r t | r status = "Open" and (r due != "") and (r due <= t)], lead : [r | "an action from {r from}"]]
+
+#why-its-here : "why a record is here, in one plain line: what it waits for, when it's due (how late, or today), and who has it (you, for the contractor)"
+due-said : [r today | d : r get "due", n : if (d = none or (d = "")) [none, today days-to d], if (n = none) ["", if (r is-late today) ["due {d ddmmmyyyy}, {0 - n} {if (n = -1) ["day", "days"]} late", if (n = 0) ["due today", if (n > 0) ["due {d ddmmmyyyy}", ""]]]]]
+held-by : [r | b : if (r get "status" = none) ["", r ball], if (b = "") ["", if (b = "us") ["with you", "with {b}"]]]
+why : [a r today | [a lead r, due-said [r, today], held-by r] keep [x | x != ""] join ", " capitalized]
+#cards : "the records of a kind that need you, as cards, what needs acting on first (ranked records, never people): the app, the kind, the record, and why it's here"
+needing : [a rs today | ns : rs keep [r | a needs [r, today]], (if (ns keep [r | r has "due" = false] count > 0) [ns, ns sort [x y | x before y]]) each [r | [app : a app, kind : a kind, id : r id, r : r, why : why [a, r, today]]]]
+
+#first-open : "the records that need you, in the project in view, each with its app's title, CORE's labels for its fields, and the actions its app has for it, found from the app's own page as it opens (an action item's from its meeting, opened first); PATH's forecast when its P80 has moved; your Laters and what you last looked at"
+opened :
+  s e |
+  ps : e get "pages"
+  s1 : s .. [today := e today, who := e who, view := e project view-of, begin := e, pages := if (ps = none) [[], ps], laters := "later" records keep [x | x who = (e who)], looks := "looked" records keep [x | x who = (e who)]]
+  s1 .. [cards := (asks keep [a | s1 pages keep [p | p = (a app)] count > 0] fold [[], [cs a | cs .. (cards-of [s1, a])]]) .. (forecast-card s1)]
+cards-of :
+  s a |
+  found : needing [a, in-view [a kind records, s view], s today]
+  page : a app app
+  e : begin-as [s begin, a app, s view project]
+  cs : if (found count = 0) [[], commands [page, e, [[]]]]
+  found each [c | c .. [title : page title, labels : a kind field-labels, acts : acts-for [page, e, cs, c r]]]
+#acts-for : "the actions an app has for a record: those drawn for its id as the app opens; else those drawn once what it came from is opened (an action item's meeting)"
+acts-for :
+  page e cs r |
+  mine : cs keep [c | c id = (r id)]
+  from : r get "from"
+  up : cs keep [c | from != none and (c id = from)]
+  if (mine count > 0 or (up count = 0)) [mine, commands [page, e, [[up 1 on]]] keep [c | c id = (r id)]]
+#the-forecast : "PATH's forecast as PATH works it out when it opens (its first runs, the same each time), a card when its P80 finish isn't the one you last looked at"
+forecast-card :
+  s |
+  page : "path" app
+  if (s pages keep [p | p = "path"] count = 0) [[], (p : (page update [page start, begin-as [s begin, "path", s view project]]) plan, if (p said runs = 0) [[], forecast-said [p, s looks, page title]])]
+forecast-said :
+  p looks title |
+  was : if (looks count = 0) ["", looks 1 p80]
+  now : p said p80
+  moved : if (was = "") ["P80 finish {now ddmmmyyyy}: you haven't looked yet", "P80 finish moved {if (now > was) ["later", "earlier"]}, from {was ddmmmyyyy} to {now ddmmmyyyy}, since you last looked"]
+  if (now = was) [[], [[app : "path", title : title, kind : "", id : "path", r : [id : "PATH", title : "forecast", finish : p finish, p50 : p said p50, p80 : now, was : was], why : moved, labels : [finish : "Finish on the critical path", p50 : "P50 finish (half the runs)", p80 : "P80 finish (four in five)", was : "P80 when you last looked"], acts : []]]]
+
+#the-feed : "the cards still to see: not skipped, not put away until a later day"
+waiting : [s | s cards keep [c | s skipped keep [x | x = (c id)] count = 0 and (s laters keep [l | l record = (c id) and (l until > (s today))] count = 0)]]
+card-of : [s id | cs : s cards keep [c | c id = id], if (cs count = 0) [none, cs 1]]
+typed-in : [s id h | t : s typed get "{id}-{h as-id}", if (t = none) ["", t]]
+#an-action-done : "an action done as a person would at its app (its page's own events, its text boxes filled from the card's), the app's own note the answer; once the app has saved, the record no longer needs you and this page reads the store again, so it leaves the feed"
+do-act :
+  s id k |
+  c : card-of [s, id]
+  cmd : c acts k
+  fill : cmd needs keep [n | n kind = "text-box"] each [n | n on .. [text : typed-in [s, id, n text]]]
+  after : act [c app app, begin-as [s begin, c app, s view project], cmd, fill]
+  said : after get "note"
+  s .. [acted := s acted .. [[app : c title, id : id]], note := if (said = none or (said = "")) ["{cmd text} {id}: done.", said]]
+#later : "put away until tomorrow (the next working day): a record of yours in the store, so it stays put away on every device"
+put-later :
+  s which |
+  r : [id : "later-{which}-{s who as-id}", record : which, who : s who, until : weekdays add [s today, 1], at : s today]
+  "later" save r
+  s .. [laters := held [s laters, r], open := "", note := ""]
+#seen : "the forecast looked at: what its P80 was, kept as a record of yours"
+look :
+  s |
+  p80 : (card-of [s, "path"]) r p80
+  r : [id : "looked-path-{s who as-id}", who : s who, p80 : p80]
+  "looked" save r
+  s .. [looks := [r], cards := s cards keep [c | c id != "path"], note := ""]
+#open-one : "a card tapped: all of the record and its history from the change log; tapped again, back to the card"
+open-one : [s id | c : card-of [s, id], if (s open = id or (c = none)) [s .. [open := ""], s .. [open := id, log := if (c kind = "") [[], c kind history keep [v | v id = id]]]]]
+
+update :
+  state event |
+  event on match
+    "begin", opened [state, event]
+    "project", opened [state, begin-as [state begin, "today", event is]]
+    "act", do-act [state, event id, event k]
+    "type", state .. [typed := state typed with ["{event id}-{event hint as-id}", event text]]
+    "skip", state .. [skipped := state skipped .. [event id], open := "", note := ""]
+    "later", put-later [state, event id]
+    "look", look state
+    "open", open-one [state, event id]
+    "again", state .. [skipped := [], note := ""]
+    any, state
+
+#one-card : "one thing, the height of the screen: which app and how far through; why it's here; the record (all of it, and its history, when tapped); the boxes its actions need (what the last action said shows over the card, the app's own words); then in thumb reach its actions as big buttons, Later and Skip"
+card-view :
+  s c left |
+  all : s open = (c id)
+  boxes : c acts fold [[], [bs a | bs .. (a needs keep [n | n kind = "text-box" and (bs keep [b | b text = (n text)] count = 0)])]]
+  own : c acts count times [k | button [c acts k text, [on : "act", id : c id, k : k]]] .. (if (c app = "path") [[button ["Seen", [on : "look"]]], []])
+  swipe [[on : "skip", id : c id], [on : "later", id : c id], [on : "open", id : c id], [
+    row [chip (c title), chip "{left} left"]
+    para (c why) .. [class : "why"]
+    record-view [c r, c labels, s today, all]
+    if (all and (s log count > 0)) [history-view (history-of [s log, c labels]), nothing]
+    column (boxes each [b | text-box [text : typed-in [s, c id, b text], on : [on : "type", id : c id, hint : b text], hint : b text, kind : b box]])
+    thumbs (own .. [button ["Later", [on : "later", id : c id]] .. [class : "quiet"], button ["Skip", [on : "skip", id : c id]] .. [class : "quiet"]])
+  ]]
+#the-end : "the feed ends: nothing more loads; what came up today, app by app: done (it no longer needs you), put away until later, skipped"
+the-end :
+  s |
+  gone : s acted keep [x | s cards keep [c | c id = (x id)] count = 0]
+  away : s cards keep [c | s laters keep [l | l record = (c id) and (l until > (s today))] count > 0]
+  skipped : s cards keep [c | s skipped keep [x | x = (c id)] count > 0 and (away keep [l | l id = (c id)] count = 0)]
+  apps : ((gone each [x | x app]) .. (s cards each [c | c title])) unique
+  box
+    heading "That's everything for today"
+    para (if (s cards count + (gone count) = 0) ["Nothing needs you in this project.", "{gone count} done, {away count} for later, {skipped count} skipped."])
+    column (apps each [t | n : [xs | xs keep [x | (x get "app" = t) or (x get "title" = t)] count], row [label t, chip "{n gone} done", chip "{n away} later", chip "{n skipped} skipped"]])
+    if (skipped count = 0) [nothing, row [button ["Go through the skipped ones", [on : "again"]]]]
+
+draw :
+  s |
+  w : waiting s
+  column
+    row [heading "TODAY", chip "today {s today ddmmmyyyy}"]
+    project-pick (s view)
+    if (s note = "") [nothing, para (s note) .. [class : "quiet"]]
+    if (w count = 0) [the-end s, card-view [s, w 1, w count]]
+
+#tests-run-the-pieces : "the records that need you and why, a card skipped, put away and looked at, the forecast's line, and the end with its counts by app"
+tests :
+  asks each [a | needing [a, examples get (a kind), "2027-04-19"] each [c | c id]] = [["rfi-004", "rfi-008", "rfi-003"], ["submittal-04"], ["punch-03"], ["potential-change-02"], ["action-01"]]
+  needing [asks 1, examples rfis, "2027-04-19"] each [c | c why] = ["Due 15APR2027, 4 days late, with Aiko Tanaka", "A draft, not sent yet, due 30APR2027, with you", "Answered, to close, with you"]
+  [needing [asks 3, examples punch, "2027-04-19"] 1 why, needing [asks 5, examples actions, "2027-04-19"] 1 why, needing [asks 2, examples submittals, "2027-04-19"] 1 why] = ["Done, waiting for your check, with you", "An action from meeting-13, due today, with Rui Costa", "Waiting on review, due 20APR2027, with the reviewer"]
+  (s : start .. [cards := needing [asks 1, examples rfis, "2027-04-19"]], t : update [s, [on : "skip", id : "rfi-004"]], waiting t 1 id) = "rfi-008"
+  (s : start .. [cards := needing [asks 1, examples rfis, "2027-04-19"], who := "Priya Raman"], t : update [s, [on : "later", id : "rfi-004"]], [t laters 1 until, t laters 1 who, waiting t each [c | c id]]) = ["2027-04-20", "Priya Raman", ["rfi-008", "rfi-003"]]
+  (f : forecast-said [forecast-for-tests, [], "PATH"], g : forecast-said [forecast-for-tests, [[id : "looked-001", p80 : "2028-11-14"]], "PATH"], [f 1 why, g 1 why, forecast-said [forecast-for-tests, [[p80 : "2028-11-28"]], "PATH"]]) = ["P80 finish 28NOV2028: you haven't looked yet", "P80 finish moved later, from 14NOV2028 to 28NOV2028, since you last looked", []]
+  (s : start .. [cards := forecast-said [forecast-for-tests, [], "PATH"]], t : update [s, [on : "look"]], [t looks 1 p80, t cards]) = ["2028-11-28", []]
+  (s : start .. [cards := needing [asks 1, examples rfis, "2027-04-19"]], t : update [s, [on : "type", id : "rfi-004", hint : "Answer", text : "Use a lift"]], typed-in [t, "rfi-004", "Answer"]) = "Use a lift"
+  (s : start .. [cards := needing [asks 1, examples rfis, "2027-04-19"] each [c | c .. [title : "RFIs", labels : [title : "Subject"], acts : []]], skipped := ["rfi-004", "rfi-008"], acted := [[app : "RFIs", id : "rfi-002"]]], v : draw s, v 4 3 1 text) = "rfi-003 Which guard height governs"
+  (s : start .. [cards := needing [asks 1, examples rfis, "2027-04-19"] each [c | c .. [title : "RFIs", labels : [title : "Subject"], acts : []]], skipped := ["rfi-004", "rfi-008", "rfi-003"], acted := [[app : "RFIs", id : "rfi-002"]]], e : the-end s, [e 1 text, e 2 text, e 3 1 1 text, e 3 1 2 text, e 3 1 4 text]) = ["That's everything for today", "1 done, 0 for later, 3 skipped.", "RFIs", "1 done", "3 skipped"]
+  (update [start .. [skipped := ["rfi-004"]], [on : "again"]]) skipped = []

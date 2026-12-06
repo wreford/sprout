@@ -66,3 +66,30 @@ controls : [v |
   mine : if (t = "button" or (t = "text-box")) [[[kind : t, text : said (if (t = "button") ["text", "hint"]), on : v on, box : said "kind"]], []]
   if (t = none) [[], mine .. (v count times [i | controls (v i)] fold [[], [a x | a .. x]])]
 ]
+#commands : "commands [page, begin, opens]: what another app can do, found from its own page (decision 85), never listed by hand: the page (the host's \"rfi\" app) opened with begin as its own begin event, then drawn after each list of events in opens ([[]]: its first screen; PULSE adds one with its Add form open); each action a button that isn't a choice (a choice's on says is) nor a record's own number, as [app, text, id (the record it's for, or \"\"), on, opens (the events that draw it), needs (the text boxes and choices drawn since the button before it)], each once"
+#begin-as : "begin-as [begin, name, project]: the begin event a page was sent, as another app's own (self its name, the project in view, not again), to open that app's page here"
+begin-as : [e name p | e with ["self", name] with ["project", p] with ["again", false]]
+command-id : [c | i : c on get "id", if (i = none) ["", i]]
+is-choice : [c | c kind = "button" and (c on get "is" != none) and (c on on != "open")]
+is-action : [c | c kind = "button" and (c on get "is" = none) and (c text != (command-id c))]
+is-edge : [c | c kind = "button" and (is-choice c = false)]
+commands : [a e opens |
+  s0 : a update [a start, e]
+  all : opens fold [[], [acc o | cs : controls (a draw (o fold [s0, [st x | a update [st, x]]])), acc .. (cs count times [k | k] keep [k | is-action (cs k)] each [k | j : (k - 1) times [i | i] keep [i | is-edge (cs i)], from : if (j count = 0) [0, j last], [app : e self, text : cs k text, id : command-id (cs k), on : cs k on, opens : o, needs : cs take (k - 1) drop from]])]]
+  all fold [[], [kept c | if (kept keep [x | x text = (c text) and (x id = (c id))] count > 0) [kept, kept .. [c]]]]
+]
+#act : "act [page, begin, command, fill]: a command done as a person would at that app: its page opened with begin, the events that draw the command, those that fill what it needs (fill: each text box's on with text, each choice's on), then the command's own; the app's state after (its note says what it did). Its saves are the app's own, in this turn"
+act : [a e c fill | (c opens .. fill .. [c on]) fold [a update [a start, e], [st x | a update [st, x]]]]
+#record-view : "record-view [r, labels, today, all]: a record shown the same in every app: its id and title (or name) as a heading; its status, due date (late marked) and who has the ball as chips; then each field that says something under its label (labels: CORE's, as the host's \"rfis\" field-labels gives them; a field with no label isn't shown), dates as 19APR2027; the first four, or every one with all true"
+record-view : [r labels today all |
+  text : [f | v : r get f, if (v = none) ["", "{v}"]]
+  shown : [f | t : text f, if (t count = 10 and (t split "-" count = 3) and ((t split "-" 1) number != none)) [t ddmmmyyyy, t]]
+  top : ["id", "title", "name", "status", "due", "project", "court"]
+  fs : labels fields keep [f | top keep [x | x = f] count = 0 and (text f != "")]
+  late : text "due" != "" and (r is-late today)
+  column ([heading "{r id} {if (text "title" = "") [text "name", text "title"]}", row [if (text "status" = "") [nothing, chip (r status)], if (text "due" = "") [nothing, due-chip [r due, late]], late-chip late, if (text "status" = "") [nothing, ball-chip (r ball)]]] .. ((if (all) [fs, fs take 4]) each [f | column [label (labels get f), para (shown f)] .. [class : "field"]]))
+]
+#swipe-fields : "swipe [left, right, tap, kids]: one thing at a time, the height of a phone's screen (TikTok's, without its tricks): its kids one under another; swiped sideways it sends left or right, tapped anywhere but a button or a box it sends tap (each an event)"
+swipe : [l r t kids | [tag : "column", class : "swipe", left : l, right : r, tap : t] .. kids]
+#thumbs : "thumbs kids: big buttons at the bottom of the screen, where a thumb reaches"
+thumbs : [kids | row kids .. [class : "thumbs"]]

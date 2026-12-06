@@ -2945,6 +2945,35 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(/first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found/.test(report) && /Matched Steve, Stephen, Steven/.test(report) && /DOB isn't shown: it's personal, and a project manager's role may not see it/.test(report) && /Stephen Osei/.test(report) && !/1979/.test(report),
           "PULSE: the owner's four messages (all resources named Steve, less detail, add DOB, Stephens too) give the report's rows and columns, the date of birth refused for a project manager");
         await pu.close(); }
+      // TODAY: on a phone, one thing that needs you at a time: swiped through to its end (counts by app), a card tapped
+      // open (its history), one put away for later (kept after a reload), an RFI closed with its app's own Close (it
+      // leaves the feed, and the RFI app shows it closed), and one closed in the RFI app leaving the open feed, live
+      { const tp = await actx.newPage(); tp.on("pageerror", e => pageErrors.push("TODAY: " + e.message));
+        const idle = () => tp.waitForFunction(() => document.body.dataset.idle === "1", null, { timeout: 30000 });
+        const head = () => tp.evaluate(() => (document.querySelector(".swipe h2") || {}).textContent || "");
+        const moved = from => tp.waitForFunction(h => ((document.querySelector(".swipe h2") || {}).textContent || "") !== h && document.body.dataset.idle === "1", from, { timeout: 30000 });
+        const swipe = async dir => { const h = await head(), b = await tp.locator(".swipe .why").boundingBox(); await tp.mouse.move(b.x + b.width / 2, b.y + 10); await tp.mouse.down(); await tp.mouse.move(b.x + b.width / 2 + dir * 220, b.y + 15, { steps: 8 }); await tp.mouse.up(); await moved(h) };
+        await tp.goto(BASE + "../2/apps/"); await tp.click("a:text-is('TODAY')"); await tp.waitForSelector(".swipe", { timeout: 60000 }); await idle();
+        const cards = []; while (await tp.$(".swipe")) { cards.push(await tp.evaluate(() => { const s = document.querySelector(".swipe"); return { head: s.querySelector("h2").textContent, why: s.querySelector(".why").innerText, app: s.querySelector(".v-chip").textContent, acts: [...s.querySelectorAll(".thumbs button")].map(b => b.textContent) } })); await swipe(-1) }
+        const end = await tp.innerText("#app"), wide = await tp.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        await tp.click("button:text-is('Go through the skipped ones')"); await tp.waitForSelector(".swipe"); await idle();
+        const toClose = async () => { while (!(await tp.$(".thumbs button:text-is('Close')")) && await tp.$(".swipe")) await tp.click(".thumbs button:text-is('Skip')").then(() => idle()); return (await head()).split(" ")[0] };
+        const rp = await actx.newPage(); await rp.goto(BASE + "../2/apps/app.html?name=rfi"); await rp.waitForFunction(() => /\d+ late/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        const other = await toClose(); await rp.locator(".box", { hasText: other }).first().locator("button:text-is('Close')").click();
+        const live = await tp.waitForFunction(o => !((document.querySelector(".swipe h2") || {}).textContent || "").startsWith(o) && document.body.dataset.idle === "1", other, { timeout: 15000 }).then(() => true, () => false);
+        const id = await toClose(), b = await tp.locator(".swipe .why").boundingBox(); await tp.mouse.click(b.x + b.width / 2, b.y + 10);
+        const opened = await tp.waitForFunction(() => /History/.test(document.querySelector(".swipe").innerText), null, { timeout: 15000 }).then(() => true, () => false);
+        await tp.click(".thumbs button:text-is('Close')");
+        const left = await tp.waitForFunction(id => /: done\./.test(document.querySelector("#app").innerText) && !((document.querySelector(".swipe h2") || {}).textContent || "").startsWith(id), id, { timeout: 30000 }).then(() => true, () => false);
+        await rp.reload(); await rp.waitForFunction(id => [...document.querySelectorAll(".box")].some(b => b.innerText.startsWith(id)) && document.body.dataset.idle === "1", id, { timeout: 30000 });
+        const inRfi = await rp.evaluate(id => [...document.querySelectorAll(".box")].find(b => b.innerText.startsWith(id)).innerText.split("\n").slice(0, 3).join(" "), id);
+        const later = await head(); await swipe(1); await tp.reload(); await tp.waitForSelector(".swipe", { timeout: 60000 }); await idle();
+        const kept = !(await tp.evaluate(() => document.querySelector("#app").innerText)).includes(later) || (await head()) !== later;
+        const apps = new Set(cards.map(c => c.app));
+        ok(cards.length >= 5 && ["RFIs", "Submittals", "Change orders", "Meeting minutes", "PATH"].every(a => apps.has(a)) && cards.every(c => c.why && c.acts.includes("Later") && c.acts.includes("Skip")) && cards.some(c => c.acts.includes("Approved") && c.app === "Change orders")
+          && new RegExp(`That's everything for today[\\s\\S]*0 done, 0 for later, ${cards.length} skipped`).test(end) && /RFIs\n0 done\n0 later\n\d+ skipped/.test(end) && wide && kept && opened && left && /Closed/.test(inRfi) && live && !!other,
+          `TODAY on a phone: ${cards.length} cards swiped through to the end (${[...apps].join(", ")}; the first: ${cards[0].head}, "${cards[0].why}", ${cards[0].acts.join(" · ")}), counts by app at the end; ${other} closed in the RFI app left the open feed, live; ${id} tapped open with its history, closed with the RFI app's own Close, gone from the feed and Closed in the RFI app (${inRfi}); one put away for later, kept after a reload`);
+        await rp.close(); await tp.close(); }
       // the editor in place (round 15): Edit on RFI on a phone opens its own page over the app, marked as shared; a cell
       // changed shows in the live preview at once (the app's own records); the console runs a step on the live state and
       // inspects a value, and a step that would save isn't carried out; Done goes back to the app as saved (a draft for this

@@ -210,7 +210,9 @@ const apps = new Map(), appWord = S.word('app', name => { const v = latest(name)
   if (!apps.has(h)) { const c = v && code(name, v.source); apps.set(h, c && !c.why && field(c.page, 'kind') === 'app' ? c.page : S.fields({ '#none': true })) } return apps.get(h) }, { now: true });
 // "2027-04-19" at-now: that day with this device's time (a message's when: the demonstration's day, the clock's hour)
 const atNow = S.word('at-now', day => { const d = new Date(); return `${day} ${two(d.getHours())}:${two(d.getMinutes())}` }, { now: true });
-const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow,
+// "rfis" field-labels: CORE's label for each field of that kind, in CORE's order (workspace/apps.js), for the record view
+const labelsWord = S.word('field-labels', k => cellJS(Object.fromEntries((APPS.find(a => a.data === k)?.fields || []).map(f => [f.k, f.label]))), { now: true });
+const textWords = () => ({ records: loop.words.records, history: loop.words.history, 'records-or': recordsOr, save: saveAs, was: loop.words.was, 'view-of': viewWord, app: appWord, 'at-now': atNow, 'field-labels': labelsWord,
   // saved changes-to source: what an edit changed, as sentences (changes.js)
   'changes-to': S.word('changes-to', (before, after) => cellJS(changes(before, typeof after === 'string' ? after : ''))), read: S.word('read', name => { const v = latest(name); return v ? cellJS({ name, source: v.source, version: v.n, at: v.at, draft: draftOf(name, v), shipped: db.selectValue('select origin from versions where name = ? and n = 1', [name]) === 'shipped' }) : S.fail(`there is no page called ${name}`) }, { now: true }),
   // a cell's text as blocks (blocks.js), or, while it doesn't read, none and the reason; text block-edit e: an edit made with blocks, as the new text
