@@ -66,3 +66,12 @@ The owner asked for five crazy ones and said to save them. The assistant's.
     anyone.
 25. **The library grows from use.** The profiler and the assistant notice patterns repeated across pages and propose
     new library words with examples; a person approves each one.
+
+## Saved for later (06DEC2026)
+- **Streaming source** (owner: both kinds, hold for later): a reader given text in order emits each step after at most
+  the next line; literal forms and brackets defined above their use; names resolved when run; a test feeding every page
+  one character at a time. A language model's output checked and run as it streams.
+- **Streaming results:** a running program giving its output as a stream, step by step.
+- **The time-travel debugger** (owner: yes): a timeline of a page's turns in the editor; step back and forward; replay
+  a bug exactly, then fix and replay (which becomes a test); visibility respected; real effects never re-sent.
+- **The log as facts** (from Clojure): held until the time machine reports.
