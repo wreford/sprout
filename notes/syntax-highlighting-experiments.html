@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Syntax Highlighting Experiments · TaskIAP</title>
+<meta name="description" content="Sprout has no dots, so the only thing that can show where a path starts and ends is the editor. I tried six ways of colouring the same twenty lines of the RFI app on my phone.">
+<link rel="canonical" href="https://taskiap.com/notes/syntax-highlighting-experiments.html">
+<link rel="alternate" type="application/rss+xml" title="TaskIAP field notes" href="/feed.xml">
+<meta property="og:type" content="article"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="Syntax Highlighting Experiments"><meta property="og:description" content="Sprout has no dots, so the only thing that can show where a path starts and ends is the editor. I tried six ways of colouring the same twenty lines of the RFI app on my phone.">
+<meta property="og:image" content="https://taskiap.com/notes/img/syntax-highlighting-experiments.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://taskiap.com/notes/syntax-highlighting-experiments.html">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2b2f36">
+<link rel="icon" href="/icons/home-180.png">
+<link rel="apple-touch-icon" href="/icons/home-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1c1f24;--mut:#5a6270;--line:#e3e6ea;--soft:#f3f4f6;--bar:#2b2f36;--hv:#007a8f;--hvt:#dcf6fa;--onhv:#ffffff;--pk:#d1007a;--onpk:#ffffff;--mark:#ffe3f1;--grad:linear-gradient(90deg,#19c6dc,#ff4fa8)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}}
+:root[data-theme=dark]{--bg:#16181d;--ink:#eef0f3;--mut:#a4abb6;--line:#30343c;--soft:#1f2228;--bar:#101216;--hv:#3ad7ea;--hvt:#0e3a42;--onhv:#0b1d21;--pk:#ff4fa8;--onpk:#16181d;--mark:#4a1430}
+*{box-sizing:border-box}
+html{background:var(--bar);background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+body{margin:0 auto;max-width:720px;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 Atkinson Hyperlegible,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,h3,.cond{font-family:"Barlow Condensed","Arial Narrow",sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+a{color:inherit}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;border-bottom:3px solid transparent;border-image:var(--grad) 1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top))}
+.bar a{text-decoration:none;display:flex;align-items:center;gap:10px;font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.5px}
+.bar .iap{color:#19c6dc;font-weight:inherit}
+@media (max-width:440px){.bar nav{gap:11px!important;font-size:14px!important;letter-spacing:.5px!important}.bar>a{font-size:19px!important;gap:7px!important}}
+.bar nav{margin-left:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;row-gap:0;min-width:0;gap:16px;font:700 16px "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:1px}
+.bar nav a{font:inherit;opacity:.85;padding:6px 0}.bar nav a:hover{opacity:1}.bar nav a[aria-current]{opacity:1;box-shadow:inset 0 -2px 0 #ff4fa8}.bar :focus-visible{outline-color:#3ad7ea}
+main{padding:22px 16px 40px}
+.brand{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:2px;text-transform:uppercase;color:var(--pk)}
+.sec{font-size:15px;letter-spacing:2px;text-transform:uppercase;color:var(--mut);border-bottom:2px solid var(--ink);padding-bottom:6px;margin:34px 0 12px}
+.chip{display:inline-block;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 10px;font:600 12px Atkinson Hyperlegible,sans-serif;color:var(--mut)}
+button.chip{cursor:pointer}button.chip[aria-pressed=true]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--hv);color:var(--onhv);font:700 19px "Barlow Condensed",sans-serif;text-decoration:none;letter-spacing:.3px}
+.btn:hover{filter:brightness(1.08)}.btn.alt{background:var(--soft);color:var(--ink);border:2px solid var(--line)}.btn.alt:hover{filter:none;border-color:var(--hv)}
+:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+svg [fill="#d1007a"]{fill:var(--pk)}svg [stroke="#d1007a"]{stroke:var(--pk)}svg [fill="#d1007a"]+text[fill="#fff"]{fill:var(--onpk)}
+footer{padding:22px 16px 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line)}footer a{color:var(--ink)}footer a:hover{color:var(--hv)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.doodle{display:block;width:100%;max-width:600px;height:auto;margin:18px auto 4px;color:var(--ink)}
+.doodle text{font:600 13px "Barlow Condensed",sans-serif}
+.doodle .fl:not([fill]){fill:var(--line)}.doodle .nd.fl{opacity:0}.doodle.in .nd.fl{animation:dfade .6s ease .5s forwards}@media (prefers-reduced-motion:reduce){.doodle .nd.fl{opacity:1}}
+.doodle path:not(.nd){stroke-dasharray:1;stroke-dashoffset:1}.doodle text{opacity:0}
+.doodle.in path:not(.nd){animation:sketch .9s ease forwards}.doodle.in text{animation:dfade .5s ease .8s forwards}
+.doodle.in path:nth-of-type(2){animation-delay:.12s}.doodle.in path:nth-of-type(3){animation-delay:.24s}.doodle.in path:nth-of-type(4){animation-delay:.36s}.doodle.in path:nth-of-type(5){animation-delay:.48s}.doodle.in path:nth-of-type(n+6){animation-delay:.6s}
+@keyframes sketch{to{stroke-dashoffset:0}}@keyframes dfade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.doodle path:not(.nd){stroke-dasharray:none;stroke-dashoffset:0}.doodle text{opacity:1}}
+.sketchbox{border-left:4px solid var(--pk);background:var(--soft);padding:12px 14px;border-radius:0 10px 10px 0;margin:14px 0}.sketchbox p{margin:0 0 .5rem}.sketchbox p:last-child{margin:0}
+.kitlink{font-size:14px;margin:4px 0 8px;padding:8px 12px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0}
+
+.fun{margin:10px 0 0!important}.fun a{font-weight:700;color:#2a2410}
+.find{display:block;width:100%;margin:14px 0 2px;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:17px Atkinson Hyperlegible,sans-serif}.find:focus{outline:none;border-color:var(--hv)}
+#results .hit{padding:12px 0;border-top:1px solid var(--line)}#results .hit a{font:700 21px/1.15 "Barlow Condensed",sans-serif;text-decoration:none}#results .hit a:hover{color:var(--hv)}#results .hit small{display:block;color:var(--mut);font-size:13px;margin-top:2px}#results .hit p{margin:4px 0 0;font-size:15px;color:var(--mut)}#results .count{color:var(--mut);font-size:14px;margin:10px 0 0}
+.crumbs{font-size:14px;color:var(--mut);margin:0 0 10px}.crumbs a{color:var(--mut)}
+.pagehead h1{font-size:44px;margin:4px 0 6px}.pagehead p{margin:0;color:var(--mut);font-size:17px}
+/* browse: categories and topics */
+.browse{margin:16px 0 6px}.browse h2{font:800 13px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:12px 0 6px!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.tagchip{display:inline-block;border:1.5px solid var(--line);border-radius:999px;padding:5px 12px;font-size:14px;text-decoration:none;color:var(--ink);background:var(--soft)}
+.tagchip small{color:var(--mut);margin-left:4px}.tagchip:hover{border-color:var(--hv);color:var(--hv)}
+.tagchip[aria-current]{background:var(--hv);border-color:var(--hv);color:var(--onhv)}.tagchip[aria-current] small{color:var(--onhv)}
+/* a post in a list */
+.post{padding:22px 0;border-top:1px solid var(--line)}
+.post .meta{font-size:13.5px;color:var(--mut)}.post .meta a{color:var(--hv);font-weight:700;text-decoration:none}
+.post h2{font-size:30px;margin:4px 0 8px}.post h2 a{text-decoration:none}.post h2 a:hover{color:var(--hv)}
+.post .ex{margin:0 0 8px;font-size:16.5px;line-height:1.5;color:var(--ink)}
+.more{font-weight:700;color:var(--hv);text-decoration:none}.more:hover{text-decoration:underline}
+.tags{margin-top:10px;font-size:14px;color:var(--mut)}.tags a{color:var(--ink)}
+.post.aside .note{background:#ffe769;color:#2a2410;padding:16px 18px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 10px 18px -8px rgba(0,0,0,.35)}
+.post.aside .meta,.post.aside .meta a,.post.aside .tags{color:#6b5d1e}.post.aside .tags a{color:#2a2410}
+.post.aside h2{font:700 22px/1.25 Atkinson Hyperlegible,sans-serif}.post.aside h2 a{color:#2a2410}
+.post.aside .ex{color:#2a2410;font-size:17px}
+.post.longread .card{background:var(--bar);color:#fff;border-left:8px solid #ff4fa8;border-radius:4px;padding:16px 18px}
+.post.longread .meta,.post.longread .tags{color:#c9ced6}.post.longread .meta a{color:#3ad7ea}.post.longread .tags a{color:#fff}
+.post.longread h2 a{color:#fff}.post.longread .ex{color:#e6e9ee}.post.longread .more{color:#3ad7ea}
+/* cards and thumbnails */
+.post.card{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:16px;align-items:start;border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;margin:14px 0;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.post.card:hover{border-color:var(--hv)}
+.post.card h2{font-size:27px;margin:4px 0 6px}
+.post.card .ex{font-size:16px;color:var(--mut);margin:0 0 8px}
+.thumbwrap{display:block;background:var(--soft);border-radius:12px;padding:6px;margin-top:6px}
+.thumb{display:block;width:100%;height:auto;color:var(--ink)}.thumb text{font:600 13px "Barlow Condensed",sans-serif}.thumb .fl:not([fill]){fill:var(--line)}
+@media (max-width:520px){.post.card{grid-template-columns:minmax(0,1fr);gap:0;padding:14px 14px 12px}.post.card .thumbwrap{display:none}.post.card h2{font-size:23px}.post.card .ex{font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+a.mini{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--soft);border:1px solid var(--line);text-decoration:none;color:var(--ink)}a.mini:hover{border-color:var(--hv);color:var(--hv)}
+.post.aside,.post.longread{border-top:0;padding:10px 0}
+.post.aside .note{border-radius:3px;transform:rotate(-.6deg)}.post.aside:nth-of-type(2n) .note{transform:rotate(.7deg)}
+.post.aside .tags a.mini{background:rgba(255,255,255,.45);border-color:rgba(42,36,16,.2);color:#2a2410}
+.post.longread .card{border-radius:16px}.post.longread .tags a.mini{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.post.card,.post.aside,.post.longread{border-top-width:1px}
+article.post{border-top:0}
+/* browse: one scrolling row each, so the posts start higher on a phone */
+.browse .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.browse .tagchip{flex:none}
+@media (min-width:760px){.browse .chips{flex-wrap:wrap;overflow:visible}}
+/* pagination */
+.pagination{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:3px solid var(--ink);padding-top:14px;margin-top:8px;font-size:15px}
+.pagination a{font-weight:700;color:var(--hv);text-decoration:none}.pagination span{color:var(--mut)}
+
+
+.crumbs{display:flex;align-items:center;gap:6px}.printit{margin-left:auto;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:4px 12px;font:14px Atkinson Hyperlegible,sans-serif;cursor:pointer}.printit:hover{border-color:var(--hv);color:var(--hv)}
+@media print{@page{margin:.6in}html,body{background:#fff!important;color:#000!important;max-width:none}.bar,.crumbs,.posttags,.related,.postnav,footer{display:none!important}main{padding:0!important}.single h1{font-size:30px}.single p,.single li{font-size:11.5pt!important;line-height:1.45!important}.doodle{max-height:2in;width:auto;margin:6px auto}.doodle path{stroke-dasharray:none!important;stroke-dashoffset:0!important;animation:none!important}.doodle text,.doodle .nd{opacity:1!important;animation:none!important}.single.aside .note{box-shadow:none;border:2px solid #000}a{color:#000;text-decoration:none}.sources a::after{content:" (" attr(href) ")";font-size:9pt}}
+.single .meta{font-size:13.5px;color:var(--mut);margin:0 0 4px}.single .meta a{color:var(--hv);font-weight:700;text-decoration:none}
+.single h1{font-size:42px;margin:4px 0 14px}
+.single p,.single li{font-size:18px;line-height:1.6}.single ul{padding-left:20px}.single li{margin:6px 0}
+.single.aside .note{background:#ffe769;color:#2a2410;padding:22px 22px 24px;margin:10px 0 6px;box-shadow:0 1px 1px rgba(0,0,0,.08),0 14px 26px -10px rgba(0,0,0,.4)}
+.single.aside .meta,.single.aside .meta a{color:#6b5d1e}
+.single.aside h1{font:700 27px/1.2 Atkinson Hyperlegible,sans-serif;color:#2a2410}
+.single.aside p{font-size:19px;line-height:1.45;margin:0}.single.aside p b{display:block;font:800 12px "Barlow Condensed",sans-serif;letter-spacing:1.4px;text-transform:uppercase;color:#6b5d1e;margin-bottom:3px}
+.single .sf{font-size:21px;line-height:1.4;color:var(--mut);margin:0 0 10px}
+.single.longread h2{font-size:30px;margin:34px 0 8px}
+.single blockquote{margin:26px 0;padding:4px 0 4px 18px;border-left:6px solid var(--pk);font:700 26px/1.2 "Barlow Condensed",sans-serif}
+.pmp{margin:22px 0 0;padding:10px 14px;border-left:4px solid var(--pk);background:var(--soft);border-radius:0 8px 8px 0;font-size:15.5px!important}.pmp a{font-weight:700}
+.sources{margin:30px 0 0;padding-top:12px;border-top:1px solid var(--line)}.sources h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}.sources ul{padding-left:18px;margin:0}.sources li{font-size:14.5px!important;line-height:1.45!important;color:var(--mut);margin:5px 0!important}.sources a{color:var(--mut)}
+.posttags{margin:26px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:var(--mut)}
+.posttags .chips{margin-top:6px}
+.related{margin:26px 0 0}.related h2{font:800 14px "Barlow Condensed",sans-serif!important;letter-spacing:1.6px;text-transform:uppercase;color:var(--mut);margin:0 0 6px!important}
+.related ul{list-style:none;padding:0;margin:0}.related li{border-top:1px solid var(--line);padding:9px 0;font-size:16.5px!important;line-height:1.35!important;margin:0!important}
+.related li a{font-weight:700;text-decoration:none}.related li a:hover{color:var(--hv)}.related li small{display:block;color:var(--mut);font-size:13px}
+.postnav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:26px 0 6px;border-top:3px solid var(--ink);padding-top:14px}
+.postnav a{text-decoration:none}.postnav small{display:block;font-size:13px;color:var(--mut)}
+.postnav b{display:block;font:700 18px/1.2 "Barlow Condensed",sans-serif;margin-top:2px}.postnav a:hover b{color:var(--hv)}
+.postnav .next{text-align:right;grid-column:2}
+.single .doodle{background:var(--soft);border-radius:16px;padding:12px;max-width:100%;margin:22px 0}
+.single h1{font-size:44px;letter-spacing:-.2px}
+.single > .meta{display:inline-block;margin-bottom:6px}
+.related ul{display:grid;grid-template-columns:1fr;gap:8px}@media (min-width:640px){.related ul{grid-template-columns:1fr 1fr}}
+.related li{border:1px solid var(--line)!important;border-radius:12px;padding:10px 12px!important}
+.related li:hover{border-color:var(--hv)!important}
+.postnav{border-top:0!important;gap:10px}
+.postnav a{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.postnav a:hover{border-color:var(--hv)}
+.postart{max-width:520px;margin:6px 0 20px;background:var(--soft);border-radius:12px;padding:8px}
+.single pre{background:var(--soft);border-radius:10px;padding:12px 14px;margin:14px 0;overflow-x:auto;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.single code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--soft);border-radius:4px;padding:1px 4px}.single pre code{font-size:inherit;background:none;padding:0}
+@media (max-width:440px){.single pre{font-size:13.5px;padding:12px}}
+.shot{margin:18px auto;max-width:360px}.shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px}.shot figcaption{font-size:14px;color:var(--mut);text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<header class="bar"><a href="/"><span>Task<b class="iap">IAP</b></span></a><nav aria-label="Site"><a href="/workspace/">CORE</a><a href="/parametricIDE/">Xtrůd</a><a href="/pmp-field-drill/">Bootcamp</a><a href="/all.html" aria-current="page">Field notes</a></nav></header>
+<main>
+<p class="crumbs"><a href="/all.html">Field notes</a><button class="printit" onclick="window.print()">Print</button></p>
+<article class="single longread">
+<div class="meta"><a href="/category/field-notes.html">Field notes</a> · <time datetime="2026-12-06">06DEC2026</time></div><h1>Syntax Highlighting Experiments</h1>
+<figure class="postart" aria-hidden="true"><svg class="thumb" viewBox="0 0 360 180"><path d="M20 150h320" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><path d="M34 96h102" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="#d1007a" stroke-width="2.5"/><path d="M34 128h22M70 128h22M106 128h22" fill="none" pathLength="1" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor" stroke-width="1.5"/><text x="34" y="84" font-size="20" fill="currentColor">state rfis i status</text><text x="144" y="84" font-size="20" fill="currentColor">:= "Closed"</text><text x="34" y="54" font-size="12" fill="currentColor">one path, one target</text><text x="150" y="133" font-size="12" fill="currentColor">six ways to show it</text><text x="90" y="170" font-size="12" fill="currentColor" text-anchor="middle">no dots</text><text x="270" y="170" font-size="12" fill="#d1007a" text-anchor="middle">the editor shows it</text></svg></figure>
+<p>Sprout has no dots, so the only thing that can show where a path starts and ends is the editor. I tried six ways of colouring the same twenty lines of the RFI app on my phone. Here's what each did, what was left with the colour taken out, and the one I'm leaning towards.</p>
+
+<h2>Why it matters more without dots</h2>
+<p>In most languages, <code>state.rfis[i].status</code> carries its own punctuation. The dots and the square brackets tell you it's one thing, a place, before you know what any of the words mean. In Sprout the same path is written <code>state rfis i status</code>. Everything is a message, read left to right: state is sent rfis, that answer is sent i, and that one is sent status. It's shorter and it reads like a sentence, which is why I chose it. The cost is that a path looks exactly like any other run of words. <code>mine keep [r | …]</code> has the same shape and means something else entirely.</p>
+<p>So I decided the editor should show <code>x y z</code> as one path. Nothing is added to the source; it's display only, and copying the code gives back exactly what was typed. The rest of the rule for colour stays: colour only for meaning (red for late or critical, blue for an action or a selection, green only for a satisfied constraint), no italics, calm colours, no wrapping inside code, and it has to work on a phone first.</p>
+<p>The line I judged everything by is the close case from the RFI app's update:</p>
+<pre><code>"close", state rfis i status := "Closed"</code></pre>
+<p>Two questions. Does <code>state rfis i status</code> read as one path? And is it obvious that it's the target, the thing being given a new version?</p>
+
+<h2>The six variants</h2>
+<p>All six are on <a href="/2/experiments/highlighting.html">one experiment page</a>, side by side on a laptop and stacked on a phone. Each code box scrolls sideways on its own; the page never does. The screenshots are an iPhone 13 screen, emulated in a browser, not a real phone.</p>
+
+<figure class="shot"><img src="/notes/img/syntax-a.jpg" alt="Variant a: today's editor colouring of the RFI update and draw cells" width="1074" height="1870" loading="lazy"><figcaption>a. Today's editor.</figcaption></figure>
+<p><b>a. Today's editor.</b> Texts brown, numbers blue, a handful of words purple, brackets grey. It's calm enough, but the path is invisible: <code>state rfis i status</code> and <code>mine keep</code> look the same. It also breaks the colour rule twice. Numbers are blue, and blue is meant for actions. And the colon of <code>:=</code> is drawn in ink while its equals sign goes grey, so the one operator I most want seen is half hidden.</p>
+
+<figure class="shot"><img src="/notes/img/syntax-b.jpg" alt="Variant b: each path with one faint shared underline" width="1074" height="1792" loading="lazy"><figcaption>b. One faint underline under each path.</figcaption></figure>
+<p><b>b. One faint underline.</b> Each path gets a single thin line underneath, spaces included. This is the first one where <code>state rfis i status</code> reads as one thing at a glance, and the line under <code>event text</code> on the right side makes the other end of the rebind read as a path too. The cost is that a dozen short paths like <code>s view</code> and <code>r status</code> get underlined as well, and an underline still says link to most people. Faint helps; it doesn't fix it.</p>
+
+<figure class="shot"><img src="/notes/img/syntax-c.jpg" alt="Variant c: paths drawn tighter with a faint dot between steps" width="1074" height="1855" loading="lazy"><figcaption>c. Tighter, with a dot drawn between steps.</figcaption></figure>
+<p><b>c. Tighter, with a dot.</b> The space between steps is drawn narrower with a faint dot in it. The dot is drawn by the page, so copying still gives spaces. It reads as one path very strongly, because it looks like the dotted languages everyone already knows, and that's the problem. It puts back on screen the dot I took out of the language, and someone will type one. It also can't be built: the editor is a text area laid over its colouring, character for character, and narrowing a space pulls everything after it out of line with what's being typed.</p>
+
+<figure class="shot"><img src="/notes/img/syntax-d.jpg" alt="Variant d: roles shown with weight and tone, targets in bold" width="1074" height="1858" loading="lazy"><figcaption>d. Roles, in weight and tone only.</figcaption></figure>
+<p><b>d. Roles.</b> No hues at all. Names in ink, field reads a shade softer, messages sent in grey, and the target of <code>:</code> and <code>:=</code> in bold. The target is the clearest of any variant. The rest didn't work at phone size: the difference between a field read and a message sent is too fine to see, so <code>event on match</code> just looks unevenly printed. Three tones is one too many.</p>
+
+<figure class="shot"><img src="/notes/img/syntax-e.jpg" alt="Variant e: faint tints behind dates, texts, numbers and quantities" width="1074" height="2132" loading="lazy"><figcaption>e. Kinds, as a faint tint.</figcaption></figure>
+<p><b>e. Kinds.</b> Plain text with a very faint tint behind dates, texts, numbers and quantities, the one place colour might be allowed for something other than meaning. It's pleasant, and it does nothing for paths or targets. It's also mostly guessing: a date is a text that happens to look like one, and money in the apps is a plain number sent <code>dollars</code>, so only the compiler could tint it honestly.</p>
+
+<figure class="shot"><img src="/notes/img/syntax-f.jpg" alt="Variant f: everything plain except the target, in bold" width="1074" height="1795" loading="lazy"><figcaption>f. The target only.</figcaption></figure>
+<p><b>f. The target only.</b> Everything plain except the left side of <code>:</code> and <code>:=</code>, in bold. It's the calmest of the six, and you can find every name being made or remade by skimming down the left. Bold didn't move the columns by more than a pixel, so the text area above still lines up. It shows the target as one unit, but not the path being read on the right.</p>
+
+<figure class="shot"><img src="/notes/img/syntax-dark.jpg" alt="Variant b in dark mode" width="1074" height="1746" loading="lazy"><figcaption>b in dark mode: the underline holds up.</figcaption></figure>
+
+<h2>What survived greyscale</h2>
+<p>I rendered the whole page again with all colour removed, as a rough stand-in for readers who don't see colour the way I do. Today's editor lost almost everything: brown texts, blue numbers, purple words and grey brackets turned into four greys that are hard to tell apart, and the quotes carried more meaning than the colour did. The tints in e mostly vanished, and a date could no longer be told from any other text. The underline, the dot, the bold and the tones in d survived untouched, because none of them used hue in the first place. That settled one thing for me: whatever shows a path or a target can't depend on colour.</p>
+
+<h2>What I'm leaning towards</h2>
+<p>The underline from b and the bold target from f, together, with no hues. The path reads as one unit, the target stands out, and both survive greyscale and dark mode. I'd keep today's soft brown for texts, since quotes already mark them and the brown is easy on the eye, and I'd drop blue from numbers so blue can keep meaning an action. This is an experiment, not a decision yet. It needs a longer app than twenty lines before I believe it.</p>
+
+<h2>What comes next</h2>
+<p>Every path on the experiment page was marked by a short hand-kept list of which words are fields. That's the honest weakness of all six. Only the compiler knows whether <code>status</code> is a field of an RFI or a message sent to it, so the next step is the compiler telling the editor which steps are fields. Then a path gets its underline only when it really is one, tapping it can show each step (rfi, then status, a field of rfis), and a step that isn't a field of anything can be flagged with a did-you-mean before the page runs.</p>
+<div class="posttags">Topics<div class="chips"><a class="tagchip" href="/tag/tools.html">Tools<small>21</small></a></div></div>
+</article>
+<section class="related"><h2>Related posts</h2><ul><li><a href="/notes/left-to-right-bind-and-rebind.html">Left to Right, Bind and Rebind</a><small>Field notes · 06DEC2026</small></li><li><a href="/notes/measured-on-my-phone.html">Measured on My Phone</a><small>Field notes · 03DEC2026</small></li><li><a href="/notes/a-hundred-experiments-ten-kept.html">A Hundred Experiments, Ten Kept</a><small>Field notes · 01DEC2026</small></li><li><a href="/notes/journal-driven-development.html">Journal-Driven Development</a><small>Field notes · 01DEC2026</small></li></ul></section>
+<nav class="postnav" aria-label="Posts"><a class="prev" href="/notes/left-to-right-bind-and-rebind.html"><small>← Previous post</small><b>Left to Right, Bind and Rebind</b></a></nav>
+</main>
+<footer>© 2026 TaskIAP. Released under the MIT licence. Practice and opinion, not professional, legal or safety advice. <a href="/about.html">About</a> · <a href="/download.html">Download</a> · <a href="/feed.xml">RSS</a></footer>
+</body>
+</html>
