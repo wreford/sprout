@@ -17,7 +17,7 @@ does what is written until the owner says otherwise. Most important first.
    is an error ("rfi isn't a name of this cell"). Should a function's change go back to a name outside it?
 2. **A cell being made passes a change back out**, as round brackets do: `[rfi close-with "done", rfi status]` changes
    `rfi` where the cell is written. Is that wanted, or should only round brackets do it?
-3. **`:` and outer names.** `:` is an error only when the name is in the same cell; a cell may make a name that a cell
+3. **Decided (owner, 06DEC2026): a field hides an outer name for the fields after it; the error says so; see the review.** **`:` and outer names.** `:` is an error only when the name is in the same cell; a cell may make a name that a cell
    around it has (`x : 1, c : [x : 2]`). Otherwise every record would have to avoid every name in scope.
 4. **What makes a method.** A cell without `|` whose steps change (`:=`) a name it didn't make itself runs when sent,
    inside the cell that got it. A function (with `|`) read from a cell is a method too: its names are that cell's fields,
