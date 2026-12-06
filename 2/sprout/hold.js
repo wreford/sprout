@@ -15,7 +15,7 @@ export const slotOf = f => f.slot ?? f.pos ?? -1;   // where a field's name sits
 export class Hold {
   constructor(it, env, home, pos, slot, prev) { this.it = it; this.env = env; this.home = home; this.pos = pos; this.slot = slot; this.prev = prev; this.memo = null; this.ok = -1; this.busy = false }
   get name() { return this.it.name ?? this.it.change?.[0] }
-  get v() { return memo(this, () => this.work(), this.it) }
+  get v() { const v = memo(this, () => this.work(), this.it); if (this.env) settle(this); return v }
   scope() { return { names: new View(this), up: this.env, depth: this.env.depth, fixed: true } }   // fixed: a change never reaches past it
   to(home, slot) { const h = Object.assign(Object.create(Object.getPrototypeOf(this)), this, { home, ok: -1, busy: false }); if (h.prev instanceof Hold && h.prev.pos > slot) h.prev = h.prev.to(home, slot); return h }
 }
@@ -23,12 +23,23 @@ export class Hold {
 export function see(h, k) { if (k === h.name) return h.prev ?? undefined; const f = h.home.get(k); return f !== undefined && slotOf(f) < h.pos ? f : undefined }
 class View {
   constructor(h) { this.h = h; this.b = Infinity }
-  get(k) { const f = see(this.h, k); if (H.FR && f !== undefined) H.FR.own.push(k, f, null); return f }
+  get(k) { const f = see(this.h, k), F = H.FR; if (F && f !== undefined && F.box === this.h) F.own.push(k, f, null); return f }   // a cell's names read by its own held step
   has(k) { return see(this.h, k) !== undefined }
   *keys() { for (const k of this.h.home.keys()) if (see(this.h, k) !== undefined) yield k }
 }
 // a copy whose field changed (:= in .. or along a path, or a method's change): its held steps below that field now read it
-export function rebind(c, slot) { for (const [k, f] of c) if (f instanceof Hold && f.home !== c && f.pos > slot) c.set(k, f.to(c, slot)) }
+// A held step below it is rebound to the copy (sharing its memo, so only what read the change works out again); a field
+// kept as a plain value with its step (it read names above it) is worked out again from its step if it read a changed name
+export function rebind(c, slot, name, self) {   // self: the change itself
+  const below = []; for (const [k, f] of c) if (f !== self && f.pos > slot && (f instanceof Hold || f.it)) below.push([k, f]);   // a held step already of this cell works itself out again when read
+  const changed = new Set([name]), hits = []; below.sort((a, b) => a[1].pos - b[1].pos);
+  for (const [k, f] of below) { const hit = [...stepWords(f.it)].some(w => changed.has(w)); if (hit && typeof k === 'string') changed.add(k); hits.push(hit) }
+  // the change kept as a value with its step, reading a field that reads the change: a loop, left held, so reading it says so
+  const loop = self?.it && !(self instanceof Hold) && [...stepWords(self.it)].some(w => w !== name && changed.has(w));
+  if (loop) c.set(name, H.make(self.it, self.up, c, self.pos, self.slot, self.prev));
+  below.forEach(([k, f], i) => { if (f instanceof Hold) { if (f.home !== c) c.set(k, f.to(c, slot)) } else if (hits[i]) { const h = H.make(f.it, f.up, c, f.pos, f.slot, f.prev); c.set(k, loop ? h : H.firm(h)) } });
+}
+export const stepWords = it => it.words ??= (s => { const one = t => { if (t.w !== undefined) s.add(t.w); if (t.chain) t.chain.forEach(one); if (t.bang) one(t.bang); if (t.parts) t.parts.forEach((p, k) => k % 2 && p.forEach(one)); if (t.c) wordsOf(t.c).forEach(w => s.add(w)) }; it.chain.forEach(one); return s })(new Set());
 export const top = c => { let t = -1; for (const [, f] of c) t = Math.max(t, f.pos ?? f.slot ?? -1); return t };   // the last place in a cell
 const same = (g, f) => !(g instanceof Hold) && !(f instanceof Hold) && 'v' in g && 'v' in f && g.v === f.v;
 export function fresh(m, box) {   // still current: nothing it read has a new version
@@ -41,23 +52,34 @@ export function fresh(m, box) {   // still current: nothing it read has a new ve
 }
 export function memo(box, go, it) {   // box: a held step (or a lazy name as one run has it), keeping its memo
   const m = box.memo, F = H.FR;
-  if (m && (m.fx === H.TURN || fresh(m, box))) { if (F) { F.held.push(box, m); if (m.fx >= 0) F.fx = true } return m.v }
+  if (m && (m.fx === H.TURN || fresh(m, box))) { if (F) { if (live(m)) F.held.push(box, m); if (m.fx >= 0) F.fx = true } return m.v }
   if (box.busy) fail(reads(it), it);
-  const fr = { names: [], own: [], held: [], fx: false, b0: H.BIRTH }; H.FR = fr; box.busy = true; reworked.n++; let v;
+  const fr = { names: [], own: [], held: [], fx: false, b0: H.BIRTH, box }; H.FR = fr; box.busy = true; reworked.n++; let v;
   try { v = go() } finally { H.FR = F; box.busy = false }
   for (let i = 1; i < fr.own.length; i += 3) if (fr.own[i] instanceof Hold) fr.own[i + 1] = fr.own[i].memo;
   box.memo = { v, names: fr.names.length ? fr.names : NONE, own: fr.own.length ? fr.own : null, held: fr.held.length ? fr.held : NONE, fx: fr.fx ? H.TURN : -1 }; box.ok = H.VER;   // NONE: one empty list shared, not one each
-  if (F) { F.held.push(box, box.memo); if (fr.fx) F.fx = true }
+  if (F) { if (live(box.memo)) F.held.push(box, box.memo); if (fr.fx) F.fx = true }
   return v;
 }
+const live = m => m.names.length > 0 || m.held.length > 0;   // could still get a new version (a step that read only what can't change can't)
+// a held step worked out that read no name above it in its cell: once every run whose names it read has ended (nothing
+// can give those a new version), it keeps only its value: its names and its step's outside let go. A run's names: run
+export function settle(h) {
+  const m = h.memo; if (!m || m.own || !h.env || h.wait) return;
+  for (let i = 0; i < m.names.length; i += 3) { const c = m.names[i]; if (!c.dead) { h.wait = true; return void (c.pend ??= []).push(h) } }   // asked again when that run ends
+  for (let i = 0; i < m.held.length; i += 2) if (live(m.held[i + 1])) return;
+  if (!fresh(m, h)) return;   // a name it read got a new version since (an effect kept it for the turn): worked out again when next read
+  m.names = NONE; m.held = NONE; h.env = null;
+}
+export function ended(c) { c.dead = true; const p = c.pend; if (p) { c.pend = null; for (const h of p) { h.wait = false; settle(h) } } }   // a run's names: final
 const NONE = Object.freeze([]);
-export const track = (c, k, f) => { if (H.FR && !(c.b > H.FR.b0)) H.FR.names.push(c, k, f) };   // an outside name read while a held step is worked out
+export const track = (c, k, f) => { const F = H.FR; if (!F || !c.run || c.b > F.b0) return; if (!c.dead && !(c.mut && !c.mut.has(k))) F.names.push(c, k, f) };   // an outside name read while a held step is worked out: only a run's names (a page's too, while it runs) can get a new version; a finished run's, a cell's and the library's are final
 // a step held as it is made: its name, place and the version it changes; kept: what the engine made straight away, if anything
 export function place(s, it, kept, mk) {
   const n = it.name ?? it.change?.[0], pos = s.pos++;
   if (it.change) { const old = s.names.get(n); if (!old) return null;
     const k = kept ? Object.assign(kept, { slot: slotOf(old), pos }) : mk(pos, slotOf(old), old); if (kept) k.prev = old;
-    s.names.set(n, k); H.VER++; if (s.join) rebind(s.names, slotOf(old)); s.key = n; return k }   // a new version of n: what read it follows
+    s.names.set(n, k); H.VER++; rebind(s.names, slotOf(old), n, k); s.key = n; return k }   // a new version of n: what read it follows
   const k = kept ? Object.assign(kept, { slot: pos }) : mk(pos, pos, undefined);
   if (n !== undefined) { s.names.set(n, k); s.key = n } else { s.names.set((s.names.n ?? countOf(s.names)) + 1, k); s.key = undefined }
   return k;
@@ -68,7 +90,7 @@ export const every = f => [...f].flatMap(([, x]) => { const o = []; for (; x; x 
 export const lazyOf = f => f.lazy ?? (f instanceof Hold ? f.it : null);   // a kind's or a gene's word: its step
 export const valOf = f => f instanceof Hold ? undefined : f.v;   // a word's value when it is one, without working a held step out
 // a field changed in a copy of a cell (along a path, or by a method): the new version takes the old one's place
-export const changed = (c, k, v) => { const old = c.get(k), slot = old ? slotOf(old) : -1; c.set(k, { v, slot }); if (old) rebind(c, slot); return c };
+export const changed = (c, k, v) => { const old = c.get(k), slot = old ? slotOf(old) : -1; c.set(k, { v, slot }); if (old) rebind(c, slot, k); return c };
 // the names a cell's steps use (to tell a [ ] that reads no name above it, made straight away)
 export const wordsOf = c => c.used ??= (function w(c, o) { for (const it of c.items) for (const t of it.chain) one(t, o); c.inputs.forEach(x => x.dflt?.forEach(t => one(t, o))); return o
   function one(t, o) { if (t.w !== undefined) o.add(t.w); if (t.chain) t.chain.forEach(x => one(x, o)); if (t.bang) one(t.bang, o); if (t.parts) t.parts.forEach((p, k) => k % 2 && p.forEach(x => one(x, o))); if (t.c) w(t.c, o) } })(c, new Set());
@@ -76,3 +98,14 @@ export const wordsOf = c => c.used ??= (function w(c, o) { for (const it of c.it
 // this way (the strategy held: early), and a short value in an error message shows what it can
 export function early(h) { const F = H.FR, was = H.EARLY; H.FR = null; H.EARLY = true;
   try { h.v; return true } catch (e) { if (e === ABORT || e instanceof Fail || e instanceof RangeError) return false; throw e } finally { H.FR = F; H.EARLY = was } }
+// a held step that is a name outside, read as it is made: kept with that name's version while its run can still change it
+export const named = (k, f, c, w) => { k.memo = { v: f.v, names: c.run && !c.dead ? [c, w, f] : NONE, own: null, held: NONE, fx: -1 }; k.ok = H.VER; settle(k) };
+// the names a run (or a page) can give a new version: those it changes with := (round brackets and the cells written in
+// it included, not the cells that take a message, which run on their own). Only reads of these are kept with versions
+export function mutableOf(d) {
+  if (d.mut) return d.mut; const m = new Set();   // (one empty set shared by the many runs that change nothing)
+  const cell = c => { for (const it of c.items) { if (it.change) m.add(it.change[0]); chain(it.chain) } };
+  const chain = ts => { for (const t of ts) { if (t.chain) chain(t.chain); if (t.bang) chain([t.bang]); if (t.parts) t.parts.forEach((p, k) => k % 2 && chain(p)); if (t.c && !t.c.inputs.length) cell(t.c) } };
+  cell(d); return d.mut = m.size ? m : FIXED;
+}
+const FIXED = new Set();

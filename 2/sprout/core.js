@@ -5,7 +5,7 @@
 // between any two steps and go on later; an effect (`rfi save`) is yielded to the host, which gives back its result.
 export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null, effect: null };   // pause: may the run stop before this step?
 import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName } from './read.js';
-import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, turn, made, reworked } from './hold.js';
+import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, named, ended, turn, made, reworked } from './hold.js';
 export { Fail, fail, load };
 
 // ---- Values: a number, a text, true or false; a cell { f: fields } (a field is { v }, or { lazy, env } worked out when
@@ -21,7 +21,7 @@ function find(sc, n) { for (let s = sc; s; s = s.up) { const f = s.names.get(n);
 // ---- Holding (the trial; 2/sprout/hold.js has the rule, shared with the compiler): a cell's steps held, worked out when read
 const EFFECT = e => hooks.effect ? hooks.effect(e) : fail(`${e.effect}: there is no loop here to carry out effects`);   // the host's handler: exec and call set hooks.effect while they run
 export { turn, made, reworked };
-const names = () => Object.assign(new Map(), { b: born() });   // a run's names: born now, so a held step worked out later doesn't count them as read
+const names = () => Object.assign(new Map(), { b: born(), run: 1 });   // a run's names: born now (a held step worked out later doesn't count them as read), and able to get new versions
 class Held extends Hold { work() { return drive(work(this), EFFECT) } }
 function* work(h) { const it = h.it, sc = h.scope(), v = yield* chain(it.chain, sc); hooks.watch?.(it, v, sc); if (!it.change || it.change.length < 2) return v;   // watch: the editor shows a held step's value once worked out; a change along a path: set in the version before it
   return yield* setIn(yield* read(h.prev, { names: h.home, depth: sc.depth }, it), it.change.slice(1), v, it, sc.depth, sc) }
@@ -45,7 +45,7 @@ function* hold(s, it) {
     else if (t.c && !t.run && (t.c.inputs.length || t.c.method || ![...wordsOf(t.c)].some(w => s.names.has(w)))) kept = { v: yield* make(t.c, t.c.inputs.length || t.c.method ? s : s.up) };
     else if (t.w !== undefined && !t.held && !s.names.has(t.w) && (p = plainName(s.up, t.w))) kept = 'name' }
   const k = place(s, it, kept === 'name' ? null : kept, (pos, slot, prev) => new Held(it, s.up, s.names, pos, slot, prev));
-  if (kept === 'name') { k.memo = { v: p[0].v, names: [p[1], t.w, p[0]], own: null, held: [], fx: -1 }; k.ok = H.VER }
+  if (kept === 'name') named(k, p[0], p[1], t.w)
   made[k instanceof Hold && !k.memo ? 'held' : 'straight']++;
 }
 const deeper = (d = 0, t) => d + 1 > LIMIT ? fail(`this goes deeper than ${LIMIT} calls (a recursion that never ends?)`, t) : d + 1;
@@ -59,7 +59,7 @@ function* term(t, sc) {
   if (t.w !== undefined) { const [f, s] = find(sc, t.w); if (!f) { const m = missingIn(sc, t.w); fail(m ?? unknown(t.w, inReach(sc)), t, !!m) } if (t.held && !f.h) fail(`~${t.w}: ${t.w} isn't a held input`, t);
     if (s.self) return yield* getField(s.self.cell, { f, kind: 'cell', kc: s.kc }, t, sc);   // a word of the cells' words, named in a gene's word: on the same cell
     return yield* read(f, s, t, sc.depth) }
-  if (t.run) { const s = { names: names(), up: sc, through: true, depth: sc.depth }, last = yield* steps(t.c, s), it = t.c.items.at(-1);   // ( … ) gives its last step's value
+  if (t.run) { const s = { names: names(), up: sc, through: true, depth: sc.depth }, last = yield* steps(t.c, s), it = t.c.items.at(-1); ended(s.names);   // ( … ) gives its last step's value
     if (last === undefined) fail('this cell gives no value', t); return it.name === undefined && !it.change && last?.fn ? yield* run(last.fn, last.env, undefined, last, t, sc) : last }   // (f): f sent no message
   return yield* make(t.c, sc);
 }
@@ -200,7 +200,7 @@ function* run1(d, env, m, callee, t, sc) {
   else if (callee.whole) up = { names: new Map([[callee.whole[0], { v: callee.whole[1] }]]), up: env };
   const s = { names: names(), up, depth: deeper(sc.depth, t) };
   yield* unpack(d, m, s, t);
-  const last = yield* steps(d, s);
+  const last = yield* steps(d, s); ended(s.names);   // its names are final
   if (holder?.changed) return new Changed(holder.cell, last === holder.cell ? undefined : last);   // ending in a change to the cell that got it: that cell
   if (last === undefined) fail('this gives no value', t);
   return last;
@@ -286,9 +286,9 @@ for (const [k, v] of Object.entries({ true: true, false: false, print: word('pri
 export function drive(g, effect = EFFECT) {
   for (let r = g.next(); ; ) { if (r.done) return r.value; if (r.value !== STEP) effected(); r = g.next(r.value === STEP ? undefined : effect(r.value)) }
 }
-export function start(d, up = G, o = {}) { const s = { names: new Map(), up, depth: 0, keepGoing: o.keepGoing, errors: [], seed: o.seed }; return [s, steps(d, s)] }
+export function start(d, up = G, o = {}) { const s = { names: names(), up, depth: 0, keepGoing: o.keepGoing, errors: [], seed: o.seed }; return [s, steps(d, s)] }
 export function exec(d, up = G, o = {}) { const [s, g] = start(d, up, o); let last; const was = hooks.effect; if (o.effect) hooks.effect = o.effect;   // the generators run out of JavaScript's stack before the limit: the same error
-  try { last = drive(g) } catch (e) { if (e instanceof RangeError) fail(`this goes deeper than ${LIMIT} calls (a recursion that never ends?)`, { line: 1 }); throw e } finally { hooks.effect = was }
+  try { last = drive(g); ended(s.names) } catch (e) { if (e instanceof RangeError) fail(`this goes deeper than ${LIMIT} calls (a recursion that never ends?)`, { line: 1 }); throw e } finally { hooks.effect = was }
   return { cell: { f: s.names }, last, errors: s.errors, scope: s } }
 export const scope = (c, up = G) => ({ names: c.f, up, depth: 0 });
 export const get = (c, name, up = G) => { const sc = scope(c, up), x = field(c, name, sc); return x ? drive(getField(c, x, null, sc)) : undefined };
