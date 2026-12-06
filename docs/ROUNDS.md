@@ -77,6 +77,15 @@ The owner: don't forget these huge improvement opportunities. In order (the assi
 Each is measured on the owner's phone before and after. The lab's verdicts (2/experiments/lab/, 06DEC2026) moved
 queries and undo ahead of our SQLite build, which neither needs; ideas 1, 6 and 8 were tried there too (decision 87).
 
+## The context menu: senders, implementors and more (06DEC2026)
+The owner: yes to Smalltalk's senders and implementors; override the right click and the long press for it, and let
+that override be turned off in settings. The assistant's reading: right click on a desk, long press on a phone, on any
+word, value or thing on screen, in the editor and in apps in edit mode, opens TaskIAP's menu: where it's defined
+(which gene, ring or page), everything that uses it across the project, what it was worked out from (why), inspect,
+and copy. Xtrůd in 1.0 already replaces the browser's menu this way; the same pattern is reused. A setting (a field of
+the person's settings record, like font size) turns the override off and gives back the browser's own menu. In the
+blocks view, where a long press already picks a block up, the menu comes from the block's grip instead.
+
 ## Questions every round asks itself
 The owner: ask yourself questions each run. Every round's entry ends with a Reflection answering: What did I learn?
 Which library should we update next, and with what? Is the editor better now, and what was still painful? What was
