@@ -237,9 +237,9 @@ E.write(W.store(), { put: seedRows(null).map(([k, id, r, pos]) => [k, id, JSON.s
 { const d = W.store(), n = d.selectValue('select count(*) from changes'), got = [n > 500, E.write(d, { put: [['rfis', 'rfi-001', '{}', 0]], seed: true }), d.selectValue('select count(*) from changes') === n, d.selectValues('select kind from events').join()].join();
   extra.push(['the demonstration is written once, as one event, seeded; a second seed writes nothing', () => got, 'true,0,true,seeded']) }
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
-// real loop on SQLite in memory: its begin event reads CORE's records (the daily report, which CORE lacks, saves its
-// made-up days once), and a second open reads the same
-const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16' };
+// real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
+// made-up ones once), and a second open reads the same
+const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02' };
 for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>

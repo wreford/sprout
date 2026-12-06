@@ -2812,6 +2812,17 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
     ok(said === 'title changed from "Sprout editor" to "Sprout workbench"', `2.0 editor: History says what each version changed, in sentences (version 2: ${said})`);
     ok(hist.join(" / ") === "version 2, edited / version 1, shipped" && old.chip === "editor, version 1" && old.shipped && old.heading === "Sprout workbench",
       `2.0 editor: History lists the page's versions from SQLite (${hist.join(" / ")}), and one opens as it was (${old.chip}) while the saved editor keeps running`);
+    // a page from nothing, typed as a person would (round 11): a new page's name, Add below gives a cell whose stand-in is selected and takes the keys, a
+    // note and its cell typed into one card stay one card (no key lost) until Done splits them, and the preview starts from the begin event
+    n = await views(); await ep.fill("input[aria-label=\"a new page's name\"]", "scratch talks"); await ep.press("input[aria-label=\"a new page's name\"]", "Enter"); await after(n);
+    await focus("title"); n = await views(); await ep.click("button:text-is('Add below')"); await after(n);
+    await ep.waitForFunction(() => { const t = document.activeElement; return t?.className === "code-ta" && t.value.slice(t.selectionStart, t.selectionEnd) === "cell-2 : 0" }, null, { timeout: 15000 });
+    n = await views(); await ep.keyboard.type('#a-note : "said first"\nlater : 1 + 2', { delay: 5 }); await after(n); await ep.waitForFunction(() => document.body.dataset.idle === "1");
+    const one = await ep.evaluate(() => ({ cards: document.querySelectorAll(".v-card").length, text: document.querySelector(".v-card.focus textarea").value }));
+    n = await views(); await ep.click("button:text-is('Done')"); await after(n);
+    const split = await ep.evaluate(() => [...document.querySelectorAll(".v-card")].map(c => c.className.includes("note") ? "note" : (c.querySelector(".v-output") || {}).textContent || ""));
+    ok(one.cards === 2 && one.text === '#a-note : "said first"\nlater : 1 + 2' && split.length === 3 && split[1] === "note" && split[2] === "3",
+      `2.0 editor: a new page from a name; a note and its cell typed into one card stay one card while typed (${one.cards} cards) and are split on Done (${split.join(" / ")})`);
     await ep.close();
     // on a phone: cells one under another, no sideways page scroll, and a key bar with Sprout's punctuation and names that fit
     const pp = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }); pp.on("pageerror", e => pageErrors.push("2.0 editor phone: " + e.message));
@@ -2939,6 +2950,20 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const ckept = await cbox().innerText().catch(() => ""), ctop = await ap.evaluate(() => (document.body.innerText.match(/[-$\d,.]+ approved/) || [""])[0]);
       ok(cfirst.notice && cfirst.wide && ctop0 === "$6,400.00 approved" && ckept.startsWith(cid + " Stair nosing changed") && /Change order/.test(ckept) && /RFI rfi-002/.test(ckept) && /-\$950\.50, 0 schedule days/.test(ckept) && ctop === "$5,449.50 approved",
         `2.0 apps: change orders opens from the list on a phone with the notice, no sideways scroll; a change raised from an RFI, priced as a credit, sent and approved is a change order after a reload (${ckept.split("\n")[0]}), the approved total ${ctop0} then ${ctop}`);
+      // toolbox talks (the first app written in the editor): open it from the list, add a talk, two people sign it, reload, find it signed
+      await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Toolbox talks')");
+      await ap.waitForFunction(() => /toolbox-talk-02|Cold weather/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const tfirst = await ap.evaluate(() => ({ notice: /Demonstration only/.test(document.body.innerText) && /© 2026 TaskIAP\. Released under the MIT licence\./.test(document.body.innerText), wide: document.documentElement.scrollWidth <= innerWidth }));
+      n = await aviews(); await ap.click("button:text-is('Add a talk')"); await aafter(n);
+      n = await aviews(); await ap.fill("input[aria-label='Topic']", "Silica dust"); await ap.press("input[aria-label='Topic']", "Enter"); await aafter(n);
+      n = await aviews(); await ap.locator(".box", { hasText: "New talk" }).locator("button:text-is('Paul Okafor')").click(); await aafter(n);
+      n = await aviews(); await ap.click("button:text-is('Add talk')"); await aafter(n);
+      const tbox = () => ap.locator(".box", { hasText: "Silica dust" });
+      for (const who of ["Erin Walsh", "Megan Doyle"]) { n = await aviews(); await tbox().locator(`button:text-is('${who}')`).click(); await aafter(n); }
+      await ap.reload(); await ap.waitForFunction(() => /Silica dust/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+      const tkept = await tbox().innerText().catch(() => ""), tlit = await tbox().locator("button.on").allInnerTexts().catch(() => []);
+      ok(tfirst.notice && tfirst.wide && /2 signed/.test(tkept) && /Given by Paul Okafor/.test(tkept) && tlit.join(", ") === "Erin Walsh, Megan Doyle",
+        `2.0 apps: toolbox talks opens from the list on a phone with the notice, no sideways scroll; a talk added and signed by two is still signed after a reload (${tkept.split("\n")[0]}; ${tlit.join(", ")})`);
       await actx.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });
