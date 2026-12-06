@@ -1,8 +1,8 @@
 /* The host's views: light and dark, a phone first. Code is a text area over its own colouring, the same font and size. */
 :root { --bg: #fbfaf7; --fg: #1d1c1a; --muted: #6d6a63; --line: #dcd8cf; --card: #fff; --code: #f4f2ec; --accent: #2457c5; --on: #fff;
-  --bad: #b3261e; --badbg: #fbe9e7; --str: #7a5a2e; --num: #2f5aa8; --name: #1d1c1a; --word: #6a4a9c; color-scheme: light; }
+  --bad: #b3261e; --badbg: #fbe9e7; --past: #fbf0d0; --pastline: #a8841c; --str: #7a5a2e; --num: #2f5aa8; --name: #1d1c1a; --word: #6a4a9c; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { --bg: #151514; --fg: #ebe8e1; --muted: #9c988f; --line: #3a3934; --card: #1e1e1c; --code: #1b1b19;
-  --accent: #7da4ff; --on: #111; --bad: #ff8a80; --badbg: #3b1e1c; --str: #cdb48f; --num: #9fb6e6; --name: #ebe8e1; --word: #b9a6e0; color-scheme: dark; } }
+  --accent: #7da4ff; --on: #111; --bad: #ff8a80; --badbg: #3b1e1c; --past: #352c14; --pastline: #d8b65a; --str: #cdb48f; --num: #9fb6e6; --name: #ebe8e1; --word: #b9a6e0; color-scheme: dark; } }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* iPhone otherwise enlarges text in wide blocks */
 body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -159,3 +159,12 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .palette .word .v-button { font: 14px ui-monospace, "SF Mono", Menlo, Consolas, monospace; min-height: 36px; padding: 4px 10px; flex: none; }
 .palette .word .v-para { min-width: 0; }
 .palette .word .v-para p { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the time machine under every app: in thumb reach at the bottom; looking back, a band in the colour of old paper, and the app under it tinted the same */
+.v-frame.timebar { position: sticky; bottom: 0; z-index: 3; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: var(--bg); padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
+.v-column.time { gap: 8px; }
+.v-column.time > .v-row:first-child > .v-label { font-weight: 400; font-size: 14px; flex: 1 1 12em; min-width: 0; }
+.v-column.time.back > .v-row:first-child { background: var(--past); border: 1px solid var(--pastline); border-radius: 10px; padding: 6px 8px; }
+.v-column.time.back > .v-row:first-child > .v-label { font-weight: 600; }
+.v-column.past > :first-child { background: var(--past); border-radius: 12px; padding: 8px; }
+.v-column.time .v-row > .v-text-box { flex: 0 1 10em; }
+.v-slider { flex: 1 1 9em; min-height: 40px; min-width: 0; accent-color: var(--accent); }

@@ -11,7 +11,7 @@ import { SCHEMA as LOOP, makeLoop, hash, ready } from './loop.js';
 import { library, files } from '../sprout/rings.js';
 import { changes } from './changes.js';
 import { blocks, edit as blockEdit } from '../sprout/blocks.js';
-import { seedRows, PROJECT } from '../../workspace/demo.js';
+import { seedRows, past, PROJECT } from '../../workspace/demo.js';
 import { APPS } from '../../workspace/apps.js';
 import { TODAY } from '../../workspace/data.js';
 const RUNAWAY = 5000;   // a run past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
@@ -40,7 +40,7 @@ const FIELDS = Object.fromEntries(APPS.filter(a => a.data && a.fields).map(a => 
 // the demonstration, written once when nothing is kept yet (as CORE would; workspace/demo.js), as one event
 const seedDemo = () => { if (db.selectValue("select 1 from records where kind = 'meta'")) return;
   const had = db.selectValues("select data from records where kind = 'field-reports'").map(t => JSON.parse(t));
-  E.write(db, { put: seedRows({ 'field-reports': had }).map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true }); E.wrote() };
+  const rows = seedRows({ 'field-reports': had }); E.write(db, { put: rows.map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true, past: past(rows) }); E.wrote() };
 // The pages 2.0 kept in its own database before 05DEC2026 (pool taskiap-2, /pages.db): their versions copied in, once,
 // when this store has none; the old file is left where it is, never deleted, and its made-up records stay in it
 async function movePages() {
@@ -197,7 +197,7 @@ const host = {
 };
 // "daily" records-or made: a kind's records, or, when there are none yet (an app's first open), made saved and given
 // back (only for what CORE's demonstration lacks)
-const recordsOr = S.word('records-or', (kind, made) => { const kept = loop.words.records.host(kind); if (S.count(kept.f)) return kept;
+const recordsOr = S.word('records-or', (kind, made) => { const kept = loop.words.records.host(kind); if (S.count(kept.f)) return kept; if (loop.cut !== null) return made;   // looking back: shown, not kept
   for (let k = 1; k <= S.count(made.f); k++) S.effect({ effect: 'save', cell: made.f.get(k).v, kind }); return made });
 // "riverside-tower" view-of: what a page needs to show the records CORE shows with that project in view (ring 3's in-view):
 // the project (ALL, a portfolio or a project), and the projects and portfolios
@@ -239,7 +239,8 @@ function code(name, source) {   // a page's source made runnable, or the reason 
 // the loop's effects: save (a record, "rfis" save r, or a page's new version), swap (this editor runs a new version), notify (an event)
 const isPage = c => S.isCell(c) && c.f.has('source');
 const effects = {
-  save: { result(e, r) { if (e.kind) return S.isCell(e.cell) && S.get(e.cell, 'id', up) !== undefined || S.fail(`a record is saved with its id: "${e.kind}" save [id : …]`);
+  save: { result(e, r) { if (e.kind && loop.cut !== null) lookingBack(S.isCell(e.cell) ? S.get(e.cell, 'id', up) : e.kind, 'saved');
+      if (e.kind) return S.isCell(e.cell) && S.get(e.cell, 'id', up) !== undefined || S.fail(`a record is saved with its id: "${e.kind}" save [id : …]`);
       if (!isPage(e.cell)) S.fail('a record is saved with its kind: "rfis" save r (a page: [name : …, source : …] save)');
       const name = S.get(e.cell, 'name', up); if (typeof name !== 'string') return cellJS({ version: 0, at: '', pages: names() });   // the store will refuse it
       r.versions ??= {}; const n = r.versions[name] = (r.versions[name] ?? latest(name)?.n ?? 0) + 1; return cellJS({ version: n, at: stamp(), pages: [...new Set([...names(), name])].sort() }) },
@@ -254,6 +255,8 @@ const effects = {
   // [on : …] later: the app's own event, after this turn's view is drawn and before any later turn of its own (work in the background, a slice a turn: EVENT-LOOP.md rules 16 and 17)
   later: { carry: (e, r) => (r.after ??= []).push(S.toJS(e.cell)), adds: () => true },
   notify: { carry: e => db.exec({ sql: `insert into events(kind, data, cause, depth) select 'notify', ?, event, depth + 1 from now`, bind: [JSON.stringify(S.toJS(e.cell))] }), adds: () => true },
+  // [turn : n] undo: that turn's changes reversed, each record's version before it kept again (refused when one changed since)
+  undo: { result: e => (undoing(S.get(e.cell, 'turn', up)), true), carry(e, r) { for (const [k, id, d] of undoing(S.get(e.cell, 'turn', up))) { loop.restore(k, id, d, r); (r.kinds ??= new Set()).add(k) } } },
 };
 const seed = S.word('seed', (l, m) => { const ps = S.get(m, 'pages', up); for (let k = 1; k <= S.count(ps.f); k++) S.effect({ effect: 'save', cell: ps.f.get(k).v }); return true });   // the shipped pages, saved through the same door
 // the store's channel: CORE's tabs hear which kinds a turn wrote, as from its own store.js; and this app hears what CORE
@@ -270,6 +273,7 @@ function again() {
 function route(ev) {   // the run an event starts: a person's event goes to the app's update; the rest to who listens
   const data = JSON.parse(ev.data);
   if (ev.kind === 'ui') return app && { fn: app.code.update, msg: S.list([state, cellJS(data)]), page: app.name, hash: hash(app.code.source), word: 'update' };
+  if (ev.kind === 'undo') return { fn: undoWord, msg: cellJS(data), page: 'undo', hash: null, word: 'undo' };
   if (ev.kind === 'seed') return { fn: seed, msg: cellJS(data), page: data.pages.map(p => p.name).join(' '), hash: hash(data.pages.map(p => p.source).join('\n')), word: 'seed' };
   const l = db.selectObject('select page, word from listeners where kind = ?', [ev.kind]), v = l && latest(l.page), c = v && code(l.page, v.source);
   return c && !c.why ? { fn: S.get(c.page, l.word, up), msg: cellJS(data), page: l.page, hash: hash(v.source), word: l.word } : null;
@@ -291,10 +295,10 @@ function pumpNow() {
   if (app && !hush) draw(t0);
   const due = loop.nextDue(); if (!live && due !== null) timer = setTimeout(pump, Math.max(0, due - Date.now()));
 }
-const loopOptions = () => ({ up, effects, route, who: 'unknown', fields: k => FIELDS[k],
+const loopOptions = () => ({ up, effects, route, get who() { return boot.who || 'unknown' }, fields: k => FIELDS[k],
   done(ev, result, r) { if (parked && r.kinds) parked.wrote = true; if (ev.kind === 'ui') { state = result; for (const k of r.reads.keys()) app?.kinds.add(k) } for (const e of r.later || []) loop.push('ui', e, { retries: 0 }); for (const e of r.after || []) { loop.push('ui', e, { retries: 0, priority: -1 }); later = true }
     if (r.held.length) E.wrote(); if (r.kinds) heard?.postMessage({ changed: [...r.kinds] });
-    if (r.kinds && ev.kind === 'ui' && app?.code.requires.includes('apps')) { for (const k of r.kinds) news.add(k); clearTimeout(newsAt); newsAt = setTimeout(again) } },   // a page driving other apps reads what they just wrote
+    if (r.kinds && (ev.kind === 'undo' || ev.kind === 'ui' && app?.code.requires.includes('apps'))) { for (const k of r.kinds) news.add(k); clearTimeout(newsAt); newsAt = setTimeout(again) } },   // an undo, or a page driving other apps: the app reads what was just written
   failed(ev, e) { if (ev.kind === 'ui' && app.code !== app.good) {   // new code failed: back to the last good code, and the event again
       app.code = app.good; db.exec({ sql: 'update events set retries = retries + 1 where id = ?', bind: [ev.id] }); return loop.push('ui', { on: 'swap-failed', message: plain(e.message) }, { retries: 0, priority: 1 }) }
     note(`nothing from that event was kept: ${plain(e.message)}`) } });
@@ -312,11 +316,69 @@ function viewOf(v, at, was, now) {
   return o;
 }
 function draw(t0) {
-  const now = new Map(), [v, errs] = quietly(() => viewOf(S.call(app.code.draw, state, up, standIn), '', drawnAt, now));
+  const now = new Map(), [v, errs] = quietly(() => { const v = viewOf(S.call(app.code.draw, state, up, standIn), '', drawnAt, now);   // an app's view, and under it the time machine's (not the editor's)
+    return parked ? v : { tag: 'column', class: time.back ? 'past' : '', $: [v, { tag: 'frame', class: 'timebar', on: { host: 'time' }, $: [viewOf(S.call(timeBar, cellJS(timeNow()), up, standIn), 'time', drawnAt, now)] }] } });
   if (errs.length) { if (app.code === app.good) { errs.forEach(e => note(e.message)); return say({ notes, where, why }), notes = [] }
     app.code = app.good; loop.push('ui', { on: 'swap-failed', message: plain(errs[0].message) }, { retries: 0, priority: 1 }); return void setTimeout(pump) }
   const first = stages && (lap('draw'), stages); stages = null;
-  app.good = app.code; drawnAt = now; say({ view: v, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live });   // busy: a turn is paused part way, more is coming notes = [];
+  app.good = app.code; drawnAt = now; say({ view: v, looked: time.seen, stages: first, notes, where, why, running: { name: app.name, version: app.version }, ms: performance.now() - t0, busy: !!live });   // busy: a turn is paused part way, more is coming notes = [];
+}
+
+// ---- The time machine (decision 88), for every app at once, from the change log: the app as it was on a date (the loop
+// reads the records as of then, the app's today is that day, and nothing is kept meanwhile), Undo for the last change you
+// made (a turn of its own that keeps each record's version before it again: the log only grows, and the undo's event
+// names the turn it undid), and what changed since you last looked or since a date, as sentences. The view word
+// time-bar draws it under the app; its events come back framed as the host's, never the app's. No app has code for it.
+let time = { open: false, back: '', since: '', looked: null, seen: null, first: '', mine: null }, timeBar = null;
+const DAY = 864e5, isoOf = ms => { const d = new Date(ms); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}` };
+const dayMs = d => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).getTime() }, isDate = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
+const lookingBack = (what, done) => S.fail(`you're looking back at ${dmy(time.back)}, so ${what} wasn't ${done}: what was is only read. Tap Now to come back to today, then make the change`);
+const dmy = d => d.slice(8) + M[+d.slice(5, 7) - 1] + d.slice(0, 4);
+const versionAt = (k, id, n) => db.selectValue('select data from changes where kind = ? and id = ? and n <= ? order by n desc limit 1', [k, id, n]);
+const record = t => t ? JSON.parse(t, (k, v) => v === null ? '' : v) : {};   // as change-said takes it ([] for none)
+// a turn's changes, each record once: [kind, id, its version before the turn, its version after, who]
+const turnChanges = t => { const rows = db.selectObjects('select n, kind, id, data, who from changes where turn = ? order by n', [t]), by = new Map();
+  for (const c of rows) by.set(c.kind + ' ' + c.id, [c.kind, c.id, by.get(c.kind + ' ' + c.id)?.[2] ?? versionAt(c.kind, c.id, rows[0].n - 1), c.data, c.who, c.n]); return [...by.values()] };
+// what undoing a turn keeps: each record's version before it; refused when one has changed since, or while looking back
+function undoing(t) {
+  if (loop.cut !== null) lookingBack('the undo', 'done');
+  const cs = typeof t === 'number' ? turnChanges(t) : []; if (!cs.length) S.fail("there's no change of yours to undo: Undo takes back the last change you made, and you've made none in this browser yet");
+  for (const [k, id, , , , n] of cs) { const later = db.selectObject('select n, who from changes where kind = ? and id = ? and n > ? order by n desc limit 1', [k, id, n]);
+    if (later) S.fail(`${id} was changed again after your change (by ${later.who || 'CORE'}), so undoing it would lose that change: open ${id} and change it back by hand`) }
+  return cs.map(([k, id, before]) => [k, id, before]);
+}
+const undoWord = S.word('undo', (l, m) => S.effect({ effect: 'undo', cell: m }));
+const said = cs => cs.filter(([, , a, b]) => a !== b).slice(0, 12).map(([, id, a, b, who]) => [id, record(a), record(b), who === 'unknown' ? '' : who || '']);   // as change-said takes them: a record back as it was isn't a change
+// the time bar's data (time-bar's fields): read at each draw, from the log's indexes
+function timeNow() {
+  time.first ||= isoOf(db.selectValue('select min(at) from changes') ?? dayMs(TODAY));
+  if (time.seen === null) { time.seen = db.selectValue('select coalesce(max(n), 0) from changes'); time.looked = boot.looked ?? time.seen }   // since you last looked: the log's end when this app last opened here
+  const t = db.selectValue('select turn from changes where who = ? and turn is not null order by n desc limit 1', [boot.who || 'unknown']);   // the last change you made
+  const ev = t != null && db.selectObject('select e.kind, t.at from turns t join events e on e.id = t.event where t.id = ?', [t]);
+  const mine = ev ? { turn: t, undo: ev.kind === 'undo', when: `at ${stamp(new Date(ev.at)).slice(-5)}`, items: said(turnChanges(t)) } : {};
+  time.mine = mine.turn ?? null;
+  let changes = [], more = 0;
+  // what changed since: the records of the app's kinds that belong to a project (the one in view, if it's one), newest first
+  if (time.open) { const from = time.since ? loop.place(dayMs(time.since) - 1) : time.looked ?? 0, v = state?.f?.get('view')?.v, p = S.isCell(v) ? v.f.get('project')?.v : '';
+    const one = typeof p === 'string' && !!db.selectValue("select 1 from records where kind = 'projects' and id = ?", [p]);
+    const rows = db.selectObjects(`select c.kind, c.id, c.data, c.who, (select who from changes f where f.kind = c.kind and f.id = c.id and f.n > ?1 order by f.n limit 1) adder, coalesce(c.data, (select data from changes b where b.kind = c.kind and b.id = c.id and b.n < c.n order by b.n desc limit 1)) last
+      from (select kind, id, max(n) n from changes where n > ?1 and n <= ?2 and kind in (select value from json_each(?3)) and kind not in ('projects', 'portfolios') group by kind, id) l join changes c on c.n = l.n order by c.n desc`,   // who: who added it, for one added since
+      [from, loop.cut ?? 9e15, JSON.stringify([...(app.kinds ?? [])])]).filter(r => { const q = r.last && JSON.parse(r.last).project; return q && (!one || q === p) });
+    const all = rows.map(r => { const a = versionAt(r.kind, r.id, from); return [r.kind, r.id, a, r.data, a ? r.who : r.adder] }).filter(([, , a, b]) => a !== b); changes = said(all); more = all.length - changes.length }
+  const at = Math.round((dayMs(time.back || TODAY) - dayMs(time.first)) / DAY), days = Math.round((dayMs(TODAY) - dayMs(time.first)) / DAY);
+  return { back: time.back, open: time.open, at, days, mine, since: time.since, changes, more };
+}
+// the time bar's events: When (open), a day on the slider or in the date box (back), Now, Undo, and since when
+async function timeEvent(e) {
+  const v = e.text ?? e.is; if (!app) return;
+  if (e.on === 'open') time.open = !time.open;
+  if (e.on === 'back' || e.on === 'now') { const d = e.on === 'now' ? '' : typeof v === 'number' ? isoOf(dayMs(time.first) + v * DAY + DAY / 2) : isDate(v) ? v : time.back;
+    time.back = d >= TODAY ? '' : d; time.open = time.open && !!time.back;   // today, or after it, is now
+    await use(() => { loop.cut = time.back ? loop.place(dayMs(time.back) + DAY - 1) : null });
+    app.begin = { ...app.begin, today: time.back || TODAY }; inbox.push({ ...app.begin, again: true }) }
+  if (e.on === 'since') time.since = v === 'I last looked' ? '' : v === 'a date' ? time.since || isoOf(dayMs(TODAY) - 7 * DAY) : isDate(v) ? v : time.since;
+  if (e.on === 'undo' && time.mine !== null) await use(() => loop.push('undo', { turn: time.mine }, { retries: 0 }));
+  return pump();
 }
 
 // ---- Edit, in place (round 15): the editor is fetched and run only when Edit is tapped (an app's start-up never pays for it);
@@ -326,6 +388,7 @@ let parked = null, hush = false;
 const settled = async () => { while (live || inbox.length) await new Promise(r => setTimeout(r, 5)) };
 async function toMode(m) {
   await settled();
+  if (m === 'edit' && time.back) { await timeEvent({ on: 'now' }); await settled() }   // the editor works on today's
   if (m === 'edit' && app && !parked) {
     const shipped = await fetch(new URL('../editor/editor.sp', import.meta.url), { cache: 'no-cache' }).then(r => r.text());
     const [c, n] = await use(() => { for (const v of [latest('editor'), { n: 0, source: shipped }]) { const c = v && code('editor', v.source); if (c && !c.why) return [c, v.n] } return [] });
@@ -351,7 +414,7 @@ export async function prepare(text, mine_) {   // the scope pages run in: the li
   up = S.scope(mine, S.scope(view, L.up));
   loop = makeLoop(db, loopOptions()); S.define(mine, 'wait', loop.words.wait);
   S.define(mine, 'literal-text', kinds('literal-text', textWords())); S.define(mine, 'literal-cell', kinds('literal-cell', cellWords()));
-  NAMES = wordsOf([...L.cells, view, mine]);   // for completion
+  NAMES = wordsOf([...L.cells, view, mine]); timeBar = field(view, 'time-bar');   // for completion
 }
 // an app opened: its code (the first of tries that runs, else its shipped source), its start state, and the begin event
 function openApp(name, tries, today) {
@@ -363,10 +426,14 @@ function openApp(name, tries, today) {
   if (!app) throw new Error(notes.join('; '));
   state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false, edit: '' }); return pump();
 }
-// for tests.js: open an app on the given database through the real loop, and give back its state
-export async function opened(name, source, today) { await openApp(name, [{ n: 0, source }], today); while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored, once its work in the background is done: canonical text
-export { check }; export const scopeUp = () => up, store = () => db;
+// for tests.js: open an app on the given database through the real loop, and give back its state, as it's stored, once its
+// work in the background is done (canonical text); sent: an event sent as the tab sends it (a time bar's framed), and the state after
+const settledState = async () => { while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) };
+export async function opened(name, source, today) { time = { ...time, open: false, back: '', since: '', seen: null }; loop.cut = null; await openApp(name, [{ n: 0, source }], today); return settledState() }
+export async function sent(event) { await onmessage({ data: { event } }); return settledState() }
+export { check }; export const scopeUp = () => up, store = () => db, looper = () => loop;
 onmessage = async ({ data }) => {
+  if (data.event?.host === 'time') return timeEvent(data.event.event);
   if (data.event) { inbox.push(data.event); return pump() }
   if (data.mode) return toMode(data.mode);
   if (data.hidden) { if (data.unsaved) { inbox.push({ on: 'leaving' }); await pump() } return E.run('save') }   // (edits not saved: the page keeps a draft first)   // the tab was hidden: the store let go at once (and in memory, its copy saved)

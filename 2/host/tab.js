@@ -2,7 +2,7 @@
 // text box being typed into is never replaced), and sends back the `on` of what's pressed or typed into. No Sprout runs
 // here. Code is typed into a native text area (the phone's own keyboard, selection and undo), over its colouring.
 import { me } from '../../engine/trust.js';   // who is using it: the name CORE asks for, kept with each change (TRACE)
-const PICKED = 'taskiap.workspace.project';   // the project in view, CORE's and 2.0's alike
+const PICKED = 'taskiap.workspace.project', LOOKED = 'taskiap.looked.';   // the project in view, CORE's and 2.0's alike
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const WORDS = new Set(['if', 'match', 'any', 'and', 'or', 'not', 'true', 'false', 'left', 'right', 'save', 'read', 'swap', 'check', 'guard', 'print']);
 const TOKEN = /(#[^\s[\]():,|"~{}]*)|("(?:[^"\\]|\\.)*"?)|(-?\b\d+(?:\.\d+)?\b)|([^\s[\]():,|"~{}]+)|([[\]()|~])/g, OPS = /^(\+|-|\*|\/|<|>|<=|>=|=|!=|\.\.|@)$/;
@@ -42,7 +42,7 @@ function send(event) {   // events go in the order made; while one is worked out
 const eventFor = (el, on) => { for (let p = el; p && p !== root; p = p.parentNode) if (p._frame) on = { ...p._frame, event: on }; return on };
 
 // ---- views to elements, patched in place: same tag in the same place keeps its element
-const TAGS = { image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span' };
+const TAGS = { slider: 'input', image: 'img', ask: 'button', pick: 'select', 'text-box': 'input', card: 'article', output: 'div', column: 'div', row: 'div', split: 'div', pane: 'section', heading: 'h2', para: 'div', label: 'span', chip: 'span', button: 'button', 'code-edit': 'div', 'code-view': 'pre', blocks: 'div', frame: 'div', nothing: 'span' };
 function patch(el, n) {
   if (n?.same === 1 && el) return el;   // the worker drew it last time at this place: kept as it is
   if (n === null || typeof n !== 'object' || Array.isArray(n)) n = { tag: 'label', text: Array.isArray(n) ? '' : String(n) };
@@ -63,6 +63,7 @@ function patch(el, n) {
     if (document.activeElement !== el && el.value !== String(n.text ?? '')) el.value = n.text ?? '' }   // what's being typed is never replaced
   if (tag === 'pick') { const h = (n.options || []).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (el._h !== h) el.innerHTML = el._h = h;
     el.setAttribute('aria-label', n.hint || ''); if (el.value !== String(n.chosen ?? '')) el.value = n.chosen ?? '' }
+  if (tag === 'slider') { el.type = 'range'; el.min = n.min ?? 0; el.max = n.max ?? 100; el.setAttribute('aria-label', n.hint || ''); if (document.activeElement !== el) el.value = n.value ?? 0 }
   if (tag === 'image' && el.getAttribute('src') !== String(n.src ?? '')) { el.src = n.src ?? ''; el.alt = n.hint || '' }
   if (tag === 'ask') { el.textContent = n.text ?? ''; el._ask = n.ask }
   if (tag === 'output') { const h = output(n.out); if (el._h !== h) { el.innerHTML = el._h = h; if (n.class === 'open') el.querySelector('details')?.setAttribute('open', '') } }   // open: its fields shown at once (the console's inspector)
@@ -80,6 +81,7 @@ function make(el, tag) {
     el.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && el._n?.enter) { e.preventDefault(); send(eventFor(el, { ...el._on, text: el.value })); send(eventFor(el, el._n.enter)); el.value = '' } } }   // sent: the box empties, as a chat's does
   if (tag === 'ask') el.onclick = () => ask(el._ask).then(text => text && send(eventFor(el, { ...el._on, text })));
   if (tag === 'pick') el.onchange = () => send(eventFor(el, { ...el._on, is: el.value }));
+  if (tag === 'slider') el.onchange = () => send(eventFor(el, { ...el._on, is: +el.value }));   // sent when let go
   if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
   if (tag === 'blocks') return blocking(el);
   if (tag !== 'code-edit') return;
@@ -220,6 +222,7 @@ export function start(boot, place = document.querySelector('#app')) {
   worker.onmessage = ({ data }) => {
     if (data.broken) console.error(data.broken);
     if (data.failed) { root.textContent = 'This page could not start: ' + data.failed; return }
+    if (data.looked != null) try { localStorage.setItem(LOOKED + boot.app, data.looked) } catch (e) {}   // the log's end when this app opened: since you last looked, next time
     if (data.stages) document.body.dataset.stages = JSON.stringify(data.stages);
     if (data.view) { last = patch(root.firstElementChild, data.view); if (!root.firstElementChild) root.appendChild(last) }
     const notes = document.querySelector('#notes'); if (notes) notes.innerHTML = (data.notes || []).map(m => `<p>${esc(m)}</p>`).join('');
@@ -230,5 +233,5 @@ export function start(boot, place = document.querySelector('#app')) {
   };
   const p = new URLSearchParams(location.search), kept = k => { try { return localStorage.getItem(k) } catch (e) { return null } };
   for (const ev of ['pagehide', 'visibilitychange']) addEventListener(ev, () => document.visibilityState === 'hidden' && worker.postMessage({ hidden: 1, unsaved: document.body.dataset.unsaved === '1' }));   // the store let go for other tabs (decision 60); edits not saved kept as a draft first
-  worker.postMessage({ boot: { ...boot, who: me(), project: kept(PICKED) || '', shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, location.href).href])) } });
+  worker.postMessage({ boot: { ...boot, who: me(), project: kept(PICKED) || '', looked: kept(LOOKED + boot.app) === null ? null : +kept(LOOKED + boot.app), shipped: p.has('shipped'), pages: Object.fromEntries(Object.entries(boot.pages).map(([k, u]) => [k, new URL(u, location.href).href])) } });
 }

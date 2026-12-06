@@ -2995,6 +2995,33 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       const pids = await idsOf("^punch-\\d+");
       ok(pfirst.notice && pfirst.wide && /Stair nosing loose at the landing/.test(pkept) && /Upper · Stair; Keel Shoring/.test(pkept) && /due 16APR2027/.test(pkept) && plate >= 1 && pids === "punch-08",
         `2.0 apps: punch list opens from the list on a phone with the notice, no sideways scroll; an item added is CORE's next number, late, and still there after a reload (${pkept.split("\n")[0]}), and shown by trade (${pids})`);
+      // the time machine (decision 88), under every app with no code of the app's: a change's receipt and Undo (a reverse
+      // change), the app as it was on 01MAR2027 (read-only, marked, the item added above not there yet), Now, and what changed since
+      { const tb = () => ap.innerText(".timebar"), item = id => ap.locator(".box", { hasText: id }).innerText().catch(() => "");
+        const settle = re => ap.waitForFunction(re => new RegExp(re).test(document.body.innerText) && document.body.dataset.idle === "1", re, { timeout: 15000 });
+        const day = async (nth, d) => { const n = await aviews(); await ap.evaluate(([k, d]) => { const i = document.querySelectorAll(".timebar input[type=date]")[k]; i.value = d; i.dispatchEvent(new Event("change")); }, [nth, d]); await aafter(n); };
+        await ap.reload(); await settle("punch-06");
+        n = await aviews(); await ap.locator(".box", { hasText: "punch-05" }).locator("button:text-is('Done')").click(); await aafter(n);
+        const receipt = await tb(), done = await item("punch-05");
+        n = await aviews(); await ap.click(".timebar button:text-is('Undo')"); await aafter(n); await settle("Undone at");
+        await ap.waitForFunction(() => /Open/.test([...document.querySelectorAll(".box")].find(b => /punch-05/.test(b.innerText))?.innerText || "") && document.body.dataset.idle === "1", null, { timeout: 15000 });
+        const undone = await tb(), reopened = await item("punch-05");
+        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
+        await day(0, "2027-03-01"); await settle("looking back");
+        const past = { band: await ap.innerText(".timebar .v-row"), today: /today 01MAR2027/.test(await ap.innerText("#app")), added: /punch-08/.test(await ap.innerText("#app")),
+          reach: await ap.evaluate(() => { const r = document.querySelector(".timebar").getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top > innerHeight / 3; }), wide: await ap.evaluate(() => document.documentElement.scrollWidth <= innerWidth) };
+        n = await aviews(); await ap.locator(".box", { hasText: "punch-05" }).locator("button:text-is('Done')").click(); await aafter(n);
+        const refused = await ap.innerText("#notes");
+        n = await aviews(); await ap.click(".timebar button:text-is('Now')"); await aafter(n); await settle("today 19APR2027");
+        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n); n = await aviews(); await ap.click(".timebar button:text-is('a date')"); await aafter(n);
+        await day(1, "2027-04-01"); const since = (await tb()).split("Changed since")[1] || "";
+        n = await aviews(); await ap.click(".timebar button:text-is('When')"); await aafter(n);
+        ok(/Saved at \d\d:\d\d: punch-05 done/.test(receipt) && /Done/.test(done) && /Undone at \d\d:\d\d: punch-05 open/.test(undone) && /Open/.test(reopened),
+          `2.0 apps, the time machine: after a change, its receipt with Undo (${receipt.split("\n").join(" ").slice(0, 60)}); Undo puts the version before back, as a new change (${undone.split("\n").join(" ").slice(0, 60)})`);
+        ok(/As of 01MAR2027 — looking back/.test(past.band) && past.today && !past.added && past.reach && past.wide && /looking back at 01MAR2027, so punch-05 wasn't saved/.test(refused) && !/looking back/.test(await tb()),
+          `2.0 apps, the time machine on a phone: the punch list as of 01MAR2027, marked, its today that day, without the item added today; a change refused with why; the bar in thumb reach, no sideways scroll; Now comes back`);
+        ok(/I last looked/.test(since) && /punch-08 added/.test(since) && !/punch-05/.test(since),
+          `2.0 apps, the time machine: what changed since 01APR2027 in sentences, a record back as it was not among them (${since.split("\n").filter(l => /punch-/.test(l)).slice(0, 3).join("; ")})`); }
       // submittals: open it from the list, submit one, the reviewer asks for a revision, resubmit it as rev 1, reload, find rev 1 with rev 0 from the log
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Submittals')");
       await ap.waitForFunction(() => /submittal-04/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });

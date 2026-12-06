@@ -65,8 +65,8 @@ const take = () => held || (turns.postMessage(0), held = new Promise((ok, no) =>
 export const withDb = fn => mem ? Promise.resolve().then(() => fn(mem)) : (busy++, take()).then(({ db }) => fn(db))
   .finally(() => { busy--; clearTimeout(idle); if (asked) letGo(); else idle = setTimeout(letGo, 250); });
 // records written and logged, and the index kept in step: inside a transaction already open (a write here, or a 2.0 turn's)
-export function keep(db, put = [], del = [], who = null, turn = null) { const at = Date.now();
-  for (const [k, id, d, pos] of put) { step(db, "put", k, id, pos || 0, d); step(db, "log", at, k, id, d, who, turn); }
+export function keep(db, put = [], del = [], who = null, turn = null, logged = null) { const at = Date.now();   // logged: the kinds and ids whose versions are in the log already (the demonstration's past)
+  for (const [k, id, d, pos] of put) { step(db, "put", k, id, pos || 0, d); if (!logged?.has(k + " " + id)) step(db, "log", at, k, id, d, who, turn); }
   for (const [k, id] of del) { step(db, "del", k, id); step(db, "log", at, k, id, null, who, turn); }
   // the index in step: these records' rows found through the index by their ids' words (unless an id has none), then made again
   // (a model's derived rows, model-*, are never in the index, so they skip this: a big model writes thousands at once)
@@ -85,14 +85,16 @@ const read = (db, sql) => { let st = null, out = { columns: [], rows: [] };
 const OPS = {
   all: db => db.selectArrays("select kind, data from records order by kind, pos"),
   // put: [[kind, id, json, pos]] (pos: its place in its list); del: [[kind, id]]; who: the person; each written and logged in one transaction
-  // (seed: the demonstration, written once when there's nothing yet, meta included: one event, seeded, for all of it)
+  // (seed: the demonstration, written once when there's nothing yet, meta included: one event, seeded, for all of it; past:
+  // its versions, [at, kind, id, json, who], logged first in their order, the last of each the record: demo.js)
   // (the events a write queues are done at once when no 2.0 page listens for changes, so CORE's own writes don't pile up;
   // an open 2.0 page hears the write on the store's channel instead)
-  write: (db, { put = [], del = [], who = null, seed = false }) => db.transaction(() => { if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
+  write: (db, { put = [], del = [], who = null, seed = false, past = [] }) => db.transaction(() => { if (!seed) { const from = db.selectValue("select coalesce(max(id), 0) from events"), n = keep(db, put, del, who);
       if (!db.selectValue("select 1 from sqlite_master where name = 'listeners'") || !db.selectValue("select 1 from listeners where kind = 'changed'")) db.exec({ sql: "update events set state = 'done' where id > ? and kind = 'changed' and state = 'waiting'", bind: [from] });
       return n; }
     if (db.selectValue("select 1 from records where kind = 'meta'")) return 0;   // another tab wrote it first
-    db.exec("insert into now values (null, -1)"); try { keep(db, put, del, who); } finally { db.exec("delete from now"); }
+    db.exec("insert into now values (null, -1)"); try { for (const [at, k, id, d, by] of past) step(db, "log", at, k, id, d, by, null);
+      keep(db, put, del, who, null, new Set(past.map(([, k, id]) => k + " " + id))); } finally { db.exec("delete from now"); }
     db.exec({ sql: "insert into events(kind, data) values ('seeded', json_object('records', ?))", bind: [put.length] }); return put.length; }),
   clear: db => db.exec("delete from records; delete from changes; delete from search;"),
   // ranked hits (the id and title count ten times the rest), each with a snippet whose matched words sit between \u0002 and \u0003;
