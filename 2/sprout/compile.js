@@ -82,16 +82,16 @@ const look = (s, t) => t.own ? [s.names.get(t.w), s] : t.site ? lk(s, t.site) : 
 // before a file runs, each cell written in it learns its place: its names, and whether it is a run
 function prepare(d, up) {
   d.holds = d.inputs.some(x => x.held); d.fast = FAST[d.text]; d.same = d.text === '[x | x]';   // same: a cell that gives its message back, as if does   // a library word with a faster version underneath (only while its text is the library's own)
-  const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || !!d.joined, up, d };   // a run, or the right side of .. (its names are the left's too); a cell whose step is used as a kind's or a gene's word becomes one when first used so (asWord)
+  const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || !!d.joined, up };   // a run, or the right side of .. (its names are the left's too); a cell whose step is used as a kind's or a gene's word becomes one when first used so (asWord)
   for (const x of d.inputs) if (x.dflt) placed(x.dflt, f);
   for (const it of d.items) placed(it.chain, f);
 }
 // a cell's step used as a kind's or a gene's word runs with the value's names, or the fields of the cell that answers it,
 // in its cell's place: that place holds names known only at run time, so its code is made again knowing that (once)
-function asWord(it) { const f = it.chain.ctx; if (!f || f.run) return; f.run = true;
+function asWord(it) { const f = it.chain.ctx; if (!f || it.word) return; f.run = it.word = true;   // its place, and its step's code made again
   const cell = c => { c.varsE = c.genE = -1; for (const x of c.inputs) if (x.dflt) chain(x.dflt); for (const i of c.items) chain(i.chain) };
   const chain = ts => { code.delete(ts); for (const t of ts) { delete t.site; if (t.one) code.delete(t.one); if (t.bang) chain([t.bang]); if (t.chain) chain(t.chain); if (t.parts) t.parts.forEach((p, k) => k % 2 && chain(p)); if (t.c) cell(t.c) } };
-  cell(f.d) }
+  chain(it.chain) }
 function placed(ts, ctx) {
   ts.ctx = ctx;
   const one = t => { t.ctx = ctx; if (t.bang) one(t.bang); if (t.chain) placed(t.chain, ctx); if (t.parts) t.parts.forEach((p, k) => k % 2 && placed(p, ctx));
