@@ -4,7 +4,7 @@
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
 // the top (2/host). A send in tail position doesn't count toward the depth limit.
 import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName } from './read.js';
-import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, settle, ended, named, mutableOf, slotOf, stepWords, turn, made, reworked } from './hold.js';
+import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, settle, ended, named, mutableOf, slotOf, stepWords, usesAny, turn, made, reworked } from './hold.js';
 export { turn, made, reworked };
 export { Fail, fail, load };
 export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null, late: null };   // late: asked now and then, from a long run (a host's time limit)   // effect: a host's handler for effects
@@ -203,7 +203,7 @@ function hold(s, it) {
   const ts = it.chain, t = ts[0]; let kept = null, p;
   if (ts.length === 1 && !(it.change?.length > 1)) {
     if (t.n !== undefined || t.s !== undefined) kept = { v: t.n ?? t.s };
-    else if (t.c && !t.run && (t.c.inputs.length || t.c.method || ![...wordsOf(t.c)].some(w => s.names.has(w)))) kept = { v: make(t.c, t.c.inputs.length || t.c.method ? s : s.up) };
+    else if (t.c && !t.run && (t.c.inputs.length || t.c.method || !usesAny(wordsOf(t.c), s.names))) kept = { v: make(t.c, t.c.inputs.length || t.c.method ? s : s.up) };
     else if (t.w !== undefined && !t.held && !s.names.has(t.w) && (p = plainName(s.up, t.w))) kept = 'name' }
   if (kept === 'name' && p[1].mut && !p[1].mut.has(t.w)) kept = { v: p[0].v };   // a name its run never changes: its value, plain
   let h = null;

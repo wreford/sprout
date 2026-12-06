@@ -5,7 +5,7 @@
 // between any two steps and go on later; an effect (`rfi save`) is yielded to the host, which gives back its result.
 export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null, effect: null };   // pause: may the run stop before this step?
 import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName } from './read.js';
-import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, named, ended, turn, made, reworked } from './hold.js';
+import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, named, ended, usesAny, turn, made, reworked } from './hold.js';
 export { Fail, fail, load };
 
 // ---- Values: a number, a text, true or false; a cell { f: fields } (a field is { v }, or { lazy, env } worked out when
@@ -42,7 +42,7 @@ function* hold(s, it) {
   const ts = it.chain, t = ts[0]; let kept = null, p;
   if (ts.length === 1 && !(it.change?.length > 1)) {
     if (t.n !== undefined || t.s !== undefined) kept = { v: t.n ?? t.s };
-    else if (t.c && !t.run && (t.c.inputs.length || t.c.method || ![...wordsOf(t.c)].some(w => s.names.has(w)))) kept = { v: yield* make(t.c, t.c.inputs.length || t.c.method ? s : s.up) };
+    else if (t.c && !t.run && (t.c.inputs.length || t.c.method || !usesAny(wordsOf(t.c), s.names))) kept = { v: yield* make(t.c, t.c.inputs.length || t.c.method ? s : s.up) };
     else if (t.w !== undefined && !t.held && !s.names.has(t.w) && (p = plainName(s.up, t.w))) kept = 'name' }
   const k = place(s, it, kept === 'name' ? null : kept, (pos, slot, prev) => new Held(it, s.up, s.names, pos, slot, prev));
   if (kept === 'name') named(k, p[0], p[1], t.w)

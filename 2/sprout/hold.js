@@ -15,15 +15,15 @@ export const slotOf = f => f.slot ?? f.pos ?? -1;   // where a field's name sits
 export class Hold {
   constructor(it, env, home, pos, slot, prev) { this.it = it; this.env = env; this.home = home; this.pos = pos; this.slot = slot; this.prev = prev; this.memo = null; this.ok = -1; this.busy = false }
   get name() { return this.it.name ?? this.it.change?.[0] }
-  get v() { const v = memo(this, () => this.work(), this.it); if (this.env) settle(this); return v }
-  scope() { return { names: new View(this), up: this.env, depth: this.env.depth, fixed: true } }   // fixed: a change never reaches past it
+  get v() { const v = memo(this, null, this.it); if (this.env) settle(this); return v }
+  scope() { return new View(this) }   // a scope whose names are the cell's above it; fixed: a change never reaches past it
   to(home, slot) { const h = Object.assign(Object.create(Object.getPrototypeOf(this)), this, { home, ok: -1, busy: false }); if (h.prev instanceof Hold && h.prev.pos > slot) h.prev = h.prev.to(home, slot); return h }
 }
 // the names a held step sees in its cell: those made above it (newest version), its own name as the version before it
 export function see(h, k) { if (k === h.name) return h.prev ?? undefined; const f = h.home.get(k); return f !== undefined && slotOf(f) < h.pos ? f : undefined }
 class View {
-  constructor(h) { this.h = h; this.b = Infinity }
-  get(k) { const f = see(this.h, k), F = H.FR; if (F && f !== undefined && F.box === this.h) F.own.push(k, f, null); return f }   // a cell's names read by its own held step
+  constructor(h) { this.h = h; this.b = Infinity; this.names = this; this.up = h.env; this.depth = h.env.depth; this.fixed = true }
+  get(k) { const f = see(this.h, k), F = H.FR; if (F && f !== undefined && F.box === this.h) add(F, 'own', k, f, null); return f }   // a cell's names read by its own held step
   has(k) { return see(this.h, k) !== undefined }
   *keys() { for (const k of this.h.home.keys()) if (see(this.h, k) !== undefined) yield k }
 }
@@ -52,13 +52,13 @@ export function fresh(m, box) {   // still current: nothing it read has a new ve
 }
 export function memo(box, go, it) {   // box: a held step (or a lazy name as one run has it), keeping its memo
   const m = box.memo, F = H.FR;
-  if (m && (m.fx === H.TURN || fresh(m, box))) { if (F) { if (live(m)) F.held.push(box, m); if (m.fx >= 0) F.fx = true } return m.v }
+  if (m && (m.fx === H.TURN || fresh(m, box))) { if (F) { if (live(m)) add(F, 'held', box, m); if (m.fx >= 0) F.fx = true } return m.v }
   if (box.busy) fail(reads(it), it);
-  const fr = { names: [], own: [], held: [], fx: false, b0: H.BIRTH, box }; H.FR = fr; box.busy = true; reworked.n++; let v;
-  try { v = go() } finally { H.FR = F; box.busy = false }
+  const fr = { names: NONE, own: NONE, held: NONE, fx: false, b0: H.BIRTH, box }; H.FR = fr; box.busy = true; reworked.n++; let v;   // NONE until something is read
+  try { v = go ? go() : box.work() } finally { H.FR = F; box.busy = false }
   for (let i = 1; i < fr.own.length; i += 3) if (fr.own[i] instanceof Hold) fr.own[i + 1] = fr.own[i].memo;
-  box.memo = { v, names: fr.names.length ? fr.names : NONE, own: fr.own.length ? fr.own : null, held: fr.held.length ? fr.held : NONE, fx: fr.fx ? H.TURN : -1 }; box.ok = H.VER;   // NONE: one empty list shared, not one each
-  if (F) { if (live(box.memo)) F.held.push(box, box.memo); if (fr.fx) F.fx = true }
+  box.memo = { v, names: fr.names, own: fr.own.length ? fr.own : null, held: fr.held, fx: fr.fx ? H.TURN : -1 }; box.ok = H.VER;
+  if (F) { if (live(box.memo)) add(F, 'held', box, box.memo); if (fr.fx) F.fx = true }
   return v;
 }
 const live = m => m.names.length > 0 || m.held.length > 0;   // could still get a new version (a step that read only what can't change can't)
@@ -72,15 +72,15 @@ export function settle(h) {
   m.names = NONE; m.held = NONE; h.env = null;
 }
 export function ended(c) { c.dead = true; const p = c.pend; if (p) { c.pend = null; for (const h of p) { h.wait = false; settle(h) } } }   // a run's names: final
-const NONE = Object.freeze([]);
-export const track = (c, k, f) => { const F = H.FR; if (!F || !c.run || c.b > F.b0) return; if (!c.dead && !(c.mut && !c.mut.has(k))) F.names.push(c, k, f) };   // an outside name read while a held step is worked out: only a run's names (a page's too, while it runs) can get a new version; a finished run's, a cell's and the library's are final
+const NONE = Object.freeze([]), add = (F, k, a, b, c) => { let x = F[k]; if (x === NONE) x = F[k] = []; c === undefined && k === 'held' ? x.push(a, b) : x.push(a, b, c) };   // NONE: one empty list shared, not one each
+export const track = (c, k, f) => { const F = H.FR; if (!F || !c.run || c.b > F.b0) return; if (!c.dead && !(c.mut && !c.mut.has(k))) add(F, 'names', c, k, f) };   // an outside name read while a held step is worked out: only a run's names (a page's too, while it runs) can get a new version; a finished run's, a cell's and the library's are final
 // a step held as it is made: its name, place and the version it changes; kept: what the engine made straight away, if anything
 export function place(s, it, kept, mk) {
   const n = it.name ?? it.change?.[0], pos = s.pos++;
   if (it.change) { const old = s.names.get(n); if (!old) return null;
-    const k = kept ? Object.assign(kept, { slot: slotOf(old), pos }) : mk(pos, slotOf(old), old); if (kept) k.prev = old;
+    const k = kept ?? mk(pos, slotOf(old), old); if (kept) { kept.slot = slotOf(old); kept.pos = pos; kept.prev = old }
     s.names.set(n, k); H.VER++; rebind(s.names, slotOf(old), n, k); s.key = n; return k }   // a new version of n: what read it follows
-  const k = kept ? Object.assign(kept, { slot: pos }) : mk(pos, pos, undefined);
+  const k = kept ?? mk(pos, pos, undefined); if (kept) kept.slot = pos;
   if (n !== undefined) { s.names.set(n, k); s.key = n } else { s.names.set((s.names.n ?? countOf(s.names)) + 1, k); s.key = undefined }
   return k;
 }
@@ -109,3 +109,4 @@ export function mutableOf(d) {
   cell(d); return d.mut = m.size ? m : FIXED;
 }
 const FIXED = new Set();
+export const usesAny = (ws, c) => { for (const w of ws) if (c.has(w)) return true; return false };
