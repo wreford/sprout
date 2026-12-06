@@ -27,6 +27,10 @@ The owner, 06DEC2026: Trello, Basecamp, Slack and TikTok have decent UI; take in
 reading, as shared view words: Trello's boards and a card's back; Basecamp's calm words and one project home of tiles;
 Slack's threads, quick switcher, mentions and reactions; TikTok's one thing at a time on a phone with controls in
 thumb reach. Not their engagement tricks: lists end, nothing is endless, nobody is ranked.
+Then (the owner): Jupyter-style notebooks, Excel and Outlook too, in certain ways. The assistant's reading: Jupyter's
+notebook for reports (prose with live cells that recalculate); Excel's grid (edit in place, sort and filter by a
+column, fill down, paste from a spreadsheet, numbers right-aligned, keyboard first, a formula is a Sprout cell);
+Outlook's triage, follow-up flags, calendar and email in and out for records (an RFI or a transmittal by email).
 
 ## Questions every round asks itself
 The owner: ask yourself questions each run. Every round's entry ends with a Reflection answering: What did I learn?
