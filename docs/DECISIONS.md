@@ -992,6 +992,33 @@ way to switch. 4. CORE redrawing on 2.0's writes: next round; a reload is enough
 stay in the old file; only page versions are copied; the file is never deleted. 6. Punch: level and area kept beside
 CORE's location, written from them. 7. The made-up people and firms are CORE's organizations and contacts now.
 
+## 81. The schedule's core is Sprout, in ring 3, with 1.0's engine's definitions (06DEC2026)
+
+**Decided (the assistant's, round 10, the re-plan's second item; the owner may overturn any of it).** The working
+calendar, the critical path and Monte Carlo are words of ring 3 (`2/sprout/batteries.sp`), written in Sprout, and give
+what 1.0's engine (`engine/time.js`, `engine/fmc.js`) gives on the same network: a test runs both
+(`2/schedule-parity.js`).
+1. **One day number.** Ring 2's `day-number` now counts from 01JAN1970, as 1.0's `dayOf` does (it was from a day long
+   ago; only differences were ever used), and `date` turns one back into a date. A working-day number is 1.0's `wdOf`
+   (a day off counts as the working day after it), less the holidays before it.
+2. **A calendar is a cell**: `calendar holidays` with `index`, `date-at`, `add`, `working-days` and `is-working`;
+   `weekdays` is 1.0's engine's, `ontario [from, to]` adds Ontario's nine statutory holidays (1.0's lab's rules).
+3. **A network is numbers.** `network [activities, calendar, today]` puts activities (text ids, dates, after, with,
+   lags by id, done) in an order where each comes after what it waits for, as records of numbers and cells of numbers;
+   `early-starts`, `late-starts`, `finish-of` and `monte-carlo` work on those, so the numbers strategy wasm can run
+   them. Links are finish to start and start to start (1.0's `after` and `with`), each with a lag; one done, started or
+   not yet started is treated as 1.0's engine treats it. `schedule` and `forecast` give dates.
+4. **`sqrt` joins `floor` in the core** (both engines and wasm's subset): triangular draws need it, and Newton's method
+   in Sprout (experiment 11) is slower and not the correctly rounded root 1.0's engine uses. A question for the owner.
+5. **Seeded, not 1.0's dice.** 1.0 hashes its draws with bit operations Sprout hasn't got; `draws seed` is plain
+   arithmetic (squaring modulo a prime). `monte-carlo` takes its draws as a cell `[run k | …]`, so the parity test
+   hands it 1.0's numbers and gets every run's finish the same.
+6. **PERT** is a table of its cumulative turned round (`pert-table`, worked out once a network, with ring 2's new `ln`,
+   `exp` and `raised-to`), read by a straight line between two points (`from-table`).
+7. **wasm grew two things**: a cell with `|` handed in as an input is written into the module (the draws), and a
+   number worked out gives back the room it took (before, 100 runs of 1,000 activities grew memory by copying, 3.2 s;
+   now 41 ms).
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).
