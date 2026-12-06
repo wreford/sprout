@@ -13,7 +13,7 @@ import { changes } from './changes.js';
 import { seedRows, PROJECT } from '../../workspace/demo.js';
 import { APPS } from '../../workspace/apps.js';
 import { TODAY } from '../../workspace/data.js';
-const BUDGET = 250;   // EVENT-LOOP.md rule 16: a run past this is stopped, and is an error event
+const RUNAWAY = 5000;   // a run past this never ends, so it is stopped and is an error event. EVENT-LOOP.md rule 16's budgets (100 ms for a response) are recorded, never enforced by stopping: a slow phone must still start a page
 let db, given = null, where = 'file', why = '', up, NAMES = [], app = null, state, notes = [], deadline = Infinity, loop, live = null, timer = 0, inbox = [], boot = {};
 const say = m => postMessage(m);
 let t0 = 0, stages = {}; const lap = k => { stages[k] = performance.now() - t0 - Object.values(stages).reduce((a, b) => a + b, 0) };   // how long each stage of start-up took, for 2/perf.html
@@ -63,10 +63,10 @@ const requiresOf = src => { try { return S.load(src).items.find(i => i.name === 
 // ---- Running Sprout: within the budget, errors caught (an error stops the run), each effect given its result
 const standIn = () => true;   // in a check or a preview, effects are not carried out: each gives true
 function quietly(fn) {
-  const was = deadline; deadline = Math.min(was, performance.now() + BUDGET);
+  const was = deadline; deadline = Math.min(was, performance.now() + RUNAWAY);
   try { return [S.deep(fn), []] } catch (e) { if (!(e instanceof S.Fail)) throw e; return [undefined, [e]] } finally { deadline = was }
 }
-S.hooks.late = () => { if (performance.now() > deadline) S.fail(`this took longer than ${BUDGET} ms, so it was stopped`) };   // asked now and then from a long run
+S.hooks.late = () => { if (performance.now() > deadline) S.fail(`this ran for ${RUNAWAY / 1000} s without finishing (a run that never ends?), so it was stopped`) };   // asked now and then from a long run
 const field = (c, n) => S.isCell(c) && c.f.has(n) ? S.get(c, n, up) : undefined;
 const cellJS = o => S.fromJS(o);
 
