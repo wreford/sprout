@@ -53,7 +53,7 @@ function patch(el, n) {
     if (document.activeElement !== el && el.value !== String(n.text ?? '')) el.value = n.text ?? '' }   // what's being typed is never replaced
   if (tag === 'pick') { const h = (n.options || []).map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(''); if (el._h !== h) el.innerHTML = el._h = h;
     el.setAttribute('aria-label', n.hint || ''); if (el.value !== String(n.chosen ?? '')) el.value = n.chosen ?? '' }
-  if (tag === 'output') { const h = output(n.out); if (el._h !== h) el.innerHTML = el._h = h }
+  if (tag === 'output') { const h = output(n.out); if (el._h !== h) { el.innerHTML = el._h = h; if (n.class === 'open') el.querySelector('details')?.setAttribute('open', '') } }   // open: its fields shown at once (the console's inspector)
   if (tag === 'card') { el._name = n.name; el._uses = n.uses || []; el.className = `v-card ${n.status || ''}${n.focus ? ' focus' : ''}`;
     if (n.pulse && el._pulse !== n.pulse) el._beat = !el._beat; if (n.pulse) el.classList.add(el._beat ? 'pulse' : 'pulse2'); el._pulse = n.pulse }   // a new name restarts it: no layout forced
   if (['card', 'column', 'row', 'split', 'pane', 'frame'].includes(tag)) { const kids = n.$ || [], have = [...el.children];

@@ -92,15 +92,15 @@ run-it : [s | c : s console, s .. [console : (c text run-step [page : s result p
 console-view :
   s |
   c : s console
-  said : if (c = false) [nothing, if (c ok) [output (c out), para (c error) .. [class : "fault"]]]
+  said : if (c = false or (c ok and (c effects count > 0))) [nothing, if (c ok) [output (c out) .. [class : "open"], para (c error) .. [class : "fault"]]]
   saves : if (c = false or (c effects count = 0)) [nothing, if (c done) [para "Carried out: {c effects join "; "}", row [para "Not carried out: {c effects join "; "}" .. [class : "fault"], button ["Run it", [on : "run-it"]]]]]
   column [text-box [text : if (c = false) ["", c text], hint : "a step, as state rfis count", kind : "name", on : [on : "console"]], said, saves] .. [class : "console"]
 
 #fault-of : "a preview's mistake: what it was, the line to open, and the event to run again once it's fixed"
 fault-of : [s | p : s preview, if (p fault = "") [nothing, column [para "The preview's last event was not kept: {p fault}" .. [class : "fault"], row [if (p line > 0) [button ["Open line {p line}", [on : "focus", at : cell-at [s, p line]]], nothing], button ["Run it again", [on : "again"]]]]]]
 
-#the-app-live : "over an app: the app as its page draws it now, from its live state, its events going to the page's update (nothing saved), and the console under it"
-app-pane : [s | column [label "{s live-of}, live: a preview, nothing here is saved", frame [[on : "preview"], (guard [s good page draw, s preview state]) value], fault-of s, console-view s]]
+#the-app-live : "over an app: the console on top (always in reach), then the app as its page draws it now, from its live state, its events going to the page's update (nothing saved)"
+app-pane : [s | column [label "{s live-of}, live: a preview, nothing here is saved", console-view s, frame [[on : "preview"], (guard [s good page draw, s preview state]) value], fault-of s]]
 
 move :
   s i by |

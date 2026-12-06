@@ -742,8 +742,8 @@ drafts, live for the editor only, until saved as a version; "here be dragons" vi
   sends the event to the fixed page. Jupyter: already there (each cell's output under it, stale and pulse as run state).
   NewtonScript's soups: the console's `"rfis" records` is the records browser (any kind, as a grid); no separate browser.
   irb, Lua, Io: the console, one line, a Sprout step with `state` (the live state) and the page's cells in reach
-  (`run-step`, a host word); a step that would save says so ("Not carried out: rfis save [id : …]") and runs for real
-  only on Run it. Rebol: the editor's own words stay few (Edit, Done, Close, Save, Run it, Run it again).
+  (`run-step`, a host word), on top of the app pane so it's always in reach; a value it gives opens at once (the
+  inspector); a step that would save says so ("Not carried out: rfis save [id : …]") and runs for real only on Run it. Rebol: the editor's own words stay few (Edit, Done, Close, Save, Run it, Run it again).
 - **Dogfood.** Toolbox talks, through its own Edit at phone size (390×844, touch): the `talk-box` cell's chip changed from
   "2 signed" to "2 of 8 signed" (20 keys typed one at a time), the preview showed it at once on the live talks, Close,
   Save (version 2), Done: the app shows it. The committed file is the source read back from SQLite, character for
@@ -766,8 +766,11 @@ drafts, live for the editor only, until saved as a version; "here be dragons" vi
   live state). Site suite, a new 2.0 test on a phone: Edit on RFI opens its page in place marked shared, the preview
   RFI's live records with no sideways scroll; the title cell typed into shows "RFIs log" in the preview at once; the
   console gives `state rfis count`, inspects `state rfis 1` (its fields), and a save step isn't carried out; Done shows
-  "RFIs" again and another tab gets "RFIs"; the next Edit offers the draft; Keep, Save, Done: the app runs "RFIs log".
-- Lines: 142 added, 33 removed in code and tests (editor.sp 183 → 218, worker.js 344 → 377).
+  "RFIs" again and another tab gets "RFIs"; the next Edit offers the draft; Keep, Save, Done: the app runs "RFIs log". The
+  site suite: 415 ok, the only failure the expected source/files.json line; Toolbox talks' test now reads "2 of 8 signed".
+- Lines: about 145 added and 35 removed in code and tests (editor.sp 183 → 218, worker.js 344 → 377); nothing made
+  obsolete was left (the in-place editor reuses the editor's own cards, preview and drafts; the apps list's line pointing
+  at the standalone editor now names Edit). Three phone screenshots (iPhone 13) are in 2/log.html's 06DEC2026 strip.
 - **Open questions.** Who may Save a shared page (approval, the next step the owner named)? User levels then: most people
   browse, some author, few script? Should Done carry the preview's state back (it holds events that weren't saved, so
   not now)? A tap on a value in the app to inspect it (Smalltalk's way) needs views to say which cell drew them; the
