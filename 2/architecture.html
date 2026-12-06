@@ -28,6 +28,7 @@
 <li><strong>Find on every page.</strong> The host finds what's typed among the list of apps and in the store's full-text index (FTS5) apart from the page's turns, and the view word <code>switcher</code> draws it over the page. A record opens in the first app whose page reads its kind, sent <code>show</code> with its id (else PULSE, its thread).</li>
 <li><strong>Behaviour by genes, not kinds.</strong> A gene is a plain cell of words that read the fields they need (<code>dated</code>, <code>ball-in-court</code>, <code>ranked</code>); ring 3 joins them onto the words every cell answers, so any record with the fields answers <code>r is-late today</code>. Records stay plain data. A word is found on the cell's own field, then the words cells answer where it's used, then a name; a missing field says which it needs.</li>
 <li><strong>Joining is writing.</strong> <code>[x, y]</code> is exactly <code>[x] .. [y]</code>: the right side's steps run after the left's and see its names, so a changed copy says <code>:=</code> (<code>s .. [note := ""]</code>) and a typo is an error, not a new field.</li>
+<li><strong>A time machine under every app, from the log.</strong> The host draws it, with no code in any app: Undo takes back your last change as a new change (the log only grows); a date shows the app as it was then, read-only, its records each one's last version by then (the log's own number orders it, never the clock); and what changed since you last looked reads as sentences. The demonstration's seed carries a made-up past, so there is something to look back at.</li>
 <li><strong>A what-if is a fork in the page's state.</strong> Its changes, in order, over the records the app already holds (cells never change, so nothing is copied and nothing real can be touched); worked out against the real schedule with the same dice; nothing reaches the store until a person applies it, in one turn, with a decision record saying who and why.</li>
 <li><strong>The editor is in every app.</strong> Loaded only when Edit is tapped, over the running app, with its live state as the preview. Edits are drafts in SQLite until Saved as a version.</li>
 </ol>
@@ -39,12 +40,13 @@
 <li>Our own SQLite build as the store's, its C functions in every query.</li>
 <li>Queries instead of loading everything; derived data kept by SQLite itself; C functions for dates, late and the forward pass.</li>
 <li>Values as fixed bytes, read in place in SQLite's memory by compiled Sprout.</li>
-<li>Timed events, undo and as-of from the log, waits that last weeks, search, a project as one file, replayed turns, then sync.</li>
+<li>Timed events, waits that last weeks, search, a project as one file, replayed turns, then sync.</li>
 </ol>
 
 <h2>Journal</h2>
 <h3>06DEC2026</h3>
 <ul>
+<li><strong>The time machine</strong> (decision 94): undo, as of a date and what changed since, for every app at once, as host words and one view word over the change log and two small indexes; an undo is a turn like any other, so it is logged, named and undone the same way. The demonstration's seed now logs each record's past, dated in its own 2027 calendar.</li>
 <li><strong>A project's home and Find.</strong> Each app's page now gives its own few figures (<code>summary</code>); the home shows them as tiles, worked out by running each app's begin through the host's <code>begun-with</code> (the one way a page opens another app: PULSE's and TODAY's commands use it too), live because the turn reads every kind they read. The change log is read through <code>changes-since</code>. Find is the host's, on every page: one search over the store's FTS5 index (the query building moved into the store's worker, so CORE and 2.0 share it), drawn by a view word. A link is now a view (<code>link</code>), so a tile or a found record is a real link.</li>
 <li><strong>Scenarios as forks, without copying the store.</strong> The lab forked SQLite itself (7 to 11 ms); in PATH a what-if is only its changes, applied to the records in the page's state, which can't change. Apply turns them into the app's own saves in one turn, plus a decision (CORE's kind) with the why. The loop now logs the person using the app as who, not "unknown".</li>
 <li><strong>TODAY</strong>, a feed of what needs you, drives five apps and PATH through their own pages: finding and doing an app's actions moved from PULSE into the view words, so both share them; a record view every app can use, with CORE's labels from the host.</li>

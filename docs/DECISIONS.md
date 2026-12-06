@@ -1290,6 +1290,28 @@ opens every link in it. `docs/README.md` indexes the docs with their status; eac
 honest way to read "at 1.0's level" from code); a Sprout page for it (more than a list needs). `schedule-parity.js`,
 `perf-real.js` and `2/experiments/` stay where they are for now: `2/sprout/tests.js` reads them by path.
 
+## 94. The time machine: undo, as of a date and what changed since, for every app, from the change log (06DEC2026)
+
+**Decided (the assistant's, from the owner's queue item 4 and the lab's experiment 3).** The host draws a time bar under
+every 2.0 app (the view word `time-bar`; its events framed as the host's, never the app's): no app has code for it.
+**Undo** takes back the last change you made (the newest turn whose changes name you): a turn of its own, routed like
+any event, whose changes keep each record's version before that turn again; the log only grows, the undo's event holds
+the turn it undid, and an undo is undone the same way. It is refused, saying why, when a record changed again since.
+**As of a date**: the loop reads records as they were (each one's last version up to the log's place for that date, by
+the changes index), the app's today is that day, and nothing is kept meanwhile (a save says why and what to do).
+The log's own number orders it, never the clock: a date's place is just before the first change logged after it.
+**What changed since** you last looked (the log's end when the app last opened in this browser) or since a date: the
+records of the app's kinds in the project in view, a sentence each (ring 3's `change-said`). **The demonstration's
+past**: CORE's seed logs each record's earlier versions, dated in the demonstration's own calendar (`workspace/demo.js`
+`past`), so looking back shows something; the last version of each is the record as seeded.
+
+**Alternatives.** Per-app Undo buttons and as-of code (fifty copies); undo by deleting the change (the log is only
+added to); as of by the device's clock (a clock set back would reorder the past); a separate history table (the log
+already is one); clocking people's changes in the demonstration's calendar (CORE's writes keep the real time).
+
+**Why.** One place gives every app the receipt and Undo the RFI parity list asked for, and a past to look at, for a few
+queries over the log and two partial indexes (by turn, by who).
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

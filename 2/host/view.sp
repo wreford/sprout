@@ -74,6 +74,15 @@ controls : [v |
   mine : if (t = "button" or (t = "text-box")) [[[kind : t, text : said (if (t = "button") ["text", "hint"]), on : v on, box : said "kind"]], []]
   if (t = none) [[], mine .. (v count times [i | controls (v i)] fold [[], [a x | a .. x]])]
 ]
+#time-bar-fields : "time-bar t: the time machine under every app (decision 94), drawn by the host from the change log, its events the host's. t: back (the date looked back to, or \"\"), open, at and days (the slider's place and its end, in days from first), mine (the last change you made, [] when none: undo, whether it was an undo; when; items, each [id, before, after, who]), since (a date, or \"\" for since you last looked), changes (as mine's items) and more (how many more). Looking back: a band saying so and Now, nothing else to press; else the receipt of your last change with Undo; When opens the slider and a date box (the app as it was then, read-only) and what changed since, in sentences (change-said)"
+time-bar : [t |
+  back : t back != ""
+  told : [cs | cs each [c | change-said c]]
+  top : row ([button [if (back) ["Now", "When"], [on : if (back) ["now", "open"]]] .. [active : t open and (back = false)]] .. (if (back) [[label "As of {t back ddmmmyyyy} — looking back"], if (t mine get "items" = none) [[], [label "{if (t mine undo) ["Undone", "Saved"]} {t mine when}: {told (t mine items) join "; "}", button ["Undo", [on : "undo"]]]]]))
+  slider : row [[tag : "slider", min : 0, max : t days, value : t at, on : [on : "back"], hint : "Look back"], text-box [text : t back, on : [on : "back"], hint : "As of", kind : "date"]]
+  since : column ([choices ["Changed since", ["I last looked", "a date"], if (t since = "") ["I last looked", "a date"], [on : "since"]]] .. (if (t since = "") [[], [text-box [text : t since, on : [on : "since"], hint : "Since", kind : "date"]]]) .. (if (t changes count = 0) [[para "Nothing changed." .. [class : "quiet"]], told (t changes) each [s | para s]]) .. (if (t more > 0) [[para "and {t more} more" .. [class : "quiet"]], []]))
+  column ([top] .. (if (t open) [[slider, since], []])) .. [class : if (back) ["time back", "time"]]
+]
 #commands : "commands [name, page, s0, opens]: what another app can do, found from its own page (decision 85), never listed by hand: the app called name, its page (the host's \"rfi\" app) from s0, its state once begun (the host's \"rfi\" begun-with e), drawn after each list of events in opens ([[]]: its first screen; PULSE adds one with its Add form open); each action a button that isn't a choice (a choice's on says is) nor a record's own number, as [app (name), text, id (the record it's for, or \"\"), on, opens (the events that draw it), needs (the text boxes and choices drawn since the button before it)], each once"
 command-id : [c | i : c on get "id", if (i = none) ["", i]]
 is-choice : [c | c kind = "button" and (c on get "is" != none) and (c on on != "open")]

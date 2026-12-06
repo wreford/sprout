@@ -57,7 +57,8 @@ The owner: don't forget these huge improvement opportunities. In order (the assi
    it needs nothing from our build. Ring 1's sum-by goes over the items once a key: make it one pass.)
 4. Undo and as-of from the change log, for every app at once. (Was 9. The lab: a few queries over the log and its
    index as they are, 0.1 ms for a record as of a date, 28 ms for a project's open RFIs over 100,000 changes, undo a
-   new change in 2 to 3 ms; order by the log's number, never the device's clock.)
+   new change in 2 to 3 ms; order by the log's number, never the device's clock.) Built 06DEC2026: the time machine,
+   decision 94.
 5. Our own SQLite build as the store's (its C functions measured 17 to 22 times the official build's on the owner's
    iPhone; it reads the same files both ways).
 6. Derived data kept by SQLite itself (triggers, allowed for derived tables): links both ways, totals by tag, the
@@ -257,3 +258,4 @@ Each round's entry is its own file in `rounds/`, one line each here, in round or
 - [Round 23](rounds/23-monthly-report-revision-1.md): Monthly report, revision 1 (06DEC2026)
 - [Round 24](rounds/24-pulse-revision-2-chat.md): PULSE, revision 2: a chat that reads well (06DEC2026)
 - [Round 25](rounds/25-blocks-revision-2.md): blocks, revision 2: amazing, measured (06DEC2026)
+- [Round 26](rounds/26-time-machine.md): the time machine, undo, as of a date and what changed since, for every app (06DEC2026)
