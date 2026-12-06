@@ -1290,6 +1290,22 @@ opens every link in it. `docs/README.md` indexes the docs with their status; eac
 honest way to read "at 1.0's level" from code); a Sprout page for it (more than a list needs). `schedule-parity.js`,
 `perf-real.js` and `2/experiments/` stay where they are for now: `2/sprout/tests.js` reads them by path.
 
+## 94. The home page's 1.0 and 2.0 section is written at publish from the files that keep it true (06DEC2026)
+
+**Decided (the owner asked for the section; the build is the assistant's).** `tools/home/build.mjs` writes the section
+between `<!--two ...-->` and `<!--/two-->` in `index.html` from `2/progress.json` (each row now has an `area`: field
+and records, schedule and FMC, model, money, the platform), `docs/SPROUT-BETA.md` (ticked of total, by part),
+`2/log.html` (the newest day's first three lines, each its first sentence, and its first three phone screenshots that
+aren't of the home page), `2/measured.json` (a few numbers as measured, with where, when and the source) and the
+glossary in `workspace/apps.js` (acronyms with their full term on hover). The publish runs it before the other
+generated files (`tools/publish/vp.sh`); the site suite runs it with `--check`. The old card that fetched
+`progress.json` at run time (and was hidden in the one-file download) is gone.
+
+**Alternatives.** Fetching at run time (nothing to rebuild, but empty offline and a flash while it loads); copying the
+numbers by hand (stale by the next round); measuring live on the home page (slow for every visitor, and a cloud
+machine's numbers aren't a phone's). The measured numbers are the one hand-kept part: each row cites where it came from,
+and a round that measures again replaces its row.
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

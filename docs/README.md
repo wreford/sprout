@@ -22,6 +22,7 @@ Every document in `docs/`, one line each, with its status: **current** (true now
 Outside `docs/`, kept beside what they describe:
 [2/architecture.html](../2/architecture.html) (2.0's architecture now, with a dated journal; current),
 [2/log.html](../2/log.html) (the 2.0 log, newest first; current),
+[2/measured.json](../2/measured.json) (a few of 2.0's measured numbers with their sources, shown on the home page; current),
 [2/sprout/NOTES.md](../2/sprout/NOTES.md) (the rules the code had to invent, as questions for the owner; current),
 [2/experiments/REPORT.md](../2/experiments/REPORT.md) (twenty experiments in Sprout 2.0, 05DEC2026; historical).
 
