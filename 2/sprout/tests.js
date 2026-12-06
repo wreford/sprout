@@ -297,7 +297,7 @@ E.write(W.store(), { put: seedRows(null).map(([k, id, r, pos]) => [k, id, JSON.s
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
 // real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
 // made-up ones once), and a second open reads the same
-const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power', pulse: 'contact-01' };
+const SHOWS = { rfi: 'rfi-018', minutes: 'meeting-18', punch: 'punch-07', submittals: 'submittal-10', 'change-orders': 'potential-change-05', daily: 'daily-2027-04-16', 'toolbox-talks': 'toolbox-talk-02', path: 'activity-power', pulse: 'contact-01', today: 'riverside-tower-site-offices' };
 for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name = f.slice(8, -3), src = read(f), n = () => W.store().selectValue('select count(*) from records');
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
@@ -425,7 +425,7 @@ tests.push(
   ['… inside a gene\'s word the fields are names, and so are the cells\' other words, on the same cell (rank reads closed-statuses)', '[[status : "Answered"] rank, [status : "Draft"] rank, [status : "Open", due : "a"] before [status : "Open", due : "b"]]', '[3, 2, true]'],
   ['… and a cell\'s own field comes first', '[ball : "mine", court : "Owner"] ball', 'mine'],
   ['a gene\'s word reading a field the cell lacks says which it needs and which the cell has', '[id : "rfi-9", title : "Stair nosing", status : "Open"] is-late "2027-04-19"', 'stopped: line 1: is-late needs a due field; this cell has id, title, status'],
-  ['… through another word of the cells too (ball reads trade at an open punch item)', '[id : "punch-9", status : "Open"] ball', 'stopped: line 1: ball needs a trade field; this cell has id, status'],
+  ['… through another word of the cells too (ball reads reviewer for a submittal waiting on review)', '[id : "submittal-9", status : "Submitted"] ball', 'stopped: line 1: ball needs a reviewer field; this cell has id, status'],
   ['a page joins a gene onto its cells\' words; a cell outside that page answers nothing of it', 'loud : [~shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[page [title : "Pour"], [title : "Pour"] has "shout"]', '["Pour!", false]'],
   ['… there, without it, the word is no field of the cell', 'loud : [~shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[title : "Pour"] shout', 'stopped: line 3: [title : "Pour"] has no field shout: did you mean sort?'],
   ['two genes giving one word in a scope: the ordinary error of a name in both', 'a : [w : [x | 1]]\nb : [w : [x | 2]]\nliteral-cell : literal-cell .. a .. b', 'stopped: line 3: w is in both: change it in the second with w := …, or leave one out'],

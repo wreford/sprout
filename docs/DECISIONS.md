@@ -1200,6 +1200,28 @@ store until Applied). Apply with no record of why (TRACE gives who and when, not
 
 **Why.** The app already holds the records as values that can't change, so the cheapest safe fork is no copy at all;
 the store copy stays the way for a what-if that must run queries (a whole-store question, an overnight what-if).
+## 89. TODAY: one thing that needs you at a time, with its app's own actions; the feed ends (06DEC2026)
+
+**Decided (the assistant's, round 20, under decisions 66 and 85; the owner may overturn any of it).** TODAY is an app
+(`2/apps/today.sp`) that asks five apps' records what needs you (an RFI with you or late, a submittal waiting on review,
+a punch item done and waiting for your check, a change waiting for a decision, a meeting's action due) and PATH whether its
+P80 finish moved since you last looked. Which records need you is TODAY's own small table, by the records' own words (the
+ball, late, the status); what can be done with one is never TODAY's: its buttons are the app's, found from its page by the
+view word `commands` (moved from PULSE, with `act` to do one, so both use one), an action item's after its meeting is
+opened. A record is shown by one view word, `record-view`, under CORE's labels (the host's `"rfis" field-labels`). Later is
+a record of kind `later` (id later-<record>-<person>, until the next working day); the forecast last looked at is a
+record of kind `looked`. Skip lasts this sitting. The feed ends with counts by app; nothing more loads, and no person is
+ranked (records are put in order by ring 3's `ranked`, as the apps do). PATH's P80 is read from PATH's own state as it
+opens (its first runs, the same each time). Change orders' Approved and Rejected now send `result`, as submittals' do: a
+button whose event says `is` is a choice (decision 85), and these are actions.
+
+**Alternatives.** Each app listing what needs you (fifty copies of one idea, and a second description of the buttons);
+one big query over every kind (fast, but the rules move out of the records' own words); Later as a field on the record
+(changes CORE's record for one person's convenience); an endless feed with new items pulled in (the owner: lists end).
+
+**Why.** The owner: one thing at a time on a phone, thumb-reach buttons, no second copy of any logic. Finding actions from
+the apps' pages makes a new app's buttons appear on its cards with no work, and moving the finder into the view words is
+the second app needing it.
 
 ## Next candidates (01DEC2026)
 

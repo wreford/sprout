@@ -161,3 +161,11 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .palette .word .v-button { font: 14px ui-monospace, "SF Mono", Menlo, Consolas, monospace; min-height: 36px; padding: 4px 10px; flex: none; }
 .palette .word .v-para { min-width: 0; }
 .palette .word .v-para p { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* TODAY's feed (one thing at a time, for a phone): a card the height of the screen that follows a sideways swipe; its buttons at the bottom, big, in thumb reach */
+.v-column.swipe { min-height: calc(100dvh - 190px); touch-action: pan-y; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; gap: 12px; }
+.v-column.swipe > .thumbs { margin-top: auto; position: sticky; bottom: 0; background: var(--card); padding: 8px 0 env(safe-area-inset-bottom); }
+.v-row.thumbs { display: grid; grid-template-columns: repeat(auto-fit, minmax(28%, 1fr)); gap: 8px; }
+.v-row.thumbs .v-button { min-height: 54px; font-size: 17px; font-weight: 600; }
+.v-row.thumbs .v-button.quiet { font-weight: 400; color: var(--muted); }
+.v-para.why p { font-size: 18px; margin: 0; }
+.v-column.field { gap: 0; } .v-column.field .v-label { color: var(--muted); font-weight: 400; font-size: 13px; }

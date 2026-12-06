@@ -36,7 +36,7 @@ kind-in : [ws | people : [people : "contacts", resources : "contacts", persons :
 #where-messages-go : "the project's channel (its id; ALL with everything in view) and the thread a record has (its id)"
 channel : [s | s view project]
 in-thread : [s t | s messages keep [m | m thread = t]]
-seen-id : [who | "seen-{if (who = "") ["someone", who small words join "-"]}"]
+seen-id : [who | "seen-{who as-id}"]
 seen-of : [s t | n : if (s seen count = 0) [none, s seen 1 counts get t], if (n = none) [0, n]]
 unread : [s t | in-thread [s, t] count - (seen-of [s, t]) max 0]
 #threads-here : "the channel first, then every thread with messages in view, the newest talk first"
@@ -58,22 +58,9 @@ apps-in : [ps | ps keep [p | p != "pulse" and (p app get "kind" = "app")] each [
 #records-named : "the records the messages in view name (their kinds read, not every record kept)"
 named-records : [s | ids : (in-view [s messages, s view] fold [[s thread], [a m | a .. (ids-in (m text)) .. (m cites)]]) unique, ids each [i | kind-of i] keep [k | k != ""] unique each [k | k records] fold [[], [a x | a .. x]]]
 
-#an-app-run-here : "another app's page opened as itself: its start sent the begin event this page was sent, with the project in view"
-opened-app : [s name | a : name app, a update [a start, s begin with ["self", name] with ["project", s view project] with ["again", false]]]
-#an-action : "a button that does something (not a choice of a filter or form, which says is; not an Add or Filter that opens a fold; not a record's own number, which opens it)"
-id-of : [c | i : c on get "id", if (i = none) ["", i]]
-is-choice : [c | c kind = "button" and (c on get "is" != none) and (c on on != "open")]
-is-action : [c | c kind = "button" and (c on get "is" = none) and (c text != (id-of c))]
-is-edge : [c | c kind = "button" and (is-choice c = false)]
-#commands : "an app's commands, found from its own page: each action drawn with its first state, and with its Add form open; what it needs is what was drawn since the button before it (text boxes and choices); the events that open it come first"
-commands :
-  s name |
-  a : name app
-  s0 : opened-app [s, name]
-  add : [on : "open", is : "add"]
-  both : [[opens : [], view : a draw s0], [opens : [add], view : a draw (a update [s0, add])]]
-  all : both fold [[], [acc v | cs : controls (v view), acc .. (cs count times [k | k] keep [k | is-action (cs k)] each [k | j : (k - 1) times [i | i] keep [i | is-edge (cs i)], from : if (j count = 0) [0, j last], [app : name, text : cs k text, id : id-of (cs k), on : cs k on, opens : v opens, needs : cs take (k - 1) drop from]])]]
-  all fold [[], [kept c | if (kept keep [x | x text = (c text) and (x id = (c id))] count > 0) [kept, kept .. [c]]]]
+#an-app-run-here : "another app's page opened as itself: the begin event this page was sent, as that app's own, with the project in view; its commands found from its page (the view's commands), drawn as it opens and with its Add form open"
+begin-of : [s name | begin-as [s begin, name, s view project]]
+commands-of : [s name | commands [name app, begin-of [s, name], [[], [[on : "open", is : "add"]]]]]
 #a-command-said : "a command as typed: its app, the record (if any), the action and what it needs, the boxes as their hints in quotes and the choices by what they choose"
 said-as : [c | parts : c needs keep [n | n kind = "button"] each [n | text-of (n on get "part")] keep [p | p != ""] unique, "/{c app} {if (c id = "") ["", "{c id} "]}{c text small}" .. ((c needs keep [n | n kind = "text-box"] each [n | " \"{n text}\""]) .. (parts each [p | " {p}"]) join "")]
 typed-as : [c | "/{c app} {if (c id = "") ["", "{c id} "]}{c text small} "]
@@ -88,7 +75,7 @@ run :
   if (s apps keep [x | x name = name] count = 0)
     [who : "PULSE", text : "There is no app called {name}. The apps: {s apps each [x | "/{x name}"] join ", "}.", cites : []]
     (
-      cs : commands [s, name]
+      cs : commands-of [s, name]
       rest : outside drop 1
       ids : rest keep [w | cs keep [c | c id = w] count > 0]
       id : if (ids count = 0) ["", ids 1]
@@ -112,7 +99,7 @@ perform :
   dbox : boxes keep [b | b box = "date"]
   tbox : boxes keep [b | b box != "date"]
   fill : [bs vs | bs count times [k | k] keep [k | k <= (vs count)] each [k | (bs k) on .. [text : vs k]]]
-  done : (c opens .. (fill [tbox, ts]) .. (fill [dbox, ds]) .. (picked each [n | n on]) .. [c on]) fold [opened-app [s, name], [st e | a update [st, e]]]
+  done : act [a, begin-of [s, name], c, (fill [tbox, ts]) .. (fill [dbox, ds]) .. (picked each [n | n on])]
   note : done get "note"
   text : if (note = none or (note = "")) ["{c text}{if (c id = "") ["", " " .. (c id)]}: done.", note]
   [who : a title, text : text, cites : (ids-in text .. [c id]) keep [i | i != ""] unique]
@@ -184,7 +171,7 @@ answer :
   rs : if (k = "") [[], in-view [k records, s view]]
   ids : ws keep is-id
   app : if (ids count = 0) [none, (n : kind-of (ids 1) split "" take (kind-of (ids 1) count - 1) join "", s apps keep [x | x name = n or (x name = (kind-of (ids 1)))])]
-  acts : if (app = none or (app count = 0)) [[], commands [s, app 1 name] keep [c | c id = (ids 1) and (ws keep [w | w = (c text small)] count > 0)]]
+  acts : if (app = none or (app count = 0)) [[], commands-of [s, app 1 name] keep [c | c id = (ids 1) and (ws keep [w | w = (c text small)] count > 0)]]
   more : if (base = none) [none, follow [base report, ws, (base report kind) records]]
   if (base != none and (ws keep [w | w = "back"] count > 0))
     (b : s messages keep [m | m id = (base base)], if (b count = 0) [[text : "There's no step before this one.", cites : [], apply : "", report : "", base : ""], [text : "Back a step.", cites : [], apply : "", report : b 1 report, base : b 1 base]])
@@ -236,7 +223,7 @@ typing :
   s2 : s .. [draft := t]
   if (name = "" or (name = (s menu app)) or (s apps keep [x | x name = name] count = 0) or (ws count < 2 and ((t split "" last) != " ")))
     s2
-    s2 .. [menu := [app : name, commands : commands [s, name]]]
+    s2 .. [menu := [app : name, commands : commands-of [s, name]]]
 
 update :
   state event |

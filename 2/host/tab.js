@@ -81,6 +81,7 @@ function make(el, tag) {
   if (tag === 'ask') el.onclick = () => ask(el._ask).then(text => text && send(eventFor(el, { ...el._on, text })));
   if (tag === 'pick') el.onchange = () => send(eventFor(el, { ...el._on, is: el.value }));
   if (tag === 'card') el.onclick = e => { if (!el.classList.contains('focus') && !e.target.closest('button, textarea, summary, .v-frame')) send(eventFor(el, el._on)) };
+  if (tag === 'column') swiping(el);
   if (tag === 'blocks') return blocking(el);
   if (tag !== 'code-edit') return;
   el.innerHTML = '<div class="code-in"><pre class="code-hl"></pre><textarea class="code-ta" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Code"></textarea></div><div class="code-hints"></div><div class="code-errs" role="status"></div>';
@@ -103,6 +104,14 @@ function make(el, tag) {
     e.preventDefault(); ta.setRangeText(indent, ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input'));
   });
 }
+// a swipe column (TODAY's card): dragged sideways it follows the finger, and let go past a quarter of its width it sends
+// left or right (else it springs back); a tap that isn't on a button or a box sends tap
+function swiping(el) { let x0 = null, y0 = 0, dx = 0;
+  el.addEventListener('pointerdown', e => { if (!el._n?.left || e.target.closest('button, input, select, textarea')) return; x0 = e.clientX; y0 = e.clientY; dx = 0; el.setPointerCapture?.(e.pointerId) });
+  el.addEventListener('pointermove', e => { if (x0 === null) return; dx = e.clientX - x0; if (Math.abs(dx) > Math.abs(e.clientY - y0)) el.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)` });
+  el.addEventListener('pointercancel', () => { x0 = null; el.style.transform = '' });
+  el.addEventListener('pointerup', () => { if (x0 === null) return; x0 = null; el.style.transform = '';
+    const on = Math.abs(dx) > el.offsetWidth / 4 ? (dx < 0 ? el._n.left : el._n.right) : Math.abs(dx) < 8 ? el._n.tap : null; if (on?.on) send(eventFor(el, on)) }) }
 function edit(el, n) {   // the text area keeps what's typed; the worker's copy replaces it only when another page (key) opens
   const ta = el.querySelector('textarea'); el._n = n;
   if (el._key !== n.key) { el._key = n.key; ta.value = String(n.text ?? '');   // a card just opened: its code takes the keys, and a new cell's stand-in text is selected, so typing replaces it
