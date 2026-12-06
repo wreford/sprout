@@ -73,8 +73,11 @@ does what is written until the owner says otherwise. Most important first.
     changes with `:=` (known when it's compiled) are kept with versions; a step that read names above it keeps its step
     (code shared by every cell of that definition) and only the outside names its step uses, so a copy that changes a
     field works out again exactly the fields that read it, in order (a loop that makes is left held, so reading it says
-    so). One gap, the assistant's call: a name changed by a method's change going back (`rfi close`, no `:=` written) is
-    not known when the run is compiled, so a cell made earlier in that run keeps the value it read.
+    so). A name changed by a method's change going back (`rfi close`, no `:=` written) counts too: a method that changes
+    the cell that gets it is known when the code defining it is read (`METHODS`), so a run that sends one keeps that
+    name with versions. Each cell definition's plan (which steps are literals, `[ ]`, worked out straight, or held) is
+    worked out once when it is compiled. A method that only arrives as a value from outside any code read (none today)
+    would not be known.
 14. **Partly decided (owner, 05DEC2026): `:=` along a path follows a name's number, as reading does; see the review.** **Paths only with `:=`.** `rfi due : 5` is an error; to add a field, `rfi := rfi .. [due : 5]`.
 15. **`..` on text** shows what's on its right (`"a" .. 5` is `"a5"`).
 16. **Pausing costs nothing unless asked.** The evaluator is written as generators, so a run can stop before any step

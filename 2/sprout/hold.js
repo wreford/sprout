@@ -22,7 +22,7 @@ export class Hold {
 // the names a held step sees in its cell: those made above it (newest version), its own name as the version before it
 export function see(h, k) { if (k === h.name) return h.prev ?? undefined; const f = h.home.get(k); return f !== undefined && slotOf(f) < h.pos ? f : undefined }
 class View {
-  constructor(h) { this.h = h; this.b = Infinity; this.names = this; this.up = h.env; this.depth = h.env.depth; this.fixed = true }
+  constructor(h) { this.h = h; this.b = Infinity; this.names = this; this.up = h.env; this.depth = h.env.depth; this.fixed = true; this.blank = null }
   get(k) { const f = see(this.h, k), F = H.FR; if (F && f !== undefined && F.box === this.h) add(F, 'own', k, f, null); return f }   // a cell's names read by its own held step
   has(k) { return see(this.h, k) !== undefined }
   *keys() { for (const k of this.h.home.keys()) if (see(this.h, k) !== undefined) yield k }
@@ -66,14 +66,15 @@ const live = m => m.names.length > 0 || m.held.length > 0;   // could still get 
 // can give those a new version), it keeps only its value: its names and its step's outside let go. A run's names: run
 export function settle(h) {
   const m = h.memo; if (!m || m.own || !h.env || h.wait) return;
-  for (let i = 0; i < m.names.length; i += 3) { const c = m.names[i]; if (!c.dead) { h.wait = true; return void (c.pend ??= []).push(h) } }   // asked again when that run ends
+  for (let i = 0; i < m.names.length; i += 3) { const c = m.names[i]; if (c.pend !== DEAD) { h.wait = true; return void (c.pend ??= []).push(h) } }   // asked again when that run ends
   for (let i = 0; i < m.held.length; i += 2) if (live(m.held[i + 1])) return;
   if (!fresh(m, h)) return;   // a name it read got a new version since (an effect kept it for the turn): worked out again when next read
   m.names = NONE; m.held = NONE; h.env = null;
 }
-export function ended(c) { c.dead = true; const p = c.pend; if (p) { c.pend = null; for (const h of p) { h.wait = false; settle(h) } } }   // a run's names: final
+export const DEAD = Object.freeze([]);   // a run's pend once it has ended: its names are final
+export function ended(c) { const p = c.pend; c.pend = DEAD; if (p && p !== DEAD) for (const h of p) { h.wait = false; settle(h) } }   // a run's names: final
 export const NOTHING = Object.freeze([]); const NONE = NOTHING, add = (F, k, a, b, c) => { let x = F[k]; if (x === NONE) x = F[k] = []; c === undefined && k === 'held' ? x.push(a, b) : x.push(a, b, c) };   // NONE: one empty list shared, not one each
-export const track = (c, k, f) => { const F = H.FR; if (F === null || c.run === undefined || c.dead || (c.mut && !c.mut.has(k)) || c.b > F.b0) return; add(F, 'names', c, k, f) };   // an outside name read while a held step is worked out: only a run's names (a page's too, while it runs) can get a new version; a finished run's, a cell's and the library's are final
+export const track = (c, k, f) => { const F = H.FR; if (F === null || c.run === undefined) return; const m = c.mut; if ((m && (m.size === 0 || !m.has(k))) || c.pend === DEAD || c.b > F.b0) return; add(F, 'names', c, k, f) };   // an outside name read while a held step is worked out: only a run's names (a page's too, while it runs) can get a new version; a finished run's, a cell's and the library's are final
 // a step held as it is made: its name, place and the version it changes; kept: what the engine made straight away, if anything
 export function place(s, it, kept, mk) {
   const n = it.name ?? it.change?.[0], pos = s.pos++;
@@ -99,7 +100,7 @@ export const wordsOf = c => c.used ??= (function w(c, o) { for (const it of c.it
 export function early(h) { const F = H.FR, was = H.EARLY; H.FR = null; H.EARLY = true;
   try { h.v; return true } catch (e) { if (e === ABORT || e instanceof Fail || e instanceof RangeError) return false; throw e } finally { H.FR = F; H.EARLY = was } }
 // a held step that is a name outside, read as it is made: kept with that name's version while its run can still change it
-export const named = (k, f, c, w) => { k.memo = { v: f.v, names: c.run && !c.dead ? [c, w, f] : NONE, own: null, held: NONE, fx: -1 }; k.ok = H.VER; settle(k) };
+export const named = (k, f, c, w) => { k.memo = { v: f.v, names: c.run && c.pend !== DEAD ? [c, w, f] : NONE, own: null, held: NONE, fx: -1 }; k.ok = H.VER; settle(k) };
 // the names a run (or a page) can give a new version: those it changes with := (round brackets and the cells written in
 // it included, not the cells that take a message, which run on their own). Only reads of these are kept with versions
 // and those it sends a method that changes its receiver (rfi close: rfi gets a new version though no := is written): a
