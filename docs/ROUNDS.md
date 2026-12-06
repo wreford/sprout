@@ -20,7 +20,7 @@ owner agreed to the assistant's re-plan, adding: quality over quantity.
    the owner's quality first. A round takes as long as the app needs to reach parity, not 25 minutes.
 
 ## The aim for every round
-The owner, after round 9's design: keep going; simple architecture, improved language, improved everything from 1.0.
+The owner, after round 9's design: keep going; simple architecture, improved language, improved everything from 1.0. And (06DEC2026): no cruft. Each round deletes what it made obsolete and says how many lines it removed.
 
 ## Questions every round asks itself
 The owner: ask yourself questions each run. Every round's entry ends with a Reflection answering: What did I learn?

@@ -7,7 +7,7 @@
 <meta name="description" content="A running log of the interesting ideas and changes in TaskIAP 2.0 and Sprout 2.0, newest first.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="host/tab.css">
-<style>.page h2 { margin-top: 28px; } .page li { margin: 6px 0; }</style>
+<style>.page h2 { margin-top: 28px; } .page li { margin: 6px 0; } .shots { display: flex; gap: 12px; overflow-x: auto; padding: 4px 0 12px; } .shots figure { margin: 0; flex: 0 0 auto; width: 200px; } .shots img { width: 200px; border: 1px solid var(--line, #ddd); border-radius: 10px; } .shots figcaption { font-size: 13px; margin-top: 4px; }</style>
 </head>
 <body>
 <div class="page">
@@ -17,6 +17,11 @@
 
 <!-- each round adds its lines at the top of this list of days -->
 <h2>06DEC2026</h2>
+<div class="shots">
+<figure><img src="log/06dec2026-rfi.jpg" alt="The RFI app on a phone: counts at the top, then the RFIs" loading="lazy"><figcaption>RFIs on 1.0's demonstration, on a phone</figcaption></figure>
+<figure><img src="log/06dec2026-rfi-record.jpg" alt="One RFI open on its own: status, due date, who has it, days open, its cost and schedule impact" loading="lazy"><figcaption>One RFI on its own: who has it, days open, cost and +3 days</figcaption></figure>
+<figure><img src="log/06dec2026-path.jpg" alt="PATH, the schedule: the finish, P50 and P80, then each activity with a bar" loading="lazy"><figcaption>PATH: the finish, P50 and P80 from 2,000 runs</figcaption></figure>
+</div>
 <ul>
 <li><strong>Every app has an Edit button.</strong> Tap it and the app's own page opens in the editor right over the app, on the records you were looking at: change a cell and the app beside it (on a phone, above it) changes as you type. The editor is only loaded when you tap Edit, so opening an app is no slower. Nothing you change reaches anyone else until you Save, and the page says so plainly, every time.</li>
 <li><strong>A one-line console in the editor</strong> runs a step against the app as it is now, such as how many RFIs it holds, and shows any value, records as a grid. A step that would save something says what it would save, and does it only when you press Run it.</li>
