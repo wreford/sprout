@@ -38,7 +38,7 @@ export function ready(db, schema) {
 // a record as a page reads it: CORE's JSON, every field its kind lists there (fields) and "" where CORE left one out (it
 // keeps no empty field; JSON's null is "" too); and back: an empty field (or none) is left out again, for a kind CORE
 // lists (a kind only 2.0 has keeps its fields as they are, since nothing would fill them in again)
-export const fromRecord = (text, fields = []) => { const o = JSON.parse(text, (k, v) => v === null ? '' : v); for (const f of fields) if (!(f in o)) o[f] = ''; return S.fromJS(o) };
+export const fromRecord = (text, fields = []) => { const o = JSON.parse(text, (k, v) => v === null ? '' : v); for (const f of fields) if (!(f in o)) o[f] = ''; return Object.assign(S.fromJS(o), { stored: true }) };   // its fields have no order: ! is an error
 export const toRecord = (cell, fields) => { const o = S.toJS(cell), none = v => v === '' || (v && typeof v === 'object' && v['#none'] === true);
   return JSON.stringify(fields ? Object.fromEntries(Object.entries(o).filter(([, v]) => !none(v))) : o) };
 const two = n => String(n).padStart(2, '0'), logged = at => { const d = new Date(at); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}` };

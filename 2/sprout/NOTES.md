@@ -29,9 +29,11 @@ does what is written until the owner says otherwise. Most important first.
    names three.
 6. **Field first, then kind, then a name.** `x y` is x's own field y, else its kind's word y (from where it's used),
    else the value of the name y sent to x; when y is none of these the error says "x has no field y".
-7. **`!` and round brackets.** `x!` gives a cell's last numbered field; if that is a function, it's called with no
-   message, so `(f)` is the error the review describes ("x is missing"). A cell with no numbered field gives no value
-   (an error).
+7. **`!` and round brackets** (owner, 06DEC2026: `( … )` is exactly `[ … ]!`). `x!` gives a cell's last step's value, in
+   the order written: a value step's (if that is a function, it's called with no message, so `(f)` is the error the
+   review describes, "x is missing"), or a name made or changed last (its value, not called). A cell with no step gives
+   no value (an error); a record read from the store has no order, so `!` on it is an error. `[ … ]!` written in place is
+   read as `( … )`.
 8. **A run's value** (on trial since 06DEC2026, see the review). A call, and round brackets, give their last step's value,
    whatever the step: a value, a name made (its value) or a change (the name's new whole value; in a method, a change to
    the cell that got it gives that cell). With no step, it's an error ("this gives no value"). A method that changed the

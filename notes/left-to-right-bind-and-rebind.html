@@ -178,8 +178,8 @@ original status  -- still open</code></pre>
 <h2>Both give a value now</h2>
 <p>Until today, a rebind gave nothing. I went through the 3,800 lines of real Sprout we have, the apps, the editor and the library, and <code>:=</code> appeared zero times. <code>.. [</code>, a copy with some fields changed, appeared 387 times. The reason was simple. An update case in the event loop has to give a value, the new state, and a change gave none, so everything was written as copies, a bracket for every level.</p>
 <p>As of 06DEC2026, bind and rebind are expressions that give the name's new value. So this is a whole update case:</p>
-<pre><code>"close", state rfis i status := "closed"</code></pre>
-<p>When a close arrives, change that RFI's status, and the line's value is the new state. The rule is settled and written down; the compiler change comes next.</p>
+<pre><code>"close", (state rfis i status := "closed")</code></pre>
+<p>When a close arrives, change that RFI's status, and the line's value is the new state. The round brackets are needed there: a match picks its results from the cell, and a change written bare beside a key isn't a result, so it would never run. Sprout stops and says so, with the brackets put in for you to copy. The compiler and the reference engine both do this now, and the RFI and punch list apps change their state this way.</p>
 
 <h2>The part that surprises</h2>
 <p>Look at that line again. The name being rebound isn't status, it's state. A path rebind rebinds the root name, so <code>state rfis 3 status := "closed"</code> gives the new state, not the text closed. Anyone coming from JavaScript or C will expect the right side, because that's what assignment gives there. In Sprout it gives the whole thing that changed. That's what makes the update case work, and it's the rule here I most expect people to trip on.</p>
@@ -187,8 +187,9 @@ original status  -- still open</code></pre>
 <h2>Trying to break it</h2>
 <p>Before agreeing to it I went looking for the bad cases. What I found, briefly:</p>
 <ul>
-<li><b>Chains.</b> <code>a := b y := 3</code> gives a the whole new b, not 3. That's the rule working, but it's rarely what someone meant, so the checker flags a path rebind used as a value in a chain.</li>
+<li><b>Chains.</b> <code>a := b y := 3</code> gives a the whole new b, not 3. That's the rule working, but it's rarely what someone meant, so reading the page stops there and says to make the change its own step, then use <code>b y</code>.</li>
 <li><b>Round brackets keep their names.</b> <code>(x : 5) + 1</code> is 6, and after that line there's no x.</li>
+<li><b>Round brackets are a cell, run on the spot.</b> <code>( … )</code> is exactly <code>[ … ]!</code>. A cell keeps its steps in the order written, and <code>!</code> gives the last one's value, so <code>[1, a : 2]!</code> is 2, like <code>(1, a : 2)</code>. A record read from the store has no order to its fields, so <code>!</code> on one stops and asks for the field by name.</li>
 <li><b>No stray numbered fields.</b> A bind never makes a numbered field. <code>[a : 1]</code> stays one field, named a.</li>
 <li><b>The left side is a target.</b> It's never worked out. In <code>rfi status := "closed"</code>, Sprout doesn't read the status first; the left side only names the place the new version goes.</li>
 </ul>

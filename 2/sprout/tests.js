@@ -68,9 +68,17 @@ const tests = [
   ['a change written bare as a result of match would never run: the writer\'s line and the fix', 'update : [state event |\n  event on match\n    "find", state find := event text\n    any, state]\nupdate [[find : ""], [on : "find", text : "duct"]]', 'stopped: line 3: state find := event text would never run: if and match pick a result from this cell, and a change written bare isn\'t one; put it in round brackets to make it a result: (state find := event text)'],
   ['… and of if, rather than the unchanged value', 'f : [s | if (s n > 1) [s note := "big", s]]\nf [n : 2, note : ""]', 'stopped: line 1: s note := "big" would never run: if and match pick a result from this cell, and a change written bare isn\'t one; put it in round brackets to make it a result: (s note := "big")'],
   ['a name made bare as a result of if would never run either: the writer\'s line and the fix', 'f : [n | if (n > 1) [y : "big", "small"]]\nf 2', 'stopped: line 1: y : "big" would never run: if and match pick a result from this cell, and a name made written bare isn\'t one; put it in round brackets to make it a result: (y : "big")'],
+  // ( … ) is [ … ]! (the owner, 06DEC2026): a cell keeps its steps in written order and x! gives its last step's value
+  ['x! gives a cell\'s last step, whatever it is', '[[1, a : 2]!, [a : 2]!, [x : 1, x := 2]!, [4, 5]!]', '[2, 2, 2, 5]'],
+  ['… a cell kept in a name remembers it, and so do its changed copies and what .. makes of it', 'c : [1, a : 2]\nd : [a : 1, 5]\nc a := 7\n[c!, d!, (c .. [9])!, (c .. [z : 4])!, ([9] .. c)!]', '[7, 5, 9, 4, 7]'],
+  ['[ … ]! written in place runs in place, as ( … ) does: it changes a name outside and gives its new value', 'x : 1\n[[x := 3]!, x, (x := 4), x]', '[3, 3, 4, 4]'],
+  ['… while a cell kept and sent later is a method, as before', 'x : 1\nc : [x := 3]\n[c!, x]', '[[x := 3], 1]'],
+  ['a := b := 3 is a := (b := 3): it sets both', 'a : 1\nb : 2\na := b := 3\n[a, b]', '[3, 3]'],
+  ['a path change whose value goes on to a name: the writer\'s line and the fix', 'a : 1\nb : [y : 2]\na := b y := 3', 'stopped: line 3: b y := 3 gives the whole new b here, not 3: a change along a path gives its root\'s new value. Make the change its own step (b y := 3), then use b y'],
+  ['… or on along a chain', 'b : [y : 2]\n(b y := 3) y + 1', 'stopped: line 2: b y := 3 gives the whole new b here, not 3: a change along a path gives its root\'s new value. Make the change its own step (b y := 3), then use b y'],
   // ---- running, holding, laziness
   ['( … ) runs when reached, may hold : and :=, and gives its last step\'s value', '(a : 1, a := a + 1, a * 10)', '20'],
-  ['! is postfix: a cell\'s value', 'x : [4, 5]\n[x!, [1, 2]!]', '[5, 2]'],
+  ['! is postfix: a cell\'s value, its last step\'s', 'x : [4, 5]\n[x!, [1, 2]!]', '[5, 2]'],
   ['round brackets run: (f) is f with no message, an error', 'f : [x | x]\n(f)', 'stopped: line 2: f takes x and was sent nothing: send it one (f …); round brackets run a cell as it stands'],
   ['a cell with | is called; without | it gives itself; a name gives its value', 'double : [n | n * 2]\nd : [1, 2]\ng : double\n[double 5, d, g 3]', '[10, [1, 2], 6]'],
   ['plain fields are worked out when the cell is made', 'c : [a : print "made"]\n"after"', 'made | after'],
@@ -315,6 +323,23 @@ function wordProgram(rand) {
   return [`${xs} each ${f}`, `${xs} keep ${test}`, `${xs} fold [0, [a b | ${say ? 'print a, ' : ''}a + b]]`, `${xs} take ${r(14)}`, `${xs} drop ${r(5)}`, `${xs} sort ${less}`, `${r(8)} times ${f}`,
     `[${Array.from({ length: r(8) }, () => `[k : ${r(3)}, n : "${'abcdefgh'[r(8)]}"]`).join(', ')}] sort [a b | a k < (b k)] each [e | e n]`][r(8)];
 }
+// ( … ) is [ … ]! (the owner, 06DEC2026): random steps in brackets, values, names made, names and paths outside changed and
+// mistakes, written both ways, give the same value, the same names changed and the same errors, on both engines
+function bracketed(rand) {
+  const r = n => Math.floor(rand() * n), val = () => rand() < .01 ? 'q' : ['3', 'a', 'b', 'p x', 'a + 1'][r(5)];   // q: a name that isn't there
+  let k = 0; const one = () => [() => val(), () => `n${k++} : ${val()}`, () => `a := ${val()}`, () => `p x := ${val()}, p x`, () => `m${k} : 1, m${k++} := ${val()}`, () => `b := a := ${val()}`, () => `n0 : ${val()}`][r(7)]();
+  const group = d => '\u0001' + Array.from({ length: 1 + r(3) }, () => d < 2 && rand() < .3 ? group(d + 1) + ' + 1' : one()).join(', ') + '\u0002';
+  const lines = ['a : 1', 'b : 2', 'p : [x : 5]']; for (let k = 0; k < 4; k++) lines.push(rand() < .5 ? `v${k} : ${group(0)}` : group(0)); lines.push('[a, b, p]');
+  const src = lines.join('\n'); return [src.replace(/\u0001/g, '(').replace(/\u0002/g, ')'), src.replace(/\u0001/g, '[').replace(/\u0002/g, ']!')];
+}
+extra.push(['( … ) and [ … ]! written in place agree, on the referee and compiled: 200 random programs, values, names changed and errors', () => {
+  const rand = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(13); let ok = 0, stopped = 0, differ = '';
+  for (let t = 0; t < 200; t++) { const [a, b] = bracketed(rand), got = [go(a), goC(a), go(b), goC(b)];
+    if (got.every(x => x === got[0])) { ok++; if (/stopped/.test(got[0])) stopped++ } else differ ||= `${a}\n    ${got.join('\n    ')}` }
+  return differ || (stopped > 20 && stopped < 120 ? `${ok} agree` : `${ok} agree, but ${stopped} stopped`) }, '200 agree']);
+extra.push(['x! on a record read from the store is an error that says why (compiled, as the loop runs it)', () => {
+  const rec = LP.fromRecord('{"id":"rfi-1","status":"Open"}'); try { C.exec(C.load('r!'), C.scope(C.fields({ r: rec }), cup)); return 'ran' } catch (e) { return e.message } },
+  'line 1: this record was read from the store, where its fields have no order, so ! has no last step to give: name the field you want (as in rfi status)']);
 extra.push(['the library\'s words, faster underneath, give their Sprout definitions\' results: 400 random programs, prints and errors included', () => {
   const rand = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(5); let same = 0, errors = 0, differ = '';
   for (let t = 0; t < 400; t++) { const p = wordProgram(rand), a = go(p), b = goC(p); if (a === b) same++; else differ ||= `${p}\n    referee:  ${a}\n    compiled: ${b}`; if (/stopped/.test(a)) errors++ }

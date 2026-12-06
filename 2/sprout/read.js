@@ -31,6 +31,11 @@ export function unknown(w, names) {
 export function bareStep(c) { const it = c.items.find(i => i.change || i.name !== undefined); if (!it) return;
   const step = it.change ? `${it.change.join(' ')} := ${it.text}` : `${it.lazy ? '~' : ''}${it.name} : ${it.text}`;
   fail(`${step} would never run: if and match pick a result from this cell, and a ${it.change ? 'change' : 'name made'} written bare isn't one; put it in round brackets to make it a result: (${step})`, it) }
+// a cell remembers its last step when that wasn't a value (x! gives it); a changed copy keeps that, and a record from the store
+// (whose fields have no order) stays one. x .. y: y's last step, else x's when y adds only names.
+export const like = (c, f) => c.last === undefined && !c.stored ? { f } : { f, last: c.last, stored: c.stored };
+export const joined = (l, r, n, f) => r.last !== undefined ? { f, last: typeof r.last === 'number' ? n + r.last : r.last } : r.f.has(1) ? { f } : like(l, f);
+export const unordered = 'this record was read from the store, where its fields have no order, so ! has no last step to give: name the field you want (as in rfi status)';
 // an input missing: what the cell takes, and how to send it
 export function missing(d, name, sent) {
   const who = d.word ?? 'this cell', ins = d.inputs.map(x => x.name);
@@ -91,12 +96,13 @@ function tokens(src, u, line = 1) {
 export function load(src, name = '') { const p = { t: tokens(src, { name }), i: 0, src }, d = cell(p, null); if (p.i <= p.t.length) fail('this ] matches nothing', p.t[p.i - 1]); return d }
 function cell(p, open) {   // the steps up to the matching ] or )
   const d = { inputs: [], items: [], u: p.t[0]?.u }; let raw = [], cur = [], lhs = null, op = null, bar = false, t;
-  const end = () => { const f = (lhs || cur)[0]; if (f) { if (lhs && !cur.length) fail(`nothing after ${op}`, f); raw.push({ lhs, op, chain: cur, line: f.line, u: f.u, col: f.col, at: f.at }) } cur = []; lhs = op = null };
+  const end = () => { const f = (lhs || cur)[0]; if (f) { if (lhs && !cur.length) fail(`nothing after ${op}`, f); raw.push({ lhs, op, chain: wrap(cur, p), line: f.line, u: f.u, col: f.col, at: f.at }) } cur = []; lhs = op = null };
   for (; (t = p.t[p.i++]) && t.k !== ']' && t.k !== ')';) {
     if (t.k === ',') end();
-    else if (t.k === ':' || t.k === ':=') { if (lhs || !cur.length) fail(`only names may stand before ${t.k}`, t); lhs = cur; op = t.k; cur = [] }
+    else if (t.k === ':' || t.k === ':=') { if (!cur.length || cur.at(-1).op) fail(`only names may stand before ${t.k}`, t); if (lhs) cur.push({ op: t.k, tok: t }); else { lhs = cur; op = t.k; cur = [] } }
     else if (t.k === '|') { end(); if (bar) fail('a cell has one |', t); bar = true; raw.forEach(it => inputs(d, it)); raw = [] }
-    else if (t.k === '!') { if (!cur.length) fail('! goes after a value', t); const b = cur.pop(); cur.push({ bang: b, line: b.line, u: t.u, col: b.col, at: b.at, end: t.end }) }
+    else if (t.k === '!') { if (!cur.length || cur.at(-1).op) fail('! goes after a value', t); const b = cur.pop();
+      cur.push(b.c && !b.run && !b.c.inputs.length ? { ...b, run: true, square: true, end: t.end } : { bang: b, line: b.line, u: t.u, col: b.col, at: b.at, end: t.end }) }   // [ … ]! written in place runs in place: it is ( … )
     else cur.push(parse(p, t));
   }
   end(); const last = p.t[p.i - 2];
@@ -106,8 +112,19 @@ function cell(p, open) {   // the steps up to the matching ] or )
   d.method = !d.inputs.length && d.items.some(it => { if (it.name !== undefined) own.add(it.name); return it.change && !own.has(it.change[0]) });
   return d;
 }
+function wrap(ts, p) {   // a := b := 3 is a := (b := 3): a : or := after the step's first wraps its own two sides in round brackets
+  const i = ts.findIndex(x => x.op); if (i < 0) return ts;
+  const lhs = ts.slice(0, i), chain = wrap(ts.slice(i + 1), p), f = lhs[0], e = chain.at(-1); if (!e) fail(`nothing after ${ts[i].op}`, ts[i].tok);
+  const it = step({ lhs, op: ts[i].op, chain, line: f.line, u: f.u, col: f.col, at: f.at }, p);
+  const c = { inputs: [], items: [it], u: f.u, text: '[' + p.src.slice(f.at, e.end).trim().replace(/\s+/g, ' ') + ']', method: !!it.change };
+  return [{ c, run: true, line: f.line, u: f.u, col: f.col, at: f.at, end: e.end }];
+}
+const pathChange = t => t?.run && !t.c.inputs.length && t.c.items.length === 1 && t.c.items[0].change?.length > 1;   // (b y := 3)
 function step(it, p, last) {
   const s = { chain: it.chain, line: it.line, u: it.u, col: it.col, text: it.chain.length ? p.src.slice(it.chain[0].at ?? it.at, it.chain.at(-1).end ?? last?.end).trim() : '' };
+  const used = (it.lhs || it.chain.length > 1) && it.chain.find(pathChange);   // a path change whose value goes on: it gives its root, rarely what was meant
+  if (used) { const c = used.c.items[0], one = `${c.change.join(' ')} := ${c.text}`;
+    fail(`${one} gives the whole new ${c.change[0]} here, not ${c.text}: a change along a path gives its root's new value. Make the change its own step (${one}), then use ${c.change.join(' ')}`, c) }
   if (!it.lhs) return s;
   const x = it.lhs[0], name = x.w ?? x.n;
   if (it.op === ':') { if (it.lhs.length > 1 || name === undefined) fail(': makes one name: to change a field, write cell field := …', it);

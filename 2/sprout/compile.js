@@ -3,7 +3,7 @@
 // A run started by the loop can stop between its own steps (one level deep) and go on in a later turn: open() and
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
 // the top (2/host). A send in tail position doesn't count toward the depth limit.
-import { Fail, fail, load, across, noField, unknown, missing, near, bareStep } from './read.js';
+import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered } from './read.js';
 export { Fail, fail, load };
 export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null, late: null };   // late: asked now and then, from a long run (a host's time limit)   // effect: a host's handler for effects
 export const LIMIT = 400;
@@ -192,11 +192,12 @@ function force(h) { if (!('v' in h)) h.v = runChain(h.t.chain || chainOf(h.t), h
 function make(d, sc) {   // a [ ] written as a value: a cell with | (sent a message), a method, or a cell whose plain fields are worked out now
   if (d.inputs.length) return { fn: d, env: sc };
   if (d.method) return { m: d, env: sc };
-  const s = { names: new Fields(), up: sc, depth: sc.depth, through: true }; steps(d, s); return { f: s.names };   // a change made in it goes back out
+  const s = { names: new Fields(), up: sc, depth: sc.depth, through: true }; steps(d, s); return s.key === undefined ? { f: s.names } : { f: s.names, last: s.key };   // x! gives its last step   // a change made in it goes back out
 }
-function bang(v, t, sc) {   // x! : a cell's value, its last numbered field; a cell with |, sent no message
+function bang(v, t, sc) {   // x! : a cell's value, its last step's (a value step's: its last numbered field); a cell with |, sent no message
   if (v?.t) v = force(v);
-  if (isCell(v)) { const n = count(v.f); if (!n) fail('this cell gives no value', t); v = read(v.f.get(n), { names: v.f, depth: sc.depth }, t) }
+  if (isCell(v)) { if (v.stored) fail(unordered, t); const named = v.last !== undefined, k = named ? v.last : count(v.f); if (!named && !k) fail('this cell gives no value', t);
+    v = read(v.f.get(k), { names: v.f, depth: sc.depth }, t); if (named) return v }   // a name made or changed last gives its value, as in ( … )
   return v?.fn ? call(v, undefined, t, sc) : v;
 }
 // a cell's steps, in order, each kept: a name (an error if it's this cell's already), a change (:=), or a value (the next
@@ -205,14 +206,15 @@ function step(d, i, s, tail) {
   const it = d.items[i]; hooks.step?.(it);
   try {
     const seeded = s.seed?.(it);
-    if (it.change) { s.last = assign(s, it.change, runChain(it.chain, s), it); return }   // a change gives what it changed
+    if (it.change) { s.last = assign(s, it.change, runChain(it.chain, s), it); s.key = it.change[0]; return }   // a change gives what it changed
     if (it.name !== undefined) { const v = it.lazy ? undefined : seeded !== undefined ? seeded : runChain(it.chain, s);
-      bindIn(s, it, v); if (!it.lazy) { hooks.watch?.(it, v, s); s.last = v } return }   // a name made gives its value
+      bindIn(s, it, v); if (!it.lazy) { hooks.watch?.(it, v, s); s.last = v; s.key = it.name } return }   // a name made gives its value
     const v = seeded !== undefined ? seeded : runChain(it.chain, s, tail); if (v instanceof Tail) return v;
-    s.names.set(count(s.names) + 1, { v }); hooks.watch?.(it, v, s); s.last = v;
+    s.names.set(count(s.names) + 1, { v }); hooks.watch?.(it, v, s); s.last = v; s.key = undefined;
   } catch (e) { if (!s.keepGoing || !(e instanceof Fail)) throw e; s.errors.push([it, e]) }
 }
-function steps(d, s, tail) { s.last = undefined; for (let i = 0; i < d.items.length; i++) { const r = step(d, i, s, tail && i === d.items.length - 1); if (r) return r } return s.last }
+function steps(d, s, tail) { s.last = s.key = undefined;   // key: the last step's name, when it wasn't a value
+  for (let i = 0; i < d.items.length; i++) { const r = step(d, i, s, tail && i === d.items.length - 1); if (r) return r } return s.last }
 function bindIn(s, it, v) {   // x : v makes x here and gives v
   if (s.names.has(it.name)) fail(`${it.name} is a name here already: write ${it.name} := … to change it`, it);
   setName(s.names, it.name, it.lazy ? { lazy: it, env: s.up } : { v }); return v;
@@ -223,14 +225,14 @@ function assign(s, path, v, t, back) {   // back: a method's change going back t
     let f = x.names.get(path[0]);
     if (f) { const nv = path.length > 1 ? setIn(read(f, x, t), path.slice(1), v, t, x.depth, s) : v; setName(x.names, path[0], { v: nv }); return nv }
     if (x.hold && (f = x.hold.cell.f.get(path[0]))) { const h = x.hold, nv = path.length > 1 ? setIn(read(f, { names: h.cell.f, depth: x.depth }, t), path.slice(1), v, t, x.depth, s) : v;
-      h.cell = { f: h.cell.f.copy().set(path[0], { v: nv }) }; h.changed = true; return h.cell }   // a changed copy of the cell the message was sent to, given
+      h.cell = like(h.cell, h.cell.f.copy().set(path[0], { v: nv })); h.changed = true; return h.cell }   // a changed copy of the cell the message was sent to, given
   }
   fail(back ? `${t.w ?? 'this'} changes ${path[0]}, which is made outside this cell: a cell that takes a message never changes a name made outside it, so change ${path[0]} where it is made` : `${path[0]} isn't a name of this cell: := changes a name that exists here (: makes a new one)${(n => n ? `; did you mean ${n}?` : '')(near(path[0], inReach(s)))}`, t);
 }
 function setIn(c, [k, ...rest], v, t, depth, sc) {   // a step of the path that isn't a field: the number its name holds, as in reading
   if (isCell(c) && !c.f.has(k) && typeof k === 'string') { const [f, fs] = find(sc, k); const n = f && read(f, fs, t); if (typeof n === 'number' && c.f.has(n)) k = n }
   if (!isCell(c) || !c.f.has(k)) fail(`${brief(c)} has no field ${k} to change`, t);
-  return { f: c.f.copy().set(k, { v: rest.length ? setIn(read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth, sc) : v }) };
+  return like(c, c.f.copy().set(k, { v: rest.length ? setIn(read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth, sc) : v }));
 }
 const holds = v => typeof v === 'boolean' || !!(v?.fn?.inputs.some(x => x.held) || v?.host?.held);   // takes its message unworked
 const LIT = { number: 'literal-number', text: 'literal-text', boolean: 'literal-boolean', cell: 'literal-cell' }, kindCell = (v, sc) => kindIn(sc, LIT[kindOf(v)]);
@@ -468,7 +470,7 @@ export const list = vs => ({ f: new Fields(vs.map(v => ({ v }))) });
 export const join = word('..', (l, m, t) => {   // the right side's numbered run after the left's; named fields merge, the right side wins
   if (typeof l === 'string') return l + show(m);
   const r = cellOf(m, t, '..'), n = count(l.f), k = count(r.f), f = use.join === 'shared' ? l.f.copy() : new Fields(l.f.a.slice(0, l.f.n), l.f.n, l.f.m && new Map(l.f.m));   // shares l's numbered fields, and adds past their end
-  for (const [key, x] of r.f) f.set(typeof key === 'number' && key >= 1 && key <= k ? n + key : key, x); return { f };
+  for (const [key, x] of r.f) f.set(typeof key === 'number' && key >= 1 && key <= k ? n + key : key, x); return joined(l, r, n, f);
 });
 const asName = k => typeof k === 'string' && /^[^\s[\]():,|"~{}]+$/.test(k) && !/^-?\d/.test(k);   // a text that reads back as a name
 // pairs: a cell's fields as [key, value]: the numbered ones in order, then the rest in name order (as = and the hash see them)
