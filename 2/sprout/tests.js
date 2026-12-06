@@ -236,6 +236,9 @@ const { seedRows } = await import('../../workspace/demo.js');
 E.write(W.store(), { put: seedRows(null).map(([k, id, r, pos]) => [k, id, JSON.stringify(r), pos]), seed: true });
 { const d = W.store(), n = d.selectValue('select count(*) from changes'), got = [n > 500, E.write(d, { put: [['rfis', 'rfi-001', '{}', 0]], seed: true }), d.selectValue('select count(*) from changes') === n, d.selectValues('select kind from events').join()].join();
   extra.push(['the demonstration is written once, as one event, seeded; a second seed writes nothing', () => got, 'true,0,true,seeded']) }
+{ const d = W.store(), kept = E.write(d, { put: [['notes-test', 'n-1', '{}', 0]] }), st = d.selectValues("select state from events where kind = 'changed' and data->>'kind' = 'notes-test'").join(); let refused = '';
+  d.exec("insert into drafts values ('p', 1, 'x', 0, 'a')"); for (const q of ["update drafts set source = 'b'", 'delete from drafts']) try { d.exec(q) } catch (e) { refused += /only ever added/.test(e.message) }
+  extra.push(['CORE\'s own write queues its event done when no 2.0 page listens for changes; drafts are only ever added', () => [kept, st, refused].join(), '1,done,truetrue']) }
 // an app's first open on the worker's own scope (its words records, save, view-of, and the made-up page), through the
 // real loop on SQLite in memory: its begin event reads CORE's records (the daily report and toolbox talks, which CORE lacks, save their
 // made-up ones once), and a second open reads the same
@@ -248,7 +251,7 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
 const sview = S.scope(S.exec(S.load(readFileSync(new URL('../host/view.sp', import.meta.url), 'utf8'), 'view'), up).cell, up);
 const sref = S.scope(S.fields({ check: S.word('check', (l, m) => { const r = S.fromJS(C.toJS(W.check(m))); S.define(r, 'page', S.fields({})); return r }),
   guard: S.word('guard', (l, m) => { try { const r = S.fields({ ok: true, errors: S.list([]) }); S.define(r, 'value', S.call(m.f.get(1).v, m.f.get(2).v, sview)); return r } catch (e) { return S.fromJS({ ok: false, errors: [e.message] }) } }),
-  'literal-cell': S.join.host(SL.kind('literal-cell'), S.fields(Object.fromEntries(['save', 'swap', 'notify'].map(w => [w, S.word(w, function* (c) { return yield { effect: w, cell: c } }, { now: true })])))),
+  'literal-cell': S.join.host(SL.kind('literal-cell'), S.fields(Object.fromEntries(['save', 'swap', 'notify', 'draft'].map(w => [w, S.word(w, function* (c) { return yield { effect: w, cell: c } }, { now: true })])))),
   'literal-text': S.join.host(SL.kind('literal-text'), S.fields({ save: S.word('save', function* (k, c) { return yield { effect: 'save', cell: c, kind: k } }) })) }), sview);
 // the pause fuzzer: random programs and the pages, each run alone and run interleaved with another, a step at a time
 function program(rand, n) {   // a random program: sums, cells, copies with :=, functions, each and fold, match, held inputs
@@ -329,7 +332,8 @@ extra.push(['the compiled pause fuzzer on the editor page: paused between every 
   const ref = S.show(S.exec(S.load(src), sref, { effect: () => true }).cell, 1, 1);
   const cv = C.scope(C.exec(C.load(vt, 'view'), cup).cell, cup);   // the host's words, here: check gives the referee's check, as values
   const words = C.fields({ check: C.word('check', (l, m) => { const r = C.fromJS(C.toJS(W.check(m))); C.define(r, 'page', C.fields({})); return r }),
-    guard: C.word('guard', (l, m) => { try { const r = C.fields({ ok: true, errors: C.list([]) }); C.define(r, 'value', C.call(m.f.get(1).v, m.f.get(2).v, cv)); return r } catch (e) { return C.fromJS({ ok: false, errors: [e.message] }) } }) });
+    guard: C.word('guard', (l, m) => { try { const r = C.fields({ ok: true, errors: C.list([]) }); C.define(r, 'value', C.call(m.f.get(1).v, m.f.get(2).v, cv)); return r } catch (e) { return C.fromJS({ ok: false, errors: [e.message] }) } }),
+    'literal-cell': C.join.host(CL.kind('literal-cell'), C.fields({ draft: C.word('draft', c => C.effect({ effect: 'draft', cell: c }), { now: true }) })) });
   const was = C.hooks.effect; C.hooks.effect = () => true;
   try { const r = C.openFile(C.load(src), C.scope(words, cv)); let steps = 0; while (!C.advance(r, () => false)) steps++; return [C.show({ f: r.s.names }, 1, 1) === ref, steps > 20].join() } finally { C.hooks.effect = was } }, 'true,true']);
 // every app's tests cell (each step a check of its update and draw, true when it holds), on both engines, with the view
