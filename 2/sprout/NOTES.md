@@ -29,11 +29,15 @@ does what is written until the owner says otherwise. Most important first.
    names three.
 6. **Field first, then kind, then a name.** `x y` is x's own field y, else its kind's word y (from where it's used),
    else the value of the name y sent to x; when y is none of these the error says "x has no field y".
-7. **`!` and round brackets.** `x!` gives a cell's last numbered field; if that is a function, it's called with no
-   message, so `(f)` is the error the review describes ("x is missing"). A cell with no numbered field gives no value
-   (an error).
-8. **A run's value.** A call gives its last numbered step; with none, it's an error ("this gives no value"), unless it's
-   a method that changed the cell that got it (then the changed cell).
+7. **`!` and round brackets** (owner, 06DEC2026: `( … )` is exactly `[ … ]!`). `x!` gives a cell's last step's value, in
+   the order written: a value step's (if that is a function, it's called with no message, so `(f)` is the error the
+   review describes, "x is missing"), or a name made or changed last (its value, not called). A cell with no step gives
+   no value (an error); a record read from the store has no order, so `!` on it is an error. `[ … ]!` written in place is
+   read as `( … )`.
+8. **A run's value** (on trial since 06DEC2026, see the review). A call, and round brackets, give their last step's value,
+   whatever the step: a value, a name made (its value) or a change (the name's new whole value; in a method, a change to
+   the cell that got it gives that cell). With no step, it's an error ("this gives no value"). A method that changed the
+   cell that got it and ends in that change gives the changed cell. A file's last value is worked out the same way. Names made inside round brackets stay inside them.
 9. **Held cells.** A held input that is a cell written in place (`[a, b]`) gives `#count` and a field by number without being
    made; the picked step is worked out alone, so a named step beside it isn't seen. Unpacking several inputs from such a
    cell keeps each held; its named steps can't see each other.
