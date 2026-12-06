@@ -755,7 +755,7 @@ drafts, live for the editor only, until saved as a version; "here be dragons" vi
   about one run in three were the test reading the page one event behind, not a draft changing a save: typing that
   paused sent its rest event (round 12's draft) 1.5 s later, and its view was taken by the next step's wait as the
   answer to its click; every later step then read the view before its own. The tab now isn't idle while a rest is due.
-  Nine runs of the editor part before: 3 failed; after: 9 of 9 passed.
+  Twelve runs of the editor part before: 4 failed; after: 9 of 9 passed, and it passed in three full suites.
 - **Numbers** (software Chromium here; phones emulated). App start-up without Edit, RFI on a phone, reload to the first
   view idle, median of 7, before and after alternated twice: 841 and 684 ms before, 732 and 715 ms after: the same within
   the noise, and no request for the editor until Edit is tapped (checked). Edit opening, tap to the editor drawn: RFI 514
