@@ -7,7 +7,7 @@
 <meta name="description" content="A running log of the interesting ideas and changes in TaskIAP 2.0 and Sprout 2.0, newest first.">
 <link rel="icon" href="/icons/home-180.png">
 <link rel="stylesheet" href="host/tab.css">
-<style>.page h2 { margin-top: 28px; } .page li { margin: 6px 0; }</style>
+<style>.page h2 { margin-top: 28px; } .page li { margin: 6px 0; } .shots { display: flex; gap: 12px; overflow-x: auto; padding: 4px 0 12px; } .shots figure { margin: 0; flex: 0 0 auto; width: 200px; } .shots img { width: 200px; border: 1px solid var(--line, #ddd); border-radius: 10px; } .shots figcaption { font-size: 13px; margin-top: 4px; }</style>
 </head>
 <body>
 <div class="page">
@@ -17,6 +17,11 @@
 
 <!-- each round adds its lines at the top of this list of days -->
 <h2>06DEC2026</h2>
+<div class="shots">
+<figure><img src="log/06dec2026-rfi.jpg" alt="The RFI app on a phone: counts at the top, then the RFIs" loading="lazy"><figcaption>RFIs on 1.0's demonstration, on a phone</figcaption></figure>
+<figure><img src="log/06dec2026-rfi-record.jpg" alt="One RFI open on its own: status, due date, who has it, days open, its cost and schedule impact" loading="lazy"><figcaption>One RFI on its own: who has it, days open, cost and +3 days</figcaption></figure>
+<figure><img src="log/06dec2026-path.jpg" alt="PATH, the schedule: the finish, P50 and P80, then each activity with a bar" loading="lazy"><figcaption>PATH: the finish, P50 and P80 from 2,000 runs</figcaption></figure>
+</div>
 <ul>
 <li><strong>PULSE is a chat that can drive every app.</strong> Type /rfi raise with a subject and a date and the RFI app raises it, exactly as its own Raise button would: the chat finds what each app can do by looking at the app's own page, so there's no second copy of anyone's logic and a new app's actions are in the chat the day it ships. Name a record in a message and it shows as a card that changes when someone changes the record, in 1.0 or 2.0.</li>
 <li><strong>Reports you build by talking.</strong> Ask for all the people named Steve, then say less detail, add DOB, show Stephens too: each message changes a copy of a small report, the card shows it in one plain line (which names it matched), and a date of birth stays hidden from a role that may not see it, saying why.</li>
