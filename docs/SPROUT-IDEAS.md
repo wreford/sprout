@@ -75,3 +75,9 @@ The owner asked for five crazy ones and said to save them. The assistant's.
 - **The time-travel debugger** (owner: yes): a timeline of a page's turns in the editor; step back and forward; replay
   a bug exactly, then fix and replay (which becomes a test); visibility respected; real effects never re-sent.
 - **The log as facts** (from Clojure): held until the time machine reports.
+- **Everything "when it's ready"** (owner: yes maybe; a direction, not decided; replaces Io's `@`): values may be not
+  ready; the loop moves any step over the response budget into background slices by itself; drawing never waits (it
+  shows working…); a turn needing a value that isn't ready is set aside and re-run whole when it is, so turns stay all
+  or nothing and effects happen once; independent slow work runs in parallel by itself. Black hat: re-run work, cycles
+  reported plainly, the editor shows what a value waits on, timing less predictable, new machinery in both engines. To
+  explore after held brackets and structural sharing settle.
