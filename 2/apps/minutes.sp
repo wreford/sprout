@@ -13,7 +13,7 @@ start :
   today : "2027-04-19", who : "", view : [project : "ALL", projects : [], portfolios : []], meetings : [], actions : [], at : "", draft : [title : "", on : ""], item : "", action : [title : "", owner : "", due : ""], note : ""
 
 #first-open : "CORE's meetings and actions, the project in view, and who is using it (a new meeting's chair)"
-opened : [s e | s .. [today : e today, who : e who, view : e project view-of, meetings : "meetings" records, actions : "actions" records]]
+opened : [s e | s .. [today := e today, who := e who, view := e project view-of, meetings := "meetings" records, actions := "actions" records]]
 
 #the-meeting-shown : "the one picked, or else the latest by date of the project in view; none when there's none"
 meeting :
@@ -31,30 +31,30 @@ people : [s | in-view [s meetings, s view] fold [[], [a m | a .. (names-of m)]] 
 put :
   s kind field r |
   kind save r
-  s .. ([[field, held [s get field, r]]] from-pairs) .. [note : ""]
+  s with [field, held [s get field, r]] .. [note := ""]
 
 #a-meeting-needs : "a title and a date; it's a draft until its minutes are issued, chaired by whoever made it"
 new-meeting :
   s |
   d : s draft
   if (d title words count = 0 or (d on = ""))
-    s .. [note : "A meeting needs a title and a date."]
-    (m : [id : "meeting" next-id (s meetings each [x | x id]), project : project-for (s view), title : d title, kind : "Project", on : d on, chair : s who, attendees : s who, status : "Draft", items : []], (put [s, "meetings", "meetings", m]) .. [at : m id, draft : start draft])
+    s .. [note := "A meeting needs a title and a date."]
+    (m : [id : "meeting" next-id (s meetings each [x | x id]), project : project-for (s view), title : d title, kind : "Project", on : d on, chair : s who, attendees : s who, status : "Draft", items : []], (put [s, "meetings", "meetings", m]) .. [at := m id, draft := start draft])
 
 #attending-toggles : "pressing a person adds them to the meeting, or takes them off"
 attend :
   s name |
   m : meeting s
   ns : names-of m
-  put [s, "meetings", "meetings", m .. [attendees : (if (ns keep [n | n = name] count > 0) [ns keep [n | n != name], ns .. [name]]) join ", "]]
+  put [s, "meetings", "meetings", m .. [attendees := (if (ns keep [n | n = name] count > 0) [ns keep [n | n != name], ns .. [name]]) join ", "]]
 
 #an-item-is-a-line : "an item discussed: an Info line of the meeting, as CORE writes one"
 add-item :
   s |
   m : meeting s
   if (s item words count = 0)
-    s .. [note : "Write the item first."]
-    (put [s, "meetings", "meetings", m .. [items : m items .. [["Info", s item, ""]]]]) .. [item : ""]
+    s .. [note := "Write the item first."]
+    (put [s, "meetings", "meetings", m .. [items := m items .. [["Info", s item, ""]]]]) .. [item := ""]
 
 #an-action-needs : "what is to be done, who does it, and by when; it's a record of its own, from its meeting, which gains its Action line"
 add-action :
@@ -62,25 +62,25 @@ add-action :
   a : s action
   m : meeting s
   if (a title words count = 0 or (a owner = "") or (a due = ""))
-    s .. [note : "An action needs what, who and a due date."]
-    (n : [id : "action" next-id (s actions each [x | x id]), project : m project, title : a title, owner : a owner, due : a due, status : "Open", from : m id], t : put [s, "actions", "actions", n], (put [t, "meetings", "meetings", m .. [items : m items .. [["Action", a title, n id]]]]) .. [action : start action])
+    s .. [note := "An action needs what, who and a due date."]
+    (n : [id : "action" next-id (s actions each [x | x id]), project : m project, title : a title, owner : a owner, due : a due, status : "Open", from : m id], t : put [s, "actions", "actions", n], (put [t, "meetings", "meetings", m .. [items := m items .. [["Action", a title, n id]]]]) .. [action := start action])
 
-finish : [s id | put [s, "actions", "actions", (s actions keep [a | a id = id]) 1 .. [status : "Done"]]]
-issue : [s | put [s, "meetings", "meetings", meeting s .. [status : "Issued"]]]
+finish : [s id | put [s, "actions", "actions", (s actions keep [a | a id = id]) 1 .. [status := "Done"]]]
+issue : [s | put [s, "meetings", "meetings", meeting s .. [status := "Issued"]]]
 
 update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", state .. [view : state view .. [project : event is], at : ""]
-    "pick", state .. [at : event id, note : ""]
-    "draft", state .. [draft : state draft .. ([[event part, event text]] from-pairs)]
+    "project", state .. [view := state view .. [project := event is], at := ""]
+    "pick", state .. [at := event id, note := ""]
+    "draft", state .. [draft := state draft with [event part, event text]]
     "new", new-meeting state
     "attend", attend [state, event name]
-    "item-text", state .. [item : event text]
+    "item-text", state .. [item := event text]
     "add-item", add-item state
-    "action", state .. [action : state action .. ([[event part, event text]] from-pairs)]
-    "who", state .. [action : state action .. [owner : event name]]
+    "action", state .. [action := state action with [event part, event text]]
+    "who", state .. [action := state action .. [owner := event name]]
     "add-action", add-action state
     "done", finish [state, event id]
     "issue", issue state
@@ -129,23 +129,26 @@ draw :
     meetings-row s
     if (m = none) [nothing, meeting-box [s, m]]
 
+#begun-for-tests : "the start with CORE's meetings and actions in it, for the tests cell"
+begun : start .. [meetings := examples meetings, actions := examples actions]
+
 #tests-run-the-update : "each step a check of the update, from a state with CORE's meetings and actions"
 tests :
-  (s : start .. examples, meeting s id = "meeting-15")
-  meeting (start .. examples .. [at : "meeting-13"]) kind = "Design review"
+  (s : begun, meeting s id = "meeting-15")
+  meeting (begun .. [at := "meeting-13"]) kind = "Design review"
   names-of (examples meetings 1) = ["Priya Raman", "Rui Costa", "Aiko Tanaka"]
-  people (start .. examples) = ["Priya Raman", "Rui Costa", "Aiko Tanaka", "Trades in TaskIAP Interactive Planning"]
+  people (begun) = ["Priya Raman", "Rui Costa", "Aiko Tanaka", "Trades in TaskIAP Interactive Planning"]
   is-late [examples actions 1, "2027-04-19"]
   is-late [examples actions 3, "2027-04-19"] = false
-  (update [start .. examples, [on : "add-item"]]) note = "Write the item first."
-  (update [start .. examples .. [item : "Hoarding along the north lane"], [on : "add-item"]]) meetings 2 items last = ["Info", "Hoarding along the north lane", ""]
-  (update [start .. examples, [on : "add-action"]]) note = "An action needs what, who and a due date."
-  (s : update [start .. examples .. [at : "meeting-13", action : [title : "Price the hoarding", owner : "Rui Costa", due : "2027-04-26"]], [on : "add-action"]], [s actions last id, s actions last from, s actions last project, s meetings 1 items last]) = ["action-11", "meeting-13", "riverside-tower-site-offices", ["Action", "Price the hoarding", "action-11"]]
-  (update [start .. examples, [on : "done", id : "action-01"]]) actions 1 status = "Done"
-  (update [start .. examples, [on : "attend", name : "Rui Costa"]]) meetings 2 attendees = "Trades in TaskIAP Interactive Planning, Rui Costa"
-  (update [start .. examples .. [at : "meeting-13"], [on : "attend", name : "Rui Costa"]]) meetings 1 attendees = "Priya Raman, Aiko Tanaka"
-  (s : update [start .. examples .. [view : view-for-tests, who : "Priya Raman", draft : [title : "Pre-pour meeting", on : "2027-04-21"]], [on : "new"]], [s at, s meetings last chair, s meetings last status, s meetings last project]) = ["meeting-16", "Priya Raman", "Draft", "riverside-tower-site-offices"]
-  (update [start .. examples, [on : "new"]]) note = "A meeting needs a title and a date."
-  (update [start .. examples, [on : "issue"]]) meetings 2 status = "Issued"
-  (draw (start .. examples .. [view : view-for-tests])) 1 2 text = "2 actions open"
-  draw (start .. examples) tag = "column"
+  (update [begun, [on : "add-item"]]) note = "Write the item first."
+  (update [begun .. [item := "Hoarding along the north lane"], [on : "add-item"]]) meetings 2 items last = ["Info", "Hoarding along the north lane", ""]
+  (update [begun, [on : "add-action"]]) note = "An action needs what, who and a due date."
+  (s : update [begun .. [at := "meeting-13", action := [title : "Price the hoarding", owner : "Rui Costa", due : "2027-04-26"]], [on : "add-action"]], [s actions last id, s actions last from, s actions last project, s meetings 1 items last]) = ["action-11", "meeting-13", "riverside-tower-site-offices", ["Action", "Price the hoarding", "action-11"]]
+  (update [begun, [on : "done", id : "action-01"]]) actions 1 status = "Done"
+  (update [begun, [on : "attend", name : "Rui Costa"]]) meetings 2 attendees = "Trades in TaskIAP Interactive Planning, Rui Costa"
+  (update [begun .. [at := "meeting-13"], [on : "attend", name : "Rui Costa"]]) meetings 1 attendees = "Priya Raman, Aiko Tanaka"
+  (s : update [begun .. [view := view-for-tests, who := "Priya Raman", draft := [title : "Pre-pour meeting", on : "2027-04-21"]], [on : "new"]], [s at, s meetings last chair, s meetings last status, s meetings last project]) = ["meeting-16", "Priya Raman", "Draft", "riverside-tower-site-offices"]
+  (update [begun, [on : "new"]]) note = "A meeting needs a title and a date."
+  (update [begun, [on : "issue"]]) meetings 2 status = "Issued"
+  (draw (begun .. [view := view-for-tests])) 1 2 text = "2 actions open"
+  draw (begun) tag = "column"

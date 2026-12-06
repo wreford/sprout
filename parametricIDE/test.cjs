@@ -2957,7 +2957,7 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await ap.evaluate(() => { const t = document.querySelector(".v-card.focus textarea"), i = t.value.indexOf('"RFIs"') + 5; t.focus(); t.setSelectionRange(i, i); });
         n = await aviews(); await ap.keyboard.type(" log"); await aafter(n);
         const live = await ap.evaluate(() => document.querySelector(".v-pane[data-name=app] .v-frame .v-heading")?.textContent);
-        const counted = await box("state rfis count"), inspected = await box("state rfis 1"), refused = await box('"rfis" save ((state rfis 1) .. [title : "Not this"])');
+        const counted = await box("state rfis count"), inspected = await box("state rfis 1"), refused = await box('"rfis" save ((state rfis 1) .. [title := "Not this"])');
         n = await aviews(); await ap.tap("#edit"); await aafter(n); const back = await heading();
         const other = await actx.newPage(); await other.goto(BASE + "../2/apps/app.html?name=rfi"); await other.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
         const elsewhere = { heading: await other.evaluate(() => document.querySelector("#app .v-heading").textContent), notThis: /Not this/.test(await other.innerText("body")) }; await other.close();

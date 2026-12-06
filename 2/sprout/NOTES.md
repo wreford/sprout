@@ -23,7 +23,13 @@ does what is written until the owner says otherwise. Most important first.
    inside the cell that got it. A function (with `|`) read from a cell is a method too: its names are that cell's fields,
    then its own message; if it changes one of them, it gives back the changed cell. A field holding a plain cell stays
    data.
-5. **A kind's words see the value, not its fields.** Inside `literal-number`'s words the value is `number` (`text`,
+5. **A kind's words see the value, not its fields; a gene's see its fields.** (Genes: owner, 06DEC2026.) A word written in a
+   `literal-…` cell's own cell (`literal-cell : literal-cell .. [ … ]`) sees the value by the kind's name, below. A word
+   of a gene joined on (`literal-cell : literal-cell .. dated`) runs inside the cell: its fields are names, then the
+   words cells answer (on the same cell), then `cell` (the cell whole, for `cell has "court"`), then the gene's own
+   names. A name it reads that the cell lacks: "is-late needs a due field; this cell has title, status". Where a word is
+   written decides which it is: is that the line, or should a gene's word be marked some other way?
+   Inside `literal-number`'s words the value is `number` (`text`,
    `boolean`, `cell` likewise) and nothing else; a cell's own methods see its fields as names. So a record with a field
    called `f` or `go` never breaks the library. Booleans are a fourth kind (`literal-boolean`, `boolean`): the review
    names three.
@@ -54,6 +60,13 @@ does what is written until the owner says otherwise. Most important first.
 16. **Pausing costs nothing unless asked.** The evaluator is written as generators, so a run can stop before any step
     (inside a call too) and go on later; it yields only when the host's `hooks.pause` says so (each turn's clock, or
     always, for the pause fuzzer).
+17a. **Joining (`[x, y]` is `[x] .. [y]`, owner, 06DEC2026).** A cell written in place on the right of `..` runs its steps
+    on a copy of the left's names, so they see them (`s .. [today := e today]` reads `s`'s own `today` if it names `today`;
+    an outer name the left also has is hidden, so `s .. [rfis := rfis]` reads the state's `rfis`: give the outer one
+    another name first). A cell already made on the right adds its fields (a name in both is an error). A field named by
+    a text (an event's part) is changed with the library's `with [name, value]`, which also adds it when it isn't there.
+    A cell without `|` that changes a name it didn't make is a method, not a cell, so it can't be the left of `..`. Is
+    hiding outer names the wanted reading, or should the right side see only the left's fields it changes?
 17. **Units.** `quantity [number, scale]` makes a quantity in metres with a power (`~mm : quantity [number, 0.001]`);
     a plain number has `amount` (itself) and `power` 0, so a quantity times a number works.
 

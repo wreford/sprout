@@ -45,7 +45,7 @@ const tests = [
   ['a missing input is an error', 'f : [a b | a - b]\nf [1]', 'stopped: line 2: b is missing: f takes [a, b]'],
   ['a default stands in for a missing input', 'f : [a b : 10 | a - b]\nf [1]', '-9'],
   // ---- declaring and changing
-  [': makes a new name; an error if it is one already', 'x : 1\nx : 2', 'stopped: line 2: x is a name here already: write x := … to change it'],
+  [': makes a new name; an error if it is one already', 'x : 1\nx : 2', 'stopped: line 2: x is a name here already: to change it, write x := 2'],
   [':= changes a name; an error if there is none', 'y := 2', 'stopped: line 1: y isn\'t a name of this cell: := changes a name that exists here (: makes a new one)'],
   ['a name inside a cell may be one outside it', 'x : 1\nc : [x : 2]\n[x, c x]', '[1, 2]'],
   [':= with a path changes a copy, and original stays', 'rfi : [status : "open"]\noriginal : rfi\nrfi status := "closed"\n[original status, rfi status]', '["open", "closed"]'],
@@ -64,7 +64,7 @@ const tests = [
   ['in a method, a change to the cell that got the message gives that cell, and goes back to the name', 'c : [n : 1, add : [k | n := n + k]]\nd : c add 2\n[d n, c n]', '[3, 3]'],
   ['… a name made after it is the final value', 'c : [n : 1, add : [k | n := n + k, done : "yes"]]\n[c add 2, c n]', '["yes", 3]'],
   ['… and through no name the changed cell is still the value', 'make : [x | [n : 1, add : [k | n := n + k]]]\n(make 1) add 2 n', '3'],
-  ['(x : v) where x is a name already in those round brackets: the writer\'s line', 'f : [a |\n  (b : 1, b : 2)]\nf 2', 'stopped: line 2: b is a name here already: write b := … to change it'],
+  ['(x : v) where x is a name already in those round brackets: the writer\'s line', 'f : [a |\n  (b : 1, b : 2)]\nf 2', 'stopped: line 2: b is a name here already: to change it, write b := 2'],
   ['(x := v) where x is no name: the writer\'s line and a near miss', 'f : [n |\n  total : n + 1\n  (totl := total * 2)]\nf 3', 'stopped: line 3: totl isn\'t a name of this cell: := changes a name that exists here (: makes a new one); did you mean total?'],
   ['a change written bare as a result of match would never run: the writer\'s line and the fix', 'update : [state event |\n  event on match\n    "find", state find := event text\n    any, state]\nupdate [[find : ""], [on : "find", text : "duct"]]', 'stopped: line 3: state find := event text would never run: if and match pick a result from this cell, and a change written bare isn\'t one; put it in round brackets to make it a result: (state find := event text)'],
   ['… and of if, rather than the unchanged value', 'f : [s | if (s n > 1) [s note := "big", s]]\nf [n : 2, note : ""]', 'stopped: line 1: s note := "big" would never run: if and match pick a result from this cell, and a change written bare isn\'t one; put it in round brackets to make it a result: (s note := "big")'],
@@ -83,7 +83,7 @@ const tests = [
   ['round brackets run: (f) is f with no message, an error', 'f : [x | x]\n(f)', 'stopped: line 2: f takes x and was sent nothing: send it one (f …); round brackets run a cell as it stands'],
   ['a cell with | is called; without | it gives itself; a name gives its value', 'double : [n | n * 2]\nd : [1, 2]\ng : double\n[double 5, d, g 3]', '[10, [1, 2], 6]'],
   ['plain fields are worked out when the cell is made', 'c : [a : print "made"]\n"after"', 'made | after'],
-  ['copies carry plain values; ~ fields are worked out in the cell asked', 'c : [quantity : 40, rate : 125, cost : quantity * rate, ~fresh : quantity * rate]\nd : c .. [quantity : 50]\n[d cost, d fresh]', '[5000, 6250]'],
+  ['copies carry plain values; ~ fields are worked out in the cell asked', 'c : [quantity : 40, rate : 125, cost : quantity * rate, ~fresh : quantity * rate]\nd : c .. [quantity := 50]\n[d cost, d fresh]', '[5000, 6250]'],
   ['~ inputs are held: worked out once, when read', 'twice : [~x | x + x]\ntwice (print 5)', '5 | 10'],
   ['a held input never read is never worked out', 'skip : [~x | 0]\nskip (print 1)', '0'],
   ['~x passes a held input on, still held', 'skip : [~x | 0]\npass : [~x | skip ~x]\npass (print 1)', '0'],
@@ -112,7 +112,14 @@ const tests = [
   ['true match for several conditions', 'g : [n | true match [n > 89, "A", n > 79, "B", any, "C"]]\n[g 95, g 85, g 10]', '["A", "B", "C"]'],
   ['and, or: the right side is held', '[1 > 2 and (print "no"), 1 < 2 or (print "no"), 1 < 2 and (2 < 3)]', '[false, true, true]'],
   // ---- joining
-  ['.. adds the right\'s numbered run after the left\'s; named fields merge, the right wins', '[[1, 2] .. [3], [a : 1, 1] .. [a : 2, 9], "a" .. 5]', '[[1, 2, 3], [1, 9, a : 2], "a5"]'],
+  // [x, y] is exactly [x] .. [y] (the owner, 06DEC2026)
+  ['.. writes the right cell\'s steps after the left\'s: numbered steps go on, a change is a rebind', '[[1, 2] .. [3], [a : 1, 1] .. [a := 2, 9], "a" .. 5]', '[[1, 2, 3], [1, 9, a : 2], "a5"]'],
+  ['… the right side\'s steps see the left\'s names', '[a : 1] .. [b : a + 1]', '[a : 1, b : 2]'],
+  ['… so [x, y] and [x] .. [y] are the same cell, its last step too', '[[a : 1, b : a + 1, 7] = ([a : 1] .. [b : a + 1, 7]), ([a : 1, 2] .. [b : 3])!, ([1] .. [a : 2])!]', '[true, 3, 2]'],
+  ['… and the changed copy is a copy: the left stays as it was', 'r : [status : "Open"]\nc : r .. [status := "Closed"]\n[r status, c status]', '["Open", "Closed"]'],
+  ['a name the left has already is the error a name made twice is, with the line to write', 'rfi : [status : "Open"]\nrfi .. [status : "Closed"]', 'stopped: line 2: status is a field of rfi already: to change it, write status := "Closed"'],
+  ['… and between two cells already made', 'a : [x : 1]\nb : [x : 2]\na .. b', 'stopped: line 3: x is in both: change it in the second with x := …, or leave one out'],
+  ['… a typo in a change is caught, not added', 'r : [status : "Open"]\nr .. [stauts := "Closed"]', 'stopped: line 2: stauts isn\'t a name of this cell: := changes a name that exists here (: makes a new one); did you mean status?'],
   // ---- defined by the language
   ['functions are equal by content', '[[x | x] = [x | x], [x | x] = [y | y]]', '[true, false]'],
   ['the recursion depth limit', 'f : [n | 1 + (f n)]\nf 1', 'stopped: line 1: this goes deeper than 400 calls (a recursion that never ends?)'],
@@ -157,7 +164,8 @@ const noteOf = (d, w) => d.items.find(x => x.name === '#' + (w === 'count' ? 'co
 const examples = new Map(), noNote = [];
 for (const f of ['lib.sp', 'ext.sp', 'batteries.sp']) { const d = S.load(read(f)), own = x => x.name !== undefined && x.name[0] !== '#';
   for (const it of d.items.filter(own)) { const kind = it.name.startsWith('literal-') && it.chain.at(-1)?.c;
-    for (const [c, w] of kind ? kind.items.filter(own).map(x => [kind, x.name]) : [[d, it.name]]) {
+    const genes = it.name.startsWith('literal-') && !kind && it.chain.filter(t => t.w !== undefined && t.w !== '..' && t.w !== it.name).map(t => d.items.find(x => x.name === t.w)?.chain[0]?.c).filter(Boolean);   // literal-cell : literal-cell .. dated .. …: each gene's words
+    for (const [c, w] of kind ? kind.items.filter(own).map(x => [kind, x.name]) : genes.length ? genes.flatMap(g => g.items.filter(own).map(x => [g, x.name])) : [[d, it.name]]) {
       const note = noteOf(c, w) ?? noteOf(d, w), m = note?.match(/ Example: (.*) gives (.*)$/);
       if (m) examples.set(note, [`the example in ${f}'s note on ${w}`, m[1], m[2]]); else noNote.push(`${f} ${w}`) } } }
 extra.push(['every library word has a # note ending with an example', () => noNote.join(', ') || 'all have one', 'all have one']);
@@ -263,7 +271,7 @@ extra.push(['a person\'s event with nothing ahead is written in its turn\'s one 
   '0 | go:done:-,changed:done:1 1 | waiting 1 | x,y']);
 extra.push(['a database with an older shape (the loop\'s waits before 05DEC2026): its table set aside with its rows, the current one made, and the RFI app raises one in CORE\'s kind', () => {
   const db = new sq.oo1.DB(':memory:'); db.exec("create table waits(id integer primary key, kind text not null); insert into waits(kind) values ('old')");
-  const rfi = read('../apps/rfi.sp').split('\ntests :')[0] + '\ngo : [m | s : update [start .. [draft : [title : "Stair 2 nosing", question : "", due : "2027-04-26"]], [on : "raise"]], s note]';
+  const rfi = read('../apps/rfi.sp').split('\ntests :')[0] + '\ngo : [m | s : update [start .. [draft := [title : "Stair 2 nosing", question : "", due : "2027-04-26"]], [on : "raise"]], s note]';
   const w = world({ go: [rfi, 'go'] }, db); w.loop.push('go', {}, { now: true }); w.run(); LP.ready(db, LP.SCHEMA);
   return [w.fails.join() || w.results.join(), w.q("select kind || ' ' || id || ' ' || data from records"), w.q("select kind || ' ' || id || ' ' || coalesce(who, '-') || ' ' || turn from changes"), w.q('select kind from waits_before_shape_2'), w.q('pragma user_version')].join(' | ') },
   '"rfi-001 raised." | rfis rfi-001 {"id":"rfi-001","title":"Stair 2 nosing","on":"2027-04-19","due":"2027-04-26","status":"Draft","court":"Contractor","cost":"TBD","days":0} | rfis rfi-001 unknown 1 | old | 2']);
@@ -359,6 +367,20 @@ extra.push(['( … ) and [ … ]! written in place agree, on the referee and com
   for (let t = 0; t < 200; t++) { const [a, b] = bracketed(rand), got = [go(a), goC(a), go(b), goC(b)];
     if (got.every(x => x === got[0])) { ok++; if (/stopped/.test(got[0])) stopped++ } else differ ||= `${a}\n    ${got.join('\n    ')}` }
   return differ || (stopped > 20 && stopped < 120 ? `${ok} agree` : `${ok} agree, but ${stopped} stopped`) }, '200 agree']);
+// [x, y] is exactly [x] .. [y] (the owner, 06DEC2026): random cells, split anywhere, give the same value, last step, names
+// changed outside and errors (a name made twice is named as the left's field when it comes from the left), on both engines
+function split(rand) {
+  const r = n => Math.floor(rand() * n), val = () => rand() < .02 ? 'q' : ['3', 'a', 'b', 'n0', 'n1 + 1', 'p x'][r(6)];
+  const made = [], steps = Array.from({ length: 2 + r(4) }, () => [() => val(), () => { const n = `n${r(3)}`; made.push(n); return `${n} : ${val()}` }, () => made.length ? `${made[r(made.length)]} := ${val()}` : val(), () => `[n${r(2)} : ${val()}] n${r(2)}`][r(4)]());   // := only to a name the cell made (else it is a method)
+  const at = 1 + r(steps.length - 1), head = 'a : 1\nb : 2\nn0 : 0\nn1 : 0\np : [x : 5]\n', tail = '\n[c, c!, a, n0, n1]';
+  return [`${head}c : [${steps.join(', ')}]${tail}`, `${head}c : [${steps.slice(0, at).join(', ')}] .. [${steps.slice(at).join(', ')}]${tail}`];
+}
+extra.push(['[x, y] and [x] .. [y] agree, on the referee and compiled: 300 random cells split anywhere, values, last steps, names changed and errors', () => {
+  const rand = (n => () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648)(29); let ok = 0, stopped = 0, differ = '';
+  const same = s => s.replace(/is a field of the cell before \.\. already/, 'is a name here already');
+  for (let t = 0; t < 300; t++) { const [a, b] = split(rand), got = [go(a), goC(a), go(b), goC(b)].map(same);
+    if (got.every(x => x === got[0])) { ok++; if (/stopped/.test(got[0])) stopped++ } else differ ||= `${a}\n  ${b}\n    ${got.join('\n    ')}` }
+  return differ || (stopped > 20 && stopped < 200 ? `${ok} agree` : `${ok} agree, but ${stopped} stopped`) }, '300 agree']);
 extra.push(['x! on a record read from the store is an error that says why (compiled, as the loop runs it)', () => {
   const rec = LP.fromRecord('{"id":"rfi-1","status":"Open"}'); try { C.exec(C.load('r!'), C.scope(C.fields({ r: rec }), cup)); return 'ran' } catch (e) { return e.message } },
   'line 1: this record was read from the store, where its fields have no order, so ! has no last step to give: name the field you want (as in rfi status)']);
@@ -379,6 +401,21 @@ extra.push(['has, without and group, faster underneath, give their Sprout defini
   const rand = (a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 })(9); let same = 0, errors = 0, differ = '';
   for (let t = 0; t < 300; t++) { const p = pairsProgram(rand), a = go(p), b = goC(p); if (a === b) same++; else differ ||= `${p}\n    referee:  ${a}\n    compiled: ${b}`; if (/stopped/.test(a)) errors++ }
   return differ || `${same} same, ${errors} of them errors` }, '300 same, 65 of them errors']);
+// genes (the owner, 06DEC2026: composable behaviours found by duck typing): ring 3 joins dated, ball-in-court and ranked
+// onto the words every cell answers; any cell with the fields answers them
+tests.push(
+  ['a gene\'s words work on any cell with the fields: an RFI, a punch item, a submittal', '[[id : "rfi-004", due : "2027-04-12", status : "Open", court : "Designer", to : "Rui Costa"] is-late "2027-04-19", [id : "punch-01", due : "2027-04-20", status : "Open", trade : "Carpentry"] is-late "2027-04-19", [id : "sub-01", due : "2027-04-01", status : "Approved", reviewer : "Aiko Tanaka"] is-late "2027-04-19"]', '[true, false, false]'],
+  ['… one ball for the three: by court for an RFI, by status for a punch item and a submittal', '[[court : "Designer", to : ""] ball, [court : "Owner"] ball, [status : "Open", trade : "Carpentry"] ball, [status : "Done", trade : "Carpentry"] ball, [status : "Submitted", reviewer : "Aiko Tanaka"] ball, [status : "Revise and resubmit", from : "org-05"] ball, [status : "Closed"] ball]', '["the designer", "the owner", "Carpentry", "us", "Aiko Tanaka", "org-05", ""]'],
+  ['… inside a gene\'s word the fields are names, and so are the cells\' other words, on the same cell (rank reads closed-statuses)', '[[status : "Answered"] rank, [status : "Draft"] rank, [status : "Open", due : "a"] before [status : "Open", due : "b"]]', '[3, 2, true]'],
+  ['… and a cell\'s own field comes first', '[ball : "mine", court : "Owner"] ball', 'mine'],
+  ['a gene\'s word reading a field the cell lacks says which it needs and which the cell has', '[id : "rfi-9", title : "Stair nosing", status : "Open"] is-late "2027-04-19"', 'stopped: line 1: is-late needs a due field; this cell has id, title, status'],
+  ['… through another word of the cells too (ball reads trade at an open punch item)', '[id : "punch-9", status : "Open"] ball', 'stopped: line 1: ball needs a trade field; this cell has id, status'],
+  ['a page joins a gene onto its cells\' words; a cell outside that page answers nothing of it', 'loud : [~shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[page [title : "Pour"], [title : "Pour"] has "shout"]', '["Pour!", false]'],
+  ['… there, without it, the word is no field of the cell', 'loud : [~shout : "{title}!"]\npage : [r | literal-cell : literal-cell .. loud, r shout]\n[title : "Pour"] shout', 'stopped: line 3: [title : "Pour"] has no field shout: did you mean sort?'],
+  ['two genes giving one word in a scope: the ordinary error of a name in both', 'a : [w : [x | 1]]\nb : [w : [x | 2]]\nliteral-cell : literal-cell .. a .. b', 'stopped: line 3: w is in both: change it in the second with w := …, or leave one out'],
+  ['… and a gene giving a word the cells already answer', 'g : [count : [x | 0]]\nliteral-cell : literal-cell .. g', 'stopped: line 2: count is in both: change it in the second with count := …, or leave one out'],
+  ['words written in literal-cell\'s own cell still see the cell whole, as cell, so a record\'s fields never break them', '[cell : 5, f : 7, 1, 2] each [x | x * 10]', '[10, 20]'],
+);
 tests.push(
   ['pairs: numbered fields in order, then the rest by name', '[4, 5, x : 1, b : 2] pairs', '[[1, 4], [2, 5], ["b", 2], ["x", 1]]'],
   ['from-pairs: back to a cell; a key must read as a name', '[["status", "open"]] from-pairs status', 'open'],

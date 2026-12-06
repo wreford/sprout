@@ -18,7 +18,7 @@ start :
 trades : [items orgs | ((items each [i | i trade]) .. (orgs keep [o | o type = "Subcontractor"] each [o | o name])) keep [t | t != ""] unique]
 
 #first-open : "CORE's punch list, the project in view, and the trades"
-opened : [s e | items : "punch" records, s .. [today : e today, view : e project view-of, items : items, trades : trades [items, "orgs" records]]]
+opened : [s e | found : "punch" records, firms : trades [found, "orgs" records], s .. [today := e today, view := e project view-of, items := found, trades := firms]]
 
 #an-item-needs : "what's wrong, where (level and area), which trade, and by when; its number follows CORE's highest"
 add-item :
@@ -26,14 +26,14 @@ add-item :
   d : s draft
   if (d title words count = 0 or (d level = "") or (d area = "") or (d trade = "") or (d due = ""))
     (s note := "An item needs what, the level, the area, the trade and a due date.")
-    (i : [id : "punch" next-id (s items each [x | x id]), project : project-for (s view), location : "{d level} · {d area}"] .. d .. [raised : s today, status : "Open"], "punch" save i, s .. [items : s items .. [i], draft : start draft, note : "{i id} added.", open : ""])
+    (i : [id : "punch" next-id (s items each [x | x id]), project : project-for (s view), location : "{d level} · {d area}"] .. d .. [raised : s today, status : "Open"], "punch" save i, s .. [items := s items .. [i], draft := start draft, note := "{i id} added.", open := ""])
 
 #a-change-is-saved : "an item's status changed: kept in CORE's records, and the state holds the new one"
 set-status :
   s id to |
-  i : (s items keep [x | x id = id]) 1 .. [status : to]
+  i : (s items keep [x | x id = id]) 1 .. [status := to]
   "punch" save i
-  s .. [items : held [s items, i], note : ""]
+  s .. [items := held [s items, i], note := ""]
 
 #ball-in-court : "who has to act next: the trade while it's open, us to check it once the trade says it's done (so it still counts as open), nobody once closed"
 ball : [i | i status match ["Open", i trade, "Done", "us", any, ""]]
@@ -50,8 +50,8 @@ update :
   event on match
     "begin", opened [state, event]
     "project", (state view project := event is)
-    "draft", (state draft := state draft .. ([[event part, event text]] from-pairs))
-    "pick", (state draft := state draft .. ([[event part, event is]] from-pairs))
+    "draft", (state draft := state draft with [event part, event text])
+    "pick", (state draft := state draft with [event part, event is])
     "add", add-item state
     "set", set-status [state, event id, event to]
     "trade", (state trade := event is)
@@ -110,18 +110,18 @@ tests :
   is-late [examples 4, "2027-04-19"]
   is-late [examples 2, "2027-04-19"] = false
   trades [examples, [[name : "Keel Shoring", type : "Subcontractor"], [name : "Talon Crane", type : "Subcontractor"], [name : "Arcbridge Rentals", type : "Supplier"]]] = ["Carpentry", "Rental (Arcbridge)", "Keel Shoring", "Talon Crane"]
-  (update [start .. [items : examples], [on : "add"]]) note = "An item needs what, the level, the area, the trade and a due date."
-  (s : update [start .. [items : examples, view : view-for-tests, draft : [title : "Caulk the washroom vanity", level : "Ground", area : "Washroom trailer", trade : "Carpentry", due : "2027-04-26"]], [on : "add"]], [s items last id, s items last status, s items last raised, s items last location, s items last project]) = ["punch-09", "Open", "2027-04-19", "Ground · Washroom trailer", "riverside-tower-site-offices"]
+  (update [start .. [items := examples], [on : "add"]]) note = "An item needs what, the level, the area, the trade and a due date."
+  (s : update [start .. [items := examples, view := view-for-tests, draft := [title : "Caulk the washroom vanity", level : "Ground", area : "Washroom trailer", trade : "Carpentry", due : "2027-04-26"]], [on : "add"]], [s items last id, s items last status, s items last raised, s items last location, s items last project]) = ["punch-09", "Open", "2027-04-19", "Ground · Washroom trailer", "riverside-tower-site-offices"]
   (update [start, [on : "pick", part : "trade", is : "Keel Shoring"]]) draft trade = "Keel Shoring"
-  (update [start .. [items : examples], [on : "set", id : "punch-05", to : "Done"]]) items 2 status = "Done"
-  (update [start .. [items : examples], [on : "set", id : "punch-06", to : "Closed"]]) items 3 status = "Closed"
-  (update [start .. [items : examples], [on : "set", id : "punch-06", to : "Open"]]) items count = 4
+  (update [start .. [items := examples], [on : "set", id : "punch-05", to : "Done"]]) items 2 status = "Done"
+  (update [start .. [items := examples], [on : "set", id : "punch-06", to : "Closed"]]) items 3 status = "Closed"
+  (update [start .. [items := examples], [on : "set", id : "punch-06", to : "Open"]]) items count = 4
   in-order examples each [i | i id] = ["punch-01", "punch-05", "punch-08", "punch-06"]
-  shown (start .. [items : examples, view : view-for-tests]) each [i | i id] = ["punch-05", "punch-06", "punch-08"]
-  shown (update [start .. [items : examples, view : view-for-tests], [on : "project", is : "sunfield-fourplex"]]) each [i | i id] = ["punch-01"]
-  shown (update [start .. [items : examples], [on : "trade", is : "Rental (Arcbridge)"]]) each [i | i id] = ["punch-05", "punch-06"]
-  shown (update [start .. [items : examples], [on : "level", is : "Upper"]]) each [i | i id] = ["punch-08"]
-  shown (start .. [items : examples, level : "Upper", area : "Ramp"]) count = 0
+  shown (start .. [items := examples, view := view-for-tests]) each [i | i id] = ["punch-05", "punch-06", "punch-08"]
+  shown (update [start .. [items := examples, view := view-for-tests], [on : "project", is : "sunfield-fourplex"]]) each [i | i id] = ["punch-01"]
+  shown (update [start .. [items := examples], [on : "trade", is : "Rental (Arcbridge)"]]) each [i | i id] = ["punch-05", "punch-06"]
+  shown (update [start .. [items := examples], [on : "level", is : "Upper"]]) each [i | i id] = ["punch-08"]
+  shown (start .. [items := examples, level := "Upper", area := "Ramp"]) count = 0
   examples each [i | ball i] = ["Carpentry", "Rental (Arcbridge)", "us", "Keel Shoring"]
-  (draw (start .. [items : examples])) 1 2 text = "4 open"
-  draw (start .. [items : examples]) tag = "column"
+  (draw (start .. [items := examples])) 1 2 text = "4 open"
+  draw (start .. [items := examples]) tag = "column"
