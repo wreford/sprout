@@ -249,10 +249,31 @@ function firm(h) {
 }
 H.make = (it, env, home, pos, slot, prev) => new Held(it, env, home, pos, slot, prev); H.firm = firm;
 function force(h) { if (!('v' in h)) h.v = runChain(h.t.chain || chainOf(h.t), h.env); return h.v }
+// a cell made the way its definition says, worked out once when it is compiled (plan): each step a literal, a [ ] made, a
+// step worked out straight (it reads no name above it), or, for the few others, the holding code
+const planOf = d => { const seen = new Set(); return d.items.map(it => { const ts = it.chain, t = ts[0], one = ts.length === 1; let k = 0;
+  if (it.change || it.lazy || (it.name !== undefined && (seen.has(it.name) || String(it.name).startsWith('literal-')))) k = 0;
+  else if (one && (t.n !== undefined || t.s !== undefined)) k = 1;
+  else if (one && t.c && !t.run && (t.c.inputs.length || t.c.method)) k = 3;
+  else if (one && t.c && !t.run) k = usesAny(wordsOf(t.c), seen) ? 0 : 4;
+  else if (!usesAny(stepWords(it), seen)) k = 2;
+  if (it.name !== undefined) seen.add(it.name); return k }) };
+function made1(d, s) {
+  const p = d.planE === E ? d.plan : (d.planE = E, d.plan = planOf(d)), f = s.names, its = d.items;
+  for (let i = 0; i < its.length; i++) { const it = its[i], k = p[i]; let r;
+    if (k === 1) r = { v: it.chain[0].n ?? it.chain[0].s, slot: i };
+    else if (k === 3) r = { v: make(it.chain[0].c, s), slot: i };
+    else if (k === 4) r = { v: make(it.chain[0].c, s.up.blank ??= blank(s)), slot: i };
+    else if (k === 2 && (r = quick(it, s.up.blank ??= blank(s), s))) r.slot = i;
+    else { hold(s, it); continue }
+    s.pos++; made.straight++;
+    if (it.name !== undefined) { f.set(it.name, r); s.key = it.name } else { f.set(f.n + 1, r); s.key = undefined } }
+}
 function make(d, sc) {   // a [ ] written as a value: a cell with | (sent a message), a method, or a cell whose steps are held
   if (d.inputs.length) return { fn: d, env: sc };
   if (d.method) return { m: d, env: sc };
-  const s = { names: new Fields(), up: sc, depth: sc.depth, held: true, fixed: true, pos: 0, kup: use.kinds === 'skip' && (d.plain ??= !d.items.some(x => String(x.name).startsWith('literal-'))) ? sc.kup ?? sc : null }; steps(d, s); return s.key === undefined ? { f: s.names } : { f: s.names, last: s.key };   // x! gives its last step
+  const s = { names: new Fields(), up: sc, depth: sc.depth, held: true, fixed: true, pos: 0, kup: use.kinds === 'skip' && (d.plain ??= !d.items.some(x => String(x.name).startsWith('literal-'))) ? sc.kup ?? sc : null };
+  if (use.held === 'early') made1(d, s); else steps(d, s); return s.key === undefined ? { f: s.names } : { f: s.names, last: s.key };   // x! gives its last step
 }
 function bang(v, t, sc) {   // x! : a cell's value, its last step's (a value step's: its last numbered field); a cell with |, sent no message
   if (v?.t) v = force(v);
