@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Highlighting Experiment · TaskIAP lab</title>
+<meta name="description" content="An experiment: one excerpt of Sprout, from the RFI app, coloured six ways, to see which makes a path read as one unit with a clear target.">
+<meta name="robots" content="noindex">
+<style>
+/* An experiment, written to be deleted or kept as a lab page. Plain HTML and CSS: no script, nothing loaded.
+   The colours of variant a are copied from 2/host/tab.css; the blocks were made from one excerpt by a throwaway script
+   (paths, roles and kinds marked by hand-kept word lists, standing in for what the compiler would know). */
+:root{--bg:#fbfaf7;--fg:#1d1c1a;--muted:#6d6a63;--line:#dcd8cf;--card:#fff;--code:#f4f2ec;--accent:#2457c5;--str:#7a5a2e;--num:#2f5aa8;--name:#1d1c1a;--word:#6a4a9c;
+  --soft:color-mix(in srgb,var(--fg) 74%,var(--code));--path:color-mix(in srgb,var(--fg) 38%,var(--code));
+  --t-dt:#e2e9f6;--t-tx:#efe6d6;--t-nu:#e2ebee;--t-qt:#e3eee1;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#151514;--fg:#ebe8e1;--muted:#9c988f;--line:#3a3934;--card:#1e1e1c;--code:#1b1b19;--accent:#7da4ff;--str:#cdb48f;--num:#9fb6e6;--name:#ebe8e1;--word:#b9a6e0;
+  --t-dt:#26303f;--t-tx:#332d22;--t-nu:#243033;--t-qt:#263126;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#151514;--fg:#ebe8e1;--muted:#9c988f;--line:#3a3934;--card:#1e1e1c;--code:#1b1b19;--accent:#7da4ff;--str:#cdb48f;--num:#9fb6e6;--name:#ebe8e1;--word:#b9a6e0;
+  --t-dt:#26303f;--t-tx:#332d22;--t-nu:#243033;--t-qt:#263126;color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.page{max-width:1280px;margin:0 auto;padding:12px 16px 32px}
+.lab{display:inline-block;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+h1{font-size:26px;line-height:1.2;margin:10px 0 6px}
+h2{font-size:18px;margin:0 0 4px}
+p{margin:0 0 10px;max-width:70ch}
+.muted{color:var(--muted);font-size:14px}
+a{color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:16px;margin-top:18px}
+.v{min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px}
+.v p{font-size:14px;margin:6px 0 0}
+pre{margin:8px 0 0;overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--code);padding:8px 12px;
+  font:14px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace;tab-size:2;white-space:pre}
+@media (pointer:coarse){pre{font-size:13.5px}}
+pre i,pre b{font-style:normal}pre b{font-weight:inherit}
+footer{margin-top:24px;color:var(--muted);font-size:13px}
+
+/* a: today's editor (2/host/tab.css) */
+.va i.c{color:var(--muted)}.va i.s,.vb i.s,.vc i.s{color:var(--str)}.va i.n,.vb i.n,.vc i.n{color:var(--num)}.va i.m,.vb i.m,.vc i.m{color:var(--name)}
+.va i.k,.vb i.k,.vc i.k{color:var(--word)}.va i.o,.va i.p,.vb i.o,.vb i.p,.vc i.o,.vc i.p{color:var(--muted)}pre i.s b{font-weight:inherit;color:var(--fg)}
+
+/* b: today's colours, and a path is one unit: a faint shared underline */
+.vb .path{text-decoration:underline;text-decoration-color:var(--path);text-decoration-thickness:1px;text-underline-offset:4px}
+
+/* c: today's colours, a path drawn tighter, with a faint dot between steps (drawn, not text: it isn't copied) */
+.vc .sep{position:relative;letter-spacing:-.32em}
+.vc .sep::after{content:"";position:absolute;left:.06em;top:50%;width:3px;height:3px;margin-top:-1px;border-radius:50%;background:var(--path)}
+
+/* d: roles, in weight and tone only: names in ink, field reads a shade softer, messages sent in grey, targets bold */
+.vd i.r-fd{color:var(--soft)}.vd i.r-ms,.vd i.q{color:var(--muted)}.vd .tg,.vd .tg i{font-weight:700;color:var(--fg)}
+
+/* e: kinds, a very faint tint behind dates, texts, numbers and quantities; nothing else coloured */
+.ve i.k-dt{background:var(--t-dt);border-radius:3px}.ve i.k-tx{background:var(--t-tx);border-radius:3px}
+.ve i.k-nu{background:var(--t-nu);border-radius:3px}.ve .k-qt{background:var(--t-qt);border-radius:3px}
+
+/* f: the target only: the left side of : and := in bold; everything else plain */
+.vf .tg{font-weight:700}
+
+</style>
+</head>
+<body>
+<div class="page">
+<span class="lab">Experiment, 06DEC2026</span>
+<h1>Highlighting a language without dots</h1>
+<p>One excerpt of Sprout, coloured six ways. Sprout has no dots, so <code>state rfis i status</code> is a path written with spaces, and only the colouring can show where it starts and ends. The question: which makes <code>state rfis i status := "Closed"</code> read as one path with a clear target, without adding noise?</p>
+<p class="muted">The excerpt is the update and draw cells of <code>2/apps/rfi.sp</code>, with the close, find and project cases written the new way (a rebind gives a value, 06DEC2026) and a today case added so there's a date. The paths, roles and kinds here were marked by a short word list, standing in for what the compiler will tell the editor. Copying any block gives the source exactly: nothing drawn is text. This page is a lab page; it can be deleted or kept.</p>
+
+<div class="grid">
+<section class="v va" id="a"><h2>a. Today's editor</h2>
+<pre><code data-v="a"><i class="m">update</i> :
+  state event <i class="p">|</i>
+  <i class="m">i</i> : event row
+  event on <i class="k">match</i>
+    <i class="s">"begin"</i>, opened <i class="p">[</i>state, event<i class="p">]</i>
+    <i class="s">"project"</i>, state view project :<i class="o">=</i> event is
+    <i class="s">"find"</i>, state find :<i class="o">=</i> event text
+    <i class="s">"send"</i>, send-to <i class="p">[</i>state, event id, event to<i class="p">]</i>
+    <i class="s">"close"</i>, state rfis i status :<i class="o">=</i> <i class="s">"Closed"</i>
+    <i class="s">"today"</i>, state today :<i class="o">=</i> <i class="s">"2027-04-19"</i>
+    <i class="s">"back"</i>, state <i class="o">..</i> <i class="p">[</i>record : <i class="s">""</i>, others : <i class="p">[</i><i class="p">]</i>, log : <i class="p">[</i><i class="p">]</i>, note : <i class="s">""</i><i class="p">]</i>
+    <i class="k">any</i>, state
+
+<i class="m">draw</i> :
+  s <i class="p">|</i>
+  <i class="m">mine</i> : in-view <i class="p">[</i>s rfis, s view<i class="p">]</i>
+  <i class="m">open</i> : mine keep <i class="p">[</i>r <i class="p">|</i> r status <i class="o">=</i> <i class="s">"Open"</i><i class="p">]</i>
+  <i class="m">late</i> : mine keep <i class="p">[</i>r <i class="p">|</i> is-late <i class="p">[</i>r, s today<i class="p">]</i><i class="p">]</i>
+  <i class="m">age</i> : <i class="k">if</i> <i class="p">(</i>open count <i class="o">=</i> <i class="n">0</i><i class="p">)</i> <i class="p">[</i><i class="n">0</i>, <i class="p">(</i>open fold <i class="p">[</i><i class="n">0</i>, <i class="p">[</i>a r <i class="p">|</i> a <i class="o">+</i> <i class="p">(</i>days-open <i class="p">[</i>r, s today<i class="p">]</i><i class="p">)</i><i class="p">]</i><i class="p">]</i><i class="p">)</i> <i class="o">/</i> <i class="p">(</i>open count<i class="p">)</i> <i class="o">+</i> <i class="n">0.5</i> floor<i class="p">]</i>
+  column
+    counts <i class="p">[</i>title, <i class="s">"<b>{open count}</b> open, on average <b>{days-said age}</b>"</i>, late count, s today<i class="p">]</i></code></pre>
+<p>Texts brown, numbers blue, a few words purple, brackets and operators grey; a name being made at the start of a line in ink. The colon of <code>:=</code> stays ink while its equals sign goes grey.</p></section>
+
+<section class="v vb" id="b"><h2>b. Paths: one faint underline</h2>
+<pre><code data-v="b"><i class="m">update</i> :
+  state event <i class="p">|</i>
+  <i class="m">i</i> : <span class="path">event row</span>
+  <span class="path">event on</span> <i class="k">match</i>
+    <i class="s">"begin"</i>, opened <i class="p">[</i>state, event<i class="p">]</i>
+    <i class="s">"project"</i>, <span class="path">state view project</span> :<i class="o">=</i> <span class="path">event is</span>
+    <i class="s">"find"</i>, <span class="path">state find</span> :<i class="o">=</i> <span class="path">event text</span>
+    <i class="s">"send"</i>, send-to <i class="p">[</i>state, <span class="path">event id</span>, <span class="path">event to</span><i class="p">]</i>
+    <i class="s">"close"</i>, <span class="path">state rfis i status</span> :<i class="o">=</i> <i class="s">"Closed"</i>
+    <i class="s">"today"</i>, <span class="path">state today</span> :<i class="o">=</i> <i class="s">"2027-04-19"</i>
+    <i class="s">"back"</i>, state <i class="o">..</i> <i class="p">[</i>record : <i class="s">""</i>, others : <i class="p">[</i><i class="p">]</i>, log : <i class="p">[</i><i class="p">]</i>, note : <i class="s">""</i><i class="p">]</i>
+    <i class="k">any</i>, state
+
+<i class="m">draw</i> :
+  s <i class="p">|</i>
+  <i class="m">mine</i> : in-view <i class="p">[</i><span class="path">s rfis</span>, <span class="path">s view</span><i class="p">]</i>
+  <i class="m">open</i> : mine keep <i class="p">[</i>r <i class="p">|</i> <span class="path">r status</span> <i class="o">=</i> <i class="s">"Open"</i><i class="p">]</i>
+  <i class="m">late</i> : mine keep <i class="p">[</i>r <i class="p">|</i> is-late <i class="p">[</i>r, <span class="path">s today</span><i class="p">]</i><i class="p">]</i>
+  <i class="m">age</i> : <i class="k">if</i> <i class="p">(</i>open count <i class="o">=</i> <i class="n">0</i><i class="p">)</i> <i class="p">[</i><i class="n">0</i>, <i class="p">(</i>open fold <i class="p">[</i><i class="n">0</i>, <i class="p">[</i>a r <i class="p">|</i> a <i class="o">+</i> <i class="p">(</i>days-open <i class="p">[</i>r, <span class="path">s today</span><i class="p">]</i><i class="p">)</i><i class="p">]</i><i class="p">]</i><i class="p">)</i> <i class="o">/</i> <i class="p">(</i>open count<i class="p">)</i> <i class="o">+</i> <i class="n">0.5</i> floor<i class="p">]</i>
+  column
+    counts <i class="p">[</i>title, <i class="s">"<b>{open count}</b> open, on average <b>{days-said age}</b>"</i>, late count, <span class="path">s today</span><i class="p">]</i></code></pre>
+<p>Today's colours, and each path shares one faint line underneath, spaces included.</p></section>
+
+<section class="v vc" id="c"><h2>c. Paths: tighter, with a dot</h2>
+<pre><code data-v="c"><i class="m">update</i> :
+  state event <i class="p">|</i>
+  <i class="m">i</i> : <span class="path">event<span class="sep"> </span>row</span>
+  <span class="path">event<span class="sep"> </span>on</span> <i class="k">match</i>
+    <i class="s">"begin"</i>, opened <i class="p">[</i>state, event<i class="p">]</i>
+    <i class="s">"project"</i>, <span class="path">state<span class="sep"> </span>view<span class="sep"> </span>project</span> :<i class="o">=</i> <span class="path">event<span class="sep"> </span>is</span>
+    <i class="s">"find"</i>, <span class="path">state<span class="sep"> </span>find</span> :<i class="o">=</i> <span class="path">event<span class="sep"> </span>text</span>
+    <i class="s">"send"</i>, send-to <i class="p">[</i>state, <span class="path">event<span class="sep"> </span>id</span>, <span class="path">event<span class="sep"> </span>to</span><i class="p">]</i>
+    <i class="s">"close"</i>, <span class="path">state<span class="sep"> </span>rfis<span class="sep"> </span>i<span class="sep"> </span>status</span> :<i class="o">=</i> <i class="s">"Closed"</i>
+    <i class="s">"today"</i>, <span class="path">state<span class="sep"> </span>today</span> :<i class="o">=</i> <i class="s">"2027-04-19"</i>
+    <i class="s">"back"</i>, state <i class="o">..</i> <i class="p">[</i>record : <i class="s">""</i>, others : <i class="p">[</i><i class="p">]</i>, log : <i class="p">[</i><i class="p">]</i>, note : <i class="s">""</i><i class="p">]</i>
+    <i class="k">any</i>, state
+
+<i class="m">draw</i> :
+  s <i class="p">|</i>
+  <i class="m">mine</i> : in-view <i class="p">[</i><span class="path">s<span class="sep"> </span>rfis</span>, <span class="path">s<span class="sep"> </span>view</span><i class="p">]</i>
+  <i class="m">open</i> : mine keep <i class="p">[</i>r <i class="p">|</i> <span class="path">r<span class="sep"> </span>status</span> <i class="o">=</i> <i class="s">"Open"</i><i class="p">]</i>
+  <i class="m">late</i> : mine keep <i class="p">[</i>r <i class="p">|</i> is-late <i class="p">[</i>r, <span class="path">s<span class="sep"> </span>today</span><i class="p">]</i><i class="p">]</i>
+  <i class="m">age</i> : <i class="k">if</i> <i class="p">(</i>open count <i class="o">=</i> <i class="n">0</i><i class="p">)</i> <i class="p">[</i><i class="n">0</i>, <i class="p">(</i>open fold <i class="p">[</i><i class="n">0</i>, <i class="p">[</i>a r <i class="p">|</i> a <i class="o">+</i> <i class="p">(</i>days-open <i class="p">[</i>r, <span class="path">s<span class="sep"> </span>today</span><i class="p">]</i><i class="p">)</i><i class="p">]</i><i class="p">]</i><i class="p">)</i> <i class="o">/</i> <i class="p">(</i>open count<i class="p">)</i> <i class="o">+</i> <i class="n">0.5</i> floor<i class="p">]</i>
+  column
+    counts <i class="p">[</i>title, <i class="s">"<b>{open count}</b> open, on average <b>{days-said age}</b>"</i>, late count, <span class="path">s<span class="sep"> </span>today</span><i class="p">]</i></code></pre>
+<p>Today's colours; the space between steps drawn narrower, with a faint dot in it. The dot isn't in the text.</p></section>
+
+<section class="v vd" id="d"><h2>d. Roles</h2>
+<pre><code data-v="d"><span class="tg"><i class="r-nm">update</i></span> :
+  <i class="r-nm">state</i> <i class="r-nm">event</i> <i class="q">|</i>
+  <span class="tg"><i class="r-nm">i</i></span> : <i class="r-nm">event</i> <i class="r-fd">row</i>
+  <i class="r-nm">event</i> <i class="r-fd">on</i> <i class="r-ms">match</i>
+    "begin", <i class="r-nm">opened</i> <i class="q">[</i><i class="r-nm">state</i>, <i class="r-nm">event</i><i class="q">]</i>
+    "project", <span class="tg"><i class="r-nm">state</i> <i class="r-fd">view</i> <i class="r-fd">project</i></span> :<i class="q">=</i> <i class="r-nm">event</i> <i class="r-fd">is</i>
+    "find", <span class="tg"><i class="r-nm">state</i> <i class="r-fd">find</i></span> :<i class="q">=</i> <i class="r-nm">event</i> <i class="r-fd">text</i>
+    "send", <i class="r-nm">send-to</i> <i class="q">[</i><i class="r-nm">state</i>, <i class="r-nm">event</i> <i class="r-fd">id</i>, <i class="r-nm">event</i> <i class="r-fd">to</i><i class="q">]</i>
+    "close", <span class="tg"><i class="r-nm">state</i> <i class="r-fd">rfis</i> <i class="r-nm">i</i> <i class="r-fd">status</i></span> :<i class="q">=</i> "Closed"
+    "today", <span class="tg"><i class="r-nm">state</i> <i class="r-fd">today</i></span> :<i class="q">=</i> "2027-04-19"
+    "back", <i class="r-nm">state</i> <i class="q">..</i> <i class="q">[</i><span class="tg"><i class="r-nm">record</i></span> : "", <span class="tg"><i class="r-nm">others</i></span> : <i class="q">[</i><i class="q">]</i>, <span class="tg"><i class="r-nm">log</i></span> : <i class="q">[</i><i class="q">]</i>, <span class="tg"><i class="r-nm">note</i></span> : ""<i class="q">]</i>
+    <i class="r-ms">any</i>, <i class="r-nm">state</i>
+
+<span class="tg"><i class="r-nm">draw</i></span> :
+  <i class="r-nm">s</i> <i class="q">|</i>
+  <span class="tg"><i class="r-nm">mine</i></span> : <i class="r-nm">in-view</i> <i class="q">[</i><i class="r-nm">s</i> <i class="r-fd">rfis</i>, <i class="r-nm">s</i> <i class="r-fd">view</i><i class="q">]</i>
+  <span class="tg"><i class="r-nm">open</i></span> : <i class="r-nm">mine</i> <i class="r-ms">keep</i> <i class="q">[</i><i class="r-nm">r</i> <i class="q">|</i> <i class="r-nm">r</i> <i class="r-fd">status</i> <i class="q">=</i> "Open"<i class="q">]</i>
+  <span class="tg"><i class="r-nm">late</i></span> : <i class="r-nm">mine</i> <i class="r-ms">keep</i> <i class="q">[</i><i class="r-nm">r</i> <i class="q">|</i> <i class="r-nm">is-late</i> <i class="q">[</i><i class="r-nm">r</i>, <i class="r-nm">s</i> <i class="r-fd">today</i><i class="q">]</i><i class="q">]</i>
+  <span class="tg"><i class="r-nm">age</i></span> : <i class="r-ms">if</i> <i class="q">(</i><i class="r-nm">open</i> <i class="r-ms">count</i> <i class="q">=</i> 0<i class="q">)</i> <i class="q">[</i>0, <i class="q">(</i><i class="r-nm">open</i> <i class="r-ms">fold</i> <i class="q">[</i>0, <i class="q">[</i><i class="r-nm">a</i> <i class="r-nm">r</i> <i class="q">|</i> <i class="r-nm">a</i> <i class="q">+</i> <i class="q">(</i><i class="r-nm">days-open</i> <i class="q">[</i><i class="r-nm">r</i>, <i class="r-nm">s</i> <i class="r-fd">today</i><i class="q">]</i><i class="q">)</i><i class="q">]</i><i class="q">]</i><i class="q">)</i> <i class="q">/</i> <i class="q">(</i><i class="r-nm">open</i> <i class="r-ms">count</i><i class="q">)</i> <i class="q">+</i> 0.5 <i class="r-ms">floor</i><i class="q">]</i>
+  <i class="r-nm">column</i>
+    <i class="r-nm">counts</i> <i class="q">[</i><i class="r-nm">title</i>, "<b>{open count}</b> open, on average <b>{days-said age}</b>", <i class="r-nm">late</i> <i class="r-ms">count</i>, <i class="r-nm">s</i> <i class="r-fd">today</i><i class="q">]</i></code></pre>
+<p>No hues. Names in ink, field reads a shade softer, messages sent (and operators) in grey, the target of <code>:</code> and <code>:=</code> in bold.</p></section>
+
+<section class="v ve" id="e"><h2>e. Kinds</h2>
+<pre><code data-v="e">update :
+  state event |
+  i : event row
+  event on match
+    <i class="k-tx">"begin"</i>, opened [state, event]
+    <i class="k-tx">"project"</i>, state view project := event is
+    <i class="k-tx">"find"</i>, state find := event text
+    <i class="k-tx">"send"</i>, send-to [state, event id, event to]
+    <i class="k-tx">"close"</i>, state rfis i status := <i class="k-tx">"Closed"</i>
+    <i class="k-tx">"today"</i>, state today := <i class="k-dt">"2027-04-19"</i>
+    <i class="k-tx">"back"</i>, state .. [record : <i class="k-tx">""</i>, others : [], log : [], note : <i class="k-tx">""</i>]
+    any, state
+
+draw :
+  s |
+  mine : in-view [s rfis, s view]
+  open : mine keep [r | r status = <i class="k-tx">"Open"</i>]
+  late : mine keep [r | is-late [r, s today]]
+  age : if (open count = <i class="k-nu">0</i>) [<i class="k-nu">0</i>, (open fold [<i class="k-nu">0</i>, [a r | a + (days-open [r, s today])]]) / (open count) + <i class="k-nu">0.5</i> floor]
+  column
+    counts [title, <i class="k-tx">"<b>{open count}</b> open, on average <b>{days-said age}</b>"</i>, late count, s today]</code></pre>
+<pre><code data-v="extra">footings : <i class="k-nu">24</i> times [i | [id : <i class="k-tx">"F<b>{i}</b>"</i>, length : <span class="k-qt">2.4 m</span>, width : <span class="k-qt">2400 mm</span>, depth : <span class="k-qt">600 mm</span>]]</code></pre>
+<p>Plain text; a very faint tint behind dates, texts, numbers and quantities. The second line, from <code>13-concrete-units.sp</code>, has quantities; money in the apps is a plain number sent <code>dollars</code>, so only the compiler could tint it.</p></section>
+
+<section class="v vf" id="f"><h2>f. The target only</h2>
+<pre><code data-v="f"><span class="tg">update</span> :
+  state event |
+  <span class="tg">i</span> : event row
+  event on match
+    "begin", opened [state, event]
+    "project", <span class="tg">state view project</span> := event is
+    "find", <span class="tg">state find</span> := event text
+    "send", send-to [state, event id, event to]
+    "close", <span class="tg">state rfis i status</span> := "Closed"
+    "today", <span class="tg">state today</span> := "2027-04-19"
+    "back", state .. [<span class="tg">record</span> : "", <span class="tg">others</span> : [], <span class="tg">log</span> : [], <span class="tg">note</span> : ""]
+    any, state
+
+<span class="tg">draw</span> :
+  s |
+  <span class="tg">mine</span> : in-view [s rfis, s view]
+  <span class="tg">open</span> : mine keep [r | r status = "Open"]
+  <span class="tg">late</span> : mine keep [r | is-late [r, s today]]
+  <span class="tg">age</span> : if (open count = 0) [0, (open fold [0, [a r | a + (days-open [r, s today])]]) / (open count) + 0.5 floor]
+  column
+    counts [title, "<b>{open count}</b> open, on average <b>{days-said age}</b>", late count, s today]</code></pre>
+<p>Everything plain except the left side of <code>:</code> and <code>:=</code>, in bold.</p></section>
+</div>
+
+<footer>An experiment for the field note <a href="/notes/syntax-highlighting-experiments.html">Syntax Highlighting Experiments</a>. © 2026 TaskIAP. Released under the MIT licence.</footer>
+</div>
+</body>
+</html>
