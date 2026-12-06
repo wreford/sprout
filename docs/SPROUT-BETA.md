@@ -20,6 +20,8 @@ decides the language questions in part 1, one at a time.
 - [ ] `and`/`or` with an unbracketed right side that fails only for some data.
 - [ ] `if` and `match` shapes.
 - [ ] A field's allowed texts declared once and checked (a typo like "Aproved").
+- [ ] Every event a page's own controls can send is handled by its update, checked at load (from Elm; the owner: yes if
+      cheap); a button nobody handles is a load error with a plain fix. Measured: the check must add little to a page's load.
 
 ## 4. Errors (the owner: the best error messages ever)
 - [ ] One catalogue of every error kind; each has a mistaken program the suite runs on both engines.
