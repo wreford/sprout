@@ -73,6 +73,8 @@ literal-text : literal-text .. [
   ~small : (to : letters from-pairs, text split "" fold ["", [a c | l : to get c, a .. (if (l = none) [c, l])]])
   #capitalized : "the text with its first letter made a capital (a field's name as a label). Example: \"cost impact\" capitalized gives Cost impact"
   ~capitalized : (to : letters each [p | [p 2, p 1]] from-pairs, cs : text split "", if (cs count = 0) [text, (u : to get (cs 1), (if (u = none) [cs 1, u]) .. ((cs drop 1) join ""))])
+  #starts-with : "starts-with t: true when the text begins with t (what's typed so far, for completion). Example: [\"/rfi raise\" starts-with \"/rf\", \"rfi\" starts-with \"rfi-\"] gives [true, false]"
+  starts-with : [t | n : t count, text count >= n and ((text split "" take n join "") = t)]
   #digits : "the whole number the text's digits spell; anything that isn't a digit counts as 0. Example: \"0207\" digits gives 207"
   ~digits : text split "" fold [0, [n d | n * 10 + (if (d >= "0" and (d <= "9")) [["1", "2", "3", "4", "5", "6", "7", "8", "9"] keep [c | c <= d] count, 0])]]
   #day-number : "a date's day number: days since 01JAN1970, as 1.0's engine counts them (its dayOf), so two dates can be taken one from the other; the year is counted from March, so a leap day falls at a year's end. Example: \"2026-12-05\" day-number gives 20792"
@@ -83,6 +85,8 @@ literal-text : literal-text .. [
   ~weekday : ["Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday"] (text day-number mod 7 + 1)
   #ddmmmyyyy : "the date as it's shown: day, month in capitals, year; a text that isn't a date comes back as it is. Example: \"2026-12-05\" ddmmmyyyy gives 05DEC2026"
   ~ddmmmyyyy : (p : text split "-", if (p count < 3) [text, (m : p 2 match ["01", "JAN", "02", "FEB", "03", "MAR", "04", "APR", "05", "MAY", "06", "JUN", "07", "JUL", "08", "AUG", "09", "SEP", "10", "OCT", "11", "NOV", "12", "DEC", any, "?"], "{p 3}{m}{p 1}")])
+  #ddmmmyyyy-time : "a date and time (2027-04-19 14:05, as the change log and messages keep them) as it's shown; nothing for an empty text. Example: \"2027-04-19 14:05\" ddmmmyyyy-time gives 19APR2027 14:05"
+  ~ddmmmyyyy-time : (p : text words, if (p count = 0) ["", "{p 1 ddmmmyyyy}{if (p count > 1) [" " .. (p 2), ""]}"])
   #numbered : "numbered [n, width]: an id from a word and a number, width digits at least (3 unless given), so ids sort as texts. Example: [\"rfi\" numbered [5], \"action\" numbered [23, 2]] gives [\"rfi-005\", \"action-23\"]"
   numbered : [n width : 3 | d : "{n}", text .. "-" .. ((width - (d count)) max 0 times [i | "0"] fold ["", [a z | a .. z]]) .. d]
   #next-id : "next-id ids: the id after the highest one of this word's among ids (word-digits), at the width they're written (3 when there are none), so CORE's numbering carries on. Example: [\"action\" next-id [\"action-07\", \"action-22\", \"rfi-030\"], \"potential-change\" next-id [\"potential-change-05\", \"change-order-004\"], \"rfi\" next-id []] gives [\"action-23\", \"potential-change-06\", \"rfi-001\"]"

@@ -2898,6 +2898,39 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         ok(/requirement-201/.test(to) && /design-package-structural-01/.test(from) && /\+2 days/.test(panel) && /\+4 days/.test(again) && /risk-02/.test(to) && /Schedule impact \(days\): 2 → 4/.test(hist) && /Linked to risk-02/.test(hist) && /Added/.test(hist) && wide,
           `2.0 apps: an RFI on its own on a phone: links both ways (to requirement-201, from design-package-structural-01), its schedule impact changed in place and an id linked, kept after a reload, and its history from the change log: ${hist.trim().split("\n").filter(Boolean).slice(0, 2).join(" / ")}`);
         const n = await aviews(); await ap.click("button:text-is('All RFIs')"); await aafter(n); }
+      // PULSE (round 17): on a phone, an RFI raised by /rfi raise (the RFI app's own events) appears in the open RFI app
+      // live; a card for rfi-006 changes when it's answered in CORE; ? how many RFIs are late gives the RFI app's number,
+      // citing each; and the owner's four messages build a report, the date of birth refused for a project manager
+      { const pu = await actx.newPage(); pu.on("pageerror", e => pageErrors.push("PULSE: " + e.message));
+        const txt = () => pu.evaluate(() => document.querySelector("#app").innerText);
+        const until = (re, page = pu) => page.waitForFunction(re => new RegExp(re).test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", re, { timeout: 30000 });
+        const say = async (t, re) => { await pu.fill(".composer input", t); await pu.press(".composer input", "Enter"); await until(re) };
+        await pu.goto(BASE + "../2/apps/"); await pu.click("a:text-is('PULSE')"); await pu.waitForSelector(".composer input", { timeout: 30000 });
+        await pu.fill(".composer input", "/rfi "); const hint = await until("/rfi raise \"Subject\"").then(() => true, () => false);
+        await say('/rfi raise "Slab edge at grid C" "Is the edge form to stay?" 2027-04-26', "rfi-0\\d\\d raised");
+        const raised = (await txt()).match(/(rfi-0\d\d) raised/)[1];
+        const inRfi = await until(`${raised}[\\s\\S]*Slab edge at grid C`, ap).then(() => true, () => false);
+        await say("Can someone look at rfi-006 before the pour?", "rfi-006");
+        const card = () => pu.evaluate(() => [...document.querySelectorAll(".box.record")].map(b => b.innerText).find(t => /rfi-006/.test(t)) || "");
+        const before = await card();
+        const core = await actx.newPage(); await core.goto(BASE + "../workspace/#/rfi/rfi-006"); await core.waitForSelector('#drawer dd[data-edit="status"]', { timeout: 30000 });
+        await core.evaluate(async () => { const D = document.querySelector("#drawer"); D.querySelector('dd[data-edit="status"]').click(); const s = D.querySelector('dd[data-edit="status"] select'); s.value = "Answered"; s.dispatchEvent(new Event("change")); await (await import("../engine/store.js")).idle(); });
+        const liveCard = await pu.waitForFunction(() => [...document.querySelectorAll(".box.record")].some(b => /rfi-006/.test(b.innerText) && /Answered/.test(b.innerText)), null, { timeout: 15000 }).then(() => true, () => false);
+        await core.close();
+        await pu.selectOption("select[aria-label=Project]", "ALL"); await pu.waitForFunction(() => [...document.querySelectorAll("h2")].some(h => h.textContent === "Everything") && document.body.dataset.idle === "1", null, { timeout: 15000 });
+        await say("? how many RFIs are late", "RFIs late in view: \\d+");
+        const said = (await txt()).match(/RFIs late in view: (\d+)[^\n]*/)[0], late = +said.match(/\d+/)[0], cited = (said.match(/rfi-\d+/g) || []).length;
+        for (const q of ["? show me all resources named Steve", "? less detail", "? add DOB"]) await say(q, `${q.slice(2)}[\\s\\S]*Changed the report|${q.slice(2)}[\\s\\S]*Here is the report`);
+        await say("? show Stephens too", "Stephens too[\\s\\S]*3 found");
+        const report = await txt(), wide = await pu.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        await pu.goto(BASE + "../2/apps/app.html?name=rfi"); await pu.waitForFunction(() => /\d+ late/.test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        const app = +(await txt()).match(/(\d+) late/)[1];
+        await pu.selectOption("select[aria-label=Project]", "riverside-tower-site-offices"); await pu.waitForFunction(() => localStorage.getItem("taskiap.workspace.project") === "riverside-tower-site-offices" && document.body.dataset.idle === "1");   // the pick back, for the apps after
+        ok(hint && inRfi && /Open|Draft/.test(before) && liveCard && late === app && late > 0 && cited === late && wide,
+          `PULSE on a phone: /rfi raise made ${raised}, shown live in the open RFI app; the card for rfi-006 changed to Answered when CORE answered it; ? how many RFIs are late said ${late} citing ${cited} (the RFI app: ${app}); no sideways scroll`);
+        ok(/first name is Steve or Stephen or Steven or Stevie · name, company, phone · 3 found/.test(report) && /Matched Steve, Stephen, Steven/.test(report) && /DOB isn't shown: it's personal, and a project manager's role may not see it/.test(report) && /Stephen Osei/.test(report) && !/1979/.test(report),
+          "PULSE: the owner's four messages (all resources named Steve, less detail, add DOB, Stephens too) give the report's rows and columns, the date of birth refused for a project manager");
+        await pu.close(); }
       // meeting minutes: open it from the list, add an item to the latest meeting, reload, find it saved as a line of the meeting
       await ap.goto(BASE + "../2/apps/"); await ap.click("a:text-is('Meeting minutes')");
       await ap.waitForFunction(() => /meeting-15/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 });

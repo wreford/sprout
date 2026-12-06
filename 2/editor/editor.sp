@@ -3,7 +3,7 @@ kind : "app"
 about : "A page is a notebook: each of its fields is a cell, with its value shown under it. Tap a cell to edit it; the cells that use it run again as you type, and a cell waiting on a mistake says so.
 
 This editor is a page too. Open it from the list and change it: the change runs at once, without a reload. A broken edit doesn't stop it: the last good version keeps running, and the mistake shows in its cell. Save keeps a version in this browser's database."
-requires : ["save", "swap", "draft"]
+requires : ["save", "swap", "draft", "apps"]
 
 start :
   self : "editor", today : "", name : "", source : "", saved : "", version : 0, at : "", opens : 0

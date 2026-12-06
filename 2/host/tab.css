@@ -23,7 +23,7 @@ footer { margin-top: 28px; font-size: 13px; color: var(--muted); }
 .v-para p { margin: 0 0 .5em; max-width: 70ch; }
 .v-label { font-weight: 600; font-size: 14px; }
 .v-chip { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
-.v-button { font: inherit; font-size: 15px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+.v-button, .v-ask { font: inherit; font-size: 15px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 12px; min-height: 38px; cursor: pointer; }
 .v-button.on { background: var(--accent); color: var(--on); border-color: var(--accent); }
 .v-text-box { font: inherit; font-size: 16px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 40px; min-width: 0; flex: 1 1 12em; }
@@ -100,3 +100,17 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .code-hints button span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .code-hints button.first { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 @media (pointer: coarse) { body:has(.keybar:not([hidden])) .page { padding-bottom: 120px; } }
+/* PULSE: a chat in one column; mine to the right, the apps' and the assistant's replies quiet; the composer stays at the bottom */
+.v-image { display: block; max-width: 100%; max-height: 60vh; border-radius: 8px; }
+.v-column.box.mine { margin-left: 12%; border-color: var(--accent); }
+.v-column.box.reply { margin-right: 12%; background: var(--code); }
+.v-column.box.record { border-style: dashed; }
+.v-column.box.composer { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -8px 12px var(--bg); }
+.v-chip.unread { background: var(--accent); color: var(--on); border-color: var(--accent); }
+.v-output.report .out-table td, .v-output.report .out-table th { white-space: normal; }
+@media (max-width: 560px) {   /* a report's table: one card a row on a phone */
+  .v-output.report .out-table tr:first-child { display: none; }
+  .v-output.report .out-table, .v-output.report .out-table tbody, .v-output.report .out-table tr, .v-output.report .out-table td { display: block; }
+  .v-output.report .out-table tr { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 6px 0; }
+  .v-output.report .out-table td { border: 0; padding: 1px 0; }
+  .v-output.report .out-table td::before { content: attr(data-label) ": "; color: var(--muted); } }
