@@ -41,21 +41,21 @@ cards-of :
   s a |
   found : needing [a, in-view [a kind records, s view], s today]
   page : a app app
-  e : begin-as [s begin, a app, s view project]
-  cs : if (found count = 0) [[], commands [page, e, [[]]]]
-  found each [c | c .. [title : page title, labels : a kind field-labels, acts : acts-for [page, e, cs, c r]]]
+  s0 : a app begun-with (s begin with ["project", s view project])
+  cs : if (found count = 0) [[], commands [a app, page, s0, [[]]]]
+  found each [c | c .. [title : page title, labels : a kind field-labels, acts : acts-for [a app, page, s0, cs, c r]]]
 #acts-for : "the actions an app has for a record: those drawn for its id as the app opens; else those drawn once what it came from is opened (an action item's meeting)"
 acts-for :
-  page e cs r |
+  name page s0 cs r |
   mine : cs keep [c | c id = (r id)]
   from : r get "from"
   up : cs keep [c | from != none and (c id = from)]
-  if (mine count > 0 or (up count = 0)) [mine, commands [page, e, [[up 1 on]]] keep [c | c id = (r id)]]
+  if (mine count > 0 or (up count = 0)) [mine, commands [name, page, s0, [[up 1 on]]] keep [c | c id = (r id)]]
 #the-forecast : "PATH's forecast as PATH works it out when it opens (its first runs, the same each time), a card when its P80 finish isn't the one you last looked at"
 forecast-card :
   s |
   page : "path" app
-  if (s pages keep [p | p = "path"] count = 0) [[], (p : (page update [page start, begin-as [s begin, "path", s view project]]) plan, if (p said runs = 0) [[], forecast-said [p, s looks, page title]])]
+  if (s pages keep [p | p = "path"] count = 0) [[], (p : ("path" begun-with (s begin with ["project", s view project])) plan, if (p said runs = 0) [[], forecast-said [p, s looks, page title]])]
 forecast-said :
   p looks title |
   was : if (looks count = 0) ["", looks 1 p80]
@@ -73,7 +73,7 @@ do-act :
   c : card-of [s, id]
   cmd : c acts k
   fill : cmd needs keep [n | n kind = "text-box"] each [n | n on .. [text : typed-in [s, id, n text]]]
-  after : act [c app app, begin-as [s begin, c app, s view project], cmd, fill]
+  after : act [c app app, c app begun-with (s begin with ["project", s view project]), cmd, fill]
   said : after get "note"
   s .. [acted := s acted .. [[app : c title, id : id]], note := if (said = none or (said = "")) ["{cmd text} {id}: done.", said]]
 #later : "put away until tomorrow (the next working day): a record of yours in the store, so it stays put away on every device"
@@ -96,7 +96,7 @@ update :
   state event |
   event on match
     "begin", opened [state, event]
-    "project", opened [state, begin-as [state begin, "today", event is]]
+    "project", opened [state, state begin with ["project", event is] with ["again", false]]
     "act", do-act [state, event id, event k]
     "type", state .. [typed := state typed with ["{event id}-{event hint as-id}", event text]]
     "skip", state .. [skipped := state skipped .. [event id], open := "", note := ""]

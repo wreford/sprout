@@ -3168,6 +3168,36 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         await ap.reload(); await gsettle(); const wf3 = await gfin();
         ok(w1.said.includes(gname) && /moves the finish/.test(w1.said) && w1.real === wf0 && w1.fork !== wf0 && w1.bars > 5 && w1.wide && w1.docked && wf1 === wf0 && w2.fork === w1.fork && wnote && wf2 === w1.fork && wf3 === w1.fork,
           `WHAT-IF on a phone: "${w1.said}"; real ${w1.real} beside the what-if's ${w1.fork}, ${w1.bars} what-if bars under the real ones, Apply docked in thumb reach, no sideways scroll; after a reload the finish is still ${wf1} (nothing reached the store); applied with a why it's ${wf2}, and ${wf3} after a reload`); }
+      // the project home (Basecamp's): first in the list; each app a tile with its own figures (RFIs, PATH's finish and P80,
+      // change orders in dollars), numbers right-aligned in tabular figures, late red and nothing green; an RFI raised in
+      // another tab shows at once (a tile's figure and the changes since you last looked); Seen empties the list, after a reload too
+      await ap.goto(BASE + "../2/apps/"); const hfirst = await ap.evaluate(() => document.querySelector("#apps a").textContent); await ap.click("a:text-is('Project home')");
+      const hfig = (tile, words) => ap.evaluate(([t, w]) => { const fs = [...[...document.querySelectorAll("a.tile")].find(a => a.firstElementChild.textContent === t)?.querySelectorAll(".figs > *") || []], k = fs.findIndex((f, i) => i % 2 && f.textContent === w); return k > 0 ? fs[k - 1].textContent : null }, [tile, words]);
+      await ap.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && /P80/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const hlook = await ap.evaluate(() => { const fig = document.querySelector(".figs .fig"), s = getComputedStyle(fig);
+        return { wide: document.documentElement.scrollWidth <= innerWidth, right: s.textAlign === "right" && /tabular-nums/.test(s.fontVariantNumeric), notice: /Demonstration only/.test(document.body.innerText),
+          green: [...document.querySelectorAll("#app *")].some(e => { const [r, g, b] = (getComputedStyle(e).color.match(/\d+/g) || [0, 0, 0]).map(Number); return g > r + 40 && g > b + 40 }), across: getComputedStyle(document.querySelector(".tiles")).gridTemplateColumns.split(" ").length } });
+      const hwith = +(await hfig("RFIs", "with you")), hp80 = await hfig("PATH", "P80"), happroved = await hfig("Change orders", "approved");
+      { const other = await actx.newPage(); await other.goto(BASE + "../2/apps/app.html?name=rfi"); await other.waitForFunction(() => document.querySelectorAll(".box").length > 3 && document.body.dataset.idle === "1", null, { timeout: 30000 });
+        await other.click("button:text-is('Add')"); await other.waitForSelector("input[aria-label='Subject']"); await other.fill("input[aria-label='Subject']", "Home tile check"); await other.fill("input[aria-label='Answer needed by']", "2027-04-30"); await other.click("button:text-is('Raise')");
+        await other.waitForFunction(() => /raised/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }); await other.close(); }
+      const hlive = await ap.waitForFunction(w => { const t = [...document.querySelectorAll("a.tile")].find(a => a.firstElementChild.textContent === "RFIs"), fs = [...t.querySelectorAll(".figs > *")];
+        return +fs[fs.findIndex((f, i) => i % 2 && f.textContent === "with you") - 1].textContent === w + 1 && /Home tile check added/.test(document.body.innerText) }, hwith, { timeout: 30000 }).then(() => true, () => false);
+      n = await aviews(); await ap.click("button:text-is('Seen')"); await aafter(n);
+      await ap.reload(); await ap.waitForFunction(() => document.querySelectorAll("a.tile").length > 6 && document.body.dataset.idle === "1", null, { timeout: 60000 });
+      const hseen = /Nothing new\./.test(await ap.innerText("#app"));
+      ok(hfirst === "Project home" && hlook.wide && hlook.right && hlook.notice && !hlook.green && hlook.across === 2 && /^\d\d[A-Z]{3}\d{4}$/.test(hp80 || "") && /^\$[\d,]+(\.\d\d)?$/.test(happroved || "") && hlive && hseen,
+        `2.0 apps: the project home is first in the list; on a phone its tiles sit ${hlook.across} across, no sideways scroll, figures right-aligned in tabular figures, nothing green (PATH P80 ${hp80}, change orders ${happroved} approved); an RFI raised in another tab shows at once (with you ${hwith} to ${hwith + 1}, and in what changed); Seen empties the list, after a reload too`);
+      // the quick switcher (Slack's), on every 2.0 page: Find on a phone (Ctrl-K or ⌘-K on a keyboard), words or an id as you type, from
+      // the store's full-text index; Enter opens the first found where it lives (rfi-004 in the RFI app, on its own); Escape closes it
+      await ap.tap("#find"); await ap.waitForSelector(".finder:not([hidden]) input");
+      await ap.fill(".finder input", "ramp"); const sramp = await ap.waitForFunction(() => [...document.querySelectorAll(".finder a.found")].some(a => /^rfisrfi-004Ramp length/.test(a.textContent)), null, { timeout: 15000 }).then(() => true, () => false);
+      await ap.fill(".finder input", "punch"); const sapp = await ap.waitForFunction(() => /^app/.test(document.querySelector(".finder a.found")?.textContent || "") && /Punch list/.test(document.querySelector(".finder a.found").textContent), null, { timeout: 15000 }).then(() => true, () => false);
+      await ap.keyboard.press("Escape"); const sclosed = await ap.evaluate(() => document.querySelector(".finder").hidden);
+      await ap.keyboard.press("Control+k"); await ap.waitForSelector(".finder:not([hidden]) input"); await ap.fill(".finder input", "rfi-004");
+      await ap.waitForFunction(() => /rfi-004/.test(document.querySelector(".finder a.found")?.textContent || ""), null, { timeout: 15000 }); await ap.keyboard.press("Enter");
+      const sshown = await ap.waitForFunction(() => /name=rfi&show=rfi-004/.test(location.href) && /All RFIs/.test(document.body.innerText) && /Ramp length/.test(document.body.innerText) && document.body.dataset.idle === "1", null, { timeout: 30000 }).then(() => true, () => false);
+      ok(sramp && sapp && sclosed && sshown, `2.0 apps: the quick switcher on a phone finds rfi-004 from "ramp" (its subject) and the Punch list app from "punch" as you type; Escape closes it; Ctrl-K, rfi-004 and Enter open it in the RFI app on its own ${sshown ? "" : JSON.stringify({ sramp, sapp, sclosed, at: await ap.evaluate(() => location.search + " " + document.body.innerText.slice(0, 300)) })}`);
       await actx.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });

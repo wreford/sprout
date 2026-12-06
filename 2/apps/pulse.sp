@@ -44,23 +44,24 @@ threads : [s | ms : in-view [s messages, s view], [channel s] .. ((ms each [m | 
 last-at : [s t | ms : in-thread [s, t], if (ms count = 0) ["", ms last id]]
 thread-title : [s t | r : s records keep [x | x id = t], if (t = (channel s)) [if (t = "ALL") ["Everything", (p : s view projects keep [x | x id = t], if (p count = 0) [t, p 1 title])], if (r count = 0) [t, "{t} {text-of (r 1 get "title")}"]]]
 
-#first-open : "the messages and the reader's marks, the apps found in the pages kept, the records the messages name (so their cards are live: when one of those kinds changes, this is sent begin again), and the people; the channel of the project in view to start"
+#first-open : "the messages and the reader's marks, the apps in the list of apps (but those that drive the apps, as this one does), the records the messages name (so their cards are live: when one of those kinds changes, this is sent begin again), and the people; the channel of the project in view to start"
 opened :
   s e |
   ms : "messages" records
   me : e who
-  pages : e get "pages"
-  s1 : s .. [today := e today, who := me, view := e project view-of, begin := e, messages := ms, seen := "seen" records keep [x | x id = (seen-id me)], apps := if (pages = none) [[], apps-in pages], menu := start menu]
+  listed : e get "apps"
+  s1 : s .. [today := e today, who := me, view := e project view-of, begin := e, messages := ms, seen := "seen" records keep [x | x id = (seen-id me)], apps := if (listed = none) [[], listed keep [x | x name app get "kind" = "app" and (drives (x name) = false)]], menu := start menu]
   s2 : if (e get "again" = true and (s thread != "")) [s1, s1 .. [thread := channel s1]]
   s3 : s2 .. [records := named-records s2, people := "contacts" records]
   s3 .. [results := results-for s3]
-apps-in : [ps | ps keep [p | p != "pulse" and (p app get "kind" = "app")] each [p | [name : p, title : p app title]]]
+#drives-the-apps : "a page that drives the other apps (this one, the project home): it requires apps"
+drives : [name | rs : name app get "requires", rs != none and (rs keep [r | r = "apps"] count > 0)]
 #records-named : "the records the messages in view name (their kinds read, not every record kept)"
 named-records : [s | ids : (in-view [s messages, s view] fold [[s thread], [a m | a .. (ids-in (m text)) .. (m cites)]]) unique, ids each [i | kind-of i] keep [k | k != ""] unique each [k | k records] fold [[], [a x | a .. x]]]
 
-#an-app-run-here : "another app's page opened as itself: the begin event this page was sent, as that app's own, with the project in view; its commands found from its page (the view's commands), drawn as it opens and with its Add form open"
-begin-of : [s name | begin-as [s begin, name, s view project]]
-commands-of : [s name | commands [name app, begin-of [s, name], [[], [[on : "open", is : "add"]]]]]
+#an-app-run-here : "another app's page opened as itself (the host's begun-with): its start sent the begin event this page was sent, with the project in view; its commands found from its page (the view's commands), drawn as it opens and with its Add form open"
+opened-app : [s name | name begun-with (s begin with ["project", s view project])]
+commands-of : [s name | commands [name, name app, opened-app [s, name], [[], [[on : "open", is : "add"]]]]]
 #a-command-said : "a command as typed: its app, the record (if any), the action and what it needs, the boxes as their hints in quotes and the choices by what they choose"
 said-as : [c | parts : c needs keep [n | n kind = "button"] each [n | text-of (n on get "part")] keep [p | p != ""] unique, "/{c app} {if (c id = "") ["", "{c id} "]}{c text small}" .. ((c needs keep [n | n kind = "text-box"] each [n | " \"{n text}\""]) .. (parts each [p | " {p}"]) join "")]
 typed-as : [c | "/{c app} {if (c id = "") ["", "{c id} "]}{c text small} "]
@@ -99,7 +100,7 @@ perform :
   dbox : boxes keep [b | b box = "date"]
   tbox : boxes keep [b | b box != "date"]
   fill : [bs vs | bs count times [k | k] keep [k | k <= (vs count)] each [k | (bs k) on .. [text : vs k]]]
-  done : act [a, begin-of [s, name], c, (fill [tbox, ts]) .. (fill [dbox, ds]) .. (picked each [n | n on])]
+  done : act [a, opened-app [s, name], c, (fill [tbox, ts]) .. (fill [dbox, ds]) .. (picked each [n | n on])]
   note : done get "note"
   text : if (note = none or (note = "")) ["{c text}{if (c id = "") ["", " " .. (c id)]}: done.", note]
   [who : a title, text : text, cites : (ids-in text .. [c id]) keep [i | i != ""] unique]
@@ -237,6 +238,7 @@ update :
     "unphoto", state .. [photo := "", place := ""]
     "send", send state
     "thread", open-thread [state, event id]
+    "show", open-thread [state, event id]
     "threads", state .. [list := state list = false]
     "apply", settle [state, event id, true]
     "dismiss", settle [state, event id, false]
@@ -285,6 +287,9 @@ composer :
   s |
   attached : if (s photo = "" and (s place = "")) [nothing, row ((if (s photo = "") [[], [image [s photo, "The photo to send"]]]) .. (if (s place = "") [[], [chip "at {s place}"]]) .. [button ["Take off", [on : "unphoto"]]])]
   dock [hints s, attached, row [text-box [text : s draft, on : [on : "draft"], hint : "Message, / or ?", live : true, enter : [on : "send"]], button ["Send", [on : "send"]]]]
+
+#summary : "the project's talk, for the project's home: its threads and how many messages are new to the reader"
+summary : [s | all : threads s, [[all count, if (all count = 1) ["thread", "threads"]], [all fold [0, [n x | n + (unread [s, x])]], "new"]]]
 
 draw :
   s |

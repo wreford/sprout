@@ -187,6 +187,8 @@ rfi-panel :
 
 #the-columns : "the log as a grid and a board: the fields changed in place, as on an RFI's own page, and how long it has been open and whether it's late as formulas"
 columns : [s | [[field : "id", label : "RFI", lock : true], [field : "title", label : labels title], [field : "status", label : labels status, options : ["Draft", "Open", "Answered", "Closed"]], [field : "due", label : labels due, kind : "date"], [field : "court", label : labels court, options : ["Contractor", "Designer", "Owner", "—"]], [field : "to", label : labels to], [field : "discipline", label : labels discipline], [field : "days", label : "Days", kind : "number"], [label : "Days open", step : [r | if (r status = "Open") [r days-open (s today), ""]]], [label : "Late", step : [r | if (r is-late (s today)) ["late", ""]]]]]
+#summary : "the RFIs of the project in view in a few figures, for the project's home: open, late, and those with us (the ball in our court)"
+summary : [s | mine : in-view [s rfis, s view], [[mine keep [r | r status = "Open"] count, "open"], [mine keep [r | r is-late (s today)] count, "late", late : true], [mine keep [r | r ball = "us"] count, "with you"]]]
 
 draw :
   s |

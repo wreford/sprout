@@ -95,6 +95,8 @@ item-box :
 
 #the-columns : "the punch list as a grid and a board: every field changed in place, the location worked out from the level and area, and who has the ball and whether it's late as formulas"
 columns : [s | [[field : "id", label : "Item", lock : true], [field : "title", label : "What's wrong"], [field : "status", label : "Status", options : ["Open", "Done", "Closed"]], [field : "level", label : "Level", options : made-up levels], [field : "area", label : "Area", options : made-up areas], [field : "trade", label : "Trade", options : s trades], [field : "due", label : "Due", kind : "date"], [label : "Ball with", step : [i | ball i]], [label : "Late", step : [i | if (is-late [i, s today]) ["late", ""]]]]]
+#summary : "the punch list of the project in view in a few figures, for the project's home: open, done and waiting to be checked, late"
+summary : [s | mine : in-view [s items, s view], [[mine keep [i | i status = "Open"] count, "open"], [mine keep [i | i status = "Done"] count, "to check"], [mine keep [i | is-late [i, s today]] count, "late", late : true]]]
 
 draw :
   s |

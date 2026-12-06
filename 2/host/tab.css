@@ -231,3 +231,24 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .b-back dd.editing .g-in { border: 1px solid var(--accent); border-radius: 6px; height: 34px; }
 @media (prefers-reduced-motion: reduce) { .b-card, .b-lane, .g-wrap { transition: none; scroll-behavior: auto; } .b-card.landed { animation: none; } }
 @media (max-width: 760px) { .g th, .g td { max-width: 15em; } }
+/* the quick switcher (Ctrl-K or ⌘-K, Find): a box over the page, near the top (a phone's keyboard below it), what's found under it */
+.top #find { margin-left: auto; min-height: 32px; padding: 3px 14px; }
+.top #find + #edit { margin-left: 0; }
+.finder { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 55%, transparent); padding: max(10px, env(safe-area-inset-top)) 12px 12px; overflow-y: auto; }
+.finder > .switcher { max-width: 640px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; box-shadow: 0 8px 30px rgb(0 0 0 / .18); gap: 2px; }
+.finder .v-text-box { flex: none; margin-bottom: 6px; }
+a.v-link { color: inherit; text-decoration: none; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; min-width: 0; border-radius: 8px; }
+a.v-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+a.found { padding: 8px; min-height: 44px; align-items: center; }
+a.found:hover, a.found:focus { background: var(--code); outline: none; }
+a.found:first-of-type { background: var(--code); }   /* Enter opens it */
+/* a project home: a tile a tool (Basecamp's), two across on a phone, more on a wide screen; figures right-aligned, one width each */
+.v-column.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+a.tile { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 96px; }
+a.tile:hover { border-color: var(--accent); }
+.figs { display: grid !important; grid-template-columns: auto 1fr; gap: 1px 8px; font-size: 14px; }
+.figs .v-label { font-weight: 400; } .figs .fig { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.v-label.late { color: var(--bad); }
+.v-row.changed { flex-wrap: nowrap; align-items: baseline; font-size: 14px; border-top: 1px solid var(--line); padding-top: 6px; }
+.v-row.changed > :first-child { flex: 1; min-width: 0; } .v-row.changed .when { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+a.found .v-label.quiet { font-weight: 400; }

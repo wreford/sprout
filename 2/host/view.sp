@@ -59,6 +59,12 @@ links-both-ways : [to from opens off | column ([label "Links to"] .. (if (to cou
 history-view : [hs | column ([label "History"] .. (hs each [h | para "{h when}{if (h who = "") ["", ", {h who}"]}: {h what join "; "}" .. [class : "quiet"]]))]
 #image : "image [src, alt]: a picture (a photo taken in the field, kept as a data address), fitted to the width"
 image : [src alt | [tag : "image", src : src, hint : alt]]
+#link-fields : "link [go, kids]: its kids as one thing to tap that opens another page (go: its address), as a link does: a project home's tile, what the quick switcher found"
+link : [go kids | [tag : "link", go : go] .. kids]
+#tile-fields : "tile [title, figures, go]: one tool on a project's home (Basecamp's): its name, then its few figures now, each [value, words] (late : true makes it red), the values right-aligned in figures of one width; the whole tile opens the tool. Example: tile [\"RFIs\", [[4, \"open\"], [1, \"late\", late : true]], \"app.html?name=rfi\"] 3 2 class gives \"figs\""
+tile : [t figs go | link [go, [label t, column (figs fold [[], [a f | c : if (f get "late" = true and (f 1 != 0)) ["late", ""], a .. [label "{f 1}" .. [class : "fig {c}"], label (f 2) .. [class : c]]]]) .. [class : "figs"]]] .. [class : "tile"]]
+#switcher-fields : "switcher [text, found]: the quick switcher, on every page (Slack's; Ctrl-K or ⌘-K, or Find at the top): a box to type into, then what's found as you type, each [what, id, title, go] a line that opens it; Enter opens the first, the arrow keys move between them, Escape closes it"
+switcher : [t found | column ([text-box [text : t, on : [switch : "find"], hint : "Find an app, a record or a person", live : true]] .. (if (found count = 0) [[para (if (t = "") ["Type a few letters.", "Nothing found for {t}."]) .. [class : "quiet"]], found each [x | link [x go, [chip (x what), label (if (x what = "app") [x title, x id]), if (x what = "app" or (x title = "")) [nothing, label (x title) .. [class : "quiet"]]]] .. [class : "found"]]])) .. [class : "switcher"]]
 #ask-fields : "ask [text, what, on]: a button that asks the phone for something and sends on with text: what \"photo\" (the camera or a picture, made small, as a data address) or \"place\" (where the phone is: latitude, longitude and how sure, ±8 m)"
 ask : [t what on | [tag : "ask", text : t, ask : what, on : on]]
 #controls : "controls view: what a person can press or type into in a view, in the order drawn: each button and text box as [kind, text, on, box] (a text box's text is its hint, box its kind: date, number…), so a page can send another app's update the very events that app's own buttons send (PULSE's / commands). Example: controls (row [text-box [text : \"\", on : [on : \"a\"], hint : \"Answer\"], button [\"Answer\", [on : \"b\"]]]) each [c | c text] gives [\"Answer\", \"Answer\"]"
@@ -68,20 +74,17 @@ controls : [v |
   mine : if (t = "button" or (t = "text-box")) [[[kind : t, text : said (if (t = "button") ["text", "hint"]), on : v on, box : said "kind"]], []]
   if (t = none) [[], mine .. (v count times [i | controls (v i)] fold [[], [a x | a .. x]])]
 ]
-#commands : "commands [page, begin, opens]: what another app can do, found from its own page (decision 85), never listed by hand: the page (the host's \"rfi\" app) opened with begin as its own begin event, then drawn after each list of events in opens ([[]]: its first screen; PULSE adds one with its Add form open); each action a button that isn't a choice (a choice's on says is) nor a record's own number, as [app, text, id (the record it's for, or \"\"), on, opens (the events that draw it), needs (the text boxes and choices drawn since the button before it)], each once"
-#begin-as : "begin-as [begin, name, project]: the begin event a page was sent, as another app's own (self its name, the project in view, not again), to open that app's page here"
-begin-as : [e name p | e with ["self", name] with ["project", p] with ["again", false]]
+#commands : "commands [name, page, s0, opens]: what another app can do, found from its own page (decision 85), never listed by hand: the app called name, its page (the host's \"rfi\" app) from s0, its state once begun (the host's \"rfi\" begun-with e), drawn after each list of events in opens ([[]]: its first screen; PULSE adds one with its Add form open); each action a button that isn't a choice (a choice's on says is) nor a record's own number, as [app (name), text, id (the record it's for, or \"\"), on, opens (the events that draw it), needs (the text boxes and choices drawn since the button before it)], each once"
 command-id : [c | i : c on get "id", if (i = none) ["", i]]
 is-choice : [c | c kind = "button" and (c on get "is" != none) and (c on on != "open")]
 is-action : [c | c kind = "button" and (c on get "is" = none) and (c text != (command-id c))]
 is-edge : [c | c kind = "button" and (is-choice c = false)]
-commands : [a e opens |
-  s0 : a update [a start, e]
-  all : opens fold [[], [acc o | cs : controls (a draw (o fold [s0, [st x | a update [st, x]]])), acc .. (cs count times [k | k] keep [k | is-action (cs k)] each [k | j : (k - 1) times [i | i] keep [i | is-edge (cs i)], from : if (j count = 0) [0, j last], [app : e self, text : cs k text, id : command-id (cs k), on : cs k on, opens : o, needs : cs take (k - 1) drop from]])]]
+commands : [name a s0 opens |
+  all : opens fold [[], [acc o | cs : controls (a draw (o fold [s0, [st x | a update [st, x]]])), acc .. (cs count times [k | k] keep [k | is-action (cs k)] each [k | j : (k - 1) times [i | i] keep [i | is-edge (cs i)], from : if (j count = 0) [0, j last], [app : name, text : cs k text, id : command-id (cs k), on : cs k on, opens : o, needs : cs take (k - 1) drop from]])]]
   all fold [[], [kept c | if (kept keep [x | x text = (c text) and (x id = (c id))] count > 0) [kept, kept .. [c]]]]
 ]
-#act : "act [page, begin, command, fill]: a command done as a person would at that app: its page opened with begin, the events that draw the command, those that fill what it needs (fill: each text box's on with text, each choice's on), then the command's own; the app's state after (its note says what it did). Its saves are the app's own, in this turn"
-act : [a e c fill | (c opens .. fill .. [c on]) fold [a update [a start, e], [st x | a update [st, x]]]]
+#act : "act [page, s0, command, fill]: a command done as a person would at that app: from s0, its page's state once begun (the host's \"rfi\" begun-with e), the events that draw the command, those that fill what it needs (fill: each text box's on with text, each choice's on), then the command's own; the app's state after (its note says what it did). Its saves are the app's own, in this turn"
+act : [a s0 c fill | (c opens .. fill .. [c on]) fold [s0, [st x | a update [st, x]]]]
 #record-view : "record-view [r, labels, today, all]: a record shown the same in every app: its id and title (or name) as a heading; its status, due date (late marked) and who has the ball as chips; then each field that says something under its label (labels: CORE's, as the host's \"rfis\" field-labels gives them; a field with no label isn't shown), dates as 19APR2027; the first four, or every one with all true"
 record-view : [r labels today all |
   text : [f | v : r get f, if (v = none) ["", "{v}"]]
