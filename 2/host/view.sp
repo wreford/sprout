@@ -21,6 +21,8 @@ frame : [on v | [tag : "frame", on : on, v]]
 nothing : [tag : "nothing"]
 #text-box-fields : "text, on, hint (what it's for), kind (\"date\" for a date, kept as 2026-12-05; \"number\" for a count, a phone's number keys; \"signed\" for a number that may be less than 0, the plain keyboard, as no phone's number pad is sure to have a minus key): a line people type into; on comes back with text when they're done"
 text-box : [c | [tag : "text-box"] .. c]
+#dock-kids : "controls kept at the bottom of a phone's screen, in thumb reach, as the page scrolls under them (a message being written, Apply and Discard): a box of its kids. Example: dock [button [\"Send\", [on : \"send\"]]] class gives box dock"
+dock : [kids | [tag : "column", class : "box dock"] .. kids]
 #box-kids : "an app's record or form, framed: its kids one under another"
 box : [kids | [tag : "column", class : "box"] .. kids]
 #card-fields : "name, uses (the names it reads), status, pulse, focus, on: one cell of a notebook"

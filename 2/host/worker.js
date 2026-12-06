@@ -291,7 +291,7 @@ function pumpNow() {
   if (app && !hush) draw(t0);
   const due = loop.nextDue(); if (!live && due !== null) timer = setTimeout(pump, Math.max(0, due - Date.now()));
 }
-const loopOptions = () => ({ up, effects, route, who: 'unknown', fields: k => FIELDS[k],
+const loopOptions = () => ({ up, effects, route, get who() { return boot.who || 'unknown' }, fields: k => FIELDS[k],   // who: the person using it (TRACE), kept with each turn and change
   done(ev, result, r) { if (parked && r.kinds) parked.wrote = true; if (ev.kind === 'ui') { state = result; for (const k of r.reads.keys()) app?.kinds.add(k) } for (const e of r.later || []) loop.push('ui', e, { retries: 0 }); for (const e of r.after || []) { loop.push('ui', e, { retries: 0, priority: -1 }); later = true }
     if (r.held.length) E.wrote(); if (r.kinds) heard?.postMessage({ changed: [...r.kinds] });
     if (r.kinds && ev.kind === 'ui' && app?.code.requires.includes('apps')) { for (const k of r.kinds) news.add(k); clearTimeout(newsAt); newsAt = setTimeout(again) } },   // a page driving other apps reads what they just wrote
@@ -363,8 +363,11 @@ function openApp(name, tries, today) {
   if (!app) throw new Error(notes.join('; '));
   state = app.code.start; app.kinds = new Set(); inbox.push(app.begin = { on: 'begin', self: name, pages: given ? names() : boot.pages ?? [], where, today, project: boot.project || PROJECT, who: boot.who || '', again: false, edit: '' }); return pump();
 }
-// for tests.js: open an app on the given database through the real loop, and give back its state
-export async function opened(name, source, today) { await openApp(name, [{ n: 0, source }], today); while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)); return S.show(state, 1, 1) }   // as it's stored, once its work in the background is done: canonical text
+// for tests.js: open an app on the given database through the real loop (as who), and give back its state; send it a
+// person's event; each once its work in the background is done
+const drained = async () => { while (live || inbox.length || loop.nextDue() !== null) await new Promise(r => setTimeout(r, 1)) };
+export async function opened(name, source, today, who) { if (who) boot = { ...boot, who }; await openApp(name, [{ n: 0, source }], today); await drained(); return S.show(state, 1, 1) }   // as it's stored: canonical text
+export async function sent(event) { inbox.push(event); await pump(); await drained(); return S.toJS(state) }
 export { check }; export const scopeUp = () => up, store = () => db;
 onmessage = async ({ data }) => {
   if (data.event) { inbox.push(data.event); return pump() }

@@ -2918,9 +2918,9 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
       { const pu = await actx.newPage(); pu.on("pageerror", e => pageErrors.push("PULSE: " + e.message));
         const txt = () => pu.evaluate(() => document.querySelector("#app").innerText);
         const until = (re, page = pu) => page.waitForFunction(re => new RegExp(re).test(document.querySelector("#app").innerText) && document.body.dataset.idle === "1", re, { timeout: 30000 });
-        const say = async (t, re) => { await pu.fill(".composer input", t); await pu.press(".composer input", "Enter"); await until(re) };
-        await pu.goto(BASE + "../2/apps/"); await pu.click("a:text-is('PULSE')"); await pu.waitForSelector(".composer input", { timeout: 30000 });
-        await pu.fill(".composer input", "/rfi "); const hint = await until("/rfi raise \"Subject\"").then(() => true, () => false);
+        const say = async (t, re) => { await pu.fill(".dock input", t); await pu.press(".dock input", "Enter"); await until(re) };
+        await pu.goto(BASE + "../2/apps/"); await pu.click("a:text-is('PULSE')"); await pu.waitForSelector(".dock input", { timeout: 30000 });
+        await pu.fill(".dock input", "/rfi "); const hint = await until("/rfi raise \"Subject\"").then(() => true, () => false);
         await say('/rfi raise "Slab edge at grid C" "Is the edge form to stay?" 2027-04-26', "rfi-0\\d\\d raised");
         const raised = (await txt()).match(/(rfi-0\d\d) raised/)[1];
         const inRfi = await until(`${raised}[\\s\\S]*Slab edge at grid C`, ap).then(() => true, () => false);
@@ -3091,6 +3091,22 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
         const glive = await ap.waitForFunction(([was, n]) => +(document.body.innerText.match(/(\d+) risks that may fire/) || [])[1] === n + 1 && (document.body.innerText.match(/P80 (\d\d[A-Z]{3}\d{4})/) || [])[1] !== was, [g80, gr0], { timeout: 30000 }).then(() => true, () => false);
         const g81 = await gp80(); await core.close();
         ok(gsettled && gspread && glive, `Hedge, live: PATH refines in the background to ${gruns} runs, each activity's P50 to P80 on its bar and how often it's critical; a risk added in CORE's risks app (likely, 40 days if it happens) moves PATH's P80 from ${g80} to ${g81} without a reload (${gr0} risks, then ${await grisks()})`); }
+      // WHAT-IF (round 20): on a phone, a what-if with 10 more working days on that activity: the fork beside the real
+      // schedule (both finishes, the sentence, its bars under the real ones); a reload shows the store untouched; then
+      // tried again and applied with a why: the finish is the fork's, still after a reload
+      { const wtry = async () => { let n = await aviews(); await ap.click("button:text-is('Try a what-if')"); await aafter(n);
+          n = await aviews(); await ap.selectOption("select[aria-label='Activity']", { label: gname }); await aafter(n);
+          n = await aviews(); await ap.fill("input[aria-label='Working days']", String(gdays + 15)); await ap.press("input[aria-label='Working days']", "Enter"); await aafter(n);
+          n = await aviews(); await ap.click("button:text-is('Add to What-if 1')"); await aafter(n);
+          return ap.evaluate(() => ({ said: (document.body.innerText.match(/10 more working days on [^\n]*/) || [""])[0], real: (document.body.innerText.match(/real (\d\d[A-Z]{3}\d{4})/) || [])[1], fork: (document.body.innerText.match(/what-if (\d\d[A-Z]{3}\d{4})/) || [])[1],
+            bars: document.querySelectorAll(".v-label.bar.fork").length, wide: document.documentElement.scrollWidth <= innerWidth, docked: getComputedStyle(document.querySelector(".dock")).position === "sticky" })) };
+        await ap.reload(); await gsettle(); const wf0 = await gfin(), w1 = await wtry();
+        await ap.reload(); await gsettle(); const wf1 = await gfin(), w2 = await wtry();
+        let n = await aviews(); await ap.fill("input[aria-label='Why apply it']", "The electricians are short a hand"); await aafter(n);
+        n = await aviews(); await ap.click("button:text-is('Apply')"); await aafter(n); const wnote = await ap.evaluate(() => /Applied What-if 1: .* Saved as decision-\d+, with who and why\./.test(document.body.innerText)), wf2 = await gfin();
+        await ap.reload(); await gsettle(); const wf3 = await gfin();
+        ok(w1.said.includes(gname) && /moves the finish/.test(w1.said) && w1.real === wf0 && w1.fork !== wf0 && w1.bars > 5 && w1.wide && w1.docked && wf1 === wf0 && w2.fork === w1.fork && wnote && wf2 === w1.fork && wf3 === w1.fork,
+          `WHAT-IF on a phone: "${w1.said}"; real ${w1.real} beside the what-if's ${w1.fork}, ${w1.bars} what-if bars under the real ones, Apply docked in thumb reach, no sideways scroll; after a reload the finish is still ${wf1} (nothing reached the store); applied with a why it's ${wf2}, and ${wf3} after a reload`); }
       await actx.close(); }
     // real work, measured (2/perf.html, small sizes here): every check passes (the same answer in 2.0, 1.0 and plain JS), every timing row has a number
     const rp = await browser.newPage(); rp.on("pageerror", e => pageErrors.push("2.0 perf: " + e.message)); await rp.goto(BASE + "../2/perf.html?small"); await rp.waitForSelector("#t[data-done]", { timeout: 180000 });

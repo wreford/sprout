@@ -39,6 +39,8 @@ body[data-mode="edit"] .top #edit { background: var(--accent); color: var(--on);
 .v-pick { font: inherit; font-size: 16px; color: var(--fg); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; min-height: 40px; min-width: 0; max-width: 100%; flex: 1 1 12em; }
 .v-column.box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; gap: 8px; }   /* an app's record or form */
 .v-chip.late { color: var(--bad); border-color: var(--bad); }   /* past its due date and still open */
+.v-label.bar.fork { color: var(--str); border-left: 3px solid var(--str); padding-left: 2px; margin-left: -5px; }   /* a what-if's bar, under the real one */
+.v-chip.fork { color: var(--str); border-color: var(--str); }
 .v-chip.critical, .v-label.bar.critical { color: var(--bad); border-color: var(--bad); }   /* on the critical path: no float (never green) */
 .v-label.bar { font: 12px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; overflow: hidden; color: var(--accent); font-weight: 400; }   /* a Gantt line: 40 places */
 .v-para.quiet p { color: var(--muted); font-size: 14px; margin: 0; }
@@ -113,7 +115,7 @@ i.k { color: var(--word); } i.o, i.p { color: var(--muted); } i.s b { font-weigh
 .v-column.box.mine { margin-left: 12%; border-color: var(--accent); }
 .v-column.box.reply { margin-right: 12%; background: var(--code); }
 .v-column.box.record { border-style: dashed; }
-.v-column.box.composer { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -8px 12px var(--bg); }
+.v-column.box.dock { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -8px 12px var(--bg); }   /* dock: controls in thumb reach (PULSE's composer, a what-if's Apply) */
 .v-chip.unread { background: var(--accent); color: var(--on); border-color: var(--accent); }
 .v-output.report .out-table td, .v-output.report .out-table th { white-space: normal; }
 @media (max-width: 560px) {   /* a report's table: one card a row on a phone */

@@ -297,7 +297,7 @@ drop-last-word : [d | ws : d words, ws take (ws count - 1) join " "]
 composer :
   s |
   attached : if (s photo = "" and (s place = "")) [nothing, row ((if (s photo = "") [[], [image [s photo, "The photo to send"]]]) .. (if (s place = "") [[], [chip "at {s place}"]]) .. [button ["Take off", [on : "unphoto"]]])]
-  (box [hints s, attached, row [text-box [text : s draft, on : [on : "draft"], hint : "Message, / or ?", live : true, enter : [on : "send"]], button ["Send", [on : "send"]]]]) .. [class := "box composer"]
+  dock [hints s, attached, row [text-box [text : s draft, on : [on : "draft"], hint : "Message, / or ?", live : true, enter : [on : "send"]], button ["Send", [on : "send"]]]]
 
 draw :
   s |

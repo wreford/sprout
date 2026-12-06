@@ -1180,6 +1180,27 @@ measuring on Node only (Chromium is closer to the phone, though not one).
 **Why.** The demonstration already crosses a response's 100 ms at ten thousand RFIs; queries fix that with SQLite as
 it is, and as-of and undo give every app something visible for a few queries.
 
+## 88. WHAT-IF: a what-if is a fork in the page's state; Apply is one turn with a decision (06DEC2026)
+
+**Decided (the assistant's, for the owner's WHAT-IF in PATH, idea 6, decision 65's Hedge).** A what-if is a named series
+of changes (an activity's working days, a start moved, a crew's size, a new risk, an open item clearing later) applied
+to copies of the records PATH already holds; cells never change, so the fork costs nothing and the real records can't
+be touched. It is worked out against the real schedule with the same dice (both in slices as PATH's refining draws
+them), and shows both finishes, P50s, P80s and costs, what became or stopped being critical, both sets of bars over one
+span, and the difference in a sentence. Several are kept side by side by name, in the page's state only. Apply, by a
+person, with a why: the changed records go through the app's own saves (the same as the change by hand, held to it by
+a test) in one turn, one transaction, plus a decision (CORE's `decisions`: what, by whom, when, why) linking them; the
+loop now logs the person using the app as who. A second crew divides that crew's activities' working days (rounded up),
+since the schedule doesn't level crews yet.
+
+**Alternatives.** The lab's fork of the store (sqlite3_deserialize, 7 to 11 ms) or a savepoint rolled back: both safe,
+but the app would read its records again from the copy, and a savepoint holds the store's write lock while a person
+thinks. What-ifs kept as records of their own (they'd outlive a reload, but the owner said nothing on a fork reaches the
+store until Applied). Apply with no record of why (TRACE gives who and when, not why).
+
+**Why.** The app already holds the records as values that can't change, so the cheapest safe fork is no copy at all;
+the store copy stays the way for a what-if that must run queries (a whole-store question, an overnight what-if).
+
 ## Next candidates (01DEC2026)
 
 - What holds work: done (decision 31).

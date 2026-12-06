@@ -302,6 +302,22 @@ for (const f of APPS.filter(f => /^kind : "app"$/m.test(read(f)))) { const name 
   let a, one, b, two, c; try { a = n(); one = await W.opened(name, src, '2027-04-19'); b = n(); two = await W.opened(name, src, '2027-04-19'); c = n() } catch (e) { one = 'threw: ' + e.message }
   extra.push([`the app ${name}: its begin event, through the real loop, reads CORE's records (${SHOWS[name]}), and a second open reads the same`, () =>
     [one.includes(`"${SHOWS[name]}`), b >= a, c === b, one === two].join(), 'true,true,true,true']); }
+// WHAT-IF (PATH, round 20): a fork of the project, through the real loop on the store: nothing on it reaches the store
+// until Apply; Apply is one turn (who, and a decision with why) and saves what the same change made by hand saves
+{ const d = W.store(), all = () => d.selectValue('select group_concat(kind || id || data) from records'), rec = id => d.selectValue("select data from records where kind = 'activities' and id = ?", [id]);
+  let got; try {
+    await W.opened('path', read('../apps/path.sp'), '2027-04-19', 'Priya Raman');
+    const n0 = d.selectValue('select max(n) from changes'), was = all(), act = 'activity-power';
+    for (const e of [{ on: 'try' }, { on: 'form', is: 'Working days' }, { on: 'draft', field: 'act', is: act }, { on: 'draft', field: 'n', text: '9' }, { on: 'add-change' },
+      { on: 'form', is: 'Risk' }, { on: 'draft', field: 'n', text: '8' }, { on: 'draft', field: 'cost', text: '9000' }, { on: 'add-change' }, { on: 'form', is: 'Crew' }, { on: 'draft', field: 'crew', is: 'riggers' }, { on: 'draft', field: 'n', text: '2' }, { on: 'add-change' }]) await W.sent(e);
+    const fork = (await W.sent({ on: 'apply' })), untouched = all() === was && d.selectValue('select max(n) from changes') === n0;
+    await W.sent({ on: 'why', text: 'the electricians are short a hand' }); const after = await W.sent({ on: 'apply' }), a = rec(act);
+    const made = d.selectObjects('select kind, who, turn from changes where n > ?', [n0]), turn = made[0]?.turn, dec = JSON.parse(d.selectValue("select data from records where kind = 'decisions' order by pos desc limit 1"));
+    const event = d.selectValue('select e.data from turns t join events e on e.id = t.event where t.id = ?', [turn]);
+    await W.sent({ on: 'days', id: act, text: '4' }); await W.sent({ on: 'days', id: act, text: '9' });
+    got = [fork.forks[0].changes.length, /^Say why first/.test(fork.note), untouched, new Set(made.map(m => m.turn)).size, made.every(m => m.who === 'Priya Raman'), [...new Set(made.map(m => m.kind))].sort().join(' '), dec.why, dec.by, /"apply"/.test(event), after.forks.length, a === rec(act)].join();
+  } catch (e) { got = 'threw: ' + e.message }
+  extra.push(['WHAT-IF: a fork of PATH (working days, a risk, a second crew) leaves the store untouched until Apply; Apply is one turn by its person, with a decision saying why, and saves what the same change by hand saves', () => got, '3,true,true,1,true,activities decisions risks,the electricians are short a hand,Priya Raman,true,0,true']) }
 // round 13's pain: a page naming a cell not written yet still runs as an app; the mistake is only where that cell is used
 { const src = read('../editor/pages/counter.sp').replace('"take", (', '"half", halved state\n    "take", (').replace('tests :', 'tests :\n  halved [count : 4] = [count : 2]'); let got;
   try { got = await W.opened('counter', src, '2027-04-19') } catch (e) { got = 'threw: ' + e.message }

@@ -26,6 +26,7 @@
 <li><strong>PULSE drives the apps through their own pages.</strong> A <code>/</code> command is the event the app's own button sends; commands are found from the apps, not listed. Messages are records; a report is one small value changed by each follow-up.</li>
 <li><strong>Behaviour by genes, not kinds.</strong> A gene is a plain cell of words that read the fields they need (<code>dated</code>, <code>ball-in-court</code>, <code>ranked</code>); ring 3 joins them onto the words every cell answers, so any record with the fields answers <code>r is-late today</code>. Records stay plain data. A word is found on the cell's own field, then the words cells answer where it's used, then a name; a missing field says which it needs.</li>
 <li><strong>Joining is writing.</strong> <code>[x, y]</code> is exactly <code>[x] .. [y]</code>: the right side's steps run after the left's and see its names, so a changed copy says <code>:=</code> (<code>s .. [note := ""]</code>) and a typo is an error, not a new field.</li>
+<li><strong>A what-if is a fork in the page's state.</strong> Its changes, in order, over the records the app already holds (cells never change, so nothing is copied and nothing real can be touched); worked out against the real schedule with the same dice; nothing reaches the store until a person applies it, in one turn, with a decision record saying who and why.</li>
 <li><strong>The editor is in every app.</strong> Loaded only when Edit is tapped, over the running app, with its live state as the preview. Edits are drafts in SQLite until Saved as a version.</li>
 </ol>
 
@@ -42,6 +43,7 @@
 <h2>Journal</h2>
 <h3>06DEC2026</h3>
 <ul>
+<li><strong>Scenarios as forks, without copying the store.</strong> The lab forked SQLite itself (7 to 11 ms); in PATH a what-if is only its changes, applied to the records in the page's state, which can't change. Apply turns them into the app's own saves in one turn, plus a decision (CORE's kind) with the why. The loop now logs the person using the app as who, not "unknown".</li>
 <li><strong>Genes, not kinds.</strong> Kinds of record (a field list per kind, <code>#kind</code> on every record, <code>rfis new</code>) were designed and set aside the same day for the owner's genes: behaviour composes by duck typing, nothing is classified first. Three genes in ring 3 replace the RFI app's own ball, rank and days open; the other apps follow. A lookup and the RFI page's draw cost the same as before.</li>
 <li><strong><code>[x, y]</code> is <code>[x] .. [y]</code></strong>: about 620 changed copies across the apps, the editor and the rings rewritten to <code>:=</code>, found by running the suites with a log of each collision.</li>
 <li><strong>The editor moved into every app</strong>, loaded only on Edit; the standalone editor stays for new pages.</li>
