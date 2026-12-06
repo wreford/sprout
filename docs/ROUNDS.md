@@ -38,6 +38,14 @@ notebook for reports (prose with live cells that recalculate); Excel's grid (edi
 column, fill down, paste from a spreadsheet, numbers right-aligned, keyboard first, a formula is a Sprout cell);
 Outlook's triage, follow-up flags, calendar and email in and out for records (an RFI or a transmittal by email).
 
+## Paths in the editor
+The owner, 06DEC2026: no dots in Sprout (x y z, not x.y.z), so this is where syntax highlighting and editor hints come
+in: x y z is shown as one path. The assistant's reading for the next IDE round: where the compiler knows a run of
+steps are field reads (a record of a known kind, a cell with those fields), the editor draws them as one unit (a faint
+shared underline, display only: nothing is added to the source or copied with it); the left side of `:` and `:=` is
+drawn as the target; tapping a path shows each step (rfi → status, a field of rfis); a step that falls through to a name
+lookup on a record with no such field is flagged with a did-you-mean.
+
 ## Questions every round asks itself
 The owner: ask yourself questions each run. Every round's entry ends with a Reflection answering: What did I learn?
 Which library should we update next, and with what? Is the editor better now, and what was still painful? What was
