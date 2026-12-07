@@ -16,7 +16,7 @@ Tcl was created by John Ousterhout at the University of California, Berkeley, in
 
 Rebol was designed by Carl Sassenrath, known for the AmigaOS kernel. A company timeline puts an alpha release in November 1997 and the first public release of Rebol/Core 1.0 on eight platforms in September 1998. Sassenrath has called the dialecting mechanism the language's most notable property.
 
-Red was begun by Nenad Rakočević, a long-time Rebol developer. It was first presented in February 2011 at a Rebol conference in the Netherlands, and it is licensed under BSD and Boost licences. Its systems sublanguage, Red/System, came first in development. The Red Foundation has managed the project since 2018 (all from search results read on 07DEC2026; the details of Red's repository were not opened).
+Red was begun by Nenad Rakočević, a long-time Rebol developer. It is reported as first presented in February 2011 at a Rebol conference in the Netherlands (Wikipedia and its mirrors; I found no second source), and its compiler is under a modified BSD licence and its runtime library under the Boost licence. Its systems sublanguage, Red/System, came first in development. The Red Foundation is reported to manage the project, from 2018 as we remember it, unchecked (the rest from search results read on 07DEC2026).
 
 ## 3. How it works
 
@@ -62,7 +62,7 @@ parse "12-34" rule     ; matches
 ## 6. Exercises
 
 1. **Explain.** What is the difference between a dialect and a library-defined literal form? Give one thing a dialect can do that a literal form is forbidden to do.
-2. **Try.** Write `$4,850.00` and `05DEC2026` as Rebol would (free, Apache-licensed Rebol 3 or Red) and see their types. Then look in `2/sprout/lib.sp` for how a date could be made today.
+2. **Try.** Write `$4,850.00` and `05DEC2026` as Rebol would (free; Rebol 3 is Apache 2.0, Red is BSD and Boost) and see their types. Then look in `2/sprout/lib.sp` for how a date could be made today.
 3. **Argue.** A site engineer could write a dialect for concrete pour logs that reads like the pour sheet. Argue whether the cost of a second reading rule set is worth that, using the whole-project aim (ten people, many years).
 
 ## 7. Sources
@@ -72,6 +72,11 @@ Found by search on 07DEC2026 (pages or records read, not full texts):
 - Rebol overview and timeline: https://en.wikipedia.org/wiki/Rebol and https://homepages.inf.ed.ac.uk/wadler/realworld/REBOL.html (secondary)
 - Red: https://www.red-lang.org/2012/10/red-alpha-release.html ; https://en.wikipedia.org/wiki/Red_(programming_language) (secondary)
 
-Not checked: the Rebol and Red licences as they stand today (the Rebol 3 source was published under Apache 2.0 in 2012, from memory); the Tcl licence (BSD-style, from memory).
+- Rebol 3 source released under Apache 2.0 on 12 December 2012: https://github.com/rebol/rebol and https://www.rebol.com/article/0512.html (checked by search 07DEC2026). Later forks have changed licence; only the original release is meant here.
+- Rebol timeline (alpha November 1997, Rebol/Core 1.0 September 1998 on 8 platforms): https://www.drdobbs.com/why-rebol-matters/184412756 (checked by search 07DEC2026). A company press release is dated 1 October 1998, so the public release date is approximate.
+- Red licences (modified BSD for Red and Red/System, Boost for the runtime library): https://github.com/red/Red (checked by search 07DEC2026)
+- Tcl licence, a BSD-type licence in the file license.terms (SPDX: TCL): https://spdx.org/licenses/TCL (checked by search 07DEC2026)
+
+Not confirmed: the Red Foundation date.
 
 In the repository: `docs/REVIEW-SPROUT-2.md` (rows on dialects and literal forms), `2/sprout/read.js`, `2/sprout/NOTES.md`.

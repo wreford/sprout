@@ -10,9 +10,9 @@ Erlang made that idea an engineering discipline for telephone switches that had 
 
 Carl Hewitt, Peter Bishop and Richard Steiger proposed the actor as a single primitive in *A Universal Modular ACTOR Formalism for Artificial Intelligence*, at the third IJCAI conference in 1973 (pages 235 to 244 by the IJCAI listing; other records say 235 to 245).
 
-Erlang was created at Ericsson for telecommunications software. Joe Armstrong's doctoral thesis, *Making reliable distributed systems in the presence of software errors* (KTH, Stockholm, 2003), covers the language's history, its design and its applications. A reference title in a standard encyclopedia entry gives 8 December 1998 for the release of Erlang/OTP as open source; I did not open the underlying page. The year Ericsson's work began (1986 in many accounts) I could not confirm in this pass and do not rely on it.
+Erlang was created at Ericsson for telecommunications software. Joe Armstrong's doctoral thesis, *Making reliable distributed systems in the presence of software errors* (KTH, Stockholm, 2003), covers the language's history, its design and its applications. Erlang/OTP was released as open source on 8 December 1998 (Erlang Solutions' account and the erlang.org anniversary post agree). The year Ericsson's work began (1986 in many accounts) I could not confirm in this pass and do not rely on it.
 
-Elixir was created by José Valim. The first commit was on 9 January 2011, according to the project's own announcement of version 0.8.0. The project's blog dates version 0.5.0 on 25 May 2012 as the first release after a rewrite; the official site says he created it in 2012 as a research and development project inside Plataformatec. So the dates differ by what counts as the start. Elixir runs on the Erlang virtual machine and adds a friendlier syntax, macros and tooling.
+Elixir was created by José Valim. The first commit was on 9 January 2011, according to the project's own announcement of version 0.8.0. The project's blog dates version 0.5.0 on 25 May 2012 as the first release after a rewrite; the project's own pages say it began as a research and development project at a company he worked for; I did not confirm that wording or the year. So the dates differ by what counts as the start. Elixir runs on the Erlang virtual machine and adds a friendlier syntax, macros and tooling. Elixir is under Apache 2.0, and Erlang/OTP has been under Apache 2.0 since OTP 18 (older releases used the Erlang Public License).
 
 Akka is a toolkit for the Java virtual machine modelled on Erlang's actors and supervision. I could not verify its first release date or author in this pass and leave them out.
 
@@ -40,7 +40,7 @@ end
 
 3. **Isolation.** Processes share no memory. They can be on one machine or many, and the code is the same.
 
-OTP, the Open Telecom Platform, packages these patterns as standard behaviours (gen_server and supervisor) so that every team writes them the same way.
+OTP packages these patterns as standard behaviours (gen_server and supervisor) so that every team writes them the same way.
 
 ## 4. What it got right, and where it falls short
 
@@ -52,7 +52,7 @@ OTP, the Open Telecom Platform, packages these patterns as standard behaviours (
 
 **Took, decided and not built: supervisors.** The review records the owner's ruling of 06DEC2026, from Erlang: every running thing (a page, a forecast, a procedure, a long wait) is watched by the cell around it; a failure restarts it from its last good state and is logged with the turn and the person; restart policy has library defaults: try once more, after three failures in a minute stop and say why, never loop silently. The review's reason is that one failing record never takes down an app. What exists today is smaller: a failed turn leaves its event waiting with its tries counted, and an event is tried again up to `retries` (2 by default); a person's event (`ui`) is tried only once so a click is not repeated later; when new code made a person's event fail, the editor's last good code gets it once more (`2/sprout/NOTES.md`, question 23; `2/host/loop.js`). I searched `2/host/loop.js` and the notes for a supervisor and found none on 07DEC2026, so the three-failures-in-a-minute policy is not built.
 
-**Took, partly built: waiting, and waiting with a pattern.** `wait [for : "approval"]` is built: it ends the turn, carries out the effects so far, keeps the run as its code's hash with the word, the message and the log of its effects' results, and the first event of that kind wakes it, run again from the top with effects already done taking their results from the log (`NOTES.md`, question 24, which also asks the owner whether the first event of that kind is the right match). The pattern form, `wait for "rfis" where [id = …, status = "Answered"], or 10 days`, is the owner's ruling of 06DEC2026 ("but be smart"). The wait is stored as an indexed row; the trigger on changes wakes only the waits it matches, by index, without scanning or polling; a time limit is an event with a due time; a woken run resumes from its log, pinned to its code; and the design is to be measured with 10,000 open waits. Erlang's receive-with-pattern is the source. The differences are ours: the pattern is a row that can be indexed, and a wait ends the turn rather than blocking a process. The pattern form is not built (the loop's `waits` table is keyed by kind).
+**Took, partly built: waiting, and waiting with a pattern.** `wait [for : "approval"]` is built: it ends the turn, carries out the effects so far, keeps the run as its code's hash with the word, the message and the log of its effects' results, and the first event of that kind wakes it, run again from the top with effects already done taking their results from the log (`NOTES.md`, question 24, which also asks the owner whether the first event of that kind is the right match). The pattern form, `wait for "rfis" where [id = …, status = "Answered"], or 10 days`, is the owner's ruling of 06DEC2026 (“but be smart”). The wait is stored as an indexed row; the trigger on changes wakes only the waits it matches, by index, without scanning or polling; a time limit is an event with a due time; a woken run resumes from its log, pinned to its code; and the design is to be measured with 10,000 open waits. Erlang's receive-with-pattern is the source. The differences are ours: the pattern is a row that can be indexed, and a wait ends the turn rather than blocking a process. The pattern form is not built (the loop's `waits` table is keyed by kind).
 
 **Took: no coloured functions.** The owner's ruling says any cell may wait; the editor marks calls that can wait; draw and tests cannot. This avoids splitting the language into functions that can wait and functions that cannot.
 
@@ -77,6 +77,10 @@ Found by search on 07DEC2026:
 - Armstrong, J., *Making reliable distributed systems in the presence of software errors*, KTH, 2003: https://erlang.org/pipermail/erlang-questions/2003-November/010649.html
 - Elixir v0.5.0 announcement, 25 May 2012: https://elixir-lang.org/blog/2012/05/25/elixir-v0-5-0-released/ ; v0.8.0 announcement, 27 January 2013: https://elixir-lang.org/blog/2013/01/27/elixir-v0-8-0-released/
 
-Not opened: the Erlang/OTP open-source announcement of 8 December 1998; Armstrong's account of 1986; Akka's own documentation.
+- Erlang/OTP open-sourced 8 December 1998: https://www.erlang-solutions.com/blog/twenty-years-of-open-source-erlang/ (checked by search 07DEC2026)
+- Hewitt, Bishop and Steiger, pages 235 to 244 by the IJCAI listing, 235 to 245 in other records: checked by search 07DEC2026 at the IJCAI address above.
+- Elixir's first commit on 9 January 2011 and v0.8.0 of 27 January 2013 as its second anniversary: checked by search 07DEC2026 at the v0.8.0 address above. Licences: https://www.erlang.org/about (OTP, Apache 2.0 since OTP 18) and Elixir's open-source policy (Apache-2.0), checked by search 07DEC2026.
+
+Not confirmed: Armstrong's account of 1986; Akka's release date and author (left out).
 
 In the repository: `docs/REVIEW-SPROUT-2.md` (rows Supervisors and Waiting with a pattern), `2/sprout/NOTES.md` (questions 22 to 24), `2/host/loop.js`, `docs/EVENT-LOOP.md`, decision 49.

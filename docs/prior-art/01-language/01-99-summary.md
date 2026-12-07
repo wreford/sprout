@@ -84,6 +84,7 @@ Acronyms are given in full on first use here, and one hover glossary is kept for
 | Literal form | a way of writing a value directly, such as a date or an amount |
 | Mailbox | an actor's queue of waiting messages |
 | Memo | a kept answer, reused while the versions it was made from are current |
+| OTP | the standard set of Erlang behaviours (such as gen_server and supervisor) that every team writes the same way |
 | Persistent data structure | a collection whose old versions remain valid after a change, sharing what did not change |
 | Prototype | in Self, an object copied to make another |
 | Referee | Sprout's reference evaluator, `core.js`, the definition against which the compiler is tested |

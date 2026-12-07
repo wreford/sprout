@@ -8,9 +8,9 @@ Reactive and dataflow languages generalize it. A value is defined from other val
 
 ## 2. Where it came from
 
-VisiCalc, by Dan Bricklin and Bob Frankston, was released for the Apple II in 1979, and Lotus 1-2-3 followed in 1983 (both from memory, not re-checked). Excel, since then, has used a dependency graph with smart recalculation.
+VisiCalc, by Dan Bricklin and Bob Frankston, was released for the Apple II in 1979 (commonly given as 17 October), and Lotus 1-2-3 followed in January 1983 (both checked by search 07DEC2026). Excel, since then, has used a dependency graph with smart recalculation.
 
-Dataflow languages and functional reactive programming (FRP) brought the idea into code. Elm began with signals, values that change over time, and removed them in Elm 0.17: Evan Czaplicki's post *A Farewell to FRP* is dated 10 May 2016 (chapter 6). Later web tools such as Observable notebooks (2018, from memory), Svelte and Solid (both from memory, details not checked here) use dependency tracking so that a changed value updates only the code and view that read it.
+Dataflow languages and FRP brought the idea into code. Elm began with signals, values that change over time, and removed them in Elm 0.17: Evan Czaplicki's post *A Farewell to FRP* is dated 10 May 2016, the day Elm 0.17 shipped (chapter 6). Later web tools such as Observable notebooks (reported as launched in 2018), Svelte and Solid (details not checked here) use dependency tracking so that a changed value updates only the code and view that read it.
 
 The research side asks how to make this exact and general. Adapton (Hammer, Khoo, Hicks and Foster, PLDI 2014, Edinburgh, pages 156 to 166) gives composable, demand-driven incremental computation: a computation is recorded as a graph, and on a change only the parts that were demanded and are affected are redone. Salsa is a Rust framework used by rust-analyzer so that analysis recompiles quickly as you type. It uses a red-green algorithm and backdating: if an input changed but a computed result did not, work that depends only on the result is not redone. Jane Street's Incremental library for OCaml is in the same family; I could not open its documentation in this pass and say no more about it.
 
@@ -43,7 +43,7 @@ Two refinements matter. **Early cutoff** (Salsa's backdating): if the recomputed
 
 First, a note on the files. The held-brackets trial is recorded in `docs/rounds/27-held-brackets-trial.md`, headed there as the coordinator's round 20, and `2/sprout/NOTES.md` (item 13a) calls it round 20. The file actually named `docs/rounds/20-path-revision-3-what-if.md` is about PATH's what-if, and its relevant finding is that immutable cells make a fork free.
 
-**Took: memoized with the versions read (owner, 06DEC2026).** The review's row says a lazy field is memoized with the versions of the names it read and worked out again when one has a new version: always current, never worked out twice for nothing. The owner's comment was "I think this is good". It gives mutation-like behaviour without mutation: a setting such as the debugger on or off, or every font size, is a name, and everything that reads it follows its newest version. The same mechanism is the one in section 3, and Sprout's name for it is the version of a name: its binding. `:=` and the host's `define` make a new one.
+**Took: memoized with the versions read (owner, 06DEC2026).** The review's row says a lazy field is memoized with the versions of the names it read and worked out again when one has a new version: always current, never worked out twice for nothing. The owner's comment was “I think this is good”. It gives mutation-like behaviour without mutation: a setting such as the debugger on or off, or every font size, is a name, and everything that reads it follows its newest version. The same mechanism is the one in section 3, and Sprout's name for it is the version of a name: its binding. `:=` and the host's `define` make a new one.
 
 **On trial and then settled by the owner: square brackets always hold.** The owner ruled on trial (06DEC2026) that `!` and `~` are inverses: `[ ]! = ( )` runs what is held, and `~( ) = [ ]` holds what would run. For that to be exact, a cell's steps run when read, memoized with the versions they read. Making a cell straight away became a compiler speed-up wherever no one could tell. What the trial in round 27 found, exactly:
 
@@ -74,6 +74,10 @@ Found by search on 07DEC2026:
 - Salsa and the red-green algorithm: https://rustc-dev-guide.rust-lang.org/salsa.html ; rust-analyzer's *Durable Incrementality*, 24 July 2023: https://rust-analyzer.github.io/blog/2023/07/24/durable-incrementality.html
 - Czaplicki, E., *A Farewell to FRP*, 10 May 2016: https://elm-lang.org/news/farewell-to-frp
 
-Not opened (from memory): VisiCalc and Lotus 1-2-3 histories; Observable, Svelte and Solid documentation; Jane Street's Incremental.
+- VisiCalc and Lotus 1-2-3: https://en.wikipedia.org/wiki/VisiCalc and https://www.cs.umd.edu/class/spring2002/cmsc434-0101/MUIseum/applications/spreadsheethistory1.html (checked by search 07DEC2026)
+- Adapton, PLDI 2014 (Edinburgh), pages 156 to 166: checked by search 07DEC2026 at the UMD address above. One record lists the second author as Phang; he is Yit Phang Khoo.
+- Salsa, red-green and backdating: checked by search 07DEC2026 at the two addresses above.
+
+Not confirmed: Observable's launch year (one article says its platform launched in 2018; Wikipedia's entry gives 2020 for a funding round); Svelte, Solid and Jane Street's Incremental documentation.
 
 In the repository: `docs/rounds/27-held-brackets-trial.md`, `docs/rounds/20-path-revision-3-what-if.md`, `2/sprout/NOTES.md` (13 and 13a), `2/sprout/hold.js`, `docs/REVIEW-SPROUT-2.md`, `notes/why-sprout-is-getting-better.html`.
