@@ -73,6 +73,6 @@ A short list of habits that answer the above:
 
 Opened: CLAUDE.md, docs/rounds/28-stress-test.md, 29-stress-fixes-1.md, 30-divide-by-zero.md, notes/measured-on-my-phone.html, 2/lab/perf.html, parametricIDE/perf.cjs, parametricIDE/perf/history.json, tools/publish/vp.sh.
 
-Checked by search result only: Todd Mytkowicz, Amer Diwan, Matthias Hauswirth and Peter F. Sweeney, Producing wrong data without doing anything obviously wrong, ASPLOS 2009, pages 265 to 276, doi 10.1145/1508244.1508275 (https://sape.inf.usi.ch/publications/asplos09). Not opened in full.
+Checked by search 07DEC2026: Todd Mytkowicz, Amer Diwan, Matthias Hauswirth and Peter F. Sweeney, Producing wrong data without doing anything obviously wrong, ASPLOS 2009, pages 265 to 276, doi 10.1145/1508244.1508275 (https://sape.inf.usi.ch/publications/asplos09). Not opened in full.
 
 Cited from memory, not re-checked: Gil Tene's talk How NOT to Measure Latency and the HdrHistogram and wrk2 projects; MDN on `performance.now()` precision and cross-origin isolation.

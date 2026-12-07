@@ -12,7 +12,7 @@ Why would a construction-software project care? Because the forecast is a very l
 
 - **asm.js** (Mozilla, 2013; authored by people including Alon Zakai, Luke Wagner and David Herman). A strict subset of JavaScript that an engine could recognise and compile ahead of time to fast code, because every value's type was written out with tricks such as `x | 0` for a 32-bit integer. It showed the target was workable.
 - **Emscripten** (Alon Zakai, from about 2010) is a toolchain that compiles C and C++ through LLVM to JavaScript, then asm.js, then WebAssembly. **Binaryen** is a library and set of tools for optimizing and manipulating Wasm modules. Both are open source (MIT and Apache 2.0 respectively; check the current licence files before relying on this).
-- **WebAssembly** was announced in 2015 as a joint effort of the browser makers, shipped in the four main browsers in 2017, and became a W3C Recommendation in December 2019. Version 2.0 added, among other things, fixed-width 128-bit SIMD and bulk memory operations. Version 3.0 was declared complete on 17SEP2025 (the project's announcement, as found by search on 07DEC2026); secondary coverage lists a 64-bit address space, garbage-collected structures and arrays, tail calls and native exceptions among its features. Browser support for each feature differs and moves; the performance page of this project probes it at run time (Section 5).
+- **WebAssembly** was announced in 2015 as a joint effort of the browser makers, reported as shipped in the four main browsers in 2017 (we could not confirm the year by search), and became a W3C Recommendation on 5DEC2019. Version 2.0 added, among other things, fixed-width 128-bit SIMD and bulk memory operations. In browsers, fixed-width SIMD first shipped by default in Chrome 91 (May 2021) and Firefox 89 (June 2021; 90 on ARM64), and in Safari 16.4 (March 2023). Version 3.0 was declared complete on 17SEP2025 (the project's announcement, as found by search on 07DEC2026); secondary coverage lists a 64-bit address space, garbage-collected structures and arrays, tail calls and native exceptions among its features. Browser support for each feature differs and moves; the performance page of this project probes it at run time (Section 5).
 - **Contrast: Rust and AssemblyScript.** Rust compiles to Wasm directly (the `wasm32` targets) with a strict ownership model and no garbage collector, which suits Wasm well. AssemblyScript is a TypeScript-like language that compiles to Wasm, so a JavaScript developer can write modules without learning C or Rust. Both need a build step.
 
 ## 3. How it works
@@ -67,8 +67,11 @@ SIMD example: `f32x4.add` adds four floats at once, so a forward pass over 1,000
 
 Opened in the session that wrote this chapter: the project files named above.
 
-Checked by search result only:
-- WebAssembly 3.0 completed, 17SEP2025: https://webassembly.org/news/2025-09-17-wasm-3.0/ (title and date seen in search results; the post itself was not opened).
-- W3C press release on WebAssembly becoming a Recommendation: https://www.w3.org/press-releases/2019/wasm (seen in search results; not opened).
+Checked by search 07DEC2026:
+- WebAssembly 3.0 completed, 17SEP2025 (64-bit memory, garbage collection, native exceptions): https://webassembly.org/news/2025-09-17-wasm-3.0/
+- W3C press release, WebAssembly a Recommendation, 5DEC2019: https://www.w3.org/press-releases/2019/wasm
+- SIMD ship versions (Chrome 91, Firefox 89, Safari 16.4): https://emscripten.org/docs/porting/simd.html, https://v8.dev/features/simd, https://caniuse.com/wasm-simd
+
+Not confirmed by search: the 2017 date for shipping in all four browsers; the licences of Emscripten and Binaryen (already marked to check).
 
 Cited from memory, not re-checked: the WebAssembly core specification at https://webassembly.github.io/spec/core/; asm.js specification (Mozilla, 2013); Emscripten (https://emscripten.org); Binaryen (https://github.com/WebAssembly/binaryen); Rust and WebAssembly (https://rustwasm.github.io); AssemblyScript (https://www.assemblyscript.org).
