@@ -35,14 +35,14 @@ export async function load() {
   localStorage.removeItem(OLD); if (!rows.length) return null;
   const db = {}; for (const [k, d] of rows) (db[k] = db[k] || []).push(JSON.parse(d)); return db;
 }
-export function write(put = [], del = [], seed = false) {
+export function write(put = [], del = [], seed = false, past = []) {
   if (!put.length && !del.length) return last;
-  last = last.then(() => opened).then(() => run("write", { put: put.map(([k, id, r, pos]) => [k, id, typeof r === "string" ? r : JSON.stringify(r), pos || 0]), del, who: me() || null, seed })).then(() => chan && chan.postMessage({ changed: [...new Set([...put, ...del].map(x => x[0]))] }), e => console.warn("the store didn't keep a change:", e.message));
+  last = last.then(() => opened).then(() => run("write", { put: put.map(([k, id, r, pos]) => [k, id, typeof r === "string" ? r : JSON.stringify(r), pos || 0]), del, who: me() || null, seed, past })).then(() => chan && chan.postMessage({ changed: [...new Set([...put, ...del].map(x => x[0]))] }), e => console.warn("the store didn't keep a change:", e.message));
   return last;
 }
 export const idle = () => last;
-// the demonstration (workspace/demo.js), written in one transaction and heard as one event, when nothing is kept yet
-export const seed = put => write(put, [], true);
+// the demonstration (workspace/demo.js), written in one transaction and heard as one event, when nothing is kept yet, with its past
+export const seed = (put, past) => write(put, [], true, past);
 // one kind's records as kept once the writes now pending are done (what a check reads back)
 export async function kept(k) { await new Promise(r => setTimeout(r)); await last; return list(k); }
 // one kind's records as kept (null when none are), without loading the rest

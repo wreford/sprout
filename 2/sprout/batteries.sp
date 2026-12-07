@@ -308,3 +308,14 @@ history-of : [vs labels |
   when : [v | t : if (v get "logged" = none) ["", v logged], if (t words count = 0) ["just now", t ddmmmyyyy-time]]
   (n times [k | i : n + 1 - k, v : vs i, [when : when v, who : if (v get "logged-by" = none) ["", v get "logged-by"], what : if (i = 1) [["Added"], changed-fields [vs (i - 1), v, labels]]]]) keep [h | h what count > 0]
 ]
+#change-said : "change-said [id, before, after, who]: one change to a record in a line (what changed since, a receipt: the editor's changes as sentences, for records). [] is a version that isn't there (added, or taken out); a record is called by its name, else its id; a new status says itself, a finish moved says by how many working days, else the first of changed-fields says it, with how many more. Example: change-said [\"rfi-004\", [id : \"rfi-004\", status : \"Open\"], [id : \"rfi-004\", status : \"Answered\"], \"Aiko Tanaka\"] gives rfi-004 answered by Aiko Tanaka"
+change-said : [id a b who |
+  r : if (b get "id" = none) [a, b]
+  name : if (r get "name" = none or (r get "name" = "")) [id, r name]
+  by : if (who = "") ["", " by {who}"]
+  moved : [f t | n : if (t > f) [weekdays working-days [f, t], weekdays working-days [t, f]] - 1, "{n} {if (t > f) ["more", "fewer"]} working day{if (n = 1) ["", "s"]}"]
+  said : [fs | if (fs count = 0) ["no change", "{fs 1}{if (fs count > 1) [" and {fs count - 1} more", ""]}"]]
+  if (a get "id" = none) ["{name} added{by}", if (b get "id" = none) ["{name} taken out{by}",
+    if (b get "status" != none and (a get "status" != (b status)) and (b status != "")) ["{name} {b status small}{by}",
+      if (b get "finish" != none and (a get "finish" != none) and (a finish != (b finish)) and (a finish != "") and (b finish != "")) ["{name}: {moved [a finish, b finish]}{by}", "{name}: {said (changed-fields [a, b, []])}{by}"]]]]
+]

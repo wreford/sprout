@@ -2,7 +2,7 @@
 // and the register screen every tracker shares: headline numbers that filter, a list, and a record that opens to its
 // details, everything it links to and everything that links to it. Edits stay in this browser (SQLite; engine/store.js).
 import * as D from "./data.js";
-import { SOURCES, fresh, seedRows, PROJECT } from "./demo.js";
+import { SOURCES, fresh, seedRows, past, PROJECT } from "./demo.js";
 import * as S from "../engine/store.js";
 import * as T from "../engine/time.js";
 import { APPS, appById, GROUPS, late, day, today, termOf } from "./apps.js";
@@ -32,7 +32,7 @@ if (typeof WebAssembly !== "object") { document.body.innerHTML = `<main id="main
 // (CORE's own are there once it has kept its list of kinds, meta: before that, the store may hold only what Xtrůd and PULSE wrote)
 // Nothing kept yet: the demonstration is written first (demo.js), as a 2.0 page would; edited: changed since it was
 let stored = await S.load();
-if (!stored || !stored.meta) { await S.seed(seedRows(stored)); stored = await S.load(); }
+if (!stored || !stored.meta) { const rows = seedRows(stored); await S.seed(rows, past(rows)); stored = await S.load(); }
 const saved = stored && stored.meta ? stored : null, keptKinds = saved && saved.meta[0] && saved.meta[0].list;
 const touched = saved ? !!(await S.query("select exists(select 1 from changes where n > (select min(n) from changes where kind = 'meta')) e").catch(() => [{ e: 1 }]))[0].e : false;
 if (saved) { delete saved.meta; for (const k of keptKinds || []) if (!saved[k]) saved[k] = []; }   // a list emptied stays empty
