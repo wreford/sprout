@@ -142,7 +142,7 @@ next-step :
     any, para "Answer: {r answer}"
 
 #impact : "an RFI's cost and schedule impact as chips (CORE's cost Yes, No or TBD, and days): nothing when it has none"
-impact : [r | [if (r cost = "Yes") [chip "costs", if (r cost = "TBD") [chip "cost TBD", nothing]], if (r days != "" and (r days > 0)) [chip "+{r days} days", nothing]]]
+impact : [r | [if (r cost = "Yes") [chip "cost impact", if (r cost = "TBD") [chip "cost TBD", nothing]], if (r days != "" and (r days > 0)) [chip "+{r days} days", nothing]]]
 
 #one-rfi : "an RFI as a box: its number (tapping it opens the RFI on its own), subject and state; its question and answer; what can be done next"
 rfi-box :
@@ -161,7 +161,7 @@ rfi-panel :
   all : s others .. (s rfis)
   edit : [part kind | field-edit [labels get part, r get part, [on : "set", id : r id, part : part], kind]]
   column
-    row [button ["All RFIs", [on : "back"]], chip "today {s today ddmmmyyyy}"]
+    row [button ["All RFIs", [on : "back"]], today-label (s today)]
     if (s note = "") [nothing, para (s note)]
     box
       heading "{r id} {r title}"
@@ -234,7 +234,7 @@ tests :
   (update [start, [on : "open", is : "add"]]) open = "add"
   (draw (start .. [rfis := examples, view := view-for-tests])) 1 2 text = "2 open, on average 7 days open"
   shown (update [start .. [rfis := examples], [on : "status", is : "Late"]]) each [r | r id] = ["rfi-004"]
-  impact (examples 1) each [c | c text] = ["costs", "+2 days"]
+  impact (examples 1) each [c | c text] = ["cost impact", "+2 days"]
   (s : start .. [rfis := examples, others := others-for-tests], [links-to [s others .. (s rfis), examples 1] each [x | x id], linked-from [s others .. (s rfis), "rfi-002"] each [x | x id]]) = [["requirement-201", "action-01"], ["requirement-201", "action-01", "rfi-004"]]
   history-of [log-for-tests, labels] each [h | [h when, h who, h what]] = [["12APR2027 10:05", "Luc Gagnon", ["Ball in court: Contractor → Designer", "Status: Draft → Open", "To: — → Rui Costa"]], ["12APR2027 09:30", "", ["Added"]]]
   (t : update [start .. [rfis := examples, others := others-for-tests, log := log-for-tests, record := "rfi-002", who := "Priya Raman"], [on : "set", id : "rfi-002", part : "days", text : "5"]], [t rfis 1 days, (history-of [t log, labels]) 1 who, (history-of [t log, labels]) 1 what]) = [5, "Priya Raman", ["Schedule impact (days): 2 → 5"]]

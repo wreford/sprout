@@ -49,7 +49,7 @@ draw :
   s |
   named : (s view projects .. (s view portfolios)) keep [x | x id = (s view project)]
   column
-    row [heading (if (named count = 0) ["Everything", named 1 title]), chip "today {s today ddmmmyyyy}"]
+    row [heading (if (named count = 0) ["Everything", named 1 title]), today-label (s today)]
     project-pick (s view)
     column (s tiles each [t | tile [t title, t figures, "app.html?name={t name}"]]) .. [class : "tiles"]
     changed s

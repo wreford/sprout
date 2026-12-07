@@ -17,7 +17,7 @@ start :
   today : "2027-04-19", who : "", role : "Project manager", view : [project : "ALL", projects : [], portfolios : []], begin : [on : "begin"], apps : [], messages : [], seen : [], records : [], people : [], results : [], menu : [app : "", commands : []], thread : "", fresh : [], list : false, draft : "", photo : "", place : "", csv : "", note : ""
 
 #the-assistant : "who answers a ? with no model connected: plain rules over the records, said plainly"
-assistant : "Assistant (plain rules, no model connected)"
+assistant : "Assistant"
 
 #reading-words : "a text made small, its punctuation (but not the - in an id) made spaces, then its words"
 plain : [t | ((["?", ",", ".", ";", ":", "!", "(", ")", "\""] fold [t, [x p | x split p join " "]]) small) words]
@@ -182,7 +182,7 @@ answer :
       if (acts count > 0)
         [text : "Proposed for a person to apply.", cites : [ids 1], apply : typed-as (acts 1), report : "", base : ""]
         if (k = "")
-          [text : "I can't answer that without a model connected. By plain rules I can count and list records of a kind (RFIs, actions, punch items, people…), late, open or closed; make a report you refine (? show me all resources named Steve, then ? less detail); and propose an action on a record (? close, then an RFI's number).", cites : [], apply : "", report : "", base : ""]
+          [text : "I can't answer that yet. I can count and list records of a kind (RFIs, actions, punch items, people…), late, open or closed; make a report you refine (? show me all resources named Steve, then ? less detail); and propose an action on a record (? close, then an RFI's number).", cites : [], apply : "", report : "", base : ""]
           (
             rep : new-report [ws, rs]
             t : table [rep, rs, [], s role, s today]
@@ -286,7 +286,7 @@ message-box :
   cards : shown each [i | card [s, i]]
   cited : m cites keep [i | ids-in (m text) keep [j | j = i] count = 0]
   rs : reactions [s, m id]
-  acks : if (rs count = 0 and (m kind != "talk" or (m who = (s who)))) [nothing, row [button [if (rs count = 0) ["✓ Seen it", "✓ Seen {rs count}"], [on : "react", id : m id]] .. [class : if (rs count = 0) ["reaction none", "reaction"], active : rs keep [x | x who = (s who)] count > 0, hint : rs each [x | shown-name (x who)] unique join ", "]]]
+  acks : if (rs count = 0 and (m kind != "talk" or (m who = (s who)))) [nothing, row [button [if (rs count = 0) ["Seen it", "Seen by {rs count}"], [on : "react", id : m id]] .. [class : if (rs count = 0) ["reaction none", "reaction"], active : rs keep [x | x who = (s who)] count > 0, hint : rs each [x | shown-name (x who)] unique join ", "]]]
   message [shown-name (m who), time-of (m at) .. (how (m who)), [body] .. (if (m photo = "") [[], [image [m photo, "Photo with {m id}"]]]) .. (if (m place = "") [[], [chip "at {m place}"]]) .. cards .. (if (cited count = 0 or (cards count > 0)) [[], [row (cited each [i | button [i, [on : "thread", id : i]] .. [class : "cite"]]) .. [class : "chips"]]]) .. (if (m report = "") [[], [report-card [s, m]]]) .. (if (m apply = "") [[], [proposal [s, m]]]) .. [acks], more]
 #a-thread-as-talk : "a thread's messages in turns: a line for each new day, New before the first the reader hadn't seen (when they had seen some), a person's messages one after another the same day as one turn, and a record's live card once, with the last talk, app's reply or proposal naming it"
 carded : [m t | if (m kind = "talk" or (m kind = "reply") or (m kind = "proposal")) [(ids-in (m text) .. (m cites)) unique keep [i | i != t], []]]
@@ -338,7 +338,7 @@ conversation :
     if (ms count = 0) [para "No messages yet. Say something, or start with / for an app or ? to ask." .. [class : "quiet"], nothing]
     write
 #side-list : "the threads: today and the project in view, then its channel and every record's thread with talk, the newest first, each with how many are new"
-side-list : [s all | column ([row [heading "PULSE", chip "today {s today ddmmmyyyy}", button ["Close", [on : "threads"]] .. [class : "phone"]], project-pick (s view)] .. (all each [x | n : unread [s, x], row [button [thread-title [s, x], [on : "thread", id : x]] .. [active : x = (s thread)], if (n = 0) [nothing, chip "{n}" .. [class : "unread"]]] .. [class : if (n = 0) ["thread", "thread new"]]]))]
+side-list : [s all | column ([row [heading "PULSE", today-label (s today), button ["Close", [on : "threads"]] .. [class : "phone"]], project-pick (s view)] .. (all each [x | n : unread [s, x], row [button [thread-title [s, x], [on : "thread", id : x]] .. [active : x = (s thread)], if (n = 0) [nothing, chip "{n}" .. [class : "unread"]]] .. [class : if (n = 0) ["thread", "thread new"]]]))]
 
 #summary : "the project's talk, for the project's home: its threads and how many messages are new to the reader"
 summary : [s | all : threads s, [[all count, if (all count = 1) ["thread", "threads"]], [all fold [0, [n x | n + (unread [s, x])]], "new"]]]

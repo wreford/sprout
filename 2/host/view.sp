@@ -35,8 +35,10 @@ due-chip : [iso late | chip "due {iso ddmmmyyyy}" .. [class : if (late) ["late",
 late-chip : [late | if (late) [chip "late" .. [class : "late"], nothing]]
 #choices-fields : "choices [name, options, chosen, on]: a label, then a button for each option with the chosen one lit; pressing one sends on with is : the option (an app's filter)"
 choices : [name options chosen on | row ([label name] .. (options each [x | button [x, on .. [is : x]] .. [active : chosen = x]]))]
-#counts-fields : "counts [title, open, late, today]: an app's top line: its heading, a chip saying what's open, how many are late (red when any), and today shown DDMMMYYYY"
-counts : [t open late today | row [heading t, chip open, chip "{late} late" .. [class : if (late > 0) ["late", ""]], chip "today {today ddmmmyyyy}"]]
+#today-label : "today-label date: the app's today, quiet text beside its heading (the demonstration's today, or the day looked back to), shown DDMMMYYYY. Example: today-label \"2027-04-19\" text gives \"today 19APR2027\""
+today-label : [d | label "today {d ddmmmyyyy}" .. [class : "quiet"]]
+#counts-fields : "counts [title, open, late, today]: an app's top line: its heading, a chip saying what's open, how many are late (red; nothing when none are), and today (today-label)"
+counts : [t open late today | row [heading t, chip open, if (late > 0) [chip "{late} late" .. [class : "late"], nothing], today-label today]]
 #folds-fields : "folds [open, form, set, filters]: one row with an Add button and a Filter button (saying how many filters are set), and under it the form or the filters, whichever is open (open is \"add\", \"filter\" or \"\", kept in the page's state); a button sends [on : \"open\", is : …], and pressing the open one closes it. On a phone the first screen is then the counts and the items"
 folds : [open form set filters | column [row [button ["Add", [on : "open", is : if (open = "add") ["", "add"]]] .. [active : open = "add"], button [if (set = 0) ["Filter", "Filter ({set})"], [on : "open", is : if (open = "filter") ["", "filter"]]] .. [active : open = "filter"]], open match ["add", form, "filter", filters, any, nothing]]]
 #ball-chip : "ball-chip who: a chip saying who has to act next (the ball in court), as with Brant Structural; nothing when nobody has to"

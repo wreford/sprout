@@ -218,7 +218,7 @@ applied :
   ids : (acts each [a | a id]) .. (risks each [r | r id]) .. (items each [i | i id])
   d : [id : "decision" next-id (s decisions), project : project-for (s view), title : "What-if applied: {f name}", by : s who, on : s today, why : s why words join " ", links : ids join ", "]
   saved : "decisions" save d
-  planned (s .. [acts := t acts, risks := t risks, open := t open, decisions := s decisions .. [d id], forks := s forks keep [x | x name != (f name)], at := "", why := "", note := "Applied {f name}: {f seen said} Saved as {d id}, with who and why."])
+  planned (s .. [acts := t acts, risks := t risks, open := t open, decisions := s decisions .. [d id], forks := s forks keep [x | x name != (f name)], at := "", why := "", note := "Applied {f name}: {f seen said} Kept with your name and why as {d id}."])
 
 #discard : "the what-if in view thrown away: nothing on it was ever saved"
 discard : [s | s .. [forks := s forks keep [x | x name != (s at)], at := "", why := "", note := "{s at} discarded: nothing on it was saved."]]
@@ -251,7 +251,7 @@ what-if-view :
   both : [l a b | row [label l, chip "real {a}", chip "what-if {b}" .. [class : "fork"]]]
   bars : [r fork | b : bar [r from, r to, r slack, 0, 0, r now, r critical and (r pct < 100)], if (fork) [b .. [class := "{b class} fork"], b]]
   column
-    row [heading "What-if", chip "{f changes count} change{plural (f changes count)}", chip "today {s today ddmmmyyyy}"]
+    row [heading "What-if", chip "{f changes count} change{plural (f changes count)}", today-label (s today)]
     row ([button ["Real schedule", [on : "fork", is : ""]]] .. (s forks each [x | button [x name, [on : "fork", is : x name]] .. [active : x name = (s at)]]) .. [button ["New", [on : "try"]]])
     if (s note = "") [nothing, para (s note)]
     box
@@ -328,7 +328,7 @@ draw :
   if (s at != "")
     what-if-view s
     column
-      row [heading title, chip "{p rows count} activities", chip "{p rows keep [r | r critical and (r pct < 100)] count} critical", chip "today {s today ddmmmyyyy}"]
+      row [heading title, chip "{p rows count} activities", chip "{p rows keep [r | r critical and (r pct < 100)] count} critical", today-label (s today)]
       project-pick (s view)
       if (s note = "") [nothing, para (s note)]
       if (p rows count = 0) [para "No activities with this project in view.", column [odds s, what-ifs s]]
