@@ -14,9 +14,9 @@ Elm is also known for a second idea: a compiler whose messages are written for t
 
 ## 2. Where it came from
 
-Elm is a functional language for web user interfaces created by Evan Czaplicki; his Harvard thesis, from memory 2012, introduced it as a language for functional reactive programming of graphical interfaces (the thesis is at elm-lang.org/assets/papers/concurrent-frp.pdf; I did not open it). Early Elm built programs from signals, values that change over time. On 10 May 2016 the post *A Farewell to FRP* announced that Elm 0.17 had removed signals in favour of The Elm Architecture, on the argument that people had become proficient Elm programmers without really learning signals.
+Elm is a functional language for web user interfaces created by Evan Czaplicki; his Harvard thesis, dated 30 March 2012 on the copy at elm-lang.org (Wikipedia gives April 2012), introduced it as a language for concurrent functional reactive programming of graphical interfaces; I read only its search-result abstract. Early Elm built programs from signals, values that change over time. On 10 May 2016 the post *A Farewell to FRP* announced that Elm 0.17 had removed signals in favour of The Elm Architecture, on the argument that people had become proficient Elm programmers without really learning signals.
 
-Redux, by Dan Abramov and Andrew Clark, appeared in 2015. Its own documentation says it evolves Flux but takes cues from Elm, and Abramov has said he wrote it while preparing a talk on hot reloading with time travel. A reducer function takes a state and an action and returns a new state, which is Elm's update with commands moved elsewhere (thunks and sagas were added later to do effects).
+Redux, by Dan Abramov and Andrew Clark, appeared in 2015 (Wikipedia gives 2 June 2015 as the first release). Its own documentation says it evolves Flux but takes cues from Elm, and Abramov's own history of Redux says he built it to demonstrate time-travel debugging in a conference talk, *Hot Reloading with Time Travel*, at React Europe 2015. A reducer function takes a state and an action and returns a new state, which is Elm's update with commands moved elsewhere (thunks and sagas were added later to do effects).
 
 On compiler errors, the Elm blog's *Compiler Errors for Humans* appeared on 30 June 2015 for Elm 0.15.1, and *Compilers as Assistants* on 19 November 2015 for Elm 0.16.
 
@@ -53,7 +53,7 @@ Outside work (a server call, a random number) is not done inside `update`. `upda
 
 **Changed: waiting is straight-line.** `wait` ends the turn and resumes from a log (chapter 5), which answers the third complaint, in a way Elm does not.
 
-**Took: errors for people.** The standard for Sprout's messages is stated in `docs/SPROUT-IMPROVEMENTS.md` ("after Elm and Rust"); chapter 10 covers it. A related check built on 07DEC2026 is a direct answer to the first complaint: an effect written in a step of a held cell is an error when the page is read, at that step, saying the save waits until the cell is read so it might never happen, and where to move it (`docs/rounds/27-held-brackets-trial.md`).
+**Took: errors for people.** The standard for Sprout's messages is stated in `docs/SPROUT-IMPROVEMENTS.md` (“after Elm and Rust”); chapter 10 covers it. A related check built on 07DEC2026 is a direct answer to the first complaint: an effect written in a step of a held cell is an error when the page is read, at that step, saying the save waits until the cell is read so it might never happen, and where to move it (`docs/rounds/27-held-brackets-trial.md`).
 
 **Not found: an exhaustive event check.** Elm refuses a program that does not handle every message. I searched `docs/`, `2/sprout/NOTES.md` and `core.js` on 07DEC2026 for a check that a page's update handles every event its page can receive and did not find it recorded or built. What exists is smaller: `match` with no matching key and no `any`, or an odd number of items, is an error at run time (review, Errors), and an event nothing listens to is marked done (`NOTES.md`, question 22). The assistant's view is that a read-time check would be a worthwhile addition; I have not found the owner ruling on it and none is claimed.
 
@@ -75,6 +75,10 @@ Found by search on 07DEC2026:
 - Czaplicki, E., *Compiler Errors for Humans*, 30 June 2015: https://elm-lang.org/news/compiler-errors-for-humans ; *Compilers as Assistants*, 19 November 2015: https://elm-lang.org/blog/compilers-as-assistants
 - Czaplicki, E., *A Farewell to FRP*, 10 May 2016: https://elm-lang.org/news/farewell-to-frp
 - Redux documentation, prior art: https://redux.js.org/introduction/priorart ; interview with Dan Abramov: https://survivejs.com/blog/redux-interview/
+- Czaplicki, E., *Concurrent FRP for Functional GUIs*, Harvard thesis, 2012: https://elm-lang.org/assets/papers/concurrent-frp.pdf (record checked by search 07DEC2026; PDF not opened)
+- Redux history, including the React Europe 2015 talk: https://redux.js.org/understanding/history-and-design/history-of-redux (checked by search 07DEC2026)
 - Elm's guide to the architecture: https://guide.elm-lang.org/architecture/ (not opened)
+
+The four dated blog posts above, and the Redux prior-art page, are checked by search 07DEC2026.
 
 In the repository: `docs/PROPOSAL-SPROUT-CORE.md`, `docs/REVIEW-SPROUT-2.md`, `docs/EVENT-LOOP.md`, `docs/rounds/27-held-brackets-trial.md`, decisions 49, 63, 85, 94.

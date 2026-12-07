@@ -24,6 +24,6 @@ Each chapter has seven sections: the idea, where it came from, how it works, wha
 
 ## A note on sources
 
-The authors of this part could not reach the web when writing (the session's network allowed no outside hosts). Every source list therefore says so: the references are given from memory, with the title, author and year as we know them, and have to be opened and checked before anyone relies on them. Statements about the repo were checked against the files directly. Where a licence is mentioned for an outside project, treat it as a lead to confirm, not a finding. The rule that nothing copyleft is ported into the repo stands whatever the licence turns out to be.
+The authors of this part could not reach the web when writing, so the first drafts were from memory. On 07DEC2026 the claims were checked by web search (search results only; no page was read whole). A source marked checked by search 07DEC2026 was confirmed by a result; anything else is as we remember it, unchecked. CHECK-LOG.md in this folder lists the corrections. Statements about the repo were checked against the files directly. Where a licence is mentioned for an outside project, it comes from the project's own page as seen in a result; read the LICENSE file before any use. The rule that nothing copyleft is ported into the repo stands whatever the licence turns out to be.
 
 Glossary of the terms this part introduces is at the end of [the summary](02-99-summary.md).

@@ -12,12 +12,12 @@ None of these documents has an inventor. Each grew out of the drawing-and-specif
 
 Products that carry these processes today, as their vendors document them (we did not read any vendor's documentation for this chapter; the descriptions are from general knowledge, and each is to be checked against its vendor on the day you read it):
 
-- **Procore**: a construction management platform with modules for RFIs, submittals, meetings, daily logs, change management, punch lists and others. A company founded in the United States in 2002, as we recall.
-- **Autodesk Construction Cloud**: Autodesk's platform, which includes Autodesk Build and related products. PlanGrid, a field drawings product, was acquired by Autodesk in 2018 (as we recall) and its functions were folded into the Autodesk platform.
+- **Procore**: a construction management platform with modules for RFIs, submittals, meetings, daily logs, change management, punch lists and others. A company founded in the United States in 2002, as we remember it (a search of 07DEC2026 did not confirm the year).
+- **Autodesk Construction Cloud**: Autodesk's platform, which includes Autodesk Build and related products. PlanGrid, a field drawings product, was acquired by Autodesk in 2018 (Autodesk's press release says the purchase closed on 19DEC2018; checked by search 07DEC2026) and its functions were folded into the Autodesk platform.
 - **Oracle Aconex**: a project collaboration and document-management product with roots in Australia, now part of Oracle's construction products.
 - **Trimble**: a construction technology company whose products span field, model and project management software.
-- **Fieldwire**: a field task and drawings application, owned by Hilti since 2021 (as we recall).
-- **OpenProject**: an open-source project management application. We recall that it is released under the GNU General Public License version 3, which would mean we may exchange files with it but must not port its code (verify).
+- **Fieldwire**: a field task and drawings application, owned by Hilti (the product is listed as Fieldwire by Hilti; the year 2021 is as we recall, unconfirmed).
+- **OpenProject**: an open-source project management application. Its repository states it is licensed under the GNU General Public License version 3 (checked by search 07DEC2026: https://github.com/opf/openproject), so we may exchange files with it but must not port its code; its community and enterprise editions share a codebase, with enterprise features enabled by a key.
 - Others exist: Bluebeam, Buildertrend and many regional products. We list products to say what carries these processes, not to rank them.
 
 Where a document is carried by a platform, it is stored in that vendor's database, in a form the vendor documents. Exchange between platforms is by export, by a published API (many offer one, and each is documented by its vendor), or by the openCDE and BCF standards in chapter 10.

@@ -8,11 +8,11 @@ An immutable database goes with this. It never overwrites; a change adds a new f
 
 ## 2. Where it came from
 
-Richard Snodgrass and Ilsoo Ahn published A taxonomy of time in databases at SIGMOD in 1985 (from memory), separating valid, transaction and user-defined time. Snodgrass led the TSQL2 language proposal (1995) and wrote Developing Time-Oriented Database Applications in SQL (1999), a book he later made freely available. Parts of this work reached the standard as SQL:2011 (ISO/IEC 9075:2011), which added application-time period tables and system-versioned tables; products such as DB2, SQL Server, MariaDB and Oracle implement versions of them, differently in detail.
+Richard Snodgrass and Ilsoo Ahn published A taxonomy of time in databases at SIGMOD in 1985 (pages 236 to 246), separating valid, transaction and user-defined time. Snodgrass led the TSQL2 language proposal (1995) and wrote Developing Time-Oriented Database Applications in SQL (1999), a book he later made freely available. Parts of this work reached the standard as SQL:2011 (ISO/IEC 9075:2011), which added application-time period tables and system-versioned tables; products such as DB2, SQL Server, MariaDB and Oracle implement versions of them, differently in detail.
 
-Rich Hickey's Datomic was announced in 2012: a database of immutable facts (datoms: entity, attribute, value, transaction), with as-of and since views and a log. Its maker Cognitect was acquired by Nubank in 2020, and Datomic was later made free to use (2023, from memory; its licence terms for the code were not checked). Crux, from the company JUXT, open-sourced around 2019 as a bitemporal document database, was renamed XTDB; its 2.x line moved to SQL as the main interface (licence to be checked per version).
+Rich Hickey's Datomic was announced in 2012: a database of immutable facts (datoms: entity, attribute, value, transaction), with as-of and since views and a log. Its maker Cognitect was acquired by Nubank in 2020 (announced 23JUL2020), and Datomic was made free of licensing fees in April 2023, with the binaries released under Apache 2.0 (Nubank says this does not make it open source; development stays in house). Crux, from the company JUXT, released as open source in April 2019 as a bitemporal document database, was renamed XTDB in 2021; its 2.x line moved to SQL as the main interface. XTDB 2.x is under the Mozilla Public License 2.0, a copyleft licence, so nothing from it can be ported here (some older pages show MIT, apparently for the 1.x line).
 
-Git, written by Linus Torvalds in 2005, stores content-addressed immutable objects and commits as a chain of hashes. Fossil, by D. Richard Hipp (around 2006), is a version control and project-tracking system that keeps its repository in a SQLite file. Dolt (DoltHub, from 2018, Apache 2.0, from memory) gives a SQL database with git-style commits, branches and merges.
+Git, written by Linus Torvalds in 2005, stores content-addressed immutable objects and commits as a chain of hashes. Fossil, by D. Richard Hipp (begun in the mid-2000s; the project's history has it hosting itself in July 2007), is a version control and project-tracking system that keeps its repository in a SQLite file. Dolt (DoltHub, from 2018, Apache 2.0 per DoltHub's own posts and package listings) gives a SQL database with git-style commits, branches and merges.
 
 ## 3. How it works
 
@@ -76,13 +76,13 @@ Whether we need valid time is an open question that no decision settles. The rep
 
 ## 7. Sources
 
-Not opened in this session (no outside network); from memory, to be checked before use.
+Checked by search 07DEC2026 where marked; the rest is as we remember it, unchecked.
 
-- R. T. Snodgrass and I. Ahn, A taxonomy of time in databases, SIGMOD 1985.
-- R. T. Snodgrass, Developing Time-Oriented Database Applications in SQL, Morgan Kaufmann, 1999 (author's page: https://www2.cs.arizona.edu/~rts/publications.html).
-- Kulkarni and Michels, Temporal features in SQL:2011, SIGMOD Record 41(3), 2012.
-- Datomic documentation, https://docs.datomic.com/ ; Rich Hickey, The Database as a Value (talk, 2012).
-- XTDB documentation, https://docs.xtdb.com/ (licence per version: check).
+- R. T. Snodgrass and I. Ahn, A taxonomy of time in databases, SIGMOD 1985, pp. 236-246: https://ulp.cs.arizona.edu/people/rts/pubs/SIGMOD85.pdf (checked by search 07DEC2026)
+- R. T. Snodgrass, Developing Time-Oriented Database Applications in SQL, Morgan Kaufmann, 1999 (checked by search 07DEC2026; a PDF copy sits on the author's university server, but whether it is licensed for free distribution is unconfirmed).
+- Kulkarni and Michels, Temporal features in SQL:2011, SIGMOD Record 41(3), 2012, pp. 34-43, DOI 10.1145/2380776.2380786 (checked by search 07DEC2026).
+- Datomic, free licensing: https://blog.datomic.com/2023/04/datomic-is-free.html (checked by search 07DEC2026); Datomic documentation, https://docs.datomic.com/ ; Rich Hickey, The Database as a Value (talk, 2012).
+- XTDB documentation, https://docs.xtdb.com/ ; XTDB repository https://github.com/xtdb/xtdb (MPL 2.0 for 2.x, checked by search 07DEC2026).
 - Dolt: https://github.com/dolthub/dolt ; Fossil: https://fossil-scm.org/ ; Git: https://git-scm.com/book
 - In the repo: `docs/DECISIONS.md` 80, 87, 88, 94; `2/lab/3-as-of.html`; `2/host/worker.js`.
 

@@ -12,13 +12,13 @@ Sprout's genes are the second and third answers together: composable behaviours,
 
 ## 2. Where it came from
 
-Duck typing is the working style of dynamic languages such as Python and Ruby, and the phrase is attributed to a verse by James Whitcomb Riley (an attribution I did not re-check). Structural typing, in which a type is compatible if it has the right members, is the static version of the same idea; Go's interfaces are satisfied by any type with the right methods, with no declaration (from memory).
+Duck typing is the working style of dynamic languages such as Python and Ruby, and the saying is often attributed to the poet James Whitcomb Riley, but searches found no primary source for that; one source quotes a 1946 remark, and Alex Martelli's 2002 posts on comp.lang.python are the earliest Python use found. Structural typing, in which a type is compatible if it has the right members, is the static version of the same idea; Go's interfaces are satisfied by any type with the right methods, with no declaration (as we remember it, unchecked).
 
-Self's answer to sharing behaviour was objects that act as traits: bundles of methods that other objects inherit from, which is how large Self programs ended up with class-like structure. The ECOOP 2003 paper *Traits: Composable Units of Behaviour* by Schärli, Ducasse, Nierstrasz and Black argued that single inheritance, multiple inheritance and mixin inheritance all have conceptual and practical problems, and proposed traits: groups of pure methods, composed in any order, with conflicts resolved explicitly. Scala and Rust took the word and the idea in their own forms (from memory). Clojure's protocols, added in version 1.2 (from memory, 2010), let you define a set of operations and extend existing types to support them without touching those types.
+Self's answer to sharing behaviour was objects that act as traits: bundles of methods that other objects inherit from, which is how large Self programs ended up with class-like structure. The ECOOP 2003 paper *Traits: Composable Units of Behaviour* by Schärli, Ducasse, Nierstrasz and Black argued that single inheritance, multiple inheritance and mixin inheritance all have conceptual and practical problems, and proposed traits: groups of pure methods, composed in any order, with conflicts resolved explicitly. Scala and Rust took the word and the idea in their own forms (as we remember it, unchecked). Clojure's protocols, added in version 1.2 (released 19 August 2010), let you define a set of operations and extend existing types to support them without touching those types.
 
 Mixins, bundles of behaviour added to a class, are older. Their trouble is lookup: when two mixins give the same method name, which wins depends on order, and a change to one mixin can quietly change another's behaviour.
 
-Entity-component systems (ECS) come from game programming. Scott Bilas's GDC 2002 talk, *A Data-Driven Game Object System*, about the game Dungeon Siege, described building objects from components that each model one aspect, assembled from data, rather than from a deep class tree. The slides' own count is more than 7,300 object types; some summaries say 73,000, which looks like a transcription error.
+ECS comes from game programming. Scott Bilas's GDC 2002 talk (slides read in search results), *A Data-Driven Game Object System*, about the game Dungeon Siege, described building objects from components that each model one aspect, assembled from data, rather than from a deep class tree. The slides' own count is more than 7,300 object types; some summaries say 73,000, which looks like a transcription error (the slides confirm 7,300).
 
 ## 3. How it works
 
@@ -73,8 +73,12 @@ Lookup problems appear whenever behaviours combine. Mixins and multiple inherita
 
 Found by search on 07DEC2026:
 - Schärli, N., Ducasse, S., Nierstrasz, O. and Black, A. P., *Traits: Composable Units of Behaviour*, ECOOP 2003, LNCS 2743, pp. 248 to 274: https://link.springer.com/doi/10.1007/978-3-540-45070-2_12 (record only; the full text is paywalled)
-- Bilas, S., *A Data-Driven Game Object System*, GDC 2002 (slides): https://www.sebaslab.com/wp-content/uploads/2022/07/data-driven-game-object-system1.pdf (found, not read in full)
+- Bilas, S., *A Data-Driven Game Object System*, GDC 2002 (slides): https://www.sebaslab.com/wp-content/uploads/2022/07/data-driven-game-object-system1.pdf (the 7,300 count and the component approach are checked by search 07DEC2026)
 
-Not opened (from memory): Clojure protocols (clojure.org/reference/protocols); Go specification on interfaces; Rust and Scala documentation on traits; Python glossary entry for duck-typing; Ungar and Smith on Self (chapter 1).
+- Traits paper, LNCS 2743, pages 248 to 274, checked by search 07DEC2026 at the Springer address above.
+- Clojure 1.2 with protocols, 19 August 2010: https://clojure.org/reference/protocols (checked by search 07DEC2026)
+- Duck-typing history (no primary source for Riley found): https://wiki.python.org/moin/PythonGlossary and https://devopedia.org/duck-typing (checked by search 07DEC2026)
+
+Not opened: the Go specification on interfaces; Rust and Scala documentation on traits.
 
 In the repository: `docs/REVIEW-SPROUT-2.md` (composable behaviours row), `docs/rounds/19-joined-cells-and-genes.md`, `2/sprout/batteries.sp`, `2/sprout/NOTES.md` (questions 5 and 6), `notes/why-sprout-is-getting-better.html`.

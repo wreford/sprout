@@ -10,9 +10,9 @@ The first question is the subject of incremental computation: recompute only wha
 
 The spreadsheet is the oldest and most used form. VisiCalc (1979) and its successors keep a graph of which cell reads which, and when a cell changes they recalculate what depends on it. Excel recalculates dirty cells in dependency order; the idea of marking what is downstream is the same one that applies below.
 
-Databases have had materialized views for a long time (Oracle's from the 1990s, from memory): a stored query result, refreshed fully or incrementally. Incremental view maintenance (IVM) became a research field in the 1980s and 1990s (Gupta, Mumick and others; from memory). Datalog, a logic language of rules over facts, gives a clean model of derived data (a rule says what follows from what), and its evaluation strategies, such as semi-naive evaluation, are the classical way to compute only the new consequences.
+Databases have had materialized views for a long time (Oracle's from the 1990s, as we remember it, unchecked): a stored query result, refreshed fully or incrementally. Incremental view maintenance (IVM) became a research field in the 1980s and 1990s (Gupta and Mumick's 1995 survey is the usual starting point). Datalog, a logic language of rules over facts, gives a clean model of derived data (a rule says what follows from what), and its evaluation strategies, such as semi-naive evaluation, are the classical way to compute only the new consequences.
 
-More recent: Differential Dataflow, by Frank McSherry and colleagues from the Naiad research (Naiad was published at SOSP 2013, from memory), computes and updates results as inputs change, and underlies Materialize, a streaming SQL database founded in 2019 (its licence is source-available; check before any use). DBSP, by Mihai Budiu, Tej Chajed, Frank McSherry, Leonid Ryzhyk and Val Tannen, VLDB 2023 (from memory), gives a small mathematical framework for incremental views over streams and is used in the Feldera engine. Build systems (Make; Bazel) and reactive front-end frameworks use the same pattern.
+More recent: Differential Dataflow, by Frank McSherry and colleagues from the Naiad research (Naiad was published at SOSP 2013; Differential Dataflow itself at CIDR 2013), computes and updates results as inputs change, and underlies Materialize, a streaming SQL database founded in 2019 (its licence is the Business Source License, which is source-available and not open source; a licence key has been required for self-managed use since v26.0.0, November 2025). DBSP, by Mihai Budiu, Tej Chajed, Frank McSherry, Leonid Ryzhyk and Val Tannen, PVLDB 16(7), 2023, gives a small mathematical framework for incremental views over streams and is used in the Feldera engine. Build systems (Make; Bazel) and reactive front-end frameworks use the same pattern.
 
 ## 3. How it works
 
@@ -69,13 +69,13 @@ Remote changes are tagged remote and replays and derived tables add no events (r
 
 ## 7. Sources
 
-Not opened in this session (no outside network); from memory, to be checked before use.
+Checked by search 07DEC2026 where marked; the rest is as we remember it, unchecked.
 
-- Budiu, Chajed, McSherry, Ryzhyk, Tannen, DBSP: Automatic Incremental View Maintenance for Rich Query Languages, PVLDB 16(7), 2023: https://www.vldb.org/pvldb/vol16/p1601-budiu.pdf
+- Budiu, Chajed, McSherry, Ryzhyk, Tannen, DBSP: Automatic Incremental View Maintenance for Rich Query Languages, PVLDB 16(7), 2023, pp. 1601-1614: https://www.vldb.org/pvldb/vol16/p1601-budiu.pdf (checked by search 07DEC2026)
 - McSherry, Murray, Isaacs, Isard, Differential Dataflow, CIDR 2013: https://github.com/TimelyDataflow/differential-dataflow
 - Materialize: https://materialize.com/ ; Feldera: https://www.feldera.com/
-- Gupta and Mumick, Maintenance of Materialized Views: Problems, Techniques, and Applications, IEEE Data Engineering Bulletin, 1995.
-- Ceri, Gottlob, Tanca, What You Always Wanted to Know About Datalog (And Never Dared to Ask), IEEE TKDE, 1989.
+- Gupta and Mumick, Maintenance of Materialized Views: Problems, Techniques, and Applications, IEEE Data Engineering Bulletin 18(2), 1995 (checked by search 07DEC2026).
+- Ceri, Gottlob, Tanca, What You Always Wanted to Know About Datalog (And Never Dared to Ask), IEEE TKDE, 1989 (as we remember it, unchecked).
 - In the repo: `docs/DECISIONS.md` 46, 49; `docs/EVENT-LOOP.md` rules 14 and 17; `docs/ROUNDS.md` queue; `engine/store-worker.js`; `2/host/worker.js`.
 
 Previous: [Chapter 4](02-04-local-first-crdt.md). Next: [Chapter 6](02-06-search-queries.md).

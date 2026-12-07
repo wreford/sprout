@@ -14,11 +14,11 @@ Now the problem. A compiler is clever, and clever code has bugs. If the compiler
 
 The technique has several names and several parents.
 
-**Differential testing.** William McKeeman described it in 1998 in the Digital Technical Journal, in the context of testing compilers: give several implementations the same input and treat any disagreement as a sign that at least one is wrong. The details of the journal citation (volume 10, number 1, pages 100 to 107) come from secondary references; we did not open the paper in the session that wrote this chapter.
+**Differential testing.** William McKeeman described it in 1998 in the Digital Technical Journal, in the context of testing compilers: give several implementations the same input and treat any disagreement as a sign that at least one is wrong. The journal citation (volume 10, number 1, pages 100 to 107) is as given by other papers that cite it; we did not find the paper itself.
 
 **Property-based testing.** Koen Claessen and John Hughes published QuickCheck at the ICFP conference in 2000, for Haskell. You write down a property that should always hold (reversing a list twice gives the list back), and the tool generates hundreds of random inputs, looks for a counterexample, and then shrinks a failing input to a small one. Hypothesis (for Python, by David MacIver and others) brought the same idea to a wider audience and added a database of failures it has seen. Many languages now have a library of this kind.
 
-**Fuzzing.** Barton Miller and his students at the University of Wisconsin fed random characters to about 90 Unix utilities on seven versions of Unix in 1989 and found that roughly a quarter to a third crashed or hung (24 per cent in one summary of the study). The paper appeared in Communications of the ACM in December 1990, volume 33, issue 12, pages 32 to 44. They named the tool fuzz. A 1995 follow-up found many of the same bugs still present. American Fuzzy Lop (AFL) by Michał Zalewski later made fuzzing coverage-guided: it watches which branches an input reaches and keeps inputs that reach new ones.
+**Fuzzing.** Barton Miller and his students at the University of Wisconsin fed random characters to about 90 Unix utilities on seven versions of Unix in 1989 and found that more than 24 per cent crashed or hung (the study's own summary, as seen in a search result). The paper appeared in Communications of the ACM in December 1990, volume 33, issue 12, pages 32 to 44. They named the tool fuzz. A 1995 follow-up found many of the same bugs still present. American Fuzzy Lop (AFL) by Michał Zalewski later made fuzzing coverage-guided: it watches which branches an input reaches and keeps inputs that reach new ones.
 
 **Metacircular evaluators.** In Structure and Interpretation of Computer Programs (Abelson and Sussman, first edition 1985), chapter 4 builds an evaluator for Scheme written in Scheme. It is short enough to read in an evening and it serves as an executable definition of the language. That is the role our referee plays for Sprout.
 
@@ -80,8 +80,8 @@ That result is true, and it is narrower than it sounds. The same round found tha
 Opened in the session that wrote this chapter: the project's own files named above.
 
 Checked by search result only (not opened in full; check before relying):
-- William M. McKeeman, Differential testing for software, Digital Technical Journal 10(1), 1998, pages 100 to 107.
-- Barton P. Miller, Louis Fredriksen (also given as Lars Fredriksen) and Bryan So, An empirical study of the reliability of UNIX utilities, Communications of the ACM 33(12), December 1990, pages 32 to 44. Wisconsin technical report and the 1995 Fuzz Revisited: https://research.cs.wisc.edu/techreports/viewreport.php?report=830 (search result).
+- William M. McKeeman, Differential testing for software, Digital Technical Journal 10(1), 1998, pages 100 to 107 (citation confirmed by search 07DEC2026 in citing papers, for example https://www.cs.cmu.edu/~ckaestne/pdf/difftesting17.pdf; the paper itself not found).
+- Barton P. Miller, Lars Fredriksen (listed as Louis in some references) and Bryan So, An empirical study of the reliability of UNIX utilities, Communications of the ACM 33(12), December 1990, pages 32 to 44. Checked by search 07DEC2026: the paper reports almost 90 utilities on seven Unix versions with more than 24 per cent crashing; https://research.cs.wisc.edu/techreports/viewreport.php?report=830 and https://ftp1.cs.wisc.edu/par-distr-sys/papers/fuzz.pdf; 1995 follow-up https://ftp1.cs.wisc.edu/par-distr-sys/papers/fuzz-revisited.pdf.
 
 Cited from memory, not re-checked in this session:
 - Koen Claessen and John Hughes, QuickCheck: a lightweight tool for random testing of Haskell programs, ICFP 2000.

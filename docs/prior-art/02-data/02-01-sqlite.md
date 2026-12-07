@@ -8,11 +8,11 @@ This is a good fit for a project tool for two reasons. Records, indexes, the cha
 
 ## 2. Where it came from
 
-D. Richard Hipp started SQLite in 2000; the first release was that year (the project's own history page has the date; we did not open it). Hipp wrote it while working on software for the US Navy, where he wanted a database that did not need a server to be running. The code is dedicated to the public domain, which is why it ends up inside phones, browsers and aircraft software. The project's team also wrote a short essay, the page named Appfileformat on the sqlite.org site, arguing that applications should use SQLite instead of inventing a file format. It lists the points that matter in practice: one file is easy to move, updates are atomic, content can be queried with SQL, old versions of a program can read newer files if columns are only added, and the format is stable and documented (the site commits to supporting the file format long into the future; we recall a stated horizon of 2050 but did not verify it).
+D. Richard Hipp started SQLite in 2000; Wikipedia gives the first release as 17AUG2000 (reported; not from sqlite.org's own pages). Hipp is reported to have designed it while working for a defence contractor on a US Navy contract, where he wanted a database that did not need a server to be running. The code is dedicated to the public domain, which is why it ends up inside phones, browsers and aircraft software. The project's team also wrote a short essay, the page named Appfileformat on the sqlite.org site, arguing that applications should use SQLite instead of inventing a file format. It lists the points that matter in practice: one file is easy to move, updates are atomic, content can be queried with SQL, old versions of a program can read newer files if columns are only added, and the format is stable and documented (the project says on its version-numbers and long-term-support pages that it plans to support the file format through at least 2050; the Appfileformat page itself was not seen to say so).
 
-Write-ahead logging (WAL) arrived in SQLite 3.7.0 in 2010 (from memory). In the default rollback mode, SQLite copies pages it is about to change into a journal so it can put them back. In WAL mode it appends changed pages to a separate log file and readers keep reading the old pages, so one writer and many readers stop blocking each other. FTS5, the full-text search extension we use in chapter 6, shipped in 3.9.0 in 2015 (from memory).
+Write-ahead logging (WAL) arrived in SQLite 3.7.0, released 21JUL2010 (sqlite.org/wal.html). In the default rollback mode, SQLite copies pages it is about to change into a journal so it can put them back. In WAL mode it appends changed pages to a separate log file and readers keep reading the old pages, so one writer and many readers stop blocking each other. FTS5, the full-text search extension we use in chapter 6, shipped in 3.9.0 on 14OCT2015, at first marked experimental (the release log), and is switched on at compile time by SQLITE_ENABLE_FTS5.
 
-SQLite in the browser has its own short history. Early browsers offered Web SQL, based on SQLite, which was abandoned as a standard because every implementation was the same library. Then the SQLite team built an official WebAssembly build (the sqlite-wasm project) and, with the Origin Private File System (OPFS), a way to keep the file on disk, not just in memory.
+SQLite in the browser has its own short history. Early browsers offered Web SQL, based on SQLite, which the W3C stopped as a standard (a Working Group Note of 18NOV2010) because every implementation used the same SQLite library and a standard needs independent ones. Then the SQLite team built an official WebAssembly build (the sqlite-wasm project) and, with the Origin Private File System (OPFS), a way to keep the file on disk, not just in memory.
 
 ## 3. How it works
 
@@ -66,7 +66,7 @@ Checked in the repo on 07DEC2026.
 
 **Changed or added.** Tabs share the file by taking a Web Lock named `taskiap.store`; a tab that wants the store announces itself on a BroadcastChannel (`taskiap.store.turn`), and the tab holding it lets go a quarter second after its last operation or as soon as nothing is in hand (decision 60). The shape of the 2.0 tables is numbered in `pragma user_version` (`SHAPE` in `2/host/loop.js`, now 2); when it differs, a table whose columns do not match is renamed `<table>_before_shape_<n>` with its rows, never deleted (decision 78). We also use SQLite's authorizer to make SQL typed by a person read-only and to turn writes into proposals (decisions 44 and 51), and run an experimental build of our own SQLite with SQL functions in C (decision 62), which is not yet the store's because it has no OPFS file system.
 
-**Left alone.** WAL mode is not something we configure; the repo does not set it (we found no `journal_mode` setting in `engine/store-worker.js`). The sahpool VFS has its own constraints, and we did not check whether it supports WAL; do not assume it. Litestream-style replication of the file is not used.
+**Left alone.** WAL mode is not something we configure; the repo does not set it (we found no `journal_mode` setting in `engine/store-worker.js`). The sahpool VFS has its own constraints. A SQLite check-in is reported to allow WAL with it only when `locking_mode=exclusive` is set, and older writing says no browser VFS supported WAL; we did not test it, so do not assume it. Litestream-style replication of the file is not used.
 
 **What is ours.** Not SQLite and not the idea of one file. Ours is the discipline: a single store that every ring reads and writes only through the loop, a rule that the 2.0 pages are rows in it, and a shape number that sets aside old tables instead of deleting them. Decision 80's answers to its own seven questions were the assistant's, and the owner may overturn any of them.
 
@@ -78,13 +78,16 @@ Checked in the repo on 07DEC2026.
 
 ## 7. Sources
 
-Not opened in this session (the network allowed no outside hosts): everything below is from memory and has to be checked before use.
+Checked by search 07DEC2026 where marked; the rest is as we remember it, unchecked. Search results only; no page was opened whole.
 
-- SQLite, Appfileformat page: https://www.sqlite.org/appfileformat.html
+- SQLite, Appfileformat page: https://www.sqlite.org/appfileformat.html (address given from memory; its text was not seen)
+- SQLite, version numbers (support through 2050): https://www.sqlite.org/versionnumbers.html (checked by search 07DEC2026)
+- SQLite, release 3.9.0: https://sqlite.org/releaselog/3_9_0.html (checked by search 07DEC2026)
+- W3C, Web SQL Database Note: https://www.w3.org/TR/2010/NOTE-webdatabase-20101118/ (checked by search 07DEC2026)
 - SQLite, Database File Format: https://www.sqlite.org/fileformat2.html
-- SQLite, Write-Ahead Logging: https://www.sqlite.org/wal.html
+- SQLite, Write-Ahead Logging: https://www.sqlite.org/wal.html (checked by search 07DEC2026)
 - SQLite, Public domain statement: https://www.sqlite.org/copyright.html
-- SQLite WebAssembly, persistence (OPFS, opfs-sahpool): https://sqlite.org/wasm/doc/trunk/persistence.md
+- SQLite WebAssembly, persistence (OPFS, opfs-sahpool): https://sqlite.org/wasm/doc/trunk/persistence.md (checked by search 07DEC2026)
 - MDN, Origin private file system: https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system
 - In the repo: `docs/DECISIONS.md` 41, 44, 51, 55, 60, 62, 78, 80; `docs/ARCHITECTURE.md`; `notes/where-the-records-live.html`; `engine/store-worker.js`; `2/host/loop.js`.
 

@@ -69,7 +69,7 @@ Order matters too. A device's clock can be wrong or set back, so a system that o
 
 ## 7. Sources
 
-- Apple, press release 07AUG2006: https://www.apple.com/newsroom/2006/08/07Apple-Previews-Mac-OS-X-Leopard/ ; Computerworld on Time Machine: https://www.computerworld.com/article/1567126/inside-leopard-s-time-machine-backups-for-the-rest-of-us.html (search only).
+- Apple, press release 07AUG2006: https://www.apple.com/newsroom/2006/08/07Apple-Previews-Mac-OS-X-Leopard/ ; Computerworld on Time Machine: https://www.computerworld.com/article/1567126/inside-leopard-s-time-machine-backups-for-the-rest-of-us.html (the date and the spring 2007 plan checked by search 07DEC2026; Apple's June 2007 release moved Leopard to October).
 - Google, Find what's changed in a file: https://support.google.com/docs/answer/190843 (search only).
 - Elm, Time Travel made Easy: https://elm-lang.org/news/time-travel-made-easy ; The Perfect Bug Report: https://elm-lang.org/news/the-perfect-bug-report (search only).
 - Git history: https://git-scm.com/book/en/v2/Getting-Started-A-Short-History-of-Git ; https://github.blog/open-source/git/git-turns-20-a-qa-with-linus-torvalds/ (search only).

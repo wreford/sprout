@@ -8,9 +8,9 @@ Location-based scheduling draws the same work as lines on a chart whose vertical
 
 ## 2. Where it came from
 
-The line of balance (LOB) technique came from industrial production. The standard accounts say it began at the Goodyear company in the early 1940s, was developed further by the US Navy in the 1950s for programmes of repeated units, and was taken into construction. Lumsden, in *The Line-of-Balance Method* (Pergamon, 1968), is the usual reference for the method as taught (cited from memory; not opened). In road and pipeline work, a related form is called linear scheduling, and a time-and-distance chart (the flowline or time-location chart) has been drawn by hand for railways and roads for far longer than computers existed.
+The line of balance (LOB) technique came from industrial production. As we remember the standard accounts, it began at the Goodyear company in the early 1940s, was developed further by the US Navy in the 1950s for programs of repeated units, and was taken into construction (the Goodyear origin is unconfirmed; a search on 07DEC2026 found Navy line-of-balance publications of 1958 and 1962, which agree with the Navy part). Lumsden, in *The Line-of-Balance Method* (Pergamon, 1968), is the usual reference for the method as taught (as we remember it; a search found no catalogue record, so treat the citation as unchecked). In road and pipeline work, a related form is called linear scheduling, and a time-and-distance chart (the flowline or time-location chart) has been drawn by hand for railways and roads for far longer than computers existed.
 
-More recently the Finnish researchers Russell Kenley and Olli Seppänen published *Location-Based Management for Construction: Planning, Scheduling and Control* (Spon Press, 2010) and wrote about location-based management as a full system, with a location breakdown structure (cited from memory; not opened). Takt time, a term from manufacturing that means the rhythm set by demand, was adapted to construction as takt planning. A well-known early construction paper is Frandson, Berghede and Tommelein, *Takt Time Planning for Construction of Exterior Cladding*, at the International Group for Lean Construction conference of 2013 (from memory; not opened). The Lean Construction Institute's community (chapter 4) has since taken up takt planning as a way of doing pull planning with places and rhythm.
+More recently Russell Kenley (a professor of construction at Unitec in New Zealand) and Olli Seppänen (Finnish; developer of flowline planning software) published *Location-Based Management for Construction: Planning, Scheduling and Control* (Spon Press, 2010) and wrote about location-based management as a full system, with a location breakdown structure (publisher and library catalogues, found by search on 07DEC2026, give 554 pages; book not opened). Takt time, a term from manufacturing that means the rhythm set by demand, was adapted to construction as takt planning. A well-known early construction paper is Frandson, Berghede and Tommelein, *Takt Time Planning for Construction of Exterior Cladding*, at the 21st conference of the International Group for Lean Construction, Fortaleza, Brazil, 2013, pages 527 to 536 (checked by search 07DEC2026; its abstract reports a four-day takt on a healthcare facility's cladding cutting 11 months to 5.5 months, which is the authors' own result; not opened beyond the abstract). The Lean Construction Institute's community (chapter 4) has since taken up takt planning as a way of doing pull planning with places and rhythm.
 
 ## 3. How it works
 
@@ -38,7 +38,7 @@ Trade B and trade C each take about 2 units of time per floor, and C follows B w
 
 ### Line of balance, with numbers
 
-A programme of 20 identical houses must be handed over at a rate of 2 a week. A trade whose cycle is 5 days per house needs 2.5 crews of a certain size, which rounds up to 3, to meet the rate. The LOB chart shows cumulative units against time with a target line and each trade's actual line; a line below the target is behind. The technique tells the planner how many crews each trade needs and where the bottleneck is.
+A program of 20 identical houses must be handed over at a rate of 2 a week. A trade whose cycle is 5 days per house needs 2.5 crews of a certain size, which rounds up to 3, to meet the rate. The LOB chart shows cumulative units against time with a target line and each trade's actual line; a line below the target is behind. The technique tells the planner how many crews each trade needs and where the bottleneck is.
 
 ## 4. What it got right and where it falls short
 
@@ -87,7 +87,7 @@ A programme of 20 identical houses must be handed over at a rate of 2 a week. A 
 
 ## 7. Sources
 
-- Lumsden, *The Line-of-Balance Method*, Pergamon Press, 1968: from memory; not opened (the author's first name was not checked).
-- Kenley, R. and Seppänen, O., *Location-Based Management for Construction: Planning, Scheduling and Control*, Spon Press, 2010: from memory; not opened.
-- Frandson, A., Berghede, K. and Tommelein, I. D., *Takt Time Planning for Construction of Exterior Cladding*, Proceedings of the 21st Annual Conference of the International Group for Lean Construction, 2013: from memory; not opened. Proceedings: https://iglc.net/
+- Lumsden, *The Line-of-Balance Method*, Pergamon Press, 1968: from memory; a search of 07DEC2026 found no record; unchecked (the author's first name was not checked).
+- Kenley, R. and Seppänen, O., *Location-Based Management for Construction: Planning, Scheduling and Control*, Spon Press, 2010: https://www.routledge.com/Location-Based-Management-for-Construction-Planning-scheduling-and-control/Kenley-Seppanen/p/book/9780415370509 (checked by search 07DEC2026; not opened).
+- Frandson, A., Berghede, K. and Tommelein, I. D., *Takt Time Planning for Construction of Exterior Cladding*, Proceedings of the 21st Annual Conference of the International Group for Lean Construction, 2013, pages 527 to 536: https://iglc.net/Papers/Details/902 (checked by search 07DEC2026; not opened beyond the abstract).
 - In this repository: `docs/SPROUT-LIBRARY.md` (ring 4), `2/sprout/specialty/README.md`, `notes/the-first-floor-is-the-slowest.html`, `docs/DECISIONS.md` (15, 65, 72), `2/sprout/batteries.sp` (`network`).

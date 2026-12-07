@@ -12,13 +12,13 @@ Some systems do both, some only one. This chapter surveys them and then says wha
 
 ## 2. Where it came from
 
-**Logo** (1960s, Seymour Papert and colleagues; from memory) put a turtle on a screen so children could program by watching it move. **Scratch**, from the MIT Media Lab (2007, from memory), made programs out of interlocking blocks whose shapes allow only sensible connections. **HyperCard** (Apple, 1987, from memory) let people build stacks of cards with buttons and a scripting language, HyperTalk, written in sentences. **AppleScript** (Apple, 1993, from memory) used English-like commands to control applications. None of these dates was re-checked in this pass.
+**Logo** (1960s, Seymour Papert and colleagues; as we remember it, unchecked) put a turtle on a screen so children could program by watching it move. **Scratch**, from the MIT Media Lab (released in 2007), made programs out of interlocking blocks whose shapes allow only sensible connections. **HyperCard** (Apple, August 1987, Bill Atkinson) let people build stacks of cards with buttons and a scripting language, HyperTalk, written in sentences. **AppleScript** (Apple, October 1993, with System 7.1.1) used English-like commands to control applications. The Scratch, HyperCard and AppleScript dates are checked by search 07DEC2026; Logo's is not.
 
 **Smalltalk and Self** brought liveness to professional programming (chapter 1). Self's Morphic user-interface environment is described by John Maloney and Randall Smith at UIST 1995 (pages 21 to 28, DOI 10.1145/215585.215636), which names directness (point at a thing and examine or change it) and liveness (the interface stays active and responsive) and four techniques: structural reification, layout reification, ubiquitous animation and live editing.
 
-**Bret Victor** gave the talk *Inventing on Principle* at CUSEC on 20 January 2012, showing code beside a live result that changes as you type, and published *Learnable Programming* in September 2012, subtitled Designing a programming system for understanding programs. His argument is that a programming system should make the program's behaviour visible as the program is written. **Light Table** and **Eve** (early 2010s, from memory) were attempts to build that for everyday programming. **Jupyter** (2014 as a name; from memory) and **Observable** (2018; from memory) made the notebook a normal way to program: code and its results in one document.
+**Bret Victor** gave the talk *Inventing on Principle* at CUSEC on 20 January 2012, showing code beside a live result that changes as you type, and published *Learnable Programming* in September 2012, subtitled Designing a programming system for understanding programs. His argument is that a programming system should make the program's behaviour visible as the program is written. **Light Table** and **Eve** (early 2010s, as we remember it, unchecked) were attempts to build that for everyday programming. **Jupyter** (named in 2014, when it split from IPython) and **Observable** (reported as launched in 2018) made the notebook a normal way to program: code and its results in one document.
 
-**Glamorous Toolkit** is the moldable development environment of feenk, implemented in Pharo and Rust, whose idea (Chiş, Nierstrasz, Gîrba and collaborators in the mid 2010s, and Nierstrasz and Gîrba's 2024 patterns paper) is that development tools should be molded to the system under study so that the software becomes explainable. **Hazel**, by Cyrus Omar, Ian Voysey, Ravi Chugh and Matthew Hammer (*Live Functional Programming with Typed Holes*, POPL 2019, Cascais), makes incomplete programs run: an empty hole stands for a missing expression, and the editor evaluates around it.
+**Glamorous Toolkit** is the moldable development environment of feenk, implemented in Pharo and Rust, whose idea (Chiş, Gîrba, Nierstrasz and collaborators from the mid 2010s, and Nierstrasz and Gîrba's 2024 patterns paper, EuroPLoP 2024)  is that development tools should be molded to the system under study so that the software becomes explainable. **Hazel**, by Cyrus Omar, Ian Voysey, Ravi Chugh and Matthew Hammer (*Live Functional Programming with Typed Holes*, POPL 2019, Cascais), makes incomplete programs run: an empty hole stands for a missing expression, and the editor evaluates around it.
 
 ## 3. How it works
 
@@ -74,6 +74,11 @@ Found by search on 07DEC2026:
 - Omar, C., Voysey, I., Chugh, R. and Hammer, M. A., *Live Functional Programming with Typed Holes*, POPL 2019: https://arxiv.org/abs/1805.00155
 - Glamorous Toolkit: https://www.gtoolkit.com ; Nierstrasz, O. and Gîrba, T., moldable development patterns, 2024: https://arxiv.org/abs/2409.18811
 
-Not opened (from memory): Logo, Scratch, HyperCard and AppleScript histories; Light Table and Eve; Jupyter and Observable documentation.
+- Scratch 2007: https://news.mit.edu/2007/resnick-scratch (checked by search 07DEC2026); HyperCard and AppleScript: https://en.wikipedia.org/wiki/HyperCard and https://eclecticlight.co/2025/02/22/a-brief-history-of-scripting-the-mac/ (checked by search 07DEC2026)
+- Jupyter, 2014: https://blog.jupyter.org/the-big-split-9d7b88a031a7 (checked by search 07DEC2026)
+- Glamorous Toolkit is implemented in Pharo and Rust and is reported to be MIT-licensed: https://www.gtoolkit.com (checked by search 07DEC2026)
+- Hazel authors and Cascais venue: https://popl19.sigplan.org/details/POPL-2019-Research-Papers/13/Live-Functional-Programming-with-Typed-Holes (checked by search 07DEC2026)
+
+Not confirmed: Logo's history; Light Table and Eve; Observable's launch year.
 
 In the repository: `2/sprout/blocks.js`, `docs/rounds/18-blocks-experiment.md`, `docs/rounds/25-blocks-revision-2.md`, `docs/SPROUT-IDEAS.md`, decisions 63, 86, 91 and 92.

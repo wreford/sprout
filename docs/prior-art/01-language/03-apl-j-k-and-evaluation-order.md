@@ -8,9 +8,9 @@ APL and its relatives read strictly right to left: each function takes everythin
 
 ## 2. Where it came from
 
-Kenneth Iverson developed his notation for describing algorithms in the late 1950s and described it in the book *A Programming Language* (1962; from memory). APL grew out of it. Iverson's 1979 Turing Award lecture, *Notation as a Tool of Thought*, was published in *Communications of the ACM*, volume 23, number 8, August 1980, pages 444 to 465. Its thesis is that a good notation is itself an aid to thinking and that a programming language can have the strengths of mathematical notation while being executable and unambiguous.
+Kenneth Iverson developed his notation for describing algorithms in the late 1950s and described it in the book *A Programming Language* (John Wiley and Sons, New York, 1962). APL grew out of it. Iverson's 1979 Turing Award lecture, *Notation as a Tool of Thought*, was published in *Communications of the ACM*, volume 23, number 8, August 1980, pages 444 to 465. Its thesis is that a good notation is itself an aid to thinking and that a programming language can have the strengths of mathematical notation while being executable and unambiguous.
 
-J was designed by Iverson and Roger Hui in the early 1990s as an ASCII-only descendant, and K by Arthur Whitney, also in the early 1990s (both from memory, not re-checked). Chuck Moore created Forth in the late 1960s and 1970s (from memory). Smalltalk-80's rule for messages was introduced in chapter 1.
+J was designed by Iverson and Roger Hui as an ASCII-only descendant of APL; it was first presented in Toronto in February 1990 and first released at APL90 in Copenhagen in August 1990. K was made by Arthur Whitney in the early 1990s (as we remember it, unchecked). Chuck Moore created Forth around 1970; sources give 1968, 1970 and 1971 for different milestones. Smalltalk-80's rule for messages was introduced in chapter 1.
 
 ## 3. How it works
 
@@ -42,7 +42,7 @@ Smalltalk's binary rule and Forth's postfix order both show that a language can 
 
 **Took: no precedence, one direction.** Sprout reads strictly left to right and a bare name stands for its value (review, Sending; owner). `2 + 3 * 4` is 20. The field note `notes/left-to-right-bind-and-rebind.html` (06DEC2026) gives the owner's three reasons: one rule to remember instead of a table of levels; nothing hidden, because the order you read is the order it runs; and that people and language models both get it wrong less once they know it, because most precedence mistakes come from half-remembering the table. Brackets say what you mean: `2 + (3 * 4)` is 14.
 
-**Chose left, not right.** We did not take APL's direction. The reasons recorded are about reading and speaking: chained words read in English order, and `docs/SPROUT-IDEAS.md` idea 8 ("Speakable") argues that with no precedence a sentence can be a program, so that a crew lead's spoken sentence becomes one line of Sprout, shown back before it applies. That idea is the assistant's and is not built.
+**Chose left, not right.** We did not take APL's direction. The reasons recorded are about reading and speaking: chained words read in English order, and `docs/SPROUT-IDEAS.md` idea 8 (“Speakable”) argues that with no precedence a sentence can be a program, so that a crew lead's spoken sentence becomes one line of Sprout, shown back before it applies. That idea is the assistant's and is not built.
 
 **Took, and made a cost visible: the `and` trap.** The same note is plain about the cost. `r status = "Open" and r due < 5` looks right and is not: read left to right, `and` takes only `r`, and the rest is sent on. With an open RFI it happens to give the right answer; with a closed one it stops with an error that a field `due` is missing from a boolean. The fix is brackets, `and (r due < 5)`, and the checker catches the case that only fails for some data before the page runs. We think the honest way to present a no-precedence rule is to show where it hurts.
 
@@ -57,7 +57,7 @@ Smalltalk's binary rule and Forth's postfix order both show that a language can 
 ## 6. Exercises
 
 1. **Explain.** Evaluate `10 - 4 - 3` under school arithmetic, APL (right to left), Sprout (left to right). Why does the answer differ, and which languages agree?
-2. **Try.** Open the Sprout editor or the test file, write `2 + 3 * 4` and `2 + (3 * 4)`, and confirm 20 and 14. Then write the `and` line from the field note with a closed RFI and read the error message. Try the free J or K (ngn/k, GPL, or the J software) only to run, not to copy code.
+2. **Try.** Open the Sprout editor or the test file, write `2 + 3 * 4` and `2 + (3 * 4)`, and confirm 20 and 14. Then write the `and` line from the field note with a closed RFI and read the error message. Try a free J or K only to run, and check its licence first; copy no code.
 3. **Argue.** Is a language easier to teach with a single rule that disagrees with school, or with a familiar table that has many levels? Use the construction manager who writes one line a month as your learner.
 
 ## 7. Sources
@@ -65,6 +65,10 @@ Smalltalk's binary rule and Forth's postfix order both show that a language can 
 Found or opened on 07DEC2026:
 - Iverson, K. E., *Notation as a Tool of Thought*, Communications of the ACM 23(8), 444 to 465, 1980: https://www.eecg.utoronto.ca/~jzhu/csc326/readings/iverson.pdf and https://www.dcs.gla.ac.uk/~wpc/grcs/a1979-iverson.pdf ; ACM Turing Award page: https://amturing.acm.org/award_recipient/iverson_9147499
 
-Not opened (from memory): Iverson, K. E., *A Programming Language*, Wiley, 1962; Moore, C., on Forth; the J and K language documentation; Goldberg and Robson (see chapter 1).
+- Iverson, K. E., *A Programming Language*, Wiley, 1962: https://www.computerhistory.org/collections/catalog/102703438 (checked by search 07DEC2026)
+- J, first released August 1990: https://aplwiki.com/wiki/J (checked by search 07DEC2026)
+- Forth, dates differ by source: https://www.forth.com/resources/forth-programming-language/ and https://colorforth.github.io/HOPL.html (both seen as search results, checked by search 07DEC2026)
+
+Not confirmed: K's date and authorship beyond Whitney's name; the licence of any K implementation (none is named here).
 
 In the repository: `notes/left-to-right-bind-and-rebind.html`, `docs/REVIEW-SPROUT-2.md`, `docs/SPROUT-IDEAS.md`.

@@ -8,7 +8,7 @@ Self took a second step. If an object can answer messages, why does it need a cl
 
 ## 2. Where it came from
 
-Smalltalk grew at Xerox PARC in the 1970s, with Alan Kay, Dan Ingalls, Adele Goldberg and colleagues. It reached the public as Smalltalk-80, described in the book by Goldberg and Robson published in 1983 (from memory; not re-checked in this pass). The programming environment (browsers, inspectors, the debugger) is as much a part of the idea as the language.
+Smalltalk grew at Xerox PARC in the 1970s, with Alan Kay, Dan Ingalls, Adele Goldberg and colleagues. It reached the public as Smalltalk-80, described in the book by Goldberg and Robson published by Addison-Wesley in 1983 (catalogue record checked). The programming environment (browsers, inspectors, the debugger) is as much a part of the idea as the language.
 
 Self was designed by David Ungar and Randall B. Smith. A later retrospective says the two began designing it at Xerox PARC in 1986, inspired by Smith's Alternate Reality Kit and their years with Smalltalk. The first paper, *Self: The Power of Simplicity*, appeared at OOPSLA 1987 (pages 227 to 241) and was republished in a revised form in *Lisp and Symbolic Computation* in June 1991. Self's graphical environment, Morphic, comes up again in chapter 11.
 
@@ -49,7 +49,7 @@ Self showed that classes are not required for objects to work, which made later 
 
 **Changed: the field wins.** In Smalltalk the receiver's class decides. In Sprout the receiver's own field of that name wins over a word from its kind or from scope. The review gives the reason: if scope won, `status : rfi status` would break every later `rfi status`.
 
-**Took: senders and implementors, as a menu.** The owner said yes to Smalltalk's senders and implementors (06DEC2026) and asked that the right click and long press be overridden for it, with a setting to turn the override off. The assistant's reading in `docs/ROUNDS.md` ("The context menu: senders, implementors and more") has the menu show where a word is defined (which gene, ring or page), everything that uses it across the project, what it was worked out from, inspect, and copy. Xtrůd in 1.0 already replaces the browser's menu in the same way. As of 07DEC2026 I found no implementation of the menu in the 2.0 editor in `2/editor/`; the words appear only in the rounds document and in 1.0's `parametricIDE/`. Treat it as decided and not built.
+**Took: senders and implementors, as a menu.** The owner said yes to Smalltalk's senders and implementors (06DEC2026) and asked that the right click and long press be overridden for it, with a setting to turn the override off. The assistant's reading in `docs/ROUNDS.md` (“The context menu: senders, implementors and more”) has the menu show where a word is defined (which gene, ring or page), everything that uses it across the project, what it was worked out from, inspect, and copy. Xtrůd in 1.0 already replaces the browser's menu in the same way. As of 07DEC2026 I found no implementation of the menu in the 2.0 editor in `2/editor/`; the words appear only in the rounds document and in 1.0's `parametricIDE/`. Treat it as decided and not built.
 
 **Left alone: the live image.** Sprout programs are text. Source is kept in SQLite as versions that are only ever added (decisions 47 and 63), and the editor is a Sprout page that edits pages, itself included, with the last good version kept when a change fails (decision 63). That gives much of the live feeling without making the running state the program. A page's state is separate from its code and lives in the store.
 
@@ -65,10 +65,14 @@ Self showed that classes are not required for objects to work, which made later 
 
 ## 7. Sources
 
-Found by search on 07DEC2026 (bibliographic records read, full texts not read):
+Bibliographic records read, full texts not read; each item below is checked by search 07DEC2026:
 - Ungar, D. and Smith, R. B., *Self: The Power of Simplicity*, OOPSLA 1987, pp. 227 to 241: https://bibtex.github.io/OOPSLA-1987-UngarS.html ; copy at https://www.cs.tufts.edu/~nr/cs257/archive/david-ungar/selfPower.pdf
 - Ungar, D. and Smith, R. B., *Self*, HOPL III (2007): https://worrydream.com/refs/Ungar_2007_-_Self_(HOPL).pdf
 
-Not opened (from memory, to be checked): Goldberg, A. and Robson, D., *Smalltalk-80: The Language and Its Implementation*, Addison-Wesley, 1983; Kay, A., *The Early History of Smalltalk*, HOPL II, 1993.
+- Goldberg, A. and Robson, D., *Smalltalk-80: The Language and Its Implementation*, Addison-Wesley, 1983, 714 pages: https://www.computerhistory.org/collections/catalog/102623824 (checked by search 07DEC2026)
+- Kay, A., *The Early History of Smalltalk*, HOPL II, 1993 (pages given as 69 to 95 by one record, 69 to 96 by another): https://worrydream.com/EarlyHistoryOfSmalltalk/ (checked by search 07DEC2026)
+- Pharo is released under the MIT licence, with some components under Apache 2.0: https://pharo.org/about (checked by search 07DEC2026)
+
+Not checked: the 1991 *Lisp and Symbolic Computation* republication date of the Self paper (as we remember it, unchecked).
 
 In the repository: `docs/REVIEW-SPROUT-2.md`, `docs/SPROUT-LIBRARY.md`, `docs/ROUNDS.md`, `docs/rounds/19-joined-cells-and-genes.md`, `notes/left-to-right-bind-and-rebind.html`.

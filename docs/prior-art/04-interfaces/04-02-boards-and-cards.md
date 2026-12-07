@@ -10,7 +10,7 @@ Two ideas hide in it. The first is that the board shows a limit: if too many car
 
 Kanban is a Japanese word for a signboard or card. In manufacturing it names a system in which a later step pulls parts from an earlier one by sending a card back. It came out of Toyota under Taiichi Ohno. Sources disagree on dates: some say the 1940s, and a more detailed history we read (a secondary source, dated by us 07DEC2026) places Ohno's machine-shop practice in the 1950s, with use across Toyota's plants by 1963. We cannot settle that here, so we say only that it grew at Toyota in the middle of the twentieth century.
 
-David J. Anderson brought the idea to knowledge work. A secondary source says he built a kanban system for a Microsoft maintenance group in 2004, and he wrote the book *Kanban: Successful Evolutionary Change for Your Technology Business* (2010). Software teams adopted boards with columns and a limit on work in progress.
+David J. Anderson brought the idea to knowledge work. Secondary sources say he designed a pull system for a Microsoft sustaining engineering team in October 2004, and he wrote the book *Kanban: Successful Evolutionary Change for Your Technology Business* (2010). Software teams adopted boards with columns and a limit on work in progress.
 
 Trello, made at Fog Creek Software, was announced by Joel Spolsky on 13SEP2011 (the date in the address of his post, joelonsoftware.com/2011/09/13/announcing-trello) and shown at TechCrunch Disrupt that month. It made the board something anyone could start in a browser.
 
@@ -68,8 +68,8 @@ The note also says no coloured labels with no words: the cards carry text chips 
 
 ## 7. Sources
 
-- Taiichi Ohno and Kanban at Toyota, dates disputed: https://kanbantool.com/kanban-guide/kanban-history (secondary, search only).
+- Taiichi Ohno and Kanban at Toyota, dates disputed: https://kanbantool.com/kanban-guide/kanban-history (secondary; Toyota dates disputed, and the Anderson 2004 and 2010 dates checked by search 07DEC2026 at https://smartsheet.com/lean-kanban-drives-success-manufacturing-software).
 - David J. Anderson, *Kanban: Successful Evolutionary Change for Your Technology Business* (Blue Hole Press, 2010): publisher and year from a secondary source; book not opened.
-- Joel Spolsky, Announcing Trello (13SEP2011): https://www.joelonsoftware.com/2011/09/13/announcing-trello/ (search only).
-- Ryan Singer, *Shape Up* (Basecamp, 2019): https://basecamp.com/shapeup (search only; the book's pages were not opened by us).
+- Joel Spolsky, Announcing Trello (13SEP2011): https://www.joelonsoftware.com/2011/09/13/announcing-trello/ (checked by search 07DEC2026: the post is dated 13SEP2011 and TechCrunch covered it at Disrupt).
+- Ryan Singer, *Shape Up* (Basecamp, 2019): https://basecamp.com/shapeup (Hill Charts and their uphill and downhill meaning checked by search 07DEC2026 at https://basecamp.com/features/hill-charts ; the book's 2019 date is unchecked).
 - In the repo: docs/DECISIONS.md decision 90; 2/host/view.sp (`sheet`, `grid`, `board`, `view-as`, `shown-as`); 2/host/sheet.js; 2/apps/punch.sp and rfi.sp; notes/ui-goals.html; 2/log.html and 2/log/06dec2026-board.jpg.
