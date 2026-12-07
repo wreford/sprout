@@ -12,9 +12,9 @@ Compare EV to AC and you know whether you are getting what you pay for (cost per
 
 ## 2. Where it came from
 
-EVM comes from US defence contracting. The United States Department of Defense issued its Cost/Schedule Control Systems Criteria in 1967 for contractors on large programmes (as the standard accounts have it; from memory). In 1996 the criteria were reworked into a set of management system guidelines and in 1998 into the industry standard ANSI/EIA-748, which has been revised since; we recall editions up to the one published in 2019 but did not verify the edition list on 07DEC2026. The standard names guidelines grouped into organization, planning and budgeting, accounting, analysis and management reports, and revisions. It is a standard for the management system, not a formula book: the formulas below are older than it and are common to the practice guides of PMI and others.
+EVM comes from US defence contracting. The United States Department of Defense issued its Cost/Schedule Control Systems Criteria in 1967 for contractors on large programs (as the standard accounts have it; from memory). Search results of 07DEC2026 add that the criteria were set out in DoD Instruction 7000.2 and numbered 35, that they were cut to 32 guidelines in the mid-1990s as ownership passed to industry, that ANSI/EIA-748 was approved in May 1998, and that the DoD accepted it in place of the criteria in 1999 (sources differ on exact dates). The standard has been revised since: Revision D (2019) is marked historical by the ANSI store, which lists SAE EIA-748E-2026 as the most recent edition; one consultancy reports that Revision E has 27 guidelines. Check the edition a contract names. The standard names guidelines grouped into organization, planning and budgeting, accounting, analysis and management reports, and revisions. It is a standard for the management system, not a formula book: the formulas below are older than it and are common to the practice guides of PMI and others.
 
-Earned schedule was proposed by Walt Lipke, who published the idea in 2003 in *The Measurable News* (the newsletter of the College of Performance Management), as a response to a flaw in the schedule performance index: that it drifts toward 1.0 as a project ends, even when the project is late. Later papers by Lipke and others extended it (cited from memory; not opened).
+Earned schedule was proposed by Walt Lipke, who published the idea in March 2003 in *The Measurable News* (the journal of the College of Performance Management; checked by search 07DEC2026, though some of Lipke's later papers cite it as Summer 2003), as a response to a flaw in the schedule performance index: that it drifts toward 1.0 as a project ends, even when the project is late. Later papers by Lipke and others extended it (cited from memory; not opened).
 
 ## 3. How it works
 
@@ -54,7 +54,7 @@ SPI in money has a quirk: if a project is finished late, EV at the end equals PV
 
 - It is a discipline for measuring progress in the same unit as cost, and it makes people say what done means for each piece of work.
 - It gives a small set of numbers a board can follow, and trends of CPI over time are among the better early warnings known in project management (the literature reports that CPI seldom improves much after a project is a fifth or so complete; we have not checked that claim and mention it as a claim).
-- It has a long track record on large programmes, and a standard to audit against.
+- It has a long track record on large programs, and a standard to audit against.
 - Earned schedule gives a usable time view with almost no extra data.
 
 **Where it falls short.**
@@ -89,7 +89,7 @@ SPI in money has a quirk: if a project is finished late, EV at the end equals PV
 
 **What EVM tells you that FMC alone does not.** It is a clear, audited summary of how much work has been done for how much money, in a form a client and a standard recognize. We do not propose to drop it; its numbers are derived, from the same records.
 
-**Left alone.** ANSI/EIA-748 certification of a management system is a compliance matter for contractors on certain government programmes. TaskIAP makes no claim to meet it, and we have not studied the standard's text.
+**Left alone.** ANSI/EIA-748 certification of a management system is a compliance matter for contractors on certain government programs. TaskIAP makes no claim to meet it, and we have not studied the standard's text.
 
 **What is not ours.** EVM and earned schedule belong to the defence and cost-engineering communities and to Lipke. We keep the indices as views of records.
 
@@ -101,7 +101,7 @@ SPI in money has a quirk: if a project is finished late, EV at the end equals PV
 
 ## 7. Sources
 
-- ANSI/EIA-748, *Earned Value Management Systems*, SAE International (publisher of the current edition, as we recall): https://www.sae.org/ ; edition history not verified; the standard's text was not read.
-- Lipke, W., *Schedule is Different*, The Measurable News, March 2003: from memory; not opened.
+- ANSI/EIA-748, *Earned Value Management Systems*, SAE International: https://webstore.ansi.org/standards/sae/saeeia748e2026 (Revision E, 2026, listed as most recent; Revision D, 2019, listed as historical; checked by search 07DEC2026; the standard's text was not read).
+- Lipke, W., *Schedule is Different*, The Measurable News, March 2003: https://www.earnedschedule.com/Docs/Schedule%20is%20Different.pdf (checked by search 07DEC2026 as the address of a PDF; not opened).
 - Project Management Institute, *Practice Standard for Earned Value Management*: not read; terms only.
 - In this repository: `workspace/control.js`, `workspace/lab-more.js`, `workspace/data.js` (demo data), `docs/PMI.md`, `docs/DECISIONS.md` (14, 19, 22 to 26, 29, 38, 45, 73, 74, 84), `docs/SPROUT-LIBRARY.md`, `notes/baselines-rot.html`.
