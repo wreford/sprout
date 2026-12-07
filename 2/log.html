@@ -16,6 +16,9 @@
 <p>The interesting ideas and changes in TaskIAP 2.0 and Sprout 2.0, newest first, a few lines a round. The details are in the repository's docs/ROUNDS.md and docs/DECISIONS.md.</p>
 
 <!-- each round adds its lines at the top of this list of days -->
+<h2>07DEC2026</h2>
+<p>Sprout 2.0 stress-tested, nothing fixed yet: 6,000 random programs on the compiled engine under 27 ways of compiling, 162,000 runs, agree with the referee on every value, effects happen once a turn, and a turn that fails keeps nothing. What breaks is scale: the apps draw every record, so a few hundred RFIs are past the 100 ms budget, and TODAY takes 24 s with 300.</p>
+<p>Two things to fix first: an app that calls itself for ever hangs its tab for good (a turn has no time limit), and how deep a page may recurse depends on how warm the engine is, so the same page can stop once and run the next time. Nineteen small repros wait in the lab's stress kit for the engines' next round.</p>
 <h2>06DEC2026</h2>
 <p>Every app has a time machine underneath it now. Undo takes back the last change you made by keeping the version before it again, so nothing is erased and the undo can itself be undone. A date, or a slider, shows any app as it was that day, marked and read-only; Now brings it back in one tap.</p>
 <p>What changed since you last looked reads as sentences: rfi-012 closed by Marc Tremblay, Gravel pad: 2 more working days. No app has a line of its own for any of it, and the demonstration now has a past to look back at.</p>

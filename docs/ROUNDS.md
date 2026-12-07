@@ -259,3 +259,4 @@ Each round's entry is its own file in `rounds/`, one line each here, in round or
 - [Round 24](rounds/24-pulse-revision-2-chat.md): PULSE, revision 2: a chat that reads well (06DEC2026)
 - [Round 25](rounds/25-blocks-revision-2.md): blocks, revision 2: amazing, measured (06DEC2026)
 - [Round 26](rounds/26-time-machine.md): the time machine, undo, as of a date and what changed since, for every app (06DEC2026)
+- [Round 27](rounds/27-stress-test.md): Sprout 2.0 stress-tested: scale, fuzzing, turns, memory, odd input; findings ranked (07DEC2026)

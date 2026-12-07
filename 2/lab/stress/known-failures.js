@@ -5,7 +5,11 @@
 import { both, runOn, said, timed } from './kit.js';
 import { spawnSync } from 'node:child_process';
 const e = await both(), C = src => said(runOn(e, 'C', src)), S = src => said(runOn(e, 'S', src));
-const eight = (k, src) => [...new Set(Array.from({ length: 8 }, () => runOn(e, k, src).last))].join(' / ');
+// eight runs in a row in a fresh process (a cold engine, as a page opened first; a warm one can hide the fault)
+const KIT = new URL('./kit.js', import.meta.url).href;
+const eight = (k, src, pick = 'r.last') => { const js = `import { both, runOn } from '${KIT}'; const e = await both(), src = ${JSON.stringify(src)};
+  console.log(JSON.stringify([...new Set(Array.from({ length: 8 }, () => { const r = runOn(e, '${k}', src); return ${pick} }))]))`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', js], { encoding: 'utf8', timeout: 120000 }); try { return JSON.parse(r.stdout.trim().split('\n').at(-1)).join(' then ') } catch (x) { return 'no answer: ' + r.stderr.slice(0, 200) } };
 const within = (budget, f) => { const [t] = timed(f); return t < budget ? 'in time' : `took ${Math.round(t)} ms (budget ${budget})` };
 const deepMatch = n => `f : [n | n match [0, 0, any, f (n - 1)]]\nf ${n}`, deepPlus = n => `f : [n | if (n = 0) [0, 1 + (f (n - 1))]]\nf ${n}`;
 export const KNOWN = [
@@ -24,8 +28,8 @@ export const KNOWN = [
       await W.sent('add'); console.log('answered')`;
     const r = spawnSync(process.execPath, ['--input-type=module', '-e', js], { encoding: 'utf8', timeout: 20000, killSignal: 'SIGKILL' });
     return r.stdout.includes('answered') ? 'answered' : 'no answer in 20 s' }, 'answered'],
-  ['K19 the depth error names the line where the recursion is (line 4), not line 1, on both engines, every time (it names line 1 while the engine is cold: deep() in compile.js and core.js says line 1 when JavaScript\'s stack runs out)', () => { const p = 'x : 1\n\n\nf : [n | n match [0, 0, any, f n]]\nf 1', lines = k => [...new Set(Array.from({ length: 8 }, () => (runOn(e, k, p).last.match(/line (\d+)/) || [])[1]))].join(' then ');
-    return [lines('C'), lines('S')].join(' / ') }, '4 / 4'],
+  ['K19 the depth error names the line where the recursion is (line 4), not line 1, on both engines, every time (it names line 1 while the engine is cold: deep() in compile.js and core.js says line 1 when JavaScript\'s stack runs out)', () => { const p = 'x : 1\n\n\nf : [n | n match [0, 0, any, f n]]\nf 1', pick = "(r.last.match(/line (\\d+)/) || [])[1]";
+    return [eight('C', p, pick), eight('S', p, pick)].join(' / ') }, '4 / 4'],
   ['K7 a 1,500-deep literal cell (no calls at all) is not reported as deeper than 400 calls', () => C('x : ' + '[a : '.repeat(1500) + '1' + ']'.repeat(1500) + '\nx' + ' a'.repeat(1500)), '1'],
   // ---- the reader
   ['K8 5,000 brackets deep: the reader says so in Sprout\'s words (not JavaScript\'s RangeError)', () => C('('.repeat(5000) + '1' + ')'.repeat(5000)).replace(/^stopped: .*/, 'a Sprout error'), 'a Sprout error'],
