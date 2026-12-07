@@ -1,6 +1,6 @@
 # Chapter 7: Lua and Io
 
-> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+> Draft. Outside facts were checked by web search only; see the part's `CHECK-LOG.md`. Not legal, engineering or financial advice.
 
 ## 1. The idea
 
@@ -51,7 +51,7 @@ f foo                    // using the future waits for the answer if it is not r
 
 **Right.** Lua's size and clarity are why it is embedded in games, editors and network equipment. One structure, plus a few mechanisms (metatables, closures, coroutines) replaces many language features. The 2007 paper is explicit that the design kept a small core and put policy in libraries.
 
-Io's idea that a message is a value you can hold, inspect and send later is simple and powerful. Futures hide where concurrency begins.
+Io's idea that a message is a value you can hold, inspect and send later is simple. Futures hide where concurrency begins, which makes a program harder to reason about.
 
 **Falls short.** Lua's tables let one thing play several roles, so a program can confuse a list with a record, and its mutable tables give shared-state bugs. Coroutines are single-threaded and do not by themselves give parallel work. Io's futures can turn a mistake into a wait: a program that uses a future too early stalls or deadlocks. I did not check Io's current state or the size of its community.
 

@@ -1,6 +1,6 @@
 # Part 5: The runtime: speed, scale and trust
 
-> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+> Draft. Outside facts were checked by web search only; see the part's `CHECK-LOG.md`. Not legal, engineering or financial advice.
 
 A construction project is a very large pile of small facts: tens of thousands of activities, links between them, costs, risks, dates, calendars with holidays. The owner's aim for TaskIAP (CLAUDE.md, 04DEC2026) is that ten people, with some help from language models, can run a project of that size. That puts two demands on the software underneath. It has to be fast enough that nobody waits, and it has to be trustworthy enough that nobody has to check its arithmetic by hand.
 
