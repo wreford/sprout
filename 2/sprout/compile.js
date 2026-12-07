@@ -3,7 +3,7 @@
 // A run started by the loop can stop between its own steps (one level deep) and go on in a later turn: open() and
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
 // the top (2/host). A send in tail position goes no deeper on JavaScript's stack, but counts toward the depth limit (decision 96).
-import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, arithmetic } from './read.js';
+import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, noChange, arithmetic } from './read.js';
 import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, changed, wordsOf, early, settle, ended, named, DEAD, mutableOf, methodsIn, slotOf, stepWords, usesAny, readsAny, cellReadsAny, NOTHING, ABORT, turn, made, reworked } from './hold.js';
 export { turn, made, reworked };
 export { Fail, fail, load };
@@ -317,7 +317,7 @@ function assign(s, path, v, t, back) {   // back: a method's change going back t
 }
 function setIn(c, [k, ...rest], v, t, depth, sc) {   // a step of the path that isn't a field: the number its name holds, as in reading
   if (isCell(c) && !c.f.has(k) && typeof k === 'string') { const [f, fs] = find(sc, k); const n = f && read(f, fs, t); if (typeof n === 'number' && c.f.has(n)) k = n }
-  if (!isCell(c) || !c.f.has(k)) fail(`${brief(c)} has no field ${k} to change`, t);
+  if (!isCell(c) || !c.f.has(k)) fail(noChange(brief(c), k, isCell(c) ? [...c.f.keys()] : []), t);
   return like(c, changed(c.f.copy(), k, rest.length ? setIn(read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth, sc) : v));
 }
 const holds = v => typeof v === 'boolean' || !!(v?.fn?.inputs.some(x => x.held) || v?.host?.held);   // takes its message unworked

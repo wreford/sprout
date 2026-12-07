@@ -4,7 +4,7 @@
 // The evaluator is written as generators: before each step (one compound expression) it yields, so a host can pause a run
 // between any two steps and go on later; an effect (`rfi save`) is yielded to the host, which gives back its result.
 export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null, effect: null };   // pause: may the run stop before this step?
-import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, arithmetic } from './read.js';
+import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, noChange, arithmetic } from './read.js';
 import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, named, ended, usesAny, turn, made, reworked } from './hold.js';
 export { Fail, fail, load };
 
@@ -108,7 +108,7 @@ function* assign(s, path, v, t, back) {   // back: a method's change going back 
 }
 function* setIn(c, [k, ...rest], v, t, depth, sc) {   // a step of the path that isn't a field: the number its name holds, as in reading
   if (isCell(c) && !c.f.has(k) && typeof k === 'string') { const [f, fs] = find(sc, k); const n = f && (yield read(f, fs, t)); if (typeof n === 'number' && c.f.has(n)) k = n }
-  if (!isCell(c) || !c.f.has(k)) fail(`${brief(c)} has no field ${k} to change`, t);
+  if (!isCell(c) || !c.f.has(k)) fail(noChange(brief(c), k, isCell(c) ? [...c.f.keys()] : []), t);
   return like(c, changed(new Map(c.f), k, rest.length ? yield setIn(yield read(c.f.get(k), { names: c.f, depth }, t), rest, v, t, depth, sc) : v));
 }
 // strictly left to right: x y is x's field y if it has one (its own, else its kind's, from where it's used), else y's value
