@@ -13,7 +13,7 @@
 //            fold, each, count, last and ..; if (test) [a, b]; sqrt
 //   inputs   as values above, or a cell with | (inlined where it is sent its message, as one found outside)
 // Each word must be the one the library or the core gives (by its text, as compile.js's faster words check); a page's
-// own + or fold is done in JavaScript. A field asked for that isn't there, a division by zero, a number that isn't whole, times sent
+// own + or fold is done in JavaScript. A field asked for that isn't there, an answer that is Infinity or NaN (dividing by zero, too big, a square root of a negative), a number that isn't whole, times sent
 // something that isn't finite: the module stops (a trap) and the run is done again in JavaScript, which gives the error
 // with its line. Nothing in the subset has an effect, so running again is safe.
 import * as C from './compile.js';
@@ -109,15 +109,14 @@ class Gen {
     if (k === 'num') {
       if (t.w === undefined || t.held) no();
       const w = wordOf(this, env, 'number', t.w);
-      if (w === 'floor' || w === 'sqrt') { set({ t: NUM, c: [...v.c, ...op[w]] }); return i }
+      const fin = () => { const r = this.local(F64); return [...op.tee(r), ...op.get(r), ...op.get(r), F['-'], ...f64c(0), 0x62, 0x04, 0x40, ...op.trap, 0x0b] };   // Infinity or NaN (r - r isn't 0): stop, and JavaScript gives the error with its line
+      if (w === 'floor' || w === 'sqrt') { set({ t: NUM, c: [...v.c, ...op[w], ...(w === 'sqrt' ? fin() : [])] }); return i }
       if (w === 'times') { set(this.loop(v, null, lambda(ts[i + 1], 1), fr, 'times')); return i + 1 }
       if (!(w in F) && !(w in LIB)) no();
       const a = this.term(ts[i + 1], fr); if (a.t !== NUM) no();
-      const zero = y => [...op.get(y), ...f64c(0), 0x61, 0x04, 0x40, ...op.trap, 0x0b];   // dividing by zero: stop, and JavaScript gives the error with its line
-      if (w === '/') { const y = this.local(F64); set({ t: NUM, c: [...v.c, ...a.c, ...op.set(y), ...zero(y), ...op.get(y), F[w]] }); return i + 1 }
-      if (F[w]) { set({ t: '<><=>='.includes(w) ? BOOL : NUM, c: [...v.c, ...a.c, F[w]] }); return i + 1 }
+      if (F[w]) { const sum = '+-*/'.includes(w); set({ t: sum ? NUM : BOOL, c: [...v.c, ...a.c, F[w], ...(sum ? fin() : [])] }); return i + 1 }
       const x = this.local(F64), y = this.local(F64), gx = op.get(x), gy = op.get(y);
-      const c = w === 'mod' ? [...zero(y), ...gx, ...gy, ...gx, ...gy, F['/'], ...op.floor, F['*'], F['-']] : [...gx, ...gy, ...gx, ...gy, F[w === 'max' ? '>' : '<'], 0x1b];
+      const c = w === 'mod' ? [...gx, ...gy, ...gx, ...gy, F['/'], ...op.floor, F['*'], F['-'], ...fin()] : [...gx, ...gy, ...gx, ...gy, F[w === 'max' ? '>' : '<'], 0x1b];
       set({ t: NUM, c: [...v.c, ...op.set(x), ...a.c, ...op.set(y), ...c] }); return i + 1;
     }
     if (k === 'bool') {   // [a, b] sent to true or false: the field it picks, worked out alone

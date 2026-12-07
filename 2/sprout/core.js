@@ -4,7 +4,7 @@
 // The evaluator is written as generators: before each step (one compound expression) it yields, so a host can pause a run
 // between any two steps and go on later; an effect (`rfi save`) is yielded to the host, which gives back its result.
 export const hooks = { log: s => console.log(s), watch: null, step: null, pause: null, effect: null };   // pause: may the run stop before this step?
-import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, byZero } from './read.js';
+import { Fail, fail, load, deeper, outOfStack, LIMIT, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName, arithmetic } from './read.js';
 import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, born, changed, wordsOf, early, named, ended, usesAny, turn, made, reworked } from './hold.js';
 export { Fail, fail, load };
 
@@ -258,9 +258,10 @@ const joinCells = (l, m, t) => { const r = cellOf(m, t, '..'), n = count(l.f), k
   for (const [key, x] of r.f) { const num = typeof key === 'number' && key >= 1 && key <= k; if (!num && f.has(key)) fail(inBoth(key), t); f.set(num ? n + key : key, x) } return joined(l, r, n, f) };
 export const join = word('..', function (l, m, t) { cellOf(typeof l === 'string' ? {f: new Map()} : l, t, '..'); return typeof l === 'string' ? (m?.t ? (function* () { return l + show(yield force(m)) })() : l + show(m)) : m?.t ? joinHeld(l, m, t, this?.of) : joinCells(l, m, t) });   // a text: what's on the right shown after it
 join.host.held = true;   // takes its message held
+const AR = arithmetic(show);
 const kinds = {
-  number: { ...eq, ...order(num), ...Object.fromEntries([['+', (a, b) => a + b], ['-', (a, b) => a - b], ['*', (a, b) => a * b], ['/', (a, b, t) => b === 0 ? fail(byZero(show(a)), t) : a / b]].map(([w, f]) => [w, cmp(w, num, f)])),
-    floor: word('floor', l => Math.floor(l), { now: true }), sqrt: word('sqrt', l => Math.sqrt(l), { now: true }) },
+  number: { ...eq, ...order(num), ...Object.fromEntries(['+', '-', '*', '/'].map(w => [w, AR[w]]).map(([w, f]) => [w, cmp(w, num, f)])),
+    floor: word('floor', l => Math.floor(l), { now: true }), sqrt: word('sqrt', AR.sqrt, { now: true }) },
   text: { ...eq, ...order(txt), '..': join, count: word('count', l => l.length, { now: true }),
     split: word('split', (l, m, t) => list(l.split(txt(m, t, 'split')))) },
   boolean: { ...eq },

@@ -18,11 +18,20 @@ export const outOfStack = e => { if (!(e instanceof RangeError)) return e; try {
 // (across: where a step of the writer's sends to the library), with the word's example when the message isn't the word's own.
 export function across(e, d, t) {
   if (!(e instanceof Fail) || !e.unit?.lib) return e;
-  const msg = `${d.word && !e.msg.startsWith(d.word + ' ') && e.msg.split(' ')[1] !== d.word ? d.word + ': ' : ''}${e.msg}${!e.said && !e.late && d.example ? ` (as in ${d.example})` : ''}`;
+  const msg = `${d.word && !e.msg.startsWith(d.word + ' ') && e.msg.split(/[ :]/)[1] !== d.word ? d.word + ': ' : ''}${e.msg}${!e.said && !e.late && d.example ? ` (as in ${d.example})` : ''}`;
   return Object.assign(new Fail(`${where(t)}: ${msg}`), { line: t.line, unit: t.u, msg, said: e.said, late: e.late });   // late: stopped by the time limit
 }
-// dividing by zero is an error, never a silent Infinity or NaN (the owner, 07DEC2026); a: the number divided, shown
+// No step gives Infinity or NaN (the owner, 07DEC2026): dividing by zero, a number too big to hold, a square root or a
+// logarithm with no answer are errors, each in these words on both engines (a, b: the numbers as shown)
 export const byZero = a => `${a} / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]`;
+const BIG = 'is too big to hold (the largest is about 10^308). Count in a bigger unit (thousands of dollars, kilometres) so the numbers stay small, or check the size first';
+const tooBig = (a, w, b, size) => `${a} ${w} ${b}: the answer, about 10^${size}, ${BIG}`;
+const noRoot = a => `${a} sqrt: a negative number has no square root here. Check it first: if (x < 0) [none, x sqrt]`;
+// the core's arithmetic, shared by both engines: the answer, or the error (a result that isn't finite came from one that was)
+export const arithmetic = show => { const fin = (r, a, w, b, t) => r - r === 0 ? r : fail(tooBig(show(a), w, show(b), sizeOf(a, w, b)), t);
+  return { '+': (a, b, t) => fin(a + b, a, '+', b, t), '-': (a, b, t) => fin(a - b, a, '-', b, t), '*': (a, b, t) => fin(a * b, a, '*', b, t),
+    '/': (a, b, t) => b === 0 ? fail(byZero(show(a)), t) : fin(a / b, a, '/', b, t), sqrt: (l, m, t) => l < 0 ? fail(noRoot(show(l)), t) : Math.sqrt(l) } };
+const sizeOf = (a, w, b) => { const l = x => Math.log10(Math.abs(x)); return Math.floor(w === '*' ? l(a) + l(b) : w === '/' ? l(a) - l(b) : Math.max(l(a), l(b)) + 0.302) };   // + and -: past 10^308 by at most double
 const apart = (a, b) => { const m = a.length, n = b.length, d = Array.from({ length: n + 1 }, (_, j) => j);   // edits between two names
   for (let i = 1; i <= m; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= n; j++) { const q = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q } } return d[n] };
 export function near(w, names) {   // the name w was most likely meant to be: one or two letters off (one for short names)
@@ -111,7 +120,7 @@ function tokens(src, u, line = 1) {
       line += src.slice(i, e).split('\n').length - 1; i = e + 1; continue }
     const r = RX.find(([, rx]) => at(rx, src, i)); if (!r) fail(`can't read ${src[i]}`, { line, u });
     m = at(r[1], src, i); const s = i; i += m.length;
-    if (r[0] === 'n') push('n', +m, s);
+    if (r[0] === 'n') { if (+m - +m !== 0) fail(`this number, ${m.length} digits long, ${BIG}`, { line, u }); push('n', +m, s) }
     else if (r[0] === 'w') { if (m === '!') push('!', m, s); else if (m.endsWith('!') && m !== '!=') { push('w', m.slice(0, -1), s, i - 1); push('!', '!', i - 1) } else push('w', m, s) }
     else { if ('[('.includes(m)) { open.push({ c: m, line }); frames.push([{ n: here }]) }
       if ('])'.includes(m)) { if (open.pop()?.c !== (m === ']' ? '[' : '(')) fail(`this ${m} matches nothing`, { line, u }); close() } push(m, m, s) }
