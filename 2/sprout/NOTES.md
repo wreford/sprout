@@ -56,7 +56,7 @@ does what is written until the owner says otherwise. Most important first.
 12. **Depth.** 100 of the page's own calls waiting on each other, every one counted (a tail call, a lazy name or a gene's
     word written in the page too), the library's own calls not; brackets 100 deep when written (decision 96, round 29). Is
     100 the number?
-12a. **Dividing by zero** (owner, 07DEC2026) is an error, never Infinity or NaN: `/` by 0 (and -0, 0 / 0), and `mod 0`, on both engines and in WebAssembly (round 30). `%` divides by 100, so never.
+12a. **No Infinity, no NaN** (owner, 07DEC2026): a step that would give one is an error at the writer's line: `/` by 0 (and -0, 0 / 0), `mod 0`, an answer past about 10^308 (`*`, `+`, `-`, `/`, `exp`, `raised-to`), `sqrt` of a negative number, `ln` of 0 or less, a number written or a text read past 10^308; on both engines and in WebAssembly (round 30). `%` divides by 100, so never. Sprout has no trigonometry yet (no `asin`, `acos`); when it does, the same rule holds.
 13. **`#` notes are held (the trial).** A `#` field is a real field, worked out when read, like any other: code wrapped in a
     `#` field runs only if something reads it (showing the cell does). Is that enough to turn code off?
 13a. **Holding, as built (the trial, round 20; owner, 06DEC2026: every field follows a copy).** A cell's step is held and

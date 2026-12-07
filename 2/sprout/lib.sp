@@ -107,14 +107,14 @@ literal-text : literal-text .. [
   words : text split " " keep [w | w != ""]
   #is-empty : "true for the text with nothing in it. Example: [\"\" is-empty, \"a\" is-empty] gives [true, false]"
   is-empty : text count = 0
-  #number : "the number the text spells: digits, with a minus sign first and one decimal point allowed (a head count, a temperature, a price typed into a box); a text that isn't a number gives none. Example: \"-4.5\" number gives -4.5"
+  #number : "the number the text spells: digits, with a minus sign first and one decimal point allowed (a head count, a temperature, a price typed into a box); a text that isn't a number gives none; more than 308 digits is an error. Example: \"-4.5\" number gives -4.5"
   number : (
     cs : text split ""
     neg : cs #count > 0 and (cs 1 = "-")
     b : if (neg) [spread [2, cs #count, [i | [cs i]]], cs]
     ds : b keep [c | c != "."] each [c | c match ["0", 0, "1", 1, "2", 2, "3", 3, "4", 4, "5", 5, "6", 6, "7", 7, "8", 8, "9", 9, any, -1]]
     after : b fold [[false, 0], [s c | if (c = ".") [[true, s 2], [s 1, s 2 + (if (s 1) [1, 0])]]]] 2
-    n : ds fold [0, [a d | a * 10 + d]] / (after times [i | 10] fold [1, [a x | a * x]])
+    n : if (ds #count > 308) [fail "a text of {ds #count} digits is too big to hold as a number (the largest is about 10^308). Check its length first: if (t count > 300) [none, t number]", ds fold [0, [a d | a * 10 + d]] / (after times [i | 10] fold [1, [a x | a * x]])]
     if (ds #count = 0 or (b keep [c | c = "."] #count > 1) or (ds keep [d | d < 0] #count > 0)) [none, if (neg) [0 - n, n]]
   )
 ]

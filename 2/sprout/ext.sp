@@ -30,21 +30,25 @@ literal-number : literal-number .. [
     d : doy - (153 * mp + 2 / 5 floor) + 1, m : if (mp < 10) [mp + 3, mp - 9], y : yoe + (era * 400) + (if (m <= 2) [1, 0])
     "{y}-{if (m < 10) ["0", ""]}{m}-{if (d < 10) ["0", ""]}{d}"
   )
-  #exp : "e to the power of this number (halved down by ln 2, then a series). Example: 1 exp * 1000000 floor gives 2718281"
-  exp : (
+  #exp : "e to the power of this number (halved down by ln 2, then a series); past 709.78 the answer is too big to hold, an error. Example: 1 exp * 1000000 floor gives 2718281"
+  exp : if (number > 709.78) [fail "{number} exp: the answer, about 10^{number * 0.4342944819032518 floor}, is too big to hold (the largest is about 10^308). Count in a bigger unit (thousands of dollars, kilometres) so the numbers stay small, or check the size first", (
     k : number / 0.6931471805599453 + 0.5 floor, r : number - (k * 0.6931471805599453)
     s : 18 times [i | i] fold [[1, 1], [t i | [t 1 * r / i, t 2 + (t 1 * r / i)]]] 2
     (if (k < 0) [0 - k, k]) times [i | if (k < 0) [0.5, 2]] fold [s, [a x | a * x]]
-  )
+  )]
   #ln : "the natural logarithm of a number above 0 (halved or doubled into 1 to 2, then a series). Example: 2 ln * 1000000 floor gives 693147"
   ln : (
     up : [x e | if (x >= 2) [up [x / 2, e + 1], if (x < 1) [up [x * 2, e - 1], [x, e]]]]
-    me : if (number > 0) [up [number, 0], fail "ln of {number}: only of a number above 0"]
+    me : if (number > 0) [up [number, 0], fail "{number} ln: only a number above 0 has a logarithm. Check it first: if (x <= 0) [none, x ln]"]
     z : me 1 - 1 / (me 1 + 1)
     me 2 * 0.6931471805599453 + (22 times [i | i] fold [[z, 0], [a i | [a 1 * z * z, a 2 + (a 1 / (2 * i - 1))]]] 2 * 2)
   )
-  #raised-to : "raised-to y: this number to the power y (0 or more for a base of 0; power is a quantity's). Example: 2 raised-to 0.5 * 1000000 floor gives 1414213"
-  raised-to : [y | if (number = 0) [if (y = 0) [1, 0], number ln * y exp]]
+  #raised-to : "raised-to y: this number to the power y (power is a quantity's); y 0 or more for a base of 0, and whole for a base below 0, else an error. Example: [2 raised-to 0.5 * 1000000 floor, -2 raised-to 3] gives [1414213, -8]"
+  raised-to : [y |
+    if (number = 0) [if (y >= 0) [if (y = 0) [1, 0], fail "0 raised-to {y}: zero to a power below 0 is dividing by zero, which has no answer. Check it first: if (x = 0) [none, x raised-to y]"],
+      if (number < 0) [if (y floor = y) [0 - number raised-to y * (if (y mod 2 = 0) [1, -1]), fail "{number} raised-to {y}: a negative number to a power that isn't whole has no answer here. Check it first: if (x < 0) [none, x raised-to y]"],
+        (l : number ln * y, if (l > 709.78) [fail "{number} raised-to {y}: the answer, about 10^{l * 0.4342944819032518 floor}, is too big to hold (the largest is about 10^308). Count in a bigger unit (thousands of dollars, kilometres) so the numbers stay small, or check the size first", l exp])]]
+  ]
   #grouped : "the whole number with a comma every three digits (the Canadian format). Example: 1234567 grouped gives 1,234,567"
   grouped : (w : number floor, if (w < 1000) ["{w}", (r : w mod 1000, "{w / 1000 floor grouped},{if (r < 10) ["00", if (r < 100) ["0", ""]]}{r}")])
   #dollars : "the amount as dollars and cents in the Canadian format, a minus sign first for a credit. Example: [4850 dollars, -1310.5 dollars] gives [\"$4,850.00\", \"-$1,310.50\"]"
