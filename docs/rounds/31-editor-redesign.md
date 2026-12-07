@@ -92,3 +92,43 @@ that use it).
 Browser (Chromium, software rendering here; a key typed to the worker's answer drawn, median of 20): the 200-line
 notebook 70 to 84 ms; PATH (363 lines, over the app) 170 ms, worst 2.5 s. Node (the worker's check alone, round 28's
 stress case): PATH 115 ms a key, worst 189 ms.
+
+## What was built
+- **The page is one text.** `editor.sp` holds the source, checks it whole (as before: the worker's check finds the cells
+  and runs again only what an edit changed), and draws one `code-edit`. Its values are each cell's line values; a cell
+  waiting on a mistake says "waits for start" at its line; while the page doesn't read, the last good values stay,
+  dimmed, if the lines haven't moved. Blocks show the cell the caret is in (`here`), and an edit made with blocks
+  replaces that cell's lines (`edited`). The inspector shows the caret's cell: its value whole, what it was worked out
+  from, how long it took, and the console. Run (⌃↵) checks now, tests included, and starts the preview again.
+- **The host.** `code-edit` paints only the lines a key changed (colouring kept per line), keeps a gutter beside the
+  code, puts completion under the caret, sends the caret's line when it moves to another, and reads a mistake's spot
+  and fix from the message (did you mean…; write a - 1, with spaces; write 40, without quotes); a message that names no
+  word underlines the line and offers no fix, so a tap never replaces the wrong text. A button's `key` binds and shows
+  its shortcut. `split` panes share the width by a dragged line, kept in this browser.
+- **Shared view words:** `top-bar`, `menu`, `segments`; `split` changed; `card` and `pane` deleted. A view in a line's
+  value reads as what it draws (`a heading "Count: 0"`), as the blocks already said it.
+- **The editor itself has no time machine bar**: it edits pages, not records.
+- Lines (editor and host): 432 added, 274 removed; the site tests 121 added, 111 removed (rewritten for one surface,
+  each check kept); `card`, `pane`, the card frames, banner, pulse and per-card tools gone. The site test's check that
+  only the changed cells run moved into the Sprout suite, where it is exact (`start about`).
+
+## Measured after
+The same machine, old and new served side by side, two rounds each (a key typed to the answer drawn, median of 20;
+the machine is shared, so runs move 30 to 50%): the notebook 103 to 105 ms before, 46 to 105 ms after; PATH over the
+app 203 to 238 ms before (worst 2.3 to 2.5 s, the check at rest), 184 to 205 ms after (worst 0.25 to 0.31 s). The tab's
+own patch is 1 to 3 ms either way: the rest is the worker, mostly the check (PATH 115 ms a key in Node, unchanged), and
+the preview drawn again. Not slower; the worst case much better. Software rendering only (Chromium here); iPhone
+Safari emulated.
+
+## Screenshots
+`2/log/07dec2026-editor-{before,after}-{phone,desk}-{light,dark}.jpg` (390 px iPhone 13 emulated, and 1280 px).
+
+## Open questions
+- `requires` is still on the pages that use it (PULSE, the home and TODAY drive the apps through `"apps"`; the worker
+  reads it); the owner's ruling says it goes. Removing it is its own change (the effects given by the cells around).
+- A line's value comes from the check; the 100 ms key budget is still missed on PATH by the check itself. Next: check
+  only the cells an edit touched before drawing, and draw the preview when typing rests on big pages?
+- The error catalogue (docs/SPROUT-IMPROVEMENTS.md) should give a mistake's column and fix as fields; the editor reads
+  the sentences until then.
+
+Next revision: the editor's check while typing within the 100 ms budget on PATH (the check, not the surface).
