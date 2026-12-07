@@ -1,6 +1,6 @@
 # Part 2: Data, the store, the log and time
 
-> **Draft, not a reference.** Outside facts were checked by web search only, on 07DEC2026; no source was opened in full, and some claims are from memory or unconfirmed (see this part's `CHECK-LOG.md`). Not legal, engineering or financial advice. Descriptions of other people's products and projects are the authors' reading of public sources and may be out of date. Statements about TaskIAP describe the repository on 07DEC2026; some things named here are decided or proposed, not built. © 2026 TaskIAP. Released under the MIT licence.
+> Draft. Outside facts were checked by web search only; see the part's `CHECK-LOG.md`. Not legal, engineering or financial advice.
 
 This part is about where a project's facts live, how they change, and how anyone can later say what was true on a given day and who changed it. A construction project is a long argument about what was decided, by whom, and when. Software that cannot answer those three questions in seconds will be rebuilt by hand in a spreadsheet the night before a dispute meeting.
 
