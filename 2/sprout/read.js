@@ -42,6 +42,8 @@ export function near(w, names) {   // the name w was most likely meant to be: on
 const NUMBER = /^-?\d+(\.\d+)?$/;
 // x has no field w: a number written as a text, or a near miss among the fields and the kind's words
 export const noField = (shown, v, w, names, numberHas) => `${shown} has no field ${w}${typeof v === 'string' && NUMBER.test(v) && numberHas ? `: "${v}" is a text; write ${v}, without quotes` : (n => n ? `: did you mean ${n}?` : '')(near(String(w), names))}`;
+// a change along a path to a field that isn't there: a near miss among the fields
+export const noChange = (shown, w, names) => `${shown} has no field ${w} to change${(n => n ? `: did you mean ${n}?` : '')(near(String(w), names))}`;
 // an unknown name: a sum written without spaces (n-1 is one name), or a near miss among the names in reach
 export function unknown(w, names) {
   const m = /^([^\d+*/-][^+*/]*?)([-+*/])(.+)$/.exec(w), all = [...names];
