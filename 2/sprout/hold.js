@@ -107,7 +107,9 @@ export const named = (k, f, c, w) => { k.memo = { v: f.v, names: c.run && c.pend
 // method is known when the code that defines it is read, before any run (METHODS, the names they are kept under)
 export const METHODS = new Set();
 export function mutableOf(d) {
-  if (d.mut && d.mutN === METHODS.size) return d.mut; const m = new Set();   // (one empty set shared by the many runs that change nothing)
+  if (d.mut && d.mutN === METHODS.size) return d.mut;
+  if (!d.text.includes(":=") && ![...METHODS].some(w => d.text.includes(w))) { d.mutN = METHODS.size; return d.mut = FIXED }   // the quick test: no := and no method's name in its text (one empty set shared by the many runs that change nothing)
+  const m = new Set();
   const cell = c => { for (const it of c.items) { if (it.change) m.add(it.change[0]); chain(it.chain) } };
   const chain = ts => { if (ts[0]?.w !== undefined && ts.some((t, i) => i > 0 && METHODS.has(t.w))) m.add(ts[0].w);
     for (const t of ts) { if (t.chain) chain(t.chain); if (t.bang) chain([t.bang]); if (t.parts) t.parts.forEach((p, k) => k % 2 && chain(p)); if (t.c && !t.c.inputs.length) cell(t.c) } };
@@ -117,8 +119,11 @@ export function mutableOf(d) {
 // or one with | that changes a name that isn't its input or its own (the receiver's field); or a name already one
 export function methodsIn(d) {
   for (const it of d.items) { const t = it.chain; if (it.name === undefined || t.length !== 1) continue;
-    const c = t[0].c, own = c && new Set([...c.inputs.map(x => x.name), ...c.items.map(i => i.name).filter(n => n !== undefined)]);
-    if (c && !t[0].run && (c.method || (c.inputs.length && [...mutableOf(c)].some(n => !own.has(n)))) || (t[0].w !== undefined && METHODS.has(t[0].w))) METHODS.add(String(it.name)) }
+    const c = t[0].c; if (c && !t[0].run && (c.method || (c.inputs.length && c.text.includes(':=') && changesOutside(c))) || (t[0].w !== undefined && METHODS.has(t[0].w))) METHODS.add(String(it.name)) }   // (:= in its text: the quick test first)
 }
+const changesOutside = c => { const own = new Set([...c.inputs.map(x => x.name), ...c.items.map(i => i.name).filter(n => n !== undefined)]); for (const n of mutableOf(c)) if (!own.has(n)) return true; return false };
 const FIXED = new Set();
 export const usesAny = (ws, c) => { for (const w of ws) if (c.has(w)) return true; return false };
+// does a step's chain (or a cell's steps) use any of these names? (no list made: asked once per definition, when compiled)
+export const readsAny = (ts, names) => { for (const t of ts) if ((t.w !== undefined && names.has(t.w)) || (t.chain && readsAny(t.chain, names)) || (t.bang && readsAny([t.bang], names)) || (t.parts && t.parts.some((p, k) => k % 2 && readsAny(p, names))) || (t.c && cellReadsAny(t.c, names))) return true; return false };
+export const cellReadsAny = (c, names) => c.items.some(i => readsAny(i.chain, names)) || c.inputs.some(x => x.dflt && readsAny(x.dflt, names));

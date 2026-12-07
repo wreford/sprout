@@ -127,7 +127,8 @@ worked :
   reps : "monthly-reports" records
   last : reps keep [r | r project = (project-for (s view)) and (r status = "Issued") and (r asof < (s asof))]
   since : if (last count = 0) ["", ("monthly-reports" history keep [v | v id = (last last id) and (v status = "Issued")]) 1 logged]
-  s1 : s .. [records := (kinds each [k | [k, k records]]) from-pairs, reports := reps, path := pathway s]
+  pw : pathway s
+  s1 : s .. [records := (kinds each [k | [k, k records]]) from-pairs, reports := reps, path := pw]
   s2 : s1 .. [moves := moved [in-view [s1 records activities, s view], if (since = "") [[], "activities" history], since]]
   s2 .. [figs := figures s2]
 

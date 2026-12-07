@@ -4,7 +4,7 @@
 // advance(). A step that sends a message runs to the end. A wait anywhere throws, and the loop runs the run again from
 // the top (2/host). A send in tail position doesn't count toward the depth limit.
 import { Fail, fail, load, across, noField, unknown, missing, near, bareStep, like, joined, unordered, already, inBoth, joinedSteps, needs, reads, noName } from './read.js';
-import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, changed, wordsOf, early, settle, ended, named, DEAD, mutableOf, methodsIn, slotOf, stepWords, usesAny, NOTHING, ABORT, turn, made, reworked } from './hold.js';
+import { H, Hold, memo, track, place, rebind, top, every, lazyOf, valOf, effected, changed, wordsOf, early, settle, ended, named, DEAD, mutableOf, methodsIn, slotOf, stepWords, usesAny, readsAny, cellReadsAny, NOTHING, ABORT, turn, made, reworked } from './hold.js';
 export { turn, made, reworked };
 export { Fail, fail, load };
 export const hooks = { log: s => console.log(s), watch: null, step: null, effect: null, late: null };   // late: asked now and then, from a long run (a host's time limit)   // effect: a host's handler for effects
@@ -83,9 +83,9 @@ const look = (s, t) => t.own ? [s.names.get(t.w), s] : t.site ? lk(s, t.site) : 
 function prepare(d, up) {
   methodsIn(d);   // its methods that change their receiver, known before anything runs
   d.holds = d.inputs.some(x => x.held); d.fast = FAST[d.text]; d.same = d.text === '[x | x]';   // same: a cell that gives its message back, as if does   // a library word with a faster version underneath (only while its text is the library's own)
-  const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || !!d.joined, up };   // a run, or the right side of .. (its names are the left's too); a cell whose step is used as a kind's or a gene's word becomes one when first used so (asWord)
+  const f = { names: new Set([...d.inputs.map(x => x.name), ...d.items.filter(i => i.name !== undefined).map(i => i.name)]), run: d.inputs.length > 0 || !!d.method || !!d.joined || d.items.some(i => i.whole), up };   // a run, the right side of .. (its names are the left's too), or a kind's own cell (its words see the value) from the start; a cell whose step is used as a kind's or a gene's word becomes one when first used so (asWord)
   for (const x of d.inputs) if (x.dflt) placed(x.dflt, f);
-  for (const it of d.items) placed(it.chain, f);
+  for (const it of d.items) { placed(it.chain, f); if (it.whole) it.word = true }
 }
 // a cell's step used as a kind's or a gene's word runs with the value's names, or the fields of the cell that answers it,
 // in its cell's place: that place holds names known only at run time, so its code is made again knowing that (once)
@@ -255,8 +255,8 @@ const planOf = d => { const seen = new Set(); return d.items.map(it => { const t
   if (it.change || it.lazy || (it.name !== undefined && (seen.has(it.name) || String(it.name).startsWith('literal-')))) k = 0;
   else if (one && (t.n !== undefined || t.s !== undefined)) k = 1;
   else if (one && t.c && !t.run && (t.c.inputs.length || t.c.method)) k = 3;
-  else if (one && t.c && !t.run) k = usesAny(wordsOf(t.c), seen) ? 0 : 4;
-  else if (!usesAny(stepWords(it), seen)) k = 2;
+  else if (one && t.c && !t.run) k = seen.size && cellReadsAny(t.c, seen) ? 0 : 4;
+  else if (!seen.size || !readsAny(ts, seen)) k = 2;
   if (it.name !== undefined) seen.add(it.name); return k }) };
 // (the cell's place, the scope s, is made only when a step needs it: a [ ] with | closes over it; the holding code uses it)
 function made1(d, sc) {
