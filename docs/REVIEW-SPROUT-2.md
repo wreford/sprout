@@ -93,6 +93,7 @@ Three standings are used below. **Owner**: he said it. **Proposed**: the reviewe
 | An error stops the run and goes into the event loop as an event. Handlers decide what happens. | Found: `if (rfi duee < 5) ["late", "on time"]` answered "on time". |
 | Sprout code can raise one with `fail "…"`. | Units mismatches currently hand back a text. |
 | `match` with no match and no `any`, or an odd number of items, is an error. | Library choice delegated to the reviewer. Found: one missing result silently shifted every later pair. |
+| Dividing by zero is an error, never a silent Infinity or NaN (owner, 07DEC2026). `/` by 0 (0 / 0 too) and `mod 0` stop with what, where, the values and a fix: `line 3: 120 / 0: dividing by zero has no answer. Check the divisor first: if (days = 0) [none, cost / days]`. The same on both engines and in WebAssembly. A library word that divides either checks first and gives a documented answer, or fails with its own message at the writer's line (rule 6). Built in round 30. | Found by the stress test (round 28): a cost divided by zero days carried on as Infinity, which doesn't read back. |
 
 ### Joining
 `..` adds the right side's numbered run after the left's; named fields merge and the right side wins. The profiler should watch `..`: how often, the size of each side, and cells built by joining onto themselves repeatedly.
